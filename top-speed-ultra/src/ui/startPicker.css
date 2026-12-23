@@ -1,0 +1,113 @@
+/* The start picker, its exit list and Go to (StartPicker.tsx), as pages of the menu and as a card over the pause screen.
+   Fonts and colours are the skin's own (menu/skin.css). One grouped card a list, hairlines between its rows; what is
+   chosen has a ring, a wash and a tick. */
+.sp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; color: var(--ink); font: 400 15px/1.35 var(--f-ui); --sp-card: #0a0c17; --sp-hair: rgba(255, 255, 255, 0.1); --sp-sub: #c4c7d2; }
+.sp button { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sp button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.sp ul { list-style: none; margin: 0; padding: 0; }
+.sp section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.sp b { font-weight: 600; color: #fff; }
+.sp small { font-size: 13px; line-height: 1.3; color: var(--sp-sub); }
+.sp em, .sp i { font-style: normal; }
+.panel .sp h3 { margin: 6px 0 0; }
+.panel .sp > section > h3 { margin-top: 10px; }
+.sp .fine { color: var(--sp-sub); }
+.sp-ico { flex: none; display: block; width: 20px; height: 20px; }
+.sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sp-check { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #05060a; background: var(--cyan); }
+.sp-check .sp-ico { width: 14px; height: 14px; stroke-width: 2.8; }
+.sp-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sp-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 9px; border-radius: 12px; font: 600 12px/1 var(--f-ui); color: #ff93e4; background: rgba(255, 63, 208, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 63, 208, 0.45); }
+
+/* what is chosen now */
+.panel .sp-now { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; color: var(--sp-sub); }
+.sp-top { display: grid; gap: 10px; }
+.sp-now-mark { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; color: var(--ice-text); }
+.sp-now-mark.tile { border-radius: 10px; background: rgba(47, 230, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.4); }
+.sp-now-mark .sp-ico { width: 24px; height: 24px; }
+.sp-now > span:last-child { min-width: 0; display: grid; gap: 2px; }
+.sp-now b { font-size: 15px; line-height: 1.3; }
+.sp-now b > span { font-weight: 400; color: var(--sp-sub); }
+
+/* the switch stays in view while its list scrolls under it */
+.sp-tabs { position: sticky; top: 6px; z-index: 4; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: #10121c; box-shadow: inset 0 0 0 1px var(--sp-hair); }
+.sp-tabs::before { content: ""; position: absolute; z-index: -1; inset: -7px -20px -8px; background: linear-gradient(180deg, #030308 80%, rgba(3, 3, 8, 0)); opacity: 0; }
+#nx[data-scrolled="1"] .sp-tabs::before { opacity: 1; }
+.sp-tabs::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 12px; background: #10121c; box-shadow: inset 0 0 0 1px var(--sp-hair); }
+.sp .sp-tabs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 9px; font: 600 15px/1 var(--f-ui); white-space: nowrap; color: var(--sp-sub); }
+.sp .sp-tabs button[data-part="chases"] { flex-grow: 1.3; }
+.sp .sp-tabs button[aria-selected="true"] { color: #fff; background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7), 0 0 18px -4px rgba(47, 230, 255, 0.7); }
+.sp-tabs button[aria-selected="true"] .sp-ico { color: var(--ice-text); }
+.sp-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.sp-head { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.panel .sp-head h3 { margin: 0; }
+.panel .sp-key { margin: 2px 0 0; font-size: 13px; line-height: 20px; color: var(--sp-sub); }
+.sp-key .sp-ico { display: inline-block; width: 18px; height: 18px; margin: 0 2px; vertical-align: -4px; color: var(--ice-text); }
+
+/* places */
+.sp-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.sp .sp-place { display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 12px 14px 12px 12px; border-radius: 16px; background: var(--sp-card); box-shadow: inset 0 0 0 1px var(--sp-hair); }
+.sp-place b { font: 600 17px/1.2 var(--f-display); }
+.sp-place > .sp-ico { color: var(--sp-sub); }
+.sp-tile { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 12px; color: #b9f6ff; background: linear-gradient(135deg, rgba(47, 230, 255, 0.2), rgba(138, 99, 255, 0.2) 55%, rgba(255, 63, 208, 0.2)); box-shadow: inset 0 0 0 1px rgba(138, 99, 255, 0.45); }
+.sp-tile .sp-ico { width: 32px; height: 32px; }
+.sp .sp-place.on, .sp-dir.on { background: linear-gradient(120deg, rgba(47, 230, 255, 0.16), rgba(47, 230, 255, 0.05)), var(--sp-card); box-shadow: inset 0 0 0 1.5px var(--cyan); }
+
+/* lists: one card, hairlines between the rows */
+.sp-list { border-radius: 16px; background: var(--sp-card); box-shadow: inset 0 0 0 1px var(--sp-hair); }
+.sp-list > li + li { border-top: 1px solid var(--sp-hair); }
+.sp .sp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border-radius: 15px; }
+.sp .sp-row.on { background: linear-gradient(120deg, rgba(47, 230, 255, 0.16), rgba(47, 230, 255, 0.05)); box-shadow: inset 0 0 0 1.5px var(--cyan); }
+.sp-row b { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.sp-compass { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px; width: 48px; height: 32px; border-radius: 9px; color: #b9f6ff; background: rgba(47, 230, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.4); }
+.sp-compass .sp-ico { width: 16px; height: 16px; stroke-width: 2.2; }
+.sp-compass i { font: 700 15px/1 var(--f-display); }
+.sp-badge.side { min-width: 66px; justify-content: center; color: var(--sp-sub); background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.17); }
+.sp-badge.side.left { color: #ff93e4; background: rgba(255, 63, 208, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 63, 208, 0.45); }
+.sp-badge.side .sp-ico { width: 14px; height: 14px; stroke-width: 2.2; }
+
+/* a freeway: its shield, then each way */
+.sp-road { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 8px; padding: 8px; }
+.sp-road > .shield { align-self: center; justify-self: center; }
+.sp-dir { min-width: 0; display: flex; border-radius: 11px; background: rgba(255, 255, 255, 0.055); }
+.sp .sp-pick { flex: 1; min-width: 0; min-height: 74px; display: grid; align-content: center; gap: 3px; padding: 7px 2px 7px 10px; border-radius: 11px; }
+.sp .sp-pick.only { display: flex; align-items: center; gap: 6px; padding-right: 12px; }
+.sp-only { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.sp .sp-pick.only > .sp-ico, .sp .sp-exit { color: var(--ice-text); }
+.sp-way { display: flex; align-items: center; gap: 5px; min-height: 20px; }
+.sp-way b { font-size: 16px; line-height: 1.25; }
+.sp-way > .sp-ico { width: 18px; height: 18px; margin: 0 1px 0 -1px; color: var(--sp-sub); stroke-width: 2; }
+.sp-way > .sp-check { width: 18px; height: 18px; margin: 0 1px 0 -1px; }
+.sp-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.sp-long { display: none; }
+.sp .sp-exit { flex: none; position: relative; width: 44px; display: grid; place-items: center; border-radius: 0 11px 11px 0; }
+.sp-exit::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: rgba(255, 255, 255, 0.16); }
+.sp.sp-goto .sp-pick { min-height: 48px; }
+
+/* opened over the drive, Go to lies over the HUD: its speed and gear (hud-neon.css, z-index 1) and the hints (30) drew through the card */
+.overlay.themed:has(.sp-goto) { z-index: 31; }
+
+/* the exit list's title: the shield beside its direction */
+.overlay .panel .sp-title:not(#_) { display: flex; align-items: center; gap: 12px; }
+.sp-title .shield { min-width: 48px; height: 38px; font-size: 19px; }
+
+@media (hover: hover) {
+  .sp-place:not(.on):hover, .sp-row:not(.on):hover, .sp-pick:hover, .sp-exit:hover { background-color: rgba(255, 255, 255, 0.06); }
+}
+@media (min-width: 700px) {
+  .sp-top { display: flex; align-items: center; gap: 28px; }
+  .sp-short { display: none; }
+  .sp-long { display: block; }
+  .sp-line { -webkit-line-clamp: 1; }
+  .sp-road { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr); }
+  .sp .sp-pick { min-height: 60px; padding-left: 14px; }
+}
+@media (max-width: 389px) {
+  .sp-road { gap: 6px; padding: 6px; }
+  .sp .sp-pick { padding-right: 0; }
+}
+@media (max-width: 359px) {
+  .sp .sp-tabs button { gap: 4px; font-size: 13px; }
+  .sp-road { grid-template-columns: 48px minmax(0, 1fr); }
+  .sp-road > .shield { grid-row: span 2; }
+}
