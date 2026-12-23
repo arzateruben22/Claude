@@ -21,14 +21,14 @@ export const REC_M = 16, REC_C = 3, REC_I = 4;
 export const FAMILIES = ['blocks', 'awnings', 'crowd', 'parked'] as const;
 export const F_BLOCK = 0, F_AWNING = 1, F_CROWD = 2, F_PARKED = 3;
 // capacities (records drawn at once); the busiest window measured is logged by tests/anaheim-neon3.mjs
-export const KIT_CAP = [9728, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 9,728 for the fronts and the kerb rails, +0.24 MB)
+export const KIT_CAP = [13312, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 9,728 for the fronts and the kerb rails, +0.24 MB)
 /** (pass 4) metres within which a person throws a shadow by day */
 export const CROWD_NEAR = 40;
 // K1's kinds (the first number of a record's kind data); the shader draws each one's detail
 export const K = {
   LEDGE: 0, CORNICE: 1, PILASTER: 2, REVEAL: 3, DOOR: 4, LIGHTBOX: 5, HOUSING: 6, BRACKET: 7, AC: 8, METER: 9,
   ROLLER: 10, ROLLERBOX: 11, PIPE: 12, CONDENSER: 13, TANK: 14, MAST: 15, SCAFFOLD: 16, FENCE: 17, LAMPHEAD: 18,
-  LAMPMAST: 19, STRIP: 20, SHOPBACK: 21, SILL: 22, BOLLARD: 23, CANOPY: 24, LED: 25, BLOCK: 26, GLASS: 27, RAIL: 28, AWNING: 32, MARQUEE: 33,
+  LAMPMAST: 19, STRIP: 20, SHOPBACK: 21, SILL: 22, BOLLARD: 23, CANOPY: 24, LED: 25, BLOCK: 26, GLASS: 27, RAIL: 28, SIGN: 29, AWNING: 32, MARQUEE: 33,
 } as const;
 
 // One tile's records while it is built: per family a list of 23 numbers a record (16 matrix, 3 colour, 4 kind data)
@@ -64,6 +64,8 @@ export class KitBuilder {
     });
   }
 }
+/** (the canyon) a sign's seed: which word of the neon atlas it carries (0 to 71) and how it is made (Kit's SIGN shader) */
+export const signSeed = (cell:number, make:number) => cell + 72 * (make % 56);
 export type TileKit = ReturnType<KitBuilder['pack']>;
 /** a colour packed 5-6-5 (exact in a float; the shaders unpack it) */
 export const pack565 = (hex:number) => (((hex >> 19) & 31) << 11) | (((hex >> 10) & 63) << 5) | ((hex >> 3) & 31);
@@ -223,6 +225,57 @@ const BLOCK_DETAIL = `
     shade *= 1. - 0.25 * front * kLine(abs(P.y - S.y * 0.4), 0.01);
   } else if (kind < 23.5) {
     shade *= 0.9;
+  } else if (kind > 28.5) {                       // (the canyon) a made sign: a box with a rim standing proud, its panel
+    // 14 cm back inside it, the letters 6 cm off the panel: neon tubes, a lit colour panel, or cut letters. Everything
+    // inside moves against the rim as the car passes, because the look-up follows the eye's own ray.
+    float face = step(0.5, abs(N.z)), side_ = N.z < 0. ? -1. : 1.;
+    float id = mod(seed, 72.), make = floor(seed / 72.), mk = mod(make, 7.), hs = kHash(seed + 3.);
+    vec3 ry = normalize(-vKitE), hue = diffuseColor.rgb; vec2 sl = clamp(vec2(ry.x * side_, ry.y) / max(-ry.z * side_, 0.12), -4., 4.);
+    float lip_ = min(0.10, min(S.x, S.y) * 0.09), sink = min(0.14, min(S.x, S.y) * 0.13);
+    vec2 q = vec2(P.x * side_, P.y), half_ = S.xy * 0.5 - lip_, qb = q + sl * sink, qt = q + sl * sink * 0.55;
+    float rimK = step(min(half_.x - abs(q.x), half_.y - abs(q.y)), 0.);              // the box's own rim
+    float cheek = (1. - rimK) * step(min(half_.x - abs(qb.x), half_.y - abs(qb.y)), 0.);   // the inner side of that rim
+    // the word, and on a sign with room to spare a second, smaller line or a run of bars
+    bool tall_ = S.y > S.x; float a_ = tall_ ? 0.25 : 4.; vec2 box_ = half_ * 2. * 0.94; float second = 0.;
+    vec2 off = vec2(0.);
+    if (!tall_ && S.x / S.y < 3.1) { second = 1.; box_.y *= 0.64; off.y = S.y * 0.13; }
+    if (tall_ && S.x / S.y < 0.2) { second = 2.; off.y = S.y * 0.5 - lip_ - box_.x * 2. - 0.1; }
+    vec2 fit = box_.x / box_.y > a_ ? vec2(box_.y * a_, box_.y) : vec2(box_.x, box_.x / a_);
+    float sd = rWord(urbanSigns, id, (qt - off) / fit + 0.5), sb = rWord(urbanSigns, id, (qb - off) / fit + 0.5);
+    float aa = clamp(fwidth(sd), 0.012, 0.25);
+    if (second > 1.5) {   // (a tall blade: bars of light down what the word leaves free)
+      float y0 = qt.y + S.y * 0.5 - lip_, room_ = S.y - 2. * lip_ - fit.y - 0.2;
+      float b = step(y0, room_) * step(0.12, y0) * step(abs(qt.x), half_.x * (0.72 - 0.4 * abs(fract(y0 * 0.9 + 0.5) - 0.5)));
+      sd = max(sd, b * (0.5 + 0.35 * (1. - abs(fract(y0 * 2.6) - 0.5) * 3.2)));
+    } else if (second > 0.5) {
+      float hh = S.y * 0.25, id2 = hs < 0.35 ? 28. : hs < 0.7 ? 29. : 25.; vec2 f2 = vec2(hh * 4., hh);
+      sd = max(sd, rWord(urbanSigns, id2, (qt + vec2(0., S.y * 0.28)) / f2 + 0.5));
+    }
+    float ink = smoothstep(0.5 - aa, 0.5 + aa, sd), core = smoothstep(0.60, 0.70 + aa, sd), halo = pow(clamp(sb * 2., 0., 1.), 2.2);
+    vec2 pn = qb / half_; float wash = 0.72 + 0.28 * (1. - dot(pn, pn) * 0.5), er = min(half_.x - abs(qb.x), half_.y - abs(qb.y));
+    float seam = kLine(abs(fract(qb.x / 1.2 + 0.5) - 0.5) * 1.2, 0.006) * step(1.6, S.x);
+    float line_ = kLine(abs(min(half_.x - abs(qt.x), half_.y - abs(qt.y)) - lip_ * 0.9), max(0.014, lip_ * 0.16));
+    vec3 pale = mix(vec3(1., 0.93, 0.82), hue, 0.25), glow_, paint_;
+    if (mk < 2.5) {          // neon: the tube round and hot along its middle, its light on the dark panel behind
+      paint_ = vec3(0.016, 0.018, 0.026) * (1. - 0.5 * seam);
+      glow_ = hue * (0.55 * halo * (1. - ink) + 0.03) + mix(hue * 1.15, mix(hue, vec3(1.), 0.55) * 1.35, core) * ink;
+      glow_ = mix(glow_, hue * 1.1, line_ * (1. - ink) * step(0.35, hs));
+    } else if (mk < 4.5) {   // a panel lit from inside in its own colour, pale letters
+      paint_ = mix(hue * 0.5, vec3(0.8), ink); vec3 deep_ = hue * hue * vec3(0.95, 0.9, 0.9);
+      glow_ = mix(deep_ * wash * (0.85 + 0.25 * step(0.2, abs(pn.y))) * (1. - 0.35 * seam) * (1. - 0.45 * halo), pale * 1.15, ink);
+    } else if (mk < 5.5) {   // cut metal letters on black, lit from behind
+      paint_ = mix(vec3(0.012), vec3(0.25), ink); glow_ = mix(hue * halo * 0.9, pale * 0.95, ink) ;
+      glow_ = mix(glow_, hue * 0.8, line_ * (1. - ink));
+    } else {                 // a bright panel, dark letters
+      paint_ = mix(hue * 0.6, vec3(0.02), ink); glow_ = mix(hue * wash * 0.95, vec3(0.01), ink);
+    }
+    float shadeIn = smoothstep(0., 0.10, er) * 0.5 + 0.5;
+    paint_ *= shadeIn; glow_ *= mix(shadeIn, 1., ink);
+    glow_ = mix(glow_, hue * 0.35, cheek); paint_ = mix(paint_, vec3(0.05), cheek);
+    // the rim: dark metal, a lit edge line; the box's own sides: folded metal with a vent and the colour's spill
+    vec3 metal = vec3(0.045, 0.05, 0.058);
+    diffuseColor.rgb = mix(metal * (1. - 0.4 * kLine(abs(fract((abs(N.x) > 0.5 ? P.y : P.x) * 1.7) - 0.5), 0.04)), mix(paint_, metal * 1.6, rimK), face);
+    glowC = mix(hue * 0.10, mix(glow_, hue * 0.22, rimK), face); glowK = 1.;
   } else if (kind > 27.5) {                       // (pass 4, step 3) the kerb rail: a line of light along its street side
     glowK = (1. - step(0.5, abs(N.x))) * (abs(N.y) > 0.5 ? 0.9 : 1.); glowC = rim;
     diffuseColor.rgb = mix(diffuseColor.rgb, rim, 0.6);
