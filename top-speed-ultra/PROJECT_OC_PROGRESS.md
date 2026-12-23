@@ -1,5 +1,38 @@
 # Project OC: progress log
 
+## 2026-12-22, 11:13 PM PT: v101 live on both links
+
+Code dfedc7f73 (main 1798010021-a530, Vega & Vinnie's direct 1798010024-b375). The Schefller inside (lobby, lift, five
+floors, stairs) with its rooftop and the Rooftop Key (test mode), the corner sign's second pass, shorter get-out stalls,
+online rooms for 100 built but switched off.
+
+- Tests on the release build: boot + venues 48/48, pursuit 21/21, store 19/19, cops-robbers with the store 35/36 on the
+  first run, transitions PASS, menu-layers all passed at 390x844 and 844x390, vv-title passed, both three-file pages open.
+  From The Schefller's own chat on the join: rooms HD 35/35, rooftop-key 12/12, ledger 26/26, tempesta-cases 9/9.
+- The one first-run failure was the test's sample case: it was issued before the Rooftop Key, so the page rightly showed
+  that case's odds and a new case's. The sample now holds the key (a1a1698d9); no limit changed.
+- One review of the joined code (two reviewers): no blocker. Open: from the roof deck the corner sign's upper part is not
+  drawn. A live server must be redeployed with this build (Rooftop Key in the shared rules).
+- Not run on this build: the full suite, anaheim-park, phone budgets, the corner sign's tests. No real iPhone. The
+  Schefller's own no-gap-over-250-ms check still fails on the software renderer (roof HD 617 ms, getting out on Low 2,650).
+- Left out: the car doors' final polish (claude/v101-doors-try 75bf2f787). The look at the step was 55 degrees down, about
+  half a second of plain asphalt, against the brief's "never looking straight down" (limit 35). In repair on
+  claude/getout-doors-v101-2026-12-22, with the roof deck's sign.
+- Left out: Autopilot + gems (Pursuit chat, in repair: a leaning thumb at the hand-over can crash the car; rings vanish early).
+
+## The Schefller's inside and roof on v101-try · 2026-12-22 10:46 PM PT · `claude/schefller-on-v101-2026-12-22`
+
+Joined with `claude/v101-try` at a35ddb85e (v100, the taller corner sign, shorter get-out stalls, online rooms switched off). Build tested: 18bb1551e; later commits change tests and notes only.
+- **Pass:** plan 17/17, roof data 10/10, rooms HD 35/35 (23.9 of 24 MB, 0.0 left after leaving), rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7, tempesta-server 4/4,
+  ultra-rewards, cops-robbers-foot, transitions, boot + venues 48/48. Type check, store:check and the online rooms' car limits clean.
+- **Pass on the join before (cab99d342), not repeated:** rooms Low and Ultra 35/35 each (Ultra 23.9 of 25 MB).
+- **Memory over five trips into the building and back** (`INSIDE=1 node tests/venue-memory.mjs <page> lot57`, Low): 0.92 MB a trip after the first, limit 3. Two runs before it hung through the test itself: it left
+  the player indoors, then kept the page frozen.
+- **Fails, not loosened:** no gap over 250 ms. Worst gap / most page work in a tick: roof Low 267 / 40 ms, roof HD 617 / 51, drive Low 2,650 (getting out) / 99. Software drawing on a shared machine; the drive without
+  the building gave 1,900 and 1,933 earlier (on v99).
+- **Test changed:** rooftop-key's disclosure check accepts how the menus pass writes the Tempesta's odds line; both lines still stand in the same block.
+- **Not run on this join:** walk Low, deck, phone-budget, anaheim-park, the corner sign's tests. No real iPhone.
+
 ## v100: the ten new streets, the Studio house, the lot · 2026-12-22 PT · `claude/v100-try` merged into `claude/pursuit-one` (release code b1c8bf5e3)
 
 **In it:** La Palma, Lincoln, Ball, Katella, Orangewood, Euclid, Brookhurst, Harbor, Anaheim Blvd and State College extended; the Studio house; the parking lot; glass on traffic and parked
@@ -136,6 +169,195 @@ heap a Diamond Boulevard trip; "Drive on stays in the bay").
 put a van where the second pass is staged; 1, 2 and 3 pass); the garage shows a player without a Hypercar the regular one. `app-build`'s "continued run"
 failure, unexplained below, was the test: it set the run's clock back to 30 s, inside the 8 free seconds after an ad. No limit was changed.
 
+## The Schefller: the last proof before it goes in · 2026-12-22 9:36 PM PT · `claude/schefller-inside-2026-12-22` (not pushed, not merged)
+
+v99 had not moved. Everything below ran once on `c7852113a`, except the lines marked **final**, which ran on `1f37652a9`. The one difference between the two
+builds is the fault this proof found: on HD the building took 24.5 MB of its 24 (the new loungers, hedge and planters). The deck's paint and planting now keep no
+texture coordinates (they have no texture). Day and night pictures before and after differ only in clouds, water and the like. `third` was also the name of two
+places in `tests/schefller.mjs`, so floor 3 in third person was never measured; both are now (Low 42 calls, HD 59, inside the limits; the roof one is `roofthird`).
+
+| Test | Result |
+|---|---|
+| schefller plan; schefller-roof (**final**) | all pass; 10/10 |
+| rooms Low 390x844 day; Low 844x390 night | all pass; all pass |
+| rooms HD | memory failed, 24.5 of 24 MB; **final: all pass, 23.9 of 24 MB**, 0.0 left behind |
+| rooms Ultra | all pass, 24.5 of 25 MB, 0.0 left behind; heaviest place 429 calls, 1,919,642 triangles |
+| deck Low (day; **final** at night) | all pass; all pass, 8.4 of 12 MB |
+| walk Low | all but the gap check: 300 ms, again 317 ms (both on the way back to the car) |
+| roof Low | all but the gap check, 450 ms; again **all pass**, 233 ms; **final** 283 ms, gap check fails |
+| roof HD | all but the gap check, 1,667 ms (load 4 to 11); **final** 700 ms (load 5 to 6), gap check fails |
+| drive Low | all but the gap check: 1,517 ms, again 2,500 ms (both getting out); page work 132 and 234 ms |
+| rooftop-key, ultra-ledger, tempesta-cases, cases-13, tempesta-server | 12/12, 26/26, 9/9, 7/7, 4/4 |
+| ultra-rewards; cops-robbers-foot; transitions | pass; pass; pass |
+| regression boot, venues | 48/48 |
+| phone-budget | Low 93.5 MB in Pursuit (peak 102.5), Ultra 228.4 MB; no errors. It measures the menu and Pursuit, **not** the building |
+
+**The 250 ms gap check still fails, and is unchanged.** What was measured beside it: the drive with the building never built had gaps of 1,900 and 1,933 ms getting
+out (entry below). On HD the plain street in software takes 283 ms a frame (median), so HD cannot pass here whatever the building does; its longest gap on the roof
+(633 ms) had 26 ms of page work, 18 of them sending the big screen's picture. Roof to car on Low, taken apart twice: longest 250 and 283 ms, page work 18 to 23 ms.
+**anaheim-park, here and on v99:** at load 9 to 12 both failed on page work (332 ms here, 301 ms on v99). Again at load 5: page work passes on both (193 and 203 ms
+at most), and both fail on the display gap (1,500 ms here, 1,617 ms on v99). No worse with the building.
+**Ultra memory on foot** (model, walking page alone at 390x844, 1 dot a point, **final**): 340.4 MB on the street, 363.6 MB in the building. The street is most of it.
+Pictures: `control/onfoot/schefller-inside-2026-12-22/final-*`, `final-sheet.jpg` (Low on top, HD below), all **final**.
+
+## The Schefller: the key, the timing and Ultra's budget, repaired after review · 2026-12-22 8:12 PM PT · `claude/schefller-inside-2026-12-22` (not pushed, not merged)
+
+**The key's cash follows the key** (`src/game/owed.ts`): a second tab with an older save, or a page closed between the grant and the payment, still pays
+the 12,000, once. rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7.
+**The pavement:** a shader's first draw now takes two short frames (`warm.ts`). The walk outside, Low, worst gap at the pavement with the building: 300 and
+333 ms before, 200 and 200 ms after. Gaps over 250 ms on the whole walk: with it 0 and 1, never built 0 and 0; the one (317 ms) is on the way back, where
+the same shader takes 233 ms with no building. High, one walk with it: one gap over, 333 ms at the pavement (a plain frame there takes 150; the building
+never built was not timed on High). Lift to R and the pool, Low, one run: one over, 267 ms on the ride. No page errors.
+**The drive (park, get out, walk past, back, drive off), Low, the same build in turns in one lane, other jobs running (load 5 to 8):**
+
+| | gaps over 250 ms | longest (getting out) | parking, longest | most page work in a tick |
+|---|---|---|---|---|
+| never built | 13 | 1,900 ms | 1,083 ms | 186 ms |
+| built | 14 | 2,417 ms | 1,283 ms | 218 ms |
+| never built | 14 | 1,933 ms | 1,100 ms | 175 ms |
+| built | 11 | 1,783 ms | 1,083 ms | 126 ms |
+
+So those gaps are there without the building. The check in `tests/schefller.mjs` is unchanged and **still open**: it fails in either case on software
+drawing. No real phone has been tried: getting out, the lift to R and back to the car are for the owner's iPhone.
+**Ultra on the roof:** the far street's cars are drawn as far cars. The heaviest place on the roof is 1,921,532 triangles in 429 calls (2,716,016 to
+2,743,180 in 506 to 513 before); the ceiling is now stated, 460 calls and 2,100,000. `--only=deck --quality=ultra`: all pass, 23.7 of 25 MB more on the GPU, all
+of it back on leaving. The memory check's title names each preset's own limit (12, 24, 25 MB). `phone-budget` on Ultra has not been run on this build.
+## Online rooms: every hole from the two reviews closed · December 22, 2026 · 6:30 PM PT · `claude/online-100-2026-12-21` (local, not pushed)
+
+Two reviews attacked the online rooms. Every finding was right and is fixed. Each got a test. **Nothing is deployed and online is still off.** The normal game is byte for byte the same as v98 (16,216,098 bytes, `cmp`).
+
+**Cheats that worked, and no longer do**
+
+- **Jumping through walls.** The server looked at points along a step, so a thin gap, a divider or a barrier could be crossed. It now measures the whole line. The map it uses also holds the barriers that stand where two roads' paving meets, and the bare strips real cars do cross at openings. 62,795 tries at barriers and 1,560 at dividers: none got through. 1,984 drives over openings with the game's own physics: none refused. The map grew from 1.1 to 1.6 MB packed.
+- **Accelerating like a rocket** (75 to 90 m/s², a real car does 9 to 11 and the hypercar Unleashed 21). Speeding up now costs time, at each car's own rate plus a quarter. The rates come from the game's physics through `server/drive/limits.mjs`. A shove by traffic is allowed once in five seconds, up to 40 m/s.
+- **A removed driver holding a seat** so that no friend got in. The directory knows removals now, also after a restart.
+- **Holding a seat by asking again and again.** Five unused tickets in ten minutes, then a wait.
+- **Reporting the same driver again after leaving.** Once a day for each pair, 20 a day for each account, one alert mail about one player in six hours.
+- **A ban with an odd date** ("infinity", a typing slip) counted as over. It now holds.
+
+**Faults that hit honest players**
+
+- Bans, a changed age, the social setting, the tester list and new blocks now reach people already driving, within about three minutes. If the account service is silent they drive on for a quarter of an hour, then go back to solo.
+- A ticket used in its last second could put one player too many online. A second ticket could die with the first one's time. Both fixed.
+- A sleeping room that no longer answered locked its drivers out for over five minutes. Now not at all. A room that died while people drove in it: about a minute.
+- One address got only 15 people in a minute. Now 30.
+- **Cops & Robbers inside a room** gave paid cars their faster tune in a scored round. The page looked for a name that does not exist in the game. The new check starts a real round in the real game: the room closes and the round keeps its race tune.
+
+**The two old test failures** (client test 7, capacity test 15) held the speeds from before the faster cars. The rule was right: a tenth over the car's own top speed. The tests now take their numbers from the cars, just under and just over the limit.
+
+**The owner's guide** now names the game's real branch (`claude/pursuit-one`; `main` is the Taqueria website), sign-in emails, both kinds of Supabase key and the gaps in the file numbers. **"Off" now stays off:** `ONLINE_ACCESS` left `wrangler.toml` and is a Secret, which updates keep. Watch paths keep game updates from dropping players.
+
+**Checks, on the merged state (v98 merged twice, last at `3bd8847a`)**
+
+- 106 of 106: roads 14, server 33, cars 1, client 11, Worker 6, directory 12, capacity 28, migrations 1. Type checks clean, app and Worker.
+- Load, code under Node: 128, 300, 500 and 1,000 players passed, no honest message refused, every position delivered. 300 also with three other random seeds.
+- Load, Cloudflare's runtime on this machine: 128 passed. 222,508 messages, none refused, the room adds 1.2 ms at the median and 6.5 ms at the 95th percentile. Killed on purpose: all 127 seats kept, every driver back in 26 seconds.
+- **Three load runs failed first, all three through the test itself.** One drove along the new strips at openings as if they were roads. One had a stand-in account service that did not answer the new three-minute question. One wanted all 128 drivers present in the same second, while some are always between two drives; it now asks that each one has joined again. The server was not changed for any of them.
+- Small runtime check (32 players, crash, restart): passed. Two isolated clients: passed, 95th percentile error 1.4 cm.
+- `online-drive-pages`: passed, with the real Cops & Robbers round. `online-counts-page`: passed at 390 and 1440 px (run 7:03 PM PT).
+- Regression `boot,modes`: 55 of 55. `dist/artifact.html` 16,216,098 bytes, under the 16.78 MB limit.
+
+**Costs did not change.** Dollars a month, both services, with 8, 4 or 2 in a room:
+
+| Players at once | 3 hours a day | 24 hours a day |
+| --- | --- | --- |
+| 100 | $35 / $41 / $54 | $103 / $154 / $260 |
+| 128 (the limit now) | $37 / $45 / $62 | $121 / $188 / $324 |
+| 300 | $52 / $72 / $112 | $246 / $403 / $721 |
+| 1,000 | $115 / $181 / $314 | $744 / $1,274 / $2,335 |
+
+**Left**
+
+- There is no private test page for two phones, and nothing in the game asks for an age. Both are needed before friends can join.
+- **Memory on Cloudflare is not known.** Here the whole local process grew 14.8 MB a room; the room's own code holds 0.4 MB. Measure it there before going above 128.
+- 300 and 500 in Cloudflare's runtime were not run again. The earlier result stands: 300 slow, 500 failed on this one machine.
+- The guide's steps on the Cloudflare, Supabase and GitHub websites were not tried there. Prices were found on December 21; check them again.
+- A few ramps that lie on Anaheim's streets can still be cut across their own kerb: the street under them is open road for the server. In the last count that was about 16 of 60,000 tries.
+- A road that moves only in the game's code needs a room-server build started by hand.
+
+## Online rooms: the load runs, the costs and the owner's page · December 22, 2026 · 8:10 AM PT · `claude/online-100-2026-12-21` (local, not pushed)
+
+The second half of the brief: proof, costs, the steps up, the setup page. **Nothing is deployed and online is still off.**
+
+**128 players at once hold, on this machine.** In Cloudflare's own runtime 128 drivers in 16 rooms sent 188,700 messages; none was refused and the room added 1.2 ms at the median (6.5 ms at the 95th percentile). The same code under Node passed at 128, 300, 500 and 1,000 with no honest message refused and no position lost. **In Cloudflare's runtime 300 passed with a 0.6 second wait, and 500 failed** (1,071 messages refused, late by a second or more). That is one process on a busy machine, so it is probably the test's limit and not Cloudflare's, but nothing proves it. 500 and 1,000 rest on the Node runs alone. Every number, and what the runs don't prove, is in [server/rooms/README.md](server/rooms/README.md), "The load run".
+
+**The load run found real faults, now fixed.** All of them hit honest drivers on a bad phone line:
+
+- A line held up for about a second lets go of everything at once. That broke the limit of 15 messages a second, and five refusals in a row put the driver out. A message that is overdue now lets one more through later. Any eight seconds still hold at most 120.
+- Time in hand was kept as metres at the speed of the moment. A car that hit a wall or pulled away during a hold had none, and was refused as a teleport. It is now kept as time, three seconds at most (it was two), the same as the silence that ends a drive.
+- A drive whose first message came late was refused right after it. The two clocks now show how late it was. All of that together never gives more than three seconds.
+- Distance is still held to claimed speed times time. Four new tests cover honest lines and cheats. Eight rules broken on purpose: seven caught at once, the eighth (time in hand without a limit) after a test was added for it.
+
+**Costs, recalculated from the measured messages and room time** (prices found by web search on December 21; check them again): 100 at once for three hours a day is $35 to $54 a month, 128 is $37 to $62, 300 is $52 to $112, 1,000 is $115 to $314. The low number is with eight in a room, the high one with two. **The earlier "about $123 at the very worst" was too low:** it assumed full rooms. With pairs, 128 day and night is $324. The counts page now shows that figure, and says so.
+
+**Written:** [docs/online-setup-for-the-owner.md](docs/online-setup-for-the-owner.md), one page for the owner. The steps up (128, 300, 1,000) with triggers, costs and the exact setting are in the rooms README.
+
+**Checks**
+
+- Rules, directory, capacity, Worker, client, roads and cars: 85 of 85. Type checks clean, app and Worker.
+- The two checks the last entry left open both passed: `online-drive-pages` (two real game pages in one room, with the race tune) and `online-counts-page` at 390 and 1440 px. New pictures in `control/ui/online-100-2026-12-21/`.
+- Early load runs failed at 300 and 1,000 with one refusal each. That was the test car: on a bend its speed jumped 8 m/s in a tenth of a second, because its heading followed the map's centimetres. The car now looks ten metres ahead and behind. The server's rule was not touched for it.
+
+**Left**
+
+- **There is no private test page for two phones.** The guide says so. Claude has to build it once the owner has the accounts.
+- **Before "everyone":** nothing in the game asks for an age and writes the `ultra_policy` row, so players without one are refused. Nobody is named to read reports.
+- The dashboard steps in the guide were written from general knowledge of both websites and not tried on them.
+- One room restarting was tested under Node only. The local runtime would not drop a busy object by itself.
+- A phone that comes back within three seconds of its last message is refused until those three seconds are over. The game's client does not reconnect by itself, so this was left.
+- Each phone takes in 367 bytes for each position: about 85 MB an hour in a full room before network overhead. Shorter messages would cut that.
+- Not tested: real phones, real mobile lines, Cloudflare's own network.
+- Before the ceiling goes above 300: a load run against a test copy on Cloudflare. The tool cannot do that yet.
+- At merge: two files are numbered `0009` on other branches. Run `node server/drive/limits.mjs` after the faster cars merge.
+
+## Online rooms ready for 100 at once: the server side · December 22, 2026 · 2:43 AM PT · `claude/online-100-2026-12-21` (local, not pushed)
+
+Owner: "Let's get ready for the plan of 100 players online at once and push into a better plan if the demand calls for it." The brief is [owner-refs/briefs/online-100-2026-12-21.md](owner-refs/briefs/online-100-2026-12-21.md). This is items 1 to 4, 6 and 7. The load runs and the setup guide are separate. **Nothing is deployed, no account was used, and online stays off by default.** The public Online button still says "Coming soon".
+
+**Was ChatGPT's pull request (#62) sound enough to build on? Yes for the rules, no for the shape.** Its own client, server and Worker tests passed 41 of 41 and its road test 10 of 10 before anything changed. The good part, kept: the server decides everything, messages have a closed format, movement has a time budget on the server's clock, blocks work both ways, and tickets work once. What could not carry 100 players, and is now fixed: every room lived in one Cloudflare object (32 rooms, one crash ends them all); a restart lost every seat and every removal; one brake of 24 joins a minute was shared by everybody; a phone whose app closed locked its owner out for five minutes; nobody parked was ever dropped; the player never heard why a join failed; car speeds were a hand-made copy that faster cars would have broken; paid cars ran Unleashed against others, against our fairness rule; and its database file had the number of another one. A test against the real car physics also found that one skipped position during a bad moment on the line put a player out of the room for good. That is fixed without raising how far a car may go in a given time.
+
+**What it is now**
+
+- One object per room. One small directory gives out seats, holds one seat per account and the total. No positions pass through it.
+- `ONLINE_CAP` 128. The 129th reads "Online is full right now. Try again in a few minutes." and keeps driving solo. A setting raises it, to 1,000 at most.
+- A room that dies gives its seats back by itself within a minute. A room or the directory can restart in mid-drive: same invite, same host, removals remembered.
+- Spending: empty rooms sleep, parked players go back to solo after 5 minutes, joins, rooms and messages are capped. The worst month at 128 full day and night is about $123, with every player at the flood limit about $173. Cost table, settings and what those figures leave out: [server/rooms/README.md](server/rooms/README.md).
+- `/drive/counts` for the owner, behind a key: counts only, no accounts. It also says when it is time to go bigger.
+- `ONLINE_ACCESS`: off, owner, testers, everyone 13+. Age, the social setting and bans are checked at every step.
+- Paid cars run their race tune in a room, the server holds them to it, the room says so, and leaving gives the solo car back.
+- One file of car limits, written from the game's cars. The room server will not build with an old copy.
+- The rooms' database file is `0011_rooms.sql`. **To sort out at merge:** `0009` is used twice on other branches (`0009_found_gems.sql` and `0009_ultra_graphics.sql`).
+
+**Checked**
+
+- **The game's bytes did not change:** built before and after, both 15,096,724 bytes and identical (`cmp`). None of the changed files is loaded by the game.
+- Rules, unit and Worker tests: 71 of 71 (client 11, server 26, Worker 6, directory 10, capacity 17, cars 1). They cover the 129th player, a full room, two devices on one account, a flood, a room and the directory restarting, a room dying for good, the kill switch, wrong ages and bans, every access step, parked and empty rooms. 20,000 random joins, leaves and crashes leaked no seat. Thirteen rules were broken on purpose, one at a time, and the tests caught all thirteen.
+- Cars: every car in both tunes, flat out and braking with the game's own physics, is accepted. Also with the faster cars of the speed branch (up to 399 mph).
+- Cloudflare's own runtime on this machine: 32 players in 4 rooms for 18 seconds. All 40,544 relayed positions arrived, 59 ms delay at the 95th percentile on a busy machine. The runtime was then killed: all 32 seats, the room and its host came back. Counted messages matched the sent ones, 5,792 of 5,792.
+- Roads 10 of 10, two private clients passed with the same errors as before, database replay passed (8 files twice, 5 locked tables, 22 refusals). App and Worker type checks clean.
+- **Two real game pages in one room: not passed yet.** Driving, the jump, the crash, the ramps, blocking and removal all passed. The new last step, the race tune, failed on its own strict comparison: the paid car went from 253 to 186 mph in the room as it should, and came back to 113.1438 m/s instead of 113.1436. The check now compares with a second solo sprint and allows 0.01 m/s. That version has **not been run**: it waited two hours for a machine slot. Run `node tests/online-drive-pages.mjs`.
+- The counts page passed in a browser at 390 and 1440 px. The table was then made to fit a phone, and that version has **not been run** either. The pictures in `control/ui/online-100-2026-12-21/` show the version before. Run `node tests/online-counts-page.mjs control/ui/online-100-2026-12-21`.
+
+**Not checked:** a real phone, a real network, Cloudflare's own servers. The two calls a joining player makes were not measured under load (the load runs do that). The room does not check that a player owns the paid car they show; with the race tune that changes looks only.
+
+## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
+
+Both real-game pages passed the private Free Drive checks in headless Chromium with SwiftShader. Each phone view is 393 × 852 at DPR 3. Day and night captures in `control/gfx/rooms-2026-12-21/` show the other player. The public Online control remained disabled.
+
+The app and Worker type checks passed. The two production builds were identical at 15,096,705 bytes on `19136d8a`. The 12-frame Pursuit checkpoint matched with 86 traffic cars, 374 draws, 802,023 triangles and 95,723,164 tracked bytes. Zero contexts lost.
+
+`npm test -- --only=online-free-drive` passed 7/7 in 288 seconds. Both earlier runs passed 6/7. The crash probe read impacts after the game cleared them. It now checks before consumption, verifies the collision count and confirms the stopped peer after Reset. On the bend one packet sent at 9,900 ms arrived at 10,005 ms. The test now drains those scheduled arrivals while requiring all 100 packets and exactly five downstream losses per driver.
+
+At 100 mph with 10 Hz snapshots, varying delays averaging 150 ms and 5% loss, the real cars recorded p95/maximum errors of 0.2669/0.2712 and 0.2724/0.2913 m over 393 samples each. Bend and slide maxima were 1.1188 and 1.1583 m. The guest saw the same 2.32 m jump. The server refused a 700 m warp and accepted the next honest update. The car hit a wall at 14.16 m/s and reset. CA-55 and CA-57 accepted 96 and 248 updates without ejections. The Anaheim entrances differed by 1.984 m in local elevation. Worst remote road height error was 0.711 mm over 21 samples.
+
+## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
+
+Brought the December 9 Worker onto the current game with a private Free Drive authority, an opt-in test adapter, two-way blocks, reports and host removal. The normal client still has no connection. The vehicle protocol carries a separate travel heading, lift and a common Anaheim deck. A refused update returns a correction. Five consecutive refusals disconnect. The host can rejoin for five minutes. Eight seats include the host. The private account allowlist is narrower. No names or free chat in the car messages. No deployment.
+
+TypeScript passed on the application and Worker, including server/drive. Node client 9/9, server 25/25, Worker 5/5. The local PGlite replay applied all eight migrations twice. Four room tables enforce row-level security, 18 client permission checks were refused as expected, and account deletion removed the block. Roads 10/10 on the base and 10/10 against #60 via DRIVE_GAME_ROOT. Zero misses in 1,926,127 freeway probes on each map, 214,031 or 420,293 city probes and 24 or 10,414 flare probes. Checked heights for 462 or 1,190 ordered exit pairs. All results here are local. The deployed Worker, an actual phone network and two-device operation have not been tested.
+
+The private clients' fixed-delay drive at 100 mph, 10 Hz, 150 ms round trip and 5% packet loss each way passed. For 394 samples per driver, mean / p95 / worst errors were 0.0077 / 0.0130 / 0.0327 m and 0.0078 / 0.0143 / 0.0356 m. The original host could be ejected on returning before a friend. The empty-room interval now pauses the solo timer. A failed report or unsaved block is visible in the private panel. Three targeted checks reproduced these issues. All 52 client, server, road, Worker and migration tests now pass. Both TypeScript projects passed again. The 15,042,699-byte game matched its merged base byte for byte.
+
 ## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
 
 **In it:** faster cars; the six outfits remade by rarity, Muse for the women only; Cops and Robbers' fun pass; Ultra graphics steps 2 to 4 (hills, planting,
@@ -229,6 +451,55 @@ Pictures: `control/ui/neon-2026-12-22/`.
 - The iPhone app needs `@capacitor/screen-orientation@8.0.3` for the screen setting (`ios-app/README.md`, step 11).
 - Not tried on a real phone. On Android the screen lock needs full screen.
 - The phone's Back from Wardrobe leaves the game when Driver was opened by its tab.
+
+## The Schefller's corner sign, second pass · 2026-12-22 ~9:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Asked by the main chat after the first pass missed "readable from far". Built on `claude/streets-2026-12-22`
+(5b4f3743) joined into this branch. Source of the tested build: c6496e8b.
+
+- **What changed.** The blade is 21.6 m tall (5.0 to 26.6 m, 7 m past the corner parapet) and 2.8 m out; letters
+  2.2 x 1.7 m, solid cream (a new plan kind, `mark`, on a `board` face). A new light code in the city shader
+  (`INSIDE`, `StreetMesh.ts`): by day the sign is as bright on its shaded face as paint in the sun (it was 0.38 of
+  it heading west); after dark the letters are full tubes and the board a soft glow. No new light or pass. No kerb
+  palms, pylons or banners on the building's side of Orangewood for 215 m each way (`SIGN_VIEW`, `SIGN_CLEAR`); the
+  masts and their lamps are unchanged. The wall sign is unchanged.
+- **Measured** (`tests/schefller-sign-read.mjs`, Retro Low, day, 390 x 844, 35 mph, a station every 10 m; log
+  `control/onfoot/schefller-car-view-2026-12-22/08-corner-sign-2-read.log`). Strict: board in clear view (60% its
+  own colours) and all nine letters 4 px wide and 5 px tall. It measures size and cover, not letter contrast; sunset
+  and night are not measured.
+
+  | heading, lane, view | strict, before | strict, now | loose, now |
+  |---|---|---|---|
+  | west, inner, chase | 0.6 s | 5.1 s | 10.2 s |
+  | west, kerb, chase | 3.2 s | 7.0 s | 10.2 s |
+  | east, inner, chase | 0.6 s | **2.6 s** | 3.8 s |
+  | east, kerb, chase | 0.6 s | 3.2 s | 3.8 s |
+  | west, inner, seat | 0 s | 0 s | 3.2 s |
+  | west, kerb, seat | 0 s | 0 s | 3.2 s |
+  | east, inner, seat | 1.9 s | 1.9 s | 5.8 s |
+  | east, kerb, seat | 1.9 s | 3.8 s | 7.7 s |
+
+  **The test exits 1.** Three of the four chase runs meet 3 s; east inner chase is 2.6 s (it was 3.8 s before the
+  repair made the letters 5 cm shorter and the blade 20 cm shallower; one station near 120 m is covered). Heading
+  west the big R stands in front of the blade until about 190 m, so it reads from about 144 m, not 200. From the
+  seat heading west it is 0 s: the windscreen's header cuts the blade's top and the HUD's score box sits on the
+  rest; the wall sign from that seat is 1.9 s (inner) and 0.6 s (kerb) for the same reason. That is the cabin's and
+  HUD's layout; nothing on the street fixes it short of a low sign by the kerb, which the owner has not been asked.
+  The wall sign from the west kerb lane in chase is 3.2 s (5.8 s before: the taller blade stands in front of it).
+- **Checks on c6496e8b's build:** tsc 0; build 0; artifact 17,685,761 bytes (the streets branch itself is
+  17,685,484: both are over the 16.78 MB limit this brief names, from before this work); `schefller-budget` all
+  passed (shell 3,882 on Low); `schefller-clearance` PASS; `schefller-drive` all passed; `anaheim-art` passed;
+  `schefller-road-light` near 7 px, far 6 px, 0 bad rows; `anaheim-budget` PASS (peak 200.2 MB);
+  `anaheim-overlap-budget` PASS (228.6 MB); `transitions` PASS; regression boot + venues 48 of 48. Not run:
+  phone-budget, the full suite.
+- **CA-57.** Pictures before and after (`08-ca57-before-after.jpg`): the same. The bowl is still small and the plaza
+  R is not seen from there; turning or scaling the R would change the corner view the owner approved, so it is left.
+- **Review:** one fresh review (7/10, no code defect), one repair round: letter gaps, the board's softer night glow,
+  2.8 m out, the test judges the blade in the chase view and reports the seat, a tighter budget check, dead code out.
+  Left: the 430 m kerb without palms departs from target 2 (two slim palms in front of the building); the blade
+  stands 7 m above the roofline in the on-foot target views.
+- **Pictures:** `control/onfoot/schefller-car-view-2026-12-22/08-*` (heading east the 100 m picture is at 120 m: the
+  picture script lands on a cross street at 100 m).
 
 ## The Schefller's corner sign · 2026-12-22 ~5:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
 

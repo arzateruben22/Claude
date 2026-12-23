@@ -73,12 +73,12 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   // KHR_parallel_shader_compile, skip a program that is still linking rather
   // than wait for it; a later tick gets it.
   const used = new WeakSet<object>();
-  const firstUse = (budget: number) => {
+  const firstUse = (budget: number, wait = false) => {
     const t0 = performance.now();
     for (const p of renderer.info?.programs ?? []) {
       if (used.has(p)) continue;
       const ready = (p as { isReady?: () => boolean }).isReady;
-      if (ready && !ready.call(p)) continue;
+      if (!wait && ready && !ready.call(p)) continue;
       used.add(p);
       p.getUniforms(); p.getAttributes();
       if (performance.now() - t0 > budget) return false;
@@ -102,10 +102,14 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       if (!swept) { swept = true; compileVenue(renderer, scene, camera); return; }
       // The HD and Ultra frame's own passes, one a tick (postSteps), then the venue's extras.
       if (post) { const c = post(); post = undefined; if (c) more.unshift(...postSteps(renderer, scene, camera, c, standIns)); }
-      const next = more.shift();
-      if (next) {
-        try { next(); }
-        catch (error) { more.length = 0; console.warn('Venue post warm-up deferred to first draw', error); }
+      // (2026-12-22: short steps share a tick. One a tick, the bar's list was not through when a slow machine's eye reached
+      // the door, and the first walking frame did the rest)
+      if (more.length) {
+        const t0 = performance.now();
+        do {
+          try { more.shift()!(); }
+          catch (error) { more.length = 0; console.warn('Venue post warm-up deferred to first draw', error); }
+        } while (more.length && performance.now() - t0 < budget);
         return;
       }
       if (!firstUse(budget)) return;
@@ -116,6 +120,10 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
         break;
       }
     },
+    // (2026-12-22) Get out tapped at once on a slow machine: the eye is at the door with programs still unread. One read
+    // in the middle of the first walking frame waits for every draw sent before it (0.36 s for a single program at the
+    // Studio on the suite's software GPU). Read what is left before that frame's first draw, where only the link is waited for.
+    rest() { if (!renderer.getContext().isContextLost()) firstUse(Infinity, true); },
     finish() {
       // Keep depth programs alive until the real casters have acquired them.
       shadows = false; swept = true;

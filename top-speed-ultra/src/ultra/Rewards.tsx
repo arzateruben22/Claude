@@ -6,7 +6,7 @@ import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
 import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,GUARANTEE,item,ITEMS,PASS,POOL,price,PRODUCTS,quote,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
+  GOALS,GUARANTEE,item,ITEMS,PASS,POOL,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
 import {FinishPreview} from './FinishPreview';
 import tempestaPic from '../ui/assets/cars/rossini-corsa.webp';
@@ -19,6 +19,9 @@ import './rewards.css';
 
 import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
 import {Rarity} from './Rarity';
+import {KeyDetail,KeyOdds} from './RoofKey';
+import {payForKey} from './keyCash';
+import {shortId} from '../store/bus';
 import {isOutfit} from './wardrobe/outfits';
 import {FitStage} from '../ui/FitStage';
 import {playableCharacter} from '../game/castPack';
@@ -36,7 +39,7 @@ const goalList=Object.keys(GOALS) as Goal[];
 // a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
 // stood here as text until 2026-12-21, when the cars got quicker and the line did not
 const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
-const terms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetic licences only. No cash value or trading.';
+const terms='Gem values use 1¢ each for comparison. Pack rates vary. '+(ROOFTOP_KEY.on?'Cosmetic licences and one place key only.':'Cosmetic licences only.')+' No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
 const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
 // The Tempesta's disclosure (owner, 2026-12-17, the middle route; CLAUDE.md "Never sell power"): before every case
@@ -139,6 +142,7 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
       <p className="ur-t-note">Your next case is an older one and keeps the items it came with. A new case holds the items below. These are its odds with no guarantee or Ultra boost due; your counters on the day you open it apply, and this screen shows its exact odds again before you do.</p>
       {table(quote({...s,cases:[],epicMisses:0,ultraMisses:0,tempestaMisses:0}).rows)}</>}
     {review&&<TempestaOdds s={s} buy={buy} review/>}
+    <KeyOdds s={s} buy={buy}/>
     <aside className="ur-guarantees" aria-label="Guarantees">
       <small className="ur-label">Guarantees</small>
       {guarantee('Epic or better','epic',s.epicMisses,epicIn)}
@@ -262,7 +266,9 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     if(lock.current)return;
     lock.current=true;setBusy(true);setNote('');
     try{
-      await submit(action,rev,undefined,{parentApproved:parent,agreed});
+      const send=(id?:string)=>submit(action,rev,id,{parentApproved:parent,agreed});
+      if(action.type==='cash')await payForKey(ROOFTOP_KEY.cash,{cash:()=>game.profile.p.credits,settle:()=>game.profile.save()},shortId(20),send);
+      else await send();
       checkClub();
       if(review)funnel('complete',code(review));
       setReview(null);
@@ -348,6 +354,14 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <button onClick={()=>go('Cases')}>Cases</button>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
     </>;
+    if(i.id===ROOFTOP_KEY.item)return <>
+      <div className="ur-kicker"><Rarity tier={i.tier}/><small>place key</small></div><h2>{i.name}</h2>
+      <KeyDetail s={s} cash={game.profile.p.credits} buy={buyCases} age={ctx.age} busy={busy||!!bank}
+        onGems={()=>ask({type:'buy',item:i.id},i.name,price(s,i.id))}
+        onCredits={()=>ask({type:'redeem',item:i.id},i.name+' for '+i.credits+' Style Credits')}
+        onCash={()=>ask({type:'cash',item:i.id},i.name+' for '+ROOFTOP_KEY.cash.toLocaleString('en-US')+' cash')}/>
+      <button onClick={()=>go(tab)}>Back to {tab}</button>
+    </>;
     const have=owned(i.id),on=s.equipped[i.slot]===i.id,amount=price(s,i.id);
     const external=['outfit','arrival','body'].includes(i.slot)||i.id==='aurora_wrap';
     return <>
@@ -424,7 +438,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         return <section className="ur-reveal"><Rarity tier={r.tier}/>
           <div className={r.item&&isOutfit(r.item)?'ur-worn':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}</div>
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
-          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
+          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===ROOFTOP_KEY.item?'The roof deck at The Schefller is open to you. Take the lift to R.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>
           {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(!wallet().reveal)go('Projects',r.item);}}>View reward</button>}
         </section>;

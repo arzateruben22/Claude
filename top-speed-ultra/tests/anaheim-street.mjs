@@ -9,7 +9,9 @@
 //     START picture of the same build): at least 1.6x on the side street by night and Lincoln by day (the brief's
 //     proof, measured as an A/B on one build so the machine's noise cancels). Lincoln at night is logged.
 //  3. The kit's cost at each frame (calls and triangles with and without it), against the brief's budget: Retro at most
-//     +8 calls and +15 % triangles; Ultra desktop at most +40 calls and +45 %.
+//     +8 calls and +15 % triangles; Ultra desktop at most +40 calls and +45 %. (2026-12-22: the heaviest of 24 frames with
+//     it against the heaviest of 24 without. The reflections are redrawn on some frames only, up to 36 calls, so one frame
+//     against one frame read anything from -21 to +47 on the same build; the kit's own share is 14 to 17.)
 //  4. The mirror (Ultra): the blocks and the awnings are in it (MIRROR_LAYER); its target is the drawing buffer's
 //     width up to 1920 (desktop); Retro holds no mirror target.
 //  5. Reduced motion: the district's motion term is 0, and two pictures of the paused street 0.5 s of light clock
@@ -114,14 +116,21 @@ const lanes = (page) => page.evaluate(() => {
   return { n, worst: +worst.toFixed(2) };
 });
 
+// the heaviest frame of 24: calls and triangles (see 3 above)
+const heaviest = (page) => page.evaluate(async () => {
+  const g = window.__game; let f = g.frames, n = 0, calls = 0, tris = 0;
+  while (n < 24) { await new Promise((r) => setTimeout(r, 10)); if (g.frames !== f) { f = g.frames; n++; calls = Math.max(calls, g.perfCalls); tris = Math.max(tris, g.perfTris); } }
+  return { calls, tris };
+});
+
 async function run(g) {
   const { browser, page, errors } = await session(g);
   const res = { frames: {} };
   for (const [spot, time] of [['side', 'night'], ['lincoln', 'day'], ['lincoln', 'night']]) {
     await place(page, SPOTS[spot], time);
-    const on = await picture(page), sOn = await state(page), ln = await lanes(page);
+    const on = await picture(page), sOn = { ...await state(page), ...await heaviest(page) }, ln = await lanes(page);
     await kitShown(page, false); await frames(page, 4);
-    const off = await picture(page), sOff = await state(page);
+    const off = await picture(page), sOff = { ...await state(page), ...await heaviest(page) };
     await kitShown(page, true); await frames(page, 4);
     res.frames[`${spot}-${time}`] = { sobelOn: on.sobel, sobelOff: off.sobel, ratio: +(on.sobel / off.sobel).toFixed(2), kit: sOn.kit,
       calls: [sOff.calls, sOn.calls, sOn.calls - sOff.calls], tris: [sOff.tris, sOn.tris, +(100 * (sOn.tris / sOff.tris - 1)).toFixed(1)],
@@ -147,27 +156,32 @@ async function still() {
 
 const out = { ultra: await run('ultra'), retro: await run('retro'), reduced: await still() };
 if (arg('json')) writeFileSync(arg('json'), JSON.stringify(out, null, 1));
+// every check runs and every failure is listed: stopping at the first hid the rest for a day (2026-12-22)
+const failed = [];
+const check = (fn) => { try { fn(); } catch (e) { failed.push(String(e.message).split('\n')[0]); } };
 for (const g of ['ultra', 'retro']) {
   const R = out[g];
-  assert.deepEqual(R.errors, [], `${g}: shader or page errors: ` + R.errors.join(' | '));
+  check(() => assert.deepEqual(R.errors, [], `${g}: shader or page errors: ` + R.errors.join(' | ')));
   for (const [k, f] of Object.entries(R.frames)) {
-    assert(f.kit && f.kit.blocks > 100 && f.kit.awnings > 5, `${g} ${k}: the kit is drawn (${JSON.stringify(f.kit)})`);
-    assert(f.kit.crowd > 0, `${g} ${k}: people on the street`);
-    assert(f.lanes.n === 0 || f.lanes.worst >= 0.5, `${g} ${k}: a person or parked car ${f.lanes.worst} m from a paved width`);
+    check(() => assert(f.kit && f.kit.blocks > 100 && f.kit.awnings > 5, `${g} ${k}: the kit is drawn (${JSON.stringify(f.kit)})`));
+    check(() => assert(f.kit.crowd > 0, `${g} ${k}: people on the street`));
+    check(() => assert(f.lanes.n === 0 || f.lanes.worst >= 0.5, `${g} ${k}: a person or parked car ${f.lanes.worst} m from a paved width`));
     if (g === 'retro') {
-      assert(f.calls[2] <= 8, `${g} ${k}: the kit is +${f.calls[2]} calls (Retro budget +8)`);
-      assert(f.tris[2] <= 15, `${g} ${k}: the kit is +${f.tris[2]} % triangles (Retro budget +15 %)`);
-      assert.equal(f.mirror, null, 'Retro holds no mirror target');
+      check(() => assert(f.calls[2] <= 8, `${g} ${k}: the kit is +${f.calls[2]} calls (Retro budget +8)`));
+      check(() => assert(f.tris[2] <= 15, `${g} ${k}: the kit is +${f.tris[2]} % triangles (Retro budget +15 %)`));
+      check(() => assert.equal(f.mirror, null, 'Retro holds no mirror target'));
     } else {
-      assert(f.calls[2] <= 40, `${g} ${k}: the kit is +${f.calls[2]} calls (Ultra desktop budget +40)`);
-      assert(f.tris[2] <= 45, `${g} ${k}: the kit is +${f.tris[2]} % triangles (Ultra desktop budget +45 %)`);
-      assert.deepEqual(f.layers, [true, true, false, false], 'the blocks and awnings are in the mirror, the people and cars not');
-      if (f.mirror) assert.equal(f.mirror[0], Math.min(1920, f.canvas[0]), `the mirror is ${f.mirror} for a ${f.canvas} buffer`);
+      check(() => assert(f.calls[2] <= 40, `${g} ${k}: the kit is +${f.calls[2]} calls (Ultra desktop budget +40)`));
+      check(() => assert(f.tris[2] <= 45, `${g} ${k}: the kit is +${f.tris[2]} % triangles (Ultra desktop budget +45 %)`));
+      check(() => assert.deepEqual(f.layers, [true, true, false, false], 'the blocks and awnings are in the mirror, the people and cars not'));
+      if (f.mirror) check(() => assert.equal(f.mirror[0], Math.min(1920, f.canvas[0]), `the mirror is ${f.mirror} for a ${f.canvas} buffer`));
     }
   }
-  for (const k of ['side-night', 'lincoln-day']) assert(R.frames[k].ratio >= 1.6, `${g} ${k}: wall-band Sobel energy x${R.frames[k].ratio} with the kit (needs 1.6)`);
+  for (const k of ['side-night', 'lincoln-day']) check(() => assert(R.frames[k].ratio >= 1.6, `${g} ${k}: wall-band Sobel energy x${R.frames[k].ratio} with the kit (needs 1.6)`));
 }
-assert(out.ultra.frames['lincoln-night'].mirrorOn !== null, 'Ultra has a mirror');
-assert.equal(out.reduced.motion, 0, 'reduced motion: the district motion term is 0');
+check(() => assert(out.ultra.frames['lincoln-night'].mirrorOn !== null, 'Ultra has a mirror'));
+check(() => assert.equal(out.reduced.motion, 0, 'reduced motion: the district motion term is 0'));
 console.log('reduced motion', JSON.stringify(out.reduced));
+for (const f of failed) console.log('FAIL', f);
+if (failed.length) process.exit(1);
 console.log('PASS anaheim-street');
