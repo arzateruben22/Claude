@@ -403,9 +403,24 @@ export function lampsOff(g: THREE.Object3D) {
   });
 }
 export const PARKED_GLOW = 0.03;
+const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.42, 0.44, 0.47), STEP_SHADE = 0.7;
 
+/** Low's four plain wheels, faced with a bright lip and ten spokes (some 350 triangles, one draw): the step out of the
+ *  car looks along its flank at the front wheel, and the drive's own wheel is there a frame before */
+function wheelFaces(axles: number[][], r: number) {
+  const pos: number[] = [], q = (x: number, z: number, s: number, c: [number, number][]) => { const p = s > 0 ? c : [...c].reverse(); for (const i of [0, 1, 2, 0, 2, 3]) pos.push(x, r + p[i][1], z - p[i][0]); };
+  const at = (a: number, k: number): [number, number] => [Math.cos(a) * r * k, Math.sin(a) * r * k];
+  for (const [z, track, w] of axles) for (const s of [1, -1]) {
+    const x = s * (track + w / 2 + 0.004), N = 28;
+    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2; q(x, z, s, [at(a, 0.72), at(a, 0.8), at(b, 0.8), at(b, 0.72)]); }
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; q(x - s * 0.012, z, s, [at(a - 0.22, 0.12), at(a - 0.035, 0.73), at(a + 0.035, 0.73), at(a + 0.22, 0.12)]); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb9bdc2, roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide })); m.name = 'wheel-faces';
+  return m;
+}
 /** your own car in your stall, with its paint (the game's car builder) */
-export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind) {
+export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind, card?: THREE.Group | null) {
   // (P1d repair: on Low, the phone, a cheaper car: its body as before but four plain wheels, the food trucks' Low
   // tyre and rim scaled to the car's, in place of the garage wheels' turned tyres, machined faces, calipers and
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
@@ -424,6 +439,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
         g.add(m);
       }
     }
+    g.add(wheelFaces([[A.zF, A.trackF, A.wF], [A.zR, A.trackR, A.wR]], A.r));
   }
   if (!coach) parkedBody(g,car,quality);
   g.position.set(stall.x, 0, stall.z - 0.15);
@@ -441,8 +457,32 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) { const n = swap.get(m.material); if (n) m.material = n; } });
     g.userData.materials = { ...mats, paint: plain, mirrorPaint: plain };
   }
+  // the OC Hypercar's silver takes the sky's light near the eye on the drive's Retro Low (car.ts retroSkyShade); here it is
+  // a toon paint with no sky, and its open door went from pale blue to grey as you stepped out. Every car's door mirror
+  // did the same (the drive's shows the sky). The step gives it back. On HD and Ultra it is the other way about: the
+  // drive's flank is in its own shade beside you and this page's took the sky's full light, so the step holds it down
+  // (car-door-walk.ts), on this page's own copy: the drive's paint is not touched
+  if (!coach) {
+    const mats = g.userData.materials as Record<string, THREE.Material>, swap = new Map<THREE.Material, THREE.Material>(), mine: THREE.MeshStandardMaterial[] = [], silver = !!mats.paint?.userData.retroSkyShade;
+    for (const k of !low ? ['paint', 'mirrorPaint'] : silver ? ['paint', 'mirrorPaint', 'mirror'] : ['mirror']) { const m = mats[k]; if (!m || swap.has(m)) continue;
+      const c = m.clone() as THREE.MeshStandardMaterial; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.stepGlass = k === 'mirror'; swap.set(m, c); mine.push(c); }
+    g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) { const n = swap.get(m.material); if (n) m.material = n; } });
+    g.userData.materials = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, swap.get(m) ?? m]));
+    g.userData.stepPaints = mine;   // (the bar's lot adds its own copies: sportsbar/parked.ts lightParkedPlayer)
+    const lit = new Map<THREE.Material, THREE.Color>();
+    g.userData.stepSky = (k: number) => { for (const m of mine) {
+      if (!low) { let c = lit.get(m); if (!c) lit.set(m, c = m.color.clone()); m.color.copy(c).multiplyScalar(1 - STEP_SHADE * k); continue; }
+      m.emissive.copy(m.userData.stepGlass ? STEP_GLASS : STEP_SKY); m.emissiveIntensity = k; } };
+  }
   // the driver's door that opens at Get out and Drive on (2026-12-21; preview/car-doors.ts, engine/car-door-walk.ts)
   const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
+  if (card) {
+    // (Low: its leather in its plain colour. The toon look steps a grain texture into dark speckles; the drive's is smooth)
+    if (low) for (const o of card.children) { const m = o as THREE.Mesh, s = m.material as THREE.MeshStandardMaterial; if (s.map && s.metalness < 0.5) { const c = s.clone(); c.map = null; m.material = c; } }
+    // (the cockpit's own materials, lent: named with the car's, so a rebuild of the parked car never lets them go)
+    card.children.forEach((o, i) => { (g.userData.materials as Record<string, THREE.Material>)['card' + i] = (o as THREE.Mesh).material as THREE.Material; });
+    door?.wear?.(card);
+  }
   g.name = 'your-car';
   // (not `tall`: these are low cars, and the third-person camera looks over the roof. Blocked by it, the camera had
   // nowhere to be when you got out in third person: it sat at your head and your character was not drawn, 2026-12-22)

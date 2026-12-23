@@ -172,6 +172,8 @@ export class PlayerCar {
   private exterior: THREE.Group | null = null;
   private custom: CustomerStyle | '' = '';
   private cherry: ReturnType<typeof buildVespera> | null = null;
+  /** the body is the coach-built Vespera's (its own cabin inside; the seat's is the donor's) */
+  get coach() { return !!this.cherry; }
   /** the driver's door that opens at Get out and Drive on (preview/car-doors.ts); hidden while shut */
   door: CarDoor | null = null;
   private doorKind: DoorKind = 'swing';
@@ -185,7 +187,7 @@ export class PlayerCar {
     this.exterior.add(stock.group);
     // (the Vespera's door is a leaf of its own body, already under it (src/ultra/vespera.ts); the seat sees the stock
     // body, so the stock door opens there with it)
-    if (this.cherry) { this.door = this.cherry.door; this.cherry.door.partner = stock; } else this.door = stock;
+    if (this.cherry) { this.door = this.cherry.door; this.cherry.door.partner = stock; this.cherry.door.ground?.(); } else this.door = stock;
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)
     if (this.interior?.door) stock.follow(this.interior.door, this.interior.group);
@@ -607,6 +609,12 @@ export class PlayerCar {
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
     if (this.interior) this.interior.group.visible = !h && !(this.cherry && this.cherry.group.visible);
     if (this.arms) this.arms.group.visible = !h;
+  }
+  /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
+  private stripsDown = 0;
+  dimStrips(k: number) {
+    if (k === this.stripsDown) return; this.stripsDown = k;
+    for (const m of [this.mats?.led, this.mats?.ledTail] as (THREE.MeshStandardMaterial | undefined)[]) if (m) { m.userData.litAt ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.litAt * (1 - 0.985 * k); }
   }
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();

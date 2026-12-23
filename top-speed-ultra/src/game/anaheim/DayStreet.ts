@@ -96,7 +96,8 @@ export const DAY_SURFACE = /* glsl */ `
             if (far < 40. && edge < 1.1) { vec4 lf = dLeaf(q, exp(-max(edge, 0.) * 2.4)); road = mix(road, lf.rgb, lf.a); }
             road *= 1. - 0.42 * exp(-max(edge, 0.) * 7.) - 0.16 * exp(-max(edge - 0.46, 0.) * 2.2);
           }
-          day = road;
+          // (the step out of the car: the plain tone the walking page's asphalt wears at the swap too, CabinStep.bare)
+          day = mix(road, diffuseColor.rgb, urbanBare);
         } else if (street.x < 0. && abs(street.y) > 0.01) {
           // ---- the walk: scored squares, each its own pour, stains, spots of gum; darker at the kerb and the walls
           float w = skin * 0.125, d = abs(street.y) * (w + 2.8) - w, st = -street.x;
@@ -235,7 +236,7 @@ export const DAY_SURFACE = /* glsl */ `
           if (raw.g > raw.b * 1.25 && raw.g >= raw.r * 0.92 && l < 0.35) {
             vec4 t4 = texture2D(urbanGrain, q * 0.19);
             day = mix(vec3(0.075, 0.125, 0.030), vec3(0.27, 0.235, 0.115), smoothstep(0.38, 0.85, 0.6 * t2.g + 0.5 * t4.a + 0.5 * (raw.r - raw.g))) * (0.45 + 0.65 * t1.r + 0.35 * t1.a);
-          } else if (cityPos.y > 0.01 && cityPos.y < 0.03) day = mix(raw * (0.80 + 0.25 * t1.r), vec3(0.10), 0.75 * smoothstep(0.55, 0.8, 0.55 * t1.r + 0.65 * t2.a));
+          } else if (cityPos.y > 0.01 && cityPos.y < 0.03) day = mix(raw * (0.80 + 0.25 * t1.r), vec3(0.10), 0.75 * smoothstep(0.55, 0.8, 0.55 * t1.r + 0.65 * t2.a) * (1. - urbanBare));
           else day = raw * (0.62 + 0.62 * t1.r) * (0.72 + 0.56 * t2.g) * (1. - 0.4 * t2.b * step(0.5, t2.a));
         } else day = (raw + 0.09 * step(cityPos.y, 0.3) * step(0.15, raw.g) * (1. - flat_)) * (0.80 + 0.4 * t1.r) * (0.84 + 0.32 * t2.g);
         // (a front in the shade still has the sunlit street before it: its warm bounce)

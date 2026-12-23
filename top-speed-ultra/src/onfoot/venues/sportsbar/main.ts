@@ -301,7 +301,7 @@ async function main(page: Embed, options: MountOptions) {
   let parkedFill: [number, number] = [0, 0];
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
-  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors);
+  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors, embed?.doorCard);
   lightParkedPlayer(mine.group);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
   const visitors = arrival && lotVisitors(arrival, F.origin, scene, 'bar');
@@ -653,7 +653,7 @@ async function main(page: Embed, options: MountOptions) {
       // Props ones, kept for the next switch
       scene.remove(treeGroup); for (const c of treeGroup.children) (c as THREE.InstancedMesh).dispose(); treeGroup = plantTrees(def.trees, qq); scene.add(treeGroup);
       scene.remove(mine.group); disposeCar(mine.group);
-      mine = yourCar(site.yourStall, carId, embed?.paint, P.people, embed?.doors);
+      mine = yourCar(site.yourStall, carId, embed?.paint, P.people, embed?.doors, embed?.doorCard);
       lightParkedPlayer(mine.group);
       mine.group.userData.group = 'your-car'; scene.add(mine.group);
       carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: ownCollider });
@@ -1056,8 +1056,6 @@ async function main(page: Embed, options: MountOptions) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
-      // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
-      embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
       return;
     }

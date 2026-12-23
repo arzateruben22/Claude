@@ -149,14 +149,15 @@ try {
     const c = g.crossing;
     c.clock = () => H.now;
     H.cross = c; H.offset = null; H.holdSwap = true;
-    const walk = c.walk, can = c.canDrawLot, drawn = c.drawn;
+    const walk = c.walk, drove = c.drove, again = c.resumeAtDoor, drawn = c.drawn;
     c.walk = function (eye, door, dt) {
       window.__walkCam = eye;
       if (!H.offset) { const d = (window.__onfoot.yourCar?.() ?? window.__onfoot.outside?.()).door; H.offset = { x: d.x - door.x, z: d.z - door.z }; }
       return walk.call(this, eye, door, dt);
     };
     // the swap held until asked: the drive stays on screen at the step (Get out), the walk at the step (Drive on)
-    c.canDrawLot = function () { if (H.holdSwap && !this.retired) { this.ready = true; return false; } return can.call(this); };
+    c.drove = function (now) { if (!H.holdSwap) drove.call(this, now); };
+    c.resumeAtDoor = function () { return !H.holdSwap && again.call(this); };
     c.drawn = function () { if (H.holdSwap && this.returning && this.presented) return; return drawn.call(this); };
   });
   const TH = 0.54;   // (CabinStep THRESHOLD)

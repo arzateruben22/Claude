@@ -76,6 +76,8 @@ function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
       .replace('#include <common>', '#include <common>\n#ifndef RETRO_STEP\nuniform float uStepK;\nuniform vec3 uStepTone;\n#endif')
       .replace('#include <alphamap_fragment>', `#ifndef RETRO_STEP\ndiffuseColor.rgb = mix( diffuseColor.rgb, ${step.paint ? 'diffuseColor.rgb * uStepTone' : 'uStepTone'}, uStepK );\n#endif\n#include <alphamap_fragment>`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef RETRO_STEP\nnormal = normalize( mix( normal, nonPerturbedNormal, uStepK ) );\n#endif')
+      // (nor any sheen: the page's asphalt paled toward the horizon at this low look, the drive's is one flat tone)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifndef RETRO_STEP\nmaterial.specularColor *= 1.0 - uStepK; material.specularF90 *= 1.0 - uStepK;\n#endif')
       // (and no hard shadow on it at the step: the drive's has let go of it by then too, CabinStep.bare)
       .replace('#include <lights_fragment_begin>', '#ifndef RETRO_STEP\n#define getShadow(a, b, c, d, e) max( uStepK, getShadow(a, b, c, d, e) )\n#endif\n#include <lights_fragment_begin>\n#ifndef RETRO_STEP\n#undef getShadow\n#endif');
   };

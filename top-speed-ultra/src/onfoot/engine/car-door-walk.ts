@@ -85,7 +85,7 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
       else if (shown > 0 && a === 0) o.sound?.(false);
       shown = a;
       door.set(a);
-      if (c) door.lighten(c.sky);   // (the patch under the car as the drive scene had it at the swap)
+      if (c) { door.lighten(c.sky); (car.userData.stepSky as ((k: number) => void) | undefined)?.(c.sky); }   // (the patch under the car as the drive scene had it at the swap)
     },
     /** (clock: the seconds the door's own ticks have been given, so a test times the door by the page's clock) */
     state() { return door ? { ...door.state(), hold: +hold.toFixed(3), clock: +ticked.toFixed(4) } : null; },

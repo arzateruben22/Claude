@@ -403,6 +403,11 @@ interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean;
  *  rims (its saved ones when unset). `own`: the car you drive shows its equipped garage lighting. `fit`: a body fitted to
  *  it (the OC Vespera) covers it, as it does on the road */
 export interface CarLook { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; own?: boolean; fit?: boolean }
+/** stepping out, the cabin is drawn through its open doorway until the eye is this far past the skin, metres: past the
+ *  swap, so the cockpit you just left never turns into the outside view's stand-ins while you look along the car. The
+ *  Vespera (a coach-built body whose seat view is its donor's cabin) turns into its own body and cabin on the way,
+ *  before the swap: the walking pages park that one */
+const CABIN_TILL = 1, COACH_TILL = 0.16;
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   /** a phone or a desktop (render/budget.ts): a phone takes the memory caps on High and Ultra */
@@ -4599,7 +4604,7 @@ export class Game {
     }
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
     const step2 = this.crossing?.active ? this.crossing : null, lift = step2 ? STEP_LIFT * step2.adapt : 0, glare = step2 ? STEP_GLARE * step2.glare : 0;
-    STEP_U.bare.value = step2 ? step2.bare : 0;
+    STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     if (this.composer) {
       const c = this.composer;
       this.stepLift.value.set(lift, glare);
@@ -6168,7 +6173,7 @@ export class Game {
   private stepSide() {
     if (this.stepW?.car !== this.driving) { const P = shapeFor(this.driving as CarId); this.stepW = { car: this.driving, W: curve(P.WP), card: P.cabinW }; }
     const p = this.car.root.worldToLocal(this.tmpV.copy(this.camera.position)), x = -p.x;
-    return x > this.stepW.W(p.z) + 0.03 ? 2 : x > this.stepW.card - 0.02 ? 1 : 0;
+    return x > this.stepW.W(p.z) + (this.car.coach ? COACH_TILL : CABIN_TILL) ? 2 : x > this.stepW.card - 0.02 ? 1 : 0;
   }
   private setDoor(c: CabinStep) {
     const d = this.car.door; if (!d) return;
@@ -6438,7 +6443,7 @@ export class Game {
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
       car: this.driving, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
-      doors: this.car.door?.kind ?? 'swing', doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
+      doors: this.car.door?.kind ?? 'swing', doorCard: this.car.door?.card?.() ?? null, doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
       lotArrival: this.city?.lotArrival(vid, this.phys),
       houseMiles: this.progress.s.miles,
       weather: this.env.currentWeather(),

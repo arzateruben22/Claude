@@ -1,5 +1,30 @@
 # Project OC: progress log
 
+## Getting out of the car: no asphalt screen, joined with v101 · 2026-12-23 3:20 AM PT · `claude/getout-doors-v101-2026-12-22`
+
+The look at the scene change was 55 degrees down (limit 35), a screen of plain asphalt. It is now 34 degrees down and forward along your own car: the open door, sill, front wheel and mirror fill the frame in both
+scenes. Both limits hold together; none was loosened. Pictures: `control/anim/getout-2026-12-21/v101-*.jpg` (look at `v101-rossini-scarlatta-lot57.jpg` first).
+- **The step** (`CabinStep.ts`): the look rises off the ground before it turns to the place. The chase camera's way round is 1.68 s at most (was 1.44): from the new spot it broke the 9 m/s limit.
+- **The two cars agree:** the walking page's car wears the cockpit's own door card (same buffers), Low has wheel faces (about 350 triangles), the OC Hypercar's silver, the mirror and (HD, Ultra) the shaded flank match for the
+  step only. The flat dark plate that stood in for the doorway is gone, so you see the cabin and sill through it.
+- **Ultra and High by day:** `DayStreet.ts` now reads `urbanBare`; the walking asphalt has no sheen during the step and its tone was set again. Picture change 6.4 / 6.5 (Diamond Boulevard), 6.9 / 6.2 (Vega & Vinnie's).
+- **OC Vespera:** its own door has the ground stones and finds its shadow on foot; it turns from the donor's cabin into its own body on the way out, before the scene change. 9.8 before that last part, 5.8 after.
+- **The Schefller's corner sign:** all of it shows from the deck and from past the rail, drawn from the wall's own mesh (no new mesh or texture).
+
+`getout-doors` (picture change at the swap, limit 9; Get out / Drive on), final code:
+- **Pass, both venues:** rossini-scarlatta 6.8 / 6.8 and 7.8 / 7.5; oc-hyper 7.3 / 7.3 and 8 / 7.9; rossini-gt 8.6 / 8.6 and 8 / 7.8; rossini-scarlatta on Ultra as above.
+- **Pass, Diamond Boulevard:** `--third` 8.5, `--chase` 8.6, `--reduced` 8.6, `--kit` 7.6, `--vespera` 5.8 (rossini-gt but the last), `--neighbour` with rossini-scarlatta 6.8.
+- **FAIL, `--neighbour` with rossini-gt:** with a car 0.4 m away its swing door stops at its least opening (0.35) and 16 points of the leaf are in the neighbour. At 0.9 m it is clear. `bayLimit` was not changed here, and the
+  option was run before with the Rovente only.
+- **Failed, then passed:** Ultra at Vega & Vinnie's once took 266.7 ms in one tick (limit 250) with another test running; run again, it passes. `--chase` with rossini-scarlatta (not on the list) failed 2 of 3 on the
+  final timing: about 20 frames after the step is over the drive's outside camera turns at 580 to 646 degrees a second as the car pulls away. Not looked into.
+- **Pass:** tsc, build, transitions, foot-ground at both venues, cabin-step 4/4, venue-memory at both (0.75 and 0.88 MB a trip, limit 3).
+- **Pass, The Schefller:** plan, `--only=deck` Low (8.3 of 12 MB) and HD (23.1 of 24 MB), `--only=roof` Low, schefller-roof, schefller-budget, rooftop-key 12/12. Its deck, roof and the foot-ground runs came before one last line
+  in `lot.ts` (which materials a rebuild of the parked car keeps).
+- **Not run:** HD, night and rain at the step, sign-read from the car, the full suite, a real iPhone.
+- **Still shows:** the strip of scenery over the car changes at the swap (different trees and parked cars); about a tenth of a second after it, about two thirds of the frame is ground, with the car's wheel and the
+  parked cars; the GT's dash is missing on foot, where the drive shows it; at Vega & Vinnie's the road's double line jumps sideways.
+
 ## The Schefller's inside and roof on v101-try · 2026-12-22 10:46 PM PT · `claude/schefller-on-v101-2026-12-22`
 
 Joined with `claude/v101-try` at a35ddb85e (v100, the taller corner sign, shorter get-out stalls, online rooms switched off). Build tested: 18bb1551e; later commits change tests and notes only.
