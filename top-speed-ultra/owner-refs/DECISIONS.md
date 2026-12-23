@@ -2212,3 +2212,7 @@ Owner's words: "1.) yes it starts 2.) yes".
 
 - “Make this ultra hd and the background people Roblox people too”
 - The screenshot shows the driver at the entrance, with the progress bar at 60% during “Lighting the patio…”. Keep all guests, staff and televised players in our original block-avatar style.
+
+## 2026-12-22 PT (10:15 PM) · Neon Anaheim first
+
+- "Prioritize neon Anaheim". Its builds, pictures and tests go before every other job on this machine; The Schefller's final tests and Luna's repair go on behind it.
