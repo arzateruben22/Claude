@@ -7,17 +7,13 @@
    Fields that only this site reads:
      one, many    how the bread is called in a sentence: "Took one vanilla concha", "The orejas are gone"
      bakeName     what a bake is called on the count line and the line of the day. Three kinds of concha are one bake
-     drawing      which row of the drawings in pan.js it is
+     drawing      which model it is: the number in the .k rules of style.css, one sheet of four in img/pan/
      stock        how many come out in the morning. The demo sells some of them before you open the page
      byTheBag     adds a second button, "Take 6"
      contains     only what the shop has said about it: "lard", "nuts", "noEgg"
 
-   Photographs: none yet. The drawings stay until there is one top-down photo of every single piece, on white, in the
-   same light. Then all of them change at once, never a few. The other pictures to take:
-     the case at 7 in the morning, straight on, full width (3:2)
-     a hand with tongs lifting a concha (4:5)
-     a rack coming out of the oven (4:5)
-     the front of the shop with its sign (3:2) */
+   The bread is 3D models of our own (tools/), not photos, and the page says so. They stay until there is one top-down
+   photo of every single piece, on white, in the same light. Then all of them change at once, never a few. */
 (function () {
   "use strict";
 

@@ -258,7 +258,7 @@
     out.append(row);
     shelf.querySelector(".bread").after(out);                // it stands on the paper of the empty pan
     if (!sellsToday(item)) return;
-    const offer = button("link", "Email me when they’re out", function () {
+    const offer = button("link", "Email me when they’re back", function () {
       const form = make("form"), problem = make("p", "problem");
       problem.hidden = true;
       problem.setAttribute("role", "alert");
@@ -304,7 +304,7 @@
       out.append(form, problem);
       (called || input).focus();
     });
-    offer.setAttribute("aria-label", "Email me when the " + item.many + " are out");
+    offer.setAttribute("aria-label", "Email me when the " + item.many + " are back");
     row.append(offer);
   }
 
@@ -536,7 +536,8 @@
   function paintTray() {
     landAll();
     const isPlaced = mode === "order" && !tray.pieces.length;
-    const lying = isPlaced ? placed.pieces : tray.pieces;
+    const isBagged = isPlaced && !["", "cancelled", "expired", "pending"].includes(placed.status);        // what is paid is in a bag, and what is not is back in the case
+    const lying = isPlaced ? (isBagged ? placed.pieces : []) : tray.pieces;
     const n = tray.pieces.length;
     const quote = quoteNow();
     const strip = byId("strip");
@@ -547,6 +548,7 @@
     const before = Math.max(0, lying.length - 4);
     lay(byId("strip-pieces"), lying.slice(-4), false, isPlaced ? null : function (i) { return sameLook(i + before); });
     strip.classList.toggle("is-empty", !lying.length);
+    strip.classList.toggle("is-bagged", isBagged);
     words.replaceChildren();
     if (isPlaced) words.append(make("b", "", placed.number ? "Order " + placed.number : "Your order"), placedWords());
     else if (isOffline()) words.textContent = "You’re offline. You can’t order yet.";
@@ -559,6 +561,9 @@
     const m = lying.length;
     lay(big, lying, true, isPlaced ? null : sameLook);
     byId("tray").classList.toggle("has-bread", m > 0);
+    byId("tray").classList.toggle("is-bagged", isBagged);
+    byId("sack").hidden = !isBagged;
+    if (isBagged) bag.sack(byId("sack"), [placed.name || "Your bag", placed.number ? "Order " + placed.number : ""]);
     byId("tray").dataset.mode = mode;
     byId("tray-none").hidden = m > 0 || mode === "order";
     byId("tray-none").textContent = isBare ? "Nothing to take right now." : isOpen() ? "Your tray is empty. Tap a shelf." : "We’re closed. The case opens at " + clock(core.open().next, true) + ".";
@@ -1222,7 +1227,7 @@
   }
 
   function learn(order) {
-    Object.assign(placed, { number: order.number, pieces: bag.piecesOf(order.lines), status: order.status, at: order.readyAt || order.pickupAt });
+    Object.assign(placed, { number: order.number, name: ((order.contact || {}).name || (order.contact || {}).firstName || (order.client || {}).name || placed.name || "").split(" ")[0], pieces: bag.piecesOf(order.lines), status: order.status, at: order.readyAt || order.pickupAt });
   }
 
   function placedWords() {
@@ -1519,6 +1524,7 @@
   function restoreContact() {
     const known = core.recall("contact");
     if (!known) return;
+    if (known.name) bag.sack(byId("sack-here"), [known.name.split(" ")[0]]);
     ["tray", "box"].forEach(function (which) {
       byId(which + "-name").value = known.name || "";
       byId(which + "-email").value = known.email || "";
@@ -1549,6 +1555,7 @@
   placeTray();
   byId("offline").hidden = !isOffline();
   restoreContact();
+  bag.giftBox(byId("gift-here"), 2500, ["Dolores", "$25"]);
 
   // then, what is in the case
   core.ready().then(async function () {

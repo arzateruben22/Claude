@@ -4,7 +4,7 @@
 
 .step-place { outline: none; }
 #tray-step { padding-bottom: 28px; --panel: var(--blush); --field: var(--blush); }
-#tray-step [class$="__panel"] { --panel: var(--white); --field: var(--white); }
+#tray-step [class$="__panel"] > * { --panel: var(--white); --field: var(--white); --rule: var(--white); }
 .step-lead { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; padding: 6px 0 14px; text-wrap: pretty; }
 .problem .link { display: block; }
 .letter { margin-top: 22px; padding: 12px 14px; background: var(--choc); color: var(--white); line-height: 1.5rem; }
@@ -74,10 +74,12 @@
 /* ---------- a name on a box ---------- */
 
 .carton { position: relative; }
-.name-tag { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%) rotate(-2.5deg); width: max-content; max-width: 78%; background: var(--white); padding: 12px 20px 11px; text-align: center; box-shadow: 0 2px 0 rgb(55 25 15 / .28); }
+.name-tag { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%) rotate(-2.5deg); width: max-content; max-width: 78%; background: var(--white); padding: 12px 20px 11px; text-align: center; box-shadow: 1px 3px 5px rgb(55 25 15 / .34); }
 .name-tag b { display: block; font: 800 1.75rem/2rem var(--big); overflow-wrap: anywhere; }
 .name-tag span { display: block; line-height: 1.375rem; }
 .carton:has(.name-tag) { margin-bottom: 58px; }
+.is-cake .name-tag { bottom: -52px; }
+.is-cake:has(.name-tag) { margin-bottom: 78px; }
 .gift-base { grid-template-columns: repeat(var(--across, 4), 1fr); }
 
 /* ---------- the account page ---------- */

@@ -208,6 +208,9 @@
       if (more.label) place.append(tag(more.label));
     }
 
+    /* The bag as it stands on the shelf by the door, with its tag. lines: a name first. */
+    function sack(place, lines) { place.replaceChildren(tag(lines)); }
+
     /* The white tag the shop writes a name on. The first line is the big one. */
     function tag(lines) {
       const node = make("p", "name-tag");
@@ -384,7 +387,7 @@
     return {
       curl: curl, typeset: typeset, short: short, make: make, button: button, link: link, byId: byId, money: money, itemOf: itemOf, serviceOf: serviceOf, some: some, pieces: pieces, phone: phone,
       isEmail: isEmail, hasName: hasName, clock: clock, minutesLeft: minutesLeft, checkFields: checkFields, markField: markField, working: working,
-      sentence: sentence, piece: piece, lay: lay, piecesOf: piecesOf, carton: carton, conchasFor: conchasFor, giftBox: giftBox, pay: pay,
+      sentence: sentence, piece: piece, lay: lay, piecesOf: piecesOf, carton: carton, conchasFor: conchasFor, giftBox: giftBox, sack: sack, pay: pay,
       order: order, letter: letter, fixCalendar: fixCalendar
     };
   };

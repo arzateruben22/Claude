@@ -147,6 +147,9 @@ h1 { font: 800 2.125rem/2.1875rem var(--big); letter-spacing: -.005em; }
 .strip.is-empty::after { content: ""; position: absolute; left: 6px; top: -34px; width: 176px; aspect-ratio: 9 / 4; background: url(img/tongs.webp) center / contain no-repeat; rotate: -14deg; }
 .strip:active { background: #4E281B; }
 .strip:focus-visible { outline-color: var(--white); outline-offset: -6px; }
+.strip.is-bagged::before { left: 14px; top: -46px; width: 118px; aspect-ratio: 800 / 1069; background-image: url(img/bag.webp); clip-path: none; }
+.strip.is-bagged { overflow: clip; overflow-clip-margin: 60px; }
+.strip.is-bagged .strip-pieces { display: none; }
 .strip-pieces { position: absolute; left: 4px; top: -2px; display: flex; }
 .strip-pieces .pc { width: 68px; margin-right: -24px; rotate: var(--lie, 0deg); }
 .strip-words { position: relative; font: 500 .9375rem/1.125rem var(--text); }
@@ -171,12 +174,16 @@ h1 { font: 800 2.125rem/2.1875rem var(--big); letter-spacing: -.005em; }
 .disc { display: block; width: 100%; aspect-ratio: 1; background: url(img/disc.webp) center / contain no-repeat; }
 .on-tray { position: absolute; left: 3.33%; top: 3.33%; width: 93.34%; aspect-ratio: 1; }
 .on-tray .pc { position: absolute; width: calc(var(--size) * 100%); left: calc(50% + (var(--x) - var(--mx)) * var(--size) * 31.6%); top: calc(50% + (var(--y) - var(--my)) * var(--size) * 31.6%); margin: calc(var(--size) * -50%) 0 0 calc(var(--size) * -50%); rotate: var(--lie, 0deg); }
+.is-bagged .round { display: none; }
+.sack { position: relative; width: 15.5rem; max-width: 100%; margin: 0 auto; aspect-ratio: 800 / 1069; background: url(img/bag.webp) center / contain no-repeat; }
+.sack .name-tag { bottom: auto; top: 24%; left: 46%; }
+.tray .sack { width: 13rem; z-index: 1; }
 .tray:not(.has-bread) .round::after { content: ""; position: absolute; left: 15%; top: 50%; width: 70%; aspect-ratio: 9 / 4; translate: 0 -50%; background: url(img/tongs.webp) center / contain no-repeat; rotate: -38deg; }
 /* The slip under the tray: what is on it, the payment, and then the order. --lap is how far the tray stands on it. */
 .tray { --lap: 9.5rem; }
 .tray form, #tray-step { flex: 1 0 auto; position: relative; background: var(--white); margin: calc(var(--lap) * -1) -16px 0; padding: calc(var(--lap) + .5rem) 16px 0; }
 .tray[data-mode=pay] { --lap: 5.5rem; }
-.tray[data-mode=order] { --lap: 7rem; }
+.tray[data-mode=order] { --lap: 8rem; }
 .tray[data-mode=pay] .round { max-width: 14.5rem; }
 .tray[data-mode=order] .round { max-width: 18rem; }
 .none { padding: 14px 0 40px; font: 700 1.5rem/1.75rem var(--big); text-align: center; text-wrap: balance; }
@@ -245,8 +252,9 @@ h2 { font: 800 1.875rem/2rem var(--big); }
 .morning, .all { background: var(--white); }
 .morning { padding: 44px var(--in) 52px; }
 .rule { padding-top: 8px; font-size: 1.0625rem; line-height: 1.5rem; }
-.carton { position: relative; margin: 14px auto 20px; max-width: 460px; aspect-ratio: 40 / 36; background: url(img/box.webp) center / contain no-repeat; }
-.base { position: absolute; left: 10.5%; right: 9.5%; top: 26%; bottom: 7.5%; display: grid; grid-template-columns: repeat(4, 1fr); align-content: space-evenly; }
+/* The picture of the box is 43 by 37.5 cm. .base is the floor of the box in it. */
+.carton { position: relative; margin: 14px auto 20px; max-width: 480px; aspect-ratio: 43 / 37.5; background: url(img/box.webp) center / contain no-repeat; }
+.base { position: absolute; left: 13.2%; right: 12.3%; top: 25%; bottom: 11.2%; display: grid; grid-template-columns: repeat(4, 1fr); align-content: space-evenly; }
 .base .pc { width: 112%; margin: -9% -6%; }
 .base .pc:nth-child(3n) { rotate: 9deg; } .base .pc:nth-child(4n + 1) { rotate: -8deg; } .base .pc:nth-child(5n + 2) { rotate: 15deg; }
 .base.dense .pc { margin: -32.5% -6%; }
@@ -309,7 +317,8 @@ html:not(.js) .pick input { display: none; }
 
 .skipline, .find, .gift { padding: 0 var(--in); }
 .skipline { padding-top: 48px; }
-.skipline p, .gift p { font-size: 1.125rem; line-height: 1.625rem; padding-top: 8px; max-width: 34rem; }
+.skipline > p, .gift p { font-size: 1.125rem; line-height: 1.625rem; padding-top: 8px; max-width: 34rem; }
+.skipline .sack { margin-top: 24px; }
 .find { padding-top: 44px; }
 .address { font: 700 1.5rem/1.75rem var(--big); padding: 2px 0 0; }
 .address a { display: block; padding: 8px 0; text-decoration: none; }
@@ -324,6 +333,7 @@ html:not(.js) .pick input { display: none; }
 .week .today th, .week .today td { font-weight: 700; }
 .open .fine { padding-top: 10px; }
 .gift { padding-top: 44px; padding-bottom: 52px; }
+.gift .gift-here { max-width: 21rem; margin: 18px auto 34px; }
 .gift a { display: block; width: max-content; font-weight: 700; padding: 10px 0; }
 .foot { background: var(--choc); color: var(--white); padding: 32px var(--in) 28px; }
 .foot p + p { padding-top: 10px; }
@@ -411,26 +421,33 @@ html:not(.js) .pick input { display: none; }
   .kinds { columns: 2; column-gap: 56px; }
   .kind a { grid-template-columns: 4.6rem 1fr; }
   .kind .price { font-size: 1.25rem; line-height: 1.5625rem; }
-  .skipline { padding-top: 72px; }
-  .skipline p, .gift p { font-size: 1.3125rem; line-height: 1.875rem; }
+  .skipline { padding-top: 72px; display: grid; grid-template-columns: 1fr auto; column-gap: 56px; }
+  .skipline h2 { align-self: end; }
+  .skipline > p { align-self: start; }
+  .skipline .sack { grid-area: 1 / 2 / 3; margin: 0 24px 0 0; width: 17rem; }
+  .skipline > p, .gift p { font-size: 1.3125rem; line-height: 1.875rem; }
   .find { padding-top: 72px; display: grid; grid-template-columns: 1fr auto; column-gap: 56px; }
   .find h2 { grid-column: 1 / -1; }
   .address { font-size: 2.125rem; line-height: 2.375rem; max-width: 11em; padding: 10px 0 2px; }
   .open { padding-top: 18px; }
   .week { line-height: 2rem; }
-  .gift { padding-top: 64px; padding-bottom: 80px; }
+  .gift { padding-top: 64px; padding-bottom: 80px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-content: center; }
+  .gift h2 { align-self: end; }
+  .gift > p { align-self: start; }
+  .gift .gift-here { grid-area: 1 / 2 / 3; max-width: 26rem; margin: 0 0 24px; width: 100%; }
   .foot { padding: 44px var(--in) 40px; }
 }
 
 /* The tray moves to the side and stays open. */
 @media (min-width: 1200px) {
+  .shelves { padding-left: 36px; padding-right: 36px; }
   :root { --in: 48px; }
   .floor { display: grid; grid-template-columns: minmax(0, 1fr) 404px; }
   .js .foot { padding-bottom: 40px; }
   .side { position: sticky; top: 0; height: 100vh; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding: 24px 0 170px; }
   .side .tray { padding: 0 20px 0 0; }
   .side .tray-head { padding: 22px 16px 0; position: absolute; z-index: 2; left: 0; right: 0; }
-  .side .round { margin-top: 52px; }
+  .side .round, .side .sack { margin-top: 58px; }
   .side [data-mode=fill] .round { max-width: none; }
   .side .none { padding: 0 24px; }
   .side .tray form, .side #tray-step { margin: calc(var(--lap) * -1) 0 0; padding: calc(var(--lap) + .5rem) 20px 0; }
