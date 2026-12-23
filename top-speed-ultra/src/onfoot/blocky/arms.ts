@@ -316,7 +316,18 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const handVerts: number[] = [], handAttr: number[] = [];           // (per point of a hand: its place in the mesh, and fold mm, depth, nail, mm across)
   const heldIdx: number[][] = [[], []], moveIdx: number[][] = [[], []], moveBase = [0, 0], ringSet: { side: number; finger: number; from: number; to: number; p: Float32Array; n: Float32Array }[] = [];
-  const glove = look.gloves != null, bareArm = look.sleeve.kind !== 'long', swell = glove ? 0.7 : 0;
+  const glove = look.gloves != null, bareArm = look.sleeve.kind !== 'long', swell = glove ? (look.slim ? 1.3 : 0.9) : 0;
+  /** a glove lies over the hand, not in every hollow of it: the hand's points and the ways they face, evened out over their neighbours */
+  const leather = (G: HandPoints, src: ArrayLike<number>, way: ArrayLike<number> | undefined) => {
+    const A = Float32Array.from(src), N = way ? Float32Array.from(way) : null, S = new Float32Array(A.length), c = new Float32Array(G.n), I = G.idx, last = G.skinIdx;
+    for (let r = 0; r < 6; r++) for (const F of N ? [A, N] : [A]) {
+      S.fill(0); c.fill(0);
+      for (let i = 0; i < last; i += 3) for (let e = 0; e < 3; e++) { const a = I[i + e] * 3, b = I[i + ((e + 1) % 3)] * 3; c[a / 3]++; for (let q = 0; q < 3; q++) S[a + q] += F[b + q]; }
+      for (let v = 0; v < G.n; v++) if (c[v]) for (let q = 0; q < 3; q++) F[v * 3 + q] += (S[v * 3 + q] / c[v] - F[v * 3 + q]) * (F === A ? (r & 1 ? -0.42 : 0.4) : 0.5);
+    }
+    if (N) for (let v = 0; v < G.n; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; for (let q = 0; q < 3; q++) N[v * 3 + q] /= l; }
+    return { A, N };
+  };
   /** the arm bends at the wrist: the moving hand's points there turn with it (H, mm) */
   const armTurn = held ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...held.fd)) : null;
   /** under a sleeve the wrist is drawn in, so nothing of it comes through (a watch's wrist is bare further up) */
@@ -324,10 +335,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   if (real && held) for (const side of [0, 1]) {
     const P = HANDS[real], hb = side * 3 + 2, fb = side * 3 + 1, own = look.slim ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], base = glove ? [1, 1, 1] : own, nc = new THREE.Color(P.nail), sc = new THREE.Color(P.skin), bed = nc.lerp(sc, 0.42), nail = look.slim ? [bed.r, bed.g, bed.b] : [nc.r / sc.r, nc.g / sc.g, nc.b / sc.b];
     for (const moving of [false, true]) {
-      const G: HandPoints = moving ? movingHand(real) : heldHand(real, rimKind), pos = moving ? movingHand(real).places[rimKind] : G.pos, v0 = skinM.verts, idx = moving ? moveIdx[side] : heldIdx[side];
+      const G: HandPoints = moving ? movingHand(real) : heldHand(real, rimKind), P0 = moving ? movingHand(real).places[rimKind] : G.pos, L = glove ? leather(G, P0, G.nrm) : null, pos = L?.A ?? P0, nrm = L?.N ?? G.nrm, v0 = skinM.verts, idx = moving ? moveIdx[side] : heldIdx[side];
       if (moving) moveBase[side] = v0;
       for (let v = 0; v < G.n; v++) {
-        let x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; const n = G.nrm ? [G.nrm[v * 3], G.nrm[v * 3 + 1], G.nrm[v * 3 + 2]] : [0, 1, 0], up = moving ? z : x * held.fd[0] + y * held.fd[1] + z * held.fd[2];
+        let x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; const n = nrm ? [nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]] : [0, 1, 0], up = moving ? z : x * held.fd[0] + y * held.fd[1] + z * held.fd[2];
         if (swell) { x += n[0] * swell; y += n[1] * swell; z += n[2] * swell; }
         // (under a sleeve the wrist is drawn in a little, so nothing of it comes through)
         const tuck = tuckAt(side, up); if (tuck) { const f = moving ? [0, 0, 1] : held.fd; x -= (x - f[0] * up) * tuck; y -= (y - f[1] * up) * tuck; z -= (z - f[2] * up) * tuck; }
@@ -575,8 +586,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const v0 = clothM.verts;
       limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, 0.011 * k, 0.72, foreCut, taper, sl.edge, -1);
       foldShade(clothM, v0, E1, fd, lenF, s.up);
-      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, 0.008 * k);
-      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, 0.009 * k, 0.9);
+      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, real ? 0.0025 : 0.008 * k);
+      if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, real ? 0.003 : 0.009 * k, 0.9);
       if (!real) limb(skinM, fb, at(lenF - 0.03 * k - up), W1, foreW - 0.006, foreD - 0.006, s.up, hers, 0.009 * k);
     } else if (real) realForearm(s.side, fb);
     else limb(skinM, fb, E1, W1, foreW, foreD, s.up, hers, 0.01 * k, 0.72, foreCut);
@@ -607,7 +618,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const p = (x: number) => fore ? at(lenF - x * k - up) : s.E0.clone().addScaledVector(ud, -x * k);
       const mid = (t.from + t.to) / 2, f = 1 + ((taper?.[1] ?? 1) - 1) * Math.min(1, Math.max(0, 1 - (mid * k + up) / lenF));
       const w = (fore ? sleeveW * f : upW + 0.008) + t.grow, d = (fore ? sleeveD * f : upD + 0.008) + t.grow;
-      if (!t.studs) { const [a, b] = fore ? [p(t.from), p(t.to)] : [p(t.to), p(t.from)]; limb(M, fore ? fb : ub, a, b, w, d, s.up, t.color, Math.min(0.006, a.distanceTo(b) * 0.3), t.metal ? 0.3 : 0.6); continue; }
+      if (!t.studs) { const [a, b] = fore ? [p(t.from), p(t.to)] : [p(t.to), p(t.from)]; limb(M, fore ? fb : ub, a, b, w + (real ? 0.0012 : 0), d + (real ? 0.0012 : 0), s.up, t.color, real ? 0.0009 : Math.min(0.006, a.distanceTo(b) * 0.3), t.metal ? 0.3 : 0.6); continue; }
       const n = s.up.clone().addScaledVector(dir, -s.up.dot(dir)).normalize(), x = new THREE.Vector3().crossVectors(dir, n);
       for (const e of [-1, 1]) {
         const c = p(t.from).addScaledVector(n, d / 2 + 0.0008).addScaledVector(x, e * 0.0105 * k);
@@ -690,10 +701,11 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** a hand on its way off the wheel (k 0 on it .. 1 there): its points part way, its rings on their fingers */
   const mp = new THREE.Vector3(), mq = new THREE.Vector3(), nAcc = real ? new Float32Array(movingHand(real).n * 3) : null, cur = real ? new Float32Array(movingHand(real).n * 3) : null;
+  const soft: Record<string, Float32Array> = {}, placeOf = (G: ReturnType<typeof movingHand>, k: string) => !glove || !G.places[k] ? G.places[k] : soft[k] ??= leather(G, G.places[k], undefined).A;   // (a glove's own places, made as they are first asked for)
   const moveHand = (side: number, key: MoveKey, k: number) => {
-    const G = movingHand(real!), A = G.places[rimKind], B = G.places[key], n = G.n, P = handGeo!.attributes.position as THREE.BufferAttribute, N = handGeo!.attributes.normal as THREE.BufferAttribute, v0 = moveBase[side], c = cur!, a = nAcc!; a.fill(0);
+    const G = movingHand(real!), A = placeOf(G, rimKind), B = placeOf(G, key), n = G.n, P = handGeo!.attributes.position as THREE.BufferAttribute, N = handGeo!.attributes.normal as THREE.BufferAttribute, v0 = moveBase[side], c = cur!, a = nAcc!; a.fill(0);
     // (through the place half way there, so the fingers turn about their joints and not along straight lines: a curve through the three)
-    const M = G.places[key + '-half'], S0 = G.places.shared, ka = M ? (1 - k) * (1 - 2 * k) : 1 - k, km = M ? 4 * k * (1 - k) : 0, kb = M ? k * (2 * k - 1) : k, at = (i: number) => A[i] * ka + B[i] * kb + (M ? (M[i] + (A[i] - S0[i]) / 2) * km : 0);
+    const M = placeOf(G, key + '-half'), S0 = placeOf(G, 'shared'), ka = M ? (1 - k) * (1 - 2 * k) : 1 - k, km = M ? 4 * k * (1 - k) : 0, kb = M ? k * (2 * k - 1) : k, at = (i: number) => A[i] * ka + B[i] * kb + (M ? (M[i] + (A[i] - S0[i]) / 2) * km : 0);
     for (let v = 0; v < n; v++) { const i = v * 3, w = sm(-14, 24, A[i + 2]); mp.set(at(i), at(i + 1), at(i + 2)); if (w > 0) mp.lerp(mq.copy(mp).applyQuaternion(armTurn!), w); if (!bareArm) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], t = tuckAt(side, up); mp.x -= (mp.x - f[0] * up) * t; mp.y -= (mp.y - f[1] * up) * t; mp.z -= (mp.z - f[2] * up) * t; } c[i] = mp.x; c[i + 1] = mp.y; c[i + 2] = mp.z; }
     const I = G.idx; for (let t = 0; t < I.length; t += 3) { const p = I[t] * 3, q = I[t + 1] * 3, r = I[t + 2] * 3, ux = c[q] - c[p], uy = c[q + 1] - c[p + 1], uz = c[q + 2] - c[p + 2], vx = c[r] - c[p], vy = c[r + 1] - c[p + 1], vz = c[r + 2] - c[p + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [p, q, r]) { a[o] += x; a[o + 1] += y; a[o + 2] += z; } }
     for (let v = 0; v < n; v++) { const i = v * 3, l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1, x = a[i] / l, y = a[i + 1] / l, z = a[i + 2] / l; toBind(P, v0 + v, side, c[i] + x * swell, c[i + 1] + y * swell, c[i + 2] + z * swell, false); toBind(N, v0 + v, side, x, y, z, true); }

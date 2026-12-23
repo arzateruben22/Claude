@@ -54,12 +54,12 @@ export const HANDS: Record<RealHandsId, RealHands> = {
     // no two the same, no two on one finger, and never two stones side by side that would knock
     // (those with most to see where the driver sees them all day: a thumb and the first finger of each hand, which lies along the rim)
     rings: [
-      { hand: 'R', finger: 4, at: 0.84, kind: 'knife', wide: 2.6, thick: 1.4, metal: GOLD },
+      { hand: 'R', finger: 4, at: 0.84, kind: 'eternity', wide: 2.9, thick: 1.5, metal: PALE, stone: 1.35 },
       { hand: 'R', finger: 0, at: 0.46, kind: 'solitaire', wide: 1.7, thick: 1.3, metal: PALE, stone: 3.1 },
       { hand: 'R', finger: 2, at: 0.5, kind: 'band', wide: 3, thick: 1.3, metal: GOLD },
-      { hand: 'L', finger: 4, at: 0.84, kind: 'twist', wide: 2.8, thick: 1.4, metal: GOLD },
+      { hand: 'L', finger: 4, at: 0.84, kind: 'twist', wide: 3.4, thick: 1.6, metal: GOLD },
       { hand: 'L', finger: 0, at: 0.46, kind: 'halo', wide: 1.8, thick: 1.3, metal: GOLD, stone: 2.3 },
-      { hand: 'L', finger: 2, at: 0.48, kind: 'eternity', wide: 2.3, thick: 1.4, metal: PALE, stone: 1.05 },
+      { hand: 'L', finger: 2, at: 0.48, kind: 'knife', wide: 2.6, thick: 1.4, metal: GOLD },
       { hand: 'L', finger: 3, at: 0.5, kind: 'trio', wide: 1.6, thick: 1.2, metal: PALE, stone: 1.35 },
     ],
   },
