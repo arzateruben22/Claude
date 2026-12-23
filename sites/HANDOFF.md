@@ -31,7 +31,7 @@ The scenes are models made in code. Each site's `tools/` folder has the scripts 
 - The shared tests, with Postgres: all pass, one is skipped (it needs deno). The browser walks through the owner's console and the customer parts pass too.
 - `tools/qa.js` over all 39 pages of the thirteen sites in `sites/`. One false alarm stays: `route/index.html`, white words on a sea that a canvas draws.
 - By hand, at 390 and 1440: booking or ordering to the end, a declined card, moving, canceling, gift cards, plans, and the same visit on the owner's side with checkout and refund.
-- The packed showcase, page by page, in a local browser. Not in the artifact viewer itself.
+- The packed showcase, page by page, in a local browser and in a frame with the rules of the private link (it saves no files and prints nothing, and the pages say so). Not in the artifact viewer itself.
 
 ## Known gaps
 
