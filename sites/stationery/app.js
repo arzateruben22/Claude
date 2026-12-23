@@ -206,6 +206,11 @@
       if (moving && !Kit.still()) sheet.addEventListener("animationend", settle, { once: true }); else settle();
     }
     $("lined").textContent = "Lined with " + name + " paper";
+    document.querySelectorAll(".door").forEach(function (door) {
+      const lit = door.dataset.room === gift.paper;
+      door.classList.toggle("is-lit", lit);
+      door.querySelector("[data-line]").textContent = lit ? "Your card is lined with it" : "Line the card with it";
+    });
     $("change").setAttribute("aria-label", "Envelope lining: " + name + " paper. Change it");
   }
   function changePaper(id) {

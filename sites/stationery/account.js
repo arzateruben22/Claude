@@ -70,23 +70,31 @@
 
   /* ---------- what the parts leave to the page ---------- */
 
-  /* The room, which only this shop has, and its paper on the wall behind the label. */
+  /* The room, which only this shop has: its door is at the end of the corridor, with the lamp on. */
+  const hall = document.getElementById("hall");
+  function showDoor(room) {
+    const had = hall.querySelector(".booked__door");
+    if (had) had.remove();
+    const id = room && ["leaf", "trellis", "ripple", "ticking"].includes(room.id) ? room.id : null;
+    hall.classList.toggle("has-door", !!id);
+    if (id) hall.append(make("img", { class: "booked__door", src: "img/" + id + "-on.webp", width: 760, height: 1426, alt: "The door of the " + room.name + ", with the lamp on." }));
+  }
   function dressVisit(booking) {
     const room = roomOf(booking.resourceId);
     place.dataset.view = "visit";
-    if (room) place.dataset.paper = room.id;
+    showDoor(room);
     const when = place.querySelector(".c-manage__when");
     if (room && when && !place.querySelector(".mine__room")) when.after(make("p", { class: "mine__room" }, "In the " + room.name + "."));
   }
 
   function dressAccount(me) {
     place.dataset.view = "account";
-    delete place.dataset.paper;
+    showDoor(null);
     sayGifts(me);
     const visits = place.querySelectorAll(".c-account__section--upcoming .c-account__item");
     me.upcoming.forEach(function (visit, at) {
       const room = roomOf(visit.resourceId), row = visits[at];
-      if (room && row && !row.querySelector(".mine__paper")) row.prepend(make("span", { class: "paper mine__paper", "data-paper": room.id, "aria-hidden": "true" }));
+      if (room && row && !row.querySelector(".mine__door")) row.prepend(make("img", { class: "mine__door", src: "img/" + room.id + "-on.webp", width: 760, height: 1426, alt: "", loading: "lazy" }));
     });
   }
 
@@ -110,7 +118,7 @@
 
   /* A visit, a place on the list and a bill stand on a card. The way in is an envelope. */
   let shown = null;
-  function dressDoor() { place.dataset.view = shown.name === "account" ? "door" : "visit"; delete place.dataset.paper; }
+  function dressDoor() { place.dataset.view = shown.name === "account" ? "door" : "visit"; showDoor(null); }
   root.addEventListener("hashchange", function () { if (shown && /^#(m|w|p|in)=/.test(root.location.hash)) setTimeout(dressDoor); });
 
   function hear(what, detail) {

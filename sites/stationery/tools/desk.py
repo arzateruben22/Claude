@@ -9,7 +9,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 U = .01
 C = dict(wisteria='#CBBFE8', ink='#15392C', card='#FFFDF6', envelope='#EFEAF8', vermilion='#C93A1E', yellow='#EDC44B', violet='#7C63BE')
-FRAME = dict(flap=(-16, -14, 382, 560), card=(-14, -14, 344, 560), pocket=(-16, -8, 382, 420), front=(-16, -10, 382, 254), lid=(-14, -8, 380, 172), post=(-16, -14, 382, 254), seal=(-32, -32, 32, 32), pen=(-14, -96, 300, 40), wisteria=(-24, -40, 330, 190))
+FRAME = dict(flap=(-16, -14, 382, 560), card=(-14, -14, 344, 560), pocket=(-16, -8, 382, 420), front=(-16, -10, 382, 254), lid=(-14, -8, 380, 172), post=(-16, -14, 382, 254), seal=(-32, -32, 32, 32), pen=(-14, -96, 300, 40), wisteria=(-24, -112, 392, 176))
 FLAP = [(2, 900), (2, 44), (34, 2), (332, 2), (364, 44), (364, 900)]; LINER = [(12, 900), (12, 47.5), (39, 12), (327, 12), (354, 47.5), (354, 900)]
 LID = [(1, 0), (4, 106), (36, 148), (330, 148), (362, 106), (365, 0)]; THROAT = 46
 
@@ -119,7 +119,9 @@ def petal(long, wide, m, cup, back, e, at, rot, notch=0., rings=6, seg=30, ruffl
 def wisteria():
     rnd = random.Random(12); banner, wing, cal, stem = petal_skin('banner', '#CDBDF6', '#EDE6FF', '#F6E58A', .42), petal_skin('wing', '#AF96EA', '#7A5BCB'), principled('calyx', hexa('#4A3A7A'), .6)[0], principled('stem', hexa('#5E7A4A'), .55)[0]; g1, g2 = leafy('g1', '#2B5530', '#3F6F3E'), leafy('g2', '#34623A', '#527F48')
     def way(t): return np.array([318 - 300 * t, -14 + 118 * t + 46 * math.sin(t * 2.4) - 10 * t * t, 9 + 3 * math.sin(t * 5)])
-    pts = [way(t) for t in np.linspace(-.12, .985, 26)]; tube('stem', [tuple(np.array((p[0], -p[1], p[2])) * U) for p in pts], .010, stem); N = 150
+    bark = principled('bark', hexa('#6B5A48'), .85)[0]; bump(bark.node_tree, bark.node_tree.nodes['Principled BSDF'], noise(bark.node_tree, world_pos(bark.node_tree), 26, 5).outputs['Fac'], .7, .01); r = np.array
+    twig = [r((372, -74, 9)), r((356, -52, 10)), r((341, -34, 10.5)), r((330, -20, 10))]; tube('twig', [tuple(np.array((q[0], -q[1], q[2])) * U) for q in twig], .030, bark); lathe('cut', [(0, 0), (2.9 * U, 0)], tuple(np.array((372.6, 75, 9)) * U), principled('wood', hexa('#D8C49C'), .8)[0], 24, None, (0, R(90), R(54))); ball = lambda q, s: lathe('knot', [(0, -s * U), (s * .8 * U, -s * .55 * U), (s * U, 0), (s * .8 * U, s * .55 * U), (0, s * U)], tuple(np.array((q[0], -q[1], q[2])) * U), bark, 20); ball((329, -19, 10), 4.4); ball((345, -39, 11), 3.8)
+    pts = [r((330, -20, 10))] + [way(t) for t in np.linspace(-.02, .985, 26)]; tube('stem', [tuple(np.array((p[0], -p[1], p[2])) * U) for p in pts], .010, stem); N = 150
     for i in range(N):
         t = .10 + .875 * (i / (N - 1)) ** .92; p, q = way(t), way(t + .01); d = q - p; d /= np.linalg.norm(d); size = 1.16 - .84 * smooth(.22, 1.0, t); roll = i * 2.39996 + rnd.uniform(-.25, .25); s = np.array([-d[1], d[0], 0.]); up = np.array([0, 0, 1.]); out = s * math.cos(roll) + up * (math.sin(roll) * .80 + .34); out /= np.linalg.norm(out); aim = out * .90 + d * .42; aim /= np.linalg.norm(aim); long = (12.5 + rnd.uniform(-3.5, 5)) * (.45 + .55 * size); tip = p + aim * long; tip[2] = max(tip[2], 2.6 + 3 * size)
         A, B = np.array((p[0], -p[1], p[2])), np.array((tip[0], -tip[1], tip[2])); tube('pedicel', [tuple(A * U), tuple((A * .5 + B * .5 + np.array((0, 0, 1.4))) * U), tuple(B * U)], .0045, stem); x = Vector((aim[0], -aim[1], aim[2])); rot = x.to_track_quat('X', 'Z').to_euler(); e = bpy.data.objects.new('floret', None); e.location = tuple(B * U); e.rotation_euler = rot; k = size * rnd.uniform(.92, 1.08); e.scale = (k, k, k); bpy.context.scene.collection.objects.link(e); lathe('calyx', [(0, -2.2 * U), (1.5 * U, -1.4 * U), (2.5 * U, .8 * U), (1.7 * U, 2.0 * U), (0, 2.2 * U)], (0, 0, 0), cal, 14, e, (0, R(90), 0))
@@ -134,7 +136,7 @@ def wisteria():
             s = i / n; w = .21 * math.sin(math.pi * s ** .74) ** .9 * (1 + .03 * math.sin(s * 60)); lift = -curl * (s - .2) ** 2 + .03
             for j in range(-k, k + 1): q = j / k; v.append((long * s * U, long * w * q * U, long * (lift + .20 * w * abs(q) ** 1.3 + .010 * math.sin(s * 38 + abs(q) * 5) * (abs(q) > .1)) * U))
         q = 2 * k + 1; o = mesh('leaflet', v, [(i * q + j, (i + 1) * q + j, (i + 1) * q + j + 1, i * q + j + 1) for i in range(n) for j in range(2 * k)], m, True, loc=(at[0] * U, -at[1] * U, at[2] * U), rot=(R(rnd.uniform(-14, 14)), R(tilt), R(turn))); return o
-    rib = [np.array((322 - 122 * t, -8 - 26 * math.sin(t * 2.0), 16 + 6 * math.sin(t * 3))) for t in np.linspace(-.1, 1, 14)]; tube('rib', [tuple(np.array((p[0], -p[1], p[2])) * U) for p in rib], .0085, stem)
+    rib = [np.array((330 - 130 * t, -19 - 30 * math.sin(t * 2.0), 11 + 9 * math.sin(t * 2.6))) for t in np.linspace(0, 1, 14)]; tube('rib', [tuple(np.array((p[0], -p[1], p[2])) * U) for p in rib], .0085, stem)
     for i, t in enumerate((.18, .42, .66, .86)):
         p = rib[int(t * 13)]
         for s_ in (-1, 1): leaflet(p, 58 - 20 * t, 180 - s_ * (58 - 18 * t) + 8, rnd.uniform(-4, 12), g1 if (i + (s_ > 0)) % 2 else g2)

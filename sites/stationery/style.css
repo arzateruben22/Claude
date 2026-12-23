@@ -1,6 +1,6 @@
 /* Marchbank. One sheet for every page. Sizes in rem, so the page follows the reader's own text size.
 
-   1. fonts and colours   2. the four papers   3. plain things   4. head of the page   5. the envelope and the card
+   1. fonts and colours   2. the four papers   3. plain things   4. head of the page   5. the desk, the envelope, the card
    6. under the card      7. the signature     8. prices         9. use a gift card   10. book a visit
    11. rooms, giving, find us, footer   12. the envelope that opens   13. moving   14. wide screens */
 
@@ -25,6 +25,7 @@
   --quiet: #3f5c50;        /* on Card and Envelope only */
   --waiting: #5e776c;      /* placeholders */
   --hair: rgba(21, 57, 44, .25);
+  --cast: 1px 1px 1px rgba(38, 24, 84, .16), .1875rem .25rem .3125rem rgba(38, 24, 84, .16), .5rem .75rem 1.375rem rgba(38, 24, 84, .14);   /* the shadow of a sheet: the window is at the upper left */
   --hand: Rosarivo, "Rosarivo Wait", Georgia, serif;
   --desk: "Ysabeau Office", "Ysabeau Wait", "Gill Sans", sans-serif;
   --ease: cubic-bezier(.3, .7, .2, 1);
@@ -112,6 +113,7 @@ a { color: inherit; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- 4. head of the page ---------- */
 
+.demo, header { position: relative; z-index: 1; }        /* on the desk, which begins at the top of the page */
 .demo { padding: .375rem 1rem 0; text-align: center; font-size: .875rem; line-height: 1.125rem; }
 .head { display: grid; grid-template-columns: 1fr auto auto 1fr; column-gap: 1.375rem; padding: .25rem 1rem 0; }
 .head__name { grid-column: 1 / -1; grid-row: 1; justify-self: center; font: 400 min(2rem, 14vw)/1.125 var(--hand); text-decoration: none; min-height: 2.75rem; padding: .25rem .5rem; margin-bottom: -.5rem; }
@@ -120,38 +122,53 @@ a { color: inherit; -webkit-tap-highlight-color: transparent; }
 .head__use { grid-column: 3; }
 .head__wide.link { display: none; }
 
-/* ---------- 5. the envelope and the card ----------
-   --w is the width of the drawing. Across, everything is a share of it. Down, everything is in rem and the card
-   decides, so the envelope grows with what is written. */
+/* ---------- 5. the desk, the envelope and the card ----------
+   What lies here was made and lit as one scene, each thing by itself and seen from straight above: tools/desk.py. One of
+   its units is --n here, and the envelope is 366 of them wide. Across, everything is a share of the width. Down, the card
+   is in rem and decides, so the envelope grows with what is written: its pictures run on for as long as they are needed. */
 
-.write { container: write / inline-size; }
+.write { container: write / inline-size; position: relative; overflow-x: clip; clip-path: inset(-9rem 0 0); }
 .write__in { --w: min(100cqi, 35rem); --u: calc(var(--w) / 390); width: var(--w); margin: 0 auto; }
 .write__head { padding: .375rem calc(30 * var(--u)) 0; }
 .write h1 { font: 400 2.125rem/2.375rem var(--hand); letter-spacing: -.01em; }
 .write__line { margin-top: .125rem; }
+.desk { position: absolute; inset: -9rem 0 0; z-index: -1; background: var(--wisteria) url(img/wood.webp) calc(50% + 5.25rem) 0 / 60rem; }
 
-.env { position: relative; margin-top: .75rem; }
-.env__back, .env__paper, .env__pocket { position: absolute; }
-.env__back {
-  inset: 0 calc(12 * var(--u)) 0; background: var(--envelope);
-  clip-path: polygon(0 100%, 21px 9px, 21.6px 5px, 23.5px 2px, 26.5px .4px, 30px 0, calc(100% - 30px) 0, calc(100% - 26.5px) .4px, calc(100% - 23.5px) 2px, calc(100% - 21.6px) 5px, calc(100% - 21px) 9px, 100% 100%);
-}
+/* What the window throws on all of it. The leaves are in front of the window, and there is some wind. */
+.light { position: absolute; inset: -9rem 0 auto; height: 48rem; z-index: 6; overflow: hidden; pointer-events: none; }
+.light i { position: absolute; inset: 0; background-repeat: no-repeat; }
+.light__window { background-image: url(img/shade-window.webp); background-size: auto 100%; background-position: 38% 0; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+.light .light__leaves { inset: -3rem -3rem 0; background-image: url(img/shade-leaves.webp); background-size: 44rem auto; background-position: 100% 0; transform-origin: 100% 0; animation: sway 7s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-.8deg); } to { transform: rotate(1.3deg) translate(-.375rem, .25rem); } }
+
+.env { --n: var(--u); --x: calc(12 * var(--u)); position: relative; margin-top: .75rem; padding-top: 3.375rem; }
+.env__back, .env__paper, .env__pocket, .env__sprig, .pen { position: absolute; pointer-events: none; }
+.env__back, .env__pocket { left: calc(var(--x) - 16 * var(--n)); width: calc(398 * var(--n)); }
+.env__back::before, .env__back::after, .env__pocket::before, .env__pocket::after { content: ""; position: absolute; left: 0; right: 0; background-size: 100% auto; background-repeat: repeat-y; }
 .env__paper {
-  inset: 9px calc(23 * var(--u)) 0; overflow: hidden;
-  clip-path: polygon(0 100%, 20px 0, calc(100% - 20px) 0, 100% 100%);
+  inset: calc(11.5 * var(--n)) calc(var(--x) + 11.5 * var(--n)) 0; overflow: hidden;
+  clip-path: polygon(0 100%, 0 calc(36 * var(--n)), calc(27.5 * var(--n)) 0, calc(100% - 27.5 * var(--n)) 0, 100% calc(36 * var(--n)), 100% 100%);
 }
 .env__paper .paper { position: absolute; inset: 0; }
 .env__paper .is-coming { animation: line-it 260ms var(--ease); }
 @keyframes line-it { from { transform: translateY(100%); } }
+/* The flap is a frame: the lining is seen through it, with the shade that lies on the lining. */
+.env__back { top: calc(-14 * var(--n)); bottom: 0; overflow: hidden; z-index: 1; }
+.env__back::before { top: 0; height: calc(540 * var(--n)); background-image: url(img/flap.webp); }
+.env__back::after { top: calc(540 * var(--n)); bottom: 0; background-image: url(img/flap-more.webp); }
 .env__change { position: absolute; top: 0; left: calc(30 * var(--u)); right: calc(30 * var(--u)); height: 3.375rem; z-index: 2; }
-.env__pocket { left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: -1px; height: 2.9375rem; z-index: 4; pointer-events: none; }
-.env__pocket svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.env__sprig { display: none; }
+.env__pocket { top: calc(100% - 55 * var(--n)); height: 90rem; z-index: 3; }
+.env__pocket::before { top: 0; height: calc(428 * var(--n)); background-image: url(img/pocket.webp); }
+.env__pocket::after { top: calc(428 * var(--n) - 1px); bottom: 0; background-image: url(img/pocket-more.webp); }
+.pen { z-index: 5; width: 19rem; height: auto; right: calc((100% - var(--wide, 100%)) / 2 - 1.5rem); bottom: -.75rem; }
+.write[data-step="sent"] .pen { display: none; }
 
 .card {
-  position: relative; z-index: 2; margin: 0 calc(30 * var(--u)); top: 0; background: var(--card);
+  position: relative; z-index: 2; margin: 0 calc(30 * var(--u)); top: 0; background: linear-gradient(#fdfaf2, #fdfaf2) 50% 4px / calc(100% - 6px) 100% no-repeat;
   padding: .75rem 1.125rem 3.125rem;
 }
-.env { padding-top: 3.375rem; }
+.card::before { content: ""; position: absolute; z-index: -1; left: calc(-14 * var(--n)); top: calc(-14 * var(--n)); width: calc(358 * var(--n)); height: calc(100% + 14 * var(--n)); background: url(img/card.webp) 0 0 / 100% auto no-repeat; pointer-events: none; }
 .card:focus { outline: 0; }
 .card__row { display: flex; align-items: flex-end; min-height: 2.125rem; }
 .card__row + .card__row, .card__last { margin-top: .5rem; }
@@ -179,7 +196,7 @@ a { color: inherit; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- 6. under the card: the front of the pocket ---------- */
 
-.pocket { position: relative; z-index: 3; margin: 0 calc(12 * var(--u)); padding: .75rem calc(18 * var(--u)) .75rem; background: var(--envelope); }
+.pocket { position: relative; z-index: 4; margin: 0 calc(12 * var(--u)); padding: .75rem calc(18 * var(--u)) .75rem; }
 
 .amounts { display: flex; justify-content: space-between; align-items: flex-start; }
 .amounts__one { position: relative; display: flex; justify-content: center; min-width: 2.75rem; cursor: pointer; font: 400 1.625rem/2.5625rem var(--hand); }
@@ -196,7 +213,7 @@ a { color: inherit; -webkit-tap-highlight-color: transparent; }
 .lining { display: flex; align-items: center; justify-content: space-between; column-gap: 1rem; margin-top: .25rem; min-height: 2.75rem; font-size: 1rem; line-height: 1.25rem; }
 .pocket__links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; }
 
-.write__foot { padding: .875rem calc(30 * var(--u)) 2.5rem; font-size: 1rem; line-height: 1.5rem; }
+.write__foot { position: relative; z-index: 4; padding: .875rem calc(30 * var(--u)) 8.5rem; font-size: 1rem; line-height: 1.5rem; }
 .write__foot .link { font-weight: 500; font-size: inherit; min-height: 0; padding-block: .625rem; margin-block: -.625rem; line-height: 1.5rem; }
 
 .write__where [data-open] { display: inline-block; }
@@ -239,6 +256,7 @@ html:not(.js) .card input, html:not(.js) .card textarea { visibility: hidden; }
 
 .section { padding: 3.5rem var(--side); }
 .section--card { background: var(--card); }
+.write + .section--card { position: relative; box-shadow: 0 -.0625rem 0 rgba(255, 255, 255, .7), 0 0 1.25rem rgba(38, 24, 84, .2); }        /* the next sheet lies on the desk too */
 .section__in { max-width: 82rem; margin: 0 auto; }
 
 .prices__line { margin-top: .75rem; }
@@ -267,7 +285,7 @@ html:not(.js) .card input, html:not(.js) .card textarea { visibility: hidden; }
 
 /* ---------- 10. book a visit ---------- */
 
-.visit__sheet { margin: 1.25rem calc(12px - var(--side)) 0; padding: 1.25rem calc(var(--side) - 12px) 1.5rem; background: var(--envelope); }
+.visit__sheet { margin: 1.25rem calc(12px - var(--side)) 0; padding: 1.25rem calc(var(--side) - 12px) 1.5rem; background: var(--envelope); box-shadow: var(--cast); }
 .visit h3 { font: 400 1.5rem/1.75rem var(--hand); }
 .pick { margin-top: .5rem; }
 .pick__one { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3rem; padding: .6875rem 0; text-align: left; border-top: 1px solid var(--hair); font-size: 1.125rem; }
@@ -336,8 +354,11 @@ html:not(.js) .card input, html:not(.js) .card textarea { visibility: hidden; }
 .tick input { flex: none; appearance: none; width: 1.375rem; height: 1.375rem; margin: 0; background: var(--card); border: 1.5px solid var(--ink); }
 .tick input:checked { background: var(--card) linear-gradient(var(--ink), var(--ink)) center / .75rem .75rem no-repeat; }
 
-.booked { margin: 1.25rem calc(0px - var(--side)) 0; padding: 2.5rem var(--side); }
-.booked__label { background: var(--card); padding: 1.5rem 1.25rem 1rem; max-width: 30rem; }
+/* Booked: the label on the corridor's wall, and beside it the door of the room, with its lamp on. */
+.booked { --door: 15rem; row-gap: 1.5rem; margin: 1.25rem calc(50% - 50vw) 0; padding: 0 var(--side); display: grid; justify-items: center; background: var(--hall) 0 100% / 100% calc(var(--door) * 1426 / 760) no-repeat; }
+.visit { overflow-x: clip; }
+.booked__door { display: block; width: var(--door); height: auto; }
+.booked__label { background: var(--card); padding: 1.5rem 1.25rem 1rem; max-width: 30rem; box-shadow: var(--cast); }
 .booked__label h3 { font: 400 1.875rem/2.125rem var(--hand); }
 .booked__label p { margin-top: .5rem; }
 .booked__label .booked__demo { margin-top: .625rem; padding-top: .625rem; border-top: 1px solid var(--hair); font-size: 1rem; line-height: 1.375rem; }
@@ -347,19 +368,35 @@ html:not(.js) .card input, html:not(.js) .card textarea { visibility: hidden; }
 
 /* ---------- 11. rooms, giving, find us, footer ---------- */
 
-.rooms { padding: 3.5rem 0 0; }
-.rooms__head { padding: 0 var(--side) 1.75rem; max-width: 87rem; margin: 0 auto; }
+.rooms { padding: 3.5rem 0 0; container: rooms / inline-size; }
+.rooms__head { padding: 0 var(--side) .75rem; max-width: 87rem; margin: 0 auto; }
 .rooms__head p { margin-top: .75rem; max-width: 33rem; }
-.band { min-height: 11.25rem; display: flex; align-items: center; padding: 1.75rem var(--side); }
-.band__label { background: var(--card); padding: .875rem min(1.125rem, 6vw) .25rem; min-width: min(14rem, 100%); }
-.band__label h3 { font: 400 1.5rem/1.75rem var(--hand); }
-.band img { display: block; width: 8rem; aspect-ratio: 4 / 5; object-fit: cover; }
+/* One corridor. The wall of the pictures is the wall of the page, their carpet is the green below, and past the last door
+   the skirting board goes on to the edge of the screen. A room's lamp is on when its paper lines the card. */
+:root { --hall: linear-gradient(#cbbfe8 0 83.7%, #b8acd9 83.86% 84.2%, #cabede 84.72% 85.4%, #b8aec9 85.6%, #8e849f 85.74%, #c0b6d1 85.87%, #bab6c8 90.58%, #3d4a4f 90.72%, #163e30 90.9%, #15392c 97.6%); }
+.doors { display: grid; grid-template-columns: 1fr 1fr; background: var(--ink); color: var(--card); }
+.door { position: relative; }
+.door__view { position: relative; aspect-ratio: 760 / 1426; background: var(--hall); }
+.door__view img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.door__view .door__on { opacity: 0; transition: opacity 380ms ease-out; }
+.door.is-lit .door__on, .door:focus-within .door__on { opacity: 1; }
+@media (hover: hover) { .door:hover .door__on { opacity: 1; } }
+.door__say { padding: .125rem .75rem 1.5rem; text-align: center; }
+.door__say h3 { font: 400 1.375rem/1.625rem var(--hand); }
+.door__say p { margin-top: .25rem; font-size: 1rem; line-height: 1.375rem; }
+.door__say .link { justify-content: center; text-align: center; }
+.door__say .link::after { content: ""; position: absolute; inset: 0; cursor: pointer; }        /* the door itself */
+.door__say .link:focus-visible { outline-color: var(--card); }
+@container rooms (max-width: 21rem) { .doors { grid-template-columns: 1fr; } }
 
 .giving dl { margin-top: 1.5rem; display: grid; gap: 1.5rem; }
 .giving dt { font: 700 1.1875rem/1.5625rem var(--desk); }
 .giving dd { margin-top: .25rem; max-width: 34rem; }
 
-.find__envelope { margin: 1.25rem calc(16px - var(--side)) 0; min-height: 12.5rem; background: var(--envelope); display: flex; align-items: center; padding: 1.5rem 1rem 1.5rem 34%; }
+.find__in { container: find / inline-size; }
+.find__envelope { position: relative; z-index: 0; margin: 1.5rem calc(16px - var(--side)) 0; aspect-ratio: 366 / 236; display: flex; align-items: center; padding: 3.5rem 1rem 1.25rem 30%; }
+.find__envelope::before { content: ""; position: absolute; z-index: -1; inset: -5.93% -4.37% -7.63%; background: url(img/post.webp) 0 0 / 100% 100% no-repeat; }
+@container find (max-width: 19rem) { .find__envelope { aspect-ratio: auto; padding: 1.5rem 1rem; background: var(--envelope); } .find__envelope::before { display: none; } }
 .find__envelope address { font: 400 1.375rem/2.125rem var(--hand); }
 .find__envelope span { display: block; }
 .find__facts { margin-top: 1.5rem; }
@@ -385,31 +422,40 @@ html:not(.js) .card input, html:not(.js) .card textarea { visibility: hidden; }
 .fold { container-type: inline-size; position: relative; width: 100%; max-width: 390px; height: calc(min(100vw, 390px) / 390 * 420); margin: 0 auto; overflow-x: clip; }
 .fold__envelope { --s: calc(100cqi / 390); position: absolute; inset: 0; perspective: 1200px; perspective-origin: 50% 176px; }
 .fold__envelope > * { position: absolute; }
-.fold__back { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(236 * var(--s)); background: var(--envelope); }
-.fold__paper { left: calc(20 * var(--s)); top: calc(182 * var(--s)); width: calc(350 * var(--s)); height: calc(200 * var(--s)); }
-.fold__pocket { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(236 * var(--s)); z-index: 3; overflow: visible; }
-.fold__name { left: calc(30 * var(--s)); right: calc(30 * var(--s)); top: calc(352 * var(--s)); z-index: 4; text-align: center; font: italic 400 1.5rem/2.125rem var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fold__back { left: calc(14 * var(--s)); top: calc(176 * var(--s)); width: calc(362 * var(--s)); height: calc(200 * var(--s)); background: var(--envelope); }
+.fold__paper { left: calc(23.5 * var(--s)); top: calc(176 * var(--s)); width: calc(343 * var(--s)); height: calc(200 * var(--s)); background-position: 50% 0; }
+.fold[data-state="closed"] :is(.fold__paper, .fold__back) { visibility: hidden; }
+.fold__paper::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(26 * var(--s)); background: linear-gradient(rgba(38, 24, 84, .34), rgba(38, 24, 84, .12) 30%, transparent); }        /* the crease */
+.fold__front { left: calc(-4 * var(--s)); top: calc(166 * var(--s)); width: calc(398 * var(--s)); height: calc(264 * var(--s)); z-index: 3; background: url(img/front.webp) 0 0 / 100% 100% no-repeat; }
+.fold__name { left: calc(30 * var(--s)); right: calc(30 * var(--s)); top: calc(356 * var(--s)); z-index: 4; text-align: center; font: italic 400 1.5rem/2.125rem var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fold__name.is-long { font-size: 1.2rem; }
-.fold__flap { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(158 * var(--s)); transform-origin: 50% 0; transform-style: preserve-3d; z-index: 5; will-change: transform; }
+.fold__flap { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(148 * var(--s)); transform-origin: 50% 0; transform-style: preserve-3d; z-index: 5; will-change: transform; }
 .fold__face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.fold__face svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .fold__face--in { transform: rotateX(180deg); }
-.fold__lining, .fold__shade { position: absolute; inset: 0; }
-.fold__lining { clip-path: polygon(4.9% 98.1%, 95.1% 98.1%, 52.7% 11.4%, 51.4% 9.5%, 50% 8.9%, 48.6% 9.5%, 47.3% 11.4%); }
-.fold__shade { background: var(--ink); opacity: 0; }
-.fold__shade--down { clip-path: polygon(0 0, 100% 0, 53.6% 95%, 51.8% 97.5%, 50% 98.1%, 48.2% 97.5%, 46.4% 95%); }
-.fold__shade--up { clip-path: polygon(0 100%, 100% 100%, 53.6% 5%, 51.8% 2.5%, 50% 1.9%, 48.2% 2.5%, 46.4% 5%); }
-.fold__card { left: calc(30 * var(--s)); top: 0; width: calc(330 * var(--s)); z-index: 2; background: var(--card); padding: 1rem 1.25rem; font: italic 400 1.1875rem/1.75rem var(--hand); will-change: transform; }
+.fold__lid, .fold__frame, .fold__lining, .fold__shade, .fold__seal { position: absolute; }
+.fold__lid { left: calc(-14 * var(--s)); top: calc(-8 * var(--s)); width: calc(394 * var(--s)); height: calc(180 * var(--s)); background: url(img/lid.webp) 0 0 / 100% 100% no-repeat; filter: drop-shadow(calc(1.6 * var(--s)) calc(2.2 * var(--s)) calc(1.8 * var(--s)) rgba(38, 24, 84, .36)); }
+.fold__frame { left: calc(-16 * var(--s)); top: calc(-16 * var(--s)); width: calc(398 * var(--s)); height: calc(164 * var(--s)); background: url(img/flap.webp) 0 0 / 100% auto no-repeat; }
+.fold__lining { inset: calc(9.5 * var(--s)) calc(11.5 * var(--s)) 0; background-position: 50% 100%; clip-path: polygon(0 100%, 0 calc(36 * var(--s)), calc(27.5 * var(--s)) 0, calc(100% - 27.5 * var(--s)) 0, 100% calc(36 * var(--s)), 100% 100%); }
+.fold__shade { inset: 0; background: var(--ink); opacity: 0; }
+.fold__shade--down { clip-path: polygon(.3% 0, 99.7% 0, 98.9% 71.6%, 90% 100%, 10% 100%, 1.1% 71.6%); }
+.fold__shade--up { clip-path: polygon(.5% 100%, 99.5% 100%, 99.5% 28.4%, 90.7% 0, 9.3% 0, .5% 28.4%); }
+.fold__seal { left: calc(151 * var(--s)); top: calc(115 * var(--s)); width: calc(64 * var(--s)); height: calc(64 * var(--s)); background: url(img/seal.webp) 0 0 / 100% 100% no-repeat; }
+.fold.is-unsealed .fold__seal { opacity: 0; }
+.fold__card { left: calc(30 * var(--s)); top: 0; width: calc(330 * var(--s)); z-index: 2; background: linear-gradient(#fdfaf2, #fdfaf2) 50% 4px / calc(100% - 6px) calc(100% - 6px) no-repeat; padding: 1rem 1.25rem; font: italic 400 1.1875rem/1.75rem var(--hand); will-change: transform; }
+.fold__card::before { content: ""; position: absolute; z-index: -1; left: calc(-14 * var(--s)); top: calc(-14 * var(--s)); width: calc(358 * var(--s)); height: calc(100% + 14 * var(--s)); background: url(img/card.webp) 0 0 / 100% auto no-repeat; }
 .fold__words { white-space: pre-line; overflow-wrap: anywhere; max-height: 15.75rem; overflow: hidden; }
 .fold__from { margin-top: .5rem; font-size: 1.3125rem; }
 .fold__card .ink { display: block; width: 9.5rem; height: 4.2222rem; margin-top: .25rem; }
 .fold__envelope { cursor: pointer; }
-.fold__grip { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(158 * var(--s)); z-index: 7; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.fold__grip { left: calc(12 * var(--s)); top: calc(176 * var(--s)); width: calc(366 * var(--s)); height: calc(172 * var(--s)); z-index: 7; }
 .fold:not(.is-fixed) .fold__grip { cursor: grab; }
 .fold[data-state="closed"]:not(.is-fixed) .fold__grip { touch-action: none; }
 .fold.is-open .fold__grip { pointer-events: none; }
 
-/* The page a card opens: gift.html. */
+/* The page a card opens: gift.html. The whole page is the desk. */
+.gift { background: var(--wisteria) url(img/wood.webp) 50% 0 / 60rem; position: relative; overflow-x: clip; }
+.gift > :not(.light) { position: relative; z-index: 1; }
+.gift .light { inset: 0 0 auto; z-index: 2; height: 52rem; }
 .gift__head { text-align: center; padding: .125rem 1rem 0; }
 .gift .head__name { display: inline-flex; font-size: 1.625rem; line-height: 2rem; margin: 0; align-items: center; }
 .gift__in { padding: .25rem var(--side) 2.5rem; }
@@ -447,17 +493,18 @@ html:has(.gift) { background: var(--wisteria); }
 /* ---------- large text on a small phone: the drawing folds away, the card stays ---------- */
 
 @container write (max-width: 21rem) {
-  .env__back, .env__pocket { display: none; }
+  .env__back, .env__pocket, .env__sprig, .pen { display: none; }
   .env { padding-top: 56px; }
   .env__paper { inset: 0 0 auto; height: 56px; clip-path: none; }
   .env__change { left: 0; right: 0; height: 56px; }
-  .card { margin: 0; padding: .75rem 1rem 1rem; min-height: 0; }
+  .card { margin: 0; padding: .75rem 1rem 1rem; min-height: 0; background: var(--card); }
+  .card::before { display: none; }
   .card__row { flex-wrap: wrap; }
   .card__line { flex: 1 0 100%; margin-right: 0; }
   .card__worth { margin-left: auto; }
   .card__worth.is-treatment { max-width: none; }
   .card__sign.link { margin-bottom: 0; }
-  .pocket { margin: 0; padding-inline: 1rem; }
+  .pocket { margin: 0; padding-inline: 1rem; background: var(--envelope); }
   .amounts { display: grid; grid-template-columns: 1fr 1fr; row-gap: .5rem; justify-items: start; }
   .lining, .pocket__links { flex-wrap: wrap; }
   .write__head, .write__foot { padding-inline: 1rem; }
@@ -475,8 +522,9 @@ html:has(.gift) { background: var(--wisteria); }
   .title { font-size: 2.875rem; line-height: 3.125rem; }
   .section { padding-block: 5rem; }
   .visit__sheet { margin-inline: 0; padding: 2rem; }
-  .booked { margin-inline: 0; }
+  .booked { --door: 17.5rem; grid-template-columns: minmax(0, 30rem) var(--door); justify-content: center; align-items: center; column-gap: 3rem; }
   .find__envelope { margin-inline: 0; }
+  .doors { grid-template-columns: repeat(4, 1fr); padding-inline: max(0px, (100% - 120rem) / 2); background: var(--hall) 0 0 / 100% calc(min(25cqi, 30rem) * 1426 / 760) no-repeat var(--ink); }
 }
 
 @media (min-width: 75em) {
@@ -498,17 +546,19 @@ html:has(.gift) { background: var(--wisteria); }
   .write h1 { font-size: 4.25rem; line-height: 4.375rem; max-width: 6.2em; }
   .write__line { margin-top: 1.125rem; font-size: 1.25rem; line-height: 1.875rem; }
 
-  .env { grid-column: 2; grid-row: 1 / 4; align-self: start; margin-top: 0; padding: 7.375rem 0 8.75rem; }
+  .env { --n: calc(var(--e) / 366); --x: 0px; grid-column: 2; grid-row: 1 / 4; align-self: start; margin-top: 0; padding: 7.375rem 0 8.75rem; }
   .sent__fold { grid-column: 2; grid-row: 1 / 4; height: calc(var(--e) / 390 * 420); margin-top: -4rem; }
   .sent__fold .fold__card { padding: 1.75rem 2.25rem; font-size: 1.8125rem; line-height: 2.75rem; }
   .sent__fold .fold__name { font-size: 2.5rem; line-height: 3.5rem; }
-  .env__back { inset: 0 0 8.75rem;
-    clip-path: polygon(0 100%, 39px 12px, 40px 7px, 42.5px 3px, 47px .6px, 53px 0, calc(100% - 53px) 0, calc(100% - 47px) .6px, calc(100% - 42.5px) 3px, calc(100% - 40px) 7px, calc(100% - 39px) 12px, 100% 100%); }
-  .env__paper { inset: 1.25rem 1.25rem 8.75rem; clip-path: polygon(0 100%, 38px 0, calc(100% - 38px) 0, 100% 100%); }
   .env__change { left: 3.625rem; right: 3.625rem; height: 7.375rem; }
-  .env__pocket { left: 0; right: 0; bottom: 8.75rem; height: 6.25rem; }
-  .env::after { content: ""; position: absolute; inset: auto 0 0; height: 8.8rem; background: var(--envelope); z-index: 3; }
-  .card { margin: 0 5.84%; padding: 2rem 2.75rem 4.75rem; }
+  .env__pocket { top: calc(100% - 15rem - 8 * var(--n)); }
+  .env__sprig { display: block; right: -3.625rem; top: -2.875rem; width: 22rem; height: auto; z-index: 2; transform: rotate(8deg); transform-origin: 86% 32%; }
+  .desk { background-position-x: calc(50% + 2.5rem); }
+  .pen { display: none; }
+  .light { height: auto; bottom: 0; }
+  .light__window { background-size: 100% 100%; }
+  .light__leaves { background-size: 72rem auto; }
+  .card { margin: 0 4.918%; padding: 2rem 2.75rem 4.75rem; }
   .card__row { min-height: 3.25rem; }
   .card label { font-size: 1.125rem; line-height: 3.25rem; margin-right: .875rem; }
   .card__line { height: 3.25rem; margin-right: 2.5rem; }
@@ -522,7 +572,7 @@ html:has(.gift) { background: var(--wisteria); }
   .card__line.is-wrong { height: calc(3.25rem + 5px); }
   .pad, .pad.is-signed { margin: .75rem 0 -1.5rem; padding: 0; }
 
-  .pocket { grid-column: 1; grid-row: 2; margin: 2rem 0 0; padding: 0; background: none; }
+  .pocket { grid-column: 1; grid-row: 2; margin: 2rem 0 0; padding: 0; }
   .amounts__one, .amounts__own { font-size: 2.25rem; line-height: 3.3125rem; }
   .amounts__own input { height: 3.5rem; width: 4.5rem; font-size: 2.25rem; line-height: 3rem; }
   .amounts__help { font-size: 1.125rem; line-height: 1.625rem; margin-top: .75rem; }
@@ -567,26 +617,22 @@ html:has(.gift) { background: var(--wisteria); }
   .day b { font-size: 1.625rem; line-height: 2.125rem; }
   .day small { font-size: .9375rem; }
   .policies { max-width: 46rem; }
-  .booked { min-height: 26rem; display: flex; align-items: center; }
+  .booked { --door: 21rem; column-gap: 7rem; }
   .booked__label { padding: 2rem 2.25rem 1.25rem; }
 
-  .rooms__head { max-width: 90rem; padding-inline: 4rem; padding-bottom: 2.5rem; }
+  .rooms { padding-top: 5rem; }
+  .rooms__head { max-width: 90rem; padding-inline: 4rem; padding-bottom: 1.25rem; }
   .rooms__head p { max-width: 40rem; }
-  .band { min-height: 18.75rem; padding-inline: max(4rem, calc((100vw - 82rem) / 2)); }
-  .band__label { min-width: 19rem; padding: 1.25rem 1.5rem .5rem; }
-  .band__label h3 { font-size: 1.875rem; line-height: 2.125rem; }
-  /* One door after another, down the corridor. */
-  .band__label { position: relative; left: calc((min(100vw - 8rem, 82rem) - 19rem) / 3 * var(--door, 0)); }
-  .band[data-paper="trellis"] { --door: 1; }
-  .band[data-paper="ripple"] { --door: 2; }
-  .band[data-paper="ticking"] { --door: 3; }
+  .door__say { padding: .25rem 1.5rem 3rem; }
+  .door__say h3 { font-size: 1.875rem; line-height: 2.125rem; }
+  .door__say p { margin-top: .375rem; font-size: 1.1875rem; line-height: 1.625rem; }
 
   .giving .section__in { display: grid; grid-template-columns: 20rem 1fr; column-gap: 2rem; }
   .giving dl { margin-top: .5rem; grid-template-columns: 1fr 1fr; gap: 2.25rem 4rem; }
   .giving dt { font-size: 1.375rem; line-height: 1.75rem; }
 
   .find__in { display: grid; grid-template-columns: 35rem 1fr; column-gap: 5rem; margin-top: 2rem; align-items: start; }
-  .find__envelope { margin: 0; min-height: 18.75rem; padding-left: 40%; }
+  .find__envelope { margin: 0; padding: 5.5rem 1rem 1.5rem 34%; }
   .find__envelope address { font-size: 1.625rem; line-height: 2.375rem; }
   .find__facts { margin-top: 0; }
 
@@ -608,6 +654,10 @@ html:has(.gift) { background: var(--wisteria); }
   .foot__in { display: grid; grid-template-columns: 1fr auto; column-gap: 4rem; }
   .foot__links { margin-top: 0; grid-template-columns: repeat(2, auto); column-gap: 3rem; }
   .foot__note { grid-column: 1 / -1; }
+}
+
+@media (min-width: 85em) {
+  .pen, .write[data-step="sent"] .pen { display: block; width: 36rem; right: calc(max(0px, (100% - 90rem) / 2) - 19.5rem); bottom: -2.5rem; }
 }
 
 /* A very tall or a very short text setting on a phone: rows become stacks. */

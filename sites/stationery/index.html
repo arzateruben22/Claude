@@ -42,6 +42,7 @@
 
 <!-- The card. It is the form, and it is what arrives. -->
 <section class="write" id="write" aria-labelledby="write-title">
+  <div class="desk" aria-hidden="true"></div>
   <div class="write__in">
     <div class="write__head">
       <h1 id="write-title" tabindex="-1">Write the card here.</h1>
@@ -49,8 +50,9 @@
     </div>
 
     <div class="env" id="envelope">
-      <div class="env__back"></div>
       <div class="env__paper" id="paper"><span class="paper" data-paper="leaf"></span></div>
+      <div class="env__back" aria-hidden="true"></div>
+      <img class="env__sprig" src="img/wisteria.webp" width="1000" height="692" alt="" loading="lazy" decoding="async">
       <button class="env__change needs-js" id="paper-tap" type="button" tabindex="-1" aria-hidden="true"></button>
 
       <form class="card" id="card" tabindex="-1" aria-label="The card" novalidate>
@@ -72,12 +74,7 @@
         </div>
       </form>
 
-      <div class="env__pocket" aria-hidden="true">
-        <svg viewBox="0 0 366 46" preserveAspectRatio="none" focusable="false">
-          <path d="M0 0L183 46L366 0V48H0Z" fill="#efeaf8"/>
-          <path d="M0 0L183 46L366 0" fill="none" stroke="#15392c" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-        </svg>
-      </div>
+      <div class="env__pocket" aria-hidden="true"></div>
     </div>
 
     <div class="pocket" id="pocket">
@@ -118,6 +115,8 @@
       <span class="write__where"><a class="link" href="#find">618 Quince Street, Claremont.</a> <span data-open></span></span>
     </p>
   </div>
+  <img class="pen" src="img/pen.webp" width="1130" height="490" alt="" loading="lazy" decoding="async">
+  <div class="light" aria-hidden="true"><i class="light__window"></i><i class="light__leaves"></i></div>
 </section>
 
 <!-- Every row can be given or booked. The prices are painted again from shop.js, and from the shop's own changes. -->
@@ -202,10 +201,24 @@
     <h2 class="title" id="rooms-title">The four rooms</h2>
     <p>Each room has its own wallpaper. We line the gift envelopes with what was left on the rolls.</p>
   </div>
-  <div class="band" data-paper="leaf"><div class="band__label"><h3>Leaf Room</h3><p>Massage and facials.</p><button class="link needs-js" type="button" data-line="leaf">Line the card with it</button></div></div>
-  <div class="band" data-paper="trellis"><div class="band__label"><h3>Trellis Room</h3><p>Massage and facials.</p><button class="link needs-js" type="button" data-line="trellis">Line the card with it</button></div></div>
-  <div class="band" data-paper="ripple"><div class="band__label"><h3>Ripple Room</h3><p>Scrubs, wraps and massage.</p><button class="link needs-js" type="button" data-line="ripple">Line the card with it</button></div></div>
-  <div class="band" data-paper="ticking"><div class="band__label"><h3>Ticking Room</h3><p>Two tables, for two people.</p><button class="link needs-js" type="button" data-line="ticking">Line the card with it</button></div></div>
+  <ul class="doors">
+    <li class="door is-lit" data-room="leaf">
+      <div class="door__view"><img src="img/leaf-off.webp" width="760" height="1426" alt="The open door of the Leaf Room: red wallpaper with white leaves, one massage table and a pleated lamp." loading="lazy" decoding="async"><img class="door__on" src="img/leaf-on.webp" width="760" height="1426" alt="" loading="lazy" decoding="async"></div>
+      <div class="door__say"><h3>Leaf Room</h3><p>Massage and facials.</p><button class="link needs-js" type="button" data-line="leaf">Line the card with it</button></div>
+    </li>
+    <li class="door" data-room="trellis">
+      <div class="door__view"><img src="img/trellis-off.webp" width="760" height="1426" alt="The open door of the Trellis Room: dark green trellis wallpaper, one massage table, a round mirror between two lamps." loading="lazy" decoding="async"><img class="door__on" src="img/trellis-on.webp" width="760" height="1426" alt="" loading="lazy" decoding="async"></div>
+      <div class="door__say"><h3>Trellis Room</h3><p>Massage and facials.</p><button class="link needs-js" type="button" data-line="trellis">Line the card with it</button></div>
+    </li>
+    <li class="door" data-room="ripple">
+      <div class="door__view"><img src="img/ripple-off.webp" width="760" height="1426" alt="The open door of the Ripple Room: yellow wallpaper with waves over white tiles, a table on a checkered floor and a brass shower." loading="lazy" decoding="async"><img class="door__on" src="img/ripple-on.webp" width="760" height="1426" alt="" loading="lazy" decoding="async"></div>
+      <div class="door__say"><h3>Ripple Room</h3><p>Scrubs, wraps and massage.</p><button class="link needs-js" type="button" data-line="ripple">Line the card with it</button></div>
+    </li>
+    <li class="door" data-room="ticking">
+      <div class="door__view"><img src="img/ticking-off.webp" width="760" height="1426" alt="The open door of the Ticking Room: striped wallpaper, two massage tables side by side and a window." loading="lazy" decoding="async"><img class="door__on" src="img/ticking-on.webp" width="760" height="1426" alt="" loading="lazy" decoding="async"></div>
+      <div class="door__say"><h3>Ticking Room</h3><p>Two tables, for two people.</p><button class="link needs-js" type="button" data-line="ticking">Line the card with it</button></div>
+    </li>
+  </ul>
 </section>
 
 <section class="section section--card giving" id="giving" aria-labelledby="giving-title">

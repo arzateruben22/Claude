@@ -586,8 +586,8 @@
     const where = room(kept.room), demo = core.mode === "demo";
     const link = function (href, words, more) { return href ? make("a", Object.assign({ class: "link", href: href }, more), words) : null; };
     const file = kept.calendar ? core.ics(kept.calendar) : null;
+    const door = where && ["leaf", "trellis", "ripple", "ticking"].includes(where.id) ? where.id : null;
     $("booked").className = "booked";
-    $("booked").dataset.paper = where ? where.id : "leaf";
     $("booked").replaceChildren(make("div", { class: "booked__label" }, make("h3", { tabindex: "-1" }, kept.waiting ? "Almost there." : "You’re booked."),
       make("p", {}, make("b", {}, kept.name), (kept.extras && kept.extras.length ? ", with " + list(kept.extras).toLowerCase() : "") + ". " + longDay(core.time.parts(kept.start).date) + " at " + clock(kept.start) + (where ? ", in the " + where.name : "") + "."),
       kept.waiting ? make("p", {}, "Your bank is still working on the payment. We’ll email you when it’s done.") : kept.money ? make("p", {}, kept.money) : null,
@@ -595,7 +595,8 @@
       make("p", { class: "booked__links" }, link(file, "Add to calendar", { download: "marchbank.ics" }), link(kept.manage && kept.manage.replace("#", "?do=move#"), "Move it"), link(kept.manage && kept.manage.replace("#", "?do=cancel#"), "Cancel it"),
         link("#find", "Directions")),
       demo ? make("p", { class: "booked__demo" }, "In the real one this comes by email, with the link to your visit. ", link(kept.manage, "Open it here")) : kept.email ? make("p", {}, "We’ve emailed this to " + kept.email + ".") : null,
-      demo ? make("p", { class: "booked__demo" }, core.previewLine()) : null));
+      demo ? make("p", { class: "booked__demo" }, core.previewLine()) : null),
+      door ? make("img", { class: "booked__door", src: "img/" + door + "-on.webp", width: 760, height: 1426, alt: "The door of the " + where.name + ", with the lamp on." }) : "");
     sheet.hidden = true;
     $("booked").hidden = false;
     if (back) paintUse();

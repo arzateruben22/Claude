@@ -1,4 +1,5 @@
-/* The envelope that opens: one real flap, turned about its top edge.
+/* The envelope that opens: one real flap, turned about its top edge. The paper, the card and the seal are the pictures of
+   tools/desk.py; the lining is one of the four papers of style.css, seen through the flap.
 
      const envelope = Marchbank.fold(el, { paper, name, message, from, sign, open, onChange });
      envelope.open()  envelope.close()  envelope.toggle()  envelope.isOpen()
@@ -9,15 +10,15 @@
      0 to 520     the flap goes over, and passes behind the card on the way
      440 to 800   the card comes up out of the pocket, as far as its words need
      800 to 1040  only for a long letter: the card is laid in front, so that all of it can be read
-   Then the signature writes itself, once. */
+   Then the signature writes itself, once.
+   An envelope that was just sent (fixed) gets its seal when it has closed. */
 (function (root) {
   "use strict";
 
   const Marchbank = root.Marchbank = root.Marchbank || {};
-  const NS = "http://www.w3.org/2000/svg";
   const FLAP = 520, RISE = [440, 800], OUT = [800, 1040];
-  const HINGE = 176, TALL = 236, TIP = 158, IN = 190, STAGE = 420;     // the drawing, 390 wide
-  const CLEAR = 210, HIGHEST = 40, LOWEST = 96;                                    // down to CLEAR the card can be read over the pocket
+  const HINGE = 176, TALL = 236, TIP = 148, IN = 190, STAGE = 420;     // the drawing, 390 wide
+  const CLEAR = 187, HIGHEST = 30, LOWEST = 84;                                    // down to CLEAR the card can be read over the pocket
   const REST = -74;                                                               // where it lies while it is closed
   const DOWN = [90, 560];                                                         // it makes room for its own flap
 
@@ -29,20 +30,6 @@
     node.append(...Array.prototype.slice.call(arguments, 2));
     return node;
   }
-  function drawing(name, box, shapes) {
-    const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", box);
-    svg.setAttribute("class", name);
-    svg.setAttribute("preserveAspectRatio", "none");
-    shapes.forEach(function (one) {
-      const path = document.createElementNS(NS, "path");
-      Object.keys(one).forEach(function (key) { path.setAttribute(key, one[key]); });
-      svg.append(path);
-    });
-    return svg;
-  }
-  const LINE = { fill: "none", stroke: "#15392c", "stroke-width": "1.2", "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" };
-
   Marchbank.fold = function (place, options) {
     const o = options || {};
     const Kit = root.CoreKit;
@@ -51,10 +38,10 @@
 
     /* ---------- the drawing ---------- */
 
-    const closed = "M0 0L366 0L196 150Q183 160 170 150Z", opened = "M0 158L366 158L196 8Q183 -2 170 8Z";
     const paper = function (name) { const node = el("span", name); node.dataset.paper = o.paper; return node; };
-    const outside = el("div", "fold__face", drawing("", "0 0 366 158", [{ d: closed, fill: "#efeaf8" }, Object.assign({ d: closed }, LINE)]), el("div", "fold__shade fold__shade--down"));
-    const inside = el("div", "fold__face fold__face--in", drawing("", "0 0 366 158", [{ d: opened, fill: "#efeaf8" }, Object.assign({ d: opened }, LINE)]), paper("fold__lining"), el("div", "fold__shade fold__shade--up"));
+    const seal = el("i", "fold__seal");
+    const outside = el("div", "fold__face", el("i", "fold__lid"), el("div", "fold__shade fold__shade--down"), seal);
+    const inside = el("div", "fold__face fold__face--in", paper("fold__lining"), el("i", "fold__frame"), el("div", "fold__shade fold__shade--up"));
     const flap = el("div", "fold__flap", outside, inside);
     const name = el("p", "fold__name" + (String(o.name || "").length > 22 ? " is-long" : ""), String(o.name || ""));
 
@@ -62,17 +49,17 @@
     const card = el("div", "fold__card", words);
     let pen = null;
     if (o.sign && o.sign.length) {
-      const svg = document.createElementNS(NS, "svg");
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       pen = Marchbank.sign.draw(svg, o.sign);
       svg.setAttribute("role", "img");
       svg.setAttribute("aria-label", "Signed by " + (o.from || "hand"));
       card.append(svg);
     } else if (o.from) card.append(el("p", "fold__from", String(o.from)));
 
-    const envelope = el("div", "fold__envelope", el("div", "fold__back"), paper("fold__paper"), card,
-      drawing("fold__pocket", "0 0 366 236", [{ d: "M0 0L183 140L366 0V236H0Z", fill: "#efeaf8" }, Object.assign({ d: "M0 0L183 140L366 0" }, LINE)]), name, flap);
+    const envelope = el("div", "fold__envelope", el("div", "fold__back"), paper("fold__paper"), card, el("i", "fold__front"), name, flap);
     place.classList.add("fold");
     place.classList.toggle("is-fixed", still || !!o.fixed);
+    if (o.fixed && o.open && !still) place.classList.add("is-unsealed");
     place.replaceChildren(envelope);
 
     /* ---------- one number, and what it looks like ---------- */
@@ -105,7 +92,7 @@
       card.style.transform = "translateY(" + y.toFixed(2) + "px)";
       card.style.zIndex = out > 0 ? 6 : 2;
       const below = out > 0 ? 0 : Math.max(0, y + high - (HINGE + TALL - 4) * scale);
-      card.style.clipPath = below ? "inset(0 0 " + below.toFixed(1) + "px 0)" : "";
+      card.style.clipPath = below ? "inset(-24px -24px " + below.toFixed(1) + "px -24px)" : "";
       name.style.opacity = out > 0 ? 0 : 1;
       const down = smooth(part(at, DOWN[0], DOWN[1]));
       // In the hand the envelope stays where it is. What it owes is made up for once it is let go.
@@ -124,6 +111,10 @@
       show();
       frame = there ? 0 : root.requestAnimationFrame(tick);
       if (there && aim && pen && !hasWritten) { hasWritten = true; pen.write(); }
+      if (there && !aim && place.classList.contains("is-unsealed")) {
+        place.classList.remove("is-unsealed");
+        if (seal.animate) seal.animate([{ transform: "scale(1.55) rotate(-9deg)", opacity: 0 }, { transform: "scale(1.2) rotate(-3deg)", opacity: 1, offset: .45 }, { transform: "scale(.965)", offset: .8 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.5,0,.6,1)" });
+      }
     }
     function go(open, quiet) {
       measure();
