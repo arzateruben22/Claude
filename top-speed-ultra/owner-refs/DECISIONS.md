@@ -2299,6 +2299,10 @@ Luna's and Chad's thumbs stand straight up off the rim like pegs, short and thic
 wrap round the rim with a natural bend. The standing hands' thumbs are checked too. New pictures go to the owner; Luna does not go live before.
 
 ## Open (the owner decides)
+- **OC Halo, price and odds (asked 2026-12-23):** A, recommended: Epic, 1.5 % a case, 675 gems; the Tempesta and Luna then go to 1.5 % each
+  (the Tempesta is 2.25 % live today). B: Ultra tier, 0.25 % a case, 1,500 gems; the Epics stay as they are.
+- **OC Halo without the Vela E (asked 2026-12-23):** recommended: drive it at once with the Rossini GT's numbers, the Vela E's once that is
+  earned (300 miles). Or it waits for the Vela E. Or full Vela E speed at once, which sells 16 mph and needs an exception.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

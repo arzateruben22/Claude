@@ -51,7 +51,8 @@ here, then read:
       (`TEMPESTA` in `src/ultra/rules.ts`), reachable on earned cases alone (two a week: six of the ten weekly goals in each of two Pacific weeks; the soonest
       is a player's second week), so paying only skips the wait. Credits no
       longer buy it; owners keep theirs. It is never sold directly. Nothing else about power changes: no other car or
-      boost comes from a case, and the two-tune rule still measures the paid cars against the Tempesta.
+      boost comes from a case (one more exception, owner, 2026-12-23: the OC Halo, from cases and directly;
+      it sells no speed), and the two-tune rule still measures the paid cars against the Tempesta.
   - Never sell credits. Credits are earned by driving only.
   - Gems and cases (owner, 2026-12-16; replaces "no random paid rewards (no loot boxes), no premium currency"; ~1:12 PM
     PT, "the whole point of a game is to be profitable"): Ultra Gems are the one premium currency, for cosmetics and
