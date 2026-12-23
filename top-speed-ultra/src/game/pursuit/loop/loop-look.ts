@@ -122,14 +122,14 @@ export class LoopLook {
           }
           vec4 w = viewMatrix * modelMatrix * vec4(p, 1.); vDist = -w.z; gl_Position = fold(w);
           if (aInfo.x > 3.5 && aInfo.x < 4.5) gl_Position.z = fold(vec4(w.xyz * 2.2, 1.)).z / fold(vec4(w.xyz * 2.2, 1.)).w * gl_Position.w;   // (behind the ribbon, which stands out against it)
-          if (aInfo.x > 4.5) { w.xyz *= .985; vec4 n = fold(w); gl_Position.z = n.z / n.w * gl_Position.w; }   // (it lies on the road, not in it)
+          if (aInfo.x > 4.5) { w.xyz *= .96; vec4 n = fold(w); gl_Position.z = n.z / n.w * gl_Position.w; }   // (it lies on the road, not in it)
         }`,
       fragmentShader: `uniform float uT, uFade, uRetro, uNight; varying vec4 vI; varying float vK, vDist;
         void main() {
           float x = vI.y, k = 0.; vec3 c = vec3(0.);
           if (vI.x < .5) { k = exp(-x * x * 5.) * .55 + exp(-x * x * 60.) * .9; c = mix(vec3(1., .55, .16), vec3(.62, .22, 1.), vI.z); k *= smoothstep(2., 16., vDist); }
           else if (vI.x < 1.5) { k = exp(-x * x * 4.) * .5 + exp(-x * x * 40.) * .7; c = mix(vec3(.55, .2, 1.), vec3(1., .62, .24), .5 + .5 * sin(vI.z * 6. - uT * 1.3)); }
-          else if (vI.x > 4.5) { float q = vI.z, e = abs(x) - .52, run = .72 + .28 * sin(vI.w * .055 - uT * 2.6); k = (exp(-x * x * 2.6) * .30 + exp(-e * e * 420.) * .75) * q * run * smoothstep(8., 40., vDist); c = vec3(1., .56, .15); }
+          else if (vI.x > 4.5) { float q = vI.z, e = abs(x) - .52, run = .72 + .28 * sin(vI.w * .055 - uT * 2.6); k = (exp(-x * x * 2.6) * .55 + exp(-e * e * 300.) * 1.3) * min(1., q * 1.5) * run * smoothstep(5., 22., vDist); c = vec3(1., .56, .15); }
           else if (vI.x > 3.5) { float y = max(vI.z, 0.), r = length(vec2(x, y)), a = atan(y + .02, x), rays = .88 + .12 * sin(a * 19. + sin(a * 7.) * 2.), o = max(0., 1. - r); k = (o * o * .42 * rays + exp(-r * r * 60.) * .35 + exp(-y * y * 420.) * o * .55) * smoothstep(90., 260., vDist); c = mix(vec3(1., .58, .18), vec3(.62, .20, .62), smoothstep(.15, .9, r)); if (uRetro > .5) { vec2 g = mod(floor(gl_FragCoord.xy), 2.); k = max(0., k + (g.x + 2. * g.y - 1.5) * .045); } }
           else if (vI.x > 2.5) { k = exp(-x * x * 5.) * .40 * smoothstep(70., 420., vDist); c = vec3(1., .50, .10); }
           else { float y = vI.z; k = (exp(-x * x * 9.) * .30 + exp(-x * x * 260.) * 1.1) * smoothstep(0., .06, y) * pow(1. - y, .8); c = mix(vec3(1., .66, .30), vec3(.5, .18, 1.), smoothstep(.1, .85, y)); }
@@ -283,8 +283,8 @@ export class LoopLook {
     const F = q0 + RINGS * HALO + BEAMS, P = L.path!, c = this.at;
     for (let k = 0; k < 4; k++) { const o = (F * 4 + k) * 3; this.quad(F, k, (k & 1 ? 1 : -1) * 150, (k >> 1) * 62, 0, 4, k & 1 ? 1 : -1, k >> 1, 0); this.gt[o] = 0; this.gt[o + 1] = L.py[0]; this.gt[o + 2] = 0; }
     for (let m = 0; m < SPILL; m++) for (let k = 0; k < 4; k++) {
-      const s = K.spill * ((m + (k >> 1)) / SPILL - 1) + 12, side = k & 1 ? 1 : -1, p = P.at(L.s0 + s, L.d + side * 3.1, c);
-      this.quad(F + 1 + m, k, p.x - L.ax, p.y + 0.03, p.z - L.az, 5, side, (m + (k >> 1)) / SPILL, s);
+      const s = K.spill * ((m + (k >> 1)) / SPILL - 1) + 24, side = k & 1 ? 1 : -1, p = P.at(L.s0 + s, L.d + side * 3.1, c);
+      this.quad(F + 1 + m, k, p.x - L.ax, p.y + 0.10, p.z - L.az, 5, side, (m + (k >> 1)) / SPILL, s);
     }
     for (const a of this.B) { a.clearUpdateRanges(); a.needsUpdate = true; }
   }

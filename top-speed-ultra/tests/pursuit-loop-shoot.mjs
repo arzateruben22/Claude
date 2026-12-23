@@ -30,7 +30,9 @@ try {
   await page.locator('.mode-cell.pursuit > [role="radio"]').first().evaluate((b) => b.click());
   await page.locator('.btn.primary.go').first().evaluate((b) => b.click());
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 500 });
-  await page.evaluate(async () => { const g = window.__game, P = () => g.renderer.info.programs; await g.warmIdle(); window.loopName = (p) => p.name || p.cacheKey.slice(0, 60); window.loopWarm = P().map(window.loopName); window.loopHad = new Set(P()); });
+  await page.evaluate(async () => { const g = window.__game, P = () => g.renderer.info.programs; await g.warmIdle(); // (a program by the thing drawn with it: whose mesh, whose material; a shadow's by its kind)
+    window.loopName = (p) => { if (p.name) return p.name; let who = ''; g.scene.traverse((o) => { if (who || !o.material) return; for (const m of [o.material].flat()) { const u = [m, ...(o.customDepthMaterial ? [o.customDepthMaterial] : [])]; for (const q of u) if (g.renderer.properties.get(q)?.programs?.has?.(p.cacheKey) || [...(g.renderer.properties.get(q)?.programs?.values?.() ?? [])].includes(p)) { const path = []; for (let x = o; x && path.length < 4; x = x.parent) if (x.name) path.push(x.name); who = `${path.join('<') || o.type}/${m.name || m.type}`; } } }); return `${p.type ?? p.cacheKey.split(',')[0]} [${who || 'shadow or a pass of its own'}]`; };
+     window.loopWarm = P().map(window.loopName); window.loopHad = new Set(P()); });
   await page.evaluate(() => {
     const g = window.__game; g.testHold = true; if (g.mode !== 'survival') throw Error('not a Pursuit run: ' + g.mode); g.skipIntro?.(); (g.paused = true);
     let a = 7; Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -53,7 +55,7 @@ try {
       return { name, step: mid(S), stepTop: top(S), calls_ms: mid(D), drawTop: top(D), whole: mid(W), wholeTop: top(W), calls, tris }; }, [name, N])); console.log(JSON.stringify(rows.at(-1))); };
     const on = (f, a) => page.evaluate(f, a), to = (k, x) => on(([k, x]) => { const g = window.__game, L = g.loop; g.shootOn(60, () => L.riding && L.l >= L.laid.where(k, x) || L.mode === 'gone'); }, [k, x]);
     for (const view of ['cockpit', 'chase']) {
-      await on((v) => { const g = window.__game; g.paused = false; g.loop.off(); g.setCam(v); g.camBlend = 1; g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.fastForward(1, {}, 72); g.paused = true; g.stream(9); }, view);
+      await on((v) => { const g = window.__game; g.paused = false; g.loop.off(); g.setCam(v); g.camBlend = 1; g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.traffic.cars.length = 0; g.fastForward(1, {}, 72); g.paused = true; g.stream(9); }, view);
       await take(view + ' road, no ribbon'); await on(() => { const g = window.__game; g.shootOn(1); g.stream(9); }); await take(view + ' road, no ribbon, on');
       await on(() => { if (!window.__game.loopNow(520)) throw Error('no room'); }); await take(view + ' it unrolls'); await on(() => window.__game.shootOn(20, () => window.__game.loop.laid.s0 - window.__game.phys.s < 120)); await take(view + ' at its foot');
       for (const [k, x] of [['climb', 0.3], ['loop', 0.4], ['cork', 0.4], ['spiral', 0.4], ['gap', 0.3], ['dive', 0.5], ['dive', 0.95]]) { await to(k, x); await take(`${view} ${k} ${x}`); }
@@ -66,9 +68,14 @@ try {
     const frames = (n) => page.evaluate((n) => { window.loopF = window.__game.frames + n; }, n).then(() => page.waitForFunction(() => window.__game.frames >= window.loopF, null, { polling: 100 }));
     const rows = [], came = { warm: await page.evaluate(() => window.loopWarm) };
     // the control: the same road, the police on you, from every view, with no ribbon
-    for (let i = 0; i < 24; i++) { await page.evaluate((i) => { const g = window.__game; g.paused = false; g.setCam(i % 6 === 3 ? 'chase' : 'cockpit'); g.shootOn(2.5); }, i); await frames(2); }
-    came.control = await page.evaluate(() => window.loopFresh()); const before = await page.evaluate(() => window.loopRoom());
-    await page.evaluate(() => { const g = window.__game; g.paused = false; g.setCam('cockpit'); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.fastForward(1, {}, 72); g.paused = true; if (!g.loopNow(520)) throw Error('no room for it'); g.shootOn(1.3); }); await frames(2);
+    // (twice over, so a program the road lets go of with its last piece and makes again with the next is seen doing it here too)
+    came.control = [];
+    for (const round of [0, 1]) {
+      if (round) await page.evaluate(() => { const g = window.__game; g.paused = false; g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.fastForward(1, {}, 72); g.paused = true; });
+      for (let i = 0; i < 24; i++) { await page.evaluate((i) => { const g = window.__game; g.paused = false; g.setCam(i % 6 === 3 ? 'chase' : 'cockpit'); g.shootOn(2.5); }, i); await frames(2); came.control.push(...await page.evaluate(() => window.loopFresh())); }
+    }
+    const before = await page.evaluate(() => window.loopRoom());
+    await page.evaluate(() => { const g = window.__game; g.paused = false; g.setCam('cockpit'); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.traffic.cars.length = 0; g.fastForward(1, {}, 72); g.paused = true; if (!g.loopNow(520)) throw Error('no room for it'); g.shootOn(1.3); }); await frames(2);
     came.appears = await page.evaluate(() => window.loopFresh());
     for (let i = 0; i < 10; i++) {
       await page.evaluate(() => { window.__game.shootOn(60, () => window.__game.loop.riding); }); await frames(2);
@@ -76,7 +83,7 @@ try {
       await page.evaluate(() => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.shootOn(1.5); }); await frames(3);
       const end = await page.evaluate(() => window.__game.loop.log.at(-1).end); if (!i) { came.ride = await page.evaluate(() => window.loopFresh()); came.on = await page.evaluate(() => window.loopRoom()); }
       // the next run: back to the same place on the road, everything of the ribbon let go and made again
-      await page.evaluate(() => { const g = window.__game, L = g.loop; g.paused = false; g.loop.off(); L.look.dispose(); L.look = null; L.laid = null; L.shapes[0] = L.shapes[1] = null; g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.fastForward(1, {}, 72); g.stream(4); g.paused = true; });
+      await page.evaluate(() => { const g = window.__game, L = g.loop; g.paused = false; g.loop.off(); L.look.dispose(); L.look = null; L.laid = null; L.shapes[0] = L.shapes[1] = null; g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.traffic.cars.length = 0; g.fastForward(1, {}, 72); g.stream(4); g.paused = true; });
       await page.waitForFunction(() => { const g = window.__game; g.stream(1); return g.roads.pending(g.phys.x, g.phys.z) === 0; }, null, { polling: 200 }); await frames(3);
       rows.push({ end, ...await page.evaluate(() => { window.gc(); window.gc(); return { ...window.loopRoom(), heap: +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) }; }) }); console.log(i + 1, JSON.stringify(rows.at(-1)));
       if (i < 9) await page.evaluate(() => { if (!window.__game.loopNow(520)) throw Error('no room'); });
@@ -106,7 +113,7 @@ try {
   const both = async (name) => { await cam('chase'); await shoot(name + '-behind'); await cam('cockpit'); await shoot(name + '-seat'); };
   if (flash) {
     for (const view of ['cockpit', 'chase']) {
-      if (view === 'chase') await page.evaluate(() => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.paused = false; g.loop.off(); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.fastForward(1, {}, 72); g.paused = true; if (!g.loopNow(520)) throw Error('no room'); });
+      if (view === 'chase') await page.evaluate(() => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.paused = false; g.loop.off(); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; g.traffic.cars.length = 0; g.fastForward(1, {}, 72); g.paused = true; if (!g.loopNow(520)) throw Error('no room'); });
       await cam(view); let n = 0;
       for (const [k, x] of [['climb', 0.2], ['loop', 0], ['cork', 0.2], ['spiral', 0.15], ['kick', 0.2]]) {
         await page.evaluate(([k, x]) => { const g = window.__game, L = g.loop; g.shootOn(60, () => L.riding && L.l >= L.laid.where(k, x)); }, [k, x]);
@@ -119,7 +126,7 @@ try {
     }
     await browser.close(); process.exit(errors.length ? 1 : 0);
   }
-  await page.evaluate(() => window.__game.shootOn(1.3)); await shoot('peel-seat');
+  await page.evaluate(() => window.__game.shootOn(1.3)); await both('peel');
   await road(230); await both('ribbon');
   await road(45); await shoot('foot-seat');
   await to('climb', 0.3); await both('climb');
