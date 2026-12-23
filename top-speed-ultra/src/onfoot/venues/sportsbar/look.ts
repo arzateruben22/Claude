@@ -693,14 +693,14 @@ export class BarLook {
     RIM.value.r += (open ? 0.4 : 0.12) * night; RIM.value.g += (open ? 0.27 : 0.1) * night; RIM.value.b += (open ? 0.2 : 0.12) * night;
     const s = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     this.gold = daylight > 0.2 ? s(0.36, 0.06, sunY) * s(-0.03, 0.03, sunY) : 0;
-    this.grade.uniforms.uGold.value = this.gold * 0.85; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare);
+    this.grade.uniforms.uGold.value = this.gold * 0.85;
     this.grade.uniforms.uSplit.value = 0.03 + 0.03 * night;
   }
 
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect;
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare);
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;

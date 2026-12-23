@@ -36,12 +36,12 @@ export const EYE_SECONDS = 1.14;
 /** the steepest turn the walking half may make, radians a second at its peak (glide's peak is 4/3 of its mean) */
 const TURN_MAX = (205 * Math.PI) / 180;
 /** the walking half's longest, seconds: Get out (the whole step inside 1.8 s with the butterfly's wait) and Drive on */
-const HALF_OUT = 0.63, HALF_BACK = 0.96;
+const HALF_OUT = 0.615, HALF_BACK = 0.96;
 /** the look at the swap: down at the ground where you step, 55 degrees: the frame's top edge (84 degrees of field of
  *  view on an upright phone) meets the ground about 5 m off, short of the kerb, the walls and everyone standing there */
 const STEP_PITCH = -0.96;
 /** and its heading: this far left of the way the car points, at least and at most (toward the walk's own first look) */
-const STEP_YAW = [0.94, 1.27] as const;
+const STEP_YAW = [0.9, 1.27] as const;
 /** the share of the turn by which the head has gone from the dash to that look */
 const PITCH_BY = 0.85;
 /** the drive's hard shadow of the car fades over this part of the turn, and comes back over it on Drive on */
@@ -51,7 +51,7 @@ const SWAP_GLARE = 1;
 /** the asphalt at the swap in the walking pages, no grain: the tone that draws there as the drive's own street (0x494c51,
  *  anaheim/StreetMesh.ts) does in the drive's light, on the Retro look (Low) and the realistic one (HD and Ultra), whose
  *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar); and the share of its colour the painted double line keeps, for the same reason */
-export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x4b443b, bar: 0x56514e }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.9, 0.8, 0.85] } as const;
+export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x4b443b, bar: 0x383532 }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
 /** the shaders' own copies: `walk` how far the walking pages' asphalt and paint wear that tone (CabinStep.sky), `bare`
  *  how far the drive's street has let go of the car's hard shadow and its grain (CabinStep.bare) */
 export const STEP_U = { walk: { value: 0 }, bare: { value: 0 } };
@@ -71,11 +71,11 @@ const THIRD_MS = 1.9;
  *  the door read as shade with a little of the sky in it, not as black holes. It adds this much to a black, a third of it
  *  to a mid grey and nothing to a light; 0 at the seat and on foot. (Lifting the toon shade's own skylight instead moved
  *  the walking page's asphalt by a third and the driving lot, whose materials keep their own shader, not at all) */
-export const STEP_LIFT = 0.18;
+export const STEP_LIFT = 0.2;
 export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + q * ( k.x * q * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** and the glare as you go through the doorway: daylight on the raised leaf and the trim in front of your face. It adds
  *  this much to a black and a third of it to a mid tone at the middle of the turn, nothing at either end of it */
-export const STEP_GLARE = 0.14;
+export const STEP_GLARE = 0.165;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
@@ -90,6 +90,8 @@ const strut = (t: number) => { const x = clamp01(t); return x * x * x * (x * (x 
 const DOOR_WAIT = 0.5;
 /** the eye's dip under the roof's edge on the way through the doorway, metres */
 const DIP = 0.13;
+/** the chase camera's swing out round the car's tail, metres */
+const ROUND = 0.9;
 /** the lean back on the way, metres, over the first share of the way out */
 const LEAN = 0.09, LEAN_BY = 0.6;
 /** the walking page eases from the drive's light and sky to its own over this long after the swap */
@@ -163,7 +165,7 @@ export class CabinStep {
     this.seatPitch = this.roll.x; this.seatYaw = this.roll.y; this.seatRoll = this.roll.z;
     this.outside = Math.hypot(this.seat.x - car.position.x, this.seat.z - car.position.z) > 2;
     this.low.copy(SWAP_AT).applyQuaternion(car.quaternion).add(car.position);
-    this.way = this.outside ? Math.min(1.5, Math.max(THRESHOLD * EYE_SECONDS, this.seat.distanceTo(this.low) / CRANE_MS)) : THRESHOLD * EYE_SECONDS;
+    this.way = this.outside ? Math.min(1.44, Math.max(THRESHOLD * EYE_SECONDS, this.seat.distanceTo(this.low) / CRANE_MS)) : THRESHOLD * EYE_SECONDS;
     this.stepV.copy(SWAP_V).applyAxisAngle(UP, this.carYaw);
     this.aimStep();
   }
@@ -238,6 +240,8 @@ export class CabinStep {
     eye.position.copy(this.seat).multiplyScalar(h00(x)).addScaledVector(this.low, h01(x)).addScaledVector(this.stepV, h11(x) * half);
     // (you lean back first, clear of the windscreen pillar, then out: straight across, the eye passed 13 cm behind it)
     if (!this.outside) { const s = LEAN * still * Math.sin(Math.PI * clamp01(x / LEAN_BY)) ** 2; eye.position.x += Math.sin(this.carYaw) * s; eye.position.z += Math.cos(this.carYaw) * s; }
+    // (from the chase camera: out round the car's tail, not over its corner, whose red filled the frame for a tenth of a second)
+    else { const s = ROUND * bump; eye.position.x -= Math.cos(this.carYaw) * s; eye.position.z += Math.sin(this.carYaw) * s; }
     eye.position.y -= (this.outside ? 0 : DIP) * still * bump + 0.004 * bump * Math.sin(this.seconds * 3.2);   // (and a breath of sway while the walk is still building)
     // the head: one even turn on one clock, the door's wait and then the eye's way out (both linear in time, so the rate
     // never steps between them); Drive on has no wait. It lifts to the horizon by PITCH_BY of the turn
@@ -286,6 +290,8 @@ export class CabinStep {
       const far = Math.hypot(eye.position.x - (door.x + dx * c + dz * sn), eye.position.y - SWAP_AT.y, eye.position.z - (door.z - dx * sn + dz * c));
       if (far > 1.2) this.half = Math.max(this.half, Math.min(1.62, far / THIRD_MS));
     }
+    // (on to the chase camera, whose own half is up to 1.44 s: the two together stay under 2.4 s)
+    if (this.returning && this.outside && this.half > 0.86) this.half = 0.86;
     const pace = base / this.half;
     if (this.returning) {
       this.openDoor();

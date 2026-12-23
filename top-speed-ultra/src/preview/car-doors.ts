@@ -344,9 +344,23 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       for (let i = 0; i < pa.count; i++) {
         p.fromBufferAttribute(pa, i).applyMatrix4(m.matrix);
         const back = p.z - frontAt(p.y); if (back < followCut || back > 0.5) continue;
-        for (let k = 1; k <= 10; k++) if (crosses(at(p, k / 10, q))) { followCut = Math.min(0.42, back + 0.005); break; }
+        for (let k = 1; k <= 20; k++) if (crosses(at(p, k / 20, q))) { followCut = Math.min(0.42, back + 0.005); break; }
       }
     }
+    // (and the points the cut itself makes, where a triangle runs across the line: back until none of them crosses either)
+    const over: [THREE.Vector3, THREE.Vector3, number, number][] = [];
+    for (const m of meshes) {
+      const pa = m.geometry.getAttribute('position'), ix = m.geometry.index!, V = [0, 1, 2].map(() => new THREE.Vector3());
+      for (let i = 0; i < ix.count; i += 3) {
+        V.forEach((v, k) => v.fromBufferAttribute(pa, ix.getX(i + k)).applyMatrix4(m.matrix));
+        for (let k = 0; k < 3; k++) {
+          const a = V[k], b = V[(k + 1) % 3], da = a.z - frontAt(a.y), db = b.z - frontAt(b.y);
+          if (Math.min(da, db) < 0.42 && Math.max(da, db) >= followCut && Math.abs(da - db) > 1e-5) over.push([a.clone(), b.clone(), da, db]);
+        }
+      }
+    }
+    const clear = () => !over.some(([a, b, da, db]) => { const t = (followCut - da) / (db - da); if (t < 0 || t > 1) return false; p.lerpVectors(a, b, t); for (let k = 1; k <= 20; k++) if (crosses(at(p, k / 20, q))) return true; return false; });
+    while (followCut < 0.42 && !clear()) followCut += 0.005;
     const f0 = (y: number) => frontAt(y) + followCut, lo = Math.min(fb[1], 0.18), hi = 1.4;
     const Q: [number, number][] = [[f0(lo), lo], [rearAt(lo), lo], [rearAt(hi), hi], [f0(hi), hi]];
     for (const m of meshes) {
