@@ -36,13 +36,14 @@ function validRevision(revision:unknown):revision is number{
 function validateAction(a?:Action):asserts a is Action{
   check(a && typeof a.id==='string' && /^[a-zA-Z0-9.:_-]{1,160}$/.test(a.id) && validRevision(a.revision));
   // Server-controlled prefixes like apple/ and refund/ cannot collide with caller keys.
-  check(['event','payment','cases','open','dismiss','signIn','pin','buy','redeem','bundle','equip'].includes(a.type));
+  check(['event','found','payment','cases','open','dismiss','signIn','pin','buy','redeem','bundle','equip'].includes(a.type));
   for(const [key,value] of Object.entries(a)){
-    check(['type','id','revision','product','count','item','slot','event'].includes(key));
-    if(key!=='revision' && key!=='count')check(typeof value==='string' && value.length<=160);
+    check(['type','id','revision',...(a.type==='found'?['from','gems']:['product','count','item','slot','event'])].includes(key));
+    if(key!=='revision' && key!=='count' && key!=='gems')check(typeof value==='string' && value.length<=160);
   }
   if(['pin','buy','redeem','bundle','equip'].includes(a.type))check('item' in a && typeof a.item==='string');
   if(a.type==='event')check(typeof a.event==='string');
+  if(a.type==='found')check(typeof a.from==='string' && Number.isSafeInteger(a.gems) && a.gems>0);
 }
 function validSave(data:unknown){
   if(!data || typeof data!=='object' || Array.isArray(data))return false;
@@ -148,11 +149,13 @@ async function submit(a:Account,b:Body){
   }
   check(action.type!=='payment',403,'A verified Apple sandbox transaction is required.');
   const state=next(a,action);
-  const event=action.type==='event';
-  if(state===ledger && (!event || ledger.history.some(e=>e.id===action.id)))return response(a,ledger);
+  // Play is never taken on the client's word: an activity, or gems found on the road (their number included).
+  const played=action.type==='event'||action.type==='found';
+  if(state===ledger && (!played || ledger.history.some(e=>e.id===action.id)))return response(a,ledger);
   // SQL atomically requires the exact event key and type in a trusted queue.
   // An unmatched request cannot persist or reveal even a provisional result.
-  const source=event?{activity:action.event,eventKey:action.id}:{parentApproved:b.parentApproved===true};
+  const source=action.type==='event'?{activity:action.event,eventKey:action.id}:
+    action.type==='found'?{activity:action.from,eventKey:action.id,units:action.gems}:{parentApproved:b.parentApproved===true};
   check(await write(a,state,source),409,'Wallet changed. Refresh before retrying.');
   return response(a,state);
 }

@@ -272,7 +272,7 @@ export class Pickups {
     return false;
   }
   // a car on the spot (any road), or one in that lane between you and it that gets there before you (with 1.5 s to spare)
-  private laneBusy(p: Path, s: number, lane: number, at: { x: number; y: number; z: number }, v: PlayerView, T: Traffic) {
+  laneBusy(p: Path, s: number, lane: number, at: { x: number; y: number; z: number }, v: PlayerView, T: Traffic) {
     const tYou = (s - v.s) / Math.max(5, v.v);
     for (const c of T.cars) {
       const cl = T.classes[c.cls], half = cl.len / 2 + 2;
@@ -285,7 +285,7 @@ export class Pickups {
   }
   // a car's box reaching the disc (1 m ahead of its nose, the disc's half width beside it, between its floor and roof):
   // which car (for the log), or null
-  private carOn(k: Pickup, T: Traffic): string | null {
+  carOn(k: { x: number; y: number; z: number; path: Path | null }, T: Traffic): string | null {
     const ky = k.y + PICKUP.lift;
     for (const c of T.cars) {
       const dx = k.x - c.x, dz = k.z - c.z;

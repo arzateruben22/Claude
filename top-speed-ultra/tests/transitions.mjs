@@ -37,6 +37,29 @@ try {
     g.simulate(1 / 120);
     const clean = g.overtakes - n - contact;
     t.step = step; t.collide = collide;
+    // Pursuit's Autopilot: its ring driven through takes the wheel, and ten seconds later gives it back, in one unbroken
+    // drive: no pause, no loading screen, no jump of the car from one step to the next, nothing put anywhere.
+    const pilot = { taken: 0, back: 0, jump: 0, stops: 0, placed: 0, secs: 0 };
+    {
+      const m = g.findMain('CA-91 East'), place = g.placeCar, loading = g.ev.loading;
+      g.setPaused(false); g.placeCar(m, 5200, 2, 60); g.apLane = 2; g.traffic.reseed(12); g.traffic.fill(g.view());
+      g.pur.t = 95; g.pur.heat = 4; g.pur.free = 99; g.fastForward(1, {}, 60);
+      g.placeCar = function (...a) { pilot.placed++; return place.apply(this, a); };
+      g.ev.loading = (...a) => { pilot.stops++; return loading(...a); };
+      const p = g.phys; g.drops.ring.on = true; g.drops.ring.put(g.path, p.s + 90, g.path.laneOf(p.d), 90);
+      for (let k = 0; k < 120 * 20 && !g.over; k++) {
+        const x = p.x, z = p.z, was = g.pilot.on;
+        g.fastForward(1 / 120 - 1e-7, {}, was || pilot.back ? 0 : 60);
+        if (g.pilot.on && !was) pilot.taken++;
+        if (was && !g.pilot.on) pilot.back++;
+        if (g.pilot.on) pilot.secs += 1 / 120;
+        if (g.paused) pilot.stops++;
+        pilot.jump = Math.max(pilot.jump, Math.hypot(p.x - x, p.z - z) * 120 / Math.max(1, p.vx));
+        if (pilot.back && ++pilot.after > 60) break;
+        pilot.after ??= 0;
+      }
+      delete g.placeCar; g.ev.loading = loading; pilot.over = g.over;
+    }
     // An immediate mode change during the 1.2 s result transition must
     // never deliver the previous run's card over a live Free Drive.
     const cards = [], over = g.ev.over;
@@ -165,7 +188,7 @@ try {
     g.leaveCity();
     g.enterPath(g.findMain('I-5 North'), 100, 0);
     g.profile.add = add;
-    return { tagCase,stashCase,counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
+    return { pilot,tagCase,stashCase,counts,refused,travel,strip,contact, clean, cards, entered, local, logged, guided, grants, returned: !g.inAnaheim };
   },{width,quality,style});
   const dir=process.env.PARK_OUT || 'tests/out/drive-'+quality+'-'+width;
   mkdirSync(dir,{recursive:true});writeFileSync(dir+'/navigation.jpg',Buffer.from(strip,'base64'));
@@ -175,6 +198,8 @@ try {
   assert.deepEqual(errors, []);
   assert.ok(journey.frames>=6 && info.counts.length===6 && Math.min(...info.counts)>0 && info.travel>.01,'six moving frames in traffic');
   assert.equal(info.refused.length,2);
+  assert.deepEqual([info.pilot.taken, info.pilot.back, info.pilot.stops, info.pilot.placed, info.pilot.over], [1, 1, 0, 0, false], 'the Autopilot takes the wheel and gives it back in one drive');
+  assert.ok(info.pilot.jump < 1.2 && info.pilot.secs >= 9.9 && info.pilot.secs < 11.6, 'no jump from one step to the next, for its ten seconds');
   assert.equal(info.contact, 0, 'contact must invalidate the pass in this tick');
   assert.equal(info.clean, 1, 'a clean car can score exactly once');
   assert.deepEqual(info.cards, [], 'a delayed end card belongs to its own run');

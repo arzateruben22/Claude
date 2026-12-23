@@ -305,6 +305,20 @@ The numbers (`TEMPESTA` and `GUARANTEE` in `src/ultra/rules.ts`; tests in `tests
   opens, 50 gems left). The screen's "most it can take" ($9.99 from an empty wallet, single packs) is a valid upper
   bound, so nothing is hidden. It comes once: a ten-case buy (1,350 gems) past the guarantee buys no second chance at
   it, and the review says so.
+- **Gems found on the road (owner, 2026-12-21; `FOUND` in `src/ultra/rules.ts`; `tests/pursuit-gems.mjs`).** Pursuit's
+  Autopilot lays 5 gems a time, at most **15 a Pacific day**; a ride of the very rare loop track pays 40, **one ride a day**,
+  outside that limit. Past the limit the same line is silver and pays 10 in-game cash each. They are earned gems: they join
+  the one balance, and nothing about cases, odds or counters changes. Never in Free Drive, Cops and Robbers or a run an ad
+  continued. What they do to the soonest Tempesta, played out on the ledger with the worst luck (every goal, claim and find
+  on the first day it is on offer):
+  - **On earned cases alone (the promise on the Rewards screen, and the only path for players who can't buy cases): no
+    change, day 8, the second Pacific week.** Found gems never bring an earned case.
+  - Earned cases plus the road's 15 a day turned into cases: day 8 too (105 gems in a week don't buy a 150-gem case).
+  - A player who may buy cases and spends **every** earned gem on them could already reach case 4 in the first week before
+    this (day 2: the 250 one-time gems, 40 weekly and two days' challenges buy two cases). With 15 a day found, that is day 1.
+  - A ride on every single day (the track shows itself in about 1 run in 25 that hold Heat 5 for a minute) would bring it to
+    day 5 with no other gems. **For the owner:** if the second week should hold for them too, the limit to add is on the
+    one-time 250 gems or on cases bought in a player's first week, not on the road's gems.
 - **Earned gems and minors (S1).** Gems are one balance, bought and earned alike, so a gem-bought case is a paid case:
   under 13, outside the US or in Belgium, gems (earned ones included) don't buy cases (the owner moved paid cases
   from 18+ to 13+ on 2026-12-21, "13+ for paid cases": a 13-17 player now spends gems on cases with a parent's or

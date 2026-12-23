@@ -829,6 +829,8 @@ export class PlayerCar {
   // the cluster's slower facts, from Game's HUD send (ten times a second): trip and top speed, the clock and the
   // simulated temperature, the hypercar's tune and tank, and Go To's next turn and destination
   setDash(d: Partial<DashReadout>) { this.interior?.setInstruments?.(d); }
+  /** the steering wheel's mount, turning with it (null before the car is built) */
+  get steeringWheel(): THREE.Object3D | null { return this.interior?.wheel ?? null; }
   // the steering wheel, the hands on it, and the tachometer
   updateCockpit(dt: number, s: CockpitState) {
     // Keep small corrections 1:1. Ease both hands and the wheel together at

@@ -71,7 +71,7 @@ function client(id:string):Authority{
     club:CLUB_LINKS,
     async submit(action,consent){
       assertAccount(id);
-      if(action.type==='event'){
+      if(action.type==='event'||action.type==='found'){
         await localGoal(action);assertAccount(id);
         return snapshot;
       }

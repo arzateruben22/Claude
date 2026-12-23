@@ -46,6 +46,7 @@ export class Chase {
   /** what happened, the moment it does (Game: sound, shake, notices; tests: the timeline) */
   on: (e: ChaseEvent, info: string) => void = () => {};
   t = 0;
+  seed = 1;                                         // this run's own
   // (tests) parts switched off, to measure the others
   rules = { spikes: true, nitro: true, waves: true, light: true, jets: true, fast: true };
   private topOwn = 94; private mass = 1480;
@@ -62,7 +63,7 @@ export class Chase {
   opened = false;                                   // the run's first line has been said
 
   reset(o: ChaseStart) {
-    this.t = 0; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
+    this.t = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
     this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset();
     this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.told = 9; this.cans.strict = true;

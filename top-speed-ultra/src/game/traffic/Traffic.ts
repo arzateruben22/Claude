@@ -59,7 +59,9 @@ export interface TrafficLevel { perKmLane: number; bold: number; speed?: number 
 // units' own top speed (m/s; 0: none, they always have the pace to close), which only Heat 5 sets: faster and they lose you
 // `tapFrom`: a bumper tap starts from this far back at least (m; 0: from beside you too);
 // `mul`: how much of `close` they use now (the searchlight's doing: quicker inside it, slower while it is lost)
-export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number; tapFrom?: number; see?: number; look?: number }
+// (the drops) `ease`: m/s slower than you they drive while the Autopilot has your car (0: they chase)
+export interface CopTuning { close: number; top: number; ramEvery: number; hang?: number; cap?: number; mul?: number; tapFrom?: number; see?: number; look?: number; ease?: number }
+const COP_CLEAR = 30;                 // m/s: the slowest one ahead of you drives meanwhile
 const WAIT_M = 36;                   // m: how far back a unit waits for its turn beside you
 // a patrol car's hardest pull, x IDM.accel: 8.0 m/s² (x 5) on your tail, as it always was, and up to 13.3 (x 8.3) once it
 // has dropped back 30 to 60 m and is not yet faster than you. The player's cars got 1.6 times their pull on 2026-12-21.
@@ -480,8 +482,9 @@ export class Traffic {
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
         let copA = COP_ACCEL;
-        // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows
-        if (c.cop && !c.blockFor && lead && !lead.cop && gap < (this.cop.see ?? 170) && lead.t < 0 && lead.stopT <= 0 && !(this.still && playerHere && this.frozen(lead, player))) {
+        // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows (not while
+        // the Autopilot threads them: nobody near it starts a move)
+        if (c.cop && !c.blockFor && !(this.cop.ease && playerHere) && lead && !lead.cop && gap < (this.cop.see ?? 170) && lead.t < 0 && lead.stopT <= 0 && !(this.still && playerHere && this.frozen(lead, player))) {
           const lc = this.classes[lead.cls];
           for (let k = 1; k >= -1; k -= 2) {
             const to = lead.lane + k;
@@ -520,6 +523,7 @@ export class Traffic {
           if (T.cap) v0 = Math.min(v0, T.cap);
         }
         const order = c.cop ? c.order : null;
+        if (this.cop.ease && c.cop && !c.blockFor && !order && playerHere) v0 = c.s < player.s ? Math.min(v0, Math.max(0, player.v - this.cop.ease)) : Math.max(v0, COP_CLEAR);   // (one in front does not slow you to a stop meanwhile)
         if (order && c.stopT <= 0) v0 = order.v;
         if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
         const aMax = A * (c.cop ? copA : kept ? 3 : c.bold ? IDM.boldAccel : 1);
