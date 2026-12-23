@@ -19249,3 +19249,17 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
   ultra-loss 31/32, "killed in a start" failed once under load and passes alone on 5b4f3743; anaheim-park fails on frame time
   only, as before; cops-robbers-spots failed once (25 of 30, needs 27) and passed all five runs on 5b4f3743 (27 to 29).
 - iPhone speed is unmeasured. `dist/artifact.html` 17,685,484 bytes.
+
+## 2026-12-22/23, neon Anaheim: the walls and the signs (claude/neon-walls-2026-12-22)
+
+- Nine streets walled 4 to 12 storeys at the pavement (Frontage.ts `WALLED`): 8,163 walls, stacked signs with tube letters in the
+  street kit's own shader (`K.SIGN`), grown storeys on the old low houses. No collider, route, driveway or texture added.
+- One review, repaired: walls through each other at corners and bends, names buried in walls or behind balconies, a wall without a
+  house, roof signs under grown storeys. The frontage test now checks the first and the third over the whole district.
+- Retro keeps its +15 % triangles: at most 1,060 boxes, the ones that look largest from the eye (Kit.ts `rank`).
+  anaheim-street's spots: Lincoln day +14.5 %, Lincoln night +12.5 %, side street +11.1 % (39, 33.7 and 13.8 before).
+- PASS: anaheim-frontage, neon2, neon3, neon4, driveways, footprints, forecourts, side-streets, visibility, art, overlap budget
+  (phone Ultra peak 218.6 MB of 325), tile building 1.1x the join before the walls.
+- FAIL, known before this work: anaheim-street's wall-edge ratio (0.95 to 1.12 now, 0.99 to 1.15 on the build before the walls; needs 1.6).
+- FAIL, not from the walls' files' logic, reported to the lead: anaheim-people "mint: a sign adds 41 % to a body".
+- iPhone speed is unmeasured.

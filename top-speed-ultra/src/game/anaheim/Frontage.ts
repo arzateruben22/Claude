@@ -389,7 +389,7 @@ const NAMES = [0, 1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 2
  * One wall of the canyon: a house 4 to 12 storeys high at the pavement, shops with lit rooms at its foot, and its signs:
  * names over the shops, tall blades standing out from both edges and stacked to the roof, wide boards across the storeys,
  * small boxes on arms, a screen on some; between them balconies, cooling units, pipes and cables. All of it records of
- * the street kit; what only the near tiles can show is ring 1 and 2.
+ * the street kit; what only the near tiles can show is ring 2 (Ultra; Retro keeps the houses, shops and signs).
  */
 function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
   const { road, side, s, runs, seed } = plan, { air } = plan.wall!, p = road.path();
@@ -429,31 +429,31 @@ function wall(b:Batch, g:StreetGraph | null, plan:FrontPlan, round:Rect[]) {
       const u = u0 + bw / 2, shut = !door && (m >>> 10) % 6 === 0;
       if (door) {
         piece(b, g, f, R0, u, 0.02, o, 1.15, 2.5, 0.06, 0x1a2228, K.DOOR, 1.3, pack565(c));
-        piece(b, g, f, R1, u, 2.62, o, 1.5, 0.12, 0.7, 0x23272e, K.CANOPY, 1.2, pack565(c));
+        piece(b, g, f, R2, u, 2.62, o, 1.5, 0.12, 0.7, 0x23272e, K.CANOPY, 1.2, pack565(c));
         put(b, f, R0, u, head + 0.75, o + 0.18, 1.3, 0.62, 0.2, yaw, c, signSeed(29, 0));
       } else {
         if (shut) piece(b, g, f, R0, u, 0.05, o, bw - 0.5, head - 0.2, 0.08, (m >>> 3) & 1 ? 0x3d454c : 0x4a4038, K.ROLLER);
         else piece(b, g, f, R0, u, 0.34, o, bw - 0.46, head - 0.38, 0.07, c, K.SHOPBACK, 0.8, pack565(c));
-        if (!shut) piece(b, g, f, R1, u, 0, o, bw - 0.4, 0.36, 0.2, base0, K.SILL);
+        if (!shut) piece(b, g, f, R2, u, 0, o, bw - 0.4, 0.36, 0.2, base0, K.SILL);
         if (!shut && !arcade && m % 5 < 2) tent(b, g, f, u, bw - 0.5, head + 0.26, 1.35, FABRIC[(m >>> 5) % FABRIC.length], seed + k * 7, pack565(c));
-        else piece(b, g, f, R1, u, head, o, bw - 0.3, 0.1, 1.05, 0x23272e, K.CANOPY, 1, pack565(c));
+        else piece(b, g, f, R2, u, head, o, bw - 0.3, 0.1, 1.05, 0x23272e, K.CANOPY, 1, pack565(c));
         const cell = NAMES[(plan.slot * 7 + road.id * 11 + (side > 0 ? 17 : 0) + k * 13 + ri * 5) % NAMES.length], sw = Math.min(bw - 0.35, 5.2);
         if (!shut || m & 64) put(b, f, R0, u, head + 0.86, 0.2 + (arcade ? 0.02 : 0), sw, Math.min(1.16, sw / 3.9), 0.26, yaw, c, signSeed(cell, shut ? 5 : m >>> 12));
       }
-      piece(b, g, f, R1, u0 + 0.02, 0, 0, 0.36, G, 0.24, 0x343a42, K.PILASTER);
+      piece(b, g, f, R2, u0 + 0.02, 0, 0, 0.36, G, 0.24, 0x343a42, K.PILASTER);
       u0 += bw; left -= bw;
     }
-    piece(b, g, f, R1, um + w / 2 - 0.02, 0, 0, 0.36, G, 0.24, 0x343a42, K.PILASTER);
+    piece(b, g, f, R2, um + w / 2 - 0.02, 0, 0, 0.36, G, 0.24, 0x343a42, K.PILASTER);
   });
   piece(b, g, f, R0, 0, base + 0.02, -0.05, W, 0.2, 0.5, paint, K.CORNICE);
   dress(b, g, f, W, base, H1, 5.0, seed, plan.slot * 7 + road.id * 11 + (side > 0 ? 17 : 0), rim, deep, ends,
     ends.filter((e) => runs.some(([m, n]) => (e * way < 0 ? m < air[0] + 0.1 : n > air[1] - 0.1))), arcade);
   // the roof: a tank or a condenser, a mast, and on some a name standing on a frame
   const rm = h(150), c = at(f, flip * W * 0.24, -deep * 0.5);
-  b.kit.put(F_BLOCK, R1, c.x, H1 + 1.4, c.z, 2.0, 2.0, 1.9, yaw, 0x59626a, rm & 1 ? K.TANK : K.CONDENSER);
-  if (!step) { const a = at(f, -flip * W * 0.3, -deep * 0.4); b.kit.put(F_BLOCK, R1, a.x, H1 + 3.2, a.z, 0.12, 6, 0.12, yaw, 0x59626a, K.MAST);
+  b.kit.put(F_BLOCK, R2, c.x, H1 + 1.4, c.z, 2.0, 2.0, 1.9, yaw, 0x59626a, rm & 1 ? K.TANK : K.CONDENSER);
+  if (!step) { const a = at(f, -flip * W * 0.3, -deep * 0.4); b.kit.put(F_BLOCK, R2, a.x, H1 + 3.2, a.z, 0.12, 6, 0.12, yaw, 0x59626a, K.MAST);
     if (rm % 3 === 0 && W > 9) { const t = Math.min(9.5, W * 0.6); put(b, f, R0, 0, H1 + 1.1 + t / 8, -0.7, t, t / 4, 0.3, yaw, hue(151), signSeed(NAMES[(plan.slot * 3 + road.id) % NAMES.length], rm % 3));
-      const k2 = at(f, 0, -1.2); b.kit.put(F_BLOCK, R1, k2.x, H1 + 0.9, k2.z, t * 0.9, 1.8, 0.5, yaw, 0x4a5158, K.SCAFFOLD); } }
+      const k2 = at(f, 0, -1.2); b.kit.put(F_BLOCK, R2, k2.x, H1 + 0.9, k2.z, t * 0.9, 1.8, 0.5, yaw, 0x4a5158, K.SCAFFOLD); } }
   // its light on the kerb lane (Retro's streaks)
   const kerb = p.at(s + mid, side * (road.width - 0.6));
   if (plan.slot & 1) b.glints.push({ x: kerb.x, z: kerb.z, colour: hue(1), width: 0.6, reach: 16, y: 4 });
@@ -470,7 +470,7 @@ function dress(b:Batch, g:StreetGraph | null, f:Face, W:number, G:number, H1:num
   const taken:number[][] = [], hang = (u:number, w:number, lo:number, hi:number) => { taken.push([u - w / 2, u + w / 2, lo, hi]); };
   const bare = (u:number, w:number, lo:number, hi:number) => !taken.some((t) => u + w / 2 > t[0] - 0.1 && u - w / 2 < t[1] + 0.1 && hi > t[2] - 0.1 && lo < t[3] + 0.1);
   // the blades: stacked up both edges, standing out over the walk, both faces readable from the car
-  const arm = (u:number, y:number, l:number) => { const c = at(f, u, l / 2); b.kit.put(F_BLOCK, R1, c.x, y, c.z, l, 0.08, 0.08, out, 0x2f353c, K.BRACKET); };
+  const arm = (u:number, y:number, l:number) => { const c = at(f, u, l / 2); b.kit.put(F_BLOCK, R2, c.x, y, c.z, l, 0.08, 0.08, out, 0x2f353c, K.BRACKET); };
   for (const e of [flip, -flip]) {
     let y = low + (h(50 + e) % 5) * 0.45, k = 0;
     const top = H1 - 0.4, u = e * (W / 2 - 0.55);
@@ -517,8 +517,8 @@ function dress(b:Batch, g:StreetGraph | null, f:Face, W:number, G:number, H1:num
   for (let i = low < 5.6 ? 1 : 0; i < 8; i++) for (let j = 0; j < 3; j++) {
     const m = h(120 + i * 5 + j), u = (j - 1) * W * 0.3 + ((m >>> 5) % 3 - 1) * 0.5, y0 = G + 3.2 * i;
     if (y0 > H1 - 2) break;
-    if (m % 7 < 2 && bare(u, 2.6, y0 - 0.2, y0 + 1.1) && piece(b, g, f, R1, u, y0 - 0.12, 0, 2.6, 0.14, 1.05, 0x3a4048, K.LEDGE)) piece(b, g, f, R1, u, y0, 1.0, 2.6, 1.0, 0.05, 0x59626a, K.FENCE);
-    else if (m % 7 < 4 && bare(u, 0.86, y0 + 0.3, y0 + 0.9)) piece(b, g, f, R1, u, y0 + 0.3, 0, 0.86, 0.58, 0.4, 0x8d9498, K.AC);
+    if (m % 7 < 2 && bare(u, 2.6, y0 - 0.2, y0 + 1.1) && piece(b, g, f, R2, u, y0 - 0.12, 0, 2.6, 0.14, 1.05, 0x3a4048, K.LEDGE)) piece(b, g, f, R2, u, y0, 1.0, 2.6, 1.0, 0.05, 0x59626a, K.FENCE);
+    else if (m % 7 < 4 && bare(u, 0.86, y0 + 0.3, y0 + 0.9)) piece(b, g, f, R2, u, y0 + 0.3, 0, 0.86, 0.58, 0.4, 0x8d9498, K.AC);
   }
   for (const e of [-0.36, 0.08, 0.41]) piece(b, g, f, R2, e * W, G, 0, 0.09, H1 - G, 0.09, 0x4a5158, K.PIPE);
   // a side wall nothing stands against (a street's corner, a lot's edge): a tall picture or word on it, names under it

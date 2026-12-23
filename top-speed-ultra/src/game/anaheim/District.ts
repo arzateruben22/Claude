@@ -190,9 +190,12 @@ export class District {
     this.sortX = e.x; this.sortZ = e.z;
     const cx = this.cx, cz = this.cz, inner = (id:number) => { const j = Math.round(id / 1000), i = id - j * 1000; return Math.abs(i - cx) <= 1 && Math.abs(j - cz) <= 1; };
     this.trees?.place(this.treeList, e.x, e.z, ultra);
-    if (changed) { this.kitKey = sig; this.kitDirty = false; kit.compact(this.kitList, inner, ultra); }
+    // (Retro draws the pieces that look largest from the eye: chosen again every 12 m)
+    if (changed || (!ultra && Math.hypot(e.x - this.kitX, e.z - this.kitZ) > 12)) { this.kitKey = sig; this.kitDirty = false; this.kitX = e.x; this.kitZ = e.z; kit.compact(this.kitList, inner, ultra, e.x, e.z); }
     kit.people(this.kitList, inner, ultra, e.x, e.z);
   }
+  private kitX = 0;
+  private kitZ = 0;
   private readonly seen:THREE.Mesh[] = [];
   private readonly shineList:TileShine[] = [];
   private shineKey = '';
