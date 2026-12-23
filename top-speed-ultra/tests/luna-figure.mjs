@@ -102,8 +102,9 @@ for (const [name, look] of [['the lace dress', null], ['the ruby skirt', change(
 // ---- the arms at the wheel
 const armsOf = (who, rim) => buildBlockyArms({ look: armLookOf(who, { scale: who === 'luna' ? 0.9 : 1, skin: 0xffffff, sleeve: 0xffffff, outfit: 'suit', watch: null }), quality: 'high', rim }), pts = (g, n) => { const m = g.children.find((c) => c.name === n), P = m.geometry.attributes.position; return { m, P, U: m.geometry.attributes.uv }; };
 for (const rim of ['shared', 'scarlatta']) {
-  const a = armsOf('luna', rim), c = armsOf('chad', rim), { m, U } = pts(a.group, 'sleeves'); let lace = 0; for (let v = 0; v < U.count; v++) if (U.getX(v) > 60 && U.getX(v) < 230) lace++;
-  check(`driving arms (${rim} rim): lace sleeves, no heavier than Chad's in draw calls`, a.stats.calls === 2 && a.stats.calls <= c.stats.calls && lace / U.count > 0.8 && m.material.map.image.width === TILE, `${a.stats.tris} triangles (Chad ${c.stats.tris}), ${a.stats.calls} draw calls, ${f(lace / U.count * 100, 0)} % of the sleeves lace, the same ${TILE} px tile`);
+  const a = armsOf('luna', rim), c = armsOf('chad', rim), { m, U } = pts(a.group, 'sleeves'); let lace = 0, cloth = 0; const B = m.geometry.attributes.skinIndex; // (2026-12-23: her rings are in this mesh too, on the hands' bones, 2 and 5: the lace is measured over the sleeves alone)
+  for (let v = 0; v < U.count; v++) { if (B.getX(v) % 3 === 2) continue; cloth++; if (U.getX(v) > 60 && U.getX(v) < 230) lace++; }
+  check(`driving arms (${rim} rim): lace sleeves, no heavier than Chad's in draw calls`, a.stats.calls === 2 && a.stats.calls <= c.stats.calls && lace / cloth > 0.8 && m.material.map.image.width === TILE, `${a.stats.tris} triangles (Chad ${c.stats.tris}), ${a.stats.calls} draw calls, ${f(lace / cloth * 100, 0)} % of the sleeves lace, the same ${TILE} px tile`);
   let bend = 0; for (const w of [0, 0.3, 0.62, -0.62]) { a.setWheelAngle(w, 1); a.group.updateMatrixWorld(true); const e = a.group.children.filter((x) => x.isBone).map((x) => x.position); for (const v of e) if (!Number.isFinite(v.x + v.y + v.z)) bend++; } check(`driving arms (${rim} rim): every angle of the wheel`, !bend, 'no bad numbers from lock to lock');
 }
 // the game's first script has her arms and never her figure: that comes with a venue or the character menu (2026-12-22: it was 700 KB)
