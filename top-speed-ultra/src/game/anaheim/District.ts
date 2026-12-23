@@ -126,7 +126,7 @@ export class District {
       this.skyline.group.add(this.fx.mesh);
     }
     // Neon pass 3: the street kit, the people and the parked cars, four instanced families (Kit.ts), preallocated
-    this.kit = typeof document !== 'undefined' ? new Kit({ night:this.night, detail:this.detail, look:this.look }) : null;
+    this.kit = typeof document !== 'undefined' ? new Kit({ night:this.night, detail:this.detail, look:this.look, signs:{ value:this.neon?.atlas ?? null } }) : null;
     if (this.kit) { this.group.add(this.kit.group); this.kit.clipFrom = this.neon?.clipFrom ?? null; this.walkers.dress(this.kit); }
     // Neon pass 4: the shade trees, two instanced meshes (Trees.ts), preallocated
     this.trees = typeof document !== 'undefined' ? new Trees({ night:this.night, look:this.look }) : null;
@@ -227,6 +227,7 @@ export class District {
   planting: Planting | null = null;
   private planted = '';
   private wasDay = false;
+  private wasLeaf = false;
   fx: CityFx | null = null;
   private towerAt = NaN;
   private towerSet: TowerSet = { signs: [], glints: [] };
@@ -348,8 +349,9 @@ export class District {
     for(const [id,mesh] of this.active) this.range(id,mesh,x,z);
     this.walkers.update(this.junctions,this.time,x,z,this.night.value,this.traffic.density,this.detail.value);
     const day = this.look.day.value > 0;
-    if (this.wasDay && !day) releaseDay();
-    this.wasDay = day;
+    const leaf = this.look.leaf.value > 0;
+    if (this.wasDay && !day || this.wasLeaf && !leaf) releaseDay(!leaf);
+    this.wasDay = day; this.wasLeaf = leaf;
     if (this.wanted.size === this.active.size) { this.plant(); this.lights?.animate(this.time); return; }
     for (const id of this.wanted) if (!this.active.has(id)) {
       const j = Math.round(id/1000), i = id - j*1000;

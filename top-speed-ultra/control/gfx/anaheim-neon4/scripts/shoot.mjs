@@ -149,7 +149,15 @@ async function shot(page, spot, time, weather, file, { cam = 'chase', live = fal
   await frames(page, live ? 20 : 4);
   const st = await page.evaluate(() => {
     const g = window.__game, m = window.__gpuMem.snap();
-    return { calls: g.perfCalls, tris: g.perfTris, gpu: m.total, tex: m.tex, buf: m.buf, road: g.path.label, x: Math.round(g.phys.x), z: Math.round(g.phys.z), tiles: g.city.active.size,
+    // (what the triangles are: every mesh in sight by name, once; the mirror's pass draws some of them again)
+    const by = {}, vis = (o) => !o || (o.visible && vis(o.parent));
+    g.scene.traverse((o) => {
+      const e = o.isMesh && o.geometry; if (!e || !vis(o)) return;
+      const n = Math.min((e.index ?? e.attributes.position)?.count ?? 0, e.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : e.isInstancedBufferGeometry ? Math.min(e.instanceCount, 1e5) : 1);
+      const k = (o.name || o.material?.name || o.parent?.name || '?').replace(/[-_ ]?\d+.*$/, ''); by[k] = (by[k] ?? 0) + Math.round(n);
+    });
+    const parts = Object.fromEntries(Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 16));
+    return { parts, calls: g.perfCalls, tris: g.perfTris, gpu: m.total, tex: m.tex, buf: m.buf, road: g.path.label, x: Math.round(g.phys.x), z: Math.round(g.phys.z), tiles: g.city.active.size,
       mirror: g.city.mirror?.on.value ?? null, mirrorSize: g.city.mirror?.target ? g.city.mirror.target.width + 'x' + g.city.mirror.target.height : null, mirrorCalls: g.city.mirror?.calls ?? 0,
       kit: g.city.kit?.counts?.() ?? null, trees: g.city.trees?.counts?.() ?? null, atlas: g.city.neon?.atlas ? g.city.neon.atlas.image.width + 'x' + g.city.neon.atlas.image.height : null, dropped: g.city.neon?.dropped ?? null, gov: g.gov?.level ?? null, quality: g.settings.quality, style: g.settings.style };
   });
