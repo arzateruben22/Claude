@@ -44,6 +44,7 @@ const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion
 const AT = { x: 0, y: 0, z: 0, h: 0 };
 const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
+const LOW_BODIES = 22;
 export class GroundShow {
   readonly group = new THREE.Group();
   readonly fx: GroundFx;
@@ -211,11 +212,18 @@ export class GroundShow {
   // the units that are only seen (convoy.ts): their bodies in the bars' own draw call, their light in the sprites'
   private scenery(c: GroundCtx, v: PlayerView) {
     const F = this.fx, day = c.day, night = 1 - day, lift = c.streets ? this.lift : 0;
+    // (Low: at most LOW_BODIES are drawn, yours and these; over that the farthest show their lights alone)
+    let reach = 1e9;
+    if (c.low) for (let n = LOW_BODIES + 1; n > LOW_BODIES;) {
+      let far = 0; n = this.nBar;
+      for (const o of this.convoy.list) if (o.on && o.body) { const u = Math.abs(o.u); if (u < Math.min(reach, o.u > 0 ? 115 : 85)) { n++; if (u > far) far = u; } }
+      if (n > LOW_BODIES) { if (!far) break; reach = far; }
+    }
     for (const o of this.convoy.list) {
       if (!o.on) continue;
       const x = o.x - ORIGIN.x, y = o.y + lift, z = o.z - ORIGIN.z, cs = Math.cos(o.h), sn = Math.sin(o.h), k = o.suv ? 1 : 0, big = o.big ? BIG : 1, roof = ROOF[k] * big, far = Math.abs(o.u);
       const b0 = this.still ? 0.75 : this.beat(o.id), f = b0 * o.lit, g = (this.still ? 0.75 : 1 - b0) * o.lit;
-      if (o.body && far < (c.low ? (o.u > 0 ? 115 : 85) : 320)) {
+      if (o.body && far < reach && far < (c.low ? (o.u > 0 ? 115 : 85) : 320)) {
         const i = this.nBar + this.nSeen++;
         P.set(x, y + 0.02, z); E.set(o.pitch, o.h + Math.PI, 0); Q.setFromEuler(E); S.setScalar(big); this.bar.setMatrixAt(i, M.compose(P, Q, S));
         this.what.setXYZW(i, k, o.big ? -1 : 0, ROOF[k], 0); this.flash.setXY(i, f, g);
