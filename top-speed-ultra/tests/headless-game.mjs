@@ -54,8 +54,8 @@ function pretendBrowser(reduced = false) {
   return store;
 }
 
-/** the game, ready on its menu. `extra`: more exports for the bundle (TypeScript source lines); `reduced`: the reader asks for reduced motion */
-export async function headlessGame({ settings = {}, extra = '', root = process.cwd(), reduced = false } = {}) {
+/** the game, ready on its menu. `extra`: more exports for the bundle (TypeScript source lines); `reduced`: the reader asks for reduced motion; `define`: build constants */
+export async function headlessGame({ settings = {}, extra = '', root = process.cwd(), reduced = false, define = {} } = {}) {
   const real = createRequire(root + '/package.json').resolve('three').replace(/build.three\.cjs$/, 'build/three.module.js');
   const out = await build({
     stdin: { resolveDir: root, contents: `
@@ -66,7 +66,7 @@ export async function headlessGame({ settings = {}, extra = '', root = process.c
       export { ORIGIN } from './src/game/world/Path';
       export { CARS } from './src/game/cars';
       ${extra}` },
-    bundle: true, write: false, platform: 'node', format: 'esm', logLevel: 'error', define: { 'import.meta.env': '{}' },
+    bundle: true, write: false, platform: 'node', format: 'esm', logLevel: 'error', define: { 'import.meta.env': '{}', ...define },
     loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.css': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.woff2': 'empty', '.glb': 'empty', '.svg': 'empty' },
     banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
     plugins: [{ name: 'headless', setup(b) {
