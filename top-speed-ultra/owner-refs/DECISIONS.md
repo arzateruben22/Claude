@@ -2319,6 +2319,30 @@ Owner, verbatim, on learning that the OC Hypercar can be earned by driving: "Ohh
 hypercar can be earned". So: **no driving goal for the Tempesta.** Our reading of "still": as it is today, from After Hours Cases, opened with
 gems (bought or earned) or earned free; not a direct gem price. No guarantee (the entry of ~12:15 PM). The OC Hypercar's driving goals stay.
 
+## 2026-12-23, ~12:50 PM PT: the thumbs, second round
+Owner, verbatim, on the second thumbs (`owner-refs/images/hands-2026-12-23/thumbs-round-2.jpg`): "Thumbs still need to be better". Luna and the
+hands do not go live until they say yes to new pictures.
+
+## 2026-12-23, ~1:03 PM PT: the OC Halo, keep going
+Owner, verbatim, after asking "What's the OC halo ?" and seeing its pictures (showroom, hovering, driver's seat): "Okay yea forsure keep
+rendering it". So the look is liked and the work goes on; it still gets shown finished before it goes live.
+
+## 2026-12-23, ~1:10 PM PT: realistic hands are for Chad and Luna only
+Owner, verbatim, to "realistic hands on every driver, or only on Luna and Chad?": "No just Chad and Luna to make the dlc or purchases feel more
+exclusive". Every other driver keeps the blocky hands, in every car. It is looks only, never speed.
+
+## 2026-12-23, ~1:15 PM PT: Rewards: Pass, Cases and Wallet more aesthetic and organized
+Owner, verbatim, with five iPhone screenshots of v109 (`owner-refs/images/rewards-2026-12-23/pass-cases-wallet-before.jpg`): "Maker these more aesthetic
+and organized and insert icons / badges where best fit".
+
+## 2026-12-23, ~1:25 PM PT: the Race page's "where to start" list more organized
+Owner, verbatim, with three iPhone screenshots of the start list (Anaheim places, freeways, "Or at your exit";
+`owner-refs/images/race-start-2026-12-23/start-picker-before.jpg`): "Maker this more organized as well too".
+
+## 2026-12-23, ~2:05 PM PT: the menu's selected tiles filled with colour; the heat box out of the road
+Owner, verbatim, with two iPhone screenshots of v109 (`owner-refs/images/menu-heat-2026-12-23/menu-tiles-filled-and-heat-box.jpg`): "Fix the menu
+screen when opening up and make the heat level less in the way of driving so it doesn't distract the drive r".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -179,8 +179,11 @@ export class PlayerCar {
   private doorKind: DoorKind = 'swing';
   /** the kind the next build gives the driver's door (Game: atelier carDoorKind) */
   planDoor(kind: DoorKind) { this.doorKind = kind; }
+  /** the leaf's lip, which joins it to the cockpit's door card (car-doors.ts): shown and hidden with the cockpit */
+  private doorLip: THREE.Object3D | null = null;
   private fitDoor(c: CarConfig) {
     if (this.door) { this.door.dispose(); this.door = null; }
+    this.doorLip = null;
     if (!this.exterior) return;
     const mirror = (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
     const stock = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror, this.exterior, this.exterior);
@@ -191,6 +194,7 @@ export class PlayerCar {
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)
     if (this.interior?.door) stock.follow(this.interior.door, this.interior.group);
+    this.doorLip = stock.group.getObjectByName('door-lip') ?? null;
   }
   // Parking (2026-12-21, "super smooth"): the stop itself is in place (the bay is where you tapped Park: anaheim-park
   // asserts the car does not move after the tap), so the body takes the stop as a car does: its nose dips on the
@@ -610,6 +614,7 @@ export class PlayerCar {
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
     if (this.interior) this.interior.group.visible = !h && !(this.cherry && this.cherry.group.visible);
     if (this.arms) this.arms.group.visible = !h;
+    if (this.doorLip) this.doorLip.visible = !h;
   }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
   private stripsDown = 0;

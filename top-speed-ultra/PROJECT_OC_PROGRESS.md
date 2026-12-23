@@ -21,6 +21,39 @@ Owner, 2026-12-23: "No don't make a guaranteed deal or anything like that. Keep 
   now require the plain statement and refuse any such wording. Rooftop Key's "most cases" became its direct price. pursuit-gems' "soonest guaranteed" became a season at the real odds.
 - Not run: the rest of the full suite, a real iPhone, a deployed server.
 
+## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
+
+Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.
+- Passed: pursuit-loop whole, regression boot and venues 48/48, store, cops-robbers and pursuit 56/57 (AGAIN: the car rolled 2.25 m of 2 on a busy machine;
+  cops-robbers alone 17/17), anaheim-neon, traffic-deadlock, transitions, venue-memory stoppage, cabin-neon, frontage, anaheim-people,
+  crowd-variety, vv-title, both three-file pages, store:check, pursuit-gems, getout-doors GT Ultra at both venues (13 to 173 ms of 250).
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 12:25 PM PT: v108 LIVE (traffic cars and people close up)
+
+Main 1798057506-8331, V&V 1798057509-9169; game.js and parts.js match the build by hash. Built from d2d4d8399.
+- Passed: regression boot and venues 48/48, store, cops-robbers and pursuit 56/57 then cops-robbers alone 17/17 twice, transitions, frontage,
+  cabin-neon, anaheim-people, venue-memory stoppage, vv-title, crowd-variety, both three-file pages, traffic-deadlock.
+- Failed first, then passed; not hidden: cops-robbers AGAIN (the car rolled 2.45 m of 2 on a busy machine); anaheim-neon "ultra day: no streaks" (one
+  block lit, once; clean on two reruns); getout-doors GT Ultra at V&V (457 ms of 250 right after the lanes; alone 68 to 229 ms, so little to spare).
+- traffic-deadlock's freeway case failed every time: the test emptied the road before picking its car. The test takes the car first now
+  and passes twice; the game was not changed.
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 12:33 PM PT: the OC Hypercar's door panels inside its body (branch claude/better-clothes-2026-12-22, NOT live)
+
+Pictures: `control/gfx/hyper-door-2026-12-23/` (Ultra is sold separately). The car looks the same; the two render checks now pass.
+
+- What was out: the leather panels closing the driver's door between its inside card and its painted leaf (`door-caps`,
+  `src/preview/car-doors.ts`), 1 to 4.5 cm at the edges and over the shoulder at the top corners. Drawn only with the door open, so
+  nothing showed on the shut car. They now end inside the body on the OC Hypercar and the Rovente (the same fault, not checked by the suite).
+- A narrow lip on the leaf closes what is left. It still reaches outside the body's section, seen only with the door open.
+- One review (1 defect: the lip stayed drawn after the cabin hides as you step out), one repair, taken and seen fixed in a picture.
+- Pass: `--only=render` 34 of 34, getout-doors for the OC Hypercar and the Rovente (Lot 57 and V&V), `server/drive/limits.mjs --check`,
+  online-client, online-capacity. After joining the newest `claude/pursuit-one` (the loop track): build, the two checks, limits and
+  both online tests again. The checks themselves are unchanged. The other four stock cars' doors are built as before.
+- Not run: the rest of the full suite, the OC Vespera's door in a browser, a real iPhone.
+
 ## 2026-12-23, 11:45 AM PT: traffic cars and people close up on Ultra (branch claude/better-clothes-2026-12-22, NOT live)
 
 Pictures: `control/gfx/street-closeup-2026-12-23/` (Ultra is sold separately). Shading only: no triangles, textures, draws or instance data.
