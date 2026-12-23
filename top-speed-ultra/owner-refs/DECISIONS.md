@@ -2319,6 +2319,10 @@ Owner, verbatim, on learning that the OC Hypercar can be earned by driving: "Ohh
 hypercar can be earned". So: **no driving goal for the Tempesta.** Our reading of "still": as it is today, from After Hours Cases, opened with
 gems (bought or earned) or earned free; not a direct gem price. No guarantee (the entry of ~12:15 PM). The OC Hypercar's driving goals stay.
 
+## 2026-12-23, ~12:50 PM PT: the thumbs, second round
+Owner, verbatim, on the second thumbs (`owner-refs/images/hands-2026-12-23/thumbs-round-2.jpg`): "Thumbs still need to be better". Luna and the
+hands do not go live until they say yes to new pictures.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
