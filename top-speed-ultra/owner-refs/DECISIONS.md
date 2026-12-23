@@ -2335,6 +2335,10 @@ exclusive". Every other driver keeps the blocky hands, in every car. It is looks
 Owner, verbatim, with five iPhone screenshots of v109 (`owner-refs/images/rewards-2026-12-23/pass-cases-wallet-before.jpg`): "Maker these more aesthetic
 and organized and insert icons / badges where best fit".
 
+## 2026-12-23, ~1:25 PM PT: the Race page's "where to start" list more organized
+Owner, verbatim, with three iPhone screenshots of the start list (Anaheim places, freeways, "Or at your exit";
+`owner-refs/images/race-start-2026-12-23/start-picker-before.jpg`): "Maker this more organized as well too".
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
