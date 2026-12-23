@@ -36,7 +36,6 @@ import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './re
 import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
-import { SecondView } from './render/SecondView';
 import { Programs } from './render/Programs';
 import { deviceClass, capPreset, armGpuRisk, clearGpuRisk, markLean, leanUltra } from './render/budget';
 import { graphicsFor, tryRunning, spendTry, noteCrash, ultraAllowed } from '../store/ultra';
@@ -1886,7 +1885,7 @@ export class Game {
     for (const l of all) l.visible = on;
     try { f(); } finally { all.forEach((l, i) => { l.visible = was[i]; }); }
   }
-  // what this very drive draws: the shadow's casters and the little second view
+  // what this very drive draws: the shadow's casters, the reflection's sky
   private near() {
     const P = this.programs, r = this.renderer;
     if (!this.city) P.see([this.roads.group, this.terrain.group]);
@@ -1894,12 +1893,12 @@ export class Game {
     this.env.compileEnv(); if (!this.style) this.env.compileFlare();   // (the sun's flare: on the screen, over the finished frame)
     if (this.attract) return;
     if (this.city && this.style) P.one(this.city.paving, this.camera, this.scene, this.style.pass.target);
-    // the little second view's target and the program that puts it on the screen (Retro has its own)
-    // (always the program: a tap on the corner map asks for the sky camera mid-drive; the target only as large as this drive's)
-    if (this.composer) {
-      const w = this.mode === 'survival' ? this.rearWidth() : 0, k = r.getPixelRatio(), c = this.settings.corner === 'sky' ? this.cornerRect().size + 2 : 0;
-      this.secondView().warm(r, Math.max(w, c) * k, Math.max(w * 0.42, c) * k);
-    }
+  }
+  // everything in the scene, for the lights set now
+  private wholeScene() {
+    const r = this.renderer, prev = r.getRenderTarget();
+    try { r.setRenderTarget(this.composer?.renderTarget1 ?? this.style?.pass.target ?? null); return this.programs.everything(this.camera, this.scene); }
+    finally { r.setRenderTarget(prev); }
   }
   // Anaheim's streets, from the freeway: their programs with the lamps lit or not. One tile of them, made and let go again
   private townAhead(on: boolean) {
@@ -1916,13 +1915,11 @@ export class Game {
   // and what it can only come to later: Anaheim from the freeway, the other light set. Asked for behind the loading screen
   // and not waited for: the driver makes it beside the rest of the loading
   private ahead(sky = false): Set<THREE.Material> {
-    const P = this.programs, r = this.renderer, target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
     const made = new Set<THREE.Material>();
     if (this.attract) return made;
     const lit = this.car.beams[0]?.visible ?? false, both = sky || this.env.lampsMayChange(90);
     for (const on of both ? [lit, !lit] : [lit]) this.withLamps(on, () => {
-      const prev = r.getRenderTarget();
-      if (on !== lit) try { r.setRenderTarget(target); for (const m of P.everything(this.camera, this.scene)) made.add(m); } finally { r.setRenderTarget(prev); }
+      if (on !== lit) for (const m of this.wholeScene()) made.add(m);
       if (this.mode === 'free' && this.venueAllowed && !this.arenaStart) this.townAhead(on);
     });
     return made;
@@ -3603,6 +3600,7 @@ export class Game {
       c.addPass(out); this.outputSat = sat;
       this.composer = c;
     }
+    (this.renderer as THREE.WebGLRenderer & { bothWays?: boolean }).bothWays = !!this.composer;   // (renderSecond)
     this.applyStyle();
     if (reclip) {
       this.roads.group.position.y=this.terrain.group.position.y=crossing.roadLift;
@@ -3626,10 +3624,8 @@ export class Game {
   // since three's dispose would send the old context's handles to the new one)
   private disposeComposer(drop = false) {
     const c = this.composer;
-    const two = this.second; this.second = null;
     this.composer = null; this.bloom = null; this.gtao = null; this.outputSat = null; this.grade = null;
     if (drop) return;
-    two?.dispose();
     if (!c) return;
     for (const p of c.passes) (p as { dispose?: () => void }).dispose?.();
     c.dispose();
@@ -4520,6 +4516,7 @@ export class Game {
   private underStale = true;
   private underDue = 0;
   private underLinked = false;
+  private hourMade = false;
   private townDue = 0;               // Anaheim's programs, under the cover too: a Free Drive's start then has none to ask for
   // what that frame put on a phone's GPU: it goes again before the showroom builds a full model (the menu's peak), and the
   // frame is drawn again once the showroom has closed
@@ -4530,10 +4527,16 @@ export class Game {
     this.underTex.clear(); this.underStale = true;
   }
   private drawUnderCover(now: number, dt: number) {
-    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; this.townDue = now + 2 * UNDER_COVER_MS; }
+    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; this.townDue = now + 2 * UNDER_COVER_MS; this.hourMade = false; }
     if (this.townDue && now >= Math.max(this.townDue, this.stillHold) && !this.underDue && !this.warming && !this.stillJob && !this.rv?.stage && this.attract && !this.benchQ && !this.ctxLost) {
       this.townDue = 0;
       const on = this.env.lampsOnAt(this.settings.time, this.settings.weather);
+      // the drive's own light set first, where the menu's hour has the other (a night menu, a drive by day)
+      if (!this.hourMade && on !== (this.car.beams[0]?.visible ?? false)) {
+        this.hourMade = true; this.townDue = now + UNDER_COVER_MS;
+        this.withLamps(on, () => this.wholeScene());
+        return;
+      }
       if (!this.city) this.programs.see([this.roads.group, this.terrain.group]);
       this.withLamps(on, () => this.townAhead(on));
       return;
@@ -4742,9 +4745,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   /** (tests) where the rear view was last drawn, CSS pixels from the top left */
   rearRect = { x: 0, top: 0, w: 0, h: 0 };
   private rearAt = -1e9; private rearKey = '';
-  private rearWidth(portrait = this.host.clientHeight > this.host.clientWidth, sx = this.host.clientWidth, desk = false) {
-    return Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
-  }
   private rearPlace(sx: number, sy: number, portrait: boolean) {
     const now = performance.now(), key = sx + 'x' + sy;
     if (now - this.rearAt < 500 && key === this.rearKey && this.rearRect.w > 0) return this.rearRect;
@@ -4753,7 +4753,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // column. Leave it clear even on the frame before the HUD fades in.
     // Fit the mirror to the right of it, clear of the 156 px button rail.
     const desk = !portrait && sx >= 960 && !!document.querySelector('.app[data-hud="desk"]');
-    let w = this.rearWidth(portrait, sx, desk);
+    let w = Math.round(portrait ? Math.min(200, sx * 0.52) : desk ? Math.min(230, sx / 2 - 320) : Math.min(230, sx * 0.28));
     let h = Math.round(w * 0.42), x = portrait ? 14 : desk ? Math.round(sx / 2) + 140 : Math.round((sx - w) / 2) - 30;
     const cv = this.renderer.domElement.getBoundingClientRect(), G = 8;
     const boxes: { l: number; r: number; t: number; b: number }[] = [];
@@ -4782,14 +4782,16 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     top = Math.min(top, Math.round(sy * 0.3));                      // (never down into the road: a crowded HUD overlaps it instead)
     return (this.rearRect = { x, top, w, h });
   }
-  // a second view of the scene into the viewport and scissor set on the screen: through the same kind of target as the main
-  // view, so with its very programs (SecondView.ts; Retro's pass has a small target of its own)
-  private second: SecondView | null = null;
-  private secondView() { return this.second ??= new SecondView(this.renderer.getContext().getContextAttributes()?.antialias ? 4 : 0); }
+  // A second view of the scene (the rear view, the sky camera) into the viewport and scissor set on the screen. Three keys a
+  // program on where it draws, and the main view's goes into the composer's target: drawn plainly, every material a second
+  // view showed was compiled again, on the driven frame that first showed it (31 to 36 programs in the first frame of the
+  // rear view), and changed program twice a frame from then on. So on the looks with post the programs know both ways
+  // (vite.config.ts, oneKey) and this draw asks for the screen's; the picture is the plain draw's. Retro has a pass of its own
   private renderSecond(cam: THREE.PerspectiveCamera) {
-    if (this.style) this.style.renderRect(this.scene, cam);
-    else if (this.composer) this.secondView().render(this.renderer, this.scene, cam);
-    else this.renderer.render(this.scene, cam);
+    if (this.style) { this.style.renderRect(this.scene, cam); return; }
+    const r = this.renderer as THREE.WebGLRenderer & { second?: boolean };
+    r.second = !!this.composer;
+    try { r.render(this.scene, cam); } finally { r.second = false; }
   }
   private renderRearView() {
     if (!this.pur.on || this.attract || this.over || this.pur.tail < 0) return;

@@ -22,12 +22,23 @@ const oneKey = () => ({
       ['doubleSided: material.side === DoubleSide,', 'doubleSided: material.side === DoubleSide && ! material.isMeshDepthMaterial,'],
       ['flipSided: material.side === BackSide,', 'flipSided: material.side === BackSide && ! material.isMeshDepthMaterial,'],
       ['result.map = material.map;', 'result.map = material.alphaTest > 0 ? material.map : null;'],
+      // `renderer.bothWays` (Game: the looks with post): a program for a render target can also draw to the screen, tone curve
+      // and screen colours by the exposure uniform (0: as a target wants it), where `renderer.second` is set (Game.renderSecond)
+      ['outputColorSpace: ( currentRenderTarget === null ) ? renderer.outputColorSpace : ( currentRenderTarget.isXRRenderTarget === true ? currentRenderTarget.texture.colorSpace : LinearSRGBColorSpace ),', 'outputColorSpace: outputSpace( renderer, currentRenderTarget ),'],
+      ['const colorSpace = ( _currentRenderTarget === null ) ? _this.outputColorSpace : ( _currentRenderTarget.isXRRenderTarget === true ? _currentRenderTarget.texture.colorSpace : LinearSRGBColorSpace );', 'const colorSpace = outputSpace( _this, _currentRenderTarget );'],
+      ['if ( currentRenderTarget === null || currentRenderTarget.isXRRenderTarget === true ) {', 'if ( ( currentRenderTarget === null && renderer.second !== true ) || ( currentRenderTarget !== null && currentRenderTarget.isXRRenderTarget === true ) ) {'],
+      ['if ( _currentRenderTarget === null || _currentRenderTarget.isXRRenderTarget === true ) {\n\n\t\t\t\t\ttoneMapping', 'if ( ( _currentRenderTarget === null && _this.second !== true ) || ( _currentRenderTarget !== null && _currentRenderTarget.isXRRenderTarget === true ) ) {\n\n\t\t\t\t\ttoneMapping'],
+      ["( parameters.toneMapping !== NoToneMapping ) ? '#define TONE_MAPPING' : '',", "( parameters.toneMapping !== NoToneMapping || parameters.outputColorSpace === BOTH_WAYS ) ? '#define TONE_MAPPING' : '',"],
+      ["( parameters.toneMapping !== NoToneMapping ) ? ShaderChunk[ 'tonemapping_pars_fragment' ] : '',", "( parameters.toneMapping !== NoToneMapping || parameters.outputColorSpace === BOTH_WAYS ) ? ShaderChunk[ 'tonemapping_pars_fragment' ] : '',"],
+      ["( parameters.toneMapping !== NoToneMapping ) ? getToneMappingFunction( 'toneMapping', parameters.toneMapping ) : '',", "parameters.outputColorSpace === BOTH_WAYS ? 'vec3 toneMapping( vec3 color ) { return toneMappingExposure > 0.0 ? ACESFilmicToneMapping( color ) : color; }' : ( parameters.toneMapping !== NoToneMapping ) ? getToneMappingFunction( 'toneMapping', parameters.toneMapping ) : '',"],
+      ["getTexelEncodingFunction( 'linearToOutputTexel', parameters.outputColorSpace ),", "parameters.outputColorSpace === BOTH_WAYS ? 'vec4 linearToOutputTexel( vec4 value ) { return toneMappingExposure != 0.0 ? sRGBTransferOETF( value ) : value; }' : getTexelEncodingFunction( 'linearToOutputTexel', parameters.outputColorSpace ),"],
+      ["p_uniforms.setValue( _gl, 'toneMappingExposure', _this.toneMappingExposure );", "p_uniforms.setValue( _gl, 'toneMappingExposure', colorSpace !== BOTH_WAYS ? _this.toneMappingExposure : _currentRenderTarget !== null ? 0 : material.toneMapped ? _this.toneMappingExposure : - 1 );"],
     ];
     for (const [from, to] of edits) {
       if (code.split(from).length !== 2) throw Error(`one-key: not in three as expected: ${from}`);
-      code = code.replace(from, to);
+      code = code.replace(from, to.replace(/\$(?!&)/g, '$$$$'));
     }
-    return { code: `const NO_SHADOWS = [], NO_LIGHTS = { ${none}, numSpotLightShadowsWithMaps: 0, numLightProbes: 0 };\n${code}`, map: null };
+    return { code: `const BOTH_WAYS = 'both-ways', outputSpace = ( renderer, target ) => target === null && renderer.second !== true ? renderer.outputColorSpace : target !== null && target.isXRRenderTarget === true ? target.texture.colorSpace : renderer.bothWays === true ? BOTH_WAYS : LinearSRGBColorSpace;\nconst NO_SHADOWS = [], NO_LIGHTS = { ${none}, numSpotLightShadowsWithMaps: 0, numLightProbes: 0 };\n${code}`, map: null };
   },
 });
 
