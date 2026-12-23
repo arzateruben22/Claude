@@ -43,6 +43,8 @@ export interface MountOptions {
   /** your car's driver's door (Game: atelier carDoorKind) and its latch sound in the game's audio (2026-12-21) */
   doors?: 'swing' | 'butterfly';
   doorSound?: (open: boolean) => void;
+  /** the card inside that door, from the cockpit you got out of (car-doors.ts card) */
+  doorCard?: THREE.Group | null;
   /** the driving renderer's own 'dispose' listeners (Game.driveListeners): on the materials the game lends the page
    *  (your car's), release() leaves these on */
   keep?: ReadonlySet<unknown>;
@@ -87,6 +89,7 @@ export class Embed {
   round?: MountOptions['round'];
   doors?: 'swing' | 'butterfly';
   doorSound: ((open: boolean) => void) | null = null;
+  doorCard: THREE.Group | null = null;
   /** set by main() once everything it builds exists: releases its scene, renderer, people and listeners */
   cleanup: (() => void) | null = null;
   private undo: (() => void)[] = [];
@@ -243,7 +246,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
   e.houseMiles = o.houseMiles;
   e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
-  e.doors = o.doors; e.doorSound = o.doorSound ?? null;
+  e.doors = o.doors; e.doorSound = o.doorSound ?? null; e.doorCard = o.doorCard ?? null;
   let restore: (() => void) | null = null;
   applyGlass(clearGlass());
   if (!o.html) { const st = document.createElement('style'); st.dataset.glass = ''; st.textContent = glassCss; document.head.appendChild(st); }

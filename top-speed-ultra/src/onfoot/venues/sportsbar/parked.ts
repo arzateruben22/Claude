@@ -98,6 +98,8 @@ export function lightParkedPlayer(car: THREE.Group) {
     let local = copies.get(source);
     if (!local) {
       local = source.clone();
+      const step = car.userData.stepPaints as THREE.Material[] | undefined;
+      if (step?.includes(source)) step.push(local);
       const key = source.customProgramCacheKey();
       local.customProgramCacheKey = () => key + '|bar-pole';
       local.onBeforeCompile = (sh, renderer) => {

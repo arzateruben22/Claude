@@ -32,7 +32,7 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
   crossing?: CabinStep; sound?: ((open: boolean) => void) | null; reduced: boolean;
   set?: ColliderSet; own?: Collider;
 }) {
-  let hold = 0, shown = -1, holdT = 0, primed = false, seeded = false;   // (shown -1: the first frame takes the door as it is, no latch)
+  let ticked = 0, hold = 0, shown = -1, holdT = 0, primed = false, seeded = false;   // (shown -1: the first frame takes the door as it is, no latch)
   const h: Hit = { d: 0, nx: 0, nz: 0 }, near: Collider[] = [], wp = new THREE.Vector3();
   /** whether a point of the leaf (car frame) is in another collider than your own car (a neighbour, a post) */
   const blocked = (x: number, z: number) => {
@@ -62,6 +62,7 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
     /** this frame: the player at (px, pz), the door point at (dx, dz) */
     update(dt: number, px: number, pz: number, dx: number, dz: number) {
       if (!door) return;
+      ticked += dt;
       prime();
       const c = o.crossing;
       // the crossing's door clock (it keeps running after the step: the door may still be shutting behind you)
@@ -84,9 +85,10 @@ export function walkDoor(door: CarDoor | null, car: THREE.Object3D, o: {
       else if (shown > 0 && a === 0) o.sound?.(false);
       shown = a;
       door.set(a);
-      if (c) door.lighten(c.sky);   // (the patch under the car as the drive scene had it at the swap)
+      if (c) { door.lighten(c.sky); (car.userData.stepSky as ((k: number) => void) | undefined)?.(c.sky); }   // (the patch under the car as the drive scene had it at the swap)
     },
-    state() { return door ? { ...door.state(), hold: +hold.toFixed(3) } : null; },
+    /** (clock: the seconds the door's own ticks have been given, so a test times the door by the page's clock) */
+    state() { return door ? { ...door.state(), hold: +hold.toFixed(3), clock: +ticked.toFixed(4) } : null; },
     /** test hook: the leaf's least distance over its travel to a person standing at (x, z) in the page's frame */
     clearOf(x: number, z: number) {
       if (!door) return null;

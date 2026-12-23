@@ -1,5 +1,6 @@
 import { ROOMS_GLSL } from './Rooms';
 import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
+import { STEP_U } from '../CabinStep';
 import { drawReturn } from './Turnaround';
 import { laneGuides, medianHatch, medianLine } from './LaneGuides';
 import { isVenueRoad } from '../venue-names';
@@ -673,6 +674,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
     shader.uniforms.urbanSky = look.sky;
     shader.uniforms.urbanDusk = look.dusk;
     shader.uniforms.urbanRetro = look.retro;
+    shader.uniforms.urbanBare = STEP_U.bare;
     shader.uniforms.urbanCam = look.cam;
     shader.uniforms.urbanHaze = look.haze;
     shader.uniforms.urbanMirror = look.mirror; shader.uniforms.urbanMirrorM = look.mirrorM; shader.uniforms.urbanMirrorOn = look.mirrorOn; shader.uniforms.urbanMirrorSpan = look.mirrorSpan; shader.uniforms.urbanCar = look.car;
@@ -691,7 +693,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
         if (paving.x < -32767.0 || (paving.x == 1.0 && paving.y < -0.5)) vFogDepth = length(mvPosition.xyz) * 0.40;
       #endif`);
     shader.fragmentShader = `uniform float urbanNight; uniform bool urbanDetail; varying vec4 street; varying vec3 cityPos, cityNor;
-      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
+      uniform float urbanWet, urbanClock, urbanMotion, urbanDusk, urbanRetro, urbanBare; uniform vec3 urbanSky, urbanCam, urbanHaze; uniform sampler2D urbanMirror; uniform mat4 urbanMirrorM; uniform float urbanMirrorOn, urbanMirrorSpan; uniform vec4 urbanCar;
       ${CITY_SKYLINE}
       ${DAY_GLSL}
       ${ROOMS_GLSL}
@@ -783,7 +785,7 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
           float gA = cNoise(gq), gB = cNoise(gq * 2.7 + 5.3);
           float grain = 0.5 + (gA - 0.5) * (1. - smoothstep(0.6, 1.8, fw)) * 0.75 + (gB - 0.5) * (1. - smoothstep(0.25, 0.7, fw)) * 0.55;
           float fade = 1. - smoothstep(0.15,1.1,fwidth(street.x));
-          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.36 * (1. - 0.6 * urbanWet);
+          diffuseColor.rgb *= 1. + fade * (grain - 0.5) * 0.36 * (1. - 0.6 * urbanWet) * (1. - urbanBare);
         }
       } else if ((street.x == 0. || cyber > 0.5) && street.y > 0.) {
         // Glazing uses no texture. Fade the mullions as they become subpixel.
@@ -1020,7 +1022,10 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       vec3 tubePaint = diffuseColor.rgb;
       // Retro: after dark a tube is its own light, not a bright paint the night's flat ambient lifts to white.
       // (urbanRetro, not TOON: the tiles that stream in after the Retro style attached keep this material itself)
-      if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      if (urbanRetro > 0.5) diffuseColor.rgb *= 1. - 0.85 * tube * urbanDusk;`).replace('#include <lights_fragment_begin>', `// (the step out of the car: the hard shadows let go of the street as you look down at it, CabinStep.bare)
+      #define getShadow(a, b, c, d, e) max(urbanBare, getShadow(a, b, c, d, e))
+      #include <lights_fragment_begin>
+      #undef getShadow`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       reflectedLight.directDiffuse *= mix(1., citySun, urbanDay); reflectedLight.indirectDiffuse *= mix(1., cityOpen * (urbanRetro > 0.5 ? 1. : 1.4), urbanDay);   // (by day the tall walls' shade is lit by the sunny side across the street)`)
       .replace('#include <opaque_fragment>', `
       // Cool skylight separates silhouettes from the unlit stretches.

@@ -31,7 +31,8 @@ export interface RoofDeps {
   warm?: (list: THREE.Object3D[]) => Generator<Pause>;
 }
 export type Roof = ReturnType<typeof makeRoof>;
-/** the outside's own meshes, which the deck replaces while you are on it: its roof block would stand in the lift's door */
+/** the outside's own meshes, which the deck replaces while you are on it: its roof block would stand in the lift's door
+ *  (all but the corner sign, part of the walls' mesh, which stands over the deck: ../index.ts bladeOnly) */
 export const HIDDEN_ON_ROOF = /^(hq-|ultra-)?schefller-/;
 /** what is drawn in plain colour, with no texture on any preset */
 const UNMAPPED = new Set(['roof-paint', 'roof-plants']);

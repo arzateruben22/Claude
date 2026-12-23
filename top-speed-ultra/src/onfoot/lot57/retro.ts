@@ -15,7 +15,8 @@
 //              across any plane, so walls and paving stay clean), the sky in flat luminance bands, and the palette
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
 import * as THREE from 'three';
-import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL } from '../../game/CabinStep';
+import type { StepTone } from './mats';
+import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL, STEP_U } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
 
 const PBR_ONLY = /\b(roughnessFactor|metalnessFactor|specularIntensityFactor|specularColorFactor|sheenSpecular\w*|clearcoatSpecular\w*|iridescence\w*|computeSpecularOcclusion)\b|\bmaterial\.(?!diffuseColor\b)[A-Za-z_]+/;
@@ -28,6 +29,7 @@ const U = {
   // (2026-12-22) the drive's night floor light, which the car paints' own patches read (car-mats.ts): zero here. Without
   // it the OC Hypercar's paint did not compile on this page and its body drew as nothing.
   uRetroFloor: { value: new THREE.Color(0, 0, 0) },
+  uRetroStep: STEP_U.walk,   // (the step out of the car: how far the asphalt wears the drive's plain tone, STEP_LOOK.k)
 };
 /** the step out of the car and back in (2026-12-22): how much of the drive's light and sky the page wears this frame
  *  (CabinStep.sky; the pages set it), 0 on foot */
@@ -39,6 +41,10 @@ varying vec3 vViewPosition;
 uniform float uRetroAmbient;
 uniform float uRetroPoster;
 uniform vec3 uRetroFloor;
+#ifdef RETRO_STEP
+uniform float uRetroStep;
+uniform vec3 uRetroStepTone;
+#endif
 struct ToonMaterial { vec3 diffuseColor; };
 void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
   vec3 irradiance = getGradientIrradiance( geometryNormal, directLight.direction ) * directLight.color;
@@ -60,6 +66,9 @@ const POSTER = /* glsl */ `
     pc *= ql / max( pl, 1e-3 );
     diffuseColor.rgb = pow( pc, vec3( 2.2 ) );
   }
+#endif
+#ifdef RETRO_STEP
+  diffuseColor.rgb = mix( diffuseColor.rgb, RETRO_STEP, uRetroStep );
 #endif
 #include <alphamap_fragment>`;
 // point lights (the string lights near you on HD and Ultra; none on Low today, but a toon pool should step, not ramp)
@@ -217,6 +226,8 @@ export class Toon {
     // glass stays see-through and flat; everything else is posterized
     const defines: Record<string, string> = {};
     if (!(m.transparent && m.opacity < 0.5)) defines.RETRO_POSTER = '';
+    const step = m.userData.step as StepTone | undefined, stepTone = step ? { value: step.low } : null;
+    if (step) defines.RETRO_STEP = step.paint ? 'diffuseColor.rgb * uRetroStepTone' : 'uRetroStepTone';
     // a tiling surface: its tile in the shared atlas
     const slot = this.atlas.get(s.map, m);
     let atlasU: { uRetroUV: { value: THREE.Matrix3 }; uRetroRect: { value: THREE.Vector4 } } | null = null;
@@ -232,6 +243,7 @@ export class Toon {
       own?.(sh, r);
       Object.assign(sh.uniforms, U);
       if (atlasU) Object.assign(sh.uniforms, atlasU);
+      if (stepTone) sh.uniforms.uRetroStepTone = stepTone;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <lights_pars_begin>', LIGHTS_BEGIN)
         .replace('#include <lights_toon_pars_fragment>', LIGHTS_PARS)
@@ -384,5 +396,5 @@ void main() {
    *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's
    *  software GPU (tests/_park-trace.mjs --quality=low --style=retro). Nothing is drawn. */
   warm() { const r = this.renderer, prev = r.getRenderTarget(); try { r.setRenderTarget(null); r.compile(this.quad as unknown as THREE.Object3D, this.cam); (this.over ??= new RetroSkyOver()).warm(r, this.cam as unknown as THREE.PerspectiveCamera); } finally { r.setRenderTarget(prev); } }
-  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = STEP_LOOK.glare = 0; STEP_LOOK.world = null; }
+  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = STEP_U.walk.value = STEP_LOOK.glare = 0; STEP_LOOK.world = null; }
 }

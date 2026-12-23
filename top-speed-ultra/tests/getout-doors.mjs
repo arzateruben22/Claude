@@ -47,6 +47,8 @@ import { chromium } from 'playwright';
 const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.split('=')[1] ?? d;
 const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : 'rossini-gt') /* (the Vespera body goes on the Tempesta: ultra/vespera.ts DONOR) */, tag = arg('tag', 'after'), measure = process.argv.includes('--measure'), closeups = process.argv.includes('--closeups');
 const flag = (k) => process.argv.includes('--' + k);
+// (--quality=ultra: the realistic look; the phones' Retro Low otherwise)
+const quality = arg('quality', 'low'), style = quality === 'low' ? 'retro' : 'standard';
 const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), neighbour = flag('neighbour');
 const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', neighbour && 'neighbour'].filter(Boolean).join('-');
 const name = `${tag}-${car}${variant ? '-' + variant : ''}`;
@@ -62,6 +64,11 @@ const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.e
 // both hold; it comes round to the door as a crane does, under 9 m/s and 2.4 s. The turn, the swap, the brightness and
 // the door's own times keep their limits)
 const CAM_MS = chase ? 9 : 3.5, CAM_DPS = 240, FOV_DPS = 30, SCRIPT_MS = 250;
+// (SWAP_DIFF, 2026-12-22, a reviewer's finding: the two scenes changed their trees, skyline, wall and road in one frame
+// at the swap, and the test only compared the frames' mean brightness. The last drive picture and the first walking one,
+// held at the same pose, compared pixel by pixel (mean absolute difference, 0..255): the build before this check
+// measures 12.8 to 16.8 held, up to 25 on Drive on)
+const SWAP_DIFF = 9, CHASE_NEAR = 2;
 const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, LUMA_DIP = 15, DARK_RISE = 0.12;
 // (--third: the camera ends 2.4 m behind you, so at the same 3.5 m/s the step needs longer)
 const DOWN_DEG = 35, STEP_MAX = chase || third ? 2.4 : 1.8, DOOR_TOL = 0.15, PITCH_MIN = 0.008, PITCH_DPS = 0.2, SPAWN_CLEAR = 0.35;
@@ -75,26 +82,26 @@ page.setDefaultTimeout(1500000);
 const errors = [], shaderErrors = [];   // (a program that does not compile draws its part as nothing: the OC Hypercar's paint on foot, 2026-12-22)
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
-await page.addInitScript(({ car, kit, vespera }) => {
+await page.addInitScript(({ car, kit, vespera, quality, style }) => {
   if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
     epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
     owned: [kit ? 'butterfly_doors' : 'oc_vespera'], equipped: kit ? { doors: 'butterfly_doors' } : { body: 'oc_vespera' } }));
-  localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true,
+  localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
   if (vespera) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', car], car }));
   localStorage.setItem('tsu.ownerCar', car);
-  localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
+  localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   const raf = requestAnimationFrame.bind(window);
   const W = 130, H = 281;
   window.requestAnimationFrame = (cb) => raf((t) => {
     const g0 = window.__game?.frames, w0 = window.__onfoot?.frames;
     const s0 = performance.now();
     cb(t);
-    const script = performance.now() - s0;
     const rec = window.rec;
+    const script = performance.now() - s0 - (rec?.own ?? 0); if (rec) rec.own = 0;
     if (!rec?.on) return;
     let f = rec.ticks.at(-1);
     if (f?.t !== t) {
@@ -140,16 +147,24 @@ await page.addInitScript(({ car, kit, vespera }) => {
     for (let e = cv; e && !faded; e = e.parentElement) faded = +getComputedStyle(e).opacity < 1;
     f.covered = covered || faded;
     if (cv && rec.pixels) {
+      // the drive's own picture at the swap pose, kept for the held comparison (it is drawn there and covered by the
+      // walking page inside one tick)
+      if (g.crossing && !g.crossing.returning && g.crossing.progress >= 0.54 - 1e-6 && g.frames !== g0 && !rec.swapDone) {
+        rec.hx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
+        rec.hx.drawImage(g.renderer.domElement, 0, 0, W, H); rec.heldDrive = rec.hx.getImageData(0, 0, W, H).data;
+      }
       rec.ctx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
       rec.ctx.drawImage(cv, 0, 0, W, H);
       f.px = rec.ctx.getImageData(0, 0, W, H);
       const a = rec.last?.data, b = f.px.data;
       if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.diff = d / (3 * b.length / 4); }
       { let y = 0, dark = 0; for (let j = 0; j < b.length; j += 4) { const v = (b[j] + b[j + 1] + b[j + 2]) / 3; y += v; if (v < 28) dark++; } f.luma = y / (b.length / 4); f.dark = dark / (b.length / 4); }
+      if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); rec.swapDone = true; }
+      if (!live && rec.backHeld === 1) { const a = rec.heldWalk, b = f.px.data; if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); } rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
       rec.last = f.px;
     }
   });
-}, { car, kit, vespera });
+}, { car, kit, vespera, quality, style });
 
 const deg = (r) => (r * 180) / Math.PI;
 const gameDt = (ms) => Math.min(1 / 16, Math.max(1 / 144, ms / 1000));
@@ -189,7 +204,7 @@ function analyse(ticks) {
     const vel = (p, q, k) => p && q && p.side === q.side ? (q.cam[k] - p.cam[k]) / stepDt(p, q) : null;
     const left = [0, 1, 2, 7].map((k) => { const u = vel(Z, A, k), v = vel(B, C, k), m = u === null ? v ?? 0 : v === null ? u : (u + v) / 2, full = b[k] - a[k]; return Math.sign(full) * Math.max(0, Math.abs(full) - Math.max(0, m * dt * Math.sign(full))); });
     swap = { metres: +Math.hypot(left[0], left[1], left[2]).toFixed(3), moved: +Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]).toFixed(3), degrees: +deg(2 * Math.acos(dot)).toFixed(2), fov: +Math.abs(left[3]).toFixed(2), fovMoved: +Math.abs(b[7] - a[7]).toFixed(2),
-      luma: A.luma !== undefined && B.luma !== undefined ? +Math.abs(B.luma - A.luma).toFixed(1) : null, diff: B.diff !== undefined ? +B.diff.toFixed(1) : null };
+      luma: A.luma !== undefined && B.luma !== undefined ? +Math.abs(B.luma - A.luma).toFixed(1) : null, diff: B.diff !== undefined ? +B.diff.toFixed(1) : null, held: B.held !== undefined ? +B.held.toFixed(1) : null };
   }
   // the picture's own change from tick to tick (mean absolute difference, 0..255), largest and median; brightness
   const diffs = ticks.filter((f) => f.diff !== undefined).map((f) => f.diff);
@@ -198,13 +213,15 @@ function analyse(ticks) {
   const gaps = ticks.slice(1).map((f, i) => f.t - ticks[i].t);
   const doors = ticks.map((f) => f.door?.amount ?? null).filter((v) => v !== null);
   // the door's own times, in game seconds: from its first tick off its rest to its first tick at the far end
-  const doorTime = (from, to) => {
+  const doorTime = (from, to, page = false) => {
     let t = 0, on = false, done = null;
     for (let i = 1; i < ticks.length && done === null; i++) {
       const v = ticks[i].door?.amount, p = ticks[i - 1].door?.amount;
       if (v == null || p == null) continue;
       if (!on && (from === 0 ? p < 0.005 && v > 0.005 : p > 0.995 && v < 0.995)) on = true;
-      if (on) { t += gameDt(ticks[i].t - ticks[i - 1].t); if (from === 0 ? v >= 0.995 : v <= 0.005) done = +t.toFixed(3); }
+      // (page: on foot, by the page's own door clock, car-door-walk.ts: the wall time of a software frame is not the door's)
+      const own = page && ticks[i].door?.clock !== undefined && ticks[i - 1].door?.clock !== undefined ? ticks[i].door.clock - ticks[i - 1].door.clock : null;
+      if (on) { t += own ?? gameDt(ticks[i].t - ticks[i - 1].t); if (from === 0 ? v >= 0.995 : v <= 0.005) done = +t.toFixed(3); }
     }
     return done;
   };
@@ -223,7 +240,9 @@ function analyse(ticks) {
     picDiffMax: +(sorted.at(-1) ?? 0).toFixed(1), picDiffMedian: +(sorted[sorted.length >> 1] ?? 0).toFixed(1),
     lumaMin: lit.length ? +Math.min(...lit.map((f) => f.luma)).toFixed(1) : null, darkMax: lit.length ? +Math.max(...lit.map((f) => f.dark)).toFixed(3) : null,
     lumaMinAt: lit.length ? (() => { const f = lit.reduce((m, f) => (f.luma < m.luma ? f : m)); return { side: f.side, progress: f.progress, door: f.door?.amount ?? null }; })() : null,
-    stepSeconds: +elapsed.toFixed(3), doorOpenS: doorTime(0, 1), doorCloseS: doorTime(1, 0), doorAtLeave: leave?.door?.amount ?? null,
+    stepSeconds: +elapsed.toFixed(3), doorOpenS: doorTime(0, 1), doorCloseS: doorTime(1, 0), walkOpenS: doorTime(0, 1, true), walkCloseS: doorTime(1, 0, true), doorAtLeave: leave?.door?.amount ?? null,
+    // (--chase) where the door stood when the camera first came within CHASE_NEAR of the doorway (the car's frame)
+    doorAtNear: ticks.find((f) => f.side === 'drive' && f.cam && Math.hypot(f.cam[0] + 1, f.cam[1] - 0.9, f.cam[2]) < CHASE_NEAR)?.door?.amount ?? null,
     maxScript: +Math.max(0, ...ticks.map((f) => f.script)).toFixed(1),
     maxScriptAt: (() => { let b = null; ticks.forEach((f, i) => { if (!b || f.script > b.ms) b = { i, ms: +f.script.toFixed(1), side: f.side ?? null, progress: f.progress, prevSide: ticks[i - 1]?.side ?? null, parts: f.parts }; }); return b; })(), maxGap: +Math.max(0, ...gaps).toFixed(1),
     medianGap: +([...gaps].sort((x, y) => x - y)[gaps.length >> 1] ?? 0).toFixed(1),
@@ -269,7 +288,7 @@ async function sheet(file) {
   writeFileSync(file, Buffer.from(jpeg, 'base64'));
 }
 
-const log = { car, tag, variant, html, at: new Date().toISOString(), thresholds: { CAM_MS, CAM_DPS, FOV_DPS, SCRIPT_MS, SWAP_M, SWAP_DEG, SWAP_FOV, SWAP_LUMA, LUMA_MIN, LUMA_DIP, DARK_RISE, STEP_MAX, DOOR_TOL, PITCH_MIN, PITCH_DPS, SPAWN_CLEAR }, venues: {} };
+const log = { car, tag, variant, html, at: new Date().toISOString(), thresholds: { CAM_MS, CAM_DPS, FOV_DPS, SCRIPT_MS, SWAP_M, SWAP_DEG, SWAP_FOV, SWAP_LUMA, SWAP_DIFF, CHASE_NEAR, LUMA_MIN, LUMA_DIP, DARK_RISE, STEP_MAX, DOOR_TOL, PITCH_MIN, PITCH_DPS, SPAWN_CLEAR }, venues: {} };
 async function visit(id, link, s, lane) {
   console.log('Visiting', id, car);
   await page.evaluate(async ({ link, s, lane }) => {
@@ -327,6 +346,24 @@ async function visit(id, link, s, lane) {
       document.querySelector('.venue-park .getout').click();
       const c = g.crossing, walk = c.walk, rec = window.rec;
       rec.offset = null;   // (each venue its own origin)
+      rec.heldDrive = rec.heldWalk = null; rec.swapDone = false; rec.backHeld = 0;
+      const drive = c.drive;
+      c.drive = function (eye, dt) {
+        if (!this.returning || rec.backHeld === 2) return drive.call(this, eye, dt);
+        rec.backHeld = 1; this.clock = () => 0;           // (the clock held until its first picture is taken: the swap's own pose again)
+        try { return drive.call(this, eye, dt); } finally { delete this.clock; }
+      };
+      // (Drive on: the walk's last picture, at the swap pose, taken as it is drawn: the drive covers it in the same tick)
+      const drawn = c.drawn;
+      c.drawn = function () {
+        if (this.returning && this.presented && this.progress <= 0.54 + 1e-6) {
+          const t0 = performance.now();
+          rec.hx ??= Object.assign(document.createElement('canvas'), { width: 130, height: 281 }).getContext('2d', { willReadFrequently: true });
+          rec.hx.drawImage(document.getElementById('view'), 0, 0, 130, 281); rec.heldWalk = rec.hx.getImageData(0, 0, 130, 281).data;
+          rec.own = performance.now() - t0;   // (the test's own reading, which waits for the renderer: not the game's script time)
+        }
+        return drawn.call(this);
+      };
       c.walk = function (eye, door, dt) {
         window.__walkCam = eye;
         if (!rec.offset) { const d = (window.__onfoot.yourCar?.() ?? window.__onfoot.outside?.()).door; rec.offset = { x: d.x - door.x, z: d.z - door.z }; }
@@ -361,8 +398,9 @@ async function visit(id, link, s, lane) {
       const o = window.__onfoot, g = window.__game, yaw = g.car.root.rotation.y, cx = g.phys.x, cz = g.phys.z;
       const W = (x, y, z) => [cx + x * Math.cos(yaw) + z * Math.sin(yaw), y, cz - x * Math.sin(yaw) + z * Math.cos(yaw)];
       // (a butterfly's leaf goes up inside a 0.9 m bay with room to spare, so that bay need not limit it: it must stay
-      // clear there, and be limited, and still clear, with the neighbour 0.15 m off)
-      const tight = o.neighbour(0.15), r = o.neighbour(0.9);
+      // clear there, and be limited, and still clear, with the neighbour 0.4 m off. "Clear" is 10 cm from every collider
+      // (car-door-walk.ts), and the leaf's least opening, 0.35 of the way, needs 0.25 m more: nobody gets out through less)
+      const tight = o.neighbour(0.4), r = o.neighbour(0.9);
       o.posedDoor(1);
       o.camera([...W(-1.9, 3.6, -4.6), ...W(-1.3, 0.6, -0.2)]);
       for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
@@ -373,9 +411,16 @@ async function visit(id, link, s, lane) {
   }
   // 3. a few steps away from the car and back to its door
   const steps = await record('A few steps, then back to the door', async () => {
-    await page.evaluate(async () => {
+    await page.evaluate(async (shut) => {
       const o = window.__onfoot, g = window.__game, p = o.pos();
       const yaw = g.car.root.rotation.y;
+      // (--third, a butterfly) a fixed camera ahead of the car on its left, for the picture of the door coming down behind you
+      const W = (x, y, z) => [g.phys.x + x * Math.cos(yaw) + z * Math.sin(yaw), y, g.phys.z - x * Math.sin(yaw) + z * Math.cos(yaw)];
+      if (shut) o.camera([...W(-4.6, 1.9, -4.4), ...W(-1.6, 0.9, 0.4)]);
+      const look = () => {
+        const a = o.carDoor?.()?.amount ?? 0;
+        if (shut && !window.shutShot && a < 0.75 && a > 0.2) { const v = document.getElementById('view'), c = document.createElement('canvas'); c.width = 390; c.height = 844; c.getContext('2d').drawImage(v, 0, 0, 390, 844); window.shutShot = { a, url: c.toDataURL('image/jpeg', 0.88).split(',')[1] }; }
+      };
       // out from the driver's side (the car's left) first, then round the compass, 4.5 then 3.5 m: the first spot the
       // page can walk to that ends well clear of the door (past the butterfly hold, 2.4 m)
       let tried = 0, went = null;
@@ -387,12 +432,15 @@ async function visit(id, link, s, lane) {
         if (!o.tap(tx, tz)) continue;
         const t0 = performance.now();
         await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
-        while (o.pos().moving && performance.now() - t0 < 60000) await new Promise(requestAnimationFrame);
+        while (o.pos().moving && performance.now() - t0 < 60000) { await new Promise((r) => requestAnimationFrame(() => queueMicrotask(() => { look(); r(); }))); }
         const q = o.pos(), d = Math.hypot(q.x - p.x, q.z - p.z);
         if (d > 3) went = { k, r, d: +d.toFixed(2) };
       }
+      if (shut) { for (let i = 0; i < 40 && !window.shutShot && (o.carDoor?.()?.amount ?? 0) > 0; i++) await new Promise((r) => requestAnimationFrame(() => { look(); r(); })); o.camera(null); }
       window.rec.away = { ...o.pos(), tried, went, door: o.carDoor?.() ?? null, audio: g.audioState?.() ?? null };
-    });
+    }, third && butterflyCar);
+    const shot = await page.evaluate(() => { const s = window.shutShot; window.shutShot = null; return s ?? null; });
+    if (shot) { writeFileSync(resolve(out, `${name}-${id}-door-down.jpg`), Buffer.from(shot.url, 'base64')); console.log('  door coming down behind you, picture at', shot.a.toFixed(2)); }
     await page.tap('#onfoot-host #car');
     await page.waitForFunction(() => { const o = window.__onfoot; return !o.pos().moving && o.actions().includes('Drive'); }, null, { timeout: 600000, polling: 'raf' });
     await page.evaluate(async () => { for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); });
@@ -424,7 +472,7 @@ async function visit(id, link, s, lane) {
   // the door's whole story across get-out + steps + drive-on, as amounts per tick (for the 0 -> open -> 0 checks)
   res.doorTrack = { getout: getout.map((f) => f.door?.amount ?? null), steps: steps.map((f) => f.door?.amount ?? null), back: back.map((f) => f.door?.amount ?? null) };
   log.venues[id] = res;
-  const brief = (k) => { const r = res[k]; return `${k}: ${r.seconds}s ${r.ticks} ticks (drive ${r.drive}/walk ${r.walk}) step ${r.stepSeconds} s, down ${r.down} deg, cam ${r.camMs} m/s ${r.camDps} deg/s fov ${r.fovDps}/s (per 60fps frame ${r.camJump} m ${r.camTurn} deg ${r.fovStep}), swap ${JSON.stringify(r.swap)}, luma min ${r.lumaMin} dark max ${r.darkMax} ${JSON.stringify(r.lumaMinAt)} turn at ${JSON.stringify(r.dpsAt)}, door ${r.doorKind}:${r.doorFirst}->${r.doorMax}->${r.doorLast} open ${r.doorOpenS} s close ${r.doorCloseS} s at-leave ${r.doorAtLeave}, script ${r.maxScript} ms, gap ${r.maxGap} ms (median ${r.medianGap}), covered ${r.covered}`; };
+  const brief = (k) => { const r = res[k]; return `${k}: ${r.seconds}s ${r.ticks} ticks (drive ${r.drive}/walk ${r.walk}) step ${r.stepSeconds} s, down ${r.down} deg, cam ${r.camMs} m/s ${r.camDps} deg/s fov ${r.fovDps}/s (per 60fps frame ${r.camJump} m ${r.camTurn} deg ${r.fovStep}), swap ${JSON.stringify(r.swap)}, luma min ${r.lumaMin} dark max ${r.darkMax} ${JSON.stringify(r.lumaMinAt)} turn at ${JSON.stringify(r.dpsAt)}, door ${r.doorKind}:${r.doorFirst}->${r.doorMax}->${r.doorLast} open ${r.doorOpenS} s close ${r.doorCloseS} s at-leave ${r.doorAtLeave}, on foot (page clock) open ${r.walkOpenS} s close ${r.walkCloseS} s, script ${r.maxScript} ms, gap ${r.maxGap} ms (median ${r.medianGap}), covered ${r.covered}`; };
   for (const k of ['park', 'getout', 'steps', 'back']) console.log(' ', brief(k));
   console.log('  park: tapped at', res.park.tapSpeed, 'm/s; car moved', res.park.carMoved, 'body pitch peak', res.park.bodyDip, 'rad, pitch rate peak', res.park.pitchRate, 'rad/s');
   console.log('  clear', JSON.stringify(clear), 'bay', JSON.stringify(bay), 'away', JSON.stringify(away));
@@ -477,6 +525,7 @@ try {
         expect(q.fovDps <= FOV_DPS, `${id} ${k}: the field of view changed ${q.fovDps} degrees/s (limit ${FOV_DPS})`);
         expect(q.drive >= 3 && q.walk >= 3, `${id} ${k}: both scenes must draw (${q.drive} drive, ${q.walk} walk)`);
         expect(q.swap && q.swap.metres < SWAP_M && q.swap.degrees < SWAP_DEG && q.swap.fov < SWAP_FOV, `${id} ${k}: the swap moved the camera ${JSON.stringify(q.swap)} (limits ${SWAP_M} m, ${SWAP_DEG} deg, ${SWAP_FOV} deg fov)`);
+        expect(q.swap && q.swap.held !== null && q.swap.held <= SWAP_DIFF, `${id} ${k}: the picture changed by ${q.swap?.held} at the swap, both scenes held at the same pose (limit ${SWAP_DIFF})`);
         expect(q.swap && q.swap.luma !== null && q.swap.luma <= SWAP_LUMA, `${id} ${k}: the picture's brightness stepped ${q.swap?.luma} at the swap (limit ${SWAP_LUMA})`);
         {
           // against the step's own ends (the seat view and the walking view: a dark cabin is dark in the seat too)
@@ -489,6 +538,13 @@ try {
       expect(near(r.getout.doorOpenS, T.open), `${id} get-out: the door opened in ${r.getout.doorOpenS} s (want ${T.open} +- ${DOOR_TOL})`);
       expect(near(r.back.doorCloseS, T.close), `${id} drive-on: the door shut in ${r.back.doorCloseS} s (want ${T.close} +- ${DOOR_TOL})`);
       if (!butterflyCar) expect(near(r.getout.doorCloseS, T.close), `${id} get-out: the door shut in ${r.getout.doorCloseS} s (want ${T.close} +- ${DOOR_TOL})`);
+      else {
+        // a butterfly stays up while you stand beside the car (the owner's Rovente brief) and comes down as you walk off:
+        // timed on the page's own clock, that shutting and the opening as you come back
+        expect(near(r.steps.walkCloseS, T.close), `${id} on foot: the door came down behind you in ${r.steps.walkCloseS} s (want ${T.close} +- ${DOOR_TOL})`);
+        expect(near(r.steps.walkOpenS, T.open), `${id} on foot: the door rose as you came back in ${r.steps.walkOpenS} s (want ${T.open} +- ${DOOR_TOL})`);
+      }
+      if (chase) expect(r.getout.doorAtNear !== null && r.getout.doorAtNear >= 0.5, `${id} get-out: the camera came within ${CHASE_NEAR} m of the doorway with the door ${r.getout.doorAtNear} open (at least half)`);
       if (!chase) expect(r.getout.doorAtLeave !== null && r.getout.doorAtLeave >= 0.45, `${id} get-out: the eye left the seat with the door ${r.getout.doorAtLeave} open (at least half)`);
       expect(r.park.bodyDip >= PITCH_MIN && r.park.pitchRate <= PITCH_DPS, `${id} park: nose dip ${r.park.bodyDip} rad (at least ${PITCH_MIN}), pitch rate ${r.park.pitchRate} rad/s (limit ${PITCH_DPS})`);
       expect(r.park.tapSpeed > 1.5, `${id} park: tapped at ${r.park.tapSpeed} m/s (from a roll, over 1.5)`);
@@ -515,6 +571,7 @@ try {
     const dc = log.doorCheck;
     expect(dc && dc.inside === 0, `door clipping: ${JSON.stringify(dc)} (leaf or mirror points inside the roof or the skin)`);
     expect(dc && dc.mirrorCarried && dc.mirrorHits === 0, `door mirror: ${JSON.stringify(dc)} (carried on the leaf, no leaf sample in its housing or stalk)`);
+    expect(dc && dc.follow && dc.follow.inside === 0 && dc.follow.ahead === 0 && dc.follow.samples > 50, `the cockpit's door card and glass: ${JSON.stringify(dc?.follow)} (none through the screen, the pillar or the dash, none ahead of its cut)`);
     expect(dc && dc.hinge === (butterflyCar ? 'left-butterfly' : 'left-door'), `hinge ${dc?.hinge}`);
     for (const x of log.doorCheckAll ?? []) {
       expect(x.inside === 0 && x.mirrorHits === 0, `${x.car} ${x.kind}: ${x.inside} samples inside the body, ${x.mirrorHits} in the mirror ${x.where.join('; ')}`);
@@ -522,6 +579,6 @@ try {
     }
     expect((log.doorCheckAll ?? []).length >= 12, `doorCheckAll covers every body and both kinds (${log.doorCheckAll?.length})`);
     if (fails.length) { console.log('FAIL\n  ' + fails.join('\n  ')); process.exitCode = 1; }
-    else console.log('PASS getout-doors', car, Object.keys(results).join(','));
+    else console.log('PASS getout-doors', car, Object.keys(results).join(','), Object.entries(results).map(([id, r]) => `${id}: swap moved ${r.getout.swap.moved}/${r.back.swap.moved} m, picture ${r.getout.swap.held}/${r.back.swap.held}`).join('; '));
   }
 } finally { await browser.close(); }

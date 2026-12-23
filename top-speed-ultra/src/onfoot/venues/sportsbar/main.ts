@@ -10,12 +10,14 @@ import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Its choices (the parked cars' quality and count, your avatar's level of detail, the trees, the shadows) are the
 // bar's own, as the plan states them. Test hooks: window.__onfoot (see the bottom of this file).
 import { calmCloth } from '../../../ultra/wardrobe/cloth';
+import { groundPlane } from '../../engine/ground-plane';
 import { sampleFigures, type FigureSample } from '../../engine/figure-probe';
 import { venueBuffers, venueRatio } from '../../engine/venue-resolution';
 import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
 import { STEP_LOOK } from '../../engine/retro';
+import { STEP_U } from '../../../game/CabinStep';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
@@ -218,7 +220,7 @@ async function main(page: Embed, options: MountOptions) {
   // the pool tables sit outside the kit (Ultra's pool spots need them as their own meshes), so they missed its bake
   // and read black at night on Low, which has no pool spots: bake the same night light into them now
   for (const p of venue.pool) { p.batch.bake(kit.emitters); p.table.geometry.dispose(); p.table.geometry = p.batch.build(); }
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), mats.ground);
+  const ground = new THREE.Mesh(groundPlane(), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.03; ground.receiveShadow = true; ground.name = 'ground'; world.add(ground);
   const byName = (n: string) => worldMeshes.find((m) => m.name === n) ?? null;
   // S4: the look at each mode (look.ts): the materials' upgrades, the relief, the reflection cube, the grade, the dance lights
@@ -299,7 +301,7 @@ async function main(page: Embed, options: MountOptions) {
   let parkedFill: [number, number] = [0, 0];
   const choice = readDriver(q);
   const carId = yourCarId(choice.car);
-  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors);
+  let mine = yourCar(site.yourStall, carId, embed?.paint, PRESET[quality].people, embed?.doors, embed?.doorCard);
   lightParkedPlayer(mine.group);
   mine.group.userData.group = 'your-car'; scene.add(mine.group);
   const visitors = arrival && lotVisitors(arrival, F.origin, scene, 'bar');
@@ -651,7 +653,7 @@ async function main(page: Embed, options: MountOptions) {
       // Props ones, kept for the next switch
       scene.remove(treeGroup); for (const c of treeGroup.children) (c as THREE.InstancedMesh).dispose(); treeGroup = plantTrees(def.trees, qq); scene.add(treeGroup);
       scene.remove(mine.group); disposeCar(mine.group);
-      mine = yourCar(site.yourStall, carId, embed?.paint, P.people, embed?.doors);
+      mine = yourCar(site.yourStall, carId, embed?.paint, P.people, embed?.doors, embed?.doorCard);
       lightParkedPlayer(mine.group);
       mine.group.userData.group = 'your-car'; scene.add(mine.group);
       carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: ownCollider });
@@ -1054,8 +1056,6 @@ async function main(page: Embed, options: MountOptions) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
-      // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
-      embed.crossing.walkView(player.yaw + Math.PI);
       lastT = now;
       return;
     }
@@ -1124,7 +1124,7 @@ async function main(page: Embed, options: MountOptions) {
     let hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
-    if (embed?.crossing) { STEP_LOOK.k = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);
     life.update(dt, hide);
