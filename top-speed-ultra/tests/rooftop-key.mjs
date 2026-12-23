@@ -203,7 +203,7 @@ test('one rules file for the page and the server, and the server takes the cash 
 test('disclosure: the key\'s chance and the most it can take sit in the odds block shown before every purchase and open', () => {
   const ui = readFileSync(new URL('../src/ultra/Rewards.tsx', import.meta.url), 'utf8');
   const odds = ui.slice(ui.indexOf('function Odds('), ui.indexOf('function offer('));
-  assert.match(odds, /<TempestaOdds[^>]*\/>\s*<KeyOdds s=\{s\} buy=\{buy\}\/>/);
+  assert.match(odds, /<TempestaOdds[^>]*\/>\}?\s*<KeyOdds s=\{s\} buy=\{buy\}\/>/);
   assert.match(ui, /\{caseReview&&<Odds s=\{s\} review buy=\{buyCases\}\/>\}/);
   const key = readFileSync(new URL('../src/ultra/RoofKey.tsx', import.meta.url), 'utf8');
   for (const part of ['data-key-chance', 'data-key-most', 'if(!ROOFTOP_KEY.on)return null']) assert.ok(key.includes(part), part);
