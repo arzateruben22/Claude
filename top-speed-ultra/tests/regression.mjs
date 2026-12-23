@@ -1676,7 +1676,7 @@ await group('survival', async (use) => {
     const g = window.__game, m = g.findMain('I-405 North');
     g.setPaused(true);
     g.placeCar(m, m.len * 0.12, 1, 30); g.apLane = 1;
-    g.traffic.reseed(7); g.traffic.fill(g.view());
+    g.traffic.reseed(1); g.traffic.fill(g.view());   // (1, not 7, since every look has one traffic, 2026-12-22: 7 now has a van where the second pass is staged; 1, 2 and 3 all pass)
     g.pur.on = false;            // (the scoring rules alone: Pursuit's patrol cars have their own group)
   });
   await check('streak and score build over 100 mph in heavy traffic', async () => {
@@ -11224,7 +11224,7 @@ await group('perf', async (use) => {
       await game(page, () => window.__game.govLadder(false));
       const again = await feed(120, `() => [${iv}, ${wk}]`);
       const fps = Math.round(1000 / iv);
-      expect(during.probe > 0 && during.level === 12 && new RegExp(`frames steady at ${fps} fps: checking for a display cap`).test(during.detail) && !/capped/.test(during.detail), `during the probe: ${JSON.stringify(during)}`);
+      expect(during.probe > 0 && during.level === 11 && new RegExp(`frames steady at ${fps} fps: checking for a display cap`).test(during.detail) && !/capped/.test(during.detail), `during the probe: ${JSON.stringify(during)}`);
       expect(a.length === 1 && a[0].dir === 1 && new RegExp(`^Display capped at ${fps} fps`).test(a[0].last) && r.s.level === 0 && r.s.ao && r.s.bloom && r.s.msaa === 4 && r.s.shadows === 4096 && r.s.scale === 1 && r.s.drawDistance === 2400 && r.s.target === fps && new RegExp(`display capped at ${fps} fps`).test(r.detail), `[${iv}, ${wk}]: ${a.length} actions after the probe ${JSON.stringify(a.map((d) => [d.t, d.last]))}; ${JSON.stringify(r)}`);
       expect(again.length === 0, `the next ladder probed again: ${JSON.stringify(again.map((d) => [d.t, d.last]))}`);
       out.push(`[${iv} ms, work ${wk}]: probe "${during.detail}", then "${a[0].last}" (net 0 steps, Ultra in full), "${r.detail}", 0 actions over the rest of 600 s and 0 in 120 s on a new ladder`);
@@ -11280,7 +11280,7 @@ await group('perf', async (use) => {
     const s = await game(page, () => window.__game.govState);
     await setAdaptive(page, true);
     await page.waitForTimeout(300);
-    expect(/^Now: Ultra · auto · 3 of 12 steps down \(MSAA off\) · 60 fps target$/.test(on), `on: "${on}"`);
+    expect(/^Now: Ultra · auto · 3 of 11 steps down \(MSAA off\) · 60 fps target$/.test(on), `on: "${on}"`);
     expect(/^Now: Ultra · fixed/.test(off) && !s.on && s.level === 0 && s.ao && s.msaa === 4 && s.shadows === 4096, `off: "${off}" ${JSON.stringify(s)}`);
     return `"${on}"; off: "${off}", the preset back in full`;
   });

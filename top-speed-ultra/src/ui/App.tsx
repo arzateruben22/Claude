@@ -395,7 +395,16 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     else setPanel(trailNow.current[trailNow.current.length - 1]?.page ?? null, true);
   };
   // Escape and the phone's own Back: first out of a page inside the page (a case or review in Rewards, the Wardrobe)
+  // Before that, the checkout, then the Ultra sheet: they lie over the page (2026-12-22: Escape closed the store under its
+  // checkout, and the phone's Back moved the page under the Ultra sheet). A payment on its way stays.
+  const closeTop = () => {
+    const pay = document.querySelector('.store-sheet');
+    if (pay) { if (!pay.querySelector('[data-paying]')) pay.querySelector<HTMLButtonElement>('[data-sheet-close]')?.click(); return true; }
+    if (ultraOpen) setUltraOpen(false);
+    return ultraOpen;
+  };
   const stepBack = () => {
+    if (closeTop()) return;
     const inner = panel === 'store' ? '[data-ultra-back]' : panel === 'cast' ? '.sheet-body .crumb-back' : '', up = inner && document.querySelector<HTMLButtonElement>(inner);
     if (up) up.click(); else closeSheet();
   };
@@ -563,7 +572,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     benchAsked.current = true;
     if (benchBoot) void runBench(false).finally(() => setBenchBoot(false));
   }, [inMenu, runBench]);
-  usePhoneBack(inMenu && trail.length > 0, stepBack);
+  usePhoneBack(ultraOpen || (inMenu && trail.length > 0), stepBack);
   const [visitor, setVisitor] = useState('');
   useEffect(() => {
     if (!inMenu) return;
@@ -669,7 +678,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.code === 'Escape' && ultraOpen) { if (!document.querySelector('.store-sheet')) setUltraOpen(false); e.stopImmediatePropagation(); return; }
+      if (e.code === 'Escape' && closeTop()) { e.stopImmediatePropagation(); return; }
       if (e.code==='Escape' && panel==='store' && document.querySelector('[data-ultra-back]')) { stepBack(); e.stopImmediatePropagation(); return; }
       if (e.code === 'Escape' && panel) { stepBack(); e.stopPropagation(); }
       // Enter drives from the menu, unless it is pressing a focused control (that control gets it)
