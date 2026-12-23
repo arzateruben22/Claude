@@ -1,3 +1,164 @@
 // OC Halo: a floating coupe, a look on the Vela E (the donor and why: halo-body.ts). Offered nowhere; the owner's test
-// build alone can fit it. The body is halo-body.ts, the cabin seen from outside halo-cabin.ts, the materials halo-mats.ts.
-export { DONOR, HALO, HOVER, ROOM, SEAT } from './halo-body';
+// build alone can fit it. The body is halo-body.ts, the cabin seen from outside halo-cabin.ts, the materials halo-mats.ts,
+// the surface tools surf.ts. Here: the parts merged into as few draws as they need, the lamps and their levels, the
+// float (its height, the wells' glow, the light on the road), and the two doors: long front-hinged coach doors on a hinge
+// that leans a little, so the leaf rises as it swings and clears a kerb although the parked car sits four centimetres
+// off the ground. A door, not a lifting canopy side: the sill stays low and the whole side is open, so the driver stands
+// up beside the seat, and the step's camera, which leaves the seat level and rises after the sill, has nothing over it.
+import * as T from 'three';
+import { Kit, clamp, sstep, type V3 } from '../preview/car-kit';
+import { STEP_PATCH } from '../game/CabinStep';
+import type { CarDoor } from '../preview/car-doors';
+import { stepGround } from '../preview/step-ground';
+import { bodySide, bodyTop, bodyUnder, buildShell, canY, DONOR, HALO, HOVER, LIFT, PLATE, ROOM, SEAT, SIDES, v } from './halo-body';
+import { buildCabin, doorCard, YOKE, yoke } from './halo-cabin';
+import { haloMats, LAMP, LEVELS, poolMaterial, tone, type Cell, type Level } from './halo-mats';
+
+export { DONOR, HALO, HOVER, ROOM, SEAT };
+export type { Level };
+/** the doors' hinge: on the skin at the front shut line; how far they open and how far the hinge leans */
+export const HINGE = { x: .994, y: .5, z: -.888 }, OPEN = 58 * Math.PI / 180, LEAN = 3.5 * Math.PI / 180;
+const Q = new T.Quaternion(), AX = new T.Vector3();
+/** the door's motion: `a` 0 shut .. 1 open; left: the driver's (-x) side */
+export function coachPose(o: T.Object3D, a: number, left: boolean) {
+  AX.set((left ? 1 : -1) * Math.sin(LEAN), Math.cos(LEAN), 0);
+  o.quaternion.copy(Q.setFromAxisAngle(AX, (left ? -1 : 1) * OPEN * a));
+}
+/** a kit that files some parts' keys elsewhere: under the palette (a draw saved) or another key */
+class Bin extends Kit {
+  constructor(private to: Record<string, { cell: Cell } | { key: string }>) { super(); }
+  add(key: string, g: T.BufferGeometry, m?: T.Matrix4 | null, uv: 'keep' | number = 'keep') {
+    const t = this.to[key];
+    if (!t) return super.add(key, g, m, uv);
+    if ('key' in t) return super.add(t.key, g, m, uv);
+    tone(this, t.cell, g, m); return this;
+  }
+}
+// what the light can't reach: under the keel and in the wells; the cabin's foot
+const shade = (p: V3, n: V3) => {
+  let a = .72 + .28 * sstep(.15, .5, p.y);
+  a *= 1 - .2 * sstep(-.2, -.8, n.y);
+  if (p.y < .4) for (const L of LIFT) { const d = Math.hypot(p.x - L.at.x, p.z - L.at.z); if (d < L.r * 1.02 && p.y > bodyUnder(p.x, p.z) + .02) a *= .55; }
+  return clamp(a, .15, 1);
+};
+const cabinShade = (p: V3, n: V3) => (p.y < canY(p.x, p.z) - .012 && Math.abs(p.x) < .84 && p.z > -1.3 && p.z < 1.85 && p.y > .28 ? .45 + .55 * sstep(.28, .9, p.y) : shade(p, n));
+
+/** drive: the drive scene's body (the yoke a part of its own, turned by the driver). parked: the walking pages' (settled
+ *  on its skids, every lamp off). Both keep the driver's door a leaf of its own; the showroom's opens both */
+export function buildHalo(high: boolean, drive = false, parked = false) {
+  const M = haloMats(high), group = new T.Group(), frame = new T.Group(); group.name = HALO; frame.name = 'halo-frame'; group.add(frame);
+  group.userData.plateAt = [PLATE.y, PLATE.z + .0015, PLATE.tilt];
+  const sh = buildShell(high); for (const s of SIDES) doorCard(s, sh, high);
+  const to: Record<string, { cell: Cell } | { key: string }> = high ? {} : { smoke: { key: 'glass' }, tailSlow: { key: 'tail' }, brake: { cell: 'rubyDark' } };
+  const k = new Bin(to), leaf = { [-1]: new Bin(to), 1: new Bin(to) } as Record<-1 | 1, Bin>;
+  k.ao = cabinShade; sh.body.pour(k); buildCabin(k, high);
+  for (const s of SIDES) { leaf[s].ao = shade; sh.leaf[s].pour(leaf[s]); }
+  if (!drive) yoke(k, high, YOKE());
+  const live = drive || parked ? [-1] as const : SIDES;
+  if (live.length === 1) leaf[1].pour(k);
+  // (each car's lamps are its own: a parked one beside a driven one, a showroom's)
+  const own = Object.fromEntries(Object.entries(M.lights).map(([n, m]) => [n, m.clone()])) as Record<keyof typeof M.lights, T.MeshBasicMaterial>;
+  const mats: Record<string, T.Material> = { paint: M.paint, trim: M.trim, print: M.print, glass: M.glass, smoke: M.smoke, ...own, sigL: own.sig, sigR: own.sig };
+  const cast = (id: string) => id === 'paint' || id === 'trim', built = k.build(mats, frame, { shadow: cast });
+  for (const n of Object.keys(own).concat('sigL', 'sigR', 'glass', 'smoke')) if (built[n]) built[n].receiveShadow = false;
+  for (const n of ['sigL', 'sigR', 'reverse']) if (built[n]) built[n].visible = false;
+  let steering: T.Group | null = null;
+  if (drive) {
+    steering = new T.Group(); steering.name = 'halo-yoke'; const h = new T.Group(), wk = new Kit();
+    YOKE().decompose(h.position, h.quaternion, h.scale); yoke(wk, high, new T.Matrix4()); wk.build(mats, steering); h.add(steering); frame.add(h);
+  }
+  const hinges = live.map((s) => {
+    const hinge = new T.Group(), g = new T.Group();
+    hinge.name = s < 0 ? 'left-coach-door' : 'right-coach-door'; hinge.position.set(s * HINGE.x, HINGE.y, HINGE.z); g.position.copy(hinge.position).negate();
+    leaf[s].build(mats, g, { shadow: cast }); hinge.add(g); frame.add(hinge);
+    return hinge;
+  });
+  // the light on the road: a soft pool under each well, on the ground whatever the body does
+  const poolM = poolMaterial(), pk = new Kit();
+  for (const L of LIFT) pk.add('pool', new T.PlaneGeometry(1.5, 1.7).rotateX(-Math.PI / 2).translate(L.at.x + L.s * .09, .012, L.at.z));
+  const pool = pk.build({ pool: poolM }, group).pool; pool.name = 'halo-pool'; pool.receiveShadow = false; pool.renderOrder = 2;
+  let level: Level = parked ? 'off' : 'low', up = parked ? 0 : 1, brake = false, breath = 1;
+  const paint = () => {
+    const L = LEVELS[level], q = level === 'off' || level === 'parked' ? 0 : 1;
+    own.ring.color.copy(L.ring); own.head.color.copy(L.head); own.slow.color.copy(L.slow).multiplyScalar(breath); own.tailSlow.color.copy(L.tailSlow).multiplyScalar(breath);
+    own.tail.color.copy(brake ? LAMP.brakeTail : L.tail); own.brake.color.copy(brake ? LAMP.brake : q ? LAMP.brakeOff : LEVELS.off.tail).multiplyScalar(q || brake ? 1 : .4);
+    own.sig.color.copy(LAMP.amber); own.reverse.color.copy(LAMP.reverse);
+    own.lift.color.copy(LAMP.lift).multiplyScalar(.012 + .988 * up); poolM.uniforms.k.value = up; pool.visible = up > .01;
+  };
+  const door = driverDoor(group, frame, hinges[0], leaf[-1]);
+  const me = {
+    group, door, steering, frame,
+    doors(a: number) { hinges.forEach((h, i) => coachPose(h, a, i === 0)); },
+    /** as the Vespera's: the switched lamps. `elapsed` (ms) drives the slow light behind the panes; without it, it holds */
+    lamps(on: boolean, blink: number, rev: boolean, elapsed = Infinity) {
+      if (parked) return;
+      brake = on; breath = Number.isFinite(elapsed) ? .8 + .2 * Math.sin(elapsed / 1000 * Math.PI * 2 / 5.5) : 1;
+      built.reverse.visible = rev; built.sigL.visible = blink < 0; built.sigR.visible = blink > 0; paint();
+    },
+    /** off (parked and locked), parked (someone is in it), low, high */
+    light(l: Level) { level = l; paint(); },
+    /** 0 settled on its skids .. 1 floating. move false: the light alone (the caller moves the car itself) */
+    float(a: number, move = true, bob = 0) { up = clamp(a, 0, 1); if (move) frame.position.y = HOVER.parked + (HOVER.float - HOVER.parked) * up + bob; paint(); },
+    dispose() { for (const m of Object.values(own)) m.dispose(); poolM.dispose(); },
+  };
+  me.float(up);
+  return me;
+}
+export type Halo = ReturnType<typeof buildHalo>;
+
+/** the driver's leaf as the door system's CarDoor: Get out, Drive on, the bay's limit and the clipping checks read it.
+ *  Its points are in the car's frame, the body's present height counted in */
+function driverDoor(group: T.Group, frame: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { partner: CarDoor | null } {
+  const pivot = hinge.position.clone(), pose = new T.Object3D(), followers: T.Object3D[] = [];
+  const body = (p: V3, a: number) => { pose.position.copy(pivot); coachPose(pose, a, true); pose.updateMatrix(); return p.clone().sub(pivot).applyMatrix4(pose.matrix); };
+  const at = (p: V3, a: number) => { const q = body(p, a); q.y += frame.position.y; return q; };
+  let pts: { panel: V3[]; mirror: V3[] } | null = null;
+  const samples = () => {
+    if (pts) return pts;
+    const seen = new Set<string>(), out = { panel: [] as V3[], mirror: [] as V3[] };
+    for (const g of leaf.geometries()) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = new T.Vector3().fromBufferAttribute(p, i), key = q.toArray().map((x) => Math.round(x * 90)).join(); if (seen.has(key)) continue; seen.add(key); (q.y > .84 && q.x < -.865 && q.z < -.5 ? out.mirror : out.panel).push(q); } }
+    return pts = out;
+  };
+  let amount = 0;
+  const corner = v(-.98, .4, .49);
+  let patch: { m: T.MeshBasicMaterial; o: number } | null = null, stones: ReturnType<typeof stepGround> | null = null;
+  const d: CarDoor & { partner: CarDoor | null } = {
+    /** the donor's own door on the donor's body, which only the seat sees (PlayerCar): it moves with this one */
+    partner: null,
+    kind: 'swing', group, hinge, pivot, limit: 1, mirror: true,
+    get amount() { return amount; },
+    set(a: number) {
+      a = clamp(a, 0, 1) * d.limit; if (a === amount) return;
+      amount = a; coachPose(hinge, a, true); for (const f of followers) coachPose(f, a, true); d.partner?.set(a);
+    },
+    lighten(k: number) {
+      stones?.show(k); d.partner?.lighten(k);
+      if (!patch) { const m = ((group.getObjectByName('contact-shadow') ?? group.parent?.getObjectByName('contact-shadow')) as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
+      patch.m.opacity = patch.o * (1 - (1 - STEP_PATCH) * k);
+    },
+    ground() { if (!stones) { stones = stepGround(); group.add(stones.group); } },
+    state() { const p = body(corner, amount); return { kind: 'swing', amount: +(amount / (d.limit || 1)).toFixed(4), limit: +d.limit.toFixed(3), degrees: +(OPEN * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - Math.max(0, bodySide(p.z, clamp(p.y, .3, .8)))).toFixed(3), shown: amount > 1e-4, mirror: true }; },
+    pointsAt(a) { return samples().panel.filter((_p, i) => i % 6 === 0).map((p) => at(p, a)); },
+    surfaceAt(a) { return samples().panel.map((p) => at(p, a)); },
+    denseAt(a) { return samples().panel.map((p) => at(p, a)); },
+    mirrorAt(a) { return samples().mirror.map((p) => at(p, a)); },
+    followCheck() { return d.partner?.followCheck() ?? { cut: 0, samples: 0, inside: 0, ahead: 0, where: [] }; },
+    follow(obj, parent) { const f = new T.Group(); f.name = 'door-follow'; f.position.copy(pivot); obj.position.copy(pivot).negate(); f.add(obj); parent.add(f); followers.push(f); coachPose(f, amount, true); },
+    /** the leaf against the body it belongs to (the donor's numbers in preview/car-doors.ts don't describe this one) */
+    clearance() {
+      const s = samples(), rest = [...s.panel, ...s.mirror], where: string[] = []; let inside = 0, mirrorInside = 0, roofMin = Infinity;
+      for (let i = 1; i <= 20; i++) rest.forEach((r, n) => {
+        const a = i / 20, p = body(r, a); if (p.distanceTo(r) < .02) return;
+        const x = -p.x, top = bodyTop(x, p.z), can = canY(p.x, p.z), side = bodySide(p.z, p.y);
+        // the doorway itself is the leaf's to move through
+        const own = p.z > -.905 && p.z < .56 && x > .5 && p.y > .32;
+        if (can > 0 && !own) roofMin = Math.min(roofMin, p.y - can);
+        const under = p.y > bodyUnder(x, p.z) && ((p.y < top - .008 && x < side - .008) || p.y < can - .008);
+        if (!own && under) { inside++; if (n >= s.panel.length) mirrorInside++; if (where.length < 8) where.push(`${a} ${p.toArray().map((q) => q.toFixed(3)).join()} from ${r.toArray().map((q) => q.toFixed(3)).join()}`); }
+      });
+      return { inside, mirrorInside, where, roofClear: roofMin === Infinity ? null : +roofMin.toFixed(3), mirrorCarried: true, mirrorHits: 0, fixedMirrorHits: 0, samples: rest.length };
+    },
+    dispose() { d.lighten(0); stones?.dispose(); stones?.group.removeFromParent(); stones = null; d.partner?.dispose(); d.partner = null; for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); } followers.length = 0; amount = 0; coachPose(hinge, 0, true); },
+  };
+  return d;
+}
