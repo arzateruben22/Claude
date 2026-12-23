@@ -6,6 +6,13 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 
+## The ten new streets, joined · December 22, 2026 · ~7:00 PM PT · tested, waiting for the main chat
+
+Branch `claude/streets-2026-12-22`, code 31829165: the ten streets + the v99 trial to 844ce684 + the light fix bae7325f.
+Results in `PROJECT_OC_PROGRESS.md` (end). To join next: the hotter Pursuit's retune (it clears the five `pursuit-crazier`
+failures; keep `p.laneWidth` in `Strips.ts` and `show/ground.ts`) and the last neon commits (2219b974). Open: the house, the
+V&V lot and two on-foot `ultra-loss` cases (another chat); phone memory on this branch. No live link updated, no PR.
+
 ## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
 
 Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch

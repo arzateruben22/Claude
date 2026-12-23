@@ -18790,4 +18790,28 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
   pass 3's street kit. `stream()` in the browser not re-measured; `anaheim-park` and `anaheim-street` not re-run.
 - Still short: a tree a metre from a big sign is mostly teal on the side in view; the palms' flat blades now stand out.
 
+## The ten new streets joined with tonight's trial · December 22, 2026 · `claude/streets-2026-12-22` · code 31829165
 
+- Joined: `claude/gpt-prs-2026-12-22` (b28d0392) with the v99 trial to 844ce684 (Vespera, opening doors), then bae7325f (cross
+  traffic at 43 short road ends keeps the light, from the Pursuit chat). Lane counts and the ODbL credit unchanged.
+- Walls: State College 644 to 642 and Ball Road 814 to 597 were fixed by 36a80591 (the lane test fails on them with it
+  removed). A third, Via Kona Drive 919 (about 30 m with no road under the car), is fixed here: `Link.nearest`.
+  `anaheim-tapers` now also drives 634 lanes to the end of the last link and checks 830,731 lane spots.
+- Fixed: a driver going round you on a bend measured in a straight line, came up short and tried again without end (South
+  West Street). It measures across the road now.
+- One review (of the first join, not of the Vespera and doors merge), one repair: a walk built ahead while parked is built
+  again if Ultra was locked or the graphics changed since (no test of its own); spikes use the road's lane width; no
+  building on Via Kona Drive.
+- Test changes: `anaheim-activities` passes the arguments step() has since bd0dd83e; `anaheim-world` expects the doors' new
+  standing spot (0.95 m back); `cabin-step` joins both sides' checks.
+- PASS on 31829165: tsc, build, anaheim-cpu, traffic-deadlock 14/14 (slowest hands-off 52.4 s, limit 55; GAS at most 9.5 s),
+  anaheim-routes, anaheim-pursuit, transitions, cops-robbers-play, anaheim-tapers, anaheim-stubs, regression boot,modes 55/55.
+- PASS on 4ec19faa, before the last fix, not repeated: cops-robbers rules, touch, loss, spots, foot, stash; regression
+  boot,modes,cops-robbers 72/72; ultra-loss 26/26 (the Lot 57 "Drive tapped" and "back after Drive is tapped" cases left
+  out: another chat has them).
+- FAIL, `anaheim-park`: all three places pass on behaviour; script per tick 159.5, 19.5, 230.7, 25.8, 328.2, 15.4 ms run alone
+  (limit 250), and the display gap was over its limit too. The trial alone also misses it (251.8). Software drawing; iPhone
+  speed is unmeasured.
+- FAIL, `pursuit-crazier`: 47 pass, 5 fail, the same five on 844ce684 alone. 55/55 on bae7325f, whose Pursuit retune is not in
+  this branch.
+- Size: `dist/artifact.html` 17,683,358 bytes.
