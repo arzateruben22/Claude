@@ -78,7 +78,7 @@ try {
       // no odds or rarity. A non-colour label stays visible on the active fit.
       assert.deepEqual(await page.locator('.wr-sets [data-look]').evaluateAll(buttons =>
         buttons.map(button=>button.querySelector('[data-rank]')?.dataset.rank ?? null)
-      ), ['common','rare','epic','ultra',null,null]);
+      ), ['common','common','rare','rare','epic','epic','ultra','ultra',null,null]);
       assert.equal(await page.locator('.wr-note [data-rank]').textContent(),'Ultra');
       await page.evaluate(state => {
         const key = 'oc.ultra.sandbox.v1';

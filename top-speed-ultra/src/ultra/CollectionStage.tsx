@@ -65,7 +65,7 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
         <div className="oc-studio-row oc-designs" role="group" aria-label="Look">{studies.map(([id,name])=>
           <button key={id} data-design={id} aria-pressed={design===id} type="button" onClick={()=>{pick(id);change('front');note('');}}>{name}</button>)}</div>
         <div className="oc-studio-title"><h3>{title}</h3>{design===AURORA&&<Rarity id={design}/>}</div>
-        {vespera?<><p>Black cherry, champagne turbines and an ivory cabin. Collect both Ultra looks to unlock this style for the {carById(DONOR).name}.</p>
+        {vespera?<><p>Black cherry, champagne turbines and an ivory cabin. Collect Aurora and Black Crown to unlock this style for the {carById(DONOR).name}.</p>
           <ul>{([[AURORA,'Aurora'],['aurora_shift_set','Black Crown']] as const).map(([id,name])=>
             <li key={id}><Rarity id={id}/> <b>{name}</b> <span data-owned={ownsUltra(id)}>{ownsUltra(id)?'Collected':'To collect'}</span></li>)}</ul>
           {!game.profile.p.vehicles.includes(DONOR)&&<p>Earn the {carById(DONOR).name} by driving. You can keep this look until then.</p>}
