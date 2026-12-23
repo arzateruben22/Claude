@@ -1,6 +1,6 @@
 # Project OC: progress log
 
-## Neon driving HUD and neon menus · 2026-12-22 4:57 PM PT · `claude/neon-ui-2026-12-22` (v98 at ab0f1cf3 merged in)
+## Neon driving HUD and neon menus · 2026-12-22 6:01 PM PT · `claude/neon-ui-2026-12-22` (v98 at ab0f1cf3 merged in)
 
 The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/menu-look-2026-12-21/`.
 
@@ -37,6 +37,8 @@ The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/men
 - Phone budget, Retro Low and Ultra: no page errors, inside the budget.
 - iPhone build `app-build` 44/44, `public-build` 6/6, `site` 14/14. Chat glass on b5457777: 191 passed, 0 failed.
 - `menu-cars-hd` on b5457777: 8 of 10 parts passed (the hand-over: size 0.0% on all six cars).
+- On b5457777's build: the `cops-robbers` group 17/17, modes again 28/28 (with v98's newest test file), character pack 15/15, interchanges and render 46/46,
+  performance 23/23, `traffic-deadlock` 14/14, `wardrobe-show` passed, chat passed on its second run (voice, and once the other player's tag, failed in the first).
 - `ultra-loss` 28 of 30, 2 skipped (they need the Ultra add-on). The owner's Anaheim drive and every lost-graphics case pass.
 
 **Fails, and why it goes in with them**
@@ -48,6 +50,9 @@ The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/men
 - `ultra-loss` "killed in the menu's warm-up" and "put away right after Ultra's warm-up": no "Started on Retro Low" note after the phone kills the page as
   Ultra loads; the saved mark is missing, or says the player left. Comes and goes: the first passed in 2 of 4 runs here. Known before this work (the Ultra fix's
   and Cops and Robbers' entries below: 2 of 3 failed on plain `pursuit-one`). No dead buttons; Ultra just starts again.
+- Not from this work: the same failures, with the same numbers, on v98 (3bd8847a) without it. `scarlatta` hands in the rim (23.82 mm) and the splasher in the
+  cabin (14.2 mm); `venues-trips` heap 109 to 270 MB over three Diamond Boulevard trips, and "Drive on stays in the bay" (reverse 191.9 m);
+  `onfoot-social` the party guest at Vega & Vinnie's.
 - One run of `app-build` on an earlier build did not show the results after an ad-continued chase. It passed twice since; the cause was not found.
 
 Pictures: `control/ui/neon-2026-12-22/`.
@@ -55,7 +60,7 @@ Pictures: `control/ui/neon-2026-12-22/`.
 **Checks that were changed, because the menu changed**
 - `ultra-loss.mjs`: the freeway is not drawn under the menu's picture, so the check lifts the cover for one frame to read it, and asks for the street
   picture too. `menu-cars-hd.mjs`: the garage's own order; its memory case expects `hero === 'phone'`. `showcase.mjs`: the way out is the tab bar.
-  `regression.mjs`: Settings' own Done; the errand helper; the arc read at 420 mph, not 350.
+  `regression.mjs`: Settings' own Done; the menu uncovered for the one frame the reflection check measures; the errand helper; the arc read at 420 mph, not 350.
 - `menu-cars-hd.mjs` also: the car's place is taken from the cropped picture, the reference is laid where the picture is, and the words over it are hidden
   while it measures. No limit changed. `--bad=blur|small` makes a bad build on purpose: all four parts fail on it.
 - `turn-phone.mjs`, `ultra-loss.mjs`: a blank page first, as the regression suite does (Chromium can lose what the first page saves).
