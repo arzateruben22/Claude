@@ -74,8 +74,8 @@ export function makeRoof(d: RoofDeps) {
     const b = new Batch(1); b.panel(SCREEN.x, SCREEN.foot + SCREEN.h / 2, SCREEN.z - 0.01, SCREEN.w, SCREEN.h, 0, -1, { u0: 0, v0: 0, u1: 1, v1: 1 });
     panel = b.mesh(new THREE.MeshBasicMaterial({ map: screen.texture, toneMapped: false }), 'roof-screen', { receive: false }); channel = 0;
     group.add(panel); own.push(panel.geometry, panel.material as THREE.Material); yield;
-    if (bar) { bar.build(); yield; }
-    if (d.warm) for (const o of [...group.children]) { d.warm(o); yield; }
+    if (bar) { bar.build(); yield; if (d.warm) for (const m of [...d.bar!.make('yuzu').children]) { d.warm(m); yield; } }   // (and a cup, which every drink shares its materials with)
+    if (d.warm) for (const o of group.children.flatMap((o) => (o.children.length && !(o as THREE.Mesh).isMesh && o !== bar?.person?.group ? [...o.children] : [o]))) { d.warm(o); yield; }   // (one a frame)
     built = q;
   }
   const drop = () => {

@@ -9,12 +9,12 @@ const ALONE = 30;
 export function drawAhead(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, o: THREE.Object3D, samples = 0) {
   if (r.getContext().isContextLost()) return;
   const eye = camera.clone(false), was = r.getRenderTarget(), px = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples }), S = r.shadowMap, keep = [S.autoUpdate, S.needsUpdate, r.info.autoReset, scene.matrixWorldAutoUpdate, r.autoClear] as const, bg = scene.background;
-  const masks: [THREE.Object3D, number][] = [], shown: THREE.Object3D[] = [], culled: THREE.Object3D[] = [], hung = o.parent === null; eye.layers.set(ALONE);
-  if (hung) scene.add(o); for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) { shown.push(p); p.visible = true; }
+  const masks: [THREE.Object3D, number][] = [], shown: THREE.Object3D[] = [], culled: THREE.Object3D[] = []; let top = o; while (top.parent) top = top.parent; const hung = top !== scene; eye.layers.set(ALONE);
+  if (hung) scene.add(top); for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) { shown.push(p); p.visible = true; }
   scene.traverse((k) => { if ((k as THREE.Light).isLight) { masks.push([k, k.layers.mask]); k.layers.enable(ALONE); } });
   // (what it holds stays hidden if it hides it: a body's other detail is not made before it is wanted)
   o.traverseVisible((k) => { masks.push([k, k.layers.mask]); k.layers.enable(ALONE); if (k.frustumCulled) { culled.push(k); k.frustumCulled = false; } }); o.updateWorldMatrix(true, true);
   try { S.autoUpdate = S.needsUpdate = false; r.info.autoReset = false; scene.matrixWorldAutoUpdate = false; scene.background = null; r.autoClear = true; r.setRenderTarget(px); r.render(scene, eye); }
   catch (e) { console.warn('drawn ahead: left to its first frame', e); }
-  finally { [S.autoUpdate, S.needsUpdate, r.info.autoReset, scene.matrixWorldAutoUpdate, r.autoClear] = keep; scene.background = bg; for (const [k, m] of masks) k.layers.mask = m; for (const k of culled) k.frustumCulled = true; for (const k of shown) k.visible = false; if (hung) scene.remove(o); r.setRenderTarget(was); px.dispose(); }
+  finally { [S.autoUpdate, S.needsUpdate, r.info.autoReset, scene.matrixWorldAutoUpdate, r.autoClear] = keep; scene.background = bg; for (const [k, m] of masks) k.layers.mask = m; for (const k of culled) k.frustumCulled = true; for (const k of shown) k.visible = false; if (hung) scene.remove(top); r.setRenderTarget(was); px.dispose(); }
 }
