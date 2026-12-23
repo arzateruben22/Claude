@@ -11,7 +11,7 @@ import { MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import * as THREE from 'three';
 
 export const NEON = {
-  cyan: 0x00e5ff, magenta: 0xff2bd6, purple: 0x9a4dff, amber: 0xffa733, mint: 0x5cf2d0, ice: 0x8bd6ff, red: 0xff3044,
+  cyan: 0x00e5ff, magenta: 0xff2bd6, purple: 0x9a4dff, amber: 0xffa733, mint: 0x1cecb8, ice: 0x3fb6ff, red: 0xff3044,
 } as const;
 
 // Kinds of cell on the atlas: a fascia (256 x 64), a blade (64 x 256, letters stacked), a board (256 x 128).
@@ -452,8 +452,16 @@ export class NeonSigns {
           }
           // letters as coloured paint on the dark panel by day; the tube, its core and its halo from dusk
           signPaint = mix(panel + frame * frameCol * 0.45, tubeCol * 0.95, fill);
+          // (pass 4, step 4) by day the face is print, not a dark box: one in three white on its colour, one in three its
+          // colour on ivory, one in three its colour on a deep ground; a hologram stays glass. Retro prints the first two.
+          float dayFace = (1. - signDuskK) * step(fmt, 1.5), pk = fract(vSignAnim.y * 7.13 + cA.r * 3.1 + cB.b * 5.7);
+          float lumA = dot(cA, vec3(0.2126, 0.7152, 0.0722));
+          vec3 ink = cA * min(1., 0.24 / max(lumA, 0.05)), ground_ = pk < 0.40 ? ink : pk < 0.72 ? vec3(0.80, 0.76, 0.67) : ink * 0.16 + 0.012;
+          vec3 type_ = pk < 0.40 ? vec3(0.95, 0.93, 0.88) : pk < 0.72 ? ink * 0.62 : mix(cA, vec3(1.), 0.12);
+          vec3 print_ = mix(mix(ground_, type_, frame * 0.8) * (0.90 + 0.16 * cuv.y), type_, fill);
+          signPaint = mix(signPaint, print_, dayFace);
           diffuseColor.rgb *= signPaint;
-          signLight += tubeCol * (fill * 1.9 + halo * (0.55 + 0.35 * signDuskK)) * signOn + vec3(1.) * hot * 1.1 * signOn
+          signLight += tubeCol * (fill * 1.9 + halo * (0.55 + 0.35 * signDuskK)) * signOn + mix(vec3(1.), tubeCol, 0.5) * hot * 0.95 * signOn
             + frame * frameCol * frameK + inner * tubeCol * 0.035;
         }
         // Retro: after dark the panel is the dark the letters glow on, not a surface the night ambient lights up.
@@ -462,9 +470,11 @@ export class NeonSigns {
         // a third); the light from dusk. Retro's tone map turns anything brighter to white: flat, saturated letters.
         float signDay = fmt > 2.5 ? 0.35 : 0.05;
         if (signRetro > 0.5) totalEmissiveRadiance += (fmt > 2.5 ? signLight * 0.5 : tubeCol * (fill * signOn + frame * 0.5) * 0.55) * max(signDay, signDuskK);
-        else totalEmissiveRadiance += signLight * max(signDay, signDuskK);`);
+        else totalEmissiveRadiance += signLight * max(fmt > 2.5 ? 0.6 : fmt > 1.5 ? 0.35 : signDay, signDuskK);
+        // (a printed face is a lightbox: a little of its own light by day too)
+        if (fmt < 1.5) totalEmissiveRadiance += diffuseColor.rgb * 0.30 * (1. - signDuskK);`);
     };
-    mat.customProgramCacheKey = () => 'anaheim-neon-signs-3';
+    mat.customProgramCacheKey = () => 'anaheim-neon-signs-4';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     this.mesh.frustumCulled = false;
     this.mesh.name = 'anaheim-neon-signs';

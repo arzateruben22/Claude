@@ -26,7 +26,7 @@ export const crownOf = (T:number) => { const half = T * 0.27, mid = T - half; re
 
 // ------------------------------------------------------------------------------------------------ the signs' palette
 // (the seven neon colours of Neon.ts and a warm white; the people's records use the same codes)
-export const SIGN_HEX = [0x00e5ff, 0xff2bd6, 0x9a4dff, 0xffa733, 0x5cf2d0, 0x8bd6ff, 0xff3044, 0xffe2b8];
+export const SIGN_HEX = [0x00e5ff, 0xff2bd6, 0x9a4dff, 0xffa733, 0x1cecb8, 0x3fb6ff, 0xff3044, 0xffe2b8];
 export const signIndex = (hex:number) => {
   const i = SIGN_HEX.indexOf(hex);
   if (i >= 0) return i;
