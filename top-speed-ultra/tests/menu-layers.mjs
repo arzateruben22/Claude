@@ -4,7 +4,7 @@
 //   node tests/menu-layers.mjs <game.html> <pictures dir> <390x844|844x390> [ultra,store,homes,founder,hud,end]
 import { chromium } from 'playwright'; import { pathToFileURL } from 'node:url'; import { mkdirSync } from 'node:fs';
 const [file, out, size, part = 'all'] = process.argv.slice(2), [w, h] = size.split('x').map(Number); mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0; const say = (ok, n, t = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', n, t); };
 const at = '2026-12-22T00:00:00.000Z', row = (entitlement, sku) => ({ entitlement, sku, granted_at: at });
 async function boot(disk = {}, search = '?ultra=locked') {
@@ -36,7 +36,7 @@ const graphics = async (p) => { await p.locator('button[aria-label="Settings"]:v
 await run('ultra', async () => { const { ctx, p } = await boot({ 'tsu.bench': bench }); await graphics(p); await audit(p, '.panel.settings', 'Settings with Ultra locked');
   await p.locator('.seg[data-ultra="locked"] button').nth(1).click(); await audit(p, '.ultra-ov', 'the Ultra sheet');
   await p.locator('.u-restore').click(); await p.waitForTimeout(600); await audit(p, '.ultra-ov', 'Ultra sheet, restore: the age question'); 
-  const sheet = p.locator('.u-sheet'); if (await sheet.locator('select').count()) { await sheet.locator('select').selectOption('6'); await sheet.locator('input').first().fill('1990'); await sheet.getByRole('button', { name: 'Continue' }).click(); await audit(p, '.ultra-ov', 'Ultra sheet, restore: sign in'); }
+  const sheet = p.locator('.u-sheet'); if (await sheet.locator('select').count()) { await sheet.locator('select').selectOption('6'); await sheet.locator('input[inputmode=numeric]').fill('1990'); await sheet.getByRole('button', { name: 'Continue' }).click(); await audit(p, '.ultra-ov', 'Ultra sheet, restore: sign in'); }
   await sheet.getByRole('button', { name: /^Buy Ultra/ }).click(); await audit(p, '.store-sheet', 'Ultra checkout from its sheet');
   await p.keyboard.press('Escape'); await gone(p, '.store-sheet', 'checkout, Escape', '.u-sheet');
   await p.goBack(); await gone(p, '.u-sheet', 'the Ultra sheet, the phone\'s Back', '.panel.settings'); await p.locator('.seg[data-ultra="locked"] button').nth(1).click(); await p.locator('.u-sheet').waitFor();
@@ -44,7 +44,7 @@ await run('ultra', async () => { const { ctx, p } = await boot({ 'tsu.bench': be
 await run('store', async () => { const { ctx, p } = await boot({ 'tsu.bench': bench }); await more(p); await p.getByRole('button', { name: 'Store', exact: true }).click(); await audit(p, '.overlay.store', 'the Store');
   await p.evaluate(() => window.__store.open('hypercar-founder')); await audit(p, '.store-sheet', 'checkout: the age question'); const c = p.locator('.store-sheet');
   await c.locator('select').first().selectOption('6'); await c.locator('input[inputmode=numeric]').first().fill('2010'); await c.getByRole('button', { name: 'Continue' }).click(); await audit(p, '.store-sheet', 'checkout: sign in');
-  await c.locator('input[type=email]').fill('test@example.com'); await c.getByRole('button', { name: /sign-in link/ }).click(); await audit(p, '.store-sheet', 'checkout: card and a parent says yes');
+  await c.locator('input[type=email]').fill('test@example.com'); await c.getByRole('button', { name: /sign-in link/ }).click(); await c.getByRole('checkbox').first().waitFor(); await audit(p, '.store-sheet', 'checkout: card and a parent says yes');
   await c.getByRole('button', { name: 'Cancel' }).last().click(); await gone(p, '.store-sheet', 'the checkout', '.overlay.store');
   for (const [n, f] of [['Escape', () => p.keyboard.press('Escape')], ['the phone\'s Back', () => p.goBack()]]) { await p.evaluate(() => window.__store.open('hypercar-founder')); await c.waitFor(); await f(); await gone(p, '.store-sheet', `the checkout, ${n}`, '.overlay.store'); }
   const u = p.locator('.store-ultra button').first(); if (await u.count()) { const t = await u.innerText(); await u.click(); await audit(p, '.ultra-ov, .store-sheet', `from the Store's Ultra card (${t.trim()})`); }
@@ -54,7 +54,7 @@ await run('homes', async () => { const { ctx, p } = await boot(); await more(p);
   await p.keyboard.press('Escape'); await gone(p, '.homes-page', 'Homes', '.mp-more'); await ctx.close(); });
 await run('founder', async () => { const uid = 'test-founder'; const { ctx, p } = await boot({ 'ocu.store.owned': { [uid]: { items: ['car-oc-hyper', 'plaque-founder-edition', 'paint-oc-founder-silver', 'graphics-ultra'].map((e) => row(e, 'hypercar-founder')), at: 1 } }, 'ocu.store.age': { ok13: true }, 'ocu.store.session': { userId: uid, email: 'test@example.com', test: true, since: 1 } }, '?ultra=locked&owner=0');
   await p.locator('button[aria-label="Settings"]:visible').first().click(); const t = p.locator('.s-tab:has-text("Graphics"):visible'); if (await t.count()) await t.click(); const sw = p.getByRole('switch', { name: 'Founder flames' }); say(await sw.count() === 1, 'the Founder flames toggle is there');
-  await sw.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${out}/founder-flames-${size}.png` }); await audit(p, '.panel.settings', 'Settings with Founder flames'); const a = await sw.getAttribute('aria-checked'); await sw.click(); await p.waitForTimeout(200); say(await sw.getAttribute('aria-checked') !== a && await p.evaluate(() => JSON.parse(localStorage['tsu.settings']).founderFlames) === (a !== 'true'), 'Founder flames switches and is kept'); await ctx.close(); });
+  await sw.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${out}/founder-flames-${size}.png` }); await audit(p, '.panel.settings', 'Settings with Founder flames'); const a = await sw.isChecked(); await sw.click(); await p.waitForTimeout(200); say(await sw.isChecked() !== a && await p.evaluate(() => JSON.parse(localStorage['tsu.settings']).founderFlames) === !a, 'Founder flames switches and is kept'); await ctx.close(); });
 // the driving HUD with its new lines, all at once
 const hud = async (p, name) => { await p.waitForTimeout(700); const r = await p.evaluate(() => { const box = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 2).map((e) => { const q = e.getBoundingClientRect(); return [s, q.left, q.top, q.right, q.bottom]; });
     const all = ['.heat-radio', '.heat-haz', '.ultra-end', '.hud-heat', '.hud-plate', '.hud-rear', '.hud-map', '.hud-floor[data-under]', '.pc-dock', '.hud-card', '.pedal', '.nx-steer', '.touch button', '.tbtn', '.hud-ability', '.hud-bests', '.notices > *'].flatMap(box), bad = [];
