@@ -63,7 +63,7 @@ if (only.includes('plan')) {
   };
   const walk = (s, x, z) => { assert(s.p.goTo(x, z), `no way to ${x}, ${z} from ${s.p.x.toFixed(1)}, ${s.p.z.toFixed(1)} on ${s.h.id}`); s.until(() => !s.p.path); assert(Math.hypot(s.p.x - x, s.p.z - z) < 0.6, `stopped at ${s.p.x.toFixed(1)}, ${s.p.z.toFixed(1)} on the way to ${x}, ${z}: ${s.p.lastGaveUp?.by}`); };
   await check('roof: with the key, lobby to roof by lift within 9 s, out on the deck, never moved, never a jump', () => {
-    const s = withRoof(), { p, h } = s; h.put('L', -4.6, -99.1); s.until(() => h.lift.open === 1); walk(s, -4.6, -96.7); s.dy = 0; assert(h.press('R')); const ride = s.until(() => h.id === 'R' && h.lift.open === 1, 12); assert(ride <= 9, `${ride.toFixed(1)} s`); assert(Math.abs(p.y - 17.6) < 1e-6, `on ${p.y}`);
+    const s = withRoof(), { p, h } = s; h.put('L', -4.6, -99.1); s.until(() => h.lift.open === 1); walk(s, -4.6, -96.7); s.dy = 0; assert(h.press('R')); const ride = s.until(() => h.id === 'R' && h.lift.open === 1, 12); assert(h.trip.open && Math.abs(h.trip.s - ride) < 0.05, `its own count ${h.trip.s}`); assert(ride <= 9, `${ride.toFixed(1)} s`); assert(Math.abs(p.y - 17.6) < 1e-6, `on ${p.y}`);
     walk(s, -4.6, -101); assert.equal(p.room.head, Infinity); assert(s.dy < 0.075, `a step of ${s.dy.toFixed(3)} m`); assert.equal(p.rescues, 0); return `${ride.toFixed(1)} s from the button to open doors`;
   });
   await check('roof: down the pool steps, along the pool, out by the shelf, up to the Overlook: every height where it should be', () => {
@@ -216,8 +216,8 @@ async function roofJourney(page) {
   const press = async (label) => { await page.locator('#act.on, #act2.on').filter({ hasText: new RegExp(`^${label}$`) }).click(); };
   await go('to the pavement', -20, -86.4); await page.waitForFunction(() => window.__onfoot.schefller().built); await go('in through the doors', -20, -92.6); await go('to the lift', -4.6, -99.1);
   await say('the doors open'); await page.waitForFunction(() => window.__onfoot.schefller().lift.open === 1); await go('into the cab', -4.6, -96.7);
-  await say('the ride to the roof'); const t0 = await O(() => window.__onfoot.schefller().clock); assert.equal(await page.locator('#liftPanel button[data-level="R"]').getAttribute('aria-label'), 'The rooftop'); await page.locator('#liftPanel button[data-level="R"]').click();
-  await page.waitForFunction(() => { const s = window.__onfoot.schefller(); return s.id === 'R' && s.lift.open === 1; }, null, { polling: 'raf' }); const ride = (await S()).clock - t0; assert(ride <= 9, `${ride.toFixed(1)} s from the button to open doors`);
+  await say('the ride to the roof'); assert.equal(await page.locator('#liftPanel button[data-level="R"]').getAttribute('aria-label'), 'The rooftop'); await page.locator('#liftPanel button[data-level="R"]').click();
+  await page.waitForFunction(() => { const s = window.__onfoot.schefller(); return s.id === 'R' && s.lift.open === 1; }, null, { polling: 'raf' }); const ride = (await S()).ride.s; assert(ride <= 9, `${ride.toFixed(1)} s from the button to open doors`);
   await go('out on the deck', -4.6, -101); await shot(page, 'roof-1-out'); let s = await S(); assert(s.state === 'roof' && Math.abs(s.y - 17.6) < 0.02, JSON.stringify([s.state, s.y]));
   await go('into the pool', -16, -112); s = await S(); assert(Math.abs(s.y - 16.4) < 0.1, `in the pool at ${s.y}`); await shot(page, 'roof-2-pool'); await go('along the pool and out by the shelf', -21.2, -128);
   await say('the bar'); const at = await O(() => window.__onfoot.schefllerTest.bar()); await go('to the bar', at.x, at.z); await press('Order'); assert((await O(() => window.__onfoot.sheet())).open); await shot(page, 'roof-3-sheet'); await page.locator('#menuItems button').first().click();

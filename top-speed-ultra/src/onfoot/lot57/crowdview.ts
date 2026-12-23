@@ -171,7 +171,7 @@ function blobTexture() {
  */
 // (P1d) and a rim: light wrapping round the body's edge as seen from the camera (the sky's by day, the string lights'
 // after dark: mats.ts RIM), so people stand out of the lit yard rather than sit flat in it
-function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
+export function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
   const before = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);

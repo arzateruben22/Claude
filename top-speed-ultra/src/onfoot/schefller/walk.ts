@@ -206,6 +206,7 @@ export class House {
     if (!within && atDoor < 1.7 && L.mode === 'idle') { this.stayed = 0; if (L.at !== id || L.open < 1) L.send(id); }
     else if (!within && L.mode === 'idle' && L.open > 0) { this.stayed += STEP; if (this.stayed > (L.at === id && atDoor < 4 ? LIFT.dwell : 0.5)) { this.stayed = 0; L.shut(); } } else this.stayed = 0;
     const off = L.step(STEP, L.at === id && doorway, L.to !== null && !(this.levels.get(L.to)?.ready?.() ?? true)); if (off && within) this.goLevel(off);
+    const T = this.trip; if (T && !T.open) { T.s += STEP; T.open = L.at === T.to && L.mode !== 'moving' && L.open === 1; }
     if (++this.asked > 60) this.ask();
     this.arrange();
     // on the roof, the heads of the lift and the stairs are rooms and the deck is not
@@ -232,7 +233,9 @@ export class House {
   private guide(p: P2[] | null) { this.guiding = this.you.path; return p; }
   toCar() { if (!this.cur) return false; if (this.you.seat) this.you.stand(true); this.errand = 'car'; this.you.path = null; return true; }
   /** press a storey in the cab */
-  press(id: LevelId) { const l = this.levels.get(id); return !!l && (id === 'R' ? this.ask() : l.open()) === null && this.inLift && this.lift.mode !== 'moving' && id !== this.id ? this.lift.send(id) : false; }
+  press(id: LevelId) { const l = this.levels.get(id); return !!l && (id === 'R' ? this.ask() : l.open()) === null && this.inLift && this.lift.mode !== 'moving' && id !== this.id && this.lift.send(id) ? !!(this.trip = { to: id, s: 0, open: false }) : false; }
+  /** the last ride: seconds of fixed steps from the button to doors wide open, any wait for the deck included */
+  trip: { to: LevelId; s: number; open: boolean } | null = null;
   /** walk up (1) or down (-1) a storey by the stair you are at */
   climb(d: 1 | -1): P2[] | null {
     const w = this.stairHere; if (!w || !this.cur) return null; const s = w.stair, { x, z } = this.you, inside = inStair(s, x, z), deep = inside && stairIn(s, z) > s.entry - 0.1, side = w.side; const P = (a: number, e: number) => stairAt(s, a, e), low = 0.62, far = s.entry + s.run + 0.65, out = P(0, -0.7);

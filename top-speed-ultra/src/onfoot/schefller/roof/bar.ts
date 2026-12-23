@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { Hud } from '../../lot57/hud';
 import type { Player } from '../../lot57/player';
+import { withFill } from '../../lot57/crowdview';
 import { itemName, type Counter, type ItemId } from '../../lot57/items';
 import { buildPerson, type Person } from '../../people';
 import { staffPerson } from '../../cast';
@@ -13,6 +14,8 @@ import { ROOF_BAR as B } from './plan';
 export interface BarDeps {
   hud: Hud; player: Player; people: () => 'phone' | 'high';
   /** a copy of an item; put one in your hand; movement on or off while the sheet is up */
+  /** 0 by day .. 1 after dark */
+  dark: () => number;
   make: (id: ItemId) => THREE.Object3D; hold: (id: ItemId) => void; input: (on: boolean) => void;
 }
 export const BARTENDER = 'Paz';
@@ -32,11 +35,12 @@ const S = B.staff;
 
 export class RoofBar {
   person: Person | null = null; order: { stage: 'choosing' | 'making' | 'ready'; item: ItemId | null; t: number; dur: number; z: number; cup: THREE.Object3D | null } | null = null;
-  served = 0; private x = S.x; private z = S.z; private turn = S.face; private sayT = 0; private back: [Hud['onOrderPick'], Hud['onOrderClose']] | null = null; private step = -1; private note: (() => void) | null = null; private v = new THREE.Vector3();
+  served = 0; private x = S.x; private z = S.z; private turn = S.face; private sayT = 0; private back: [Hud['onOrderPick'], Hud['onOrderClose']] | null = null; private step = -1; private note: (() => void) | null = null; private v = new THREE.Vector3(); private fill = { value: new THREE.Color(0, 0, 0) };
   constructor(private d: BarDeps, private group: THREE.Group) {}
   build() {
     const p = this.person = buildPerson({ ...staffPerson(5160, 2, { kind: 'tee', color: 0xf3efe6, accent: 0xc21550, trousers: 0x22252a }), quality: this.d.people(), lod: 1 });
     p.group.name = 'roof-bartender'; p.group.position.set(this.x, 0, this.z); p.group.rotation.y = this.turn; p.group.userData.floor = ROOF_Y; p.play('idle'); this.group.add(p.group);
+    const seen = new Set<THREE.Material>(); p.group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); withFill(m, this.fill); } });
   }
   /** what the buttons offer: your order when it waits in reach, else to order, standing at the counter or sat at it */
   offer(): 'Pick up' | 'Order' | null {
@@ -64,6 +68,7 @@ export class RoofBar {
   cancel() { const o = this.order; if (!o) return; if (o.stage === 'choosing') this.shut(true); else this.d.hud.status(null); o.cup?.removeFromParent(); this.order = null; }
   update(dt: number) {
     const p = this.person, o = this.order, you = this.d.player; if (!p) return; this.sayT -= dt;
+    const lamp = 0.42 * this.d.dark(); this.fill.value.setRGB(lamp, 0.74 * lamp, 0.48 * lamp);   // (the pergola's lamps on whoever is under them, after dark: as the street's people)
     const busy = o?.stage === 'making' && o.t < o.dur - 1.1, tx = busy ? S.workX : S.x, tz = o ? o.z : S.z, dx = tx - this.x, dz = tz - this.z, d = Math.hypot(dx, dz), go = d > 0.06, k = Math.min(1, (1.3 * dt) / Math.max(d, 1e-6));
     if (go) { this.x += dx * k; this.z += dz * k; } const want = go && d > 0.3 ? Math.atan2(dx, dz) : busy ? S.workFace : S.face, turn = Math.atan2(Math.sin(want - this.turn), Math.cos(want - this.turn)); this.turn += turn * Math.min(1, dt * 7);
     p.group.position.set(this.x, 0, this.z); p.group.rotation.y = this.turn; p.play(go && d > 0.3 ? 'walk' : this.sayT > 0 ? 'talk' : 'idle');
