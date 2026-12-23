@@ -1,5 +1,28 @@
 # Project OC: progress log
 
+## 2026-12-23, 11:20 AM PT: realistic hands for Luna and Chad on foot (branch claude/luna-2026-12-22, not live)
+
+Owner: "let's just give her more realistic hands like we had in the first versions, and apply that to Chad as well too"; "add multiple
+diamond and gold rings to Lunas fingers and Chad with a diamond watch". Everybody else keeps the blocky hands.
+
+- One sculpted hand, 15 finger bones each side, shaped per character (`src/onfoot/blocky/figure-hands.ts`, `grip.ts`; baked by
+  `tools/figure-hands/`). Luna: seven rings, no two alike. Chad: his diamond watch on bare wrist. Gloves cover the rings.
+- Chad's hands rest on his thighs when he sits. Luna's menu portrait drawn again with the new hands.
+- Repaired: walking into The Schefller as Luna stopped the page (`keepFaces` was handed a face that is not on the sheet).
+- PASS: tsc; hands-figure; wardrobe (Luna 183 looks, at most 89,234 / 13,992 / 2,498 triangles); luna-figure; chad-look 23 of 23;
+  chad-fans core 26 of 26; luna-cases 10 of 10; luna-menu; luna-game-shoot (both at Lot 57, Stoppage and The Schefller, by day; Luna at
+  Lot 57 at night on Ultra, Chad at Stoppage at night on Retro). 198 figures of everybody else compared with before: none differ.
+- Over the triangle limit, not covered by the test and no heavier than before: aurora classic top + boots 14,100 of 14,000 at level 1;
+  aurora muse top + boots 2,552 of 2,500 at level 2.
+- Phone memory (software model), Lot 57, before -> after: Retro Luna 132.2 -> 128.8 MB, Chad 129.3 -> 144.5; Ultra Luna 243.9 -> 245.2,
+  Chad 239.7 -> 257. The "before" page is older than other work too. Chad's rise is the whole face sheet he keeps since 4736ef0c7, not the
+  hands: the same new page with only that line off reads 127.8 (141.8 with it) on Retro. Not tried on Ultra.
+- phone-budget on Retro, Pursuit, before -> after: graphics 93.5 -> 93.9 MB, script heap 177 -> 186 MB, no page errors.
+- Drawing time on foot at Stoppage, Retro, software, five readings each way (median): Luna 303 -> 298 ms, Chad 344 -> 328; within the scatter.
+- NOT MEASURED: tests/cast-perf.mjs. It waits for a menu button called exactly "Drive" and stops there on the old page as well as the new.
+- With the Santa Ana set Chad has no watch: that coat has always taken it off, and its gloves cover the wrist.
+- iPhone speed is unmeasured. Pictures: `control/onfoot/hands-2026-12-23/foot/`.
+
 ## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
 
 Code 0b9de9c13 (main 1798030137-f0d3, Vega & Vinnie's direct 1798030139-28ae).
