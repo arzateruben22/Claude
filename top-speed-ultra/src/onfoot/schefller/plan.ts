@@ -83,7 +83,8 @@ export const inSignView = (x: number, z: number) => x > SIGN_VIEW.x0 && x < SIGN
  * before the sign leaves the screen the lines from both lanes, both ways, cross the kerb between these two x. The
  * drive plants no palm there at all (the lamp masts stay: they are slim).
  */
-export const SIGN_CLEAR = { x0: -84, x1: 58 };
+// (x1 was 58: the corner sign is read from 200 m, and from there the line from the lane crosses the kerb as far east as 104)
+export const SIGN_CLEAR = { x0: -84, x1: 104 };
 export const inSignClear = (x: number, z: number) => inSignView(x, z) && x > SIGN_CLEAR.x0 && x < SIGN_CLEAR.x1;
 
 /** the building's outline for colliders and for keeping trees and lamps off it */
