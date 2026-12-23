@@ -6587,7 +6587,9 @@ export class Game {
   }
   // the venue's page off (disposed: its renderer, people, listeners and hooks), the game's UI back
   private leaveFoot(stepping = false) {
-    if (!stepping) { this.crossing?.cancel(); this.crossing = null; }
+    // (a step cut short, by a lost page, a quit or a restart: nobody is left to ease the worn stones, the thinned shadow
+    // and the dark light strips back, and the stones ride on the car)
+    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }
