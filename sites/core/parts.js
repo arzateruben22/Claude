@@ -2874,7 +2874,7 @@
       now = answer;
       shown = next;
       if (!isSame && !part.panel) draw(focus);
-      if (!isSame) tell(part, "loaded", { purchase: answer.purchase });
+      if (!isSame) tell(part, "loaded", { purchase: answer.purchase, vouchers: answer.vouchers });
       again();
     }
 

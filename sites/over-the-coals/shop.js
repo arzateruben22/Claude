@@ -75,13 +75,6 @@
     },
     console: { accent: "#A3160F", ink: "#17120D", ground: "#FFF6E0", mark: null }, demoPin: "2468", live: null,
     // How to find the place, in words: one line for catering, one for the counter.
-    directions: ["Catering pickups use the red door on the alley side.", "The counter window faces Tanbark Ave."],
-    // Photos of a real shop go here as { src, w, h, alt }. A photo that is not set is not drawn, and its space is not kept.
-    //   grate   the grate full of tri-tip from the side, flame visible, 3:2. Above "How a job goes".
-    //   wheel   hands on the wheel, 4:5. Beside the drawing of the pit.
-    //   plate   one plate as served, from above, 1:1. Beside the counter.
-    //   event   the pit set up at an event before the guests arrive, 3:2.
-    //   crew    the crew working, 3:2.
-    photos: { grate: null, wheel: null, plate: null, event: null, crew: null }
+    directions: ["Catering pickups use the red door on the alley side.", "The counter window faces Tanbark Ave."]
   };
 })();

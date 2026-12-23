@@ -436,7 +436,7 @@ void main(){
       if (tried || !Kit) return;
       tried = true;
       size = measure();
-      const small = size.s * (root.devicePixelRatio || 1) < 0.95 ? "-s" : "", plate = size.em * (root.devicePixelRatio || 1) < 520 ? "-s" : "";
+      const small = size.s * (root.devicePixelRatio || 1) < 0.95 ? "-s" : "", plate = root.matchMedia("(max-width: 47.99em) and (max-resolution: 1.4dppx)").matches ? "-s" : "";   // the sheet the style sheet took
       Promise.all([picture("pit" + small), picture("fire" + small), picture("numbers" + plate)]).then(function (got) {
         parts = cut(got[0], got[1]);
         steel = got[2];

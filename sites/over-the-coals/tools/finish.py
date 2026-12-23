@@ -41,7 +41,7 @@ def front(path):
     """The front, as red as the page's red. Under its foot only the shade it throws on the ground."""
     a = exr(path, 'RGBA'); A = np.clip(a[..., 3:], 0, 1); c = a[..., :3] / np.maximum(A, 1e-4); h, w = A.shape[:2]; row = c.mean(1); face = np.where((row[:, 0] > .25) & (row[:, 0] > 6 * row[:, 2]) & (A.mean((1, 2)) > .98))[0]; y0, y1 = face[0], face[-1]; foot = np.where(A.mean((1, 2)) > .98)[0][-1] + 1; print('face from', y0, 'to', y1, 'foot', foot, 'of', h, w)
     mid = np.median(c[(y0 * 2 + y1) // 3:(y0 + 2 * y1) // 3], (0, 1)); want = lin([163 / 255, 22 / 255, 15 / 255]); y = np.arange(h)[:, None, None]; on = step(y0 - 1, y0 + 1, y) * step(y1 + 2, y1, y); gain = (want / mid) ** np.array([1., .8, .8]); c = c * (on * gain + (1 - on) * np.where(y < y0, 1.15, .95)); L = c.max(-1, keepdims=True); c = c * np.where(L < .5, L, .5 + .5 * (1 - np.exp(-(L - .5) / .5))) / np.maximum(L, 1e-6)
-    d = np.clip(y - foot + .5, 0, None); shade = (.66 * np.exp(-d / 7.) + .22 * step(h - foot - 2, 0, d)); under = (y >= foot).astype(float); out = np.concatenate([srgb(c) * (1 - under) + np.array([.17, .06, .02]) * under, np.broadcast_to(1 - under + under * shade, A.shape)], -1); save(out, 'front', 86, .6, 84, 90)
+    d = np.clip(y - foot + .5, 0, None); shade = (.66 * np.exp(-d / 7.) + .22 * step(h - foot - 2, 0, d)); under = (y >= foot).astype(float); out = np.concatenate([srgb(c) * (1 - under) + np.array([.17, .06, .02]) * under, np.broadcast_to(1 - under + under * shade, A.shape)], -1); save(out, 'front', 86, alpha=90)
 
 ROWS = ('01234', '56789')
 def numbers(folder):

@@ -100,6 +100,7 @@ h1:not([class]), .name { font-weight: 700; font-size: 1.0625rem; line-height: 1.
 .number { position: absolute; left: 0; bottom: -.064em; display: block; width: calc(100% + 10px); height: 1em; padding: 0; border: 0; margin-left: -.03em; background: none; font: inherit; font-kerning: none; line-height: 1em; letter-spacing: -.05em; color: inherit; appearance: none; caret-color: var(--red); }
 .digits { position: absolute; left: 0; bottom: -.075em; display: flex; margin-left: -.03em; pointer-events: none; white-space: nowrap; }
 .digits i { flex: none; display: block; width: calc(var(--w) * 1em); height: .8955em; margin: 0 calc((var(--on) - var(--w) + .02) * 1em) 0 -.07em; background: url(img/numbers.webp) calc(var(--x) * -1em) calc(var(--y) * -1em) / 4.9485em auto no-repeat; }
+@media (max-width: 47.99em) and (max-resolution: 1.4dppx) { .digits i { background-image: url(img/numbers-s.webp); } }   /* pit.js takes the same one */
 .has-steel .number { color: transparent; }
 html:not(.js) .digits { z-index: 1; }
 .has-steel .number::selection { background: none; color: transparent; }
@@ -111,6 +112,8 @@ html:not(.js) .digits { z-index: 1; }
 .people { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; min-height: 56px; align-items: start; }
 .word { font-weight: 700; font-size: 1.5rem; line-height: 1.625rem; }
 .word .unit { display: none; }
+.is-done .word .unit { display: inline; }
+.is-done .word .ask { display: none; }
 .people .link { grid-column: 1; justify-self: start; font-weight: 600; font-size: 1rem; padding: 2px 0 18px; margin-bottom: -18px; }
 .limit { grid-column: 1; font-weight: 600; font-size: .9375rem; line-height: 1.125rem; margin-bottom: -14px; min-height: 44px; }
 .limit a { text-underline-offset: 3px; }
@@ -573,7 +576,6 @@ address { margin-top: 14px; font-weight: 700; font-size: 1.375rem; line-height: 
 
   .job { margin-top: 84px; }
   .job h2 { font-size: 2.75rem; line-height: 3rem; }
-  .days { border-top-width: 20px; }
   .days li { grid-template-columns: 8.4em 1fr; padding: 18px 0; }
   .days h3 { font-size: 1.1875rem; line-height: 1.8125rem; }
 
@@ -598,6 +600,7 @@ address { margin-top: 14px; font-weight: 700; font-size: 1.375rem; line-height: 
 /* ---- the same pit on the pages behind a link: people stand behind it in steel, money is painted on it */
 
 .band .side { margin-top: 14px; }
+.band .word::first-letter { text-transform: uppercase; }   /* it stands over the number here, and after it on a wide page */
 .band .side .get { display: block; margin-top: 4px; }
 .band .count { margin-top: 10px; }
 .band .fire.is-bare { padding: 0; min-height: calc(var(--s) * 236); }
@@ -613,6 +616,7 @@ address { margin-top: 14px; font-weight: 700; font-size: 1.375rem; line-height: 
   .band { --n: min(320px, 24cqw); --n3: min(230px, 17cqw); }
   .band .food { min-height: 0; }
   .band .side { margin-top: 0; }
+  .band .word::first-letter { text-transform: none; }
   .band .price { font-size: 168px; }
   .band .fire:not(.is-bare) { grid-template-columns: auto 1fr; align-items: end; }
   .band .fire .price { grid-row: 1 / span 2; }

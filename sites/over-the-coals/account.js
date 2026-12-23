@@ -19,7 +19,7 @@
     const job = Food.jobOf(booking);
     if (!job) return Food.band({});
     const food = Food.amount(shop, job);
-    Food.band(["cancelled", "expired"].includes(booking.status) ? {} : { big: job.people, word: "people", lines: Food.lines(shop, job), roasts: food.roasts });
+    Food.band(["cancelled", "expired"].includes(booking.status) ? { roasts: 0 } : { big: job.people, word: "people", lines: Food.lines(shop, job), roasts: food.roasts });
     const file = place.querySelector("a[download$='.ics']");
     if (file) file.href = Food.calendar(core, shop, booking);
     if (wantsChange && !isOpened) openChange();
@@ -33,14 +33,16 @@
   }
 
   function onOrder(order) {
-    if (["cancelled", "expired"].includes(order.status)) return Food.band({});
+    if (["cancelled", "expired"].includes(order.status)) return Food.band({ roasts: 0 });   // nothing on the grate
     const lines = order.lines.map(function (line) { return line.qty + " " + line.name; });
-    Food.band({ big: order.number, word: "is your order number", lines: lines.length > 4 ? lines.slice(0, 3).concat(plural(lines.length - 3, "more thing", "more things")) : lines });
+    Food.band({ big: order.number, word: "your order number", lines: lines.length > 4 ? lines.slice(0, 3).concat(plural(lines.length - 3, "more thing", "more things")) : lines });
   }
 
-  function onPurchase(bought) {
-    const cents = (bought.detail || {}).amountCents;
-    Food.band(bought.kind === "gift" && cents && bought.status === "paid" ? { big: core.money(cents), word: "to spend here", lines: [GOOD_FOR] } : {});
+  function onPurchase(bought, cards) {
+    const cents = (bought.detail || {}).amountCents, card = (cards || [])[0];
+    if (bought.kind !== "gift" || !cents || bought.status !== "paid") return Food.band({});
+    const left = card && typeof card.balanceCents === "number" ? card.balanceCents : cents;
+    Food.band(left ? { big: core.money(left), word: left < cents ? "left to spend here" : "to spend here", lines: [GOOD_FOR] } : { big: core.money(cents), word: "all of it spent" });
   }
 
   function told(what, detail) {
@@ -49,7 +51,7 @@
     if (what === "paid") return Food.word("is paid");
     if (what !== "loaded") return;
     if (detail.booking) return onBooking(detail.booking);
-    if (detail.purchase) return onPurchase(detail.purchase);
+    if (detail.purchase) return onPurchase(detail.purchase, detail.vouchers);
     if (detail.payment) return Food.band({ big: core.money(detail.payment.amountCents), word: detail.payment.status === "succeeded" ? "is paid" : "to pay" });
     if (detail.account) return onAccount(detail.account);
     const worth = place.querySelector(".c-gift__worth");
