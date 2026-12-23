@@ -16,7 +16,9 @@ Live: v104 (neon Anaheim v102, Autopilot and gems v103, car doors v104). `claude
 not yet joined with neon); the loop track's pictures (`claude/pursuit-show-2026-12-22`, also needs its Ultra hitch measured and a review);
 whether Autopilot's points count toward the best score (they do now).
 **Small fixes next:** the GT's door against a close car, the Rovente's chase camera on Drive on, the door card after a graphics
-change on foot, V&V's dark hedge on Ultra, anaheim-neon's LED board held still, shaded shop fronts by day on Lincoln and Ball.
+change on foot, anaheim-neon's LED board held still, the Rossini GT's swap picture at V&V on Ultra (10 against 9, also in v104).
+**Ready to merge:** V&V's hedge and lot and the shaded shop fronts by day (`claude/better-clothes-2026-12-22`, code 34fa86670). Left from
+that pass: Disney Way and Chapman by day, V&V's dark pines.
 
 ## Neon Anaheim: joined and tested · December 23, 2026 · `claude/neon-anaheim-2026-12-22`
 
