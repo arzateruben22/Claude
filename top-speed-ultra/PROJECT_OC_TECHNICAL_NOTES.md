@@ -404,8 +404,8 @@ High and Ultra by day only. Retro Low keeps its own materials and sky, and after
     graphics check's rounds (`Game.seedDisplay`: any round faster than 0.9 of a cap's interval rules that cap out),
     so a device seen faster never probes, and one with a confirmed cap judges against it without a new probe.
   - The probe's cost: for about 2.5 s, once per device (then `tsu.display` remembers the answer), the whole ladder is
-    down: a shorter draw distance, smaller shadows, no AO, MSAA or bloom, and the floor resolution; scenery and traffic
-    change only for what is built or spawned in those seconds. A player on a capped display sees one such dip.
+    down: a shorter draw distance, smaller shadows, no AO, MSAA or bloom, and the floor resolution; scenery
+    changes only for what is built in those seconds. A player on a capped display sees one such dip.
   - Limit (until a GPU timer feeds `gpuMs`): a chip that holds 30 even with the whole ladder down is, to the probe, a
     cap; it keeps the preset in full at 30, which is what it would get anyway (nothing on the ladder made it
     faster). A device whose cap was confirmed and which later showed faster frames (Low Power Mode turned off, then
@@ -415,9 +415,13 @@ High and Ultra by day only. Retro Low keeps its own materials and sky, and after
     30 without walking the ladder (the frames were 30 either way).
 - **The ladder** (costliest first, smallest visible loss first; only the rungs the preset has): AO off → shadow map
   one size down (4096→2048, 2048→1024, 1024→512) → MSAA off (no FXAA: none) → bloom off → draw distance −20 % →
-  scenery density −25 % (tiles built from then on; nothing is rebuilt) → traffic one density step (Moderate and up,
-  never to None; never in Speed Survival, so its scores stay comparable) → render scale in 5 % steps. Up is the
-  reverse. With Moderate traffic or more: Ultra has 12 rungs, High 11, Medium 14, Low 13 (Low has no shadows or post).
+  scenery density −25 % (tiles built from then on; nothing is rebuilt) → render scale in 5 % steps. Up is the
+  reverse. Ultra has 11 rungs, High 10, Medium 13, Low 12 (Low has no shadows or post). There is no traffic step.
+- **The traffic is the same in every look** (2026-12-22, `Traffic.ts` `TRAFFIC_REACH`, 1,600 m): which cars are made, kept, thinned
+  or put in the road never depends on the preset, the draw distance or a step-down. It came from the draw distance before (855 m in
+  Retro Low, 2,280 m in Ultra), so the same drive met different cars. `Traffic.drawReach` is what the look draws of them. A car made
+  in the distance (1,152 m or more ahead) comes up to its size over 1.2 s of picture time. Checks: `tests/traffic-reach.mjs`
+  (Node), `tests/ultra-addon-page.mjs --only=trace` (the page).
 - **The floors** (`settings.ts GOV_FLOOR`): the render scale is a share of the preset's own resolution on this screen
   (its clamped pixel ratio), never under 0.75 on High and Ultra, 0.5 on Low and Medium, and never under 0.5 device
   pixels per CSS pixel. Retro keeps its own fixed picture (no ladder). Reduced motion isn't touched.

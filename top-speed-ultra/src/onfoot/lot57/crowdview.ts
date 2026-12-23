@@ -18,6 +18,7 @@ import type { Person, PersonOptions } from '../people';
 import { lodMaterial } from '../people/lod';
 import type { BuildDone, BuildJob } from './crowd-worker';
 import { RIM, RIM_GAIN } from './mats';
+import { guestMaterial } from '../blocky/guest-person';
 
 /** how the page starts a build worker (main.ts: its own script again); none, and the patio bodies are built here */
 let workerFactory: (() => Worker) | null = null;
@@ -98,13 +99,17 @@ class BuildPool {
   }
   /** nearest first: the page re-ranks the waiting jobs as you move */
   rank(f: (gen: number, id: number) => number) { for (const j of this.queue) this.prio.set(j.job, f(j.gen, j.id)); }
-  drop(gen: number) { this.queue = this.queue.filter((j) => j.gen !== gen); }
+  drop(gen: number) {
+    for (const j of this.queue) if (j.gen === gen) this.prio.delete(j.job);
+    this.queue = this.queue.filter((j) => j.gen !== gen);
+  }
   private kick() {
     for (let i = 0; i < this.workers.length; i++) {
       if (this.busy[i] || !this.queue.length) continue;
       let bi = 0;
       for (let k = 1; k < this.queue.length; k++) if ((this.prio.get(this.queue[k].job) ?? 0) < (this.prio.get(this.queue[bi].job) ?? 0)) bi = k;
       const job = this.queue.splice(bi, 1)[0];
+      this.prio.delete(job.job);
       this.busy[i] = true;
       this.workers[i].postMessage(job);
     }
@@ -172,7 +177,7 @@ function blobTexture() {
 // (P1d) and a rim: light wrapping round the body's edge as seen from the camera (the sky's by day, the string lights'
 // after dark: mats.ts RIM), so people stand out of the lit yard rather than sit flat in it
 export function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
-  const before = mat.onBeforeCompile;
+  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
     sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = RIM_GAIN;
@@ -180,7 +185,8 @@ export function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
       .replace('#include <common>', '#include <common>\nuniform vec3 uFill;\nuniform vec3 uRim;\nuniform vec2 uRimGain;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uRimGain.y;\n{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain.x * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
-  mat.customProgramCacheKey = () => 'person-lod-fill-rim' + (mat.userData.cloth ?? '');
+  // (a guest's material has their face in it, guest-faces.ts: its own program, not the plain one's)
+  mat.customProgramCacheKey = () => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? '');
   mat.needsUpdate = true;
 }
 
@@ -282,7 +288,7 @@ export class PeopleView {
     // cards as one bare square at the origin and the soft shadows as opaque tiles: both sit those passes out)
     skipOverrides(this.imp, () => this.impGeo.instanceCount, (k) => { this.impGeo.instanceCount = k; });
     skipOverrides(this.blobs, () => this.blobs.count, (k) => { this.blobs.count = k; });
-    getPool().onDone = (d) => this.done(d);
+    getPool().onDone = this.receive;
   }
 
   // ------------------------------------------------------------------------------------------ people in, bodies back
@@ -306,6 +312,7 @@ export class PeopleView {
   /** for comparison shots: everyone in view as impostors, or as bodies (no budget), or as the budget decides */
   force: 'auto' | 'imp' | 'body' = 'auto';
   get workers() { const P = getPool(); return P.ok ? 'ok' : P.why || 'none'; }
+  private readonly receive = (d: BuildDone) => this.done(d);
   private done(d: BuildDone) {
     if (d.gen !== this.gen) return;
     this.stats.workerMs.push(d.ms);
@@ -324,7 +331,10 @@ export class PeopleView {
     const src = n.p.group.getObjectByName('lod2') as THREE.SkinnedMesh | undefined;
     if (!src?.skeleton) return;
     // (2026-12-06, the blocky cast: a blocky figure's levels sample the face decals' atlas; null for anyone else, as before)
-    const mat = lodMaterial(); mat.map = (src.material as THREE.MeshStandardMaterial).map ?? null; this.lod1Mats.push(mat); withFill(mat, this.fillOf(n));
+    // (2026-12-21) a guest's face is in their material: the same one set of numbers as the far body's, so they blink, talk
+    // and look on with heart eyes here too
+    const U = n.p.group.userData.faceU as Parameters<typeof guestMaterial>[0] | undefined;
+    const own = U ? null : lodMaterial(), mat: THREE.Material = own ?? guestMaterial(U!); if (own) own.map = (src.material as THREE.MeshStandardMaterial).map ?? null; this.lod1Mats.push(mat); withFill(mat, this.fillOf(n));
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod1-view'; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true;
     const holder = new THREE.Group(); holder.name = 'lod1-view-group'; holder.visible = false; holder.add(m);
@@ -553,7 +563,10 @@ export class PeopleView {
   trisOf(n: ViewNpc) { return n.rep === 'm1' ? n.tris1 : n.rep === 'm2' ? n.tris2 : n.rep === 'm0' ? n.p.stats().tris : n.rep === 'imp' ? 2 : 0; }
 
   dispose() {
-    getPool().drop(this.gen);
+    const pool = getPool();
+    pool.drop(this.gen);
+    // A later visit may already own the shared workers.
+    if (pool.onDone === this.receive) pool.onDone = () => {};
     this.rt.dispose(); this.ss.dispose(); this.impGeo.dispose(); (this.imp.material as THREE.Material).dispose();
     this.blobs.geometry.dispose(); (this.blobs.material as THREE.MeshBasicMaterial).map?.dispose(); (this.blobs.material as THREE.Material).dispose();
     for (const n of this.byId.values()) if (n.m1 && n.m1.name === 'lod1-view') n.m1.geometry.dispose();

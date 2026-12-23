@@ -4,6 +4,7 @@
 // neon edges, its lit windows, a crown on the tall ones and its signs are new. Everything here goes into the tile's
 // own batch (vertex colour plus a light code in the spare paving coordinate: StreetMesh's Batch.code) or onto the
 // sign list the district draws in one mesh (Neon.ts). No new draw call per building, no new light.
+import { atPanel, strip } from './GridSigns';
 import type { Batch } from './StreetMesh';
 import { NEON, BLADES, BOARDS, BLADE0, BOARD0, FASCIA0, artOf, type NeonSign, type Glint } from './Neon';
 import { key, type Link, type StreetGraph } from './StreetGraph';
@@ -212,7 +213,10 @@ export const boardFor = (l:Look, holo:boolean) =>
 const GATES = [27, 22, 23, 24, 26, 8];
 const CORRIDOR = /Harbor Boulevard|State College Boulevard|Lincoln Avenue/;
 function wantsGate(road:Link) {
-  if (road.departure || road.arrival || !CORRIDOR.test(road.label)) return false;
+  if (road.departure || road.arrival) return false;
+  // (the long shopping streets: about every other long block)
+  if (strip(road.label)) return road.path().len >= 170 && mix(road.id * 5 + 1) % 2 === 0;
+  if (!CORRIDOR.test(road.label)) return false;
   const lincoln = /Lincoln Avenue/.test(road.label), p = road.path();
   if (p.len < 110 || (lincoln && mix(road.id * 7 + 3) % 2)) return false;
   return !(lincoln && p.sample(p.len / 2).z > -11871);
@@ -232,26 +236,47 @@ function partner(g:StreetGraph, road:Link, q:{x:number;z:number;h:number}) {
   }
   return best;
 }
+/** a gate's posts at station s: on the outer walks of the road (and its other carriageway), in the median where it is wide */
+function gateAt(g:StreetGraph, road:Link, s:number) {
+  const p = road.path(), q = p.sample(s), half = road.width + 1.15, other = partner(g, road, q);
+  const boards = [{ x: q.x, z: q.z }];
+  let A = p.at(s, -half), B = p.at(s, half), mid: {x:number;z:number} | null = null;
+  if (other) {
+    const pp = other.road.path(), centre = pp.at(other.s, 0), side = Math.sign(p.project(centre.x, centre.z, s).d) || 1;
+    const away = -(Math.sign(other.d) || 1), median = Math.abs(other.d) - road.width - other.road.width;
+    A = p.at(s, -side * half);
+    B = pp.at(other.s, away * (other.road.width + 1.15));
+    boards.push({ x: centre.x, z: centre.z });
+    if (median >= 1.6) {
+      const m = p.at(s, side * (road.width + median / 2));
+      if (postClear(g, m.x, m.z)) mid = m;
+    }
+  }
+  return { q, other, boards, A, B, mid };
+}
+// (the shopping streets) a post clear of the palms and lamps, which stand every 19 m from s = 17 (Blocks.streetside), of
+// the pylons and totems half way between them, and of the route panels (GridSigns.ts)
+const rowClear = (road:Link, s:number) => { const u = ((s - 17) % 19 + 19) % 19; return ((u > 3.4 && u < 7.6) || (u > 11.4 && u < 15.6)) && !atPanel(road, s); };
 export function gates(b:Batch, g:StreetGraph, id:number) {
   for (const road of g.cells.get(id) ?? []) {
     if (!wantsGate(road)) continue;
-    const p = road.path(), s = p.len / 2, q = p.sample(s);
-    if (key(q.x, q.z) !== id) continue;
-    const half = road.width + 1.15, h = q.h, other = partner(g, road, q);
-    const boards = [{ x: q.x, z: q.z }];
-    let A = p.at(s, -half), B = p.at(s, half), mid: {x:number;z:number} | null = null;
-    if (other) {
-      if (wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
-      const pp = other.road.path(), centre = pp.at(other.s, 0), side = Math.sign(p.project(centre.x, centre.z, s).d) || 1;
-      const away = -(Math.sign(other.d) || 1), median = Math.abs(other.d) - road.width - other.road.width;
-      A = p.at(s, -side * half);
-      B = pp.at(other.s, away * (other.road.width + 1.15));
-      boards.push({ x: centre.x, z: centre.z });
-      if (median >= 1.6) {
-        const m = p.at(s, side * (road.width + median / 2));
-        if (postClear(g, m.x, m.z)) mid = m;
+    const p = road.path();
+    let s = p.len / 2;
+    if (strip(road.label)) {
+      // the station nearest mid-block where every post stands in a gap
+      let found = false;
+      for (let k = 0; k <= 80 && !found; k++) {
+        const t = p.len / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2);
+        if (t < 50 || t > p.len - 50 || !rowClear(road, t)) continue;
+        const o = partner(g, road, p.sample(t));
+        if (o && !rowClear(o.road, o.s)) continue;
+        s = t; found = true;
       }
+      if (!found) continue;
     }
+    const { q, other, boards, A, B, mid } = gateAt(g, road, s), h = q.h;
+    if (key(q.x, q.z) !== id) continue;
+    if (other && wantsGate(other.road) && other.road.id < road.id) continue;   // its partner builds this one
     if (!postClear(g, A.x, A.z) || !postClear(g, B.x, B.z) || Math.hypot(B.x - A.x, B.z - A.z) > 45) continue;
     const metal = 0x2b3139, posts = mid ? [A, B, mid] : [A, B];
     for (const post of posts) b.box(post.x, 4.2, post.z, 0.3, 8.4, 0.3, h, metal);

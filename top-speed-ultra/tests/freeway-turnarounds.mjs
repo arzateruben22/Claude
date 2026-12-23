@@ -9,7 +9,7 @@ const result = await build({
     b.onLoad({filter:/drive\.json$/}, async ({path}) => ({ contents: await readFile(path,'utf8'), loader:'text' }));
   } }],
 });
-const {Network, followReturn, Traffic, freewayReturn, CarPhysics} = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+const {Network, followReturn, transferReturn, Traffic, freewayReturn, CarPhysics} = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
 const net=await Network.load(),dt=1/120;
 const controls={steer:0,throttle:.4,brake:0,handbrake:false}, car=new CarPhysics();
 const traffic=new Traffic(net,8);
@@ -81,6 +81,33 @@ assert.equal(passed,count);
 assert.equal(ai,count*2);
 assert(count>=221 && freeways>=7);
 assert.equal(changed.size,0);
+
+// A street hand-off is 30 m before the terminal. These two ramps also
+// serve freeway-only modes, whose elevated fallback starts 75 m out.
+// Exercise the same cached pairs after all 221 full fallback runs above.
+const exits=JSON.parse(await readFile('src/data/anaheim/drive-exits.json','utf8'));
+const dual=net.paths.filter(r=>r.id in exits && freewayReturn(net,r));
+assert.deepEqual(dual.map(r=>r.id),[234,1256]);
+net.streetExitOpen = ramp => !!exits[ramp.id];
+let approaches=0;
+for(const road of dual) {
+  const lane=freewayReturn(net,road);
+  const seam=Math.min(road.end,exits[road.id][2])-30;
+  for(let s=lane.fromS-4;s<=seam+1;s++) {
+    car.placeAt(road,s,0,22);
+    assert.equal(followReturn(net,car,road,dt),undefined,'fallback grabbed '+road.id);
+    assert.equal(car.vx,22,'loop speed governor applied to an open street');
+    for(const cop of [false,true]) {
+      const c={path:road,s,cop};
+      assert.equal(transferReturn(net,c),false);
+      assert.equal(c.path,road);
+      assert.equal(c.s,s);
+    }
+    approaches++;
+  }
+}
+console.log('PASS',approaches,'Free Drive positions, both dual-use ramps, no loop capture or braking');
+
 
 // XY trace of the measured player runs on every mainline loop and every revised ramp.
 if(process.argv.includes('--plot')){

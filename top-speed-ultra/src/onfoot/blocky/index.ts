@@ -10,7 +10,7 @@ import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 export { buildBlocky, atlasSpecs } from './person';
 export { LOOKS } from './spec';
-export { facesReady } from './faces';
+export { facesReady, keepFaces } from './faces';
 
 export const BLOCKY = true;
 

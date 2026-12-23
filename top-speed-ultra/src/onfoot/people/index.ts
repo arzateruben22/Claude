@@ -7,8 +7,13 @@ import { buildPerson as buildRealistic } from './person';
 import type { Person } from './person';
 import type { PersonOptions } from './params';
 import { blockyFor, buildBlocky } from '../blocky';
+import { buildGuest } from '../blocky/guest-person';
+import { guestOf } from '../guests/guest';
 
 export function buildPerson(o: PersonOptions): Person {
+  // (2026-12-21, "Everybody is somebody") a guest or a member of staff: their own person (guests/guest.ts)
+  const g = guestOf(o);
+  if (g) return buildGuest(o, g);
   const id = blockyFor(o);
   return id ? buildBlocky(o, id) : buildRealistic(o);
 }

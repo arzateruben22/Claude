@@ -125,10 +125,11 @@ if (want('look')) {
 // ------------------------------------------------------------------------------------------------ a locked Ultra
 if (want('locked')) {
   console.log('locked: no Ultra entitlement on this device: the button reads "Ultra · locked", opens nothing, no price anywhere');
-  // no owner flag on this device: cleared on the page, then a reload (S4's repair: an init script that cleared it once
+  // the lock is the game's own since 2026-12-21 (src/store/ultra.ts; Ultra is a paid add-on, open in test builds until their
+  // test switch shows the lock); no owner flag on this device: cleared on the page, then a reload (S4's repair: an init script that cleared it once
   // per session, by a sessionStorage mark, cleared it again on the second check's reload here, so that check failed)
   const { ctx, page, errors } = await open([844, 390], 'quality=hd&day=Sat&hour=21&hint=0');
-  await H(page, "localStorage.removeItem('tsu.owner'); localStorage.removeItem('tsu.settings')");
+  await H(page, "localStorage.removeItem('tsu.owner'); localStorage.removeItem('tsu.settings'); localStorage.setItem('tsu.ultraLock', 'true')");
   await page.reload(); await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: T, polling: 500 });
   await check('locked: "Ultra · locked", no price and no purchase path; a tap changes nothing', async () => {
     const L = await H(page, 'window.__onfoot.lookInfo()');
@@ -146,13 +147,14 @@ if (want('locked')) {
     expect(!errors.length, errors.join(' | '));
     return `button "${L.ultraButton}", quality stays ${st.quality}, toast "${toast}", no $ amount, "buy", "purchase", "price" or "subscribe" in the page's text`;
   });
-  await check('locked: the owner flag in the game\'s settings unlocks Ultra (RS2 not landed; ultra.ts)', async () => {
-    await H(page, "localStorage.setItem('tsu.settings', JSON.stringify({ owner: true }))");
-    await page.reload(); await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: T, polling: 500 });
-    const L = await H(page, 'window.__onfoot.lookInfo()');
-    await H(page, "localStorage.removeItem('tsu.settings')");
-    expect(L.entitlement.unlocked && L.entitlement.by === 'owner-settings' && L.ultraButton === 'Ultra', JSON.stringify(L.entitlement) + ' ' + L.ultraButton);
-    return `unlocked by ${L.entitlement.by}, button "${L.ultraButton}"`;
+  await check('locked: the owner flags and the address open nothing (the game\'s one gate); with the test switch off, the test build is open', async () => {
+    await H(page, "localStorage.setItem('tsu.settings', JSON.stringify({ owner: true, quality: 'ultra' })); localStorage.setItem('tsu.owner', '1'); history.replaceState(null, '', location.href.replace('quality=hd', 'quality=ultra&ultra=1'))");
+    const at = async () => { await page.reload(); await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: T, polling: 500 }); return { ...(await H(page, 'window.__onfoot.lookInfo()')), quality: (await H(page, 'window.__onfoot.stats()')).quality }; };
+    const L = await at(); expect(!L.entitlement.unlocked && L.ultraButton === 'Ultra · locked' && L.quality === 'low', JSON.stringify(L.entitlement) + ' ' + L.ultraButton + ' ' + L.quality);
+    await H(page, "localStorage.setItem('tsu.ultraLock', 'false'); history.replaceState(null, '', location.href.replace('quality=ultra&ultra=1', 'quality=low'))");
+    const O = await at(); await H(page, "localStorage.removeItem('tsu.settings'); localStorage.removeItem('tsu.owner'); localStorage.removeItem('tsu.ultraLock')");
+    expect(O.entitlement.unlocked && O.entitlement.by === 'open' && O.ultraButton === 'Ultra', JSON.stringify(O.entitlement) + ' ' + O.ultraButton);
+    return `asked with both owner flags and the address: "${L.ultraButton}", drawn ${L.quality}; the switch off: "${O.ultraButton}"`;
   });
   await ctx.close().catch(() => {});
 }
@@ -460,6 +462,11 @@ if (want('budgets')) {
         const ms = await ensureGames();
         await frames(page, 2);
         await H(page, 'window.__onfoot.freeze(true)');
+        // Check the normal room before adding any stress guests. The Dec 8
+        // steady rule is 60 plus staff. Low must fill its live cap unaided.
+        const natural = await H(page, 'window.__onfoot.peopleBrief()');
+        // Only HD/Ultra have spare seats above normal Saturday attendance.
+        if (q !== 'low') await H(page, 'window.__onfoot.crowdAtCap()');
         await H(page, 'window.__onfoot.itemsAtCap(true)');
         await H(page, 'window.__onfoot.render()');
         const s = await H(page, 'window.__onfoot.stats()'), v = await H(page, 'window.__onfoot.vis()'), p = await H(page, 'window.__onfoot.peopleBrief()'), L = await H(page, 'window.__onfoot.lookInfo()');
@@ -471,7 +478,10 @@ if (want('budgets')) {
         const post = s.frame.calls - s.pass.calls - mapCalls - (s.ao ? s.ao.calls : 0), postTris = s.frame.tris - s.pass.tris - mapTris - (s.ao ? s.ao.tris : 0);
         const empty = {};
         for (const [k, m] of Object.entries(s.maps)) empty[k] = m.calls;
-        summary.budgets[`${q}-${pose}-${size.join('x')}`] = { state: st, pass: s.pass, frame: s.frame, maps: s.maps, ao: s.ao, post: { calls: post, tris: postTris }, people: { meshes: v.people.meshes, lod1: v.people.lod1, cards: v.people.cards }, live: p.live, matches: ms.map((m) => `${m.spot} ${m.mode}`), simMs: s.simMs, frameMs: s.frameMs, crowdFrameMs: s.crowdFrameMs, decideMs: s.decideMs, look: { grade: L.grade, cube: L.cube, dance: L.dance }, textures: s.textures, programs: s.programs };
+        summary.budgets[`${q}-${pose}-${size.join('x')}`] = { state: st, pass: s.pass, frame: s.frame, maps: s.maps, ao: s.ao, post: { calls: post, tris: postTris }, people: { meshes: v.people.meshes, lod1: v.people.lod1, cards: v.people.cards }, natural: { live: natural.live, guests: natural.liveGuests, staff: natural.staff }, live: p.live, matches: ms.map((m) => `${m.spot} ${m.mode}`), simMs: s.simMs, frameMs: s.frameMs, crowdFrameMs: s.crowdFrameMs, decideMs: s.decideMs, look: { grade: L.grade, cube: L.cube, dance: L.dance }, textures: s.textures, programs: s.programs };
+        const staff = q === 'low' ? 5 : 7, guests = Math.min(60, CAP[q] - staff);
+        expect(natural.target === 60 && natural.staff === staff && natural.liveGuests === guests && natural.live === staff + guests,
+          `unassisted crowd ${natural.liveGuests} guests + ${natural.staff} staff, expected ${guests} + ${staff} at target 60`);
         expect(p.live === CAP[q], `live ${p.live} of ${CAP[q]}`);
         expect(s.pass.calls <= pc && s.pass.tris <= pt, `pass ${s.pass.calls}/${fmt(s.pass.tris)} > ${pc}/${fmt(pt)}`);
         expect(s.frame.calls <= fc && s.frame.tris <= ft, `frame ${s.frame.calls}/${fmt(s.frame.tris)} > ${fc}/${fmt(ft)}`);
@@ -485,7 +495,7 @@ if (want('budgets')) {
         if (st === 'outside') expect(v.people.meshes <= OUTSIDE_MESHES[q], `${v.people.meshes} people meshes outside (count ${OUTSIDE_MESHES[q]})`);
         expect(v.people.lod0Npcs === 0, 'an NPC at LOD 0');
         const mapTxt = Object.entries(s.maps).map(([k, m]) => `${k} ${m.calls}/${fmt(m.tris)}${m.frozen ? ' frozen' : ''}`).join(', ');
-        return `${st}: pass ${s.pass.calls}/${fmt(s.pass.tris)} of ${pc}/${fmt(pt)}; frame ${s.frame.calls}/${fmt(s.frame.tris)} of ${fc}/${fmt(ft)}; maps [${mapTxt}]; AO ${s.ao ? s.ao.calls + '/' + fmt(s.ao.tris) : '-'}; post ${post} calls/${postTris} tris; people ${v.people.meshes} meshes (LOD 1 ${v.people.lod1}), ${v.people.cards} cards, live ${p.live}; games ${ms.length}; dance lights ${L.dance}; frame CPU ${s.frameMs} ms, crowd frame ${s.crowdFrameMs} ms, decisions ${s.decideMs} ms; textures ${s.textures}, programs ${s.programs}`;
+        return `${st}: pass ${s.pass.calls}/${fmt(s.pass.tris)} of ${pc}/${fmt(pt)}; frame ${s.frame.calls}/${fmt(s.frame.tris)} of ${fc}/${fmt(ft)}; maps [${mapTxt}]; AO ${s.ao ? s.ao.calls + '/' + fmt(s.ao.tris) : '-'}; post ${post} calls/${postTris} tris; people ${v.people.meshes} meshes (LOD 1 ${v.people.lod1}), ${v.people.cards} cards, live ${natural.live} natural, ${p.live} at cap; games ${ms.length}; dance lights ${L.dance}; frame CPU ${s.frameMs} ms, crowd frame ${s.crowdFrameMs} ms, decisions ${s.decideMs} ms; textures ${s.textures}, programs ${s.programs}`;
       });
     }
     await page.setViewportSize({ width: 844, height: 390 });

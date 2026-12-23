@@ -1,0 +1,72 @@
+west inner chase {"link":623,"lanes":4,"ln":2,"x":-4856.740040374448,"z":-8412.9404390127,"v":15.681600105394272}
+west inner lane chase: clear of planting 3.8 s in a row at 35 mph, 3.8 s as seen with the HUD's score box (in view 7 s, covered for 0.6 s of it); every letter legible 0 s
+   the corner sign: every letter legible 0.6 s in a row, first from 94 m
+   corner sign  .cccccccc++++c#c#+#+........
+   corner sign px / share % / letter px wide x tall: 119/5/3.2x2.3 130/1/3.3x2.4 155/0/3.5x2.5 160/1/3.7x2.6 170/0/3.8x2.7 200/0/4x2.9 223/0/4.3x3.1 257/55/4.6x3.3 295/49/4.9x3.5 324/80/5.2x3.7 379/74/5.6x4 446/77/6x4.3 520/73/6.5x4.6 623/59/7.1x5.1 748/63/7.8x5.6 928/59/8.7x6.2 1173/79/9.8x7 1647/61/11.9x8.3 2194/84/13.4x9.7 2369/67/16x11.6 0/0/19.6x14.2 0/0/26.3x19.2 0/0/40.5x30 0/0/82.1x63.5 0/0/0x0 0/0/0x0 0/0/0x0 0/0/0x0
+   wall sign    .............++++c++++++.---
+   board px / sign share % / under the score box % / letter px tall x wide: 47/0/0/5x0.3 49/8/0/5.2x0.3 60/13/0/5.4x0.3 59/10/0/5.6x0.3 65/18/0/5.8x0.3 68/16/0/6.1x0.3 83/11/0/6.4x0.4 87/13/0/6.8x0.4 107/51/0/7.1x0.5 127/65/0/7.5x0.5 157/59/0/8x0.6 185/58/0/8.5x0.7 227/59/0/9.1x0.8 283/70/0/9.7x0.9 344/73/0/10.5x1 453/69/0/11.4x1.2 601/68/0/12.4x1.5 865/60/0/14.1x1.8 1197/73/0/15.6x2.2 1766/76/0/17.6x2.9 2619/77/0/19.8x3.7 2562/76/0/23.3x5 1773/80/0/28.4x7.5 702/81/0/35.8x12 0/0/0/48.8x22.3 0/0/0/0x0 0/0/0/0x0 0/0/0/0x0
+west inner cockpit {"link":623,"lanes":4,"ln":2,"x":-4856.740079209741,"z":-8412.940447651144,"v":15.681952517831705}
+west inner lane cockpit: clear of planting 7 s in a row at 35 mph, 2.6 s as seen with the HUD's score box (in view 7 s, covered for 0 s of it); every letter legible 0 s
+   the corner sign: every letter legible 0 s in a row
+   corner sign  cccccc+cccccccccc.c.........
+   corner sign px / share % / letter px wide x tall: 389/2/5.5x4.1 170/1/3.5x2.7 187/0/3.7x2.8 205/0/3.9x3 228/0/4x3.1 246/24/4.3x3.3 268/61/4.6x3.5 312/50/4.9x3.7 241/54/5.3x4 260/51/5.6x4.3 258/44/6x4.6 271/28/6.5x5 283/36/7.1x5.5 289/25/7.8x6 333/26/8.6x6.7 519/26/9.7x7.6 809/20/11x8.7 0/0/14.1x10.7 1610/18/15.6x12.6 0/0/19.4x16 0/0/24.9x20.8 0/0/36.5x31.9 0/0/67.7x65.9 0/0/0x0 0/0/0x0 0/0/0x0 0/0/0x0 0/0/0x0
+   wall sign    ............++++hhhhhhh..---
+   board px / sign share % / under the score box % / letter px tall x wide: 202/7/0/8.2x0.7 61/11/0/5.7x0.3 67/12/0/6x0.3 71/1/0/6.2x0.3 73/10/0/6.5x0.4 89/12/0/6.8x0.4 93/27/0/7.2x0.4 114/55/0/7.6x0.5 139/64/0/8x0.5 163/67/0/8.5x0.6 198/57/0/9x0.7 240/65/0/9.6x0.8 296/68/0/10.3x0.9 372/66/0/11.1x1 469/69/0/12x1.2 594/66/5/13.2x1.4 699/63/16/14.5x1.7 754/65/33/16.8x2.3 860/63/51/18.4x2.7 854/69/68/21.2x3.6 889/78/66/24.3x4.7 608/75/68/29.2x6.7 351/86/57/36.7x10.4 0/0/0/49.4x18.4 0/0/0/76.2x41.6 0/0/0/0x0 0/0/0/0x0 0/0/0/0x0
+west kerb chase {"link":623,"lanes":4,"ln":3,"x":-4855.995983298201,"z":-8416.51879128308,"v":15.658296047218878}
+west kerb lane chase: clear of planting 5.8 s in a row at 35 mph, 5.8 s as seen with the HUD's score box (in view 6.4 s, covered for 0.6 s of it); every letter legible 0 s
+   the corner sign: every letter legible 3.2 s in a row, first from 95 m
+   corner sign  ccccccc+c+cc++#####cc.......
+   corner sign px / share % / letter px wide x tall: 140/2/3.2x2.3 120/1/3.3x2.4 155/0/3.5x2.5 160/1/3.6x2.6 204/12/3.8x2.7 212/12/4.1x2.9 230/1/4.3x3.1 259/65/4.6x3.3 303/12/5x3.5 340/79/5.3x3.7 393/48/5.7x4 452/37/6.1x4.3 526/80/6.6x4.7 631/79/7.2x5.1 757/85/7.9x5.6 948/71/8.8x6.3 1214/68/10x7.1 1677/72/11.8x8.2 2233/80/13.7x9.7 2642/59/16.6x11.9 154/31/20.2x14.5 0/0/27.5x19.8 0/0/41.9x30.4 0/0/90.3x67.4 0/0/0x0 0/0/0x0 0/0/0x0 0/0/0x0
+   wall sign    ..............c+++++++++.---
+   board px / sign share % / under the score box % / letter px tall x wide: 46/0/0/5x0.3 39/0/0/5.2x0.3 41/5/0/5.4x0.3 52/10/0/5.6x0.3 44/25/0/5.8x0.3 58/22/0/6.1x0.3 61/7/0/6.4x0.3 72/7/0/6.8x0.3 85/48/0/7.2x0.4 100/39/0/7.6x0.4 126/28/0/8x0.5 149/67/0/8.6x0.6 186/58/0/9.1x0.6 233/64/0/9.8x0.7 286/49/0/10.5x0.8 376/69/0/11.5x1 499/64/0/12.6x1.2 689/66/0/14x1.5 982/73/0/15.7x1.8 1476/66/0/17.8x2.4 2163/64/0/20x3 2859/77/0/23.6x4.2 2329/74/0/28.5x6.1 1364/77/0/36.3x9.9 0/0/0/49.8x18.7 0/0/0/0x0 0/0/0/0x0 0/0/0/0x0
+west kerb cockpit {"link":623,"lanes":4,"ln":3,"x":-4855.99598329923,"z":-8416.518791283319,"v":15.658296056588979}
+west kerb lane cockpit: clear of planting 2.6 s in a row at 35 mph, 0.6 s as seen with the HUD's score box (in view 7 s, covered for 1.3 s of it); every letter legible 0 s
+   the corner sign: every letter legible 0 s in a row
+   corner sign  cccccc+ccccccccccccc........
+   corner sign px / share % / letter px wide x tall: 396/2/5.5x4.1 158/1/3.5x2.7 170/0/3.7x2.8 180/0/3.8x2.9 233/0/4.1x3.1 246/30/4.3x3.3 285/81/4.6x3.5 253/15/5x3.8 242/47/5.3x4 252/25/5.7x4.3 261/31/6.1x4.7 266/38/6.6x5 278/31/7.2x5.5 282/28/7.9x6.1 338/25/8.7x6.8 538/25/9.9x7.6 863/18/11.3x8.8 672/33/13.9x10.6 2150/9/16.1x12.9 144/32/20.1x16.3 0/0/25.9x21.3 0/0/38.4x32.9 0/0/74.2x70.3 0/0/0x0 0/0/0x0 0/0/0x0 0/0/0x0 0/0/0x0
+   wall sign    ............+c+hhhchhhh..---
+   board px / sign share % / under the score box % / letter px tall x wide: 170/14/0/8.3x0.6 53/23/0/5.7x0.3 57/9/0/6x0.3 59/2/0/6.2x0.3 62/10/0/6.5x0.3 63/24/0/6.8x0.3 78/9/0/7.2x0.3 93/42/0/7.6x0.4 115/24/0/8.1x0.4 135/43/0/8.5x0.5 162/51/0/9.1x0.6 202/63/0/9.7x0.6 251/66/0/10.4x0.7 310/44/0/11.2x0.9 388/71/1/12.1x1 489/63/6/13.3x1.2 567/66/20/14.7x1.5 574/61/45/16.6x1.9 675/55/55/18.7x2.3 658/62/71/21.4x3 770/74/72/24.6x3.9 555/69/74/29.6x5.7 367/75/71/37.3x8.9 0/0/0/50.4x15.8 0/0/0/77.3x35.1 0/0/0/0x0 0/0/0/0x0 0/0/0/0x0
+east inner chase {"link":625,"lanes":2,"ln":0,"x":-5394.897414468697,"z":-8412.907272461705,"v":15.679819432918}
+east inner lane chase: clear of planting 3.8 s in a row at 35 mph, 3.8 s as seen with the HUD's score box (in view 5.8 s, covered for 0.6 s of it); every letter legible 0 s
+   the corner sign: every letter legible 0.6 s in a row, first from 100 m
+   corner sign  ......ccccc++++c+++#c..c#c..
+   corner sign px / share % / letter px wide x tall: 0/0/544.5x30.8 92/1/2.8x2 94/97/2.8x2 110/87/2.9x2.1 115/76/3.1x2.2 112/73/3.2x2.3 129/57/3.3x2.4 145/13/3.5x2.5 161/2/3.6x2.6 177/0/3.8x2.7 194/0/4x2.8 213/79/4.2x3 242/76/4.4x3.2 280/92/4.8x3.4 308/68/5x3.6 384/33/5.6x3.9 445/64/6.1x4.2 490/88/6.4x4.5 583/81/6.9x4.9 668/74/7.4x5.3 620/6/9.7x6.5 0/0/17x9.2 0/0/21.8x11.1 1639/32/11.4x8.4 2272/73/13.3x9.9 585/60/16.2x12.1 0/0/20.5x15.5 0/0/27.8x21.6
+   wall sign    ............+.++++++...+c.--
+   board px / sign share % / under the score box % / letter px tall x wide: 0/0/0/80x52.4 57/0/0/5.2x0.3 19/100/0/5.4x0.1 21/100/0/5.6x0.1 33/91/0/5.8x0.1 23/87/0/6.1x0.1 26/58/0/6.4x0.2 125/42/0/6.7x0.6 147/57/0/7.1x0.6 177/81/0/7.5x0.7 204/74/0/7.9x0.8 238/77/0/8.4x0.9 289/78/0/8.9x1 118/97/0/9.7x0.4 423/79/0/10.3x1.3 585/74/0/11.5x1.6 769/74/0/12.7x1.9 1001/74/0/13.8x2.2 1382/75/0/15.3x2.7 1908/83/0/16.8x3.3 0/0/0/21.6x2 0/0/0/33.7x7.7 0/0/0/44.8x16.9 2035/69/0/32.5x10.4 289/49/0/43.1x18.4 0/0/0/64.2x38.5 0/0/0/0x0 0/0/0/0x0
+east inner cockpit {"link":625,"lanes":2,"ln":0,"x":-5394.897456835744,"z":-8412.90727189732,"v":15.679444116584193}
+east inner lane cockpit: clear of planting 3.8 s in a row at 35 mph, 3.8 s as seen with the HUD's score box (in view 5.8 s, covered for 0 s of it); every letter legible 0 s
+   the corner sign: every letter legible 1.9 s in a row, first from 121 m
+   corner sign  c..ccccccc+++c+++###...cc...
+   corner sign px / share % / letter px wide x tall: 189/14/3.8x2.8 108/0/2.9x2.2 119/4/3x2.3 128/6/3.1x2.3 139/22/3.2x2.4 148/30/3.4x2.5 165/1/3.6x2.7 173/1/3.7x2.8 187/0/3.8x2.9 215/41/4x3.1 235/65/4.2x3.2 262/71/4.4x3.4 286/78/4.7x3.6 361/19/5.3x4 375/81/5.3x4.1 492/64/6.2x4.6 570/63/6.7x5 625/81/6.9x5.3 745/63/7.5x5.8 884/65/8.1x6.3 0/0/11.5x8.1 0/0/22.2x12.3 0/0/27.1x14.6 2218/38/12.3x10.3 2434/33/15.7x13 0/0/19.6x16.7 0/0/26.1x23.1 0/0/39x37.6
+   wall sign    ...........++.++++++...+.---
+   board px / sign share % / under the score box % / letter px tall x wide: 161/16/0/7.7x0.7 63/38/0/5.7x0.4 23/0/0/6x0.1 24/0/0/6.3x0.1 25/4/0/6.5x0.1 26/8/0/6.8x0.1 41/15/0/7.3x0.2 149/66/0/7.5x0.6 178/77/0/7.9x0.7 207/72/0/8.4x0.8 247/74/0/8.9x0.9 295/78/0/9.5x1 355/74/0/10.1x1.1 160/61/0/11.3x0.5 532/69/0/11.8x1.4 797/72/0/13.5x1.8 561/75/0/14.8x2.2 1345/69/0/16.1x2.5 1928/78/0/18.1x3.2 2058/78/0/20.1x4 0/0/0/27.7x3 0/0/0/47.4x14.5 0/0/0/63.8x30.5 4501/68/0/41.1x13.1 0/0/0/63.2x28.5 0/0/0/0x0 0/0/0/0x0 0/0/0/0x0
+east kerb chase {"link":625,"lanes":2,"ln":1,"x":-5394.89627531977,"z":-8409.269609442472,"v":15.69522289867292}
+east kerb lane chase: clear of planting 4.5 s in a row at 35 mph, 4.5 s as seen with the HUD's score box (in view 6.4 s, covered for 0 s of it); every letter legible 0 s
+   the corner sign: every letter legible 0.6 s in a row, first from 100 m
+   corner sign  ....+.+cccc++c+++++#c..c#...
+   corner sign px / share % / letter px wide x tall: 92/0/2.6x1.9 92/0/2.7x1.9 99/85/2.8x2 104/67/2.9x2.1 122/67/3.1x2.2 112/63/3.2x2.3 126/63/3.3x2.4 150/3/3.4x2.4 157/2/3.6x2.6 175/0/3.8x2.7 196/0/3.9x2.8 209/79/4.1x3 237/92/4.4x3.1 279/29/4.8x3.4 296/71/4.9x3.5 343/82/5.3x3.8 393/80/5.7x4.1 486/73/6.2x4.5 569/71/6.8x4.9 649/75/7.2x5.2 996/39/9.2x6.3 0/0/15.9x8.8 0/0/22.9x11.4 1626/23/11.3x8.3 2166/78/12.9x9.7 0/0/15.5x11.8 0/0/19.4x15 0/0/25.4x20.4
+   wall sign    ...........++.+++++++..+..--
+   board px / sign share % / under the score box % / letter px tall x wide: 58/0/0/4.9x0.4 66/2/0/5.1x0.4 30/100/0/5.4x0.2 31/84/0/5.6x0.2 42/79/0/5.8x0.2 47/70/0/6.1x0.2 49/69/0/6.4x0.2 135/30/0/6.7x0.7 166/67/0/7x0.7 194/73/0/7.4x0.8 227/77/0/7.9x0.9 269/75/0/8.3x1 320/73/0/8.9x1.1 174/83/0/9.7x0.5 475/76/0/10.3x1.4 603/77/0/11.1x1.7 772/76/0/12.1x2 1104/76/0/13.6x2.5 1530/82/0/15.1x3 2097/79/0/16.6x3.7 597/77/0/20.9x2.6 0/0/0/31.9x8.3 0/0/0/46.8x21 691/82/0/32.3x12 0/0/0/41.8x20.1 0/0/0/60.4x40 0/0/0/0x0 0/0/0/0x0
+east kerb cockpit {"link":625,"lanes":2,"ln":1,"x":-5394.89627531977,"z":-8409.269609442472,"v":15.69522289867292}
+east kerb lane cockpit: clear of planting 3.8 s in a row at 35 mph, 3.8 s as seen with the HUD's score box (in view 7 s, covered for 0.6 s of it); every letter legible 0 s
+   the corner sign: every letter legible 1.9 s in a row, first from 121 m
+   corner sign  c..ccccccc+++++++###...cc...
+   corner sign px / share % / letter px wide x tall: 229/19/4.2x3.1 103/0/2.8x2.1 118/15/3x2.3 122/7/3.1x2.3 138/15/3.2x2.4 141/21/3.4x2.5 157/14/3.5x2.7 171/1/3.6x2.8 191/0/3.8x2.9 206/29/4x3 233/76/4.2x3.2 258/78/4.4x3.4 285/80/4.6x3.6 347/68/5.2x3.9 365/87/5.3x4.1 429/84/5.7x4.4 492/77/6.1x4.7 612/75/6.7x5.2 733/70/7.4x5.7 853/68/7.9x6.2 0/0/10.6x7.8 0/0/20.5x11.6 0/0/29x15.1 2130/47/12.1x10.1 1007/52/15.1x12.7 0/0/18.6x16.2 0/0/24.2x22.1 0/0/34.5x34.5
+   wall sign    c.........+++.++++++...+.---
+   board px / sign share % / under the score box % / letter px tall x wide: 273/13/0/8.7x1 73/42/0/5.7x0.4 30/30/0/6x0.2 35/14/0/6.3x0.2 39/21/0/6.5x0.2 39/41/0/6.8x0.2 53/47/0/7.2x0.2 164/65/0/7.5x0.7 193/79/0/7.9x0.8 230/79/0/8.3x0.9 274/73/0/8.9x1 328/70/0/9.4x1.1 389/77/0/10.1x1.2 221/61/0/11.1x0.6 592/72/0/11.7x1.6 772/75/0/12.8x1.9 1010/73/0/14x2.2 1481/77/0/15.9x2.8 2115/81/0/17.9x3.5 2100/73/0/19.8x4.4 0/0/0/26.3x3.6 0/0/0/43.9x14.5 0/0/0/68.3x38.5 2472/78/0/40.1x14.6 0/0/0/60.1x30.3 0/0/0/0x0 0/0/0/0x0 0/0/0/0x0
+FAIL  west inner chase: the corner sign legible 0.6 s < 3 s
+PASS  west inner chase: 3.8 s as seen (clear of planting 3.8 s)
+FAIL  west inner cockpit: the corner sign legible 0 s < 3 s
+HUD   west inner cockpit: clear of planting 7 s, but 2.6 s as seen: the score box lies over the name
+PASS  west kerb chase: the corner sign legible 3.2 s
+PASS  west kerb chase: 5.8 s as seen (clear of planting 5.8 s)
+FAIL  west kerb cockpit: the corner sign legible 0 s < 3 s
+FAIL  west kerb cockpit: clear of planting 2.6 s < 3 s
+FAIL  east inner chase: the corner sign legible 0.6 s < 3 s
+PASS  east inner chase: 3.8 s as seen (clear of planting 3.8 s)
+FAIL  east inner cockpit: the corner sign legible 1.9 s < 3 s
+PASS  east inner cockpit: 3.8 s as seen (clear of planting 3.8 s)
+FAIL  east kerb chase: the corner sign legible 0.6 s < 3 s
+PASS  east kerb chase: 4.5 s as seen (clear of planting 4.5 s)
+FAIL  east kerb cockpit: the corner sign legible 1.9 s < 3 s
+PASS  east kerb cockpit: 3.8 s as seen (clear of planting 3.8 s)

@@ -73,7 +73,7 @@ export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }) {
   const ud = mat.userData as { filled?: boolean };
   if (ud.filled) return;
   ud.filled = true;
-  const before = mat.onBeforeCompile;
+  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
     sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = RIM_GAIN; sh.uniforms.uFillGain = FILL_GAIN;
@@ -82,7 +82,8 @@ export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uFillGain;\n'
         + '{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
-  mat.customProgramCacheKey = () => 'person-lod-fill-rim' + (mat.userData.cloth ?? '');
+  // (a guest's material has their face in it, blocky/guest-faces.ts: its own program, not the plain one's)
+  mat.customProgramCacheKey = () => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? '');
   mat.needsUpdate = true;
 }
 

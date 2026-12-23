@@ -1,7 +1,7 @@
 // The cars: our own fictional makes. They share one body for now (paint changes); what changes is the machine
 // underneath: weight, power, torque, revs, drag, downforce, grip. They open by active miles driven (progress.ts
-// CAR_MILES: the Brio at 50, the Vela E at 300), the OC Hypercar by Founders' Road (400 miles and a 4:00 Heat 5 chase) or the store; never
-// with real money. The Tempesta (the Corsa) comes only from After Hours Cases since 2026-12-21, guaranteed by case 4
+// CAR_MILES: the Brio at 50, the Vela E at 300), the OC Hypercar by Founders' Road (400 miles and a 4:00 Heat 5 chase, free, with no
+// deadline) or the store (the regular one, or one of 333 Founder Editions). The Tempesta (the Corsa) comes only from After Hours Cases since 2026-12-21, guaranteed by case 4
 // (src/ultra/rules.ts TEMPESTA); saves that had it keep it. Never sold directly, for money, gems or credits.
 // (price and level are the old credit gate, kept for the numbers; nothing reads them to sell a car. The Tempesta's
 // price is 0: credits never buy it.)
@@ -11,7 +11,7 @@ import { Path } from './world/Path';
 import { MPH } from './util';
 import type { TimeOfDay, Weather } from './settings';
 import type { WheelStyle } from '../preview/car-wheel';
-import { GLACIER_SILVER } from './founder';
+import { GLACIER_SILVER, type HypercarFrom } from './founder';
 import { COSMETIC_PRICE, PASSPORT } from './progress';
 
 export interface CarDef {
@@ -28,7 +28,7 @@ export interface CarDef {
   // the hypercar's race tune: what changes in the scored mode (Speed Survival); Free Drive runs the
   // Unleashed numbers above. A field set to undefined falls back to the physics' default.
   race?: Partial<CarDef>;
-  founder?: boolean;                 // the OC Hypercar Founder Edition: never bought or sold for credits
+  founder?: boolean;                 // the OC Hypercar: never bought or sold for credits, and the one car with a Founder Edition
   pack?: string;                     // a car that comes only with a store pack (its sku): the Rossini Scarlatta
   // every car is its own atmosphere (owner, 2026-10-21): the time and weather the menu's attract drive runs in while
   // this car is chosen. A run keeps the player's own time and weather settings.
@@ -54,7 +54,7 @@ export const CARS: CarDef[] = [
   // The OC Hypercar Prototype 01, Founder Edition (PROJECT_OC_HYPERCAR.md section 5): Unleashed in Free Drive, the
   // fastest, best-gripping and best-braking car in the game (all-wheel drive, torque vectoring, fan-assisted
   // downforce, stiffer tyres, 3.2 g brakes); in every scored mode it runs the race tune, at or under the Corsa.
-  { id: 'oc-hyper', name: 'OC Hypercar', blurb: 'Prototype 01, Founder Edition. Unleashed in Free Drive: 3,220 hp, all-wheel drive and fan downforce. Pursuit runs its race tune, at the Tempesta\'s level.', price: 0, level: 1, founder: true,
+  { id: 'oc-hyper', name: 'OC Hypercar', blurb: 'Founder Edition. Unleashed in Free Drive: 3,220 hp, all-wheel drive and fan downforce. Pursuit runs its race tune, at the Tempesta\'s level.', price: 0, level: 1, founder: true,
     mass: 1690, power: 2401000, torque: 4100, redline: 9000, CdA: 0.595, ClA: 2.2, grip: 1.3, paint: GLACIER_SILVER.hex, final: 2.55,
     Cf: 225000, Cr: 333000, steerGain: 1.25, brakeG: 3.2, halfL: 2.36, halfW: 1.02, driveFront: 0.32, vector: 0.6, ability: 'hyper',
     atmosphere: { time: 'night', weather: 'clear' } },   // the owner's reference: the hypercar at night
@@ -109,15 +109,16 @@ export function paintFor(c: CarDef, saved?: Record<string, number>) {
   return h !== undefined && (PAINTS[c.id] ?? []).some((p) => p.hex === h) ? h : c.paint;
 }
 
-// the paint a car wears for an edition of the hypercar: the standard car (earned on Founders' Road) never wears Glacier
-// Silver, which stays the Founder Edition's; it wears Platinum instead
-// the garage card's blurb: the earned standard OC Hypercar never says "Founder Edition" (that is the paid car)
-export function blurbFor(c: CarDef, edition: 'founder' | 'standard' | null) {
-  return c.id === 'oc-hyper' && edition === 'standard' ? c.blurb.replace('Prototype 01, Founder Edition.', "Prototype 01, earned on Founders' Road.") : c.blurb;
+// the garage card's blurb: only a Founder Edition says so. A player without the car reads about the one they can earn
+export function blurbFor(c: CarDef, from: HypercarFrom) {
+  return c.id === 'oc-hyper' && from !== 'founder' ? c.blurb.replace('Founder Edition. ', from === 'earned' ? "Earned on Founders' Road. " : '') : c.blurb;
 }
+// the paint a car wears for an edition of the hypercar: the standard car (earned, or the regular one bought) never wears
+// Glacier Silver, which stays the Founder Edition's; it wears Platinum instead. A player without the car (null) is shown the
+// one they can earn, so it wears Platinum too
 export function paintForEdition(c: CarDef, saved: Record<string, number> | undefined, edition: 'founder' | 'standard' | null) {
   const h = paintFor(c, saved);
-  return c.id === 'oc-hyper' && edition === 'standard' && h === GLACIER_SILVER.hex ? 0xe6e8ea : h;
+  return c.id === 'oc-hyper' && edition !== 'founder' && h === GLACIER_SILVER.hex ? 0xe6e8ea : h;
 }
 
 // Wheels (U5, the garage's Wheels tab): two rim styles per car, the first the car's own (car-shape.ts), the second a

@@ -18,7 +18,8 @@ import * as THREE from 'three';
 import { carFinish, fitPlate } from '../../ultra/finish';
 import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
-import { buildCockpit, Cockpit } from '../../preview/cockpit';
+import type { Cockpit } from '../../preview/cockpit';
+import { cockpitFor } from '../../preview/cockpits';
 import type { DashReadout } from '../../preview/car-dash';
 import { Splasher } from '../splasher';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
@@ -29,6 +30,7 @@ import { Kit, mat } from '../../preview/car-kit';
 import { bodyFor } from '../../preview/car-body';
 import type { CarBody } from '../../preview/car-body';
 import { CarId, shapeFor, rearR, seatOffset } from '../../preview/car-shape';
+import { FOUNDER_CAR, plaqueNumber } from '../founder';
 import { EYE, WHEEL_MAX } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
@@ -42,7 +44,7 @@ import { glowTex } from '../../preview/car-tex';
 const GAUGE_M = mat(-0.37, 0.835, -0.62, -0.41).multiply(mat(-0.158, -0.004, -0.0055, 0, 0.2, 0));
 import { CarPhysics, SPEC } from './Physics';
 import { jetCone } from './ThrustJets';
-import { ORIGIN, LANE_W } from '../world/Path';
+import { ORIGIN } from '../world/Path';
 import type { Path } from '../world/Path';
 import { beamPool, BEAM_POOL } from '../textures';
 import type { DriverLook, Presentation } from '../drivers';
@@ -50,13 +52,14 @@ import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
 import { AURORA, type CustomerStyle } from '../../ultra/atelier';
-import { buildVespera, cabinPalette, turbineWheel, VESPERA } from '../../ultra/vespera';
+import { buildVespera, vesperaWheel, VESPERA } from '../../ultra/vespera';
+import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
 // finish: a store paint's finish (gloss, metallic, satin, pearl); null or absent is the car's factory metallic flake
 // wheel: the garage's rim style (cars.ts WHEELS); absent, the car's own
-export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; /** the shape seen from outside (the body and the wheels) in its own quality: the menu's car has the full model's whatever the driving setting; absent: `quality`, which its materials keep */ outside?: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null }
+export interface CarConfig { wardrobe?: Selection; car: CarId; paint: number; finish?: PaintFinish | null; /** brake calipers in another colour (a store finish's matching calipers); absent: the car's own */ caliper?: CaliperLook | null; quality: CarQuality; /** the shape seen from outside (the body and the wheels) in its own quality: the menu's car has the full model's whatever the driving setting; absent: `quality`, which its materials keep */ outside?: CarQuality; mirrors: MirrorMode; look: DriverLook; presentation: Presentation; nails: number | null; wheel?: WheelStyle; edition?: 'founder' | 'standard'; /** the chosen character (cast.ts id; the blocky hands' sleeves, watch and rings are its sheet's), null without one */ character?: string | null; /** the founder's number (the Founder Edition's plaques and its wheel's emblem are built from it), null without one */ serial?: number | null }
 // paused: the game is paused (the hands' off-wheel blend and wave hold still)
 // handling, tank and tcs feed the sport steering wheel's displays: the handling value (its profile on the left dial),
 // the hypercar's Thrust tank (0..1) and whether the traction control is on (the right dial)
@@ -165,9 +168,39 @@ export class PlayerCar {
   stats = { buildMs: 0, carMs: 0, cockpitMs: 0, handsMs: 0 };
 
   private cfg: CarConfig | null = null;
+  private plaque = '';                 // the number on the cockpit's plaques as built ('': a car without them)
   private exterior: THREE.Group | null = null;
   private custom: CustomerStyle | '' = '';
   private cherry: ReturnType<typeof buildVespera> | null = null;
+  /** the driver's door that opens at Get out and Drive on (preview/car-doors.ts); hidden while shut */
+  door: CarDoor | null = null;
+  private doorKind: DoorKind = 'swing';
+  /** the kind the next build gives the driver's door (Game: atelier carDoorKind) */
+  planDoor(kind: DoorKind) { this.doorKind = kind; }
+  private fitDoor(c: CarConfig) {
+    if (this.door) { this.door.dispose(); this.door = null; }
+    if (!this.exterior) return;
+    const mirror = (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
+    const stock = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror, this.exterior, this.exterior);
+    this.exterior.add(stock.group);
+    // (the Vespera's door is a leaf of its own body, already under it (src/ultra/vespera.ts); the seat sees the stock
+    // body, so the stock door opens there with it)
+    if (this.cherry) { this.door = this.cherry.door; this.cherry.door.partner = stock; } else this.door = stock;
+    // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
+    // open from the seat (repair round, 2026-12-21)
+    if (this.interior?.door) stock.follow(this.interior.door, this.interior.group);
+  }
+  // Parking (2026-12-21, "super smooth"): the stop itself is in place (the bay is where you tapped Park: anaheim-park
+  // asserts the car does not move after the tap), so the body takes the stop as a car does: its nose dips on the
+  // springs as the brakes take the last of the speed and rises back past level, a visible pitch (about 0.9 degrees
+  // from a 1.9 m/s roll; repair round: the first version's 0.16 degrees was invisible), eased in and out by the
+  // springs' own damping. settleT runs the brakes' load (a target for the pitch spring) for SETTLE_S.
+  private settleK = 0; private settleT = 0;
+  settle(speed: number) {
+    const v = Math.min(2.5, Math.abs(speed));
+    this.settleK = 0.004 + 0.0065 * v; this.settleT = 0;
+    this.sus.hv -= 0.01 + 0.006 * v;
+  }
   private pearl: ReturnType<typeof applyPearl> | null = null;
   // Rebuild only when the selected style changes, not on every wallet change.
   planBodywork(next: CustomerStyle | '') {
@@ -273,7 +306,10 @@ export class PlayerCar {
     const trim = carFinish();
     if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
     const o = this.cfg;
-    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition;
+    // (a Founder Edition's number is cut into its plaques and its wheel's emblem: when it changes, by a restore or a refund, they are made again)
+    const plaque = c.car === FOUNDER_CAR && c.edition !== 'standard' ? plaqueNumber() : '';
+    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || (o.serial ?? null) !== (c.serial ?? null) || plaque !== this.plaque;
+    this.plaque = plaque;
     // (the menu's full model on, or off as a drive starts: the body and the wheels alone; the cabin and the arms stay)
     const outsideChanged = !carChanged && outsideOf(o!) !== outsideOf(c), rebuilt = carChanged || outsideChanged;
     const paintChanged = !rebuilt && (o!.paint !== c.paint || JSON.stringify(o!.finish ?? null) !== JSON.stringify(c.finish ?? null));
@@ -289,6 +325,7 @@ export class PlayerCar {
     if (rebuilt) { this.buildCarAndCockpit(c, carChanged); if (c.finish) this.setPaint(c.paint, c.finish); }
     else if (paintChanged) this.setPaint(c.paint, c.finish ?? null);
     if (this.exterior) fitPlate(this.exterior, c.car, trim.tag);
+    if (!carChanged && this.cherry) fitPlate(this.cherry.group, c.car, trim.tag);
     if (caliperChanged) this.setCaliper(c);   // (the calipers are on the wheels: rebuilt just below)
     if (wheelsChanged) this.buildWheels(c);   // the garage's Wheels tab, or new calipers: only the four wheels are rebuilt
     if (handsChanged) this.buildHands(c);
@@ -299,14 +336,15 @@ export class PlayerCar {
         this.setPaint(0x710b21);
         this.cherry=buildVespera(outsideOf(c)==='high',true);
         this.body.add(this.cherry.group);
+        // (Retro: the hidden Tempesta's carbon and dark trim still drew hard shadows, blobs and dots over the red carpet)
+        this.exterior.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o.name === 'carbon' || o.name === 'dark')) o.userData.retroNoCast = true; });
         const shadow=this.exterior.getObjectByName('contact-shadow');
         if(shadow)this.cherry.group.add(shadow);
-        this.interior?.group.traverse(obj=>{
-          const m=obj as THREE.Mesh;
-          if(m.isMesh && Object.hasOwnProperty.call(cabinPalette,m.name))m.material=cabinPalette[m.name];
-        });
+        fitPlate(this.cherry.group,c.car,trim.tag);
       }
     }
+    // (the outside alone rebuilt too, as the menu's full model comes off for a drive: the door hangs on that body)
+    if (rebuilt || (this.door && this.door.kind !== this.doorKind)) this.fitDoor(c);
     this.setMirrorExclusions();
     this.stats.buildMs = Math.round(performance.now() - t0);
   }
@@ -326,7 +364,7 @@ export class PlayerCar {
     this.restoreCabinLight();
     if (cabin && this.interior) { for (const m of this.interior.mirrors) m.dispose(); disposeGeometry(this.interior.group); }
     let t = performance.now();
-    const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition });
+    const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition, doorMirror: true });
     this.stats.carMs = Math.round(performance.now() - t);
     this.exterior = ext; this.body.add(ext);
     // (and the body's low trims, wholly under the cabin's floor: the Brio's carbon sills and splitter drew leaf-shaped
@@ -335,12 +373,13 @@ export class PlayerCar {
     this.mats = ext.userData.materials as Record<string, THREE.Material>;
     this.outsideParts = OUTSIDE_ONLY.map((k) => ext.getObjectByName(k)).filter((x): x is THREE.Object3D => !!x);
     t = performance.now();
-    const ck = cabin || !this.interior ? buildCockpit({ car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition }) : this.interior;
+    const ck = cabin || !this.interior ? cockpitFor(this.custom, { car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition, ...(typeof c.serial === 'number' ? { serial: c.serial, plaque: plaqueNumber(c.serial) } : {}) }) : this.interior;
     if (ck !== this.interior) {
       this.stats.cockpitMs = Math.round(performance.now() - t);
       this.interior = ck; this.body.add(ck.group);
       noRetroCast(ck.group);
       ck.wheel.rotation.z = this.wheelAngle;
+      if (this.still) ck.wake?.(true);                            // (rebuilt in a drive, as for another quality: reduced motion still holds)
     }
     const B = bodyFor(c.car), P = shapeFor(c.car);
     this.buildSunOccluder(B, ck);
@@ -393,12 +432,18 @@ export class PlayerCar {
     for (const [z, track, front] of [[A.zF, A.trackF, true], [A.zR, A.trackR, false]] as [number, number, boolean][]) {
       const r = front ? A.r : rearR(P), k = r / 0.345, scale = new THREE.Matrix4().makeScale(1, k, k);
       for (const out of [1, -1] as const) {
+        if (this.custom === VESPERA) {
+          // (the Vespera's own turbine wheels, its brakes behind them)
+          const steer = new THREE.Group(), spin = new THREE.Group();
+          vesperaWheel(c.quality === 'high', out, front, steer, spin);
+          steer.position.set(out * track, r, z); steer.add(spin); this.root.add(steer);
+          this.wheels.push({ steer, spin, front, r }); continue;
+        }
         const hub = new Kit(), spinKit = new Kit();
         addWheel(hub, { q: outsideOf(c), front, style: c.wheel ?? P.wheel, w: front ? A.wF : A.wR, sidewall: P.sidewall, brand: P.brand }, scale, out, spinKit);
         const steer = new THREE.Group(), spin = new THREE.Group();
         hub.build(this.mats, steer, { shadow: () => false });
         spinKit.build(this.mats, spin, { shadow: (key) => key === 'tyre' || key === 'rimPaint' });
-        if(this.custom===VESPERA)turbineWheel(spin,out,front);
         steer.position.set(out * track, r, z); steer.add(spin);
         this.root.add(steer);
         this.wheels.push({ steer, spin, front, r });
@@ -494,7 +539,7 @@ export class PlayerCar {
     // rings, closed round the same rim; BLOCKY_HANDS = false puts the realistic arms back)
     this.arms = BLOCKY_HANDS
       ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
-          rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : 'shared',
+          rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : this.custom === VESPERA ? 'thin' : 'shared',
           roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa' })
       : buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
     // (the tone through the public setTone as well: the one path a tone change takes, whether or not the arms rebuilt)
@@ -531,11 +576,18 @@ export class PlayerCar {
 
   // the Founder Edition's LED wake-up: a quarter second dark, then the sweep (reduced motion: the lights are on at once)
   wake(reduced = false) { this.wakeT = reduced ? 99 : -0.25; }
+  /** a prize car's own cockpit starts up: its needles swing (cockpit-vespera.ts; the other cars' have none) */
+  startUp(reduced = false) { this.still = reduced; this.interior?.wake?.(reduced); }
+  private still = false;
   get waking() { return this.wakeT < WAKE_SECONDS; }
   get wakeTime() { return this.wakeT; }
 
   // the driver's look (sleeves, gloves, watch, ring, bracelet, skin) without rebuilding the car
   setLook(look: DriverLook) { if (this.cfg) this.configure({ ...this.cfg, look }); }
+  /** Founder Fire (FounderFire.ts), or null without it: the wheel's emblem takes its colour while it burns. calm: reduced motion */
+  setFounderFire(f: { level: number; color: THREE.Vector3; colorTail: THREE.Vector3 } | null, calm = false) { const e = this.interior?.emblem; if (!e) return; e.calm(calm); e.fire(f?.level ?? 0, f?.color, f?.colorTail); }
+  /** the driver's door mirror has a live picture this frame (High and Ultra on a computer, from the seat) */
+  get liveDoorMirror() { return !!this.interior?.mirrors.some((m) => m.active && m.name === 'door-mirror-left'); }
   // the ability's hand animation: the left hand waves (Clear Path), the left wrist comes up for a watch check (Focus
   // Time), the right hand rests on the console (Locked In); null puts both hands back on the rim. Blended in 0.3 s.
   setPose(pose: HandPose | null) { this.arms?.setPose(pose ?? this.guard ?? 'wheel'); }
@@ -549,6 +601,12 @@ export class PlayerCar {
   flickPaddle(_dir: 1 | -1) { /* the preview's paddles are fixed */ }
   // from outside the car the tinted glass and the cabin silhouette show; from the seat they would be in the way.
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
+  /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
+  setCabinHidden(h: boolean) {
+    // (from outside the Vespera its own cabin shows, not the donor's cockpit)
+    if (this.interior) this.interior.group.visible = !h && !(this.cherry && this.cherry.group.visible);
+    if (this.arms) this.arms.group.visible = !h;
+  }
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
     for (const o of this.outsideParts) o.visible = v;
@@ -575,7 +633,8 @@ export class PlayerCar {
   // builds its own cockpit from the same ones, the carbon is also on the body), so the values are restored whenever
   // the view leaves the seat (setOutsideView(true), also for the sky camera) and before a rebuild.
   private cabinBase = new Map<THREE.MeshStandardMaterial, { e: number; env: number }>();
-  setCabinLight(day: number, sun?: CabinSun | null) {
+  setCabinLight(day: number, sun?: CabinSun | null, retro = false) {
+    this.interior?.emblem?.light(day, retro);
     // (the cars and cabins at night, 2026-12-07: every cabin's faint light of its own after dusk, cabin-light.ts; the
     // realistic looks only, nothing by day or at sunset)
     // (in a Cops & Robbers round the seat is the whole view and on a phone the cabin is half of it: its own light comes up
@@ -585,6 +644,7 @@ export class PlayerCar {
     // (the cockpit interiors pass, 2026-12-07: the cabin's daylight, the sky's through the glass and the sun's bounced
     // round the cabin by the car's heading, cabin-light.ts setCabinDay; the realistic looks only, from the seat only)
     setCabinDay(smoothstep(0.02, 0.4, day), this.interior?.group, sun);
+    this.interior?.setHour?.(clamp(day, 0, 1));
     const mats = this.interior?.group.userData.materials as Record<string, THREE.Material> | undefined;
     if (!mats || !this.liveCluster) return;
     const k = clamp(day, 0, 1), high = this.cfg!.quality === 'high';
@@ -707,7 +767,7 @@ export class PlayerCar {
     this.lampsOn = on;
   }
 
-  snapshot(p: CarPhysics, dt = 1 / 120, road?: { edgeL: number; lanes: number }) {
+  snapshot(p: CarPhysics, dt = 1 / 120, road?: Pick<Path, 'edgeL' | 'lanes' | 'laneWidth'>) {
     this.prev.x = this.cur.x; this.prev.y = this.cur.y; this.prev.z = this.cur.z; this.prev.psi = this.cur.psi; this.cur.x = p.x; this.cur.y = p.y; this.cur.z = p.z; this.cur.psi = p.psi;
     this.stepSignals(p, dt, road);
   }
@@ -727,7 +787,7 @@ export class PlayerCar {
   // more than a metre in one step is a change of road, not a move) smoothed over about 0.25 s, so a tap of a key
   // does not register as a move. The rules are with SIG_HZ above. Only driving forward: weaving while reversing is
   // not a lane change. Without a road (a venue) a lane change needs no line ahead.
-  private stepSignals(p: CarPhysics, dt: number, road?: { edgeL: number; lanes: number }) {
+  private stepSignals(p: CarPhysics, dt: number, road?: Pick<Path, 'edgeL' | 'lanes' | 'laneWidth'>) {
     const g = this.sig;
     g.t += dt;
     const dd = p.d - g.d, jump = Math.abs(dd) > 1 || Math.abs(p.s - g.s) > 5;
@@ -744,7 +804,7 @@ export class PlayerCar {
     let lineAhead = !road;
     if (road && road.lanes > 1 && side !== 0) {
       for (let k = 1; k < road.lanes; k++) {
-        const ahead = (road.edgeL + LANE_W * k - p.d) * side;       // metres to this line in the direction of the move
+        const ahead = (road.edgeL + road.laneWidth * k - p.d) * side;       // metres to this line in the direction of the move
         if (ahead > -0.5 && ahead < Math.min(Math.abs(g.rate) * SIG_TTL, SIG_NEAR)) { lineAhead = true; break; }
       }
     }
@@ -779,6 +839,7 @@ export class PlayerCar {
     this.wheelAngle = damp(this.wheelAngle, target, 30, dt);
     if (this.interior) {
       this.interior.wheel.rotation.z = this.wheelAngle;
+      if (this.cherry?.steering) this.cherry.steering.rotation.z = this.wheelAngle;
       // the tach's needle and every car's live cluster (cockpit.ts setInstruments): the speed, the gear, the revs, the
       // power in use (the throttle's share of the power the engine makes at these revs, a display figure), the tune's
       // word, the handling profile, TCS and ABS, and the body's acceleration in g (x right, y forward; the physics' ay is
@@ -790,6 +851,7 @@ export class PlayerCar {
       if (s.tank !== undefined) d.tank = s.tank;
       if (s.tcs !== undefined) d.tcs = s.tcs;
       if (s.abs !== undefined) d.abs = s.abs;
+      d.lamps = this.lampsOn; d.signal = this.lit.signal; d.blink = this.lit.blink;
       d.gx = -(s.ay ?? 0) / 9.81; d.gy = (s.ax ?? 0) / 9.81;
       this.interior.setInstruments?.(d);
       this.interior.update?.(dt, !!s.paused);
@@ -811,7 +873,15 @@ export class PlayerCar {
     const s = this.sus, v = Math.abs(p.vx);
     // springs, stepped at 120 Hz whatever the frame rate (a big frame step would make them blow up)
     const n = Math.min(24, Math.max(1, Math.ceil(dt * 120))), h = dt / n;
-    const pt = clamp(p.ax * 0.0042, -0.05, 0.045), rt = clamp(-p.ay * 0.0034, -0.045, 0.045);
+    let pt = clamp(p.ax * 0.0042, -0.05, 0.045);
+    const rt = clamp(-p.ay * 0.0034, -0.045, 0.045);
+    // (Park: the brakes' load on the nose, rising over 0.12 s, held, released at 0.36 s: the springs carry the rest)
+    if (this.settleK) {
+      this.settleT += dt;
+      const e = Math.min(1, this.settleT / 0.12) * (this.settleT < 0.36 ? 1 : Math.max(0, 1 - (this.settleT - 0.36) / 0.1));
+      pt -= this.settleK * e * e * (3 - 2 * e);
+      if (this.settleT > 0.46) this.settleK = 0;
+    }
     for (let i = 0; i < n; i++) {
       // The physics already filters load transfer. Let the body follow it
       // promptly, with a damping ratio near 0.74 to limit the rebound.

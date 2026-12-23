@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="gh-golden-hour-overshirt-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
+<clipPath id="gh-golden-hour-overshirt-c"><path d="M98 58h44l32 12-8 96H74l-8-96z"/></clipPath></defs>
+<rect width="240" height="240" fill="url(#gh-golden-hour-overshirt-bg)"/>
+<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
+<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
+<ellipse cx="120" cy="192" rx="46" ry="8" fill="#5C2A1E" opacity=".35"/>
+<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="120" cy="189" rx="30" ry="6" fill="#5C3420"/>
+<rect x="116" y="162" width="8" height="27" fill="#C8A060"/>
+<path d="M108 62V42h24v20" fill="#D8CDBA"/>
+<rect x="104" y="34" width="32" height="9" rx="4" fill="#6E4A2C"/><rect x="116" y="27" width="8" height="8" rx="3" fill="#6E4A2C"/>
+<path d="M98 58h44l32 12-8 96H74l-8-96z" fill="#8F3A22"/>
+<g clip-path="url(#gh-golden-hour-overshirt-c)" stroke="none">
+<path d="M80 60v110M88 60v110M96 60v110M104 60v110M112 60v110M128 60v110M136 60v110M144 60v110M152 60v110M160 60v110" stroke="#7A3019" stroke-width="1.5"/>
+<path d="M138 58h40l-12 110h-26z" fill="#6E2A18"/>
+<path d="M60 84h120v7H60z" fill="#FFC24D"/><path d="M60 91h120v7H60z" fill="#F07A3A"/><path d="M60 98h120v7H60z" fill="#D9506A"/>
+</g>
+<path d="M66 70l8 96h92l8-96" fill="none"/>
+<path d="M60 84h120M60 105h120" stroke-width="1.5" opacity=".6"/>
+<path d="M66 70q-14 6-16 28l-4 58h24l6-56z" fill="#A84A2C"/>
+<path d="M174 70q14 6 16 28l4 58h-24l-6-56z" fill="#6E2A18"/>
+<path d="M64 76q-8 8-10 22" fill="none" stroke="#C86A44" stroke-width="3"/>
+<path d="M46 150h24l-1 10H45zM170 150h24l1 10h-24z" fill="#6E2A18"/>
+<path d="M120 62v104" fill="none"/>
+<path d="M80 112h28v24H80zM132 112h28v24h-28z" fill="#A84A2C"/>
+<path d="M132 112h28v24h-28z" fill="#7A3019"/>
+<path d="M78 108h32v10H78zM130 108h32v10h-32z" fill="#8F3A22"/>
+<path d="M98 56q10 14 22 26l-12 14-14-30zM142 56q-10 14-22 26l12 14 14-30z" fill="#6E2A18"/>
+<path d="M100 60q8 10 16 20" stroke="#B85633" stroke-width="2"/>
+<g fill="#E8C060"><circle cx="120" cy="116" r="3"/><circle cx="120" cy="136" r="3"/><circle cx="120" cy="156" r="3"/><circle cx="94" cy="113" r="2.5"/><circle cx="146" cy="113" r="2.5"/></g>
+</g>
+</svg>

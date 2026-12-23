@@ -1769,6 +1769,12 @@ function makeBody(P: ShapeParams) {
           ledStrip(lp, (i) => ln[i], 0.014, 0.002);
         }
       }
+      // (2026-12-21, prize cars: the Tempesta's strip round its diffuser's mouth, as the hypercar's)
+      if (P.id === 'rossini-corsa') {
+        const e = 0.008, m = [v3(-DIFF - e, YSILL + 0.012, 0), v3(-DT - e, D.h + e, 0), v3(DT + e, D.h + e, 0), v3(DIFF + e, YSILL + 0.012, 0)], lp: V3[] = [];
+        for (let k = 0; k < 3; k++) for (let j = 0; j < 8; j++) lp.push(m[k].clone().lerp(m[k + 1], j / 8).setZ(ZR + 0.008));
+        lp.push(m[3].clone().setZ(ZR + 0.008)); ledStrip(lp, () => v3(0, 0, 1), 0.01, 0);
+      }
       if (hyper) {
         // the plate (the OC mark), an LED outlining the diffuser's mouth and a small lit centre accent in it, and
         // two small cold-gas nozzles set into the diffuser between its centre strakes (dark: unseen at a glance)
@@ -1830,6 +1836,13 @@ function makeBody(P: ShapeParams) {
         rowsS.push([v3(sd * (x(yT) + 0.0015), yT, z), v3(sd * (x(yM) + 0.013 * f), yM, z), v3(sd * (x(YSILL) + fl * f), YSILL + 0.006, z), v3(sd * (x(YSILL) + (fl - 0.004) * f), YSILL - 0.006, z), v3(sd * (x(YSILL) - 0.01), YSILL - 0.008, z)]);
       }
       kit.add(P.id === 'vela-e' ? 'trim' : 'carbon', gridGeo(rowsS, { flip: sd > 0 }), null, 0.15);
+      // (2026-12-21, prize cars: the Tempesta's light strips, the paid cars' two sill lines in its own warm gold)
+      if (P.id === 'rossini-corsa') {
+        const foot: V3[] = [], edge: V3[] = [];
+        for (let k = 1; k < 40; k++) { const z = z0 + (z1 - z0) * (k / 40); foot.push(v3(sd * (body.side(z, YSILL) + fl + 0.001), YSILL, z)); }
+        for (let k = 0; k <= 24; k++) { const z = z0 + 0.06 + (z1 - z0 - 0.12) * (k / 24); edge.push(v3(sd * (body.side(z, 0.262) + 0.004), 0.262, z)); }
+        ledStrip(foot, () => v3(sd, 0, 0), 0.011, 0.0015); ledStrip(edge, () => v3(sd, 0, 0), 0.008, 0.002);
+      }
       // the hypercar: an ice-blue LED along the skirt's outer foot
       if (hyper) {
         const lp: V3[] = [];

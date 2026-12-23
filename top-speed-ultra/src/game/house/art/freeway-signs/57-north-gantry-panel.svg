@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="fs-57-north-gantry-panel-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient>
+<radialGradient id="fs-57-north-gantry-panel-glow"><stop offset="0" stop-color="#F4F4F0" stop-opacity=".85"/><stop offset=".55" stop-color="#F4F4F0" stop-opacity=".3"/><stop offset="1" stop-color="#F4F4F0" stop-opacity="0"/></radialGradient></defs>
+<rect width="240" height="240" fill="url(#fs-57-north-gantry-panel-bg)"/>
+<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
+<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
+<ellipse cx="120" cy="112" rx="124" ry="92" fill="url(#fs-57-north-gantry-panel-glow)"/>
+<ellipse cx="120" cy="194" rx="106" ry="9" fill="#06241B" opacity=".35"/>
+<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="20" y="30" width="14" height="160" fill="#A9B4AE"/>
+<rect x="206" y="30" width="14" height="160" fill="#A9B4AE"/>
+<path d="M28 31h5v158h-5zM214 31h5v158h-5z" fill="#7C8681" stroke="none"/>
+<path d="M14 188h26v6H14zM200 188h26v6h-26z" fill="#5A6862"/>
+<path d="M36 50l12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14" fill="none" stroke-width="6"/>
+<path d="M36 50l12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14 12-14 12 14" fill="none" stroke="#A9B4AE" stroke-width="3"/>
+<rect x="18" y="26" width="204" height="9" fill="#C3CCC7"/>
+<rect x="18" y="49" width="204" height="9" fill="#A9B4AE"/>
+<path d="M66 57h8v8h-8zM166 57h8v8h-8z" fill="#5A6862"/>
+<rect x="38" y="62" width="164" height="102" rx="9" fill="#0F6B45"/>
+<path d="M189 64h6q5 0 5 5v88q0 5-5 5h-6z" fill="#0A5236" stroke="none"/>
+<path d="M41 86V72q0-8 9-8h40" fill="none" stroke="#3E9C6E" stroke-width="3"/>
+<rect x="45" y="69" width="150" height="88" rx="5" fill="none" stroke="#F4F4F0" stroke-width="4"/>
+<path d="M60 76h40v28q0 20-20 30q-20-10-20-30z" fill="#F4F4F0"/>
+<path d="M60 76h40v9H60z" fill="#F28A30"/>
+<path d="M150 134v14m-7-7l7 8 7-8" fill="none" stroke="#F4F4F0" stroke-width="4"/>
+</g>
+<g font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle"><text x="80" y="114" fill="#0F6B45" font-size="22">57</text><text x="150" y="124" fill="#F4F4F0" font-size="56">N</text></g>
+</svg>

@@ -1,0 +1,613 @@
+{
+  "collections": [
+    {
+      "id": "tyre-shop",
+      "name": "Tire Shop"
+    },
+    {
+      "id": "diamond-nights",
+      "name": "Diamond Nights"
+    },
+    {
+      "id": "game-night",
+      "name": "Game Night"
+    },
+    {
+      "id": "coast-patrol",
+      "name": "Coast Patrol"
+    },
+    {
+      "id": "freeway-signs",
+      "name": "Freeway Signs"
+    },
+    {
+      "id": "orange-groves",
+      "name": "Orange Groves"
+    },
+    {
+      "id": "golden-hour",
+      "name": "Golden Hour"
+    },
+    {
+      "id": "night-drive",
+      "name": "Night Drive"
+    }
+  ],
+  "milesPerPrint": 5,
+  "rooms": [
+    {
+      "id": "studio",
+      "name": "Studio"
+    },
+    {
+      "id": "garage",
+      "name": "Garage"
+    },
+    {
+      "id": "terrace",
+      "name": "Terrace"
+    }
+  ],
+  "cards": [
+    {
+      "id": "tyre-shop.hubcap-clock",
+      "name": "Hubcap Clock",
+      "col": "tyre-shop",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "tyre-shop.shop-rag-curtains",
+      "name": "Shop-Rag Curtains",
+      "col": "tyre-shop",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "tyre-shop.tyre-stack-table",
+      "name": "Tire-Stack Table",
+      "col": "tyre-shop",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "tyre-shop.compressor-lamp",
+      "name": "Compressor Lamp",
+      "col": "tyre-shop",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "tyre-shop.restored-tyres-neon",
+      "name": "Restored TIRES Neon",
+      "col": "tyre-shop",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "tyre-shop.shop-tee",
+      "name": "Shop Tee",
+      "col": "tyre-shop",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "tyre-shop.canvas-work-jacket",
+      "name": "Canvas Work Jacket",
+      "col": "tyre-shop",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "tyre-shop.mounted-and-balanced",
+      "name": "Mounted and Balanced",
+      "col": "tyre-shop",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "tyre-shop.wipe-your-hands",
+      "name": "Wipe Your Hands",
+      "col": "tyre-shop",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "tyre-shop.tread-mark",
+      "name": "Tread Mark",
+      "col": "tyre-shop",
+      "r": "R",
+      "fam": "frame"
+    },
+    {
+      "id": "diamond-nights.yard-chair",
+      "name": "Yard Chair",
+      "col": "diamond-nights",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "diamond-nights.lawn-game-set",
+      "name": "Lawn-Game Set",
+      "col": "diamond-nights",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "diamond-nights.food-truck-menu-board",
+      "name": "Food-Truck Menu Board",
+      "col": "diamond-nights",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "diamond-nights.picnic-lantern",
+      "name": "Picnic Lantern",
+      "col": "diamond-nights",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "diamond-nights.yard-string-light-canopy",
+      "name": "Yard String-Light Canopy",
+      "col": "diamond-nights",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "diamond-nights.boulevard-beanie",
+      "name": "Boulevard Beanie",
+      "col": "diamond-nights",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "diamond-nights.boulevard-varsity",
+      "name": "Boulevard Varsity",
+      "col": "diamond-nights",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "diamond-nights.last-call-on-the-boulevard",
+      "name": "Last Call on the Boulevard",
+      "col": "diamond-nights",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "diamond-nights.cheers",
+      "name": "Cheers",
+      "col": "diamond-nights",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "diamond-nights.bulb-marquee",
+      "name": "Bulb Marquee",
+      "col": "diamond-nights",
+      "r": "R",
+      "fam": "frame"
+    },
+    {
+      "id": "game-night.team-pennant",
+      "name": "Team Pennant",
+      "col": "game-night",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "game-night.booth-cushion",
+      "name": "Booth Cushion",
+      "col": "game-night",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "game-night.dartboard-cabinet",
+      "name": "Dartboard Cabinet",
+      "col": "game-night",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "game-night.scoreboard-clock",
+      "name": "Scoreboard Clock",
+      "col": "game-night",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "game-night.corner-jukebox",
+      "name": "Corner Jukebox",
+      "col": "game-night",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "game-night.house-jersey",
+      "name": "House Jersey",
+      "col": "game-night",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "game-night.match-night-track-top",
+      "name": "Match-Night Track Top",
+      "col": "game-night",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "game-night.full-time",
+      "name": "Full Time",
+      "col": "game-night",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "game-night.clap",
+      "name": "Clap",
+      "col": "game-night",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "game-night.chalk-score",
+      "name": "Chalk Score",
+      "col": "game-night",
+      "r": "R",
+      "fam": "frame"
+    },
+    {
+      "id": "coast-patrol.scanner-radio",
+      "name": "Scanner Radio",
+      "col": "coast-patrol",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "coast-patrol.cone-stack",
+      "name": "Cone Stack",
+      "col": "coast-patrol",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "coast-patrol.heat-plaque",
+      "name": "Heat Plaque",
+      "col": "coast-patrol",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "coast-patrol.route-map-board",
+      "name": "Route Map Board",
+      "col": "coast-patrol",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "coast-patrol.heat-5-wall",
+      "name": "Heat 5 Wall",
+      "col": "coast-patrol",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "coast-patrol.driving-gloves",
+      "name": "Driving Gloves",
+      "col": "coast-patrol",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "coast-patrol.night-run-jacket",
+      "name": "Night Run Jacket",
+      "col": "coast-patrol",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "coast-patrol.heat-5",
+      "name": "Heat 5",
+      "col": "coast-patrol",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "coast-patrol.headlight-flash",
+      "name": "Headlight Flash",
+      "col": "coast-patrol",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "coast-patrol.light-bar",
+      "name": "Light Bar",
+      "col": "coast-patrol",
+      "r": "R",
+      "fam": "frame"
+    },
+    {
+      "id": "freeway-signs.mile-marker",
+      "name": "Mile Marker",
+      "col": "freeway-signs",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "freeway-signs.reflector-lamp",
+      "name": "Reflector Lamp",
+      "col": "freeway-signs",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "freeway-signs.exit-number-plate",
+      "name": "Exit-Number Plate",
+      "col": "freeway-signs",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "freeway-signs.route-shield-print",
+      "name": "Route Shield Print",
+      "col": "freeway-signs",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "freeway-signs.57-north-gantry-panel",
+      "name": "57 North Gantry Panel",
+      "col": "freeway-signs",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "freeway-signs.hi-vis-vest",
+      "name": "Hi-Vis Vest",
+      "col": "freeway-signs",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "freeway-signs.interchange-bomber",
+      "name": "Interchange Bomber",
+      "col": "freeway-signs",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "freeway-signs.orange-crush",
+      "name": "Orange Crush",
+      "col": "freeway-signs",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "freeway-signs.point-the-way",
+      "name": "Point the Way",
+      "col": "freeway-signs",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "freeway-signs.green-sign",
+      "name": "Green Sign",
+      "col": "freeway-signs",
+      "r": "R",
+      "fam": "frame"
+    },
+    {
+      "id": "orange-groves.orange-crate-shelf",
+      "name": "Orange Crate Shelf",
+      "col": "orange-groves",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "orange-groves.grove-ladder",
+      "name": "Grove Ladder",
+      "col": "orange-groves",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "orange-groves.crate-label-print",
+      "name": "Crate-Label Print",
+      "col": "orange-groves",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "orange-groves.smudge-pot-lamp",
+      "name": "Smudge-Pot Lamp",
+      "col": "orange-groves",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "orange-groves.packing-house-crate-wall",
+      "name": "Packing-House Crate Wall",
+      "col": "orange-groves",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "orange-groves.pickers-cap",
+      "name": "Picker's Cap",
+      "col": "orange-groves",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "orange-groves.grove-field-jacket",
+      "name": "Grove Field Jacket",
+      "col": "orange-groves",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "orange-groves.anaheim-valencias",
+      "name": "Anaheim Valencias",
+      "col": "orange-groves",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "orange-groves.toss-an-orange",
+      "name": "Toss an Orange",
+      "col": "orange-groves",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "orange-groves.crate-label",
+      "name": "Crate Label",
+      "col": "orange-groves",
+      "r": "R",
+      "fam": "frame"
+    },
+    {
+      "id": "golden-hour.sunset-throw-rug",
+      "name": "Sunset Throw Rug",
+      "col": "golden-hour",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "golden-hour.copper-planter",
+      "name": "Copper Planter",
+      "col": "golden-hour",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "golden-hour.rattan-lounge-chair",
+      "name": "Rattan Lounge Chair",
+      "col": "golden-hour",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "golden-hour.amber-pendant",
+      "name": "Amber Pendant",
+      "col": "golden-hour",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "golden-hour.sunset-window",
+      "name": "Sunset Window",
+      "col": "golden-hour",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "golden-hour.linen-shirt",
+      "name": "Linen Shirt",
+      "col": "golden-hour",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "golden-hour.golden-hour-overshirt",
+      "name": "Golden Hour Overshirt",
+      "col": "golden-hour",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "golden-hour.sunset-on-the-57",
+      "name": "Sunset on the 57",
+      "col": "golden-hour",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "golden-hour.shade-your-eyes",
+      "name": "Shade Your Eyes",
+      "col": "golden-hour",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "golden-hour.amber-glow",
+      "name": "Amber Glow",
+      "col": "golden-hour",
+      "r": "R",
+      "fam": "frame"
+    },
+    {
+      "id": "night-drive.neon-clock",
+      "name": "Neon Clock",
+      "col": "night-drive",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "night-drive.cassette-shelf",
+      "name": "Cassette Shelf",
+      "col": "night-drive",
+      "r": "C",
+      "fam": "decor"
+    },
+    {
+      "id": "night-drive.radio-dial-lamp",
+      "name": "Radio-Dial Lamp",
+      "col": "night-drive",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "night-drive.night-map-light-box",
+      "name": "Night Map Light Box",
+      "col": "night-drive",
+      "r": "R",
+      "fam": "decor"
+    },
+    {
+      "id": "night-drive.midnight-neon-wall",
+      "name": "Midnight Neon Wall",
+      "col": "night-drive",
+      "r": "L",
+      "fam": "decor"
+    },
+    {
+      "id": "night-drive.night-hoodie",
+      "name": "Night Hoodie",
+      "col": "night-drive",
+      "r": "C",
+      "fam": "outfit"
+    },
+    {
+      "id": "night-drive.reflective-track-jacket",
+      "name": "Reflective Track Jacket",
+      "col": "night-drive",
+      "r": "E",
+      "fam": "outfit"
+    },
+    {
+      "id": "night-drive.lights-out",
+      "name": "Lights Out",
+      "col": "night-drive",
+      "r": "E",
+      "fam": "poster"
+    },
+    {
+      "id": "night-drive.key-toss",
+      "name": "Key Toss",
+      "col": "night-drive",
+      "r": "C",
+      "fam": "emote"
+    },
+    {
+      "id": "night-drive.neon-tube",
+      "name": "Neon Tube",
+      "col": "night-drive",
+      "r": "R",
+      "fam": "frame"
+    }
+  ]
+}
