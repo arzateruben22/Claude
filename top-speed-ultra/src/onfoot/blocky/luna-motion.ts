@@ -22,7 +22,7 @@ export interface MotionFit { belt: number; hem: number; hips: V3; chest: V3; chi
  *  and how far over the hips' joints (m). It lies on her legs, falls at their sides and is tucked under her behind */
 const LAP = [[0.14, 0, 0.074, 0.392, 0, 0.018], [0.125, 0.105, 0.082, 0.385, 0.112, 0.03], [0.02, 0.166, 0.02, 0.285, 0.153, -0.03], [-0.075, 0.135, -0.03, 0.17, 0.125, -0.078], [-0.125, 0, -0.03, 0.12, 0, -0.088]];
 /** seated, each hand on its own thigh: how far along it the wrist is and how far aside, which way the elbow and the fingers point */
-const REST = { along: 0.205, aside: 0.088, elbow: [0.45, -0.6, -1] as V3, turn: 0.2, wrist: 0.02, tips: 0.02 };
+const REST = { along: 0.205, aside: 0.088, elbow: [0.45, -0.6, -1] as V3, turn: 0.2, wrist: 0.024, tips: 0.024 };
 /** the hand on her hip: where the wrist is, which way the elbow, the fingers and the hand's back point (her right; metres) */
 const HIP = { at: [-0.15, 1.066, 0.05] as V3, elbow: [-1, -0.05, -0.28] as V3, fingers: [0.88, 0.1, 0.42] as V3, back: [-0.42, 0.42, 0.8] as V3 };
 /** the turn that takes a part's way down and its front onto two others */

@@ -137,8 +137,8 @@ export function lunaSleeve(M: MeshBuild, A: ArmAt, lod: Lod, len: number, el: nu
 }
 
 /** her hand on the end of the arm (figure-hands.ts): the sculpted one, cut to her, with her rings; it is the arm's own round where it leaves the cuff */
-export function lunaHand(M: MeshBuild, A: ArmAt, lod: Lod, wr: number, b: { hand: number; first: number; fore: number }, t: LunaTones, glove: number | null = null, trim?: 'race' | 'santa') {
-  figureHand(M, A, { id: 'luna', lod, wr, hand: b.hand, first: b.first, fore: b.fore, skin: t.skin, nail: t.nails, glove, trim, tone: 0.97, soft: 1, rough: 0.55, wrist: (v) => { const s = armSec(A, wr, Math.min(v, wr + 0.012)); return { a: s.a, b: s.b, o: 0, p: 2.1 }; } });
+export function lunaHand(M: MeshBuild, A: ArmAt, lod: Lod, wr: number, b: { hand: number; first: number; fore: number }, t: LunaTones, glove: number | null = null, trim?: 'race' | 'santa', slim = false) {
+  figureHand(M, A, { id: 'luna', lod, slim, wr, hand: b.hand, first: b.first, fore: b.fore, skin: t.skin, nail: t.nails, glove, trim, tone: 0.97, soft: 1, rough: 0.55, wrist: (v) => { const s = armSec(A, wr, Math.min(v, wr + 0.012)); return { a: s.a, b: s.b, o: 0, p: 2.1 }; } });
 }
 const unit3 = (p: V3): V3 => { const l = Math.hypot(...p) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
 
@@ -230,7 +230,7 @@ export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, hands
     const L = sd > 0, sn = Math.sin(y.a), cs = Math.cos(y.a), D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], A: ArmAt = { sd, N, W, P: (v, o, z) => [sd * y.armX + D[0] * v + N[0] * o, y.pivY + D[1] * v + N[1] * o, z] };
     const b = { arm: L ? B.armL : B.armR, fore: L ? B.foreL : B.foreR, chest: B.chest as number };
     if (on.top) lunaArm(M, A, lod, y.upper + y.fore, y.upper, b, wears!, t); else lunaSleeve(M, A, lod, y.upper + y.fore, y.upper, b, t);
-    lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore }, t, on.gloves ? wears!.gloves! : null, on.gloves === 'santa_ana_gloves' ? 'santa' : 'race');
+    lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore }, t, on.gloves ? wears!.gloves! : null, on.gloves === 'santa_ana_gloves' ? 'santa' : 'race', !!on.top && !on.bottom);
     leg(M, y, lod, legs, sd, skirted ? 1 : 0.26); shoe(M, y, lod, on.shoes ? shoeTones(t, wears!) : legs, sd, !on.shoes); if (on.shoes) lunaShaft(M, y, lod, wears!, sd);
   }
   return { skirt: [s0, s1] as [number, number], hips };

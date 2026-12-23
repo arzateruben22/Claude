@@ -12,6 +12,5 @@ function palmUp(hand: THREE.Object3D, u: Record<string, unknown>) { const d = u.
 export function gripAt(hand: THREE.Object3D | null | undefined, as: HandPoseName, r: number, out: THREE.Vector3): boolean {
   const u = hand?.userData; if (!hand || !u?.palmWay) return false; holds(hand, as);
   if (as === 'bowl') { palmUp(hand, u); hand.matrixWorld.decompose(out, q, v); out.add(v.copy(u.palmAt as THREE.Vector3).addScaledVector(u.palmWay as THREE.Vector3, u.palm as number).applyQuaternion(q)); out.y += r; return true; }
-  u.holds.r = r;
   hand.matrixWorld.decompose(out, q, v); out.add(v.copy(u.palmAt as THREE.Vector3).addScaledVector(u.palmWay as THREE.Vector3, (u.palm as number) + r + 0.001).applyQuaternion(q)); return true;
 }

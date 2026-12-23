@@ -13,6 +13,7 @@ import { B } from '../people/body';
 import type { MeshBuild, V3 } from './geo';
 import { HANDS, type RealHandsId, type RingSpec } from './real-hands';
 import type { HandPoseName } from './grip';
+import { CLOSED } from './hand-closed';
 import { BONES_MM, HAND } from './hand-data';
 import handUrl from './decals/hand.webp';
 
@@ -27,7 +28,7 @@ export const PAINT = { hand: 384, glove: 448, stone: 512, metal: 576 } as const;
 
 // ------------------------------------------------------------------------------------------------ the sculpted hand, unpacked once
 interface Level { n: number; pos: Float32Array; nrm: Float32Array; kind: Uint8Array; uv: Float32Array; bi: Uint8Array; bw: Float32Array; idx: Uint16Array }
-const levels: (Level | null)[] = [null, null, null];
+const levels: (Level | null)[] = [null, null, null, null, null, null];
 function level(l: number): Level {
   if (levels[l]) return levels[l]!;
   const s = atob(HAND[l]), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const d = new DataView(b.buffer), n = d.getUint32(0, true), m = d.getUint32(4, true);
@@ -73,7 +74,7 @@ function bed(L: Level, v: number): [number, V3, number] {
 /** where an arm is: t down it from the shoulder's joint, o out from its line (the hand's back), z forward (the thumb's side) */
 export interface HandArm { P(t: number, o: number, z: number): V3; N: V3; W: V3; sd: number }
 export interface HandOn {
-  id: RealHandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; lod: 0 | 1 | 2; /** how far down the arm the wrist's joint is (m) */ wr: number;
+  id: RealHandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; lod: 0 | 1 | 2; /** a rounder hand across a room, where the figure's weight leaves room for it */ round?: boolean; /** the lighter hands, where an outfit leaves the figure less room */ slim?: boolean; /** how far down the arm the wrist's joint is (m) */ wr: number;
   /** the bones: the hand, and the first of this hand's fifteen */
   hand: number; first: number; /** the forearm's: the skin above the wrist's crease stays with it */ fore: number;
   skin: number; nail: number; glove?: number | null; /** the outfit's own work on its gloves */ trim?: 'race' | 'santa'; /** no strap: a watch is there */ bare?: boolean;
@@ -83,11 +84,11 @@ export interface HandOn {
   tone?: number; soft?: number; rough?: number;
 }
 export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
-  const b = buildOf(o.id, o.grow), L = level(o.lod), S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
+  const b = buildOf(o.id, o.grow), L = level(o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod), S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
   const place = (p: V3): V3 => A.P(o.wr + p[1] * S, p[2] * S, p[0] * S), turn = (n: V3): V3 => unit([0, 1, 2].map((k) => A.W[k] * n[0] + D[k] * n[1] + A.N[k] * n[2]) as V3), mirrored = dot(cross(A.W, D), A.N) < 0;
   const skin = rgb(gl ?? o.skin), nail = rgb(o.nail), at = new Int32Array(L.n).fill(-1);
   for (let v = 0; v < L.n; v++) {
-    const k = L.kind[v]; if (k && gl !== null) continue;
+    const k = L.kind[v]; if (k && (gl !== null || o.lod === 2)) continue;
     let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = o.rough ?? 0.54;
     if (k) { // the nail: to its own width, its free edge as long as hers
       const f = b.bones[L.bi[v * 4]], e = (k - 10) / 100, out = smooth(0.8, 1.12, e), q = sub(p, f.at), aside = dot(q, f.l); p = add(add(add(p, f.l, aside * (b.free > 1 ? lerp(1.04, 0.86, out) - 1 : 0.05 * (1 - out))), f.d, b.free * 1.25 * out - 0.55 * (1 - smooth(0, 0.3, e))), f.u, 0.28 * (1 - smooth(0.9, 1.1, e)));
@@ -110,13 +111,14 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
 // ------------------------------------------------------------------------------------------------ the gloves' own work
 /** the race glove: a strap of silver over a dark band at the wrist, a steel cap on each knuckle; the Santa Ana's: a turned leather wrist, brass-pinned, a row of small brass studs */
 function gloveTrim(M: MeshBuild, b: Build, o: HandOn, place: (p: V3) => V3, turn: (n: V3) => V3, mirrored: boolean) {
-  const race = o.trim !== 'santa', near = o.lod === 0, m = [30, 14, 8][o.lod], TAU = Math.PI * 2, S = b.size;
+  const race = o.trim !== 'santa', near = o.lod === 0, m = [30, 14, 6][o.lod], TAU = Math.PI * 2, S = b.size;
   const put = (p: V3, n: V3, c: RGB, kind: number, rough: number, bone: number) => { const q = place(p), k = turn(n); M.pos.push(...q); M.nrm.push(...k); M.col.push(c[0], c[1], c[2]); M.uv.push(kind + 0.985, kind === PAINT.metal ? 0.5 : 0.985); M.lod.push(rough, 0); M.bone.push(bone); return M.verts - 1; }, tri = (x: number, y: number, z: number) => { if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); };
   // (a band round the wrist, lying on the arm's own section there)
   const band = (rows: [number, number][], c: RGB, kind: number, rough: number) => { const id = rows.map(([y, h], i) => Array.from({ length: m + 1 }, (_, j) => { const s = o.wrist(o.wr + y * S), q = (j / m) * TAU, e = 2 / (s.p ?? 2.2), cx = Math.cos(q), cz = Math.sin(q), x = Math.sign(cx) * Math.abs(cx) ** e * (s.b / S + h), z = Math.sign(cz) * Math.abs(cz) ** e * (s.a / S + h), t = i === 0 ? -0.8 : i === rows.length - 1 ? 0.8 : 0; return put([x, y, z], unit([cx / s.b, t / s.a, cz / s.a]), c, kind, rough, o.fore); })); for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < m; j++) { tri(id[i][j], id[i + 1][j], id[i + 1][j + 1]); tri(id[i][j], id[i + 1][j + 1], id[i][j + 1]); } };
   /** a low dome on the back of the hand: across it, along it, how high */
   const dome = (c: V3, d: V3, u: V3, w: number, l: number, h: number, col: RGB, kind: number, bone: number) => { const s = cross(d, u), rows = near ? 4 : 2, seg = near ? 14 : 8, id: number[][] = []; for (let i = 0; i <= rows; i++) { const a = (i / rows) * Math.PI * 0.5; id.push(Array.from({ length: seg + 1 }, (_, j) => { const q = (j / seg) * TAU, x = Math.sin(a) * Math.cos(q), y = Math.sin(a) * Math.sin(q), z = Math.cos(a); return put(add(add(add(c, s, x * w), d, y * l), u, z * h), unit(add(add(add([0, 0, 0], s, x / w), d, y / l), u, z / h)), col, kind, 0.3, bone); })); } for (let i = 0; i < rows; i++) for (let j = 0; j < seg; j++) for (const T of [[id[i][j], id[i + 1][j], id[i + 1][j + 1]], [id[i][j], id[i + 1][j + 1], id[i][j + 1]]]) { const [A, B2, C] = T.map((v) => [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]] as V3), n = cross(sub(B2, A), sub(C, A)), g: V3 = [M.nrm[T[0] * 3], M.nrm[T[0] * 3 + 1], M.nrm[T[0] * 3 + 2]]; if (dot(n, g) > 0) M.idx.push(T[0], T[1], T[2]); else M.idx.push(T[0], T[2], T[1]); } };
-  if (o.bare) { /* (his watch is over it) */ } else if (race) { band([[-26, 0.4], [-25, 2.6], [-9, 2.6], [-8, 0.6]], rgb(0x2c2e38), PAINT.glove, 0.55); band([[-20.5, 2.4], [-20, 3.8], [-14, 3.8], [-13.5, 2.4]], rgb(0xb9c0ca), PAINT.metal, 0.35); }
+  if (o.lod === 2) { if (o.id === 'chad') band([[-27, 1], [-18, 2.6], [-9, 1]], rgb(race ? 0x80868f : 0x6b4228), PAINT.glove, 0.5); }
+  else if (o.bare) { /* (his watch is over it) */ } else if (race) { band([[-26, 0.4], [-25, 2.6], [-9, 2.6], [-8, 0.6]], rgb(0x2c2e38), PAINT.glove, 0.55); band([[-20.5, 2.4], [-20, 3.8], [-14, 3.8], [-13.5, 2.4]], rgb(0xb9c0ca), PAINT.metal, 0.35); }
   else { band([[-27, 0.4], [-26, 3], [-10, 3.2], [-9, 0.8]], rgb(0x6b4228), PAINT.glove, 0.5); }
   if (o.lod === 2) return;
   const T = level(0), high = (s: OwnBone, a0: number) => { let h = 0; for (let v = 0; v < T.n; v++) { if (T.kind[v]) continue; const q = sub(warp(b, T, v), s.at); if (Math.abs(dot(q, s.d) - a0) < 3 && Math.abs(dot(q, s.l)) < 3) h = Math.max(h, dot(q, s.u)); } return h; };
@@ -137,7 +139,7 @@ const seats = new Map<string, (q: number) => number>();
 /** a stone's facets in turn, bright and deep side by side (the light on them moves in `handed`) */
 const FIRE: RGB[] = [[0.96, 0.98, 1], [0.34, 0.42, 0.56], [0.72, 0.8, 0.92], [0.16, 0.21, 0.32], [0.9, 0.93, 1], [0.48, 0.57, 0.72], [0.86, 0.76, 0.62], [0.24, 0.31, 0.45]];
 function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => V3, turn: (n: V3) => V3, mirrored: boolean) {
-  const bi = 1 + r.finger * 3, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`; if (!seats.has(key)) seats.set(key, skinAt(b, bi, f.L * r.at, r.wide / 2)); const seat = seats.get(key)!, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
+  const bi = 1 + r.finger * 3 + (r.finger === 4 ? 1 : 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`; if (!seats.has(key)) seats.set(key, skinAt(b, bi, f.L * r.at, r.wide / 2)); const seat = seats.get(key)!, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
   const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); };
   const vert = (p: V3, n: V3, c: RGB, kind: number, v: number, rough: number) => { const q = place(p), m = turn(n); M.pos.push(...q); M.nrm.push(...m); M.col.push(c[0], c[1], c[2]); M.uv.push(kind + 0.5, v); M.lod.push(rough, 0); M.bone.push(bone); return M.verts - 1; };
   const tri = (x: number, y: number, z: number) => { if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); };
@@ -150,26 +152,28 @@ function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => 
   let seed = r.finger * 7 + (r.hand === 'L' ? 3 : 0);
   /** a round brilliant standing on `c`, out along `up`: a girdle, a crown in two rows and its table, held by claws of metal */
   const stone = (c: V3, up: V3, along: V3, R: number, claws: number, high = 0.62) => {
-    const n = near ? (R > 1.6 ? 10 : 6) : R > 1.6 ? 6 : 4, side = cross(up, along), s = seed++, circle = (k: number, h: number, t: number) => Array.from({ length: n }, (_, i): V3 => { const q = ((i + t) / n) * TAU; return add(add(add(c, along, Math.cos(q) * k * R), side, Math.sin(q) * k * R), up, h * R); }), deep = add(c, up, -R * 3);
+    if (!near && R < 1.2) return;
+    const n = near ? (R > 1.6 ? 10 : 5) : 4, side = cross(up, along), s = seed++, circle = (k: number, h: number, t: number) => Array.from({ length: n }, (_, i): V3 => { const q = ((i + t) / n) * TAU; return add(add(add(c, along, Math.cos(q) * k * R), side, Math.sin(q) * k * R), up, h * R); }), deep = add(c, up, -R * 3);
     const g0 = circle(0.82, -0.32, 0), g = circle(1, 0, 0), m = circle(0.8, high * 0.62, 0.5), t = circle(0.52, high, 0), fire = (i: number) => FIRE[(i * 3 + s * 5) % FIRE.length], ph = (i: number) => ((s * 7 + i) * 0.61803) % 1;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (near && R > 1.6) { facet([g[i], g[j], m[i]], deep, fire(i), ph(i)); facet([g[j], m[j], m[i]], deep, fire(i * 2 + 1), ph(i + 9)); facet([m[i], m[j], t[j]], deep, fire(i + 3), ph(i + 17)); facet([m[i], t[j], t[i]], deep, fire(i * 2 + 4), ph(i + 29)); } else facet([g[i], g[j], t[j], t[i]], deep, fire(i), ph(i)); if (R > 1.6) facet([g0[i], g0[j], g[j], g[i]], add(c, up, 0), mul(fire(i + 2), 0.5), ph(i + 3)); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (near && R > 1.6) { facet([g[i], g[j], m[i]], deep, fire(i), ph(i)); facet([g[j], m[j], m[i]], deep, fire(i * 2 + 1), ph(i + 9)); facet([m[i], m[j], t[j]], deep, fire(i + 3), ph(i + 17)); facet([m[i], t[j], t[i]], deep, fire(i * 2 + 4), ph(i + 29)); } else facet([g[i], g[j], t[j], t[i]], deep, fire(i), ph(i)); if (near && R > 1.6) facet([g0[i], g0[j], g[j], g[i]], add(c, up, 0), mul(fire(i + 2), 0.5), ph(i + 3)); }
     facet(t, deep, [0.8, 0.87, 1], ph(41));
     // (its setting: a cup under it, and the claws over its edge)
-    if (claws) { const k = near ? 12 : 6; sheet(Array.from({ length: k + 1 }, (_, i) => { const q = (i / k) * TAU, w = add(add([0, 0, 0], along, Math.cos(q)), side, Math.sin(q)); return [[0.5, -0.95], [0.72, -0.5], [0.96, -0.16], [0.9, -0.06]].map(([a, h]) => add(add(c, w, a * R), up, h * R)); }), (p) => add(c, up, dot(sub(p, c), up)), () => mul(metal, 0.92), true);
+    if (claws && near) { const k = 8; sheet(Array.from({ length: k + 1 }, (_, i) => { const q = (i / k) * TAU, w = add(add([0, 0, 0], along, Math.cos(q)), side, Math.sin(q)); return [[0.5, -0.95], [0.72, -0.5], [0.96, -0.16], [0.9, -0.06]].map(([a, h]) => add(add(c, w, a * R), up, h * R)); }), (p) => add(c, up, dot(sub(p, c), up)), () => mul(metal, 0.92), true);
       if (near) for (let i = 0; i < claws; i++) { const q = ((i + 0.5) / claws) * TAU, w = add(add([0, 0, 0], along, Math.cos(q)), side, Math.sin(q)), tt = cross(up, w), e = Math.max(0.22, R * 0.12); sheet([-1, 0, 1].map((x) => [[1.0, -0.3], [1.1, 0.05], [0.98, 0.24], [0.86, 0.26]].map(([a, h]) => add(add(add(c, w, a * R + (x ? 0 : e * 0.5)), tt, x * e), up, h * R + (x ? 0 : e * 0.3)))), () => c, () => metal); } }
   };
   // ---- the band: a real hoop, inside and out, a little domed; each design cuts its top its own way
-  const n = near ? 40 : 14, w = r.wide / 2, T = r.thick, prof = (q: number): [number, number][] => {
+  // (across a room only the half of it that shows, over the back of the finger)
+  const n = near ? 24 : 4, w = r.wide / 2, T = r.thick, prof = (q: number): [number, number][] => {
     const top = Math.max(0, Math.cos(q)), slim = r.kind === 'solitaire' || r.kind === 'halo' || r.kind === 'trio' ? 1 - 0.22 * top ** 3 : 1, W = w * slim;
-    if (r.kind === 'knife') return near ? [[-W, -0.25], [-W, T * 0.35], [-W * 0.72, T * 0.58], [0, T * 1.12], [W * 0.72, T * 0.58], [W, T * 0.35], [W, -0.25]] : [[-W, -0.2], [-W, T * 0.4], [0, T * 1.1], [W, T * 0.4], [W, -0.2]];
-    return near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.2], [-W * 0.9, T * 0.75], [0, T], [W * 0.9, T * 0.75], [W, -0.2]];
+    if (r.kind === 'knife') return near ? [[-W, -0.25], [-W, T * 0.35], [-W * 0.72, T * 0.58], [0, T * 1.12], [W * 0.72, T * 0.58], [W, T * 0.35], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
+    return near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
   };
-  if (r.kind === 'twist') { // two cords of gold laid round each other
-    const m = near ? 7 : 4, N = near ? 84 : 28, turns = 9, cr = r.wide * 0.27; for (const ph of [0, Math.PI]) { const path = Array.from({ length: N + 1 }, (_, i) => { const q = (i / N) * TAU, e = q * turns + ph; return { q, a: Math.cos(e) * cr * 0.95, h: cr * 0.8 + Math.sin(e) * cr * 0.55 }; }), mids = path.map((p) => on(p.q, p.a, p.h)); sheet(path.map((p, i) => { const c = mids[i], out = unit(sub(on(p.q, 0, 5), on(p.q, 0, 0))), al = f.d; return Array.from({ length: m + 1 }, (_, j) => { const e = (j / m) * TAU; return add(add(c, out, Math.sin(e) * cr), al, Math.cos(e) * cr); }); }), (p) => { let best = mids[0], bd = 1e9; for (const c of mids) { const e = sub(p, c), d2 = dot(e, e); if (d2 < bd) { bd = d2; best = c; } } return best; }, (_i, j) => mul(metal, j === 0 || j === m ? 0.8 : 1), true, true); }
-  } else sheet(Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * TAU; return prof(q).map(([a, h]) => on(q, a, h)); }), (p) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); }, (_i, j) => { const e = near ? [0.5, 0.86, 1.04, 1, 1.04, 0.86, 0.5][j] : [0.6, 0.95, 1, 0.95, 0.6][j]; return mul(metal, e); }, true);
+  if (r.kind === 'twist' && near) { // two cords of gold laid round each other
+    const m = 5, N = 48, turns = 7, cr = r.wide * 0.27; for (const ph of [0, Math.PI]) { const path = Array.from({ length: N + 1 }, (_, i) => { const q = (i / N) * TAU, e = q * turns + ph; return { q, a: Math.cos(e) * cr * 0.95, h: cr * 0.8 + Math.sin(e) * cr * 0.55 }; }), mids = path.map((p) => on(p.q, p.a, p.h)); sheet(path.map((p, i) => { const c = mids[i], out = unit(sub(on(p.q, 0, 5), on(p.q, 0, 0))), al = f.d; return Array.from({ length: m + 1 }, (_, j) => { const e = (j / m) * TAU; return add(add(c, out, Math.sin(e) * cr), al, Math.cos(e) * cr); }); }), (p) => { let best = mids[0], bd = 1e9; for (const c of mids) { const e = sub(p, c), d2 = dot(e, e); if (d2 < bd) { bd = d2; best = c; } } return best; }, (_i, j) => mul(metal, j === 0 || j === m ? 0.8 : 1), true, true); }
+  } else sheet(Array.from({ length: n + 1 }, (_, i) => { const q = near ? (i / n) * TAU : (i / n - 0.5) * 4; return prof(q).map(([a, h]) => on(q, a, h)); }), (p) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); }, (i, j) => near ? mul(metal, [0.5, 0.86, 1.04, 1, 1.04, 0.86, 0.5][j]) : r.kind === 'eternity' ? (i % 2 ? [0.5, 0.56, 0.66] : [0.95, 0.97, 1]) : mul(metal, j === 1 ? 1 : 0.7), near);
   const upAt = (q: number): V3 => unit(add(add([0, 0, 0], f.u, Math.cos(q)), f.l, Math.sin(q))), R = r.stone ?? 0;
   if (r.kind === 'solitaire') stone(on(0, 0, T + R * 0.62), f.u, f.d, R, 6);
-  if (r.kind === 'halo') { const h = T + R * 0.62, c = on(0, 0, h); stone(c, f.u, f.d, R, 4); const m = near ? 14 : 8, rr = R * 1.42, s = (Math.PI * rr) / m * 0.95; sheet(Array.from({ length: (near ? 28 : 8) + 1 }, (_, i) => { const q = (i / (near ? 28 : 8)) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); return [[R * 0.9, -R * 0.1], [rr + s * 1.15, -R * 0.12], [rr + s * 1.1, -R * 0.42], [R * 0.6, -R * 0.75]].map(([a, k]) => add(add(c, d, a), f.u, k)); }), () => add(c, f.u, -R * 0.3), (_i, j) => mul(metal, j ? 0.8 : 0.95), true); for (let i = 0; i < m; i++) { const q = (i / m) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); stone(add(add(c, d, rr), f.u, -R * 0.06), f.u, d, s, 0, 0.7); } }
+  if (r.kind === 'halo') { const h = T + R * 0.62, c = on(0, 0, h); stone(c, f.u, f.d, R, 4); const m = near ? 14 : 6, rr = R * 1.42, s = (Math.PI * rr) / m * 0.95; sheet(Array.from({ length: (near ? 28 : 6) + 1 }, (_, i) => { const q = (i / (near ? 28 : 6)) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); return [[R * 0.9, -R * 0.1], [rr + s * 1.15, -R * 0.12], [rr + s * 1.1, -R * 0.42], [R * 0.6, -R * 0.75]].slice(0, near ? 4 : 2).map(([a, k]) => add(add(c, d, a), f.u, k)); }), () => add(c, f.u, -R * 0.3), (_i, j) => near ? mul(metal, j ? 0.8 : 0.95) : j ? metal : [0.85, 0.88, 0.95], true); if (near) for (let i = 0; i < m; i++) { const q = (i / m) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); stone(add(add(c, d, rr), f.u, -R * 0.06), f.u, d, s, 0, 0.7); } }
   if (r.kind === 'trio') for (const k of [-1, 0, 1]) { const q = k * ((R * 1.95) / (seat(0) + T)), z = k ? R * 0.84 : R; stone(on(q, 0, T + z * 0.5), upAt(q), f.d, z, 4); }
   if (r.kind === 'eternity') { const m = Math.max(8, Math.floor((TAU * (seat(0) + T)) / (R * 2.12))); for (let i = 0; i < m; i++) { const q = (i / m) * TAU; stone(on(q, 0, T * 0.86), upAt(q), f.d, R, 0, 0.6); } }
 }
@@ -177,12 +181,13 @@ function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => 
 // ------------------------------------------------------------------------------------------------ the bones, and how a hand lies
 /** degrees each finger is bent past the sculpted rest at its three joints and turned aside (+ toward the thumb); the thumb: in across the palm, bent at its two joints, rolled in, and let down off the hand's side to stand before the palm */
 export interface HandPose { f: [number, number, number, number][]; t: [number, number, number, number, number?] }
-const POSES: Record<HandPoseName, HandPose> = {
+export const POSES: Record<HandPoseName, HandPose> = {
   rest: { f: [[6, 9, 4, -1], [10, 12, 6, 0], [14, 16, 8, 1], [18, 19, 9, 2]], t: [6, 10, 14, 6] },
   open: { f: [[-7, -4, -3, 3], [-5, 0, -2, 0], [-2, 3, 0, -2], [0, 5, 1, -5]], t: [-6, -2, 2, 0] },
-  hip: { f: [[4, 8, 5, 1], [9, 11, 6, 0], [14, 15, 8, -1], [18, 19, 9, -2]], t: [-8, 4, 8, 0] },
-  lap: { f: [[-2, 6, 4, 1], [1, 8, 5, 0], [3, 10, 6, -1], [4, 13, 7, -3]], t: [0, 4, 8, 0] },
-  cup: { /* (worked out by the thing's own size: HandRig.grasp) */ f: [[36, 34, 16, 2], [40, 38, 19, 0], [44, 40, 20, -1], [48, 40, 20, -3]], t: [12, 16, 20, 26] },
+  hip: { f: [[-5, 1, 2, 1], [-5, 2, 3, 0], [-5, 3, 4, -1], [-11, 0, 2, -2]], t: [-8, 2, 6, 0] },
+  lap: { f: [[-13, -7, -3, 1], [-13, -8, -4, 0], [-13, -8, -4, -1], [-13, -6, -3, -3]], t: [-8, -4, 2, -6, -14] },
+  // (round a glass, a cue, and shut: worked out for each of them, hand-closed.ts; what is here is what that starts from)
+  cup: { f: [[36, 34, 16, 2], [40, 38, 19, 0], [44, 40, 20, -1], [48, 40, 20, -3]], t: [12, 16, 20, 26] },
   bowl: { f: [[-4, 6, 8, 4], [-3, 8, 9, 0], [-2, 8, 9, -3], [-2, 6, 8, -7]], t: [-8, 4, 10, 0] },
   phone: { f: [[34, 30, 16, 2], [42, 42, 20, 0], [46, 46, 22, 0], [50, 46, 22, 0]], t: [4, 6, 10, 20] },
   stick: { f: [[48, 62, 34, 0], [54, 68, 38, 0], [58, 70, 40, 0], [62, 68, 40, 0]], t: [22, 26, 34, 34] },
@@ -191,12 +196,12 @@ const POSES: Record<HandPoseName, HandPose> = {
   point: { f: [[-6, -4, -2, 0], [54, 74, 44, 0], [60, 76, 46, 0], [64, 74, 44, 0]], t: [20, 24, 34, 30] },
 };
 const DEG = Math.PI / 180, _q = new THREE.Quaternion(), _x = new THREE.Vector3();
-interface Side { len: number[]; pad: number[]; sd: 1 | -1; hand: number; fing: number; bones: THREE.Bone[]; flex: THREE.Vector3[]; aside: THREE.Vector3[]; long: THREE.Vector3[]; now: Float32Array; want: HandPoseName; set: boolean }
+export interface Side { len: number[]; pad: number[]; sd: 1 | -1; hand: number; fing: number; bones: THREE.Bone[]; flex: THREE.Vector3[]; aside: THREE.Vector3[]; long: THREE.Vector3[]; now: Float32Array; want: HandPoseName; set: boolean }
 export class HandRig {
-  readonly bones: THREE.Bone[] = []; private sides: Side[] = [];
+  readonly bones: THREE.Bone[] = []; readonly sides: Side[] = [];
   /** the first of a hand's fifteen in the whole skeleton (`from`: how many come before these) */
   first = (sd: number) => this.from + (sd > 0 ? 0 : 15);
-  constructor(readonly id: RealHandsId, private sk: THREE.Bone[], joints: V3[], armAngle: number, private from: number, grow = 1) {
+  constructor(readonly id: RealHandsId, readonly sk: THREE.Bone[], joints: V3[], armAngle: number, private from: number, grow = 1) {
     const b = buildOf(id, grow), sn = Math.sin(armAngle), cs = Math.cos(armAngle);
     for (const sd of [1, -1] as const) {
       const D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], wr = joints[sd > 0 ? B.handL : B.handR], at = (p: V3): V3 => [0, 1, 2].map((k) => (W[k] * p[0] + D[k] * p[1] + N[k] * p[2]) * b.size) as V3, way = (p: V3) => new THREE.Vector3(...([0, 1, 2].map((k) => W[k] * p[0] + D[k] * p[1] + N[k] * p[2]) as V3)).normalize();
@@ -210,29 +215,19 @@ export class HandRig {
   }
   /** lay a hand a certain way from now on ('rest': as the animation has it) */
   pose(side: 'L' | 'R', p: HandPoseName) { this.sides[side === 'L' ? 0 : 1].want = p; }
-  private grasps = new Map<number, HandPose>();
-  /** the fingers closed round a thing `r` across held against the palm, each until it touches; worked out once a size */
-  private grasp(r: number): HandPose {
-    const key = Math.round(r * 500), had = this.grasps.get(key); if (had) return had; const s = this.sides[0], h = this.sk[s.hand].userData, C = (h.palmAt as THREE.Vector3).clone().addScaledVector(h.palmWay as THREE.Vector3, (h.palm as number) + r + 0.001), W = new THREE.Vector3(0, 0, 1), now = Array.from(s.now), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3();
-    /** how far a digit's bones stand off the thing, over their own thickness: the least along each */
-    const gaps = (f: number) => { p.set(0, 0, 0); q.identity(); const out: number[] = []; for (let k = 0; k < 3; k++) { const i = f * 3 + k; p.add(e.copy(s.bones[i].position).applyQuaternion(q)); q.multiply(s.bones[i].quaternion); let g = 9; for (let j = 0; j < 5; j++) { e.copy(s.long[i]).applyQuaternion(q).multiplyScalar((s.len[i] * j) / 4).add(p).sub(C); e.addScaledVector(W, -e.dot(W)); g = Math.min(g, e.length() - r - s.pad[i] * (k === 2 && j === 4 ? 0.7 : 1) - (f === 4 ? 0.0025 : 0)); } out.push(g); } return out; };
-    const P: HandPose = { f: [0, 1, 2, 3].map((f) => [0, 0, 0, [2, 0, -1, -3][f]] as [number, number, number, number]), t: [0, 0, 0, 0, 0] }, lay = () => this.lay(s, [...P.f.flat(), ...P.t.map((v) => v ?? 0)]);
-    for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) for (P.f[f][k] = -10; P.f[f][k] < [68, 88, 50][k]; P.f[f][k] += 2) { lay(); if (gaps(f)[k] < 0) { P.f[f][k] -= 2; break; } }
-    let best = 1e9, T = P.t; for (let drop = 0; drop <= 90; drop += 10) for (let inn = -20; inn <= 40; inn += 10) for (let roll = -10; roll <= 60; roll += 10) for (let m = 0; m <= 40; m += 10) for (const tip of [0, 15, 30, 45]) { P.t = [inn, m, tip, roll, drop]; lay(); const g = gaps(4); let c = Math.abs(g[2]) * 900 + Math.abs(g[1]) * 160 + (Math.abs(inn) + roll * 0.5 + drop * 0.35 + m * 0.4 + tip * 0.3) * 0.035; for (const v of g) if (v < 0) c -= v * 5000; const at = e.copy(s.long[14]).applyQuaternion(q).multiplyScalar(s.len[14]).add(p).z; c += Math.abs(at - 0.022) * 120; if (c < best) { best = c; T = P.t; } }
-    P.t = T; this.lay(s, now); this.grasps.set(key, P); return P;
-  }
+  /** the thumb: its root swings down before the palm and in over it, its own two joints bend */
+  thumb(s: Side, t: ArrayLike<number | undefined>, i = 0) { s.bones[12].quaternion.setFromAxisAngle(_x.set(0, 0, 1), -s.sd * (t[i + 4] ?? 0) * DEG).multiply(_q.setFromAxisAngle(_x.copy(s.long[3]), -s.sd * t[i + 3]! * 1.3 * DEG)).multiply(_q.setFromAxisAngle(s.flex[12], t[i]! * DEG)); s.bones[13].quaternion.setFromAxisAngle(s.flex[13], t[i + 1]! * DEG); s.bones[14].quaternion.setFromAxisAngle(s.flex[14], t[i + 2]! * DEG); }
   /** a hand's bones by its degrees: four a finger, five for the thumb */
-  private lay(s: Side, d: ArrayLike<number>) {
+  lay(s: Side, d: ArrayLike<number>) {
     for (let f = 0; f < 4; f++) for (let j = 0; j < 3; j++) { const i = f * 3 + j, b = s.bones[i]; b.quaternion.setFromAxisAngle(s.flex[i], d[f * 4 + j] * DEG); if (!j) b.quaternion.premultiply(_q.setFromAxisAngle(s.aside[i], d[f * 4 + 3] * DEG)); }
-    // the thumb: its root swings down before the palm and in over it, its own two joints bend
-    s.bones[12].quaternion.setFromAxisAngle(_x.set(0, 0, 1), -s.sd * d[20] * DEG).multiply(_q.setFromAxisAngle(_x.copy(s.long[3]), -s.sd * d[19] * 1.3 * DEG)).multiply(_q.setFromAxisAngle(s.flex[12], d[16] * DEG)); s.bones[13].quaternion.setFromAxisAngle(s.flex[13], d[17] * DEG); s.bones[14].quaternion.setFromAxisAngle(s.flex[14], d[18] * DEG);
+    this.thumb(s, d, 16);
   }
   /** after the animation (and whatever a venue does to the arms): the fingers, `dt` on; what is in a hand says so on its bone (`userData.holds`, good for two frames) */
   update(dt: number, t = performance.now() / 1000) {
     for (const s of this.sides) {
-      const h = this.sk[s.hand], held = h.userData.holds as { as: HandPoseName; left: number; r?: number } | undefined; let name = s.want; if (held && held.left > 0) { held.left--; name = held.as; }
+      const h = this.sk[s.hand], held = h.userData.holds as { as: HandPoseName; left: number } | undefined; let name = s.want; if (held && held.left > 0) { held.left--; name = held.as; }
       // (how far the shared animation closes the hand: 14 degrees as it hangs, less as it opens in talk)
-      const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = name === 'cup' ? this.grasp(held?.r ?? 0.036) : POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
+      const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = CLOSED[this.id][name] ?? POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
       for (let i0 = 0; i0 < 21; i0++) { const f = Math.min(4, i0 >> 2), j = i0 - f * 4, v = f < 4 ? a.f[f][j] : a.t[j] ?? 0, w = f < 4 ? POSES.open.f[f][j] : POSES.open.t[j] ?? 0, life = name === 'rest' && j < 2 && f < 4 ? 1.6 * Math.sin(t * 0.5 + f * 1.1 + s.sd) : 0, i = f * 4 + j; s.now[i] += (lerp(v, w, e) + life - s.now[i]) * k; }
       this.lay(s, s.now);
     }
@@ -275,6 +270,8 @@ uniform sampler2D tHand; float handOn = 0.0, handH = 0.0, handStone = 0.0, handM
     const lunar = f.includes('if ( lk < 0.5 ) {');
     f = lunar ? f.replace('if ( lk < 0.5 ) {', mine.replace('HAND_SKIN', 'lunaSkin = handOn; lunaL = 0.6 * handOn; lunaS = mix( 0.8, 0.36, handOn ); lunaR = mix( 1.0, 0.84, handOn );') + 'if ( lk < 0.5 ) {')
       : f.replace('#include <map_fragment>', `#ifdef USE_MAP\n${mine.replace('HAND_SKIN', '')} {\n#include <map_fragment>\n}\n#endif`);
+    // (Retro's flat steps come in with this chunk: skin this finely shaded breaks into islands under them, so the hand keeps its own)
+    f = f.replace('#include <alphamap_fragment>', 'vec3 handKeep = diffuseColor.rgb;\n#include <alphamap_fragment>\nif ( handOn > 0.5 ) diffuseColor.rgb = handKeep;');
     f = f.replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
 if ( handG != vec2( 0.0 ) ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float det = dot( sx, r1 ); vec3 g = sign( det ) * ( handG.x * r1 + handG.y * r2 ); float lg = length( g ), top = 0.8 * abs( det ); if ( lg > top ) g *= top / lg; normal = normalize( abs( det ) * normal - g ); }
 if ( handStone + handMetal > 0.0 ) {

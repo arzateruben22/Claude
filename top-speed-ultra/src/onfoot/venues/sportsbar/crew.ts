@@ -277,6 +277,6 @@ export function handPoint(p: Person, side: 'R' | 'L', out: THREE.Vector3, as: 'c
   hand.updateWorldMatrix(true, false); fing.updateWorldMatrix(false, false);
   _v.setFromMatrixPosition(hand.matrixWorld); _w.setFromMatrixPosition(fing.matrixWorld);
   // (Luna's and Chad's own fingers close round it: blocky/grip.ts)
-  if (gripAt(hand, as, as === 'cup' ? 0.0385 : 0.03, out)) return out;
+  if (gripAt(hand, as, as === 'cup' ? 0.039 : 0.03, out)) return out;
   return out.copy(_v).lerp(_w, 0.55);
 }

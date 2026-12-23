@@ -142,19 +142,19 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
 /** his wrist and hand, the sculpted one (figure-hands.ts), and his watch over the wrist: on his own suit's shaped arm, and, a size up
  *  (`grow`), on his other outfits' block arms. `from`: how far down the arm the skin starts; `block`: a bare forearm, a block at the elbow
  *  that turns into the wrist; `watch`: on this wrist */
-export function chadHand(M: MeshBuild, y: Pick<BodyFit, 'H' | 'a' | 'armX' | 'pivY' | 'upper' | 'fore'>, sd: 1 | -1, lod: 0 | 1 | 2, o: { from: number; grow: number; skin: number; glove?: number | null; trim?: 'race' | 'santa'; block?: { a: number; b: number }; watch: { band: number; face: number } | null; hands: (sd: number) => number }) {
+export function chadHand(M: MeshBuild, y: Pick<BodyFit, 'H' | 'a' | 'armX' | 'pivY' | 'upper' | 'fore'>, sd: 1 | -1, lod: 0 | 1 | 2, o: { from: number; grow: number; /** a rounder hand across a room: his heaviest outfits have no room for it */ round?: boolean; skin: number; glove?: number | null; trim?: 'race' | 'santa'; block?: { a: number; b: number }; watch: { band: number; face: number } | null; hands: (sd: number) => number }) {
   type Sec = { c: V3; a: number; b: number; p: number };
   const k = (y.H / 1.88) * o.grow, L = sd === 1, fore = L ? B.foreL : B.foreR, sn = Math.sin(y.a), cs = Math.cos(y.a), D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], Z: V3 = [0, 0, 1], wr = y.upper + y.fore, skin = mul(rgb(o.glove ?? o.skin), 0.96), near = lod === 0;
   const P = (tt: number, u: number, z: number): V3 => [sd * y.armX + D[0] * tt + N[0] * u, y.pivY + D[1] * tt + N[1] * u, z];
   const wrist = (tt: number) => { const f = ease(wr - 0.085 * k, wr - 0.02 * k, tt); let a = between(0.034, 0.0275, f) * k, b = between(0.044, 0.0385, f) * k, p = 2.3; if (o.block) { const g = ease(wr - 0.045 * k, y.upper + 0.03 * k, tt) ** 0.8; a = between(a, o.block.a, g); b = between(b, o.block.b, g); p = between(p, 7, g); } return { a, b, p }; };
   const from = wr - handFrom('chad', o.grow), at = (tt: number, off = 0): Sec => { const w = wrist(tt); return { c: P(tt, 0, 0), a: w.a + off, b: w.b + off, p: w.p }; };
   const tube = (S: Sec[], m: number, c: RGB, rough: number) => surf(M, F, S.map((s) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = (j / m) * Math.PI * 2, e = 2 / s.p, x = pw(Math.cos(q), e) * s.a, z = pw(Math.sin(q), e) * s.b; return [0, 1, 2].map((d) => s.c[d] + N[d] * x + Z[d] * z) as V3; })), { bone: fore, rough, flip: L, color: () => c, wrapJ: true });
-  const mid = o.block ? (near ? [0.12, 0.25, 0.4, 0.55, 0.7, 0.85] : [0.3, 0.65]) : [0.5];
-  if (o.from < from - 0.004) tube([at(o.from), ...mid.map((v) => at(between(o.from, from, v))), at(from), at(from + 0.007, -0.0014)], [o.block ? 28 : 22, 12, o.block ? 8 : 6][lod], skin, 0.58);
+  const mid = o.block ? (near ? [0.12, 0.25, 0.4, 0.55, 0.7, 0.85] : lod === 1 ? [0.3, 0.65] : [0.45]) : [];
+  if (o.from < from - 0.004) tube([at(o.from), ...mid.map((v) => at(between(o.from, from, v))), at(from), at(from + 0.007, -0.0014)], [o.block ? 28 : 22, o.block ? 12 : 9, 6][lod], skin, 0.58);
   if (o.watch) {
     const up = wr - 0.031 * k, w = wrist(up), q = P(up, 0, 0);
     if (lod === 2) tube([-1, 1].map((v) => ({ c: P(up + v * 0.014 * k, 0, 0), a: 0.037 * k, b: 0.048 * k, p: 2.2 })), 6, rgb(0xb4cbe6), 0.15);
     else diamondWatch(M, fore, { o: q, a: D, n: N, t: Z }, { hn: w.a + 0.0008, ht: w.b + 0.0008, r: 0.0285 * k, band: 0.0265 * k, thick: 0.0052 * k }, near ? NEAR : ROOM, o.watch.band, o.watch.face);
   }
-  figureHand(M, { P, N, W: Z, sd }, { id: 'chad', grow: o.grow, lod, wr, hand: L ? B.handL : B.handR, first: o.hands(sd), fore, skin: o.skin, nail: HANDS.chad.nail, glove: o.glove, trim: o.trim, bare: !!o.watch, tone: 0.96, rough: 0.56, wrist });
+  figureHand(M, { P, N, W: Z, sd }, { id: 'chad', grow: o.grow, lod, round: o.round ?? true, wr, hand: L ? B.handL : B.handR, first: o.hands(sd), fore, skin: o.skin, nail: HANDS.chad.nail, glove: o.glove, trim: o.trim, bare: !!o.watch, tone: 0.96, rough: 0.56, wrist });
 }
