@@ -206,7 +206,7 @@
       const y1 = A.top + (isFirst ? rows[0] : 312), y2 = B.top + (isFirst ? rows[1] : 312), m = (A.right + B.left) / 2, turn = Math.min(16, Math.abs(y2 - y1) / 2), way = y2 > y1 ? 1 : -1;
       d = turn < 2 ? "M" + (A.right - 40) + " " + y1 + " H" + (B.left + 30)
         : "M" + (A.right - 40) + " " + y1 + " H" + (m - turn) + " Q" + m + " " + y1 + " " + m + " " + (y1 + way * turn) + " V" + (y2 - way * turn) + " Q" + m + " " + y2 + " " + (m + turn) + " " + y2 + " H" + (B.left + 30);
-    } else if (behind) d = "M" + W / 2 + " " + (A.bottom - 30) + " V" + (B.top + 30);
+    } else if (behind) d = "M" + (A.left + A.right) / 2 + " " + (A.bottom - 30) + " V" + (B.top + 30);
     if (behind) put(behind, d);
 
     const start = $(".start"), band = box($(".band"), start), field = box(form.elements.shop, start), x = wide.matches ? field.left - 24 : 9;

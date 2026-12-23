@@ -64,7 +64,7 @@ h1 a[aria-current]{font:italic 400 1.12em/1 Goudy,Goudy-like,serif;letter-spacin
 .pair{margin-top:2.5rem}
 .pair img{width:100%;height:auto}
 .theirs,.yours{overflow:hidden}
-.theirs{height:min(24.4rem,100vw)}
+.theirs{aspect-ratio:390/624}
 .yours{margin-top:4rem}
 .after{display:grid;gap:1.25rem;padding:1.5rem var(--side) 0;color:var(--quiet)}
 
@@ -104,7 +104,7 @@ pre{margin:1rem 0 1.25rem;padding:0 0 0 1rem;border-left:1px solid var(--edge);f
 @media(min-width:37.5rem) and (max-width:63.99rem){
 .wall{--shut:4.5rem}
 .pane:not(.is-open) .shot{transform:translateY(calc(var(--mid)/-768*100cqw))}
-.theirs{height:auto;aspect-ratio:390/400;width:24.375rem;max-width:100%;margin-left:var(--side)}
+.theirs{width:24.375rem;max-width:100%;margin-left:var(--side)}
 .band{height:6rem;background-size:100% auto}
 }
 @media(min-width:48rem) and (max-width:63.99rem){.yours{margin-left:var(--side)}}

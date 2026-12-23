@@ -98,14 +98,14 @@ window.STUDIO = {
       light: "#F7EA9A", ground: "#F7EA9A", strip: 32, mid: 36, slice: 4, band: 25,
       pages: [["site", "work/work-order/index.html"], ["client", "work/work-order/account.html", "Book first, then find it here"], ["owner", "work/work-order/owner.html", "Check out the first car"]] },
 
-    { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample", off: true, // until its new look is in
+    { id: "route", style: "Route", trade: "carcare", client: "Marea Mobile Detail", short: "Marea", status: "sample",
       note: "Route, sample shop", asks: "Which day are you near me?", at: "10:10",
-      leads: "The coast, and the day the van works each stretch of it.",
+      leads: "The coast from above, alive. Pick a day and the van drives there.",
       both: "Book a day on the left. It lands on the right",
-      try: "Type 90254 and press Check",
+      try: "Tap a day and watch the van",
       built: ["A ZIP gives the day the van is near", "Books with a $40 deposit", "Monthly plans by size of car", "Gift cards"],
-      palette: ["#E1EBD3", "#1D64A8", "#0C5A3C", "#1C1D1A", "#FBFDF8"], type: ["Barlow"],
-      light: "#5FA0DA", ground: "#E1EBD3", strip: 36, mid: 38, slice: 216, band: 90,
+      palette: ["#1D64A8", "#E1EBD3", "#E2441F", "#0C5A3C"], type: ["Barlow"],
+      light: "#5FA0DA", ground: "#E1EBD3", strip: 317, mid: 38, slice: 216, band: 90,
       pages: [["site", "work/route/index.html"], ["client", "work/route/account.html", "Book first, then find it here"], ["owner", "work/route/owner.html", "Tell the next stop you’re coming"]] },
 
     { id: "paint-code", style: "Paint Code", trade: "carcare", client: "Halide Paint Studio", short: "Halide", status: "sample",

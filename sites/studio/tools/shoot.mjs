@@ -139,15 +139,16 @@ const signedIn = async (page) => {
 
 if (wantsBoth) await (async () => {
   const style = links.find("timetable");
-  const c = await context(390, 844, 2);
+  const TALL = 624;                                         // both pictures are this tall on a computer
+  const c = await context(390, TALL, 2);
   const page = await c.newPage();
   watch(page, "both, the website");
   await go(page, links.open(style, "site"));
   await settle(page);
   const button = page.getByRole("button", { name: /^Take / }).first();
   const say = (await button.innerText()).trim();
-  const box = await button.boundingBox();
-  const [site] = await crop(await page.screenshot(), [[0, 0, 780, 1248]]);
+  const box = await button.boundingBox(), top = Math.max(0, Math.round(box.y + box.height + 16 - TALL)); // the button is the last thing in it
+  const [site] = await crop(await page.screenshot({ fullPage: true, clip: { x: 0, y: top, width: 390, height: TALL } }), [[0, 0]]);
   save("both-site-390", site);
   const booked = await page.evaluate(async (text) => {
     const core = Core.init(window.SHOP);
@@ -183,7 +184,7 @@ if (wantsBoth) await (async () => {
   };
   const phone = await day(390, 608);
   const wide = await day(834, 624);
-  fs.writeFileSync(path.join(shots, "both.json"), JSON.stringify({ time: booked.time || "", site: Math.round(box.y + box.height / 2), owner: wide, phone }) + "\n");
+  fs.writeFileSync(path.join(shots, "both.json"), JSON.stringify({ time: booked.time || "", site: Math.round(box.y - top + box.height / 2), owner: wide, phone }) + "\n");
   console.log("both", say, booked.time);
   await c.close();
 })().catch((err) => problems.push(`both: ${err.message.split("\n")[0]}`));
