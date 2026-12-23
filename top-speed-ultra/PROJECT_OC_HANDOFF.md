@@ -8,7 +8,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## The Schefller's inside and roof: ready to go in, with one open check · December 22, 2026 · 9:36 PM PT
 
-Branch `claude/schefller-inside-2026-12-22` (has v99 up to beab25852; not pushed). Lobby, lift, two stairs, floors 2 to 5, Mezz, and the roof with its pools and bar
+Branch `claude/schefller-inside-2026-12-22` (has v99 up to beab25852). Lobby, lift, two stairs, floors 2 to 5, Mezz, and the roof with its pools and bar
 behind the Rooftop Key. Every check passes except the 250 ms gap between two frames, which fails here on software drawing with or without the building; it is not
 loosened. HD and Ultra have little memory to spare (23.9 of 24 MB; 24.5 of 25 before the last cut), so add nothing to the deck without taking something away.
 Results: top of `PROJECT_OC_PROGRESS.md`. Pictures: `control/onfoot/schefller-inside-2026-12-22/final-sheet.jpg`. The one-file page is 16,452,481 bytes of 16,777,216.
