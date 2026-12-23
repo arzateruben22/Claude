@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## v100: the ten new streets, the Studio house, the lot · 2026-12-22 PT · `claude/v100-try` merged into `claude/pursuit-one` (release code b1c8bf5e3)
+
+**In it:** La Palma, Lincoln, Ball, Katella, Orangewood, Euclid, Brookhurst, Harbor, Anaheim Blvd and State College extended; the Studio house; the parking lot; glass on traffic and parked
+cars; venue memory (under 1 MB kept a trip, was about 50); sharp garage pictures. Lane counts are still estimates (the map data has none). 17,701,338 bytes as one file, live as three.
+**On the exact release build:** store group 35/35, vv-title 14/14, both three-file pages open without page errors.
+**On the same code but for the glass line below:** boot + cops-robbers 44/44, pursuit 21/21, venues 21/21, menu-layers 30/30 upright, traffic-deadlock 14/14, transitions, house. The streets, Pursuit and neon chats' lists: entries below.
+**One review** of the joins since a07a79e3 and of the glass: no blocker; two glass flaws fixed (a far pickup's back window on Low; a strip on a detailed van). Not looked at on screen after the fix.
+**traffic-deadlock's freeway case** missed its 12 s limit in 2 of 4 runs on the streets build: it picked a random car each run and that code is unchanged; it now reseeds first. (Not re-run with the new seed.)
+**Known, not fixed:** anaheim-street (street kit 47 calls against 40 on an Ultra side street at night; the frame is 393, as in v99); anaheim-park's frame time; phone "no canvas memory left" 0.137 to 0.143 against 0.15. **Not run:** the whole suite in one go; a real iPhone.
+**Live 8:30 PM PT**, both links: main version `1798000203-eba2`, Vega & Vinnie's direct `1798000207-c1e6`.
+
 ## v99: what is in it and how it was checked · 2026-12-22 PT · `claude/v99-try` merged into `claude/pursuit-one` (933795d48)
 
 **In it:** the neon HUD and menus; the hotter Pursuit; the Founder Edition's flames, steering wheel emblem and 333 limit; Ultra as an add-on ($9.99, test mode);

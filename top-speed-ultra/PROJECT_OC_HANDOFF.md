@@ -38,6 +38,11 @@ Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/brie
 
 Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
 
+## v100 is live (2026-12-22, 8:30 PM PT)
+
+The streets, the Studio house, the lot, traffic glass, venue memory and garage pictures: details in PROGRESS. Next update: The Schefller inside and roof (second machine), its sign's second pass (Fable chat, about 11 PM PT),
+Luna (pictures to the owner first), the last door commits (claude/getout-doors-2026-12-21), Autopilot (Pursuit chat), online rooms, switched off (claude/online-100-2026-12-21).
+
 ## v99 is live (2026-12-22, 7:47 PM PT) · next: the streets
 
 v99 is on both links as three files; details in PROGRESS. Next: `claude/streets-2026-12-22` (5b4f3743: ten streets, the Studio house, the lot, traffic glass, v99's Pursuit joined), live as soon as its

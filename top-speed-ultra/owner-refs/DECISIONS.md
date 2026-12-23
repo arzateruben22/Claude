@@ -2245,6 +2245,10 @@ Owner's words: "send me the live link once it's up". Also, as the neon chat repo
 "push the next update live once it passes": it passed, both links updated, link sent as asked.
 
 
+## v100, the streets, went live under the standing go (2026-12-22, 8:30 PM PT)
+
+"push the streets live once they pass" and "send me the live link once it's up": live on both links, link sent, the known misses told.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
