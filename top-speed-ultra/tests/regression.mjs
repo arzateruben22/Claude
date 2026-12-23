@@ -3305,10 +3305,14 @@ await group('cops-robbers', async (use) => {
     return `${r.res.win ? 'won' : 'lost'} $${r.res.you} to $${r.res.rival}, +${r.paid} credits once; notices: ${r.notices.join(' | ')}`;
   });
   await check('cops-robbers: AGAIN starts the next round from the same spot with no loading screen, the computer holding the bag first', async () => {
-    const before = await game(page, () => ({ x: window.__game.phys.x, z: window.__game.phys.z }));
+    // (where the car is as the button is pressed and right after it has acted: the round above holds the brake, which backs a car up
+    // from a standstill, and on a crowded machine it rolls on for metres before the click lands (2026-12-22))
+    await game(page, () => { const at = () => ({ x: window.__game.phys.x, z: window.__game.phys.z }), hit = (e) => e.target.closest?.('.tag-result button'); window.__again = {};
+      window.addEventListener('click', (e) => { if (hit(e) && !window.__again.before) { window.__again.before = at(); setTimeout(() => { window.__again.after = at(); }); } }, { capture: true }); });
     await page.locator('.tag-result').getByRole('button', { name: 'Again' }).click();
-    const r = await game(page, () => { const g = window.__game, s = g.tagState(); return { s: s && { role: s.role, result: !!s.result }, x: g.phys.x, z: g.phys.z, load: !!document.querySelector('.loadbar'), city: !!g.city }; });
-    const moved = Math.hypot(r.x - before.x, r.z - before.z);
+    await page.waitForFunction(() => window.__again.after, null, { timeout: 60000 });
+    const r = await game(page, () => { const g = window.__game, s = g.tagState(), { before, after } = window.__again; return { before, s: s && { role: s.role, result: !!s.result }, x: after.x, z: after.z, load: !!document.querySelector('.loadbar'), city: !!g.city }; });
+    const moved = Math.hypot(r.x - r.before.x, r.z - r.before.z);
     expect(r.s && !r.s.result && r.s.role === 'cop' && moved < 2 && !r.load && r.city, JSON.stringify({ ...r, moved }));
     return `moved ${moved.toFixed(2)} m, you start as Cop`;
   });
@@ -5783,7 +5787,7 @@ await group('render', async (use) => {
     await game(page, () => { window.__lose = window.__game.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose.loseContext(); });
     await page.getByText('Graphics reset').waitFor({ timeout: 10000 });
     await game(page, () => window.__lose.restoreContext());
-    await page.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 15000 });
+    await page.waitForFunction(() => !window.__game.renderer.getContext().isContextLost(), null, { timeout: 120000 });   // (the page answers once its scene is drawn again: 28 s seen on a crowded machine; the context's own time is checked in 'recovers from a lost WebGL context')
     await page.getByRole('button', { name: 'Resume' }).first().click();
     await frames(page, 4, 400000);
     await game(page, () => window.__game.setPaused(true));
