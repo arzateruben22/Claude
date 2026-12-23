@@ -2175,12 +2175,32 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   `owner-refs/briefs/better-clothes-2026-12-22.md`; its own chat.
 
 - 2026-12-22 2:24 PM PT: shown four new outfit designs, Orange Grove (Common), Pier Club (Rare), Santa Ana (Epic) and High Tide (Ultra), and asked whether
-  to build them. **No answer yet: nothing is built.** Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
+  to build them. Approved 2:40 PM PT (below). Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
   remade sets were shown at 2:16 PM and are in v98 unless the owner objects.
+
+- 2026-12-22 2:40 PM PT: the owner: "Yes and merge everything from every chat and tell me what's left". Yes = build Orange Grove, Pier Club, Santa Ana and
+  High Tide into the Wardrobe and the cases. Merge = every chat's finished, tested work goes into v98; unfinished work is listed, not forced in.
+
+- 2026-12-22 2:47 PM PT: the owner: "push v98 live once it passes". A go for v98 on both links after its checks, no further question needed. What is already
+  joined goes live first; the neon HUD and menus follow the same night when they pass.
+
+- 2026-12-22 3:46 PM PT: the owner: "And Scheffler inside and out are on the latest link !" Told: the outside, the R sign and the stadium are live (v97); the
+  inside and the rooftop are not yet. Taken as: they want both on the link, so The Schefller's inside moves up as soon as it passes.
 
 - **2026-12-22, ~2:30 PM PT: Muse is for the women only.** Owner: "Make muse only selectable with girl characters". The Muse fit is offered on Jessica,
   Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
   outfit. The same rule holds for any new outfit with a Muse fit.
+
+- **2026-12-22, afternoon PT: build the four new outfits.** Owner, shown the designs (`control/onfoot/outfit-designs-2026-12-22/`) and asked "Should I build those four new
+  outfits: Orange Grove, Pier Club, Santa Ana and High Tide?": "Yes". Muse on the women only, as above.
+
+## Test page works on the owner's iPhone; tall corner sign for The Schefller (2026-12-22, 4:21 PM PT)
+
+Owner's words: "1.) yes it starts 2.) yes".
+1. The private test page (the game as three files: index.html, game.js, parts.js) loads and starts a drive on the owner's iPhone. So updates too big
+   for the one-file page (16.78 MB) can go live as three files. Long play and Ultra on that page: not reported.
+2. Yes to a tall sign that sticks out from the wall at The Schefller's corner, so drivers can read it from far away. It changes the front of the
+   building. The existing wall sign stays. Built by the Fable chat (outside of The Schefller), pictures to the owner before it goes live.
 
 ## Open (the owner decides)
 - The 1,200 membership price.

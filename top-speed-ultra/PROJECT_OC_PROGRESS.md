@@ -135,6 +135,25 @@ Brought the December 9 Worker onto the current game with a private Free Drive au
 TypeScript passed on the application and Worker, including server/drive. Node client 9/9, server 25/25, Worker 5/5. The local PGlite replay applied all eight migrations twice. Four room tables enforce row-level security, 18 client permission checks were refused as expected, and account deletion removed the block. Roads 10/10 on the base and 10/10 against #60 via DRIVE_GAME_ROOT. Zero misses in 1,926,127 freeway probes on each map, 214,031 or 420,293 city probes and 24 or 10,414 flare probes. Checked heights for 462 or 1,190 ordered exit pairs. All results here are local. The deployed Worker, an actual phone network and two-device operation have not been tested.
 
 The private clients' fixed-delay drive at 100 mph, 10 Hz, 150 ms round trip and 5% packet loss each way passed. For 394 samples per driver, mean / p95 / worst errors were 0.0077 / 0.0130 / 0.0327 m and 0.0078 / 0.0143 / 0.0356 m. The original host could be ejected on returning before a friend. The empty-room interval now pauses the solo timer. A failed report or unsaved block is visible in the private panel. Three targeted checks reproduced these issues. All 52 client, server, road, Worker and migration tests now pass. Both TypeScript projects passed again. The 15,042,699-byte game matched its merged base byte for byte.
+
+## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
+
+**In it:** faster cars; the six outfits remade by rarity, Muse for the women only; Cops and Robbers' fun pass; Ultra graphics steps 2 to 4 (hills, planting,
+roads, Anaheim by day); you and a street car can no longer stay stuck nose to nose. Artifact 16,216,098 bytes.
+
+**Run on the build with everything in (ab0f1cf34's code):** boot 27/27, cops-robbers 17/17, store and the rest of that group,
+traffic-deadlock 14/14, transitions, the Retro and lost-graphics checks, Ultra's shaders, streaming at 230 mph.
+**Run just before the stuck-cars fix joined (its code touches traffic only):** phone 50/50, perf 23/23, cast, dynamics, max-heat, canopy, neon4, wardrobe,
+ultra-garage, ultra-sky, the rest of render.
+**Tests changed:** the two waits after a lost graphics context went from 15 s to 120 s (a crowded machine redraws for up to 28 s, v97 the same; the context
+itself is timed instead and must be back in 15 s: 0.23 s measured). Cops and Robbers' AGAIN check now reads the car's place at the press: the round before holds the
+brake, which is reverse, and the car was still rolling (traced on both builds).
+**Live 4:18 PM PT**, both links: main version `1797985070-e578`, Vega & Vinnie's direct `1797985073-abb4`. Also on this build: venues 21/21, modes and survival
+36/36 in all, phone-budget normal and Ultra, vv-title.
+**Fails, not new:** anaheim-park's script time, 265 ms against a limit of 250 on one leg of four (v97 here: 289 to 755); everything else in it passes.
+**Open:** "Anaheim by day" in ultra-loss now and then loses speed with GAS held and nobody steering: seen are a hit on a slower car and the street's edge.
+**Not run:** the full suite in one go, a real iPhone.
+
 ## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
 
 On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.
@@ -225,7 +244,7 @@ Joined with `claude/v97-2026-12-22` twice: f60ca037 (ac3c7113), then 7ee0b51a (9
 steel-blue line at the neck and sleeves and a small hem tab. `wardrobe.mjs` (55,145/13,675/2,410 triangles, unchanged),
 `wardrobe-show.mjs` and `wardrobe-stage.mjs --retro` passed; `tsc` clean; `dist/artifact.html` 16,125,690 bytes. The other groups were not
 run again. Picture: `small-touches.jpg`; the older sheets show the sets before these touches. Four new outfits are designs only
-(`tools/outfit-designs/`, `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
+(drawn by a script in `tools/outfit-designs/`, since removed; `control/onfoot/outfit-designs-2026-12-22/`): their ids are in neither build. Close-up triangles 15,206 to
 48,170, one draw; far versions, walking and Retro not checked yet.
 
 ## v97: what is in it and how it was checked · 2026-12-22 2:30 PM PT · `claude/v97-2026-12-22` merged into `claude/pursuit-one`
@@ -261,6 +280,46 @@ from the finished files first: no page errors; `vv-title` passes; phone-budget p
 on a man becomes Classic. Passed: `tsc`, `wardrobe` (new check), `wardrobe-show`, `wardrobe-menu`, `wardrobe-wallet`, `wardrobe-stage --live`
 (Retro and Ultra). `wardrobe` and `wardrobe-stage` were changed to expect the new rule. Seen in the built game with an old Muse save: Tyrone no
 fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 bytes. Regression groups not run again.
+
+**Four new outfits in the game, 2026-12-22 (owner: "Yes" to Orange Grove, Pier Club, Santa Ana and High Tide).** Pictures:
+`control/onfoot/new-outfits-2026-12-22/`.
+- Orange Grove (Common, top), Pier Club (Rare, top), Santa Ana (Epic, four pieces), High Tide (Ultra, three pieces), each in Classic and, for the women, Muse.
+  Code: `coast.ts`, `santa.ts`, `tide.ts`, `shared.ts` in `src/ultra/wardrobe/`. Pieces mix with every other set; hems, pockets and knots tuck away over a skirt.
+- High Tide: the crown's waves rise one after another in the Wardrobe and the reveal; light rolls down the cape. Still with Reduce Motion.
+- Case items and direct buys at their rarity's price; client and server `rules.ts` identical. The odds per rarity are unchanged, but each item's share is smaller:
+  the Tempesta's chance on a fresh case goes from 3% to 2.25%; its case-4 guarantee is unchanged. The OC Vespera still needs Aurora and Black Crown only.
+- A case already held keeps its old items and odds. The Rewards screen now prints a new case's own table beside it.
+- Review (one): eight findings. Fixed in the one repair round: the new-case table misled near a guarantee, the Muse coat and skirt clipped, hems poked through skirts,
+  the cape opened at the back, Pier Club's sleeve edges at the wheel, the far Muse skirt, the Vespera wording.
+- Passed on the build joined with v98 (`79292e33`), 3:59 PM PT: `tsc`; `wardrobe` (25,668 combinations, 300 meshes, most triangles 68,184/13,988/2,189 against 90,000/14,000/2,500);
+  `wardrobe-show`, `-menu`, `-wallet`, `-stage --live`; `ultra-ledger` 26, `-sim`, `-rarity`, `-rewards`; `tempesta-cases`, `tempesta-server`, `cases-13`,
+  `showcase-core`, `showcase-inventory`; `chad-look` 23, `kate-look`; regression `cast,cast-pack` 21/21, `store` 19/19; `economy` 9/9, `phone` 50/50.
+  Test lists and odds were updated to the new items; no cap or rule was loosened.
+- Already failing before this change: `ultra-storeflow` (its build has no loader for `.glb`). `ultra-garage` passes once joined with v98.
+- `phone-budget`: JS heap 176.6 MB in a Pursuit (176.2 before the four outfits and v98), GPU model 93.5 MB. `dist/artifact.html` 16,242,177 bytes (limit 16.78 million).
+- Not run: the full suite, `transitions`, a real iPhone.
+
+**High Tide's cape on a seat, 2026-12-22 (on v99).** The cape went through chair backs and seat edges at Diamond Boulevard and Vega & Vinnie's. When its
+wearer sits it now gathers in against the back and ends at the seat (`uSeat` in `cloth.ts`). Looked at on every kind of seat at both venues, Retro and High,
+Classic and Muse (`seated-cape.jpg`: before, then after). Passed: `tsc`, `wardrobe` (new check), `wardrobe-show --part=wardrobe`, `wardrobe-stage --live`, regression
+`cast,cast-pack` 21/21. `dist/artifact.html` 16,242,999 bytes. The other groups were not run again.
+
+## The Schefller, the stadium and the R from the car · 2026-12-22 ~4:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`. Proof, sheets and every number: `control/onfoot/schefller-car-view-2026-12-22/README.md`.
+
+**Done**
+- The sign: nothing planted on the line from the lanes to THE SCHEFLLER. Clear at 35 mph for 3.8 to 6.7 s in six of eight runs (v97: 0 to 0.6 s in all eight).
+- The night: balconies glow in their colours, more rooms lit, shops and lobby bright, light lines, washed orange piers. Baked only.
+- The Dupont (west) side: colour stacks, orange piers with blades, wide framed windows, a roofline break. The east wing as target 2.
+- The CA-57: the wall by the bowl is a low barrier, the far bowl is lit and carries its own R board.
+
+**Not met, said plainly**
+- From the seat heading west the name is clear for 2.9 s (inner lane) and 1.6 s (kerb lane): the HUD's score box lies over it. `schefller-sign-read` exits 1 for these two.
+- A flat sign's letters are a pixel or two wide from far: "every letter 4 px wide, all on screen" is 0 s before and after. A blade sign is offered, not built.
+- The plaza R is edge-on from the CA-57; the bowl's own board is what a driver sees. The bowl is small from the lanes (about 170 px).
+
+**Checks** (final build): build exit 0, artifact 16,074,285 bytes (v97 16,070,150); tsc 0; schefller-budget, -drive, -clearance (test updated for the far bowl's lit row; it failed before that), -road-light, anaheim-budget (peak 190.8 MB), anaheim-overlap-budget (226.7 MB), anaheim-art, transitions all pass; regression boot+venues 48/48; phone-budget no worse than v97. One review (6/10), one repair round.
 
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 

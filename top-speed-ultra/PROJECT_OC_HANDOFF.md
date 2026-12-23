@@ -5,6 +5,11 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Online rooms for 100: ready to go in, switched off (7:10 PM PT, 2026-12-22)
+Branch `claude/online-100-2026-12-21`, joined with `claude/v99-2026-12-22` at beab2585. Two reviews, one repair, every finding fixed with a test; results in the newest
+PROGRESS entry (106 of 106 online checks; 105 of them run again after joining v99, all but the migration check). Nothing is deployed, players see "coming soon", the solo game is byte for byte the same.
+Before anyone plays online: the owner opens the accounts (`docs/online-setup-for-the-owner.md`), a private two-phone test page is built, the game asks an age, somebody is named to read reports.
+
 ## Private Free Drive · browser verification · December 21, 2026 · 7:39 PM PT
 
 Local tests only. Keep the public switch off. Before testing on devices, confirm the December 9 plan with the owner, provision private accounts and an isolated test host, verify service moderation and exercise two physical phones. #59 closed without merge. Leave #61 unmerged.
@@ -12,14 +17,30 @@ Local tests only. Keep the public switch off. Before testing on devices, confirm
 ## Owner test · Cloudflare rooms · December 21, 2026 · 6:09 PM PT
 
 Keep rooms off and the public button at Coming soon. Use server/rooms/README.md and server/drive/README.md. The owner must provide private hosting and accounts outside the repository before any live trial. The Dec 9 local venue fixture is test-only. Do not apply #59’s Realtime proposal. Keep #61 as an unmerged reference. Rebake after road changes.
+
+## The update after v98 · `claude/v99-2026-12-22` (2026-12-22, 4:18 PM PT)
+
+v98 is live. v99 so far = v98 + the four new outfits + the seated cape's fix (Tempesta 3% to 2.25% a case, guarantee unchanged; the owner was told, no
+objection yet). To join, in this order as each passes: neon HUD and menus (pictures to the owner first), hotter Pursuit, The Schefller from the road, Founder +
+Ultra add-on, The Schefller inside and roof, car doors (with the fitDoor line from the Vespera chat), Vespera, Luna (pictures first). Everything after neon needs more
+than the one-file page's 16.78 MB: the several-file page (test page 7ehTHjaBc34LtwQvNMmEdN, starts on the owner's iPhone, so this is the way) or packing (claude/smaller-file-2026-12-22).
+Merge into it with the scratchpad's join99.sh, or any plain merge.
+
 ## Better clothes by rarity · December 22, 2026 · 2:08 PM PT
 
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
-Left: merge and release (the joining chat); new sets, one per rarity, only after the owner says yes to the designs in `control/onfoot/outfit-designs-2026-12-22/` (Orange Grove, Pier Club, Santa Ana, High Tide, both fits, front and back; sent 2026-12-22, no answer yet). They are drawn by `tools/outfit-designs/` (`node tools/outfit-designs/shoot.mjs --row`) on the real figure and nothing in `src/` imports them. Left after a yes: the plainer far versions, the wheel cuffs, moving parts checked walking, wardrobe, case, direct-buy and server lists, tests.
+Also done after the owner's yes: Orange Grove, Pier Club, Santa Ana and High Tide in the game, both fits (Muse for the women only), one review, one repair (PROGRESS, same entry; pictures `control/onfoot/new-outfits-2026-12-22/`).
+Left: merge and release (the joining chat; redeploy the Supabase functions with it, the item list is shared); a real iPhone.
 
 
 
+
+
+## Pursuit drops: who and what (2026-12-22, 2:55 PM PT)
+
+Moved to the hotter Pursuit chat. The Autopilot and the gems are written (claude/pursuit-drops-2026-12-21, 30f77908e), not tested on the joined game;
+estimate about 9 PM PT, rough. **The loop track is not built:** only its brief exists. It comes third, on its own, December 23 at the earliest.
 
 ## v98 (tonight, 2026-12-22) · `claude/v98-2026-12-22`
 Joined, not yet built or tested together: v97, Cops and Robbers' fun pass, the Ultra graphics steps 2 to 4, the six remade outfits, faster cars. Still to join:
@@ -39,6 +60,12 @@ Owner: "No you fix them". Four fixes in `owner-refs/briefs/schefller-from-the-ca
 ## Stuck-in-traffic fix · December 22, 2026 · 3:15 PM PT
 
 Branch `claude/traffic-deadlock-2026-12-22` (from fb2f9a2d), done, waiting for the merge into v98. Asked for by the main chat after the fault turned up in ultra-loss. Results and what is not known: top of `PROJECT_OC_PROGRESS.md`. Left: driveway cars never give way by themselves (GAS should move them; untested).
+
+## The Schefller from the car · December 22, 2026 · ~4:30 PM PT · built, waiting to be joined
+
+Owner: "No you fix them" (four weak points from the car). Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`; targets `owner-refs/images/schefller-target-2026-12-22/`. Branch `claude/schefller-car-view-2026-12-22` (from v97, pushed, not merged, no live link). [Proof and numbers](control/onfoot/schefller-car-view-2026-12-22/README.md).
+
+Done: sign clear of planting, night light, the Dupont side, the bowl and its R board from the CA-57. Left for the owner: (1) from the seat heading west the score box covers the name (2.9 s and 1.6 s, under 3 s): move or fade the box? (2) a blade sign at the corner so the name reads from far: yes or no? (3) the bowl is small from the CA-57; the plaza R is edge-on from it. `tests/schefller-sign-read.mjs` exits 1 until (1) is settled.
 
 ## Stadium and exterior review · December 22, 2026 · 12:19 PT
 
@@ -391,7 +418,7 @@ load alone (re-run a single failing check with `--check=`). Disk is about 4.6 GB
 
 - **The Tempesta from After Hours Cases (Sunday list item 3): built on local branch `claude/tempesta-cases-2026-12-21`**
   (worktree `.claude/worktrees/tempesta`, from `claude/pursuit-one` e4e4fb813), not pushed, not merged, not live. Epic
-  (tier 3 of 4), 3% a case with nothing owned, its own counter, guaranteed by case 4 (`TEMPESTA` in
+  (tier 3 of 4), 2.25% a case with nothing owned (3% until 2026-12-22), its own counter, guaranteed by case 4 (`TEMPESTA` in
   `src/ultra/rules.ts`); no credits or miles path; never sold directly; owners keep it (`legacyTempesta`,
   `keepTempesta`). Rules: CLAUDE.md third "Never sell power" exception and the "Gems and cases" note; MONETIZATION rule
   3b and "The Tempesta from cases". Checks and frames: PROGRESS 2026-12-21 ~10:15 AM PT (store 19/19 after two test

@@ -91,7 +91,7 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
       <figure className="cast-stage" data-tier={draft && tierOf(draft)}>
         <div className="stage-box"><i aria-hidden="true"/><canvas ref={canvas} aria-label={`${c.name}, turning`} /></div>
         <figcaption><b>{c.name}</b>{draft ? <>
-          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span className="wr-worn" key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} <em>{draft.fits[s]??LOOKS[key].name}</em></span>; })}
+          {SLOTS.map(s=>{ const key=draft.slots[s]; return key && <span className="wr-worn" key={s}>{s.charAt(0).toUpperCase()+s.slice(1)} <em>{LOOKS[key].name}</em></span>; })}
           <button className="btn" onClick={()=>stage.current?.rotate()}>Rotate</button>
           <button className="btn" aria-pressed={closeUp} onClick={()=>setCloseUp(v=>!v)}>{closeUp?'Full look':'Closer'}</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}

@@ -18,7 +18,13 @@ export type Kind =
   | 'lit'      // a window with the light on after dark (hex is the light's colour)
   | 'neon'     // a tube: bright day and night
   | 'glow'     // a sign face that lights itself after dark
-  | 'wash';    // stone under floodlights after dark
+  | 'wash'     // stone under floodlights after dark
+  // The night's light, owner-refs/briefs/schefller-from-the-car-2026-12-22.md fix 2. By day each of these is the plain
+  // face it would be without it (paint or glass); after dark:
+  | 'warm'     // a painted recess under its own lamp: it glows in its own colour (a balcony)
+  | 'line'     // a thin line of light (a parapet's edge, a balcony's slab)
+  | 'flood'    // a wall washed from the pavement, brightest at its foot (the orange piers)
+  | 'shop';    // shop and lobby glass with the lights on inside
 /** 0: on every preset. 1: what HD and Ultra add on top. 2: what Ultra alone adds. Layers only ever add faces. */
 export type Layer = 0 | 1 | 2;
 /** corners are counter-clockwise seen from outside: 12 numbers for a quad (bottom left, bottom right, top right,
@@ -41,7 +47,11 @@ export const SCHEFLLER = {
   /** the two-storey magenta box over the shopfronts, and how far it stands out */
   signBox: { x0: -40, x1: -6, y0: 4.8, y1: 11.2, out: 1.2 },
   /** parapet heights: taller blocks at the ends, a lower middle */
-  tops: { west: 19.4, middle: 18.4, stair: 18.0, corner: 19.6, north: 19.2, core: 20.4 },
+  tops: { west: 19.4, middle: 18.4, stair: 18.0, corner: 19.6, north: 19.2, core: 20.4, wing: 20.0 },
+  /** the east wing's balcony stacks (fix 3 of schefller-from-the-car-2026-12-22.md): metres north of the corner */
+  wingStacks: [] as number[],   // (none: the long east wing stays as the owner's target 2 shows it; the colour stacks are Dupont's)
+  /** and the Dupont Drive side's (the west face): metres south of the north-west corner */
+  dupontStacks: [56, 136],
 };
 /** The sign on the plaza and the bowl behind it, measured from the Diamond Boulevard lawn. */
 export const R_SIGN = { x: 74, z: -108, bearing: 188, height: 41, plinth: 3.6, depth: 3.4 };
@@ -50,6 +60,24 @@ export const PLAZA_PALM = { x: 59.9, z: -116.4, height: 58, spread: 3.75 };
 export const BALLPARK = { x: 182, z: -356, rx: 128, rz: 118, bays: 32, gateBay: -5, wall: 12, roof: 50, towers: 82 };
 /** the bays the walking page can ever see (it stays south of z -104): from the south-west round to the south-east */
 export const WALK_BAYS: [number, number] = [-13, 10];
+
+/**
+ * Fix 1 of owner-refs/briefs/schefller-from-the-car-2026-12-22.md, "the sign reads from the car": the strip of
+ * Orangewood's north side that lies between a car in either lane and the sign box while the name can be read (the
+ * building's own frontage and the approach on each side). The drive plants nothing at the sign's height there: no
+ * shade trees, pylons, totems or lamp banners, and its kerb palms are the tall slim ones of the walking page, their
+ * crowns above the parapet (Blocks.streetside, Blocks.verge). Everything else along the street is as it was.
+ */
+export const SIGN_VIEW = { x0: -150, x1: 104, z0: -92, z1: -70.5 };
+export const inSignView = (x: number, z: number) => x > SIGN_VIEW.x0 && x < SIGN_VIEW.x1 && z > SIGN_VIEW.z0 && z < SIGN_VIEW.z1;
+/**
+ * The middle of that strip, where a kerb trunk stands on the sight line itself: the name lies flat along the street,
+ * so from the lane it is a narrow band and one palm trunk half way to it hides a third of it. For the three seconds
+ * before the sign leaves the screen the lines from both lanes, both ways, cross the kerb between these two x. The
+ * drive plants no palm there at all (the lamp masts stay: they are slim).
+ */
+export const SIGN_CLEAR = { x0: -84, x1: 58 };
+export const inSignClear = (x: number, z: number) => inSignView(x, z) && x > SIGN_CLEAR.x0 && x < SIGN_CLEAR.x1;
 
 /** the building's outline for colliders and for keeping trees and lamps off it */
 export const schefllerRing = (): [number, number][] => [[SCHEFLLER.x0, SCHEFLLER.z0], [SCHEFLLER.x1, SCHEFLLER.z0], [SCHEFLLER.x1, SCHEFLLER.z1], [SCHEFLLER.x0, SCHEFLLER.z1]];
@@ -63,6 +91,9 @@ export const onBallpark = (x: number, z: number) =>
 
 // ---------------------------------------------------------------------------------------------- colours (sRGB)
 const WHITE = 0xf2efe8, GREY = 0x8b9094, GREY_D = 0x6c7175, DARK = 0x1f2327, GLASS = 0x26323c, WARM = 0xffd9a0;
+// the rooms' lamps: most warm, some pale, a dim one, a screen's cool light (each scene reads the colour's brightness)
+const ROOMS = [WARM, WARM, 0xffe4bb, WARM, 0xe9b877, 0xffd9a0, 0xb9c6de, 0xffcf90];
+const LINE = 0xffe6bd;
 const PLINTH = 0x9a9a96, SOFFIT = 0xd9d6cf, SLAB = 0x8a8d90, ROOF = 0xb5b2aa;
 const RED = 0xde1921, YELLOW = 0xffb20c, BLUE = 0x0965b9, TEAL = 0x04b4b3, MAGENTA = 0xc31949, ORANGE = 0xff7010, ORANGE_D = 0xbc4412;
 const CORE = 0xfff0ee;
@@ -105,10 +136,10 @@ export class Face {
     else this.quad(kind, hex, this.p(a0, y, hi), this.p(a0, y, lo), this.p(a1, y, lo), this.p(a1, y, hi));
   }
   /** an opening going back into the wall: its back, two cheeks, soffit and (unless null) floor */
-  recess(a0: number, a1: number, y0: number, y1: number, depth: number, back: number, cheek: number, soffit: number, floor: number | null) {
-    this.rect('wall', back, a0, a1, y0, y1, -depth);
-    this.side('wall', cheek, a0, y0, y1, -depth, 0, true); this.side('wall', cheek, a1, y0, y1, -depth, 0, false);
-    this.flat('wall', soffit, a0, a1, y1, -depth, 0, false);
+  recess(a0: number, a1: number, y0: number, y1: number, depth: number, back: number, cheek: number, soffit: number, floor: number | null, kind: Kind = 'wall') {
+    this.rect(kind, back, a0, a1, y0, y1, -depth);
+    this.side(kind, cheek, a0, y0, y1, -depth, 0, true); this.side(kind, cheek, a1, y0, y1, -depth, 0, false);
+    this.flat(kind, soffit, a0, a1, y1, -depth, 0, false);
     if (floor !== null) this.flat('wall', floor, a0, a1, y0, -depth, 0, true);
   }
   /** a block standing out from d0 to d1: its front (which may be a sign face), two ends, top and underside */
@@ -165,9 +196,9 @@ export function shell(s: Sink, layer: Layer) {
   const south = new Face(s, x0, z1, 1, 0), east = new Face(s, x1, z1, 0, -1), north = new Face(s, x1, z0, -1, 0), west = new Face(s, x0, z0, 0, 1);
   const W = x1 - x0, D = z1 - z0;
 
-  const pane = (f: Face, a0: number, a1: number, y0: number, y1: number, out: number, share = 0.3) => {
-    const on = pick(a0 + f.ox * 0.37 + f.oz * 0.11, y0, share);
-    f.rect(on ? 'lit' : 'glass', on ? WARM : GLASS, a0, a1, y0, y1, out);
+  const pane = (f: Face, a0: number, a1: number, y0: number, y1: number, out: number, share = 0.46) => {
+    const k = a0 + f.ox * 0.37 + f.oz * 0.11, on = pick(k, y0, share);
+    f.rect(on ? 'lit' : 'glass', on ? ROOMS[Math.floor(Math.abs(Math.sin(k * 7.13 + y0 * 3.7)) * 7.99)] : GLASS, a0, a1, y0, y1, out);
   };
   /** one window: the pane, and on HD its dark frame and mullion */
   const win = (f: Face, a: number, y: number, out = 0, w = 2, h = 1.6) => {
@@ -181,12 +212,24 @@ export function shell(s: Sink, layer: Layer) {
       f.rect('trim', DARK, l - t, r + t, y + h, y + h + t, o); f.rect('trim', DARK, l - t, r + t, y - t, y, o);
       f.rect('trim', DARK, l - t, l, y, y + h, o); f.rect('trim', DARK, r, r + t, y, y + h, o);
       f.rect('trim', DARK, a - 0.035, a + 0.035, y, y + h, o);
+      // The side wall's windows sit in a surround that stands proud of the render: a head, a sill and two jambs with
+      // real returns, so the wall has depth from the car (the grey bays' windows are already 0.8 m back).
+      if ((f === east || f === west) && out === 0) {
+        const d = 0.16, g = 0.2, L = l - t, R = r + t, B = y - t, T2 = y + h + t;
+        f.rect('wall', GREY_D, L - g, R + g, T2, T2 + g, d); f.rect('wall', GREY_D, L - g, R + g, B - g, B, d);
+        f.rect('wall', GREY_D, L - g, L, B, T2, d); f.rect('wall', GREY_D, R, R + g, B, T2, d);
+        f.flat('wall', GREY, L - g, R + g, T2 + g, 0, d, true); f.flat('wall', DARK, L - g, R + g, B - g, 0, d, false);
+        f.side('wall', GREY_D, L - g, B - g, T2 + g, 0, d, false); f.side('wall', GREY, R + g, B - g, T2 + g, 0, d, true);
+        f.flat('wall', DARK, L, R, T2, 0.05, d, false); f.side('wall', DARK, L, B, T2, 0.05, d, true); f.side('wall', DARK, R, B, T2, 0.05, d, false);
+      }
     }
   };
   const column = (f: Face, a: number, out = 0, from = 1) => {
     for (let i = from; i <= 4; i++) {
       // The paired windows running away from the corner need a readable reveal even on the far bays.
       if (f === east) win(f, a, F[i] + 0.67, out, 2.18, 1.96);
+      // (Rampart Street and the back: wide windows at half the count, the front's own 3.6 m pane)
+      else if (f === west || f === north) win(f, a, F[i] + 0.8, out, 3.4, 1.85);
       else win(f, a, F[i] + 0.95, out);
     }
   };
@@ -205,8 +248,8 @@ export function shell(s: Sink, layer: Layer) {
   const glazing = (f: Face, l: number, r: number, bottom: number, top: number, lobby = false) => {
     const transom = 3;
     if (base) {
-      f.rect('glass', 0x3a6783, l, r, bottom, transom);
-      f.rect(lobby ? 'lit' : 'glass', lobby ? WARM : 0x39586d, l, r, transom, top);
+      f.rect('shop', 0x3a6783, l, r, bottom, transom);
+      f.rect(lobby ? 'lit' : 'shop', lobby ? WARM : 0x39586d, l, r, transom, top);
       f.rect('trim', 0x233839, l, r, bottom, 1.08, 0.01);
       f.rect('trim', DARK, l, r, transom - 0.065, transom + 0.065, 0.055);
       f.rect('trim', DARK, l, r, top - 0.12, top, 0.055);
@@ -221,7 +264,7 @@ export function shell(s: Sink, layer: Layer) {
     if (base) {
       f.rect('wall', PLINTH, a0, a1, 0, 0.4);
       f.rect('wall', WHITE, a0, a1, 4.1, G);
-      if (!near) f.rect('glass', f === east ? 0x345266 : GLASS, a0, a1, 0.4, 4.1);
+      if (!near) f.rect('shop', f === east ? 0x345266 : GLASS, a0, a1, 0.4, 4.1);
       if (near && a1 - a0 > 5) palm(f, (a0 + a1) / 2, 2.66, 1.42);
     }
     if (near) glazing(f, a0, a1, 0.4, 4.1);
@@ -237,35 +280,50 @@ export function shell(s: Sink, layer: Layer) {
   };
   /** an orange panelled pier (or block) standing proud of the shopfronts */
   const pier = (f: Face, a0: number, a1: number, out = 0.25) => {
-    if (base) f.box(ORANGE, a0, a1, 0, G, 0, out, { top: false });
+    if (base) f.box(ORANGE, a0, a1, 0, G, 0, out, { top: false, front: 'flood' });
     if ((f === south || a0 < 9) ? base : hd) {
       for (const y of [1.6, 3.2]) f.rect('trim', ORANGE_D, a0, a1, y - 0.03, y + 0.03, out + 0.02);
       for (let a = a0 + 2.6; a < a1 - 1; a += 2.6) f.rect('trim', ORANGE_D, a - 0.03, a + 0.03, 0, G, out + 0.02);
     }
   };
   /** Recessed balconies. Paint returns around each recess and across the dividing slabs. */
-  const stack = (f: Face, a0: number, a1: number, hex: number, top: number, from = 1) => {
+  // (`side`: a stack on one of the long sides. It is passed along its wall, where a recess can't be seen, so its
+  // colour comes out to meet the car on two fins that stand 0.6 m proud of the render, coloured on their returns.
+  // Its rail posts and door frames are close-up trim, so the faces saved pay for the fins and the extra stacks.)
+  const stack = (f: Face, a0: number, a1: number, hex: number, top: number, from = 1, side = false) => {
+    if (base && side) for (const a of [a0 - 0.45, a1]) {
+      f.rect('wall', WHITE, a, a + 0.45, G, top, 0.56);
+      f.side('warm', hex, a, G, top, 0, 0.56, false); f.side('warm', hex, a + 0.45, G, top, 0, 0.56, true);
+    }
     for (let i = from; i <= 4; i++) {
       const y0 = F[i], next = i < 4 ? F[i + 1] : deck, y1 = next - 0.42, mid = (a0 + a1) / 2;
       const colour = hex === TEAL && i >= 3 ? BLUE : hex;
       const halfDoor = Math.min(1.6, (a1 - a0) * 0.28);
       if (base) {
-        f.recess(a0, a1, y0, y1, 1.8, colour, mul(colour, 0.83), mul(colour, 0.64), SLAB);
-        f.rect('wall', WHITE, a0, a1, y1, i < 4 ? next : top);
-        pane(f, mid - halfDoor, mid + halfDoor, y0 + 0.05, y0 + 2.22, -1.76, 0.24);
-        f.rect('trim', DARK, mid - halfDoor - 0.09, mid + halfDoor + 0.09, y0 + 2.22, y0 + 2.36, -1.73);
-        f.rect('trim', DARK, mid - 0.05, mid + 0.05, y0 + 0.05, y0 + 2.22, -1.73);
+        f.recess(a0, a1, y0, y1, 1.8, colour, mul(colour, 0.83), mul(colour, 0.64), SLAB, 'warm');
+        f.rect('wall', side && i === 4 ? colour : WHITE, a0, a1, y1, i < 4 ? next : top);   // (a side stack's parapet block in its colour)
+        f.rect('line', LINE, a0, a1, y1 - 0.3, y1, -0.03);        // a strip of light under the slab's edge
+        pane(f, mid - halfDoor, mid + halfDoor, y0 + 0.05, y0 + 2.22, -1.76, 0.52);
+        if (!side) {
+          f.rect('trim', DARK, mid - halfDoor - 0.09, mid + halfDoor + 0.09, y0 + 2.22, y0 + 2.36, -1.73);
+          f.rect('trim', DARK, mid - 0.05, mid + 0.05, y0 + 0.05, y0 + 2.22, -1.73);
+        }
         // Smoky infill leaves a slit above the slab. The top rail and steel posts stand proud.
         f.rect('glass', 0x27323a, a0, a1, y0 + 0.15, y0 + 1.02, -0.10);
         f.rect('wall', DARK, a0, a1, y0 + 1.02, y0 + 1.14, -0.05);
         f.rect('wall', DARK, a0, a1, y0 + 0.05, y0 + 0.15, -0.05);
         f.rect('trim', DARK, a0, a1, y1, y1 + 0.07, 0.01);
-        const n = Math.ceil((a1 - a0) / 1.75);
+        const n = side ? 0 : Math.ceil((a1 - a0) / 1.75);
         for (let k = 1; k < n; k++) {
           const a = a0 + (a1 - a0) * k / n;
           f.rect('trim', DARK, a - 0.055, a + 0.055, y0 + 0.15, y0 + 1.02, -0.05);
         }
       } else if (hd) {
+        if (side) {
+          f.rect('trim', DARK, mid - halfDoor - 0.09, mid + halfDoor + 0.09, y0 + 2.22, y0 + 2.36, -1.73);
+          f.rect('trim', DARK, mid - 0.05, mid + 0.05, y0 + 0.05, y0 + 2.22, -1.73);
+          for (let k = 1; k < 4; k++) { const a = a0 + (a1 - a0) * k / 4; f.rect('trim', DARK, a - 0.055, a + 0.055, y0 + 0.15, y0 + 1.02, -0.05); }
+        }
         for (const a of [mid - halfDoor, mid + halfDoor]) f.rect('trim', DARK, a - 0.065, a + 0.065, y0, y0 + 2.22, -1.73);
         f.rect('trim', SILVER, a0, a1, y0 + 1.12, y0 + 1.15, -0.045);
       }
@@ -315,7 +373,7 @@ export function shell(s: Sink, layer: Layer) {
     for (let i = 1; i <= 4; i++) {
       south.rect('wall', WHITE, s0, s1, F[i] - 0.3, F[i]); south.flat('wall', SLAB, s0, s1, F[i], -1.2, 0, true); south.flat('wall', SOFFIT, s0, s1, F[i] - 0.3, -1.2, 0, false);
       south.rect('wall', DARK, s0, s1, F[i] + 1.0, F[i] + 1.08, -0.06); south.rect('wall', DARK, s0, s1, F[i] + 0.1, F[i] + 0.16, -0.06);
-      pane(south, s0 + 1.7, s1 - 1.7, F[i] + 0.35, F[i] + 2.48, -1.16, 0.35);
+      pane(south, s0 + 1.7, s1 - 1.7, F[i] + 0.35, F[i] + 2.48, -1.16, 0.8);
       south.rect('trim', DARK, s0 + 1.57, s1 - 1.57, F[i] + 2.48, F[i] + 2.63, -1.13);
       south.rect('trim', DARK, s0 + 3.94, s0 + 4.06, F[i] + 0.35, F[i] + 2.48, -1.13);
     }
@@ -370,15 +428,22 @@ export function shell(s: Sink, layer: Layer) {
   // ---- the east wing: the teal corner, then four storeys of windows with grey recessed bays over shopfronts
   wall(east, 0, 2, G, T.corner); stack(east, 2, 7, TEAL, T.corner); wall(east, 7, 8, G, T.corner);
   // Closer shopfront rhythm at the corner, larger storefronts down the rest of the block.
+  // (an orange block under each of the wing's balcony stacks, as under the corner's)
+  const stacks = SCHEFLLER.wingStacks, hues = [YELLOW, RED, TEAL];
   for (let a = 0; a < 176;) {
     const end = a + (a === 0 ? 1.2 : 1.85), next = Math.min(176, a + (a < 48 ? 9.6 : 16));
-    pier(east, a, end, 0.32); shop(east, end, next);
+    const st = stacks.find((q) => q + 8 > end && q < next);
+    if (st === undefined) { pier(east, a, end, 0.32); shop(east, end, next); }
+    else if (st <= end + 0.5) { pier(east, a, st + 8, 0.32); if (st + 8 < next) shop(east, st + 8, next); }
+    else { pier(east, a, end, 0.32); shop(east, end, st); pier(east, st, st + 8, 0.32); if (st + 8 < next) shop(east, st + 8, next); }
     a = next;
   }
   pier(east, 176, 177); wall(east, 177, D, 0, G);
   for (let k = 1; k <= 21; k++) {
-    const a = k * 8, bay = k % 3 === 2, top = a >= 167 ? T.north : T.middle;
-    if (bay) {                                                 // a grey recessed bay, its windows set back
+    const a = k * 8, bay = k % 3 === 2, top = a >= 167 ? T.north : T.middle, st = stacks.indexOf(a);
+    if (st >= 0) {                                             // a balcony stack in colour under a taller parapet
+      wall(east, a, a + 1, G, T.wing); stack(east, a + 1, a + 7, hues[st], T.wing, 1, true); wall(east, a + 7, a + 8, G, T.wing);
+    } else if (bay) {                                                 // a grey recessed bay, its windows set back
       wall(east, a, a + 1, G, top); wall(east, a + 7, a + 8, G, top);
       if (base) { east.recess(a + 1, a + 7, G, deck - 0.35, 0.8, GREY, GREY_D, SOFFIT, SLAB); east.rect('wall', WHITE, a + 1, a + 7, deck - 0.35, top); }
       column(east, a + 2.5, -0.8); column(east, a + 5.5, -0.8);
@@ -392,9 +457,12 @@ export function shell(s: Sink, layer: Layer) {
     const coping = (f: Face, l: number, r: number, top: number) => {
       f.rect('trim', DARK, l, r, top - 0.09, top, 0.02);
       f.rect('trim', GREY_D, l, r, top - 0.8, top - 0.74, 0.02);
+      if (f !== east || r - l < 9 || l < 1) f.rect('line', LINE, l, r, top - 0.42, top - 0.11, 0.03);   // the parapet's line of light
     };
     coping(south, 0, 16, T.west); coping(south, 16, 50, T.middle); coping(south, 58, W, T.corner);
     coping(east, 0, 8, T.corner); coping(east, 8, 168, T.middle); coping(east, 168, D, T.north);
+    for (const a of stacks) coping(east, a, a + 8, T.wing);
+    { let a = 8; for (const q of [...stacks, 168]) { east.rect('line', LINE, a, q, T.middle - 0.42, T.middle - 0.11, 0.03); a = q + 8; } }
     for (const a of [2, 15, 39.7, 50, 58, 59.5, 68, W - 0.05])
       south.rect('trim', DARK, a - 0.045, a + 0.045, a === 39.7 ? B.y1 : G, deck, 0.04);
     east.rect('trim', DARK, 0, D, G - 0.12, G, 0.06);
@@ -407,15 +475,25 @@ export function shell(s: Sink, layer: Layer) {
     for (let a = 8; a < D; a += 8) east.rect('trim', 0xaaa79e, a, a + 0.055, G, deck, 0.025);
   }
   // ---- Rampart Street: windows over a plain base, the car park's entrance, shopfronts at the Orangewood corner
-  wall(west, 0, 11, G, T.north); wall(west, 11, 163, G, T.middle); wall(west, 163, D, G, T.west);
-  for (let a = 2.5; a < D - 1; a += 4) column(west, a);
-  wall(west, 0, 82, 0, G); wall(west, 88.5, 163, 0, G);
+  // (fix 3: the side a car on South Dupont Drive passes. Two balcony stacks in colour over orange blocks, the roofline
+  // stepping up over each, slim orange piers along the plain base; wide windows between them)
+  const ds = SCHEFLLER.dupontStacks, dh = [YELLOW, TEAL];
+  wall(west, 0, 11, G, T.north); wall(west, 11, ds[0], G, T.middle); wall(west, ds[0] + 8, ds[1], G, T.middle); wall(west, ds[1] + 8, 163, G, T.middle); wall(west, 163, D, G, T.west);
+  ds.forEach((a, i) => { wall(west, a, a + 1, G, T.wing); stack(west, a + 1, a + 7, dh[i], T.wing, 1, true); wall(west, a + 7, a + 8, G, T.wing); pier(west, a, a + 8, 0.55); });
+  for (let a = 4.5; a < D - 1; a += 8) if (!ds.some((q) => a > q - 2 && a < q + 10)) column(west, a);
+  wall(west, 0, ds[0], 0, G); wall(west, ds[0] + 8, 82, 0, G); wall(west, 88.5, ds[1], 0, G); wall(west, ds[1] + 8, 163, 0, G);
+  for (const a of [8, 24, 40, 72, 104, 120, 152]) {
+    pier(west, a, a + 1.85, 0.55);
+    // each pier carries a slim blade to the parapet, white to the street, orange on its returns: what a car passing
+    // 5 m from this wall sees of it is what stands out of it
+    if (base) { west.rect('wall', WHITE, a + 0.7, a + 1.15, G, T.middle, 0.55); west.side('warm', ORANGE, a + 0.7, G, T.middle, 0, 0.55, false); west.side('warm', ORANGE, a + 1.15, G, T.middle, 0, 0.55, true); }
+  }
   if (base) { west.recess(82, 88.5, 0, 3.3, 2.5, 0x15181b, 0x2a2e33, 0x1b1e22, null); west.rect('wall', WHITE, 82, 88.5, 3.3, G); }
   else if (hd) west.rect('trim', ORANGE, 82, 88.5, 3.3, 3.75, 0.03);
   shop(west, 163, 171); pier(west, 171, 172); shop(west, 172, 178); pier(west, 178, D);
   // ---- the back
   wall(north, 0, W, 0, T.north);
-  for (let a = 5; a < W - 2; a += 5) column(north, a);
+  for (let a = 5; a < W - 2; a += 10) column(north, a);
 
   // ---- the roof: the deck's level, the taller end blocks and the lift's overrun (the deck itself is phase 4)
   if (!base) return;
@@ -431,6 +509,8 @@ export function shell(s: Sink, layer: Layer) {
   crown(x0, x1, z1 - 0.3, z1, T.middle); crown(x1 - 0.3, x1, z0, z1, T.middle); crown(x0, x0 + 0.3, z0, z1, T.middle);
   crown(x0, x0 + 16, z1 - 16, z1, T.west); crown(SCHEFLLER.unit516.x0, x1, z1 - 8, z1, T.corner); crown(x0, x1, z0, z0 + 11, T.north);
   crown(SCHEFLLER.stair.x0, SCHEFLLER.stair.x1, z1 - 12, z1 - 1.2, T.core, GREY, true);
+  for (const a of stacks) crown(x1 - 6, x1, z1 - a - 8, z1 - a, T.wing);   // the wing's roofline steps up over each stack
+  for (const a of SCHEFLLER.dupontStacks) crown(x0, x0 + 6, z0 + a, z0 + a + 8, T.wing);
 }
 
 // ---------------------------------------------------------------------------------------------- the big R sign
@@ -702,6 +782,7 @@ export function ballpark(s: Sink, layer: Layer, from = -BALLPARK.bays / 2, to = 
       }
     }
   }
+  freewayMark(s, layer, from, to);
   // The plaza's planters and palms are staggered to keep the cap badges clear.
   for (const b of [-6,-4.36,-3.1,-2.84,-1.74,-1.49,-0.14,0.14,1.2,1.93]) {
     if (b < from || b >= to) continue;
@@ -753,4 +834,25 @@ export function ballpark(s: Sink, layer: Layer, from = -BALLPARK.bays / 2, to = 
       tower.back('wall',STEEL,-7.5,7.5,bot,top,-0.5);
     }
   }
+}
+
+/**
+ * The bowl's mark for the freeway (owner-refs/briefs/schefller-from-the-car-2026-12-22.md, fix 4). The big R on the
+ * plaza faces the lawn, so the CA-57 sees it edge on. The ballpark carries its own on the side the freeway passes: a
+ * navy board in a green steel frame against the upper stand, our R on it in the sign's red with a cream tube, lit
+ * after dark. It hangs on bays the lawn, the corner and the building's front can't see (they are past the bowl's
+ * edge from there, under the roof's overhang), so the owner's three views are as they were.
+ */
+export const FREEWAY_MARK = { bay: 5.8, width: 30, y0: 15, y1: 47, out: 2.3 };
+function freewayMark(s: Sink, layer: Layer, from: number, to: number) {
+  const M = FREEWAY_MARK;
+  if (layer !== 0 || M.bay < from || M.bay >= to) return;
+  const { x, z, rx, rz, bays, wall } = BALLPARK, t = M.bay * 2 * Math.PI / bays;
+  const f = new Face(s, x + (rx + wall + M.out) * Math.sin(t), z + (rz + wall + M.out) * Math.cos(t), Math.cos(t), -Math.sin(t));
+  const h = M.width / 2;
+  f.rect('wall', GREEN_D, -h - 0.9, h + 0.9, M.y0 - 0.9, M.y1 + 0.9, 0);
+  f.rect('wash', NAVY, -h, h, M.y0, M.y1, 0.12);
+  f.side('wall', GREEN_D, -h - 0.9, M.y0 - 0.9, M.y1 + 0.9, -3, 0, false); f.side('wall', GREEN_D, h + 0.9, M.y0 - 0.9, M.y1 + 0.9, -3, 0, true);
+  letters(f, 'glow', 0xe0161c, 'R', -8.2, M.y0 + 3.4, 16.4, M.y1 - M.y0 - 6.8, 0, 2.25, 0.3);
+  letters(f, 'neon', CORE, 'R', -8.2, M.y0 + 3.4, 16.4, M.y1 - M.y0 - 6.8, 0, 0.34, 0.45);
 }
