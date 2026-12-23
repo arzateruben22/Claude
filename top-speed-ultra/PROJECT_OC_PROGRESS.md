@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## 2026-12-23, 8:47 AM PT: v106 live on both links: smoother out of and into the car
+
+Code f4d86cb90 (main 1798044428-caab, Vega & Vinnie's direct 1798044430-6c91): `claude/doors-polish-2026-12-23` (3549e4b85) joined
+with v105; its own entry holds the details.
+
+- Release build, all pass: boot + venues 48/48, pursuit + store + cops-robbers 57/57; getout-doors for the Rovente, OC Hypercar and
+  Rossini GT at both venues, the GT on Ultra at V&V (8.5 and 8.1, limit 9), the Rovente with a neighbour and from the chase
+  camera; getout-abort, door-card, cabin-step, foot-ground, venue-memory at both venues, transitions, cabin-neon, vv-title, both
+  three-file pages open.
+- Still visible at the swap: the top of the picture changes (11 to 15 there; reported, not judged), the GT on Ultra at V&V most.
+- Open: the door card at Diamond Boulevard after Low to HD or Ultra on foot; a nearly shut door in a 0.4 m bay.
+- Not run: the full suite, a real iPhone. menu-layers last ran on v105 (no menu code changed since).
+
 ## 2026-12-23, 7:47 AM PT: v105 live on both links: neon in the cabin and on the side streets, shop fronts by day
 
 Code bf8a84e05 (main 1798040818-fda2, Vega & Vinnie's direct 1798040820-34e2). Two branches joined, no conflicts:
