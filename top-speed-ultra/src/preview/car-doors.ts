@@ -298,6 +298,23 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
   const pivot = kind === 'butterfly' ? (raked ? v3(-W(zF), ft[1] - 0.02, zF + 0.02) : v3(-W(zF) - 0.03, fb[1] + 0.05, zF - 0.08)) : v3(sx(zF), (fb[1] + ft[1]) / 2, zF + 0.02);
   hinge.position.copy(pivot); leaf.position.copy(pivot).negate();
   hinge.add(leaf); group.add(hinge);
+  // the ground where you step (2026-12-23): the two scenes' asphalt meets at the swap as one plain tone, and a frame of
+  // plain grey reads as a blank screen. Both build this door, so both show these same worn stones and pits beside the
+  // car, in as you look down (lighten) and out as the walking page's own grain eases in
+  const grit = (seed: number, n: number, big: number, y: number) => {
+    let r = seed; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    const pos: number[] = [], ix: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const x = -1.02 - 5.4 * rnd() ** 1.35, z = -4.6 + 7.6 * rnd(), s = big * (0.5 + rnd()) * (1 + 0.1 * Math.hypot(x + 1.36, z - 0.62)), a0 = rnd() * 6.283, k = pos.length / 3;
+      for (let j = 0; j < 5; j++) { const a = a0 - (j / 5) * 6.283, q = s * (0.65 + 0.6 * rnd()); pos.push(x + Math.cos(a) * q, y, z + Math.sin(a) * q * 0.75); }
+      ix.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 3, k + 4);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
+    return g;
+  };
+  const gritG = new THREE.Group(); gritG.name = 'door-ground'; gritG.visible = false; group.add(gritG);
+  const gritMats = [[0xffffff, 0.3], [0x000000, 0.5]].map(([color, k]) => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: k, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -12, polygonOffsetUnits: -24 }); m.userData.k = k; return m; });
+  [grit(4177, 2600, 0.021, 0.041), grit(911, 900, 0.02, 0.04)].forEach((g, i) => { const m = new THREE.Mesh(g, gritMats[i]); m.name = i ? 'pits' : 'stones'; m.userData.noAO = true; gritG.add(m); });
   const own = [CARD_TONE, HOLE_TONE, SEAL_TONE, PLATE_TONE].map((t) => toned(mats.interior ?? mats.dark, t));
   const m: Record<string, THREE.Material | undefined> = {
     paint: mats.mirrorPaint ?? mats.paint, card: own[0], glass: mats.glass, hole: own[1], seal: own[2], plate: own[3],
@@ -431,7 +448,7 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       if (on !== skinG.visible) { way?.(on); split(on); }
       skinG.visible = holeG.visible = on;
     },
-    lighten(k: number) { if (patch) patch.opacity = patch0 * (1 - (1 - STEP_PATCH) * k); },
+    lighten(k: number) { gritG.visible = k > 0.01; for (const m of gritMats) m.opacity = m.userData.k * k; if (patch) patch.opacity = patch0 * (1 - (1 - STEP_PATCH) * k); },
     state() {
       const p = at(corner, amount, tmp);
       return { kind, amount: +(amount / (door.limit || 1)).toFixed(4), limit: +door.limit.toFixed(3), degrees: +((kind === 'butterfly' ? 1.165 : SWING_OPEN) * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - W(p.z)).toFixed(3), shown: skinG.visible, mirror: !!mirror };
@@ -465,7 +482,7 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       for (const f of followers) { const o = f.children[0]; if (o) { o.position.set(0, 0, 0); f.parent?.add(o); } f.removeFromParent(); }
       group.removeFromParent();
       group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
-      for (const x of own) x?.dispose();
+      for (const x of [...own, ...gritMats]) x?.dispose();
     },
   };
   return door;
