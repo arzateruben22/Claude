@@ -232,6 +232,7 @@
         beach.push([beach[beach.length - 1][0] - 40, t + size.block.high], [-60, t + size.block.high + 14]);
         road.push([118, band.top + band.high * 0.5]);
         mine.road.slice(0, -1).forEach(function (p) { road.push([p[0], t + p[1]]); });
+        road.push([mine.road[mine.road.length - 2][0], size.high + 40], [mine.road[mine.road.length - 2][0], size.high + 90]);
         const c2 = write(segments(beach));
         writeAll(sandLines, c2);
         paths.land2.setAttribute("d", c2 + "V" + round(size.high + 80) + "H6000V" + round(t) + "Z");
@@ -267,7 +268,7 @@
         if (town.pier) piers += "M" + round((x + 8) / size.unit) + " " + round(y) + "H" + round((x - out) / size.unit);
         if (live) {
           // On the model a name keeps clear of the pier, the harbor and the sand, and the sea goes quiet under it.
-          const w = tag.offsetWidth, h = tag.offsetHeight, right = size.off + (town.land ? x + (size.wide ? 40 : 26) + w : size.wide ? x - out - (town.pier ? 12 : 16) : x - 12), up = town.land || size.wide || !town.pier ? y - h / 2 : y - h - (town.harbor ? 43 * harbor + 3 : 8);
+          const w = tag.offsetWidth, h = tag.offsetHeight, right = size.off + (town.land ? Math.max(x + 8, Math.min(x + (size.wide ? 40 : 26), across(way, y) * size.unit - half - 10 - w)) + w : size.wide ? x - out - (town.pier ? 12 : 16) : x - 12), up = town.land || size.wide || !town.pier ? y - h / 2 : y - h - (town.harbor ? 43 * harbor + 3 : 8);
           tag.style.transform = "translate(" + round(right - w - size.off) + "px," + round(up) + "px)";
           boxes.push({ x0: right - w, y0: up, x1: right, y1: up + h, land: !!town.land });
           return;

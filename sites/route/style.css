@@ -73,8 +73,12 @@ a.go-on, a.plain { text-decoration: none; }
 
 /* The model stands over the flat map and takes its place when it is ready. */
 .scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
-.is-live .scene { opacity: 1; transition: opacity .45s; }
-.is-live .map { opacity: 0; transition: opacity 0s .45s; }
+.is-live .scene { opacity: 1; }
+.is-live .map { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-live .scene { transition: opacity .45s; }
+  .is-live .map { transition: opacity 0s .45s; }
+}
 .is-live .stop .lot, .is-live .times li::before { visibility: hidden; }
 /* Saturday's words stand on the model's own water. */
 .is-live .stop--sat:not(.is-yours) .row::before, .is-live .stop--sat:not(.is-yours) .row > * { background: none; }
@@ -284,7 +288,9 @@ body.is-held { overflow: hidden; }
 .sheet { width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); }
 .sheet[open] { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); }
 .sheet { container: sheet / inline-size; }
-.sheet::backdrop { background: rgb(28 29 26 / .5); }
+/* Behind the sheet the words step back and the map stays lit, so the van can be seen pulling in. */
+.sheet::backdrop { background: none; }
+body.is-held :is(.ask, .week, .part, .foot, .after) { opacity: .22; }
 .sheet__top { padding: 12px var(--right) 10px var(--side); border-bottom: 2px solid var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; }
 .sheet__top .demo { grid-column: 1 / -1; padding-top: 2px; }
 .sheet__go { display: flex; gap: 14px; }
@@ -349,6 +355,9 @@ body.is-held { overflow: hidden; }
 /* A page that stands on its own: the same coast, as a straight strip of water and road down the left side. */
 .alone { min-height: 100vh; background: linear-gradient(to right, var(--pacific) 26px, transparent 26px), linear-gradient(to right, transparent 40px, var(--ink) 40px 41.5px, var(--paper) 41.5px 49.5px, var(--ink) 49.5px 51px, transparent 51px), var(--land); }
 .alone__in { padding: 10px var(--right) 48px 78px; max-width: 46rem; }
+/* The living coast, when there is one, takes the place of the plain strip. */
+.alone, .alone__in { position: relative; }
+.alone.is-live { background: var(--land); }
 .alone__in > p:not([class]) { margin-top: 16px; }
 
 /* ---------- moving between steps ---------- */
@@ -560,6 +569,8 @@ body.is-held { overflow: hidden; }
 .sheet .times:has(.is-kept), .alone .times:has(.is-kept) { position: relative; padding-left: 38px; }
 .alone .times:has(.is-kept)::before { content: ""; position: absolute; left: 6px; top: -6px; bottom: -6px; width: 11px; background: var(--paper); border: solid var(--ink); border-width: 0 1.5px; }
 .alone .times li::before { left: -21px; top: calc(50% - 6px); width: 12px; height: 12px; }
+.is-live .alone__in .times:has(.is-kept) { padding-left: 0; }
+.is-live .alone__in .times:has(.is-kept)::before { display: none; }
 .time.is-kept { background-color: var(--green); border-color: var(--green); color: #fff; }
 .time.is-kept:hover { background-color: var(--green); box-shadow: none; }
 .ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
@@ -619,7 +630,7 @@ body.is-held { overflow: hidden; }
 .gift-card__words { margin-top: 10px; white-space: pre-line; overflow-wrap: anywhere; }
 .gift-card__code { font-weight: 700; font-size: 1.25rem; margin-top: 14px; overflow-wrap: anywhere; }
 .gift-card svg { display: block; width: 116px; height: 116px; margin-top: 10px; background: #fff; }
-@media print { .alone { background: none; } .alone__top, .alone__foot, .alone .ways, .alone .c-note { display: none; } .alone__in { padding: 0; } }
+@media print { .alone, .alone.is-live { background: none; } .scene { display: none; } .alone__top, .alone__foot, .alone .ways, .alone .c-note { display: none; } .alone__in { padding: 0; } }
 @media (min-width: 64rem) {
   .alone { background: linear-gradient(to right, var(--pacific) 26vw, transparent 26vw), linear-gradient(to right, transparent calc(26vw + 38px), var(--ink) calc(26vw + 38px) calc(26vw + 39.5px), var(--paper) calc(26vw + 39.5px) calc(26vw + 53.5px), var(--ink) calc(26vw + 53.5px) calc(26vw + 55px), transparent calc(26vw + 55px)), var(--land); }
   .alone__in { padding-left: calc(26vw + 110px); padding-top: 26px; max-width: calc(26vw + 110px + 52rem); }

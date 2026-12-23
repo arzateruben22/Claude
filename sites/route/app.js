@@ -596,7 +596,6 @@
     if (instead) history.replaceState(at, ""); else history.pushState(at, "");
   }
 
-  let pulling = 0;
   function pickTime(slot, from, where) {
     from.classList.add("is-pressed");
     choice.slot = { start: slot.start, end: slot.end, resourceId: slot.resourceId };
@@ -604,9 +603,8 @@
     const move = [["job", from, function () { return document.querySelector(".sheet__bar .sum"); }]];
     if (where === "page") {
       view.mode = "visit"; opener = from.dataset.key;
-      window.clearTimeout(pulling);
-      coast.visit(Array.from(from.closest("ul").children).indexOf(from.parentNode));
-      pulling = window.setTimeout(function () { openSheet("where", move); }, coast.live() && !Kit.still() ? 240 : 0);        // long enough to see the van set off
+      coast.visit(Array.from(from.closest("ul").children).indexOf(from.parentNode));                     // the van sets off for that driveway, beside the sheet
+      openSheet("where", move);
     }
     else goTo("where", move);
   }

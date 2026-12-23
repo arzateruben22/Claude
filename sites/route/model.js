@@ -31,7 +31,7 @@
     3: [[0, 22, 0.8, 0, 0, 0], [0.4, 28, 1, 0, 0, 0], [0.7, 9, 0.6, 0.6, 0.3, 0], [0.85, 0, 0.5, 1, 0.8, 0], [1, 0, 0.45, 1, 1, 0]],
     4: [[0, 0, 0.45, 1, 1, 0], [1, 0, 0.45, 1, 1, 0]],
     5: [[0, 0, 0.45, 1, 0.8, 0], [0.3, 2, 0.35, 0.7, 0.3, 0], [0.5, 13, 0.35, 0.1, 0, 0], [0.7, 8, 0.15, 0, 0, 0.2], [0.86, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1]],
-    6: [[0, 0, 0, 0, 0, 1], [0.12, 8, 0.3, 0, 0, 0], [0.25, 24, 0.9, 0, 0, 0], [1, 26, 0.9, 0, 0, 0]]
+    6: [[0, 9, 0.2, 0, 0, 0], [0.05, 15, 0.4, 0, 0, 0], [0.25, 24, 0.9, 0, 0, 0], [1, 26, 0.9, 0, 0, 0]]
   };
   const TYPICAL = { 1: 0.6, 2: 0.2, 3: 0.35, 4: 0.5, 5: 0.5, 6: 0.6 };        // a picked day shows a straight piece of that shore
 
@@ -125,13 +125,13 @@ void main() {
   float alpha = clamp((w.z - x) / px + .5, 0., 1.) * s; colour = vec4(c * alpha, alpha);
 }`];
   const THING = [TOP + `
-in vec2 corner; in vec4 place, cut, foot, look; uniform vec2 size, sheet; out vec2 uv; out vec4 l;
+in vec2 corner; in vec4 place, cut, foot, look; uniform vec2 size, sheet; out vec2 uv; out vec4 l; out float x;
 void main() {
   vec2 q = (corner * foot.xy - foot.zw) * place.z * vec2(look.z, 1.); float c = cos(place.w), s = sin(place.w); vec2 at = place.xy + vec2(q.x * c - q.y * s, q.x * s + q.y * c);
-  uv = (cut.xy + corner * cut.zw) / sheet; l = look; gl_Position = vec4(at.x / size.x * 2. - 1., 1. - at.y / size.y * 2., 0., 1.);
+  uv = (cut.xy + corner * cut.zw) / sheet; l = look; x = at.x; gl_Position = vec4(at.x / size.x * 2. - 1., 1. - at.y / size.y * 2., 0., 1.);
 }`, TOP + `
-in vec2 uv; in vec4 l; uniform sampler2D things; out vec4 colour;         // l: how much of it, 1 for a shadow, -, how soft
-void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour = vec4(vec3(.040, .085, .100) * a, a); } else colour = texture(things, uv, -.35) * l.x; }`];
+in vec2 uv; in vec4 l; in float x; uniform sampler2D things; out vec4 colour;         // l: how much of it, 1 for a shadow, -, how soft a shadow, or where a thing that runs toward the words has to have ended
+void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour = vec4(vec3(.040, .085, .100) * a, a); } else colour = texture(things, uv, -.35) * l.x * (l.w > .5 ? 1. - smoothstep(l.w - 80., l.w, x) : 1.); }`];
 
   function build(gl, pair, names) {
     const program = gl.createProgram();
@@ -212,12 +212,12 @@ void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour
     /* What the shore is like at one height: the day, and how far along its stretch. */
     function shoreAt(y) {
       const s = shape;
-      let day = 0, f = clamp(y / s.ask, 0, 1);
-      for (let d = 1; d <= 6; d += 1) {
+      let day = s.like || 0, f = s.like ? TYPICAL[s.like] : clamp(y / s.ask, 0, 1);
+      for (let d = 1; d <= 6 && !s.like; d += 1) {
         const row = s.rows[d], low_ = row.top + row.high + (s.open === d ? s.block.high : 0);
         if (y >= row.top && y < low_) { day = d; f = s.open !== d ? (y - row.top) / row.high : s.mode === "day" ? TYPICAL[d] : clamp((y - s.block.top - s.block.dates) / (s.block.high - s.block.dates), 0, 1); }
       }
-      if (day === 6 && s.open !== 6) day = 5, f = 1;
+      if (day === 6 && s.open !== 6 && !s.like) day = 5, f = 1;
       const list = SHORE[day];
       let i = 0;
       while (i < list.length - 2 && f > list[i + 1][0]) i += 1;
@@ -367,10 +367,17 @@ void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour
       }
       if (!s.land2) { const k = wide ? 0.82 : 0.5; put(low, "mole", "mole", wide ? s.list - 330 * k : 66, s.rows[6].top + s.rows[6].high * (wide ? 0.62 : 0.74), k, 1); }
       else { const over = s.rows[6].top + s.rows[6].high / 2, k = s.rows[6].high / 118; put(tall, "bridge", "bridge", at(roadAt, over), over, k, 1, { across: (s.half + 1.2) / 10.2 / k, turn: Math.atan2(at(roadAt, over - 20) - at(roadAt, over + 20), 40) * 0.9 }); }
-      if (wide) {
+      if (s.visit) {                                                                              // a page of its own: the one house the van is at
+        const k = s.home, x = at(roadAt, s.visit) + s.half + 1;
+        put(low, "visit", "w" + s.like % 6, x + 17.4 * k, s.visit + 9.5 * k, k, 1); taken.push([x - 2, s.visit - 9 * k, x + 33 * k, s.visit + 27 * k]);
+      }
+      if (wide && !s.like) {
         const line = streets.find(function (one) { return one.key === "t3"; }), oil = streets.find(function (one) { return one.key === "t1"; });
-        if (line) { const x = most(roadAt, line.y + 6, line.y + 74) + gutter + 3; s.runway = { x: x, y: line.y + 38 }; put(low, "runways", "runways", x, line.y + 38, 1, 1); taken.push([x - 3, line.y + 2, x + 205, line.y + 77]); }
-        if (oil) { const x = most(roadAt, oil.y + 6, oil.y + 74) + gutter + 48; put(low, "tanks", "tanks", x, oil.y + 40, 0.96, 1); taken.push([x - 47, oil.y + 2, x + 45, oil.y + 78]); }
+        if (line) { const x = most(roadAt, line.y + 6, line.y + 74) + gutter + 3; const end = Math.min(wordsAt(line.y + 2), wordsAt(line.y + 76)) - 8; s.runway = { x: x, y: line.y + 38, end: Math.min(end - 30, x + 150) }; put(low, "runways", "runways", x, line.y + 38, 1, 1, { end: end < x + 205 ? end : 0 }); taken.push([x - 3, line.y + 2, Math.min(end, x + 205), line.y + 77]); }
+        if (oil) {                                                                                // the refinery's tanks, as large as there is room for them
+          const x = most(roadAt, oil.y + 6, oil.y + 74) + gutter, k = Math.min(0.96, (Math.min(wordsAt(oil.y + 4), wordsAt(oil.y + 76)) - 5 - x) / 98);
+          if (k > 0.6) { put(low, "tanks", "tanks", x + 50 * k, oil.y + 40, k, 1); taken.push([x + k, oil.y + 2, x + 97 * k, oil.y + 78]); }
+        }
       }
 
       // ---- the blocks
@@ -426,7 +433,7 @@ void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour
       });
 
       // ---- a picked day: one house for each arrival time, its driveway level with the time
-      if (s.open && s.mode === "day") {
+      if (s.open && s.mode === "day" && !s.visit) {
         const k = s.home, front = function (yy) { return at(roadAt, yy) + s.half + 1; }, last_ = s.times.length ? s.times[s.times.length - 1].y : s.block.top + s.block.dates + 10, gap = s.times.length > 1 ? (last_ - s.times[0].y) / (s.times.length - 1) : 60;
         const spots = s.times.map(function (one) { return one.y; });
         for (let yy = last_ + gap; yy < s.block.top + s.block.high - 24; yy += gap) spots.push(yy);
@@ -494,7 +501,7 @@ void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour
       list.forEach(function (o) {
         if (o.wait > 0) { o.wait -= dt; growing = true; } else if (o.on ? o.is < 1 : o.is > 0) { o.is = clamp(o.is + (o.on ? dt / 0.42 : -dt / 0.2), 0, 1); growing = true; }
         const e = 1 - Math.pow(1 - o.is, 3);
-        if (e > 0.01) write(o.cut, o.x, o.y, o.scale * mix(0.55, 1, e), o.turn, Math.min(1, e * 1.3), 0, o.across, 0);
+        if (e > 0.01) write(o.cut, o.x, o.y, o.scale * mix(0.55, 1, e), o.turn, Math.min(1, e * 1.3), 0, o.across, o.end || 0);
       });
     }
     function driven(name, p, scale, much) {
@@ -525,7 +532,7 @@ void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour
     function flying(t) {
       const s = shape;
       if (!s.wide || !s.runway) return;
-      const c = SHEET.jet, k = (t + 38) % 52, x0 = s.runway.x + 150, yy = s.runway.y - 20;                    // off the north runway, out over the water, every fifty seconds or so
+      const c = SHEET.jet, k = (t + 38) % 52, x0 = s.runway.end, yy = s.runway.y - 20;                    // off the north runway, out over the water, every fifty seconds or so
       if (k > 17) return;
       const run = Math.max(0, k - 2), x = x0 - 3.2 * run * run, up = smooth(s.runway.x + 40, s.runway.x - 260, x), scale = 0.92 + up * 0.38;
       if (x < -60) return;
@@ -657,5 +664,34 @@ void main() { if (l.y > .5) { float a = texture(things, uv, l.w).a * l.x; colour
     return { follow: follow, send: send };
   }
 
-  root.Model = { make: make };
+  /* The pages that stand on their own keep the coast beside them: one long stretch of the same model, shaped like the shore
+     of one day. A visit that is coming up has the van in its driveway, level with the words.
+     words(): where the words begin. Returns { lay(), show(day, y) }: y is where the van stands, or null when nobody is expected. */
+  function strip(options) {
+    const canvas = options.canvas, model = make(options);
+    let like = 1, visit = null;
+    if (!model) return null;
+    function lay() {
+      const w = canvas.offsetWidth, h = canvas.offsetHeight, wide = w >= 1024, words = options.words(), pitch = wide ? 80 : 76, high = 80;
+      if (!w || !h) return;
+      const road = wide ? words - 86 : 44, coast = wide ? road * 0.62 : 20, step = 56;
+      let top = visit === null ? 40 : visit - (wide ? 24 : 21);                                   // the streets keep clear of the house
+      while (top < h + 70) top += pitch;
+      const rows = [0, 1, 2, 3, 4, 5, 6].map(function (d) { return { top: top - (wide ? high / 2 : 25) + (d - 1) * 200, high: high }; });
+      const line = function (x0, swing, k) {
+        const x = function (y) { return x0 + swing * (0.66 * Math.sin(y / 210 * k + 0.4) + 0.34 * Math.sin(y / 88 * k + 2)); }, lean = function (y) { return (x(y + 1) - x(y - 1)) / 2 * step / 3; }, out = [];
+        for (let y = -60; y < h + 500; y += step) out.push([[x(y), y], [x(y) + lean(y), y + step / 3], [x(y + step) - lean(y + step), y + step * 2 / 3], [x(y + step), y + step]]);
+        return out;
+      };
+      model.follow({
+        w: w, h: h, wide: wide, like: like, visit: visit, open: visit === null ? 0 : like, mode: visit === null ? "rest" : "day", ask: top, rows: rows, block: visit === null ? null : { top: -20, high: h + 40, dates: 0 }, shore: h + 480,
+        list: words, askLeft: words - (wide ? 30 : 5), nearLeft: words - 5, timesLeft: words - 5, times: visit === null ? [] : [{ y: visit }], coastParts: line(coast, wide ? 20 : 2.4, 1), roadParts: line(road, wide ? 7 : 0.6, 0.8), beachParts: null, names: [],
+        half: wide ? 10 : 5.5, lane2: wide ? 4.2 : 3, big: wide ? 0.9 : 0.55, beach: wide ? 1 : 0.4, pier: 0, harbor: 0, lot: wide ? 0.95 : 0.8, van: wide ? 0.95 : 0.74, home: wide ? 1.2 : 0.64
+      });
+      model.send(visit === null ? "d1" : "h0");
+    }
+    return { lay: lay, show: function (day, y) { like = day || 1; visit = y === undefined ? null : y; lay(); } };
+  }
+
+  root.Model = { make: make, strip: strip };
 })(window);

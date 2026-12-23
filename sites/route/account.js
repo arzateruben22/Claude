@@ -49,16 +49,36 @@
     try { out = await page(now, function () { return mine === turn; }); } catch (error) { out = problem({ code: "server" }, draw); }
     clearTimeout(slow);
     if (mine !== turn || !out) return;
-    show(out.title, out.parts);
+    show(out.title, out.parts, out.place);
     if (out.after) out.after();
   }
-  function show(title, parts) {
+
+  /* The coast stays beside the words. It is shaped like the shore of the day that is booked, and while a visit is coming up
+     the van stands in the driveway, level with the arrival time. Without WebGL the plain strip of the style sheet stays. */
+  const page_ = document.querySelector(".alone__in");
+  let coast = null, scene = null, place = { day: 1, van: false };
+  function shore() {
+    if (!coast) return;
+    const kept = place.van && box.querySelector(".time.is-kept"), spot = kept && kept.getBoundingClientRect();
+    coast.show(place.day, spot ? spot.top + spot.height / 2 - scene.getBoundingClientRect().top : undefined);
+  }
+  if (window.Model && !(navigator.connection && navigator.connection.saveData)) {
+    const on = function (yes) { document.body.classList.toggle("is-live", yes); };
+    scene = make("canvas.scene", "", { "aria-hidden": "true" });
+    document.body.prepend(scene);
+    coast = window.Model.strip({ canvas: scene, words: function () { return parseFloat(getComputedStyle(page_).paddingLeft); }, live: function () { on(true); shore(); }, lost: function () { on(false); coast = null; scene.remove(); } });
+    if (coast) new ResizeObserver(shore).observe(page_); else scene.remove();
+  }
+
+  function show(title, parts, where) {
     const heading = make("h1", title, { tabIndex: -1 });
     const first = !box.dataset.drawn;
     Kit.swap(function () {
       box.dataset.drawn = "1";
       box.replaceChildren.apply(box, [heading, said ? make("p.said", said, { role: "status" }) : null].concat(parts).filter(Boolean));
       document.title = typeset(title) + ", Marea Mobile Detail (demo)";
+      place = where || { day: place.day, van: false };
+      shore();
       if (!first) { window.scrollTo(0, 0); heading.focus({ preventScroll: true }); }
       live.textContent = first ? "" : typeset(title);
     });
@@ -165,7 +185,7 @@
     if (!coming) parts.push(ways(make("a.go-on", "Pick another day", { href: "index.html" })));
     parts.push(textUs());
     if (!home) parts.push(button("link", "All your visits, receipts and cards", "home", function () { goPage("home"); }));
-    return { title: visitTitle(b), parts: [Bits.preview()].concat(parts) };
+    return { title: visitTitle(b), parts: [Bits.preview()].concat(parts), place: { day: dow(dateOf(b.start)), van: coming } };
   }
 
   function cancelStep(b, outcome, token) {
