@@ -78,7 +78,7 @@ function level(target: number): Out {
 /** near, their own nails, set in a little of the skin round them: 1 skin, 2 the fold's bottom, 10 and on the plate from its root (its free edge past 107) */
 function own(id: 'luna' | 'chad', grain: 0 | 1): Out {
   const N = setNails(drivers, (f, x, y, z) => field.groupDist(f === 4 ? 1 : 2 + f, x, y, z), HANDS[id].shape.nail.set, null, grain), o: Out = { pos: N.pos, nrm: N.nrm, uv: [], kind: [], b: [], idx: N.idx }, n = N.part.length;
-  for (let v = 0; v < n; v++) { let f = 0; while (f < 4 && v >= N.from[f + 1]) f++; const p = [N.pos[v * 3], N.pos[v * 3 + 1], N.pos[v * 3 + 2]] as V3, k = N.part[v], row = Math.floor((v - N.from[f]) / (grain ? (f === 4 ? 16 : 10) : f === 4 ? 12 : 8)); o.kind.push(k ? Math.round(10 + (k < 1.9 ? ((k - 1) / 0.9) * 97 : 97 + ((k - 1.9) / 1.1) * 20)) : row === (grain ? 3 : 2) ? 2 : 1); o.uv.push(...(k ? [0.985, 0.985] as [number, number] : uvOf(p, true))); o.b.push(3 + 3 * f, 1, 0, 0, 0, 0, 0, 0); }
+  for (let v = 0; v < n; v++) { let f = 0; while (f < 4 && v >= N.from[f + 1]) f++; const p = [N.pos[v * 3], N.pos[v * 3 + 1], N.pos[v * 3 + 2]] as V3, k = N.part[v], row = Math.floor((v - N.from[f]) / (grain ? (f === 4 ? 16 : 10) : f === 4 ? 12 : 8)); o.kind.push(k ? Math.round(10 + ((k - 1) / 0.9) * 97) : row === (grain ? 3 : 2) ? 2 : 1); o.uv.push(...(k ? [0.985, 0.985] as [number, number] : uvOf(p, true))); o.b.push(3 + 3 * f, 1, 0, 0, 0, 0, 0, 0); }
   console.log(id, 'nails', o.idx.length / 3); return o;
 }
 const enc = (o: Out) => {
@@ -86,7 +86,7 @@ const enc = (o: Out) => {
   for (let v = 0; v < n; v++) { for (let d = 0; d < 3; d++) { B.writeInt16LE(Math.round(o.pos[v * 3 + d] * 150), w); w += 2; } for (let d = 0; d < 3; d++) B.writeInt8(Math.round(o.nrm[v * 3 + d] * 127), w++); B.writeUInt8(o.kind[v], w++); for (let d = 0; d < 2; d++) { B.writeUInt16LE(Math.round(o.uv[v * 2 + d] * 65535), w); w += 2; } for (let i = 0; i < 4; i++) B.writeUInt8(o.b[v * 8 + i * 2], w++); for (let i = 0; i < 4; i++) B.writeUInt8(Math.round(o.b[v * 8 + i * 2 + 1] * 255), w++); }
   for (const i of o.idx) { B.writeUInt16LE(i, w); w += 2; } return B.toString('base64');
 };
-const hi1 = level(Number(process.argv[4] ?? 3160)), mid1 = level(248), far1 = level(48), room = level(680), slim = level(1700), slimMid = level(150);
+const hi1 = level(Number(process.argv[4] ?? 3160)), mid1 = level(248), far1 = level(48), room = level(680), slim = level(1650), slimMid = level(150);
 const J3 = digits.map((S) => S.map((s) => [s.at, s.d, s.u, s.l].map((v) => v.map((x) => +x.toFixed(4))).concat([[s.L, s.w, s.dors, s.palm]])));
 writeFileSync(`${OUT}/hand-data.ts`, `// Made by tools/figure-hands (node tools/figure-hands/bake.mjs): Luna's and Chad's hand at rest, in millimetres, near, across a room and far; a rounder one across a room; a lighter one near and across a room; then her nails and his near, and hers for the lighter one. Do not edit.\n// Each point: its place, the way it faces, what it is (0 skin, 10 and on a nail, from its root), its place on decals/hand.webp, its bones.\n/** the joints: index, middle, ring, little, thumb; each bone's place, way, back, side toward the thumb, and [length, half width, back, palm] */\nexport const BONES_MM = ${JSON.stringify(J3)} as number[][][][];\nexport const HAND = [${[hi1, mid1, far1, room, slim, slimMid, own('luna', 1), own('chad', 1), own('luna', 0), own('chad', 0)].map((o) => `'${enc(o)}'`).join(',\n')}];\n`);
 // ---- the paint: every point of the two sheets, from the fine mesh

@@ -185,7 +185,7 @@ export function setNails(digits: Digit[], dist: (digit: number, x: number, y: nu
       const far = e * k * (1 - 0.72 * tip), A = a + nx * far, q = turn(c + ny * far), fold = h > 0 ? h * k * (1 - 0.3 * root) * (1 - tip) : h; put(place(A, q, (e ? ray(A, q) : ray(A, q) * (1 - tip) + (over(a, turn(c)) - 0.35) * tip) + fold - (e && tip ? 0.05 * tip : 0)), 0, 0);
     });
     for (const s of plate) ths.forEach((th) => {
-      const [a, c] = line(th), A = am + (a - am) * s, C = c * s, q = turn(C), lift = 0.06 + 0.3 * (1 - s ** 4) + [0.28, 0.14, 0][grain];   /* (fewer, flatter faces cut inside a round finger) */ put(place(A, q, over(A, q) + lift), A < end - 0.6 ? 1 + (0.9 * (A - a0)) / (end - 0.6 - a0) : 1.9 + (1.1 * (A - end + 0.6)) / Math.max(0.8, a1 - end + 0.6), C / W);
+      const [a, c] = line(th), A = am + (a - am) * s, C = c * s, q = turn(C), lift = 0.06 + 0.3 * (1 - s ** 4) + [0.28, 0.14, 0][grain];   /* (fewer, flatter faces cut inside a round finger) */ put(place(A, q, over(A, q) + lift), 1 + (0.9 * (A - a0)) / (end - 0.6 - a0) /* (even all the way, so the white of its end keeps one clean line from face to face) */, C / W);
     });
     put(place(am, 0, over(am, 0) + 0.36), 1 + (0.9 * (am - a0)) / (end - 0.6 - a0), 0);
     const row = (r: number, i: number) => v0 + r * na + (i % na), tri = (a: number, b: number, c: number) => o.idx.push(a, b, c), R = out.length + plate.length;

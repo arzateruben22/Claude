@@ -112,9 +112,9 @@ function handSkin(m: THREE.MeshStandardMaterial) {
   }
   if ( vHand.z > 0.5 ) {
     // the nail: its bed, a moon at its root, a white free edge along a curved line, and the fold of skin it sits in, a shade deeper round it
-    float np = vHand.z, nw = max( fwidth( np ), 0.01 ), na = abs( vHand.w ), nb = max( fwidth( na ), 0.02 ), tipAt = 1.9 + 0.07 * na * na;
+    float np = vHand.z, nw = max( fwidth( np ), 0.01 ), na = abs( vHand.w ), nb = max( fwidth( na ), 0.02 ), tipAt = 1.93 - 0.16 * na * na, ns = max( nw, 0.02 );
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.02, 1.12, 1.13 ) + 0.02, 1.0 - smoothstep( 1.17 - 0.09 * na * na - nw, 1.2 - 0.09 * na * na + nw, np ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.85, 0.79 ) * max( vColor.r, 0.6 ), vHand.y * smoothstep( tipAt - nw, tipAt + nw, np ) );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.85, 0.79 ) * max( vColor.r, 0.6 ), vHand.y * smoothstep( tipAt - ns, tipAt + ns, np ) );
     diffuseColor.rgb *= 1.0 - 0.16 * max( smoothstep( 0.86 - nb, 0.95 + nb, na ) * ( 1.0 - smoothstep( 1.9, 2.0, np ) ), 1.0 - smoothstep( 1.02 - nw, 1.05 + nw, np ) );
   }
 }`)
@@ -475,7 +475,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const wristA: V3 = [0, 0, 0], ik = { shoulder: [0, 0, 0] as V3, elbow: [0, 0, 0] as V3 };
   const gripRel = HF.map((h) => h.grip.clone().sub(WHEEL_AT).applyQuaternion(qTiltInv));
   const sunPts = Array.from({ length: SUN_PTS }, () => new THREE.Vector3());
-  const TUCK_IN = 1.45;
+  const TUCK_IN = 0.8;
   const pose = (angle: number, bind: boolean, dtIn?: number) => {
     const now = performance.now();
     const dt = bind ? 0 : dtIn !== undefined ? (Number.isFinite(dtIn) ? Math.min(0.1, Math.max(0, dtIn)) : 0) : Math.min(0.1, (now - lastT) / 1000);

@@ -487,8 +487,10 @@ export function flesh(f: Field, b: Bones) {
   const hyC = madd(madd(lerp3(base[3], mcp[3], 0.45), N, -9 * fem), R, -6 * fem);
   f.ell(hyC, sub(mcp[3], base[3]), N, 30 * fem, 11 * fem, 10.5 * fem, G_PALM, 9, 33);
   // thenar: the ball of the thumb, over its metacarpal
-  const thC = madd(madd(lerp3(cmc, tj[1], 0.45), R, -4 * fem), tn, -6 * fem);
-  f.ell(thC, t0, tn, 24 * fem, 12.5 * fem, 14.5 * fem, G_PALM, 10, 34);
+  // (a slim hand's: shorter toward the wrist, slimmer, and closer in, so it does not end in a knob over her cuff)
+  const sl = f.oval && f.bony < 1;
+  const thC = madd(madd(lerp3(cmc, tj[1], sl ? 0.58 : 0.45), R, (sl ? -6 : -4) * fem), tn, -6 * fem);
+  f.ell(thC, t0, tn, (sl ? 19 : 24) * fem, (sl ? 10.5 : 12.5) * fem, (sl ? 12 : 14.5) * fem, G_PALM, 10, 34);
   // first dorsal interosseous: the muscle between thumb and index on the back of the hand
   // (full when the thumb is drawn in to grip: it fills the hollow between the index knuckle and the thumb)
   // (kept below the thumb's own crest: the thumb lies along the rim as a digit of its own, the web a saddle beside it)
@@ -542,9 +544,10 @@ export function flesh(f: Field, b: Bones) {
   for (let i = 0; i < 4; i++) addDigit(f, digits[i], G_FINGER + i, 3.2, 1);
   addDigit(f, digits[4], G_THUMB, 2.4, 1);
   // (the moulded hands: its root runs on into the wrist, no round end standing off the hand)
-  if (f.steady || f.oval) f.cone(madd(madd(madd(wrist, fd, 4), fl, d.wrist[0] * 0.42), fu, -4 * fem), madd(cmc, tn, -4.5 * fem), 10.5 * fem, 9.6 * fem, N, 1, 1.1, G_PALM, 14, 61);
+  if (f.steady || f.oval) f.cone(madd(madd(madd(wrist, fd, 4), fl, d.wrist[0] * 0.42), fu, -4 * fem), madd(cmc, tn, -4.5 * fem), 10.5 * fem, (sl ? 8 : 9.6) * fem, N, 1, 1.1, G_PALM, 14, 61);
   // the thumb's metacarpal, padded
-  f.cone(madd(cmc, tn, -2), madd(tj[1], tn, -1), 10.5 * fem, 9.8 * fem, tn, 1, 1.06, G_THUMB, 6, 60);
+  // (a slim hand: that root starts slimmer and a little higher, and lies closer, so it runs down into the wrist and does not end in a knob over her cuff)
+  f.cone(madd(sl ? lerp3(cmc, tj[1], 0.1) : cmc, tn, sl ? -3 : -2), madd(tj[1], tn, -1), (sl ? 8.6 : 10.5) * fem, 9.8 * fem, tn, 1, 1.06, G_THUMB, 6, 60);
 }
 
 /** how well the last thumb solve met its targets (0 = all of them), for the pose tools */
