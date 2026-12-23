@@ -21,6 +21,8 @@ brake, which is reverse, and the car was still rolling (traced on both builds).
 
 ## Neon driving HUD and neon menus · 2026-12-22 @@TIME@@ PT · `claude/neon-ui-2026-12-22` (v98 da50972e merged in)
 
+## Neon driving HUD and neon menus · 2026-12-22 4:57 PM PT · `claude/neon-ui-2026-12-22` (v98 at ab0f1cf3 merged in)
+
 The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/menu-look-2026-12-21/`.
 
 **Built**
@@ -36,21 +38,49 @@ The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/men
 **Fixed on the way**
 - The graphics notices lay under the phone's tab bar, so their one button could not be tapped.
 - The garage sideways: the car's name lay over its Drive button.
+- The garage: the live car was up to 10% smaller than its picture as it took over.
+- Sideways, the chat box ended 13 px over the STEER pad. It shows the newest line only there, and ends 10 px clear.
+- The speed's arc reads to 420 mph for the faster cars.
 - The character in Driver faced sideways at first.
 
-**Speed and memory** (this machine, software rendering)
+**Speed and memory** (this machine, software rendering; measured before v98 was merged)
 - Start, median of 5: 1.52 s, against 1.67 s on `claude/pursuit-one`. Tapping within a second of the menu opening can be a little slower.
 - Graphics memory at its peak: Retro Low 112.0 MB (`pursuit-one` 129.8), Ultra 261.4.
 - The HUD's own update: 1.3 to 1.4 ms, ten times a second (it was 0.6 to 0.7); 4.5 to 11.5 ms when the heat changes.
-- Artifact: @@SIZE@@ bytes (the limit is 16.78 MB).
+- Artifact: 16,764,366 bytes, 12,850 under the one-file limit (16,777,216). Nothing more fits without the several-file page.
 
-**Checks, all on the final build**
-@@RESULTS@@
+**Checks** on f2e873ed, unless it says otherwise. The one code change after it is the chat box's sideways rule (`proximityChat.css`, b5457777).
+- `tsc` and the build: clean. `store:check`: ok.
+- Regression: progression and abilities 43/43, pursuit 21/21, navigation and launch 15/15, modes 28/28, cast 17/17, economy 30/30, store 31/31, boot and
+  survival 35/35. Phone 49/51: the speed arc's check still asked for a full arc at 350 mph; asked at 420 it passes. The other is under "Fails".
+- Menu map 19/19. `turn-phone`: all passed. Safe areas: all clear (again on b5457777). Showcase: passed. Transitions, and `--wide`: passed.
+- Cops & Robbers: rules 21/21, play, touch, on foot, spots, stash and lost graphics: all passed. Ultra sky 4/4. `chat-replies`, `wardrobe-stage`: passed.
+- Phone budget, Retro Low and Ultra: no page errors, inside the budget.
+- iPhone build `app-build` 44/44, `public-build` 6/6, `site` 14/14. Chat glass on b5457777: 191 passed, 0 failed.
+- `menu-cars-hd` on b5457777: 8 of 10 parts passed (the hand-over: size 0.0% on all six cars).
+- `ultra-loss` 28 of 30, 2 skipped (they need the Ultra add-on). The owner's Anaheim drive and every lost-graphics case pass.
+
+**Fails, and why it goes in with them**
+- `menu-cars-hd` "swipe" and "memory": the garage's pictures are slightly soft, since the browser scales 1,200 px pictures to the new card. Edge mean 0.92,
+  least 0.87; fine detail mean 0.68, least 0.53; the limit is 0.9. It shows mainly when zoomed in. Two builds that scaled them once to the card's
+  pixels got the edge to 0.92 at least, but fine detail only to 0.65, so they were left out.
+- Phone "menu cars: with no canvas memory left": "the scene behind the menu: 0.138" (the limit is 0.15). It depends on how soon night falls after a
+  drive: the build without the neon menu gave 0.141 in the same steps.
+- `ultra-loss` "killed in the menu's warm-up" and "put away right after Ultra's warm-up": no "Started on Retro Low" note after the phone kills the page as
+  Ultra loads; the saved mark is missing, or says the player left. Comes and goes: the first passed in 2 of 4 runs here. Known before this work (the Ultra fix's
+  and Cops and Robbers' entries below: 2 of 3 failed on plain `pursuit-one`). No dead buttons; Ultra just starts again.
+- One run of `app-build` on an earlier build did not show the results after an ad-continued chase. It passed twice since; the cause was not found.
+
+Pictures: `control/ui/neon-2026-12-22/`.
 
 **Checks that were changed, because the menu changed**
 - `ultra-loss.mjs`: the freeway is not drawn under the menu's picture, so the check lifts the cover for one frame to read it, and asks for the street
   picture too. `menu-cars-hd.mjs`: the garage's own order; its memory case expects `hero === 'phone'`. `showcase.mjs`: the way out is the tab bar.
-  `regression.mjs`: Settings' own Done; the errand helper.
+  `regression.mjs`: Settings' own Done; the errand helper; the arc read at 420 mph, not 350.
+- `menu-cars-hd.mjs` also: the car's place is taken from the cropped picture, the reference is laid where the picture is, and the words over it are hidden
+  while it measures. No limit changed. `--bad=blur|small` makes a bad build on purpose: all four parts fail on it.
+- `turn-phone.mjs`, `ultra-loss.mjs`: a blank page first, as the regression suite does (Chromium can lose what the first page saves).
+- `app-build.mjs`, `public-build.mjs`, `site.mjs`: the new ways out; the site's second font is asked for before it is checked.
 
 **Not done, not proven**
 - The garage's neon plaza and the Collection tab (phase 2). Spike lanes, the police radio and the Heat 5 clock have a style but wait for hotter Pursuit.
