@@ -158,14 +158,14 @@ window.STUDIO = {
       light: "#D4AFA9", ground: "#6B1D2E", strip: 44, mid: 34, slice: 668, band: 78,
       pages: [["site", "work/the-room/index.html"], ["client", "work/the-room/account.html", "Book first, then find it here"], ["owner", "work/the-room/owner.html", "Seat the next party"]] },
 
-    { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample", off: true, // until its new look is in
+    { id: "tray-and-tongs", style: "Tray & Tongs", trade: "restaurants", client: "La Vitrina", short: "La Vitrina", status: "sample",
       note: "Tray & Tongs, sample bakery", asks: "What is still in the case?", at: "10:40",
-      leads: "The bakery case. What you see on the shelf is what is left.",
+      leads: "The bakery case, count for count. Take a concha and it leaves the pan.",
       both: "Order on the left. It lands on the right",
       try: "Tap a concha onto your tray",
       built: ["Counts the bread down as it sells", "Pays for a tray before pickup", "Cakes booked for a day", "Gift cards"],
-      palette: ["#F2A9B8", "#37190F", "#FFFBF4", "#DDE3E4", "#8E1230"], type: ["Sansita", "Asap"],
-      light: "#F2A9B8", ground: "#F2A9B8", strip: 206, mid: 206, slice: 28, band: 300,
+      palette: ["#F2A9B8", "#37190F", "#FFFBF4", "#C98A45", "#8E1230"], type: ["Sansita", "Asap"],
+      light: "#F2A9B8", ground: "#F2A9B8", strip: 274, mid: 250, slice: 28, band: 336,
       pages: [["site", "work/tray-and-tongs/index.html"], ["client", "work/tray-and-tongs/account.html", "Order first, then watch it here"], ["owner", "work/tray-and-tongs/owner.html", "Start the next order"]] },
 
     { id: "over-the-coals", style: "Over the Coals", trade: "restaurants", client: "Pinquito Barbecue Co.", short: "Pinquito", status: "sample",
