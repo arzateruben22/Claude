@@ -1102,7 +1102,7 @@ const STATES = [
   ["gift: what Robin sees", () => draw("gift", fake({ gift: { open: () => ({ ok: true, from: { name: "Sam" }, to: { name: "Robin" }, message: "Enjoy", sign: [[[10, 10], [400, 700], [900, 100]]], design: "plain", service: null, balanceCents: 5000, expiresAt: soon, shown: "AAAA-BBBB-CCCC-DDDD" }) } }), [], { code: "AAAABBBBCCCCDDDD" }), ["A gift from Sam", "For Robin", "$50 to spend", "Print"]],
   ["gift: spent", () => draw("gift", fake({ gift: { open: () => ({ ok: true, from: "Sam", to: null, message: null, sign: null, service: null, balanceCents: 0, expiresAt: null, shown: null }) } }), [], { code: "AAAA-BBBB" }), ["Everything on this gift card is spent."]],
   ["gift: a wrong code", () => draw("gift", fake({ gift: { open: () => no("gift_invalid") } }), [], { code: "NOPE" }), ["We could not find that gift card."]],
-  ["paylink: tips", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "open" }, paid: false, summary: [{ label: "Your visit (ABC234)", cents: 4500 }], tips: [{ percent: 15, cents: 675 }, { percent: 20, cents: 900 }] }) } }), [], { token: "x" }), ["Payment: your visit (ABC234)", "15%, $6.75", "No tip", "Go on with $45"]],
+  ["paylink: tips", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "open" }, paid: false, summary: [{ label: "Your visit (ABC234)", cents: 4500 }], tips: [{ percent: 15, cents: 675 }, { percent: 20, cents: 900 }] }) } }), [], { token: "x" }), ["Your visit (ABC234)", "15%, $6.75", "No tip", "Go on with $45"]],
   ["paylink: paid", () => draw("paylink", fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: "succeeded" }, paid: true, summary: [{ label: "The visit", cents: 4500 }], tips: [] }) } }), [], { token: "x" }), ["This is paid."]],
   ["paylink: closed", () => draw("paylink", fake({ pay: { link: () => no("expired") } }), [], { token: "x" }), ["This link is closed."]],
   ["done: still going through", () => draw("done", real, [{ ok: true, status: "processing", booking: booking() }]), ["Almost there", "Your payment is still going through."], ["You are booked", "Add to calendar"]],
@@ -1315,7 +1315,7 @@ act("pay: the amount and the terms once, no second heading, and a card is saved 
 });
 
 act("paylink: one heading, and it says what is paid for", async () => {
-  const linkOf = (more, paid) => fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: paid ? "succeeded" : "open" }, paid: !!paid, summary: [{ label: "What is left to pay (ABC234)", cents: 4500 }], tips: [] }), linkStart: () => ({ ok: true, payment: payment(Object.assign({ amountCents: 4500, sentences: null, summary: [{ label: "What is left to pay (ABC234)", cents: 4500 }] }, more)) }) } });
+  const linkOf = (more, paid) => fake({ pay: { link: () => ({ ok: true, payment: { amountCents: 4500, tipCents: 0, status: paid ? "succeeded" : "open" }, paid: !!paid, summary: [{ label: "Balance (ABC234)", cents: 4500 }], tips: [] }), linkStart: () => ({ ok: true, payment: payment(Object.assign({ amountCents: 4500, sentences: null, summary: [{ label: "Balance (ABC234)", cents: 4500 }] }, more)) }) } });
   const heads = () => Array.from(place.querySelectorAll("h1, h2, h3, h4, h5, h6, legend")).map((one) => one.textContent);
   const out = [];
   for (const text of [{}, { title: "Pay {shop}" }]) {
@@ -1323,14 +1323,17 @@ act("paylink: one heading, and it says what is paid for", async () => {
     while (!place.querySelector(".c-pay__button--main:not([aria-disabled])")) await wait(20);
     out.push([heads(), page()]);
   }
+  await draw("paylink", linkOf({}, true), [], { token: "x", text: { title: "Pay {shop}" } });
+  const paid = heads();
   await draw("paylink", fake({ pay: { link: () => no("expired") } }), [], { token: "x" });
-  return { out, named: out.length, none: heads() };
-}, ({ out, none }) => {
-  assert.deepEqual(out[0][0], ["Payment: what is left to pay (ABC234)"]);
-  assert.equal(count(out[0][1].toLowerCase(), "what is left to pay"), 1, out[0][1]);
+  return { out, named: out.length, paid, none: heads() };
+}, ({ out, paid, none }) => {
+  assert.deepEqual(out[0][0], ["Balance (ABC234)"]);
+  assert.equal(count(out[0][1], "Balance"), 1, out[0][1]);
   assert.match(out[0][1], /To pay\s*\$45/);
   assert.deepEqual(out[1][0], ["Pay Example Shop"], "a site's own title stays");
-  assert.match(out[1][1], /What is left to pay \(ABC234\)\s*\$45/, "and then the row says what it is");
+  assert.match(out[1][1], /Balance \(ABC234\)\s*\$45/, "and then the row says what it is");
+  assert.deepEqual(paid, ["Paid"], "nothing asks for money that is there already");
   assert.deepEqual(none, ["Pay Example Shop"]);
 });
 

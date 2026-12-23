@@ -1088,7 +1088,7 @@ Class hooks are `c-<part>` and `c-<part>__<element>`; they, the text keys and wh
 What the parts do by themselves, so that a site does not have to:
 
 - **pay**: the amount and the terms once. A row of the summary whose amount the terms already say is left out. When the time to pay has run out there is one sentence and one button, and the prices and terms are gone. `what: "booking"` offers the next free times only when the time went to someone else.
-- **paylink**: one heading, "Payment: a trim (ABC234)", from the first row of the payment (`title_for`). A site that sets `title` keeps its own.
+- **paylink**: one heading, "Balance (ABC234)" or "Deposit (ABC234)", from the first row of the payment (`title_for`), and "Paid" once it is (`title_paid`). A site that sets `title` keeps its own.
 - **times**, **wait** and **manage**: when nothing is free they say `answer.message`, the shop's own reason. A day that has one can be opened to read it. A site's own `reason_<reason>` wins over it.
 - **account**: no "Coming up" for a shop without services. A visit that is checked in says so and what is left to pay, and has no "Change or cancel". With a canceled visit among the past ones the list is called "Past and canceled" (`past_cancelled`), and each says when it was canceled; a site's own `past` stays.
 - **purchase**, **gift**: only the buyer (#g=) sees what a gift card cost, and it is left off the printed card. The page of the one who gets it (#c=) has no money rows.

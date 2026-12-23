@@ -314,7 +314,7 @@
       until: "Use by {day}", show: "Show this at the counter, or type the code when you book.", sign: "Signed by hand by {from}", print: "Print"
     },
     paylink: {
-      title: "Pay {shop}", title_for: "Payment: {what}",
+      title: "Pay {shop}", title_for: "{what}", title_paid: "Paid",
       loading: "Looking up the payment",
       no_link: "Open the link the shop sent you to pay here.",
       old_link: "This link is closed. Please ask the shop for a new one.",
@@ -3130,7 +3130,7 @@
     /* One heading: what is paid for, unless the site has a title of its own. */
     function head() {
       const what = isNamed() ? shown.summary[0].label : null;
-      return title(part, what ? say(part, "title_for", { what: what.charAt(0).toLowerCase() + what.slice(1), shop: core.shop.name }) : say(part, "title", { shop: core.shop.name }));
+      return title(part, what ? say(part, "title_for", { what: what, shop: core.shop.name }) : say(part, "title", { shop: core.shop.name }));
     }
 
     function isNamed() {
@@ -3150,7 +3150,7 @@
     function drawPaid(words, focus) {
       endStep();
       part.root.setAttribute("data-status", "paid");
-      clearBody(part, [head(), summary(shown.summary), paragraph(part, "state", words || say(part, "paid"))]);
+      clearBody(part, [title(part, say(part, "title_paid", { shop: core.shop.name })), summary(shown.summary), paragraph(part, "state", words || say(part, "paid"))]);
       if (focus) focusOn(part.titleNode);
     }
 

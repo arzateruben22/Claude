@@ -309,6 +309,7 @@
     if (table) return { say: "Walk-in, " + (at.keep.count || 2), doing: "Seating", do: function () { return walkIn(at, table, at.keep.count || 2); }, other: other };
     const row = chosenRow(at, day) || firstUp(at, day);
     if (!row) return { say: "Add a booking", go: ["book"], other: other.filter(function (one) { return one.say !== "Add a booking"; }) };
+    if (row.status === "arrived" && !(row.dueCents > 0)) other.unshift({ say: "Add to the bill", note: partyWords(at, row) + ", " + lower(row.resourceName), go: ["checkout", row.id] });
     const now = Console.step(at.shop, row, { told: [], money: function (cents) { return at.exact(cents); } });
     const spec = { say: now ? now.say : "Open " + partyWords(at, row), doing: now ? now.doing : null, other: other };
     if (now && now.step === "arrive") spec.do = function () { return seat(at, row); };

@@ -1655,7 +1655,7 @@
   }
 
   const LINK_LABELS = {
-    balance: "What is left to pay", deposit: "Deposit", prepay: "Your visit", order: "Your order", tip: "Tip",
+    balance: "Balance", deposit: "Deposit", prepay: "Your visit", order: "Your order", tip: "Tip",
     pack: "Your pack", plan: "Your plan, first payment", code: "Prepaid codes", gift: "Gift card",
     fee_late_cancel: "Late cancellation fee", fee_no_show: "Missed visit fee"
   };

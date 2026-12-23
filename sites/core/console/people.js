@@ -382,7 +382,7 @@
       return {
         key: "next-" + visit.id, name: at.label(visit.start, "day") + ", " + at.label(visit.start, "time"),
         note: [servicesOf(visit) + (withWho(visit) ? ". " + withWho(visit) : ""), visit.note ? "They wrote: " + visit.note : null].concat(open.map(function (form) { return form.name + ": not filled in yet"; })),
-        right: visit.due > 0 ? at.exact(visit.due) + " due" : "Paid", go: ["visit", visit.id]
+        right: visit.due > 0 ? at.exact(visit.due) + " due" : visit.held > 0 ? at.money(visit.held) + " held" : visit.paid > 0 ? "Paid" : null, go: ["visit", visit.id]
       };
     }))];
   }

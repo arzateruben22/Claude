@@ -2784,6 +2784,8 @@
       } } : null,
       open && row.status === "confirmed" ? { say: "Move", go: ["move", row.id] } : null,
       open ? { say: "Change what they’re having", go: ["change", row.id] } : null,
+      // With nothing due there is no Check out button, and a table that cost nothing to book still has a dinner to pay.
+      open && !(row.dueCents > 0) ? { say: "Add to the bill", note: "What they had, or an amount you type.", go: ["checkout", row.id] } : null,
       open ? { say: "Fix a detail", note: [row.address ? "Address" : null, row.vehicle ? "Vehicle" : null, "Name", "phone", "email", "note"].filter(Boolean).map(lowerLater).join(", "), go: ["fix", row.id] } : null,
       { say: "Book the same time again", go: ["repeat", row.id] },
       row.heldCents > 0 ? { say: "Let go of the hold", note: at.exact(row.heldCents) + " on the card. Nothing is charged.", open: function () { releaseSlip(at, row); } } : null,
