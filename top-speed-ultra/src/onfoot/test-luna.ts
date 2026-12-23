@@ -8,8 +8,9 @@ import { buildPerson, Person } from './people';
 import { facesReady, lunaReady } from './blocky';
 import { castPerson, CastId } from './cast';
 import { Toon } from './lot57/retro';
+import { change, defaults, type Outfit } from '../ultra/wardrobe/outfits';
 
-export interface LunaView { who?: string; lod?: 0 | 1 | 2; yaw?: number; pitch?: number; y?: number; dist?: number; fov?: number; pose?: string; t?: number; w?: number; h?: number; retro?: boolean; warm?: boolean; /** her head from its own front, at `ruler` pixels to one of the owner's picture, the middle of the view this far up from her chin: laid over the picture */ ruler?: number; up?: number; aside?: number }
+export interface LunaView { who?: string; /** a set from the wardrobe, and its fit */ wear?: Outfit; fit?: 'classic' | 'muse'; lod?: 0 | 1 | 2; yaw?: number; pitch?: number; y?: number; dist?: number; fov?: number; pose?: string; t?: number; w?: number; h?: number; retro?: boolean; warm?: boolean; /** her head from its own front, at `ruler` pixels to one of the owner's picture, the middle of the view this far up from her chin: laid over the picture */ ruler?: number; up?: number; aside?: number }
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.domElement.style.cssText = 'position:fixed;left:0;top:0;display:block'; document.body.appendChild(renderer.domElement);
 renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.72; renderer.shadowMap.enabled = true;
@@ -21,11 +22,11 @@ const camera = new THREE.PerspectiveCamera(20, 1, 0.05, 60), made = new Map<stri
 let toon: Toon | null = null;
 
 async function view(v: LunaView) {
-  const lod = v.lod ?? 0, pose = v.pose ?? 'rest', id = `${v.who ?? 'luna'}|${lod}|${pose}|${v.t ?? 0}`;
+  const lod = v.lod ?? 0, pose = v.pose ?? 'rest', id = `${v.who ?? 'luna'}|${lod}|${pose}|${v.t ?? 0}|${v.wear ?? ''}${v.fit ?? ''}`;
   for (const p of made.values()) p.group.visible = false;
   let p = made.get(id);
   if (!p) {
-    p = buildPerson({ ...castPerson((v.who ?? 'luna') as CastId), quality: 'high', lod }); scene.add(p.group); made.set(id, p); p.update(0.016);
+    p = buildPerson({ ...castPerson((v.who ?? 'luna') as CastId), quality: 'high', lod, wardrobe: v.wear ? change(defaults(), v.wear, v.fit ?? 'classic') : undefined, wardrobePreview: !!v.wear }); scene.add(p.group); made.set(id, p); p.update(0.016);
     const run = (s: number, f?: () => void) => { for (let k = 0; k < Math.round(s * 60); k++) { f?.(); p!.update(1 / 60); } };
     const wk = /^walk([\d.]+)$/.exec(pose), t = v.t ?? 0;
     if (wk) { const s = Number(wk[1]); p.play('walk'); run(1.5 + t, () => { p!.group.position.z += s / 60; }); }

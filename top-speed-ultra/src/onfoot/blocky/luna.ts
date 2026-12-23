@@ -5,6 +5,7 @@
 //   luna-head.ts    the face, the waves, the daisies
 //   luna-body.ts    the dress, the arms and hands, the legs, the shoes
 //   luna-paint.ts   her face's page (1024 x 512) and the lace's tile (256 x 256), computed; made when she is first drawn
+//   luna-outfit.ts  the wardrobe's sets, cut to her
 //   luna-motion.ts  the skirt, the hair's lengths, the walk in heels
 // One skinned mesh and one draw call a level of detail, as every other figure.
 import * as THREE from 'three';
@@ -18,9 +19,11 @@ import { MeshBuild, V3 } from './geo';
 import { blockyRig, Layout } from './figure';
 import type { Look } from './spec';
 import { ROW } from './faces';
-import { lunaHead } from './luna-head';
+import { lunaHead, clamp } from './luna-head';
 import { lunaBody, LunaFit, TONES } from './luna-body';
 import { LunaMotion } from './luna-motion';
+import { lunaWears } from './luna-outfit';
+import { signature } from '../../ultra/wardrobe/signature';
 import { lunaPage, lunaTile, PLAIN_UV, SHIFT } from './luna-paint';
 
 const DEG = Math.PI / 180;
@@ -154,10 +157,10 @@ float lunaStrand( vec3 t, vec3 h, float e ) { float d = dot( t, h ); return pow(
 }
 
 /** one level of detail: the mesh, with every point's bones */
-export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion) {
+export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion, wears: Look | null = null, preview = false) {
   const M = new MeshBuild(PLAIN_UV), f = { base: FIT.chinY, u: PX }, h0 = mo.hair0;
   const h = lunaHead(M, f, lod, { head: B.head, chest: B.chest, front: [h0, h0 + 1], back: [h0 + 2, h0 + 3, h0 + 4] }, { ...HAIR, skin: TONES.skin });
-  const b = lunaBody(M, FIT, lod, TONES), g = M.build(), si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
+  const b = lunaBody(M, FIT, lod, TONES, wears), end = M.verts, effect = wears ? signature(M, wears, LAYOUT, preview, lod) : undefined, g = M.build(), si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
   // (which way her hair runs, a point: luna.ts's band of light follows it)
   const run = new Int8Array(g.attributes.position.count * 4); for (const [v, t, bow] of h.tangents) { for (let d = 0; d < 3; d++) run[v * 4 + d] = Math.round(t[d] * 127); run[v * 4 + 3] = Math.round(bow * 127); } g.setAttribute('aStrand', new THREE.BufferAttribute(run, 4, true));
   const bind = (v: number, L: [number, number][]) => { const s = L.reduce((a, e) => a + e[1], 0); for (let k = 0; k < 4; k++) { si.setComponent(v, k, L[k]?.[0] ?? 0); sw.setComponent(v, k, L[k] ? L[k][1] / s : 0); } };
@@ -166,9 +169,11 @@ export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion) {
   // (a daisy is stiff: all of it goes with the hair at its middle)
   for (let v = h.daisies[0], n = (h.daisies[1] - h.daisies[0]) / 5, k = 0; k < 5; k++) { const c: V3 = [0, 0, 0]; for (let i = 0; i < n; i++) { const p = px(v + k * n + i); for (let d = 0; d < 3; d++) c[d] += p[d] / n; } const L = mo.hairInfluence(c); for (let i = 0; i < n; i++) bind(v + k * n + i, L); }
   for (let v = b.skirt[0]; v < b.skirt[1]; v++) bind(v, mo.skirtInfluence([M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]]));
+  // (trousers and a wrap skirt: from the hips into both thighs, so a seat or a stride parts nothing)
+  if (b.hips) for (let v = b.hips[0]; v < b.hips[1]; v++) { const x = M.pos[v * 3], w = clamp((0.985 - M.pos[v * 3 + 1]) / 0.13), k = clamp(0.5 + x / 0.09), W = w * w * (3 - 2 * w); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((e) => e[1] > 0.001).sort((p, q) => q[1] - p[1])); }
   // (her shoes bend at the ball: the front of each goes with the toes)
-  for (let v = b.skirt[1]; v < si.count; v++) { const i = si.getX(v), z = M.pos[v * 3 + 2]; if ((i === B.footL || i === B.footR) && sw.getX(v) > 0.99 && M.pos[v * 3 + 1] < 0.1 && z > 0.076) { const w = Math.min(1, (z - 0.076) / 0.036), t = i === B.footL ? B.toeL : B.toeR; bind(v, w > 0.5 ? [[t, w], [i, 1 - w]] : [[i, 1 - w], [t, w]]); } }
-  return { g, face: M.faceVerts, uv: M.faceUV, lids: h.lids };
+  for (let v = b.skirt[1]; v < end; v++) { const i = si.getX(v), z = M.pos[v * 3 + 2]; if ((i === B.footL || i === B.footR) && sw.getX(v) > 0.99 && M.pos[v * 3 + 1] < 0.1 && z > 0.076) { const w = Math.min(1, (z - 0.076) / 0.036), t = i === B.footL ? B.toeL : B.toeR; bind(v, w > 0.5 ? [[t, w], [i, 1 - w]] : [[i, 1 - w], [t, w]]); } }
+  return { g, face: M.faceVerts, uv: M.faceUV, lids: h.lids, effect };
 }
 
 const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; };
@@ -179,11 +184,12 @@ export function buildLuna(o: PersonOptions): Person {
   const J = rig.joints, mo = new LunaMotion(sk, { belt: FIT.belt, hem: FIT.hem, hips: J[B.hips], chest: J[B.chest], chin: FIT.chinY, u: PX, thighL: J[B.thighL], shinL: J[B.shinL], armR: J[B.armR] });
   const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones]);
   group.updateMatrixWorld(true); skeleton.calculateInverses();
+  const wears = lunaWears(o.wardrobe), preview = !!o.wardrobePreview, effects: ReturnType<typeof signature>[] = [];
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed);
   const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array, Float32Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
   const buildLod = (n: 0 | 1 | 2) => {
-    const t1 = performance.now(), { g, face, uv, lids } = lunaMesh(n, mo), mat = lunaMaterial(); mats.push(mat);
+    const t1 = performance.now(), { g, face, uv, lids, effect } = lunaMesh(n, mo, wears, preview), mat = lunaMaterial(); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
     const m = new THREE.SkinnedMesh(g, mat); m.name = 'lod' + n; m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true; m.userData.faceDecal = face.length;
     const G = new THREE.Group(); G.name = 'blocky-lod' + n; G.add(m); group.add(G);
     m.bind(skeleton, new THREE.Matrix4()); faces[n] = { mesh: m, verts: face, base: uv.filter((_, i) => i % 2 === 0), lid: { from: lids.from * 3, at: (['position', 'normal'] as const).map((k, i) => [k, (g.attributes[k].array as Float32Array).slice(lids.from * 3, lids.from * 3 + lids.pos.length), new Float32Array(i ? lids.nrm : lids.pos)]) } };
@@ -224,6 +230,7 @@ export function buildLuna(o: PersonOptions): Person {
       mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       mo.toes(); mo.step(dt, anim.seated); face(dt);
     },
+    signature(visible, elapsedMs) { effects.forEach((e, n) => { const g = faces[n]?.mesh.geometry; if (!g || !e) return; g.setDrawRange(0, visible ? Infinity : e.start); if (elapsedMs !== undefined && n === lod) e.reveal(g, elapsedMs); }); },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },
     eyes(out = new THREE.Vector3()) { const hb = sk.bones[B.head]; hb.updateWorldMatrix(true, false); return out.set(EYE[0] - HJ[0], EYE[1] - HJ[1], EYE[2] - HJ[2]).applyMatrix4(hb.matrixWorld); },
     stats() { const g = faces[lod]?.mesh.geometry; return { lod, tris: g ? Math.round(g.index!.count / 3) : 0, calls: g ? 1 : 0, buildMs }; },

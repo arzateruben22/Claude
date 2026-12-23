@@ -70,11 +70,11 @@ export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as T
 // Luna (owner, 2026-12-22, "her rarity will be 3/4"): the first character in the cases, at Epic (tier 3 of 4). Looks only:
 // every character drives the same. An ordinary Epic in every rule: the same odds table and guarantees, the same direct
 // price (675 gems or 225 Style Credits), no counter of her own. Four Epic items share the tier's 9% instead of three.
-// THE SWITCH: `on` stays false until her model is in the game (CLAUDE.md: nothing is offered before it exists). Off, she is
-// in no pool, draw, price or menu. A ledger that already names her still loads: her id stays known, and a case whose
-// snapshot holds her simply cannot draw her. After changing it run `npm run store:sync`; ship game and server together,
-// so the odds shown before a purchase are the odds of the case the server issues.
-export const LUNA = { item:'luna', character:'luna' as const, tier:'epic' as Tier, on:false };
+// THE SWITCH: `on` went to true on 2026-12-22, when her model came into the game (CLAUDE.md: nothing is offered before it
+// exists). Off, she is in no pool, draw, price or menu. A ledger that already names her still loads: her id stays known, and a
+// case whose snapshot holds her simply cannot draw her. After changing it run `npm run store:sync`; ship game and server
+// together, so the odds shown before a purchase are the odds of the case the server issues.
+export const LUNA = { item:'luna', character:'luna' as const, tier:'epic' as Tier, on:true };
 export const FIRST_PACK_PERCENT = 10;
 export const US_ONLY = ['US'];
 export const FUTURE_THEMES = ['Coastal Luxury','After Hours','Midnight Racing',"Billionaire’s Club"];

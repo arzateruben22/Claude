@@ -31,6 +31,7 @@ import type { FaceId } from './faces';
 import { laced } from './luna';
 import { put, rgb, mulc } from './luna-head';
 import { TONES } from './luna-body';
+import { lunaWears } from './luna-outfit';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
@@ -47,13 +48,19 @@ export interface ArmLook {
   shaped?: boolean;
   /** (Luna, 2026-12-22) slim hands with nails, and sheer lace to the wrist with a scalloped cuff (luna-paint.ts's tile) */
   lace?: boolean;
+  /** (Luna) her slim hands, in lace or in a jacket from the wardrobe */
+  slim?: boolean;
   /** 0.9: the female presentation's smaller hands */
   scale: number;
 }
 
 /** the arms' look for a character (cast.ts id) from its sheet; without one, from the archetype's DriverLook */
 export function armLookOf(character: string | null | undefined, d: DriverLook, outfit?: Selection): ArmLook {
-  if (character === 'luna') return { skin: TONES.skin, sleeve: { kind: 'long', color: TONES.lace, rough: 0.7 }, gloves: null, shaped: true, lace: true, scale: d.scale };
+  if (character === 'luna') {
+    const w = lunaWears(outfit), o = w?.outer, hers = { skin: TONES.skin, gloves: w?.gloves ?? null, shaped: true, slim: true, scale: d.scale };
+    if (w?.pieces!.top) return { ...hers, sleeve: o ? { kind: 'long', color: o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : undefined } : { kind: 'short', color: w.top.color } };
+    return { ...hers, sleeve: { kind: 'long', color: TONES.lace, rough: 0.7 }, lace: true };
+  }
   const base = character ? LOOKS[character as FaceId] : undefined;
   const L = base && fitted(base, outfit);
   if (L) {
@@ -142,7 +149,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // (the Rovente keeps the old width along the rim and the old thumb: its bronze castings meet the rim under the grip,
   // and the wider fist reached 19 mm into them; scarlatta check, 2026-12-07)
   const scarRim = o.rim === 'scarlatta';
-  const slim = look.lace ? 0.8 : 1, HW = (scarRim ? 0.043 : look.lace ? 0.042 : 0.048) * k, tB = 0.029 * k * slim, tO = 0.025 * k * slim, tF = 0.017 * k * slim, tP = 0.017 * k * slim;
+  const slim = look.slim ? 0.8 : 1, HW = (scarRim ? 0.043 : look.slim ? 0.042 : 0.048) * k, tB = 0.029 * k * slim, tO = 0.025 * k * slim, tF = 0.017 * k * slim, tP = 0.017 * k * slim;
   const xi = A0 + gap, zi = B0 + gap;                 // the inner faces: the box round the section, a hair off it
   /** the block coordinates of a point to the wheel's frame: along the rim to S, the section's size followed */
   const bend = (S: number, X: number, Z: number, nrm?: [number, number, number]) => {
@@ -197,29 +204,29 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const scar = o.rim === 'scarlatta', palmZ0 = scar ? 0.003 : -zi - tF + 0.002, tipX0 = scar ? -xi : -xi - tP * 0.4;
   for (const side of [0, 1]) {
     const bone = side * 3 + 2;
-    if (look.shaped && (!scarRim || look.lace)) {
+    if (look.shaped && (!scarRim || look.slim)) {
       // (Chad's hands, from his fourth take: the same grip and reach, every part a rounded form that runs into the next: the
       // back of the hand, the palm's heel, four fingers side by side round the rim with a knuckle's rise on each, the thumb)
       const P = (s: [number, number], x: [number, number], z: [number, number], e = 3) => fistBlock(skinM, bone, side, s, x, z, handC, 0.002 * k, 0.68, 1, [(s[1] - s[0]) / 6, (x[1] - x[0]) / 6, (z[1] - z[0]) / 5], e);
       // (hers: the back of the hand stops at the knuckles, and her fingers can be seen side by side from there over the rim)
-      const kn = look.lace ? xi * 0.35 : xi + tO * 0.64;
-      P([-HW * 0.98, HW * 0.98], [-xi - tP * 1.1, kn], [zi - 0.014 * k, zi + tB], look.lace ? 2.8 : 3.4);
+      const kn = look.slim ? xi * 0.35 : xi + tO * 0.64;
+      P([-HW * 0.98, HW * 0.98], [-xi - tP * 1.1, kn], [zi - 0.014 * k, zi + tB], look.slim ? 2.8 : 3.4);
       P([-HW * 0.96, HW * 0.96], [-xi - tP * 1.15, -xi + 0.001], [palmZ0, zi + tB * 0.8], 3.2);
       const fw = (2 * HW) / 4;
       for (let q = 0; q < 4; q++) {
         // (the little finger, at the end away from the thumb, thinner and shorter; each a touch wider than its share, so that
         // neighbours meet in a crease)
         const s0 = -HW + q * fw - 0.0007, s1 = s0 + fw + 0.0014, sm = [0.0036, 0.001, 0, 0.0012][q] * k;
-        P([s0, s1], [look.lace ? -xi * 0.35 : xi - 0.016 * k, xi + tO - sm], [-zi - tF * 0.8 + sm, zi + tB - (look.lace ? 0.0022 : 0.0004) * k - sm], look.lace ? 2.5 : 2.9);
+        P([s0, s1], [look.slim ? -xi * 0.35 : xi - 0.016 * k, xi + tO - sm], [-zi - tF * 0.8 + sm, zi + tB - (look.slim ? 0.0022 : 0.0004) * k - sm], look.slim ? 2.5 : 2.9);
         P([s0 + 0.0008, s1 - 0.0008], [tipX0 + sm * 2, xi + tO - 0.002 - sm], [-zi - tF, -zi + 0.0005], 2.6);
       }
-      if (look.lace) {
+      if (look.slim) {
         // (her thumb: its base in the palm, the slimmer end lying along the rim, a short pink nail toward her eyes)
         P([HW - 0.044 * k, HW + 0.004 * k], [-xi - 0.0195 * k, -xi], [-0.003, zi + 0.0165 * k], 2.6);
         if (!scarRim) {
           P([HW - 0.012 * k, HW + 0.03 * k], [-xi - 0.0165 * k, -xi], [-0.001, zi + 0.0135 * k], 2.4);
           const v0 = skinM.verts; P([HW + 0.0135 * k, HW + 0.0285 * k], [-xi - 0.0138 * k, -xi - 0.0026 * k], [zi + 0.0085 * k, zi + 0.0146 * k], 2.4);
-          const n = rgb(TONES.nails), c = rgb(TONES.skin); for (let v = v0; v < skinM.verts; v++) for (let i = 0; i < 3; i++) skinM.col[v * 3 + i] = n[i] / c[i];
+          const n = look.gloves != null ? [1, 1, 1] : rgb(TONES.nails), c = look.gloves != null ? n : rgb(TONES.skin); for (let v = v0; v < skinM.verts; v++) for (let i = 0; i < 3; i++) skinM.col[v * 3 + i] = n[i] / c[i];
         }
         continue;
       }

@@ -56,7 +56,7 @@ try {
   let gate = await pg.locator('.luna-gate').innerText();
   assert.match(gate, /Not in your next case: it was issued before she joined/); assert.match(gate, /675 gems, or 225 Style Credits/);
   const drive = pg.locator('.cast-pick ~ .row .btn.primary');
-  assert.equal(await drive.innerText(), 'Luna is locked'); assert.equal(await drive.isDisabled(), true);
+  assert.equal((await drive.textContent()).trim(), 'Luna is locked'); assert.equal(await drive.isDisabled(), true);
   assert.ok(await wide(pg), 'no sideways scroll'); await pg.locator('.cast-case').scrollIntoViewIfNeeded(); await shot(pg, '1-menu-locked');
   await pg.locator('#luna-ways').click(); await pg.waitForSelector('[data-luna-chance]'); await shot(pg, '2-her-page');
   // her page to the character menu and back

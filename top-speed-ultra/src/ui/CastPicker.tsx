@@ -32,7 +32,7 @@ import jas from './assets/cast/jas-cruz.webp';
 import kate from './assets/cast/kate-morgan.webp';
 import chad from './assets/cast/chad.webp';
 import chadaline from './assets/cast/chadaline.webp';
-import luna from './assets/cast/luna.webp';   // (a silhouette until her model lands: replace the file with her render)
+import luna from './assets/cast/luna.webp';
 
 export const PORTRAITS: Record<CastId, string> = { 'mateo-reyes': mateo, 'danny-tran': danny, 'marcus-bell': marcus, 'leila-farahani': leila, 'jas-cruz': jas, 'kate-morgan': kate, chad, chadaline, luna };
 
