@@ -2298,11 +2298,18 @@ Owner, verbatim, on the hand pictures: "Both thumbs need to be fixed". Our readi
 Luna's and Chad's thumbs stand straight up off the rim like pegs, short and thick with a flat square nail, and do not hold the wheel. They must
 wrap round the rim with a natural bend. The standing hands' thumbs are checked too. New pictures go to the owner; Luna does not go live before.
 
+## 2026-12-23, ~12:15 PM PT: no guarantees in cases; the Halo's price, odds and speed
+Owner, verbatim, after quoting option A for the Halo ("With A: it costs less than the $9.99 OC Hypercar ... still guaranteed by the 4th case"):
+"No don't make a guaranteed deal or anything like that. Keep it like crash royale." And: "And yes for this - A. Drive it right away (my pick):
+it starts at the starter car's speed, then gets the Vela E's speed once they've earned that car. Nobody waits, and nobody pays for speed."
+- **No guarantees in cases, as in Clash Royale.** Our reading: all of them go, on earned and paid cases alike: the Tempesta by case 4, an Epic by
+  case 8, an Ultra by case 24, and the Ultra odds that rise after 12 misses. Every case has the same odds. The odds stay on show. This replaces
+  the guarantee in the Tempesta's exception of 2026-12-20 ("every player gets it free by case 4").
+- **OC Halo:** A: Epic, the tier's 9 % split evenly (1.5 % each with six), 675 gems directly. Our reading: they turned down only the guarantee in A.
+- **OC Halo's speed:** drivable at once with the Rossini GT's numbers; the Vela E's once the player has earned the Vela E.
+- Not built yet. Told to the owner: without a guarantee the Tempesta takes about 67 cases on average at 1.5 %.
+
 ## Open (the owner decides)
-- **OC Halo, price and odds (asked 2026-12-23):** A, recommended: Epic, 1.5 % a case, 675 gems; the Tempesta and Luna then go to 1.5 % each
-  (the Tempesta is 2.25 % live today). B: Ultra tier, 0.25 % a case, 1,500 gems; the Epics stay as they are.
-- **OC Halo without the Vela E (asked 2026-12-23):** recommended: drive it at once with the Rossini GT's numbers, the Vela E's once that is
-  earned (300 miles). Or it waits for the Vela E. Or full Vela E speed at once, which sells 16 mph and needs an exception.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
