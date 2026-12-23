@@ -84,6 +84,26 @@ export function approaches(graph:StreetGraph, road:Link) {
   return approaches;
 }
 
+// A long road can end a few metres short of a junction, in a stub the map cuts off it, and so has no light of its own
+// (Katella westbound at State College): traffic on it drove across your green. The phase it must keep there, opposite the
+// lit road it crosses; undefined where nothing lit is crossed.
+export function stubPhase(graph:StreetGraph, road:Link, path:Path) {
+  const node = path.id%2 === 0 ? road.from : road.to, joins = graph.nodes.get(node) ?? [];
+  if (road.departure || path.len < STOP+7 || joins.length !== 2) return;
+  const stub = joins[0] === road ? joins[1] : joins[0], on = stub.path(stub.from !== node), h = path.heading(path.len);
+  if (stub === road || on.len >= STOP+7 || (stub.from !== node && !stub.twoWay) || Math.cos(on.heading(0)-h) < 0.8) return;
+  const far = stub.from === node ? stub.to : stub.from;
+  for (const other of graph.nodes.get(far) ?? []) {
+    if (other === stub) continue;
+    // (the crossing road, or the stub of it between a divided road's two halves, which its own light stands before)
+    for (const link of other.path().len < STOP+7 ? [other,...graph.nodes.get(other.from === far ? other.to : other.from) ?? []] : [other]) for (const a of approaches(graph,link)) {
+      const end = a.path.id%2 === 0 ? link.from : link.to;
+      if (end !== far && end !== other.from && end !== other.to) continue;
+      if (Math.abs(Math.sin(a.path.heading(a.path.len)-h)) > 0.8) return a.phaseHeading+Math.PI/2;
+    }
+  }
+}
+
 // Offsets from the kerb. Keep all the parts on the same cross section, even on
 // bends where moving the lens along the path would move it out of its housing.
 const HEAD = -3.63, LEFT = -3.08, RIGHT = 0.48;

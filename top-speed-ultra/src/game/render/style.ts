@@ -24,6 +24,7 @@
 
 import * as THREE from 'three';
 import { BEAM_POOL } from '../textures';
+import { STEP_LIFT_GLSL } from '../CabinStep';
 
 export interface RetroOptions {
   // surface textures: 'auto' turns near-uniform ones (asphalt, concrete, leather) into their average colour, on the
@@ -652,6 +653,8 @@ const SKY = {
 };
 for (const c of Object.values(SKY)) c.convertSRGBToLinear();
 
+// (one clock for every copy of the sky: the walking pages wear the drive's clouds where they stand, RetroSkyOver)
+const SKY_T0 = typeof performance !== 'undefined' ? performance.now() : 0;
 export class RetroSky {
   readonly mesh: THREE.Mesh;
   // (freeway pass 2) the cloud belt drawn a second time over the stars at night: the same shader keeping only the
@@ -667,7 +670,6 @@ export class RetroSky {
     uNight: { value: 0 }, uNightBody: { value: SKY.nightBody.clone() }, uNightBase: { value: SKY.nightBase.clone() }, uRim: { value: SKY.nightRim.clone() },
   };
   private cloudTex: THREE.Texture | null = null;
-  private t0 = (typeof performance !== 'undefined' ? performance.now() : 0);
   constructor() {
     const m = new THREE.ShaderMaterial({
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
@@ -676,6 +678,11 @@ export class RetroSky {
 uniform vec3 uHorizon, uZenith, uHigh, uSunDir, uSun, uGlow, uRing, uCloud, uCloudShade, uFar, uNightBody, uNightBase, uRim;
 uniform float uGold, uDisc, uBands, uCloudK, uDrift, uNight;
 uniform sampler2D tClouds;
+#ifdef RETRO_OVER
+uniform sampler2D tOver;
+uniform float uOverK;
+uniform vec3 uOverLevels;
+#endif
 varying vec3 vDir;
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -740,6 +747,11 @@ void main() {
   c = mix(c, uGlow, gold * step(0.9981, g));        // three and a half
   c = mix(c, uSun, step(uDisc, g));
   gl_FragColor = vec4(c, 1.0);
+  #ifdef RETRO_OVER
+    if (texelFetch(tOver, ivec2(gl_FragCoord.xy), 0).x < 0.9999999) discard;
+    c = linearToOutputTexel(vec4(clamp(c, 0.0, 1.0), 1.0)).rgb;
+    gl_FragColor = vec4(floor(c * (uOverLevels - 1.0) + bayer4(gl_FragCoord.xy)) / (uOverLevels - 1.0), uOverK);
+  #endif
 }`,
     });
     this.u.tClouds.value = this.cloudTex = cumulusBelt();
@@ -772,7 +784,7 @@ void main() {
     u.uCloudShade.value.copy(SKY.cloudNight).multiplyScalar(0.7).lerp(SKY.cloudShade, day).lerp(SKY.cloudDusk, gold * 0.8).lerp(SKY.grey, overcast * 0.7).lerp(u.uHigh.value, 0.25);
     // (fewer by night: freeway pass 2 keeps only the nine big heaps after dark, where pass 1 kept seventeen)
     u.uCloudK.value = (0.2 + 0.32 * day) + 0.4 * overcast;
-    u.uDrift.value = (((typeof performance !== 'undefined' ? performance.now() : 0) - this.t0) / 1000) * 0.0016;
+    u.uDrift.value = (((typeof performance !== 'undefined' ? performance.now() : 0) - SKY_T0) / 1000) * 0.0016;
     u.uFar.value.copy(horizon).lerp(u.uHigh.value, 0.5).lerp(SKY.farRange, 0.35 * day);
     // (freeway pass 3) the weather's own sky. Under rain the heaps go a rain grey with darker bases, under the sky's
     // tone rather than bright over it, and the last of the blue goes out of the sky (pass 2's rain frame: pale grey
@@ -806,6 +818,43 @@ void main() {
     this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose();
     this.cover.geometry.dispose(); (this.cover.material as THREE.Material).dispose(); this.cloudTex?.dispose();
   }
+}
+/**
+ * The drive's sky on another page's finished frame (2026-12-22, the get-out's swap: the walking pages have a paler sky of
+ * their own, so the whole upper half of the picture changed in one frame as you stepped out). Drawn after the page's own
+ * pass, over the pixels its depth says are sky, at a strength k: at 1 it is the drive's sky to the pixel (same bands,
+ * clouds, clock and palette), and the page eases k away while you walk off. One draw call, none at k 0.
+ */
+export class RetroSkyOver {
+  private readonly sky = new RetroSky();
+  private readonly scene = new THREE.Scene();
+  private readonly horizon = new THREE.Color();
+  constructor(palette = GAME_RETRO.palette) {
+    const m = this.sky.mesh.material as THREE.ShaderMaterial;
+    this.sky.mesh.remove(this.sky.cover);
+    m.defines = { RETRO_OVER: '' }; m.transparent = true; m.depthTest = false;
+    Object.assign(m.uniforms, { tOver: { value: null }, uOverK: { value: 1 }, uOverLevels: { value: new THREE.Vector3(...palette) } });
+    this.scene.add(this.sky.mesh);
+  }
+  private aim(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number) {
+    acesDisplay(fog, r.toneMappingExposure, this.horizon);
+    this.sky.update(camera, w, this.horizon);
+    const u = (this.sky.mesh.material as THREE.ShaderMaterial).uniforms;
+    u.tOver.value = depth; u.uOverK.value = k;
+  }
+  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number) {
+    this.aim(r, camera, w, fog, depth, k);
+    const auto = r.autoClear, shadows = r.shadowMap.autoUpdate;
+    r.autoClear = false; r.shadowMap.autoUpdate = false;
+    try { r.render(this.scene, camera); } finally { r.autoClear = auto; r.shadowMap.autoUpdate = shadows; }
+  }
+  /** its program and cloud map ahead of the first walking frame (nothing is drawn) */
+  warm(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
+    r.compile(this.scene, camera);
+    const t = (this.sky.mesh.material as THREE.ShaderMaterial).uniforms.tClouds.value as THREE.Texture | null;
+    if (t) r.initTexture(t);
+  }
+  dispose() { this.sky.dispose(); }
 }
 // The cloud belt's picture: cumulus as a retro game drew them, heaps of discs on a flat base. Red, green and blue: 1
 // the lit top, 0 the shaded base, as the belt looks with every cloud out (red), the first seventeen (green) and the
@@ -875,8 +924,10 @@ uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform vec2 uTexel;
 uniform float uStep, uNear, uFar, uSat, uInk, uInkFar, uCity;
+uniform vec2 uLift;
 uniform vec3 uLevels;
 varying vec2 vUv;
+${STEP_LIFT_GLSL}
 // 1/z from the depth buffer: affine across the screen on any plane, so its second difference finds only edges
 float wAt(vec2 uv) { return 1.0 / uNear + texture2D(tDepth, uv).x * (1.0 / uFar - 1.0 / uNear); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -894,6 +945,7 @@ void main() {
     c = clamp(mix(vec3(l), c, 1.0 + (uSat + 0.25 * uCity) * chroma), 0.0, 1.0);
     // (Anaheim neon pass 2) the district's night tint, before the palette: teal in the shade, a warm magenta in the lights
     if (uCity > 0.0) c = clamp(mix(c, c * mix(vec3(0.82, 1.03, 1.16), vec3(1.08, 0.97, 0.98), smoothstep(0.05, 0.6, l)) + vec3(0.0, 0.004, 0.012), uCity), 0.0, 1.0);
+    if (uLift.x > 0.0) c = stepLift(c, uLift);
   } else c = linearToOutputTexel(vec4(clamp(c, 0.0, 1.0), 1.0)).rgb;    // the sky: display colours already, as authored
   // ink on silhouettes and convex edges, on the nearer side, a CSS pixel wide, fading out with distance. An edge is a
   // jump or a kink in 1/z, so its second difference is large next to its first; a curved panel seen edge-on (the
@@ -937,7 +989,7 @@ export class RetroPass {
       uniforms: {
         tColor: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
         uStep: { value: 1 }, uNear: { value: 0.05 }, uFar: { value: 1000 }, uLevels: { value: new THREE.Vector3(...o.palette) }, uSat: { value: o.saturation },
-        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 },
+        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() },
       },
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: PASS_FRAG, depthTest: false, depthWrite: false, toneMapped: true,
@@ -1014,6 +1066,8 @@ export class RetroStyle {
   private horizon = new THREE.Color();
   private clouds: THREE.Mesh | null = null;
   private cloudCut = 0;
+  /** the darks' lift, 0 but during the step out of the car or back in (Game: CabinStep STEP_LIFT, STEP_GLARE) */
+  readonly lift = new THREE.Vector2();
   // the cloud deck with hard edges (its texture's alpha cut at a level), put back as it was on detach
   // (freeway pass 1: the Retro sky draws its own cumulus belt, RetroSky; the realistic cloud deck, cut out, hung over
   // the top of an upright phone's picture as dripping blobs, so it is hidden while this style shows)
@@ -1094,7 +1148,9 @@ export class RetroStyle {
     this.renderer.getDrawingBufferSize(U.uRetroRes.value);
     const pr = this.renderer.getPixelRatio();
     U.uRetroMarks.value.set(this.options.marks[0] * pr, this.options.marks[1] * pr);
+    this.pass.mat.uniforms.uLift.value.copy(this.lift);
     this.pass.render(this.renderer, scene, camera);
+    this.pass.mat.uniforms.uLift.value.set(0, 0);           // (the second views, renderRect, are as they were)
   }
 
   // a second camera's view (the game's sky camera) through the same pass, into the square of the screen the caller set

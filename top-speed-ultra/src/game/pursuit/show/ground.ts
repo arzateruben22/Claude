@@ -10,7 +10,7 @@
 // and nothing rushes by. The numbers of the look are here; the rules' numbers are in ../table.ts.
 
 import * as THREE from 'three';
-import { LANE_W, ORIGIN, type Path } from '../../world/Path';
+import { ORIGIN, type Path } from '../../world/Path';
 import type { PlayerView, Traffic, TrafficCar } from '../../traffic/Traffic';
 import { clamp } from '../../util';
 import { CHASE } from '../table';
@@ -164,7 +164,7 @@ export class GroundShow {
       for (const k of X.strips.list) {
         if (!k.live || !k.path) continue; const p = k.path, away = k.s - v.s; let n = 0;
         if (k.left) nStrip = this.row(p, k.s, p.paveL, p.edgeL, nStrip, away, day, k.id * 7);
-        for (let i = 0; i < p.lanes; i++) if (k.mask & (1 << i)) { nStrip = this.row(p, k.s, p.edgeL + i * LANE_W, p.edgeL + (i + 1) * LANE_W, nStrip, away, day, k.id * 7 + ++n); }
+        for (let i = 0; i < p.lanes; i++) if (k.mask & (1 << i)) { nStrip = this.row(p, k.s, p.edgeL + i * p.laneWidth, p.edgeL + (i + 1) * p.laneWidth, nStrip, away, day, k.id * 7 + ++n); }
         if (k.right) nStrip = this.row(p, k.s, p.edgeR, p.paveR, nStrip, away, day, k.id * 7 + 6);
       }
       // the canisters: a bottle that turns slowly over its lane, a halo, a shaft of light to be seen from far off, a pool under it
