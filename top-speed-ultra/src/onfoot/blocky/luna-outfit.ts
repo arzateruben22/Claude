@@ -10,15 +10,8 @@ import { B } from '../people/body';
 import { rowAt as at, ease as smooth, between as lerp } from './sculpt';
 import { put, rgb, mixc, mulc, Lod, RGB } from './luna-head';
 import { torsoAt, tube, armSec, LEG, neckline, type ArmAt, type LunaFit, type LunaTones, type Sec } from './luna-body';
-import { fitted } from '../../ultra/wardrobe/fit';
-import type { Selection } from '../../ultra/wardrobe/outfits';
 
 const F = { base: 0, u: 1 }, TAU = Math.PI * 2, AX = (p: V3): V3 => [0, p[1], 0];
-/** what the wardrobe's table starts from; only the pieces a set names are used */
-const BARE = { id: 'luna', skin: 0, acc: {}, outer: null, bottom: null, top: { kind: 'tee', color: 0xffffff, sleeve: 'short' }, shoes: { kind: 'sneakers', color: 0xffffff, sole: 0 } } as unknown as Look;
-/** her look in what she has on from the wardrobe; null in her own dress and shoes */
-export const lunaWears = (s?: Selection): Look | null => { const l = fitted(BARE, s); return l.pieces ? l : null; };
-
 /** a place on her front at x and a height, `o` off the torso */
 const front = (x: number, y: number, o: number): V3 => { const w = torsoAt(Math.PI / 2, y)[0] || 0.1, q = Math.asin(Math.min(1, Math.pow(Math.abs(x) / w, 1.125))) * Math.sign(x || 1); return torsoAt(q, y, o); };
 /** a strip's section at each level: across, and how far out of its own height; farther off it is plainer and stands a little prouder,

@@ -95,4 +95,9 @@ for (const rim of ['shared', 'scarlatta']) {
   check(`driving arms (${rim} rim): lace sleeves, no heavier than Chad's in draw calls`, a.stats.calls === 2 && a.stats.calls <= c.stats.calls && lace / U.count > 0.8 && m.material.map.image.width === TILE, `${a.stats.tris} triangles (Chad ${c.stats.tris}), ${a.stats.calls} draw calls, ${f(lace / U.count * 100, 0)} % of the sleeves lace, the same ${TILE} px tile`);
   let bend = 0; for (const w of [0, 0.3, 0.62, -0.62]) { a.setWheelAngle(w, 1); a.group.updateMatrixWorld(true); const e = a.group.children.filter((x) => x.isBone).map((x) => x.position); for (const v of e) if (!Number.isFinite(v.x + v.y + v.z)) bend++; } check(`driving arms (${rim} rim): every angle of the wheel`, !bend, 'no bad numbers from lock to lock');
 }
+// the game's first script has her arms and never her figure: that comes with a venue or the character menu (2026-12-22: it was 700 KB)
+{
+  const car = fileURLToPath(new URL('../src/game/vehicle/PlayerCar.ts', import.meta.url)), r = await build({ entryPoints: [car], bundle: true, write: false, metafile: true, format: 'esm', outdir: 'x', logLevel: 'silent', loader: { '.webp': 'empty', '.glb': 'empty', '.png': 'empty', '.css': 'empty' }, define: { 'import.meta.env': '{}' } });
+  const all = Object.keys(r.metafile.inputs), her = all.filter((f) => /blocky\/(luna(-head|-body|-outfit|-motion)?|faces|figure|person)\.ts$|wardrobe\/signature\.ts$/.test(f)); check('the player\'s car brings her arms, not her figure', all.some((f) => f.endsWith('luna-cloth.ts')) && !her.length, her.join(', ') || `${all.length} files, none of them hers but her cloth and paint`);
+}
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

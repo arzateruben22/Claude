@@ -7,13 +7,13 @@ import * as THREE from 'three';
 import { B } from '../people/body';
 import { rowAt as at, ease as smooth, between as lerp } from './sculpt';
 import { KIND, STUFF } from './luna-paint';
+import { type LunaTones } from './luna-cloth';
 import { put, daisy, rgb, mixc, mulc, clamp, Lod, SurfO } from './luna-head';
 import type { Look } from './spec';
 import { lunaTop, lunaArm, lunaBottom, lunaShaft, shoeTones } from './luna-outfit';
 
 export interface LunaFit { a: number; armX: number; pivY: number; upper: number; fore: number; hand: number; hipX: number; kneeX: number; footX: number; hipY: number; kneeY: number; ankleY: number; chinY: number; belt: number; hem: number }
-export interface LunaTones { skin: number; lace: number; lining: number; satin: number; pearl: number; sole: number; gold: number; nails: number }
-export const TONES: LunaTones = { skin: 0xf1936f, lace: 0xfde4d0, lining: 0xe6ae86, satin: 0xf9dfca, pearl: 0xeecdb6, sole: 0xa0683a, gold: 0xbd8433, nails: 0xf0c3b0 };
+export { TONES, type LunaTones } from './luna-cloth';
 /** pearl, gold and satin: what luna.ts draws there (the pearl's grain by the place on the shoe) */
 const PEARL = (_i: number, _j: number, p: V3): [number, number] => [KIND.plain + (p[0] + p[1]) * 20, STUFF.pearl + 0.3 + p[2] * 3.4];
 const GOLD = () => [KIND.plain + 0.5, STUFF.gold] as [number, number], SATIN = () => [KIND.plain + 0.5, STUFF.satin] as [number, number];
@@ -70,10 +70,10 @@ export function skirtAt(q: number, d: number, belt: number, o = 0): V3 {
   const w = (q / TAU) * PLEATS, f = w - Math.floor(w), fold = Math.pow(Math.abs(Math.sin(Math.PI * f)), 0.62), r0 = at(FLARE, d, 1), deep = 0.23 * smooth(0, 0.12, d) * (0.62 + 0.38 * smooth(0.1, 0.4, d)), k = 1 + deep * (fold - 0.62) * (0.85 + 0.15 * Math.sin(q * 5 + 1)), r = r0 * k + o;
   return [Math.sin(q) * r, belt - d, Math.cos(q) * r * lerp(0.76, 0.95, smooth(0, 0.16, d))];
 }
-/** a skirt's inside, down to `H` below the belt (`lip`: its last row is the hem's own line, so no edge of the hem shows as a thread) */
-function inside(M: MeshBuild, y: LunaFit, lod: Lod, H: number, lining: ReturnType<typeof rgb>, lip = false) {
-  const ln = [48, 20, 9][lod], ld = lod === 2 ? [0.02, H - 0.02] : [0.02, 0.12, 0.25, H - 0.03, H - 0.012];
-  put(M, F, Array.from({ length: ln + 1 }, (_, i) => ld.map((d, j): V3 => { const q = (i / ln) * TAU; if (lip && lod < 2 && j === ld.length - 1) return skirtAt(q, H - 0.001, y.belt, -0.0025); const r = at(FLARE, d, 1) * (1 - 0.1 * smooth(0, 0.12, d)) - 0.004; return [Math.sin(q) * r, y.belt - d, Math.cos(q) * r * lerp(0.76, 0.95, smooth(0, 0.16, d))]; })), { bone: B.hips, wrap: true, about: (p) => [2 * p[0], p[1], 2 * p[2]], rough: 0.85, color: (_i, j) => mulc(lining, lerp(0.42, 0.8, j / (ld.length - 1))) });
+/** a skirt's inside, down to `H` below the belt (`lip`: its last row lies on the cloth this far above the hem, so no edge of the hem shows as a thread) */
+function inside(M: MeshBuild, y: LunaFit, lod: Lod, H: number, lining: ReturnType<typeof rgb>, lip = 0) {
+  const ln = [lip > 0.01 ? 96 : 48, 20, 9][lod], ld = lod === 2 ? [0.02, H - 0.02] : [0.02, 0.12, 0.25, H - 0.03, H - 0.012];
+  put(M, F, Array.from({ length: ln + 1 }, (_, i) => ld.map((d, j): V3 => { const q = (i / ln) * TAU; if (lip && lod < 2 && j === ld.length - 1) return skirtAt(q, H - lip, y.belt, -0.0025); const r = at(FLARE, d, 1) * (1 - 0.1 * smooth(0, 0.12, d)) - 0.004; return [Math.sin(q) * r, y.belt - d, Math.cos(q) * r * lerp(0.76, 0.95, smooth(0, 0.16, d))]; })), { bone: B.hips, wrap: true, about: (p) => [2 * p[0], p[1], 2 * p[2]], rough: 0.85, color: (_i, j) => mulc(lining, lerp(0.42, 0.8, j / (ld.length - 1))) });
 }
 /** the ruby satin skirt of the wardrobe's top set (2026-12-22): the lace one's pleats and cloth, plainer and shorter, a gold line over its hem */
 function pleated(M: MeshBuild, y: LunaFit, lod: Lod) {
@@ -82,7 +82,7 @@ function pleated(M: MeshBuild, y: LunaFit, lod: Lod) {
   const valley = (q: number) => { const w = (q / TAU) * PLEATS, f = w - Math.floor(w); return 1 - Math.pow(Math.abs(Math.sin(Math.PI * f)), 0.5); };
   put(M, F, Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * TAU; return ds.map((d) => skirtAt(q, d, y.belt, 0.001)); }), { bone: B.hips, wrap: true, about: AX, soft: 0.25, rough: 0.42,
     color: (i, j) => mulc(lod < 2 && j === ds.length - 2 ? gold : ruby, 1 - 0.42 * valley((i / n) * TAU) * smooth(0, 0.05, ds[j])) });
-  inside(M, y, lod, hem, mulc(ruby, 0.8), true);
+  inside(M, y, lod, hem, mulc(ruby, 0.8), 0.001);
 }
 function skirt(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones) {
   const lining = rgb(t.lining), H = y.belt - y.hem, per = [8, 4, 2][lod], n = PLEATS * per, band = 0.043, body = H - band;
@@ -96,8 +96,9 @@ function skirt(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones) {
   const rows = scal ? [0, 0.12, 0.55, 1] : [0, 1], bg = Array.from({ length: bn + 1 }, (_, i) => { const q = (i / bn) * TAU, u = scal ? 2 * ((i / sp) % 1) - 1 : 0, end = scal ? foot(i % sp === 0 ? 1 : u) : 0.1; return rows.map((r): V3 => skirtAt(q, body + band * (1 - end) * r, y.belt, r === 0 ? 0.0006 : 0.0016)); });
   const uvAt = (i: number, j: number): [number, number] => { const u = scal ? 2 * ((i / sp) % 1) - 1 : 0, end = scal ? foot(i % sp === 0 ? 1 : u) : 0.1; return [KIND.border + (scal ? i / sp / 4 : (i / bn) * 18), (1 - end) * rows[j] + 0.004]; };
   put(M, F, bg, { bone: B.hips, wrap: true, about: AX, rough: 0.72, uvij: uvAt, color: (i, j) => mulc(lining, shadeAt((i / bn) * TAU, H) * (j === 0 ? 0.86 : 1)) });
-  // its inside: the nude lining, seen when she sits and when it swings
-  inside(M, y, lod, H, lining);
+  // its inside: the nude lining, seen when she sits and when it swings; the scallops hang below it, so close up they have a back too
+  if (lod === 0) put(M, F, bg.map((_, i) => [0.1, 0.55, 1].map((r): V3 => { const q = (i / bn) * TAU, u = 2 * ((i / sp) % 1) - 1; return skirtAt(q, body + band * (1 - foot(i % sp === 0 ? 1 : u)) * r, y.belt, 0.0004); })), { bone: B.hips, wrap: true, about: (p) => [2 * p[0], p[1], 2 * p[2]], rough: 0.8, uvij: (i, j) => [uvAt(i, 0)[0], uvAt(i, 3)[1] * [0.1, 0.55, 1][j]], color: () => mulc(lining, 0.8) });
+  inside(M, y, lod, H, lining, lod ? 0 : band - 0.008);
 }
 
 // ------------------------------------------------------------------------------------------------ the limbs

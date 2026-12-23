@@ -29,10 +29,7 @@ import type { Selection } from '../../ultra/wardrobe/outfits';
 import { sleeveTrims, type Trim } from '../../ultra/wardrobe/sleeves';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
-import { laced } from './luna';
-import { put, rgb, mulc } from './luna-head';
-import { TONES } from './luna-body';
-import { lunaWears } from './luna-outfit';
+import { laced, lunaWears, mulc, put, rgb, TONES } from './luna-cloth';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */

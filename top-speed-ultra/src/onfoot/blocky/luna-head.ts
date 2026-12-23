@@ -7,29 +7,12 @@
 //   the daisies nine petals and a gold middle: one over each ear, three in the front lengths
 import * as THREE from 'three';
 import { MeshBuild, V3 } from './geo';
-import { surf, rowAt as at, ease as smooth, between as lerp } from './sculpt';
+import { rgb, mixc, mulc, clamp, put, type Lod, type Frame } from './luna-cloth';
+import { rowAt as at, ease as smooth, between as lerp } from './sculpt';
 import { faceUV, inEye, inMouth, inNose, EYE, EX, linerTop, WING, LIPS, KIND, PLAIN_UV } from './luna-paint';
 
-export type Lod = 0 | 1 | 2;
-export type RGB = [number, number, number];
-export const rgb = (h: number): RGB => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-export const mixc = (a: RGB, b: RGB, f: number): RGB => [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
-export const mulc = (a: RGB, k: number): RGB => [a[0] * k, a[1] * k, a[2] * k];
-export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export { rgb, mixc, mulc, clamp, put, type Lod, type RGB, type Frame, type SurfO } from './luna-cloth';
 const G = (v: number, s: number) => Math.exp(-((v / s) ** 2));
-/** the frame the picture's pixels sit in: the chin's height (m) and the size of one (m) */
-export interface Frame { base: number; u: number }
-export type SurfO = Parameters<typeof surf>[3] & { /** how much light goes through (skin 1) */ soft?: number; /** the paint by a point's place in the grid */ uvij?: (i: number, j: number, p: V3) => [number, number]; /** a place it faces away from (or a direction it faces, `faces`): which side is out is worked out from it */ about?: V3 | ((p: V3) => V3); faces?: V3 };
-/** a surface; `soft` for skin; plainly coloured unless its paint is given */
-export function put(M: MeshBuild, f: Frame, P: V3[][], o: SurfO) {
-  if (o.about || o.faces) {
-    let s = 0; for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < P[0].length - 1; j++) { const a = P[i][j], b = P[i + 1][j], c = P[i + 1][j + 1], d = P[i][j + 1], e = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], g = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], q = typeof o.about === 'function' ? o.about(a) : o.about, n = o.faces ?? [a[0] - q![0], a[1] - q![1], a[2] - q![2]]; s += (e[1] * g[2] - e[2] * g[1]) * n[0] + (e[2] * g[0] - e[0] * g[2]) * n[1] + (e[0] * g[1] - e[1] * g[0]) * n[2]; }
-    o = { ...o, flip: s < 0 };
-  }
-  const v0 = M.verts; let I = 0, J = 0; const own = o.uvij, by = own ? (p: V3) => own(I, J, p) : null;
-  // (the emitter asks for a point's colour, then for its paint: the place is kept between the two)
-  surf(M, f, P, by ? { ...o, uv: () => by, color: (i, j, p) => { I = i; J = j; return o.color(i, j, p); } } : o.uv ? o : { ...o }); if (o.soft) for (let v = v0; v < M.verts; v++) M.lod[v * 2 + 1] = o.soft; return v0;
-}
 
 // ------------------------------------------------------------------------------------------------ the face
 /** the mask's rings: y; half its width; how far forward its front is */
