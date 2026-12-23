@@ -276,6 +276,8 @@ export const SHEET_COUNTS = { brow: BROWS.length, eyes: EYE_LIST.length, mouth: 
 
 let sheet: THREE.CanvasTexture | null = null;
 /** the shared sheet (made once, on first use); null where there is no canvas (a build worker: geometry only) */
+/** the sheet if a body has asked for it yet (lot-warmup.ts sends it ahead) */
+export const guestSheetMade = () => sheet;
 export function guestSheet(): THREE.CanvasTexture | null {
   if (sheet) return sheet;
   if (typeof document === 'undefined') return null;

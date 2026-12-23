@@ -3,6 +3,7 @@ import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectCom
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { guestSheetMade } from '../blocky/guest-faces';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 
 // A hidden walking canvas still owns colour, depth and compositor surfaces.
@@ -67,17 +68,21 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   // 90 of the 200 ms of the first walking frame at V&V on Ultra. The largest first, up to SHEETS bytes: the parked drive
   // is about 218 MB there and the walk's own peak 286, so with them the parked drive stays under that peak
   // (tests/venue-step-memory.mjs). Data textures cost a fifth of a millisecond and wait for the walk, as before.
-  let sheets: THREE.Texture[] | null = null;
+  // Only while parked (step's `held`): one of 37 ms in the middle of the head turn would be seen. Not the live screens
+  // (userData.live): their first walking frame draws them over and sends them again.
+  const queued = new Set(queue);
+  let sheets: THREE.Texture[] | null = null, parked = false;
   const nextSheet = () => {
     if (!sheets) {
       const found = new Map<THREE.Texture, number>();
+      const add = (t: THREE.Texture | null) => {
+        if (!t?.isTexture || queued.has(t) || t.userData.live || t.version < 1 || typeof HTMLCanvasElement === 'undefined' || !(t.image instanceof HTMLCanvasElement)) return;
+        found.set(t, t.image.width * t.image.height * 4 * (t.generateMipmaps ? 4 / 3 : 1));
+      };
+      add(guestSheetMade());   // (it is only in the bodies' shader hook, on no material)
       scene.traverseVisible((o) => {
         const m = (o as THREE.Mesh).material;
-        for (const mt of m ? (Array.isArray(m) ? m : [m]) : []) for (const v of Object.values(mt)) {
-          const t = v as THREE.Texture | null;
-          if (!t?.isTexture || queue.has(t) || !(t.image instanceof HTMLCanvasElement) || t.version < 1) continue;
-          found.set(t, t.image.width * t.image.height * 4 * (t.generateMipmaps ? 4 / 3 : 1));
-        }
+        for (const mt of m ? (Array.isArray(m) ? m : [m]) : []) for (const v of Object.values(mt)) add(v as THREE.Texture | null);
       });
       let left = SHEETS;
       sheets = [...found].sort((a, b) => b[1] - a[1]).filter(([, bytes]) => bytes <= left && (left -= bytes, true)).map(([t]) => t).reverse();
@@ -137,13 +142,13 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       catch (error) { queue.clear(); console.warn('Lot upload deferred to first draw', error); }
       return true;
     }
-    const sheet = nextSheet();
-    if (sheet) {
-      try { renderer.initTexture(sheet); }
-      catch (error) { sheets = []; console.warn('Lot upload deferred to first draw', error); }
-      return true;
-    }
-    return false;
+    if (!parked) return false;
+    try {
+      const sheet = nextSheet();
+      if (!sheet) return false;
+      renderer.initTexture(sheet);
+    } catch (error) { sheets = []; console.warn('Lot upload deferred to first draw', error); }
+    return true;
   };
   return {
     /** budget: ms of work this tick (more while the parked view holds still). One stage at least, more while they fit.
@@ -151,7 +156,8 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
      *  on the suite's software GPU, four went to one-a-tick stages, and the first walking frame was left with every
      *  first-use read (45 programs at Lot 57 with the opening door, 27 before it). At 60 frames a second a quarter is
      *  4 ms, so there it is the budget as before. */
-    step(budget = 4) {
+    step(budget = 4, held = false) {
+      parked = held;
       if (renderer.getContext().isContextLost()) return;
       const t0 = performance.now();
       if (lastStep) budget = Math.max(budget, Math.min(40, (t0 - lastStep) / 4));
