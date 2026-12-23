@@ -16,7 +16,8 @@ Results: top of `PROJECT_OC_PROGRESS.md`. Pictures: `control/onfoot/schefller-in
 without a hitch, on the preset the owner uses; if it hitches, take the first draw outside apart next; (2) on Ultra, ten minutes in and out of the building and on the roof
 without the graphics being lost: the model says 364 MB there against 340 on the street, and phone-budget does not go inside; (3) the pools at sunset and the lift's buttons under a thumb.
 Known and left: the sunset sky is peach, not pink (shared sky); Low's sunset paving is warm; `core.ts` line 193 may show a thin gap at the lift cab's skirting.
-When joining: shared hooks are in `src/game/profile.ts`, `src/ultra/Rewards.tsx`, `src/ultra/wallet.ts`; rebuild and run `tests/schefller.mjs` plan and rooms HD again.
+When joining: shared files changed are `src/onfoot/main.ts`, `lot57/{crowdview,look,player,walkgrid}.ts`, `src/game/profile.ts`, `src/ultra/{Rewards,Rarity}.tsx`,
+`src/ultra/{rules,wallet}.ts` and the server's `_shared/{rules,ultra}.ts` (redeploy the Supabase functions with it: the key is in the shared item list); rebuild and run `tests/schefller.mjs` plan and rooms HD again.
 
 ## The update after v98 · `claude/v99-2026-12-22` (2026-12-22, 4:18 PM PT)
 
