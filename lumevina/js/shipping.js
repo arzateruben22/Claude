@@ -41,7 +41,7 @@
       fits: "one plastic bottle or tube" },
     small: { name: "Small box", size: "6 × 6 × 4 in", dims: [6, 6, 4], tare: 4, supplies: 1.1,
       fits: "two or three items, or anything glass, with a pump or a dropper" },
-    medium: { name: "Medium box", size: "10 × 8 × 4 in", dims: [10, 8, 4], tare: 7, supplies: 1.5,
+    medium: { name: "Medium box", size: "8 × 8 × 6 in", dims: [8, 8, 6], tare: 7, supplies: 1.5,
       fits: "sets, kits, and four items or more" }
   };
 
@@ -100,14 +100,15 @@
   /* Priority Mail Cubic, priced by size not weight (up to 20 lb). The small
      box and the mailer are the smallest size (0.1); zones 1 and 8 are
      published 2026 prices, the zones between are estimates. The medium box
-     is the next size up, about a fifth more. */
+     (8 × 8 × 6, 0.22 cu ft) is the 0.3 size, two steps up: about two fifths more,
+     an estimate. */
   var CUBIC = [0, 8.39, 8.39, 8.73, 9.48, 10.40, 11.33, 12.17, 14.36];
 
   var r2 = function (n) { return Math.round(n * 100) / 100; };
 
   var estimate = function (rec) {
     var p = PACKS[rec.pack] || PACKS.mailer, z = zone(rec.address && rec.address.zip);
-    var cubic = CUBIC[z] * (rec.pack === "medium" ? 1.2 : 1);
+    var cubic = CUBIC[z] * (rec.pack === "medium" ? 1.4 : 1);
     var under1 = (rec.oz || 0) < 16;
     var postage = under1 ? Math.min(GROUND[z], cubic) : cubic;
     var service = under1 && GROUND[z] <= cubic ? "USPS Ground Advantage" : "Priority Mail Cubic";

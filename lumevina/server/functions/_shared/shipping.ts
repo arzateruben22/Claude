@@ -22,7 +22,7 @@ const CATEGORY_OZ: Record<string, number> = {
 const PACKS: Record<string, { dims: [number, number, number]; tare: number }> = {
   mailer: { dims: [10, 6, 1], tare: 1 },
   small: { dims: [6, 6, 4], tare: 4 },
-  medium: { dims: [10, 8, 4], tare: 7 },
+  medium: { dims: [8, 8, 6], tare: 7 },
 };
 
 export type ShipLine = { qty: number; weight_oz?: number | null; category?: string | null };

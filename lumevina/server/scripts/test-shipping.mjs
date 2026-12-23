@@ -58,6 +58,7 @@ await test("the parcel: one serum in a mailer (3 oz + 1 oz packaging); four item
   assert.deepEqual(S.parcelFor([{ qty: 1, category: "Serums" }]), { pack: "mailer", oz: 4, length: 10, width: 6, height: 1 });
   const big = S.parcelFor([{ qty: 2, category: "Cleansers" }, { qty: 2, category: "Serums" }]);
   assert.equal(big.pack, "medium");
+  assert.deepEqual([big.length, big.width, big.height], [8, 8, 6]);
   assert.equal(big.oz, 9 * 2 + 3 * 2 + 7);
 });
 await test("a product Evelyn has weighed uses its own weight", () => {

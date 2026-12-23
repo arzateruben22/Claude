@@ -36,7 +36,7 @@ The friendly, step-by-step version with a shopping checklist and a cost calculat
 | Bubble wrap | Small roll, 12 in wide | $10 |
 | Zip bags and paper towels | Sandwich size, one per bottle | $5 |
 
-Later: medium boxes (10 × 8 × 4 in) for sets, Lumevina stickers, tissue paper. If the MUNBYN is ever a
+Later: medium boxes (8 × 8 × 6 in) for sets, Lumevina stickers, tissue paper. If the MUNBYN is ever a
 hassle, the Rollo Wireless (about $285) prints over Wi-Fi with AirPrint and needs no driver on a Mac.
 To start for $0, Pirate Ship also prints labels on plain paper from a regular printer.
 
@@ -62,7 +62,7 @@ seam taped.
 |---|---|---|---|
 | Bubble mailer | 6 × 10 in | One plastic bottle or tube | $6.93 to $8.40 (Ground Advantage, under 1 lb) |
 | Small box | 6 × 6 × 4 in | 2–3 items, or glass, pumps, droppers | $6.93–8.39 nearby, up to $14.36 across the country |
-| Medium box | 10 × 8 × 4 in | Sets, kits, 4+ items | About $10 to $17 when full |
+| Medium box | 8 × 8 × 6 in | Sets, kits, 4+ items | About $12 to $20 when full (estimate) |
 
 Packaging and supplies add about $0.40 for a mailer, $1.10 for a small box and $1.50 for a medium one.
 
