@@ -36,7 +36,7 @@ const cells = [];
 // the corner sign (plan.ts SCHEFLLER.blade): SCHEFLLER down each face of a blade that stands out from the wall, so it
 // faces the traffic. Its nine letter cells and its board, for the face a car sees: the east face heading west.
 const blade = (dir) => {
-  const K = { a: 58.75, thick: 0.5, y0: 5.0, y1: 20.2, out: 2.7, w: 1.72, h: 1.2 }, X0 = ORIGIN.x - 56, Z1 = ORIGIN.z - 91;
+  const K = { a: 58.75, thick: 0.5, y0: 5.0, y1: 26.6, out: 3.0, w: 2.3, h: 1.75 }, X0 = ORIGIN.x - 56, Z1 = ORIGIN.z - 91;
   const x = X0 + K.a + (dir === 'west' ? 1 : -1) * (K.thick / 2 + 0.12), cell = (K.y1 - K.y0 - 0.4) / 9, left = (K.out - K.w) / 2, q = [];
   for (let i = 0; i < 9; i++) { const y = K.y1 - 0.2 - (i + 1) * cell + (cell - K.h) / 2; q.push({ x0: x, x1: x, y0: y, y1: y + K.h, z: Z1 + left, zb: Z1 + left + K.w }); }
   q.push({ x0: x, x1: x, y0: K.y0 + 0.2, y1: K.y1 - 0.2, z: Z1 + 0.15, zb: Z1 + K.out - 0.15 });
