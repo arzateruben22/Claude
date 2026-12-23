@@ -13,6 +13,7 @@ export const DROPS = {
     secs: 10,                        // it drives this long,
     end: 1,                          // hands over softly in the last of them,
     more: 1.5,                       // and keeps the wheel at most this much longer while the lane ahead is not clear
+    moveOn: 2.6,                     // s it gives itself to change lanes once more when the one it is in is shut ahead as the time runs out
     coast: 1.8,                      // the car is yours; until you steer, for at most this long, it goes on holding its lane
     free: 4,                         // s with no minimum speed after it, and no unit's meter: the car is yours again
     give: 0.5, giveMore: 1.2,        // touching the brake: the car is yours this soon (straightened first); at most this much later when it is just going round somebody

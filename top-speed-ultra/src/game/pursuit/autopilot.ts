@@ -224,6 +224,8 @@ export class Autopilot {
   private on1: Path | null = null;         // the road the plan in force is drawn on
   private replan(p: CarPhysics, path: Path, T: Traffic, scale: number, vd: number) {
     const n = this.survey(this.plan, p, path, T, scale, vd);
+    // (the lane it would give back is shut a few seconds on: it uses what is left, and a little of the time it may be late, to find a better one)
+    if (this.giving < 0 && this.coast < 0 && this.wish.left < A.moveOn && this.t < A.secs + A.more - 0.9 && this.clearAhead(p, path) < this.wish.left + P.after) this.wish.left = A.moveOn;
     this.wish.at = p.s; this.plan.hands = this.coast < 0;
     const on = this.plan.ready && this.since < 1 && Math.abs(this.plan.at(this.since, this.soon).d - n.d) < 1e-3;      // (still on its line)
     if (!this.plan.plan(n.d, n.vd, n.ad, n.v, this.pull, SPEC.halfL, SPEC.halfW, this.wish, on ? this.since : -1)) this.seen.blind++;
