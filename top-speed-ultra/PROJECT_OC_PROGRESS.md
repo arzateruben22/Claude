@@ -1,5 +1,13 @@
 # Project OC: progress log
 
+## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
+
+Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.
+- Passed: pursuit-loop whole, regression boot and venues 48/48, store, cops-robbers and pursuit 56/57 (AGAIN: the car rolled 2.25 m of 2 on a busy machine;
+  cops-robbers alone 17/17), anaheim-neon, traffic-deadlock, transitions, venue-memory stoppage, cabin-neon, frontage, anaheim-people,
+  crowd-variety, vv-title, both three-file pages, store:check, pursuit-gems, getout-doors GT Ultra at both venues (13 to 173 ms of 250).
+- Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 12:25 PM PT: v108 LIVE (traffic cars and people close up)
 
 Main 1798057506-8331, V&V 1798057509-9169; game.js and parts.js match the build by hash. Built from d2d4d8399.
