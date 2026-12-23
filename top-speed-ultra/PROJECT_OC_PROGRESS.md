@@ -136,7 +136,7 @@ fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 
   the Tempesta's chance on a fresh case goes from 3% to 2.25%; its case-4 guarantee is unchanged. The OC Vespera still needs Aurora and Black Crown only.
 - A case already held keeps its old items and odds. The Rewards screen now prints a new case's own table beside it.
 - Review (one): eight findings. Fixed in the one repair round: the new-case table misled near a guarantee, the Muse coat and skirt clipped, hems poked through skirts,
-  the cape opened at the back, Pier Club's sleeve edges at the wheel, the far Muse skirt, the Vespera wording. Not checked: High Tide's cape through a chair back when seated in a venue.
+  the cape opened at the back, Pier Club's sleeve edges at the wheel, the far Muse skirt, the Vespera wording.
 - Passed on the build joined with v98 (`79292e33`), 3:59 PM PT: `tsc`; `wardrobe` (25,668 combinations, 300 meshes, most triangles 68,184/13,988/2,189 against 90,000/14,000/2,500);
   `wardrobe-show`, `-menu`, `-wallet`, `-stage --live`; `ultra-ledger` 26, `-sim`, `-rarity`, `-rewards`; `tempesta-cases`, `tempesta-server`, `cases-13`,
   `showcase-core`, `showcase-inventory`; `chad-look` 23, `kate-look`; regression `cast,cast-pack` 21/21, `store` 19/19; `economy` 9/9, `phone` 50/50.
@@ -144,6 +144,11 @@ fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 
 - Already failing before this change: `ultra-storeflow` (its build has no loader for `.glb`). `ultra-garage` passes once joined with v98.
 - `phone-budget`: JS heap 176.6 MB in a Pursuit (176.2 before the four outfits and v98), GPU model 93.5 MB. `dist/artifact.html` 16,242,177 bytes (limit 16.78 million).
 - Not run: the full suite, `transitions`, a real iPhone.
+
+**High Tide's cape on a seat, 2026-12-22 (on v99).** The cape went through chair backs and seat edges at Diamond Boulevard and Vega & Vinnie's. When its
+wearer sits it now gathers in against the back and ends at the seat (`uSeat` in `cloth.ts`). Looked at on every kind of seat at both venues, Retro and High,
+Classic and Muse (`seated-cape.jpg`: before, then after). Passed: `tsc`, `wardrobe` (new check), `wardrobe-show --part=wardrobe`, `wardrobe-stage --live`, regression
+`cast,cast-pack` 21/21. `dist/artifact.html` 16,242,999 bytes. The other groups were not run again.
 
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 

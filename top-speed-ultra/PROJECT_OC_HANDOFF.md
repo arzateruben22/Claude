@@ -10,7 +10,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 Branch `claude/better-clothes-2026-12-22`, from v97. Brief `owner-refs/briefs/better-clothes-2026-12-22.md` on `claude/pursuit-one`; pictures and checks in
 `control/onfoot/better-clothes-2026-12-22/` and the PROGRESS entry of the same time. Done: the six sets, the wheel, the Wardrobe, the case reveal, one review, one repair.
 Also done after the owner's yes: Orange Grove, Pier Club, Santa Ana and High Tide in the game, both fits (Muse for the women only), one review, one repair (PROGRESS, same entry; pictures `control/onfoot/new-outfits-2026-12-22/`).
-Left: merge and release (the joining chat; redeploy the Supabase functions with it, the item list is shared); a look at High Tide's cape on a seated player in a venue; a real iPhone.
+Left: merge and release (the joining chat; redeploy the Supabase functions with it, the item list is shared); a real iPhone.
 
 
 

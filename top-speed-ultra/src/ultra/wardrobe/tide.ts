@@ -5,7 +5,7 @@ import type * as T from 'three';
 import type { Layout } from '../../onfoot/blocky/figure';
 import type { MeshBuild, V3 } from '../../onfoot/blocky/geo';
 import { B } from '../../onfoot/people/body';
-import { FAB } from './cloth';
+import { CAPE, FAB } from './cloth';
 import { col, Kit, mixN, step, type P2, type Side } from './parts';
 import { both, disc, front, pearl } from './shared';
 import { shoe } from './crown';
@@ -64,14 +64,18 @@ export function tideShoes(k: Kit) {
     k.box(b.foot, [sd * y.legX, y.soleH + 0.013 * H, q.toe - 0.013 * H], [q.w + 0.006, 0.028 * H, 0.03 * H], GOLD, FAB.metal, { r: 0.012 }); k.box(b.foot, [sd * y.legX, y.soleH * 0.6, q.zc + 0.004], [q.w + 0.014, 0.005 * H, y.footLen + 0.014], AQUA, FAB.glow, { seg: 0 }); });
 }
 
+/** the cape's rest measures, for a seated wearer (cloth.ts) */
+export const capeOf = (y: Layout, top?: string) => top === 'high_tide_coat' || top === 'muse_high_tide_jacket'
+  ? { top: 0.775 * y.H, long: (0.775 - (top === 'high_tide_coat' ? 0.085 : 0.045)) * y.H, back: -(y.td / 2 + 0.02 * y.H) } : undefined;
+
 /** the cape: deep water at the shoulders, bright surf at the hem, slow lines of light across it */
 function cape(k: Kit, muse: boolean) {
   const { H, y, fz, near, far } = k, zb = Math.max(fz, y.armD / 2) + 0.012 * H, end = muse ? 0.045 : 0.085, C0 = col(DEEP), C1 = col(0x159099), C2 = col(0x9af5e6);
   const at = (sd: Side, off = 0) => (u: number, v: number): V3 => { const w = mixN(0.155, muse ? 0.27 : 0.25, Math.pow(v, 0.8)), fold = Math.sin(u * 17 + 0.6) * 0.013 * (0.25 + v), yy = mixN(0.775, end + 0.03 * (1 - u) + 0.01 * v * Math.sin(u * 12), v); return [sd * (1 - u) * w * H, yy * H, -(zb + (0.012 + (muse ? 0.03 * step(0.15, 0.4, v) : 0) + 0.1 * v * v * (0.35 + 0.65 * u) + fold + off) * H)]; };
   k.sides((sd) => {
-    k.drape(sd, at(sd), near ? 26 : far ? 4 : 11, near ? 22 : far ? 4 : 9, (u, v) => { const c = v < 0.6 ? C0.clone().lerp(C1, v / 0.6) : C1.clone().lerp(C2, (v - 0.6) / 0.4); return c.multiplyScalar(0.9 + 0.22 * Math.sin(u * 17 + 0.6)); }, FAB.tide, { lining: muse ? 0xd9f3ee : PEARL, follow: 0.12, seam: true, sway: (_u, v) => v * v, band: far ? undefined : [0.955, 0.995, PEARL, FAB.thread] });
+    k.drape(sd, at(sd), near ? 26 : far ? 4 : 11, near ? 22 : far ? 4 : 9, (u, v) => { const c = v < 0.6 ? C0.clone().lerp(C1, v / 0.6) : C1.clone().lerp(C2, (v - 0.6) / 0.4); return c.multiplyScalar(0.9 + 0.22 * Math.sin(u * 17 + 0.6)); }, FAB.tide, { lining: muse ? 0xd9f3ee : PEARL, follow: 0.12, seam: true, sway: (_u, v) => CAPE + v * v, band: far ? undefined : [0.955, 0.995, PEARL, FAB.thread] });
     if (far) return;
-    for (const [v0, h, c] of [[0.42, 0.009, 0x2fb9bd], [0.55, 0.011, 0x4fd6cf], [0.67, 0.013, 0x7ff0e0], [0.78, 0.015, 0xb8fff2], [0.87, 0.012, 0xe8fffb]] as [number, number, number][]) { const a = at(sd, 0.0035); k.drape(sd, (u, v) => { const d = 1 - u; return a(u, v0 + 0.022 * Math.cos(d * 9 + v0 * 20) - 0.03 * d + (v - 0.5) * h * 1.6); }, near ? 24 : 10, 1, c, FAB.glow, { follow: 0.12, seam: true, sway: () => v0 * v0 }); }
+    for (const [v0, h, c] of [[0.42, 0.009, 0x2fb9bd], [0.55, 0.011, 0x4fd6cf], [0.67, 0.013, 0x7ff0e0], [0.78, 0.015, 0xb8fff2], [0.87, 0.012, 0xe8fffb]] as [number, number, number][]) { const a = at(sd, 0.0035); k.drape(sd, (u, v) => { const d = 1 - u; return a(u, v0 + 0.022 * Math.cos(d * 9 + v0 * 20) - 0.03 * d + (v - 0.5) * h * 1.6); }, near ? 24 : 10, 1, c, FAB.glow, { follow: 0.12, seam: true, sway: () => CAPE + v0 * v0 }); }
     // the collar: gold leaves of surf where the cape hangs from the shoulders
     for (let i = 0; i < 6; i += near ? 1 : 2) k.stone(B.chest, [sd * (0.014 + i * 0.026) * H, 0.772 * H, -(zb + 0.018 * H)], [0, 0.3, -1], 0.009, AQUA, GOLD);
   });

@@ -94,7 +94,9 @@ if ( isFab( 4.0 ) || isFab( 5.0 ) || isFab( 7.0 ) ) {
 }
 `;
 
-export interface ClothUniform { value: THREE.Vector4 }
+export interface ClothUniform { value: THREE.Vector4; /** how far seated (0 to 1), a cape's top, its length and the back it lies on (metres, at rest) */ seat: { value: THREE.Vector4 } }
+/** added to a cape's sway: it gathers in against the back and ends at the seat when its wearer sits, clear of a chair's back */
+export const CAPE = 10;
 /** the hook on the figure's own material (people/lod.ts lodMaterial) */
 export function clothMaterial(m: THREE.MeshStandardMaterial, u: ClothUniform) {
   const before = m.onBeforeCompile;
@@ -102,15 +104,18 @@ export function clothMaterial(m: THREE.MeshStandardMaterial, u: ClothUniform) {
   m.defines = { ...(m.defines ?? {}), CLOTH: '' }; m.userData.cloth = '-cloth';
   m.onBeforeCompile = (sh, r) => {
     before.call(m, sh, r);
-    sh.uniforms.uCloth = u;
+    sh.uniforms.uCloth = u; sh.uniforms.uSeat = u.seat;
     // (Retro runs this same patch over the toon shader, and turns down one that so much as names the physical shader's own
     // values, style.ts hookFits: the finish goes only where there is a roughness to set)
     const pbr = sh.fragmentShader.includes('<roughnessmap_fragment>');
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aCloth; varying vec3 vRest; varying vec3 vRestN; flat varying float vFab; uniform vec4 uCloth;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aCloth; varying vec3 vRest; varying vec3 vRestN; flat varying float vFab; uniform vec4 uCloth; uniform vec4 uSeat;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vFab = aCloth.x; vRest = position; vRestN = normal;
-if ( aCloth.y > 0.0 ) { float cw = aCloth.y * uCloth.w, ct = uCloth.x;
+if ( aCloth.y >= 10.0 && uSeat.x > 0.0 ) { float cv = clamp( ( uSeat.y - position.y ) / uSeat.z, 0.0, 1.0 ), cb = smoothstep( 0.5, 0.74, cv );
+  vec3 cp = vec3( position.x * ( 1.0 - 0.36 * cv ), uSeat.y - cv * uSeat.z * 0.53, mix( position.z, uSeat.w - ( aCloth.x == 13.0 || aCloth.x == 7.0 ? 0.005 : 0.0 ), cb ) );
+  transformed = mix( transformed, cp, uSeat.x ); }
+if ( aCloth.y > 0.0 ) { float cw = ( aCloth.y >= 10.0 ? ( aCloth.y - 10.0 ) * ( 1.0 - uSeat.x ) : aCloth.y ) * uCloth.w, ct = uCloth.x;
   transformed.z += cw * ( 0.02 * sin( ct * 1.7 + position.x * 9.0 ) - 0.11 * uCloth.y * ( 1.0 + 0.25 * sin( ct * 7.0 + position.y * 12.0 ) ) );
   transformed.x += cw * 0.014 * sin( ct * 1.25 + position.y * 7.0 ); transformed.y += cw * 0.035 * uCloth.y; }`);
     sh.fragmentShader = sh.fragmentShader
@@ -127,12 +132,13 @@ let calm = false;
 export const calmCloth = (on: boolean) => { calm = on; };
 
 /** the clock the moving parts share: how long, how fast the wearer walks, and still when seated or with Reduce Motion */
-export function clothClock(ultra: boolean) {
-  const u: ClothUniform = { value: new THREE.Vector4(0, 0, ultra ? 1 : 0, 1) };
+export function clothClock(ultra: boolean, cape?: { top: number; long: number; back: number }) {
+  const u: ClothUniform = { value: new THREE.Vector4(0, 0, ultra ? 1 : 0, 1), seat: { value: new THREE.Vector4(0, cape?.top ?? 0, cape?.long ?? 1, cape?.back ?? 0) } };
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let x = 0, z = 0, met = false;
   if (still) u.value.set(0, 0, 0, 0);
-  return { u, tick(dt: number, at: THREE.Vector3, seated: number) {
+  return { u, tick(dt: number, at: THREE.Vector3, seated: number, sitting = seated) {
+    if (cape) { const s = Math.min(1, Math.max(0, sitting)); u.seat.value.x = s * s * (3 - 2 * s); }
     if (still || !(dt > 0)) return;
     if (calm) { u.value.set(u.value.x, 0, 0, 0); met = false; return; }
     u.value.z = ultra ? 1 : 0;
