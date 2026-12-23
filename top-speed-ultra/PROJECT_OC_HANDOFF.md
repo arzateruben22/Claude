@@ -31,6 +31,11 @@ The owner's words and picture: `owner-refs/images/race-start-2026-12-23/`. Resul
 
 On v109. What it does and its test: `PROJECT_OC_PROGRESS.md`. Not in any public or app build. Not run: a real iPhone.
 
+## Rewards pages redesign: built and tested, ready to review and merge · December 23, 2026 · `claude/rewards-look-2026-12-23`
+
+Pass, Cases, Wallet, Tonight and Projects with icons, medals and a clear order; two reviews repaired. Before and now: `control/ui/rewards-look-2026-12-23/sheet.jpg`. Results and pictures: `PROJECT_OC_PROGRESS.md`. Left: the owner's OK, then the merge.
+Separate and older: ultra-storeflow and ultra-preview need a `.glb` loader in their esbuild settings; ultra-finish fails on "rossini-gt restore".
+
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.

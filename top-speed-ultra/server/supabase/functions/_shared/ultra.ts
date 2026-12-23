@@ -91,7 +91,7 @@ async function load(user:string):Promise<Account>{
 }
 // The Tempesta moved to After Hours Cases on 2026-12-21. An account the server already knew had it (its cloud save as
 // stored when migration 0006 ran: ultra_tempesta_legacy; saves written later never add to that list) keeps it in the
-// wallet, with its counter ended, before any case opens: a case never hands it over as the guaranteed item, and a
+// wallet, before any case opens: a case never hands it over again, and a
 // later Epic converts like any owned item (review 2026-12-21, M1). Once written, the grant is in the ledger for good.
 async function keepTempesta(a:Account):Promise<Account>{
   if(a.ledger.owned.includes(TEMPESTA.item))return a;

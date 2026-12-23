@@ -27,9 +27,9 @@ their listed amounts. Never convert gems to driving credits, power or better odd
 | `com.topspeedoc.ultra.club` | Auto-Renewable Subscription | OC Ultra Club, one month, one subscription group | $4.99/month |
 
 The pass grants permanent rewards for that named season and has its own SKU. Never reuse it for another season.
-All purchases require 13+ and guardian approval for minors. Paid cases, including the Starter, require 18+ and
-are off in Belgium. Show actual next-case odds, both counters, maximum cost to the next guarantee, cash value
-and the direct price before a case purchase or open. No Family Sharing or promotional pricing is configured.
+All purchases require 13+ and guardian approval for minors. Paid cases, including the Starter, require 13+ with a
+guardian's yes under 18, are US only and off in Belgium. Show actual next-case odds for each tier and item, that no number of
+cases is sure to bring an item, cash value and the direct price before a case purchase or open. No Family Sharing or promotional pricing is configured.
 
 ## OC Ultra Club consent and cancellation
 

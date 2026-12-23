@@ -4425,7 +4425,7 @@ await group('progression', async (use) => {
       await frames(page, 2).catch(() => {});
     }
   });
-  // (2026-12-21: the Tempesta left the miles ladder: After Hours Cases only, guaranteed by case 4; cash never buys it)
+  // (2026-12-21: the Tempesta left the miles ladder: After Hours Cases only, no guarantee since 2026-12-23; cash never buys it)
   await check('showroom: cars open by miles (50 / 300), not cash; the Tempesta by no miles and no cash; nothing is bought or sold; a car you own stays; then drive the Brio\'s numbers', async () => {
     const r = await game(page, () => {
       const g = window.__game, pb = g.profile, pr = g.progress, gtTop = g.carTop();
@@ -8930,12 +8930,14 @@ await group('store', async (use) => {
     return `${a}; ${b}`;
   });
 
-  // The Tempesta from After Hours Cases (owner, 2026-12-17, the middle route; built 2026-12-21): before every case
-  // purchase and open, the Rewards screens show its exact odds, its counter, the case that guarantees it, the real-money
-  // cost and the most it can take, with a screen-reader sentence; at 1440 × 900 and 390 × 844. On the desktop the
-  // guarantee then fires through the real wallet (counter 3 of 4: the next case is the Tempesta) and the garage gets it.
-  await check('store: the Tempesta disclosure (odds, counter, guarantee by case 4, real-money cost, most it can take) before every case purchase and open, 1440 and 390; the guaranteed open puts it in the garage', async () => {
-    const FR = path.join(ROOT, 'control', 'ui', 'tempesta-cases-2026-12-21');
+  // The Tempesta from After Hours Cases (owner, 2026-12-17; no guarantee since 2026-12-23, "Keep it like crash royale"): before every
+  // case purchase and open, the Rewards screens show its exact odds, the real-money cost and that no number of cases is sure to
+  // bring it, with a screen-reader sentence; at 1440 × 900 and 390 × 844, and nothing on them counts or promises. On the desktop an
+  // old case (issued before, three misses in) then keeps its promise through the real wallet, and the garage gets the car.
+  const NEVER = 'No guarantee: every case rolls the same odds, and no number of cases is sure to bring it. Never sold directly for money, gems or credits.';
+  const PROMISE = /guaranteed|by case \d|at most|most it can take|counter \d|\d ?\/ ?(4|8|24)\b|misses/i;   // what the screens said until then
+  await check('store: the Tempesta disclosure (odds, real-money cost, no guarantee) before every case purchase and open, 1440 and 390; a case issued before 2026-12-23 keeps its promise and puts it in the garage', async () => {
+    const FR = path.join(ROOT, 'control', 'ui', 'cases-fixed-odds-2026-12-23');
     mkdirSync(FR, { recursive: true });
     const POOLJ = { common: ['coastal_plate_frame', 'coastline_tee', 'orange_grove_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber', 'pier_club_jacket', 'rooftop_key'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set', 'high_tide_set'] };   // (a case issued today: The Schefller's Rooftop Key joined the Rare pool on 2026-12-22; an older case rightly shows its own odds and a new case's)
     const seed = (p, ledger) => game(p, ({ ledger }) => {
@@ -8944,7 +8946,7 @@ await group('store', async (use) => {
       localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: [], equipped: {}, history: [], pinned: '', milestones: 0, projects: {}, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [], ...ledger }));
       window.dispatchEvent(new Event('ocu:authority'));
     }, { ledger });
-    const cases = (n) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: POOLJ }));
+    const cases = (n, old = false) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: POOLJ, ...(old ? {} : { odds: [6000, 3000, 900, 100] }) }));
     const openCases = async (p) => {
       await openMore(p); await p.getByRole('button', { name: 'Store', exact: true }).click();
       await p.waitForSelector('.store-panel');
@@ -8956,14 +8958,14 @@ await group('store', async (use) => {
     const shot = (p, name) => p.screenshot({ path: path.join(FR, name), timeout: FRAMES_MS });
     const scrollTo = (p, sel) => p.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), sel);
     const out = [];
-    // ---- 390 × 844: a fresh counter, one earned case in stock, no gems
+    // ---- 390 × 844: one earned case in stock, no gems; the ledger still holds the old counters, one step from every old promise
     const ph = await open({ phone: true });
     try {
       const p = ph.page;
-      // the menu's car row and the garage card before any case: the Tempesta's cases line and counter
+      // the menu's car row and the garage card before any case: the Tempesta's cases line and chance
       await p.waitForSelector('.mp-car[data-car="rossini-corsa"]');
       const row = await p.locator('.mp-car[data-car="rossini-corsa"]').evaluate((b) => ({ chip: b.querySelector('small')?.textContent, label: b.getAttribute('aria-label') }));
-      expect(row.chip === 'Cases · 0/4' && /^Tempesta: locked, From After Hours Cases · Epic · guaranteed by case 4 · your counter 0 \/ 4\. Opens the garage$/.test(row.label), `menu car row: ${JSON.stringify(row)}`);
+      expect(row.chip === 'Cases' && /^Tempesta: locked, From After Hours Cases · Epic · 2\.25% a case, no guarantee\. Opens the garage$/.test(row.label), `menu car row: ${JSON.stringify(row)}`);
       await p.locator('.mp-car[data-car="rossini-corsa"]').scrollIntoViewIfNeeded();
       await shot(p, 'menu-cars-390x844.png');
       await p.locator('.mp-carline').click();
@@ -8973,37 +8975,37 @@ await group('store', async (use) => {
       await p.waitForSelector('.gcell.centred[data-car="rossini-corsa"] [data-gate-text]');
       await scrollTo(p, '.gcell[data-car="rossini-corsa"]');
       const card = await p.evaluate(() => { const c = document.querySelector('.gcell[data-car="rossini-corsa"]'); return { lock: c.querySelector('.car-lock')?.textContent, gate: c.querySelector('[data-gate-text]')?.textContent, em: [...c.querySelectorAll('em')].map((e) => e.textContent).join(' | '), bar: c.querySelector('[data-gate="rossini-corsa"] .pg-bar')?.getAttribute('aria-label'), odds: !!c.querySelector('.gate-odds') }; });
-      expect(card.lock === 'After Hours Cases · Epic' && card.gate === 'From After Hours Cases · Epic · guaranteed by case 4 · your counter 0 / 4' && /free by case 4 through play/.test(card.em) && card.bar === 'Tempesta guarantee counter: 0 of 4 cases' && card.odds, `garage card: ${JSON.stringify(card)}`);
+      expect(card.lock === 'After Hours Cases · Epic' && card.gate === 'From After Hours Cases · Epic · 2.25% a case, no guarantee' && /from After Hours Cases only, earned free or opened with gems/.test(card.em) && card.bar === undefined && card.odds, `garage card: ${JSON.stringify(card)}`);
       await shot(p, 'garage-tempesta-locked-390x844.png');
       await leave(p);
       await p.waitForSelector('.overlay.menu');
-      await seed(p, { cases: cases(1), epicMisses: 0, ultraMisses: 0, tempestaMisses: 0 });
+      await seed(p, { cases: cases(1), epicMisses: 3, ultraMisses: 13, tempestaMisses: 3 });
       await openCases(p);
       const a = await read(p);
-      expect(a.state === 'open' && a.role === 'group' && a.label === 'Tempesta odds and guarantee' && !a.wide, `card: ${JSON.stringify(a)}`);
-      expect(a.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 2.25% on the next case. Counter 0 of 4. Guaranteed by case 4. Most it can take: 4 more cases (1 already in your stock) · 450 gems · ≈$4.50, or one $4.99 gem pack with your balance. Never sold directly for money, gems or credits.', `screen reader: ${a.sr}`);
-      expect(/2\.25% on the next case/.test(a.vis) && /Counter 0 \/ 4 · guaranteed by case 4/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 2\.25%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
+      expect(a.state === 'open' && a.role === 'group' && a.label === 'Tempesta odds' && !a.wide, `card: ${JSON.stringify(a)}`);
+      expect(a.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 2.25% on the next case. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ' + NEVER, `screen reader: ${a.sr}`);
+      expect(/2\.25% on the next case/.test(a.vis) && /GuaranteeNoneYour first case and your fiftieth roll the same odds/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 2\.25%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
       // the menus pass (owner, 2026-12-21, "make the menus more aesthetic") moved the explanations into a collapsed "How it
       // works"; the figures must stay on screen at 390 without opening anything: every tier's odds, the Tempesta's chance,
-      // its counter (text and pips), its most-it-can-take with the cost, and both guarantee counters with their "at most"
+      // what a case costs, that there is no guarantee; and nothing on the page counts toward one or promises one
       const seen = await p.evaluate(() => {
         const on = (e) => !!e && e.checkVisibility() && !e.closest('details:not([open])') && e.getBoundingClientRect().width > 0;
         const txt = (sel) => { const e = document.querySelector(sel); return on(e) ? e.textContent.replace(/\s+/g, ' ') : null; };
-        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), counter: txt('[data-tempesta-counter]'), pips: [...document.querySelectorAll('.ur-pips i')].filter(on).length, most: txt('[data-tempesta-most]'), guarantees: [...document.querySelectorAll('[data-guarantee]')].filter(on).map((e) => e.textContent.replace(/\s+/g, ' ')), closed: [...document.querySelectorAll('.ur-odds details, .ur-tempesta details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
+        return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), cost: txt('[data-tempesta-cost]'), never: txt('[data-tempesta-never]'), plain: txt('[data-no-guarantee]'), old: document.querySelectorAll('[data-old-cases],[data-new-case],[data-tempesta-note]').length, page: document.querySelector('.ur').textContent, closed: [...document.querySelectorAll('.ur-odds details, .ur-tempesta details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
       });
-      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '2.25% on the next case' && seen.counter === 'Counter 0 / 4 · guaranteed by case 4' && seen.pips === 4 && /^Most it can take4 more cases450 gems · ≈\$4\.50/.test(seen.most) && seen.guarantees.length === 2 && /0\/8 misses.*8 more1,200 gems · ≈\$12\.00/.test(seen.guarantees[0]) && /0\/24 misses.*24 more3,600 gems · ≈\$36\.00/.test(seen.guarantees[1]) && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
-      out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, ${seen.counter}, ${seen.pips} pips, "${seen.most}"`);
+      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '2.25% on the next case' && /^One case150 gems≈\$1\.50/.test(seen.cost) && /^GuaranteeNone/.test(seen.never) && /^No guaranteesEvery case rolls the same 60 \/ 30 \/ 9 \/ 1 %, and no number of cases is sure to bring any item\./.test(seen.plain) && seen.old === 0 && !PROMISE.test(seen.page) && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
+      out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, "${seen.cost}", "${seen.never}", "${seen.plain}"`);
       await scrollTo(p, '.ur-tempesta');
       await shot(p, 'cases-odds-390x844.png');
       // the purchase review (no gems: short, and the disclosure still comes first)
       await p.getByRole('button', { name: /^1 case · 150 gems/ }).click();
       await p.waitForSelector('.ur-tempesta');
       const b = await read(p);
-      // the review adds how free play reaches it (the goal and calendar condition, review 2026-12-21 M4; no "driving earns
+      // the review adds where free cases come from (no "driving earns
       // gems" line to a player who can't spend gems on cases, S1) and that it comes once (S7), aloud and on screen
-      const freeLine = 'Free through play: weekly goals 3 and 6 each give a case, so six of the ten weekly goals in each of two Pacific weeks reach case 4 (the soonest is your second week; three to five goals in a week give one case that week). Earned gems can open cases too, at 150 gems each.';
-      const onceLine = 'It comes once: no case after the one that brings it can bring it again, so more than 4 cases never helps toward it.';
-      expect(b.sr === a.sr + ' ' + freeLine + ' ' + onceLine && b.vis.includes(freeLine) && b.vis.includes(onceLine) && !/10 hours|driving earns gems/.test(b.vis) && !b.wide, `purchase review: ${JSON.stringify(b)}`);
+      const freeLine = 'Free cases: weekly goals 3 and 6 each give one, so two a week. Earned gems open cases too, at 150 gems each.';
+      const onceLine = 'It comes once: after that, no case can bring it again.';
+      expect(b.sr === a.sr + ' ' + freeLine + ' ' + onceLine && b.vis.includes(freeLine) && b.vis.includes(onceLine) && !/10 hours|driving earns gems/.test(b.vis) && !PROMISE.test(b.vis) && !b.wide, `purchase review: ${JSON.stringify(b)}`);
       const order = await p.evaluate(() => { const t = document.querySelector('.ur-tempesta'), btn = [...document.querySelectorAll('.ur-scroll button, .ur-scroll p')].find((e) => /Short by|Confirm test purchase|Use gems|Sign in first/.test(e.textContent)); return !!btn && !!(t.compareDocumentPosition(btn) & Node.DOCUMENT_POSITION_FOLLOWING); });
       expect(order, 'the disclosure comes before the purchase answer');
       await scrollTo(p, '.ur-tempesta');
@@ -9018,20 +9020,23 @@ await group('store', async (use) => {
       await shot(p, 'case-open-review-390x844.png');
       out.push(`390: "${a.sr}"`);
     } finally { await ph.ctx.close(); }
-    // ---- 1440 × 900: the counter at 3 of 4, so the next case is the Tempesta; open it for real (its own page, so the group's shared page keeps its fresh garage and ledger)
+    // ---- 1440 × 900: two cases issued before 2026-12-23 and three misses in, so the next is the promised Tempesta; open it for real (its own page, so the group's shared page keeps its fresh garage and ledger)
     const dk = await open({ size: [1440, 900] });
     try {
       const dp = dk.page;
-      await seed(dp, { cases: cases(2), epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
+      const OLDNOTE = 'Your next case keeps the old rules it came with. A case you get now: 2.25%, no guarantee.';
+      await seed(dp, { cases: cases(2, true), epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
       await openCases(dp);
       const d = await read(dp);
-      expect(d.state === 'due' && d.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 100% on the next case: its guarantee. Counter 3 of 4. Guaranteed by case 4. Most it can take: 1 more case (1 already in your stock) · $0.00: your unopened cases reach it. Never sold directly for money, gems or credits.' && !d.wide, `due: ${JSON.stringify(d)}`);
+      expect(d.state === 'due' && d.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 100% on the next case: the old promise it came with. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ' + NEVER.replace('every case', 'every new case') + ' ' + OLDNOTE && !d.wide, `due: ${JSON.stringify(d)}`);
+      const held = await dp.evaluate(() => ({ old: document.querySelector('[data-old-cases]')?.textContent, now: [...document.querySelectorAll('.ur-odds>div>b strong')].map((e) => e.textContent).join(' ') }));
+      expect(held.old === '2 cases you hold came with the old rules and keep them, the old guarantee included when it falls due.' && held.now === '0% 0% 100% 0% 60% 30% 9% 1%', `the old cases: ${JSON.stringify(held)}`);
       await scrollTo(dp, '.ur-tempesta');
       await shot(dp, 'cases-odds-due-1440x900.png');
       await dp.getByRole('button', { name: /^1 case · 150 gems/ }).click();
       await dp.waitForSelector('.ur-tempesta');
       const dr = (await read(dp)).sr;
-      expect(dr.startsWith(d.sr + ' Free through play: ') && dr.endsWith('so more than 1 case never helps toward it.'), `the purchase review repeats the disclosure: ${dr}`);
+      expect(dr === d.sr.replace(OLDNOTE, 'Free cases: weekly goals 3 and 6 each give one, so two a week. Earned gems open cases too, at 150 gems each. It comes once: after that, no case can bring it again. ' + OLDNOTE), `the purchase review repeats the disclosure: ${dr}`);
       await shot(dp, 'case-purchase-review-1440x900.png');
       await dp.getByRole('button', { name: 'Cancel', exact: true }).click();
       await dp.getByRole('button', { name: 'Review open · Free', exact: true }).click();
@@ -9049,7 +9054,7 @@ await group('store', async (use) => {
       await dp.locator('.ur-reveal').getByRole('button', { name: 'Continue', exact: true }).click();
       await dp.waitForSelector('.ur-tempesta[data-tempesta="owned"]');
       const o = await read(dp);
-      expect(/^Tempesta, Epic: in your garage\. It can’t come again as the guaranteed item\. On a case its share goes to the Epic items you don’t own, or 75 Style Credits once you own them all\.$/.test(o.sr) && !o.rows.some((r) => /Tempesta/.test(r)), `owned: ${JSON.stringify(o)}`);
+      expect(/^Tempesta, Epic: in your garage\. No case can bring it again\. On a case its share goes to the Epic items you don’t own, or 75 Style Credits once you own them all\.$/.test(o.sr) && !o.rows.some((r) => /Tempesta/.test(r)), `owned: ${JSON.stringify(o)}`);
       await scrollTo(dp, '.ur-tempesta');
       await shot(dp, 'cases-owned-1440x900.png');
       out.push(`1440: "${d.sr}" → reveal "${rev.h}", garage ${g.veh.join(', ')}`);
@@ -10695,7 +10700,7 @@ async function econMenu(page, tag) {
     await page.waitForSelector('.overlay.menu');
     return `${r.goals.length} goals (${r.goals.slice(0, 3).map((x) => x.split('+')[0].trim()).join(' | ')}), streak "${r.streak}", passports ${r.passports.join(' / ')}`;
   });
-  await check(`economy ${tag}: garage cards show the miles gate ("Unlocks at 300 mi · 87 / 300") with a bar, the Tempesta its cases line and counter; no Buy or Sell; Brio open, Tempesta and Vela E locked`, async () => {
+  await check(`economy ${tag}: garage cards show the miles gate ("Unlocks at 300 mi · 87 / 300") with a bar, the Tempesta its cases line and chance; no Buy or Sell; Brio open, Tempesta and Vela E locked`, async () => {
     await page.locator('.mp-carline').click();
     await page.waitForSelector('.panel.profile .gcell.car');
     const r = await game(page, () => {
@@ -10704,7 +10709,7 @@ async function econMenu(page, tag) {
       return { cards, head: panel.querySelector('[data-garage-cash]').textContent, hasBuy: /Buy ·|Sell/.test(panel.textContent.replace(/Buy · [\d,]+ cash/g, '')), sw: panel.scrollWidth, cw: panel.clientWidth, hyper: document.querySelector('.gcell[data-car="oc-hyper"] [data-pg="hypercar-text"]')?.textContent ?? null };
     });
     const c = r.cards;
-    expect(c['rossini-corsa'].gate === 'From After Hours Cases · Epic · guaranteed by case 4 · your counter 0 / 4' && parseFloat(c['rossini-corsa'].bar) === 0, `Tempesta ${JSON.stringify(c['rossini-corsa'])}`);
+    expect(c['rossini-corsa'].gate === 'From After Hours Cases · Epic · 2.25% a case, no guarantee' && c['rossini-corsa'].bar === null, `Tempesta ${JSON.stringify(c['rossini-corsa'])}`);
     expect(c['vela-e']?.gate === 'Unlocks at 300 mi · 87 / 300', `Vela ${JSON.stringify(c['vela-e'])}`);
     expect(/Drive|Driving it/.test(c['rossini-brio'].btn) && c['rossini-brio'].gate === null && /Locked/.test(c['rossini-corsa'].btn), `Brio "${c['rossini-brio'].btn}", Corsa "${c['rossini-corsa'].btn}"`);
     expect(r.hyper === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && !r.hasBuy, `hypercar card "${r.hyper}", buy/sell text ${r.hasBuy}`);
@@ -10715,7 +10720,7 @@ async function econMenu(page, tag) {
     await ECON_VIEW(page, `econ-hypercar-${tag}.png`);
     await leave(page);
     await page.waitForSelector('.overlay.menu');
-    return `Tempesta "${c['rossini-corsa'].gate}" (bar ${c['rossini-corsa'].bar}), Vela E "${c['vela-e'].gate}", Brio open, hypercar card "${r.hyper}"; header "${r.head.slice(0, 60)}"`;
+    return `Tempesta "${c['rossini-corsa'].gate}" (no bar), Vela E "${c['vela-e'].gate}", Brio open, hypercar card "${r.hyper}"; header "${r.head.slice(0, 60)}"`;
   });
 }
 await group('economy', async (use) => {
@@ -11114,7 +11119,7 @@ await group('economy-phone', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'econ-unlock-390x844.png') });
     const r = await game(page, () => { const c = document.querySelector('.gcell[data-car="vela-e"]'); const b = c.getBoundingClientRect(); const t = document.querySelector('.gcell[data-car="rossini-corsa"] [data-gate-text]')?.textContent ?? null; return { glow: c.classList.contains('unlocked-now'), chip: c.querySelector('.gate .pg-chip')?.textContent ?? null, gate: c.querySelector('[data-gate-text]')?.textContent ?? null, x: b.x, w: b.width, vw: innerWidth, tempesta: t }; });
     expect(r.glow && r.chip === 'Just unlocked' && r.gate === 'Unlocked at 300 mi' && r.x >= 0 && r.x + r.w <= r.vw + 1, JSON.stringify(r));
-    expect(/^From After Hours Cases · Epic · guaranteed by case 4 · your counter \d \/ 4$/.test(r.tempesta ?? ''), `the Tempesta's card: ${r.tempesta}`);
+    expect(/^From After Hours Cases · Epic · 2\.25% a case, no guarantee$/.test(r.tempesta ?? ''), `the Tempesta's card: ${r.tempesta}`);
     expect(/active mi/.test(line) && /Road Points/.test(line), line);
     await leave(page);
     await page.waitForSelector('.overlay.menu');
