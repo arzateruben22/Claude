@@ -17,32 +17,11 @@
 <script defer src="shop.js"></script>
 <script defer src="../core/engine.js"></script>
 <script defer src="../core/core.js"></script>
-<script defer src="../core/kit/gl.js"></script>
-<script defer src="pan.js"></script>
+<script defer src="piping.js"></script>
 <script defer src="bag.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
-<svg class="flat" aria-hidden="true" width="0" height="0"><defs>
-<g id="cuts" fill="none" stroke="#B5742F" stroke-width="2.2"><path d="M21 70Q24 42 35 18M21 70Q32 42 58 15M21 70Q42 46 75 26M21 70Q48 54 84 46M21 70Q52 64 83 66M21 70Q48 74 70 81M21 70Q18 54 18 38"/></g>
-<symbol id="b0" viewBox="0 0 100 100"><circle cx="50" cy="50" r="41" fill="#B5742F"/><circle cx="50" cy="49" r="36" fill="#FBF1DD"/><use href="#cuts"/></symbol>
-<symbol id="b1" viewBox="0 0 100 100"><circle cx="50" cy="50" r="41" fill="#B5742F"/><circle cx="50" cy="49" r="36" fill="#6B3A24"/><use href="#cuts"/></symbol>
-<symbol id="b2" viewBox="0 0 100 100"><circle cx="50" cy="50" r="41" fill="#B5742F"/><circle cx="50" cy="49" r="36" fill="#E06A80"/><use href="#cuts"/></symbol>
-<symbol id="b3" viewBox="0 0 100 100"><path fill="#C48B46" d="M50 84L14 51A21 21 0 0 1 50 26A21 21 0 0 1 86 51Z"/><path fill="none" stroke="#F0CE8A" stroke-width="4" d="M47 74L20 47A14 14 0 0 1 44 34L47 64M53 74L80 47A14 14 0 0 0 56 34L53 64M32 40l9 15M68 40l-9 15"/></symbol>
-<symbol id="b4" viewBox="0 0 100 100"><path fill="#C67C35" d="M18 72Q8 26 50 24Q92 26 82 72Q74 76 72 66Q66 54 50 54Q34 54 28 66Q26 76 18 72Z"/><path stroke="#8A4C1B" stroke-width="2" fill="none" d="M45 54L40 25M55 54L60 25M35 58L23 36M65 58L77 36M29 65L14 54M71 65L86 54"/></symbol>
-<symbol id="b5" viewBox="0 0 100 100"><path fill="#9C5F34" d="M11 46L20 41L24 31L31 36Q50 31 72 36L82 33L84 38L79 43Q82 55 76 62V74H62V65H42V74H29V62L23 57L12 54Z"/></symbol>
-<symbol id="b6" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#B9742F"/><circle cx="50" cy="50" r="26" fill="#EBB945"/></symbol>
-<symbol id="b7" viewBox="0 0 100 100"><path fill="#C08749" d="M7 50Q24 28 50 28Q76 28 93 50Q76 72 50 72Q24 72 7 50Z"/><path fill="#F6E6C4" d="M20 47Q50 32 80 46Q50 56 20 47Z"/></symbol>
-<symbol id="b8" viewBox="0 0 100 100"><rect x="9" y="21" width="82" height="58" rx="26" fill="#DDAF73"/><path stroke="#A8783F" stroke-width="3" d="M14 41H86M14 60H86"/></symbol>
-<symbol id="b9" viewBox="0 0 100 100"><path fill="#A9682C" d="M8 67A42 40 0 0 1 92 67Z"/><path fill="#DB9A4C" d="M19 66A31 29 0 0 1 81 66Z"/><path stroke="#8A4C1B" stroke-width="2.5" d="M50 44v10M38 47l3 9M62 47l-3 9"/></symbol>
-<symbol id="b10" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#F6E4C0"/><path fill="#E08A98" d="M37 12A40 40 0 0 0 37 88Q34 70 39 50Q42 30 37 12Z"/><path fill="#825238" d="M63 12A40 40 0 0 1 63 88Q60 70 65 50Q67 30 63 12Z"/></symbol>
-<symbol id="b11" viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="#A81B22" stroke="#A81B22" stroke-width="4" stroke-dasharray="6 5"/><circle cx="50" cy="50" r="31" fill="#E0A657"/></symbol>
-<symbol id="b12" viewBox="0 0 100 100"><path fill="#C08749" d="M7 50Q24 28 50 28Q76 28 93 50Q76 72 50 72Q24 72 7 50Z"/><path fill="#E9A63C" d="M20 47Q50 30 80 46Q50 59 20 47Z"/><path stroke="#5E7A24" stroke-width="4" d="M30 45l5 3M42 42l2 6M54 41l-3 6M63 46l6-2"/></symbol>
-<symbol id="b13" viewBox="0 0 100 100"><path fill="#FBF6EC" d="M15 16H85V68H15Z"/><path fill="#F0CB82" d="M15 67H85V84H15Z"/><path stroke="#fff" stroke-width="2" d="M15 76H85"/><circle cx="50" cy="42" r="13" fill="#D9B79B"/></symbol>
-<symbol id="b14" viewBox="0 0 100 100"><path fill="#EFC777" d="M11 46L81 78Q86 62 85 60L85 90L82 91L11 59Z"/><path fill="#A9501C" d="M11 46L77 11Q92 45 82 79Z"/></symbol>
-<symbol id="b15" viewBox="0 0 100 100"><path fill="none" stroke="#9A4B2B" stroke-width="5" d="M77 42a8 8 0 1 1 0 15"/><circle cx="46" cy="52" r="32" fill="#7E3A20"/><circle cx="46" cy="46" r="33" fill="#B25C38"/><circle cx="46" cy="46" r="27" fill="#34180D"/></symbol>
-<symbol id="b16" viewBox="0 0 100 100"><path fill="none" stroke="#9A4B2B" stroke-width="5" d="M77 42a8 8 0 1 1 0 15"/><circle cx="46" cy="52" r="32" fill="#7E3A20"/><circle cx="46" cy="46" r="33" fill="#B25C38"/><circle cx="46" cy="46" r="27" fill="#9C6549"/></symbol>
-</defs></svg>
 <a class="skip" href="#tray">Go to your tray</a>
 <div class="floor">
 <div class="shop">
@@ -62,107 +41,90 @@
 <div class="again" id="again" hidden></div>
 <p class="allgone" id="allgone" hidden></p>
 <ul class="shelves" id="shelves">
-<li class="shelf two" id="s-concha-vainilla" data-id="concha-vainilla" style="--r:1">
+<li class="shelf two" id="s-concha-vainilla" data-id="concha-vainilla">
 <div class="tag"><h3>Concha, vanilla</h3><p class="price">$2.25</p></div>
 <div class="what"><p class="desc">Soft sweet roll, sugar shell</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:0;--v:0"><svg viewBox="0 0 100 100"><use href="#b0"/></svg></i><i class="pc" style="--k:0;--v:3"><svg viewBox="0 0 100 100"><use href="#b0"/></svg></i><i class="pc" style="--k:0;--v:1"><svg viewBox="0 0 100 100"><use href="#b0"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k0" style="--v:0"></i><i class="pc k0" style="--v:2"></i><i class="pc k0" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-concha-chocolate" data-id="concha-chocolate" style="--r:1">
+<li class="shelf" id="s-concha-chocolate" data-id="concha-chocolate">
 <div class="tag"><h3>Concha, chocolate</h3><p class="price">$2.25</p></div>
 <div class="what"><p class="desc">The same roll, cocoa shell</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:1;--v:0"><svg viewBox="0 0 100 100"><use href="#b1"/></svg></i><i class="pc" style="--k:1;--v:3"><svg viewBox="0 0 100 100"><use href="#b1"/></svg></i><i class="pc" style="--k:1;--v:1"><svg viewBox="0 0 100 100"><use href="#b1"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k1" style="--v:0"></i><i class="pc k1" style="--v:2"></i><i class="pc k1" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-oreja" data-id="oreja" style="--r:0.92">
+<li class="shelf" id="s-oreja" data-id="oreja">
 <div class="tag"><h3>Oreja</h3><p class="price">$2.75</p></div>
 <div class="what"><p class="desc">Crisp puff pastry, burnt sugar edge</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:3;--v:0"><svg viewBox="0 0 100 100"><use href="#b3"/></svg></i><i class="pc" style="--k:3;--v:3"><svg viewBox="0 0 100 100"><use href="#b3"/></svg></i><i class="pc" style="--k:3;--v:1"><svg viewBox="0 0 100 100"><use href="#b3"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k3" style="--v:0"></i><i class="pc k3" style="--v:2"></i><i class="pc k3" style="--v:1"></i></div>
 </li>
-<li class="shelf two" id="s-cuernito" data-id="cuernito" style="--r:0.76">
+<li class="shelf two" id="s-cuernito" data-id="cuernito">
 <div class="tag"><h3>Cuernito</h3><p class="price">$2.75</p></div>
 <div class="what"><p class="desc">Buttery crescent, a bit sweet</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:4;--v:0"><svg viewBox="0 0 100 100"><use href="#b4"/></svg></i><i class="pc" style="--k:4;--v:3"><svg viewBox="0 0 100 100"><use href="#b4"/></svg></i><i class="pc" style="--k:4;--v:1"><svg viewBox="0 0 100 100"><use href="#b4"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k4" style="--v:0"></i><i class="pc k4" style="--v:2"></i><i class="pc k4" style="--v:1"></i></div>
 </li>
-<li class="shelf two" id="s-puerquito" data-id="puerquito" style="--r:0.74">
+<li class="shelf two" id="s-puerquito" data-id="puerquito">
 <div class="tag"><h3>Puerquito</h3><p class="price">$2.50</p></div>
 <div class="what"><p class="desc">Soft molasses cookie</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:5;--v:0"><svg viewBox="0 0 100 100"><use href="#b5"/></svg></i><i class="pc" style="--k:5;--v:3"><svg viewBox="0 0 100 100"><use href="#b5"/></svg></i><i class="pc" style="--k:5;--v:1"><svg viewBox="0 0 100 100"><use href="#b5"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k5" style="--v:0"></i><i class="pc k5" style="--v:2"></i><i class="pc k5" style="--v:1"></i></div>
 </li>
-<li class="shelf two" id="s-concha-fresa" data-id="concha-fresa" style="--r:1">
+<li class="shelf two" id="s-concha-fresa" data-id="concha-fresa">
 <div class="tag"><h3>Concha, strawberry</h3><p class="price">$2.25</p></div>
 <div class="what"><p class="desc">The same roll, pink shell</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:2;--v:0"><svg viewBox="0 0 100 100"><use href="#b2"/></svg></i><i class="pc" style="--k:2;--v:3"><svg viewBox="0 0 100 100"><use href="#b2"/></svg></i><i class="pc" style="--k:2;--v:1"><svg viewBox="0 0 100 100"><use href="#b2"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k2" style="--v:0"></i><i class="pc k2" style="--v:2"></i><i class="pc k2" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-ojo-de-buey" data-id="ojo-de-buey" style="--r:1">
+<li class="shelf" id="s-ojo-de-buey" data-id="ojo-de-buey">
 <div class="tag"><h3>Ojo de buey</h3><p class="price">$3.25</p></div>
 <div class="what"><p class="desc">Orange cake inside a pastry ring</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:6;--v:0"><svg viewBox="0 0 100 100"><use href="#b6"/></svg></i><i class="pc" style="--k:6;--v:3"><svg viewBox="0 0 100 100"><use href="#b6"/></svg></i><i class="pc" style="--k:6;--v:1"><svg viewBox="0 0 100 100"><use href="#b6"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k6" style="--v:0"></i><i class="pc k6" style="--v:2"></i><i class="pc k6" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-empanada-calabaza" data-id="empanada-calabaza" style="--r:0.6">
+<li class="shelf" id="s-empanada-calabaza" data-id="empanada-calabaza">
 <div class="tag"><h3>Empanada de calabaza</h3><p class="price">$2.95</p></div>
 <div class="what"><p class="desc">Pumpkin turnover with cinnamon</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:9;--v:0"><svg viewBox="0 0 100 100"><use href="#b9"/></svg></i><i class="pc" style="--k:9;--v:3"><svg viewBox="0 0 100 100"><use href="#b9"/></svg></i><i class="pc" style="--k:9;--v:1"><svg viewBox="0 0 100 100"><use href="#b9"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k9" style="--v:0"></i><i class="pc k9" style="--v:2"></i><i class="pc k9" style="--v:1"></i></div>
 </li>
-<li class="shelf two" id="s-polvoron" data-id="polvoron" style="--r:1">
+<li class="shelf two" id="s-polvoron" data-id="polvoron">
 <div class="tag"><h3>Polvorón tricolor</h3><p class="price">$1.95</p></div>
 <div class="what"><p class="desc">Crumbly shortbread in three colors</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:10;--v:0"><svg viewBox="0 0 100 100"><use href="#b10"/></svg></i><i class="pc" style="--k:10;--v:3"><svg viewBox="0 0 100 100"><use href="#b10"/></svg></i><i class="pc" style="--k:10;--v:1"><svg viewBox="0 0 100 100"><use href="#b10"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k10" style="--v:0"></i><i class="pc k10" style="--v:2"></i><i class="pc k10" style="--v:1"></i></div>
 </li>
-<li class="shelf two" id="s-mantecada" data-id="mantecada" style="--r:1">
+<li class="shelf two" id="s-mantecada" data-id="mantecada">
 <div class="tag"><h3>Mantecada</h3><p class="price">$2.25</p></div>
 <div class="what"><p class="desc">Plain cupcake in a red paper</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:11;--v:0"><svg viewBox="0 0 100 100"><use href="#b11"/></svg></i><i class="pc" style="--k:11;--v:3"><svg viewBox="0 0 100 100"><use href="#b11"/></svg></i><i class="pc" style="--k:11;--v:1"><svg viewBox="0 0 100 100"><use href="#b11"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k11" style="--v:0"></i><i class="pc k11" style="--v:2"></i><i class="pc k11" style="--v:1"></i></div>
 </li>
-<li class="shelf two" id="s-bolillo" data-id="bolillo" style="--r:0.62">
+<li class="shelf two" id="s-bolillo" data-id="bolillo">
 <div class="tag"><h3>Bolillo</h3><p class="price">$0.85</p></div>
 <div class="what"><p class="desc">Crusty roll, the one for tortas</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:7;--v:0"><svg viewBox="0 0 100 100"><use href="#b7"/></svg></i><i class="pc" style="--k:7;--v:3"><svg viewBox="0 0 100 100"><use href="#b7"/></svg></i><i class="pc" style="--k:7;--v:1"><svg viewBox="0 0 100 100"><use href="#b7"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k7" style="--v:0"></i><i class="pc k7" style="--v:2"></i><i class="pc k7" style="--v:1"></i></div>
 </li>
-<li class="shelf two" id="s-telera" data-id="telera" style="--r:0.74">
+<li class="shelf two" id="s-telera" data-id="telera">
 <div class="tag"><h3>Telera</h3><p class="price">$0.95</p></div>
 <div class="what"><p class="desc">Soft flat roll</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:8;--v:0"><svg viewBox="0 0 100 100"><use href="#b8"/></svg></i><i class="pc" style="--k:8;--v:3"><svg viewBox="0 0 100 100"><use href="#b8"/></svg></i><i class="pc" style="--k:8;--v:1"><svg viewBox="0 0 100 100"><use href="#b8"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k8" style="--v:0"></i><i class="pc k8" style="--v:2"></i><i class="pc k8" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-bolillo-jalapeno" data-id="bolillo-jalapeno" style="--r:0.62">
+<li class="shelf" id="s-bolillo-jalapeno" data-id="bolillo-jalapeno">
 <div class="tag"><h3>Bolillo with jalapeño and cheese</h3><p class="price">$2.75</p></div>
 <div class="what"><p class="desc">Baked in, a little hot</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:12;--v:0"><svg viewBox="0 0 100 100"><use href="#b12"/></svg></i><i class="pc" style="--k:12;--v:3"><svg viewBox="0 0 100 100"><use href="#b12"/></svg></i><i class="pc" style="--k:12;--v:1"><svg viewBox="0 0 100 100"><use href="#b12"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k12" style="--v:0"></i><i class="pc k12" style="--v:2"></i><i class="pc k12" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-tres-leches-slice" data-id="tres-leches-slice" style="--r:0.94">
+<li class="shelf" id="s-tres-leches-slice" data-id="tres-leches-slice">
 <div class="tag"><h3>Tres leches, a slice</h3><p class="price">$5.50</p></div>
 <div class="what"><p class="desc">Milk-soaked sponge, whipped cream</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:13;--v:0"><svg viewBox="0 0 100 100"><use href="#b13"/></svg></i><i class="pc" style="--k:13;--v:3"><svg viewBox="0 0 100 100"><use href="#b13"/></svg></i><i class="pc" style="--k:13;--v:1"><svg viewBox="0 0 100 100"><use href="#b13"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k13" style="--v:0"></i><i class="pc k13" style="--v:2"></i><i class="pc k13" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-flan-slice" data-id="flan-slice" style="--r:0.94">
+<li class="shelf" id="s-flan-slice" data-id="flan-slice">
 <div class="tag"><h3>Flan, a slice</h3><p class="price">$4.95</p></div>
 <div class="what"><p class="desc">Vanilla, dark caramel</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:14;--v:0"><svg viewBox="0 0 100 100"><use href="#b14"/></svg></i><i class="pc" style="--k:14;--v:3"><svg viewBox="0 0 100 100"><use href="#b14"/></svg></i><i class="pc" style="--k:14;--v:1"><svg viewBox="0 0 100 100"><use href="#b14"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k14" style="--v:0"></i><i class="pc k14" style="--v:2"></i><i class="pc k14" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-cafe-de-olla" data-id="cafe-de-olla" style="--r:0.92">
+<li class="shelf" id="s-cafe-de-olla" data-id="cafe-de-olla">
 <div class="tag"><h3>Café de olla</h3><p class="price">$3.75</p></div>
 <div class="what"><p class="desc">Coffee with cinnamon and piloncillo, 12 oz</p><p class="left"></p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:15;--v:0"><svg viewBox="0 0 100 100"><use href="#b15"/></svg></i><i class="pc" style="--k:15;--v:3"><svg viewBox="0 0 100 100"><use href="#b15"/></svg></i><i class="pc" style="--k:15;--v:1"><svg viewBox="0 0 100 100"><use href="#b15"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k15" style="--v:0"></i><i class="pc k15" style="--v:2"></i><i class="pc k15" style="--v:1"></i></div>
 </li>
-<li class="shelf" id="s-champurrado" data-id="champurrado" style="--r:0.92">
+<li class="shelf" id="s-champurrado" data-id="champurrado">
 <div class="tag"><h3>Champurrado</h3><p class="price">$4.25</p></div>
 <div class="what"><p class="desc">Thick chocolate and corn, 12 oz</p><p class="left">Saturdays and Sundays</p></div>
-<div class="bread" aria-hidden="true"><i class="pc" style="--k:16;--v:0"><svg viewBox="0 0 100 100"><use href="#b16"/></svg></i><i class="pc" style="--k:16;--v:3"><svg viewBox="0 0 100 100"><use href="#b16"/></svg></i><i class="pc" style="--k:16;--v:1"><svg viewBox="0 0 100 100"><use href="#b16"/></svg></i></div>
-<span class="steel"></span>
+<div class="bread" aria-hidden="true"><i class="pc k16" style="--v:0"></i><i class="pc k16" style="--v:2"></i><i class="pc k16" style="--v:1"></i></div>
 </li>
 </ul>
 </section>
@@ -171,11 +133,11 @@
 <h2 id="day-title">Today’s bakes</h2>
 <div class="line" id="line">
 <ol id="bakes">
-<li style="--at:2;--to:5;--wide:3"><div class="pile" aria-hidden="true"><i class="pc" style="--k:0;--v:0"><svg viewBox="0 0 100 100"><use href="#b0"/></svg></i><i class="pc" style="--k:1;--v:3"><svg viewBox="0 0 100 100"><use href="#b1"/></svg></i><i class="pc" style="--k:2;--v:1"><svg viewBox="0 0 100 100"><use href="#b2"/></svg></i><i class="pc" style="--k:7;--v:4"><svg viewBox="0 0 100 100"><use href="#b7"/></svg></i><i class="pc" style="--k:8;--v:2"><svg viewBox="0 0 100 100"><use href="#b8"/></svg></i></div><div class="words"><h3>5:30 AM</h3><p><span>Conchas,</span> <span>bolillos,</span> <span>teleras</span></p></div></li>
-<li style="--at:5;--to:12;--wide:3"><div class="pile" aria-hidden="true"><i class="pc" style="--k:3;--v:0"><svg viewBox="0 0 100 100"><use href="#b3"/></svg></i><i class="pc" style="--k:4;--v:3"><svg viewBox="0 0 100 100"><use href="#b4"/></svg></i><i class="pc" style="--k:5;--v:1"><svg viewBox="0 0 100 100"><use href="#b5"/></svg></i><i class="pc" style="--k:6;--v:4"><svg viewBox="0 0 100 100"><use href="#b6"/></svg></i><i class="pc" style="--k:10;--v:2"><svg viewBox="0 0 100 100"><use href="#b10"/></svg></i><i class="pc" style="--k:11;--v:5"><svg viewBox="0 0 100 100"><use href="#b11"/></svg></i></div><div class="words"><h3>7:00 AM</h3><p><span>Orejas,</span> <span>cuernitos,</span> <span>puerquitos,</span> <span>ojos de buey,</span> <span>polvorones,</span> <span>mantecadas</span></p></div></li>
-<li style="--at:12;--to:21;--wide:3"><div class="pile" aria-hidden="true"><i class="pc" style="--k:0;--v:0"><svg viewBox="0 0 100 100"><use href="#b0"/></svg></i><i class="pc" style="--k:1;--v:3"><svg viewBox="0 0 100 100"><use href="#b1"/></svg></i><i class="pc" style="--k:9;--v:1"><svg viewBox="0 0 100 100"><use href="#b9"/></svg></i><i class="pc" style="--k:7;--v:4"><svg viewBox="0 0 100 100"><use href="#b7"/></svg></i><i class="pc" style="--k:8;--v:2"><svg viewBox="0 0 100 100"><use href="#b8"/></svg></i><i class="pc" style="--k:12;--v:5"><svg viewBox="0 0 100 100"><use href="#b12"/></svg></i></div><div class="words"><h3>10:30 AM</h3><p><span>Conchas,</span> <span>empanadas,</span> <span>bolillos,</span> <span>teleras,</span> <span>jalapeño bolillos</span></p></div></li>
-<li style="--at:21;--to:22;--wide:2"><div class="pile" aria-hidden="true"><i class="pc" style="--k:0;--v:0"><svg viewBox="0 0 100 100"><use href="#b0"/></svg></i><i class="pc" style="--k:1;--v:3"><svg viewBox="0 0 100 100"><use href="#b1"/></svg></i><i class="pc" style="--k:2;--v:1"><svg viewBox="0 0 100 100"><use href="#b2"/></svg></i><i class="pc" style="--k:7;--v:4"><svg viewBox="0 0 100 100"><use href="#b7"/></svg></i></div><div class="words"><h3>3:00 PM</h3><p><span>Conchas,</span> <span>bolillos</span></p></div></li>
-<li style="--at:22;--to:31;--wide:1"><div class="pile" aria-hidden="true"><i class="pc" style="--k:3;--v:0"><svg viewBox="0 0 100 100"><use href="#b3"/></svg></i></div><div class="words"><h3>3:30 PM</h3><p><span>Orejas</span></p></div></li>
+<li style="--at:2;--to:5;--wide:3"><div class="pile" aria-hidden="true"><i class="pc k0" style="--v:0"></i><i class="pc k1" style="--v:2"></i><i class="pc k2" style="--v:1"></i><i class="pc k7" style="--v:3"></i><i class="pc k8" style="--v:1"></i></div><div class="words"><h3>5:30 AM</h3><p><span>Conchas,</span> <span>bolillos,</span> <span>teleras</span></p></div></li>
+<li style="--at:5;--to:12;--wide:3"><div class="pile" aria-hidden="true"><i class="pc k3" style="--v:0"></i><i class="pc k4" style="--v:2"></i><i class="pc k5" style="--v:1"></i><i class="pc k6" style="--v:3"></i><i class="pc k10" style="--v:1"></i><i class="pc k11" style="--v:0"></i></div><div class="words"><h3>7:00 AM</h3><p><span>Orejas,</span> <span>cuernitos,</span> <span>puerquitos,</span> <span>ojos de buey,</span> <span>polvorones,</span> <span>mantecadas</span></p></div></li>
+<li style="--at:12;--to:21;--wide:3"><div class="pile" aria-hidden="true"><i class="pc k0" style="--v:0"></i><i class="pc k1" style="--v:2"></i><i class="pc k9" style="--v:1"></i><i class="pc k7" style="--v:3"></i><i class="pc k8" style="--v:1"></i><i class="pc k12" style="--v:0"></i></div><div class="words"><h3>10:30 AM</h3><p><span>Conchas,</span> <span>empanadas,</span> <span>bolillos,</span> <span>teleras,</span> <span>jalapeño bolillos</span></p></div></li>
+<li style="--at:21;--to:22;--wide:2"><div class="pile" aria-hidden="true"><i class="pc k0" style="--v:0"></i><i class="pc k1" style="--v:2"></i><i class="pc k2" style="--v:1"></i><i class="pc k7" style="--v:3"></i></div><div class="words"><h3>3:00 PM</h3><p><span>Conchas,</span> <span>bolillos</span></p></div></li>
+<li style="--at:22;--to:31;--wide:1"><div class="pile" aria-hidden="true"><i class="pc k3" style="--v:0"></i></div><div class="words"><h3>3:30 PM</h3><p><span>Orejas</span></p></div></li>
 </ol>
 <span class="bar" aria-hidden="true"></span>
 <div class="ruler" aria-hidden="true"><span class="hour" style="--at:1">5 AM</span><span class="hour" style="--at:3">6 AM</span><span class="hour" style="--at:5"></span><span class="hour" style="--at:7"></span><span class="hour" style="--at:9">9 AM</span><span class="hour" style="--at:11"></span><span class="hour" style="--at:13"></span><span class="hour" style="--at:15">Noon</span><span class="hour" style="--at:17"></span><span class="hour" style="--at:19"></span><span class="hour" style="--at:21">3 PM</span><span class="hour" style="--at:23"></span><span class="hour" style="--at:25"></span><span class="hour" style="--at:27">6 PM</span><span class="hour" style="--at:29"></span><span class="hour" style="--at:31">8 PM</span></div>

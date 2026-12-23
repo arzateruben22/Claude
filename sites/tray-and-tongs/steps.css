@@ -1,9 +1,10 @@
 /* The steps after a choice: paying, what was booked or ordered, and the account page.
    The c- names are the parts of the shared core. They get the same look as the rest: chocolate buttons, words in
-   Sansita, white rules on steel, and no boxes with round corners. */
+   Sansita, thin rules, and no boxes with round corners. */
 
 .step-place { outline: none; }
-#tray-step { padding-bottom: 28px; }
+#tray-step { padding-bottom: 28px; --panel: var(--blush); --field: var(--blush); }
+#tray-step [class$="__panel"] { --panel: var(--white); --field: var(--white); }
 .step-lead { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; padding: 6px 0 14px; text-wrap: pretty; }
 .problem .link { display: block; }
 .letter { margin-top: 22px; padding: 12px 14px; background: var(--choc); color: var(--white); line-height: 1.5rem; }
@@ -28,7 +29,7 @@
 [class$="__link"], .c-done__links a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
 
 [class$="__facts"], [class$="__money"]:not(p):not(span) { display: block; padding-top: 12px; }
-[class$="__row"] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 18px; padding: 8px 0; border-top: 2px solid var(--rule, var(--white)); }
+[class$="__row"] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 18px; padding: 8px 0; border-top: 2px solid var(--rule, var(--blush)); }
 [class$="__row"] dt { font-weight: 400; }
 [class$="__row"] dd { margin: 0; font-weight: 700; text-align: right; }
 [class$="__when"] { font: 700 1.375rem/1.75rem var(--big); padding-top: 8px; }
@@ -77,11 +78,11 @@
 .name-tag b { display: block; font: 800 1.75rem/2rem var(--big); overflow-wrap: anywhere; }
 .name-tag span { display: block; line-height: 1.375rem; }
 .carton:has(.name-tag) { margin-bottom: 58px; }
-.gift-base { grid-template-columns: repeat(var(--across, 4), 1fr); min-height: 220px; align-content: start; }
+.gift-base { grid-template-columns: repeat(var(--across, 4), 1fr); }
 
 /* ---------- the account page ---------- */
 
-.desk { background: var(--white); padding: 28px var(--in) 60px; min-height: 70vh; --rule: var(--steel); --panel: var(--steel); --field: var(--white); }
+.desk { background: var(--white); padding: 28px var(--in) 60px; min-height: 70vh; --rule: var(--blush); --panel: var(--blush); --field: var(--white); }
 .desk .c-pay, .desk .c-fields, .desk .c-account__signin { --field: #FBE3E4; }
 .desk .field input, .desk .field select { background-color: #FBE3E4; }
 .desk [class$="__panel"] > * { --panel: var(--white); --rule: var(--white); }
@@ -94,14 +95,13 @@
 .view h1 { outline: none; }
 .picture { margin: 0 auto 26px; max-width: 420px; }
 .picture .carton { margin-top: 0; margin-inline: 0; }
-.picture .plate { position: relative; background: var(--steel); border-top: 3px solid var(--white); box-shadow: inset 0 -11px 0 -2px var(--shade), 0 0 0 2px var(--shade); padding: 14px 24px 26px 14px; display: flex; flex-wrap: wrap; }
-.plate .pc { width: 72px; margin: 0 -12px -10px 0; rotate: var(--lie, 0deg); --r: 1; }
+.picture .round { max-width: none; }
 .c-account__section { padding-top: 30px; }
-.c-account__item { padding: 12px 0; border-top: 2px solid var(--steel); }
+.c-account__item { padding: 12px 0; border-top: 2px solid var(--blush); }
 .c-account__item-when { font: 700 1.125rem/1.5rem var(--big); }
 .c-account__list { padding: 0; }
 .js .desk ~ .foot { padding-bottom: 28px; }
-.elsewhere { margin-top: 40px; padding-top: 14px; border-top: 2px solid var(--steel); }
+.elsewhere { margin-top: 40px; padding-top: 14px; border-top: 2px solid var(--blush); }
 .elsewhere .link { display: flex; align-items: center; }
 
 .amounts { display: flex; gap: 6px; padding-top: 6px; }
@@ -131,7 +131,6 @@
   .desk [class$="__title"] { font-size: 2.5rem; line-height: 2.75rem; }
   .desk .c-pay__title { font-size: 1.875rem; line-height: 2.125rem; }
   .picture { position: sticky; top: 28px; margin: 0; width: 100%; max-width: none; }
-  .plate .pc { width: 96px; }
 }
 
 @media print {

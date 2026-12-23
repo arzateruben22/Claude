@@ -17,7 +17,7 @@
   const core = window.Core.init(window.SHOP);
   const bag = window.Bag(core);
   const MOST_DRAWN = 16;             // more than this is said in words
-  const MOST_GAPS = 6;               // on a shelf with more than is drawn, this many places can stand empty
+  const MOST_GAPS = 6;               // on a pan with more than is drawn, this many places can stand empty
   const STALE = 2 * 60 * 60000;      // a count older than this is not called a count any more
   // For showing the rare days: ?show=empty, full, counting, offline, again, problem. In a demo only.
   const show = core.shop.demo ? new URLSearchParams(location.search).get("show") : null;
@@ -27,7 +27,8 @@
   // The code or gift card on each of the two, and what the shop said it comes to: { print, quote }.
   const coupons = { tray: { code: "", giftCode: "", balance: 0, seen: null }, box: { code: "", giftCode: "", balance: 0, seen: null } };
   let stock = null;                  // { id: { left, soldOut, nextAt, countedAt } } once it was counted
-  let isBare = false;                // every shelf is empty
+  let isBare = false;                // every pan is empty
+  const holes = {};                  // by kind, the places the visitor took from: they stay empty until one is put back
   let fresh = "";                    // the bake that has just landed
 
   let mode = "fill";                 // what the tray shows: "fill" the choice, "pay" its payment, "order" what was paid
@@ -130,7 +131,7 @@
     const tag = make("div", "tag"), what = make("div", "what");
     tag.append(make("h3", "", item.name), make("p", "price"));
     what.append(make("p", "desc", item.desc), make("p", "left"));
-    shelf.append(tag, what, make("div", "bread"), make("span", "steel"));
+    shelf.append(tag, what, make("div", "bread"));
     byId("shelves").append(shelf);
     return shelf;
   }
@@ -158,17 +159,20 @@
     at("left").textContent = words;
     paintGone(shelf, item, isGone);
 
-    // the bread: one for one, up to sixteen
-    bread.hidden = isGone;
-    if (!isGone) {
+    // the bread: one for one, up to sixteen. An empty pan keeps its crumbs
+    shelf.classList.toggle("is-gone", isGone);
+    if (isGone) bread.replaceChildren.apply(bread, [0, 1, 2, 3].map(crumbs));
+    else {
       let full = 3, gaps = 0;                       // closed, or made to order: a sample, and no count
       if (!closed && left !== null) {
         gaps = left + mine > MOST_DRAWN ? Math.min(mine, Math.max(MOST_GAPS, MOST_DRAWN - left)) : mine;
         full = Math.min(MOST_DRAWN - gaps, left);
       }
+      const empty = (holes[item.id] || []).filter(function (i) { return i < full + gaps; });
+      for (let i = full + gaps - 1; empty.length < gaps; i -= 1) if (!empty.includes(i)) empty.unshift(i);
+      holes[item.id] = empty.slice(empty.length - gaps);
       const cells = [];
-      for (let i = 0; i < full; i += 1) cells.push(piece(item, i));
-      for (let i = 0; i < gaps; i += 1) cells.push(make("span", "gap"));
+      for (let i = 0; i < full + gaps; i += 1) cells.push(holes[item.id].includes(i) ? crumbs(i) : piece(item, i));
       bread.replaceChildren.apply(bread, cells);
     }
 
@@ -177,7 +181,9 @@
     let take = at("take");
     if (free > 0 && !isOffline()) {
       if (!take) {
-        take = button("take", null, function () { takeFrom(item.id, 1); });
+        take = button("take", null, function (event) { takeFrom(item.id, 1, under(event)); });
+        take.addEventListener("pointermove", reach);
+        take.addEventListener("pointerleave", reach);
         shelf.prepend(take);
       }
       take.setAttribute("aria-label", "Take one " + item.one + ", " + money(priceNow(item)) + ", " + words);
@@ -189,19 +195,37 @@
     let extras = at("extras");
     const isBagful = item.byTheBag && free >= item.byTheBag && !isOffline();
     if (isBagful || mine) {
-      if (!extras) { extras = make("div", "extras"); shelf.insertBefore(extras, at("steel")); }
+      if (!extras) { extras = make("div", "extras"); shelf.append(extras); }
       keep(extras, "six", isBagful, function () {
         return button("link six", "Take " + item.byTheBag, function () { takeFrom(item.id, item.byTheBag); });
       });
       keep(extras, "back", mine > 0, function () { return button("link back", "Put one back", function () { putBack(item.id); }); });
       all("button", extras).forEach(function (one) { one.setAttribute("aria-label", one.textContent + ", " + item.many); });
-      const over = bread.children.length % columns();
-      extras.classList.toggle("tuck", !isBagful && over > 0 && columns() - over > 2);
     } else if (extras) extras.remove();
   }
 
-  /* How many pieces stand in a row. style.css decides, by the width of the page. */
-  function columns() { return Number(getComputedStyle(document.documentElement).getPropertyValue("--cols")) || 8; }
+  /* What is left on the paper where a piece lay. */
+  function crumbs(i) { const node = make("i", "gap"); node.style.setProperty("--v", i % 4); return node; }
+
+  /* The piece the hand is over: the nearest one, so that two quick taps on one place take two neighbors. */
+  function under(event, reachable) {
+    if (!event.clientX && !event.clientY) return null;                       // the keyboard has no hand
+    let best = null;
+    all(".bread .pc", event.currentTarget.parentNode).forEach(function (node) {
+      const box = node.getBoundingClientRect();
+      const far = Math.hypot((event.clientX - box.left) / box.width - .5, (event.clientY - box.top) / box.height - .5);
+      if (far < (reachable || Infinity) && (!best || far < best.far)) best = { node: node, far: far };
+    });
+    return best && best.node;
+  }
+
+  /* With a mouse, the piece under the tongs comes up a little. */
+  function reach(event) {
+    if (event.pointerType !== "mouse") return;
+    const on = event.type === "pointerleave" ? null : under(event, .42);
+    all(".is-under", event.currentTarget.parentNode).forEach(function (node) { if (node !== on) node.classList.remove("is-under"); });
+    if (on) on.classList.add("is-under");
+  }
 
   function keep(parent, look, wanted, build) {
     const have = parent.querySelector("." + look);
@@ -232,7 +256,7 @@
     const row = make("div", "row");
     row.append(make("p", "wait-gone", words));
     out.append(row);
-    shelf.insertBefore(out, shelf.querySelector(".steel"));
+    shelf.querySelector(".bread").after(out);                // it stands on the paper of the empty pan
     if (!sellsToday(item)) return;
     const offer = button("link", "Email me when they’re out", function () {
       const form = make("form"), problem = make("p", "problem");
@@ -351,8 +375,9 @@
 
   const flying = [];
 
-  /* The choice changes at once. The flight is only on top of it, and can be cut short at any moment. */
-  function takeFrom(id, howMany) {
+  /* The choice changes at once. The flight is only on top of it, and can be cut short at any moment.
+     node: the piece itself, when one was pointed at. Otherwise the last ones go. */
+  function takeFrom(id, howMany, node) {
     if (isSending) return;
     toTheTray();
     const item = itemOf(id);
@@ -367,13 +392,18 @@
     if (room(id) < howMany) return;
     const shelf = byId("s-" + id);
     const lying = all(".bread .pc", shelf);
-    const from = lying.slice(room(id) === Infinity ? -1 : -Math.min(howMany, 3)).reverse().map(function (node) { return node.getBoundingClientRect(); });
+    const gone = node && howMany === 1 ? [node] : lying.slice(room(id) === Infinity ? -1 : -howMany).reverse();
+    const from = gone.slice(0, 3).map(spot);
+    if (room(id) !== Infinity) {
+      const places = Array.from(shelf.querySelector(".bread").children);
+      holes[id] = (holes[id] || []).concat(gone.map(function (one) { return places.indexOf(one); }));
+    }
     for (let i = 0; i < howMany; i += 1) tray.pieces.push(id);
     note("");
     paintShelf(item);
     paintTray();
     const landed = landing().slice(-Math.min(howMany, 3));
-    from.forEach(function (box, i) { fly(item, tray.pieces.length - 1 - i, box, landed[landed.length - 1 - i] || byId("strip-words"), i * 45); });
+    from.forEach(function (one, i) { fly(one, landed[landed.length - 1 - i] || byId("strip-words"), i * 45); });
     const now = countWords(item, room(id) === Infinity ? null : room(id), 0);
     say("Took " + (howMany === 1 ? "one " + item.one : some(howMany, item)) + ". " + (now === "All day" ? "" : (now || "None left") + ". ") + "Tray: " + pieces(tray.pieces.length) + ", " + money(total()) + ".");
   }
@@ -384,42 +414,53 @@
     const at = tray.pieces.lastIndexOf(id);
     if (at < 0) return;
     const item = itemOf(id);
-    const on = landing()[at];
-    const from = on ? on.getBoundingClientRect() : null;
+    const seen = landing(), on = seen[at - tray.pieces.length + seen.length];
+    const from = on ? spot(on) : null;
+    const place = (holes[id] || []).pop();
     tray.pieces.splice(at, 1);
     note("");
     paintShelf(item);
     paintTray();
-    const home = all(".bread .pc", byId("s-" + id)).pop();
-    if (from && home && !byId("sheet").open) fly(item, at, from, home, 0);
+    const home = byId("s-" + id).querySelector(".bread").children[place] || all(".bread .pc", byId("s-" + id)).pop();
+    if (from && home && !byId("sheet").open) fly(from, home, 0);
     say("Put one " + item.one + " back. Tray: " + pieces(tray.pieces.length) + ", " + money(total()) + ".");
   }
 
   /* The pieces as they lie on the tray that is in sight now. */
   function landing() { return all(".pc", byId(wide.matches || byId("sheet").open ? "on-tray" : "strip-pieces")); }
 
-  function fly(item, n, from, target, wait) {
-    if (quiet.matches || !target || !document.body.animate || !from.width || byId("sheet").open) return;
-    if (from.bottom < 0 || from.top > window.innerHeight) return;
+  /* The number a piece on the tray had on its pan: the last one taken left the last hole. */
+  function sameLook(i) {
+    const id = tray.pieces[i], from = holes[id] || [];
+    const later = tray.pieces.slice(i + 1).filter(function (one) { return one === id; }).length;
+    const at = from[from.length - 1 - later];
+    return at === undefined ? i : at;
+  }
+
+  /* Where a piece lies. The box around a turned piece is bigger than the piece, so its own width counts. */
+  function spot(node) {
+    const box = node.getBoundingClientRect();
+    return { look: (node.className.match(/k\d+/) || [""])[0], v: node.style.getPropertyValue("--v"), size: node.offsetWidth, turn: parseFloat(getComputedStyle(node).rotate) || 0,
+      x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+
+  function fly(from, target, wait) {
+    if (quiet.matches || !target || !document.body.animate || !from.size || byId("sheet").open) return;
+    if (from.y < 0 || from.y > window.innerHeight) return;
     while (flying.length > 2) flying[0]();
-    const to = target.getBoundingClientRect();
-    if (!to.width || to.bottom < 0 || to.top > window.innerHeight) return;
-    const body = piece(item, n);
-    const size = from.width;
-    const isPiece = target.classList.contains("pc");
-    const goal = isPiece ? to.width : 30;
-    const x = to.left + to.width / 2 - from.left - from.width / 2;
-    const y = to.top + to.height / 2 - from.top - from.height / 2;
-    body.classList.add("fly");
-    body.style.cssText += ";width:" + size + "px;left:" + from.left + "px;top:" + (from.top + from.height / 2 - size / 2) + "px";
+    const to = spot(target);
+    if (!to.size || to.y < 0 || to.y > window.innerHeight + 40) return;
+    const isPiece = target.classList.contains("pc") || target.classList.contains("gap");
+    const body = make("i", "pc fly " + from.look);
+    body.style.cssText = "--v:" + from.v + ";width:" + from.size + "px;left:" + (from.x - from.size / 2) + "px;top:" + (from.y - from.size / 2) + "px";
     document.body.append(body);
     if (isPiece) target.classList.add("landing");
-    const lift = "translate(" + x * .05 + "px," + (y * .02 - 24) + "px) rotate(5deg) scale(1.1)";
+    const x = to.x - from.x, y = to.y - from.y;
     const move = body.animate([
-      { transform: "none", easing: "cubic-bezier(.3, 0, .6, 1)" },
-      { transform: lift, offset: .3, easing: "cubic-bezier(.45, 0, .3, 1)" },
-      { transform: "translate(" + x + "px," + y + "px) rotate(12deg) scale(" + goal / size + ")", opacity: isPiece ? 1 : 0 }
-    ], { duration: 260, delay: wait, fill: "both" });
+      { transform: "rotate(" + from.turn + "deg)", easing: "cubic-bezier(.3, 0, .6, 1)" },
+      { transform: "translate(" + x * .05 + "px," + (y * .02 - 24) + "px) rotate(" + (from.turn + 5) + "deg) scale(1.1)", offset: .3, easing: "cubic-bezier(.45, 0, .3, 1)" },
+      { transform: "translate(" + x + "px," + y + "px) rotate(" + (isPiece ? to.turn : 12) + "deg) scale(" + (isPiece ? to.size : 30) / from.size + ")", opacity: isPiece ? 1 : 0 }
+    ], { duration: 280, delay: wait, fill: "both" });
     function land() {
       const at = flying.indexOf(land);
       if (at < 0) return;
@@ -503,11 +544,8 @@
     if (stock) core.remember("tray", tray.pieces);         // not before the last visit's tray is back
 
     // closed: the strip along the bottom of a phone
-    const more = strip.querySelector(".rest");
-    if (more) more.remove();
-    lay(byId("strip-pieces"), lying.slice(0, 5));
-    byId("strip-pieces").classList.toggle("crowd", lying.length > 5);
-    if (lying.length > 5) byId("strip-pieces").append(make("span", "rest", "+" + (lying.length - 5)));
+    const before = Math.max(0, lying.length - 4);
+    lay(byId("strip-pieces"), lying.slice(-4), false, isPlaced ? null : function (i) { return sameLook(i + before); });
     strip.classList.toggle("is-empty", !lying.length);
     words.replaceChildren();
     if (isPlaced) words.append(make("b", "", placed.number ? "Order " + placed.number : "Your order"), placedWords());
@@ -519,8 +557,7 @@
     // open: the sheet, or the side of a wide page
     const big = byId("on-tray");
     const m = lying.length;
-    big.style.setProperty("--size", wide.matches ? (m <= 9 ? "88px" : m <= 16 ? "72px" : "56px") : m <= 12 ? "72px" : "56px");
-    lay(big, lying);
+    lay(big, lying, true, isPlaced ? null : sameLook);
     byId("tray").classList.toggle("has-bread", m > 0);
     byId("tray").dataset.mode = mode;
     byId("tray-none").hidden = m > 0 || mode === "order";
@@ -533,7 +570,6 @@
     if (placed) byId("tray-last").textContent = "See order " + (placed.number || "") + " again";
     if (n && mode === "fill") { paintLines(quote); paintSums(quote); }
     if (mode === "fill" && (wide.matches || byId("sheet").open)) refreshTimes();
-    if (wide.matches && m) byId("tray").style.setProperty("--deep", big.offsetTop + big.offsetHeight + "px");
   }
 
   function paintLines(quote) {
@@ -583,7 +619,10 @@
     if (goal > have) { takeFrom(id, goal - have); paintLines(quoteNow()); return; }
     const row = all("#tray-lines li").find(function (one) { return one.dataset.id === id; });
     const next = row && (row.nextElementSibling || row.previousElementSibling);
-    for (let i = goal; i < have; i += 1) tray.pieces.splice(tray.pieces.lastIndexOf(id), 1);
+    for (let i = goal; i < have; i += 1) {
+      tray.pieces.splice(tray.pieces.lastIndexOf(id), 1);
+      if (holes[id]) holes[id].pop();
+    }
     paintShelf(itemOf(id));
     paintTray();
     if (goal === 0) (next && next.isConnected ? next.querySelector("input") : byId("tray")).focus({ preventScroll: true });
@@ -1528,7 +1567,6 @@
     refreshDays();
     refreshTimes();
     if (show === "problem") note("Someone took the last two cuernitos while you were choosing. We took them off your tray.");
-    bag.light();
   }).catch(function (error) {
     byId("count").textContent = "We couldn’t get today’s count. Call " + bag.phone() + " and we’ll tell you what’s in the case.";
     all(".shelf .left").forEach(function (node) { node.textContent = ""; });

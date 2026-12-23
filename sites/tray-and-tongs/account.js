@@ -15,9 +15,10 @@
   // ---------------------------------------------------------------- the pictures
 
   function drawTray(ids) {
-    const plate = make("div", "plate");
-    picture.replaceChildren(plate);
-    bag.lay(plate, ids.slice(0, 24));
+    const round = make("div", "round"), plate = make("div", "on-tray");
+    round.append(make("span", "disc"), plate);
+    picture.replaceChildren(round);
+    bag.lay(plate, ids.slice(0, 40), true);
   }
 
   function drawCarton(draw) {
@@ -295,6 +296,5 @@
     const kept = (back || {}).kept || {};
     if (back && kept.what === "gift" && back.ok) giftIsPaid(kept.token, back.purchase);
     else if (back && !back.ok) { elsewhere.before(make("p", "problem", bag.sentence(back.error))); }
-    bag.light();
   });
 })();
