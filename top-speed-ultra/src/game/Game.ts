@@ -5251,13 +5251,21 @@ export class Game {
     L.chosen = true; L.put(p, this.phys.s + ahead, lane, more, ahead);
     return true;
   }
+  // (view(), for the traffic below, in the same object every step)
+  private loopEye: PlayerView | null = null;
+  private loopView() {
+    const p = this.phys, o = this.loopEye ??= this.view(), rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)), r = Math.atan2(Math.sin(rel), Math.cos(rel)), sf = Math.sin(p.psi), cf = Math.cos(p.psi);
+    o.path = this.path; o.s = p.s; o.d = p.d; o.v = p.vx * Math.cos(r); o.vd = -p.vx * Math.sin(r); o.rel = r; o.len = SPEC.halfL * 2; o.wid = SPEC.halfW * 2; o.x = p.x; o.y = p.y; o.z = p.z; o.psi = p.psi;
+    o.wx = sf * p.vx; o.wz = cf * p.vx; o.px = p.px; o.pz = p.pz; o.ppsi = p.ppsi; o.altitude = p.altitude;
+    return o;
+  }
   // up there: the ribbon carries the car, the traffic drives on below, the chase's clock waits
   private loopStep(dt: number) {
     const p = this.phys, X = this.chase, P = this.pur;
     this.loop.step(dt, this.over ? 0 : this.input.c.steer, p, this.loopWorld());
     this.car.snapshot(p, dt, this.path);
     this.passEvents.length = 0;
-    this.traffic.step(dt * this.worldScale, this.view(), this.time, this.passEvents);
+    this.traffic.step(dt * this.worldScale, this.loopView(), this.time, this.passEvents);
     X.radio.tick(dt); this.wrongWay = false; P.near = P.tail = -1; P.bust = P.under = P.block = 0;
     for (const c of this.traffic.cops) if (!c.order) this.loop.stay(c, 0, 0);
   }

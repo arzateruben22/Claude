@@ -279,17 +279,17 @@ if (ONLY.includes('alloc')) {
   // from one function to another. Anything larger is something the code made: an object, an array, a function)
   const rows = [], sample = async (name, frames) => {
     await S.post('HeapProfiler.startSampling', { samplingInterval: 8, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
-    const n = drive(() => false, frames), { profile } = await S.post('HeapProfiler.stopSampling'), nodes = new Map(), by = {}; let made = 0, boxes = 0, all = 0;
+    const n = drive(() => false, frames / 60), { profile } = await S.post('HeapProfiler.stopSampling'), nodes = new Map(), by = {}; let made = 0, boxes = 0, all = 0;
     const walk = (q) => { nodes.set(q.id, q); q.children.forEach(walk); }; walk(profile.head);
     for (const x of profile.samples) { all += x.size; const c = nodes.get(x.nodeId).callFrame, w = owner(c); if (!w.includes('pursuit/loop/') && !/^loop[A-Z]/.test(c.functionName)) continue; if (x.size <= 16) { boxes += x.size; continue; } made += x.size; const k = `${c.functionName} (${w.split('/').pop()})`; by[k] = (by[k] ?? 0) + x.size; }
     rows.push({ name, n, made: made / n, boxes: boxes / n, all: all / n, by }); console.log(`  ${name}: ${n} frames; the ribbon made ${(made / n).toFixed(0)} bytes a frame (and boxed numbers ${(boxes / n / 1024).toFixed(1)} kB), the whole game ${(all / n / 1024).toFixed(0)} kB a frame ${made ? JSON.stringify(by) : ''}`);
   };
-  const place = () => { g.loop.off(); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; Q.since = 0; g.fastForward(1, {}, 72); };
+  const place = () => { g.loop.off(); g.placeCar(g.findMain('I-405 North'), 5200, 2, 75); g.apLane = 2; Q.since = 0; g.traffic.cars.length = 0; g.fastForward(1, {}, 72); };
   const put = () => { if (!g.loopNow(520)) throw Error('no room'); g.apLane = Q.log.at(-1).lane; };
   const at = (k, x) => () => !Q.riding || Q.l >= Q.laid.where(k, x);
   console.log('alloc:');
   // (three rounds first: what is measured is the compiled code, not its warming up)
-  for (let i = 0; i < 3; i++) { place(); put(); drive(() => Q.riding, 20); assert.ok(Q.riding); drive(() => !Q.riding, 60); drive(() => false, 3); }
+  for (let i = 0; i < 3; i++) { place(); put(); drive(() => Q.riding, 20); assert.ok(Q.riding, `driven onto: ${JSON.stringify(Q.log.at(-1))} ${g.path.label} ${p.s.toFixed(0)} ${p.d.toFixed(1)} ${p.vx.toFixed(0)} ${g.over}`); drive(() => !Q.riding, 60); drive(() => false, 3); }
   place(); await sample('road, no ribbon', 12); put(); await sample('it unrolls', 20); await sample('approach', 12); drive(() => p.s > Q.laid.s0 - 120, 20); await sample('at its foot', 12); drive(() => Q.riding, 20); assert.ok(Q.riding);
   await sample('driven onto', 12); for (const [k, x] of [['climb', 0.4], ['loop', 0.3], ['cork', 0.3], ['spiral', 0.5], ['gap', 0.3], ['dive', 0.6]]) { drive(at(k, x), 60); await sample(k, 12); }
   drive(() => !Q.riding || Q.laid.length - Q.l < 9, 60); await sample('landing', 12); assert.ok(!Q.riding); await sample('after', 12);

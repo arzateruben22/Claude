@@ -35,6 +35,7 @@ export class LoopLook {
     const g = new THREE.BufferGeometry(), nv = n * ROW, idx = new Uint16Array((n - 1) * 8 * 6);
     this.pos = new Float32Array(nv * 3); this.up = new Int8Array(nv * 4); this.info = new Float32Array(nv * 4);
     this.A = [new THREE.BufferAttribute(this.pos, 3), new THREE.BufferAttribute(this.up, 4, true), new THREE.BufferAttribute(this.info, 4)];
+    this.A.forEach((a, i) => { const q = this.sent[i]; (a as { updateRanges: { start: number; count: number }[] }).updateRanges = [q]; a.clearUpdateRanges = () => { q.count = 0; }; });      // (the renderer empties that list each time, and a new list is a new array)
     g.setAttribute('position', this.A[0]); g.setAttribute('aUp', this.A[1]); g.setAttribute('aInfo', this.A[2]);
     let k = 0;
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < 8; j++) { const a = i * ROW + j, b = a + ROW; idx[k++] = a; idx[k++] = b; idx[k++] = a + 1; idx[k++] = a + 1; idx[k++] = b; idx[k++] = b + 1; }
@@ -238,7 +239,7 @@ export class LoopLook {
       const h = this.hoops.indexOf(i); if (h >= 0) this.hoop(L, i, h);
     }
     // (one stretch to send for each, growing until the next frame has taken it: the same three objects every time)
-    for (let k = 0; k < 3; k++) { const a = this.A[k], q = this.sent[k], z = a.itemSize, f = i0 * ROW * z, t = i1 * ROW * z; if (!a.updateRanges.length) { q.start = f; q.count = t - f; a.updateRanges.push(q); } else { const s = Math.min(q.start, f); q.count = Math.max(q.start + q.count, t) - s; q.start = s; } a.needsUpdate = true; }
+    for (let k = 0; k < 3; k++) { const a = this.A[k], q = this.sent[k], z = a.itemSize, f = i0 * ROW * z, t = i1 * ROW * z; if (!q.count) { q.start = f; q.count = t - f; } else { const s = Math.min(q.start, f); q.count = Math.max(q.start + q.count, t) - s; q.start = s; } a.needsUpdate = true; }
     // (the glow round it, a band for every second ring)
     const q0 = this.quads0; for (let i = i0 + (i0 & 1); i < i1; i += 2) { if (i >= 2) this.band(L, q0 + (i >> 1) - 1, i - 2, i); }
     if (i1 >= this.n) this.towerUp(L);
