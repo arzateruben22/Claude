@@ -67,6 +67,10 @@ import { TagChase } from './lot57/tagChase';
 import { rivalCar } from './lot57/tagSpot';
 import { LotFans } from './lot57/fans';
 import { fanClubGate, arcPlaces, FAN } from './engine/fan-club';
+import { openStreet, Schefller, type HouseAct } from './schefller';
+import { makeRoof } from './schefller/roof';
+import { roofKey } from './schefller/roof/key';
+import { ownsUltra } from '../ultra/bridge';
 
 // (P1d: three presets, the owner's: Low the retro look at full resolution, HD the realistic one, Ultra the most;
 // how each frame is drawn is lot57/look.ts)
@@ -370,6 +374,7 @@ async function main(page: Embed, o: MountOptions) {
   // (the people standing in groups are planned round, not collided with: refreshPeople, below)
   let peopleNow: () => { x: number; z: number; r: number }[] = () => [];
   const refreshDynamic = () => { set.all = set.all.filter((o) => !o.dyn || dynamic.includes(o)); for (const c of parked.colliders) set.all.push(c); set.rebuild(); grid.computeFree(set, true, peopleNow()); };
+  const schefllerDoor = openStreet(set, grid);          // (The Schefller's front doors: schefller/walk.ts)
   set.rebuild(); grid.computeFree(set);
   // your car's driver's door (2026-12-21): the crossing's timeline, a butterfly's hold beside the car, the bay's limit
   const carDoor = walkDoor(mine.door, mine.group, { crossing: embed?.crossing, sound: embed?.doorSound, reduced, set, own: mine.collider });
@@ -492,10 +497,12 @@ async function main(page: Embed, o: MountOptions) {
   // the east wall), the low planter walls, fences and gates you see over, or a parked car (1.4 m: you see a head over
   // it; cars are 'tall' only to the third-person camera). (Acting on something is stricter: doings.ts blocksSight.)
   const blocksView = (o: Collider) => o.tall && o.tag !== 'glass' && o.tag !== 'car' && !o.see && !(o.k === 'circ' && o.r < 0.5);
+  /** (2026-12-22) The Schefller's inside (schefller/index.ts), made once the frame's parts exist */
+  let schefller: Schefller | null = null;
   wireCrowd = (c) => {
     c.visits = doings.visits;
     c.fanOpener = (g, by) => fans?.greeting(g.members, by, false) ?? null;
-    c.onCaption = (who, text, sec) => hud.caption(who, text, sec); c.onReplies = (r) => hud.replies(r); c.occluded = (ax, az, bx, bz) => set.ray(ax, az, bx, bz, blocksView) < 1;
+    c.onCaption = (who, text, sec) => hud.caption(who, text, sec); c.onReplies = (r) => hud.replies(r); c.occluded = (ax, az, bx, bz) => !schefller?.inside && set.ray(ax, az, bx, bz, blocksView) < 1;
     // the impostors carry no lighting of their own: the day's light, and after dark the string lights in the yard,
     // the Shed's pendants inside, the street lamps outside (the same levels as the venue's baked night light)
     c.view.light = (x, z, out) => {
@@ -583,7 +590,7 @@ async function main(page: Embed, o: MountOptions) {
     parkedFill = [open ? clamp(0.12 + share * 0.92, 0, 0.96) : 0.05, clock.day * 100 + Math.floor(clock.hour)];
     parked.fill(...parkedFill);
     parked.update(player.x, player.z, true);
-    dynamic = [...venue.closedOnly, ...venue.openOnly];
+    dynamic = [...venue.closedOnly, ...venue.openOnly, schefllerDoor];
     refreshDynamic();
     updatePlace(true);
     hud.setCrowd(level);
@@ -651,6 +658,7 @@ async function main(page: Embed, o: MountOptions) {
       else if (n.startsWith('phone-')) m.visible = qq === 'low'; else if (n.startsWith('high-')) m.visible = qq === 'hd';
       else if (n.startsWith('hq-')) m.visible = qq !== 'low';
     }
+    schefller?.setQuality();
     for (const { mesh, low } of detailRanges) mesh.geometry.setDrawRange(0, qq === 'low' ? low : Infinity);
     setUltraMaps(mats, qq !== 'low', qq === 'ultra');
     // the cheaper bulbs and wheels, and fewer detailed parked cars, on Low
@@ -738,15 +746,17 @@ async function main(page: Embed, o: MountOptions) {
     const m = new THREE.Matrix4();
     for (let i = 1; i < p.length && dots.count < 200; i++) {
       const [ax, az] = p[i - 1], [bx, bz] = p[i], L = Math.hypot(bx - ax, bz - az);
-      for (let t = i === 1 ? 0.8 : 0; t < L && dots.count < 200; t += 0.8) { const x = ax + ((bx - ax) * t) / L, z = az + ((bz - az) * t) / L; m.makeTranslation(x, grid.height(x, z) + 0.06, z); dots.setMatrixAt(dots.count++, m); }
+      for (let t = i === 1 ? 0.8 : 0; t < L && dots.count < 200; t += 0.8) { const x = ax + ((bx - ax) * t) / L, z = az + ((bz - az) * t) / L; m.makeTranslation(x, player.ground(x, z) + 0.06, z); dots.setMatrixAt(dots.count++, m); }
     }
     dots.instanceMatrix.needsUpdate = true;
   };
   /** what the action buttons offer here (lot57/doings.ts: Pick up, Leave, Stand, Drive, Order, Join, Sit) */
   let editor: (() => void) | undefined;
   let studioWalk: Player['path'] = null;
-  const onlyDrive: [ActLabel | null, ActLabel | null] = [null, null];
-  const available = () => {
+  const onlyDrive: [ActLabel | HouseAct | null, ActLabel | HouseAct | null] = [null, null];
+  const available = (): [ActLabel | HouseAct | null, ActLabel | HouseAct | null] => {
+    if (schefller?.inside) return schefller.actions() ?? onlyDrive;
+    if (!inRound()) { const s = schefller?.actions(); if (s) return s; }
     const av = doings.available();
     if (inRound() && !player.seat) {
       onlyDrive[0] = av[0] === 'Drive' || av[1] === 'Drive' ? 'Drive' : null;   // (in a round: the way back to your car, nothing else)
@@ -770,6 +780,7 @@ async function main(page: Embed, o: MountOptions) {
   const doAction = (which: 1 | 2): string | null => {
     if (editor) return null;
     const a = available()[which - 1];
+    if (schefller?.inside) return schefller.act(a);
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
     if (a === 'Studio') {
       const path = tapGo(...DEST.studio, null);
@@ -785,7 +796,7 @@ async function main(page: Embed, o: MountOptions) {
       editor = mountStudio(canvas.parentElement!, gallery.book, closeEditor, room, quality === 'low');
       return 'decorate';
     }
-    return doings.act(a);
+    return doings.act(a as ActLabel | null);
   };
   // From the hall, walk out through the double doors, along the pavers and through the lot gate.
   // A second tap only skips this walk. Tapping elsewhere or taking the stick gives up the route.
@@ -797,7 +808,9 @@ async function main(page: Embed, o: MountOptions) {
   let followWalk = false;
   const walkToCar = (skip: boolean) => {
     if (doings.joined || doings.pending) doings.leave();
+    if (!skip && schefller?.house.toCar()) { showPath(null); hud.toast('Walking to your car · hold Car to skip', 3); return true; }
     if (skip || returning()) {
+      schefller?.house.toStreet();
       player.place(lot.door.x, lot.door.z); player.yaw = Math.PI;
       showPath(null); hud.clearToast(/to skip/i);
       return true;
@@ -810,6 +823,13 @@ async function main(page: Embed, o: MountOptions) {
     else if (returning()) hud.toast('Walking to your car · tap Car again to skip', 3);
     return !!p;
   };
+  schefller = new Schefller({
+    scene, camera, renderer, player, hud, door: schefllerDoor, refresh: () => refreshDynamic(), meshes: worldMeshes, quality: () => quality, people: () => PRESET[quality].people,
+    reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); }, round: inRound, wear: (o) => look.wear(o),
+    roof: makeRoof({ scene, mats, quality: () => quality, sun: env.sun, hemi: env.hemi, clock: () => clock, key: () => roofKey(ownsUltra), warm: (list) => schefller!.warmAll(list),
+      bar: { hud, player, dark: () => night, people: () => PRESET[quality].people, make: (id) => { const o = items.make(id, 'served'); look.wear(o); return o; }, hold: (id) => { doings.hold(id); if (doings.held) { look.wear(doings.held.fp); look.wear(doings.held.tp); } }, input: (on) => { input.enabled = on; } } }),
+  });
+  embed?.onDispose(() => schefller?.dispose());
   const setView = (v?: View) => { if (inRound()) v = 'first'; player.view = v ?? (player.view === 'first' ? 'third' : 'first'); hud.setView(player.view); return player.view; };
   hud.setView(player.view); hud.setMotion(reduced);
   hud.onAct = (w) => { doAction(w); if (!editor) canvas.focus(); };
@@ -843,6 +863,8 @@ async function main(page: Embed, o: MountOptions) {
     ray.setFromCamera(ndc, camera);
     const o = ray.ray.origin, d = ray.ray.direction, v = new THREE.Vector3();
     const hits = ray.intersectObjects(tapMeshes(), false), h = hits[0], tWorld = h ? h.distance : Infinity;
+    const inside = schefller?.tap(ray, tWorld);
+    if (inside !== undefined) { lastTap = { kind: 'ground', id: null }; showPath(inside); hud.fadeHint(); return inside; }
     // a seat the tap lands on (the ray's first hit is on or right by it) or passes very close to, no farther than
     // what the ray hits first (its own stool or bench, at most)
     let seat: Seat | null = null, sd = 0.45, st = Infinity;
@@ -925,6 +947,7 @@ async function main(page: Embed, o: MountOptions) {
 
   const simStep = (stick: { x: number; y: number; run: boolean }) => {
     player.step(stick);
+    schefller?.step(Math.hypot(stick.x, stick.y) > 0.15);
     if (lastCall.left()) { setAccess(false); refreshDynamic(); }
     if (followWalk && !reduced && (returning() || lastCall.guiding || (!!studioWalk && studioWalk === player.path)) && player.speed > 0.2) {
       const d = Math.atan2(player.vx, player.vz) - player.yaw;
@@ -932,9 +955,11 @@ async function main(page: Embed, o: MountOptions) {
     }
   };
   /** the world's own time: the regulars, the staff, the order and the conversation (rendered or not) */
+  let dressed = 0;
   const worldStep = (dt: number, cam: THREE.Camera | null) => {
     player.eyePos(crowd.you);
     crowd.update(dt, cam, player);
+    if (crowd.view.stats.lod1Built !== dressed) { dressed = crowd.view.stats.lod1Built; look.wear(crowd.view.root); }   // (a body that has just come: Low's look on it before its first frame, not after)
     doings.tick(dt);
     fans?.tick(dt);
     player.soft = crowd.soft(player.soft);
@@ -951,12 +976,12 @@ async function main(page: Embed, o: MountOptions) {
   const updateAvatar = (dt: number) => {
     const p = person!; if (!p) return;
     // seated: the builder's sitting pose is for a 0.46 m seat; a bar stool lifts you (feet on the rail)
-    p.group.position.set(player.x, player.seat ? Math.max(-0.1, player.seat.y - 0.47) : player.y, player.z);
+    p.group.position.set(player.x, player.seat ? Math.max(-0.1, player.seat.y - 0.47) + (player.room ? player.y : 0) : player.y, player.z);
     p.group.rotation.y = player.heading;
     const sp = player.speed;
     p.play(player.seat ? 'sit' : sp > 0.15 ? 'walk' : 'idle');
     // (the animator times its own steps from how the body moves over the ground; the floor is for a seated body's feet)
-    p.group.userData.floor = grid.height(player.x, player.z);
+    p.group.userData.floor = player.ground(player.x, player.z);
     p.group.userData.seatKind = player.seat?.stepOver ? 'stepOver' : player.seat?.kind;
     p.group.userData.previousStep = player.previousStep;
     p.update(dt);
@@ -972,7 +997,7 @@ async function main(page: Embed, o: MountOptions) {
   const TRI_BUDGET: Record<Quality, number> = { low: 250000, hd: 700000, ultra: Infinity };
   let carRoomT = 0;
   const makeRoom = () => {
-    const B = TRI_BUDGET[quality]; if (!isFinite(B)) return;
+    const B = schefller?.budget()?.[1] ?? TRI_BUDGET[quality]; if (!isFinite(B)) return;
     const perCar = quality === 'low' ? 2600 : 5000;            // a detailed parked car less its stand-in (High: with its shadow)
     const need = Math.max(stats.tris - (B - 1500), crowd.view.stats.starved);
     carRoomT -= 1;
@@ -1000,7 +1025,8 @@ async function main(page: Embed, o: MountOptions) {
   const render = () => {
     // how the crowd is drawn this frame, inside what the rest of the scene left of the budget last frame
     const tc = performance.now();
-    crowd.draw(camera, stats);
+    schefller?.before();
+    if (!schefller?.blind) crowd.draw(camera, schefller?.share(stats) ?? stats);
     crowdMs += performance.now() - tc;
     renderer.info.reset();
     // All doors share this scene and camera. Give the eye a few steps to adapt to the shaded hall.
@@ -1012,9 +1038,10 @@ async function main(page: Embed, o: MountOptions) {
     try { look.render(); } finally {
       if (hidden) for (const mesh of paving) mesh.visible = true;
       renderer.toneMappingExposure = outdoor;
+      schefller?.after();
     }
     stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles;
-    env.renderFlare();
+    if (!schefller?.inside) env.renderFlare();
     makeRoom();
   };
   // The mounted page has a separate canvas. A driver reset can replace either context first,
@@ -1040,12 +1067,14 @@ async function main(page: Embed, o: MountOptions) {
   const postChain = () => look.composer;   // (frame() has its own `look`: the stick's)
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
   const retroAhead = () => look.warmRetro();
+  // (your own body, drawn once unseen: everyone out walking wears its shaders, and the first of them comes by mid-walk)
+  const peopleAhead = () => { if (person) schefller?.warm(person.group); };
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead], arrivalMaps);
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
       if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       // the look this page will hand over (its rig's yaw, the camera's convention): the step turns toward it ahead
       embed.crossing.walkView(player.yaw + Math.PI);
@@ -1094,6 +1123,7 @@ async function main(page: Embed, o: MountOptions) {
     crowdMs = 0;
     if (!hud.paused) { const tw = performance.now(); worldStep(dt, camera); crowdMs = performance.now() - tw; }
     updateAvatar(dt);
+    schefller?.frame(dt);
     stash?.tick(dt);
     parked.update(player.x, player.z);
     // the camera
@@ -1141,6 +1171,7 @@ async function main(page: Embed, o: MountOptions) {
         l.position.set(c.x, c.y, c.z); l.color.setHex(c.c); l.intensity = lit * c.k * clamp(c.i / 10, 0.4, 2.5) * 9 * clamp(1.4 - d / 30, 0, 1);
       }
     }
+    if (schefller?.inside) schefller.lights(pointLights);
     updatePlace();
     const av = available();
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
@@ -1162,7 +1193,7 @@ async function main(page: Embed, o: MountOptions) {
     if (a === 'act') doAction(1); else if (a === 'act2') doAction(2);
     else if (a === 'view') setView();
     else if (a === 'car') walkToCar(false); else if (a === 'carSkip') walkToCar(true);
-    else if (a === 'stand') { if (hud.orderOpen) doings.closeSheet(); else if (doings.joined || doings.pending) doings.leave(); else if (player.seat) player.stand(true); }
+    else if (a === 'stand') { if (hud.orderOpen) hud.onOrderClose(); else if (doings.joined || doings.pending) doings.leave(); else if (player.seat) player.stand(true); }
   };
 
   // ------------------------------------------------------------------------------------------ test hooks
@@ -1197,6 +1228,8 @@ async function main(page: Embed, o: MountOptions) {
     },
     get contextRestores() { return restores; },
     ready: false,
+    /** (2026-12-22) The Schefller's inside: its state; `schefllerTest` builds it now and puts you or the cat somewhere */
+    schefller() { return schefller?.stats() ?? null; }, schefllerPress(id: string) { return schefller?.press(id as never) ?? null; }, get schefllerTest() { return schefller?.test ?? null; },
     sound: () => patioSound.stats(),
     house: () => ({
       room: whereIs(player.x, player.z), car: carId, showroom: gallery.display.visible && gallery.display.children.length > 0,
@@ -1268,7 +1301,7 @@ async function main(page: Embed, o: MountOptions) {
     groupTris(name: string) { return look.tris(name); },
     aoView(on: boolean | 'raw', tune?: Record<string, number>) { return look.aoView(on, tune); },
     /** stand at (x, z), game coordinates, or the nearest free spot to it; returns where you are */
-    go(x: number, z: number) { const [lx, lz] = L(x, z); player.seat = null; showPath(null); const ok = player.place(lx, lz); return ok ? G(player.x, player.z) : null; },
+    go(x: number, z: number) { const [lx, lz] = L(x, z); schefller?.house.toStreet(); player.seat = null; showPath(null); const ok = player.place(lx, lz); return ok ? G(player.x, player.z) : null; },
     /** tap to go to a ground point (game coordinates): the path's waypoints, or null */
     tap(x: number, z: number) { const [lx, lz] = L(x, z); const p = tapGo(lx, lz, null); return p ? { waypoints: p.map(([a, b]) => G(a, b)), length: +p.reduce((s, c, i) => (i ? s + Math.hypot(c[0] - p[i - 1][0], c[1] - p[i - 1][1]) : 0), 0).toFixed(2) } : null; },
     /** tap a seat (by id), through the same code as a finger on it: walks there by a path and sits you down */
@@ -1539,7 +1572,7 @@ async function main(page: Embed, o: MountOptions) {
   canvas.focus();
   requestAnimationFrame((t) => { lastT = t; frame(t); });
   // ready after a couple of frames have drawn
-  const waitReady = () => { if (frames >= 2) hooks.ready = true; else if (!embed?.dead) requestAnimationFrame(waitReady); };
+  const waitReady = () => { if (frames >= 2) { if (!embed) peopleAhead(); hooks.ready = true; } else if (!embed?.dead) requestAnimationFrame(waitReady); };
   waitReady();
 }
 

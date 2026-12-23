@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## The Schefller's inside and roof on v101-try · 2026-12-22 10:46 PM PT · `claude/schefller-on-v101-2026-12-22`
+
+Joined with `claude/v101-try` at a35ddb85e (v100, the taller corner sign, shorter get-out stalls, online rooms switched off). Build tested: 18bb1551e; later commits change tests and notes only.
+- **Pass:** plan 17/17, roof data 10/10, rooms HD 35/35 (23.9 of 24 MB, 0.0 left after leaving), rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7, tempesta-server 4/4,
+  ultra-rewards, cops-robbers-foot, transitions, boot + venues 48/48. Type check, store:check and the online rooms' car limits clean.
+- **Pass on the join before (cab99d342), not repeated:** rooms Low and Ultra 35/35 each (Ultra 23.9 of 25 MB).
+- **Memory over five trips into the building and back** (`INSIDE=1 node tests/venue-memory.mjs <page> lot57`, Low): 0.92 MB a trip after the first, limit 3. Two runs before it hung through the test itself: it left
+  the player indoors, then kept the page frozen.
+- **Fails, not loosened:** no gap over 250 ms. Worst gap / most page work in a tick: roof Low 267 / 40 ms, roof HD 617 / 51, drive Low 2,650 (getting out) / 99. Software drawing on a shared machine; the drive without
+  the building gave 1,900 and 1,933 earlier (on v99).
+- **Test changed:** rooftop-key's disclosure check accepts how the menus pass writes the Tempesta's odds line; both lines still stand in the same block.
+- **Not run on this join:** walk Low, deck, phone-budget, anaheim-park, the corner sign's tests. No real iPhone.
+
 ## v100: the ten new streets, the Studio house, the lot · 2026-12-22 PT · `claude/v100-try` merged into `claude/pursuit-one` (release code b1c8bf5e3)
 
 **In it:** La Palma, Lincoln, Ball, Katella, Orangewood, Euclid, Brookhurst, Harbor, Anaheim Blvd and State College extended; the Studio house; the parking lot; glass on traffic and parked
@@ -136,6 +149,59 @@ heap a Diamond Boulevard trip; "Drive on stays in the bay").
 put a van where the second pass is staged; 1, 2 and 3 pass); the garage shows a player without a Hypercar the regular one. `app-build`'s "continued run"
 failure, unexplained below, was the test: it set the run's clock back to 30 s, inside the 8 free seconds after an ad. No limit was changed.
 
+## The Schefller: the last proof before it goes in · 2026-12-22 9:36 PM PT · `claude/schefller-inside-2026-12-22` (not pushed, not merged)
+
+v99 had not moved. Everything below ran once on `c7852113a`, except the lines marked **final**, which ran on `1f37652a9`. The one difference between the two
+builds is the fault this proof found: on HD the building took 24.5 MB of its 24 (the new loungers, hedge and planters). The deck's paint and planting now keep no
+texture coordinates (they have no texture). Day and night pictures before and after differ only in clouds, water and the like. `third` was also the name of two
+places in `tests/schefller.mjs`, so floor 3 in third person was never measured; both are now (Low 42 calls, HD 59, inside the limits; the roof one is `roofthird`).
+
+| Test | Result |
+|---|---|
+| schefller plan; schefller-roof (**final**) | all pass; 10/10 |
+| rooms Low 390x844 day; Low 844x390 night | all pass; all pass |
+| rooms HD | memory failed, 24.5 of 24 MB; **final: all pass, 23.9 of 24 MB**, 0.0 left behind |
+| rooms Ultra | all pass, 24.5 of 25 MB, 0.0 left behind; heaviest place 429 calls, 1,919,642 triangles |
+| deck Low (day; **final** at night) | all pass; all pass, 8.4 of 12 MB |
+| walk Low | all but the gap check: 300 ms, again 317 ms (both on the way back to the car) |
+| roof Low | all but the gap check, 450 ms; again **all pass**, 233 ms; **final** 283 ms, gap check fails |
+| roof HD | all but the gap check, 1,667 ms (load 4 to 11); **final** 700 ms (load 5 to 6), gap check fails |
+| drive Low | all but the gap check: 1,517 ms, again 2,500 ms (both getting out); page work 132 and 234 ms |
+| rooftop-key, ultra-ledger, tempesta-cases, cases-13, tempesta-server | 12/12, 26/26, 9/9, 7/7, 4/4 |
+| ultra-rewards; cops-robbers-foot; transitions | pass; pass; pass |
+| regression boot, venues | 48/48 |
+| phone-budget | Low 93.5 MB in Pursuit (peak 102.5), Ultra 228.4 MB; no errors. It measures the menu and Pursuit, **not** the building |
+
+**The 250 ms gap check still fails, and is unchanged.** What was measured beside it: the drive with the building never built had gaps of 1,900 and 1,933 ms getting
+out (entry below). On HD the plain street in software takes 283 ms a frame (median), so HD cannot pass here whatever the building does; its longest gap on the roof
+(633 ms) had 26 ms of page work, 18 of them sending the big screen's picture. Roof to car on Low, taken apart twice: longest 250 and 283 ms, page work 18 to 23 ms.
+**anaheim-park, here and on v99:** at load 9 to 12 both failed on page work (332 ms here, 301 ms on v99). Again at load 5: page work passes on both (193 and 203 ms
+at most), and both fail on the display gap (1,500 ms here, 1,617 ms on v99). No worse with the building.
+**Ultra memory on foot** (model, walking page alone at 390x844, 1 dot a point, **final**): 340.4 MB on the street, 363.6 MB in the building. The street is most of it.
+Pictures: `control/onfoot/schefller-inside-2026-12-22/final-*`, `final-sheet.jpg` (Low on top, HD below), all **final**.
+
+## The Schefller: the key, the timing and Ultra's budget, repaired after review · 2026-12-22 8:12 PM PT · `claude/schefller-inside-2026-12-22` (not pushed, not merged)
+
+**The key's cash follows the key** (`src/game/owed.ts`): a second tab with an older save, or a page closed between the grant and the payment, still pays
+the 12,000, once. rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7.
+**The pavement:** a shader's first draw now takes two short frames (`warm.ts`). The walk outside, Low, worst gap at the pavement with the building: 300 and
+333 ms before, 200 and 200 ms after. Gaps over 250 ms on the whole walk: with it 0 and 1, never built 0 and 0; the one (317 ms) is on the way back, where
+the same shader takes 233 ms with no building. High, one walk with it: one gap over, 333 ms at the pavement (a plain frame there takes 150; the building
+never built was not timed on High). Lift to R and the pool, Low, one run: one over, 267 ms on the ride. No page errors.
+**The drive (park, get out, walk past, back, drive off), Low, the same build in turns in one lane, other jobs running (load 5 to 8):**
+
+| | gaps over 250 ms | longest (getting out) | parking, longest | most page work in a tick |
+|---|---|---|---|---|
+| never built | 13 | 1,900 ms | 1,083 ms | 186 ms |
+| built | 14 | 2,417 ms | 1,283 ms | 218 ms |
+| never built | 14 | 1,933 ms | 1,100 ms | 175 ms |
+| built | 11 | 1,783 ms | 1,083 ms | 126 ms |
+
+So those gaps are there without the building. The check in `tests/schefller.mjs` is unchanged and **still open**: it fails in either case on software
+drawing. No real phone has been tried: getting out, the lift to R and back to the car are for the owner's iPhone.
+**Ultra on the roof:** the far street's cars are drawn as far cars. The heaviest place on the roof is 1,921,532 triangles in 429 calls (2,716,016 to
+2,743,180 in 506 to 513 before); the ceiling is now stated, 460 calls and 2,100,000. `--only=deck --quality=ultra`: all pass, 23.7 of 25 MB more on the GPU, all
+of it back on leaving. The memory check's title names each preset's own limit (12, 24, 25 MB). `phone-budget` on Ultra has not been run on this build.
 ## Online rooms: every hole from the two reviews closed · December 22, 2026 · 6:30 PM PT · `claude/online-100-2026-12-21` (local, not pushed)
 
 Two reviews attacked the online rooms. Every finding was right and is fixed. Each got a test. **Nothing is deployed and online is still off.** The normal game is byte for byte the same as v98 (16,216,098 bytes, `cmp`).
