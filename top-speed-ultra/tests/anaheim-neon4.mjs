@@ -195,7 +195,7 @@ const sum = digest.digest('hex').slice(0, 16);
 console.log('shade trees: asked for', asked, 'kept out of the sign view', hidden, 'planted', planted, 'left out in buildings', left, 'inside the canyon walls', walled, 'digest', sum);
 console.log('on the venues\' grounds', venue, 'on Vega & Vinnie\'s tile', claudina, '| crown to paved width at least', +clear.toFixed(2), 'm | signs kept', signed, 'lamps', lamped);
 assert.equal(asked, PASS3_TREES); assert.equal(sum, PASS3_DIGEST, 'the shade trees\' places have moved');
-assert.equal(hidden, SIGN_VIEW_TREES, 'trees kept out of the view of The Schefller\'s name'); assert.equal(planted + left + hidden + walled, asked); assert(planted > asked * 0.5, `only ${planted} trees planted`); assert(left < asked * 0.04, `${left} trees left out`);
+assert.equal(hidden, SIGN_VIEW_TREES, 'trees kept out of the view of The Schefller\'s name'); assert.equal(planted + left + hidden + walled, asked); assert(walled < 3900, `${walled} trees inside walls`); assert(left < asked * 0.04, `${left} trees left out`);
 assert(venue <= PASS3_VENUE && claudina <= PASS3_CLAUDINA, 'more trees at the venues than there were');
 if (fails.length) { console.log(fails.join('\n')); assert.fail(`${fails.length}+ failures`); }
 console.log('PASS places, signs and lamps');

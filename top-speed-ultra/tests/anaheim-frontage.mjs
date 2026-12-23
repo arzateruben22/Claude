@@ -19,7 +19,7 @@ const result = await build({
     export {TILE} from './src/game/anaheim/StreetGraph';
     export {K, F_BLOCK} from './src/game/anaheim/Kit';
     export {pavedGap, inBuilding} from './src/game/anaheim/KitRules';
-    export {planFrontage, signGround, FRONT, DEEP} from './src/game/anaheim/Frontage';
+    export {planFrontage, settledWalls, wallRect, meet, signGround, FRONT, DEEP} from './src/game/anaheim/Frontage';
     export {drivewayAt} from './src/game/anaheim/Forecourts';
     export {shineOf, SHINE_CAP} from './src/game/anaheim/Shine';
     export {isVenueRoad} from './src/game/venue-names';
@@ -39,6 +39,23 @@ const roofAt = (x, z) => { let top = 0; const i0 = Math.floor(x / N.TILE), j0 = 
     const c = Math.cos(-l[5] / 1000), s = Math.sin(-l[5] / 1000), dx = x - l[0] / 10, dz = z - l[1] / 10;
     if (Math.abs(dx * c - dz * s) < l[2] / 20 + 1 && Math.abs(dx * s + dz * c) < l[3] / 20 + 1) top = Math.max(top, Math.max(4, l[4] / 10));
   } return top || Infinity; };
+// (the canyon: no wall through another, across tiles, at corners and on bends; its foot in no building, on no driveway)
+const WALL = new Map(), cellOf = (r) => Math.floor(r.x / 40) + 10000 * Math.floor(r.z / 40), canyon = [];
+for (const id of ids) for (const [k, f] of N.settledWalls(G, id)) {
+  const r = N.wallRect(f.road, f.side, f.s, f.wall.air, f.wall.deep); r.key = k; r.f = f; canyon.push(r);
+  assert(f.runs.every(([a, b]) => a >= f.wall.air[0] - 0.01 && b <= f.wall.air[1] + 0.01), 'a shop floor beyond its wall');
+  const c = cellOf(r); if (!WALL.has(c)) WALL.set(c, []); WALL.get(c).push(r);
+}
+for (const r of canyon) {
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of WALL.get(cellOf(r) + a + 10000 * b) ?? [])
+    if (o.key < r.key && N.meet(r, o, 0.2)) fail(`a wall through another at ${r.x.toFixed(1)}, ${r.z.toFixed(1)}`);
+  for (const [a, b] of r.f.runs) for (let d = a; d <= b + 1e-6; d += (b - a) / 6) for (let o = 0; o <= r.f.wall.deep + 0.01; o += r.f.wall.deep / 4) {
+    const q = r.f.road.path().at(r.f.s + d, r.f.side * (r.f.road.width + N.FRONT + o));
+    if (N.inBuilding(G, q.x, q.z, 0)) fail(`a wall's shops in a building at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
+    if (N.drivewayAt(q.x, q.z, 0.5)) fail(`a wall's shops on a driveway at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`);
+  }
+}
+console.log('canyon walls', canyon.length); assert(canyon.length > 7000, 'the canyon has gaps');
 const LOT = { x: -5100, z: -8350 }, solids = [];
 let slots = 0, near = Infinity, blockNear = Infinity, metres = 0, small = 0;
 const streets = new Set();
@@ -62,6 +79,9 @@ for (const id of ids) {
     }
   }
   const mesh = N.tile(G, i * N.TILE, j * N.TILE, mat, []), k = mesh.userData.kit[N.F_BLOCK], n = k.n[0] + k.n[1] + k.n[2];
+  // (no wall's signs without its house behind them)
+  const houses = []; for (let r = 0; r < k.n[0]; r++) if (k.i[r * 4] === N.K.BLOCK) houses.push([k.m[r * 16 + 12], k.m[r * 16 + 14]]);
+  for (const f of plan.values()) if (f.wall) { const r = N.wallRect(f.road, f.side, f.s, f.wall.air, f.wall.deep); if (!houses.some(([x, z]) => Math.hypot(x - r.x, z - r.z) < 2)) fail(`a wall without its house at ${r.x.toFixed(1)}, ${r.z.toFixed(1)}`); }
   for (let r = 0; r < n; r++) {
     const kind = k.i[r * 4];
     if (!NEW.includes(kind)) continue;
