@@ -149,7 +149,7 @@ window.STUDIO = {
       pages: [["site", "work/now-serving/index.html"], ["client", "work/now-serving/account.html", "Order first, then watch it here"], ["owner", "work/now-serving/owner.html", "Start the next number"]] },
 
     { id: "the-room", style: "The Room", trade: "restaurants", client: "Damson", short: "Damson", status: "sample",
-      note: "The Room, sample restaurant", asks: "Can I get a table tonight?", at: "16:30",
+      note: "The Room, sample restaurant", asks: "Can I get a table tonight?", at: "17:05",
       leads: "The dining room from above, a lamp lit on every table you can still have.",
       both: "Take a table on the left. It lands on the right",
       try: "Tap a table with a time on it",

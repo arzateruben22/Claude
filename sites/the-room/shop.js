@@ -115,7 +115,7 @@
     preferences: [{ id: "window", label: "Prefers the window" }, { id: "quiet", label: "Prefers a quiet table" }],
     alerts: { email: null, on: ["booking", "cancel"] },
 
-    // How full a sample evening is, by the clock.
+    // How full a sample evening is, by the clock. Low enough that several tables still have their lamp on at 4:30.
     seed: {
       busy: 0.7,
       // What sample guests type, and what staff keep after a visit. Most people have no allergy.
@@ -126,8 +126,8 @@
         allergy: [null, null, "Shellfish", null, "Walnuts", null]
       },
       load: { dinner: {
-        weekday: { "17:00": 0.2, "18:00": 0.45, "18:30": 0.85, "19:30": 1, "20:15": 0.8, "21:00": 0.4 },
-        weekend: { "17:00": 0.35, "18:00": 0.6, "18:30": 0.95, "20:30": 1, "21:15": 0.75, "22:00": 0.45 }
+        weekday: { "17:00": 0.1, "18:00": 0.25, "18:30": 0.45, "19:30": 0.6, "20:15": 0.4, "21:00": 0.2 },
+        weekend: { "17:00": 0.2, "18:00": 0.35, "18:30": 0.6, "20:30": 0.7, "21:15": 0.4, "22:00": 0.25 }
       } }
     },
     console: { accent: "#6B1D2E", ink: "#2B0A12", ground: "#F5EFE4", mark: null },

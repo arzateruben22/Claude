@@ -23,7 +23,8 @@
 [data-mode=fill].is-turned .edge{opacity:0;transform:none;animation:edge .32s}
 @keyframes edge{from,99%{opacity:1}}
 
-.try{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;min-height:2.75rem;padding:.5rem var(--side);background:#000}
+/* Not quite solid: Chromium can cut a drawn canvas in the wrong place where a solid strip lies over it. */
+.try{opacity:.999;position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;min-height:2.75rem;padding:.5rem var(--side);background:#000}
 .try.is-offer{padding:0 var(--side)}
 .try .word{width:100%;text-decoration-color:var(--light);text-decoration-thickness:2px}
 
