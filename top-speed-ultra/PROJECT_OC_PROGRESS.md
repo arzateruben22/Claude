@@ -19282,7 +19282,13 @@ table and logs: `control/gfx/anaheim-neon4/`. Headless, software rendering, shar
 - Test numbers changed: anaheim-neon's painted-streak strength on Ultra 0.55 -> 0.22 (the mirror carries the signs' light since pass 4;
   main chat agreed; everything the test measures on the road is as it was). anaheim-neon4: 8,671 trees asked for, 9 left out for The
   Schefller's sign (8,662 compared one by one with v101, none moved).
-- Last round of tests on 7766c9e85: running (2:30 AM PT).
+- PASS on 7766c9e85: tsc, build, anaheim-neon (4 whole runs on two machines), neon2, neon3, neon4, frontage, overlap budget, regression
+  boot,modes 55/55. dist/artifact.html 17,992,298 bytes.
+- PASS on b050720e (the commit before the streaks' alpha repair): spectacle, budget, phone-budget, transitions, regression
+  boot,modes,venues 76/76, moving, lamplight, people, and the node tests canopy, forecourts, network, footprints, visibility, stubs, graph,
+  driveways, rows, schefller-clearance, cabin-step. On bbfff0fd: getout-doors, grid-drive. On 49180197: schefller-budget, road-light.
+- Unsteady: anaheim-neon's "ultra day: no streaks on the road" stopped 2 of 10 runs, each by one block of 3,720. A probe with no streak
+  drawn shows the same: the LED hoarding on the left changes between two of its pictures. Test left as it is.
 - Phone memory, on 301118c2 (software model): V&V day 284.4 MB of 296, night 277.9, rain 278.0; Lot 57 231.4; freeway overlap 218.6 of 325.
 - FAIL, the same on pursuit-one 16bec391 without this work: anaheim-street's wall-edge ratio (0.95 to 1.12, needs 1.6; its triangle limits
   pass, Retro +14.5 % of 15); schefller-sign-read (four lines; run on a49d12b9); anaheim-park's raw display gap (1,583 ms, limit 250).
