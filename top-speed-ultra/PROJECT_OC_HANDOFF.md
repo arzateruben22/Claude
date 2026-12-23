@@ -6,6 +6,11 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 
+
+## The hotter Pursuit is finished · December 22, 2026 · `claude/pursuit-show-2026-12-22`
+Joined with tonight's update (`claude/v99-try`). Results, the difficulty table and what changed in the tests: top of PROJECT_OC_PROGRESS.md. Every number to tune: `src/game/pursuit/table.ts`;
+prove it with `node tests/max-heat-runs.mjs --runs=200` (about 6 minutes a driver on a quiet machine). Look with `node tests/pursuit-look.mjs`. Next here: Autopilot and gems, then the loop track.
+
 ## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
 
 Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch

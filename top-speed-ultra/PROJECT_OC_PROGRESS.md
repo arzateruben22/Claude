@@ -1,5 +1,42 @@
 # Project OC: progress log
 
+## The hotter Pursuit, finished · 2026-12-22 PT · `claude/pursuit-show-2026-12-22` (rules and tuning: `claude/pursuit-crazier-2026-12-21`)
+
+**What it is:** the heat is a bar that fills with good driving, Heat 5 in under a minute, then hold it. Spike strips for hiding (four tyres gone for 4 s, never
+an ending by themselves until the fourth, or the second at Heat 5), nitro to swing through and chain, roadblocks, an armoured truck and a wedge with a way through every
+time, the searchlight, two jets, the golden run. The show: police across the median, on the shoulders, bridges and kerbs, Air One and the news helicopter, a sky
+for each heat, sirens, helicopters and a garbled radio made in code. Every number is in `src/game/pursuit/table.ts`.
+
+**The owner's own request, "Make the Heat 1 and 2 cops bigger":** they drive in the dirt right behind your barrier, drawn 1.35 times as large. Width on a phone 390 wide,
+held 2 s, I-405 North, chase view: left lane 61 before, 90 now (the pair 62 and 20, now 92 and 85); middle lane 36, now 56; far right lane about 35 to 45; Anaheim 20, now 40.
+"Twice as wide" is not reached from the middle lanes. On steep ground (both places measured on CA-73) there is often none to see.
+
+**Difficulty, 200 runs a driver on the final numbers (`tests/max-heat-runs.mjs`):**
+
+| Driver | reaches Heat 5 | holds it | ends |
+|---|---|---|---|
+| weak | 38% of runs, at 54.6 s | 38.0 s | caught 40%, roadblock 30%, traffic 28% |
+| average | 81%, at 51.1 s | 115.7 s (60 to 120 wanted) | roadblock 34%, caught 30%, traffic 27% |
+| strong | 90%, at 47.6 s | 178.0 s | traffic 44% (45% the most allowed), roadblock 34%, caught 14% |
+
+Every row had a way through. Hiding (shoulder or far left, now and then or always) loses to driving for all three: 60 runs of each on the final numbers. In that
+smaller batch the average driver held Heat 5 for 126.8 s, over the 120; the 200 are the proof. Margins are thin: 115.7 of 120, 44 of 45. After any change to the cars, run them again.
+
+**Also fixed here:**
+- 41 Anaheim roads end in a stub just before a lit junction and had no light: their traffic crossed your green (live in v98). `stubPhase` in Signals.ts, `tests/anaheim-stubs.mjs`.
+- The Busted meter had slowed at Heats 1 to 3; about 3 s to a bust again. It no longer rises at a red light or during a nitro.
+- v98's shoved car and our car leaning aside for the jets both used `TrafficCar.off`: ours is `leanBy`.
+- Retro Low draws at most 22 police bodies at once (4,868 triangles with the air show in the test's worst chase, 5,000 allowed).
+- A police car letting go behind you drove through the one in front of it.
+
+**Tests whose set-up changed, no limit loosened:** `pursuit-crazier`: longer or steadier run-ups for the faster cars (spikes from 179 mph, the floor check at 139 mph, nitro after 14 s),
+the canister driver changes lane for traffic, "hiding costs more each time" at Heat 5. `anaheim-pursuit`: its driver keeps the car it brakes for in mind
+through a bend; it lost it for half a second and ran into it. `max-heat`: starts from the bar, not the old clock. `regression`: the pursuit checks for the bar in place of the 30 s steps.
+
+**Run on the finished code:** (results follow in the next commit)
+
+**Not done:** a real iPhone. The owner's own voice for the radio (there is a slot).
+**Next, in this order, each its own commit:** Autopilot and gems (`claude/pursuit-drops-2026-12-21`), then the loop track, pictures to the owner first.
 
 ## v99's final checks, the neon session's half · 2026-12-22 7:01 PM PT · `claude/neon-ui-2026-12-22`
 
