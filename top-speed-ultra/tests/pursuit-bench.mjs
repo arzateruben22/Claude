@@ -10,7 +10,7 @@
 // Also, per car and heat: how a unit 45 m behind follows a flat-out pull from 60 to 150 mph on an empty road (the most it
 // drops back, and when it is back within 45 m), so "police keep up" is a number too.
 import { build } from 'esbuild';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { heatRun } from './max-heat-lib.mjs';
@@ -24,9 +24,10 @@ const file = join(out, `pursuit-bench.${src === root ? 'cur' : 'src'}.${process.
 await build({
   stdin: { resolveDir: src, loader: 'ts', contents: `
     export { Game } from './src/game/Game'; export { Network } from './src/game/world/Network'; export { Traffic } from './src/game/traffic/Traffic';
-    export { CarPhysics, SPEC } from './src/game/vehicle/Physics'; export { tuneFor, carById, applyCar, earnCapFor } from './src/game/cars';
+    export { CarPhysics, SPEC } from './src/game/vehicle/Physics'; export * from './src/game/cars';
     export { Effects } from './src/game/drivers'; export { Pickups } from './src/game/pickups'; export { RunHighlights } from './src/game/runHighlights';
-    export { HyperAbility } from './src/game/vehicle/HyperAbility'; export { MinuteMeter, DriftTracker } from './src/game/bests'; export { DENSITY, assistsFor } from './src/game/settings';` },
+    export { HyperAbility } from './src/game/vehicle/HyperAbility'; export { MinuteMeter, DriftTracker } from './src/game/bests'; export { DENSITY, assistsFor } from './src/game/settings';
+    ${existsSync(join(src, 'src/game/pursuit/Chase.ts')) ? "export { Chase } from './src/game/pursuit/Chase';" : ''}` },
   define: { 'import.meta.env': '{}' }, bundle: true, write: true, outfile: file, platform: 'node', format: 'esm', logLevel: 'error', nodePaths: [join(root, 'node_modules')],
   loader: { '.webp': 'empty', '.m4a': 'empty', '.html': 'empty', '.css': 'empty', '.glb': 'empty' },
 });
@@ -41,7 +42,7 @@ const put = (o) => { for (const k in o) Object.defineProperty(g, k, { value: o[k
 put({
   net, traffic, phys: new M.CarPhysics(), settings: { handling: H, density: 'light', camera: 'chase', ultra: false }, govTraffic: 0,
   input: { c: { throttle: 0, brake: 0, steer: 0, handbrake: false, lookBack: false, lookYaw: 0, lookPitch: 0, analog: true, thrust: 0 }, steerAsked: false, brakeAsked: false, gasAsked: 0 },
-  env: { grip: 1, wet: 0, visibility: 1, daylight: 1 }, car: quiet, audio: quiet, soundtrack: quiet, ev: { toast: nil, loading: nil }, hyper: new M.HyperAbility(), jets: quiet,
+  env: { grip: 1, wet: 0, visibility: 1, daylight: 1 }, car: quiet, audio: new Proxy({}, { get: (_, k) => (k === 'abilitySting' ? () => [] : nil) }), chase: M.Chase ? new M.Chase() : undefined, cam: 'cockpit', soundtrack: quiet, ev: { toast: nil, loading: nil }, hyper: new M.HyperAbility(), jets: quiet,
   profile: { add: () => ({}), setEarnedCars: nil, p: {} }, rewardsDrive: { drive: nil }, earned: nil,
   progress: { s: { miles: 0 }, tick: nil, chase: nil, earnedCars: () => [], recentDriverInput: false }, highlights: new M.RunHighlights(),
   fx: new M.Effects(), fxEnded: [], pickups: Object.assign(Object.create(M.Pickups.prototype), { list: [], tick: () => null }), held: null, cands: [], passEvents: [], visited: new Set(), route: [], routeTarget: null,
@@ -59,6 +60,13 @@ let reason = null;
 g.endRun = (r) => { g.over = true; reason = r; };
 globalThis.window = { __game: g };
 
+// the hotter Pursuit's own state (src/game/pursuit/Chase.ts), as Game.start and tests/max-heat-sim.mjs set it; a tree without it has none
+function chaseFrom(tune, heat, seed) {
+  if (!g.chase) return;
+  g.beginChase(); g.chase.reset({ seed, heat, top: M.topSpeed(tune), mass: tune.mass });
+  for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = true;
+}
+
 function run(car, heat, seed) {
   const tune = M.tuneFor(M.carById(car), 'survival');
   g.driving = car; g.carGrip = M.applyCar(tune); g.phys = new M.CarPhysics(); g.phys.auto = true;
@@ -67,6 +75,7 @@ function run(car, heat, seed) {
   g.fx.reset(); g.held = null; g.route = []; g.highlights = new M.RunHighlights();
   g.traffic.level = { perKmLane: D.perKmLane, bold: D.bold, speed: D.speed }; g.traffic.heatPace = 1; g.traffic.scale = 1;
   g.pur = { on: true, heat, t: 0, bust: 0, spawnT: 3, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: 0, under: 0, free: 0, cause: '' };
+  chaseFrom(tune, heat, seed);
   let r = null, first = true;
   for (let left = MAX; left > 0.01 && !(r && r.over); left -= 20) { r = heatRun({ secs: Math.min(20, left), seed, first, heat, samePedal: SAME }); first = false; }
   return { t: r.t, ended: r.over ? reason + (/Busted/.test(reason) ? ` (${g.pur.cause})` : '') : null, under: r.under, mean: r.mean, vmax: r.vmax, changes: r.changes, walls: r.walls, hits: r.hits, slip: r.slipMax, cops: r.cops, near: g.pur.near };
@@ -83,6 +92,7 @@ function pull(car, heat) {
   g.driving = car; g.carGrip = M.applyCar(M.tuneFor(M.carById(car), 'survival')); g.phys = new M.CarPhysics(); g.phys.auto = true; g.over = false; reason = null;
   g.traffic.level = { perKmLane: 0, bold: 0, speed: 1 }; g.traffic.reseed(5); g.traffic.heatPace = 1;
   g.pur = { on: true, heat, t: 60, bust: 0, spawnT: 1e9, near: -1, tail: -1, warnT: 0, left: 0, block: 0, lane: 0, blockHeat: heat, under: 0, free: 1e9, cause: '' };
+  chaseFrom(M.tuneFor(M.carById(car), 'survival'), heat, 5); if (g.chase) for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = false;   // (nothing of the police on this road but the unit)
   g.copTune(); g.floorRule = false;
   const m = g.findMain('I-405 North'); g.placeCar(m, m.len * 0.12, 1, 60 / MPH);
   g.traffic.spawnCop(g.view(), 45, 1); const c = g.traffic.cars[0]; c.v = c.v0 = 60 / MPH;

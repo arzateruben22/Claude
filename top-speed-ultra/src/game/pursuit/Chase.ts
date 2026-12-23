@@ -55,7 +55,7 @@ export class Chase {
   private city = false; private fired = 0;          // on Anaheim's streets; the speed you had when the nitro there fired
   private cityPath: unknown = null; private cityD = 0;
   private warned = false;
-  private hid = 0; private hidT = 0;                // strips hit while hiding, and s since the last
+  private hid = 0; private hidT = 0; private told = 9;                // strips hit while hiding, and s since the last
   private was = 0;                                  // the light's state last step
   idle = false;                                     // hiding in the far left after the lesson: nothing is earned there
   gold = 0; golds = 0; private miss = 0;            // s left of a golden run, how many, and s of the jets' call it was not one
@@ -65,7 +65,7 @@ export class Chase {
     this.t = 0; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
     this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset();
-    this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.cans.strict = true;
+    this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.told = 9; this.cans.strict = true;
     if (o.heat >= 5) this.jets.arm(0, true);
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
     this.idle = false; this.gold = this.golds = this.miss = 0; this.opened = false;
@@ -181,8 +181,9 @@ export class Chase {
       if (this.far.tick(dt, inside, wait)) this.layHere(v, t, roads);
     }
     const hit = this.strips.tick(v);
-    this.hidT += dt; if (this.hidT > CHASE.spikes.againForget) this.hid = 0;
-    const A = CHASE.spikes, more = hit && hit.why === 'hide' ? this.hid + 1 - A.again : -1;      // (0 the first repeat, 1 the next ...)
+    this.hidT += dt; if (this.hidT > CHASE.spikes.againForget) { this.hid = 0; this.told = 9; }
+    if (hit && hit.why === 'hide') this.told = Math.min(this.told, CHASE.spikes.again[this.bar.heat]);   // (the strictest heat you hid at: cooling off does not start it over)
+    const A = CHASE.spikes, more = hit && hit.why === 'hide' ? this.hid + 1 - this.told : -1;      // (0 the first repeat, 1 the next ...)
     if (hit && this.tyres.hit(more < 0 ? undefined : Math.min(A.longest, A.flat + A.longer * (more + 1)), more < 0 ? 0 : v.v * Math.max(A.lowest, A.againTop - A.lower * more))) { if (hit.why === 'hide') { this.hid++; this.hidT = 0; } this.burn.left = 0; this.burn.link = 0; this.radio.say('hit', t); this.on('hit', hit.why); }
 
     // nitro

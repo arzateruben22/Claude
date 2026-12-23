@@ -85,9 +85,10 @@ const save = (name, buf) => { if (OUT) writeFileSync(path.join(OUT, name), buf);
 
 // in the page: a car drawn live by the game's own stage, w x h, as a canvas kept in window.__live[car]. On a build from before
 // the pictures: the stage opened for it on a canvas of its own, with the build's own choice of model
-const liveInPage = async ([car, paint, w, h]) => {
+const liveInPage = async ([car, paint, w, h, card]) => {
   const g = window.__game, keep = (window.__live ??= {});
-  if (g.drawShipped) { keep[car] = await g.drawShipped(car, w, h); keep[car].__test = true; return; }
+  if (g.drawShipped) { keep[car] = await g.drawShipped(card && car === 'oc-hyper' && g.hypercarEdition !== 'founder' ? 'oc-hyper-standard' : car, w, h);   // (on a card: the edition the player sees)
+    keep[car].__test = true; return; }
   const had = new Map(g.showStills), wait = (ms) => new Promise((r) => setTimeout(r, ms)), was = g.isCovered;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none'; document.body.append(cv);
   g.showStills.clear(); g.setCovered(true);
@@ -98,14 +99,14 @@ const liveInPage = async ([car, paint, w, h]) => {
   } finally { g.closeReveal(); g.setCovered(was); g.showStills.clear(); for (const [k, s] of had) g.showStills.set(k, s); cv.remove(); }
 };
 /** the same, by way of --live's folder: written there by the build that draws the full model, read from it by one that doesn't */
-async function liveCar(page, car, w, h) {
+async function liveCar(page, car, w, h, card = false) {
   const file = LIVE && path.join(LIVE, `${car}-${w}x${h}.png`), full = await page.evaluate(() => !!window.__game.drawShipped);
   if (LIVE && !full) {
     if (!existsSync(file)) throw new Error(`${file} is missing: run the newer build with the same --live first`);
     await page.evaluate(async ([car, src]) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); c.__test = true; (window.__live ??= {})[car] = c; }, [car, 'data:image/png;base64,' + readFileSync(file).toString('base64')]);
     return;
   }
-  await page.evaluate(liveInPage, [car, PAINT[car], w, h]);
+  await page.evaluate(liveInPage, [car, PAINT[car], w, h, card]);
   if (LIVE) writeFileSync(file, Buffer.from((await page.evaluate((car) => window.__live[car].toDataURL('image/png'), car)).split(',')[1], 'base64'));
 }
 const carsOf = (page) => page.evaluate(() => [...document.querySelectorAll('.mp-car')].map((c) => c.dataset.car));
@@ -224,7 +225,7 @@ try {
         const m = await page.evaluate(() => window.__canvasMemory()); peak.rest = m.total; peak.restCars = m.cars;
       }
       // what each frame is held against: the live car in the settled card, drawn at the card's real pixels
-      for (const car of cars) await liveCar(page, car, Math.round(g.pic.w * DPR), Math.round(g.pic.h * DPR));
+      for (const car of cars) await liveCar(page, car, Math.round(g.pic.w * DPR), Math.round(g.pic.h * DPR), true);
       const ref = await liveCards(page, g, clip, cars), cx = g.mid;
       await scrollTo(page, g.xs[1]); await until(page, (car) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car, cars[1]); await page.waitForTimeout(2500);
       save('garage-settled.png', await shot(page));

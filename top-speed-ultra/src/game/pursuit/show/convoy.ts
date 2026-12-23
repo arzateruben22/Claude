@@ -343,7 +343,7 @@ export class Convoy {
         if (left < 30 + (c.v * c.v) / 26) { to = 0; c.leaving = true; }
         // (and never into the one in front of it, whatever either is doing)
         let hard = c.kind === 'back' ? 60 : c.ends ? 55 : 26;
-        for (const o of this.list) if (o.on && o !== c && o.path === p && o.kind === c.kind && o.file === c.file) { const gap = c.dir * (o.s - c.s); if (gap > 0 && gap < 60) { const top = o.v + Math.sqrt(36 * Math.max(0, gap - 9)); if (to > top) { to = top; hard = 90; } } }
+        for (const o of this.list) if (o.on && o !== c && o.path === p && o.kind === c.kind && o.file === c.file) { const gap = c.dir * (o.s - c.s); if (gap > 0 && gap < 60) { const top = o.v + Math.sqrt(36 * Math.max(0, gap - 9)); if (c.v > top) hard = 90; if (to > top) to = top; } }
         c.v += clamp(to - c.v, -hard * dt, (c.kind === 'wait' ? LAUNCH : 34) * dt); if (left < 4) c.v = 0;
         c.s += c.dir * c.v * dt; this.place(c);
       } else c.u = Math.sign(along || 1) * dist;

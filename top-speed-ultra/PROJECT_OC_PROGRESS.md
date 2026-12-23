@@ -29,6 +29,27 @@ washed-out look).
 Pictures: `control/gfx/streets-night-2026-12-22/`.
 
 
+## v99's final checks, the neon session's half · 2026-12-22 7:01 PM PT · `claude/neon-ui-2026-12-22`
+
+On the trial 5bda4656f and, where a fix touched it, again on 8cd3b6f6 or 029f7e18. The owner saw the neon pictures and said "Yes looks good".
+
+**Fixed**
+- Escape and the phone's Back close the checkout, then the Ultra sheet, before the page under them (Back moved the page underneath).
+- The Ultra sheet, upright: with Restore's questions open its Close was off the top. The words scroll under the picture now.
+- The Founder Hypercar's shipped picture was 1.45 % from the car; drawn again (`tools/car-pictures.mjs`).
+
+**New:** `tests/menu-layers.mjs`: every sheet over a sheet is in front, its controls can be tapped, and it closes to where it came from; the police radio's
+line, closed lanes, the "too slow" tag, Founder flames and the End-of-try card. All passed at 390x844 and 844x390 (the Ultra sheet at 375x667 too).
+
+**Passed:** interchanges + render 46/46, perf 23/23, modes 28/28, survival 8/8, navigation + launch 15/15, menu map 19/19, `turn-phone`, safe areas,
+`app-build` 46/46 (with the fixes), `public-build` 6/6. `ultra-loss` 31 of 32; the 32nd (the cap's probe) passed alone.
+**Fails:** `menu-cars-hd` 8 of 10 (swipe, memory: the soft garage pictures, as below); venues 23/25, the two that fail on plain v98 too (about 50 MB of
+heap a Diamond Boulevard trip; "Drive on stays in the bay").
+
+**Tests that were out of date:** the governor has 11 steps, not 12 (traffic is no longer one); survival's traffic seed 1, not 7 (one traffic for every look
+put a van where the second pass is staged; 1, 2 and 3 pass); the garage shows a player without a Hypercar the regular one. `app-build`'s "continued run"
+failure, unexplained below, was the test: it set the run's clock back to 30 s, inside the 8 free seconds after an ad. No limit was changed.
+
 ## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
 
 **In it:** faster cars; the six outfits remade by rarity, Muse for the women only; Cops and Robbers' fun pass; Ultra graphics steps 2 to 4 (hills, planting,
@@ -104,7 +125,7 @@ The owner: "NEW NEON HUD AND HOTTER PURSUIT MODE!!". Skin B from `control/ui/men
 - Not from this work: the same failures, with the same numbers, on v98 (3bd8847a) without it. `scarlatta` hands in the rim (23.82 mm) and the splasher in the
   cabin (14.2 mm); `venues-trips` heap 109 to 270 MB over three Diamond Boulevard trips, and "Drive on stays in the bay" (reverse 191.9 m);
   `onfoot-social` the party guest at Vega & Vinnie's.
-- One run of `app-build` on an earlier build did not show the results after an ad-continued chase. It passed twice since; the cause was not found.
+- One run of `app-build` on an earlier build did not show the results after an ad-continued chase. It passed twice since; the cause was the test's (see v99's final checks).
 
 Pictures: `control/ui/neon-2026-12-22/`.
 
