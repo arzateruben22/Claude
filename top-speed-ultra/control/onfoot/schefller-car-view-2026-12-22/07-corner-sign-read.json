@@ -1,0 +1,8033 @@
+{
+ "quality": "low",
+ "step": 10,
+ "runs": [
+  {
+   "dir": "west",
+   "lane": "inner",
+   "cam": "chase",
+   "bladeSeconds": 0.6,
+   "seconds": 3.8,
+   "seenSeconds": 3.8,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 7,
+   "coveredSeconds": 0.6,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.2,
+     "bh": 2.3,
+     "bShare": 5,
+     "bArea": 119,
+     "x": -4864.563913477871,
+     "z": -8414.256626195753,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5,
+     "w": 0.3,
+     "area": 47,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       160,
+       345
+      ],
+      [
+       165,
+       344
+      ],
+      [
+       165,
+       334
+      ],
+      [
+       160,
+       336
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.3,
+     "bh": 2.4,
+     "bShare": 1,
+     "bArea": 130,
+     "x": -4874.114837594858,
+     "z": -8415.998112200014,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.2,
+     "w": 0.3,
+     "area": 49,
+     "share": 8,
+     "hud": 0,
+     "board": [
+      [
+       168,
+       344
+      ],
+      [
+       173,
+       343
+      ],
+      [
+       173,
+       333
+      ],
+      [
+       168,
+       335
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.5,
+     "bh": 2.5,
+     "bShare": 0,
+     "bArea": 155,
+     "x": -4883.779072057048,
+     "z": -8417.722384440214,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.4,
+     "w": 0.3,
+     "area": 60,
+     "share": 13,
+     "hud": 0,
+     "board": [
+      [
+       170,
+       344
+      ],
+      [
+       176,
+       343
+      ],
+      [
+       176,
+       332
+      ],
+      [
+       170,
+       334
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.7,
+     "bh": 2.6,
+     "bShare": 1,
+     "bArea": 160,
+     "x": -4893.1524983228255,
+     "z": -8419.316148416427,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.6,
+     "w": 0.3,
+     "area": 59,
+     "share": 10,
+     "hud": 0,
+     "board": [
+      [
+       175,
+       344
+      ],
+      [
+       181,
+       343
+      ],
+      [
+       180,
+       332
+      ],
+      [
+       175,
+       334
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.7,
+     "bShare": 0,
+     "bArea": 170,
+     "x": -4902.8882823832255,
+     "z": -8420.246703220213,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.8,
+     "w": 0.3,
+     "area": 65,
+     "share": 18,
+     "hud": 0,
+     "board": [
+      [
+       195,
+       343
+      ],
+      [
+       201,
+       343
+      ],
+      [
+       201,
+       331
+      ],
+      [
+       195,
+       333
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4,
+     "bh": 2.9,
+     "bShare": 0,
+     "bArea": 200,
+     "x": -4912.804542390795,
+     "z": -8420.708450230726,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.1,
+     "w": 0.3,
+     "area": 68,
+     "share": 16,
+     "hud": 0,
+     "board": [
+      [
+       216,
+       343
+      ],
+      [
+       222,
+       342
+      ],
+      [
+       222,
+       330
+      ],
+      [
+       216,
+       333
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.3,
+     "bh": 3.1,
+     "bShare": 0,
+     "bArea": 223,
+     "x": -4922.780105517604,
+     "z": -8420.927381334011,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.4,
+     "w": 0.4,
+     "area": 83,
+     "share": 11,
+     "hud": 0,
+     "board": [
+      [
+       232,
+       343
+      ],
+      [
+       239,
+       342
+      ],
+      [
+       239,
+       329
+      ],
+      [
+       232,
+       332
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.6,
+     "bh": 3.3,
+     "bShare": 55,
+     "bArea": 257,
+     "x": -4932.770655770333,
+     "z": -8420.778247336164,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.8,
+     "w": 0.4,
+     "area": 87,
+     "share": 13,
+     "hud": 0,
+     "board": [
+      [
+       250,
+       343
+      ],
+      [
+       257,
+       342
+      ],
+      [
+       257,
+       328
+      ],
+      [
+       250,
+       331
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.9,
+     "bh": 3.5,
+     "bShare": 49,
+     "bArea": 295,
+     "x": -4942.77847616263,
+     "z": -8420.472424243259,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.1,
+     "w": 0.5,
+     "area": 107,
+     "share": 51,
+     "hud": 0,
+     "board": [
+      [
+       260,
+       342
+      ],
+      [
+       268,
+       341
+      ],
+      [
+       269,
+       327
+      ],
+      [
+       261,
+       330
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.2,
+     "bh": 3.7,
+     "bShare": 80,
+     "bArea": 324,
+     "x": -4952.775786481562,
+     "z": -8420.389472248278,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.5,
+     "w": 0.5,
+     "area": 127,
+     "share": 65,
+     "hud": 0,
+     "board": [
+      [
+       261,
+       342
+      ],
+      [
+       270,
+       341
+      ],
+      [
+       271,
+       325
+      ],
+      [
+       261,
+       329
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.6,
+     "bh": 4,
+     "bShare": 74,
+     "bArea": 379,
+     "x": -4962.773800883163,
+     "z": -8420.237217702086,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8,
+     "w": 0.6,
+     "area": 157,
+     "share": 59,
+     "hud": 0,
+     "board": [
+      [
+       264,
+       342
+      ],
+      [
+       274,
+       340
+      ],
+      [
+       275,
+       324
+      ],
+      [
+       264,
+       328
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6,
+     "bh": 4.3,
+     "bShare": 77,
+     "bArea": 446,
+     "x": -4972.774001642466,
+     "z": -8420.105562327286,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.5,
+     "w": 0.7,
+     "area": 185,
+     "share": 58,
+     "hud": 0,
+     "board": [
+      [
+       267,
+       341
+      ],
+      [
+       278,
+       340
+      ],
+      [
+       279,
+       322
+      ],
+      [
+       267,
+       327
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.5,
+     "bh": 4.6,
+     "bShare": 73,
+     "bArea": 520,
+     "x": -4982.778983375499,
+     "z": -8420.032766250191,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.1,
+     "w": 0.8,
+     "area": 227,
+     "share": 59,
+     "hud": 0,
+     "board": [
+      [
+       268,
+       341
+      ],
+      [
+       281,
+       339
+      ],
+      [
+       282,
+       320
+      ],
+      [
+       268,
+       326
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 7.1,
+     "bh": 5.1,
+     "bShare": 59,
+     "bArea": 623,
+     "x": -4992.800800188501,
+     "z": -8420.108105376883,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 9.7,
+     "w": 0.9,
+     "area": 283,
+     "share": 70,
+     "hud": 0,
+     "board": [
+      [
+       266,
+       340
+      ],
+      [
+       281,
+       338
+      ],
+      [
+       282,
+       318
+      ],
+      [
+       266,
+       324
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 7.8,
+     "bh": 5.6,
+     "bShare": 63,
+     "bArea": 748,
+     "x": -5002.780676729683,
+     "z": -8420.34611593776,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 10.5,
+     "w": 1,
+     "area": 344,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       265,
+       340
+      ],
+      [
+       283,
+       337
+      ],
+      [
+       284,
+       315
+      ],
+      [
+       266,
+       323
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 8.7,
+     "bh": 6.2,
+     "bShare": 59,
+     "bArea": 928,
+     "x": -5012.776075901489,
+     "z": -8420.157011781343,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 11.4,
+     "w": 1.2,
+     "area": 453,
+     "share": 69,
+     "hud": 0,
+     "board": [
+      [
+       278,
+       339
+      ],
+      [
+       299,
+       336
+      ],
+      [
+       300,
+       311
+      ],
+      [
+       278,
+       321
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 9.8,
+     "bh": 7,
+     "bShare": 79,
+     "bArea": 1173,
+     "x": -5022.7904530479755,
+     "z": -8420.129237263289,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 12.4,
+     "w": 1.5,
+     "area": 601,
+     "share": 68,
+     "hud": 0,
+     "board": [
+      [
+       283,
+       339
+      ],
+      [
+       308,
+       335
+      ],
+      [
+       309,
+       307
+      ],
+      [
+       283,
+       318
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 11.9,
+     "bh": 8.3,
+     "bShare": 61,
+     "bArea": 1647,
+     "x": -5032.692468047054,
+     "z": -8419.645186258622,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "covered 60%",
+     "px": 14.1,
+     "w": 1.8,
+     "area": 865,
+     "share": 60,
+     "hud": 0,
+     "board": [
+      [
+       330,
+       337
+      ],
+      [
+       362,
+       333
+      ],
+      [
+       364,
+       301
+      ],
+      [
+       331,
+       315
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 13.4,
+     "bh": 9.7,
+     "bShare": 84,
+     "bArea": 2194,
+     "x": -5044.385307977662,
+     "z": -8420.438202359777,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 15.6,
+     "w": 2.2,
+     "area": 1197,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       297,
+       336
+      ],
+      [
+       336,
+       331
+      ],
+      [
+       338,
+       294
+      ],
+      [
+       297,
+       312
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 16,
+     "bh": 11.6,
+     "bShare": 67,
+     "bArea": 2369,
+     "x": -5054.385199101656,
+     "z": -8420.436902028843,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 17.6,
+     "w": 2.9,
+     "area": 1766,
+     "share": 76,
+     "hud": 0,
+     "board": [
+      [
+       299,
+       335
+      ],
+      [
+       350,
+       328
+      ],
+      [
+       352,
+       286
+      ],
+      [
+       300,
+       308
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 19.6,
+     "bh": 14.2,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5062.782128047541,
+     "z": -8420.292514493549,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 19.8,
+     "w": 3.7,
+     "area": 2619,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       314,
+       334
+      ],
+      [
+       379,
+       324
+      ],
+      [
+       383,
+       275
+      ],
+      [
+       315,
+       304
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 26.3,
+     "bh": 19.2,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5072.7820175990655,
+     "z": -8420.266224710704,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 23.3,
+     "w": 5,
+     "area": 2562,
+     "share": 76,
+     "hud": 0,
+     "board": [
+      [
+       329,
+       332
+      ],
+      [
+       422,
+       319
+      ],
+      [
+       427,
+       256
+      ],
+      [
+       330,
+       298
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 40.5,
+     "bh": 30,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5083.030805194693,
+     "z": -8420.203378267383,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 28.4,
+     "w": 7.5,
+     "area": 1773,
+     "share": 80,
+     "hud": 0,
+     "board": [
+      [
+       349,
+       329
+      ],
+      [
+       494,
+       308
+      ],
+      [
+       503,
+       224
+      ],
+      [
+       352,
+       289
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 82.1,
+     "bh": 63.5,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5092.779268260467,
+     "z": -8420.17480502137,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 35.8,
+     "w": 12,
+     "area": 702,
+     "share": 81,
+     "hud": 0,
+     "board": [
+      [
+       374,
+       326
+      ],
+      [
+       625,
+       290
+      ],
+      [
+       644,
+       164
+      ],
+      [
+       377,
+       279
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5102.781797075641,
+     "z": -8420.136540617637,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 48.8,
+     "w": 22.3,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       410,
+       320
+      ],
+      [
+       998,
+       237
+      ],
+      [
+       1070,
+       -17
+      ],
+      [
+       415,
+       262
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5113.033008575582,
+     "z": -8420.10851694047,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5122.784176738728,
+     "z": -8420.139399946034,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5132.784564005234,
+     "z": -8420.144536839683,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  },
+  {
+   "dir": "west",
+   "lane": "inner",
+   "cam": "cockpit",
+   "bladeSeconds": 0,
+   "seconds": 7,
+   "seenSeconds": 2.6,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 7,
+   "coveredSeconds": 0,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.5,
+     "bh": 4.1,
+     "bShare": 2,
+     "bArea": 389,
+     "x": -4861.319117002443,
+     "z": -8413.733405349896,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.2,
+     "w": 0.7,
+     "area": 202,
+     "share": 7,
+     "hud": 0,
+     "board": [
+      [
+       210,
+       283
+      ],
+      [
+       223,
+       280
+      ],
+      [
+       223,
+       263
+      ],
+      [
+       210,
+       269
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.5,
+     "bh": 2.7,
+     "bShare": 1,
+     "bArea": 170,
+     "x": -4870.862175925938,
+     "z": -8415.52239739347,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.7,
+     "w": 0.3,
+     "area": 61,
+     "share": 11,
+     "hud": 0,
+     "board": [
+      [
+       167,
+       252
+      ],
+      [
+       173,
+       250
+      ],
+      [
+       172,
+       239
+      ],
+      [
+       167,
+       242
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.7,
+     "bh": 2.8,
+     "bShare": 0,
+     "bArea": 187,
+     "x": -4880.777034128507,
+     "z": -8417.29712931427,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6,
+     "w": 0.3,
+     "area": 67,
+     "share": 12,
+     "hud": 0,
+     "board": [
+      [
+       170,
+       251
+      ],
+      [
+       176,
+       250
+      ],
+      [
+       176,
+       238
+      ],
+      [
+       170,
+       241
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.9,
+     "bh": 3,
+     "bShare": 0,
+     "bArea": 205,
+     "x": -4890.395047111122,
+     "z": -8418.956020200807,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.2,
+     "w": 0.3,
+     "area": 71,
+     "share": 1,
+     "hud": 0,
+     "board": [
+      [
+       177,
+       251
+      ],
+      [
+       183,
+       250
+      ],
+      [
+       183,
+       237
+      ],
+      [
+       177,
+       240
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4,
+     "bh": 3.1,
+     "bShare": 0,
+     "bArea": 228,
+     "x": -4899.860782547472,
+     "z": -8420.024025886027,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.5,
+     "w": 0.4,
+     "area": 73,
+     "share": 10,
+     "hud": 0,
+     "board": [
+      [
+       200,
+       250
+      ],
+      [
+       206,
+       249
+      ],
+      [
+       206,
+       236
+      ],
+      [
+       200,
+       239
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.3,
+     "bh": 3.3,
+     "bShare": 24,
+     "bArea": 246,
+     "x": -4909.769575387266,
+     "z": -8420.623804548977,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.8,
+     "w": 0.4,
+     "area": 89,
+     "share": 12,
+     "hud": 0,
+     "board": [
+      [
+       221,
+       250
+      ],
+      [
+       228,
+       248
+      ],
+      [
+       228,
+       235
+      ],
+      [
+       221,
+       238
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.6,
+     "bh": 3.5,
+     "bShare": 61,
+     "bArea": 268,
+     "x": -4919.74400383147,
+     "z": -8420.939175583319,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.2,
+     "w": 0.4,
+     "area": 93,
+     "share": 27,
+     "hud": 0,
+     "board": [
+      [
+       237,
+       250
+      ],
+      [
+       244,
+       248
+      ],
+      [
+       244,
+       233
+      ],
+      [
+       237,
+       237
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.9,
+     "bh": 3.7,
+     "bShare": 50,
+     "bArea": 312,
+     "x": -4929.736278925719,
+     "z": -8420.900101414256,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.6,
+     "w": 0.5,
+     "area": 114,
+     "share": 55,
+     "hud": 0,
+     "board": [
+      [
+       256,
+       249
+      ],
+      [
+       264,
+       247
+      ],
+      [
+       265,
+       231
+      ],
+      [
+       256,
+       236
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.3,
+     "bh": 4,
+     "bShare": 54,
+     "bArea": 241,
+     "x": -4939.9996032277195,
+     "z": -8420.613437883538,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8,
+     "w": 0.5,
+     "area": 139,
+     "share": 64,
+     "hud": 0,
+     "board": [
+      [
+       267,
+       248
+      ],
+      [
+       276,
+       246
+      ],
+      [
+       277,
+       229
+      ],
+      [
+       268,
+       234
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.6,
+     "bh": 4.3,
+     "bShare": 51,
+     "bArea": 260,
+     "x": -4949.742200453506,
+     "z": -8420.535900616424,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.5,
+     "w": 0.6,
+     "area": 163,
+     "share": 67,
+     "hud": 0,
+     "board": [
+      [
+       265,
+       248
+      ],
+      [
+       275,
+       245
+      ],
+      [
+       276,
+       228
+      ],
+      [
+       266,
+       234
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 6,
+     "bh": 4.6,
+     "bShare": 44,
+     "bArea": 258,
+     "x": -4959.740355743972,
+     "z": -8420.387918217826,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9,
+     "w": 0.7,
+     "area": 198,
+     "share": 57,
+     "hud": 0,
+     "board": [
+      [
+       269,
+       247
+      ],
+      [
+       280,
+       244
+      ],
+      [
+       282,
+       225
+      ],
+      [
+       270,
+       232
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 6.5,
+     "bh": 5,
+     "bShare": 28,
+     "bArea": 271,
+     "x": -4969.740264452442,
+     "z": -8420.252198442515,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.6,
+     "w": 0.8,
+     "area": 240,
+     "share": 65,
+     "hud": 0,
+     "board": [
+      [
+       272,
+       246
+      ],
+      [
+       285,
+       243
+      ],
+      [
+       286,
+       223
+      ],
+      [
+       273,
+       230
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 7.1,
+     "bh": 5.5,
+     "bShare": 36,
+     "bArea": 283,
+     "x": -4979.744232145472,
+     "z": -8420.162813683142,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 10.3,
+     "w": 0.9,
+     "area": 296,
+     "share": 68,
+     "hud": 0,
+     "board": [
+      [
+       273,
+       246
+      ],
+      [
+       288,
+       242
+      ],
+      [
+       290,
+       220
+      ],
+      [
+       274,
+       229
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 7.8,
+     "bh": 6,
+     "bShare": 25,
+     "bArea": 289,
+     "x": -4990.019386025781,
+     "z": -8420.180384248752,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 11.1,
+     "w": 1,
+     "area": 372,
+     "share": 66,
+     "hud": 0,
+     "board": [
+      [
+       272,
+       245
+      ],
+      [
+       290,
+       240
+      ],
+      [
+       291,
+       216
+      ],
+      [
+       273,
+       226
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 8.6,
+     "bh": 6.7,
+     "bShare": 26,
+     "bArea": 333,
+     "x": -4999.999236126188,
+     "z": -8420.395794069005,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 12,
+     "w": 1.2,
+     "area": 469,
+     "share": 69,
+     "hud": 0,
+     "board": [
+      [
+       273,
+       243
+      ],
+      [
+       293,
+       239
+      ],
+      [
+       295,
+       212
+      ],
+      [
+       274,
+       224
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 9.7,
+     "bh": 7.6,
+     "bShare": 26,
+     "bArea": 519,
+     "x": -5009.741461100663,
+     "z": -8420.286382310276,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 13.2,
+     "w": 1.4,
+     "area": 594,
+     "share": 66,
+     "hud": 5,
+     "board": [
+      [
+       286,
+       243
+      ],
+      [
+       311,
+       237
+      ],
+      [
+       313,
+       208
+      ],
+      [
+       287,
+       221
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 11,
+     "bh": 8.7,
+     "bShare": 20,
+     "bArea": 809,
+     "x": -5019.7560231378075,
+     "z": -8420.247085102068,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 14.5,
+     "w": 1.7,
+     "area": 699,
+     "share": 63,
+     "hud": 16,
+     "board": [
+      [
+       290,
+       241
+      ],
+      [
+       320,
+       234
+      ],
+      [
+       323,
+       201
+      ],
+      [
+       292,
+       217
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 14.1,
+     "bh": 10.7,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5029.708157834326,
+     "z": -8420.080996378501,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 16.8,
+     "w": 2.3,
+     "area": 754,
+     "share": 65,
+     "hud": 33,
+     "board": [
+      [
+       352,
+       235
+      ],
+      [
+       392,
+       225
+      ],
+      [
+       398,
+       186
+      ],
+      [
+       355,
+       209
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 15.6,
+     "bh": 12.6,
+     "bShare": 18,
+     "bArea": 1610,
+     "x": -5041.349477360023,
+     "z": -8420.512033527672,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 18.4,
+     "w": 2.7,
+     "area": 860,
+     "share": 63,
+     "hud": 51,
+     "board": [
+      [
+       299,
+       237
+      ],
+      [
+       348,
+       225
+      ],
+      [
+       353,
+       181
+      ],
+      [
+       302,
+       208
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 19.4,
+     "bh": 16,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5051.349411130587,
+     "z": -8420.511270807847,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 21.2,
+     "w": 3.6,
+     "area": 854,
+     "share": 69,
+     "hud": 68,
+     "board": [
+      [
+       310,
+       234
+      ],
+      [
+       374,
+       219
+      ],
+      [
+       381,
+       166
+      ],
+      [
+       313,
+       202
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 24.9,
+     "bh": 20.8,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5059.747131668133,
+     "z": -8420.406156748038,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 24.3,
+     "w": 4.7,
+     "area": 889,
+     "share": 78,
+     "hud": 66,
+     "board": [
+      [
+       329,
+       231
+      ],
+      [
+       414,
+       211
+      ],
+      [
+       425,
+       146
+      ],
+      [
+       332,
+       195
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 36.5,
+     "bh": 31.9,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5069.747094632991,
+     "z": -8420.381502018034,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 29.2,
+     "w": 6.7,
+     "area": 608,
+     "share": 75,
+     "hud": 68,
+     "board": [
+      [
+       346,
+       227
+      ],
+      [
+       473,
+       197
+      ],
+      [
+       491,
+       111
+      ],
+      [
+       351,
+       186
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 67.7,
+     "bh": 65.9,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5079.74630713338,
+     "z": -8420.351430704399,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 36.7,
+     "w": 10.4,
+     "area": 351,
+     "share": 86,
+     "hud": 57,
+     "board": [
+      [
+       370,
+       222
+      ],
+      [
+       580,
+       171
+      ],
+      [
+       615,
+       46
+      ],
+      [
+       377,
+       172
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5089.744582468689,
+     "z": -8420.29779190639,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 49.4,
+     "w": 18.4,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       405,
+       213
+      ],
+      [
+       835,
+       110
+      ],
+      [
+       941,
+       -126
+      ],
+      [
+       415,
+       153
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5100.001136352787,
+     "z": -8420.233512562309,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 76.2,
+     "w": 41.6,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       460,
+       201
+      ],
+      [
+       2330,
+       -247
+      ],
+      [
+       4297,
+       -1899
+      ],
+      [
+       475,
+       121
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5109.748093063648,
+     "z": -8420.248577368468,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5119.748955157786,
+     "z": -8420.247417188311,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5129.749302501066,
+     "z": -8420.251204685952,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  },
+  {
+   "dir": "west",
+   "lane": "kerb",
+   "cam": "chase",
+   "bladeSeconds": 3.2,
+   "seconds": 5.8,
+   "seenSeconds": 5.8,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 6.4,
+   "coveredSeconds": 0.6,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.2,
+     "bh": 2.3,
+     "bShare": 2,
+     "bArea": 140,
+     "x": -4863.844623865455,
+     "z": -8417.571631344117,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5,
+     "w": 0.3,
+     "area": 46,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       184,
+       346
+      ],
+      [
+       189,
+       345
+      ],
+      [
+       189,
+       335
+      ],
+      [
+       184,
+       337
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.3,
+     "bh": 2.4,
+     "bShare": 1,
+     "bArea": 120,
+     "x": -4873.201194451717,
+     "z": -8419.310712898854,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.2,
+     "w": 0.3,
+     "area": 39,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       179,
+       344
+      ],
+      [
+       183,
+       343
+      ],
+      [
+       183,
+       333
+      ],
+      [
+       179,
+       335
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.5,
+     "bh": 2.5,
+     "bShare": 0,
+     "bArea": 155,
+     "x": -4883.13286581844,
+     "z": -8421.04984656354,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.4,
+     "w": 0.3,
+     "area": 41,
+     "share": 5,
+     "hud": 0,
+     "board": [
+      [
+       182,
+       344
+      ],
+      [
+       186,
+       343
+      ],
+      [
+       186,
+       332
+      ],
+      [
+       181,
+       334
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.6,
+     "bh": 2.6,
+     "bShare": 1,
+     "bArea": 160,
+     "x": -4892.5432954667285,
+     "z": -8422.650894182112,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.6,
+     "w": 0.3,
+     "area": 52,
+     "share": 10,
+     "hud": 0,
+     "board": [
+      [
+       187,
+       344
+      ],
+      [
+       192,
+       343
+      ],
+      [
+       192,
+       332
+      ],
+      [
+       187,
+       334
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.7,
+     "bShare": 12,
+     "bArea": 204,
+     "x": -4902.464012189379,
+     "z": -8423.605043093885,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.8,
+     "w": 0.3,
+     "area": 44,
+     "share": 25,
+     "hud": 0,
+     "board": [
+      [
+       208,
+       343
+      ],
+      [
+       212,
+       343
+      ],
+      [
+       212,
+       331
+      ],
+      [
+       208,
+       333
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.1,
+     "bh": 2.9,
+     "bShare": 12,
+     "bArea": 212,
+     "x": -4912.542610681389,
+     "z": -8424.084091217683,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.1,
+     "w": 0.3,
+     "area": 58,
+     "share": 22,
+     "hud": 0,
+     "board": [
+      [
+       228,
+       343
+      ],
+      [
+       233,
+       342
+      ],
+      [
+       233,
+       330
+      ],
+      [
+       228,
+       333
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.3,
+     "bh": 3.1,
+     "bShare": 1,
+     "bArea": 230,
+     "x": -4922.872590996986,
+     "z": -8424.285197407655,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.4,
+     "w": 0.3,
+     "area": 61,
+     "share": 7,
+     "hud": 0,
+     "board": [
+      [
+       245,
+       343
+      ],
+      [
+       250,
+       342
+      ],
+      [
+       250,
+       329
+      ],
+      [
+       245,
+       332
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.6,
+     "bh": 3.3,
+     "bShare": 65,
+     "bArea": 259,
+     "x": -4932.751311959688,
+     "z": -8424.17053862115,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.8,
+     "w": 0.3,
+     "area": 72,
+     "share": 7,
+     "hud": 0,
+     "board": [
+      [
+       261,
+       343
+      ],
+      [
+       266,
+       342
+      ],
+      [
+       267,
+       328
+      ],
+      [
+       261,
+       331
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5,
+     "bh": 3.5,
+     "bShare": 12,
+     "bArea": 303,
+     "x": -4943.06776957478,
+     "z": -8423.83599370818,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.2,
+     "w": 0.4,
+     "area": 85,
+     "share": 48,
+     "hud": 0,
+     "board": [
+      [
+       271,
+       342
+      ],
+      [
+       277,
+       341
+      ],
+      [
+       278,
+       326
+      ],
+      [
+       271,
+       330
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.3,
+     "bh": 3.7,
+     "bShare": 79,
+     "bArea": 340,
+     "x": -4952.79101381286,
+     "z": -8423.785825430208,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.6,
+     "w": 0.4,
+     "area": 100,
+     "share": 39,
+     "hud": 0,
+     "board": [
+      [
+       270,
+       342
+      ],
+      [
+       278,
+       341
+      ],
+      [
+       278,
+       325
+      ],
+      [
+       271,
+       329
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.7,
+     "bh": 4,
+     "bShare": 48,
+     "bArea": 393,
+     "x": -4962.795439169317,
+     "z": -8423.634648014122,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8,
+     "w": 0.5,
+     "area": 126,
+     "share": 28,
+     "hud": 0,
+     "board": [
+      [
+       273,
+       342
+      ],
+      [
+       281,
+       340
+      ],
+      [
+       282,
+       324
+      ],
+      [
+       273,
+       328
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 6.1,
+     "bh": 4.3,
+     "bShare": 37,
+     "bArea": 452,
+     "x": -4973.041186673169,
+     "z": -8423.471328433265,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.6,
+     "w": 0.6,
+     "area": 149,
+     "share": 67,
+     "hud": 0,
+     "board": [
+      [
+       276,
+       341
+      ],
+      [
+       285,
+       340
+      ],
+      [
+       286,
+       322
+      ],
+      [
+       276,
+       327
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.6,
+     "bh": 4.7,
+     "bShare": 80,
+     "bArea": 526,
+     "x": -4982.786341319559,
+     "z": -8423.434244995411,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.1,
+     "w": 0.6,
+     "area": 186,
+     "share": 58,
+     "hud": 0,
+     "board": [
+      [
+       275,
+       341
+      ],
+      [
+       286,
+       339
+      ],
+      [
+       287,
+       320
+      ],
+      [
+       276,
+       326
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 7.2,
+     "bh": 5.1,
+     "bShare": 79,
+     "bArea": 631,
+     "x": -4992.757684741502,
+     "z": -8423.50583676577,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.8,
+     "w": 0.7,
+     "area": 233,
+     "share": 64,
+     "hud": 0,
+     "board": [
+      [
+       273,
+       340
+      ],
+      [
+       285,
+       338
+      ],
+      [
+       286,
+       318
+      ],
+      [
+       273,
+       324
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 7.9,
+     "bh": 5.6,
+     "bShare": 85,
+     "bArea": 757,
+     "x": -5002.698145910241,
+     "z": -8423.73647546526,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "covered 49%",
+     "px": 10.5,
+     "w": 0.8,
+     "area": 286,
+     "share": 49,
+     "hud": 0,
+     "board": [
+      [
+       272,
+       340
+      ],
+      [
+       287,
+       337
+      ],
+      [
+       287,
+       315
+      ],
+      [
+       273,
+       322
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 8.8,
+     "bh": 6.3,
+     "bShare": 71,
+     "bArea": 948,
+     "x": -5012.778658477315,
+     "z": -8423.557073647922,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 11.5,
+     "w": 1,
+     "area": 376,
+     "share": 69,
+     "hud": 0,
+     "board": [
+      [
+       283,
+       339
+      ],
+      [
+       300,
+       336
+      ],
+      [
+       301,
+       311
+      ],
+      [
+       284,
+       320
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 10,
+     "bh": 7.1,
+     "bShare": 68,
+     "bArea": 1214,
+     "x": -5022.753347285757,
+     "z": -8423.455227925875,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 12.6,
+     "w": 1.2,
+     "area": 499,
+     "share": 64,
+     "hud": 0,
+     "board": [
+      [
+       292,
+       338
+      ],
+      [
+       313,
+       335
+      ],
+      [
+       314,
+       307
+      ],
+      [
+       293,
+       318
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 11.8,
+     "bh": 8.2,
+     "bShare": 72,
+     "bArea": 1677,
+     "x": -5032.641322057103,
+     "z": -8423.304828849663,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 14,
+     "w": 1.5,
+     "area": 689,
+     "share": 66,
+     "hud": 0,
+     "board": [
+      [
+       318,
+       338
+      ],
+      [
+       344,
+       333
+      ],
+      [
+       345,
+       301
+      ],
+      [
+       319,
+       315
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 13.7,
+     "bh": 9.7,
+     "bShare": 80,
+     "bArea": 2233,
+     "x": -5044.3598534499,
+     "z": -8423.826362468384,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 15.7,
+     "w": 1.8,
+     "area": 982,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       297,
+       336
+      ],
+      [
+       329,
+       331
+      ],
+      [
+       331,
+       294
+      ],
+      [
+       298,
+       312
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 16.6,
+     "bh": 11.9,
+     "bShare": 59,
+     "bArea": 2642,
+     "x": -5054.607784632123,
+     "z": -8423.795514953157,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 17.8,
+     "w": 2.4,
+     "area": 1476,
+     "share": 66,
+     "hud": 0,
+     "board": [
+      [
+       301,
+       335
+      ],
+      [
+       343,
+       328
+      ],
+      [
+       345,
+       285
+      ],
+      [
+       302,
+       308
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 20.2,
+     "bh": 14.5,
+     "bShare": 31,
+     "bArea": 154,
+     "x": -5062.761306739288,
+     "z": -8423.689226028051,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 20,
+     "w": 3,
+     "area": 2163,
+     "share": 64,
+     "hud": 0,
+     "board": [
+      [
+       312,
+       334
+      ],
+      [
+       366,
+       324
+      ],
+      [
+       370,
+       274
+      ],
+      [
+       314,
+       304
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 27.5,
+     "bh": 19.8,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5073.010621335442,
+     "z": -8423.63122840297,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 23.6,
+     "w": 4.2,
+     "area": 2859,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       326,
+       332
+      ],
+      [
+       403,
+       318
+      ],
+      [
+       408,
+       254
+      ],
+      [
+       327,
+       297
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 41.9,
+     "bh": 30.4,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5082.763539375651,
+     "z": -8423.630609395199,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 28.5,
+     "w": 6.1,
+     "area": 2329,
+     "share": 74,
+     "hud": 0,
+     "board": [
+      [
+       340,
+       329
+      ],
+      [
+       458,
+       308
+      ],
+      [
+       466,
+       224
+      ],
+      [
+       342,
+       289
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 90.3,
+     "bh": 67.4,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5092.770047591895,
+     "z": -8423.572263655438,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 36.3,
+     "w": 9.9,
+     "area": 1364,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       362,
+       325
+      ],
+      [
+       571,
+       289
+      ],
+      [
+       589,
+       160
+      ],
+      [
+       365,
+       278
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5102.768128200874,
+     "z": -8423.534362491666,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 49.8,
+     "w": 18.7,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       392,
+       320
+      ],
+      [
+       894,
+       232
+      ],
+      [
+       960,
+       -35
+      ],
+      [
+       396,
+       261
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5112.759369214172,
+     "z": -8423.535416394483,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5122.757634699662,
+     "z": -8423.536453269911,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5132.756339105827,
+     "z": -8423.541469860978,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  },
+  {
+   "dir": "west",
+   "lane": "kerb",
+   "cam": "cockpit",
+   "bladeSeconds": 0,
+   "seconds": 2.6,
+   "seenSeconds": 0.6,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 7,
+   "coveredSeconds": 1.3,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.5,
+     "bh": 4.1,
+     "bShare": 2,
+     "bArea": 396,
+     "x": -4860.5888196493515,
+     "z": -8417.171424456406,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.3,
+     "w": 0.6,
+     "area": 170,
+     "share": 14,
+     "hud": 0,
+     "board": [
+      [
+       220,
+       282
+      ],
+      [
+       231,
+       280
+      ],
+      [
+       231,
+       263
+      ],
+      [
+       220,
+       268
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.5,
+     "bh": 2.7,
+     "bShare": 1,
+     "bArea": 158,
+     "x": -4870.188978323034,
+     "z": -8418.97237639221,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.7,
+     "w": 0.3,
+     "area": 53,
+     "share": 23,
+     "hud": 0,
+     "board": [
+      [
+       179,
+       252
+      ],
+      [
+       184,
+       250
+      ],
+      [
+       184,
+       239
+      ],
+      [
+       179,
+       242
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.7,
+     "bh": 2.8,
+     "bShare": 0,
+     "bArea": 170,
+     "x": -4879.8687715626165,
+     "z": -8420.726079005322,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6,
+     "w": 0.3,
+     "area": 57,
+     "share": 9,
+     "hud": 0,
+     "board": [
+      [
+       182,
+       251
+      ],
+      [
+       187,
+       250
+      ],
+      [
+       187,
+       238
+      ],
+      [
+       182,
+       241
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.9,
+     "bShare": 0,
+     "bArea": 180,
+     "x": -4889.524590853219,
+     "z": -8422.397098181124,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.2,
+     "w": 0.3,
+     "area": 59,
+     "share": 2,
+     "hud": 0,
+     "board": [
+      [
+       189,
+       251
+      ],
+      [
+       194,
+       250
+      ],
+      [
+       194,
+       237
+      ],
+      [
+       189,
+       240
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.1,
+     "bh": 3.1,
+     "bShare": 0,
+     "bArea": 233,
+     "x": -4899.6895682077,
+     "z": -8423.511923964908,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.5,
+     "w": 0.3,
+     "area": 62,
+     "share": 10,
+     "hud": 0,
+     "board": [
+      [
+       214,
+       250
+      ],
+      [
+       219,
+       249
+      ],
+      [
+       219,
+       236
+      ],
+      [
+       214,
+       239
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.3,
+     "bh": 3.3,
+     "bShare": 30,
+     "bArea": 246,
+     "x": -4909.512501781834,
+     "z": -8424.127342098787,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.8,
+     "w": 0.3,
+     "area": 63,
+     "share": 24,
+     "hud": 0,
+     "board": [
+      [
+       234,
+       250
+      ],
+      [
+       239,
+       248
+      ],
+      [
+       239,
+       234
+      ],
+      [
+       234,
+       238
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.6,
+     "bh": 3.5,
+     "bShare": 81,
+     "bArea": 285,
+     "x": -4919.5968621518205,
+     "z": -8424.449885247293,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.2,
+     "w": 0.3,
+     "area": 78,
+     "share": 9,
+     "hud": 0,
+     "board": [
+      [
+       249,
+       249
+      ],
+      [
+       255,
+       247
+      ],
+      [
+       256,
+       233
+      ],
+      [
+       250,
+       237
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5,
+     "bh": 3.8,
+     "bShare": 15,
+     "bArea": 253,
+     "x": -4929.982432469311,
+     "z": -8424.387643856988,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.6,
+     "w": 0.4,
+     "area": 93,
+     "share": 42,
+     "hud": 0,
+     "board": [
+      [
+       268,
+       248
+      ],
+      [
+       275,
+       246
+      ],
+      [
+       276,
+       231
+      ],
+      [
+       269,
+       235
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.3,
+     "bh": 4,
+     "bShare": 47,
+     "bArea": 242,
+     "x": -4939.801616136563,
+     "z": -8424.154772218817,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.1,
+     "w": 0.4,
+     "area": 115,
+     "share": 24,
+     "hud": 0,
+     "board": [
+      [
+       276,
+       248
+      ],
+      [
+       283,
+       246
+      ],
+      [
+       284,
+       229
+      ],
+      [
+       277,
+       234
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.7,
+     "bh": 4.3,
+     "bShare": 25,
+     "bArea": 252,
+     "x": -4949.770942354484,
+     "z": -8424.051700851129,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.5,
+     "w": 0.5,
+     "area": 135,
+     "share": 43,
+     "hud": 0,
+     "board": [
+      [
+       275,
+       248
+      ],
+      [
+       284,
+       245
+      ],
+      [
+       285,
+       227
+      ],
+      [
+       276,
+       233
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 6.1,
+     "bh": 4.7,
+     "bShare": 31,
+     "bArea": 261,
+     "x": -4959.775580164222,
+     "z": -8423.904024348105,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.1,
+     "w": 0.6,
+     "area": 162,
+     "share": 51,
+     "hud": 0,
+     "board": [
+      [
+       278,
+       246
+      ],
+      [
+       288,
+       244
+      ],
+      [
+       289,
+       225
+      ],
+      [
+       279,
+       231
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 6.6,
+     "bh": 5,
+     "bShare": 38,
+     "bArea": 266,
+     "x": -4969.7730731146885,
+     "z": -8423.769036597138,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.7,
+     "w": 0.6,
+     "area": 202,
+     "share": 63,
+     "hud": 0,
+     "board": [
+      [
+       281,
+       246
+      ],
+      [
+       292,
+       243
+      ],
+      [
+       293,
+       222
+      ],
+      [
+       282,
+       229
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 7.2,
+     "bh": 5.5,
+     "bShare": 31,
+     "bArea": 278,
+     "x": -4979.763968164767,
+     "z": -8423.679983552558,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 10.4,
+     "w": 0.7,
+     "area": 251,
+     "share": 66,
+     "hud": 0,
+     "board": [
+      [
+       281,
+       245
+      ],
+      [
+       294,
+       242
+      ],
+      [
+       295,
+       219
+      ],
+      [
+       282,
+       228
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 7.9,
+     "bh": 6.1,
+     "bShare": 28,
+     "bArea": 282,
+     "x": -4989.733069013749,
+     "z": -8423.71564125235,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "covered 44%",
+     "px": 11.2,
+     "w": 0.9,
+     "area": 310,
+     "share": 44,
+     "hud": 0,
+     "board": [
+      [
+       278,
+       244
+      ],
+      [
+       293,
+       240
+      ],
+      [
+       295,
+       216
+      ],
+      [
+       279,
+       226
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 8.7,
+     "bh": 6.8,
+     "bShare": 25,
+     "bArea": 338,
+     "x": -4999.926172025241,
+     "z": -8423.905982335407,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 12.1,
+     "w": 1,
+     "area": 388,
+     "share": 71,
+     "hud": 1,
+     "board": [
+      [
+       280,
+       243
+      ],
+      [
+       297,
+       238
+      ],
+      [
+       299,
+       211
+      ],
+      [
+       281,
+       223
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 9.9,
+     "bh": 7.6,
+     "bShare": 25,
+     "bArea": 538,
+     "x": -5009.756554516227,
+     "z": -8423.803351772416,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 13.3,
+     "w": 1.2,
+     "area": 489,
+     "share": 63,
+     "hud": 6,
+     "board": [
+      [
+       292,
+       242
+      ],
+      [
+       312,
+       236
+      ],
+      [
+       315,
+       206
+      ],
+      [
+       293,
+       220
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 11.3,
+     "bh": 8.8,
+     "bShare": 18,
+     "bArea": 863,
+     "x": -5019.736295021344,
+     "z": -8423.728289331126,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 14.7,
+     "w": 1.5,
+     "area": 567,
+     "share": 66,
+     "hud": 20,
+     "board": [
+      [
+       302,
+       240
+      ],
+      [
+       327,
+       232
+      ],
+      [
+       330,
+       199
+      ],
+      [
+       303,
+       216
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 13.9,
+     "bh": 10.6,
+     "bShare": 33,
+     "bArea": 672,
+     "x": -5029.657011684794,
+     "z": -8423.740638993342,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 16.6,
+     "w": 1.9,
+     "area": 574,
+     "share": 61,
+     "hud": 45,
+     "board": [
+      [
+       335,
+       236
+      ],
+      [
+       368,
+       226
+      ],
+      [
+       372,
+       187
+      ],
+      [
+       338,
+       210
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 16.1,
+     "bh": 12.9,
+     "bShare": 9,
+     "bArea": 2150,
+     "x": -5041.588159044931,
+     "z": -8424.001228119496,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "covered 55%",
+     "px": 18.7,
+     "w": 2.3,
+     "area": 675,
+     "share": 55,
+     "hud": 55,
+     "board": [
+      [
+       304,
+       236
+      ],
+      [
+       345,
+       224
+      ],
+      [
+       350,
+       179
+      ],
+      [
+       306,
+       207
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 20.1,
+     "bh": 16.3,
+     "bShare": 32,
+     "bArea": 144,
+     "x": -5051.335106987976,
+     "z": -8424.023909706973,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 21.4,
+     "w": 3,
+     "area": 658,
+     "share": 62,
+     "hud": 71,
+     "board": [
+      [
+       312,
+       234
+      ],
+      [
+       365,
+       217
+      ],
+      [
+       372,
+       163
+      ],
+      [
+       314,
+       201
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 25.9,
+     "bh": 21.3,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5059.738502028928,
+     "z": -8423.922177530272,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 24.6,
+     "w": 3.9,
+     "area": 770,
+     "share": 74,
+     "hud": 72,
+     "board": [
+      [
+       327,
+       230
+      ],
+      [
+       399,
+       209
+      ],
+      [
+       409,
+       143
+      ],
+      [
+       331,
+       194
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 38.4,
+     "bh": 32.9,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5069.740074731722,
+     "z": -8423.8974691867,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 29.6,
+     "w": 5.7,
+     "area": 555,
+     "share": 69,
+     "hud": 74,
+     "board": [
+      [
+       342,
+       226
+      ],
+      [
+       450,
+       194
+      ],
+      [
+       466,
+       107
+      ],
+      [
+       347,
+       184
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 74.2,
+     "bh": 70.3,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5079.741072040299,
+     "z": -8423.867388891433,
+     "ok": true,
+     "seen": false,
+     "legible": false,
+     "why": "",
+     "px": 37.3,
+     "w": 8.9,
+     "area": 367,
+     "share": 75,
+     "hud": 71,
+     "board": [
+      [
+       363,
+       221
+      ],
+      [
+       541,
+       168
+      ],
+      [
+       573,
+       39
+      ],
+      [
+       369,
+       171
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5089.747862041945,
+     "z": -8423.81403343225,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 50.4,
+     "w": 15.8,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       392,
+       212
+      ],
+      [
+       765,
+       102
+      ],
+      [
+       862,
+       -147
+      ],
+      [
+       401,
+       150
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5099.745531594728,
+     "z": -8423.7713532575,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 77.3,
+     "w": 35.1,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       435,
+       199
+      ],
+      [
+       2067,
+       -280
+      ],
+      [
+       3970,
+       -2141
+      ],
+      [
+       449,
+       119
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5109.7362462820965,
+     "z": -8423.764712208662,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5119.734354042892,
+     "z": -8423.76354006318,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 0,
+     "bh": 0,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5129.732973942035,
+     "z": -8423.767287731362,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  },
+  {
+   "dir": "east",
+   "lane": "inner",
+   "cam": "chase",
+   "bladeSeconds": 0.6,
+   "seconds": 3.8,
+   "seenSeconds": 3.8,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 5.8,
+   "coveredSeconds": 0.6,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 544.5,
+     "bh": 30.8,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5387.224336110929,
+     "z": -8412.654914331764,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 80,
+     "w": 52.4,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -6982,
+       249
+      ],
+      [
+       -6085,
+       270
+      ],
+      [
+       -6376,
+       138
+      ],
+      [
+       -7418,
+       76
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.8,
+     "bh": 2,
+     "bShare": 1,
+     "bArea": 92,
+     "x": -5377.224662981501,
+     "z": -8412.653866588282,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.2,
+     "w": 0.3,
+     "area": 57,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       102,
+       341
+      ],
+      [
+       108,
+       342
+      ],
+      [
+       108,
+       333
+      ],
+      [
+       102,
+       331
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.8,
+     "bh": 2,
+     "bShare": 97,
+     "bArea": 94,
+     "x": -5367.070133735276,
+     "z": -8432.407951522935,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.4,
+     "w": 0.1,
+     "area": 19,
+     "share": 100,
+     "hud": 0,
+     "board": [
+      [
+       224,
+       341
+      ],
+      [
+       226,
+       342
+      ],
+      [
+       226,
+       332
+      ],
+      [
+       224,
+       330
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.9,
+     "bh": 2.1,
+     "bShare": 87,
+     "bArea": 110,
+     "x": -5357.1267060791615,
+     "z": -8432.492582139095,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.6,
+     "w": 0.1,
+     "area": 21,
+     "share": 100,
+     "hud": 0,
+     "board": [
+      [
+       240,
+       341
+      ],
+      [
+       242,
+       341
+      ],
+      [
+       242,
+       332
+      ],
+      [
+       240,
+       330
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.1,
+     "bh": 2.2,
+     "bShare": 76,
+     "bArea": 115,
+     "x": -5347.273616490257,
+     "z": -8432.415028927731,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.8,
+     "w": 0.1,
+     "area": 33,
+     "share": 91,
+     "hud": 0,
+     "board": [
+      [
+       239,
+       341
+      ],
+      [
+       242,
+       341
+      ],
+      [
+       242,
+       331
+      ],
+      [
+       239,
+       329
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.2,
+     "bh": 2.3,
+     "bShare": 73,
+     "bArea": 112,
+     "x": -5337.037046318861,
+     "z": -8432.421256047313,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.1,
+     "w": 0.1,
+     "area": 23,
+     "share": 87,
+     "hud": 0,
+     "board": [
+      [
+       239,
+       340
+      ],
+      [
+       241,
+       341
+      ],
+      [
+       241,
+       331
+      ],
+      [
+       239,
+       328
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.3,
+     "bh": 2.4,
+     "bShare": 57,
+     "bArea": 129,
+     "x": -5327.268665695113,
+     "z": -8430.685735706285,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.4,
+     "w": 0.2,
+     "area": 26,
+     "share": 58,
+     "hud": 0,
+     "board": [
+      [
+       134,
+       340
+      ],
+      [
+       137,
+       341
+      ],
+      [
+       136,
+       330
+      ],
+      [
+       134,
+       327
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.5,
+     "bh": 2.5,
+     "bShare": 13,
+     "bArea": 145,
+     "x": -5316.998935111844,
+     "z": -8412.387103455298,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.7,
+     "w": 0.6,
+     "area": 125,
+     "share": 42,
+     "hud": 0,
+     "board": [
+      [
+       106,
+       339
+      ],
+      [
+       116,
+       340
+      ],
+      [
+       116,
+       329
+      ],
+      [
+       105,
+       326
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.6,
+     "bh": 2.6,
+     "bShare": 2,
+     "bArea": 161,
+     "x": -5306.975208286843,
+     "z": -8412.393646186547,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.1,
+     "w": 0.6,
+     "area": 147,
+     "share": 57,
+     "hud": 0,
+     "board": [
+      [
+       108,
+       339
+      ],
+      [
+       119,
+       340
+      ],
+      [
+       118,
+       328
+      ],
+      [
+       107,
+       325
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.7,
+     "bShare": 0,
+     "bArea": 177,
+     "x": -5296.940140132711,
+     "z": -8412.445898640435,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.5,
+     "w": 0.7,
+     "area": 177,
+     "share": 81,
+     "hud": 0,
+     "board": [
+      [
+       106,
+       339
+      ],
+      [
+       118,
+       340
+      ],
+      [
+       118,
+       327
+      ],
+      [
+       105,
+       324
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4,
+     "bh": 2.8,
+     "bShare": 0,
+     "bArea": 194,
+     "x": -5286.876724206243,
+     "z": -8412.57895387898,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.9,
+     "w": 0.8,
+     "area": 204,
+     "share": 74,
+     "hud": 0,
+     "board": [
+      [
+       104,
+       338
+      ],
+      [
+       118,
+       340
+      ],
+      [
+       118,
+       326
+      ],
+      [
+       104,
+       322
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.2,
+     "bh": 3,
+     "bShare": 79,
+     "bArea": 213,
+     "x": -5276.752281260207,
+     "z": -8412.86875735335,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.4,
+     "w": 0.9,
+     "area": 238,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       106,
+       338
+      ],
+      [
+       121,
+       339
+      ],
+      [
+       121,
+       325
+      ],
+      [
+       105,
+       321
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.4,
+     "bh": 3.2,
+     "bShare": 76,
+     "bArea": 242,
+     "x": -5266.604185305011,
+     "z": -8413.403375506241,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 8.9,
+     "w": 1,
+     "area": 289,
+     "share": 78,
+     "hud": 0,
+     "board": [
+      [
+       110,
+       337
+      ],
+      [
+       127,
+       339
+      ],
+      [
+       126,
+       324
+      ],
+      [
+       109,
+       319
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.8,
+     "bh": 3.4,
+     "bShare": 92,
+     "bArea": 280,
+     "x": -5256.924114192397,
+     "z": -8430.031298557644,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.7,
+     "w": 0.4,
+     "area": 118,
+     "share": 97,
+     "hud": 0,
+     "board": [
+      [
+       98,
+       336
+      ],
+      [
+       105,
+       338
+      ],
+      [
+       104,
+       322
+      ],
+      [
+       98,
+       316
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5,
+     "bh": 3.6,
+     "bShare": 68,
+     "bArea": 308,
+     "x": -5246.69797767203,
+     "z": -8414.442203244242,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 10.3,
+     "w": 1.3,
+     "area": 423,
+     "share": 79,
+     "hud": 0,
+     "board": [
+      [
+       89,
+       336
+      ],
+      [
+       111,
+       338
+      ],
+      [
+       110,
+       321
+      ],
+      [
+       88,
+       314
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.6,
+     "bh": 3.9,
+     "bShare": 33,
+     "bArea": 384,
+     "x": -5237.0122990807,
+     "z": -8413.734467020846,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 11.5,
+     "w": 1.6,
+     "area": 585,
+     "share": 74,
+     "hud": 0,
+     "board": [
+      [
+       28,
+       334
+      ],
+      [
+       55,
+       337
+      ],
+      [
+       54,
+       318
+      ],
+      [
+       26,
+       309
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.1,
+     "bh": 4.2,
+     "bShare": 64,
+     "bArea": 445,
+     "x": -5227.599323166269,
+     "z": -8413.745229837496,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 12.7,
+     "w": 1.9,
+     "area": 769,
+     "share": 74,
+     "hud": 0,
+     "board": [
+      [
+       5,
+       333
+      ],
+      [
+       37,
+       336
+      ],
+      [
+       36,
+       316
+      ],
+      [
+       3,
+       305
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.4,
+     "bh": 4.5,
+     "bShare": 88,
+     "bArea": 490,
+     "x": -5215.483662213603,
+     "z": -8414.440445608096,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 13.8,
+     "w": 2.2,
+     "area": 1001,
+     "share": 74,
+     "hud": 0,
+     "board": [
+      [
+       36,
+       331
+      ],
+      [
+       75,
+       336
+      ],
+      [
+       74,
+       314
+      ],
+      [
+       35,
+       301
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.9,
+     "bh": 4.9,
+     "bShare": 81,
+     "bArea": 583,
+     "x": -5205.481082181028,
+     "z": -8414.467594813697,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 15.3,
+     "w": 2.7,
+     "area": 1382,
+     "share": 75,
+     "hud": 0,
+     "board": [
+      [
+       26,
+       329
+      ],
+      [
+       74,
+       335
+      ],
+      [
+       73,
+       311
+      ],
+      [
+       24,
+       295
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 7.4,
+     "bh": 5.3,
+     "bShare": 74,
+     "bArea": 668,
+     "x": -5197.025920825689,
+     "z": -8414.021829717523,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 16.8,
+     "w": 3.3,
+     "area": 1908,
+     "share": 83,
+     "hud": 0,
+     "board": [
+      [
+       8,
+       327
+      ],
+      [
+       68,
+       334
+      ],
+      [
+       66,
+       308
+      ],
+      [
+       6,
+       289
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 9.7,
+     "bh": 6.5,
+     "bShare": 6,
+     "bArea": 620,
+     "x": -5185.164398143044,
+     "z": -8428.065580741082,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 21.6,
+     "w": 2,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -37,
+       321
+      ],
+      [
+       -1,
+       331
+      ],
+      [
+       -4,
+       299
+      ],
+      [
+       -41,
+       268
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 17,
+     "bh": 9.2,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5175.351593332076,
+     "z": -8420.169866876977,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 33.7,
+     "w": 7.7,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -387,
+       302
+      ],
+      [
+       -241,
+       324
+      ],
+      [
+       -248,
+       278
+      ],
+      [
+       -407,
+       208
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 21.8,
+     "bh": 11.1,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5167.252289320458,
+     "z": -8415.81656355796,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 44.8,
+     "w": 16.9,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -686,
+       278
+      ],
+      [
+       -336,
+       319
+      ],
+      [
+       -346,
+       263
+      ],
+      [
+       -733,
+       130
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 11.4,
+     "bh": 8.4,
+     "bShare": 32,
+     "bArea": 1639,
+     "x": -5157.349255704953,
+     "z": -8417.660173374388,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 32.5,
+     "w": 10.4,
+     "area": 2035,
+     "share": 69,
+     "hud": 0,
+     "board": [
+      [
+       -163,
+       301
+      ],
+      [
+       44,
+       326
+      ],
+      [
+       42,
+       283
+      ],
+      [
+       -175,
+       204
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 13.3,
+     "bh": 9.9,
+     "bShare": 73,
+     "bArea": 2272,
+     "x": -5146.975204984486,
+     "z": -8417.073576371115,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "covered 49%",
+     "px": 43.1,
+     "w": 18.4,
+     "area": 289,
+     "share": 49,
+     "hud": 0,
+     "board": [
+      [
+       -405,
+       273
+      ],
+      [
+       7,
+       322
+      ],
+      [
+       4,
+       270
+      ],
+      [
+       -440,
+       112
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 16.2,
+     "bh": 12.1,
+     "bShare": 60,
+     "bArea": 585,
+     "x": -5136.977156375521,
+     "z": -8417.068287612643,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 64.2,
+     "w": 38.5,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -1395,
+       158
+      ],
+      [
+       -51,
+       315
+      ],
+      [
+       -57,
+       250
+      ],
+      [
+       -1656,
+       -321
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 20.5,
+     "bh": 15.5,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5126.9781630675725,
+     "z": -8417.061529204862,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 27.8,
+     "bh": 21.6,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5116.976702056806,
+     "z": -8417.061213711877,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  },
+  {
+   "dir": "east",
+   "lane": "inner",
+   "cam": "cockpit",
+   "bladeSeconds": 1.9,
+   "seconds": 3.8,
+   "seenSeconds": 3.8,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 5.8,
+   "coveredSeconds": 0,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.8,
+     "bShare": 14,
+     "bArea": 189,
+     "x": -5390.001219098088,
+     "z": -8412.741450576548,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.7,
+     "w": 0.7,
+     "area": 161,
+     "share": 16,
+     "hud": 0,
+     "board": [
+      [
+       120,
+       276
+      ],
+      [
+       131,
+       278
+      ],
+      [
+       130,
+       265
+      ],
+      [
+       119,
+       260
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.9,
+     "bh": 2.2,
+     "bShare": 0,
+     "bArea": 108,
+     "x": -5380.001289192233,
+     "z": -8412.74068795172,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.7,
+     "w": 0.4,
+     "area": 63,
+     "share": 38,
+     "hud": 0,
+     "board": [
+      [
+       126,
+       250
+      ],
+      [
+       132,
+       251
+      ],
+      [
+       132,
+       241
+      ],
+      [
+       125,
+       239
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3,
+     "bh": 2.3,
+     "bShare": 4,
+     "bArea": 119,
+     "x": -5369.9861995152205,
+     "z": -8432.039309879434,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6,
+     "w": 0.1,
+     "area": 23,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       239,
+       246
+      ],
+      [
+       241,
+       247
+      ],
+      [
+       241,
+       236
+      ],
+      [
+       239,
+       234
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.1,
+     "bh": 2.3,
+     "bShare": 6,
+     "bArea": 128,
+     "x": -5360.070954962407,
+     "z": -8432.066402776323,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.3,
+     "w": 0.1,
+     "area": 24,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       247,
+       245
+      ],
+      [
+       249,
+       247
+      ],
+      [
+       249,
+       236
+      ],
+      [
+       247,
+       233
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.2,
+     "bh": 2.4,
+     "bShare": 22,
+     "bArea": 139,
+     "x": -5350.008534070654,
+     "z": -8432.028350275814,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.5,
+     "w": 0.1,
+     "area": 25,
+     "share": 4,
+     "hud": 0,
+     "board": [
+      [
+       246,
+       245
+      ],
+      [
+       248,
+       246
+      ],
+      [
+       248,
+       235
+      ],
+      [
+       246,
+       232
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.4,
+     "bh": 2.5,
+     "bShare": 30,
+     "bArea": 148,
+     "x": -5340.017197056672,
+     "z": -8431.994620918536,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.8,
+     "w": 0.1,
+     "area": 26,
+     "share": 8,
+     "hud": 0,
+     "board": [
+      [
+       245,
+       244
+      ],
+      [
+       247,
+       246
+      ],
+      [
+       247,
+       234
+      ],
+      [
+       245,
+       231
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.6,
+     "bh": 2.7,
+     "bShare": 1,
+     "bArea": 165,
+     "x": -5330.012169268159,
+     "z": -8431.04584317461,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.3,
+     "w": 0.2,
+     "area": 41,
+     "share": 15,
+     "hud": 0,
+     "board": [
+      [
+       111,
+       243
+      ],
+      [
+       114,
+       245
+      ],
+      [
+       114,
+       233
+      ],
+      [
+       110,
+       229
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.7,
+     "bh": 2.8,
+     "bShare": 1,
+     "bArea": 173,
+     "x": -5320.024745861537,
+     "z": -8412.511225990671,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.5,
+     "w": 0.6,
+     "area": 149,
+     "share": 66,
+     "hud": 0,
+     "board": [
+      [
+       107,
+       247
+      ],
+      [
+       118,
+       249
+      ],
+      [
+       117,
+       236
+      ],
+      [
+       106,
+       232
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.9,
+     "bShare": 0,
+     "bArea": 187,
+     "x": -5310.001312384028,
+     "z": -8412.50930638803,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.9,
+     "w": 0.7,
+     "area": 178,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       104,
+       246
+      ],
+      [
+       116,
+       248
+      ],
+      [
+       115,
+       235
+      ],
+      [
+       103,
+       230
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4,
+     "bh": 3.1,
+     "bShare": 41,
+     "bArea": 215,
+     "x": -5299.966787869941,
+     "z": -8412.548432966301,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.4,
+     "w": 0.8,
+     "area": 207,
+     "share": 72,
+     "hud": 0,
+     "board": [
+      [
+       102,
+       245
+      ],
+      [
+       115,
+       248
+      ],
+      [
+       114,
+       234
+      ],
+      [
+       101,
+       228
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.2,
+     "bh": 3.2,
+     "bShare": 65,
+     "bArea": 235,
+     "x": -5289.904256902243,
+     "z": -8412.657973829213,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.9,
+     "w": 0.9,
+     "area": 247,
+     "share": 74,
+     "hud": 0,
+     "board": [
+      [
+       101,
+       245
+      ],
+      [
+       116,
+       247
+      ],
+      [
+       115,
+       232
+      ],
+      [
+       99,
+       226
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.4,
+     "bh": 3.4,
+     "bShare": 71,
+     "bArea": 262,
+     "x": -5279.780736898536,
+     "z": -8412.904659070171,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 9.5,
+     "w": 1,
+     "area": 295,
+     "share": 78,
+     "hud": 0,
+     "board": [
+      [
+       102,
+       244
+      ],
+      [
+       119,
+       247
+      ],
+      [
+       118,
+       231
+      ],
+      [
+       101,
+       224
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.7,
+     "bh": 3.6,
+     "bShare": 78,
+     "bArea": 286,
+     "x": -5269.632448242213,
+     "z": -8413.380635439533,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 10.1,
+     "w": 1.1,
+     "area": 355,
+     "share": 74,
+     "hud": 0,
+     "board": [
+      [
+       106,
+       242
+      ],
+      [
+       125,
+       246
+      ],
+      [
+       124,
+       229
+      ],
+      [
+       105,
+       221
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 5.3,
+     "bh": 4,
+     "bShare": 19,
+     "bArea": 361,
+     "x": -5259.916602698385,
+     "z": -8430.545711471093,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 11.3,
+     "w": 0.5,
+     "area": 160,
+     "share": 61,
+     "hud": 0,
+     "board": [
+      [
+       80,
+       236
+      ],
+      [
+       87,
+       240
+      ],
+      [
+       86,
+       222
+      ],
+      [
+       78,
+       212
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.3,
+     "bh": 4.1,
+     "bShare": 81,
+     "bArea": 375,
+     "x": -5249.725361132081,
+     "z": -8414.42980765807,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 11.8,
+     "w": 1.4,
+     "area": 532,
+     "share": 69,
+     "hud": 0,
+     "board": [
+      [
+       92,
+       240
+      ],
+      [
+       117,
+       244
+      ],
+      [
+       116,
+       225
+      ],
+      [
+       91,
+       215
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.2,
+     "bh": 4.6,
+     "bShare": 64,
+     "bArea": 492,
+     "x": -5239.9872877829885,
+     "z": -8414.171227791745,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 13.5,
+     "w": 1.8,
+     "area": 797,
+     "share": 72,
+     "hud": 0,
+     "board": [
+      [
+       3,
+       232
+      ],
+      [
+       35,
+       239
+      ],
+      [
+       32,
+       217
+      ],
+      [
+       -1,
+       203
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.7,
+     "bh": 5,
+     "bShare": 63,
+     "bArea": 570,
+     "x": -5230.571482097691,
+     "z": -8414.202907950174,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 14.8,
+     "w": 2.2,
+     "area": 561,
+     "share": 75,
+     "hud": 0,
+     "board": [
+      [
+       -15,
+       230
+      ],
+      [
+       24,
+       237
+      ],
+      [
+       21,
+       214
+      ],
+      [
+       -19,
+       197
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 6.9,
+     "bh": 5.3,
+     "bShare": 81,
+     "bArea": 625,
+     "x": -5218.474068672326,
+     "z": -8414.549498625905,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 16.1,
+     "w": 2.5,
+     "area": 1345,
+     "share": 69,
+     "hud": 0,
+     "board": [
+      [
+       30,
+       231
+      ],
+      [
+       74,
+       240
+      ],
+      [
+       72,
+       215
+      ],
+      [
+       26,
+       195
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 7.5,
+     "bh": 5.8,
+     "bShare": 63,
+     "bArea": 745,
+     "x": -5208.472478005356,
+     "z": -8414.565677104896,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 18.1,
+     "w": 3.2,
+     "area": 1928,
+     "share": 78,
+     "hud": 0,
+     "board": [
+      [
+       10,
+       226
+      ],
+      [
+       66,
+       237
+      ],
+      [
+       63,
+       209
+      ],
+      [
+       4,
+       184
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 8.1,
+     "bh": 6.3,
+     "bShare": 65,
+     "bArea": 884,
+     "x": -5200.021052098934,
+     "z": -8414.083787819596,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 20.1,
+     "w": 4,
+     "area": 2058,
+     "share": 78,
+     "hud": 0,
+     "board": [
+      [
+       -12,
+       222
+      ],
+      [
+       59,
+       235
+      ],
+      [
+       56,
+       205
+      ],
+      [
+       -19,
+       174
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 11.5,
+     "bh": 8.1,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5188.016680222672,
+     "z": -8429.108338299811,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 27.7,
+     "w": 3,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -102,
+       201
+      ],
+      [
+       -46,
+       225
+      ],
+      [
+       -53,
+       185
+      ],
+      [
+       -116,
+       128
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 22.2,
+     "bh": 12.3,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5177.635084371671,
+     "z": -8421.736307114104,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 47.4,
+     "w": 14.5,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -625,
+       161
+      ],
+      [
+       -334,
+       219
+      ],
+      [
+       -359,
+       159
+      ],
+      [
+       -719,
+       4
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 27.1,
+     "bh": 14.6,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5169.771707969314,
+     "z": -8417.464320744302,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 63.8,
+     "w": 30.5,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -1129,
+       103
+      ],
+      [
+       -416,
+       215
+      ],
+      [
+       -450,
+       142
+      ],
+      [
+       -1401,
+       -192
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 12.3,
+     "bh": 10.3,
+     "bShare": 38,
+     "bArea": 2218,
+     "x": -5160.080317890931,
+     "z": -8417.264688070927,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 41.1,
+     "w": 13.1,
+     "area": 4501,
+     "share": 68,
+     "hud": 0,
+     "board": [
+      [
+       -190,
+       170
+      ],
+      [
+       78,
+       222
+      ],
+      [
+       73,
+       170
+      ],
+      [
+       -230,
+       32
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 15.7,
+     "bh": 13,
+     "bShare": 33,
+     "bArea": 2434,
+     "x": -5150.001197033423,
+     "z": -8416.957527197243,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 63.2,
+     "w": 28.5,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -804,
+       48
+      ],
+      [
+       -26,
+       210
+      ],
+      [
+       -37,
+       142
+      ],
+      [
+       -1058,
+       -336
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 19.6,
+     "bh": 16.7,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5140.003192434175,
+     "z": -8416.953560332691,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 26.1,
+     "bh": 23.1,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5130.004210543345,
+     "z": -8416.947350552318,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 39,
+     "bh": 37.6,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5120.0026972411415,
+     "z": -8416.945609994506,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  },
+  {
+   "dir": "east",
+   "lane": "kerb",
+   "cam": "chase",
+   "bladeSeconds": 0.6,
+   "seconds": 4.5,
+   "seenSeconds": 4.5,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 6.4,
+   "coveredSeconds": 0,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.6,
+     "bh": 1.9,
+     "bShare": 0,
+     "bArea": 92,
+     "x": -5386.960908999259,
+     "z": -8409.269609722674,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 4.9,
+     "w": 0.4,
+     "area": 58,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       144,
+       342
+      ],
+      [
+       150,
+       343
+      ],
+      [
+       150,
+       334
+      ],
+      [
+       143,
+       332
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.7,
+     "bh": 1.9,
+     "bShare": 0,
+     "bArea": 92,
+     "x": -5376.960910025812,
+     "z": -8409.268312623033,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.1,
+     "w": 0.4,
+     "area": 66,
+     "share": 2,
+     "hud": 0,
+     "board": [
+      [
+       139,
+       341
+      ],
+      [
+       146,
+       342
+      ],
+      [
+       146,
+       333
+      ],
+      [
+       139,
+       331
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.8,
+     "bh": 2,
+     "bShare": 85,
+     "bArea": 99,
+     "x": -5367.167141243836,
+     "z": -8428.828601377603,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.4,
+     "w": 0.2,
+     "area": 30,
+     "share": 100,
+     "hud": 0,
+     "board": [
+      [
+       224,
+       341
+      ],
+      [
+       227,
+       342
+      ],
+      [
+       227,
+       332
+      ],
+      [
+       224,
+       330
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.9,
+     "bh": 2.1,
+     "bShare": 67,
+     "bArea": 104,
+     "x": -5357.155927098535,
+     "z": -8428.896060385232,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.6,
+     "w": 0.2,
+     "area": 31,
+     "share": 84,
+     "hud": 0,
+     "board": [
+      [
+       237,
+       341
+      ],
+      [
+       240,
+       341
+      ],
+      [
+       240,
+       332
+      ],
+      [
+       237,
+       330
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 3.1,
+     "bh": 2.2,
+     "bShare": 67,
+     "bArea": 122,
+     "x": -5347.053467031876,
+     "z": -8428.858650051658,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.8,
+     "w": 0.2,
+     "area": 42,
+     "share": 79,
+     "hud": 0,
+     "board": [
+      [
+       236,
+       341
+      ],
+      [
+       240,
+       341
+      ],
+      [
+       240,
+       331
+      ],
+      [
+       237,
+       329
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.2,
+     "bh": 2.3,
+     "bShare": 63,
+     "bArea": 112,
+     "x": -5337.060972361464,
+     "z": -8428.83208725641,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.1,
+     "w": 0.2,
+     "area": 47,
+     "share": 70,
+     "hud": 0,
+     "board": [
+      [
+       235,
+       340
+      ],
+      [
+       239,
+       341
+      ],
+      [
+       239,
+       331
+      ],
+      [
+       235,
+       328
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 3.3,
+     "bh": 2.4,
+     "bShare": 63,
+     "bArea": 126,
+     "x": -5327.062899388978,
+     "z": -8428.80684214493,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.4,
+     "w": 0.2,
+     "area": 49,
+     "share": 69,
+     "hud": 0,
+     "board": [
+      [
+       234,
+       340
+      ],
+      [
+       238,
+       341
+      ],
+      [
+       238,
+       330
+      ],
+      [
+       234,
+       327
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.4,
+     "bh": 2.4,
+     "bShare": 3,
+     "bArea": 150,
+     "x": -5316.995293877894,
+     "z": -8409.031949214408,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.7,
+     "w": 0.7,
+     "area": 135,
+     "share": 30,
+     "hud": 0,
+     "board": [
+      [
+       128,
+       340
+      ],
+      [
+       139,
+       341
+      ],
+      [
+       139,
+       329
+      ],
+      [
+       128,
+       326
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.6,
+     "bh": 2.6,
+     "bShare": 2,
+     "bArea": 157,
+     "x": -5306.963251326053,
+     "z": -8409.03876563926,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7,
+     "w": 0.7,
+     "area": 166,
+     "share": 67,
+     "hud": 0,
+     "board": [
+      [
+       117,
+       339
+      ],
+      [
+       129,
+       340
+      ],
+      [
+       129,
+       328
+      ],
+      [
+       116,
+       325
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.7,
+     "bShare": 0,
+     "bArea": 175,
+     "x": -5296.915943454541,
+     "z": -8409.09147978339,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.4,
+     "w": 0.8,
+     "area": 194,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       113,
+       339
+      ],
+      [
+       127,
+       340
+      ],
+      [
+       127,
+       327
+      ],
+      [
+       113,
+       324
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.9,
+     "bh": 2.8,
+     "bShare": 0,
+     "bArea": 196,
+     "x": -5286.832072985397,
+     "z": -8409.225647228488,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.9,
+     "w": 0.9,
+     "area": 227,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       112,
+       338
+      ],
+      [
+       127,
+       340
+      ],
+      [
+       127,
+       326
+      ],
+      [
+       111,
+       322
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.1,
+     "bh": 3,
+     "bShare": 79,
+     "bArea": 209,
+     "x": -5276.663762703152,
+     "z": -8409.518041409588,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 8.3,
+     "w": 1,
+     "area": 269,
+     "share": 75,
+     "hud": 0,
+     "board": [
+      [
+       112,
+       338
+      ],
+      [
+       130,
+       339
+      ],
+      [
+       129,
+       325
+      ],
+      [
+       112,
+       321
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.4,
+     "bh": 3.1,
+     "bShare": 92,
+     "bArea": 237,
+     "x": -5266.442701347649,
+     "z": -8410.054505076292,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 8.9,
+     "w": 1.1,
+     "area": 320,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       115,
+       337
+      ],
+      [
+       135,
+       339
+      ],
+      [
+       134,
+       324
+      ],
+      [
+       115,
+       319
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.8,
+     "bh": 3.4,
+     "bShare": 29,
+     "bArea": 279,
+     "x": -5256.660598170778,
+     "z": -8426.590341547455,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 9.7,
+     "w": 0.5,
+     "area": 174,
+     "share": 83,
+     "hud": 0,
+     "board": [
+      [
+       103,
+       336
+      ],
+      [
+       112,
+       338
+      ],
+      [
+       112,
+       322
+      ],
+      [
+       102,
+       316
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.9,
+     "bh": 3.5,
+     "bShare": 71,
+     "bArea": 296,
+     "x": -5246.771423286206,
+     "z": -8411.071996506591,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 10.3,
+     "w": 1.4,
+     "area": 475,
+     "share": 76,
+     "hud": 0,
+     "board": [
+      [
+       93,
+       336
+      ],
+      [
+       117,
+       338
+      ],
+      [
+       117,
+       321
+      ],
+      [
+       92,
+       314
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.3,
+     "bh": 3.8,
+     "bShare": 82,
+     "bArea": 343,
+     "x": -5236.8389657525295,
+     "z": -8411.10261040272,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 11.1,
+     "w": 1.7,
+     "area": 603,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       80,
+       335
+      ],
+      [
+       109,
+       337
+      ],
+      [
+       108,
+       319
+      ],
+      [
+       79,
+       311
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.7,
+     "bh": 4.1,
+     "bShare": 80,
+     "bArea": 393,
+     "x": -5227.444851063773,
+     "z": -8411.150931235306,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 12.1,
+     "w": 2,
+     "area": 772,
+     "share": 76,
+     "hud": 0,
+     "board": [
+      [
+       66,
+       334
+      ],
+      [
+       100,
+       337
+      ],
+      [
+       99,
+       317
+      ],
+      [
+       65,
+       307
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.2,
+     "bh": 4.5,
+     "bShare": 73,
+     "bArea": 486,
+     "x": -5215.467685967421,
+     "z": -8411.084866059531,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 13.6,
+     "w": 2.5,
+     "area": 1104,
+     "share": 76,
+     "hud": 0,
+     "board": [
+      [
+       43,
+       332
+      ],
+      [
+       86,
+       336
+      ],
+      [
+       85,
+       314
+      ],
+      [
+       42,
+       302
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.8,
+     "bh": 4.9,
+     "bShare": 71,
+     "bArea": 569,
+     "x": -5205.467503105067,
+     "z": -8411.110285718923,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 15.1,
+     "w": 3,
+     "area": 1530,
+     "share": 82,
+     "hud": 0,
+     "board": [
+      [
+       24,
+       330
+      ],
+      [
+       77,
+       335
+      ],
+      [
+       76,
+       311
+      ],
+      [
+       22,
+       296
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 7.2,
+     "bh": 5.2,
+     "bShare": 75,
+     "bArea": 649,
+     "x": -5197.0380196831675,
+     "z": -8410.674396474158,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 16.6,
+     "w": 3.7,
+     "area": 2097,
+     "share": 79,
+     "hud": 0,
+     "board": [
+      [
+       4,
+       328
+      ],
+      [
+       70,
+       334
+      ],
+      [
+       68,
+       308
+      ],
+      [
+       1,
+       289
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 9.2,
+     "bh": 6.3,
+     "bShare": 39,
+     "bArea": 996,
+     "x": -5185.759815365118,
+     "z": -8424.979347265282,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 20.9,
+     "w": 2.6,
+     "area": 597,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       -28,
+       322
+      ],
+      [
+       19,
+       332
+      ],
+      [
+       17,
+       301
+      ],
+      [
+       -32,
+       271
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 15.9,
+     "bh": 8.8,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5177.4313860388775,
+     "z": -8417.429234119041,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 31.9,
+     "w": 8.3,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -389,
+       304
+      ],
+      [
+       -232,
+       325
+      ],
+      [
+       -239,
+       281
+      ],
+      [
+       -407,
+       217
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 22.9,
+     "bh": 11.4,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5167.252286711464,
+     "z": -8413.078461254749,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 46.8,
+     "w": 21,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -817,
+       272
+      ],
+      [
+       -372,
+       318
+      ],
+      [
+       -384,
+       260
+      ],
+      [
+       -875,
+       112
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 11.3,
+     "bh": 8.3,
+     "bShare": 23,
+     "bArea": 1626,
+     "x": -5157.4041088137665,
+     "z": -8414.000598160055,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 32.3,
+     "w": 12,
+     "area": 691,
+     "share": 82,
+     "hud": 0,
+     "board": [
+      [
+       -221,
+       301
+      ],
+      [
+       17,
+       326
+      ],
+      [
+       15,
+       284
+      ],
+      [
+       -235,
+       205
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 12.9,
+     "bh": 9.7,
+     "bShare": 78,
+     "bArea": 2166,
+     "x": -5147.004381626122,
+     "z": -8413.677556593348,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 41.8,
+     "w": 20.1,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -451,
+       278
+      ],
+      [
+       -8,
+       322
+      ],
+      [
+       -11,
+       272
+      ],
+      [
+       -485,
+       126
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 15.5,
+     "bh": 11.8,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5137.255556531424,
+     "z": -8413.641711546548,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 60.4,
+     "w": 40,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -1318,
+       191
+      ],
+      [
+       -69,
+       316
+      ],
+      [
+       -75,
+       253
+      ],
+      [
+       -1518,
+       -190
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 19.4,
+     "bh": 15,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5127.009877798289,
+     "z": -8413.665674366632,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 25.4,
+     "bh": 20.4,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5117.380699924339,
+     "z": -8413.636482316217,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  },
+  {
+   "dir": "east",
+   "lane": "kerb",
+   "cam": "cockpit",
+   "bladeSeconds": 1.9,
+   "seconds": 3.8,
+   "seenSeconds": 3.8,
+   "unreached": 0,
+   "legibleSeconds": 0,
+   "inViewSeconds": 7,
+   "coveredSeconds": 0.6,
+   "rows": [
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4.2,
+     "bh": 3.1,
+     "bShare": 19,
+     "bArea": 229,
+     "x": -5390.630178654315,
+     "z": -8409.26960959512,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "covered 13%",
+     "px": 8.7,
+     "w": 1,
+     "area": 273,
+     "share": 13,
+     "hud": 0,
+     "board": [
+      [
+       119,
+       284
+      ],
+      [
+       136,
+       286
+      ],
+      [
+       135,
+       271
+      ],
+      [
+       118,
+       266
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 2.8,
+     "bh": 2.1,
+     "bShare": 0,
+     "bArea": 103,
+     "x": -5379.992251034205,
+     "z": -8409.26879411331,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 5.7,
+     "w": 0.4,
+     "area": 73,
+     "share": 42,
+     "hud": 0,
+     "board": [
+      [
+       137,
+       250
+      ],
+      [
+       144,
+       251
+      ],
+      [
+       144,
+       242
+      ],
+      [
+       137,
+       239
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3,
+     "bh": 2.3,
+     "bShare": 15,
+     "bArea": 118,
+     "x": -5370.077235931845,
+     "z": -8428.429319716495,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6,
+     "w": 0.2,
+     "area": 30,
+     "share": 30,
+     "hud": 0,
+     "board": [
+      [
+       237,
+       246
+      ],
+      [
+       239,
+       247
+      ],
+      [
+       240,
+       236
+      ],
+      [
+       237,
+       234
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.1,
+     "bh": 2.3,
+     "bShare": 7,
+     "bArea": 122,
+     "x": -5360.094953119517,
+     "z": -8428.445466974443,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.3,
+     "w": 0.2,
+     "area": 35,
+     "share": 14,
+     "hud": 0,
+     "board": [
+      [
+       243,
+       245
+      ],
+      [
+       246,
+       247
+      ],
+      [
+       246,
+       236
+      ],
+      [
+       243,
+       233
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.2,
+     "bh": 2.4,
+     "bShare": 15,
+     "bArea": 138,
+     "x": -5350.0279007409945,
+     "z": -8428.406575489827,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.5,
+     "w": 0.2,
+     "area": 39,
+     "share": 21,
+     "hud": 0,
+     "board": [
+      [
+       241,
+       245
+      ],
+      [
+       245,
+       246
+      ],
+      [
+       245,
+       235
+      ],
+      [
+       242,
+       232
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.4,
+     "bh": 2.5,
+     "bShare": 21,
+     "bArea": 141,
+     "x": -5340.035111666974,
+     "z": -8428.377998092876,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 6.8,
+     "w": 0.2,
+     "area": 39,
+     "share": 41,
+     "hud": 0,
+     "board": [
+      [
+       240,
+       245
+      ],
+      [
+       244,
+       246
+      ],
+      [
+       244,
+       234
+      ],
+      [
+       241,
+       231
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.5,
+     "bh": 2.7,
+     "bShare": 14,
+     "bArea": 157,
+     "x": -5330.0369496276635,
+     "z": -8428.352125366177,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.2,
+     "w": 0.2,
+     "area": 53,
+     "share": 47,
+     "hud": 0,
+     "board": [
+      [
+       239,
+       244
+      ],
+      [
+       243,
+       246
+      ],
+      [
+       243,
+       233
+      ],
+      [
+       239,
+       230
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.6,
+     "bh": 2.8,
+     "bShare": 1,
+     "bArea": 171,
+     "x": -5320.026702379385,
+     "z": -8409.039806262927,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.5,
+     "w": 0.7,
+     "area": 164,
+     "share": 65,
+     "hud": 0,
+     "board": [
+      [
+       116,
+       247
+      ],
+      [
+       128,
+       249
+      ],
+      [
+       128,
+       236
+      ],
+      [
+       116,
+       232
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 3.8,
+     "bh": 2.9,
+     "bShare": 0,
+     "bArea": 191,
+     "x": -5309.994589490925,
+     "z": -8409.038117880571,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 7.9,
+     "w": 0.8,
+     "area": 193,
+     "share": 79,
+     "hud": 0,
+     "board": [
+      [
+       113,
+       246
+      ],
+      [
+       126,
+       249
+      ],
+      [
+       126,
+       235
+      ],
+      [
+       112,
+       230
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 4,
+     "bh": 3,
+     "bShare": 29,
+     "bArea": 206,
+     "x": -5299.9472375661435,
+     "z": -8409.077679321916,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 8.3,
+     "w": 0.9,
+     "area": 230,
+     "share": 79,
+     "hud": 0,
+     "board": [
+      [
+       110,
+       246
+      ],
+      [
+       125,
+       248
+      ],
+      [
+       124,
+       234
+      ],
+      [
+       109,
+       229
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.2,
+     "bh": 3.2,
+     "bShare": 76,
+     "bArea": 233,
+     "x": -5289.863136809633,
+     "z": -8409.188284764386,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 8.9,
+     "w": 1,
+     "area": 274,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       108,
+       245
+      ],
+      [
+       125,
+       248
+      ],
+      [
+       124,
+       233
+      ],
+      [
+       107,
+       227
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.4,
+     "bh": 3.4,
+     "bShare": 78,
+     "bArea": 258,
+     "x": -5279.693922514175,
+     "z": -8409.437093727334,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 9.4,
+     "w": 1.1,
+     "area": 328,
+     "share": 70,
+     "hud": 0,
+     "board": [
+      [
+       109,
+       244
+      ],
+      [
+       128,
+       247
+      ],
+      [
+       127,
+       232
+      ],
+      [
+       108,
+       225
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 4.6,
+     "bh": 3.6,
+     "bShare": 80,
+     "bArea": 285,
+     "x": -5269.4707125311725,
+     "z": -8409.914781846868,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 10.1,
+     "w": 1.2,
+     "area": 389,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       113,
+       243
+      ],
+      [
+       134,
+       246
+      ],
+      [
+       133,
+       229
+      ],
+      [
+       111,
+       222
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.2,
+     "bh": 3.9,
+     "bShare": 68,
+     "bArea": 347,
+     "x": -5259.786177614458,
+     "z": -8426.995748044965,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 11.1,
+     "w": 0.6,
+     "area": 221,
+     "share": 61,
+     "hud": 0,
+     "board": [
+      [
+       86,
+       242
+      ],
+      [
+       97,
+       246
+      ],
+      [
+       95,
+       228
+      ],
+      [
+       84,
+       218
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.3,
+     "bh": 4.1,
+     "bShare": 87,
+     "bArea": 365,
+     "x": -5249.549519029345,
+     "z": -8410.955635486805,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 11.7,
+     "w": 1.6,
+     "area": 592,
+     "share": 72,
+     "hud": 0,
+     "board": [
+      [
+       96,
+       240
+      ],
+      [
+       123,
+       245
+      ],
+      [
+       122,
+       226
+      ],
+      [
+       94,
+       215
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 5.7,
+     "bh": 4.4,
+     "bShare": 84,
+     "bArea": 429,
+     "x": -5239.870016882103,
+     "z": -8411.063010682326,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 12.8,
+     "w": 1.9,
+     "area": 772,
+     "share": 75,
+     "hud": 0,
+     "board": [
+      [
+       71,
+       238
+      ],
+      [
+       103,
+       243
+      ],
+      [
+       102,
+       222
+      ],
+      [
+       68,
+       210
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": false,
+     "bw": 6.1,
+     "bh": 4.7,
+     "bShare": 77,
+     "bArea": 492,
+     "x": -5230.47629061878,
+     "z": -8411.11857635569,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 14,
+     "w": 2.2,
+     "area": 1010,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       56,
+       236
+      ],
+      [
+       95,
+       242
+      ],
+      [
+       93,
+       220
+      ],
+      [
+       53,
+       205
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 6.7,
+     "bh": 5.2,
+     "bShare": 75,
+     "bArea": 612,
+     "x": -5218.464109767167,
+     "z": -8411.0770870898,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 15.9,
+     "w": 2.8,
+     "area": 1481,
+     "share": 77,
+     "hud": 0,
+     "board": [
+      [
+       30,
+       232
+      ],
+      [
+       79,
+       240
+      ],
+      [
+       77,
+       215
+      ],
+      [
+       25,
+       196
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 7.4,
+     "bh": 5.7,
+     "bShare": 70,
+     "bArea": 733,
+     "x": -5208.463976551319,
+     "z": -8411.092946375322,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 17.9,
+     "w": 3.5,
+     "area": 2115,
+     "share": 81,
+     "hud": 0,
+     "board": [
+      [
+       7,
+       227
+      ],
+      [
+       69,
+       238
+      ],
+      [
+       67,
+       210
+      ],
+      [
+       1,
+       186
+      ]
+     ]
+    },
+    {
+     "bladeOk": true,
+     "bladeRead": true,
+     "bw": 7.9,
+     "bh": 6.2,
+     "bShare": 68,
+     "bArea": 853,
+     "x": -5200.033060876729,
+     "z": -8410.619900063766,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 19.8,
+     "w": 4.4,
+     "area": 2100,
+     "share": 73,
+     "hud": 0,
+     "board": [
+      [
+       -16,
+       223
+      ],
+      [
+       61,
+       236
+      ],
+      [
+       58,
+       206
+      ],
+      [
+       -24,
+       176
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 10.6,
+     "bh": 7.8,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5188.675400485677,
+     "z": -8425.759159496172,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 26.3,
+     "w": 3.6,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -83,
+       207
+      ],
+      [
+       -17,
+       229
+      ],
+      [
+       -22,
+       192
+      ],
+      [
+       -96,
+       139
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 20.5,
+     "bh": 11.6,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5179.976922626663,
+     "z": -8419.036308785102,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 43.9,
+     "w": 14.5,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -608,
+       175
+      ],
+      [
+       -321,
+       225
+      ],
+      [
+       -344,
+       168
+      ],
+      [
+       -692,
+       35
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 29,
+     "bh": 15.1,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5169.771707967565,
+     "z": -8414.726220127679,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 68.3,
+     "w": 38.5,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -1413,
+       82
+      ],
+      [
+       -467,
+       214
+      ],
+      [
+       -506,
+       138
+      ],
+      [
+       -1800,
+       -269
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 12.1,
+     "bh": 10.1,
+     "bShare": 47,
+     "bArea": 2130,
+     "x": -5160.384729220747,
+     "z": -8413.56825619923,
+     "ok": true,
+     "seen": true,
+     "legible": false,
+     "why": "",
+     "px": 40.1,
+     "w": 14.6,
+     "area": 2472,
+     "share": 78,
+     "hud": 0,
+     "board": [
+      [
+       -249,
+       175
+      ],
+      [
+       49,
+       223
+      ],
+      [
+       42,
+       172
+      ],
+      [
+       -293,
+       42
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 15.1,
+     "bh": 12.7,
+     "bShare": 52,
+     "bArea": 1007,
+     "x": -5150.018130335904,
+     "z": -8413.446097704042,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "off screen or small",
+     "px": 60.1,
+     "w": 30.3,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": [
+      [
+       -824,
+       75
+      ],
+      [
+       -39,
+       212
+      ],
+      [
+       -51,
+       146
+      ],
+      [
+       -1051,
+       -254
+      ]
+     ]
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 18.6,
+     "bh": 16.2,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5140.021852239609,
+     "z": -8413.442163373822,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 24.2,
+     "bh": 22.1,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5130.023738017285,
+     "z": -8413.435953588618,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    },
+    {
+     "bladeOk": false,
+     "bladeRead": false,
+     "bw": 34.5,
+     "bh": 34.5,
+     "bShare": 0,
+     "bArea": 0,
+     "x": -5120.273011346855,
+     "z": -8413.408721776535,
+     "ok": false,
+     "seen": false,
+     "legible": false,
+     "why": "behind",
+     "px": 0,
+     "w": 0,
+     "area": 0,
+     "share": 0,
+     "hud": 0,
+     "board": null
+    }
+   ]
+  }
+ ],
+ "errors": []
+}

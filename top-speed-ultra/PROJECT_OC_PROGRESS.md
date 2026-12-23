@@ -88,6 +88,63 @@ Pictures: `control/ui/neon-2026-12-22/`.
 - Not tried on a real phone. On Android the screen lock needs full screen.
 - The phone's Back from Wardrobe leaves the game when Driver was opened by its tab.
 
+## The Schefller's corner sign · 2026-12-22 ~5:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Owner: "2.) yes" to a tall sign that sticks out from the wall at The Schefller's corner (`owner-refs/DECISIONS.md` on
+`claude/pursuit-one`, 10c2887b). Built on v99 (0e79bb69) joined into this branch.
+
+- **What it is.** A blade 15.2 m tall (5.0 to 20.2 m), 2.7 m out from the front wall, 0.5 m thick, on the white wall
+  strip at the Orangewood corner. SCHEFLLER stacked down both faces in the tubes' colour on the building's magenta,
+  white edges. Lit like the tubes (baked; no new light). The flat wall sign is unchanged. Lowest solid part 4.84 m up.
+  Shell on Low 3,880 faces (limit 4,000). No palm on the kerb between the sign and 104 m east of it (`SIGN_CLEAR`).
+- **Measured** (`tests/schefller-sign-read.mjs`, 390 x 844, Retro Low, 35 mph, a station every 10 m from 270 m;
+  log `control/onfoot/schefller-car-view-2026-12-22/07-corner-sign-read.log`). Two measures. Strict: in clear view,
+  60% or more of the board its own colour, all nine letters 4 px wide and 5 px tall or more. Loose: the same with
+  letters 4 px wide only (worked out from the same run's rows; the test prints it from now on).
+
+  | heading, lane, view | strict | loose | loose first from |
+  |---|---|---|---|
+  | west, inner, chase | 0.6 s | 2.6 s | 144 m |
+  | west, inner, seat | 0 s | 0.6 s | 178 m |
+  | west, kerb, chase | 3.2 s | 4.5 s | 164 m |
+  | west, kerb, seat | 0 s | 0.6 s | 178 m |
+  | east, inner, chase | 0.6 s | 2.6 s | 180 m |
+  | east, inner, seat | 1.9 s | 3.8 s | 193 m |
+  | east, kerb, chase | 0.6 s | 3.8 s | 179 m |
+  | east, kerb, seat | 1.9 s | 6.4 s | 193 m |
+
+  **The test exits 1.** Against the 3 s bar the strict measure passes one run of eight. The sign is seen from about
+  180 m and its letters are 5 px tall from about 110 m, but the view of it is broken up: street-light masts, the
+  Dupont signal arm, the remaining palms and, in the seat view heading west, the HUD's score box cross it station by
+  station. The wall sign's own verdicts are as before (six pass; the two west seat runs sit under the score box).
+- **Checks, all on the build of d4b9fa03's source:** tsc 0, build 0, artifact 16,247,861 bytes (limit 16.78 MB);
+  `schefller-budget` all passed (with a new check that pins the blade: only it stands out past the sign box, 4.8 m
+  clear beneath, 86 strokes); `schefller-clearance` PASS; `schefller-drive` all passed; `anaheim-art` passed;
+  `schefller-road-light` near 7 px, far 6 px, 0 bad rows; `anaheim-budget` PASS (peak 203.0 MB);
+  `anaheim-overlap-budget` PASS (228.6 MB); `transitions` PASS; regression boot + venues 48 of 48.
+  Not run: phone-budget, the full suite.
+- **Review:** one fresh-eyes review (7/10), one repair round. Fixed: letters ran together (now apart), letters too
+  close to the face (now 12 cm proud), the test's letter rule (5 px tall), the wall sign's red rule kept at 95, the
+  budget test pins the blade, a brighter face. Left: the blade's top end has no back face (seen only from the roof).
+- **Pictures:** `control/onfoot/schefller-car-view-2026-12-22/07-corner-sign-*` (200, 100, 50 m; day, sunset, night;
+  Ultra, sold separately; close crops).
+
+## The Schefller, the stadium and the R from the car · 2026-12-22 ~4:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
+
+Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`. Proof, sheets and every number: `control/onfoot/schefller-car-view-2026-12-22/README.md`.
+
+**Done**
+- The sign: nothing planted on the line from the lanes to THE SCHEFLLER. Clear at 35 mph for 3.8 to 6.7 s in six of eight runs (v97: 0 to 0.6 s in all eight).
+- The night: balconies glow in their colours, more rooms lit, shops and lobby bright, light lines, washed orange piers. Baked only.
+- The Dupont (west) side: colour stacks, orange piers with blades, wide framed windows, a roofline break. The east wing as target 2.
+- The CA-57: the wall by the bowl is a low barrier, the far bowl is lit and carries its own R board.
+
+**Not met, said plainly**
+- From the seat heading west the name is clear for 2.9 s (inner lane) and 1.6 s (kerb lane): the HUD's score box lies over it. `schefller-sign-read` exits 1 for these two.
+- A flat sign's letters are a pixel or two wide from far: "every letter 4 px wide, all on screen" is 0 s before and after. A blade sign is offered, not built.
+- The plaza R is edge-on from the CA-57; the bowl's own board is what a driver sees. The bowl is small from the lanes (about 170 px).
+
+**Checks** (final build): build exit 0, artifact 16,074,285 bytes (v97 16,070,150); tsc 0; schefller-budget, -drive, -clearance (test updated for the far bowl's lit row; it failed before that), -road-light, anaheim-budget (peak 190.8 MB), anaheim-overlap-budget (226.7 MB), anaheim-art, transitions all pass; regression boot+venues 48/48; phone-budget no worse than v97. One review (6/10), one repair round.
 ## Cops and Robbers: the fun pass · 2026-12-22 ~1:15 PM PT
 
 On `claude/cops-robbers-2026-12-21`, from `claude/v97-2026-12-22`. Aimed at the review's 6/10; no new modes.
@@ -301,23 +358,6 @@ fit buttons, Kate both (`muse-women-only.jpg`). `dist/artifact.html` 16,125,854 
 wearer sits it now gathers in against the back and ends at the seat (`uSeat` in `cloth.ts`). Looked at on every kind of seat at both venues, Retro and High,
 Classic and Muse (`seated-cape.jpg`: before, then after). Passed: `tsc`, `wardrobe` (new check), `wardrobe-show --part=wardrobe`, `wardrobe-stage --live`, regression
 `cast,cast-pack` 21/21. `dist/artifact.html` 16,242,999 bytes. The other groups were not run again.
-
-## The Schefller, the stadium and the R from the car · 2026-12-22 ~4:30 PM PT · `claude/schefller-car-view-2026-12-22` (pushed, not merged)
-
-Brief `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`. Proof, sheets and every number: `control/onfoot/schefller-car-view-2026-12-22/README.md`.
-
-**Done**
-- The sign: nothing planted on the line from the lanes to THE SCHEFLLER. Clear at 35 mph for 3.8 to 6.7 s in six of eight runs (v97: 0 to 0.6 s in all eight).
-- The night: balconies glow in their colours, more rooms lit, shops and lobby bright, light lines, washed orange piers. Baked only.
-- The Dupont (west) side: colour stacks, orange piers with blades, wide framed windows, a roofline break. The east wing as target 2.
-- The CA-57: the wall by the bowl is a low barrier, the far bowl is lit and carries its own R board.
-
-**Not met, said plainly**
-- From the seat heading west the name is clear for 2.9 s (inner lane) and 1.6 s (kerb lane): the HUD's score box lies over it. `schefller-sign-read` exits 1 for these two.
-- A flat sign's letters are a pixel or two wide from far: "every letter 4 px wide, all on screen" is 0 s before and after. A blade sign is offered, not built.
-- The plaza R is edge-on from the CA-57; the bowl's own board is what a driver sees. The bowl is small from the lanes (about 170 px).
-
-**Checks** (final build): build exit 0, artifact 16,074,285 bytes (v97 16,070,150); tsc 0; schefller-budget, -drive, -clearance (test updated for the far bowl's lit row; it failed before that), -road-light, anaheim-budget (peak 190.8 MB), anaheim-overlap-budget (226.7 MB), anaheim-art, transitions all pass; regression boot+venues 48/48; phone-budget no worse than v97. One review (6/10), one repair round.
 
 ## Chat boxes in clear glass: the repair after review (6.5/10) · 2026-12-22 11:20 AM PT · `claude/chat-glass-2026-12-21` (local, not pushed, not merged)
 

@@ -47,6 +47,7 @@ export function planSink(b: Batch, far = false, only?: (kind: Kind) => boolean):
 /** the building: its shell on every preset, the frames, rails and joints as close-up trim, the tubes' white cores */
 export function schefller(b: Batch) {
   shell(planSink(b), 0);
-  b.near(() => shell(planSink(b, false, (kind) => kind !== 'neon'), 1));
-  shell(planSink(b, false, (kind) => kind === 'neon'), 1);
+  // (the corner sign's pale cores are light like the tubes': with them, not in the close-up trim)
+  b.near(() => shell(planSink(b, false, (kind) => kind !== 'neon' && kind !== 'line'), 1));
+  shell(planSink(b, false, (kind) => kind === 'neon' || kind === 'line'), 1);
 }
