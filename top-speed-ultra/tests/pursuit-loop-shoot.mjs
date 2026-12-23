@@ -14,7 +14,7 @@ const [out = 'tests/out/loop', preset = 'retro', size = '390x844', hour = 'night
 const memory = process.argv.includes('--memory'), reduced = process.argv.includes('--reduced'), only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const [w, h] = size.split('x').map(Number); mkdirSync(out, { recursive: true });
 const settings = { ...(preset === 'ultra' ? { quality: 'ultra', style: 'standard' } : { quality: 'low', style: 'retro' }), qualityChosen: true, v: 6, adaptive: false, density: 'moderate', time: hour, weather: 'clear', graphicsCheck: 'done', owner: true };
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--js-flags=--expose-gc', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--js-flags=--expose-gc', '--enable-precise-memory-info', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 let code = 0;
 try {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
@@ -36,7 +36,7 @@ try {
     g.traffic.reseed(12); g.traffic.fill(g.view());
     Object.assign(g.pur, { t: 95, heat: 5, bust: 0, spawnT: 0, free: 99, under: 0 }); g.chase.setHeat(5); g.copTune(); g.chase.rules.waves = g.chase.rules.jets = false;
     (g.paused = false); g.fastForward(4, {}, 72); (g.paused = true);
-    window.loopRoom = () => { const r = g.renderer.info; return { textures: r.memory.textures, geometries: r.memory.geometries, programs: r.programs.length, heap: 0 }; }; window.loopBefore = window.loopRoom();
+    window.loopRoom = () => { const r = g.renderer.info; return { textures: r.memory.textures, geometries: r.memory.geometries, programs: r.programs.length, heap: 0 }; }; window.loopBefore = window.loopRoom(); window.loopHad = new Set(g.renderer.info.programs);
     if (!g.loopNow(520)) throw Error('no room for it');
     // (a drive's step and its frame's share of the picture together, for the pictures' stepped clock)
     g.shootOn = (secs, stop) => { g.paused = false; g.airShow.sky.level = 5; for (let t = 0; t < secs && !(stop && stop()); t += 1 / 60) { g.fastForward(1 / 60, {}, 72); g.loopFrame(1 / 60); g.car.update(1 / 60, 1, g.phys, false, g.time, g.path); if (g.loop.pose(1, g.car.root)) g.car.root.updateMatrixWorld(true); g.updateCamera(1 / 60); } g.paused = true; };
@@ -47,7 +47,7 @@ try {
     const rows = [], before = await page.evaluate(() => window.loopBefore); let came = null;
     for (let i = 0; i < 10; i++) {
       await page.evaluate(() => { window.__game.shootOn(60, () => window.__game.loop.riding); }); await frames(2);
-      came ??= await page.evaluate(() => window.loopRoom());
+      came ??= await page.evaluate(() => ({ ...window.loopRoom(), fresh: window.__game.renderer.info.programs.filter((p) => !window.loopHad.has(p)).map((p) => p.name) }));
       for (const [k, x] of [['loop', 0.5], ['join', 0.5], ['gap', 0.5]]) { await page.evaluate(([k, x]) => { const g = window.__game, L = g.loop; g.shootOn(60, () => L.riding && L.l >= L.laid.where(k, x) || L.mode === 'gone'); }, [k, x]); await frames(2); }
       await page.evaluate(() => { const g = window.__game; g.shootOn(60, () => !g.loop.riding); g.shootOn(1.5); }); await frames(3);
       const end = await page.evaluate(() => window.__game.loop.log.at(-1).end);
@@ -57,8 +57,8 @@ try {
       rows.push({ end, ...await page.evaluate(() => { window.gc(); window.gc(); return { ...window.loopRoom(), heap: +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) }; }) }); console.log(i + 1, JSON.stringify(rows.at(-1)));
       if (i < 9) await page.evaluate(() => { if (!window.__game.loopNow(520)) throw Error('no room'); });
     }
-    console.log('programs before it came', before.programs, 'and on it', came.programs);
-    const a = rows[2], b = rows[9], ok = rows.every((r) => r.end === 'landed') && b.textures <= a.textures + 2 && b.geometries <= a.geometries + 8 && b.programs === a.programs && b.heap - a.heap < 6 && came.programs === before.programs && !errors.length;
+    console.log('programs before it came', before.programs, 'and on it', came.programs, 'new:', came.fresh.join(', ') || 'none');
+    const a = rows[2], b = rows[9], ok = rows.every((r) => r.end === 'landed') && b.textures <= a.textures + 2 && b.geometries <= a.geometries + 8 && b.programs === a.programs && b.heap - a.heap < 6 && !came.fresh.length && !errors.length;
     writeFileSync(path.join(out, `${preset}-memory.json`), JSON.stringify({ before, came, rows, errors, ok }, null, 1)); console.log(ok ? 'memory: flat' : 'memory: NOT flat', errors.slice(0, 3)); await browser.close(); process.exit(ok ? 0 : 1);
   }
   const shoot = async (name) => {

@@ -26,7 +26,7 @@ export interface Mood { k: number; high: THREE.Color; cloud: THREE.Color; dark: 
 
 export class HeatSky {
   readonly mood: Mood = { k: 0, high: new THREE.Color(1, 1, 1), cloud: new THREE.Color(1, 1, 1), dark: 1 };
-  ribbon = 0; private ribbonWas = 0;                  // the Golden Ribbon's violet night over all of it, by day too (0..1: pursuit/loop/)
+  ribbon = 0; aloft = 0; private aloftWas = 0; private ribbonWas = 0;                  // the Golden Ribbon's violet night over all of it, by day too (0..1: pursuit/loop/)
   level = 1;                                          // the heat as the sky has it, easing
   private shown = 1; private city = 0;
   private c = new THREE.Color(); private t = new THREE.Color();
@@ -35,6 +35,7 @@ export class HeatSky {
     const want = on ? clamp(heat, 1, 5) : 1, d = want - this.level;
     this.level += clamp(d, -dt * 0.9, dt * 0.55);
     this.city += ((city ? 1 : 0) - this.city) * (1 - Math.exp(-dt * 2));
+    if (this.ribbonWas > 0 && Math.abs(this.aloft - this.aloftWas) > 0.08) { this.shown = this.level; this.ribbonWas = this.ribbon; this.aloftWas = this.aloft; return true; }      // (how high up: its light on you goes as the road comes near)
     if (this.ribbon !== this.ribbonWas && (Math.abs(this.ribbon - this.ribbonWas) > 0.03 || this.ribbon === 0 || this.ribbon === 1)) { this.ribbonWas = this.ribbon; this.shown = this.level; return true; }
     if (Math.abs(this.level - this.shown) < 0.03 && !(this.level === want && this.shown !== want)) return false;
     this.shown = this.level; return true;
@@ -46,11 +47,11 @@ export class HeatSky {
 
   // the Golden Ribbon's violet night, over whatever the heat has made of it
   private violet(e: MoodTarget, scene: THREE.Scene) {
-    const r = this.ribbonWas, day = e.daylight, fog = scene.fog as THREE.Fog, n = r * (0.35 + 0.65 * day);
+    const h = this.aloftWas, r = this.ribbonWas, day = e.daylight, fog = scene.fog as THREE.Fog, n = r * (0.35 + 0.65 * day);
     fog.color.lerp(this.t.setRGB(0.035, 0.011, 0.062), r * 0.9); (scene.background as THREE.Color).copy(fog.color);
     // (by night the ribbon's own light is on the car: more of the sky's light, and warmer)
-    e.sun.intensity *= 1 - 0.93 * n + 1.0 * r * (1 - day); e.sun.color.lerp(this.t.setRGB(1, 0.78, 0.5), r * 0.5);
-    e.hemi.intensity *= 1 + r * (1.7 * (1 - day) - 0.74 * day); e.hemi.color.lerp(this.t.setRGB(0.74, 0.42, 1), r * 0.8);
+    e.sun.intensity *= 1 - 0.93 * n + 1.0 * r * h * (1 - day); e.sun.color.lerp(this.t.setRGB(1, 0.78, 0.5), r * 0.5);
+    e.hemi.intensity *= 1 + r * (1.7 * h * (1 - day) - 0.74 * day); e.hemi.color.lerp(this.t.setRGB(0.74, 0.42, 1), r * 0.8);
     (e.mountains.material as THREE.MeshBasicMaterial).color.lerp(fog.color, 0.8 * r); (e.clouds.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - 0.7 * r);
     // (the Ultra day's own far ranges, FilmHills: their light is set anew each time, like the rest)
     const far = e.mountains.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | undefined, f = far?.material.uniforms;

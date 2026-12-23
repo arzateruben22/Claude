@@ -67,7 +67,7 @@ try {
     {
       const place = g.placeCar, loading = g.ev.loading, p = g.phys, rules = g.chase.rules, was = { waves: rules.waves, spikes: rules.spikes, jets: rules.jets };
       rules.waves = rules.spikes = rules.jets = false;                                                // (the lane follower knows no way round a roadblock)
-      g.drops.ring.on = false; g.chase.setHeat(5); g.pur.heat = 5; g.pur.free = 99; g.fastForward(6, {}, 70);
+      g.drops.ring.on = false; g.chase.setHeat(5); g.pur.heat = 5; g.pur.free = 99; g.traffic.reseed(12); g.traffic.fill(g.view()); g.fastForward(0.5, {}, 60);      // (then the ribbon keeps its own lane free, and the follower takes it)
       g.placeCar = function (...a) { ribbon.placed++; return place.apply(this, a); };
       g.ev.loading = (...a) => { ribbon.stops++; return loading(...a); };
       ribbon.came = g.loopNow(480); const y0 = p.y, clock = g.pur.t; g.apLane = g.loop.log.at(-1)?.lane ?? 1;
@@ -81,7 +81,7 @@ try {
         ribbon.jump = Math.max(ribbon.jump, Math.hypot(p.x - x, p.y - y, p.z - z) * 120 / Math.max(1, p.vx));
         if (ribbon.back && ++after > 120) break;
       }
-      ribbon.end = g.loop.log.at(-1)?.end; g.placeCar = place; g.ev.loading = loading; Object.assign(rules, was); ribbon.over = g.over; g.drops.ring.on = true;
+      ribbon.end = g.loop.log.at(-1)?.end; g.placeCar = place; g.ev.loading = loading; Object.assign(rules, was); ribbon.over = g.over; ribbon.at = [Math.round(p.vx * 2.237), +p.d.toFixed(1), g.path.label, g.apLane]; g.drops.ring.on = true;
     }
     // An immediate mode change during the 1.2 s result transition must
     // never deliver the previous run's card over a live Free Drive.
@@ -223,7 +223,7 @@ try {
   assert.equal(info.refused.length,2);
   assert.deepEqual([info.pilot.taken, info.pilot.back, info.pilot.stops, info.pilot.placed, info.pilot.over], [1, 1, 0, 0, false], 'the Autopilot takes the wheel and gives it back in one drive');
   assert.ok(info.pilot.jump < 1.2 && info.pilot.secs >= 9.9 && info.pilot.secs < 11.6, 'no jump from one step to the next, for its ten seconds');
-  assert.deepEqual([info.ribbon.came, info.ribbon.taken, info.ribbon.back, info.ribbon.end, info.ribbon.stops, info.ribbon.placed, info.ribbon.over, info.ribbon.heat], [true, 1, 1, 'landed', 0, 0, false, 5], 'the Golden Ribbon takes the car up and brings it back in one drive, still at Heat 5');
+  assert.deepEqual([info.ribbon.came, info.ribbon.taken, info.ribbon.back, info.ribbon.end, info.ribbon.stops, info.ribbon.placed, info.ribbon.over, info.ribbon.heat], [true, 1, 1, 'landed', 0, 0, false, 5], 'the Golden Ribbon takes the car up and brings it back in one drive, still at Heat 5 ' + JSON.stringify(info.ribbon));
   assert.ok(info.ribbon.jump < 1.2 && info.ribbon.secs > 26 && info.ribbon.secs < 40 && info.ribbon.top > 150 && info.ribbon.off < 1.2 && Math.abs(info.ribbon.clock) < 0.02, 'no jump from one step to the next, up, round and down; the lane it left; the chase clock waited');
   assert.equal(info.contact, 0, 'contact must invalidate the pass in this tick');
   assert.equal(info.clean, 1, 'a clean car can score exactly once');

@@ -1389,7 +1389,7 @@ export class Game {
     const view = this.view3(), at = this.view(), o = this.airAt ??= { chase: this.chase, view: at, traffic: this.traffic, env: this.env, scene: this.scene, camera: this.camera, root: this.car.root.position, show: false, street: false, high: false, retro: false, hdr: false, still: REDUCED_MOTION, outside: false };
     o.view = at; o.traffic = this.traffic; o.show = this.pur.on && !this.attract; o.street = !!this.city; o.high = this.live.post; o.retro = !!this.style; o.hdr = !!this.style || !!this.composer;
     o.outside = view === 'chase' || view === 'cinematic' || this.introOutside;
-    this.airShow.sky.ribbon = this.loop.violet;
+    this.airShow.sky.ribbon = this.loop.violet; this.airShow.sky.aloft = this.loop.aloft;
     if (this.airShow.frame(o, this.paused ? 0 : dt)) this.env.touch();
   }
   private beginChase() {

@@ -66,6 +66,8 @@ export class LoopTrack {
   get hush() { return this.mode === 'live' || this.mode === 'ride'; }
   /** the sky's share (0..1) */
   get violet() { return this.sky; }
+  /** how high up you are, for the light (0 on the road .. 1 over the roofs) */
+  get aloft() { return this.mode === 'ride' ? smoothstep(10, 60, this.sp.high) : 0; }
 
   /** a run starts. `make`: the picture (Game's own loader, so a run that never meets it never even has the code of it) */
   begin(on: boolean, seed: number, still: boolean, look?: () => LoopLook) {
