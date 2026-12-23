@@ -58,30 +58,34 @@ export const WALLED = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|Anaheim Bo
  * V&V (its window is the phone's fullest) nor on a road the nine cross only by a ramp.
  */
 const LOW_REACH = 260, VV = [-6597, -9306, 620];
-const LOWS = new WeakMap<StreetGraph, Map<Link, Float32Array>>();
-/** the side streets' links and, every 20 m along each, how far the nearest walled street is */
-function lows(g:StreetGraph) {
-  let m = LOWS.get(g); if (m) return m;
-  LOWS.set(g, m = new Map());
-  const C = 130, grid = new Map<number, number[]>(), all = new Set<Link>();
-  for (const l of g.cells.values()) for (const r of l) all.add(r);
-  for (const r of all) if (WALLED.test(r.label) && !r.departure && !r.arrival) { const p = r.path();
-    for (let s = 0; s <= p.len; s += 20) { const q = p.at(s, 0), k = Math.floor(q.x / C) + 1000 * Math.floor(q.z / C); let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(q.x, q.z); } }
-  for (const r of all) {
-    if (!r.label || r.departure || r.arrival || WALLED.test(r.label) || isVenueRoad(r.label)) continue;
-    const p = r.path(), d = new Float32Array(Math.floor(p.len / 20) + 1); let any = false;
+interface Lows { grid:Map<number, number[]>; far:Map<Link, Float32Array | null> }
+const LOWS = new WeakMap<StreetGraph, Lows>(), CELL = 130;
+/** how far the nearest walled street is, every 20 m along a side street (null: never within LOW_REACH); worked out as it is asked for */
+function lows(g:StreetGraph, r:Link) {
+  let m = LOWS.get(g);
+  if (!m) {
+    LOWS.set(g, m = { grid: new Map(), far: new Map() });
+    const all = new Set<Link>(); for (const l of g.cells.values()) for (const o of l) all.add(o);
+    for (const o of all) if (WALLED.test(o.label) && !o.departure && !o.arrival) { const p = o.path();
+      for (let s = 0; s <= p.len; s += 40) { const q = p.at(s, 0), k = Math.floor(q.x / CELL) + 1000 * Math.floor(q.z / CELL); let c = m.grid.get(k); if (!c) m.grid.set(k, c = []); c.push(q.x, q.z); } }
+  }
+  let d = m.far.get(r); if (d !== undefined) return d;
+  d = null;
+  if (r.label && !r.departure && !r.arrival && !WALLED.test(r.label) && !isVenueRoad(r.label)) {
+    const p = r.path(); d = new Float32Array(Math.floor(p.len / 20) + 1); let any = false;
     for (let i = 0; i < d.length; i++) {
-      const q = p.at(i * 20, 0), a = Math.floor(q.x / C), b = Math.floor(q.z / C); let best = Infinity;
-      if (Math.hypot(q.x - VV[0], q.z - VV[1]) > VV[2]) for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const c = grid.get(a + u + 1000 * (b + v)); if (c) for (let n = 0; n < c.length; n += 2) best = Math.min(best, Math.hypot(c[n] - q.x, c[n + 1] - q.z)); }
+      const q = p.at(i * 20, 0), a = Math.floor(q.x / CELL), b = Math.floor(q.z / CELL); let best = Infinity;
+      if (Math.hypot(q.x - VV[0], q.z - VV[1]) > VV[2]) for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const c = m.grid.get(a + u + 1000 * (b + v)); if (c) for (let n = 0; n < c.length; n += 2) best = Math.min(best, Math.hypot(c[n] - q.x, c[n + 1] - q.z)); }
       d[i] = best; any ||= best < LOW_REACH;
     }
-    if (any) m.set(r, d);
+    if (!any) d = null;
   }
-  return m;
+  m.far.set(r, d);
+  return d;
 }
 /** a side street's storeys at a place along it, 0 where it is no low wall's */
 function lowAt(g:StreetGraph, r:Link, s:number, seed:number) {
-  const d = lows(g).get(r); if (!d) return 0;
+  const d = lows(g, r); if (!d) return 0;
   const near = d[Math.max(0, Math.min(d.length - 1, Math.round(s / 20)))];
   return near >= LOW_REACH ? 0 : (near < 110 ? 3 : 2) + [0, 1, 2, 1, 0, 1][(seed >>> 2) % 6];
 }
@@ -139,7 +143,7 @@ function rawWalls(g:StreetGraph, id:number) {
     r = { plans: new Map(), rects: new Map() };
     if (id !== CLAUDINA) {
       let ctx:Ctx | null = null, L:number[] = [];
-      for (const road of g.cells.get(id) ?? []) if (road.label && (WALLED.test(road.label) || lows(g).has(road)) && !road.departure && !road.arrival && !isVenueRoad(road.label)) {
+      for (const road of g.cells.get(id) ?? []) if (road.label && (WALLED.test(road.label) || lows(g, road)) && !road.departure && !road.arrival && !isVenueRoad(road.label)) {
         if (!ctx) { ctx = tileCtx(g, id); L = lanesOf(id); }
         planWalls(r.plans, g, id, road, ctx, L);
       }
@@ -584,6 +588,7 @@ export function grow(b:Batch, g:StreetGraph, data:number[], up:Growth | null) {
   if (!up) return;
   const { x, z, c, s, roof, W, D, end, sg, near, id } = up;
   const seed = mix(Math.abs((data[0] * 57 + data[1] * 13) | 0) + 77), hue = NIGHT[seed % NIGHT.length], rim = pack565(hue);
+  b.kit.slim = !!up.low;
   const n = up.low || 3 + STOREYS[(seed >>> 3) % STOREYS.length] * 0.6 | 0, H = roof + 3.2 * n, yaw = Math.atan2(s, c);
   b.kit.put(F_BLOCK, R0, x, (roof - 0.6 + H) / 2, z, W, H - roof + 0.6, D, yaw, DARK[(seed >>> 5) % DARK.length], K.BLOCK, 1, seed % 4096, rim);
   b.kit.put(F_BLOCK, R0, x, H + 0.2, z, W + 0.4, 0.45, D + 0.4, yaw, 0x23272e, K.CANOPY, 0.8, 0, rim);
@@ -598,6 +603,7 @@ export function grow(b:Batch, g:StreetGraph, data:number[], up:Growth | null) {
     const q = at(f, -w / 2 + (k + 0.5) * w / m, 0), part = { ...f, cx: q.x, cz: q.z, half: w / m / 2, span: w / m / 2 };
     dress(b, g, part, w / m, roof, H, Math.max(5.6, roof + 0.5), seed + k * 7, id * 11 + k * 9 + (seed % 5), rim, 2 * hd, m === 1 ? [-1, 1] : k === 0 ? [-1] : k === m - 1 ? [1] : []);
   }
+  b.kit.slim = false;
 }
 /** whether and how far such a house grows (asked before its faces are built: its own roof then carries no sign) */
 export interface Growth { x:number; z:number; c:number; s:number; roof:number; W:number; D:number; end:boolean; sg:number; near:number; id:number; low?:number }
@@ -616,7 +622,7 @@ export function growth(g:StreetGraph, data:number[], outline:boolean):Growth | n
   // (neon pass 5: or the side street it stands on, where that has its own low houses; one to three storeys then)
   let low = 0;
   if (near === Infinity) for (const r of g.near(x, z)) {
-    if (!lows(g).has(r)) continue;
+    if (!lows(g, r)) continue;
     const p = r.path(), q = r.nearest(x, z);
     if (q.s < 0 || q.s > p.len || Math.abs(q.d) - r.width > near) continue;
     const n = lowAt(g, r, q.s, mix(Math.abs((data[0] * 31 + data[1] * 7) | 0))); if (!n) continue;
@@ -656,9 +662,12 @@ export function frontage(b:Batch, g:StreetGraph, id:number, plan:Map<number, Fro
   if (!plan.size) return;
   const ctx = ctxOf(b, g, id), L = lanesOf(id), round = wallsRound(g, id).map(([, r]) => r), walls:Rect[] = [];
   // (what stands beside a wall: this tile's own as they came out, the next tiles' as planned)
-  for (const f of plan.values()) if (f.wall) walls.push(wallRect(f.road, f.side, f.s, f.wall.air, f.wall.deep));
+  for (const f of plan.values()) if (f.wall) walls.push({ ...wallRect(f.road, f.side, f.s, f.wall.air, f.wall.deep), low: !!f.wall.low });
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) walls.push(...rawWalls(g, id + i + 1000 * j).rects.values());
-  for (const f of plan.values()) if (f.wall) wall(b, f.wall.open ? null : g, f, walls);
+  // (a main street's wall keeps its side wall's signs where only a low house stands beside it: they show over its roof)
+  const tall = walls.filter((r) => !r.low);
+  for (const f of plan.values()) if (f.wall) { b.kit.slim = !!f.wall.low; wall(b, f.wall.open ? null : g, f, f.wall.low ? walls : tall); }
+  b.kit.slim = false;
   for (const { road, side, s, runs, seed:slotSeed, wall:tallOne } of plan.values()) if (!tallOne) for (const [a, e] of runs) {
     const seed = a > 0 && runs.length > 1 ? mix(slotSeed + 71) : slotSeed;
     const p = road.path(), sm = s + (a + e) / 2, q = p.at(sm, side * (road.width + FRONT)), r = p.at(sm, side * (road.width + FRONT + 1));

@@ -4615,7 +4615,8 @@ export class Game {
     if (EYE.value && this.env.daylight < 0.3 && this.driving !== 'vela-e') EYE.value += 3 * this.airShow.onCar;   // (Air One's searchlight on the hood in front of you; the Vela E's paint reads this by day and in its bloom too)
     NEON.value = this.cityNight;
     // (neon pass 5) and the signs' light in the cabin, from the seat, for this render only
-    if (seat && step !== 2 && this.cityNight > 0.01 && streets?.kit && this.car.cabin) this.cabinNeon.update(streets.kit, streets.group, this.car.cabin, this.cityNight, dt);
+const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   // (as the cabin's own light: after dusk, not at sunset)
+    if (seat && step !== 2 && dark > 0.01 && streets && this.car.cabin) this.cabinNeon.update(streets.tiles, streets.group, this.car.cabin, dark, dt);
     // Neon pass 2: the wet street's mirror (the lights turned over about the ground), on the composer presets while
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;

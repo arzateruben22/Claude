@@ -36,6 +36,7 @@ export const K = {
 // and its ring.
 export class KitBuilder {
   readonly rec: number[][][] = FAMILIES.map(() => [[], [], []]);
+  slim = false;
   private static readonly paints = new Map<number, THREE.Color>();   // (a colour is turned to linear once a session)
   /** (pass 4) a person: its walk's start, height and heading, its size (1 = 1.75 m), and the seven codes of Crowd.ts */
   person(ring:number, x:number, y:number, z:number, size:number, yaw:number, dress:number, signA:number, signB:number, bits:number, len:number, phase:number, lamp:number) {
@@ -44,6 +45,9 @@ export class KitBuilder {
   }
   /** a box-like piece: centre, size along its own x (w), y (h) and z (d), turned `yaw` about y (Batch.box's angle) */
   put(f:number, ring:number, x:number, y:number, z:number, w:number, h:number, d:number, yaw:number, colour:number, kind:number, emit = 0, seed = 0, rim = 0) {
+    // (neon pass 5: a side street's low house keeps its walls, signs and lit windows; its small parts only near by, its
+    // pipes, brackets and sills not at all: the street's triangle and box limits)
+    if (this.slim) { if (ring === 2) return; if (ring === 0 && kind !== K.BLOCK && kind !== K.SIGN && kind !== K.LED && kind !== K.LIGHTBOX && kind !== K.SHOPBACK) ring = 1; }
     const c = Math.cos(yaw), s = Math.sin(yaw);
     let col = KitBuilder.paints.get(colour); if (!col) KitBuilder.paints.set(colour, col = new THREE.Color(colour));
     // (column-major: local x -> (c, 0, -s), local z -> (s, 0, c), as THREE's rotation.y)
@@ -486,7 +490,7 @@ function kitMaterial(family:number, u:KitUniforms) {
 export class Kit {
   readonly group = new THREE.Group();
   readonly meshes:THREE.InstancedMesh[] = [];
-  readonly info:THREE.InstancedBufferAttribute[] = [];
+  private readonly info:THREE.InstancedBufferAttribute[] = [];
   private readonly mats:THREE.Material[] = [];
   readonly visible = [0, 0, 0, 0];
   private depth:THREE.Material | null = null;
