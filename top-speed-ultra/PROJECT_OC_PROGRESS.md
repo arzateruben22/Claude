@@ -12,7 +12,7 @@ Code 708101b75. Main 1798051574-b1f8, V&V 1798051576-1f75; the hosted game.js an
   lot57, vv-title, both three-file pages, schefller deck on Ultra (23.1 of 25 MB more on the GPU, all given back): pass.
 - getout-doors GT Ultra FAILED once on that build at V&V (277 ms of script in a tick, limit 250) with two other heavy lanes running;
   alone it passed twice (176 and 185 ms), and it had passed on the build before.
-- On the build before the pool fix only: getout-doors Tempesta, cabin-neon, anaheim-frontage, venue-memory stoppage, house-walk,
+- On the build before the pool fix only: getout-doors Rovente (rossini-scarlatta), cabin-neon, anaheim-frontage, venue-memory stoppage, house-walk,
   house-journey, schefller-roof, schefller-budget: pass.
 - Not run: the full suite; a real iPhone.
 
