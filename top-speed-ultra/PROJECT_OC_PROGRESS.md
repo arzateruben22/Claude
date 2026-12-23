@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-23, 10:46 AM PT: v107 LIVE (murals by day, V&V trunks and pines, the rooftop pool)
+
+Code 708101b75. Main 1798051574-b1f8, V&V 1798051576-1f75; the hosted game.js and parts.js match the tested files.
+
+- Found while looking at the roof for the `tube()` fix: The Schefller's pools were solid black on Ultra by day (and dimmed at night),
+  also in v106. GTAO's normal pass drew the water, which has no normals; `lot57/look.ts` now leaves any mesh without normals out of
+  that pass. Low and HD have no such pass and were right. Pictures: `control/onfoot/roof-pool-2026-12-23/`.
+- The roof's palms and the house looked at on Ultra: right.
+- Final build: regression 48/48 (boot, venues) and 57/57 (store, cops-robbers, pursuit), transitions, anaheim-neon, venue-memory
+  lot57, vv-title, both three-file pages, schefller deck on Ultra (23.1 of 25 MB more on the GPU, all given back): pass.
+- getout-doors GT Ultra FAILED once on that build at V&V (277 ms of script in a tick, limit 250) with two other heavy lanes running;
+  alone it passed twice (176 and 185 ms), and it had passed on the build before.
+- On the build before the pool fix only: getout-doors Rovente (rossini-scarlatta), cabin-neon, anaheim-frontage, venue-memory stoppage, house-walk,
+  house-journey, schefller-roof, schefller-budget: pass.
+- Not run: the full suite; a real iPhone.
+
 ## 2026-12-23, 9:17 AM PT: murals by day, V&V's trunks and pines (branch claude/better-clothes-2026-12-22, NOT live)
 
 Code f9d383d59, joined with v105 and the door fix at bd46ba6e1, where the tests ran. Pictures:

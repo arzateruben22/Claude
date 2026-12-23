@@ -2285,6 +2285,19 @@ versions, and apply that to Chad as well too. And yes neon Anaheim looks good."
 "And add multiple diamond and gold rings to Lunas fingers and Chad with a diamond watch". Part of the realistic hands job: several
 gold and diamond rings across both of Luna's hands, Chad's diamond watch clearly seen on the wheel and on foot. Our own designs.
 
+## 2026-12-23, late morning PT: loop track, Halo, hands
+Owner's answers, verbatim: "1.) yes" / "2.) both" / "3.) provide images".
+- **Loop track:** put it live once it passes its tests.
+- **OC Halo:** players get it both ways, from cases and by buying it directly. This is a second car in cases, after the Tempesta, and
+  replaces "no other car comes from a case" for the Halo only. It must not be faster than its donor (never sell power).
+  Its price and odds are not decided.
+- **Luna and Chad's hands:** not approved yet; the owner asked for pictures. Autopilot's points: not answered, so they stay as they are (they count).
+
+## 2026-12-23, just after: the thumbs
+Owner, verbatim, on the hand pictures: "Both thumbs need to be fixed". Our reading, from `owner-refs/images/hands-2026-12-23/thumbs-to-fix.jpg`:
+Luna's and Chad's thumbs stand straight up off the rim like pegs, short and thick with a flat square nail, and do not hold the wheel. They must
+wrap round the rim with a natural bend. The standing hands' thumbs are checked too. New pictures go to the owner; Luna does not go live before.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
