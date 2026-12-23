@@ -15,6 +15,9 @@
      s.copy(width, height)           a 2D canvas with the picture as it is now
      s.destroy()                     lets the graphics memory go
 
+   Two more options: dpr, the most canvas pixels for each CSS pixel (2), and mips: true for photographs that are
+   larger than the canvas, so that fine detail stays calm when it is drawn small. Read them with textureLod.
+
    The fragment source is only the body: your own uniforms and functions, then void main() that writes `o`.
    Already declared for you:
 
@@ -130,7 +133,8 @@
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture.source);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          if (opts.mips) gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, opts.mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           picture.stale = false;
         }

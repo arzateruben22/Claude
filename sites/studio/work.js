@@ -150,10 +150,10 @@ window.STUDIO = {
 
     { id: "the-room", style: "The Room", trade: "restaurants", client: "Damson", short: "Damson", status: "sample",
       note: "The Room, sample restaurant", asks: "Can I get a table tonight?", at: "16:30",
-      leads: "The floor plan. You book the table you want, not only the time.",
+      leads: "The dining room from above, a lamp lit on every table you can still have.",
       both: "Take a table on the left. It lands on the right",
       try: "Tap a table with a time on it",
-      built: ["Pick the table on the plan", "Holds $20 a person, charged only if they don’t come", "Gift cards"],
+      built: ["Pick your table in the room itself", "Holds $20 a person, charged only if they don’t come", "Gift cards"],
       palette: ["#6B1D2E", "#F5EFE4", "#D4AFA9", "#C9D6A3"], type: ["Libre Caslon Display", "Libre Caslon Text", "Work Sans"],
       light: "#D4AFA9", ground: "#6B1D2E", strip: 44, mid: 34, slice: 668, band: 78,
       pages: [["site", "work/the-room/index.html"], ["client", "work/the-room/account.html", "Book first, then find it here"], ["owner", "work/the-room/owner.html", "Seat the next party"]] },

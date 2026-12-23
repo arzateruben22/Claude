@@ -123,30 +123,24 @@
       const box = make("div", { className: "plan mine-plan" }, make("div", { className: "floor" }, [canvas, svg]));
       requestAnimationFrame(function () {
         const lamp = box.isConnected && root.Room.light(canvas, core.shop), level = {};
-        level[table.id] = 1.45;
-        if (lamp) box.classList.toggle("sunny", lamp.show({ level: level, at: start }, 400));
+        level[table.id] = 1.5;
+        if (lamp) lamp.show({ level: level, at: start, hush: true }, 900);
       });
       return box;
     }
 
-    /* The room in outline with one table filled, as on the gift card. */
-    function emblem(id) {
-      const room = core.shop.room, wall = room.walls, foot = wall.y + wall.h, right = wall.x + wall.w, el = root.Room.make;
-      const svg = el("svg", { viewBox: "0 0 " + room.w + " " + room.h, class: "emblem", "aria-hidden": "true" });
-      svg.append(el("path", { d: "M" + (room.door.x + room.door.w) + " " + wall.y + "H" + right + "V" + foot + "H" + wall.x + "V" + wall.y + "H" + room.door.x }));
-      room.marks.forEach(function (one) {
-        svg.append(one.name === "Bar" ? el("rect", { x: one.x, y: one.y, width: one.w, height: one.h }) : el("path", { d: "M" + one.x + " " + foot + "V" + one.y + "H" + right }));
-      });
-      tables().forEach(function (one) {
-        const p = one.plan;
-        svg.append(el("rect", { class: one.id === id ? "yours" : "", x: p.x, y: p.y, width: p.w, height: p.h, rx: p.round ? p.w / 2 : 0 }));
-      });
-      return svg;
+    /* A table by lamplight, cut from the picture of the room. w and h in rem, wide: how many units of the plan are to be seen. */
+    function look(table, w, h, wide) {
+      const node = make("span", { className: "look" }), spot = root.Room.spot(table.plan), view = root.Room.view, k = w / wide;
+      const x = Math.max(view.x, Math.min(spot.x + spot.w / 2 - wide / 2, view.x + view.w - wide)), tall = h / k, y = Math.max(view.y, Math.min(spot.y + spot.h / 2 - tall / 2, view.y + view.h - tall));
+      Object.assign(node.style, { width: w + "rem", height: h + "rem", backgroundSize: view.w * k + "rem auto", backgroundPosition: (view.x - x) * k + "rem " + (view.y - y) * k + "rem" });
+      node.setAttribute("aria-hidden", "true");
+      return node;
     }
 
     /* The gift card itself, as it stands on the page where it is bought. */
     function giftCard(to, cents) {
-      const node = make("div", { className: "gift-card" }, [emblem("t2"), make("span", {}, to ? "For " + to : "Damson"), make("span", {}, core.money(cents))]);
+      const node = make("div", { className: "gift-card" }, [make("span", {}, to ? "For " + to : "Damson"), make("span", {}, core.money(cents))]);
       node.setAttribute("aria-hidden", "true");
       return node;
     }
@@ -172,7 +166,7 @@
       WORDS: WORDS, curl: curl, make: make, put: put, button: button, anchor: anchor, lines: lines, aim: aim, working: working,
       dayNumber: dayNumber, ahead: ahead, weekday: weekday, calendarDay: calendarDay, dayWord: dayWord, dayName: dayName, bare: bare, dateOf: dateOf, whenOf: whenOf,
       minutesTo: minutesTo, minuteWords: minuteWords, tables: tables, tableOf: tableOf, guests: guests, capital: capital,
-      untilWords: untilWords, lateWords: lateWords, holdWords: holdWords, pay: pay, roomWith: roomWith, emblem: emblem, giftCard: giftCard, chip: chip,
+      untilWords: untilWords, lateWords: lateWords, holdWords: holdWords, pay: pay, roomWith: roomWith, look: look, giftCard: giftCard, chip: chip,
       calendar: calendar, directions: directions, phone: phone, preview: preview, wouldEmail: wouldEmail
     };
   };

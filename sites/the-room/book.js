@@ -128,6 +128,7 @@
       const choice = room.choice, table = desk.tableOf(choice.table), quote = room.quote();
       put($("recap-time"), room.clock(choice.at));
       put($("recap-table"), table.name + ", " + table.where);
+      if ($("recap-look").dataset.id !== table.id) { $("recap-look").dataset.id = table.id; $("recap-look").replaceChildren(desk.look(table, 24, 14, table.plan.w > 90 ? 190 : 138)); }
       put($("recap-when"), room.whenWords() + ", " + desk.guests(choice.party));
       const said = quote.ok ? quote.policy.sentences : {};
       const terms = quote.ok ? [said.now, said.later, desk.lateWords(quote, room.start()) || said.cancel, "Your bank can take a few days to show that it's gone."] : [quote.error.message];
@@ -384,7 +385,7 @@
         make("p", { className: "small" }, "Booking " + booking.ref + ", under " + booking.contact.firstName + "."),
         desk.wouldEmail(link), desk.preview()
       ].filter(Boolean));
-      $("where").replaceChildren(desk.emblem(table.id));
+      $("where").replaceChildren(desk.look(table, 20, 14, 176));
       room.drop();
       room.reload();
       show($("details"), $("details-title"));

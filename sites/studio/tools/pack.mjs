@@ -7,6 +7,7 @@
    - what only matters once a site is installed or stands at its own address stays out: manifests, service workers, the
      icons of tabs and home screens, and the .jpg copies for browsers that can not read .webp
    - the scripts of the demo are joined: what a first screen needs is core/first.js, the rest is core/rest.js
+   - a site's own scripts that stand next to each other in a page become one file, in the same order
 
      node sites/studio/tools/pack.mjs [from] [to]        after build.sh */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -66,6 +67,26 @@ for (const [list, name] of [["FIRST_FILES", "first.js"], ["REST_FILES", "rest.js
   code = code.replace(whole[0], () => "const " + list + ' = [["' + name + '", ' + rows[rows.length - 1][2] + "]];");
 }
 writeFileSync(main, code);
+
+// A site's own scripts that stand next to each other. One that is still asked for by itself somewhere stays as well.
+for (const site of readdirSync(work).map((name) => join(work, name)).filter((dir) => statSync(dir).isDirectory() && dir !== core)) {
+  const pages = readdirSync(site).filter((name) => /\.html$/.test(name)), joined = new Map(), used = new Set();
+  for (const name of pages) {
+    const page = read(join(site, name));
+    const less = page.replace(/(?:<script defer src="[\w-]+\.js"><\/script>\s*){2,}/g, (run) => {
+      const files = [...run.matchAll(/src="([\w-]+\.js)"/g)].map((one) => one[1]);
+      if (files.some((file) => !existsSync(join(site, file)) || /currentScript/.test(read(join(site, file))))) return run;
+      const key = files.join("+");
+      if (!joined.has(key)) joined.set(key, "all-" + (joined.size + 1) + ".js");
+      files.forEach((file) => used.add(file));
+      return '<script defer src="' + joined.get(key) + '"></script>' + /\s*$/.exec(run)[0];
+    });
+    if (less !== page) writeFileSync(join(site, name), less);
+  }
+  joined.forEach((file, key) => writeFileSync(join(site, file), key.split("+").map((one) => read(join(site, one))).join("\n;\n")));
+  const words = walk(site).filter((f) => /\.(html|js|css)$/.test(f) && !used.has(basename(f)) && !/^all-\d+\.js$/.test(basename(f))).map(read).join("\n") + [...joined.keys()].flatMap((key) => key.split("+")).map((one) => read(join(site, one))).join("\n");
+  used.forEach((file) => { if (!new RegExp("[\"'](\\./)?" + file.replace(/\./g, "\\.") + "[\"']").test(words)) drop(join(site, file)); });
+}
 
 const all = walk(to), size = all.reduce((sum, f) => sum + statSync(f).size, 0);
 console.log("Packed " + all.length + " files (" + walk(from).length + " before), " + (size / 1048576).toFixed(1) + " MB, in " + relative(process.cwd(), to));

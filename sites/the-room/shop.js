@@ -36,31 +36,30 @@
     closed: ["2026-12-25", "2027-01-01"],
     hoursOn: { "2026-12-24": ["16:00", "20:00"], "2026-12-31": ["17:00", "24:00"] },
 
-    // The room, in the units of the plan. The page draws it and lights it from these numbers.
+    // The room, in units of 1.75 cm. The pictures of it were made from these numbers (tools/), so after a change make them again.
+    // deep: how thick the street wall is.
     room: {
-      w: 360, h: 500,
+      w: 360, h: 500, deep: 18,
       walls: { x: 8, y: 8, w: 344, h: 484 },
       door: { x: 20, y: 8, w: 42, side: "top" },
       windows: [{ x: 78, w: 54 }, { x: 158, w: 54 }, { x: 238, w: 54 }],
-      benches: [{ x: 12, y: 120, w: 14, h: 250 }, { x: 12, y: 398, w: 14, h: 82 }, { x: 30, y: 466, w: 114, h: 14 }],
-      stools: [140, 184, 228, 272, 316, 360].map(function (y) { return { x: 274, y: y, r: 13 }; }),
-      marks: [{ x: 300, y: 118, w: 42, h: 264, name: "Bar" }, { x: 196, y: 404, w: 156, h: 88, name: "Kitchen" }]
+      marks: [{ x: 272, y: 112, w: 34, h: 276, name: "Bar" }, { x: 196, y: 404, w: 156, h: 88, name: "Kitchen" }]
     },
     // Where the sun is read from, and which way the street wall faces, in degrees from north.
     light: { lat: 33.79, lon: -117.85, streetFaces: 270 },
 
     resources: [
-      table(1, "by the door", 1, 2, 78, 30, 54, 50, "lr"),
-      table(2, "by the window", 1, 2, 158, 30, 54, 50, "lr"),
-      table(3, "by the window", 1, 2, 238, 30, 54, 50, "lr"),
-      table(4, "on the banquette", 1, 2, 30, 124, 54, 52, "r"),
-      table(5, "on the banquette", 1, 2, 30, 186, 54, 52, "r"),
-      table(6, "on the banquette", 1, 2, 30, 248, 54, 52, "r"),
-      table(7, "on the banquette", 1, 2, 30, 310, 54, 52, "r"),
-      table(8, "in the middle", 3, 4, 137, 121, 54, 54, "lrtb"),
-      table(9, "in the middle", 3, 4, 137, 213, 54, 54, "lrtb"),
-      table(10, "in the middle", 3, 4, 137, 305, 54, 54, "lrtb"),
-      table(11, "the corner booth", 4, 6, 36, 402, 104, 54, "ttr")
+      table(1, "by the door", 1, 2, 83, 32, 44, 44, "lr"),
+      table(2, "by the window", 1, 2, 163, 32, 44, 44, "lr"),
+      table(3, "by the window", 1, 2, 243, 32, 44, 44, "lr"),
+      table(4, "on the banquette", 1, 2, 34, 128, 44, 44, "r"),
+      table(5, "on the banquette", 1, 2, 34, 190, 44, 44, "r"),
+      table(6, "on the banquette", 1, 2, 34, 252, 44, 44, "r"),
+      table(7, "on the banquette", 1, 2, 34, 314, 44, 44, "r"),
+      table(8, "in the middle", 3, 4, 141, 125, 50, 50, "lrtb"),
+      table(9, "in the middle", 3, 4, 141, 217, 50, 50, "lrtb"),
+      table(10, "in the middle", 3, 4, 141, 309, 50, 50, "lrtb"),
+      table(11, "the corner booth", 4, 6, 38, 418, 104, 46, "ttr")
     ],
 
     services: [{

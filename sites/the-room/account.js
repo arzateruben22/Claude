@@ -133,7 +133,7 @@
         if (!answer) return;
         if (!answer.ok) { wrong.hidden = false; return put(wrong, answer.error.message); }
         const after = answer.outcome || {};
-        over(Object.assign({}, table.answer, { booking: answer.booking, can: {} }), after.feeCents ? "It's cancelled. " + money(after.feeCents) + " was taken" + (after.fromHoldCents ? " from the hold" + (after.fromHoldCents < booking.quote.holdCents ? ", and the rest came off." : ".") : ".") : "It's cancelled. " + (after.releaseHold ? "The hold came off. " : "") + "Nothing was taken.");
+        over(Object.assign({}, table.answer, { booking: answer.booking, can: {} }), after.feeCents ? "It's canceled. " + money(after.feeCents) + " was taken" + (after.fromHoldCents ? " from the hold" + (after.fromHoldCents < booking.quote.holdCents ? ", and the rest came off." : ".") : ".") : "It's canceled. " + (after.releaseHold ? "The hold came off. " : "") + "Nothing was taken.");
       }, { className: "hold" }),
       desk.button("Keep my table", back, { className: "line-button" })
     ])];
@@ -216,14 +216,14 @@
     const client = me.client;
     const coming = me.upcoming.map(function (one) {
       const spot = desk.tableOf(one.resourceId);
-      return make("li", { className: "stay" }, [desk.emblem(spot.id), make("div", {}, [
+      return make("li", { className: "stay" }, [desk.look(spot, 6.5, 6.5, spot.plan.w > 90 ? 150 : 112), make("div", {}, [
         make("p", { className: "stay-when" }, desk.dayName(desk.dateOf(one.start)) + " at " + core.time.label(one.start, "time")),
         make("p", {}, spot.name + ", " + spot.where + ", " + desk.guests(one.partySize)),
         make("p", { className: "doors" }, [desk.anchor("Move or cancel", "#m=" + one.token), desk.calendar(one)])
       ])]);
     });
     const past = me.past.map(function (one) {
-      const spot = desk.tableOf(one.resourceId), gone = { cancelled: "Cancelled. ", no_show: "Missed. " }[one.status] || "";
+      const spot = desk.tableOf(one.resourceId), gone = { cancelled: "Canceled. ", no_show: "Missed. " }[one.status] || "";
       return make("li", {}, [make("p", {}, [make("b", {}, core.time.label(one.start, "date")), make("br"), gone + spot.name + ", " + desk.guests(one.partySize)]),
         desk.anchor("Book this table again", "index.html", { onclick: function () { keepAgain(one); } })]);
     });

@@ -192,13 +192,13 @@
       : choice.party < seats.min ? "We keep " + table.name.toLowerCase() + " for " + WORDS[seats.min] + " or more."
       : value.by[id] ? table.name + " is taken at " + clock(choice.at) + ". It's free at " + runs(value.by[id]).map(spoken).join(", ") + "."
       : table.name + " is taken " + (ahead(choice.date) === 0 ? "tonight" : "that night") + ".";
-    const why = $("why"), plan = table.plan, svg = room.getBoundingClientRect(), box = $("plan").getBoundingClientRect();
-    const unit = svg.width / core.shop.room.w;
+    const why = $("why"), spot = window.Room.spot(table.plan), look = window.Room.view, svg = room.getBoundingClientRect(), box = $("plan").getBoundingClientRect();
+    const unit = svg.width / look.w;
     why.hidden = false;
     put(why, text);
-    const x = svg.left - box.left + (plan.x + plan.w / 2) * unit - why.offsetWidth / 2;
+    const x = svg.left - box.left + (spot.x - look.x + spot.w / 2) * unit - why.offsetWidth / 2;
     why.style.left = Math.max(svg.left - box.left + 12, Math.min(x, svg.right - box.left - why.offsetWidth - 12)) + "px";
-    why.style.top = (svg.top - box.top + (plan.y + 24 + plan.h + 8) * unit) + "px";
+    why.style.top = (svg.top - box.top + (spot.y - look.y + spot.h + 8) * unit) + "px";
     clearTimeout(tell.timer);
     tell.timer = setTimeout(function () { why.hidden = true; }, 3500);
   }
@@ -510,12 +510,12 @@
     const value = known(), level = {};
     tables().forEach(function (table) {
       const is = stateOf(table.id).is;
-      level[table.id] = is === "chosen" || is === "yours" ? 1.45 : is === "free" ? (choice.table ? 0.8 : 1) : 0;
+      level[table.id] = is === "chosen" || is === "yours" ? 1.5 : is === "free" ? (choice.table ? 0.45 : 1) : 0;
     });
     const at = choice.at !== null ? choice.at : value && value.starts && value.starts.length ? value.starts[0] : null;
-    const sunny = lamp.show({ level: level, at: at === null ? null : sunTime(at) }, 400);
-    $("plan").classList.toggle("sunny", sunny);
+    lamp.show({ level: level, at: sunTime(at === null ? openAt() : at), hush: !!choice.table }, 450);
   }
+  function openAt() { const ranges = window.CoreEngine.hoursOn(core.shop, choice.date); return ranges.length ? ranges[0][0] : 17 * 60; }
   /* ?sun=2027-06-17 shows a demo's room as the sun stands on another day. For looking, it changes nothing else. */
   function sunTime(at) {
     const other = core.shop.demo && /[?&]sun=(\d{4}-\d\d-\d\d)/.exec(location.search);
@@ -531,10 +531,7 @@
     if (list.dataset.mark !== mark) {
       list.dataset.mark = mark;
       list.replaceChildren.apply(list, free.map(function (table) {
-        const p = table.plan, scale = 30 / Math.max(p.w, p.h);
-        const svg = window.Room.make("svg", { viewBox: "0 0 30 30", "aria-hidden": "true" });
-        svg.append(window.Room.make("rect", { x: 15 - p.w * scale / 2, y: 15 - p.h * scale / 2, width: p.w * scale, height: p.h * scale, rx: p.round ? 15 : 2 }));
-        const one = button([svg, make("span", {}, [make("b", {}, table.name + ", " + table.where), make("small", {}, runs(value.by[table.id]).map(spoken).join(", "))])], function () { pickTable(table.id, true); });
+        const one = button([desk.look(table, 4.5, 4.5, table.plan.w > 90 ? 140 : 104), make("span", {}, [make("b", {}, table.name + ", " + table.where), make("small", {}, runs(value.by[table.id]).map(spoken).join(", "))])], function () { pickTable(table.id, true); });
         one.dataset.table = table.id;
         return make("li", {}, one);
       }));
@@ -559,7 +556,7 @@
     if (moving && quote.ok) {
       const by = msOf(choice.at) - quote.policy.cancelHours * 3600000;
       parts.push("Your hold moves with you.", by > core.time.now() ? "Cancel free until " + desk.untilWords(by, msOf(choice.at)) + "."
-        : "That is inside " + quote.policy.cancelHours + " hours, so cancelling it would take the " + core.money(quote.policy.lateFeeCents) + ".");
+        : "That is inside " + quote.policy.cancelHours + " hours, so canceling it would take the " + core.money(quote.policy.lateFeeCents) + ".");
     } else if (quote.ok) {
       parts.push(desk.holdWords(quote), desk.lateWords(quote, msOf(choice.at)) || (quote.policy.cancelBy ? "Cancel free until " + desk.untilWords(quote.policy.cancelBy, msOf(choice.at)) + "." : ""));
     } else parts.push(quote.error.message);
@@ -652,7 +649,7 @@
     window.Room.draw(room, core.shop);
     room.setAttribute("role", "group");
     room.setAttribute("aria-label", "Floor plan");
-    room.querySelector(".house").setAttribute("aria-hidden", "true");
+    room.querySelector(".walk-in").setAttribute("aria-hidden", "true");
     const group = room.querySelector(".tables");
     group.setAttribute("role", "radiogroup");
     group.setAttribute("aria-label", "Tables");
@@ -662,6 +659,11 @@
       if (one) pickTable(one.dataset.id);
     });
     group.addEventListener("keydown", walk);
+    // The lamp of the table you point at burns a little brighter.
+    group.addEventListener("pointerover", function (event) { const one = event.pointerType === "mouse" && event.target.closest(".is-free"); near(one ? one.dataset.id : null); });
+    group.addEventListener("pointerleave", function () { near(null); });
+    group.addEventListener("focusin", function (event) { const one = event.target.closest(".is-free:focus-visible"); near(one ? one.dataset.id : null); });
+    group.addEventListener("focusout", function () { near(null); });
     ["party", "day"].forEach(function (id) {
       const kind = id === "day" ? "days" : id;
       const one = make("button", { type: "button", textContent: $(id).textContent });
@@ -674,6 +676,8 @@
       $(id).replaceChildren(one);
     });
   }
+
+  function near(id) { if (lamp) lamp.near(id); }
 
   /* Arrow keys go to the nearest free table in that direction. */
   function walk(event) {
