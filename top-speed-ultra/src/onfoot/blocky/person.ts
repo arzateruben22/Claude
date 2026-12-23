@@ -41,7 +41,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   // (the sculpted head is the character's own: a member of the crowd drawn from him, or him in a uniform, has the light block head)
   const own = fitted(LOOKS[id],uni ? undefined : o.wardrobe), L = own.sculpt && (uni || /:crowd$/.test(o.name ?? '')) ? { ...own, sculpt: false } : own, y = layout(L), rig = blockyRig(L, y);
   // (an outfit's fabrics and its moving parts; nothing of it on a figure in its own clothes)
-  const cloth = L.pieces ? clothClock(/crown|muse|onyx_trousers|black_ivory/.test(Object.values(L.pieces).join())) : null;
+  const cloth = L.pieces ? clothClock(/black_crown|muse_(ivory|wrap|ruby)|onyx_trousers|black_ivory|high_tide/.test(Object.values(L.pieces).join())) : null;
   const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
   const group = new THREE.Group();

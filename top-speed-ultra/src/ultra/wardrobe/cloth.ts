@@ -7,7 +7,7 @@ import * as THREE from 'three';
 
 export const FAB = {
   none: 0, cotton: 1, nylon: 2, leather: 3, metal: 4, stone: 5, velvet: 6, thread: 7, prism: 8, rib: 9, fleece: 10,
-  wool: 11, satin: 12, glow: 13, brocade: 14, quilt: 15, tech: 16,
+  wool: 11, satin: 12, glow: 13, brocade: 14, quilt: 15, tech: 16, tide: 17,
 } as const;
 export type Fab = typeof FAB[keyof typeof FAB];
 
@@ -33,7 +33,7 @@ float cRelief( vec2 cu, float fine ) {
   if ( isFab( 2.0 ) ) return f * 1.6;
   if ( isFab( 3.0 ) ) return f * 1.1 + fine * 0.001 * cNoise( cu * 260.0 );
   if ( isFab( 11.0 ) ) return f * 0.7;
-  if ( isFab( 12.0 ) ) return f * 1.3;
+  if ( isFab( 12.0 ) || isFab( 17.0 ) ) return f * 1.3;
   if ( isFab( 14.0 ) ) return f * 0.7 + cDamask( cu ) * 0.0006;
   return f * 0.85;
 }
@@ -60,6 +60,10 @@ if ( vFab > 0.5 && ! isFab( 4.0 ) && ! isFab( 5.0 ) ) {
   else if ( isFab( 14.0 ) ) { float w = cDamask( cu ); roughnessFactor = mix( 0.72, 0.24, w ); diffuseColor.rgb *= mix( 0.78, 2.1, w ); }
   else if ( isFab( 15.0 ) ) { diffuseColor.rgb *= 0.55 + 0.52 * smoothstep( 0.0, 0.16, cQuilt( cu ) ); roughnessFactor = 0.42; }
   else if ( isFab( 16.0 ) ) { roughnessFactor = 0.5; }
+  else if ( isFab( 17.0 ) ) { roughnessFactor = 0.27; diffuseColor.rgb *= 0.66 + 0.62 * ndv * ndv;
+    // (High Tide's cape: light that rolls slowly down to the hem, as it does through shallow water)
+    float wv = sin( ( vRest.y + 0.018 * sin( vRest.x * 13.0 + uCloth.x * 0.5 ) + 0.012 * sin( vRest.x * 29.0 - uCloth.x * 0.7 ) ) * 21.0 + uCloth.x * 0.85 );
+    totalEmissiveRadiance += diffuseColor.rgb * vec3( 0.5, 1.0, 0.95 ) * 0.62 * smoothstep( 0.55, 1.0, wv ); }
   if ( isFab( 7.0 ) ) roughnessFactor = 0.35;
   if ( isFab( 13.0 ) ) totalEmissiveRadiance += diffuseColor.rgb * 0.75;
   if ( ! isFab( 7.0 ) && ! isFab( 13.0 ) && whole > 0.5 ) {
