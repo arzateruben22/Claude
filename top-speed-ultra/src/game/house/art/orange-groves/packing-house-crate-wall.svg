@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-packing-house-crate-wall-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient>
+<radialGradient id="og-packing-house-crate-wall-glow"><stop offset="0" stop-color="#2F7A3E" stop-opacity=".42"/><stop offset=".55" stop-color="#2F7A3E" stop-opacity=".2"/><stop offset="1" stop-color="#2F7A3E" stop-opacity="0"/></radialGradient>
+<g id="og-packing-house-crate-wall-c"><rect width="52" height="40" fill="#B9703A"/><path d="M2 38V2h48" fill="none" stroke="#DE9A5C" stroke-width="2"/><path d="M50 3v35H3" fill="none" stroke="#8E5027" stroke-width="3"/><rect x="6" y="6" width="40" height="28" rx="1"/></g>
+<g id="og-packing-house-crate-wall-o"><circle r="8" fill="#F26A12"/><path d="M6 3a8 8 0 0 1-10 4a8 8 0 0 0 10-4z" fill="#CC4F0B" stroke="none"/><path d="M1-8q5-5 10-2q-5 5-10 2z" fill="#4E9A50" stroke-width="1.5"/></g></defs>
+<rect width="240" height="240" fill="url(#og-packing-house-crate-wall-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="120" cy="110" rx="112" ry="100" fill="url(#og-packing-house-crate-wall-glow)"/>
+<ellipse cx="120" cy="193" rx="92" ry="9" fill="#5A2E14" opacity=".35"/>
+<g stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<use href="#og-packing-house-crate-wall-c" x="42" y="150" fill="#2B4F8A"/>
+<use href="#og-packing-house-crate-wall-c" x="94" y="150" fill="#B8402E"/>
+<use href="#og-packing-house-crate-wall-c" x="146" y="150" fill="#F3E6C8"/>
+<use href="#og-packing-house-crate-wall-c" x="42" y="110" fill="#F3E6C8"/>
+<use href="#og-packing-house-crate-wall-c" x="94" y="110" fill="#2F7A3E"/>
+<use href="#og-packing-house-crate-wall-c" x="146" y="110" fill="#2B4F8A"/>
+<use href="#og-packing-house-crate-wall-c" x="68" y="70" fill="#B8402E"/>
+<use href="#og-packing-house-crate-wall-c" x="120" y="70" fill="#F3E6C8"/>
+<use href="#og-packing-house-crate-wall-c" x="94" y="30" fill="#2B4F8A"/>
+<path d="M48 180h40M100 180h40M152 180h40M48 140h40M100 140h40M152 140h40M74 100h40M126 100h40M100 60h40" stroke="#E8B54A" stroke-width="3"/>
+<use href="#og-packing-house-crate-wall-o" x="68" y="166"/>
+<use href="#og-packing-house-crate-wall-o" x="120" y="166"/>
+<use href="#og-packing-house-crate-wall-o" x="172" y="166"/>
+<use href="#og-packing-house-crate-wall-o" x="68" y="126"/>
+<use href="#og-packing-house-crate-wall-o" x="120" y="126"/>
+<use href="#og-packing-house-crate-wall-o" x="172" y="126"/>
+<use href="#og-packing-house-crate-wall-o" x="94" y="86"/>
+<use href="#og-packing-house-crate-wall-o" x="146" y="86"/>
+<use href="#og-packing-house-crate-wall-o" x="120" y="46"/>
+</g>
+</svg>

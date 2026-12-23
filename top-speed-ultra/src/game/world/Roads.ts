@@ -24,6 +24,7 @@ interface Desc { seen?: number; priority?: number; key: number; path: Path | nul
 interface Built {
   desc: Desc; group: THREE.Group; ox: number; oz: number;
   lamps?: number[];
+  returnMesh?: THREE.Mesh;
   lampStations?: number[]; // High and Ultra, distance along the road for each pool
 }
 interface Row { x: number; y: number; z: number; h: number; s: number; ax: number; az: number }
@@ -258,6 +259,7 @@ export class Roads {
     const R = radius;
     for (const b of this.built.values()) {
       const d = b.desc;
+      if (b.returnMesh) b.returnMesh.visible = !this.net.streetExitOpen?.(d.path!);
       if (Math.hypot(d.x - x, d.z - z) - d.r > R + 250) { this.drop(b); this.built.delete(d.key); if (b.lamps) this.lampsDirty = true; }
     }
     const want = this.pendingBuild; want.length = 0;
@@ -1137,10 +1139,12 @@ export class Roads {
     // -------------------------------------------------------------- a crash cushion where a road just stops
     const span = s1 >= p.end - 0.1 ? net.endSpan(p) : null;
     const loop = s1 >= p.end - 0.1 ? freewayReturn(net,p) : null;
+    let returnMesh: THREE.Mesh | undefined;
     if(loop) {
-      const mesh=own(new THREE.Mesh(returnGeometry(net,loop,ox,oz),this.m.loop));
-      mesh.userData.returnLane=p.id;
-      mesh.castShadow=true;
+      returnMesh=own(new THREE.Mesh(returnGeometry(net,loop,ox,oz),this.m.loop)) as THREE.Mesh;
+      returnMesh.userData.returnLane=p.id;
+      returnMesh.castShadow=true;
+      returnMesh.visible=!net.streetExitOpen?.(p);
     }
     if (span) {
       // across the part of the end that isn't on another road
@@ -1219,7 +1223,7 @@ export class Roads {
     }
 
     this.group.add(group);
-    return { desc, group, ox, oz, lamps, lampStations };
+    return { desc, group, ox, oz, lamps, lampStations, returnMesh };
   }
 
   // a run of quads across the road, rows along it; keep(i, j) can drop a quad, and lift(i, dy) move a point's height off

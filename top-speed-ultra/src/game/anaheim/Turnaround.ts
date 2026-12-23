@@ -16,7 +16,10 @@ function curve(source:Path, start:number, target:Path, finish:number) {
   // earlier. Put the semicircle clear of both ends and fan both lanes out
   // to it along tangent cubic curves. A narrow street gets the same bulb.
   const sep=(b.x-a.x)*cs-(b.z-a.z)*sn;
-  const r=Math.max(10,sep/2), reach=24+Math.abs((b.x-a.x)*sn+(b.z-a.z)*cs)/2;
+  // A strongly staggered pair (Euclid south of Katella) already supplies
+  // a long approach. Keep the return stem at the 20 m taper length there.
+  const stagger=Math.abs((b.x-a.x)*sn+(b.z-a.z)*cs);
+  const r=Math.max(10,sep/2), reach=(stagger>48 ? 20 : 24)+stagger/2;
   const x=(a.x+b.x)/2+sn*reach, z=(a.z+b.z)/2+cs*reach;
   const points:number[]=[];
   const neck=(p:typeof a, dx:number, dz:number, side:number)=>{

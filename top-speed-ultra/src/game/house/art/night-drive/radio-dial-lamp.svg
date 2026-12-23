@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-radio-dial-lamp-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#nd-radio-dial-lamp-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<ellipse cx="120" cy="192" rx="54" ry="8" fill="#04050F" opacity=".35"/>
+<g stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="114" y="92" width="12" height="32" fill="#9AA3C8"/>
+<path d="M116 94v28" stroke="#D6DBF0" stroke-width="2"/>
+<rect x="78" y="120" width="84" height="68" rx="12" fill="#2E2768"/>
+<path d="M146 121h4q11 0 11 11v44q0 11-11 11h-4z" fill="#1E1848" stroke="none"/>
+<path d="M82 180v-46q0-10 10-10h30" fill="none" stroke="#5546A0" stroke-width="3"/>
+<circle cx="120" cy="154" r="26" fill="#120E30"/>
+<path d="M98 158a22 22 0 0 1 44 0" fill="none" stroke="#5CF2FF" stroke-opacity=".3" stroke-width="8"/>
+<path d="M98 158a22 22 0 0 1 44 0" fill="none" stroke="#5CF2FF" stroke-width="2.5"/>
+<path d="M100 146l4 2M108 138l2 4M120 135v5M132 138l-2 4M140 146l-4 2" stroke="#5CF2FF" stroke-width="2.5"/>
+<path d="M120 164l10-24" stroke="#FF5CC8" stroke-width="3.5"/>
+<circle cx="120" cy="164" r="4" fill="#FF5CC8"/>
+<circle cx="150" cy="178" r="4" fill="#9AA3C8"/>
+<path d="M78 98l18-60h48l18 60z" fill="#FF5CC8"/>
+<path d="M132 39h12l18 59h-20z" fill="#D13FA2" stroke="none"/>
+<path d="M86 92l14-48" stroke="#FFA8E2" stroke-width="4"/>
+<path d="M78 98q42 10 84 0" fill="none" stroke="#FFC2EC" stroke-width="4"/>
+<path d="M78 98h84" fill="none"/>
+</g>
+</svg>

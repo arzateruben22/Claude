@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="nd-lights-out-bg" x2="0" y2="1"><stop offset="0" stop-color="#1A1240"/><stop offset="1" stop-color="#07091A"/></linearGradient>
+<clipPath id="nd-lights-out-c"><rect x="68" y="36" width="104" height="128"/></clipPath></defs>
+<rect width="240" height="240" fill="url(#nd-lights-out-bg)"/>
+<rect y="172" width="240" height="68" fill="#04050F" opacity=".3"/>
+<path d="M0 172.5h240" stroke="#5CF2FF" stroke-opacity=".18"/>
+<rect x="67" y="35" width="116" height="141" rx="2" fill="#04050F" opacity=".35"/>
+<path d="M120 16L70 30M120 16l50 14" fill="none" stroke="#9AA3C8" stroke-width="1.5"/>
+<circle cx="120" cy="16" r="3" fill="#B8B2D0" stroke="#04050F" stroke-width="1.5"/>
+<rect x="62" y="30" width="116" height="140" rx="2" fill="#9AA3C8" stroke="#04050F" stroke-width="2"/>
+<g clip-path="url(#nd-lights-out-c)" stroke="#04050F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="68" y="36" width="104" height="128" fill="#120E30" stroke="none"/>
+<path d="M68 104h104v60H68z" fill="#1C1546" stroke="none"/>
+<path d="M114 104h12l60 60H54z" fill="#2A2260"/>
+<path d="M116 104l-52 60M124 104l52 60" stroke="#5CF2FF" stroke-width="3"/>
+<path d="M120 110v6M120 124v10M120 144v20" stroke="#E6E2F2" stroke-width="3"/>
+<path d="M108 136l-8 28M132 136l8 28" stroke="#FF5CC8" stroke-opacity=".35" stroke-width="8"/>
+<rect x="104" y="126" width="32" height="12" rx="4" fill="#2E2768"/>
+<rect x="105" y="129" width="9" height="6" rx="2" fill="#FF5CC8"/><rect x="126" y="129" width="9" height="6" rx="2" fill="#FF5CC8"/>
+<rect x="72" y="46" width="96" height="24" rx="6" fill="#2E2768"/>
+<g fill="#140F34"><circle cx="84" cy="58" r="7"/><circle cx="102" cy="58" r="7"/><circle cx="120" cy="58" r="7"/><circle cx="138" cy="58" r="7"/><circle cx="156" cy="58" r="7"/></g>
+<path d="M118 70v14" stroke="#2E2768" stroke-width="4"/>
+<g fill="none" stroke="#FF5CC8" stroke-width="1.5" stroke-opacity=".8"><circle cx="84" cy="58" r="4"/><circle cx="102" cy="58" r="4"/><circle cx="120" cy="58" r="4"/><circle cx="138" cy="58" r="4"/><circle cx="156" cy="58" r="4"/></g>
+</g>
+<rect x="68" y="36" width="104" height="128" fill="none" stroke="#04050F" stroke-width="2"/>
+</svg>

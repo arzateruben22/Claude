@@ -16,7 +16,12 @@ ok(unread(p0, 1) >= 1, 'it is unread');
 const p1 = profile({ story: { done: ['mara-1'], read: ['mara-1'] } });
 const ids1 = inbox(p1, 2, tue).map((m) => m.id);
 ok(ids1.includes('mara-2') && ids1.includes('sal-1') && !ids1.includes('dee-1'), `after mara-1 at level 2: ${ids1.join()}`);
-ok(inbox(profile({ homes: ['orangewood'] }), 1, tue).some((m) => m.id === 'dee-1'), 'a home opens Dee\'s thread');
+// (the Studio is everyone's from the start: nobody is congratulated on it, the first home bought opens the thread)
+const inboxOf = (o) => inbox(profile(o), 1, tue).map((m) => m.id).join();
+ok(inboxOf({ homes: ['orangewood'] }) === 'mara-1', `the free Studio alone: ${inboxOf({ homes: ['orangewood'] })}`);
+ok(unread(profile({ homes: ['orangewood'] }), 1, tue) === 1, 'a new player starts with one unread message');
+ok(inboxOf({ homes: ['orangewood', 'old-towne'] }) === 'mara-1,dee-1', 'the first home bought opens Dee\'s thread');
+ok(inboxOf({ homes: ['orangewood'], story: { done: [], read: ['dee-1'] } }).includes('dee-1'), 'a message already read stays in its thread');
 // every job's message has credits, every errand a key, and every chain points at a real message
 ok(MESSAGES.every((m) => !m.job || (m.credits ?? 0) > 0), 'every job pays');
 ok(MESSAGES.every((m) => !m.unlock?.after || MESSAGES.some((x) => x.id === m.unlock.after)), 'every chain points at a real message');

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="og-grove-field-jacket-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFD08A"/><stop offset="1" stop-color="#F5A04A"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#og-grove-field-jacket-bg)"/>
+<rect y="172" width="240" height="68" fill="#5A2E14" opacity=".12"/>
+<path d="M0 172.5h240" stroke="#FFF4DC" stroke-opacity=".5"/>
+<ellipse cx="120" cy="200" rx="62" ry="8" fill="#5A2E14" opacity=".35"/>
+<g stroke="#5A2E14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M120 62V38q0-12 11-12q10 0 10 9" fill="none" stroke-width="7"/>
+<path d="M120 62V38q0-12 11-12q10 0 10 9" fill="none" stroke="#C9C4BC" stroke-width="3.5"/>
+<path d="M98 66h44l34 12-6 108H70l-6-108z" fill="#2F7A3E"/>
+<path d="M142 67l33 12-6 106h-21z" fill="#22602F" stroke="none"/>
+<path d="M64 78q-12 8-14 28l-6 70h24l6-68z" fill="#2F7A3E"/>
+<path d="M176 78q12 8 14 28l6 70h-24l-6-68z" fill="#22602F"/>
+<path d="M62 86q-8 8-9 22" fill="none" stroke="#4E9A50" stroke-width="3"/>
+<path d="M44 168h24v10H44zM172 168h24v10h-24z" fill="#22602F"/>
+<path d="M120 90v96" fill="none"/>
+<path d="M80 104h28v24H80z" fill="#2F7A3E"/>
+<path d="M78 100h32v10H78z" fill="#22602F"/>
+<path d="M76 140h36v32H76zM128 140h36v32h-36z" fill="#2F7A3E"/>
+<path d="M131 143h30v26h-30zM79 143h30v26H79zM83 113h22v12H83z" fill="none" stroke="#F3E6C8" stroke-width="1.2" stroke-dasharray="3 3"/>
+<path d="M164 140v32h-10z" fill="#22602F" stroke="none"/>
+<circle cx="94" cy="118" r="5" fill="#F26A12" stroke-width="1.5"/>
+<path d="M94 113q3-4 7-3q-2 4-7 3z" fill="#4E9A50" stroke-width="1"/>
+<path d="M98 64q12 14 22 26l-14 18-18-30z" fill="#7A4A22"/>
+<path d="M142 64q-12 14-22 26l14 18 18-30z" fill="#5E3818"/>
+<path d="M96 72l12 16M100 68l12 16M144 72l-12 16M140 68l-12 16" stroke="#9A6234" stroke-width="1.5"/>
+<g fill="#E0B040"><circle cx="120" cy="114" r="3.5"/><circle cx="120" cy="136" r="3.5"/><circle cx="120" cy="158" r="3.5"/><circle cx="120" cy="178" r="3.5"/></g>
+</g>
+</svg>

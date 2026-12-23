@@ -1,7 +1,7 @@
 // node tests/anaheim-neon4.mjs
 // Anaheim neon pass 4, step 1 (owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md): the people and the shade trees. No
 // browser. The whole district is built tile by tile (StreetMesh.tile) and checked:
-//  - the shade trees stand where they always did: Blocks.verge asks for the same 5,259 places as pass 3 (a digest of the
+//  - the shade trees stand where they always did: Blocks.verge asks for the same 8,666 places as before pass 4 (a digest of the
 //    list), every tree planted is one of them, and the ones left out are exactly those whose trunk is in a building's wall;
 //  - on Vega & Vinnie's tile and the venues' grounds only the trees that were already there, none new;
 //  - a tree's shape, worked out as the shader places it (Trees.ts treeApply): no leaf lower than 2.55 m, nothing past
@@ -44,7 +44,11 @@ const result = await build({
 const N = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
 const S = N.TREE_STRIDE, city = new N.District(), G = city.graph, mat = N.streetMaterial({ value: 0 }, { value: false });
 const ids = [...new Set([...G.cells.keys(), ...G.lots.keys()])].sort((a, b) => a - b);
-const PASS3_TREES = 5259, PASS3_DIGEST = 'e0a2a8e4a7f5157d';
+// (2026-12-22, the ten long streets, PR #60: pinned again on the larger map, 5,259 places before. Of those, half have a
+// tree within 6 cm on the new map and 95 in 100 within 18 cm, the redrawn lane edges; the rest of the 8,672 are the new streets'.)
+// (2026-12-22: 8,672 until then. Six went, none moved: five on East Orangewood Avenue when the evening's trial was joined
+// (8ea042daa), one by Via Kona Drive when a street that turns back on itself found its own leg (Link.nearest, add4c0a9e))
+const PASS3_TREES = 8666, PASS3_DIGEST = 'e7cd3de61567b06f';
 const PASS3_VENUE = 9, PASS3_CLAUDINA = 10;
 
 // whether a place is inside a building as it is drawn (its measured outline, or its fitted rectangle where it has none),

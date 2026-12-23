@@ -3,7 +3,7 @@
 // and by the waves from Heat 3 (Squad.ts). The rest of the traffic never meets one: they are pulled back for it.
 // A pool of strips, nothing allocated while driving. Drawn as plain shapes for now (marks.ts).
 
-import { LANE_W, type Path } from '../world/Path';
+import type { Path } from '../world/Path';
 import type { PlayerView } from '../traffic/Traffic';
 import { CHASE } from './table';
 
@@ -31,7 +31,7 @@ export class Strips {
     const a = d - wid / 2, b = d + wid / 2; let m = 0;
     const add = (x: number, y: number) => { m += Math.max(0, Math.min(b, y) - Math.max(a, x)); };
     if (k.left) add(p.paveL - 1, p.edgeL);
-    for (let i = 0; i < p.lanes; i++) if (k.mask & (1 << i)) add(p.edgeL + i * LANE_W, p.edgeL + (i + 1) * LANE_W);
+    for (let i = 0; i < p.lanes; i++) if (k.mask & (1 << i)) add(p.edgeL + i * p.laneWidth, p.edgeL + (i + 1) * p.laneWidth);
     if (k.right) add(p.edgeR, p.paveR + 1);
     return m;
   }

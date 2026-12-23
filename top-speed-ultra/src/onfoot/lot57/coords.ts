@@ -53,6 +53,9 @@ export const inShed = (x: number, z: number) => x > PLAN.shed.x0 && x < PLAN.she
 export const inVenue = (x: number, z: number) => x > PLAN.shed.x0 && x < PLAN.eastFence.x && z > PLAN.frontage.z &&
   z < (x < PLAN.patio.x1 ? PLAN.patio.z1 : PLAN.southFence.z);
 
+/** Keep the walk shortcut outside the taproom's gates, including its east lawn. */
+export const offerStudio = (x: number, z: number) => x > 32 && z > -48 && z < 55 && !inVenue(x, z);
+
 /** Signed distance to the Shed's walls, softened over a few steps either side of a threshold. */
 export function shedLight(x: number, z: number) {
   const s = PLAN.shed, depth = Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z);

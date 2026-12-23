@@ -6,6 +6,18 @@ The session that ends updates it. Inside a session, workflow scripts route agent
 model: routine work to `opus`, hard reasoning to `fable`.
 
 
+## The ten new streets, joined · December 22, 2026 · ~7:00 PM PT · tested, waiting for the main chat
+
+Branch `claude/streets-2026-12-22`, code 31829165: the ten streets + the v99 trial to 844ce684 + the light fix bae7325f.
+Results in `PROJECT_OC_PROGRESS.md` (end). To join next: the hotter Pursuit's retune (it clears the five `pursuit-crazier`
+failures; keep `p.laneWidth` in `Strips.ts` and `show/ground.ts`) and the last neon commits (2219b974). Open: the house, the
+V&V lot and two on-foot `ultra-loss` cases (another chat); phone memory on this branch. No live link updated, no PR.
+
+## The long Anaheim streets at night, and phone memory · December 22, 2026 · 6:53 PM PT · built, tested, waiting to be joined
+
+Branch `claude/better-clothes-2026-12-22` (the ten streets joined in). Lit shops, signs and gates on La Palma, Euclid, Brookhurst and Ball; the lot's P sign; worst
+venue step 280.6 of 296 MiB. Results in `PROJECT_OC_PROGRESS.md`. Left: the shops along the middle of Ball (mapped buildings) are as before. No live link updated, no PR.
+
 ## The Schefller's corner sign · December 22, 2026 · ~5:30 PM PT · built, tested, waiting to be joined
 
 Owner said yes ("2.) yes", `owner-refs/DECISIONS.md` on `claude/pursuit-one`). Branch
@@ -185,6 +197,58 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Founder flames and emblem | `claude/founder-fire-2026-12-21` | `owner-refs/DECISIONS.md` | In tests; merges with Founder 333, then the Ultra add-on |
 | Trailers T1 to T3 | plans in `control/trailers-2026-12-21/` | same | Film after the merges; say "Ultra graphics sold separately" in T1 and T2 |
 | Story pack for the owner's video | none | none | Delivered |
+
+## Anaheim trip cleanup and reruns · PR #60 · December 22, 2026 · 1:29 AM PT
+
+Keep the paint listener cleanup and worker callback release on both venue branches. Repeat the staged and immediate display timing checks on the owner's iPhone. They passed callbacks and failed raw display intervals under SwiftShader. Preserve the 397 m Ball Road and 275 m Orangewood mapped gaps and detours until licensed data is available.
+
+## Anaheim parking handoff · PR #60 · December 21, 2026 · 10:17 PM PT
+
+Retain the common two-frame CabinStep when combining with #58 and #57. The raw gaps failed on SwiftShader even after the callback peak dropped to 191.9 ms. Get a phone trace before calling the transitions smooth.
+
+## Anaheim exits and phone drives · PR #60 · December 21, 2026 · 8:31 PM PT
+
+Keep the mapped streets open at 234 and 1256 in Free Drive. Compare the isolated staged and immediate Park timings with the shared run before review. Reassess the outer blocks after Neon 3.
+
+## Arterial review · #60 · December 21, 2026 · 6:09 PM PT
+
+Ball Road has a 397 m gap and Orangewood a 275 m gap. Use signed returns or the mapped detours pending approved Overture data. The counts are estimates. Auto-drive can hand back at Brookhurst. Repeat neon3 and Cops and Robbers when those branches land. Verify all apparent stalls on device.
+
+## Vega & Vinnie’s phone and repeat visits · PR #58 · December 22, 2026 · 6:20 AM PT
+
+Keep the live-traffic reverse check and shared renderer cleanup when bringing the street and Studio changes together. Recheck the two car doors when available, and repeat the HD/Ultra curb view and parking timing on an iPhone. Ultra stayed under 296 MiB here but the worst margin is just 2.8 MiB. Raw SwiftShader display gaps exceeded 250 ms.
+
+## Vega & Vinnie’s · isolated parking timings · PR #58 · December 21, 2026 · 9:10 PM PT
+
+Check display gaps on a real phone. The isolated 375 px runs passed the callback limits on both presets and failed raw gaps. When combining the Studio, keep its per-visit cancellation and retain every parking gate, including the Studio ground flash check.
+
+## Vega & Vinnie’s parked cars and crowd · PR #58 · December 21, 2026 · 8:31 PM PT
+
+Recheck the parking callbacks separately from other rendering workloads. Keep the 250 ms script and display limits.
+
+## Doorway light and mobile buffers · #58 · December 21, 2026 · 7:47 PM PT
+
+Compare the 21:00 sheets with the reference in control/gfx/vv-lot-2026-12-21/. The fixed lighting comparison does not cover timing. Repeat memory on the merged Fan Club build and verify parking on the owner's device.
+
+## Court review · #58 · December 21, 2026 · 6:09 PM PT
+
+Do not carry over the old reduced-resolution memory result. Recheck parking under live traffic on a phone. Verify the door animation and crowd checks with the doors and fan branches when available. The two parking signs use their own renderers.
+
+## Studio map and repeated decorating · PR #57 · December 22, 2026 · 5:35 AM PT
+
+All three original failures passed on rerun. Preserve the phone map test, both live-traffic reverse starts and the two walking-frame check when combining #57 with the streets branch. Recheck route guidance after #60 and both door styles after the door merge. Raw display gaps are still over 250 ms on SwiftShader. The v96 freeze, the Studio curb and HD versus Ultra need a device check.
+
+## Studio on foot and parking · PR #57 · December 21, 2026 · 10:45 PM PT
+
+Recheck Ultra on a device including the reported v96 context loss. Script limits passed on the frozen Studio build. Display gaps still failed with software rendering.
+
+## Orangewood Studio round trips · PR #57 · December 21, 2026 · 8:31 PM PT
+
+The journey checks route, cancellation, placement and the retained car. Check timing, ground color, memory and repeat visits independently. Retain the current per-visit cancellation logic in both pages on integration.
+
+## Studio review · #57 · December 21, 2026 · 6:09 PM PT
+
+Verify the Studio curb from the phone by day and night. Keep all three decorating trips, the new color flash check and the original memory limit. Recheck city start counts when the grid lands. The level can reach 160 after collecting and hanging every picture.
 
 ## State at 2026-12-21 ~5:26 PM PT (read this first)
 
@@ -756,7 +820,9 @@ client save, so they can be faked), 13 starred should-fixes (Apple-charged renew
 functions import outside `server/`, no account deletion, configureCar on every ledger publish mid-drive, pass badges
 shown nowhere, ranking by spending …). Fix prompt for Codex given to the owner; QC and merge after its fixes.
 
-## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in progress
+## The house, near Diamond Boulevard; chests and gems · owner 2026-12-16 ~5:30 AM PT · in review
+
+**December 21 · PR #57** Supersedes the paused plan below. See `PROJECT_OC_HOUSE.md`. Follow Go to → Orangewood Studio. It shares the taproom walking world. Park at the curb, step out and use the wall in each room. Per-account wall choices are local and checked against the active Ultra ledger. The 80 illustrations are wall prints, with no wearable or drivable unlock implied. The existing Lifestyle property, store test mode and review requirement before live sales remain. Check the street-to-stair trip and heat on an actual iPhone before release. Both studio trips passed the continuity guard. The separate staged parking test still exceeds 250 ms in SwiftShader. Check the night garage lighting and real-device step timing. Review the revised prize pool before enabling real checkout.
 
 Brief `owner-refs/briefs/house-2026-12-16.md`; rule change in CLAUDE.md and DECISIONS. Fable-class core (business-rule
 design: the economy, chests, gems, compliance) dispatched to `fable` agents from this session; the routine build on Opus.
@@ -775,7 +841,9 @@ house's crates are After Hours Cases, earned and bought for gems under the same 
 Belgium); house decor joins the case pools and the gem catalog later. Revise
 `PROJECT_OC_HOUSE.md` to the package's ledger before the house resumes (section above).
 
-## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in progress
+## Vega & Vinnie's parking lot graphics · owner 2026-12-16 ~5:10 AM PT · in review
+
+**December 21 · PR #58** Supersedes the local lot workflow below. The new crossing and signs use shared coordinates, and parked-car detail stays local to the venue. Keep the small lot layout. See `control/gfx/vv-lot-2026-12-21/` and the log for coverage. Check the night lighting and thermal load on hardware before release. S4 Low and HD now pass 16/16, steady service 4/4. The first capped 393 Ultra check measured 294.4 MiB, with little margin. Recheck the whole walk and return on hardware before release.
 
 "Keep rendering the outside parking lot for Vega and vinnies too." Brief `owner-refs/briefs/vv-lot-graphics-2026-12-16.md`
 (on foot and from the car; day, sunset, busy night; Low/HD/Ultra and Retro Low/Ultra; car models out of bounds while

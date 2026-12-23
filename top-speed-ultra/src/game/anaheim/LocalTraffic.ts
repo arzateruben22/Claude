@@ -2,10 +2,11 @@ import { travelLane as inLane, type Turnaround } from './Turnaround';
 import { isVenueRoad } from '../venue-names';
 import * as THREE from 'three';
 import { Path, STEP, type RoadPoint } from '../world/Path';
+import { SPEC } from '../vehicle/Physics';
 import { homeward, type TrafficCar } from '../traffic/Traffic';
 import { rng, clamp } from '../util';
 import { StreetGraph, Link, key } from './StreetGraph';
-import { STOP, approaches, canDrive } from './Signals';
+import { STOP, approaches, canDrive, stubPhase } from './Signals';
 import { SHUTTLE, Shuttles } from './Shuttles';
 import { Driveways } from './Driveways';
 import type { ActivityRoute } from './ActivityRoutes';
@@ -29,7 +30,7 @@ const endOf = (p:Path) => { const i=p.n-1; return {x:p.xs[i], z:p.zs[i]}; };
 interface Driver {
   street: Link;
   phaseHeading?: number;
-  turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number; loop?:Turnaround };
+  turn?: { path:Path; street:Link; lane:number; begin:number; end:number; angle:number; merge?:boolean; loop?:Turnaround };
   crossing?: boolean;
   aim?: Path;                       // (a patrol unit) the road it was last planned toward: each unit has its own
   /** nose to nose with you: seconds of it, and what the driver does about it (LocalTraffic.giveWay) */
@@ -56,6 +57,8 @@ export class LocalTraffic {
   private id = 0;
   private seedAt = 0;
   private nextDecision = 0;
+  private lastX = NaN;
+  private lastZ = NaN;
   turns = 0;
   density = 0;
   /** (tests/cops-robbers-play.mjs: its stand-in for the player may turn round at a junction, as a player can) */
@@ -77,8 +80,15 @@ export class LocalTraffic {
       const p = edge.path(edge.from !== node), turn = p.heading(0)-h;
       const angle = Math.atan2(Math.sin(turn),Math.cos(turn));
       if (Math.abs(angle) > 2.2 && !this.uTurns) continue; // no U-turn through opposing traffic
+      // Through lanes can move several metres as a split opens. Interpolate
+      // across about 30 m instead of a short intersection turn. At 15 m
+      // before the junction the front bumper has cleared the stop line.
+      const merge=street.width!==edge.width && Math.abs(angle)<.98 &&
+        Math.cos(path.heading(Math.max(0,path.len-15))-p.heading(Math.min(15,p.len)))>.7;
       const radius = Math.abs(angle)>0.3 ? 7.8 : 3.2;
-      choices.push({ path:p, street:edge, lane:inLane(edge), begin:path.len-Math.min(radius,path.len*0.35), end:Math.min(radius,p.len*0.35), angle });
+      const before=merge ? Math.min(15,path.len*.45) : Math.min(radius,path.len*.35);
+      const end=merge ? Math.min(30-before,p.len*.45) : Math.min(radius,p.len*.35);
+      choices.push({path:p,street:edge,lane:inLane(edge),begin:path.len-before,end,angle,merge});
     }
     choices.sort((a,b)=>Math.abs(a.angle)-Math.abs(b.angle));
     return choices;
@@ -104,7 +114,7 @@ export class LocalTraffic {
   }
 
   private plan(c:TrafficCar, street:Link) {
-    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading };
+    const driver:Driver = { street, phaseHeading:approaches(this.graph,street).find(a=>a.path === c.path)?.phaseHeading ?? stubPhase(this.graph,street,c.path) };
     this.drivers.set(c,driver);
     const loop=this.graph.returns.get(c.path);
     if(loop){
@@ -222,14 +232,26 @@ export class LocalTraffic {
         return true;
       }
       const a = c.path.at(q.begin,c.d), b = q.path.at(q.end,q.path.laneCenter(q.lane));
-      const lead = Math.min(3,0.25*Math.hypot(b.x-a.x,b.z-a.z));
+      const span=Math.hypot(b.x-a.x,b.z-a.z);
+      const lead = q.merge ? span/3 : Math.min(3,0.25*span);
       if (lead > 0.15) {
-        const Turn = c.cop ? PatrolTurn : Path;
+        const Turn = c.cop || q.merge ? PatrolTurn : Path;
         if (driver.give) driver.give.want-=c.d;            // (the arc starts from where it stands)
-        c.path = new Turn(-1,'m',1,new Float64Array([
+        const ctrl=new Float64Array([
           a.x,a.z,a.y, a.x+Math.sin(a.h)*lead,a.z+Math.cos(a.h)*lead,a.y+(b.y-a.y)/3,
           b.x-Math.sin(b.h)*lead,b.z-Math.cos(b.h)*lead,b.y+(a.y-b.y)/3, b.x,b.z,b.y,
-        ]));
+        ]);
+        // The path spline passes *through* its controls. Sample the actual
+        // tangent cubic for a lateral shift, rather than joining its handles
+        // with a diagonal that kinks both ends of the lane.
+        if (q.merge) {
+          const samples=new Float64Array(9*3);
+          for(let i=0;i<=8;i++) {
+            const t=i/8,u=1-t;
+            for(let j=0;j<3;j++) samples[i*3+j]=u*u*u*ctrl[j]+3*u*u*t*ctrl[3+j]+3*u*t*t*ctrl[6+j]+t*t*t*ctrl[9+j];
+          }
+          c.path=new Turn(-1,'m',1,samples);
+        } else c.path=new Turn(-1,'m',1,ctrl);
         c.leanBy = 0;                                                 // (the arc ends in the lane's middle)
         c.ps = c.s = Math.max(0,c.s-q.begin); c.pd = c.d = 0; driver.crossing = true;
         if (Math.abs(q.angle)>0.65) this.turns++;
@@ -238,7 +260,7 @@ export class LocalTraffic {
     }
     const was = driver.crossing ? 0 : c.path.laneCenter(c.lane);
     c.lane = c.to = c.from = q.lane;
-    const residual = q.loop ? c.s-c.path.len : 0;
+    const residual = q.loop || q.merge ? c.s-c.path.len : 0;
     c.leanBy = 0;
     // (a car shoved off its line stays where it stands, on the new road's own width, and drifts back)
     const mid = q.path.laneCenter(q.lane), aside = c.off ? clamp(mid+c.d-was,q.path.paveL+1,q.path.paveR-1)-mid : 0;
@@ -360,7 +382,10 @@ export class LocalTraffic {
   // if it takes that. Asked each tenth of a second; returns the pace it may go forward at.
   private giveWay(c:TrafficCar, driver:Driver, cars:TrafficCar[], x:number, z:number, you:{psi:number;vx:number}, target:number) {
     const sn=Math.sin(c.path.heading(c.s)), cs=Math.cos(c.path.heading(c.s)), dx=x-c.x, dz=z-c.z;
-    const ahead=sn*dx+cs*dz, across=dz*sn-dx*cs, long=c.cls===SHUTTLE ? 1.6 : 0;
+    const ahead=sn*dx+cs*dz, long=c.cls===SHUTTLE ? 1.6 : 0;
+    // (across the road you both stand on, not a straight line from its nose: on a bend that came out half a metre short,
+    // and it drove up to your bumper and backed off again for ever)
+    const at=driver.crossing ? undefined : c.path.project(x,z,c.s), across=at && at.s>0 && at.s<c.path.len ? at.d-c.d : dz*sn-dx*cs;
     // (how much of the road you take up, across it and along it: you may stand at an angle)
     const co=Math.abs(sn*Math.sin(you.psi)+cs*Math.cos(you.psi)), si=Math.sqrt(1-Math.min(1,co*co)), wide=2.3*si+co, deep=2.3*co+si;
     const met=ahead>0 && ahead<9+long && Math.abs(across)<wide+1.2 && sn*Math.sin(you.psi)+cs*Math.cos(you.psi)<-0.2 && Math.abs(you.vx)<1.7;
@@ -398,6 +423,11 @@ export class LocalTraffic {
 
   step(dt:number,time:number,cars:TrafficCar[],x:number,z:number,density:number,allowSeed=true,
        entering?:{psi:number;vx:number},outing?:ActivityRoute,you?:{psi:number;vx:number}) {
+    // A light can change while a queue is still moving through the box.
+    // Project actual travel (including a slide), independently of nose yaw.
+    // Ignore stationary observers and discontinuous changes of the origin.
+    const dx=x-this.lastX, dz=z-this.lastZ;
+    this.lastX=x; this.lastZ=z;
     this.density=density;
     if (this.partT > 0) this.partT = Math.max(0,this.partT-dt);
     if (allowSeed && time >= this.seedAt) {
@@ -405,6 +435,13 @@ export class LocalTraffic {
       this.seedAt = time+0.85;
     }
     const decide = time >= this.nextDecision;
+    if (decide && !entering && dt>0) {
+      const speed=Math.hypot(dx,dz)/dt;
+      if (speed>1 && speed<160) entering={psi:Math.atan2(dx,dz),vx:speed};
+    }
+    // A stopped car or one creeping out of a driveway can be broadside to
+    // our lane. Use body yaw here: its direction of travel can be reversed.
+    const waiting=decide && you && dx*dx+dz*dz<=9*dt*dt;
     if (decide) this.nextDecision = time + 0.1;
     if (decide && outing && outing.kind!=='sprint') this.activityTurns(cars,outing);
     for (let i=cars.length-1;i>=0;i--) {
@@ -422,6 +459,8 @@ export class LocalTraffic {
       const far = driver.turn?.begin ?? c.path.len;
       if (decide) {
         let target = bus && !driver.crossing ? this.shuttles.speed(c) : c.v0;
+        const limit = driver.street.speedLimit;
+        if (limit && !c.cop && c !== this.passer) target=Math.min(target,limit*0.44704);   // (a Cops & Robbers car keeps its chase pace)
         if (this.partT > 0 && !c.cop) target *= 0.45;
         const turn = driver.turn;
         if (turn?.loop && (driver.crossing || left<27)) target=Math.min(target,c === this.passer ? 12 : 10);
@@ -436,7 +475,7 @@ export class LocalTraffic {
           target = Math.min(target,Math.sqrt(7*Math.max(0,dist)),Math.max(0,dist*1.7));
         }
         const sn = Math.sin(c.h), cs = Math.cos(c.h);
-        // Entrance spurs cross local links outside the signal graph. Yield
+        // Entrance spurs and late cross traffic must both yield
         // to a car already entering the ramp when both paths reach the
         // crossing together. Keep the normal brake limits and contacts.
         if (entering && entering.vx>1 && !c.cop) {
@@ -456,7 +495,16 @@ export class LocalTraffic {
           if (o === c || (!o && (c === this.chaser || driver.give && !driver.give.back))) continue;
           const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
           const gap = sn*dx + cs*dz - (bus || o?.cls===SHUTTLE ? 7.5 : 6);
-          if (gap < -4 || gap > (c.cop ? 65 : 27) || Math.abs(cs*dx-sn*dz)>2) continue;
+          if (gap < -4 || gap > (c.cop ? 65 : 27)) continue;
+          const lateral=Math.abs(cs*dx-sn*dz);
+          if (!o && waiting && !c.cop) {
+            // Project the player's corners onto the lane normal. A parallel
+            // car in the next lane still leaves room for us to pass.
+            const yaw=you.psi-c.h;
+            const reach=SPEC.halfL*Math.abs(Math.sin(yaw))+SPEC.halfW*Math.abs(Math.cos(yaw));
+            if (lateral>reach+(bus ? 1.35 : 1.05)) continue;
+            target=Math.min(target,Math.sqrt(8*Math.max(0,gap)));
+          } else if (lateral>2) continue;
           // Leave enough room to brake behind a stopped driver even at the
           // patrol's higher cruise speed. Follow the same signals as local cars.
           if (c.cop) target = Math.min(target,Math.sqrt(9*Math.max(0,gap)));
@@ -505,7 +553,8 @@ export class LocalTraffic {
       if (bus && !driver.crossing && !c.off) this.shuttles.pullIn(c);
       // Enter the bulb at the true end of a partial Path sample.
       let station=c.s;
-      if (driver.turn?.loop && !driver.crossing) {
+      // Clipped streets shorter than one step already sample their exact length.
+      if (driver.turn?.loop && !driver.crossing && c.path.len>=STEP) {
         const a=(c.path.n-2)*STEP;
         if (station>a && c.path.len>a) station=a+STEP*(station-a)/(c.path.len-a);
       }
