@@ -35,8 +35,8 @@ export const EYE_WAITS = 0.5, CLOSE_OUT = 0.86, CLOSE_IN = 0.1;
 export const EYE_SECONDS = 1.14;
 /** the steepest turn the walking half may make, radians a second at its peak (glide's peak is 4/3 of its mean) */
 const TURN_MAX = (205 * Math.PI) / 180;
-/** the walking half's longest, seconds: Get out (the whole step inside 1.75 s with the butterfly's wait) and Drive on */
-const HALF_OUT = 0.6, HALF_BACK = 0.96;
+/** the walking half's longest, seconds: Get out (the whole step inside 1.8 s with the butterfly's wait) and Drive on */
+const HALF_OUT = 0.63, HALF_BACK = 0.96;
 /** the look at the swap: down at the ground where you step, 55 degrees: the frame's top edge (84 degrees of field of
  *  view on an upright phone) meets the ground about 5 m off, short of the kerb, the walls and everyone standing there */
 const STEP_PITCH = -0.96;
@@ -47,7 +47,7 @@ const PITCH_BY = 0.85;
 /** the drive's hard shadow of the car fades over this part of the turn, and comes back over it on Drive on */
 const BARE = [0.35, 0.85] as const;
 /** the daylight still in your face at the swap, a share of STEP_GLARE (sunlit ground, just out of a dark cabin) */
-const SWAP_GLARE = 0.8;
+const SWAP_GLARE = 1;
 /** the asphalt at the swap in the walking pages, no grain: the tone that draws there as the drive's own street (0x494c51,
  *  anaheim/StreetMesh.ts) does in the drive's light, on the Retro look (Low) and the realistic one (HD and Ultra), whose
  *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar); and the share of its colour the painted double line keeps, for the same reason */
@@ -71,11 +71,11 @@ const THIRD_MS = 1.9;
  *  the door read as shade with a little of the sky in it, not as black holes. It adds this much to a black, a third of it
  *  to a mid grey and nothing to a light; 0 at the seat and on foot. (Lifting the toon shade's own skylight instead moved
  *  the walking page's asphalt by a third and the driving lot, whose materials keep their own shader, not at all) */
-export const STEP_LIFT = 0.17;
+export const STEP_LIFT = 0.18;
 export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + q * ( k.x * q * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** and the glare as you go through the doorway: daylight on the raised leaf and the trim in front of your face. It adds
  *  this much to a black and a third of it to a mid tone at the middle of the turn, nothing at either end of it */
-export const STEP_GLARE = 0.12;
+export const STEP_GLARE = 0.14;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
