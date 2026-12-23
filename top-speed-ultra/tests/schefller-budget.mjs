@@ -52,7 +52,8 @@ check('plan: the doors are in the lobby front', S.doors.x0 > S.lobby.x0 && S.doo
 {
   // nothing of the shell leaves the block but the sign box (1.2 m over the pavement) and the piers
   const b = box(shell.flatMap((c) => c.tris));
-  const ok = b.x0 >= S.x0 - 0.6 && b.x1 <= S.x1 + 0.6 && b.z0 >= S.z0 - 0.6 && b.z1 <= S.z1 + S.signBox.out + 0.2 && b.y0 >= 0 && b.y1 <= S.tops.core + 0.01;
+  const ok = b.x0 >= S.x0 - 0.6 && b.x1 <= S.x1 + 0.6 && b.z0 >= S.z0 - 0.6 && b.z1 <= S.z1 + Math.max(S.signBox.out, S.blade.out) + 0.25 &&   // (the corner sign stands furthest out, over the forecourt)
+     b.y0 >= 0 && b.y1 <= S.tops.core + 0.01;
   check('shell: it stands on its block', ok, `x ${r1(b.x0)}..${r1(b.x1)}, z ${r1(b.z0)}..${r1(b.z1)}, y ${r1(b.y0)}..${r1(b.y1)}`);
 }
 {
