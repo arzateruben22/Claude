@@ -1159,11 +1159,15 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
             // (repair) Retro: no pixel bars of the skyline. Soft vertical streaks in the sign colours, one in three
             // bearings lit, each its own length down the road, on the haze's glow, and ordered-dithered into Retro's
             // few levels (the dither, not a hard step, carries the falloff)
-            float col = ang * 150., cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
-            float lit = step(0.62, cHash(vec2(cid, 3.))), len = 0.10 + 0.45 * cHash(vec2(cid, 9.));
+            // (2026-12-22, beside the owner's reference: they were fat hard bars over a pale pool. Three times as narrow and
+            // brighter, cut into dashes by the water, on a dark road)
+            float wob = (cNoise(vec2(cityPos.x + cityPos.z, cityPos.z - cityPos.x) * 0.9) - 0.5) * 0.9;
+            float col = ang * 460. + wob, cid = floor(col), cf = abs(fract(col) - 0.5) * 2.;
+            float lit = step(0.70, cHash(vec2(cid, 3.))), len = 0.12 + 0.50 * cHash(vec2(cid, 9.));
+            lit *= smoothstep(0.34, 0.58, cNoise(vec2(cid * 7.3, length(rel) * 0.55 + cHash(vec2(cid, 2.)) * 40.)));
             vec3 sc = cAccent(cHash(vec2(cid, 5.)));
             float streak = lit * (1. - cf * cf) * (1. - smoothstep(0., len, e));
-            refl = sc * streak * 1.5 + urbanHaze * (1.6 - 1.2 * smoothstep(0., 0.4, e));
+            refl = sc * streak * 2.6 + urbanHaze * (0.7 - 0.5 * smoothstep(0., 0.4, e));
             graze = pow(1. - facing, 2.5) * (1. - smoothstep(0.4, 1.2, e));
             float dth = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;
             refl = floor(refl * graze * 6. + 0.5 + dth * 0.9) / 6.; graze = 1.;
