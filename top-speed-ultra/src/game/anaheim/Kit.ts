@@ -21,6 +21,7 @@ export const REC_M = 16, REC_C = 3, REC_I = 4;
 export const FAMILIES = ['blocks', 'awnings', 'crowd', 'parked'] as const;
 export const F_BLOCK = 0, F_AWNING = 1, F_CROWD = 2, F_PARKED = 3;
 // capacities (records drawn at once); the busiest window measured is logged by tests/anaheim-neon3.mjs
+export const RETRO_BLOCKS = 1060;   // (Retro: the most boxes drawn at once, see StreetKit.rank)
 export const KIT_CAP = [16384, 512, 512, 128];   // (review repair: blocks 5,120 -> 7,168 for the bigger frontage; pass 4, step 3: 9,728 for the fronts and the kerb rails, +0.24 MB; the canyon: 16,384, +0.61 MB)
 /** (pass 4) metres within which a person throws a shadow by day */
 export const CROWD_NEAR = 40;
@@ -565,7 +566,9 @@ export class Kit {
    * Copy the records of the tiles in view into the families' buffers. `near(id)`: whether a tile is in the inner 3x3;
    * `ultra`: whether ring 0 reaches the whole window and ring 2 is drawn.
    */
-  compact(tiles:Iterable<[number, TileKit]>, near:(id:number) => boolean, ultra:boolean) {
+  compact(tiles:Iterable<[number, TileKit]>, near:(id:number) => boolean, ultra:boolean, x = 0, z = 0) {
+    const cut = ultra ? 0 : this.rank(tiles, near, x, z);
+    let at = 0;   // (the block's place in the ranking's list)
     const n = [0, 0, 0, 0];
     let copied = 0, dropped = 0;
     for (const [id, kit] of tiles) {
@@ -581,6 +584,17 @@ export class Kit {
         dropped += take - room;
         if (room <= 0) continue;
         const m = this.meshes[f];
+        if (cut && f === F_BLOCK) {   // (Retro over its budget: the pieces that look largest from here)
+          const M = m.instanceMatrix.array as Float32Array, C = m.instanceColor!.array as Float32Array, I = this.info[f].array as Float32Array;
+          for (let k = 0; k < take; k++) {
+            if (this.ranks[at++] < cut || n[f] >= KIT_CAP[f]) continue;
+            const o = n[f]++; copied++;
+            for (let j = 0; j < REC_M; j++) M[o * REC_M + j] = r.m[k * REC_M + j];
+            for (let j = 0; j < REC_C; j++) C[o * REC_C + j] = r.c[k * REC_C + j];
+            for (let j = 0; j < REC_I; j++) I[o * REC_I + j] = r.i[k * REC_I + j];
+          }
+          continue;
+        }
         (m.instanceMatrix.array as Float32Array).set(r.m.subarray(0, room * REC_M), n[f] * REC_M);
         (m.instanceColor!.array as Float32Array).set(r.c.subarray(0, room * REC_C), n[f] * REC_C);
         (this.info[f].array as Float32Array).set(r.i.subarray(0, room * REC_I), n[f] * REC_I);
@@ -589,6 +603,31 @@ export class Kit {
     }
     for (let f = 0; f < FAMILIES.length; f++) if (f !== F_CROWD) this.show(f, n[f]);
     this.stats.compactions++; this.stats.copied = copied; this.stats.dropped = dropped;
+  }
+  private readonly ranks = new Uint8Array(KIT_CAP[F_BLOCK]);
+  private readonly tally = new Uint16Array(256);
+  /**
+   * (the canyon) Retro's triangle budget is +15 % for the whole street, so of the tiles in view it draws RETRO_BLOCKS boxes at
+   * most: those that look largest from the eye. Near by that is everything, further off the houses and the big signs.
+   * Ranks each box by its face's area over its distance squared, in steps of an eighth of a doubling; returns the lowest rank that
+   * still fits (0: they all do). Nothing is allocated.
+   */
+  private rank(tiles:Iterable<[number, TileKit]>, near:(id:number) => boolean, x:number, z:number) {
+    const ranks = this.ranks, tally = this.tally.fill(0); let n = 0;
+    for (const [id, kit] of tiles) {
+      if (!near(id)) continue;
+      const r = kit[F_BLOCK], take = r.n[0] + r.n[1];
+      for (let k = 0; k < take && n < ranks.length; k++) {
+        const a = k * REC_M, m = r.m, w = m[a] * m[a] + m[a + 2] * m[a + 2], d = m[a + 8] * m[a + 8] + m[a + 10] * m[a + 10], dx = m[a + 12] - x, dz = m[a + 14] - z;
+        // (log2 of the area squared over the distance to the fourth)
+        const v = Math.log2(Math.max(w, d) * m[a + 5] * m[a + 5]) - 2 * Math.log2(dx * dx + dz * dz + 25), q = Math.max(1, Math.min(255, Math.round(200 + v * 4)));
+        ranks[n++] = q; tally[q]++;
+      }
+    }
+    if (n <= RETRO_BLOCKS) return 0;
+    let q = 255, sum = tally[255];
+    while (q > 1 && sum + tally[q - 1] <= RETRO_BLOCKS) sum += tally[--q];
+    return q;
   }
   private show(f:number, n:number) {
     const m = this.meshes[f];
