@@ -3,6 +3,7 @@
 // uses (fit.ts). A top goes over her lace skirt and stops at the belt, a bottom takes the skirt's place, and her shoes keep
 // their block heel in the set's colours (a boot or a high top has a shaft), because her walk is a walk in heels. Same mesh, same
 // single draw call.
+import { handFrom } from './figure-hands';
 import * as THREE from 'three';
 import type { MeshBuild, V3 } from './geo';
 import type { Look } from './spec';
@@ -89,8 +90,9 @@ export function lunaArm(M: MeshBuild, A: ArmAt, lod: Lod, len: number, el: numbe
   const S = [-0.09, -0.075, -0.05, -0.025, 0.01, 0.06, 0.13, 0.22, 0.31, 0.4, 0.46, 0.5, 0.535, 0.57, 0.62, 0.7, 0.8, 0.88, 0.92].filter((s, i) => s < end - 0.02 && (lod === 0 || (lod === 1 ? i % 2 === 0 : i % 4 === 0))).concat(end - 0.012, end), rib = o?.rib;
   const k = (s: number) => (long ? 0.0075 + 0.003 * smooth(0.6, 0.8, s) * smooth(0.95, 0.86, s) : 0.006 + 0.004 * smooth(0.1, 0.37, s));
   tube(M, [...S.map((s) => armSec(A, len, s * len, k(s))), armSec(A, len, (end - 0.004) * len, 0.0004)], m, { bone: b.arm, mix, flip, rough: 0.6, color: (i, _j, p) => { const s = tOf(p) / len; return mulc(rib !== undefined && rib !== null && s > 0.9 ? rgb(rib) : col, (i > S.length - 1 ? 0.5 : 1) * (1 - 0.16 * Math.exp(-(((s - 0.535) / 0.03) ** 2)) - 0.3 * smooth(-0.02, -0.085, s))); }, bump: lod ? undefined : (q, i) => { const s = S[Math.min(i, S.length - 1)]; return 0.03 * Math.sin(s * 90 + 2 * Math.cos(q)) * Math.exp(-(((s - 0.535) / 0.09) ** 2)); } });
-  const s0 = long ? 0.95 : 0.3, sk = [s0, 0.42, 0.48, 0.535, 0.6, 0.7, 0.8, 0.92, 1, 1.03].filter((s, i) => i === 0 || (s > s0 + 0.02 && (lod < 2 || i % 2)));
-  tube(M, sk.map((s) => armSec(A, len, s * len, 0)), m, { bone: b.arm, mix, flip, soft: 1, rough: 0.56, color: () => mulc(skin, 0.97) });
+  const s0 = long ? 0.95 : 0.3, sk = [s0, 0.42, 0.48, 0.535, 0.6, 0.7, 0.8, 0.9].filter((s, i) => i === 0 || (s > s0 + 0.02 && (lod < 2 || i % 2))), last = len - handFrom('luna');
+  // (down to where her hand's own skin begins, and a little way under it: figure-hands.ts)
+  tube(M, [...sk.map((s) => armSec(A, len, Math.min(s * len, last - 0.004), 0)), armSec(A, len, last, 0), armSec(A, len, last + 0.006, -0.0012)], m, { bone: b.arm, mix, flip, soft: 1, rough: 0.56, color: () => mulc(skin, 0.97) });
   // the set's bands and cuffs, in the colours the driver sees (ultra/wardrobe/sleeves.ts)
   const band = (s: number, h: number, c: number, o = 0.0022) => { const K = k(s); tube(M, (lod ? [-1, 1] : [-1, -0.9, 0.9, 1]).map((d, i) => armSec(A, len, s * len + d * h, K + (lod || i % 3 ? o : -0.001))), m, { bone: b.arm, mix, flip, rough: 0.5, color: () => rgb(c) }); };
   for (const [s, h, c, o] of BANDS[id] ?? []) if (!lod || h > (lod === 1 ? 0.0045 : 0.01)) band(s, h, c, o);

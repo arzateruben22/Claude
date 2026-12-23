@@ -1320,7 +1320,7 @@ export class BarLife {
         const e = this._e.setFromQuaternion(this._q, 'YXZ'); e.x = k === 'drink' ? -0.9 * s : 0; e.z = 0; this._q.setFromEuler(e);
         I.put(model, this._m.compose(off, this._q, this._s.set(1, 1, 1)), col);
       } else if (p) {
-        const hp = handPoint(p, k === 'drink' ? 'R' : 'L', this._v);
+        const hp = handPoint(p, k === 'drink' ? 'R' : 'L', this._v, model === 'glass' ? 'cup' : 'bowl');
         if (hp) I.putAt(model, hp.x, hp.y - (model === 'glass' ? 0.07 : 0.03), hp.z, c.player.heading, 1, col);
       }
     }

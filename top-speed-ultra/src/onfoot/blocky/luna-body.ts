@@ -3,7 +3,6 @@
 // Mary Janes on a block heel with a gold buckle and a daisy. The lace is one small repeating tile (luna-paint.ts) laid over the
 // skin or the lining: opaque, so nothing has to be sorted and the whole of her is one draw call. Metres, her rest pose.
 import type { MeshBuild, V3 } from './geo';
-import * as THREE from 'three';
 import { B } from '../people/body';
 import { rowAt as at, ease as smooth, between as lerp } from './sculpt';
 import { KIND, STUFF } from './luna-paint';
@@ -12,6 +11,7 @@ import { put, daisy, rgb, mixc, mulc, clamp, Lod, SurfO } from './luna-head';
 import type { Look } from './spec';
 import { lunaTop, lunaArm, lunaBottom, lunaShaft, shoeTones, SKIRTS } from './luna-outfit';
 import { lunaTails } from './luna-trim';
+import { figureHand, handFrom } from './figure-hands';
 
 export interface LunaFit { a: number; armX: number; pivY: number; upper: number; fore: number; hand: number; hipX: number; kneeX: number; footX: number; hipY: number; kneeY: number; ankleY: number; chinY: number; belt: number; hem: number }
 export { TONES, type LunaTones } from './luna-cloth';
@@ -133,33 +133,12 @@ export function lunaSleeve(M: MeshBuild, A: ArmAt, lod: Lod, len: number, el: nu
     tube(M, [sec(cuffTop - 0.003, 0.0012), sec(cuffTop - 0.001, 0.0042), sec(cuffTop + 0.0025, 0.0042), sec(cuffTop + 0.004, 0.0018)], m, { bone: bones.fore, flip: A.sd > 0, rough: 0.7, color: (i) => mulc(lace, i === 0 || i === 3 ? 0.75 : 1) });
   }
   // the wrist
-  tube(M, [sec(cuffTop - 0.004, -0.0008), sec(len, 0), sec(len + 0.012, 0)], m, { bone: bones.fore, flip: A.sd > 0, soft: 1, rough: 0.56, color: () => mulc(skin, 0.97) });
+  tube(M, [sec(cuffTop - 0.004, -0.0008), sec(len - handFrom('luna'), -0.0004), sec(len - handFrom('luna') + 0.006, -0.0012)], m, { bone: bones.fore, flip: A.sd > 0, soft: 1, rough: 0.56, color: () => mulc(skin, 0.97) });
 }
 
-/** a hand along the arm: a slim palm, four fingers a little curled, the thumb in front, short pink nails. `curl` closes it (radians a joint) */
-export function lunaHand(M: MeshBuild, A: ArmAt, lod: Lod, wr: number, b: { hand: number; fing: number; thumb: number }, t: LunaTones) {
-  const skin = rgb(t.skin), nail = rgb(t.nails), flip = A.sd > 0, sec = (v: number, a: number, bb: number, o = 0, z = 0, p = 2.3): Sec => ({ c: A.P(wr + v, o, z), u: A.N, w: A.W, a, b: bb, p });
-  const tOf = (p: V3) => { const o = A.P(wr, 0, 0), e = A.P(wr + 1, 0, 0); return (p[0] - o[0]) * (e[0] - o[0]) + (p[1] - o[1]) * (e[1] - o[1]) + (p[2] - o[2]) * (e[2] - o[2]); };
-  const pal = [sec(0.004, 0.0168, 0.0205), sec(0.018, 0.0168, 0.0262, 0, 0.002), sec(0.036, 0.0163, 0.031, 0, 0.003, 2.5), sec(0.054, 0.0152, 0.0335, -0.001, 0.003, 2.7), sec(0.068, 0.0135, 0.0338, -0.002, 0.002, 2.8), sec(0.077, 0.0105, 0.0325, -0.003, 0.002, 2.8), sec(0.083, 0.004, 0.027, -0.004, 0.002, 2.6)];
-  if (lod === 2) { tube(M, [pal[0], pal[3], sec(0.115, 0.012, 0.028, -0.008), sec(0.155, 0.005, 0.016, -0.022)], 6, { bone: b.hand, flip, soft: 1, rough: 0.56, mix: (p) => [b.fing, smooth(0.07, 0.09, tOf(p))], color: () => skin }); return; }
-  tube(M, lod ? [pal[0], pal[2], pal[4], pal[6]] : pal, lod ? 10 : 18, { bone: b.hand, flip, soft: 1, rough: 0.54, bump: (q, i) => (lod ? 0 : 0.05 * smooth(3, 5, i) * Math.cos(q * 1) * Math.max(0, Math.sin(q * 4 + 0.6)) * (Math.cos(q) > 0 ? 1 : 0)), color: (_i, _j, p) => mulc(skin, 1 - 0.05 * smooth(0.074, 0.084, tOf(p))) });
-  const finger = (bone: number, J: V3[], r: number[], mixTo: number | null, nailAt: boolean, back: V3) => {
-    const nn = J.length - 1, S: Sec[] = J.map((j, i) => { const a = J[Math.max(0, i - 1)], c = J[Math.min(nn, i + 1)], d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]).normalize(), u = new THREE.Vector3(...back), w = new THREE.Vector3().crossVectors(d, u).normalize(); u.crossVectors(w, d).normalize(); if (w.x * A.W[0] + w.y * A.W[1] + w.z * A.W[2] < 0) w.negate(); return { c: j, u: [u.x, u.y, u.z], w: [w.x, w.y, w.z], a: r[i] * 0.94, b: r[i] }; });
-    const e = J[nn], q = J[nn - 1], l = Math.hypot(e[0] - q[0], e[1] - q[1], e[2] - q[2]) || 1, tip = (k: number, s: number): Sec => ({ ...S[nn], c: [0, 1, 2].map((d) => e[d] + ((e[d] - q[d]) / l) * k * r[nn]) as V3, a: S[nn].a * s, b: S[nn].b * s });
-    const all = lod ? [...S, tip(0.7, 0.05)] : [...S, tip(0.5, 0.82), tip(0.85, 0.45), tip(0.98, 0.03)];
-    tube(M, all, lod ? 6 : 10, { bone, flip, soft: 1, rough: 0.54, mix: mixTo === null ? undefined : (p) => [mixTo, 1 - smooth(0.068, 0.084, tOf(p))], color: (i) => mulc(skin, i === 0 ? 0.95 : i >= nn ? 1.03 : 0.99) });
-    if (nailAt && !lod) {
-      const s = S[nn], P = (v: number, w: number, o: number): V3 => [0, 1, 2].map((d) => e[d] + ((e[d] - q[d]) / l) * v * r[nn] + s.w[d] * w * s.b + s.u[d] * (s.a * Math.sqrt(Math.max(0.05, 1 - w * w * 0.8)) + o)) as V3;
-      put(M, F, [-0.72, -0.4, 0, 0.4, 0.72].map((w) => [-0.75, -0.6, 0.35, 0.9, 1.28].map((v, j): V3 => P(v - (j === 4 ? 0.35 * w * w : 0), w * (j === 4 ? 0.82 : 1), j === 0 ? -0.0003 : Math.abs(w) > 0.7 ? 0.0002 : 0.0007 - (j === 4 ? 0.0012 : 0)))), { bone, flip: A.sd > 0, rough: 0.2, color: (_i, j) => (j === 4 ? mixc(nail, [1, 0.94, 0.88], 0.5) : nail) });
-    }
-  };
-  const P = (v: number, o: number, z: number) => A.P(wr + v, o, z);
-  [[0.0245, 0.93, 0.0026, 0.0082], [0.0085, 1.02, 0.001, 0.0085], [-0.008, 0.96, -0.0008, 0.0081], [-0.0232, 0.76, -0.0032, 0.0071]].forEach(([z, l, dz, r], q) => {
-    const cu = 1 + 0.14 * q, J = [P(0.066, -0.001, z), P(0.08, -0.002, z), P(0.08 + 0.018 * l, -0.0045 * cu, z + dz * 0.5), P(0.08 + 0.036 * l, -0.0095 * cu, z + dz), P(0.08 + 0.049 * l, -0.0155 * cu, z + dz * 1.4), P(0.08 + 0.061 * l, -0.023 * cu, z + dz * 1.6), P(0.08 + 0.071 * l, -0.0315 * cu, z + dz * 1.7)], R = [1.0, 1.04, 0.95, 1, 0.88, 0.86, 0.72].map((k) => k * r);
-    const pick = lod ? [0, 1, 3, 6] : [0, 1, 2, 3, 4, 5, 6]; finger(b.fing, pick.map((k) => J[k]), pick.map((k) => R[k]), b.hand, true, A.N);
-  });
-  const J = [P(0.012, -0.003, 0.0155), P(0.026, -0.006, 0.026), P(0.044, -0.0095, 0.036), P(0.06, -0.0125, 0.0415), P(0.074, -0.0155, 0.0435), P(0.083, -0.0175, 0.0435)], R = [0.0125, 0.0118, 0.0096, 0.0096, 0.0085, 0.0068], pick = lod ? [0, 2, 3, 5] : [0, 1, 2, 3, 4, 5], bk: V3 = unit3([A.N[0] * 0.75 + A.W[0] * 0.66, A.N[1] * 0.75 + A.W[1] * 0.66, A.N[2] * 0.75 + A.W[2] * 0.66]);
-  finger(b.thumb, pick.map((k) => J[k]), pick.map((k) => R[k]), b.hand, true, bk);
+/** her hand on the end of the arm (figure-hands.ts): the sculpted one, cut to her, with her rings; it is the arm's own round where it leaves the cuff */
+export function lunaHand(M: MeshBuild, A: ArmAt, lod: Lod, wr: number, b: { hand: number; first: number; fore: number }, t: LunaTones, glove: number | null = null, trim?: 'race' | 'santa') {
+  figureHand(M, A, { id: 'luna', lod, wr, hand: b.hand, first: b.first, fore: b.fore, skin: t.skin, nail: t.nails, glove, trim, tone: 0.97, soft: 1, rough: 0.55, wrist: (v) => { const s = armSec(A, wr, Math.min(v, wr + 0.012)); return { a: s.a, b: s.b, o: 0, p: 2.1 }; } });
 }
 const unit3 = (p: V3): V3 => { const l = Math.hypot(...p) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
 
@@ -242,8 +221,8 @@ function shoe(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, sd: number, own 
 
 /** her body, dress and shoes, or what she `wears` from the wardrobe; the skirt's vertices are [from, to) (its cloth has its own bones:
  *  luna-motion.ts), a pair of trousers' or a wrap skirt's hips are `hips` (they follow both thighs) */
-export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, wears: Look | null = null) {
-  const on = wears?.pieces ?? {}, glove = on.gloves ? { ...t, skin: wears!.gloves!, nails: wears!.gloves! } : t, skirted = !on.bottom || SKIRTS[on.bottom] !== undefined, legs = on.bottom && skirted ? { ...t, skin: wears!.bottom!.color } : t;
+export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, hands: (sd: number) => number, wears: Look | null = null) {
+  const on = wears?.pieces ?? {}, skirted = !on.bottom || SKIRTS[on.bottom] !== undefined, legs = on.bottom && skirted ? { ...t, skin: wears!.bottom!.color } : t;
   torso(M, lod, t, wears);
   const hips = on.bottom ? lunaBottom(M, y, lod, wears!) : null, s0 = M.verts; if (!on.bottom) skirt(M, y, lod, t); else if (!hips) { if (on.bottom === 'muse_santa_ana_wrap') { pleated(M, y, lod, 0x6b2a1a, 0xdcae5c, 1, 0.001, 0.68); pleated(M, y, lod, 0xf0a52e, 0xdcae5c, 0.68, 0.008); } else if (on.bottom === 'muse_high_tide_skirt') { pleated(M, y, lod, 0x083e4c, 0x9af5e6, 1, 0.001, 0.72); pleated(M, y, lod, 0x0f6f78, 0x9af5e6, 0.72, 0.007, lod < 2 ? 0.44 : 0); if (lod < 2) pleated(M, y, lod, 0x35a9a8, 0xe8fffb, 0.44, 0.014); } else pleated(M, y, lod); }
   if (on.top) lunaTails(M, y, lod, on.top, skirted); const s1 = M.verts;
@@ -251,7 +230,7 @@ export function lunaBody(M: MeshBuild, y: LunaFit, lod: Lod, t: LunaTones, wears
     const L = sd > 0, sn = Math.sin(y.a), cs = Math.cos(y.a), D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], A: ArmAt = { sd, N, W, P: (v, o, z) => [sd * y.armX + D[0] * v + N[0] * o, y.pivY + D[1] * v + N[1] * o, z] };
     const b = { arm: L ? B.armL : B.armR, fore: L ? B.foreL : B.foreR, chest: B.chest as number };
     if (on.top) lunaArm(M, A, lod, y.upper + y.fore, y.upper, b, wears!, t); else lunaSleeve(M, A, lod, y.upper + y.fore, y.upper, b, t);
-    lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, fing: L ? B.fingL : B.fingR, thumb: L ? B.thumbL : B.thumbR }, glove);
+    lunaHand(M, A, lod, y.upper + y.fore, { hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore }, t, on.gloves ? wears!.gloves! : null, on.gloves === 'santa_ana_gloves' ? 'santa' : 'race');
     leg(M, y, lod, legs, sd, skirted ? 1 : 0.26); shoe(M, y, lod, on.shoes ? shoeTones(t, wears!) : legs, sd, !on.shoes); if (on.shoes) lunaShaft(M, y, lod, wears!, sd);
   }
   return { skirt: [s0, s1] as [number, number], hips };

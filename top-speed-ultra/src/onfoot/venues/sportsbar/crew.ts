@@ -12,6 +12,7 @@ import type { Frame } from '../../engine/frame';
 import type { WalkGrid } from '../../engine/walkgrid';
 import type { P2 } from '../../engine/venue-def';
 import { ClipLayer } from '../../engine/sim/clips';
+import { gripAt } from '../../blocky/grip';
 import { pathAt, pathLength } from './staff';
 import { LANE_PATH, HANDOFF, HOST_FACE, HOST_AT, LANE_LEG, POSTS_C, BAR_SECTION, BAR, PICKUP, PASS, BARBACK_HOME } from './layout';
 
@@ -270,10 +271,12 @@ export class Barback implements StaffBody {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 /** a held item's place in a hand: between the wrist and the fingers (Lot 57's placeHeld, npcs.ts), written here so the
  *  bar doesn't import Lot 57's crowd */
-export function handPoint(p: Person, side: 'R' | 'L', out: THREE.Vector3): THREE.Vector3 | null {
+export function handPoint(p: Person, side: 'R' | 'L', out: THREE.Vector3, as: 'cup' | 'bowl' = 'cup'): THREE.Vector3 | null {
   const hand = p.group.getObjectByName('hand' + side), fing = p.group.getObjectByName('fing' + side);
   if (!hand || !fing) return null;
   hand.updateWorldMatrix(true, false); fing.updateWorldMatrix(false, false);
   _v.setFromMatrixPosition(hand.matrixWorld); _w.setFromMatrixPosition(fing.matrixWorld);
+  // (Luna's and Chad's own fingers close round it: blocky/grip.ts)
+  if (gripAt(hand, as, as === 'cup' ? 0.0385 : 0.03, out)) return out;
   return out.copy(_v).lerp(_w, 0.55);
 }

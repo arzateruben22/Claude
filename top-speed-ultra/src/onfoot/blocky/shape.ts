@@ -8,14 +8,17 @@ import { B } from '../people/body';
 import type { MeshBuild, V3 } from './geo';
 import { surf, rowAt, ease, between } from './sculpt';
 import { diamondWatch, NEAR, ROOM } from './watch';
+import { HANDS } from './real-hands';
+import { figureHand, handFrom } from './figure-hands';
 
 export interface BodyFit { H: number; a: number; armX: number; pivY: number; upper: number; fore: number; hand: number; legX: number; hipY: number; kneeY: number; ankleY: number; headBase: number; footLen: number }
-export interface BodyTones { cloth: number; satin: number; edge: number; shirt: number; skin: number; buttons: number; shoe: number; square?: number; cuff: number; rough: number; watch?: { band: number; face: number; side: 'L' | 'R' } }
+export interface BodyTones { cloth: number; satin: number; edge: number; shirt: number; skin: number; buttons: number; shoe: number; square?: number; cuff: number; rough: number; watch?: { band: number; face: number; side: 'L' | 'R' }; /** the first of each hand's finger bones */ hands: (sd: number) => number }
 type RGB = [number, number, number];
 const rgb = (h: number): RGB => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const mix = (a: RGB, b: RGB, f: number): RGB => [between(a[0], b[0], f), between(a[1], b[1], f), between(a[2], b[2], f)];
 const mul = (a: RGB, k: number): RGB => [a[0] * k, a[1] * k, a[2] * k];
 const F = { base: 0, u: 1 };
+const pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
 
 /** the jacket: y, half its width, its front and its back, for a figure 1.88 m tall */
 const COAT = [[0.7, 0.25, 0.15, -0.15], [0.78, 0.246, 0.144, -0.146], [0.88, 0.226, 0.128, -0.126], [0.97, 0.208, 0.12, -0.109], [1.06, 0.216, 0.13, -0.113], [1.16, 0.24, 0.146, -0.124], [1.26, 0.264, 0.154, -0.134], [1.34, 0.29, 0.147, -0.138], [1.39, 0.322, 0.133, -0.134], [1.42, 0.342, 0.122, -0.127], [1.441, 0.336, 0.112, -0.12], [1.456, 0.27, 0.107, -0.117], [1.469, 0.188, 0.106, -0.113], [1.492, 0.126, 0.106, -0.11]];
@@ -38,7 +41,7 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
 
   // ---- the jacket, hem to collar
   const n = [36, 20, 10][lod], ys = cut([0.7, 0.703, 0.73, 0.78, 0.83, 0.88, 0.925, 0.97, 1.015, 1.06, 1.11, 1.16, 1.21, 1.26, 1.3, 1.34, 1.37, 1.39, 1.405, 1.418, 1.43, 1.44, 1.45, 1.458, 1.47, 1.48]).map((v) => v * k);
-  const pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  
   surf(M, F, Array.from({ length: n + 1 }, (_, i) => ys.map((yy, j): V3 => {
     const q = (i / n) * Math.PI * 2, x = pw(Math.sin(q), 2 / P_COAT) * T(yy, 1), c = -pw(Math.cos(q), 2 / P_COAT), z = c * (c > 0 ? T(yy, 2) : -T(yy, 3)), in0 = j === 0 ? 0.93 : 1;
     return [x * in0, yy, z * in0];
@@ -96,14 +99,14 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
     surf(M, F, S.map((s, i) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = (j / m) * Math.PI * 2, e = 2 / (s.p ?? 2.2), bb = 1 + (o.bump?.((q * 180) / Math.PI, i) ?? 0), x = pw(Math.cos(q), e) * s.a * bb, z = pw(Math.sin(q), e) * s.b * bb; return [0, 1, 2].map((d) => s.c[d] + s.u[d] * x + s.w[d] * z) as V3; })), { bone: o.bone, mix: o.mix, rough: o.rough, flip: o.flip, color: o.color, wrapJ: true });
   const Z: V3 = [0, 0, 1];
   for (const sd of [1, -1] as const) {
-    const L = sd === 1, arm = L ? B.armL : B.armR, fore = L ? B.foreL : B.foreR, hand = L ? B.handL : B.handR, fing = L ? B.fingL : B.fingR, thumb = L ? B.thumbL : B.thumbR, sn = Math.sin(y.a), cs = Math.cos(y.a), flip = sd === 1;
+    const L = sd === 1, arm = L ? B.armL : B.armR, fore = L ? B.foreL : B.foreR, sn = Math.sin(y.a), cs = Math.cos(y.a), flip = sd === 1;
     const D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], el = y.upper, wr = y.upper + y.fore;
     /** a place on the arm: t down it from the shoulder's pivot, o out from its line, z forward */
     const P = (tt: number, o: number, z: number): V3 => [sd * y.armX + D[0] * tt + N[0] * o, y.pivY + D[1] * tt + N[1] * o, z];
     const tOf = (p: V3) => (p[0] - sd * y.armX) * D[0] + (p[1] - y.pivY) * D[1];
     const sec = (tt: number, a: number, b: number, o = 0, z = 0, p = 2.2): Sec => ({ c: P(tt, o, z), u: N, w: Z, a: a * k, b: b * k, p });
     // the sleeve: a full shoulder, closer down to the cuff; it bends at the elbow (its folds inside it)
-    const gems = t.watch && (t.watch.side === 'L') === L ? t.watch : null, end = wr - (gems ? 0.062 : 0.012) * k;
+    const gems = t.watch && (t.watch.side === 'L') === L ? t.watch : null, end = wr - (gems ? 0.076 : 0.02) * k;
     const arcs = cut([-0.037, -0.035, -0.028, -0.016, 0.002, 0.02, 0.055, 0.1, 0.15, 0.2, 0.235, 0.262, 0.282, 0.302, 0.33, 0.37, 0.42]).map((v) => v * k).filter((v) => v < end - 0.02 * k), A: Sec[] = arcs.map((v) => {
       const R = rowAt([[-0.037, 0.004, 0.004], [-0.035, 0.045, 0.036], [-0.028, 0.067, 0.062], [-0.016, 0.08, 0.081], [0.002, 0.089, 0.092], [0.025, 0.094, 0.098], [0.06, 0.094, 0.096], [0.11, 0.085, 0.09], [0.18, 0.077, 0.082], [0.25, 0.072, 0.076], [0.282, 0.071, 0.075], [0.32, 0.071, 0.074], [0.4, 0.065, 0.068], [0.5, 0.057, 0.06], [0.53, 0.055, 0.058]], v / k, 1), R2 = rowAt([[-0.037, 0.004], [-0.035, 0.04], [-0.028, 0.064], [-0.016, 0.08], [0.002, 0.092], [0.025, 0.098], [0.06, 0.096], [0.11, 0.09], [0.18, 0.082], [0.25, 0.076], [0.282, 0.075], [0.32, 0.074], [0.4, 0.068], [0.5, 0.06], [0.53, 0.058]], v / k, 1);
       return sec(v, R, R2, (-0.056 * (1 - ease(-0.02, 0.27, v / k))) * k);
@@ -115,31 +118,7 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
     // the white cuff, the wrist
     const cf = rgb(t.cuff), cr = re * 0.84;
     tube([sec(end - 0.014 * k, cr, cr * 1.04), sec(end + 0.013 * k, cr * 0.98, cr * 1.02), sec(end + 0.0145 * k, cr * 0.95, cr), sec(end + 0.012 * k, cr * 0.8, cr * 0.85)], m, { bone: fore, flip, rough: 0.7, color: (i) => mul(cf, i === 3 ? 0.5 : i === 0 ? 0.7 : 1) });
-    if (!far || gems) tube([sec(end - 0.01 * k, 0.042, 0.05), sec(wr - 0.03 * k, 0.039, 0.048), sec(wr + 0.012 * k, 0.037, 0.048)], m, { bone: fore, flip, rough: 0.58, color: () => mul(skin, 0.96) });
-    if (gems) {
-      const o = P(wr - 0.012 * k, 0, 0), v0: V3 = [0, 0, 1];
-      if (far) tube([sec(wr - 0.036 * k, 0.05, 0.058), sec(wr - 0.006 * k, 0.05, 0.058)], 6, { bone: fore, flip, rough: 0.15, color: () => rgb(0xb4cbe6) });
-      else diamondWatch(M, fore, { o, a: D, n: N, t: v0 }, { hn: 0.0405 * k, ht: 0.0505 * k, r: 0.0385 * k, band: 0.036 * k, thick: 0.0075 * k }, near ? NEAR : ROOM, gems.band, gems.face);
-    }
-    // the hand: the back of it broad at the knuckles, four fingers a little curled in to the palm, the thumb in front
-    const pal: Sec[] = [sec(wr + 0.002 * k, 0.034, 0.045, 0, 0, 2.3), sec(wr + 0.02 * k, 0.033, 0.052, 0, 0.002, 2.5), sec(wr + 0.05 * k, 0.031, 0.06, -0.001 * k, 0.003, 2.8), sec(wr + 0.08 * k, 0.029, 0.063, -0.002 * k, 0.003, 3), sec(wr + 0.098 * k, 0.025, 0.061, -0.004 * k, 0.003, 3), sec(wr + 0.108 * k, 0.014, 0.05, -0.006 * k, 0.003, 3)];
-    const palm = far ? [pal[0], pal[3], { ...sec(wr + 0.155 * k, 0.024, 0.054, -0.012 * k), p: 3 }, { ...sec(wr + 0.186 * k, 0.012, 0.04, -0.022 * k), p: 3 }] : near ? pal : [pal[0], pal[2], pal[4], pal[5]];
-    tube(palm, [16, 10, 6][lod], { bone: hand, flip, mix: far ? (p) => [fing, ease(wr + 0.09 * k, wr + 0.11 * k, tOf(p))] : undefined, rough: 0.58, color: (_i, _j, p) => mul(skin, 1 - 0.1 * ease(wr + 0.085 * k, wr + 0.11 * k, tOf(p))) });
-    /** a finger: joints along the arm (t, out, z), its thickness at each; round at its tip */
-    const finger = (bone: number, J: V3[], r: number, mixTo: number | null) => {
-      const S: Sec[] = [], nn = J.length - 1; J.forEach((j, i) => { const a = J[Math.max(0, i - 1)], b = J[Math.min(nn, i + 1)], d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), w = new THREE.Vector3(...(Math.abs(d.z) > 0.7 ? [0, 1, 0] : [0, 0, 1]) as V3), u = new THREE.Vector3().crossVectors(w, d).normalize(); if (u.x * sd < 0) u.negate(); w.crossVectors(d, u).normalize(); if (w.z < 0) w.negate(); const rr = r * [1.04, 1.08, 1, 0.98, 0.86, 0.5][Math.min(5, i + (nn < 5 ? 6 - J.length : 0))]; S.push({ c: j, u: [u.x, u.y, u.z], w: [w.x, w.y, w.z], a: rr * k, b: rr * k }); });
-      const e = J[nn], q = J[nn - 1]; S.push({ ...S[nn], c: [e[0] + (e[0] - q[0]) * 0.12, e[1] + (e[1] - q[1]) * 0.12, e[2] + (e[2] - q[2]) * 0.12], a: 0.0008, b: 0.0008 });
-      tube(S, near ? 9 : 6, { bone, flip, mix: mixTo === null ? undefined : (p) => [mixTo, 1 - ease(wr + 0.088 * k, wr + 0.108 * k, tOf(p))], rough: 0.58, color: (i) => mul(skin, i === 0 ? 0.82 : i >= nn - 1 ? 1.02 : 0.97) });
-    };
-    if (!far) {
-      [[0.0465, 0.9, 0.002], [0.0165, 1, 0.0015], [-0.0135, 0.95, 0], [-0.042, 0.8, -0.003]].forEach(([z, l, dz], q) => {
-        const f = (v: number, o: number, zz: number) => P(wr + v * k, o * k, (z + zz) * k), len = l as number, cu = 1 + q * 0.12;
-        const J = [f(0.088, -0.002, 0), f(0.104, -0.003, 0), f(0.104 + 0.034 * len, -0.009 * cu, dz), f(0.104 + 0.052 * len, -0.017 * cu, dz * 1.5), f(0.104 + 0.072 * len, -0.03 * cu, dz * 2), f(0.104 + 0.082 * len, -0.039 * cu, dz * 2)];
-        finger(fing, near ? J : [J[0], J[1], J[2], J[4], J[5]], q === 3 ? 0.0128 : 0.0147, hand);
-      });
-      const f = (v: number, o: number, zz: number) => P(wr + v * k, o * k, zz * k), J = [f(0.018, -0.004, 0.032), f(0.036, -0.008, 0.05), f(0.062, -0.013, 0.066), f(0.082, -0.017, 0.071), f(0.1, -0.021, 0.071), f(0.11, -0.023, 0.069)];
-      finger(thumb, near ? J : [J[0], J[1], J[2], J[3], J[5]], 0.0168, null);
-    }
+    chadHand(M, y, sd, lod, { from: end - 0.01 * k, grow: 1, skin: t.skin, watch: gems, hands: t.hands });
 
     // ---- the trouser leg, a pressed crease down the front, a satin stripe down the outside
     const th = L ? B.thighL : B.thighR, sh = L ? B.shinL : B.shinR, ft = L ? B.footL : B.footR, lx = y.legX;
@@ -158,4 +137,24 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
     const so: V3[][] = st.map(([f, w]) => { const e = (w + Math.min(0.003, w * 0.3)) * k, z = zb + f * FL + (f - 0.5) * 0.006, x = cx + sd * 0.006 * k * f; return [[x - e * 0.9, 0.0005, z], [x - e, 0.004, z], [x - e, y0, z], [x + e, y0, z], [x + e, 0.004, z], [x + e * 0.9, 0.0005, z], [x - e * 0.9, 0.0005, z]]; });
     surf(M, F, so, { bone: ft, flip: true, rough: 0.5, color: (_i, j) => mul(shoe, j === 2 || j === 3 ? 1.6 : 0.7) });
   }
+}
+
+/** his wrist and hand, the sculpted one (figure-hands.ts), and his watch over the wrist: on his own suit's shaped arm, and, a size up
+ *  (`grow`), on his other outfits' block arms. `from`: how far down the arm the skin starts; `block`: a bare forearm, a block at the elbow
+ *  that turns into the wrist; `watch`: on this wrist */
+export function chadHand(M: MeshBuild, y: Pick<BodyFit, 'H' | 'a' | 'armX' | 'pivY' | 'upper' | 'fore'>, sd: 1 | -1, lod: 0 | 1 | 2, o: { from: number; grow: number; skin: number; glove?: number | null; trim?: 'race' | 'santa'; block?: { a: number; b: number }; watch: { band: number; face: number } | null; hands: (sd: number) => number }) {
+  type Sec = { c: V3; a: number; b: number; p: number };
+  const k = (y.H / 1.88) * o.grow, L = sd === 1, fore = L ? B.foreL : B.foreR, sn = Math.sin(y.a), cs = Math.cos(y.a), D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], Z: V3 = [0, 0, 1], wr = y.upper + y.fore, skin = mul(rgb(o.glove ?? o.skin), 0.96), near = lod === 0;
+  const P = (tt: number, u: number, z: number): V3 => [sd * y.armX + D[0] * tt + N[0] * u, y.pivY + D[1] * tt + N[1] * u, z];
+  const wrist = (tt: number) => { const f = ease(wr - 0.085 * k, wr - 0.02 * k, tt); let a = between(0.034, 0.0275, f) * k, b = between(0.044, 0.0385, f) * k, p = 2.3; if (o.block) { const g = ease(wr - 0.045 * k, y.upper + 0.03 * k, tt) ** 0.8; a = between(a, o.block.a, g); b = between(b, o.block.b, g); p = between(p, 7, g); } return { a, b, p }; };
+  const from = wr - handFrom('chad', o.grow), at = (tt: number, off = 0): Sec => { const w = wrist(tt); return { c: P(tt, 0, 0), a: w.a + off, b: w.b + off, p: w.p }; };
+  const tube = (S: Sec[], m: number, c: RGB, rough: number) => surf(M, F, S.map((s) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = (j / m) * Math.PI * 2, e = 2 / s.p, x = pw(Math.cos(q), e) * s.a, z = pw(Math.sin(q), e) * s.b; return [0, 1, 2].map((d) => s.c[d] + N[d] * x + Z[d] * z) as V3; })), { bone: fore, rough, flip: L, color: () => c, wrapJ: true });
+  const mid = o.block ? (near ? [0.12, 0.25, 0.4, 0.55, 0.7, 0.85] : [0.3, 0.65]) : [0.5];
+  if (o.from < from - 0.004) tube([at(o.from), ...mid.map((v) => at(between(o.from, from, v))), at(from), at(from + 0.007, -0.0014)], [o.block ? 28 : 22, 12, o.block ? 8 : 6][lod], skin, 0.58);
+  if (o.watch) {
+    const up = wr - 0.031 * k, w = wrist(up), q = P(up, 0, 0);
+    if (lod === 2) tube([-1, 1].map((v) => ({ c: P(up + v * 0.014 * k, 0, 0), a: 0.037 * k, b: 0.048 * k, p: 2.2 })), 6, rgb(0xb4cbe6), 0.15);
+    else diamondWatch(M, fore, { o: q, a: D, n: N, t: Z }, { hn: w.a + 0.0008, ht: w.b + 0.0008, r: 0.0285 * k, band: 0.0265 * k, thick: 0.0052 * k }, near ? NEAR : ROOM, o.watch.band, o.watch.face);
+  }
+  figureHand(M, { P, N, W: Z, sd }, { id: 'chad', grow: o.grow, lod, wr, hand: L ? B.handL : B.handR, first: o.hands(sd), fore, skin: o.skin, nail: HANDS.chad.nail, glove: o.glove, trim: o.trim, bare: !!o.watch, tone: 0.96, rough: 0.56, wrist });
 }

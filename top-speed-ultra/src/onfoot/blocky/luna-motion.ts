@@ -41,6 +41,9 @@ export class LunaMotion {
   /** the first of the skirt's bones and of the hair's, in the skeleton */
   readonly skirt0: number; readonly hair0: number;
 
+  /** how far her right hand is on her hip */
+  get onHip() { return this.hip; }
+
   constructor(private sk: { bones: THREE.Bone[]; rest: THREE.Vector3[] }, private y: MotionFit) {
     const n0 = sk.bones.length; this.skirt0 = n0;
     const add = (name: string, parent: THREE.Bone, at: THREE.Vector3) => { const b = new THREE.Bone(); b.name = name; b.position.copy(at); parent.add(b); this.bones.push(b); return b; };

@@ -68,5 +68,7 @@ export function details(m:MeshBuild, l:Look, y:Layout, lod:number, armAngle:numb
     case 'santa_ana_coat': case 'muse_santa_ana_coat': santaTop(k,top.startsWith('muse'),bag,skirted); break;
     case 'high_tide_coat': case 'muse_high_tide_jacket': tideTop(k,top.startsWith('muse')); break;
   }
+  // (Chad's own hands have their gloves' trims with them: onfoot/blocky/figure-hands.ts)
+  if (l.sculpt) return;
   if (gloves === 'santa_ana_gloves') santaGloves(k); else if (gloves) raceGloves(k);
 }

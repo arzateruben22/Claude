@@ -9,6 +9,7 @@
 // clips and Lot 57's hold pose (lot57/npcs.ts) use them. At E0 these become AnimNames in people/anim.ts.
 import * as THREE from 'three';
 import type { Person } from '../../people';
+import { holds, type HandPoseName } from '../../blocky/grip';
 
 export type ClipName = 'drink' | 'eat' | 'sway' | 'two-step' | 'arm-pump' | 'cheer' | 'groan' | 'clap' | 'wipe' | 'pool-stance' | 'pool-shot' | 'dart-throw' | 'shuffle-slide' | 'party' | 'party-small' | 'shake';
 export const CLIPS: ClipName[] = ['drink', 'eat', 'sway', 'two-step', 'arm-pump', 'cheer', 'groan', 'clap'];
@@ -53,6 +54,9 @@ function arm(s: 1 | -1, side: number, fwd: number, turn: number) {
 }
 /** the forearm bent by `flex` degrees */
 const fore = (s: 1 | -1, flex: number) => qa(Math.cos(cA), -s * Math.sin(cA), 0, -flex * DEG, _fore);
+
+/** how Luna's and Chad's own fingers lie in a clip: the left hand, the right (blocky/grip.ts; nobody else has any) */
+const FINGERS: Partial<Record<ClipName, [HandPoseName | null, HandPoseName | null]>> = { cheer: ['fist', 'fist'], clap: ['open', 'open'], groan: ['lap', 'lap'], wipe: ['lap', 'lap'], 'pool-stance': ['open', 'stick'], 'pool-shot': ['open', 'stick'], 'dart-throw': [null, 'pinch'], 'shuffle-slide': [null, 'bowl'], party: ['fist', 'fist'], 'party-small': ['fist', 'fist'], 'arm-pump': [null, 'fist'], eat: [null, 'pinch'] };
 
 export class ClipLayer {
   private bones = new WeakMap<Person, Bones>();
@@ -99,7 +103,7 @@ export class ClipLayer {
     const k = c.out > 0 ? smooth(c.out / 0.3) : smooth(c.t / 0.3) * (c.dur === Infinity ? 1 : smooth((c.dur - c.t) / 0.3));
     c.near += (c.nearT - c.near) * Math.min(1, dt * 6);
     const B = this.find(p), a = p.rig.armAngle;
-    cB = B; cK = k; cA = a;
+    cB = B; cK = k; cA = a; const lie = FINGERS[c.name]; if (lie && k > 0.3) { if (lie[0]) holds(B.handL, lie[0]); if (lie[1]) holds(B.handR, lie[1]); }
     const T = c.t * c.tempo, ph = c.phase, beat = Math.PI * 2 * 2 * T + ph;      // 120 beats a minute
     const root = B.root;
     switch (c.name) {

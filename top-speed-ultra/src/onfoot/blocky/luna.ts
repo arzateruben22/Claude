@@ -24,6 +24,7 @@ import { lunaBody, LunaFit } from './luna-body';
 import { CROTCH, SKIRTS } from './luna-outfit';
 import { laced, lunaWears, TONES } from './luna-cloth';
 import { LunaMotion } from './luna-motion';
+import { handed, HandRig } from './figure-hands';
 import { signature } from '../../ultra/wardrobe/signature';
 import { lunaPage, PLAIN_UV, SHIFT } from './luna-paint';
 
@@ -45,14 +46,14 @@ function lunaRig() {
 
 /** the material: the figures' own, with her face's page as its map and the lace's tile over it (luna-paint.ts KIND says which is where) */
 export function lunaMaterial() {
-  const m = lodMaterial(); m.map = lunaPage(TONES.skin); m.name = 'blocky'; return laced(m);
+  const m = lodMaterial(); m.map = lunaPage(TONES.skin); m.name = 'blocky'; return handed(laced(m), 0.8);
 }
 
 /** one level of detail: the mesh, with every point's bones */
-export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion, wears: Look | null = null, preview = false) {
+export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion, hands: HandRig, wears: Look | null = null, preview = false) {
   const M = new MeshBuild(PLAIN_UV), f = { base: FIT.chinY, u: PX }, h0 = mo.hair0;
   const h = lunaHead(M, f, lod, { head: B.head, chest: B.chest, front: [h0, h0 + 1], back: [h0 + 2, h0 + 3, h0 + 4] }, { ...HAIR, skin: TONES.skin });
-  const b = lunaBody(M, FIT, lod, TONES, wears), end = M.verts, effect = wears ? signature(M, wears, LAYOUT, preview, lod) : undefined, g = M.build(), si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
+  const b = lunaBody(M, FIT, lod, TONES, hands.first, wears), end = M.verts, effect = wears ? signature(M, wears, LAYOUT, preview, lod) : undefined, g = M.build(), si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
   // (which way her hair runs, a point: luna.ts's band of light follows it)
   const run = new Int8Array(g.attributes.position.count * 4); for (const [v, t, bow] of h.tangents) { for (let d = 0; d < 3; d++) run[v * 4 + d] = Math.round(t[d] * 127); run[v * 4 + 3] = Math.round(bow * 127); } g.setAttribute('aStrand', new THREE.BufferAttribute(run, 4, true));
   const bind = (v: number, L: [number, number][]) => { const s = L.reduce((a, e) => a + e[1], 0); for (let k = 0; k < 4; k++) { si.setComponent(v, k, L[k]?.[0] ?? 0); sw.setComponent(v, k, L[k] ? L[k][1] / s : 0); } };
@@ -77,7 +78,8 @@ export function buildLuna(o: PersonOptions): Person {
   const t0 = performance.now(), rig = lunaRig(), sk = makeSkeleton(rig), group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`; group.userData.blocky = 'luna'; group.add(sk.root);
   const J = rig.joints, mo = new LunaMotion(sk, { belt: FIT.belt, hem: FIT.hem, hips: J[B.hips], chest: J[B.chest], chin: FIT.chinY, u: PX, thighL: J[B.thighL], shinL: J[B.shinL], armR: J[B.armR], bare: !!o.wardrobe && !!lunaWears(o.wardrobe)?.pieces?.bottom && SKIRTS[lunaWears(o.wardrobe)!.pieces!.bottom!] === undefined });
-  const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones]);
+  const hands = new HandRig('luna', sk.bones, J, FIT.a, sk.bones.length + mo.bones.length);
+  const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones, ...hands.bones]);
   group.updateMatrixWorld(true); skeleton.calculateInverses();
   const wears = lunaWears(o.wardrobe), preview = !!o.wardrobePreview, effects: ReturnType<typeof signature>[] = [];
   let lapped = 0; const unseen = [0, 0, 0];
@@ -85,7 +87,7 @@ export function buildLuna(o: PersonOptions): Person {
   const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array | Int16Array, Float32Array | Int16Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
   const buildLod = (n: 0 | 1 | 2) => {
-    const t1 = performance.now(), { g, face, uv, lids, effect } = lunaMesh(n, mo, wears, preview), mat = lunaMaterial(); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
+    const t1 = performance.now(), { g, face, uv, lids, effect } = lunaMesh(n, mo, hands, wears, preview), mat = lunaMaterial(); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
     const m = new THREE.SkinnedMesh(g, mat); m.name = 'lod' + n; m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true; m.userData.faceDecal = face.length;
     const G = new THREE.Group(); G.name = 'blocky-lod' + n; G.add(m); group.add(G);
     m.bind(skeleton, new THREE.Matrix4()); faces[n] = { mesh: m, verts: face, base: uv.filter((_, i) => i % 2 === 0), lid: { from: lids.from * 3, at: (['position', 'normal'] as const).map((k, i) => [k, (g.attributes[k].array as Float32Array | Int16Array).slice(lids.from * 3, lids.from * 3 + lids.pos.length), i ? Int16Array.from(lids.nrm, (v) => Math.round(clamp(v, -1, 1) * 32767)) : new Float32Array(lids.pos)]) } };
@@ -126,7 +128,7 @@ export function buildLuna(o: PersonOptions): Person {
       mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       // (a level of detail nobody has seen for ten seconds leaves the graphics memory; it goes back by itself if it is drawn again)
       for (let i = 0; i < 3; i++) { unseen[i] = i === lod ? 0 : unseen[i] + dt; if (i !== lod && faces[i] && unseen[i] > 10 && unseen[i] < 1e6) { faces[i]!.mesh.geometry.dispose(); unseen[i] = 1e6; } }
-      mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); mo.step(dt, anim.seated, lapped * lapped * (3 - 2 * lapped)); face(dt);
+      mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); const lie = lapped * lapped * (3 - 2 * lapped); mo.step(dt, anim.seated, lie); hands.pose('L', lie > 0.5 ? 'lap' : 'rest'); hands.pose('R', lie > 0.5 ? 'lap' : mo.onHip > 0.35 ? 'hip' : 'rest'); hands.update(dt); face(dt);
     },
     signature(visible, elapsedMs) { effects.forEach((e, n) => { const g = faces[n]?.mesh.geometry; if (!g || !e) return; g.setDrawRange(0, visible ? Infinity : e.start); if (elapsedMs !== undefined && n === lod) e.reveal(g, elapsedMs); }); },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },
