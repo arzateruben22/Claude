@@ -25,6 +25,8 @@ const PHONES = {
   '6.5': { css: [414, 896], px: [1242, 2688], insets: { portrait: { top: 44, right: 0, bottom: 34, left: 0 }, landscape: { top: 0, right: 44, bottom: 21, left: 44 } } },
 };
 const ULTRA = { quality: 'ultra', style: 'standard', qualityChosen: true, look: 'hd' };
+// Ultra is a paid add-on (2026-12-21), so every picture taken in it says so (App Store 2.3.2), low in the middle, clear of the controls
+const ULTRA_NOTE = 'Ultra graphics sold separately';
 const base = { v: 6, adaptive: false, weather: 'clear', graphicsCheck: 'done', ...ULTRA };
 
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -97,12 +99,13 @@ for (const size of SIZES) for (const orient of ORIENT) {
       await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen'), null, { timeout: 900000 });
       await frames(page, 3);
       await sc.run(page);
+      const noted = settings.quality === 'ultra' && await page.evaluate((t) => { const p = document.createElement('p'); p.id = 'ultra-note'; p.textContent = t; p.style.cssText = 'position:fixed;z-index:2147483647;left:50%;bottom:5px;transform:translateX(-50%);margin:0;padding:3px 11px;border-radius:99px;white-space:nowrap;font:600 12px/1.4 system-ui,sans-serif;color:#fff;background:rgba(5,8,16,.82);pointer-events:none'; document.body.append(p); return t; }, ULTRA_NOTE);
       await page.screenshot({ path: file });
       const [w, h] = pngSize(file);
       const ok = w === want[0] && h === want[1] && !errors.length;
       if (!ok) failed++;
       const sha256 = createHash('sha256').update(readFileSync(file)).digest('hex');
-      manifest.push({ file: path.relative(OUT, file), size, orient, scene: name, width: w, height: h, want, ok, errors: errors.slice(0, 3), settings, sha256, secs: Math.round((Date.now() - t0) / 1000) });
+      manifest.push({ file: path.relative(OUT, file), size, orient, scene: name, width: w, height: h, want, ok, note: noted || null, errors: errors.slice(0, 3), settings, sha256, secs: Math.round((Date.now() - t0) / 1000) });
       console.log(`${ok ? 'OK  ' : 'FAIL'} ${path.relative(OUT, file)} ${w} x ${h} (want ${want.join(' x ')}) ${Math.round((Date.now() - t0) / 1000)} s${errors.length ? ' errors: ' + errors.slice(0, 2).join(' | ') : ''}`);
     } catch (e) {
       failed++; manifest.push({ file: path.relative(OUT, file), size, orient, scene: name, ok: false, error: String(e).slice(0, 300) });

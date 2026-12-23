@@ -33,10 +33,10 @@ for (const on of [false, true]) {
   let t = text(x.picker({}, 'luna'));
   for (const w of [/26 · 170 cm Locked/, /1\.8% on your next case/, /675 gems, or 225 Style Credits/, /Luna is locked/, /Ways to get her/]) assert.match(t, w);
   t = text(x.rewards('luna')); for (const w of [/1\.8% on your next case/, /Get directly · 675 gems · ≈\$6\.75/, /Redeem · 225 Style Credits/, /never her alone/]) assert.match(t, w);
-  t = text(x.rewards('')); assert.match(t, /Prism lighting 1\.8% Prism Street 1\.8% Santa Ana 1\.8% Tempesta 1\.8% Luna 1\.8%/); assert.match(t, /0 of 14 collected/);
+  t = text(x.rewards('')); assert.match(t, /Prism lighting 1\.8% Prism Street 1\.8% Santa Ana 1\.8% Tempesta 1\.8% Luna 1\.8%/); assert.match(t, /0 of 15 collected/);
   x = await load({ cases: [boxed(OLD)] });
   assert.match(text(x.picker({}, 'luna')), /it was issued before she joined/);
-  t = text(x.rewards('')); assert.match(t, /Prism lighting 2\.25% Prism Street 2\.25% Santa Ana 2\.25% Tempesta 2\.25%/); assert.match(t, /can’t bring Luna: it was issued before she joined/); assert.match(t, /a new case[\s\S]*Prism lighting 1\.8% Prism Street 1\.8% Santa Ana 1\.8% Tempesta 1\.8% Luna 1\.8%/);
+  t = text(x.rewards('')); assert.match(t, /Prism lighting 2\.25% Prism Street 2\.25% Santa Ana 2\.25% Tempesta 2\.25%/); assert.match(t, /can’t bring Rooftop Key or Luna: it was issued before they joined/); assert.match(t, /a new case[\s\S]*Prism lighting 1\.8% Prism Street 1\.8% Santa Ana 1\.8% Tempesta 1\.8% Luna 1\.8%/);
   x = await load({ cases: [boxed([...OLD, 'luna'])], tempestaMisses: 3 }); assert.match(text(x.picker({}, 'luna')), /it is the guaranteed Tempesta/);
   x = await load({ owned: ['luna'] });
   assert.match(text(x.picker({}, 'luna')), /Yours for good[\s\S]*Drive as Luna/); assert.match(text(x.picker({ character: 'luna' })), /Luna is driving/);

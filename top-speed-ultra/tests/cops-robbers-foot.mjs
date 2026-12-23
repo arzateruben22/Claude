@@ -62,6 +62,7 @@ try {
   const first = await page.evaluate(async () => { const o = window.__onfoot, f = o.frames; while (o.frames < f + 8) await new Promise(requestAnimationFrame); const c = o.chase(), y = o.yourCar().stall; return { ...c, visible: getComputedStyle(document.querySelector('#viewBtn')).display, act: o.actions(), car: Math.hypot(c.x - y.x, c.z - y.z) }; });
   check(first.visible === 'none' && first.worn > 0.5, `the mitt is up (${first.worn.toFixed(2)}), no view switch`);
   check(await page.evaluate(() => window.__onfoot.fanGate('', false)) === false, 'Chad\'s Fan Club is off while the round is on');
+  check(await page.evaluate(() => { const s = window.__onfoot.schefller(); return s.barred && !s.built; }), 'The Schefller\'s doors stay shut while the round is on, and nothing is built behind them');
   await page.evaluate(() => { const o = window.__onfoot, c = o.chase(), p = o.pos(); o.look(Math.atan2(c.x - p.x, c.z - p.z) * 180 / Math.PI, -4); });
   await shot('foot-out');
 
@@ -170,6 +171,7 @@ try {
   });
   await page.evaluate(async () => { const o = window.__onfoot, f = o.frames; while (o.frames < f + 2) await new Promise(requestAnimationFrame); });
   check(await page.evaluate(() => window.__onfoot.fanGate('', false)) === true, 'and it is back when the round is over');
+  check(await page.evaluate(() => { const o = window.__onfoot; o.sim(1 / 30); return o.schefller().barred; }) === false, 'and The Schefller is open again');
   check(end.ok && end.result?.win && /You win/.test(end.card) && end.key === 'none', `the end on foot: ${end.card}`);
   await shot('foot-result', 1);
   const after = await page.evaluate(async () => {

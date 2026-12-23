@@ -1901,6 +1901,9 @@ Decided:
 
 Brief: `owner-refs/briefs/founder-200-2026-12-21.md`.
 
+**Changed ~8:47 PM PT: 333, not 200.** The owner: "Well also make it 333 instead of 200". Numbered 1 to 333, "042 / 333", the
+334th refused. The prices stay. Every "200" above that counts Founder Editions now means 333.
+
 ## 2026-12-21 ~4:52 PM PT: v95 goes live when it passes
 
 > push v95 live once it passes
@@ -2182,6 +2185,20 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
   to build them. Approved 2:40 PM PT (below). Designs: `control/onfoot/outfit-designs-2026-12-22/` on `claude/v98-2026-12-22`. The six
   remade sets were shown at 2:16 PM and are in v98 unless the owner objects.
 
+- **2026-12-22, ~2:30 PM PT: Muse is for the women only.** Owner: "Make muse only selectable with girl characters". The Muse fit is offered on Jessica,
+  Kate, Leila and Chadaline (hidden, not in the picker), never on Jordy, Danny, Tyrone or Chad, who wear Classic. A Muse already saved on one of the men becomes Classic; he keeps the
+  outfit. The same rule holds for any new outfit with a Muse fit.
+## 2026-12-21 ~7:10 PM PT: opening doors, three small calls made for the owner (say so to change any)
+
+From the review of the get-out animation ("make sure the animations when getting out the car and parking is super smooth and
+butterfly doors work accordingly"):
+
+- **Which cars have butterfly doors:** the Rovente, the OC Hypercar (its document gave it no opening doors, but getting out needs one
+  and it is the flagship), the OC Vespera body, and any car wearing the Ultra "Butterfly doors" kit. Every other car has an
+  ordinary door.
+- **The kit works on every car,** because the player chose to put it on.
+- **Getting out takes up to 1.8 seconds** with a butterfly door (0.9 s for the door to rise); an ordinary door is quicker.
+
 - 2026-12-22 2:40 PM PT: the owner: "Yes and merge everything from every chat and tell me what's left". Yes = build Orange Grove, Pier Club, Santa Ana and
   High Tide into the Wardrobe and the cases. Merge = every chat's finished, tested work goes into v98; unfinished work is listed, not forced in.
 
@@ -2225,6 +2242,20 @@ asking again. ChatGPT's Vega & Vinnie's lot and the Studio house share that bran
 ## Send the link when v99 is up (2026-12-22, 6:05 PM PT)
 
 Owner's words: "send me the live link once it's up". Also, as the neon chat reports it, the owner looked at the neon pictures there and said "Yes looks good".
+
+
+## v99 went live under the standing go (2026-12-22, 7:47 PM PT)
+
+"push the next update live once it passes": it passed, both links updated, link sent as asked.
+
+
+## v100, the streets, went live under the standing go (2026-12-22, 8:30 PM PT)
+
+"push the streets live once they pass" and "send me the live link once it's up": live on both links, link sent, the known misses told.
+
+## Neon Anaheim comes first (2026-12-22, 10:15 PM PT)
+
+The owner: "Prioritize neon Anaheim". Pass 4 starts at once on the free chats; work already near done carries on.
 
 ## Open (the owner decides)
 - The 1,200 membership price.

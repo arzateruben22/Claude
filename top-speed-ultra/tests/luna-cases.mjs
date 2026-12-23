@@ -18,7 +18,7 @@ const ON = LUNA.on, L = LUNA.item, only = (on) => ({ skip: ON !== on && `switch 
 const US = { now: R.SEASON_START, age: 18, country: 'US', sandbox: true, garage: true, wardrobe: true };
 // V98: the cases before the four new outfits; OLD: with them (v99), without her
 const V98 = { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic: ['prism_garage_lighting', 'prism_street_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set'] };
-const OLD = { common: [...V98.common, 'orange_grove_tee'], rare: [...V98.rare, 'pier_club_jacket'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta'], ultra: [...V98.ultra, 'high_tide_set'] };
+const OLD = { common: [...V98.common, 'orange_grove_tee'], rare: [...V98.rare, 'pier_club_jacket', 'rooftop_key'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta'], ultra: [...V98.ultra, 'high_tide_set'] };
 const NEW = { ...OLD, epic: [...OLD.epic, 'luna'] };
 const boxes = (pool, n = 1) => Array.from({ length: n }, (_, i) => ({ id: 'box/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(pool) }));
 const start = (x) => ({ ...fresh(US.now), ...x });
@@ -128,7 +128,7 @@ test('on: old saves, waiting cases and an unfinished quote', only(true), () => {
   assert.deepEqual(newerItems(s), [L]);
   // one from before the four new outfits too: its own 3%, and everything that joined since
   const older = rich({ cases: boxes(V98) }); assert.deepEqual([chance(older, L), chance(older, TEMPESTA.item), chanceNew(older, TEMPESTA.item)], [0, 300, 180]);
-  assert.deepEqual(newerItems(older), ['orange_grove_tee', 'pier_club_jacket', 'santa_ana_set', L, 'high_tide_set']);
+  assert.deepEqual(newerItems(older), ['orange_grove_tee', 'pier_club_jacket', 'rooftop_key', 'santa_ana_set', L, 'high_tide_set']);
   assert.deepEqual(newerItems(rich({ cases: boxes(NEW) })), []);
   assert.deepEqual(newerItems(rich({ owned: [L], cases: boxes(OLD) })), []);
   // a quote taken before the update, confirmed after it, at the same revision

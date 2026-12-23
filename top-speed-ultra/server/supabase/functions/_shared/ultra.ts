@@ -2,6 +2,7 @@
 // attestation, dates, provider outcomes or account IDs. Use the same pure rules
 // as the offline sandbox, with all test randomness and unsigned payments off.
 import { cors, env, json, rest, userFrom } from './store.ts';
+import { isAppleCar, settleApple, type CarAnswer } from './cars.ts';
 import { deleteAccount } from './deletion.ts';
 import { SETTINGS_V } from './settings-version.ts';
 import {
@@ -10,7 +11,8 @@ import {
 } from './rules.ts';
 
 type Policy = {age_band:number;country:string;disabled:NonNullable<Context['off']>};
-type Verified = {review?:'price';id:string;originalId:string;product:string;purchaseAt:number;expiresAt?:number;revoked:boolean};
+type Verified = {review?:'price';id:string;originalId:string;product:string;purchaseAt:number;expiresAt?:number;revoked:boolean;
+  car?:{cents:number;currency:string;test:boolean}};
 type HoldReason='price'|'subscription'|'approval'|'delivery';
 type WithHolds=Ledger & {held?:{id:string;product:string;at:number;status:'review';reason:HoldReason}[]};
 type Verify = (signed:string,user:string)=>Promise<Verified>;
@@ -34,12 +36,12 @@ function validRevision(revision:unknown):revision is number{
 function validateAction(a?:Action):asserts a is Action{
   check(a && typeof a.id==='string' && /^[a-zA-Z0-9.:_-]{1,160}$/.test(a.id) && validRevision(a.revision));
   // Server-controlled prefixes like apple/ and refund/ cannot collide with caller keys.
-  check(['event','payment','cases','open','dismiss','signIn','pin','buy','redeem','bundle','equip'].includes(a.type));
+  check(['event','payment','cases','open','dismiss','signIn','pin','buy','redeem','bundle','cash','equip'].includes(a.type));
   for(const [key,value] of Object.entries(a)){
     check(['type','id','revision','product','count','item','slot','event'].includes(key));
     if(key!=='revision' && key!=='count')check(typeof value==='string' && value.length<=160);
   }
-  if(['pin','buy','redeem','bundle','equip'].includes(a.type))check('item' in a && typeof a.item==='string');
+  if(['pin','buy','redeem','bundle','cash','equip'].includes(a.type))check('item' in a && typeof a.item==='string');
   if(a.type==='event')check(typeof a.event==='string');
 }
 function validSave(data:unknown){
@@ -168,8 +170,15 @@ function hold(a:Account,tx:Verified,reason:HoldReason):WithHolds{
 
 // Only callers with an Apple-verified, account-bound sandbox transaction may
 // enter here. The provider ID is the durable idempotency key, never a JWS.
-export async function grantApple(user:string,tx:Verified,approval?:string){
+export async function grantApple(user:string,tx:Verified,approval?:string):Promise<ReturnType<typeof response>|{car:CarAnswer}>{
   check(UUID.test(user) && (approval===undefined || typeof approval==='string' && UUID.test(approval)));
+  // The numbered OC Hypercar belongs to the store's ledger, not the wallet: its own number, holds and refunds.
+  if(isAppleCar(tx.product)){
+    check(typeof tx.id==='string' && /^\d{1,80}$/.test(tx.id) && typeof tx.revoked==='boolean' && tx.car);
+    const car=await settleApple(user,{id:tx.id,product:tx.product,revoked:tx.revoked,...tx.car});
+    check(car,409,'This purchase belongs to another account.');
+    return {car};
+  }
   check(typeof tx.id==='string' && /^\d{1,80}$/.test(tx.id) && typeof tx.originalId==='string' &&
     /^\d{1,80}$/.test(tx.originalId) && PRODUCTS.some(p=>p.id===tx.product) && typeof tx.revoked==='boolean');
   const id='apple/'+tx.id;

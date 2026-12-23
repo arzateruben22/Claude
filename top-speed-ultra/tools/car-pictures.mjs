@@ -20,7 +20,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), DIR = path.join(ROOT, 'src', 'ui', 'assets', 'cars');
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
 const only = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '').split(',').filter(Boolean), check = process.argv.includes('--check');
-const QUALITY = 0.9, SAME = 0.00005;   // (WebP at 0.9: as sharp as the live car once a phone scales it to a card, about 50 KB)
+// WebP at 0.87, about 50 KB. A phone's card is a little narrower than the picture, and scaling it there takes the finest detail
+// (to 0.55 of the live car's on a 393-point phone, 2026-12-22), so the picture is made that much crisper first: AMOUNT of
+// what a blur of SIGMA pixels takes from its brightness is added back.
+const QUALITY = 0.87, AMOUNT = 1.65, SIGMA = 0.6, SAME = 0.00005;
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run \`npm run build\` first.`); process.exit(2); }
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -34,13 +37,18 @@ try {
   let total = 0, wrote = 0;
   for (const id of ids) {
     const file = path.join(DIR, `${id}.webp`), was = existsSync(file) ? readFileSync(file) : null;
-    const r = await page.evaluate(async ([id, was, q]) => {
-      const cv = await window.__game.drawShipped(id), w = cv.width, h = cv.height, now = cv.getContext('2d').getImageData(0, 0, w, h).data;
+    const r = await page.evaluate(async ([id, was, q, amount, sigma]) => {
+      const cv = await window.__game.drawShipped(id), w = cv.width, h = cv.height;
       const read = async (src) => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(i, 0, 0, w, h); return i.naturalWidth === w ? c.getContext('2d').getImageData(0, 0, w, h).data : null; };
       const off = (d) => { if (!d) return 1; let s = 0; for (let i = 0; i < d.length; i += 4) s += Math.abs(d[i] - now[i]) + Math.abs(d[i + 1] - now[i + 1]) + Math.abs(d[i + 2] - now[i + 2]); return s / (w * h * 3 * 255); };
+      const g = cv.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, w, h), d = im.data, L = new Float32Array(w * h), T = new Float32Array(w * h), k = [-2, -1, 0, 1, 2].map((i) => Math.exp(-i * i / (2 * sigma * sigma))), n = k.reduce((a, b) => a + b), at = (v, m) => Math.max(0, Math.min(m - 1, v));
+      for (let i = 0; i < L.length; i++) L[i] = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = -2; i < 3; i++) s += k[i + 2] * L[y * w + at(x + i, w)]; T[y * w + x] = s / n; }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = -2; i < 3; i++) s += k[i + 2] * T[at(y + i, h) * w + x]; const p = y * w + x, v = amount * (L[p] - s / n); for (let c = 0; c < 3; c++) d[p * 4 + c] += v; }
+      g.putImageData(im, 0, 0); const now = d;   // (what a picture is held against: the car as drawn now, made crisper)
       const url = cv.toDataURL('image/webp', q);
       return { url, off: was ? off(await read(`data:image/webp;base64,${was}`)) : 1, own: off(await read(url)) };
-    }, [id, was?.toString('base64') ?? null, QUALITY]);
+    }, [id, was?.toString('base64') ?? null, QUALITY, AMOUNT, SIGMA]);
     const webp = Buffer.from(r.url.split(',')[1], 'base64'), keep = was && (check || r.off < r.own + SAME);
     if (!keep) { writeFileSync(file, webp); wrote++; }
     const size = (keep ? was : webp).length; total += size;

@@ -14,7 +14,7 @@ import type { Person } from '../people/person';
 export { atlasSpecs } from './person';
 export { lunaReady } from './luna-paint';
 export { LOOKS } from './spec';
-export { facesReady } from './faces';
+export { facesReady, keepFaces } from './faces';
 
 export const BLOCKY = true;
 

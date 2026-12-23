@@ -3,6 +3,7 @@
 // later versions can migrate it. Nothing leaves the device.
 
 import { homeById, garageSlots } from './homes';
+import { onOwed, settle } from './owed';
 
 export const PROFILE_VERSION = 1;
 const KEY = 'tsu.profile';
@@ -25,7 +26,8 @@ export interface Profile {
   freeways: string[];                // carriageways driven, e.g. 'CA-55 North'
   vehicles: string[];
   car: string;                       // the one you drive
-  homes: string[];                   // homes owned (homes.ts), bought with credits
+  homes: string[];                   // the free Studio plus homes bought with credits
+  studioGranted?: true;              // the grant and any refund were saved together
   home: string;                      // the one you live in ('' for none yet)
   story: { done: string[]; read: string[] };   // story.ts: jobs done and messages read
   achievements: string[];
@@ -33,6 +35,8 @@ export interface Profile {
   /** (2026-12-21) pictures fans took of Chad on foot ("Fan Club", src/onfoot/engine/fan-club-view.ts): a number only,
    *  for a later Driver page line; it changes nothing else. The walking pages add to it in storage directly. */
   fanPhotos?: number;
+  /** (2026-12-22) cash paid for each Rooftop Key purchase, by its receipt (owed.ts): what this copy of the save has paid */
+  keyPaid?: Record<string, number>;
 }
 
 export const AVATARS = [
@@ -60,7 +64,7 @@ export function levelOf(xp: number) { let l = 1; while (xpFor(l + 1) <= xp) l++;
 
 function fresh(): Profile {
   return { v: PROFILE_VERSION, username: 'Driver', avatar: 0, xp: 0, credits: 0, timeDriven: 0, distance: 0, topSpeed: 0, bestStreak: 0,
-    nearMisses: 0, cleanPasses: 0, collisions: 0, interchanges: 0, runs: 0, freeways: [], vehicles: ['rossini-gt'], car: 'rossini-gt', homes: [], home: '', story: { done: [], read: [] }, achievements: [], created: Date.now() };
+    nearMisses: 0, cleanPasses: 0, collisions: 0, interchanges: 0, runs: 0, freeways: [], vehicles: ['rossini-gt'], car: 'rossini-gt', homes: ['orangewood'], home: 'orangewood', studioGranted: true, story: { done: [], read: [] }, achievements: [], created: Date.now() };
 }
 
 // older saves come in through here, one version at a time
@@ -78,18 +82,30 @@ function migrate(raw: Record<string, unknown>): Profile {
   if (!Array.isArray(p.vehicles) || !p.vehicles.length) p.vehicles = ['rossini-gt'];
   if (typeof p.car !== 'string' || !p.vehicles.includes(p.car)) p.car = p.vehicles[0];
   if (!Array.isArray(p.achievements)) p.achievements = [];
-  // homes arrived after v1 shipped: a save without them simply owns none (no version bump needed, the field defaults)
-  p.homes = Array.isArray(p.homes) ? p.homes.filter((h): h is string => typeof h === 'string' && !!homeById(h)) : [];
+  // Read the original inventory before applying free defaults. The marker
+  // lives in the same profile as cash and follows account save/restore.
+  p.homes = Array.isArray(raw.homes) ? raw.homes.filter((h): h is string => typeof h === 'string' && !!homeById(h)) : [];
+  if (p.homes.includes('orangewood')) {
+    if (raw.studioGranted !== true) p.credits += 8000;
+  } else p.homes.push('orangewood');
+  p.studioGranted = true;
   if (typeof p.home !== 'string' || !p.homes.includes(p.home)) p.home = p.homes[0] ?? '';
   const st = (p.story ?? {}) as { done?: unknown; read?: unknown }, strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   p.story = { done: strs(st.done), read: strs(st.read) };
+  if (p.keyPaid !== undefined) p.keyPaid = Object.fromEntries(Object.entries(p.keyPaid && typeof p.keyPaid === 'object' ? p.keyPaid : {}).filter(([, n]) => typeof n === 'number' && isFinite(n)));
   p.username = String(p.username || 'Driver').slice(0, 20);
   p.avatar = Math.max(0, Math.min(AVATARS.length - 1, Number(p.avatar) || 0));
   return p;
 }
 
 export function loadProfile(): Profile {
-  try { const raw = localStorage.getItem(KEY); return raw ? migrate(JSON.parse(raw)) : fresh(); } catch { return fresh(); }
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return fresh();
+    const data = JSON.parse(raw), profile = migrate(data);
+    if (data.studioGranted !== true) saveProfile(profile);
+    return profile;
+  } catch { return fresh(); }
 }
 export function saveProfile(p: Profile) {
   try {
@@ -104,7 +120,7 @@ export interface Earned { xp: number; credits: number; levelUp: number | null; u
 export class ProfileBook {
   p: Profile;
   private dirty = 0;
-  constructor() { this.p = loadProfile(); }
+  constructor() { this.p = loadProfile(); const pay = () => { if (settle(this.p)) this.save(); }; pay(); onOwed(pay); }   // (owed.ts: the Rooftop Key's cash)
   get level() { return levelOf(this.p.xp); }
 
   // call often with small amounts; returns what changed worth telling you about. paid: the part of the distance
@@ -185,7 +201,7 @@ export class ProfileBook {
   // Hypercar by Founders' Road or the store. Kept so older callers get a plain answer.
   buy(id: string): string | null {
     if (this.p.vehicles.includes(id)) return 'Already in your garage';
-    return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road or the Founder Edition'
+    return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road, free by driving, or from the Store'
       : id === 'rossini-corsa' ? 'The Tempesta comes only from After Hours Cases, free by case 4 through play: never by cash'
       : 'Cars open by miles driven now, not by cash';
   }
@@ -198,7 +214,7 @@ export class ProfileBook {
   buyHome(id: string): string | null {
     const h = homeById(id), p = this.p;
     if (!h) return 'No such home';
-    if (p.homes.includes(id)) return 'Already yours';
+    if (id === 'orangewood' || p.homes.includes(id)) return 'Already yours';
     if (this.level < h.level) return `Opens at level ${h.level}`;
     if (p.credits < h.price) return `${Math.ceil(h.price - p.credits).toLocaleString()} more credits needed`;
     p.credits -= h.price; p.homes.push(id); if (!p.home) p.home = id; this.save();
@@ -209,6 +225,7 @@ export class ProfileBook {
   sellHome(id: string): string | null {
     const h = homeById(id), p = this.p;
     if (!h || !p.homes.includes(id)) return 'Not yours';
+    if (id === 'orangewood') return 'The Studio is always yours';
     const left = p.homes.filter((x) => x !== id);
     p.homes = left; p.credits += Math.round(h.price * 0.6);
     if (p.home === id) p.home = left[0] ?? '';
@@ -222,6 +239,6 @@ export class ProfileBook {
   rename(name: string) { this.p.username = name.trim().slice(0, 20) || 'Driver'; this.save(); }
   setAvatar(i: number) { this.p.avatar = Math.max(0, Math.min(AVATARS.length - 1, i)); this.save(); }
   endRun() { this.p.runs++; this.save(); }
-  save() { this.dirty = 0; saveProfile(this.p); }
-  reset() { this.p = fresh(); this.save(); }
+  save() { this.dirty = 0; settle(this.p); saveProfile(this.p); }
+  reset() { const { keyPaid } = this.p; this.p = fresh(); if (keyPaid) this.p.keyPaid = keyPaid; this.save(); }
 }

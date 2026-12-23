@@ -25,9 +25,13 @@
 import * as THREE from 'three';
 import { buildPerson, Person, PersonOptions, LOD_RANGES } from '../people';
 import type { Garment } from '../people';
-import { crowdPerson, staffPerson as castStaff, castOf } from '../cast';
+import { castOf } from '../cast';
+import { guestPerson, guestOf, seededGuest, staffGuest } from '../guests/guest';
+import { castGuest, type Near } from '../guests/wardrobe';
+import { LOT_NAMES } from '../guests/names';
+import { hash32 } from '../engine/sim/rng';
 import { Items, ItemId } from './items';
-import { Exchange, OPENERS, FOLLOWUPS, WRAPS, LATER, HELLO, NAMES, pick, fill } from './talk';
+import { Exchange, OPENERS, FOLLOWUPS, WRAPS, LATER, HELLO, pick, fill } from './talk';
 import { rand, P2 } from './geom';
 import type { Seat, SeatKind } from './venue';
 import { PeopleView, Rep, Tier, ViewNpc } from './crowdview';
@@ -81,10 +85,13 @@ export interface Npc extends ViewNpc {
    *  too, so her group, the greeting and the visits leave her be); undefined otherwise */
   fan?: 'walk' | 'stand';
 }
+const FAN_VISIT = 4;
 /** a party of guests: when they're here and how long they stay */
-export interface Party { size: number; state: 'away' | 'in' | 'here' | 'out'; stay: number; from: 'lot' | 'street'; order: number; out: number }
+export interface Party { roster: Npc[]; size: number; state: 'away' | 'in' | 'here' | 'out'; stay: number; from: 'lot' | 'street'; order: number; out: number }
 export interface Group {
   id: number; label: string; cx: number; cz: number; r: number; table: boolean;
+  /** The current conversation. The whole party, including a guest out dancing,
+   *  still shares its arrival, departure, head count and places at the table. */
   members: Npc[];
   /** each member's angle round the centre now (radians, atan2(dx, dz)) and where they stand when you're not there */
   home: number[];
@@ -101,7 +108,7 @@ export interface Group {
   /** everyone's in place (their own talk runs only then) */
   ready: boolean;
   party: Party;
-  /** (2026-12-16) their own talk paused: 1 while a greeting to you runs, 2 while the party guest crashes it */
+  /** (2026-12-16) their own talk paused: 1 while a greeting to you runs, 2 while the party guest crashes it, 4 during fan photos */
   hush: number;
 }
 /** the short conversation you're in (talk.ts) */
@@ -160,63 +167,10 @@ const ROSTER: PartyDef[] = [
   { label: 'at table 9 in the yard', cx: -12, cz: -5, r: 1.2, table: true, n: 2, holds: ['horchata', null], from: 'lot', order: 10, sit: 'bench', at: 'table 9' },
 ];
 
-const TOPS = new Set<Garment['kind']>(['dress', 'tee', 'fitted', 'tank', 'shirt', 'blouse', 'polo', 'henley']);
-const OUTER = new Set<Garment['kind']>(['jacket', 'leather', 'blazer', 'cardigan', 'bomber', 'overshirt', 'workJacket']);
-/** colours a top swaps to when it would read as bare skin (ours, from the builder's night palette) */
-const TOP_SWAP = [0x1d2a44, 0x2f4a3a, 0x3a2f4f, 0x0f3550, 0x7a1d24, 0x161616];
-/** a tan, beige or brown in the range of skin tones (sRGB hue 12 to 50 degrees, some saturation, not near black or white) */
-function skinLike(hex: number) {
-  const r = ((hex >> 16) & 255) / 255, g = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255;
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-  if (d < 1e-6) return false;
-  const s = d / (1 - Math.abs(2 * l - 1));
-  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h *= 60; if (h < 0) h += 360;
-  return h >= 12 && h <= 50 && s >= 0.15 && s <= 0.8 && l >= 0.2 && l <= 0.85;
-}
-/**
- * The regulars' clothes at patio distance. The people builder's LOD 1 shells (what everyone here is drawn with on Low
- * and High) cut an open neckline (v, scoop, square) and a sleeveless armhole with a ragged edge that shows the skin in
- * patches, so a dress reads as torn; and a tan or beige top reads as bare skin under the warm string lights. Rendered
- * side by side at LOD 1, a crew neck with half sleeves came out clean on a slim and a heavy build. Until those shells
- * close up (a change for the people builder's own session), the regulars' tops and dresses take a crew neck (shirts
- * and polos keep their collars), sleeves to at least the mid upper arm, and a colour that isn't skin; nobody wears
- * heels on the lawn. The builder's own files are unchanged.
- */
-export function patioOutfit(o: PersonOptions, lawn: boolean, seed: number): PersonOptions {
-  const outfit = o.outfit.map((gm): Garment => {
-    if (lawn && gm.kind === 'heels') return { ...gm, kind: 'flats' };
-    const top = TOPS.has(gm.kind);
-    if (!top && !OUTER.has(gm.kind)) return gm;
-    const g: Garment = { ...gm };
-    if (top) {
-      if (g.kind === 'tank') g.kind = 'fitted';
-      if (g.kind !== 'shirt' && g.kind !== 'polo' && g.kind !== 'henley') g.neck = 'crew';
-      if ((g.sleeve ?? 0.25) < 0.3) g.sleeve = 0.5;
-    }
-    if (skinLike(g.color)) g.color = TOP_SWAP[seed % TOP_SWAP.length];
-    return g;
-  });
-  return { ...o, outfit };
-}
-/** after dark, a few more people in a layer (clothes follow the clock): an open jacket or cardigan over the top */
-const LAYERS: Garment[] = [
-  { kind: 'jacket', color: 0x2a3a5c, fabric: 'denim', sleeve: 1, open: true },
-  { kind: 'cardigan', color: 0x4a4a48, fabric: 'knit', sleeve: 1, open: true },
-  { kind: 'leather', color: 0x161616, fabric: 'leather', sleeve: 1, open: true },
-  { kind: 'jacket', color: 0x3a2a1e, fabric: 'cotton', sleeve: 1, open: true },
-];
-function forTheHour(o: PersonOptions, night: boolean, seed: number): PersonOptions {
-  if (!night || o.outfit.some((g) => OUTER.has(g.kind) || g.kind === 'dress') || seed % 3 !== 0) return o;
-  const shoes = o.outfit.findIndex((g) => ['heels', 'boots', 'sneakers', 'loafers', 'flats', 'sandals', 'deckShoes', 'lowHeels', 'chunkySneakers', 'workBoots'].includes(g.kind));
-  const outfit = [...o.outfit]; outfit.splice(shoes < 0 ? outfit.length : shoes, 0, { ...LAYERS[seed % LAYERS.length] });
-  return { ...o, outfit };
-}
-
-/** a staff member: one of the six (src/onfoot/cast.ts) in our patina-green top (the aprons are a garment the people
- *  builder doesn't make yet). `slot` picks which of the six (staff side by side get different ones) */
-function staffPerson(seed: number, slot: number, top: Garment['kind']): PersonOptions {
-  return castStaff(seed, slot, { kind: top, color: 0x4f7f6a, sleeve: top === 'polo' ? 0.25 : 0.22 });
+/** a member of staff: their own person (guests/guest.ts; until 2026-12-21 one of the eight characters) in our
+ *  patina-green top (the aprons are a garment the people builder doesn't make yet) */
+function staffPerson(seed: number, sex: 'f' | 'm', top: Garment['kind']): PersonOptions {
+  return staffGuest(seed, 'lot', { kind: top, color: 0x4f7f6a, sleeve: top === 'polo' ? 0.25 : 0.22 }, sex);
 }
 
 export interface StaffPost {
@@ -291,29 +245,34 @@ export class Crowd {
     this.root.add(this.view.root);
   }
 
-  /** (cast) which of the six each person here is built from: everyone (guests, staff, crew, walkers), for the checks */
+  /** which of the eight characters each person here is (null, everyone: guests, staff, crew and walkers are their own
+   *  people since 2026-12-21), for the checks */
   castPool() { return [...this.npcs, ...this.staff, ...this.crew, ...this.walkers].map((n) => castOf(n.opts)); }
   /** build everyone (at load: a far body takes about a third of a second; the patio bodies come from the worker) */
-  async build(posts: StaffPost[], ctx: CrowdCtx, night: boolean, progress: (k: number, n: number) => Promise<void> | void = () => {}) {
+  async build(posts: StaffPost[], ctx: CrowdCtx, progress: (k: number, n: number) => Promise<void> | void = () => {}) {
     const t0 = performance.now();
     this.ctx = ctx;
     // (with no progress to show, nothing is awaited and the whole build runs straight through)
     const total = 40, step = async () => { const k = this.npcs.length; if (k % 4 === 0) { const w = progress(k, total); if (w) await w; } };
-    let seed = 300;
+    // (2026-12-21, "Everybody is somebody") each guest is their own person, cast by name against those already placed: the
+    // nearer, the less alike (guests/wardrobe.ts castGuest). The roster, the names and the seeds don't change, so it's the
+    // same 31 people every visit, whatever the hour
+    const cast: { near: Near; x: number; z: number }[] = [];
     for (let gi = 0; gi < ROSTER.length; gi++) {
       const d = ROSTER[gi];
-      const party: Party = { size: d.n, state: 'away', stay: 0, from: d.from, order: d.order, out: 0 };
-      const g: Group = { id: gi, label: d.label, cx: d.cx, cz: d.cz, r: d.r, table: d.table, members: [], home: [], speaker: -1, prev: -1, turnT: 0, pauseT: 0.5 + gi, lookAt: 0, lookT: 0, laughT: 20 + gi * 13, you: null, talk: null, active: false, seed: 77 + gi * 31, seated: !!d.sit, ready: false, party, hush: 0 };
+      const party: Party = { roster: [], size: d.n, state: 'away', stay: 0, from: d.from, order: d.order, out: 0 };
+      const g: Group = { id: gi, label: d.label, cx: d.cx, cz: d.cz, r: d.r, table: d.table, members: party.roster, home: [], speaker: -1, prev: -1, turnT: 0, pauseT: 0.5 + gi, lookAt: 0, lookT: 0, laughT: 20 + gi * 13, you: null, talk: null, active: false, seed: 77 + gi * 31, seated: !!d.sit, ready: false, party, hush: 0 };
       const seats = d.sit ? this.pickSeats(ctx.seats, d) : [];
       for (let k = 0; k < d.n; k++) {
-        // adults on a night out, dressed for the patio (patioOutfit, above), every one of them one of the six (the cast,
-        // 2026-11-11): the members of a group are different characters (consecutive slots), and the groups start at
-        // different characters, so nobody stands beside their own double; the clothes' tints vary by seed
-        const o = forTheHour(patioOutfit(crowdPerson(seed, gi * 5 + k), !d.table, seed), night && gi >= 2, seed); seed++;
         const a = (k / d.n) * Math.PI * 2 + gi * 0.7;
         const st = seats[k] ?? null;
         const x = st ? st.x : d.cx + Math.sin(a) * d.r, z = st ? st.z : d.cz + Math.cos(a) * d.r;
-        const n = this.add(o, 'regular', d.sit ? 'seat' : 'circle', NAMES[(gi * 5 + k * 3) % NAMES.length], x, 0, z, st ? st.face : wrap(a + Math.PI), !!st);
+        const who = cast.length, name = LOT_NAMES[who % LOT_NAMES.length];
+        for (const c of cast) c.near.d = Math.hypot(c.x - d.cx, c.z - d.cz);
+        const look = castGuest(name, hash32('lot-guest', who), cast.map((c) => c.near), 'lot');
+        const o = guestPerson({ name, take: look.take, venue: 'lot' });
+        cast.push({ near: { look: guestOf(o)!, d: 0 }, x, z });
+        const n = this.add(o, 'regular', d.sit ? 'seat' : 'circle', name, x, 0, z, st ? st.face : wrap(a + Math.PI), !!st);
         n.group = g; g.members.push(n); g.home.push(a); n.seat = st;
         n.hold = d.holds[k] ?? null;
         await step();
@@ -321,7 +280,7 @@ export class Crowd {
       this.groups.push(g);
     }
     posts.forEach((s, i) => {
-      const o = staffPerson(900 + i * 17, i * 2 + 1, s.role === 'bartender' ? 'polo' : 'tee');
+      const o = staffPerson(900 + i * 17, i % 2 ? 'f' : 'm', s.role === 'bartender' ? 'polo' : 'tee');
       const n = this.add(o, s.role, 'post', s.role === 'bartender' ? 'Bartender' : 'Cook', s.x, s.y, s.z, s.face, false);
       n.tx = s.x; n.tz = s.z; n.th = s.face; n.seeX = s.seeX;
       (n as Npc & { post: StaffPost }).post = s;
@@ -336,12 +295,8 @@ export class Crowd {
       ['busser', 'Busser', 983, true, -16, -26, Math.PI / 2],
       ['attendant', 'Lot attendant', 991, false, -45.5, 44.5, -Math.PI / 2],
     ];
-    let crewN = 0;
     for (const [role, name, sd, f, x, z, h] of crew) {
-      // the posts' staff are Danny and Leila (slots 1, 3); the crew are the other four, a woman where the role had one
-      // (barback Jas, host Marcus, busser Kate, attendant Mateo), so all six work here and no two staff are the same
-      const slot = [4, 2, 5, 0][crewN] ?? (f ? 3 : 0);
-      const n = this.add(staffPerson(sd, slot, role === 'barback' ? 'polo' : 'tee'), role, 'crew', name, x, 0, z, h, false); crewN++;
+      const n = this.add(staffPerson(sd, f ? 'f' : 'm', role === 'barback' ? 'polo' : 'tee'), role, 'crew', name, x, 0, z, h, false);
       n.tx = x; n.tz = z; n.th = h;
       if (role === 'barback' && bar) { (n as Npc & { post: StaffPost }).post = bar; n.seeX = bar.seeX; }
       this.crew.push(n);
@@ -349,8 +304,8 @@ export class Crowd {
     }
     // two walkers on the Orangewood sidewalks (one jogs)
     for (let k = 0; k < 2; k++) {
-      const o = crowdPerson(410 + k * 7, 2 + k * 3);
-      const n = this.add(patioOutfit(o, true, 410 + k), 'walker', 'walker', k ? 'Jogger' : 'Walker', 0, 0.15, -54, Math.PI / 2, false);
+      const o = seededGuest(410 + k * 7, 'lot', k ? { casting: 'gym', sex: 'm' } : {});
+      const n = this.add(o, 'walker', 'walker', k ? 'Jogger' : 'Walker', 0, 0.15, -54, Math.PI / 2, false);
       n.spd = k ? 2.6 : 1.3;
       this.walkers.push(n);
     }
@@ -456,6 +411,7 @@ export class Crowd {
   }
   /** a party in its place now: standing in its circle or sat in its seats */
   private place(g: Group) {
+    g.members = g.party.roster;
     const P = g.party;
     if (P.state !== 'here') P.stay = this.stayS() * (0.2 + 0.8 * this.r());
     P.state = 'here'; g.active = true; g.ready = true; g.hush = 0;
@@ -467,6 +423,7 @@ export class Crowd {
     });
   }
   private away(g: Group) {
+    g.members = g.party.roster;
     g.party.state = 'away'; g.active = false; g.ready = false; g.speaker = -1; g.prev = -1; g.talk = null; g.you = null; g.hush = 0;
     for (const m of g.members) { this.unparty(m); m.shown = false; m.route = null; m.then = null; m.speaking = false; if (m.seat) this.taken.delete(m.seat.id); }
   }
@@ -488,6 +445,7 @@ export class Crowd {
   }
   /** a party arrives: from a car in the lot or along the sidewalk, each member walking to their place */
   arrive1(g: Group) {
+    g.members = g.party.roster;
     const P = g.party, C = this.ctx; if (!C) return;
     P.state = 'in'; g.active = true; g.ready = false; g.speaker = -1;
     const [sx, sz] = this.entry(P.from);
@@ -508,6 +466,7 @@ export class Crowd {
   }
   /** a party leaves: back to the lot or the street, then gone */
   leave1(g: Group) {
+    g.members = g.party.roster;
     const P = g.party; if (!this.ctx) return;
     P.state = 'out'; g.ready = false; g.speaker = -1; P.out = 0;
     this.log.push(`leave ${g.id} to ${P.from}`);
@@ -690,12 +649,12 @@ export class Crowd {
   /** open a gap at angle a: the members re-space evenly round the rest of the circle, keeping their order */
   join(g: Group, a: number) {
     g.you = a;
-    const n = g.members.length, order = g.members.map((m, i) => ({ i, d: ((Math.atan2(m.x - g.cx, m.z - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
+    const roster = g.party.roster, n = roster.length, order = roster.map((m, i) => ({ i, d: ((Math.atan2(m.x - g.cx, m.z - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
     // keep their order round the circle, turned so the host (the first of the group: the one built up close on
     // Ultra, who speaks first) ends up across from you
     const h = order.findIndex((o) => o.i === 0), mid = Math.floor(n / 2);
     const turned = order.map((_, k) => order[(k + h - mid + n) % n]);
-    turned.forEach((o, k) => this.slot(g, g.members[o.i], a + ((k + 1) / (n + 1)) * Math.PI * 2));
+    turned.forEach((o, k) => this.slot(g, roster[o.i], a + ((k + 1) / (n + 1)) * Math.PI * 2));
     g.speaker = -1; g.pauseT = 99;
     // (repair, 2026-12-16) the party guest out dancing isn't in your talk till he's back in his place (doings.ts calls
     // him home): his own looks and dance carry on meanwhile
@@ -741,11 +700,11 @@ export class Crowd {
     else this.onCaption(null, '', 0);
     // the circle closes up evenly, keeping their order, with the place you stood between two of them (so nobody
     // walks into the spot in front of you as you step back)
-    const a = g.you ?? 0, n = g.members.length;
-    const order = g.members.map((m, i) => ({ i, d: ((Math.atan2(m.tx - g.cx, m.tz - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
+    const a = g.you ?? 0, roster = g.party.roster, n = roster.length;
+    const order = roster.map((m, i) => ({ i, d: ((Math.atan2(m.tx - g.cx, m.tz - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
     order.forEach((o, k) => { const ang = a + ((k + 0.5) / n) * Math.PI * 2; g.home[o.i] = ang; });
     g.talk = null; g.you = null; this.onReplies(null);
-    g.members.forEach((m, i) => { this.slot(g, m, g.home[i]); if (m.away) return; this.lookOff(m); if (!(bye && m === t!.by)) m.p.setExpression('neutral', 1); });
+    roster.forEach((m, i) => { this.slot(g, m, g.home[i]); if (m.away) return; this.lookOff(m); if (!(bye && m === t!.by)) m.p.setExpression('neutral', 1); });
     // their own talk picks up after the goodbye has been said (one speaker at a time)
     g.pauseT = bye ? 2.0 : 1.2; g.speaker = -1;
   }
@@ -798,20 +757,16 @@ export class Crowd {
     if (g.talk && g.talk.stage !== 'done') { this.stepTalk(g, dt); return; }
     const M = g.members, n = M.length;
     if (n < 2) return;
-    // (2026-12-16) the party guest is out dancing (not one of the talk), or the group is greeting you or being crashed:
-    // the turn in progress ends and nobody starts one; the looks below still run (at you, at the party guest)
-    let here = n; for (const m of M) if (m.away) here--;
-    const away = here < n;
-    if ((g.hush || here < 2) && g.speaker >= 0) { const s = M[g.speaker]; s.speaking = false; if (s.anim === 'talk') this.setAnim(s, 'idle'); g.prev = g.speaker; g.speaker = -1; }
-    if (g.hush || here < 2) { g.pauseT = Math.max(g.pauseT, 0.6); if (here < 2 && !g.hush) return; }
-    else if (g.speaker >= 0 && M[g.speaker].away) { M[g.speaker].speaking = false; g.prev = g.speaker; g.speaker = -1; g.pauseT = 0.4; }
-    if (g.hush) { /* paused: no turn */ }
-    else if (g.speaker < 0) {
+    // Pause their conversation during a greeting, a visit from the dancer or fan photos.
+    if (g.hush) {
+      if (g.speaker >= 0) { const s = M[g.speaker]; s.speaking = false; if (s.anim === 'talk') this.setAnim(s, 'idle'); g.prev = g.speaker; g.speaker = -1; }
+      g.pauseT = Math.max(g.pauseT, 0.6);
+    } else if (g.speaker < 0) {
       g.pauseT -= dt;
       if (g.pauseT <= 0) {
         // the next speaker: usually whoever the last one looked at
         const next = this.r() < 0.75 ? g.lookAt : Math.floor(this.r() * n);
-        g.speaker = away ? this.hereFrom(M, next % n, -1) : next % n;
+        g.speaker = next % n;
         const s = M[g.speaker];
         // whoever spoke last (a goodbye, a line to you) has finished
         for (const m of M) if (m !== s && m.speaking) { m.speaking = false; if (m.anim === 'talk') this.setAnim(m, 'idle'); }
@@ -821,13 +776,12 @@ export class Crowd {
         s.speaking = true; this.setAnim(s, 'talk'); s.p.setExpression('talking', 0.7);
         s.p.say(BABBLE[Math.floor(this.r() * BABBLE.length)], g.turnT);
         g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5;
-        if (away) g.lookAt = this.hereFrom(M, g.lookAt, g.speaker);
         for (const m of M) if (m !== s) { m.p.setExpression(this.r() < 0.5 ? 'listen' : 'smile', 0.5 + this.r() * 0.3); m.glanceT = 2 + this.r() * 4; }
       }
     } else {
       const s = M[g.speaker];
       g.turnT -= dt; g.lookT -= dt;
-      if (g.lookT <= 0) { g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5; if (away) g.lookAt = this.hereFrom(M, g.lookAt, g.speaker); }
+      if (g.lookT <= 0) { g.lookAt = (g.speaker + 1 + Math.floor(this.r() * (n - 1))) % n; g.lookT = 1.5 + this.r() * 1.5; }
       if (g.turnT <= 0) {
         s.speaking = false; this.setAnim(s, 'idle'); s.p.setExpression('smile', 0.4);
         g.prev = g.speaker; g.speaker = -1; g.pauseT = 0.2 + this.r() * 0.6;
@@ -840,22 +794,16 @@ export class Crowd {
     // where everyone looks: the speaker at a listener (or at you), listeners at the speaker, with glances
     for (let i = 0; i < n; i++) {
       const m = M[i];
-      // (2026-12-16) out dancing: the party guest's own looks; a moment's attention: at you or at the party guest
-      if (m.away) continue;
+      if (m.fan) continue; // The photo routine owns her gaze until she returns.
       if (m.att) { if (m.att === 'you' || m.att === 'glance') { if (m.look !== this.you) this.lookYou(m); } else if (m.lookN !== m.att) this.lookTo(m, m.att); continue; }
       if (g.speaker === i) { if (g.you !== null && g.lookT > 2.6) this.lookYou(m); else this.lookTo(m, M[g.lookAt]); continue; }
       m.glanceT -= dt;
       if (g.speaker >= 0) {
         // a glance away (at another member, or at you when you're in the circle) for about 0.7 s, then back
-        if (m.glanceT < 0) { if (m.glanceT < -0.7) m.glanceT = 2 + this.r() * 5; else if (m.glanceT > -dt * 1.5) { if (g.you !== null) this.lookYou(m); else { const o = M[(i + 1 + Math.floor(this.r() * (n - 1))) % n]; this.lookTo(m, o.away ? M[g.speaker] : o); } } }
+        if (m.glanceT < 0) { if (m.glanceT < -0.7) m.glanceT = 2 + this.r() * 5; else if (m.glanceT > -dt * 1.5) { if (g.you !== null) this.lookYou(m); else { const o = M[(i + 1 + Math.floor(this.r() * (n - 1))) % n]; this.lookTo(m, o); } } }
         else this.lookTo(m, M[g.speaker]);
       } else if (g.hush && m.look === this.you) this.lookOff(m);
     }
-  }
-  /** the first member from i on (round the circle) who's here (not out dancing) and isn't `not` */
-  private hereFrom(M: Npc[], i: number, not: number) {
-    for (let k = 0; k < M.length; k++) { const j = (i + k) % M.length; if (!M[j].away && j !== not) return j; }
-    return i;
   }
 
   // ------------------------------------------------------------------------------------------ social (2026-12-16)
@@ -868,7 +816,7 @@ export class Crowd {
     if (to === null) { if (n.look === this.you) this.lookOff(n); }
     else if (to === 'you' || to === 'glance') this.lookYou(n); else this.lookTo(n, to);
   }
-  /** a group's own talk paused (bit 1: a greeting; bit 2: the party guest) or picked up again */
+  /** Pause or resume one reason independently of the others. */
   hush(g: Group, bit: number, on: boolean) { g.hush = on ? g.hush | bit : g.hush & ~bit; if (!g.hush) g.pauseT = Math.min(g.pauseT, 0.5); }
   /** a line said outside their group's talk: the mouth and (standing) the talk gesture for its length */
   sayLine(n: Npc, text: string, seconds: number) {
@@ -883,6 +831,24 @@ export class Crowd {
   }
   /** the party guest: out of their circle, their drink set down till they're back */
   partyOn(n: Npc) {
+    const g = n.group;
+    if (g) {
+      // Keep the dancer in the party but out of the conversation. Otherwise
+      // speakers keep addressing the empty spot and cue nods and laughs
+      // on a guest dancing across the yard. Preserve the other guests' turn.
+      const speaker = g.members[g.speaker], prev = g.members[g.prev], listener = g.members[g.lookAt];
+      g.members = g.party.roster.filter(m => m !== n);
+      g.speaker = g.members.indexOf(speaker);
+      g.prev = g.members.indexOf(prev);
+      if (g.members.length < 2 && g.speaker >= 0) {
+        speaker.speaking = false;
+        this.setAnim(speaker, 'idle');
+        g.speaker = -1;
+      }
+      if (g.speaker < 0) g.pauseT = 0.4;
+      g.lookAt = listener === n ? (g.speaker + 1) % g.members.length : Math.max(0, g.members.indexOf(listener));
+      for (const m of g.members) if (m.lookN === n) this.lookOff(m);
+    }
     n.away = 'dance'; n.speaking = false; n.att = null; this.stowHeld(n); this.lookOff(n);
     n.x += n.ox; n.z += n.oz; n.ox = 0; n.oz = 0;
     if (n.anim === 'talk' || n.anim === 'laugh') this.setAnim(n, 'idle');
@@ -900,6 +866,9 @@ export class Crowd {
   /** back in their place (the engine walked them there): the circle has them again */
   partyOff(n: Npc) {
     if (!n.away) return;
+    // recruitParty borrows the last member, so returning them keeps the
+    // current speaker and listener indices intact.
+    if (n.group) n.group.members = n.group.party.roster;
     n.away = null; this.clips.stop(n.p); this.setAnim(n, 'idle'); this.settleHeld(n);
     n.x = n.tx; n.z = n.tz; n.heading = n.th; n.ox = 0; n.oz = 0;
     // (repair) back while you're talking with his circle: he looks at you with the rest
@@ -910,6 +879,12 @@ export class Crowd {
   /** a fan (lot57/fans.ts): out of her circle or her seat (her seat stays hers), her drink set down till she's back;
    *  the engine moves her body and the crowd animates it here (update(): the `away` branch) */
   fanOn(n: Npc) {
+    // Keep the seats and the dancer's return slot. More than one member
+    // can leave for the same photo, and they may return in any order.
+    if (n.group) {
+      this.hush(n.group, FAN_VISIT, true);
+      for (const m of n.group.members) if (!m.fan && m.lookN === n) this.lookOff(m);
+    }
     n.away = 'dance'; n.fan = 'stand'; n.speaking = false; n.att = null; n.sayT = 0; this.stowHeld(n); this.lookOff(n);
     n.x += n.ox; n.z += n.oz; n.ox = 0; n.oz = 0;
     if (n.pose === 'sit' && n.seat) { const s = n.seat; n.x = s.ax; n.z = s.az; n.y = this.ctx ? this.ctx.height(n.x, n.z) : 0; n.pose = 'stand'; n.sitK = 0; }
@@ -920,6 +895,7 @@ export class Crowd {
   fanOff(n: Npc) {
     if (!n.fan) return;
     n.away = null; n.fan = undefined; n.sayT = 0; this.lookOff(n); this.settleHeld(n);
+    if (n.group && !n.group.party.roster.some(m => m.fan)) this.hush(n.group, FAN_VISIT, false);
     if (n.mode === 'seat' && n.seat) this.seatNow(n);
     else { n.x = n.tx; n.z = n.tz; n.heading = n.th; n.ox = 0; n.oz = 0; this.setAnim(n, 'idle'); }
     n.p.setExpression('smile', 0.5);

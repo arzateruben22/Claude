@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="gh-rattan-lounge-chair-bg" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#E8683E"/></linearGradient>
+<pattern id="gh-rattan-lounge-chair-w" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0l10 10M10 0L0 10" stroke="#8E5426" stroke-width="1.6"/></pattern></defs>
+<rect width="240" height="240" fill="url(#gh-rattan-lounge-chair-bg)"/>
+<rect y="172" width="240" height="68" fill="#5C2A1E" opacity=".14"/>
+<path d="M0 172.5h240" stroke="#FFF1C7" stroke-opacity=".45"/>
+<ellipse cx="120" cy="193" rx="80" ry="9" fill="#5C2A1E" opacity=".35"/>
+<g stroke="#5C2A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M58 182l-4 10M182 182l4 10M80 184l-2 8M160 184l2 8" stroke="#8E5426" stroke-width="6"/>
+<path d="M54 140Q46 46 120 42Q194 46 186 140z" fill="#B9773A"/>
+<path d="M54 140Q46 46 120 42Q194 46 186 140z" fill="url(#gh-rattan-lounge-chair-w)" stroke="none"/>
+<path d="M150 50q38 18 36 90h-20q4-60-16-90z" fill="#8E5426" opacity=".35" stroke="none"/>
+<path d="M54 140Q46 46 120 42Q194 46 186 140" fill="none" stroke-width="13"/>
+<path d="M54 140Q46 46 120 42Q194 46 186 140" fill="none" stroke="#DDA060" stroke-width="9"/>
+<path d="M56 118Q52 54 112 46" fill="none" stroke="#F5C68A" stroke-width="3"/>
+<path d="M98 82q22 6 44 0q-4 18 0 36q-22-6-44 0q4-18 0-36z" fill="#D9506A"/>
+<path d="M142 82q-4 18 0 36q-10-3-20-2q6-16 20-34z" fill="#B23A52" stroke="none"/>
+<path d="M102 88q18 4 34 0" fill="none" stroke="#F08A9C" stroke-width="2.5"/>
+<circle cx="120" cy="100" r="3" fill="#FFF1C7"/>
+<path d="M56 146h128l-4 38H60z" fill="#B9773A"/>
+<path d="M56 146h128l-4 38H60z" fill="url(#gh-rattan-lounge-chair-w)" stroke="none"/>
+<path d="M58 132Q120 118 182 132l4 16Q120 160 54 148z" fill="#FFF1C7"/>
+<path d="M150 128q26 2 32 4l4 16q-14 4-34 6z" fill="#EBD9A6" stroke="none"/>
+<path d="M64 136Q110 126 140 128" fill="none" stroke="#FFFBEA" stroke-width="3"/>
+<path d="M58 184h124" stroke-width="3"/>
+</g>
+</svg>

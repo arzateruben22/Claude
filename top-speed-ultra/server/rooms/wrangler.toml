@@ -1,0 +1,55 @@
+# The room server (PROJECT_OC_MULTIPLAYER.md). Local: `npx wrangler dev` (reads .dev.vars). Private fixtures only.
+name = "oc-ultra-rooms"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+
+[build]
+command = "node bake.mjs"
+watch_dir = ["../drive", "../../src/data/anaheim"]
+
+[[rules]]
+type = "Data"
+globs = ["**/*.ocmap"]
+fallthrough = true
+
+# One object per Free Drive room, and one directory for all of them.
+[[durable_objects.bindings]]
+name = "DRIVE"
+class_name = "DriveObject"
+
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "DirectoryObject"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomObject"]   # the kind the Workers Free plan allows too
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["DriveObject", "DirectoryObject"]
+
+# Cloudflare's own brake on join requests: 30 a minute from one address. It turns a flood away before our code runs far.
+[[ratelimits]]
+name = "JOIN_LIMIT"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+# The kill switch ('drive-off') and the hate-term list: uncomment once the namespace exists.
+# [[kv_namespaces]]
+# binding = "MOD"
+# id = "<the namespace id>"
+
+# Who may drive online is not here on purpose. ONLINE_ACCESS (off, owner, testers, everyone) is a secret, because a deploy
+# keeps secrets and overwrites [vars]: the owner's "off" has to outlive the next deploy. Not set means off.
+# The dashboard can change these at once, but the next deploy puts the values below back: change both.
+[vars]
+ONLINE_CAP = "128"          # players online at once. Load-tested to 300 in Cloudflare's runtime, to 1000 under Node only; more counts as 1000
+ONLINE_IDLE_MIN = "5"       # minutes a parked car keeps its place
+ROOM_TUNE = "race"          # race: paid cars run their race tune beside others. unleashed: they do not, and the room says so
+FRIENDS_CAP = "16"
+TICKET_TTL_S = "60"

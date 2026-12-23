@@ -52,7 +52,7 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
       {!compact && <details className="pg-how"><summary>How it works</summary>
         <small>{f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
-          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The heat tops out at Heat 5 two minutes in, so that's two minutes at the top. A run continued with an ad doesn't count.`}</small>
+          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The run has to have reached Heat 5: a fast driver is there inside the first minute. A run continued with an ad doesn't count.`}</small>
         <small className="pg-note">Only active driving counts toward the miles: unpaused, above 40 mph, your hands on the car. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
       </details>}
     </section>

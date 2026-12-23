@@ -1,12 +1,89 @@
 import { Euler, Quaternion, Vector3, type PerspectiveCamera, type Object3D } from 'three';
+const UP = new Vector3(0, 1, 0);
 
-const THRESHOLD = 0.58;
+export const THRESHOLD = 0.54;
 const curve = (x: number) => x * x * (3 - 2 * x);
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+// (2026-12-21, the owner: "make sure the animations when getting out the car and parking is super smooth and butterfly
+// doors work accordingly") One timeline drives the camera and the swap between the two scenes; the door has its own
+// clock beside it (repair round, 2026-12-21: the door had been squeezed into a fifth of the camera's timeline, 0.28 s).
+// progress 0 is the seat, THRESHOLD the swap (outside, half risen, looking out level), 1 the walking view; Drive on runs it backwards.
+//   - the door: a gas strut's eased clock, its own times per kind (DOOR_TIMES: the butterfly 0.9 s up and 0.7 s down,
+//     owner-refs/briefs/brief-scarlatta.md item 2; a swing door 0.5 s open, 0.45 s shut). It starts with Get out; the
+//     eye waits in the seat until it is EYE_WAITS open, so the opening is seen from the seat; it shuts once you are past
+//     it (CLOSE_OUT) and may finish after you have control. Drive on opens it as you turn back to the car and shuts it
+//     once you are in the seat (CLOSE_IN), finishing after the drive has control (Game.doorTail).
+//   - the camera runs one path from the seat out through the doorway and up to the walking eye: two cubics that meet at
+//     the swap point (SWAP_AT, in the car's frame) with the same velocity (SWAP_V, metres a second), so it never stops
+//     or kinks there, whatever each half's own length;
+//   - the head (finishing pass, 2026-12-22: the middle of the step was the car's black shadow, dark trim and bare
+//     asphalt, because the look was held 17 to 21 degrees down all the way out). It starts to turn with the door and
+//     runs one even turn (glide) to the swap, toward the look the walking page will hand over (walkYaw), and it lifts
+//     to the horizon in the first part of that turn (PITCH_BY), so sky, the place and the lot fill the frame from the
+//     moment the eye leaves the seat. Getting back in is the same in reverse: level until the eye is in the doorway,
+//     then down to the dash as you sit;
+//   - the eye adapts (adapt): a cabin is darker than a parking lot, so the shade is lifted while the eye is between the
+//     two, nothing at either end (Game and the walking pages read it), and the walking page wears the drive's sky at the
+//     swap and eases into its own (sky);
+//   - the field of view eases from the seat's to the walking view's over the whole timeline, never back and forth.
+export const DOOR_TIMES = { butterfly: { open: 0.9, close: 0.7 }, swing: { open: 0.5, close: 0.45 } } as const;
+export const EYE_WAITS = 0.5, CLOSE_OUT = 0.86, CLOSE_IN = 0.1;
+/** the eye's own time seat to walking view, seconds. (Reduced motion keeps it: half the time is twice the speed, 5 m/s
+ *  past the door, which is the motion to avoid. It drops the dip and the roll instead.) */
+export const EYE_SECONDS = 1.14;
+/** the steepest turn the walking half may make, radians a second at its peak (glide's peak is 4/3 of its mean) */
+const TURN_MAX = (200 * Math.PI) / 180;
+/** the walking half's longest, seconds: Get out (the whole step inside 1.71 s with the butterfly's wait) and Drive on */
+const HALF_OUT = 0.52, HALF_BACK = 0.96;
+/** the look at the swap: just under level, the horizon a little over the middle of the frame */
+const STEP_PITCH = -0.05;
+/** the share of the turn by which the head has lifted from the dash to that look */
+const PITCH_BY = 0.62;
+/** and the share of it by which the eye has adapted to the daylight the open door lets in */
+const ADAPT_BY = 0.55;
+// the swap, in the car's frame (x left is -x, y up, z back): past the skin, half risen; and the eye's velocity through
+// it, metres a second: outward and rising
+const SWAP_AT = new Vector3(-1.36, 1.2, 0.62), SWAP_V = new Vector3(-1.4, 0.5, 0.5);
+/** the door point the walking pages place you by (lot-arrival.ts driverDoor), car frame */
+const DOOR_AT = { x: -1.55, z: 0.75 };
+const BACK_YAW = 0.45;
+/** from the chase view the camera comes round to the door at this mean speed, metres a second (it is 6 to 7 m away) */
+const CRANE_MS = 4.6;
+/** the third-person camera's mean speed from the door to its place behind you, metres a second (peak about 3/2 of it) */
+const THIRD_MS = 1.9;
+/** the darks' lift at the swap on the Retro look, the same curve in both scenes' last pass (display colour, before its
+ *  ink and palette): the eye comes out of a dark cabin, so the headliner, the door's trim and the car's hard shadow beside
+ *  the door read as shade with a little of the sky in it, not as black holes. It adds this much to a black, a third of it
+ *  to a mid grey and nothing to a light; 0 at the seat and on foot. (Lifting the toon shade's own skylight instead moved
+ *  the walking page's asphalt by a third and the driving lot, whose materials keep their own shader, not at all) */
+export const STEP_LIFT = 0.17;
+export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + q * ( k.x * q * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
+/** and the glare as you go through the doorway: daylight on the raised leaf and the trim in front of your face. It adds
+ *  this much to a black and a third of it to a mid tone at the middle of the turn, nothing at either end of it */
+export const STEP_GLARE = 0.12;
+/** the soft patch under the car at the swap, a share of its own strength */
+export const STEP_PATCH = 0.45;
+/** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
+const glide = (x: number) => { const r = 0.25, k = 1 / (2 * r * (1 - r)); x = clamp01(x); return x < r ? k * x * x : x > 1 - r ? 1 - k * (1 - x) * (1 - x) : (x - r / 2) / (1 - r); };
+const h00 = (t: number) => 2 * t * t * t - 3 * t * t + 1, h10 = (t: number) => t * t * t - 2 * t * t + t;
+const h01 = (t: number) => -2 * t * t * t + 3 * t * t, h11 = (t: number) => t * t * t - t * t;
+/** the walking view's field of view (the pages' own rule, main.ts and sportsbar/main.ts) */
+const walkFov = () => (innerHeight > innerWidth ? 78 : 62);
+/** the door's eased opening from its clock (a gas strut: soft at both ends) and the clock for an opening */
+const strut = (t: number) => { const x = clamp01(t); return x * x * x * (x * (x * 6 - 15) + 10); };
+/** the strut's clock at EYE_WAITS open (its curve is even about the middle) */
+const DOOR_WAIT = 0.5;
+/** the eye's dip under the roof's edge on the way through the doorway, metres */
+const DIP = 0.13;
+/** the walking page eases from the drive's light and sky to its own over this long after the swap */
+const SKY_SECONDS = 1.5;
+const unstrut = (a: number) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (strut(m) < a) lo = m; else hi = m; } return (lo + hi) / 2; };
 
 /**
  * One eye path, measured from the car's driver side. The world and walking
- * scenes have different origins. They exchange the eye at the down step,
- * while looking at the asphalt, before lifting to the walking eye height.
+ * scenes have different origins. They exchange the eye just outside the
+ * door, half risen and looking out level.
  * No retained image, readback or extra render target.
  */
 export class CabinStep {
@@ -18,6 +95,8 @@ export class CabinStep {
    *  its scene behind the parked car and waits at canDrawLot; the game's keys still work until Get out clears this */
   held = false;
   private seconds = 0;
+  /** game seconds since Get out (or Drive on) began: the tests read the step's length */
+  elapsed = 0;
   private readonly seat = new Vector3();
   private readonly seatLook = new Quaternion();
   private readonly low = new Vector3();
@@ -25,79 +104,209 @@ export class CabinStep {
   private readonly roll = new Euler(0, 0, 0, 'YXZ');
   private seatFov = 0;
   private yaw = 0;
-  private readonly duration: number;
+  private baseYaw = 0;
+  /** the car's heading (the walking page shares the game's axes): the step's velocity turns with it */
+  private carYaw = 0;
+  private seatYaw = 0;
+  private seatPitch = 0;
+  private seatRoll = 0;
+  /** the view is a camera outside the car (the chase view): nothing to wait for behind the door, and a longer way */
+  private outside = false;
+  /** the drive half's own seconds */
+  private way = THRESHOLD * EYE_SECONDS;
+  private readonly stepV = new Vector3();
+  private readonly tmp = new Vector3();
+  /** the largest share of the door's opening the bay allows (the walking page measures it: a neighbour close) */
+  doorLimit = 1;
+  /** the door's kind (its times); the drive sets it from the car's door */
+  doorKind: 'swing' | 'butterfly' = 'swing';
+  private doorT = 0;
+  private doorDir: -1 | 0 | 1 = 0;
+  private doorStamp = -1;
+  /** the door's opening now, 0 shut .. 1 open, from its own clock (it can still be shutting after the step ends) */
+  get door() { return strut(this.doorT); }
+  /** the door is still moving or open (the drive and the page keep ticking it after the step) */
+  get doorBusy() { return this.doorDir !== 0 || this.doorT > 0; }
+  private readonly duration = EYE_SECONDS;
   private done!: () => void;
   readonly entered = new Promise<void>(resolve => { this.done = resolve; });
   private back!: () => void;
   private readonly seated = new Promise<void>(resolve => { this.back = resolve; });
 
-  constructor(eye: PerspectiveCamera, car: Object3D, reduced: boolean,
+  constructor(eye: PerspectiveCamera, car: Object3D, private readonly reduced: boolean,
     readonly show: () => void, readonly resume: () => void,
-    private readonly retire: () => void) {
+    private readonly retire: () => void, private readonly retireLot: () => void) {
     this.rebase(eye, car);
-    this.duration = reduced ? 0.25 : 1.42;
   }
   /** the seat as it is now (a step built ahead while parked takes the view at Get out, free look included) */
   rebase(eye: PerspectiveCamera, car: Object3D) {
     this.seat.copy(eye.position);
     this.seatLook.copy(eye.quaternion);
     this.seatFov = eye.fov;
-    this.yaw = car.rotation.y + 1.17;
-    this.low.set(-1.55, 1.21, 0.75).applyQuaternion(car.quaternion).add(car.position);
+    this.baseYaw = car.rotation.y + 1.17;
+    this.carYaw = car.rotation.y;
+    this.roll.setFromQuaternion(eye.quaternion, 'YXZ');
+    this.seatPitch = this.roll.x; this.seatYaw = this.roll.y; this.seatRoll = this.roll.z;
+    this.outside = Math.hypot(this.seat.x - car.position.x, this.seat.z - car.position.z) > 2;
+    this.low.copy(SWAP_AT).applyQuaternion(car.quaternion).add(car.position);
+    this.way = this.outside ? Math.min(1.5, Math.max(THRESHOLD * EYE_SECONDS, this.seat.distanceTo(this.low) / CRANE_MS)) : THRESHOLD * EYE_SECONDS;
+    this.stepV.copy(SWAP_V).applyAxisAngle(UP, this.carYaw);
+    this.aimStep();
   }
+  private walkYaw: number | null = null;
+  /** the walking page's first look (its rig's yaw, the camera's convention), told while it waits behind the drive */
+  walkView(yaw: number) { if (this.walkYaw === null || Math.abs(wrap(yaw - this.walkYaw)) > 1e-3) { this.walkYaw = yaw; this.aimStep(); } }
+  // the step's look turns toward the walking page's first look: outward up to 0.7 rad past the door's own side, and for
+  // a place on the far side of the car no further inward than 18 degrees left of the way the car points (the body stays
+  // out of the frame there, and the walking half has less to turn back)
+  private aimStep() {
+    const d = this.walkYaw === null ? 0 : wrap(this.walkYaw - this.baseYaw);
+    this.yaw = this.baseYaw + Math.max(-0.85, Math.min(0.7, d));
+  }
+  // Drive on: the step's look forward along the car and a little out (you turn to sit), turned toward the look you
+  // walked up with only as far as keeps it off the car's flank
+  private aimBack(eye: PerspectiveCamera) {
+    const base = this.carYaw + BACK_YAW, f = this.tmp.set(0, 0, -1).applyQuaternion(eye.quaternion);
+    const d = wrap(Math.atan2(-f.x, -f.z) - base);
+    this.yaw = base + Math.max(-0.2, Math.min(0.6, d));
+  }
+  /** how far the eye has adapted from the cabin toward the lot's light: 0 in the seat, 1 at the swap (the drive side) */
+  adapt = 0;
+  /** the daylight in your face half way through the doorway, 0 at the seat and at the swap (STEP_GLARE), and
+   *  again beside the car on the walking side */
+  glare = 0;
+  /** how much of the drive's own light and sky the walking page wears: 1 at the swap, eased away over SKY_SECONDS (past
+   *  the step's end), and back to 1 by the swap on Drive on */
+  sky = 1;
+  private skyT = 0;
 
   get active() { return this.returning || this.progress < 1; }
+  private clock(dt: number) { return Math.min(1 / 16, Math.max(1 / 144, dt)); }
+  /** the door's clock: one tick a frame whichever scene draws (the stamp keeps a frame both run in from counting twice) */
+  tickDoor(dt: number) {
+    const now = performance.now();
+    if (now - this.doorStamp < 4) return;
+    this.doorStamp = now;
+    const s = this.clock(dt), T = DOOR_TIMES[this.doorKind];
+    if (this.doorDir > 0) { this.doorT = Math.min(1, this.doorT + s / T.open); if (this.doorT === 1) this.doorDir = 0; }
+    else if (this.doorDir < 0) { this.doorT = Math.max(0, this.doorT - s / T.close); if (this.doorT === 0) this.doorDir = 0; }
+  }
+  private openDoor() { this.doorDir = this.doorT < 1 ? 1 : 0; }
+  private shutDoor() { if (this.doorDir >= 0 && this.doorT > 0) this.doorDir = -1; }
+  /** the page's door as it stands (a butterfly held open beside the car): Drive on starts from there, no pop */
+  seedDoor(a: number) { if (a > this.door + 1e-3) this.doorT = unstrut(a); }
   private advance(dt: number) {
-    const seconds = Math.min(1 / 16, Math.max(1 / 144, dt));
+    const seconds = this.clock(dt);
     this.seconds += seconds;
     return seconds / this.duration;
   }
   /** On a cold mount the driver turns to check the opening, leaning
    * progressively farther with a small moving shoulder/neck arc. */
   drive(eye: PerspectiveCamera, dt: number) {
-    const d = this.advance(dt);
-    if (this.returning) this.progress = Math.max(0, this.progress - d);
-    else if (this.ready) this.progress = Math.min(THRESHOLD, this.progress + d);
-    else this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1));
-    const x = this.progress / THRESHOLD;
-    const sway = Math.sin(x * Math.PI);
-    const t = this.returning ? 0 : this.seconds;
-    const dip = 0.13 * sway;
-    eye.position.lerpVectors(this.seat, this.low, x * x);
-    eye.position.y -= dip + 0.016 * sway * Math.sin(t * 3.2);
-    this.look.setFromEuler(this.roll.set(-1.14, this.yaw + 0.095 * sway * Math.sin(t * 1.97),
-      -0.13 * sway, 'YXZ'));
-    eye.quaternion.slerpQuaternions(this.seatLook, this.look, curve(x));
-    eye.fov = this.seatFov + (57 - this.seatFov) * x;
-    eye.near = 0.05 + 0.30 * sway;
+    this.elapsed += this.clock(dt);
+    if (!this.returning) this.openDoor();
+    const was = this.doorT;
+    this.tickDoor(dt);
+    // on the frame the door comes open enough the eye takes only what is left of that frame: the head turns on the
+    // door's clock and then on the eye's, and both in one frame read as a jolt (332 degrees a second for one frame)
+    const now = this.returning || was >= DOOR_WAIT || this.doorT <= was ? 1 : clamp01((this.doorT - DOOR_WAIT) / (this.doorT - was));
+    // the eye stays in the seat until the door is EYE_WAITS open (on Drive on: may not pass into the cabin before)
+    const waits = !this.outside && this.door < EYE_WAITS, pace = (THRESHOLD * this.duration) / this.way;
+    if (this.returning) {
+      const d = this.advance(dt) * pace;
+      this.progress = waits ? Math.max(Math.min(this.progress, 0.3), this.progress - d) : Math.max(0, this.progress - d);
+      if (this.progress <= CLOSE_IN) this.shutDoor();
+    }
+    else if (waits) { /* the eye stays in the seat; the head is already turning (below) */ }
+    else if (this.ready) this.progress = Math.min(THRESHOLD, this.progress + this.advance(dt) * pace * (this.outside ? 1 : now));
+    else { this.seconds += this.clock(dt); this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1)); }
+    const x = clamp01(this.progress / THRESHOLD), still = this.reduced ? 0 : 1;
+    const bump = Math.sin(x * Math.PI) ** 2;                    // zero, and flat, at the seat and at the step
+    const half = this.way;                                      // this half's seconds (the cubic's end velocity)
+    // seat -> the swap: a cubic arriving with the walking side's starting velocity
+    eye.position.copy(this.seat).multiplyScalar(h00(x)).addScaledVector(this.low, h01(x)).addScaledVector(this.stepV, h11(x) * half);
+    eye.position.y -= (this.outside ? 0 : DIP) * still * bump + 0.004 * bump * Math.sin(this.seconds * 3.2);   // (and a breath of sway while the walk is still building)
+    // the head: one even turn on one clock, the door's wait and then the eye's way out (both linear in time, so the rate
+    // never steps between them); Drive on has no wait. It lifts to the horizon by PITCH_BY of the turn
+    const wait = DOOR_WAIT * DOOR_TIMES[this.doorKind].open, w = this.returning || this.outside ? 0 : wait / (wait + half);
+    const turn = w * clamp01(this.doorT / DOOR_WAIT) + (1 - w) * x;
+    const yaw = this.seatYaw + wrap(this.yaw - this.seatYaw) * glide(turn);
+    const pitch = this.seatPitch + (STEP_PITCH - this.seatPitch) * curve(clamp01(turn / PITCH_BY));
+    eye.quaternion.setFromEuler(this.roll.set(pitch, yaw, this.seatRoll * (1 - curve(turn)) - 0.05 * still * bump, 'YXZ'));
+    if (x === 0 && turn === 0) eye.quaternion.copy(this.seatLook);
+    this.adapt = curve(clamp01(turn / ADAPT_BY));
+    this.glare = Math.sin(clamp01(turn) * Math.PI) ** 2;
+    eye.fov = this.seatFov + (walkFov() - this.seatFov) * curve(this.progress);
+    eye.near = 0.05 + 0.2 * Math.sin(x * Math.PI);
     eye.updateProjectionMatrix();
     if (this.returning && this.progress === 0) this.back();
   }
-  private retired = false;
-  /** Called by the walking loop, once its scene exists. Keep drawing the
-   * driver until the door pose. Release its targets before the first walking
-   * draw, and present only after that draw completes in this same callback. */
-  canDrawLot() {
-    if (this.retired) return true;
-    this.ready = true;
-    if (this.progress < THRESHOLD) return false;
-    this.retired = true;
+  private lastDriveTick: number | null = null;
+  /** The final drive pose is a real frame. Retire the drive after issuing
+   * that draw, before the walking page allocates its first full targets. */
+  drove(now: number) {
+    if (this.returning || this.lastDriveTick !== null || this.progress !== THRESHOLD) return;
+    this.lastDriveTick = now;
     this.retire();
+  }
+  /** the drive's last draw was sent in this very tick: a program read now would wait for all of it (the walk's warm-up skips one) */
+  drew(now: number) { return this.lastDriveTick === now; }
+  /** Both loops get the same browser timestamp in one display tick. A
+   * second full scene draw in that tick would replace the first before
+   * presentation. Start the walk on the next tick in either callback order. */
+  canDrawLot(now: number) {
+    this.ready = true;
+    return this.lastDriveTick !== null && now !== this.lastDriveTick;
+  }
+  /** The walk reached the door last tick. Present the first drive frame
+   * synchronously in this one, without first drawing a hidden walk frame. */
+  resumeAtDoor() {
+    if (!this.returning || !this.presented || this.progress !== THRESHOLD) return false;
+    this.presented = false;
+    this.resume();
     return true;
   }
   /** Called just after the normal walking rig, before visibility and rendering. */
   walk(eye: PerspectiveCamera, door: { x: number; z: number }, dt: number) {
-    if (this.progress < THRESHOLD || !this.active) return;
-    if (this.returning) this.progress = Math.max(THRESHOLD, this.progress - this.advance(dt));
-    else if (this.presented) this.progress = Math.min(1, this.progress + this.advance(dt));
-    const x = (this.progress - THRESHOLD) / (1 - THRESHOLD);
-    const k = 1 - curve(Math.min(1, x));
-    eye.position.x += (door.x - eye.position.x) * k;
-    eye.position.z += (door.z - eye.position.z) * k;
-    eye.position.y += (1.21 - eye.position.y) * k;
-    this.look.setFromEuler(this.roll.set(-1.14, this.yaw, 0, 'YXZ'));
-    eye.quaternion.slerp(this.look, k);
-    eye.fov += (57 - eye.fov) * k;
+    if (this.progress < THRESHOLD) return;
+    if (!this.returning && this.presented) { this.skyT = Math.min(1, this.skyT + this.clock(dt) / SKY_SECONDS); this.sky = 1 - curve(this.skyT); }
+    if (!this.active) return;
+    this.elapsed += this.clock(dt);
+    // the half's pace: a wide turn between the step's look and the rig's is taken more slowly, so the view never turns
+    // faster than TURN_MAX at its peak (both ways; Get out's was left at full speed before the repair round)
+    const base = (1 - THRESHOLD) * this.duration;
+    if (this.half < 0) {
+      if (this.returning) { this.aimBack(eye); this.skyFrom = this.sky; }
+      this.look.setFromEuler(this.roll.set(STEP_PITCH, this.yaw, 0, 'YXZ'));
+      const angle = eye.quaternion.angleTo(this.look);
+      this.half = Math.min(this.returning ? HALF_BACK : HALF_OUT, Math.max(base, ((4 / 3) * angle) / TURN_MAX));
+      // (third person: the rig's camera is 2.4 m behind you, so this half is as long as that way needs at a walking pace)
+      const c = Math.cos(this.carYaw), sn = Math.sin(this.carYaw), dx = SWAP_AT.x - DOOR_AT.x, dz = SWAP_AT.z - DOOR_AT.z;
+      const far = Math.hypot(eye.position.x - (door.x + dx * c + dz * sn), eye.position.y - SWAP_AT.y, eye.position.z - (door.z - dx * sn + dz * c));
+      if (far > 1.2) this.half = Math.max(this.half, Math.min(1.7, far / THIRD_MS));
+    }
+    const pace = base / this.half;
+    if (this.returning) {
+      this.openDoor();
+      this.progress = Math.max(THRESHOLD, this.progress - this.advance(dt) * pace);
+    }
+    else if (this.presented) this.progress = Math.min(1, this.progress + this.advance(dt) * pace);
+    if (!this.returning && this.progress >= CLOSE_OUT) this.shutDoor();
+    const x = clamp01((this.progress - THRESHOLD) / (1 - THRESHOLD));
+    // step -> the walking eye (the page's rig, placed just before this call): leaves the step with the drive side's
+    // velocity and settles into the rig
+    // (and beside the car: its flank, the open cabin and, in third person, your own back fill the view for a moment, a
+    // black shape without it. As through the doorway, nothing at either end)
+    this.glare = (this.returning ? 1 : 0.5) * Math.sin(x * Math.PI) ** 2;
+    if (this.returning) this.sky = Math.max(this.skyFrom, curve(clamp01((1 - x) / 0.6)));
+    this.tmp.copy(eye.position);
+    const c = Math.cos(this.carYaw), sn = Math.sin(this.carYaw), dx = SWAP_AT.x - DOOR_AT.x, dz = SWAP_AT.z - DOOR_AT.z;
+    this.stepV.copy(SWAP_V).applyAxisAngle(UP, this.carYaw);
+    eye.position.set(door.x + dx * c + dz * sn, SWAP_AT.y, door.z - dx * sn + dz * c)
+      .multiplyScalar(h00(x)).addScaledVector(this.stepV, h10(x) * this.half).addScaledVector(this.tmp, h01(x));
+    this.look.setFromEuler(this.roll.set(STEP_PITCH, this.yaw, 0, 'YXZ'));
+    eye.quaternion.slerp(this.look, 1 - glide(x));
+    eye.fov = this.seatFov + (eye.fov - this.seatFov) * curve(this.progress);
     eye.updateProjectionMatrix();
     if (this.progress === 1 && !this.returning) this.done();
   }
@@ -108,13 +317,16 @@ export class CabinStep {
     if (!this.presented && !this.returning) {
       this.presented = true;
       this.show();
-    } else if (this.returning && this.presented) {
-      this.presented = false;
-      this.resume();
-    }
+    } else if (this.presented && this.returning) this.retireLot();
   }
+  /** the walking half's own seconds (-1: not measured yet) */
+  private half = -1;
+  private skyFrom = 0;
   returnToSeat() {
     this.returning = true;
+    this.half = -1;
+    this.elapsed = 0;
+    this.openDoor();
     return this.seated;
   }
   cancel() { this.done(); this.back(); }

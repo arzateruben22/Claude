@@ -53,11 +53,11 @@ export class StreetDirections {
     }
     // Do this once per destination, never during a missed-turn replan.
     for(const entrance of graph.ramps) {
-      const {ramp,station}=entrance.departure!;
-      if((reached.get(ramp)??-1)<station-1) continue;
-      const chain=net.route(ramp,station,target);
+      const {ramp,station,rampStation}=entrance.departure!;
+      if((reached.get(ramp)??-1)<rampStation-1) continue;
+      const chain=net.route(ramp,rampStation,target);
       if(!chain) continue;
-      let from=station,beyond=0;
+      let from=rampStation,beyond=0;
       for(const j of chain) { beyond+=Math.max(0,j.s-from); from=j.toS; }
       // Prefer a direct ramp. A metre on the freeway takes less time
       // than a metre along a signal-controlled street.

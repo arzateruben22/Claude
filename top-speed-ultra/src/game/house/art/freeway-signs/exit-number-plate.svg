@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="fs-exit-number-plate-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#fs-exit-number-plate-bg)"/>
+<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
+<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
+<ellipse cx="120" cy="194" rx="76" ry="9" fill="#06241B" opacity=".35"/>
+<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<rect x="70" y="42" width="12" height="148" fill="#A9B4AE"/>
+<rect x="158" y="42" width="12" height="148" fill="#A9B4AE"/>
+<path d="M77 43h4v146h-4zM165 43h4v146h-4z" fill="#7C8681" stroke="none"/>
+<path d="M64 188h24v6H64zM152 188h24v6h-24z" fill="#5A6862"/>
+<rect x="44" y="56" width="152" height="86" rx="10" fill="#0F6B45"/>
+<path d="M182 58h7q5 0 5 5v72q0 5-5 5h-7z" fill="#0A5236" stroke="none"/>
+<path d="M58 58h70l-30 82H50q-4 0-4-4z" fill="#FFFFFF" opacity=".08" stroke="none"/>
+<path d="M47 80V65q0-7 8-7h40" fill="none" stroke="#3E9C6E" stroke-width="3"/>
+<rect x="52" y="64" width="136" height="70" rx="6" fill="none" stroke="#F4F4F0" stroke-width="4"/>
+<path d="M60 146h120" stroke="#06241B" stroke-opacity=".5" stroke-width="3"/>
+</g>
+<text x="120" y="118" fill="#F4F4F0" font-family="system-ui, sans-serif" font-weight="800" font-size="50" text-anchor="middle">26A</text>
+</svg>

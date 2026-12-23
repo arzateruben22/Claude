@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<defs><linearGradient id="fs-mile-marker-bg" x2="0" y2="1"><stop offset="0" stop-color="#1C7A57"/><stop offset="1" stop-color="#0B3D2E"/></linearGradient></defs>
+<rect width="240" height="240" fill="url(#fs-mile-marker-bg)"/>
+<rect y="172" width="240" height="68" fill="#06241B" opacity=".22"/>
+<path d="M0 172.5h240" stroke="#F4F4F0" stroke-opacity=".12"/>
+<ellipse cx="120" cy="195" rx="54" ry="9" fill="#06241B" opacity=".35"/>
+<g stroke="#06241B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M92 181h56l5 13H87z" fill="#A3ACA7"/>
+<path d="M131 182h16l4 11h-20z" fill="#7E8883" stroke="none"/>
+<path d="M95 182h20" stroke="#CDD4CF" stroke-width="2"/>
+<rect x="110" y="128" width="20" height="54" fill="#A9B4AE"/>
+<path d="M122 129h7v52h-7z" fill="#7C8681" stroke="none"/>
+<path d="M112 129h4v52h-4z" fill="#D6DDD8" stroke="none"/>
+<rect x="78" y="30" width="84" height="106" rx="9" fill="#0F6B45"/>
+<path d="M149 32h6q5 0 5 5v92q0 5-5 5h-6z" fill="#0A5236" stroke="none"/>
+<path d="M81 52V40q0-7 8-7h34" fill="none" stroke="#3E9C6E" stroke-width="3"/>
+<rect x="86" y="38" width="68" height="90" rx="5" fill="none" stroke="#F4F4F0" stroke-width="4"/>
+<circle cx="120" cy="44.5" r="2.5" fill="#C9D0CC" stroke-width="1"/>
+<circle cx="120" cy="121.5" r="2.5" fill="#C9D0CC" stroke-width="1"/>
+</g>
+<g fill="#F4F4F0" font-family="system-ui, sans-serif" font-weight="800" font-size="40" text-anchor="middle"><text x="120" y="81">2</text><text x="120" y="117">6</text></g>
+</svg>

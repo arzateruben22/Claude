@@ -18,7 +18,9 @@ const result=await build({
 const {Network, freewayReturn, FreewayReturn, returnGeometry}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const net=await Network.load(), exits=JSON.parse(await readFile('src/data/anaheim/drive-exits.json','utf8'));
 const reviewed=JSON.parse(await readFile('src/data/return-links.json','utf8'));
-const dead=net.paths.filter(p=>!p.next && !(p.id in exits));
+// Pursuit still uses reviewed loops at exits with a Free Drive street.
+// Check those as well, without proposing new loops on mapped streets.
+const dead=net.paths.filter(p=>!p.next && (!(p.id in exits) || p.id in reviewed));
 const taken=new Set(), fitted=[];
 let vertices=0;
 

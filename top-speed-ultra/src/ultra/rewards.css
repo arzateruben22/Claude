@@ -182,6 +182,7 @@
 .ur .ur-item-star em {color:var(--r-gold-text)}
 
 /* The Tempesta hero card. */
+.ur .ur-tempesta img,.ur .ur-case img {max-width:100%}
 .ur .ur-tempesta {margin:8px 0 16px;padding:16px;border-radius:14px;border:1px solid #f5c51866;background:radial-gradient(ellipse at 100% 0,#f5c51824,transparent 60%),linear-gradient(160deg,#151b24,#0a1320 70%)}
 .ur-t-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ur .ur-t-head b {font:italic 850 24px/1.1 var(--f-ui,system-ui);letter-spacing:-.04em;color:#fff}

@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
-    export { District, ANAHEIM_EXITS } from './src/game/anaheim/District';
+    export { District, cityExit, ANAHEIM_EXITS } from './src/game/anaheim/District';
     export { StreetDirections } from './src/game/anaheim/StreetDirections';
     export { VENUES, venueRoute } from './src/game/venues';
     export { Network } from './src/game/world/Network';
@@ -15,7 +15,7 @@ const bundle=await build({
     b.onLoad({filter:/drive\.json$/},({path})=>({contents:readFileSync(path,'utf8'),loader:'text'}));
   }}],
 });
-const { District, ANAHEIM_EXITS, StreetDirections, VENUES, venueRoute, Network, CarPhysics, LOT57_ROAD, BAR_ROAD }=
+const { District, cityExit, ANAHEIM_EXITS, StreetDirections, VENUES, venueRoute, Network, CarPhysics, LOT57_ROAD, BAR_ROAD }=
   await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 // Every new local span must exist verbatim in a licensed, directional
 // source polyline. This rejects invented connectors across missing data.
@@ -60,7 +60,7 @@ function drive(graph,legs,initial,arrival,departure) {
   for(const [i,{path,end}] of legs.entries()) {
     for(let t=i?0:initial;t<end;t+=.5) guide.push(path.at(t,0));
   }
-  if (departure) for(let s=departure.station;s<=departure.station+6;s+=.5) guide.push(departure.ramp.at(s,0));
+  if (departure) for(let s=departure.rampStation;s<=departure.rampStation+6;s+=.5) guide.push(departure.ramp.at(s,0));
   const goal=guide.at(-1);
   car.placeAt(begin,origin,0,speed);
   let path=begin,index=0,switched=false,peak=0,travel=0;
@@ -90,11 +90,11 @@ function drive(graph,legs,initial,arrival,departure) {
       const link=graph.links[(-path.id-1)>>1];
       if (link.departure) {
         assert.equal(link.departure.ramp.id,departure?.ramp.id,'wrong ramp'+reason);
-        const {ramp,station,rise}=link.departure, hit=ramp.project(car.x,car.z,car.s);
-        const u=Math.max(0,Math.min(1,hit.s/station));
+        const {ramp,station,rampStation,start,rise}=link.departure, hit=ramp.project(car.x,car.z,start+car.s);
+        const u=Math.max(0,Math.min(1,(hit.s-start)/station));
         car.y=path.height(car.s)+rise*u*u*(3-2*u);
-        if(hit.s>=station) {
-          assert(Math.abs(hit.d)<.4 && Math.cos(car.psi-ramp.heading(station))>.98,'missed handoff'+reason);
+        if(hit.s>=rampStation) {
+          assert(Math.abs(hit.d)<.4 && Math.cos(car.psi-ramp.heading(rampStation))>.98,'missed handoff'+reason);
           path=ramp; car.s=hit.s; car.d=hit.d; car.y=ramp.height(hit.s); switched=true;
         }
       }
@@ -137,16 +137,31 @@ for (const venue of VENUES) for (const [main,id] of expected[venue.id]) {
   assert(outbound.plan(back,back.len-park.end));
   const end=outbound.legs.at(-1), leave=graph.links[(-end.path.id-1)>>1].departure;
   assert.equal(leave.ramp.label,freeway.label);
-  assert(net.route(leave.ramp,leave.station,freeway)?.length);
+  assert(net.route(leave.ramp,leave.rampStation,freeway)?.length);
   console.log(freeway.label,venue.id,'in',id,drive(graph,inbound.legs,initial,graph.entry.arrival));
   console.log(freeway.label,venue.id,'out',leave.ramp.id,drive(graph,outbound.legs,back.len-park.end,undefined,leave));
   district.dispose();
 }
 
-// All seven additional mapped exits must lead into both venue lots.
-for(const id of [203,383,525,577,929,1020,1188]) {
+// Every exit, including both directions of each new through interchange,
+// must offer an actual directed route to each venue lot.
+const exits=Object.keys(ANAHEIM_EXITS).map(Number);
+assert.equal(exits.length,35);
+for(const id of [203,383,525,577,929,1020,1188]) assert(exits.includes(id));
+let through=0;
+for(const id of exits) {
   const ramp=net.paths[id],station=Math.min(ramp.end,ANAHEIM_EXITS[id][2])-30;
   const district=new District(ramp,ramp.at(station,0),net), {graph}=district;
+  assert.equal(cityExit(id,station),ANAHEIM_EXITS[id]);
+  const departure=graph.ramps.find(link=>link.departure.ramp===ramp)?.departure;
+  if(departure) {
+    assert(departure.start>station && departure.rampStation===departure.start+departure.station);
+    // A through ramp is one freeway path on both sides of the city.
+    // Rejoining it must never retrigger the off-ramp behind the car.
+    assert.equal(cityExit(id,departure.rampStation),undefined);
+    assert.equal(cityExit(id,ramp.end),undefined);
+    through++;
+  }
   for(const venue of VENUES) {
     const nav=new StreetDirections(graph,net,venue);
     assert(nav.plan(graph.entry.path(),graph.entry.arrival.station),id+' to '+venue.id);
@@ -154,7 +169,8 @@ for(const id of [203,383,525,577,929,1020,1188]) {
   }
   district.dispose();
 }
-console.log('PASS 8 physics drives and 14 additional exit-to-venue itineraries');
+assert.equal(through,9);
+console.log('PASS 8 physics drives,',through,'through ramps and',exits.length*VENUES.length,'exit-to-venue itineraries');
 
 // One half-second at each transition. These are fixed-step displacements,
 // never performance samples. Optional SVG uses the same data as the checks.

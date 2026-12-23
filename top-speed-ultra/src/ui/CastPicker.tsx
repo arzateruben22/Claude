@@ -80,8 +80,8 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
   }, []);
   useEffect(() => { stage.current?.show(sel,draft); }, [sel,draft,revision]);
   useEffect(() => {
-    const panel = canvas.current?.closest('.panel');
-    if (panel) panel.scrollTop = 0;
+    // (in the menu the sheet scrolls, on a card over the pause screen the card itself)
+    for (const q of ['.panel', '.sheet-scroll']) { const el = canvas.current?.closest(q); if (el) el.scrollTop = 0; }
   },[!!draft]);
   const c = castById(sel)!;
   const caseLocked = c.unlock === 'case' && !caseUnlocked(c.id);
@@ -159,7 +159,6 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
     <p className="fine">Real-time 3D on your device: stylised, not a photograph.</p>
     <div className="row">
       <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{caseLocked ? `${c.first} is locked` : locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
-      <button className="btn" onClick={onClose}>Back</button>
     </div>
     </>}
   </>;

@@ -18,6 +18,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TOUCH_HB_HOLD, type Input } from '../game/input';
 import { Ico } from './Icons';
+import { onTurn, watchHeld } from './turn';
 
 export const PULL_PX = 28;      // how far up from where the thumb came down on BRAKE it must slide to pull the handbrake
 export const RELEASE_PX = 20;   // back under this and it is the brake again (a thumb resting on the line doesn't flutter)
@@ -50,6 +51,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   const start = useRef<{ id: number; x: number } | null>(null);
   const brake = useRef<HTMLDivElement>(null);
   const gasId = useRef<number | null>(null);
+  const pad = useRef<HTMLDivElement>(null), gas = useRef<HTMLDivElement>(null);
   // the thumb that came down on BRAKE: where, and whether it is above the line (the handbrake) now
   const slideRef = useRef<{ id: number; y: number; on: boolean } | null>(null);
   const [hint, setHint] = useState(false);
@@ -117,6 +119,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   const brakeMove = (e: React.PointerEvent) => {
     const d = slideRef.current;
     if (!d || e.pointerId !== d.id) return;
+    if (Number.isNaN(d.y)) d.y = e.clientY + (d.on ? PULL_PX : 0);   // the phone turned under this thumb: it starts again from here
     const up = d.y - e.clientY;
     if (!d.on && up >= PULL_PX) { d.on = true; pull(true); }
     else if (d.on && up < RELEASE_PX) { d.on = false; pull(false); }
@@ -132,11 +135,30 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     brake.current?.classList.remove('pulled');
   };
 
+  // The phone turned mid-drive: the page's coordinates turned with it, so where a thumb came down means nothing now.
+  // Steering goes straight and takes its middle from the thumb's next move; BRAKE's slide starts again from there too,
+  // the brake or the handbrake as it was. A held GAS or BRAKE stays held (the pointer is captured, so its lift still
+  // arrives), and one the system dropped without a word is let go (watchHeld).
+  useEffect(() => {
+    let stop = () => {};
+    const off = onTurn(() => {
+      if (start.current) { start.current.x = NaN; steer(0); }
+      if (slideRef.current) slideRef.current.y = NaN;
+      stop();
+      stop = watchHeld(() => [
+        { el: pad.current, id: start.current?.id, drop: () => { start.current = null; steer(0); } },
+        { el: gas.current, id: gasId.current ?? undefined, drop: () => { gasId.current = null; input.touch.gas = false; gas.current?.classList.remove('down'); } },
+        { el: brake.current, id: slideRef.current?.id, drop: () => { slideRef.current = null; input.touch.brake = input.touch.handbrake = false; brake.current?.classList.remove('down', 'pulled'); } },
+      ]);
+    });
+    return () => { off(); stop(); };
+  }, [input]);
+
   return (
     <div className="touch">
-      <div className="touch-steer"
+      <div className="touch-steer" ref={pad}
         onPointerDown={(e) => { e.preventDefault(); if (start.current) return; start.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
-        onPointerMove={(e) => { if (start.current && e.pointerId === start.current.id) steer(Math.max(-1, Math.min(1, (e.clientX - start.current.x) / 70))); }}
+        onPointerMove={(e) => { if (!start.current || e.pointerId !== start.current.id) return; if (Number.isNaN(start.current.x)) start.current.x = e.clientX; steer(Math.max(-1, Math.min(1, (e.clientX - start.current.x) / 70))); }}
         onPointerUp={steerUp} onPointerCancel={steerUp} onLostPointerCapture={steerUp}
         aria-label="Steering: drag left or right">
         <span className="touch-hint">◀ steer ▶</span>
@@ -152,7 +174,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
             onContextMenu={(e) => e.preventDefault()}
             aria-label="Brake. Slide up from it and hold for the handbrake, to drift"><BrakeEmblem /><span>BRAKE</span></div>
         </div>
-        <div className="pedal gas" onPointerDown={pedal('gas', true)} onPointerMove={gasMove} onPointerUp={pedal('gas', false)} onPointerCancel={pedal('gas', false)} onLostPointerCapture={pedal('gas', false)} role="button" aria-label="Accelerate"><Ico name="speed" /><span>GAS</span></div>
+        <div className="pedal gas" ref={gas} onPointerDown={pedal('gas', true)} onPointerMove={gasMove} onPointerUp={pedal('gas', false)} onPointerCancel={pedal('gas', false)} onLostPointerCapture={pedal('gas', false)} role="button" aria-label="Accelerate"><Ico name="speed" /><span>GAS</span></div>
       </div>
     </div>
   );

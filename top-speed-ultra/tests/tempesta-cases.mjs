@@ -49,9 +49,9 @@ test('the odds table sums to exactly 100% in every collection and counter state,
       states++;
     }
   }
-  // the published table: nothing owned, no guarantee due
+  // the published table: nothing owned, no guarantee due (three Rares since 2026-12-22, with the Rooftop Key)
   const q = quote(fresh(US.now));
-  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 3], ['rare', 3000, 3], ['epic', 900, LUNA.on ? 5 : 4], ['ultra', 100, 3]]);
+  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 3], ['rare', 3000, 4], ['epic', 900, LUNA.on ? 5 : 4], ['ultra', 100, 3]]);
   // (2026-12-22) four Epic items: 2.25% each; with Luna in the pool (rules.ts LUNA.on) five: 1.8% each
   assert.deepEqual([q.tempesta.bp, q.tempesta.misses, q.tempesta.in], [LUNA.on ? 180 : 225, 0, TEMPESTA.by]);
   assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7 })).tempesta.bp, LUNA.on ? 1980 : 2475, 'on the Epic guarantee the Tempesta is 24.75% (19.8% with Luna)');

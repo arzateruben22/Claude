@@ -10,7 +10,7 @@ const ranks={common,rare,epic,ultra};
 export type Rank=keyof typeof ranks;
 const groups: Record<Rank,readonly string[]>={
   common:['coastal_plate_frame','coastline_tee','orange_grove_tee','archive_steel'],
-  rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket','archive_blue_hour'],
+  rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket','rooftop_key','archive_blue_hour'],
   epic:['prism_garage_lighting','prism_street_set','santa_ana_set','tempesta','luna','archive_orchid'],
   ultra:['aurora_wrap','aurora_shift_set','high_tide_set','archive_afterlight'],
 };

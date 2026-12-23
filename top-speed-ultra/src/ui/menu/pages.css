@@ -1,0 +1,174 @@
+/* The pages not rebuilt yet, brought to look B one by one (2026-12-22, stage 2): records, goals, paint, wardrobe, homes,
+   map, Showcase and Account, the Store, the pause card and photo mode. After skin.css, so equal rules here win. */
+
+/* one way back at the top of a full page (Store, Homes), the same words and mark as every other page's */
+html .overlay .nx-back { display: inline-flex; align-items: center; justify-self: start; gap: 8px; min-width: 44px; min-height: 44px; margin: 0 0 -6px; padding: 0 12px 0 4px; border: 0; background: none; cursor: pointer; color: #6feaff; font: 400 17px/1 var(--f-ui); }
+html .overlay .nx-back::before { content: ""; width: 10px; height: 10px; margin-left: 4px; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(-45deg); }
+html .overlay :is(.nx-back, .crumb-back):focus-visible { outline: 2px solid #2fe6ff; outline-offset: 2px; }
+
+/* the garage's and the records' own amber tokens (styles.css .panel.garage) */
+html .overlay .panel:is(.garage, .bests):not(#_) { --amber: #6feaff; --amber-hi: #b9f6ff; --amber-line: rgba(47, 230, 255, 0.5); --amber-wash: rgba(47, 230, 255, 0.1); --ice: #2fe6ff; --ice-text: #6feaff; --ice-hi: #b9f6ff; --ice-line: rgba(47, 230, 255, 0.55); --ice-wash: rgba(47, 230, 255, 0.1); --ice-glow: rgba(47, 230, 255, 0.3); --cyan: #2fe6ff; --cyan-line: rgba(47, 230, 255, 0.7); --cyan-wash: rgba(47, 230, 255, 0.13); --cyan-glow: rgba(47, 230, 255, 0.35); --ink: #fff; --dim: #c4c7d2; --faint: #b3b6c4; --line: rgba(255, 255, 255, 0.1); --line-2: rgba(255, 255, 255, 0.17); --ice-edge: linear-gradient(90deg, #2fe6ff 0%, #8a63ff 52%, #ff3fd0 100%); }
+
+/* records */
+html .overlay .panel.bests .bests-title:not(#_) { display: block; margin: 0; font: 700 34px/1.08 var(--f-display); font-style: normal; letter-spacing: -0.01em; }
+html .overlay .panel.bests .garage-map:not(#_) { display: none; }
+html .overlay .panel.bests .rec-grid:not(#_) { gap: 10px; background: none; box-shadow: none; }
+html .overlay .panel.bests .rec:not(#_) { gap: 6px; border-radius: 16px; background: #0a0c17; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+html .overlay .panel.bests :is(.rec small, .rec-unleashed small):not(#_) { font: 600 13px/1.2 var(--f-ui); letter-spacing: 0; color: #6feaff; }
+html .overlay .panel.bests .rec b:not(#_) { font: 700 32px/1.1 var(--f-display); letter-spacing: 0; color: #fff; }
+html .overlay .panel.bests .rec b em:not(#_) { font: 600 14px/1 var(--f-ui); letter-spacing: 0; text-transform: none; color: #b3b6c4; }
+html .overlay .panel.bests .rec.empty b:not(#_) { color: #8d90a0; }
+html .overlay .panel.bests .rec span:not(#_) { font: 400 13px/1.35 var(--f-ui); font-style: normal; color: #b3b6c4; }
+html .overlay .panel.bests .rec-unleashed b:not(#_) { font: 700 20px/1 var(--f-display); }
+html .overlay .panel.bests .bests-runs .seg button:not(#_) { font-style: normal; }
+html .overlay .panel.bests .bests-runs .seg button:not(#_)::after { display: none; }
+html .overlay .panel.bests .board :is(.muted, li .board-rank):not(#_) { font-family: var(--f-ui); font-style: normal; }
+html .overlay .panel.bests .board .muted:not(#_) { border-radius: 12px; background: #0a0c17; font-size: 15px; }
+
+/* goals: chips and stamps are pills */
+html .overlay .pg-chip:not(#_) { border-radius: 12px; padding: 4px 10px; white-space: nowrap; }
+html .overlay .pg-stamps span:not(#_) { border-radius: 12px; padding: 4px 10px; }
+html .overlay .pg-ladder span:not(#_) { border-radius: 8px; }
+
+html .overlay section.pg.hyper.pgx:not(.compact):not(#_) { height: auto; min-height: 0; aspect-ratio: auto; align-content: start; }
+#nx[data-panel="goals"] .pgx .pg-meters { min-height: 0; margin-top: 12px; padding-left: 0; }
+
+/* paint and wheels: what is on your car has the cyan frame; the finish cards keep one name, centred under the wheel */
+html .overlay .paint-chip:not(#_) { min-width: 0; border-radius: 12px; }
+html .overlay .paint-chip.on:not(#_) { background: rgba(47, 230, 255, 0.12); box-shadow: inset 0 0 0 1.5px #2fe6ff; }
+html .overlay .paint-chip small.pg-lock:not(#_) { color: #b3b6c4; letter-spacing: 0; }
+html .overlay :is(.fc, .store-fpack):not(#_) { --fc-copper: #8a63ff; }
+html .overlay .fc-card .fc-name:not(#_) { font-style: normal; font-weight: 700; letter-spacing: -0.01em; }
+@media (max-width: 640px) {
+  html .overlay .fc-row:not(#_) { gap: 5px; }
+  html .overlay .fc-card .fc-name:not(#_) { min-height: 34px; padding: 4px 1px; font-size: 12px; line-height: 1.15; letter-spacing: -0.02em; }
+  html .overlay .fc-card .fc-cal:not(#_) { height: 4px; font-size: 0; line-height: 0; overflow: hidden; }
+}
+
+/* driver and wardrobe */
+html .overlay .panel.cast:has(> .wr-title):not(#_) { --ink: #fff; --dim: #c4c7d2; --wr-ice: #6feaff; background: none; }
+html .overlay .panel.cast .wr-title:not(#_) { font: 700 34px/1.08 var(--f-display); letter-spacing: -0.01em; }
+html .overlay .panel.cast .wr-title:not(#_)::before, html .overlay .crumb-here { display: none; }
+html .overlay .crumb-bar .crumb-back { min-height: 44px; padding: 0 12px 0 4px; border: 0; background: none; color: #6feaff; font: 400 17px/1 var(--f-ui); }
+html .overlay .crumb-bar .crumb-back i { color: inherit; font-weight: 400; }
+html .overlay .cast-stage canvas:not(#_) { border-radius: 16px; background: radial-gradient(ellipse at 50% 34%, #3a2f73, #171a35 52%, #0a0c17 86%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+html .overlay .cast-stage figcaption b:not(#_) { font: 700 24px/1.1 var(--f-display); font-style: normal; letter-spacing: 0; }
+html .overlay .cast-stage .btn.go-card:not(#_) { border: 0; border-radius: 14px; background: #10121f; box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.5); }
+html .overlay .cast-stage .btn.go-card svg:not(#_), html .overlay .cast-stage .btn.go-card i:not(#_) { color: #6feaff; }
+html .overlay .cast-stage .btn.go-card small:not(#_) { color: #b3b6c4; }
+html .overlay .wr-tabs:not(#_) { border-radius: 10px; background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+html .overlay .wr :is(.wr-sets, .wr-fit) button:not(#_) { border-color: rgba(255, 255, 255, 0.14); border-radius: 12px; background: #10121f; color: #fff; }
+html .overlay .wr :is(.wr-sets, .wr-fit) button[aria-pressed="true"]:not(#_) { border-color: #2fe6ff; background: rgba(47, 230, 255, 0.12); color: #fff; }
+html .overlay .wr .wr-tabs button[aria-pressed="true"]:not(#_) { border-radius: 7px; background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7); color: #fff; font-weight: 600; }
+html .overlay .wr-actions:not(#_) { border-color: rgba(255, 255, 255, 0.1); }
+html .overlay .wr-sets i:not(#_) { transform: none; border-radius: 5px; }
+
+/* homes and the Store: whole pages with the tab bar under them */
+html .overlay.homes-page:not(#_) { place-items: start center; padding: calc(8px + var(--sa-t)) calc(12px + var(--sa-r)) calc(92px + var(--sa-b)) calc(12px + var(--sa-l)); overflow-y: auto; background: radial-gradient(72% 40% at 96% -6%, rgba(47, 230, 255, 0.18), transparent 70%), radial-gradient(84% 44% at -10% 106%, rgba(255, 63, 208, 0.18), transparent 70%), #030308; }
+html .overlay.homes-page .panel.homes:not(#_) { width: min(820px, 100%); max-height: none; margin: 0; padding: 0 8px; overflow: visible; background: none; box-shadow: none; animation: none; }
+html .overlay.homes-page .panel.homes:not(#_)::before { display: none; }
+html .overlay.homes-page .panel.homes h2:not(#_) { font-size: 34px; }
+html .overlay .home-list:not(#_) { gap: 12px; padding: 0; }
+html .overlay .home-card:not(#_) { overflow: hidden; border-radius: 16px; background: #0a0c17; }
+html .overlay .home-art:not(#_) { --h1: #2fe6ff; --h2: #8a63ff; border-radius: 12px; color: #fff; background: linear-gradient(120deg, rgba(47, 230, 255, 0.28), rgba(138, 99, 255, 0.34) 52%, rgba(255, 63, 208, 0.28)), #10121f; }
+html .overlay .home-card.locked .home-art:not(#_) { filter: none; color: #b3b6c4; background: #171a2b; }
+html .overlay .home-actions:not(#_) { padding: 0; }
+html .overlay .home-actions .btn:not(#_) { min-height: 48px; font-size: 15px; }
+html .overlay .home-actions .btn.primary:not(#_)::before { background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7); }
+html .overlay .home-actions .btn.primary:not(#_) { color: #fff; }
+html .overlay.store .store-panel:not(#_) { padding-top: 4px; }
+html .overlay.store .store-mode:not(#_) { margin: 0; border-radius: 14px; background: rgba(47, 230, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.4); }
+html .overlay.store .store-mode:not(#_)::before { display: none; }
+html .overlay.store .store-fpack:not(#_) { background: #0a0c17; box-shadow: inset 0 0 0 1px rgba(138, 99, 255, 0.55); }
+html .overlay.store .store-fpack .fp-when:not(#_) { color: #6feaff; }
+html .overlay.store .store-item.store-fpack .store-item-head h4:not(#_) { font: 700 30px/1.05 var(--f-display); letter-spacing: -0.01em; text-shadow: none; }
+html .overlay.store .store-fpack .store-price:not(#_) { color: #fff; }
+html .overlay.store .store-fpack .fp-ribbon:not(#_) { padding: 5px 12px; border-radius: 12px; transform: none; background: rgba(138, 99, 255, 0.22); box-shadow: inset 0 0 0 1px rgba(138, 99, 255, 0.7); color: #fff; font: 600 13px/1.2 var(--f-ui); letter-spacing: 0; }
+html .overlay.store .store-fpack .fp-ribbon span:not(#_) { transform: none; }
+html .overlay.store .store-fpack .fp-hero:not(#_) { border-radius: 14px; }
+html .overlay.store .fp-perks li:not(#_) { border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+html .overlay.store .fp-perks li.got:not(#_) { box-shadow: inset 0 0 0 1px #5dffc4; }
+html .overlay.store .fp-perks svg:not(#_) { color: #b6a6ff; }
+html .overlay.store .fp-perks b:not(#_) { font: 700 14px/1.15 var(--f-ui); letter-spacing: 0; }
+
+html .overlay.store .store-item.store-fpack .fc-head h4:not(#_) { font: 600 13px/1.2 var(--f-ui); letter-spacing: 0.14em; }
+html .overlay .field.handling .help.now:not(#_) { font-style: normal; }
+html .overlay .cast-stage figcaption b:not(#_) { color: #fff; }
+
+/* the map */
+html .overlay.worldmap:not(#_) { --cyan: #ff3fd0; --cyan-wash: rgba(255, 63, 208, 0.14); }
+html .overlay.worldmap .wm-head h2:not(#_) { font: 700 28px/1.1 var(--f-display); letter-spacing: 0; text-transform: none; }
+html .overlay.worldmap .wm-head .fine:not(#_), html .overlay.worldmap :is(.wm-item, .wm-exit) small:not(#_) { font-size: 12px; letter-spacing: 0; }
+html .overlay.worldmap .wm-zoom .tbtn:not(#_) { min-width: 48px; min-height: 48px; border: 0; border-radius: 12px; clip-path: none; background: rgba(13, 15, 28, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.17); color: #fff; font: 600 16px/1 var(--f-ui); letter-spacing: 0; text-transform: none; }
+html .overlay.worldmap .wm-zoom .tbtn:not(#_)::before { display: none; }
+html .overlay.worldmap .wm-side:not(#_) { border: 0; border-radius: 20px 20px 0 0; clip-path: none; background: #0a0c17; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+html .overlay.worldmap .wm-side:not(#_)::before { display: none; }
+html .overlay.worldmap :is(.wm-item, .wm-exit):not(#_) { min-height: 44px; }
+
+/* Showcase and Account share these tokens */
+html .overlay :is(.oc-cloud, .oc-showcase):not(#_) { --profile-bg: #0a0c17; --profile-line: rgba(255, 255, 255, 0.14); --profile-ice: #6feaff; --profile-mint: #5dffc4; --profile-text: #fff; --profile-muted: #c4c7d2; --profile-control: #10121f; }
+html .overlay :is(.oc-cloud, .oc-showcase) small:not(#_) { font-size: 12px; }
+html .overlay :is(.oc-cloud, .oc-showcase) :is(#oc-account-title, header > h2, .sc-cover > h2):not(#_) { font: 700 34px/1.08 var(--f-display); letter-spacing: -0.01em; }
+html .overlay .oc-showcase figcaption:not(#_) { background: #10121f; }
+html .overlay .oc-showcase figcaption:not(#_)::before { display: none; }
+html .overlay .oc-showcase figcaption strong:not(#_) { font: 700 24px/1.15 var(--f-display); }
+html .overlay .oc-showcase nav:not(#_) { gap: 2px; padding: 3px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.055); }
+html .overlay .oc-showcase nav button:not(#_) { border-radius: 7px; }
+html .overlay .oc-showcase nav button[aria-pressed="true"]:not(#_) { background: rgba(47, 230, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 230, 255, 0.7); color: #fff; }
+html .overlay .oc-showcase .sc-collection .sc-empty:not(#_) { background: #0a0c17; }
+html .overlay :is(.oc-cloud, .oc-showcase) button.oc-primary:not(#_) { border: 0; background: linear-gradient(90deg, #7af0ff 0%, #b6a6ff 52%, #ff93e4 100%); }
+html .overlay.menu .oc-showcase .sc-back:not(#_) { display: none; }
+
+/* Rewards: the blue cards of Projects, Pass and Wallet */
+html .overlay .ur .ur-scroll :is(.ur-tile, .ur-earn):not(#_) { background-color: #10121f; background-image: none; }
+
+/* pause and photo mode */
+html .overlay.pause-ov .panel.paused:not(#_) { background: #0a0c17; }
+html .overlay.pause-ov .panel.paused:not(#_)::before { -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+html .overlay.pause-ov .panel.paused h2:not(#_)::before { display: none; }
+html .overlay.pause-ov .pause-info:not(#_) { border-radius: 12px; background: rgba(255, 255, 255, 0.055); box-shadow: none; }
+html .overlay.pause-ov .btn.ptile:not(#_) { clip-path: none; border-radius: 14px; }
+html .overlay :is(.photo-launch, .photo-mode button):not(#_) { min-height: 48px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(10, 12, 23, 0.92); color: #fff; font: 600 15px/1.15 var(--f-ui); letter-spacing: 0; text-transform: none; }
+html .overlay .photo-launch svg:not(#_) { color: #6feaff; }
+html .overlay .photo-mode :is(header, footer):not(#_) { border-radius: 14px; }
+html .overlay .photo-mode button:is(.shutter, [aria-pressed="true"]):not(#_) { background: #6feaff; color: #05060a; }
+
+/* a short upright phone (375 x 667): the car stands at the right, beside its name, clear of the top bar and the route */
+@media (max-height: 779px) and (orientation: portrait) and (max-width: 500px) {
+  #nx .nx-scene { --sw: 150cqw; left: 0; bottom: calc(40px - 32.6cqw); transform: none; }
+  #nx .mp-loc { max-width: 52%; }
+}
+
+/* on its side: the rail's mark stands beside the word, titles sit up beside the top buttons, nothing lies over a list */
+@media (orientation: landscape), (min-width: 900px) {
+  html .nx-t.mp-tabs > button[aria-current="page"]:not(#_)::after { left: -6px; top: 50%; bottom: auto; width: 3px; height: 22px; margin: -11px 0 0; }
+  #nx .mp-loc { justify-self: start; }
+  html .overlay.homes-page:not(#_) { padding: calc(8px + var(--sa-t)) calc(16px + var(--sa-r)) calc(16px + var(--sa-b)) calc(96px + var(--sa-l)); }
+  html .overlay.worldmap .wm-side:not(#_) { border-radius: 16px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html .overlay .panel.settings .set-foot:not(#_) { position: relative; z-index: 2; background: #06070f; }
+  html .overlay .panel.settings .s-rail:not(#_) { min-height: 0; overflow-y: auto; }
+  /* (the name, the frame and the count are placed from --stage: the same height, or they lie over the Drive button) */
+  html .overlay .panel.garage .car-rail:not(#_):not(#_) { --stage: calc(100dvh - 180px); }
+  html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_) { height: var(--stage); aspect-ratio: auto; }
+}
+
+/* the garage's cars on a phone: the card before and the card after show 12 px at the screen's edges, so it reads as a row */
+@media (max-width: 700px) {
+  html .overlay .panel.garage .drivers.car-track:not(#_) { width: auto; max-width: none; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; gap: 8px; }
+  html .overlay .panel.garage .car-rail:not(#_) { overflow: visible; }
+}
+
+/* one short line, the whole text under How it works: the Store's opening and its row in More */
+html .overlay .store-how:not(#_) { min-width: 0; margin: 0; }
+html .overlay .store-how:not(#_) > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none; color: #6feaff; font: 400 15px/1.3 var(--f-ui); letter-spacing: 0; text-transform: none; }
+html .overlay .store-how:not(#_) > summary::-webkit-details-marker { display: none; }
+html .overlay .store-how:not(#_) > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+html .overlay .store-how[open]:not(#_) > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+html .overlay .store-how:not(#_) > summary:focus-visible { outline: 2px solid #2fe6ff; outline-offset: 2px; border-radius: 6px; }
+#nx .mp-more .nx-row > .store-how:not(#_) { padding: 0 16px; }
+#nx .mp-more .nx-row > .store-how:not(#_) > p { margin: 0 0 14px; color: #b3b6c4; font: 400 14px/1.45 var(--f-ui); }
+
+/* the Profile page's Showcase and Goals buttons start on the page's own left edge */
+html .overlay .panel.profile > .row:not(#_) { padding-inline: 0; }

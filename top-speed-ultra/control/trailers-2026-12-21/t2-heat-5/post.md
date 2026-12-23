@@ -1,5 +1,7 @@
 # T2 "Heat 5": the post
 
+**Filmed in Ultra, which is a paid add-on: put "Ultra graphics sold separately" on the end card and as the last line of every caption and description below.**
+
 No date, no price, no link. "Coming soon" is true.
 
 **Post it only once the build it was captured from is the game:** the box-in, the spikes, the helicopter and the jets are

@@ -27,7 +27,8 @@ export class WalkGrid {
     const n = this.nx * this.nz;
     this.region = new Uint8Array(n); this.raised = new Uint8Array(n); this.road = new Uint8Array(n); this.free = new Uint8Array(n);
     this.g = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Uint32Array(n); this.closed = new Uint32Array(n);
-    this.heap = new Int32Array(1 << 20); this.hf = new Float32Array(1 << 20);
+    const heap = Math.min(1 << 20, n * 8);   // (a cell is pushed at most once per neighbour: a storey's small grid keeps a small heap)
+    this.heap = new Int32Array(heap); this.hf = new Float32Array(heap);
   }
   ix(x: number) { return Math.floor((x - this.x0) / CELL); }
   iz(z: number) { return Math.floor((z - this.z0) / CELL); }
@@ -36,7 +37,8 @@ export class WalkGrid {
   idx(x: number, z: number) { const i = this.ix(x), j = this.iz(z); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   inRegion(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.region[k] === 1; }
   isFree(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.free[k] === 1; }
-  height(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.raised[k] ? 0.15 : 0; }
+  /** (a number: the house page's grid, venues/house/build.ts, adds its stair and its upstairs floor) */
+  height(x: number, z: number): number { const k = this.idx(x, z); return k >= 0 && this.raised[k] ? 0.15 : 0; }
   isRoad(x: number, z: number) { const k = this.idx(x, z); return k >= 0 && this.road[k] === 1; }
 
   // ------------------------------------------------------------------ painting the layers

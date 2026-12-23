@@ -28,8 +28,8 @@ const r = (n) => Math.round(n * 10) / 10;
 const one = (fn) => { const b = new Batch(); fn(b); const m = b.mesh(); const s = stat(m); m.geometry.dispose(); return s; };
 const S = one(schefller), R = one(bigR), P = one(ballpark);
 check('drive: the building is the plan\'s, on its block', () => {
-  assert(Math.abs(S.x0 - (ORIGIN.x + SCHEFLLER.x0)) < 1 && Math.abs(S.x1 - (ORIGIN.x + SCHEFLLER.x1)) < 1 && Math.abs(S.z0 - (ORIGIN.z + SCHEFLLER.z0)) < 1 && S.z1 < ORIGIN.z + SCHEFLLER.z1 + 1.5, `x ${r(S.x0)}..${r(S.x1)}, z ${r(S.z0)}..${r(S.z1)}`);
-  assert(Math.abs(S.y1 - SCHEFLLER.tops.core) < 0.2, 'top ' + S.y1);
+  assert(Math.abs(S.x0 - (ORIGIN.x + SCHEFLLER.x0)) < 1 && Math.abs(S.x1 - (ORIGIN.x + SCHEFLLER.x1)) < 1 && Math.abs(S.z0 - (ORIGIN.z + SCHEFLLER.z0)) < 1 && S.z1 < ORIGIN.z + SCHEFLLER.z1 + SCHEFLLER.blade.out + 0.3,   /* (the corner sign stands furthest out, over the forecourt) */ `x ${r(S.x0)}..${r(S.x1)}, z ${r(S.z0)}..${r(S.z1)}`);
+  assert(Math.abs(S.y1 - SCHEFLLER.blade.y1) < 0.2, 'top ' + S.y1);   // (the corner sign is its highest point)
   return `x ${r(S.x0)}..${r(S.x1)}, z ${r(S.z0)}..${r(S.z1)}, top ${r(S.y1)} m`;
 });
 check('drive: its shell is in every preset\'s tile and the fine joinery is close-up trim', () => {
