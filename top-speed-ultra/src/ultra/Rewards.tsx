@@ -18,7 +18,7 @@ import packs from './ultra-gem-bundle.webp';
 import './rewards.css';
 
 import {NightDrive,ClubCrest,WalletGem} from './WalletArt';
-import {GOAL_ICON,ItemArt,RewardDefs,Rw,slotName,type RwIcon} from './RewardArt';
+import {CaseStack,GOAL_ICON,ItemArt,RewardDefs,rideMasks,Rw,slotName,type RwIcon} from './RewardArt';
 import {PassPage} from './PassPage';
 import {GemPacks,OfferCard} from './WalletPage';
 import './rewardsLook.css';
@@ -40,6 +40,7 @@ const dollars=(c:number)=>'$'+(c/100).toFixed(2);
 const amount=(n:number)=>n.toLocaleString('en-US');
 const gems=(n:number)=>n.toLocaleString('en-US')+' gems · ≈'+dollars(n);
 const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
+const dm=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
 const goalList=Object.keys(GOALS) as Goal[];
 // a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
 // stood here as text until 2026-12-21, when the cars got quicker and the line did not
@@ -214,7 +215,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     node.scrollTop=root?(positions.current[place]||0):0;
     const from=trigger.current[place];
     const matches=from&&root?Array.from(node.querySelectorAll<HTMLElement>('[data-look]')).filter(b=>b.dataset.look===from):[];
-    const target=matches.find(b=>b.offsetTop>=node.scrollTop);
+    const target=matches.find(b=>b.getBoundingClientRect().top>=node.getBoundingClientRect().top-1)??matches[0];
     (target||node).focus({preventScroll:true});
   },[place,review,revealing]);
   function up(){
@@ -260,10 +261,12 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     }finally{lock.current=false;setBusy(false);}
   }
   function tile(i:Item){
-    const have=owned(i.id);
+    const have=owned(i.id),on=have&&s.equipped[i.slot]===i.id;
     return <button key={i.id} className="ur-tile" data-rank={i.tier} data-look={i.id} onClick={()=>go(tab,i.id)}>
-      <ItemArt i={i}/>{have&&<span className="up-mark" data-state="earned"><Rw name="check" size={16}/></span>}
-      <span>{i.tier?<Rarity tier={i.tier}/>:<small className="ur-kind">{slotName(i)}</small>}<b>{i.name}</b><small>{have?s.equipped[i.slot]===i.id?'Equipped':'Owned':i.caseOnly?'Cases only · not sold directly':i.gems?gems(price(s,i.id)):i.credits+' Style Credits'}</small></span>
+      <ItemArt i={i}/>{i.tier&&<Rarity tier={i.tier}/>}
+      <span><b>{i.name}</b><small className="ur-kind">{slotName(i)}</small></span>
+      {have?<small className="ur-have"><Rw name="check" size={15}/>{on?'Equipped':'Owned'}</small>:
+        <small className="ur-price">{i.caseOnly?'Cases only · not sold directly':i.gems?<><img src={diamond} alt=""/><span>{amount(price(s,i.id))}<span className="ur-sr"> gems</span> · ≈{dollars(price(s,i.id))}</span></>:<><img src={coin} alt=""/><span>{i.credits} Style Credits</span></>}</small>}
     </button>;
   }
   const toReview=(p:Product)=>ask({type:'payment',product:p.id},p.name,0,p);
@@ -274,7 +277,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <div><h3>{p.name}</h3><p>{p.kind==='starter'?'500 gems, a wrap and a case':'Monthly wrap and daily sign-in gems'}</p></div>
       </section>;
     return <OfferCard key={p.id} p={p} now={ctx.now} state={done?p.kind==='club'?'Active until '+pt(s.clubUntil):'Owned':''}
-      disabled={p.kind==='starter'&&!canOpen} look={id=>go(tab,id)} buy={toReview}/>;
+      renews={s.clubRenew} disabled={p.kind==='starter'&&!canOpen} look={id=>go(tab,id)} buy={toReview}/>;
   }
   function toNext(){
     const row=top.current?.querySelector<HTMLElement>('.ur-level[data-at="next"]');
@@ -362,26 +365,27 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   }
   const choices=goalList.filter(k=>!goals.includes(k));
   const caseItems=ITEMS.filter(i=>i.kind==='case'),collection=caseItems.filter(i=>owned(i.id)).length;
-  const next=count<3?3:count<5?5:count<6?6:10;
-  // where the week's goals pay, on the same bar as the count
-  const stops:{at:number;icon:RwIcon;gives:string}[]=[{at:3,icon:'cases',gives:'case'},{at:5,icon:'gem',gives:'25 gems'},{at:6,icon:'cases',gives:'case'}];
+  const next=count<3?3:count<5?5:count<6?6:10,left=next-count;
+  // where the week's goals pay, on the bar itself
+  const stops:{at:number;icon:RwIcon}[]=[{at:3,icon:'cases'},{at:5,icon:'gem'},{at:6,icon:'cases'}];
+  const freeAt=count<3?3:6, freeDone=count>=6;
+  const rotation=featured(ctx.now).filter(eligible);
   function body(){
     if(review)return confirm(review);
     if(inspect)return detail(inspect);
     if(tab==='Tonight')return <>
-      <div className="ur-hero">
-        <img src={closed} alt=""/>
-        <small>Weekly goals · {count}/10</small>
-        <h2>{count>=6?'California Nights':count>=3&&count<5?'25 Ultra Gems':'After Hours'}</h2>
-        <p>{count>=6?'Weekly cases earned. See Pass for your remaining levels.':(next-count)+' more '+(next-count===1?'goal':'goals')+(next===5?' to earn 25 gems.':' for a case and a style milestone.')}</p>
-        <progress value={count} max={10} aria-label={count+' of 10 weekly goals'}/>
-        <ol className="ur-stops" aria-hidden="true">{stops.map(x=><li key={x.at} className={count>=x.at?'on':undefined} style={{left:x.at*10+'%'}}><Rw name={count>=x.at?'check':x.icon} size={18}/>{x.at}</li>)}</ol>
+      <div className="ur-hero" data-next={next}>
+        {next===5?<WalletGem/>:<img src={closed} alt=""/>}
+        <small>Weekly goals · {count} of 10</small>
+        <h2>{count>=6?'California Nights':next===5?'25 Ultra Gems':'After Hours Case'}</h2>
+        <p>{count>=6?'Weekly cases earned. See Pass for your remaining levels.':left+' more '+(left===1?'goal':'goals')+(next===5?'':', and a style milestone with it')}</p>
+        <div className="ur-run"><progress value={count} max={10} aria-label={count+' of 10 weekly goals'}/>
+          <ol className="ur-stops" aria-hidden="true">{stops.map(x=><li key={x.at} data-at={count>=x.at?'done':x.at===next?'next':'ahead'} style={{left:x.at*10+'%'}}><i><Rw name={count>=x.at?'check':x.icon} size={16}/></i>{x.at}</li>)}</ol></div>
       </div>
       <div className="ur-columns"><section>
-        <small>Choose your next drive</small>
-        <h3>Through {pt(cal.nextWeek-1)} PT</h3>
-        {(expanded||!choices.length?goalList:choices.slice(0,3)).map(k=><div key={k} className={'ur-goal'+(goals.includes(k)?' done':'')}><Rw name={GOAL_ICON[k]} size={22}/><span>{GOALS[k]}</span><b>{goals.includes(k)&&<><Rw name="check" size={16}/><span className="ur-sr">done</span></>}</b></div>)}
-        {!!choices.length&&<button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Show fewer':'All 10 goals'}</button>}
+        <div className="ur-cardhead"><h3>Choose your next drive</h3><span className="ur-tag"><Rw name="calendar" size={15}/>Through {dm(cal.nextWeek-1)} PT</span></div>
+        {(expanded||!choices.length?goalList:choices.slice(0,3)).map(k=><div key={k} className={'ur-goal'+(goals.includes(k)?' done':'')}><Rw name={GOAL_ICON[k]} size={22}/><span>{GOALS[k]}</span><b>{goals.includes(k)?<><Rw name="check" size={16}/><span className="ur-sr">done</span></>:'0 / 1'}</b></div>)}
+        {!!choices.length&&<button className="ur-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Show fewer':'All 10 goals'}<Rw name="chev" size={18}/></button>}
         <details className="ur-how"><summary>How to earn gems</summary><p>Three active miles per week earn 15 gems. Finish all three daily challenges for 5. Your first active mile earns 100, mile 50 earns 50, and mile 100 earns 100.</p></details>
       </section><div>
         <section><small>This week</small><h3 className="ur-lead"><Rw name="cases" size={26}/>Play your way</h3>
@@ -396,11 +400,13 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       </div></div>
     </>;
     if(tab==='Projects')return <>
-      <small>Featured through {pt(cal.nextWeek-1)} PT</small><h2>In rotation</h2>
-      <div className="ur-grid">{featured(ctx.now).filter(eligible).map(tile)}</div>
-      <h3 className="ur-head">Style projects · {s.milestones} banked</h3>
-      <p className="ur-fine">Pin one. Earn a milestone at 3 and 6 weekly goals, each worth 100 gems off. {terms}</p>
+      <div className="ur-cardhead ur-first"><h2>In rotation</h2><span className="ur-tag"><Rw name="calendar" size={15}/>Through {dm(cal.nextWeek-1)} PT</span></div>
+      <div className="ur-grid" data-lead={rotation.length%2?'':undefined}>{rotation.map(tile)}</div>
+      <div className="ur-cardhead ur-first"><h3 className="ur-head">Style projects</h3><span className="ur-tag">{s.milestones} {s.milestones===1?'milestone':'milestones'} banked</span></div>
+      <p className="ur-lede"><Rw name="pin" size={22}/><span>Pin a project. 3 and 6 weekly goals each take 100 gems off.</span></p>
       <div className="ur-grid">{ITEMS.filter(i=>i.kind==='project'&&eligible(i)).map(tile)}</div>
+      <details className="ur-how ur-alone"><summary>How projects work</summary>
+        <p>Goals 3 and 6 each earn a milestone, and each milestone takes 100 gems off the project you pin. With nothing pinned it is banked for the next one.</p><p>{terms}</p></details>
       <h3 className="ur-head">Bundles</h3><div className="ur-grid">
         {BUNDLES.filter(b=>b.items.every(id=>eligible(item(id)))).map(b=>{
           const amount=bundlePrice(s,b.id);
@@ -426,14 +432,15 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       }
       return <>
         <div className="ur-hero ur-case"><img src={closed} alt=""/><small>{collection} of {caseItems.length} collected</small>
-          <h2>After Hours Case</h2><p className="ur-case-free">Earn cases free at 3 and 6 weekly goals.</p>
-          <p className="ur-stock">{!comingSoon&&<span className="ur-case-price"><img src={diamond} alt=""/>{gems(CASE_PRICES[1])}</span>}<span className="ur-case-n">{s.cases.length} unopened</span><span>{s.styleCredits} Style Credits</span></p></div>
+          <h2>After Hours Case</h2>{s.cases.length>0&&<p className="ur-case-free">Earn cases free at 3 and 6 weekly goals.</p>}
+          <span className="ur-case-n">{s.cases.length} unopened</span></div>
         {!canOpen&&<p>Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.</p>}
         <div className="ur-actions">
-        <button className="ur-main" disabled={!canOpen||!s.cases.length} onClick={()=>ask({type:'open'},'Open one case')}><Rw name="gift" size={22}/><span>Review open · Free</span></button>
+        {s.cases.length>0?<button className="ur-main ur-open" disabled={!canOpen} aria-label="Review open · Free" aria-description={'Open a case: '+s.cases.length+' ready. The exact odds come first'} onClick={()=>ask({type:'open'},'Open one case')}><Rw name="gift" size={22}/><span>Open a case</span><i>×{s.cases.length}</i></button>:
+        <button className="ur-goalrow" onClick={()=>go('Tonight')}><Rw name="target" size={22}/><span>{freeDone?'Both free cases earned this week':'Free case at '+freeAt+' weekly goals'}<progress value={Math.min(count,freeAt)} max={freeAt} aria-hidden="true"/></span><b>{Math.min(count,freeAt)} / {freeAt}</b><Rw name="chev" size={18}/></button>}
         {comingSoon?<p className="ur-fine">Earn a case at 3 and 6 weekly goals. Case purchases coming soon.</p>:<>
         {([1,10] as const).map(n=><button key={n} className="ur-count" disabled={!canOpen||!!ctx.age&&!allowedCases(ctx)} onClick={()=>ask({type:'cases',count:n},n===1?'One case':'Ten cases',CASE_PRICES[n])}>
-          <b>{n===1?'1 case':'10 cases'}</b><span className="ur-sr"> · </span><span className="ur-cost"><img src={diamond} alt=""/>{amount(CASE_PRICES[n])} gems</span><span className="ur-sr"> · </span><span>≈{dollars(CASE_PRICES[n])}</span></button>)}
+          <CaseStack n={n}/><b>{n===1?'1 case':'10 cases'}</b><span className="ur-sr"> · </span><span className="ur-cost"><img src={diamond} alt=""/>{amount(CASE_PRICES[n])}<span className="ur-sr"> gems · </span><small>≈{dollars(CASE_PRICES[n])}</small></span></button>)}
         <p className="ur-fine">Paid cases: US, ages 13+ (under 18 with a parent's OK). You review the odds and the cost first.</p>
         </>}
         </div>
@@ -445,8 +452,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       </>;
     }
     if(tab==='Pass'){
-      const p=PRODUCTS.find(x=>x.kind==='pass')!;
-      return <PassPage s={s} level={pass.level} has={pass.premium} now={ctx.now} comingSoon={comingSoon} offer={offer(p,s,ctx.now)??''}
+      return <PassPage s={s} level={pass.level} has={pass.premium} now={ctx.now} comingSoon={comingSoon}
         through={pt(SEASON_END-1)} look={id=>go(tab,id)} buy={toReview} jump={toNext}/>;
     }
     return <>
@@ -459,7 +465,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       </div>
       <button className="ur-earn" onClick={()=>go('Tonight')}>
         <Rw name="target" size={22}/>
-        <span>Weekly goals</span><span>{count} / {goalList.length}</span><span aria-hidden="true">›</span>
+        <span>Weekly goals</span><span>{count} / {goalList.length}</span><Rw name="chev" size={18}/>
       </button>
       {!comingSoon&&!ctx.signedIn&&<p className="ur-terms">Sign in at the Store before testing a pack. Your guest and account wallets are separate.</p>}
       {!comingSoon&&<GemPacks s={s} buy={toReview}/>}
@@ -478,7 +484,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
     </>;
   }
   return <div className="overlay center ur-layer">
-    <div className="ur" role="dialog" aria-label="Rewards" aria-modal="true">
+    <div className="ur" role="dialog" aria-label="Rewards" aria-modal="true" style={rideMasks(game.bodyOn(game.carId)||game.carId)}>
       <RewardDefs/>
       <header>{(!initial?.root||review||focus||revealing)&&<button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':focus||revealing?tab:'Store'}</button>}<strong>Rewards</strong>
         {(!inWallet||!comingSoon)&&<small className="ur-mode">OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>}

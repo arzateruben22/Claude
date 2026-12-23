@@ -1,9 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-23, 3:15 PM PT: Rewards pages, the repair round after two reviews (branch `claude/rewards-look-2026-12-23`, NOT live)
+
+Before and now: `control/ui/rewards-look-2026-12-23/sheet.jpg`. No rule, price, id or odds changed.
+- Real pictures in place of glyphs: wraps on the game's car in their colour, ten outfit thumbnails from the Wardrobe (55 KB in all, `tools/outfit-thumbs.mjs`), a
+  symbol of its own for every badge, gem piles that grow. One card frame, one label style, less text, a closed-season look for the Pass.
+- Fixed: coming back from a preview could jump the Cases list by 125 px (now and then, when the case picture loaded late). Its room is reserved now; the
+  picture test checks this on every page.
+- Passed: typecheck, build, rewards-look-shoot (103 pictures), cases-odds-shoot, ultra-rewards (plain, and `--integrated` four times), tempesta-cases, ultra-ledger, ultra-rarity,
+  cases-13, rooftop-key, store:check. After the last change (two buttons centred on the case reveal) only typecheck, build, the two picture tests and store:check ran again.
+- `regression --only=ultra-rewards`: first 4 of 8 (the jump above), then 5 of 8. Still failing, as before this work: ultra-preview, ultra-storeflow, ultra-finish.
+- Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 1:55 PM PT: Rewards pages redesigned (branch `claude/rewards-look-2026-12-23`, NOT live)
 
 The owner: "Maker these more aesthetic and organized and insert icons / badges where best fit" (Pass, Cases, Wallet; before: `owner-refs/images/rewards-2026-12-23/`).
-- Five tabs with icons that fit at 375 px; one drawn icon, medal and wrap family (`src/ultra/RewardArt.tsx`, inline SVG, no new image files); Pass as a hero card
+- Five tabs with icons that fit at 375 px; one drawn icon, medal and wrap family (`src/ultra/RewardArt.tsx`, inline SVG); Pass as a hero card
   and a Free / level / Premium track (`PassPage.tsx`); Cases with open and buy under the case, then the exact odds with a picture and a % for every prize; Wallet
   with growing gem piles, the price as the button (`WalletPage.tsx`); Tonight and Projects use the same icons. No rule, price, id or odds changed.
 - Passed: typecheck, build, `rewards-look-shoot` (new; 101 pictures in `control/ui/rewards-look-2026-12-23/`), ultra-rewards, cases-odds-shoot, tempesta-cases,

@@ -1,11 +1,13 @@
 // The Rewards pages' own pictures (owner, 2026-12-23: "more aesthetic and organized ... icons / badges where best fit").
-// One family: line icons on a 24 grid with one stroke, and small painted pieces (medals, wraps, gems) tinted by the item's own
-// colour. All vectors, so they stay sharp on a phone; nothing here moves and nothing here decides anything (rules.ts does).
+// One family: line icons on a 24 grid with one stroke, medals and gem piles as vectors, the menu's own cut-out cars in each wrap's
+// colour, and the outfits as the Wardrobe shows them. Nothing here moves and nothing here decides anything (rules.ts does).
 import {memo,type CSSProperties} from 'react';
-import tempestaPic from '../ui/assets/cars/rossini-corsa.webp';
-import vesperaPic from '../ui/assets/cars/oc_vespera.webp';
+import {RIDES,RIDE_AS} from '../ui/menu/art/rides';
+import {OC_MARK} from '../preview/oc-mark';
 import closed from './after-hours-closed.webp';
 import {TEMPESTA,type Goal,type Item} from './rules';
+import {OUTFIT_PICS} from './outfitPics';
+import {GemFaces,GemPaints} from './WalletArt';
 
 const PATHS={
   // the five parts of Rewards
@@ -15,7 +17,7 @@ const PATHS={
   pass:<path d="M3 6.5h18v3.7a1.9 1.9 0 0 0 0 3.6v3.7H3v-3.7a1.9 1.9 0 0 0 0-3.6zM12 9.2l.9 1.8 2 .3-1.45 1.4.35 2L12 13.75l-1.8.95.35-2-1.45-1.4 2-.3z"/>,
   wallet:<path d="M18 7V5.5A1.5 1.5 0 0 0 16.5 4H5a2 2 0 0 0 0 4h14.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5H5.5A2.5 2.5 0 0 1 3 17.5V6M21 12h-4a2 2 0 0 0 0 4h4"/>,
   // what a reward is
-  paint:<path d="M2.5 15.5c0-2 1-2.8 3-3.2l3-.7 2.7-2.6A5 5 0 0 1 14.6 7.5c2 0 3.2.6 4.3 2l1.3 1.7c1 .5 1.3 1.3 1.3 2.5v1.8h-2.3M9.3 15.5h5.2M2.5 15.5h2M8.5 11.6h9.5"/>,
+  paint:<path d="M4.2 17.5H3.5a1 1 0 0 1-1-1v-3.2c0-1.3.8-2.1 2.2-2.4l2.8-.6L10.3 7a3 3 0 0 1 2.3-1h2.6a3.6 3.6 0 0 1 3 1.6l1.7 2.6c1.1.5 1.6 1.3 1.6 2.5v3.8a1 1 0 0 1-1 1h-.7M9 17.5h6.4M7.5 10.3h12M13.3 6v4.3M6.6 15a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8ZM17.8 15a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8Z"/>,
   award:<path d="M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM12 6.2l.9 1.85 2 .3-1.45 1.4.35 2L12 10.8l-1.8.95.35-2-1.45-1.4 2-.3zM8.5 14l-1.5 7 5-2.5 5 2.5-1.5-7"/>,
   tee:<path d="M8.5 4 3 7l2 4.2 2.2-.9V20h9.6v-9.7l2.2.9L21 7l-5.5-3a3.6 3.6 0 0 1-7 0Z"/>,
   jacket:<path d="M8.5 3.5 4.5 6 3 17h3l.8-5V20.5h10.4V12l.8 5h3L19.5 6l-4-2.5L12 7.5zM12 7.5v13M9 15h1M14 15h1"/>,
@@ -35,11 +37,12 @@ const PATHS={
   theme:<path d="M12 6.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13ZM12 2.5v4M5.5 13h13M12 6.5c-4 4-4 9 0 13M12 6.5c4 4 4 9 0 13"/>,
   // states and labels
   lock:<path d="M6.5 10.5h11A1.5 1.5 0 0 1 19 12v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-7a1.5 1.5 0 0 1 1.5-1.5ZM8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>,
+  chev:<path d="m9 5.5 6.5 6.5L9 18.5"/>,
+  pin:<path d="M9 3.5h6M10 3.5v6L6.5 13v2h11v-2L14 9.5v-6M12 15v6"/>,
   down:<path d="M12 4.5v14.5M6 13l6 6 6-6"/>,
   check:<path d="m5 12.8 4.5 4.5L19 7.5"/>,
   gift:<path d="M3.5 8.5h17v4h-17zM5 12.5h14v8H5zM12 8.5v12M12 8.5C9 8.5 7 7.5 7 5.7 7 4.5 7.9 3.5 9.1 3.5 11 3.5 12 6 12 8.5ZM12 8.5c3 0 5-1 5-2.8 0-1.2-.9-2.2-2.1-2.2C13 3.5 12 6 12 8.5Z"/>,
   crown:<path d="M4 17.5 3 8l5 3.8L12 5l4 6.8L21 8l-1 9.5zM5 20.5h14"/>,
-  crownlock:<path d="M5 9.5 4.5 3.5l4 2.5L12 2.5 15.5 6l4-2.5-.5 6M7.5 12.5h9A1.5 1.5 0 0 1 18 14v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20v-6a1.5 1.5 0 0 1 1.5-1.5ZM12 16v2"/>,
   calendar:<path d="M4.5 5.5h15A1.5 1.5 0 0 1 21 7v12a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19V7a1.5 1.5 0 0 1 1.5-1.5ZM3 10h18M8 3v4.5M16 3v4.5M8 14.5h3"/>,
   gem:<path d="M7 4.5h10l4 5L12 20 3 9.5zM3 9.5h18M8.5 9.5 12 20l3.5-10.5M8.5 9.5 12 4.5l3.5 5"/>,
   info:<path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM12 11v5.5M12 7.7h.01"/>,
@@ -68,21 +71,16 @@ export function RewardDefs(){
   return <svg className="rw-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
     <linearGradient id="rw-gloss" x2="0" y2="1"><stop stopColor="#fff" stopOpacity=".72"/><stop offset=".45" stopColor="#fff" stopOpacity=".12"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
     <linearGradient id="rw-shade" x2="0" y2="1"><stop offset=".35" stopColor="#02030a" stopOpacity="0"/><stop offset="1" stopColor="#02030a" stopOpacity=".62"/></linearGradient>
-    <linearGradient id="rw-glass" x2="1" y2="1"><stop stopColor="#7d93b8"/><stop offset=".3" stopColor="#1b2338"/><stop offset="1" stopColor="#070914"/></linearGradient>
     <linearGradient id="rw-metal" x2=".7" y2="1"><stop stopColor="#fff"/><stop offset=".3" stopColor="#aab3ca"/><stop offset=".5" stopColor="#f3f6ff"/><stop offset=".72" stopColor="#717a96"/><stop offset="1" stopColor="#d5dbec"/></linearGradient>
     <linearGradient id="rw-neon" x2="1" y2="1"><stop stopColor="#2fe6ff"/><stop offset=".5" stopColor="#8a63ff"/><stop offset="1" stopColor="#ff3fd0"/></linearGradient>
-    <radialGradient id="rw-floor"><stop stopColor="#fff" stopOpacity=".34"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></radialGradient>
     <radialGradient id="rw-pool"><stop stopColor="#4fd2ff" stopOpacity=".6"/><stop offset="1" stopColor="#4fd2ff" stopOpacity="0"/></radialGradient>
-    <linearGradient id="rw-gem-a" x2="1" y2="1"><stop stopColor="#c9fbff"/><stop offset=".45" stopColor="#35c8ff"/><stop offset="1" stopColor="#1466ec"/></linearGradient>
-    <symbol id="rw-gem" viewBox="0 0 40 40">
-      <path d="M12.5 4h15L38 15 20 38 2 15z" fill="#0b46b4"/>
-      <path d="M2 15 12.5 4 13 15z" fill="#9df3ff"/><path d="M12.5 4h15L20 9.5z" fill="#e6feff"/><path d="M27.5 4 38 15H27z" fill="#2f9bff"/>
-      <path d="M12.5 4 20 9.5 13 15z" fill="#5fdcff"/><path d="M27.5 4 20 9.5 27 15z" fill="#4bbcff"/>
-      <path d="M13 15 20 9.5 27 15z" fill="#b8f6ff"/>
-      <path d="M2 15h11l7 23z" fill="#23b3fb"/><path d="M13 15h14l-7 23z" fill="url(#rw-gem-a)"/><path d="M27 15h11L20 38z" fill="#0d55d2"/>
-      <path d="M13 15h5l1.5 17z" fill="#fff" opacity=".34"/>
-      <path d="M12.5 4h15L38 15 20 38 2 15z" fill="none" stroke="#bdf6ff" strokeOpacity=".75" strokeWidth=".9" strokeLinejoin="round"/>
-    </symbol>
+    <linearGradient id="rw-box" x2="0" y2="1"><stop stopColor="#4a5470"/><stop offset=".14" stopColor="#272e45"/><stop offset="1" stopColor="#0d101d"/></linearGradient>
+    <linearGradient id="rw-lid" x2="0" y2="1"><stop stopColor="#5b6684"/><stop offset=".2" stopColor="#1c2236"/><stop offset="1" stopColor="#0a0d18"/></linearGradient>
+    <linearGradient id="rw-coast" x2="1" y2=".4"><stop stopColor="#2dd3ea"/><stop offset=".55" stopColor="#ffdaa0"/><stop offset="1" stopColor="#49d9cc"/></linearGradient>
+    <linearGradient id="rw-sky" x2="0" y2="1"><stop stopColor="#2b4fb4"/><stop offset=".4" stopColor="#8d5fd0"/><stop offset=".72" stopColor="#ff8f86"/><stop offset="1" stopColor="#ffd08a"/></linearGradient>
+    <linearGradient id="rw-sea" x2="0" y2="1"><stop stopColor="#7c4fb8"/><stop offset="1" stopColor="#1c1a52"/></linearGradient>
+    <GemPaints/>
+    <symbol id="rw-gem" viewBox="0 0 112 112"><GemFaces/></symbol>
   </defs></svg>;
 }
 
@@ -100,44 +98,79 @@ const SHAPES=[
   'M'+poly(14,29.5,0,25.5)+'Z',
   'M32 3 61 32 32 61 3 32Z',
 ];
-// What is struck on the face: read from the badge's own name where it says, else by the same stable rule.
-const FACES:[RegExp,JSX.Element][]=[
-  [/wave|foam|shore|break|cove|jetty|surf|paddle|salt|sea|ferry|ocean|pacific|navy|dock|marina|laguna|catalina|balboa|newport|fog/i,<path key="w" d="M18 38c3.5 0 3.5-3 7-3s3.5 3 7 3 3.5-3 7-3 3.5 3 7 3M18 30.5c3.5 0 3.5-3 7-3s3.5 3 7 3 3.5-3 7-3 3.5 3 7 3"/>],
-  [/sun|light|glow|hour|golden|dune|sand|horizon|copper|bonfire/i,<path key="s" d="M22 37a10 10 0 0 1 20 0M17 37h30M22 42h20M32 19v4M20.5 24l2.5 2.5M43.5 24 41 26.5"/>],
-  [/palm|orchard|aloe|cypress|club|court|beach/i,<path key="p" d="M33 46c0-8-.5-13-2-18M31 28c-4-4-9-3-11 1M31 28c-1-5-6-8-10-6M31 28c1-6 7-8 11-5M31 28c5-3 10-1 11 4M24 46h16"/>],
-  [/moon|night|indigo|venice|west|california/i,<path key="m" d="M42 36.5A12 12 0 1 1 28 21.5a9.5 9.5 0 0 0 14 15ZM40 20v5M37.5 22.5h5"/>],
-  [/road|highway|westbound|overlook|canyon|bluff|roof|skyline|crew|low five/i,<path key="r" d="m17 42 9.5-15 5 7 4-5.5L46.5 42zM23.5 32l3 2.5 2.5-2"/>],
-];
+// What is struck on the face: every badge in the game has its own picture, from its own name.
+const waves='M18 40c3.5 0 3.5-3 7-3s3.5 3 7 3 3.5-3 7-3 3.5 3 7 3';
+const FACES:Record<string,string>={
+  'Balboa Varsity':'M25 20v24M25 20h9a5.8 5.8 0 0 1 0 11.6H25M34 31.600h1.500a6.200 6.200 0 0 1 0 12.400H25M22 20h3M22 44h3',
+  'Foam Line':waves+'M22 30a3.500 3.500 0 1 0 0-.1M32 26a4.500 4.500 0 1 0 0-.1M43 31a2.500 2.500 0 1 0 0-.1',
+  'Catalina Silver':waves+'M20 33l8-11 5 6 4-4 8 9M20 33h25',
+  'Sandbar':'M18 34c6-6 11-8 15-8s9 3 13 8M18 40h9M31 40h15M23 46h18M33 26v-8l7 4-7 3',
+  'Oceanfront':waves+'M18 46c3.5 0 3.500-3 7-3s3.500 3 7 3 3.500-3 7-3 3.500 3 7 3M24 32a8 8 0 0 1 16 0ZM32 18v2.500M20.500 23l2 1.800M43.500 23l-2 1.800',
+  'Pier Wave':'M18 26h28M22 26v13M31 26v11M40 26v13M22 21v5M31 21v5M40 21v5'+waves.replace('40c','44c'),
+  'Cypress':'M32 46V36M32 18c5 6 7 11 7 15 0 3-3 4.500-7 4.500s-7-1.500-7-4.500c0-4 2-9 7-15ZM22 46h20M32 24v7M20 41c2-2 4-2 5 0M39 41c1-2 3-2 5 0',
+  'Orchard':'M32 26a9.500 9.500 0 1 0 .1 0M32 26c0-3 1-5 3-7M34 22c3-4 7-4 10-3-1 4-5 6-10 3',
+  'Last Light':'M28 44l1.500-18h5L36 44ZM27.500 26h9M29.500 26v-5h5v5M32 21v-3M25 23l-7-2.500M25 25.500 18 28M39 23l7-2.500M39 25.500l7 2.500M23 44h18M29 35h6',
+  'Dune Mirror':'M17 33h30M19 33c4-8 9-9 13-3 3-4 8-4 13 3M40 21a3 3 0 1 0 .1 0M22 38h20M26 42.500h12M30 47h4',
+  'Canyon':'M18 21h8l2 9 3 5-1 9M46 21h-7l-2 7-4 4M18 30h9M37 30h9M18 38h11M35 38h11',
+  'Sandstone':'M20 44V30c0-7 5-10 12-10s12 3 12 10v14h-7V34c0-3-2-5-5-5s-5 2-5 5v10ZM20 36h7M37 36h7',
+  'Crew Album':'M20 25h20v19H20ZM25 25v-5h20v19h-5M20 39l6-6 5 5 4-3 5 4M34 30h.1',
+  'Highway':'M26 20 19 45M38 20l7 25M32 21v5M32 31v5M32 41v4',
+  'Pier Sunset':'M22 31a10 10 0 0 1 20 0M17 31h30M22 31v13M32 31v13M42 31v13M22 38h20',
+  'Bonfire':'M32 18c1 6 8 8 8 15a8 8 0 0 1-16 0c0-4 3-6 4-9 2 1 3 2 3 4 1-3 2-6 1-10ZM22 46l20-4M42 46l-20-4',
+  'Bluff View':'M18 44h28M18 44V28h12l4 6 2 10M24 28v-8M24 20c-4 0-5 3-5 4h10c0-1-1-4-5-4M42 24a3.500 3.500 0 1 0 .1 0',
+  'Faded Indigo':'M21 21h22v15l-11 9-11-9ZM21 27h22M25 31c5 3 9 3 14 0',
+  'Laguna Saddle':'M24 21c-6 14-1 23 8 23s14-9 8-23l-4 1c4 10 2 17-4 17s-8-7-4-17ZM23 30h.1M41 30h.1M26 38h.1M38 38h.1',
+  'Low Five':'M25 45V33l-4-5M25 34V22M30 32V19M35 32V20M40 34V24M40 32v6c0 4-2 7-5 7H25',
+  'Palm Court':'M33 46c0-8-.5-13-2-18M31 28c-4-4-9-3-11 1M31 28c-1-5-6-8-10-6M31 28c1-6 7-8 11-5M31 28c5-3 10-1 11 4M24 46h16',
+  'Westbound':'M46 32H19M28 23l-9 9 9 9M38 25h5M38 39h5',
+  'Beach House':'M18 32l14-12 14 12M23 29v15h18V29M29 44v-8h6v8M37 23v-3h3v5',
+  'Boardwalk Blue':'M26 19h12L46 45H18ZM24.500 25h15M22.500 31h19M20.500 38h23M32 19v26',
+  'Coral Cove':'M32 46V32M32 38c-8 0-9-6-9-11M32 34c7 0 9-5 9-10M23 32c-4 0-5-3-5-5M41 30c4 0 5-3 5-5M32 32V20M28 46h8',
+  'Pier Lean':'M17 27h30M23 27l-3 18M33 27l-3 18M43 27l-3 18M21.500 36h20M39 27l3-8M44 21l-4-3',
+  'Afterglow':'M17 38h30M24 38a8 8 0 0 1 16 0M22 44h20M32 20v5M20 25l3.500 3.500M44 25 40.500 28.500',
+  'Paddleboard':'M27 18c4 4 5 9 5 14s-1 10-5 14c-4-4-5-9-5-14s1-10 5-14ZM41 18v20M41 38c-3 1-3 6 0 8 3-2 3-7 0-8M38 18h6',
+  'Golden Hour':'M23 19h18M23 45h18M25 19c0 7 3 10 7 13 4-3 7-6 7-13M25 45c0-7 3-10 7-13 4 3 7 6 7 13M29 42h6',
+  'California Nights':'M43 36.500A12 12 0 1 1 28.500 20.500a9.500 9.500 0 0 0 14.500 16ZM41 18.500l1.300 3 3.200.3-2.400 2.100.7 3.100-2.800-1.600-2.700 1.600.7-3.100-2.400-2.100 3.100-.3Z',
+  'Steel':'M32 18l12 7v14l-12 7-12-7V25ZM32 26.500a5.500 5.500 0 1 0 .1 0',
+  'Orchid':'M32 30c-6-3-5-11 0-12 5 1 6 9 0 12ZM32 31c-3-6-12-4-12 1 2 5 10 5 12-1ZM32 31c3-6 12-4 12 1-2 5-10 5-12-1ZM32 33c-5 3-5 10-1 13M32 33c5 3 5 10 1 13M32 31h.1',
+};
 function Medal({id,name}:{id:string;name:string}){
   const h=seed(id),shape=SHAPES[h%SHAPES.length],ring=(h>>>5)%4;
-  const face=(FACES.find(([r])=>r.test(name))??FACES[(h>>>9)%FACES.length])[1];
+  const face=<path d={FACES[name.replace(/ badge$/,'')]??FACES.Steel}/>;
   return <svg className="ra-medal" viewBox="0 0 64 64" aria-hidden="true" focusable="false" strokeLinejoin="round" strokeLinecap="round">
     <path d={shape} fill="url(#rw-metal)"/>
     <g transform="translate(32 32) scale(.87) translate(-32 -32)"><path d={shape} fill="var(--c)"/><path d={shape} fill="url(#rw-shade)"/></g>
     {ring===3?null:<g transform="translate(32 32) scale(.73) translate(-32 -32)"><path d={shape} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth={ring===2?2.6:1.6} strokeDasharray={ring===1?'.1 4.6':undefined}/></g>}
     {ring===2&&<g transform="translate(32 32) scale(.65) translate(-32 -32)"><path d={shape} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.2"/></g>}
-    <g fill="none" stroke="#02030a" strokeOpacity=".5" strokeWidth="4.6">{face}</g>
-    <g fill="none" stroke="#fff" strokeWidth="2.5">{face}</g>
+    <g fill="none" stroke="#02030a" strokeOpacity=".5" strokeWidth="4.4">{face}</g>
+    <g fill="none" stroke="#fff" strokeWidth="2.3">{face}</g>
     <path d="M9 24C13 13 21 7 32 6.5 43 7 51 13 55 24 41 17.5 23 17.5 9 24Z" fill="url(#rw-gloss)" opacity=".62"/>
   </svg>;
 }
 
-// A low mid-engine shape that is no car in the game: a wrap goes on the car you drive, and this only shows its colour.
-const SHELL='M3.2 33.6C3 31 4 29.6 7.2 28.7 15 26.3 24 24.2 33.5 22.7 40 18.3 47 15.8 55 15.5 64 15.2 72 17 79.5 20.2L98 21.2C100.8 21.5 101.6 22.7 101.8 25L102.8 32.5C103 35 101.9 36.6 99.5 36.7H93.3A10 10 0 0 0 73.3 36.7H32.2A10 10 0 0 0 12.2 36.7H7C4.5 36.6 3.4 35.5 3.2 33.6Z';
-const SPOKES=[0,72,144,216,288];
-function Wrap(){
-  const wheel=(x:number)=><g transform={'translate('+x+' 36.7)'}><circle r="8.6" fill="#05060c"/><circle r="6.3" fill="#1a1e2d" stroke="#d3daea"/>
-    {SPOKES.map(a=><path key={a} d="M0-1.6-1.2-5.9H1.2Z" transform={'rotate('+a+')'} fill="#c3cbdf"/>)}<circle r="1.5" fill="#e4e9f6"/></g>;
-  return <svg className="ra-wrap" viewBox="1 11 104 40" aria-hidden="true" focusable="false">
-    <ellipse cx="53" cy="45.3" rx="51" ry="4" fill="url(#rw-floor)"/><path d="M12 28h83v10H12z" fill="#05060c"/>
-    <path d="M86 21 100.5 18.7 101.5 19.9 95 21.2Z" fill="var(--c)"/>
-    <path d={SHELL} fill="var(--c)"/><path d={SHELL} fill="url(#rw-shade)"/><path d={SHELL} fill="none" stroke="#fff" strokeOpacity=".3" strokeWidth=".7"/>
-    <path d="M37 22.7C42.5 19.2 48.5 17.4 55 17.2 60 17.1 64 17.5 68 18.7L63.5 23.6C55 23.9 45 23.7 37 22.7Z" fill="url(#rw-glass)"/><path d="M70.5 19.3 78 21.6 70 23.2 66.5 23.5Z" fill="#070914"/>
-    <path d="M34 27.5C46 26 57 25.7 66 25.8 80 25.9 92 24.9 101 23.6 92 27 78 28 64 27.9 52 27.9 42 28.3 34 29.5Z" fill="#fff" opacity=".5"/>
-    <path d="M14 26.6C20 25 27 23.7 33.8 22.9 40.5 18.6 47 16.5 55 16.2 63 16 71 17.6 78 20.6" fill="none" stroke="#fff" strokeOpacity=".8" strokeLinecap="round"/>
-    <path d="M61 28.2 72.5 26.8 70 33.2 65 32.6Z" fill="#05060c" opacity=".82"/><path d="M40.5 24.2 38.5 33.5H60" fill="none" stroke="#02030a" strokeOpacity=".45" strokeWidth=".9"/>
-    <path d="M6.5 30 14.5 27.6 12.5 29.6 6 31.4Z" fill="#effcff"/><path d="M96 23.6 101.5 23.9 101.9 25.7 96.5 25.3Z" fill="#ff4b6a"/>
-    {wheel(22.2)}{wheel(83.3)}
+// The menu's own cut-out cars (ui/menu/art, from behind), painted the way the home page paints them: a wrap goes on the car you drive,
+// so a wrap is shown on that car. Every wrap has the same finish in the game and only its colour differs, so its colour is what
+// the picture shows, on the car and as a ball of the paint: no stripe or pattern is drawn that the car would not have.
+const rideOf=(car:string)=>{const id=RIDE_AS[car]??car;return RIDES[id]?.paint?id:'rossini-gt';};
+const RIDE_VARS=['--ride-own','--ride-corsa'] as const;
+let own='rossini-gt';
+/** The two paint masks, once for the whole page (each is a picture): set on the Rewards panel. */
+export function rideMasks(car:string):CSSProperties{
+  own=rideOf(car);
+  return {[RIDE_VARS[0]]:`url(${RIDES[own].paint})`,[RIDE_VARS[1]]:`url(${RIDES['rossini-corsa'].paint})`} as CSSProperties;
+}
+function Ride({car,paint}:{car?:'rossini-corsa'|'oc_vespera';paint?:string}){
+  const r=RIDES[car??own];
+  return <span className="ra-ride" style={{'--ar':r.w/r.h,'--m':r.paint?`var(${RIDE_VARS[car?1:0]})`:undefined,'--p':paint} as CSSProperties}>
+    <img src={r.pic} alt="" width={r.w} height={r.h} decoding="async"/>{r.paint&&<><i/><i className="ra-gloss"/></>}</span>;
+}
+const AURORA='linear-gradient(112deg,#54f0d6,#6fb4ff 38%,#c58bff 66%,#ff9ad5)';
+// The two plates as the car wears them (finish.ts plateMaterial).
+function Plate({coast}:{coast:boolean}){
+  return <svg className="ra-plate" viewBox="0 0 96 40" aria-hidden="true" focusable="false">
+    <rect x="1" y="1" width="94" height="38" rx="5" fill={coast?'url(#rw-coast)':'url(#rw-metal)'}/><rect x="5" y="5" width="86" height="30" rx="3" fill={coast?'#092035':'#d4ebff'}/>
+    <g transform="translate(26 12) scale(.046)" fill={coast?'#e5f6ff':'#0c2151'}>{OC_MARK.map((m,k)=><path key={k} d={'M'+m.join(' ')+'Z'}/>)}</g>
+    <path d="M9.500 20h.1M86.500 20h.1" stroke="#8397ac" strokeWidth="3.4" strokeLinecap="round"/><path d="M5 5h86v9Q48 20 5 14Z" fill="#fff" opacity=".12"/>
   </svg>;
 }
 const outfitIcon=(id:string):RwIcon=>/tee/.test(id)?'tee':/jacket|bomber/.test(id)?'jacket':'suit';
@@ -148,36 +181,62 @@ export const slotName=(i:Pick<Item,'slot'>)=>({paint:'Wrap',award:'Badge',outfit
 /** "Sunset Pier wrap" where the line under it already says Wrap. */
 export const shortName=(i:Pick<Item,'name'|'slot'>)=>i.slot==='paint'||i.slot==='award'?i.name.replace(/ (wrap|badge)$/,''):i.name;
 
-/** One reward's picture: its car, its medal, its wrap, or its kind's icon in its own colour. */
+/** One reward's picture: the car in its colour, its medal, the outfit worn, the plate, or its kind's icon in its own colour. */
 export const ItemArt=memo(function ItemArt({i}:{i:Item}){
-  const style={'--c':i.hex} as CSSProperties;
-  if(i.id===TEMPESTA.item||i.id==='oc_vespera')return <span className="ra ra-photo" style={style}><img src={i.id==='oc_vespera'?vesperaPic:tempestaPic} alt="" loading="lazy" decoding="async"/></span>;
-  return <span className={'ra'+(i.slot==='paint'||i.slot==='award'?'':' ra-duo')} data-slot={i.slot} style={style}>
-    {i.slot==='paint'?<Wrap/>:i.slot==='award'?<Medal id={i.id} name={i.name}/>:<Rw name={slotIcon(i)} size={24}/>}
-  </span>;
+  const pic=OUTFIT_PICS[i.id];
+  const [kind,art]:[string,JSX.Element]=
+    i.id===TEMPESTA.item?['ride',<Ride car="rossini-corsa" paint={i.hex}/>]:
+    i.id==='oc_vespera'?['ride',<Ride car="oc_vespera"/>]:
+    i.id==='aurora_wrap'?['ride',<><Ride paint={AURORA}/><i className="ra-ball" style={{background:AURORA}}/></>]:
+    i.slot==='paint'?['ride',<><Ride paint={i.hex}/><i className="ra-ball"/></>]:
+    i.slot==='light'?['glow',<Ride paint="#59607a"/>]:
+    i.slot==='garage'?['beams',<Ride paint="#59607a"/>]:
+    i.slot==='award'?['medal',<Medal id={i.id} name={i.name}/>]:
+    i.slot==='plate'?['plate',<Plate coast={i.id==='coastal_plate_frame'}/>]:
+    pic?['fit',<img className="ra-fit" src={pic} alt="" width="144" height="144" decoding="async"/>]:
+    ['icon',<Rw name={slotIcon(i)} size={24}/>];
+  return <span className="ra" data-kind={kind} style={{'--c':i.hex} as CSSProperties}>{art}</span>;
 });
 
-// Gems in a heap, front row first: how many stand in each row. Each pack takes more of them than the one before.
-const HEAPS=[[1],[3],[3,2],[4,3,1],[5,4,2,1],[6,5,4,2,1]];
+// The gem packs, all from the one gem of the wallet: a few loose, a heap, an open tray, a full strongbox, one that spills over.
+// Each row: across, down, width, turn; back to front.
+type G=[number,number,number,number];
+const PILES:{back?:JSX.Element;gems:G[];front?:JSX.Element;spill?:G[]}[]=[
+  {gems:[[62,72,34,-16],[101,74,30,18],[82,60,46,4]]},
+  {gems:[[55,54,30,-24],[106,52,32,20],[81,40,42,-4],[34,78,32,-12],[127,80,30,16],[62,74,44,8],[99,76,46,-9]]},
+  {gems:[[44,54,32,-20],[118,54,32,16],[70,42,38,8],[96,38,42,-10],[28,68,30,12],[134,68,30,-14],[56,66,42,-6],[84,62,46,6],[112,68,40,14]],
+   front:<><path d="M8 72h144l-9 30a5 5 0 0 1-5 3.500H22a5 5 0 0 1-5-3.500Z" fill="url(#rw-box)"/><path d="M8 72h144l-1.500 5H9.500Z" fill="#66718f"/><path d="M16 94.500h128" stroke="#2fe6ff" strokeWidth="1.800"/></>},
+  {back:<><path d="M22 6h116a6 6 0 0 1 6 5l6 47H10l6-47a6 6 0 0 1 6-5Z" fill="url(#rw-lid)"/><path d="M25 12h110l5 40H20Z" fill="#080b16"/><path d="M25 12h110" stroke="#2fe6ff" strokeWidth="1.600"/></>,
+   gems:[[38,44,34,-18],[72,34,40,10],[108,36,38,-8],[126,48,32,20],[24,60,30,8],[52,54,42,-12],[90,48,46,4],[136,62,28,-10],[70,64,38,14],[112,62,42,-14],[34,68,34,-6]],
+   front:<><path d="M5 66h150v38a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6Z" fill="url(#rw-box)"/><path d="M5 66h150v5H5Z" fill="#66718f"/><path d="M5 98h150" stroke="#2fe6ff" strokeWidth="1.800"/><path d="M68 66h24v15l-5 5H73l-5-5Z" fill="#aeb8d0"/><path d="m77 71-4 9h4l4-9Zm7 0-4 9h4l4-9Z" fill="#0b46b4"/></>},
+  {back:<><path d="M30 2h100a6 6 0 0 1 6 5l6 49H18l6-49a6 6 0 0 1 6-5Z" fill="url(#rw-lid)"/><path d="M33 8h94l5 42H28Z" fill="#080b16"/><path d="M33 8h94" stroke="#2fe6ff" strokeWidth="1.600"/></>,
+   gems:[[80,18,38,6],[54,28,38,-16],[108,28,38,14],[34,44,36,10],[128,46,34,-18],[80,40,48,-6],[56,54,42,18],[106,54,44,-10],[28,62,32,-24],[134,62,30,12],[80,62,40,8]],
+   front:<><path d="M14 66h132v34a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6Z" fill="url(#rw-box)"/><path d="M14 66h132v5H14Z" fill="#66718f"/><path d="M14 95h132" stroke="#2fe6ff" strokeWidth="1.800"/><path d="M68 66h24v15l-5 5H73l-5-5Z" fill="#aeb8d0"/><path d="m77 71-4 9h4l4-9Zm7 0-4 9h4l4-9Z" fill="#0b46b4"/></>,
+   spill:[[24,76,32,-14],[134,78,34,20],[8,98,28,12],[36,98,34,22],[122,100,32,-16],[151,98,26,8],[52,106,20,-8],[106,107,20,10]]},
+];
+const Gems=({at}:{at:G[]})=><>{at.map(([x,y,w,r],k)=><use key={k} href="#rw-gem" x={x-w/2} y={y-w/2} width={w} height={w} transform={'rotate('+r+' '+x+' '+y+')'}/>)}</>;
 export const GemPile=memo(function GemPile({size}:{size:number}){
-  const rows=HEAPS[Math.max(0,Math.min(HEAPS.length-1,size))],wide=rows[0],w=wide*14+14,box=Math.max(76,w+6,(40+(rows.length-1)*13)/.74);
-  return <svg className="ra-gems" viewBox={[-box/2,8-box*.74,box,box*.74].join(' ')} aria-hidden="true" focusable="false">
-    <ellipse cy="0" rx={w/2+4} ry="6" fill="url(#rw-pool)"/>
-    {rows.map((n,r)=>Array.from({length:n},(_,k)=>{
-      const turn=((r*5+k*7)%5-2)*6,lift=((r+k*3)%3)*1.6,x=(k-(n-1)/2)*14;
-      return <use key={r+'/'+k} href="#rw-gem" x={x-12} y={-25-r*13-lift} width="24" height="24" transform={'rotate('+turn+' '+x+' '+(-13-r*13-lift)+')'}/>;
-    })).reverse()}
+  const p=PILES[Math.max(0,Math.min(PILES.length-1,size))];
+  return <svg className="ra-gems" viewBox="-6 0 172 116" aria-hidden="true" focusable="false">
+    <ellipse cx="80" cy="102" rx={size?84:56} ry="11" fill="url(#rw-pool)"/>
+    {p.back}<Gems at={p.gems}/>{p.front}{p.spill&&<Gems at={p.spill}/>}
   </svg>;
 });
-/** The season's emblem: a crest with the player's level in it. */
+/** The season's emblem: a crest with the coast at dusk, and the player's level on a plate under it (none before the first). */
 export function SeasonEmblem({level}:{level:number}){
+  const palm='c.5-9 .3-16-1.500-22M0-22c-3.500-3.500-8-3-9.500.5M0-22c-1.500-4.500-6-6.500-9.500-4.500M0-22c1-5 5.500-7 9-4.500M0-22c4.500-2.500 8.500-.5 9.500 3.500';
   return <span className="ra-emblem" aria-hidden="true"><svg viewBox="0 0 96 104" focusable="false">
+    <clipPath id="rw-crest"><path d="M48 10 85 22v33c0 18-14 30-37 39.500C25 85 11 73 11 55V22Z"/></clipPath>
     <path d="M48 3 91 17v38c0 22-17 36-43 46C22 91 5 77 5 55V17Z" fill="#0b0d1c" stroke="url(#rw-neon)" strokeWidth="3"/>
-    <path d="M48 11 84 22.5V55c0 17.5-13 29.5-36 38.5C25 84.5 12 72.5 12 55V22.5Z" fill="#15112f"/>
-    <path d="M20 60a28 28 0 0 1 56 0Z" fill="url(#rw-neon)" opacity=".5"/>
-    <path d="M14 60h68M17 67.5h62M23 75h50M32 82.5h32" stroke="url(#rw-neon)" strokeWidth="2" opacity=".8"/>
-    <path d="M22 60c1-9-.3-14.5-2.2-19M19.8 41c-3-2.5-6-2-7.5.5M19.8 41c1-4 5-6 8-4M19.8 41c3.5-1.5 6.5 0 7.5 3M19.8 41c-1.5-3-4-4.5-7-3.8M74 60c-1-9 .3-14.5 2.2-19M76.2 41c3-2.5 6-2 7.5.5M76.2 41c-1-4-5-6-8-4M76.2 41c-3.5-1.5-6.5 0-7.5 3M76.2 41c1.5-3 4-4.5 7-3.8" fill="none" stroke="#04050c" strokeWidth="2.4" strokeLinecap="round"/>
-    <path d="M48 11 84 22.5V34C60 27 36 27 12 34V22.5Z" fill="#fff" opacity=".09"/>
-  </svg><b>{level}</b></span>;
+    <g clipPath="url(#rw-crest)">
+      <path d="M8 6h80v56H8z" fill="url(#rw-sky)"/><circle cx="48" cy="52" r="17" fill="#fff0bd"/><path d="M8 60h80v40H8z" fill="url(#rw-sea)"/>
+      <path d="M30 65h36M35 71h26M40 77h16" stroke="#ffd9a6" strokeWidth="2.200" strokeLinecap="round" opacity=".85"/>
+      <g fill="none" stroke="#241a4d" strokeWidth="3" strokeLinecap="round"><path d={'M23 66'+palm.replace(/M0-22/g,'M21.500 44')}/><path d={'M76 66'+palm.replace(/M0-22/g,'M74.500 44')}/></g>
+      <path d="M48 6 88 20v14C62 26 34 26 8 34V20Z" fill="#fff" opacity=".14"/>
+    </g>
+    {level>0&&<path d="M29 72h38a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H29a4 4 0 0 1-4-4V76a4 4 0 0 1 4-4Z" fill="#0b0d1c" stroke="url(#rw-neon)" strokeWidth="2.400"/>}
+  </svg>{level>0&&<b>{level}</b>}</span>;
 }
-export const CaseArt=()=><span className="ra ra-case"><img src={closed} alt=""/></span>;
+export const CaseArt=()=><img className="ra-case" src={closed} alt=""/>;
+/** Ten cases, two stacks of five. */
+export const CaseStack=({n}:{n:1|10})=><span className="ra-stack" data-n={n}>{Array.from({length:n},(_,k)=><img key={k} src={closed} alt="" style={n===1?undefined:{left:k%2*46+'%',top:58-Math.floor(k/2)*14.5+k%2*4+'%'}}/>)}</span>;
