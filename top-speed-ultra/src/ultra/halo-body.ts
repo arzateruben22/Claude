@@ -60,12 +60,12 @@ const warp = (p: Pt): Pt => {
 // the section's numbers along the car
 const Tc = curve([[-2.4, .775], [-2.2, .822], [-1.9, .862], [-1.5, .893], [-1.2, .9], [-.8, .87], [-.2, .845], [.4, .85], [1, .872], [1.5, .885], [1.85, .876], [2.15, .84], [2.4, .775]]);      // the middle
 const Cc = curve([[-2.4, .77], [-2.2, .83], [-1.9, .88], [-1.45, .912], [-1, .895], [-.5, .862], [0, .85], [.5, .862], [1, .892], [1.4, .905], [1.8, .888], [2.15, .84], [2.4, .77]]);            // the fenders' crest
-const Wc = curve([[-2.4, .925], [-2.1, .972], [-1.75, 1.008], [-1.4, 1.022], [-.95, 1.006], [-.4, .985], [.1, .982], [.6, .995], [1.05, 1.02], [1.4, 1.028], [1.8, 1.005], [2.15, .952], [2.4, .895]]);
+const Wc = curve([[-2.4, .925], [-2.1, .972], [-1.75, 1.003], [-1.4, 1.015], [-.95, 1.004], [-.4, .985], [.1, .982], [.6, .995], [1.05, 1.012], [1.4, 1.018], [1.8, .998], [2.15, .952], [2.4, .895]]);
 export const lineY = curve([[-2.4, .386], [-2, .362], [-1.4, .343], [-.5, .334], [.5, .336], [1.4, .35], [2, .374], [2.4, .402]]);      // the bright line, a long shallow bow
 const Kc = curve([[-2.4, .262], [-2.1, .222], [-1.75, .194], [-1.3, .185], [1.3, .185], [1.75, .196], [2.1, .215], [2.4, .235]]);
 export const champY = curve([[-2.4, .722], [-1.9, .757], [-1.4, .776], [-.6, .765], [.2, .757], [1, .768], [1.6, .772], [2.1, .742], [2.4, .70]]);
 const section = (z: number): P2[] => {
-  const t = Tc(z), c = Cc(z), w = Wc(z), l = lineY(z), k = Kc(z), q = .03 * Math.exp(-(((z + .1) / .75) ** 2));   // (q: the flank drawn in between the fenders)
+  const t = Tc(z), c = Cc(z), w = Wc(z), l = lineY(z), k = Kc(z), q = .017 * Math.exp(-(((z + .1) / .75) ** 2));   // (q: the flank drawn in between the fenders)
   return [[0, t], [.22, t], [.46, t + (c - t) * .15], [.68, c - .002], [w * .88, c - .006], [w * .984, c - .056], [w * 1.004 - q * .1, c - .17], [w * 1.004 - q, l + .215], [w * .994 - q * .9, l + .1], [w * .962, l + .005], [w * .885, l - .085], [w * .73, k + .018], [.46, k], [.2, k], [0, k]];
 };
 const opening = (x1: number, y0: number, y1: number, r: number): P2[] => [[0, y1], [.22, y1], [.46, y1], [x1 - r * 1.35, y1], [x1 - r * .3, y1 - r * .06], [x1, y1 - r * .62], [x1 + .004, (y0 + y1) / 2 + .045], [x1 + .004, (y0 + y1) / 2 - .045], [x1, y0 + r * .62], [x1 - r * .3, y0 + r * .06], [x1 - r * 1.35, y0], [x1 * .72, y0], [.38, y0], [.18, y0], [0, y0]];
@@ -103,16 +103,16 @@ const zB = (s: number) => .52 - .1 * clamp((s - .1) / .46, 0, 1.2);
 const DOOR = { front: (y: number) => -.9 + .03 * sm(.35, .85, y), rear: (y: number) => .5 + .03 * sm(.35, .85, y), foot: (z: number) => lineY(z) + .0155 };
 const doorSkin: Field = (p) => (Math.abs(p.x) < .55 || p.y < .3 ? 1 : smax(smax(DOOR.front(p.y) - p.z, p.z - DOOR.rear(p.y), .05), DOOR.foot(p.z) - p.y, .09));
 const doorGlass: Field = (p) => { const s = canS(p); return smax(smax(zA(s) + .006 - p.z, p.z - zB(s), .03), (s - CANT) * .8, .05); };
-const HOOD = loop([[-.52, -2.17], [0, -2.2], [.52, -2.17], [.655, -2.08], [.69, -1.6], [.7, -1.2], [.66, -1.02], [0, -1.02], [-.66, -1.02], [-.7, -1.2], [-.69, -1.6], [-.655, -2.08]], []);
+const HOOD = loop([[-.52, -2.17], [0, -2.2], [.52, -2.17], [.655, -2.08], [.69, -1.65], [.675, -1.32], [.6, -1.04], [0, -.98], [-.6, -1.04], [-.675, -1.32], [-.69, -1.65], [-.655, -2.08]], []);
 const LID = loop([[-.6, 1.55], [0, 1.55], [.6, 1.55], [.665, 1.8], [.665, 2.05], [.58, 2.19], [0, 2.235], [-.58, 2.19], [-.665, 2.05], [-.665, 1.8]], []);
 /** the four lift wells: centre, the way each faces (down and a little out), radius */
-export const LIFT = ([[-1, -1.42], [1, -1.42], [-1, 1.42], [1, 1.42]] as const).map(([s, z]) => ({ s, at: v(s * .665, .216, z), dir: v(s * .36, -1, 0).normalize(), r: .245 }));
+export const LIFT = ([[-1, -1.42], [1, -1.42], [-1, 1.42], [1, 1.42]] as const).map(([s, z]) => ({ s, at: v(s * .765, .244, z), dir: v(s * .52, -.87, 0).normalize(), r: .212 }));
 
 interface Skin { rows: V3[][]; top: Raster; side: Raster; under: Raster }
 const skins = new Map<boolean, Skin>();
 function skin(high: boolean): Skin {
   const had = skins.get(high); if (had) return had;
-  const rows = S.grid(lin(high ? 138 : 56), lin(high ? 60 : 26));
+  const rows = S.grid(lin(high ? 104 : 54), lin(high ? 56 : 26));
   const o: Skin = { rows, top: new Raster(0, -2.45, 1.08, 2.45).add(rows, (p) => [p.x, p.z], (p) => p.y, (p) => p.y > .5), side: new Raster(-2.45, .15, 2.45, 1).add(rows, (p) => [p.z, p.y], (p) => p.x, (p) => p.x > .45), under: new Raster(0, -2.45, 1.08, 2.45).add(rows, (p) => [p.x, p.z], (p) => -p.y, (p) => p.y < .5) };
   skins.set(high, o);
   return o;
@@ -152,7 +152,9 @@ function band(F: Face, prof: [number, number][], pick?: (p: P2) => boolean) {
   const loops = prof.map(([d]) => F.at(d)), n = loops[0].length, ids: number[] = [];
   if (pick) { const s = loops[0].findIndex((p, i) => pick(p) && !pick(loops[0][(i + n - 1) % n])); for (let i = 0; i < n && pick(loops[0][(s + i) % n]); i++) ids.push((s + i) % n); } else for (let i = 0; i <= n; i++) ids.push(i % n);
   const rows = prof.map(([, back], j) => ids.map((i) => { const [x, y] = loops[j][i]; return v(x, y, F.z(x, y) - F.dir * back); }));
-  return gridGeo(rows);
+  // (every band runs from its outer edge in, so one flat strip tells which way they all face)
+  const flat = gridGeo([0, .01].map((d) => { const o = F.at(d); return [0, 1, 2].map((i) => v(o[i][0], o[i][1], 0)); }));
+  return gridGeo(rows, { flip: flat.attributes.normal.getZ(0) * F.dir < 0 });
 }
 /** a sheet across the opening, drawn in by d and set back; bulge: the middle's own set back on top */
 function sheet(F: Face, d: number, back: number, high: boolean, bulge = 0) {
@@ -167,7 +169,7 @@ const RING = { in: .016, wide: .0125, back: .006 };
 /** the ring of light: a bright core and the soft spill inside it (uv.x: the light's own small ramp, halo-mats.ts) */
 function ringLight(F: Face, k: Kit, key: string, high: boolean) {
   const { in: a, wide: w, back: b } = RING;
-  const core = facing(band(F, high ? [[a, b + .003], [a + w * .22, b], [a + w * .5, b - .0015], [a + w * .78, b], [a + w, b + .003]] : [[a, b], [a + w, b]]), v(0, 0, F.dir)), soft = facing(band(F, [[a + w, b + .003], [a + w + .009, b + .009], [a + w + .024, b + .015]]), v(0, 0, F.dir)), n = soft.attributes.position.count / 3;
+  const core = band(F, high ? [[a, b + .003], [a + w * .22, b], [a + w * .5, b - .0015], [a + w * .78, b], [a + w, b + .003]] : [[a, b], [a + w, b]]), soft = band(F, [[a + w, b + .003], [a + w + .009, b + .009], [a + w + .024, b + .015]]), n = soft.attributes.position.count / 3;
   k.add(key, full(core)); k.add(key, setUV(soft, (i) => [[.3, .62, .98][Math.floor(i / n)], .03]));
 }
 /** our split O C monogram: two crescents (the study's, hoverStudy.ts signature), its middle at (0, y) on a face */
@@ -176,18 +178,21 @@ function monogram(k: Kit, F: Face, y: number, back: number, high: boolean, size 
     // the O split by one slanted cut, the C open to the right
     const a0 = x < 0 ? .36 : .27, a1 = x < 0 ? 1.86 : 1.46, n = high ? 34 : 14, path = lin(n).map((t) => { const p = (a0 + t * a1) * Math.PI, px = (x + .05 * Math.cos(p) + .008 * Math.sin(p)) * size, py = y + .036 * Math.sin(p) * size; return v(F.dir * px, py, F.z(px, py) - F.dir * back); });
     // (a chisel section: broad where the letter's side is, fine at its ends, as a drawn O and C are)
-    cell(k, 'chrome', tubeGeo(path, (i) => (.0028 + .0058 * Math.abs(Math.cos((a0 + (i / n) * a1) * Math.PI))) * size, high ? 8 : 5, { rb: () => .0045 * size, up: v(1, 0, 0) }));
+    const tube = (d: number) => tubeGeo(path.map((p) => p.clone().add(v(0, 0, F.dir * d))), (i) => (.0028 + .0058 * Math.abs(Math.cos((a0 + (i / n) * a1) * Math.PI))) * size, high ? 8 : 5, { rb: () => .0045 * size, up: v(1, 0, 0) });
+    cell(k, 'chrome', tube(0));
+    // (lit with the slow light behind it, so the letters still read at night)
+    if (high || F.dir < 0) k.add(F.dir < 0 ? 'slow' : 'tailSlow', full(tube(.0006)));
   }
 }
 function faces(k: Kit, high: boolean) {
   for (const end of [0, 1] as const) {
     const F = face(end, high), nose = end === 0, deep = nose ? .15 : .12;
     // the lip, the ring's seat, the wall behind the pane, the chamber's far wall
-    cell(k, 'bright', two(band(F, [[-.0015, -.001], [.004, -.0025], [.0065, .003]])));
-    cell(k, 'black', two(band(F, [[.0055, .003], [.011, .014], [.032, .016], [.056, .024], [.07, .03]])));
+    cell(k, 'bright', (band(F, [[-.0015, -.001], [.004, -.0025], [.0065, .003]])));
+    cell(k, 'black', (band(F, [[.0055, .003], [.011, .014], [.032, .016], [.056, .024], [.07, .03]])));
     ringLight(F, k, nose ? 'ring' : 'tail', high);
     k.add('smoke', sheet(F, .05, .022, high));
-    cell(k, 'black', two(band(F, [[.05, .026], [.062, .05], [.085, deep]])));
+    cell(k, 'black', (band(F, [[.05, .026], [.062, .05], [.085, deep]])));
     cell(k, nose ? 'chamber' : 'chamberRed', sheet(F, .08, deep, high, .02));
     // the slow light: a low horizon that glows at the back of the chamber (its map is halo-mats.ts's)
     { const g = sheet(F, .088, deep - .004, high, .02), a = g.attributes.uv; k.add(nose ? 'slow' : 'tailSlow', setUV(g, (i) => [a.getX(i), .14 + .85 * a.getY(i)])); }
@@ -202,20 +207,22 @@ function faces(k: Kit, high: boolean) {
         k.add('head', full(facing(latheGeo(high ? [[.0001, .012], [r * .4, .0105], [r * .75, .005], [r * 1.09, -.005]] : [[.0001, .01], [r * 1.09, -.004]], n, 'z'), v(0, 0, 1))), m);
       }
       // the turn signals: the ring's own ends, amber over it
-      k.add(s < 0 ? 'sigL' : 'sigR', full(facing(band(F, [[RING.in - .003, .002], [RING.in + RING.wide * .5, -.001], [RING.in + RING.wide + .004, .003]], (p) => p[0] * s > .6), v(0, 0, F.dir))));
+      k.add(s < 0 ? 'sigL' : 'sigR', full(band(F, [[RING.in - .003, .002], [RING.in + RING.wide * .5, -.001], [RING.in + RING.wide + .004, .003]], (p) => p[0] * s > .6)));
     }
     if (!nose) {
       // the brakes: one long bar across the chamber; reverse: a white blade low at each side
       const rows = (y0: number, y1: number, x0: number, x1: number, back: number) => lin(high ? 40 : 12).map((t) => { const x = x0 + (x1 - x0) * t; return lin(2).map((q) => { const y = y0 + (y1 - y0) * q; return v(x, y, F.z(x, y) - F.dir * (back - .006 * (1 - (2 * q - 1) ** 2))); }); });
-      k.add('brake', full(facing(gridGeo(rows(F.mid + .062, F.mid + .073, -.6, .6, .05)), v(0, 0, 1))));
-      for (const s of SIDES) k.add('reverse', full(facing(gridGeo(rows(F.mid - .078, F.mid - .062, s * .3, s * .56, .05)), v(0, 0, 1))));
-      cell(k, 'rubyDark', facing(gridGeo(rows(F.mid + .058, F.mid + .077, -.61, .61, .056)), v(0, 0, 1)));
-      for (const s of SIDES) cell(k, 'graphite', facing(gridGeo(rows(F.mid - .082, F.mid - .058, s * .29, s * .57, .056)), v(0, 0, 1)));
+      k.add('brake', full(facing(gridGeo(rows(F.mid + .036, F.mid + .048, -.58, .58, .042)), v(0, 0, 1))));
+      for (const s of SIDES) k.add('reverse', full(facing(gridGeo(rows(F.mid - .05, F.mid - .034, s * .3, s * .56, .042)), v(0, 0, 1))));
+      cell(k, 'rubyDark', facing(gridGeo(rows(F.mid + .032, F.mid + .052, -.59, .59, .05)), v(0, 0, 1)));
+      for (const s of SIDES) cell(k, 'graphite', facing(gridGeo(rows(F.mid - .054, F.mid - .03, s * .29, s * .57, .05)), v(0, 0, 1)));
     }
   }
 }
 
 // ------------------------------------------------------------------------------------------------ the shell
+/** how far the door's card stands in from its skin at a height: the leaf's edges are closed out to it */
+export const cardIn = (y: number) => .095 - .035 * T.MathUtils.smoothstep(y, .5, .8);
 const inward = (d: number) => (_p: V3, n: V3) => v(-n.x, -n.y, -n.z * .4).normalize().multiplyScalar(d);
 export function buildShell(high: boolean): Shell {
   boxSeg = high ? 2 : 1;
@@ -234,7 +241,7 @@ export function buildShell(high: boolean): Shell {
     cell(body, 'matt', rim(c.line, inward(.03)));
     return { rest: c.outside, panel: p.inside, line: p.line };
   };
-  const hood = lift(high1.outside, (p) => (p.y < .72 || p.z > -.95 ? 1 : HOOD.sd(p.x, p.z)));
+  const hood = lift(high1.outside, (p) => (p.y < .72 || p.z > -.9 ? 1 : HOOD.sd(p.x, p.z)));
   const lid = lift(hood.rest, (p) => (p.y < .72 || p.z < 1.4 ? 1 : LID.sd(p.x, p.z)));
   for (const p of [hood, lid]) { if (p.panel) body.add('paint', p.panel); body.add('paint', rim(p.line, inward(.012))!); }
   const door = lift(lid.rest, doorSkin);
@@ -251,6 +258,7 @@ export function buildShell(high: boolean): Shell {
     const mine = cut(door.panel, (p) => -p.x * s).inside; panel[s] = mine;
     inlay(mine && mine.clone(), leaf[s]);
     const r = rim(only(door.line, (p) => p.x * s > 0), inward(.034)); if (r) leaf[s].add('paint', r);
+    cell(leaf[s], 'graphite', rim(only(door.line, (p) => p.x * s > 0), (p) => v(-s * cardIn(p.y) * (1 - .7 * T.MathUtils.smoothstep(p.y, .76, .84)), p.y < .42 ? .006 : 0, 0)));
     // the flush handle: a bright blade in its own shallow pocket
     const hz = .335, hy = .672, hx = K.side.at(hz, hy), hm = mat(s * (hx + .0005), hy, hz, 0, 0, s * .06);
     cell(leaf[s], 'black', rbox(.004, .03, .2, .0015, 1), hm);
@@ -269,7 +277,9 @@ export function buildShell(high: boolean): Shell {
   ];
   // (each line is two exact cuts of the whole pane, then trimmed to where it runs)
   const split = (geo: T.BufferGeometry | null, k: Kit) => {
-    const hem = cut(geo, (p) => p.y - foot(p) - .026); cell(k, 'black', hem.inside);
+    const hem = cut(geo, (p) => p.y - foot(p) - .03), bead = cut(hem.inside, (p) => p.y - foot(p) - .0055); cell(k, 'black', bead.outside);
+    // (a bright bead where the glass meets the silver)
+    cell(k, 'bright', push(bead.inside, .0035)); cell(k, 'bright', rim(bead.line, (_p, n) => n.clone().multiplyScalar(.0035)));
     let open = [hem.outside];
     for (const [f, w, where] of LINES) {
       const next: (T.BufferGeometry | null)[] = [];
@@ -300,7 +310,7 @@ function under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean) {
   // the plate's recess in the hull's tail
   const pr = cut(h, (p) => (p.z < 1.9 ? 1 : Math.hypot(Math.max(0, Math.abs(p.x) - .185), Math.max(0, Math.abs(p.y - PLATE.y) - .032)) - .02));
   h = pr.outside;
-  cell(k, 'matt', rim(pr.line, (p) => v(0, 0, PLATE.z - .012 - p.z)));
+  cell(k, 'matt', rim(pr.line, (p) => v(0, 0, PLATE.z + (p.y - PLATE.y) * Math.tan(PLATE.tilt) - .012 - p.z)));
   cell(k, 'black', rbox(.44, .12, .008, .003, 1), mat(0, PLATE.y, PLATE.z - .012, PLATE.tilt));
   k.add('print', plateUV(new T.PlaneGeometry(.36, .085)), mat(0, PLATE.y, PLATE.z, PLATE.tilt));
   for (const s of SIDES) cell(k, 'bright', rbox(.05, .006, .012, .002, 1), mat(s * .11, PLATE.y + .049, PLATE.z + .004, PLATE.tilt));
@@ -309,7 +319,7 @@ function under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean) {
     const e1 = v(0, 0, 1), e2 = L.dir.clone().cross(e1).normalize(), rel = v(0, 0, 0);
     const c = cut(h, (p) => { rel.copy(p).sub(L.at); if (p.y > .36 || Math.abs(rel.z) > .4 || p.x * L.s < .2) return 1; return Math.hypot(rel.dot(e1), rel.dot(e2)) - L.r; });
     h = c.outside;
-    const M = basis(L.at, e2.clone().cross(L.dir), e2, L.dir), n = high ? 56 : 18;
+    const M = basis(L.at, e2.clone().cross(L.dir), e2, L.dir), n = high ? 42 : 18;
     cell(k, 'graphite', rim(c.line, (p) => { const d = rel.copy(p).sub(L.at).dot(L.dir); return L.dir.clone().multiplyScalar(-.03 - d); }));
     // the bright bead along the well's own edge on the hull
     const edge = lin(n).map((t) => { const a = t * Math.PI * 2, p = L.at.clone().addScaledVector(e1, Math.cos(a) * L.r).addScaledVector(e2, Math.sin(a) * L.r); for (let i = 0; i < 6; i++) { const y = -K.under.at(Math.abs(p.x), p.z); p.addScaledVector(L.dir, (p.y - y) * .8); } return p; });
@@ -321,7 +331,7 @@ function under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean) {
     add('matt', [[r - .064, -.112], [.0001, -.118]]);
     k.add('lift', full(facing(latheGeo(high ? [[r - .0475, -.036], [r - .043, -.0315], [r - .035, -.0295], [r - .027, -.0315], [r - .0235, -.036]].map((q): [number, number] => [q[0], q[1] + .006]) : [[r - .046, -.03], [r - .025, -.03]], n, 'z'), v(0, 0, 1))), M);
     add('bright', [[.086, -.03], [.08, -.024], [.07, -.026], [.066, -.034], [.066, -.1]]);
-    k.add('lift', full(facing(latheGeo(high ? [[.0001, -.036], [.03, -.037], [.052, -.043], [.0665, -.054]] : [[.0001, -.04], [.0665, -.05]], high ? 36 : 14, 'z'), v(0, 0, 1))), M);
+    k.add('lift', full(facing(latheGeo(high ? [[.0001, -.03], [.03, -.031], [.052, -.038], [.0665, -.05]] : [[.0001, -.04], [.0665, -.05]], high ? 36 : 14, 'z'), v(0, 0, 1))), M);
     for (let i = 0, nv = high ? 15 : 7; i < nv; i++) {
       const a0 = (i / nv) * Math.PI * 2, rows = lin(high ? 6 : 2).map((t) => { const rr = .084 + (r - .066 - .084) * t, a = a0 + .5 * t, pitch = .5 - .18 * t, w = .038 + .016 * t; return [-1, 0, 1].map((q) => v(Math.cos(a) * rr - Math.sin(a) * q * w * .5 * Math.cos(pitch), Math.sin(a) * rr + Math.cos(a) * q * w * .5 * Math.cos(pitch), -.066 + q * w * .5 * Math.sin(pitch) + .003 * (1 - q * q))); });
       cell(k, 'steel', two(gridGeo(rows)), M);
@@ -333,7 +343,7 @@ function under(k: Kit, K: Skin, hull: T.BufferGeometry | null, high: boolean) {
   // two hatches in the belly, each a fine seam with a bright quarter-turn catch at its corners
   for (const [z0, z1] of [[-1.05, -.12], [.12, 1.05]]) {
     const w = .2, r = .05, P: P2[] = [[-w + r, z0], [0, z0], [w - r, z0], [w, z0 + r], [w, (z0 + z1) / 2], [w, z1 - r], [w - r, z1], [0, z1], [-w + r, z1], [-w, z1 - r], [-w, (z0 + z1) / 2], [-w, z0 + r], [-w + r, z0], [0, z0]];
-    cell(k, 'matt', pipe(P.map(([x, z]): Pt => [x, .1845, z]), .004, high ? 60 : 24, 4, .002, v(1, 0, 0)));
+    cell(k, 'matt', pipe(P.map(([x, z]): Pt => [x, .1845, z]), .004, high ? 40 : 20, 3, .002, v(1, 0, 0)));
     if (high) for (const x of [-w + .045, w - .045]) for (const z of [z0 + .045, z1 - .045]) cell(k, 'steel', new T.CylinderGeometry(.011, .011, .004, 14), mat(x, .1835, z));
   }
   // the two skids: a slim runner each, curled up at both ends, on two bladed feet; bright along the outer edge
@@ -349,7 +359,8 @@ const facing2 = (g: T.BufferGeometry) => two(g);
 export const SKID = { x: .335, z: 1.2 };
 /** the plate: its middle and its lean, in a recess of the hull's tail */
 const tailHull = (y: number) => { let z = 0; for (let u = .8; u <= 1; u += .002) { const p = S.at(u, .97); if (p.y <= y) z = Math.max(z, p.z); } return z; };
-export const PLATE = { y: .318, z: tailHull(.275) - .006, tilt: .06 };
+const PLEAN = Math.atan((tailHull(.352) - tailHull(.284)) / .068);
+export const PLATE = { y: .318, z: tailHull(.318) - .012, tilt: .8 * PLEAN };
 
 // ------------------------------------------------------------------------------------------------ mirrors, wipers, seals
 function trims(body: Kit, leaf: Record<-1 | 1, Kit>, K: Skin, high: boolean) {

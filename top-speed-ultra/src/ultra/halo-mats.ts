@@ -9,7 +9,7 @@ import { withAO, type Kit } from '../preview/car-kit';
 export type Cell = keyof typeof CELLS;
 // sRGB, roughness, metal
 const CELLS = {
-  black: [0x050608, .14, 0], matt: [0x090a0c, .7, 0], graphite: [0x3d4149, .32, .8], hull: [0x2b2f37, .24, .6], steel: [0x8f959e, .3, 1],
+  black: [0x050608, .14, 0], matt: [0x090a0c, .7, 0], graphite: [0x3d4149, .32, .8], hull: [0x3b4049, .25, .45], steel: [0x8f959e, .3, 1],
   bright: [0xeceff3, .1, 1], chrome: [0xe9ecef, .06, 1], mirror: [0xb9bfc6, .02, 1], champagne: [0xe6bf8a, .2, 1], champDark: [0x4a3826, .4, .6],
   rubyDark: [0x26040a, .16, 0], glassEdge: [0x5c7472, .12, .1], chamber: [0x07090d, .3, .2], chamberRed: [0x0c0306, .3, .2],
   // the cabin: matte white and pale grey, cream seats, one strip of bare metal
@@ -37,7 +37,7 @@ function lightMap() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const u = x / (W - 1), q = 2 * u - 1, t = (y / (H - 1) - .14) / .85, y0 = .3 + .16 * (1 - q * q);
     let k = u < .06 ? 1 : .5 * Math.max(0, 1 - (u - .06) / .94) ** 2.6;
-    if (y / H >= .1) k = Math.max(0, 1 - Math.abs(q) ** 2.6) * (.62 * Math.exp(-(((t - y0) / .022) ** 2)) + .3 * Math.exp(-(((t - y0) / (t > y0 ? .3 : .09)) ** 2)));
+    if (y / H >= .1) k = Math.max(0, 1 - q * q) ** 1.6 * (.75 * Math.exp(-(((t - y0) / .02) ** 2)) + .2 * Math.exp(-(((t - y0) / (t > y0 ? .2 : .06)) ** 2)));
     const j = (y * W + x) * 4, b = Math.round(255 * Math.min(1, k)); d[j] = d[j + 1] = d[j + 2] = b; d[j + 3] = 255;
   }
   const t = new T.DataTexture(d, W, H); t.magFilter = t.minFilter = T.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
@@ -53,17 +53,18 @@ function plateMap() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-export const SILVER = 0xc0c4ca;
+export const SILVER = 0xd2d5db;
 export type HaloMats = ReturnType<typeof make>;
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const, p = palette(), L = lightMap();
-  const lit = (name: string) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false }), { name });
+  // (what burns behind the smoked panes is drawn after them, the slow light added on: the pane darkens the chamber, not the lamp)
+  const lit = (name: string, behind = false, add = false) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false, transparent: behind, depthWrite: !behind, blending: add ? T.AdditiveBlending : T.NormalBlending }), { name });
   return {
-    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .05, metal: .96, rough: .17, coatRough: .015, night: .1 }),
+    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .02, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1 }),
     trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1 }), { name: 'halo-trim' })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0xe4e7ea }), { name: 'halo-plate' }),
     glass: M.glass('halo', .34, { env: .5 }), smoke: M.glass('halo-pane', .58, { env: .6 }),
-    lights: { ring: lit('ring'), slow: lit('slow'), head: lit('head'), tail: lit('tail'), tailSlow: lit('tailSlow'), brake: lit('brake'), sig: lit('amber'), reverse: lit('reverse'), lift: lit('lift') },
+    lights: { ring: lit('ring'), slow: lit('slow', true, true), head: lit('head', true), tail: lit('tail'), tailSlow: lit('tailSlow', true, true), brake: lit('brake', true), sig: lit('amber'), reverse: lit('reverse', true), lift: lit('lift') },
   };
 }
 const cache = new Map<boolean, HaloMats>();
@@ -73,12 +74,12 @@ export function haloMats(high: boolean) { let m = cache.get(high); if (!m) cache
 export type Level = 'off' | 'parked' | 'low' | 'high';
 const ice: [number, number, number] = [.78, .93, 1], c = (rgb: [number, number, number], k: number) => new T.Color(rgb[0] * k, rgb[1] * k, rgb[2] * k);
 export const LEVELS: Record<Level, Record<'ring' | 'slow' | 'head' | 'tail' | 'tailSlow', T.Color>> = {
-  off: { ring: c(ice, .07), slow: c(ice, .015), head: c(ice, .1), tail: c([1, .06, .1], .09), tailSlow: c([1, .04, .08], .015) },
-  parked: { ring: c(ice, .16), slow: c([.5, .8, 1], .1), head: c(ice, .1), tail: c([1, .06, .1], .17), tailSlow: c([1, .04, .08], .06) },
-  low: { ring: c(ice, 2), slow: c([.42, .74, 1], 2), head: c([.95, .98, 1], 3.6), tail: c([1, .045, .085], 1.25), tailSlow: c([1, .03, .07], 1.1) },
-  high: { ring: c(ice, 2.7), slow: c([.42, .74, 1], 2.3), head: c([1, 1, 1], 9), tail: c([1, .045, .085], 1.25), tailSlow: c([1, .03, .07], 1.1) },
+  off: { ring: c(ice, .07), slow: c(ice, 0), head: c(ice, .16), tail: c([1, .06, .1], .09), tailSlow: c([1, .04, .08], 0) },
+  parked: { ring: c(ice, .16), slow: c([.5, .8, 1], .1), head: c(ice, .16), tail: c([1, .06, .1], .17), tailSlow: c([1, .04, .08], .06) },
+  low: { ring: c(ice, 2), slow: c([.3, .62, 1], .95), head: c([.95, .98, 1], 1.6), tail: c([1, .045, .085], 1.25), tailSlow: c([1, .03, .07], .6) },
+  high: { ring: c(ice, 2.7), slow: c([.3, .62, 1], 1.1), head: c([1, 1, 1], 4), tail: c([1, .045, .085], 1.25), tailSlow: c([1, .03, .07], .6) },
 };
-export const LAMP = { brake: c([1, .05, .07], 2.4), brakeOff: c([1, .05, .08], .06), brakeTail: c([1, .075, .08], 2.6), amber: c([1, .42, .04], 2.2), reverse: c([.95, .98, 1], 1.9), lift: c([.3, .82, 1], 2.4) };
+export const LAMP = { brake: c([1, .06, .05], 3), brakeOff: c([1, .05, .08], .12), brakeTail: c([1, .034, .03], 3), amber: c([1, .27, .01], 1.5), reverse: c([.95, .98, 1], 1.9), lift: c([.3, .82, 1], 2.4) };
 
 /** the light on the road under it: a soft pool under each well (additive, no light source) */
 export function poolMaterial() {

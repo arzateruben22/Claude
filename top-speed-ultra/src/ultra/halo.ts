@@ -61,6 +61,7 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
   const mats: Record<string, T.Material> = { paint: M.paint, trim: M.trim, print: M.print, glass: M.glass, smoke: M.smoke, ...own, sigL: own.sig, sigR: own.sig };
   const cast = (id: string) => id === 'paint' || id === 'trim', built = k.build(mats, frame, { shadow: cast });
   for (const n of Object.keys(own).concat('sigL', 'sigR', 'glass', 'smoke')) if (built[n]) built[n].receiveShadow = false;
+  for (const n of ['slow', 'head', 'tailSlow', 'brake', 'reverse']) if (built[n]) built[n].renderOrder = 1;
   for (const n of ['sigL', 'sigR', 'reverse']) if (built[n]) built[n].visible = false;
   let steering: T.Group | null = null;
   if (drive) {

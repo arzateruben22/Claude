@@ -6,7 +6,7 @@ import * as T from 'three';
 import { Kit, clamp, mat, tubeGeo, type V3 } from '../preview/car-kit';
 import { WHEEL_AT, WHEEL_TILT } from '../preview/spec';
 import { facing, gridGeo, moved, two, type Pt } from './surf';
-import { bodySide, bodyTop, canX, canY, cell as c, full, lin, pipe, rbox, ROOM, SIDES, sm, v, type Shell } from './halo-body';
+import { bodySide, bodyTop, canX, canY, cardIn, cell as c, full, lin, pipe, rbox, ROOM, SIDES, sm, v, type Shell } from './halo-body';
 
 const SX = .37;
 
@@ -64,7 +64,7 @@ export function buildCabin(k: Kit, high: boolean) {
     c(k, 'white', rbox(.1, .115, 1.5, .03), mat(s * .85, R.floor + .03, -.2)); c(k, 'alu', rbox(.05, .004, .9, .0015, 1), mat(s * .858, R.floor + .089, -.2));
     const wall = (z0: number, z1: number, n: number, x: (z: number) => number) => two(gridGeo(lin(n).map((t) => { const z = z0 + (z1 - z0) * t; return lin(3).map((q) => { const y = R.floor - .02 + (bodyTop(x(z), z) - .02 - R.floor) * q; return v(s * (x(z) + .03 * Math.sin(Math.PI * q)), y, z); }); })));
     c(k, 'pale', wall(.53, 1.4, high ? 12 : 4, (z) => Math.min(.83, canX(.86, z) - .005)));
-    c(k, 'pale', wall(-1.05, -.9, 2, () => .8));
+    c(k, 'pale', wall(-1.05, -.63, high ? 6 : 2, () => .79));
   }
   // the shelf under the back glass, pale, with one bare metal strip across it; the wall behind the small seats
   {
@@ -93,7 +93,7 @@ export function buildCabin(k: Kit, high: boolean) {
 /** the inside of a door: its card follows the panel; an armrest, the light line running on from the dash, one pull */
 export function doorCard(s: -1 | 1, sh: Shell, high: boolean) {
   const k = sh.leaf[s], p = sh.panel[s]; if (!p) return;
-  const inn = (y: number) => .06 + .035 * sm(.8, .5, y);
+  const inn = cardIn;
   c(k, 'white', facing(moved(p, (q: V3) => v(-s * inn(q.y), q.y < .42 ? .006 : 0, 0))!, v(-s, 0, 0)));
   // the top, from the card's edge out to the glass
   const n = high ? 24 : 8, x = (z: number, y: number, o = 0) => s * (bodySide(z, y, high) - inn(y) - .004 - o), run = (y: (t: number) => number, o: number) => lin(n).map((t) => { const z = -.84 + 1.3 * t; return v(x(z, y(t), o), y(t), z); });

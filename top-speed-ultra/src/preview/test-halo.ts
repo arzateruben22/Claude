@@ -11,8 +11,9 @@ import { makeStage } from './stage';
 import { buildReveal, WAKE_ONLY_SECONDS } from './reveal';
 import { WAKE } from './car-wake';
 import { buildVespera, DONOR as VESPERA_DONOR } from '../ultra/vespera';
-import { buildHalo, DONOR, type Level } from '../ultra/halo';
+import { buildHalo, DONOR, type Halo, type Level } from '../ultra/halo';
 import { buildCar } from './car';
+import { PLATE } from '../ultra/halo-body';
 import type { CarId } from './car-shape';
 
 const q = new URLSearchParams(location.search), get = (k: string, d: string) => q.get(k) ?? d;
@@ -35,7 +36,7 @@ if (light === 'room') {
       float s=max(0.,dot(v,${glsl(sun.toArray())}));c+=${glsl(S.sunC)}*(pow(s,${S.sharp}.)*${S.sunK.toFixed(1)}+pow(s,14.)*${(S.k * .12).toFixed(3)});
       if(y<0.)c=mix(${glsl(S.low)}*.5,${glsl(S.floor)},smoothstep(0.,-.12,y));
       float a=atan(v.x,v.z)*7.;float hill=.035+.03*n(vec2(a,1.))+.02*n(vec2(a*3.,4.));if(y>0.&&y<hill)c=mix(c,${glsl(S.floor)}*.6,.85);
-      ${lamps ? 'float b=atan(v.x,v.z)*22./6.2832;float row=exp(-pow((fract(b)-.5)/.035,2.))*exp(-pow((y-.16)/.02,2.));c+=vec3(1.,.72,.4)*row*9.;float town=step(.93,h(floor(vec2(b*30.,y*160.))))*step(.0,y)*step(y,hill);c+=vec3(1.,.7,.4)*town*.8;' : ''}
+      ${lamps ? 'float b=atan(v.x,v.z)*22./6.2832;float row=exp(-pow((fract(b)-.5)/.014,2.))*exp(-pow((y-.16)/.008,2.));c+=vec3(1.,.72,.4)*row*30.;float town=step(.93,h(floor(vec2(b*60.,y*420.))))*step(.0,y)*step(y,hill);c+=vec3(1.,.7,.4)*town*.8;' : ''}
       gl_FragColor=vec4(c,1.);
       #ifdef TONE_MAPPING
       gl_FragColor.rgb=toneMapping(gl_FragColor.rgb);
@@ -54,7 +55,7 @@ if (which === 'halo' || which === 'vespera') {
   if (light === 'room') for (const o of car.children) if (o.name !== 'contact-shadow' && !(o as THREE.Light).isLight) o.visible = false;
   const t0 = performance.now(); body = which === 'halo' ? buildHalo(high, drive, parked) : buildVespera(high, drive, parked); const ms = Math.round(performance.now() - t0);
   car.add(body.group);
-  if ('float' in body) { if (['off', 'parked', 'low', 'high'].includes(lamps)) body.light(lamps as Level); if (q.get('float')) body.float(Number(q.get('float'))); }
+  if (which === 'halo') { const h = body as Halo; if (['off', 'parked', 'low', 'high'].includes(lamps)) h.light(lamps as Level); if (q.get('float')) h.float(Number(q.get('float'))); }
   body.lamps(lamps === 'brake', lamps === 'left' ? -1 : lamps === 'right' ? 1 : 0, lamps === 'reverse', Infinity);
   if (q.get('doors')) body.doors(Number(q.get('doors')));
   console.warn('[halo] built in ' + ms + ' ms');
@@ -65,6 +66,7 @@ if (which === 'halo' || which === 'vespera') {
   console.warn('[halo] ' + JSON.stringify({ car: which, quality, tris: Math.round(tris), calls, by }));
 }
 type Cell = { yaw: number; cam?: [number, number, number]; at?: [number, number, number]; fov?: number; doors?: number };
+if (which === 'halo') console.warn('[halo] plate ' + JSON.stringify(PLATE));
 const D = Math.PI / 180, V = (yaw: number, cam: [number, number, number], at: [number, number, number], fov: number, doors?: number): Cell => ({ yaw: yaw * D, cam, at, fov, doors });
 const SETS: Record<string, Cell[]> = {
   turn: [0, 45, 90, 135, 180, 225, 270, 315].map((a) => V(a, [-6.4, 1.5, -8.4], [0, .62, 0], 32)),
@@ -74,17 +76,21 @@ const SETS: Record<string, Cell[]> = {
   detail: [V(0, [-1.9, .85, -4.2], [-.25, .58, -2.2], 24), V(180, [-1.9, .85, -4.2], [-.25, .58, -2.2], 24), V(70, [-2.6, 1.7, -3.4], [-.2, .85, -.2], 27), V(100, [-3.6, 1.05, -1.6], [-.6, .72, .15], 26)],
   belly: [V(0, [-2.2, .03, -3.4], [0, .26, -.9], 50), V(90, [-2.6, .02, -1.2], [0, .22, 0], 62), V(180, [-1.8, .05, -3.6], [0, .28, -.9], 46), V(60, [-1.9, .1, -1.7], [-.3, .2, -.9], 40)],
   doors: [.33, .66, 1, 1].map((d, i) => V([-8, -8, -8, 66][i], [-5.4, 1.5, -6.6], [-.3, .66, .1], 27, d)),
-  sill: [V(80, [-2.9, 1.25, -1.6], [-.1, .7, .1], 44, 1)],
+  sill: [V(0, [-2.7, 1.45, 1.1], [-.5, .5, -.25], 46, 1), V(0, [-3.1, .7, .2], [-.5, .5, -.2], 40, 1)],
   top: [V(0, [-.01, 9.5, -.6], [0, .5, 0], 32), V(90, [-9, .8, 0], [0, .62, 0], 32), V(90, [0, .8, -9], [0, .62, 0], 18), V(-90, [0, .8, -9], [0, .62, 0], 18)],
 };
 if (q.get('cam')) { const n = q.get('cam')!.split(',').map(Number); SETS.cam = [V(n[0], [n[1], n[2], n[3]], [n[4], n[5], n[6]], n[7], n[8])]; }
+// the lamps' sheet: every level and switch, nose and tail
+const LAMPS = ['off', 'parked', 'low', 'high', 'brake', 'left', 'right', 'reverse'];
+SETS.lamps = LAMPS.flatMap((_l) => [V(0, [-2.4, .8, -5.6], [0, .56, -1.9], 26), V(180, [-2.4, .8, -5.6], [0, .56, -1.9], 26)]);
+const lampCell = (i: number) => { if (set !== 'lamps' || !body) return; const l = LAMPS[i >> 1], h = body as Halo; h.lamps(l === 'brake', l === 'left' ? -1 : l === 'right' ? 1 : 0, l === 'reverse'); h.light(['off', 'parked', 'high'].includes(l) ? l as Level : 'low'); };
 const cells = q.get('cam') ? SETS.cam : SETS[set] ?? SETS.turn, rows = Math.ceil(cells.length / cols), cam = new THREE.PerspectiveCamera(24, 1, .05, 200);
 stage.setRender(() => {
   const W = innerWidth, H = innerHeight, cw = Math.floor(W / Math.min(cols, cells.length)), ch = Math.floor(H / rows);
   r.setScissorTest(true);
   cells.forEach((c, i) => {
     const cx = (i % cols) * cw, cy = H - (Math.floor(i / cols) + 1) * ch; r.setViewport(cx, cy, cw, ch); r.setScissor(cx, cy, cw, ch);
-    table.rotation.y = c.yaw; if (body && c.doors !== undefined) body.doors(c.doors);
+    lampCell(i); table.rotation.y = c.yaw; if (body && c.doors !== undefined) body.doors(c.doors);
     cam.aspect = cw / ch; cam.position.set(...c.cam!); cam.lookAt(...c.at!); cam.fov = c.fov!; cam.updateProjectionMatrix(); r.render(scene, cam);
   });
   r.setScissorTest(false);
