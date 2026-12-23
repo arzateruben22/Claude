@@ -1,5 +1,43 @@
 # Project OC: progress log
 
+## 2026-12-23, 6:36 AM PT: the car doors, four fixes after v104 (branch `claude/doors-polish-2026-12-23`, not released)
+
+- **The swap's background.** At the swap the view turns a little further in to the car and is narrower (69 degrees), so what
+  shows above the car is its own door, mirror and near ground; at Vega & Vinnie's the yellow line no longer jumps. The drive's
+  hard white sun spot on the car's side fades out with its hard shadows during the step (it is absent on foot). Still at
+  most 34.8 degrees down, no fade or veil. Cost: Drive on takes 1.38 to 1.5 s (Vespera at V&V 1.75; it was about 1.2).
+- **The Rovente's chase camera.** v104's code passed 2 of 5 runs; the failures turned 346, 398 and 857 degrees/s. Drive on's
+  blend overwrote its own target, so the look froze for 1.5 s and then snapped. Fixed; it also now goes round the car instead of
+  straight over the roof, longer for a long way round (a run on the way to this build moved 14.1 m/s there, limit 9).
+- **The GT's door.** It stops at the first contact, down to hardly open, where it used to open 35% whatever stood there. 0.9 m
+  away: 65% open; 0.4 m away: 25% open; 0 points inside the other car (it was 16).
+- **The door card at V&V.** Low to HD or Ultra on foot gets its real materials back, and a switch leaks nothing. New
+  `tests/door-card.mjs` (Low, HD, Low, Ultra, Low, HD).
+
+Results, all on one final build (tsc clean). "Picture" is the change at the swap, out / back, limit 9. No limit was changed.
+
+| Run | Diamond Boulevard | Vega & Vinnie's |
+| --- | --- | --- |
+| Rovente | PASS 6.2 / 6.2 | PASS 6.4 / 5.9 |
+| OC Hypercar | PASS 7.1 / 7.1 | PASS 7.0 / 6.6 |
+| Rossini GT | PASS 6.4 / 6.4 | PASS 5.2 / 4.9 |
+| OC Vespera | PASS 4.4 / 4.4 | PASS 5.0 / 4.4 |
+| Rovente, Ultra | PASS 6.9 / 6.9 | PASS 5.6 / 4.8 |
+| Chase, Rovente, 4 in a row | PASS x4, 6.1 / 6.1, at most 232.5 degrees/s (limit 240), 8.1 m/s (limit 9) | not run |
+| Chase, Rossini GT | PASS 6.3 / 6.3 | PASS 5.3 / 5.0 |
+| Neighbour, GT and Rovente | PASS, PASS, 0 points inside | not run |
+| Third person, Rovente | PASS 6.2 / 6.2 | not run |
+
+- Also PASS: getout-abort, transitions, cabin-step 4/4, foot-ground, door-card (GT and Rovente), venue-memory (Diamond Boulevard
+  0.74 MB of heap a trip, V&V 0.78 MB, no buffers kept). One extra chase run with the camera forced to the far side passed, 8.2 m/s.
+- Failed on the builds before the final one, then fixed: the Vespera at V&V (picture 12 / 11.5, the white sun spot; later
+  1.813 s, limit 1.8), chase (14.1 m/s, 1 of 3), third person (2.438 s, limit 2.4), cabin-step (0 of 4: seat view ended 3 degrees short).
+- Pictures: `control/anim/getout-2026-12-23/`. The 0.4 m bay sheet is from an earlier build of this work, not the final one.
+- Still not right: the top edge at V&V shows a pale kerb and white line in the drive, a hydrant and grass on foot; the GT's
+  dash and pedals are missing on foot; the sill and footwell differ in shade (on Ultra at Diamond Boulevard the lit footwell goes dark).
+  The turn (232 to 234 of 240 degrees/s) and Drive on's widening (28.7 of 30) sit close to their limits.
+- Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
 
 Code 0b9de9c13 (main 1798030137-f0d3, Vega & Vinnie's direct 1798030139-28ae).

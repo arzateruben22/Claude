@@ -9,7 +9,8 @@
 // Options (repair round, 2026-12-21): --third (the walk in third person: the character beside the door), --chase (Get
 // out from the chase camera), --reduced (prefers-reduced-motion), --kit (the Ultra butterfly_doors item equipped),
 // --vespera (the OC Vespera body on the Tempesta), --neighbour (a car parked close on the driver's side, on foot),
-// --venues=lot57 (one venue).
+// --venues=lot57 (one venue), --tight (with --measure: a car 0.4 m off for the whole visit, for its pictures), --stills (the two pictures of the swap at full size, side by side: drive | walk),
+// --trace (each drawn frame of Drive on: side, clock, the camera in the car's frame, into the JSON log).
 //
 // Checks (skipped with --measure, which only records, for a build without the door hooks):
 //   - the door goes 0 -> open -> 0 across the get-out and again across the drive-on (both door types);
@@ -135,7 +136,7 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
     f.progress = g.crossing?.progress ?? null;
     f.door = live ? o?.carDoor?.() ?? null : g.carDoor?.() ?? null;
     f.cross = g.crossState?.() ?? null;
-    f.speed = g.phys.vx;
+    f.speed = g.phys.vx; f.yaw = root.rotation.y; f.home = g.chaseHome?.t ?? null;
     f.body = [root.position.x, root.position.y, root.position.z, g.car.body.position.y, g.car.body.rotation.x];
     f.avatar = live && o?.avatarShown ? o.avatarShown() : null;
     const covered = [...document.querySelectorAll('[data-arrival],#loading,.loading-screen,.loadbar,[data-vv-title],[data-veil]')].some((n) => {
@@ -152,6 +153,7 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
       if (g.crossing && !g.crossing.returning && g.crossing.progress >= 0.54 - 1e-6 && g.frames !== g0 && !rec.swapDone) {
         rec.hx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
         rec.hx.drawImage(g.renderer.domElement, 0, 0, W, H); rec.heldDrive = rec.hx.getImageData(0, 0, W, H).data;
+        if (rec.stills) { rec.big = Object.assign(document.createElement('canvas'), { width: 790, height: 844 }); rec.big.getContext('2d').drawImage(g.renderer.domElement, 0, 0, 390, 844); }
       }
       rec.ctx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
       rec.ctx.drawImage(cv, 0, 0, W, H);
@@ -159,7 +161,8 @@ await page.addInitScript(({ car, kit, vespera, quality, style }) => {
       const a = rec.last?.data, b = f.px.data;
       if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.diff = d / (3 * b.length / 4); }
       { let y = 0, dark = 0; for (let j = 0; j < b.length; j += 4) { const v = (b[j] + b[j + 1] + b[j + 2]) / 3; y += v; if (v < 28) dark++; } f.luma = y / (b.length / 4); f.dark = dark / (b.length / 4); }
-      if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); rec.swapDone = true; }
+      if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); rec.swapDone = true;
+        if (rec.big) rec.big.getContext('2d').drawImage(cv, 400, 0, 390, 844); }
       if (!live && rec.backHeld === 1) { const a = rec.heldWalk, b = f.px.data; if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.held = d / (3 * b.length / 4); } rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
       rec.last = f.px;
     }
@@ -339,14 +342,16 @@ async function visit(id, link, s, lane) {
     await page.evaluate(async () => { const g = window.__game; g.doorPose = null; g.setCam('cockpit'); g.camBlend = 1; for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); });
   }
   if (chase) await page.evaluate(async () => { const g = window.__game; g.setCam('chase'); g.camBlend = 1; for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame); });
+  // (--tight, with --measure: a car 0.4 m off on the driver's side for the whole visit, drawn on foot only: the pictures of a step past a door that can hardly open)
+  if (flag('tight')) console.log('  tight bay', JSON.stringify(await page.evaluate(() => window.__onfoot.neighbour(0.4))));
   // 2. Get out
   const getout = await record('Get out', async () => {
-    await page.evaluate(() => {
+    await page.evaluate((stills) => {
       const g = window.__game;
       document.querySelector('.venue-park .getout').click();
       const c = g.crossing, walk = c.walk, rec = window.rec;
       rec.offset = null;   // (each venue its own origin)
-      rec.heldDrive = rec.heldWalk = null; rec.swapDone = false; rec.backHeld = 0;
+      rec.stills = stills; rec.big = null; rec.heldDrive = rec.heldWalk = null; rec.swapDone = false; rec.backHeld = 0;
       const drive = c.drive;
       c.drive = function (eye, dt) {
         if (!this.returning || rec.backHeld === 2) return drive.call(this, eye, dt);
@@ -369,12 +374,16 @@ async function visit(id, link, s, lane) {
         if (!rec.offset) { const d = (window.__onfoot.yourCar?.() ?? window.__onfoot.outside?.()).door; rec.offset = { x: d.x - door.x, z: d.z - door.z }; }
         return walk.call(this, eye, door, dt);
       };
-    });
+    }, flag('stills'));
     await page.waitForFunction(() => window.__onfootError || window.__game.venue()?.phase === 'foot');
     // (the door may still be shutting behind you: its own clock, after you have control)
     await page.evaluate(async () => { for (let i = 0; i < 14; i++) await new Promise(requestAnimationFrame); });
   }, true, 'Get out, from the seat (p <= 0.3)');
   if (await page.evaluate(() => window.__onfootError)) throw Error(await page.evaluate(() => window.__onfootError));
+  if (flag('stills')) {
+    const url = await page.evaluate(() => window.rec.big?.toDataURL('image/jpeg', 0.8).split(',')[1]);
+    if (url) writeFileSync(resolve(out, `${name}-${id}-swap.jpg`), Buffer.from(url, 'base64'));
+  }
   const clear = await page.evaluate(() => ({ ...window.__onfoot.doorClear(), avatar: window.__onfoot.avatarShown() }));
   // (--third) the character beside the car, the door shut behind them (or a butterfly held up): a frame of its own
   if (third) await page.screenshot({ type: 'jpeg', quality: 82, path: resolve(out, `${name}-${id}-beside.jpg`) });
@@ -471,6 +480,7 @@ async function visit(id, link, s, lane) {
   await sheet(resolve(out, `${name}-${id}.jpg`));
   // the door's whole story across get-out + steps + drive-on, as amounts per tick (for the 0 -> open -> 0 checks)
   res.doorTrack = { getout: getout.map((f) => f.door?.amount ?? null), steps: steps.map((f) => f.door?.amount ?? null), back: back.map((f) => f.door?.amount ?? null) };
+  if (flag('trace')) res.trace = back.filter((f) => f.cam).map((f) => ({ t: +f.t.toFixed(1), side: f.side, p: f.progress, e: f.cross?.elapsed, v: f.speed, cam: f.cam.map((v) => +v.toFixed(5)), at: f.body.slice(0, 3), yaw: f.yaw, home: f.home }));
   log.venues[id] = res;
   const brief = (k) => { const r = res[k]; return `${k}: ${r.seconds}s ${r.ticks} ticks (drive ${r.drive}/walk ${r.walk}) step ${r.stepSeconds} s, down ${r.down} deg, cam ${r.camMs} m/s ${r.camDps} deg/s fov ${r.fovDps}/s (per 60fps frame ${r.camJump} m ${r.camTurn} deg ${r.fovStep}), swap ${JSON.stringify(r.swap)}, luma min ${r.lumaMin} dark max ${r.darkMax} ${JSON.stringify(r.lumaMinAt)} turn at ${JSON.stringify(r.dpsAt)}, door ${r.doorKind}:${r.doorFirst}->${r.doorMax}->${r.doorLast} open ${r.doorOpenS} s close ${r.doorCloseS} s at-leave ${r.doorAtLeave}, on foot (page clock) open ${r.walkOpenS} s close ${r.walkCloseS} s, script ${r.maxScript} ms, gap ${r.maxGap} ms (median ${r.medianGap}), covered ${r.covered}`; };
   for (const k of ['park', 'getout', 'steps', 'back']) console.log(' ', brief(k));

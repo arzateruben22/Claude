@@ -506,16 +506,20 @@ export function addCarDoor(g: THREE.Group, car: CarId, kind: DoorKind, quality: 
 }
 
 /**
- * How far the door may open in a bay: the largest share of the full opening (in 0.05 steps, at least 0.35) whose leaf
- * stays `gap` clear of every obstacle that `blocked(x, z)` (in the car's frame, metres, ground plan) reports. The
+ * How far the door may open in a bay: the largest share of the full opening that the leaf reaches, from shut, without a
+ * point of it or its mirror being `blocked(x, z)` (in the car's frame, metres, ground plan) on the way. It may be next to
+ * nothing (2026-12-23: a floor of 0.35 put a swing door 0.4 m from the next car into it); the step then passes a door
+ * that stands barely open. The
  * walking pages pass their colliders (another parked car, a post); the drive scene takes the same number from the page.
  */
 export function bayLimit(door: CarDoor, blocked: (x: number, z: number) => boolean) {
-  for (let f = 1; f >= 0.35; f -= 0.05) {
-    const pts = [...door.pointsAt(f), ...door.mirrorAt(f)];
-    if (!pts.some((p) => blocked(p.x, p.z))) return +f.toFixed(2);
+  const clear = (f: number) => ![...door.pointsAt(f), ...door.mirrorAt(f)].some((p) => blocked(p.x, p.z));
+  for (let i = 1; i <= 20; i++) if (!clear(i / 20)) {
+    let f = (i - 1) / 20;
+    while (f + 0.01 < i / 20 && clear(f + 0.01)) f += 0.01;
+    return +f.toFixed(2);
   }
-  return 0.35;
+  return 1;
 }
 
 /**

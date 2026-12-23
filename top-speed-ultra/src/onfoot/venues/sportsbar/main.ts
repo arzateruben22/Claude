@@ -278,10 +278,11 @@ async function main(page: Embed, options: MountOptions) {
     pc.dispose();
   };
   /** release a replaced your-car: every geometry it was built with, and the materials made for it alone (the unlit
-   *  copies of its lamps and its contact patch's), never the car builder's shared ones (userData.materials) */
+   *  copies of its lamps and its contact patch's; the ones lot.ts lists in userData.own and stepPaints, which are in
+   *  userData.materials too), never the car builder's shared ones (userData.materials) */
   const disposeCar = (g: THREE.Object3D) => {
     const shared = new Set(Object.values((g.userData.materials ?? {}) as Record<string, THREE.Material>));
-    const own = new Set<THREE.Material>();
+    const own = new Set<THREE.Material>([...(g.userData.own ?? []), ...(g.userData.stepPaints ?? [])] as THREE.Material[]);
     g.traverse((o) => {
       const m = o as THREE.Mesh; if (!m.isMesh) return;
       m.geometry.dispose();
@@ -1906,6 +1907,8 @@ async function main(page: Embed, options: MountOptions) {
       return { gtao: gtao ? gtao.enabled : null, off, hidden, hits, cam: { x: +camera.position.x.toFixed(2), y: +camera.position.y.toFixed(2), z: +camera.position.z.toFixed(2), aspect: +camera.aspect.toFixed(3) } };
     },
     /** your car's whole body as built (every mesh, whatever the camera sees): triangles and meshes */
+    /** your car as it is built now (tests/door-card.mjs: its door card's materials, and what a rebuild lets go) */
+    yourCarGroup() { return mine.group; },
     yourCarTris() { let tris = 0, calls = 0; mine.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; calls++; }); return { tris: Math.round(tris), calls, car: carId, quality: PRESET[quality].people }; },
     /** O3: the people builder's costs and build times on this machine: a person built at LOD 2, LOD 1 and LOD 0 at
      *  each quality (one synchronous call each, timed), and stats() at each level; disposed afterwards */
