@@ -1,5 +1,9 @@
 # Project OC: session handoff
 
+> **Live now: v101** (2026-12-22, 11:13 PM PT, code dfedc7f73). Next: neon Anaheim (top priority, claude/neon-anaheim-2026-12-22,
+> joins v101 before its tests; about 4:00-5:00 AM PT), Autopilot + gems (claude/pursuit-show-2026-12-22), the car doors
+> (claude/getout-doors-v101-2026-12-22), Luna (claude/luna-2026-12-22). Details at the top of PROJECT_OC_PROGRESS.md.
+
 The owner runs daytime sessions on Opus 5.5 and overnight sessions on Fable 5.1 (`CLAUDE.md`, Model policy). Every
 session starts cold, so this file holds the current state and a ready-to-paste prompt for each kind of session.
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
