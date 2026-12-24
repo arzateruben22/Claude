@@ -1,5 +1,15 @@
 # Project OC: progress log
 
+## 2026-12-23, 4:32 PM PT: a full-screen test ad after every 5th run, iPhone app only (branch claude/ads-fifth-run-2026-12-23, NOT live)
+
+The owner's "Yes" (DECISIONS, 2026-12-23 ~3:20 PM PT). Rules and design: `PROJECT_OC_ADS.md` section 1a. Pictures: `control/ui/ads-fifth-run-2026-12-23/`.
+- Test ads only: no ad network is connected and nothing leaves the phone. Cops & Robbers does not count: it ends on a small card over a live Free Drive.
+- Passed: `tests/ads-fifth-run.mjs` 11/11; `tests/app-build.mjs --only=fifth` in three parts (count 8/8, due 7/7, bought 4/4); `--only=ads` 22/22;
+  store:check; both typechecks; the web build's script is the same as before the change (`tests/web-build-diff.py`) and carries none of the ad code.
+- Failed first, then passed: "Drive again tapped" (the test's own click landed after the 1.5 s on a busy machine; the tap is now made inside the page).
+- Fixed on the way: the 1.5 s start once the results are drawn, and the ad's "Remove ads" link ignores a tap in its first second.
+- Not run: the full suite, a real iPhone, AdMob itself (the plugin is not installed).
+
 ## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
 
 Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.

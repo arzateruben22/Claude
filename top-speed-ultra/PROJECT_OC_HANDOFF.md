@@ -23,6 +23,12 @@ Realistic hands are for Chad and Luna only.
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
 
+## The ad after every 5th run: built and tested, needs a review and a merge · December 23, 2026 · `claude/ads-fifth-run-2026-12-23`
+
+From `claude/pursuit-one`. The owner said yes (`owner-refs/DECISIONS.md`, ~3:20 PM PT). iPhone app only, test ads only; how it works: `PROJECT_OC_ADS.md` section 1a;
+results: PROGRESS. The web build is unchanged. Left: one review; the owner's look at `control/ui/ads-fifth-run-2026-12-23/`; later the AdMob interstitial unit id
+(`src/ads/admob.ts`, TODO) and a real iPhone.
+
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.

@@ -246,7 +246,8 @@ The game's old rule was "no real money anywhere". The owner decided on 2026-10-1
    *(Replaced by the owner on 2026-12-16: Ultra Gems are the one premium currency; `CLAUDE.md` "Gems and cases".)*
 7. **Everything the game has today stays free** (§2).
 8. **Ads, the owner's way (2026-12-09; was "no ads at launch").** iPhone app only: billboards in Free Drive, an
-   opt-in rewarded continue in Pursuit (off the leaderboard), "Remove ads" to buy, no pop-ups. See `PROJECT_OC_ADS.md`.
+   opt-in rewarded continue in Pursuit (off the leaderboard), "Remove ads" to buy, and since 2026-12-23 one full-screen ad
+   after every 5th finished run, on the results screen only, never for anyone who has bought anything. See `PROJECT_OC_ADS.md`.
 
 This rule is now in `CLAUDE.md`, except rule 3a: its "Never sell power" line doesn't name the two-tune exception
 yet (§11). Until the owner makes that edit, public copy says "never pay-to-win" and names the exception wherever it

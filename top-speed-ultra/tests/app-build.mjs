@@ -270,15 +270,15 @@ if (want('credits')) {
 }
 
 
-// ADS (CLAUDE.md "Ads (owner, 2026-12-09)", PROJECT_OC_ADS.md): the app build's billboards, the tracking pre-prompt, Pursuit's
-// opt-in continue, Remove ads. Shots go to tests/out/ads/. With --web=<a web build's page>, also checks that page carries
+// ADS (CLAUDE.md "Ads", PROJECT_OC_ADS.md): the app build's billboards, the tracking pre-prompt, Pursuit's opt-in continue,
+// Remove ads, and (its own group, `fifth`; its counting rule alone: tests/ads-fifth-run.mjs) the full-screen ad after every 5th run. Shots go to tests/out/ads/. With --web=<a web build's page>, also checks that page carries
 // none of the ad code (the byte-for-byte check against a build from before is tests/web-build-diff.py).
-if (want('ads')) {
+if (want('ads') || want('fifth')) {
   const fs = await import('node:fs');
   const SHOTS = path.join(ROOT, 'tests', 'out', 'ads');
   fs.mkdirSync(SHOTS, { recursive: true });
   const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, name + '.jpg'), type: 'jpeg', quality: 72 });
-  const AD_MARKS = ['ads-root', 'ocu.ads.consent', 'Watch an ad to continue the chase', 'remove-ads', 'Test ad', 'continueChase', 'ad-board-faces'];
+  const AD_MARKS = ['ads-root', 'ocu.ads.consent', 'Watch an ad to continue the chase', 'remove-ads', 'Test ad', 'continueChase', 'ad-board-faces', 'ocu.ads.plays', 'ad-inter'];
   await check('the app build carries the ad code; a web build carries none of it', () => {
     const missing = AD_MARKS.filter((m) => !html.includes(m));
     expect(!missing.length, `the app build lacks ${missing.join(', ')}`);
@@ -290,14 +290,16 @@ if (want('ads')) {
   });
   const CONSENTED = { tracking: 'unavailable', personalized: false, umpRequired: false, at: '2026-12-09T00:00:00Z' };
   // a page for the ads: optionally with the tracking answer saved (so the pre-prompt is not up) and a StoreKit fake
-  async function openAds({ w = 390, h = 844, quality = 'low', consent = true, storeKit = false } = {}) {
+  async function openAds({ w = 390, h = 844, quality = 'low', consent = true, storeKit = false, plays = '', noFill = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
-    await ctx.addInitScript(({ quality, consent, c, SV }) => {
+    await ctx.addInitScript(({ quality, consent, c, SV, plays }) => {
       if (sessionStorage.getItem('ads')) return;
       sessionStorage.setItem('ads', '1');
       localStorage.setItem('tsu.settings', JSON.stringify(quality === 'low' ? { quality, adaptive: false } : { v: SV, quality, style: 'standard', qualityChosen: true, adaptive: false }));
       if (consent) localStorage.setItem('ocu.ads.consent', JSON.stringify(c));
-    }, { quality, consent, c: CONSENTED, SV: 6 });
+      if (plays) localStorage.setItem('ocu.ads.plays', plays);
+    }, { quality, consent, c: CONSENTED, SV: 6, plays });
+    if (noFill) await ctx.addInitScript(() => { window.__adsTest = { noFill: true }; });
     if (storeKit) await ctx.addInitScript(() => {
       window.Capacitor = { Plugins: { OcStore: {
         products: async ({ ids }) => ({ products: ids.map((id) => ({ id, displayPrice: id.endsWith('founders_package') ? '$4.99' : id.endsWith('hypercar_founder') ? '$24.99' : '$9.99' })) }),
@@ -335,6 +337,180 @@ if (want('ads')) {
     return { id: b.id, kind: b.kind, near: window.__ads.near().some((x) => x.id === b.id), visible: window.__ads.group()?.visible, view: window.__ads.view(b) };
   }, { kind, back, cam });
 
+  // bust the run now: a unit on the bumper and the car under the pace, held until the meter is full
+  const bust = (page) => page.evaluate(() => {
+    const g = window.__game, m = g.findMain('I-405 North');
+    g.placeCar(m, m.len * 0.3, 1, 20); g.traffic.clear(); Object.assign(g.pur, { t: Math.max(30, g.pur.t), heat: 1, bust: 0, spawnT: 99, warnT: 0 });   // (never back in time: a continued run's free seconds are read off this clock)
+    g.traffic.spawnCop(g.view(), 15);
+    g.fastForward(6, {}, 20);
+    return { over: g.over, held: !!document.querySelector('.ad-card') || g.pur.bust >= 3 };
+  });
+
+  // -- the full-screen ad after every 5th run (owner, 2026-12-23)
+  if (want('fifth')) {
+    const st = (page) => page.evaluate(() => window.__ads.run());
+    const again = async (page, mode) => {          // the results' own way on, or the menu when the mode changes
+      if (mode === 'free') { await toMenuFromResults(page); await startRun(page, false); return; }
+      await page.locator('.result').getByRole('button', { name: 'Drive again' }).click();
+      await page.waitForFunction(() => !window.__game.inAttract && !window.__game.over && !document.querySelector('.loadbar') && !document.querySelector('.result'), null, { timeout: 900000, polling: 200 });
+      await page.evaluate(() => window.__game.skipIntro?.());
+    };
+    // end the run now; the results' own clock starts as they come up
+    const end = async (page) => { await page.evaluate(() => window.__game.endDrive()); await page.waitForSelector('.result h2', { timeout: 60000 }); };
+    const settled = (page) => page.waitForFunction(() => window.__ads.run().last !== 'waiting', null, { timeout: 30000, polling: 50 });
+    const up = (page) => page.locator('.ad-inter').count();
+    const results = (page) => page.evaluate(() => { const p = document.querySelector('.panel.result'), o = p.closest('.overlay'); return { html: p.innerHTML, top: [p.scrollTop, o.scrollTop], xp: window.__game.profile.p.xp, credits: window.__game.profile.p.credits, runs: localStorage.getItem('tsu.runs.v1'), bests: localStorage.getItem('tsu.bests.v2') }; });
+    const part = (process.argv.find((a) => a.startsWith('--fifth=')) ?? '').slice(8);   // (--fifth=count|due|bought: one part)
+    if (!part || part === 'count') {
+      const { ctx, page, errors, requests } = await openAds();
+      await startRun(page, true);
+      await check('runs 1 to 4: no full-screen ad; a Free Drive between them does not count and shows none', async () => {
+        const seen = [];
+        for (const mode of ['pursuit', 'pursuit', 'free', 'pursuit', 'pursuit']) {
+          const was = seen.at(-1)?.mode;
+          if (was === 'free') { await toMenuFromResults(page); await startRun(page, true); } else if (was) await again(page, mode);
+          await end(page); await page.waitForTimeout(2600);
+          seen.push({ mode, ad: await up(page), n: (await st(page)).count });
+        }
+        expect(seen.every((s) => !s.ad) && seen.map((s) => s.n).join() === '1,2,2,3,4', JSON.stringify(seen));
+        return seen.map((s) => `${s.mode} ${s.n}`).join(', ');
+      });
+      await check('the count is kept across a restart of the app', async () => {
+        await page.reload();
+        await page.waitForFunction(() => window.__game?.net && window.__ads && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { timeout: 600000 });
+        await page.waitForFunction(() => window.__ads.run()?.ready, null, { timeout: 20000 });
+        const s = await st(page); expect(s.count === 4 && s.allowed, JSON.stringify(s)); return JSON.stringify(s);
+      });
+      await startRun(page, true);
+      let before;
+      await check('the 5th run: the results come up first and stay readable about 1.5 s, then the ad, labelled "Test ad", over them, the game\'s sound off', async () => {
+        await page.evaluate(() => {                 // (timed in the page: this machine is slow and shared)
+          const m = window.__t = {};
+          const o = new MutationObserver(() => { if (!m.res && document.querySelector('.panel.result')) m.res = performance.now(); if (!m.ad && document.querySelector('.ad-inter')) m.ad = performance.now(); });
+          o.observe(document.body, { childList: true, subtree: true });
+        });
+        await end(page);
+        before = await results(page);
+        await page.waitForSelector('.ad-inter', { timeout: 20000 });
+        const r = await page.evaluate(() => { const e = document.querySelector('.ad-inter'); return { wait: Math.round(window.__t.ad - window.__t.res), tag: e.querySelector('.ad-tag').textContent, name: e.getAttribute('aria-label'), modal: e.getAttribute('aria-modal'), close: e.querySelector('.ai-close').textContent, focus: document.activeElement === e.querySelector('.ai-close'), inert: document.getElementById('root').hasAttribute('inert'), text: e.innerText, over: !!document.querySelector('.panel.result') }; });
+        await page.keyboard.press('Escape');
+        const early = await up(page), held = await page.evaluate(() => window.__game.audio.held);
+        await shot(page, 'fifth-ad-390');
+        expect(r.wait >= 1400 && r.wait < 6000 && r.tag === 'Test ad' && /Test ad/.test(r.name) && r.modal === 'true' && /^Close in [1-5]$/.test(r.close) && r.focus && r.inert && r.over && early === 1 && held && /Remove ads/.test(r.text) && !/lumevina/i.test(r.text), JSON.stringify({ r, early, held }));
+        return `after ${r.wait} ms; "${r.name}"; "${r.close}"; Escape before the count did nothing`;
+      });
+      await check('Close works after at most 5 s, 44 px or more, inside the safe areas upright and sideways, no text under 12 px', async () => {
+        await page.waitForFunction(() => document.querySelector('.ai-close')?.textContent === 'Close', null, { timeout: 15000 });
+        const m = () => page.evaluate(() => { const e = document.querySelector('.ad-inter'), W = innerWidth, H = innerHeight, box = (q) => { const b = e.querySelector(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom, b.width, b.height].map(Math.round); };
+          return { W, H, close: box('.ai-close'), store: box('.ai-store'), copy: box('.ai-copy'), tag: box('.ad-tag'), min: Math.min(...[...e.querySelectorAll('p, h2, button')].map((x) => parseFloat(getComputedStyle(x).fontSize))), wide: e.scrollWidth > W }; });
+        const out = [];
+        const size = await page.evaluate(() => [innerWidth, innerHeight]);
+        const a = await m(); await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(700);
+        const b = await m(); await shot(page, 'fifth-ad-844'); await page.setViewportSize({ width: size[0], height: size[1] }); await page.waitForTimeout(700);
+        for (const r of [a, b]) { const bad = ['close', 'store', 'copy', 'tag'].filter((k) => r[k][0] < 0 || r[k][1] < 0 || r[k][2] > r.W || r[k][3] > r.H);
+          expect(!bad.length && r.close[5] >= 44 && r.close[4] >= 44 && r.store[5] >= 44 && r.min >= 12 && !r.wide && r.copy[1] >= r.close[3], JSON.stringify(r)); out.push(`${r.W} x ${r.H}: Close ${r.close[4]} x ${r.close[5]}, smallest text ${r.min}`); }
+        return out.join('; ');
+      });
+      await check('closing it goes back to the same results, as they were: nothing earned, the sound back, the focus in the results; the count starts again', async () => {
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.ad-inter', { state: 'detached' });
+        const after = await results(page), r = await page.evaluate(() => ({ inert: document.getElementById('root').hasAttribute('inert'), held: window.__game.audio.held, focus: !!document.activeElement?.closest('.panel.result') })), s = await st(page);
+        await shot(page, 'fifth-results-after-390');
+        expect(JSON.stringify(after) === JSON.stringify(before) && !r.inert && !r.held && r.focus && s.count === 0, JSON.stringify({ r, s, same: Object.keys(after).filter((k) => JSON.stringify(after[k]) !== JSON.stringify(before[k])) }));
+        return 'the same page, XP, cash, board and bests';
+      });
+      await again(page, 'pursuit');
+      await check('the 6th run: none', async () => { await end(page); await page.waitForTimeout(2600); const s = await st(page); expect(!await up(page) && s.count === 1, JSON.stringify(s)); });
+      await check('no page errors and no request leaves the device (the 5th run\'s ad)', () => { expect(!errors.length && !requests.length, JSON.stringify({ errors: errors.slice(0, 2), requests: requests.slice(0, 3) })); });
+      await ctx.close();
+    }
+    if (!part || part === 'due') {
+      const { ctx, page, errors } = await openAds({ w: 844, h: 390, plays: '4', noFill: true });
+      await startRun(page, true);
+      await check('no ad ready (offline, no fill): the results are not held up, nothing is shown or said, and it stays due', async () => {
+        await end(page); const text = await page.locator('.result').innerText(); await settled(page); await page.waitForTimeout(800);
+        const s = await st(page), usable = await page.locator('.result').getByRole('button', { name: 'Drive again' }).isEnabled();
+        expect(!await up(page) && s.last === 'none ready' && s.count === 5 && usable && !/\bad\b/i.test(text), JSON.stringify({ s, usable }));
+        return `count ${s.count}, "${s.last}"`;
+      });
+      await page.evaluate(() => { window.__adsTest = {}; });
+      await again(page, 'pursuit');
+      await check('Drive again tapped before the ad: it never comes up, not on the way into the drive nor in it, and it stays due', async () => {
+        // (tapped from inside the page 0.4 s after the results come up: on this busy machine Playwright's own click lands after 1.5 s)
+        await page.evaluate(() => { const o = new MutationObserver(() => { const b = [...document.querySelectorAll('.result .btn')].find((e) => e.textContent === 'Drive again'); if (!b) return; o.disconnect(); setTimeout(() => { window.__was = window.__ads.run().last; b.click(); }, 400); }); o.observe(document.body, { childList: true, subtree: true }); window.__game.endDrive(); });
+        await page.waitForFunction(() => window.__was, null, { timeout: 60000 });
+        await page.waitForFunction(() => !window.__game.over && !document.querySelector('.loadbar') && !document.querySelector('.result'), null, { timeout: 120000, polling: 200 });
+        await page.waitForTimeout(3000);
+        const s = await st(page), driving = await page.evaluate(() => !window.__game.over && !window.__game.inAttract);
+        expect(await page.evaluate(() => window.__was) === 'waiting' && s.last === 'tapped' && !await up(page) && driving && s.count === 6 && s.ready, JSON.stringify({ s, driving }));
+        return `count ${s.count}, "${s.last}"`;
+      });
+      await check('a run with a rewarded continue ad: no full-screen ad on its results, still due', async () => {
+        await page.evaluate(() => { window.__adsTest = { seconds: 1 }; });
+        await bust(page);
+        await page.waitForSelector('.ad-card[data-phase="offer"]', { timeout: 10000 });
+        await page.locator('.ad-card').getByRole('button', { name: 'Watch ad' }).click();
+        await page.locator('.ad-full [data-close]').waitFor({ state: 'visible', timeout: 15000 });
+        await page.locator('.ad-full [data-close]').click();
+        await page.waitForTimeout(800);
+        await end(page); await page.waitForTimeout(2600);
+        const s = await st(page), h2 = await page.locator('.result h2').textContent();
+        await page.evaluate(() => { window.__adsTest = {}; });
+        expect(/continued with an ad/.test(h2) && !await up(page) && s.last === 'rewarded' && s.count === 7, JSON.stringify({ s, h2 }));
+        return `count ${s.count}`;
+      });
+      await again(page, 'free');
+      await check('Free Drive, with one due and ready: none', async () => { await page.waitForTimeout(1500); await end(page); await page.waitForTimeout(2600); const s = await st(page); expect(!await up(page) && s.count === 7 && s.ready, JSON.stringify(s)); });
+      await toMenuFromResults(page); await startRun(page, true);
+      await check('the next scored run shows it, sideways; its "Remove ads" link opens the store at that item, and Back returns to the same results', async () => {
+        await end(page); const b = await results(page);
+        await page.waitForSelector('.ad-inter', { timeout: 20000 });
+        await shot(page, 'fifth-ad-sideways');
+        await page.waitForTimeout(1000);           // (its first second takes no tap: one meant for the results' buttons under it)
+        await page.locator('.ai-store').click();
+        await page.waitForSelector('.store-panel [data-sku="founders-package"]', { timeout: 20000 });
+        await page.waitForTimeout(600);
+        const seen = await page.evaluate(() => { const r = document.querySelector('.store-panel [data-sku="founders-package"]').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+        await shot(page, 'fifth-store-844');
+        await page.evaluate(() => { window.__left = [...document.querySelectorAll('.store-panel button')].map((x) => x.textContent.trim() + '|' + (x.getAttribute('aria-label') ?? '')).slice(0, 6); });
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.store-panel', { state: 'detached', timeout: 15000 });
+        const a = await results(page), s = await st(page);
+        expect(seen && a.html === b.html && s.count === 0 && !await up(page), JSON.stringify({ seen, same: a.html === b.html, s }));
+        return page.evaluate(() => window.__left[0]);
+      });
+      await check('no page errors (due, tapped, continued)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });
+      await ctx.close();
+    }
+    if (!part || part === 'bought') {
+      const { ctx, page, errors } = await openAds({ storeKit: true, plays: '4' });
+      await page.waitForFunction(() => window.__ads.run()?.ready, null, { timeout: 20000 });
+      // what the Apple ID owns, as StoreKit reports it, read again as the app comes to the front
+      const owns = async (id) => { await page.evaluate((id) => { sessionStorage.setItem('fake.owned', JSON.stringify([{ productId: 'com.topspeedoc.ultra.' + id, transactionId: '1', purchaseDate: new Date().toISOString() }])); document.dispatchEvent(new Event('visibilitychange')); }, id); };
+      await startRun(page, true);
+      await check('someone who buys anything (Ultra graphics here, bought in this very session) sees none, though one is due and ready', async () => {
+        const s0 = await st(page);
+        await owns('ultra_graphics');
+        await page.waitForFunction(() => !window.__ads.run().allowed, null, { timeout: 15000 });
+        const noAds = await page.evaluate(() => window.__ads.noAds());
+        await end(page); await settled(page); await page.waitForTimeout(800);
+        const s = await st(page);
+        expect(s0.allowed && s0.ready && !noAds && !await up(page) && s.last === 'not for this player' && s.count === 5, JSON.stringify({ s0, s, noAds }));
+        return `"${s.last}"`;
+      });
+      await again(page, 'pursuit');
+      await check('with Remove Ads (the Founders Package): none', async () => {
+        await owns('founders_package');
+        await page.waitForFunction(() => window.__ads.noAds(), null, { timeout: 15000 });
+        await end(page); await settled(page); await page.waitForTimeout(800);
+        const s = await st(page); expect(!await up(page) && s.last === 'not for this player', JSON.stringify(s)); return `"${s.last}"`;
+      });
+      await check('no page errors (buyers)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });
+      await ctx.close();
+    }
+  }
+
+  if (want('ads')) {
   // -- the tracking pre-prompt, once
   {
     const { ctx, page, errors, requests } = await openAds({ consent: false });
@@ -342,7 +518,7 @@ if (want('ads')) {
       await page.waitForSelector('.ad-ask', { timeout: 10000 });
       const text = await page.locator('.ad-ask').innerText();
       await shot(page, 'preprompt-390');
-      expect(/Allow/.test(text) && /Ask App Not to Track/.test(text) && /changes nothing in the game/.test(text) && /No pop-up ads/.test(text), text.slice(0, 200));
+      expect(/Allow/.test(text) && /Ask App Not to Track/.test(text) && /changes nothing in the game/.test(text) && /After every fifth finished run, one full-screen ad/.test(text) && /never once you have bought anything/.test(text), text.slice(0, 200));
       await page.locator('.ad-ask').getByRole('button', { name: 'Continue' }).click();
       await page.waitForSelector('.ad-ask', { state: 'detached' });
       const c = await page.evaluate(() => window.__ads.consent());
@@ -482,14 +658,6 @@ if (want('ads')) {
   }
 
   // -- Pursuit's opt-in continue
-  // bust the run now: a unit on the bumper and the car under the pace, held until the meter is full
-  const bust = (page) => page.evaluate(() => {
-    const g = window.__game, m = g.findMain('I-405 North');
-    g.placeCar(m, m.len * 0.3, 1, 20); g.traffic.clear(); Object.assign(g.pur, { t: Math.max(30, g.pur.t), heat: 1, bust: 0, spawnT: 99, warnT: 0 });   // (never back in time: a continued run's free seconds are read off this clock)
-    g.traffic.spawnCop(g.view(), 15);
-    g.fastForward(6, {}, 20);
-    return { over: g.over, held: !!document.querySelector('.ad-card') || g.pur.bust >= 3 };
-  });
   const snapshot = (page) => page.evaluate(() => ({ xp: window.__game.profile.p.xp, credits: window.__game.profile.p.credits, runs: localStorage.getItem('tsu.runs.v1'), bests: localStorage.getItem('tsu.bests.v2') ?? '' }));
   {
     const { ctx, page, errors, requests } = await openAds();
@@ -602,6 +770,7 @@ if (want('ads')) {
     });
     await check('no page errors (Remove ads)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });
     await ctx.close();
+  }
   }
 }
 

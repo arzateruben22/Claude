@@ -3,7 +3,9 @@
 The owner (2026-12-09, ~11:10 AM PT): "Can we also work on ad implementation for both Free drive and pursuit whatever
 feels the most appropriate while us having the potential of earning money for me on the side". Answers (~11:15 AM PT,
 `owner-refs/DECISIONS.md`): billboards + opt-in, no pop-ups, Apple's tracking prompt with personalized ads for those who
-allow it. The rule is CLAUDE.md "Ads (owner, 2026-12-09)"; the brief is `owner-refs/briefs/ads-2026-12-09.md`.
+allow it. The rule is CLAUDE.md "Ads"; the brief is `owner-refs/briefs/ads-2026-12-09.md`. Since 2026-12-23 there is also one
+full-screen ad after every 5th finished run, on the results screen only (owner, "Yes"; section 1a). **No live ads exist yet:
+every ad in the app is our own test ad.**
 Branch `claude/pursuit-one`. Researched and written 2026-12-09 (Pacific).
 
 ## 1. What is built
@@ -17,10 +19,11 @@ chunk (`src/ads/mount.tsx`, from `src/ui/App.tsx`), and the web builds' JavaScri
 | --- | --- | --- |
 | The ad seam: one `AdProvider` (consent, tracking, init, rewarded load/show) and a `BoardSupply` for the billboards | `src/ads/provider.ts` | built |
 | Test provider: labelled "Test ad", our own house creatives, no network, a 5 s rewarded "ad" with Skip | `src/ads/test-provider.ts` | used everywhere today |
-| AdMob slot: `@capacitor-community/admob` **8.5.1** (npm, 2026-11-28; the Capacitor 8 line; 9.0.0 of 2026-12-02 needs Capacitor 9, and this app is pinned to 8.6.2). Rewarded only, `npa` for anyone without tracking/consent, max ad content rating Teen | `src/ads/admob.ts` | **stub**: plugin not installed, ad unit id TODO (needs the Mac and the owner's AdMob account) |
+| AdMob slot: `@capacitor-community/admob` **8.5.1** (npm, 2026-11-28; the Capacitor 8 line; 9.0.0 of 2026-12-02 needs Capacitor 9, and this app is pinned to 8.6.2). Rewarded and interstitial, `npa` for anyone without tracking/consent, max ad content rating Teen | `src/ads/admob.ts` | **stub**: plugin not installed, both ad unit ids TODO (needs the Mac and the owner's AdMob account) |
 | Free Drive billboards: a 14.6 x 4.6 m steel monopole bulletin and a 9.6 x 3 m board on a concrete panel behind the barrier, placed by rule along the freeways | `src/ads/billboards.ts`, `src/ads/creatives.ts` | built; house ads only |
 | Honest impression counting (IAB/MRC in-game rule), on the device | `billboards.ts` `measure()` | built |
 | Pursuit's opt-in continue after a bust, once per run, "No thanks", off the leaderboard and bests, no earnings after | `src/ads/AdLayer.tsx`, `src/game/Game.ts` (IOS_APP blocks), `src/ads/hooks.ts` | built |
+| The full-screen ad after every 5th finished run, on the results screen (section 1a) | `src/ads/fifth-run.ts` (the rule), `src/ads/results-ad.ts` (the moment), `test-provider.ts` (the test ad) | built; test ad only |
 | "Remove ads" non-consumable | `src/store/catalog-app.ts` (app-only items), `src/store/iap.ts` (`com.topspeedoc.ultra.remove_ads`) | built; price TODO |
 | Tracking: our pre-prompt once before the first ad request, then Google's consent (UMP) where required, then Apple's ATT prompt | `AdLayer.tsx` `answer()`, `admob.ts` | built; ATT/UMP calls go to the plugin once installed |
 | Info.plist: `NSUserTrackingUsageDescription`, `GADApplicationIdentifier` (Google's sample id, TODO), `SKAdNetworkItems` (Google's `cstr6suwn9.skadnetwork`) | `ios-app/ios/App/App/Info.plist` | built; owner values TODO |
@@ -31,8 +34,8 @@ chunk (`src/ads/mount.tsx`, from `src/ui/App.tsx`), and the web builds' JavaScri
   and a continued run earns nothing from the continue on: `Game.ts` skips the profile's XP and credits, the progress
   (miles, Road Points, cash), story jobs, the leaderboard (`recordRun`), the personal best and the Fastest Minute /
   Best drift bests for it. The suite checks the XP and credits do not move.
-- No interstitials, no app-open ads, no banners. The continue card is the player's choice after the run has stopped,
-  with "No thanks"; it is never shown mid-run and never in Free Drive.
+- No app-open ads and no banners. The continue card is the player's choice after the run has stopped, with "No thanks"; it
+  is never shown mid-run and never in Free Drive. The one full-screen ad (section 1a) only ever comes up on a results screen.
 - Honest labels: every ad face carries "Test ad" (test provider) or "Ad", drawn by the compositor over the creative,
   never left to the creative; the continue card and the test ad carry the same tag.
 - Our own brands: the house creatives are OC Ultra's own things (Founders Package, Remove ads, Pursuit, the OC Hypercar
@@ -40,6 +43,30 @@ chunk (`src/ads/mount.tsx`, from `src/ui/App.tsx`), and the web builds' JavaScri
   (Orange County sunset, Crystal Cove, Saddleback, OC Ultra at night) with no label, because nothing is advertised.
 - Remove ads does not buy a free continue: that would be selling power. With it the card is simply gone.
 - Purchases stay 13+ and test mode: Remove ads goes through the same In-App Purchase seam (a stub until the Mac step).
+
+### 1a. The full-screen ad after every 5th run (owner, 2026-12-23)
+
+Asked "Do you want me to build an ad after every 5th run, shown only on the results screen, never in someone's first few runs,
+and never for anyone who has bought something?", the owner said "Yes" (`owner-refs/DECISIONS.md`).
+
+- **What counts:** a finished run that ends on the results screen in a scored mode: Pursuit and its Anaheim street chases, End
+  drive included (it gives results). Free Drive never counts, nor do its trips, venues, the house or walking, nor a run left by
+  Restart or Main menu. **Cops & Robbers does not count:** it has no results screen, only a small card over a Free Drive that
+  goes on. The count is on the device (`ocu.ads.plays`); missing or broken storage reads as 0, so the wait starts again.
+- **When:** at the 5th, then every 5th since the last one shown. One is made ready from the 4th on. The results are up for 1.5 s
+  first; a tap, a key or a scroll in that time cancels it. No ad ready, cancelled, or a run with a rewarded continue ad:
+  nothing is shown or said, and it stays due at the next results.
+- **Who never sees it:** Remove Ads or the Club (`has('no-ads') || adFree()`), and anyone who has bought anything: any row in the
+  store's ledger (`entitlements.ts` `list()`, which only purchases write) or any paid product, or paid gems, in the gem wallet
+  (`wallet.ts`; a refunded one no longer counts). It is asked again at the moment itself, so a purchase counts at once. Cars earned by driving,
+  gems found free, and owner or test unlocks are not purchases. A wallet that can't be read: no ad. In a live build a real purchase is also
+  remembered on the device (`ocu.ads.bought`), so signing out does not bring the ads back.
+- **The test ad:** one of our own cars on the game's own street (the menu's pictures), "Test ad", Close with a 5 s count, Escape, focus in
+  and back, and a quiet "Remove ads" link to the Founders Package. The game's sound is off while it is up. It gives nothing.
+- **Tests:** `tests/ads-fifth-run.mjs` (the rule, node) and `tests/app-build.mjs --only=fifth` (the app build). Pictures:
+  `control/ui/ads-fifth-run-2026-12-23/`.
+- **Later, with AdMob:** its interstitial brings its own close button; our "Remove ads" link can't be put on it. What it might earn is
+  not estimated here.
 
 ### Where the brief and CLAUDE.md met
 
@@ -90,8 +117,8 @@ at speed do not count**; boards count when the player is slow, stopped, or in tr
 
 **AdMob: no.** Google AdMob serves banner, interstitial, rewarded, rewarded interstitial, app open and native ads,
 each shown by its own SDK view or, for native, from assets the app must lay out to Google's native policies. It has no
-in-world 3D billboard format, and drawing AdMob ads onto 3D textures is not an AdMob format. So AdMob pays only for the
-Pursuit continue.
+in-world 3D billboard format, and drawing AdMob ads onto 3D textures is not an AdMob format. So AdMob would pay only for the
+Pursuit continue and the full-screen ad after every 5th run.
 
 **Intrinsic in-game ad networks** (ads made for 3D surfaces, measured by their own SDKs):
 
@@ -163,8 +190,8 @@ good opt-in. Remove ads at $2.99 (proposed) is likely worth more per player than
 1. An AdMob account at admob.google.com with the same Google account the owner wants paid; the **payments profile**
    (name, address, tax info: a W-9 for a US person) and a bank account for payouts.
 2. In AdMob: Apps > Add app > iOS (once the app is in App Store Connect, link it to the store listing). Note the
-   **app id** (`ca-app-pub-…~…`) and create one **Rewarded** ad unit ("Pursuit continue"); note its **unit id**
-   (`ca-app-pub-…/…`).
+   **app id** (`ca-app-pub-…~…`) and create one **Rewarded** ad unit ("Pursuit continue") and one
+   **Interstitial** ad unit ("Results, every 5th run"); note both **unit ids** (`ca-app-pub-…/…`).
 3. **Blocking controls** in AdMob: max ad content rating T (Teen); block the sensitive categories listed in
    `ios-app/store/age-rating.md` (gambling, alcohol, dating and the rest). Alcohol is blocked although Vega & Vinnie's is
    a bar: our own V&V house ad shows no drink, and paid alcohol ads to a 13+ audience are not appropriate (owner can
@@ -181,12 +208,13 @@ good opt-in. Remove ads at $2.99 (proposed) is likely worth more per player than
    Capacitor 8). Check `npx cap ls` lists `@capacitor-community/admob`.
 2. `ios/App/App/Info.plist`: replace `GADApplicationIdentifier` (now Google's sample id) with the owner's app id; paste
    Google's full `SKAdNetworkItems` list from the Google Mobile Ads iOS quick start over the single entry here.
-3. `src/ads/admob.ts`: set `ADMOB_REWARDED_UNIT` to the owner's rewarded unit id. For a first test on the phone set
+3. `src/ads/admob.ts`: set `ADMOB_REWARDED_UNIT` and `ADMOB_INTERSTITIAL_UNIT` to the owner's unit ids. For a first test on the phone set
    `USE_GOOGLE_TEST_UNIT = true` (Google's published test unit), build, run, then set it back. Never tap real ads in
    testing: register the phone as a test device in AdMob.
 4. Run on the phone: the pre-prompt, then iOS's "Allow tracking?"; Settings > Privacy & Security > Tracking shows the
    app. In Pursuit, get busted: the card, "Watch ad", a real (test) rewarded ad, the chase continues; "No thanks" ends
-   the run. Buy Remove ads in the StoreKit sandbox: the boards show art, the card is gone.
+   the run. Finish five Pursuit runs: the full-screen (test) ad comes up on the fifth's results, and closing it
+   goes back to them. Buy Remove ads in the StoreKit sandbox: the boards show art, the card is gone.
 5. App Store Connect: App Privacy from `ios-app/store/privacy-label.md` (state 2), "Contains ads: Yes", the age
    rating from `age-rating.md`, the privacy policy (`ios-app/pages/privacy.html`) hosted with the date filled in.
 6. Write what was seen in `PROJECT_OC_PROGRESS.md`.
@@ -195,7 +223,7 @@ good opt-in. Remove ads at $2.99 (proposed) is likely worth more per player than
 
 `ios-app/store/privacy-label.md` (two states: test ads = Data Not Collected; AdMob = the table), `ios-app/pages/privacy.html`
 (an Ads section), `ios-app/store/age-rating.md` (Advertising: Yes; Teen; blocked categories; the alcohol decision),
-`ios-app/store/listing.md` (no pop-ups, contains ads, review notes), `ios-app/store/products.md` (Remove ads),
+`ios-app/store/listing.md` (contains ads, review notes; the full-screen ad since 2026-12-23), `ios-app/store/products.md` (Remove ads),
 `PROJECT_OC_APP_STORE.md` (A18 to A21, B7 to B9, C6), `PROJECT_OC_MONETIZATION.md` (rule 8 and the 90-day line).
 
 ## Sources (read 2026-12-09; the pages themselves could not be opened from this session's network, so figures are as

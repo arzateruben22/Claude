@@ -161,7 +161,7 @@ So: **version 1's products are the two founder items only if the app can be appr
 **Superseded 2026-12-15 (owner: "We'll make remove ads combined with the color change of cars for $4.99"):** do not
 create `com.topspeedoc.ultra.remove_ads`. In the app the Founders Package (`com.topspeedoc.ultra.founders_package`,
 $4.99) also turns the ads off. Its App Store description and review note must say so: "Five finishes for every car,
-founder extras, and no ads." The table below is kept for the record.
+founder extras, and no ads." (No ads includes the full-screen ad after every fifth run, 2026-12-23.) The table below is kept for the record.
 
 | Catalog sku | Product id | Type | Reference name | Price (web) | Proposed App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |

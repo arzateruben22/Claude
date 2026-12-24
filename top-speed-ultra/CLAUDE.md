@@ -73,8 +73,12 @@ here, then read:
     13+; test mode until the owner says live.
   - Ads (owner, 2026-12-09; replaces "no ads at launch"): iPhone app only. Free Drive: in-world freeway billboards,
     no interruptions. Pursuit: an optional rewarded ad to continue the chase once after a bust (that run leaves the
-    leaderboard). A "Remove ads" purchase. No pop-up (interstitial) ads. Apple's tracking prompt; non-personal ads
-    for anyone who declines. Ads never give credits, XP, score or anything that changes how a car drives.
+    leaderboard). A "Remove ads" purchase. One full-screen (interstitial) ad after every 5th finished run (owner,
+    2026-12-23, "Yes"; replaces "no pop-up ads"): only on the results screen, after it has been up a moment; the first
+    after a player's 5th run; never in a drive or in Free Drive, never in a run with a continue ad, never for anyone
+    who owns Remove Ads or has bought anything. No other pop-up ads. Test ads only until an ad network is connected
+    and the owner says live. Apple's tracking prompt; non-personal ads for anyone who declines. Ads never give
+    credits, XP, score or anything that changes how a car drives.
   - Everything the game has today stays free, with one exception, the owner's (2026-12-21, "Let's also charge ultra as an add on. Like
     only for that graphic mode"): the Ultra graphics mode is a one-time add-on ($9.99; free with the Founder Edition). Looks only, never power; Retro Low and all play stay
     free; pictures that show Ultra say it is sold separately (`owner-refs/briefs/ultra-graphics-addon-2026-12-21.md`).
