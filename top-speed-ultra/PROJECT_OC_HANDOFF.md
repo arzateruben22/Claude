@@ -11,6 +11,10 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
+**Small faults to look at next (Dec 23, from filming the trailers and the door test; none checked further yet):** at 540x960 `.hud-compass` covers the Pursuit heat panel (real phone sizes not
+checked); in the Vela E a power lifts the left hand off the wheel and it reads as a hollow fist from the seat; seen from outside, the dash's `windscreen-reflection` pane floats across the glass;
+from straight above, the road shows through the OC Hypercar's glass. The Hypercar's silver is much darker on foot than from the drive at the V&V step out on Ultra (picture change 9.3, limit 9).
+
 **5:33 PM PT, Dec 23: v110 is live** (main 1798075994-aa6b, V&V 1798075995-33df). Next: v111 from `claude/v111-join`; the Home animation (`claude/home-anim-2026-12-23`); three trailers in their own
 chat (`claude/trailers-three-2026-12-23`); neon lots, Luna and the Halo after that. To fix: the Hypercar's step out at V&V on Ultra, picture change 9.3 against 9.
 
