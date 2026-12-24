@@ -82,7 +82,7 @@ async function older() {
     await p.locator('.ur nav button').filter({hasText:'Cases'}).evaluate(b=>b.click());
     await p.waitForSelector('.ur-odds');
     const item = await p.locator('.ur-odds .ur-item-star').allTextContents();
-    assert.deepEqual(item,pool===old?['Tempesta '+first,'Tempesta 2.25%']:['Tempesta 2.25%']);
+    assert.deepEqual(item,pool===old?['Tempesta '+first,'Tempesta 1.8%']:['Tempesta 1.8%']);
     assert.equal(await p.locator('[data-new-case]').count(),pool===old?1:0);
     assert(await p.locator('.ur').evaluate(b=>b.scrollWidth<=b.clientWidth+1));
     if (out && first==='3%') { await p.locator('.ur-odds').screenshot({path:`${out}/odds-older-case.png`}); }

@@ -193,7 +193,7 @@ export const LOOKS: Record<FaceId, Look> = {
     top: { kind: 'shirt', color: 0xffffff, buttons: 0x30333b, sleeve: 'long' },
     outer: { kind: 'suit', color: 0x17171a, satin: 0x2c2d32, edge: 0x565860, rough: 0.58, sleeve: 'long', pockets: 'hips', buttons: 0xc3c9d2, cuff: 0xffffff, double: true },
     bottom: { kind: 'trousers', color: 0x17171a, stripe: 0x2c2d32, edge: 0x565860, rough: 0.58 },
-    shoes: { kind: 'oxfords', color: 0x0e0f12, sole: 0x0e0f12, edge: 0x4a4e58, rough: 0.2 },
+    shoes: { kind: 'oxfords', color: 0x0e0f12, sole: 0x0e0f12, edge: 0x4a4e58, rough: 0.46 },
     acc: { diamondStuds: 0xccd4de, watch: { band: 0xccd4de, face: 0xd6ecff, side: 'L', diamonds: true }, pocketSquare: 0xffffff, sunglasses: { lens: 0x0f1115, frame: 0x070709, glint: 0x9aa6b8, pin: 0xccd4de } },
   },
   // Chadaline ("Chadaline" sheet): Skin #D9A97C · Hair #2A201C · Dress #A72A2A · Fur #F5EEE1 · Gold #D4AF37 · Shoes

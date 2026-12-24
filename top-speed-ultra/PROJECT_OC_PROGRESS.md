@@ -136,6 +136,66 @@ Owner: "ultra graphics on pursuit need to be smoother and more polished and actu
   corner is the heat box's alone now; the same test checks it with the map and with the sky camera, upright and sideways.
 - Not run: a real iPhone.
 
+## 2026-12-24, 4 AM PT: Luna and the approved hands finished, full tests run (claude/luna-2026-12-22, test mode, not pushed, not live)
+
+The owner's yes to the hands: 4:52 PM PT, `control/onfoot/hands-2026-12-23/thumbs-3.jpg`. Approved beside final, day and night: `control/onfoot/hands-2026-12-23/final-sheet.jpg`. `claude/v111-join` is in.
+
+- **The hollow beside the thumb** is filled gently (`tools/wheel-hands/hollow.ts`; at most 2 mm, outward only). Luna in the Rovente, darkest point against the skin beside it: Ultra day 0.31 -> 0.66, Retro 0.48 -> 0.67
+  (one light differs from the next: 0.63 to 0.77 while tuning). The other rims were shallower and are eased less.
+- **Nails** a touch warmer (Luna's thumb: brightness against the skin 1.13 -> 1.07). Shape, pose, skin, rings and watch as approved.
+- **Chad:** the right cuff's edge is clean in the Rossini GT, Folata, Tempesta and Vespera; his jacket's hem stays whole when he sits; oxfords less mirror.
+- **"Glass" shoes at Vega & Vinnie's at night were not the shoes:** the lot lamps' sheet of light hung 5 cm up and lay over them (95 before and 96 after the leather was changed). It is now 1.2 cm up, for everybody.
+- **Luna's bare arm** (Orange Grove tee and the like): no shelf at the wrist, one skin through the elbow.
+- Everybody else's arms and figures, 7 people in 11 looks each: byte for byte as before. Luna's menu portrait drawn again.
+- **Diamond Boulevard at night** is dark for all: by the car Luna reads 5.2 of 255, Chad 5.8, Jordy 1.4 (Ultra). The place, not her; left alone.
+- Memory and drawing, before -> after this round: phone-budget Pursuit graphics 93.9 -> 93.9 MB Retro, 229.2 -> 229.2 Ultra; on foot Luna 131.5 -> 131.5 Retro, 245.4 -> 245.4 Ultra; Chad 132.6 and 245.1, unchanged.
+  Driving on Retro, software: median frame Luna 1200 -> 750 ms, Chad 750 -> 717; other jobs shared the machine, so read it as "no slower".
+- **Pass:** tsc, build, store:check, luna-figure, luna-memory, luna-menu (on and off), luna-markup, luna-cases 11, hands-figure, wardrobe, chad-look 23, chad-fans 106, cast-lock (stock, Luna, Chad), cast-perf, phone-budget,
+  cockpit-reach, -turns, -visibility, getout-doors (Luna, Chad, stock; new `--who=`), getout-abort, transitions, limits --check, online-client 11, online-capacity 28, max-heat-runs 200 (16 of 16),
+  ultra-ledger 27, tempesta-cases 15, tempesta-server 5, cases-13 7, rooftop-key 12, ultra-rewards.
+- **Whole regression:** 568 pass, 16 fail; `v111-join` alone 578 pass, 10 fail. Eight fail on both: the Rovente's hands in the rim, its hands in the cabin, its front and rear, its measured speeds; ultra-preview, ultra-finish,
+  ultra-storeflow, ultra-garage. vespera-cockpit (OC Hypercar's cockpit hash) also fails on both, same hashes. The other eight are cleared:
+  - six named an old truth (2.25 % for the Tempesta; 1.8 % since Luna is the fifth Epic): store disclosure, four in economy, house. Corrected, all pass.
+  - two were the busy machine: turn signals, and the menu cars with no canvas memory. Both pass alone.
+- **Tests changed because the truth changed:** the 1.8 % above (regression, house, ultra-storeflow); cast-lock and cast-perf press "Start run" (it was "Drive").
+- Not run: a real iPhone, a deployed server, getting out as Luna from cars other than the Rossini GT.
+
+## 2026-12-23, ~7 PM PT: Luna joined with the fixed-odds cases and the new Rewards pages (claude/luna-2026-12-22, test mode, not pushed, not live)
+
+- The lighter near hand (hi 3060, slim 1575) is in: every mix of Luna's outfits is within 90,000 triangles (89,985 at most). Before the join: wardrobe, luna-figure, cockpit-reach, hands-figure all pass.
+- `claude/v111-join` merged. Its rule holds: 60 / 30 / 9 / 1 %, no guarantee. The Epic 9 % is shared by five, 1.8 % each. `caseTerms`: "one character, Luna, and one car, the Tempesta".
+  Her card and page say her chance on the next case, on a case got now where that differs, and "no guarantee". A case issued before keeps its own items and rules.
+- Repaired on the way: an old case that owes an Ultra said "issued before she joined", which was untrue. Her picture now stands in the odds and the shop's cards (it was a star).
+- **Tests changed because the rule changed:** luna-cases (cases from now carry their odds; the old promises only for cases from before; new: 300 of the worst luck leave her at 1.8 %), luna-markup, luna-menu
+  (both now also run `cases-wording.mjs` on her card, her page, Cases and the purchase step), rooftop-key, tempesta-cases, tempesta-server, cases-odds-shoot (five Epics, the new terms). `cases-wording.mjs` also approves "sure to bring her" after "No number of cases is".
+- **Pass:** tsc, store:check, ultra-ledger 27, tempesta-cases 15, luna-cases 11 (switch off: 4), cases-13 7, tempesta-server 5, rooftop-key 12, luna-markup, luna-menu (on and off), cases-odds-shoot,
+  rewards-look-shoot (Cases), build; on the joined code also cockpit-reach and luna-figure.
+- Not run: wardrobe and hands-figure again after the join, the full suite, a deployed server, a real iPhone. Pictures: `control/ui/luna-joined-2026-12-23/`.
+
+
+## 2026-12-23, 11:20 AM PT: realistic hands for Luna and Chad on foot (branch claude/luna-2026-12-22, not live)
+
+Owner: "let's just give her more realistic hands like we had in the first versions, and apply that to Chad as well too"; "add multiple
+diamond and gold rings to Lunas fingers and Chad with a diamond watch". Everybody else keeps the blocky hands.
+
+- One sculpted hand, 15 finger bones each side, shaped per character (`src/onfoot/blocky/figure-hands.ts`, `grip.ts`; baked by
+  `tools/figure-hands/`). Luna: seven rings, no two alike. Chad: his diamond watch on bare wrist. Gloves cover the rings.
+- Chad's hands rest on his thighs when he sits. Luna's menu portrait drawn again with the new hands.
+- Repaired: walking into The Schefller as Luna stopped the page (`keepFaces` was handed a face that is not on the sheet).
+- PASS: tsc; hands-figure; wardrobe (Luna 183 looks, at most 89,234 / 13,992 / 2,498 triangles); luna-figure; chad-look 23 of 23;
+  chad-fans core 26 of 26; luna-cases 10 of 10; luna-menu; luna-game-shoot (both at Lot 57, Stoppage and The Schefller, by day; Luna at
+  Lot 57 at night on Ultra, Chad at Stoppage at night on Retro). 198 figures of everybody else compared with before: none differ.
+- Over the triangle limit, not covered by the test and no heavier than before: aurora classic top + boots 14,100 of 14,000 at level 1;
+  aurora muse top + boots 2,552 of 2,500 at level 2.
+- Phone memory (software model), Lot 57, before -> after: Retro Luna 132.2 -> 128.8 MB, Chad 129.3 -> 144.5; Ultra Luna 243.9 -> 245.2,
+  Chad 239.7 -> 257. The "before" page is older than other work too. Chad's rise is the whole face sheet he keeps since 4736ef0c7, not the
+  hands: the same new page with only that line off reads 127.8 (141.8 with it) on Retro. Not tried on Ultra.
+- phone-budget on Retro, Pursuit, before -> after: graphics 93.5 -> 93.9 MB, script heap 177 -> 186 MB, no page errors.
+- Drawing time on foot at Stoppage, Retro, software, five readings each way (median): Luna 303 -> 298 ms, Chad 344 -> 328; within the scatter.
+- NOT MEASURED: tests/cast-perf.mjs. It waits for a menu button called exactly "Drive" and stops there on the old page as well as the new.
+- With the Santa Ana set Chad has no watch: that coat has always taken it off, and its gloves cover the wrist.
+- iPhone speed is unmeasured. Pictures: `control/onfoot/hands-2026-12-23/foot/`.
+
 ## 2026-12-23, 5:08 PM PT: the Autopilot gives the wheel back on a firm push (v111 join, NOT live)
 
 Owner: "fix the steering when going super fast, auto drive or whatever still seems to make it get stuck". What was found: while the Autopilot drives, the stick only picks a lane;
@@ -657,6 +717,18 @@ is the look and has not answered; it went live under the standing go for updates
 - Not run on this build: the full suite. **Speed on a real iPhone is unmeasured.**
 - Next (`claude/v103-try`): Autopilot and gems, sign accents. The gems' database step is renumbered 0012 (0009 is Ultra's).
 
+## Luna on v101 · 2026-12-23 12:57 AM PT · `claude/luna-2026-12-22` (not live; the owner has the pictures and has not answered yet)
+
+Joined with `claude/pursuit-one` at 16bec3919 (v101). Build tested: ad814d152; later commits change one test and notes. 18,041,731 bytes as one file (v101: 17,907,026).
+- **In the cases with the Rooftop Key:** five Epics at 1.8% each (2.25% before, the Tempesta too; still guaranteed by case 4), four Rares at 7.5% each, unchanged. The most cases the Rooftop Key can take goes from 23 to 24,
+  as one more item can come first. Game and server rules are the same file; ship them together.
+- **Pass:** boot + venues 48/48, cast and cast-pack 21/21, seats 11/11, cast venues 6/6, The Schefller's rooms on Ultra 35/35 (23.9 of 25 MB), transitions, cops-robbers-foot, luna-figure, luna-memory (Ultra), phone-budget,
+  case reveal, driving and Lot 57 pictures, luna-menu, luna-markup, luna-cases 10, rooftop-key 12/12, ultra-ledger 26/26, tempesta-cases 9/9, cases-13 7/7, tempesta-server 4/4, ultra-rewards, store:check, types.
+- **Fails:** ultra-preview and ultra-storeflow (no `.glb` loader; the same on v98), ultra-events (one source pattern; the same on v101).
+- **Tests changed:** counts and lists now hold both the key and Luna (15 case items; 24 cases; an older case lacks "Rooftop Key or Luna"). luna-menu uses the new menus' Back button and opens the page over http: opened from disk, the test
+  browser started 6 of 36 reloads with an empty storage (3 on Luna's build, 3 on v101's own), 0 of 28 over http.
+- **Not run on this join:** chad-look, render, phone, wardrobe's 183 looks, night driving, the drawing time (all on v99 in the entry below). No real phone. The square yellow glow at the wheel by night was there before her hands.
+
 ## 2026-12-22, 11:13 PM PT: v101 live on both links
 
 Code dfedc7f73 (main 1798010021-a530, Vega & Vinnie's direct 1798010024-b375). The Schefller inside (lobby, lift, five
@@ -1038,6 +1110,28 @@ Brought the December 9 Worker onto the current game with a private Free Drive au
 TypeScript passed on the application and Worker, including server/drive. Node client 9/9, server 25/25, Worker 5/5. The local PGlite replay applied all eight migrations twice. Four room tables enforce row-level security, 18 client permission checks were refused as expected, and account deletion removed the block. Roads 10/10 on the base and 10/10 against #60 via DRIVE_GAME_ROOT. Zero misses in 1,926,127 freeway probes on each map, 214,031 or 420,293 city probes and 24 or 10,414 flare probes. Checked heights for 462 or 1,190 ordered exit pairs. All results here are local. The deployed Worker, an actual phone network and two-device operation have not been tested.
 
 The private clients' fixed-delay drive at 100 mph, 10 Hz, 150 ms round trip and 5% packet loss each way passed. For 394 samples per driver, mean / p95 / worst errors were 0.0077 / 0.0130 / 0.0327 m and 0.0078 / 0.0143 / 0.0356 m. The original host could be ejected on returning before a friend. The empty-room interval now pauses the solo timer. A failed report or unsaved block is visible in the private panel. Three targeted checks reproduced these issues. All 52 client, server, road, Worker and migration tests now pass. Both TypeScript projects passed again. The 15,042,699-byte game matched its merged base byte for byte.
+
+## Luna is in the game, with her repair round · 2026-12-22 ~11:35 PM PT · `claude/luna-2026-12-22` (local, not pushed, not live)
+
+Joined with v98, Chad's newest branch and **v99** (every Epic is now 1.8%, on the odds block, her card and the draw alike). Pictures: `control/onfoot/luna-2026-12-22/` `sheet.jpg` (hands, on foot), `trousers.jpg`, `outfits.jpg`.
+
+- **Works:** her switch is on. Character menu and portrait (locked, owned), her page, cases and odds, the case reveal, every wardrobe set cut for her, all six wheels by day and night, by the car, walking,
+  sitting and emotes in both venues, the group photo at the bar. The driver card shows a name and a car, no character, so nothing changed there.
+- **Repaired:** trousers are one piece from waist to hem (no lump, no step at the hip), on every set and detail level. New slim hands on the wheel, fingers closed over the rim, nails, the same skin as
+  under the lace by day and night. On a seat her hands rest on the cloth (new checks: 0 of 464 points under it in six outfits). The Black Crown has its crowns, chains, laurel, buckle, fringe
+  and tails. v99's new sets have their own cut on her. Coat tails no longer sink into the trousers on a seat.
+- **Black patches in Ultra at the Lot 57:** still there on v99. The occlusion pass took anything up to six metres in front of a surface as touching it; now one metre (`lot57/look.ts`). Contact shade under
+  tables, benches and cars stays. This changes the whole venue in Ultra, for every character.
+- **Correction:** the first entry said Lot 57 used 236.2 MB of graphics memory with her, the same as Jordy and Chad. Untrue: nobody had been drawn. `luna-memory` now fails unless the figure was drawn.
+  Measured in Ultra, 390 x 844, DPR 3: Lot 57 Luna 243.9 MB (textures 163.3, buffers 23.7), Jordy 238.9, Chad 239.7; driver's seat Luna 216.6, Jordy 217.2, Chad 217.0.
+- **Drawing time** (software renderer, Ultra, load 1.1 to 1.6, not a phone): a picture at the Lot 57 from 3.6 m: Jordy 608 ms, Chad 638, Luna 667; from 1.6 m: 656, 681, 753. So she costs 10 to 15% more
+  than Jordy and 5 to 11% more than Chad. Character menu, a frame: 533, 500, 500. Two earlier third-person runs were thrown away: the camera did not face them.
+- **Size:** her most in all 183 looks 83,953 / 13,958 / 2,498 triangles (limits 90,000 / 14,000 / 2,500), one draw call each; her arms at the wheel 10,848. Artifact 16,381,922 bytes (limit 16.78 MB).
+- **Passed on the final build:** boot 27/27, render 34/34, phone 50/50, venues 21/21, cast 12/12, cast-pack 9/9, their seats 11/11, their venues 6/6, chad-look 23/23, luna-menu, luna-game-shoot (day, night, both
+  venues), the wardrobe reveal, phone-budget. Also luna-figure, luna-cases, luna-markup, crew-arrival 4/4, wardrobe, store:check, type check, progress 109/109 (with `--experimental-transform-types`).
+- **Fails, not new:** in the ultra-wardrobe group, ultra-preview and ultra-storeflow stop at their own bundling (no loader for .glb), the same on v98.
+- **Changed in a check:** luna-game-shoot expected one laced mesh on her arms; her hands are now drawn with the same material, so it asks for exactly one sleeve mesh and one skin mesh.
+- **Open:** no real phone. At night a square yellow glow can sit on the wheel (Corsa, OC Hypercar, turning left); it was there before her hands changed.
 
 ## v98: what is in it and how it was checked · 2026-12-22 PT · `claude/v98-2026-12-22` merged into `claude/pursuit-one`
 
@@ -1957,6 +2051,17 @@ Four PRs target `claude/pursuit-one` with #46 merged. The nine-PR build with Rou
 Newest first. Every claim names how it was checked. "Verified" means it was run in headless Chromium (SwiftShader,
 software rendering) through Playwright, using the game's `window.__game` test hooks. No real phone or GPU was
 available, so frame rates on real hardware are **not** measured.
+
+## Luna: the likeness pass, measured on the owner's picture · 2026-12-22 ~12:45 PM PT · `claude/luna-2026-12-22` (local, not pushed)
+
+- **Built.** A round-cheeked heart face with a short nose, large lifted eyes, liner and lashes, red lips and even skin; fuller hair in
+  S-waves with rounded ends; shaped legs; her hand flat on her waist; larger lace flowers over a warmer lining; pearl shoes with a lower strap
+  and a small round-cornered buckle. Menu portrait redrawn.
+- **Measured** in headless Chromium against `owner-refs/images/luna-2026-12-22/luna-target-body-and-shoes.png`: cheek 233,174,130 (picture
+  247,181,141), lower lip 162,33,34 (169,47,42), upper lip 194,68,64 (183,71,60). Still off: the jaw is about 25 levels darker (190,130,91
+  against 220,155,114) and the skirt's back darker (204,182,161 against 237,213,192).
+- **Checked.** `node tests/luna-figure.mjs` 22/22 (its leg table raised to the new, thicker legs); type check clean. Triangles 65,369 / 13,817 /
+  2,086, one draw call each. Regression groups not run. No phone test.
 
 ## Faster cars, reviewed and repaired · 2026-12-22 ~12:09 PM PT · `claude/speed-2026-12-21` (local, not pushed)
 
@@ -16742,7 +16847,7 @@ first (f57d7bfc).
 - **Frames.** `seat-retro.jpg`, `seat-ultra.jpg` (GT, OC Hypercar and Rovente, straight and turned both ways) and
   `seat-cast.jpg` (the eight).
 
-## 2026-12-06 ~11:50 PM PT: the wrist flicker, first names, and v43 on the live link
+## 2026-12-06 ~11:35 PM PT: the wrist flicker, first names, and v43 on the live link
 
 - **The wrist flicker** (owner, ~11:27 PM, a screenshot of the Closer's gold watch on the white shirt from the seat).
   - Cause: the blocky watch band was the long sleeve's own size (foreW + 8 mm both), so their faces shared planes and

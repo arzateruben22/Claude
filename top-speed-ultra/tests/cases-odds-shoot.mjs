@@ -12,7 +12,7 @@ import { ODDS, POOL, TIERS, fresh } from '../src/ultra/rules.ts';
 const out = resolve(process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? 'control/ui/cases-fixed-odds-2026-12-23');
 const url = pathToFileURL(resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/top-speed-ultra.html')).href;
 mkdirSync(out, { recursive: true });
-const TERMS = 'Cosmetics, one place key and one car, the Tempesta. No cash value or trading.';
+const TERMS = 'Cosmetics, one place key, one character, Luna, and one car, the Tempesta. No cash value or trading.';
 const stock = (n, old = false) => Array.from({ length: n }, (_, i) => ({ id: 'shot/' + i, version: 1, cost: 0, source: 'earned', pool: POOL, ...(old ? {} : { odds: ODDS }) }));
 const browser = await venueBrowser();
 async function boot(ledger) {
@@ -51,7 +51,7 @@ async function boot(ledger) {
 }
 try {
   let v = await boot({});
-  assert.equal(await v.garage('garage-tempesta-locked'), 'From After Hours Cases · Epic · 2.25% a case, no guarantee'); await v.done();
+  assert.equal(await v.garage('garage-tempesta-locked'), 'From After Hours Cases · Epic · 1.8% a case, no guarantee'); await v.done();
 
   v = await boot({ cases: stock(1), gems: 400, earned: 400 });
   await v.cases(); await v.p.waitForSelector('.ur-odds'); await v.page('nothing owned');
@@ -62,7 +62,7 @@ try {
   }
   await v.shot('cases-nothing-owned-1', '.ur-case'); await v.shot('cases-nothing-owned-2', '.ur-tempesta[data-tempesta]'); await v.shot('cases-nothing-owned-3', '.ur-odds'); await v.shot('cases-nothing-owned-4', '[data-rooftop-key]');
   await v.tap(/^1 case ·/); await v.p.waitForSelector('[data-confirm]'); await v.page('the purchase step');
-  const buy = await v.p.locator('.ur-scroll').innerText(); assert.equal(buy.split(TERMS).length, 3, 'both terms lines name the car'); assert.doesNotMatch(buy, /place key only/);
+  const buy = await v.p.locator('.ur-scroll').innerText(); assert.equal(buy.split(TERMS).length, 3, 'both terms lines name the car and the character'); assert.doesNotMatch(buy, /place key only/);
   await v.shot('purchase-1', '.ur-scroll h2'); await v.shot('purchase-2', '.ur-tempesta[data-tempesta]'); await v.shot('purchase-3', '[data-no-guarantee]');
   await v.p.locator('[data-confirm]').evaluate((b) => b.click()); await v.p.waitForFunction(() => document.querySelector('.ur-case-n')?.textContent === '2 unopened');
   assert.deepEqual(await v.p.evaluate(() => JSON.parse(localStorage.getItem('oc.ultra.sandbox.v1.shots')).cases[1].odds), [...ODDS]);
@@ -73,7 +73,7 @@ try {
 
   v = await boot({ cases: stock(2), owned: ['coastline_tee', 'nightwave_bomber', 'prism_garage_lighting', 'santa_ana_set'] });
   await v.cases(); await v.p.waitForSelector('.ur-odds'); await v.page('some owned');
-  assert.equal(await v.p.locator('[data-tempesta-chance]').textContent(), '4.5% on the next case');
+  assert.equal(await v.p.locator('[data-tempesta-chance]').textContent(), '3% on the next case');
   await v.shot('cases-some-owned-1', '.ur-tempesta[data-tempesta]'); await v.shot('cases-some-owned-2', '.ur-odds'); await v.done();
 
   v = await boot({ cases: [...stock(1, true), ...stock(1)], epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
@@ -88,7 +88,7 @@ try {
 
   // four old cases, no misses: the Tempesta is certain inside them, and every page says so before anything is bought
   v = await boot({ cases: stock(4, true), epicMisses: 0, ultraMisses: 0, tempestaMisses: 0 });
-  assert.equal(await v.garage('garage-old-cases'), 'From After Hours Cases · Epic · 2.25% on your next case, sure in the 4 old cases you hold · a new case: 2.25%, no guarantee');
+  assert.equal(await v.garage('garage-old-cases'), 'From After Hours Cases · Epic · 1.8% on your next case, sure in the 4 old cases you hold · a new case: 1.8%, no guarantee');
   await v.p.keyboard.press('Escape'); await v.p.waitForSelector('.overlay.menu');
   const SURE = 'The 4 old cases you hold are sure to bring the Tempesta. Open them before you get more.';
   await v.cases(); await v.p.waitForSelector('.ur-odds'); await v.page('four old cases waiting');

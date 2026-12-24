@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  TEMPESTA, ODDS, OLD_RULE, POOL, TIERS, PRODUCTS, BUNDLES, ITEMS, CASE_PRICES, SEASON_START, GOALS,
+  LUNA, TEMPESTA, ODDS, OLD_RULE, POOL, TIERS, PRODUCTS, BUNDLES, ITEMS, CASE_PRICES, SEASON_START, GOALS,
   fresh, item, quote, transact, reconcile, tempestaDue, oldCase, oldSure, available, featured, topUp,
 } from '../src/ultra/rules.ts';
 import * as P from '../src/game/progress.ts';
@@ -21,6 +21,7 @@ const US = { now: SEASON_START, age: 18, country: 'US', sandbox: true, garage: t
 const BE = { ...US, age: 18, country: 'BE' };
 const TEEN = { ...US, age: 13, country: 'US' };
 const goals = Object.keys(GOALS);
+const EPICS = POOL.epic.length;   // four; five since Luna joined (2026-12-22, rules.ts LUNA.on): 9% over them is 1.8% each, 2.25% before
 const queued = (n = 1) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(POOL) }));
 const issued = (n = 1) => queued(n).map((c) => ({ ...c, odds: [...ODDS] }));   // (queued: before 2026-12-23, no odds in the case; issued: now)
 const start = (changes) => ({ ...fresh(US.now), ...changes });
@@ -60,11 +61,12 @@ test('the odds table sums to exactly 100% in every collection and counter state:
   }
   // the published table: nothing owned (three Rares since 2026-12-22, with the Rooftop Key)
   const q = quote(fresh(US.now));
-  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 3], ['rare', 3000, 4], ['epic', 900, 4], ['ultra', 100, 3]]);
-  assert.deepEqual([q.tempesta, q.old, [...ODDS]], [{ bp: 225, owned: false, forced: false }, false, [6000, 3000, 900, 100]]);
+  assert.equal(EPICS, LUNA.on ? 5 : 4);
+  assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 3], ['rare', 3000, 4], ['epic', 900, EPICS], ['ultra', 100, 3]]);
+  assert.deepEqual([q.tempesta, q.old, [...ODDS]], [{ bp: 900 / EPICS, owned: false, forced: false }, false, [6000, 3000, 900, 100]]);
   for (const k of ['epicIn', 'ultraIn']) assert.ok(!(k in q), k);
-  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7, cases: queued(1) })).tempesta.bp, 2475, 'an old case on its Epic promise: the Tempesta is 24.75%');
-  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7, cases: issued(1) })).tempesta.bp, 225, 'a new one: 2.25%');
+  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7, cases: queued(1) })).tempesta.bp, 9900 / EPICS, 'an old case on its Epic promise: the Tempesta is 19.8% (24.75% without Luna)');
+  assert.equal(quote(start({ epicMisses: 7, ultraMisses: 7, cases: issued(1) })).tempesta.bp, 900 / EPICS, 'a new one: 1.8% (2.25% without Luna)');
   assert.ok(states > 100000, `${states} states`);
 });
 
@@ -101,7 +103,7 @@ test('no guarantee: 10,000 simulated players on earned cases get the Tempesta at
   let state = { 0: 1 }; const want = [0];
   for (let n = 1; n <= 4; n++) {
     let won = 0; const next = {};
-    for (const [k, p] of Object.entries(state)) { const left = 4 - k; won += p * 0.09 / left; next[k] = (next[k] ?? 0) + p * 0.91; if (left > 1) next[+k + 1] = (next[+k + 1] ?? 0) + p * 0.09 * (left - 1) / left; }
+    for (const [k, p] of Object.entries(state)) { const left = EPICS - k; won += p * 0.09 / left; next[k] = (next[k] ?? 0) + p * 0.91; if (left > 1) next[+k + 1] = (next[+k + 1] ?? 0) + p * 0.09 * (left - 1) / left; }
     want.push(won); state = next;
   }
   for (let n = 1; n <= 4; n++) near(hist[n], 10000, want[n], `Tempesta on case ${n}`);
@@ -121,8 +123,8 @@ test('a long run on the real ledger matches the shown odds, for each tier and ea
 test('the same odds after any number of misses: 300 cases of the worst luck move nothing and bring no Tempesta, Epic or Ultra', () => {
   let s = start({ cases: issued(300), owned: [...POOL.common] });
   for (let n = 1; n <= 300; n++) {
-    assert.deepEqual(quote(s).rows.map((r) => [r.bp, r.items.length]), [[6000, 0], [3000, 4], [900, 4], [100, 3]], `before case ${n}`);
-    assert.deepEqual(quote(s).tempesta, { bp: 225, owned: false, forced: false });
+    assert.deepEqual(quote(s).rows.map((r) => [r.bp, r.items.length]), [[6000, 0], [3000, 4], [900, EPICS], [100, 3]], `before case ${n}`);
+    assert.deepEqual(quote(s).tempesta, { bp: 900 / EPICS, owned: false, forced: false });
     s = act(s, { type: 'open' }, { ...US, random: () => 0 }); assert.equal(s.reveal.tier, 'common');
     s = act(s, { type: 'dismiss' }, US);
   }
@@ -157,7 +159,7 @@ test('old and new cases in one stock: the old ones keep their promise, the new o
     for (const k of Object.keys(old)) if (!['revision', 'clock', 'owned', 'history', 'cases', 'reveal'].includes(k)) assert.deepEqual(won[k], old[k], k);
     assert.deepEqual(won.owned, ['aurora_wrap', 'coastal_plate_frame']);
     // a new case that brings the Tempesta ends the old counter, so the ledger still reads
-    const drop = act(old, { type: 'open' }, { ...US, random: (max) => (max === 10000 ? 9000 : max - 1) });
+    const drop = act(old, { type: 'open' }, { ...US, random: (max) => (max === 10000 ? 9000 : POOL.epic.indexOf(TEMPESTA.item)) });
     assert.deepEqual([drop.reveal.item, drop.tempestaMisses, drop.ultraMisses], [TEMPESTA.item, 0, held.ultraMisses]);
   }
 });
@@ -207,7 +209,7 @@ test('what waiting old cases are sure to bring is exact: told if, and only if, n
   };
   let states = 0; const yes = { tempesta: 0, ultra: 0, epic: 0 };
   const prove = (s) => { const told = oldSure(s); for (const k of Object.keys(IS)) { assert.equal(told[k], !avoid(s, IS[k], new Map()), JSON.stringify({ k, told, n: s.cases.length, e: s.epicMisses, u: s.ultraMisses, t: s.tempestaMisses, owned: s.owned })); yes[k] += told[k]; } states++; };
-  for (const owned of [[], [TEMPESTA.item], ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set'], [...POOL.ultra], [...POOL.epic]]) {
+  for (const owned of [[], [TEMPESTA.item], POOL.epic.filter((id) => id !== TEMPESTA.item), [...POOL.ultra], [...POOL.epic]]) {
     for (let u = 0; u < OLD_RULE.ultra; u++) for (let e = 0; e <= Math.min(u, OLD_RULE.epic - 1); e++) for (let t = 0; t < OLD_RULE.tempesta; t++) {
       if (t && owned.includes(TEMPESTA.item) || t + 1 >= OLD_RULE.tempesta && u + 1 >= OLD_RULE.ultra) continue;
       for (const n of [1, 2, 3, 4]) prove(start({ owned, epicMisses: e, ultraMisses: u, tempestaMisses: t, cases: queued(n) }));
@@ -320,7 +322,7 @@ test('duplicates: an owned Tempesta converts like any owned item and can never r
   const s = start({ owned: [TEMPESTA.item], cases: queued(1) });
   for (let t = 0; t < 30; t++) assert.equal(tempestaDue({ owned: [TEMPESTA.item], ultraMisses: 0, tempestaMisses: t }), false);
   const q = quote(s);
-  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set'], 'its Epic share goes to the Epic items you do not own');
+  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', ...(LUNA.on ? [LUNA.item] : [])], 'its Epic share goes to the Epic items you do not own');
   assert.equal(q.tempesta.bp, 0);
   // every Epic owned: the Epic tier pays its Style Credits, as for any completed tier
   const all = start({ owned: [...POOL.epic], cases: queued(1) });
@@ -328,7 +330,7 @@ test('duplicates: an owned Tempesta converts like any owned item and can never r
   assert.deepEqual([won.reveal.tier, won.reveal.item, won.reveal.bonus, won.styleCredits], ['epic', '', 75, 75]);
   assert.equal(won.owned.filter((id) => id === TEMPESTA.item).length, 1);
   // a natural drop from an old case ends the counter
-  const drop = act(start({ cases: queued(1), tempestaMisses: 1 }), { type: 'open' }, { ...US, random: (max) => (max === 10000 ? 9000 : max - 1) });
+  const drop = act(start({ cases: queued(1), tempestaMisses: 1 }), { type: 'open' }, { ...US, random: (max) => (max === 10000 ? 9000 : POOL.epic.indexOf(TEMPESTA.item)) });
   assert.deepEqual([drop.reveal.item, drop.tempestaMisses], [TEMPESTA.item, 0]);
 });
 

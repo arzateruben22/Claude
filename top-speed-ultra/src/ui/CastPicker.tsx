@@ -10,14 +10,17 @@
 // (src/game/castPack.ts): the store's entitlement, which nothing sells today, or in a test-mode build the switch
 // labelled TEST below, which is not a purchase and grants nothing in the store.
 import { useEffect, useRef, useState } from 'react';
-import { CAST, castById, closestCharacter, CastId, CAST_PACK, isPackId } from '../onfoot/cast';
-import { packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter } from '../game/castPack';
+import { CAST, castById, closestCharacter, CastId, CAST_PACK, CASE_CAST, isPackId } from '../onfoot/cast';
+import { packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter, caseUnlocked } from '../game/castPack';
 import { SKINS } from '../game/drivers';
 import type { Settings } from '../game/settings';
 import { DEFAULT_CHARACTER } from '../game/settings';
 import { onUltra } from '../ultra/bridge';
 import { change, defaults, firstFit, saved, tierOf, wardrobeKey, SLOTS, LOOKS, type Outfit, type Selection } from '../ultra/wardrobe/outfits';
 import { Wardrobe } from './Wardrobe';
+import { LUNA } from '../ultra/rules';
+import { LunaGate } from '../ultra/LunaGate';
+import { Rarity } from '../ultra/Rarity';
 import type { Stage } from './castStage';
 // (the app build hides the pack while it is coming soon: src/platform.ts SHOW_COMING_SOON)
 import { SHOW_COMING_SOON } from '../platform';
@@ -29,16 +32,17 @@ import jas from './assets/cast/jas-cruz.webp';
 import kate from './assets/cast/kate-morgan.webp';
 import chad from './assets/cast/chad.webp';
 import chadaline from './assets/cast/chadaline.webp';
+import luna from './assets/cast/luna.webp';
 
-export const PORTRAITS: Record<CastId, string> = { 'mateo-reyes': mateo, 'danny-tran': danny, 'marcus-bell': marcus, 'leila-farahani': leila, 'jas-cruz': jas, 'kate-morgan': kate, chad, chadaline };
+export const PORTRAITS: Record<CastId, string> = { 'mateo-reyes': mateo, 'danny-tran': danny, 'marcus-bell': marcus, 'leila-farahani': leila, 'jas-cruz': jas, 'kate-morgan': kate, chad, chadaline, luna };
 
 declare global { interface Window { __castStage?: Stage['state'] } }
 
-export function CastPicker({ settings, update, onClose, preview }: { preview?:Outfit; settings: Settings; update: (p: Partial<Settings>) => void; onClose: () => void }) {
+export function CastPicker({ settings, update, onClose, preview, who, onRewards }: { preview?:Outfit; who?:CastId; onRewards?:(item:string)=>void; settings: Settings; update: (p: Partial<Settings>) => void; onClose: () => void }) {
   const unlocked = packUnlocked(settings), owned = packOwned(), testOffered = packTestOffered(), offer = packOffer();
   const chosen = playableCharacter(settings);
   const closest = closestCharacter(settings.presentation, SKINS[Math.max(0, Math.min(SKINS.length - 1, settings.skin))]);
-  const [sel, setSel] = useState<CastId>(chosen?.id ?? closest);
+  const [sel, setSel] = useState<CastId>(who ?? chosen?.id ?? closest);
   const [draft,show] = useState<Selection | undefined>(() => preview ? change(defaults(),preview,firstFit(sel)) : undefined);
   const [revision,bump] = useState(0);
   const [showSkip,setShowSkip] = useState(false);
@@ -80,13 +84,15 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
     for (const q of ['.panel', '.sheet-scroll']) { const el = canvas.current?.closest(q); if (el) el.scrollTop = 0; }
   },[!!draft]);
   const c = castById(sel)!;
-  const locked = c.unlock === 'pack' && !unlocked;
+  const caseLocked = c.unlock === 'case' && !caseUnlocked(c.id);
+  const locked = c.unlock === 'pack' ? !unlocked : caseLocked;
+  const lunaLine = LUNA.on ? ' Luna, Epic, comes from After Hours Cases or directly.' : '';
   const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
   return <>
     {/* where am I, and one way back (menus pass, owner 2026-12-21): the Wardrobe names its way back to the character */}
     {draft && <div className="crumb-bar"><button type="button" className="crumb-back" onClick={()=>preview?onClose():show(undefined)}><i aria-hidden="true">‹</i>{preview ? 'Back' : 'Character'}</button><span className="crumb-here">Wardrobe</span></div>}
     <h2 className={draft?'wr-title':undefined}>{draft ? 'Wardrobe' : 'Character'}</h2>
-    {!draft && (SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from. Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
+    {!draft && (SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
     <div className={draft?'cast-pick fitting':'cast-pick'}>
       <figure className="cast-stage" data-tier={draft && tierOf(draft)}>
         <div className="stage-box"><i aria-hidden="true"/><canvas ref={canvas} aria-label={`${c.name}, turning`} /></div>
@@ -110,6 +116,21 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
           </button>
         ))}
       </div>
+{LUNA.on && <section className={'cast-case' + (caseUnlocked(LUNA.character) ? ' open' : '')} aria-label="After Hours character">
+        <header><b>After Hours</b><Rarity id={LUNA.item} /></header>
+        <div className="cast-grid" role="radiogroup" aria-label="After Hours character">
+          {CASE_CAST.map((x) => { const mine = caseUnlocked(x.id); return (
+            <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} data-cast={x.id} className={'cast-card case' + (mine ? '' : ' locked') + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
+              <img src={PORTRAITS[x.id]} alt="" width={160} height={200} />
+              <b>{x.name}</b>
+              <small>{x.age} · {x.heightCm} cm</small>
+              {!mine && <em className="lock">Locked</em>}
+              {chosen?.id === x.id && <em>Driving now</em>}
+            </button>
+          ); })}
+          <LunaGate onRewards={onRewards} />
+        </div>
+      </section>}
 {SHOW_COMING_SOON || owned || offer.onSale ?       <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
         <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? 'TEST unlock on · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
         <div className="cast-grid" role="radiogroup" aria-label="Pack characters">
@@ -137,7 +158,7 @@ export function CastPicker({ settings, update, onClose, preview }: { preview?:Ou
     {!draft && <>
     <p className="fine">Real-time 3D on your device: stylised, not a photograph.</p>
     <div className="row">
-      <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
+      <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{caseLocked ? `${c.first} is locked` : locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
     </div>
     </>}
   </>;

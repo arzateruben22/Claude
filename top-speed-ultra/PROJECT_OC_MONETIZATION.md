@@ -265,7 +265,7 @@ The numbers (`ODDS` and `TEMPESTA` in `src/ultra/rules.ts`; tests in `tests/temp
   | --- | --- | --- |
   | Common (1 of 4) | 60% | Coastal plate frame 20%, Coastline 20%, Orange Grove 20% |
   | Rare (2 of 4) | 30% | Pacific Tide 10%, Nightwave 10%, Pier Club 10% |
-  | Epic (3 of 4) | 9% | Prism lighting 2.25%, Prism Street 2.25%, Santa Ana 2.25%, **Tempesta 2.25%** |
+  | Epic (3 of 4) | 9% | Prism lighting 1.8%, Prism Street 1.8%, Santa Ana 1.8%, **Tempesta 1.8%**, Luna 1.8% (2.25% each until Luna is live) |
   | Ultra (4 of 4) | 1% | Aurora, Black Crown, High Tide: a third of 1% each (shown as 0.33%) |
 
   An item you own drops out and its share goes to the rest of its tier (all owned: that tier's Style Credits). That is
@@ -288,6 +288,14 @@ The numbers (`ODDS` and `TEMPESTA` in `src/ultra/rules.ts`; tests in `tests/temp
   or country. Earned gems: 100 at the first active mile, 50 at mile 50, 100 at mile 100 (one time); 15 a week for three active miles; 25 a
   week at goal 5; 5 a day for all three daily challenges. A case is 150 gems (`CASE_PRICES`), ≈$1.50; from an empty wallet the smallest pack
   that covers one is $1.99.
+- **Luna, the fifth Epic item (owner, 2026-12-22, "her rarity will be 3/4"; look, odds and price approved; built on her branch, not live).**
+  `LUNA.on` in `src/ultra/rules.ts` is true. An ordinary Epic: 675 gems or 225 Style Credits directly, looks only, no guarantee. The Epic
+  tier's 9 % splits evenly over the Epics a player does not own, so each goes from 2.25 % to 1.8 % while none is owned. The tier odds
+  (60 / 30 / 9 / 1 %) do not move. Owned, she drops out and her share goes to the other Epics (all owned: 75 Style Credits). A case already waiting keeps the
+  items and odds it was issued with, and the screen then also shows a new case's own table. The live game keeps the table without her until
+  the version with her goes out: ship the game and the server together (`npm run store:sync`, then deploy both), so the odds shown are the
+  odds of the case the server issues. Tests: `tests/luna-cases.mjs`, `tests/luna-markup.mjs`, and any rules test with her on or off through
+  `[LUNA_SWITCH=off] node --import ./tests/luna-on.mjs`.
 - **Gems found on the road (owner, 2026-12-21; `FOUND` in `src/ultra/rules.ts`; `tests/pursuit-gems.mjs`).** Pursuit's
   Autopilot lays 5 gems a time, at most **15 a Pacific day**; a ride of the very rare loop track pays 40, **one ride a day**,
   outside that limit. Past the limit the same line is silver and pays 10 in-game cash each. They are earned gems: they join

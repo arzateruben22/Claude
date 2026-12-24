@@ -2169,6 +2169,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 
 - 2026-12-22 12:22 PM PT: the owner says ChatGPT finished ("ChatGPT said it furnished"): the stadium and R sign with the seven fixes (draft PR #63). To check against the three target pictures and the fix list, then merge.
 
+- **2026-12-22, ~12:53 PM PT: Luna's look approved; keep improving how she is drawn.** Shown the sheet of her new face, hair, dress and shoes
+  (`images/luna-2026-12-22/shown-and-approved-1250pm.png`) and asked "Is this the look you want for Luna?", the owner: "Yes but keep rendering got better
+  graphics". Read as: her design stands and she may go in; her rendering keeps getting better (skin, eyes, lashes, hair, lace, pearl shoes). New pictures go to the owner.
+
 - 2026-12-22 1:03 PM PT: shown The Schefller's outside with four weak points (trees over the sign from the car, too dark at night, plain side wall,
   stadium and R small or hidden from the CA-57) and asked if ChatGPT should do them, the owner said "No you fix them". Brief:
   `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`, on Fable (the owner's rule for this outside), in its own chat.

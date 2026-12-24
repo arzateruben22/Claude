@@ -11,6 +11,7 @@ const {outputFiles:[js]} = await build({
     export {B} from './src/onfoot/people/body';
     export {armLookOf} from './src/onfoot/blocky/arms';
     export {buildBlocky} from './src/onfoot/blocky/person';
+    export {buildPerson} from './src/onfoot/people';
     export {castPerson} from './src/onfoot/cast';
     export * as THREE from 'three';
     export {clothClock,calmCloth,clothMaterial} from './src/ultra/wardrobe/cloth';
@@ -24,7 +25,7 @@ globalThis.matchMedia = () => ({matches:false});
 globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 const mod = {};
 new Function('module',js.text)(mod);
-const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,TIERS,fitted,buildBlocky,castPerson,armLookOf,pose,installUltra} = mod.exports;
+const {IDS,CROWN,RIGS,SLOTS,LOOKS,MUSE,base,B,change,defaults,resolve,equip,saved,firstFit,fitsOf,TIERS,fitted,buildBlocky,buildPerson,castPerson,armLookOf,pose,installUltra} = mod.exports;
 assert.equal(IDS.length,10);
 {
   // each set's backdrop is its case rarity's; a mix takes its highest piece's; every top has its own trims at the wheel
@@ -50,7 +51,8 @@ assert.equal(IDS.length,10);
   }
   console.log('PASS backdrops match the rarities, trims at the wheel stay within 7 mm of the sleeve');
 }
-assert.deepEqual(Object.keys(RIGS).sort(),Object.keys(base).sort());
+// (Luna, 2026-12-22, is sculpted, not one of the blocks: her own checks are at the end of the fitted looks)
+assert.deepEqual(Object.keys(RIGS).sort(),[...Object.keys(base),'luna'].sort());
 assert.equal(Object.keys(base).length,8);
 let owned = [];
 installUltra(()=>({owned,equipped:{}}));
@@ -88,7 +90,7 @@ console.log('PASS private preview, stale ledger, invalid slot/fit/id, mixed fits
 {
   // Muse is the women's only: never previewed, equipped or kept on a man; one saved before the rule becomes Classic
   const muse = change(defaults(),CROWN,'muse'), kept = store.get(legacy);
-  for (const who of Object.keys(base)) {
+  for (const who of Object.keys(RIGS)) {
     // (Chadaline is retired: cast.ts builds nobody by her id)
     const woman = who === 'chadaline' || castPerson(who).body.sex === 'f';
     assert.deepEqual([...fitsOf(who)],woman?['classic','muse']:['classic']);
@@ -99,9 +101,9 @@ console.log('PASS private preview, stale ledger, invalid slot/fit/id, mixed fits
     assert.equal(JSON.parse(store.get(legacy))[who].fits.top,woman?'muse':'classic');
     assert.equal(await equip(who,muse),woman);
   }
-  assert.equal(Object.keys(base).filter(k=>fitsOf(k).length===2).length,4);
+  assert.equal(Object.keys(RIGS).filter(k=>fitsOf(k).length===2).length,5);
   store.set(legacy,kept);
-  console.log('PASS Muse on the four women only, an old one on a man becomes Classic');
+  console.log('PASS Muse on the five women only, an old one on a man becomes Classic');
 }
 assert.equal(pose(0).spread,0.18);
 assert.equal(pose(840).spread,0);
@@ -214,6 +216,27 @@ assert.equal(JSON.stringify(base),before);
 }
 assert.equal(levels,3*(4*(10+5)+4*10));
 console.log('PASS',fits,'fitted looks on 8 rigs,',levels,'meshes, 1 draw each, max triangles LOD 0/1/2',maxTris.join('/'));
+
+{
+  // Luna: the sets cut to her own figure. Every set and fit, every mix of a top, a bottom and shoes: whole numbers, one draw
+  // call, inside the same budgets, and the driver's arms in the same sleeve, cuffs and gloves
+  const top=[0,0,0]; let looks=0, meshes=0;
+  const build = (look,all) => { const p=buildPerson({...castPerson('luna'),quality:'high',wardrobe:look,wardrobePreview:true});
+    for (const lod of [2,1,0]) { p.setLod(lod); const s=p.stats(), g=p.group.getObjectByName('lod'+lod)?.geometry; assert(g,'lod'+lod); assert.equal(s.calls,1);
+      assert(s.tris<=[90000,14000,2500][lod],JSON.stringify(look)+' LOD '+lod+' over budget: '+s.tris); top[lod]=Math.max(top[lod],s.tris);
+      for (const a of ['position','normal','color']) assert(g.attributes[a].array.every(Number.isFinite),a); assert(g.index.array.every(i=>i<g.attributes.position.count)); meshes++;
+      if (all) for (const anim of ['walk','sit','idle']) { p.play(anim); p.update(0.05); p.group.updateMatrixWorld(true); p.group.traverse(o=>{ if (o.isBone) assert(o.matrixWorld.elements.every(Number.isFinite)); }); } }
+    p.dispose(); looks++; };
+  for (const key of IDS) for (const fit of MUSE[key]?fitsOf('luna'):['classic']) {
+    const look=change(defaults(),key,fit), arms=armLookOf('luna',{scale:0.9},look), P=resolve('luna',look); assert(await equip('luna',look)); assert.deepEqual(saved('luna'),look); build(look,true);
+    assert.equal(!!arms.lace,!P.top); assert.deepEqual(arms.trims,mod.exports.sleeveTrims(P.top)); assert.equal(arms.gloves,P.gloves?(P.gloves==='santa_ana_gloves'?0x35221a:0x202129):null); assert(arms.slim);
+  }
+  const put=(slot)=>[null,...IDS.flatMap(k=>LOOKS[k].panels[slot]?MUSE[k]?.[slot]?[[k,'classic'],[k,'muse']]:[[k,'classic']]:[])];
+  for (const t of put('top')) for (const b of put('bottom')) { let l=defaults(); if (t) l=change(l,t[0],t[1],'top'); if (b) l=change(l,b[0],b[1],'bottom'); if (t||b) build(l,false); }
+  for (const s of put('shoes')) if (s) build(change(defaults(),s[0],s[1],'shoes'),false);
+  await equip('luna',defaults());
+  console.log('PASS Luna in',looks,'looks,',meshes,'meshes, 1 draw each, max triangles LOD 0/1/2',top.join('/'));
+}
 
 // The same event shape as the rewards adapter. Reject a stale response even
 // when both accounts own the same outfit.

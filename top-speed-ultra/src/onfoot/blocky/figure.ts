@@ -10,7 +10,7 @@ import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
 import { faceRect, WHITE_UV, eyesOn } from './faces';
-import { shapedBody } from './shape';
+import { chadHand, shapedBody } from './shape';
 import { sculptedHead, HEAD_PX, HEAD_SHARE } from './sculpt';
 import { slickHair } from './hair';
 import { cutStone, diamondWatch, NEAR, ROOM } from './watch';
@@ -120,8 +120,13 @@ const BSEG: Record<Kind, [number, number, number]> = { head: [8, 6, 4], major: [
 /** the point between the eyes, on the face (rest frame) */
 export function eyePoint(L: Look, y: Layout): V3 { const e = eyesOn(L.id, y.Hh / y.W); return [0, y.headBase + e.y * y.Hh, y.D / 2]; }
 
-/** one level of detail of a figure */
-export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | null, bag = false): MeshBuild {
+/** Chad in his own suit: the shaped body (shape.ts), not blocks */
+export const inSuit = (L: Look) => !!L.sculpt && L.outer?.kind === 'suit' && !!L.outer.double && L.bottom?.kind === 'trousers' && L.shoes.kind === 'oxfords' && !L.gloves;
+/** how much bigger his sculpted hands are on his other outfits, whose sleeves are blocks */
+export const HAND_GROW = 1.24;
+
+/** one level of detail of a figure (`hands`: where his own fingers' bones begin, for Chad's sculpted hands) */
+export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | null, bag = false, hands: ((sd: number) => number) | null = null): MeshBuild {
   const M = new MeshBuild(WHITE_UV);
   const s = y.s, H = y.H, skin = L.skin, a = ARM_ANGLE;
   const { W, Hh, D } = y, headR = Math.min(W, Hh, D) * 0.16;         // (the head's rounded corners)
@@ -166,10 +171,10 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   box(B.neck, [0, y.shoulderTop + 0.012 * s, -0.01], [W * 0.42, 0.05 * s, D * 0.42], skin, 'minor');
   }
 
-  if (L.sculpt && outer?.kind === 'suit' && outer.double && bottom?.kind === 'trousers' && shoes.kind === 'oxfords' && !L.gloves) {
+  if (hands && outer?.kind === 'suit' && bottom && inSuit(L)) {
     // (Chad in his own suit: a shaped body under the sculpted head, on the same skeleton; shape.ts)
     shapedBody(M, { H, a, armX: y.armX, pivY: y.pivY, upper: y.upper, fore: y.fore, hand: y.hand, legX: y.legX, hipY: y.hipY, kneeY: y.kneeY, ankleY: y.ankleY, headBase: y.headBase, footLen: y.footLen }, lod,
-      { cloth: outer.color, satin: outer.satin ?? outer.color, edge: outer.edge ?? outer.color, shirt: top.color, skin, buttons: outer.buttons ?? 0xc3c9d2, shoe: shoes.color, square: acc.pocketSquare, cuff: outer.cuff ?? top.color, rough: outer.rough ?? 0.6, watch: acc.watch?.diamonds ? acc.watch : undefined });
+      { cloth: outer.color, satin: outer.satin ?? outer.color, edge: outer.edge ?? outer.color, shirt: top.color, skin, buttons: outer.buttons ?? 0xc3c9d2, shoe: shoes.color, square: acc.pocketSquare, cuff: outer.cuff ?? top.color, rough: outer.rough ?? 0.6, watch: acc.watch?.diamonds ? acc.watch : undefined, hands });
     details(M,L,y,lod,a,bag);
     return M;
   }
@@ -313,11 +318,13 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
   const shrug = outer?.kind === 'shrug';
   const sleeve = outer && !shrug ? outer.sleeve : shrug ? 'upper' : top.sleeve === 'long' ? 'long' : top.sleeve === 'short' ? 'short' : 'none';
   const sleeveC = outer ? outer.color : top.sleeve === 'none' ? skin : top.color;
+  /** Chad's sculpted hands: [from, to) of each, and how much shorter the sleeve over it is worn, so his wrist, his watch or his glove's strap shows */
+  const hand0: [number, number][] = [], tuck: [number, 1 | -1, number][] = [];
   const puffy = (outer?.kind === 'bomber' ? 0.012 : outer?.puff ?? 0) * H;
   side2((sd) => {
     const arm = sd === 1 ? B.armL : B.armR, fore = sd === 1 ? B.foreL : B.foreR, hand = sd === 1 ? B.handL : B.handR, fing = sd === 1 ? B.fingL : B.fingR, thumb = sd === 1 ? B.thumbL : B.thumbR;
     // (a diamond watch on this wrist: a long sleeve and its cuff ride up off it, as they do; the bare wrist shows under it)
-    const gems = acc.watch?.diamonds && (acc.watch.side === 'L') === (sd === 1) ? acc.watch : null, up = gems && lod < 2 && sleeve === 'long' ? 0.036 * H : 0;
+    const gems = acc.watch?.diamonds && (acc.watch.side === 'L') === (sd === 1) ? acc.watch : null, up = gems && lod < 2 && sleeve === 'long' && !hands ? 0.036 * H : 0;
     if (shrug) {
       // the fur: a big soft puff over the shoulder and the upper arm
       const q = qz(sd * a), mid = (y.upper * 0.82 - 0.045 * H) / 2, off = new THREE.Vector3(0.008 * sd, -mid, 0).applyQuaternion(q);
@@ -335,13 +342,17 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
         if (sleeve === 'shortRolled') armBox(sd, arm, cut - 0.008 * H, cut + 0.016 * H, armW + 0.018, armD + 0.018, shade(sleeveC, 0.95), 'minor', { r: 0.009 });
         else if (sleeve === 'short') armBox(sd, arm, cut - 0.012 * H, cut + 0.003, armW + 0.012, armD + 0.012, sleeveC, 'minor', { r: 0.007 });
         armBox(sd, arm, Math.max(0.02 * H, cut - 0.01), y.upper + 0.004, armW * 0.97, armD * 0.97, skin, 'major');
-        armBox(sd, fore, y.upper - 0.004, wrist, armW * 0.93, armD * 0.93, skin, 'major');
+        if (!hands) armBox(sd, fore, y.upper - 0.004, wrist, armW * 0.93, armD * 0.93, skin, 'major');
       }
     }
     // the cuffs: a shirt's under a suit's sleeve, a bomber's ribbing
     if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H - up, wrist + 0.01 * H - up, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
     if (outer?.kind === 'bomber' || outer?.kind === 'coat' && outer.rib != null) armBox(sd, fore, wrist - 0.024 * H - up, wrist - up, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
     // the hand: a block palm, the fingers curled forward as a block below it, a thumb block at the front
+    if (hands) { // (Chad: the sculpted hand, a size up for these sleeves, on a wrist that comes out of the cuff or down from the bare block arm)
+      const bare = sleeve !== 'long', v0 = M.verts; if (!bare) tuck.push([v0, sd, gems ? 0.68 : 0.84]); chadHand(M, { H, a, armX: y.armX, pivY: y.pivY, upper: y.upper, fore: y.fore }, sd, lod, { from: bare ? y.upper - 0.004 : y.upper + y.fore * 0.5, grow: HAND_GROW, round: !/high_tide_coat|black_crown_bomber/.test((L as { pieces?: { top?: string } }).pieces?.top ?? ''), skin, glove: L.gloves, trim: L.gloves == null ? undefined : (L as { pieces?: { gloves?: string } }).pieces?.gloves === 'santa_ana_gloves' ? 'santa' : 'race', block: bare ? { a: armW * 0.465, b: armD * 0.465 } : undefined, watch: gems, hands }); hand0.push([v0, M.verts]);
+      return;
+    }
     const glove = L.gloves ?? skin;
     armBox(sd, hand, wrist - 0.004, wrist + y.hand * 0.56, armW * 0.84, armD * 0.95, glove, 'major', { r: armW * 0.18 });
     armBox(sd, fing, wrist + y.hand * 0.5, wrist + y.hand, armW * 0.8, armD * 0.8, glove, 'minor', { r: armW * 0.2, dz: armD * 0.08 });
@@ -604,5 +615,10 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     });
   }
   details(M,L,y,lod,a,bag);
+  for (const [, sd, f] of tuck) {
+    const el = y.upper, sn = Math.sin(a) * sd, cs = -Math.cos(a), hold = sd === 1 ? [B.foreL, B.handL] : [B.foreR, B.handR];
+    for (let v = 0; v < M.verts; v++) { if (!hold.includes(M.bone[v]) || hand0.some(([p, q]) => v >= p && v < q)) continue; const t = (M.pos[v * 3] - sd * y.armX) * sn + (M.pos[v * 3 + 1] - y.pivY) * cs, d = t > el ? (t - el) * (f - 1) : 0; M.pos[v * 3] += sn * d; M.pos[v * 3 + 1] += cs * d; M.bone[v] = hold[0]; }
+  }
+  for (const [p, q] of hand0) for (let v = p; v < q; v++) M.cloth[v * 2] = 0;
   return M;
 }

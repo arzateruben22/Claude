@@ -16,9 +16,11 @@ import { fitted } from '../../ultra/wardrobe/fit';
 import { signature } from '../../ultra/wardrobe/signature';
 import { clothClock, clothMaterial } from '../../ultra/wardrobe/cloth';
 import { capeOf } from '../../ultra/wardrobe/tide';
-import { layout, blockyRig, buildFigure, eyePoint, Uniform } from './figure';
+import { layout, blockyRig, buildFigure, eyePoint, inSuit, HAND_GROW, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
+import { sittingSkirt } from './shape';
+import { handed, handsOnThighs, HandRig } from './figure-hands';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -45,21 +47,26 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const cloth = L.pieces ? clothClock(/black_crown|muse_(ivory|wrap|ruby)|onyx_trousers|black_ivory|high_tide/.test(Object.values(L.pieces).join()), capeOf(y, L.pieces.top)) : null;
   const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
+  // (Chad himself has sculpted hands, with bones of their own: figure-hands.ts)
+  const hands = L.sculpt ? new HandRig('chad', sk.bones, rig.joints, rig.armAngle, sk.bones.length, inSuit(L) ? 1 : HAND_GROW) : null;
+  if (hands) sk.skeleton = new THREE.Skeleton([...sk.bones, ...hands.bones]);
+  // (seated: what his trousers carry on the thigh, that his hands lie on: pads, pouches)
+  const lap = Object.values(L.pieces ?? {}).join();
   const group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`;
   group.add(sk.root);
   group.userData.blocky = id;
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) };
-  const anim = new Animator(rig, o.body, o.seed);
+  const anim = new Animator(rig, o.body, o.seed); anim.hinge = L.id === 'chad';
   const lods: (THREE.Group | null)[] = [null, null, null];
   const faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[] } | null)[] = [null, null, null];
-  const mats: THREE.Material[] = [];
+  const mats: THREE.Material[] = [], skirts: (((sat: number) => void) | undefined)[] = [];
   let lod = -1, row = 0;
   const eye = eyePoint(L, y), headJ = rig.joints[B.head];
 
   const buildLod = (n: 0 | 1 | 2) => {
     const t1 = performance.now();
-    const mb = buildFigure(L, y, n, uni, preview);
+    const mb = buildFigure(L, y, n, uni, preview, hands?.first ?? null);
     const effect = effects[n] = signature(mb,L,y,preview,n);
     if (effect) group.userData.signature = effect.effect;
     const g = mb.build();
@@ -68,6 +75,8 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     mat.name = 'blocky';
     if (L.fill) mat.emissive.setHex(L.fill);
     if (cloth && g.attributes.aCloth) clothMaterial(mat, cloth.u);
+    if (hands) handed(mat);
+    if (hands && inSuit(L) && !uni) skirts[n] = sittingSkirt(g, y.H);
     mats.push(mat);
     const m = new THREE.SkinnedMesh(g, mat);
     m.name = 'lod' + n;
@@ -129,6 +138,9 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     update(dt) {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
+      if (hands && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + (/santa/.test(lap) ? 0.15 : 0.055), out: 0.045, dip: inSuit(L) ? 0.64 : /santa/.test(lap) ? 0.05 : /graphite/.test(lap) ? 0.06 : /prism/.test(lap) ? 0.04 : 0.2 });
+      hands?.pose('L', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.pose('R', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.update(dt);
+      skirts[lod]?.(anim.seated);
       face(dt);
       cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated, anim.seated);
     },

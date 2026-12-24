@@ -40,7 +40,7 @@ Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's
 **Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
 Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
 Realistic hands are for Chad and Luna only.
-**Waiting on the owner:** Luna and Chad's hands ("Thumbs still need to be better"; being rebuilt from the hands of 2026-12-01, new pictures about 3:30 to 4:30 PM PT); whether Autopilot's points count toward the best score
+**Waiting on the owner:** whether Autopilot's points count toward the best score
 (they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
 **In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
 (`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
@@ -68,15 +68,11 @@ Separate and older: ultra-storeflow and ultra-preview need a `.glb` loader in th
 
 ## Prize cases at fixed odds, no guarantee: built and tested, ready to merge · December 23, 2026 · `claude/cases-fixed-odds-2026-12-23`
 
-What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not live. Left: joining Luna and the Halo, a real iPhone.
-**Joining Luna** (`claude/luna-2026-12-22`) conflicts in rules.ts and its server copy (run `npm run store:sync` after), Rewards.tsx, rooftop-key, tempesta-cases, PROJECT_OC_MONETIZATION.md
-and the log. Keep this branch's rule and Luna's additions: `TEMPESTA` has no `by`, `GUARANTEE` is gone (`ODDS`, `OLD_RULE`), `keyQuote` has no `in`. Git joins these without a conflict, but
-they then say something untrue, so correct them by hand: LunaGate.tsx ("the full odds and guarantees", "it is the guaranteed Tempesta": true only of an old case), the comments on `LUNA` and `chance` in
-rules.ts, and luna-cases.mjs / luna-markup.mjs, which use an old case with counter 3 (give new cases `odds: ODDS`).
-**And one that players read:** Luna's own page in Rewards.tsx (`data-luna-chance`, about line 356 once joined) says "The Epic guarantee covers the tier, never her alone." Take that sentence out: there is no Epic guarantee.
-`tests/tempesta-cases.mjs` now fails on any line in `src/ultra/*.tsx` that names a guarantee except "no guarantee", and `tests/cases-odds-shoot.mjs` reads every case item's page, hers and the Halo's as soon as
-they are in `POOL`; both use `tests/cases-wording.mjs`. In PROJECT_OC_MONETIZATION.md keep this branch's side of the rule and drop Luna's guarantee figures (24.75 to 19.8 %, 22.5 to 18 %).
-Her character on a case makes it "one car and one character": correct `caseTerms` in Rewards.tsx too.
+What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not live. Left: joining the Halo, a real iPhone.
+**Luna is joined with it** on `claude/luna-2026-12-22` (test mode, not pushed, not live). This branch's rule holds with her in it: Epic 9 % over five, 1.8 % each, no guarantee; `caseTerms` names
+her beside the Tempesta; her page and card pass `tests/cases-wording.mjs` (now also in luna-markup and luna-menu). A case issued before keeps its own items and rules. Ship the game and the server together.
+**Luna is ready to go in** (4 AM PT, December 24, 2026). The approved hands are finished (hollow, nails, Chad's cuff, hem and shoes, Luna's bare arm): `control/onfoot/hands-2026-12-23/final-sheet.jpg`. Every result: top of
+`PROJECT_OC_PROGRESS.md`. Nothing fails that `claude/v111-join` alone does not also fail. Left: a real iPhone, and the owner's go.
 **The Halo** (`claude/halo-2026-12-23`) does not conflict in the case files yet; when it enters the pool, its Epic share comes from the same table.
 
 ## The ad after every 5th run: built and tested, needs a review and a merge · December 23, 2026 · `claude/ads-fifth-run-2026-12-23`
@@ -340,8 +336,8 @@ Order from the owner today: everything as soon as possible; The Schefller's outs
 | Ultra freeze fix (v96.1) | `claude/ultra-freeze-2026-12-21` | `owner-refs/bugs/2026-12-21-ultra-freeze/` | In review, then repair and release |
 | Stadium, R sign, outside | `claude/schefller-2026-12-21` | `owner-refs/images/schefller-target-2026-12-22/` | ChatGPT is building it (the owner pasted the prompt, ~9:15 AM PT): `codex-prompts/stadium-sign-2026-12-22.md`, branch `codex/stadium-sign-2026-12-22` |
 | The Schefller inside and roof | `claude/schefller-inside-2026-12-22` | `owner-refs/briefs/schefller-interior-rooftop-2026-12-21.md` | Being built |
-| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Ready to go in (v98 at ab0f1cf3 is merged in). Results and the known failures: PROGRESS, 2026-12-22. Left: the garage's neon plaza, the Collection tab, sharper garage pictures, `@capacitor/screen-orientation@8.0.3` in the iPhone app, a try on a real phone |
-| Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Being built; pictures to the owner before merging |
+| Neon HUD and menus | `claude/neon-ui-2026-12-22` | `owner-refs/briefs/menu-system-2026-12-21.md` | Live since v99 |
+| Luna | `claude/luna-2026-12-22` | `owner-refs/briefs/luna-2026-12-22.md` | Built, repaired once, joined with v101 (2026-12-22, 11:45 PM PT); tested, ready to go in once the owner says yes to the pictures; results at the top of PROGRESS. Pictures in `control/onfoot/luna-2026-12-22/` |
 | Chad take 4, then Kate | `claude/chad-hair-2026-12-21` | `owner-refs/images/chad-look-2026-12-21/` | Chad in final checks; Kate next |
 | Cops and Robbers, first person | `claude/cops-robbers-2026-12-21` | `owner-refs/briefs/cops-robbers-pov-2026-12-21.md` | Finished, reviewed, repaired (2026-12-22 ~12 PM PT): ready to merge. Results in PROGRESS; `anaheim-park` timing and two `ultra-loss` cases fail without it too |
 | Hotter Pursuit; its drops | `claude/pursuit-crazier-2026-12-21`; `claude/pursuit-drops-2026-12-21` | `owner-refs/DECISIONS.md` | In tests |

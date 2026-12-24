@@ -1,0 +1,5 @@
+// node tools/figure-hands/closed.mjs: writes src/onfoot/blocky/hand-closed.ts from closed.ts
+import { build } from 'esbuild'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { writeFileSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os';
+const here = path.dirname(fileURLToPath(import.meta.url)), file = path.resolve(here, '../../src/onfoot/blocky/hand-closed.ts'), out = path.join(mkdtempSync(path.join(tmpdir(), 'closed-')), 'closed.cjs');
+await build({ entryPoints: [path.join(here, 'closed.ts')], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'error', loader: { '.webp': 'dataurl', '.png': 'dataurl', '.glb': 'dataurl' }, define: { 'import.meta.env': '{}' }, plugins: [{ name: 'own', setup(b) { b.onLoad({ filter: /hand-closed\.ts$/ }, () => ({ contents: 'export const CLOSED = { luna: {}, chad: {} };', loader: 'ts' })); } }] });
+writeFileSync(file, execFileSync('node', [out], { encoding: 'utf8' }));

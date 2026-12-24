@@ -47,7 +47,7 @@ import { isPackId } from '../onfoot/cast';
 import { carById, figures, garageCars, blurbFor, PAINTS, paintForEdition, cosmeticId, WHEELS, wheelFor } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
 import { HypercarProgress, CarGate, ProgressStrip, RunProgressLine, VenueMembership, TempestaGate, tempestaLine } from './progress';
-import { TEMPESTA } from '../ultra/rules';
+import { LUNA, TEMPESTA } from '../ultra/rules';
 import { rememberReward } from '../ultra/returnRoute';
 import { GLACIER_SILVER, FOUNDER_ICE, FOUNDER_LIMIT, founderSerial, plaqueNumber } from '../game/founder';
 import { FounderCrest } from './FounderCrest';
@@ -386,17 +386,21 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const startPart = useRef<StartPart | null>(null), startY = useRef(0), backTo = useRef('');
   const leaveExits = () => { backTo.current = exitRoad ?? ''; scrollTo.current = startY.current; setExitRoad(null); };
   const [wardrobeFrom, setWardrobeFrom] = useState<{panel:Panel; item:Outfit} | null>(null);
+  // Rewards' "See her in the Character menu" (Luna): the picker opens on her, and closing it goes back to Rewards
+  const [castFrom, setCastFrom] = useState<Panel>(null);
   useEffect(() => watchUltraPreview(item => {
+    if (LUNA.on && item === LUNA.item) { setCastFrom(panelNow.current); setPanel('cast'); return; }
     if (!isOutfit(item)) return;
     setWardrobeFrom({panel:panelNow.current, item});
     setPanel('cast');
   }),[setPanel]);
-  useEffect(() => { if (panel !== 'cast') setWardrobeFrom(null); },[panel]);
+  useEffect(() => { if (panel !== 'cast') { setWardrobeFrom(null); setCastFrom(null); } },[panel]);
   // A preview is a detour. Equip, Cancel, Back and Escape all restore the
   // same Rewards tab, item and scroll position if it supplied the outfit.
   const wardrobeRoute = panel === 'cast' ? wardrobeFrom : null;
   const closeSheet = () => {
     if (panelNow.current === 'map') setMapHome(undefined);
+    if (panel === 'cast' && castFrom) { setPanel(returnToRewards() ? 'store' : castFrom, true); return; }
     if (wardrobeRoute) setPanel(returnToRewards() ? 'store' : wardrobeRoute.panel, true);
     else setPanel(trailNow.current[trailNow.current.length - 1]?.page ?? null, true);
   };
@@ -815,8 +819,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         game.current?.setErrand(j.kind === 'errand' ? j : null);   // an errand rides on the next Free Drive
         setPanel(null);
       }} /> } : null;
-      case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} onClose={closeSheet} />
-        {screen === 'menu' && !wardrobeFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} />}</> };
+      case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
+        {screen === 'menu' && !wardrobeFrom && !castFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} />}</> };
       case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => setPanel('settings')} /> };
       case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} settings={settings} update={update} ui={slots} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /></> } : null;

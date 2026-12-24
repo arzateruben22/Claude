@@ -85,6 +85,8 @@ export class MeshBuild {
   faceVerts: number[] = []; faceUV: number[] = [];
   /** the vertices that follow two bones (long hair, from the head to the body): vertex, second bone, its share */
   mix: [number, number, number][] = [];
+  /** the vertices that follow up to four bones (a sculpted hand's fingers): vertex, its bones and their shares */
+  joints: [number, [number, number][]][] = [];
   /** what each vertex is made of and how freely it moves (ultra/wardrobe/cloth.ts): only on a figure that wears an outfit */
   cloth: number[] = [];
   /** the vertices from `from` on are of this fabric; `sway` 0..1, one number or by place */
@@ -306,6 +308,7 @@ export class MeshBuild {
     const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
     for (let v = 0; v < n; v++) { si[v * 4] = this.bone[v]; sw[v * 4] = 1; }
     for (const [v, b, w] of this.mix) { si[v * 4 + 1] = b; sw[v * 4] = 1 - w; sw[v * 4 + 1] = w; }
+    for (const [v, L] of this.joints) { let t = 0; for (const e of L) t += e[1]; for (let k = 0; k < 4; k++) { si[v * 4 + k] = L[k]?.[0] ?? 0; sw[v * 4 + k] = L[k] ? L[k][1] / t : 0; } }
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
