@@ -55,7 +55,7 @@ import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
 import { ANAHEIM_EXITS, cityExit, District, Start as StreetStart } from './anaheim/District';
 import { CarPhysics, SPEC } from './vehicle/Physics';
-import { PlayerCar } from './vehicle/PlayerCar';
+import { PlayerCar, type CarConfig } from './vehicle/PlayerCar';
 import { HyperAbility, planHop, HOP, TANK, HopVehicle, hopCostFor, hopNeedAt } from './vehicle/HyperAbility';
 import { ThrustJets } from './vehicle/ThrustJets';
 import { FounderFire } from './vehicle/FounderFire';
@@ -1783,6 +1783,7 @@ export class Game {
   }
   private async warmJob(text: string | null, from: number, to: number, views: CamMode[]) {
     if (this.ctxLost || !this.net || !this.roads) return;
+    if (!this.attract) this.car.armsReady();
     const world = this.roads, composer = this.composer;
     const r = this.renderer, gl = r.getContext(), stale = () => this.ctxLost || gl.isContextLost() || world !== this.roads || composer !== this.composer;
     const t0 = performance.now(), p0 = r.info.programs?.length ?? 0;
@@ -2219,6 +2220,7 @@ export class Game {
       await this.graphicsBack();
       if (run !== this.starts) return;
     }
+    this.car.armsReady();                                          // (nothing left to cut, but for a driver changed while this ran)
     this.starting = false;
     // (a lost context's card still up: the drive waits, paused, under it; its Resume starts it)
     const wait = this.gfx !== 'ok';
@@ -2466,8 +2468,9 @@ export class Game {
     if (this.paused === on) return;
     if (on && this.measuring) this.deviceRun?.stop('Paused');
     if (on) this.endIntro('pause');                              // a pause (or a hidden tab) ends the intro: control, then the pause
-    if (!on) this.photoMode(false);
+    if (!on) { this.photoMode(false); this.car.armsReady(); }
     this.paused = on; this.testHold = false;
+    if (on && this.armsDue) this.configureCar();
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
     if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); }
     this.publish();
@@ -2513,7 +2516,7 @@ export class Game {
     // the player touched time or weather: from now on the menu shows their choice, not the car's atmosphere (the
     // settings themselves never take the car's atmosphere; it lives only in the environment)
     if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); if (!q && !st) this.otherSky(); }
-    if (who) this.applyDriver();
+    if (who) this.applyDriver();             // (a pick: only the menu and Settings offer one, and Settings pauses the drive)
     else if (repaint) this.configureCar();   // the garage's Paint and Wheels tabs: the car changes live
     // the pack's TEST switch: its car comes into the garage or leaves it (on the menu the car you drive follows at once)
     const garage = pack && this.syncStoreCars();
@@ -3206,7 +3209,12 @@ export class Game {
   private readonly offBodywork=watchBodywork(()=>{
     this.configureCar();
   });
-  private configureCar(mode: string = this.mode) {
+  // A person's arms take up to half a second to build on a phone, so never while they drive (2026-12-24): what comes in from outside during a
+  // drive (an outfit changed in another tab, a sign-in, a purchase or a refund that takes a character, sleeves or a plaque's number with it)
+  // waits, whole, for the next pause, start or menu. `picked`: the player's own pick, made there.
+  private armsDue = false;
+  private get driven() { return !this.attract && !this.paused && !this.over && !this.starting && !this.warming && !this.swaps && !this.still && !this.ctxLost && !!this.roads; }
+  private configureCar(mode: string = this.mode, picked = false) {
     const s = this.settings, c = carById(this.driving), d = DRIVERS.find((x) => x.id === s.driver) ?? DRIVERS[0];
     const store = equippedPaint(c.id);                          // a paint from the store (src/store), if you put one on
     const desktop = !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
@@ -3216,17 +3224,20 @@ export class Game {
     const { look, presentation } = characterLook(d.id, character ?? '', s.presentation, s.skin);
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
-    this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
-    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
-    this.car.planDoor(carDoorKind(c.id,this.profile.p.vehicles.includes(c.id)));
-    const arms = this.car.armMeshes[0];
-    this.car.configure({
+    const cfg: CarConfig = {
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
       wardrobe: BLOCKY_HANDS ? this.wardrobe.read(character) : undefined,
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
       serial: c.founder && this.hypercarEdition === 'founder' ? founderSerial() : null,   // (a number that arrives after the car was built, a sign-in say, builds its plaques and emblem again)
-    });
+    };
+    if (!picked && this.driven && this.car.buildsArms(cfg)) { this.armsDue = true; return; }
+    this.armsDue = false;
+    this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
+    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
+    this.car.planDoor(carDoorKind(c.id,this.profile.p.vehicles.includes(c.id)));
+    const arms = this.car.armMeshes[0];
+    this.car.configure(cfg);
     this.style?.restyle(this.car.root);
     if (this.car.armMeshes[0] !== arms) this.armsAhead();
     this.underStale = true;
@@ -3237,6 +3248,8 @@ export class Game {
   // not, are asked for there and not by the first frame after Resume. (The menu and a drive's start prepare everything themselves)
   private armsAhead() {
     if (this.attract || this.over || this.ctxLost || !this.roads || this.warming) return;
+    this.car.armsReady();
+    if (!this.composer && !this.style) return;                   // (another graphics mode on its way: its own warm-up makes them)
     const lit = this.car.beams[0]?.visible ?? false, target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
     try { for (const on of this.env.lampsMayChange(90) ? [!lit, lit] : [lit]) this.withLamps(on, () => this.programs.these(this.car.armMeshes, this.camera, this.scene, target)); } catch (e) { console.warn('arms ahead', e); }
   }
@@ -3256,7 +3269,7 @@ export class Game {
   holdItem(id: AbilityId | null) { this.held = id; }
   // who's driving: their look in the cockpit (the archetype and the character carry no ability)
   private applyDriver() {
-    this.configureCar();
+    this.configureCar(this.mode, true);
   }
   useAbility() {
     return !this.paused && this.tryAbility();
@@ -3607,7 +3620,7 @@ export class Game {
     this.env.setQuality(q.shadows, far);
     if (this.traffic) { this.traffic.drawReach = far; this.traffic.setHero(q.post && !(retroOn(this.settings) && !this.benchQ)); }
     if (rebuild && this.net) {
-      this.configureCar();                 // the car's own quality tier may have changed
+      this.configureCar(this.mode, true);  // the car's own quality tier may have changed (under the held still: no frame is driven meanwhile)
       this.buildWorld();
       const p = this.phys;
       if (reclip) this.previewRoads(crossing,Infinity);
@@ -4129,6 +4142,7 @@ export class Game {
   // (the Ultra leap) the film sky's clouds went with the context. They are made again a few slices at a time before the
   // first frame shows, as behind the loading screen: at one slice a drawn frame the sky came back bare and filled in.
   private async skyBack() {
+    if (!this.attract) this.car.armsReady();
     if (this.attract) this.underStale = true;                              // (what the menu makes ahead went too)
     else if (!this.driveParked && this.roads) try { this.near(); this.wholeScene(); this.ahead(); } catch (e) { console.warn('context restore, the programs', e); }
     if (!this.preset().post || this.style || this.driveParked) return;     // (parked for a walk: the way back does it)

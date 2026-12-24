@@ -120,7 +120,10 @@ function nailsIn(own: string, P: Float32Array, n: number, sk: number) {
 /** the finished hand's skin (P, N) on bones A, as person `id`'s on bones B; `ra`, `rb` the rim as each of them holds it */
 /** how deep the palm may lie in a rim (mm): not at all under its heel on the Rovente's grip, whose section thins there faster than our measure of it */
 const HEEL: Partial<Record<RimKind, number>> = { scarlatta: 0.45 };
+/** (tests/hands-cover.mjs) how many hands and places have been cut since the page opened */
+export const CUTS = { n: 0 };
 function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P: Float32Array, N: Float32Array, ra?: Rim, rb?: Rim, heel = -0.2) {
+  CUTS.n++;
   const from = HANDS[id].from!, soft = HANDS[id].soft ?? 0, n = G.n, sk = G.skin, C = carry(fleshOf(from, id, A, B), own, P, N, n, sk), Q = C.P, S = new Float32Array(n * 3), cnt = new Uint16Array(n);
   // how far each point has gone, evened over the skin, so nothing shows where one bone's flesh hands over to the next
   const D = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) D[i] = Q[i] - P[i];
@@ -197,7 +200,8 @@ export function castMovingHand(id: CastHandsId): CastPoints & { places: Record<s
   const out = { ...G, places, get palm() { return (made.values().next().value ?? at('shared')).palm; }, get pos() { return at('relaxed').P; } } as CastPoints & { places: Record<string, Float32Array> }; moveCache.clear(); moveCache.set(id, out); return out;
 }
 
-/** the places a drive will ask for, one every quarter second from now; returns how to call it off */
+/** the places a drive will ask for, one every quarter second from now (the menu's quiet moments; what is left when a drive starts or goes on is
+ *  cut first, behind its cover: arms.ts `ready`); returns how to call it off */
 export function ahead(id: CastHandsId, rim: RimKind): () => void {
   const todo = ['shared', rim, 'relaxed', 'relaxed-half', 'loose', 'open', 'open-half']; let timer: ReturnType<typeof setTimeout> | undefined;
   const next = () => { const k = todo.shift(); if (!k || !moveCache.has(id)) return; void castMovingHand(id).places[k]; again(); }, again = () => { timer = setTimeout(next, 250); (timer as { unref?: () => void }).unref?.(); };

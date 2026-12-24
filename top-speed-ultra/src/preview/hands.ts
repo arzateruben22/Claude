@@ -68,6 +68,8 @@ export interface DriverArms {
   /** blend a hand off the wheel (0.3 s) and back; immediate skips the blend (test pages) */
   setPose(pose: HandPose, immediate?: boolean): void;
   setTone(hex: number): void;
+  /** cut every place the hands can go in a drive now, not at the first wave (nothing to do the second time) */
+  ready?(): void;
   /** something worn on the right hand: it follows the hand, square to it in the 'splash' pose; returns how far the hand is
    *  into that pose now (0..1) */
   wear?(o: THREE.Object3D | null): void;
