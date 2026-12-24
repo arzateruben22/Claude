@@ -146,3 +146,66 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
     M.facet(bone, k1, mid, steel, 0.16, gleam);
   }
 }
+
+// ------------------------------------------------------------------------------------------------ everybody else's plain ones
+// (owner, 2026-12-23: Chad's diamond watch is his alone; everyone keeps the watch, band or bangle they wore on their blocky wrist.) They
+// close round the sculpted wrist (shape.ts wristHand): neither sunk in it nor standing off it
+/** where on an arm: a place `t` down it, `n` out of the hand's back, `z` toward the thumb; its section there; the middle of what is worn; one size for all; `metal` the paint that takes the light as gold does (figure-hands.ts PAINT) */
+export interface Seat { P(t: number, n: number, z: number): V3; sec(t: number): { a: number; b: number; p: number }; up: number; k: number; lod: 0 | 1 | 2; bone: number; metal: number }
+const TAU = Math.PI * 2, pow = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
+/** round the wrist at a turn from its back, `off` its skin: a stiff thing lies on the widest place under it (`wide` either way along the arm) */
+function round(s: Seat, wide: number) {
+  const w = [-1, 0, 1].map((d) => s.sec(s.up + d * wide)), a = Math.max(...w.map((x) => x.a)), b = Math.max(...w.map((x) => x.b)), e = 2 / Math.min(2.6, w[1].p);
+  return (q: number, t: number, off: number) => s.P(s.up + t, pow(Math.cos(q), e) * a + Math.cos(q) * off, pow(Math.sin(q), e) * b + Math.sin(q) * off);
+}
+/** a smooth skin over rows of points round the arm (each closed on itself), facing out of `mid` */
+function hoop(M: MeshBuild, s: Seat, rows: V3[][], mid: V3[], c: (i: number, j: number) => THREE.Color, rough: number, metal: boolean) {
+  const v0 = M.verts, n = rows[0].length - 1, d = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], x = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], dot = (p: V3, q: V3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  rows.forEach((r, i) => r.forEach((p, j) => { let m = x(d(rows[Math.min(rows.length - 1, i + 1)][j], rows[Math.max(0, i - 1)][j]), d(r[(j + 1) % n], r[(j + n - 1) % n])); const l = Math.hypot(...m) || 1, g = (dot(m, d(p, mid[i])) < 0 ? -1 : 1) / l; m = [m[0] * g, m[1] * g, m[2] * g]; const k = c(i, j); M.pos.push(...p); M.nrm.push(...m); M.col.push(k.r, k.g, k.b); if (metal) M.uv.push(s.metal + 0.5, 0.5); else M.uv.push(M.whiteUV[0], M.whiteUV[1]); M.lod.push(rough, 0); M.bone.push(s.bone); }));
+  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n; j++) { const a = v0 + i * (n + 1) + j, q = [a, a + n + 1, a + n + 2, a + 1], out = dot(x(d(rows[i + 1][j + 1], rows[i][j]), d(rows[i][j + 1], rows[i + 1][j])), d(rows[i][j], mid[i])) > 0; if (out) M.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]); else M.idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
+}
+const turns = (n: number) => Array.from({ length: n + 1 }, (_, j) => (j / n) * TAU);
+/** a band with a profile: how far along the arm and off the skin each of its rows is */
+function strap(M: MeshBuild, s: Seat, prof: [number, number][], n: number, c: (i: number, j: number) => THREE.Color, rough: number, metal: boolean) {
+  const wide = Math.max(...prof.map((p) => Math.abs(p[0]))), on = round(s, wide); hoop(M, s, prof.map(([t, h]) => turns(n).map((q) => on(q, t, h))), prof.map(() => s.P(s.up, 0, 0)), c, rough, metal);
+}
+/** a plain steel (or gold) watch: a bracelet of links, a round case, a pale dial with two hands and four marks */
+export function bandWatch(M: MeshBuild, s: Seat, band: number, face: number) {
+  const { k, lod } = s, steel = new THREE.Color(band), h = 0.0088 * k, th = 0.0026 * k, r = 0.0178 * k, mm = 0.001 * k;
+  if (lod === 2) { strap(M, s, [[-h, th], [h, th]], 8, () => steel, 0.3, true); return; }
+  if (lod === 1) strap(M, s, [[-h, -0.0004], [-h, th], [h, th], [h, -0.0004]], 14, (i, j) => steel.clone().multiplyScalar((i === 0 || i === 3 ? 0.5 : 1) * (j % 2 ? 0.82 : 1)), 0.3, true);
+  else {
+    // (each link three bars across, a dark line between it and the next)
+    const L = 26, on = round(s, h), v0 = M.verts, mid = s.P(s.up, 0, 0), rim: [number, number, number][] = [[-h, -h * 0.4, 0.86], [-h * 0.34, h * 0.34, 1.12], [h * 0.4, h, 0.86]];
+    strap(M, s, [[-h * 0.97, -0.0004], [-h * 0.97, th * 0.6], [h * 0.97, th * 0.6], [h * 0.97, -0.0004]], 52, () => steel.clone().multiplyScalar(0.16), 0.5, false);
+    const v1 = M.verts;
+    for (let i = 0; i < L; i++) for (const [t0, t1, g] of rim) { const f = g > 1 ? 0.5 : 0, q0 = ((i + f + 0.06) / L) * TAU, q1 = ((i + f + 0.94) / L) * TAU, top = steel.clone().multiplyScalar(g), side = steel.clone().multiplyScalar(0.5), H = g > 1 ? th : th * 0.88; M.facet(s.bone, [on(q0, t0, H), on(q1, t0, H), on(q1, t1, H), on(q0, t1, H)], mid, top, 0.22); if (g < 1) { const t = t0 < 0 ? t0 : t1; M.facet(s.bone, [on(q0, t, 0), on(q1, t, 0), on(q1, t, H), on(q0, t, H)], s.P(s.up, 0, 0), side, 0.3); } }
+    void v0; for (let v = v1; v < M.verts; v++) { M.uv[v * 2] = s.metal + 0.5; M.uv[v * 2 + 1] = 0.5; }
+  }
+  // the case, round about the dial's axis: up its side, over a turned bezel, down to the dial
+  const w = [-1, 0, 1].map((d) => s.sec(s.up + d * r * 0.6).a), top = Math.max(...w), base = top - 1.2 * mm, n = lod ? 14 : 32, at = (rad: number, hi: number, q: number) => s.P(s.up + Math.cos(q) * rad, base + hi, Math.sin(q) * rad), H = 6.6 * mm;
+  const prof: [number, number, number][] = lod ? [[r, 0, 0.6], [r, H * 0.8, 1], [r * 0.93, H, 1.15], [r * 0.82, H * 0.9, 0.5]] : [[r * 0.96, 0, 0.45], [r, H * 0.18, 0.85], [r, H * 0.74, 1], [r * 0.965, H * 0.86, 1.1], [r * 0.95, H, 1.2], [r * 0.85, H * 1.02, 1.1], [r * 0.82, H * 0.88, 0.35]];
+  const v2 = M.verts, core = s.P(s.up, base - r, 0); hoop(M, s, prof.map(([a, b]) => turns(n).map((q) => at(a, b, q))), prof.map((_, i) => (i > prof.length - 2 ? s.P(s.up, base + H * 3, 0) : s.P(s.up, base, 0))), (i) => steel.clone().multiplyScalar(prof[i][2]), 0.22, true); void v2;
+  const dial = new THREE.Color(face), ink = new THREE.Color(0x15171c), D = H * 0.9; M.facet(s.bone, turns(n).slice(0, n).map((q) => at(r * 0.825, D, q)), core, dial, 0.35);
+  if (lod) return;
+  /** (twelve is away from the thumb, as a watch on a left wrist reads to its wearer) */
+  const bar = (deg: number, r0: number, r1: number, wd: number, up: number) => { const q = (deg * Math.PI) / 180, x = Math.sin(q), y = Math.cos(q), pt = (a: number, b: number) => s.P(s.up + (x * a + y * b) * r, base + D + up * mm, -(y * a - x * b) * r); M.facet(s.bone, [pt(r0, -wd), pt(r1, -wd * 0.7), pt(r1, wd * 0.7), pt(r0, wd)], core, ink, 0.3); };
+  for (let i = 0; i < 12; i++) bar(i * 30, i % 3 ? 0.68 : 0.6, 0.76, i % 3 ? 0.013 : 0.026, 0.12);
+  bar(304, -0.1, 0.42, 0.036, 0.3); bar(60, -0.1, 0.64, 0.026, 0.45);
+}
+/** a thin fitness band: soft rubber, a small dark screen with its light on the back of the wrist (our own, no mark) */
+export function fitBand(M: MeshBuild, s: Seat, band: number, face: number) {
+  const { k, lod } = s, rubber = new THREE.Color(band), h = 0.0074 * k, th = 0.0022 * k, dim = rubber.clone().multiplyScalar(0.6);
+  if (lod === 2) { strap(M, s, [[-h, th], [h, th]], 8, (_i, j) => (j === 0 || j === 8 ? new THREE.Color(face) : rubber), 0.5, false); return; }
+  strap(M, s, lod ? [[-h, -0.0004], [-h, th], [h, th], [h, -0.0004]] : [[-h, -0.0004], [-h, th * 0.55], [-h * 0.8, th], [0, th * 1.08], [h * 0.8, th], [h, th * 0.55], [h, -0.0004]], lod ? 14 : 40, (i) => (i === 0 || i === (lod ? 3 : 6) ? dim : rubber), 0.55, false);
+  // (the screen follows the wrist's round: a dark glass a little proud of the band, its picture inside a black edge)
+  const m = lod ? 4 : 12, on = round(s, h), mid = s.P(s.up, 0, 0), glass = (Q: number, T: number, o0: number, c: THREE.Color, rough: number) => { const P = Array.from({ length: m + 1 }, (_, i) => { const q = (i / m - 0.5) * 2 * Q, e = Math.abs(i / m - 0.5) * 2, t = T * (e > 0.99 ? 0.72 : 1); return [on(q, -t, o0), on(q, t, o0)]; }); for (let i = 0; i < m; i++) M.facet(s.bone, [P[i][0], P[i + 1][0], P[i + 1][1], P[i][1]], mid, c, rough); return P; };
+  const black = new THREE.Color(0x0b0d12), o1 = th + 0.0014 * k, edge = glass(0.62, h * 1.06, o1, black, 0.12); glass(0.5, h * 0.78, o1 + 0.00035 * k, new THREE.Color(face).multiplyScalar(0.85), 0.2);
+  if (!lod) for (const e of [0, 1]) for (let i = 0; i < m; i++) { const a = edge[i][e], b = edge[i + 1][e], q = (v: number) => (v / m - 0.5) * 2 * 0.62, t = (e ? 1 : -1) * h * 1.0; M.facet(s.bone, [a, b, on(q(i + 1), t, 0), on(q(i), t, 0)], mid, black, 0.3); }
+}
+/** a plain round bangle, a hand's breadth of nothing looser than the wrist */
+export function bangle(M: MeshBuild, s: Seat, color: number) {
+  const { k, lod } = s, gold = new THREE.Color(color), r = 0.0026 * k, m = [10, 5, 2][lod];
+  if (lod === 2) { strap(M, s, [[-r * 1.4, r * 1.6], [r * 1.4, r * 1.6]], 8, () => gold, 0.3, true); return; }
+  strap(M, s, Array.from({ length: m + 1 }, (_, i): [number, number] => { const q = Math.PI * 0.5 + (0.5 - i / m) * TAU * 0.86; return [Math.cos(q) * r, r * 0.9 + Math.sin(q) * r]; }), lod ? 16 : 44, (i) => gold.clone().multiplyScalar(i === 0 || i === m ? 0.5 : 1), 0.25, true);
+}

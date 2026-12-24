@@ -1,9 +1,10 @@
-// How Luna's and Chad's fingers close: round a glass (each finger bent until it touches, the thumb brought to its other side), round a
+// How everyone's fingers close, each by their own bones: round a glass (each finger bent until it touches, the thumb brought to its other side), round a
 // cue and in a fist (the thumb laid over the middle finger). A search over their own bones, done here once so a phone never does it:
 //   node tools/figure-hands/closed.mjs    writes src/onfoot/blocky/hand-closed.ts   (again after real-hands.ts or the hand itself changes)
 import * as THREE from 'three';
 import { B } from '../../src/onfoot/people/body';
 import { HandRig, POSES, type HandPose } from '../../src/onfoot/blocky/figure-hands';
+import { ALL_HANDS } from '../../src/onfoot/blocky/real-hands';
 export function cup(rig: HandRig, r: number): HandPose {
     const s = rig.sides[0], h = rig.sk[s.hand].userData, C = (h.palmAt as THREE.Vector3).clone().addScaledVector(h.palmWay as THREE.Vector3, (h.palm as number) + r + 0.001), W = new THREE.Vector3(0, 0, 1), now = Array.from(s.now), p = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3();
     /** how far a digit's bones stand off the thing, over their own thickness: the least along each */
@@ -22,8 +23,8 @@ export function closed(rig: HandRig, name: 'stick' | 'fist'): HandPose {
     P.t = T; rig.lay(s, now); return P;
   }
 const out: Record<string, Record<string, HandPose>> = {};
-for (const id of ['luna', 'chad'] as const) {
+for (const id of ALL_HANDS.filter((i) => !i.startsWith('driver-'))) { // (the driver before a character is chosen walks as Jordy: lot57/driver.ts)
   const bones = Array.from({ length: 40 }, () => new THREE.Bone()), rig = new HandRig(id, bones, Array.from({ length: 40 }, () => [0, 0, 0] as [number, number, number]), id === 'luna' ? 0.3 : 0.31, 40); void B;
   out[id] = { cup: cup(rig, 0.039), stick: closed(rig, 'stick'), fist: closed(rig, 'fist') };
 }
-console.log(`// Made by tools/figure-hands/closed.mjs: how each of them closes a hand. Do not edit.\nimport type { HandPose } from './figure-hands';\nimport type { HandPoseName } from './grip';\nexport const CLOSED: Record<'luna' | 'chad', Partial<Record<HandPoseName, HandPose>>> = ${JSON.stringify(out)};`);
+console.log(`// Made by tools/figure-hands/closed.mjs: how each of them closes a hand. Do not edit.\nimport type { HandPose } from './figure-hands';\nimport type { HandPoseName } from './grip';\nimport type { HandsId } from './real-hands';\nexport const CLOSED: Partial<Record<HandsId, Partial<Record<HandPoseName, HandPose>>>> = ${JSON.stringify(out)};`);

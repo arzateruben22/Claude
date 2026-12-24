@@ -21,6 +21,7 @@ import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
 import { sittingSkirt } from './shape';
 import { handed, handsOnThighs, HandRig } from './figure-hands';
+import { hasRealHands } from './real-hands';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -47,8 +48,9 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const cloth = L.pieces ? clothClock(/black_crown|muse_(ivory|wrap|ruby)|onyx_trousers|black_ivory|high_tide/.test(Object.values(L.pieces).join()), capeOf(y, L.pieces.top)) : null;
   const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
-  // (Chad himself has sculpted hands, with bones of their own: figure-hands.ts)
-  const hands = L.sculpt ? new HandRig('chad', sk.bones, rig.joints, rig.armAngle, sk.bones.length, inSuit(L) ? 1 : HAND_GROW) : null;
+  // (whoever a player can be has the sculpted hands, with bones of their own: figure-hands.ts; a member of staff or of the crowd drawn
+  // from them keeps the block hands, as every guest does)
+  const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt && !inSuit(L) ? HAND_GROW : 1) : null;
   if (hands) sk.skeleton = new THREE.Skeleton([...sk.bones, ...hands.bones]);
   // (seated: what his trousers carry on the thigh, that his hands lie on: pads, pouches)
   const lap = Object.values(L.pieces ?? {}).join();
