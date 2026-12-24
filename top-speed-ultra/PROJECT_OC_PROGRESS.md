@@ -101,6 +101,17 @@ Owner, 2026-12-23: "No don't make a guaranteed deal or anything like that. Keep 
   now require the plain statement and refuse any such wording. Rooftop Key's "most cases" became its direct price. pursuit-gems' "soonest guaranteed" became a season at the real odds.
 - Not run: the rest of the full suite, a real iPhone, a deployed server.
 
+## 2026-12-23, 4:32 PM PT: a full-screen test ad after every 5th run, iPhone app only (branch claude/ads-fifth-run-2026-12-23, NOT live)
+
+The owner's "Yes" (DECISIONS, 2026-12-23 ~3:20 PM PT). Rules and design: `PROJECT_OC_ADS.md` section 1a. Pictures: `control/ui/ads-fifth-run-2026-12-23/`.
+- Test ads only: no ad network is connected and nothing leaves the phone. Cops & Robbers does not count: it ends on a small card over a live Free Drive.
+- After the review (2026-12-23 evening): a real purchase is now remembered the moment it is seen, not only when an ad is nearly due (buy, sign out, and the 5th run would have shown one, in a live build). The new consent check also found that an ad was not made ready right after the consent answer, only at the next results; fixed.
+- Passed: `tests/ads-fifth-run.mjs` 27/27; `tests/app-build.mjs --only=fifth` in four parts (count 8/8, due 7/7, consent 3/3, bought 6/6); `--only=ads` 22/22;
+  store:check; both typechecks; the web build's script is the same as before the change (`tests/web-build-diff.py`) and carries none of the ad code.
+- Failed first, then passed: "Drive again tapped" (the test's own click landed after the 1.5 s on a busy machine; the tap is now made inside the page).
+- Fixed on the way: the 1.5 s start once the results are drawn, and the ad's "Remove ads" link ignores a tap in its first second.
+- Not run: the full suite, a real iPhone, AdMob itself (the plugin is not installed).
+
 ## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
 
 Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.

@@ -21,7 +21,36 @@
 .ad-full .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .ad-full .btn[hidden] { display: none; }
 .ad-cont-note { margin: 0; padding: 8px 12px; border-left: 3px solid #e8a356; background: rgba(232, 163, 86, 0.12); color: var(--ink); }
-@media (prefers-reduced-motion: reduce) { .ad-ask, .ad-card-wrap, .ad-full { animation: none; transition: none; } }
+/* the test provider's full-screen ad, on the results screen after every 5th run: the menu's street and car, the menu's faces */
+.ad-inter { --st: max(12px, env(safe-area-inset-top, 0px), var(--vis-t, 0px)); --sb: max(16px, env(safe-area-inset-bottom, 0px), var(--vis-b, 0px));
+  --sl: max(20px, env(safe-area-inset-left, 0px), var(--vis-l, 0px)); --sr: max(20px, env(safe-area-inset-right, 0px), var(--vis-r, 0px));
+  position: fixed; inset: 0; z-index: 80; overflow: hidden; outline: 0; background: #030308; color: #fff; font: 400 15px/1.42 "Inter Variable", "Inter", system-ui, sans-serif; animation: ai-in 0.18s ease-out; }
+@keyframes ai-in { from { opacity: 0; } }
+.ad-inter :is(p, h2) { margin: 0; }
+.ai-art { position: absolute; inset: 0 0 34% 0; }
+.ai-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 3, 8, 0.72) 0%, transparent 24%), linear-gradient(0deg, #030308 0%, rgba(3, 3, 8, 0.5) 12%, transparent 30%); }
+.ai-street { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; }
+.ai-car { position: absolute; left: 50%; bottom: 9%; height: 44%; width: auto; max-width: 86%; object-fit: contain; transform: translateX(-50%); filter: drop-shadow(0 14px 12px rgba(0, 0, 0, 0.7)); }
+.ai-top { position: absolute; top: var(--st); left: var(--sl); right: var(--sr); display: flex; align-items: center; justify-content: space-between; }
+.ad-inter button { font: 600 15px/1 "Inter Variable", "Inter", system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+.ai-close { min-width: 112px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #0a0c17; color: #fff; box-shadow: inset 0 0 0 1.5px #2fe6ff; font-variant-numeric: tabular-nums; }
+.ai-close[aria-disabled="true"] { color: rgba(255, 255, 255, 0.78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); cursor: default; }
+.ad-inter button:focus-visible { outline: 3px solid #9fd8ff; outline-offset: 2px; }
+.ai-copy { position: absolute; left: var(--sl); right: var(--sr); bottom: var(--sb); display: grid; justify-items: start; gap: 8px; }
+.ai-by { color: #6feaff; font-size: 13px; font-weight: 600; }
+.ad-inter h2 { padding: 0; border: 0; color: #fff; font: 700 34px/1.08 "Chakra Petch", system-ui, sans-serif; text-transform: none; }
+.ai-line { font-size: 17px; }
+.ai-note { max-width: 46ch; color: rgba(255, 255, 255, 0.7); font-size: 13px; }
+.ai-store { min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; background: none; color: rgba(255, 255, 255, 0.78); text-decoration: underline; text-underline-offset: 3px; }
+.ad-inter .ai-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (orientation: landscape) {
+  .ai-art { inset: 0; }
+  .ai-art::after { background: linear-gradient(90deg, #030308 0%, rgba(3, 3, 8, 0.86) 34%, transparent 64%), linear-gradient(0deg, rgba(3, 3, 8, 0.7) 0%, transparent 30%); }
+  .ai-street { object-position: 50% 30%; }
+  .ai-car { left: 71%; bottom: 5%; height: 60%; max-width: 46%; }
+  .ai-copy { right: auto; width: min(42%, 460px); }
+}
+@media (prefers-reduced-motion: reduce) { .ad-ask, .ad-card-wrap, .ad-full, .ad-inter { animation: none; transition: none; } }
 /* (owner, 2026-12-15, the iPhone app: sideways the ask and the ad card are taller than the screen, so their heading was
    cut off; on a short screen they start at the top, inside the safe area, and the screen scrolls) */
 @media (max-height: 560px) {

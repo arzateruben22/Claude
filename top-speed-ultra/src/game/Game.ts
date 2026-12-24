@@ -1635,6 +1635,8 @@ export class Game {
         this.ev.toast('Chase continued · this run is off the leaderboard', 'info');
       },
       endBusted: () => { const r = adHooks.run; if (!r.hold || this.over) return; r.hold = false; this.audio.resume(); this.endRun('Busted'); },
+      resultsUp: () => (this.stage === 'over' && !this.paused ? this.starts : 0),
+      quiet: (on) => { if (on) this.audio.suspend(); else if (!this.paused) this.audio.resume(); },
     };
     this.drops.finds.flush();                                    // gems an earlier page found and could not write yet
     const warm = this.warmNeeded();
@@ -5470,6 +5472,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const f = this.drops.finds.run; if (f.gems || f.cash) result.found = { ...f };
       this.ev.over(result);
       this.endCard = true; this.publish();
+      if (IOS_APP) adHooks.results?.({ mode: this.mode, deviceRun: !!this.deviceRun, rewarded: adHooks.run.continued || adHooks.run.watched });
     }, 1200);
   }
 
