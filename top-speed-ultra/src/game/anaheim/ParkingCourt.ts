@@ -23,10 +23,11 @@ export function asphalt(b:Batch,x0:number,z0:number,x1:number,z1:number,y:number
   for (let j=0;j<=nz;j++) for (let i=0;i<=nx;i++) {
     const k=shade.length;
     corners.push(x0+(x1-x0)*i/nx,y,z0+(z1-z0)*j/nz);
-    shade.push(0.94+0.13*Math.sin(i*23+j*6)-0.13*Math.cos(j*1.9));
+    shade.push(1+0.05*Math.sin(i*23+j*6)-0.05*Math.cos(j*1.9));
     if (j<nz && i<nx) index.push(k,k+nx+1,k+nx+2,k,k+nx+2,k+1);
   }
-  b.patch(0x5c5c5c,index,corners,shade);
+  // (the street's own asphalt, which is the tone both views share at the step out of the car: CabinStep.STEP_GROUND)
+  b.patch(0x494c51,index,corners,shade);
 }
 
 export function pole(b:Batch,x:number,z:number,h:number,twin=true, northSouth=false) {
@@ -54,6 +55,10 @@ export function pole(b:Batch,x:number,z:number,h:number,twin=true, northSouth=fa
   }
 }
 
+/** how far in from the bumpers a parked car's nose and tail stand at height h: its lamps and its plate lie on these */
+export const carNose=(kind:LotCar['kind'],h:number)=>.06*(h-.19)/(TRAFFIC_SPECS[kind].hood-.25);
+export const carTail=(kind:LotCar['kind'],h:number)=>.05*(h-.19)/(TRAFFIC_SPECS[kind].deck-.25);
+
 // Parked silhouettes echo the on-foot sedans, coupes and tall SUVs. Several
 // rows can be seen side-on from the sidewalk, so keep the tyre profile.
 export function stall(b:Batch,x:number,z:number,face:number,y:number,car:LotCar|-1|-2) {
@@ -73,20 +78,24 @@ export function stall(b:Batch,x:number,z:number,face:number,y:number,car:LotCar|
   const {len,wid,roof,belt,wb,ws0,ws1,bl0,bl1}=TRAFFIC_SPECS[kind];
   const nose=len/2, w=wid/2;
   const ring=(hw:number,h:number,a:number,d:number)=>[...p(-hw,h,a),...p(-hw,h,d),...p(hw,h,d),...p(hw,h,a)];
-  b.quad(0x2c2a29,...ring(w+.14,.007,-nose-.08,nose+.08));
-  b.patch(paint,shell,[...ring(w,.19,-nose,nose),...ring(w-.04,belt,-nose+.08,nose-.08)],tones);
-
-  b.patch(0x345061,shell.slice(0,-6),[...ring(w-.08,belt,ws0,bl1),...ring(w-.23,roof,ws1,bl0)],
+  b.quad(0x1c1b1c,...ring(w+.14,.007,-nose-.08,nose+.08)); b.clear(4);
+  // (owner, 2026-12-23: the parked cars up close) not a box to the waist: the bonnet rises to the screen and the boot
+  // falls to the tail, for six faces more than the box (anaheim-lot-arrival.mjs keeps the lot's count)
+  const {hood,deck}=TRAFFIC_SPECS[kind], w1=w-.03, h0=hood-.06, h1=deck-.06, a=-nose+.06, d=nose-.05;
+  const rim=[...p(-w1,h0,a),...p(-w1,h1,d),...p(w1,h1,d),...p(w1,h0,a)];
+  b.patch(paint,shell.slice(0,-6),[...ring(w,.19,-nose,nose),...rim],tones); b.clear(8);
+  b.patch(paint,[0,4,7,0,7,3, 5,1,2,5,2,6, 0,1,5,0,5,4, 2,3,7,2,7,6],[...rim,...ring(w1-.03,belt,ws0,bl1)],[.94,.9,.9,.94,1.06,1.06,1.06,1.06]); b.clear(8);
+  b.patch(0x2a3f4c,shell.slice(0,-6),[...ring(w-.08,belt,ws0,bl1),...ring(w-.23,roof,ws1,bl0)],
     [.24,.24,.24,.24,1.4,1.4,1.4,1.4]);
   b.quad(paint,...ring(w-.23,roof,ws1,bl0));
   for(const side of [-1,1]) {
     const u=side*w;
     for(const v of [-wb/2,wb/2]) {
       const edge=(a:number,h:number)=>p(u+side*.02,h,v+a);
-      b.patch(0x1e2023,[0,1,2,0,2,3,0,3,4,0,4,5],
-        [...edge(-.33,.32),...edge(-.18,.02),...edge(.18,.02),...edge(.33,.32),...edge(.18,.61),...edge(-.18,.61)]);
+      b.patch(0x141517,[0,1,2,0,2,3,0,3,4,0,4,5],
+        [...edge(-.33,.32),...edge(-.18,.02),...edge(.18,.02),...edge(.33,.32),...edge(.18,.61),...edge(-.18,.61)]); b.clear(6);
     }
-    b.quad(0x9f302b,...p(u*.5,belt-.21,nose-.05),...p(u*.94,belt-.21,nose-.05),
-      ...p(u*.94,belt-.05,nose-.06),...p(u*.5,belt-.05,nose-.06));
+    const tail=(k:number,h:number)=>p(u*k,h,nose-carTail(kind,h)+.01);
+    b.quad(0x9f302b,...tail(.5,deck-.25),...tail(.92,deck-.25),...tail(.92,deck-.11),...tail(.5,deck-.11));
   }
 }

@@ -1,3 +1,4 @@
+import { courtNear, padRoom } from './LotSurface';
 import { ROOMS_GLSL } from './Rooms';
 import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
 import { STEP_U } from '../CabinStep';
@@ -52,6 +53,7 @@ export const SOFT = 2048;
  *  side as paint in the sun (The Schefller's corner sign, read from both ways along the street); after dark a tube
  *  at that strength (1 a letter, about 0.3 the board behind it, so the letters stand off it). */
 export const INSIDE = 8192;
+const ROOM = { room: 0, nx: 0, nz: 0 };
 export class Batch {
   fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
   private pos: number[] = [];
@@ -227,6 +229,8 @@ export class Batch {
     this.light.fill(base,last-4,last-2);
     this.light.fill(top,last-2);
   }
+  // The lamps' bake lights every corner near the ground, a wall's foot and a car's sill with it. These last `n` stand clear.
+  clear(n:number) { for (let i=this.light.length-n;i<this.light.length;i++) if (!this.light[i]) this.light[i]=1; }
   // Sample the same palette on either side of a tile seam. The incidental
   // clear ground between mapped lawns, driveways and lots has a warmer, drier
   // cast by the ballpark. The material interpolates these colours for free.
@@ -312,7 +316,9 @@ export class Batch {
     return n;
   }
   // A venue aisle's last strip stays dry at night: its lane coordinate + 16 (the shader's fract() is unchanged).
-  private dry() {
+  // (Under a lot's own asphalt it carries no lanes: the venues' plain dry ground.)
+  private dry(y=0) {
+    if (y) { for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]=-1; return; }
     for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]+=16*1024;
   }
   // The bevel shares the lighter shoulder tone with the freeway, even when
@@ -431,11 +437,13 @@ export class Batch {
       if (isVenueRoad(road.label)) {
         // The lot emitter owns the parking rows, right up to the aisle.
         // Only the Dupont mouth needs a wider apron for turning cars.
-        const edge=road.halfWidth(a);
-        this.strip(p,a,b,-edge,0,0,0x494c51);
-        this.dry();
-        this.strip(p,a,b,0,edge,0,0x494c51);
-        this.dry();
+        // (owner, 2026-12-23: the lots) on the lot's own asphalt the aisle's strip lies under it: laid over it, it was a
+        // darker plank with a square end across the painted bays, and it hid the light on the ground
+        const edge=road.halfWidth(a), pad=courtNear(m.x,m.z), y=pad && [p.at(a,-edge),p.at(a,edge),p.at(b,-edge),p.at(b,edge)].every(q=>padRoom(pad,q.x,q.z,ROOM).room>0) ? -0.07 : 0;
+        this.strip(p,a,b,-edge,0,y,0x494c51);
+        this.dry(y);
+        this.strip(p,a,b,0,edge,y,0x494c51);
+        this.dry(y);
         continue;
       }
       // Give the lamp pools a centre sample and keep the normal road surface

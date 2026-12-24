@@ -33,6 +33,26 @@ line with no room left waits until the notice has gone, and no line is pushed do
 (1st and 3rd person, 393x731, Retro Low): all passed, typecheck clean. Picture `control/ui/vv-messages-2026-12-23/before-after.jpg`. Not run yet: `tests/chat-glass.mjs`,
 `tests/chad-fans.mjs` and the release queue (they run with v111).
 
+## 2026-12-23, 6:00 PM PT: both parking lots in neon (branch `claude/lot-neon-2026-12-23`, NOT live)
+
+The owner: "keep rendering the parking lot and add neoone effects  too". Before and now, day and night, Ultra and Retro, driving in, in the seat, on foot:
+`control/gfx/lot-neon-2026-12-23/` (`stoppage-night.jpg`, `stoppage-day.jpg`, `lot57-night.jpg`, `lot57-day.jpg`). Built on `claude/v111-join` (82c9d20c).
+
+- One kit (`src/game/lotNeon.ts`), the same lines at the same places from the car and on foot: roof lines, a lit way in, bay lines, lamp posts, kerbs, and
+  their reflections in the wet ground, on the walls and on the parked cars. One draw a lot, no picture of its own, quiet by day.
+- The city's skyline now stays when you get out (`src/onfoot/engine/night-city.ts`); it used to vanish. It reaches as far as the car's view did.
+- V&V: the walking page's wall and lit board from the car too, the name as lit tube. Diamond Boulevard: the cedar fence and the planted bed from the car as on foot; nothing
+  over the gate, so The Schefller's sign still reads. Parked cars have a bonnet and a boot, not a box. No collider, route or lane changed.
+- One review (six bugs), one repair: skyline reach and night haze on foot, car lamps and plates on the new bodies, the reduced-motion switch on foot, a sunken wedge at the
+  Dupont mouth, the neon's program linked on the way in from the freeway. Left as is: the neon stays lit when a venue is closed.
+- Pass: typecheck, lot-neon (new), vv-court-geometry, vv-court, anaheim-world, -lot-arrival, -art, -frontage, -neon, transitions, getout-doors rossini-gt Ultra,
+  venue-memory stoppage, regression venues 21/21. Before the last repairs also: anaheim-canopy, furniture, depth, footprints, forecourts, graph, lamplight, resort, shoulders, alignment.
+- Memory (venue-step-memory --roundtrip --wait, peak of 296 MB): V&V 287.3, Diamond Boulevard 263.2.
+- Fail, the same without this work: anaheim-park stops at "one-frame ground colour jump" (39.6 now, 39.7 before, limit 36), so its later checks (the display gap) did not run.
+- Neon street triangles: Ultra 43.7 of 45 %, unchanged. Retro 14.8 of 15 %, unchanged.
+  anaheim-street's only failures are its four known wall-edge lines (x1.05 to 1.17, needs 1.6), older than this work.
+- Not run: the full suite, a real iPhone (its speed is unmeasured; this machine draws in software).
+
 ## 2026-12-23, 3:50 PM PT: the start list and Go to, organized (branch claude/race-start-2026-12-23, NOT live)
 
 The owner, of the Race page's start list: "Maker this more organized as well too". Pictures: `control/ui/race-start-2026-12-23/` (`sheet.jpg`: before and now).

@@ -26,6 +26,12 @@ Realistic hands are for Chad and Luna only.
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** Diamond Boulevard's stall getting out on Ultra (about 80 drawing set-ups built at first use; see the progress log, 2026-12-23 3:30 PM).
 
+## Both parking lots in neon: tested, ready to join · December 23, 2026 · `claude/lot-neon-2026-12-23`
+
+The owner: "keep rendering the parking lot and add neoone effects  too". Vega & Vinnie's and Diamond Boulevard, one kit for the car and on foot (`src/game/lotNeon.ts`), built on
+`claude/v111-join`. Pictures: `control/gfx/lot-neon-2026-12-23/`. Results: top of `PROJECT_OC_PROGRESS.md`. Known failure, there before it: anaheim-park's ground colour jump.
+Left: merge and publish (the main chat); a real iPhone. The lot tiles are nearly at their size limit (`tests/anaheim-lot-arrival.mjs`): put new detail in the kit or in `courtDetails.ts`.
+
 ## Start list and Go to, organized: tested, ready to merge · December 23, 2026 · `claude/race-start-2026-12-23`
 
 The owner's words and picture: `owner-refs/images/race-start-2026-12-23/`. Results: top of `PROJECT_OC_PROGRESS.md`. Left: join, build, a look on an iPhone.

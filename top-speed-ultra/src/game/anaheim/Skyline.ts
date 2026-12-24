@@ -489,10 +489,10 @@ export class Skyline {
   }
   // Before each frame: the camera in the district's frame (the haze, the ring's centre and its layers' slide) and how
   // far the skyline reaches (inside the far plane and inside the far range's ring).
-  update(camera:THREE.PerspectiveCamera, district:THREE.Matrix4) {
+  update(camera:THREE.PerspectiveCamera, district:THREE.Matrix4, far=camera.far) {
     this.inv.copy(district).invert();
     const c = this.look.cam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
-    const reach = camera.far * 0.74;
+    const reach = far * 0.74;
     this.look.reach.value = reach;
     this.ring.position.set(c.x, 0, c.z);
     this.ring.scale.setScalar(reach * 1.02);
