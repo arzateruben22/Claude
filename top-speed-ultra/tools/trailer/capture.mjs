@@ -303,6 +303,10 @@ async function run(variant, dir) {
     }, { ms: MS * paceAt(f), f, s, n: frames });
     if (list.includes(f)) {
       if (REF) console.error(f, await page.evaluate(() => JSON.stringify(window.__game?.__film ?? (window.__onfoot?.npcs ? { drawn: window.__onfoot.npcs().filter((n) => n.drawn).length, near: window.__onfoot.npcs().filter((n) => n.dist < 25).map((n) => [n.rep, +n.dist.toFixed(0)]).slice(0, 12), groups: window.__onfoot.groups().map((g) => [g.label, Math.round(g.x), Math.round(g.z), g.members.length, g.seated ? 's' : '-']), pos: window.__onfoot.pos() } : null))));
+      // (--probe: why a venue's picture is empty: what lies over the middle, the canvas, the frame read back, the render guard)
+      if (process.argv.includes('--probe') && s.onfoot) console.error('probe', f, await page.evaluate(() => { const h = window.__onfoot, c = document.querySelector('canvas'), r = c?.getBoundingClientRect(), n = (e) => e.tagName + '#' + e.id + '.' + e.className;
+        const at = (fn) => { try { return fn(); } catch (e) { return String(e); } };
+        return JSON.stringify({ over: document.elementsFromPoint(innerWidth / 2, innerHeight / 2).map(n), canvas: r && [r.x, r.y, r.width, r.height, c.width, c.height, getComputedStyle(c).opacity, getComputedStyle(c).visibility], health: at(() => h.renderHealth()), exposure: at(() => h.exposure()), frame: at(() => h.readFrame()) }); }));
       await page.screenshot({ path: path.join(dir, `f${String(f).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 93, clip: CLIP });
       done++;
       if (!REF && done % 15 === 0) console.error(`${s.id}: ${done}/${list.length} (${((Date.now() - t0) / done / 1000).toFixed(1)} s/frame)`);
