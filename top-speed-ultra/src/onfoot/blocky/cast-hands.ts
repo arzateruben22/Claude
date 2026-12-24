@@ -147,6 +147,30 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
   return C;
 }
 
+/** the hollow on the back of the hand between the thumb's root and the first finger's stays shallow on everyone (the owner's round of
+ *  2026-12-23, "a little too deep"): cut to a smaller or a slimmer hand, what is left of it on the finished one draws in to a pit. The skin is
+ *  drawn out over it like a stretched sheet, only outward and only there, and its baked shade is eased to that of the skin round it
+ *  (tools/wheel-hands/hollow.ts did the same to the finished two). Changes P and N; returns the look with the shade eased */
+function eased(b: Bones, G: HandPoints, P: Float32Array, N: Float32Array, rim: Rim): Float32Array {
+  const T = b.digits[4].joints, a = mul(add(T[0], b.base[0]), 0.5), c = mul(add(T[1], b.mcp[0]), 0.5), size = len(sub(c, a)) / 40, w = new Float32Array(G.skin), S: number[] = [], nb: Set<number>[] = [], look = Float32Array.from(G.look), p: V3 = [0, 0, 0];
+  const wide = new Float32Array(G.skin); const gate = new Float32Array(G.skin);
+  for (let v = 0; v < G.skin; v++) { const o = v * 3; p[0] = P[o]; p[1] = P[o + 1]; p[2] = P[o + 2]; const q = segT(p, a, c).d; if (q > 27 * size) continue; const x = (1 - sm(13 * size, 27 * size, q)) * sm(2, 6, rim(p[0], p[1], p[2])); if (x > 0) { wide[v] = x; gate[v] = sm(-0.5, 0, N[o + 1]); nb[v] = new Set(); S.push(v); } }
+  for (let t = 0; t < G.skinIdx; t += 3) for (let e = 0; e < 3; e++) { const x = G.idx[t + e], y = G.idx[t + (e + 1) % 3]; nb[x]?.add(y); nb[y]?.add(x); }
+  const L = S.map((v) => [...nb[v]]), h = new Float32Array(G.n), n0 = Float32Array.from(N);
+  // (the steep wall down to the thumb faces partly away and would be left as a slit: such a hole is closed, three steps out and three back, and evened)
+  const turn = (f: (q: number, x: number) => number, even = false) => { const o = Float32Array.from(gate); S.forEach((v, i) => { let q = o[v], m = 1; for (const x of L[i]) if (wide[x]) { q = f(q, o[x]); m++; } gate[v] = even ? q / m : q; }); };
+  for (const f of [Math.max, Math.min]) for (let k = 0; k < 3; k++) turn(f);
+  for (let k = 0; k < 6; k++) turn((q, x) => q + x, true);
+  for (const v of S) w[v] = wide[v] * gate[v];
+  for (let k = 0; k < 90; k++) S.forEach((v, i) => { let g = 0; const o = v * 3; for (const x of L[i]) { const q = x * 3; for (let j = 0; j < 3; j++) g += (P[q + j] + n0[q + j] * h[x] - P[o + j]) * n0[o + j]; } h[v] = Math.max(0, (g / L[i].length) * Math.min(1, w[v] * 1.02)); });
+  const was = faces(P, G.idx, G.n); for (const v of S) for (let j = v * 3; j < v * 3 + 3; j++) P[j] += n0[j] * h[v];
+  const is = faces(P, G.idx, G.n); for (const v of S) { const o = v * 3, x = N[o] + is[o] - was[o], y = N[o + 1] + is[o + 1] - was[o + 1], z = N[o + 2] + is[o + 2] - was[o + 2], l = Math.hypot(x, y, z) || 1; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; }
+  // (and the light over it evened: the points are far apart for so slight a slope)
+  for (let k = 0; k < 6; k++) { const o = Float32Array.from(N); S.forEach((v, i) => { const m = [0, 0, 0]; for (const x of L[i]) for (let j = 0; j < 3; j++) m[j] += o[x * 3 + j] / L[i].length; let l = 0; for (let j = 0; j < 3; j++) { m[j] = o[v * 3 + j] + (m[j] - o[v * 3 + j]) * 0.8 * Math.min(1, w[v] * 2); l += m[j] * m[j]; } l = Math.sqrt(l) || 1; for (let j = 0; j < 3; j++) N[v * 3 + j] = m[j] / l; }); }
+  for (const v of S) for (let j = v * 6; j < v * 6 + 3; j++) { const x = look[j]; if (x < 1) look[j] = 1 - (1 - x) * (1 - 0.8 * w[v]); }
+  return look;
+}
+
 const lin = (h: number) => [h >> 16, (h >> 8) & 255, h & 255].map((x) => { const c = x / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 /** the skin's look for this person: the finished hand's, the palm's own tone in it (as a share of the back's, which is the material's) */
 export function castLook(look: Float32Array, palm: Float32Array, skin: number, palmTone: number, n: number): Float32Array {
@@ -160,7 +184,8 @@ const heldCache = new Map<string, CastPoints>(), moveCache = new Map<CastHandsId
 export function castHeldHand(id: CastHandsId, rim: RimKind): CastPoints {
   const k = id + rim, hit = heldCache.get(k); if (hit) return hit;
   const from = HANDS[id].from!, G = heldHand(from, rim), C = worn(id, WHEEL_CAST.own[from][rim], castBones(from, rim, true), castBones(id, rim, true), G, G.pos, G.nrm!, rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]);
-  const out: CastPoints = { ...G, pos: C.P, nrm: C.N, palm: C.palm }; heldCache.clear(); heldCache.set(k, out); return out;   // (one driver at a time)
+  const look = eased(castBones(id, rim, true), G, C.P, C.N, rimSeen(id, rim));
+  const out: CastPoints = { ...G, pos: C.P, nrm: C.N, look, palm: C.palm }; heldCache.clear(); heldCache.set(k, out); return out;   // (one driver at a time)
 }
 /** the moving hand; each of its places is made when it is first asked for */
 export function castMovingHand(id: CastHandsId): CastPoints & { places: Record<string, Float32Array> } {
