@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## 2026-12-23, ~10:35 PM PT: everyone's realistic hands on foot (claude/everyone-hands-2026-12-23, not pushed, not live)
+
+- Owner, ~8:47 PM PT: "let's give everyone fixed hands excerpt chad will have a diamond watch etc". Replaces "Luna and Chad only". On foot Jordy, Danny, Tyrone, Leila, Jessica and Kate now have the approved
+  hand (Jordy is also who you are with no character chosen). One shared mesh, cut to each build as the figure is made (`real-hands.ts` holds the numbers); nothing new is baked. Luna's and Chad's figures are
+  bit-identical in all 27 outfits and fits. A crowd member or a member of staff drawn from the cast keeps the block hand (`crowdPerson` names them `:crowd`).
+- Danny's plain watch and Kate's fitness band are seated on the new wrist (`watch.ts` bandWatch, fitBand). Paler, warmer palms and deeper nail beds on darker skin; no seam at the wrist; bent bare elbows are round.
+- Numbers: +8.2 KB in the game's one file; about 0.5 MB more geometry for the one player figure; triangles at most 57,314 / 12,932 / 2,012 of 90,000 / 14,000 / 2,500 for the six; a figure builds in about 36 to 64 ms
+  here once warm (8 to 18 before). Memory peak with the wheel hands in: V&V 288.7 of 296 MB (287.3 before), Diamond Boulevard 264.7 (263.2).
+- **Tests whose old truth changed:** hands-figure ("everybody else keeps the blocky hands" is now the crowd and staff; all eight are checked), regression `cast` (the crowd's name).
+- **Pass:** tsc, hands-figure 122 checks, wardrobe, luna-figure, kate-look, regression cast, cast-venues, cast-pack, cast-pack-venues 27/27, wardrobe-show (wardrobe), venue-step-memory both venues, luna-game-shoot
+  for six characters. **Fails:** chad-look 22 of 23: "no stones on the other seven's arms" finds a glint on Chadaline's driving arms (the wheel's new gold bands).
+- Not run: the full suite, a real iPhone. Seen, not changed: Chad's own bare forearm is hollow at a sharply bent elbow in his block outfits (it was before). Pictures: `control/onfoot/everyone-hands-2026-12-23/foot-*.jpg`.
+
 ## 2026-12-23, ~7 PM PT: Luna joined with the fixed-odds cases and the new Rewards pages (claude/luna-2026-12-22, test mode, not pushed, not live)
 
 - The lighter near hand (hi 3060, slim 1575) is in: every mix of Luna's outfits is within 90,000 triangles (89,985 at most). Before the join: wardrobe, luna-figure, cockpit-reach, hands-figure all pass.

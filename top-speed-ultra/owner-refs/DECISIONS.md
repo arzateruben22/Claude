@@ -2334,6 +2334,7 @@ rendering it". So the look is liked and the work goes on; it still gets shown fi
 ## 2026-12-23, ~1:10 PM PT: realistic hands are for Chad and Luna only
 Owner, verbatim, to "realistic hands on every driver, or only on Luna and Chad?": "No just Chad and Luna to make the dlc or purchases feel more
 exclusive". Every other driver keeps the blocky hands, in every car. It is looks only, never speed.
+(Replaced the same evening, ~8:47 PM PT: every playable character gets them, below.)
 
 ## 2026-12-23, ~1:15 PM PT: Rewards: Pass, Cases and Wallet more aesthetic and organized
 Owner, verbatim, with five iPhone screenshots of v109 (`owner-refs/images/rewards-2026-12-23/pass-cases-wallet-before.jpg`): "Maker these more aesthetic
@@ -2387,6 +2388,10 @@ their voices or sound.)
 The owner asked where to find what ElevenLabs needs for the trailers ("Where ?") and was told. Until they say it is ready, the trailers use the sound already in the project.
 ~5:30 PM PT: "Ready". ElevenLabs works for the trailers from now on.
 Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if possible". Aim: about 3,000, existing and synthesized sound first, no new music.
+
+## 2026-12-23, ~8:47 PM PT: the realistic hands are for everyone
+Owner, verbatim: "let's give everyone fixed hands excerpt chad will have a diamond watch etc". Every character a player can be gets the approved
+hands, each in their own skin and build; the diamond watch stays Chad's, the rings Luna's. Guests, staff and televised players stay block people.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
