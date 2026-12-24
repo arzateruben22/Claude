@@ -567,16 +567,26 @@ export const FRIDAY_NIGHT = [
   // day shows on screen. [merge: chad-hair]
   { id: 'fn2-hero', ...FN_VERT, car: 'rossini-scarlatta', frames: 77, seed: 3302, settings: FN_CHAD, time: 'sunset',
     onfoot: { venue: 'stoppage', hide: FN_BARE, run: function* (w) {
-      const h = w.h; w.clock('Thu', 16.5);
-      w.stand([-6610, -9394.6], [-6619.6, -9391.8]); w.track.chad = 'me';
-      // (nobody else in the car park: whoever is within 60 m of him outside goes home, which is the joke)
-      const near = () => h.npcs().filter((n) => n.mode === 'live').map((n) => ({ n, d: w.dist(w.at(n.u, n.v), w.me()) })).filter((q) => q.d < 60 && q.n.v > 19);
-      for (const q of near()) if (q.n.kind === 'guest') h.sendHome(q.n.id);
-      w.note('still near him: ' + JSON.stringify(near().map((q) => [q.n.kind, Math.round(q.d)])));
+      const h = w.h, P = [-6610, -9394.6], E = [-6616.97, -9393.5], T = [-6619.6, -9391.8], away = [-6609.99, -9394.55];
+      // nobody else in the picture, which is the joke. The car park's own people stand where the day and the hour put them
+      // (lotfolk.ts), so: the first day, and the first few metres along the aisle, that leave the wide lens empty
+      const L = w.dist(P, E), ux = (E[0] - P[0]) / L, uz = (E[1] - P[1]) / L, mid = Math.atan2(away[0] - E[0], away[1] - E[1]); let best = null;
+      for (const day of ['Thu', 'Mon', 'Tue', 'Wed', 'Fri', 'Sat', 'Sun']) {
+        w.clock(day, 16.5); const folk = h.lotFolk().folk.map((f) => [f.x, f.z]).concat(w.guests().filter((n) => n.v > 19).map((n) => n.p));
+        for (const s of [0, 2, -2, 4, -4, 6, -6, 9, -9]) {
+          const o = [ux * s, uz * s], e = [E[0] + o[0], E[1] + o[1]], q = h.go(P[0] + o[0], P[1] + o[1]), r = h.go(e[0], e[1]); if (!q || !r || w.dist([r.x, r.z], e) > 0.5 || w.dist([q.x, q.z], [P[0] + o[0], P[1] + o[1]]) > 0.5) continue;
+          const seen = folk.filter((f) => { const d = w.dist(f, e); return d < 50 && Math.abs(w.turn(Math.atan2(f[0] - e[0], f[1] - e[1]) - mid)) < 0.32 + 0.5 / Math.max(0.5, d); }).length, cost = seen * 100 + Math.abs(s);
+          if (!best || cost < best.cost) best = { cost, seen, day, s, o };
+        }
+        if (best && best.cost < 5) break;
+      }
+      w.note('alone: ' + JSON.stringify(best)); const O = best.o; w.clock(best.day, 16.5);
+      w.stand([P[0] + O[0], P[1] + O[1]], [T[0] + O[0], T[1] + O[1]]); w.track.chad = 'me';
+      for (const n of w.guests()) if (n.v > 19 && w.dist(n.p, w.me()) < 60) h.sendHome(n.id);
       const a = [w.by(0.47, 0.78, 1.04), w.by(0.09, 0.42, 0.95)], b = [w.by(1.14, -0.3, 1.2), w.by(0, -0.15, 1.55)];   // the watch: 0.1 m ahead, 0.44 m to his left, 0.94 m up
       w.lens(...a); w.ready(); yield { skip: 30 };
       for (let f = 0; f < 46; f++) { if (f === 23) w.note('press ' + h.fanPress()); w.push(a, b, (f - 9) / 19); yield {}; }
-      w.lens([-6616.97, 1.3, -9393.5], [-6609.99, 2.0, -9394.55]); w.ready();
+      w.lens([E[0] + O[0], 1.3, E[1] + O[1]], [away[0] + O[0], 2.0, away[1] + O[1]]); w.ready();
       for (let f = 0; f < 31; f++) yield { pace: 2 };
       w.note('solo ' + JSON.stringify(h.fans?.().log?.slice(-2) ?? null));
     } }, note: 'the hero shot, and then nobody' },
