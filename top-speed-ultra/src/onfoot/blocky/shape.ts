@@ -23,6 +23,8 @@ const pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
 /** the jacket: y, half its width, its front and its back, for a figure 1.88 m tall */
 const COAT = [[0.7, 0.25, 0.15, -0.15], [0.78, 0.246, 0.144, -0.146], [0.88, 0.226, 0.128, -0.126], [0.97, 0.208, 0.12, -0.109], [1.06, 0.216, 0.13, -0.113], [1.16, 0.24, 0.146, -0.124], [1.26, 0.264, 0.154, -0.134], [1.34, 0.29, 0.147, -0.138], [1.39, 0.322, 0.133, -0.134], [1.42, 0.342, 0.122, -0.127], [1.441, 0.336, 0.112, -0.12], [1.456, 0.27, 0.107, -0.117], [1.469, 0.188, 0.106, -0.113], [1.492, 0.126, 0.106, -0.11]];
 const P_COAT = 2.5;
+/** polished leather, not a mirror: at 0.2 the lots' lamps and the ground lay in them at night as in glass (2026-12-23) */
+const SHOE_ROUGH = 0.46;
 
 export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTones) {
   const k = y.H / 1.88, cloth = rgb(t.cloth), edge = rgb(t.edge), satin = rgb(t.satin), white = rgb(t.shirt), skin = rgb(t.skin), near = lod === 0, far = lod === 2;
@@ -47,7 +49,7 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
     return [x * in0, yy, z * in0];
   })), { bone: coat, mix: skirt, wrap: true, flip: true, rough: t.rough, hide: (_i, _j, p) => !far && p[2] > 0 && p[1] > 1.24 * k && Math.abs(p[0]) < 0.8 * hw((p[1] / k - vB) / (vT - vB)) * k, color: (_i, j, p) => (j === 0 ? mul(cloth, 0.4) : wool(p)) });
   // (its lining: the hem closed over, dark)
-  surf(M, F, Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * Math.PI * 2, x = pw(Math.sin(q), 0.8) * T(ys[0], 1) * 0.93, c = -pw(Math.cos(q), 0.8), z = c * T(ys[0], 2) * 0.93; return [[x * 0.1, ys[0] + 0.05 * k, z * 0.1], [x, ys[0], z]] as V3[]; }), { bone: B.hips, wrap: true, flip: true, rough: 0.9, color: () => mul(cloth, 0.35) });
+  surf(M, F, Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * Math.PI * 2, x = pw(Math.sin(q), 0.8) * T(ys[0], 1) * 0.93, c = -pw(Math.cos(q), 0.8), z = c * T(ys[0], 2) * 0.93; return [[x * 0.1, ys[0] + 0.05 * k, z * 0.1], [x, ys[0], z]] as V3[]; }), { bone: B.hips, mix: skirt, wrap: true, flip: true, rough: 0.9, color: () => mul(cloth, 0.35) });   // (it gives with the hem it closes: left behind, it stood out under a sitting man's jacket as a torn black flap)
 
   /** a piece of cloth laid on the front: its two long edges at v in 0..1, cut into nu by nv, `th` thick with a soft rim */
   const lay = (a: (v: number) => [number, number], b: (v: number) => [number, number], nu: number, vs: number[], th: number, col: (u: number, v: number) => RGB, rough: number, o: { back?: boolean; roll?: number } = {}) => {
@@ -133,7 +135,7 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
     // ---- the shoe: polished black, a low heel, a rounded cap to the toe
     const zb = -0.092 * k, FL = 0.305 * k, SH = [[-0.004, 0.002, 0.03], [0, 0.03, 0.05], [0.03, 0.04, 0.074], [0.12, 0.045, 0.092], [0.3, 0.046, 0.098], [0.46, 0.048, 0.082], [0.62, 0.053, 0.062], [0.76, 0.054, 0.051], [0.88, 0.047, 0.044], [0.96, 0.031, 0.036], [0.995, 0.012, 0.026], [1, 0.002, 0.018]];
     const st = near ? SH : SH.filter((_, i) => (far ? [0, 2, 4, 6, 8, 11].includes(i) : i !== 2 && i !== 6)), sm = [14, 9, 6][lod], shoe = rgb(t.shoe), cx = sd * (lx + 0.004 * k), y0 = 0.013 * k;
-    surf(M, F, st.map(([f, w, h]) => Array.from({ length: sm + 1 }, (_, j): V3 => { const q = (j / sm) * Math.PI, x = -pw(Math.cos(q), 0.8) * w * k; return [cx + x + sd * 0.006 * k * f, y0 + pw(Math.sin(q), 0.75) * (h * k - y0), zb + f * FL]; })), { bone: ft, flip: false, rough: 0.2, color: (i, j) => mix(shoe, edge, (j === 0 || j === sm ? 0.05 : 0.12) + (Math.abs(st[i][0] - 0.76) < 0.02 && near ? 0.35 : 0)) });
+    surf(M, F, st.map(([f, w, h]) => Array.from({ length: sm + 1 }, (_, j): V3 => { const q = (j / sm) * Math.PI, x = -pw(Math.cos(q), 0.8) * w * k; return [cx + x + sd * 0.006 * k * f, y0 + pw(Math.sin(q), 0.75) * (h * k - y0), zb + f * FL]; })), { bone: ft, flip: false, rough: SHOE_ROUGH, color: (i, j) => mix(shoe, edge, (j === 0 || j === sm ? 0.05 : 0.12) + (Math.abs(st[i][0] - 0.76) < 0.02 && near ? 0.35 : 0)) });
     const so: V3[][] = st.map(([f, w]) => { const e = (w + Math.min(0.003, w * 0.3)) * k, z = zb + f * FL + (f - 0.5) * 0.006, x = cx + sd * 0.006 * k * f; return [[x - e * 0.9, 0.0005, z], [x - e, 0.004, z], [x - e, y0, z], [x + e, y0, z], [x + e, 0.004, z], [x + e * 0.9, 0.0005, z], [x - e * 0.9, 0.0005, z]]; });
     surf(M, F, so, { bone: ft, flip: true, rough: 0.5, color: (_i, j) => mul(shoe, j === 2 || j === 3 ? 1.6 : 0.7) });
   }
@@ -158,3 +160,12 @@ export function chadHand(M: MeshBuild, y: Pick<BodyFit, 'H' | 'a' | 'armX' | 'pi
   }
   figureHand(M, { P, N, W: Z, sd }, { id: 'chad', grow: o.grow, lod, round: o.round ?? true, wr, hand: L ? B.handL : B.handR, first: o.hands(sd), fore, skin: o.skin, nail: HANDS.chad.nail, glove: o.glove, trim: o.trim, bare: !!o.watch, tone: 0.96, rough: 0.56, wrist });
 }
+
+/** the jacket's skirt when he sits: standing and walking it gives half way to the thigh under it all round; on a seat the thighs turn a
+ *  quarter circle, and the back of it would be swept under them. There it stays with the hips, the more the further back it is, and hangs */
+export function sittingSkirt(g: THREE.BufferGeometry, H: number) {
+  const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight as THREE.BufferAttribute, at: [number, number, number][] = [], k = H / 1.88; let was = 0;
+  for (let v = 0; v < P.count; v++) { const b = I.getY(v), w = W.getY(v); if (I.getX(v) === B.hips && (b === B.thighL || b === B.thighR) && w > 0 && P.getY(v) < 0.93 * k) at.push([v, w, ease(SIT[0] * k, SIT[1] * k, P.getZ(v))]); }
+  return (sat: number) => { const s = ease(0, 1, sat); if (Math.abs(s - was) < 0.004 && !(s !== was && (s === 0 || s === 1))) return; was = s; for (const [v, w, f] of at) { const q = w * (1 + (f - 1) * s); W.setXY(v, 1 - q, q); } W.needsUpdate = true; };
+}
+const SIT = [-0.09, 0.1];

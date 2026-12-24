@@ -11,11 +11,14 @@ import { armRings, carved, fieldOf, HandMesh, LiveHand, LOOSE, makeHand, mixed, 
 import { dirHandToG, first, Grip, HELD as HOW, handToG, rimInHand, withArm } from '../../src/preview/hands-wheel';
 import { SetNails, setNails } from '../../src/preview/hands-nails';
 import { EYE } from '../../src/preview/spec';
+import { Fill, fillHollow } from './hollow';
 
 type Rim = (x: number, y: number, z: number) => number;
 const RIMS = ['shared', 'scarlatta', 'thin', 'halo'] as const, SCALE: Record<RealHandsId, number> = { luna: 0.9, chad: 1 };
 /** how far up the arm the hand goes (mm), the triangles of a held hand and of the moving one, the nails' rows and columns */
 const CUT: Record<RealHandsId, number> = { luna: 46, chad: 66 }, HELD: Record<RealHandsId, number> = { luna: 6000, chad: 6800 }, MOVING = 4400;
+/** the hollow beside the thumb's root, eased (hollow.ts): deepest by far on Luna's hand on the Rovente's rim */
+const HOLLOW: Record<RealHandsId, Record<string, Fill>> = { luna: { scarlatta: { up: 0.85, light: 0.6 }, shared: { up: 0.7, light: 0.5 }, thin: { up: 0.6, light: 0.5 }, halo: { up: 0.6, light: 0.5 } }, chad: { scarlatta: { up: 0.45, light: 0.3 }, shared: { up: 0.45, light: 0.3 }, thin: { up: 0.5, light: 0.4 }, halo: { up: 0.5, light: 0.4 } } };
 export const UNIT = 0.02;   // mm a step
 
 // ---- the packing: whole numbers as differences, 1 to 3 bytes each
@@ -85,7 +88,7 @@ export async function bake(file: string) {
       const R = rimOf(kind), g = first(H, R, R.fromW(carToW([EYE.x, EYE.y, EYE.z])), HOW[id][kind]), W = wrists(g, R), E = elbowFor(W.map((x) => x) as V3, SCALE[id]);
       // the arm's way in the hand's frame: the elbow, brought into it
       const e = R.fromW(carToW(E)), way = norm(sub(e, g.o)), fd: V3 = [dot(way, g.ax[0]), dot(way, g.ax[1]), dot(way, g.ax[2])], b = withArm(g.bones, fd), rim = rimInHand(g, R);
-      const c = carved(H, b, rim, 1.5, CUT[id]), m = c.mesh, N = nails(b, rim, P.shape.nail.set, false, true), at = (v: number): V3 => [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]], tips = b.digits.map((q) => q.joints[3]), t = thin(m.idx, m.pos, HELD[id], (v) => m.own[v] === 4 || (m.own[v] < 4 && Math.hypot(...sub(at(v), tips[m.own[v]])) < 17), (v) => N.under(at(v))), n = t.from.length, nn = N.pos.length / 3;
+      const c = carved(H, b, rim, 1.5, CUT[id]), m = c.mesh, filled = fillHollow(b, m.pos, m.nrm, c.shade, m.idx, m.n, P.shape.breadth, HOLLOW[id][kind]), N = nails(b, rim, P.shape.nail.set, false, true), at = (v: number): V3 => [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]], tips = b.digits.map((q) => q.joints[3]), t = thin(m.idx, m.pos, HELD[id], (v) => m.own[v] === 4 || (m.own[v] < 4 && Math.hypot(...sub(at(v), tips[m.own[v]])) < 17), (v) => N.under(at(v))), n = t.from.length, nn = N.pos.length / 3;
       const pos: number[] = [], nr: number[] = [], lk: number[] = [];
       for (const v of t.from) { const p: V3 = [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]]; pos.push(...mm(p)); nr.push(...oct([m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]])); const l = look(m, c.shade, v, fold); lk.push(Math.round(l[0] * 200), Math.round(l[1] * 200), Math.round(l[2] * 200), Math.round(l[3] * 10), Math.round(l[4] * 100), Math.round(l[5] * 5)); }
       for (let v = 0; v < nn; v++) { pos.push(...mm([N.pos[v * 3], N.pos[v * 3 + 1], N.pos[v * 3 + 2]])); nr.push(...oct([N.nrm[v * 3], N.nrm[v * 3 + 1], N.nrm[v * 3 + 2]])); }
@@ -96,12 +99,12 @@ export async function bake(file: string) {
       const axis = (d: V3) => { const q = R.dirToW(dirHandToG(g, d)); return q.map((x) => +x.toFixed(5)); };
       held[kind] = { n, t: t.idx.length / 3, nn, nt: N.idx.length / 3, o: R.toW(g.o).map((x) => +x.toFixed(3)), ax: [axis([1, 0, 0]), axis([0, 1, 0]), axis([0, 0, 1])], fd: fd.map((x) => +x.toFixed(5)), kn: g.bones.mcp.map((p) => p.map((x) => +x.toFixed(2))), bone: BONES9.map((i) => bone(b, i).map((x) => +x.toFixed(4))), arm: rings, data };
       grips.push({ b: g.bones, rim });
-      console.log(id, kind, 'q', g.q.join(','), 'score', g.score.toFixed(2), 'bend', (Math.acos(fd[2]) * 180 / Math.PI).toFixed(0) + ' deg', m.n, '->', n, 'verts', t.idx.length / 3, 'tris,', nn, 'nail verts,', (data.length / 1024).toFixed(0), 'KB,', t.note);
+      console.log(id, kind, 'q', g.q.join(','), 'score', g.score.toFixed(2), 'bend', (Math.acos(fd[2]) * 180 / Math.PI).toFixed(0) + ' deg', m.n, '->', n, 'verts', t.idx.length / 3, 'tris,', nn, 'nail verts,', (data.length / 1024).toFixed(0), 'KB,', t.note, 'hollow', filled.toFixed(2), 'mm');
     }
     for (const a of RIMS) for (const b of RIMS) if (a !== b && held[a] && held[b] && typeof held[a] !== 'string' && JSON.stringify(held[a]) === JSON.stringify(held[b])) held[RIMS.indexOf(a) > RIMS.indexOf(b) ? a : b] = RIMS.indexOf(a) > RIMS.indexOf(b) ? b : a;   // (the same grip on two rims is kept once, by the other's name)
     // ---- the hand that moves
     const keys: { name: string; b: Bones; rim?: Rim }[] = [...RIMS.map((k, i) => ({ name: k as string, ...grips[i] })), ...Object.entries({ relaxed: RELAXED, open: OPEN, loose: LOOSE }).map(([name, s]) => ({ name, b: posed(H, s) })), ...Object.entries({ relaxed: RELAXED, open: OPEN }).map(([name, s]) => ({ name: name + '-half', b: mixed(grips[0].b, posed(H, s), 0.5) }))];   // (half way there, or a finger that opens would pass through its own joints)
-    const S = keys.map((k) => skinned(H, k.b, k.rim)), N0 = nails(H.rest, undefined, P.shape.nail.set, true), M = H.mesh, at = (v: number): V3 => [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]], t = thin(M.idx, M.pos, MOVING, (v) => M.own[v] === 4, (v) => N0.under(at(v))), NK = keys.map((k) => nails(k.b, k.rim, P.shape.nail.set, true)), n = t.from.length, nn = NK[0].pos.length / 3;
+    const S = keys.map((k) => { const s = skinned(H, k.b, k.rim), f = HOLLOW[id][k.name]; if (f) fillHollow(k.b, s.pos, null, s.shade!, H.mesh.idx, H.mesh.n, P.shape.breadth, f); return s; }), N0 = nails(H.rest, undefined, P.shape.nail.set, true), M = H.mesh, at = (v: number): V3 => [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]], t = thin(M.idx, M.pos, MOVING, (v) => M.own[v] === 4, (v) => N0.under(at(v))), NK = keys.map((k) => nails(k.b, k.rim, P.shape.nail.set, true)), n = t.from.length, nn = NK[0].pos.length / 3;
     run(t.idx); run(NK[0].idx); run(NK[0].part.map((x) => Math.round(x * 50))); run(NK[0].across.map((x) => Math.round(x * 50)));
     keys.forEach((key, i) => {
       const raw: number[] = []; for (const v of t.from) raw.push(S[i].pos[v * 3], S[i].pos[v * 3 + 1], S[i].pos[v * 3 + 2]); const torn = heal(raw, t.idx, n); if (torn) console.log(id, keys[i].name, 'still folding at', torn);
