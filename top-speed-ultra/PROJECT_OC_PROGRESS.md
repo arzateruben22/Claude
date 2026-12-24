@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-23, 5:08 PM PT: the Autopilot gives the wheel back on a firm push (v111 join, NOT live)
+
+Owner: "fix the steering when going super fast, auto drive or whatever still seems to make it get stuck". What was found: while the Autopilot drives, the stick only picks a lane;
+after its ten seconds it may keep the wheel up to 1.5 s more; and a thumb already over as it let go counted for nothing for 0.5 s and came in over 0.6 s.
+Now: the stick pushed 80 % or more for 0.45 s takes the car back, all the player's 0.8 s after the push at most; a tap or a lighter lean still picks a lane; one that was hard over as the
+ride began counts once it lets up, or once the ten seconds are over; a held thumb after it counts after 0.2 s, in over 0.35 s. `DROPS.autopilot` takeAt, takeFor, heldFor, heldIn, heldMove.
+- `tests/pursuit-autopilot.mjs`: two checks added. Three expectations changed with the rule: leaning rides lean 0.7 (full takes the car), a thumb let go half a second after may crash
+  1 in 20 more than no hand at all, and a thumb never let go is felt within a second. First tries at 0.15 s failed the old ones: 1 crash in 20 at Heat 5 (let go after 0.5 s) and 1 in 20 at Heat 2 (never let go).
+- `--only=rules` 13 of 13 at the first setting (0.15 s). The hands and drives groups at the final one are running.
+- Also in: no more black dashes across a wet road at night behind the car (StreetMesh.ts, from the Halo branch, 72281589d); not looked at in this build yet.
+
 ## 2026-12-23, ~4:40 PM PT: Pursuit steering at very high speed; no chatter notices at the venues (for v111)
 Owner: "Also the steering sometimes gets hard to sway when on pursuit mode super fast". Cause: from 100 mph up a full thumb gives every car about the same
 sideways pull, while a bend asks for speed squared. In a 700 to 1,200 m bend at 160 to 190 mph a thumb at 60 % never moved the car a lane toward the inside

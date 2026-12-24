@@ -26,7 +26,7 @@ const A = DROPS.autopilot, P = A.plan, G = 9.81;
 
 /** something lying across the road, in that road's own frame: a spike strip */
 export interface Hazard { path: Path; s: number; d: number; hl: number; hw: number }
-export type PilotEnd = '' | 'done' | 'brake' | 'off';
+export type PilotEnd = '' | 'done' | 'brake' | 'steer' | 'off';
 
 export class Autopilot {
   on = false;

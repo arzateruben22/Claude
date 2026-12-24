@@ -18,7 +18,11 @@ export const DROPS = {
     coast: 1.8,                      // the car is yours; until you steer, for at most this long, it goes on holding its lane
     // a lean that was already there as it let go is no steering yet (the thumb rests there): it counts from its next move, `heldMove` more of
     // it or the other way; one that is simply held on counts after `heldFor` s, coming in over `heldIn`; let go, the lane is held as for no hand
-    heldFor: 0.5, heldIn: 0.6, heldMove: 0.3,
+    // (shorter since 2026-12-23, the owner: "auto drive or whatever still seems to make it get stuck"; it was 0.5, 0.6 and 0.3)
+    heldFor: 0.2, heldIn: 0.35, heldMove: 0.1,
+    // while it drives, a light or short lean picks a lane; the wheel pushed this far for this long takes the car back, coming in over `heldIn`.
+    // (One that was there as it took over counts once it has let up, or once its ten seconds are up)
+    takeAt: 0.8, takeFor: 0.45,
     free: 4,                         // s with no minimum speed after it, and no unit's meter: the car is yours again
     give: 0.5, giveMore: 1.2,        // touching the brake: the car is yours this soon (straightened first); at most this much later when it is just going round somebody
     pastIn: 1.3,                     // s: somebody in the way this close is somebody it is going round
