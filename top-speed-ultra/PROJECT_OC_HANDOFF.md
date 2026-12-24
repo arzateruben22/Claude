@@ -22,6 +22,8 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
+**The owner said "Stop" on Dec 24: start and release nothing until they say so. For Sunday, Dec 27: four fixes (the arm getting out, the parked car in HD, Chad's black face, the freeway button and the map), in `owner-refs/DECISIONS.md` with pictures.**
+
 **v115 is live since 5:30 AM PT Dec 24** (Luna, her and Chad's hands, the licence plate fix; main `1798119010-3432`, V&V `1798119013-9bf6`). Next: everyone's hands, then the owner gets the trailer prompt again, then the Halo.
 
 Before it: **v114, live 3:36 AM PT Dec 24** (`002e04d31`: the stutter fix and Diamond Boulevard's night light on you; main `1798112199-a58d`, V&V `1798112202-e30a`). The stutter fix below is joined.

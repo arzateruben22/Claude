@@ -2407,6 +2407,14 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **2026-12-23, about 10:40 PM PT**, in the stutter chat (passed on by it), asked whether the map and sky camera should stay hidden in Pursuit on phones: "Whatever you suggest". Kept hidden, so the heat box stays clear;
   Settings > Corner window says so.
 
+## 2026-12-24 · Stop, then four things for Sunday (Dec 27)
+- **"Stop"** (after v115 went live): this chat starts nothing and puts nothing live until the owner says so. Waiting: everyone's hands (their own chat, still testing), the ChatGPT trailer prompt, the OC Halo.
+- **"Couple things for Sundays tasks"**, with four iPhone pictures (`owner-refs/images/sunday-tasks-2026-12-24/`, Chad in the OC Hypercar). Not started. The owner's words, then what the picture shows:
+  1. "make the arm match the length and animation when getting out the car as it looks weird and extended": getting out, the left forearm and sleeve stretch long and thick from the wheel across the seat.
+  2. "make the car look smooth and keep rendering so it look ultra hd when parked": the parked Hypercar at Diamond Boulevard by day shows hard bands and patches of grey on its paint.
+  3. "fix chads face as it looks blacked out": on foot at Diamond Boulevard by day, seen from the front, his face is solid black between the ears; the sides of the head and the hands are lit. The suit is flat black too.
+  4. "make the back to freeway button etc disappear after a few seconds or make it look more organized. And also make sure to display the map at the top right unless going past 100mph or whatever you think looks better": on S Dupont Dr the button sits over the wheel's emblem, and no map shows at the top right.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
