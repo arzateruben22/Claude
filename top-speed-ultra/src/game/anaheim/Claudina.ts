@@ -2,7 +2,6 @@
 // building 61, its court and the frontage in onfoot/venues/sportsbar/{def,outside}.
 // Keep this in the district batch so driving past doesn't load the on-foot venue.
 import type { Batch } from './StreetMesh';
-import { BAR_SIGN } from '../../onfoot/venues/sportsbar/brand';
 import { PATIO_TABLES } from '../../onfoot/venues/sportsbar/layout';
 import { asphalt, curb, pole, stall } from './ParkingCourt';
 import { key } from './StreetGraph';
