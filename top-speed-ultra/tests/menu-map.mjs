@@ -33,7 +33,7 @@ const at = (page) => page.evaluate(() => document.querySelector('.nx-t [aria-cur
 const audit = (page) => page.evaluate(() => {
   const rgb = (v) => (v.match(/[\d.]+/g) ?? []).map(Number), lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   const over = (a, b) => { const k = a[3] ?? 1; return [0, 1, 2].map((i) => a[i] * k + b[i] * (1 - k)); };
-  const hidden = (e) => { for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p), r = p.getBoundingClientRect(); if (s.display === 'none' || s.visibility === 'hidden' || (r.width <= 2 && s.overflow !== 'visible') || p.classList.contains('sheet-ghost')) return true; } return false; };
+  const hidden = (e) => { for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p), r = p.getBoundingClientRect(); if (s.display === 'none' || s.visibility === 'hidden' || (r.width <= 2 && s.overflow !== 'visible')) return true; } return false; };
   const small = [], dim = [], tiny = [];
   const roots = [...document.querySelectorAll('.overlay')].slice(-1).concat([...document.querySelectorAll('.nx-t')]);
   for (const root of roots) {

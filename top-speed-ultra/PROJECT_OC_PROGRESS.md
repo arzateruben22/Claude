@@ -1,5 +1,13 @@
 # Project OC: progress log
 
+## 2026-12-23, about 9 PM PT: two menu pages can no longer show at once
+- The owner's iPhone picture (v111): Garage and Driver drawn on top of each other. Cause: every change of page laid a copy of the old page over the new one and faded it out; the copy went away on a timer, which cannot run
+  while the phone is busy. The garage's first opening keeps the page busy for about 2.3 s here (it builds the car).
+- Fix: there is no copy any more. The old page goes the moment the new one is there, and the new one fades in from half lit. `crossFade`, `.sheet-ghost` and its timer are gone from `App.tsx` and `styles.css`.
+- New `tests/menu-pages.mjs`: every page and every tab in it, checked in the same moment as the tap, at 300 ms and once settled: one page, and no text on text; then forty fast taps. On v111 the first version of it
+  failed 14 of its checks; now all pass at 393x739, 320x568 and 844x390.
+- Still there: the garage's first opening is slow (the 2.3 s above, on this machine). It shows one page while it works.
+
 ## 2026-12-23, 8:22 PM PT: v111 is live (both links, `3b4813101`)
 - In it: the moving Home street, neon parking lots at both places, Pursuit steering and taking the car back from the Autopilot, first-time power-up words, nothing over the heat box, new Rewards and Start pages,
   no-guarantee cases, the Vega & Vinnie's messages, an ad after every 5th run (iPhone app only, test ads). Main `1798086116-6788`, V&V `1798086119-17d0`.
