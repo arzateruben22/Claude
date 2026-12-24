@@ -18,7 +18,7 @@ const RIMS = ['shared', 'scarlatta', 'thin', 'halo'] as const, SCALE: Record<Rea
 /** how far up the arm the hand goes (mm), the triangles of a held hand and of the moving one, the nails' rows and columns */
 const CUT: Record<RealHandsId, number> = { luna: 46, chad: 66 }, HELD: Record<RealHandsId, number> = { luna: 6000, chad: 6800 }, MOVING = 4400;
 /** the hollow beside the thumb's root, eased (hollow.ts): deepest by far on Luna's hand on the Rovente's rim */
-const HOLLOW: Record<RealHandsId, Record<string, Fill>> = { luna: { scarlatta: { up: 0.85, light: 0.6 }, shared: { up: 0.7, light: 0.5 }, thin: { up: 0.6, light: 0.5 }, halo: { up: 0.6, light: 0.5 } }, chad: { scarlatta: { up: 0.45, light: 0.3 }, shared: { up: 0.45, light: 0.3 }, thin: { up: 0.5, light: 0.4 }, halo: { up: 0.5, light: 0.4 } } };
+const HOLLOW: Record<RealHandsId, Record<string, Fill>> = { luna: { scarlatta: { up: 1, light: 0.92 }, shared: { up: 0.7, light: 0.5 }, thin: { up: 0.85, light: 0.6 }, halo: { up: 0.85, light: 0.6 } }, chad: { scarlatta: { up: 0.45, light: 0.3 }, shared: { up: 0.45, light: 0.3 }, thin: { up: 0.5, light: 0.4 }, halo: { up: 0.5, light: 0.4 } } };
 export const UNIT = 0.02;   // mm a step
 
 // ---- the packing: whole numbers as differences, 1 to 3 bytes each
