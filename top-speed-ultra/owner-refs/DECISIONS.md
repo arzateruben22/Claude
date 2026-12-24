@@ -2387,6 +2387,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 **2026-12-23, ~7:07 PM PT (first-time power-up tips).** "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief"
 - The first time a player picks up each power-up: its icon and a few words saying what it does. Once per power-up, ever; short enough to read at speed; out of the way of the road.
 
+**2026-12-23, ~7:08 PM PT (Ultra in Pursuit).** "And ultra graphics on pursuit need to be smoother and more polished and actually feel like it's mega ultra HD"
+- Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`. Its own chat. The stutter half is already being fixed on `claude/ultra-smooth-2026-12-23`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
