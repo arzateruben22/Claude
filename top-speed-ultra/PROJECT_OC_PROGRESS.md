@@ -8,7 +8,8 @@ Now: the stick pushed 80 % or more for 0.45 s takes the car back, all the player
 ride began counts once it lets up, or once the ten seconds are over; a held thumb after it counts after 0.2 s, in over 0.35 s. `DROPS.autopilot` takeAt, takeFor, heldFor, heldIn, heldMove.
 - `tests/pursuit-autopilot.mjs`: two checks added. Three expectations changed with the rule: leaning rides lean 0.7 (full takes the car), a thumb let go half a second after may crash
   1 in 20 more than no hand at all, and a thumb never let go is felt within a second. First tries at 0.15 s failed the old ones: 1 crash in 20 at Heat 5 (let go after 0.5 s) and 1 in 20 at Heat 2 (never let go).
-- `--only=rules` 13 of 13 at the first setting (0.15 s). The hands and drives groups at the final one are running.
+- At the final setting: rules 13 of 13; a thumb still over as it lets go, Heats 2 and 5 (40 runs each case) and 3 and 4 (20): no crash in the 2.5 s after, none with no hand either; never let go: 0.9 to
+  1.0 m his way after 1 s, 2.9 to 4.4 m after 1.5 s; 480 rides over Heats 2 to 5, 0 bad.
 - Also in: no more black dashes across a wet road at night behind the car (StreetMesh.ts, from the Halo branch, 72281589d); not looked at in this build yet.
 
 ## 2026-12-23, ~4:40 PM PT: Pursuit steering at very high speed; no chatter notices at the venues (for v111)
