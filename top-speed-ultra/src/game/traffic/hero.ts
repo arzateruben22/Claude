@@ -8,6 +8,7 @@
 // SIREN: the nearest light bars, for every material that wants to be lit by them (the road: road/surfaces.ts).
 import * as THREE from 'three';
 import { TRAFFIC_SPECS } from '../../preview/traffic';
+import { GLINT } from '../road/surfaces';
 import { BOUNCE } from './shade';
 import { axlesOf, heroBody, heroGear, HERO_KINDS, HERO_LOOK, heroLamps, heroWheel, MAT, type HeroKind } from './heroBody';
 
@@ -16,6 +17,7 @@ const CAP = 14, GEAR = 8, KIND: Record<string, HeroKind> = { sedan: 'sedan', suv
 export const SIRENS = 4;
 /** the nearest light bars: where (scene metres) and what they shine now (linear light at 1 m) */
 export const SIREN = { uSiren: { value: Array.from({ length: SIRENS }, () => new THREE.Vector3(0, -999, 0)) }, uSirenC: { value: Array.from({ length: SIRENS }, () => new THREE.Vector3()) } };
+const LETTERS: { value: THREE.Texture | null } = { value: null };
 export interface HeroState { brake: number; left: number; right: number; cop: boolean; red: number; blue: number; seed: number; blur: number }
 
 // our own lettering: one small sheet of one channel
@@ -164,7 +166,7 @@ const EMISSIVE = `#include <emissivemap_fragment>
 export class HeroCars {
   readonly group = new THREE.Group();
   readonly mat: THREE.MeshPhysicalMaterial;
-  readonly u = { uDay: { value: 1 }, uNightK: { value: 0 }, uLetters: { value: null as THREE.Texture | null }, ...SIREN };
+  readonly u = { uDay: { value: 1 }, uNightK: { value: 0 }, uLetters: LETTERS, ...SIREN };
   private bodies = new Map<HeroKind, THREE.InstancedMesh>();
   private gear: Record<'sedan' | 'suv', THREE.InstancedMesh>;
   private wheels: THREE.InstancedMesh; private glow: THREE.InstancedMesh;
@@ -209,7 +211,7 @@ export class HeroCars {
   }
   /** a class of the traffic's that has one, and room for one more of it */
   takes(id: string): HeroKind | null { const k = KIND[id]; return k && this.bodies.get(k)!.count < CAP && this.wheels.count + 4 <= CAP * 12 && this.glow.count + 4 <= CAP * 12 ? k : null; }
-  begin(night: number) { for (const m of this.all) m.count = 0; this.u.uNightK.value = night; this.u.uDay.value = 1 - night; for (const o of this.near) o.d = 1e9; }
+  begin(night: number) { for (const o of this.tails) o.d = 1e9; for (const m of this.all) m.count = 0; this.u.uNightK.value = night; this.u.uDay.value = 1 - night; for (const o of this.near) o.d = 1e9; }
 
   private put(m: THREE.InstancedMesh, at: THREE.Matrix4, s: HeroState, kind: HeroKind, col?: THREE.Color) {
     const i = m.count++, g = m.geometry; m.setMatrixAt(i, at); if (col) m.setColorAt(i, col);
@@ -217,14 +219,21 @@ export class HeroCars {
     const c = this.cab.get(kind)!; (g.attributes.aCab as THREE.BufferAttribute).setXYZW(i, c.x, c.y, c.z, c.w);
   }
   /** one car, where the traffic has it; `spin`: its wheels' turn (rad) */
-  car(kind: HeroKind, at: THREE.Matrix4, col: THREE.Color, s: HeroState, spin: number) {
+  car(kind: HeroKind, at: THREE.Matrix4, col: THREE.Color, s: HeroState, spin: number, away = 99) {
     this.put(this.bodies.get(kind)!, at, s, kind, col);
     const H = this.hubs.get(kind)!, L = this.lamps.get(kind)!; Q.setFromAxisAngle(AX, -spin); S3.set(H.w, H.r, H.r);
     for (const x of [-H.x, H.x]) for (const z of H.z) this.put(this.wheels, W4.compose(P.set(x, H.r, z), Q, S3).premultiply(at), s, kind);
+    if (away < 60) this.tail(at, L, s.brake, away);
     if (this.u.uNightK.value > 0.01) for (const x of [1, -1]) {
-      this.shine(at, x * L.tail[0], L.tail[1], L.tail[2], 0.62, ID, 0.82 * (1 + 1.6 * s.brake), 0.06, 0.07); this.shine(at, x * L.head[0], L.head[1], L.head[2], 0.8, TURN, 0.95, 0.95, 0.9);
+      this.shine(at, x * L.tail[0], L.tail[1], L.tail[2], 0.5, ID, 0.5 * (1 + 1.3 * s.brake), 0.03, 0.035); this.shine(at, x * L.head[0], L.head[1], L.head[2], 0.8, TURN, 0.95, 0.95, 0.9);
     }
     if (s.cop && (kind === 'sedan' || kind === 'suv') && this.gear[kind].count < GEAR) this.put(this.gear[kind], at, s, kind);
+  }
+  // the nearest tail lamps, for the road to mirror
+  private readonly tails = Array.from({ length: SIRENS }, () => ({ d: 1e9, x: 0, y: 0, z: 0, k: 0 }));
+  private tail(at: THREE.Matrix4, L: ReturnType<typeof heroLamps>, brake: number, d: number) {
+    const N = this.tails; let k = -1, worst = d; for (let i = 0; i < SIRENS; i++) if (N[i].d > worst) { worst = N[i].d; k = i; }
+    if (k >= 0) { const o = N[k]; P.set(0, L.tail[1], L.tail[2]).applyMatrix4(at); o.d = d; o.x = P.x; o.y = P.y; o.z = P.z; o.k = brake; }
   }
   private shine(at: THREE.Matrix4, x: number, y: number, z: number, r: number, q: THREE.Quaternion, cr: number, cg: number, cb: number) {
     const i = this.glow.count++; this.glow.setMatrixAt(i, W4.compose(P.set(x, y, z), q, S3.set(r, r * 0.8, r)).premultiply(at)); this.glow.instanceColor!.setXYZ(i, cr, cg, cb);
@@ -238,6 +247,14 @@ export class HeroCars {
   end() {
     const k = 4 + 18 * this.u.uNightK.value;
     for (let i = 0; i < SIRENS; i++) { const o = this.near[i], on = o.d < 1e8; SIREN.uSiren.value[i].set(o.x, on ? o.y : -999, o.z); SIREN.uSirenC.value[i].set(on ? k * (o.r + 0.03 * o.b) : 0, on ? k * (0.03 * o.r + 0.14 * o.b) : 0, on ? k * (o.b * 1.15 + 0.03 * o.r) : 0); }
+    {
+      const night = this.u.uNightK.value, on = Math.max(GLINT.wet, 0.8 * night); let n = 0; const g = GLINT.uGlint.value, c = GLINT.uGlintC.value;
+      if (on > 0.05) {
+        for (const o of this.near) if (o.d < 60) { const e = on * (5 + 11 * night), r = o.r * o.r, b = o.b * o.b; g[n].set(o.x, o.y, o.z); c[n++].set(e * r, 0.04 * e * (r + 3 * b), e * 1.2 * b); }
+        for (const o of this.tails) if (o.d < 60) { const e = on * (0.8 + 2.5 * o.k + night * (2.8 + 2.5 * o.k)); g[n].set(o.x, o.y, o.z); c[n++].set(e, 0.035 * e, 0.03 * e); }
+      }
+      GLINT.uGlintN.value = n;
+    }
     const prime = this.prime > 0 && !!this.prime--;
     for (const m of this.all) {
       if (prime && !m.count) { m.setMatrixAt(0, NONE); m.count = 1; }          // (its first frames, folded to nothing: on the graphics chip before a drive needs it)
@@ -249,7 +266,62 @@ export class HeroCars {
   }
   /** what it draws now (tests, the budget) */
   get stats() { let calls = 0, tris = 0; const kinds: Record<string, number> = {}; for (const m of this.all) if (m.count) { calls++; const t = (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; tris += t * m.count; kinds[m.name] = m.count; } return { calls, tris, kinds }; }
-  dispose() { for (const m of this.all) { m.dispose(); m.geometry.dispose(); } this.mat.dispose(); this.u.uLetters.value?.dispose(); for (let i = 0; i < SIRENS; i++) SIREN.uSirenC.value[i].set(0, 0, 0); this.group.removeFromParent(); }
+  dispose() { for (const m of this.all) { m.dispose(); m.geometry.dispose(); } this.mat.dispose(); LETTERS.value?.dispose(); LETTERS.value = null; GLINT.uGlintN.value = 0; for (let i = 0; i < SIRENS; i++) SIREN.uSirenC.value[i].set(0, 0, 0); this.group.removeFromParent(); }
+}
+
+/** the box truck's and the trailer's big flat sides, worked out from the place on them: sheets riveted to posts, rails, the red
+ * and white tape along the bottom, doors with their rods at the back, our own name on the side, the road's dirt. `detail` 0
+ * (Low, Medium, Retro): exactly as they were. `box`: its front and back (z), its floor and roof (y) */
+export function panelShade(m: THREE.MeshStandardMaterial, detail: { value: number }, box: THREE.Vector4) {
+  const uBox = { value: box };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uDetail = detail; sh.uniforms.uBox = uBox; sh.uniforms.uLetters = LETTERS;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP, vBN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBP = position; vBN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vBP, vBN; uniform float uDetail; uniform vec4 uBox; uniform sampler2D uLetters;
+float pH( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+float pN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( pH( i ), pH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( pH( i + vec2( 0.0, 1.0 ) ), pH( i + vec2( 1.0 ) ), f.x ), f.y ); }
+float pL( float d, float w, float f ) { float g = max( w, f ); return clamp( ( g - d ) / f + 0.5, 0.0, 1.0 ) * min( 1.0, w / f ); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+	if ( uDetail > 0.5 && vBP.z > uBox.x - 0.03 && vBP.z < uBox.y + 0.03 && vBP.y > uBox.z - 0.02 ) {
+		float h = vBP.y - uBox.z, H = uBox.w - uBox.z, len = uBox.y - uBox.x, z = vBP.z - uBox.x, fy = fwidth( vBP.y ) + 1e-4, fz = fwidth( vBP.z ) + 1e-4, fx = fwidth( vBP.x ) + 1e-4; vec3 c = diffuseColor.rgb;
+		float pale = step( 0.3, dot( c, vec3( 0.333 ) ) ); vec3 ink = mix( vec3( 0.85 ), vec3( 0.03, 0.075, 0.2 ), pale );
+		if ( abs( vBN.x ) > 0.7 ) {
+			float n = floor( len / 1.22 + 0.5 ), s = z / len * n, e = min( fract( s ), 1.0 - fract( s ) ) * len / n;
+			// our own name and a sweep of colour under it, each sheet a shade of its own
+			c *= 0.95 + 0.07 * pH( vec2( floor( s ), 3.0 ) );
+			float along = vBP.x > 0.0 ? len * 0.5 - z : z - len * 0.5, w = min( 5.6, len * 0.72 ), y0 = h - H * 0.45;
+			vec2 p = vec2( along / w + 0.5, y0 / ( w * 0.17 ) + 0.1 ), g = clamp( p, 0.0, 1.0 ), in_ = step( vec2( 0.0 ), p ) * step( p, vec2( 1.0 ) );
+			c = mix( c, ink, textureGrad( uLetters, g * vec2( 0.5 ), dFdx( p ) * 0.5, dFdy( p ) * 0.5 ).r * in_.x * in_.y );
+			float band = H * 0.3 + 0.16 * sin( along / len * 3.4 + 0.6 ), wide = 0.05 + 0.1 * smoothstep( -0.5, 0.5, along / len );
+			c = mix( c, vec3( 0.75, 0.16, 0.03 ), pL( abs( h - band ), wide, fy ) ); c = mix( c, ink, pL( abs( h - band + wide + 0.09 ), 0.03, fy ) );
+			// the posts: a pressed edge either side, rivets down it
+			c *= 1.0 - 0.32 * pL( abs( e - 0.03 ), 0.006, fz ); c *= 1.0 + 0.1 * pL( abs( e - 0.045 ), 0.008, fz );
+			vec2 r = vec2( e - 0.015, ( fract( h / 0.11 ) - 0.5 ) * 0.11 ); c *= 1.0 - 0.3 * smoothstep( 0.009, 0.004, length( r ) ) * smoothstep( 0.02, 0.006, fy );
+			float edge = min( z, len - z ); c = mix( c, vec3( 0.42, 0.43, 0.45 ), pL( edge, 0.06, fz ) );
+		} else if ( vBN.z > 0.7 ) {
+			float x = abs( vBP.x ), rod = min( abs( x - 0.28 ), abs( x - 0.78 ) );
+			c *= 1.0 - 0.7 * pL( x, 0.009, fx ); c = mix( c, vec3( 0.5, 0.51, 0.53 ), pL( rod, 0.017, fx ) ); c *= 1.0 - 0.35 * pL( abs( rod - 0.03 ), 0.008, fx );
+			float hinge = pL( abs( fract( h / H * 4.0 ) - 0.5 ) * H / 4.0, 0.035, fy ) * step( 1.0, x ); c = mix( c, vec3( 0.3 ), hinge );
+			c = mix( c, vec3( 0.1 ), pL( abs( h - H * 0.36 ), 0.03, fy ) * step( rod, 0.11 ) ); c = mix( c, vec3( 0.42, 0.43, 0.45 ), pL( H - h, 0.09, fy ) );
+		}
+		if ( abs( vBN.y ) < 0.5 ) {
+			float rail = pL( h, 0.13, fy ) + pL( H - h, 0.07, fy ); c = mix( c, vec3( 0.36, 0.37, 0.39 ), min( 1.0, rail ) );
+			float run = abs( vBN.x ) > 0.7 ? vBP.z : vBP.x; c = mix( c, step( 0.5, fract( run / 0.62 ) ) > 0.5 ? vec3( 0.62, 0.02, 0.02 ) : vec3( 0.8 ), pL( abs( h - 0.065 ), 0.026, fy ) );
+			// rain's streaks from the top rail, the road's dirt from the bottom
+			float st = pN( vec2( run * 7.0, h * 0.35 ) ), di = pN( vec2( run * 1.3, h * 2.1 ) );
+			c *= 1.0 - 0.16 * smoothstep( 0.55, 0.9, st ) * smoothstep( 0.1, 1.0, h / H ); c = mix( c, vec3( 0.21, 0.19, 0.165 ), 0.5 * smoothstep( 0.75, 0.0, h - 0.5 * di ) * ( 0.4 + 0.6 * st ) );
+		}
+		diffuseColor.rgb = c;
+	} else if ( uDetail > 0.5 && uBox.y > 8.0 && vBP.z > uBox.x && vBP.y > 0.2 && abs( vBN.x ) > 0.7 && abs( vBP.x ) > 1.0 && vBP.z < uBox.y ) {
+		// the trailer's skirt: long grey panels on a frame, darkest low down
+		float s = ( vBP.z - uBox.x ) / 1.53, f = fwidth( vBP.z ) + 1e-4, e = min( fract( s ), 1.0 - fract( s ) ) * 1.53, d = pN( vec2( vBP.z * 1.3, vBP.y * 5.0 ) );
+		vec3 c = vec3( 0.46, 0.47, 0.485 ) * ( 0.95 + 0.08 * pH( vec2( floor( s ), 5.0 ) ) ); c *= 1.0 - 0.5 * pL( e, 0.007, f ); c = mix( c, vec3( 0.17, 0.155, 0.135 ), 0.75 * smoothstep( 1.1, 0.35, vBP.y - 0.3 * d ) );
+		diffuseColor.rgb = c;
+	}`);
+  };
+  m.customProgramCacheKey = () => 'traffic-panel';
+  return m;
 }
 const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 const AX = new THREE.Vector3(1, 0, 0), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), W4 = new THREE.Matrix4(), ID = new THREE.Quaternion(), TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);

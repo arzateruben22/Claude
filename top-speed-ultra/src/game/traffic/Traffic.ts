@@ -13,7 +13,8 @@ import * as M from '../../preview/car-mats';
 import { clamp, rng, smoothstep } from '../util';
 import { sweptContact } from './contact';
 import { IDM } from './limits';
-import { HeroCars, HERO_REACH } from './hero';
+import { HeroCars, HERO_REACH, panelShade } from './hero';
+import { TRAFFIC_SPECS } from '../../preview/traffic';
 import type { HeroKind } from './heroBody';
 import { lampShade, roadShade, wheelShade } from './shade';
 
@@ -116,9 +117,10 @@ export class Traffic {
   private readonly drawn: number[] = [];
   private readonly beat = { red: 0, blue: 0 };
   private readonly heroS = { brake: 0, left: 0, right: 0, cop: false, red: 0, blue: 0, seed: 0, blur: 0 };
-  private lampM!: THREE.Material;
+  private lampM!: THREE.Material; private readonly panels = { value: 0 };
   setHero(on: boolean) {
     if (on === !!this.hero) return;
+    this.panels.value = on ? 1 : 0;
     if (!on) { this.hero!.dispose(); this.hero = null; for (const p of this.poses!) p.dispose(); this.poses = null; this.heroWas.clear(); return; }
     this.hero = new HeroCars(this.lampM); this.group.add(this.hero.group);
     this.poses = this.meshes.map(({ body }) => { const n = body.instanceMatrix.count, p = new THREE.InstancedMesh(body.geometry, body.material, n); p.count = 0; p.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); return p; });
@@ -194,15 +196,18 @@ export class Traffic {
     const headM = lightM.clone(); headM.onBeforeCompile = lightM.onBeforeCompile; headM.customProgramCacheKey = lightM.customProgramCacheKey;
     const wheelM = wheelShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 }));
     const blinkM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.1), toneMapped: false });
+    const B = TRAFFIC_SPECS.boxTruck, R = TRAFFIC_SPECS.semi.rig!, panels = {
+      truck: [B.box![0], B.box![1], B.sill + 0.15, B.roof] as const, semi: [R.trailer[0], R.trailer[1], R.trailerY[0], R.trailerY[1]] as const };
+    const flat = (id: string, m: THREE.MeshStandardMaterial) => panelShade(id === 'truck' ? m.clone() : m, this.panels, new THREE.Vector4(...panels[id as 'truck' | 'semi']));
     for (const c of this.classes) {
       const cap = c.id === 'semi' || c.id === 'truck' ? Math.ceil(capacity / 3) : capacity;
       const mk = (g: THREE.BufferGeometry, m: THREE.Material, n: number, shadow = true) => {
         const im = new THREE.InstancedMesh(g, m, n); im.count = 0; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
       };
-      const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? panelM : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+      const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelM) : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? panelTrimM : trimM, cap) : null });
+      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops). (Owner,
     // 2026-12-07: "make sure the police sirens are adjusted accordingly and don't look like their floating": the bar
@@ -900,7 +905,7 @@ export class Traffic {
         if (lit) { if (this.dress?.beats) this.dress.beats(c.id, this.barsSteady, b); else { b.red = flash || this.barsSteady ? 1 : 0; b.blue = flash && !this.barsSteady ? 0 : 1; } }
         h.brake = c.acc < -0.9 || hazards ? 1 : 0; h.left = signal && (hazards || c.sig < 0) ? 1 : 0; h.right = signal && (hazards || c.sig > 0) ? 1 : 0;
         h.cop = !!c.cop; h.red = b.red; h.blue = b.blue; h.seed = c.id; h.blur = smoothstep(8, 26, c.v);
-        hero.car(kind, this.m4, c.color, h, c.spin);
+        hero.car(kind, this.m4, c.color, h, c.spin, away);
         if (lit) {
           hero.siren(this.p3.x, this.p3.y + this.barYs[c.cls] + 0.2, this.p3.z, away, b.red, b.blue);
           this.dress?.unit(c, this.m4, this.barYs[c.cls], BAR_Z, this.barsSteady, true);

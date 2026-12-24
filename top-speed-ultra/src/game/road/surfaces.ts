@@ -6,6 +6,23 @@
 import * as THREE from 'three';
 import * as T from '../textures';
 
+// The lamps near you, mirrored in the road when it is wet or dark (traffic/hero.ts fills them in): the nearest light bars,
+// then the nearest tail lamps. Where (scene metres), what they shine, how many are on, how much the road mirrors (0 none).
+export const GLINTS = 8;
+export const GLINT = { uGlint: { value: Array.from({ length: GLINTS }, () => new THREE.Vector3(0, -999, 0)) }, uGlintC: { value: Array.from({ length: GLINTS }, () => new THREE.Vector3()) }, uGlintN: { value: 0 }, wet: 0 };
+const GLINT_PARS = `
+uniform vec3 uGlint[ ${GLINTS} ], uGlintC[ ${GLINTS} ]; uniform int uGlintN;`;
+const GLINT_LIGHT = `#include <emissivemap_fragment>
+	if ( uGlintN > 0 ) {
+		vec3 gV = normalize( vViewPosition ), gN = normalize( mix( vNormal, normal, 0.35 ) ); float gP = mix( 70.0, 230.0, sWet );
+		for ( int i = 0; i < ${GLINTS}; i ++ ) {
+			if ( i >= uGlintN ) break;
+			vec3 gL = ( viewMatrix * vec4( uGlint[ i ], 1.0 ) ).xyz + vViewPosition; float gD = length( gL ); if ( gD > 70.0 ) continue; gL /= gD;
+			vec3 gH = normalize( gL + gV ); float f = 0.03 + 0.97 * pow( 1.0 - max( 0.0, dot( gH, gV ) ), 5.0 );
+			totalEmissiveRadiance += uGlintC[ i ] * f * pow( max( 0.0, dot( gN, gH ) ), gP ) * mix( 0.22, 1.0, sWet ) * ( 1.0 - gD / 70.0 ) * ( 0.55 + 0.9 * sB.g );
+		}
+	}`;
+
 export type SurfaceKind = 'asphalt' | 'pcc' | 'shoulder' | 'wall' | 'jersey' | 'ground';
 
 // Shared by all: the maps are grain (r the stones' tones, g slow cloud, ba the stones' relief) and wear (r tar and
@@ -30,7 +47,16 @@ const lane = (len: number) => `
 	// the wheel paths wander a little, the oil drips between them
 	float sW = ( sC.g - 0.5 ) * 0.09;
 	float sPath = sGauss( ( sU - 0.27 + sW ) / 0.085 ) + sGauss( ( sU - 0.73 + sW ) / 0.085 );
-	float sOil = sGauss( ( sU - 0.5 + sW ) / 0.075 ) * smoothstep( 0.3, 0.75, sD.g );`;
+	float sOil = sGauss( ( sU - 0.5 + sW ) / 0.075 ) * smoothstep( 0.3, 0.75, sD.g );
+	// hard braking: a pair of black streaks in one lane now and then, drifting a little as they die away
+	float sSkid = 0.0; {
+		vec2 c = mod( vec2( sL, floor( sP.y / 46.0 ) ), 250.0 ); float h = sH( c + 71.0 );
+		if ( h < 0.17 ) {
+			float k = sH( c + 9.0 ), y0 = 3.0 + 14.0 * k, len = 9.0 + 14.0 * fract( k * 7.0 ), y = fract( sP.y / 46.0 ) * 46.0 - y0, u = clamp( y / len, 0.0, 1.0 );
+			float x = abs( abs( ( sU - 0.5 ) * 3.66 - ( k - 0.5 ) * 1.5 * u * u ) - 0.78 );
+			sSkid = ( 1.0 - smoothstep( 0.07, 0.115 + sF.x, x ) ) * smoothstep( 0.0, 1.5, y ) * ( 1.0 - smoothstep( 0.55, 1.0, u ) ) * step( y, len ) * ( 0.45 + 0.75 * sD.r ) * ( 0.5 + 0.5 * fract( h * 41.0 ) );
+		}
+	}`;
 
 const ASPHALT = `${START}${lane(3.66)}
 	{
@@ -38,7 +64,7 @@ const ASPHALT = `${START}${lane(3.66)}
 		float t = 0.225 * ( 0.5 + a.r ) * ( 1.0 + ( sB.g - 0.5 ) * 0.5 + ( sC.g - 0.5 ) * 0.7 + ( sD.g - 0.5 ) * 0.4 );
 		t += smoothstep( 0.72, 1.0, a.r ) * 0.16;
 		float rough = 0.94 - 0.2 * sPath - 0.08 * a.r;
-		t *= 1.0 - 0.17 * sPath - 0.34 * sOil; rough -= 0.16 * sOil;
+		t *= 1.0 - 0.17 * sPath - 0.34 * sOil; rough -= 0.16 * sOil + 0.07 * sPath; t *= 1.0 - 0.6 * sSkid; rough -= 0.12 * sSkid;
 		sN = ( a.ba - 0.5 ) * ( 0.95 - 0.35 * sPath ) + ( sB.ba - 0.5 ) * 0.2;
 		// a cut-out and filled patch in one cell in eleven, newer, darker and smoother, its edge sealed with tar
 		vec2 cell = vec2( sL, floor( vMapUv.y / 3.0 ) ); float h = sH( mod( cell, 250.0 ) ), k = sH( mod( cell, 250.0 ) + 31.0 );
@@ -70,7 +96,7 @@ const PCC = `${START}${lane(4.57)}
 		t *= 1.0 + ( A - 0.5 ) * 0.27 + ( B > 0.92 ? 0.2 : B < 0.06 ? -0.2 : 0.0 );
 		float rough = 0.88 - 0.2 * sPath - 0.05 * a.r;
 		// rubber down the wheel paths, broken up, and the drip line
-		t *= 1.0 - ( 0.13 + 0.2 * smoothstep( 0.35, 0.7, sD.g ) ) * sPath - 0.32 * sOil; rough -= 0.14 * sOil;
+		t *= 1.0 - ( 0.13 + 0.2 * smoothstep( 0.35, 0.7, sD.g ) ) * sPath - 0.32 * sOil; rough -= 0.14 * sOil + 0.08 * sPath; t *= 1.0 - 0.62 * sSkid; rough -= 0.12 * sSkid;
 		sN = ( a.ba - 0.5 ) * ( 0.42 - 0.18 * sPath ) + ( sB.ba - 0.5 ) * 0.14;
 		vec2 w = texture2D( roughnessMap, sP / 6.1 + vec2( A, C ) * step( 0.5, B ) ).rg;
 		// one slab in six is cracked, a hairline that comes and goes
@@ -191,7 +217,7 @@ const BODY: Record<SurfaceKind, string> = { asphalt: ASPHALT, pcc: PCC, shoulder
 
 // Give a standard material this surface. Its colour and roughness still work as multipliers (Roads.setWet).
 export function surface(m: THREE.MeshStandardMaterial, kind: SurfaceKind) {
-  const up = kind === 'wall' || kind === 'jersey', w = T.wear();
+  const up = kind === 'wall' || kind === 'jersey', w = T.wear(), road = kind === 'asphalt' || kind === 'pcc';
   m.map = T.grain(); m.roughnessMap = w; m.normalMap = null;
   // the tilt in view space: across flat ground by the world's axes (the grain has no grain of its own), on a wall
   // up it and along it
@@ -199,12 +225,28 @@ export function surface(m: THREE.MeshStandardMaterial, kind: SurfaceKind) {
     ? 'vec3 sU_ = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz; normal = normalize( normal + sU_ * sN.x + cross( normal, sU_ ) * sN.y );'
     : 'normal = normalize( normal + ( viewMatrix * vec4( sN.x, 0.0, sN.y, 0.0 ) ).xyz * ( 1.0 - 0.8 * sWet ) );';
   m.onBeforeCompile = (sh) => {
+    if (road) { sh.uniforms.uGlint = GLINT.uGlint; sh.uniforms.uGlintC = GLINT.uGlintC; sh.uniforms.uGlintN = GLINT.uGlintN; }
     if (up) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tsPos = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${up ? '\nvarying vec3 sPos;' : ''}${COMMON}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>${up ? '\nvarying vec3 sPos;' : ''}${road ? GLINT_PARS : ''}${COMMON}`)
+      .replace('#include <emissivemap_fragment>', road ? GLINT_LIGHT : '#include <emissivemap_fragment>')
       .replace('#include <map_fragment>', `${BODY[kind]}\n\tdiffuseColor.rgb *= sCol;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * sRough;')
       .replace('#include <normal_fragment_maps>', tilt);
   };
   m.customProgramCacheKey = () => 'surface-' + kind;
+  return m;
+}
+
+// The lane lines, worn where the tyres cross them: the grain shows through, and here and there a flake is gone
+export function wornPaint(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGrain = { value: T.grain() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPaint;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvPaint = position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uGrain; varying vec2 vPaint;').replace('#include <color_fragment>', `#include <color_fragment>
+	{ vec4 a = texture2D( uGrain, vPaint / 0.83 ), b = texture2D( uGrain, vPaint / 9.7 );
+		float gone = smoothstep( 0.62, 0.9, a.r * 0.55 + b.g * 0.75 );
+		diffuseColor.rgb *= ( 0.84 + 0.2 * a.r ) * ( 1.0 - 0.14 * smoothstep( 0.4, 0.7, b.g ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.27, 0.262, 0.245 ), gone * 0.7 ); }`);
+  };
+  m.customProgramCacheKey = () => 'surface-paint';
   return m;
 }

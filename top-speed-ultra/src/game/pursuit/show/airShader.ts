@@ -78,7 +78,7 @@ void main() {
   // the edge the city's glow draws round it against a dark sky; and Air One's belly, lit by its own pool on the road
   float rim = pow(1.0 - abs(dot(n, v)), 2.0); if (uFlat > 0.5) rim = rim > 0.42 ? 0.8 : rim > 0.2 ? 0.25 : 0.0;
   col += uRim * rim * (1.0 - 0.6 * glass);
-  col += c * uRim * (vPart < 4.5 ? 0.45 : 1.1);
+  col += c * uRim * (vPart < 4.5 ? 0.45 : uFlat > 0.5 ? 1.1 : 0.12 + 0.42 * max(0.0, -n.y));
   if (vPart > 1.5 && vPart < 4.5) col += (c * 0.8 + 0.012) * vec3(0.8, 0.9, 1.0) * uPool * max(0.0, -n.y);
   col = mix(col, uFog, 0.8 * smoothstep(uFogR.x, uFogR.y, dist));
   gl_FragColor = vec4(col, 1.0);

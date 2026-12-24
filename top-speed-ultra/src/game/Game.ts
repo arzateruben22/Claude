@@ -4634,6 +4634,8 @@ export class Game {
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
     this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror, inside);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
+    if (this.grade) { const g = this.grade, v = this.view3(), inside = v === 'cockpit' || v === 'free' || v === 'hood'; g.sharp.value = this.govScale < 0.95 ? 1.25 : 0.8; g.lift.value = 1 - this.env.daylight;
+      g.rush.value = REDUCED_MOTION || this.paused || this.attract || this.intro || this.photo || this.venueState || this.city ? 0 : clamp((this.phys.vx - 38) / 45, 0, 1); g.rushFrom.value = inside ? 0.6 : 0.3; }
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
     this.stageFrame(dt);                                // the garage's reveal stage and the showroom's stills, under this frame's own render

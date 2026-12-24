@@ -47,12 +47,14 @@ export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
   const grade = {
     resolution: { value: size.clone() }, time: { value: 0 },
     aberration: { value: 1.5 }, grain: { value: 0.012 }, vignette: { value: 0.32 }, cityGrade: { value: 0 },
+    sharp: { value: 0.8 }, rush: { value: 0 }, rushFrom: { value: 0 }, lift: { value: 0 },      // (edges kept crisp; how fast the edges of the view rush by, and above which height; the night's own light in the dark)
   };
   Object.assign(out.uniforms, grade);
   out.material.fragmentShader = out.material.fragmentShader
     .replace('void main() {', `
       uniform vec2 resolution;
-      uniform float time, aberration, grain, vignette, cityGrade;
+      uniform float time, aberration, grain, vignette, cityGrade, sharp, rush, rushFrom, lift;
+      float soft(vec3 v) { float l = dot(max(v, 0.0), vec3(0.2126, 0.7152, 0.0722)); return l / (1.0 + l); }
       float grainHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {`)
     .replace('// tone mapping', `
@@ -60,6 +62,20 @@ export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
       float r2 = dot(c, c) * 2.0;
       vec2 off = c * r2 * 1.4142 * aberration / resolution;
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, gl_FragColor.g, texture2D(tDiffuse, vUv - off).b);
+      // speed at the two sides of the view: never over the road ahead, nor over the car or the dash (rushFrom)
+      float side = rush > 0.0 ? rush * smoothstep(0.4, 0.5, abs(c.x)) * smoothstep(rushFrom - 0.04, rushFrom + 0.08, vUv.y) : 0.0;
+      if (side > 0.02) {
+        vec2 d = vec2(c.x, c.y - 0.08) * side * 0.034; vec3 s = col;
+        for (int i = 1; i < 5; i++) s += texture2D(tDiffuse, vUv - d * float(i) * 0.25).rgb;
+        col = s * 0.2;
+      } else {
+        // crisp edges: a pixel is moved away from the mean of its neighbours, never past the brightest or darkest of them (no halo)
+        vec2 px = 1.0 / resolution; float l = soft(col), a = soft(texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb), b = soft(texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb),
+          e = soft(texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb), f = soft(texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb);
+        float lo = min(l, min(min(a, b), min(e, f))), hi = max(l, max(max(a, b), max(e, f))), k = clamp(l + (l - 0.25 * (a + b + e + f)) * sharp, lo, hi);
+        col *= l > 0.0005 && l < 0.98 ? (k / (1.0 - k)) / (l / (1.0 - l)) : 1.0;
+      }
+      col += lift * vec3(0.0022, 0.0030, 0.0052);
       float n = grainHash(gl_FragCoord.xy + vec2(fract(time * 7.31) * 977.0, fract(time * 3.17) * 613.0)) * 2.0 - 1.0;
       col *= 1.0 + n * grain * 4.0;
       col *= 1.0 - vignette * smoothstep(0.25, 1.1, r2);

@@ -160,7 +160,7 @@ export class AirShow {
     F.set(px - lx, py - ly, pz - lz); const len = F.length(); F.multiplyScalar(1 / Math.max(1e-3, len)); Q.setFromUnitVectors(Z, F); lamp.compose(L.set(lx, ly, lz), Q, SZ.setScalar(BIG.cop * 1.5));
     if (this.lit < 0.01) return;
     // the bright pool is what the lamp throws; the rules' whole circle (S.r) is its spill. A little ahead of you, so its far edge shows from the seat
-    const a = this.lit * lerp(0.55, f.retro ? (f.outside ? 2.1 : 1.35) : f.outside ? 1.7 : 0.5, night) * lerp(0.75, 1, this.tight), wide = POOL * lerp(1.25, 1, this.tight);
+    const a = this.lit * lerp(0.55, f.retro ? (f.outside ? 2.1 : 1.35) : f.outside ? 0.95 : 0.3, night) * lerp(0.75, 1, this.tight), wide = POOL * lerp(1.25, 1, this.tight);
     this.lie(K.pool, S.ds + 3.4 * this.tight, S.d, S.r * 2.1, S.r, lift, 0.84, 0.93, 1, a, this.tight, wide / S.r);
     L.set(lx, ly, lz); this.lamp(L, G, 1.5, 0.85, 0.93, 1, this.lit * (0.5 + 1.3 * smoothstep(0.86, 1, -F.dot(V.copy(L).sub(G).normalize()))));
     // the beam: a flat ribbon turned to you, from the lamp to the pool

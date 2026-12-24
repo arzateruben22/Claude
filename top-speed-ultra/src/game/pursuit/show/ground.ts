@@ -14,6 +14,7 @@ import { ORIGIN, type Path } from '../../world/Path';
 import type { PlayerView, Traffic, TrafficCar } from '../../traffic/Traffic';
 import { clamp } from '../../util';
 import { HERO_REACH } from '../../traffic/hero';
+import { GLINT } from '../../road/surfaces';
 import { TRAFFIC_SPECS } from '../../../preview/traffic';
 import { CHASE } from '../table';
 import type { Chase } from '../Chase';
@@ -233,7 +234,7 @@ export class GroundShow {
       if (hero && kind) {
         const H = TRAFFIC_SPECS[kind], sc = (k ? 4.6 : 4.88) * big / H.len; roof = H.roof * sc; hk++;
         P.set(x, y + 0.01, z); E.set(o.pitch, o.h + Math.PI, 0); Q.setFromEuler(E); S.setScalar(sc); UNIT.red = f; UNIT.blue = g; UNIT.seed = o.id; UNIT.blur = clamp((o.v - 8) / 18, 0, 1); UNIT.brake = o.leaving || o.ends ? 1 : 0;
-        hero.car(kind, M.compose(P, Q, S), BLACK, UNIT, (o.s * o.dir / (H.r * sc)) % (2 * Math.PI)); hero.siren(x, y + roof + 0.2, z, near, f, g);
+        hero.car(kind, M.compose(P, Q, S), BLACK, UNIT, (o.s * o.dir / (H.r * sc)) % (2 * Math.PI), near); hero.siren(x, y + roof + 0.2, z, near, f, g);
         F.add(POOL, x, y + 0.03, z, sn * 6.6 * big, 0, cs * 6.6 * big, 3.1 * big, 0, 0, 0, 0, 0.85);
       } else if (o.body && far < reach && far < (c.low ? (o.u > 0 ? 115 : 85) : 320)) {
         const i = this.nBar + this.nSeen++;
@@ -249,7 +250,19 @@ export class GroundShow {
       if (o.kind === 'back' || o.kind === 'wait' || (o.kind === 'mouth' && o.hot)) for (let e = -1; e <= 1; e += 2) F.add(GLOW, x + fx + cs * e * 0.6, y + 0.68, z + fz - sn * e * 0.6, 0, 0, 0, 0.55 + 0.35 * night, 3.2, 1.5, 1.42, 1.25, 0);
       for (let e = 1; e <= o.flares; e++) { const b = 3 + e * 7; this.flare(x - sn * b + cs * 0.75, y + 0.05, z - cs * b - sn * 0.75, far, day, (o.id * 0.37 + e * 0.23) % 1, e === 2); }
     }
-    if (hk) hero!.end(); void v;
+    if (hk) hero!.end();
+    if (hero && !c.still && GLINT.wet > 0.3 && c.dt > 0) this.spray(c, v);
+  }
+
+  // High and Ultra in the rain: water thrown up behind the wheels of the cars near you and your own, thin and low
+  private wetT = 0; private wetI = 0;
+  private spray(c: GroundCtx, v: PlayerView) {
+    this.wetT -= c.dt; if (this.wetT > 0) return; this.wetT = 0.05;
+    const L = c.traffic.cars; let o: TrafficCar | null = null;
+    for (let i = 0; i < L.length && !o; i++) { const q = L[(this.wetI = (this.wetI + 1) % L.length)]; if (q.v > 13 && (q.x - v.x) ** 2 + (q.z - v.z) ** 2 < 45 * 45) o = q; }
+    const e = Math.random() < 0.5 ? -1 : 1, W = GLINT.wet;
+    if (o) { const l = c.traffic.classes[o.cls].len * 0.5 - 0.3, sn = Math.sin(o.h), cs = Math.cos(o.h); this.fx.emit(SMOKE, o.x - sn * l + cs * e * 0.75, o.y + 0.25, o.z - cs * l - sn * e * 0.75, sn * o.v * 0.72, 0.9 + Math.random() * 0.7, cs * o.v * 0.72, 0.7, 0.45, 2.3, 0.62, 0.66, 0.7, 0.2 * W); }
+    if (v.v > 16 && !c.seat && !v.altitude) { const sn = Math.sin(v.psi), cs = Math.cos(v.psi); this.fx.emit(SMOKE, v.x - sn * 2 + cs * e * 0.85, v.y + 0.2, v.z - cs * 2 - sn * e * 0.85, sn * v.v * 0.8, 0.7 + Math.random() * 0.5, cs * v.v * 0.8, 0.45, 0.35, 1.5, 0.62, 0.66, 0.7, 0.16 * W); }
   }
 
   // the light of the units' own bars, and the truck's brake lamps
