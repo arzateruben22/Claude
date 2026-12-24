@@ -157,7 +157,7 @@ export function wristHand(M: MeshBuild, id: HandsId, y: Pick<BodyFit, 'H' | 'a' 
   const from = wr - handFrom(id, o.grow), at = (tt: number, off = 0): Sec => { const w = wrist(tt); return { c: P(tt, 0, 0), a: w.a + off, b: w.b + off, p: w.p }; };
   const tube = (S: Sec[], m: number, c: RGB, rough: number) => surf(M, F, S.map((s) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = (j / m) * Math.PI * 2, e = 2 / s.p, x = pw(Math.cos(q), e) * s.a, z = pw(Math.sin(q), e) * s.b; return [0, 1, 2].map((d) => s.c[d] + N[d] * x + Z[d] * z) as V3; })), { bone: fore, rough, flip: L, color: () => c, wrapJ: true });
   const mid = o.block ? (near ? [0.12, 0.25, 0.4, 0.55, 0.7, 0.85] : lod === 1 ? [0.3, 0.65] : [0.45]) : [];
-  if (o.from < from - 0.004) tube([at(o.from), ...mid.map((v) => at(between(o.from, from, v))), at(from), at(from + 0.007, -0.0014)], [o.block ? 28 : 22, o.block ? 12 : 9, 6][lod], skin, 0.58);
+  if (o.from < from - 0.004) tube([at(o.from), ...mid.map((v) => at(between(o.from, from, v))), ...(chad ? [at(from), at(from + 0.007, -0.0014)] : [at(from - 0.002), at(from), at(from + 0.006, -0.0007)])], [o.block ? 28 : 22, o.block ? 12 : 9, 6][lod], skin, 0.58);
   if (o.on.gems) {
     const up = wr - 0.031 * k, w = wrist(up), q = P(up, 0, 0);
     if (lod === 2) tube([-1, 1].map((v) => ({ c: P(up + v * 0.014 * k, 0, 0), a: 0.037 * k, b: 0.048 * k, p: 2.2 })), 6, rgb(0xb4cbe6), 0.15);
