@@ -578,10 +578,12 @@ export const FRIDAY_NIGHT = [
         for (let s = -36; s <= 36; s += 3) for (const c of [0, 3, -3, 8, -8, 16, -16]) {
           const o = [ux * s - uz * c, uz * s + ux * c], e = [E[0] + o[0], E[1] + o[1]], him = [P[0] + o[0], P[1] + o[1]], q = h.go(...him), r = h.go(...e); if (!q || !r || w.dist([r.x, r.z], e) > 0.5 || w.dist([q.x, q.z], him) > 0.5) continue;
           const seen = folk.filter((f) => { const d = w.dist([f[0], f[1]], e); return d < 45 && Math.abs(w.turn(Math.atan2(f[0] - e[0], f[1] - e[1]) - mid)) < 0.36 + f[2] / Math.max(0.5, d); }).length;
-          let cost = seen * 100 + Math.abs(s) + Math.abs(c); if (best && cost >= best.cost) continue; cost += (w.seen([e[0], 1.3, e[1]], him) ? 0 : 60) + Math.max(0, 6 - Math.min(...folk.map((f) => w.dist([f[0], f[1]], him)))) * 5;
+          let cost = seen * 100 + Math.abs(s) + Math.abs(c); if (best && cost >= best.cost) continue;
+          if ([0.2, 0.4, 0.6, 0.8].some((k) => { const m = w.mix(e, him, k), g = h.go(...m); return !g || w.dist([g.x, g.z], m) > 0.4; }) || !w.seen([e[0], 0.5, e[1]], him, 0.5)) continue;      // (open ground all the way to him: no car, no wheel stop)
+          cost += (w.seen([e[0], 1.3, e[1]], him) ? 0 : 60) + Math.max(0, 6 - Math.min(...folk.map((f) => w.dist([f[0], f[1]], him)))) * 5;
           if (!best || cost < best.cost) best = { cost, seen, day, s, c, o };
         }
-        if (best && best.cost < 40) break;
+        if (best && best.cost < 30) break;
       }
       w.note('alone: ' + JSON.stringify(best)); const O = best.o; w.clock(best.day, 16.5);
       w.stand([P[0] + O[0], P[1] + O[1]], [T[0] + O[0], T[1] + O[1]]); w.track.chad = 'me';
