@@ -1273,7 +1273,7 @@ export function placeHeld(p: Person, item: THREE.Object3D, heading: number, v: T
   const fx = Math.sin(heading), fz = Math.cos(heading), lx = Math.cos(heading), lz = -Math.sin(heading);
   item.position.set(v.x + fx * 0.025 + lx * 0.035, v.y - (cupish ? 0.07 : 0.035), v.z + fz * 0.025 + lz * 0.035);
   item.rotation.set(0, heading, 0);
-  // (Luna's and Chad's own fingers close round it: blocky/grip.ts)
+  // (a sculpted hand's own fingers close round it: blocky/grip.ts)
   const form = formOf(item.userData.item as ItemId), cup = form === 'cup';
   if (gripAt(hand, cup ? 'cup' : 'bowl', cup ? 0.039 : 0.035, v)) item.position.set(v.x, v.y - (cup ? 0.07 : 0.035), v.z);
 }

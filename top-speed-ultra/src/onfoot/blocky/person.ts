@@ -21,7 +21,7 @@ import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
 import { sittingSkirt } from './shape';
 import { handed, handsOnThighs, HandRig } from './figure-hands';
-import { hasRealHands } from './real-hands';
+import { HANDS, hasRealHands, type HandsId } from './real-hands';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -51,6 +51,8 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   // (whoever a player can be has the sculpted hands, with bones of their own: figure-hands.ts; a member of staff or of the crowd drawn
   // from them keeps the block hands, as every guest does)
   const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt && !inSuit(L) ? HAND_GROW : 1) : null;
+  /** (a slimmer hand lies closer to the thigh under it than Chad's) */
+  const thin = sculpted && !L.sculpt ? (1.1 - HANDS[id as HandsId].shape.depth) * 0.043 : 0;
   if (hands) sk.skeleton = new THREE.Skeleton([...sk.bones, ...hands.bones]);
   // (seated: what his trousers carry on the thigh, that his hands lie on: pads, pouches)
   const lap = Object.values(L.pieces ?? {}).join();
@@ -140,7 +142,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     update(dt) {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
-      if (hands && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + (/santa/.test(lap) ? 0.15 : 0.055), out: 0.045, dip: inSuit(L) ? 0.64 : /santa/.test(lap) ? 0.05 : /graphite/.test(lap) ? 0.06 : /prism/.test(lap) ? 0.04 : 0.2 });
+      if (hands && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + (/santa/.test(lap) ? 0.15 : 0.055) - thin, out: 0.045, dip: inSuit(L) ? 0.64 : /santa/.test(lap) ? 0.05 : /graphite/.test(lap) ? 0.06 : /prism/.test(lap) ? 0.04 : 0.2 });
       hands?.pose('L', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.pose('R', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.update(dt);
       skirts[lod]?.(anim.seated);
       face(dt);
