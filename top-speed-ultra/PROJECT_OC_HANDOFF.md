@@ -23,7 +23,7 @@ Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's
 **Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
 Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
 Realistic hands are for Chad and Luna only.
-**Waiting on the owner:** Luna and Chad's hands ("Thumbs still need to be better"; being rebuilt from the hands of 2026-12-01, new pictures about 3:30 to 4:30 PM PT); whether Autopilot's points count toward the best score
+**Waiting on the owner:** whether Autopilot's points count toward the best score
 (they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
 **In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
 (`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
@@ -54,7 +54,8 @@ Separate and older: ultra-storeflow and ultra-preview need a `.glb` loader in th
 What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not live. Left: joining the Halo, a real iPhone.
 **Luna is joined with it** on `claude/luna-2026-12-22` (test mode, not pushed, not live). This branch's rule holds with her in it: Epic 9 % over five, 1.8 % each, no guarantee; `caseTerms` names
 her beside the Tempesta; her page and card pass `tests/cases-wording.mjs` (now also in luna-markup and luna-menu). A case issued before keeps its own items and rules. Ship the game and the server together.
-Left with Luna: two small touches on the approved hands (the hollow beside the thumb's base, the pale nails), a real iPhone.
+**Luna is ready to go in** (4 AM PT, December 24, 2026). The approved hands are finished (hollow, nails, Chad's cuff, hem and shoes, Luna's bare arm): `control/onfoot/hands-2026-12-23/final-sheet.jpg`. Every result: top of
+`PROJECT_OC_PROGRESS.md`. Nothing fails that `claude/v111-join` alone does not also fail. Left: a real iPhone, and the owner's go.
 **The Halo** (`claude/halo-2026-12-23`) does not conflict in the case files yet; when it enters the pool, its Epic share comes from the same table.
 
 ## The ad after every 5th run: built and tested, needs a review and a merge · December 23, 2026 · `claude/ads-fifth-run-2026-12-23`
