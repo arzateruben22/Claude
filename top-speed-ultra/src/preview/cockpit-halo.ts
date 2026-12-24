@@ -96,12 +96,18 @@ function nearLine(m: THREE.Material, brushed = false) {
           vec3 hL = vec3( 0.0, ${BAND.y.toFixed(4)}, ${BAND.z.toFixed(4)} + 0.075 * pow( min( 1.0, abs( vHaloP.x ) / 0.77 ), 2.6 ) ) - vec3( 0.0, vHaloP.yz );
           float hD = length( hL ), hN = clamp( 0.45 + 0.55 * dot( normalize( vHaloN ), hL / max( hD, 1e-3 ) ), 0.0, 1.0 );
           totalEmissiveRadiance += diffuseColor.rgb * uHaloLine * ( hN * ( 0.30 * exp( - hD / 0.045 ) + 0.16 * exp( - hD / 0.16 ) ) );
-        }`);
+        }`)
+      // (and a street of violet signs through the glass tints the hides, it does not dye them: half its colour goes, its light stays)
+      .replace('#include <opaque_fragment>', `if ( uHaloLine.r + uHaloLine.g + uHaloLine.b > 0.0 ) {
+          vec3 hG = max( outgoingLight - totalEmissiveRadiance, 0.0 );
+          outgoingLight += ( vec3( dot( hG, vec3( 0.3, 0.5, 0.2 ) ) ) * vec3( 1.02, 1.0, 1.0 ) - hG ) * 0.56;
+        }
+        #include <opaque_fragment>`);
     if (brushed) sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         if ( metalnessFactor > 0.5 ) {
           float bF = length( fwidth( vHaloP.yz ) ) * 2600.0, bK = 1.0 - smoothstep( 0.35, 1.1, bF );
           float bS = haloH( floor( vec2( dot( vHaloP.yz, vec2( 2600.0, 2100.0 ) ), vHaloP.x * 18.0 ) ) ) - 0.5;
-          roughnessFactor = clamp( roughnessFactor + 0.08 + 0.26 * bS * bK, 0.12, 1.0 ); diffuseColor.rgb *= 1.0 + 0.20 * bS * bK;
+          roughnessFactor = clamp( roughnessFactor + 0.18 + 0.26 * bS * bK, 0.12, 1.0 ); diffuseColor.rgb *= 1.0 + 0.20 * bS * bK;
         }`);
   });
 }
@@ -117,8 +123,8 @@ function make(high: boolean) {
     white: own(M.leather(q, 0xe2e1dc, { tile: 0.13, sheen: 0.15 }), (x) => { x.envMapIntensity = 0.34; x.normalScale.setScalar(0.95); (x as THREE.MeshPhysicalMaterial).specularIntensity = 0.55; x.userData.retroAlbedo = 0.86; nearLine(x); }),
     grey: own(M.alcantara(q, 0x74777b, 0.08), (x) => { x.envMapIntensity = 0.3; x.normalScale.setScalar(0.7); x.shadowSide = THREE.BackSide; nearLine(x); }),
     cream: own(M.leather(q, 0xc9bda6, { tile: 0.13, sheen: 0.2 }), (x) => { x.normalScale.setScalar(0.9); nearLine(x); }),
-    head: own(M.alcantara(q, 0xb4b5b4, 0.09), (x) => { x.envMapIntensity = 0.32; x.normalScale.setScalar(0.65); }),
-    carpet: own(M.carpet(q), (x) => { x.color.setHex(0x8b8780); }),
+    head: own(M.alcantara(q, 0xb4b5b4, 0.09), (x) => { x.envMapIntensity = 0.32; x.normalScale.setScalar(0.65); nearLine(x); }),
+    carpet: own(M.carpet(q), (x) => { x.color.setHex(0x8b8780); nearLine(x); }),
     trim: nearLine(withAO(Object.assign(new THREE.MeshStandardMaterial({ map: px(c, true), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, envMapIntensity: 0.9, side: THREE.DoubleSide }), { name: 'halo-fittings' })), true),
     // (Retro puts away additive films that lie on nothing: these lie on the dash, as a road decal does on the road)
     line: Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { name: 'halo-line' }),

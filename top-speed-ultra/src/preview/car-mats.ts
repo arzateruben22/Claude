@@ -416,7 +416,7 @@ function liquidGlass(m: THREE.MeshPhysicalMaterial) {
             #ifdef STANDARD
             outgoingLight += lgK * ( night * ( 0.085 + 0.75 * lgF ) + vec3( 0.55, 0.82, 1.0 ) * 0.55 * lgE );
             vec3 day = lqDaylight( lgR, lgP.x + lgP.z ); float s = max( dot( lgR, uLqSun ), 0.0 );
-            outgoingLight += uLqDay * ( day * ( 0.012 + 0.55 * pow( lgF, 1.35 ) ) + uLqSunC * ( pow( s, 1400.0 ) * 5.0 + pow( s, 120.0 ) * 0.12 ) );
+            outgoingLight += uLqDay * ( day * ( 0.022 + 0.58 * pow( lgF, 1.25 ) ) + uLqSunC * ( pow( s, 1400.0 ) * 5.0 + pow( s, 120.0 ) * 0.12 ) );
             diffuseColor.a = mix( diffuseColor.a, 1.0, 0.55 * lgF );
             #else
             // (the cel look: two clean slants of light across the bubble and a drawn edge)
