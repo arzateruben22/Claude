@@ -9,7 +9,7 @@ dark card with its name, so the cut runs before every shot exists. --fallback: t
 A segment's `inset` lays a second capture of the same frames over it as a phone-shaped picture (cut 26).
 Tested on wireframe frames only: no real capture has been through it yet.
 """
-import argparse, functools, json, math, os, subprocess, wave
+import multiprocessing, argparse, functools, json, math, os, subprocess, wave
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -80,6 +80,8 @@ def logo():
 
 # ---------------------------------------------------------------------------------------------------- the picture
 CAP, missing, notes = {}, set(), []
+def drawn(f):
+    raw = frame(f).tobytes(); return raw, set(missing), list(out_of_safe)
 def capture(shot):
     if shot not in CAP:
         d = os.path.join(a.frames, shot); j = os.path.join(d, 'capture.json'); t = json.load(open(j)) if os.path.exists(j) else {}; rows = {r['f']: r for r in t.get('trace') or []}; CAP[shot] = (d, rows)
@@ -253,10 +255,11 @@ else:
     mix = os.path.join(a.work, 'mix.wav'); report['loudness'] = sound(mix)
     if not a.sound_only:
         pic = os.path.join(a.work, 'picture.mp4'); thumbs = []
-        enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '18',
+        enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-crf', '19', '-maxrate', '12M', '-bufsize', '18M',
             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', pic], stdin=subprocess.PIPE)
-        for f in range(N):
-            im = frame(f); enc.stdin.write(im.tobytes())
+        with multiprocessing.get_context('fork').Pool(2, maxtasksperchild=None) as pool:   # (two at a time; each says what it found missing or outside the safe area)
+          for f, (raw, miss, oos) in enumerate(pool.imap(drawn, range(N), chunksize=6)):
+            im = Image.frombytes('RGB', (W, H), raw); enc.stdin.write(raw); missing.update(miss); out_of_safe.extend(x for x in oos if x not in out_of_safe)
             if f % 15 == 0: thumbs.append((f, im.resize((180, 320), Image.LANCZOS)))
         enc.stdin.close(); assert enc.wait() == 0
         run('ffmpeg', '-v', 'error', '-y', '-i', pic, '-i', mix, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-ar', str(SR), '-t', str(N / FPS), '-movflags', '+faststart', a.out)

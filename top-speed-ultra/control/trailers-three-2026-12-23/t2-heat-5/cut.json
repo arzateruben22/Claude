@@ -1797,8 +1797,8 @@
     "sound": "jets",
     "db": -3,
     "file": "control/trailers-three-2026-12-23/t2-heat-5/sounds/jets.mp3",
-    "from_s": 0.3,
-    "note": "two jets over the lens: loudest from frame 602, as they cross (t2-h5b, boom 104), then gone under the end card. Made with ElevenLabs (../SOUNDS-MADE.md)"
+    "from_s": 0.6,
+    "note": "two jets over the lens: loudest from frame 595, as they cross (t2-h5b, boom 114), then gone under the end card. Made with ElevenLabs (../SOUNDS-MADE.md)"
    },
    {
     "id": "lights-fall-away",

@@ -86,6 +86,10 @@ async function run(variant, dir) {
   else await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 240000 });
   await page.waitForTimeout(1500);
   mark('loaded');
+  // (2026-12-23) adaptive: false in the saved settings is not enough: Ultra switches it back on as it loads (settings.ts), and
+  // at a capture's pace the frame governor takes the wet street's mirror, the bloom, the shadows and the resolution away
+  // within a second or two. Off for good here, with the ladder all the way up; each frame's log says so (`gov`)
+  await page.evaluate(() => { const g = window.__game; if (g?.gov) { g.govOn = () => false; g.govLadder(false); } });
   // until the shot is staged the menu, the attract drive and the loading draw one frame in five (nobody keeps them; the
   // game's own warm-up still gets frames to compile with)
   if (half) await page.evaluate(() => { const g = window.__game, own = g.draw; let k = 0; g.draw = function (...a) { if (k++ % 5 === 0) own.apply(g, a); }; window.__undim = () => { delete g.draw; if (g.draw !== own) g.draw = own; }; });
@@ -287,7 +291,7 @@ async function run(variant, dir) {
         el?.click();
       }
       window.__tick(ms);
-      if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined,
+      if (!s.reveal) g.__log.rows.push({ f, mph: Math.round(Math.abs(g.stats.v) * 2.237), hit: g.collisions - g.__log.c0, gov: g.gov ? [g.gov.level, +g.renderScale?.toFixed(2), !!g.bloom?.enabled, !!g.gtao?.enabled, g.live?.msaa].join('/') : undefined, flare: !!g.env?.flare?.visible, wake: s.wake ? +g.car.wakeHold.toFixed(2) : undefined,
         ...(g.__rigged ? { rig: g.__rigged } : {}), ...(s.promo ? { road: g.path?.label || 'ramp', city: g.inAnaheim, heat: g.pur?.on ? g.pur.heat : undefined, cops: g.pur?.on ? g.traffic.cops.length : undefined, over: g.over || undefined,
           prompt: document.querySelector('.street-prompt')?.innerText.replace(/\s+/g, ' ') || undefined, film: g.__film?.cop } : {}) });
       const st = g.__trailer;
@@ -312,7 +316,7 @@ async function run(variant, dir) {
     const log = R.length ? { mph: [Math.min(...R.map((r) => r.mph)), Math.max(...R.map((r) => r.mph))], collisions: R[R.length - 1].hit,
       firstHit: R.find((r) => r.hit > 0)?.f ?? null, flareFrames: R.filter((r) => r.flare).map((r) => r.f), wake: R[0].wake !== undefined ? [R[0].wake, R[R.length - 1].wake] : undefined } : undefined;
     // (the promo: every recorded frame's road, the streets, the heat and the patrol cars, the prompt, and the tap)
-    const trace = R.length && R[0].road !== undefined ? R.map(({ f, mph, hit, road, city, heat, cops, over, prompt, film }) => ({ f, mph, hit, road, city, heat, cops, over, prompt, film })) : undefined;
+    const trace = R.length && R[0].road !== undefined ? R.map(({ f, mph, hit, gov, road, city, heat, cops, over, prompt, film }) => ({ f, mph, hit, gov, road, city, heat, cops, over, prompt, film })) : undefined;
     return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log, tap: g.__tap, trace };
   });
   await browser.close();
