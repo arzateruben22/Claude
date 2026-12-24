@@ -607,7 +607,9 @@ export class Environment {
   // dark, the film's sky by day): each was compiled on the frame of the drive that first made the map with it
   compileEnv() {
     const r = this.renderer, t = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }), prev = r.getRenderTarget();
-    try { r.setRenderTarget(t); r.compile(this.envScene, new THREE.PerspectiveCamera()); } finally { r.setRenderTarget(prev); t.dispose(); }
+    try { r.setRenderTarget(t); const cam = new THREE.PerspectiveCamera(); r.compile(this.envScene, cam);
+      // (and the probe's sky: each layer drawn on its own, so without the scene's haze: render/probe.ts)
+      for (const o of [this.stars, this.mountains, this.clouds, this.lampRing]) if (o) r.compile(o, cam); } finally { r.setRenderTarget(prev); t.dispose(); }
   }
   private rebuildEnv() {
     const r = this.renderer;
