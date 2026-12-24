@@ -2379,6 +2379,9 @@ the Home Screen and also fix the steering when going super fast, auto drive or w
 now simoteniausly!! Use eleven labs if necessary too". (Read: the picture at the top of Home should move; the three trailers go on now, beside the rest; ElevenLabs may be used for
 their voices or sound.)
 
+## 2026-12-23, ~5:22 PM PT: ElevenLabs for the trailers
+The owner asked where to find what ElevenLabs needs for the trailers ("Where ?") and was told. Until they say it is ready, the trailers use the sound already in the project.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
