@@ -569,16 +569,19 @@ export const FRIDAY_NIGHT = [
     onfoot: { venue: 'stoppage', hide: FN_BARE, run: function* (w) {
       const h = w.h, P = [-6610, -9394.6], E = [-6616.97, -9393.5], T = [-6619.6, -9391.8], away = [-6609.99, -9394.55];
       // nobody else in the picture, which is the joke. The car park's own people stand where the day and the hour put them
-      // (lotfolk.ts), so: the first day, and the first few metres along the aisle, that leave the wide lens empty
+      // (lotfolk.ts), and so do the few who came with the arrival (lot-visitors.ts), so: the nearest place, along the aisle or
+      // across, on the first day that leaves the wide lens empty
       const L = w.dist(P, E), ux = (E[0] - P[0]) / L, uz = (E[1] - P[1]) / L, mid = Math.atan2(away[0] - E[0], away[1] - E[1]); let best = null;
       for (const day of ['Thu', 'Mon', 'Tue', 'Wed', 'Fri', 'Sat', 'Sun']) {
-        w.clock(day, 16.5); const folk = h.lotFolk().folk.map((f) => [f.x, f.z]).concat(w.guests().filter((n) => n.v > 19).map((n) => n.p));
-        for (const s of [0, 2, -2, 4, -4, 6, -6, 9, -9]) {
-          const o = [ux * s, uz * s], e = [E[0] + o[0], E[1] + o[1]], q = h.go(P[0] + o[0], P[1] + o[1]), r = h.go(e[0], e[1]); if (!q || !r || w.dist([r.x, r.z], e) > 0.5 || w.dist([q.x, q.z], [P[0] + o[0], P[1] + o[1]]) > 0.5) continue;
-          const seen = folk.filter((f) => { const d = w.dist(f, e); return d < 50 && Math.abs(w.turn(Math.atan2(f[0] - e[0], f[1] - e[1]) - mid)) < 0.32 + 0.5 / Math.max(0.5, d); }).length, cost = seen * 100 + Math.abs(s);
-          if (!best || cost < best.cost) best = { cost, seen, day, s, o };
+        w.clock(day, 16.5); const q0 = h.pos(), ox = q0.x - q0.lx, oz = q0.z - q0.lz;      // (the lot's people are told in the page's own metres)
+        const folk = h.lotFolk().folk.map((f) => [f.x + ox, f.z + oz, f.kind === 'walk' ? 4 : 0.6]).concat((h.lotWorld()?.people ?? []).map((f) => [f.x, f.z, 4]), w.guests().filter((n) => n.v > 19).map((n) => [...n.p, 2]));
+        for (let s = -36; s <= 36; s += 3) for (const c of [0, 3, -3, 8, -8, 16, -16]) {
+          const o = [ux * s - uz * c, uz * s + ux * c], e = [E[0] + o[0], E[1] + o[1]], him = [P[0] + o[0], P[1] + o[1]], q = h.go(...him), r = h.go(...e); if (!q || !r || w.dist([r.x, r.z], e) > 0.5 || w.dist([q.x, q.z], him) > 0.5) continue;
+          const seen = folk.filter((f) => { const d = w.dist([f[0], f[1]], e); return d < 45 && Math.abs(w.turn(Math.atan2(f[0] - e[0], f[1] - e[1]) - mid)) < 0.36 + f[2] / Math.max(0.5, d); }).length;
+          let cost = seen * 100 + Math.abs(s) + Math.abs(c); if (best && cost >= best.cost) continue; cost += (w.seen([e[0], 1.3, e[1]], him) ? 0 : 60) + Math.max(0, 6 - Math.min(...folk.map((f) => w.dist([f[0], f[1]], him)))) * 5;
+          if (!best || cost < best.cost) best = { cost, seen, day, s, c, o };
         }
-        if (best && best.cost < 5) break;
+        if (best && best.cost < 40) break;
       }
       w.note('alone: ' + JSON.stringify(best)); const O = best.o; w.clock(best.day, 16.5);
       w.stand([P[0] + O[0], P[1] + O[1]], [T[0] + O[0], T[1] + O[1]]); w.track.chad = 'me';
