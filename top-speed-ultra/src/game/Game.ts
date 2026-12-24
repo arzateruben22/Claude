@@ -1937,14 +1937,12 @@ export class Game {
       also: this.style ? (d) => d.paving : undefined,      // (a tile that streams in later is drawn once with the district's own, before Retro's)
       district: () => {
         if (city) return city;
-        const q = this.benchQ ?? this.settings.quality, d = District.sample(q === 'high', q === 'ultra'), at = lotPlan('stoppage').at;
-        syncLotNeon(d, at[0], at[2], !!this.style);
-        this.style?.restyle(d.group);
-        return d;
-      }, close: (d) => { if (city) return; this.style?.unstyle(d.group); d.dispose(); } });
+        const q = this.benchQ ?? this.settings.quality;
+        return District.sample(q === 'high', q === 'ultra');
+      }, dress: city ? [] : [(d) => { const at = lotPlan('stoppage').at; syncLotNeon(d, at[0], at[2], !!this.style); }, (d) => { this.style?.restyle(d.group); }], close: (d) => { if (city) return; this.style?.unstyle(d.group); d.dispose(); } });
   }
   private townLit = false;
-  private townStep(ms: number, wait = false) { if (this.programs.busy) this.withLamps(this.townLit, () => this.programs.step(ms, wait)); }
+  private townStep(ms: number, wait = false) { if (this.programs.busy) try { this.withLamps(this.townLit, () => this.programs.step(ms, wait)); } catch (e) { console.warn('programs ahead', e); } }
   // A ramp between Anaheim and the freeway whose programs are not there (a drive started the moment the menu showed): asked for
   // a few a frame from the first metres of the ramp, by the browser beside the drive, and the far side is shown once they
   // are done, `last` m before the seam at the latest. Then the rest is made by the frame that shows it, as it always was.
@@ -4620,7 +4618,7 @@ export class Game {
       // the drive's own light set first, where the menu's hour has the other (a night menu, a drive by day)
       this.hourMade = true;
       const on = this.env.lampsOnAt(this.settings.time, this.settings.weather);
-      if (on !== (this.car.beams[0]?.visible ?? false)) { this.townDue = Math.max(this.townDue, now + UNDER_COVER_MS); this.withLamps(on, () => this.wholeScene()); return; }
+      if (on !== (this.car.beams[0]?.visible ?? false) && !this.programs.busy) { this.townLit = on; this.programs.whole({ camera: this.camera, scene: this.scene, target: this.composer?.renderTarget1 ?? this.style?.pass.target ?? null }); return; }
     }
     if (quiet && this.programs.busy) { this.townStep(4, true); return; }
     if (quiet && this.townDue && now >= this.townDue && neonPainted()) {
@@ -5018,7 +5016,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
     if (canPreview) {
-      const v = this.approach ??= new RampView(ramp,station,this.net);
+      const v = this.approach ??= new RampView(ramp,station,this.net), q = this.benchQ ?? this.settings.quality;
+      v.city.high = q === 'high'; v.city.detail.value = q === 'ultra';      // (before anything draws it: the reflection's turn can come before the frame's)
       // the lots' neon rides in with the preview: its one program is linked well before the first frame that draws it
       syncLotNeon(v.city, p.x, p.z, !!this.style);
       const left = station-p.s;

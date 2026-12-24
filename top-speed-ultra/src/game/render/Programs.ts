@@ -111,16 +111,23 @@ export class Programs {
   /** everything in the scene, for the target set now */
   everything(camera: THREE.Camera, scene: THREE.Scene) { return this.make(Programs.kinds([scene]).values(), camera, scene, false); }
 
-  // the work on Anaheim's in hand: a few materials to a job
-  private work: { key: string; jobs: (() => void)[]; close: () => void } | null = null;
+  // the work in hand (Anaheim's, or the menu's on the drive's light set): a few materials to a job
+  private work: { key: string; keys?: string[]; jobs: (() => void)[]; close: () => void } | null = null;
   get busy() { return !!this.work; }
   knows(key: string) { return this.done.has(key); }
   /** nothing of Anaheim's left to ask for, and the driver has finished all of it */
   get settled() { if (this.work) return false; for (const p of this.far) if (!p.isReady()) return false; return true; }
 
+  /** everything in the scene, for `target`, a few materials to a job */
+  whole(o: { camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null }) {
+    if (this.work) return;
+    const r = this.r, all = [...Programs.kinds([o.scene]).values()], jobs: (() => void)[] = [];
+    for (let i = 0; i < all.length; i += 3) jobs.push(() => { const prev = r.getRenderTarget(); try { r.setRenderTarget(o.target); this.make(all.slice(i, i + 3), o.camera, o.scene, false); } finally { r.setRenderTarget(prev); } });
+    this.work = { key: '', jobs, close: () => {} };
+  }
   /** a street district and the freeway, each whole and cut at the ramp's seam, for `target`: lay the work out (`step` does it).
    *  `also`: a material of its that nothing in it wears yet. `close`: when it is done, or dropped */
-  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: boolean; mirror: boolean; also?: (d: District) => THREE.Material; district: () => District; close: (d: District) => void }) {
+  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: boolean; mirror: boolean; also?: (d: District) => THREE.Material; district: () => District; dress?: ((d: District) => void)[]; close: (d: District) => void }) {
     if (this.work) return;
     const r = this.r, camera = o.camera, jobs: (() => void)[] = [];
     const lay = (items: THREE.Object3D[], f: (some: THREE.Object3D[]) => void) => { for (let i = 0; i < items.length; i += 3) { const some = items.slice(i, i + 3); jobs.push(() => f(some)); } };
@@ -133,26 +140,30 @@ export class Programs {
       lay(cut, on(1, o.scene));
       this.work = { key: '', jobs, close: () => {} };
     } else {
-      const city = o.district();
-      city.group.updateMatrixWorld(true);
-      const all = [...Programs.kinds([city.group]).values()];
-      const main = [...all.filter((x) => x.layers.isEnabled(0)), ...(o.also ? [new THREE.Mesh(this.speck, o.also(city))] : [])], glass = o.mirror ? all.filter((x) => x.layers.isEnabled(MIRROR_LAYER)) : [];
-      const deep = all.filter((x) => (x as THREE.Mesh).customDepthMaterial).map((x) => Object.create(x, { material: { value: (x as THREE.Mesh).customDepthMaterial } }) as THREE.Object3D);
-      // (what the ramp shows first comes first; the freeway's own whole too, or they go with the last of it)
-      for (const n of [1, 0] as const) { lay([...cut, ...main], on(n, o.scene)); lay(glass, on(n, this.unlit)); if (n && o.shadow && deep.length) jobs.push(() => this.deep(deep, camera)); }
-      jobs.push(() => { on(0, o.scene)([]); const prev = r.getRenderTarget(); try { r.setRenderTarget(o.target); this.keepSource(all, camera, o.scene); } finally { r.setRenderTarget(prev); } });
-      this.work = { key: o.key, jobs, close: () => o.close(city) };
+      // (laid out in the work's own first steps: the district, what is still to put on it, then a job for every few materials)
+      let city: District | undefined;
+      jobs.push(() => { city = o.district(); jobs.unshift(...city.parts.splice(0)); }, ...(o.dress ?? []).map((f) => () => f(city!)), () => {
+        if (!city) return;
+        city.group.updateMatrixWorld(true);
+        const all = [...Programs.kinds([city.group]).values()];
+        const main = [...all.filter((x) => x.layers.isEnabled(0)), ...(o.also ? [new THREE.Mesh(this.speck, o.also(city))] : [])], glass = o.mirror ? all.filter((x) => x.layers.isEnabled(MIRROR_LAYER)) : [];
+        const deep = all.filter((x) => (x as THREE.Mesh).customDepthMaterial).map((x) => Object.create(x, { material: { value: (x as THREE.Mesh).customDepthMaterial } }) as THREE.Object3D);
+        // (what the ramp shows first comes first; the freeway's own whole too, or they go with the last of it)
+        for (const n of [1, 0] as const) { lay([...cut, ...main], on(n, o.scene)); lay(glass, on(n, this.unlit)); if (n && o.shadow && deep.length) jobs.push(() => this.deep(deep, camera)); }
+        jobs.push(() => { on(0, o.scene)([]); const prev = r.getRenderTarget(); try { r.setRenderTarget(o.target); this.keepSource(all, camera, o.scene); } finally { r.setRenderTarget(prev); } });
+      });
+      this.work = { key: o.key, jobs, close: () => { if (city) o.close(city); } };
     }
-    jobs.push(() => { for (const k of keys) this.done.add(k); });
+    this.work.keys = keys;
   }
   /** the next of it, for about `ms`; `wait`: only once the driver is through with what it was given before */
   step(ms: number, wait = false) {
     const w = this.work; if (!w) return;
-    if (wait) for (const p of this.far) if (!p.isReady()) return;
+    if (wait) for (const p of (this.r.info.programs ?? []) as unknown as Program[]) if (!p.isReady()) return;
     this.into = this.far;
     try { for (const t = performance.now(); w.jobs.length;) { w.jobs.shift()!(); if (performance.now() - t >= ms) break; } } catch (e) { this.into = this.held; this.drop(); throw e; }
     this.into = this.held;
-    if (!w.jobs.length) { if (w.key) this.done.add(w.key); this.work = null; w.close(); }
+    if (!w.jobs.length) { if (w.key) this.done.add(w.key); for (const k of w.keys ?? []) this.done.add(k); this.work = null; w.close(); }
   }
   /** leave the rest of it: what was made stays, and it is laid out again the next time */
   drop() { const w = this.work; this.work = null; w?.close(); }
