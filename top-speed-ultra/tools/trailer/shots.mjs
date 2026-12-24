@@ -414,7 +414,7 @@ export const T2_SHOTS = [
   // t2-h5-hud, 15 frames kept (40 to 54) of the same drive, as a player sees it: the phone's HUD and its steering and pedals,
   // for the phone-shaped inset in cut 26. `touch` is capture-t2.patch's (the game's own "On-screen pedals" setting). Frames
   // before 34 are simulated and not drawn. Run it with --at=40,...,54 (the line at the top of this file).
-  { id: 't2-h5-hud', ...T2, ...T2_HYPER, frames: 55, seed: 505, time: 'sunset', weather: 'clear', density: 'moderate', start: 'I-5 South', mode: 'pursuit', hud: true, touch: true, hideUi: '.toast, .toasts, [class*="toast"], .notices, .touch-hint', t2: { ...T2_H5, drawFrom: 34 },
+  { id: 't2-h5-hud', ...T2, ...T2_HYPER, frames: 55, seed: 505, time: 'sunset', weather: 'clear', density: 'moderate', start: 'I-5 South', mode: 'pursuit', hud: true, touch: true, hideUi: '.toast, .toasts, [class*="toast"], .notices, .touch-hint, .hud-compass, .hud-compass *, .corner, .corner *', t2: { ...T2_H5, drawFrom: 34 },
     note: "the seat with the game's own HUD and touch controls: the inset" },
 ];
 if (typeof PROMO_SHOTS !== 'undefined') PROMO_SHOTS.push(...T2_SHOTS);   // (capture.mjs reads PROMO_SHOTS)
