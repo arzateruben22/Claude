@@ -2384,6 +2384,9 @@ The owner asked where to find what ElevenLabs needs for the trailers ("Where ?")
 ~5:30 PM PT: "Ready". ElevenLabs works for the trailers from now on.
 Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if possible". Aim: about 3,000, existing and synthesized sound first, no new music.
 
+**2026-12-23, ~7:07 PM PT (first-time power-up tips).** "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief"
+- The first time a player picks up each power-up: its icon and a few words saying what it does. Once per power-up, ever; short enough to read at speed; out of the way of the road.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
