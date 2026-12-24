@@ -1,7 +1,7 @@
 // No shader program is made while the player drives. Every drive below is started as the game starts it; once its loading is
 // over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
 // thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
-//   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,lost,ramp-at-once]
+//   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,pursuit-desk,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,lost,ramp-at-once]
 //                                  [--desk] [--json=file] [--times]
 // The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
 // Anaheim's own programs are made under the menu's cover while Free Drive is picked, so the drives that go there start once the menu
@@ -20,7 +20,7 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = pro
 const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
 const looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
-const DRIVES = ['pursuit-day', 'pursuit-night', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'lost', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
+const DRIVES = ['pursuit-day', 'pursuit-night', 'pursuit-desk', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'lost', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
 for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
 
 // before the page's own code: every program linked in it, with the shaders it was made of
@@ -113,7 +113,14 @@ const chase = {
   },
 };
 const skies = (list) => Object.fromEntries(list.map(([t, w]) => [`the sky: ${t}, ${w}`, [async ([t, w]) => { const N = window.NP, n = await N.settings({ time: t, weather: w }); for (let i = 0; i < 24; i++) { window.__game.weatherTick(1); N.drive(window.__at, 0.5, { cruise: 30 }); } const g = window.__game, day = g.env.daylight; N.log = `${n} made in Settings, paused; daylight ${day.toFixed(2)}, wet ${g.env.wet.toFixed(2)}, lamps ${g.car.beams[0].visible ? 'on' : 'off'}`; if (t === 'day' ? day < 0.95 : t === 'night' && day > 0.05) throw Error('the sky never got there: ' + N.log); }, [t, w]]]));
-const DAY = { ...chase, time: 'day' }, NIGHT = { ...chase, time: 'night' };
+// In Pursuit on a phone or a tablet that corner is the heat box's alone (hud-neon.css): there the sky camera must stay shut and draw nothing. Its first
+// use is counted where a player can open it: in Pursuit with a mouse (pursuit-desk), and on a phone in Free Drive and Cops & Robbers
+const CORNER = 'the sky camera in the corner', phone = { ...chase, steps: Object.fromEntries(Object.entries(chase.steps).map(([k, f]) => k !== CORNER ? [k, f] : [`${CORNER}, shut for the heat box`, async () => { const g = window.__game, N = window.NP; let drew = 0; const draw = g.drawSky, n = g.skyCopies; g.drawSky = function (...a) { drew++; return draw.apply(this, a); };
+  for (let i = 0; i < 4 && g.settings.corner !== 'sky'; i++) { g.cycleCorner(); await new Promise((f) => setTimeout(f, 80)); } if (g.settings.corner !== 'sky') throw Error('no sky corner'); await new Promise((f) => setTimeout(f, 300)); N.still(window.__at, 5, 60);
+  const seen = (q) => !!document.querySelector(q)?.checkVisibility(), heat = seen('.hud-heat'), corner = seen('.corner'); drew += g.skyCopies - n; delete g.drawSky; for (let i = 0; i < 4 && g.settings.corner !== 'map'; i++) { g.cycleCorner(); await new Promise((f) => setTimeout(f, 80)); }
+  N.log = `heat box ${heat ? 'up' : 'not up'}, corner ${corner ? 'open' : 'shut'}, ${drew} drawn`; if (!heat || corner || drew) throw Error('the corner is not the heat box\'s alone: ' + N.log); }])) };
+const DAY = { ...(desk ? chase : phone), time: 'day' }, NIGHT = { ...(desk ? chase : phone), time: 'night' };
+const DESK = { ...chase, time: 'night', desk: true, steps: Object.fromEntries(['the first seconds', 'a look back', 'the sky camera in the corner', 'every View'].map((k) => [k, chase.steps[k]])) };
 const FREE = {
   time: 'day', start: () => window.NP.begin('free', 'I-405 North', null),
   steps: {
@@ -129,6 +136,7 @@ const TAG = {
   time: 'night', start: () => window.NP.begin('free', 'Anaheim: Platinum Triangle', null, { tag: true, explicitStart: true }),
   steps: {
     'the first seconds': () => window.NP.drive(window.__at, 5, { cruise: 12 }),
+    'the sky camera in the corner': chase.steps['the sky camera in the corner'],
     'the other car ahead': () => { const g = window.__game, N = window.NP, q = g.tag.bot.unit; g.tag.bot.hold = 1e9; g.placeCar(q.path, q.s - 15, q.path.laneOf(q.d), 8); N.drive(window.__at, 1, { cruise: 0, every: 0.2 }); },
     'a splash': () => { const g = window.__game, N = window.NP, q = g.tag.bot.unit, still = { cruise: 0, every: 1 / 30, c: { throttle: 0, brake: 0 } }; for (let k = 0; k < 9 && !g.tag.paint.bag.on; k++) { g.placeCar(q.path, Math.max(1, q.s - 15), q.path.laneOf(q.d), q.v); g.tag.rules.grace = 0; g.splashTap(); for (let i = 0; i < 40 && !g.tag.paint.bag.on; i++) N.drive(window.__at, 1 / 30, still); } N.log = `bag ${g.tag.paint.bag.on ? 'loose' : 'not loose'}`; if (!g.tag.paint.bag.on) throw Error('no splash landed'); N.drive(window.__at, 0.7, still); },
     'the bag, taken': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 6, { cruise: 0, every: 0.25, c: { throttle: 0.5 } }); },
@@ -230,7 +238,7 @@ const LOST = { time: 'night', menu: true, start: () => { window.NP.allow = true;
     cancelAnimationFrame(g.raf); g.testHold = true; const p = N.take(window.__at + ': paused'); N.came.splice(N.came.length - p.length, p.length); N.log = `${p.length} made again under the card`; g.setPaused(false); N.drive(window.__at + ': driving on', 10, { cruise: 30 }); },
   'down the ramp, the city coming up': ONCE.steps['down the ramp, the city coming up'], 'back up a ramp, onto the freeway': ANAHEIM.steps['back up a ramp, onto the freeway'],
 } };
-const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, lost: LOST, 'ramp-at-once': ONCE };
+const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, 'pursuit-desk': DESK, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, lost: LOST, 'ramp-at-once': ONCE };
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
@@ -238,7 +246,7 @@ const report = []; let bad = 0;
 const mid = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 for (const look of looks) for (const name of only) {
   const plan = PLAN[name], label = `${look} ${name}`;
-  const ctx = await browser.newContext(desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext(desk || plan.desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(counter);
   await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
   const page = await ctx.newPage(); page.setDefaultTimeout(1800000);
