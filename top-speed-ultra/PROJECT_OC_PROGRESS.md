@@ -1,5 +1,23 @@
 # Project OC: progress log
 
+## 2026-12-24, ~3:20 AM PT: everyone's hands joined, the wheel and on foot (claude/everyone-hands-2026-12-23, not pushed, not live)
+
+- One set of numbers for both places (`real-hands.ts`): Danny and Kate no longer have their own correction on foot. Luna's finished hands (66439c3eb) merged, and the wheel's table made again on them.
+- The hollow beside the thumb's base is shallow on all of the six and the drivers, on all four rims (`eased` in `cast-hands.ts`, run once a hand: 40 to 96 ms of its first build here). Near hand by day in the GT, against the
+  back of the hand: Jordy 0.85, Danny 0.95, Tyrone 0.83, Leila 0.69, Jessica 0.65, Kate 0.67, driver man 0.84, dark-skinned driver woman 0.41 (0.20 before; the light on that side, not a pit). Luna 0.45 and Chad 0.72 are untouched.
+  Not eased: a hand off the wheel (wave, watch, knee).
+- Chad's bare bent elbow is closed (coastline and orange grove tees). His other outfits and all of Luna's are identical on foot.
+- The ten outfits' small pictures are drawn again with the new hands. The painted loading posters (`vv-loading-*`) still show a man with block hands; they are paintings, not renders.
+- **Memory, Tyrone, Ultra by day, before to now:** Vega & Vinnie's peak 287.3 to 288.7 of 296 MB; Diamond Boulevard 263.1 to 264.7. Each person's hands add 1.1 to 1.4 MB of geometry (arms and figure); Chad and Luna 0.
+- **First build, arms, in Node on this loaded machine, before to now:** Jordy 91 to 482 ms, Danny 84 to 437, Tyrone 75 to 439, Leila 79 to 353, Jessica 60 to 386, Kate 73 to 403, drivers 90 to 425 and 444 (Chad 215 and 167, Luna
+  948 and 737, the same code). The figure: 49 to 131, now 125 to 259 (Chad 454 and 449, Luna 1,220 and 1,115). In the browser, with no GPU, 84 to 669 ms. Not timed on an iPhone.
+- **Pass:** tsc, build, wheel-hands 9, hands-figure 122 checks, wardrobe, luna-figure, chad-look 23, cockpit-reach 36 + 292, cockpit-visibility, cockpit-turns, vespera-cockpit 9, kate-look, luna-memory, luna-game-shoot (the Schefller, a glass in Tyrone's hand),
+  cast-lock for Tyrone, Leila and Kate, before and after: only the hands and arms differ, with the passing cars (Tyrone's first frame is also a few pixels off, 8 mph against 9).
+- **Tests changed:** cast-lock could not start (it waited for a "Drive" button that left 2026-12-09) and drew Jordy when asked for Tyrone; it now checks who is driving. wheel-hands: Luna's and Chad's prints are those of
+  66439c3eb; new: the hollow (fails without the easing). vespera-cockpit: the twelve arm sums taken again, no cockpit moved. venue-step-memory: `--who=`.
+- Skin: the old arms at the wheel did not wear the face's colour (Kate's were far paler, Tyrone's lighter and redder). They do now.
+- Not run: the full suite, a real iPhone. Pictures: `control/onfoot/everyone-hands-2026-12-23/owner-sheet.jpg` first, then `joined-*.jpg`. The `wheel-*.jpg` there are from before the hollow was eased.
+
 ## 2026-12-23, ~11:50 PM PT: everyone's realistic hands at the wheel (claude/everyone-hands-2026-12-23, not pushed, not live)
 
 - The same request, at the wheel: Jordy, Danny, Tyrone, Leila, Jessica, Kate and the driver before a character is chosen (man or woman, five skins). Each hand is cut while the game runs from Chad's (men) or Luna's

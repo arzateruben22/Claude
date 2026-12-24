@@ -2,7 +2,7 @@
 // steering to full lock both ways): the Rossini GT, Day, the cockpit camera, stopped, the wheel held left, centred and
 // right; a frame of each and a close crop of the wheel, plus two frames of the same still view a moment apart (a
 // flicker or z-fight shows as a difference in the wheel's area).
-//   node tests/cast-lock.mjs [--profile=desktop|phone] [--quality=high] [--character=<cast id>] [--tag=name]
+//   node tests/cast-lock.mjs [--profile=desktop|phone] [--quality=high] [--character=<cast id>] [--tag=name] [--density=none, for a before and after with the same road]
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,7 +18,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
 const phone = profile === 'phone';
 const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
-await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { quality, adaptive: false, density: 'moderate', time: 'day', weather: 'clear', handling: 0.35, character });
+await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { v: 9 /* (before 9 a saved Tyrone was the old default, and became Jordy) */, packTest: true, quality, adaptive: false, density: arg('density', 'moderate'), time: 'day', weather: 'clear', handling: 0.35, character });
 const page = await ctx.newPage();
 page.setDefaultTimeout(900000);
 const errors = [];
@@ -26,8 +26,9 @@ page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(pathToFileURL(GAME).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 900000 });
 await page.getByRole('radio', { name: /Free Drive/ }).click();
-await page.getByRole('button', { name: 'Drive', exact: true }).click();
+await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();   // (the start bar's words since 2026-12-09; it waited for "Drive" until 2026-12-24)
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
+const who = await page.evaluate(() => window.__game.settings.character); if (who !== character) throw new Error(`asked for ${character}, the driver is ${who}`);
 await page.evaluate(() => window.__game.setCam('cockpit'));
 const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 600000 }); };
 // stop the car

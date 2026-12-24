@@ -23,6 +23,7 @@ Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's
 **Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
 Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
 Realistic hands are for every character a player can be (owner, ~8:47 PM PT, "let's give everyone fixed hands excerpt chad will have a diamond watch etc"; first Chad and Luna only).
+Built and joined 2026-12-24 on `claude/everyone-hands-2026-12-23` (Luna's 66439c3eb merged in; not pushed, not live). Look at `control/onfoot/everyone-hands-2026-12-23/owner-sheet.jpg`. Left: the owner's look, the full suite, a real iPhone.
 **Waiting on the owner:** Luna and Chad's hands ("Thumbs still need to be better"; being rebuilt from the hands of 2026-12-01, new pictures about 3:30 to 4:30 PM PT); whether Autopilot's points count toward the best score
 (they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
 **In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
