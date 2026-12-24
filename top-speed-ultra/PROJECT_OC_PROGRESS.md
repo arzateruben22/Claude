@@ -9,7 +9,10 @@ nitro's own), and the stick into a bend also carries 80 % of what the bend itsel
 Owner: "You can take off the ant texts like "guests are playing pool here etc"". Gone: guests playing here, someone's there, thirsty/hungry/bored/lonely/tired,
 your glass is empty, a server will be right over, picked a song, stopped, waved in, great chat, a round is on its way, you're backing, building the regulars /
 your driver up close. Kept: why a tap did nothing, game scores, your turn, goals done, your order is ready, last call, walking to your car.
-Still to run: 180 simulated Pursuits with and without the change, max-heat-bench, the release queue, sportsbar-s2a's changed check.
+Simulated Pursuits (GT, seed 1001, 80 runs each, new / old steering): average driver 167.7 / 164.8 s a run, Heat 5 held 144.4 / 137.2 s; strong driver 215.8 / 221.8 s,
+hit traffic 49 / 41 % (goal at most 45), roadblock 35 / 39 %. No clear change either way in these runs. "Average: Heat 5 held 60 to 120 s" fails with both. A first set of 40 runs each
+had the strong driver at 186.7 / 251.2 s; it did not repeat.
+Still to run: max-heat-bench as it stands, the release queue, sportsbar-s2a's changed check.
 
 ## 2026-12-23, ~4:30 PM PT: one message at a time at the venues (for v111)
 Owner: "There's also two conflicting messages - fix that". A notice ("Guests are playing pool ...") and a guest's speech bubble were placed
