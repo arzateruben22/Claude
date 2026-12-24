@@ -2373,6 +2373,12 @@ Asked "Do you like the new hands for Luna and Chad in the picture above, so we c
 (`owner-refs/images/hands-yes-2026-12-23/thumbs-3.jpg`, 1a48db035 on claude/luna-2026-12-22), the owner: "Yes". They had been told two things are still being cleaned up: the
 dip beside the base of the thumb is a little too deep (most on Luna in the Rovente) and the nails are a bit pale. Luna and Chad only.
 
+## 2026-12-23, ~4:57 PM PT: the Home animation, steering that gets stuck, the trailers now
+Owner, verbatim, with an iPhone screenshot of Home on v109 (`owner-refs/images/home-animation-2026-12-23/home-v109.jpg`): "Also make the animation play at the top of
+the Home Screen and also fix the steering when going super fast, auto drive or whatever still seems to make it get stuck." and "Next work on the trailers asap!! Or work on it
+now simoteniausly!! Use eleven labs if necessary too". (Read: the picture at the top of Home should move; the three trailers go on now, beside the rest; ElevenLabs may be used for
+their voices or sound.)
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
