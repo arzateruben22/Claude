@@ -6,6 +6,8 @@
   and the controls). Once each, ever, on this device; one that a run's end swept away unread comes back the next time. `src/ui/powerTips.ts`, `GameEvents.power`, `Notice.icon`.
 - `tests/power-tips.mjs` (new) at 390x844 and 844x390: passed. All six show their words and icon, stay on the screen, cover no control, and never show twice, nor after a reload. The three held ones are
   driven through on the road; Nitro, Autopilot and the loop track are set off by the game's own event, not picked up on the road.
+- Also fixed: in Pursuit on a phone the map and its compass ring were drawn over the heat box for a chase's first seconds and whenever the instruments woke (live since the heat box moved, v110). The
+  corner is the heat box's alone now; the same test checks it with the map and with the sky camera, upright and sideways.
 - Not run: a real iPhone.
 
 ## 2026-12-23, 5:08 PM PT: the Autopilot gives the wheel back on a firm push (v111 join, NOT live)

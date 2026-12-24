@@ -43,6 +43,12 @@ const waitTip = (page) => page.waitForFunction(() => document.querySelector('.no
 try {
   await Promise.all([[390, 844], [844, 390]].map(async ([w, h]) => {
     const page = await open(w, h), at = `${w}x${h}`;
+    // the heat box has its corner to itself, from a chase's first second: no map, compass or sky camera over it
+    for (const corner of ['map', 'sky']) {
+      await page.evaluate((corner) => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== corner; i++) g.cycleCorner(); g.sendHud(); }, corner); await page.waitForTimeout(250);
+      const on = await page.evaluate(() => { const h = document.querySelector('.hud-heat').getBoundingClientRect(); return { heat: h.width, corner: window.__game.settings.corner, over: [...document.querySelectorAll('.corner, .hud-compass, .tbar')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.left < h.right - 1 && r.right > h.left + 1 && r.top < h.bottom - 1 && r.bottom > h.top + 1; }).map((e) => e.className) }; });
+      assert.ok(on.heat > 60 && on.corner === corner, JSON.stringify(on)); assert.deepEqual(on.over, [], `${at}: over the heat box with ${corner}`);
+    }
     for (const id of Object.keys(WORDS)) {
       assert.ok(await take(page, id), `${at} ${id}: taken`); await waitTip(page); await page.waitForTimeout(350);
       const r = await shown(page);

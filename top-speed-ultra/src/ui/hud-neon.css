@@ -448,3 +448,7 @@
 .notice-ico .ico { width: 18px; height: 18px; stroke-width: 1.9; }
 .app .notices[data-place="drive"] .notice[data-icon] .notice-text b { font-size: 14px; }
 .app .notices[data-place="drive"] .notice[data-icon] .notice-detail { font-size: 13px; color: #e6ecf6; }
+
+/* Pursuit on a phone: that corner is the heat box's alone. The map and its compass ring used to be drawn over it for a chase's first seconds and
+   whenever the instruments woke (seen 2026-12-23), and the sky camera all the time */
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) :is(.corner, .hud-compass) { display: none; }
