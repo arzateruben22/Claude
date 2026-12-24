@@ -5,7 +5,9 @@
 //    One hidden mesh of each stands in the scene from the start (`group`): the ordinary compile sees it, nothing draws it.
 //  - the sun's shadow: its depth material for plain, instanced and instance-coloured casters. compile() leaves those out.
 //  - the freeway's far end: the same roads and tiles cut on the seam of an off-ramp into Anaheim (RampView), and the
-//    district's own materials, cut and whole. They come from a district made for the purpose and let go of at once.
+//    district's own materials, cut and whole. About 65 programs (some 50 MB in the software driver here), so only for a drive
+//    that can get there, and a few at a time: under the menu's cover, from a district made for the purpose and let go of; a
+//    drive started before that is done waits for none of it and asks for them on the ramp, from the district it is coming to.
 //  - the other light set: lamps lit or not, when the hour or the weather can change under the drive.
 // A program of three's is held by counting one more user (`usedTimes`), so it outlives the materials it was made for, and is
 // given back when the world is built again for another preset.
@@ -15,13 +17,15 @@ import { MIRROR_LAYER } from '../anaheim/Mirror';
 import { bowlMaterial } from '../anaheim/FreewayBowl';
 import { signMaterial } from '../world/Roads';
 
-interface Program { usedTimes: number; destroy(): void }
+interface Program { usedTimes: number; destroy(): void; isReady(): boolean }
 type Drawn = THREE.Mesh | THREE.InstancedMesh;
 
 export class Programs {
   readonly group = new THREE.Group();
   private speck = new THREE.BufferGeometry();
   private held = new Set<Program>();
+  private far = new Set<Program>();                 // (Anaheim's: a drive that cannot get there gives them back)
+  private into = this.held;
   private stages: THREE.ShaderMaterial[] = [];     // (three also counts a ShaderMaterial's source: one of each stays)
   private done = new Set<string>();
   private world = new Map<string, THREE.Object3D>();   // one of each kind of thing the freeway draws, seen so far
@@ -53,7 +57,7 @@ export class Programs {
     const made = this.r.compile(some, camera, scene) as unknown as Set<THREE.Material>;
     if (hold) for (const m of made) {
       const p = (props.get(m) as { currentProgram?: Program }).currentProgram;
-      if (p && !this.held.has(p)) { p.usedTimes++; this.held.add(p); }
+      if (p && !this.into.has(p)) { p.usedTimes++; this.into.add(p); }
     }
     return made;
   }
@@ -107,32 +111,56 @@ export class Programs {
   /** everything in the scene, for the target set now */
   everything(camera: THREE.Camera, scene: THREE.Scene) { return this.make(Programs.kinds([scene]).values(), camera, scene, false); }
 
-  /** a street district and the freeway, each whole and cut at the ramp's seam, for `target` */
-  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: boolean; mirror: boolean; district: () => District; done: (d: District) => void }) {
-    const r = this.r, prev = r.getRenderTarget(), camera = o.camera;
+  // the work on Anaheim's in hand: a few materials to a job
+  private work: { key: string; jobs: (() => void)[]; close: () => void } | null = null;
+  get busy() { return !!this.work; }
+  knows(key: string) { return this.done.has(key); }
+  /** nothing of Anaheim's left to ask for, and the driver has finished all of it */
+  get settled() { if (this.work) return false; for (const p of this.far) if (!p.isReady()) return false; return true; }
+
+  /** a street district and the freeway, each whole and cut at the ramp's seam, for `target`: lay the work out (`step` does it).
+   *  `close`: when it is done, or dropped */
+  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: boolean; mirror: boolean; district: () => District; close: (d: District) => void }) {
+    if (this.work) return;
+    const r = this.r, camera = o.camera, jobs: (() => void)[] = [];
+    const lay = (items: THREE.Object3D[], f: (some: THREE.Object3D[]) => void) => { for (let i = 0; i < items.length; i += 3) { const some = items.slice(i, i + 3); jobs.push(() => f(some)); } };
+    const on = (n: 0 | 1, scene: THREE.Scene) => (some: THREE.Object3D[]) => { const prev = r.getRenderTarget(); this.unlit.fog = o.scene.fog; try { r.setRenderTarget(o.target); this.planes(n); this.make(some, camera, scene); if (n) this.planes(0); } finally { r.setRenderTarget(prev); } };
     // (the freeway's own kinds are cut by the ramp's plane; those seen since the last time are asked for on their own)
-    const cut: THREE.Object3D[] = [];
-    for (const [k, x] of [...this.world, ...Programs.kinds([this.group])]) if (!this.done.has(o.key + k)) { this.done.add(o.key + k); cut.push(x); }
+    const cut: THREE.Object3D[] = [], keys: string[] = [];
+    for (const [k, x] of [...this.world, ...Programs.kinds([this.group])]) if (!this.done.has(o.key + k)) { keys.push(o.key + k); cut.push(x); }
     if (this.done.has(o.key)) {
-      if (cut.length) try { r.setRenderTarget(o.target); this.planes(1); this.make(cut, camera, o.scene); this.planes(0); } finally { r.setRenderTarget(prev); }
-      return;
-    }
-    this.done.add(o.key);
-    const city = o.district();
-    try {
+      if (!cut.length) return;
+      lay(cut, on(1, o.scene));
+      this.work = { key: '', jobs, close: () => {} };
+    } else {
+      const city = o.district();
       city.group.updateMatrixWorld(true);
       const all = [...Programs.kinds([city.group]).values()];
       const main = all.filter((x) => x.layers.isEnabled(0)), glass = o.mirror ? all.filter((x) => x.layers.isEnabled(MIRROR_LAYER)) : [];
       const deep = all.filter((x) => (x as THREE.Mesh).customDepthMaterial).map((x) => Object.create(x, { material: { value: (x as THREE.Mesh).customDepthMaterial } }) as THREE.Object3D);
-      this.unlit.fog = o.scene.fog;
-      for (const n of [1, 0] as const) {
-        r.setRenderTarget(o.target); this.planes(n);
-        this.make(n ? [...cut, ...main] : main, camera, o.scene);
-        this.make(glass, camera, this.unlit);
-      }
-      if (o.shadow) this.deep(deep, camera);
-      this.keepSource(all, camera, o.scene);
-    } finally { r.setRenderTarget(prev); o.done(city); }
+      // (what the ramp shows first comes first)
+      for (const n of [1, 0] as const) { lay(n ? [...cut, ...main] : main, on(n, o.scene)); lay(glass, on(n, this.unlit)); if (n && o.shadow && deep.length) jobs.push(() => this.deep(deep, camera)); }
+      jobs.push(() => { on(0, o.scene)([]); const prev = r.getRenderTarget(); try { r.setRenderTarget(o.target); this.keepSource(all, camera, o.scene); } finally { r.setRenderTarget(prev); } });
+      this.work = { key: o.key, jobs, close: () => o.close(city) };
+    }
+    jobs.push(() => { for (const k of keys) this.done.add(k); });
+  }
+  /** the next of it, for about `ms`; `wait`: only once the driver is through with what it was given before */
+  step(ms: number, wait = false) {
+    const w = this.work; if (!w) return;
+    if (wait) for (const p of this.far) if (!p.isReady()) return;
+    this.into = this.far;
+    try { for (const t = performance.now(); w.jobs.length;) { w.jobs.shift()!(); if (performance.now() - t >= ms) break; } } catch (e) { this.into = this.held; this.drop(); throw e; }
+    this.into = this.held;
+    if (!w.jobs.length) { if (w.key) this.done.add(w.key); this.work = null; w.close(); }
+  }
+  /** leave the rest of it: what was made stays, and it is laid out again the next time */
+  drop() { const w = this.work; this.work = null; w?.close(); }
+  /** a drive that cannot reach Anaheim: its programs go */
+  letGo() {
+    this.drop(); this.give(this.far);
+    for (const m of this.stages) m.dispose();
+    this.stages.length = 0; this.done.clear();
   }
 
   // Three numbers each ShaderMaterial's source for its key and forgets the number with the last material that has it. A copy
@@ -152,13 +180,16 @@ export class Programs {
 
   /** give them back (a new preset's world, or, with `lost`, a context that took them with it) */
   release(lost = false) {
+    if (lost) { this.held.clear(); this.far.clear(); }
+    this.letGo(); this.give(this.held); this.world.clear();
+  }
+  private give(set: Set<Program>) {
     const programs = (this.r.info.programs ?? []) as unknown as Program[];
-    if (!lost) for (const p of this.held) {
+    for (const p of set) {
       if (--p.usedTimes > 0) continue;
       const i = programs.indexOf(p); if (i < 0) continue;
       programs[i] = programs[programs.length - 1]; programs.pop(); p.destroy();
     }
-    for (const m of this.stages) m.dispose();
-    this.held.clear(); this.stages.length = 0; this.done.clear(); this.world.clear();
+    set.clear();
   }
 }

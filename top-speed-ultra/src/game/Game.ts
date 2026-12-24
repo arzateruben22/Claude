@@ -1080,6 +1080,7 @@ export class Game {
     if (!v) return;
     v.release(this.renderer);
     this.traffic.rampView = this.approach = undefined;
+    if (!v.joined) this.townGone(v);
     if (v.joined) { this.roads.clear(); this.terrain.clear(); }
   }
 
@@ -1137,6 +1138,7 @@ export class Game {
     if (!v) return;
     v.release(this.renderer);
     this.traffic.rampView = this.departure = undefined;
+    if (v.joined) this.townGone(v);
     this.roads.group.position.y = this.terrain.group.position.y = 0;
     this.roads.group.visible = this.terrain.group.visible = true;
     if (!v.joined) { this.roads.clear(); this.terrain.clear(); }
@@ -1200,7 +1202,7 @@ export class Game {
     // until both surfaces can be cut together. Reuse them on the freeway.
     const ready=this.previewRoads(v,left<16 ? Infinity : budget*(left<40 ? 4 : 2));
     this.roads.group.visible=this.terrain.group.visible=ready;
-    if (!ready) return;
+    if (!ready || !this.rampReady(v,left,16)) { if (ready) this.roads.group.visible=this.terrain.group.visible=false; return; }
     // Fill the trailing edge before clipping. A tile border can be less
     // than a metre from the handoff (Chapman Avenue, ramp 1055).
     streamDistrict(city,a.x,a.z,25);
@@ -1217,6 +1219,7 @@ export class Game {
     this.clearDeparture();
     this.clearApproach();
     if (!this.city) return;
+    this.townGone();
     this.streetRoute=undefined;
     this.city.dispose(); this.city = null; this.lastMain = null;
     this.traffic.cars.length = 0;
@@ -1923,27 +1926,52 @@ export class Game {
     try { r.setRenderTarget(this.composer?.renderTarget1 ?? this.style?.pass.target ?? null); return this.programs.everything(this.camera, this.scene); }
     finally { r.setRenderTarget(prev); }
   }
-  // Anaheim's streets, from the freeway: their programs with the lamps lit or not. One tile of them, made and let go again
-  private townAhead(on: boolean) {
+  // Anaheim's streets, from the freeway: their programs with the lamps lit or not, laid out for townStep. From one tile of
+  // them, made for it and let go again, or from the district a ramp is coming to (`city`)
+  private townAhead(on: boolean, city?: District) {
+    if (this.programs.busy) return;
     const target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
+    this.townLit = on;
     this.programs.town({ key: String(on), camera: this.camera, scene: this.scene, target, shadow: this.renderer.shadowMap.enabled, mirror: !!this.composer,
       district: () => {
+        if (city) return city;
         const ramp = this.net.paths[Number(Object.keys(ANAHEIM_EXITS)[0])], at = ramp.at(ramp.end - 30, 0), d = new District(ramp, at, this.net), q = this.benchQ ?? this.settings.quality;
         d.high = q === 'high'; d.detail.value = q === 'ultra'; d.stream(at.x, at.z, 1);
+        syncLotNeon(d, at.x, at.z, !!this.style);
         this.style?.restyle(d.group);
         if (this.style) d.stream(at.x, at.z, 1);               // (a tile that streams in later keeps the district's own material: one of those too)
         return d;
-      }, done: (d) => { this.style?.unstyle(d.group); d.dispose(); } });
+      }, close: (d) => { if (city) return; this.style?.unstyle(d.group); d.dispose(); } });
   }
-  // and what it can only come to later: Anaheim from the freeway, the other light set. Asked for behind the loading screen
-  // and not waited for: the driver makes it beside the rest of the loading
+  private townLit = false;
+  private townStep(ms: number, wait = false) { if (this.programs.busy) this.withLamps(this.townLit, () => this.programs.step(ms, wait)); }
+  // A ramp between Anaheim and the freeway whose programs are not there (a drive started the moment the menu showed): asked for
+  // a few a frame from the first metres of the ramp, by the browser beside the drive, and the far side is shown once they
+  // are done, `last` m before the seam at the latest. Then the rest is made by the frame that shows it, as it always was.
+  private rampReady(v: RampView, left: number, last: number) {
+    const P = this.programs, lit = this.car.beams[0]?.visible ?? false;
+    if (this.townAsked !== v) {
+      if (P.busy) return left < last;                            // (another ramp's, still being asked for)
+      this.townAsked = v;
+      P.see([this.roads.group, this.terrain.group]);
+      if (P.knows(String(lit))) return true;
+      this.townAhead(lit, v.city);
+    }
+    return P.settled || left < last;
+  }
+  private townAsked?: RampView;
+  // (its district went: so does what was still to be asked for from it)
+  private townGone(v?: RampView) { if (!v || this.townAsked === v) { if (this.townAsked) this.programs.drop(); this.townAsked = undefined; } }
+  // and what it can only come to later: the other light set. Asked for behind the loading screen and not waited for: the driver
+  // makes it beside the rest of the loading. Anaheim's are the menu's work or the ramp's (drawUnderCover, rampReady): no start
+  // waits for them. `sky`: over a paused drive, theirs too
   private ahead(sky = false): Set<THREE.Material> {
     const made = new Set<THREE.Material>();
     if (this.attract) return made;
     const lit = this.car.beams[0]?.visible ?? false, both = sky || this.env.lampsMayChange(90);
     for (const on of both ? [lit, !lit] : [lit]) this.withLamps(on, () => {
       if (on !== lit) for (const m of this.wholeScene()) made.add(m);
-      if (this.mode === 'free' && this.venueAllowed && !this.arenaStart) this.townAhead(on);
+      if (sky && this.venueAllowed && !this.arenaStart && !this.programs.busy && (this.city || this.programs.knows(String(lit)))) { this.townAhead(on, this.city ?? undefined); this.programs.step(Infinity); }
     });
     return made;
   }
@@ -2098,6 +2126,7 @@ export class Game {
     this.runDiff = mode === 'survival' ? (diff ?? 'medium') : null;   // a timed run always has a difficulty: Medium's normal rule when none is named
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
+    if (mode === 'free' && !opts.tag) this.programs.drop(); else this.programs.letGo();      // (nothing of Anaheim's is made beside a start)
     fullModelOff(); this.underTex.clear();
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
@@ -4565,7 +4594,8 @@ export class Game {
   private underDue = 0;
   private underLinked = false;
   private hourMade = false;
-  private townDue = 0;               // Anaheim's programs, under the cover too: a Free Drive's start then has none to ask for
+  private hourDue = 0;
+  private townDue = 0;               // Anaheim's programs, under the cover too, while Free Drive is the one picked
   // what that frame put on a phone's GPU: it goes again before the showroom builds a full model (the menu's peak), and the
   // frame is drawn again once the showroom has closed
   private underTex = new Set<THREE.Texture>();
@@ -4575,18 +4605,22 @@ export class Game {
     this.underTex.clear(); this.underStale = true;
   }
   private drawUnderCover(now: number, dt: number) {
-    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; this.townDue = now + 2 * UNDER_COVER_MS; this.hourMade = false; }
-    if (this.townDue && now >= Math.max(this.townDue, this.stillHold) && !this.underDue && !this.warming && !this.stillJob && !this.rv?.stage && this.attract && !this.benchQ && !this.ctxLost) {
-      this.townDue = 0;
-      const on = this.env.lampsOnAt(this.settings.time, this.settings.weather);
+    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; this.hourDue = this.townDue = now + 2 * UNDER_COVER_MS; this.hourMade = false; }
+    const quiet = now >= this.stillHold && !this.underDue && !this.warming && !this.stillJob && !this.rv?.stage && this.attract && !this.benchQ && !this.ctxLost;
+    if (this.townDue && this.settings.tile !== 'free') this.townDue = Math.max(this.townDue, now + UNDER_COVER_MS);
+    if (quiet && !this.hourMade && now >= this.hourDue) {
       // the drive's own light set first, where the menu's hour has the other (a night menu, a drive by day)
-      if (!this.hourMade && on !== (this.car.beams[0]?.visible ?? false)) {
-        this.hourMade = true; this.townDue = now + UNDER_COVER_MS;
-        this.withLamps(on, () => this.wholeScene());
-        return;
-      }
+      this.hourMade = true;
+      const on = this.env.lampsOnAt(this.settings.time, this.settings.weather);
+      if (on !== (this.car.beams[0]?.visible ?? false)) { this.townDue = Math.max(this.townDue, now + UNDER_COVER_MS); this.withLamps(on, () => this.wholeScene()); return; }
+    }
+    if (quiet && this.programs.busy) { this.townStep(4, true); return; }
+    if (quiet && this.townDue && now >= this.townDue) {
+      const T = this.settings, lit = this.env.lampsOnAt(T.time, T.weather), other = !this.programs.knows(String(!lit)) && this.env.lampsMayChange(90, T.time, T.weather);
+      const next = this.programs.knows(String(lit)) && other ? !lit : lit;
+      this.townDue = next === lit && other ? now + 1 : 0;      // (a live clock near dusk: the other light set's after it)
       if (!this.city) this.programs.see([this.roads.group, this.terrain.group]);
-      this.withLamps(on, () => this.townAhead(on));
+      this.townAhead(next);
       return;
     }
     if (!this.underDue || now < this.underDue || this.stillJob || this.rv?.stage || !this.attract || this.benchQ) return;
@@ -4687,7 +4721,7 @@ export class Game {
         L.car.value.set(CAR_P.x, CAR_P.z, CAR_D.x, CAR_D.z);
       }
     }
-    if (this.covered) this.drawUnderCover(now, dt);
+    if (this.covered) this.drawUnderCover(now, dt); else if (!this.attract) this.townStep(2);
     if (this.covered) {
       this.stageDrew = false;
       this.probe.apply(false);
@@ -4933,7 +4967,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         else this.approach.rebase();
       }
       syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
-      syncLotNeon(this.city, p.x, p.z, !!this.style, this.warmLot);
+      syncLotNeon(this.city, p.x, p.z, !!this.style);
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
     }
@@ -4967,10 +5001,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (canPreview) {
       const v = this.approach ??= new RampView(ramp,station,this.net);
       // the lots' neon rides in with the preview: its one program is linked well before the first frame that draws it
-      syncLotNeon(v.city, p.x, p.z, !!this.style, this.warmLot);
+      syncLotNeon(v.city, p.x, p.z, !!this.style);
       const left = station-p.s;
       streamDistrict(v.city,v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
-      if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2)) {
+      const linked = v.city.ready && this.rampReady(v,left,50);
+      if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2) && linked) {
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
         v.step(0,this.traffic.level.perKmLane);
@@ -4979,7 +5014,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
   }
 
-  private warmLot = (m: THREE.Mesh) => { this.renderer.compileAsync(m, this.camera, this.scene).catch(() => undefined); };
 
   private stepStreets(dt:number) {
     const p=this.phys;

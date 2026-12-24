@@ -316,9 +316,9 @@ export class Environment {
     return this.venue ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
   }
   /** can the headlamps go on or off by themselves in the next `minutes`: a live clock near dusk or dawn, a changing sky by day */
-  lampsMayChange(minutes: number): boolean {
-    if (this.weather === 'changing') return this.time === 'live' || this.ambientDay(this.tgt.alt) > 0.6;
-    if (this.time !== 'live') return false;
+  lampsMayChange(minutes: number, time: TimeOfDay = this.time, weather: Weather = this.weather): boolean {
+    if (weather === 'changing') return time === 'live' || time === 'day' || time === this.time && this.ambientDay(this.tgt.alt) > 0.6;
+    if (time !== 'live') return false;
     const lit = (m: number) => this.ambientDay(sunPosition(new Date(Date.now() + m * 60000)).alt) < 0.65;
     for (let m = 10; m <= minutes; m += 10) if (lit(m) !== lit(0)) return true;
     return false;
