@@ -8,12 +8,13 @@
 // buy cases; owner, 2026-12-21); and no direct purchase path exists (credits, gems, Style Credits or money).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import {
   TEMPESTA, ODDS, OLD_RULE, POOL, TIERS, PRODUCTS, BUNDLES, ITEMS, CASE_PRICES, SEASON_START, GOALS,
-  fresh, item, quote, transact, reconcile, tempestaDue, oldCase, available, featured, topUp,
+  fresh, item, quote, transact, reconcile, tempestaDue, oldCase, oldSure, available, featured, topUp,
 } from '../src/ultra/rules.ts';
 import * as P from '../src/game/progress.ts';
+import { promises } from './cases-wording.mjs';
 
 const DAY = 86_400_000, WEEK = 7 * DAY;
 const US = { now: SEASON_START, age: 18, country: 'US', sandbox: true, garage: true, wardrobe: true };
@@ -185,6 +186,48 @@ test('cases issued before 2026-12-23 keep their promise, with any prior counters
   const b = act(act(a, { type: 'dismiss' }, US), { type: 'open' }, { ...US, random: () => 0 });
   assert.equal(b.reveal.tier, 'ultra');
   assert.throws(() => quote(start({ ultraMisses: OLD_RULE.ultra - 1, tempestaMisses: OLD_RULE.tempesta - 1, cases: queued(1) })), /Invalid guarantee counters/);
+});
+
+test('what waiting old cases are sure to bring is exact: told if, and only if, no run of luck on the real odds can avoid it', () => {
+  const IS = { tempesta: (id) => id === TEMPESTA.item, ultra: (id) => item(id)?.tier === 'ultra', epic: (id) => ['epic', 'ultra'].includes(item(id)?.tier) };
+  // can every case in the stock be opened without `hit`? Each tier with a chance is tried; any item of it that is not a hit will do
+  const avoid = (s, hit, seen) => {
+    if (!s.cases.length) return true;
+    const key = [s.cases.length, s.epicMisses, s.ultraMisses, s.tempestaMisses, s.owned.filter((id) => ['epic', 'ultra'].includes(item(id).tier)).sort()].join();   // (Commons and Rares change nothing here)
+    if (seen.has(key)) return seen.get(key);
+    let out = false;
+    for (const r of quote(s).rows) {
+      if (out || !r.bp) continue;
+      const k = r.items.findIndex((id) => !hit(id)); if (r.items.length && k < 0) continue;
+      let roll = 0; for (const b of quote(s).rows) { if (b.tier === r.tier) break; roll += b.bp; }
+      const after = act(s, { type: 'open' }, { ...US, random: (max) => (max === 10000 ? roll : k) });
+      out = avoid({ ...after, reveal: null, history: [], revision: 0 }, hit, seen);
+    }
+    seen.set(key, out); return out;
+  };
+  let states = 0; const yes = { tempesta: 0, ultra: 0, epic: 0 };
+  const prove = (s) => { const told = oldSure(s); for (const k of Object.keys(IS)) { assert.equal(told[k], !avoid(s, IS[k], new Map()), JSON.stringify({ k, told, n: s.cases.length, e: s.epicMisses, u: s.ultraMisses, t: s.tempestaMisses, owned: s.owned })); yes[k] += told[k]; } states++; };
+  for (const owned of [[], [TEMPESTA.item], ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set'], [...POOL.ultra], [...POOL.epic]]) {
+    for (let u = 0; u < OLD_RULE.ultra; u++) for (let e = 0; e <= Math.min(u, OLD_RULE.epic - 1); e++) for (let t = 0; t < OLD_RULE.tempesta; t++) {
+      if (t && owned.includes(TEMPESTA.item) || t + 1 >= OLD_RULE.tempesta && u + 1 >= OLD_RULE.ultra) continue;
+      for (const n of [1, 2, 3, 4]) prove(start({ owned, epicMisses: e, ultraMisses: u, tempestaMisses: t, cases: queued(n) }));
+    }
+    for (const n of [7, 8, 23, 24]) prove(start({ owned, epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, cases: queued(n) }));
+  }
+  assert.ok(Object.values(yes).every((n) => n > 50), JSON.stringify(yes));
+  // new cases never count, however many and whatever the old counters say
+  for (const cases of [[], issued(30)]) assert.deepEqual(oldSure(start({ epicMisses: 7, ultraMisses: 22, tempestaMisses: 1, cases })), { n: 0, tempesta: false, ultra: false, epic: false });
+  assert.deepEqual(oldSure(start({ cases: [...queued(3), ...issued(30)] })), { n: 3, tempesta: false, ultra: false, epic: false }, 'three old and thirty new: one short of the promise');
+  console.log(`# ${states} stocks, sure of the Tempesta ${yes.tempesta}, an Ultra ${yes.ultra}, an Epic or better ${yes.epic}`);
+});
+
+test('no line in the shop or garage source speaks of a guarantee, except "no guarantee"', () => {
+  const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '')).join('\n');
+  const files = [...readdirSync(new URL('../src/ultra/', import.meta.url)).filter((f) => f.endsWith('.tsx')).map((f) => 'src/ultra/' + f), 'src/ui/progress.tsx', 'src/ui/App.tsx'];
+  for (const f of files) assert.deepEqual(promises(read(f)).filter((x) => /guarant|by case \d|most it can take/i.test(x)), [], f);
+  // the rule itself: it catches the lines it was written for, and lets the approved ones through
+  for (const bad of ['The Epic guarantee covers the tier, never her alone.', 'it is the guaranteed Tempesta', 'Guaranteed by Case 4', 'Counter 2 / 4', 'the old guarantee included when it falls due', '10 cases are sure to bring it', 'at most 4 cases']) assert.ok(promises(bad).length, bad);
+  for (const good of ['GUARANTEE NONE ON A NEW CASE', 'No guarantees Every case rolls the same 60 / 30 / 9 / 1 %, and no number of cases is sure to bring any item.', 'The 4 old cases you hold are sure to bring the Tempesta. Open them before you get more.', 'It isn’t sure to bring any item.']) assert.deepEqual(promises(good), [], good);
 });
 
 test('paid cases are 13+: a 13-17 player may spend gems on a case, on the same odds', () => {

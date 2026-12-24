@@ -155,7 +155,7 @@ html:root .overlay .club button.club-go,
 html:root .overlay .club .driver-card header small,
 html:root .overlay .chase-highlights dt,
 html:root .overlay .crumb-here,
-html:root .overlay .ur .ur-chip,
+html:root .overlay .ur .ur-chip { text-transform: none; letter-spacing: 0; }
 html:root .overlay .eyebrow,
 html:root .overlay .sect,
 html:root .overlay .panel h3,

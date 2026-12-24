@@ -150,8 +150,8 @@
 
 /* Menus pass (owner, 2026-12-21, "Make the menus more aesthetic"). One card style, an 8 px rhythm (8 · 12 · 16 · 24),
    section labels with the twin stripes, figures as figures in tabular numbers, prose short and muted. The Cases
-   disclosure stays on screen: the odds per tier and item, the Tempesta's chance, pips and most-it-can-take, the two
-   guarantee counters and their costs; only explanations sit in the "How it works" disclosures. */
+   disclosure stays on screen: the odds per tier and item, the Tempesta's chance and that nothing
+   is guaranteed, and the costs; only explanations sit in the "How it works" disclosures. */
 .ur {--r-card:#0a1524;--r-inset:#07101d;--r-muted:#b4c6dc;--r-gold:#f5c518;--r-gold-text:#f8d867}
 .ur section,.ur-hero {border-radius:14px;margin-bottom:16px}
 .ur section section {background:var(--r-inset)}
@@ -186,7 +186,7 @@
 .ur-t-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ur .ur-t-head b {font:italic 850 24px/1.1 var(--f-ui,system-ui);letter-spacing:-.04em;color:#fff}
 .ur .ur-chip {display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:20px;font:800 11px/1.2 system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--rank);background:color-mix(in srgb,var(--rank-edge) 16%,#0b1524);border:1px solid color-mix(in srgb,var(--rank-edge) 45%,transparent)}
-.ur p.ur-t-chance {margin:12px 0 4px;color:#e6eef8;font-size:15px;font-weight:600}
+.ur p.ur-t-chance {margin:12px 0 12px;color:#e6eef8;font-size:15px;font-weight:600}
 .ur-t-chance em {font:italic 900 44px/1 var(--f-ui,system-ui);letter-spacing:-.05em;color:var(--r-gold-text);margin-right:4px}
 .ur-t-tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ur .ur-stat {display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:#060d18cc;border:1px solid #2b3a4f;min-width:0}
@@ -203,7 +203,7 @@
 .ur .ur-tempesta[data-tempesta="owned"] p {margin:8px 0 0;font-size:13px;color:#dce6f5}
 @media(min-width:620px){.ur-t-tiles{grid-template-columns:1.4fr 1fr 1fr}.ur .ur-stat-wide{grid-column:auto}}
 
-/* The two guarantees: name, segment meter and count on the left; "at most" and its cost on the right. */
+/* The plain statement that no number of cases is sure to bring an item (2026-12-23). */
 .ur .ur-plain {margin:0;padding:12px;border-radius:12px;background:var(--r-inset);border:1px solid var(--r-line)}
 .ur .ur-plain b {font-size:15px;color:#fff}
 .ur .ur-plain p {margin:4px 0 0;font-size:14px;line-height:1.5;color:#dfe8f3}

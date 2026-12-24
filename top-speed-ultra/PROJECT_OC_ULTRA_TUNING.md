@@ -2,7 +2,22 @@
 
 Reproduce with Node 24 using `node tests/ultra-ledger.mjs` and `node tests/ultra-sim.mjs`. The second command runs 100,000 synthetic accounts per inventory state over 12 weeks at two cases per week. It uses the production probability and counter functions, separate seeded streams for rarity and item selection, a fixed eight-item pool and no purchases or redemptions in the roll cohorts. The expanded comparison repeats the exercise with the reference candidate's tier sizes. These are model results. No player behavior was measured.
 
-## After Hours
+## After Hours: a case from 2026-12-23 on (fixed odds, no guarantee)
+
+The same 100,000 accounts, 24 cases each, sorted by how unlucky the player had been before each case. Every row is the same odds.
+
+| Before this case | Cases | Common | Rare | Epic | Ultra |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fewer than 12 cases without an Ultra | 1,069,918 | 59.9237 | 30.0084 | 9.0634 | 1.0046 |
+| 12 or more | 479,614 | 59.9259 | 30.0794 | 9.0143 | 0.9804 |
+| 7 or more without an Epic | 265,695 | 60.0305 | 30.0043 | 8.9761 | 0.9891 |
+| Both | 505,339 | 60.0363 | 29.9635 | 9.0003 | 0.9999 |
+| 23 or more without an Ultra | 79,434 | 59.8686 | 29.9658 | 9.1384 | 1.0273 |
+
+An Ultra takes 100 cases on average. After 24 cases, 78.618% of accounts had none (exact: 78.568%). From an empty inventory: everything owned
+at 24 in 0.017%, 61.3797% of cases pay Style Credits, 201.5953 of them on average, Black Crown in reach by 24 in 7.945%.
+
+## After Hours: a case issued before 2026-12-23 (its old rules; history)
 
 These observed percentages cover 2.4 million rolls per cohort. All three starting inventories produced identical rarity histories.
 

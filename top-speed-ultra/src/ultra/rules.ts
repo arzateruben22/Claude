@@ -332,6 +332,17 @@ export function tempestaDue(s:Pick<Ledger,'owned'|'ultraMisses'|'tempestaMisses'
   const t=s.tempestaMisses??0;
   return t+1>=OLD_RULE.tempesta || (t+2===OLD_RULE.tempesta && (s.ultraMisses??0)+2===OLD_RULE.ultra);
 }
+// What the old cases still waiting are sure to bring when all are opened, even with the worst luck (they always stand first in
+// line). `ultra` and `epic` (an Epic or better) mean an item, so not once the tier would only give Style Credits.
+export function oldSure(s:Ledger):{n:number;tempesta:boolean;ultra:boolean;epic:boolean} {
+  const held=s.cases.filter(oldCase), n=held.length, c=counters(s);
+  const left=(tier:Tier)=>held.every(k=>k.pool[tier].some(id=>!s.owned.includes(id)));
+  const tempesta=n>0&&!s.owned.includes(TEMPESTA.item)&&(tempestaDue(s)||n>=OLD_RULE.tempesta-c.tempesta);
+  const ultra=n>=OLD_RULE.ultra-c.ultra&&left('ultra');
+  // Three misses in step with the Ultra promise pull the Tempesta one case earlier (tempestaDue): an Epic by then, or an Ultra before.
+  const pulled=!s.owned.includes(TEMPESTA.item)&&c.ultra-c.tempesta===OLD_RULE.ultra-OLD_RULE.tempesta&&n>=OLD_RULE.tempesta-1-c.tempesta;
+  return {n,tempesta,ultra,epic:tempesta||ultra||left('ultra')&&(pulled||n>=OLD_RULE.epic-c.epic&&left('epic'))};
+}
 export function misses(tier:Tier,epic:number,ultra:number){
   return {epicMisses:tier==='ultra'||tier==='epic'?0:epic+1,ultraMisses:tier==='ultra'?0:ultra+1};
 }

@@ -36,6 +36,19 @@ On v109. What it does and its test: `PROJECT_OC_PROGRESS.md`. Not in any public 
 Pass, Cases, Wallet, Tonight and Projects with icons, medals and a clear order; two reviews repaired. Before and now: `control/ui/rewards-look-2026-12-23/sheet.jpg`. Results and pictures: `PROJECT_OC_PROGRESS.md`. Left: the owner's OK, then the merge.
 Separate and older: ultra-storeflow and ultra-preview need a `.glb` loader in their esbuild settings; ultra-finish fails on "rossini-gt restore".
 
+## Prize cases at fixed odds, no guarantee: built and tested, ready to merge · December 23, 2026 · `claude/cases-fixed-odds-2026-12-23`
+
+What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not live. Left: joining Luna and the Halo, a real iPhone.
+**Joining Luna** (`claude/luna-2026-12-22`) conflicts in rules.ts and its server copy (run `npm run store:sync` after), Rewards.tsx, rooftop-key, tempesta-cases, PROJECT_OC_MONETIZATION.md
+and the log. Keep this branch's rule and Luna's additions: `TEMPESTA` has no `by`, `GUARANTEE` is gone (`ODDS`, `OLD_RULE`), `keyQuote` has no `in`. Git joins these without a conflict, but
+they then say something untrue, so correct them by hand: LunaGate.tsx ("the full odds and guarantees", "it is the guaranteed Tempesta": true only of an old case), the comments on `LUNA` and `chance` in
+rules.ts, and luna-cases.mjs / luna-markup.mjs, which use an old case with counter 3 (give new cases `odds: ODDS`).
+**And one that players read:** Luna's own page in Rewards.tsx (`data-luna-chance`, about line 356 once joined) says "The Epic guarantee covers the tier, never her alone." Take that sentence out: there is no Epic guarantee.
+`tests/tempesta-cases.mjs` now fails on any line in `src/ultra/*.tsx` that names a guarantee except "no guarantee", and `tests/cases-odds-shoot.mjs` reads every case item's page, hers and the Halo's as soon as
+they are in `POOL`; both use `tests/cases-wording.mjs`. In PROJECT_OC_MONETIZATION.md keep this branch's side of the rule and drop Luna's guarantee figures (24.75 to 19.8 %, 22.5 to 18 %).
+Her character on a case makes it "one car and one character": correct `caseTerms` in Rewards.tsx too.
+**The Halo** (`claude/halo-2026-12-23`) does not conflict in the case files yet; when it enters the pool, its Epic share comes from the same table.
+
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 
 Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.

@@ -2,9 +2,10 @@
 import {build} from 'esbuild';
 import {venueBrowser} from './venue-browser.mjs';
 import assert from 'node:assert/strict';
+import {promises} from './cases-wording.mjs';
 const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
   define:{'import.meta.env':'{}','process.env.NODE_ENV':'"production"'},
-  loader:{'.webp':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+  loader:{'.webp':'dataurl','.glb':'dataurl'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
     import {createRoot} from 'react-dom/client';
     import {Rewards} from './src/ultra/Rewards';
     import {wallet,startWallet,recordAge,adFree} from './src/ultra/wallet';
@@ -44,7 +45,7 @@ try{
         assert.match(await pg.locator('[data-tempesta-never]').textContent(),/^GuaranteeNone/i);
         assert.match(await pg.locator('[data-no-guarantee]').textContent(),/Every case rolls the same 60 \/ 30 \/ 9 \/ 1 %, and no number of cases is sure to bring any item/);
         assert.equal(await pg.locator('[data-tempesta-counter],.ur-pips,[data-guarantee],[data-old-cases]').count(),0);
-        assert.doesNotMatch(await pg.locator('.ur').textContent(),/guaranteed|by case \d|at most|most it can take|counter \d/i);
+        assert.deepEqual(promises(await pg.locator('.ur').innerText()),[]);
         assert.ok(await pg.locator('[data-tempesta-chance] em').evaluate(el=>{
           const range=document.createRange();range.selectNodeContents(el);
           const box=el.getBoundingClientRect(), parent=el.closest('.ur-tempesta').getBoundingClientRect();
