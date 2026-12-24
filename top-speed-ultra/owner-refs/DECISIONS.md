@@ -2359,6 +2359,11 @@ Told to the owner before: "about 67 cases". Too high. An Epic comes 9 % of the t
 Epic they already have makes the Tempesta likelier. On average: about 28 cases with today's four Epics, 33 once Luna is in, 39 once the OC
 Halo is in too. One player in ten needs about 56 / 66 / 77 or more. No guarantee, as decided; the odds of each tier never move.
 
+## 2026-12-23, ~4:05 PM PT: two messages on top of each other at Vega & Vinnie's; neon in the parking lot
+Owner, verbatim, with an iPhone screenshot inside Vega & Vinnie's (v109; a guest's speech bubble drawn over "Guests are playing pool",
+`owner-refs/images/vv-messages-lot-2026-12-23/two-messages-overlap.jpg`): "There's also two conflicting messages - fix that. And keep rendering
+the parking lot and add neoone effects  too". Read as: Vega & Vinnie's lot first (that is where the picture is from), then Diamond Boulevard's.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
