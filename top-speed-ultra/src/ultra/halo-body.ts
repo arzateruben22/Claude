@@ -243,15 +243,18 @@ export function buildShell(high: boolean): Shell {
     cell(body, 'matt', rim(c.line, inward(.03)));
     return { rest: c.outside, panel: p.inside, line: p.line };
   };
-  const hood = lift(high1.outside, (p) => (p.y < .72 || p.z > -.9 ? 1 : HOOD.sd(p.x, p.z)));
-  const lid = lift(hood.rest, (p) => (p.y < .72 || p.z < 1.4 ? 1 : LID.sd(p.x, p.z)));
-  for (const p of [hood, lid]) { if (p.panel) body.add('paint', p.panel); body.add('paint', rim(p.line, inward(.012))!); }
+  const hoodF: Field = (p) => (p.y < .72 || p.z > -.9 ? 1 : HOOD.sd(p.x, p.z)), lidF: Field = (p) => (p.y < .72 || p.z < 1.4 ? 1 : LID.sd(p.x, p.z));
+  // (each piece carries how near its own cut edge is, 1 at the edge to 0 at 0.8 m: the paint keeps the gaps whole lines from afar)
+  const seam = (s: T.BufferGeometry, d: Field) => { const q = s.attributes.position, p = v(0, 0, 0); return s.setAttribute('seam', new T.BufferAttribute(Float32Array.from({ length: q.count }, (_, i) => Math.max(0, 1 - Math.max(0, d(p.fromBufferAttribute(q as T.BufferAttribute, i))) / .8)), 1)); };
+  const hood = lift(high1.outside, hoodF);
+  const lid = lift(hood.rest, lidF);
+  for (const [p, f] of [[hood, hoodF], [lid, lidF]] as const) { if (p.panel) body.add('paint', seam(p.panel, (q) => -gap - f(q))); body.add('paint', rim(p.line, inward(.012))!); }
   const door = lift(lid.rest, doorSkin);
   // (the champagne line along the shoulder is in the paint itself: halo-mats.ts CHAMPAGNE)
-  if (door.rest) body.add('paint', door.rest);
+  if (door.rest) body.add('paint', seam(door.rest, (p) => Math.min(hoodF(p), lidF(p), doorSkin(p))));
   for (const s of SIDES) {
     const mine = cut(door.panel, (p) => -p.x * s).inside; panel[s] = mine;
-    if (mine) leaf[s].add('paint', mine.clone());
+    if (mine) leaf[s].add('paint', seam(mine.clone(), (p) => -gap - doorSkin(p)));
     const r = rim(only(door.line, (p) => p.x * s > 0), inward(.034)); if (r) leaf[s].add('paint', r);
     cell(leaf[s], 'graphite', rim(only(door.line, (p) => p.x * s > 0), (p) => v(-s * cardIn(p.y) * (1 - .7 * T.MathUtils.smoothstep(p.y, .76, .84)), p.y < .42 ? .006 : 0, 0)));
     // the flush handle: a bright blade in its own shallow pocket

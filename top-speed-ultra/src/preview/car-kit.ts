@@ -251,8 +251,8 @@ export class Kit {
     if (!geo.attributes.normal) geo.computeVertexNormals();
     if (uv !== 'keep' || !geo.attributes.uv) boxUV(geo, typeof uv === 'number' ? uv : 0.1);
     if (this.warp) warpGeo(geo, this.warp);
-    // ('across': an LED ribbon's half-width vectors, car-mats led; every part filed under an LED's key carries it)
-    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'across') geo.deleteAttribute(k);
+    // ('across': an LED ribbon's half-width vectors, car-mats led; every part filed under an LED's key carries it. 'seam': how near a panel's edge is, car-mats paint's `seam`; a part without it is far from any)
+    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && k !== 'across' && k !== 'seam') geo.deleteAttribute(k);
     if (!this.parts.has(key)) this.parts.set(key, []);
     this.parts.get(key)!.push({ g: geo });
     return this;
@@ -269,6 +269,7 @@ export class Kit {
     for (const [key, parts] of this.parts) {
       const mat = mats[key];
       if (!mat) continue;
+      if (parts.some((p) => p.g.attributes.seam)) for (const { g } of parts) if (!g.attributes.seam) g.setAttribute('seam', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
       const geo = mergeGeometries(parts.map((p) => p.g), false);
       if (!geo) throw new Error('merge failed for ' + key);
       bakeAO(geo, this.ao);

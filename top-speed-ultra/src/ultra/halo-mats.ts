@@ -67,7 +67,7 @@ function make(high: boolean) {
   // lamp. The offset marks it a decal: the Retro look puts any other additive film away, render/style.ts)
   const lit = (name: string, behind = false, add = false) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false, transparent: behind, depthWrite: !behind, blending: add ? T.AdditiveBlending : T.NormalBlending, ...(add ? { polygonOffset: true, polygonOffsetUnits: -1 } : {}) }), { name });
   return {
-    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .03, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1, liquid: true, inlay: CHAMPAGNE() }),
+    paint: M.paint(SILVER, q, [], { key: 'halo', flake: .03, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1, liquid: true, inlay: CHAMPAGNE(), seam: q === 'high' ? .0045 : .006 }),
     // (retroAlbedo: Retro darkens a metal by 0.82, and this sheet's cloth with it; retroExact: its colours as they are, not stepped)
     trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveMap: p.em, emissiveIntensity: .16 }), { name: 'halo-trim', userData: { parked: true, retroAlbedo: 1.22, retroExact: true } })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0xe4e7ea }), { name: 'halo-plate' }),
