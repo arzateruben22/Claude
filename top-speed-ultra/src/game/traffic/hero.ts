@@ -1,0 +1,255 @@
+// The nearest cars on High and Ultra: heroBody.ts's bodies, drawn in place of the far ones within REACH of your car. Looks only:
+// Traffic decides where every car is and this draws it there. Retro, Low and Medium never make any of it.
+//
+// One material for all of it (one program): each triangle says what it is made of (aMat) and the shader does the rest: lacquer
+// with shut lines, glass with seats and a driver behind it, lamps with depth, a grille, a plate, tyres. Glass is opaque to the
+// renderer, so nothing is sorted or drawn twice. Draw calls: one a class in view, one for the wheels, one for the lamps' glow,
+// one for each kind of patrol car's gear; the far cars they stand in for took a body, a pane, a trim and two lamps each.
+// SIREN: the nearest light bars, for every material that wants to be lit by them (the road: road/surfaces.ts).
+import * as THREE from 'three';
+import { TRAFFIC_SPECS } from '../../preview/traffic';
+import { BOUNCE } from './shade';
+import { axlesOf, heroBody, heroGear, HERO_KINDS, HERO_LOOK, heroLamps, heroWheel, MAT, type HeroKind } from './heroBody';
+
+export const HERO_REACH = 58;                // m from your car: past it a car is a finger's width and the far body does
+const CAP = 14, GEAR = 8, KIND: Record<string, HeroKind> = { sedan: 'sedan', suv: 'suv', sports: 'coupe', pickup: 'pickup', van: 'van' };
+export const SIRENS = 4;
+/** the nearest light bars: where (scene metres) and what they shine now (linear light at 1 m) */
+export const SIREN = { uSiren: { value: Array.from({ length: SIRENS }, () => new THREE.Vector3(0, -999, 0)) }, uSirenC: { value: Array.from({ length: SIRENS }, () => new THREE.Vector3()) } };
+export interface HeroState { brake: number; left: number; right: number; cop: boolean; red: number; blue: number; seed: number; blur: number }
+
+// our own lettering: one small sheet of one channel
+function sheet() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d')!;
+  g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  const fit = (t: string, x: number, y: number, w: number, px: number, style = '900') => { g.font = `${style} ${px}px Arial, Helvetica, sans-serif`; g.save(); g.translate(x, y); g.scale(Math.min(1.35, w / g.measureText(t).width), 1); g.fillText(t, 0, 0); g.restore(); };
+  fit('COAST PATROL', 512, 68, 990, 112, 'italic 900'); fit('OC ULTRA', 256, 196, 450, 84);
+  for (let i = 0; i < 10; i++) fit(String(i), 512 + 51.2 * (i + 0.5), 196, 44, 88);
+  const t = new THREE.CanvasTexture(c); t.format = THREE.RedFormat; t.anisotropy = 8; t.name = 'hero-letters'; return t;
+}
+
+const VERT_PARS = `#include <common>
+attribute vec2 aMat;
+attribute vec4 aState;      // brake, left and right blinker, patrol car
+attribute vec4 aFlash;      // the bar's red and blue, a seed, how blurred the wheel is
+attribute vec4 aCab;        // the waistline, the roof, the front seats' backs, the rear seat's
+varying vec3 vOP, vON, vEyeO, vScene;
+varying vec2 vH, vM;
+varying vec4 vState, vFlash, vCab;`;
+const VERT = `#include <begin_vertex>
+  vOP = position; vON = normal; vH = uv; vM = aMat; vState = aState; vFlash = aFlash; vCab = aCab;
+  { mat4 hm = modelMatrix;
+    #ifdef USE_INSTANCING
+    hm = modelMatrix * instanceMatrix;
+    #endif
+    float s2 = max( 1e-4, dot( hm[0].xyz, hm[0].xyz ) );
+    vEyeO = ( cameraPosition - hm[3].xyz ) * mat3( hm ) / s2; vScene = ( hm * vec4( position, 1.0 ) ).xyz; }`;
+const FRAG_PARS = `#include <common>
+varying vec3 vOP, vON, vEyeO, vScene;
+varying vec2 vH, vM;
+varying vec4 vState, vFlash, vCab;
+uniform float uDay, uNightK;
+uniform sampler2D uLetters;
+uniform vec3 uSiren[ ${SIRENS} ], uSirenC[ ${SIRENS} ];
+float hRough, hMetal, hCoat, hGlass; vec3 hEm;
+float hLetter( vec2 p, vec2 lo, vec2 hi ) { vec2 u = clamp( p, 0.0, 1.0 ), s = step( vec2( 0.0 ), p ) * step( p, vec2( 1.0 ) ); return textureGrad( uLetters, mix( lo, hi, u ), dFdx( p ) * ( hi - lo ), dFdy( p ) * ( hi - lo ) ).r * s.x * s.y; }
+float hBox( vec2 p, vec2 c, vec2 h, float r ) { vec2 q = abs( p - c ) - h + r; return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - r; }
+// what is behind the glass: two front seats and who drives, the bench, the dash, and out of the far windows
+vec3 hCabin( vec3 p, vec3 d ) {
+  float belt = vCab.x, roof = vCab.y, best = 9.0; vec3 c = vec3( 0.0 );
+  float lit = 0.35 + 0.65 * smoothstep( belt - 0.3, roof, p.y );
+  float tx = ( sign( d.x ) * 0.74 - p.x ) / ( abs( d.x ) < 1e-3 ? 1e-3 * sign( d.x + 1e-6 ) : d.x );
+  float ty = d.y < -1e-3 ? ( belt - 0.32 - p.y ) / d.y : 9.0;
+  if ( tx > 0.0 && tx < best ) best = tx;
+  vec3 q = p + d * best;
+  // out of the other side: the sky, or the road and what stands on it, through two panes
+  vec3 far = mix( vec3( 0.2, 0.2, 0.19 ), vec3( 0.6, 0.72, 0.86 ), smoothstep( -0.12, 0.1, d.y ) );
+  c = q.y > belt + 0.04 && q.y < roof - 0.06 ? far * 0.5 : vec3( 0.025 );
+  if ( ty < best ) { best = ty; c = vec3( 0.018 ); }
+  for ( int i = 0; i < 3; i ++ ) {
+    float z = i == 0 ? vCab.w : i == 1 ? vCab.z : vCab.z - 0.2, t = ( z - p.z ) / ( abs( d.z ) < 1e-3 ? 1e-3 : d.z );
+    if ( t < 0.0 || t > best ) continue;
+    vec2 h = ( p + d * t ).xy; float a = abs( h.x ) - 0.37, e, y = h.y - belt;
+    if ( i == 0 ) e = hBox( vec2( a, y ), vec2( 0.0, -0.2 ), vec2( 0.32, 0.27 ), 0.07 );
+    else if ( i == 1 ) e = min( hBox( vec2( a, y ), vec2( 0.0, -0.16 ), vec2( 0.22, 0.3 ), 0.09 ), hBox( vec2( a, y ), vec2( 0.0, 0.23 ), vec2( 0.11, 0.075 ), 0.05 ) );
+    else e = h.x < 0.0 ? min( length( vec2( a, y - 0.24 ) * vec2( 1.12, 0.9 ) ) - 0.095, hBox( vec2( a, y ), vec2( 0.0, -0.17 ), vec2( 0.2, 0.26 ), 0.12 ) ) : 1.0;
+    float w = fwidth( e ) + 0.006;
+    if ( e < w ) { vec3 s = i == 2 ? ( y > 0.13 ? vec3( 0.16, 0.1, 0.075 ) : vec3( 0.07, 0.075, 0.1 ) ) : vec3( 0.062, 0.06, 0.058 ); c = mix( c, s * ( 0.55 + 0.9 * smoothstep( -0.3, 0.35, y ) ), smoothstep( w, -w, e ) ); best = mix( best, t, step( e, 0.0 ) ); }
+  }
+  return c * lit;
+}`;
+const COLOR = `#include <color_fragment>
+  float hm = floor( vM.x + 0.5 ), cop = vState.w, hPix = length( fwidth( vOP ) );
+  hRough = 0.34; hMetal = 0.45; hCoat = 1.0; hGlass = 0.0; hEm = vec3( 0.0 );
+  vec3 pc = max( diffuseColor.rgb, vec3( 0.014, 0.0145, 0.016 ) );
+  float side = sign( vOP.x ), along = - side * vOP.z;
+  if ( hm < 0.5 || hm == ${MAT.door}.0 || hm == ${MAT.roof}.0 ) {
+    if ( cop > 0.5 ) {
+      // Coast Patrol: black, white doors cut on the slant, a white roof with the unit's number, a red and a blue line
+      hMetal = 0.1; vec3 white = vec3( 0.8, 0.82, 0.84 ); float aw = hPix + 0.001;
+      if ( hm == ${MAT.door}.0 ) {
+        float lean = vOP.z + ( vOP.y - vCab.x ) * 0.42, f = smoothstep( -aw, aw, lean + 0.86 ) * smoothstep( aw, -aw, lean - 0.8 );
+        pc = mix( pc, white, f );
+        float l = vCab.x - 0.075 - vOP.y; pc = mix( pc, vec3( 0.02, 0.09, 0.55 ), f * smoothstep( aw, 0.0, abs( l ) - 0.011 ) ); pc = mix( pc, vec3( 0.6, 0.015, 0.02 ), f * smoothstep( aw, 0.0, abs( l - 0.028 ) - 0.007 ) );
+        float t = hLetter( vec2( ( along + 0.66 ) / 1.32, ( vOP.y - vCab.x + 0.33 ) / 0.17 ), vec2( 0.0, 0.5 ), vec2( 1.0, 1.0 ) );
+        pc = mix( pc, vec3( 0.012, 0.016, 0.03 ), t * f );
+      }
+      if ( hm == ${MAT.roof}.0 ) {
+        pc = white; float n = mod( floor( vFlash.z + 0.5 ), 90.0 ) + 10.0, d1 = floor( n / 10.0 ), d0 = mod( n, 10.0 );
+        vec2 q = vec2( vOP.x / 0.56 + 0.5, ( 0.72 - vOP.z ) / 0.44 ); float ink = hLetter( vec2( q.x * 2.0, q.y ), vec2( 0.5 + 0.05 * d1, 0.0 ), vec2( 0.55 + 0.05 * d1, 0.5 ) ) + hLetter( vec2( q.x * 2.0 - 1.0, q.y ), vec2( 0.5 + 0.05 * d0, 0.0 ), vec2( 0.55 + 0.05 * d0, 0.5 ) );
+        pc = mix( pc, vec3( 0.012, 0.016, 0.03 ), ink );
+      }
+      // the name again across the tail
+      if ( vON.z > 0.6 ) pc = mix( pc, white, hLetter( vec2( vOP.x / 0.6 + 0.5, ( vOP.y - vCab.x + 0.105 ) / 0.075 ), vec2( 0.0, 0.5 ), vec2( 1.0, 1.0 ) ) );
+    }
+    float gap = ( 1.0 - smoothstep( 0.0035, 0.0035 + hPix, vM.y ) ) * min( 1.0, 0.0075 / max( hPix, 1e-4 ) );
+    float lip = ( 1.0 - smoothstep( 0.006, 0.02 + hPix, vM.y ) ) * min( 1.0, 0.02 / max( hPix, 1e-4 ) );
+    pc *= ( 1.0 - 0.28 * lip ) * ( 1.0 - 0.9 * gap ); hCoat = 1.0 - gap;
+    // the road's dust low on the doors, shade under the shoulder's turn
+    float low = 1.0 - smoothstep( 0.22, 0.62, vOP.y ); pc = mix( pc, vec3( 0.16, 0.145, 0.125 ), low * 0.16 ); hRough += 0.2 * low; hCoat *= 1.0 - 0.45 * low;
+  } else if ( hm == ${MAT.trim}.0 ) { pc = vec3( 0.022, 0.0225, 0.024 ); hRough = 0.62; hMetal = 0.0; hCoat = 0.0; }
+  else if ( hm == ${MAT.dark}.0 ) { pc = vec3( 0.008 ); hRough = 0.55; hMetal = 0.0; hCoat = 0.0; }
+  else if ( hm == ${MAT.glass}.0 ) { pc = vec3( 0.0 ); hRough = 0.04; hMetal = 0.0; hCoat = 0.0; hGlass = 1.0; hEm = hCabin( vOP, normalize( vOP - vEyeO ) ) * mix( 0.025, 0.62, uDay ); }
+  else if ( hm == ${MAT.chrome}.0 ) { pc = vec3( 0.7, 0.71, 0.73 ); hRough = 0.14; hMetal = 1.0; hCoat = 0.0; }
+  else if ( hm == ${MAT.steel}.0 ) { pc = vec3( 0.09, 0.093, 0.1 ); hRough = 0.36; hMetal = 0.75; hCoat = 0.0; }
+  else if ( hm == ${MAT.head}.0 ) {
+    // a dark well, a strip of light along its top and down its outer end, two lenses, the blinker under them
+    vec2 u = vH; float px = fwidth( u.x ) + 1e-4, py = fwidth( u.y ) + 1e-4;
+    pc = vec3( 0.035 ) + 0.05 * step( 0.5, fract( u.x * 26.0 ) ) * ( 1.0 - smoothstep( 0.02, 0.05, px ) ); hRough = 0.2; hMetal = 0.6;
+    float strip = smoothstep( 0.8 - py, 0.8 + py, u.y ) * ( 1.0 - smoothstep( 0.93 - py, 0.93 + py, u.y ) ) * step( 0.03, u.x ) + smoothstep( 0.93 - px, 0.93 + px, u.x ) * step( 0.12, u.y ) * step( u.y, 0.93 );
+    float on = max( uNightK, cop ), turn = vOP.x < 0.0 ? vState.y : vState.z;
+    hEm += vec3( 1.0, 1.02, 1.08 ) * min( 1.0, strip ) * mix( 1.3, 2.6, on ) * ( 1.0 - turn );
+    hEm += vec3( 2.6, 0.95, 0.06 ) * turn * min( 1.0, strip + step( u.y, 0.16 ) );
+    for ( int i = 0; i < 2; i ++ ) { vec2 q = vec2( ( u.x - ( i == 0 ? 0.3 : 0.64 ) ) * 3.4, u.y - 0.42 ); float r = length( q ), w = fwidth( r ) + 1e-3;
+      float ring = smoothstep( w, 0.0, abs( r - 0.3 ) - 0.035 ), lens = smoothstep( 0.27 + w, 0.27, r );
+      pc = mix( pc, vec3( 0.6 ), ring ); pc = mix( pc, vec3( 0.12, 0.15, 0.19 ), lens );
+      hEm += lens * vec3( 0.3, 0.36, 0.42 ) * uDay * smoothstep( 0.25, 0.0, length( q - vec2( -0.07, 0.09 ) ) ); hEm += lens * vec3( 1.0, 0.97, 0.9 ) * 4.2 * on * ( 1.0 - 0.6 * r / 0.27 ); }
+  } else if ( hm == ${MAT.tail}.0 ) {
+    // a red shell, a tube of light round it, rows of small lamps that fill it under braking, a clear reversing lamp
+    vec2 u = vH; float px = fwidth( u.x ) + 1e-4, py = fwidth( u.y ) + 1e-4, ed = min( min( u.x, 1.0 - u.x ) * 3.0, min( u.y, 1.0 - u.y ) );
+    pc = vec3( 0.2, 0.006, 0.01 ); hRough = 0.16; hMetal = 0.0;
+    float tube = smoothstep( 0.1 - py, 0.1 + py, ed ) * ( 1.0 - smoothstep( 0.24 - py, 0.24 + py, ed ) ), inside = smoothstep( 0.3, 0.3 + py, ed );
+    float led = mix( 0.55, 0.25 + 0.75 * smoothstep( 0.3, 0.7, 0.5 + 0.5 * cos( u.x * 100.0 ) ) * smoothstep( 0.2, 0.7, 0.5 + 0.5 * cos( u.y * 25.0 ) ), 1.0 - smoothstep( 0.01, 0.03, px ) );
+    float turn = vOP.x < 0.0 ? vState.y : vState.z, br = vState.x;
+    if ( abs( vOP.x ) < 0.2 ) { tube = 0.0; inside = 1.0; turn = 0.0; }
+    hEm += vec3( 1.0, 0.035, 0.03 ) * ( tube * ( mix( 0.55, 1.5, uNightK ) + 2.0 * br ) + inside * led * ( 0.05 + 0.25 * uNightK + 2.6 * br ) );
+    hEm += vec3( 2.4, 0.75, 0.03 ) * turn * step( u.y, 0.5 ) * inside;
+  } else if ( hm == ${MAT.grille}.0 ) {
+    // blades over a dark well: their tops take the sky, and the well shows more of itself from above
+    vec3 d = normalize( vOP - vEyeO ); float y = vOP.y * 34.0, w = fwidth( y ), f = fract( y ), blade = smoothstep( 0.5 - w, 0.5 + w, f );
+    float x = abs( fract( vOP.x * 16.0 + step( 0.5, fract( y * 0.5 ) ) * 0.5 ) - 0.5 );
+    pc = mix( vec3( 0.006 ), vec3( 0.075, 0.077, 0.082 ) * ( 0.5 + 0.9 * f ), mix( blade, 0.4, smoothstep( 0.3, 0.8, w ) ) * ( 0.8 + 0.2 * step( 0.06, x ) ) ); hRough = 0.35; hMetal = 0.4; hCoat = 0.25;
+  } else if ( hm == ${MAT.plate}.0 ) { pc = vec3( 0.72, 0.73, 0.74 ); hRough = 0.4; hMetal = 0.0; hCoat = 0.3; vec2 u = vec2( vON.z > 0.0 ? 0.5 + vOP.x / 0.31 : 0.5 - vOP.x / 0.31, vH.y );
+    pc = mix( pc, vec3( 0.02, 0.05, 0.22 ), hLetter( ( u - vec2( 0.05, 0.12 ) ) / vec2( 0.9, 0.62 ), vec2( 0.0, 0.0 ), vec2( 0.5, 0.5 ) ) ); pc = mix( pc, vec3( 0.75, 0.2, 0.02 ), step( 0.84, u.y ) ); }
+  else if ( hm == ${MAT.tyre}.0 ) { pc = vec3( 0.017, 0.0172, 0.018 ); hRough = 0.86; hMetal = 0.0; hCoat = 0.0; }
+  else if ( hm == ${MAT.rim}.0 ) { pc = mix( vec3( 0.42, 0.43, 0.45 ), vec3( 0.05 ), cop * 0.85 ); hRough = 0.26; hMetal = 0.9; hCoat = 0.0; }
+  else if ( hm == ${MAT.disc}.0 ) { float r = length( vOP.yz ); pc = mix( vec3( 0.03 ), vec3( 0.32, 0.31, 0.3 ), step( 0.22, r ) * step( r, 0.52 ) ); pc = mix( pc, vec3( 0.12, 0.122, 0.128 ), 0.6 * vFlash.w ); hRough = 0.4; hMetal = 0.8; hCoat = 0.0; }
+  else {
+    // the light bar's lenses: clear plastic over cells of light, each half on its own beat
+    vec3 c = hm == ${MAT.red}.0 ? vec3( 1.0, 0.03, 0.025 ) : hm == ${MAT.blue}.0 ? vec3( 0.03, 0.16, 1.0 ) : vec3( 0.75, 0.8, 0.9 );
+    float on = hm == ${MAT.red}.0 ? vFlash.x : hm == ${MAT.blue}.0 ? vFlash.y : 0.12 * max( vFlash.x, vFlash.y ), w = fwidth( vH.x ) + 1e-3, f = abs( fract( vH.x ) - 0.5 );
+    float cell = mix( smoothstep( 0.46, 0.46 - min( w, 0.4 ), f ) * ( 0.6 + 0.4 * smoothstep( 0.4, 0.0, f ) ), 0.8, smoothstep( 0.2, 0.7, w ) );
+    pc = c * 0.16 + 0.015; hRough = 0.12; hMetal = 0.0; hEm = ( c * 5.0 + 0.35 ) * on * on * cell + c * 0.1 * uDay;
+  }
+  diffuseColor.rgb = pc;`;
+const EMISSIVE = `#include <emissivemap_fragment>
+  totalEmissiveRadiance += hEm;
+  // the light bars near it, on the paint and in the lacquer
+  { vec3 V = normalize( vViewPosition );
+    for ( int i = 0; i < ${SIRENS}; i ++ ) {
+      vec3 L = ( viewMatrix * vec4( uSiren[ i ], 1.0 ) ).xyz + vViewPosition; float d2 = dot( L, L ); if ( d2 > 900.0 ) continue;
+      vec3 l = L / sqrt( d2 ), c = uSirenC[ i ] / ( 1.5 + d2 ) * ( 1.0 - d2 / 900.0 ); float nl = max( 0.0, dot( normal, l ) + 0.15 );
+      totalEmissiveRadiance += c * ( ( diffuseColor.rgb * 0.8 + 0.01 ) * nl + ( hCoat + hGlass + 0.3 * hMetal ) * 1.6 * pow( max( 0.0, dot( normal, normalize( l + V ) ) ), 140.0 ) ); } }`;
+
+export class HeroCars {
+  readonly group = new THREE.Group();
+  readonly mat: THREE.MeshPhysicalMaterial;
+  readonly u = { uDay: { value: 1 }, uNightK: { value: 0 }, uLetters: { value: null as THREE.Texture | null }, ...SIREN };
+  private bodies = new Map<HeroKind, THREE.InstancedMesh>();
+  private gear: Record<'sedan' | 'suv', THREE.InstancedMesh>;
+  private wheels: THREE.InstancedMesh; private glow: THREE.InstancedMesh;
+  private all: THREE.InstancedMesh[] = []; private prime = 4;
+  private lamps = new Map<HeroKind, ReturnType<typeof heroLamps>>();
+  private hubs = new Map<HeroKind, { x: number; r: number; z: [number, number]; w: number }>();
+  private cab = new Map<HeroKind, THREE.Vector4>();
+  private readonly near = Array.from({ length: SIRENS }, () => ({ d: 1e9, x: 0, y: 0, z: 0, r: 0, b: 0 }));
+  constructor(lampM: THREE.Material) {
+    this.u.uLetters.value = sheet();
+    const m = this.mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, clearcoat: 1, clearcoatRoughness: 0.035, roughness: 0.3, metalness: 0.5 });
+    m.name = 'hero-car';
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, this.u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_PARS).replace('#include <begin_vertex>', VERT);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_PARS).replace('#include <color_fragment>', COLOR)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = hRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = hMetal;')
+        .replace('#include <emissivemap_fragment>', EMISSIVE).replace('#include <lights_fragment_maps>', BOUNCE)
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.clearcoat = hCoat; material.clearcoatF0 = vec3( 0.055 ); if ( hGlass > 0.5 ) material.specularColor = vec3( 0.075, 0.08, 0.085 );');
+    };
+    m.customProgramCacheKey = () => 'hero-car';
+    const mk = (g: THREE.BufferGeometry, mat: THREE.Material, n: number, shadow: boolean, tint = true) => {
+      const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.visible = false; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = shadow; im.name = g.name || 'hero-glow';
+      im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
+      if (tint) for (const k of ['aState', 'aFlash', 'aCab']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      this.group.add(im); this.all.push(im); return im;
+    };
+    for (const k of HERO_KINDS) {
+      const S = TRAFFIC_SPECS[k]; this.bodies.set(k, mk(heroBody(k), m, CAP, true)); this.lamps.set(k, heroLamps(k));
+      this.hubs.set(k, { x: S.wid / 2 - 0.115, r: S.r, z: axlesOf(k), w: k === 'pickup' ? 1.25 : 1.05 });
+      this.cab.set(k, new THREE.Vector4(k === 'van' ? S.belt + 0.05 : HERO_LOOK[k].cowl - 0.02, S.roof, S.ws1 + (k === 'van' ? 0.5 : 0.42), k === 'van' || k === 'coupe' ? 9 : Math.min(S.bl0 - 0.05, S.ws1 + 1.28)));
+    }
+    this.gear = { sedan: mk(heroGear('sedan', TRAFFIC_SPECS.sedan.roof), m, GEAR, true), suv: mk(heroGear('suv', TRAFFIC_SPECS.suv.roof), m, GEAR, true) };
+    this.wheels = mk(heroWheel(), m, CAP * 12, true);
+    // the lamps' glow in the dark: a fan of light in the far cars' own lamp material (alpha 0: it adds)
+    const g = new THREE.BufferGeometry(), N = 12, p: number[] = [], c: number[] = [], n: number[] = [];
+    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2; p.push(0, 0, 0, Math.cos(a), Math.sin(a), 0, Math.cos(b), Math.sin(b), 0); c.push(1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0); n.push(0, 0, 1, 0, 0, 1, 0, 0, 1); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4));
+    this.glow = mk(g, lampM, CAP * 12, false, false);
+    this.group.name = 'hero-cars';
+  }
+  /** a class of the traffic's that has one, and room for one more of it */
+  takes(id: string): HeroKind | null { const k = KIND[id]; return k && this.bodies.get(k)!.count < CAP && this.wheels.count + 4 <= CAP * 12 && this.glow.count + 4 <= CAP * 12 ? k : null; }
+  begin(night: number) { for (const m of this.all) m.count = 0; this.u.uNightK.value = night; this.u.uDay.value = 1 - night; for (const o of this.near) o.d = 1e9; }
+
+  private put(m: THREE.InstancedMesh, at: THREE.Matrix4, s: HeroState, kind: HeroKind, col?: THREE.Color) {
+    const i = m.count++, g = m.geometry; m.setMatrixAt(i, at); if (col) m.setColorAt(i, col);
+    (g.attributes.aState as THREE.BufferAttribute).setXYZW(i, s.brake, s.left, s.right, s.cop ? 1 : 0); (g.attributes.aFlash as THREE.BufferAttribute).setXYZW(i, s.red, s.blue, s.seed, s.blur);
+    const c = this.cab.get(kind)!; (g.attributes.aCab as THREE.BufferAttribute).setXYZW(i, c.x, c.y, c.z, c.w);
+  }
+  /** one car, where the traffic has it; `spin`: its wheels' turn (rad) */
+  car(kind: HeroKind, at: THREE.Matrix4, col: THREE.Color, s: HeroState, spin: number) {
+    this.put(this.bodies.get(kind)!, at, s, kind, col);
+    const H = this.hubs.get(kind)!, L = this.lamps.get(kind)!; Q.setFromAxisAngle(AX, -spin); S3.set(H.w, H.r, H.r);
+    for (const x of [-H.x, H.x]) for (const z of H.z) this.put(this.wheels, W4.compose(P.set(x, H.r, z), Q, S3).premultiply(at), s, kind);
+    if (this.u.uNightK.value > 0.01) for (const x of [1, -1]) {
+      this.shine(at, x * L.tail[0], L.tail[1], L.tail[2], 0.62, ID, 0.82 * (1 + 1.6 * s.brake), 0.06, 0.07); this.shine(at, x * L.head[0], L.head[1], L.head[2], 0.8, TURN, 0.95, 0.95, 0.9);
+    }
+    if (s.cop && (kind === 'sedan' || kind === 'suv') && this.gear[kind].count < GEAR) this.put(this.gear[kind], at, s, kind);
+  }
+  private shine(at: THREE.Matrix4, x: number, y: number, z: number, r: number, q: THREE.Quaternion, cr: number, cg: number, cb: number) {
+    const i = this.glow.count++; this.glow.setMatrixAt(i, W4.compose(P.set(x, y, z), q, S3.set(r, r * 0.8, r)).premultiply(at)); this.glow.instanceColor!.setXYZ(i, cr, cg, cb);
+  }
+  /** a light bar at a place in the scene, `d` m off: the nearest few light what is round them */
+  siren(x: number, y: number, z: number, d: number, red: number, blue: number) {
+    const N = this.near; let k = -1, worst = d; for (let i = 0; i < SIRENS; i++) if (N[i].d > worst) { worst = N[i].d; k = i; }
+    if (k >= 0) { const o = N[k]; o.d = d; o.x = x; o.y = y; o.z = z; o.r = red; o.b = blue; }
+  }
+  /** the frame is complete: what changed goes up */
+  end() {
+    const k = 4 + 18 * this.u.uNightK.value;
+    for (let i = 0; i < SIRENS; i++) { const o = this.near[i], on = o.d < 1e8; SIREN.uSiren.value[i].set(o.x, on ? o.y : -999, o.z); SIREN.uSirenC.value[i].set(on ? k * (o.r + 0.03 * o.b) : 0, on ? k * (0.03 * o.r + 0.14 * o.b) : 0, on ? k * (o.b * 1.15 + 0.03 * o.r) : 0); }
+    const prime = this.prime > 0 && !!this.prime--;
+    for (const m of this.all) {
+      if (prime && !m.count) { m.setMatrixAt(0, NONE); m.count = 1; }          // (its first frames, folded to nothing: on the graphics chip before a drive needs it)
+      m.visible = m.count > 0; if (!m.count) continue;
+      const up = (a: THREE.BufferAttribute) => { a.updateRanges.length = 0; a.addUpdateRange(0, m.count * a.itemSize); a.needsUpdate = true; };
+      up(m.instanceMatrix); if (m.instanceColor && m !== this.wheels && m !== this.gear.sedan && m !== this.gear.suv) up(m.instanceColor);
+      if (m !== this.glow) for (const n of ['aState', 'aFlash', 'aCab']) up(m.geometry.attributes[n] as THREE.BufferAttribute);
+    }
+  }
+  /** what it draws now (tests, the budget) */
+  get stats() { let calls = 0, tris = 0; const kinds: Record<string, number> = {}; for (const m of this.all) if (m.count) { calls++; const t = (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; tris += t * m.count; kinds[m.name] = m.count; } return { calls, tris, kinds }; }
+  dispose() { for (const m of this.all) { m.dispose(); m.geometry.dispose(); } this.mat.dispose(); this.u.uLetters.value?.dispose(); for (let i = 0; i < SIRENS; i++) SIREN.uSirenC.value[i].set(0, 0, 0); this.group.removeFromParent(); }
+}
+const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+const AX = new THREE.Vector3(1, 0, 0), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3(), W4 = new THREE.Matrix4(), ID = new THREE.Quaternion(), TURN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
