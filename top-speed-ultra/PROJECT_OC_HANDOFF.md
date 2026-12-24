@@ -9,17 +9,36 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Where things stand · December 23, 2026, 7:50 AM PT
+## Where things stand · December 23, 2026, 1:12 PM PT
 
-Live: v105 (neon cabin and side streets, shop fronts by day, V&V's hedge and lot). `claude/pursuit-one` holds all of it.
-**Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
-hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
-**Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`, in review); whether Autopilot's points count toward the
-best score (they do now).
-**In work:** OC Halo, then OC Monarch (`claude/halo-2026-12-23`); door polish (`claude/doors-polish-2026-12-23`: the swap's background,
-the GT's door, the Rovente's chase camera, the door card); Disney Way and Chapman by day, V&V's dark pines
-(`claude/better-clothes-2026-12-22`); the Ultra stutter in Pursuit (Pursuit chat).
+**5:33 PM PT, Dec 23: v110 is live** (main 1798075994-aa6b, V&V 1798075995-33df). Next: v111 from `claude/v111-join`; the Home animation (`claude/home-anim-2026-12-23`); three trailers in their own
+chat (`claude/trailers-three-2026-12-23`); neon lots, Luna and the Halo after that. To fix: the Hypercar's step out at V&V on Ultra, picture change 9.3 against 9.
+
+Live: v109 (v108's traffic and people close up, plus the loop track in Pursuit, the Golden Ribbon). `claude/pursuit-one` holds all of it. Next, v110: the OC
+Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's test button that starts the loop track (Pursuit chat).
+**Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
+Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
+Realistic hands are for Chad and Luna only.
+**Waiting on the owner:** Luna and Chad's hands ("Thumbs still need to be better"; being rebuilt from the hands of 2026-12-01, new pictures about 3:30 to 4:30 PM PT); whether Autopilot's points count toward the best score
+(they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
+**In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
+(`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
+BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
+
+## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
+
+Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.
+
+## The Golden Ribbon: reviewed, repaired, passed; the owner said yes · December 23, 2026 · `claude/pursuit-loop-2026-12-23`
+
+Pursuit's loop track, joined with v105, not pushed, not live. What it is, the repair round and every result: PROGRESS, "The Golden Ribbon". Look at it with
+`node tests/pursuit-loop-shoot.mjs <folder> retro 390x844 night`; prove it with `node tests/pursuit-loop.mjs` (about 12 minutes). Its numbers are in `src/game/pursuit/loop/loop-table.ts`.
+Left: the owner's yes; the Ultra stutter's branch touches the same warm-up and rear view (join with care); a real iPhone (two tabs, the app hidden in the middle of a ride, the sound).
+
+## Murals by day, V&V's trunks and pines: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
+
+Code f9d383d59 on v104, joined with v105 and the door fix. Results: `PROJECT_OC_PROGRESS.md`. Disney Way is not drivable in the game.
 
 ## Neon pass 5: tested, ready to merge · December 23, 2026 · `claude/neon-pass5-2026-12-23`
 

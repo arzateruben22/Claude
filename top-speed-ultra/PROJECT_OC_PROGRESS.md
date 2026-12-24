@@ -17,6 +17,145 @@ day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's)
 - A district that is gone lets go of its street graph (about 5 MB of heap stayed).
 - Time or weather changed in Settings over a drive still makes programs, while it is paused.
 - Times were taken on a software renderer: they show which frames are long, not how long on a phone. Not tried on a real iPhone.
+## 2026-12-23, 5:33 PM PT: v110 LIVE (menu tiles, Pursuit heat box, Hypercar and Rovente door panels)
+
+Main 1798075994-aa6b, V&V 1798075995-33df. Built from 21b7ccaf2.
+- Passed: boot + venues 48/48, phone 52/52, nav-hud + modes 31/31, Pursuit 21/21, cops-robbers 17/17, render 34/34 alone (the first run missed the Founder Edition's lights waking), pursuit-loop,
+  neon, traffic-deadlock, transitions, venue-memory, cabin-neon, frontage, people, crowd-variety, vv-title, both three-file pages, store:check, limits, online-client, menu-layers, doors for the Rovente.
+- Went live with, known: getout-doors, OC Hypercar on Ultra at V&V, picture change at the swap 9.3 (limit 9), the same in two runs; it passed on its own branch at 12:33 PM. The Rossini GT at V&V,
+  a 275 ms stall (limit 250), fixed in v111. The Hypercar's own stalls (477 and 308 ms) were on a busy machine: V&V passed that limit on a quieter one, Diamond Boulevard was not run again.
+
+## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
+
+Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.
+- Passed: pursuit-loop whole, regression boot and venues 48/48, store, cops-robbers and pursuit 56/57 (AGAIN: the car rolled 2.25 m of 2 on a busy machine;
+  cops-robbers alone 17/17), anaheim-neon, traffic-deadlock, transitions, venue-memory stoppage, cabin-neon, frontage, anaheim-people,
+  crowd-variety, vv-title, both three-file pages, store:check, pursuit-gems, getout-doors GT Ultra at both venues (13 to 173 ms of 250).
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 12:25 PM PT: v108 LIVE (traffic cars and people close up)
+
+Main 1798057506-8331, V&V 1798057509-9169; game.js and parts.js match the build by hash. Built from d2d4d8399.
+- Passed: regression boot and venues 48/48, store, cops-robbers and pursuit 56/57 then cops-robbers alone 17/17 twice, transitions, frontage,
+  cabin-neon, anaheim-people, venue-memory stoppage, vv-title, crowd-variety, both three-file pages, traffic-deadlock.
+- Failed first, then passed; not hidden: cops-robbers AGAIN (the car rolled 2.45 m of 2 on a busy machine); anaheim-neon "ultra day: no streaks" (one
+  block lit, once; clean on two reruns); getout-doors GT Ultra at V&V (457 ms of 250 right after the lanes; alone 68 to 229 ms, so little to spare).
+- traffic-deadlock's freeway case failed every time: the test emptied the road before picking its car. The test takes the car first now
+  and passes twice; the game was not changed.
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 12:33 PM PT: the OC Hypercar's door panels inside its body (branch claude/better-clothes-2026-12-22, NOT live)
+
+Pictures: `control/gfx/hyper-door-2026-12-23/` (Ultra is sold separately). The car looks the same; the two render checks now pass.
+
+- What was out: the leather panels closing the driver's door between its inside card and its painted leaf (`door-caps`,
+  `src/preview/car-doors.ts`), 1 to 4.5 cm at the edges and over the shoulder at the top corners. Drawn only with the door open, so
+  nothing showed on the shut car. They now end inside the body on the OC Hypercar and the Rovente (the same fault, not checked by the suite).
+- A narrow lip on the leaf closes what is left. It still reaches outside the body's section, seen only with the door open.
+- One review (1 defect: the lip stayed drawn after the cabin hides as you step out), one repair, taken and seen fixed in a picture.
+- Pass: `--only=render` 34 of 34, getout-doors for the OC Hypercar and the Rovente (Lot 57 and V&V), `server/drive/limits.mjs --check`,
+  online-client, online-capacity. After joining the newest `claude/pursuit-one` (the loop track): build, the two checks, limits and
+  both online tests again. The checks themselves are unchanged. The other four stock cars' doors are built as before.
+- Not run: the rest of the full suite, the OC Vespera's door in a browser, a real iPhone.
+
+## 2026-12-23, 11:45 AM PT: traffic cars and people close up on Ultra (branch claude/better-clothes-2026-12-22, NOT live)
+
+Pictures: `control/gfx/street-closeup-2026-12-23/` (Ultra is sold separately). Shading only: no triangles, textures, draws or instance data.
+
+- Traffic was black at the back by day, white cars too: it takes the reflection map drawn at your car, and the lower half of that map
+  is your own shadow. Light from below now follows the sky overhead in the same map (`src/game/traffic/shade.ts`). Also: glass
+  reflectance, a crowned nose and tail, a boot line, spoked wheels, ribbed lamps, soft night glows (light at 100 m and beyond as before).
+- People (`Crowd.ts`), off Retro: rounder light, creases on cloth only, black cloth as dark grey, soft joints, sky light on edges.
+- One review (4 defects, 1 suspected), one repair, all taken. The tests then found one more: a sign added 35 % to a person (limit a third); its
+  edge is dimmed by 14 % and the check passes.
+- Pass (on the repaired code, before that last dimming): anaheim-neon --node, neon2, neon3, neon4, frontage, rows, vv-court walk,
+  venue-batches, getout-doors Rossini GT on Ultra (V&V 8.5 and 8.1, limit 9), anaheim-budget, overlap, venue memory. After it: people,
+  neon3, neon4. Joined with v107: build, people, rows, anaheim-budget.
+- `--only=render,pursuit`: 53 of 55. The two failures are the OC Hypercar's cabin through its skin (9 and 13 vertices); the build from
+  before this work fails them with the same numbers.
+- Two more shader programs than before (glass, wheels), made in the warm-up. Retro: car frames compared (under 0.05 % of pixels
+  differ); its people were not compared picture for picture, their new code is switched off there.
+- Not run: the rest of the full suite, a real iPhone.
+
+## The Golden Ribbon: Pursuit's loop track · 2026-12-23 PT · `claude/pursuit-loop-2026-12-23`
+
+**In it:** `src/game/pursuit/loop/` (numbers in `loop-table.ts`, nothing in `pursuit/table.ts`): once Heat 5 has been held a minute, about one run in 25 of those meets a ribbon of gold that peels up
+from the freeway; climb, loop, corkscrew, spiral round a tower of light, a flight in slow motion, the dive back into the same lane, 32 to 37 s. 40 gems a full ride by the wallet's own rule, one a day.
+Reduced motion: the same ride from behind with nothing upside down. Hooks in Game.ts (`loopNow()` for tests), Drops, finds, gems, radio (one line), Score, airSky.
+**Tests:** `tests/pursuit-loop.mjs` (rides, pay, rare, runs, alloc), `tests/pursuit-loop-shoot.mjs` (pictures, `--memory`, `--cost`, `--flash`), `tests/transitions.mjs` drives it up and back.
+**Second pass (joined with v103):** all four of its programs are drawn with once behind the loading screen, so none is made on the road, in either look; it is left out of the rear view (that made them a second
+time on Ultra). While it looks for a place, new waves, spikes and jets wait 8 s at most and only where the road fits; the units on you, nitro and fast cars go on (`Chase.clear`). Odds 1 in 16, which comes to 1 in 25.8 of the
+runs that hold Heat 5 a minute. Its light is on the car's paint (`GOLD` in car-mats.ts, no light, no new program) and on your lane for 330 m before its foot; on a phone held sideways the rear view gives way while it stands ahead.
+A frame of it makes no objects (`--only=alloc`). `pursuit-loop-shoot.mjs` has `--cost`, a control drive in `--memory`, and shows the HUD.
+**Found, not the ribbon's:** on Ultra the first rear view of a run makes about 40 programs while driving (it draws straight to the screen, which the warm-up does not cover). `regression` economy's "braking under 40 mph" fails when a car
+hits yours from behind just then: 4 of 150 tries, the same on v103 without the ribbon.
+**Repair round (2026-12-23, joined with v105), after a fresh review:** one new check for each, all of which fail on bdbe280aa (`--only=rules,still,pay`).
+- Reduced motion from the seat: the view glides to behind the car and back over 0.9 s, both ends kept with the car (0.3 m and 0.6 degrees a frame at most; it was 37 m and 132). A camera change up there glides the same way.
+- The speed the ribbon sets you down with is not yours (`LoopTrack.own`): top speed, profile, Double Ton, streak, speed cash, goals and Fastest Minute wait until you are back at the speed you came with.
+- End drive up there: the run ends in the air, the picture still behind the card (`halt()`), the gems written once. Ended beside it, it fades as one you missed.
+- Its music follows the Music setting, the other track stays down whatever you do with the slider, and its eight voices stop after the ride and with the run.
+- An item pressed up there stays in your hand. Reset up there: the units drive on. Photo Mode stays over the deck, whichever way up.
+- Gems: a second tab used to write a ride hidden with 5 in hand as the day's whole ride (5 gems, the other 35 as cash). A ride is now one claim, its page's own for as long as the page lives (the browser's lock); wallet
+  rules, server and migration unchanged. A browser without locks waits ten minutes instead; a page that comes back later than that still gets the rest as cash.
+**Set-ups changed in the tests:** the pay part's stand-in browser has real locks (held by a page, `ifAvailable`); its "another tab wrote it" case now expects the full forty, and the old expectation is kept for a browser without
+locks; `headless-game.mjs` takes `reduced`.
+**Results on the build that goes in** (3bf491047, joined with v107's game code 708101b75; 18,136,825 bytes as one file; everything after it is logs): all passed. pursuit-loop whole, transitions, memory over ten rides level in both looks
+(no new program of the ribbon's), pursuit-gems, pursuit-crazier 55, pursuit-autopilot (2,000 rides, 0 bad), ground-show 22, anaheim-pursuit, phone-budget both looks without page errors, regression boot 27/27, pursuit 21/21, survival 8/8,
+economy 9/9, abilities 25/25, modes 28/28, phone 52/52. Two of phone's come and go (below); both passed here.
+**Results one round earlier** (code fdbb9c0b0): pursuit-loop whole (200 rides, 1 in 25.8, pay 30, rules 34, the view from the seat, nothing made a frame), transitions, regression pursuit 21/21. One step earlier (e06f10711; since then only one small function was
+moved, same numbers): pursuit-gems 24, pursuit-crazier 55, pursuit-autopilot, ground-show 22, phone-budget both looks, anaheim-pursuit, regression boot 27/27, survival 8/8, economy 9/9, abilities 25/25, modes 28/28, phone 50/52. Pursuit
+without a ribbon: 600 runs byte for byte as v105. The two on phone: the menu's cars with no canvas memory (0.143, known), and "handbrake on BRAKE" (a drift starts under the brake alone in its Free Drive): by itself it failed
+1 of 4 tries here and 3 of 4 on v105 without the ribbon.
+**Found, not the ribbon's:** Drive on's chase camera (`chaseHome` in updateCamera) hands `slerpQuaternions` its own result as an input, so its turn does not blend and jumps at the end; not touched.
+**Not run:** a real iPhone.
+
+## 2026-12-23, 10:46 AM PT: v107 LIVE (murals by day, V&V trunks and pines, the rooftop pool)
+
+Code 708101b75. Main 1798051574-b1f8, V&V 1798051576-1f75; the hosted game.js and parts.js match the tested files.
+
+- Found while looking at the roof for the `tube()` fix: The Schefller's pools were solid black on Ultra by day (and dimmed at night),
+  also in v106. GTAO's normal pass drew the water, which has no normals; `lot57/look.ts` now leaves any mesh without normals out of
+  that pass. Low and HD have no such pass and were right. Pictures: `control/onfoot/roof-pool-2026-12-23/`.
+- The roof's palms and the house looked at on Ultra: right.
+- Final build: regression 48/48 (boot, venues) and 57/57 (store, cops-robbers, pursuit), transitions, anaheim-neon, venue-memory
+  lot57, vv-title, both three-file pages, schefller deck on Ultra (23.1 of 25 MB more on the GPU, all given back): pass.
+- getout-doors GT Ultra FAILED once on that build at V&V (277 ms of script in a tick, limit 250) with two other heavy lanes running;
+  alone it passed twice (176 and 185 ms), and it had passed on the build before.
+- On the build before the pool fix only: getout-doors Rovente (rossini-scarlatta), cabin-neon, anaheim-frontage, venue-memory stoppage, house-walk,
+  house-journey, schefller-roof, schefller-budget: pass.
+- Not run: the full suite; a real iPhone.
+
+## 2026-12-23, 9:17 AM PT: murals by day, V&V's trunks and pines (branch claude/better-clothes-2026-12-22, NOT live)
+
+Code f9d383d59, joined with v105 and the door fix at bd46ba6e1, where the tests ran. Pictures:
+`control/gfx/day-murals-2026-12-23/` (Ultra is sold separately).
+
+- Chapman, Anaheim Way, Gene Autry and the walled streets, by day, off Retro (Kit.ts): blank end walls of stalls and shops get brick,
+  a painted foot, and a mural or barred windows; none behind a shop window. Shader only: no triangles, textures or draws added.
+- Harbor, Katella, La Palma and Anaheim Blvd looked at by day, three places each: they hold up; the one thing off was the black
+  posts of the gates over the road, now painted steel (Cyber.ts; every mode and hour).
+- Disney Way is not a street you can drive in the game (only a name in the map data and on freeway signs), so nothing was done.
+- V&V: `tube()` in lot57/geom.ts was wound inside out. Palm trunks, poles and pipes there drew near black. Fixed for every place
+  that uses it (V&V, Lot 57, the Schefller's roof, the house). Pines greener. The house clock got a face and Lot 57's bins got hubs,
+  since a tube is open at its ends; those two and the Schefller's roof were not looked at in pictures.
+- One review (4 defects, 1 minor), one repair, all taken.
+- Pass on the joined build: tsc, anaheim-neon --node, neon2, neon3, neon4, frontage, people, rows, vv-court walk, venue-batches,
+  getout-doors Rossini GT on Ultra at both venues (swap 6.6 and 6.4; V&V 8.5 and 8.1, limit 9), anaheim-budget, overlap (219).
+- Venue memory unchanged in every row: V&V day 287.3 MB of 296, night and rain 280.9; Lot 57 239; studio 233.
+- Not run: the full suite, a real iPhone.
+
+## 2026-12-23, 8:47 AM PT: v106 live on both links: smoother out of and into the car
+
+Code f4d86cb90 (main 1798044428-caab, Vega & Vinnie's direct 1798044430-6c91): `claude/doors-polish-2026-12-23` (3549e4b85) joined
+with v105; its own entry holds the details.
+
+- Release build, all pass: boot + venues 48/48, pursuit + store + cops-robbers 57/57; getout-doors for the Rovente, OC Hypercar and
+  Rossini GT at both venues, the GT on Ultra at V&V (8.5 and 8.1, limit 9), the Rovente with a neighbour and from the chase
+  camera; getout-abort, door-card, cabin-step, foot-ground, venue-memory at both venues, transitions, cabin-neon, vv-title, both
+  three-file pages open.
+- Still visible at the swap: the top of the picture changes (11 to 15 there; reported, not judged), the GT on Ultra at V&V most.
+- Open: the door card at Diamond Boulevard after Low to HD or Ultra on foot; a nearly shut door in a 0.4 m bay.
+- Not run: the full suite, a real iPhone. menu-layers last ran on v105 (no menu code changed since).
 
 ## 2026-12-23, 7:47 AM PT: v105 live on both links: neon in the cabin and on the side streets, shop fronts by day
 
@@ -51,6 +190,76 @@ Code 34fa86670, on v104. Pictures: `control/gfx/day-shade-2026-12-23/` (Ultra is
 - **Fails, and fails on v104 too:** getout-doors, Rossini GT, V&V, Ultra: picture change at the swap 10.1 out and 9.7 back
   (v104: 9.9 and 9.5; limit 9). Limit untouched.
 - Not done: Disney Way and Chapman by day.
+
+## 2026-12-23, 6:36 AM PT: the car doors, four fixes after v104 (branch `claude/doors-polish-2026-12-23`, not released)
+
+- **The swap's background.** At the swap the view turns a little further in to the car and is narrower (69 degrees), so what
+  shows above the car is its own door, mirror and near ground; at Vega & Vinnie's the yellow line no longer jumps. The drive's
+  hard white sun spot on the car's side fades out with its hard shadows during the step (it is absent on foot). Still at
+  most 34.8 degrees down, no fade or veil. Cost: Drive on takes 1.38 to 1.5 s (Vespera at V&V 1.75; it was about 1.2).
+- **The Rovente's chase camera.** v104's code passed 2 of 5 runs; the failures turned 346, 398 and 857 degrees/s. Drive on's
+  blend overwrote its own target, so the look froze for 1.5 s and then snapped. Fixed; it also now goes round the car instead of
+  straight over the roof, longer for a long way round (a run on the way to this build moved 14.1 m/s there, limit 9).
+- **The GT's door.** It stops at the first contact, down to hardly open, where it used to open 35% whatever stood there. 0.9 m
+  away: 65% open; 0.4 m away: 25% open; 0 points inside the other car (it was 16).
+- **The door card at V&V.** Low to HD or Ultra on foot gets its real materials back, and a switch leaks nothing. New
+  `tests/door-card.mjs` (Low, HD, Low, Ultra, Low, HD).
+
+Results, all on one final build (tsc clean). "Picture" is the change at the swap, out / back, limit 9. No limit was changed.
+
+| Run | Diamond Boulevard | Vega & Vinnie's |
+| --- | --- | --- |
+| Rovente | PASS 6.2 / 6.2 | PASS 6.4 / 5.9 |
+| OC Hypercar | PASS 7.1 / 7.1 | PASS 7.0 / 6.6 |
+| Rossini GT | PASS 6.4 / 6.4 | PASS 5.2 / 4.9 |
+| OC Vespera | PASS 4.4 / 4.4 | PASS 5.0 / 4.4 |
+| Rovente, Ultra | PASS 6.9 / 6.9 | PASS 5.6 / 4.8 |
+| Chase, Rovente, 4 in a row | PASS x4, 6.1 / 6.1, at most 232.5 degrees/s (limit 240), 8.1 m/s (limit 9) | not run |
+| Chase, Rossini GT | PASS 6.3 / 6.3 | PASS 5.3 / 5.0 |
+| Neighbour, GT and Rovente | PASS, PASS, 0 points inside | not run |
+| Third person, Rovente | PASS 6.2 / 6.2 | not run |
+
+- Also PASS: getout-abort, transitions, cabin-step 4/4, foot-ground, door-card (GT and Rovente), venue-memory (Diamond Boulevard
+  0.74 MB of heap a trip, V&V 0.78 MB, no buffers kept). One extra chase run with the camera forced to the far side passed, 8.2 m/s.
+- Failed on the builds before the final one, then fixed: the Vespera at V&V (picture 12 / 11.5, the white sun spot; later
+  1.813 s, limit 1.8), chase (14.1 m/s, 1 of 3), third person (2.438 s, limit 2.4), cabin-step (0 of 4: seat view ended 3 degrees short).
+- Pictures: `control/anim/getout-2026-12-23/`. The 0.4 m bay sheet is from an earlier build of this work, not the final one.
+- Still not right: the top edge at V&V shows a pale kerb and white line in the drive, a hydrant and grass on foot; the GT's
+  dash and pedals are missing on foot; the sill and footwell differ in shade (on Ultra at Diamond Boulevard the lit footwell goes dark).
+  The turn (232 to 234 of 240 degrees/s) and Drive on's widening (28.7 of 30) sit close to their limits.
+- Not run: the full suite, a real iPhone.
+
+**Repair round after the review, 8:19 AM PT** (new build; the table above is the build before it). No limit was changed.
+
+- **Ultra's footwell at Diamond Boulevard** went from lit tan to nearly black at the swap. On foot the whole car casts, its
+  glass roof too; in the drive the glass casts nothing, so the sun reached the doorway. With the sun over the passenger's side
+  the doorway's trim now goes down into that shade during the step (HD and Ultra; `CarDoor.shade`). Rovente: picture 6.9 to
+  5.1, the most changed tile 31.6 to 18.4.
+- **Drive on facing away from the car.** Worse than the review's arithmetic: 253 degrees/s (limit 240) from the widest seat
+  view, and 1.813 s (limit 1.8) at 16 frames a second, which the Rovente on Ultra at V&V hit in a run. The two halves now
+  share their time so both hold: at most 239.3 and 1.75 s. `tests/cabin-step.mjs` has 14 new cases (7 seat views at 60 and 16
+  frames a second); 4 fail on the old code.
+- **The swap test** also prints the change in the top 15% of the frame and in the most changed of 100 tiles, not judged: a PASS
+  is a whole-frame average and does not mean "no jump". Stale comments fixed.
+- Left: a door in a 0.4 m bay hardly opens and you still step out (better than a door in the next car); chase camera settling
+  up to 4 s after a half circle (rare; every chase run on the last two builds passed); **the door card and car at Diamond Boulevard are not rebuilt on Low to
+  HD/Ultra on foot** (older than this branch; the house's gallery shares that car's parts, so it needs its own pass).
+
+| Run on the repaired build | Diamond Boulevard | Vega & Vinnie's |
+| --- | --- | --- |
+| Rovente | PASS 6.3 / 6.3 | PASS 6.4 / 5.9 |
+| Rovente, Ultra | PASS 5.1 / 5.0 | PASS 5.5 / 4.6 |
+| Rossini GT, Ultra | PASS 6.7 / 6.5 | PASS 8.3 / 7.9 |
+| OC Vespera | PASS 4.4 / 4.4 | PASS 4.8 / 4.4 |
+| Rovente, chase; third person | PASS 6.1 / 6.1; PASS 6.2 / 6.2 | not run |
+| Rossini GT, neighbour | PASS 6.4 / 6.4 | not run |
+
+- Also PASS: getout-abort, transitions, cabin-step 18/18, door-card (GT). A first Ultra run at V&V, before the timing fix and with
+  another chat's tests on the machine, failed: 1.813 s, and one tick of 259 ms (limit 250; it passed on the rerun).
+- Not rerun on this build: OC Hypercar, GT on Low without a neighbour, GT chase, Rovente neighbour, venue-memory, foot-ground.
+- Still not right, besides the above: the top strip changes by 9 to 15 at every swap; the GT on Ultra at V&V, not run
+  before, is lit in the drive (door card, dash, sill) and in shade on foot, 8.3 of 9. Widening reaches 29.5 of 30 in the wide turn.
+  Picture: `control/anim/getout-2026-12-23/swap-ultra-footwell.jpg`.
 
 ## 2026-12-23, 4:49 AM PT: v104 live on both links: getting in and out of the car, butterfly doors, the sign from the roof
 
@@ -300,7 +509,6 @@ eight more again after the merge. New: `anaheim-rows` (in round8's list).
 washed-out look).
 **Open:** the shops along the middle of Ball look as before; Katella and Lincoln were checked, not changed. **Not run:** the full suite, a real iPhone.
 Pictures: `control/gfx/streets-night-2026-12-22/`.
-
 
 ## v99's final checks, the neon session's half · 2026-12-22 7:01 PM PT · `claude/neon-ui-2026-12-22`
 
@@ -1041,7 +1249,6 @@ Clear glass costs 0 to 7% over no panel.
 - The typing field's edge is brighter: it really has the focus, and that is the study's own focus rule.
 - Name tags and bubbles over other cars keep their old look, to stay within three blurs.
 - The lines of talk differ (random).
-
 
 ## v96.1 live · 2026-12-22 12:00 PM PT · the Ultra fix (merge 43020ac57)
 
@@ -2039,7 +2246,6 @@ Started at 1:27 PM from `c3d5ad30`. The owner brief in `owner-refs/briefs/oc-ult
 * 8D passed 12 PGlite and Edge scenarios, three Apple verification and bridge groups, the cloud client, save and metrics tests, and Deno checks. The client test uses simulated Apple and Supabase responses. No live PKI, StoreKit sheet, credential or hardware was available.
 * 8E passed eight database and API checks, Deno validation, card and board logic, and photo export checks. Public listing order uses recency. Car and wrap claims require verified ownership.
 
-
 **Readability and movement.** The same four symbols, words and colors identify Common, Rare, Epic and Ultra throughout the case catalog, reveals and collections. Each symbol has one to four bars, so recognition does not rely on color. Items without a rarity stay unranked. Tonight starts with three suggested objectives and keeps all ten available. A player can return to a specific item from a preview and leave the item at the same scroll position. The Playwright wallet flow passed under reduced motion, including labels, keyboard selection and scroll restoration. The rank assignments passed the catalog consistency test.
 
 The budget is 16 MiB total and at most 1.2 MB added. JPEGs are quality 80. Browser work used headless Chromium with SwiftShader. Local software results cannot establish iPhone memory, thermals, refresh rate or real transaction reliability.
@@ -2157,7 +2363,6 @@ High-DPR staging now leaves the walking canvas at one pixel until its first draw
 The first 7A group run passed boot 27/27, venues 15/15, economy 9/9, phone 35/40. The five phone failures passed their targeted reruns (nine assertions including the accompanying checks). Original counts were boot 27/27, phone 39/40, venues five passes before the timeout, economy 9/9.
 
 The mobile target comparison repeated all 24 moving 375 px views. The combined walking peaks fell from 289.4 to 279.7 MiB at Diamond and 294.5 to 274.8 MiB at V&V. The final teardown build passed all 188 frames again at 08:36 and 09:00 PT. The combined build on the newer car base passed all 12 interchanges. The first venues launch hit the same Start click timeout as the original (18/19 printed across the two groups). The full venue rerun finished 16/16 at 08:57 PT.
-
 
 ### Reading the measurements
 
@@ -10988,7 +11193,6 @@ rendered on the preview (`tests/out/preview/fashion2/` in its worktree, every fr
   Messages and Contacts greyed "Roadmap"; Credits shows the balance and how credits are earned; the Map app opens the
   World Map (checked by the script). Races had the same trophy icon as Bests; it takes the wheel.
 
-
 ## 2026-10-21 (later): the style library, a live hypercar display, a Look setting, the run card's colours
 
 The owner uploaded their style library (branch `style-references`) and asked for continuous improvement. Logged here:
@@ -15293,7 +15497,6 @@ and which R name.
   it left up. The check now keeps patrol cars away, as the check after it already did; the group is being rerun.
   On the same build `boot`, `pursuit` and `scarlatta` passed in full (57 of 63 across the four groups).
 
-
 ## 2026-12-01 ~3:35 PM PT: the modes group passes on the build with the pace rule
 
 `GAME_HTML=<frozen build of 7b7c1a6> node tests/regression.mjs --only=modes`: **27/27**, after two checks were told to
@@ -15383,7 +15586,6 @@ Vega vinnies and the npcs"), run on Opus from about 3:00 PM PT. Notes, the ranke
 - **Left:** the builder's random guests (Lot 57's) in trousers still lose bits of shin at LOD 2 (6 of 192 slices) and
   trouser-wearers' feet are short; the hands at 1 m still carry the Retro ink's specks; no phone was measured (these
   are headless draw counts).
-
 
 ## 2026-12-01 ~4:35 PM PT: the Rovente's design brief PDF; Vega & Vinnie's and the people pass 1 merged; pass 2 started
 
@@ -15551,7 +15753,6 @@ DPR 2, day and night) and the sheets beside the cast page's renders; notes, cost
   still low; Chadaline and the six not started. Builder functions changed (for the overnight review): `person.ts`
   `buildCoarse` (and its `meshIn`), `body.ts` `buildArm`, `garments.ts` `collarLoft`, `buildGarments` and `shoe`;
   `params.ts` gains `BodyShape.handFull`.
-
 
 ## 2026-12-01 ~8:35 PM PT: people pass 3 merged; its checks on the merged build; the preview's sixth version
 
@@ -17023,7 +17224,6 @@ before/after sheets: `control/gfx/cockpit-interiors-2026-12-07/` (`AUDIT.md`, `R
   each under load; within the check's limit).
 - Not done: night and rain frames, a phone run, the rest of the frame walk (192 frames), ramps' lanes.
 
-
 ## 2026-12-07 ~7:40 PM PT: preview version 32 (the freeway clean-up); version 31's venue checks; the App Store pass
 
 - **Build:** `claude/pursuit-one` at 1863e69a (the merge of `claude/freeway-clean-edges`, cca0effe), frozen as
@@ -17199,7 +17399,6 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - `dist/artifact.html` (12,671,814 bytes, byte-identical to the tested copy) published to the live link as **version
   49**.
 
-
 ## 2026-12-14: trailer, v60 cut
 
 - File: `control/trailer-v60-2026-12-14/oc-ultra-trailer-v60.mp4` (25.000 s, 750 frames; README beside it).
@@ -17254,7 +17453,6 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Published the tested build (byte-identical) to the main link as version 62 and the V&V direct build (13,790,286 bytes). Both private.
 - Score: Codex proposes 63 -> 66 (2a 4->5, 1b 4->5, 3a 5->6); not yet re-checked by Claude.
 
-
 ## 2026-12-15: v62 (round 5) checks finished after publish
 
 - Main suite (boot, render, perf, phone, modes, pursuit, venues, venues-trips, economy-lot57, economy-venue, nav-hud) 192/197 with two lanes running at once: the known watch band; Founder lights wake; phone's cluster redraw, "Go to lists all twenty carriageways" and "Go to: navigation line" (both 240 s waits for a button).
@@ -17268,7 +17466,6 @@ owner-refs/DECISIONS.md. The Fable-class parts of 5 to 7 are queued with a Fable
 - Streets: on a freeway in Free Drive, a green prompt names the next Anaheim exit within about 1.2 mi ("Exit 0.5 mi · Anaheim streets"); a tap routes you off it. On the streets the same prompt offers "Back to the freeway · <the freeway you exited>"; a tap routes to its entrance. Taking an exit untapped still enters the streets as before.
 - Checks: `--only=venues-trips` 4/4 (new: "Drive on, then reverse" and "streets: the freeway offers the next Anaheim exit..."); `--only=boot,nav-hud` 30/30.
 - Published (main link version 63; V&V direct rebuilt the same way). Private.
-
 
 ## 2026-12-15 ~1:41 PM PT: v64 live: box truck and semi panels on Ultra (owner: "the speckled blue stripe pattern")
 
@@ -18847,7 +19044,6 @@ Checks (merged build, times PT; the machine was overloaded, load ~16 with four o
   - `after-home-hypercar-part-390x844`, `after-garage-hypercar-390x844`, `after-home-hypercar-earned-390x844`,
     `after-home-hypercar-844x390` and `-1280x720`;
   - nav-*: home, garage cars, paint & wheels, Ultra collection moving and still, character, wardrobe and its tab.
-
 
 ## 2026-12-22 ~1:02 AM PT · The menu's cars in HD, also while you swipe (branch claude/menu-cars-hd-2026-12-21, local)
 

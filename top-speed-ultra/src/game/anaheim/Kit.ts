@@ -150,6 +150,39 @@ const BLOCK_DETAIL = `
     shade *= 1.06;
   } else if (kind < 2.5) {                        // pilaster: a recessed panel line
     shade *= 1. - 0.3 * front * kLine(abs(abs(P.x) - S.x * 0.32), 0.01);
+    // (2026-12-23) the blind end wall of a stall or a low shop was one flat card by day: brick with a painted foot and a coping, and on
+    // it a mural (a sun over hills, or broad bands) or two high barred windows. By day, off Retro; the night is unchanged
+    // (the record's emit says which ends: 1 or -1 a stall's cheek, outside only; 2 + a bit an end that has a shop window: brick alone)
+    float em = floor(emitK + 0.5), shopEnd = em < 1.5 ? 0. : N.x > 0. ? mod(em - 2., 2.) : floor((em - 2.) * 0.5);
+    if (dayS > 0.01 && abs(N.x) > 0.5 && S.z > 2.2 && (abs(em) < 0.5 || em > 1.5 || em * N.x > 0.)) {
+      vec2 q = vec2(P.z * sign(N.x), P.y + S.y * 0.5); float h1 = kHash(seed + floor(sp * 97.) + floor(S.x * 20. + 0.5)), h2 = fract(h1 * 7.31);
+      vec3 base = diffuseColor.rgb, w = base; vec2 fw = max(fwidth(q), vec2(1e-4));
+      vec2 bq = vec2(q.x / 0.40 + 0.5 * step(0.5, fract(q.y / 0.32)), q.y / 0.16); float near_ = 1. - smoothstep(0.03, 0.09, fw.y);
+      w *= mix(1., (0.86 + 0.22 * kHash(floor(bq.x) + floor(bq.y) * 31.)) * (1. - 0.28 * max(step(fract(bq.y), 0.10), step(fract(bq.x), 0.05))), near_);
+      vec2 m = vec2(q.x, q.y - 0.95), mh = vec2(S.z * 0.5 - 0.30, S.y - 1.45); vec3 hot = rim / max(max(rim.r, max(rim.g, rim.b)), 0.2);
+      vec3 c1 = mix(paintD, vec3(0.60, 0.50, 0.36), 0.15), c2 = hot * 0.42 + 0.05, cream = vec3(0.66, 0.58, 0.45);
+      float in_ = smoothstep(0., fw.x, mh.x - abs(m.x)) * smoothstep(0., fw.y, m.y) * smoothstep(0., fw.y, mh.y - m.y);
+      if (shopEnd > 0.5) {}
+      else if (h1 < 0.40) {     // a sun over two hills
+        vec2 c = m - vec2(0.35 * (h2 - 0.5), mh.y * 0.52); float r = length(c), a = atan(c.y, c.x);
+        vec3 art = mix(cream, c2, 0.45 * step(0.5, fract(a * 2.2282)) * step(0.62, r));
+        art = mix(art, vec3(0.70, 0.30, 0.06), 1. - smoothstep(0.52, 0.52 + fw.x, r));
+        float hill = mh.y * 0.40 + 0.22 * sin(m.x * 2.1 + h2 * 6.), hill2 = mh.y * 0.24 + 0.18 * sin(m.x * 1.6 + h2 * 9. + 2.);
+        art = mix(art, c1 * 1.5, 1. - smoothstep(hill, hill + fw.y, m.y)); art = mix(art, c1 * 0.8, 1. - smoothstep(hill2, hill2 + fw.y, m.y));
+        w = mix(w, art, in_ * 0.94);
+      } else if (h1 < 0.68) {   // broad bands turning a corner
+        float k = (m.y + abs(m.x) * 0.8 * (h2 < 0.5 ? 1. : -1.)) / 0.46 + h2 * 4., n = mod(floor(k), 4.);
+        w = mix(w, n < 0.5 ? c1 : n < 1.5 ? cream : n < 2.5 ? c2 : base * 0.8, in_ * 0.94);
+      } else {                  // two high windows, barred, the sky in them
+        vec2 g = vec2(abs(q.x) - S.z * 0.22, q.y - S.y * 0.64), gh = vec2(0.36, 0.40);
+        float fr = min(gh.x + 0.08 - abs(g.x), gh.y + 0.08 - abs(g.y)), pane = step(0., min(gh.x - abs(g.x), gh.y - abs(g.y)));
+        float bars = step(abs(fract(g.x / 0.18) - 0.5), 0.10) * near_;
+        w = mix(w, paintD, step(0., fr)); w = mix(w, mix(vec3(0.05, 0.08, 0.11), urbanSky * 0.45, 0.35 + 0.4 * g.y), pane * (1. - 0.8 * bars));
+      }
+      w = mix(w, paintD * 0.9 + 0.02, 1. - smoothstep(0.70, 0.70 + fw.y, q.y));            // the painted foot
+      w = mix(w, cream * 0.95, smoothstep(S.y - 0.24, S.y - 0.24 + fw.y, q.y));               // the coping
+      diffuseColor.rgb = mix(base, w, dayS);
+    }
   } else if (kind < 3.5) {                        // a door's reveal: dark
     shade *= 0.45;
   } else if (kind < 4.5) {                        // a recessed door's back: dark glass, a lit transom by night
@@ -495,7 +528,7 @@ function kitMaterial(family:number, u:KitUniforms) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill * (1. - 0.6 * urbanMirrorPass) + kGlow;\n diffuseColor.rgb *= 1. - 0.75 * urbanMirrorPass;')
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>' + MIRROR_OUT);
   };
-  mat.customProgramCacheKey = () => 'anaheim-kit-day2-' + family;
+  mat.customProgramCacheKey = () => 'anaheim-kit-day3-' + family;
   return mat;
 }
 

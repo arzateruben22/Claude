@@ -22,7 +22,7 @@ export interface Stone {
   x: number; y: number; z: number;         // its middle, in the world
   gold: boolean; side: number;             // side: -1 or 1 for one that lies off the car's own path on that side, else 0
   born: number; gone: number;              // clock times; gone -1 while it is there
-  taken: boolean; lift: number;            // lift: how far it has risen out of a car's way (m)
+  taken: boolean; lift: number; big: number;   // lift: how far it has risen out of a car's way (m); big: its size, 1 on the road
   path: Path | null; s: number; d: number; // on a road: where (the Autopilot's line); null elsewhere
 }
 
@@ -42,8 +42,8 @@ export class Gems {
   clear() { for (const g of this.list) this.free.push(g); this.list.length = 0; this.thread.fill(0); this.threadOn.fill(0); this.branchOn.fill(0); this.threadAt = -1; }
   lay(x: number, y: number, z: number, gold: boolean, side = 0, path: Path | null = null, s = 0, d = 0) {
     if (this.list.length >= G.most) return null;
-    const g = this.free.pop() ?? { x: 0, y: 0, z: 0, gold: true, side: 0, born: 0, gone: -1, taken: false, lift: 0, path: null, s: 0, d: 0 } as Stone;
-    g.x = x; g.y = y; g.z = z; g.gold = gold; g.side = side; g.born = this.t; g.gone = -1; g.taken = false; g.lift = 0; g.path = path; g.s = s; g.d = d;
+    const g = this.free.pop() ?? { x: 0, y: 0, z: 0, gold: true, side: 0, born: 0, gone: -1, taken: false, lift: 0, big: 1, path: null, s: 0, d: 0 } as Stone;
+    g.x = x; g.y = y; g.z = z; g.gold = gold; g.side = side; g.born = this.t; g.gone = -1; g.taken = false; g.lift = 0; g.big = 1; g.path = path; g.s = s; g.d = d;
     this.list.push(g);
     return g;
   }
@@ -134,7 +134,7 @@ export class Gems {
       const age = t - g.born, gone = g.gone >= 0 ? clamp((t - g.gone) / G.pop, 0, 1) : 0, grow = smoothstep(0, 0.35, age) * (1 - gone) * (1 + gone * (g.taken ? 1.6 : 0));
       if (grow <= 0.01) continue;
       const bob = still ? 0 : Math.sin(t * 2.6 + g.s * 0.13) * 0.08;
-      L.put(n++, g.gold ? GEM : SILVER, g.x - ORIGIN.x, g.y + g.lift + bob + (g.taken ? gone * 1.2 : 0), g.z - ORIGIN.z, G.size * grow, still ? 0.4 : t * 2.1 + g.s, 1);
+      L.put(n++, g.gold ? GEM : SILVER, g.x - ORIGIN.x, g.y + g.lift + bob + (g.taken ? gone * 1.2 : 0), g.z - ORIGIN.z, G.size * g.big * grow, still ? 0.4 : t * 2.1 + g.s, 1);
     }
     L.done(n, still ? 0 : t, night);
   }

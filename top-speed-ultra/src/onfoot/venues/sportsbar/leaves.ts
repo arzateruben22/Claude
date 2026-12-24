@@ -65,7 +65,7 @@ export function leafAtlasTex() {
       g.save(); g.beginPath(); g.rect(0, oy, 256, h); g.clip();
       const cy = oy + h / 2;
       g.strokeStyle = '#4a3626'; g.lineWidth = 3; g.beginPath(); g.moveTo(2, cy); g.quadraticCurveTo(128, cy - 4, 250, cy + 2); g.stroke();
-      const COL = ['#20381c', '#2a4622', '#33522a', '#3c5e30', '#1c3218'];
+      const COL = ['#486f3b', '#578748', '#689c55', '#7aaf62', '#3b5f32'];   // (2026-12-23: a tone lighter, the crowns were near black by day)
       for (let i = 0; i < density; i++) {
         const t = r(), x = 6 + t * 240, taper = 1 - 0.55 * t, side = r() < 0.5 ? -1 : 1;
         // twigs off the branch, each a fan of needles
