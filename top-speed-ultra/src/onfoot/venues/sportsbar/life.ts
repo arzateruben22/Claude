@@ -28,11 +28,11 @@ import { Games, GameOutcome } from './games';
 import { HousePlayer, HOUSE_NAME } from './house';
 import { loadSave, writeSave, SaveData, TOKENS_LABEL, SAVE_LABEL, GOALS, GoalId, tonightsThree, EARN } from '../../engine/sim/tokens';
 import { hash32, mulberry } from '../../engine/sim/rng';
-import { LEAGUES, teamByAbbr, crestSvg, CHANNEL_NAMES } from '../../engine/sim/leagues';
+import { LEAGUES, crestSvg, CHANNEL_NAMES } from '../../engine/sim/leagues';
 import { TYPES, placed, surfaces, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
-import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP, BAR, BIG, UNIT } from './layout';
+import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
 import { TALK_MAX, type BarHud } from './hud';
@@ -201,7 +201,6 @@ export class BarLife {
   private nudgeT = 0; private lowWas: Record<string, boolean> = {}; private tiredShown = false;
   private watching: { screen: string; since: number } | null = null;
   private dancing: { clip: ClipName; until: number; next: number } | null = null;
-  private cancelled: string | null = null;
   /** the budget check: every item model at its cap */
   itemsAtCap = false;
   private capSpot(k: number): [number, number, number] { const sf = this.surfaces[k % this.surfaces.length], [x, z] = this.ctx.F.fromFrame(sf.at[0] + ((k * 0.37) % 0.3) - 0.15, sf.at[1] + ((k * 0.53) % 0.2) - 0.1); return [x, sf.y, z]; }
@@ -254,8 +253,8 @@ export class BarLife {
       npcBody: (id) => this.crowd?.social.bodyOf(id) ?? null,
       youHead: (out) => { const p = ctx.person(); if (p && ctx.avatarDrawn() > 0) p.eyes(out); else out.set(ctx.player.x, ctx.player.y + 1.55, ctx.player.z); },
       walled: (x, z) => ctx.view() !== 'overhead' && !!this.crowd && this.crowd.indoorXZ(x, z) !== this.crowd.indoorXZ(ctx.player.x, ctx.player.z),
-      topBottom: (x) => ctx.barHud.topAt(x), footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footTop || innerHeight, this.chat.top) : ctx.barHud.footTop),
-      lowTop: () => { const ch = document.getElementById('chips'); if (ch && ch.classList.contains('on')) { const r = ch.getBoundingClientRect(); if (r.height > 0) return r.top; } return 0; },
+      topBottom: (x) => ctx.barHud.topAt(x), footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footAt || innerHeight, this.chat.top) : ctx.barHud.footAt), notice: () => !!ctx.hud.notice,
+      lowTop: () => { const ch = document.getElementById('chips'); if (ch && ch.classList.contains('on')) { const r = (document.getElementById('talkPanel') ?? ch).getBoundingClientRect(); if (r.height > 0) return r.top; } return 0; },
     });
     // (owner, 2026-12-08) the guard's ID card and the free-text box
     this.idCard = new IdCard();
@@ -299,7 +298,7 @@ export class BarLife {
     bh.onRadial = (key) => this.pick(key);
     bh.onRadialClose = () => { this.radialFor = null; };
     bh.onCheer = () => this.cheer();
-    bh.onSide = (t) => { this.team = t; this.save.team = t; this.dirty = true; this.openGuide(); this.ctx.hud.toast(t ? `You're backing ${teamByAbbr(t)?.name}` : 'No side for tonight', 2.5); };
+    bh.onSide = (t) => { this.team = t; this.save.team = t; this.dirty = true; this.openGuide(); };
     bh.onLeave = () => ctx.walkToCar();
     bh.onText = (s) => { bh.setText(s); this.save.settings.text = s; this.dirty = true; };
     bh.onSheet = (open) => { ctx.input.enabled = !open && ctx.view() !== 'overhead'; };
@@ -665,22 +664,14 @@ export class BarLife {
     let warm = false;
     if (c.clock().night > 0.5) for (let i = 0; i < HEATERS.length; i++) if (Math.hypot(u - HEATERS[i][0], v - HEATERS[i][1]) < 2.5) warm = true;
     this.moodlets.hold('heater', warm, this.T);
-    // the meters' nudges and the tired prompt
+    // the meters running low (noted, never announced: owner, 2026-12-23, "take off the ant texts like "guests are playing pool here etc"")
     for (const k of SHOWN) {
       const low = this.needs[k] < 30;
-      if (low && !this.lowWas[k] && this.T - this.nudgeT > 1) { this.nudgeT = this.T; this.tell(this.nudge(k), 4); this.note('nudge ' + k); }
+      if (low && !this.lowWas[k] && this.T - this.nudgeT > 1) { this.nudgeT = this.T; this.note('low ' + k); }
       this.lowWas[k] = low;
     }
     if (this.needs.energy < 10 && !this.tiredShown) { this.tiredShown = true; this.ctx.barHud.sheet('tired', true); }
     if (this.needs.energy > 20) this.tiredShown = false;
-  }
-  private nudge(k: ShownNeed) {
-    const p = this.ctx.player, d = (u: number, v: number) => { const [x, z] = this.ctx.F.fromFrame(u, v); return Math.round(Math.hypot(x - p.x, z - p.z)); };
-    if (k === 'thirst') return `Thirsty: the bar's ${d(BAR.edge - 0.7, (BAR.v0 + BAR.v1) / 2)} m away`;
-    if (k === 'hunger') return `Hungry: order at the bar or a table (${d(BAR.edge - 0.7, (BAR.v0 + BAR.v1) / 2)} m)`;
-    if (k === 'fun') return `Bored: the big screen's ${d(UNIT.partyFace - 3, (BIG.v0 + BIG.v1) / 2)} m away`;
-    if (k === 'social') return 'Lonely: the standing floor fills up for the big match';
-    return 'Tired: find a seat';
   }
   moodNow() {
     const m = moodOf(this.needs, this.traits, this.moodlets.sum(this.T)), label = moodLabel(m);
@@ -974,7 +965,7 @@ export class BarLife {
         // action stays queued and starts once they're done; after 2 sim minutes it gives up
         if (this.crowd && this.crowd.slotTaken(s.id, 'you')) {
           const t0 = this.nextSince.get(a.id);
-          if (t0 === undefined) { this.nextSince.set(a.id, this.T * SECS); this.tell(`${a.label.split(' · ')[0]}: someone's there, you're next`, 2.5); this.note(`${a.action} waits for ${s.id}`); return; }
+          if (t0 === undefined) { this.nextSince.set(a.id, this.T * SECS); this.note(`${a.action} waits for ${s.id}`); return; }
           if (this.T * SECS - t0 < 120) return;
           ok = false; break;
         }
@@ -1076,7 +1067,7 @@ export class BarLife {
       if (!p.path) {
         if (seat && p.seat === seat) this.doNow(a);
         else if (s && Math.hypot(s.x - p.x, s.z - p.z) < 0.6) this.doNow(a);
-        else { this.cancelled = a.label; this.finish(a, 'stopped'); }
+        else this.finish(a, 'stopped');
       }
       return;
     }
@@ -1090,7 +1081,7 @@ export class BarLife {
     if (left && a.action !== 'order-drink' && a.action !== 'order-food') { this.finish(a, 'left'); return; }
     switch (a.action) {
       case 'water': if (t >= (a.dur ?? 15)) { bump(this.needs, { thirst: 20 }); this.clipYou('drink'); this.finish(a, 'done'); } break;
-      case 'song': if (t >= (a.dur ?? 20)) { bump(this.needs, { fun: 6 }); this.songToast(); this.goal('song'); this.finish(a, 'done'); } break;
+      case 'song': if (t >= (a.dur ?? 20)) { bump(this.needs, { fun: 6 }); this.goal('song'); this.finish(a, 'done'); } break;
       case 'dance': {
         const d = this.dancing, pp = c.person();
         if (d && this.T * SECS >= d.next && pp) { d.next = this.T * SECS + 60; d.clip = DANCES[(DANCES.indexOf(d.clip) + 1) % 3]; this.clips.play(pp, d.clip); }
@@ -1101,7 +1092,6 @@ export class BarLife {
       case 'watch': case 'stand-watch': if (!c.clock().open) this.finish(a, 'closed'); break;
     }
   }
-  private songToast() { const n = ['Late Merge', 'Golden Hour on the 5', 'Katella Nights', 'Carpool Lane', 'Sundown Signal'][Math.floor(this.T) % 5]; this.tell(`Picked a song: "${n}" · on the jukebox`, 3); }
   private clipYou(name: ClipName) { const p = this.ctx.person(); if (p && !this.dancing) this.clips.play(p, name, { upper: !!this.ctx.player.seat || name === 'drink' || name === 'eat' }); }
   private finish(a: QueuedAction, why: string) {
     if (a.slot) this.res.release(a.slot, 'you');
@@ -1122,7 +1112,6 @@ export class BarLife {
       if (a.stage === 'walking') { this.ctx.player.path = null; this.ctx.player.pathGoal = null; }
       this.finish(a, 'cancelled');
     }
-    this.cancelled = null;
   }
   cancel(id: number) {
     const a = this.queue.items.find((x) => x.id === id); if (!a) return false;
@@ -1198,7 +1187,7 @@ export class BarLife {
       this.openMenu(o, 'Server', 'Hi! What can I get you?');
     };
     sv.add({ kind: 'take', label: 'take an order', delay, to: () => this.besidePlayer(), arrive: ask });
-    this.tell('A server will be right over', 2.5);
+    
   }
   /** S3a: the server on shift with the shortest queue (the S2a server before the crowd is attached) */
   private yourServer(): Server { return this.crowd ? this.crowd.serverFor() : this.server; }
@@ -1280,13 +1269,13 @@ export class BarLife {
     return true;
   }
   /** set an empty down on the nearest free table surface within 3 m (`anywhere`: the nearest at any distance, when the
-   *  next item arrives); with none in reach it stays in your hand, and you're told once where it can go */
+   *  next item arrives); with none in reach it stays in your hand */
   private leaveEmpty(k: 'drink' | 'food', anywhere = false) {
     const c = this.ctx, p = c.player, h = this.held[k]!;
     let best: { at: P2; y: number } | null = null, bd = anywhere ? Infinity : 3;
     for (const s of this.surfaces) { const [x, z] = c.F.fromFrame(s.at[0], s.at[1]), d = Math.hypot(x - p.x, z - p.z); if (d < bd && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) { bd = d; best = s; } }
     if (!best) {
-      if (!h.nudged) { h.nudged = true; this.tell(`Your ${k === 'drink' ? 'glass' : 'basket'} is empty: set it down at a table or the bar`, 4); this.note(`empty ${h.item.id} kept: no table in reach`); }
+      if (!h.nudged) { h.nudged = true; this.note(`empty ${h.item.id} kept: no table in reach`); }
       return;
     }
     const [x, z] = c.F.fromFrame(best.at[0], best.at[1]);
@@ -1370,7 +1359,6 @@ export class BarLife {
     if (o) { const now2 = this.T * SECS, wait = Math.max(0, o.readyAt - now2), total = Math.max(1, o.readyAt - o.start); c.hud.status(o.label + (wait > 1 && o.stage !== 'carrying' ? ` · ${Math.ceil(wait)} s` : ''), 'making', o.stage === 'carrying' ? 1 : 1 - wait / total); }
     else if (this.held.drink || this.held.food) { const h = (this.held.drink ?? this.held.food)!; c.hud.status(`${h.item.name}${this.held.drink && this.held.food ? ` and ${this.held.food.item.name}` : ''}`, 'hold'); }
     else c.hud.status(null);
-    if (this.cancelled) { this.tell(`${this.cancelled.split(' · ')[0]}: stopped`, 2); this.cancelled = null; }
     if (c.barHud.isOpen('needsSheet')) this.fillNeeds();
   }
   private tvChip() {
@@ -1447,7 +1435,7 @@ export class BarLife {
     c.barHud.radial(sx, sy, o.label, offers.map((x) => ({ label: x.label, key: x.action })));
     // S3b: a game spot guests are playing on: you're next there (nobody else starts when their match ends)
     const gs = this.games.spot(objectId);
-    if (gs && gs.npcBusy && !gs.mine && this.crowd?.social.games.queueYou(objectId)) this.tell(`Guests are playing ${gs.kind === 'shuffleboard' ? 'shuffleboard' : gs.kind} here · you're next`, 3);
+    if (gs && gs.npcBusy && !gs.mine && this.crowd) this.crowd.social.games.queueYou(objectId);
     return true;
   }
   /** close any radial menu (an object's or a person's), e.g. when the camera jumps (a pose) or the graphics change */
@@ -1510,7 +1498,7 @@ export class BarLife {
     const g = this.guard; if (!g || !this.idCard.open) return false;
     g.checked++; g.idShown = true; this.idCard.giving = true;
     this.guardSay('You\'re good. Enjoy your night.');
-    setTimeout(() => { this.idCard.close(true); this.tell('Waved in · the back door is all yours', 2.5); }, 1100);
+    setTimeout(() => { this.idCard.close(true); }, 1100);
     return true;
   }
   // ------------------------------------------------------------------------------------------------ 2026-12-16
@@ -1725,7 +1713,7 @@ export class BarLife {
   /** house tokens spent on a round (no cash value; earned in the bar only) */
   spendTokens(n: number) { this.save.tokens = Math.max(0, this.save.tokens - n); this.dirty = true; }
   /** 2 tokens for a first good conversation with someone new */
-  earnFirstChat() { this.save.tokens += EARN.firstGoodChat; this.dirty = true; this.tell('Great chat', 2.5); return EARN.firstGoodChat; }
+  earnFirstChat() { this.save.tokens += EARN.firstGoodChat; this.dirty = true; return EARN.firstGoodChat; }
   /** your drink from a round: your favourite, alcohol-free like everything on your menu */
   roundForYou() { const it = itemById(this.save.favourites.drink); const d = it && it.kind === 'drink' ? it : DRINKS[0]; if (!this.held.drink || this.held.drink.left <= 0) this.give(d); this.dirty = true; }
   /** your avatar's beat in an interaction, logged with the clips */

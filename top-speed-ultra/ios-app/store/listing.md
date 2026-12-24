@@ -35,8 +35,8 @@ before each submission. Character counts are measured (Apple's limits in bracket
       use the pickups on the road. How long can you last?
 
     YOUR GARAGE
-    Earn cars by driving: miles unlock the Folata and the Vela E, and the Tempesta comes from After Hours Cases,
-    free by your fourth case through play. Each car has its own paints and wheels. Every car is our own design,
+    Earn cars by driving: miles unlock the Folata and the Vela E, and the Tempesta comes only from After Hours
+    Cases, earned free or opened with gems, at the odds shown before you open one. Each car has its own paints and wheels. Every car is our own design,
     made in code.
 
     GET OUT OF THE CAR
@@ -49,8 +49,9 @@ before each submission. Character counts are measured (Apple's limits in bracket
     • Touch controls built for a phone, upright or sideways.
     • Two picture modes: Retro Low, free, and Ultra, the full-detail one. Ultra graphics is sold separately, once, after a
       free three-minute try. It changes looks only.
-    • No pop-up ads, ever. A few freeway billboards in Free Drive carry ads, and after a bust in Pursuit you can
-      choose to watch one to keep the chase going. Remove ads with one purchase.
+    • Never an ad while you drive, apart from a few freeway billboards in Free Drive. After a bust in Pursuit you can
+      choose to watch one to keep the chase going, and after every fifth finished run one ad can show on the results
+      screen. Any purchase ends that last one; the Founders Package turns all ads off.
     • No account needed. Your progress stays on your phone.
 
     Traffic and weather are simulated, not live. Every freeway, mode and score is free to play. Optional purchases are
@@ -60,7 +61,8 @@ before each submission. Character counts are measured (Apple's limits in bracket
 
 **Ads (2026-12-09):** App Store Connect asks "Does your app contain ads?" in the app's information: answer **Yes** once
 AdMob or any ad is live (the house ads on the billboards count as ads too). The wording above says what the app does;
-don't call the billboards "real" ads while they carry only our own house ads.
+don't call the billboards "real" ads while they carry only our own house ads. (2026-12-23: the full-screen ad after every fifth
+run was added on the owner's "Yes"; it is our own test ad until AdMob is connected, and no live ad exists yet.)
 
 **Check before submitting (TODO):** each feature named above against the build on the phone: the twelve starts are
 `src/game/settings.ts` STARTS; Auto-drive needs a destination (`Game.setAutoDrive`); the earnable cars are
@@ -114,9 +116,11 @@ Marketing URL optional.
 
     Ads: the app contains ads (Google AdMob). Some freeway billboards in Free Drive show ads (in this build our own
     house ads, labelled "Ad"); after being busted in Pursuit the player may choose to watch a rewarded ad to continue
-    the chase once per run ("No thanks" ends the run as usual; a continued run is not ranked). There are no
-    interstitial ads. Before the first ad request the app explains tracking and shows the App Tracking Transparency
+    the chase once per run ("No thanks" ends the run as usual; a continued run is not ranked). After
+    every fifth finished Pursuit run one full-screen ad can appear, on the results screen only, never during a drive and
+    never for a player who has bought anything. Before the first ad request the app explains tracking and shows the App Tracking Transparency
     prompt; anyone who declines gets non-personalized ads. "Remove ads" (non-consumable) turns ads off.
+    To see the full-screen ad: finish five Pursuit runs (Pause, End drive ends one) and wait on the fifth's results.
     To see the rewarded ad: choose Pursuit, Start run, slow down with a patrol car behind you until "Busted".
 
     Contact for review: TODO (owner: name, phone, email in App Store Connect's App Review Information).

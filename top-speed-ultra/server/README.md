@@ -257,8 +257,8 @@ checkout sheet's button says "Checkout" instead of "Pay … (test)".
 Apply `server/supabase/migrations/0006_tempesta_legacy.sql` once, in the same deploy as the `ultra-wallet` function
 that reads it, and before any game build with the Tempesta in cases reaches accounts. It records, once, every account
 whose cloud save already showed the Tempesta (in the garage, its unlock announced, or 150+ active miles); `ultra-wallet`
-then grants the car into that account's wallet before any case opens, so a case never hands it over as the guaranteed
-item. Saves written after the migration never add to the list. Re-running the file changes nothing.
+then grants the car into that account's wallet before any case opens, so a case never hands it over
+again. Saves written after the migration never add to the list. Re-running the file changes nothing.
 
 ### Optional Showcase links and Photo Mode
 

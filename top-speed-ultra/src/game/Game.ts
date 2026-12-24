@@ -47,6 +47,7 @@ import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { syncCourt } from './courtDetails';
+import { LOT_NEON, lotLevel, syncLotNeon } from './lotNeon';
 import { GantryGuard } from './anaheim/Gantry';
 import { NEON_HD, neonWarm } from './anaheim/Neon';
 import { leafWarm } from './anaheim/Trees';
@@ -214,6 +215,7 @@ export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins 
 export const CORNER_PX = [112, 150, 196];
 const CITY_GLOW = new THREE.Color(0x46557e);
 // (Anaheim neon pass 2) the district's night haze: the fog the tiles fade into, the sky's low glow (Environment.cityGlow)
+// (the walking page's NightCity has the same three: onfoot/engine/night-city.ts)
 const CITY_HAZE = new THREE.Color(0x182b50), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
 const TWIST = 1.6;                  // rad/s: the most a contact turns your car (one hit's own limit, and now a rub's too)
@@ -1637,6 +1639,8 @@ export class Game {
         this.ev.toast('Chase continued · this run is off the leaderboard', 'info');
       },
       endBusted: () => { const r = adHooks.run; if (!r.hold || this.over) return; r.hold = false; this.audio.resume(); this.endRun('Busted'); },
+      resultsUp: () => (this.stage === 'over' && !this.paused ? this.starts : 0),
+      quiet: (on) => { if (on) this.audio.suspend(); else if (!this.paused) this.audio.resume(); },
     };
     this.drops.finds.flush();                                    // gems an earlier page found and could not write yet
     const warm = this.warmNeeded();
@@ -4619,6 +4623,7 @@ export class Game {
       look.dusk.value = dusk;
       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
       look.clock.value = (now / 1000 + this.fxClock) % 3600;
+      LOT_NEON.clock.value = look.clock.value; LOT_NEON.level.value = lotLevel(this.env.daylight); LOT_NEON.still.value = look.motion.value > 0.5 ? 0 : 1;
       look.motion.value = REDUCED_MOTION || !extras ? 0 : 1;
       look.extras.value = extras;
       look.retro.value = this.style ? 1 : 0;
@@ -4928,6 +4933,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         else this.approach.rebase();
       }
       syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
+      syncLotNeon(this.city, p.x, p.z, !!this.style, this.warmLot);
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
     }
@@ -4960,6 +4966,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
     if (canPreview) {
       const v = this.approach ??= new RampView(ramp,station,this.net);
+      // the lots' neon rides in with the preview: its one program is linked well before the first frame that draws it
+      syncLotNeon(v.city, p.x, p.z, !!this.style, this.warmLot);
       const left = station-p.s;
       streamDistrict(v.city,v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
       if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2)) {
@@ -4970,6 +4978,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       }
     }
   }
+
+  private warmLot = (m: THREE.Mesh) => { this.renderer.compileAsync(m, this.camera, this.scene).catch(() => undefined); };
 
   private stepStreets(dt:number) {
     const p=this.phys;
@@ -4994,6 +5004,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     if (this.loop?.riding) { this.loopStep(dt); return; }          // (tests/max-heat-sim.mjs makes a Game without its fields)
     const c = this.input.c;
+    p.bend = 0;                                                    // (Pursuit on the freeway sets it: Chase.drive)
     p.grip = this.env.grip * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
     this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
     if (this.pur.on && !this.attract && !this.over) this.chase.drive(dt, p, c.brake);   // the nitro's push, the lost tyres (src/game/pursuit/drive.ts)
@@ -5371,7 +5382,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     else if (e) {
       this.phys.handling = this.settings.handling;
       if (this.pur.on) { this.pur.free = Math.max(this.pur.free, DROPS.autopilot.free); this.pur.under = 0; }
-      if (e === 'brake') this.audio.autopilot(false);
+      if (e === 'brake' || e === 'steer') this.audio.autopilot(false);
     }
     this.copTune();
   }
@@ -5565,6 +5576,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const f = this.drops.finds.run; if (f.gems || f.cash) result.found = { ...f };
       this.ev.over(result);
       this.endCard = true; this.publish();
+      if (IOS_APP) adHooks.results?.({ mode: this.mode, deviceRun: !!this.deviceRun, rewarded: adHooks.run.continued || adHooks.run.watched });
     }, 1200);
   }
 
@@ -6752,7 +6764,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       car: this.driving, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       doors: this.car.door?.kind ?? 'swing', doorCard: this.car.door?.card?.() ?? null, doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
-      lotArrival: this.city?.lotArrival(vid, this.phys),
+      lotArrival: this.city?.lotArrival(vid, this.phys), far: this.camera.far,
       houseMiles: this.progress.s.miles,
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,

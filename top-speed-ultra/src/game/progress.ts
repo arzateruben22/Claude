@@ -21,7 +21,7 @@ export const ACTIVE = { minMph: 40, inputSecs: 30 };
 
 /** cars that unlock by active miles (the Rossini GT is there from the start). The Tempesta (rossini-corsa) left the
  *  miles ladder on 2026-12-21 (owner, 2026-12-17: "make the tempesta only unlock-able by loot now instead of miles"):
- *  it comes only from After Hours Cases (src/ultra/rules.ts TEMPESTA), guaranteed by case 4. A save that already had it,
+ *  it comes only from After Hours Cases (src/ultra/rules.ts TEMPESTA), with no guarantee. A save that already had it,
  *  by miles (150, the old gate) or bought with credits before 2026-11-19, keeps it (`tempesta.legacy`). */
 export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'vela-e': 300 };
 export const MILE_CARS = Object.keys(CAR_MILES);

@@ -11,6 +11,10 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
+**Small faults to look at next (Dec 23, from filming the trailers and the door test; none checked further yet):** at 540x960 `.hud-compass` covers the Pursuit heat panel (real phone sizes not
+checked); in the Vela E a power lifts the left hand off the wheel and it reads as a hollow fist from the seat; seen from outside, the dash's `windscreen-reflection` pane floats across the glass;
+from straight above, the road shows through the OC Hypercar's glass. The Hypercar's silver is much darker on foot than from the drive at the V&V step out on Ultra (picture change 9.3, limit 9).
+
 **5:33 PM PT, Dec 23: v110 is live** (main 1798075994-aa6b, V&V 1798075995-33df). Next: v111 from `claude/v111-join`; the Home animation (`claude/home-anim-2026-12-23`); three trailers in their own
 chat (`claude/trailers-three-2026-12-23`); neon lots, Luna and the Halo after that. To fix: the Hypercar's step out at V&V on Ultra, picture change 9.3 against 9.
 
@@ -24,11 +28,45 @@ Realistic hands are for Chad and Luna only.
 **In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
 (`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
-**Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
+**Later:** Diamond Boulevard's stall getting out on Ultra (about 80 drawing set-ups built at first use; see the progress log, 2026-12-23 3:30 PM).
+
+## Both parking lots in neon: tested, ready to join · December 23, 2026 · `claude/lot-neon-2026-12-23`
+
+The owner: "keep rendering the parking lot and add neoone effects  too". Vega & Vinnie's and Diamond Boulevard, one kit for the car and on foot (`src/game/lotNeon.ts`), built on
+`claude/v111-join`. Pictures: `control/gfx/lot-neon-2026-12-23/`. Results: top of `PROJECT_OC_PROGRESS.md`. Known failure, there before it: anaheim-park's ground colour jump.
+Left: merge and publish (the main chat); a real iPhone. The lot tiles are nearly at their size limit (`tests/anaheim-lot-arrival.mjs`): put new detail in the kit or in `courtDetails.ts`.
+
+## Start list and Go to, organized: tested, ready to merge · December 23, 2026 · `claude/race-start-2026-12-23`
+
+The owner's words and picture: `owner-refs/images/race-start-2026-12-23/`. Results: top of `PROJECT_OC_PROGRESS.md`. Left: join, build, a look on an iPhone.
 
 ## "Ride the loop track" in Settings > Testing: tested, ready to merge · December 23, 2026 · `claude/loop-button-2026-12-23`
 
 On v109. What it does and its test: `PROJECT_OC_PROGRESS.md`. Not in any public or app build. Not run: a real iPhone.
+
+## Rewards pages redesign: built and tested, ready to review and merge · December 23, 2026 · `claude/rewards-look-2026-12-23`
+
+Pass, Cases, Wallet, Tonight and Projects with icons, medals and a clear order; two reviews repaired. Before and now: `control/ui/rewards-look-2026-12-23/sheet.jpg`. Results and pictures: `PROJECT_OC_PROGRESS.md`. Left: the owner's OK, then the merge.
+Separate and older: ultra-storeflow and ultra-preview need a `.glb` loader in their esbuild settings; ultra-finish fails on "rossini-gt restore".
+
+## Prize cases at fixed odds, no guarantee: built and tested, ready to merge · December 23, 2026 · `claude/cases-fixed-odds-2026-12-23`
+
+What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not live. Left: joining Luna and the Halo, a real iPhone.
+**Joining Luna** (`claude/luna-2026-12-22`) conflicts in rules.ts and its server copy (run `npm run store:sync` after), Rewards.tsx, rooftop-key, tempesta-cases, PROJECT_OC_MONETIZATION.md
+and the log. Keep this branch's rule and Luna's additions: `TEMPESTA` has no `by`, `GUARANTEE` is gone (`ODDS`, `OLD_RULE`), `keyQuote` has no `in`. Git joins these without a conflict, but
+they then say something untrue, so correct them by hand: LunaGate.tsx ("the full odds and guarantees", "it is the guaranteed Tempesta": true only of an old case), the comments on `LUNA` and `chance` in
+rules.ts, and luna-cases.mjs / luna-markup.mjs, which use an old case with counter 3 (give new cases `odds: ODDS`).
+**And one that players read:** Luna's own page in Rewards.tsx (`data-luna-chance`, about line 356 once joined) says "The Epic guarantee covers the tier, never her alone." Take that sentence out: there is no Epic guarantee.
+`tests/tempesta-cases.mjs` now fails on any line in `src/ultra/*.tsx` that names a guarantee except "no guarantee", and `tests/cases-odds-shoot.mjs` reads every case item's page, hers and the Halo's as soon as
+they are in `POOL`; both use `tests/cases-wording.mjs`. In PROJECT_OC_MONETIZATION.md keep this branch's side of the rule and drop Luna's guarantee figures (24.75 to 19.8 %, 22.5 to 18 %).
+Her character on a case makes it "one car and one character": correct `caseTerms` in Rewards.tsx too.
+**The Halo** (`claude/halo-2026-12-23`) does not conflict in the case files yet; when it enters the pool, its Epic share comes from the same table.
+
+## The ad after every 5th run: built and tested, needs a review and a merge · December 23, 2026 · `claude/ads-fifth-run-2026-12-23`
+
+From `claude/pursuit-one`. The owner said yes (`owner-refs/DECISIONS.md`, ~3:20 PM PT). iPhone app only, test ads only; how it works: `PROJECT_OC_ADS.md` section 1a;
+results: PROGRESS. The web build is unchanged. Left: one review; the owner's look at `control/ui/ads-fifth-run-2026-12-23/`; later the AdMob interstitial unit id
+(`src/ads/admob.ts`, TODO) and a real iPhone.
 
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 

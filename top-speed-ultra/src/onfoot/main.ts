@@ -1,3 +1,5 @@
+import { NightCity } from './engine/night-city';
+import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
 import { walkingPhone, walkingLean } from '../game/render/budget';
 // Lot 57 on foot: Phase 1 of PROJECT_OC_ON_FOOT.md, a standalone page (not yet the game). Our own fictional taproom
 // and yard at the real spot on East Orangewood Avenue in Anaheim, built in code; the rest of the block and the
@@ -185,6 +187,11 @@ async function main(page: Embed, o: MountOptions) {
   await stage();
   const lot = buildLot(kit, mats);
   const arrival = embed?.lotArrival;
+  // the lot's neon and the city behind it, the drive's own (game/lotNeon.ts, engine/night-city.ts): in the scene before
+  // the venue is warmed, so the step out compiles nothing
+  const lotNeon = buildLotNeon('lot57', quality === 'low', !!arrival), nightCity = new NightCity(toLocal(0, 0) as [number, number], reduced, embed?.far);
+  { const at = lotPlan('lot57').at, [x, z] = toLocal(at[0], at[2]); lotNeon.position.set(x, 0.035, z); }
+  scene.add(lotNeon, nightCity.group);
   const pose = arrival && driverDoor(arrival, [ORIGIN.x, ORIGIN.z]);
   if (pose) {
     lot.mine = {...lot.mine, ...pose.stall};
@@ -539,7 +546,7 @@ async function main(page: Embed, o: MountOptions) {
   let closeUpsPending = false;
   const wantCloseUps = (qq: Quality) => {
     if (qq !== 'ultra' || crowd.groups.slice(0, 2).every((g) => g.members[0]?.closeUp) || closeUpsPending) return;
-    closeUpsPending = true; hud.toast('Building the regulars up close…', 3);
+    closeUpsPending = true;
     requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; crowd.buildCloseUps(); closeUpsPending = false; }));
   };
   if (quality === 'ultra') crowd.buildCloseUps();
@@ -577,6 +584,7 @@ async function main(page: Embed, o: MountOptions) {
     env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
+    nightCity.light(env);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
     house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;
     tuneBloom();
@@ -615,7 +623,7 @@ async function main(page: Embed, o: MountOptions) {
     ...venue.insideLights.map((s) => ({ ...s, c: 0xffc58a, k: 0.8, inside: true }))];
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
-    quality = qq;
+    quality = qq; setLotNeonLook(lotNeon, qq === 'low');
     const mobileUltra = walkingPhone() && qq === 'ultra';
     const { shadowLimit } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, 2, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
@@ -647,8 +655,8 @@ async function main(page: Embed, o: MountOptions) {
     avatarKey = -1;
     wantCloseUps(qq);
     if (wantsLod0(qq) && !lod0Ready && !lod0Pending) {
-      // the close-up body isn't built yet (you came from Low): say so, let the toast paint, then build it
-      lod0Pending = true; hud.toast('Building your driver up close…', 3);
+      // the close-up body isn't built yet (you came from Low): let a frame paint, then build it
+      lod0Pending = true;
       requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; buildLod0(); lod0Pending = false; }));
     }
     // detail tiers: 'lo-' meshes on Low and High, 'ultra-' meshes on Ultra (venue.ts); Ultra's normal maps
@@ -838,7 +846,7 @@ async function main(page: Embed, o: MountOptions) {
   { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
   hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
   const ray = new THREE.Raycaster();
@@ -1076,7 +1084,7 @@ async function main(page: Embed, o: MountOptions) {
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
     }
@@ -1155,6 +1163,8 @@ async function main(page: Embed, o: MountOptions) {
     // the sky, the sun's shadow box round you, the flare
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
+    // (every frame: the drive writes the same uniforms until the step out)
+    LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
     patioSound.update(camera.position.x, camera.position.z, open, share, night, hud.paused);
     // real lights near you (High and Ultra), only once the strings are lit

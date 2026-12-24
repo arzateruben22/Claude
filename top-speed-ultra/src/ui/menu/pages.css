@@ -136,6 +136,7 @@ html .overlay .photo-mode button:is(.shutter, [aria-pressed="true"]):not(#_) { b
 /* a short upright phone (375 x 667): the car stands at the right, beside its name, clear of the top bar and the route */
 @media (max-height: 779px) and (orientation: portrait) and (max-width: 500px) {
   #nx .nx-scene { --sw: 150cqw; left: 0; bottom: calc(40px - 32.6cqw); transform: none; }
+  #nx .nx-plate { transform: translateY(12%); }   /* (the car this near stands lower on the road, so the signs show over it) */
   #nx .mp-loc { max-width: 52%; }
 }
 

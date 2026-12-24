@@ -1,10 +1,12 @@
 import {adFree} from '../ultra/wallet';
 // The iPhone app's ads, as one lazy chunk (src/ui/App.tsx loads it only when IOS_APP; a web build has no such chunk).
-// PROJECT_OC_ADS.md is the design; CLAUDE.md "Ads (owner, 2026-12-09)" the rule:
+// PROJECT_OC_ADS.md is the design; CLAUDE.md "Ads" the rule:
 //   - Free Drive: in-world freeway billboards (billboards.ts), no interruptions. Not in Pursuit, not on the menu's drive.
 //   - Pursuit: after a bust, an opt-in card "Watch an ad to continue the chase", once per run, with "No thanks". A full
 //     view continues the chase; that run leaves the leaderboard and the bests and earns nothing more (Game.ts). No ad
-//     available: the card says so and the run ends as it stood. Never in Free Drive, never mid-run, never a pop-up.
+//     available: the card says so and the run ends as it stood. Never in Free Drive, never mid-run.
+//   - After every 5th finished run: one full-screen ad, on the results screen only, after they have been up a moment
+//     (owner, 2026-12-23; fifth-run.ts the rule, results-ad.ts the moment). Never for anyone who has bought anything.
 //   - Remove ads (the store's `remove-ads`, grant `no-ads`): the boards show the game's own art, the card never shows,
 //     no ad is requested and the tracking pre-prompt is never shown.
 //   - Tracking: our own short pre-prompt once, before the first ad request; then Google's consent where it applies and
@@ -19,6 +21,7 @@ import { ART, adSlots, boardImagesReady } from './creatives';
 import { Atlas, Billboards, placeBoards, LOG_KEY } from './billboards';
 import type { Board } from './billboards';
 import { has } from '../store/entitlements';
+import { resultsAd } from './results-ad';
 
 export const NO_ADS = 'no-ads';
 const CONSENT_KEY = 'ocu.ads.consent';
@@ -51,8 +54,11 @@ export default function AdLayer() {
 
   // Remove ads bought (or restored, or refunded) in the store: checked once a second, cheaply
   useEffect(() => { const t = setInterval(() => { const v = has(NO_ADS) || adFree(); setNoAds((o) => (o === v ? o : v)); }, 1000); return () => clearInterval(t); }, []);
+  // the full-screen ad on the results screen after every 5th run
+  const fifth = useRef<ReturnType<typeof resultsAd> | null>(null);
+  useEffect(() => { const f = fifth.current = resultsAd(provider, () => !!live.current.consent); return f.stop; }, [provider]);
   // a consent answered before: start the SDK with it
-  useEffect(() => { if (consent && !noAds) void provider.init(consent); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (consent && !noAds) void provider.init(consent).then(() => fifth.current?.prepare(), () => undefined); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // the boards: built once the game has its network, rebuilt when the graphics tier crosses Low/Medium <-> High/Ultra
   useEffect(() => {
@@ -92,6 +98,7 @@ export default function AdLayer() {
         boards: () => placed!, near: () => boards.current?.near ?? [], view: (b: Board) => boards.current?.view(b, g.camera), budget: () => { const p = g.player(); return boards.current?.budget(p.x, p.z); },
         log: () => boards.current?.log ?? JSON.parse(localStorage.getItem(LOG_KEY) ?? 'null'),
         group: () => boards.current?.group ?? null, noAds: () => live.current.noAds, consent: () => live.current.consent,
+        run: () => fifth.current?.state() ?? null,
         card: () => document.querySelector('.ad-card')?.getAttribute('data-phase') ?? null,
       };
     };
@@ -119,14 +126,16 @@ export default function AdLayer() {
     const t = await provider.requestTracking();
     const c: Saved = { tracking: t, personalized: t === 'authorized' && ump.canPersonalize, umpRequired: ump.required, at: new Date().toISOString() };
     try { localStorage.setItem(CONSENT_KEY, JSON.stringify(c)); } catch { /* asked again next time */ }
-    setConsent(c);
+    setConsent(c); live.current.consent = c;   // (at once: the next line may be over before React draws again)
     await provider.init(c);
+    fifth.current?.prepare();
   }
   async function watch() {
     setCard('loading');
     const ok = await (ready.current ?? provider.loadRewarded());
     if (!ok) { setCard('nofill'); return; }
     setCard('showing');
+    adHooks.run.watched = true;
     const r = await provider.showRewarded();
     setCard(null);
     if (r === 'rewarded') adHooks.game?.continueChase(); else adHooks.game?.endBusted();
@@ -139,7 +148,7 @@ export default function AdLayer() {
         <div className="overlay ad-ask" role="dialog" aria-modal="true" aria-labelledby="ad-ask-h">
           <div className="panel narrow">
             <h2 id="ad-ask-h">Ads in OC Ultra</h2>
-            <p>The game is free. In the app, some freeway billboards in Free Drive show ads, and after a bust in Pursuit you can choose to watch one to keep the chase going. No pop-up ads, ever.</p>
+            <p>The game is free. In the app, some freeway billboards in Free Drive show ads, and after a bust in Pursuit you can choose to watch one to keep the chase going. After every fifth finished run, one full-screen ad can show on the results screen. Never during a drive, and never once you have bought anything.</p>
             <p>Next, your iPhone asks whether OC Ultra may track you across other companies' apps and websites. <b>Allow</b>: the ads may be picked for you. <b>Ask App Not to Track</b>: you still see ads, just not personalized ones.</p>
             <p className="muted">Either answer changes nothing in the game. You can change it any time in Settings &gt; Privacy &amp; Security &gt; Tracking. The Founders Package in the store (the colours for every car) also turns the ads off.</p>
             <div className="row"><button className="btn primary" autoFocus onClick={() => void answer()}>Continue</button></div>
