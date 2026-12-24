@@ -11,6 +11,10 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
+**v111 is live since 8:22 PM PT Dec 23** (`3b4813101`; main `1798086116-6788`, V&V `1798086119-17d0`; what passed and failed: PROGRESS). Next to join, each in its own chat: the Ultra stutter fix (`claude/ultra-smooth-2026-12-23`,
+about midnight), Luna and the new hands (`claude/luna-2026-12-22`), Pursuit in mega HD (`claude/pursuit-ultra-hd-2026-12-23`, about 1 AM), the OC Halo (`claude/halo-2026-12-23`). Trailers: `claude/trailers-three-2026-12-23` (Heat 5 and After Dark
+done, Friday Night in OC being filmed; After Dark's V&V shot predates the neon lot).
+
 **Small faults to look at next (Dec 23, from filming the trailers and the door test; none checked further yet):** at 540x960 `.hud-compass` covers the Pursuit heat panel (real phone sizes not
 checked); in the Vela E a power lifts the left hand off the wheel and it reads as a hollow fist from the seat; seen from outside, the dash's `windscreen-reflection` pane floats across the glass;
 from straight above, the road shows through the OC Hypercar's glass. The Hypercar's silver is much darker on foot than from the drive at the V&V step out on Ultra (picture change 9.3, limit 9).

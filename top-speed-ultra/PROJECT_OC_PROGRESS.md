@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## 2026-12-23, 8:22 PM PT: v111 is live (both links, `3b4813101`)
+- In it: the moving Home street, neon parking lots at both places, Pursuit steering and taking the car back from the Autopilot, first-time power-up words, nothing over the heat box, new Rewards and Start pages,
+  no-guarantee cases, the Vega & Vinnie's messages, an ad after every 5th run (iPhone app only, test ads). Main `1798086116-6788`, V&V `1798086119-17d0`.
+- Run on the build before the words and the heat box fix (`b5b5af770`): boot, venues, store, pursuit, nav-hud, modes, render, cops-robbers; anaheim-neon, lot-neon, home-street, menu-layers (both), crowd-variety, vv-title,
+  traffic-deadlock, venue-memory (both), transitions, pursuit-crazier, ads-fifth-run, cabin-neon, anaheim-frontage, anaheim-people, chad-fans, gems, limits, online-client, max-heat-bench: passed. Step out: Rossini GT and
+  Rovente passed (the GT's 275 ms stall is gone).
+- Run again on the final build: boot, store, pursuit, nav-hud, modes, menu-layers (both), power-tips, vv-title, transitions, the three-file check (both): passed. phone 51 of 52, on the same source.
+- **Failed:** phone "no canvas memory left" (known). OC Hypercar step out, picture change 9.6 at Diamond Boulevard and 9.2 at V&V (limit 9): its silver is darker on foot; live before too. pursuit-loop "a place for it in most runs"
+  71 of 103 (69 %, wants 70; v110 77 of 107); its rare, pay and alloc groups passed. nav-hud's Hypercar destination check timed out once beside two other suites, and passed 3 of 3 run again. loop-button: first a race with
+  the menu's own mark for a full car model (the test leaves that key out now), then a real one: a test ride uses up the loop track's first-time words. Fixed after this release (`Game.testRide` in `App.power`): loop-button and power-tips pass on it.
+  sportsbar-s2a 37 of 50 (its budgets and "needs screenInView" lines; not compared with v110). chat-glass at V&V: one bubble over a nearer face, the same on v110.
+- **Not run:** the full suite, a real iPhone.
+
 ## 2026-12-23, evening: the first time you take each power-up, it says what it does (`claude/power-tips-2026-12-23`)
 - Owner: "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief".
 - Clear Path, Focus Time, Locked In, Nitro, Autopilot and the loop track: the icon, the name and a few words, 3.6 s, where the drive's other small messages go (over the cabin, clear of the road

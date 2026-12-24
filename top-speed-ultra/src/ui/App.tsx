@@ -467,6 +467,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
         power: (id) => {
+          if (game.current?.testRide) return false;         // (the test ride leaves nothing behind, a first time included)
           const t = powerTip(id, matchMedia('(pointer: coarse)').matches);
           if (t) notices.push(t.text, 'info', { prio: 'result', ms: POWER_TIP_MS, icon: t.icon, color: t.color, gone: (shown) => powerTipDone(id, shown) });
           return !!t;
