@@ -513,16 +513,11 @@ export const AFTER_DARK = [
     at: { city: [-6597, -9306, -2.95], s: 67.2, d: 0.2, v: 3 }, drive: { brake: [[0, 0.17], [32, 0]] },
     rig: { on: 'car', keys: [{ f: 0, at: [3.9, 0.78, -5.3], look: [-2.6, 1.55, 1.7], fov: 38 }, { f: 74, at: [4.5, 1.0, -4.9], look: [-2.8, 1.75, 1.5], fov: 37 }] },
     note: 'fallback for ad9-door: the car arrives, no door' },
-  // 10. THE SIGN. The city says the title: the 22 m board on the tower west of Harbor, OC ULTRA / DRIVE THE NIGHT
-  // (Neon.ts BOARDS[0], placed by TowerSigns.ts), the orange blossom whole in the sky beside it. A slow rise of 2 m; the
-  // neon's clock is set so the hologram hummingbird crosses the gap between the two.
-  { id: 'ad10-try', ...AD, ...NIGHT_RAIN, clock: 19.5, frames: 45, seed: 1210, wake: { at: 99 }, size: '1920x1080', tiles: [-6860, -9200],
+  // 10. THE SIGN. The city says the title: the board on the south side of Katella, OC ULTRA / DRIVE THE NIGHT, the
+  // first ring springing from beside it. (The 22 m board on the towers has a neon seam through its words in this build.)
+  { id: 'ad10-sign', ...AD, ...NIGHT_RAIN, clock: 19.5, frames: 45, seed: 1210, wake: { at: 99 }, size: '1920x1080', tiles: [-6860, -9200],
     at: { city: [-6700, -9210, -1.5708], lane: 1, v: 0 }, drive: { stand: true }, lamps: [[0, 0], [44, 0]],
-    rig: { on: 'city', keys: [{ f: 0, at: [-6774, 9, -9234], look: [-6799, 16.5, -9192], fov: 22 }, { f: 1, at: [-6774, 14, -9216], look: [-6800, 17, -9191], fov: 34 }, { f: 2, at: [-6764, 4, -9226], look: [-6800, 14, -9194], fov: 34 }, { f: 3, at: [-6790, 6, -9234], look: [-6799, 15, -9192], fov: 32 }, { f: 44, at: [-6790, 6, -9234], look: [-6799, 15, -9192], fov: 32 }] },
-    note: 'finding the board' },
-  { id: 'ad10-sign', ...AD, ...NIGHT_RAIN, clock: 19.5, frames: 45, seed: 1210, wake: { at: 99 }, size: '1920x1080', tiles: [-7920, -9000],
-    at: { city: [-7891, -8752, 3.1416], lane: 1, v: 0 }, drive: { stand: true }, lamps: [[0, 0], [44, 0]],
-    rig: { on: 'city', keys: [{ f: 0, at: [-7964, 15.2, -8838], look: [-7972, 48.4, -8950], fov: 26 }, { f: 44, at: [-7964, 17.4, -8839.2], look: [-7972, 49.0, -8950], fov: 26 }] },
+    rig: { on: 'city', keys: [{ f: 0, at: [-6773.2, 13.4, -9217.6], look: [-6800.4, 16.9, -9191], fov: 31 }, { f: 44, at: [-6774.8, 14.5, -9215.6], look: [-6800.4, 17.0, -9191], fov: 28 }] },
     note: 'OC ULTRA / DRIVE THE NIGHT, in the game' },
 ];
 
