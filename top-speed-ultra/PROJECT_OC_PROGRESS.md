@@ -47,6 +47,30 @@
   for six characters. **Fails:** chad-look 22 of 23: "no stones on the other seven's arms" finds a glint on Chadaline's driving arms (the wheel's new gold bands).
 - Not run: the full suite, a real iPhone. Seen, not changed: Chad's own bare forearm is hollow at a sharply bent elbow in his block outfits (it was before). Pictures: `control/onfoot/everyone-hands-2026-12-23/foot-*.jpg`.
 
+## 2026-12-24, 4 AM PT: Luna and the approved hands finished, full tests run (claude/luna-2026-12-22, test mode, not pushed, not live)
+
+The owner's yes to the hands: 4:52 PM PT, `control/onfoot/hands-2026-12-23/thumbs-3.jpg`. Approved beside final, day and night: `control/onfoot/hands-2026-12-23/final-sheet.jpg`. `claude/v111-join` is in.
+
+- **The hollow beside the thumb** is filled gently (`tools/wheel-hands/hollow.ts`; at most 2 mm, outward only). Luna in the Rovente, darkest point against the skin beside it: Ultra day 0.31 -> 0.66, Retro 0.48 -> 0.67
+  (one light differs from the next: 0.63 to 0.77 while tuning). The other rims were shallower and are eased less.
+- **Nails** a touch warmer (Luna's thumb: brightness against the skin 1.13 -> 1.07). Shape, pose, skin, rings and watch as approved.
+- **Chad:** the right cuff's edge is clean in the Rossini GT, Folata, Tempesta and Vespera; his jacket's hem stays whole when he sits; oxfords less mirror.
+- **"Glass" shoes at Vega & Vinnie's at night were not the shoes:** the lot lamps' sheet of light hung 5 cm up and lay over them (95 before and 96 after the leather was changed). It is now 1.2 cm up, for everybody.
+- **Luna's bare arm** (Orange Grove tee and the like): no shelf at the wrist, one skin through the elbow.
+- Everybody else's arms and figures, 7 people in 11 looks each: byte for byte as before. Luna's menu portrait drawn again.
+- **Diamond Boulevard at night** is dark for all: by the car Luna reads 5.2 of 255, Chad 5.8, Jordy 1.4 (Ultra). The place, not her; left alone.
+- Memory and drawing, before -> after this round: phone-budget Pursuit graphics 93.9 -> 93.9 MB Retro, 229.2 -> 229.2 Ultra; on foot Luna 131.5 -> 131.5 Retro, 245.4 -> 245.4 Ultra; Chad 132.6 and 245.1, unchanged.
+  Driving on Retro, software: median frame Luna 1200 -> 750 ms, Chad 750 -> 717; other jobs shared the machine, so read it as "no slower".
+- **Pass:** tsc, build, store:check, luna-figure, luna-memory, luna-menu (on and off), luna-markup, luna-cases 11, hands-figure, wardrobe, chad-look 23, chad-fans 106, cast-lock (stock, Luna, Chad), cast-perf, phone-budget,
+  cockpit-reach, -turns, -visibility, getout-doors (Luna, Chad, stock; new `--who=`), getout-abort, transitions, limits --check, online-client 11, online-capacity 28, max-heat-runs 200 (16 of 16),
+  ultra-ledger 27, tempesta-cases 15, tempesta-server 5, cases-13 7, rooftop-key 12, ultra-rewards.
+- **Whole regression:** 568 pass, 16 fail; `v111-join` alone 578 pass, 10 fail. Eight fail on both: the Rovente's hands in the rim, its hands in the cabin, its front and rear, its measured speeds; ultra-preview, ultra-finish,
+  ultra-storeflow, ultra-garage. vespera-cockpit (OC Hypercar's cockpit hash) also fails on both, same hashes. The other eight are cleared:
+  - six named an old truth (2.25 % for the Tempesta; 1.8 % since Luna is the fifth Epic): store disclosure, four in economy, house. Corrected, all pass.
+  - two were the busy machine: turn signals, and the menu cars with no canvas memory. Both pass alone.
+- **Tests changed because the truth changed:** the 1.8 % above (regression, house, ultra-storeflow); cast-lock and cast-perf press "Start run" (it was "Drive").
+- Not run: a real iPhone, a deployed server, getting out as Luna from cars other than the Rossini GT.
+
 ## 2026-12-23, ~7 PM PT: Luna joined with the fixed-odds cases and the new Rewards pages (claude/luna-2026-12-22, test mode, not pushed, not live)
 
 - The lighter near hand (hi 3060, slim 1575) is in: every mix of Luna's outfits is within 90,000 triangles (89,985 at most). Before the join: wardrobe, luna-figure, cockpit-reach, hands-figure all pass.

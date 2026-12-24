@@ -34,7 +34,7 @@ const t0 = Date.now();
 await page.goto(pathToFileURL(GAME).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 900000 });
 await page.getByRole('radio', { name: /Free Drive/ }).click();
-await page.getByRole('button', { name: 'Drive', exact: true }).click();
+await page.getByRole('button', { name: 'Start run', exact: true }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
 await page.evaluate(() => window.__game.setCam('cockpit'));
 const bootS = (Date.now() - t0) / 1000;
