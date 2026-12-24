@@ -58,7 +58,7 @@ export const LOOSE: PoseSpec = { fingers: [[48, 62, 34, 1], [56, 68, 38, 0], [62
 /** the skin is made in this one: fingers apart, every joint a little bent, so no pose is far from it */
 const REST: PoseSpec = { fingers: [[22, 32, 22, 9], [22, 32, 22, 2], [22, 32, 22, -5], [22, 32, 22, -13]], thumb: { dir: [0.7, -0.24, -0.68], up: [0.56, 0.8, 0.1], mcp: 14, ip: 16 }, cup: 0.25 };
 
-type D2 = ReturnType<typeof dimsOf>;
+export type D2 = ReturnType<typeof dimsOf>;
 const NAMES = ['index', 'middle', 'ring', 'little', 'thumb'];
 const digit = (d: D2, i: number, joints: V3[], dirs: V3[], dorsal: V3[], flex: number[]): Digit => {
   const t = i === 4;
@@ -66,7 +66,7 @@ const digit = (d: D2, i: number, joints: V3[], dirs: V3[], dorsal: V3[], flex: n
 };
 const R0: V3 = [1, 0, 0], N0: V3 = [0, 1, 0], P0: V3 = [0, 0, 1];
 
-function bonesOf(d: D2, fem: number, s: PoseSpec): Bones {
+export function bonesOf(d: D2, fem: number, s: PoseSpec): Bones {
   const M0: V3[] = [], B0: V3[] = [];
   for (let i = 0; i < 4; i++) { const m: V3 = [d.spread[i] - d.spread[1], d.arch[i] * (0.5 + 0.5 * s.cup), d.prox[i]]; M0.push(m); B0.push(madd(m, rot(P0, N0, -d.fan[i] * DEG), d.mc[i])); }
   const bm = lerp3(B0[1], B0[2], 0.5), shift = sub([0, 7.5 * fem, -d.carpus], bm), O = shift;
@@ -131,7 +131,7 @@ export interface LiveHand { shape: HandShape; d: D2; fem: number; rest: Bones; m
 
 interface Fr { o: V3; m: V3[] }
 const NB = 20, FORE = 19;   // 0..3 metacarpals, 4..15 the fingers' bones, 16..18 the thumb's, 19 the forearm
-function frames(b: Bones): Fr[] {
+export function frames(b: Bones): Fr[] {
   const f = (o: V3, x: V3, up: V3): Fr => { const y = perp(up, x); return { o, m: [x, y, cross(x, y)] }; }, out: Fr[] = [];
   for (let i = 0; i < 4; i++) out.push(f(b.base[i], norm(sub(b.mcp[i], b.base[i])), b.Nk[i]));
   for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) out.push(f(b.digits[i].joints[k], b.digits[i].dirs[k], b.digits[i].dorsal[k]));

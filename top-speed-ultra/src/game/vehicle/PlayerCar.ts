@@ -555,7 +555,7 @@ export class PlayerCar {
     this.body.add(this.arms.group);
     noRetroCast(this.arms.group);
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
-    if (c.character === 'luna' || c.character === 'chad') armsFill(this.arms.group);
+    armsFill(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
     this.arms.setWheelAngle(this.wheelAngle);
     this.arms.wear?.(this.splasher.group);
