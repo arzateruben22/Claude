@@ -8,7 +8,7 @@
   Not eased: a hand off the wheel (wave, watch, knee).
 - Chad's bare bent elbow is closed (coastline and orange grove tees). His other outfits and all of Luna's are identical on foot.
 - The ten outfits' small pictures are drawn again with the new hands. The painted loading posters (`vv-loading-*`) still show a man with block hands; they are paintings, not renders.
-- **Memory, Tyrone, Ultra by day, before to now:** Vega & Vinnie's peak 287.3 to 288.7 of 296 MB; Diamond Boulevard 263.1 to 264.7. Each person's hands add 1.1 to 1.4 MB of geometry (arms and figure); Chad and Luna 0.
+- **Memory, Tyrone, Ultra by day, before to now:** Vega & Vinnie's peak 287.3 to 288.7 of 296 MB; Diamond Boulevard 263.1 to 264.7. Each person's hands add 1.2 to 1.5 MB of geometry (arms and figure); Chad and Luna 0.
 - **First build, arms, in Node on this loaded machine, before to now:** Jordy 91 to 482 ms, Danny 84 to 437, Tyrone 75 to 439, Leila 79 to 353, Jessica 60 to 386, Kate 73 to 403, drivers 90 to 425 and 444 (Chad 215 and 167, Luna
   948 and 737, the same code). The figure: 49 to 131, now 125 to 259 (Chad 454 and 449, Luna 1,220 and 1,115). In the browser, with no GPU, 84 to 669 ms. Not timed on an iPhone.
 - **Pass:** tsc, build, wheel-hands 9, hands-figure 122 checks, wardrobe, luna-figure, chad-look 23, cockpit-reach 36 + 292, cockpit-visibility, cockpit-turns, vespera-cockpit 9, kate-look, luna-memory, luna-game-shoot (the Schefller, a glass in Tyrone's hand),
