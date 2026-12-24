@@ -807,9 +807,13 @@ export const FRIDAY_NIGHT = [
   // the same picture with the door shut]
   { id: 'fn13-jog', ...FN_VERT, car: 'rossini-scarlatta', frames: 30, seed: 3315, settings: FN_CHAD, time: 'sunset',
     onfoot: { venue: 'stoppage', hide: FN_BARE, run: function* (w) {
-      const h = w.h, door = [-6613.88, -9379.98], u = [-0.09, 0.996], from = (m) => [door[0] + u[0] * m, door[1] + u[1] * m], stick = { x: 0, y: 1, run: true };
-      w.clock('Fri', 16.6); w.oneChad(); w.stand(from(5.5), from(-2)); w.track.chad = 'me'; w.lens([-6615.6, 1.3, -9385.1], [-6613.3, 1.4, -9378.8]); w.ready(); yield { skip: 20 };
-      const y = h.yourCar?.().door; if (y && w.dist([y.x, y.z], door) > 0.4) w.note('press: the car is not where the plan has it, ' + JSON.stringify(y));
+      const h = w.h, stick = { x: 0, y: 1, run: true }; w.clock('Fri', 16.6); w.oneChad();
+      // measured from the car itself: the bay it stands in has moved before. n: the way its nose points; l: its left, the driver's side
+      const car = h.lotWorld().driver, d0 = h.yourCar().door, door = [d0.x, d0.z]; let n = [Math.sin(car.face), Math.cos(car.face)], l = [n[1], -n[0]];
+      if ((door[0] - car.x) * l[0] + (door[1] - car.z) * l[1] < 0) { n = [-n[0], -n[1]]; l = [-l[0], -l[1]]; }
+      const by = (ahead, left) => [door[0] + n[0] * ahead + l[0] * left, door[1] + n[1] * ahead + l[1] * left], eye = by(4.94, 2.17), look = by(-1.12, -0.68);
+      const at = w.stand(by(-5.5, 0), by(2, 0)); w.track.chad = 'me'; w.clear([eye[0], 1.3, eye[1]], at, 0.8); w.lens([eye[0], 1.3, eye[1]], [look[0], 1.4, look[1]]); w.ready(); yield { skip: 20 };
+      w.note('the car ' + JSON.stringify({ car, door, n, from: at, off: +w.dist(at, by(-5.5, 0)).toFixed(2) }));
       yield { skip: 14, pace: 1.2, stick };                                   // up to speed: 4 m from the door on the first kept frame
       for (let f = 0; f < 30; f++) yield { pace: 1.2, stick };
       w.note('he stops ' + w.dist(w.me(), door).toFixed(2) + ' m from the door');
