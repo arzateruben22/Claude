@@ -1,5 +1,14 @@
 # Project OC: progress log
 
+## 2026-12-24, 5:30 AM PT: v115 is live (both links): Luna, and the new hands for her and Chad
+- **In it:** Luna (Epic, After Hours cases 1.8 % each of five Epics, or 675 gems or 225 Style Credits directly; test mode, no charges), the approved hands with her rings and Chad's diamond watch, the licence plate fix.
+- **Live:** main `1798119010-3432`, V&V `1798119013-9bf6`.
+- **No new programs while driving:** 0 in 14 drives: Luna on Ultra and Retro (Pursuit by day, Free Drive, walk, venues), Chad on Ultra (Pursuit, walk), the default driver on both (Pursuit at night, Anaheim). `no-new-programs.mjs` has `--who=luna|chad` now.
+- **Pass:** luna-figure, -markup, -cases (off and on), -menu, -memory (measures only), hands-figure, chad-look, ultra-ledger, tempesta-cases, tempesta-server, cases-13, ultra-finish, -garage, -storeflow, getout-doors as Luna (GT, both venues, Ultra);
+  regression economy, boot, venues, nav-hud, modes, cast, cast-venues, phone, interchanges, render, cops-robbers, store; crazier, pursuit-ultra, neon, menu-pages 393x739, venue-memory both, deadlock, power-tips, vv-title, transitions, both three-file checks.
+- **Failed in the full run, passed run again:** Pursuit's music (a 240 s wait ran out; then 21/21), loop-button (no gems in the made-up wallet yet; then PASS). **Fails:** ground-show Heat 4 Retro Low, 5,015 of 5,000 triangles.
+- game.js grew from 9.7 to 11.1 MB. Not run: a real iPhone.
+
 ## 2026-12-24, 3:36 AM PT: v114 is live (both links), built from 002e04d31
 - **In it:** the stutter fix (no new programs while driving, 39 drives), your character lit at night at Diamond Boulevard, the Settings line about the corner window in Pursuit.
 - **Live:** main `1798112199-a58d`, V&V `1798112202-e30a`; game.js and parts.js have the built files' sums.
