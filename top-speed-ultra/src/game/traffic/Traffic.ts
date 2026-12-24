@@ -904,7 +904,7 @@ export class Traffic {
         b.red = b.blue = 0;
         if (lit) { if (this.dress?.beats) this.dress.beats(c.id, this.barsSteady, b); else { b.red = flash || this.barsSteady ? 1 : 0; b.blue = flash && !this.barsSteady ? 0 : 1; } }
         h.brake = c.acc < -0.9 || hazards ? 1 : 0; h.left = signal && (hazards || c.sig < 0) ? 1 : 0; h.right = signal && (hazards || c.sig > 0) ? 1 : 0;
-        h.cop = !!c.cop; h.red = b.red; h.blue = b.blue; h.seed = c.id; h.blur = smoothstep(8, 26, c.v);
+        h.cop = lit; h.red = b.red; h.blue = b.blue; h.seed = c.id; h.blur = smoothstep(8, 26, c.v);
         hero.car(kind, this.m4, c.color, h, c.spin, away);
         if (lit) {
           hero.siren(this.p3.x, this.p3.y + this.barYs[c.cls] + 0.2, this.p3.z, away, b.red, b.blue);

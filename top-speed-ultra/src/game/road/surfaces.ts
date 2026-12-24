@@ -18,7 +18,7 @@ const GLINT_LIGHT = `#include <emissivemap_fragment>
 		for ( int i = 0; i < ${GLINTS}; i ++ ) {
 			if ( i >= uGlintN ) break;
 			vec3 gL = ( viewMatrix * vec4( uGlint[ i ], 1.0 ) ).xyz + vViewPosition; float gD = length( gL ); if ( gD > 70.0 ) continue; gL /= gD;
-			vec3 gH = normalize( gL + gV ); float f = 0.03 + 0.97 * pow( 1.0 - max( 0.0, dot( gH, gV ) ), 5.0 );
+			vec3 gH = normalize( gL + gV ); float f = 0.03 + 0.97 * pow( 1.0 - clamp( dot( gH, gV ), 0.0, 1.0 ), 5.0 );
 			totalEmissiveRadiance += uGlintC[ i ] * f * pow( max( 0.0, dot( gN, gH ) ), gP ) * mix( 0.22, 1.0, sWet ) * ( 1.0 - gD / 70.0 ) * ( 0.55 + 0.9 * sB.g );
 		}
 	}`;
@@ -83,7 +83,7 @@ const ASPHALT = `${START}${lane(3.66)}
 		tar = max( tar, sLine( min( sU, 1.0 - sU ) * 3.66 + ( sB.g - 0.5 ) * 0.07, 0.011 + 0.02 * smoothstep( 0.5, 0.7, sB.g ), sF.x + 0.005 ) * smoothstep( 0.5, 0.62, sD.g ) * 0.8 );
 		t = mix( t, 0.055, tar * 0.8 ); rough = mix( rough, 0.5, tar ); sN *= 1.0 - 0.7 * tar;
 		t *= 1.0 - 0.3 * w.g * ( 0.35 + sPath * 0.3 + sOil );
-		sCol = t * mix( vec3( 1.03, 0.99, 0.93 ), vec3( 0.97, 0.995, 1.02 ), sB.g ); sRough = rough * ( 1.0 - 0.5 * sWet * smoothstep( 0.44, 0.64, sB.g * 0.45 + sC.g * 0.55 + 0.1 * sPath ) );
+		sCol = t * mix( vec3( 1.03, 0.99, 0.93 ), vec3( 0.97, 0.995, 1.02 ), sB.g ); sRough = rough * ( 1.0 - 0.42 * sWet * smoothstep( 0.3, 0.8, sB.g * 0.45 + sC.g * 0.55 + 0.1 * sPath ) );
 	}`;
 
 const PCC = `${START}${lane(4.57)}
@@ -108,7 +108,7 @@ const PCC = `${START}${lane(4.57)}
 		float tar = max( joint * 0.85, crack * 0.4 );
 		t = mix( t, 0.06, tar ); rough = mix( rough, 0.6, tar ); sN *= 1.0 - 0.6 * tar;
 		t *= 1.0 - 0.34 * w.g * ( 0.4 + 0.25 * sPath + sOil );
-		sCol = t * mix( vec3( 1.04, 1.0, 0.915 ), vec3( 1.0, 1.0, 0.965 ), sB.g + ( A - 0.5 ) * 0.6 ); sRough = rough * ( 1.0 - 0.5 * sWet * smoothstep( 0.44, 0.64, sB.g * 0.45 + sC.g * 0.55 + 0.1 * sPath ) );   // (rain stands in the low places)
+		sCol = t * mix( vec3( 1.04, 1.0, 0.915 ), vec3( 1.0, 1.0, 0.965 ), sB.g + ( A - 0.5 ) * 0.6 ); sRough = rough * ( 1.0 - 0.42 * sWet * smoothstep( 0.3, 0.8, sB.g * 0.45 + sC.g * 0.55 + 0.1 * sPath ) );   // (rain stands in the low places)
 	}`;
 
 // (u is about 1 at the barrier's foot on either side: grit, sand and shade gather there)

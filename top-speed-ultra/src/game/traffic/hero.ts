@@ -13,7 +13,7 @@ import { BOUNCE } from './shade';
 import { axlesOf, heroBody, heroGear, HERO_KINDS, HERO_LOOK, heroLamps, heroWheel, MAT, type HeroKind } from './heroBody';
 
 export const HERO_REACH = 58;                // m from your car: past it a car is a finger's width and the far body does
-const CAP = 14, GEAR = 8, KIND: Record<string, HeroKind> = { sedan: 'sedan', suv: 'suv', sports: 'coupe', pickup: 'pickup', van: 'van' };
+const CAP = 14, GEAR = CAP, KIND: Record<string, HeroKind> = { sedan: 'sedan', suv: 'suv', sports: 'coupe', pickup: 'pickup', van: 'van' };
 export const SIRENS = 4;
 /** the nearest light bars: where (scene metres) and what they shine now (linear light at 1 m) */
 export const SIREN = { uSiren: { value: Array.from({ length: SIRENS }, () => new THREE.Vector3(0, -999, 0)) }, uSirenC: { value: Array.from({ length: SIRENS }, () => new THREE.Vector3()) } };
@@ -68,6 +68,7 @@ vec3 hCabin( vec3 p, vec3 d ) {
   vec3 far = mix( vec3( 0.2, 0.2, 0.19 ), vec3( 0.6, 0.72, 0.86 ), smoothstep( -0.12, 0.1, d.y ) );
   c = q.y > belt + 0.04 && q.y < roof - 0.06 ? far * 0.5 : vec3( 0.025 );
   if ( ty < best ) { best = ty; c = vec3( 0.018 ); }
+  float w = length( fwidth( p.xy ) ) + 0.006;
   for ( int i = 0; i < 3; i ++ ) {
     float z = i == 0 ? vCab.w : i == 1 ? vCab.z : vCab.z - 0.2, t = ( z - p.z ) / ( abs( d.z ) < 1e-3 ? 1e-3 : d.z );
     if ( t < 0.0 || t > best ) continue;
@@ -75,7 +76,6 @@ vec3 hCabin( vec3 p, vec3 d ) {
     if ( i == 0 ) e = hBox( vec2( a, y ), vec2( 0.0, -0.2 ), vec2( 0.32, 0.27 ), 0.07 );
     else if ( i == 1 ) e = min( hBox( vec2( a, y ), vec2( 0.0, -0.16 ), vec2( 0.22, 0.3 ), 0.09 ), hBox( vec2( a, y ), vec2( 0.0, 0.23 ), vec2( 0.11, 0.075 ), 0.05 ) );
     else e = h.x < 0.0 ? min( length( vec2( a, y - 0.24 ) * vec2( 1.12, 0.9 ) ) - 0.095, hBox( vec2( a, y ), vec2( 0.0, -0.17 ), vec2( 0.2, 0.26 ), 0.12 ) ) : 1.0;
-    float w = fwidth( e ) + 0.006;
     if ( e < w ) { vec3 s = i == 2 ? ( y > 0.13 ? vec3( 0.16, 0.1, 0.075 ) : vec3( 0.07, 0.075, 0.1 ) ) : vec3( 0.062, 0.06, 0.058 ); c = mix( c, s * ( 0.55 + 0.9 * smoothstep( -0.3, 0.35, y ) ), smoothstep( w, -w, e ) ); best = mix( best, t, step( e, 0.0 ) ); }
   }
   return c * lit;
