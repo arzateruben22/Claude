@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-23, ~7 PM PT: Luna joined with the fixed-odds cases and the new Rewards pages (claude/luna-2026-12-22, test mode, not pushed, not live)
+
+- The lighter near hand (hi 3060, slim 1575) is in: every mix of Luna's outfits is within 90,000 triangles (89,985 at most). Before the join: wardrobe, luna-figure, cockpit-reach, hands-figure all pass.
+- `claude/v111-join` merged. Its rule holds: 60 / 30 / 9 / 1 %, no guarantee. The Epic 9 % is shared by five, 1.8 % each. `caseTerms`: "one character, Luna, and one car, the Tempesta".
+  Her card and page say her chance on the next case, on a case got now where that differs, and "no guarantee". A case issued before keeps its own items and rules.
+- Repaired on the way: an old case that owes an Ultra said "issued before she joined", which was untrue. Her picture now stands in the odds and the shop's cards (it was a star).
+- **Tests changed because the rule changed:** luna-cases (cases from now carry their odds; the old promises only for cases from before; new: 300 of the worst luck leave her at 1.8 %), luna-markup, luna-menu
+  (both now also run `cases-wording.mjs` on her card, her page, Cases and the purchase step), rooftop-key, tempesta-cases, tempesta-server, cases-odds-shoot (five Epics, the new terms). `cases-wording.mjs` also approves "sure to bring her" after "No number of cases is".
+- **Pass:** tsc, store:check, ultra-ledger 27, tempesta-cases 15, luna-cases 11 (switch off: 4), cases-13 7, tempesta-server 5, rooftop-key 12, luna-markup, luna-menu (on and off), cases-odds-shoot,
+  rewards-look-shoot (Cases), build; on the joined code also cockpit-reach and luna-figure.
+- Not run: wardrobe and hands-figure again after the join, the full suite, a deployed server, a real iPhone. Pictures: `control/ui/luna-joined-2026-12-23/`.
+
 
 ## 2026-12-23, 11:20 AM PT: realistic hands for Luna and Chad on foot (branch claude/luna-2026-12-22, not live)
 
