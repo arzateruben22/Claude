@@ -3219,6 +3219,7 @@ export class Game {
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
     this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
     this.car.planDoor(carDoorKind(c.id,this.profile.p.vehicles.includes(c.id)));
+    const arms = this.car.armMeshes[0];
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
@@ -3227,8 +3228,17 @@ export class Game {
       serial: c.founder && this.hypercarEdition === 'founder' ? founderSerial() : null,   // (a number that arrives after the car was built, a sign-in say, builds its plaques and emblem again)
     });
     this.style?.restyle(this.car.root);
+    if (this.car.armMeshes[0] !== arms) this.armsAhead();
     this.underStale = true;
     this.syncFire();
+  }
+
+  // another driver or other sleeves picked in Settings with a drive paused (2026-12-24): their skin's and cloth's programs, lamps lit or
+  // not, are asked for there and not by the first frame after Resume. (The menu and a drive's start prepare everything themselves)
+  private armsAhead() {
+    if (this.attract || this.over || this.ctxLost || !this.roads || this.warming) return;
+    const lit = this.car.beams[0]?.visible ?? false, target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
+    try { for (const on of this.env.lampsMayChange(90) ? [!lit, lit] : [lit]) this.withLamps(on, () => this.programs.these(this.car.armMeshes, this.camera, this.scene, target)); } catch (e) { console.warn('arms ahead', e); }
   }
 
   // the round key: the item in hand; with none, the effect used last while it runs (its ring); else nothing (hidden)

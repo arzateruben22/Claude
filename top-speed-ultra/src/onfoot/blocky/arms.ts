@@ -782,6 +782,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
   if (look.slim && look.gloves == null) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
   if (real) handSkin(skinMat);
+  skinMat.userData.bareSkin = look.gloves == null;   // (cabin-light.ts darkSkin: the darker it is, the more of the cabin's own light it gets at night)
   const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5, map: look.lace ? lunaTile() : null });
   if (look.lace) laced(clothMat, false);
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });

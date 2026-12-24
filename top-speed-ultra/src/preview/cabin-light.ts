@@ -186,7 +186,35 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
 export const ARMS_SHARE = 0.75;
 export function armsFill(group: THREE.Object3D) {
   group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    if (m?.isMeshStandardMaterial && !m.transparent) fill(m, 'Arms', { uArmsFill: CABIN_FILL.uCabinFill, uArmsFillAt: CABIN_FILL.uCabinFillAt }, `( min( material.diffuseColor, vec3( 0.5 ) ) * ${ARMS_SHARE.toFixed(2)} )`); });
+    if (!m?.isMeshStandardMaterial || m.transparent) return;
+    fill(m, 'Arms', { uArmsFill: CABIN_FILL.uCabinFill, uArmsFillAt: CABIN_FILL.uCabinFillAt }, `( min( material.diffuseColor, vec3( 0.5 ) ) * ${ARMS_SHARE.toFixed(2)} )`);
+    if (m.userData.bareSkin) darkSkin(m); });
+}
+/** (2026-12-24) DARK SKIN READS AT NIGHT. A light times the skin's own colour gives the darkest skin the least of it: Tyrone's hands were 4 to 9
+ *  of 255 in the GT at night beside trim at 10 to 27. So the darker a driver's skin, the lighter it counts to this one light: up to about
+ *  `to` (linear) where it is `full` or darker, less from there, and as it is from `none` up (Jordy, Leila, Kate, Danny, Jessica, Luna and Chad:
+ *  nothing is added). Its own hue, creases and nails stay, it never counts as light as Jordy's, and it falls off with the display's distance and
+ *  the way the skin faces, softer than the trim's, so the back of the hand and the forearm read and not only their lit edge. On every look,
+ *  Retro's too (`uArmsFill` is 0 but from the seat after dusk: by day nothing at all) */
+export const DARK_SKIN = { full: 0.06, none: 0.21, to: 0.074 };
+const dark = new WeakSet<THREE.Material>();
+function darkSkin(m: THREE.Material) {
+  if (dark.has(m)) return; dark.add(m);
+  const D = DARK_SKIN, f = (x: number) => x.toFixed(3), L = 'vec3( 0.2126, 0.7152, 0.0722 )';
+  patch(m, 'darkSkin', (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `if ( uArmsFill.r + uArmsFill.g + uArmsFill.b > 0.0 ) {
+          float sK = 1.0 - smoothstep( ${f(D.full)}, ${f(D.none)}, dot( diffuse, ${L} ) );
+          if ( sK > 0.0 ) {
+            vec3 sL = uArmsFillAt - vArmsW;
+            float sD = max( length( sL ), 1e-3 ), sN = 0.68 + 0.32 * dot( inverseTransformDirection( normal, viewMatrix ), sL / sD );
+            float sA = max( dot( material.diffuseColor, ${L} ), 1e-3 ), sT = sqrt( sA * sA + ${f(D.to * D.to)} ) - sA;
+            // (most of it in the skin's own hue; a part toward a paler brown, or so dark a red-brown lights up brick red)
+            vec3 sC = mix( material.diffuseColor / sA, vec3( 1.62, 0.87, 0.5 ), 0.5 );
+            reflectedLight.indirectDiffuse += uArmsFill.rgb * ( sK * sT * sN / ( 1.0 + sD * sD / ( uArmsFill.w * uArmsFill.w ) ) ) * BRDF_Lambert( sC );
+          }
+        }
+        #include <aomap_fragment>`);
+  });
 }
 
 /** give the driver's arms the street's neon (they are not the cabin's group: hands.ts, hands-blocky) */

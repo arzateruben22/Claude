@@ -223,6 +223,8 @@ export class PlayerCar {
   /** the skin tone last given to the arms' setTone (the regression check reads it through armsLook) */
   private armsTone = -1;
   /** what the driver's arms show now: the look they were built with and the tone set on them (tests) */
+  /** the driver's arms as they are drawn (another driver or other sleeves: other ones) */
+  get armMeshes(): THREE.Object3D[] { return this.arms?.group.children.filter((o) => (o as THREE.Mesh).isMesh) ?? []; }
   /** (tests) where the driver's hands hold the rim: the middle of each grip, the arms' frame (hands.ts DriverArms.grip) */
   get armsGrip() { return this.arms ? { right: this.arms.grip.right.toArray(), left: this.arms.grip.left.toArray() } : null; }
   get armsLook() { return this.cfg ? { ...this.cfg.look, tone: this.armsTone, presentation: this.cfg.presentation, nails: this.cfg.nails } : null; }

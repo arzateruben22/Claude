@@ -2,7 +2,10 @@
 // over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
 // thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
 //   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,pursuit-desk,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,lost,ramp-at-once]
-//                                  [--desk] [--json=file] [--times]
+//                                  [--desk] [--json=file] [--times] [--who=luna,chad,marcus-bell,...]
+// --who (2026-12-24): the drives again with each of these at the wheel, their hands off it too (a wave, the watch, the knee), and another driver
+// picked in Settings with the drive paused. In every drive a person's hands are cut behind the menu, a loading screen or a pause, never on a
+// driven frame: one cut there is a failure as a program is.
 // The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
 // Anaheim's own programs are made under the menu's cover while Free Drive is picked, so the drives that go there start once the menu
 // is through with them. `ramp-at-once` starts the moment the menu shows and takes a ramp there: they are asked for on the ramp, a few
@@ -19,6 +22,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = process.argv.slice(2);
 const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
+const people = flag('who', '').split(','), fresh = people[0] ? (await import('../src/ultra/rules.ts')).fresh : null;   // (with --who: node --experimental-strip-types)
 const looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
 const DRIVES = ['pursuit-day', 'pursuit-night', 'pursuit-desk', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'lost', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
 for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
@@ -76,6 +80,7 @@ const kit = () => {
   };
   // the work on Anaheim's programs marks its own; `N.menu`: the menu until it is through with them, as a player who looks at it
   N.ahead = 0; { const Q = g.programs, step = Q?.step; if (step) Q.step = function (...a) { window.__ahead = true; try { return step.apply(this, a); } finally { window.__ahead = false; } }; }
+  { const c = g.car, cut = c.buildHands; N.hands = []; c.buildHands = function (...a) { const t = performance.now(), out = cut.apply(this, a); N.hands.push({ ev: window.__at ?? 'before the drive', ms: Math.round(performance.now() - t), who: g.settings.character || 'no character', driven: !!window.__at && !g.paused }); return out; }; }
   N.menu = async () => { const t = performance.now(); while (g.programs && (g.underDue || g.townDue || g.programs.busy || !g.programs.settled || !g.hourMade) && performance.now() - t < 180000) await new Promise((f) => setTimeout(f, 100)); N.waited = Math.round(performance.now() - t); };
   N.drive = (ev, secs, { cruise = 60, every = 0.5, c = {} } = {}) => { g.paused = false; for (let t = 0; t < secs; t += every) { g.fastForward(every, c, cruise); N.frame(ev); } };
   N.still = (ev, n = 3, ms = 33) => { for (let i = 0; i < n; i++) N.frame(ev, ms); };
@@ -240,21 +245,26 @@ const LOST = { time: 'night', menu: true, start: () => { window.NP.allow = true;
 } };
 const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, 'pursuit-desk': DESK, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, lost: LOST, 'ramp-at-once': ONCE };
 
+const HANDS = {
+  'the hands off the wheel': () => { const g = window.__game, N = window.NP; g.setCam('cockpit'); g.camBlend = 1; for (const p of ['wave', 'watch', 'knee', 'wheel']) { g.car.arms.setPose(p, true); N.drive(`${window.__at}: ${p}`, 1, { cruise: 30, every: 0.25 }); } N.log = `${g.settings.character} drives`; if (g.settings.character !== N.who_) throw Error(N.log); },
+  'another driver, picked with the drive paused': async () => { const g = window.__game, N = window.NP, was = g.settings.character, other = was === 'marcus-bell' ? 'kate-morgan' : 'marcus-bell', n = N.hands.length, made = await N.settings({ character: other }); N.drive(window.__at, 3, { cruise: 30 }); const back = await N.settings({ character: was }); N.drive(window.__at, 3, { cruise: 30 }); N.log = `${made} and ${back} programs made in Settings, paused; hands cut there ${N.hands.slice(n).map((h) => h.ms + ' ms').join(', ')}`; if (N.hands.length === n) throw Error('no hands cut'); },
+};
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
 const report = []; let bad = 0;
 const mid = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
-for (const look of looks) for (const name of only) {
-  const plan = PLAN[name], label = `${look} ${name}`;
+for (const who of people) for (const look of looks) for (const name of only) {
+  const plan = who ? { ...PLAN[name], steps: { ...PLAN[name].steps, ...HANDS } } : PLAN[name], label = `${look} ${name}${who ? ' ' + who : ''}`;
   const ctx = await browser.newContext(desk || plan.desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(counter);
-  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
+  if (who) await ctx.addInitScript((l) => { localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l)); localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 })); }, { ...fresh(Date.now() - 60000), owned: ['luna'] });
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(who ? { character: who, packTest: true } : {}), ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
   const page = await ctx.newPage(); page.setDefaultTimeout(1800000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(GAME).href);
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 500 });
   await page.addStyleTag({ content: '.overlay:has(.panel.paused){display:none!important}' });
-  await page.evaluate(kit);
+  await page.evaluate(kit); await page.evaluate((w) => { window.NP.who_ = w; }, who);
   if (plan.menu) await page.evaluate(() => window.NP.menu());
   await page.evaluate(plan.start);
   const start = await page.evaluate(() => ({ ...window.NP.start, quality: window.__game.settings.quality, style: window.__game.settings.style }));
@@ -273,6 +283,8 @@ for (const look of looks) for (const name of only) {
   }
   const end = await page.evaluate(() => ({ programs: window.__game.renderer.info.programs.length }));
   if (errors.length) { bad++; console.log('  FAIL  page errors:', errors.slice(0, 3).join(' | ')); }
+  const hands = await page.evaluate(() => window.NP.hands), driven = hands.filter((h) => h.driven); bad += driven.length;
+  console.log(`  ${driven.length ? 'FAIL' : 'ok  '}  hands cut while driving: ${driven.length}${driven.map((h) => ` [${h.ev}: ${h.ms} ms, ${h.who}]`).join('')}; under a cover or a pause: ${hands.length - driven.length}`);
   const under = await page.evaluate(() => window.NP.paused); if (under.length) console.log(`  (${under.length} more made in Settings with the drive paused, before it went on)`);
   const total = steps.reduce((n, s) => n + s.came.length, 0);
   console.log(`  ${label}: ${total} programs made while driving; ${end.programs} at the end`);
