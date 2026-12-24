@@ -13,7 +13,7 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT live, `claude/pursuit-one` (3b48131) merged in. Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`; pictures:
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
-`rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, regression phone and render once more, and a real iPhone. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
+`rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 

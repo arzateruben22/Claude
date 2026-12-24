@@ -11,7 +11,9 @@ Owner: "ultra graphics on pursuit need to be smoother and more polished and actu
 - **Review:** one, five findings, all fixed (the Robber's gold car had been drawn as a patrol car; undefined maths on the road and in the cabin; police cars past the eighth without a bar; Low and Medium changed).
 - **Passed on the final code:** `pursuit-ultra` (new) 6 of 6: seeds 11, 23 and 31 play the same to the last number with the near cars on and off; regression pursuit 21 of 21; `pursuit-crazier` 55 of 55; `power-tips`;
   `venue-memory` lot57 on Ultra, 0.63 MB a trip; the eight moments, 0 page errors.
-- **Passed on the build before the merge and the review's fixes, not run again:** regression phone 52 of 52, render 34 of 34.
+- **Regression render** 34 of 34 on the final code. **Regression phone** 51 of 52 on the final code (52 of 52 on the build before the merge and the review's fixes): "menu cars: with no canvas memory left" read 0.142, and 0.15
+  when run again, where it wants more than 0.15. It reads one moment of the menu's moving camera, on Retro Low, where none of this work is on. Read every 1.5 s for 90 s, both builds follow the same curve and both
+  dip under the limit between two shots (0.108 without this work, 0.06 with it). The test needs a better moment; it was not changed here.
 - **Hit and miss:** `transitions` failed twice (Low and Ultra: the Autopilot's ring was never taken) and then passed three times on the same file (Low twice, Ultra once); five runs of other builds all passed, two of
   them before any of this work. Real frames run between its steps. Not explained further.
 - **Fails, and fails the same on the code before this work:** `ground-show`, 2 of 22 (convoy count at Heat 3; Heat 4 Low 5,019 triangles against 5,000); `pursuit-loop --only=runs` (room for the ribbon in 71 of 103, wants 70 %).
