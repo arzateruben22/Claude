@@ -51,6 +51,29 @@ day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's)
   sportsbar-s2a 37 of 50 (its budgets and "needs screenInView" lines; not compared with v110). chat-glass at V&V: one bubble over a nearer face, the same on v110.
 - **Not run:** the full suite, a real iPhone.
 
+## 2026-12-23, 9:00 PM PT: Pursuit on Ultra, the "mega HD" half (branch `claude/pursuit-ultra-hd-2026-12-23`, NOT live)
+Owner: "ultra graphics on pursuit need to be smoother and more polished and actually feel like it's mega ultra HD". The smooth half is `claude/ultra-smooth-2026-12-23`. Looks only; High and Ultra.
+- **Near cars.** Within 58 m police cars, sedans, SUVs, coupes, pickups and vans are detailed bodies (shut lines, glass with a cabin behind it, wheels, lamps); Coast Patrol has its doors, numbered roof, push bar and a
+  real light bar that lights the cars around it. `traffic/hero.ts`, `heroBody.ts`. Trucks: panel sheets, rivets, tape, "OC ULTRA", skirts.
+- **Road.** Light bars and tail lamps reflect in it at night and in rain, tyre marks, worn paint, softer edges to the wet patches, spray behind cars in rain. `road/surfaces.ts`.
+- **Light and air.** Sharper picture, a slight speed blur in the outer 10 % each side above 85 mph (off with reduced motion), a small lift of the night's blacks, a calmer searchlight. Heat haze was left out.
+- **Cost**, the same frozen night frame at 390x844, near cars on against off: 297 calls against 295, 827,317 triangles against 810,489, 170 programs against 168, one texture more. Most near cars seen in three
+  whole chases (without the convoy): 132,328 triangles, 9 calls. Budget: 40 cars, 420,000 triangles, 9 calls. Page: 52 KB more than before (19,637 KB as one file), about 3 KB of it from the power tips.
+- **Review:** one, five findings, all fixed (the Robber's gold car had been drawn as a patrol car; undefined maths on the road and in the cabin; police cars past the eighth without a bar; Low and Medium changed).
+- **Passed on the final code:** `pursuit-ultra` (new) 6 of 6: seeds 11, 23 and 31 play the same to the last number with the near cars on and off; regression pursuit 21 of 21; `pursuit-crazier` 55 of 55; `power-tips`;
+  `venue-memory` lot57 on Ultra, 0.63 MB a trip; the eight moments, 0 page errors.
+- **Regression render** 34 of 34 on the final code. **Regression phone** 51 of 52 on the final code (52 of 52 on the build before the merge and the review's fixes): "menu cars: with no canvas memory left" read 0.142, and 0.15
+  when run again, where it wants more than 0.15. It reads one moment of the menu's moving camera, on Retro Low, where none of this work is on. Read every 1.5 s for 90 s, both builds follow the same curve and both
+  dip under the limit between two shots (0.108 without this work, 0.06 with it). The test needs a better moment; it was not changed here.
+- **Hit and miss:** `transitions` failed twice (Low and Ultra: the Autopilot's ring was never taken) and then passed three times on the same file (Low twice, Ultra once); five runs of other builds all passed, two of
+  them before any of this work. Real frames run between its steps. Not explained further.
+- **Fails, and fails the same on the code before this work:** `ground-show`, 2 of 22 (convoy count at Heat 3; Heat 4 Low 5,019 triangles against 5,000); `pursuit-loop --only=runs` (room for the ribbon in 71 of 103, wants 70 %).
+  Its other parts pass.
+- **With the smooth branch**, in a trial merge that is not pushed: 0 programs made while driving in Pursuit by day and night and in Cops and Robbers. The night drive still ends as a FAIL: its sky camera scene could
+  not be staged ("0 copies, 0 straight"); the day drive stopped at a time limit after 12 clean events. Free Drive and Anaheim not run. Conflicts: `Game.ts` (two places) and this log.
+- **Not proven:** Retro Low pixel for pixel. With the camera pinned, 79 to 99 of 329,160 pixels differ by more than 8, but the old build differs from itself by more (about 11,000), so it shows no visible change and no more.
+- **Not run:** a real iPhone, so no frame rate; the full suite. Pictures and a clip: `control/gfx/pursuit-ultra-hd-2026-12-23/`.
+
 ## 2026-12-23, evening: the first time you take each power-up, it says what it does (`claude/power-tips-2026-12-23`)
 - Owner: "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief".
 - Clear Path, Focus Time, Locked In, Nitro, Autopilot and the loop track: the icon, the name and a few words, 3.6 s, where the drive's other small messages go (over the cabin, clear of the road

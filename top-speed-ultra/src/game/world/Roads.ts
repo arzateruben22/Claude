@@ -12,7 +12,7 @@ import { Path, STEP, LANE_W, ORIGIN } from './Path';
 import { Network, Overpass, Sign, Hit, DIR_WORD, ROUTE_LABEL, GANTRY_AHEAD, GANTRY_MIN_S, rank, onTop, GIVE_WAY, LEVEL, CLEAR, CLEAR_TOP, DECK_MIN, SIDE_CLEAR } from './Network';
 import * as P from '../road/props';
 import * as T from '../textures';
-import { surface, WALL_WRAP } from '../road/surfaces';
+import { surface, WALL_WRAP, wornPaint, GLINT } from '../road/surfaces';
 import { fbm2, rng, clamp, smoothstep } from '../util';
 import type { QualityPreset } from '../settings';
 
@@ -100,6 +100,7 @@ export class Roads {
     this.group.add(this.glow);
     // (2026-12-08, Next work 6: the pavement's repeat) every slab, or every patch of asphalt, its own tone, in the shader
     if (rich) for (const k of ['asphalt', 'pcc', 'shoulder', 'wall', 'jersey'] as const) surface(this.m[k] as THREE.MeshStandardMaterial, k);
+    if (rich) wornPaint(this.m.paint as THREE.MeshStandardMaterial);
     else { pavementVariation(this.m.pcc, 'slab', q.ao); pavementVariation(this.m.asphalt, 'patch', q.ao); }
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
@@ -138,6 +139,7 @@ export class Roads {
 
   // rain darkens the asphalt and makes it glossy (it picks up the sky and the lights)
   setWet(w: number) {
+    GLINT.wet = w;
     const a = this.m.asphalt as THREE.MeshStandardMaterial, sh = this.m.shoulder as THREE.MeshStandardMaterial, pc = this.m.pcc as THREE.MeshStandardMaterial;
     // (the max-graphics pass, 2026-12-07: a wet road is darker than a dry one, with its sheen toward the horizon. The
     // old numbers made it lighter: the environment map's share lights the surface as well as mirroring in it, so 2.2
