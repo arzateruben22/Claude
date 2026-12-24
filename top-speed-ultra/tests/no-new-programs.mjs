@@ -165,6 +165,7 @@ const RIBBON = {
   steps: {
     'the first seconds': async () => { const g = window.__game, N = window.NP; for (let i = 0; i < 60 && g.intro; i++) N.frame(window.__at, 100); },
     'the road at Heat 5': [lane, null],
+    'the first-time words of each power-up': async () => { const g = window.__game, N = window.NP; let n = 0; for (const id of ['clear', 'focus', 'grip', 'nitro', 'pilot', 'loop']) { window.__notices.clear(); if (!g.ev.power(id)) throw Error(`no words for ${id}`); for (let i = 0; i < 40 && !document.querySelector('.notice[data-icon]'); i++) await new Promise((f) => setTimeout(f, 50)); if (!document.querySelector('.notice[data-icon]')) throw Error(`${id}: never on the screen`); n++; N.drive(window.__at, 1, { cruise: 60, every: 0.25 }); } window.__notices.clear(); N.log = `${n} shown`; },
     'the ribbon, first sight to landing': [ride, 'cockpit'],
     'a ride with the Autopilot': () => { const g = window.__game, N = window.NP; g.pilotTake(); let on = 0; for (let i = 0; i < 40; i++) { N.drive(window.__at, 0.5, { cruise: 72, every: 0.5 }); if (g.pilot.on) on++; } N.log = `it had the wheel ${on / 2} s of 20`; if (!on) throw Error('it never drove'); },
     'the ribbon again, from behind': [ride, 'chase'],

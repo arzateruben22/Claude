@@ -2384,6 +2384,22 @@ The owner asked where to find what ElevenLabs needs for the trailers ("Where ?")
 ~5:30 PM PT: "Ready". ElevenLabs works for the trailers from now on.
 Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if possible". Aim: about 3,000, existing and synthesized sound first, no new music.
 
+**2026-12-23, ~7:07 PM PT (first-time power-up tips).** "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief"
+- The first time a player picks up each power-up: its icon and a few words saying what it does. Once per power-up, ever; short enough to read at speed; out of the way of the road.
+
+**2026-12-23, ~7:08 PM PT (Ultra in Pursuit).** "And ultra graphics on pursuit need to be smoother and more polished and actually feel like it's mega ultra HD"
+- Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`. Its own chat. The stutter half is already being fixed on `claude/ultra-smooth-2026-12-23`.
+
+- **2026-12-23, about 8:47 PM PT**, with an iPhone picture of v111 (Garage and Driver drawn on top of each other, Garage lit in the bar; `images/menu-overlap-2026-12-23/`): "Fix any overlapping bugs like that and yea also
+  let's give everyone fixed hands excerpt chad will have a diamond watch etc". So: (1) no two menu pages may ever show at once, wherever that can happen; (2) the new hands go to EVERY character, which replaces the
+  earlier "just Chad and Luna" for the hands; the jewellery stays special (Chad's diamond watch, Luna's rings).
+
+- **2026-12-23, about 9 PM PT**, after the third trailer: "Okay now give me a prompt to give to ChatGPT to make these way more goated". Read as the three trailers. The prompt is `briefs/chatgpt-trailers-2026-12-23.md`;
+  its work comes back as a pull request "Trailers v2" from `chatgpt/trailers-v2`, reviewed here before anything is used.
+
+- **2026-12-23, about 9:15 PM PT**: "Okay prioritize the hands for everyone and then give me the prompt". So: everyone's new hands come first (the Halo waits behind them); once they are in the game the owner gets the ChatGPT
+  trailer prompt again, brought up to date (`briefs/chatgpt-trailers-2026-12-23.md`).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

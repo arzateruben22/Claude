@@ -129,12 +129,12 @@ const setAdaptive = async (page, on) => { await game(page, (on) => { const g = w
 const openPerfDetails = async (page) => { const b = page.getByRole('button', { name: 'Performance details' }); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); };
 // the menu's overflow (World Map, Homes, Phone, Driver, Store, Feedback, Profile); its items close it
 // (2026-12-22, the neon menu: More is a tab and its own page; called again it goes back to Race, as the old drop-down closed)
-const openMore = async (page) => { const open = await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count(); await page.locator(`.nx-t [data-tab="${open ? 'race' : 'more'}"]`).click(); await page.waitForSelector('.sheet-body:not(.sheet-ghost *) .mp-more', { state: open ? 'detached' : 'visible' }); };
+const openMore = async (page) => { const open = await page.locator('.sheet-body .mp-more').count(); await page.locator(`.nx-t [data-tab="${open ? 'race' : 'more'}"]`).click(); await page.waitForSelector('.sheet-body .mp-more', { state: open ? 'detached' : 'visible' }); };
 // out of a menu page to Race: the tab bar (2026-12-22: the pages' own Done and Back rows went; every page has the bar under it)
 const leave = async (page) => { await page.locator('.nx-t [data-tab="race"]').click(); };
 // (2026-12-22: the page fading out is a copy of itself, inert: asked right after a tap, that copy of More counted as More
 // being open, and Profile was then waited for on a page that had none)
-const openProfile = async (page) => { if (!(await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count())) await openMore(page); await page.locator('.mp-more').getByRole('button', { name: /^Profile/ }).click(); };
+const openProfile = async (page) => { if (!(await page.locator('.sheet-body .mp-more').count())) await openMore(page); await page.locator('.mp-more').getByRole('button', { name: /^Profile/ }).click(); };
 // the menu's start line (the Midnight Performance menu's .mp-loc button, which opens the Start panel): "Start on <road> <exit>. Change"
 const startLine = async (page) => ((await page.locator('.mp-loc').getAttribute('aria-label')) ?? '').replace(/\s+/g, ' ');
 // the character picker from the menu (its entry is in the More overflow since the Midnight Performance menu), and that
@@ -9689,7 +9689,7 @@ await group('store-live', async () => {
   // the two OC Hypercar cards as they stand: state, the line over the name, the action's words, its buttons
   const cards = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.store-car')].map((c) => [c.dataset.sku, { state: c.dataset.state, run: c.querySelector('.store-car-run').textContent, act: c.querySelector('.store-act').textContent, buttons: [...c.querySelectorAll('button')].map((b) => b.textContent) }])));
   const founderIs = (state) => page.waitForSelector(`.store-car[data-sku="hypercar-founder"][data-state="${state}"]`);
-  const reopen = async () => { await page.locator('.store-panel .nx-back').click(); await page.waitForSelector('.store-panel', { state: 'detached' }); if (!(await page.locator('.sheet-body:not(.sheet-ghost *) .mp-more').count())) await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-cars'); };
+  const reopen = async () => { await page.locator('.store-panel .nx-back').click(); await page.waitForSelector('.store-panel', { state: 'detached' }); if (!(await page.locator('.sheet-body .mp-more').count())) await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click(); await page.waitForSelector('.store-cars'); };
   try {
     await page.goto(SITE);
     await loaded();

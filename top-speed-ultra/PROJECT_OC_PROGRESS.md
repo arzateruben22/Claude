@@ -23,6 +23,44 @@ day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's)
 - Not done: a hidden first draw of the rear view and the sky camera to the screen (a driver may build a pipeline there that no count of programs shows). Tried: it took 6 to 7 s more in an Ultra Pursuit's start here, so it was taken out.
   What an iPhone does at those first draws cannot be measured here. Nor whether its browser finishes the ramp's programs in time: this one has no KHR_parallel_shader_compile to ask.
 - Times were taken on a software renderer: they show which frames are long, not how long on a phone. Not tried on a real iPhone.
+
+## 2026-12-23, 9:16 PM PT: v112 is live (both links, `4ae35db02`)
+- In it: one menu page at a time, always; a test ride no longer uses up the loop track's first-time words. Main `1798089371-659e`, V&V `1798089374-e11b`.
+- Passed on this build: boot, store, nav-hud, modes, menu-pages (393x739, 320x568, 844x390), menu-layers (both), menu-map, wardrobe-menu, transitions, vv-title, loop-button, the three-file check (both). power-tips failed once
+  beside two other suites (a tip was still up when it looked for none) and passed alone. phone 51 of 52: the known "no canvas memory left".
+- Not run again: pursuit, venues, the full suite, a real iPhone.
+
+## 2026-12-23, about 9 PM PT: two menu pages can no longer show at once
+- The owner's iPhone picture (v111): Garage and Driver drawn on top of each other. Cause: every change of page laid a copy of the old page over the new one and faded it out; the copy went away on a timer, which cannot run
+  while the phone is busy. The garage's first opening keeps the page busy for about 2.3 s here (it builds the car).
+- Fix: there is no copy any more. The old page goes the moment the new one is there, and the new one fades in from half lit. `crossFade`, `.sheet-ghost` and its timer are gone from `App.tsx` and `styles.css`.
+- New `tests/menu-pages.mjs`: every page and every tab in it, checked in the same moment as the tap, at 300 ms and once settled: one page, and no text on text; then forty fast taps. On v111 the first version of it
+  failed 14 of its checks; now all pass at 393x739, 320x568 and 844x390.
+- Still there: the garage's first opening is slow (the 2.3 s above, on this machine). It shows one page while it works.
+
+## 2026-12-23, 8:22 PM PT: v111 is live (both links, `3b4813101`)
+- In it: the moving Home street, neon parking lots at both places, Pursuit steering and taking the car back from the Autopilot, first-time power-up words, nothing over the heat box, new Rewards and Start pages,
+  no-guarantee cases, the Vega & Vinnie's messages, an ad after every 5th run (iPhone app only, test ads). Main `1798086116-6788`, V&V `1798086119-17d0`.
+- Run on the build before the words and the heat box fix (`b5b5af770`): boot, venues, store, pursuit, nav-hud, modes, render, cops-robbers; anaheim-neon, lot-neon, home-street, menu-layers (both), crowd-variety, vv-title,
+  traffic-deadlock, venue-memory (both), transitions, pursuit-crazier, ads-fifth-run, cabin-neon, anaheim-frontage, anaheim-people, chad-fans, gems, limits, online-client, max-heat-bench: passed. Step out: Rossini GT and
+  Rovente passed (the GT's 275 ms stall is gone).
+- Run again on the final build: boot, store, pursuit, nav-hud, modes, menu-layers (both), power-tips, vv-title, transitions, the three-file check (both): passed. phone 51 of 52, on the same source.
+- **Failed:** phone "no canvas memory left" (known). OC Hypercar step out, picture change 9.6 at Diamond Boulevard and 9.2 at V&V (limit 9): its silver is darker on foot; live before too. pursuit-loop "a place for it in most runs"
+  71 of 103 (69 %, wants 70; v110 77 of 107); its rare, pay and alloc groups passed. nav-hud's Hypercar destination check timed out once beside two other suites, and passed 3 of 3 run again. loop-button: first a race with
+  the menu's own mark for a full car model (the test leaves that key out now), then a real one: a test ride uses up the loop track's first-time words. Fixed after this release (`Game.testRide` in `App.power`): loop-button and power-tips pass on it.
+  sportsbar-s2a 37 of 50 (its budgets and "needs screenInView" lines; not compared with v110). chat-glass at V&V: one bubble over a nearer face, the same on v110.
+- **Not run:** the full suite, a real iPhone.
+
+## 2026-12-23, evening: the first time you take each power-up, it says what it does (`claude/power-tips-2026-12-23`)
+- Owner: "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief".
+- Clear Path, Focus Time, Locked In, Nitro, Autopilot and the loop track: the icon, the name and a few words, 3.6 s, where the drive's other small messages go (over the cabin, clear of the road
+  and the controls). Once each, ever, on this device; one that a run's end swept away unread comes back the next time. `src/ui/powerTips.ts`, `GameEvents.power`, `Notice.icon`.
+- `tests/power-tips.mjs` (new) at 390x844 and 844x390: passed. All six show their words and icon, stay on the screen, cover no control, and never show twice, nor after a reload. The three held ones are
+  driven through on the road; Nitro, Autopilot and the loop track are set off by the game's own event, not picked up on the road.
+- Also fixed: in Pursuit on a phone the map and its compass ring were drawn over the heat box for a chase's first seconds and whenever the instruments woke (live since the heat box moved, v110). The
+  corner is the heat box's alone now; the same test checks it with the map and with the sky camera, upright and sideways.
+- Not run: a real iPhone.
+
 ## 2026-12-23, 5:08 PM PT: the Autopilot gives the wheel back on a firm push (v111 join, NOT live)
 
 Owner: "fix the steering when going super fast, auto drive or whatever still seems to make it get stuck". What was found: while the Autopilot drives, the stick only picks a lane;
