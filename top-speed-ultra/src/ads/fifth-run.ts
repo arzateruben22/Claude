@@ -30,7 +30,7 @@ export interface Player {
   noAds: boolean;
   /** the store's own rows (src/store/entitlements.ts list()): every one of them comes from a purchase. A car earned by driving,
    *  an owner's or a tester's unlock never writes one */
-  owned: readonly unknown[];
+  owned: readonly { test?: boolean }[];
   /** the gem wallet (src/ultra/wallet.ts), or null while it can't be read: then nobody is shown an ad they may have paid to lose */
   wallet: { purchased: number; history: readonly { id: string; cents: number }[]; refunds: readonly { id: string; status: string }[] } | null;
   /** a real purchase seen on this device before (kept through a sign-out) */
@@ -40,3 +40,17 @@ export interface Player {
 export const hasBought = (p: Player) => p.before || p.owned.length > 0 || (!!p.wallet && (p.wallet.purchased > 0
   || p.wallet.history.some((h) => h.cents > 0 && !p.wallet!.refunds.some((r) => r.id === h.id && r.status === 'reversed'))));
 export const maySee = (p: Player) => p.consented && !p.noAds && !!p.wallet && !hasBought(p);
+
+/** The memory of a real purchase, so signing out does not bring the ads back (live builds only; test purchases are never
+ *  remembered). `note` is called at every change of what the player owns, not only when an ad is due: the player may sign out
+ *  long before that. `saved` is what the device remembered; `save` writes it. Storage off: it holds for this session. */
+export function purchaseMemory(live: boolean, saved: boolean, save: () => void) {
+  let known = live && saved;
+  return {
+    known: () => known,
+    note(p: Player) {
+      if (!live || known || !hasBought({ ...p, before: false, owned: p.owned.filter((o) => !o.test) })) return;
+      known = true; save();
+    },
+  };
+}

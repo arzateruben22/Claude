@@ -6,13 +6,15 @@
 // stays due). No ad ready by then: nothing is shown and nothing is said. The results never wait for an ad.
 import { adHooks } from './hooks';
 import type { AdProvider } from './provider';
-import { isDue, isPlay, isSoon, hasBought, maySee, readCount, READ_MS } from './fifth-run';
+import { isDue, isPlay, isSoon, maySee, purchaseMemory, readCount, READ_MS } from './fifth-run';
 import type { Player } from './fifth-run';
 import { has, list } from '../store/entitlements';
 import { CATALOG, saleState } from '../store/catalog';
 import { ageState } from '../store/account';
 import { CONFIG } from '../store/config';
+import { onStoreChange } from '../store/bus';
 import { adFree, wallet, walletStatus } from '../ultra/wallet';
+import { onUltra } from '../ultra/bridge';
 
 const COUNT_KEY = 'ocu.ads.plays', BOUGHT_KEY = 'ocu.ads.bought';
 /** Google's interstitials go stale an hour after they load; ours are asked for again a little before that */
@@ -27,13 +29,13 @@ export function resultsAd(provider: AdProvider, consented: () => boolean) {
   let count = readCount(read(COUNT_KEY)), readyAt = 0, loading = false, showing = false, last = '';
   let cancel: (() => void) | null = null;
   const save = (n: number) => { count = n; write(COUNT_KEY, String(n)); };
-  const player = (): Player => ({ consented: consented(), noAds: has('no-ads') || adFree(), owned: list(), wallet: walletStatus() ? null : wallet(), before: CONFIG.live && read(BOUGHT_KEY) === '1' });
-  const allowed = () => {
-    const p = player();
-    // (a real purchase is remembered on the device, so signing out does not bring the ads back; test purchases are not)
-    if (CONFIG.live && !p.before && hasBought(p)) write(BOUGHT_KEY, '1');
-    return maySee(p);
-  };
+  const memory = purchaseMemory(CONFIG.live, read(BOUGHT_KEY) === '1', () => write(BOUGHT_KEY, '1'));
+  const player = (): Player => ({ consented: consented(), noAds: has('no-ads') || adFree(), owned: list(), wallet: walletStatus() ? null : wallet(), before: memory.known() });
+  const allowed = () => maySee(player());
+  // a real purchase is remembered as it is seen, whatever the count: at the start, and at every change in the store or the gem wallet
+  const note = () => memory.note(player());
+  const offs = [onStoreChange(note), onUltra(note)];
+  note();
   const ready = () => readyAt > 0 && Date.now() - readyAt < FRESH_MS;
   /** have an ad ready for the next results that may show one */
   const prepare = () => {
@@ -68,6 +70,7 @@ export function resultsAd(provider: AdProvider, consented: () => boolean) {
     cancel?.();
     if (!isPlay(r)) return;
     save(count + 1);
+    note();
     prepare();
     if (!isDue(count) || r.rewarded) { last = r.rewarded ? 'rewarded' : 'not due'; return; }
     const g = adHooks.game, id = g?.resultsUp() ?? 0;
@@ -91,7 +94,7 @@ export function resultsAd(provider: AdProvider, consented: () => boolean) {
   return {
     prepare,
     /** for the tests: the plays since the last ad, whether one is ready, and what the last results came to */
-    state: () => ({ count, ready: ready(), loading, showing, last, allowed: maySee(player()) }),
-    stop: () => { cancel?.(); adHooks.results = null; },
+    state: () => ({ count, ready: ready(), loading, showing, last, allowed: allowed() }),
+    stop: () => { cancel?.(); offs.forEach((f) => f()); adHooks.results = null; },
   };
 }

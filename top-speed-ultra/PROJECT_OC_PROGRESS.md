@@ -4,7 +4,8 @@
 
 The owner's "Yes" (DECISIONS, 2026-12-23 ~3:20 PM PT). Rules and design: `PROJECT_OC_ADS.md` section 1a. Pictures: `control/ui/ads-fifth-run-2026-12-23/`.
 - Test ads only: no ad network is connected and nothing leaves the phone. Cops & Robbers does not count: it ends on a small card over a live Free Drive.
-- Passed: `tests/ads-fifth-run.mjs` 11/11; `tests/app-build.mjs --only=fifth` in three parts (count 8/8, due 7/7, bought 4/4); `--only=ads` 22/22;
+- After the review (2026-12-23 evening): a real purchase is now remembered the moment it is seen, not only when an ad is nearly due (buy, sign out, and the 5th run would have shown one, in a live build). The new consent check also found that an ad was not made ready right after the consent answer, only at the next results; fixed.
+- Passed: `tests/ads-fifth-run.mjs` 27/27; `tests/app-build.mjs --only=fifth` in four parts (count 8/8, due 7/7, consent 3/3, bought 6/6); `--only=ads` 22/22;
   store:check; both typechecks; the web build's script is the same as before the change (`tests/web-build-diff.py`) and carries none of the ad code.
 - Failed first, then passed: "Drive again tapped" (the test's own click landed after the 1.5 s on a busy machine; the tap is now made inside the page).
 - Fixed on the way: the 1.5 s start once the results are drawn, and the ad's "Remove ads" link ignores a tap in its first second.

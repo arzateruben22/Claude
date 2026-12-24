@@ -60,10 +60,11 @@ and never for anyone who has bought something?", the owner said "Yes" (`owner-re
   store's ledger (`entitlements.ts` `list()`, which only purchases write) or any paid product, or paid gems, in the gem wallet
   (`wallet.ts`; a refunded one no longer counts). It is asked again at the moment itself, so a purchase counts at once. Cars earned by driving,
   gems found free, and owner or test unlocks are not purchases. A wallet that can't be read: no ad. In a live build a real purchase is also
-  remembered on the device (`ocu.ads.bought`), so signing out does not bring the ads back.
+  remembered on the device (`ocu.ads.bought`) the moment the store or the wallet shows it, whatever the count, so signing out does
+  not bring the ads back (nor does a later refund on that device). Test purchases are never remembered.
 - **The test ad:** one of our own cars on the game's own street (the menu's pictures), "Test ad", Close with a 5 s count, Escape, focus in
   and back, and a quiet "Remove ads" link to the Founders Package. The game's sound is off while it is up. It gives nothing.
-- **Tests:** `tests/ads-fifth-run.mjs` (the rule, node) and `tests/app-build.mjs --only=fifth` (the app build). Pictures:
+- **Tests:** `tests/ads-fifth-run.mjs` (the rule, and the real `results-ad.ts` as a live build with a pretend account, node) and `tests/app-build.mjs --only=fifth` (the app build). Pictures:
   `control/ui/ads-fifth-run-2026-12-23/`.
 - **Later, with AdMob:** its interstitial brings its own close button; our "Remove ads" link can't be put on it. What it might earn is
   not estimated here.

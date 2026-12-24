@@ -360,7 +360,7 @@ if (want('ads') || want('fifth')) {
     const settled = (page) => page.waitForFunction(() => window.__ads.run().last !== 'waiting', null, { timeout: 30000, polling: 50 });
     const up = (page) => page.locator('.ad-inter').count();
     const results = (page) => page.evaluate(() => { const p = document.querySelector('.panel.result'), o = p.closest('.overlay'); return { html: p.innerHTML, top: [p.scrollTop, o.scrollTop], xp: window.__game.profile.p.xp, credits: window.__game.profile.p.credits, runs: localStorage.getItem('tsu.runs.v1'), bests: localStorage.getItem('tsu.bests.v2') }; });
-    const part = (process.argv.find((a) => a.startsWith('--fifth=')) ?? '').slice(8);   // (--fifth=count|due|bought: one part)
+    const part = (process.argv.find((a) => a.startsWith('--fifth=')) ?? '').slice(8);   // (--fifth=count|due|consent|bought: one part)
     if (!part || part === 'count') {
       const { ctx, page, errors, requests } = await openAds();
       await startRun(page, true);
@@ -482,12 +482,54 @@ if (want('ads') || want('fifth')) {
       await check('no page errors (due, tapped, continued)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });
       await ctx.close();
     }
+    if (!part || part === 'consent') {
+      const { ctx, page, errors } = await openAds({ consent: false, plays: '4' });
+      await check('the consent question not answered, an ad due: none is asked for and none shows; answered, one is made ready', async () => {
+        await page.waitForSelector('.ad-ask', { timeout: 20000 });
+        const s0 = await st(page);
+        // (the question covers the menu, so the run is started from inside the page)
+        await page.evaluate(() => document.querySelector('.mode-cell.pursuit > [role="radio"]').click());
+        await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^Start (run|pursuit)$/.test((b.getAttribute('aria-label') ?? b.textContent).trim())).click());
+        await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
+        await page.evaluate(() => window.__game.skipIntro?.());
+        await end(page); await settled(page); await page.waitForTimeout(1500);
+        const s = await st(page), ad = await up(page), saved = await page.evaluate(() => localStorage.getItem('ocu.ads.consent'));
+        expect(!s0.allowed && !s0.ready && !s0.loading && !ad && !saved && s.count === 5 && !s.allowed && !s.ready && !s.loading, JSON.stringify({ s0, s, ad, saved }));
+        await page.evaluate(() => document.querySelector('.ad-ask .btn.primary').click());
+        await page.waitForFunction(() => window.__ads.run().ready && window.__ads.run().allowed, null, { timeout: 20000 });
+        return `count ${s.count}, "${s.last}"; ready once answered`;
+      });
+      await check('no page errors (consent)', () => { expect(!errors.length, errors.slice(0, 2).join(' | ')); });
+      await ctx.close();
+    }
     if (!part || part === 'bought') {
       const { ctx, page, errors } = await openAds({ storeKit: true, plays: '4' });
       await page.waitForFunction(() => window.__ads.run()?.ready, null, { timeout: 20000 });
       // what the Apple ID owns, as StoreKit reports it, read again as the app comes to the front
       const owns = async (id) => { await page.evaluate((id) => { sessionStorage.setItem('fake.owned', JSON.stringify([{ productId: 'com.topspeedoc.ultra.' + id, transactionId: '1', purchaseDate: new Date().toISOString() }])); document.dispatchEvent(new Event('visibilitychange')); }, id); };
+      // the gem wallet as a test purchase leaves it, written by the game's own ledger rules and read again as from another tab (this
+      // build's checkout is closed without the cloud account, so it can't be bought by hand here)
+      const { fresh, transact, PRODUCTS, SEASON_START } = await import('../src/ultra/rules.ts');
+      const gems = async (product) => {
+        const now = SEASON_START + 3600e3, s = fresh(now);   // (a day the pass is on sale)
+        const l = product ? transact(s, { type: 'payment', product, id: 'test-' + product, revision: s.revision }, { now, age: 18, country: 'US', wardrobe: true, garage: true, signedIn: true, sandbox: true }) : s;
+        await page.evaluate((v) => { localStorage.setItem('oc.ultra.sandbox.v1', v); dispatchEvent(new StorageEvent('storage', { key: 'oc.ultra.sandbox.v1' })); }, JSON.stringify(l));
+        await page.waitForFunction((ok) => window.__ads.run().allowed === ok, !product, { timeout: 15000 });
+      };
+      await check('every gem product (packs, starter pack, pass, Club) bought in this session ends the ads at once', async () => {
+        for (const p of PRODUCTS) { await gems(p.id); await gems(null); }
+        return PRODUCTS.map((p) => p.id).join(', ');
+      });
       await startRun(page, true);
+      await check('a gem pack bought during the run, with an ad due and ready: none on its results', async () => {
+        const s0 = await st(page);
+        await gems('gem_pack_100');
+        await end(page); await settled(page); await page.waitForTimeout(800);
+        const s = await st(page);
+        expect(s0.allowed && s0.ready && !await up(page) && s.last === 'not for this player' && s.ready && s.count === 5, JSON.stringify({ s0, s }));
+        return `"${s.last}"`;
+      });
+      await again(page, 'pursuit'); await gems(null);
       await check('someone who buys anything (Ultra graphics here, bought in this very session) sees none, though one is due and ready', async () => {
         const s0 = await st(page);
         await owns('ultra_graphics');
@@ -495,7 +537,7 @@ if (want('ads') || want('fifth')) {
         const noAds = await page.evaluate(() => window.__ads.noAds());
         await end(page); await settled(page); await page.waitForTimeout(800);
         const s = await st(page);
-        expect(s0.allowed && s0.ready && !noAds && !await up(page) && s.last === 'not for this player' && s.count === 5, JSON.stringify({ s0, s, noAds }));
+        expect(s0.allowed && s0.ready && !noAds && !await up(page) && s.last === 'not for this player' && s.count === 6, JSON.stringify({ s0, s, noAds }));
         return `"${s.last}"`;
       });
       await again(page, 'pursuit');

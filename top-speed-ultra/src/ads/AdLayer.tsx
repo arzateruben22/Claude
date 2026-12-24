@@ -126,7 +126,7 @@ export default function AdLayer() {
     const t = await provider.requestTracking();
     const c: Saved = { tracking: t, personalized: t === 'authorized' && ump.canPersonalize, umpRequired: ump.required, at: new Date().toISOString() };
     try { localStorage.setItem(CONSENT_KEY, JSON.stringify(c)); } catch { /* asked again next time */ }
-    setConsent(c);
+    setConsent(c); live.current.consent = c;   // (at once: the next line may be over before React draws again)
     await provider.init(c);
     fifth.current?.prepare();
   }
