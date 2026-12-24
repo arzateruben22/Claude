@@ -1,5 +1,15 @@
 # Project OC: progress log
 
+## 2026-12-24, 3:36 AM PT: v114 is live (both links), built from 002e04d31
+- **In it:** the stutter fix (no new programs while driving, 39 drives), your character lit at night at Diamond Boulevard, the Settings line about the corner window in Pursuit.
+- **Live:** main `1798112199-a58d`, V&V `1798112202-e30a`; game.js and parts.js have the built files' sums.
+- **Pass:** regression pursuit, store, boot, venues, nav-hud, modes, phone, interchanges, cast-venues, cast, render; pursuit-crazier, pursuit-ultra, anaheim-neon, menu-pages 393x739, venue-memory both, power-tips, vv-title, transitions,
+  loop-button, both three-file checks.
+- **Failed, then passed:** traffic-deadlock's freeway check (1 of 3 runs). **Comes and goes:** cops-robbers AGAIN failed 2 of 3 (the car is moved 2.51 m at the restart, the test allows 2; seen before on earlier builds).
+  **Fails:** ground-show, Heat 4 on Retro Low, 5,017 of 5,000 triangles.
+- **Not known:** what 71 more kept programs on Ultra cost on a real iPhone (GPU process here 417 to 477 MB in Free Drive; textures and buffers unchanged). If Ultra closes itself there, look at `townAhead` in Game.ts first.
+- Next, joined but not live: the licence plate fix. Then Luna and Chad's hands, then everyone's.
+
 ## 2026-12-24, early morning PT: the four old Ultra tests pass again, and a licence plate bug they hid (not live yet)
 - **Bug, in v113 and before:** every car's door frame has a part named `plate` (car-doors.ts). Changing the plate tag on a car that already had its doors put the plate's picture on the door frame and left the back alone. `fitPlate`
   (`src/ultra/finish.ts`) now takes only the car's own plate. `ultra-finish` was failing on this ("rossini-gt restore").
