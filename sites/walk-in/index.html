@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Basalt, barbers in Long Beach (demo)</title>
+<meta name="theme-color" content="#0f0d0b">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="description" content="Walk in from the street to an open chair, and book it. A sample four-barber shop with made-up facts.">
+<link rel="preload" href="img/street-tall.webp" as="image" media="(max-aspect-ratio:1/1)">
+<link rel="preload" href="img/street-wide.webp" as="image" media="(min-aspect-ratio:1001/1000)">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");</script>
+<script defer src="shop.js"></script>
+<script defer src="../core/engine.js"></script>
+<script defer src="../core/core.js"></script>
+<script defer src="../core/parts.js"></script>
+<script defer src="walk.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body data-page="index">
+<a class="skip" href="#prices">Skip to prices</a>
+<header class="top">
+  <p class="demo">Demo site: sample prices, hours and barbers</p>
+  <nav aria-label="Main"><a href="#prices">Prices</a> <a href="#hours">Hours</a> <a href="account.html">Your visits</a> <a class="book" href="#prices" data-any>Book</a></nav>
+</header>
+<p id="notice" role="status" hidden></p>
+<div id="shop">
+  <section class="walk" id="walk" aria-labelledby="name">
+    <div class="stage">
+      <h1 class="vh" id="name">Basalt, barbers in Long Beach</h1>
+      <div class="room" aria-hidden="true">
+        <picture class="street"><source media="(max-aspect-ratio:1/1)" srcset="img/street-tall.webp" width="720" height="1280"><img src="img/street-wide.webp" width="1280" height="720" alt=""></picture>
+        <picture class="chair"><source media="(max-aspect-ratio:1/1)" srcset="img/chair-tall.webp" width="720" height="1280"><img src="img/chair-wide.webp" width="1280" height="720" alt="" loading="lazy"></picture>
+        <video muted playsinline disablepictureinpicture tabindex="-1"></video>
+      </div>
+      <p class="say say--in"><span>Walk in</span></p>
+      <p class="say say--sit" aria-hidden="true"><span>Sit down</span></p>
+      <div class="chairfor">
+        <p><span class="small" data-soon-top>Four barbers in Long Beach</span> <strong data-soon>Haircuts from $45</strong></p>
+        <a class="take" href="#prices" data-take>See prices</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="prices" id="prices" aria-labelledby="prices-title">
+    <h2 class="vh" id="prices-title">Prices</h2>
+    <ul class="wall">
+      <li style="--em:5.97"><button type="button" data-book="haircut"><span class="name">Haircut</span> <span class="mins">45 min</span> <span class="cost" data-price="haircut">$45</span></button></li>
+      <li style="--em:6.94"><button type="button" data-book="skin-fade"><span class="name">Skin fade</span> <span class="mins">45 min</span> <span class="cost" data-price="skin-fade">$50</span></button></li>
+      <li style="--em:8.81"><button type="button" data-book="scissor-cut"><span class="name">Scissor cut</span> <span class="mins">60 min</span> <span class="cost" data-price="scissor-cut">$55</span></button></li>
+      <li style="--em:8.54"><button type="button" data-book="cut-beard"><span class="name">Cut + beard</span> <span class="mins">75 min</span> <span class="cost" data-price="cut-beard">$70</span></button></li>
+      <li style="--em:4.52"><button type="button" data-book="beard"><span class="name">Beard</span> <span class="mins">30 min</span> <span class="cost" data-price="beard">$30</span></button></li>
+      <li style="--em:4.55"><button type="button" data-book="shave"><span class="name">Shave</span> <span class="mins">45 min</span> <span class="cost" data-price="shave">$45</span></button></li>
+      <li style="--em:3.12"><button type="button" data-book="kids"><span class="name">Kids</span> <span class="mins">30 min</span> <span class="cost" data-price="kids">$35</span></button></li>
+    </ul>
+    <p class="extras">Add a hot towel for $8, a beard lineup for $15 or a wash for $10. Book with $15 down, taken off the price.</p>
+    <noscript><p class="extras">Booking on this page needs JavaScript. Without it, call the shop: (562) 555-0139.</p></noscript>
+  </section>
+
+  <figure class="wide"><img src="img/counter.webp" srcset="img/counter-800.webp 800w, img/counter.webp 1600w" sizes="100vw" width="1600" height="900" loading="lazy" alt="Bottles on the black counter along the mirrors"></figure>
+
+  <section class="crew" aria-labelledby="crew-title">
+    <h2 id="crew-title">Ask for someone</h2>
+    <ul>
+      <li><button type="button" data-crew="teo"><b>Teo</b> <span data-next="teo"></span></button></li>
+      <li><button type="button" data-crew="ines"><b>Inés</b> <span data-next="ines"></span></button></li>
+      <li><button type="button" data-crew="cole"><b>Cole</b> <span data-next="cole"></span></button></li>
+      <li><button type="button" data-crew="andre"><b>Andre</b> <span data-next="andre"></span></button></li>
+    </ul>
+  </section>
+
+  <section class="hours" id="hours" aria-labelledby="hours-title">
+    <h2 id="hours-title">Hours</h2>
+    <div>
+      <p data-open></p>
+      <dl>
+        <div data-day="2"><dt>Tuesday</dt><dd>9 AM to 7 PM</dd></div>
+        <div data-day="3"><dt>Wednesday</dt><dd>9 AM to 7 PM</dd></div>
+        <div data-day="4"><dt>Thursday</dt><dd>9 AM to 8 PM</dd></div>
+        <div data-day="5"><dt>Friday</dt><dd>9 AM to 8 PM</dd></div>
+        <div data-day="6"><dt>Saturday</dt><dd>9 AM to 6 PM</dd></div>
+        <div data-day="0"><dt>Sunday</dt><dd>10 AM to 4 PM</dd></div>
+        <div data-day="1"><dt>Monday</dt><dd>Closed</dd></div>
+      </dl>
+    </div>
+    <div class="where">
+      <p>Long Beach, California (sample shop, no street address)</p>
+      <p>Street parking is free after 6.</p>
+      <p>(562) 555-0139</p>
+    </div>
+  </section>
+</div>
+
+<div id="step" hidden>
+  <button type="button" id="back">Back to the shop</button>
+  <div class="paper">
+    <p class="paper__name">Basalt</p>
+    <div id="lines"></div>
+    <div id="place"></div>
+  </div>
+</div>
+<footer class="foot">
+  <p>Basalt is a made-up shop. Its prices, hours, barbers and phone number are samples. The shop you walk through is a 3D model, not a photo.</p>
+  <p><a href="account.html">Your visits</a> <a href="owner.html">Owner</a></p>
+</footer>
+</body>
+</html>

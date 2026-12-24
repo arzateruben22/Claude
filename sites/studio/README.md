@@ -7,7 +7,7 @@ studio adds no color of its own. Its one thin line of light and its one button t
 |---|---|
 | `work.js` | Every word and number about the studio and the sites. Both pages, the build and the camera read it. |
 | `links.js` | How an address of the viewer is read and made, and where each page of a site is. |
-| `index.html` `home.js` | The home page: the wall, one visit seen from both sides with the sentence about what every site does, the form. |
+| `index.html` `home.js` | The home page: a shelf for each trade under a bar that stays on the screen, one visit seen from both sides with the sentence about what every site does, the form. |
 | `viewer.html` `viewer.js` `viewer.css` | The live viewer. |
 | `studio.css` `fonts/` `icon.svg` `icon-180.png` | The look. Mona Sans, and Sorts Mill Goudy for the one italic word. |
 | `shots/` | Pictures, all taken by `tools/shoot.mjs`. Only Linen's were made by hand. |
@@ -70,7 +70,7 @@ bash sites/studio/build.sh
 ```
 
 Every picture is taken at the hour in that site's `at`, the same hour the live page opens at, so the page can fade in
-over its picture. Then look at them. `strip`, `mid`, `slice` and `band` in `work.js` say where a closed site is cut:
+over its picture. Then look at them. `strip` and `slice` in `work.js` say where the small pictures of the viewer are cut:
 through its largest lettering or its one odd object. No picture may show a rating or a sale.
 
 The second section is one visit, booked on Layover's website and seen on its owner's side a moment later. `shoot.mjs both`
@@ -82,10 +82,10 @@ then. `behind-5` is the fifth phrase.
 ## Add a new site
 
 1. Build it in its own folder under `sites/`, and add a line for it to the list in `build.sh`.
-2. Add it to `styles` in `work.js`. The wall takes the sites of a trade in that order, five at most.
+2. Add it to `styles` in `work.js`. A shelf shows the sites of its trade in that order, four beside each other on a computer.
    `pages` holds only pages that exist. `try` is one thing anybody can do on the first screen, 34 characters at most,
    and has to be true at the hour in `at`: open the page and do it.
-3. Take its pictures, look at the four cuts, build.
+3. Take its pictures, look at them, build.
 
 `off: true` takes a site off both pages, out of the count and out of the links.
 

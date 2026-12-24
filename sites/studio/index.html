@@ -14,26 +14,17 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/goudy-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="studio.css">
 </head>
 <body class="home">
-<header class="top">
+<header class="top" id="top">
   <a class="who" href="#top"><!--[name]--><!--[/name]--></a>
-  <a class="word" href="#start">Start a site</a>
+  <span class="ways"><a class="word" href="#behind">How it works</a> <a class="word" href="#start">Start a site</a></span>
 </header>
 <main>
-  <section class="first" id="top">
-    <svg class="light" aria-hidden="true"><path class="glow" pathLength="1"/><path pathLength="1"/></svg>
-    <h1><small>Pick a working website for</small> <!--[trades]--><!--[/trades]--></h1>
-    <div class="wall">
-<!--[wall]--><!--[/wall]-->
-    </div>
-    <div class="now">
-      <div><p class="asks"><!--[asks]--><!--[/asks]--></p><p class="note"><!--[note]--><!--[/note]--></p></div>
-      <!--[openit]--><!--[/openit]-->
-    </div>
-  </section>
+  <h1><!--[headline]--><!--[/headline]--></h1>
+  <nav class="trades" aria-label="Trades"><!--[trades]--><!--[/trades]--></nav>
+<!--[shelves]--><!--[/shelves]-->
 
   <section class="both" id="behind">
     <svg class="light" aria-hidden="true"><path class="glow" pathLength="1"/><path pathLength="1"/></svg>
@@ -49,13 +40,11 @@
   </section>
 
   <section class="start" id="start">
-    <svg class="light" aria-hidden="true"><path class="glow" pathLength="1"/><path pathLength="1"/></svg>
-    <h2>Start with this one</h2>
+    <h2>Start a site</h2>
     <div class="scripted" hidden>
-      <div class="band"></div>
       <form novalidate>
-        <div class="from"><span class="chosen"></span><a class="word" href="#top">Change</a></div>
-        <label class="first-field">My shop is called<input name="shop" autocomplete="organization" enterkeyhint="next" aria-describedby="shop-wrong"><small class="wrong" id="shop-wrong" role="alert"></small></label>
+        <label>I’d like one like<select name="like"></select></label>
+        <label>My shop is called<input name="shop" autocomplete="organization" enterkeyhint="next" aria-describedby="shop-wrong"><small class="wrong" id="shop-wrong" role="alert"></small></label>
         <label>Reach me at<input name="reach" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" aria-describedby="reach-help reach-wrong"><small id="reach-help">A phone number or an email</small><small class="wrong" id="reach-wrong" role="alert"></small></label>
         <label>You should know<textarea name="note" rows="1" aria-describedby="note-help"></textarea><small id="note-help">Only if there is something</small></label>
         <div class="send"><button class="go" type="submit">Write the message</button></div>
@@ -68,11 +57,6 @@
     </div>
     <p class="plain write"><!--[write]--><!--[/write]--></p>
     <p class="how">Send us your prices, your hours and your photos. Try it on your own phone before anyone else sees it. Card payments go to your own Stripe account. They never pass through us. It goes public when you say so.</p>
-  </section>
-
-  <section class="plain every">
-    <h2>What do people ask you all day?</h2>
-<!--[every]--><!--[/every]-->
   </section>
 </main>
 <footer class="end">

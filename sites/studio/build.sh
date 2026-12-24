@@ -41,6 +41,7 @@ while read -r from to; do
   copy "$sites/$from" "$out/work/$to"
 done <<'LIST'
 timetable         timetable
+walk-in           walk-in
 upscale-site      upscale-site
 upscale/house-menu upscale-templates/house-menu
 upscale/studio     upscale-templates/studio

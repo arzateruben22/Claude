@@ -36,11 +36,21 @@ window.STUDIO = {
      at: the hour of the shop's day its demo opens at (?demoTime). Pick one when the shop is open and half full.
      try is the line under the name while the site is open, both the line when its two sides stand next to each other.
      pages: which, where, the line to try on it, and for the shop's side the screen it opens on when that is not its first.
-     Order here is the order on the wall.
-     strip, mid, slice, band: where the 390, 768, 1024 and 1024 wide pictures are cut, in pixels from the top, top, left and top.
-     Pictures: shots/<id>-390.webp, -768, -1024, -1440, -strip and -slice, all taken by tools/shoot.mjs.
+     Order here is the order on the shelf.
+     strip and slice: where the small pictures of the viewer's lists are cut out of the 390 and the 1024 wide one, in pixels from the top and
+     from the left. mid and band are not used any more.
+     Pictures: shots/<id>-390.webp, -768, -1440, -strip and -slice, all taken by tools/shoot.mjs.
      Linen's were made by hand: there is no copy of it here to photograph. */
   styles: [
+    { id: "walk-in", style: "Walk In", trade: "barbers", client: "Basalt", short: "Basalt", status: "sample",
+      note: "Walk In, sample shop", asks: "Is there a chair open?", at: "11:20",
+      leads: "Scroll and you walk in off the street, past the chairs, up to the one that is free.",
+      try: "Scroll to walk in",
+      built: ["Ends at the next open chair", "Books on a receipt that adds itself up", "Hot towel, lineup or wash on top", "$15 down, taken off the price"],
+      palette: ["#0F0D0B", "#ECE7DC", "#8A8378", "#B5261C"], type: ["Archivo"],
+      light: "#ECE7DC", ground: "#2B2723", strip: 330, mid: 380, slice: 420, band: 200,
+      pages: [["site", "work/walk-in/index.html"], ["client", "work/walk-in/account.html", "Open a sample client’s page"], ["owner", "work/walk-in/owner.html", "Check out the one in the chair"]] },
+
     { id: "cut-index", style: "Haircut Chart", trade: "barbers", client: "UPSCALE Members Barber Suite", short: "UPSCALE", status: "client",
       note: "Haircut Chart, made for UPSCALE", asks: "What should I ask for?", at: "11:20",
       leads: "The shop’s own cuts, numbered like the chart on the wall. Pick one and it says what to ask for.",

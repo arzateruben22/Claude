@@ -33,7 +33,7 @@ for (const style of links.styles) {
 if (STUDIO.email && !STUDIO.email.includes("@")) problems.push(`email in work.js is not an address: ${STUDIO.email}`);
 
 const wanted = new Set(["both.json", "both-site-390.webp", "both-owner-390.webp", "both-owner-834.webp"]);
-for (const style of links.styles) for (const size of ["390", "768", "1024", "1440", "strip", "slice"]) wanted.add(`${style.id}-${size}.webp`);
+for (const style of links.styles) for (const size of ["390", "768", "1440", "strip", "slice"]) wanted.add(`${style.id}-${size}.webp`);
 if (withPictures) for (const file of wanted) if (!has("shots/" + file)) problems.push(`no picture: shots/${file} (run tools/shoot.mjs)`);
 for (const file of fs.readdirSync(path.join(out, "shots"))) {
   if (!wanted.has(file) && !/^behind-\d+-(390|834)\.webp$/.test(file)) fs.rmSync(path.join(out, "shots", file));
@@ -60,26 +60,40 @@ const sentence = STUDIO.behind.map((piece) => {
   return `<a href="${esc(links.open(style, "owner", piece.screen))}" data-n="${n}" data-id="${style.id}" data-screen="${esc(piece.screen)}"${isFirst ? ' aria-current="true"' : ""}>${esc(piece.say)}</a>`;
 }).join("");
 
-const wall = links.of(links.trades[0].id).map((s, i) => {
-  const href = s.pages.length ? links.open(s, "site") : "#start";
-  return `<a class="pane${i ? "" : " is-open"}" style="--i:${i};--past:${i ? 1 : 0};--strip:${s.strip};--mid:${s.mid};--slice:${s.slice};--ground:${s.ground}" href="${esc(href)}" aria-label="${esc(s.style + ": " + s.asks)}">` +
-    `<span class="shot"><picture><source media="(min-width:64rem)" srcset="shots/${s.id}-1024.webp"><source media="(min-width:37.5rem)" srcset="shots/${s.id}-768.webp">` +
-    `<img src="shots/${s.id}-390.webp" width="390" height="844" alt=""></picture></span><span class="foot"><span class="style">${esc(s.style)}</span><span class="open"><span><span class="asks">${esc(s.asks)}</span><span class="note">${esc(s.note)}</span></span></span></span></a>`;
-}).join("\n");
+const upper = (text) => text[0].toUpperCase() + text.slice(1);
+const WHOSE = { client: "Real shop", study: "Real shop", sample: "Sample shop", preview: "Real shop, waiting for its OK", request: "On request" };
+/* data-open is what the viewer calls the page: home.js turns the plain link into that one. */
+const way = (s, kind, words) => `<a href="${esc(links.open(s, kind))}" data-open="${esc(links.name(s.id, kind))}">${words}</a>`;
+let isAhead = true;
+const shelves = links.trades.map((t) => `  <section class="shelf" id="${t.id}" aria-labelledby="${t.id}-title">
+    <h2 id="${t.id}-title">${esc(upper(t.word))}</h2>
+    <ul>
+` + links.of(t.id).map((s) => {
+  const lazy = isAhead ? "" : ' loading="lazy"';
+  const picture = `<picture><source media="(min-width:64rem)" srcset="shots/${s.id}-1440.webp" width="1440" height="900"><img src="shots/${s.id}-390.webp" width="390" height="844" alt=""${lazy}></picture>`;
+  const sides = [["client", "Client’s page"], ["owner", "Shop’s side"]].filter(([kind]) => links.pageOf(s, kind)).map(([kind, words]) => way(s, kind, `${words}<span class="aloud"> of ${esc(s.short)}</span>`)).join(" ");
+  return `      <li class="tile" id="${s.id}" style="--light:${s.light};--ground:${s.ground}">
+        <h3>${s.pages.length ? way(s, "site", esc(s.short)) : `<a href="#start">${esc(s.short)}</a>`}</h3>
+        <span class="face">${picture}</span>
+        <p class="asks">${esc(s.asks)}</p>
+        <p class="whose">${WHOSE[s.status]}</p>
+        <p class="sides">${sides}</p>
+      </li>`;
+}).join("\n") + `
+    </ul>
+  </section>`).map((html) => { isAhead = false; return html; }).join("\n");
 
 const every = links.trades.map((t) => `<h3 id="${t.id}">${esc(t.word[0].toUpperCase() + t.word.slice(1))}</h3>\n<ul>\n` + links.of(t.id).map((s) =>
   `<li>${s.pages.length ? `<a href="${esc(links.open(s, "site"))}">${esc(s.asks)}</a>` : esc(s.asks)} <span>${esc(s.note)}</span></li>`).join("\n") + "\n</ul>").join("\n");
 
-const open = links.of(links.trades[0].id).find((s) => s.pages.length);
 const named = links.trades.map((t) => t.word).join(", ").replace(/, ([^,]+)$/, " and $1");
 const isBoth = !!links.find(STUDIO.behind.find((piece) => piece.id).id);
 const fills = {
   name: esc(STUDIO.name),
-  wall, sentence, every,
-  trades: links.trades.map((t, i) => `<span><a href="#${t.id}"${i ? "" : ' aria-current="true"'}>${esc(t.word)}</a>${i < links.trades.length - 1 ? "," : ""}</span>`).join(" "),
+  shelves, sentence, every,
+  headline: `${upper(links.count())} working websites for ${esc(named)}`,
+  trades: links.trades.map((t) => `<a href="#${t.id}">${esc(upper(t.word))} <span>${links.of(t.id).length}</span></a>`).join(" "),
   count: links.count(),
-  asks: esc(open.asks), note: esc(open.note),
-  openit: `<a class="go" href="${esc(links.open(open, "site"))}">Open it</a>`,
   took: both.time ? `Marcus took the ${esc(both.time)}, and there he is in the shop’s day.` : "",
   write: STUDIO.email ? `Write to us with your shop’s name: <a href="mailto:${esc(STUDIO.email)}">${esc(STUDIO.email)}</a>` : "Write to us with your shop’s name."
 };

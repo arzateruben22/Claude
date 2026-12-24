@@ -116,7 +116,7 @@ for (const [width, height, scale] of SIZES) {
       if (width === 390) cuts.push([0, Math.max(0, site.strip - 12) * scale, 390 * scale, 96 * scale]);
       if (width === 1024) cuts.push([site.slice * scale, 0, 120 * scale, 720 * scale]);
       const [whole, part] = await crop(png, cuts);
-      save(`${site.id}-${width}`, whole);
+      if (width !== 1024) save(`${site.id}-${width}`, whole); // of the 1024 wide one only the slice is used
       if (part) save(`${site.id}-${width === 390 ? "strip" : "slice"}`, part);
       console.log(`${site.id} ${width}`);
     } catch (err) {
