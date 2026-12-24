@@ -4,7 +4,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
-  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf } from './src/onfoot/blocky/wheel-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
+  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf } from './src/onfoot/blocky/wheel-hands'; export { castBones, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
   export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
@@ -66,10 +66,17 @@ test('gloves: one colour, no opening where a nail would be', () => {
     assert.ok(open === 0, `${who}: ${open} open edges by a nail`); A.dispose();
   }
 });
-test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (81bd056cd)', () => {
+test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones)', () => {
   const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const b = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
     A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
-  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['2a26e1be6851cd7d', '6b19ca29314a1dfa', '32b7859bf16db594', '8d70c12c9643c612']);
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['8c802a5796caaf24', 'ce1fe96edc3bdd94', 'e531be5dfdc54475', 'f13c029124167e80']);
+});
+test('the hollow beside the thumb stays shallow on everybody: the skin in it lightly shaded, no pit', () => {
+  for (const id of M.CAST_HANDS) for (const rim of RIMS) {
+    const G = M.heldHand(id, rim), R = M.rimSeen(id, rim), b = M.castBones(id, rim, true), T = b.digits[4].joints, a = [0, 1, 2].map((i) => (T[0][i] + b.base[0][i]) / 2), c = [0, 1, 2].map((i) => (T[1][i] + b.mcp[0][i]) / 2), d = c.map((x, i) => x - a[i]), dd = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, L = [];
+    for (let v = 0; v < G.skin; v++) { const p = [0, 1, 2].map((i) => G.pos[v * 3 + i] - a[i]), t = Math.min(1, Math.max(0, (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / dd)); if (Math.hypot(...p.map((x, i) => x - d[i] * t)) < Math.sqrt(dd) * 0.42 && G.nrm[v * 3 + 1] > 0.5 && R(G.pos[v * 3], G.pos[v * 3 + 1], G.pos[v * 3 + 2]) > 6 /* (close to the leather the skin is in its shade) */) L.push(G.look[v * 6]); }
+    L.sort((x, y) => x - y); assert.ok(L.length > 5 && L[Math.floor(L.length * 0.1)] > 0.85, `${id} ${rim}: ${L.length} points, the darker ones at ${L[Math.floor(L.length * 0.1)]}`);
+  }
 });
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
   const kb = JSON.stringify(M.WHEEL_CAST).length / 1024, chad = arms(lookOf('chad')).stats; assert.ok(kb < 120, `${kb} KB`); console.log(`  the table of nine people's hands ${kb.toFixed(0)} KB; Chad's arms ${chad.tris} triangles`);
