@@ -405,8 +405,8 @@ function liquidGlass(m: THREE.MeshPhysicalMaterial) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLgP;\nuniform float uNeon;' + LIQUID_PARS).replace('#include <opaque_fragment>', `
           // the bubble's own tint (the owner's picture: dark glass in one arc): blue black, lightest at the doors, where you see
           // the seats, deepening over the roof, down the tail and a little down the windscreen. Not the panes at the nose and the tail, under it
-          { float lgB = step( 0.8, vLgP.y ), lgT = max( smoothstep( 1.0, 1.3, vLgP.y ), max( smoothstep( 0.45, 1.35, vLgP.z ), 0.42 * smoothstep( 0.35, 0.95, - vLgP.z ) ) );
-            diffuseColor.a = mix( diffuseColor.a, mix( 0.60, 0.92, lgT ), lgB );
+          { float lgB = step( 0.8, vLgP.y ), lgT = max( smoothstep( 1.0, 1.3, vLgP.y ), max( smoothstep( 0.45, 1.35, vLgP.z ), 0.62 * smoothstep( 0.30, 0.80, - vLgP.z ) ) );
+            diffuseColor.a = mix( diffuseColor.a, mix( 0.64, 0.93, lgT ), lgB );
             outgoingLight += lgB * vec3( 0.0022, 0.0040, 0.0105 ) * ( 0.35 + uLqDay ); }
           { float lgK = max( uNeon, uLiquid * 0.75 );
           if ( lgK + uLqDay > 0.001 ) {
@@ -525,9 +525,9 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           }` : '') + (o.inlay ? `
           if ( abs( vOP.x ) > 0.6 && vOP.z > uInlayZ.x && vOP.z < uInlayZ.w ) {
             float inW = uInlayC.w * smoothstep( uInlayZ.x, uInlayZ.y, vOP.z ) * ( 1.0 - smoothstep( uInlayZ.z, uInlayZ.w, vOP.z ) );
-            float inD = abs( vOP.y - inlayY( vOP.z ) ), inH = max( inW, 0.78 * pixW );
+            float inD = abs( vOP.y - inlayY( vOP.z ) ), inH = max( inW, 1.05 * pixW );
             inlayK = ( 1.0 - smoothstep( inH - 0.5 * pixW, inH + 0.5 * pixW, inD ) ) * mix( 1.0, pow( inW / inH, 0.3 ), step( inW, inH ) ) * smoothstep( 0.0, 0.0012, inW );
-            inlayB = exp( - pow( inD / max( 0.026, 2.2 * pixW ), 2.0 ) ) * smoothstep( 0.0, 0.0012, inW );
+            inlayB = exp( - pow( inD / max( 0.022, 3.0 * pixW ), 2.0 ) ) * smoothstep( 0.0, 0.0012, inW );
             // (close by, the fine dark seat it lies in)
             float inS = smoothstep( inW * 0.95, inW * 1.05, inD ) * ( 1.0 - smoothstep( inW * 1.35, inW * 1.6, inD ) ) * ( 1.0 - smoothstep( inW * 0.25, inW * 0.7, pixW ) );
             diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.75 * inS ), uInlayC.rgb, inlayK );
@@ -718,8 +718,9 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           }${o.inlay ? `
           // (whatever the silver mirrors here, the metal line mirrors in its own colour; at night a little of it is its own light)
           // (the street's reflections run quieter beside it, and it keeps its own warm colour over them)
-          float inDk = max( uNeon, uLiquid ); outgoingLight *= 1.0 - 0.42 * inlayB * max( uLqDay, inDk );
-          outgoingLight = mix( outgoingLight, outgoingLight * uInlayC.rgb * 0.7 + uInlayC.rgb * ( 0.05 + 0.36 * uLqDay + 0.34 * inDk ), inlayK );` : ''}
+          float inDk = max( uNeon, uLiquid ); outgoingLight *= 1.0 - 0.58 * inlayB * max( uLqDay, inDk );
+          vec3 inC = pow( uInlayC.rgb, vec3( 1.0, 1.32, 1.36 ) );   // (deeper than the metal's own colour: beside silver a pale gold reads as silver)
+          outgoingLight = mix( outgoingLight, outgoingLight * inC * 0.55 + inC * ( 0.05 + 0.46 * uLqDay + 0.42 * inDk ), inlayK );` : ''}
           #include <opaque_fragment>`);
     });
     return withAO(m, 0.2);
