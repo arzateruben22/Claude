@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## 2026-12-23, about 11:25 PM PT: you are lit at night at Diamond Boulevard (not live yet)
+- Seen in the new hands' pictures: every character by the parked car there was a black shape at night. That venue's lamps and neon are baked into its own materials, and your body, unlike the crowd's and unlike at Vega & Vinnie's, never took
+  a fill. Now it does (`fillAvatar` in `src/onfoot/main.ts`, `withFill` with its own rim): the yard's lamps as on what you hold; out of doors a little of the street; in the lot more, near white, with the neon's cyan round
+  the edge. Nothing by day, indoors in The Schefller, or from a new lamp: no light, texture or pass was added.
+- Pictures: `control/onfoot/lot57-light-2026-12-23/before-after.jpg` (Retro and Ultra). venue-memory lot57 passes. Your own car's paint there is still very dark on Ultra: not touched.
+
 ## 2026-12-23, 10:25 PM PT: v113 is live (both links, `b966e57d5`): Pursuit in HD on Ultra
 - In it: the detailed police and nearest cars, trucks' lettering, wet and night reflections, tyre marks, crisper edges (`claude/pursuit-ultra-hd-2026-12-23`, f83a0aea0). Main `1798093519-3f2e`, V&V `1798093521-8c24`.
 - Passed on this build: boot, venues, store, pursuit, nav-hud, modes, render; pursuit-crazier, pursuit-ultra, anaheim-neon, menu-pages, venue-memory (both), vv-title, loop-button, the three-file check (both).
