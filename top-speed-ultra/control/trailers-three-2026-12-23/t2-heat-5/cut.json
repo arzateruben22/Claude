@@ -1679,16 +1679,20 @@
     "note": "far off, rising; it stops dead with everything else"
    },
    {
-    "id": "radio-call",
-    "frame": 501,
-    "t": 16.7,
-    "to_frame": 578,
-    "to_t": 19.3,
-    "sound": "radio",
-    "db": -10,
-    "file": "src/game/audio/radio/jets.mp3",
-    "text": "Falcon flight, you are cleared for a low pass.",
-    "note": "the game's own line (pursuit/radio.ts LINES.jets). Nine words take about 2.5 s, so it starts under Heat 5 and its last words land alone in the still beat. The owner's recording if that file exists; else a garbled voice made in code"
+    "id": "radio-click",
+    "frame": 567,
+    "t": 18.9,
+    "sound": "chirp",
+    "db": -16,
+    "note": "a radio's squelch, alone in the still beat (the jets' call goes here if a voice is ever recorded: ../VOICE-LINES.md)"
+   },
+   {
+    "id": "heartbeat",
+    "frame": 573,
+    "t": 19.1,
+    "sound": "subdrop",
+    "db": -13,
+    "note": "one low beat before the hit"
    },
    {
     "id": "cut-hit-1",
@@ -1771,14 +1775,24 @@
     "db": -6
    },
    {
-    "id": "jets-over",
+    "id": "jets-in",
     "frame": 581,
     "t": 19.367,
-    "to_frame": 640,
-    "to_t": 21.367,
+    "to_frame": 598,
+    "to_t": 19.933,
+    "sound": "jet-come",
+    "db": -6,
+    "note": "the same two, closing fast"
+   },
+   {
+    "id": "jets-over",
+    "frame": 599,
+    "t": 19.967,
+    "to_frame": 658,
+    "to_t": 21.933,
     "sound": "jet-over",
     "db": -5,
-    "note": "two jets, right to left over the lens, and gone"
+    "note": "two jets over the lens, 20 frames after the hit (t2-h5b, boom 104), and gone"
    },
    {
     "id": "lights-fall-away",

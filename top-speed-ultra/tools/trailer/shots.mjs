@@ -388,7 +388,7 @@ export const T2_SHOTS = [
       rig: [T2_COUNT(26),
         { from: 12, at: [[12, 'car', [-13, 1.5, 34]], [26, 'car', [-11, -1.5, 32]]], look: [[12, 'car', [-3.5, 0, 0]]], fov: [[12, 48]] }, { from: 26 },
         { from: 41, at: [[41, 'car', [-8.2, 0.9, 3.9]], [56, 'car', [-6.6, 0.8, 3.0]]], look: [[41, 'car', [12, -0.3, 0.2]]], fov: [[41, 58]] },
-        { from: 56, at: [[56, 'u4', [10.8, 1.25, 1.15]]], look: [[56, 'u4', [-9, 1.6, 1.3]], [66, 'car', [0, 0, 0.9], 'ease'], [70, 'car', [0, 0, 0.8]]], fov: [[56, 52], [66, 56], [74, 62]] }] },
+        { from: 56, at: [[56, 'u4', [10.5, 0.4, 4.6]]], look: [[56, 'u4', [-7, 1.9, 0.6]], [66, 'car', [0, 0, 0.9], 'ease'], [70, 'car', [0, 0, 0.8]]], fov: [[56, 52], [66, 56], [74, 62]] }] },
     note: 'four behind in the rain; the searchlight; the armoured truck' },
   // t2-h5, 200 frames: HEAT 5, and THE JETS. The 5 at sunset, the OC Hypercar at 203 mph on the straightest, widest stretch in
   // the map. Frame 0 is the clip's first frame and its thumbnail: five light bars in one row behind you. 26 and 40 are also the

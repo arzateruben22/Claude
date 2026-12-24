@@ -52,7 +52,9 @@ async function run(variant, dir) {
   const paceAt = (f) => (Array.isArray(s.pace) ? s.pace.reduce((v, [at, k]) => (f >= at ? k : v), 1) : s.pace ?? 1);
   mkdirSync(dir, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.TRAILER_CHROME || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ viewport: { width: Math.round(W / DPR), height: Math.round(H / DPR) }, deviceScaleFactor: DPR, reducedMotion: 'no-preference' });
+  // (2026-12-23) a drive loads and is staged at half the size (a quarter of the pixels), then goes to full size before it settles
+  const half = !s.onfoot && !s.menu && !s.reveal, T0 = Date.now(), mark = (w) => console.error(`${w} ${((Date.now() - T0) / 1000).toFixed(0)} s`);
+  const ctx = await browser.newContext({ viewport: half ? { width: Math.round(W / DPR / 2), height: Math.round(H / DPR / 2) } : { width: Math.round(W / DPR), height: Math.round(H / DPR) }, deviceScaleFactor: DPR, reducedMotion: 'no-preference' });
   await ctx.addInitScript(({ s }) => {
     const settings = { quality: s.quality, qualityChosen: true, adaptive: false, density: s.density ?? 'moderate', owner: s.owner ?? true, look: 'ultra',
       theme: 'dark', time: s.time, weather: s.weather ?? 'clear', start: s.start ?? 'I-405 North', exit: '', style: s.style ?? 'standard',
@@ -83,6 +85,10 @@ async function run(variant, dir) {
   if (s.onfoot) await page.waitForFunction(() => window.__onfoot?.ready, null, { timeout: 900000 });
   else await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 240000 });
   await page.waitForTimeout(1500);
+  mark('loaded');
+  // until the shot is staged the menu, the attract drive and the loading draw one frame in five (nobody keeps them; the
+  // game's own warm-up still gets frames to compile with)
+  if (half) await page.evaluate(() => { const g = window.__game, own = g.draw; let k = 0; g.draw = function (...a) { if (k++ % 5 === 0) own.apply(g, a); }; window.__undim = () => { delete g.draw; if (g.draw !== own) g.draw = own; }; });
   // (the promo) a profile set up for the shot, on the game's own progress and profile objects, before anything starts:
   // `progress` the miles and the longest Heat 5 chase (Founders' Road's two goals), `hyperEarned` the Hypercar earned
   // there, so with owner mode off (`owner: false`) the car is the standard OC Hypercar a player earns, not the Founder
@@ -130,6 +136,7 @@ async function run(variant, dir) {
     else await page.getByRole('radio', { name: /Free Drive/ }).click();
     await page.getByRole('button', { name: /^Start (run|pursuit)$/ }).click();
     await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 240000 });
+    mark('started'); await page.evaluate(() => window.__undim?.());
     // (T3) Pursuit on Anaheim's streets: started again there, as tests/anaheim-pursuit.mjs and the menu banners' capture do
     if (s.street) {
       await page.evaluate(async (at) => { const g = window.__game; g.hold?.(true); await g.start('survival', at, 'medium', { explicitStart: true }); g.hold?.(false); g.skipIntro?.(); }, s.street);
@@ -227,6 +234,7 @@ async function run(variant, dir) {
   // (2026-12-23) --at stills of a drive: the drive runs every frame, but only the asked frames and the one before each are drawn
   const sparse = opt('at', '') && !s.onfoot && !s.menu && !s.reveal && !(s.t2?.drawFrom !== undefined), wanted = opt('at', '').split(',').map(Number);
   if (sparse) await page.evaluate(({ w, pre }) => { const g = window.__game, d = g.draw.bind(g); let n = -pre; const tick = window.__tick; window.__tick = (ms) => { const r = tick(ms); n++; return r; }; g.draw = (a, b) => { if (n >= -4 && n < 0 || w.includes(n) || w.includes(n + 1)) d(a, b); }; }, { w: wanted, pre });
+  if (half) { mark('staged'); await page.setViewportSize({ width: Math.round(W / DPR), height: Math.round(H / DPR) }); await page.waitForTimeout(500); }
   for (let i = 0; i < pre; i++) { await page.evaluate((ms) => window.__tick(ms), MS); if (i < 6) await page.waitForTimeout(300); }
   if (s.cam === 'cinematic' || s.menu) await page.evaluate(({ s }) => { const g = window.__game; g.cineShot = s.cine; g.cineT = 0; }, { s });
   if (!s.onfoot) await page.evaluate(() => { const st = window.__game.__trailer; if (st) { st.rec = true; st.c0 = window.__game.collisions; } window.__rig?.go(); });
@@ -241,6 +249,7 @@ async function run(variant, dir) {
   // (the update: every recorded frame logs the speed, any new collision and whether the sun's lens flare is drawn)
   if (!s.onfoot) await page.evaluate(() => { const g = window.__game; g.__log = { c0: g.collisions, rows: [] }; });
   const list = RANGE ? Array.from({ length: RANGE[1] - RANGE[0] + 1 }, (_, i) => RANGE[0] + i) : opt('at', '') ? opt('at', '').split(',').map(Number) : REF ? [Math.floor(frames / 2)] : [...Array(frames).keys()];
+  mark('settled');
   let done = 0; const t0 = Date.now();
   // (T3) the walk's script to its next kept frame. Frames nobody keeps are drawn at a quarter of the size, the last three full
   const full = { width: Math.round(W / DPR), height: Math.round(H / DPR) }, thumb = { width: Math.round(full.width / 4), height: Math.round(full.height / 4) };
