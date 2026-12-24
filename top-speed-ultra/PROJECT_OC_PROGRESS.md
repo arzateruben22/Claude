@@ -1,5 +1,10 @@
 # Project OC: progress log
 
+## 2026-12-24, 12:47 AM PT: the Diamond Boulevard night light and the convoy check are joined (go live with the next update)
+- Tests: venues and cast-venues 24/24, cast 12/12, getout-doors rossini-gt lot57 Ultra passes, venue-memory lot57 passes; The Schefller's views, budget, clearance, roof plan and rooms Ultra pass.
+- Fail, and fail on v113 too (same machine, same night): `schefller.mjs` stairs on Retro Low over 110,000 triangles (v113 up to 114,207; here one place, 112,054); gaps between ticks over 250 ms: walk 283 (v113 300), roof 317 (283),
+  drive 2,383 and 2,650 getting out (2,600). `schefller-sign-read` exits 1 (four lines, known; v113 not rerun).
+
 ## 2026-12-23, late evening PT: the "no convoy at Heat 3" failure was the test's, not the game's
 - `tests/ground-show.mjs` counted the convoy while its robot driver sat boxed in or spun round on the San Diego Freeway (seed 21); the convoy leaves a car that faces the wrong way, by design. Three 60 s runs at Heat 3 (seeds 21, 24, 26):
   seen in 2,229 of 2,236 looks while facing down the road, 315 of 2,164 while turned round. The check now looks only after 5 s of facing down the road (and wants more than 90 such looks): passes, 0/2/3/5/10 at Heat 1 to 5.
