@@ -1,5 +1,32 @@
 # Project OC: progress log
 
+## 2026-12-23, 5:00 PM PT: the OC Halo, richer paint, glass, lamps and cabin (branch claude/halo-2026-12-23, NOT merged, NOT live)
+
+The owner on the first pictures: "Okay yea forsure keep rendering it". Same shape and character; still in the owner's test build only, offered
+nowhere. Pictures from the built game: `control/gfx/prize-cars-2026-12-21/halo/final/` (00 is before and after, side by side).
+
+- Paint by day and at sunset: the flank mirrors a sky, a roofline and the road, with a highlight on the shoulder and a darker foot, over fine flake.
+- Glass: a bright edge, neon or sky sliding over the bubble, a faint tint, the cabin still seen through it. Retro Low has its own two slants and edge.
+- Lamps: falloff inside the lenses. The light under the car lies on the road's own grain, soft at the rims.
+- Cabin: stitched seams, calmer leather, brushed metal; the light line lights what is near it; a street of neon tints the hides, no longer dyes them.
+- The champagne line is drawn in the paint and never goes under a dot of the screen; the panel gaps get the same help from afar.
+Found on the way and fixed:
+- The black dashes (and a large black patch) on the wet road at night: the car's own low-beam pool divided by nought five metres BEHIND the car. One
+  line in `StreetMesh.ts`; it changes nothing ahead of the car. It was there for every car.
+- After another cockpit had been shown, parts of the Halo's cabin had a shader that did not compile (the cabin light was put in twice) and were not
+  drawn. Fixed in `cabin-light.ts`, with a new check in halo-cockpit.
+- "Back to the freeway I-405 North" in broken characters: only the picture page. `artifact.html` has no charset because its host adds it; opened raw
+  from disk it is misread. `top-speed-ultra.html` shows it correctly. Nothing to fix in the game.
+
+Numbers, before -> after. High 148,308 -> 142,526 triangles, 21 draw calls both; phone 43,318 -> 39,626, 18 both. In game on Ultra: 144 geometries and
+101 textures at night both. Frame time on the software renderer here (median ms; noisy, three lanes running; not a phone): night three quarter
+3434 -> 3526, rear 3138 -> 3577, seat 3749 -> 4027; day 2286 -> 2209, 2196 -> 2285, 2889 -> 3040. The OC Hypercar at the same night spot: 3577, 3892,
+3824, with 400 draw calls against the Halo's 176. (Taken one round before the panel-gap line and the neon tint.) So: no worse than the Hypercar
+outside; from the seat at night it measured 5% slower than the Hypercar, inside the noise. Flicker over nine frames at phone size: night 8.63 -> 8.80, day 7.46 -> 7.47.
+Tests on the final code: type check; halo 11/11, halo-cockpit 14/14 (one new), halo-memory (six visits level), vespera, ultra-garage, menu-cars-hd 11/11,
+build:public (no trace of the Halo): pass. The Halo's garage picture was drawn again.
+Left: from about 10 m on foot, edge-on, the door gaps still show a few dark dots. Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 2:55 PM PT: the OC Halo, finished for review (branch claude/halo-2026-12-23, NOT merged, NOT live)
 
 A floating body over the Vela E, in the owner's test build only. Nothing offers it: no case, store, price or rule. The car's numbers, grip and
