@@ -1,5 +1,5 @@
 // The top of Home plays (owner, 2026-12-23): the street behind the car drives by while the words and buttons hold still; with
-// reduced motion it is the still; it stops, with nothing kept, when Home is left, scrolled away or the page is hidden; it comes
+// reduced motion it is the still; it stops, with nothing kept, when Home is left, covered (Rewards, Homes, Map), scrolled away or the page is hidden; it comes
 // in with no layout shift; and changing cars doesn't start it again.
 //   node tests/home-street.mjs [game.html] [out dir]        (about a minute and a half)
 import { chromium } from 'playwright';
@@ -30,13 +30,14 @@ const differ = (p, a, b, box) => p.evaluate(async ([a, b, r]) => {
   const px = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = r.width; c.height = r.height; const x = c.getContext('2d'); x.drawImage(i, -r.x, -r.y); return x.getImageData(0, 0, c.width, c.height).data; };
   const A = await px(a), B = await px(b); let n = 0; for (let k = 0; k < A.length; k += 4) if (Math.max(Math.abs(A[k] - B[k]), Math.abs(A[k + 1] - B[k + 1]), Math.abs(A[k + 2] - B[k + 2])) > 12) n++; return n / (A.length / 4);
 }, [a.toString('base64'), b.toString('base64'), box]);
-const box = (p, q) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(), x = Math.max(0, Math.round(r.left)), y = Math.max(0, Math.round(r.top)); return { x, y, width: Math.round(Math.min(innerWidth, r.right) - x), height: Math.round(Math.min(innerHeight, r.bottom) - y) }; }, q);
+// (`words`: the box of the words themselves, not of the whole line they stand on)
+const box = (p, q, words = false) => p.evaluate(([q, words]) => { const e = document.querySelector(q), w = document.createRange(); w.selectNodeContents(e); const r = (words ? w : e).getBoundingClientRect(), x = Math.max(0, Math.round(r.left)), y = Math.max(0, Math.round(r.top)); return { x, y, width: Math.round(Math.min(innerWidth, r.right) - x), height: Math.round(Math.min(innerHeight, r.bottom) - y) }; }, [q, words]);
 const STILL = ['.mp-carline b', '.nx-figs', '.mp-loc', '.mp-go .btn.go', '.mode-cell', '.mp-carpick', '.nx-t'];
 const places = (p) => p.evaluate((qs) => JSON.stringify(qs.map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [q, r.x, r.y, r.width, r.height]; })), STILL);
 // the words over the street, against the lightest place behind each through a whole loop (the words themselves made clear)
 const WORDS = [['.mp-bar .word', [255, 255, 255], 3], ['.nx-eyebrow', null, 4.5], ['.mp-carline b', null, 3], ['.nx-figs', null, 4.5]];   // (the wordmark and the car's name are large or a logo: 3:1)
 const contrast = async (p) => {
-  const at = []; for (const [q, c, need] of WORDS) { const r = await box(p, q); if (r.width > 2 && r.height > 2) at.push({ q, need, r, c: c ?? await p.evaluate((q) => getComputedStyle(document.querySelector(q)).color.match(/[\d.]+/g).map(Number), q) }); }
+  const at = []; for (const [q, c, need] of WORDS) { const r = await box(p, q, !c); if (r.width > 2 && r.height > 2) at.push({ q, need, r, c: c ?? await p.evaluate((q) => getComputedStyle(document.querySelector(q)).color.match(/[\d.]+/g).map(Number), q) }); }
   const off = await p.addStyleTag({ content: '#nx :is(.mp-bar .word, .nx-eyebrow, .mp-carline b, .nx-figs, .nx-figs b){color:transparent!important;text-shadow:none!important} #nx .nx-rain{display:none!important}' });
   const worst = {};
   for (let i = 0; i < 9; i++) { const s = (await p.screenshot()).toString('base64'); for (const [q, v] of await p.evaluate(async ([s, at]) => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }, lum = (a, b, c) => 0.2126 * f(a) + 0.7152 * f(b) + 0.0722 * f(c);
@@ -79,6 +80,14 @@ try {
     await p.locator('.nx-t [data-tab="garage"]').click(); await wait(p, 900);
     const q = await playing(p); say(!q.loop && !q.run, `${at}: Home left, it stops`, JSON.stringify(q));
     await p.locator('.nx-t [data-tab="race"]').click(); await ready(p); say(true, `${at}: back on Home, it plays`);
+    // the pages that lie over Home while it stays mounted: nothing plays behind them, and it plays again after
+    for (const [name, cover, ...taps] of [['Rewards', 'store', '.nx-t [data-tab="rewards"]'], ['Homes', 'homes', '.nx-t [data-tab="more"]', '.nx-more button:has-text("Homes")'], ['Map', 'map', '.nx-t [data-tab="more"]', '.nx-more button:has-text("World Map")']]) {
+      for (const t of taps) { await p.locator(t).first().click(); await wait(p, 500); }
+      await p.waitForFunction((c) => document.querySelector(`#nx[data-panel="${c}"] .nx-street`), cover); await wait(p, 900);
+      const c = await playing(p); say(!c.loop && !c.run, `${at}: ${name} over Home, it stops`, JSON.stringify(c));
+      for (let i = 0; i < 4 && await p.evaluate(() => document.querySelector('#nx').dataset.panel !== 'home'); i++) { await p.keyboard.press('Escape'); await wait(p, 600); }
+      await ready(p); say((await playing(p)).run > 0, `${at}: back from ${name}, it plays`);
+    }
     await ctx.close();
     const calm = await home(w, h, 'reduce'); await wait(calm.p, 900);
     const R = await two(calm.p), st = await box(calm.p, '.nx-street'), k = await differ(calm.p, R[0], R[1], st), c = await playing(calm.p);

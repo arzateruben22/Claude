@@ -10,9 +10,10 @@ src, out = sys.argv[1:3]
 if src != 'loop': os.makedirs(out, exist_ok=True)
 W = 560
 # The street: the frames of `menu-street.mjs loop`, driven down in the game. Four pictures make one frame (the blur a camera
-# would have), FPS a second. The end melts into the start, and the lane lines meet there because the way driven is a whole
-# number of their dashes (5 x 14.63 m); the file opens just after the melt, on the place the still (street.webp) shows.
-SUB, OUT, MIX, FPS, LOOP = 4, 60, 9, 15, (540, 485)
+# would have), 15 a second. The end melts into the start, and the lane lines meet there because the way driven is a whole
+# number of their dashes (5 x 14.63 m). The melt is short, so the signs either side of the join are both there for only a
+# moment; the file opens at frame OPEN, on the place the still (street.webp) shows.
+SUB, OUT, MIX, OPEN, LOOP = 4, 60, 4, 9, (540, 485)
 def loop(still, q):
     cap = []; foot = np.clip((np.linspace(0, 1, LOOP[1])[:, None, None] - 0.62) / 0.14, 0, 1)      # (the road at the foot lies under the page's fade: softer there, and a tenth lighter a file)
     for k in range(OUT + MIX):
@@ -22,7 +23,7 @@ def loop(still, q):
         cap[-1] = cap[-1] * (1 - foot) + soft * foot
     seq = []
     for k in range(OUT):
-        k = (k + MIX) % OUT; f = cap[k]
+        k = (k + OPEN) % OUT; f = cap[k]
         if k < MIX: u = (k + 0.5) / MIX; u = u * u * (3 - 2 * u); f = cap[k] * u + cap[OUT + k] * (1 - u)
         seq.append(Image.fromarray((f + 0.5).astype(np.uint8)))
     seq[0].save(os.path.join(out, 'street-loop.webp'), save_all=True, append_images=seq[1:], duration=[67, 67, 66] * (OUT // 3), loop=0, quality=q, method=6, allow_mixed=False, minimize_size=False, kmin=0, kmax=1)

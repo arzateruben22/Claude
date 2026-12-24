@@ -6,7 +6,7 @@
 //   node tools/menu-street.mjs cars <game.html> <out dir> [--only=rossini-gt]
 //                             <id>-rgb.png   the car from behind in WHITE paint (a fitted body in its own colour)
 //                             <id>-cut.png   its silhouette, <id>-paint.png  where the paint is
-//   node tools/menu-street.mjs loop <game.html> <out dir> [--n=276] [--step=0.3048] [--back=-24] [--at=0,30]
+//   node tools/menu-street.mjs loop <game.html> <out dir> [--n=256] [--step=0.3048] [--back=-24] [--at=0,30]
 //                             the same street driven down, f000.jpg on: one picture every `step` metres, the car and the rain
 //                             hidden, nobody else on the road; and once more with --big --at=37.5: still.jpg, the picture's first frame, larger (then: python3 tools/menu-street.py loop <out dir> src/ui/menu/art)
 //   python3 tools/menu-street.py <out dir> src/ui/menu/art      the small WebP files the menu ships
@@ -50,7 +50,7 @@ try {
     });
     if (loop) {
       // the frames: the game's own loop is stopped and run by hand, the car set down a step further each time
-      const n = num('n', 276), step = num('step', 0.3048), at = (process.argv.find((a) => a.startsWith('--at=')) ?? '').slice(5), list = at ? at.split(',').map(Number) : [...Array(n).keys()];
+      const n = num('n', 256), step = num('step', 0.3048), at = (process.argv.find((a) => a.startsWith('--at=')) ?? '').slice(5), list = at ? at.split(',').map(Number) : [...Array(n).keys()];
       console.log(await page.evaluate(([back, d]) => {
         const g = window.__game, q = g.city.graph.locate(-7716, -12917, 1.85);
         window.__loop = { path: q.path, s: q.s - back, lane: q.path.laneOf(q.d), now: performance.now() };

@@ -3,12 +3,15 @@
 ## 2026-12-23, ~5:40 PM PT: the top of Home plays (branch `claude/home-anim-2026-12-23`, NOT live)
 Owner: "Also make the animation play at the top of the Home Screen". Behind the car is now a four second loop of Lincoln Avenue driven down in the game (40 mph,
 wet, neon, High graphics, not the paid Ultra), 60 pictures at 15 a second with a camera's blur, the end melted into the start where the lane lines meet: an animated WebP,
-540 x 485, 871 KB (`src/ui/menu/art/street-loop.webp`), so no autoplay rule stops it. The still is new too: the same street as it looks today, the loop's own first
+540 x 485, 893 KB (`src/ui/menu/art/street-loop.webp`), so no autoplay rule stops it. The still is new too: the same street as it looks today, the loop's own first
 frame, so nothing jumps when the loop takes over once decoded. The car stays the same crisp picture; its body rides a pixel or so on its springs over tyres that stay put, wanders in its lane,
-and its tail lights glow. On short phones the street stands lower so the signs show. Reduced motion: the still. Home left, scrolled away or the page hidden: the loop is taken out.
+and its tail lights glow. On short phones the street stands lower so the signs show. Reduced motion: the still. Home left, covered by a full page (Rewards, Homes, Map), scrolled away or the page hidden: the loop is taken out.
 Remake: `node tools/menu-street.mjs loop`, then `python3 tools/menu-street.py loop` (their headers).
-- The one-file game: 18,300,855 to 19,533,610 bytes (+1.18 MB).
-- Pass: typecheck, build, `tests/home-street.mjs` (new) 22/22, `menu-map` 19/19, `menu-layers` at 390x844 and 844x390. No older test needed a change.
+- Repair round (~6:20 PM PT): the loop had kept playing behind Rewards, Homes and Map, which lie over Home; it now stops there (6 new checks per size fail 3 of 6 without the fix). The
+  join was a double picture for about 0.3 s of every 4; the loop was drawn again and melts over 4 frames, not 9, so two of them (about 0.13 s) show both streets. Compared at 390x844 and 844x390: cleaner, kept.
+  The contrast check now measures "YOUR CAR" behind its own words, not the whole line's width (a bright sign passes at the line's empty right end); all 60 frames measured at 390x844: 11.8:1 or better.
+- The one-file game: 18,300,855 to 19,564,076 bytes (+1.2 MB).
+- Pass: typecheck, build, `tests/home-street.mjs` (new) 34/34, `menu-map` 19/19, `menu-layers` 31/31 at 390x844 and at 844x390. No older test needed a change.
 - Not run: the regression suite, a real iPhone, the V&V link's own way into Home, frame times (this machine draws without a graphics chip).
 - Proof: `control/ui/home-street-2026-12-23/` (the film is stepped picture by picture from the built page, then played at 15 a second).
 
