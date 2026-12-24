@@ -16,7 +16,7 @@ import { clamp, MPH, rng } from '../util';
 import { CHASE } from './table';
 import { HeatBar, type Feat } from './heat';
 import { FarLeft } from './farLeft';
-import { Burn, Tyres } from './drive';
+import { Burn, planted, Tyres } from './drive';
 import { Strips, stripAhead, type Strip } from './Strips';
 import { offItems } from './ahead';
 import { Cans, type Can } from './Cans';
@@ -91,6 +91,8 @@ export class Chase {
       if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.fired, S.nitro.push, S.nitro.mph, brake);
       return;
     }
+    if (this.tyres.flat > 0 || !this.burn.grips) p.grip *= planted(p.vx);
+    p.bend = CHASE.planted.bend;
     this.tyres.drive(dt, p, this.mass, this.topOwn);
     if (this.tyres.flat <= 0) this.burn.drive(p, this.mass, this.topOwn, undefined, undefined, brake);
   }

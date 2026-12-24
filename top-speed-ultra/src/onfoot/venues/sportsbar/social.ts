@@ -787,7 +787,6 @@ export class Social {
     const rec: Record<string, unknown> = { t: +now.toFixed(3), by: actor ? actor.key : 'you', group: g.id, size, accepted: true, cost: actor ? 0 : cost, tokens: actor ? null : [tokensBefore, this.life.save.tokens], members: members.map((m) => m.key), deliverIn: +deliverIn.toFixed(1), delivered: null as number | null };
     this.push(this.logs.rounds, rec);
     this.crowd.deliverRound(g, members, !actor || g.members.includes(YOU), deliverIn, () => { rec.delivered = +this.Tm.toFixed(3); });
-    if (!actor) this.life.tell(`A round for ${size} · on its way`, 3.5);
     return { ok: true, cost, deliverIn };
   }
 
