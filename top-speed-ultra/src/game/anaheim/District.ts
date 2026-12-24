@@ -1,3 +1,4 @@
+import { forgetStreets } from './KitRules';
 import type { Banner } from './Banners';
 import * as THREE from 'three';
 import type { Network } from '../world/Network';
@@ -56,7 +57,7 @@ export class District {
   readonly traffic: LocalTraffic;
   private readonly walkers = new Crosswalks();
   lotArrival(site:Court,p:{x:number;z:number;psi:number}) { return this.walkers.takeArrival(site,p); }
-  private readonly lights: StreetLights | null;
+  private lights: StreetLights | null = null;
   private readonly banners = new Map<number,Banner[]>();
   readonly junctions = new Map<number,Approach[]>();
   private sprintPath?: Path;
@@ -83,9 +84,18 @@ export class District {
   }
   time = 0;
   lift = 0;
-  constructor(ramp?: Path, anchor?: Anchor, net?:Network) {
+  /** one of everything a district is drawn with and none of its streets (a whole one takes 150 to 450 ms to lay out): what the
+   *  menu makes Anaheim's programs from (Game.townAhead) */
+  static sample(high:boolean, ultra:boolean) {
+    const d=new District(undefined,undefined,undefined,StreetGraph.bare()), g=new THREE.BufferGeometry();
+    d.high=high; d.detail.value=ultra;
+    g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3)); g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(9),3));
+    const tile=new THREE.Mesh(g,d.mat); d.group.add(tile); d.active.set(0,tile);
+    return d;
+  }
+  constructor(ramp?: Path, anchor?: Anchor, net?:Network, bare?:StreetGraph) {
     const join = ramp && ANAHEIM_EXITS[ramp.id] ? approach(ramp) : undefined;
-    this.graph = new StreetGraph(join ? anchor : undefined,join,net);
+    this.graph = bare ?? new StreetGraph(join ? anchor : undefined,join,net);
     if (this.graph.entry && ramp && anchor) {
       const p=this.graph.entry.path();
       const station=p.project(anchor.x,anchor.z,p.len/2).s;
@@ -94,11 +104,16 @@ export class District {
       if (net) this.graph.entry.checkMerge(net,ramp,rampStation);
     }
     this.traffic = new LocalTraffic(this.graph);
+    this.group.matrixAutoUpdate = false;
+    // (each part of what it is drawn with on its own: a sample's are made one at a time, `parts`)
+    const part=(f:()=>void)=>{ if (bare) this.parts.push(f); else f(); };
+    part(()=>{
     this.lights = typeof document !== 'undefined' ? new StreetLights(this.graph,this.night,this.look.day) : null;
+    if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
+    });
+    part(()=>{
     // Futuristic Anaheim: every sign in the window in one mesh, every wet-street streak in one more (Neon.ts).
     this.neon = typeof document !== 'undefined' ? new NeonSigns(this.look.dusk,this.look.clock,this.look.motion,this.look.retro) : null;
-    this.group.matrixAutoUpdate = false;
-    if (this.lights) this.group.add(this.lights.group,this.walkers.mesh);
     if (this.neon) {
       this.group.add(this.neon.group);
       // (the approach preview's cut, as on the tiles: Neon.follow)
@@ -110,6 +125,8 @@ export class District {
         return null;
       };
     }
+    });
+    part(()=>{
     // Neon pass 2: the megatowers, their bridges and the far ring: resident, one small instance buffer (Skyline.ts).
     this.skyline = typeof document !== 'undefined' ? new Skyline() : null;
     if (this.skyline) {
@@ -134,16 +151,23 @@ export class District {
       this.fx.clipFrom = this.skyline.clipFrom; this.fx.mesh.layers.enable(MIRROR_LAYER);
       this.skyline.group.add(this.fx.mesh);
     }
+    });
+    part(()=>{
     // Neon pass 3: the street kit, the people and the parked cars, four instanced families (Kit.ts), preallocated
     this.kit = typeof document !== 'undefined' ? new Kit({ night:this.night, detail:this.detail, look:this.look, signs:{ value:this.neon?.atlas ?? null } }) : null;
     if (this.kit) { this.group.add(this.kit.group); this.kit.clipFrom = this.neon?.clipFrom ?? null; this.walkers.dress(this.kit); }
+    });
+    part(()=>{
     // Neon pass 4: the shade trees, two instanced meshes (Trees.ts), preallocated
     this.trees = typeof document !== 'undefined' ? new Trees({ night:this.night, look:this.look }) : null;
     if (this.trees) { this.group.add(this.trees.group); this.trees.clipFrom = this.neon?.clipFrom ?? null; }
+    });
   }
-  readonly kit: Kit | null;
+  /** what is still to be made of a sample, in order */
+  readonly parts:(()=>void)[]=[];
+  kit: Kit | null = null;
   shine: Shine | null = null;
-  readonly trees: Trees | null;
+  trees: Trees | null = null;
   // which tiles' kit is in the families' buffers: the window's centre, the look and the tiles in view
   private kitKey = '';
   private kitDirty = true;
@@ -234,7 +258,7 @@ export class District {
     this.lampsLit = used;
   }
   private lampsLit = 0;
-  readonly skyline: Skyline | null;
+  skyline: Skyline | null = null;
   mirror: Mirror | null = null;
   planting: Planting | null = null;
   private planted = '';
@@ -247,10 +271,12 @@ export class District {
   readonly detail = { value:false };
   // The futuristic look's uniforms (wet streets, the clock for flicker, motion, the extras, the sky): Game sets them.
   readonly look = cityLook(() => this.fast || this.detail.value);
-  readonly neon: NeonSigns | null;
+  neon: NeonSigns | null = null;
   private readonly signs = new Map<number,NeonSign[]>();
   private readonly glints = new Map<number,Glint[]>();
   private readonly mat = streetMaterial(this.night,this.detail,this.look);
+  /** the streets' own material: under the Retro look a tile that streams in later still wears it (render/Programs.ts) */
+  get paving(): THREE.Material { return this.mat; }
   private fast=false;
   set high(value:boolean) {
     if(value===this.fast) return;
@@ -412,6 +438,7 @@ export class District {
   }
   dispose() {
     this.group.removeFromParent();
+    forgetStreets();
     for (const mesh of this.active.values()) mesh.geometry.dispose();
     this.active.clear(); this.banners.clear(); this.mat.dispose(); this.lights?.dispose(); this.walkers.dispose();
     this.neon?.dispose(); this.signs.clear(); this.glints.clear(); this.skyline?.dispose(); this.mirror?.dispose(); this.fx?.dispose(); this.kit?.dispose(); this.trees?.dispose(); this.planting?.dispose(); this.shine?.dispose();

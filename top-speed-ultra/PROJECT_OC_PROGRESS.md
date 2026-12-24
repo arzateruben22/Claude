@@ -25,6 +25,42 @@
 - Known: phone "no canvas memory left" (run by the HD chat, 51 of 52), and in Pursuit on a phone Settings > Corner window still offers the map and sky camera, which that mode hides.
 - Not run here: phone, the full suite, a real iPhone.
 
+## No shader programs made while driving · 2026-12-23 · `claude/ultra-smooth-2026-12-23` (not live)
+
+From v105. `tests/no-new-programs.mjs <game.html> [--look= --only= --desk]` drives Pursuit by day and night, Free Drive, Cops & Robbers and
+neon Anaheim through their usual events and fails, naming the program, when one is made after the loading. v105 fails it (Ultra Pursuit by
+day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's); this build makes none, on Retro and Ultra, phone and desktop.
+
+- One key for one shader (`vite.config.ts`, oneKey: three's own file is patched in the build and the build stops if three changes).
+  Unlit materials no longer change with the lights; the shadow's depth material no longer depends on the drawing order; on the looks with
+  post the main view's programs can also draw to the screen (`renderer.second`), so the rear view and the sky camera use them. No pass or
+  target added; the rear view is the same picture.
+- What is not there yet is made ahead (`render/Programs.ts`): the shadow's casters, the reflection's sky, a crash cushion, a freeway sign, the
+  bowl, rain. The other light set when the menu is at night and the drive by day is made under the menu's cover. Anaheim's: see the second round.
+- The lamps follow the roads (`Roads.lampsFollow`): hiding the roads took their lights away, and every lit program with them.
+- A district that is gone lets go of its street graph (about 5 MB of heap stayed).
+- Time or weather changed in Settings over a drive still makes programs, while it is paused.
+- **Second round (joined with v111, the review's repair).** Anaheim's programs (about 50 MB in the software driver here for 65; a phone's is not known) are made only while Free Drive is picked, from a
+  sample without streets, a part or three materials at a time, not while a finger is down; a Pursuit or Cops & Robbers start lets them go. A start never waits for them. Started before they are done, they are asked for on the ramp from
+  240 m before the streets, a few a frame, and the town is shown once they are finished, 50 m before the seam at the latest; past that the frame waits, as it always did. From the freeway starts the nearest such ramp is 5.2 miles off (CA-91 West),
+  15 from I-5 North, and none lies ahead from the other ten without changing freeways.
+- Resume is never held after a change of time or weather; a lost context makes the drive's programs again; the walk no longer costs the drive programs; HD's second way down to Anaheim makes none.
+- Not done: a hidden first draw of the rear view and the sky camera to the screen (a driver may build a pipeline there that no count of programs shows). Tried: it took 6 to 7 s more in an Ultra Pursuit's start here, so it was taken out.
+  What an iPhone does at those first draws cannot be measured here. Nor whether its browser finishes the ramp's programs in time: this one has no KHR_parallel_shader_compile to ask.
+- **On `d05cc3457` (v112 + Pursuit in HD, `b966e57d5`, joined in); "before" is `b966e57d5` itself.** The counter: 0 new programs in all 39 (13 drives x Retro, HD, Ultra). In Pursuit on a phone the corner is the heat box's alone, so the sky
+  camera's first use is counted with a mouse (`pursuit-desk`) and on a phone in Free Drive and Cops & Robbers; the phone's Pursuit drives check that it stays shut.
+  Start on tapping at once, night, median of 8 or 9, before and now: Free Drive Ultra 4.09 and 4.12 s, Retro 70 and 73 ms; Pursuit Ultra 4.45 and 4.71 s, Retro 117 and 95 ms. Resume after a change of time or weather: no clear difference (Retro 0.4 to 0.7 s, Ultra 1.6 to 3.7 s).
+  Longest block in the menu's first 5 s, 3 runs: Retro 427 to 720 ms before, 319 to 564 now; Ultra under 50 before, 55 to 78 now (CPU slowed 4x: 60 to 94 before, 208 to 259 now).
+  GPU process, software driver, before and now: Pursuit under way Ultra 467 and 450 MB, HD 456 and 440, Retro 268 and 228; Free Drive under way Ultra 423 and 482, HD 409 and 469, Retro 247 and 280 (Anaheim's programs, held from the menu on).
+  That extra is programs only. Free Drive counted with `gpu-mem.mjs`, two runs a look, menu, after 10 s driven, and the peak: textures, buffers and targets are the same (Ultra 183.0 MB under way, peak 206.6, both; HD 168.1, peak 193.5, both;
+  Retro 68.5 where the run got as far, peak 95.3 before, 94.6 now). Programs alive: Ultra 147 before, 218 now; HD 139, 210; Retro 217, 203. What compiled programs weigh on a phone is not known.
+- Passed: transitions (both), phone-budget (both), ultra-loss 32 of 32, pursuit-crazier, pursuit-ultra, loop-button, menu-map, menu-pages (three sizes), anaheim-pursuit, regression boot, render, pursuit, survival, modes, venues, economy, nav-hud, cops-robbers, abilities, interchanges.
+- Failing before this work too: ground-show (heat 3 convoy 0, not 3, the test's fault; Retro Low 5,015 triangles against 5,000, 5,017 before); anaheim-street's four wall-edge ratios; pursuit-loop "a place in most runs", 71 of 103 (its later parts, run alone, pass).
+- Come and go: power-tips "not after a reload" failed 1 of 4 now, 1 of 4 before; ultra-loss "killed in a start" on its own failed 1 of 7 now, 2 of 7 on v110; phone "no canvas memory left" failed 1 of 2 now, 0 of 1 before.
+- The picture against `b966e57d5`: the same. What differed was shown to be timing or chance: the driver's arms on Retro by day (7.3% of the frame) differ as much between two runs of `b966e57d5`; the smoke's puffs are random, and match once both builds get the same
+  random numbers; the rear view sat 10 px lower in two of three runs (it is placed from the HUD's boxes) and is the same to the last bit once moved.
+- Times were taken on a software renderer: they show which frames are long, not how long on a phone. Not tried on a real iPhone.
+
 ## 2026-12-23, 9:16 PM PT: v112 is live (both links, `4ae35db02`)
 - In it: one menu page at a time, always; a test ride no longer uses up the loop track's first-time words. Main `1798089371-659e`, V&V `1798089374-e11b`.
 - Passed on this build: boot, store, nav-hud, modes, menu-pages (393x739, 320x568, 844x390), menu-layers (both), menu-map, wardrobe-menu, transitions, vv-title, loop-button, the three-file check (both). power-tips failed once
