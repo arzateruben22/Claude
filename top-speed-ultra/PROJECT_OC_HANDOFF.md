@@ -17,7 +17,7 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
-**v112 is live since 9:16 PM PT Dec 23** (`4ae35db02`; main `1798089371-659e`, V&V `1798089374-e11b`; what passed and failed: PROGRESS, v111 and v112). Hands for every character come first now (`claude/everyone-hands-2026-12-23`, on Luna's branch), the Halo after; then the owner gets the trailer prompt again (`owner-refs/briefs/chatgpt-trailers-2026-12-23.md`). All three trailers are done. Next to join, each in its own chat: the Ultra stutter fix (`claude/ultra-smooth-2026-12-23`,
+**v113 is live since 10:25 PM PT Dec 23** (`b966e57d5`, Pursuit in HD; main `1798093519-3f2e`, V&V `1798093521-8c24`; what passed and failed: PROGRESS). Hands for every character come first now (`claude/everyone-hands-2026-12-23`, on Luna's branch), the Halo after; then the owner gets the trailer prompt again (`owner-refs/briefs/chatgpt-trailers-2026-12-23.md`). All three trailers are done. Next to join, each in its own chat: the Ultra stutter fix (`claude/ultra-smooth-2026-12-23`,
 about midnight), Luna and the new hands (`claude/luna-2026-12-22`), Pursuit in mega HD (`claude/pursuit-ultra-hd-2026-12-23`, about 1 AM), the OC Halo (`claude/halo-2026-12-23`). Trailers: `claude/trailers-three-2026-12-23` (Heat 5 and After Dark
 done, Friday Night in OC being filmed; After Dark's V&V shot predates the neon lot).
 

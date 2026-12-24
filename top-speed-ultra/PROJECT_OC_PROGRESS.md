@@ -1,5 +1,14 @@
 # Project OC: progress log
 
+## 2026-12-23, 10:25 PM PT: v113 is live (both links, `b966e57d5`): Pursuit in HD on Ultra
+- In it: the detailed police and nearest cars, trucks' lettering, wet and night reflections, tyre marks, crisper edges (`claude/pursuit-ultra-hd-2026-12-23`, f83a0aea0). Main `1798093519-3f2e`, V&V `1798093521-8c24`.
+- Passed on this build: boot, venues, store, pursuit, nav-hud, modes, render; pursuit-crazier, pursuit-ultra, anaheim-neon, menu-pages, venue-memory (both), vv-title, loop-button, the three-file check (both).
+- Failed once and passed again: traffic-deadlock (freeway, 23.5 m in its time) and transitions (Autopilot ring not taken; the HD chat saw it twice too), each passed on the rerun and on v112; cops-robbers (a splash missed) failed twice, power-tips
+  (a tip again after a reload) failed twice, then each passed twice, as on v112 (two and three passes). They run on Retro, where the new cars are off. The causes of the misses were not found.
+- Graphics programs made while driving in Pursuit by day on Ultra: 44 (v112: 42), 35 of them in the first seconds (v112: 33). The stutter fix (`claude/ultra-smooth-2026-12-23`) takes that to none; it is under test on this build.
+- Known: phone "no canvas memory left" (run by the HD chat, 51 of 52), and in Pursuit on a phone Settings > Corner window still offers the map and sky camera, which that mode hides.
+- Not run here: phone, the full suite, a real iPhone.
+
 ## 2026-12-23, 9:16 PM PT: v112 is live (both links, `4ae35db02`)
 - In it: one menu page at a time, always; a test ride no longer uses up the loop track's first-time words. Main `1798089371-659e`, V&V `1798089374-e11b`.
 - Passed on this build: boot, store, nav-hud, modes, menu-pages (393x739, 320x568, 844x390), menu-layers (both), menu-map, wardrobe-menu, transitions, vv-title, loop-button, the three-file check (both). power-tips failed once
