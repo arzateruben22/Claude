@@ -9,6 +9,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Pursuit on Ultra, "mega HD" · December 23, 2026, 9:00 PM PT
+
+Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT live, `claude/pursuit-one` (3b48131) merged in. Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`; pictures:
+`control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
+`rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, regression phone and render once more, and a real iPhone. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
+
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
 **Small faults to look at next (Dec 23, from filming the trailers and the door test; none checked further yet):** at 540x960 `.hud-compass` covers the Pursuit heat panel (real phone sizes not
