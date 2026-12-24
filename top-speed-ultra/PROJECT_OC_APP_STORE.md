@@ -74,12 +74,12 @@ to say when something it shows has to be bought, and the same words are owed to 
 | C3 | Apple's In-App Purchase wired to the seam (A5) and tested in the sandbox | needs a Mac |
 | C4 | TestFlight round with the owner and friends | needs a Mac |
 | C5 | Submit for review | needs a Mac |
-| C6 | Install `@capacitor-community/admob@8.5.1`, set the app id and rewarded unit id, Google's SKAdNetwork list; test ATT, UMP and a test rewarded ad on the phone; App Privacy "state 2" and "Contains ads" in App Store Connect | needs a Mac (and B7) |
+| C6 | Install `@capacitor-community/admob@8.5.1`, set the app id and the rewarded and interstitial unit ids, Google's SKAdNetwork list; test ATT, UMP and a test rewarded ad on the phone; App Privacy "state 2" and "Contains ads" in App Store Connect | needs a Mac (and B7) |
 
 ## Rules that hold here
 
 - The store stays in test mode until the owner says live. Nothing is sold before it exists in the game.
 - Never sell power, credits or random rewards. Purchases are 13+; the Chad Pack is 18+.
-- Ads (owner, 2026-12-09): the app only; billboards in Free Drive, an opt-in rewarded continue in Pursuit, Remove ads, no
-  pop-ups; ads never give credits, XP, score or driving. `PROJECT_OC_ADS.md`.
+- Ads (owner, 2026-12-09): the app only; billboards in Free Drive, an opt-in rewarded continue in Pursuit, Remove ads, and (owner,
+  2026-12-23) one full-screen ad after every 5th finished run, on the results screen only, never for a buyer; ads never give credits, XP, score or driving. `PROJECT_OC_ADS.md`.
 - Our own brands only. No claim the game cannot back (no live weather, no multiplayer).

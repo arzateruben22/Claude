@@ -15,7 +15,7 @@ export const APP_ITEMS: Sku[] = [
     "grants": [
       "no-ads"
     ],
-    "description": "Turns off the ads in the app for good: the freeway billboards in Free Drive show the game's own art instead, and Pursuit's watch-an-ad continue card goes away (so there is no continue after a bust). It changes nothing about how any car drives or scores and gives no credits. Restore Purchases brings it back on another iPhone.",
+    "description": "Turns off the ads in the app for good: the freeway billboards in Free Drive show the game's own art instead, Pursuit's watch-an-ad continue card goes away (so there is no continue after a bust), and no full-screen ad comes after a run. It changes nothing about how any car drives or scores and gives no credits. Restore Purchases brings it back on another iPhone.",
     "available": false,
     "listed": false,
     "unavailable_reason": "Part of the Founders Package in the app (owner, 2026-12-15).",

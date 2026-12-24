@@ -11,6 +11,13 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
+**Small faults to look at next (Dec 23, from filming the trailers and the door test; none checked further yet):** at 540x960 `.hud-compass` covers the Pursuit heat panel (real phone sizes not
+checked); in the Vela E a power lifts the left hand off the wheel and it reads as a hollow fist from the seat; seen from outside, the dash's `windscreen-reflection` pane floats across the glass;
+from straight above, the road shows through the OC Hypercar's glass. The Hypercar's silver is much darker on foot than from the drive at the V&V step out on Ultra (picture change 9.3, limit 9).
+
+**5:33 PM PT, Dec 23: v110 is live** (main 1798075994-aa6b, V&V 1798075995-33df). Next: v111 from `claude/v111-join`; the Home animation (`claude/home-anim-2026-12-23`); three trailers in their own
+chat (`claude/trailers-three-2026-12-23`); neon lots, Luna and the Halo after that. To fix: the Hypercar's step out at V&V on Ultra, picture change 9.3 against 9.
+
 Live: v109 (v108's traffic and people close up, plus the loop track in Pursuit, the Golden Ribbon). `claude/pursuit-one` holds all of it. Next, v110: the OC
 Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's test button that starts the loop track (Pursuit chat).
 **Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
@@ -22,6 +29,12 @@ Realistic hands are for Chad and Luna only.
 (`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
 BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
 **Later:** Diamond Boulevard's stall getting out on Ultra (about 80 drawing set-ups built at first use; see the progress log, 2026-12-23 3:30 PM).
+
+## Both parking lots in neon: tested, ready to join · December 23, 2026 · `claude/lot-neon-2026-12-23`
+
+The owner: "keep rendering the parking lot and add neoone effects  too". Vega & Vinnie's and Diamond Boulevard, one kit for the car and on foot (`src/game/lotNeon.ts`), built on
+`claude/v111-join`. Pictures: `control/gfx/lot-neon-2026-12-23/`. Results: top of `PROJECT_OC_PROGRESS.md`. Known failure, there before it: anaheim-park's ground colour jump.
+Left: merge and publish (the main chat); a real iPhone. The lot tiles are nearly at their size limit (`tests/anaheim-lot-arrival.mjs`): put new detail in the kit or in `courtDetails.ts`.
 
 ## Start list and Go to, organized: tested, ready to merge · December 23, 2026 · `claude/race-start-2026-12-23`
 
@@ -43,6 +56,12 @@ What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not li
 her beside the Tempesta; her page and card pass `tests/cases-wording.mjs` (now also in luna-markup and luna-menu). A case issued before keeps its own items and rules. Ship the game and the server together.
 Left with Luna: two small touches on the approved hands (the hollow beside the thumb's base, the pale nails), a real iPhone.
 **The Halo** (`claude/halo-2026-12-23`) does not conflict in the case files yet; when it enters the pool, its Epic share comes from the same table.
+
+## The ad after every 5th run: built and tested, needs a review and a merge · December 23, 2026 · `claude/ads-fifth-run-2026-12-23`
+
+From `claude/pursuit-one`. The owner said yes (`owner-refs/DECISIONS.md`, ~3:20 PM PT). iPhone app only, test ads only; how it works: `PROJECT_OC_ADS.md` section 1a;
+results: PROGRESS. The web build is unchanged. Left: one review; the owner's look at `control/ui/ads-fifth-run-2026-12-23/`; later the AdMob interstitial unit id
+(`src/ads/admob.ts`, TODO) and a real iPhone.
 
 ## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 

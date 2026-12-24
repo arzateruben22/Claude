@@ -56,6 +56,7 @@ import { Touch } from './Touch';
 import { onTurn, useScreenHold, useTurnTip } from './turn';
 import { Store } from './Store';
 import { SHOW_COMING_SOON, IOS_APP } from '../platform';
+import { adHooks } from '../ads/hooks';
 import { TabBar, useMenuCover } from './menu/Shell';
 import { StreetHero, CarFigures, RoadRings } from './menu/Home';
 import { MorePage } from './menu/More';
@@ -488,6 +489,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       return;
     }
     game.current = g;
+    if (IOS_APP) adHooks.store = () => setPanel('store');            // (the full-screen ad's "Remove ads" link: the store over the results)
     (window as unknown as { __game: Game }).__game = g;
     // the cast's budget check (tests/regression.mjs 'cast'): the people builder loads only when asked
     // the suite's way to change a setting the way Settings does (the App's state, the save and the game together), for a
@@ -876,7 +878,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <button type="button" className="mp-loc" onClick={() => { setExitRoadState(null); roadNow.current = null; startPart.current = null; setPanel('start'); }} aria-label={`Start on ${myExit ? exitRoadOf + ' ' + myExit.text : start.label}. Change`}>
         <RouteShield road={roadLabel} /><span><b>{roadLabel}</b><small>{myExit ? `${myExit.text} exit` : start.blurb}</small></span><em aria-hidden="true">›</em>
       </button>
-      <StreetHero game={game.current} car={car} paints={settings.paints} />
+      <StreetHero game={game.current} car={car} paints={settings.paints} on={!loadShown && panel === null} />
       <div className="mp-hero">
         <p className="nx-eyebrow">Your car</p>
         {/* the chosen car's name, large; it is the way to the garage (paints, wheels, the car's numbers) */}
@@ -964,7 +966,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   };
   // Back, on every page a page or a shortcut opened, says where it goes (menu/trail.ts)
   const from = trail.length ? trail[trail.length - 1].page : null;
-  const backWord = from ? pageWord(from, storeTab === 'rewards') : inMenu ? 'Race' : 'Paused';
+  const backWord = from ? pageWord(from, storeTab === 'rewards') : inMenu ? 'Race' : IOS_APP && screen === 'over' ? 'Results' : 'Paused';
   // the top bar's overflow: every screen that is not on the front page
   const moreItems: { key: string; node: ReactNode }[] = [
     { key: 'profile', node: <button type="button" onClick={() => { setPanel('profile'); }}><Ico name="driver" />Profile{unreadN > 0 && <small className="new">{unreadN} new</small>}</button> },

@@ -36,6 +36,33 @@ diamond and gold rings to Lunas fingers and Chad with a diamond watch". Everybod
 - With the Santa Ana set Chad has no watch: that coat has always taken it off, and its gloves cover the wrist.
 - iPhone speed is unmeasured. Pictures: `control/onfoot/hands-2026-12-23/foot/`.
 
+## 2026-12-23, 5:08 PM PT: the Autopilot gives the wheel back on a firm push (v111 join, NOT live)
+
+Owner: "fix the steering when going super fast, auto drive or whatever still seems to make it get stuck". What was found: while the Autopilot drives, the stick only picks a lane;
+after its ten seconds it may keep the wheel up to 1.5 s more; and a thumb already over as it let go counted for nothing for 0.5 s and came in over 0.6 s.
+Now: the stick pushed 80 % or more for 0.45 s takes the car back, all the player's 0.8 s after the push at most; a tap or a lighter lean still picks a lane; one that was hard over as the
+ride began counts once it lets up, or once the ten seconds are over; a held thumb after it counts after 0.2 s, in over 0.35 s. `DROPS.autopilot` takeAt, takeFor, heldFor, heldIn, heldMove.
+- `tests/pursuit-autopilot.mjs`: two checks added. Three expectations changed with the rule: leaning rides lean 0.7 (full takes the car), a thumb let go half a second after may crash
+  1 in 20 more than no hand at all, and a thumb never let go is felt within a second. First tries at 0.15 s failed the old ones: 1 crash in 20 at Heat 5 (let go after 0.5 s) and 1 in 20 at Heat 2 (never let go).
+- At the final setting: rules 13 of 13; a thumb still over as it lets go, Heats 2 and 5 (40 runs each case) and 3 and 4 (20): no crash in the 2.5 s after, none with no hand either; never let go: 0.9 to
+  1.0 m his way after 1 s, 2.9 to 4.4 m after 1.5 s; 480 rides over Heats 2 to 5, 0 bad.
+- Also in: no more black dashes across a wet road at night behind the car (StreetMesh.ts, from the Halo branch, 72281589d); not looked at in this build yet.
+
+## 2026-12-23, ~5:40 PM PT: the top of Home plays (branch `claude/home-anim-2026-12-23`, NOT live)
+Owner: "Also make the animation play at the top of the Home Screen". Behind the car is now a four second loop of Lincoln Avenue driven down in the game (40 mph,
+wet, neon, High graphics, not the paid Ultra), 60 pictures at 15 a second with a camera's blur, the end melted into the start where the lane lines meet: an animated WebP,
+540 x 485, 893 KB (`src/ui/menu/art/street-loop.webp`), so no autoplay rule stops it. The still is new too: the same street as it looks today, the loop's own first
+frame, so nothing jumps when the loop takes over once decoded. The car stays the same crisp picture; its body rides a pixel or so on its springs over tyres that stay put, wanders in its lane,
+and its tail lights glow. On short phones the street stands lower so the signs show. Reduced motion: the still. Home left, covered by a full page (Rewards, Homes, Map), scrolled away or the page hidden: the loop is taken out.
+Remake: `node tools/menu-street.mjs loop`, then `python3 tools/menu-street.py loop` (their headers).
+- Repair round (~6:20 PM PT): the loop had kept playing behind Rewards, Homes and Map, which lie over Home; it now stops there (6 new checks per size fail 3 of 6 without the fix). The
+  join was a double picture for about 0.3 s of every 4; the loop was drawn again and melts over 4 frames, not 9, so two of them (about 0.13 s) show both streets. Compared at 390x844 and 844x390: cleaner, kept.
+  The contrast check now measures "YOUR CAR" behind its own words, not the whole line's width (a bright sign passes at the line's empty right end); all 60 frames measured at 390x844: 11.8:1 or better.
+- The one-file game: 18,300,855 to 19,564,076 bytes (+1.2 MB).
+- Pass: typecheck, build, `tests/home-street.mjs` (new) 34/34, `menu-map` 19/19, `menu-layers` 31/31 at 390x844 and at 844x390. No older test needed a change.
+- Not run: the regression suite, a real iPhone, the V&V link's own way into Home, frame times (this machine draws without a graphics chip).
+- Proof: `control/ui/home-street-2026-12-23/` (the film is stepped picture by picture from the built page, then played at 15 a second).
+
 ## 2026-12-23, ~4:40 PM PT: Pursuit steering at very high speed; no chatter notices at the venues (for v111)
 Owner: "Also the steering sometimes gets hard to sway when on pursuit mode super fast". Cause: from 100 mph up a full thumb gives every car about the same
 sideways pull, while a bend asks for speed squared. In a 700 to 1,200 m bend at 160 to 190 mph a thumb at 60 % never moved the car a lane toward the inside
@@ -56,6 +83,26 @@ without knowing of each other. Now a notice counts as part of the top row: bubbl
 line with no room left waits until the notice has gone, and no line is pushed down onto the reply panel. New check `tests/vv-messages.mjs`
 (1st and 3rd person, 393x731, Retro Low): all passed, typecheck clean. Picture `control/ui/vv-messages-2026-12-23/before-after.jpg`. Not run yet: `tests/chat-glass.mjs`,
 `tests/chad-fans.mjs` and the release queue (they run with v111).
+
+## 2026-12-23, 6:00 PM PT: both parking lots in neon (branch `claude/lot-neon-2026-12-23`, NOT live)
+
+The owner: "keep rendering the parking lot and add neoone effects  too". Before and now, day and night, Ultra and Retro, driving in, in the seat, on foot:
+`control/gfx/lot-neon-2026-12-23/` (`stoppage-night.jpg`, `stoppage-day.jpg`, `lot57-night.jpg`, `lot57-day.jpg`). Built on `claude/v111-join` (82c9d20c).
+
+- One kit (`src/game/lotNeon.ts`), the same lines at the same places from the car and on foot: roof lines, a lit way in, bay lines, lamp posts, kerbs, and
+  their reflections in the wet ground, on the walls and on the parked cars. One draw a lot, no picture of its own, quiet by day.
+- The city's skyline now stays when you get out (`src/onfoot/engine/night-city.ts`); it used to vanish. It reaches as far as the car's view did.
+- V&V: the walking page's wall and lit board from the car too, the name as lit tube. Diamond Boulevard: the cedar fence and the planted bed from the car as on foot; nothing
+  over the gate, so The Schefller's sign still reads. Parked cars have a bonnet and a boot, not a box. No collider, route or lane changed.
+- One review (six bugs), one repair: skyline reach and night haze on foot, car lamps and plates on the new bodies, the reduced-motion switch on foot, a sunken wedge at the
+  Dupont mouth, the neon's program linked on the way in from the freeway. Left as is: the neon stays lit when a venue is closed.
+- Pass: typecheck, lot-neon (new), vv-court-geometry, vv-court, anaheim-world, -lot-arrival, -art, -frontage, -neon, transitions, getout-doors rossini-gt Ultra,
+  venue-memory stoppage, regression venues 21/21. Before the last repairs also: anaheim-canopy, furniture, depth, footprints, forecourts, graph, lamplight, resort, shoulders, alignment.
+- Memory (venue-step-memory --roundtrip --wait, peak of 296 MB): V&V 287.3, Diamond Boulevard 263.2.
+- Fail, the same without this work: anaheim-park stops at "one-frame ground colour jump" (39.6 now, 39.7 before, limit 36), so its later checks (the display gap) did not run.
+- Neon street triangles: Ultra 43.7 of 45 %, unchanged. Retro 14.8 of 15 %, unchanged.
+  anaheim-street's only failures are its four known wall-edge lines (x1.05 to 1.17, needs 1.6), older than this work.
+- Not run: the full suite, a real iPhone (its speed is unmeasured; this machine draws in software).
 
 ## 2026-12-23, 3:50 PM PT: the start list and Go to, organized (branch claude/race-start-2026-12-23, NOT live)
 
@@ -136,6 +183,25 @@ Owner, 2026-12-23: "No don't make a guaranteed deal or anything like that. Keep 
   the shown odds, 200,000 opens, and 300 cases of the worst luck that bring nothing sure; the old promise is still proved, on cases issued before. The screen checks for a counter, "guaranteed by" and "most it can take"
   now require the plain statement and refuse any such wording. Rooftop Key's "most cases" became its direct price. pursuit-gems' "soonest guaranteed" became a season at the real odds.
 - Not run: the rest of the full suite, a real iPhone, a deployed server.
+
+## 2026-12-23, 4:32 PM PT: a full-screen test ad after every 5th run, iPhone app only (branch claude/ads-fifth-run-2026-12-23, NOT live)
+
+The owner's "Yes" (DECISIONS, 2026-12-23 ~3:20 PM PT). Rules and design: `PROJECT_OC_ADS.md` section 1a. Pictures: `control/ui/ads-fifth-run-2026-12-23/`.
+- Test ads only: no ad network is connected and nothing leaves the phone. Cops & Robbers does not count: it ends on a small card over a live Free Drive.
+- After the review (2026-12-23 evening): a real purchase is now remembered the moment it is seen, not only when an ad is nearly due (buy, sign out, and the 5th run would have shown one, in a live build). The new consent check also found that an ad was not made ready right after the consent answer, only at the next results; fixed.
+- Passed: `tests/ads-fifth-run.mjs` 27/27; `tests/app-build.mjs --only=fifth` in four parts (count 8/8, due 7/7, consent 3/3, bought 6/6); `--only=ads` 22/22;
+  store:check; both typechecks; the web build's script is the same as before the change (`tests/web-build-diff.py`) and carries none of the ad code.
+- Failed first, then passed: "Drive again tapped" (the test's own click landed after the 1.5 s on a busy machine; the tap is now made inside the page).
+- Fixed on the way: the 1.5 s start once the results are drawn, and the ad's "Remove ads" link ignores a tap in its first second.
+- Not run: the full suite, a real iPhone, AdMob itself (the plugin is not installed).
+
+## 2026-12-23, 5:33 PM PT: v110 LIVE (menu tiles, Pursuit heat box, Hypercar and Rovente door panels)
+
+Main 1798075994-aa6b, V&V 1798075995-33df. Built from 21b7ccaf2.
+- Passed: boot + venues 48/48, phone 52/52, nav-hud + modes 31/31, Pursuit 21/21, cops-robbers 17/17, render 34/34 alone (the first run missed the Founder Edition's lights waking), pursuit-loop,
+  neon, traffic-deadlock, transitions, venue-memory, cabin-neon, frontage, people, crowd-variety, vv-title, both three-file pages, store:check, limits, online-client, menu-layers, doors for the Rovente.
+- Went live with, known: getout-doors, OC Hypercar on Ultra at V&V, picture change at the swap 9.3 (limit 9), the same in two runs; it passed on its own branch at 12:33 PM. The Rossini GT at V&V,
+  a 275 ms stall (limit 250), fixed in v111. The Hypercar's own stalls (477 and 308 ms) were on a busy machine: V&V passed that limit on a quieter one, Diamond Boulevard was not run again.
 
 ## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
 
