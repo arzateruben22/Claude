@@ -1,6 +1,7 @@
 // The realistic hand of the first versions (hands-sdf.ts), made so it can move: one skin per person, meshed once with the hand
-// open, then laid over the bones of any pose. Luna and Chad wear it (owner, 2026-12-23), at the wheel (hands-wheel.ts, blocky/
-// arms.ts) and on foot; their builds are data (blocky/real-hands.ts).
+// open, then laid over the bones of any pose. Luna's and Chad's are the two finished ones, and everybody a player can be has
+// their own cut from them (owner, 2026-12-23: "let's give everyone fixed hands"), at the wheel (hands-wheel.ts, blocky/arms.ts) and
+// on foot; every build is data (blocky/real-hands.ts).
 //
 //   makeHand(shape, h)            a hand of that build (HandShape), its skin's cells about h mm: { rest, mesh, ... }. Cached
 //   posed(hand, spec)             the bones of a pose given as joint angles (PoseSpec): RELAXED, OPEN, LOOSE below, or your own

@@ -1,4 +1,4 @@
-// node tools/wheel-hands/cast.mjs: makes src/onfoot/blocky/wheel-cast-data.ts (where everybody else's bones lie on each rim) from cast.ts. Under a minute.
+// node tools/wheel-hands/cast.mjs: makes src/onfoot/blocky/wheel-cast-data.ts (where everybody else's bones lie on each rim) from cast.ts. About 11 minutes.
 //   --check[=file.json]   changes nothing: how far each finished hand is from that person's own anatomy, and how it lies on the rim
 import { build } from 'esbuild'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..'), file = path.join(root, 'src/onfoot/blocky/wheel-cast-data.ts'), check = process.argv.find((a) => a.startsWith('--check'));

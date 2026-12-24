@@ -2,6 +2,7 @@
 // For each of them and each rim: the hand closed round it, cut from its own anatomy (preview/hands-live.ts carved), its nails, the
 // skin's shading and folds, the forearm's outline, and where its frame sits in the wheel's. And one lighter hand that moves, with a
 // place for every point closed on each rim, relaxed, open and loose. Thinned by meshoptimizer, packed as small numbers.
+// (Everybody else a player can be: cut from these two while the game runs, cast-hands.ts, from the bones cast.ts works out.)
 import { writeFileSync } from 'node:fs';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { HANDS, REAL_HANDS, RealHandsId } from '../../src/onfoot/blocky/real-hands';

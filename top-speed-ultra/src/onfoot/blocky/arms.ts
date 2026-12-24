@@ -120,7 +120,9 @@ function handSkin(m: THREE.MeshStandardMaterial) {
     diffuseColor.rgb *= 1.0 - 0.16 * max( smoothstep( 0.86 - nb, 0.95 + nb, na ) * ( 1.0 - smoothstep( 1.9, 2.0, np ) ), 1.0 - smoothstep( 1.02 - nw, 1.05 + nw, np ) );
   }
 }`)
-      .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.3;\n#include <lights_physical_fragment>');
+      .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.3;\n#include <lights_physical_fragment>')
+      // (the inner side of a hand cut from the finished ones: in the hand's own shade, or it catches the sun as a dotted line along the arm's edge)
+      .replace('#include <opaque_fragment>', '#ifdef DOUBLE_SIDED\nif ( ! gl_FrontFacing ) outgoingLight *= 0.15;\n#endif\n#include <opaque_fragment>');
   });
 }
 
