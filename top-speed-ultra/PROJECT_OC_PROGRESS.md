@@ -1,5 +1,10 @@
 # Project OC: progress log
 
+## 2026-12-23, late evening PT: the "no convoy at Heat 3" failure was the test's, not the game's
+- `tests/ground-show.mjs` counted the convoy while its robot driver sat boxed in or spun round on the San Diego Freeway (seed 21); the convoy leaves a car that faces the wrong way, by design. Three 60 s runs at Heat 3 (seeds 21, 24, 26):
+  seen in 2,229 of 2,236 looks while facing down the road, 315 of 2,164 while turned round. The check now looks only after 5 s of facing down the road (and wants more than 90 such looks): passes, 0/2/3/5/10 at Heat 1 to 5.
+- Still failing there, 21 of 22: Heat 4 on Retro Low with the air show, 5,019 triangles against a limit of 5,000. Left as it is, limit unchanged.
+
 ## 2026-12-23, about 11:25 PM PT: you are lit at night at Diamond Boulevard (not live yet)
 - Seen in the new hands' pictures: every character by the parked car there was a black shape at night. That venue's lamps and neon are baked into its own materials, and your body, unlike the crowd's and unlike at Vega & Vinnie's, never took
   a fill. Now it does (`fillAvatar` in `src/onfoot/main.ts`, `withFill` with its own rim): the yard's lamps as on what you hold; out of doors a little of the street; in the lot more, near white, with the neon's cyan round
