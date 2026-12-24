@@ -1371,7 +1371,7 @@
             <div>
               <h2>Shipping</h2>
               <p class="sub">Every website order you ship from your shelf, as it comes in. 1. Pack each one in the
-              package shown (Packing slips prints them all). 2. <strong>Download for Pirate Ship</strong>, then in Pirate
+              package shown (Packing slips prints them all). 2. <strong>Download for Pirate Ship</strong> (everyone waiting) or <strong>Pirate Ship file</strong> on one order, then in Pirate
               Ship: Import, Upload a spreadsheet, buy and print the labels. 3. <strong>Mark shipped</strong> with the
               tracking number and the label's price: the client gets the Lumevina email with their tracking, and
               Online orders shows it shipped too.</p>
@@ -3760,8 +3760,11 @@
     var byId = function (id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; };
     var due = function (r) { return new Date(r.due).getTime(); };
     var open = function (r) { return r.status !== "shipped"; };
-    var waiting = function () { return list.filter(function (r) { return open(r) && due(r) - Date.now() < SOON; }).sort(function (a, b) { return due(a) - due(b); }); };
-    var later = function () { return list.filter(function (r) { return open(r) && due(r) - Date.now() >= SOON; }).sort(function (a, b) { return due(a) - due(b); }); };
+    /* a paid shop order is always to pack now: one from a Thursday or Friday is due after the weekend, more than three days out,
+       and used to sit under Coming up, left out of the download. Only the monthly Glow Routine boxes wait for their date. */
+    var packNow = function (r) { return r.source !== "routine" || due(r) - Date.now() < SOON; };
+    var waiting = function () { return list.filter(function (r) { return open(r) && packNow(r); }).sort(function (a, b) { return due(a) - due(b); }); };
+    var later = function () { return list.filter(function (r) { return open(r) && !packNow(r); }).sort(function (a, b) { return due(a) - due(b); }); };
     var gone = function () {
       return list.filter(function (r) { return r.status === "shipped"; })
         .sort(function (a, b) { return new Date(b.shippedAt) - new Date(a.shippedAt); });
@@ -3818,6 +3821,7 @@
             '<label>Weight <input data-f="oz" type="number" min="1" step="1" value="' + esc(r.oz) + '"> oz</label>' +
             '<p class="sh-est">' + est(r) + '</p></div></div>' +
         '<div class="cq-actions"><button class="settle-btn" type="button" data-do="copy">Copy address</button>' +
+          '<button class="settle-btn" type="button" data-do="ps">Pirate Ship file</button>' +
           '<button class="settle-btn" type="button" data-do="slip">Packing slip</button>' +
           '<button class="cq-send" type="button" data-do="ship">Mark shipped</button></div>' +
         '<form class="sh-ship" hidden>' +
@@ -3849,7 +3853,7 @@
       $("sh-list").innerHTML = wait.length ? wait.map(row).join("")
         : '<li class="cq-empty">Nothing to pack right now. Orders that ship show up here as they come in.</li>';
       $("sh-soon").hidden = !soon.length;
-      $("sh-soon").querySelector("summary").textContent = "Coming up (" + soon.length + ") · Glow Routine boxes and orders due later";
+      $("sh-soon").querySelector("summary").textContent = "Coming up (" + soon.length + ") · Glow Routine boxes due later";
       $("sh-soon-list").innerHTML = soon.map(row).join("");
       $("sh-done").hidden = !done.length;
       $("sh-done").querySelector("summary").textContent = "Shipped (" + done.length + ")" + (sample ? " · sample orders until real ones arrive" : "");
@@ -3954,6 +3958,11 @@
       var what = b.getAttribute("data-do"), form = li.querySelector(".sh-ship");
       if (what === "copy") copy(SH.block(r), li);
       else if (what === "slip") openSlips([r]);
+      else if (what === "ps") {
+        pirateFile([r], r.name);
+        /* say it on the button too: the message line can be off her screen */
+        var psb = e.target.closest("[data-do]"); psb.textContent = "Saved ✓"; setTimeout(function () { if (psb.isConnected) psb.textContent = "Pirate Ship file"; }, 2500);
+      }
       else if (what === "ship") { form.hidden = !form.hidden; if (!form.hidden) form.elements.tracking.focus(); }
       else if (what === "cancel") form.hidden = true;
       else if (what === "unship") { change("unship", r); paint(); say(r.name.split(" ")[0] + "'s package is back in To pack."); }
@@ -3991,15 +4000,20 @@
       li.querySelector(".sh-est").innerHTML = est(r);
     });
 
+    /* the spreadsheet for Pirate Ship: everyone waiting, or one client's order on its own */
+    var pirateFile = function (recs, who) {
+      if (!window.LumevinaSave) return;
+      var name = String(who || "").normalize("NFKD").replace(/[^A-Za-z0-9 -]/g, "").replace(/\s+/g, " ").trim();
+      window.LumevinaSave.file("Lumevina Pirate Ship " + (name ? name + " " : "") + new Date().toLocaleDateString("en-CA") + ".csv", SH.csv(recs), "text/csv")
+        .then(function () {
+          say("Saved " + (who ? who + "'s order" : recs.length + (recs.length === 1 ? " order" : " orders")) +
+            ". In Pirate Ship: Import, then Upload a spreadsheet, then pick this file.");
+        }, function (err) { if (err && err.message) say(err.message); });
+    };
     $("sh-csv").addEventListener("click", function () {
       var wait = waiting();
       if (!wait.length) { say("Nothing waiting to ship."); return; }
-      if (!window.LumevinaSave) return;
-      window.LumevinaSave.file("Lumevina Pirate Ship " + new Date().toISOString().slice(0, 10) + ".csv", SH.csv(wait), "text/csv")
-        .then(function () {
-          say("Saved " + wait.length + (wait.length === 1 ? " order" : " orders") +
-            ". In Pirate Ship: Import, then Upload a spreadsheet, then pick this file.");
-        }, function (err) { if (err && err.message) say(err.message); });
+      pirateFile(wait);
     });
     $("sh-slips").addEventListener("click", function () { openSlips(waiting()); });
 
