@@ -77,6 +77,13 @@ Pictures: `control/gfx/street-closeup-2026-12-23/` (Ultra is sold separately). S
   differ); its people were not compared picture for picture, their new code is switched off there.
 - Not run: the rest of the full suite, a real iPhone.
 
+## Settings > Testing: "Ride the loop track" · 2026-12-23 PT · `claude/loop-button-2026-12-23` (NOT live)
+
+The owner's test build only (`src/game/testRide.ts`: a build constant, the marked page and owner mode). One tap: Pursuit at Heat 5 on I-405 South at 134 mph, in the ribbon's
+lane, the ribbon after 2 s of driving; missed, it comes again. The whole run is a test ride: `Game.unpaid`, the switch an ad-continued run already had, now also says yes to it, and
+its finds are closed. Its gems look gold and pay nothing; the day stays free. The card says "Test ride · nothing is saved". Restart and Ride again are test rides too; only Main menu ends it.
+A drive under way is left as Main menu leaves it. **Test:** `tests/loop-button.mjs dist/artifact.html --public=<build:public artifact.html>` (saved data to the byte, about 10 minutes).
+
 ## The Golden Ribbon: Pursuit's loop track · 2026-12-23 PT · `claude/pursuit-loop-2026-12-23`
 
 **In it:** `src/game/pursuit/loop/` (numbers in `loop-table.ts`, nothing in `pursuit/table.ts`): once Heat 5 has been held a minute, about one run in 25 of those meets a ribbon of gold that peels up
