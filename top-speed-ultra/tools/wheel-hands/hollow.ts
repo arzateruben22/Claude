@@ -16,9 +16,14 @@ export function hollowOf(b: Bones, pos: ArrayLike<number>, nrm: ArrayLike<number
 /** fills it: `pos`, `nrm` and `shade` are changed in place; how far the skin moved at most (mm) */
 export function fillHollow(b: Bones, pos: Float32Array | number[], nrm: Float32Array | null, shade: Float32Array, idx: ArrayLike<number>, n: number, size: number, by: Fill): number {
   const N0 = new Float32Array(n * 3), faces = (P: ArrayLike<number>, out: Float32Array) => { out.fill(0); for (let t = 0; t < idx.length; t += 3) { const [a, c, d] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3], u = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]], w = [P[d] - P[a], P[d + 1] - P[a + 1], P[d + 2] - P[a + 2]], q = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const v of [a, c, d]) for (let i = 0; i < 3; i++) out[v + i] += q[i]; } for (let v = 0; v < n; v++) { const l = Math.hypot(out[v * 3], out[v * 3 + 1], out[v * 3 + 2]) || 1; for (let i = 0; i < 3; i++) out[v * 3 + i] /= l; } };
-  faces(pos, N0); const w = hollowOf(b, pos, nrm ?? N0, n, size), nb: Set<number>[] = [], S: number[] = [];
-  for (let v = 0; v < n; v++) if (w[v] > 0) { nb[v] = new Set(); S.push(v); }
+  faces(pos, N0); const w = hollowOf(b, pos, nrm ?? N0, n, size), near = hollowOf(b, pos, new Float32Array(n * 3).fill(1), n, size), nb: Set<number>[] = [], S: number[] = [];
+  for (let v = 0; v < n; v++) if (near[v] > 0) { nb[v] = new Set(); S.push(v); }
   for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], c = idx[t + (e + 1) % 3]; nb[a]?.add(c); nb[c]?.add(a); }
+  // (a steep wall inside the hollow faces partly away and would be left as a slit: such a hole is closed, eight steps out and eight back)
+  const gate = Float32Array.from(w, (x, v) => near[v] > 0 ? x / near[v] : 0), turn = (f: (v: number, o: Float32Array) => number) => { const o = Float32Array.from(gate); for (const v of S) gate[v] = f(v, o); };
+  for (const f of [Math.max, Math.min]) for (let k = 0; k < 8; k++) turn((v, o) => { let q = o[v]; for (const c of nb[v]) if (near[c] > 0) q = f(q, o[c]); return q; });
+  for (let k = 0; k < 24; k++) turn((v, o) => { let q = o[v], m = 1; for (const c of nb[v]) if (near[c] > 0) { q += o[c]; m++; } return q / m; });
+  for (const v of S) w[v] = near[v] * gate[v];
   // the sheet: each point's height over the skin, along its own way out, is what makes it lie among its neighbours; never below the skin
   const h = new Float32Array(n), P = Float32Array.from(pos); let most = 0;
   for (let k = 0; k < 500; k++) for (const v of S) { let g = 0, m = 0; for (const c of nb[v]) { m++; for (let i = 0; i < 3; i++) g += (P[c * 3 + i] + N0[c * 3 + i] * h[c] - P[v * 3 + i]) * N0[v * 3 + i]; } h[v] = Math.max(0, (g / m) * Math.min(1, w[v] * 1.02)); }
