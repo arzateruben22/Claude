@@ -406,10 +406,10 @@ export const T2_SHOTS = [
   // nobody behind you, under the end card, easing back to frame 0's own framing by frame 199.
   { id: 't2-h5', ...T2, ...T2_HYPER, frames: 200, seed: 505, time: 'sunset', weather: 'clear', density: 'moderate', start: 'I-5 South', mode: 'pursuit', t2: T2_H5,
     note: 'everything behind you at 203 mph; the gap; the stillness; the jets; nobody' },
-  // t2-h5b (2026-12-23), frames 84 to 199 of the same drive with the jets 20 frames later: they come from behind, over the
+  // t2-h5b (2026-12-23), frames 84 to 199 of the same drive with the jets 30 frames later: they come from behind, over the
   // police, and pass over the lens inside the cut (in t2-h5 they are over it as the cut starts: seen coming in the hook,
   // gone by here). --range=84-199
-  { id: 't2-h5b', ...T2, ...T2_HYPER, frames: 200, seed: 505, time: 'sunset', weather: 'clear', density: 'moderate', start: 'I-5 South', mode: 'pursuit', t2: { ...T2_H5, boom: 104 },
+  { id: 't2-h5b', ...T2, ...T2_HYPER, frames: 200, seed: 505, time: 'sunset', weather: 'clear', density: 'moderate', start: 'I-5 South', mode: 'pursuit', t2: { ...T2_H5, boom: 114 },
     note: 'the jets over the lens; the police fall back; nobody' },
   // t2-h5-hud, 15 frames kept (40 to 54) of the same drive, as a player sees it: the phone's HUD and its steering and pedals,
   // for the phone-shaped inset in cut 26. `touch` is capture-t2.patch's (the game's own "On-screen pedals" setting). Frames
