@@ -8946,7 +8946,7 @@ await group('store', async (use) => {
       localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: [], equipped: {}, history: [], pinned: '', milestones: 0, projects: {}, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [], ...ledger }));
       window.dispatchEvent(new Event('ocu:authority'));
     }, { ledger });
-    const cases = (n, old = false) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: POOLJ, ...(old ? {} : { odds: [6000, 3000, 900, 100] }) }));
+    const cases = (n, old = false) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: old ? POOLJ : { ...POOLJ, epic: [...POOLJ.epic, 'luna'] }, ...(old ? {} : { odds: [6000, 3000, 900, 100] }) }));   // (Luna is the fifth Epic in a case issued now, 2026-12-23)
     const openCases = async (p) => {
       await openMore(p); await p.getByRole('button', { name: 'Store', exact: true }).click();
       await p.waitForSelector('.store-panel');
