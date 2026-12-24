@@ -2390,6 +2390,10 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 **2026-12-23, ~7:08 PM PT (Ultra in Pursuit).** "And ultra graphics on pursuit need to be smoother and more polished and actually feel like it's mega ultra HD"
 - Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`. Its own chat. The stutter half is already being fixed on `claude/ultra-smooth-2026-12-23`.
 
+- **2026-12-23, about 8:47 PM PT**, with an iPhone picture of v111 (Garage and Driver drawn on top of each other, Garage lit in the bar; `images/menu-overlap-2026-12-23/`): "Fix any overlapping bugs like that and yea also
+  let's give everyone fixed hands excerpt chad will have a diamond watch etc". So: (1) no two menu pages may ever show at once, wherever that can happen; (2) the new hands go to EVERY character, which replaces the
+  earlier "just Chad and Luna" for the hands; the jewellery stays special (Chad's diamond watch, Luna's rings).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
