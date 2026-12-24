@@ -180,7 +180,7 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
   });
 }
 
-/** (2026-12-23) give two drivers' hands the displays' light too: Luna's and Chad's skin, nails, rings and watch are fine work, and on the freeway after dark
+/** (2026-12-23) give every driver's hands skin, nails, rings and watch are fine work, and on the freeway after dark
  *  there was nothing to see them by (the cabin's trim had this light, the arms never did). The same source, the same hour, a share of it: dim, but every finger reads.
  *  On the realistic looks only, as the cabin's is; nothing at all by day */
 export const ARMS_SHARE = 0.75;

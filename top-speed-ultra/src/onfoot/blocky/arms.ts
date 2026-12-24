@@ -33,7 +33,7 @@ import type { FaceId } from './faces';
 import { laced, lunaWears, mulc, put, rgb, SKIN_V, TONES } from './luna-cloth';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 import { BANDS, HANDS, hasRealHands, toneOf, type CastHandsId, type HandsId } from './real-hands';
-import { castLook, offRim, type CastPoints } from './cast-hands';
+import { ahead, castLook, offRim, type CastPoints } from './cast-hands';
 import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
 
@@ -859,6 +859,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     }
     if (turned) showHands();
   };
+  const calm = cast ? ahead(real as CastHandsId, rimKind) : null;
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
     if (!M.verts) continue;
@@ -899,6 +900,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       C.needsUpdate = true;
     },
     dispose() {
+      calm?.();
       for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
       skeleton.dispose();
       group.removeFromParent();

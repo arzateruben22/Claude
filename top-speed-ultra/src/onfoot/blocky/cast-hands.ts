@@ -109,6 +109,14 @@ function mean(F: Float32Array, idx: ArrayLike<number>, last: number, S: Float32A
 }
 const faces = (P: ArrayLike<number>, idx: ArrayLike<number>, n: number) => { const N = new Float32Array(n * 3); for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], w = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]], q = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const v of [a, b, c]) for (let i = 0; i < 3; i++) N[v + i] += q[i]; } for (let v = 0; v < n; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; for (let i = 0; i < 3; i++) N[v * 3 + i] /= l; } return N; };
 
+/** the skin each nail's point is set in, and how much it follows each of its points (once per finished hand: a finger's tip keeps its shape in every place) */
+const nailed = new Map<string, { at: number[]; of: number[]; w: number[] }>();
+function nailsIn(own: string, P: Float32Array, n: number, sk: number) {
+  const hit = nailed.get(own); if (hit) return hit;
+  const by: number[][] = [[], [], [], [], [], []], digit = (v: number) => Math.floor((own.charCodeAt(v) - 48) / 11), at = [0], of: number[] = [], w: number[] = []; for (let v = 0; v < sk; v++) by[digit(v)].push(v);
+  for (let v = sk; v < n; v++) { const o = v * 3, from = of.length; let t = 0; for (const c of by[digit(v)]) { const i = c * 3, a = P[i] - P[o], b = P[i + 1] - P[o + 1], d = P[i + 2] - P[o + 2], q = a * a + b * b + d * d; if (q > 100) continue; const m = 1 / ((q + 0.2) * (q + 0.2)); t += m; of.push(c); w.push(m); } for (let q = from; q < w.length; q++) w[q] /= t; at.push(of.length); }
+  const out = { at, of, w }; nailed.set(own, out); return out;
+}
 /** the finished hand's skin (P, N) on bones A, as person `id`'s on bones B; `ra`, `rb` the rim as each of them holds it */
 function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P: Float32Array, N: Float32Array, ra?: Rim, rb?: Rim) {
   const from = HANDS[id].from!, soft = HANDS[id].soft ?? 0, n = G.n, sk = G.skin, C = carry(fleshOf(from, id, A, B), own, P, N, n, sk), Q = C.P, S = new Float32Array(n * 3), cnt = new Uint16Array(n);
@@ -118,8 +126,8 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
   // (a nail goes with the skin it is set in: what the evening did to the skin round it, done to it)
   const E = new Float32Array(sk * 3); for (let i = 0; i < sk * 3; i++) { const x = P[i] + D[i]; E[i] = x - Q[i]; Q[i] = x; }
   if (n > sk) {
-    const by: number[][] = [[], [], [], [], [], []]; for (let v = 0; v < sk; v++) by[Math.floor((own.charCodeAt(v) - 48) / 11)].push(v);
-    for (let v = sk; v < n; v++) { const o = v * 3; let t = 0, x = 0, y = 0, z = 0; for (const c of by[Math.floor((own.charCodeAt(v) - 48) / 11)]) { const i = c * 3, a = P[i] - P[o], b = P[i + 1] - P[o + 1], d = P[i + 2] - P[o + 2], q = a * a + b * b + d * d; if (q > 100) continue; const w = 1 / ((q + 0.2) * (q + 0.2)); t += w; x += w * E[i]; y += w * E[i + 1]; z += w * E[i + 2]; } if (t) { Q[o] += x / t; Q[o + 1] += y / t; Q[o + 2] += z / t; } }
+    const { at, of, w } = nailsIn(own, P, n, sk);
+    for (let v = sk; v < n; v++) { const o = v * 3; let x = 0, y = 0, z = 0; for (let q = at[v - sk]; q < at[v - sk + 1]; q++) { const i = of[q] * 3, m = w[q]; x += m * E[i]; y += m * E[i + 1]; z += m * E[i + 2]; } Q[o] += x; Q[o + 1] += y; Q[o + 2] += z; }
   }
   // more flesh over the bones: the back of the hand and the roots of the fingers lose their cords and hollows and fill a little
   if (soft) {
@@ -156,9 +164,17 @@ export function castHeldHand(id: CastHandsId, rim: RimKind): CastPoints {
 export function castMovingHand(id: CastHandsId): CastPoints & { places: Record<string, Float32Array> } {
   const hit = moveCache.get(id); if (hit) return hit;
   const from = HANDS[id].from!, G = movingHand(from), own = WHEEL_CAST.own[from].move, places = {} as Record<string, Float32Array>, made = new Map<string, ReturnType<typeof worn>>();
+  // (cut one at a time in quiet moments once the arms are up, so the first wave of a drive finds them ready: `ahead`)
   const at = (k: string) => { let C = made.get(k); if (!C) { const P = G.places[k], rim = (['shared', 'scarlatta', 'thin', 'halo'] as string[]).includes(k) ? k as RimKind : null; made.set(k, C = worn(id, own, castBones(from, k as MoveKey), castBones(id, k as MoveKey), G, P, faces(P, G.idx, G.n), ...(rim ? [rimSeen(from, rim), rimSeen(id, rim)] as const : []))); } return C; };
   for (const k of Object.keys(G.places)) Object.defineProperty(places, k, { enumerable: true, get: () => at(k).P });
-  const out = { ...G, places, get palm() { return at('relaxed').palm; }, get pos() { return at('relaxed').P; } } as CastPoints & { places: Record<string, Float32Array> }; moveCache.clear(); moveCache.set(id, out); return out;
+  const out = { ...G, places, get palm() { return (made.values().next().value ?? at('shared')).palm; }, get pos() { return at('relaxed').P; } } as CastPoints & { places: Record<string, Float32Array> }; moveCache.clear(); moveCache.set(id, out); return out;
+}
+
+/** the places a drive will ask for, one every quarter second from now; returns how to call it off */
+export function ahead(id: CastHandsId, rim: RimKind): () => void {
+  const todo = ['shared', rim, 'relaxed', 'relaxed-half', 'loose', 'open', 'open-half']; let timer: ReturnType<typeof setTimeout> | undefined;
+  const next = () => { const k = todo.shift(); if (!k || !moveCache.has(id)) return; void castMovingHand(id).places[k]; again(); }, again = () => { timer = setTimeout(next, 250); (timer as { unref?: () => void }).unref?.(); };
+  again(); return () => clearTimeout(timer);
 }
 
 /** what arms.ts asks of a held hand besides its skin: its frame, its knuckles, its bones and the forearm's outline, that one carried over ring by ring */
