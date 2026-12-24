@@ -4835,7 +4835,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         else this.approach.rebase();
       }
       syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
-      syncLotNeon(this.city, p.x, p.z, !!this.style);
+      syncLotNeon(this.city, p.x, p.z, !!this.style, this.warmLot);
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
     }
@@ -4868,6 +4868,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
     if (canPreview) {
       const v = this.approach ??= new RampView(ramp,station,this.net);
+      // the lots' neon rides in with the preview: its one program is linked well before the first frame that draws it
+      syncLotNeon(v.city, p.x, p.z, !!this.style, this.warmLot);
       const left = station-p.s;
       streamDistrict(v.city,v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
       if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2)) {
@@ -4878,6 +4880,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       }
     }
   }
+
+  private warmLot = (m: THREE.Mesh) => { this.renderer.compileAsync(m, this.camera, this.scene).catch(() => undefined); };
 
   private stepStreets(dt:number) {
     const p=this.phys;
@@ -6660,7 +6664,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       car: this.driving, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time),
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       doors: this.car.door?.kind ?? 'swing', doorCard: this.car.door?.card?.() ?? null, doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
-      lotArrival: this.city?.lotArrival(vid, this.phys),
+      lotArrival: this.city?.lotArrival(vid, this.phys), far: this.camera.far,
       houseMiles: this.progress.s.miles,
       weather: this.env.currentWeather(),
       loadFrom: this.handoff?.from,

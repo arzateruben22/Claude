@@ -83,8 +83,7 @@ const GLYPHS: Record<string, { w: number; s: number[][] }> = {
   ' ': { w: 52, s: [] },
 };
 /** the script's strokes as lines, for a sign built of light rather than painted (the drive's own boards): each stroke a
- *  polyline of x y pairs in units of the capitals' height, centred on 0, the baseline at 0, y up; and the pen's nib */
-export const SCRIPT_NIB = [21 / 180 * Math.cos(40 * Math.PI / 180), 21 / 180 * Math.sin(40 * Math.PI / 180)];
+ *  polyline of x y pairs in units of the capitals' height, centred on 0, the baseline at 0, y up */
 export function scriptLines(text: string, steps = 3): number[][] {
   const glyphs = [...text].map((c) => GLYPHS[c] ?? GLYPHS[' ']), total = glyphs.reduce((a, q) => a + q.w + 4, -4), out: number[][] = [];
   let ox = -total / 2 - 10.4;

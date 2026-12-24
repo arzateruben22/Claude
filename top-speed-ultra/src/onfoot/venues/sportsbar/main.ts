@@ -222,7 +222,7 @@ async function main(page: Embed, options: MountOptions) {
   // the lot's neon, the drive's own (game/lotNeon.ts): in the scene before the venue is warmed, so the step out compiles nothing
   const lotNeon = buildLotNeon('stoppage', quality === 'low', !!embed?.lotArrival);
   { const at = lotPlan('stoppage').at, [x, z] = F.toLocal(at[0], at[2]); lotNeon.position.set(x, 0.035, z); world.add(lotNeon); }
-  const nightCity = new NightCity(F.toLocal(0, 0) as [number, number], reduced); world.add(nightCity.group);
+  const nightCity = new NightCity(F.toLocal(0, 0) as [number, number], reduced, embed?.far); world.add(nightCity.group);
   // the pool tables sit outside the kit (Ultra's pool spots need them as their own meshes), so they missed its bake
   // and read black at night on Low, which has no pool spots: bake the same night light into them now
   for (const p of venue.pool) { p.batch.bake(kit.emitters); p.table.geometry.dispose(); p.table.geometry = p.batch.build(); }
@@ -472,7 +472,7 @@ async function main(page: Embed, options: MountOptions) {
     env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setBarNight(mats, night, open, quality !== 'low');
-    LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; nightCity.light(env);
+    nightCity.light(env);
     barLook.setNight(night, open, env.sunDir.y, env.daylight);
     if (!firstTime) barLook.bake(cubeAt, night);
     tuneBloom(); relight();
@@ -797,7 +797,7 @@ async function main(page: Embed, options: MountOptions) {
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
   ray.layers.enable(ROOM_TAPS);
@@ -1149,7 +1149,8 @@ async function main(page: Embed, options: MountOptions) {
     if (view === 'overhead') cutNow = setOverheadCut();
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? new Date() : simDate);
-    LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
+    // (every frame: the drive writes the same uniforms until the step out)
+    LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(view === 'overhead' ? overhead.target.x : player.x, player.y, view === 'overhead' ? overhead.target.z : player.z), camera, now / 1000, dt);
     streams.update(simTime, camera, night > 0.25, streamCars(quality), barLook.streamLook);
     barLook.update(dt, camera.aspect, open && night > 0.2 && life.gameNightNow(), reduced);

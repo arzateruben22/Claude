@@ -13,7 +13,8 @@ const { smoothstep } = THREE.MathUtils;
 export class NightCity {
   readonly sky = new Skyline();
   readonly group = this.sky.group;
-  constructor(at: [number, number], reduced: boolean) {
+  /** `far`: how far the drive was drawing when you parked (its camera's far plane), so no tower comes or goes at the step */
+  constructor(at: [number, number], reduced: boolean, private far?: number) {
     this.group.matrix.makeTranslation(at[0], 0, at[1]); this.group.matrixWorldNeedsUpdate = true;
     // (on foot the blocks under the towers are not drawn: each tower stands on the ground)
     const g = this.sky.towers.geometry, p = g.getAttribute('aPlace') as THREE.InstancedBufferAttribute, s = g.getAttribute('aSize') as THREE.InstancedBufferAttribute;
@@ -26,14 +27,17 @@ export class NightCity {
     const city = 1 - smoothstep(env.daylight, 0.87, 1);
     env.town = 1; env.cityGlow(CITY_HAZE, 0.9 * city);
   }
+  still(on: boolean) { this.sky.look.motion.value = on ? 0 : 1; }
   /** each frame, after the camera is placed */
   update(env: Environment, scene: THREE.Scene, camera: THREE.PerspectiveCamera, seconds: number, retro: boolean) {
     const L = this.sky.look, fog = scene.fog as THREE.Fog, k = env.daylight;
     L.dusk.value = 1 - smoothstep(k, 0.87, 1); L.night.value = 1 - k; L.clock.value = seconds; L.retro.value = retro ? 1 : 0;
-    L.haze.value.copy(fog.color); L.fog.value.set(Math.min(env.openNear, 115), Math.min(env.openFar, 320));
+    L.haze.value.copy(fog.color); // (the drive's own fog in the district, its nearer night air too: Game.ts, "neon pass 4")
+    const near = Math.min(env.openNear, 115);
+    L.fog.value.set(THREE.MathUtils.lerp(near, Math.min(near, 38), L.dusk.value * smoothstep(1 - k, 0.3, 0.8)), Math.min(env.openFar, 320));
     L.sun.value.copy(env.sunDir); L.sunColor.value.copy(env.sun.color).multiplyScalar(Math.min(1.4, env.sun.intensity / 3.1) * k);
     L.zenith.value.copy(SKY_NIGHT).lerp(SKY_DAY, k);
     camera.updateMatrixWorld();
-    this.sky.update(camera, this.group.matrix);
+    this.sky.update(camera, this.group.matrix, this.far);
   }
 }

@@ -158,7 +158,7 @@ export function setBarNight(m: BarMats, k: number, open: boolean, shaded = false
   m.flame.emissiveIntensity = open ? 0.7 + k * 3.0 : 0; m.flame.userData.base = m.flame.emissiveIntensity;
   m.glow.opacity = k * 0.55;
   // The wall and street lamps also share this pool on the way to the door.
-  m.pool.opacity = k * 0.22;
+  m.pool.opacity = k * 0.5;
   // At noon both additive passes are entirely transparent.
   m.glow.visible = m.pool.visible = k > 0;
 }

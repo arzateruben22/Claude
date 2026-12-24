@@ -11,7 +11,9 @@
 // RawShaderMaterial (its program doesn't depend on a scene's lights, fog or tone map).
 import * as THREE from 'three';
 import { TRAFFIC_SPECS } from '../preview/traffic';
-import { BAR_POLES, BAR_ROWS, COURT_CARS, MEDIAN_POLES, barGame, barX } from './anaheim/VenueLots';
+import { BAR_POLES, BAR_RING, BAR_ROWS, COURT_CARS, MEDIAN_POLES, barGame, barX } from './anaheim/VenueLots';
+import { BAR_SIGN } from '../onfoot/venues/sportsbar/brand';
+import { scriptLines } from '../onfoot/venues/sportsbar/tex';
 import { ORIGIN, PARKING, PLAN } from '../onfoot/lot57/coords';
 import type { District } from './anaheim/District';
 
@@ -46,12 +48,12 @@ function carShine(site: LotSite, out: Sheet[]) {
     const { len, wid, belt, roof, hood, deck, ws0, ws1, bl0, bl1 } = TRAFFIC_SPECS[kind], c = Math.cos(face), s = Math.sin(face), n = len / 2, w = wid / 2;
     const p = (u: number, y: number, v: number): V3 => [x + c * u + s * v, y, z - s * u + c * v];
     const top = (hw: number, y0: number, v0: number, y1: number, v1: number) => out.push({ n: [0, 1, 0], gloss: 1, pts: [p(-hw, y0, v0), p(-hw, y1, v1), p(hw, y1, v1), p(hw, y0, v0)] });
-    top(w - 0.26, roof + 0.035, ws1, roof + 0.035, bl0); top(w * 0.88, hood + 0.04, -n + 0.45, belt + 0.04, ws0 - 0.04); if (n - bl1 > 0.4) top(w * 0.88, deck + 0.04, bl1 + 0.04, deck + 0.04, n - 0.2);
+    top(w - 0.26, roof + 0.035, ws1, roof + 0.035, bl0); top(w * 0.88, hood + 0.03, -n + 0.45, belt + 0.04, ws0 - 0.04); if (n - bl1 > 0.4) top(w * 0.88, deck + 0.04, bl1 + 0.04, deck + 0.04, n - 0.2);
     for (const e of [-1, 1]) out.push({ n: [c * e, 0, -s * e], pts: [p(e * (w + 0.035), 0.3, -n + 0.25), p(e * (w + 0.035), 0.3, n - 0.25), p(e * (w + 0.02), belt - 0.03, n - 0.35), p(e * (w + 0.02), belt - 0.06, -n + 0.45)] });
   }
 }
 
-function stoppage(cars: boolean): LotPlan {
+function stoppage(cars: boolean, drive: boolean): LotPlan {
   const tubes: Tube[] = [], lights: Light[] = [], sheets: Sheet[] = [];
   const at = (u: number, v: number, y: number): V3 => { const [x, z] = barGame(u, v); return [x, y, z]; };
   const dir = (u: number, v: number): [number, number] => { const [a, b] = barGame(0, 0), [x, z] = barGame(u, v); return [x - a, z - b]; };
@@ -108,6 +110,14 @@ function stoppage(cars: boolean): LotPlan {
     { n: [0, 0, 1], pts: [[-6608, 0.02, -9403.85], [-6665, 0.02, -9404.3], [-6665, 4.7, -9404.3], [-6608, 4.7, -9403.85]] },
     { n: [north[0], 0, north[1]], pts: [at(30.1, 16.8, 0.02), [-6664.7, 0.02, -9373.1], [-6664.7, 4.7, -9373.1], at(30.1, 16.8, 4.7)] },
   );
+  // the lit board's line, arrow and name (our own script): on foot they are painted there (sportsbar/tex.ts), from the car it is tube
+  if (drive) for (const [r, ...q] of [[0.025, 13.09, 2.32, 22.91, 2.32, 22.91, 5.28, 13.09, 5.28, 13.09, 2.32], [0.015, 16.22, 2.7, 16.22, 4.9], [0.085, 13.85, 4.125, 15.6, 4.125], [0.085, 14.3, 4.77, 13.8, 4.125, 14.3, 3.48]])
+    for (let i = 0; i + 3 < q.length; i += 2) tubes.push({ a: at(q[i], 16.92, q[i + 1]), b: at(q[i + 2], 16.92, q[i + 3]), c: 0xf3e2c0, r, glow: 0.05, k: r < 0.03 ? 0.6 : 1 });
+  // (the front board, toward Claudina: Claudina.ts `front`)
+  const [e, h] = [BAR_RING[4], BAR_RING[3]], el = Math.hypot(h[0] - e[0], h[1] - e[1]), ex = (h[0] - e[0]) / el, ez = (h[1] - e[1]) / el;
+  const front = (s: number, y: number): V3 => [e[0] + ex * s - ez * 0.27, y, e[1] + ez * s + ex * 0.27];
+  if (drive) for (const l of scriptLines(BAR_SIGN, 2)) for (const p of [(k: number) => at(19.54 + l[k] * 0.775, 16.92, 3.71 + l[k + 1] * 0.775), (k: number) => front(8.86 + l[k] * 0.786, 4.34 + l[k + 1] * 0.786)])
+    for (let i = 0; i + 3 < l.length; i += 2) tubes.push({ a: p(i), b: p(i + 2), c: 0xf3e2c0, r: 0.034, glow: 0.07 });
   if (cars) carShine('stoppage', sheets);
   return { at: [-6620, 0, -9385], tubes, lights, sheets };
 }
@@ -166,8 +176,8 @@ function lot57(cars: boolean): LotPlan {
   return { at: [ORIGIN.x, 0, ORIGIN.z + 30], tubes, lights, sheets };
 }
 
-const PLANS: Record<LotSite, (cars: boolean) => LotPlan> = { stoppage, lot57 };
-export const lotPlan = (site: LotSite, cars = true) => PLANS[site](cars);
+const PLANS: Record<LotSite, (cars: boolean, drive: boolean) => LotPlan> = { stoppage, lot57 };
+export const lotPlan = (site: LotSite, cars = true, drive = false) => PLANS[site](cars, drive);
 
 /** the light's level (0 by day, 1 after dark), its clock and whether the wet film is drawn: one set for both views */
 export const LOT_NEON = { level: { value: 0 }, clock: { value: 0 }, wet: { value: 1 }, still: { value: 0 } };
@@ -259,8 +269,8 @@ void main() {
 }`;
 
 /** One lot's neon as one mesh. Its children of light are in game metres about `plan.at`. */
-export function buildLotNeon(site: LotSite, retro: boolean, cars = true): THREE.Mesh<THREE.BufferGeometry, THREE.RawShaderMaterial> {
-  const plan = lotPlan(site, cars), [ox, oy, oz] = plan.at, pos: number[] = [], other: number[] = [], shape: number[] = [], tint: number[] = [], index: number[] = [];
+export function buildLotNeon(site: LotSite, retro: boolean, cars = true, drive = false): THREE.Mesh<THREE.BufferGeometry, THREE.RawShaderMaterial> {
+  const plan = lotPlan(site, cars, drive), [ox, oy, oz] = plan.at, pos: number[] = [], other: number[] = [], shape: number[] = [], tint: number[] = [], index: number[] = [];
   const col = new THREE.Color();
   for (const t of plan.tubes) {
     const n = pos.length / 3; col.setHex(t.c);
@@ -313,11 +323,11 @@ export const lotLevel = (daylight: number) => 1 - THREE.MathUtils.smoothstep(day
 
 const lots = new WeakMap<District, THREE.Mesh<THREE.BufferGeometry, THREE.RawShaderMaterial>[]>();
 /** the drive's side: both lots' neon in the district, from the first frame there, drawn only near its lot */
-export function syncLotNeon(city: District, x: number, z: number, retro: boolean) {
+export function syncLotNeon(city: District, x: number, z: number, retro: boolean, warm?: (m: THREE.Mesh) => void) {
   let list = lots.get(city);
   if (!list) {
-    list = (['stoppage', 'lot57'] as const).map((s) => { const m = buildLotNeon(s, retro), [ax, ay, az] = lotPlan(s).at; m.position.set(ax, ay - 0.012, az); m.userData.at = [ax, az]; city.group.add(m); return m; });
-    lots.set(city, list);
+    list = (['stoppage', 'lot57'] as const).map((s) => { const m = buildLotNeon(s, retro, true, true), [ax, ay, az] = lotPlan(s).at; m.position.set(ax, ay - 0.012, az); m.userData.at = [ax, az]; city.group.add(m); return m; });
+    lots.set(city, list); warm?.(list[0]);   // (one program for both lots)
     const mine = list;
     city.group.addEventListener('removed', function gone() { city.group.removeEventListener('removed', gone); for (const m of mine) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } lots.delete(city); });
   }

@@ -189,7 +189,7 @@ async function main(page: Embed, o: MountOptions) {
   const arrival = embed?.lotArrival;
   // the lot's neon and the city behind it, the drive's own (game/lotNeon.ts, engine/night-city.ts): in the scene before
   // the venue is warmed, so the step out compiles nothing
-  const lotNeon = buildLotNeon('lot57', quality === 'low', !!arrival), nightCity = new NightCity(toLocal(0, 0) as [number, number], reduced);
+  const lotNeon = buildLotNeon('lot57', quality === 'low', !!arrival), nightCity = new NightCity(toLocal(0, 0) as [number, number], reduced, embed?.far);
   { const at = lotPlan('lot57').at, [x, z] = toLocal(at[0], at[2]); lotNeon.position.set(x, 0.035, z); }
   scene.add(lotNeon, nightCity.group);
   const pose = arrival && driverDoor(arrival, [ORIGIN.x, ORIGIN.z]);
@@ -584,7 +584,7 @@ async function main(page: Embed, o: MountOptions) {
     env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
-    LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; nightCity.light(env);
+    nightCity.light(env);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
     house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;
     tuneBloom();
@@ -846,7 +846,7 @@ async function main(page: Embed, o: MountOptions) {
   { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
   hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
   const ray = new THREE.Raycaster();
@@ -1163,7 +1163,8 @@ async function main(page: Embed, o: MountOptions) {
     // the sky, the sun's shadow box round you, the flare
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
-    LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
+    // (every frame: the drive writes the same uniforms until the step out)
+    LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
     patioSound.update(camera.position.x, camera.position.z, open, share, night, hud.paused);
     // real lights near you (High and Ultra), only once the strings are lit

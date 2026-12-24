@@ -316,7 +316,9 @@ export class Batch {
     return n;
   }
   // A venue aisle's last strip stays dry at night: its lane coordinate + 16 (the shader's fract() is unchanged).
-  private dry() {
+  // (Under a lot's own asphalt it carries no lanes: the venues' plain dry ground.)
+  private dry(y=0) {
+    if (y) { for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]=-1; return; }
     for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]+=16*1024;
   }
   // The bevel shares the lighter shoulder tone with the freeway, even when
@@ -437,11 +439,11 @@ export class Batch {
         // Only the Dupont mouth needs a wider apron for turning cars.
         // (owner, 2026-12-23: the lots) on the lot's own asphalt the aisle's strip lies under it: laid over it, it was a
         // darker plank with a square end across the painted bays, and it hid the light on the ground
-        const edge=road.halfWidth(a), pad=courtNear(m.x,m.z), y=pad && padRoom(pad,m.x,m.z,ROOM).room>2 ? -0.07 : 0;
+        const edge=road.halfWidth(a), pad=courtNear(m.x,m.z), y=pad && [p.at(a,-edge),p.at(a,edge),p.at(b,-edge),p.at(b,edge)].every(q=>padRoom(pad,q.x,q.z,ROOM).room>0) ? -0.07 : 0;
         this.strip(p,a,b,-edge,0,y,0x494c51);
-        this.dry();
+        this.dry(y);
         this.strip(p,a,b,0,edge,y,0x494c51);
-        this.dry();
+        this.dry(y);
         continue;
       }
       // Give the lamp pools a centre sample and keep the normal road surface

@@ -2,9 +2,10 @@
 // weather and materials while its tile is resident. The tile owns its material.
 import type * as THREE from 'three';
 import { TRAFFIC_SPECS } from '../preview/traffic';
+import { carNose, carTail } from './anaheim/ParkingCourt';
 import { Batch } from './anaheim/StreetMesh';
 import { CLAUDINA } from './anaheim/Claudina';
-import { BAR_POLES, BAR_ROWS, COURT_CARS, barX } from './anaheim/VenueLots';
+import { BAR_POLES, BAR_ROWS, COURT_CARS, barGame, barX } from './anaheim/VenueLots';
 import type { District } from './anaheim/District';
 import { courtMarks } from './venueCourt';
 
@@ -14,6 +15,11 @@ export function courtTrim() {
   const b = new Batch();
   b.venue(() => {
     for (const [x, z] of BAR_POLES) b.lamps.push({ x, z });
+    // the timber slats on the courtyard wall
+    for (const u of [10.05,25,26.2]) for (let i=0;i<4;i++) {
+      const p=(d:number,y:number)=>{ const [x,z]=barGame(u+.28*i+d,16.76); return [x,y,z]; };
+      b.quad(i%2 ? 0x875338 : 0xa06a43, ...p(-.075,.99), ...p(.075,.99), ...p(.075,4.07), ...p(-.075,4.07));
+    }
     courtMarks((colour, lit, a, c, d, e) => {
       const vertex = ([x,y,z]: number[]) => [x, y || -0.019, z];
       b.quad(lit ? -colour : colour, ...vertex(a), ...vertex(c), ...vertex(d), ...vertex(e));
@@ -34,7 +40,7 @@ export function courtTrim() {
     // The street models already have tyres, glass and paint. Add inset
     // bright rims, pillars and lamp lenses using their measured body lines.
     for (const car of COURT_CARS.stoppage) {
-      const { len, wid, wb, belt, roof, ws0, bl1 } = TRAFFIC_SPECS[car.kind];
+      const { len, wid, wb, belt, roof, hood, ws0, bl1 } = TRAFFIC_SPECS[car.kind];
       const c = Math.cos(car.face), s = Math.sin(car.face), w = wid / 2;
       const p = (u:number, y:number, v:number) => [car.x+c*u+s*v, y-.034, car.z-s*u+c*v];
       for (const side of [-1,1]) {
@@ -48,12 +54,12 @@ export function courtTrim() {
             [...rim(-.19,.32), ...rim(-.095,.16), ...rim(.095,.16), ...rim(.19,.32), ...rim(.095,.48), ...rim(-.095,.48)],
             [.71,.46,.55,.81,1.16,1.32]);
         }
-        const lens = (l:number,y:number) => p(side*l*w,y,-len/2+.08*(y-.19)/(belt-.19)-.009);
-        b.quad(0xd6e4eb, ...lens(.52,belt-.19), ...lens(.91,belt-.17), ...lens(.9,belt-.064), ...lens(.46,belt-.09));
+        const lens = (l:number,y:number) => p(side*l*w,y,-len/2+carNose(car.kind,y)-.01);
+        b.quad(0xd6e4eb, ...lens(.52,hood-.27), ...lens(.91,hood-.25), ...lens(.9,hood-.13), ...lens(.46,hood-.15));
         b.uplight(23,58);
       }
-      const plate = (u:number, y:number) => p(u,y,len/2-.08*(y-.19)/(belt-.19)+.009);
-      b.quad(0xe6dac2, ...plate(-.19,.39), ...plate(.19,.39), ...plate(.19,.57), ...plate(-.19,.57));
+      const plate = (u:number, y:number) => p(u,y,len/2-carTail(car.kind,y)+.01);
+      b.quad(0xe6dac2, ...plate(-.19,.43), ...plate(.19,.43), ...plate(.19,.6), ...plate(-.19,.6));
     }
   });
   return b;

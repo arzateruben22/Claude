@@ -16,6 +16,9 @@ try {
     const p = K.lotPlan(site), bare = K.lotPlan(site, false), a = K.buildLotNeon(site, false), b = K.buildLotNeon(site, true);
     check(p.lights.length > 0 && p.lights.length <= K.LOT_LIGHTS, `${site} lights`, `${p.lights.length} of ${K.LOT_LIGHTS}`);
     check(JSON.stringify([p.tubes, p.lights]) === JSON.stringify([bare.tubes, bare.lights]), `${site} same lines with and without the drive's parked cars`, `${p.tubes.length} tubes`);
+    const drive = K.lotPlan(site, true, true), more = drive.tubes.filter((t) => !p.tubes.some((u) => JSON.stringify(u) === JSON.stringify(t)));
+    check(JSON.stringify([drive.lights, drive.sheets]) === JSON.stringify([p.lights, p.sheets]) && more.length === drive.tubes.length - p.tubes.length && more.every((t) => t.c === 0xf3e2c0),
+      `${site} the drive's lot is the walk's`, `and ${more.length} strokes of the name that on foot is painted`);
     check(p.sheets.length - bare.sheets.length >= 4 * K.COURT_CARS[site].length, `${site} every parked car takes the light`, `${p.sheets.length - bare.sheets.length} panels on ${K.COURT_CARS[site].length} cars`);
     const tris = (m) => m.geometry.index.count / 3, texs = (m) => Object.values(m.material.uniforms ?? {}).filter((u) => u.value?.isTexture).length;
     check(!Array.isArray(a.material) && tris(a) < 1500 && tris(a) === tris(b), `${site} one draw`, `${tris(a)} triangles, Ultra and Retro alike`);

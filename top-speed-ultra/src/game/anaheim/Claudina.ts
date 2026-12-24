@@ -3,7 +3,6 @@
 // Keep this in the district batch so driving past doesn't load the on-foot venue.
 import type { Batch } from './StreetMesh';
 import { BAR_SIGN } from '../../onfoot/venues/sportsbar/brand';
-import { SCRIPT_NIB, scriptLines } from '../../onfoot/venues/sportsbar/tex';
 import { PATIO_TABLES } from '../../onfoot/venues/sportsbar/layout';
 import { asphalt, curb, pole, stall } from './ParkingCourt';
 import { key } from './StreetGraph';
@@ -82,14 +81,6 @@ export function cantina(b:Batch) {
     panel(x+3.54*c+.91*s,z-3.54*s+.91*c,a,-.1,.72,3.75,stone);
     panel(x+3.19*c+.46*s,z-3.19*s+.46*c,a+Math.PI/2,-.1,.9,3.75,trim);
   }
-  // the name as strokes of light, the walking page's hand (sportsbar/tex.ts), sharp at any distance
-  function script(at:(u:number,y:number)=>number[],cap:number) {
-    const [nx,ny]=SCRIPT_NIB;
-    for(const l of scriptLines(BAR_SIGN)) for(let i=0;i+3<l.length;i+=2) {
-      const p=(k:number,s:number)=>at(cap*(l[k]+s*nx*.68),cap*(l[k+1]+s*ny*.68));
-      b.quad(-0xfff6e2,...p(i,-1),...p(i,1),...p(i+2,1),...p(i+2,-1));
-    }
-  }
   for(let i=0;i<7;i++) shop(-6611.8-7.75*i,-9404.2-.06*i,0,i);
   for(let i=3;i<7;i++) shop(-6615.5-(i+.5)*7.1,-9351.5-(i+.5)*22/7,rotation,i+2);
 
@@ -107,7 +98,7 @@ export function cantina(b:Batch) {
   // the walking page's courtyard wall: ledgestone to the knee, the timber slats, and the lit board (a cream line round
   // it, the arrow to the door on the left, the name in our own script on the right)
   for(const [u,w] of [[6.65,.8],[19.45,21]]) { face(u,16.68,0,w,.9,0x8d7961); b.uplight(16,5); }
-  for(const u of [10.05,24.82,26.2]) for(let i=0;i<5;i++) face(u+i*.22,16.74,.99,.122,3.08,i%2?0x875338:0xa06a43);
+  for(const [u,w] of [[10.47,1.0],[25.93,2.4]]) face(u,16.7,.99,w,3.08,0x6b4029);   // (its slats: courtDetails.ts)
   face(15,-.48,0,30,5.4,black);
   face(5.1,-.54,.39,9.55,2.62,-0x52737a);
   b.glazing(9.55,4);
@@ -126,13 +117,7 @@ export function cantina(b:Batch) {
   piece(7.75,17.23,3.09,3.22,.22,1.33,black);
   face(7.75,17.9,2.94,2.77,.082,-0xffcb86);
   piece(18,16.74,3.8,10.2,3.12,.18,0x141315);
-  for(const [y,w,h,u] of [[2.3,9.86,.05,18],[5.25,9.86,.05,18],[2.3,.05,3,13.09],[2.3,.05,3,22.91],[2.7,.03,2.2,16.22]]) face(u,16.86,y,w,h,-0xb9ab90);
-  face(14.72,16.87,4.03,1.76,.19,-0xf3e9d2);
-  for(const s of [-1,1]) {
-    const at=(u:number,y:number)=>{const [x,z]=arm(u,16.87);return [x,y,z];};
-    b.quad(-0xf3e9d2,...at(13.72,4.125),...at(13.98,4.125),...at(14.36,4.125+s*.56),...at(14.18,4.125+s*.7));
-  }
-  script((u,y)=>{const [x,z]=arm(19.54+u,16.9);return [x,3.71+y,z];},.775);
+  // (the line round it, the arrow and the name are lit tube in the lot's own neon, ../lotNeon.ts)
   piece(11.3,-3.84,0,2.4,.25,7.5,0xcdbfab);
   piece(21.2,-2.96,0,17.4,.25,5.37,0x9e7f6b);
   face(22.29,-5.5,0,15.34,1.17,0x74482f);
@@ -152,7 +137,6 @@ export function cantina(b:Batch) {
   };
   f(8.86,.08,0,17.93,5.4,black);
   f(8.86,.14,5.37,18,.12,trim);
-  script((s,y)=>{const [x,z]=front(8.86+s,.24);return [x,4.34+y,z];},.786);
   f(4.99,.11,.49,9.7,2.82,-0x627785);
   b.glazing(9.7,1);
   for (const s of [0.16,2.51,4.96,7.41,9.86]) f(s,.16,0,.16,3.48,black);
@@ -199,9 +183,9 @@ export function paintCantina(c:CanvasRenderingContext2D) {
   c.translate(512,920);
   c.textAlign='center'; c.textBaseline='middle';
   c.fillStyle='#1b1c20'; c.fillRect(0,0,512,40);
-  c.fillStyle='#fff1cf'; c.font='italic bold 25px Georgia, serif';
-  c.fillText(BAR_SIGN,128,14,228);
-  c.font='bold 9px sans-serif'; c.fillText('S P O R T S   B A R   &   C A N T I N A',128,31,225);
+  c.fillStyle='#141315'; c.fillRect(0,0,256,40);
+  // the line under the name, right of the board's arrow (the name is lit tube: ../lotNeon.ts)
+  c.fillStyle='#fff1cf'; c.font='bold 9px sans-serif'; c.fillText('SPORTS  BAR  &  CANTINA',174,31,160);
   c.translate(256,0);
   c.fillStyle='#ffedc8';
   c.beginPath();c.moveTo(5,6);c.lineTo(24,2);c.lineTo(43,6);c.lineTo(43,33);
@@ -222,11 +206,11 @@ export function cantinaSigns(pos:number[],uv:number[]) {
       uv.push((u+(right ? pixels-1 : 1))/1024,1-(i<2 ? top : 959)/1024);
     }
   }
-  // (under each script name, its line only: the name itself is built of light in cantina())
-  const [courtX,courtZ]=arm(19.54,16.88);
-  board(courtX,courtZ,rotation,2.84,5.7,.42,512,256,945);
-  const [x,z]=front(8.86,0.22);
-  board(x,z,angle,3.92,6.6,.48,512,256,945);
+  // (each lies behind a name in tube, its line 1.54 m right of the board's middle: paintCantina)
+  const [courtX,courtZ]=arm(18,16.88);
+  board(courtX,courtZ,rotation,2.84,8.6,.47,512,256,945);
+  const [x,z]=front(8.86-1.54,0.22);
+  board(x,z,angle,3.9,8.6,.47,512,256,945);
   for(const a of [rotation,rotation+Math.PI]) {
     const u=pylon[0]+0.16*Math.sin(a), v=pylon[1]+0.16*Math.cos(a);
     board(u,v,a,7.3,2.72,2.47,768,48);
