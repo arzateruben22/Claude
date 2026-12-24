@@ -2368,6 +2368,11 @@ the parking lot and add neoone effects  too". Read as: Vega & Vinnie's lot first
 Owner, verbatim: "You can take off the ant texts like "guests are playing pool here etc"" (read: any texts). And: "Also the steering sometimes
 gets hard to sway when on pursuit mode super fast". Read as: at very high speed in Pursuit the car should still move across lanes easily when they steer.
 
+## 2026-12-23, 4:52 PM PT: yes to the new hands for Luna and Chad
+Asked "Do you like the new hands for Luna and Chad in the picture above, so we can finish them and put them in the game?"
+(`owner-refs/images/hands-yes-2026-12-23/thumbs-3.jpg`, 1a48db035 on claude/luna-2026-12-22), the owner: "Yes". They had been told two things are still being cleaned up: the
+dip beside the base of the thumb is a little too deep (most on Luna in the Rovente) and the nails are a bit pale. Luna and Chad only.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
