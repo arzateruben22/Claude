@@ -288,6 +288,19 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const tones: number[] = [], /** the held hands' points as they are drawn (H, mm): what a watch sits on */ wristPts: number[][] = [[], []];
   const heldIdx: number[][] = [[], []], moveIdx: number[][] = [[], []], moveBase = [0, 0], ringSet: { side: number; finger: number; joint: number; from: number; to: number; p: Float32Array; n: Float32Array }[] = [];
   const glove = look.gloves != null, bareArm = look.sleeve.kind !== 'long', swell = glove ? (look.slim ? 1.3 : 0.9) : 0;
+  /** a glove has no window for a nail: the openings the nails are set in, closed over (the same points, a few more triangles) */
+  const shut = new Map<HandPoints, HandPoints>();
+  const gloved = <T extends HandPoints>(G: T): T => {
+    const hit = shut.get(G); if (hit) return hit as T;
+    const I = G.idx, next = new Map<number, number>(), has = new Set<number>(), more: number[] = [], P = G.pos; for (let i = 0; i < G.skinIdx; i += 3) for (let e = 0; e < 3; e++) has.add(I[i + e] * 65536 + I[i + ((e + 1) % 3)]);
+    for (const e of has) { const a = Math.floor(e / 65536), b = e % 65536; if (!has.has(b * 65536 + a)) next.set(a, b); }
+    const byNail = (v: number) => { let d = 1e9; for (let q = G.skin; q < G.n; q++) d = Math.min(d, (P[v * 3] - P[q * 3]) ** 2 + (P[v * 3 + 1] - P[q * 3 + 1]) ** 2 + (P[v * 3 + 2] - P[q * 3 + 2]) ** 2); return d < 9; };
+    while (next.size) { const a0 = next.keys().next().value!, L: number[] = []; let a: number | undefined = a0; while (a !== undefined && next.has(a)) { L.push(a); const b: number = next.get(a)!; next.delete(a); a = b; }
+      if (a !== a0 || L.length < 3 || L.length > 80 || !L.every(byNail)) continue;
+      for (let i = 0, j = L.length - 1, t = 0; j - i > 1; t++) if (t & 1) { more.push(L[i], L[j], L[j - 1]); j--; } else { more.push(L[i + 1], L[i], L[j]); i++; } }
+    const idx = new Uint16Array(G.skinIdx + more.length); idx.set(I.subarray(0, G.skinIdx)); idx.set(more, G.skinIdx); const out = Object.create(G, { idx: { value: idx }, skinIdx: { value: idx.length } }) as T; shut.set(G, out); return out;
+  };
+  const heldNow = () => { const G = heldHand(real!, rimKind); return glove ? gloved(G) : G; }, movingNow = () => { const G = movingHand(real!); return glove ? gloved(G) : G; };
   /** a glove lies over the hand, not in every hollow of it: the hand's points and the ways they face, evened out over their neighbours */
   const leather = (G: HandPoints, src: ArrayLike<number>, way: ArrayLike<number> | undefined) => {
     const A = Float32Array.from(src), N = way ? Float32Array.from(way) : null, S = new Float32Array(A.length), c = new Float32Array(G.n), I = G.idx, last = G.skinIdx;
@@ -301,7 +314,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** the arm bends at the wrist: the moving hand's points there turn with it (H, mm) */
   const armTurn = held ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...held.fd)) : null;
-  const tuck0 = cast ? Math.max(0.06, 1 - ((man ? 0.76 : 0.88) * bulk) / wristK) : real === 'chad' ? 0.24 : 0.12;
+  const tuck0 = cast ? Math.max(0.06, 1 - ((man ? 0.76 : 0.8 - 0.04 * (HANDS[real!].soft ?? 0)) * bulk) / wristK) : real === 'chad' ? 0.24 : 0.12;
   /** under a sleeve the wrist is drawn in, so nothing of it comes through (a watch's wrist is bare further up) */
   const tuckAt = (side: number, up: number) => { const w = real && HANDS[real].watch, bare = w && look.watch?.diamonds && side === (w.side === 'L' ? 1 : 0); return bareArm ? 0 : look.lace ? 0.09 * sm(14, 26, up) : tuck0 * (bare ? sm(37, 47, up) : slimCuff ? 1.35 * sm(-5, 8, up) : sm(-1, 11, up)); };
   // (Chad's shirt cuff on the wheels with a round dial is a slimmer one: the wrist goes further in under it, and sooner, or its thumb side bites into the edge)
@@ -323,10 +336,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const table = Array.from({ length: C }, (_, j) => Array.from({ length: K + 1 }, (_, i) => out(W0 + ((W1 - W0) * i) / K, (j / C) * Math.PI * 2))), gain = table.map((R) => R.map((r, i) => { const u = i / K; return r > 1 && R[0] > 1 && R[K] > 1 ? 1 + ((R[0] + (R[K] - R[0]) * (0.35 * u + 0.65 * u * u * (3 - 2 * u))) / r - 1) * 0.9 : 1; }));
     /** (round the arm it is evened, so one hollow makes no notch) */
     const even = gain.map((_, j) => gain[j].map((_, i) => (gain[(j + C - 1) % C][i] + 2 * gain[j][i] + gain[(j + 1) % C][i]) / 4));
-    return (q: THREE.Vector3) => {
+    return (q: THREE.Vector3, soon = false) => {
       const up = q.dot(f), a = Math.atan2(q.dot(n), q.dot(t)) / (2 * Math.PI) + 1; let x = q.dot(t), y = q.dot(n), l = Math.hypot(x, y), g = 1; if (l < 1) return;
-      if (up > W0 && up < W1) { const b = a * C, j = Math.floor(b), e = ((up - W0) / (W1 - W0)) * K, i = Math.min(K - 1, Math.floor(e)), at = (k: number) => even[k % C][i] + (even[k % C][i + 1] - even[k % C][i]) * (e - i); g = at(j) + (at(j + 1) - at(j)) * (b - j); l *= g; }
-      const w = sm(end - 16, end - 3, up); if (w) { const b = a * B, j = Math.floor(b), u = Math.max(0, (up - rows[0].up) / (rows[1].up - rows[0].up)), at = (R: number[]) => R[j % B] + (R[(j + 1) % B] - R[j % B]) * (b - j), to = at(rows[0].R) + (at(rows[1].R) - at(rows[0].R)) * u + 0.35 - 0.9 * sm(end - 8, end, up); g *= 1 + ((to - l) / l) * w; }
+      if (up > W0 && up < W1 && !soon) { const b = a * C, j = Math.floor(b), e = ((up - W0) / (W1 - W0)) * K, i = Math.min(K - 1, Math.floor(e)), at = (k: number) => even[k % C][i] + (even[k % C][i + 1] - even[k % C][i]) * (e - i); g = at(j) + (at(j + 1) - at(j)) * (b - j); l *= g; }
+      const w = soon ? sm(8, end - 14, up) : sm(end - 16, end - 3, up); if (w) { const b = a * B, j = Math.floor(b), u = Math.max(0, (up - rows[0].up) / (rows[1].up - rows[0].up)), at = (R: number[]) => R[j % B] + (R[(j + 1) % B] - R[j % B]) * (b - j), to = at(rows[0].R) + (at(rows[1].R) - at(rows[0].R)) * u + 0.35 - 0.9 * sm(end - 8, end, up); g *= 1 + ((to - l) / l) * w; }
       if (g !== 1) q.set(f.x * up + (q.x - f.x * up) * g, f.y * up + (q.y - f.y * up) * g, f.z * up + (q.z - f.z * up) * g);
     };
   })();
@@ -341,7 +354,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   if (real && held) for (const side of [0, 1]) {
     const P = HANDS[real], hb = side * 3 + 2, fb = side * 3 + 1, own = look.slim ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], base = glove ? [1, 1, 1] : own, tone = driver ? toneOf(look.skin) : { nail: P.nail, palm: P.palm ?? P.skin }, nc = new THREE.Color(tone.nail), sc = new THREE.Color(driver ? look.skin : P.skin), bed = nc.clone().lerp(sc, P.shape.nail.bed), nail = look.slim ? [bed.r, bed.g, bed.b] : [bed.r / sc.r, bed.g / sc.g, bed.b / sc.b];
     for (const moving of [false, true]) {
-      const G: HandPoints = moving ? movingHand(real) : heldHand(real, rimKind), P0 = moving ? movingHand(real).places[rimKind] : G.pos, L = glove ? leather(G, P0, G.nrm) : wristIn && !moving ? bareHand(G) : null, pos = L?.A ?? P0, nrm = L?.N ?? G.nrm, v0 = skinM.verts, idx = moving ? moveIdx[side] : heldIdx[side];
+      const G: HandPoints = moving ? movingNow() : heldNow(), P0 = moving ? movingNow().places[rimKind] : G.pos, L = glove ? leather(G, P0, G.nrm) : wristIn && !moving ? bareHand(G) : null, pos = L?.A ?? P0, nrm = L?.N ?? G.nrm, v0 = skinM.verts, idx = moving ? moveIdx[side] : heldIdx[side];
       if (moving) moveBase[side] = v0;
       const seen = cast && !glove ? castLook(G.look, (G as CastPoints).palm, driver ? look.skin : P.skin, tone.palm, G.skin) : G.look;
       for (let v = 0; v < G.n; v++) {
@@ -583,8 +596,11 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   /** a bare forearm: the hand's own arm carried on to the elbow, from just inside where the hand's skin ends */
   const realForearm = (side: number, bone: number, arm?: { elbow: THREE.Vector3; fore: THREE.Vector3; upper: THREE.Vector3; to: number }) => {
     const c = look.slim && !glove ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], R = held!.arm, F = { base: 0, u: 1 };
-    const row = (r: V3[], i: number) => { const m = [0, 1, 2].map((q) => r.reduce((t, p) => t + p[q], 0) / r.length), f = foreRow(i); return Array.from({ length: r.length + 1 }, (_, j): V3 => { const p = r[j % r.length], w = wheelToCar(handToW(side, m[0] + (p[0] - m[0]) * f, m[1] + (p[1] - m[1]) * f, m[2] + (p[2] - m[2]) * f)); return [w.x, w.y, w.z]; }); };
-    const P = R.map(row), rowOf: number[] = [], bend: number[] = R.map(() => 0);
+    const row = (r: V3[], i: number, f = foreRow(i)) => { const m = [0, 1, 2].map((q) => r.reduce((t, p) => t + p[q], 0) / r.length); return Array.from({ length: r.length + 1 }, (_, j): V3 => { const p = r[j % r.length], w = wheelToCar(handToW(side, m[0] + (p[0] - m[0]) * f, m[1] + (p[1] - m[1]) * f, m[2] + (p[2] - m[2]) * f)); return [w.x, w.y, w.z]; }); };
+    const P = R.map((r, i) => row(r, i)), rowOf: number[] = [];
+    // (a man's bare one starts a little further down, just inside the hand's skin: Chad's moving hand has a notch in its edge there that only a cuff ever covered)
+    if (arm && man && cast) P.unshift(row(R[0].map((p) => p.map((x, q) => x - held!.fd[q] * 15) as V3), 0, 0.94));
+    const bend: number[] = P.map(() => 0);
     // (hers goes on through the elbow into the upper arm as one skin, bent between the two bones: it was two parts, and a hard step showed there in a short sleeve)
     if (arm) {
       const E = arm.elbow, fd = arm.fore, turn = new THREE.Quaternion().setFromUnitVectors(fd, arm.upper), far = (r: V3[]) => { const c = [0, 1, 2].map((q) => r.slice(0, -1).reduce((t, p) => t + p[q], 0) / (r.length - 1)); return (c[0] - E.x) * fd.x + (c[1] - E.y) * fd.y + (c[2] - E.z) * fd.z; };
@@ -704,6 +720,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const mid = (t.from + t.to) / 2, f = 1 + ((taper?.[1] ?? 1) - 1) * Math.min(1, Math.max(0, 1 - (mid * k + up) / lenF));
       const w = (fore ? sleeveW * f : upW + 0.008) + t.grow, d = (fore ? sleeveD * f : upD + 0.008) + t.grow;
       if (!t.studs) { const [a, b] = fore ? [p(t.from), p(t.to)] : [p(t.to), p(t.from)]; limb(M, fore ? fb : ub, a, b, w + (real ? 0.0012 : 0), d + (real ? 0.0012 : 0), s.up, t.color, real ? 0.0009 : Math.min(0.006, a.distanceTo(b) * 0.3), t.metal ? 0.3 : 0.6); continue; }
+      if (cast && fore && t.from < 0.045 && [look.watch, look.fitBand].some((w) => w && (w.side === 'L') === sideL)) continue;   // (no studs under a watch)
       const n = s.up.clone().addScaledVector(dir, -s.up.dot(dir)).normalize(), x = new THREE.Vector3().crossVectors(dir, n);
       for (const e of [-1, 1]) {
         const c = p(t.from).addScaledVector(n, d / 2 + 0.0008).addScaledVector(x, e * 0.0105 * k);
@@ -715,20 +732,22 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // the two fought in the depth buffer (owner, 2026-12-06, a gold watch on a white sleeve: "fix the flicker")
     const wristW = sl.kind === 'long' ? cuffW : foreW, wristD = sl.kind === 'long' ? cuffD : foreD;
     const mine = (x?: { side: 'L' | 'R' }) => !!x && (x.side === 'L') === sideL;
+    /** what a band `w` wide, `x` up from the wrist, goes round: the cuff, and an outfit's ribbing and trims on it where they are the thicker */
+    const cloth = (x: number, w: number): [number, number] | null => { if (sl.kind !== 'long') return null; let g = sl.rib != null ? Math.max(0, -ribInset) : 0; for (const t of look.trims ?? []) if (t.part === 'fore' && !t.studs && Math.min(t.from, t.to) * k < x + w / 2 && Math.max(t.from, t.to) * k > x - w / 2) g = Math.max(g, t.grow + 0.0012 + sleeveW * (1 - (taper?.[1] ?? 1)) * Math.min(1, (((t.from + t.to) / 2) * k + up) / lenF)); return [(cuffW + g) / 2, (cuffD + g) / 2]; };
     if (gems) {
       // the dial on the back of the wrist, toward the driver's eyes, close behind the hand
       const n = s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), t = new THREE.Vector3().crossVectors(fd, n); if (real) n.applyAxisAngle(fd, WATCH_ROLL * -Math.sign(t.dot(handToW(s.side, 1, 0, 0, true).applyQuaternion(qTilt))) * -1), t.crossVectors(fd, n); const o = at(lenF - (real ? HANDS[real].watch?.up ?? 0.03 : 0.0225 * k)), v = (p: THREE.Vector3): V3 => [p.x, p.y, p.z], v0 = clothM.verts, thin = up ? 0.003 : 0;
       diamondWatch(clothM, fb, { o: v(o), a: v(fd), n: v(n), t: v(t) }, real ? watchFit(real) : { hn: foreD / 2 - thin + 0.0006, ht: foreW / 2 - thin + 0.0006, r: 0.0205 * k, band: 0.0205 * k, thick: 0.0034 * k }, DRIVE, gems.band, gems.face);
       if (real) hugWrist(clothM, v0, o, n, t, watchFit(real));
       set.push([v0, clothM.verts]);
-    } else if (cast && mine(look.watch)) wristWatch(s.side, fb, look.watch!, sl.kind === 'long' ? [cuffW / 2, cuffD / 2] : null, up);
+    } else if (cast && mine(look.watch)) wristWatch(s.side, fb, look.watch!, cloth(0.024 * k, 0.018), up);
     else if (mine(look.watch)) {
       const w = look.watch!;
       limb(metalM, fb, at(lenF - 0.034 * k), at(lenF - 0.014 * k), wristW + 0.008, wristD + 0.008, s.up, w.band, 0.005, 0.3);
       const c = at(lenF - 0.024 * k).addScaledVector(s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), wristD / 2 + 0.006);
       limb(clothM, fb, c.clone().addScaledVector(fd, -0.012 * k), c.clone().addScaledVector(fd, 0.012 * k), 0.026 * k, 0.008, s.up, w.face, 0.004, 0.3);
     }
-    if (cast && mine(look.fitBand)) fitnessBand(s.side, fb, look.fitBand!, sl.kind === 'long' ? [cuffW / 2, cuffD / 2] : null, up);
+    if (cast && mine(look.fitBand)) fitnessBand(s.side, fb, look.fitBand!, cloth(0.026 * k, 0.014), up);
     else if (mine(look.fitBand)) {
       // (a thin fitness band and its small screen, both in the cloth's mesh: on bare arms the only thing in it)
       const w = look.fitBand!, n = s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), c = at(lenF - 0.027 * k), o = c.clone().addScaledVector(n, wristD / 2 + 0.004), o2 = c.clone().addScaledVector(n, wristD / 2 + 0.0068);
@@ -736,7 +755,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, fb, o.clone().addScaledVector(fd, -0.0085 * k), o.clone().addScaledVector(fd, 0.0085 * k), 0.03 * k, 0.008, s.up, w.band, 0.003);
       limb(clothM, fb, o2.clone().addScaledVector(fd, -0.0058 * k), o2.clone().addScaledVector(fd, 0.0058 * k), 0.022 * k, 0.0034, s.up, w.face, 0.001);
     }
-    if (cast && mine(look.bangle)) roundWrist(metalM, fb, s.side, 0.022 * k + up, 0.0042, 0.0026, sl.kind === 'long' ? [cuffW / 2, cuffD / 2] : null, 0.0012, look.bangle!.color, 0.3, 1);
+    if (cast && mine(look.bangle)) roundWrist(metalM, fb, s.side, 0.022 * k + up, 0.0042, 0.0026, cloth(0.022 * k, 0.005), 0.0012, look.bangle!.color, 0.3, 1);
     else if (mine(look.bangle)) limb(metalM, fb, at(lenF - 0.03 * k), at(lenF - 0.02 * k), wristW + 0.012, wristD + 0.012, s.up, look.bangle!.color, 0.004, 0.3);
   }
 
@@ -746,6 +765,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const bindIdentity = new THREE.Matrix4();
   const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform();
   const skinMat = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, vertexColors: true, roughness: look.gloves != null ? 0.55 : 0.66, envMapIntensity: 0.6 });
+  // (the finished hands leave out the skin their own seat never shows, under the tips; a slimmer hand cut from them can show a sliver of it: the far skin's inner side closes it)
+  if (cast) { skinMat.side = THREE.DoubleSide; skinMat.shadowSide = THREE.BackSide; }
   // (Luna: one skin, one way of drawing it, for her hands and for what shows through the lace: the colour is in the points, and the
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
   if (look.slim && look.gloves == null) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
@@ -791,11 +812,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   /** a hand on its way off the wheel (k 0 on it .. 1 there): its points part way, its rings on their fingers */
   const mp = new THREE.Vector3(), mq = new THREE.Vector3(), nAcc = real ? new Float32Array(movingHand(real).n * 3) : null, cur = real ? new Float32Array(movingHand(real).n * 3) : null;
   const soft: Record<string, Float32Array> = {}, placeOf = (G: ReturnType<typeof movingHand>, k: string) => !glove || !G.places[k] ? G.places[k] : soft[k] ??= leather(G, G.places[k], undefined).A;   // (a glove's own places, made as they are first asked for)
+  /** (the moving hand ends 45 mm up the arm; a man's forearm starts at 60, where Chad's cuff hides the step: a bare one's wrist is drawn on up to it, mm) */
+  const short = cast && wristIn ? held!.arm[0].reduce((a, p) => a + p[0] * held!.fd[0] + p[1] * held!.fd[1] + p[2] * held!.fd[2], 0) / held!.arm[0].length + 14 - 45.5 : 0;
   const moveHand = (side: number, key: MoveKey, k: number) => {
-    const G = movingHand(real!), A = placeOf(G, rimKind), B = placeOf(G, key), n = G.n, P = handGeo!.attributes.position as THREE.BufferAttribute, N = handGeo!.attributes.normal as THREE.BufferAttribute, v0 = moveBase[side], c = cur!, a = nAcc!; a.fill(0);
+    const G = movingNow(), A = placeOf(G, rimKind), B = placeOf(G, key), n = G.n, P = handGeo!.attributes.position as THREE.BufferAttribute, N = handGeo!.attributes.normal as THREE.BufferAttribute, v0 = moveBase[side], c = cur!, a = nAcc!; a.fill(0);
     // (through the place half way there, so the fingers turn about their joints and not along straight lines: a curve through the three)
     const M = placeOf(G, key + '-half'), S0 = placeOf(G, 'shared'), ka = M ? (1 - k) * (1 - 2 * k) : 1 - k, km = M ? 4 * k * (1 - k) : 0, kb = M ? k * (2 * k - 1) : k, at = (i: number) => A[i] * ka + B[i] * kb + (M ? (M[i] + (A[i] - S0[i]) / 2) * km : 0);
-    for (let v = 0; v < n; v++) { const i = v * 3, w = sm(-14, 24, A[i + 2]); mp.set(at(i), at(i + 1), at(i + 2)); if (w > 0) mp.lerp(mq.copy(mp).applyQuaternion(armTurn!), w); if (wristIn && w > 0.4) wristIn(mp); if (!bareArm) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], t = tuckAt(side, up); mp.x -= (mp.x - f[0] * up) * t; mp.y -= (mp.y - f[1] * up) * t; mp.z -= (mp.z - f[2] * up) * t; } c[i] = mp.x; c[i + 1] = mp.y; c[i + 2] = mp.z; }
+    for (let v = 0; v < n; v++) { const i = v * 3, w = sm(-14, 24, A[i + 2]); mp.set(at(i), at(i + 1), at(i + 2)); if (w > 0) mp.lerp(mq.copy(mp).applyQuaternion(armTurn!), w); if (wristIn && w > 0.4) { if (short > 12) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], m = Math.max(0, (up - 12) / 33) * short; mp.x += f[0] * m; mp.y += f[1] * m; mp.z += f[2] * m; } wristIn(mp, short > 12); } if (!bareArm) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], t = tuckAt(side, up); mp.x -= (mp.x - f[0] * up) * t; mp.y -= (mp.y - f[1] * up) * t; mp.z -= (mp.z - f[2] * up) * t; } c[i] = mp.x; c[i + 1] = mp.y; c[i + 2] = mp.z; }
     const I = G.idx; for (let t = 0; t < I.length; t += 3) { const p = I[t] * 3, q = I[t + 1] * 3, r = I[t + 2] * 3, ux = c[q] - c[p], uy = c[q + 1] - c[p + 1], uz = c[q + 2] - c[p + 2], vx = c[r] - c[p], vy = c[r + 1] - c[p + 1], vz = c[r + 2] - c[p + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [p, q, r]) { a[o] += x; a[o + 1] += y; a[o + 2] += z; } }
     for (let v = 0; v < n; v++) { const i = v * 3, l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1, x = a[i] / l, y = a[i + 1] / l, z = a[i + 2] / l; toBind(P, v0 + v, side, c[i] + x * swell, c[i + 1] + y * swell, c[i + 2] + z * swell, false); toBind(N, v0 + v, side, x, y, z, true); }
     P.addUpdateRange(v0 * 3, n * 3); N.addUpdateRange(v0 * 3, n * 3); P.needsUpdate = N.needsUpdate = true;
