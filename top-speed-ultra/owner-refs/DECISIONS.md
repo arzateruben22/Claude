@@ -2394,6 +2394,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   let's give everyone fixed hands excerpt chad will have a diamond watch etc". So: (1) no two menu pages may ever show at once, wherever that can happen; (2) the new hands go to EVERY character, which replaces the
   earlier "just Chad and Luna" for the hands; the jewellery stays special (Chad's diamond watch, Luna's rings).
 
+- **2026-12-23, about 9 PM PT**, after the third trailer: "Okay now give me a prompt to give to ChatGPT to make these way more goated". Read as the three trailers. The prompt is `briefs/chatgpt-trailers-2026-12-23.md`;
+  its work comes back as a pull request "Trailers v2" from `chatgpt/trailers-v2`, reviewed here before anything is used.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
