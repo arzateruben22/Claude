@@ -1,5 +1,10 @@
 # Project OC: progress log
 
+## 2026-12-24, early morning PT: the four old Ultra tests pass again, and a licence plate bug they hid (not live yet)
+- **Bug, in v113 and before:** every car's door frame has a part named `plate` (car-doors.ts). Changing the plate tag on a car that already had its doors put the plate's picture on the door frame and left the back alone. `fitPlate`
+  (`src/ultra/finish.ts`) now takes only the car's own plate. `ultra-finish` was failing on this ("rossini-gt restore").
+- `ultra-storeflow`, `ultra-preview`, `ultra-garage`: out of date only (a stand-in game without `bodyOn`, `programs`, `underTex`; no `.glb` loader). No page was broken. All four pass.
+
 ## 2026-12-24, 12:47 AM PT: the Diamond Boulevard night light and the convoy check are joined (go live with the next update)
 - Tests: venues and cast-venues 24/24, cast 12/12, getout-doors rossini-gt lot57 Ultra passes, venue-memory lot57 passes; The Schefller's views, budget, clearance, roof plan and rooms Ultra pass.
 - Fail, and fail on v113 too (same machine, same night): `schefller.mjs` stairs on Retro Low over 110,000 triangles (v113 up to 114,207; here one place, 112,054); gaps between ticks over 250 ms: walk 283 (v113 300), roof 317 (283),
