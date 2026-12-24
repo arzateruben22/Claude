@@ -1,0 +1,77 @@
+// Everyone's hands at the wheel (owner, 2026-12-23: "let's give everyone fixed hands excerpt chad will have a diamond watch etc"; it replaced
+// that afternoon's "just Chad and Luna"). No browser: the arms as the car builds them.   node tests/wheel-hands.mjs
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto'; import { build } from 'esbuild';
+globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { getItem: () => null, setItem() {} };
+const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
+  export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
+  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf } from './src/onfoot/blocky/wheel-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
+  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Matrix4, Euler, Vector3 } from 'three';` },
+  bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
+const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
+const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], RIMS = ['shared', 'scarlatta', 'thin', 'halo'], PLAYED = [...Object.keys(M.LOOKS), 'luna'];
+const lookOf = (id, wear) => id.startsWith('driver') ? M.armLookOf(null, M.lookFor('closer', id.slice(7), 1)) : M.armLookOf(id, M.characterLook('closer', id, WOMEN.includes(id) ? 'f' : 'm', 1).look, wear ? M.change(M.defaults(), wear, 'classic') : undefined);
+const arms = (look, rim = 'shared', quality = 'high') => M.buildBlockyArms({ look, quality, rim, roundTach: rim !== 'scarlatta' });
+const mesh = (A, name) => A.group.children.find((m) => m.name === name);
+
+test('everybody a player can be has their own real hands, and the driver before one is chosen', () => {
+  for (const id of PLAYED) { assert.ok(M.hasRealHands(id), id); assert.equal(lookOf(id).real, id); }
+  for (const c of M.CAST) assert.ok(M.hasRealHands(c.id), `${c.id} is in the cast and has none`);
+  for (const a of ['closer', 'ace', 'wrench']) for (const p of ['m', 'f']) assert.equal(M.armLookOf(null, M.lookFor(a, p, 1)).real, `driver-${p}`);
+});
+test('each is their own: no two the same size and shape, none another one scaled', () => {
+  // (the thumb's own thickness past its knuckle: the middle distance of the skin round it from its bone)
+  const thick = (G, [ox, oy, oz, dx, dy, dz, , , , l]) => { const r = []; for (let v = 0; v < G.skin; v++) { const p = [G.pos[v * 3] - ox, G.pos[v * 3 + 1] - oy, G.pos[v * 3 + 2] - oz], t = p[0] * dx + p[1] * dy + p[2] * dz, q = Math.hypot(p[0] - dx * t, p[1] - dy * t, p[2] - dz * t); if (t > l * 0.4 && t < l * 0.9 && q < 16) r.push(q); } return r.sort((a, b) => a - b)[r.length >> 1]; };
+  const size = (id) => { const b = M.heldOf(id, 'shared').bone, kn = M.heldOf(id, 'shared').kn, G = M.heldHand(id, 'shared'); let y0 = 99, y1 = -99; for (let v = 0; v < G.skin; v++) { y0 = Math.min(y0, G.pos[v * 3 + 1]); y1 = Math.max(y1, G.pos[v * 3 + 1]); } return [Math.hypot(...kn[0].map((x, i) => x - kn[3][i])), b[1][9], b[4][9], b[3][9], b[1][9] / Math.hypot(...kn[0].map((x, i) => x - kn[3][i])), thick(G, b[4])]; };
+  const S = Object.fromEntries(M.ALL_HANDS.map((id) => [id, size(id)])); for (const [id, s] of Object.entries(S)) console.log(`  ${id}: across the knuckles ${s[0].toFixed(1)} mm, middle ${s[1].toFixed(1)}, little ${s[3].toFixed(1)}, thumb ${s[2].toFixed(1)} and ${(2 * s[5]).toFixed(1)} thick`);
+  for (let i = 0; i < M.ALL_HANDS.length; i++) for (let j = 0; j < i; j++) { const a = S[M.ALL_HANDS[i]], b = S[M.ALL_HANDS[j]], r = [0, 1, 2, 3, 5].map((k) => a[k] / b[k]); assert.ok(Math.max(...r.map((x) => Math.abs(x - 1))) > 0.01, `${M.ALL_HANDS[i]} and ${M.ALL_HANDS[j]} are the same size: ${r}`); assert.ok(Math.max(...r) - Math.min(...r) > 0.004, `${M.ALL_HANDS[i]} is ${M.ALL_HANDS[j]} scaled: ${r}`); }
+  assert.ok(S['mateo-reyes'][0] > S['marcus-bell'][0] && S['mateo-reyes'][4] < S['marcus-bell'][4], 'Jordy broad, Tyrone long'); assert.ok(S['danny-tran'][0] < S['driver-m'][0], 'Danny slim'); assert.ok(S['jas-cruz'][1] < S['leila-farahani'][1] && S['kate-morgan'][1] > S['leila-farahani'][1], 'Jessica small, Kate long');
+});
+test('on every rim, turned both ways: in contact, no deeper in the leather than the approved two, no bad number', () => {
+  for (const id of M.ALL_HANDS) for (const rim of RIMS) {
+    const A = arms(lookOf(id), rim), R = M.rimOf(rim), v = new M.Vector3(); let deep = 9, touch = [0, 0];
+    for (const turn of [-0.6, 0, 0.6]) {
+      A.setWheelAngle(turn, 0); A.group.updateMatrixWorld(true); touch = [0, 0];
+      const inv = new M.Matrix4().makeRotationFromEuler(new M.Euler(M.WHEEL_TILT, 0, 0)).setPosition(M.WHEEL_AT).multiply(new M.Matrix4().makeRotationZ(turn)).invert();
+      const o = mesh(A, 'skin'), g = o.geometry, n = Math.min(g.index.count, g.drawRange.count), seen = new Set(g.index.array.subarray(0, n)), hand = new Set([2, 5]);
+      for (const i of seen) { if (!hand.has(g.attributes.skinIndex.getX(i))) continue; v.fromBufferAttribute(g.attributes.position, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld).applyMatrix4(inv); assert.ok(Number.isFinite(v.x + v.y + v.z)); const x = Math.abs(v.x) * 1000, d = R.sdf(...R.fromW([x, v.y * 1000, v.z * 1000])); deep = Math.min(deep, d); if (d < 1.5) touch[v.x < 0 ? 0 : 1]++; }
+      assert.ok(touch[0] > 300 && touch[1] > 300, `${id} ${rim} ${turn}: ${touch} points on the rim`);
+    }
+    assert.ok(deep > -1, `${id} ${rim}: ${deep.toFixed(2)} mm into the rim`);
+    A.dispose();
+  }
+});
+test('the skin is the face\'s, the palm paler, the nails warm; the driver\'s follow their own tone', () => {
+  const rgb = (h) => [h >> 16, (h >> 8) & 255, h & 255];
+  for (const id of PLAYED.filter((x) => x !== 'luna' && x !== 'chad')) {
+    const look = lookOf(id), A = arms(look), sk = M.LOOKS[id].skin; assert.equal(mesh(A, 'skin').material.color.getHex(), sk, `${id}'s hands and arms`); assert.equal(M.HANDS[id].skin, sk); A.dispose();
+    const s = rgb(sk), p = rgb(M.HANDS[id].palm), n = rgb(M.HANDS[id].nail), sum = (a) => a[0] + a[1] + a[2]; assert.ok(sum(p) > sum(s), `${id}'s palm is paler`); for (const t of [p, n]) assert.ok(t[0] - t[2] > 20 && t[0] > t[1], `${id}: no grey ${t}`);
+  }
+  for (const p of ['m', 'f']) for (let k = 0; k < M.SKINS.length; k++) { const l = M.armLookOf(null, M.lookFor('closer', p, k)), A = arms(l); assert.equal(mesh(A, 'skin').material.color.getHex(), l.skin); A.dispose(); }
+});
+test('Chad\'s diamond watch and Luna\'s rings are theirs alone; the others keep what they wore', () => {
+  const wore = { 'danny-tran': 'watch', chadaline: 'watch bangle rings', 'kate-morgan': 'fitBand' };
+  for (const id of PLAYED) {
+    const look = lookOf(id), A = arms(look), g = mesh(A, 'sleeves')?.geometry; let stones = 0; if (g) for (let i = 0; i < g.attributes.aLod.count; i++) if (g.attributes.aLod.getY(i) > 1.5) stones++; A.dispose();
+    assert.equal(stones > 0, id === 'chad' || id === 'luna', `${id}: ${stones} points of cut stone`);
+    if (id !== 'chad' && id !== 'luna') { assert.equal(['watch', 'fitBand', 'bangle', 'rings'].filter((k) => look[k] != null).sort().join(' '), (wore[id] ?? '').split(' ').sort().join(' '), id); assert.ok(!look.watch?.diamonds); assert.equal(M.HANDS[id].rings.length > 0, id === 'chadaline', id); }   // (hers: the plain gold bands she always wore)
+  }
+});
+test('gloves: one colour, no opening where a nail would be', () => {
+  for (const [who, look] of [['the Ace', M.armLookOf(null, M.lookFor('ace', 'm', 1))], ['the Ace, a woman', M.armLookOf(null, M.lookFor('ace', 'f', 1))], ...PLAYED.map((id) => [id, lookOf(id, 'santa_ana_set')])]) {
+    assert.ok(look.gloves != null, who); const A = arms(look), o = mesh(A, 'skin'), g = o.geometry, C = g.attributes.color, I = g.index.array.subarray(0, Math.min(g.index.count, g.drawRange.count)); assert.equal(o.material.color.getHex(), look.gloves);
+    for (const i of new Set(I)) assert.ok(Math.abs(C.getX(i) - C.getY(i)) < 0.02 && Math.abs(C.getY(i) - C.getZ(i)) < 0.02 || g.attributes.skinIndex.getX(i) % 3 !== 2, `${who}: a bare point`);
+    const nails = M.heldHand(look.real, 'shared'); // round each nail's place no edge of the skin is left open
+    const e = new Map(); for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + ((k + 1) % 3)]; e.set(a * 65536 + b, 1); }
+    let open = 0; const P = nails.pos; const base = Math.min(...I); for (const q of e.keys()) { const a = Math.floor(q / 65536), b = q % 65536; if (e.has(b * 65536 + a) || a - base >= nails.skin) continue; const v = a - base; let d = 1e9; for (let k = nails.skin; k < nails.n; k++) if (nails.pos[k * 3 + 1] > 0 || true) d = Math.min(d, (P[v * 3] - P[k * 3]) ** 2 + (P[v * 3 + 1] - P[k * 3 + 1]) ** 2 + (P[v * 3 + 2] - P[k * 3 + 2]) ** 2); const thumb = M.heldOf(look.real, 'shared').bone[4], far = Math.hypot(P[v * 3] - thumb[0], P[v * 3 + 1] - thumb[1], P[v * 3 + 2] - thumb[2]); if (d < 1 && far < 70 && P[v * 3 + 1] > thumb[1] - 5) open++; }
+    assert.ok(open === 0, `${who}: ${open} open edges by a nail`); A.dispose();
+  }
+});
+test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (81bd056cd)', () => {
+  const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const b = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
+    A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['2a26e1be6851cd7d', '6b19ca29314a1dfa', '32b7859bf16db594', '8d70c12c9643c612']);
+});
+test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
+  const kb = JSON.stringify(M.WHEEL_CAST).length / 1024, chad = arms(lookOf('chad')).stats; assert.ok(kb < 120, `${kb} KB`); console.log(`  the table of nine people's hands ${kb.toFixed(0)} KB; Chad's arms ${chad.tris} triangles`);
+  for (const id of M.CAST_HANDS) { const t = performance.now(), A = arms(lookOf(id)), ms = performance.now() - t; console.log(`  ${id}: ${A.stats.tris} triangles, ${A.stats.calls} calls, built in ${ms.toFixed(0)} ms on this machine`); assert.ok(A.stats.calls <= 3 && A.stats.tris <= chad.tris * 1.1, `${id} ${JSON.stringify(A.stats)}`); A.dispose(); }
+});

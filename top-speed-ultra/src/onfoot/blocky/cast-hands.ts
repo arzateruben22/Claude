@@ -53,6 +53,12 @@ export function rimSeen(id: HandsId, kind: RimKind): Rim {
   rims.set(k, f); return f;
 }
 
+/** points in a hand's own frame (mm) that a rim is in the way of, laid on it: the underside of a ring on a closed finger */
+export function offRim(id: HandsId, kind: RimKind, P: number[], from: number, to: number) {
+  const R = rimSeen(id, kind), e = 0.05;
+  for (let i = from; i < to; i += 3) for (let k = 0; k < 4; k++) { const [x, y, z] = [P[i], P[i + 1], P[i + 2]], d = R(x, y, z); if (d >= -0.1) break; const gx = R(x + e, y, z) - d, gy = R(x, y + e, z) - d, gz = R(x, y, z + e) - d, l = Math.hypot(gx, gy, gz) || 1; P[i] -= (gx / l) * d; P[i + 1] -= (gy / l) * d; P[i + 2] -= (gz / l) * d; }
+}
+
 /** how one bone's flesh goes over to the other person's: along it, out of its back, across it, and how the ways its skin faces turn with it */
 interface Move { a: V3; m: number[]; n: number[]; t: V3 }
 const move = (A: { o: V3; m: V3[] }, B: { o: V3; m: V3[] }, s: V3): Move => { const m: number[] = [], n: number[] = []; for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) { let x = 0, y = 0; for (let i = 0; i < 3; i++) { x += B.m[i][r] * s[i] * A.m[i][q]; y += (B.m[i][r] / s[i]) * A.m[i][q]; } m.push(x); n.push(y); } return { a: A.o, m, n, t: B.o }; };
@@ -124,7 +130,7 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
   }
   // what lay on the rim lies on it again, as far off it as it was on the finished hand; what was clear of it stays clear
   if (ra && rb) for (let v = 0; v < n; v++) {
-    const i = v * 3; let x = Q[i], y = Q[i + 1], z = Q[i + 2], b = rb(x, y, z); if (b > 9) continue; const a = ra(P[i], P[i + 1], P[i + 2]), near = 1 - sm(1.2, 6, a), least = Math.min(a, v < sk ? -0.2 : 0.3);
+    const i = v * 3; let x = Q[i], y = Q[i + 1], z = Q[i + 2], b = rb(x, y, z); if (b > 9) continue; const a = ra(P[i], P[i + 1], P[i + 2]), near = 1 - sm(1.2, 6, a), least = v < sk ? -0.2 : Math.min(a, 0.3);
     for (let k = 0; k < 2; k++) { const to = Math.max(least, b + (a - b) * near), e = 0.05, m = to - b; if (Math.abs(m) < 0.01) break; const gx = rb(x + e, y, z) - b, gy = rb(x, y + e, z) - b, gz = rb(x, y, z + e) - b, l = Math.hypot(gx, gy, gz) || 1; x += (gx / l) * m; y += (gy / l) * m; z += (gz / l) * m; if (!k) b = rb(x, y, z); }
     Q[i] = x; Q[i + 1] = y; Q[i + 2] = z;
   }

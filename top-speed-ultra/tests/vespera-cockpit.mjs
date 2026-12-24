@@ -142,6 +142,7 @@ test('the other cars\' cockpits and arms are untouched', () => {
     now[`${car} ${quality}`] = sum(M.cockpitFor(null, { car, quality, mirrors: 'live', body: false }).group);
     now[`arms ${car} ${quality}`] = sum(M.buildBlockyArms({ look: M.armLookOf(null, M.lookFor('closer', 'm', 1)), quality, room: M.shapeFor(car).armRoom, rim: car === 'rossini-scarlatta' ? 'scarlatta' : 'shared', roundTach: /gt|brio|corsa/.test(car) }).group);
   }
+  // (2026-12-23, everyone's hands: the driver's arms are new ones, so the twelve `arms` sums were taken again. Of the cockpits only the OC Hypercar's two changed, and those were stale: 81bd056cd's own code gives the same new sums)
   const file = new URL('./data/six-cockpits.json', import.meta.url);
   if (process.argv.includes('--file')) writeFileSync(file, JSON.stringify(now, null, 1) + '\n');
   assert.ok(existsSync(file)); assert.deepEqual(now, JSON.parse(readFileSync(file, 'utf8')));
