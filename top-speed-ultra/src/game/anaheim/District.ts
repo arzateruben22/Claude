@@ -84,9 +84,18 @@ export class District {
   }
   time = 0;
   lift = 0;
-  constructor(ramp?: Path, anchor?: Anchor, net?:Network) {
+  /** one of everything a district is drawn with and none of its streets (a whole one takes 150 to 450 ms to lay out): what the
+   *  menu makes Anaheim's programs from (Game.townAhead) */
+  static sample(high:boolean, ultra:boolean) {
+    const d=new District(undefined,undefined,undefined,StreetGraph.bare()), g=new THREE.BufferGeometry();
+    d.high=high; d.detail.value=ultra;
+    g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3)); g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(9),3));
+    const tile=new THREE.Mesh(g,d.mat); d.group.add(tile); d.active.set(0,tile);
+    return d;
+  }
+  constructor(ramp?: Path, anchor?: Anchor, net?:Network, bare?:StreetGraph) {
     const join = ramp && ANAHEIM_EXITS[ramp.id] ? approach(ramp) : undefined;
-    this.graph = new StreetGraph(join ? anchor : undefined,join,net);
+    this.graph = bare ?? new StreetGraph(join ? anchor : undefined,join,net);
     if (this.graph.entry && ramp && anchor) {
       const p=this.graph.entry.path();
       const station=p.project(anchor.x,anchor.z,p.len/2).s;

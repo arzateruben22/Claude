@@ -1,13 +1,13 @@
 // No shader program is made while the player drives. Every drive below is started as the game starts it; once its loading is
 // over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
 // thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
-//   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,retro] [--only=pursuit-day,pursuit-night,free,tag,ribbon,test-ride,anaheim,venues,ramp-at-once]
+//   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,ramp-at-once]
 //                                  [--desk] [--json=file] [--times]
 // The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
 // Anaheim's own programs are made under the menu's cover while Free Drive is picked, so the drives that go there start once the menu
 // is through with them. `ramp-at-once` starts the moment the menu shows and takes a ramp there: they are asked for on the ramp, a few
 // a frame. That is all it may make, and a frame that had to wait for one of them is written down.
-// `test-ride` needs the owner's test build (dist/artifact.html is one, dist/top-speed-ultra.html too when built the same way).
+// `test-ride` needs a private build (npm run build), and marks the page as the owner's, as dist/artifact.html is marked.
 // The renderer here is software (SwiftShader). Its frame times (--times) say which frames wait for a program and roughly how
 // that compares with the frames beside them; they are no phone's milliseconds, and a phone's driver may do more at a first
 // draw (its own pipeline) that no count of programs shows.
@@ -19,8 +19,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = process.argv.slice(2);
 const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
-const looks = flag('look', 'ultra,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
-const DRIVES = ['pursuit-day', 'pursuit-night', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
+const looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
+const DRIVES = ['pursuit-day', 'pursuit-night', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
 for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
 
 // before the page's own code: every program linked in it, with the shaders it was made of
@@ -61,7 +61,8 @@ const kit = () => {
   N.take = (ev) => {
     const L = window.__links, out = [];
     for (; N.seen < L.length; N.seen++) {
-      const l = L[N.seen], p = l.gl === gl ? r.info.programs.find((q) => q.program === l.p) : null;
+      const l = L[N.seen]; if (N.own && l.gl !== gl) continue;
+      const p = l.gl === gl ? r.info.programs.find((q) => q.program === l.p) : null;
       const src = p ? '' : (() => { try { return (l.gl.getAttachedShaders(l.p) ?? []).map((s) => /SHADER_NAME ([^\n]+)/.exec(l.gl.getShaderSource(s) ?? '')?.[1]).find(Boolean) ?? ''; } catch { return ''; } })();
       out.push({ ev, name: p ? N.who(p) : `${src || 'unnamed'} (made and let go of at once, or another canvas)`, type: p?.type ?? src, screen: p ? parts(p.cacheKey)?.p[1] === 'srgb' : null, why: p ? N.why(p) : '', ahead: l.ahead });
     }
@@ -171,7 +172,7 @@ const RIBBON = {
 };
 // the owner's test ride, as its button starts it
 const TEST = {
-  time: 'night', start: async () => { const g = window.__game, N = window.NP; cancelAnimationFrame(g.raf); const t = performance.now(); if (!g.rideLoop()) throw Error("not the owner's test build"); await new Promise((f) => setTimeout(f, 0)); while (g.starting) await new Promise((f) => setTimeout(f, 20)); await N.ready(); N.start.ms = Math.round(performance.now() - t); },
+  time: 'night', start: async () => { const g = window.__game, N = window.NP; cancelAnimationFrame(g.raf); document.getElementById('root').dataset.build = 'owner-test'; const t = performance.now(); if (!g.rideLoop()) throw Error("a public build: it has no test ride"); await new Promise((f) => setTimeout(f, 0)); while (g.starting) await new Promise((f) => setTimeout(f, 20)); await N.ready(); N.start.ms = Math.round(performance.now() - t); },
   steps: {
     'the start, to the ribbon and over it': () => { const g = window.__game, N = window.NP, L = g.loop; g.endRun = () => {}; let rode = false; for (let i = 0; i < 400; i++) { if (L.live) g.apLane = L.log.at(-1).lane; N.drive(window.__at, 0.25, { cruise: 70, every: 0.25 }); if (L.riding) rode = true; else if (rode) break; } if (!rode) throw Error('never rode it'); },
     '10 s after': () => window.NP.drive(window.__at, 10, { cruise: 60 }),
@@ -179,15 +180,15 @@ const TEST = {
 };
 // into the two lots by their own aisles, parked, and out again. What the walk makes for its own canvas while the car stands parked is
 // its own loading; the count is of the drive's
-const lot = async ([road, venue]) => { const g = window.__game, N = window.NP, G = g.city.graph, link = G.links.find((l) => l.label === road && l.path().len > 20), to = G.links.find((l) => l !== link && l.to === link.from && l.label !== road), at = `${window.__at}: `;
-  if (!link || !to) throw Error('no way in'); const near = to.path(); g.placeCar(near, Math.max(2, near.len - 90), 0, 8); for (let i = 0; i < 30; i++) g.stream(8); N.drive(at + 'the street outside', 6, { cruise: 9, every: 0.25 });
+const lot = async ([road, venue]) => { const g = window.__game, N = window.NP, G = g.city.graph, link = G.links.filter((l) => l.label === road).sort((a, b) => b.path().len - a.path().len)[0], to = G.links.find((l) => l !== link && l.to === link.from && l.label !== road), at = `${window.__at}: `;
+  if (!link || !to) throw Error(`no way in: ${link ? 'nothing leads to ' : ''}${road}`); const near = to.path(); g.placeCar(near, Math.max(2, near.len - 90), 0, 8); for (let i = 0; i < 30; i++) g.stream(8); N.drive(at + 'the street outside', 6, { cruise: 9, every: 0.25 });
   for (const way of ['cockpit', 'chase']) { g.setCam(way); g.placeCar(link.path(), 1, 0, 4); N.drive(`${at}driving in, ${way}`, Math.min(14, link.path().len / 4), { cruise: 4, every: 0.25 }); }
-  g.setCam('cockpit'); g.placeCar(link.path(), Math.min(link.path().len * 0.6, 40), 0, 1); N.drive(at + 'slowing', 1, { cruise: 0, every: 0.25, c: { brake: 1 } });
+  g.setCam('cockpit'); g.placeCar(link.path(), Math.min(link.path().len * 0.6, 40), 0, 1); N.drive(at + 'slowing', 1, { cruise: 0, every: 0.25, c: { brake: 1 } }); g.phys.vx = 0;
   const lit = g.city.group.children.filter((o) => o.isMesh && o.visible && o.material.isRawShaderMaterial).length;
   const here = g.localVenue()?.venue.name; if (!g.arriveVenue()) throw Error(`could not park at ${here} (${g.path.label})`);
-  const canvas = window.__links.length; for (let i = 0; i < 40; i++) { N.still(at + 'parked', 1, 60); await new Promise((f) => setTimeout(f, 50)); }
-  const all = window.__links.slice(canvas); N.log = `${here}, neon meshes ${lit}; the walk's own canvas made ${all.filter((l) => l.gl !== g.renderer.getContext()).length} while parked`; if (!here?.includes(venue)) throw Error('the wrong lot: ' + here);
-  g.driveOn?.(); };
+  const canvas = window.__links.length; N.own = true; for (let i = 0; i < 40; i++) { N.still(at + 'parked', 1, 60); await new Promise((f) => setTimeout(f, 50)); }
+  N.take(at + 'parked'); const all = window.__links.slice(canvas); N.log = `${here}, neon meshes ${lit}; the walk's own canvas made ${all.filter((l) => l.gl !== g.renderer.getContext()).length} while parked`; if (!here?.includes(venue)) throw Error('the wrong lot: ' + here);
+  N.own = false; };
 const VENUES = {
   time: 'night', menu: true, start: () => window.NP.begin('free', 'Anaheim: Platinum Triangle', null, { explicitStart: true }),
   steps: {
@@ -197,6 +198,22 @@ const VENUES = {
     'into Diamond Boulevard': [lot, ['Lot 57', 'Diamond']],
   },
 };
+// out of the car at Vega & Vinnie's and back in, then on: the walk is another canvas's, and the drive's own programs are all still there
+const WALK = { time: 'night', menu: true, start: () => window.NP.begin('free', 'Anaheim: Harbor Blvd', null, { explicitStart: true }), steps: {
+  'the first streets': () => window.NP.drive(window.__at, 6, { cruise: 12 }),
+  'out of the car and back in': async () => { const g = window.__game, N = window.NP, on = (o) => { g.testHold = !o; if (o) g.raf = requestAnimationFrame(g.frame); else cancelAnimationFrame(g.raf); }, till = async (f, what) => { for (let i = 0; i < 900 && !f(); i++) await new Promise((r) => setTimeout(r, 200)); if (!f()) throw Error('never ' + what); };
+    if (!g.progress.hasAccess('stoppage')) g.progress.s.access.push('stoppage'); const link = g.city.graph.links.filter((l) => l.label === 'Claudina Court').sort((a, b) => b.path().len - a.path().len)[0]; g.placeCar(link.path(), Math.min(link.path().len * 0.6, 40), 0, 0); g.stream(300); g.phys.vx = 0;
+    if (!g.arriveVenue()) throw Error('could not park'); N.own = true; on(true); await new Promise((r) => setTimeout(r, 1500)); const out = await g.getOut(); await till(() => window.__onfoot?.ready, 'on foot'); await new Promise((r) => setTimeout(r, 2000)); await g.drive(); await till(() => !document.getElementById('onfoot-host'), 'back in the car');
+    await new Promise((r) => setTimeout(r, 3000)); on(false); g.setPaused(false); N.take(window.__at); N.own = false; N.log = `out ${out}`; N.drive(window.__at + ': driving on', 10, { cruise: 12 }); },
+  'back up a ramp, onto the freeway': ANAHEIM.steps['back up a ramp, onto the freeway'],
+} };
+// Resume, after the hour or the weather was changed in Settings. What is made under the pause is not counted; from Resume on it is, and
+// how long until two frames were drawn (a software renderer's time) is written down
+const resume = async ([what]) => { const g = window.__game, N = window.NP, on = (o) => { g.testHold = !o; if (o) g.raf = requestAnimationFrame(g.frame); else cancelAnimationFrame(g.raf); }, frame = () => new Promise(requestAnimationFrame);
+  on(true); g.setPaused(true); await frame(); await frame(); N.own = false; const n = window.__links.length; window.__updateSettings(what); for (let i = 0; i < 6; i++) { await frame(); } await new Promise((f) => setTimeout(f, 500)); const under = window.__links.length - n; N.paused.push(...N.take(window.__at + ': paused')); N.came.length -= Math.min(N.came.length, under);
+  const t = performance.now(), f = g.frames; g.setPaused(false); while (g.frames < f + 2 && performance.now() - t < 120000) await frame(); const ms = Math.round(performance.now() - t); on(false); N.take(window.__at); N.log = `Resume to two frames ${ms} ms; ${under} made under the pause`; for (let i = 0; i < 12; i++) { g.weatherTick(1); N.drive(window.__at, 0.5, { cruise: 30 }); } };
+const RESUME = { time: 'day', start: () => window.NP.begin('free', 'I-405 North', null), steps: { 'the first seconds': () => window.NP.drive(window.__at, 4, { cruise: 30 }),
+  'to night, and Resume': [resume, [{ time: 'night' }]], 'to sunset': [resume, [{ time: 'sunset' }]], 'to rain at night': [resume, [{ time: 'night', weather: 'rain' }]], 'back to a clear day': [resume, [{ time: 'day', weather: 'clear' }]] } };
 const ONCE = { time: 'night', start: () => { window.NP.allow = true; return window.NP.begin('free', 'I-5 North', null); }, steps: {
   'the first seconds': () => { const N = window.NP; N.drive(window.__at, 8, { cruise: 30 }); if (N.ahead) throw Error(`${N.ahead} made on the freeway`); },
   'down the ramp, the city coming up': () => { const g = window.__game, N = window.NP, p = g.net.paths[124]; g.placeCar(p, Math.max(0, p.end - 420), 0, 14); g.traffic.fill(g.view()); for (let i = 0; i < 40; i++) g.stream(8); const late = window.__late; let shown = 0;
@@ -204,7 +221,7 @@ const ONCE = { time: 'night', start: () => { window.NP.allow = true; return wind
     N.drive(window.__at, 10, { cruise: 12 }); N.log = `${N.ahead} asked for ahead on the ramp, ${window.__late - late} of them not finished when a frame wanted it; the town shown ${shown} m before the seam`; },
   'back up a ramp, onto the freeway': ANAHEIM.steps['back up a ramp, onto the freeway'],
 } };
-const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, 'ramp-at-once': ONCE };
+const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, 'ramp-at-once': ONCE };
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
@@ -214,7 +231,7 @@ for (const look of looks) for (const name of only) {
   const plan = PLAN[name], label = `${look} ${name}`;
   const ctx = await browser.newContext(desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(counter);
-  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(look === 'ultra' ? { quality: 'ultra', style: 'standard' } : { quality: 'low', style: 'retro' }), v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
   const page = await ctx.newPage(); page.setDefaultTimeout(1800000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(GAME).href);
@@ -224,7 +241,7 @@ for (const look of looks) for (const name of only) {
   if (plan.menu) await page.evaluate(() => window.NP.menu());
   await page.evaluate(plan.start);
   const start = await page.evaluate(() => ({ ...window.NP.start, quality: window.__game.settings.quality, style: window.__game.settings.style }));
-  if (start.quality !== (look === 'ultra' ? 'ultra' : 'low')) throw Error(`asked for ${look}, drew ${start.quality} ${start.style}`);
+  if (start.quality !== (look === 'retro' ? 'low' : look)) throw Error(`asked for ${look}, drew ${start.quality} ${start.style}`);
   console.log(`\n${label}: ${start.programs} programs when the loading was over (${start.links} linked since the page opened, start ${start.ms} ms)`);
   const steps = [];
   for (const [ev, step] of Object.entries(plan.steps)) {

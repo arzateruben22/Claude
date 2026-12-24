@@ -119,8 +119,8 @@ export class Programs {
   get settled() { if (this.work) return false; for (const p of this.far) if (!p.isReady()) return false; return true; }
 
   /** a street district and the freeway, each whole and cut at the ramp's seam, for `target`: lay the work out (`step` does it).
-   *  `close`: when it is done, or dropped */
-  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: boolean; mirror: boolean; district: () => District; close: (d: District) => void }) {
+   *  `also`: a material of its that nothing in it wears yet. `close`: when it is done, or dropped */
+  town(o: { key: string; camera: THREE.Camera; scene: THREE.Scene; target: THREE.WebGLRenderTarget | null; shadow: boolean; mirror: boolean; also?: (d: District) => THREE.Material; district: () => District; close: (d: District) => void }) {
     if (this.work) return;
     const r = this.r, camera = o.camera, jobs: (() => void)[] = [];
     const lay = (items: THREE.Object3D[], f: (some: THREE.Object3D[]) => void) => { for (let i = 0; i < items.length; i += 3) { const some = items.slice(i, i + 3); jobs.push(() => f(some)); } };
@@ -136,10 +136,10 @@ export class Programs {
       const city = o.district();
       city.group.updateMatrixWorld(true);
       const all = [...Programs.kinds([city.group]).values()];
-      const main = all.filter((x) => x.layers.isEnabled(0)), glass = o.mirror ? all.filter((x) => x.layers.isEnabled(MIRROR_LAYER)) : [];
+      const main = [...all.filter((x) => x.layers.isEnabled(0)), ...(o.also ? [new THREE.Mesh(this.speck, o.also(city))] : [])], glass = o.mirror ? all.filter((x) => x.layers.isEnabled(MIRROR_LAYER)) : [];
       const deep = all.filter((x) => (x as THREE.Mesh).customDepthMaterial).map((x) => Object.create(x, { material: { value: (x as THREE.Mesh).customDepthMaterial } }) as THREE.Object3D);
-      // (what the ramp shows first comes first)
-      for (const n of [1, 0] as const) { lay(n ? [...cut, ...main] : main, on(n, o.scene)); lay(glass, on(n, this.unlit)); if (n && o.shadow && deep.length) jobs.push(() => this.deep(deep, camera)); }
+      // (what the ramp shows first comes first; the freeway's own whole too, or they go with the last of it)
+      for (const n of [1, 0] as const) { lay([...cut, ...main], on(n, o.scene)); lay(glass, on(n, this.unlit)); if (n && o.shadow && deep.length) jobs.push(() => this.deep(deep, camera)); }
       jobs.push(() => { on(0, o.scene)([]); const prev = r.getRenderTarget(); try { r.setRenderTarget(o.target); this.keepSource(all, camera, o.scene); } finally { r.setRenderTarget(prev); } });
       this.work = { key: o.key, jobs, close: () => o.close(city) };
     }
@@ -156,6 +156,12 @@ export class Programs {
   }
   /** leave the rest of it: what was made stays, and it is laid out again the next time */
   drop() { const w = this.work; this.work = null; w?.close(); }
+  /** out for a walk: what the drive has stays, whatever it lets go of meanwhile; `on` false: it is back and drawn */
+  park(on: boolean) {
+    if (!on) { this.give(this.parked); return; }
+    for (const p of (this.r.info.programs ?? []) as unknown as Program[]) if (!this.parked.has(p)) { p.usedTimes++; this.parked.add(p); }
+  }
+  private parked = new Set<Program>();
   /** a drive that cannot reach Anaheim: its programs go */
   letGo() {
     this.drop(); this.give(this.far);
@@ -180,8 +186,8 @@ export class Programs {
 
   /** give them back (a new preset's world, or, with `lost`, a context that took them with it) */
   release(lost = false) {
-    if (lost) { this.held.clear(); this.far.clear(); }
-    this.letGo(); this.give(this.held); this.world.clear();
+    if (lost) { this.held.clear(); this.far.clear(); this.parked.clear(); }
+    this.letGo(); this.give(this.held); this.give(this.parked); this.world.clear();
   }
   private give(set: Set<Program>) {
     const programs = (this.r.info.programs ?? []) as unknown as Program[];
