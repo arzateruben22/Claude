@@ -32,7 +32,7 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
-import { makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { RIM, makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
@@ -60,7 +60,7 @@ import { ORIGIN, EDGE, PLAN, inVenue, offerStudio, shedLight, toLocal, toGame } 
 import { Items, ItemId, MENUS, formOf } from './lot57/items';
 import { Crowd, StaffPost, CrowdCtx, Npc } from './lot57/npcs';
 import { Doings, ActLabel } from './lot57/doings';
-import { useWorkers } from './lot57/crowdview';
+import { useWorkers, withFill } from './lot57/crowdview';
 import { serveBuilds } from './lot57/crowd-worker';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
 import { glassLight } from '../ui/chatGlass';
@@ -398,18 +398,22 @@ async function main(page: Embed, o: MountOptions) {
   let person: Person | null = null;
   let g1: THREE.Object3D | null = null, lod0Ready = false, lod0Pending = false, avatarLod = 1, avatarKey = -1;
   const wantsLod0 = (qq: Quality) => qq !== 'low';
+  // Your own body takes the place's light as the crowd's does (withFill): the lamps and the lot's neon are baked into the venue's
+  // materials, so without it you stood beside your car at night as a black shape (seen 2026-12-23; Vega & Vinnie's always had it)
+  const avFill = { value: new THREE.Color(0, 0, 0) }, avRim = { value: new THREE.Color(0, 0, 0) };
+  const fillAvatar = () => { for (const n of ['lod0', 'lod1', 'lod2']) { const m = (person?.group.getObjectByName(n) as THREE.Mesh | undefined)?.material as THREE.Material | undefined; if (m && !m.userData.filled) { m.userData.filled = true; withFill(m, avFill, avRim); } } };
   const buildAvatar = (qq: Quality) => {
     if (person) { scene.remove(person.group); person.dispose(); }
     const o = { ...personOpts, quality: PRESET[qq].people, lod: 1 as const };
     person = buildPerson(o);
     g1 = person.group.getObjectByName('lod1')?.parent ?? null;
     scene.add(person.group);
-    lod0Ready = false; avatarLod = 1; avatarKey = -1;
+    lod0Ready = false; avatarLod = 1; avatarKey = -1; fillAvatar();
     return person;
   };
   const buildLod0 = () => {
     const p = person; if (!p || lod0Ready) return;
-    p.setLod(0); p.setLod(1);
+    p.setLod(0); p.setLod(1); fillAvatar();
     lod0Ready = true; avatarKey = -1;
   };
   building.push(buildAvatar(quality));
@@ -1159,7 +1163,15 @@ async function main(page: Embed, o: MountOptions) {
     doings.placeFirst(player.view === 'first' && !fixedCam, reduced, dt);
     // (Chad's "Fan Club": his move, the phones, flashes, bubbles and the button, after the animation and the camera)
     fans?.post(dt);
-    { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k); }
+    { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k);
+      // out of doors the light is the street's; by the lot's neon it is brighter, near white on you, with its cyan round your edge,
+      // so dark clothes stand off the dark lot too. Neither goes indoors or up to The Schefller's floors
+      const P = PLAN.lot, away = Math.max(P.x0 - player.x, player.x - P.x1, P.z0 - player.z, player.z - P.z1, 0);
+      const outside = player.indoors || schefller?.inside || inVenue(player.x, player.z) ? 0 : night, neon = outside * LOT_NEON.level.value * Math.max(0, 1 - away / 8), lot = 0.1 * outside + 0.16 * neon;
+      avFill.value.setRGB(Math.max(k, lot), Math.max(0.72 * k, lot * 0.94), Math.max(0.45 * k, lot));
+      avRim.value.copy(RIM.value).multiplyScalar(1 - neon); avRim.value.r += 0.16 * neon; avRim.value.g += 0.42 * neon; avRim.value.b += 0.62 * neon;
+      if (schefller?.inside) { avFill.value.setRGB(0, 0, 0); avRim.value.setRGB(0, 0, 0); }                 // (its rooms are lit for real)
+    }
     // the sky, the sun's shadow box round you, the flare
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);

@@ -37,6 +37,7 @@ import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './re
 import { RetroStyle, GAME_RETRO } from './render/style';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
+import { Programs } from './render/Programs';
 import { deviceClass, capPreset, armGpuRisk, clearGpuRisk, markLean, leanUltra } from './render/budget';
 import { graphicsFor, tryRunning, spendTry, noteCrash, ultraAllowed } from '../store/ultra';
 import type { DeviceClass } from './render/budget';
@@ -46,9 +47,9 @@ import { Roads } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { syncCourt } from './courtDetails';
-import { LOT_NEON, lotLevel, syncLotNeon } from './lotNeon';
+import { LOT_NEON, lotLevel, lotPlan, syncLotNeon } from './lotNeon';
 import { GantryGuard } from './anaheim/Gantry';
-import { NEON_HD, neonWarm } from './anaheim/Neon';
+import { NEON_HD, neonPainted, neonWarm } from './anaheim/Neon';
 import { leafWarm } from './anaheim/Trees';
 import { RampView } from './anaheim/RampView';
 import { StreetDirections } from './anaheim/StreetDirections';
@@ -378,11 +379,15 @@ export type Stage = 'menu' | 'playing' | 'paused' | 'over' | 'foot';
  *  note the player has not answered yet. */
 export type Graphics3D = 'ok' | 'lost' | 'stuck' | 'back';
 const GFX_WAIT_MS = 6000;
+/** the power-ups Pursuit puts on the road: the three you hold and use, and the ones that go off as you take them */
+export type PowerId = AbilityId | 'nitro' | 'pilot' | 'loop';
 export interface GameEvents {
   hud: (h: Hud) => void;
   // a pop-up notice (src/ui/notices.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
   // reward > tip), and when left out follows the kind (bad is critical, good a reward, info a tip)
   toast: (text: string, kind?: 'good' | 'bad' | 'info', prio?: 'critical' | 'result' | 'reward' | 'tip') => void;
+  /** a power-up was just taken; true when the screen says what it does (its first time, src/ui/powerTips.ts) */
+  power?: (id: PowerId) => boolean;
   over: (r: Result) => void;
   /** where the player is: the one source of truth for the interface (Game.stage). The App shows this, never its own guess */
   stage: (s: Stage) => void;
@@ -1079,6 +1084,7 @@ export class Game {
     if (!v) return;
     v.release(this.renderer);
     this.traffic.rampView = this.approach = undefined;
+    if (!v.joined) this.townGone(v);
     if (v.joined) { this.roads.clear(); this.terrain.clear(); }
   }
 
@@ -1136,6 +1142,7 @@ export class Game {
     if (!v) return;
     v.release(this.renderer);
     this.traffic.rampView = this.departure = undefined;
+    if (v.joined) this.townGone(v);
     this.roads.group.position.y = this.terrain.group.position.y = 0;
     this.roads.group.visible = this.terrain.group.visible = true;
     if (!v.joined) { this.roads.clear(); this.terrain.clear(); }
@@ -1199,7 +1206,7 @@ export class Game {
     // until both surfaces can be cut together. Reuse them on the freeway.
     const ready=this.previewRoads(v,left<16 ? Infinity : budget*(left<40 ? 4 : 2));
     this.roads.group.visible=this.terrain.group.visible=ready;
-    if (!ready) return;
+    if (!ready || !this.rampReady(v,left,16)) { if (ready) this.roads.group.visible=this.terrain.group.visible=false; return; }
     // Fill the trailing edge before clipping. A tile border can be less
     // than a metre from the handoff (Chapman Avenue, ramp 1055).
     streamDistrict(city,a.x,a.z,25);
@@ -1216,6 +1223,7 @@ export class Game {
     this.clearDeparture();
     this.clearApproach();
     if (!this.city) return;
+    this.townGone();
     this.streetRoute=undefined;
     this.city.dispose(); this.city = null; this.lastMain = null;
     this.traffic.cars.length = 0;
@@ -1554,6 +1562,7 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.05, 2000);
     this.scene.add(this.camera);
     this.env = new Environment(this.scene, this.renderer);
+    this.programs = new Programs(this.renderer, this.env.rainMat); this.scene.add(this.programs.group);
     this.env.nightLights = true;   // (freeway pass 4) the environment map's night: a dark ground, the lamps' glints
     this.env.set(settings.time, settings.weather, true);
     this.car = new PlayerCar();
@@ -1594,6 +1603,7 @@ export class Game {
     // fired (the handler reads the old size), which left the drawing buffer at the old shape, stretched to the new one
     if (typeof ResizeObserver === 'function') { this.resizeObs = new ResizeObserver(this.onStageResize); this.resizeObs.observe(host); }
     document.addEventListener('visibilitychange', this.onVisibility);
+    for (const k of ['pointerdown', 'pointerup', 'pointercancel']) window.addEventListener(k, this.onFinger, { capture: true, passive: true });
     // test hook: the sky camera's fallback from the start (renderSkyDirect); window.__game.setSkyFallback does it live
     try { if (new URLSearchParams(location.search).get('skyfallback') === '1') { this.setSkyFallback(true); this.skyCheck = 'forced (?skyfallback=1)'; } } catch { /* no query */ }
   }
@@ -1651,13 +1661,14 @@ export class Game {
   }
 
   private buildWorld() {
-    if (this.roads) { this.roads.clear(); this.scene.remove(this.roads.group); }
+    this.programs.release();
+    if (this.roads) { this.roads.clear(); this.scene.remove(this.roads.group, this.roads.lampGroup); }
     if (this.terrain) { this.terrain.clear(); this.terrain.dispose(); this.scene.remove(this.terrain.group); }
     this.syncLive();
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
-    this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
+    this.roads = new Roads(this.net, q); this.scene.add(this.roads.group, this.roads.lampGroup);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
-    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
+    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
     this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
@@ -1792,9 +1803,13 @@ export class Game {
       if (!post) {
         // Queue the actual programme variants before the first live frame,
         // without uploading the hidden parts of a low-tier car or world.
+        // (with the lamps and beams of this hour first: they were still the menu's, so a set was made that was never used
+        // and what was missing came on the first driven frames)
+        this.weatherTick(0);
         if (this.style) this.style.precompile(this.scene, this.camera);
         else r.compile(this.scene, this.camera);
-        if (this.prepareShadowStorage()) await breathe();
+        if (this.prepareShadowStorage()) { await breathe(); if (stale()) return; }
+        this.near(); this.ahead();
         // (a run that may meet the Golden Ribbon: its programs drawn with once, here, so none is finished on the road)
         if (this.loop.warm(true)) try { await this.compiled(new Set(this.loop.look!.materials)); if (!stale()) { this.draw(performance.now(), 0); finish(); } } finally { this.loop.warm(false); }
         return;
@@ -1831,6 +1846,7 @@ export class Game {
       r.setRenderTarget(this.composer ? this.composer.renderTarget1 : null);
       let made: Set<THREE.Material>;
       try { made = r.compile(this.scene, this.camera) as unknown as Set<THREE.Material>; } finally { r.setRenderTarget(prev); }
+      this.near(); this.ahead();
       await this.compiled(made);
       if (stale()) return;
       // Split the six cube faces and PMREM filter over display turns. Never
@@ -1889,6 +1905,87 @@ export class Game {
       this.lastDrawn = 0;                                        // the next frame's interval isn't the loading screen's
       this.last = performance.now();
     }
+  }
+
+  // The programs of what is not there yet (render/Programs.ts), behind the same loading screen. `sky`: the hour or the weather
+  // was changed in Settings during a drive, so both light sets are made there, while it is paused.
+  private programs!: Programs;
+  private withLamps(on: boolean, f: () => void) {
+    const all: THREE.Light[] = [...this.car.beams, ...this.roads.activeLamps.slice(0, this.lampLightCount())], was = all.map((l) => l.visible);
+    for (const l of all) l.visible = on;
+    try { f(); } finally { all.forEach((l, i) => { l.visible = was[i]; }); }
+  }
+  // what this very drive draws: the shadow's casters, the reflection's sky
+  private near() {
+    const P = this.programs, r = this.renderer;
+    if (!this.city) P.see([this.roads.group, this.terrain.group]);
+    if (r.shadowMap.enabled) P.shadows(this.camera);
+    this.env.compileEnv(); if (!this.style) this.env.compileFlare();   // (the sun's flare: on the screen, over the finished frame)
+    if (this.attract) return;
+    if (this.city && this.style) P.one(this.city.paving, this.camera, this.scene, this.style.pass.target);
+  }
+  // everything in the scene, for the lights set now
+  private wholeScene() {
+    const r = this.renderer, prev = r.getRenderTarget();
+    try { r.setRenderTarget(this.composer?.renderTarget1 ?? this.style?.pass.target ?? null); return this.programs.everything(this.camera, this.scene); }
+    finally { r.setRenderTarget(prev); }
+  }
+  // Anaheim's streets, from the freeway: their programs with the lamps lit or not, laid out for townStep. From a
+  // sample of them, made for it and let go again, or from the district a ramp is coming to (`city`)
+  private townAhead(on: boolean, city?: District) {
+    if (this.programs.busy) return;
+    const target = this.composer?.renderTarget1 ?? this.style?.pass.target ?? null;
+    this.townLit = on;
+    this.programs.town({ key: String(on), camera: this.camera, scene: this.scene, target, shadow: this.renderer.shadowMap.enabled, mirror: !!this.composer,
+      also: this.style ? (d) => d.paving : undefined,      // (a tile that streams in later is drawn once with the district's own, before Retro's)
+      district: () => {
+        if (city) return city;
+        const q = this.benchQ ?? this.settings.quality;
+        return District.sample(q === 'high', q === 'ultra');
+      }, dress: city ? [] : [(d) => { const at = lotPlan('stoppage').at; syncLotNeon(d, at[0], at[2], !!this.style); }, (d) => { this.style?.restyle(d.group); }], close: (d) => { if (city) return; this.style?.unstyle(d.group); d.dispose(); } });
+  }
+  private townLit = false;
+  private townStep(ms: number, wait = false) { if (this.programs.busy) try { this.withLamps(this.townLit, () => this.programs.step(ms, wait)); } catch (e) { console.warn('programs ahead', e); } }
+  // A ramp between Anaheim and the freeway whose programs are not there (a drive started the moment the menu showed): asked for
+  // a few a frame from the first metres of the ramp, by the browser beside the drive, and the far side is shown once they
+  // are done, `last` m before the seam at the latest. Then the rest is made by the frame that shows it, as it always was.
+  private rampReady(v: RampView, left: number, last: number) {
+    const P = this.programs, lit = this.car.beams[0]?.visible ?? false;
+    if (this.townAsked !== v) {
+      if (P.busy) return left < last;                            // (another ramp's, still being asked for)
+      this.townAsked = v;
+      P.see([this.roads.group, this.terrain.group]);
+      if (P.knows(String(lit))) return true;
+      this.style?.restyle(v.city.group);                         // (as the show itself does: Retro's own materials are what is drawn)
+      this.townAhead(lit, v.city);
+    }
+    return P.settled || left < last;
+  }
+  private townAsked?: RampView;
+  // (its district went: so does what was still to be asked for from it)
+  private townGone(v?: RampView) { if (!v || this.townAsked === v) { if (this.townAsked) this.programs.drop(); this.townAsked = undefined; } }
+  // and what it can only come to later: the other light set. Asked for behind the loading screen and not waited for: the driver
+  // makes it beside the rest of the loading. Anaheim's are the menu's work or the ramp's (drawUnderCover, rampReady): no start
+  // waits for them
+  private ahead(sky = false): Set<THREE.Material> {
+    const made = new Set<THREE.Material>();
+    if (this.attract) return made;
+    const lit = this.car.beams[0]?.visible ?? false, both = sky || this.env.lampsMayChange(90);
+    for (const on of both ? [lit, !lit] : [lit]) this.withLamps(on, () => {
+      if (on === lit) return;
+      for (const m of this.wholeScene()) made.add(m);
+      if (this.city && this.style) this.programs.one(this.city.paving, this.camera, this.scene, this.style.pass.target);
+    });
+    return made;
+  }
+  // Settings, over a paused drive: another hour or weather may light the lamps or put them out. Asked for at once, and not waited
+  // for: the frames go on, and Resume is never held (the sound and the HUD would run over a still picture)
+  private otherSky() {
+    this.warmChain = this.warmChain.then(() => {
+      if (this.attract || this.over || this.ctxLost || !this.roads || this.driveParked) return;
+      const T = this.settings;
+      if (this.env.lampsOnAt(T.time, T.weather) !== (this.car.beams[0]?.visible ?? false) || this.env.lampsMayChange(90)) this.ahead(true);
+    }).catch((e) => console.warn('the other sky', e));
   }
 
   // Wait for a compile's programs. three's compileAsync never settles once the context is lost (the programs are never
@@ -2032,6 +2129,7 @@ export class Game {
     this.runDiff = mode === 'survival' ? (diff ?? 'medium') : null;   // a timed run always has a difficulty: Medium's normal rule when none is named
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
+    if (mode === 'free' && !opts.tag) this.programs.drop(); else this.programs.letGo();      // (nothing of Anaheim's is made beside a start)
     fullModelOff(); this.underTex.clear();
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
@@ -2414,7 +2512,7 @@ export class Game {
     if (flames) this.syncFire();
     // the player touched time or weather: from now on the menu shows their choice, not the car's atmosphere (the
     // settings themselves never take the car's atmosphere; it lives only in the environment)
-    if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); }
+    if (atmo) { this.attractAtmo = false; this.syncAtmosphere(); if (!q && !st) this.otherSky(); }
     if (who) this.applyDriver();
     else if (repaint) this.configureCar();   // the garage's Paint and Wheels tabs: the car changes live
     // the pack's TEST switch: its car comes into the garage or leaves it (on the menu the car you drive follows at once)
@@ -3494,9 +3592,10 @@ export class Game {
     this.env.overcastDeck = retroOn(this.settings) && !this.benchQ ? 0 : 1;
     const far = this.live.drawDistance * 1.15;
     this.camera.far = far; this.camera.updateProjectionMatrix();
+    (this.renderer as THREE.WebGLRenderer & { bothWays?: boolean }).bothWays = q.post;      // (renderSecond: the looks with a composer. Before the first thing the new preset draws, the film's hills)
     this.env.setFilm(q.post && !(retroOn(this.settings) && !this.benchQ));   // (the Ultra leap: High's and Ultra's own sky and light)
     this.env.setQuality(q.shadows, far);
-    if (this.traffic) this.traffic.drawReach = far;
+    if (this.traffic) { this.traffic.drawReach = far; this.traffic.setHero(q.post && !(retroOn(this.settings) && !this.benchQ)); }
     if (rebuild && this.net) {
       this.configureCar();                 // the car's own quality tier may have changed
       this.buildWorld();
@@ -3601,7 +3700,8 @@ export class Game {
   private disposeComposer(drop = false) {
     const c = this.composer;
     this.composer = null; this.bloom = null; this.gtao = null; this.outputSat = null; this.grade = null;
-    if (!c || drop) return;
+    if (drop) return;
+    if (!c) return;
     for (const p of c.passes) (p as { dispose?: () => void }).dispose?.();
     c.dispose();
   }
@@ -3873,7 +3973,7 @@ export class Game {
   // (off while the graphics check runs: its rounds measure the standard presets, and a new player's Retro Low comes back
   // when it ends)
   private applyStyle() {
-    const on = retroOn(this.settings) && !this.benchQ, roots = this.roads ? [this.roads.group, this.terrain.group] : [];
+    const on = retroOn(this.settings) && !this.benchQ, roots = this.roads ? [this.roads.group, this.terrain.group, this.programs.group] : [];
     if (!on && this.style) { this.style.detach(); this.style = null; }
     if (on && !this.style) { this.style = new RetroStyle(this.renderer, GAME_RETRO); this.style.attach(this.scene, roots); }
     this.style?.watch(roots);
@@ -3977,7 +4077,7 @@ export class Game {
     if (this.ctxLost) return;
     this.deviceRun?.stop('Graphics context lost');
     this.ctxLost = true; this.losses++;
-    fullModelLost(this.dev);
+    fullModelLost(this.dev); this.programs.release(true);
     const answered = this.gfx === 'ok';                         // (lost again before the last one was read: its note stays)
     this.gfx = 'lost';
     this.dropStill();
@@ -4019,6 +4119,8 @@ export class Game {
   // (the Ultra leap) the film sky's clouds went with the context. They are made again a few slices at a time before the
   // first frame shows, as behind the loading screen: at one slice a drawn frame the sky came back bare and filled in.
   private async skyBack() {
+    if (this.attract) this.underStale = true;                              // (what the menu makes ahead went too)
+    else if (!this.driveParked && this.roads) try { this.near(); this.wholeScene(); this.ahead(); } catch (e) { console.warn('context restore, the programs', e); }
     if (!this.preset().post || this.style || this.driveParked) return;     // (parked for a walk: the way back does it)
     const seen = this.losses, stop = () => this.losses !== seen || this.gpuGone();
     this.warming++;
@@ -4449,6 +4551,7 @@ export class Game {
         if (worn) { this.car.splasher.nest.getWorldPosition(this.tagNest); this.tagNest.x += ORIGIN.x; this.tagNest.z += ORIGIN.z; }
       }
     } else if (this.car.guarding > 0) this.car.splasher.frame(this.paused ? 0 : dt, this.car.guarding, false, 4, 1 - this.env.daylight, REDUCED_MOTION);
+    if (this.parkedAt && !--this.parkedAt) this.programs.park(false);      // (back from a walk, everything drawn again)
     this.dropsFrame(); this.loopFrame(dt);
     this.weatherTick(dt);
     this.airFrame(dt);
@@ -4456,6 +4559,7 @@ export class Game {
     SEA_TIME.value = this.time % 1000;     // (every wave repeats in it)
     this.env.follow(this.car.root.position, this.camera, this.time, this.paused ? 0 : dt, this.carVel.set(Math.sin(this.phys.psi) * this.phys.vx, 0, Math.cos(this.phys.psi) * this.phys.vx));
     this.car.updateSunShade(this.env.sunDir, dt, false, this.renderer.shadowMap.enabled ? this.net : undefined);     // the sun on the driver's arms through the cabin's glass and under bridges' decks where the world casts shadows (hands-sun.ts)
+    this.roads.lampsFollow();
     this.probeTick(dt);                // the reflection probe's step for this frame (a face or the filter), before the frame's own views
     this.draw(now, dt);
     if (this.still) this.dropStill();                              // the new preset's first real frame is down
@@ -4495,6 +4599,11 @@ export class Game {
   private underStale = true;
   private underDue = 0;
   private underLinked = false;
+  private hourMade = false;
+  private hourDue = 0;
+  private finger = false; private fingerAt = -1e9;
+  private onFinger = (e: Event) => { this.finger = e.type === 'pointerdown'; this.fingerAt = performance.now(); };
+  private townDue = 0;               // Anaheim's programs, under the cover too, while Free Drive is the one picked
   // what that frame put on a phone's GPU: it goes again before the showroom builds a full model (the menu's peak), and the
   // frame is drawn again once the showroom has closed
   private underTex = new Set<THREE.Texture>();
@@ -4504,7 +4613,25 @@ export class Game {
     this.underTex.clear(); this.underStale = true;
   }
   private drawUnderCover(now: number, dt: number) {
-    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; }
+    if (this.underStale) { this.underStale = false; this.underDue = now + UNDER_COVER_MS; this.underLinked = false; this.hourDue = this.townDue = now + 2 * UNDER_COVER_MS; this.hourMade = false; }
+    if (this.finger) this.fingerAt = now;                                  // (a finger on the glass: nothing of this now, nor for a moment after)
+    const quiet = now - this.fingerAt > 300 && now >= this.stillHold && !this.underDue && !this.warming && !this.stillJob && !this.rv?.stage && this.attract && !this.benchQ && !this.ctxLost;
+    if (this.townDue && this.settings.tile !== 'free') this.townDue = Math.max(this.townDue, now + UNDER_COVER_MS);
+    if (quiet && !this.hourMade && now >= this.hourDue) {
+      // the drive's own light set first, where the menu's hour has the other (a night menu, a drive by day)
+      this.hourMade = true;
+      const on = this.env.lampsOnAt(this.settings.time, this.settings.weather);
+      if (on !== (this.car.beams[0]?.visible ?? false) && !this.programs.busy) { this.townLit = on; this.programs.whole({ camera: this.camera, scene: this.scene, target: this.composer?.renderTarget1 ?? this.style?.pass.target ?? null }); return; }
+    }
+    if (quiet && this.programs.busy) { this.townStep(4, true); return; }
+    if (quiet && this.townDue && now >= this.townDue && neonPainted()) {
+      const T = this.settings, lit = this.env.lampsOnAt(T.time, T.weather), other = !this.programs.knows(String(!lit)) && this.env.lampsMayChange(90, T.time, T.weather);
+      const next = this.programs.knows(String(lit)) && other ? !lit : lit;
+      this.townDue = next === lit && other ? now + 1 : 0;      // (a live clock near dusk: the other light set's after it)
+      if (!this.city) this.programs.see([this.roads.group, this.terrain.group]);
+      this.townAhead(next);
+      return;
+    }
     if (!this.underDue || now < this.underDue || this.stillJob || this.rv?.stage || !this.attract || this.benchQ) return;
     if (this.warmNeeded()) { this.underDue = 0; return; }
     // its programs first, linked on the browser's own time, then the frame that uses them
@@ -4523,6 +4650,7 @@ export class Game {
   get isCovered() { return this.covered; }
   private draw(now: number, dt: number) {
     const streets = this.city ?? this.departure?.city ?? (this.approach?.visible ? this.approach.city : null);
+    this.roads.lampsFollow();
     if (streets) {
       streets.night.value = 1 - this.env.daylight;
       streets.high = (this.benchQ ?? this.settings.quality)==='high';
@@ -4602,7 +4730,7 @@ export class Game {
         L.car.value.set(CAR_P.x, CAR_P.z, CAR_D.x, CAR_D.z);
       }
     }
-    if (this.covered) this.drawUnderCover(now, dt);
+    if (this.covered) this.drawUnderCover(now, dt); else if (!this.attract) this.townStep(2);
     if (this.covered) {
       this.stageDrew = false;
       this.probe.apply(false);
@@ -4634,6 +4762,8 @@ export class Game {
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
     this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror, inside);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
+    if (this.grade) { const g = this.grade, v = this.view3(), inside = v === 'cockpit' || v === 'free' || v === 'hood'; g.sharp.value = this.govScale < 0.95 ? 1.25 : 0.8; g.lift.value = 1 - this.env.daylight;
+      g.rush.value = REDUCED_MOTION || this.paused || this.attract || this.intro || this.photo || this.venueState || this.city ? 0 : clamp((this.phys.vx - 38) / 45, 0, 1); g.rushFrom.value = inside ? 0.6 : 0.3; }
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
     this.stageFrame(dt);                                // the garage's reveal stage and the showroom's stills, under this frame's own render
@@ -4746,6 +4876,17 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     top = Math.min(top, Math.round(sy * 0.3));                      // (never down into the road: a crowded HUD overlaps it instead)
     return (this.rearRect = { x, top, w, h });
   }
+  // A second view of the scene (the rear view, the sky camera) into the viewport and scissor set on the screen. Three keys a
+  // program on where it draws, and the main view's goes into the composer's target: drawn plainly, every material a second
+  // view showed was compiled again, on the driven frame that first showed it (31 to 36 programs in the first frame of the
+  // rear view), and changed program twice a frame from then on. So on the looks with post the programs know both ways
+  // (vite.config.ts, oneKey) and this draw asks for the screen's; the picture is the plain draw's. Retro has a pass of its own
+  private renderSecond(cam: THREE.PerspectiveCamera) {
+    if (this.style) { this.style.renderRect(this.scene, cam); return; }
+    const r = this.renderer as THREE.WebGLRenderer & { second?: boolean };
+    r.second = !!this.composer;
+    try { r.render(this.scene, cam); } finally { r.second = false; }
+  }
   // (a phone on its side has it in the middle of the sky, right where the Golden Ribbon stands: it gives way for those few seconds)
   private rearShown() { return this.pur.on && !this.attract && !this.over && this.pur.tail >= 0 && !(this.loop?.live && this.rearRect.x < this.host.clientWidth / 2 && this.rearRect.x + this.rearRect.w > this.host.clientWidth / 2); }
   private renderRearView() {
@@ -4776,7 +4917,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const cc = r.getClearColor(this.tmpColor), ca = r.getClearAlpha();
     r.setClearColor(0x0b0e14, 1); r.clear(true, true, false); r.setClearColor(cc, ca);
     r.setScissor(x, y, w, h); r.setViewport(x, y, w, h);
-    if (this.style) this.style.renderRect(this.scene, cam); else r.render(this.scene, cam);
+    this.renderSecond(cam);
     r.setScissorTest(false);
     r.setViewport(0, 0, size.x, size.y);
     r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev; this.drops.group.visible = drops; this.loop.group.visible = loop;
@@ -4837,7 +4978,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         else this.approach.rebase();
       }
       syncCourt(this.city, ultra || (this.settings.quality === 'low' && this.settings.style === 'retro'));
-      syncLotNeon(this.city, p.x, p.z, !!this.style, this.warmLot);
+      syncLotNeon(this.city, p.x, p.z, !!this.style);
       if (this.city.graph.ramps.length) this.streamDeparture(budget);
       return;
     }
@@ -4869,12 +5010,14 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     if (Math.abs(p.x - ORIGIN.x) > 1500 || Math.abs(p.z - ORIGIN.z) > 1500) this.recentre();
     if (canPreview) {
-      const v = this.approach ??= new RampView(ramp,station,this.net);
+      const v = this.approach ??= new RampView(ramp,station,this.net), q = this.benchQ ?? this.settings.quality;
+      v.city.high = q === 'high'; v.city.detail.value = q === 'ultra';      // (before anything draws it: the reflection's turn can come before the frame's)
       // the lots' neon rides in with the preview: its one program is linked well before the first frame that draws it
-      syncLotNeon(v.city, p.x, p.z, !!this.style, this.warmLot);
+      syncLotNeon(v.city, p.x, p.z, !!this.style);
       const left = station-p.s;
       streamDistrict(v.city,v.anchor.x,v.anchor.z,left < 20 ? 25 : budget*(left<70 ? 4 : 2));
-      if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2)) {
+      const linked = v.city.ready && this.rampReady(v,left,50);
+      if (v.city.ready && left<=100 && this.previewRoads(v,left<20 ? Infinity : budget*2) && linked) {
         this.style?.restyle(v.city.group);
         v.show(this.scene,this.renderer,this.roads.group,this.terrain.group);
         v.step(0,this.traffic.level.perKmLane);
@@ -4883,7 +5026,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
   }
 
-  private warmLot = (m: THREE.Mesh) => { this.renderer.compileAsync(m, this.camera, this.scene).catch(() => undefined); };
 
   private stepStreets(dt:number) {
     const p=this.phys;
@@ -5266,7 +5408,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.score += dt * X.rate;                                   // (8 a second for each heat; at Heat 5 worth more while a unit is close behind)
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
-    if (took) { this.held = took; this.audio.pickup(); this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
+    if (took) { this.held = took; this.audio.pickup(); if (!this.ev.power?.(took)) this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
     this.drops.quiet = !!this.loop?.calm;
     this.drops.tick(dt, p, view, this.traffic, this.net, this.pickups, P.heat);
     if (this.loop?.tick(dt, view, this.loopWorld())) this.loop.take(p, this.loopWorld());
@@ -5280,7 +5422,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (e === 'take') {
       this.phys.handling = DROPS.autopilot.handling;
       if (!REDUCED_MOTION) this.fovKickT = 0;
-      this.audio.autopilot(true); this.chase.radio.say('pilot', this.chase.t);
+      this.audio.autopilot(true); this.chase.radio.say('pilot', this.chase.t); this.ev.power?.('pilot');
     } else if (e === 'gem' || e === 'silver') { this.audio.gem(n, e === 'gem'); return; }
     else if (e === 'hand') { this.audio.autopilot(false); return; }
     else if (e) {
@@ -5339,7 +5481,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     else if (e === 'take') {
       this.drops.off(); this.pilot.coast = -1; X.burn.left = 0; X.tyres.reset(); this.endAbility();
       if (REDUCED_MOTION && this.cam !== 'chase') { this.glide(); this.chaseFwd.set(Math.sin(this.phys.psi), 0, Math.cos(this.phys.psi)); this.chasePos.copy(this.camera.position); }
-      this.combo = 1; this.comboT = 0; S?.lift(); if (!REDUCED_MOTION) this.fovKickT = 0;
+      this.combo = 1; this.comboT = 0; S?.lift(); this.ev.power?.('loop'); if (!REDUCED_MOTION) this.fovKickT = 0;
     } else if (e === 'pad') S?.push();
     else if (e === 'fly') S?.fly(LOOP.ride.slow);
     else if (e === 'land') {
@@ -5372,7 +5514,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.audio.thump(12); this.audio.chaseSound('burst'); this.scrape = 1;
     } else if (e === 'nitro' || e === 'chain') {
       if (!REDUCED_MOTION) this.fovKickT = 0;
-      this.audio.pickup(); this.audio.chaseSound('fire', this.chase.burn.link);
+      this.audio.pickup(); this.audio.chaseSound('fire', this.chase.burn.link); this.ev.power?.('nitro');
     } else if (e === 'gold') this.audio.pickup();
     else if (e === 'boom') {
       this.audio.chaseSound('boom');
@@ -5876,20 +6018,20 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.skyCam.up.set(fx, 0, fz);
     this.skyCam.lookAt(p.x + fx * 40, p.y, p.z + fz * 40);
     this.skyCam.aspect = 1; this.skyCam.updateProjectionMatrix();
-    const r = this.renderer, fog = this.scene.fog, chev = this.chevrons.mesh.visible, shadows = r.shadowMap.autoUpdate;
-    this.scene.fog = null;
+    const r = this.renderer, fog = this.scene.fog as THREE.Fog, near = fog.near, far = fog.far, chev = this.chevrons.mesh.visible, shadows = r.shadowMap.autoUpdate;
+    fog.near = 1e7; fog.far = 2e7;                         // no haze from up there (moved out of reach: a scene with no fog is another program for every material)
     this.car.setOutsideView(true);
     this.chevrons.mesh.visible = false;                    // the chevrons are for the road ahead, not the sky camera
     r.shadowMap.autoUpdate = false;                        // the shadows already made will do; the main view updates them
     r.setRenderTarget(null);
     r.setScissorTest(true); r.setScissor(x, y, s, s); r.setViewport(x, y, s, s);
-    if (this.style) this.style.renderRect(this.scene, this.skyCam); else r.render(this.scene, this.skyCam);   // Retro: its pass, into the square
+    this.renderSecond(this.skyCam);                        // Retro: its pass, into the square
     r.setScissorTest(false);
     const size = r.getSize(this.tmpSize);
     r.setViewport(0, 0, size.x, size.y);
     r.shadowMap.autoUpdate = shadows;
     this.chevrons.mesh.visible = chev;
-    this.scene.fog = fog;
+    fog.near = near; fog.far = far;
   }
   // Once, at the third copy: a 7 x 7 grid of the copy's pixels against the drawing buffer's own (readSkyView, read just
   // before the copy, while the buffer held the sky view). drawImage from a WebGL canvas without preserveDrawingBuffer is
@@ -6498,6 +6640,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   private driveParked = false;
+  private parkedAt = 0;
   // A phone can reach this lot with every freeway atlas from the menu
   // still uploaded. The parked drive keeps drawing while the venue builds.
   // Include hidden materials (the cockpit, the outside of the car) and sky
@@ -6563,6 +6706,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private parkGpu() {
     if (this.driveParked || this.ctxLost) return;
     this.driveParked = true;
+    this.programs.park(true);
     this.releaseDriveTargets(true);
     this.probe.dispose();
     this.env.parkSky();
@@ -6586,7 +6730,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private hold(on: boolean) {
     if (on && this.city && this.venueState?.phase === 'leaving') this.parkGpu();
     if (!on && this.driveParked) {
-      this.driveParked = false;
+      this.driveParked = false; this.parkedAt = 60;
       // The sky renders first, also advancing r160’s once-per-frame
       // geometry upload cache past the previous view’s shadow pass.
       if (!this.ctxLost) this.env.flushEnv(true);
@@ -6897,6 +7041,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.offFinish();
     this.resizeObs?.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
+    for (const k of ['pointerdown', 'pointerup', 'pointercancel']) window.removeEventListener(k, this.onFinger, { capture: true });
     this.input.detach();
     const cv = this.renderer.domElement;
     cv.removeEventListener('webglcontextlost', this.onContextLost);

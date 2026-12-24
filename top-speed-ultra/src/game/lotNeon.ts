@@ -323,11 +323,11 @@ export const lotLevel = (daylight: number) => 1 - THREE.MathUtils.smoothstep(day
 
 const lots = new WeakMap<District, THREE.Mesh<THREE.BufferGeometry, THREE.RawShaderMaterial>[]>();
 /** the drive's side: both lots' neon in the district, from the first frame there, drawn only near its lot */
-export function syncLotNeon(city: District, x: number, z: number, retro: boolean, warm?: (m: THREE.Mesh) => void) {
+export function syncLotNeon(city: District, x: number, z: number, retro: boolean) {
   let list = lots.get(city);
   if (!list) {
     list = (['stoppage', 'lot57'] as const).map((s) => { const m = buildLotNeon(s, retro, true, true), [ax, ay, az] = lotPlan(s).at; m.position.set(ax, ay - 0.012, az); m.userData.at = [ax, az]; city.group.add(m); return m; });
-    lots.set(city, list); warm?.(list[0]);   // (one program for both lots)
+    lots.set(city, list);   // (one program for both lots, made with the district's: Game.townAhead)
     const mine = list;
     city.group.addEventListener('removed', function gone() { city.group.removeEventListener('removed', gone); for (const m of mine) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } lots.delete(city); });
   }

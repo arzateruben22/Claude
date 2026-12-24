@@ -13,7 +13,7 @@ const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'au
     Date.now=()=>Date.parse('2026-12-16T18:30:00Z');
     registerUltra('wardrobe');registerUltra('garage');startWallet();
     Object.assign(window,{wallet,adFree,recordAge});
-    createRoot(document.getElementById('app')).render(<Rewards game={{carId:'rossini-gt',previewFinish(){},closeReveal(){},profile:{p:{vehicles:[]}}}}/>);
+    createRoot(document.getElementById('app')).render(<Rewards game={{carId:'rossini-gt',bodyOn:()=>'',previewFinish(){},closeReveal(){},profile:{p:{vehicles:[]}}}}/>);
   `}});
 const browser=await venueBrowser();
 try{

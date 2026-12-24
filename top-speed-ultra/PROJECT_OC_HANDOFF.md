@@ -9,7 +9,24 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## No stutter from new programs: tested, ready to merge · December 24, 2026 · `claude/ultra-smooth-2026-12-23`
+
+Holds `b966e57d5` (v112 + Pursuit in HD). Results, and the tests that fail or come and go: top of `PROJECT_OC_PROGRESS.md`. Run `node tests/no-new-programs.mjs <game.html>` after anything that adds a material, a light or a view. Left: the merge; a real iPhone (first draws
+of the rear view, a ramp to Anaheim soon after a start, memory in Free Drive). For the owner: in Pursuit on a phone the map and the sky camera cannot be opened, the corner is the heat box's.
+
+## Pursuit on Ultra, "mega HD" · December 23, 2026, 9:00 PM PT
+
+Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT live, `claude/pursuit-one` (3b48131) merged in. Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`; pictures:
+`control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
+`rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
+
 ## Where things stand · December 23, 2026, 1:12 PM PT
+
+**v114 is live since 3:36 AM PT Dec 24** (`002e04d31`: the stutter fix and Diamond Boulevard's night light on you; main `1798112199-a58d`, V&V `1798112202-e30a`). The stutter fix below is joined.
+
+Before it: **v113, live 10:25 PM PT Dec 23** (`b966e57d5`, Pursuit in HD; main `1798093519-3f2e`, V&V `1798093521-8c24`; what passed and failed: PROGRESS). Hands for every character come first now (`claude/everyone-hands-2026-12-23`, on Luna's branch), the Halo after; then the owner gets the trailer prompt again (`owner-refs/briefs/chatgpt-trailers-2026-12-23.md`). All three trailers are done. Next to join, each in its own chat: the Ultra stutter fix (`claude/ultra-smooth-2026-12-23`,
+about midnight), Luna and the new hands (`claude/luna-2026-12-22`), Pursuit in mega HD (`claude/pursuit-ultra-hd-2026-12-23`, about 1 AM), the OC Halo (`claude/halo-2026-12-23`). Trailers: `claude/trailers-three-2026-12-23` (Heat 5 and After Dark
+done, Friday Night in OC being filmed; After Dark's V&V shot predates the neon lot).
 
 **Small faults to look at next (Dec 23, from filming the trailers and the door test; none checked further yet):** at 540x960 `.hud-compass` covers the Pursuit heat panel (real phone sizes not
 checked); in the Vela E a power lifts the left hand off the wheel and it reads as a hollow fist from the seat; seen from outside, the dash's `windscreen-reflection` pane floats across the glass;

@@ -243,6 +243,8 @@ export function neonWarm(hd:boolean) {
   if (F.next === 0) slice();
 }
 export const NEON_HD = { value: true };
+/** is the field for this look painted already, so asking for it costs nothing? */
+export const neonPainted = () => (fields.get(NEON_HD.value ? 2 : 1)?.next ?? 0) >= CELL_COUNT;
 export function neonField(hd = NEON_HD.value) {
   const S = hd ? 2 : 1;
   if (!fields.has(S)) fields.set(S, { data: new Uint8Array(ATLAS_W * S * ATLAS_H * S), scale: S, next: 0, canvas: null });

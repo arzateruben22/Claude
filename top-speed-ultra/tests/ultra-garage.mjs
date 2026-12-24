@@ -164,7 +164,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     showStills:new Map(),stillQueue:[],stillSaving:new Set(),stillWants:new Map(),stillFails:new Map(),stillRun:0,revealDead:new Set(),renderer:{compileAsync:async()=>{}},
     // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
     // #51: Object.create skips field initialisers)
-    wardrobe:{read:()=>undefined},showroomMaps:new Set(),scene:new M.Group(),
+    wardrobe:{read:()=>undefined},programs:{letGo:noop,drop:noop},underTex:new Map(),showroomMaps:new Set(),scene:new M.Group(),
   });
   for(const style of [VESPERA,AURORA]){
     G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));

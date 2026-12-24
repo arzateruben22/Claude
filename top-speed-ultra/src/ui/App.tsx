@@ -96,6 +96,7 @@ import type { Job } from '../game/story';
 import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
 import { Notices } from './Notices';
+import { powerTip, powerTipDone, POWER_TIP_MS } from './powerTips';
 import { NoticeQueue, type Prio, type Tone } from './notices';
 import { Messages, unreadCount } from './Messages';
 import { RadialMenu, RadialPick } from './RadialMenu';
@@ -185,7 +186,6 @@ const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(pre
 const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · South Claudina Way' },
   { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }];
 const LEAVE_MS = 380;      // the loading screen's fade into the menu (styles.css: .loading-screen.leaving)
-const GHOST_MS = 260;      // how long the outgoing content of the sheet lingers while it fades (styles.css: sheet-out)
 const IDLE_MS = 4000;      // the Minimal HUD tucks the top bar and the road map away after this long without input (the sky camera stays)
 // keys that only drive (throttle, brake, steering, handbrake, look back, shifts): pressing them isn't asking for the HUD
 const DRIVING_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftRight', 'KeyV', 'KeyQ', 'KeyE']);
@@ -201,7 +201,7 @@ const ULTRA_PP_MAP = [76, 88, 104];
 const ULTRA_PP_MAP_SHORT = [68, 76, 92];
 const SHORT_PP = 760;
 // leaving a drive (the end card, the menu): its alerts and tips go with it; an unlock or a reward it earned stays
-const keepAfterDrive = (n: { prio: Prio }) => n.prio === 'result' || n.prio === 'reward';
+const keepAfterDrive = (n: { prio: Prio; icon?: string }) => !n.icon && (n.prio === 'result' || n.prio === 'reward');   // (not a power-up's first-time words: they are for the drive)
 const HINT_RADIAL = 'tsu.hint.radial';   // the one-time "Hold Pause for the quick menu" toast on a touch screen
 // the new HUD (2026-11-23) on a phone keeps Pause, View (since 2026-11-24) and Auto-drive in the top bar: a one-time hint, the first drive,
 // says where Go to went and what else the hold-Pause quick menu holds (Camera, Go to, Radio, Garage); it is
@@ -346,19 +346,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [stillsBoot, setStillsBoot] = useState<null | { ready: number; total: number }>(() => (!DEVICE_TEST && !DIRECT_LINK && (!navigator.webdriver || QUERY.get('stills') === '1') ? { ready: 0, total: 0 } : null));
   const benchCancel = useRef<{ cancelled: boolean } | null>(null);
 
-  // the sheet: its scroll area, the content in it, and the layer the outgoing content fades out on
-  const sheetMain = useRef<HTMLDivElement>(null), sheetScroll = useRef<HTMLDivElement>(null), sheetBody = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null);
-  const ghostTimer = useRef(0), switched = useRef(false);
+  // the sheet: its scroll area and the content in it
+  const sheetScroll = useRef<HTMLDivElement>(null), sheetBody = useRef<HTMLDivElement>(null);
+  const switched = useRef(false);
   const panelNow = useRef<Panel>(null), roadNow = useRef<string | null>(null);
   panelNow.current = panel; roadNow.current = exitRoad;
-  // every change of what the sheet shows goes through here, so it cross-fades (outside the menu there is no sheet and
-  // this is a plain state change)
-  // (the menu's own screen fills the overlay while a screen opened from it sits in the sheet's column: a switch between
-  // the two changes the sheet's shape, so the outgoing copy would land in the wrong place and only the new content fades in)
-  const fade = useCallback((reshape = false) => {
+  // every change of what the sheet shows goes through here, so the new content fades in (outside the menu there is no
+  // sheet and this is a plain state change). The old content goes the moment the new is there: a copy of it used to fade out
+  // on top, and on an iPhone that was busy building the garage's car it stayed, two pages in one (the owner, 2026-12-23)
+  const fade = useCallback(() => {
     switched.current = true;
-    if (reshape) { if (sheetBody.current && !reducedMotion()) setEntering(true); return; }
-    if (crossFade(sheetMain.current, sheetBody.current, ghost.current, ghostTimer)) setEntering(true);
+    if (sheetBody.current && !reducedMotion()) setEntering(true);
   }, []);
   const trailNow = useRef<Stop<Panel>[]>([]), scrollTo = useRef(0);
   const setTrail = (t: Stop<Panel>[]) => { trailNow.current = t; setTrailState(t); };
@@ -375,7 +373,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       // the underlying menu or replaying its entrance on the return trip.
       const preview=(v:Panel)=>v==='garage'||v==='cast';
       if((preview(p)&&previous==='store')||(preview(previous)&&p==='store'))switched.current=true;
-      else fade(!inSheet(p)||!inSheet(previous));
+      else fade();
       panelNow.current=p;
     }
     const was=trailNow.current, y=sheetScroll.current?.scrollTop??0, on=was.find((s)=>s.page===p);
@@ -469,6 +467,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
+        power: (id) => {
+          if (game.current?.testRide) return false;         // (the test ride leaves nothing behind, a first time included)
+          const t = powerTip(id, matchMedia('(pointer: coarse)').matches);
+          if (t) notices.push(t.text, 'info', { prio: 'result', ms: POWER_TIP_MS, icon: t.icon, color: t.color, gone: (shown) => powerTipDone(id, shown) });
+          return !!t;
+        },
         over: (r) => { notices.clear(keepAfterDrive); setResult(r); },
         stage: (s) => setScreen(s),
         loading: (on, text, progress) => { if (text) setLoadingText(text); setLoadProgress((was) => (!on ? was : progress !== undefined ? Math.max(0, Math.min(1, progress)) : null)); setBusy(on); },
@@ -619,7 +623,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const a = document.activeElement;
     if (!a || a === document.body) sheetBody.current?.focus({ preventScroll: true });
   }, [view]);
-  useEffect(() => () => clearTimeout(ghostTimer.current), []);
 
   useEffect(()=>{
     const off=watchStudio(id=>{
@@ -1115,7 +1118,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             </div>
           </header>
           <div className={'sheet ' + (pv ? 'sub' : 'home')}>
-            <div className="sheet-main" ref={sheetMain}>
+            <div className="sheet-main">
               <div className="sheet-scroll" ref={sheetScroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 8)}>
                 <div className={'sheet-body' + (entering ? ' enter' : '')} key={view} ref={sheetBody} tabIndex={-1}
                   onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEntering(false); }}>
@@ -1127,7 +1130,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                   </> : home}
                 </div>
               </div>
-              <div className="sheet-ghost" ref={ghost} aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -1283,28 +1285,6 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
     </div>
   );
-}
-
-// which panels the sheet shows in its column (the rest are screens of their own over it: the store, the World Map,
-// Lifestyle's homes)
-function inSheet(p: Panel) { return p !== null && p !== 'store' && p !== 'map' && p !== 'homes'; }
-
-// The sheet's cross-fade: a copy of the outgoing content is laid over the sheet exactly where it stood, inert and
-// hidden from assistive tech, and fades out while React mounts the new content (which fades in, styles.css). Returns
-// false when there is no sheet on screen (a panel over the pause screen) or motion is reduced: then it's a plain cut.
-function crossFade(main: HTMLElement | null, body: HTMLElement | null, layer: HTMLElement | null, timer: { current: number }) {
-  if (!main || !body || !layer || reducedMotion()) return false;
-  const m = main.getBoundingClientRect(), b = body.getBoundingClientRect();
-  const old = body.cloneNode(true) as HTMLElement;
-  old.className = 'sheet-body';
-  old.removeAttribute('tabindex');
-  for (const el of old.querySelectorAll('[id]')) el.removeAttribute('id');
-  Object.assign(old.style, { position: 'absolute', left: `${b.left - m.left}px`, top: `${b.top - m.top}px`, width: `${b.width}px` });
-  layer.setAttribute('inert', '');
-  layer.replaceChildren(old);
-  clearTimeout(timer.current);
-  timer.current = window.setTimeout(() => layer.replaceChildren(), GHOST_MS);
-  return true;
 }
 
 // The Minimal HUD's clock (U1): while `active`, returns true once IDLE_MS pass without a tap, a mouse or pen move, a key

@@ -523,12 +523,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
    with no inset, max(6px, 0) keeps them at 76 / 60 / 56 px as before) */
 .sheet { position: absolute; inset: calc(70px + max(6px, env(safe-area-inset-top))) 0 0 0; display: flex; flex-direction: column; }
 .sheet-main { position: relative; flex: 1; min-height: 0; }
-.sheet-scroll, .sheet-ghost { position: absolute; inset: 0; }
+.sheet-scroll { position: absolute; inset: 0; }
 .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) var(--clear); }
-.sheet-ghost { overflow: hidden; pointer-events: none; }
-.sheet-ghost > .sheet-body { animation: fade-out 160ms var(--ease-out) forwards; }
 .sheet-body:focus { outline: none; }
-.sheet-body.enter { animation: sheet-in var(--t-fade) var(--ease-out) backwards; }
+.sheet-body.enter { animation: page-in var(--t-fade) var(--ease-out) backwards; }   /* (from half lit: a phone busy with the page's first moment shows it dim, never blank) */
+@keyframes page-in { from { opacity: 0.5; transform: translateY(6px); } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(6px); } }
@@ -1569,7 +1568,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* (the sheet then cuts between screens: App.tsx skips the cross-fade; the Minimal HUD just shows and hides) */
 @media (prefers-reduced-motion: reduce) {
   .panel, .mp-hero, .mp-more, .bests-card, .s-main, .loadbar i, .gcell.on::after, .hud-revs i,
-  .brand.hero .word span::after, .sheet.sub .panel.in-sheet, .sheet-body, .sheet-ghost > * { animation: none !important; }
+  .brand.hero .word span::after, .sheet.sub .panel.in-sheet, .sheet-body { animation: none !important; }
   .overlay.loading-screen.leaving { animation: none !important; visibility: hidden; }
   .back, .toggle input { transition: none !important; }
   /* the Minimal HUD shows and hides at once (the sky camera still steps off the edge, so the game stops drawing it);

@@ -229,6 +229,7 @@ export class StreetLights {
         #include <opaque_fragment>`);
     };
     this.bulbs=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.08,1.08),lens,128);
+    this.bulbs.setColorAt(0,this.color);       // (coloured from the start: without, another program)
     this.bulbs.renderOrder=1;
     const canvas = document.createElement('canvas');
     canvas.width = 1024; canvas.height = 1024;

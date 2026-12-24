@@ -107,6 +107,142 @@ diamond and gold rings to Lunas fingers and Chad with a diamond watch". Everybod
 - With the Santa Ana set Chad has no watch: that coat has always taken it off, and its gloves cover the wrist.
 - iPhone speed is unmeasured. Pictures: `control/onfoot/hands-2026-12-23/foot/`.
 
+## 2026-12-24, 3:36 AM PT: v114 is live (both links), built from 002e04d31
+- **In it:** the stutter fix (no new programs while driving, 39 drives), your character lit at night at Diamond Boulevard, the Settings line about the corner window in Pursuit.
+- **Live:** main `1798112199-a58d`, V&V `1798112202-e30a`; game.js and parts.js have the built files' sums.
+- **Pass:** regression pursuit, store, boot, venues, nav-hud, modes, phone, interchanges, cast-venues, cast, render; pursuit-crazier, pursuit-ultra, anaheim-neon, menu-pages 393x739, venue-memory both, power-tips, vv-title, transitions,
+  loop-button, both three-file checks.
+- **Failed, then passed:** traffic-deadlock's freeway check (1 of 3 runs). **Comes and goes:** cops-robbers AGAIN failed 2 of 3 (the car is moved 2.51 m at the restart, the test allows 2; seen before on earlier builds).
+  **Fails:** ground-show, Heat 4 on Retro Low, 5,017 of 5,000 triangles.
+- **Not known:** what 71 more kept programs on Ultra cost on a real iPhone (GPU process here 417 to 477 MB in Free Drive; textures and buffers unchanged). If Ultra closes itself there, look at `townAhead` in Game.ts first.
+- Next, joined but not live: the licence plate fix. Then Luna and Chad's hands, then everyone's.
+
+## 2026-12-24, early morning PT: the four old Ultra tests pass again, and a licence plate bug they hid (not live yet)
+- **Bug, in v113 and before:** every car's door frame has a part named `plate` (car-doors.ts). Changing the plate tag on a car that already had its doors put the plate's picture on the door frame and left the back alone. `fitPlate`
+  (`src/ultra/finish.ts`) now takes only the car's own plate. `ultra-finish` was failing on this ("rossini-gt restore").
+- `ultra-storeflow`, `ultra-preview`, `ultra-garage`: out of date only (a stand-in game without `bodyOn`, `programs`, `underTex`; no `.glb` loader). No page was broken. All four pass.
+
+## 2026-12-24, 12:47 AM PT: the Diamond Boulevard night light and the convoy check are joined (go live with the next update)
+- Tests: venues and cast-venues 24/24, cast 12/12, getout-doors rossini-gt lot57 Ultra passes, venue-memory lot57 passes; The Schefller's views, budget, clearance, roof plan and rooms Ultra pass.
+- Fail, and fail on v113 too (same machine, same night): `schefller.mjs` stairs on Retro Low over 110,000 triangles (v113 up to 114,207; here one place, 112,054); gaps between ticks over 250 ms: walk 283 (v113 300), roof 317 (283),
+  drive 2,383 and 2,650 getting out (2,600). `schefller-sign-read` exits 1 (four lines, known; v113 not rerun).
+
+## 2026-12-23, late evening PT: the "no convoy at Heat 3" failure was the test's, not the game's
+- `tests/ground-show.mjs` counted the convoy while its robot driver sat boxed in or spun round on the San Diego Freeway (seed 21); the convoy leaves a car that faces the wrong way, by design. Three 60 s runs at Heat 3 (seeds 21, 24, 26):
+  seen in 2,229 of 2,236 looks while facing down the road, 315 of 2,164 while turned round. The check now looks only after 5 s of facing down the road (and wants more than 90 such looks): passes, 0/2/3/5/10 at Heat 1 to 5.
+- Still failing there, 21 of 22: Heat 4 on Retro Low with the air show, 5,019 triangles against a limit of 5,000. Left as it is, limit unchanged.
+
+## 2026-12-23, about 11:25 PM PT: you are lit at night at Diamond Boulevard (not live yet)
+- Seen in the new hands' pictures: every character by the parked car there was a black shape at night. That venue's lamps and neon are baked into its own materials, and your body, unlike the crowd's and unlike at Vega & Vinnie's, never took
+  a fill. Now it does (`fillAvatar` in `src/onfoot/main.ts`, `withFill` with its own rim): the yard's lamps as on what you hold; out of doors a little of the street; in the lot more, near white, with the neon's cyan round
+  the edge. Nothing by day, indoors in The Schefller, or from a new lamp: no light, texture or pass was added.
+- Pictures: `control/onfoot/lot57-light-2026-12-23/before-after.jpg` (Retro and Ultra). venue-memory lot57 passes. Your own car's paint there is still very dark on Ultra: not touched.
+
+## 2026-12-23, 10:25 PM PT: v113 is live (both links, `b966e57d5`): Pursuit in HD on Ultra
+- In it: the detailed police and nearest cars, trucks' lettering, wet and night reflections, tyre marks, crisper edges (`claude/pursuit-ultra-hd-2026-12-23`, f83a0aea0). Main `1798093519-3f2e`, V&V `1798093521-8c24`.
+- Passed on this build: boot, venues, store, pursuit, nav-hud, modes, render; pursuit-crazier, pursuit-ultra, anaheim-neon, menu-pages, venue-memory (both), vv-title, loop-button, the three-file check (both).
+- Failed once and passed again: traffic-deadlock (freeway, 23.5 m in its time) and transitions (Autopilot ring not taken; the HD chat saw it twice too), each passed on the rerun and on v112; cops-robbers (a splash missed) failed twice, power-tips
+  (a tip again after a reload) failed twice, then each passed twice, as on v112 (two and three passes). They run on Retro, where the new cars are off. The causes of the misses were not found.
+- Graphics programs made while driving in Pursuit by day on Ultra: 44 (v112: 42), 35 of them in the first seconds (v112: 33). The stutter fix (`claude/ultra-smooth-2026-12-23`) takes that to none; it is under test on this build.
+- Known: phone "no canvas memory left" (run by the HD chat, 51 of 52), and in Pursuit on a phone Settings > Corner window still offers the map and sky camera, which that mode hides.
+- Not run here: phone, the full suite, a real iPhone.
+
+## No shader programs made while driving · 2026-12-23 · `claude/ultra-smooth-2026-12-23` (not live)
+
+From v105. `tests/no-new-programs.mjs <game.html> [--look= --only= --desk]` drives Pursuit by day and night, Free Drive, Cops & Robbers and
+neon Anaheim through their usual events and fails, naming the program, when one is made after the loading. v105 fails it (Ultra Pursuit by
+day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's); this build makes none, on Retro and Ultra, phone and desktop.
+
+- One key for one shader (`vite.config.ts`, oneKey: three's own file is patched in the build and the build stops if three changes).
+  Unlit materials no longer change with the lights; the shadow's depth material no longer depends on the drawing order; on the looks with
+  post the main view's programs can also draw to the screen (`renderer.second`), so the rear view and the sky camera use them. No pass or
+  target added; the rear view is the same picture.
+- What is not there yet is made ahead (`render/Programs.ts`): the shadow's casters, the reflection's sky, a crash cushion, a freeway sign, the
+  bowl, rain. The other light set when the menu is at night and the drive by day is made under the menu's cover. Anaheim's: see the second round.
+- The lamps follow the roads (`Roads.lampsFollow`): hiding the roads took their lights away, and every lit program with them.
+- A district that is gone lets go of its street graph (about 5 MB of heap stayed).
+- Time or weather changed in Settings over a drive still makes programs, while it is paused.
+- **Second round (joined with v111, the review's repair).** Anaheim's programs (about 50 MB in the software driver here for 65; a phone's is not known) are made only while Free Drive is picked, from a
+  sample without streets, a part or three materials at a time, not while a finger is down; a Pursuit or Cops & Robbers start lets them go. A start never waits for them. Started before they are done, they are asked for on the ramp from
+  240 m before the streets, a few a frame, and the town is shown once they are finished, 50 m before the seam at the latest; past that the frame waits, as it always did. From the freeway starts the nearest such ramp is 5.2 miles off (CA-91 West),
+  15 from I-5 North, and none lies ahead from the other ten without changing freeways.
+- Resume is never held after a change of time or weather; a lost context makes the drive's programs again; the walk no longer costs the drive programs; HD's second way down to Anaheim makes none.
+- Not done: a hidden first draw of the rear view and the sky camera to the screen (a driver may build a pipeline there that no count of programs shows). Tried: it took 6 to 7 s more in an Ultra Pursuit's start here, so it was taken out.
+  What an iPhone does at those first draws cannot be measured here. Nor whether its browser finishes the ramp's programs in time: this one has no KHR_parallel_shader_compile to ask.
+- **On `d05cc3457` (v112 + Pursuit in HD, `b966e57d5`, joined in); "before" is `b966e57d5` itself.** The counter: 0 new programs in all 39 (13 drives x Retro, HD, Ultra). In Pursuit on a phone the corner is the heat box's alone, so the sky
+  camera's first use is counted with a mouse (`pursuit-desk`) and on a phone in Free Drive and Cops & Robbers; the phone's Pursuit drives check that it stays shut.
+  Start on tapping at once, night, median of 8 or 9, before and now: Free Drive Ultra 4.09 and 4.12 s, Retro 70 and 73 ms; Pursuit Ultra 4.45 and 4.71 s, Retro 117 and 95 ms. Resume after a change of time or weather: no clear difference (Retro 0.4 to 0.7 s, Ultra 1.6 to 3.7 s).
+  Longest block in the menu's first 5 s, 3 runs: Retro 427 to 720 ms before, 319 to 564 now; Ultra under 50 before, 55 to 78 now (CPU slowed 4x: 60 to 94 before, 208 to 259 now).
+  GPU process, software driver, before and now: Pursuit under way Ultra 467 and 450 MB, HD 456 and 440, Retro 268 and 228; Free Drive under way Ultra 423 and 482, HD 409 and 469, Retro 247 and 280 (Anaheim's programs, held from the menu on).
+  That extra is programs only. Free Drive counted with `gpu-mem.mjs`, two runs a look, menu, after 10 s driven, and the peak: textures, buffers and targets are the same (Ultra 183.0 MB under way, peak 206.6, both; HD 168.1, peak 193.5, both;
+  Retro 68.5 where the run got as far, peak 95.3 before, 94.6 now). Programs alive: Ultra 147 before, 218 now; HD 139, 210; Retro 217, 203. What compiled programs weigh on a phone is not known.
+- Passed: transitions (both), phone-budget (both), ultra-loss 32 of 32, pursuit-crazier, pursuit-ultra, loop-button, menu-map, menu-pages (three sizes), anaheim-pursuit, regression boot, render, pursuit, survival, modes, venues, economy, nav-hud, cops-robbers, abilities, interchanges.
+- Failing before this work too: ground-show (heat 3 convoy 0, not 3, the test's fault; Retro Low 5,015 triangles against 5,000, 5,017 before); anaheim-street's four wall-edge ratios; pursuit-loop "a place in most runs", 71 of 103 (its later parts, run alone, pass).
+- Come and go: power-tips "not after a reload" failed 1 of 4 now, 1 of 4 before; ultra-loss "killed in a start" on its own failed 1 of 7 now, 2 of 7 on v110; phone "no canvas memory left" failed 1 of 2 now, 0 of 1 before.
+- The picture against `b966e57d5`: the same. What differed was shown to be timing or chance: the driver's arms on Retro by day (7.3% of the frame) differ as much between two runs of `b966e57d5`; the smoke's puffs are random, and match once both builds get the same
+  random numbers; the rear view sat 10 px lower in two of three runs (it is placed from the HUD's boxes) and is the same to the last bit once moved.
+- Times were taken on a software renderer: they show which frames are long, not how long on a phone. Not tried on a real iPhone.
+
+## 2026-12-23, 9:16 PM PT: v112 is live (both links, `4ae35db02`)
+- In it: one menu page at a time, always; a test ride no longer uses up the loop track's first-time words. Main `1798089371-659e`, V&V `1798089374-e11b`.
+- Passed on this build: boot, store, nav-hud, modes, menu-pages (393x739, 320x568, 844x390), menu-layers (both), menu-map, wardrobe-menu, transitions, vv-title, loop-button, the three-file check (both). power-tips failed once
+  beside two other suites (a tip was still up when it looked for none) and passed alone. phone 51 of 52: the known "no canvas memory left".
+- Not run again: pursuit, venues, the full suite, a real iPhone.
+
+## 2026-12-23, about 9 PM PT: two menu pages can no longer show at once
+- The owner's iPhone picture (v111): Garage and Driver drawn on top of each other. Cause: every change of page laid a copy of the old page over the new one and faded it out; the copy went away on a timer, which cannot run
+  while the phone is busy. The garage's first opening keeps the page busy for about 2.3 s here (it builds the car).
+- Fix: there is no copy any more. The old page goes the moment the new one is there, and the new one fades in from half lit. `crossFade`, `.sheet-ghost` and its timer are gone from `App.tsx` and `styles.css`.
+- New `tests/menu-pages.mjs`: every page and every tab in it, checked in the same moment as the tap, at 300 ms and once settled: one page, and no text on text; then forty fast taps. On v111 the first version of it
+  failed 14 of its checks; now all pass at 393x739, 320x568 and 844x390.
+- Still there: the garage's first opening is slow (the 2.3 s above, on this machine). It shows one page while it works.
+
+## 2026-12-23, 8:22 PM PT: v111 is live (both links, `3b4813101`)
+- In it: the moving Home street, neon parking lots at both places, Pursuit steering and taking the car back from the Autopilot, first-time power-up words, nothing over the heat box, new Rewards and Start pages,
+  no-guarantee cases, the Vega & Vinnie's messages, an ad after every 5th run (iPhone app only, test ads). Main `1798086116-6788`, V&V `1798086119-17d0`.
+- Run on the build before the words and the heat box fix (`b5b5af770`): boot, venues, store, pursuit, nav-hud, modes, render, cops-robbers; anaheim-neon, lot-neon, home-street, menu-layers (both), crowd-variety, vv-title,
+  traffic-deadlock, venue-memory (both), transitions, pursuit-crazier, ads-fifth-run, cabin-neon, anaheim-frontage, anaheim-people, chad-fans, gems, limits, online-client, max-heat-bench: passed. Step out: Rossini GT and
+  Rovente passed (the GT's 275 ms stall is gone).
+- Run again on the final build: boot, store, pursuit, nav-hud, modes, menu-layers (both), power-tips, vv-title, transitions, the three-file check (both): passed. phone 51 of 52, on the same source.
+- **Failed:** phone "no canvas memory left" (known). OC Hypercar step out, picture change 9.6 at Diamond Boulevard and 9.2 at V&V (limit 9): its silver is darker on foot; live before too. pursuit-loop "a place for it in most runs"
+  71 of 103 (69 %, wants 70; v110 77 of 107); its rare, pay and alloc groups passed. nav-hud's Hypercar destination check timed out once beside two other suites, and passed 3 of 3 run again. loop-button: first a race with
+  the menu's own mark for a full car model (the test leaves that key out now), then a real one: a test ride uses up the loop track's first-time words. Fixed after this release (`Game.testRide` in `App.power`): loop-button and power-tips pass on it.
+  sportsbar-s2a 37 of 50 (its budgets and "needs screenInView" lines; not compared with v110). chat-glass at V&V: one bubble over a nearer face, the same on v110.
+- **Not run:** the full suite, a real iPhone.
+
+## 2026-12-23, 9:00 PM PT: Pursuit on Ultra, the "mega HD" half (branch `claude/pursuit-ultra-hd-2026-12-23`, NOT live)
+Owner: "ultra graphics on pursuit need to be smoother and more polished and actually feel like it's mega ultra HD". The smooth half is `claude/ultra-smooth-2026-12-23`. Looks only; High and Ultra.
+- **Near cars.** Within 58 m police cars, sedans, SUVs, coupes, pickups and vans are detailed bodies (shut lines, glass with a cabin behind it, wheels, lamps); Coast Patrol has its doors, numbered roof, push bar and a
+  real light bar that lights the cars around it. `traffic/hero.ts`, `heroBody.ts`. Trucks: panel sheets, rivets, tape, "OC ULTRA", skirts.
+- **Road.** Light bars and tail lamps reflect in it at night and in rain, tyre marks, worn paint, softer edges to the wet patches, spray behind cars in rain. `road/surfaces.ts`.
+- **Light and air.** Sharper picture, a slight speed blur in the outer 10 % each side above 85 mph (off with reduced motion), a small lift of the night's blacks, a calmer searchlight. Heat haze was left out.
+- **Cost**, the same frozen night frame at 390x844, near cars on against off: 297 calls against 295, 827,317 triangles against 810,489, 170 programs against 168, one texture more. Most near cars seen in three
+  whole chases (without the convoy): 132,328 triangles, 9 calls. Budget: 40 cars, 420,000 triangles, 9 calls. Page: 52 KB more than before (19,637 KB as one file), about 3 KB of it from the power tips.
+- **Review:** one, five findings, all fixed (the Robber's gold car had been drawn as a patrol car; undefined maths on the road and in the cabin; police cars past the eighth without a bar; Low and Medium changed).
+- **Passed on the final code:** `pursuit-ultra` (new) 6 of 6: seeds 11, 23 and 31 play the same to the last number with the near cars on and off; regression pursuit 21 of 21; `pursuit-crazier` 55 of 55; `power-tips`;
+  `venue-memory` lot57 on Ultra, 0.63 MB a trip; the eight moments, 0 page errors.
+- **Regression render** 34 of 34 on the final code. **Regression phone** 51 of 52 on the final code (52 of 52 on the build before the merge and the review's fixes): "menu cars: with no canvas memory left" read 0.142, and 0.15
+  when run again, where it wants more than 0.15. It reads one moment of the menu's moving camera, on Retro Low, where none of this work is on. Read every 1.5 s for 90 s, both builds follow the same curve and both
+  dip under the limit between two shots (0.108 without this work, 0.06 with it). The test needs a better moment; it was not changed here.
+- **Hit and miss:** `transitions` failed twice (Low and Ultra: the Autopilot's ring was never taken) and then passed three times on the same file (Low twice, Ultra once); five runs of other builds all passed, two of
+  them before any of this work. Real frames run between its steps. Not explained further.
+- **Fails, and fails the same on the code before this work:** `ground-show`, 2 of 22 (convoy count at Heat 3; Heat 4 Low 5,019 triangles against 5,000); `pursuit-loop --only=runs` (room for the ribbon in 71 of 103, wants 70 %).
+  Its other parts pass.
+- **With the smooth branch**, in a trial merge that is not pushed: 0 programs made while driving in Pursuit by day and night and in Cops and Robbers. The night drive still ends as a FAIL: its sky camera scene could
+  not be staged ("0 copies, 0 straight"); the day drive stopped at a time limit after 12 clean events. Free Drive and Anaheim not run. Conflicts: `Game.ts` (two places) and this log.
+- **Not proven:** Retro Low pixel for pixel. With the camera pinned, 79 to 99 of 329,160 pixels differ by more than 8, but the old build differs from itself by more (about 11,000), so it shows no visible change and no more.
+- **Not run:** a real iPhone, so no frame rate; the full suite. Pictures and a clip: `control/gfx/pursuit-ultra-hd-2026-12-23/`.
+
+## 2026-12-23, evening: the first time you take each power-up, it says what it does (`claude/power-tips-2026-12-23`)
+- Owner: "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief".
+- Clear Path, Focus Time, Locked In, Nitro, Autopilot and the loop track: the icon, the name and a few words, 3.6 s, where the drive's other small messages go (over the cabin, clear of the road
+  and the controls). Once each, ever, on this device; one that a run's end swept away unread comes back the next time. `src/ui/powerTips.ts`, `GameEvents.power`, `Notice.icon`.
+- `tests/power-tips.mjs` (new) at 390x844 and 844x390: passed. All six show their words and icon, stay on the screen, cover no control, and never show twice, nor after a reload. The three held ones are
+  driven through on the road; Nitro, Autopilot and the loop track are set off by the game's own event, not picked up on the road.
+- Also fixed: in Pursuit on a phone the map and its compass ring were drawn over the heat box for a chase's first seconds and whenever the instruments woke (live since the heat box moved, v110). The
+  corner is the heat box's alone now; the same test checks it with the map and with the sky camera, upright and sideways.
+- Not run: a real iPhone.
+
 ## 2026-12-23, 5:08 PM PT: the Autopilot gives the wheel back on a firm push (v111 join, NOT live)
 
 Owner: "fix the steering when going super fast, auto drive or whatever still seems to make it get stuck". What was found: while the Autopilot drives, the stick only picks a lane;

@@ -35,7 +35,9 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: pa
 const press = async (page, name, scope = page) => { const b = scope.getByRole('button', { name, exact: true }).first(); await b.scrollIntoViewIfNeeded(); await b.tap(); };
 /** all this device has saved, and what the game holds of it */
 const saved = (page) => page.evaluate(() => { const g = window.__game; return { box: Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])), mind: JSON.stringify([g.profile.p, g.progress.s]) }; });
-const same = (a, b, when) => { for (const k of new Set([...Object.keys(a.box), ...Object.keys(b.box)])) assert.equal(b.box[k], a.box[k], `${when}: ${k}`); assert.deepEqual(JSON.parse(b.mind), JSON.parse(a.mind), `${when}: what the game holds`); console.log(`  same to the byte ${when} (${Object.keys(b.box).length} entries)`); };
+// (not the menu's own mark while a phone's full car model settles, src/game/fullModel.ts: written as the menu builds one, gone six seconds
+// later, and nothing to do with the ride)
+const same = (a, b, when) => { for (const k of new Set([...Object.keys(a.box), ...Object.keys(b.box)])) if (k !== 'tsu.fullModel') assert.equal(b.box[k], a.box[k], `${when}: ${k}`); assert.deepEqual(JSON.parse(b.mind), JSON.parse(a.mind), `${when}: what the game holds`); console.log(`  same to the byte ${when} (${Object.keys(b.box).length} entries)`); };
 const testing = async (page) => { if (await page.locator('.s-pick').isVisible()) await page.locator('.s-pick select').selectOption('testing'); else await page.locator('.s-rail .s-tab', { hasText: 'Testing' }).tap(); await page.locator('#set-testing').waitFor(); };
 const tapRide = async (page) => { await press(page, 'Settings'); await page.locator('.panel.settings').waitFor(); await testing(page); await page.locator('#ride-loop').scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await shot(page, 'testing'); await page.locator('#ride-loop').tap(); await driving(page); };
 /** drives on, in the ribbon's lane, until `till` says so (or `most` s) */
