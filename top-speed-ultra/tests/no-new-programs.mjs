@@ -85,7 +85,7 @@ const kit = () => {
   N.drive = (ev, secs, { cruise = 60, every = 0.5, c = {} } = {}) => { g.paused = false; for (let t = 0; t < secs; t += every) { g.fastForward(every, c, cruise); N.frame(ev); } };
   N.still = (ev, n = 3, ms = 33) => { for (let i = 0; i < n; i++) N.frame(ev, ms); };
   const rng = (a) => () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  N.ready = async () => { await g.warmIdle(); cancelAnimationFrame(g.raf); g.testHold = true; N.start = { programs: r.info.programs.length, links: window.__links.length, warm: g.warmLog }; N.seen = window.__links.length; N.note(); };
+  N.ready = async () => { await g.warmIdle(); N.driver = g.settings.character; cancelAnimationFrame(g.raf); g.testHold = true; N.start = { driver: N.driver, programs: r.info.programs.length, links: window.__links.length, warm: g.warmLog }; N.seen = window.__links.length; N.note(); };
   N.begin = async (...a) => { cancelAnimationFrame(g.raf); Math.random = rng(7); const t = performance.now(); await g.start(...a); await N.ready(); N.start.ms = Math.round(performance.now() - t); };
   // Settings, as the player opens it: the drive paused, a change, and back. What is made under the pause is written down
   // (N.paused) and is no program made while driving; the page's own React state takes the change, so give it a turn
@@ -258,7 +258,7 @@ for (const who of people) for (const look of looks) for (const name of only) {
   const ctx = await browser.newContext(desk || plan.desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(counter);
   if (who) await ctx.addInitScript((l) => { localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l)); localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 })); }, { ...fresh(Date.now() - 60000), owned: ['luna'] });
-  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(who ? { character: who, packTest: true } : {}), ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(who ? { character: who, packTest: true, presentation: ['chad', 'marcus-bell', 'mateo-reyes', 'danny-tran'].includes(who) ? 'm' : 'f' } : {}), ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
   const page = await ctx.newPage(); page.setDefaultTimeout(1800000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(GAME).href);
@@ -268,6 +268,7 @@ for (const who of people) for (const look of looks) for (const name of only) {
   if (plan.menu) await page.evaluate(() => window.NP.menu());
   await page.evaluate(plan.start);
   const start = await page.evaluate(() => ({ ...window.NP.start, quality: window.__game.settings.quality, style: window.__game.settings.style }));
+  if (who && start.driver !== who) throw Error(`${name}: ${start.driver} drives, not ${who}`);
   if (start.quality !== (look === 'retro' ? 'low' : look)) throw Error(`asked for ${look}, drew ${start.quality} ${start.style}`);
   console.log(`\n${label}: ${start.programs} programs when the loading was over (${start.links} linked since the page opened, start ${start.ms} ms)`);
   const steps = [];
