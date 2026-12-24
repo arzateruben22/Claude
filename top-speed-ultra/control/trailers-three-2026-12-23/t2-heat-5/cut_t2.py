@@ -210,6 +210,7 @@ def make(c):
     if k == 'jet-over':
         o = rng.standard_normal(n); y = (filt(o, hp=60, lp=7000) * (1 - t) ** 2 + filt(o, hp=40, lp=900) * 2 * t * (1 - t) + filt(o, lp=300) * 1.6 * t ** 2 + noise(n, 900, 300, 3) * 1.4) * dB(-32 * t); p = np.clip(1.4 - 3.2 * t, -.8, .8); return np.stack([y * (1 - np.maximum(0, p)), y * (1 + np.minimum(0, p))], 1)
     if k == 'radio': return radio(n, os.path.join(ROOT, c['file']))
+    if k == 'jets': i = int(c['from_s'] * SR); return np.frombuffer(run('ffmpeg', '-v', 'error', '-i', os.path.join(ROOT, c['file']), '-vn', '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-').stdout, np.float32).astype(float).reshape(-1, 2)[i:i + n]
     if k == 'air': return filt(rng.standard_normal(n), hp=300, lp=900)
     raise SystemExit('no such sound: ' + k)
 def radio(n, path):

@@ -88,13 +88,11 @@ def engine(c, n):
     am = 0.8 + 0.28 * (1 - load * 0.7) * np.clip(2500 / rpm, 0.2, 1) * voice('tri', f / 4)
     y = swept(np.tanh(2.4 * x * am), 'lowpass', 380 + rpm * 0.32 + load * 3600, 0.9) * (0.18 + load * 0.24 + rpm / 8000 * 0.18)
     y += swept(noise(n), 'bandpass', f * 2.6, 1.0) * (0.05 + load * 0.12) * 0.6; return y
-def cheer(c, n):
-    k = c.get('k', 12); lv = min(1, 0.25 + 0.12 * math.sqrt(k)); out = add(sb_burst(2.0, 'bandpass', 1150, 0.7, 0.6 * lv, 0.15), sb_burst(1.6, 'bandpass', 2400, 0.9, 0.3 * lv, 0.2), 0.05)
-    for i in range(min(18, 4 + round(k * 1.5))): out = add(out, sb_burst(0.02, 'highpass', 1500, 0.7, 0.25 * lv, 0.001), 0.2 + 1.6 * rng.random())
-    return out
-def groan(c, n):
-    m = N(2.2); t = T(m); f = 150 * (95 / 150) ** np.minimum(1, t / 1.3); x = lti(voice('saw', f), 'bandpass', 480, 2.5)
-    return x * np.where(t < 0.4, 0.18 * t / 0.4, 0.18 * np.exp(-np.maximum(0, t - 0.6) / 0.35)) + np.pad(sb_burst(1.4, 'lowpass', 600, 0.7, 0.04, 0.3), (0, m))[:m]
+def made(name):
+    """a recording made for this trailer (sounds/, listed in ../SOUNDS-MADE.md), mono"""
+    return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'sounds', name + '.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
+def cheer(c, n): return made('cheer')[N(0.12):]
+def groan(c, n): return made('groan')
 def clink(c, n):
     out = np.zeros(1)
     for f, a in ((2480, 0.14), (4130, 0.1), (5870, 0.07), (7310, 0.05)): out = add(out, sb_tone(f, a, 0.09))
@@ -102,11 +100,8 @@ def clink(c, n):
 def spark(c, n): return sb_tone(600, 0.08, 0.06, 'triangle', 1800, 0.28)
 def tick(c, n): return add(sb_tone(2000, 0.05, 0.004), sb_tone(1200, 0.03, 0.012), 0.004)
 def murmur(c, n):
-    out = np.zeros(n)
-    for i in range(4):
-        w = noise(n)
-        for j, base in enumerate((520, 1450, 2550)): m = n // N(0.5) + 2; pts = base * (1 + 0.04 * i) * (0.8 + 0.4 * rng.random(m)); out += swept(w, 'bandpass', np.interp(np.arange(n) / N(0.5), np.arange(m), pts), 3.5 - j * 0.6)
-    return out
+    x = made('murmur')[N(0.3):N(7.6)]; k = N(0.6); w = np.linspace(0, 1, k) ** 0.5; loop = x[k:].copy(); loop[-k:] = loop[-k:] * w[::-1] + x[:k] * w   # its end runs into its start
+    return np.tile(loop, n // len(loop) + 2)[N(c.get('from_s', 0)):][:n]
 def broadcast(c, n):
     V = [(730, 1090), (530, 1840), (270, 2290), (570, 840), (300, 870), (640, 1190), (490, 1350)]; out = np.zeros(n); i = 0
     while i < n:

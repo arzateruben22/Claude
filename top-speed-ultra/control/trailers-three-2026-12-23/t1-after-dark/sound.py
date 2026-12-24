@@ -55,13 +55,10 @@ def tail(x, decay, level, seed=7):
 
 # ------------------------------------------------------------------------------------------------------------ the synths
 def rain(q, n):
-    """rain on a wet street: two sides of hiss, the low patter of it on the road, single drops near the lens"""
-    out = np.stack([band(noise(n), 1500, 9500, 1) + 0.55 * band(noise(n), 220, 900, 1) for _ in (0, 1)], 1)
-    slow = 1 + 0.10 * np.interp(np.arange(n) / SR, np.arange(0, n / SR + 1, 0.45), rng.standard_normal(int(n / SR / 0.45) + 4)[:len(np.arange(0, n / SR + 1, 0.45))]); out *= slow[:, None]
-    for _ in range(int(n / SR * 34)):
-        m = int(rng.uniform(0.004, 0.011) * SR); i = int(rng.uniform(0, max(1, n - m))); f = rng.uniform(1800, 5200)
-        out[i:i + m] += st(np.sin(2 * np.pi * f * np.arange(m) / SR) * np.exp(-np.arange(m) / (m / 5)) * rng.uniform(0.6, 2.4), rng.uniform(-0.9, 0.9))[:max(0, n - i)]
-    return out
+    """rain on a wet street: a recording made for this trailer (sounds/rain.mp3, ../SOUNDS-MADE.md), looped with a cross-fade; its second side is the same rain two seconds on"""
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'sounds', 'rain.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)[int(0.4 * SR):int(6.9 * SR)]
+    k = int(0.6 * SR); w = np.linspace(0, 1, k) ** 0.5; loop = x[k:].copy(); loop[-k:] = loop[-k:] * w[::-1] + x[:k] * w; long = np.tile(loop, n // len(loop) + 3)
+    return np.stack([long[:n], long[2 * SR:2 * SR + n]], 1)
 def hum(q, n):
     t = np.arange(n) / SR; x = 0.7 * tone(D2, n) + 0.5 * tone(A2, n) * (1 + 0.2 * np.sin(2 * np.pi * 0.7 * t)) + 0.12 * tone(A3, n) + 0.9 * band(noise(n), 40, 180, 2); return st(x)
 def saw(f, n, top=7000):

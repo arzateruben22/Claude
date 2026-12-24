@@ -39,7 +39,7 @@
     { "says": "OC Ultra. Coming soon.", "from": 15.03, "to": 17.70, "at": 25.10, "over": "\"OC Ultra\" on the neon board that says it, \"Coming soon\" (26.70) on the card" }
    ],
    "not_used": [ "...and they will come for you. (no police in this film)", "Six cars. One coast. (the count of cars may change)" ] },
-  "effects_note": "All made by sound.py, nothing recorded or downloaded. db is the loudest 50 ms of the sound (RMS, dBFS) before the final loudness step. Hums, engine and impact are tuned to the score, which sits on D (measured: 73.4 Hz strongest, then 110 Hz).",
+  "effects_note": "All made by sound.py, except the rain (sounds/rain.mp3, see ../SOUNDS-MADE.md). db is the loudest 50 ms of the sound (RMS, dBFS) before the final loudness step. Hums, engine and impact are tuned to the score, which sits on D (measured: 73.4 Hz strongest, then 110 Hz).",
   "effects": [
    { "id": "rain-katella", "synth": "rain", "at": 0.0, "end": 4.0, "db": -31, "in": 0.08, "out": 0.02 },
    { "id": "hum-katella", "synth": "hum", "at": 0.0, "end": 4.0, "db": -36, "in": 0.3, "out": 0.02 },
