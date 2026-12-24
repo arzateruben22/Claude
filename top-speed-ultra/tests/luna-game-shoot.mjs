@@ -72,6 +72,8 @@ try {
     const go = (what) => pg.evaluate((w) => { const o = window.__onfoot, t = o.schefllerTest, p = w === 'bar' ? t.bar() : t.seat(w); t.put('R', p.x, p.z); o.sim(1.5); return { p, acts: o.actions(), id: o.schefller().id }; }, what);
     const b = await go('bar'); say(b); if (b.id !== 'R') bad++; await at('bar', 205, 3.2, 1.5, 0.95);
     if (await press('Order')) { await pg.evaluate(() => { const q = (s) => document.querySelector('#onfoot-host ' + s) ?? document.querySelector('#onfoot-host')?.shadowRoot?.querySelector(s); q('#menuItems button')?.click(); for (let i = 0; i < 60; i++) window.__onfoot.sim(0.5); }); await press('Pick up'); await pg.evaluate(() => window.__onfoot.sim(2)); say({ held: await pg.evaluate(() => window.__onfoot.stats().holding) }); await at('drink', 205, 2.4, 1.45, 1.05); await at('drink-hand', 190, 1.2, 1.4, 1.1); }
+    // (2026-12-24: the roof's bar has no counter of its own to order at; a glass carried up from downstairs, in the hand at that bar)
+    else { const held = await pg.evaluate(() => { const o = window.__onfoot, h = o.hold('horchata'); o.sim(1); return h; }); say({ held }); if (held !== 'horchata') bad++; await at('drink', 205, 2.4, 1.45, 1.05); await at('drink-hand', 190, 1.2, 1.4, 1.1); await pg.evaluate(() => window.__onfoot.hold(null)); }
     const d = await go('daybeds'); say(d); if (!(await press('Sit'))) bad++; await pg.evaluate(() => window.__onfoot.sim(3)); await at('daybed', 215, 2.6, 1.4, 0.7); await at('daybed-hands', 205, 1.4, 1.5, 0.65);
     await cx.close();
   }

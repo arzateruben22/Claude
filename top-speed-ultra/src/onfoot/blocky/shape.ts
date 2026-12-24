@@ -158,7 +158,7 @@ export function wristHand(M: MeshBuild, id: HandsId, y: Pick<BodyFit, 'H' | 'a' 
   const tube = (S: Sec[], m: number, c: RGB, rough: number) => surf(M, F, S.map((s) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = (j / m) * Math.PI * 2, e = 2 / s.p, x = pw(Math.cos(q), e) * s.a, z = pw(Math.sin(q), e) * s.b; return [0, 1, 2].map((d) => s.c[d] + N[d] * x + Z[d] * z) as V3; })), { bone: fore, rough, flip: L, color: () => c, wrapJ: true });
   const mid = o.block ? (near ? [0.12, 0.25, 0.4, 0.55, 0.7, 0.85] : lod === 1 ? [0.3, 0.65] : [0.45]) : [];
   // (a bent elbow shows the forearm's own end: round, not hollow; inside the upper arm while it hangs straight)
-  const elbow: Sec[] = chad || !o.block ? [] : (near ? [[0.03, 0], [0.029, 0.5], [0.024, 0.78], [0.014, 0.93], [0.005, 0.99]] : lod === 1 ? [[0.028, 0], [0.024, 0.74], [0.01, 0.96]] : [[0.024, 0], [0.016, 0.88]]).map(([up, f]) => { const e = at(o.from); return { c: P(o.from - up, 0, 0), a: Math.max(1e-4, e.a * f), b: Math.max(1e-4, e.b * f), p: between(3, e.p, f) }; });
+  const elbow: Sec[] = !o.block ? [] : (near ? [[0.03, 0], [0.029, 0.5], [0.024, 0.78], [0.014, 0.93], [0.005, 0.99]] : lod === 1 ? [[0.028, 0], [0.024, 0.74], [0.01, 0.96]] : [[0.024, 0], [0.016, 0.88]]).map(([up, f]) => { const e = at(o.from); return { c: P(o.from - up, 0, 0), a: Math.max(1e-4, e.a * f), b: Math.max(1e-4, e.b * f), p: between(3, e.p, f) }; });
   if (o.from < from - 0.004) tube([...elbow, at(o.from), ...mid.map((v) => at(between(o.from, from, v))), ...(chad ? [at(from), at(from + 0.007, -0.0014)] : [at(from - 0.002), at(from), at(from + 0.006, -0.0007)])], [o.block ? 28 : 22, o.block ? 12 : 9, 6][lod], skin, 0.58);
   if (o.on.gems) {
     const up = wr - 0.031 * k, w = wrist(up), q = P(up, 0, 0);

@@ -47,15 +47,12 @@ interface Build { bones: OwnBone[]; size: number; free: number; nail: number; fo
 const SIZE: Partial<Record<HandsId, [number, number]>> = { luna: [0.97, 0.98], chad: [1.12, 1.13] };
 /** everybody else's body is blocks, with arms to match: the same for all of them, so what differs from one to the next is their own build */
 const BLOCKS: [number, number] = [1.36, 1.14];
-/** on foot, among block arms, a slim hand and an athletic one of a length look alike: his is slimmer still, hers longer in the finger and broader
- *  (their breadth, their fingers' thickness, their fingers' length) */
-const APART: Partial<Record<HandsId, [number, number, number]>> = { 'danny-tran': [0.96, 0.94, 0.98], 'kate-morgan': [1.03, 1.02, 1.03] };
 /** whose finished hand somebody's is cut from: Chad's (a short nail), Luna's (a longer one) */
 const like = (id: HandsId) => HANDS[id].from ?? (id as 'luna' | 'chad');
 const builds = new Map<string, Build>();
 export function buildOf(id: HandsId, grow = 1): Build {
   const had = builds.get(id + grow); if (had) return had;
-  const own = HANDS[id].shape, ap = APART[id], h = ap ? { ...own, breadth: own.breadth * ap[0], finger: own.finger * ap[1], reach: (own.reach ?? 1) * ap[2] } : own, [size, broad] = SIZE[id] ?? BLOCKS, reach = HANDS[id].from ? h.reach ?? 1 : 1, X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1], bones: OwnBone[] = [{ from: [0, 0, 0], at: [0, 0, 0], d: Y, u: Z, l: X, L: 80, w: 40, dors: 12, palm: 14, sl: h.length, sw: h.breadth * broad, sd: h.depth * broad, k: -1, L0: 80 }];
+  const h = HANDS[id].shape, [size, broad] = SIZE[id] ?? BLOCKS, reach = HANDS[id].from ? h.reach ?? 1 : 1, X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1], bones: OwnBone[] = [{ from: [0, 0, 0], at: [0, 0, 0], d: Y, u: Z, l: X, L: 80, w: 40, dors: 12, palm: 14, sl: h.length, sw: h.breadth * broad, sd: h.depth * broad, k: -1, L0: 80 }];
   BONES_MM.forEach((S, f) => {
     const p0 = S[0][0] as V3; let at: V3 = [p0[0] * bones[0].sw, p0[1] * bones[0].sl, p0[2] * bones[0].sd];
     S.forEach((b, k) => { const t = Math.pow(h.taper, k), [L, w, dors, palm] = b[4], sl = h.length * (f < 4 ? reach : k ? Math.sqrt(reach) : 1); const o: OwnBone = { from: b[0] as V3, at, d: b[1] as V3, u: b[2] as V3, l: b[3] as V3, L: L * sl, w: w * h.breadth * broad * h.finger * t, dors: dors * h.depth * broad * h.finger * t, palm: palm * h.depth * broad * h.finger * t, sl, sw: h.breadth * broad * h.finger * t, sd: h.depth * broad * h.finger * t, k, L0: L }; bones.push(o); at = add(at, o.d, o.L); });

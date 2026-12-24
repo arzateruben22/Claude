@@ -95,7 +95,7 @@ export const HANDS: Record<HandsId, RealHands> = {
     shape: { length: 0.97, breadth: 1.1, depth: 1.16, finger: 1.05, taper: 0.94, reach: 0.94, wrist: 1.02, fore: 0.98, nail: { ...SHORT, bed: 0.2, tip: 0.5 }, tendon: 0.35, vein: 0, fold: 0.9 } },
   // slim: narrow palm, thin wrist, fingers long for it, bony
   'danny-tran': { id: 'danny-tran', from: 'chad', skin: 0xd9a67a, palm: 0xe2b592, nail: 0xe3b196, rings: [],
-    shape: { length: 0.97, breadth: 0.89, depth: 0.88, finger: 0.95, taper: 0.92, reach: 1.06, wrist: 0.88, fore: 0.8, nail: { ...SHORT, bed: 0.2, tip: 0.55 }, tendon: 1, vein: 0.35, fold: 0.9 } },
+    shape: { length: 0.97, breadth: 0.8544, depth: 0.88, finger: 0.893, taper: 0.92, reach: 1.0388, wrist: 0.88, fore: 0.8, nail: { ...SHORT, bed: 0.2, tip: 0.55 }, tendon: 1, vein: 0.35, fold: 0.9 } },
   // tall and muscular: the longest hand, broad across the knuckles, strong wrist and forearm
   'marcus-bell': { id: 'marcus-bell', from: 'chad', skin: 0x4b2e1f, palm: 0x9a6a50, nail: 0xa97762, soft: 0.1, rings: [],
     shape: { length: 1.06, breadth: 1.06, depth: 1.05, finger: 0.99, taper: 0.95, reach: 1.07, wrist: 0.97, fore: 1.02, nail: { ...SHORT, bed: 0.22, tip: 0.4 }, tendon: 1, vein: 0.5, fold: 1 } },
@@ -107,7 +107,7 @@ export const HANDS: Record<HandsId, RealHands> = {
     shape: { length: 0.81, breadth: 0.76, depth: 0.79, finger: 0.95, taper: 0.9, reach: 0.99, wrist: 0.93, fore: 0.88, nail: { ...LONGER, bed: 0.24, tip: 0.65 }, tendon: 0.5, vein: 0, fold: 0.55 } },
   // a tall swimmer: long and strong for a woman's, the palm broader and the wrist firmer than the others'
   'kate-morgan': { id: 'kate-morgan', from: 'luna', skin: 0xc58a5f, palm: 0xd6a27e, nail: 0xdaa88f, rings: [],
-    shape: { length: 0.96, breadth: 0.88, depth: 0.87, finger: 0.94, taper: 0.92, reach: 1.08, wrist: 0.96, fore: 0.96, nail: { ...LONGER, free: 1.2, bed: 0.24, tip: 0.6 }, tendon: 0.8, vein: 0.2, fold: 0.7 } },
+    shape: { length: 0.96, breadth: 0.9064, depth: 0.87, finger: 0.9588, taper: 0.92, reach: 1.1124, wrist: 0.96, fore: 0.96, nail: { ...LONGER, free: 1.2, bed: 0.24, tip: 0.6 }, tendon: 0.8, vein: 0.2, fold: 0.7 } },
   // curvy: a soft rounded hand, full at the root of each finger and fine at its tip, with her gold bands
   chadaline: { id: 'chadaline', from: 'luna', skin: 0xd9a97c, palm: 0xe3b794, nail: 0xe6b69e, soft: 0.5, rings: BANDS,
     shape: { length: 0.86, breadth: 0.81, depth: 0.87, finger: 0.99, taper: 0.83, reach: 1.04, wrist: 0.86, fore: 0.92, nail: { ...LONGER, bed: 0.22, tip: 0.8 }, tendon: 0.3, vein: 0, fold: 0.5 } },
