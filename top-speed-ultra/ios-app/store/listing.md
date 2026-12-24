@@ -35,8 +35,8 @@ before each submission. Character counts are measured (Apple's limits in bracket
       use the pickups on the road. How long can you last?
 
     YOUR GARAGE
-    Earn cars by driving: miles unlock the Folata and the Vela E, and the Tempesta comes from After Hours Cases,
-    free by your fourth case through play. Each car has its own paints and wheels. Every car is our own design,
+    Earn cars by driving: miles unlock the Folata and the Vela E, and the Tempesta comes only from After Hours
+    Cases, earned free or opened with gems, at the odds shown before you open one. Each car has its own paints and wheels. Every car is our own design,
     made in code.
 
     GET OUT OF THE CAR

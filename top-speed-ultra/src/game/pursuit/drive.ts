@@ -42,6 +42,11 @@ export class Tyres {
   }
 }
 
+/** how planted a car is at this speed in Pursuit, times its own grip. A bend asks for v squared: at 160 to 200 mph an ordinary freeway
+ *  bend took nearly all of a full thumb, so nothing was left to change lanes with (owner, 2026-12-23: "the steering sometimes gets hard to
+ *  sway when on pursuit mode super fast"). The same for every car; nothing under `from`, and never on top of the nitro's, which is more */
+export function planted(v: number) { const H = CHASE.planted, t = clamp((v - H.from) / (H.full - H.from), 0, 1); return 1 + (H.grip - 1) * t * t * (3 - 2 * t); }
+
 /** nitro: a canister swung through fires at once. Another while it burns, or within `chain` s after, chains and burns hotter. */
 export class Burn {
   left = 0;                   // s of it left
@@ -62,12 +67,14 @@ export class Burn {
     if (this.left > 0) { this.left -= dt; if (this.left <= 0) { this.left = 0; this.cold = 0; } }
     else { this.cold += dt; if (this.cold > CHASE.nitro.chain) this.link = 0; }
   }
+  /** its grip is on: it burns, or went out less than `glow` s ago */
+  get grips() { return this.left > 0 || this.cold < CHASE.nitro.glow; }
   /** how fast it can push this car (m/s) */
   most(topOwn: number, mph = CHASE.nitro.mph) { return topOwn + (mph + CHASE.nitro.moreMph * Math.max(0, this.link - 1)) / MPH; }
   /** one step's push: brutal, and gone by the top it allows */
   drive(p: CarPhysics, mass: number, topOwn: number, push = CHASE.nitro.push, mph = CHASE.nitro.mph, brake = 0) {
     // (planted while it burns and just after, so the lane change that comes with it is still yours)
-    if (this.left > 0 || this.cold < CHASE.nitro.glow) p.grip *= CHASE.nitro.grip;
+    if (this.grips) p.grip *= CHASE.nitro.grip;
     if (this.left <= 0) return;
     const a = push + CHASE.nitro.more * (this.link - 1);
     if (brake > 0.3) return;                                      // (your foot on the brake holds it back: it burns on, but does not push)

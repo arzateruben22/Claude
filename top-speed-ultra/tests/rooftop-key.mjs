@@ -31,6 +31,7 @@ function device(credits, vehicles = ['rossini-gt']) {
 const OFF = await variant(false), R = await variant(true), KEY = R.ROOFTOP_KEY.item, T = R.TEMPESTA.item;
 const US = { now: R.SEASON_START, age: 18, country: 'US', sandbox: true, garage: true, wardrobe: true };
 const queued = (n, pool = R.POOL) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(pool) }));
+const issued = (n, pool = R.POOL) => queued(n, pool).map((c) => ({ ...c, odds: [...R.ODDS] }));   // (queued: a case from before 2026-12-23; issued: one from now)
 const start = (o) => ({ ...R.fresh(US.now), ...o });
 let seq = 0;
 const act = (s, intent, ctx = US, M = R) => M.transact(s, { ...intent, id: 'k' + seq++, revision: s.revision }, ctx);
@@ -58,71 +59,64 @@ test('odds: Rare holds four items at 7.5% each (the Pier Club jacket joined on 2
     for (const [e, u, t] of [[0, 0, 0], [3, 5, 2], [7, 7, 1], [2, 12, 1], [4, 22, 2], [4, 23, 0], [6, 9, 3]]) {
       if (has && t) continue;
       const base = { ...R.fresh(US.now), owned, epicMisses: e, ultraMisses: u, tempestaMisses: t };
-      const a = OFF.quote(base), b = R.quote(base), k = R.keyQuote(base);
+      for (const deal of [queued, issued]) {
+      const mineNow = { ...base, cases: deal(1) }, a = OFF.quote({ ...base, cases: deal(1, OFF.POOL) }), b = R.quote(mineNow), k = R.keyQuote(mineNow);
+      if (deal === issued) assert.deepEqual(b.rows.map((r) => r.bp), [6000, 3000, 900, 100], 'the counters of an old save say nothing on a case from now');
       assert.deepEqual(b.tempesta, a.tempesta);
       assert.deepEqual(b.rows.map((r) => r.bp), a.rows.map((r) => r.bp));
       for (const i of [0, 2, 3]) assert.deepEqual(b.rows[i], a.rows[i]);
       assert.equal(b.rows.reduce((n, r) => n + r.bp, 0), 10000);
       assert.equal(k.bp, b.tempesta.forced ? 0 : b.rows[1].bp / b.rows[1].items.length);
-      const mine = { ...base, owned: [...owned, KEY] };
+      const mine = { ...mineNow, owned: [...owned, KEY] };
       assert.deepEqual(R.quote(mine).rows, a.rows, 'once owned, the table is today\'s again');
       states++;
+      }
     }
   }
-  assert.ok(states > 2000);
+  assert.ok(states > 4000);
   const q = R.quote(R.fresh(US.now));
   assert.deepEqual(q.rows.map((r) => r.bp), [6000, 3000, 900, 100]);
   assert.equal(R.keyQuote(R.fresh(US.now)).bp, 750);
   assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber'] })).bp, 1000);
   assert.equal(R.keyQuote(start({ owned: ['nightwave_bomber', 'pacific_tide_underglow'] })).bp, 1500);
-  assert.equal(R.keyQuote(start({ epicMisses: 7, ultraMisses: 7 })).bp, 0, 'a guaranteed Epic holds no Rare');
+  assert.equal(R.keyQuote(start({ epicMisses: 7, ultraMisses: 7, cases: queued(1) })).bp, 0, 'an old case on its Epic promise holds no Rare');
+  assert.equal(R.keyQuote(start({ epicMisses: 7, ultraMisses: 7, cases: issued(1) })).bp, 750);
 });
 
-test('the most it can take: every route from an empty wallet has the key by the stated case, with the credits saved', () => {
-  const by = R.keyQuote(R.fresh(US.now)).in;
-  assert.equal(by, others.length + 10);
-  assert.equal(by, R.LUNA.on ? 24 : 23, 'thirteen other items (fourteen with Luna) and 100 Style Credits at 10 or more a case');
-  assert.equal(Math.floor(by / 10) * R.CASE_PRICES[10] + Math.min((by % 10) * R.CASE_PRICES[1], R.CASE_PRICES[10]), 2700 + (by - 20) * R.CASE_PRICES[1]);
-  const drawn = Array(by + 1).fill(0); let latest = 0;
-  for (let p = 0; p < 12000; p++) {
-    const seeded = rng(p + 1);
-    // half the players at random; the rest dodge the key whenever they can (the longest road there is)
-    const dodge = p % 2 === 1;
-    let s = start({ cases: queued(by) }), at = 0, promised = by;
-    for (let n = 1; n <= by && !at; n++) {
-      const rows = R.quote(s).rows;
-      const random = !dodge ? seeded : (max) => { if (max !== 10000) return seeded(max);
-        let roll; let tries = 0; do { roll = seeded(10000); } while (R.tierAt(rows.map((r) => r.bp), roll) === 'rare' && rows[1].bp < 10000 && tries++ < 99); return roll; };
-      s = act(s, { type: 'open' }, { ...US, random });
-      if (s.reveal.item === KEY) { at = n; if (!dodge) drawn[n]++; }
-      s = act(s, { type: 'dismiss' });
-      const left = R.keyQuote(s).in;
-      assert.ok(left <= promised - 1, `the stated most never grows: ${promised} then ${left}`); promised = left;
-      if (!at && s.styleCredits >= R.item(KEY).credits) { s = act(s, { type: 'redeem', item: KEY }); at = n; }
-    }
-    assert.ok(at && at <= by, `player ${p}: ${at}`); latest = Math.max(latest, at);
-    assert.equal(s.owned.filter((i) => i === KEY).length, 1);
+test('no number of cases is sure to bring the key: 12,000 players get it at the shown odds, and the worst luck never does', () => {
+  const N = 12000, at = Array(24).fill(0); let none = 0;
+  for (let p = 0; p < N; p++) {
+    const random = rng(p + 1); let s = start({ cases: issued(23) }), n = 0;
+    while (s.cases.length && !s.owned.includes(KEY)) { s = act(act(s, { type: 'open' }, { ...US, random }), { type: 'dismiss' }); n++; }
+    if (s.owned.includes(KEY)) at[n]++; else none++;
   }
-  const share = (n) => drawn.slice(1, n + 1).reduce((a, b) => a + b, 0) / 6000;
-  console.log(`# key in hand at the latest seen: case ${latest} of ${by}; drawn (or not redeemed first) by case 6 in ${(share(6) * 100).toFixed(1)}%, by case 16 in ${(share(16) * 100).toFixed(1)}%`);
-  assert.ok(share(6) > 0.32 && share(6) < 0.43);   // (at 7.5% a case, 1 - 0.925^6 = 37.4%; at 10% it was 46.9%)
-  assert.equal(R.keyQuote(start({ styleCredits: 100 })).in, 0);
+  // exactly: case n brings it with 30 % over the Rares still unowned, worked out over how many of the other three are owned
+  let state = [1, 0, 0, 0], had = 0; const by = [0];
+  for (let n = 1; n <= 23; n++) { const next = [0, 0, 0, 0]; state.forEach((p, k) => { const left = 4 - k; had += p * 0.3 / left; next[k] += p * 0.7; if (left > 1) next[k + 1] += p * 0.3 * (left - 1) / left; }); by.push(had); state = next; }
+  for (const n of [1, 6, 16, 23]) { const seen = at.slice(1, n + 1).reduce((a, b) => a + b, 0); assert.ok(Math.abs(seen - N * by[n]) < 4.5 * Math.sqrt(N * by[n] * (1 - by[n])), `by case ${n}: ${seen} of ${N}, exact ${(100 * by[n]).toFixed(2)}%`); }
+  assert.ok(none > 0, 'some still have none after 23 cases (the old "most it can take")');
+  console.log(`# the key by case 6 in ${(100 * at.slice(1, 7).reduce((a, b) => a + b, 0) / N).toFixed(1)}% (exact ${(100 * by[6]).toFixed(1)}%); ${none} of ${N} without it after 23 cases`);
+  let s = start({ cases: issued(200) });
+  for (let n = 0; n < 200; n++) { s = act(s, { type: 'open' }, { ...US, random: () => 0 }); assert.notEqual(s.reveal.item, KEY); s = act(s, { type: 'dismiss' }); assert.equal(R.keyQuote(s).bp, 750); }
+  assert.deepEqual(Object.keys(R.keyQuote(s)).sort(), ['bp', 'owned'], 'no "most it can take" left to show');
 });
 
-test('the Tempesta still lands by case 4 for every player with the key in the pool, and its chance is the same with or without the key (2.25%; 1.8% with Luna)', () => {
+test('cases issued before 2026-12-23 still bring the Tempesta by case 4 with the key in the pool, and its chance is the same with or without the key (1.8% with Luna, 2.25% without her)', () => {
   for (let p = 0; p < 4000; p++) {
-    const random = rng(7000 + p); let s = start({ cases: queued(R.TEMPESTA.by) }), at = 0;
-    for (let n = 1; n <= R.TEMPESTA.by; n++) { s = act(s, { type: 'open' }, { ...US, random }); if (s.reveal.item === T) at = n; s = act(s, { type: 'dismiss' }); }
-    assert.ok(at >= 1 && at <= R.TEMPESTA.by);
+    const random = rng(7000 + p); let s = start({ cases: queued(R.OLD_RULE.tempesta) }), at = 0;
+    for (let n = 1; n <= R.OLD_RULE.tempesta; n++) { s = act(s, { type: 'open' }, { ...US, random }); if (s.reveal.item === T) at = n; s = act(s, { type: 'dismiss' }); }
+    assert.ok(at >= 1 && at <= R.OLD_RULE.tempesta);
   }
   assert.equal(R.quote(R.fresh(US.now)).tempesta.bp, R.LUNA.on ? 180 : 225);
   assert.equal(OFF.quote(OFF.fresh(US.now)).tempesta.bp, OFF.LUNA.on ? 180 : 225);
 });
 
 test('a case issued before the key joined keeps the odds it was issued with', () => {
-  const s = start({ cases: queued(1, OFF.POOL) });
-  assert.deepEqual(R.quote(s).rows, OFF.quote({ ...OFF.fresh(US.now), cases: queued(1, OFF.POOL) }).rows);
-  assert.equal(R.keyQuote(s).bp, 0);
+  for (const deal of [queued, issued]) {
+    const s = start({ cases: deal(1, OFF.POOL) });
+    assert.deepEqual(R.quote(s).rows, OFF.quote({ ...OFF.fresh(US.now), cases: deal(1, OFF.POOL) }).rows);
+    assert.equal(R.keyQuote(s).bp, 0);
+  }
 });
 
 test('the fixed prices: 300 gems (13+), 100 Style Credits or 12,000 cash (any age, any country)', () => {
@@ -200,11 +194,12 @@ test('one rules file for the page and the server, and the server takes the cash 
   assert.equal(api.match(/'bundle','cash','equip'\]/g)?.length, 2);
 });
 
-test('disclosure: the key\'s chance and the most it can take sit in the odds block shown before every purchase and open', () => {
+test('disclosure: the key\'s chance, its direct price and "no number of cases" sit in the odds block shown before every purchase and open', () => {
   const ui = readFileSync(new URL('../src/ultra/Rewards.tsx', import.meta.url), 'utf8');
   const odds = ui.slice(ui.indexOf('function Odds('), ui.indexOf('function offer('));
-  assert.match(odds, /<TempestaOdds[^>]*\/>\}?\s*<KeyOdds s=\{s\} buy=\{buy\}\/>/);
+  assert.match(odds, /<TempestaOdds[^>]*\/>\}?\s*<KeyOdds s=\{s\}\/>/);
   assert.match(ui, /\{caseReview&&<Odds s=\{s\} review buy=\{buyCases\}\/>\}/);
   const key = readFileSync(new URL('../src/ultra/RoofKey.tsx', import.meta.url), 'utf8');
-  for (const part of ['data-key-chance', 'data-key-most', 'if(!ROOFTOP_KEY.on)return null']) assert.ok(key.includes(part), part);
+  for (const part of ['data-key-chance', 'data-key-direct', 'No number of cases is sure to bring it', 'if(!ROOFTOP_KEY.on)return null']) assert.ok(key.includes(part), part);
+  assert.doesNotMatch(key + ui, /[Mm]ost it can take|guaranteed by|by case \{/);
 });

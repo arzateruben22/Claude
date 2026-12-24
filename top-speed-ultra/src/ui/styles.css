@@ -862,7 +862,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 
 /* ------------------------------------------------------------------ lists inside panels: start, go to, drivers, cars */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
-.grid.nav { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
 .gcell { position: relative; display: grid; gap: 4px; justify-items: start; align-content: center; min-height: 52px; padding: 10px 12px; text-align: left; cursor: pointer; border: 0;
   color: var(--ink); background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
 .gcell span:not(.shield):not(.shield-row) { color: var(--dim); font-size: 13px; line-height: 1.35; }
@@ -1493,8 +1492,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* ------------------------------------------------------------------ touch: a steering rail and two pedals */
 
 /* start at your exit, the feedback report */
-.grid.roads { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
-.grid.exits b { font-size: 15px; line-height: 1.25; }
 .panel h3 { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
 .report { width: 100%; font: 500 12.5px/1.45 var(--f-mono, ui-monospace, Menlo, Consolas, monospace); background: var(--glass); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; resize: none; user-select: text; -webkit-user-select: text; }
 .touch { position: absolute; inset: 0; pointer-events: none; }
@@ -1565,7 +1562,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .panel.narrow, .panel.wide, .panel.settings, .panel.profile { width: 100%; }
   .panel h2 { font-size: 40px; }
   .grid { grid-template-columns: 1fr 1fr; }
-  .grid.nav { grid-template-columns: 1fr 1fr; }
   .result .big { font-size: 64px; }
 }
 
@@ -1893,9 +1889,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .venue-park .btn { min-height: 52px; min-width: 120px; }
 .venue-park .getout { min-width: 168px; font-size: 18px; }
 .app[data-hud="pl"] .venue-park { bottom: calc(var(--ctl-b) + 12px); }
-.grid.places { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-bottom: 6px; }
-.gcell.place b { font: 800 18px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
-.gcell.place span { color: var(--dim); font-size: 12px; }
 
 /* ------------------------------------------------------------------ the performance overlay (SMOOTH, PerfOverlay.tsx) */
 /* measured numbers only, never in the way: no taps, under the top bar on the left, small tabular figures */

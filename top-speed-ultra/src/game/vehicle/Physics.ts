@@ -62,6 +62,7 @@ export const LINE = {
 };
 // Full stick at speed (the same blend, LINE.v0 to LINE.v1): the lock that asks for `share` of the lateral grip the car
 // has at that speed (its weight and downforce on its tyres, the road's grip), never more than `cap` g. See fastLock().
+const BEND_MOST = 1.4;
 export const FULL = { share: 0.67, cap: 1.4 };
 
 export function engineTorque(rpm: number) {
@@ -160,6 +161,8 @@ export class CarPhysics {
   impacts: Impact[] = [];
   roadH = 0;
   roadK = 0;                  // the road's curvature under the car (heading per metre, + to the left)
+  bend = 0;                   // Pursuit (Chase.drive writes it each step): the stick into a bend at speed counts for more by this share of what the
+                              // bend itself takes, at most BEND_MOST. It comes with the stick: nothing with the thumb off, so it never steers by itself
   line = 0;                   // how much of the line assist is in (0..1), for the suite and the HUD
   private driftLapse = 0;
   private hbWas = false; private hbMz = 0; private hbT = 1;
@@ -362,7 +365,13 @@ export class CarPhysics {
         this.line = w;
       }
     }
-    const want = -c.steer * this.steerLock(side, v) + lineDelta;
+    // (Pursuit) the stick into a bend: the bend's own share comes in over the first half of the stick, so what is left of it moves the car across
+    let stick = -c.steer;
+    if (this.bend > 0 && !c.noLine && this.vx > LINE.v0 && this.roadK * stick > 0 && this.fastG > 0) {
+      const a = Math.abs(stick), need = (this.bend * v * v * Math.abs(this.roadK)) / this.fastG;
+      stick = Math.sign(stick) * lerp(a, Math.min(BEND_MOST, a + need * Math.min(1, 2 * a)), this.fastWeight(v));
+    }
+    const want = stick * this.steerLock(side, v) + lineDelta;
     const betaCs = this.vx >= 3 && side * this.vy > 0 ? Math.abs(Math.atan2(this.vy, this.vx)) : 0;
     const rate = SPEC.steerRate * (1 + (SPEC.csRate - 1) * smoothstep(0.08, 0.2, betaCs)) * dt;
     this.delta += clamp(want - this.delta, -rate, rate);

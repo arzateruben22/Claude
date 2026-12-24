@@ -9,17 +9,50 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
-## Where things stand · December 23, 2026, 10:50 AM PT
+## Where things stand · December 23, 2026, 1:12 PM PT
 
-Live: v107 (v106 plus murals by day, V&V's trunks and pines, the rooftop pool blue on Ultra). `claude/pursuit-one` holds all of it.
-**Approved by the owner this morning:** the neon look; Luna, after realistic hands with gold and diamond rings; Chad's realistic
-hands and diamond watch (`claude/luna-2026-12-22`, in work). ChatGPT's stadium and sign (PR #63) are already in the game.
-**Waiting on the owner:** the loop track (`claude/pursuit-loop-2026-12-23`, reviewed and repaired); how players get the OC Halo (cases,
-direct, or both); Luna and Chad's hands; whether Autopilot's points count toward the best score (they do now).
-**In work:** OC Halo, in the owner's test build only, then OC Monarch (`claude/halo-2026-12-23`); traffic cars and people by day
-(better-clothes chat); the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`); why plain BRAKE while steering sometimes
-starts a drift in the phone check "handbrake on BRAKE" (Pursuit chat).
-**Later:** the bright yellow square on the wheel at night, turning left (Tempesta, OC Hypercar).
+Live: v109 (v108's traffic and people close up, plus the loop track in Pursuit, the Golden Ribbon). `claude/pursuit-one` holds all of it. Next, v110: the OC
+Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's test button that starts the loop track (Pursuit chat).
+**Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
+Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
+Realistic hands are for Chad and Luna only.
+**Waiting on the owner:** Luna and Chad's hands ("Thumbs still need to be better"; being rebuilt from the hands of 2026-12-01, new pictures about 3:30 to 4:30 PM PT); whether Autopilot's points count toward the best score
+(they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
+**In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo
+(`claude/halo-2026-12-23`), joined in that order, then OC Monarch; the Ultra stutter in Pursuit (`claude/ultra-smooth-2026-12-23`), then why plain
+BRAKE while steering sometimes starts a drift; the OC Hypercar's cabin through its skin (better-clothes chat).
+**Later:** Diamond Boulevard's stall getting out on Ultra (about 80 drawing set-ups built at first use; see the progress log, 2026-12-23 3:30 PM).
+
+## Start list and Go to, organized: tested, ready to merge · December 23, 2026 · `claude/race-start-2026-12-23`
+
+The owner's words and picture: `owner-refs/images/race-start-2026-12-23/`. Results: top of `PROJECT_OC_PROGRESS.md`. Left: join, build, a look on an iPhone.
+
+## "Ride the loop track" in Settings > Testing: tested, ready to merge · December 23, 2026 · `claude/loop-button-2026-12-23`
+
+On v109. What it does and its test: `PROJECT_OC_PROGRESS.md`. Not in any public or app build. Not run: a real iPhone.
+
+## Rewards pages redesign: built and tested, ready to review and merge · December 23, 2026 · `claude/rewards-look-2026-12-23`
+
+Pass, Cases, Wallet, Tonight and Projects with icons, medals and a clear order; two reviews repaired. Before and now: `control/ui/rewards-look-2026-12-23/sheet.jpg`. Results and pictures: `PROJECT_OC_PROGRESS.md`. Left: the owner's OK, then the merge.
+Separate and older: ultra-storeflow and ultra-preview need a `.glb` loader in their esbuild settings; ultra-finish fails on "rossini-gt restore".
+
+## Prize cases at fixed odds, no guarantee: built and tested, ready to merge · December 23, 2026 · `claude/cases-fixed-odds-2026-12-23`
+
+What it is and every result: top of `PROJECT_OC_PROGRESS.md`. Not pushed, not live. Left: joining the Halo, a real iPhone.
+**Luna is joined with it** on `claude/luna-2026-12-22` (test mode, not pushed, not live). This branch's rule holds with her in it: Epic 9 % over five, 1.8 % each, no guarantee; `caseTerms` names
+her beside the Tempesta; her page and card pass `tests/cases-wording.mjs` (now also in luna-markup and luna-menu). A case issued before keeps its own items and rules. Ship the game and the server together.
+Left with Luna: two small touches on the approved hands (the hollow beside the thumb's base, the pale nails), a real iPhone.
+**The Halo** (`claude/halo-2026-12-23`) does not conflict in the case files yet; when it enters the pool, its Epic share comes from the same table.
+
+## Traffic cars and people close up: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
+
+Joined with v107. Results: top of `PROJECT_OC_PROGRESS.md`. The OC Hypercar's two render checks are fixed on the same branch.
+
+## The Golden Ribbon: reviewed, repaired, passed; the owner said yes · December 23, 2026 · `claude/pursuit-loop-2026-12-23`
+
+Pursuit's loop track, joined with v105, not pushed, not live. What it is, the repair round and every result: PROGRESS, "The Golden Ribbon". Look at it with
+`node tests/pursuit-loop-shoot.mjs <folder> retro 390x844 night`; prove it with `node tests/pursuit-loop.mjs` (about 12 minutes). Its numbers are in `src/game/pursuit/loop/loop-table.ts`.
+Left: the owner's yes; the Ultra stutter's branch touches the same warm-up and rear view (join with care); a real iPhone (two tabs, the app hidden in the middle of a ride, the sound).
 
 ## Murals by day, V&V's trunks and pines: tested, ready to merge · December 23, 2026 · `claude/better-clothes-2026-12-22`
 

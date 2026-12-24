@@ -8,7 +8,7 @@ import {
   CAR_MILES, FOUNDERS, GOAL_COPY, LADDER, MARKETER, MEMBERSHIPS, PASSPORT, TIER_LABEL, TIER_MULT, VENUE_POINTS, goalText, weeklyText, REGULAR_SECS, LEGEND_SECS,
 } from '../game/progress';
 import { carById } from '../game/cars';
-import { quote, TEMPESTA } from '../ultra/rules';
+import { fresh, oldSure, quote, TEMPESTA } from '../ultra/rules';
 import { casesNeedAccount, wallet } from '../ultra/wallet';
 import './progress.css';
 
@@ -80,24 +80,27 @@ export function CarGate({ game, id }: { game: Game; id: string }) {
   );
 }
 
-/** The Tempesta's line everywhere the car is shown locked (2026-12-21: from After Hours Cases only, guaranteed by case 4):
- *  where it comes from, the case that guarantees it and this player's counter, from the Ultra wallet. */
-export function tempestaLine(): { text: string; misses: number; by: number; short: string } {
-  let misses = 0;
-  try { misses = quote(wallet()).tempesta.misses; } catch { /* a wallet still loading reads as a fresh counter */ }
-  const by = TEMPESTA.by;
-  return { misses, by, short: 'Cases', text: `From After Hours Cases · Epic · guaranteed by case ${by} · your counter ${misses} / ${by}${casesNeedAccount() ? ' · sign in (free) to earn cases' : ''}` };
+/** The Tempesta's line everywhere the car is shown locked (from After Hours Cases only, with no guarantee since
+ *  2026-12-23): where it comes from and its exact chance on a case this player gets now, from the Ultra wallet. A player who
+ *  holds a case issued before reads that one's chance first, and whether the old ones are sure to bring it. */
+export function tempestaLine(): { text: string; short: string } {
+  const pct = (bp: number) => (Math.round(bp) / 100).toLocaleString('en-US') + '%';
+  let odds = `${pct(quote(fresh(0)).tempesta.bp)} a case, no guarantee`;
+  try {
+    const s = wallet(), next = quote(s), now = pct(quote({ ...s, cases: [] }).tempesta.bp), sure = oldSure(s);
+    odds = next.old ? `${pct(next.tempesta.bp)} on your next case${sure.tempesta && !next.tempesta.forced ? `, sure in the ${sure.n} old cases you hold` : ''} · a new case: ${now}, no guarantee` : `${now} a case, no guarantee`;
+  } catch { /* a wallet that can't be read shows a new player's chance */ }
+  return { short: 'Cases', text: `From After Hours Cases · Epic · ${odds}${casesNeedAccount() ? ' · sign in (free) to earn cases' : ''}` };
 }
-/** a locked Tempesta's garage card: the cases line and its counter bar; `onOdds` opens Rewards on the Cases tab (odds first) */
+/** a locked Tempesta's garage card: the cases line and its chance; `onOdds` opens Rewards on the Cases tab (odds first) */
 export function TempestaGate({ game, onOdds }: { game: Game; onOdds?: () => void }) {
   useTick();
-  const fresh = game.progress.glowing(TEMPESTA.car), owned = game.progress.tempestaOwned();
-  if (owned) return fresh ? <div className="gate" data-gate={TEMPESTA.car}><span className="pg-chip gate-new">Just unlocked</span><span className="gate-text" data-gate-text>Unlocked from an After Hours Case</span></div> : null;
+  const glow = game.progress.glowing(TEMPESTA.car), owned = game.progress.tempestaOwned();
+  if (owned) return glow ? <div className="gate" data-gate={TEMPESTA.car}><span className="pg-chip gate-new">Just unlocked</span><span className="gate-text" data-gate-text>Unlocked from an After Hours Case</span></div> : null;
   const t = tempestaLine();
   return (
     <div className="gate" data-gate={TEMPESTA.car}>
       <span className="gate-text" data-gate-text>{t.text}</span>
-      <span className="pg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={t.by} aria-valuenow={t.misses} aria-label={`Tempesta guarantee counter: ${t.misses} of ${t.by} cases`}><i style={{ width: `${(100 * t.misses / t.by).toFixed(1)}%` }} /></span>
       {onOdds && <button type="button" className="btn gate-odds" onClick={onOdds}>See the odds</button>}
     </div>
   );

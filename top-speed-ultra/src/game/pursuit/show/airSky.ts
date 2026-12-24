@@ -26,6 +26,7 @@ export interface Mood { k: number; high: THREE.Color; cloud: THREE.Color; dark: 
 
 export class HeatSky {
   readonly mood: Mood = { k: 0, high: new THREE.Color(1, 1, 1), cloud: new THREE.Color(1, 1, 1), dark: 1 };
+  ribbon = 0; aloft = 0; private aloftWas = 0; private ribbonWas = 0;                  // the Golden Ribbon's violet night over all of it, by day too (0..1: pursuit/loop/)
   level = 1;                                          // the heat as the sky has it, easing
   private shown = 1; private city = 0;
   private c = new THREE.Color(); private t = new THREE.Color();
@@ -34,6 +35,8 @@ export class HeatSky {
     const want = on ? clamp(heat, 1, 5) : 1, d = want - this.level;
     this.level += clamp(d, -dt * 0.9, dt * 0.55);
     this.city += ((city ? 1 : 0) - this.city) * (1 - Math.exp(-dt * 2));
+    if (this.ribbonWas > 0 && Math.abs(this.aloft - this.aloftWas) > 0.08) { this.shown = this.level; this.ribbonWas = this.ribbon; this.aloftWas = this.aloft; return true; }      // (how high up: its light on you goes as the road comes near)
+    if (this.ribbon !== this.ribbonWas && (Math.abs(this.ribbon - this.ribbonWas) > 0.03 || this.ribbon === 0 || this.ribbon === 1)) { this.ribbonWas = this.ribbon; this.shown = this.level; return true; }
     if (Math.abs(this.level - this.shown) < 0.03 && !(this.level === want && this.shown !== want)) return false;
     this.shown = this.level; return true;
   }
@@ -42,10 +45,23 @@ export class HeatSky {
   private at(a: THREE.Color[], out: THREE.Color) { const i = Math.min(4, Math.floor(this.shown)); return out.copy(a[i]).lerp(a[i + 1], this.shown - i); }
   private num(a: number[]) { const i = Math.min(4, Math.floor(this.shown)); return a[i] + (a[i + 1] - a[i]) * (this.shown - i); }
 
+  // the Golden Ribbon's violet night, over whatever the heat has made of it
+  private violet(e: MoodTarget, scene: THREE.Scene) {
+    const h = this.aloftWas, r = this.ribbonWas, day = e.daylight, fog = scene.fog as THREE.Fog, n = r * (0.35 + 0.65 * day);
+    fog.color.lerp(this.t.setRGB(0.035, 0.011, 0.062), r * 0.9); (scene.background as THREE.Color).copy(fog.color);
+    // (by night the ribbon's own light is on the car: more of the sky's light, and warmer)
+    e.sun.intensity *= 1 - 0.93 * n + 1.0 * r * h * (1 - day); e.sun.color.lerp(this.t.setRGB(1, 0.78, 0.5), r * 0.5);
+    e.hemi.intensity *= 1 + r * (1.7 * h * (1 - day) - 0.74 * day); e.hemi.color.lerp(this.t.setRGB(0.74, 0.42, 1), r * 0.8);
+    (e.mountains.material as THREE.MeshBasicMaterial).color.lerp(fog.color, 0.8 * r); (e.clouds.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - 0.7 * r);
+    // (the Ultra day's own far ranges, FilmHills: their light is set anew each time, like the rest)
+    const far = e.mountains.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | undefined, f = far?.material.uniforms;
+    if (f?.uSunL) { const d = 1 - 0.95 * n; for (const c of [f.uSunL, f.uSkyL, f.uGroundL]) c.value.multiplyScalar(d); f.uHaze.value.lerp(fog.color, r); }
+  }
+
   /** laid over what Environment has just set (the end of its apply) */
   over(e: MoodTarget, scene: THREE.Scene) {
     const m = this.mood; m.k = this.num(INTO) * (1 - 0.45 * this.city);
-    if (m.k <= 0.001) { m.k = 0; m.dark = 1; m.high.setRGB(1, 1, 1); m.cloud.setRGB(1, 1, 1); return; }
+    if (m.k <= 0.001) { m.k = 0; m.dark = 1; m.high.setRGB(1, 1, 1); m.cloud.setRGB(1, 1, 1); if (this.ribbonWas > 0) this.violet(e, scene); return; }
     const day = e.daylight, k = m.k, sky = 1 - (1 - this.num(SKY)) * (1 - 0.45 * this.city), road = this.num(ROAD), fog = scene.fog as THREE.Fog;
     // the haze: tinted by day at the sky's lower light, a glow of its own by night
     const tint = this.at(DAY, this.t); this.c.copy(fog.color);
@@ -68,5 +84,6 @@ export class HeatSky {
     // the light on the road: warmer and a little lower; never dark
     e.sun.color.lerp(this.t.setRGB(1, 0.7, 0.46), 0.4 * k * day); e.sun.intensity *= road - 0.06 * k * day;
     e.hemi.color.lerp(this.t.setRGB(0.92, 0.72, 0.72), 0.3 * k * day); e.hemi.intensity *= road;
+    if (this.ribbonWas > 0) this.violet(e, scene);
   }
 }

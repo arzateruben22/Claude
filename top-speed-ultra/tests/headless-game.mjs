@@ -30,7 +30,7 @@ const STUBS = {
     export class Terrain { constructor() { this.group = new THREE.Group(); this.count = 0; this.left = 0; return new Proxy(this, { get: (t, k) => k in t ? t[k] : () => 0 }); } }`,
 };
 
-function pretendBrowser() {
+function pretendBrowser(reduced = false) {
   const store = new Map(), nothing = () => undefined;
   const ctx2d = () => new Proxy({ canvas: null, measureText: (s) => ({ width: String(s).length * 8 }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     createLinearGradient: () => ({ addColorStop: nothing }), createRadialGradient: () => ({ addColorStop: nothing }), createPattern: () => null }, { get: (t, k) => k in t ? t[k] : nothing, set: () => true });
@@ -47,15 +47,15 @@ function pretendBrowser() {
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { store.set(k, String(v)); }, removeItem: (k) => { store.delete(k); } },
     sessionStorage: { getItem: () => null, setItem: nothing, removeItem: nothing },
     location: { search: '', href: 'http://localhost/', protocol: 'http:', host: 'localhost', origin: 'http://localhost', pathname: '/' },
-    requestAnimationFrame: () => 0, cancelAnimationFrame: nothing, matchMedia: () => ({ matches: false, addEventListener: nothing, removeEventListener: nothing }),
+    requestAnimationFrame: () => 0, cancelAnimationFrame: nothing, matchMedia: (q) => ({ matches: reduced && /reduced-motion/.test(q), addEventListener: nothing, removeEventListener: nothing }),
     Image: class { set src(_v) { /* no pictures */ } }, HTMLElement: class {}, HTMLCanvasElement: class {}, Path2D: class {}, getComputedStyle: () => ({ getPropertyValue: () => '' }),
   });
   try { Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'node', getGamepads: () => [], hardwareConcurrency: 4 } }); } catch { /* node's own will do */ }
   return store;
 }
 
-/** the game, ready on its menu. `extra`: more exports for the bundle (TypeScript source lines) */
-export async function headlessGame({ settings = {}, extra = '', root = process.cwd() } = {}) {
+/** the game, ready on its menu. `extra`: more exports for the bundle (TypeScript source lines); `reduced`: the reader asks for reduced motion; `define`: build constants */
+export async function headlessGame({ settings = {}, extra = '', root = process.cwd(), reduced = false, define = {} } = {}) {
   const real = createRequire(root + '/package.json').resolve('three').replace(/build.three\.cjs$/, 'build/three.module.js');
   const out = await build({
     stdin: { resolveDir: root, contents: `
@@ -66,7 +66,7 @@ export async function headlessGame({ settings = {}, extra = '', root = process.c
       export { ORIGIN } from './src/game/world/Path';
       export { CARS } from './src/game/cars';
       ${extra}` },
-    bundle: true, write: false, platform: 'node', format: 'esm', logLevel: 'error', define: { 'import.meta.env': '{}' },
+    bundle: true, write: false, platform: 'node', format: 'esm', logLevel: 'error', define: { 'import.meta.env': '{}', ...define },
     loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.css': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.woff2': 'empty', '.glb': 'empty', '.svg': 'empty' },
     banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
     plugins: [{ name: 'headless', setup(b) {
@@ -78,11 +78,11 @@ export async function headlessGame({ settings = {}, extra = '', root = process.c
       b.onLoad({ filter: /.*/, namespace: 'raw' }, async (a) => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
     } }],
   });
-  const store = pretendBrowser();
+  const store = pretendBrowser(reduced);
   const { writeFile, mkdir } = await import('node:fs/promises');
   const dir = root + '/tests/out/headless'; await mkdir(dir, { recursive: true });
-  const file = `${dir}/game-${process.pid}.mjs`; await writeFile(file, out.outputFiles[0].contents);
+  const file = `${dir}/game-${process.pid}${reduced ? '-still' : ''}.mjs`; await writeFile(file, out.outputFiles[0].contents);
   const M = await import('file://' + file);
   (await import('node:fs/promises')).rm(file, { force: true });
-  return { M, store, settings };
+  return { M, store, settings, source: out.outputFiles[0].text };
 }

@@ -116,7 +116,7 @@ test('each new print and first hanging adds a permanent level, no repeats or pai
   store.clear();
 });
 
-test('105 five-goal weeks leave all gems available, no Studio transaction can change a guarantee',()=>{
+test('105 five-goal weeks leave all gems available, no Studio transaction can change the odds',()=>{
   let s=start();
   for(let week=0;week<105;week++)
     for(const event of ['miles','clean','exit','photo','darts'])
@@ -137,7 +137,7 @@ test('105 five-goal weeks leave all gems available, no Studio transaction can ch
   assert.equal(s.owned.includes('oc_vespera'),false);
 });
 
-test('an earned case and a purchased case use identical items, costs and counters, including the last allowed draw without printed extras',()=>{
+test('an earned case and a purchased case use identical items, costs and odds, with no counters, including the last allowed draw without printed extras',()=>{
   for(const [i,key] of sets.entries()){
     const initial={...start(),gems:150,earned:150};
     const paid=act(initial,{type:'cases',count:1});
@@ -145,6 +145,8 @@ test('an earned case and a purchased case use identical items, costs and counter
     for(const event of ['miles','exit','photo'])free=act(free,{type:'event',event});
     assert.deepEqual(free.cases[0].pool,paid.cases[0].pool);
     assert.deepEqual(free.cases[0].pool,POOL);
+    assert.deepEqual(free.cases[0].odds,paid.cases[0].odds);
+    assert.deepEqual(free.cases[0].odds,[6000,3000,900,100]);
     for(const state of [paid,free]){
       const q=quote(state);
       assert.deepEqual(q.rows.map(r=>r.bp),[6000,3000,900,100]);
@@ -157,8 +159,7 @@ test('an earned case and a purchased case use identical items, costs and counter
       assert.deepEqual(out.history.at(-1).grants,[prize]);
       assert.deepEqual(out.history.at(-1).draw,out.reveal);
       assert.throws(()=>act(out,{type:'equip',item:key}));
-      assert.equal(out.epicMisses,i<2?1:0);
-      assert.equal(out.ultraMisses,i<3?1:0);
+      for(const k of ['epicMisses','ultraMisses','tempestaMisses'])assert.equal(k in out,false);
       assert.equal(out.gems,0);
       assert.equal(out.owned.includes(key),false);
     }
@@ -205,10 +206,12 @@ test('a full tier keeps its Style Credits, issues no prints and never changes th
 });
 
 test('96 newly sealed cases keep all original outcomes and credits without awarding prints',()=>{
-  // Take minimum rolls, as in the original ledger guarantee run. The owner already has the car.
+  // Take minimum rolls: Common every time since 2026-12-23, no guarantee. The owner already has the car. The same 96 as cases issued
+  // before then keep their old promises (Epic at 8 and 16, Ultra at 24): run beside them.
   let sealed={...start(),owned:['tempesta'],gems:13500,earned:13500};
   for(let i=0;i<10;i++)sealed=act(sealed,{type:'cases',count:10});
   let legacy={...sealed,cases:sealed.cases.map(c=>({...c,prints:true}))};
+  let before={...sealed,cases:sealed.cases.map(({odds,...c})=>c)};
   const random=()=>0, t3=new Map([[24,0],[48,0],[72,0],[96,250]]);
   for(let n=1;n<=96;n++){
     for(const t of TIERS){
@@ -221,15 +224,21 @@ test('96 newly sealed cases keep all original outcomes and credits without award
     const {print,...core}=sealed.reveal;
     assert.deepEqual(core,legacy.reveal);
     assert.equal(sealed.styleCredits,legacy.styleCredits);
-    assert.equal(core.tier,n%24===0?'ultra':n%8===0?'epic':'common');
+    assert.equal(core.tier,'common');
+    assert.equal(core.bonus,n<=POOL.common.length?0:10);
     assert.equal(print,undefined);
+    before=act(before,{type:'open'},{random});
+    assert.equal(before.reveal.tier,n%24===0?'ultra':n%8===0?'epic':'common');
     // (three Ultra items since High Tide, 2026-12-22: the guarantees at 24, 48 and 72 each give a new one, and the next pays credits)
-    if(t3.has(n))assert.equal(core.bonus,t3.get(n));
+    if(t3.has(n))assert.equal(before.reveal.bonus,t3.get(n));
+    before=act(before,{type:'dismiss'});
     sealed=act(sealed,{type:'dismiss'});
     legacy=act(legacy,{type:'dismiss'});
   }
-  const grants=sealed.history.flatMap(e=>e.grants);
+  const grants=before.history.flatMap(e=>e.grants);
   assert.deepEqual(grants.filter(i=>sets.includes(i)),[]);
   assert.equal(grants.filter(i=>i==='oc_vespera').length,1);
-  assert.equal(sealed.epicMisses+sealed.ultraMisses,0);
+  assert.equal(before.epicMisses+before.ultraMisses,0);
+  assert.deepEqual(sealed.history.flatMap(e=>e.grants),POOL.common);
+  assert.equal('epicMisses' in sealed,false);
 });

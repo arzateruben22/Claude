@@ -1,16 +1,17 @@
 // The ways to get Luna, on her card in the character menu (owner, 2026-12-22). Every figure comes from the rules: her
 // exact chance on the next case from the same table the draw uses, her direct price like any Epic's. Nothing is bought
-// here: the button opens her page in Rewards, where each purchase and open shows the full odds and guarantees first.
-import {chance,item,LUNA,price,quote} from './rules';
+// here: the button opens her page in Rewards, where each purchase and open shows the full odds first, with no guarantee (2026-12-23).
+import {chance,chanceNew,item,LUNA,price} from './rules';
 import {wallet} from './wallet';
 export const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
 // Why she is, or isn't, in the next case. Empty when owned.
 export function lunaChance():string {
   const s=wallet();
   if(s.owned.includes(LUNA.item))return '';
-  const bp=chance(s,LUNA.item);
-  if(bp)return pct(bp)+' on your next case';
-  return quote(s).tempesta.forced?'Not in your next case: it is the guaranteed Tempesta':'Not in your next case: it was issued before she joined';
+  // A case keeps the items and odds it was issued with, so while an older one is next a case you get now can differ: both are said.
+  const bp=chance(s,LUNA.item),now=chanceNew(s,LUNA.item),next=s.cases[0];
+  const here=bp?pct(bp)+' on your next case':next?.pool[LUNA.tier].includes(LUNA.item)?'Not in your next case: the old rules it came with leave no room for her':'Not in your next case: it was issued before she joined';
+  return here+(bp===now?', no guarantee':'. A case you get now: '+pct(now)+', no guarantee');
 }
 export function LunaGate({onRewards}:{onRewards?:(item:string)=>void}){
   if(!LUNA.on)return null;

@@ -16,6 +16,8 @@
 //     apart so the tail between them hangs free. (2026-12-22) A farther one never lies on a nearer speaker's face: it slides
 //     aside as far as its tail still reaches its own speaker, or waits off. With no room over its own speaker's head it waits too:
 //     never on their face.
+//   - (2026-12-23) Never on a toast ("Guests are playing pool"): the toast's lower edge is the top row's while it is up, and a line
+//     with no room left under it waits until it has gone.
 //   - A speaker off the screen, behind the camera or on the other side of the walls has no bubble: the caption strip
 //     shows the line instead. A line whose bubble is up hides the caption strip (the caption still carries it for the
 //     hooks), so nothing is shown twice; the caption comes back if the speaker goes off screen.
@@ -71,9 +73,11 @@ export interface SpeechCtx {
   topBottom: (x: number) => number; footTop: () => number;
   /** the top of whatever sits over the pills in the middle (the reply chips, the caption on a wide screen), or 0 */
   lowTop: () => number;
+  /** a toast is up: `topBottom` and `footTop` leave it room, and a line that finds none left waits for it */
+  notice?: () => boolean;
 }
 
-interface Entry { on: boolean; sp: Speaker; key: string; name: string; text: string; t0: number; dur: number; w: number; h: number; dist: number; captioned: boolean }
+interface Entry { on: boolean; sp: Speaker; key: string; name: string; text: string; t0: number; dur: number; w: number; h: number; dist: number; captioned: boolean; wait: number }
 const yours = (e: Entry) => e.captioned || e.sp.kind === 'you';
 const now = () => performance.now() / 1000;
 /** how long a line stays: 3 s, a little longer for a longer one, 5 s at most */
@@ -110,7 +114,7 @@ export class Speech {
       b.className = 'cg-name'; s.className = 'cg-line'; t.className = 'cg-tail'; t.setAttribute('aria-hidden', 'true');
       e.append(b, s, t); host.append(e);
       this.els.push(e); this.nameEls.push(b); this.textEls.push(s);
-      this.es.push({ on: false, sp: { kind: 'you' }, key: '', name: '', text: '', t0: 0, dur: 0, w: 0, h: 0, dist: 0, captioned: false });
+      this.es.push({ on: false, sp: { kind: 'you' }, key: '', name: '', text: '', t0: 0, dur: 0, w: 0, h: 0, dist: 0, captioned: false, wait: 0 });
     }
     this.live = document.getElementById('speechLive')!;
     this.cap = document.getElementById('caption')!;
@@ -126,7 +130,7 @@ export class Speech {
     if (k < 0) for (let i = 0; i < POOL; i++) if (!this.es[i].on) { k = i; break; }
     if (k < 0) { k = 0; for (let i = 1; i < POOL; i++) if (this.es[i].t0 < this.es[k].t0) k = i; }
     const e = this.es[k];
-    e.on = true; e.sp = sp; e.key = key || this.keyOf(sp); e.name = name; e.text = text; e.t0 = this.heldAt >= 0 ? this.heldAt : now(); e.dur = speechSeconds(text); e.captioned = !!o.captioned;
+    e.on = true; e.sp = sp; e.key = key || this.keyOf(sp); e.name = name; e.text = text; e.t0 = this.heldAt >= 0 ? this.heldAt : now(); e.dur = speechSeconds(text); e.captioned = !!o.captioned; e.wait = 0;
     this.nameEls[k].textContent = name; this.textEls[k].textContent = text;
     this.els[k].setAttribute('data-who', e.key);
     // near or far as they are when they say it (yours in first person, low on the screen, is the smaller one too)
@@ -211,7 +215,7 @@ export class Speech {
   /** once a frame (after the camera is placed): age the lines, place the bubbles; `show` false takes them all down
    *  (the pause, a full sheet) */
   frame(show: boolean) { this.showing = show; this.layout(show); }
-  private showing = false;
+  private showing = false; private lastT = 0;
   /** the upper edge of a bubble up now that this box would touch, or -1 (the fans' bubbles keep off these) */
   over(x: number, y: number, w: number, h: number) {
     for (let i = 0; i < POOL; i++) if (this.shown[i] && x < this.bx[i] + this.es[i].w + 4 && this.bx[i] < x + w + 4 && y < this.by[i] + this.es[i].h + BUBBLE_GAP - 2 && this.by[i] < y + h + BUBBLE_GAP - 2) return this.by[i];
@@ -223,7 +227,8 @@ export class Speech {
     // over-the-shoulder framing both bubbles sat at the screen's left edge, and yours was dropped)
     (this.c.camera as THREE.PerspectiveCamera).updateMatrixWorld();
     const c = this.c, W = c.canvas.clientWidth, t = this.heldAt >= 0 ? this.heldAt : now();
-    const bot = (c.footTop() || c.canvas.clientHeight) - 6;
+    // (while a toast is up the lines sit lower: never down onto the talk panel or the caption either)
+    const low = c.notice?.() ? c.lowTop() : 0, foot = c.footTop() || c.canvas.clientHeight, bot = (low > 0 ? Math.min(low, foot) : foot) - 6;
     // age; the slots to place this frame: whose lines show now, up to the cap, then nearest first
     let n = 0;
     for (let i = 0; i < POOL; i++) {
@@ -291,6 +296,9 @@ export class Speech {
     // shows, and one more bubble gives way to it)
     const hide = this.capSlot >= 0 && !!this.ok[this.capSlot];
     if (strip && !hide) while (placed > Math.max(0, this.max - 1)) { this.ok[this.ord[this.least(n)]] = 0; placed--; }
+    // a toast took a line's room: the line's clock waits with it (at most a line's own time), so it still shows once the toast is gone
+    const dt = Math.min(0.25, Math.max(0, t - this.lastT)); this.lastT = t;
+    if (show && c.notice?.()) for (let i = 0; i < POOL; i++) { const e = this.es[i]; if (e.on && this.seen[i] && !this.ok[i] && e.wait < 5) { e.wait += dt; e.t0 += dt; } }
     this.up = placed;
     for (let i = 0; i < POOL; i++) {
       const on = !!this.ok[i];

@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Game } from '../game/Game';
+import { TEST_RIDE, canTestRide } from '../game/testRide';
 import { Settings, TimeOfDay, Weather, HudStyle, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
@@ -80,13 +81,13 @@ function UltraLocked({ trying, onUltra, onRetro }: { trying: boolean; onUltra: (
 
 export interface SettingsProps {
   game: Game | null; settings: Settings; update: (p: Partial<Settings>) => void;
-  sec: string; setSec: (k: string) => void; onDone: () => void; onFeedback: () => void;
+  sec: string; setSec: (k: string) => void; onDone: () => void; onFeedback: () => void; onRide: () => void;
   inMenu: boolean; benching: boolean; runBench: () => void; coarse: boolean; testBuild: boolean;
   /** Ultra tapped while it is locked: the choice is remembered, and the one sheet about it opens (App.tsx) */
   onUltra: () => void; onRetro: () => void;
 }
 
-export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onFeedback, inMenu, benching, runBench, coarse, testBuild, onUltra, onRetro }: SettingsProps) {
+export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onFeedback, onRide, inMenu, benching, runBench, coarse, testBuild, onUltra, onRetro }: SettingsProps) {
   const g = graphicsOf(settings), cur = SET_SECTIONS.find(([k]) => k === sec) ?? SET_SECTIONS[0];
   const pct = (v: number) => Math.round(v * 100) + '%';
   const [, bump] = useState(0);
@@ -201,6 +202,10 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
             {/* (owner's brief, 2026-12-21) every test build has Ultra open; this shows what a player without the add-on sees */}
             <Toggle label="Show Ultra locked (test)" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price, the free try, and the test card. Off, Ultra is open in every test build." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
+            {TEST_RIDE && canTestRide(settings.owner) && <div className="field">
+              <button type="button" className="btn" id="ride-loop" onClick={onRide}>Ride the loop track</button>
+              <p className="fine">A test ride: Pursuit at Heat 5, and the Golden Ribbon first thing. Nothing is saved.</p>
+            </div>}
             {testBuild && <p className="fine" id="owner-test-note"><b>This test build turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
             <p className="fine">Your saved garage, cash and level stay as you earned them. A switch on this device, not a sign-in; opening the game with #owner turns it on.</p>
           </section>}

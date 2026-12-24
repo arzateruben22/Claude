@@ -47,10 +47,14 @@ export class Score {
   setVolume(v: number) {
     this.vol = v;
     const ctx = this.engine.context;
-    if (ctx && this.out) this.out.gain.setTargetAtTime(v, ctx.currentTime, 0.08);
+    if (ctx && this.out) this.out.gain.setTargetAtTime(v * this.under, ctx.currentTime, 0.08);
     if (v <= 0) { const w = this.want; this.stop(); this.free(); this.want = w; }
     else if (this.want && this.state !== 'playing') { this.prepare(); this.play(); }
   }
+
+  /** quieter under something else (the Golden Ribbon's own music): `k` 0..1 of the volume */
+  private under = 1;
+  duck(k: number) { this.under = k; const ctx = this.engine.context; if (ctx && this.out) this.out.gain.setTargetAtTime(this.vol * k, ctx.currentTime, k < 1 ? 0.35 : 0.9); }
 
   /** a Pursuit run is starting: fetch and decode the two tracks (once), unless the Music volume is 0 */
   prepare() {
@@ -100,7 +104,7 @@ export class Score {
     if (!ctx || !bus || !this.bufs[0] || !this.bufs[1]) return;
     this.halt(0);
     const t = ctx.currentTime + 0.03;
-    this.out = ctx.createGain(); this.out.gain.value = this.vol; this.out.connect(bus);
+    this.out = ctx.createGain(); this.out.gain.value = this.vol * this.under; this.out.connect(bus);
     this.x = this.target; this.gains = []; this.srcs = [];
     for (let i = 0; i < 2; i++) {
       const g = ctx.createGain(), s = ctx.createBufferSource(), [a, b] = this.loop[i];

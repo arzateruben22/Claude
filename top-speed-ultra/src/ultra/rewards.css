@@ -151,8 +151,8 @@
 
 /* Menus pass (owner, 2026-12-21, "Make the menus more aesthetic"). One card style, an 8 px rhythm (8 · 12 · 16 · 24),
    section labels with the twin stripes, figures as figures in tabular numbers, prose short and muted. The Cases
-   disclosure stays on screen: the odds per tier and item, the Tempesta's chance, pips and most-it-can-take, the two
-   guarantee counters and their costs; only explanations sit in the "How it works" disclosures. */
+   disclosure stays on screen: the odds per tier and item, the Tempesta's chance and that nothing
+   is guaranteed, and the costs; only explanations sit in the "How it works" disclosures. */
 .ur {--r-card:#0a1524;--r-inset:#07101d;--r-muted:#b4c6dc;--r-gold:#f5c518;--r-gold-text:#f8d867}
 .ur section,.ur-hero {border-radius:14px;margin-bottom:16px}
 .ur section section {background:var(--r-inset)}
@@ -160,7 +160,7 @@
 .ur .ur-label::before,.ur .ur-head::before {content:"";flex:none;width:4px;height:10px;background:#a1ecff;transform:skew(-27deg);box-shadow:6px 0 #69a5ff;margin:0 14px 0 3px}
 .ur h3.ur-head {margin:24px 0 8px;font-size:19px;font-style:italic;font-weight:800;letter-spacing:-.03em}
 .ur p.ur-fine {font-size:13px;line-height:1.45;color:var(--r-muted);margin:8px 0 12px}
-.ur .ur-fig,.ur .ur-odds strong,.ur .ur-g b,.ur .ur-stat b,.ur-t-chance em {font-variant-numeric:tabular-nums lining-nums}
+.ur .ur-fig,.ur .ur-odds strong,.ur .ur-stat b,.ur-t-chance em {font-variant-numeric:tabular-nums lining-nums}
 .ur .ur-how {margin-top:12px;border-top:1px solid var(--r-line)}
 .ur .ur-how summary {display:flex;align-items:center;gap:8px;font-weight:700;padding:12px 2px;list-style:none}
 .ur .ur-how summary::-webkit-details-marker {display:none}
@@ -187,14 +187,8 @@
 .ur-t-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ur .ur-t-head b {font:italic 850 24px/1.1 var(--f-ui,system-ui);letter-spacing:-.04em;color:#fff}
 .ur .ur-chip {display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:20px;font:800 11px/1.2 system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--rank);background:color-mix(in srgb,var(--rank-edge) 16%,#0b1524);border:1px solid color-mix(in srgb,var(--rank-edge) 45%,transparent)}
-.ur p.ur-t-chance {margin:12px 0 4px;color:#e6eef8;font-size:15px;font-weight:600}
+.ur p.ur-t-chance {margin:12px 0 12px;color:#e6eef8;font-size:15px;font-weight:600}
 .ur-t-chance em {font:italic 900 44px/1 var(--f-ui,system-ui);letter-spacing:-.05em;color:var(--r-gold-text);margin-right:4px}
-.ur-t-meter {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 16px}
-.ur-pips {display:flex;gap:6px}
-.ur-pips i {display:grid;place-items:center;width:30px;height:14px;border-radius:4px;background:#1b2636;border:1px solid #3a4b62;font:normal 900 10px/1 system-ui;color:#f5c518;transform:skew(-14deg)}
-.ur-pips i.on {background:linear-gradient(180deg,#ffe27a,#e0ad0c);border-color:#ffe27a;color:#3d2c00}
-.ur-pips i.next {border-color:var(--r-gold);box-shadow:0 0 0 1px #f5c51855}
-.ur .ur-t-meter p {margin:0;font-size:13px;color:#dfe8f3;font-variant-numeric:tabular-nums}
 .ur-t-tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ur .ur-stat {display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:#060d18cc;border:1px solid #2b3a4f;min-width:0}
 .ur .ur-stat small {color:#c9d6e6;font-size:10px;letter-spacing:.1em}
@@ -210,21 +204,10 @@
 .ur .ur-tempesta[data-tempesta="owned"] p {margin:8px 0 0;font-size:13px;color:#dce6f5}
 @media(min-width:620px){.ur-t-tiles{grid-template-columns:1.4fr 1fr 1fr}.ur .ur-stat-wide{grid-column:auto}}
 
-/* The two guarantees: name, segment meter and count on the left; "at most" and its cost on the right. */
-.ur .ur-guarantees {margin:0;padding:12px;border-radius:12px;background:var(--r-inset);border:1px solid var(--r-line)}
-.ur-g {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--r-line)}
-.ur .ur-guarantees>small+.ur-g {border-top:0;padding-top:0}
-.ur-g-left {display:grid;gap:6px;min-width:0}
-.ur .ur-g-left b {color:var(--rank);font-size:15px}
-.ur-seg {display:grid;gap:2px;height:10px}
-.ur-seg i {border-radius:2px;background:#1d2a3c;transform:skew(-14deg)}
-.ur-seg i.on {background:var(--rank-edge)}
-.ur .ur-g-count {font-size:12px;color:var(--r-muted);font-variant-numeric:tabular-nums}
-.ur-g-right {display:grid;justify-items:end;text-align:right}
-.ur .ur-g-right span {font-size:11px;color:var(--r-muted);text-transform:uppercase;letter-spacing:.08em}
-.ur .ur-g-right b {font-size:20px;font-weight:850;color:#fff;line-height:1.15}
-.ur .ur-g-right .ur-fig {font-size:12px;color:#dfe8f3;text-transform:none;letter-spacing:0;white-space:nowrap}
-.ur p.ur-g-note {grid-column:1/-1;margin:4px 0 0;font-size:12px;color:var(--r-muted)}
+/* The plain statement that no number of cases is sure to bring an item (2026-12-23). */
+.ur .ur-plain {margin:0;padding:12px;border-radius:12px;background:var(--r-inset);border:1px solid var(--r-line)}
+.ur .ur-plain b {font-size:15px;color:#fff}
+.ur .ur-plain p {margin:4px 0 0;font-size:14px;line-height:1.5;color:#dfe8f3}
 .ur .ur-prices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px;list-style:none;margin:16px 0 0;padding:0}
 .ur .ur-prices li {display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:var(--r-inset);border:1px solid var(--r-line)}
 .ur .ur-prices small {color:#c9d6e6;font-size:10px}
@@ -258,8 +241,6 @@
 .ur .ur-tile {border-radius:12px}
 .ur-hero h2,.ur>div>h2 {text-wrap:balance}
 .ur .ur-stat:not(.ur-stat-wide) b {font-size:16px}
-.ur-seg i {background:#24344a;box-shadow:inset 0 0 0 1px #3d5270}
-.ur-seg i.on {box-shadow:none}
 .ur .ur-prices {grid-template-columns:repeat(auto-fit,minmax(min(92px,100%),1fr))}
 .ur .ur-prices span {font-size:12px;color:var(--r-muted);font-variant-numeric:tabular-nums}
 .ur .ur-passhead {background:radial-gradient(ellipse at 90% 0,#3a2f6b55,transparent 60%),linear-gradient(125deg,#122a46,#0b1422 70%);border-color:#2c668e}
@@ -273,15 +254,15 @@
 
 /* Readability floor (owner, 2026-12-21 ~2:05 PM PT, "everything can be read ... without feeling overstimulating"):
    body text 14 px and labels 12 px or more at 390 px; the figures stay the largest thing in each card. */
-.ur p.ur-fine,.ur .ur-how p,.ur .ur-t-meter p,.ur p.ur-t-note,.ur p.ur-t-foot,.ur p.ur-g-note,.ur .ur-terms {font-size:14px}
-.ur .ur-stat small,.ur .ur-prices small,.ur .ur-g-right span,.ur .ur-g-count,.ur .ur-chip,.ur .ur-tile small,.ur .ur-level small,.ur .ur-tile[data-rank] small {font-size:12px}
-.ur .ur-stat span,.ur .ur-prices span,.ur .ur-g-right .ur-fig,.ur .ur-odds>div>span,.ur .ur-item {font-size:14px}
+.ur p.ur-fine,.ur .ur-how p,.ur p.ur-t-note,.ur p.ur-t-foot,.ur .ur-terms {font-size:14px}
+.ur .ur-stat small,.ur .ur-prices small,.ur .ur-chip,.ur .ur-tile small,.ur .ur-level small,.ur .ur-tile[data-rank] small {font-size:12px}
+.ur .ur-stat span,.ur .ur-prices span,.ur .ur-odds>div>span,.ur .ur-item {font-size:14px}
 .ur .ur-stat .ur-fig {font-size:15px}
 .ur .ur-stat {padding:12px}
 @media(max-width:519px){.ur-t-tiles{grid-template-columns:minmax(0,1fr)}.ur .ur-stat small{letter-spacing:.06em}}
 .ur .ur-tile small {letter-spacing:.02em}
 /* floor: no Rewards text under 12 px (section labels, kickers, counts, the pips' star) */
-.ur small,.ur .ur-pips i,.ur .ur-g-count {font-size:12px}
+.ur small {font-size:12px}
 .ur .ur-label,.ur .ur-head,.ur section>small {font-size:12px}
 .ur span.oc-rank {font-size:12px}
 .ur .ur-kicker span.oc-rank,.ur .ur-reveal span.oc-rank {font-size:15px}

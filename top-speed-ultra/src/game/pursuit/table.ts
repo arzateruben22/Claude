@@ -99,6 +99,8 @@ export const CHASE = {
   },
   // a fast car in the far left lane now and then
   fast: { every: [20, 32] as [number, number], ahead: 0.75, share: 0.74, mph: [85, 140] as [number, number] },
+  // every car's tyres at very high speed: from 80 mph, all of it at 134 (m/s), never on top of the nitro's
+  planted: { from: 36, full: 60, grip: 1.2, bend: 0.8 },   // (bend: CarPhysics.bend)
   // ---- 4. nitro
   nitro: {
     every: [12, 16] as [number, number], first: [7, 10] as [number, number],   // s from one coming along to the next

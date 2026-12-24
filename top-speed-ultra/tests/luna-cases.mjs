@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --no-warnings --test tests/luna-cases.mjs                                (as shipped)
 //   node --import ./tests/luna-on.mjs --experimental-strip-types --no-warnings --test tests/luna-cases.mjs   (switch on)
 // Off: she is in no pool, draw, price or menu list, and a ledger that names her still loads. On: an ordinary Epic (675 gems
-// or 225 Style Credits), every Epic item 1.8% instead of 2.25%, the Tempesta still by case 4, no second purchase, duplicates
+// or 225 Style Credits), every Epic item 1.8% instead of 2.25%, no guarantee on a case issued now (2026-12-23), the old promises kept on one issued before, no second purchase, duplicates
 // as today, old saves and waiting cases keep their own odds, and the server's copy says the same.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,8 @@ const US = { now: R.SEASON_START, age: 18, country: 'US', sandbox: true, garage:
 const V98 = { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic: ['prism_garage_lighting', 'prism_street_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set'] };
 const OLD = { common: [...V98.common, 'orange_grove_tee'], rare: [...V98.rare, 'pier_club_jacket', 'rooftop_key'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta'], ultra: [...V98.ultra, 'high_tide_set'] };
 const NEW = { ...OLD, epic: [...OLD.epic, 'luna'] };
-const boxes = (pool, n = 1) => Array.from({ length: n }, (_, i) => ({ id: 'box/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(pool) }));
+const boxes = (pool, n = 1) => Array.from({ length: n }, (_, i) => ({ id: 'box/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(pool), odds: [...R.ODDS] }));
+const before = (pool, n = 1) => boxes(pool, n).map(({ odds, ...c }) => c);   // (a case issued before 2026-12-23: no odds in it, the old rules)
 const start = (x) => ({ ...fresh(US.now), ...x });
 const rich = (x) => start({ gems: 5000, earned: 5000, styleCredits: 1000, ...x });
 let seq = 0;
@@ -61,15 +62,17 @@ test('on: an ordinary Epic, at any Epic\'s price; looks only', only(true), () =>
   for (const f of ['src/game/cars.ts', 'src/game/Game.ts', 'src/game/progress.ts']) assert.doesNotMatch(readFileSync(f, 'utf8'), /\bLUNA\b|'luna'/);
 });
 
-test('each Epic item, before and after: 2.25% to 1.8%; Epic guarantee 24.75% to 19.8%; guarantee past 12 misses 22.5% to 18%', only(true), () => {
-  for (const [state, before, after] of [[{}, 225, 180], [{ epicMisses: 7, ultraMisses: 7 }, 2475, 1980], [{ epicMisses: 7, ultraMisses: 15 }, 2250, 1800]]) {
+test('each Epic item, without her and with her: 2.25% to 1.8% on a case from now, whatever an old save counts; a case from before keeps its Epic promise (24.75% to 19.8%; past 12 misses 22.5% to 18%)', only(true), () => {
+  const held = [{}, { epicMisses: 7, ultraMisses: 7 }, { epicMisses: 7, ultraMisses: 15 }, { epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 }];
+  for (const [deal, state, without, after] of [...held.map((h) => [boxes, h, 225, 180]), [before, held[0], 225, 180], [before, held[1], 2475, 1980], [before, held[2], 2250, 1800]]) {
     for (const id of NEW.epic) {
-      if (id !== L) assert.equal(chance(start({ ...state, cases: boxes(OLD) }), id), before, id);
-      assert.equal(chance(start({ ...state, cases: boxes(NEW) }), id), after, id);
-      assert.equal(chanceNew(start({ ...state, cases: boxes(OLD) }), id), after, id);
+      if (id !== L) assert.equal(chance(start({ ...state, cases: deal(OLD) }), id), without, id);
+      assert.equal(chance(start({ ...state, cases: deal(NEW) }), id), after, id);
+      assert.equal(chanceNew(start({ ...state, cases: deal(OLD) }), id), 180, id);
     }
-    const [a, b] = [OLD, NEW].map((p) => quote(start({ ...state, cases: boxes(p) })).rows.map((r) => r.bp));
+    const [a, b] = [OLD, NEW].map((p) => quote(start({ ...state, cases: deal(p) })).rows.map((r) => r.bp));
     assert.deepEqual(a, b, 'the tier odds do not move');
+    if (deal === boxes) assert.deepEqual(b, [6000, 3000, 900, 100]);
   }
   assert.deepEqual(quote(start({})).rows.map((r) => r.bp), [6000, 3000, 900, 100]);
 });
@@ -82,19 +85,25 @@ test('on: what the table shows is what the draw does, 200,000 opens', only(true)
   console.log(`# drawn: Luna ${(100 * seen.luna / n).toFixed(2)}%, Tempesta ${(100 * seen.tempesta / n).toFixed(2)}% (shown 1.8% each)`);
 });
 
-test('on: the Tempesta still comes by case 4, in old, new and mixed stock, owning Luna or not', only(true), () => {
+test('on: no number of cases is sure to bring her: 300 of the worst luck leave her at 1.8%', only(true), () => {
+  let s = start({ cases: boxes(NEW, 300) });
+  for (let n = 0; n < 300; n++) { assert.equal(chance(s, L), 180); s = act(act(s, { type: 'open' }, { ...US, random: () => 0 }), { type: 'dismiss' }); }
+  assert.equal(s.owned.includes(L), false); assert.equal(chance(s, L), 180);
+});
+
+test('on: cases issued before 2026-12-23 still bring the Tempesta by case 4, whatever their pool, owning Luna or not', only(true), () => {
   for (let p = 0; p < 6000; p++) {
-    const random = rng(7000 + p), u = random(24), e = random(Math.min(u, 7) + 1), stock = Array.from({ length: 4 }, (_, i) => ({ ...boxes([OLD, NEW, V98][random(3)])[0], id: 'm/' + i }));
+    const random = rng(7000 + p), u = random(24), e = random(Math.min(u, 7) + 1), stock = Array.from({ length: 4 }, (_, i) => ({ ...before([OLD, NEW, V98][random(3)])[0], id: 'm/' + i }));
     let s = start({ epicMisses: e, ultraMisses: u, cases: stock, owned: p % 3 ? [] : [L] }), at = 0, ultraAt = 0;
     for (let n = 1; n <= 4; n++) {
-      const q = quote(s).tempesta; assert.equal(q.in, at ? 0 : q.forced ? 1 : 5 - n);
+      const q = quote(s).tempesta; assert.equal(q.forced, !at && (n === 4 || q.bp === 10000));
       s = act(s, { type: 'open' }, { ...US, random });
       if (s.reveal.item === TEMPESTA.item) at = n;
       if (s.reveal.tier === 'ultra' && !ultraAt) ultraAt = n;
       s = act(s, { type: 'dismiss' });
     }
     assert.ok(at >= 1 && at <= 4, `player ${p}: ${at}`);
-    if (u >= 20) assert.ok(ultraAt && ultraAt <= 24 - u, `player ${p}: the Ultra guarantee`);
+    if (u >= 20) assert.ok(ultraAt && ultraAt <= 24 - u, `player ${p}: the old Ultra promise`);
   }
 });
 
@@ -137,8 +146,9 @@ test('on: old saves, waiting cases and an unfinished quote', only(true), () => {
   const opened = transact(s, { type: 'open', id: 'o', revision: 0 }, epicRoll(3));
   assert.equal(opened.reveal.item, TEMPESTA.item);
   assert.throws(() => transact(bought, { type: 'open', id: 'o', revision: 0 }, US), /Stale quote/);
-  // the guaranteed Tempesta leaves her no chance on that case
-  assert.equal(chance(start({ tempestaMisses: 3, cases: boxes(NEW) }), L), 0);
+  // an old case that owes the Tempesta leaves her no chance on it; a case from now owes nothing
+  assert.equal(chance(start({ tempestaMisses: 3, ultraMisses: 3, epicMisses: 3, cases: before(NEW) }), L), 0);
+  assert.equal(chance(start({ tempestaMisses: 3, ultraMisses: 3, epicMisses: 3, cases: boxes(NEW) }), L), 180);
 });
 
 test('on: ages and places as today', only(true), () => {

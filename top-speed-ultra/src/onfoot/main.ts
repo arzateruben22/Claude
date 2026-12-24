@@ -539,7 +539,7 @@ async function main(page: Embed, o: MountOptions) {
   let closeUpsPending = false;
   const wantCloseUps = (qq: Quality) => {
     if (qq !== 'ultra' || crowd.groups.slice(0, 2).every((g) => g.members[0]?.closeUp) || closeUpsPending) return;
-    closeUpsPending = true; hud.toast('Building the regulars up close…', 3);
+    closeUpsPending = true;
     requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; crowd.buildCloseUps(); closeUpsPending = false; }));
   };
   if (quality === 'ultra') crowd.buildCloseUps();
@@ -647,8 +647,8 @@ async function main(page: Embed, o: MountOptions) {
     avatarKey = -1;
     wantCloseUps(qq);
     if (wantsLod0(qq) && !lod0Ready && !lod0Pending) {
-      // the close-up body isn't built yet (you came from Low): say so, let the toast paint, then build it
-      lod0Pending = true; hud.toast('Building your driver up close…', 3);
+      // the close-up body isn't built yet (you came from Low): let a frame paint, then build it
+      lod0Pending = true;
       requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; buildLod0(); lod0Pending = false; }));
     }
     // detail tiers: 'lo-' meshes on Low and High, 'ultra-' meshes on Ultra (venue.ts); Ultra's normal maps
@@ -1076,7 +1076,7 @@ async function main(page: Embed, o: MountOptions) {
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
     }

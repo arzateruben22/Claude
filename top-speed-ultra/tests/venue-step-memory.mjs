@@ -1,5 +1,5 @@
 // Full game required. Run npm run build first, or supply a frozen top-speed-ultra.html.
-// node tests/venue-step-memory.mjs [game.html] [--venue=stoppage|lot57|studio] [--retro] [--reference] [--roundtrip]
+// node tests/venue-step-memory.mjs [game.html] [--venue=stoppage|lot57|studio] [--retro] [--reference] [--roundtrip] [--wait]
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -57,6 +57,9 @@ try {
       if (venue==='studio' && g.venue().name!=='Orangewood Studio') throw Error('Wrong Studio bay');
     },{venue,quality,time,weather});
     await page.waitForFunction(()=>window.__onfoot || window.__onfootError);
+    // --wait: stand parked first, as a player reads the prompt: the walk's drawn sheets go up meanwhile (lot-warmup.ts),
+    // beside the parked drive's own memory
+    if (args.includes('--wait')) await page.evaluate(async ()=>{ const t0=performance.now(); for(let n=0;n<90||performance.now()-t0<3000;n++) await new Promise(requestAnimationFrame); });
     const entry=await page.evaluate(async ()=>{
       if(window.__onfootError)throw Error(window.__onfootError);
       const parked=window.__gpuMem.snap().total;

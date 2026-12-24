@@ -2289,6 +2289,89 @@ versions, and apply that to Chad as well too. And yes neon Anaheim looks good."
 "And add multiple diamond and gold rings to Lunas fingers and Chad with a diamond watch". Part of the realistic hands job: several
 gold and diamond rings across both of Luna's hands, Chad's diamond watch clearly seen on the wheel and on foot. Our own designs.
 
+## 2026-12-23, late morning PT: loop track, Halo, hands
+Owner's answers, verbatim: "1.) yes" / "2.) both" / "3.) provide images".
+- **Loop track:** put it live once it passes its tests.
+- **OC Halo:** players get it both ways, from cases and by buying it directly. This is a second car in cases, after the Tempesta, and
+  replaces "no other car comes from a case" for the Halo only. It must not be faster than its donor (never sell power).
+  Its price and odds are not decided.
+- **Luna and Chad's hands:** not approved yet; the owner asked for pictures. Autopilot's points: not answered, so they stay as they are (they count).
+
+## 2026-12-23, just after: the thumbs
+Owner, verbatim, on the hand pictures: "Both thumbs need to be fixed". Our reading, from `owner-refs/images/hands-2026-12-23/thumbs-to-fix.jpg`:
+Luna's and Chad's thumbs stand straight up off the rim like pegs, short and thick with a flat square nail, and do not hold the wheel. They must
+wrap round the rim with a natural bend. The standing hands' thumbs are checked too. New pictures go to the owner; Luna does not go live before.
+
+## 2026-12-23, ~12:15 PM PT: no guarantees in cases; the Halo's price, odds and speed
+Owner, verbatim, after quoting option A for the Halo ("With A: it costs less than the $9.99 OC Hypercar ... still guaranteed by the 4th case"):
+"No don't make a guaranteed deal or anything like that. Keep it like crash royale." And: "And yes for this - A. Drive it right away (my pick):
+it starts at the starter car's speed, then gets the Vela E's speed once they've earned that car. Nobody waits, and nobody pays for speed."
+- **No guarantees in cases, as in Clash Royale.** Our reading: all of them go, on earned and paid cases alike: the Tempesta by case 4, an Epic by
+  case 8, an Ultra by case 24, and the Ultra odds that rise after 12 misses. Every case has the same odds. The odds stay on show. This replaces
+  the guarantee in the Tempesta's exception of 2026-12-20 ("every player gets it free by case 4").
+- **OC Halo:** A: Epic, the tier's 9 % split evenly (1.5 % each with six), 675 gems directly. Our reading: they turned down only the guarantee in A.
+- **OC Halo's speed:** drivable at once with the Rossini GT's numbers; the Vela E's once the player has earned the Vela E.
+- Not built yet. Told to the owner: without a guarantee the Tempesta takes about 67 cases on average at 1.5 %.
+
+## 2026-12-23, ~12:25 PM PT: the Tempesta can be earned by driving too
+Owner, verbatim, to "Do you want a slow free way to earn it by driving too? I'd say yes, something like the Hypercar's miles and police chase
+goal.": "Yes". The numbers are ours until the owner says otherwise: **500 miles and one 5:00 Heat 5 chase**, one step past Founders' Road
+(400 miles and 4:00), free, no gems or money. Cases stay the other way. It is still never sold directly.
+
+## 2026-12-23, ~12:30 PM PT: the Tempesta stays with gems and cases (replaces the driving goal above)
+Owner, verbatim, on learning that the OC Hypercar can be earned by driving: "Ohh no then make it only unlcokable by gems still if the oc
+hypercar can be earned". So: **no driving goal for the Tempesta.** Our reading of "still": as it is today, from After Hours Cases, opened with
+gems (bought or earned) or earned free; not a direct gem price. No guarantee (the entry of ~12:15 PM). The OC Hypercar's driving goals stay.
+
+## 2026-12-23, ~12:50 PM PT: the thumbs, second round
+Owner, verbatim, on the second thumbs (`owner-refs/images/hands-2026-12-23/thumbs-round-2.jpg`): "Thumbs still need to be better". Luna and the
+hands do not go live until they say yes to new pictures.
+
+## 2026-12-23, ~1:03 PM PT: the OC Halo, keep going
+Owner, verbatim, after asking "What's the OC halo ?" and seeing its pictures (showroom, hovering, driver's seat): "Okay yea forsure keep
+rendering it". So the look is liked and the work goes on; it still gets shown finished before it goes live.
+
+## 2026-12-23, ~1:10 PM PT: realistic hands are for Chad and Luna only
+Owner, verbatim, to "realistic hands on every driver, or only on Luna and Chad?": "No just Chad and Luna to make the dlc or purchases feel more
+exclusive". Every other driver keeps the blocky hands, in every car. It is looks only, never speed.
+
+## 2026-12-23, ~1:15 PM PT: Rewards: Pass, Cases and Wallet more aesthetic and organized
+Owner, verbatim, with five iPhone screenshots of v109 (`owner-refs/images/rewards-2026-12-23/pass-cases-wallet-before.jpg`): "Maker these more aesthetic
+and organized and insert icons / badges where best fit".
+
+## 2026-12-23, ~1:25 PM PT: the Race page's "where to start" list more organized
+Owner, verbatim, with three iPhone screenshots of the start list (Anaheim places, freeways, "Or at your exit";
+`owner-refs/images/race-start-2026-12-23/start-picker-before.jpg`): "Maker this more organized as well too".
+
+## 2026-12-23, ~2:05 PM PT: the menu's selected tiles filled with colour; the heat box out of the road
+Owner, verbatim, with two iPhone screenshots of v109 (`owner-refs/images/menu-heat-2026-12-23/menu-tiles-filled-and-heat-box.jpg`): "Fix the menu
+screen when opening up and make the heat level less in the way of driving so it doesn't distract the drive r".
+
+## 2026-12-23, ~2:10 PM PT: a full-screen ad every 5th play (the owner's idea; the details still to settle)
+Owner, verbatim: "But super fun tbh, I think ad rolls should come every 5th play". This would replace "No pop-up (interstitial) ads" in
+CLAUDE.md (2026-12-09). Suggested to the owner: only between runs, on the results screen, never in a drive; iPhone app only; "Remove ads"
+turns it off; nobody who has bought anything sees it. (Said yes to below.)
+
+## 2026-12-23, ~3:20 PM PT: yes to the full-screen ad every 5th run
+Asked: "Do you want me to build an ad after every 5th run, shown only on the results screen, never in someone's first few runs, and never for
+anyone who has bought something?" Owner, verbatim: "Yes". This replaces "No pop-up (interstitial) ads" (2026-12-09), only within those rules:
+after a run has ended, on the results screen, never in a drive or in Free Drive; the first after a player's 5th finished run; none for anyone
+who owns Remove Ads or has bought anything; iPhone app only. Test ads until an ad network is connected and the owner says live.
+
+## 2026-12-23, 3:40 PM PT: correction, how many cases the Tempesta takes
+Told to the owner before: "about 67 cases". Too high. An Epic comes 9 % of the time and goes to an Epic the player doesn't own yet, so each
+Epic they already have makes the Tempesta likelier. On average: about 28 cases with today's four Epics, 33 once Luna is in, 39 once the OC
+Halo is in too. One player in ten needs about 56 / 66 / 77 or more. No guarantee, as decided; the odds of each tier never move.
+
+## 2026-12-23, ~4:05 PM PT: two messages on top of each other at Vega & Vinnie's; neon in the parking lot
+Owner, verbatim, with an iPhone screenshot inside Vega & Vinnie's (v109; a guest's speech bubble drawn over "Guests are playing pool",
+`owner-refs/images/vv-messages-lot-2026-12-23/two-messages-overlap.jpg`): "There's also two conflicting messages - fix that. And keep rendering
+the parking lot and add neoone effects  too". Read as: Vega & Vinnie's lot first (that is where the picture is from), then Diamond Boulevard's.
+
+## 2026-12-23, ~4:25 PM PT: no chatter notices in the venues; Pursuit steering at very high speed
+Owner, verbatim: "You can take off the ant texts like "guests are playing pool here etc"" (read: any texts). And: "Also the steering sometimes
+gets hard to sway when on pursuit mode super fast". Read as: at very high speed in Pursuit the car should still move across lanes easily when they steer.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

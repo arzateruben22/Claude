@@ -2,7 +2,7 @@
 -- An account whose cloud save, as the server already held it when this migration ran, shows the car is recorded
 -- here once: the server's own evidence that the account owned it before the change. ultra-wallet then grants the
 -- Tempesta into that account's wallet before any case opens (server/supabase/functions/_shared/ultra.ts keepTempesta),
--- so a case never hands it over as the guaranteed item. Saves written after this migration never add to the list.
+-- so a case never hands it over again. Saves written after this migration never add to the list.
 -- Evidence, the same as the game's own check (src/game/progress.ts legacyTempesta): a save that already records the
 -- decision (tsu.progress.tempesta.legacy) uses it; otherwise the car in the profile's garage, its unlock announced,
 -- or 150 or more active miles (the old gate).
