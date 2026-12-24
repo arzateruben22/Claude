@@ -2382,6 +2382,7 @@ their voices or sound.)
 ## 2026-12-23, ~5:22 PM PT: ElevenLabs for the trailers
 The owner asked where to find what ElevenLabs needs for the trailers ("Where ?") and was told. Until they say it is ready, the trailers use the sound already in the project.
 ~5:30 PM PT: "Ready". ElevenLabs works for the trailers from now on.
+Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if possible". Aim: about 3,000, existing and synthesized sound first, no new music.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
