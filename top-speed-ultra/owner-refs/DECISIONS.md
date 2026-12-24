@@ -2354,6 +2354,20 @@ anyone who has bought something?" Owner, verbatim: "Yes". This replaces "No pop-
 after a run has ended, on the results screen, never in a drive or in Free Drive; the first after a player's 5th finished run; none for anyone
 who owns Remove Ads or has bought anything; iPhone app only. Test ads until an ad network is connected and the owner says live.
 
+## 2026-12-23, 3:40 PM PT: correction, how many cases the Tempesta takes
+Told to the owner before: "about 67 cases". Too high. An Epic comes 9 % of the time and goes to an Epic the player doesn't own yet, so each
+Epic they already have makes the Tempesta likelier. On average: about 28 cases with today's four Epics, 33 once Luna is in, 39 once the OC
+Halo is in too. One player in ten needs about 56 / 66 / 77 or more. No guarantee, as decided; the odds of each tier never move.
+
+## 2026-12-23, ~4:05 PM PT: two messages on top of each other at Vega & Vinnie's; neon in the parking lot
+Owner, verbatim, with an iPhone screenshot inside Vega & Vinnie's (v109; a guest's speech bubble drawn over "Guests are playing pool",
+`owner-refs/images/vv-messages-lot-2026-12-23/two-messages-overlap.jpg`): "There's also two conflicting messages - fix that. And keep rendering
+the parking lot and add neoone effects  too". Read as: Vega & Vinnie's lot first (that is where the picture is from), then Diamond Boulevard's.
+
+## 2026-12-23, ~4:25 PM PT: no chatter notices in the venues; Pursuit steering at very high speed
+Owner, verbatim: "You can take off the ant texts like "guests are playing pool here etc"" (read: any texts). And: "Also the steering sometimes
+gets hard to sway when on pursuit mode super fast". Read as: at very high speed in Pursuit the car should still move across lanes easily when they steer.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
