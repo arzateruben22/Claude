@@ -1685,7 +1685,7 @@
     "to_frame": 578,
     "to_t": 19.3,
     "sound": "radio",
-    "db": -7,
+    "db": -5,
     "file": "control/trailers-three-2026-12-23/t2-heat-5/sounds/falcon-flight.mp3",
     "text": "Falcon flight, you are cleared for a low pass.",
     "note": "an air controller, made with ElevenLabs (../SOUNDS-MADE.md); its last word is alone in the still beat"
