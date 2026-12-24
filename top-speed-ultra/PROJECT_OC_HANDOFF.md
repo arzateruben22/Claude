@@ -9,6 +9,11 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## No stutter from new programs: tested, ready to merge · December 24, 2026 · `claude/ultra-smooth-2026-12-23`
+
+Holds `b966e57d5` (v112 + Pursuit in HD). Results, and the tests that fail or come and go: top of `PROJECT_OC_PROGRESS.md`. Run `node tests/no-new-programs.mjs <game.html>` after anything that adds a material, a light or a view. Left: the merge; a real iPhone (first draws
+of the rear view, a ramp to Anaheim soon after a start, memory in Free Drive). For the owner: in Pursuit on a phone the map and the sky camera cannot be opened, the corner is the heat box's.
+
 ## Pursuit on Ultra, "mega HD" · December 23, 2026, 9:00 PM PT
 
 Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT live, `claude/pursuit-one` (3b48131) merged in. Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`; pictures:

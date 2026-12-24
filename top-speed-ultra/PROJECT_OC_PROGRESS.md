@@ -11,7 +11,7 @@ day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's)
   post the main view's programs can also draw to the screen (`renderer.second`), so the rear view and the sky camera use them. No pass or
   target added; the rear view is the same picture.
 - What is not there yet is made ahead (`render/Programs.ts`): the shadow's casters, the reflection's sky, a crash cushion, a freeway sign, the
-  bowl, rain. the other light set when the menu is at night and the drive by day is made under the menu's cover. Anaheim's: see the second round.
+  bowl, rain. The other light set when the menu is at night and the drive by day is made under the menu's cover. Anaheim's: see the second round.
 - The lamps follow the roads (`Roads.lampsFollow`): hiding the roads took their lights away, and every lit program with them.
 - A district that is gone lets go of its street graph (about 5 MB of heap stayed).
 - Time or weather changed in Settings over a drive still makes programs, while it is paused.
@@ -22,6 +22,16 @@ day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's)
 - Resume is never held after a change of time or weather; a lost context makes the drive's programs again; the walk no longer costs the drive programs; HD's second way down to Anaheim makes none.
 - Not done: a hidden first draw of the rear view and the sky camera to the screen (a driver may build a pipeline there that no count of programs shows). Tried: it took 6 to 7 s more in an Ultra Pursuit's start here, so it was taken out.
   What an iPhone does at those first draws cannot be measured here. Nor whether its browser finishes the ramp's programs in time: this one has no KHR_parallel_shader_compile to ask.
+- **On `d05cc3457` (v112 + Pursuit in HD, `b966e57d5`, joined in); "before" is `b966e57d5` itself.** The counter: 0 new programs in all 39 (13 drives x Retro, HD, Ultra). In Pursuit on a phone the corner is the heat box's alone, so the sky
+  camera's first use is counted with a mouse (`pursuit-desk`) and on a phone in Free Drive and Cops & Robbers; the phone's Pursuit drives check that it stays shut.
+  Start on tapping at once, night, median of 8 or 9, before and now: Free Drive Ultra 4.09 and 4.12 s, Retro 70 and 73 ms; Pursuit Ultra 4.45 and 4.71 s, Retro 117 and 95 ms. Resume after a change of time or weather: no clear difference (Retro 0.4 to 0.7 s, Ultra 1.6 to 3.7 s).
+  Longest block in the menu's first 5 s, 3 runs: Retro 427 to 720 ms before, 319 to 564 now; Ultra under 50 before, 55 to 78 now (CPU slowed 4x: 60 to 94 before, 208 to 259 now).
+  GPU process, software driver, before and now: Pursuit under way Ultra 467 and 450 MB, HD 456 and 440, Retro 268 and 228; Free Drive under way Ultra 423 and 482, HD 409 and 469, Retro 247 and 280 (Anaheim's programs, held from the menu on).
+- Passed: transitions (both), phone-budget (both), ultra-loss 32 of 32, pursuit-crazier, pursuit-ultra, loop-button, menu-map, menu-pages (three sizes), anaheim-pursuit, regression boot, render, pursuit, survival, modes, venues, economy, nav-hud.
+- Failing before this work too: ground-show (heat 3 convoy 0, not 3, the test's fault; Retro Low 5,015 triangles against 5,000, 5,017 before); anaheim-street's four wall-edge ratios; pursuit-loop "a place in most runs", 71 of 103 (its later parts, run alone, pass).
+- Come and go: power-tips "not after a reload" failed 1 of 4 now, 1 of 4 before; ultra-loss "killed in a start" on its own failed 1 of 7 now, 2 of 7 on v110; phone "no canvas memory left" failed 1 of 2 now, 0 of 1 before.
+- The picture against `b966e57d5`: the same. What differed was shown to be timing or chance: the driver's arms on Retro by day (7.3% of the frame) differ as much between two runs of `b966e57d5`; the smoke's puffs are random, and match once both builds get the same
+  random numbers; the rear view sat 10 px lower in two of three runs (it is placed from the HUD's boxes) and is the same to the last bit once moved.
 - Times were taken on a software renderer: they show which frames are long, not how long on a phone. Not tried on a real iPhone.
 
 ## 2026-12-23, 9:16 PM PT: v112 is live (both links, `4ae35db02`)
