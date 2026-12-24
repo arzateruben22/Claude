@@ -1,5 +1,31 @@
 # Project OC: progress log
 
+## 2026-12-23, 9:35 PM PT: the OC Halo, repaired after its review (branch claude/halo-2026-12-23, NOT merged, NOT live)
+
+The fresh-eyes review gave body 8, cockpit 6, motion 7.5 out of 10. One round. Still in the owner's test build only. Every picture in
+`control/gfx/prize-cars-2026-12-21/halo/final/` but 15 (on foot) was taken again; 20 to 22 are new.
+
+- Door mirrors: from the seat you see the Halo's own polished pods, stalk and all, with the live glass in the left one where the setting has live
+  mirrors; the left one swings with the door. A new check in `tests/halo.mjs` (housing, stalk and glass, both sides, both levels).
+- The driver outside has thighs, shins and shoes at the pedals, and fades over about a third of the step on Get out from the chase camera, and back on
+  Drive on. (The test that said "no legs of their own" named an old truth: changed to check the legs. Its 9,000-triangle limit is kept: 8,998 at most.)
+- One yoke: the grip's arc and its metal rests now come from one file (`src/ultra/halo-parts.ts`) for both views; the fists close on it.
+- Dash end closed with a rounded cheek, one seam and the light line's end; the footwell lined in pale grey.
+- Glass: blue black, darker over the roof, the tail and the windscreen, seats still seen at the doors; the flat haze at night is cut.
+- Champagne line: 11 mm (it was 9), never under two dots of the screen, deeper in colour, with a calm band beside it.
+- Wipers gone; the bonnet's gap runs straight under the glass, no squiggle. The all-red picture (04, phone) taken again.
+
+Tests on the final code: type check; halo 11/11, halo-cockpit 14/14 (with the public and iOS builds' absence check), halo-drive, halo-memory, vespera,
+vespera-cockpit, ultra-garage, ultra-garage-render, menu-cars-hd, getout-doors `--halo`, `--vespera` and the Rossini GT, getout-abort `--halo`: pass.
+Regression, boot and venues: 48/48. Two fail:
+- cockpit-reach: 21,642 against 21,538, the Rossini's dial. The commit before this work gives the same two numbers: not from here.
+- getout-doors `--halo --chase` at Vega & Vinnie's, Drive on: the camera turns 262 degrees a
+  second (limit 240) and the step takes 2.5 s (limit 2.4), 3 runs of 3. The commit before this work gives the same two numbers in 1 of its 2 runs
+  (its other run, slower, was inside both and failed on a 269.5 ms tick instead): not from here, still to be fixed.
+The Halo's garage picture was drawn again.
+Left: at night on a phone the mirror's housing is dark against the street (its glass is not live there); no kerb pictures; the picture on foot (15) is the
+old one. Not run: the full suite, a real iPhone.
+
 ## 2026-12-23, 5:00 PM PT: the OC Halo, richer paint, glass, lamps and cabin (branch claude/halo-2026-12-23, NOT merged, NOT live)
 
 The owner on the first pictures: "Okay yea forsure keep rendering it". Same shape and character; still in the owner's test build only, offered
