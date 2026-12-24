@@ -44,7 +44,7 @@ export function courtTrim() {
         b.uplight(5, 36);
         for (const axle of [-wb/2, wb/2]) {
           const rim = (d:number,y:number) => p(side*(w+.025),y,axle+d);
-          b.patch(0xadbac6,[0,1,2,0,2,3,0,3,4,0,4,5],
+          b.patch(0x59626b,[0,1,2,0,2,3,0,3,4,0,4,5],
             [...rim(-.19,.32), ...rim(-.095,.16), ...rim(.095,.16), ...rim(.19,.32), ...rim(.095,.48), ...rim(-.095,.48)],
             [.71,.46,.55,.81,1.16,1.32]);
         }

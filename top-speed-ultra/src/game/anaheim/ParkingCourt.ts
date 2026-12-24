@@ -73,18 +73,36 @@ export function stall(b:Batch,x:number,z:number,face:number,y:number,car:LotCar|
   const {len,wid,roof,belt,wb,ws0,ws1,bl0,bl1}=TRAFFIC_SPECS[kind];
   const nose=len/2, w=wid/2;
   const ring=(hw:number,h:number,a:number,d:number)=>[...p(-hw,h,a),...p(-hw,h,d),...p(hw,h,d),...p(hw,h,a)];
-  b.quad(0x2c2a29,...ring(w+.14,.007,-nose-.08,nose+.08));
-  b.patch(paint,shell,[...ring(w,.19,-nose,nose),...ring(w-.04,belt,-nose+.08,nose-.08)],tones);
-
-  b.patch(0x345061,shell.slice(0,-6),[...ring(w-.08,belt,ws0,bl1),...ring(w-.23,roof,ws1,bl0)],
+  b.quad(0x1c1b1c,...ring(w+.14,.007,-nose-.08,nose+.08)); b.clear(4);
+  // (owner, 2026-12-23: the parked cars up close) the body's own profile, nose to tail, not a box: a bonnet that rises to
+  // the screen, a boot lid, tucked bumpers. The flanks lean in to the glass.
+  const {hood,deck,sill}=TRAFFIC_SPECS[kind];
+  const line:[number,number,number][]=[[-nose+.1,sill,.93],[-nose,.4,.95],[-nose+.07,hood-.12,.96],[-nose+.42,hood,.95],[ws0,belt,.965],
+    [bl1,Math.max(belt,deck-.02),.965],[nose-.16,deck,.95],[nose-.02,deck-.16,.95],[nose,.42,.95],[nose-.1,sill,.93]];
+  const N=line.length, shade=[.42,.62,.86,1.02,1.06,1.04,1,.8,.62,.42];
+  const faces:number[]=[], verts:number[]=[], tint:number[]=[];
+  line.forEach(([v,h,k],i)=>{ verts.push(...p(-w*k,h,v),...p(w*k,h,v)); tint.push(shade[i],shade[i]);
+    if(i+1<N) faces.push(2*i,2*i+3,2*i+1,2*i,2*i+2,2*i+3); });
+  b.patch(paint,faces,verts,tint); b.clear(2*N);
+  for(const side of [-1,1]) {
+    // each flank: a waist line at full width between the sill and the shoulder
+    const pts:number[]=[], t:number[]=[], f:number[]=[];
+    const top=line.slice(1,N-1);
+    top.forEach(([v,h,k],i)=>{ const low=sill, mid=Math.min(h-.05,.56);
+      pts.push(...p(side*w*.93,low,Math.max(-nose+.1,Math.min(nose-.1,v))),...p(side*w*(i===0||i===top.length-1?.95:1),Math.min(mid,h),v),...p(side*w*k,h,v));
+      t.push(.4,.78,1.02);
+      if(i+1<top.length) for(const r of [0,1]) { const a=3*i+r,d=a+3; if(side>0) f.push(a,a+1,d+1,a,d+1,d); else f.push(a,d+1,a+1,a,d,d+1); } });
+    b.patch(paint,f,pts,t); b.clear(3*top.length);
+  }
+  b.patch(0x2a3f4c,shell.slice(0,-6),[...ring(w-.08,belt,ws0,bl1),...ring(w-.23,roof,ws1,bl0)],
     [.24,.24,.24,.24,1.4,1.4,1.4,1.4]);
   b.quad(paint,...ring(w-.23,roof,ws1,bl0));
   for(const side of [-1,1]) {
     const u=side*w;
     for(const v of [-wb/2,wb/2]) {
       const edge=(a:number,h:number)=>p(u+side*.02,h,v+a);
-      b.patch(0x1e2023,[0,1,2,0,2,3,0,3,4,0,4,5],
-        [...edge(-.33,.32),...edge(-.18,.02),...edge(.18,.02),...edge(.33,.32),...edge(.18,.61),...edge(-.18,.61)]);
+      b.patch(0x141517,[0,1,2,0,2,3,0,3,4,0,4,5,0,5,6,0,6,7],
+        Array.from({length:8},(_,i)=>edge(.34*Math.cos((i+.5)*Math.PI/4),.33+.32*Math.sin((i+.5)*Math.PI/4))).flat()); b.clear(8);
     }
     b.quad(0x9f302b,...p(u*.5,belt-.21,nose-.05),...p(u*.94,belt-.21,nose-.05),
       ...p(u*.94,belt-.05,nose-.06),...p(u*.5,belt-.05,nose-.06));
