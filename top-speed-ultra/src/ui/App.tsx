@@ -874,7 +874,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <button type="button" className="mp-loc" onClick={() => { setExitRoadState(null); roadNow.current = null; startPart.current = null; setPanel('start'); }} aria-label={`Start on ${myExit ? exitRoadOf + ' ' + myExit.text : start.label}. Change`}>
         <RouteShield road={roadLabel} /><span><b>{roadLabel}</b><small>{myExit ? `${myExit.text} exit` : start.blurb}</small></span><em aria-hidden="true">›</em>
       </button>
-      <StreetHero game={game.current} car={car} paints={settings.paints} />
+      <StreetHero game={game.current} car={car} paints={settings.paints} on={!loadShown && panel === null} />
       <div className="mp-hero">
         <p className="nx-eyebrow">Your car</p>
         {/* the chosen car's name, large; it is the way to the garage (paints, wheels, the car's numbers) */}
