@@ -8933,7 +8933,7 @@ await group('store', async (use) => {
   // case purchase and open, the Rewards screens show its exact odds, the real-money cost and that no number of cases is sure to
   // bring it, with a screen-reader sentence; at 1440 × 900 and 390 × 844, and nothing on them counts or promises. On the desktop an
   // old case (issued before, three misses in) then keeps its promise through the real wallet, and the garage gets the car.
-  const NEVER = 'No guarantee: every case rolls the same odds, and no number of cases is sure to bring it. Never sold directly for money, gems or credits.';
+  const NEVER = 'No guarantee: every case has the same 9% for an Epic, and no number of cases is sure to bring it. Never sold directly for money, gems or credits.';
   const { promises } = await import('./cases-wording.mjs');   // (nothing may count toward, promise or name a guarantee, except the approved plain sentences)
   await check('store: the Tempesta disclosure (odds, real-money cost, no guarantee) before every case purchase and open, 1440 and 390; a case issued before 2026-12-23 keeps its promise and puts it in the garage', async () => {
     const FR = path.join(ROOT, 'control', 'ui', 'cases-fixed-odds-2026-12-23');
@@ -8983,7 +8983,7 @@ await group('store', async (use) => {
       const a = await read(p);
       expect(a.state === 'open' && a.role === 'group' && a.label === 'Tempesta odds' && !a.wide, `card: ${JSON.stringify(a)}`);
       expect(a.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 2.25% on the next case. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ' + NEVER, `screen reader: ${a.sr}`);
-      expect(/2\.25% on the next case/.test(a.vis) && /GuaranteeNoneYour first case and your fiftieth roll the same odds/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 2\.25%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
+      expect(/2\.25% on the next case/.test(a.vis) && /GuaranteeNoneEvery case has the same 9% for an Epic/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 2\.25%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
       // the menus pass (owner, 2026-12-21, "make the menus more aesthetic") moved the explanations into a collapsed "How it
       // works"; the figures must stay on screen at 390 without opening anything: every tier's odds, the Tempesta's chance,
       // what a case costs, that there is no guarantee; and nothing on the page counts toward one or promises one

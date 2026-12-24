@@ -79,7 +79,7 @@ try {
   v = await boot({ cases: [...stock(1, true), ...stock(1)], epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
   await v.cases(); await v.p.waitForSelector('.ur-odds'); await v.page('an old case waiting');
   assert.equal(await v.p.locator('[data-tempesta-chance]').textContent(), '100% on the next case: the old promise it came with');
-  assert.match(await v.p.locator('[data-tempesta-never]').innerText(), /^Guarantee\s+None on a new case\s+Every new case rolls the same odds$/i);
+  assert.match(await v.p.locator('[data-tempesta-never]').innerText(), /^Guarantee\s+None on a new case\s+Every new case has the same 9% for an Epic$/i);
   assert.equal(await v.p.locator('[data-old-cases]').textContent(), 'The old case you hold is sure to bring the Tempesta. Open it before you get more.');
   await v.shot('cases-old-waiting-1', '.ur-tempesta[data-tempesta]'); await v.shot('cases-old-waiting-2', '.ur-odds'); await v.shot('cases-old-waiting-3', '[data-no-guarantee]');
   await v.tap('Review open · Free'); await v.p.waitForSelector('[data-confirm]'); await v.p.locator('[data-confirm]').evaluate((b) => b.click());

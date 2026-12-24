@@ -7,7 +7,7 @@ import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
 import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
   GOALS,item,ITEMS,ODDS,oldSure,PASS,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,seasonActive,TEMPESTA,topUp,
-  type Goal,type Intent,type Item,type Ledger,type Product} from './rules';
+  type Goal,type Intent,type Item,type Ledger,type Product,TIERS} from './rules';
 import {FinishPreview} from './FinishPreview';
 import tempestaPic from '../ui/assets/cars/rossini-corsa.webp';
 import closed from './after-hours-closed.webp';
@@ -72,7 +72,8 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
   }
   const pack=topUp(s,ONE), figure=pct(t.bp), rest=' on the next case'+(t.forced?': the old promise it came with':'');
   const money=pack?'one '+dollars(pack.product.cents)+' gem pack covers it with your balance':'covered by your balance';
-  const never='every '+(old?'new ':'')+'case rolls the same odds, and no number of '+(old?'new ':'')+'cases is sure to bring it';
+  // (the tier's share is what never moves: the Tempesta's own rises as the other Epics are owned, so "the same odds" would be untrue here)
+  const never='every '+(old?'new ':'')+'case has the same '+ODDS[TIERS.indexOf(TEMPESTA.tier)]/100+'% for an Epic, and no number of '+(old?'new ':'')+'cases is sure to bring it';
   // A case issued before 2026-12-23 keeps the rules it came with (rules.ts oldCase); one from before the Tempesta joined can't
   // drop it; a live guest needs an account to earn cases (M2).
   const next=s.cases[0];
@@ -98,7 +99,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
           {buy?<><b>{amount(ONE)} gems</b><span className="ur-fig">≈{dollars(ONE)}</span><span>{money}</span></>
             :<><b>Earned only</b><span>Paid cases are US only, ages 13+</span></>}
         </div>
-        <div className="ur-stat" data-tempesta-never><small>Guarantee</small><b>None{old?' on a new case':''}</b><span>{old?'Every new case rolls the same odds':'Your first case and your fiftieth roll the same odds'}</span></div>
+        <div className="ur-stat" data-tempesta-never><small>Guarantee</small><b>None{old?' on a new case':''}</b><span>{'Every '+(old?'new ':'')+'case has the same '+ODDS[TIERS.indexOf(TEMPESTA.tier)]/100+'% for an Epic'}</span></div>
         <div className="ur-stat"><small>Free route</small><b>Earned cases</b><span>Weekly goals 3 and 6 each give one</span></div>
       </div>
       {notes.map((x,i)=><p key={i} className="ur-t-note" data-tempesta-note>{x}</p>)}

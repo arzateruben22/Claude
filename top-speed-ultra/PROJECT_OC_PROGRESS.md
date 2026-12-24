@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Prize cases: the Tempesta's odds line made exact · 2026-12-23 4:42 PM PT
+The Tempesta's card said every case "rolls the same odds". The tiers never move, but its own share rises as the other Epics are owned, so it now says
+"Every case has the same 9% for an Epic" (figure from `ODDS`). After it: type check, build, regression store,economy 28/28,
+cases-odds-shoot, ultra-storeflow and tempesta-cases 15/15 pass. One earlier run, by mistake on the old build, failed "a held pedal"
+(1.596 of 2.587 mi active); it passed in the runs before and after with no change to that code (1.65 of 4.90): unsteady under load, not fixed.
+
 ## 2026-12-23, 3:09 PM PT: the fixed odds cases, repaired after a review (branch claude/cases-fixed-odds-2026-12-23, NOT live)
 
 The review found nothing wrong in the draw; four lines on the screens were untrue or missing. The odds and the opening of a case did not change.
