@@ -400,11 +400,8 @@
     18.5
    ],
    "frames": 76,
-   "src": [
-    0,
-    75
-   ],
-   "step": 1,
+   "src": [8, 75],
+   "step": [[8, 2], [16, 1]],
    "transition": "cut",
    "fx": [],
    "what": "The party guest dances up to the wrong table. Hands go to heads"
