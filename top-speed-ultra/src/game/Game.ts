@@ -1880,7 +1880,6 @@ export class Game {
           await breathe();
           if (stale()) return;
         }
-        if (this.composer) { this.hiddenSeconds(); finish(); }
       } finally {
         this.loop.warm(false);
         if (mine === null || this.cam === mine) { this.cam = keep.cam; this.camBlend = keep.blend; this.input.freeLook = keep.free; }
@@ -4117,7 +4116,7 @@ export class Game {
   // first frame shows, as behind the loading screen: at one slice a drawn frame the sky came back bare and filled in.
   private async skyBack() {
     if (this.attract) this.underStale = true;                              // (what the menu makes ahead went too)
-    else if (!this.driveParked && this.roads) try { this.near(); this.ahead(); } catch (e) { console.warn('context restore, the programs', e); }
+    else if (!this.driveParked && this.roads) try { this.near(); this.wholeScene(); this.ahead(); } catch (e) { console.warn('context restore, the programs', e); }
     if (!this.preset().post || this.style || this.driveParked) return;     // (parked for a walk: the way back does it)
     const seen = this.losses, stop = () => this.losses !== seen || this.gpuGone();
     this.warming++;
@@ -4876,17 +4875,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // view showed was compiled again, on the driven frame that first showed it (31 to 36 programs in the first frame of the
   // rear view), and changed program twice a frame from then on. So on the looks with post the programs know both ways
   // (vite.config.ts, oneKey) and this draw asks for the screen's; the picture is the plain draw's. Retro has a pass of its own
-  // (behind the loading screen, once: a driver may keep more than the program for what it draws to, a pipeline made at the first
-  // draw. So the rear view's and the sky camera's first draws to the screen happen there, into one pixel)
-  private hiddenSeconds() {
-    if (this.attract) return;
-    const r = this.renderer, size = r.getSize(this.tmpSize), p = this.car.root.position, h = this.phys.psi, cam = this.skyCam, shadows = r.shadowMap.autoUpdate;
-    r.setRenderTarget(null); r.shadowMap.autoUpdate = false; r.setScissorTest(true); r.setScissor(0, 0, 1, 1); r.setViewport(0, 0, 1, 1);
-    try {
-      if (this.pur.on) { const c = this.rearCam; c.position.set(p.x, p.y + 1.3, p.z); c.up.set(0, 1, 0); c.lookAt(p.x - Math.sin(h) * 20, p.y + 1, p.z - Math.cos(h) * 20); this.renderSecond(c); }
-      if (this.settings.corner === 'sky') { cam.position.set(p.x, p.y + 150, p.z); cam.up.set(Math.sin(h), 0, Math.cos(h)); cam.lookAt(p.x, p.y, p.z); this.renderSecond(cam); }
-    } finally { r.setScissorTest(false); r.setViewport(0, 0, size.x, size.y); r.shadowMap.autoUpdate = shadows; }
-  }
   private renderSecond(cam: THREE.PerspectiveCamera) {
     if (this.style) { this.style.renderRect(this.scene, cam); return; }
     const r = this.renderer as THREE.WebGLRenderer & { second?: boolean };

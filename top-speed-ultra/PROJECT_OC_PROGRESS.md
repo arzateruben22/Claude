@@ -11,11 +11,17 @@ day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's)
   post the main view's programs can also draw to the screen (`renderer.second`), so the rear view and the sky camera use them. No pass or
   target added; the rear view is the same picture.
 - What is not there yet is made ahead (`render/Programs.ts`): the shadow's casters, the reflection's sky, a crash cushion, a freeway sign, the
-  bowl, rain. Anaheim's streets, and the other light set when the menu is at night and the drive by day, are made under the menu's cover.
-  A start straight away asks for Anaheim's itself, in the loading.
+  bowl, rain. the other light set when the menu is at night and the drive by day is made under the menu's cover. Anaheim's: see the second round.
 - The lamps follow the roads (`Roads.lampsFollow`): hiding the roads took their lights away, and every lit program with them.
 - A district that is gone lets go of its street graph (about 5 MB of heap stayed).
 - Time or weather changed in Settings over a drive still makes programs, while it is paused.
+- **Second round (joined with v111, the review's repair).** Anaheim's programs (about 50 MB in the software driver here for 65; a phone's is not known) are made only while Free Drive is picked, from a
+  sample without streets, a part or three materials at a time, not while a finger is down; a Pursuit or Cops & Robbers start lets them go. A start never waits for them. Started before they are done, they are asked for on the ramp from
+  240 m before the streets, a few a frame, and the town is shown once they are finished, 50 m before the seam at the latest; past that the frame waits, as it always did. From the freeway starts the nearest such ramp is 5.2 miles off (CA-91 West),
+  15 from I-5 North, and none lies ahead from the other ten without changing freeways.
+- Resume is never held after a change of time or weather; a lost context makes the drive's programs again; the walk no longer costs the drive programs; HD's second way down to Anaheim makes none.
+- Not done: a hidden first draw of the rear view and the sky camera to the screen (a driver may build a pipeline there that no count of programs shows). Tried: it took 6 to 7 s more in an Ultra Pursuit's start here, so it was taken out.
+  What an iPhone does at those first draws cannot be measured here. Nor whether its browser finishes the ramp's programs in time: this one has no KHR_parallel_shader_compile to ask.
 - Times were taken on a software renderer: they show which frames are long, not how long on a phone. Not tried on a real iPhone.
 ## 2026-12-23, 5:08 PM PT: the Autopilot gives the wheel back on a firm push (v111 join, NOT live)
 

@@ -1,7 +1,7 @@
 // No shader program is made while the player drives. Every drive below is started as the game starts it; once its loading is
 // over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
 // thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
-//   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,ramp-at-once]
+//   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,lost,ramp-at-once]
 //                                  [--desk] [--json=file] [--times]
 // The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
 // Anaheim's own programs are made under the menu's cover while Free Drive is picked, so the drives that go there start once the menu
@@ -20,14 +20,14 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = pro
 const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
 const looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
-const DRIVES = ['pursuit-day', 'pursuit-night', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
+const DRIVES = ['pursuit-day', 'pursuit-night', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'lost', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
 for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
 
 // before the page's own code: every program linked in it, with the shaders it was made of
 const counter = () => {
   const P = WebGL2RenderingContext.prototype, L = window.__links = []; window.__waited = 0;
   const link = P.linkProgram;
-  const of = new WeakMap(); window.__late = 0;
+  const of = new WeakMap(); window.__late = 0; window.__par = !!document.createElement('canvas').getContext('webgl2')?.getExtension('KHR_parallel_shader_compile');
   P.linkProgram = function (p) { const l = { p, gl: this, at: performance.now(), ev: window.__ev ?? 'before', ahead: !!window.__ahead, first: true }; of.set(p, l); L.push(l); return link.call(this, p); };
   // (a program asked for ahead: was the browser through with it when a frame first asked for its uniforms?)
   const ask = P.getProgramParameter;
@@ -218,10 +218,18 @@ const ONCE = { time: 'night', start: () => { window.NP.allow = true; return wind
   'the first seconds': () => { const N = window.NP; N.drive(window.__at, 8, { cruise: 30 }); if (N.ahead) throw Error(`${N.ahead} made on the freeway`); },
   'down the ramp, the city coming up': () => { const g = window.__game, N = window.NP, p = g.net.paths[124]; g.placeCar(p, Math.max(0, p.end - 420), 0, 14); g.traffic.fill(g.view()); for (let i = 0; i < 40; i++) g.stream(8); const late = window.__late; let shown = 0;
     for (let i = 0; i < 480 && !g.inAnaheim; i++) { N.drive(window.__at, 1 / 12, { cruise: 14, every: 1 / 12 }); if (!shown && g.approach?.visible) shown = Math.round(g.approach.station - g.phys.s); } if (!g.inAnaheim) throw Error('never reached the streets');
-    N.drive(window.__at, 10, { cruise: 12 }); N.log = `${N.ahead} asked for ahead on the ramp, ${window.__late - late} of them not finished when a frame wanted it; the town shown ${shown} m before the seam`; },
+    N.drive(window.__at, 10, { cruise: 12 }); N.log = `${N.ahead} asked for ahead on the ramp, ${window.__par ? `${window.__late - late} of them not finished when a frame wanted it` : 'this browser cannot say whether they were finished in time (no KHR_parallel_shader_compile)'}; the town shown ${shown} m before the seam`; },
   'back up a ramp, onto the freeway': ANAHEIM.steps['back up a ramp, onto the freeway'],
 } };
-const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, 'ramp-at-once': ONCE };
+// the graphics context lost in the middle of a drive and given back: every program is made again before the drive goes on, and Anaheim's on
+// the ramp, as in ramp-at-once
+const LOST = { time: 'night', menu: true, start: () => { window.NP.allow = true; return window.NP.begin('free', 'I-5 North', null); }, steps: {
+  'the first seconds': () => window.NP.drive(window.__at, 4, { cruise: 30 }),
+  'lost, and back': async () => { const g = window.__game, N = window.NP, x = g.renderer.getContext().getExtension('WEBGL_lose_context'), wait = (ms) => new Promise((f) => setTimeout(f, ms)); N.own = false; g.testHold = false; g.raf = requestAnimationFrame(g.frame); x.loseContext(); await wait(1500); x.restoreContext(); await wait(3000); await g.warmIdle(); for (let i = 0; i < 300 && (g.switching || g.ctxLost); i++) await wait(200); await wait(1500);
+    cancelAnimationFrame(g.raf); g.testHold = true; const p = N.take(window.__at + ': paused'); N.came.splice(N.came.length - p.length, p.length); N.log = `${p.length} made again under the card`; g.setPaused(false); N.drive(window.__at + ': driving on', 10, { cruise: 30 }); },
+  'down the ramp, the city coming up': ONCE.steps['down the ramp, the city coming up'], 'back up a ramp, onto the freeway': ANAHEIM.steps['back up a ramp, onto the freeway'],
+} };
+const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, lost: LOST, 'ramp-at-once': ONCE };
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
