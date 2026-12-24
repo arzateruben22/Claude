@@ -504,7 +504,7 @@ export const AFTER_DARK = [
   // the wing is never seen from outside. cam 'cockpit' makes the game draw its real cabin; the rig then places the lens between
   // the seats. hide and dry: rig.mjs.
   { id: 'ad9-door', ...AD, ...NIGHT_RAIN, cam: 'cockpit', frames: 75, seed: 1209, wake: { at: 99 }, size: '1920x1080', tiles: [-6594, -9324],
-    at: { city: [-6597, -9306, -2.95], s: 74.7, d: 0.2, v: 3 }, drive: { brake: [[0, 0.17], [32, 0]] }, door: [[0, 0], [30, 0], [57, 1], [74, 1]],
+    at: { city: [-6597, -9306, -2.95], s: 85, d: 0.2, v: 3 }, drive: { brake: [[0, 0.17], [32, 0]] }, door: [[0, 0], [30, 0], [57, 1], [74, 1]],
     rig: { on: 'car', hide: ['arms', 'plaque'], dry: 2.6, keys: [{ f: 0, at: [0.06, 0.91, -0.28], look: [-1.5, 0.87, 0.36], fov: 50 }, { f: 74, at: [-0.04, 0.92, -0.24], look: [-1.5, 0.88, 0.30], fov: 50 }] },
     note: 'the last metre, then the door goes up on the bar, from inside the car' },
   // 9b. ARRIVAL, no door: the fallback. The same last metre from outside, behind the right rear corner; it stops, the brake light goes out,
@@ -518,7 +518,7 @@ export const AFTER_DARK = [
   // neon's clock is set so the hologram hummingbird crosses the gap between the two.
   { id: 'ad10-try', ...AD, ...NIGHT_RAIN, clock: 19.5, frames: 45, seed: 1210, wake: { at: 99 }, size: '1920x1080', tiles: [-6860, -9200],
     at: { city: [-6700, -9210, -1.5708], lane: 1, v: 0 }, drive: { stand: true }, lamps: [[0, 0], [44, 0]],
-    rig: { on: 'city', keys: [{ f: 0, at: [-6760, 9, -9222], look: [-6935, 74, -9176], fov: 26 }, { f: 1, at: [-6810, 9, -9222], look: [-6935, 78, -9176], fov: 34 }, { f: 2, at: [-6780, 34, -9226], look: [-6935, 80, -9178], fov: 24 }, { f: 3, at: [-6760, 9, -9222], look: [-6935, 60, -9190], fov: 40 }, { f: 44, at: [-6760, 9, -9222], look: [-6935, 60, -9190], fov: 40 }] },
+    rig: { on: 'city', keys: [{ f: 0, at: [-6774, 9, -9234], look: [-6799, 16.5, -9192], fov: 22 }, { f: 1, at: [-6774, 14, -9216], look: [-6800, 17, -9191], fov: 34 }, { f: 2, at: [-6764, 4, -9226], look: [-6800, 14, -9194], fov: 34 }, { f: 3, at: [-6790, 6, -9234], look: [-6799, 15, -9192], fov: 32 }, { f: 44, at: [-6790, 6, -9234], look: [-6799, 15, -9192], fov: 32 }] },
     note: 'finding the board' },
   { id: 'ad10-sign', ...AD, ...NIGHT_RAIN, clock: 19.5, frames: 45, seed: 1210, wake: { at: 99 }, size: '1920x1080', tiles: [-7920, -9000],
     at: { city: [-7891, -8752, 3.1416], lane: 1, v: 0 }, drive: { stand: true }, lamps: [[0, 0], [44, 0]],
