@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## 2026-12-23, 9:16 PM PT: v112 is live (both links, `4ae35db02`)
+- In it: one menu page at a time, always; a test ride no longer uses up the loop track's first-time words. Main `1798089371-659e`, V&V `1798089374-e11b`.
+- Passed on this build: boot, store, nav-hud, modes, menu-pages (393x739, 320x568, 844x390), menu-layers (both), menu-map, wardrobe-menu, transitions, vv-title, loop-button, the three-file check (both). power-tips failed once
+  beside two other suites (a tip was still up when it looked for none) and passed alone. phone 51 of 52: the known "no canvas memory left".
+- Not run again: pursuit, venues, the full suite, a real iPhone.
+
 ## 2026-12-23, about 9 PM PT: two menu pages can no longer show at once
 - The owner's iPhone picture (v111): Garage and Driver drawn on top of each other. Cause: every change of page laid a copy of the old page over the new one and faded it out; the copy went away on a timer, which cannot run
   while the phone is busy. The garage's first opening keeps the page busy for about 2.3 s here (it builds the car).
