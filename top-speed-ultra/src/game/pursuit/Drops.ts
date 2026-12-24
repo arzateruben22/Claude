@@ -52,6 +52,7 @@ export class Drops {
   private raw = 0; private held = 0; private heldT = 0;      // the lean as asked; the one that was already there as it let go, and for how long
   private pedal = false; private stale = false;              // the brake is down; it was already as the ring was driven through
   private handed = false;
+  private firmT = 0; private firmWas = 0;                    // s the wheel has been pushed hard over while it drives; the side it already was on as it took over
   private was = { x: 0, y: 0, z: 0, ok: false };
   private light: WheelLight | null = null;
 
@@ -96,6 +97,7 @@ export class Drops {
     const P = this.pilot;
     P.T = T; P.take();
     this.lean = 0; this.handed = false; this.got = ''; this.held = 0; this.stale = this.pedal;
+    this.firmT = 0; this.firmWas = Math.abs(this.raw) >= DROPS.autopilot.takeAt ? Math.sign(this.raw) : 0;
     this.line.begin(this.finds.roadLeft(), !this.finds.open);
     this.on('take', 0);
   }
@@ -104,7 +106,7 @@ export class Drops {
   private ended(why: PilotEnd) {
     this.line.end(); this.gems.hideThread();
     if (this.finds.open) this.ring.steered = 0;
-    this.held = why === 'off' ? 0 : this.raw; this.heldT = 0;
+    this.held = why === 'off' ? 0 : this.raw; this.heldT = why === 'steer' ? DROPS.autopilot.heldFor : 0;
     this.over = true; this.mercy = DROPS.autopilot.free;
     this.on(why, 0);
   }
@@ -114,7 +116,7 @@ export class Drops {
   private over = false;                    // a ride just ended: the ring counts from here (tick)
 
   /** before a physics step. True while it drives: `c` is what it does */
-  wheel(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number) {
+  wheel(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number): boolean {
     const P = this.pilot;
     if (!P.on) {
       P.coasting(dt, c, p, path, T, scale);
@@ -125,6 +127,7 @@ export class Drops {
       } else this.held = 0;
       return false;
     }
+    if (this.firm(dt)) { P.stop('steer'); this.ended('steer'); return this.wheel(dt, c, p, path, T, scale); }
     // (a lean is a wish, not a jerk: it comes and goes over a fifth of a second)
     this.lean += clamp(this.want - this.lean, -dt * 5, dt * 5);
     P.wish.lean = Math.abs(this.lean) < 0.05 ? 0 : this.lean;
@@ -135,6 +138,14 @@ export class Drops {
     if (P.handing > 0 && !this.handed && P.giving < 0) { this.handed = true; this.on('hand', 0); }
     this.line.tick(P, path, p.s, (scout: Planner) => P.scan(scout, p, path, T, scale), SPEC.halfL, SPEC.halfW);
     return true;
+  }
+
+  /** the wheel pushed hard over, long enough: the player wants the car back */
+  private firm(dt: number) {
+    const A = DROPS.autopilot, on = Math.abs(this.raw) >= A.takeAt;
+    if (!on || this.raw * this.firmWas < 0 || this.pilot.t >= A.secs) this.firmWas = 0;
+    this.firmT = on && !this.firmWas ? this.firmT + dt : 0;
+    return this.firmT >= A.takeFor;
   }
 
   /** after it, on Pursuit's clock */

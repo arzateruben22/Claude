@@ -5278,7 +5278,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     else if (e) {
       this.phys.handling = this.settings.handling;
       if (this.pur.on) { this.pur.free = Math.max(this.pur.free, DROPS.autopilot.free); this.pur.under = 0; }
-      if (e === 'brake') this.audio.autopilot(false);
+      if (e === 'brake' || e === 'steer') this.audio.autopilot(false);
     }
     this.copTune();
   }

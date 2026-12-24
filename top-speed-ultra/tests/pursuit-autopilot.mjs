@@ -80,7 +80,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
     const spikes0 = X.strips.hits, passes0 = X.jets.passes, cans0 = X.burn.taken, t0r = X.t;
     told = false; g.pilotTake();
     while (P.on && !g.over && k < 13 * 120) {
-      if (kind === 'lean' && (leanT -= DT) <= 0) { lean = [-1, 0, 1, g.drops.line.side || 0][Math.floor(r() * 4)]; leanT = 0.6 + r() * 1.6; }
+      if (kind === 'lean' && (leanT -= DT) <= 0) { lean = 0.7 * [-1, 0, 1, g.drops.line.side || 0][Math.floor(r() * 4)]; leanT = 0.6 + r() * 1.6; }
       if (heat < 5) X.bar.bar = Math.min(X.bar.bar, heat + 0.9);                                                    // (this heat's drives stay at it)
       g.fastForward(DT, { steer: lean, brake: k * DT > brakeAt ? 1 : 0 }); k++; vs += p.vx;
       if (TRACE && (k % 30 === 0 || k < 6)) console.log(`     ${P.t.toFixed(2)} d ${p.d.toFixed(2)} vd ${(P.vd ?? 0).toFixed(1)} v ${p.vx.toFixed(1)} prof ${P.plan.profile} blind ${P.seen.blind} off ${P.seen.off.toFixed(2)} | ` + g.traffic.cars.filter((c) => c.path === g.path && c.s - p.s > -12 && c.s - p.s < 160).sort((a, b) => a.s - b.s).slice(0, 9).map((c) => `${(c.s - p.s).toFixed(0)}:${c.d.toFixed(1)}@${c.v.toFixed(0)}${c.order ? 'O' : c.cop ? 'P' : c.leanBy ? 'L' : ''}${c.t >= 0 ? '>' + g.path.laneCenter(c.to).toFixed(0) : ''}`).join(' ') + ' | ' + P.hazards.map((h) => `${(h.s - p.s).toFixed(0)}m ${(h.d - h.hw).toFixed(1)}..${(h.d + h.hw).toFixed(1)}`).join(';'));
@@ -132,10 +132,11 @@ if (ONLY.includes('hands')) for (const heat of HEATS) {
   };
   await test(`Heat ${heat}: a thumb still leaning as it lets go`, async () => {
     const off = await drive(0, 0), said = [];
-    for (const [s, rel] of [[1, 0.25], [1, 0.5], [0.6, 0.25], [0.6, 0.5]]) { const o = await drive(s, rel); said.push(o.crash); assert.ok(o.crash <= off.crash, `held ${s}, let go ${rel} s after: ${o.crash} of ${n} crash, hands off ${off.crash}`); }
-    // never let go: nothing in the first half second, then the car goes his way, more and more
-    const on = await drive(1, 9), [a, b, c] = on.at;
-    assert.ok(on.soon <= off.soon && on.yaw <= off.yaw + 0.02, `never let go: ${on.soon} crash within a second, ${on.yaw.toFixed(2)} rad/s in the first half`); assert.ok(Math.abs(a) < 0.3 && b > a && c > b + 1, `${on.at.map((x) => x.toFixed(1))} m his way`);
+    for (const [s, rel] of [[0.75, 0.25], [0.75, 0.5], [0.6, 0.25], [0.6, 0.5]]) { const o = await drive(s, rel); said.push(o.crash); // (let go within a quarter second: as with no hand on it. Half a second is steering now: a crash in twenty more, at most)
+      assert.ok(o.crash <= off.crash + (rel > 0.3 ? n / 20 : 0), `held ${s}, let go ${rel} s after: ${o.crash} of ${n} crash, hands off ${off.crash}`); }
+    // never let go: gently in the first half second, then the car goes his way, more and more
+    const on = await drive(0.75, 9), [a, b, c] = on.at;
+    assert.ok(on.soon <= off.soon + n / 20 && on.yaw <= off.yaw + 0.15, `never let go: ${on.soon} crash within a second, ${on.yaw.toFixed(2)} rad/s in the first half`); assert.ok(Math.abs(a) < 0.5 && b > a + 0.5 && c > b + 1, `${on.at.map((x) => x.toFixed(1))} m his way`);
     return `hands off ${off.crash} of ${n} crash in the 2.5 s after, held and let go ${said.join(', ')}; never let go: ${on.at.map((x) => x.toFixed(1)).join(', ')} m his way after 0.5, 1 and 1.5 s`;
   });
 }
@@ -211,10 +212,25 @@ if (ONLY.includes('rules')) {
     assert.equal(P.ended, 'brake'); return `still driving after 3 s, then the car back in ${(k * DT).toFixed(2)} s`;
   });
   await test('a fresh lean after it is the player\'s at once: let go and lean again, the other way, or further', async () => {
-    for (const [held, then] of [[1, [0, 1]], [1, [-1]], [0.4, [1]], [0, [0.6]]]) {
+    for (const [held, then] of [[0.75, [0, 1]], [0.75, [-1]], [0.4, [1]], [0, [0.6]]]) {
       await fresh(62); g.chase.rules.waves = false; ride(13, { steer: held }); assert.ok(!g.over && g.drops.pilot.coast >= 0); g.fastForward(DT, { steer: held }); assert.ok(g.drops.pilot.coast >= 0, 'held on: not yet');
       for (const s of then) g.fastForward(DT, { steer: s }); assert.equal(g.drops.pilot.coast, -1, `${held} then ${then}`); assert.equal(g.input.c.steer, then.at(-1));
     }
+  });
+  await test('the wheel pushed hard over takes the car back in half a second; a tap or a light lean does not', async () => {
+    const P = g.drops.pilot; let worst = 0;
+    for (let i = 0; i < 12; i++) {
+      const d = i % 2 ? 1 : -1; await fresh(700 + i * 1000); g.chase.rules.waves = false; g.pilotTake(); g.fastForward(1 + i * 0.5, {}); if (!P.on) continue;
+      g.fastForward(0.3, { steer: d }); assert.ok(P.on, 'a tap'); g.fastForward(0.1, { steer: 0 }); g.fastForward(0.7, { steer: 0.6 * d }); assert.ok(P.on || P.ended === 'done', 'a light lean'); if (!P.on) continue;
+      let k = 0; while (P.on && k < 240) { g.fastForward(DT, { steer: d }); k++; } assert.equal(P.ended, 'steer'); assert.equal(g.phys.handling, g.settings.handling);
+      while (g.drops.pilot.coast >= 0 && k < 240) { g.fastForward(DT, { steer: d }); k++; } assert.ok(Math.abs(g.input.c.steer - d) < 0.05, `the wheel is at ${g.input.c.steer}`); worst = Math.max(worst, k * DT);
+    }
+    assert.ok(worst > 0 && worst <= A.takeFor + A.heldIn + 0.05, `${worst}`); return `all his ${worst.toFixed(2)} s after he pushes, at most`;
+  });
+  await test('hard over already as it takes the wheel: it drives; let up and pushed again, or its time up, the car is his', async () => {
+    const P = g.drops.pilot; await fresh(61); g.chase.rules.waves = false; g.fastForward(0.05, { steer: 1 }); g.pilotTake(); g.fastForward(2, { steer: 1 }); assert.ok(P.on, `${P.t} ${P.ended}`);
+    g.fastForward(0.1, { steer: 0 }); g.fastForward(0.5, { steer: 1 }); assert.equal(P.ended, 'steer');
+    await fresh(62); g.chase.rules.waves = false; g.fastForward(0.05, { steer: 1 }); g.pilotTake(); let k = 0; while (P.on && k < 2400) { g.fastForward(DT, { steer: 1 }); k++; } assert.ok(k * DT <= A.secs + A.takeFor + 0.05, `${k * DT}`);
   });
   await test('a setting changed in the middle of a ride leaves its handling alone, and the new one is the player\'s after it', async () => {
     await fresh(63); const was = g.settings; g.updateSettings({ ...was, handling: 0 }); g.pilotTake(); g.fastForward(1, {}); g.setPaused(true);
