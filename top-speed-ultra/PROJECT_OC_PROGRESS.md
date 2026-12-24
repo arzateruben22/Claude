@@ -1,5 +1,23 @@
 # Project OC: progress log
 
+## No shader programs made while driving · 2026-12-23 · `claude/ultra-smooth-2026-12-23` (not live)
+
+From v105. `tests/no-new-programs.mjs <game.html> [--look= --only= --desk]` drives Pursuit by day and night, Free Drive, Cops & Robbers and
+neon Anaheim through their usual events and fails, naming the program, when one is made after the loading. v105 fails it (Ultra Pursuit by
+day 99 programs, 58 of them the sky camera's first frame and 31 the rear view's); this build makes none, on Retro and Ultra, phone and desktop.
+
+- One key for one shader (`vite.config.ts`, oneKey: three's own file is patched in the build and the build stops if three changes).
+  Unlit materials no longer change with the lights; the shadow's depth material no longer depends on the drawing order; on the looks with
+  post the main view's programs can also draw to the screen (`renderer.second`), so the rear view and the sky camera use them. No pass or
+  target added; the rear view is the same picture.
+- What is not there yet is made ahead (`render/Programs.ts`): the shadow's casters, the reflection's sky, a crash cushion, a freeway sign, the
+  bowl, rain. Anaheim's streets, and the other light set when the menu is at night and the drive by day, are made under the menu's cover.
+  A start straight away asks for Anaheim's itself, in the loading.
+- The lamps follow the roads (`Roads.lampsFollow`): hiding the roads took their lights away, and every lit program with them.
+- A district that is gone lets go of its street graph (about 5 MB of heap stayed).
+- Time or weather changed in Settings over a drive still makes programs, while it is paused.
+- Times were taken on a software renderer: they show which frames are long, not how long on a phone. Not tried on a real iPhone.
+
 ## 2026-12-23, 7:47 AM PT: v105 live on both links: neon in the cabin and on the side streets, shop fronts by day
 
 Code bf8a84e05 (main 1798040818-fda2, Vega & Vinnie's direct 1798040820-34e2). Two branches joined, no conflicts:
