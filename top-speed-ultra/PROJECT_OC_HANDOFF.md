@@ -11,6 +11,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
 
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
+**5:33 PM PT, Dec 23: v110 is live** (main 1798075994-aa6b, V&V 1798075995-33df). Next: v111 from `claude/v111-join`; the Home animation (`claude/home-anim-2026-12-23`); three trailers in their own
+chat (`claude/trailers-three-2026-12-23`); neon lots, Luna and the Halo after that. To fix: the Hypercar's step out at V&V on Ultra, picture change 9.3 against 9.
+
 Live: v109 (v108's traffic and people close up, plus the loop track in Pursuit, the Golden Ribbon). `claude/pursuit-one` holds all of it. Next, v110: the OC
 Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's test button that starts the loop track (Pursuit chat).
 **Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the

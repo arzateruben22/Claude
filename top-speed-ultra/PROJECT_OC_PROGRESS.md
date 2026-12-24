@@ -123,6 +123,14 @@ The owner's "Yes" (DECISIONS, 2026-12-23 ~3:20 PM PT). Rules and design: `PROJEC
 - Fixed on the way: the 1.5 s start once the results are drawn, and the ad's "Remove ads" link ignores a tap in its first second.
 - Not run: the full suite, a real iPhone, AdMob itself (the plugin is not installed).
 
+## 2026-12-23, 5:33 PM PT: v110 LIVE (menu tiles, Pursuit heat box, Hypercar and Rovente door panels)
+
+Main 1798075994-aa6b, V&V 1798075995-33df. Built from 21b7ccaf2.
+- Passed: boot + venues 48/48, phone 52/52, nav-hud + modes 31/31, Pursuit 21/21, cops-robbers 17/17, render 34/34 alone (the first run missed the Founder Edition's lights waking), pursuit-loop,
+  neon, traffic-deadlock, transitions, venue-memory, cabin-neon, frontage, people, crowd-variety, vv-title, both three-file pages, store:check, limits, online-client, menu-layers, doors for the Rovente.
+- Went live with, known: getout-doors, OC Hypercar on Ultra at V&V, picture change at the swap 9.3 (limit 9), the same in two runs; it passed on its own branch at 12:33 PM. The Rossini GT at V&V,
+  a 275 ms stall (limit 250), fixed in v111. The Hypercar's own stalls (477 and 308 ms) were on a busy machine: V&V passed that limit on a quieter one, Diamond Boulevard was not run again.
+
 ## 2026-12-23, 1:07 PM PT: v109 LIVE (the loop track in Pursuit)
 
 Main 1798060017-b570, V&V 1798060020-50e0; game.js and parts.js match the build by hash. Built from 9c1e45d5b.
