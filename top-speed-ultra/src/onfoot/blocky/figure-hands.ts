@@ -85,6 +85,8 @@ export interface HandOn {
   /** the arm's own share of its colour at the wrist, and how much light goes through it */
   tone?: number; soft?: number; rough?: number;
 }
+/** a sliver left between two fingers past their middle joints, which a longer or slimmer finger draws out into a thread */
+const strand = (L: Level, i: number) => { let y = 1e3, one = -1, two = false; for (let k = 0; k < 3; k++) { const v = L.idx[i + k], d = Math.floor((L.bi[v * 4] - 1) / 3); y = Math.min(y, L.pos[v * 3 + 1]); if (one >= 0 && d !== one) two = true; one = d; } return two && y > 122; };
 export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
   const b = buildOf(o.id, o.grow), which = o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod, S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
   const place = (p: V3): V3 => A.P(o.wr + p[1] * S, p[2] * S, p[0] * S), turn = (n: V3): V3 => unit([0, 1, 2].map((k) => A.W[k] * n[0] + D[k] * n[1] + A.N[k] * n[2]) as V3), mirrored = dot(cross(A.W, D), A.N) < 0;
@@ -93,7 +95,7 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
   for (const L of which === 0 || which === 4 ? (gl === null ? [level(which), level((which ? 8 : 6) + (like(o.id) === 'chad' ? 1 : 0))] : [level(which)]) : [level(which)]) { const at = new Int32Array(L.n).fill(-1), near = L.n < 500 && L.kind[0] === 1;
   for (let v = 0; v < L.n; v++) {
     const k = L.kind[v]; if (k && (gl !== null || o.lod === 2)) continue;
-    let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = o.rough ?? 0.54;
+    let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = (o.rough ?? 0.54) + (flared ? 0.07 * smooth(0.16, 0.03, lum) : 0);
     // (a palm is paler and warmer than the back of its hand, the more so the darker the skin: by the way each point faces from its own bones, and round
     // the end of each finger to its nail)
     if (palm && !k) { let up = 0; for (let i = 0; i < 4; i++) if (L.bw[v * 4 + i]) { const f = L.bi[v * 4 + i], B = b.bones[f]; up += L.bw[v * 4 + i] * (dot(n, B.u) - (f && f % 3 === 0 ? 0.55 * Math.max(0, dot(n, B.d)) : 0)); } c = mix(c, palm, smooth(-0.05, 0.7, -up) * smooth(-8, 14, p[1])); }
@@ -107,10 +109,10 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
       if (gl !== null) { p = add(p, n, 1.1 / 1000 / S); rough = 0.42; }
     }
     at[v] = M.verts; const q = place(p), m = turn(n); M.pos.push(q[0], q[1], q[2]); M.nrm.push(m[0], m[1], m[2]); M.col.push(c[0], c[1], c[2]);
-    const far = o.lod === 2 || k > (near ? 2 : 0); M.uv.push((gl !== null ? PAINT.glove : PAINT.hand) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
+    const far = o.lod === 2 || k > (near ? 2 : 0); M.uv.push((gl !== null ? PAINT.glove : PAINT.hand + (flared ? 1 : 0)) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
     const J: [number, number][] = []; for (let i = 0; i < 4; i++) if (L.bw[v * 4 + i]) J.push([L.bi[v * 4 + i] === 0 ? o.hand : o.first + L.bi[v * 4 + i] - 1, L.bw[v * 4 + i]]); const up = k ? 0 : smooth(11, -13, p[1]); if (up > 0.01) { for (const e of J) e[1] *= 1 - up; J.push([o.fore, up]); J.sort((e, g) => g[1] - e[1]); if (J.length > 4) J.length = 4; } M.bone.push(J[0][0]); M.joints.push([at[v], J]);
   }
-  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
+  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0 || (flared && strand(L, i))) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
   if (gl !== null) gloveTrim(M, b, o, place, turn, mirrored);
   if (gl === null && o.lod < 2) for (const r of HANDS[o.id].rings) if ((r.hand === 'L') === (A.sd > 0) && !(r.joint && o.lod)) /* (the slim ones high on a finger: under a pixel across a room) */ ring(M, b, r, o, place, turn, mirrored);
   return base;
@@ -265,14 +267,16 @@ uniform sampler2D tHand; float handOn = 0.0, handH = 0.0, handStone = 0.0, handM
   vec2 hu = vec2( fract( vMapUv.x ), vMapUv.y ), hx = dFdx( hu ), hy = dFdy( hu ); float hk = floor( vMapUv.x / 64.0 + 0.001 );
   if ( hk < 7.5 ) {
     vec3 ht = textureGrad( tHand, hu, hx, hy ).rgb; float near = 1.0 - smoothstep( 0.002, 0.007, max( length( hx ), length( hy ) ) ), glove = step( 6.5, hk );
-    float sh = ht.r * 1.275; if ( glove > 0.5 && near > 0.0 && hu.x < 0.5 ) {
+    float sh = ht.r * 1.275, evened = ( 1.0 - glove ) * step( 1.0, mod( vMapUv.x, 64.0 ) );
+    // (everyone but Luna and Chad, PAINT.hand + 1: the hair-line where the thumb's own piece of the sheet meets the palm's shows on their skins: evened out)
+    float rim = 0.0; if ( evened > 0.5 ) { sh = min( sh, 1.015 ); if ( hu.x > 0.5 ) ht.g *= 0.55; } if ( glove > 0.5 && near > 0.0 && hu.x < 0.5 ) {
       // (a glove's own seams: three raised points sewn down its back)
       vec2 hp = vec2( hu.x * 256.0 - 55.0, hu.y * 220.0 - 27.0 ); float gt = clamp( ( hp.y - 14.0 ) / 56.0, 0.0, 1.0 ), gd = min( min( abs( hp.x - mix( 9.0, 15.0, gt ) ), abs( hp.x - mix( -2.0, -5.0, gt ) ) ), abs( hp.x - mix( -12.0, -22.0, gt ) ) ), gi = smoothstep( 8.0, 14.0, hp.y ) * smoothstep( 72.0, 66.0, hp.y ) * near;
       diffuseColor.rgb = diffuseColor.rgb * ( 1.0 + gi * ( 0.9 * smoothstep( 1.0, 0.3, gd ) - 0.5 * smoothstep( 1.0, 0.0, abs( gd - 1.5 ) ) ) ) + gi * 0.035 * smoothstep( 1.0, 0.3, gd ) * step( 0.35, fract( hp.y * 0.45 ) );
     }
     diffuseColor.rgb *= mix( 1.0, sh, ${(0.95 * deep).toFixed(2)} * ( 1.0 - 0.7 * glove ) );
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.04, 0.8, 0.76 ), ht.g * 0.62 * ( 1.0 - glove ) );
-    if ( near > 0.0 ) { float st = 1.0 / 512.0, a = textureGrad( tHand, hu + vec2( st, 0.0 ), hx, hy ).b - ht.b, b = textureGrad( tHand, hu + vec2( 0.0, st ), hx, hy ).b - ht.b; vec2 dh = vec2( a, b ) / st * 0.0011 * near * ${deep.toFixed(2)}; handG = vec2( dot( dh, hx ), dot( dh, hy ) ); }
+    if ( near > 0.0 ) { float st = 1.0 / 512.0, a = textureGrad( tHand, hu + vec2( st, 0.0 ), hx, hy ).b - ht.b, b = textureGrad( tHand, hu + vec2( 0.0, st ), hx, hy ).b - ht.b; vec2 dh = vec2( a, b ) / st * 0.0011 * near * ${deep.toFixed(2)}; if ( evened > 0.5 && hu.x > 0.33 ) rim = smoothstep( 0.525, 0.55, max( ht.b, ht.b + max( a, b ) ) ); handG = vec2( dot( dh, hx ), dot( dh, hy ) ) * ( 1.0 - rim ); }
     handOn = 1.0 - glove; HAND_SKIN
   } else if ( hk < 8.5 ) handStone = 0.25 + 0.75 * vMapUv.y; else handMetal = 1.0;
 } else `;
