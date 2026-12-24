@@ -96,6 +96,7 @@ import type { Job } from '../game/story';
 import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
 import { Notices } from './Notices';
+import { powerTip, powerTipDone, POWER_TIP_MS } from './powerTips';
 import { NoticeQueue, type Prio, type Tone } from './notices';
 import { Messages, unreadCount } from './Messages';
 import { RadialMenu, RadialPick } from './RadialMenu';
@@ -201,7 +202,7 @@ const ULTRA_PP_MAP = [76, 88, 104];
 const ULTRA_PP_MAP_SHORT = [68, 76, 92];
 const SHORT_PP = 760;
 // leaving a drive (the end card, the menu): its alerts and tips go with it; an unlock or a reward it earned stays
-const keepAfterDrive = (n: { prio: Prio }) => n.prio === 'result' || n.prio === 'reward';
+const keepAfterDrive = (n: { prio: Prio; icon?: string }) => !n.icon && (n.prio === 'result' || n.prio === 'reward');   // (not a power-up's first-time words: they are for the drive)
 const HINT_RADIAL = 'tsu.hint.radial';   // the one-time "Hold Pause for the quick menu" toast on a touch screen
 // the new HUD (2026-11-23) on a phone keeps Pause, View (since 2026-11-24) and Auto-drive in the top bar: a one-time hint, the first drive,
 // says where Go to went and what else the hold-Pause quick menu holds (Camera, Go to, Radio, Garage); it is
@@ -465,6 +466,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
+        power: (id) => {
+          const t = powerTip(id, matchMedia('(pointer: coarse)').matches);
+          if (t) notices.push(t.text, 'info', { prio: 'result', ms: POWER_TIP_MS, icon: t.icon, color: t.color, gone: (shown) => powerTipDone(id, shown) });
+          return !!t;
+        },
         over: (r) => { notices.clear(keepAfterDrive); setResult(r); },
         stage: (s) => setScreen(s),
         loading: (on, text, progress) => { if (text) setLoadingText(text); setLoadProgress((was) => (!on ? was : progress !== undefined ? Math.max(0, Math.min(1, progress)) : null)); setBusy(on); },
