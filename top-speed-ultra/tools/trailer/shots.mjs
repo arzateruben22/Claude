@@ -200,7 +200,7 @@ function t2(g, s) {
     g.input.update = (dt) => { g.acc = 1e-9 + me.n * DT - dt; me.drive(g.input.c); };   // exactly n of the game's 1/120 s steps a frame
     // the rig stands in for the game's own camera at the point where the frame places it, so the sky, the rain, the tokens and
     // the passes that follow all see the same one; the rear-view mirror inset is part of the HUD, off with it
-    g.renderRearView = () => {}; const own = g.updateCamera.bind(g); g.updateCamera = (dt) => { own(dt); me.camera(own); };
+    g.renderRearView = () => {}; const own = g.updateCamera.bind(g); g.updateCamera = (dt) => { me.unlook?.(); me.unlook = null; own(dt); me.camera(own); };
   };
   // your car's controls: a lane (and metres off its middle), a speed. The steering law is the game's own autopilot's
   // (a point ahead on the lane, the arc to it, yaw damping); no lane choice and no braking for traffic: the script drives
@@ -257,7 +257,15 @@ function t2(g, s) {
   me.camera = (own) => {
     const f = Math.max(0, me.f), R = K.rig.reduce((a, r) => (f >= r.from ? r : a), K.rig[0]);
     g.car.root.traverse((o) => { if (o.name === 'windscreen-reflection') o.visible = !R.at; });   // (the dash's reflection in the glass is drawn for the driver's own eye: from outside it is a loose pane)
-    if (!R.at) { if (me.f === R.from) own(1); return; }              // the game's own camera (the driver's seat), its field of view settled at the cut
+    if (!R.at) {
+      if (me.f === R.from) own(1);
+      if (R.inset) {                                                 // the driver's eye turns and narrows to a part of its own picture: [middle x, middle y (0 to 1, from the top left), share of the height]
+        const cam = g.camera, F = cam.fov, q = cam.quaternion.clone(), t = Math.tan(F * Math.PI / 360), [cx, cy, k] = R.inset;
+        me.unlook = () => { cam.fov = F; cam.quaternion.copy(q); };  // (put back before the game's own camera runs again)
+        cam.rotateY(-Math.atan((2 * cx - 1) * t * cam.aspect)); cam.rotateX(Math.atan((1 - 2 * cy) * t)); cam.fov = Math.atan(k * t) * 360 / Math.PI; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+      }
+      return;
+    }              // the game's own camera (the driver's seat), its field of view settled at the cut
     const place = (keys, out, tmp) => { const [a, b, k] = glide(keys, f); spot(a[1], a[2], out); if (k > 0) out.lerp(spot(b[1], b[2], tmp), k); return out; };
     place(R.at, A, B); place(R.look, C, D);
     g.camera.position.copy(A); g.camera.quaternion.setFromRotationMatrix(M.lookAt(A, C, up));
@@ -369,7 +377,7 @@ export const T2_SHOTS = [
         { from: 55, units: [{ back: 22, lane: 1 }, { back: 27, lane: 3 }, { back: 34, lane: 2 }], cars: [{ ahead: 62, lane: 2, mph: 84 }, { ahead: 98, lane: 2, mph: 82 }, { ahead: 104, lane: 3, mph: 82 }, { ahead: 136, lane: 2, mph: 84 }] }],
       rig: [T2_COUNT(26),
         { from: 26, at: [[26, 'car', [-7.8, 1.5, 2.3]], [41, 'car', [-6.8, 1.2, 2.0]]], look: [[26, 'car', [9, -0.3, 1.5]]], fov: [[26, 62]] },
-        { from: 41, at: [[41, 'k', [4.2, 0.9, 0.55]], [55, 'k', [4.0, 0.8, 0.6]]], look: [[41, 'car', [0, 0, 0.7]]], fov: [[41, 56], [55, 64]] }, { from: 55 },
+        { from: 41, at: [[41, 'k', [4.2, 0.9, 0.55]], [55, 'k', [4.0, 0.8, 0.6]]], look: [[41, 'car', [0, 0, 0.7]]], fov: [[41, 56], [55, 64]] }, { from: 55, inset: [0.72, 0.25, 0.6] },
         { from: 70, at: [[70, 'car', [-8.0, 0, 3.4], 'ease'], [90, 'car', [-9.4, 0, 5.8], 'ease'], [113, 'car', [-8.6, 0, 4.8]]], look: [[70, 'car', [9.5, 0, 0.2]]], fov: [[70, 64]] }] },
     note: 'three units; the spike strip, the pickup, the power, the road opening' },
   // t2-h4, 85 frames: HEAT 4, four behind and an armoured truck in front, and THE SEARCHLIGHT. The 57 at night in the rain, the

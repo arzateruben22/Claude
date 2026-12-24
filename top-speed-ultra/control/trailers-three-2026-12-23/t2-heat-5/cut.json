@@ -632,10 +632,10 @@
    "beat": 30,
    "shot": "t2-h4",
    "src": [
-    26,
+    27,
     40
    ],
-   "hold": 0,
+   "hold": 1,
    "transition": "cut",
    "fx": [
     "pulse"
