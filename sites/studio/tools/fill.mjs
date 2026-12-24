@@ -33,7 +33,7 @@ for (const style of links.styles) {
 if (STUDIO.email && !STUDIO.email.includes("@")) problems.push(`email in work.js is not an address: ${STUDIO.email}`);
 
 const wanted = new Set(["both.json", "both-site-390.webp", "both-owner-390.webp", "both-owner-834.webp"]);
-for (const style of links.styles) for (const size of ["390", "768", "1440", "strip", "slice"]) wanted.add(`${style.id}-${size}.webp`);
+for (const style of links.styles) for (const size of ["390", "768", "1440", "slice"]) wanted.add(`${style.id}-${size}.webp`);
 if (withPictures) for (const file of wanted) if (!has("shots/" + file)) problems.push(`no picture: shots/${file} (run tools/shoot.mjs)`);
 for (const file of fs.readdirSync(path.join(out, "shots"))) {
   if (!wanted.has(file) && !/^behind-\d+-(390|834)\.webp$/.test(file)) fs.rmSync(path.join(out, "shots", file));

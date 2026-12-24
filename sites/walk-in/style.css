@@ -178,6 +178,7 @@ a{color:inherit}
 .where{grid-column:2;margin-top:0}
 .foot{grid-template-columns:minmax(0,1fr) auto;align-items:start}
 }
+@media(min-aspect-ratio:1/1){.say--sit{font-size:4.2vw}}
 @media(min-width:75rem){
 .wall{max-width:none;padding:0}
 .wall .name{line-height:.78}

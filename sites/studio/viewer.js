@@ -344,7 +344,7 @@
     place();
     words();
     paintTry();
-    aloud.textContent = to.style.style + ", " + STUDIO.pageWords[kind].toLowerCase();
+    aloud.textContent = to.style.short + ", " + STUDIO.pageWords[kind].toLowerCase();
     const next = new Image();
     next.src = "shots/" + neighbor(1).id + (wide.matches ? "-390" : innerWidth >= 600 ? "-768" : "-390") + ".webp";
   }
@@ -365,7 +365,7 @@
       const style = neighbor(k), side = press("beside", null, () => step(k)), picture = make("img");
       side.style.setProperty("--k", k);
       side.style.setProperty("--ground", style.ground);
-      side.setAttribute("aria-label", style.style + ": " + style.asks);
+      side.setAttribute("aria-label", style.short + ": " + style.asks);
       side.tabIndex = -1;                               // the arrows of the bar do the same
       picture.alt = "";
       picture.src = "shots/" + style.id + "-390.webp";
@@ -376,8 +376,8 @@
 
   function words() {
     const style = cur.style, five = links.of(style.trade).filter((s) => s.pages.length), paired = isPaired();
-    document.title = style.style + ", " + STUDIO.pageWords[paired ? "site" : cur.kind].toLowerCase();
-    $("b", nameButton).textContent = style.style;
+    document.title = style.short + ", " + STUDIO.pageWords[paired ? "site" : cur.kind].toLowerCase();
+    $("b", nameButton).textContent = style.short;
     line.textContent = !wide.matches ? "Send or switch" : isTrying && paired ? TRY_CARD : paired && isShared ? style.both || "Take a time on the left. It lands on the right" : lineFor(style, cur.kind);
     $(".x", bar).href = "index.html#" + style.id;
     bar.style.setProperty("--at", five.indexOf(style));
@@ -511,7 +511,7 @@
     if (open_ === "all") return drawAll();
     const style = cur.style;
     if (open_ === "send") return drawSend(style);
-    put(sheet, heading(style.style), make("p", "who-for", WHO[style.status](style)), put(make("div", "words"), ...pageWords()));
+    put(sheet, heading(style.short), make("p", "who-for", WHO[style.status](style)), put(make("div", "words"), ...pageWords()));
     const built = make("ul", "built");
     style.built.forEach((text) => built.append(make("li", "", text)));
     const start = make("a", "go is-second", "Start with it"), own = make("a", "word", "Open it on its own");
@@ -550,18 +550,19 @@
       const a = linkTo("ask-row", style), piece = make("i");
       piece.style.setProperty("--ground", style.ground);
       const picture = make("img");
-      picture.alt = ""; picture.loading = "lazy"; picture.width = 390; picture.height = 96;
+      picture.alt = ""; picture.loading = "lazy"; picture.width = 390; picture.height = 844;
       picture.onerror = () => picture.remove();
-      picture.src = "shots/" + style.id + "-strip.webp";
+      picture.src = "shots/" + style.id + "-390.webp";                     // the phone picture, moved up to the piece worth showing
+      picture.style.setProperty("--strip", style.strip);
       piece.append(picture);
-      return put(a, put(make("span"), make("b", "", style.asks), make("span", "note", style.style)), piece);
+      return put(a, put(make("span"), make("b", "", style.asks), make("span", "note", style.short)), piece);
     })]);
   }
 
   function drawAll() {
     const ask = "What do people ask you all day?";
     put(sheet, heading(isUnknown ? "That site isn’t here." : ask), isUnknown ? make("p", "who-for", ask) : null);
-    $("b", nameButton).textContent = cur ? cur.style.style : STUDIO.name;
+    $("b", nameButton).textContent = cur ? cur.style.short : STUDIO.name;
     line.textContent = "";
     if (!wide.matches) { put(sheet, ...everyRow()); return; }
     const all = make("div", "all");
@@ -569,13 +570,13 @@
       const five = make("div", "five");
       links.of(trade.id).forEach((style) => {
         const a = linkTo("slice", style), piece = make("i"), picture = make("img");
-        a.setAttribute("aria-label", style.style + ": " + style.asks);
+        a.setAttribute("aria-label", style.short + ": " + style.asks);
         piece.style.setProperty("--ground", style.ground);
         picture.alt = "";
         picture.onerror = () => picture.remove();
         picture.src = "shots/" + style.id + "-slice.webp";
         piece.append(picture);
-        put(a, piece, make("span", "", style.style));
+        put(a, piece, make("span", "", style.short));
         ["pointermove", "focus"].forEach((name) => a.addEventListener(name, () => { if (picked !== style) paintPicked(style); }));
         five.append(a);
       });
@@ -612,18 +613,19 @@
   }
 
   function drawSend(style) {
-    const cut = put(make("div", "cut-of"), Object.assign(make("img"), { alt: "", src: "shots/" + style.id + "-strip.webp" }));
+    const cut = put(make("div", "cut-of"), Object.assign(make("img"), { alt: "", src: "shots/" + style.id + "-390.webp" }));
+    cut.style.setProperty("--strip", style.strip);
     cut.style.setProperty("--ground", style.ground);
     const start = make("a", "word", "Start my shop with this one");
     start.href = "index.html#start-" + style.id;
-    put(sheet, cut, heading("Send " + style.style));
+    put(sheet, cut, heading("Send " + style.short));
     if (isInside || isHere) {
       put(sheet, make("p", "who-for", isInside ? "This is a private preview. The code and the link work once the page has its own address." : "This copy only opens on this device."), put(make("p", "own"), start));
       return;
     }
     const code = make("div", "code"), point = make("p", "who-for", "Point the other phone’s camera here."), acts = make("div", "stack"), text = linkNow();
     put(sheet, point, code);
-    const paint = () => { try { code.append(window.CoreQR.svg(text, { title: "Code for " + style.style })); } catch (err) { code.remove(); point.remove(); } };
+    const paint = () => { try { code.append(window.CoreQR.svg(text, { title: "Code for " + style.short })); } catch (err) { code.remove(); point.remove(); } };
     if (window.CoreQR) paint();
     else {
       const script = make("script");
@@ -636,7 +638,7 @@
     sms.href = "sms:?&body=" + encodeURIComponent("Have a look at this one: " + text);
     const copy = press("go is-second", "Copy the link", () => copyLink(() => { copy.textContent = aloud.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy the link"; }, 3000); }, () => byHand(text)));
     put(acts, sms, copy);
-    if (navigator.share) acts.append(press("go is-second", "Share", () => { navigator.share({ title: style.style, url: text }).catch(() => {}); }));
+    if (navigator.share) acts.append(press("go is-second", "Share", () => { navigator.share({ title: style.short, url: text }).catch(() => {}); }));
     put(sheet, acts, put(make("p", "own"), start));
   }
   /* The browser refused to copy: the link as text, marked and ready. */

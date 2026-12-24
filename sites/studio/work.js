@@ -39,13 +39,13 @@ window.STUDIO = {
      Order here is the order on the shelf.
      strip and slice: where the small pictures of the viewer's lists are cut out of the 390 and the 1024 wide one, in pixels from the top and
      from the left. mid and band are not used any more.
-     Pictures: shots/<id>-390.webp, -768, -1440, -strip and -slice, all taken by tools/shoot.mjs.
+     Pictures: shots/<id>-390.webp, -768, -1440 and -slice, all taken by tools/shoot.mjs.
      Linen's were made by hand: there is no copy of it here to photograph. */
   styles: [
     { id: "walk-in", style: "Walk In", trade: "barbers", client: "Basalt", short: "Basalt", status: "sample",
       note: "Walk In, sample shop", asks: "Is there a chair open?", at: "11:20",
       leads: "Scroll and you walk in off the street, past the chairs, up to the one that is free.",
-      try: "Scroll to walk in",
+      try: "", // the first screen says it, and the hint would lie over the bar with the open chair
       built: ["Ends at the next open chair", "Books on a receipt that adds itself up", "Hot towel, lineup or wash on top", "$15 down, taken off the price"],
       palette: ["#0F0D0B", "#ECE7DC", "#8A8378", "#B5261C"], type: ["Archivo"],
       light: "#ECE7DC", ground: "#2B2723", strip: 330, mid: 380, slice: 420, band: 200,

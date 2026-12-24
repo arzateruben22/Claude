@@ -7,7 +7,7 @@
      bash sites/studio/build.sh
 
    It stops with a list when a site throws an error or a picture came out as one flat color. Look at every strip
-   and slice afterwards: where they are cut is strip, mid, slice and band in work.js. */
+   and slice afterwards: strip in work.js says where the phone picture is cut, slice where the 1024 wide one is. */
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -113,11 +113,10 @@ for (const [width, height, scale] of SIZES) {
       await settle(page);
       const png = await page.screenshot();
       const cuts = [[0, 0]];
-      if (width === 390) cuts.push([0, Math.max(0, site.strip - 12) * scale, 390 * scale, 96 * scale]);
       if (width === 1024) cuts.push([site.slice * scale, 0, 120 * scale, 720 * scale]);
       const [whole, part] = await crop(png, cuts);
       if (width !== 1024) save(`${site.id}-${width}`, whole); // of the 1024 wide one only the slice is used
-      if (part) save(`${site.id}-${width === 390 ? "strip" : "slice"}`, part);
+      if (part) save(`${site.id}-slice`, part);
       console.log(`${site.id} ${width}`);
     } catch (err) {
       problems.push(`${site.id} at ${width}: ${err.message.split("\n")[0]}`);
