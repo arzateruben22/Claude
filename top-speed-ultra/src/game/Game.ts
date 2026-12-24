@@ -378,11 +378,15 @@ export type Stage = 'menu' | 'playing' | 'paused' | 'over' | 'foot';
  *  note the player has not answered yet. */
 export type Graphics3D = 'ok' | 'lost' | 'stuck' | 'back';
 const GFX_WAIT_MS = 6000;
+/** the power-ups Pursuit puts on the road: the three you hold and use, and the ones that go off as you take them */
+export type PowerId = AbilityId | 'nitro' | 'pilot' | 'loop';
 export interface GameEvents {
   hud: (h: Hud) => void;
   // a pop-up notice (src/ui/notices.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
   // reward > tip), and when left out follows the kind (bad is critical, good a reward, info a tip)
   toast: (text: string, kind?: 'good' | 'bad' | 'info', prio?: 'critical' | 'result' | 'reward' | 'tip') => void;
+  /** a power-up was just taken; true when the screen says what it does (its first time, src/ui/powerTips.ts) */
+  power?: (id: PowerId) => boolean;
   over: (r: Result) => void;
   /** where the player is: the one source of truth for the interface (Game.stage). The App shows this, never its own guess */
   stage: (s: Stage) => void;
@@ -5266,7 +5270,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.score += dt * X.rate;                                   // (8 a second for each heat; at Heat 5 worth more while a unit is close behind)
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already
     const took = this.pickups.tick(dt, view, this.traffic, this.net, this.held !== null);
-    if (took) { this.held = took; this.audio.pickup(); this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
+    if (took) { this.held = took; this.audio.pickup(); if (!this.ev.power?.(took)) this.ev.toast(`${ABILITIES[took].name}: tap the round key or F to use it`, 'good'); }
     this.drops.quiet = !!this.loop?.calm;
     this.drops.tick(dt, p, view, this.traffic, this.net, this.pickups, P.heat);
     if (this.loop?.tick(dt, view, this.loopWorld())) this.loop.take(p, this.loopWorld());
@@ -5280,7 +5284,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (e === 'take') {
       this.phys.handling = DROPS.autopilot.handling;
       if (!REDUCED_MOTION) this.fovKickT = 0;
-      this.audio.autopilot(true); this.chase.radio.say('pilot', this.chase.t);
+      this.audio.autopilot(true); this.chase.radio.say('pilot', this.chase.t); this.ev.power?.('pilot');
     } else if (e === 'gem' || e === 'silver') { this.audio.gem(n, e === 'gem'); return; }
     else if (e === 'hand') { this.audio.autopilot(false); return; }
     else if (e) {
@@ -5339,7 +5343,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     else if (e === 'take') {
       this.drops.off(); this.pilot.coast = -1; X.burn.left = 0; X.tyres.reset(); this.endAbility();
       if (REDUCED_MOTION && this.cam !== 'chase') { this.glide(); this.chaseFwd.set(Math.sin(this.phys.psi), 0, Math.cos(this.phys.psi)); this.chasePos.copy(this.camera.position); }
-      this.combo = 1; this.comboT = 0; S?.lift(); if (!REDUCED_MOTION) this.fovKickT = 0;
+      this.combo = 1; this.comboT = 0; S?.lift(); this.ev.power?.('loop'); if (!REDUCED_MOTION) this.fovKickT = 0;
     } else if (e === 'pad') S?.push();
     else if (e === 'fly') S?.fly(LOOP.ride.slow);
     else if (e === 'land') {
@@ -5372,7 +5376,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.audio.thump(12); this.audio.chaseSound('burst'); this.scrape = 1;
     } else if (e === 'nitro' || e === 'chain') {
       if (!REDUCED_MOTION) this.fovKickT = 0;
-      this.audio.pickup(); this.audio.chaseSound('fire', this.chase.burn.link);
+      this.audio.pickup(); this.audio.chaseSound('fire', this.chase.burn.link); this.ev.power?.('nitro');
     } else if (e === 'gold') this.audio.pickup();
     else if (e === 'boom') {
       this.audio.chaseSound('boom');
