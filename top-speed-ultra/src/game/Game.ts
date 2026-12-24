@@ -1661,7 +1661,7 @@ export class Game {
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
-    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); }
+    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
     this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
@@ -3500,7 +3500,7 @@ export class Game {
     this.camera.far = far; this.camera.updateProjectionMatrix();
     this.env.setFilm(q.post && !(retroOn(this.settings) && !this.benchQ));   // (the Ultra leap: High's and Ultra's own sky and light)
     this.env.setQuality(q.shadows, far);
-    if (this.traffic) this.traffic.drawReach = far;
+    if (this.traffic) { this.traffic.drawReach = far; this.traffic.setHero(q.post && !(retroOn(this.settings) && !this.benchQ)); }
     if (rebuild && this.net) {
       this.configureCar();                 // the car's own quality tier may have changed
       this.buildWorld();
@@ -4638,6 +4638,8 @@ export class Game {
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
     this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror, inside);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
+    if (this.grade) { const g = this.grade, v = this.view3(), inside = v === 'cockpit' || v === 'free' || v === 'hood'; g.sharp.value = this.govScale < 0.95 ? 1.25 : 0.8; g.lift.value = 1 - this.env.daylight;
+      g.rush.value = REDUCED_MOTION || this.paused || this.attract || this.intro || this.photo || this.venueState || this.city ? 0 : clamp((this.phys.vx - 38) / 45, 0, 1); g.rushFrom.value = inside ? 0.6 : 0.3; }
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
     this.stageFrame(dt);                                // the garage's reveal stage and the showroom's stills, under this frame's own render

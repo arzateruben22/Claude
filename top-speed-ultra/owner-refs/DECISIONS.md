@@ -2410,3 +2410,6 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 
 - “Make this ultra hd and the background people Roblox people too”
 - The screenshot shows the driver at the entrance, with the progress bar at 60% during “Lighting the patio…”. Keep all guests, staff and televised players in our original block-avatar style.
+
+## Pursuit on Ultra, the look (2026-12-23, about 9:10 PM PT)
+- On the rain at night clip (`control/gfx/pursuit-ultra-hd-2026-12-23/pursuit-rain-night.mp4`): "Bro the video looks fucken goated!!" The look is right: keep it as it is.

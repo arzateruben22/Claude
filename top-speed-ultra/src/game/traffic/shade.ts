@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { patch } from '../../preview/car-kit';
 
-const BOUNCE = `#include <lights_fragment_maps>
+export const BOUNCE = `#include <lights_fragment_maps>
 #if defined( STANDARD ) && defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV ) && defined( RE_IndirectSpecular )
   {
     vec3 upV = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );

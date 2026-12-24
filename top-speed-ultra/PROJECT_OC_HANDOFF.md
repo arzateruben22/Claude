@@ -9,6 +9,12 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Pursuit on Ultra, "mega HD" · December 23, 2026, 9:00 PM PT
+
+Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT live, `claude/pursuit-one` (3b48131) merged in. Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`; pictures:
+`control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
+`rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
+
 ## Where things stand · December 23, 2026, 1:12 PM PT
 
 **v112 is live since 9:16 PM PT Dec 23** (`4ae35db02`; main `1798089371-659e`, V&V `1798089374-e11b`; what passed and failed: PROGRESS, v111 and v112). Hands for every character come first now (`claude/everyone-hands-2026-12-23`, on Luna's branch), the Halo after; then the owner gets the trailer prompt again (`owner-refs/briefs/chatgpt-trailers-2026-12-23.md`). All three trailers are done. Next to join, each in its own chat: the Ultra stutter fix (`claude/ultra-smooth-2026-12-23`,
