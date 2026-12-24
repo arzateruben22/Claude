@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-23, ~5:40 PM PT: the top of Home plays (branch `claude/home-anim-2026-12-23`, NOT live)
+Owner: "Also make the animation play at the top of the Home Screen". Behind the car is now a four second loop of Lincoln Avenue driven down in the game (40 mph,
+wet, neon, High graphics, not the paid Ultra), 60 pictures at 15 a second with a camera's blur, the end melted into the start where the lane lines meet: an animated WebP,
+540 x 485, 871 KB (`src/ui/menu/art/street-loop.webp`), so no autoplay rule stops it. The still is new too: the same street as it looks today, the loop's own first
+frame, so nothing jumps when the loop takes over once decoded. The car stays the same crisp picture; its body rides a pixel or so on its springs over tyres that stay put, wanders in its lane,
+and its tail lights glow. On short phones the street stands lower so the signs show. Reduced motion: the still. Home left, scrolled away or the page hidden: the loop is taken out.
+Remake: `node tools/menu-street.mjs loop`, then `python3 tools/menu-street.py loop` (their headers).
+- The one-file game: 18,300,855 to 19,533,610 bytes (+1.18 MB).
+- Pass: typecheck, build, `tests/home-street.mjs` (new) 22/22, `menu-map` 19/19, `menu-layers` at 390x844 and 844x390. No older test needed a change.
+- Not run: the regression suite, a real iPhone, the V&V link's own way into Home, frame times (this machine draws without a graphics chip).
+- Proof: `control/ui/home-street-2026-12-23/` (the film is stepped picture by picture from the built page, then played at 15 a second).
+
 ## 2026-12-23, ~4:40 PM PT: Pursuit steering at very high speed; no chatter notices at the venues (for v111)
 Owner: "Also the steering sometimes gets hard to sway when on pursuit mode super fast". Cause: from 100 mph up a full thumb gives every car about the same
 sideways pull, while a bend asks for speed squared. In a 700 to 1,200 m bend at 160 to 190 mph a thumb at 60 % never moved the car a lane toward the inside
