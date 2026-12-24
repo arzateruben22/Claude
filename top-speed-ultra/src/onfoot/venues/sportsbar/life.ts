@@ -254,8 +254,8 @@ export class BarLife {
       npcBody: (id) => this.crowd?.social.bodyOf(id) ?? null,
       youHead: (out) => { const p = ctx.person(); if (p && ctx.avatarDrawn() > 0) p.eyes(out); else out.set(ctx.player.x, ctx.player.y + 1.55, ctx.player.z); },
       walled: (x, z) => ctx.view() !== 'overhead' && !!this.crowd && this.crowd.indoorXZ(x, z) !== this.crowd.indoorXZ(ctx.player.x, ctx.player.z),
-      topBottom: (x) => ctx.barHud.topAt(x), footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footTop || innerHeight, this.chat.top) : ctx.barHud.footTop),
-      lowTop: () => { const ch = document.getElementById('chips'); if (ch && ch.classList.contains('on')) { const r = ch.getBoundingClientRect(); if (r.height > 0) return r.top; } return 0; },
+      topBottom: (x) => ctx.barHud.topAt(x), footTop: () => (this.chat?.open ? Math.min(ctx.barHud.footAt || innerHeight, this.chat.top) : ctx.barHud.footAt), notice: () => !!ctx.hud.notice,
+      lowTop: () => { const ch = document.getElementById('chips'); if (ch && ch.classList.contains('on')) { const r = (document.getElementById('talkPanel') ?? ch).getBoundingClientRect(); if (r.height > 0) return r.top; } return 0; },
     });
     // (owner, 2026-12-08) the guard's ID card and the free-text box
     this.idCard = new IdCard();

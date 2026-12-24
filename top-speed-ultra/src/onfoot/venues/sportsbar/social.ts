@@ -1059,9 +1059,9 @@ export class Social {
    *  foot; the nearest `max`, handed to the HUD nearest first (bubble 0 carries the hint). Fixed scratch arrays: no
    *  allocation a frame. Returns how many */
   private thId = new Int32Array(16); private thD = new Float32Array(16); private thX = new Float32Array(16); private thY = new Float32Array(16);
-  talkHeads(max: number, R: number, bh: { topBottom: number; footTop: number; talkAt: (k: number, id: number, name: string, x: number, y: number) => void }): number {
+  talkHeads(max: number, R: number, bh: { topBottom: number; footTop: number; notice: { left: number; right: number; top: number; bottom: number } | null; talkAt: (k: number, id: number, name: string, x: number, y: number) => void }): number {
     const c = this.c, p = c.player, cam = c.camera, W = c.canvas.clientWidth, H = c.canvas.clientHeight;
-    const y0 = bh.topBottom + 50, y1 = (bh.footTop || H) - 6, inside = this.crowd.indoorXZ(p.x, p.z);
+    const y0 = bh.topBottom + 50, y1 = (bh.footTop || H) - 6, inside = this.crowd.indoorXZ(p.x, p.z), nt = bh.notice;
     max = Math.min(max, 16);
     // (2026-12-21, Chad's "Fan Club") none while the fans are over: their lines are the bubbles then
     if (this.life.fanBusy()) return 0;
@@ -1084,6 +1084,8 @@ export class Social {
       // someone close enough that the point over their head is above the top row (or off the screen): the bubble sits
       // just under the row, over them, while their face (0.1 m under the head point) is still below it
       if (sy < y0) { const f = this._v.set(hd.x, hd.y - 0.1, hd.z).project(cam); if ((-f.y * 0.5 + 0.5) * H < y0 + 24) continue; sy = y0; }
+      // (2026-12-23) never on a toast (the icon is about 32 px across and 31 tall, its tip at the head)
+      if (nt && sx + 18 > nt.left && sx - 18 < nt.right && sy > nt.top && sy - 34 < nt.bottom) continue;
       // (2026-12-22) never on the face of someone nearer who is speaking
       if (this.life.speech?.onSpeaker(sx, sy, Math.hypot(hd.x - cam.position.x, hd.z - cam.position.z))) continue;
       // insert, nearest first

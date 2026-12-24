@@ -201,6 +201,16 @@ export class Hud {
     // (a question's line stays up in the talk panel until it's answered or let go)
     if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0 && !this.repliesShown) this.capEl.classList.remove('on'); }
   }
+  /** where the toast on the screen now stands, or null: the speech bubbles and the chat icons keep off it (the owner, 2026-12-23, "There's
+   *  also two conflicting messages - fix that": a guest's line lay over "Guests are playing pool"). Measured once a line, never per
+   *  frame. `foot`: a game's bar is up and the toast sits at the foot, over it */
+  get notice(): { left: number; right: number; top: number; bottom: number; foot: boolean } | null {
+    if (!this.toastEl.classList.contains('on')) { this.noticeOf = ''; return null; }
+    const foot = this.root.classList.contains('gaming'), key = `${foot}|${innerWidth}x${innerHeight}|${this.lastToast}`;
+    if (key !== this.noticeOf) { this.noticeOf = key; const b = this.toastEl.getBoundingClientRect(); this.noticeAt = { left: b.left, right: b.right, top: b.top, bottom: b.bottom, foot }; }
+    return this.noticeAt;
+  }
+  private noticeOf = ''; private noticeAt = { left: 0, right: 0, top: 0, bottom: 0, foot: false };
   get toastText() { return this.toastEl.classList.contains('on') ? this.toastEl.textContent ?? '' : ''; }
 }
 

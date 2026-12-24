@@ -1,5 +1,12 @@
 # Project OC: progress log
 
+## 2026-12-23, ~4:30 PM PT: one message at a time at the venues (for v111)
+Owner: "There's also two conflicting messages - fix that". A notice ("Guests are playing pool ...") and a guest's speech bubble were placed
+without knowing of each other. Now a notice counts as part of the top row: bubbles, Chad's fans' bubbles (both venues) and chat icons keep off it, a
+line with no room left waits until the notice has gone, and no line is pushed down onto the reply panel. New check `tests/vv-messages.mjs`
+(1st and 3rd person, 393x731, Retro Low): all passed, typecheck clean. Picture `control/ui/vv-messages-2026-12-23/before-after.jpg`. Not run yet: `tests/chat-glass.mjs`,
+`tests/chad-fans.mjs` and the release queue (they run with v111).
+
 ## 2026-12-23, 3:50 PM PT: the start list and Go to, organized (branch claude/race-start-2026-12-23, NOT live)
 
 The owner, of the Race page's start list: "Maker this more organized as well too". Pictures: `control/ui/race-start-2026-12-23/` (`sheet.jpg`: before and now).
