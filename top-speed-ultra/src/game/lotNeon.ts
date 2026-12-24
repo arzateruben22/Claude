@@ -11,7 +11,8 @@
 // RawShaderMaterial (its program doesn't depend on a scene's lights, fog or tone map).
 import * as THREE from 'three';
 import { TRAFFIC_SPECS } from '../preview/traffic';
-import { BAR_POLES, BAR_ROWS, COURT_CARS, barGame, barX } from './anaheim/VenueLots';
+import { BAR_POLES, BAR_ROWS, COURT_CARS, MEDIAN_POLES, barGame, barX } from './anaheim/VenueLots';
+import { ORIGIN, PARKING, PLAN } from '../onfoot/lot57/coords';
 import type { District } from './anaheim/District';
 
 type V3 = [number, number, number];
@@ -111,7 +112,61 @@ function stoppage(cars: boolean): LotPlan {
   return { at: [-6620, 0, -9385], tubes, lights, sheets };
 }
 
-const PLANS: Record<LotSite, (cars: boolean) => LotPlan> = { stoppage, lot57: () => ({ at: [-5100, 0, -8330], tubes: [], lights: [], sheets: [] }) };
+// Diamond Boulevard: the lot south of the yard, in the site plan's own metres (onfoot/lot57/coords.ts). Nothing stands
+// over the gate: The Schefller's sign is read through it.
+function lot57(cars: boolean): LotPlan {
+  const tubes: Tube[] = [], lights: Light[] = [], sheets: Sheet[] = [];
+  const at = (x: number, y: number, z: number): V3 => [ORIGIN.x + x, y, ORIGIN.z + z];
+  const run = (c: number, r: number, glow: number, ...p: V3[]) => { for (let i = 1; i < p.length; i++) tubes.push({ a: p[i - 1], b: p[i], c, r, glow }); };
+  const south: [number, number] = [0, 1], { shed, southFence: F, lot: L } = PLAN, { rows, median, westEdge, eastEdge, crossX, x0, n, gap } = PARKING, [g0, g1] = F.gate;
+  // the cedar fence: one line along its cap, either side of the gate
+  const fz = F.z + 0.14, fy = 1.99;
+  run(CYAN, 0.045, 0.5, at(F.x0 + 0.1, fy, fz), at(g0 - 0.25, fy, fz)); run(CYAN, 0.045, 0.5, at(g1 + 0.25, fy, fz), at(F.x1 - 0.1, fy, fz));
+  lights.push({ a: at(F.x0, fy, fz), b: at(F.x1, fy, fz), c: CYAN, i: 4.6, n: south });
+  // the gate and its sign in amber, and the walk to it from the lot between two moving lines
+  // (the posts stop at the fence's height and nothing joins them to the sign: you read The Schefller's between)
+  for (const x of [g0 - 0.1, g1 + 0.1]) run(AMBER, 0.05, 0.6, at(x, 0.2, fz), at(x, 1.95, fz));
+  run(AMBER, 0.03, 0.35, at(-6.33, 2.6, fz), at(-6.33, 3.31, fz), at(-3.67, 3.31, fz), at(-3.67, 2.6, fz), at(-6.33, 2.6, fz));
+  lights.push({ a: at(g0, 2.7, fz), b: at(g1, 2.7, fz), c: AMBER, i: 6, n: south });
+  for (const s of [-1, 1]) {
+    tubes.push({ a: at(crossX + s * 1.42, 0.035, rows[0].z1 + 0.1), b: at(crossX + s * 1.42, 0.035, L.z0 + 0.04), c: AMBER, r: 0.05, glow: 0.55, flat: true, flow: 1, k: 0.9 });
+    tubes.push({ a: at(crossX + s * 1.42, 0.16, L.z0 - 0.04), b: at((g0 + g1) / 2 + s * 2.4, 0.16, F.z + 0.4), c: AMBER, r: 0.05, glow: 0.55, flat: true, flow: 1, k: 0.9 });
+  }
+  lights.push({ a: at(crossX, 0.4, rows[0].z1), b: at((g0 + g1) / 2, 0.4, F.z + 0.5), c: AMBER, i: 1 });
+  // the hall: its eave, the terrace roof below it, and a cut diamond in tubes on the wall between
+  const w = shed.z1 + 0.42;
+  run(MAGENTA, 0.06, 1, at(shed.x0, 7.02, w), at(shed.x1 + 0.35, 7.02, w), at(shed.x1 + 0.35, 7.02, shed.z0));
+  lights.push({ a: at(shed.x0, 7, w), b: at(shed.x1, 7, w), c: MAGENTA, i: 9.5, n: south });
+  run(AMBER, 0.045, 0.7, at(-39.2, 3.5, 17.2), at(-25, 3.5, 17.2)); lights.push({ a: at(-39.2, 3.5, 17.2), b: at(-25, 3.5, 17.2), c: AMBER, i: 3.4, n: south });
+  { const [cx, cy, k] = [-34, 5.62, 0.92], p = (x: number, y: number) => at(cx + x * k, cy + y * k, w + 0.05), gem = [[-1.9, 0.35], [-1.15, 1], [1.15, 1], [1.9, 0.35], [0, -1.15], [-1.9, 0.35], [1.9, 0.35]];
+    run(CYAN, 0.045, 0.6, ...gem.map(([x, y]) => p(x, y))); run(CYAN, 0.03, 0.4, p(-1.15, 1), p(-0.72, 0.35), p(0, -1.15), p(0.72, 0.35), p(1.15, 1)); }
+  // the kerb of the raised walk, the planted median's two edges, and a line up each lamp post
+  tubes.push({ a: at(westEdge + 0.3, 0.1, L.z0 + 0.05), b: at(eastEdge - 0.3, 0.1, L.z0 + 0.05), c: VIOLET, r: 0.035, glow: 0.4 });
+  lights.push({ a: at(westEdge, 0.2, L.z0 + 0.05), b: at(eastEdge, 0.2, L.z0 + 0.05), c: VIOLET, i: 0.9 });
+  for (const [z, c] of [[median.z0 + 0.06, CYAN], [median.z1 - 0.06, MAGENTA]] as const) {
+    tubes.push({ a: at(westEdge + 1.6, 0.15, z), b: at(eastEdge - 1.6, 0.15, z), c, r: 0.038, glow: 0.42 });
+    lights.push({ a: at(westEdge + 1.6, 0.2, z), b: at(eastEdge - 1.6, 0.2, z), c, i: 0.8 });
+  }
+  MEDIAN_POLES.forEach((x, i) => {
+    const c = [MAGENTA, CYAN, VIOLET, MAGENTA][i], z = (median.z0 + median.z1) / 2;
+    for (const s of [-1, 1]) tubes.push({ a: at(x + s * 0.15, 0.95, z), b: at(x + s * 0.15, 8.7, z), c, r: 0.035, glow: 0.45, k: 0.75 });
+    lights.push({ a: at(x, 0.9, z), b: at(x, 8.7, z), c, i: 3 });
+  });
+  rows.forEach((r, row) => { for (let i = row === 1 ? 6 : 0; i <= n; i++) {
+    if (row === 0 && (i === gap || i === gap + 1)) continue;
+    const x = x0 + i * L.stallW; tubes.push({ a: at(x, 0.03, r.z0 + 0.15), b: at(x, 0.03, r.z1 - 0.15), c: row < 2 ? CYAN : MAGENTA, r: 0.022, glow: 0.3, flat: true, k: 0.42 });
+  } });
+  const flat = (xa: number, xb: number, za: number, zb: number, y: number) => sheets.push({ n: [0, 1, 0], pts: [at(xa, y, za), at(xa, y, zb), at(xb, y, zb), at(xb, y, za)] });
+  const wall = (xa: number, xb: number, ya: number, yb: number, z: number) => sheets.push({ n: [0, 0, 1], pts: [at(xa, ya, z), at(xb, ya, z), at(xb, yb, z), at(xa, yb, z)] });
+  flat(westEdge + 0.15, eastEdge - 0.15, L.z0 + 0.02, L.z1 - 0.15, 0);
+  flat(shed.x1 + 0.02, eastEdge, F.z + 0.1, L.z0 - 0.02, 0.127); flat(westEdge, shed.x1 + 0.02, PLAN.patio.z1 + 0.05, L.z0 - 0.02, 0.127);
+  wall(F.x0, g0 - 0.1, 0.14, 1.84, F.z + 0.08); wall(g1 + 0.1, F.x1, 0.14, 1.84, F.z + 0.08);
+  wall(shed.x0, shed.x1, 3.7, 7, shed.z1 + 0.34);
+  if (cars) carShine('lot57', sheets);
+  return { at: [ORIGIN.x, 0, ORIGIN.z + 30], tubes, lights, sheets };
+}
+
+const PLANS: Record<LotSite, (cars: boolean) => LotPlan> = { stoppage, lot57 };
 export const lotPlan = (site: LotSite, cars = true) => PLANS[site](cars);
 
 /** the light's level (0 by day, 1 after dark), its clock and whether the wet film is drawn: one set for both views */

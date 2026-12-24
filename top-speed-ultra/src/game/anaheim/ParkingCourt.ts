@@ -23,10 +23,11 @@ export function asphalt(b:Batch,x0:number,z0:number,x1:number,z1:number,y:number
   for (let j=0;j<=nz;j++) for (let i=0;i<=nx;i++) {
     const k=shade.length;
     corners.push(x0+(x1-x0)*i/nx,y,z0+(z1-z0)*j/nz);
-    shade.push(0.94+0.13*Math.sin(i*23+j*6)-0.13*Math.cos(j*1.9));
+    shade.push(1+0.05*Math.sin(i*23+j*6)-0.05*Math.cos(j*1.9));
     if (j<nz && i<nx) index.push(k,k+nx+1,k+nx+2,k,k+nx+2,k+1);
   }
-  b.patch(0x5c5c5c,index,corners,shade);
+  // (the street's own asphalt, which is the tone both views share at the step out of the car: CabinStep.STEP_GROUND)
+  b.patch(0x494c51,index,corners,shade);
 }
 
 export function pole(b:Batch,x:number,z:number,h:number,twin=true, northSouth=false) {

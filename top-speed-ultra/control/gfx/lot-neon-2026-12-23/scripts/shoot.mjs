@@ -9,13 +9,13 @@ const pos = process.argv.slice(2).filter((a) => !a.startsWith('--')), [html, out
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const site = arg('site', 'stoppage'), views = arg('views', 'in,near,seat,fix,foot,fixfoot').split(','), dpr = +arg('dpr', 1), weather = arg('weather', 'clear');
 // in the lot itself, behind the wheel: x z and the heading (0 looks north, up the map)
-const INLOT = { stoppage: [-6609, -9377.2, -0.72], lot57: [-5150, -8304, 1.57] }[site];
+const INLOT = { stoppage: [-6609, -9377.2, -0.72], lot57: [-5122, -8318.6, 2.3] }[site];
 const LINK = { lot57: 880, stoppage: 745 }[site], PARK = { lot57: 58, stoppage: 152 }[site];
 // drive-in stations along the aisle's own link, and the shared cameras [x y z  tx ty tz]
 const IN = arg('in', '') || { lot57: 14, stoppage: 60 }[site], NEAR = arg('near', '') || { lot57: 36, stoppage: 110 }[site];
 const CAMS = {
   stoppage: { lot: [-6606, 1.7, -9372, -6625, 2.2, -9361], back: [-6612.5, 1.65, -9386, -6618.5, 2.6, -9355], wide: [-6603, 9, -9398, -6622, 0, -9366] },
-  lot57: { lot: [-5100, 1.7, -8362, -5140, 2.2, -8378], back: [-5112, 1.65, -8352, -5125, 2.6, -8385], wide: [-5090, 9, -8350, -5130, 0, -8372] },
+  lot57: { lot: [-5098, 1.7, -8321, -5112, 2.4, -8340], back: [-5104, 1.65, -8318, -5128, 3.2, -8342], wide: [-5078, 10, -8298, -5112, 0, -8330] },
 }[site];
 const cam = arg('cam', '') ? { own: arg('cam').split(':').map(Number) } : Object.fromEntries(Object.entries(CAMS).filter(([k]) => (arg('cams', 'lot,back,wide')).split(',').includes(k)));
 mkdirSync(out, { recursive: true });
