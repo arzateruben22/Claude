@@ -16,7 +16,8 @@ The owner: "keep rendering the parking lot and add neoone effects  too". Before 
   venue-memory stoppage, regression venues 21/21. Before the last repairs also: anaheim-canopy, furniture, depth, footprints, forecourts, graph, lamplight, resort, shoulders, alignment.
 - Memory (venue-step-memory --roundtrip --wait, peak of 296 MB): V&V 287.3, Diamond Boulevard 263.2.
 - Fail, the same without this work: anaheim-park stops at "one-frame ground colour jump" (39.6 now, 39.7 before, limit 36), so its later checks (the display gap) did not run.
-- Neon street triangles: Ultra 43.7 of 45 %, unchanged. Retro: still being measured when this was written.
+- Neon street triangles: Ultra 43.7 of 45 %, unchanged. Retro 14.8 of 15 %, unchanged.
+  anaheim-street's only failures are its four known wall-edge lines (x1.05 to 1.17, needs 1.6), older than this work.
 - Not run: the full suite, a real iPhone (its speed is unmeasured; this machine draws in software).
 
 ## 2026-12-23, 3:50 PM PT: the start list and Go to, organized (branch claude/race-start-2026-12-23, NOT live)
