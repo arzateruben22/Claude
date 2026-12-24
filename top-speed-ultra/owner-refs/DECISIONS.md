@@ -2364,6 +2364,10 @@ Owner, verbatim, with an iPhone screenshot inside Vega & Vinnie's (v109; a guest
 `owner-refs/images/vv-messages-lot-2026-12-23/two-messages-overlap.jpg`): "There's also two conflicting messages - fix that. And keep rendering
 the parking lot and add neoone effects  too". Read as: Vega & Vinnie's lot first (that is where the picture is from), then Diamond Boulevard's.
 
+## 2026-12-23, ~4:25 PM PT: no chatter notices in the venues; Pursuit steering at very high speed
+Owner, verbatim: "You can take off the ant texts like "guests are playing pool here etc"" (read: any texts). And: "Also the steering sometimes
+gets hard to sway when on pursuit mode super fast". Read as: at very high speed in Pursuit the car should still move across lanes easily when they steer.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
