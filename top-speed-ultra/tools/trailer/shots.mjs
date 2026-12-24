@@ -377,7 +377,7 @@ export const T2_SHOTS = [
         { from: 55, units: [{ back: 22, lane: 1 }, { back: 27, lane: 3 }, { back: 34, lane: 2 }], cars: [{ ahead: 62, lane: 2, mph: 84 }, { ahead: 98, lane: 2, mph: 82 }, { ahead: 104, lane: 3, mph: 82 }, { ahead: 136, lane: 2, mph: 84 }] }],
       rig: [T2_COUNT(26),
         { from: 26, at: [[26, 'car', [-7.8, 1.5, 2.3]], [41, 'car', [-6.8, 1.2, 2.0]]], look: [[26, 'car', [9, -0.3, 1.5]]], fov: [[26, 62]] },
-        { from: 41, at: [[41, 'k', [4.2, 0.9, 0.55]], [55, 'k', [4.0, 0.8, 0.6]]], look: [[41, 'car', [0, 0, 0.7]]], fov: [[41, 56], [55, 64]] }, { from: 55, inset: [0.72, 0.25, 0.6] },
+        { from: 41, at: [[41, 'k', [4.2, 0.9, 0.55]], [55, 'k', [4.0, 0.8, 0.6]]], look: [[41, 'car', [0, 0, 0.7]]], fov: [[41, 56], [55, 64]] }, { from: 55, inset: [0.75, 0.26, 0.5] },
         { from: 70, at: [[70, 'car', [-8.0, 0, 3.4], 'ease'], [90, 'car', [-9.4, 0, 5.8], 'ease'], [113, 'car', [-8.6, 0, 4.8]]], look: [[70, 'car', [9.5, 0, 0.2]]], fov: [[70, 64]] }] },
     note: 'three units; the spike strip, the pickup, the power, the road opening' },
   // t2-h4, 85 frames: HEAT 4, four behind and an armoured truck in front, and THE SEARCHLIGHT. The 57 at night in the rain, the

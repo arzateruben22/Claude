@@ -516,10 +516,10 @@
    "beat": 24,
    "shot": "t2-h3",
    "src": [
-    55,
+    56,
     69
    ],
-   "hold": 0,
+   "hold": 1,
    "transition": "flash-cyan",
    "fx": [],
    "what": "Clear Path used: the driver waves traffic aside"
