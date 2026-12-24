@@ -258,7 +258,7 @@ async function run(variant, dir) {
   // (T3) the walk's script to its next kept frame. Frames nobody keeps are drawn at a quarter of the size, the last three full
   const full = { width: Math.round(W / DPR), height: Math.round(H / DPR) }, thumb = { width: Math.round(full.width / 4), height: Math.round(full.height / 4) };
   let size = full;
-  const sized = async (to) => { if (size !== to) { await page.setViewportSize(to); size = to; } };
+  const sized = async (to) => { if (size !== to) { await page.setViewportSize(to); size = to; await page.waitForTimeout(400); } };   // (the page hears of its new size a moment later and clears the canvas: before the draw, not after it)
   const walkOn = async (want) => {
     for (;;) {
       const r = await page.evaluate(() => window.__walk.next());
