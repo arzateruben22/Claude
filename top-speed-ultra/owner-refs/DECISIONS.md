@@ -2397,6 +2397,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **2026-12-23, about 9 PM PT**, after the third trailer: "Okay now give me a prompt to give to ChatGPT to make these way more goated". Read as the three trailers. The prompt is `briefs/chatgpt-trailers-2026-12-23.md`;
   its work comes back as a pull request "Trailers v2" from `chatgpt/trailers-v2`, reviewed here before anything is used.
 
+- **2026-12-23, about 9:15 PM PT**: "Okay prioritize the hands for everyone and then give me the prompt". So: everyone's new hands come first (the Halo waits behind them); once they are in the game the owner gets the ChatGPT
+  trailer prompt again, brought up to date (`briefs/chatgpt-trailers-2026-12-23.md`).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
