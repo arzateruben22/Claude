@@ -794,6 +794,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // glint runs over the stones, a few facets at a time, still when it is still (and always, with reduced motion). In the
     // Low look the toon shader has no roughness or metal of its own: there the facets' tones and the glint are the sparkle
     for (let v = 0; v < clothM.verts; v++) if (!set.some(([a, b]) => v >= a && v < b)) { clothM.lod[v * 2] = clothMat.roughness; clothM.lod[v * 2 + 1] = 0; }
+    let stones = false; for (let v = 1; v < clothM.verts * 2; v += 2) if (clothM.lod[v] > 1.5) { stones = true; break; }
     if (look.lace) patch(clothMat, 'gemsL', (sh) => {
       // (over her lace, whose own drawing says what is rough and what is metal: the rings say it after that, just before the light is worked out)
       sh.uniforms.uGlint = glint;
@@ -803,14 +804,15 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
         .replace('#include <lights_physical_fragment>', 'if ( vLod.y > 0.5 ) { roughnessFactor = vLod.x; metalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y; lunaS = 1.0; }\n#include <lights_physical_fragment>')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLINT);
     });
-    else patch(clothMat, 'gems', (sh) => {
-      sh.uniforms.uGlint = glint;
+    // (a plain gold ring or a watch with no stones: the same, without the glint)
+    else patch(clothMat, stones ? 'gems' : 'gold', (sh) => {
+      if (stones) sh.uniforms.uGlint = glint;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLod;\nvarying vec2 vLod;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLod = aLod;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vLod;\nuniform float uGlint;')
+        .replace('#include <common>', '#include <common>\nvarying vec2 vLod;' + (stones ? '\nuniform float uGlint;' : ''))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vLod.x;')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLINT);
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (stones ? GLINT : ''));
     });
   }
   /** which of each side's two hands is drawn: the triangles after the arms' own */

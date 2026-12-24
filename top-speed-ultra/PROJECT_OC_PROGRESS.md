@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-23, ~11:50 PM PT: everyone's realistic hands at the wheel (claude/everyone-hands-2026-12-23, not pushed, not live)
+
+- The same request, at the wheel: Jordy, Danny, Tyrone, Leila, Jessica, Kate and the driver before a character is chosen (man or woman, five skins). Each hand is cut while the game runs from Chad's (men) or Luna's
+  (women) finished one, bone by bone (`blocky/cast-hands.ts`), from a table of bones (`wheel-cast-data.ts`, made by `tools/wheel-hands/cast.mjs`, about 11 minutes; again only if a shape in `real-hands.ts` changes).
+  Chadaline was retired 2026-12-07 and cannot be chosen; her hands are ready, about 10 KB, used by nobody.
+- Luna's and Chad's bare hands are identical to 81bd056cd, to the last number. One change to theirs: a glove no longer shows a small opening over each nail.
+- `PlayerCar.ts` gives the arms the Vespera's thin rim; `rims.ts` holds the four rims. Watches and bands ride over cuffs.
+- Numbers: the table 88 KB; the whole file 21.46 MB against 21.34 for Luna's branch (both halves of the work). 2 or 3 draw calls, 15,200 to 22,400 triangles (Chad 22,900). Arm geometry 1.5 to 1.7 MB (Chad 1.9). Built in 38 to
+  324 ms in the browser on this loaded machine with no GPU (Chad 61 to 83). Poses off the wheel are cut one every quarter second after that, so the first wave does not wait (was up to 83 ms, now 1 to 41).
+- **Tests whose old truth changed:** vespera-cockpit (the driver's twelve frozen arm sums; the OC Hypercar's two cockpit sums were already stale at 81bd056cd); regression render (the watch's dial is not the sleeve under it) and
+  scarlatta (only what is drawn counts: not a hand waiting off the wheel, nor the put-away paint mitt; its 1 mm limit unchanged). cockpit-reach now covers every outfit and the six drivers. New: wheel-hands.
+- **Pass:** tsc, build, wheel-hands 8, cockpit-reach 36 + 292, cockpit-visibility, cockpit-turns, luna-figure, wardrobe, hands-figure, vespera-cockpit 9, kate-look, chad-look 23 of 23 (the glint on Chadaline's plain gold is gone),
+  regression render (blocky arms) 2 of 2, cast-seat, cast-seat-phone, cast-pack-seat.
+- **Fail, and fail the same on Luna's branch without this work:** regression scarlatta 12 of 14 (the Rovente's rear "plate"; its Pursuit top speed is not the Corsa's), phone (new HUD top bar; THRUST in the seat view).
+- Not run: the full suite, a real iPhone. Pictures: `control/onfoot/everyone-hands-2026-12-23/wheel-*.jpg`.
+
 ## 2026-12-23, ~10:35 PM PT: everyone's realistic hands on foot (claude/everyone-hands-2026-12-23, not pushed, not live)
 
 - Owner, ~8:47 PM PT: "let's give everyone fixed hands excerpt chad will have a diamond watch etc". Replaces "Luna and Chad only". On foot Jordy, Danny, Tyrone, Leila, Jessica and Kate now have the approved

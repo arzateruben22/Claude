@@ -118,7 +118,9 @@ function nailsIn(own: string, P: Float32Array, n: number, sk: number) {
   const out = { at, of, w }; nailed.set(own, out); return out;
 }
 /** the finished hand's skin (P, N) on bones A, as person `id`'s on bones B; `ra`, `rb` the rim as each of them holds it */
-function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P: Float32Array, N: Float32Array, ra?: Rim, rb?: Rim) {
+/** how deep the palm may lie in a rim (mm): not at all under its heel on the Rovente's grip, whose section thins there faster than our measure of it */
+const HEEL: Partial<Record<RimKind, number>> = { scarlatta: 0.45 };
+function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P: Float32Array, N: Float32Array, ra?: Rim, rb?: Rim, heel = -0.2) {
   const from = HANDS[id].from!, soft = HANDS[id].soft ?? 0, n = G.n, sk = G.skin, C = carry(fleshOf(from, id, A, B), own, P, N, n, sk), Q = C.P, S = new Float32Array(n * 3), cnt = new Uint16Array(n);
   // how far each point has gone, evened over the skin, so nothing shows where one bone's flesh hands over to the next
   const D = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) D[i] = Q[i] - P[i];
@@ -138,7 +140,7 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
   }
   // what lay on the rim lies on it again, as far off it as it was on the finished hand; what was clear of it stays clear
   if (ra && rb) for (let v = 0; v < n; v++) {
-    const i = v * 3; let x = Q[i], y = Q[i + 1], z = Q[i + 2], b = rb(x, y, z); if (b > 9) continue; const a = ra(P[i], P[i + 1], P[i + 2]), near = 1 - sm(1.2, 6, a), least = v < sk ? -0.2 : Math.min(a, 0.3);
+    const i = v * 3; let x = Q[i], y = Q[i + 1], z = Q[i + 2], b = rb(x, y, z); if (b > 9) continue; const a = ra(P[i], P[i + 1], P[i + 2]), near = 1 - sm(1.2, 6, a), least = v >= sk ? Math.min(a, 0.3) : Math.floor((own.charCodeAt(v) - 48) / 11) === 5 ? heel : -0.2;
     for (let k = 0; k < 2; k++) { const to = Math.max(least, b + (a - b) * near), e = 0.05, m = to - b; if (Math.abs(m) < 0.01) break; const gx = rb(x + e, y, z) - b, gy = rb(x, y + e, z) - b, gz = rb(x, y, z + e) - b, l = Math.hypot(gx, gy, gz) || 1; x += (gx / l) * m; y += (gy / l) * m; z += (gz / l) * m; if (!k) b = rb(x, y, z); }
     Q[i] = x; Q[i + 1] = y; Q[i + 2] = z;
   }
@@ -157,7 +159,7 @@ export interface CastPoints extends HandPoints { /** how palm-side each point is
 const heldCache = new Map<string, CastPoints>(), moveCache = new Map<CastHandsId, CastPoints & { places: Record<string, Float32Array> }>();
 export function castHeldHand(id: CastHandsId, rim: RimKind): CastPoints {
   const k = id + rim, hit = heldCache.get(k); if (hit) return hit;
-  const from = HANDS[id].from!, G = heldHand(from, rim), C = worn(id, WHEEL_CAST.own[from][rim], castBones(from, rim, true), castBones(id, rim, true), G, G.pos, G.nrm!, rimSeen(from, rim), rimSeen(id, rim));
+  const from = HANDS[id].from!, G = heldHand(from, rim), C = worn(id, WHEEL_CAST.own[from][rim], castBones(from, rim, true), castBones(id, rim, true), G, G.pos, G.nrm!, rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]);
   const out: CastPoints = { ...G, pos: C.P, nrm: C.N, palm: C.palm }; heldCache.clear(); heldCache.set(k, out); return out;   // (one driver at a time)
 }
 /** the moving hand; each of its places is made when it is first asked for */
@@ -165,7 +167,7 @@ export function castMovingHand(id: CastHandsId): CastPoints & { places: Record<s
   const hit = moveCache.get(id); if (hit) return hit;
   const from = HANDS[id].from!, G = movingHand(from), own = WHEEL_CAST.own[from].move, places = {} as Record<string, Float32Array>, made = new Map<string, ReturnType<typeof worn>>();
   // (cut one at a time in quiet moments once the arms are up, so the first wave of a drive finds them ready: `ahead`)
-  const at = (k: string) => { let C = made.get(k); if (!C) { const P = G.places[k], rim = (['shared', 'scarlatta', 'thin', 'halo'] as string[]).includes(k) ? k as RimKind : null; made.set(k, C = worn(id, own, castBones(from, k as MoveKey), castBones(id, k as MoveKey), G, P, faces(P, G.idx, G.n), ...(rim ? [rimSeen(from, rim), rimSeen(id, rim)] as const : []))); } return C; };
+  const at = (k: string) => { let C = made.get(k); if (!C) { const P = G.places[k], rim = (['shared', 'scarlatta', 'thin', 'halo'] as string[]).includes(k) ? k as RimKind : null; made.set(k, C = worn(id, own, castBones(from, k as MoveKey), castBones(id, k as MoveKey), G, P, faces(P, G.idx, G.n), ...((rim ? [rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]] : []) as [Rim?, Rim?, number?]))); } return C; };
   for (const k of Object.keys(G.places)) Object.defineProperty(places, k, { enumerable: true, get: () => at(k).P });
   const out = { ...G, places, get palm() { return (made.values().next().value ?? at('shared')).palm; }, get pos() { return at('relaxed').P; } } as CastPoints & { places: Record<string, Float32Array> }; moveCache.clear(); moveCache.set(id, out); return out;
 }
