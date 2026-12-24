@@ -4,7 +4,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
-  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf } from './src/onfoot/blocky/wheel-hands'; export { castBones, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
+  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf, movingHand } from './src/onfoot/blocky/wheel-hands'; export { castBones, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
   export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
@@ -76,6 +76,14 @@ test('the hollow beside the thumb stays shallow on everybody: the skin in it lig
     const G = M.heldHand(id, rim), R = M.rimSeen(id, rim), b = M.castBones(id, rim, true), T = b.digits[4].joints, a = [0, 1, 2].map((i) => (T[0][i] + b.base[0][i]) / 2), c = [0, 1, 2].map((i) => (T[1][i] + b.mcp[0][i]) / 2), d = c.map((x, i) => x - a[i]), dd = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, L = [];
     for (let v = 0; v < G.skin; v++) { const p = [0, 1, 2].map((i) => G.pos[v * 3 + i] - a[i]), t = Math.min(1, Math.max(0, (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) / dd)); if (Math.hypot(...p.map((x, i) => x - d[i] * t)) < Math.sqrt(dd) * 0.42 && G.nrm[v * 3 + 1] > 0.5 && R(G.pos[v * 3], G.pos[v * 3 + 1], G.pos[v * 3 + 2]) > 6 /* (close to the leather the skin is in its shade) */) L.push(G.look[v * 6]); }
     L.sort((x, y) => x - y); assert.ok(L.length > 5 && L[Math.floor(L.length * 0.1)] > 0.85, `${id} ${rim}: ${L.length} points, the darker ones at ${L[Math.floor(L.length * 0.1)]}`);
+  }
+});
+test('a bare arm: where the hand ends its skin faces as the forearm it runs into, so no patch shows there', () => {
+  // (the last 9 mm of the held hand against the nearest point of the forearm; before 2026-12-24 Tyrone's were 33 degrees apart)
+  for (const [id, wear] of [['marcus-bell'], ['mateo-reyes'], ...['danny-tran', 'leila-farahani', 'jas-cruz', 'kate-morgan', 'driver-m', 'driver-f'].map((x) => [x, 'coastline_tee'])]) {
+    const l = lookOf(id, id.startsWith('driver') ? undefined : wear), look = id.startsWith('driver') ? { ...l, sleeve: { ...l.sleeve, kind: 'short' }, gloves: undefined } : l, A = arms(look), g = mesh(A, 'skin').geometry, P = g.attributes.position.array, N = g.attributes.normal.array, G = M.heldHand(id, 'shared'), h = M.heldOf(id, 'shared'), from = 2 * (G.n + M.movingHand(id).n), up = (p, k) => p[k] * h.fd[0] + p[k + 1] * h.fd[1] + p[k + 2] * h.fd[2], end = h.arm[0].reduce((t, p) => t + up(p, 0), 0) / h.arm[0].length + 6, L = [];
+    for (let v = 0; v < G.skin; v++) { if (up(G.pos, v * 3) < end - 9) continue; let d = 1e9, b = 0; for (let k = from; k < P.length / 3; k++) { const q = (P[k * 3] - P[v * 3]) ** 2 + (P[k * 3 + 1] - P[v * 3 + 1]) ** 2 + (P[k * 3 + 2] - P[v * 3 + 2]) ** 2; if (q < d) { d = q; b = k; } } L.push(Math.acos(Math.min(1, N[v * 3] * N[b * 3] + N[v * 3 + 1] * N[b * 3 + 1] + N[v * 3 + 2] * N[b * 3 + 2])) * 57.3); }
+    L.sort((x, y) => x - y); const far = L[Math.floor(L.length * 0.95)]; console.log(`  ${id}: ${L.length} points, ${far.toFixed(1)} degrees apart at most (95 in 100)`); assert.ok(L.length > 10 && far < 12, `${id}: ${far} degrees`); A.dispose();
   }
 });
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
