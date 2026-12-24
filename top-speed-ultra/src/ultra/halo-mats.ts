@@ -59,7 +59,7 @@ function plateMap() {
 export const SILVER = 0xd2d5db;
 /** the champagne line along the shoulder, inlaid in the paint (car-mats.ts PaintInlay): its height along the car */
 export const champY = curve([[-2.4, .722], [-1.9, .757], [-1.4, .776], [-.6, .765], [.2, .757], [1, .768], [1.6, .772], [2.1, .742], [2.4, .70]]);
-const CHAMPAGNE = () => ({ y: Array.from({ length: 25 }, (_, i) => champY(-2.4 + i * .2)), w: .0046, z: [-2.19, -1.95, 1.98, 2.2] as [number, number, number, number], color: 0xe6bf8a });
+const CHAMPAGNE = () => ({ y: Array.from({ length: 25 }, (_, i) => champY(-2.4 + i * .2)), w: .0055, z: [-2.19, -1.95, 1.98, 2.2] as [number, number, number, number], color: 0xe6bf8a });
 export type HaloMats = ReturnType<typeof make>;
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const, p = palette(), L = lightMap();

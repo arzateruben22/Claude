@@ -4,6 +4,7 @@
 //   &light=day | sunset | night | room        a painted sky and its sun over an open floor, or the garage's showroom
 //   &set=turn (eight angles) | low (low close-ups, hovering) | belly (from under it) | detail | doors | hero | top
 //   &cols=4   &parked=1 (skids, lamps off)   &drive=1   &doors=0..1
+//   &street=1 (the silver and the glass mirror a street, as in the game)   &who=<character> (somebody at the yoke)
 //   &lamps=off|parked|low|high|brake|left|right|reverse   &float=0..1
 // Logs (console.warn, so preview-shoot prints it): the car's visible meshes, triangles and draw calls, by name.
 import * as THREE from 'three';
@@ -14,7 +15,11 @@ import { buildVespera, DONOR as VESPERA_DONOR } from '../ultra/vespera';
 import { buildHalo, DONOR, type Halo, type Level } from '../ultra/halo';
 import { buildCar } from './car';
 import { PLATE } from '../ultra/halo-body';
-import type { CarId } from './car-shape';
+import { shapeFor, type CarId } from './car-shape';
+import { LIQUID, liquidDay } from './car-mats';
+import { seatDriver } from '../ultra/halo-driver';
+import { buildBlockyArms, armLookOf } from '../onfoot/blocky/arms';
+import { lookFor } from '../game/drivers';
 
 const q = new URLSearchParams(location.search), get = (k: string, d: string) => q.get(k) ?? d;
 const high = get('q', 'high') === 'high', quality = high ? 'high' as const : 'phone' as const, which = get('car', 'halo'), set = get('set', 'turn'), light = get('light', 'day'), cols = Number(get('cols', '4'));
@@ -57,6 +62,11 @@ if (which === 'halo' || which === 'vespera') {
   car.add(body.group);
   if (which === 'halo') { const h = body as Halo; if (['off', 'parked', 'low', 'high'].includes(lamps)) h.light(lamps as Level); if (q.get('float')) h.float(Number(q.get('float'))); }
   body.lamps(lamps === 'brake', lamps === 'left' ? -1 : lamps === 'right' ? 1 : 0, lamps === 'reverse', Infinity);
+  const who = q.get('who');
+  if (who && which === 'halo') {
+    const look = lookFor('closer', 'm', 1), id = who === 'none' ? null : who, sat = seatDriver({ character: id, look, presentation: 'm', high }), arms = buildBlockyArms({ look: armLookOf(id, look), quality, room: shapeFor(DONOR).armRoom, rim: 'thin' });
+    (body as Halo).frame.add(sat.group, arms.group); arms.setWheelAngle(0, 0); console.warn('[halo] driver ' + sat.tris + ' triangles, size ' + sat.size.toFixed(3));
+  }
   if (q.get('doors')) body.doors(Number(q.get('doors')));
   console.warn('[halo] built in ' + ms + ' ms');
 }
@@ -85,7 +95,9 @@ const LAMPS = ['off', 'parked', 'low', 'high', 'brake', 'left', 'right', 'revers
 SETS.lamps = LAMPS.flatMap((_l) => [V(0, [-2.4, .8, -5.6], [0, .56, -1.9], 26), V(180, [-2.4, .8, -5.6], [0, .56, -1.9], 26)]);
 const lampCell = (i: number) => { if (set !== 'lamps' || !body) return; const l = LAMPS[i >> 1], h = body as Halo; h.lamps(l === 'brake', l === 'left' ? -1 : l === 'right' ? 1 : 0, l === 'reverse'); h.light(['off', 'parked', 'high'].includes(l) ? l as Level : 'low'); };
 const cells = q.get('cam') ? SETS.cam : SETS[set] ?? SETS.turn, rows = Math.ceil(cells.length / cols), cam = new THREE.PerspectiveCamera(24, 1, .05, 200);
+const lit = q.get('street') === '1', sunAt = light === 'sunset' ? new THREE.Vector3(-.86, .12, -.45) : new THREE.Vector3(-.55, .75, -.5);
 stage.setRender(() => {
+  if (lit) { LIQUID.value = light === 'night' ? 1 : 0; liquidDay({ daylight: light === 'night' ? 0 : 1, sunDir: sunAt, sun: { color: new THREE.Color(1, light === 'sunset' ? .6 : .95, light === 'sunset' ? .3 : .86), intensity: 3 } }); }
   const W = innerWidth, H = innerHeight, cw = Math.floor(W / Math.min(cols, cells.length)), ch = Math.floor(H / rows);
   r.setScissorTest(true);
   cells.forEach((c, i) => {

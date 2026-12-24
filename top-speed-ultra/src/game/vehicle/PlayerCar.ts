@@ -15,6 +15,7 @@
 // traffic behind filling the glass. The door mirror keeps the car's flank in view.
 
 import * as THREE from 'three';
+import { DISSOLVE, dissolvable } from './dissolve';
 import { carFinish, fitPlate } from '../../ultra/finish';
 import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
@@ -575,6 +576,7 @@ export class PlayerCar {
     this.stats.handsMs = Math.round(performance.now() - t);
     this.body.add(this.arms.group);
     noRetroCast(this.arms.group);
+    if (this.row?.driver) dissolvable(this.arms.group);
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
     this.arms.group.position.copy(this.armsAt);
     this.arms.setWheelAngle(this.wheelAngle);
@@ -631,7 +633,9 @@ export class PlayerCar {
   // from outside the car the tinted glass and the cabin silhouette show; from the seat they would be in the way.
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
   /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
-  setCabinHidden(h: boolean) {
+  /** (`here`: how much of the driver the outside still sees through a clear canopy, 1 .. 0; a body without one takes no notice) */
+  setCabinHidden(h: boolean, here = h ? 0 : 1) {
+    if (this.sitter) { h = here <= 0; DISSOLVE.value = here; }
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
     if (this.interior) this.interior.group.visible = !h && !(this.shell && this.shell.group.visible);
     if (this.arms) this.arms.group.visible = !h;
@@ -653,8 +657,8 @@ export class PlayerCar {
       this.shell.group.visible=v;
       this.exterior.visible=!v;
       const dm=this.exterior.userData.doorMirror as THREE.Object3D|undefined; if(dm)dm.visible=!v;
-      // (a body with a view of its own from the seat, the OC Halo: of the donor's shell only the mirrors' housings stay)
-      if(this.shell.seat){this.shell.seat.visible=!v;for(const o of this.exterior.children)if((o as THREE.Mesh).isMesh&&o.name!=='mirrorPaint'&&o.name!=='mirror')o.visible=false;}
+      // (a body with a view of its own from the seat, the OC Halo: its own bonnet, door and mirrors, and nothing of the donor's shell: its left housing hung on the stock door, which is hidden, so there was a glass with no mirror round it)
+      if(this.shell.seat){this.shell.seat.visible=!v;this.exterior.visible=false;}
     }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
   }

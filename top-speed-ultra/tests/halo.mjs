@@ -14,7 +14,7 @@ globalThis.window ??= globalThis; globalThis.Image ??= class { decode() { return
 const { outputFiles } = await build({
   stdin: { contents: `export * from './src/ultra/halo'; export * as B from './src/ultra/halo-body'; export { LEVELS } from './src/ultra/halo-mats'; export { Hover } from './src/game/vehicle/hover';
     export { BODIES, parkedCoach } from './src/ultra/atelier'; export { CARS } from './src/game/cars'; export { DONOR as HALO_DONOR } from './src/ultra/halo'; export { MIRROR_LAYER } from './src/game/anaheim/Mirror';
-    export { seatDriver } from './src/ultra/halo-driver'; export { LOOKS } from './src/onfoot/blocky/spec';
+    export { seatDriver, LEG } from './src/ultra/halo-driver'; export { POD, podFrame } from './src/ultra/halo-parts'; export { LOOKS } from './src/onfoot/blocky/spec';
     export { SPAWN_SIDE, SPAWN_BACK } from './src/onfoot/engine/lot-arrival'; export { Box3, Vector3 } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty', '.glb': 'empty', '.woff2': 'empty' },
   define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
@@ -110,6 +110,11 @@ test("two more views, in the drive only: the driver's own bonnet over the shell'
     const h = M.buildHalo(high, true), shown = meshes(h.seat), src = new Set(meshes(h.group).map((m) => m.geometry.attributes.position)), twins = [];
     assert.ok(shown.length <= 6, `${shown.length} calls from the seat`); assert.ok(tris(shown) < (high ? 90e3 : 30e3), `${tris(shown)} triangles from the seat`);
     assert.ok(shown.filter((m) => src.has(m.geometry.attributes.position)).length >= shown.length - 1, 'copied buffers');
+    // both door mirrors whole: the pod's housing, its stalk down to the door and its glass; the left one on the door, and it swings with it
+    for (const s of [-1, 1]) { const v = new M.Vector3(), pod = M.podFrame(s).invert(); let shell = 0, face = 0, stalk = 0; h.seat.updateMatrixWorld(true);
+      for (const m of shown) if (m.name === 'trim') { const p = m.geometry.attributes.position, ix = m.geometry.index; for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m.matrixWorld); if (v.x * s > .88 && v.x * s < .95 && v.y > .9 && v.y < .97 && v.z < -.6) stalk++; v.applyMatrix4(pod); if (Math.abs(v.x) < M.POD.w + .002 && Math.abs(v.y) < M.POD.h + .002 && Math.abs(v.z) < M.POD.d / 2 + .004) { shell++; if (v.z > M.POD.d / 2 - .004) face++; } } }
+      assert.ok(shell > 300 && face > 60 && stalk > 20, `${s < 0 ? 'left' : 'right'} mirror from the seat: ${shell} corners of the pod, ${face} at its glass, ${stalk} of the stalk`); }
+    { const left = () => { const b = new M.Box3(); h.seat.updateMatrixWorld(true); for (const m of shown) if (m.name === 'trim' && m.parent !== h.seat) b.expandByObject(m, true); return b.min.x; }, shut = left(); h.door.set(1); assert.ok(left() < shut - .3, 'the left mirror stays behind when the door opens'); h.door.set(0); }
     // the bonnet reaches from the glass to the nose, and nothing of the cabin or the canopy is in it
     let nose = 9; for (const m of shown) { const p = m.geometry.attributes.position, ix = m.geometry.index; for (let i = 0; i < ix.count; i++) { const k = ix.getX(i); nose = Math.min(nose, p.getZ(k)); } } assert.ok(nose < -2.3, `it ends at ${nose}`);
     h.group.traverse((o) => { if (o.isMesh && !(o.layers.mask & 1)) twins.push(o); }); assert.ok(twins.length && twins.every((o) => o.layers.mask === 1 << M.MIRROR_LAYER && o.name === 'halo-mirror'));
@@ -117,13 +122,15 @@ test("two more views, in the drive only: the driver's own bonnet over the shell'
     const still = M.buildHalo(high); assert.equal(still.seat, null); still.group.traverse((o) => assert.notEqual(o.name, 'halo-mirror')); still.dispose();
   }
 });
-test('somebody at the yoke: every character fits under the glass from the waist up, one mesh, no arms or legs of their own', () => {
+// (2026-12-24: it was built from the waist up; the review saw a torso on an empty cushion through the open door)
+test('somebody at the yoke: every character fits under the glass, sat down to the shoes on the pedals, one mesh, no arms of their own', () => {
   const ids = [null, ...Object.keys(M.LOOKS)], got = [], most = [0, 0];
   for (const character of ids) for (const high of [true, false]) {
-    const d = M.seatDriver({ character, look: { skin: 0xb98460, sleeve: null }, presentation: 'm', high }), m = d.group.children[0], p = m.geometry.attributes.position, ix = m.geometry.index, q = new M.Vector3(); let over = -9, top = 0; m.updateMatrixWorld(true);
+    const d = M.seatDriver({ character, look: { skin: 0xb98460, sleeve: null }, presentation: 'm', high }), m = d.group.children[0], p = m.geometry.attributes.position, ix = m.geometry.index, q = new M.Vector3(); let over = -9, top = 0, low = 9, fore = 9, knee = 0; m.updateMatrixWorld(true);
     assert.equal(d.group.children.length, 1); assert.ok(d.tris > 40 && d.tris < 9000, `${character}: ${d.tris} triangles`);
-    for (let i = 0; i < ix.count; i++) { q.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m.matrixWorld); if (q.y > .92) over = Math.max(over, q.y - M.B.canY(q.x, q.z)); top = Math.max(top, q.y); }
-    assert.ok(over < 0, `${character}: ${over} m through the glass`); assert.ok(top > 1.05, `${character}: sits too low, ${top}`); got.push(+d.size.toFixed(2)); most[+high] = Math.max(most[+high], d.tris); d.dispose();
+    for (let i = 0; i < ix.count; i++) { q.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m.matrixWorld); if (q.y > .92) over = Math.max(over, q.y - M.B.canY(q.x, q.z)); top = Math.max(top, q.y); if (q.z < -.5) low = Math.min(low, q.y); fore = Math.min(fore, q.z); if (q.z < -.3 && q.z > -.45) knee = Math.max(knee, q.y); }
+    assert.ok(over < 0, `${character}: ${over} m through the glass`); assert.ok(top > 1.05, `${character}: sits too low, ${top}`);
+    assert.ok(low > M.B.ROOM.floor - .004 && low < M.B.ROOM.floor + .09, `${character}: the shoes at ${low}, the floor at ${M.B.ROOM.floor}`); assert.ok(fore < -.72 && fore > -.93, `${character}: the toes at ${fore}`); assert.ok(knee > .55 && knee < .69, `${character}: the knees at ${knee}, under the yoke`); got.push(+d.size.toFixed(2)); most[+high] = Math.max(most[+high], d.tris); d.dispose();
   }
   // (with the phone's own body in the drive, within its 45 thousand)
   const h = M.buildHalo(false, true), all = tris(meshes(h.group)) + most[0]; assert.ok(all <= 45e3, `${all} triangles with the driver`); h.dispose();

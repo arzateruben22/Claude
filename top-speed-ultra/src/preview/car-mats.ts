@@ -160,7 +160,7 @@ export interface ShutLine {
 export interface PaintInlay { y: number[]; w: number; z: [number, number, number, number]; color: number }
 const INLAY_PARS = `
 uniform float uInlay[ 25 ]; uniform vec4 uInlayZ; uniform vec4 uInlayC;
-float inlayK = 0.0;
+float inlayK = 0.0, inlayB = 0.0;   // (B: the calm band it lies in)
 float inlayY( float z ) {
   float t = clamp( ( z + 2.4 ) / 0.2, 0.0, 23.999 ); int i = int( t ); float f = t - float( i );
   float a = uInlay[ i > 0 ? i - 1 : 0 ], b = uInlay[ i ], c = uInlay[ i + 1 ], d = uInlay[ i < 23 ? i + 2 : 24 ];
@@ -401,7 +401,13 @@ function liquidGlass(m: THREE.MeshPhysicalMaterial) {
   const u = { uNeon: NEON, ...liquidUniforms() };
   patch(m, 'liquid-glass', (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;' + LIQUID_PARS).replace('#include <opaque_fragment>', `
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLgP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLgP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLgP;\nuniform float uNeon;' + LIQUID_PARS).replace('#include <opaque_fragment>', `
+          // the bubble's own tint (the owner's picture: dark glass in one arc): blue black, lightest at the doors, where you see
+          // the seats, deepening over the roof, down the tail and a little down the windscreen. Not the panes at the nose and the tail, under it
+          { float lgB = step( 0.8, vLgP.y ), lgT = max( smoothstep( 1.0, 1.3, vLgP.y ), max( smoothstep( 0.45, 1.35, vLgP.z ), 0.42 * smoothstep( 0.35, 0.95, - vLgP.z ) ) );
+            diffuseColor.a = mix( diffuseColor.a, mix( 0.60, 0.92, lgT ), lgB );
+            outgoingLight += lgB * vec3( 0.0022, 0.0040, 0.0105 ) * ( 0.35 + uLqDay ); }
           { float lgK = max( uNeon, uLiquid * 0.75 );
           if ( lgK + uLqDay > 0.001 ) {
             vec3 lgN = inverseTransformDirection( normal, viewMatrix ), lgV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
@@ -414,9 +420,9 @@ function liquidGlass(m: THREE.MeshPhysicalMaterial) {
             night += tall * ( vec3( 0.10, 0.66, 0.92 ) * c1 * ( 1.0 - smoothstep( 0.35, 0.80, y ) ) + vec3( 0.92, 0.16, 0.50 ) * c3 * 0.8 * ( 1.0 - smoothstep( 0.25, 0.70, y ) ) + vec3( 1.0, 0.74, 0.44 ) * c2 * ( 1.0 - smoothstep( 0.40, 0.85, y ) ) );
             night += vec3( 0.75, 0.88, 1.0 ) * 0.5 * exp( - pow( ( y - 0.05 ) / 0.05, 2.0 ) );
             #ifdef STANDARD
-            outgoingLight += lgK * ( night * ( 0.085 + 0.75 * lgF ) + vec3( 0.55, 0.82, 1.0 ) * 0.55 * lgE );
+            outgoingLight += lgK * ( night * ( 0.016 + 0.46 * lgF ) + vec3( 0.55, 0.82, 1.0 ) * 0.42 * lgE );
             vec3 day = lqDaylight( lgR, lgP.x + lgP.z ); float s = max( dot( lgR, uLqSun ), 0.0 );
-            outgoingLight += uLqDay * ( day * ( 0.022 + 0.58 * pow( lgF, 1.25 ) ) + uLqSunC * ( pow( s, 1400.0 ) * 5.0 + pow( s, 120.0 ) * 0.12 ) );
+            outgoingLight += uLqDay * ( day * ( 0.016 + 0.44 * pow( lgF, 1.5 ) ) + uLqSunC * ( pow( s, 1400.0 ) * 5.0 + pow( s, 120.0 ) * 0.12 ) );
             diffuseColor.a = mix( diffuseColor.a, 1.0, 0.55 * lgF );
             #else
             // (the cel look: two clean slants of light across the bubble and a drawn edge)
@@ -519,8 +525,9 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           }` : '') + (o.inlay ? `
           if ( abs( vOP.x ) > 0.6 && vOP.z > uInlayZ.x && vOP.z < uInlayZ.w ) {
             float inW = uInlayC.w * smoothstep( uInlayZ.x, uInlayZ.y, vOP.z ) * ( 1.0 - smoothstep( uInlayZ.z, uInlayZ.w, vOP.z ) );
-            float inD = abs( vOP.y - inlayY( vOP.z ) ), inH = max( inW, 0.62 * pixW );
-            inlayK = ( 1.0 - smoothstep( inH - 0.5 * pixW, inH + 0.5 * pixW, inD ) ) * mix( 1.0, sqrt( inW / inH ), step( inW, inH ) ) * smoothstep( 0.0, 0.0012, inW );
+            float inD = abs( vOP.y - inlayY( vOP.z ) ), inH = max( inW, 0.78 * pixW );
+            inlayK = ( 1.0 - smoothstep( inH - 0.5 * pixW, inH + 0.5 * pixW, inD ) ) * mix( 1.0, pow( inW / inH, 0.3 ), step( inW, inH ) ) * smoothstep( 0.0, 0.0012, inW );
+            inlayB = exp( - pow( inD / max( 0.026, 2.2 * pixW ), 2.0 ) ) * smoothstep( 0.0, 0.0012, inW );
             // (close by, the fine dark seat it lies in)
             float inS = smoothstep( inW * 0.95, inW * 1.05, inD ) * ( 1.0 - smoothstep( inW * 1.35, inW * 1.6, inD ) ) * ( 1.0 - smoothstep( inW * 0.25, inW * 0.7, pixW ) );
             diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 - 0.75 * inS ), uInlayC.rgb, inlayK );
@@ -710,7 +717,9 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ${o.liquid ? '0.05' : '1.0'} * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF )${o.liquid ? ' * ( 1.0 - 0.7 * clamp( uEye, 0.0, 1.0 ) * ( 1.0 - smoothstep( 3.0, 5.0, length( vViewPosition ) ) ) )' : ''} );
           }${o.inlay ? `
           // (whatever the silver mirrors here, the metal line mirrors in its own colour; at night a little of it is its own light)
-          outgoingLight = mix( outgoingLight, outgoingLight * uInlayC.rgb * 1.35 + uInlayC.rgb * ( 0.05 + 0.16 * max( uNeon, uLiquid ) ), inlayK );` : ''}
+          // (the street's reflections run quieter beside it, and it keeps its own warm colour over them)
+          float inDk = max( uNeon, uLiquid ); outgoingLight *= 1.0 - 0.42 * inlayB * max( uLqDay, inDk );
+          outgoingLight = mix( outgoingLight, outgoingLight * uInlayC.rgb * 0.7 + uInlayC.rgb * ( 0.05 + 0.36 * uLqDay + 0.34 * inDk ), inlayK );` : ''}
           #include <opaque_fragment>`);
     });
     return withAO(m, 0.2);

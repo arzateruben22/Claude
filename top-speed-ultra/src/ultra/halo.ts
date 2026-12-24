@@ -95,11 +95,13 @@ export function buildHalo(high: boolean, drive = false, parked = false) {
     seat = new T.Group(); seat.name = 'halo-from-seat';
     const outer = (p: V3) => p.y < .97 && (Math.abs(p.x) > .86 || p.y < .28 || p.z < -1.5 || p.z > 2.08 || (p.z < -.8 && p.y > canY(p.x, p.z) - .004 && p.y < bodyTop(p.x, p.z) + .05));
     const show = (m: T.Mesh | undefined, to: T.Object3D, keep: (p: V3) => boolean) => { if (!m) return; const o = new T.Mesh(part(m, keep), m.material); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; to.add(o); };
-    show(built.paint, seat, () => true); show(built.trim, seat, outer);
+    // (and both mirrors' own pods: the left one carries the live glass, and swings with the door)
+    const pod = (p: V3) => p.y > .86 && Math.abs(p.x) > .862 && p.z < -.52 && p.z > -.8;
+    show(built.paint, seat, () => true); show(built.trim, seat, (p) => outer(p) || pod(p));
     // (what the glass's foot stands on: a dark shelf from the bonnet's edge in under the dash's)
     { const w = new Kit(), rows = Array.from({ length: 13 }, (_, i) => { const z = -1.44 + .56 * i / 12; return Array.from({ length: 25 }, (_q, j) => { const x = -.78 + 1.56 * j / 24; return v(x, bodyTop(x, z) - .022 - .024 * sstep(-1.15, -.95, z), z); }); });
       tone(w, 'matt', facing(gridGeo(rows), v(0, 1, 0))); w.build(mats, seat); }
-    const lf = new T.Group(); hinges[0].traverse((o) => { if ((o as T.Mesh).isMesh && (o.name === 'paint' || o.name === 'trim')) show(o as T.Mesh, lf, (p) => p.y < .845); });
+    const lf = new T.Group(); hinges[0].traverse((o) => { if ((o as T.Mesh).isMesh && (o.name === 'paint' || o.name === 'trim')) show(o as T.Mesh, lf, (p) => p.y < .845 || (o.name === 'trim' && pod(p))); });
     seat.userData.leaf = lf;
     // In the wet street's mirror (game/anaheim/Mirror.ts draws the lights of the street turned over about the road, and of the
     // cars their lamps alone): the whole body, a dim blue silver under its bright rings, drawn in that pass only (its white lamps in ice blue: that mirror hardly counts a white light).

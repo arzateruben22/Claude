@@ -4579,7 +4579,9 @@ export class Game {
     // it was switched off in one frame as the eye passed the card, while it filled the screen)
     const step = this.crossing?.active ? this.stepSide() : 0;
     this.car.setOutsideView(!seat || step === 2);
-    this.car.setCabinHidden(step === 2);
+    // (from the chase camera a driver you can see through the canopy goes over most of a second as the door opens, and comes
+    // back the same way: they used to be gone from one frame to the next, their seat in full view)
+    this.car.setCabinHidden(step === 2, seat || !this.crossing?.active ? undefined : 1 - smoothstep(0.08, 0.4, this.crossing.progress));
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)

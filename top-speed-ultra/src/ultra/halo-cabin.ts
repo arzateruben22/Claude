@@ -5,7 +5,8 @@
 import * as T from 'three';
 import { Kit, clamp, mat, tubeGeo, type V3 } from '../preview/car-kit';
 import { WHEEL_AT, WHEEL_TILT } from '../preview/spec';
-import { facing, gridGeo, moved, two, type Pt } from './surf';
+import { facing, gridGeo, moved, two } from './surf';
+import { gripAt, gripR, YOKE as YOKE_ARC } from './halo-parts';
 import { bodySide, bodyTop, canX, canY, cardIn, cell as c, full, lin, pipe, rbox, ROOM, SIDES, sm, v, type Shell } from './halo-body';
 
 const SX = .37;
@@ -38,20 +39,16 @@ function seat(k: Kit, x: number, at: V3, size: number, high: boolean, low = fals
   c(k, 'pale', rbox(.44 * size, .12 * size, .42 * size, .04), mat(x, at.y - .085 * size, at.z - .2 * size));
   if (!low) for (const s of SIDES) c(k, 'alu', rbox(.02, .022, .5, .006, 1), mat(x + s * .19, ROOM.floor + .012, at.z - .17));
 }
-/** the yoke in its own frame (its hub at the origin, its face toward the driver): open at the top, two thumb rests, no
- *  buttons, one bare metal strip. Its grips are where the shared rim's are, so the hands meet it */
+/** the yoke in its own frame (its hub at the origin, its face toward the driver): the cockpit's own (halo-parts.ts), so the
+ *  fists close on its grips from outside too: two grips, each ending upward in a metal rest for the thumb, one wing between */
 export function yoke(k: Kit, high: boolean, m: T.Matrix4) {
-  const n = high ? 40 : 14, arc = (s: number) => lin(8).map((t): Pt => { const d = (48 - 93 * t) * Math.PI / 180; return [s * Math.cos(d) * .177, Math.max(-.119, Math.sin(d) * .178), 0]; });
-  const put = (g: T.BufferGeometry) => g.applyMatrix4(m);
+  const put = (g: T.BufferGeometry) => g.applyMatrix4(m), H = YOKE_ARC.hold[1];
+  const part = (cl: 'white' | 'alu', s: number, a0: number, a1: number, n: number, grow = 0) => { const as = lin(n).map((t) => a0 + (a1 - a0) * t); c(k, cl, put(tubeGeo(as.map((a) => { const p = gripAt(a); p.x *= s; return p; }), (i) => gripR(as[i]) + grow, high ? 14 : 7, { up: v(0, 0, 1) }))); };
   for (const s of SIDES) {
-    c(k, 'white', put(pipe(arc(s), (t) => .0135 + .0045 * Math.sin(Math.PI * clamp(t * 1.3, 0, 1)), n, high ? 14 : 7, (t) => .015 + .005 * Math.sin(Math.PI * clamp(t * 1.3, 0, 1)), v(1, 0, 0))));
-    c(k, 'white', put(new T.SphereGeometry(.0142, high ? 14 : 7, high ? 10 : 5).translate(Math.cos(48 * Math.PI / 180) * .177 * s, Math.sin(48 * Math.PI / 180) * .178, 0)));
-    c(k, 'pale', put(rbox(.03, .034, .014, .006, 1).translate(s * .143, .012, .008)));
-    // the arm in to the hub
-    c(k, 'white', put(pipe([[s * .172, -.006, 0], [s * .13, -.008, -.004], [s * .08, -.012, -.012], [s * .02, -.014, -.016]], .009, high ? 14 : 5, high ? 12 : 6, .016, v(0, 0, 1))));
+    part('white', s, -.6, H, high ? 30 : 12); part('alu', s, H - .012, YOKE_ARC.to, high ? 14 : 6, .0002); part('alu', s, YOKE_ARC.from, -.588, high ? 8 : 4, .0002);
+    // the wing's arm in to the hub
+    const e = gripAt(YOKE_ARC.wing); c(k, 'white', put(pipe([[s * (e.x - .002), e.y, 0], [s * .12, -.016, -.004], [s * .06, -.008, -.006], [0, -.006, -.006]], (t) => .008 + .003 * t, high ? 20 : 6, high ? 12 : 6, (t) => .019 - .003 * Math.sin(Math.PI * t) + .008 * t, v(0, 0, 1))));
   }
-  c(k, 'white', put(pipe([[-.108, -.119, 0], [-.05, -.123, 0], [0, -.124, 0], [.05, -.123, 0], [.108, -.119, 0]], .013, high ? 20 : 6, high ? 14 : 7, .015, v(0, 1, 0))));
-  c(k, 'pale', put(rbox(.1, .062, .03, .014).translate(0, -.012, -.012))); c(k, 'alu', put(rbox(.082, .005, .004, .0015, 1).translate(0, -.012, .0045)));
   c(k, 'pale', put(new T.CylinderGeometry(.026, .036, .2, high ? 20 : 8).rotateX(Math.PI / 2).translate(0, -.012, -.12)));
 }
 export const YOKE = () => mat(WHEEL_AT.x, WHEEL_AT.y, WHEEL_AT.z, WHEEL_TILT);
@@ -76,12 +73,25 @@ export function buildCabin(k: Kit, high: boolean) {
   }
   // the dash: one soft white roll from door to door, the line of light in its face, a bare metal strip under it
   const nx = high ? 40 : 14, np = high ? 16 : 7, X = (t: number) => (2 * t - 1) * .775, bow = (x: number) => .055 * (x / .775) ** 2, zf = (x: number) => D.faceZ + bow(x);
-  const prof: [number, number][] = [[.46, .1], [.6, .055], [.72, .02], [D.lineY - .006, .004], [D.lineY + .006, .004], [.836, -.004], [D.top - .003, -.03], [D.top, -.08], [D.top - .004, -.2], [D.top - .012, -.33]];
+  const prof: [number, number][] = [[.505, -.3], [.508, -.2], [.525, -.09], [.56, -.02], [.61, .016], [.67, .025], [.735, .018], [D.lineY - .006, .004], [D.lineY + .006, .004], [.836, -.004], [D.top - .003, -.03], [D.top, -.08], [D.top - .004, -.2], [D.top - .012, -.33]];
   const pr = lin(np).map((t) => { const s = t * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(s)), f = s - i; return [prof[i][0] + (prof[i + 1][0] - prof[i][0]) * f, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * f] as [number, number]; });
   const fit = (p: V3) => { p.y = Math.min(p.y, Math.max(.74, canY(p.x, p.z) - .018)); return p; };
   c(k, 'white', facing(gridGeo(lin(nx).map((t) => { const x = X(t); return pr.map(([y, z]) => { const p = v(x, y, zf(x) + z); return p.y > .7 ? fit(p) : p; }); })), v(0, 1, 1)));
   k.add('slow', full(facing(gridGeo(lin(nx).map((t) => { const x = X(t); return [v(x, D.lineY - .0045, zf(x) + .0085), v(x, D.lineY + .0045, zf(x) + .0085)]; })), v(0, 0, 1))));
   c(k, 'alu', tubeGeo(lin(nx).map((t) => { const x = X(t); return v(x, D.lineY - .034, zf(x) + .012); }), () => .0035, high ? 6 : 4));
+  // its two ends, closed: a cheek that rolls off the dash's edge and runs on to the pillar's trim (with the door open you look
+  // straight at it: it was the open edge of a sheet, and a black hole behind), one seam round it and the line's own end
+  for (const sd of SIDES) {
+    const x = .775, z0 = zf(x), mid = { y: .7, z: z0 - .16 }, edge = pr.map(([y, z]) => { const p = v(x, y, z0 + z); return p.y > .7 ? fit(p) : p; });
+    const at = (o: number, d: number) => edge.map((p) => { const dy = mid.y - p.y, dz = mid.z - p.z, l = Math.hypot(dy, dz); return v(sd * (x + o), p.y + dy / l * d, p.z + dz / l * d); });
+    const roll = high ? [[0, 0], [.006, .0015], [.011, .006], [.0135, .013]] : [[0, 0], [.009, .004], [.0135, .013]];
+    c(k, 'white', two(gridGeo([...roll.map(([o, d]) => at(o, d)), edge.map((p) => v(sd * (x + .0135), Math.min(p.y, .8) * .5 + .34, -1.0))])));
+    if (high) c(k, 'creamDark', tubeGeo(at(.0142, .024).slice(2, -4), () => .0014, 5));
+    k.add('slow', full(two(gridGeo([0, .02, .045, .07].map((d) => [-.0045, .0045].map((h) => v(sd * (x + (d ? .0148 : .004)), D.lineY + h, z0 + .006 - d)))))));
+  }
+  // the footwell, lined: the board under the pedals and the wall over it, up under the dash
+  { const y0 = R.floor - .005, rows: [number, number][] = [[y0, -.76], [y0 + .012, -.82], [y0 + .06, -.89], [y0 + .13, -.95], [y0 + .19, -.975], [.56, -.985], [.62, -.985]];
+    c(k, 'pale', two(gridGeo(rows.map(([y, z]) => lin(high ? 8 : 3).map((t) => v((2 * t - 1) * .79, y, z)))))); if (high) c(k, 'alu', pipe([[-.7, y0 + .165, -.957], [-.37, y0 + .165, -.957], [-.12, y0 + .165, -.957]], .003, 10, 5)); }
   // from the dash's front down to the glass's foot, so nothing shows behind it
   c(k, 'paleDark', two(gridGeo(lin(high ? 16 : 6).map((t) => { const x = X(t) * .94, z1 = zf(x) - .3; const a = fit(v(x, D.top - .012, z1)), z2 = Math.max(-1.3, z1 - .28), b = v(x, Math.max(.6, Math.min(.84, canY(x, z2) - .03)), z2); return [a, b, v(x, .35, z2 + .03)]; }))));
   // the clear pane that carries the digits, on one thin foot (its edge catches the light)

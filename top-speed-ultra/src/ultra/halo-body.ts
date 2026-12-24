@@ -17,6 +17,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { basis, clamp, curve, Kit, latheGeo, mat, tubeGeo, type V3 } from '../preview/car-kit';
 import { cut, facing, gridGeo, loop, mirrored, net, Raster, rim, spline, two, type CutLine, type Field, type P2, type Pt } from './surf';
 import { tone, plateUV, type Cell } from './halo-mats';
+import { POD, podFrame, podRim } from './halo-parts';
 import { EYE, WHEEL_AT, WHEEL_TILT } from '../preview/spec';
 
 export const HALO = 'oc_halo';
@@ -102,7 +103,7 @@ const zB = (s: number) => .52 - .1 * clamp((s - .1) / .46, 0, 1.2);
 const DOOR = { front: (y: number) => -.9 + .03 * sm(.35, .85, y), rear: (y: number) => .5 + .03 * sm(.35, .85, y), foot: (z: number) => lineY(z) + .0155 };
 const doorSkin: Field = (p) => (Math.abs(p.x) < .55 || p.y < .3 ? 1 : smax(smax(DOOR.front(p.y) - p.z, p.z - DOOR.rear(p.y), .05), DOOR.foot(p.z) - p.y, .09));
 const doorGlass: Field = (p) => { const s = canS(p); return smax(smax(zA(s) + .006 - p.z, p.z - zB(s), .03), (s - CANT) * .8, .05); };
-const HOOD = loop([[-.52, -2.17], [0, -2.2], [.52, -2.17], [.655, -2.08], [.69, -1.65], [.675, -1.32], [.6, -1.04], [0, -.98], [-.6, -1.04], [-.675, -1.32], [-.69, -1.65], [-.655, -2.08]], []);
+const HOOD = loop([[-.52, -2.17], [0, -2.2], [.52, -2.17], [.655, -2.08], [.69, -1.65], [.7, -1.36], [.7, -1.14], [.6, -1], [0, -.96], [-.6, -1], [-.7, -1.14], [-.7, -1.36], [-.69, -1.65], [-.655, -2.08]], []);
 const LID = loop([[-.6, 1.55], [0, 1.55], [.6, 1.55], [.665, 1.8], [.665, 2.05], [.58, 2.19], [0, 2.235], [-.58, 2.19], [-.665, 2.05], [-.665, 1.8]], []);
 /** the four lift wells: centre, the way each faces (down and a little out), radius */
 export const LIFT = ([[-1, -1.42], [1, -1.42], [-1, 1.42], [1, 1.42]] as const).map(([s, z]) => ({ s, at: v(s * .765, .244, z), dir: v(s * .52, -.87, 0).normalize(), r: .212 }));
@@ -298,7 +299,7 @@ export function buildShell(high: boolean): Shell {
   // the seal round the glass's foot, on the skin
   faces(body, high);
   under(body, K, hull, high);
-  trims(body, leaf, K, high);
+  trims(leaf, K, high);
   return { body, leaf, panel };
 }
 
@@ -360,24 +361,19 @@ const tailHull = (y: number) => { let z = 0; for (let u = .8; u <= 1; u += .002)
 const PLEAN = Math.atan((tailHull(.352) - tailHull(.284)) / .068);
 export const PLATE = { y: .318, z: tailHull(.318) - .012, tilt: .8 * PLEAN };
 
-// ------------------------------------------------------------------------------------------------ mirrors, wipers, seals
-function trims(body: Kit, leaf: Record<-1 | 1, Kit>, K: Skin, high: boolean) {
+// ------------------------------------------------------------------------------------------------ the mirrors
+function trims(leaf: Record<-1 | 1, Kit>, K: Skin, high: boolean) {
   for (const s of SIDES) {
-    // a small polished pod on a slim stalk out of the door's shoulder
-    const k = leaf[s], c = v(s * 1.015, .972, -.66), n = high ? 32 : 12, m = high ? 12 : 5;
-    const rows = lin(m).map((t) => { const r = Math.pow(Math.sin(Math.PI * .5 * Math.min(1, t * 1.02 + .001)), .6); return Array.from({ length: n + 1 }, (_, j) => { const a = (j / n) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), q = Math.sign(y) * Math.pow(Math.abs(y), .85); return v(c.x + .094 * r * x - s * .012 * (1 - t), c.y + .046 * r * q * (1 - .22 * s * x), c.z - .055 + .115 * t + s * x * .012); }); });
-    cell(k, 'chrome', two(gridGeo(rows)));
-    const back = rows[m], mid = back.reduce((a, p) => a.add(p), v(0, 0, 0)).multiplyScalar(1 / back.length), ring = (f: number, z: number) => back.map((p) => p.clone().lerp(mid, f).setZ(p.z + z));
-    cell(k, 'black', two(gridGeo([back, ring(.05, .003), ring(.1, -.003)]))); { const g = facing(gridGeo([ring(.1, -.003), ring(.999, -.003)]), v(0, 0, 1)), N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 0, 1); cell(k, 'mirror', g); }
+    // a small polished pod on a slim stalk out of the door's shoulder, turned to the driver as a set mirror is (the seat sees
+    // this same pod, with the live glass in it: halo-parts.ts)
+    const k = leaf[s], n = high ? 40 : 16, m = high ? 12 : 5, M = podFrame(s), at = (f: number, z: number, y0 = 0) => Array.from({ length: n + 1 }, (_, j) => { const [x, y] = podRim((j / n) * Math.PI * 2, f); return v(x, y + y0, z).applyMatrix4(M); });
+    const rows = lin(m).map((t) => at(Math.max(.02, Math.pow(Math.sin(Math.PI * .5 * Math.min(1, t * 1.02 + .001)), .55)), -POD.d / 2 + POD.d * t, .006 * (1 - t)));
+    cell(k, 'chrome', two(gridGeo(rows))); const z = POD.d / 2, look = v(0, 0, 1).transformDirection(M);
+    cell(k, 'black', two(gridGeo([rows[m], at(.955, z + .0025), at(POD.glass, z - .003)])));
+    { const g = facing(gridGeo([at(POD.glass, z - .003), at(.001, z - .003)]), look), N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, look.x, look.y, look.z); cell(k, 'mirror', g); }
     const st = K.top.at(.875, -.69);
     cell(k, 'chrome', pipe([[s * .872, st - .012, -.7], [s * .884, st + .03, -.695], [s * .925, st + .066, -.68], [s * .985, st + .088, -.665]], (t) => .007 + .004 * Math.abs(t - .5) * 2, high ? 18 : 6, high ? 12 : 6, (t) => .024 - .006 * t, v(0, 1, 0)));
     cell(k, 'black', pipe([[s * .869, st + .0005, -.735], [s * .872, st + .001, -.7], [s * .869, st + .0005, -.665]], .02, high ? 8 : 3, high ? 10 : 5, .0035, v(1, 0, 0)));
   }
-  // two wipers, parked along the screen's foot
-  for (const [x0, x1, px] of [[-.52, .02, -.1], [.06, .58, .46]]) {
-    const on = (x: number, up: number): Pt => { let z = -1.32; while (z < -.8 && canY(x, z) < K.top.at(Math.abs(x), z) + up) z += .002; return [x, canY(x, z) + .007, z - .004]; };
-    const blade = lin(6).map((t) => on(x0 + (x1 - x0) * t, .026)), p0 = on(px, .001);
-    cell(body, 'matt', pipe(blade, .0055, high ? 24 : 8, high ? 6 : 4));
-    const mb = blade[3]; cell(body, 'black', pipe([[p0[0], p0[1] - .004, p0[2] - .03], [p0[0] + .01, p0[1] + .008, p0[2] - .012], [(p0[0] + mb[0]) / 2, mb[1] + .003, mb[2] - .004], [mb[0], mb[1] + .006, mb[2]]], .0065, high ? 16 : 6, high ? 8 : 4));
-  }
+  // (no wipers: one clean pane. The first ones lay across the driver's view of the bonnet, behind the speed)
 }

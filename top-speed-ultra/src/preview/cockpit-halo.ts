@@ -24,7 +24,8 @@ import { Kit, V3, v3, gridGeo, sweepGeo, tubeGeo, latheGeo, extrude, roundRect, 
 import * as M from './car-mats';
 import { bodyFor } from './car-body';
 import { shapeFor } from './car-shape';
-import { EYE, WHEEL_AT, WHEEL_TILT, RIM_R, THIN_RIM } from './spec';
+import { EYE, WHEEL_AT, WHEEL_TILT, RIM_R } from './spec';
+import { YOKE, gripAt, gripR, podGlass } from '../ultra/halo-parts';
 import { dashReadout, type DashReadout } from './car-dash';
 import { CarMirror } from './car-mirror';
 import { cabinFill, CABIN_FILL_NIGHT, CABIN_DAY_LEVEL } from './cabin-light';
@@ -138,14 +139,8 @@ let cache: Map<boolean, ReturnType<typeof make>> | null = null;
 const mats = (high: boolean) => { cache ??= new Map(); let m = cache.get(high); if (!m) cache.set(high, m = make(high)); return m; };
 
 // ------------------------------------------------------------------------------------------------ shapes the checks share
-/** the yoke, in the wheel's own plane: a grip's line at the angle `a` (radians from three o'clock, the right hand's; the left
- *  mirrors it), and its half-thickness. Between HOLD's two angles it is the thin rim the fists close on */
-export const YOKE = { from: -0.74, to: 1.11, hold: [0.1, 0.985] as const, wing: -0.13 };
-export function gripAt(a: number) { const up = sstep(YOKE.hold[1], YOKE.to, a), low = sstep(YOKE.hold[0], YOKE.from, a), r = RIM_R - 0.011 * up * up - 0.012 * low; return v3(Math.cos(a) * r, Math.sin(a) * r, 0.002 * up); }
-export function gripR(a: number) {
-  const end = (d: number, l: number) => Math.sqrt(Math.max(0, 1 - (1 - clamp(d / l, 0, 1)) ** 2)), body = THIN_RIM - 0.0012 * sstep(YOKE.hold[1], YOKE.hold[1] + 0.02, a) + 0.0008 * sstep(YOKE.hold[0], -0.3, a);
-  return Math.max(0.0004, body * Math.min(end(a - YOKE.from, 0.07), end(YOKE.to - a, 0.055)));
-}
+// (the yoke's grips and the door mirror's pod are the body's too: ultra/halo-parts.ts)
+export { YOKE, gripAt, gripR };
 /** the floor's height in the car's frame. Settled on its skids the whole car stands 0.148 m lower (atelier.ts HOVER), and a
  *  floor at the donor's 0.12 m went under the road: the asphalt filled the footwell. Here it stays 5 cm over it */
 export const FLOOR = 0.2;
@@ -160,7 +155,7 @@ const WAKE = 1.25;
 
 export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   const high = (o.quality ?? 'high') === 'high', id = o.car ?? 'vela-e', P = shapeFor(id), B = bodyFor(id), D = P.cabinW, live = (o.mirrors ?? 'env') === 'live';
-  const { body, wsPoint, wsXZ, WS, sgPoint, SG, MIRROR, mirrorGlassPlacement } = B, DX = WHEEL_AT.x;
+  const { body, wsPoint, wsXZ, WS, sgPoint, SG } = B, DX = WHEEL_AT.x;
   const group = new THREE.Group(); group.name = 'cockpit';
   const kit = new Kit(), dk = new Kit(), wk = new Kit(), { m: mat0, s: words } = mats(high), use = { ...mat0 };
   const c = (cell: Cell, g: THREE.BufferGeometry, m?: THREE.Matrix4 | null, k = kit) => tone(k, cell, g, m);
@@ -373,7 +368,9 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
   const door = new THREE.Group(); door.name = 'cockpit-door'; group.add(door); dk.build(use, door, { shadow: (k) => k === 'white' });
   wk.build(use, wheel, {});
   if (live) {
-    const { p, q } = mirrorGlassPlacement(-1, 0.0052), dm = new CarMirror(MIRROR.glass[0], MIRROR.glass[1], { res: high ? [256, 112] : [128, 56], tint: 0xc9ccd2, every: 2, phase: 1, dim: 0.35, far: 400 });
+    // (it lies in the Halo's own pod, which the seat sees on the Halo's own door: ultra/halo.ts)
+    const { p, q, w, h, shape } = podGlass(), dm = new CarMirror(w, h, { res: high ? [256, 112] : [128, 56], tint: 0xc9ccd2, every: 2, phase: 1, dim: 0.35, far: 400 });
+    dm.geometry.dispose(); dm.geometry = shape;
     dm.position.copy(p); dm.quaternion.copy(q); dm.name = 'door-mirror-left'; door.add(dm); mirrors.push(dm);
   }
   for (const k of ['glass', 'sideGlass', 'pane']) for (const g of [group, door]) { const m = g.children.find((x) => x.name === k); if (m) { m.renderOrder = k === 'pane' ? 5 : 2; m.castShadow = false; } }
