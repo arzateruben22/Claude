@@ -245,7 +245,7 @@ const LOST = { time: 'night', menu: true, start: () => { window.NP.allow = true;
 } };
 const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, 'pursuit-desk': DESK, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, lost: LOST, 'ramp-at-once': ONCE };
 
-const HANDS = {
+const LAST = 'the end card', HANDS = {      // (before a run's end card: after it nobody drives)
   'the hands off the wheel': () => { const g = window.__game, N = window.NP; g.setCam('cockpit'); g.camBlend = 1; for (const p of ['wave', 'watch', 'knee', 'wheel']) { g.car.arms.setPose(p, true); N.drive(`${window.__at}: ${p}`, 1, { cruise: 30, every: 0.25 }); } N.log = `${g.settings.character} drives`; if (g.settings.character !== N.who_) throw Error(N.log); },
   'another driver, picked with the drive paused': async () => { const g = window.__game, N = window.NP, was = g.settings.character, other = was === 'marcus-bell' ? 'kate-morgan' : 'marcus-bell', n = N.hands.length, made = await N.settings({ character: other }); N.drive(window.__at, 3, { cruise: 30 }); const back = await N.settings({ character: was }); N.drive(window.__at, 3, { cruise: 30 }); N.log = `${made} and ${back} programs made in Settings, paused; hands cut there ${N.hands.slice(n).map((h) => h.ms + ' ms').join(', ')}`; if (N.hands.length === n) throw Error('no hands cut'); },
 };
@@ -254,7 +254,7 @@ const browser = await chromium.launch({ args }).catch(() => chromium.launch({ ex
 const report = []; let bad = 0;
 const mid = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 for (const who of people) for (const look of looks) for (const name of only) {
-  const plan = who ? { ...PLAN[name], steps: { ...PLAN[name].steps, ...HANDS } } : PLAN[name], label = `${look} ${name}${who ? ' ' + who : ''}`;
+  const plan = who ? { ...PLAN[name], steps: (({ [LAST]: end, ...rest }) => ({ ...rest, ...HANDS, ...(end ? { [LAST]: end } : {}) }))(PLAN[name].steps) } : PLAN[name], label = `${look} ${name}${who ? ' ' + who : ''}`;
   const ctx = await browser.newContext(desk || plan.desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(counter);
   if (who) await ctx.addInitScript((l) => { localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l)); localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 })); }, { ...fresh(Date.now() - 60000), owned: ['luna'] });
