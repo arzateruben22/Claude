@@ -811,8 +811,16 @@ export const FRIDAY_NIGHT = [
       // measured from the car itself: the bay it stands in has moved before. n: the way its nose points; l: its left, the driver's side
       const car = h.lotWorld().driver, d0 = h.yourCar().door, door = [d0.x, d0.z]; let n = [Math.sin(car.face), Math.cos(car.face)], l = [n[1], -n[0]];
       if ((door[0] - car.x) * l[0] + (door[1] - car.z) * l[1] < 0) { n = [-n[0], -n[1]]; l = [-l[0], -l[1]]; }
-      const by = (ahead, left) => [door[0] + n[0] * ahead + l[0] * left, door[1] + n[1] * ahead + l[1] * left], eye = by(4.94, 2.17), look = by(-1.12, -0.68);
-      const at = w.stand(by(-5.5, 0), by(2, 0)); w.track.chad = 'me'; w.clear([eye[0], 1.3, eye[1]], at, 0.8); w.lens([eye[0], 1.3, eye[1]], [look[0], 1.4, look[1]]); w.ready(); yield { skip: 20 };
+      const by = (ahead, left) => [door[0] + n[0] * ahead + l[0] * left, door[1] + n[1] * ahead + l[1] * left], eye = by(4.94, 2.4), look = by(-1.12, -1.25), dir = Math.atan2(look[0] - eye[0], look[1] - eye[1]); let best = null;
+      // the day that puts nobody of the car park's own people behind him or beside the car
+      for (const day of ['Fri', 'Thu', 'Mon', 'Tue', 'Wed', 'Sat', 'Sun']) {
+        w.clock(day, 16.6); const q = h.pos(), ox = q.x - q.lx, oz = q.z - q.lz;
+        const folk = h.lotFolk().folk.map((f) => [f.x + ox, f.z + oz, f.kind === 'walk' ? 4 : 0.6]).concat((h.lotWorld()?.people ?? []).map((f) => [f.x, f.z, 4]));
+        const seen = folk.filter((f) => { const d = w.dist([f[0], f[1]], eye); return d < 60 && Math.abs(w.turn(Math.atan2(f[0] - eye[0], f[1] - eye[1]) - dir)) < 0.36 + f[2] / Math.max(0.5, d); }).length;
+        if (!best || seen < best.seen) best = { day, seen }; if (!seen) break;
+      }
+      w.clock(best.day, 16.6); w.note('the day ' + JSON.stringify(best));
+      const at = w.stand(by(-5.5, 0), by(2, 0)); w.track.chad = 'me'; for (const n of w.guests()) if (n.v > 19 && w.dist(n.p, w.me()) < 60) h.sendHome(n.id); w.lens([eye[0], 1.3, eye[1]], [look[0], 1.4, look[1]]); w.ready(); yield { skip: 20 };
       w.note('the car ' + JSON.stringify({ car, door, n, from: at, off: +w.dist(at, by(-5.5, 0)).toFixed(2) }));
       yield { skip: 14, pace: 1.2, stick };                                   // up to speed: 4 m from the door on the first kept frame
       for (let f = 0; f < 30; f++) yield { pace: 1.2, stick };
