@@ -569,6 +569,10 @@ export const FRIDAY_NIGHT = [
     onfoot: { venue: 'stoppage', hide: FN_BARE, run: function* (w) {
       const h = w.h; w.clock('Thu', 16.5);
       w.stand([-6610, -9394.6], [-6619.6, -9391.8]); w.track.chad = 'me';
+      // (nobody else in the car park: whoever is within 60 m of him outside goes home, which is the joke)
+      const near = () => h.npcs().filter((n) => n.mode === 'live').map((n) => ({ n, d: w.dist(w.at(n.u, n.v), w.me()) })).filter((q) => q.d < 60 && q.n.v > 19);
+      for (const q of near()) if (q.n.kind === 'guest') h.sendHome(q.n.id);
+      w.note('still near him: ' + JSON.stringify(near().map((q) => [q.n.kind, Math.round(q.d)])));
       const a = [w.by(0.47, 0.78, 1.04), w.by(0.09, 0.42, 0.95)], b = [w.by(1.14, -0.3, 1.2), w.by(0, -0.15, 1.55)];   // the watch: 0.1 m ahead, 0.44 m to his left, 0.94 m up
       w.lens(...a); w.ready(); yield { skip: 30 };
       for (let f = 0; f < 46; f++) { if (f === 23) w.note('press ' + h.fanPress()); w.push(a, b, (f - 9) / 19); yield {}; }
