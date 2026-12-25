@@ -45,12 +45,9 @@ window.SHOP = {
 
   // The first one is what "the next open chair" is counted for.
   services: [
-    { id: "haircut", name: "Haircut", minutes: 45, priceCents: 4500, againDays: 21, options: ["towel", "lineup", "wash"], desc: "Clippers, scissors or both." },
-    { id: "skin-fade", name: "Skin fade", minutes: 45, priceCents: 5000, againDays: 14, options: ["towel", "lineup", "wash"], desc: "Down to the skin, blended up." },
-    { id: "scissor-cut", name: "Scissor cut", minutes: 60, priceCents: 5500, againDays: 28, options: ["towel", "lineup", "wash"], desc: "No clippers at all." },
+    { id: "haircut", name: "Haircut", minutes: 45, priceCents: 4500, againDays: 21, options: ["towel", "lineup", "wash"], desc: "Any cut, clippers or scissors." },
     { id: "cut-beard", name: "Cut + beard", minutes: 75, priceCents: 7000, againDays: 21, options: ["towel", "wash"], desc: "Any cut, beard shaped and lined." },
     { id: "beard", name: "Beard", minutes: 30, priceCents: 3000, againDays: 14, options: ["towel"], desc: "Shaped, lined and oiled." },
-    { id: "shave", name: "Shave", minutes: 45, priceCents: 4500, againDays: 14, options: [], desc: "Straight razor, hot towels." },
     { id: "kids", name: "Kids", minutes: 30, priceCents: 3500, againDays: 28, options: ["wash"], desc: "12 and under." }
   ],
   options: [
@@ -75,10 +72,10 @@ window.SHOP = {
     busy: 0.66, clients: 48, gifts: 0, waits: 2,
     words: ["Same as last time.", "Bringing my son, he is next after me.", "Growing the top out, so only the sides.", "Got a wedding on Saturday.", "Running straight from work, might be five late.", "First time here. I have a photo."],
     answers: {
-      cut: { haircut: ["2 on the sides, scissors on top", "3 on the sides, finger length on top"], "skin-fade": ["Mid fade from skin, textured top", "Low fade from skin, side part"], "scissor-cut": ["Scissors all over, off the ears"],
-        "cut-beard": ["Low fade, beard to a 4", "2 on the sides, beard squared"], beard: ["Down to a 5, cheeks high"], shave: ["Two passes, cold towel"], kids: ["3 all over, tidy front"] },
-      note: { haircut: ["Cowlick on the left. Leave that side longer.", "Two crowns. Do not go short on top."], "skin-fade": ["Scar over the right ear. Leave a little there."], "scissor-cut": ["Thick. Point cut the top."],
-        "cut-beard": ["Grows thin on the left cheek. Keep the line low."], beard: ["Leave the mustache alone."], shave: ["Skin gets red. Cold towel at the end."], kids: ["Hates the clippers by the ears."] }
+      cut: { haircut: ["2 on the sides, scissors on top", "Mid fade from skin, textured top", "3 on the sides, finger length on top", "Scissors all over, off the ears"],
+        "cut-beard": ["Low fade, beard to a 4", "2 on the sides, beard squared"], beard: ["Down to a 5, cheeks high"], kids: ["3 all over, tidy front"] },
+      note: { haircut: ["Cowlick on the left. Leave that side longer.", "Two crowns. Do not go short on top.", "Scar over the right ear. Leave a little there."],
+        "cut-beard": ["Grows thin on the left cheek. Keep the line low."], beard: ["Leave the mustache alone."], kids: ["Hates the clippers by the ears."] }
     }
   },
   console: { ground: "#F1F0EC", ink: "#141210", accent: "#B5261C" }

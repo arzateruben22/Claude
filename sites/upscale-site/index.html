@@ -131,8 +131,8 @@ addEventListener("click", function (event) {
     <div class="prices-list">
     <noscript><p class="aside">Booking on this page needs JavaScript.</p></noscript>
     <p class="prices-closed" data-closed hidden>Online booking isn’t open yet.</p>
-    <div class="group" data-group>
-      <h3>Haircuts</h3>
+    <details class="group" data-group>
+      <summary><h3>Haircut</h3> <span class="row-price" data-from>From $50</span></summary>
       <div class="group-list">
         <ul>
           <li class="row" data-row="haircut">
@@ -180,22 +180,6 @@ addEventListener("click", function (event) {
             </button>
             <div class="row-more"><p>Any haircut of choice.</p></div>
           </li>
-        </ul>
-      </div>
-    </div>
-    <div class="group" data-group>
-      <h3>Line up, <span class="whole">early and after hours</span></h3>
-      <div class="group-list">
-        <ul>
-          <li class="row" data-row="line-up">
-            <button type="button" class="row-go" aria-expanded="false">
-              <span class="row-name">Line Up</span>
-              <span class="row-time">20 min</span>
-              <span class="row-price">$25</span>
-              <span class="row-do">Times</span>
-            </button>
-            <div class="row-more"><p>Hairline &amp; nape area.</p></div>
-          </li>
           <li class="row" data-row="early-bird">
             <button type="button" class="row-go" aria-expanded="false">
               <span class="row-name">Early Bird 6AM Cut (Saturdays Only)</span>
@@ -207,9 +191,24 @@ addEventListener("click", function (event) {
           </li>
         </ul>
       </div>
-    </div>
+    </details>
     <div class="group" data-group>
-      <h3>Hair unit systems</h3>
+      <div class="group-list">
+        <ul>
+          <li class="row" data-row="line-up">
+            <button type="button" class="row-go" aria-expanded="false">
+              <span class="row-name">Line Up</span>
+              <span class="row-time">20 min</span>
+              <span class="row-price">$25</span>
+              <span class="row-do">Times</span>
+            </button>
+            <div class="row-more"><p>Hairline &amp; nape area.</p></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <details class="group" data-group>
+      <summary><h3>Hair unit</h3> <span class="row-price" data-from>From $125</span></summary>
       <div class="group-list">
         <p class="group-note">A hair unit is a non-surgical hair system, fitted and blended into your own hair.</p>
         <ul>
@@ -242,7 +241,7 @@ addEventListener("click", function (event) {
           </li>
         </ul>
       </div>
-    </div>
+    </details>
     </div>
   </section>
 

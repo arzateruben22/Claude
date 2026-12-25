@@ -284,6 +284,22 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
 .prices-list > .aside, .prices-closed { padding: .6rem var(--edge) 0 0; }
 .group { padding-top: 1.6rem; }
 .group h3 { padding-right: var(--edge); }
+/* One row per kind of service. The shop's own menu lies inside it. */
+.group { padding-top: 0; }
+.group summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 min(.9rem, 3vw); min-height: 4rem; padding: .55rem var(--edge) .55rem 0; border-top: 1px solid var(--rule); list-style: none; cursor: pointer; }
+.group summary::-webkit-details-marker { display: none; }
+.group summary h3 { flex: 1 1 min-content; padding: 0; }
+.group summary .row-price { flex: 0 0 auto; }
+.group summary::after { content: "+"; flex: 0 0 min(1.2rem, 6vw); text-align: right; font: 700 1.75rem/1 var(--display); }
+.group[open] summary::after { content: "\2212"; }
+.group summary:focus-visible { outline-offset: -3px; }
+details.group .group-list { padding: 0 0 1.2rem 1rem; }
+details.group .row-name { font-size: min(1.25rem, 8vw); }
+details.group .row-price { font-size: 1.25rem; }
+div.group .group-list { padding-top: 0; }
+div.group .group-list li:last-child { border-bottom: 0; }
+div.group .row-name { font: 800 min(2rem, 12vw)/.95 var(--display); }
+.group:last-child:not([open]) { border-bottom: 1px solid var(--rule); }
 .group-list { padding-top: .5rem; }
 .group-note { padding: 0 var(--edge) .7rem 0; color: var(--quiet); text-wrap: pretty; }
 .row { border-top: 1px solid var(--rule); }
@@ -388,10 +404,10 @@ h3 { font: 800 min(2rem, 12vw)/.95 var(--display); text-transform: uppercase; }
   .made-as { padding-top: .2rem; font-size: 1.0625rem; }
   .prices-list { padding-left: var(--edge); }
   .prices-list > .aside, .prices-closed { padding: 0 var(--edge) 1rem 0; }
-  .group + .group { padding-top: 2.6rem; }
-  .group:first-of-type { padding-top: 0; }
   .group h3:not(.coming-title, .block-name) { font-size: 2.25rem; }
-  .group-list { padding-top: .8rem; }
+  .group summary { min-height: 72px; padding-block: 1.1rem; }
+  div.group .row-name { font-size: 2.25rem; }
+  details.group .row-name { font-size: 1.4rem; }
   .group-note { font-size: 1.125rem; }
   .row-go { flex-wrap: nowrap; align-items: baseline; min-height: 72px; padding-block: 1.3rem; }
   .row-name { flex: 1 1 auto; font-size: 1.7rem; }

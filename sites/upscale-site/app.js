@@ -344,6 +344,7 @@
     const book = view.book && view.book.at === "prices" ? view.book : null, row = book && $("[data-row='" + book.id + "']");
     part("prices", $("[data-prices]"), book && Cut.service(book.id), function () { if (row) open("prices", $(".row-more", row)); });
     $$(".row-more").forEach(function (more) { more.hidden = !more.children.length; });
+    if (row && row.closest("details")) row.closest("details").open = true;
     if (book) drawMade(book.id);
   }
 
@@ -447,7 +448,13 @@
       $(".row-time", row).textContent = Cut.long(s.minutes);
       $(".row-price", row).textContent = Cut.price(s);
     });
-    $$("[data-group]").forEach(function (group) { group.hidden = !$("[data-row]", group); });
+    $$("[data-group]").forEach(function (group) {
+      const inside = $$("[data-row]", group).map(function (row) { return Cut.service(row.dataset.row); }), from = $("[data-from]", group);
+      group.hidden = !inside.length;
+      if (!from || !inside.length) return;
+      const paid = inside.filter(function (s) { return s.priceCents > 0; }).sort(function (a, b) { return a.priceCents - b.priceCents; });
+      from.textContent = paid.length ? "From " + Cut.price(paid[0]) : Cut.price(inside[0]);
+    });
   }
 
   /* Book, in the bar: straight to the times of the service booked last on this phone, or to the list. */

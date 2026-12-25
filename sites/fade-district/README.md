@@ -24,7 +24,7 @@ The folder keeps its older name so that links do not break. The shop was renamed
 
 **Photos of real work:** set `photo: { src, alt }` on a service in `shop.js` and the picture shows inside that open cut. To take: one head from the side for each guard, same chair, same light, same distance, 1200 px wide.
 
-**Taps from the first screen:** a price 0 (the four cuts with no guard are one scroll away on a phone), times 1, the name field 2, hours and address 1. A new customer books in 4 taps and two fields: the cut, the time, "Pay $10 and book", "Pay $10 now". Someone signed in with a card on file: 3. Same cut again from "Your visits": 1 to the times.
+**Taps from the first screen:** a price 0 (beard and kids are one scroll away on a phone), times 1, the name field 2, hours and address 1. A new customer books in 4 taps and two fields: the cut, the time, "Pay $10 and book", "Pay $10 now". Someone signed in with a card on file: 3. Same cut again from "Your visits": 1 to the times.
 
 **Missing until a real shop takes this style:** street address (then `Barbers in Orange, California` in `index.html` changes too), map link, phone that can be called, review link, photos.
 

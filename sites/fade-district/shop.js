@@ -53,34 +53,27 @@ window.SHOP = {
     { id: "theo", kind: "staff", name: "Theo",
       hours: { 0: null, 1: null, 2: null, 3: ["10:00", "19:00"], 4: ["10:00", "19:00"], 5: ["10:00", "20:00"], 6: ["09:00", "17:00"] } },
     { id: "ray", kind: "staff", name: "Ray",
-      hours: { 0: null, 1: null, 2: ["10:00", "19:00"], 3: ["10:00", "19:00"], 4: ["10:00", "19:00"], 5: ["10:00", "20:00"], 6: null },
-      services: ["skin-fade", "fade", "fade-beard", "taper", "kids", "guard-3", "scissors-top", "scissor", "lineup", "beard"] }
+      hours: { 0: null, 1: null, 2: ["10:00", "19:00"], 3: ["10:00", "19:00"], 4: ["10:00", "19:00"], 5: ["10:00", "20:00"], 6: null } }
   ],
 
-  // `guard` puts a cut in its band. null: no clipper guard is used, so it stands under "No guard".
+  // A haircut is one price. `guard` puts it in its band, `row` is what the band calls it. null: stands below the guards.
   services: [
-    { id: "skin-fade", name: "Skin fade", group: "Guard 0", guard: 0, minutes: 45, priceCents: 4500, againDays: 14, photo: null,
-      desc: "Down to the skin, blended up." },
-    { id: "fade", name: "Low, mid or high fade", group: "Guard 1", guard: 1, minutes: 40, priceCents: 4000, againDays: 21, photo: null,
-      desc: "You pick where it starts." },
-    { id: "fade-beard", name: "Fade and beard", group: "Guard 1", guard: 1, minutes: 60, priceCents: 5500, againDays: 21, photo: null,
-      desc: "Any fade, beard shaped and lined." },
-    { id: "taper", name: "Taper", group: "Guard 2", guard: 2, minutes: 35, priceCents: 3800, againDays: 21, photo: null,
-      desc: "Clean at the temples and neckline." },
-    { id: "kids", name: "Kids cut", group: "Guard 2", guard: 2, minutes: 30, priceCents: 3000, againDays: 28, photo: null,
-      desc: "12 and under." },
-    { id: "guard-3", name: "Guard 3 all over", group: "Guard 3", guard: 3, minutes: 25, priceCents: 2800, againDays: 28, photo: null,
-      desc: "Same length everywhere, no blend." },
-    { id: "scissors-top", name: "Scissors on top", group: "Guard 4", guard: 4, minutes: 45, priceCents: 4200, againDays: 28, photo: null,
-      desc: "Guard on the sides, scissors above." },
-    { id: "scissor", name: "Scissor cut", group: "No guard", guard: null, minutes: 45, priceCents: 4500, againDays: 28, photo: null,
-      desc: "No clippers." },
-    { id: "lineup", name: "Lineup", group: "No guard", guard: null, minutes: 15, priceCents: 1500, againDays: 28, photo: null,
-      desc: "Front, temples and neck." },
-    { id: "beard", name: "Beard trim and lineup", group: "No guard", guard: null, minutes: 20, priceCents: 2500, againDays: 28, photo: null,
-      desc: "Shaped and edged." },
-    { id: "shave", name: "Hot towel shave", group: "No guard", guard: null, minutes: 40, priceCents: 4000, againDays: 28, photo: null,
-      desc: "Straight razor, two towels.", resources: ["theo"] }
+    { id: "skin-fade", name: "Guard 0 haircut", row: "Haircut", group: "Haircut", guard: 0, minutes: 40, priceCents: 4000, againDays: 21, photo: null,
+      desc: "Down to the skin, blended up. Clippers or scissors on top." },
+    { id: "fade", name: "Guard 1 haircut", row: "Haircut", group: "Haircut", guard: 1, minutes: 40, priceCents: 4000, againDays: 21, photo: null,
+      desc: "An eighth of an inch at the sides. Clippers or scissors on top." },
+    { id: "taper", name: "Guard 2 haircut", row: "Haircut", group: "Haircut", guard: 2, minutes: 40, priceCents: 4000, againDays: 21, photo: null,
+      desc: "A quarter inch at the sides. Clippers or scissors on top." },
+    { id: "guard-3", name: "Guard 3 haircut", row: "Haircut", group: "Haircut", guard: 3, minutes: 40, priceCents: 4000, againDays: 21, photo: null,
+      desc: "Three eighths at the sides. Clippers or scissors on top." },
+    { id: "scissors-top", name: "Guard 4 haircut", row: "Haircut", group: "Haircut", guard: 4, minutes: 40, priceCents: 4000, againDays: 21, photo: null,
+      desc: "Half an inch at the sides. Clippers or scissors on top." },
+    { id: "fade-beard", name: "Haircut and beard", group: "Beards and kids", guard: null, minutes: 60, priceCents: 5500, againDays: 21, photo: null,
+      desc: "Any guard, beard shaped and lined." },
+    { id: "beard", name: "Beard", group: "Beards and kids", guard: null, minutes: 20, priceCents: 2500, againDays: 28, photo: null,
+      desc: "Shaped and lined." },
+    { id: "kids", name: "Kids haircut", group: "Beards and kids", guard: null, minutes: 30, priceCents: 3000, againDays: 28, photo: null,
+      desc: "12 and under." }
   ],
 
   booking: { slotMinutes: 15, leadMinutes: 30, horizonDays: 21, holdMinutes: 10, moves: 2, contact: "email" },
@@ -109,15 +102,15 @@ window.SHOP = {
     words: ["Same as last time.", "Bringing my son, he is next after me.", "Growing the top out, so only the sides.", "Got a wedding on Saturday.", "Can you fix the line on the left? I did it myself.",
       "Running straight from work, might be five late.", "Not too high, please.", "First time here. I have a photo."],
     answers: {
-      guard: { "skin-fade": ["skin"], fade: ["1", "2", "1"], "fade-beard": ["1", "2", "skin"], taper: ["2", "3"], kids: ["2", "3"], "guard-3": ["3"], "scissors-top": ["4", "3"], scissor: ["scissors"] },
-      top: { "skin-fade": ["scissors", "clippers", "scissors"], fade: ["scissors"], "fade-beard": ["scissors"], taper: ["scissors"], kids: ["scissors", "clippers"], "guard-3": ["clippers"], "scissors-top": ["scissors"], scissor: ["scissors"] },
+      guard: { "skin-fade": ["skin"], fade: ["1", "2", "1"], "fade-beard": ["1", "2", "skin"], taper: ["2", "3"], kids: ["2", "3"], "guard-3": ["3"], "scissors-top": ["4", "3"] },
+      top: { "skin-fade": ["scissors", "clippers", "scissors"], fade: ["scissors"], "fade-beard": ["scissors"], taper: ["scissors"], kids: ["scissors", "clippers"], "guard-3": ["clippers"], "scissors-top": ["scissors"] },
       note: {
         "skin-fade": ["Bump at the back of the head, go around it.", "Grows out fast. Comes every two weeks.", "Scar over the right ear. Leave a little there."],
         fade: ["Cowlick on the left. Leave that side longer.", "Took it up a bit from last time. Keep it there.", "Two crowns. Do not go short on top."],
         "fade-beard": ["Beard grows thin on the left cheek. Keep the line low.", "Leave the mustache alone."], taper: ["Wants the neck round, not square.", "Growing it out. Only the edges."],
         kids: ["Sits still with the tablet.", "Hates the clippers by the ears. Scissors there."], "guard-3": ["In and out in twenty minutes."],
-        "scissors-top": ["Point cut the top, it is thick.", "Part on the right."], scissor: ["Likes it over the ears.", "Dry cut the front."],
-        lineup: ["Keep the hairline where it is."], beard: ["Shorter on the sides, full at the chin."], shave: ["Skin gets red. Cold towel at the end."]
+        "scissors-top": ["Point cut the top, it is thick.", "Part on the right."],
+        beard: ["Shorter on the sides, full at the chin."]
       }
     }
   },

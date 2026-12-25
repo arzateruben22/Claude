@@ -22,7 +22,7 @@ Run it from the repo: serve `sites/` with any static server and open `upscale-si
 
 **Photos to take, upright, by the window, no filter:** a head-on and a side view of a plain Haircut; a Kids cut (with a parent's yes in writing); a Scissor Haircut; a hot towel in use; one hair unit before, fitted and after; for the chart. The front door with its sign, the chair and the parking have no place on the page yet; they belong beside Hours once there is an address. Pictures of a client's own visit are added in the console and show on that client's page only.
 
-**Taps on a phone:** first price 0, any other price 1, a photo with its services 1, a time 2, hours 1, "Same again" to a time 2, the visit booked on this phone 1.
+**Taps on a phone:** first price 0, any other price 1 or 2 (haircuts and hair units each fold into one row), a photo with its services 1, a time 2, hours 1, "Same again" to a time 2, the visit booked on this phone 1.
 
 **What the phone keeps:** a booking made on it (time, service, link) stands at the top of the first screen and on Your cuts without signing in, until it is over, canceled or signed out. A time held for a card step that was closed or lost is given back the next time the page opens. A payment the bank is still checking is never dropped: Back and Close wait for it.
 

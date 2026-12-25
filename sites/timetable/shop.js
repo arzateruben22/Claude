@@ -12,27 +12,22 @@ window.SHOP = {
   // Every day is written out for every barber: a day that is left out counts as a day off.
   resources: [
     { id: "manny", kind: "staff", name: "Manny", color: "#17584A",
-      hours: { 0: null, 1: null, 2: ["08:00","16:00"], 3: ["08:00","16:00"], 4: ["08:00","16:00"], 5: ["08:00","16:00"], 6: ["08:00","17:00"] },
-      services: ["haircut","skin-fade","haircut-beard","buzz","kids","beard","lineup"] },
+      hours: { 0: null, 1: null, 2: ["08:00","16:00"], 3: ["08:00","16:00"], 4: ["08:00","16:00"], 5: ["08:00","16:00"], 6: ["08:00","17:00"] } },
     { id: "dre", kind: "staff", name: "Dre", color: "#8C2B20",
       hours: { 0: null, 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: ["11:00","19:00"], 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
     { id: "marisol", kind: "staff", name: "Marisol", color: "#1F5F86",
       hours: { 0: ["10:00","15:00"], 1: null, 2: ["11:00","19:00"], 3: ["11:00","19:00"], 4: null, 5: ["11:00","19:00"], 6: ["08:00","17:00"] } },
     { id: "jun", kind: "staff", name: "Jun", color: "#80590C", note: "Apprentice",
       hours: { 0: ["10:00","15:00"], 1: null, 2: ["12:00","19:00"], 3: ["12:00","19:00"], 4: ["12:00","19:00"], 5: ["12:00","19:00"], 6: null },
-      services: ["haircut","buzz","kids","beard","lineup"],
-      priceCents: { haircut: 3000, buzz: 1800, kids: 2200, beard: 1600, lineup: 1400 } }
+      services: ["haircut","kids","beard"],
+      priceCents: { haircut: 3000, kids: 2200, beard: 1600 } }
   ],
-  // said and many are how the page says it: "too short for a skin fade", "no skin fades yet".
+  // said and many are how the page says it: "too short for a beard trim", "no haircuts with a beard yet".
   services: [
-    { id: "haircut", name: "Haircut", said: "a haircut", many: "haircuts", group: "Cuts", minutes: 40, priceCents: 3800, desc: "Clippers or scissors, neck shaved, styled.", options: ["wash","design","towel"] },
-    { id: "skin-fade", name: "Skin fade", said: "a skin fade", many: "skin fades", group: "Cuts", minutes: 60, priceCents: 4800, desc: "Down to skin at the sides, blended up.", options: ["wash","design","towel"] },
-    { id: "long-cut", name: "Long cut", said: "a long cut", many: "long cuts", group: "Cuts", minutes: 60, priceCents: 5200, desc: "Scissors only, washed first." },
+    { id: "haircut", name: "Haircut", said: "a haircut", many: "haircuts", group: "Cuts", minutes: 40, priceCents: 3800, desc: "Any cut, clippers or scissors. Neck shaved, styled.", options: ["wash","design","towel"] },
     { id: "haircut-beard", name: "Haircut and beard", said: "a haircut and beard", many: "haircuts with a beard", group: "Cuts", minutes: 60, priceCents: 5500, desc: "The haircut, plus the beard shaped and lined.", options: ["wash"] },
-    { id: "buzz", name: "Buzz cut", said: "a buzz cut", many: "buzz cuts", group: "Cuts", minutes: 20, priceCents: 2400, desc: "One guard all over, edges cleaned.", options: ["towel"] },
     { id: "kids", name: "Kids, 12 and under", said: "a kids cut", many: "kids cuts", group: "Cuts", minutes: 40, priceCents: 2800, desc: "Haircut for kids, clippers or scissors." },
-    { id: "beard", name: "Beard trim", said: "a beard trim", many: "beard trims", group: "Beard and edges", minutes: 20, priceCents: 2200, desc: "Shaped, lined, hot towel." },
-    { id: "lineup", name: "Line up", said: "a line up", many: "line ups", group: "Beard and edges", minutes: 20, priceCents: 1800, desc: "Hairline, temples, nape. No length off." }
+    { id: "beard", name: "Beard", said: "a beard trim", many: "beard trims", group: "Beard", minutes: 20, priceCents: 2200, desc: "Shaped, lined, hot towel." },
   ],
   options: [
     { id: "wash", name: "Wash first", priceCents: 800, minutes: 20 },
@@ -54,18 +49,16 @@ window.SHOP = {
   // The sample clients: what they type (words) and what the barber wrote after a visit (answers, by field and cut). Only the demo reads it.
   seed: { busy: 0.45, clients: 40, gifts: 6, waits: 2,
     words: {
-      buzz: ["Same as last time.", "I have a train at ten past, so I can’t run over.", "Half an inch longer than last time.", "My son is with me, he can wait."],
       kids: ["He doesn’t like the clippers near his ears.", "Same as last time.", "Short enough for swimming."],
       "*": ["Same as last time.", "I have a train at ten past, so I can’t run over.", "Keep the length on top.", "My son is with me, he can wait.", "Job interview tomorrow.", "Bringing a photo.", "Not so short at the back this time."]
     },
     answers: {
-      sides: { haircut: ["2 up to 4", "3 up to scissors", "Scissors over comb"], "skin-fade": ["Skin up to 1.5", "Skin up to 2", "Skin up to 1"], "long-cut": ["Scissors, tucks behind the ear"], "haircut-beard": ["2 up to 4", "Scissors over comb", "1.5 up to 3"],
-        buzz: ["2 all over", "3 all over"], kids: ["3 up to 4", "Scissors over comb"] },
-      top: { haircut: ["Two inches, brushed forward", "An inch and a half, side part", "Point cut, left messy"], "skin-fade": ["An inch, textured", "Two inches, swept back", "Half an inch"], "long-cut": ["Down to the collar, one inch off"], "haircut-beard": ["Two inches, swept back", "Side part, left", "An inch, textured"],
+      sides: { haircut: ["2 up to 4", "Skin up to 2", "3 up to scissors", "Scissors over comb"], "haircut-beard": ["2 up to 4", "Scissors over comb", "1.5 up to 3"], kids: ["3 up to 4", "Scissors over comb"] },
+      top: { haircut: ["Two inches, brushed forward", "An inch, textured", "An inch and a half, side part", "Point cut, left messy"], "haircut-beard": ["Two inches, swept back", "Side part, left", "An inch, textured"],
         kids: ["Long enough to comb over", "Short in front, out of the eyes"] },
-      neck: { beard: [], lineup: ["Squared", "Rounded"], "*": ["Tapered", "Rounded", "Tapered"] },
-      next: { "skin-fade": ["Two weeks. The fade grows out fast.", "Go half a guard higher."], "long-cut": ["Only the ends, still growing it.", "Eight weeks."], buzz: ["Same again."], kids: ["Before school starts again.", "Scissors by the ears, not the clippers."],
-        beard: ["Keep the length at the chin."], lineup: ["Same again."], "*": ["Same again in four weeks.", "A little shorter at the crown.", "Leave the top, only the sides."] }
+      neck: { beard: [], "*": ["Tapered", "Rounded", "Tapered"] },
+      next: { kids: ["Before school starts again.", "Scissors by the ears, not the clippers."], beard: ["Keep the length at the chin."],
+        "*": ["Same again in four weeks.", "A little shorter at the crown.", "Leave the top, only the sides."] }
     } },
   console: { ground: "#FAFBF6", ink: "#12332B", accent: "#17594A", mark: "img/mark.svg" },
 

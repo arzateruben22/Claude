@@ -177,7 +177,8 @@
 
   function row(service) {
     const line = el("button", { type: "button", class: "row", key: "row-" + service.id, on: function (event) { openService(service.id, event.currentTarget); } }, [
-      el("span", { class: "what", text: service.name }), " ",
+      service.row ? el("span", { class: "vh", text: service.name }) : null,
+      el("span", { class: "what", "aria-hidden": service.row ? "true" : null, text: service.row || service.name }), " ",
       el("span", { class: "mins", text: service.minutes + " min" }), " ",
       el("span", { class: "cost", text: core.money(service.priceCents) })
     ]);

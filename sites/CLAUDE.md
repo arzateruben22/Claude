@@ -16,6 +16,7 @@ Start with `HANDOFF.md` for where things stand today. Read `README.md` here next
 - **No AI look:** "it should come close to as a fully edited from scratch impression and has no similarity or resembance of link tree, squarespace, etc".
 - **Every site gets its own look:** "make sure every website has its own vibe / aesthetic and doesnt look rinsed and repeat of one another". Don't reuse another site's palette, type pair or layout.
 - **Keys:** never ask the owner to paste one into chat. Every site runs as a demo on the visitor's own device until it is connected. Connect Stripe, Supabase, email or texts for a shop only with the owner's OK for that shop, and follow `core/README.md`.
+- **Barbers: one "Haircut".** Don't list every kind of cut (skin fade, taper, scissor cut) as its own service. Keep the list short: Haircut, Haircut and beard, Beard, Kids. A real shop's own menu and prices stay, folded under one row, like UPSCALE's.
 - Make the creative calls yourself. Ask only when the answer would change what you build.
 
 ## Building or revising a site with the master prompt

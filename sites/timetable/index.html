@@ -121,7 +121,7 @@ addEventListener("click", function (event) {
       } catch (err) { /* a first visit, or a browser that keeps nothing */ }
       </script>
       <div class="under">
-        <p><span id="key"></span> <span id="sample">Sample openings.</span> <span id="notes">Jun is an apprentice. Lower price, and no skin fades, long cuts or haircuts with a beard yet.</span></p>
+        <p><span id="key"></span> <span id="sample">Sample openings.</span> <span id="notes">Jun is an apprentice. Lower price, and no haircuts with a beard yet.</span></p>
         <p class="under__watch"><span id="watch-words">Nothing that works? We’ll email you if something opens.</span> <button type="button" class="text-button" id="watch">Watch today</button></p>
       </div>
       <p class="vh" id="live" aria-live="polite"></p>
@@ -136,24 +136,9 @@ addEventListener("click", function (event) {
         <li class="svc" data-service="haircut">
           <h3 class="svc__name" data-fill="name">Haircut</h3>
           <p class="svc__price"><span data-fill="price">$38</span></p>
-          <p class="svc__about"><span data-fill="desc">Clippers or scissors, neck shaved, styled.</span> <span class="svc__time" data-fill="minutes">40 min</span></p>
+          <p class="svc__about"><span data-fill="desc">Any cut, clippers or scissors. Neck shaved, styled.</span> <span class="svc__time" data-fill="minutes">40 min</span></p>
           <p class="svc__own" data-fill="own">$30 with Jun</p>
           <a class="svc__go js-only" href="#hero" data-see="haircut"><span class="vh">See times for Haircut</span></a>
-        </li>
-        <li class="svc-note">A haircut keeps some length at the sides. A skin fade goes down to nothing and takes the extra 20 minutes.</li>
-        <li class="svc" data-service="skin-fade">
-          <h3 class="svc__name" data-fill="name">Skin fade</h3>
-          <p class="svc__price"><span data-fill="price">$48</span></p>
-          <p class="svc__about"><span data-fill="desc">Down to skin at the sides, blended up.</span> <span class="svc__time" data-fill="minutes">1 hour</span></p>
-          <p class="svc__own" data-fill="own"></p>
-          <a class="svc__go js-only" href="#hero" data-see="skin-fade"><span class="vh">See times for Skin fade</span></a>
-        </li>
-        <li class="svc" data-service="long-cut">
-          <h3 class="svc__name" data-fill="name">Long cut</h3>
-          <p class="svc__price"><span data-fill="price">$52</span></p>
-          <p class="svc__about"><span data-fill="desc">Scissors only, washed first.</span> <span class="svc__time" data-fill="minutes">1 hour</span></p>
-          <p class="svc__own" data-fill="own"></p>
-          <a class="svc__go js-only" href="#hero" data-see="long-cut"><span class="vh">See times for Long cut</span></a>
         </li>
         <li class="svc" data-service="haircut-beard">
           <h3 class="svc__name" data-fill="name">Haircut and beard</h3>
@@ -161,13 +146,6 @@ addEventListener("click", function (event) {
           <p class="svc__about"><span data-fill="desc">The haircut, plus the beard shaped and lined.</span> <span class="svc__time" data-fill="minutes">1 hour</span></p>
           <p class="svc__own" data-fill="own"></p>
           <a class="svc__go js-only" href="#hero" data-see="haircut-beard"><span class="vh">See times for Haircut and beard</span></a>
-        </li>
-        <li class="svc" data-service="buzz">
-          <h3 class="svc__name" data-fill="name">Buzz cut</h3>
-          <p class="svc__price"><span data-fill="price">$24</span></p>
-          <p class="svc__about"><span data-fill="desc">One guard all over, edges cleaned.</span> <span class="svc__time" data-fill="minutes">20 min</span></p>
-          <p class="svc__own" data-fill="own">$18 with Jun</p>
-          <a class="svc__go js-only" href="#hero" data-see="buzz"><span class="vh">See times for Buzz cut</span></a>
         </li>
         <li class="svc" data-service="kids">
           <h3 class="svc__name" data-fill="name">Kids, 12 and under</h3>
@@ -177,18 +155,11 @@ addEventListener("click", function (event) {
           <a class="svc__go js-only" href="#hero" data-see="kids"><span class="vh">See times for Kids, 12 and under</span></a>
         </li>
         <li class="svc" data-service="beard">
-          <h3 class="svc__name" data-fill="name">Beard trim</h3>
+          <h3 class="svc__name" data-fill="name">Beard</h3>
           <p class="svc__price"><span data-fill="price">$22</span></p>
           <p class="svc__about"><span data-fill="desc">Shaped, lined, hot towel.</span> <span class="svc__time" data-fill="minutes">20 min</span></p>
           <p class="svc__own" data-fill="own">$16 with Jun</p>
-          <a class="svc__go js-only" href="#hero" data-see="beard"><span class="vh">See times for Beard trim</span></a>
-        </li>
-        <li class="svc" data-service="lineup">
-          <h3 class="svc__name" data-fill="name">Line up</h3>
-          <p class="svc__price"><span data-fill="price">$18</span></p>
-          <p class="svc__about"><span data-fill="desc">Hairline, temples, nape. No length off.</span> <span class="svc__time" data-fill="minutes">20 min</span></p>
-          <p class="svc__own" data-fill="own">$14 with Jun</p>
-          <a class="svc__go js-only" href="#hero" data-see="lineup"><span class="vh">See times for Line up</span></a>
+          <a class="svc__go js-only" href="#hero" data-see="beard"><span class="vh">See times for Beard</span></a>
         </li>
       </ul>
       <p class="extras" id="extras">Add to a cut: wash first, $8 and 20 min. Design, $15 and 20 min. Hot towel, $5 and no extra time.</p>
