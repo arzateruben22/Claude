@@ -8,7 +8,7 @@ For the next Claude. Read `CLAUDE.md` here first; this only says what is true to
 
 | Trade | Sites |
 |---|---|
-| Barbers | Basalt (`walk-in/`), Layover (`timetable/`), Low Guard (`fade-district/`), UPSCALE (`upscale-site/`, a real shop) |
+| Barbers | Basalt (`walk-in/`), Layover (`timetable/`), UPSCALE (`upscale-site/`, a real shop) |
 | Car care | Halide (`paint-code/`), Skylark (`lane-board/`), Marea (`route/`) |
 | Restaurants | Damson (`the-room/`), Pinquito (`over-the-coals/`), La Vitrina (`tray-and-tongs/`) |
 | Spas | Slow Magnet (`cat-eye/`), Back by One (`the-hour/`), Marchbank (`stationery/`) |
@@ -23,7 +23,8 @@ All twelve are finished and on the owner's private link: the showcase, as an art
 - A second one, dark with stock photographs: "this just looks ai".
 - "Needs to look more organized and ways to navigate - and if we can implement the original style of the zooming in chairs etc", then "it was from the original reference we had" and "I believe it was basalt". So the showcase's home page is now four shelves under a trade bar that stays on the screen, and Basalt came back as a fourth barber (`walk-in/`): the walk in from the street to a chair, as in the first reference reel, made as a film from a 3D model. Still to hear: is it right, and does one of the four barbers step out.
 - Since then every one of the twelve opens on one scene that was made for that shop, and the page's own control changes it: the sun crosses Layover's floor with the hour, the lamp finds the scratches in Halide's paint, Pinquito's wheel lifts the grate. No stock photographs are left in them.
-- **The owner has not said a word about any of the new looks yet.** Before a big change to one, show one screen and get a yes.
+- Basalt's walk-in is approved ("yes", December 24). Then "remove the worse one to only have 3": Low Guard (`fade-district/`) is switched off in `studio/work.js` and kept in the repo. Barbers list one "Haircut", not every kind of cut.
+- **The owner has not said a word about the other new looks yet.** Before a big change to one, show one screen and get a yes.
 
 The scenes are models made in code. Each site's `tools/` folder has the scripts and its `README.md` says how to run them: Blender as a Python module, no graphics card needed. UPSCALE uses only the shop's own photographs, with the room cut away and the people left as they are. Never put a made picture of a room, a haircut or food on a real client's site.
 

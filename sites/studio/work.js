@@ -17,7 +17,7 @@ window.STUDIO = {
      picture, and then its phrase is a plain word. */
   behind: [
     "Every one takes ", { say: "bookings", id: "timetable", screen: "today" }, " or ", { say: "orders", id: "tray-and-tongs", screen: "orders" },
-    ". It can ", { say: "hold a card", id: "the-room", screen: "visit" }, ", ", { say: "take a deposit", id: "guard-steel", screen: "visit" },
+    ". It can ", { say: "hold a card", id: "the-room", screen: "visit" }, ", ", { say: "take a deposit", id: "walk-in", screen: "visit" },
     ", ", { say: "charge", id: "timetable", screen: "checkout" }, " or ", { say: "refund", id: "timetable", screen: "refund" },
     ". It sells ", { say: "gift cards", id: "stationery", screen: "people-gifts" }, " and ", { say: "monthly plans", id: "route", screen: "people-members" },
     " if you do. It ", { say: "remembers every client", id: "timetable", screen: "client" },
@@ -79,7 +79,7 @@ window.STUDIO = {
       pages: [["site", "work/upscale-templates/house-menu/index.html"], ["client", "work/upscale-templates/house-menu/account.html", "Book first, then find it here"],
         ["owner", "work/upscale-templates/house-menu/owner.html", "Check in the next one"]] },
 
-    { id: "guard-steel", style: "Guard Light", trade: "barbers", client: "Low Guard Barbers", short: "Low Guard", status: "sample",
+    { id: "guard-steel", style: "Guard Light", trade: "barbers", client: "Low Guard Barbers", short: "Low Guard", status: "sample", off: true, // not one of the three for its trade
       note: "Guard Light, sample shop", asks: "What number should I get?", at: "11:20",
       leads: "Five clipper guards in the sun, 0 to 4. The prices stand in the light each one throws.",
       try: "Press a guard, then a time",

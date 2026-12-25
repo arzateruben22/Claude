@@ -14,7 +14,7 @@ Three styles for each trade are finished and in the showcase. So are the two pre
 |---|---|---|---|---|---|
 | Barbers | Walk In | `walk-in/` | Basalt | Made up | yes |
 | Barbers | Sundial | `timetable/` | Layover Barbers | Made up | yes |
-| Barbers | Guard Light | `fade-district/` | Low Guard Barbers | Made up | yes |
+| Barbers | Guard Light | `fade-district/` | Low Guard Barbers | Made up | no |
 | Barbers | Haircut Chart | `upscale-site/` | UPSCALE Members Barber Suite | Real, shown with the owner's OK | yes |
 | Barbers | House Menu | `upscale/house-menu/` | UPSCALE's services | Style study | |
 | Barbers | Studio | `upscale/studio/` | UPSCALE's services | Style study | |
