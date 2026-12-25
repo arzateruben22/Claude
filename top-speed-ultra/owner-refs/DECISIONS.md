@@ -2419,6 +2419,14 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   ("for Abel" is probably "drivable"), 3 to 4 lanes. Not started. It changes the earlier "real lane counts" for the streets near the venues. To settle: 3 to 4 lanes each way or in all (suggested: each way on the main roads, in all on
   the small ones such as S Dupont Dr). The lots, the turnarounds, the traffic and one drive without loading must still work; the neon's triangle budgets are nearly spent.
 
+- **"Whichever you think is better"** (Dec 25, 12:40 AM PT) settles the streets: 3 to 4 lanes each way on the main roads by the venues, 3 to 4 in all on the small ones.
+- **A sixth for Sunday, Pursuit harder** (same message, with a 5 s screen recording): "for level 5 heat, let's make it where a swat team appears on the outer left side barricading as a swat team every mile or so to make the game mode harder and if they
+  bump into it, game over. Also make a super loud voice effect like this when heat level 5 appears like this. And also make each heat level like 20% longer to reach until you get to the next. And increase the miles minimum needed by 25mph". Not started.
+  - **SWAT:** at Heat 5, about every mile, a barricade on the outer left; touching it ends the run. Planned: trucks and barriers, the team standing behind the wall, never in the car's way; seen and called on the radio in time, never with no way past.
+  - **The voice:** the recording is a video of a shooter game's team-intro sounds (a shouted battle cry over a loud roar, about 2 s; the last part of the video). Only the feel is ours to take: an original shout and roar, nothing sampled from it. The recording isn't kept in the repo.
+  - **20 % longer:** `CHASE.bar` in `src/game/pursuit/table.ts`: `slow` 75 to 90 s, `minHeat` 7.5 to 9 s, everything that fills the bar divided by 1.2.
+  - **The minimum speed:** read as mph, `FLOOR_MPH` in Game.ts from 50/75/100/125/150 to 75/100/125/150/175. Check first that every earnable car can hold 175 in Pursuit; at 150 all could.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
