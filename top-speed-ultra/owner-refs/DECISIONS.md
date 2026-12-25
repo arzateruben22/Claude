@@ -2430,6 +2430,10 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   - **20 % longer:** `CHASE.bar` in `src/game/pursuit/table.ts`: `slow` 75 to 90 s, `minHeat` 7.5 to 9 s, everything that fills the bar divided by 1.2.
   - **The minimum speed:** read as mph, `FLOOR_MPH` in Game.ts from 50/75/100/125/150 to 75/100/125/150/175. Check first that every earnable car can hold 175 in Pursuit; at 150 all could.
 
+- **A seventh for Sunday, the Rovente** (Dec 25, 12:46 AM PT, with a Home screen picture, `7-rovente-back.jpg`): "Also make the rovente have a more exotic back end and have butterfly doors as well too". Not started. Its back now is a plain
+  dark red slab with two slim arrow lamps, from the owner's own earlier sheet (car-body.ts, `tailStyle: 'rovente'`): this replaces that sheet's plain tail. Butterfly doors as standard on it: the motion exists (car-doors.ts, `'butterfly'`); the
+  Butterfly Doors item stays for the other cars. Looks only, its speed doesn't change. A picture of the new back goes to the owner first.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
