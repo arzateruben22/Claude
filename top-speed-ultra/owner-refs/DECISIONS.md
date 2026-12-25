@@ -2415,6 +2415,10 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   3. "fix chads face as it looks blacked out": on foot at Diamond Boulevard by day, seen from the front, his face is solid black between the ears; the sides of the head and the hands are lit. The suit is flat black too.
   4. "make the back to freeway button etc disappear after a few seconds or make it look more organized. And also make sure to display the map at the top right unless going past 100mph or whatever you think looks better": on S Dupont Dr the button sits over the wheel's emblem, and no map shows at the top right.
 
+- **A fifth for Sunday** (Dec 24, later): "Also for Sundays task. Make the streets around Anaheim spots like diamond boulevard, Vega and vinnies etc. have more open for Abel streets like 3-4 lanes". Read as: wider, more open streets to drive
+  ("for Abel" is probably "drivable"), 3 to 4 lanes. Not started. It changes the earlier "real lane counts" for the streets near the venues. To settle: 3 to 4 lanes each way or in all (suggested: each way on the main roads, in all on
+  the small ones such as S Dupont Dr). The lots, the turnarounds, the traffic and one drive without loading must still work; the neon's triangle budgets are nearly spent.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
