@@ -2434,6 +2434,12 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   dark red slab with two slim arrow lamps, from the owner's own earlier sheet (car-body.ts, `tailStyle: 'rovente'`): this replaces that sheet's plain tail. Butterfly doors as standard on it: the motion exists (car-doors.ts, `'butterfly'`); the
   Butterfly Doors item stays for the other cars. Looks only, its speed doesn't change. A picture of the new back goes to the owner first.
 
+- **An eighth, the steering freezes** (Dec 25, 2:01 AM PT, `8-steering-frozen.jpg`): "Also right here it seems to be frozen when steering the wheel, idk if it's the location. Or if it was after driving around after like 2 minutes". Not started;
+  the first of the list, it stops the game being played. In the picture: Free Drive, E Ball Rd heading east by the right kerb, 0 mph, 1.3 mi driven, the wheel turned right though the slider's knob is almost in the middle.
+  **Likely, read in the code and not yet reproduced:** `src/ui/Touch.tsx` ignores every new touch on the slider while it thinks a thumb is still on it (`if (start.current) return`). When the phone takes a touch away without telling the page
+  (a banner, a swipe from the edge), that never clears: the last steering stays and the slider is dead until a pause. `watchHeld` (turn.ts) mends exactly this, but only after the phone is turned. `input.clear()` on blur doesn't clear it either.
+  The same guard is on GAS. Also try the place itself: E Ball Rd at the kerb, 0 mph; and two minutes and more of driving.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
