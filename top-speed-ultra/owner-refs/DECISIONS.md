@@ -2450,6 +2450,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **The Rovente's back, the target** (Dec 26, `images/rovente-2026-12-26/target-back.jpg`): "Also that's how I'm trying to make the back look more like". It replaces the first idea (a full-width light bar and a rising wing): three red arrows a side deep in
   dark slots, two six-sided exhausts in honeycomb, a carbon diffuser with three claw fins and a gold line, no wing. The ChatGPT prompt is updated to it.
 
+- **The three trailers go to ChatGPT** (Dec 26): "Also let's have ChatGPT revise and edit the 3 trailers we have. The concept or vibe is super cinematic multi million dollar marketing budget etc." The prompt is `briefs/chatgpt-trailers-2026-12-26.md` (branch
+  `chatgpt/trailers-v2`), replacing the one of Dec 23. Suggested: paste it after the Rovente is done; it can start now and shoot the Rovente's back last.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
