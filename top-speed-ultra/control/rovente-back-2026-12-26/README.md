@@ -10,6 +10,17 @@ The new rear rolls the deck and hips around six recessed directional lamps. Brak
 
 Use **Garage → Rovente → Open doors** on the live card, even before ownership. **Close doors** brings both mirrors and vent panels back into place. Getting out while playing still uses only the driver’s side. The door timeline, handling, price and collision model are unchanged.
 
+## Phone comparisons
+
+Each sheet contains ten 390 × 844 renders. The top row is the original. The bottom row is the revised car at the same camera positions. From left to right the views show the reference angle, high rear corner, profile, doors and brakes. The old car could only show the driver’s door. The studio uses game meshes, paints and Retro styling on a fixed lighting stage so the changes are easy to see. The moving car uses Free Drive.
+
+| Look | Time | Red | White | Black | Blue |
+| --- | --- | --- | --- | --- | --- |
+| Retro Low | Day | [Red](low-day-red.jpg) | [White](low-day-white.jpg) | [Black](low-day-black.jpg) | [Blue](low-day-blue.jpg) |
+| Retro Low | Night | [Red](low-night-red.jpg) | [White](low-night-white.jpg) | [Black](low-night-black.jpg) | [Blue](low-night-blue.jpg) |
+| Ultra | Day | [Red](high-day-red.jpg) | [White](high-day-white.jpg) | [Black](high-day-black.jpg) | [Blue](high-day-blue.jpg) |
+| Ultra | Night | [Red](high-night-red.jpg) | [White](high-night-white.jpg) | [Black](high-night-black.jpg) | [Blue](high-night-blue.jpg) |
+
 ## Reproduce
 
 Run from the game directory. The before source and production HTML are frozen at `1837d9e9`. The phone comparisons use Playwright and SwiftShader at 390 × 844. They are software renders. No physical phone was tested.
@@ -35,11 +46,14 @@ Visible model draws and triangles on the same stage. The last two rows measure t
 | Garage closed | — | 37 / 72,152 | — | 37 / 161,400 |
 | Garage open | — | 56 / 74,820 | — | 56 / 159,452 |
 
-Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2,048 px. The new 64 px falloff map uses the existing lamp program. The glow follows the headlamps. Locking the parked car turns the lamps off as before.
+Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2,048 px. The new 64 px falloff map uses the existing lamp program. The glow follows the headlamps. The Retro night check requires an actual draw of the spill mesh in all 20 poses. Opening the doors with the spill on uses 57 draws and 74,848 phone or 159,480 High triangles. Locking the parked car turns the lamps off as before.
 
 ## Verification
 
 - TypeScript passed on both builds. Dynamics passed 4,222/4,222 on each and produced byte-identical reports.
 - Model isolation passed all 32 configurations against the original source. Other production cars matched in geometry, materials and rendered pixels. Both Hypercar editions stayed at 29 draws with 73,965 triangles on phone and 147,204 on High. The Rovente's nose vertices forward of z = −1.65 and its seat position matched.
 - Door geometry passed 41 poses on both tiers with 16,545 paired and 16,296 driver-only clearance samples per tier. In a tight bay the opening was limited to 43%. The test also checks that no trim remains across the opening.
-- The original production build and the first revised build passed. More integration checks are running.
+- The shipped menu pictures passed 1/1 (all eight cards). The Rovente WebP is 52 KB. Compared with the full model the measured difference was 1.2%, color 0.3%, size 0.0% / 0.2%. Generated with `node tools/car-pictures.mjs --only=rossini-scarlatta`.
+- Checked all 160 staged views. The initial Retro night renders hid the spill as a glass reflection. The corrected material passed all 20 Retro night draw checks and the four pools are visible below the fins.
+- The first unowned Garage check timed out at the 240 s menu wait under load. A separate diagnostic reached the same card, opened both doors and closed them with the 95 × 44 control. It produced the Garage sheet.
+- Integration checks are in progress. On the original Rovente at Diamond Boulevard the get-out script already exceeded the 250 ms limit (21,524.2 ms peak on this shared renderer).
