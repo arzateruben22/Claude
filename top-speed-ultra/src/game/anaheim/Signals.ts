@@ -16,20 +16,27 @@ export const lampPhase=(time:number)=>3*aspect(signalPhase(0,time))+aspect(signa
 export const canDrive = (h:number, time:number) => signalPhase(h,time) < 14;
 export const redSignal = (h:number, time:number) => aspect(signalPhase(h,time))===2;
 interface Mast { s:number; d:number }
-export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; mast:Mast }
+interface Crossing {
+  left:number; right:number;
+  legs:{x:number; z:number; dx:number; dz:number; heading:number; length:number}[];
+  length:number;
+}
+export interface Approach { path:Path; cross:string; phaseHeading:number; stopLeft:number; mast:Mast; walk?:Crossing }
 
 // Only site a signal when its approach streams in. The edge of an ordinary
 // lane does not include the flare, or a neighbouring carriageway at a skew
 // junction. Put the mast on the sidewalk, keeping the head over its lane.
 const masts=new WeakMap<Path,Mast>();
-function signalMast(graph:StreetGraph,road:Link,path:Path,back:boolean) {
+function signalMast(graph:StreetGraph,road:Link,path:Path,back:boolean,wide:boolean) {
   const cached=masts.get(path);
   if(cached) return cached;
   let best=-Infinity, mast={s:path.len-11,d:path.edgeR+1.25};
   // Prefer the normal right-hand curb. A divided crossing may occupy that
   // corner: try the other sidewalk or a little closer to the stop line
   // before reaching across a parallel road on a longer cantilever.
-  search: for(const limit of [1.5,12.5]) for(let left=11;left<=15.5;left+=.5) {
+  // At a widened split the sidewalk can start just behind the zebra.
+  const last=wide ? STOP-.5 : 15.5;
+  search: for(const limit of [1.5,12.5]) for(let left=11;left<=last;left+=.5) {
     const s=path.len-left, edge=road.halfWidth(back ? left : s);
     for(let extra=limit===1.5 ? 0 : 2;extra<=limit;extra+=.5) for(const side of [1,-1]) {
       const d=side*(edge+.65+extra), pt=path.at(s,d);
@@ -41,6 +48,43 @@ function signalMast(graph:StreetGraph,road:Link,path:Path,back:boolean) {
   }
   masts.set(path,mast);
   return mast;
+}
+
+// Use the physical sidewalk for both ends, including the mouth of a taper.
+// Where two carriageways share the nose of a median, reach the sidewalk
+// along the edge first. Never move the signal clock or the traffic stop line.
+const crossings=new WeakMap<Path,Crossing>();
+function crossing(graph:StreetGraph,road:Link,p:Path,back:boolean,mast:Mast) {
+  const existing=crossings.get(p);
+  if (existing) return existing;
+  const s=p.len-14.5, pole=p.at(mast.s,mast.d);
+  function landing(side:number) {
+    let best=-Infinity, point=p.at(s,side*(p.edgeR+1.35)), paint=side*p.edgeR;
+    for(let u=s;u>=Math.max(0,s-25);u-=.5) {
+      const edge=road.halfWidth(back ? p.len-u : u);
+      for(let extra=.75;extra<3;extra+=.5) {
+        const q=p.at(u,side*(edge+extra));
+        let room=Math.hypot(q.x-pole.x,q.z-pole.z)-.3;
+        for(const other of graph.near(q.x,q.z)) room=Math.min(room,other.gap(q.x,q.z,true));
+        if(room<=best) continue;
+        best=room; point=q;
+        paint=side*(u===s ? edge-.6 : p.edgeR);
+        if(room>=.45) return {point,paint};
+      }
+    }
+    return {point,paint};
+  }
+  const a=landing(-1), b=landing(1);
+  const points=[a.point,p.at(s,a.paint),p.at(s,b.paint),b.point];
+  const walk:Crossing={left:a.paint,right:b.paint,legs:[],length:0};
+  for(let j=1;j<points.length;j++) {
+    const {x,z}=points[j-1], dx=points[j].x-x, dz=points[j].z-z;
+    const length=Math.hypot(dx,dz);
+    walk.legs.push({x,z,dx,dz,length,heading:Math.atan2(dx,dz)});
+    walk.length+=length;
+  }
+  crossings.set(p,walk);
+  return walk;
 }
 export function approaches(graph:StreetGraph, road:Link) {
   const approaches:Approach[] = [];
@@ -80,7 +124,10 @@ export function approaches(graph:StreetGraph, road:Link) {
       if (alignment>0.9) { phaseHeading = angle; break; }
       if (alignment<0.57) { phaseHeading = angle+Math.PI/2; break; }
     }
-    approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL,mast:signalMast(graph,road,p,back)});
+    const wide=joins.some(link=>link.boulevard);
+    const mast=signalMast(graph,road,p,back,wide);
+    approaches.push({path:p,cross:cross.label,phaseHeading,stopLeft:road.twoWay ? 0 : p.edgeL,mast,
+      walk:wide ? crossing(graph,road,p,back,mast) : undefined});
   }
   return approaches;
 }
@@ -113,8 +160,12 @@ const FRONT = [0,2,1,0,3,2]; // top left, bottom right, top right. Never mirror 
 export function junctionMesh(b:Batch,a:Approach) {
   const p = a.path, {s,d} = a.mast, h = p.heading(s);
   b.strip(p,p.len-STOP+0.35,p.len-STOP+0.72,a.stopLeft,p.edgeR,0.021,0xf4f1e6);
+  // Stretch the same number of bars across the flare, with no extra geometry.
+  const left=a.walk?.left ?? p.edgeL, right=a.walk?.right ?? p.edgeR;
+  const scale=(right-left)/(p.edgeR-p.edgeL);
   for (let d=p.edgeL; d<p.edgeR-0.15; d+=0.96) {
-    b.strip(p,p.len-16,p.len-13,d,Math.min(d+0.52,p.edgeR),0.022,0xf0efe7);
+    const u=left+(d-p.edgeL)*scale;
+    b.strip(p,p.len-16,p.len-13,u,Math.min(u+0.52*scale,right),0.022,0xf0efe7);
   }
   const pole = p.at(s,d), lens = p.at(s,p.edgeR+HEAD);
   b.box(pole.x,2.9,pole.z,0.21,6,0.21,h,0x777e80);

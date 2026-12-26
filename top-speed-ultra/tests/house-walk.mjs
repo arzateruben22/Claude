@@ -93,7 +93,7 @@ assert.equal(legend, 'OC TIRES');
 assert.equal(SHOP_SIGN, legend);
 assert(house.sign.material.emissiveMap && house.sign.material.emissiveMap === house.sign.material.map);
 assert.equal(STUDIO_POST.text, 'P STUDIO');
-const paint = kit.get('house-paint', {}), xPost = DUPONT_X + 7.2 - ORIGIN.x, zPost = FORECOURT.z - 4.8 - ORIGIN.z;
+const paint = kit.get('house-paint', {}), xPost = DUPONT_X + (2 * 3.6 + 0.6) + 1.7 - ORIGIN.x, zPost = FORECOURT.z - 4.8 - ORIGIN.z;
 const facing = new Set();
 let strokes = 0;
 postLetters((l, r, y, hi, z) => {
@@ -118,8 +118,7 @@ const venue = buildVenue(kit, {fire:{map:{}}});
 const grid = new HouseGrid(-392, -104, 304, 192);
 grid.fillPoly(grid.region, streets.blockRing);
 for (const ring of house.region) grid.fillPoly(grid.region, ring);
-grid.rect(grid.region, 61, -10, 77, -6);
-grid.rect(grid.region, 73, -28, 77, 12);
+grid.connectDupont();
 const region = grid.region.slice();
 const parked = COURT_CARS.lot57.map(car => box(car.x - ORIGIN.x, car.z - ORIGIN.z, 2.1, 5, car.face, 'car', true, false));
 let legs = 0, maxStep = 0;
@@ -129,7 +128,7 @@ function tour({stall, spawn, door}, curb) {
     box(stall.x, stall.z - .15, 2.05, 4.7, stall.face, 'car', true, false));
   set.rebuild();
   grid.region.set(region);
-  if (curb) grid.rect(grid.region, 61, door.z - 4, 77, door.z + 4);
+  if (curb) grid.connectDupont(door.z);
   grid.computeFree(set);
   const p = new Player(set, grid, () => false);
   assert(p.place(spawn.x, spawn.z));
@@ -154,9 +153,9 @@ function tour({stall, spawn, door}, curb) {
 
 // The original lot needs no extra region opened on the road.
 tour({stall:lot.mine, door:lot.door, spawn:lot.door},false);
-for (const dx of [-4.3,-2.15,0,2.15,4.3]) for(let dz=-16; dz<=16; dz+=4) for(const face of [0,Math.PI]) {
+for (const dx of [-5.4,-4.3,-2.15,0,2.15,4.3,5.4]) for(let dz=-16; dz<=16; dz+=4) for(const face of [0,Math.PI]) {
   tour(driverDoor({x:DUPONT_X+dx, z:FORECOURT.z+dz, face}, [ORIGIN.x, ORIGIN.z]),true);
 }
 assert(maxStep < .03, 'Vertical discontinuity on stair');
-assert.equal(legs,364);
-console.log('PASS 364 walking legs across 90 curb poses and the original lot. Worst vertical step',maxStep.toFixed(4),'m');
+assert.equal(legs,508);
+console.log('PASS 508 walking legs across 126 curb poses and the original lot. Worst vertical step',maxStep.toFixed(4),'m');

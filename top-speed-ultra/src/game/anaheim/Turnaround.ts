@@ -46,6 +46,12 @@ export class Turnaround extends ReturnLane {
   }
   width(s:number) {
     // The approach admits all lanes, narrowing as the car settles into the arc.
+    if(this.street.boulevard) {
+      // Both legs of these five two-way bulbs meet the same kerb.
+      // Each centre is offset into its own half. Ease both edges over 40 m.
+      const mouth=this.street.width-Math.abs(this.start);
+      return 3.4+(mouth-3.4)*clamp(1-Math.min(s,this.len-s)/40,0,1);
+    }
     const extra=this.source.edgeR+.6-3.4;
     return 3.4+Math.max(0,extra+Math.abs(this.start))*clamp(1-s/20,0,1);
   }
@@ -73,7 +79,8 @@ export function drawReturn(b:Batch,p:Turnaround) {
     const a=p.at(s,-w),d=p.at(s,w),c=p.at(t,v),e=p.at(t,-v);
     b.quad(0x494c51,a.x,.004,a.z,d.x,.004,d.z,c.x,.004,c.z,e.x,.004,e.z);
     if(s>18) {
-      b.strip(p,s,t,3.03,3.17,.023,0xf0eee1);
+      if (p.street.boulevard) b.strip(p,s,t,v-.37,v-.23,.023,0xf0eee1,undefined,w-.37,w-.23);
+      else b.strip(p,s,t,3.03,3.17,.023,0xf0eee1);
       if(t<p.len-8 && s%6===0) b.strip(p,s,t,-2.8,-2.64,.024,-0xf7bf30);
     }
   }

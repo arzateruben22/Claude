@@ -7,7 +7,7 @@ import type { Mats } from '../../lot57/mats';
 import { poly, seg, circ, type Collider } from '../../lot57/collide';
 import { WalkGrid } from '../../lot57/walkgrid';
 import { ORIGIN } from '../../lot57/coords';
-import { HOUSE_DEF, L, U, V, HALF_W, DEPTH, SHOP_SIGN, STUDIO_POST, postLetters, toGame, toFrame, DUPONT_X } from './def';
+import { HOUSE_DEF, L, U, V, HALF_W, DEPTH, SHOP_SIGN, STUDIO_POST, postLetters, toGame, toFrame, DUPONT_X, DUPONT_KERB } from './def';
 
 /** frame (u, v) to the page's local metres */
 export const loc = (a: number, b: number): P2 => { const [x, z] = toGame(a, b); return [x - ORIGIN.x, z - ORIGIN.z]; };
@@ -20,6 +20,15 @@ const inR = (r: { a0: number; a1: number; b0: number; b1: number }, a: number, b
 
 /** the walk grid with the house's levels: the stair rises along the face, the landing and the studio are on the roof */
 export class HouseGrid extends WalkGrid {
+  /** Connect the painted crossing to both pavements. On a curbside arrival
+   *  the driver can also step around the car to the pavement in either direction. */
+  connectDupont(doorZ?: number) {
+    const x = DUPONT_X - ORIGIN.x, west = x - DUPONT_KERB, east = x + DUPONT_KERB;
+    this.rect(this.region, west - 0.5, -10, east + 1, -6);
+    this.rect(this.region, east - 0.5, -28, east + 1, 12);
+    if (doorZ !== undefined) this.rect(this.region, west - 0.5, doorZ - 4, east + 1, doorZ + 4);
+  }
+
   height(x: number, z: number) {
     if (x < 95) return super.height(x, z);
     const [a, b] = frame(x, z), st = L.stair;
@@ -40,9 +49,8 @@ export function whereIs(x: number, z: number): 'studio' | 'stair' | 'garage' | '
   return 'forecourt';
 }
 
-/** the forecourt's kerb line on Dupont (frame v at a given u): this page draws Dupont 11 m wide (lot57/data.ts ROAD_W) */
-const WALK_KERB = 5.5;
-const kerbV = (a: number) => { const [x0] = toGame(a, 0); return (DUPONT_X + WALK_KERB - x0) / V[0]; };
+/** the forecourt's kerb line on Dupont (frame v at a given u) */
+const kerbV = (a: number) => { const [x0] = toGame(a, 0); return (DUPONT_X + DUPONT_KERB - x0) / V[0]; };
 
 export interface HouseWorld {
   colliders: Collider[];
@@ -204,7 +212,10 @@ export async function buildHouse(kit: Kit, m: Mats, hm: HouseMats,
   }
   // The marked crossing joins both kerbs. Keep it level with the rest of Dupont.
   const bars = kit.get('markings', m.marking, { ao: false });
-  for (let i = -5; i <= 5; i++) bars.box(DUPONT_X - ORIGIN.x + i, 0.042, -8, 0.5, 0.01, 3.5, 0xeee9dc);
+  for (let i = -7; i <= 7; i++) {
+    const x = DUPONT_X - ORIGIN.x + i;
+    bars.ribbon([[x, -9.75], [x, -6.25]], 0.5, 0.047, 0xeee9dc);
+  }
   // ---------------------------------------------------------------- the stair and landing
   const st = L.stair, ld = L.landing, n = 21, run = (st.a1 - st.a0) / n, rise = H / n;
   for (let i = 0; i < n; i++) box(steel, st.a0 + i * run, st.a0 + (i + 1) * run + 0.02, st.b0, st.b1, (i + 1) * rise - 0.05, (i + 1) * rise, 0x4a4f55);

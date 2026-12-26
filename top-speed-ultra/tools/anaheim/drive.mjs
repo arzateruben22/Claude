@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { extendGrid } from './arterials.mjs';
+import { widened, widenBoulevards, setBackFronts } from './boulevards.mjs';
 import { speedLimit, observedSignals } from './speed-limits.mjs';
 import { appendRampCrossings, gridExits } from './grid-ramps.mjs';
 const file = name => new URL('../../src/data/anaheim/' + name + '.json', import.meta.url);
@@ -193,6 +194,7 @@ for (const id of [929,1188,203,383,525,577,1020]) {
   exits[id]=[x,z,nearest([id],x,z)[1]];
 }
 appendRampCrossings(city,roads);
+widenBoulevards(roads,names);
 Object.assign(exits,gridExits(city,roads,freeway));
 // The CA-22 terminals outside the extract use 339’s return and 1016’s mapped continuation
 // until the street data reaches both terminals (tools/anaheim/ca22.mjs).
@@ -222,6 +224,7 @@ for (const src of [stadium, resort, read('sportsbar-slice'), read('downtown-slic
   centres.add(key);
   buildings.push([x,z,Math.round(w*0.86),Math.round(d*0.86),Math.round(10*(b.h || 6)),Math.round(1000*heading)]);
 }
+setBackFronts(buildings);
 const walls = resort.landuse.filter(s => resort.dict.lu[s.c] === 'theme_park').map(s => unpack(s.p).flat());
 const speedLimits = {};
 for (const [id,road] of roads.entries()) {
@@ -230,7 +233,7 @@ for (const [id,road] of roads.entries()) {
   const speed=speedLimit(pts,names[road[0]]);
   if (speed) speedLimits[id]=speed;
 }
-const output = JSON.stringify({ attribution: city.attribution, names, roads, residential, buildings, walls, speedLimits, observedSignals: observedSignals(roads,names) });
+const output = JSON.stringify({ attribution: city.attribution, names, roads, boulevards: [...widened.keys()], residential, buildings, walls, speedLimits, observedSignals: observedSignals(roads,names) });
 writeFileSync(file('drive-exits'), JSON.stringify(exits) + '\n');
 writeFileSync(file('drive'), output + '\n');
 console.log(roads.length, 'links,', Object.keys(exits).length, 'exit ramps,', buildings.length, 'footprints,', walls.length, 'walled sites,', output.length, 'bytes');

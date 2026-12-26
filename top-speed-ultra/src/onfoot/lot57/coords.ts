@@ -43,8 +43,8 @@ export const PLAN = {
   lotWalk: { z0: 10, z1: 17.85 },
   lot: { x0: -49.5, x1: 57.5, z0: 17.85, z1: 56.4, aisles: [27, 47], aisleW: 7.3, stallW: 2.75, stallD: 5.5 },
   sign: { x: -50.6, z: -48.4 },     // the pylon, turned 45 degrees to the corner (clear of the forecourt's low wall)
-  // Dupont Drive's kerbs beside the lot (the loop's centreline from the data, less half of an 11 m street)
-  dupontWestKerb: -56.4, dupontEastKerb: 62.8,
+  // Aprons reach the outside edge of the two running lanes and shoulder on Dupont.
+  dupontWestKerb: -54.2, dupontEastKerb: 60.9,
 };
 
 /** the Shed's inside (local), for "walking only indoors" */

@@ -11,6 +11,7 @@ import { LOT_START } from '../../onfoot/lot57/coords';
 import { courtNear, courtWalls, padRoom } from './LotSurface';
 
 interface Data {
+  boulevards?: number[];
   speedLimits: Record<number,number>; observedSignals: number[];
   names: string[]; roads: number[][]; residential:[number,number]; buildings: number[][]; walls: number[][];
 }
@@ -43,13 +44,14 @@ export class Link {
   sign?: {s:number; offset:number};
   speedLimit?: number; // mph where the Overture extract includes a signed limit
   readonly twoWay: boolean;
+  boulevardTaper = false;
   readonly width: number;
   readonly lanes: number;
   readonly from: number;
   readonly to: number;
   private forward?: Path;
   private back?: Path;
-  constructor(readonly id: number, readonly data: number[], readonly label: string, private readonly base = datum) {
+  constructor(readonly id: number, readonly data: number[], readonly label: string, private readonly base = datum, readonly boulevard = false) {
     this.twoWay = data[1] < 0;
     // Two drivers can take turns using the mapped private aisle, but
     // two full-width lanes would run straight through the parked cars.
@@ -102,7 +104,7 @@ export class Link {
       const apron=this.departure.ramp.id===899 ? 16 : this.departure.start ? 8 : 0;
       if (apron && s<apron) return this.width+STREET_LANE*clamp(1-s/apron,0,1);
     }
-    if (this.label===BAR_ROAD) return this.width+2*clamp((7-s)/3,0,1);
+    if (this.label===BAR_ROAD) return this.width+3.2*clamp((7.6-s)/3.6,0,1);
     if (this.label===LOT57_ROAD) return this.width+2.4*clamp((15-s)/7,0,1);
     if (!this.startFlare && !this.endFlare) return this.width;
     return this.width+Math.max(this.startFlare*clamp(1-s/TAPER,0,1),this.endFlare*clamp(1-(this.path().len-s)/TAPER,0,1));
@@ -208,6 +210,7 @@ export class StreetGraph {
   }
   constructor(anchor?: Anchor, entry?: number[], net?:Network) {
     this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
+    const boulevards = new Set(this.data.boulevards);
     if (entry) {
       // A through street can have been chained across the exit. Restore the
       // real junction so lights, local turns and the curb all see the same node.
@@ -216,7 +219,9 @@ export class StreetGraph {
         for (let i=2; i<road.length; i+=2) if (road[i] === x && road[i+1] === z) {
           entry[0] = road[0];
           if (i>2 && i<road.length-2) {
-            const speed=this.data.speedLimits[this.data.roads.indexOf(road)];
+            const id=this.data.roads.indexOf(road);
+            if (boulevards.has(id)) boulevards.add(this.data.roads.length);
+            const speed=this.data.speedLimits[id];
             if (speed) this.data.speedLimits[this.data.roads.length]=speed;
             this.data.roads.push([road[0],road[1],...road.slice(i)]);
             road.length = i+2;
@@ -235,7 +240,7 @@ export class StreetGraph {
       road.length = 6;
       road.push(-51380,z, -51240,z, -50900,z);
     }
-    this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base));
+    this.links = this.data.roads.map((e,i) => new Link(i,e,this.data.names[e[0]],this.base,boulevards.has(i)));
     if (entry) this.entry = this.links[this.links.length-1];
     // Reuse the baked freeway centreline, including any real fork curvature.
     // A few metres of overlap let the tyre sweep cross the cut without an end wall.
@@ -336,7 +341,9 @@ export class StreetGraph {
         if (b===a || width<=b.width+.01 || a===this.entry || b===this.entry ||
             isVenueRoad(a.label) || isVenueRoad(b.label)) continue;
         if (!a.twoWay && !b.twoWay && (a.from===node)===(b.from===node)) continue;
-        if (Math.cos(from-bearing(b,node)) < -0.55 && b.widen(node,width-b.width)) open.push([b,node,width-b.width]);
+        if (Math.cos(from-bearing(b,node)) >= -0.55) continue;
+        if (a.boulevard || a.boulevardTaper || b.boulevard) b.boulevardTaper=true;
+        if (b.widen(node,width-b.width)) open.push([b,node,width-b.width]);
       }
     };
     for (const [node,arms] of this.nodes) for (const a of arms) taper(a,node,a.width);

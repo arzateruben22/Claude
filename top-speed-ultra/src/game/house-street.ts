@@ -79,7 +79,7 @@ function house(b: Batch, halfWidth: number) {
   postLetters((l,r,lo,hi,v)=>b.quad(-0xf7ebbc,
     l,lo,v, r,lo,v, r,hi,v, l,hi,v));
   // The walker's crosswalk on Dupont. Keep these bars just above the lane stripes.
-  for (let i=-5;i<=5;i++) {
+  for (let i=-7;i<=7;i++) {
     const cx=DUPONT_X+i, cz=FORECOURT.z;
     b.quad(0xe4ddc9,cx-0.25,0.021,cz-1.75,cx-0.25,0.021,cz+1.75,cx+0.25,0.021,cz+1.75,cx+0.25,0.021,cz-1.75);
   }
