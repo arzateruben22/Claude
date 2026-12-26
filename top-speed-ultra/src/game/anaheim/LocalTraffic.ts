@@ -54,6 +54,7 @@ function onPhotoLine(route:ActivityRoute,x:number,z:number,margin:number) {
 export class LocalTraffic {
   private random = rng(714);
   private readonly drivers = new WeakMap<TrafficCar,Driver>();
+  private readonly playerOnLane = {s:0,d:0};
   private id = 0;
   private seedAt = 0;
   private nextDecision = 0;
@@ -506,9 +507,17 @@ export class LocalTraffic {
           const o = cars[j];
           if (o === c || (!o && (c === this.chaser || driver.give && !driver.give.back))) continue;
           const dx = (o ? o.x : x)-c.x, dz = (o ? o.z : z)-c.z;
-          const gap = sn*dx + cs*dz - (bus || o?.cls===SHUTTLE ? 7.5 : 6);
+          const spacing = bus || o?.cls===SHUTTLE ? 7.5 : 6;
+          const gap = sn*dx + cs*dz - spacing;
           if (gap < -4 || gap > (c.cop ? 65 : 27)) continue;
           const lateral=Math.abs(cs*dx-sn*dz);
+          // On a curved boulevard a player stopped at the light can be
+          // outside our current sight line but inside the lane ahead.
+          if (!o && driver.street.boulevard && !driver.crossing && !c.cop && gap>0) {
+            const q=c.path.project(x,z,c.s+gap+spacing,this.playerOnLane);
+            if(q.s>c.s && q.s<=c.path.len && Math.abs(q.d-c.d)<(bus ? 2.4 : 2.1))
+              target=Math.min(target,Math.sqrt(7*Math.max(0,q.s-c.s-spacing)));
+          }
           if (!o && waiting && !c.cop) {
             // Project the player's corners onto the lane normal. A parallel
             // car in the next lane still leaves room for us to pass.
