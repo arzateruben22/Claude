@@ -23,6 +23,30 @@ Frozen comparison against `claude/pursuit-one` at `7c1672d6`. These are **gamepl
 
 [Dupont first, from the seat and above](dupont-pilot.jpg) is the separate `118367e5` pilot. The second setback trims 1.8 m from the west face of a State College backdrop. The two-way graph stores equal lanes each way, so no asymmetric three-lane section was introduced. Through edges and both sides of five turnaround bulbs taper over 40 m. The private mouths flare within the parking throat.
 
+## Phone comparisons
+
+Each sheet shows the seat and chase camera before (left) and after (right). Same link, distance and driving lane, 390 × 844 at DPR 1 with moderate traffic. On a divided approach the lane centre moves up to 1.8 m. Traffic and sky can vary. The road renders use the frozen street build at `312f2f1a`, before the last valet and braking adjustments.
+
+| Approach | Retro day | Retro night | Ultra day | Ultra night |
+|---|---|---|---|---|
+| South Dupont | [View](dupont-low-day.jpg) | [View](dupont-low-night.jpg) | [View](dupont-ultra-day.jpg) | [View](dupont-ultra-night.jpg) |
+| East Orangewood | [View](orangewood-low-day.jpg) | [View](orangewood-low-night.jpg) | [View](orangewood-ultra-day.jpg) | [View](orangewood-ultra-night.jpg) |
+| South State College | [View](college-low-day.jpg) | [View](college-low-night.jpg) | [View](college-ultra-day.jpg) | [View](college-ultra-night.jpg) |
+| South Claudina | [View](claudina-low-day.jpg) | [View](claudina-low-night.jpg) | [View](claudina-ultra-day.jpg) | [View](claudina-ultra-night.jpg) |
+| East Katella | [View](katella-low-day.jpg) | [View](katella-low-night.jpg) | [View](katella-ultra-day.jpg) | [View](katella-ultra-night.jpg) |
+| Anaheim | [View](anaheim-low-day.jpg) | [View](anaheim-low-night.jpg) | [View](anaheim-ultra-day.jpg) | [View](anaheim-ultra-night.jpg) |
+
+I reviewed all 24 sheets. Claudina’s bend opens up on the left where the old frontage met the wider paving. The low wall and skyline are now visible there. Katella keeps its arch lights and planted centre strip.
+
+| 12 views per row | Mean draws | Mean triangles | Peak GPU estimate (MiB) |
+|---|---:|---:|---:|
+| Retro day | 171 → 171 | 341,797 → 338,719 | 69.3 → 69.4 |
+| Retro night | 176 → 176 | 343,144 → 340,053 | 77.1 → 77.1 |
+| Ultra day | 329 → 329 | 982,239 → 984,368 | 167.9 → 168.0 |
+| Ultra night | 324 → 324 | 956,438 → 958,774 | 167.9 → 168.0 |
+
+Textures stayed at 47.6 MiB Retro and 124.1 MiB Ultra. Playwright with SwiftShader estimates WebGL allocations. Physical iPhone memory and frame pacing remain unverified.
+
 ## Driving evidence
 
 - `node tests/wide-streets-drive.mjs` passed 277 full lane traces using the game physics at 7 or 14 m/s, 40,747 lane samples, 34 directed width transitions and 60 crossing approaches. Minimum lane-centre clearance was 2.387 m. Waiting walkers cleared the paving by at least 0.451 m and signal mast corners by 0.460 m.
@@ -30,8 +54,17 @@ Frozen comparison against `claude/pursuit-one` at `7c1672d6`. These are **gamepl
 - `node tests/house-walk.mjs` passed 508 walking legs, 126 curb poses plus the original lot, 1,500 lawn and truck placements and cancel/re-park. Worst vertical step was 0.0152 m. The harness uses the relocated post and walking bounds and adds 36 outer-lane poses.
 - `anaheim-grid-lanes` now checks the 68 signed overrides and the four changed corridor totals. It reconstructs the previous counts for the original 971-link digest. No budget changes.
 
+## Test notes
+
+- `npx tsc --noEmit`, `npm run build`, and all 41 CPU scripts passed on both builds. The extra `anaheim-grid-drive --cpu` check completed 28 runs in each, 241,329.5 → 241,328.2 m. `anaheim-tapers` checked 634 → 695 lanes. Claudina Court’s least measured room rose from 1.30 to 2.17 m. All 97 returns passed, 276 player and 194 traffic/patrol runs.
+- The first pass added a 73rd bus stop and left the Katella guide and one valet gate at the old curb or lane. Restoring existing routes, moving the guide and gate, and looking ahead around the bend when braking fixed all three failures. The unchanged shuttle, navigation and 24 activity runs passed on retest.
+- The historical `anaheim-neon4` snapshot failed because the requested curb moves relocated trees. Updated the exact placement count (8,671 → 8,655), sign exclusion count (9 → 7) and position digest. The full digest and an independent baseline digest for all 8,286 positions beyond 60 m now match. This keeps the original clearance and capacity limits. Actual planted shade trees fell 4,664 → 4,644.
+- `node tests/wide-streets-trip.mjs` passed both continuous visits with traffic. Exit 1142 covered 1,380 m driving and 65 m walking. Exit 124 covered 840 m and 38 m. Park, walk inside, get back in and leave recorded zero placement calls, starts, veils or loading frames. The browser sampled the road at boundaries and ran the transitions in real time.
+- `transitions` passed on the base and revised builds (79 → 81 monitored frames, zero veils or loading frames). An earlier revised run missed the freeway Autopilot pickup. It passed on rerun without a test change.
+- `anaheim-park` failed on **both** builds. All three parks and returns completed with zero held, repeated or covered frames. The bar return exceeded the one-frame colour limit of 36 on tick 13 (40.015 → 40.024). Studio return was also above 36 (43.585 → 43.021), and Studio exit rose from 28.125 to 44.445. The frame strip and ray check show the camera passing close to the red rear bodywork. The test stops before its timing assertions. No claim of a pop-free transition or device frame rate.
+
 ## Reproduce
 
 Run `bash` commands from the game root. The bake order is `node tools/anaheim/drive.mjs`, `node tools/anaheim/entrances.mjs --write`, then the footprints, forecourts and furniture scripts in the same folder, then `node tools/anaheim-towers/build.mjs`. The overrides live in `tools/anaheim/boulevards.mjs`. For each frozen single-file build run `node tests/wide-streets-views.mjs FILE tests/out/before` or substitute `after`, then `python3 control/wide-streets-2026-12-25/sheets.py`. The pilot uses the final argument `pilot`, output folders `pilot-before` and `pilot-after`, and `sheets.py --pilot`.
 
-**Verification in progress.** Browser results, additional pairs and resource measurements follow after both runs.
+**Verification in progress.** The remaining browser checks are running against both builds.
