@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { venueBrowser } from '../../tests/venue-browser.mjs';
 
 const [tag, html, only] = process.argv.slice(2);
-assert(['base', 'new', 'relit'].includes(tag));
+assert(['base', 'new', 'relit', 'spill'].includes(tag));
 assert(!only || only === 'low' || only === 'high');
 const out = 'tests/out/gallery/' + tag;
 mkdirSync(out, { recursive: true });
@@ -100,7 +100,7 @@ try {
           const { car } = window.__game;
           const glow = car.exterior.getObjectByName('ember');
           return {
-            headlights: car.lampsOn, glow: glow?.visible ?? null, linked: !!glow && car.ember === glow,
+            headlights: car.lampsOn, glow: glow ? glow.visible && glow.material.visible : null, linked: !!glow && car.ember === glow,
             opacity: glow?.material.opacity, color: glow?.material.color?.getHexString(),
             tail: car.mats.tail.emissiveIntensity, body: car.mats.paint.color.getHexString(),
           };

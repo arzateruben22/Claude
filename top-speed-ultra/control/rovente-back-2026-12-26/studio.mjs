@@ -1,4 +1,4 @@
-// node control/rovente-back-2026-12-26/studio.mjs path/to/game-source tag [pilot|full|hero|detail]
+// node control/rovente-back-2026-12-26/studio.mjs path/to/game-source tag [pilot|full|hero|retro-night]
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
@@ -53,12 +53,15 @@ window.shoot=(quality,colour,night,which,id='rossini-scarlatta')=>{
   d?.set(name==='doors'?1:0);
   const braking=name==='brake';
   const haze=g.getObjectByName('brakeGlow');if(haze)haze.visible=braking;
-  const spill=g.getObjectByName('ember');if(spill)spill.visible=!!night;
+  const spill=g.getObjectByName('ember');
+  let drawn=false;
+  if(spill){spill.visible=!!night;spill.onAfterRender=()=>{drawn=true;};}
   const tail=g.getObjectByName('tail');if(tail){const levels=m.tail.userData.levels??[1.6,5];tail.material.emissiveIntensity=m.tail.emissiveIntensity=levels[+braking];}
   const [x,y,z,X,Y,Z,w]=views[name];
   cam.position.set(x,y,z);cam.lookAt(X,Y,Z);
   const len=cam.position.distanceTo(new T.Vector3(X,Y,Z));cam.fov=2*Math.atan(w*.5/len/cam.aspect)*180/Math.PI;cam.updateProjectionMatrix();
   r.render(sc,cam);
+  if(spill && drawn!==night)throw Error(quality+' '+name+' diffuser spill draw state '+drawn+' at night='+night);
   // As in Game.drawShipped, paint stores the bloom contribution in alpha.
   // Copy the RGB as rendered, without treating that channel as coverage.
   const gl=r.getContext();
@@ -85,9 +88,9 @@ try {
     if (m.type() === 'error') console.error(m.text().slice(0, 300));
   });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const colours = mode === 'full' ? { red: 0, black: 0x111319, white: 0xf3f3f0, blue: 0x1454c6 } : { red: 0 };
-  for (const q of mode === 'pilot' || hero ? ['high'] : ['high', 'low'])
-    for (const night of mode === 'pilot' ? [false] : [false, true])
+  const colours = mode === 'full' || mode === 'retro-night' ? { red: 0, black: 0x111319, white: 0xf3f3f0, blue: 0x1454c6 } : { red: 0 };
+  for (const q of mode === 'retro-night' ? ['low'] : mode === 'pilot' || hero ? ['high'] : ['high', 'low'])
+    for (const night of mode === 'retro-night' ? [true] : mode === 'pilot' ? [false] : [false, true])
       for (const [colour, hex] of Object.entries(colours)) {
         const key = [q, night ? 'night' : 'day', colour].join('-');
         const names = hero

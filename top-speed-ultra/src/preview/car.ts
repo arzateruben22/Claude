@@ -281,7 +281,12 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     });
     out.ember = once('m.rovente.ember', () => {
       const spill = (out.brakeGlow as THREE.MeshBasicMaterial).clone();
-      spill.color.setRGB(.94,.014,.006);
+      // The stylizer hides additive glass films. Keep this road reflection
+      // depth-tested, using the same lamp program and SRC_ALPHA + ONE blend.
+      spill.blending = THREE.CustomBlending;
+      spill.blendSrc = THREE.SrcAlphaFactor;
+      spill.blendDst = THREE.OneFactor;
+      spill.color.setRGB(.94, .014, .006);
       spill.opacity = .72;
       return spill;
     });
