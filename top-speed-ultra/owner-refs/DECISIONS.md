@@ -2447,6 +2447,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   here on a test copy (release worktree); not merged, not live. Next prompt: `briefs/chatgpt-rovente-2026-12-26.md` (branch `chatgpt/rovente-back`). Found while writing it: the Rovente's driver's door is already a butterfly door, seen only at Get out; the prompt asks for
   the passenger's too, and a way to open both in the garage. After it: Pursuit's SWAT, pacing and minimum speeds.
 
+- **The Rovente's back, the target** (Dec 26, `images/rovente-2026-12-26/target-back.jpg`): "Also that's how I'm trying to make the back look more like". It replaces the first idea (a full-width light bar and a rising wing): three red arrows a side deep in
+  dark slots, two six-sided exhausts in honeycomb, a carbon diffuser with three claw fins and a gold line, no wing. The ChatGPT prompt is updated to it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
