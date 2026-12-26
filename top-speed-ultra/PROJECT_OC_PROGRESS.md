@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## Wide streets (ChatGPT's PR #64) checked here · 2026-12-26 11:16 AM PT · not merged, not live
+
+`chatgpt/wide-streets` a4ca55666 merged onto pursuit-one in the release worktree only (no conflict), built, and run: wide-streets-drive (277 lanes), grid-lanes, tapers, shoulders, furniture, neon4, turnarounds, network, navigation, house-walk,
+venue-memory (both venues, 3 trips each), regression venues, interchanges and cops-robbers: pass. wide-streets-trip and transitions: pass twice each. traffic-deadlock: 14 of 14, then 13 of 14 ("freeway: GAS alone, and REVERSE" still stuck: the
+known flaky freeway case, also 1 of 3 on v114; not on a widened street). Six of its 24 picture sheets looked at: good. Not run here: the rest of its 63 tests (its own report: the same four fail with and without it), the full release run, a real iPhone.
+
 ## 2026-12-24, 5:30 AM PT: v115 is live (both links): Luna, and the new hands for her and Chad
 - **In it:** Luna (Epic, After Hours cases 1.8 % each of five Epics, or 675 gems or 225 Style Credits directly; test mode, no charges), the approved hands with her rings and Chad's diamond watch, the licence plate fix.
 - **Live:** main `1798119010-3432`, V&V `1798119013-9bf6`.
