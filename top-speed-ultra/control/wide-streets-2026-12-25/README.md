@@ -54,9 +54,11 @@ Five visits per venue in `venue-memory` passed, with zero page errors. Average g
 | Venue | Heap | Buffers |
 |---|---:|---:|
 | Diamond Boulevard | 0.43 → 0.35 | 0.00 → 0.00 |
-| Vega & Vinnie’s | 0.54 → 0.53 | 0.03 → 0.03 |
+| Vega & Vinnie’s | 0.54 → 0.74 | 0.03 → −0.03 |
 
-The hard-coded Chromium path was unavailable here. A local launcher selected the installed Playwright Chromium with the same flags and assertions.
+The last bar run is after the shoulder repair. Before repair the bar measured 0.53 / 0.03 MB. The hard-coded Chromium path was unavailable here. A local launcher selected the installed Playwright Chromium with the same flags and assertions.
+
+The separate `anaheim-moving` runs passed all 36 camera cases each in moderate traffic. At 375 / 1440 the observed peaks were 160.91 → 148.29 / 229.00 → 216.40 MiB. The runs loaded different texture counts, so this is not evidence of an intrinsic saving. In 2 of 24 High frames an extra car was visible at Diamond Boulevard (+1 call), the other 22 were flat. High mean triangles were 627,373 → 630,134 at 375 and 628,237 → 631,055 at 1440. The roads changed where traffic was placed (48/72 traffic samples differ). These are separate runs, not the optional identical-traffic comparison.
 
 ## Driving evidence
 
@@ -74,9 +76,10 @@ The hard-coded Chromium path was unavailable here. A local launcher selected the
 - `anaheim-neon` failed on **both** builds on South Olive at Lincoln, outside the changed links. Ultra daytime mean road difference 2.007 → 2.121 against <1.5. Neither reported any lit streaks. The original assertion remains in place.
 - The first pass added a 73rd bus stop and left the Katella guide and one valet gate at the old curb or lane. Restoring existing routes, moving the guide and gate, and looking ahead around the bend when braking fixed all three failures. The unchanged shuttle, navigation and 24 activity runs passed on retest.
 - The historical `anaheim-neon4` snapshot failed because the requested curb moves relocated trees. Updated the exact placement count (8,671 → 8,655), sign exclusion count (9 → 7) and position digest. The full digest and an independent baseline digest for all 8,286 positions beyond 60 m now match. This keeps the original clearance and capacity limits. Actual planted shade trees fell 4,664 → 4,644.
-- `node tests/wide-streets-trip.mjs` passed both continuous visits with traffic. Exit 1142 covered 1,380 m driving and 65 m walking. Exit 124 covered 840 m and 38 m. Park, walk inside, get back in and leave recorded zero placement calls, starts, veils or loading frames. The browser sampled the road at boundaries and ran the transitions in real time.
+- `node tests/wide-streets-trip.mjs` passed both continuous visits with traffic. Exit 1142 covered 1,380 m driving and 65 m walking. Exit 124 covered 840 m and 38 m. Park, walk inside, get back in and leave recorded zero placement calls, starts, veils or loading frames. The browser sampled the road at boundaries and ran the transitions in real time. Exit 124 passed again after the shoulder repair, with all 78 observed frames clear.
 - `transitions` passed on the base and revised builds (79 → 81 monitored frames, zero veils or loading frames). An earlier revised run missed the freeway Autopilot pickup. It passed on rerun without a test change.
-- `anaheim-park` failed on **both** builds. All three parks and returns completed with zero held, repeated or covered frames. The bar return exceeded the one-frame colour limit of 36 on tick 13 (40.015 → 40.024). Studio return was also above 36 (43.585 → 43.021), and Studio exit rose from 28.125 to 44.445. The frame strip and ray check show the camera passing close to the red rear bodywork. The test stops before its timing assertions. The recorded maxima would also exceed 250 ms on this shared CPU renderer (script 2,377.5 → 4,122.3 ms, display gap 57,847.7 → 39,265.1 ms). No claim of a pop-free transition or device frame rate.
+- `anaheim-park` failed on **both** builds. All three visits completed with zero held, repeated or covered frames. The bar return exceeded the colour limit of 36 at tick 13 (40.015 → 39.443). The strip and ray check show the camera passing close to the red rear bodywork. Studio return 43.585 → 43.590. Studio exit 28.125 → 28.350. Before the bar shoulder fix, the bar return measured 40.024 and Studio exit 44.445. The test stops before its timing assertions. Recorded maxima also exceed 250 ms on this shared CPU renderer (script 2,377.5 → 4,171.1 ms, display gap 57,847.7 → 153,377.3 ms). No claim of a pop-free transition or device frame rate.
+- `anaheim-spectacle` timed out on **both** builds waiting 1,200 s for 30 Ultra frames at line 113. The remaining lighting assertions in that script did not run.
 
 ## Reproduce
 
