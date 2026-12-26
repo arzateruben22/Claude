@@ -62,7 +62,7 @@ export interface ShapeParams {
   noseIntake: [number, number][];        // the main front opening (x, y), convex; inside the nose face's outline
   cornerIntake: [number, number][] | null; // an opening in each front corner (|x|, y): inner-bottom, outer-bottom, outer-top, inner-top
   rearMesh: { w: number; h: number; cy: number } | null;
-  exhaust: 'twin' | 'single' | 'high' | 'none' | 'centre' | 'oval';   // centre: the OC Hypercar's twin round tips side by side on the centre line; oval: the Rovente's two oval tips in its black lower tail
+  exhaust: 'twin' | 'single' | 'high' | 'none' | 'centre' | 'hex';   // centre and hex have their own rear assemblies
   diffuser: { half: number; h: number; z0: number; fins: number[]; top?: number; finTail?: number; finW?: number };   // top: the mouth's half-width at its top edge (a trapezoid whose sides lean out to half at the floor); finTail: the fins stand this far out behind the tail as tall blades
   splitter: { w: number; d: number; proud: number; canards: boolean };
   wing: { span: number; chord: number; y: number; z: number; mountX: number; plate?: [number, number] } | null;   // plate: end-plate length, height
@@ -120,9 +120,8 @@ export interface ShapeParams {
   // lip's line, bot: the channel's lower edge (z, y); depth, and lip (the height under the lip over which the cut
   // reaches its depth: small is a sharp overhang), along z)
   flank?: { top: [number, number][]; bot: [number, number][]; depth: [number, number][]; lip: [number, number][] };
-  // (and what lies in it, car-body: the channel's floor in gloss carbon from z0 to z1, a honeycomb mesh over it from
-  // `mesh` back (the intake), this many gold-lit gills leaning back along that part, a gold pinstripe under the lip)
-  flankBlade?: { z0: number; z1: number; mesh: number; gills: number };
+  // Mesh behind the front wheel, with the five slashes kept in view from the tail.
+  flankBlade?: { z0: number; z1: number; gillZ: [number, number]; gills: number };
   noseCarbon?: { z: number; share: number };   // the side-facing skin within z of the nose is carbon up to this share of the side's height (a dark fin zone seen from the side)
   lowCarbon?: [number, number];          // the skin ahead of the front wheels and behind the rears is carbon up to these shares of the side's height
   crown?: number;                        // the deck's profile across: rises as u^crown from the centre to the fender crest (a sunken bonnet between peaked crests)
@@ -184,22 +183,12 @@ export interface ShapeParams {
   // faceIntakes: the black intakes under the nose either side of its chin: a convex quad each side in the front view
   // (|x|, y), set `depth` further back than the face's recess (face), their faces gloss black (a paint mask each)
   faceIntakes?: { q: [number, number][]; depth: number };
-  // chevrons (tailStyle 'rovente'): the tail lamps: a slim smoked lens each side from its pointed inner end at |x| x0 to its
-  // outer end at x1, centred at height y, h tall at the outer end, holding n red chevrons that point in toward the badge
-  // (the tail material: they brighten on the brakes); the turn signal at its outer end
+  // Outer and inner arrow positions, lamp centre height and outer arrow height.
   chevrons?: { x0: number; x1: number; y: number; h: number; n: number };
   tailLower?: number;                    // the plain tail's black lower (the valance) reaches up to this height
   noseBadge?: { y: number; r: number };  // the badge on the nose's front face at this height in the front view, r its radius
   goldBadge?: boolean;                   // the badge as a gold ring and R on the paint (car-tex goldBadgeTex), not the enamel disc
-  // (Sunday's cars pass B, the owner 2026-12-03: "the metal rear grille and all the intricate details of a usual exotic
-  // hypercar") the Rovente's metal rear grille in its black lower, in the rear view (|x|, y): a woven metal mesh
-  // (car-mats metalMesh, tile metres per six diamonds) across the lower from y[0] to y[1], out to x at its top and
-  // slant further in at its foot, corners rounded r, in a metal frame `frame` wide standing `proud` out of the lower;
-  // the tips come through it
-  tailGrille?: { x: number; y: [number, number]; slant: number; r: number; frame: number; proud: number; tile?: number };
-  // (the same pass) the engine cover: a vent either side of the deck's black spine between z[0] and z[1] (car-body), the
-  // dark hex mesh in a metal frame, from x[0] off the centre out to the spine's edge (edge[0] at edgeZ[0] to edge[1] at
-  // edgeZ[1], the paint mask's) less x[1]
+  // The framed vents either side of the black spine on the engine cover.
   deckMesh?: { z: [number, number]; x: [number, number]; edge: [number, number]; edgeZ: [number, number] };
 }
 
@@ -765,10 +754,8 @@ const nosed = (K: K, to: number, head: K): K => [...head, ...K.filter(([z]) => z
 //   - the round gold R on the nose's front (noseBadge, goldBadge);
 //   - under the nose's lip (a crease) a red chin, black intakes set back either side of it as slanted quads
 //     (faceIntakes), a black slot low in the middle, and a thin carbon splitter with a gold line along its edge (no end fences, no step);
-//   - a plain tail: a slim smoked lens each side with three red chevrons pointing in (chevrons: the tail lamps and brake
-//     lamps), a small gold R between them, a black lower with twin oval tips and a low plain diffuser.
-// The side (the flank, its channel, gills and pinstripes), the canopy, the scoop, the mirrors, the wheels, the paint and
-// the cabin are the second pass's, unchanged.)
+// The Dec 26 brief supersedes that sheet behind the seats. The raised hex
+// outlets, recessed lamps and diffuser share the body section in rovente-tail.
 const SCARLATTA: ShapeParams = {
   ...HYPER, id: 'rossini-scarlatta', name: 'Rovente', brand: 'rossini', paint: SCARLATTA_RED,
   // (Sunday's cars pass B, the owner 2026-12-03 from the seat: "the hand still seems to be warped into the car right
@@ -782,7 +769,7 @@ const SCARLATTA: ShapeParams = {
   CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.3], [-2.3, 0.345], [-2.1, 0.4], [-1.85, 0.452]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.858]]),
   // the fender pods stand up sooner off the nose, so their fronts carry the lamps; (pass 3: and the haunch: the
   // shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
-  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.967], [1.8, 0.94], [1.95, 0.92], [2.1, 0.91], [2.2, 0.905], [2.29, 0.9]]),
+  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.949], [1.56, 0.973], [1.8, 0.967], [1.95, 0.945], [2.1, 0.925], [2.2, 0.913], [2.29, 0.903]]),
   nose: { R: 0.28, p: 2.6, Ry: 0.06, tuck: 0.1, tuckY: 0.36 },
   noseV: { d: 0.12, x: 0.7, c: 0.22, span: 0.6 },
   // (Sunday's cars pass B, the owner's direction for the hood from the seat, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md,
@@ -799,19 +786,16 @@ const SCARLATTA: ShapeParams = {
   // (the lower nose red down to the splitter, as the sheet's fangs and chin; the haunches' carbon behind the rear wheels stays)
   lowCarbon: [0, 0.38],
   wing: null,
-  bar: undefined, tailBadge: true,
-  exhaust: 'oval', plate: undefined, thrusters: undefined,
+  bar: undefined, tailBadge: false,
+  exhaust: 'hex', plate: undefined, thrusters: undefined,
   // The rear lip continues the full width of the haunches. Its undercuts and
   // the exhausts are built from the last skin station in rovente-tail.ts.
   tail: { R: 0.046, p: 2.7, Ry: 0.014, tuck: 0.045, tuckY: 0.47 },
   tailStyle: 'rovente', tailRecess: undefined, rearMesh: null,
-  chevrons: { x0: 0.621, x1: 0.919, y: 0.63, h: 0.169, n: 3 },
-  tailLower: 0.36,
-  // (Sunday's cars pass B) the metal mesh grille across the black lower, the oval tips through it
-  tailGrille: { x: 0.66, y: [0.19, 0.335], slant: 0.08, r: 0.024, frame: 0.011, proud: 0.016, tile: 0.15 },
+  chevrons: { x0: 0.565, x1: 0.84, y: 0.618, h: 0.163, n: 3 },
   // and a vent either side of the black spine's middle (its edge the mask's below: 0.33 m at z 0.93 to 0.12 m at 2.3)
   deckMesh: { z: [1.28, 1.92], x: [0.022, 0.04], edge: [0.33, 0.12], edgeZ: [0.93, 2.3] },
-  diffuser: { half: 0.947, h: 0.405, z0: 1.85, fins: [-0.46, 0, 0.46] },
+  diffuser: { half: 0.863, h: 0.405, z0: 1.85, fins: [-0.417, 0, 0.417] },
   bonnetVents: undefined, ventsQ: undefined,
   // the face: under the nose's lip (0.33 m, a crease drawn as a shut line) the chin flush with the nose (set back 6 or
   // 3 cm, the step tore in the skin's rows: dropped); the intakes either side of it set back 12 cm, black; no fins,
@@ -830,17 +814,17 @@ const SCARLATTA: ShapeParams = {
   scallop: { ...HYPER.scallop, depth: 0.15, e0: 0.5, e1: 0.64 },
   // (pass 3, the sheet's SIDE: this car's own flank, in place of the hypercar's scoop and triangle. A dark channel
   // opens behind the front wheel, a hand deep, and runs the door's length under a red spear whose lower edge, the
-  // lip, sharpens and climbs toward the rear wheel's top; behind the door the channel is 0.2 m deep and is the
-  // intake. Its floor is gloss carbon, a honeycomb over the intake, a comb of gold-lit gills leaning back along
+  // lip, sharpens and climbs toward the rear wheel's top; behind the door the channel flattens so its slashes read across the
+  // intake. Its floor is dark honeycomb with five gold-lit gills leaning back along
   // it, a gold pinstripe under the lip. The haunch stands 4.5 cm higher over the rear wheel and the door's shoulder
   // dips 2 cm lower ahead of it, so it reads as a muscle over the wheel; the scallop above is no longer used.)
   flank: {
     top: [[-0.95, 0.5], [-0.4, 0.475], [0.2, 0.47], [0.6, 0.53], [0.95, 0.615], [1.2, 0.665]],
     bot: [[-0.95, 0.3], [1.2, 0.3]],
-    depth: [[-0.875, 0], [-0.8, 0.04], [-0.5, 0.05], [0, 0.066], [0.4, 0.095], [0.75, 0.17], [0.98, 0.2], [1.05, 0.2], [1.085, 0.1], [1.12, 0]],
+    depth: [[-0.875, 0], [-0.8, 0.04], [-0.5, 0.05], [0, 0.066], [0.4, 0.076], [0.75, 0.081], [0.98, 0.076], [1.05, 0.06], [1.085, 0.034], [1.12, 0]],
     lip: [[-0.9, 0.07], [-0.2, 0.065], [0.25, 0.055], [0.55, 0.04], [1.1, 0.034]],
   },
-  flankBlade: { z0: -0.845, z1: 1.112, mesh: 0.36, gills: 5 },
+  flankBlade: { z0: -0.845, z1: 1.112, gillZ: [-0.075, 0.565], gills: 5 },
   skinS: [34, 18],
   intakeQ: undefined, intakeFins: undefined,
   // warm gold light (the sheet's gold-lit gills, pinstripes and splitter edge); the headlamps are the 'block' lamps' warm white

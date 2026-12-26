@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { carFinish, fitPlate } from '../../ultra/finish';
-import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
+import { buildCar, carPaint, rearLacquer, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import type { Cockpit } from '../../preview/cockpit';
 import { cockpitFor } from '../../preview/cockpits';
@@ -248,6 +248,7 @@ export class PlayerCar {
   private sig = { t: 0, d: 0, s: 0, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, t0: 0, why: '' as '' | 'lane' | 'turn', turnArm: 0 };
   private lit = { signal: 0, blink: false, reverse: false, brake: false };
   // the tail lamps' night haze (tailGlowFor) and the headlamps' level it follows (setHeadlights: 0 by day, 1 at night)
+  private ember: THREE.Object3D | null = null;
   private tailGlow: THREE.Mesh | null = null;
   private lampsOn = 0;
   private lastJoint = 0;
@@ -404,6 +405,7 @@ export class PlayerCar {
     (this.pool.material as THREE.MeshBasicMaterial).color.setRGB(POOL_LEVEL * poolC[0], POOL_LEVEL * poolC[1], POOL_LEVEL * poolC[2]);
     this.lamps = { L: ext.getObjectByName('sigL') ?? null, R: ext.getObjectByName('sigR') ?? null, rev: ext.getObjectByName('reverse') ?? null, glow: ext.getObjectByName('brakeGlow') ?? null };
     (this.tailGlow?.material as THREE.Material | undefined)?.dispose();
+    this.ember = ext.getObjectByName('ember') ?? null;
     this.tailGlow = c.car === 'oc-hyper' || P.chevrons ? null : tailGlowFor(ext, c.car === 'vela-e' ? -0.04 : 0.14);
     if (this.tailGlow) ext.add(this.tailGlow);
     // (the cars and cabins at night, item 2) the Rovente's chevrons light its lower at night on the realistic looks: the
@@ -574,13 +576,15 @@ export class PlayerCar {
     // the door mirrors wear the same paint without the shut lines, swapped the same way
     const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
     if (next === old && nextM === oldM) return;
+    const rear = this.mats.rearPaint && rearLacquer(next, hex);
     for (const g of [this.exterior, this.interior?.group]) g?.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      if (m.material === old) m.material = next;
+      if (rear && m.name === 'rearPaint') m.material = rear;
+      else if (m.material === old) m.material = next;
       else if (oldM && m.material === oldM) m.material = nextM!;
     });
-    this.mats = { ...this.mats, paint: next, ...(nextM ? { mirrorPaint: nextM } : {}) };
+    this.mats = { ...this.mats, paint: next, ...(rear ? { rearPaint: rear } : {}), ...(nextM ? { mirrorPaint: nextM } : {}) };
   }
 
   // the Founder Edition's LED wake-up: a quarter second dark, then the sweep (reduced motion: the lights are on at once)
@@ -936,6 +940,7 @@ export class PlayerCar {
     // (the levels as a tail light and on the brakes: 1.6 and 5, the hypercar's bar 0.5 and 6; lampMaterials)
     if (tail) { const lv = (tail.userData.levels as [number, number] | undefined) ?? [1.6, 5]; tail.emissiveIntensity = braking ? lv[1] : lv[0]; }
     // (the Rovente's chevrons' spill on its lower at night: cabin-light.ts; off on every other car)
+    if (this.ember) this.ember.visible = this.lampsOn > .1;
     setTailFill(this.cfg?.car === 'rossini-scarlatta' ? this.lampsOn * (braking ? TAIL_FILL_NIGHT.brake : 1) : 0, this.exterior);
     // the tail lamps' haze: with the headlamps, from dusk (and on the brakes at night, stronger)
     if (this.tailGlow) {

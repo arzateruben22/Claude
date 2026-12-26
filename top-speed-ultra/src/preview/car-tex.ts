@@ -520,6 +520,21 @@ export function wordmarkTex(text: string, w = 1024, h = 128, colour = '#ffffff')
   });
 }
 
+// Round falloff for individual lamps and their reflections in a diffuser.
+// Fade alpha (not just RGB) to zero before the edge, even after tone mapping.
+export function roventeGlow() {
+  return once('rovente.glow', () => {
+    const [c, g] = canvas(64, 64);
+    const spread = g.createRadialGradient(32, 32, 0, 32, 32, 31);
+    for (const [at, alpha] of [[0, 1], [.16, .66], [.37, .24], [.68, .045], [1, 0]]) {
+      spread.addColorStop(at, 'rgba(255,255,255,' + alpha + ')');
+    }
+    g.fillStyle = spread;
+    g.fillRect(0, 0, 64, 64);
+    return canvasTex(c, false);
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ the OC mark
 // the owner's OC mark on transparent, white (tinted by the material), fitted in a w x h canvas with its aspect kept
 export function ocMarkTex(w = 512, h = 192, colour = '#ffffff'): THREE.Texture {
