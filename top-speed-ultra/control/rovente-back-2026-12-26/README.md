@@ -62,7 +62,29 @@ Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2
 - Checked all 160 staged views. The initial Retro night renders hid the spill as a glass reflection. The corrected material passed all 20 Retro night draw checks and the four pools are visible below the fins.
 - The first unowned Garage check timed out at the 240 s menu wait under load. The unmodified test passed on the final build with the same limit. The 95 × 44 control opened and closed both doors. In the room including the stage, peak tile measurements were 59 draws / 159,514 triangles open and 37 / 162,482 closed. The title slightly overlaps the front bumper in the open pose.
 - Menu pages returned 61 passed / 4 failed before and 66 passed / 6 failed after. More missed activities, profile and feedback in both runs. Map was missed only before. Homes, cast and settings were missed only after. All text overlap and fast-tap checks passed. The number of subpage checks varies with the rows that open.
-- The original regression timed out on the Retro default and Pursuit music checks. Full integration results are pending.
+- The repeat menu runs returned 64 passed / 5 failed before and 58 passed / 9 failed after. Both missed homes, profile, goals, cast and store. The revised run also missed activities, settings, feedback and Start. In a separate diagnostic the queried elements existed beneath a zero-opacity entrance animation at the time of each miss. No menu test or timeout was changed.
+
+### Interrupted checks
+
+The shared machine disconnected. The last confirmed results at 14:44 Pacific on December 26 are partial counts, not passes. The base moved from `1837d9e9` to `376f1acd` during testing. That update contained documents only and is included in this branch.
+
+| Check | Original | Revised |
+| --- | --- | --- |
+| Full regression | 83 passed, 2 timed out (default Retro, Pursuit music) | 25 passed, 0 failed so far |
+| OC Hypercar get-out | Reached second venue | Reached second venue |
+| Memory, Diamond Boulevard | 2 of 5 trips returned. Heap 46.3 → 47.0 MB, external 107.6 → 107.6 MB | No result |
+| Memory, Vega & Vinnie’s | No result | No result |
+| No new shader programs | No result | No result |
+
+The full memory and shader checks remain unverified. The venue memory test used the installed Playwright Chromium because `/opt/pw-browsers/chromium` was missing. Reproduce the remaining checks on both game builds with the original limits.
+
+```sh
+node tests/getout-doors.mjs dist/top-speed-ultra.html --car=oc-hyper
+node tests/venue-memory.mjs dist/top-speed-ultra.html lot57
+node tests/venue-memory.mjs dist/top-speed-ultra.html stoppage
+node tests/no-new-programs.mjs dist/top-speed-ultra.html
+node tests/regression.mjs
+```
 
 ### Driving door check
 
