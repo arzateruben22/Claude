@@ -67,7 +67,17 @@ The separate `anaheim-moving` runs passed all 36 camera cases each in moderate t
 - `node tests/house-walk.mjs` passed 508 walking legs, 126 curb poses plus the original lot, 1,500 lawn and truck placements and cancel/re-park. Worst vertical step was 0.0152 m. The harness uses the relocated post and walking bounds and adds 36 outer-lane poses.
 - `anaheim-grid-lanes` now checks the 68 signed overrides and the four changed corridor totals. It reconstructs the previous counts for the original 971-link digest. No budget changes.
 
-## Test notes
+## Test results · December 26, 2026
+
+**59 of 63 passed on each build.** Same four nonzero exits. No budget or threshold was increased. For each comparison the original script ran on the base before its counterpart on the branch. The scripts were queued while changes were being made. Targeted reruns after fixes are included.
+
+| Requested runs | Base | Widened |
+|---|---:|---:|
+| All 56 `anaheim-*.mjs` scripts | 52 passed, 4 failed | 52 passed, 4 failed |
+| Transitions, traffic deadlock, traffic reach, street chase, foot ground and both venue memory runs | 7 passed | 7 passed |
+| TypeScript and production build, counted separately | Both passed | Both passed |
+
+The last driving check (`anaheim-pursuit`) passed both unranked street escapes on each build. `traffic-reach` passed 4/4. `street-chase` completed 24 approaches on dry and reduced grip. The 63 exclude the additional bar ground sweep, CPU grid run and new wide-street tests.
 
 - `npx tsc --noEmit`, `npm run build`, and all 41 CPU scripts passed on both builds. The extra `anaheim-grid-drive --cpu` check completed 28 runs in each, 241,329.5 → 241,328.2 m. `anaheim-tapers` checked 634 → 695 lanes. Claudina Court’s least measured room rose from 1.30 to 2.17 m. All 97 returns passed, 276 player and 194 traffic/patrol runs.
 - `traffic-deadlock` passed all 14 cases on both builds. `foot-ground` passed all 150 Diamond Boulevard views per build, with zero ground intrusions and peak olive share 0.002 both times.
@@ -79,10 +89,9 @@ The separate `anaheim-moving` runs passed all 36 camera cases each in moderate t
 - `node tests/wide-streets-trip.mjs` passed both continuous visits with traffic. Exit 1142 covered 1,380 m driving and 65 m walking. Exit 124 covered 840 m and 38 m. Park, walk inside, get back in and leave recorded zero placement calls, starts, veils or loading frames. The browser sampled the road at boundaries and ran the transitions in real time. Exit 124 passed again after the shoulder repair, with all 78 observed frames clear.
 - `transitions` passed on the base and revised builds (79 → 81 monitored frames, zero veils or loading frames). An earlier revised run missed the freeway Autopilot pickup. It passed on rerun without a test change.
 - `anaheim-park` failed on **both** builds. All three visits completed with zero held, repeated or covered frames. The bar return exceeded the colour limit of 36 at tick 13 (40.015 → 39.443). The strip and ray check show the camera passing close to the red rear bodywork. Studio return 43.585 → 43.590. Studio exit 28.125 → 28.350. Before the bar shoulder fix, the bar return measured 40.024 and Studio exit 44.445. The test stops before its timing assertions. Recorded maxima also exceed 250 ms on this shared CPU renderer (script 2,377.5 → 4,171.1 ms, display gap 57,847.7 → 153,377.3 ms). No claim of a pop-free transition or device frame rate.
+- `anaheim-street` failed the four existing street-detail comparisons on both builds. Night side street and daylight Lincoln, ratio with / without street detail, target ≥1.60. Ultra 1.00 → 1.00 and 1.18 → 1.17. Retro 1.14 → 1.12 and 1.14 → 1.14. All six scenes reported the same draw counts as before.
 - `anaheim-spectacle` timed out on **both** builds waiting 1,200 s for 30 Ultra frames at line 113. The remaining lighting assertions in that script did not run.
 
 ## Reproduce
 
 Run `bash` commands from the game root. The bake order is `node tools/anaheim/drive.mjs`, `node tools/anaheim/entrances.mjs --write`, then the footprints, forecourts and furniture scripts in the same folder, then `node tools/anaheim-towers/build.mjs`. The overrides live in `tools/anaheim/boulevards.mjs`. For each frozen single-file build run `node tests/wide-streets-views.mjs FILE tests/out/before` or substitute `after`, then `python3 control/wide-streets-2026-12-25/sheets.py`. The pilot uses the final argument `pilot`, output folders `pilot-before` and `pilot-after`, and `sheets.py --pilot`.
-
-**Verification in progress.** The remaining browser checks are running against both builds.
