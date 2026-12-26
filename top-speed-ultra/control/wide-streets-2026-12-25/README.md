@@ -47,6 +47,17 @@ I reviewed all 24 sheets. Claudina’s bend opens up on the left where the old f
 
 Textures stayed at 47.6 MiB Retro and 124.1 MiB Ultra. Playwright with SwiftShader estimates WebGL allocations. Physical iPhone memory and frame pacing remain unverified.
 
+Both 393 × 852 DPR 3 budget tests passed. In `anaheim-budget` the busiest of 1,179 tile windows stayed at East Gene Autry Way, 4,914,732 → 4,970,586 bytes. Switch and recovery peak was 200.5 → 200.6 MiB. The freeway overlap peak held at 221.0 MiB (231,718,583 → 231,706,019 bytes).
+
+Five visits per venue in `venue-memory` passed, with zero page errors. Average growth after the first trip, MB per trip as reported by the test:
+
+| Venue | Heap | Buffers |
+|---|---:|---:|
+| Diamond Boulevard | 0.43 → 0.35 | 0.00 → 0.00 |
+| Vega & Vinnie’s | 0.54 → 0.53 | 0.03 → 0.03 |
+
+The hard-coded Chromium path was unavailable here. A local launcher selected the installed Playwright Chromium with the same flags and assertions.
+
 ## Driving evidence
 
 - `node tests/wide-streets-drive.mjs` passed 277 full lane traces using the game physics at 7 or 14 m/s, 40,747 lane samples, 34 directed width transitions and 60 crossing approaches. Minimum lane-centre clearance was 2.387 m. Waiting walkers cleared the paving by at least 0.451 m and signal mast corners by 0.460 m.
@@ -57,11 +68,12 @@ Textures stayed at 47.6 MiB Retro and 124.1 MiB Ultra. Playwright with SwiftShad
 ## Test notes
 
 - `npx tsc --noEmit`, `npm run build`, and all 41 CPU scripts passed on both builds. The extra `anaheim-grid-drive --cpu` check completed 28 runs in each, 241,329.5 → 241,328.2 m. `anaheim-tapers` checked 634 → 695 lanes. Claudina Court’s least measured room rose from 1.30 to 2.17 m. All 97 returns passed, 276 player and 194 traffic/patrol runs.
+- `traffic-deadlock` passed all 14 cases on both builds. `foot-ground` passed all 150 Diamond Boulevard views per build, with zero ground intrusions and peak olive share 0.002 both times.
 - The first pass added a 73rd bus stop and left the Katella guide and one valet gate at the old curb or lane. Restoring existing routes, moving the guide and gate, and looking ahead around the bend when braking fixed all three failures. The unchanged shuttle, navigation and 24 activity runs passed on retest.
 - The historical `anaheim-neon4` snapshot failed because the requested curb moves relocated trees. Updated the exact placement count (8,671 → 8,655), sign exclusion count (9 → 7) and position digest. The full digest and an independent baseline digest for all 8,286 positions beyond 60 m now match. This keeps the original clearance and capacity limits. Actual planted shade trees fell 4,664 → 4,644.
 - `node tests/wide-streets-trip.mjs` passed both continuous visits with traffic. Exit 1142 covered 1,380 m driving and 65 m walking. Exit 124 covered 840 m and 38 m. Park, walk inside, get back in and leave recorded zero placement calls, starts, veils or loading frames. The browser sampled the road at boundaries and ran the transitions in real time.
 - `transitions` passed on the base and revised builds (79 → 81 monitored frames, zero veils or loading frames). An earlier revised run missed the freeway Autopilot pickup. It passed on rerun without a test change.
-- `anaheim-park` failed on **both** builds. All three parks and returns completed with zero held, repeated or covered frames. The bar return exceeded the one-frame colour limit of 36 on tick 13 (40.015 → 40.024). Studio return was also above 36 (43.585 → 43.021), and Studio exit rose from 28.125 to 44.445. The frame strip and ray check show the camera passing close to the red rear bodywork. The test stops before its timing assertions. No claim of a pop-free transition or device frame rate.
+- `anaheim-park` failed on **both** builds. All three parks and returns completed with zero held, repeated or covered frames. The bar return exceeded the one-frame colour limit of 36 on tick 13 (40.015 → 40.024). Studio return was also above 36 (43.585 → 43.021), and Studio exit rose from 28.125 to 44.445. The frame strip and ray check show the camera passing close to the red rear bodywork. The test stops before its timing assertions. The recorded maxima would also exceed 250 ms on this shared CPU renderer (script 2,377.5 → 4,122.3 ms, display gap 57,847.7 → 39,265.1 ms). No claim of a pop-free transition or device frame rate.
 
 ## Reproduce
 
