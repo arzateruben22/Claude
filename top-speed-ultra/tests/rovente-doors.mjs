@@ -111,7 +111,7 @@ try {
     page.setDefaultTimeout(240_000);
     await page.addInitScript(() => localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, graphicsCheck: 'done' })));
     console.log('Opening the Garage at 390 × 844');
-    await page.goto(pathToFileURL(file).href);
+    await page.goto(pathToFileURL(file).href + '#owner=0');
     await page.waitForFunction(() => window.__game?.net && document.querySelector('.mp-carline') && !document.querySelector('.loading-screen,.loadbar'));
     await page.locator('.mp-carline').click();
     const card = page.locator('.car-track > .gcell.car[data-car="rossini-scarlatta"]');

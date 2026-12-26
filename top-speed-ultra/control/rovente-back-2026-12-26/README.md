@@ -22,6 +22,22 @@ node tests/rovente-doors.mjs dist/top-speed-ultra.html
 node tests/rovente-isolation.mjs 1837d9e9
 ```
 
-## Verification in progress
+## Measurements
 
-The baseline passed TypeScript, the production build and 4,222 dynamics checks. The first revised production build passed. Comparison runs are in progress.
+Visible model draws and triangles on the same stage. The last two rows measure the two-door preview on this branch. Each uses the actual detachable mirror assemblies. The original car had no two-door preview.
+
+| View | Phone before | Phone after | High before | High after |
+| --- | ---: | ---: | ---: | ---: |
+| Exterior | 28 / 70,136 | 31 / 72,152 | 28 / 158,372 | 31 / 161,400 |
+| All lamp meshes | 32 / 70,192 | 36 / 72,424 | 32 / 158,428 | 36 / 161,672 |
+| Garage closed | — | 37 / 72,152 | — | 37 / 161,400 |
+| Garage open | — | 56 / 74,820 | — | 56 / 159,452 |
+
+Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2,048 px. The new 64 px falloff map uses the existing lamp program. The glow follows the headlamps. Locking the parked car turns the lamps off as before.
+
+## Verification
+
+- TypeScript passed on both builds. Dynamics passed 4,222/4,222 on each and produced byte-identical reports.
+- Model isolation passed all 32 configurations against the original source. Other production cars matched in geometry, materials and rendered pixels. Both Hypercar editions stayed at 29 draws with 73,965 triangles on phone and 147,204 on High. The Rovente's nose vertices forward of z = −1.65 and its seat position matched.
+- Door geometry passed 41 poses on both tiers with 16,545 paired and 16,296 driver-only clearance samples per tier. In a tight bay the opening was limited to 43%. The test also checks that no trim remains across the opening.
+- The original production build and the first revised build passed. More integration checks are running.
