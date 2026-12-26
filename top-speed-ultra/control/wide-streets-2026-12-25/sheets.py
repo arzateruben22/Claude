@@ -15,6 +15,7 @@ for name, title in names.items():
     if pilot and name!='dupont':
         continue
     for tier, time in [('low','day')] if pilot else [(q,t) for q in ('low','ultra') for t in ('day','night')]:
+        if "--low" in argv and tier!="low": continue
         image = Image.new('RGB', (810,1824), '#0a101e')
         d = ImageDraw.Draw(image)
         caption = 'Retro Low' if tier=='low' else 'Ultra graphics sold separately'
