@@ -132,6 +132,15 @@ export class LocalTraffic {
     const choose = this.choosers.get(c);
     driver.turn = choose ? choose(choices) ?? choices[0] : c.cop ? this.intercept(c.path,choices)
       : choices.length > 1 && this.random() < 0.35 ? choices[1] : choices[0];
+    // Follow the same through lane instead of funneling the whole avenue
+    // into a single file at every green light. Count out from the centre line.
+    const turn=driver.turn;
+    if (!choose && !c.cop && turn && street.boulevard && turn.street.boulevard &&
+        street.twoWay===turn.street.twoWay && Math.abs(turn.angle)<.4) {
+      const first=street.twoWay ? street.lanes/2 : 0;
+      const next=turn.street.twoWay ? turn.path.lanes/2 : 0;
+      turn.lane=clamp(next+c.lane-first,next,turn.path.lanes-1);
+    }
   }
 
   // Cops & Robbers (copsRobbers.ts, TagBot.ts). A car whose junctions are chosen by a rule of its own, and the one car
@@ -312,8 +321,11 @@ export class LocalTraffic {
       const road = roads[Math.floor(this.random()*roads.length)];
       const p = road.path(road.twoWay && this.random()>0.5), s = 12 + (p.len-37)*this.random();
       // A two-way local with one lane each way has no spare curb lane.
-      const parked = (road.twoWay ? p.lanes/2 : p.lanes) >= 2 && this.random() < 0.23;
-      const lane = parked ? p.lanes - 1 : inLane(road);
+      const firstLane=road.twoWay ? p.lanes/2 : 0, count=p.lanes-firstLane;
+      // Leave the extra lane usable on small streets. Vary the moving lane
+      // without advancing the random stream used for routes and car models.
+      const parked = count >= (road.boulevard ? 3 : 2) && this.random() < 0.23;
+      const lane = parked ? p.lanes-1 : road.boulevard ? firstLane + (this.id%Math.max(2,count-1)) : inLane(road);
       const d = parked ? p.edgeR - 0.65 : p.laneCenter(lane);
       const pt = p.at(s,d), dist = Math.hypot(pt.x-x,pt.z-z);
       if (dist > 290 || dist < (first ? 22 : 150) || cars.some(o=>Math.hypot(o.x-pt.x,o.z-pt.z)<15)) continue;
@@ -504,7 +516,14 @@ export class LocalTraffic {
             const reach=SPEC.halfL*Math.abs(Math.sin(yaw))+SPEC.halfW*Math.abs(Math.cos(yaw));
             if (lateral>reach+(bus ? 1.35 : 1.05)) continue;
             target=Math.min(target,Math.sqrt(8*Math.max(0,gap)));
-          } else if (lateral>2) continue;
+          } else if (lateral>2) {
+            // Stagger neighbours on the same carriageway. Only the trailing
+            // driver yields and only to moving cars, never to parked cars.
+            if (driver.street.boulevard && !bus && !c.cop && o && o.path===c.path &&
+                o.v>1 && lateral<4.6 && gap<8 && c!==this.passer)
+              target=Math.min(target,o.v*(.78+.22*Math.max(0,gap)/8));
+            continue;
+          }
           // Leave enough room to brake behind a stopped driver even at the
           // patrol's higher cruise speed. Follow the same signals as local cars.
           if (c.cop) target = Math.min(target,Math.sqrt(9*Math.max(0,gap)));

@@ -30,6 +30,8 @@ export interface StreetOpts {
   far: 'simple' | 'full';
   /** colliders are made only for features within this many metres of the centre */
   colliderR: number;
+  /** Optional pavement widths on ground-level streets, keyed by distance in metres. */
+  streetWidth?: (id: number, cum: number[]) => [number, number][] | undefined;
 }
 type Slice = {
   dict: { seg: string[]; sub: string[]; name: string[]; bcls: string[]; lu: string[]; water: string[]; infra: string[] };
@@ -89,7 +91,7 @@ export function makeRegion(centre: P2, r: number) {
 }
 
 // ------------------------------------------------------------------ the drivable network's heights (the bridge rule)
-interface Piece { id: number; pts: P2[]; cum: number[]; L: number; marks: { t: number; node: string }[]; br: [number, number][]; tn: [number, number][]; w: number; cls: string; sub: string; ow: boolean }
+interface Piece { profile?: [number, number][]; id: number; pts: P2[]; cum: number[]; L: number; marks: { t: number; node: string }[]; br: [number, number][]; tn: [number, number][]; w: number; cls: string; sub: string; ow: boolean }
 class Heap { a: [number, string][] = []; push(x: [number, string]) { const a = this.a; a.push(x); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } } pop() { const a = this.a, top = a[0], last = a.pop()!; if (a.length) { a[0] = last; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= a.length) break; if (c + 1 < a.length && a[c + 1][0] < a[c][0]) c++; if (a[c][0] >= a[i][0]) break; [a[c], a[i]] = [a[i], a[c]]; i = c; } } return top; } get size() { return this.a.length; } }
 
 export function buildNetwork(S: Slice, toLocal: (p: P2) => P2, drop: Set<number>) {
@@ -157,10 +159,18 @@ export function project(pts: P2[], cum: number[], x: number, z: number) {
 }
 
 // ------------------------------------------------------------------ drawing helpers
+/** Follow the same mitres for a tapered carriageway and its inset lane-edge lines. */
+function edgeLine(pts: P2[], widths: number[], side: number, inset = 0): P2[] {
+  return offsetLine(pts, side).map(([x, z], i) => {
+    const [cx, cz] = pts[i], d = widths[i] / 2 - inset;
+    return [cx + (x - cx) * d, cz + (z - cz) * d];
+  });
+}
 /** a strip along a polyline with a height per point */
-function ribbon3(b: Batch, pts: P2[], ys: number[], w: number, hexc: number) {
+function ribbon3(b: Batch, pts: P2[], ys: number[], w: number, hexc: number, widths?: number[]) {
   if (pts.length < 2) return;
-  const L = offsetLine(pts, w / 2), R = offsetLine(pts, -w / 2);
+  const L = widths ? edgeLine(pts, widths, 1) : offsetLine(pts, w / 2);
+  const R = widths ? edgeLine(pts, widths, -1) : offsetLine(pts, -w / 2);
   for (let i = 0; i + 1 < pts.length; i++) b.quad([L[i][0], ys[i], L[i][1]], [R[i][0], ys[i], R[i][1]], [R[i + 1][0], ys[i + 1], R[i + 1][1]], [L[i + 1][0], ys[i + 1], L[i + 1][1]], hexc);
 }
 /** the two sides of a strip, from y - drop (or the ground) up to y */
@@ -209,6 +219,11 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
   const region = makeRegion(o.centre, o.nearR);
   const drop = new Set(o.dropSegs);
   const net = buildNetwork(S, toLocal, drop);
+  // Test piers against the widest part of a flared street, before emitting either set.
+  if (o.streetWidth) for (const p of net.pieces.values()) {
+    p.profile = o.streetWidth(p.id, p.cum);
+    if (p.profile) p.w = Math.max(...p.profile.map(([, w]) => w));
+  }
   const colliders: Collider[] = [];
   const cLocal = F.fromFrame(o.centre[0], o.centre[1]);
   const nearVenue = (pts: P2[]) => pts.some(([x, z]) => Math.hypot(x - cLocal[0], z - cLocal[1]) < o.colliderR);
@@ -398,6 +413,8 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
   const drawPiece = (p: Piece, get: (n: string, m: THREE.Material, o?: { uv?: number; cast?: boolean; glow?: boolean; ao?: boolean }) => Batch, mode: 'near' | 'simple' | 'full', near: boolean) => {
     // sample points: the vertices, the span ends, and every 8 m where a ramp changes the height
     const ts = new Set<number>(p.cum);
+    const widths = p.profile;
+    if (widths) for (const [s] of widths) ts.add(s);
     for (const [a, b] of [...p.br, ...p.tn]) { ts.add(a * p.L); ts.add(b * p.L); }
     for (let t = 0; t < p.L; t += 8) if (net.height(p.id, t) > 0.01 || net.height(p.id, Math.min(p.L, t + 8)) > 0.01) ts.add(t);
     const T = [...ts].filter((t) => t >= 0 && t <= p.L).sort((a, b) => a - b);
@@ -413,8 +430,15 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
     if (run.pts.length >= 2) runs.push(run);
     let area = 0;
     for (const R of runs) {
-      ribbon3(road, R.pts, R.ys, p.w, mode === 'simple' ? 0x56585b : 0xffffff);
-      for (let k = 1; k < R.pts.length; k++) area += p.w * Math.hypot(R.pts[k][0] - R.pts[k - 1][0], R.pts[k][1] - R.pts[k - 1][1]);
+      const band = widths && R.ts.map(t => {
+        for (let i = 1; i < widths.length; i++) {
+          const [a, wa] = widths[i - 1], [b, wb] = widths[i];
+          if (t <= b) return wa + (wb - wa) * Math.max(0, (t - a) / (b - a));
+        }
+        return widths[widths.length - 1][1];
+      });
+      ribbon3(road, R.pts, R.ys, p.w, mode === 'simple' ? 0x56585b : 0xffffff, band);
+      for (let k = 1; k < R.pts.length; k++) area += (band ? (band[k - 1] + band[k]) / 2 : p.w) * Math.hypot(R.pts[k][0] - R.pts[k - 1][0], R.pts[k][1] - R.pts[k - 1][1]);
       // the deck's sides over its br spans (a 1 m slab), the embankment's sides on its ramps
       const onDeck = R.ts.map((t) => p.br.some(([a, b]) => a * p.L - 1e-6 <= t && t <= b * p.L + 1e-6));
       let i0 = 0;
@@ -427,7 +451,26 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
       // markings (near only), laid on the ribbon's own heights
       if (mode === 'near' && polyLen(R.pts) > 8) {
         const mk = get('markings', mats.markings, { ao: false });
-        if (p.cls === 'motorway' || p.cls === 'primary' || p.cls === 'secondary') {
+        if (band && p.cls !== 'service') {
+          for (const side of [-1, 1]) {
+            if (!p.ow) markLine(mk, R.pts, null, side * 0.15, 0.14, YELLOW);
+            else mk.ribbon(edgeLine(R.pts, band, side, 0.5), 0.12, 0.035, side > 0 ? YELLOW : WHITE);
+          }
+          // Slice roads run for hundreds of metres outside the near set. Only stamp
+          // dashes near the venue, through the full-width part of each approach.
+          for (let t = 1.5; t < p.L; t += 12) {
+            const [x, z] = pointAt(p.pts, p.cum, t);
+            if (Math.hypot(x - cLocal[0], z - cLocal[1]) > (p.ow ? o.colliderR : o.nearR)) continue;
+            const k = R.ts.findIndex(s => s >= t);
+            if (k <= 0 || Math.min(band[k - 1], band[k]) < p.w) continue;
+            const [ax, az] = R.pts[k - 1], [bx, bz] = R.pts[k], l = Math.hypot(bx - ax, bz - az) || 1;
+            const dx = (bx - ax) / l, dz = (bz - az) / l;
+            for (const off of p.ow ? [-3.6, 0, 3.6] : [-3.6, 3.6]) {
+              const u = x + dz * off, v = z - dx * off;
+              mk.ribbon([[u - dx * 1.5, v - dz * 1.5], [u + dx * 1.5, v + dz * 1.5]], 0.12, 0.035, WHITE);
+            }
+          }
+        } else if (p.cls === 'motorway' || p.cls === 'primary' || p.cls === 'secondary') {
           if (p.ow || p.cls === 'motorway') { markLine(mk, R.pts, R.ys, p.w / 2 - 0.5, 0.12, YELLOW); markLine(mk, R.pts, R.ys, -(p.w / 2 - 0.5), 0.12, WHITE); if (R.ys.every((y) => y < 0.05)) markLine(mk, R.pts, null, 0, 0.12, WHITE, [3, 9]); }
           else { markLine(mk, R.pts, R.ys, 0.15, 0.14, YELLOW); markLine(mk, R.pts, R.ys, -0.15, 0.14, YELLOW); }
         } else if (p.cls === 'tertiary' || p.cls === 'residential' || p.cls === 'unclassified') { markLine(mk, R.pts, R.ys, 0.15, 0.14, YELLOW); markLine(mk, R.pts, R.ys, -0.15, 0.14, YELLOW); }

@@ -88,17 +88,35 @@ export class Crosswalks {
     this.lastTime=time;
     this.counts.lot57=this.counts.stoppage=0;
     this.mesh.count = 0;
-    for (const apps of corners.values()) for (const {path:p,phaseHeading} of apps) {
+    for (const apps of corners.values()) for (const {path:p,phaseHeading,walk} of apps) {
       if (this.full) break;
       const pt = p.sample(p.len-14.5);
       if (Math.abs(pt.x-x)>130 || Math.abs(pt.z-z)>130) continue;
+      const skin = p.id%3 === 0 ? 0x975f43 : 0xc68b66, shirt = p.id%2===0 ? 0x3c7b93 : 0xb96247;
       const dir = p.id%2 === 0 ? -1 : 1, pace = 1.8;
-      const span = p.edgeR + 1.35, seconds = signalPhase(phaseHeading,time) - 18;
+      const seconds = signalPhase(phaseHeading,time) - 18;
+      if (walk) {
+        // Cross back on the next green instead of jumping to the far curb.
+        const cycle=Math.round((time+signalPhase(phaseHeading,0)-seconds-18)/36);
+        const sign=(cycle&1) ? -dir : dir;
+        const distance=Math.max(0,Math.min(walk.length,seconds*Math.max(pace,walk.length/17)));
+        let remaining=sign>0 ? distance : walk.length-distance;
+        for (const leg of walk.legs) {
+          if(remaining>leg.length+1e-6) { remaining-=leg.length; continue; }
+          const t=remaining/leg.length;
+          // Face back across the road over the first second of the wait.
+          const heading=leg.heading+(sign<0 ? Math.PI : 0)+Math.PI*Math.max(0,-17-seconds);
+          const step=distance>0 && distance<walk.length ? Math.sin(seconds*7.5) : 0;
+          this.person(leg.x+t*leg.dx,leg.z+t*leg.dz,heading,step,0,skin,shirt,Math.abs(p.id));
+          break;
+        }
+        continue;
+      }
+      const span = p.edgeR + 1.35;
       const offset = dir * (Math.min(2*span,Math.max(0,seconds*pace))-span);
       const h = pt.h - dir*Math.PI/2;
       const px = pt.x - Math.cos(pt.h)*offset, pz = pt.z + Math.sin(pt.h)*offset;
       const walking = Math.abs(offset)<span, theta = walking ? Math.sin(seconds*7.5) : 0;
-      const skin = p.id%3 === 0 ? 0x975f43 : 0xc68b66, shirt = dir < 0 ? 0x3c7b93 : 0xb96247;
       this.person(px,pz,h,theta,0,skin,shirt,Math.abs(p.id));
     }
     // Never activate an empty draw on High. Give crossings first claim
