@@ -779,10 +779,10 @@ const SCARLATTA: ShapeParams = {
   seatX: 0.245,
   // the nose's centre a little fuller than the wedge's, and the built-in tail lip (the deck's centre and the haunches'
   // crests rise together to one edge)
-  CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.3], [-2.3, 0.345], [-2.1, 0.4], [-1.85, 0.452]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.875]]),
+  CC: keyed(nosed(HYPER.CC, -1.7, [[-2.43, 0.3], [-2.3, 0.345], [-2.1, 0.4], [-1.85, 0.452]]), 1.75, [[1.8, 0.7], [2.0, 0.725], [2.15, 0.79], [2.29, 0.858]]),
   // the fender pods stand up sooner off the nose, so their fronts carry the lamps; (pass 3: and the haunch: the
   // shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
-  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.92], [1.8, 0.89], [1.95, 0.855], [2.1, 0.845], [2.2, 0.86], [2.29, 0.885]]),
+  FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.915], [1.56, 0.967], [1.8, 0.94], [1.95, 0.92], [2.1, 0.91], [2.2, 0.905], [2.29, 0.9]]),
   nose: { R: 0.28, p: 2.6, Ry: 0.06, tuck: 0.1, tuckY: 0.36 },
   noseV: { d: 0.12, x: 0.7, c: 0.22, span: 0.6 },
   // (Sunday's cars pass B, the owner's direction for the hood from the seat, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md,
@@ -801,16 +801,17 @@ const SCARLATTA: ShapeParams = {
   wing: null,
   bar: undefined, tailBadge: true,
   exhaust: 'oval', plate: undefined, thrusters: undefined,
-  // the plain tail: no recess, no mesh; the lamps, the badge, the black lower with the twin oval tips, a low diffuser
+  // The rear lip continues the full width of the haunches. Its undercuts and
+  // the exhausts are built from the last skin station in rovente-tail.ts.
+  tail: { R: 0.046, p: 2.7, Ry: 0.014, tuck: 0.045, tuckY: 0.47 },
   tailStyle: 'rovente', tailRecess: undefined, rearMesh: null,
-  chevrons: { x0: 0.33, x1: 0.84, y: 0.655, h: 0.12, n: 3 },
+  chevrons: { x0: 0.621, x1: 0.919, y: 0.63, h: 0.169, n: 3 },
   tailLower: 0.36,
   // (Sunday's cars pass B) the metal mesh grille across the black lower, the oval tips through it
   tailGrille: { x: 0.66, y: [0.19, 0.335], slant: 0.08, r: 0.024, frame: 0.011, proud: 0.016, tile: 0.15 },
   // and a vent either side of the black spine's middle (its edge the mask's below: 0.33 m at z 0.93 to 0.12 m at 2.3)
   deckMesh: { z: [1.28, 1.92], x: [0.022, 0.04], edge: [0.33, 0.12], edgeZ: [0.93, 2.3] },
-  // (and the diffuser's strakes, six, not four)
-  diffuser: { half: 0.62, h: 0.17, z0: 1.85, fins: [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5], top: 0.5, finW: 0.012 },
+  diffuser: { half: 0.947, h: 0.405, z0: 1.85, fins: [-0.46, 0, 0.46] },
   bonnetVents: undefined, ventsQ: undefined,
   // the face: under the nose's lip (0.33 m, a crease drawn as a shut line) the chin flush with the nose (set back 6 or
   // 3 cm, the step tore in the skin's rows: dropped); the intakes either side of it set back 12 cm, black; no fins,
@@ -839,7 +840,7 @@ const SCARLATTA: ShapeParams = {
     depth: [[-0.875, 0], [-0.8, 0.04], [-0.5, 0.05], [0, 0.066], [0.4, 0.095], [0.75, 0.17], [0.98, 0.2], [1.05, 0.2], [1.085, 0.1], [1.12, 0]],
     lip: [[-0.9, 0.07], [-0.2, 0.065], [0.25, 0.055], [0.55, 0.04], [1.1, 0.034]],
   },
-  flankBlade: { z0: -0.845, z1: 1.112, mesh: 0.42, gills: 9 },
+  flankBlade: { z0: -0.845, z1: 1.112, mesh: 0.36, gills: 5 },
   skinS: [34, 18],
   intakeQ: undefined, intakeFins: undefined,
   // warm gold light (the sheet's gold-lit gills, pinstripes and splitter edge); the headlamps are the 'block' lamps' warm white

@@ -15,6 +15,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
+import { roventeTail } from './rovente-tail';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -633,7 +634,7 @@ function makeBody(P: ShapeParams) {
       const capC = LOWC && LOWC[0] > 0;
       kit.add(capC ? 'carbon' : 'paint', g, null, capC ? 0.15 : 1);
     }
-    if (keep(v3(0, 0.3, ZR))) {
+    if (P.tailStyle !== 'rovente' && keep(v3(0, 0.3, ZR))) {
       const s = capShape(ZR, true);
       if (TRC) s.holes.push(new THREE.Path(tailRecessOutline(0)));
       else if (meshR) s.holes.push(meshR);
@@ -1377,7 +1378,9 @@ function makeBody(P: ShapeParams) {
     }
 
     // rear: lamps, mesh, exhausts, diffuser, wordmark
-    if (keep(v3(0, 0.5, ZR))) {
+    if (P.id === 'rossini-scarlatta' && keep(v3(0, 0.5, ZR))) {
+      roventeTail(kit, P, tailSec, high, ledStrip);
+    } else if (keep(v3(0, 0.5, ZR))) {
       // the tail's half-width at height y (where its face ends)
       const tailX = (y: number) => body.side(ZR, Math.min(y, body.shoulder(ZR).Ys - 0.005));
       const yTop = body.shoulder(ZR).Ys - ends(ZR)[1];
@@ -1492,33 +1495,6 @@ function makeBody(P: ShapeParams) {
           const ring = new THREE.TorusGeometry(r + 0.004, 0.005, 6, 32); ring.translate(x, y, ZR + 0.004); kit.add('chrome', ring, null, 0.05);
           const cupG = latheGeo([[r + 0.004, -0.02], [r + 0.004, 0.004]], 32, 'z'); cupG.translate(x, y, ZR); kit.add('dark', cupG, null, 0.05);
         }
-      } else if (P.tailStyle === 'rovente' && P.chevrons) {
-        // the Rovente's tail (the owner's sheet): on the plain red tail, a slim smoked lens each side, its inner end a
-        // point, holding n red chevrons (a sideways Y each: two arms meeting at a point, a stem on toward the badge) drawn
-        // as lit lines in the tail material, which PlayerCar takes to its brake level on the brakes (car.ts: this car's
-        // tail material is an LED one, so the lines keep a pixel and more on a phone at the chase camera's distance); the
-        // turn signal an amber line down the lens's outer end; the brake haze over each lens; the small gold R between them
-        const C = P.chevrons, yc = C.y, h = C.h, zl = ZR + 0.005;
-        for (const sd of [-1, 1]) {
-          const x1 = Math.min(C.x1, tailX(yc + h / 2) - 0.035), x0 = C.x0, L = x1 - x0, tip = Math.min(0.13, L * 0.3), rc = 0.018;
-          const lp: [number, number][] = [[x0, yc - h * 0.04], [x0 + tip, yc - h * 0.4], [x1 - rc, yc - h * 0.5], [x1, yc - h * 0.5 + rc], [x1, yc + h * 0.5 - rc], [x1 - rc, yc + h * 0.5], [x0 + tip * 0.8, yc + h * 0.42]];
-          const lens = new THREE.Shape(lp.map(([x, y]) => new THREE.Vector2(sd * x, y)));
-          const lg = new THREE.ShapeGeometry(lens, 2); lg.translate(0, 0, zl); kit.add('trim', lg, null, 0.1);
-          // the chevrons, from the outer end in: arms over 0.34 of the pitch, the stem 0.42, a gap; 1.6 cm lines
-          const pitch = (L - tip * 0.45 - 0.03) / C.n, b = h * 0.33, z = zl + 0.0025;
-          for (let k = 0; k < C.n; k++) {
-            const xa = x1 - 0.022 - pitch * k, xv = xa - pitch * 0.34, xs = xv - pitch * 0.42;
-            const P0 = (x: number, y: number) => v3(sd * x, y, z);
-            for (const yb of [b, -b]) { const a0 = P0(xa, yc + yb), a1 = P0(xv, yc); ledStrip([a0, a0.clone().lerp(a1, 0.5), a1], () => v3(0, 0, 1), 0.016, 0.001, 'tail'); }
-            const s0 = P0(xv, yc), s1 = P0(xs, yc);
-            ledStrip([s0, s0.clone().lerp(s1, 0.5), s1], () => v3(0, 0, 1), 0.016, 0.001, 'tail');
-          }
-          // the turn signal down the lens's outer end
-          const sg = [v3(sd * (x1 - 0.01), yc - h * 0.32, z + 0.001), v3(sd * (x1 - 0.01), yc, z + 0.001), v3(sd * (x1 - 0.01), yc + h * 0.32, z + 0.001)];
-          ledStrip(sg, () => v3(0, 0, 1), 0.012, 0.001, sd < 0 ? 'sigL' : 'sigR');
-          const gw = new THREE.PlaneGeometry(L + 0.1, h + 0.07); gw.translate(sd * (x0 + x1) / 2, yc, ZR + 0.009); kit.add('brakeGlow', gw);
-        }
-        if (P.tailBadge) { const bd = new THREE.CircleGeometry(0.042, 40); bd.translate(0, yc, ZR + 0.0045); kit.add(P.goldBadge ? 'emblem' : 'badge', bd); }
       } else if (P.tailStyle === 'hyper' && TRC) {
         // the hypercar (M1b): the tail between the valance and the blades is a recess TRC.depth deep: the silver
         // haunches wrap round its sides and over its top, its walls lean in to a gloss-black floor that carries the
