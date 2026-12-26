@@ -122,7 +122,7 @@ export function restyleCar(g: THREE.Object3D, q: Quality, id: CarId, look: { pai
   if (!mats) return false;
   const cal = look.caliper ?? { hex: shapeFor(id).caliper, metal: false };
   const next: Record<string, THREE.Material> = { paint: carPaint(look.paint, q, id, look.finish ?? null), mirrorPaint: carPaint(look.paint, q, id, look.finish ?? null, true), ...caliperMaterials(cal.hex, cal.metal) };
-  if (mats.rearPaint) next.rearPaint = rearLacquer(next.paint, look.paint);
+  if (mats.rearPaint) next.rearPaint = rearLacquer(next.paint, look.paint, q);
   const swap = new Map<THREE.Material, THREE.Material>();
   for (const k of Object.keys(next)) if (mats[k] && mats[k] !== next[k]) swap.set(mats[k], next[k]);
   if (!swap.size) return false;
@@ -136,15 +136,17 @@ const WORDMARK: Partial<Record<CarId, string>> = { 'rossini-brio': 'FOLATA', 'ro
 // A hint of the lamps reflected by the painted slot. Keep the stock paint's
 // program, maps and finish. Never tint the nose, other paints or another car.
 const reflected = new WeakMap<THREE.Material, THREE.Material>();
-export function rearLacquer(base: THREE.Material, hex: number): THREE.Material {
+export function rearLacquer(base: THREE.Material, hex: number, quality: Quality): THREE.Material {
   let mat = reflected.get(base);
   if (!mat) {
     const m = (base as THREE.MeshPhysicalMaterial).clone();
     m.onBeforeCompile = base.onBeforeCompile;
     m.customProgramCacheKey = base.customProgramCacheKey;
     if (hex === shapeFor('rossini-scarlatta').paint) {
-      m.color.multiplyScalar(1.46);
-      m.emissive.setRGB(.29, .0008, .004);
+      // The phone's toon pass already lifts the red channel at night.
+      const phone = quality === 'phone';
+      m.color.multiplyScalar(phone ? 1.05 : 1.46);
+      m.emissive.setRGB(phone ? .038 : .29, .0008, .004);
     }
     reflected.set(base, m);
     mat = m;
@@ -269,7 +271,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   // (P.goldBadge; the wheels' centre caps keep the enamel badge)
   if (P.chevrons && extra.tail) {
     out.tail = extra.tail;
-    out.rearPaint = rearLacquer(out.paint, paint);
+    out.rearPaint = rearLacquer(out.paint, paint, q);
     out.brakeGlow = once('m.rovente.brakes', () => {
       const glow = (extra.brakeGlow as THREE.MeshBasicMaterial).clone();
       glow.map = roventeGlow();
@@ -367,7 +369,10 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
     }
   }
   const ember = P.chevrons && g.getObjectByName('ember');
-  if (ember) ember.visible = false;
+  if (ember) {
+    ember.visible = false;
+    ember.renderOrder = 2;  // over the car's contact shadow, like tailGlow
+  }
   for (const k of SWITCHED_LAMPS) { const m = g.getObjectByName(k); if (m) m.visible = false; }
   for (const k of P.chevrons ? ['led', 'ledTail', 'tail'] : ['led', 'ledTail']) { const m = g.getObjectByName(k); if (m) M.ledScreen(m as THREE.Mesh); }
   g.userData.thrusters = B.thrusters;

@@ -176,8 +176,8 @@ export function roventeTail(kit: Kit, P: ShapeParams, section: V3[], high: boole
     // One batched draw at night. Glints inside the four channels, and
     // softer footprints below, all using the existing additive lamp map.
     for (const x of [0.185, 0.599]) {
-      kit.add('ember', new THREE.PlaneGeometry(0.4, 0.131).translate(sd * x, 0.129, z - 0.102));
-      kit.add('ember', new THREE.PlaneGeometry(0.63, 0.79).rotateX(-Math.PI / 2).translate(sd * x, 0.026, z - 0.009));
+      kit.add('ember', new THREE.PlaneGeometry(0.4, 0.131).translate(sd * x, 0.129, z - 0.043));
+      kit.add('ember', new THREE.PlaneGeometry(0.63, 0.92).rotateX(-Math.PI / 2).translate(sd * x, 0.037, z + 0.113));
     }
     // Flattened hexagon, with a rolled machined rim and a deep black bore.
     const hex = (r: number, d: number) =>

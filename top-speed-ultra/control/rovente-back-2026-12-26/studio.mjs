@@ -29,7 +29,7 @@ const retro=new Stylizer(r,GAME_RETRO);
 const views={
  rear:[0,1.02,7.4,0,.62,1,2.78],corner:[4.25,2,6.05,-.14,.53,.38,5.32],
  side:[8,.95,.15,0,.64,0,5.57],doors:[-3.9,1.65,-6.0,.15,.91,-.48,5.66],
- brake:[0,.62,6.1,0,.61,1,3.16],target:[2.02,.71,6.25,-.23,.62,1.09,3.54],
+ brake:[0,.62,6.1,0,.61,1,3.16],target:[2.81,.72,7.16,-.022,.609,.85,3.60],
  hero:[2.81,.72,7.16,-.022,.609,.85,3.60],nose:[0,.7,-7.3,0,.65,-1,2.92],top:[0,6,2.8,0,.5,.1,2.9],
 };
 window.shoot=(quality,colour,night,which,id='rossini-scarlatta')=>{
@@ -58,7 +58,13 @@ window.shoot=(quality,colour,night,which,id='rossini-scarlatta')=>{
   const [x,y,z,X,Y,Z,w]=views[name];
   cam.position.set(x,y,z);cam.lookAt(X,Y,Z);
   const len=cam.position.distanceTo(new T.Vector3(X,Y,Z));cam.fov=2*Math.atan(w*.5/len/cam.aspect)*180/Math.PI;cam.updateProjectionMatrix();
-  r.render(sc,cam);imgs[name]={data:r.domElement.toDataURL('image/jpeg',.96).split(',')[1],calls:r.info.render.calls-1,tris:r.info.render.triangles-80};
+  r.render(sc,cam);
+  // As in Game.drawShipped, paint stores the bloom contribution in alpha.
+  // Copy the RGB as rendered, without treating that channel as coverage.
+  const gl=r.getContext();
+  gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.colorMask(true,true,true,true);r.state.buffers.color.reset();
+  imgs[name]={data:r.domElement.toDataURL('image/jpeg',.96).split(',')[1],calls:r.info.render.calls-1,tris:r.info.render.triangles-80};
  }
  sc.remove(g);d?.dispose();g.traverse(o=>o.geometry?.dispose());return imgs;
 };`,
@@ -88,7 +94,7 @@ try {
           ? ['hero']
           : mode === 'pilot'
             ? ['rear', 'corner', 'side', 'target']
-            : ['rear', 'corner', 'side', 'brake', 'target', 'doors', 'nose', 'top'];
+            : ['corner', 'side', 'brake', 'target', 'doors'];
         const images = await page.evaluate((a) => window.shoot(...a), [q, hex, night, names]);
         for (const [name, info] of Object.entries(images)) {
           writeFileSync(out + '/' + key + '-' + name + '.jpg', Buffer.from(info.data, 'base64'));

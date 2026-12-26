@@ -576,7 +576,7 @@ export class PlayerCar {
     // the door mirrors wear the same paint without the shut lines, swapped the same way
     const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
     if (next === old && nextM === oldM) return;
-    const rear = this.mats.rearPaint && rearLacquer(next, hex);
+    const rear = this.mats.rearPaint && rearLacquer(next, hex, c.quality);
     for (const g of [this.exterior, this.interior?.group]) g?.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
@@ -790,6 +790,7 @@ export class PlayerCar {
     const lamp = this.mats.lamp as THREE.MeshPhysicalMaterial | undefined;
     if (lamp) lamp.emissiveIntensity = 2.4 + on * 3;
     this.lampsOn = on;
+    if (this.ember) this.ember.visible = on > .1;
   }
 
   snapshot(p: CarPhysics, dt = 1 / 120, road?: Pick<Path, 'edgeL' | 'lanes' | 'laneWidth'>) {
@@ -940,7 +941,6 @@ export class PlayerCar {
     // (the levels as a tail light and on the brakes: 1.6 and 5, the hypercar's bar 0.5 and 6; lampMaterials)
     if (tail) { const lv = (tail.userData.levels as [number, number] | undefined) ?? [1.6, 5]; tail.emissiveIntensity = braking ? lv[1] : lv[0]; }
     // (the Rovente's chevrons' spill on its lower at night: cabin-light.ts; off on every other car)
-    if (this.ember) this.ember.visible = this.lampsOn > .1;
     setTailFill(this.cfg?.car === 'rossini-scarlatta' ? this.lampsOn * (braking ? TAIL_FILL_NIGHT.brake : 1) : 0, this.exterior);
     // the tail lamps' haze: with the headlamps, from dusk (and on the brakes at night, stronger)
     if (this.tailGlow) {
