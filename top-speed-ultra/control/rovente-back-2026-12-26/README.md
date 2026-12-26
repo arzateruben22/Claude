@@ -24,6 +24,7 @@ Each sheet contains ten 390 × 844 renders. The top row is the original. The bot
 Chase camera, I-405 North at 71 mph. Top row before, bottom row after. Each row runs red, white, blue and black. Each car drove 60 physics ticks before holding the same wheel position for the four paint captures.
 
 - Retro Low [day](low-day-drive.jpg) and [night](low-night-drive.jpg).
+- Ultra [day](high-day-drive.jpg) and [night](high-night-drive.jpg). The original Ultra run let extra frames settle between captures. Road brightness differs at night even with daylight = 0 in both runs. The Ultra comparison predates the Retro-only visibility correction. The source and destination blend factors in Ultra are unchanged.
 
 ## Reproduce
 
@@ -60,4 +61,5 @@ Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2
 - The shipped menu pictures passed 1/1 (all eight cards). The Rovente WebP is 52 KB. Compared with the full model the measured difference was 1.2%, color 0.3%, size 0.0% / 0.2%. Generated with `node tools/car-pictures.mjs --only=rossini-scarlatta`.
 - Checked all 160 staged views. The initial Retro night renders hid the spill as a glass reflection. The corrected material passed all 20 Retro night draw checks and the four pools are visible below the fins.
 - The first unowned Garage check timed out at the 240 s menu wait under load. The unmodified test passed on the final build with the same limit. The 95 × 44 control opened and closed both doors. In the room including the stage, peak tile measurements were 59 draws / 159,514 triangles open and 37 / 162,482 closed. The title slightly overlaps the front bumper in the open pose.
-- Integration checks are in progress. The original regression run timed out on the 300 s Retro default check. On the original Rovente at Diamond Boulevard the get-out script already exceeded the 250 ms limit (21,524.2 ms peak on this shared renderer).
+- The original regression timed out on the 300 s Retro default check. Full integration results are pending.
+- The original Rovente door test failed all eight 250 ms callback bounds. For park / get out / steps / return the peaks in ms were 353.7 / 21,524.2 / 415.4 / 1,228.8 at Diamond Boulevard and 1,219.9 / 2,383.3 / 534.8 / 275.8 at Vega & Vinnie’s. Concurrent software renders make absolute timings unreliable.
