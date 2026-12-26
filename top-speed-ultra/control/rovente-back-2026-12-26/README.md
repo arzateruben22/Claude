@@ -21,6 +21,10 @@ Each sheet contains ten 390 × 844 renders. The top row is the original. The bot
 | Ultra | Day | [Red](high-day-red.jpg) | [White](high-day-white.jpg) | [Black](high-day-black.jpg) | [Blue](high-day-blue.jpg) |
 | Ultra | Night | [Red](high-night-red.jpg) | [White](high-night-white.jpg) | [Black](high-night-black.jpg) | [Blue](high-night-blue.jpg) |
 
+Chase camera, I-405 North at 71 mph. Top row before, bottom row after. Each row runs red, white, blue and black. Each car drove 60 physics ticks before holding the same wheel position for the four paint captures.
+
+- Retro Low [day](low-day-drive.jpg) and [night](low-night-drive.jpg).
+
 ## Reproduce
 
 Run from the game directory. The before source and production HTML are frozen at `1837d9e9`. The phone comparisons use Playwright and SwiftShader at 390 × 844. They are software renders. No physical phone was tested.
@@ -50,10 +54,10 @@ Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2
 
 ## Verification
 
-- TypeScript passed on both builds. Dynamics passed 4,222/4,222 on each and produced byte-identical reports.
+- TypeScript and the production build passed on the original and the final source. Dynamics passed 4,222/4,222 on each and produced byte-identical reports.
 - Model isolation passed all 32 configurations against the original source. Other production cars matched in geometry, materials and rendered pixels. Both Hypercar editions stayed at 29 draws with 73,965 triangles on phone and 147,204 on High. The Rovente's nose vertices forward of z = −1.65 and its seat position matched.
 - Door geometry passed 41 poses on both tiers with 16,545 paired and 16,296 driver-only clearance samples per tier. In a tight bay the opening was limited to 43%. The test also checks that no trim remains across the opening.
 - The shipped menu pictures passed 1/1 (all eight cards). The Rovente WebP is 52 KB. Compared with the full model the measured difference was 1.2%, color 0.3%, size 0.0% / 0.2%. Generated with `node tools/car-pictures.mjs --only=rossini-scarlatta`.
 - Checked all 160 staged views. The initial Retro night renders hid the spill as a glass reflection. The corrected material passed all 20 Retro night draw checks and the four pools are visible below the fins.
-- The first unowned Garage check timed out at the 240 s menu wait under load. A separate diagnostic reached the same card, opened both doors and closed them with the 95 × 44 control. It produced the Garage sheet.
-- Integration checks are in progress. On the original Rovente at Diamond Boulevard the get-out script already exceeded the 250 ms limit (21,524.2 ms peak on this shared renderer).
+- The first unowned Garage check timed out at the 240 s menu wait under load. The unmodified test passed on the final build with the same limit. The 95 × 44 control opened and closed both doors. In the room including the stage, peak tile measurements were 59 draws / 159,514 triangles open and 37 / 162,482 closed. The title slightly overlaps the front bumper in the open pose.
+- Integration checks are in progress. The original regression run timed out on the 300 s Retro default check. On the original Rovente at Diamond Boulevard the get-out script already exceeded the 250 ms limit (21,524.2 ms peak on this shared renderer).
