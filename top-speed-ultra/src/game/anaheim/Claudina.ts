@@ -222,17 +222,19 @@ export function cantinaSigns(pos:number[],uv:number[]) {
 // The post and reflective arrow stay in the road draw, the face in the
 // street-name draw. No per-marker texture, mesh or update loop.
 export const COURT_GUIDES = [
-  { x:-6548.64, z:-9232.85, approach:-1.580, turn: 1 },
-  { x:-6579.88, z:-9251.20, approach:-2.399, turn: 1 },
-  { x:-6590.52, z:-9335.07, approach:-3.058, turn:-1 },
+  { x:-6548.63, z:-9234.65, approach:-1.580, turn: 1 },
+  { x:-6579.88, z:-9251.20, approach:-2.399, turn: 1, support:0.6 },
+  { x:-6590.52, z:-9335.07, approach:-3.058, turn:-1, support:1.2 },
   { x:-6600.76, z:-9392.04, approach: 0.013, turn: 1 },
 ];
 
 export function courtGuidePosts(b:Batch,id:number) {
-  for (const {x,z,approach,turn} of COURT_GUIDES) {
+  for (const {x,z,approach,turn,support=0} of COURT_GUIDES) {
     if (id!==key(x,z)) continue;
     const a=approach+Math.PI, c=Math.cos(a), s=Math.sin(a);
-    b.box(x,1.82,z,.115,3.86,.115,a,0x7d7e79);
+    // Keep the arrow over the approach, but set the post back on the
+    // sidewalk at the two flared mouths. The board carries the overhang.
+    b.box(x+c*support,1.82,z-s*support,.115,3.86,.115,a,0x7d7e79);
     b.box(x,3.36,z,5.4,1,.14,a,0x242732);
     const pt=(u:number,v:number)=>[x+c*u+s*.085,3.36+v,z-s*u+c*.085];
     b.quad(-0xffdea6,...pt(-2.67,-.46),...pt(2.67,-.46),...pt(2.67,-.40),...pt(-2.67,-.40));
