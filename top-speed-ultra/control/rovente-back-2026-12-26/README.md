@@ -24,7 +24,7 @@ Each sheet contains ten 390 × 844 renders. The top row is the original. The bot
 Chase camera, I-405 North at 71 mph. Top row before, bottom row after. Each row runs red, white, blue and black. Each car drove 60 physics ticks before holding the same wheel position for the four paint captures.
 
 - Retro Low [day](low-day-drive.jpg) and [night](low-night-drive.jpg).
-- Ultra [day](high-day-drive.jpg) and [night](high-night-drive.jpg). The original Ultra run let extra frames settle between captures. Road brightness differs at night even with daylight = 0 in both runs. The Ultra comparison predates the Retro-only visibility correction. The source and destination blend factors in Ultra are unchanged.
+- Ultra [day](high-day-drive.jpg) and [night](high-night-drive.jpg). Reshot the baseline with the same frame timing to match pavement brightness. The Ultra comparison predates the Retro-only visibility correction. The source and destination blend factors in Ultra are unchanged.
 
 ## Reproduce
 
@@ -61,7 +61,8 @@ Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2
 - The shipped menu pictures passed 1/1 (all eight cards). The Rovente WebP is 52 KB. Compared with the full model the measured difference was 1.2%, color 0.3%, size 0.0% / 0.2%. Generated with `node tools/car-pictures.mjs --only=rossini-scarlatta`.
 - Checked all 160 staged views. The initial Retro night renders hid the spill as a glass reflection. The corrected material passed all 20 Retro night draw checks and the four pools are visible below the fins.
 - The first unowned Garage check timed out at the 240 s menu wait under load. The unmodified test passed on the final build with the same limit. The 95 × 44 control opened and closed both doors. In the room including the stage, peak tile measurements were 59 draws / 159,514 triangles open and 37 / 162,482 closed. The title slightly overlaps the front bumper in the open pose.
-- The original regression timed out on the 300 s Retro default check. Full integration results are pending.
+- Menu pages returned 61 passed / 4 failed before and 66 passed / 6 failed after. More missed activities, profile and feedback in both runs. Map was missed only before. Homes, cast and settings were missed only after. All text overlap and fast-tap checks passed. The number of subpage checks varies with the rows that open.
+- The original regression timed out on the Retro default and Pursuit music checks. Full integration results are pending.
 
 ### Driving door check
 
