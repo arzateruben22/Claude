@@ -62,4 +62,14 @@ Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2
 - Checked all 160 staged views. The initial Retro night renders hid the spill as a glass reflection. The corrected material passed all 20 Retro night draw checks and the four pools are visible below the fins.
 - The first unowned Garage check timed out at the 240 s menu wait under load. The unmodified test passed on the final build with the same limit. The 95 × 44 control opened and closed both doors. In the room including the stage, peak tile measurements were 59 draws / 159,514 triangles open and 37 / 162,482 closed. The title slightly overlaps the front bumper in the open pose.
 - The original regression timed out on the 300 s Retro default check. Full integration results are pending.
-- The original Rovente door test failed all eight 250 ms callback bounds. For park / get out / steps / return the peaks in ms were 353.7 / 21,524.2 / 415.4 / 1,228.8 at Diamond Boulevard and 1,219.9 / 2,383.3 / 534.8 / 275.8 at Vega & Vinnie’s. Concurrent software renders make absolute timings unreliable.
+
+### Driving door check
+
+Both runs completed parking, getting out, walking and returning at both venues. Each had zero covered ticks, 0.813 s opening and 0.688 s closing. The handoff measured 3 mm at Diamond Boulevard and 2 mm at Vega & Vinnie’s in each direction on both builds. The comparison strips show the original on the left. This run used the revised doors before the last lighting adjustments.
+
+Both commands **failed** on callback times only. The 250 ms limit failed 8 times before and 7 times after. Concurrent SwiftShader jobs make these peaks unsuitable for predicting device speed.
+
+| Venue | Peak ms, park / out / walk / return before | After |
+| --- | ---: | ---: |
+| [Diamond Boulevard](lot57-proof.jpg) | 353.7 / 21,524.2 / 415.4 / 1,228.8 | 546.2 / 9,308.6 / 172 / 439.2 |
+| [Vega & Vinnie’s](stoppage-proof.jpg) | 1,219.9 / 2,383.3 / 534.8 / 275.8 | 515.4 / 1,213.1 / 582.5 / 671 |
