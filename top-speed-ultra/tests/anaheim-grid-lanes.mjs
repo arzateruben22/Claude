@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { widened } from '../tools/anaheim/boulevards.mjs';
 import { createHash } from 'node:crypto';
 
 const read=name=>JSON.parse(readFileSync('src/data/anaheim/'+name+'.json','utf8'));
@@ -32,8 +33,17 @@ test('release has no authoritative lane counts or widths on these streets',()=>{
 
 // 368600a6 before the extension. Include the sign of each count so an
 // accidental one-way conversion cannot satisfy a lane-count snapshot.
-test('all 971 pre-grid links retain their widths and directions',()=>{
+test('all 971 pre-grid widths and directions plus exact venue overrides',()=>{
+  // Preserve the pre-grid digest. Undo only verified, one-lane game additions
+  // for this comparison, and reject any other change, including direction.
   const legacy=roads.slice(0,971).map(r=>r[1]);
+  for(const [id,{name,before,after}] of widened) {
+    assert(id>=0 && id<legacy.length);
+    assert.equal(names[roads[id][0]],name);
+    assert.equal(after,before+Math.sign(before));
+    assert.equal(legacy[id],after,name+' link '+id);
+    legacy[id]=before;
+  }
   assert.equal(createHash('sha256').update(JSON.stringify(legacy)).digest('hex'),
     '5bb31f37ad4f988e1376d9edcebce75d9975294f143b937a3f4ed1d6070e05b1');
 });

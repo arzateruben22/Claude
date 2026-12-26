@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { extendGrid } from './arterials.mjs';
+import { widenBoulevards } from './boulevards.mjs';
 import { speedLimit, observedSignals } from './speed-limits.mjs';
 import { appendRampCrossings, gridExits } from './grid-ramps.mjs';
 const file = name => new URL('../../src/data/anaheim/' + name + '.json', import.meta.url);
@@ -193,6 +194,7 @@ for (const id of [929,1188,203,383,525,577,1020]) {
   exits[id]=[x,z,nearest([id],x,z)[1]];
 }
 appendRampCrossings(city,roads);
+widenBoulevards(roads,names);
 Object.assign(exits,gridExits(city,roads,freeway));
 // The CA-22 terminals outside the extract use 339’s return and 1016’s mapped continuation
 // until the street data reaches both terminals (tools/anaheim/ca22.mjs).
