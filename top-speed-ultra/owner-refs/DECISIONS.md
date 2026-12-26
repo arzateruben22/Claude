@@ -2443,6 +2443,10 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **ChatGPT helps with the list** (Dec 25, ~5:45 PM PT). The owner asked whether ChatGPT ("astra 6.3 ultra effort") can do the rest at the same quality; suggested: the streets, then the Rovente, then Pursuit's build go to ChatGPT one at a time, each
   checked here before it goes live; the frozen steering, Chad's face, the arm, the parked car, the button and map, and the Heat 5 shout stay here. "Yes" to writing the streets prompt: `briefs/chatgpt-wide-streets-2026-12-25.md` (branch `chatgpt/wide-streets`).
 
+- **"It finished, what else can ChatGPT work on"** (Dec 26, ~11 AM PT). The streets came as draft PR #64 (`chatgpt/wide-streets`, a4ca55666): 68 street pieces widened; merges cleanly; its report says 59 of 63 tests pass with and without it, the same four failing. Being checked
+  here on a test copy (release worktree); not merged, not live. Next prompt: `briefs/chatgpt-rovente-2026-12-26.md` (branch `chatgpt/rovente-back`). Found while writing it: the Rovente's driver's door is already a butterfly door, seen only at Get out; the prompt asks for
+  the passenger's too, and a way to open both in the garage. After it: Pursuit's SWAT, pacing and minimum speeds.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
