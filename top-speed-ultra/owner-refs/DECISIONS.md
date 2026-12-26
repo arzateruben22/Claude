@@ -2440,6 +2440,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   (a banner, a swipe from the edge), that never clears: the last steering stays and the slider is dead until a pause. `watchHeld` (turn.ts) mends exactly this, but only after the phone is turned. `input.clear()` on blur doesn't clear it either.
   The same guard is on GAS. Also try the place itself: E Ball Rd at the kerb, 0 mph; and two minutes and more of driving.
 
+- **ChatGPT helps with the list** (Dec 25, ~5:45 PM PT). The owner asked whether ChatGPT ("astra 6.3 ultra effort") can do the rest at the same quality; suggested: the streets, then the Rovente, then Pursuit's build go to ChatGPT one at a time, each
+  checked here before it goes live; the frozen steering, Chad's face, the arm, the parked car, the button and map, and the Heat 5 shout stay here. "Yes" to writing the streets prompt: `briefs/chatgpt-wide-streets-2026-12-25.md` (branch `chatgpt/wide-streets`).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
