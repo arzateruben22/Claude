@@ -85,7 +85,8 @@ The comparison uses frozen builds and one SwiftShader browser job at a time afte
 | **45 regression groups** | **501/514** | **502/514** |
 | Diamond Boulevard, heap / buffers MB per trip | PASS 0.36 / 0.00 | PASS 0.35 / 0.00 |
 | Vega & Vinnie’s, heap / buffers MB per trip | PASS 0.43 / −0.03 | PASS 0.52 / 0.00 |
-| No new shader programs | 2/39 runs complete, both pass | 2/39 runs complete, both pass |
+| No new shader programs, Retro | 13/13 | 13/13 |
+| High and Ultra shader runs | Unconfirmed | Unconfirmed |
 
 Each group ran with `node tests/regression.mjs --only=<group>`. Totals use the latest completed run of each group. After the paint change, we repeated Rewards and the Rovente group, then ran the phone venue matrix, Wardrobe, Garage, cloud and showcase on the fixed build. The other groups use the earlier revision. The 12 failed checks on the branch also failed on the original.
 
@@ -93,7 +94,7 @@ Shared misses outside the car and phone checks were pickup effects, chat, the Co
 
 The new rear lacquer batch initially missed the body paint classification. It now accepts wraps and uses its own material for the factory colour. The original finish test passed all six cars and 46 wraps after the fix. The expanded test passed rear chrome, unchanged geometry and restoration. The isolation fixture now saves the original paint before sampling swatches and checks the blue and restored finishes on both tiers. All 32 comparisons, TypeScript, build and Garage door checks passed again.
 
-Both phone runs missed the Neon HUD speed arc. The first original Store run was 18/19 because `dynamics.mjs` used the same `tests/out/base` folder to unpack an older control. Restored those three scratch source files, verified the inputs against Git and reran Store. The frozen game HTML was unchanged. Retro Free Drive and Test Ride each linked zero new programs while driving.
+Both phone runs missed the Neon HUD speed arc. The first original Store run was 18/19 because `dynamics.mjs` used the same `tests/out/base` folder to unpack an older control. Restored those three scratch source files, verified the inputs against Git and reran Store. The frozen game HTML was unchanged. All 13 Retro scenarios linked zero new programs while driving on both builds. The machine disconnected during the High and Ultra portion of the sweep. Only completed comparisons with readable results count here.
 
 Each memory run completed five trips with zero page errors. Growth after the first trip stayed below the 3 MB limit. These are browser heap and buffer readings.
 
@@ -118,6 +119,7 @@ node tests/getout-doors.mjs dist/top-speed-ultra.html --car=rossini-scarlatta
 node tests/getout-doors.mjs dist/top-speed-ultra.html --car=oc-hyper
 node tests/venue-memory.mjs dist/top-speed-ultra.html lot57
 node tests/venue-memory.mjs dist/top-speed-ultra.html stoppage
-node tests/no-new-programs.mjs dist/top-speed-ultra.html
+node tests/no-new-programs.mjs dist/top-speed-ultra.html --look=retro --times
+node tests/no-new-programs.mjs dist/top-speed-ultra.html --look=high,ultra --times
 node tests/regression.mjs
 ```
