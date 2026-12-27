@@ -1430,7 +1430,7 @@ export class Game {
     for (const c of this.traffic.cops) { const dx = c.x - p.x, dz = c.z - p.z, m = Math.hypot(dx, dz); if (m < d) { d = m; e.side = (dz * Math.sin(p.psi) - dx * Math.cos(p.psi)) / Math.max(4, m); } }
     e.near = d < 400 ? d : -1; e.heat = X.heat; e.units = this.traffic.cops.length; e.calm = X.squad.air > 0; e.light = X.light.state === 'off' ? 0 : X.light.state === 'locked' ? 2 : 1;
     e.jets = X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1; e.flat = X.tyres.flat; e.nitro = X.burn.left; e.link = X.burn.link; e.v = Math.abs(p.vx);
-    if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show); }
+    if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show, last.shout); }
     return e;
   }
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);

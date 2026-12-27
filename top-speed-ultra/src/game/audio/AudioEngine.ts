@@ -3,7 +3,7 @@
 // throttle-opened filter, with a lumpy idle, intake noise under load, pops on lift-off, a rev limiter and shift cuts.
 
 import { clamp } from '../util';
-import { PursuitSound, type PursuitHear } from './pursuitSound';
+import { PursuitSound, type Over, type PursuitHear } from './pursuitSound';
 
 export interface AudioState {
   rpm: number; throttle: number; speed: number; slip: number; limiter: boolean; scrape: number; cockpit: boolean;
@@ -54,6 +54,11 @@ const ENGINE_TRIM = 0.46;
 // the radio's bus: what the Radio volume slider is scaled by (0.55 until the owner's Sunday list, 2026-12-17: "make the
 // music more louder"; with the radio default at 0.85, settings.ts SOUND_DEFAULTS, the radio sits about 6 dB higher)
 export const MUSIC_BUS = 0.8;
+// Pursuit's shout (pursuitSound.ts) by the sliders: SHOUT is as loud as it ever gets, reached at the sliders' defaults and
+// never passed, so nothing turned up makes it louder in a pair of headphones; from there down it falls with them, to nothing.
+// With what is left of the rest under it, the whole stays under -1 dBFS (measured: tests/heat5-shout.mjs)
+export const SHOUT = 0.85;
+const shoutLevel = (v: { master: number; ambient: number }) => SHOUT * Math.min(1, v.master * v.ambient / 0.56);
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode; private engineBus!: GainNode; private ambientBus!: GainNode;
@@ -74,6 +79,7 @@ export class AudioEngine {
   private thrustQuiet = true;      // the last values setThrust applied were all zero (so every other car costs nothing)
   private muffleF: BiquadFilterNode | null = null;
   musicBus: GainNode | null = null;
+  private shoutBus!: GainNode; private over!: Over;
   scoreBus: GainNode | null = null;    // Pursuit's music (Score.ts): follows the master volume, outside the muffle
   get context() { return this.ctx; }
   get noiseBuffer() { return this.noise; }
@@ -93,7 +99,10 @@ export class AudioEngine {
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    // (Pursuit's shout goes past the compressor, and what comes out of it steps back for the shout: pursuitSound.ts)
+    const rest = ctx.createGain(); comp.connect(rest); rest.connect(ctx.destination);
+    this.shoutBus = ctx.createGain(); this.shoutBus.gain.value = shoutLevel(this.vol); this.shoutBus.connect(ctx.destination); this.over = { to: this.shoutBus, rest: rest.gain };
     // Ultra Realism's muffling: everything outside the radio goes through this
     this.muffleF = ctx.createBiquadFilter(); this.muffleF.type = 'lowpass'; this.muffleF.frequency.value = 20000; this.muffleF.Q.value = 0.5; this.muffleF.connect(comp);
     this.master = ctx.createGain(); this.master.connect(this.muffleF);
@@ -205,19 +214,20 @@ export class AudioEngine {
     this.scoreBus?.gain.setTargetAtTime(this.vol.master, t, 0.05);
     this.engineBus.gain.setTargetAtTime(this.engineOff ? 0 : this.vol.engine * ENGINE_TRIM, t, 0.05);
     this.ambientBus.gain.setTargetAtTime(this.vol.ambient, t, 0.05);
+    this.shoutBus.gain.setTargetAtTime(shoutLevel(this.vol), t, 0.05);
   }
 
   // Pursuit's own sounds (pursuitSound.ts): the sirens by heat, the helicopter, the jets, the nitro, the rims, the radio.
-  // Built as a run begins (the owner's recordings of the radio, where there are any, are decoded then), gone as it is left
+  // Built as a run begins (the radio's recordings, where there are any, are decoded then), gone as it is left
   pursuit: PursuitSound | null = null;
   beginPursuit() {
     this.endPursuit(); if (!this.ctx) return;
-    const p = this.pursuit = new PursuitSound(this.ctx, this.ambientBus, this.noise);
+    const p = this.pursuit = new PursuitSound(this.ctx, this.ambientBus, this.noise, this.over);
     void import('./radioClips').then((m) => p.load(m.CLIPS, m.clipId)).catch(() => undefined);
   }
   endPursuit() { this.pursuit?.dispose(); this.pursuit = null; }
   chaseSound(what: 'burst' | 'fire' | 'boom', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
-  radioSay(id: string, from: string, text: string, show: number) { return this.pursuit?.say(id, from, text, show) ?? 0; }
+  radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout) ?? 0; }
   hearPursuit(dt: number, h: PursuitHear | null) { if (h) this.pursuit?.update(dt, h); else this.pursuit?.hush(); }
 
   private held = false;

@@ -1,16 +1,17 @@
 // The police radio's one line under the heat stars (the brief's section 5), as a rule: at most `show` s on screen, at
 // most one every `gap` s, a heat's own line may cut in, and nothing over the windscreen. The voice and the click come
-// with the sounds; this is what is said and when.
+// with the sounds; this is what is said and when. One line is shouted (owner, 2026-12-27: "make a super loud voice effect
+// ... when heat level 5 appears"): Heat 5's, once as it comes; back within `again` s of the last shout it is said, not shouted.
 
 import { CHASE } from './table';
 
-export interface Line { from: string; text: string }
+export interface Line { from: string; text: string; shout?: boolean }
 export const LINES = {
   heat1: { from: 'Unit 12', text: "I've got a speeder." },
   heat2: { from: 'Unit 12', text: "Suspect isn't stopping. Send backup." },
   heat3: { from: 'Unit 7', text: 'Spikes are going down. Everybody clear.' },
   heat4: { from: 'Air One', text: 'Eyes on the suspect.' },
-  heat5: { from: 'Dispatch', text: 'Every unit in the county, move in.' },
+  heat5: { from: 'Command', text: 'Heat five! SWAT is moving in!', shout: true },
   jets: { from: 'Dispatch', text: 'Falcon flight, cleared for a low pass.' },
   outran: { from: 'Dispatch', text: 'That car just beat the jets!' },
   spikes: { from: 'Unit 7', text: 'Spikes on the far left.' },
@@ -34,8 +35,9 @@ export class RadioLine {
   left = 0;                      // s it still shows
   private quiet = 0;             // s until another may come
   private until = 0;             // s the line is kept free for (the jets' call must not be crowded out)
-  log: { t: number; id: LineId; cut: boolean }[] = [];
-  reset() { this.id = ''; this.left = this.quiet = this.until = 0; this.log = []; }
+  private shouted = -1e9;        // the run's time at the last shout
+  log: { t: number; id: LineId; cut: boolean; shout: boolean }[] = [];
+  reset() { this.id = ''; this.left = this.quiet = this.until = 0; this.shouted = -1e9; this.log = []; }
   get line(): Line | null { return this.id ? LINES[this.id] : null; }
   /** keep the next `s` s free for a line that must come on time */
   reserve(s: number) { this.until = Math.max(this.until, s); }
@@ -44,8 +46,9 @@ export class RadioLine {
   /** `cut`: a heat's own line, which may come inside the gap. `booked`: the line the air was kept free for. Anything else that can't come now is dropped rather than late */
   say(id: LineId, t: number, cut = false, booked = false) {
     if (!cut && (this.quiet > 0 || (this.until > 0 && !booked))) return false;
-    this.id = id; this.left = CHASE.radio.show; this.quiet = CHASE.radio.gap; this.until = 0;
-    this.log.push({ t, id, cut }); if (this.log.length > 60) this.log.shift();
+    const line: Line = LINES[id], shout = !!line.shout && t - this.shouted > CHASE.radio.again; if (shout) this.shouted = t;
+    this.id = id; this.left = shout ? CHASE.radio.shout : CHASE.radio.show; this.quiet = CHASE.radio.gap; this.until = 0;
+    this.log.push({ t, id, cut, shout }); if (this.log.length > 60) this.log.shift();
     return true;
   }
   tick(dt: number) {
