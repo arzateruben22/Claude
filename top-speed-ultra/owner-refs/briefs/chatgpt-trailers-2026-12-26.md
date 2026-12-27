@@ -6,6 +6,7 @@ GOAL: Revise and re-edit my 3 OC Ultra trailers so they feel super cinematic, li
 
 ## Start here
 - Create the branch chatgpt/trailers-v2 from claude/trailers-three-2026-12-23, then merge the latest claude/pursuit-one into it.
+- Then merge chatgpt/rovente-back and chatgpt/wide-streets into it too, so you film the new Rovente and the wider streets.
 - Watch the current trailers in control/trailers-three-2026-12-23/: T1-after-dark.mp4 (16:9, 30 s), T2-heat-5.mp4 (9:16, 23 s), T3-friday-night.mp4 (9:16, 36 s). Read each folder's post.md, captions.json, cut.json and cut script, and SOUNDS-MADE.md.
 - Film with tools/trailer/ (capture.mjs, shots.mjs, rig.mjs, walk.mjs). It records the real game frame by frame, so slow rendering never makes the video choppy.
 
@@ -13,7 +14,7 @@ GOAL: Revise and re-edit my 3 OC Ultra trailers so they feel super cinematic, li
 1. Look and story: for each trailer write one sentence for the story, then a shot list (time, camera, lens feel, what happens, light, sound, why someone keeps watching). Make one finished test shot per trailer that sets the look. Commit, then keep going without waiting for me.
 2. Rough cut of all three with sound. Watch them, cut every weak shot, re-shoot.
 3. Final picture, color and sound.
-Shoot the Rovente's back last. Its new back end is being built on chatgpt/rovente-back. If that isn't in claude/pursuit-one yet, show the Rovente from the front, side or cockpit only and leave a note saying which shots to add later.
+The Rovente's new back end is finished (Dec 27). Make it a star: its back, the glowing arrows, the red glow under it and both butterfly doors.
 
 ## What "multi-million dollar" means here
 - One clear story per trailer: a hook, a build, a big moment, a breath, then the final hit.
