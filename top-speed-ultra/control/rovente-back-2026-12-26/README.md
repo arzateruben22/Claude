@@ -37,7 +37,7 @@ node control/rovente-back-2026-12-26/studio.mjs . new hero
 node control/rovente-back-2026-12-26/drive.mjs base path/to/original/top-speed-ultra.html
 node control/rovente-back-2026-12-26/drive.mjs new dist/top-speed-ultra.html
 node tests/rovente-doors.mjs dist/top-speed-ultra.html
-node tests/rovente-isolation.mjs 1837d9e9
+node tests/rovente-isolation.mjs 376f1acd
 ```
 
 ## Measurements
@@ -51,7 +51,7 @@ Visible model draws and triangles on the same stage. The last two rows measure t
 | Garage closed | — | 37 / 72,152 | — | 37 / 161,400 |
 | Garage open | — | 56 / 74,820 | — | 56 / 159,452 |
 
-Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2,048 px. The new 64 px falloff map uses the existing lamp program. The glow follows the headlamps. The Retro night check requires an actual draw of the spill mesh in all 20 poses. Opening the doors with the spill on uses 57 draws and 74,848 phone or 159,480 High triangles. Locking the parked car turns the lamps off as before.
+Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2,048 px. The first night draw of the 64 px falloff map used the brake glow program, changed the pixels and linked zero new shaders. Program counts stayed at 23 on phone and 41 on High. The glow follows the headlamps. The Retro night check requires an actual draw of the spill mesh in all 20 poses. Opening the doors with the spill on uses 57 draws and 74,848 phone or 159,480 High triangles. Locking the parked car turns the lamps off as before.
 
 ## Verification
 
@@ -72,9 +72,11 @@ The comparison uses frozen builds and one SwiftShader browser job at a time afte
 | --- | --- | --- |
 | Rovente regression | 10/14 | 10/14, same four failures |
 | Other regression groups | Pending | Pending |
-| Memory, Diamond Boulevard | Pending | Pending |
-| Memory, Vega & Vinnie’s | Pending | Pending |
+| Diamond Boulevard, heap / buffers MB per trip | PASS 0.36 / 0.00 | PASS 0.35 / 0.00 |
+| Vega & Vinnie’s, heap / buffers MB per trip | PASS 0.43 / −0.03 | PASS 0.52 / 0.00 |
 | No new shader programs | Pending | Pending |
+
+Each memory run completed five trips with zero page errors. Growth after the first trip stayed below the 3 MB limit. These are browser heap and buffer readings.
 
 Both builds failed hand clearance against the rim (21 vertices, 23.82 mm deepest) and cabin (one vertex, 14.2 mm). The trim assertion matches the door sill mesh named `plate`. The stock car has no rear registration plate. In Pursuit the Rovente and Corsa reached 285.621 and 312.464 mph before, 285.397 and 311.647 mph after. Both took 2.5167 s to reach 60 mph. No changes to hands, tunes or test expectations.
 
@@ -89,7 +91,7 @@ Both cars completed park, get out, walk and drive back at each venue. Only the 2
 | OC Hypercar, Diamond Boulevard | 19.7 / **1860.3** / 21.8 / 53 | 47.7 / **2049.7** / 28 / 47 |
 | OC Hypercar, Vega & Vinnie’s | 103.8 / 196.4 / 48.3 / 47.6 | 107.4 / **304** / 73 / 44.1 |
 
-The Diamond Boulevard spike occurred on the first driving tick of Get out in all four runs. The extra Hypercar miss came at Vega & Vinnie’s first walking tick. All 12 car and door clearance records matched. Concurrent jobs previously exceeded the callback limit in eight Rovente phases before and seven after.
+The Diamond Boulevard spike occurred on the first driving tick of Get out in all four runs. The extra Hypercar miss came at Vega & Vinnie’s first walking tick. Repeating the full two-venue Hypercar run cleared Vega & Vinnie’s (190.4 → 224.6 ms). Diamond Boulevard still failed (1991.8 → 2835.9 ms). All 12 car and door clearance records matched. Concurrent jobs previously exceeded the callback limit in eight Rovente phases before and seven after.
 
 ```sh
 node tests/menu-pages.mjs dist/top-speed-ultra.html

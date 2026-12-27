@@ -105,8 +105,13 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
   sun.position.set(3, 6, 4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(256, 256);
-  scene.add(sun, new T.HemisphereLight(0xe1edff, 0x635641, 1.5));
+  const sky = new T.HemisphereLight(0xe1edff, 0x635641, 1.5);
+  scene.add(sun, sky);
   const gl = renderer.getContext(), rgba = new Uint8Array(320 * 180 * 4);
+  // Count real links too, including programs created and released in one frame.
+  const link = gl.linkProgram.bind(gl);
+  let links = 0;
+  gl.linkProgram = p => { links++; link(p); };
   async function render(group) {
     scene.add(group);
     camera.position.set(3.4, 1.6, 5.9);
@@ -134,7 +139,27 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
         records[key] = { ...await signature(group, car, quality), frame, seat: seatOffset(shapeFor(car)) };
         if (car === 'rossini-scarlatta') {
           // Stress the optional lamp overlays together. Do not alter shared materials.
-          group.traverse(mesh => { if (['sigL', 'sigR', 'reverse', 'brakeGlow', 'ember'].includes(mesh.name)) mesh.visible = true; });
+          group.traverse(mesh => { if (['sigL', 'sigR', 'reverse', 'brakeGlow'].includes(mesh.name)) mesh.visible = true; });
+          const spill = group.getObjectByName('ember');
+          if (spill) {
+            // Warm only the existing lamps. A full scene.compile would include the
+            // hidden spill, masking a new shader on its first night draw.
+            if (spill.visible) throw Error(key + ' diffuser already on in daylight');
+            sun.intensity = 0.3;
+            sky.intensity = 0.2;
+            const off = await render(group);
+            const programs = renderer.info.programs.length, warmLinks = links;
+            const lamp = renderer.properties.get(group.getObjectByName('brakeGlow').material).currentProgram;
+            spill.visible = true;
+            const on = await render(group);
+            records[key].night = {
+              programs, programsOn: renderer.info.programs.length, links: links - warmLinks,
+              shared: !!lamp && lamp === renderer.properties.get(spill.material).currentProgram,
+              draws: on.calls - off.calls, changed: on.pixels !== off.pixels,
+            };
+            sun.intensity = 3;
+            sky.intensity = 1.5;
+          }
           records[key].allLamps = await render(group);
         }
         dispose(group);
@@ -217,6 +242,12 @@ try {
       assert(sigL.left && !sigL.right && sigR.right && !sigR.left);
       assert(reverse.left && reverse.right && brakeGlow.left && brakeGlow.right);
       assert(tail.visible && tail.left > 50 && tail.right > 50 && tail.levels[1] >= 2.5 * tail.levels[0]);
+      const night = next.night;
+      assert(night?.changed && night.draws === 1, key + ' diffuser spill did not draw');
+      console.log(key, 'diffuser off/on programs', night.programs, '->', night.programsOn, 'new links', night.links);
+      assert.equal(night.links, 0, key + ' linked a shader when the diffuser lit');
+      assert.equal(night.programsOn, night.programs, key + ' changed the program count');
+      assert(night.shared, key + ' did not reuse the brake glow program');
     } else assert.deepEqual(next, old, key + ' changed');
   }
   console.log('PASS', Object.keys(after.records).length, 'model configurations against', sha);
