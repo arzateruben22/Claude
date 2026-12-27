@@ -152,10 +152,11 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           {cur[0] === 'hud' && <section className="sgroup" id="set-hud">
             <div className="field"><label>HUD style</label><Seg label="HUD style" value={settings.hudStyle} options={['modern', 'minimal'] as HudStyle[]} labels={(v) => (v === 'modern' ? 'Modern' : 'Minimal')} onChange={(v) => update({ hudStyle: v })} />
               <p className="help">{settings.hudStyle === 'minimal'
-                ? 'Minimal tucks the icons, the map and the road away after 4 s of just driving; a tap, a key or a pad button brings them back. Speed, the guidance and Pause stay.'
-                : 'Modern keeps every control on screen; on a phone the road chip shows for 8 s after the road changes.'}</p></div>
+                ? coarse ? 'Minimal tucks the extra numbers away after 4 s of just driving; a tap brings them back. The map, your speed, the guidance and Pause stay.'
+                  : 'Minimal tucks the icons, the map and the road away after 4 s of just driving; a tap, a key or a pad button brings them back. Speed, the guidance and Pause stay.'
+                : 'Modern keeps every control on screen.'}</p></div>
             <div className="field"><label>Corner window</label><Seg label="Corner window" value={settings.corner} options={['map', 'sky', 'off']} labels={(c) => (c === 'map' ? 'Road map' : c === 'sky' ? 'Sky camera' : 'Off')} onChange={(c) => update({ corner: c })} />
-              <p className="help">The round window in the corner of the drive: the road map, a live sky camera, or nothing.{coarse && ' Hidden in Pursuit, where the heat box has that corner.'}</p></div>
+              <p className="help">The round window in the corner of the drive: the road map, a live sky camera, or nothing. In the drive, tap it to go between the map and the sky.{coarse && ' The map steps aside past 100 mph, and in Pursuit the heat box has that corner.'}</p></div>
             <div className="field"><label>Corner size</label><Seg label="Corner size" value={String(settings.cornerSize)} options={['0', '1', '2']} labels={(v) => ['Small', 'Medium', 'Large'][Number(v)]} onChange={(v) => update({ cornerSize: Number(v) })} /></div>
             {coarse && <ScreenSetting value={settings.screen} onChange={(v) => update({ screen: v })} />}
             {!coarse && <Toggle label="On-screen pedals (for touch screens)" help="Pedals and a steering pad on screen, for a touch screen with a mouse." value={settings.showTouch} onChange={(v) => update({ showTouch: v })} />}

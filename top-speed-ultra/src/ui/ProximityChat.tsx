@@ -102,7 +102,7 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
       const d = dock.current; if (!d) return;
       const r = d.getBoundingClientRect();
       let top = 0;
-      for (const el of document.querySelectorAll<HTMLElement>('.hud-tl, .hud-plate, .tbar, .corner, .hud-tape')) {
+      for (const el of document.querySelectorAll<HTMLElement>('.hud-tl, .hud-plate, .tbar, .venue-prompt, .corner, .hud-tape')) {
         if (el.closest('.pchat')) continue;
         const b = el.getBoundingClientRect();
         if (!b.width || !b.height || b.top > innerHeight * 0.4 || b.right <= r.left || b.left >= r.right) continue;

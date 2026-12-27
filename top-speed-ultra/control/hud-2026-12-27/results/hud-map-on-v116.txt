@@ -1,0 +1,35 @@
+on the streets, 21 mph, only GAS held
+  PASS  the way back opens in full: "Back to the freeway I-405 North ›", 197 x 48 px
+  FAIL  after 10 s at 27 mph the map is gone at the top right (Minimal HUD, idle: true)
+  FAIL  the prompt is a small key: 197 x 48 px, named "Back to the freeway: I-405 North"
+  FAIL  streets, the prompt open: nothing touches on 5 phones: 375x667: Back to the freeway: I-4 on the wheel's emblem (48 x 11 px); 375x667: the column's left 253, right 10, gaps ; 393x739: Back to the freeway: I-4 on the wheel's emblem (48 x 6 px); 393x739: the column's left 271, right 10, gaps ; 393x852: the column's left 271, right 10, gaps ; 430x932: the column's left 308, right 10, gaps ; 85
+  FAIL  streets, the prompt folded: nothing touches on 5 phones: 375x667: Back to the freeway: I-4 on the wheel's emblem (48 x 11 px); 375x667: the column's left 253, right 10, gaps ; 393x739: Back to the freeway: I-4 on the wheel's emblem (48 x 6 px); 393x739: the column's left 271, right 10, gaps ; 393x852: the column's left 271, right 10, gaps ; 430x932: the column's left 308, right 10, gaps ; 
+  FAIL  another freeway's name opens it again ("Back to the freeway I-5 South ›"), beside an outing's card
+  FAIL  at an outing, the prompt open: nothing touches on 5 phones: 375x667: Back to the freeway: I-5 on the wheel's emblem (48 x 11 px); 375x667: the column's left 229,253, right 14,10, gaps 8; 393x739: Back to the freeway: I-5 on the wheel's emblem (48 x 6 px); 393x739: the column's left 247,271, right 14,10, gaps 8; 393x852: the column's left 247,271, right 14,10, gaps 8; 430x932: the column's 
+  FAIL  at an outing, the prompt folded: nothing touches on 5 phones: 375x667: Back to the freeway: I-5 on the wheel's emblem (48 x 11 px); 375x667: the column's left 229,253, right 14,10, gaps 8; 393x739: Back to the freeway: I-5 on the wheel's emblem (48 x 7 px); 393x739: the column's left 271, right 10, gaps ; 393x852: the column's left 271, right 10, gaps ; 430x932: the column's left 308, righ
+  PASS  one tap on it starts the guidance (to I-5 South)
+  PASS  with the route running it is gone (none), the map up
+  FAIL  streets, with a route: nothing touches on 5 phones: 375x667: .notice on the wheel's emblem (48 x 28 px); 375x667: the column's left 244,229,253, right 9,14,10, gaps 5,8; 393x739: the column's left 262,247,271, right 9,14,10, gaps 5,8; 393x852: the column's left 262,247,271, right 9,14,10, gaps 5,8; 430x932: the column's left 299,284,308, right 9,14,10, gaps 5,8
+the map by speed, on the freeway
+  FAIL  the map at 65 mph gone, 95 mph gone, 120 mph gone, 95 mph gone, 92 mph gone, 80 mph gone
+  PASS  91 to 99 mph and back, from above and from below: it changed 0 times
+  FAIL  freeway: nothing touches on 5 phones: 375x667: the column's left 253, right 10, gaps ; 393x739: the column's left 271, right 10, gaps ; 393x852: the column's left 271, right 10, gaps ; 430x932: the column's left 308, right 10, gaps 
+  PASS  120 mph with a route: the map steps aside, the next turn stays ("2.5 mi Keep right CA-55 NORTH")
+  PASS  120 mph with a route: nothing touches on 5 phones
+the exit ahead
+  PASS  an exit to the streets ahead opens it: "Exit 0.9 mi Anaheim streets ›"
+  FAIL  5 s later it is a key again (197 px)
+  FAIL  exit ahead, the prompt open: nothing touches on 5 phones: 375x667: Exit 0.9 mi: Anaheim str on the wheel's emblem (48 x 28 px); 375x667: the column's left 249,253, right 14,10, gaps 8; 393x739: Exit 0.9 mi: Anaheim str on the wheel's emblem (48 x 25 px); 393x739: the column's left 271, right 10, gaps ; 393x852: the column's left 271, right 10, gaps ; 430x932: the column's left 308, right 1
+  FAIL  exit ahead, the prompt folded: nothing touches on 5 phones: 375x667: Exit 0.9 mi: Anaheim str on the wheel's emblem (48 x 28 px); 375x667: the column's left 253, right 10, gaps ; 393x739: Exit 0.9 mi: Anaheim str on the wheel's emblem (48 x 25 px); 393x739: the column's left 271, right 10, gaps ; 393x852: the column's left 271, right 10, gaps ; 430x932: the column's left 308, right 10, gap
+  FAIL  nearer the same exit it stays folded ("Exit 0.8 mi: Anaheim streets", 197 px)
+  PASS  a tap starts the route; a second in the same place does not switch Auto-drive on (route true, Auto-drive false)
+the window itself
+  FAIL  taps on it: sky, off (never off)
+  FAIL  turned off it stays off, with a Map key in its corner (false)
+  FAIL  the key brings the map back
+Pursuit
+  PASS  the heat box has the corner, as before (heat 1, the map hidden)
+  PASS  no page errors
+
+17 failed
+rc 1

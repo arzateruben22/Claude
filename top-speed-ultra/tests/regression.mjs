@@ -7785,9 +7785,10 @@ await group('phone', async (use) => {
     return `Resume; tiles ${r.tiles.join(' / ')}; row ${r.row.join(' / ')}; panel ${r.top} to ${r.bottom} of ${r.vh} px, overlay ${r.scroll[0]} / ${r.scroll[1]}; focus on ${r.focus}; World Map > Go to a freeway > "${goTo}" (${freeways} freeways) > Back > map > Back > pause; Esc resumed`;
   });
   // the adaptive HUD (U1): the compass is the ring round the map; the time and the temperature, which says it's
-  // simulated, are in the pause screen. Minimal tucks the icons and the map away after 4 s of just driving, keeps Pause
-  // in reach, and a tap on the road brings the rest back.
-  await check('HUD: compass ring; clock in the pause screen; Minimal tucks the map away after 4 s, Pause stays, a tap brings it back', async () => {
+  // simulated, are in the pause screen. Minimal tucks the plate's second line away after 4 s of just driving, keeps the
+  // map (owner, 2026-12-24: "make sure to display the map at the top right"; it used to tuck that too) and Pause in
+  // reach, and a tap on the road brings the rest back.
+  await check('HUD: compass ring; clock in the pause screen; Minimal tucks the extra numbers away after 4 s, the map and Pause stay, a tap brings them back', async () => {
     // (a drive first when run alone with --check: the menu's demo drive shows no controls)
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
     const h = await game(page, () => Number(document.querySelector('.hud-tape')?.style.getPropertyValue('--h')));
@@ -7802,27 +7803,27 @@ await group('phone', async (use) => {
     await page.getByRole('group', { name: 'HUD style' }).getByRole('button', { name: 'Minimal' }).click();
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await page.getByRole('button', { name: 'Resume', exact: true }).click();
-    // (the map is what tucks on a phone now: the new HUD's top bar holds Pause only, 2026-11-23)
-    const view = page.locator('.corner'), pause = page.getByRole('button', { name: 'Pause', exact: true });
-    const tucked = () => page.waitForFunction(() => document.querySelector('.app.hud-idle') && document.querySelector('.corner') && getComputedStyle(document.querySelector('.corner')).visibility === 'hidden', null, { timeout: 60000, polling: 250 });
-    expect(await view.isVisible(), 'the map is not up after Resume');
+    // (from the chase camera: in the seat the plate is only that line, and it stays)
+    await game(page, () => window.__game.setCam('chase'));
+    const extra = page.locator('.hud-stats'), pause = page.getByRole('button', { name: 'Pause', exact: true }), map = page.locator('.corner.map');
+    const tucked = () => page.waitForFunction(() => document.querySelector('.app.hud-idle') && getComputedStyle(document.querySelector('.hud-stats')).visibility === 'hidden', null, { timeout: 60000, polling: 250 });
+    expect(await extra.isVisible() && await map.isVisible(), 'the numbers and the map are not up after Resume');
     const t0 = Date.now();
     await tucked();
     const s = (Date.now() - t0) / 1000;
     expect(s >= 3, `tucked away after ${fmt(s)} s`);
-    expect(await pause.isVisible(), 'Pause went with the bar');
-    expect(!(await page.locator('.corner').isVisible()), 'the corner window stayed');
+    expect(await pause.isVisible() && await map.isVisible(), 'Pause or the map went with them');
     await page.touchscreen.tap(195, 470);
-    await view.waitFor({ state: 'visible', timeout: 30000 });
+    await extra.waitFor({ state: 'visible', timeout: 30000 });
     await tucked();
     await pause.tap();                                                             // the round chip pauses
     await page.waitForSelector('.panel.paused', { timeout: 30000 });
-    return `compass ${row.h}°, "${row.clock}"; tucked away ${fmt(s)} s after Resume; a tap brought it back; the chip paused`;
+    return `compass ${row.h}°, "${row.clock}"; tucked away ${fmt(s)} s after Resume, the map stayed; a tap brought them back; the chip paused`;
   });
   // the sky camera (owner, 2026-10-27: "Sky view camera still doesn't show correctly on mobile view"): it draws into
   // the window's own canvas at the screen's pixel ratio (it used to land at pr times its place and size, and at 1 pixel
   // per CSS pixel on a phone), a live picture inside its frame, and it stays up when the Minimal HUD tucks the rest
-  await check('sky camera: a sharp live picture inside its frame; it stays while Minimal tucks the map', async () => {
+  await check('sky camera: a sharp live picture inside its frame; it stays in the Minimal HUD', async () => {
     await page.getByRole('button', { name: 'Resume', exact: true }).click();
     await game(page, () => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'sky'; i++) g.cycleCorner(); });
     await page.waitForFunction(() => document.querySelector('.app.hud-idle') && document.querySelector('.corner.sky canvas'), null, { timeout: 60000, polling: 250 });

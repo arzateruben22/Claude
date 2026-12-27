@@ -1,0 +1,35 @@
+on the streets, about 21 mph, only GAS held
+  PASS  the way back opens in full: "Back to the freeway I-405 North 405", 175 x 44 px
+  PASS  after 10 s at 26 mph the map is up at the top right (Minimal HUD, idle: true)
+  PASS  the prompt is a small key: 44 x 44 px, named "Back to the freeway: I-405 North"
+  PASS  streets, the prompt open: nothing touches on 5 phones
+  PASS  streets, the prompt folded: nothing touches on 5 phones
+  PASS  another freeway's name opens it again: "Back to the freeway I-5 South 5"
+  PASS  beside an outing's card it is the key (44 px)
+  PASS  at an outing's start: nothing touches on 5 phones
+  PASS  one tap on it starts the guidance (to I-405 North)
+  PASS  with the route running it is gone (none), the map up
+  PASS  streets, with a route: nothing touches on 5 phones
+the map by speed, on the freeway
+  PASS  the map at 65 mph up, 95 mph up, 120 mph gone, 95 mph gone, 92 mph gone, 80 mph up
+  PASS  91 to 99 mph and back, from above and from below: it changed 0 times
+  PASS  freeway: nothing touches on 5 phones
+  PASS  120 mph with a route: the map steps aside, the next turn stays ("2.5 mi Keep right CA-55 NORTH")
+  PASS  120 mph with a route: nothing touches on 5 phones
+the exit ahead
+  PASS  an exit to the streets ahead opens it: "Exit 0.9 mi Anaheim streets"
+  PASS  5 s later it is a key again (44 px)
+  PASS  exit ahead, the prompt open: nothing touches on 5 phones
+  PASS  exit ahead, the prompt folded: nothing touches on 5 phones
+  PASS  nearer the same exit it stays folded ("Exit 0.8 mi: Anaheim streets", 44 px)
+  PASS  a tap starts the route and Auto-drive's key takes its place; a double tap (262 ms) does not switch that on (false), a tap later does (true)
+the window itself
+  PASS  taps on it: sky, map, sky (never off)
+  PASS  turned off it stays off, with a Map key in its corner (true)
+  PASS  the key brings the map back
+Pursuit
+  PASS  the heat box has the corner, as before (heat 1, the map hidden)
+  PASS  no page errors
+
+all passed
+rc 0
