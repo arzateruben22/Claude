@@ -217,7 +217,7 @@ export class Pickups {
       for (const lane of this.lanes(p.lanes)) {
         const at = p.at(s, p.laneCenter(lane));
         if (this.onOtherRoad(p, at, net)) { this.why.road++; continue; }
-        if (this.laneBusy(p, s, lane, at, v, T)) { this.why.busy++; continue; }
+        if (this.laneBusy(p, s, lane, at, v, T) || (lane === 0 && T.bare(p, s))) { this.why.busy++; continue; }
         this.put(this.draw(), p, s, lane, at, d);
         const comes = this.t + d / sp;
         this.due[0] = comes + PICKUP.gap[0]; this.due[1] = comes + PICKUP.gap[1];
