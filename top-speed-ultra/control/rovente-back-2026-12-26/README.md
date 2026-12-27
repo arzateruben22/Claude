@@ -66,34 +66,37 @@ Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2
 
 ### Integration checks
 
-The machine disconnected on December 26. The first regression counts are partial. The restart uses the same builds with a single browser job at a time. The base moved from `1837d9e9` to `376f1acd` during testing. That update contained documents only and is included in this branch.
+The comparison uses frozen builds and one SwiftShader browser job at a time after a disconnect. The only upstream changes from `1837d9e9` to `376f1acd` were documents. The branch includes them. The venue memory script used Playwright’s installed Chromium because the hardcoded `/opt/pw-browsers/chromium` was absent.
 
 | Check | Original | Revised |
 | --- | --- | --- |
-| Full regression | 83 passed, 2 timed out (default Retro, Pursuit music) | 25 passed, 0 failed so far |
-| OC Hypercar get-out | Initial log ended with seven 250 ms callback failures only | Restarted |
-| Memory, Diamond Boulevard | 2 of 5 trips returned. Heap 46.3 → 47.0 MB, external 107.6 → 107.6 MB | No result |
-| Memory, Vega & Vinnie’s | No result | No result |
-| No new shader programs | No result | No result |
+| Rovente regression | 10/14 | 10/14, same four failures |
+| Other regression groups | Pending | Pending |
+| Memory, Diamond Boulevard | Pending | Pending |
+| Memory, Vega & Vinnie’s | Pending | Pending |
+| No new shader programs | Pending | Pending |
 
-The full memory and shader checks remain unverified. The venue memory test used the installed Playwright Chromium because `/opt/pw-browsers/chromium` was missing. Reproduce the remaining checks on both game builds with the original limits.
+Both builds failed hand clearance against the rim (21 vertices, 23.82 mm deepest) and cabin (one vertex, 14.2 mm). The trim assertion matches the door sill mesh named `plate`. The stock car has no rear registration plate. In Pursuit the Rovente and Corsa reached 285.621 and 312.464 mph before, 285.397 and 311.647 mph after. Both took 2.5167 s to reach 60 mph. No changes to hands, tunes or test expectations.
+
+### Driving door check
+
+Both cars completed park, get out, walk and drive back at each venue. Only the 250 ms callback limit failed. The Rovente opened in 0.813 s and closed in 0.688 s, with zero covered ticks and the same camera handoff in both directions (3 mm at Diamond Boulevard, 2 mm at Vega & Vinnie’s). The linked strips predate the final lamp adjustment. The figures below use the final build.
+
+| Car and venue | Peak ms, park / out / walk / return before | After |
+| --- | ---: | ---: |
+| Rovente [Diamond Boulevard](lot57-proof.jpg) | 19.1 / **1754.4** / 24 / 56.7 | 24.2 / **2653.3** / 25.6 / 50.2 |
+| Rovente [Vega & Vinnie’s](stoppage-proof.jpg) | 95.4 / 193.8 / 68.3 / 70.9 | 78 / 202.8 / 38.7 / 44.6 |
+| OC Hypercar, Diamond Boulevard | 19.7 / **1860.3** / 21.8 / 53 | 47.7 / **2049.7** / 28 / 47 |
+| OC Hypercar, Vega & Vinnie’s | 103.8 / 196.4 / 48.3 / 47.6 | 107.4 / **304** / 73 / 44.1 |
+
+The Diamond Boulevard spike occurred on the first driving tick of Get out in all four runs. The extra Hypercar miss came at Vega & Vinnie’s first walking tick. All 12 car and door clearance records matched. Concurrent jobs previously exceeded the callback limit in eight Rovente phases before and seven after.
 
 ```sh
 node tests/menu-pages.mjs dist/top-speed-ultra.html
+node tests/getout-doors.mjs dist/top-speed-ultra.html --car=rossini-scarlatta
 node tests/getout-doors.mjs dist/top-speed-ultra.html --car=oc-hyper
 node tests/venue-memory.mjs dist/top-speed-ultra.html lot57
 node tests/venue-memory.mjs dist/top-speed-ultra.html stoppage
 node tests/no-new-programs.mjs dist/top-speed-ultra.html
 node tests/regression.mjs
 ```
-
-### Driving door check
-
-Both runs completed parking, getting out, walking and returning at both venues. Each had zero covered ticks, 0.813 s opening and 0.688 s closing. The handoff measured 3 mm at Diamond Boulevard and 2 mm at Vega & Vinnie’s in each direction on both builds. The comparison strips show the original on the left. This run used the revised doors before the last lighting adjustments.
-
-Both commands **failed** on callback times only. The 250 ms limit failed 8 times before and 7 times after. Concurrent SwiftShader jobs make these peaks unsuitable for predicting device speed.
-
-| Venue | Peak ms, park / out / walk / return before | After |
-| --- | ---: | ---: |
-| [Diamond Boulevard](lot57-proof.jpg) | 353.7 / 21,524.2 / 415.4 / 1,228.8 | 546.2 / 9,308.6 / 172 / 439.2 |
-| [Vega & Vinnie’s](stoppage-proof.jpg) | 1,219.9 / 2,383.3 / 534.8 / 275.8 | 515.4 / 1,213.1 / 582.5 / 671 |
