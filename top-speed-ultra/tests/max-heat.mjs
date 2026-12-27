@@ -6,8 +6,8 @@
 //       up to the first barrier touch), the low-speed regression (40 and 70 mph turns, a 20 mph street corner), a lane
 //       change with a scripted thumb, an open-loop doublet, braking from 150 and 200, a traffic tap (the game's push).
 // run   a Pursuit run at Heat 5 (medium's traffic, the clock put at 2:00 so the heat is 5 from the start) for --secs
-//       seconds of driving, with a simple lane-choosing bot on the stick that tries to hold 165 mph and never under 150:
-//       crashes and busts (each ends the run; the bot starts another until the seconds are driven), time under 150 mph
+//       seconds of driving, with a simple lane-choosing bot on the stick that tries to hold 15 mph over the floor and never under it:
+//       crashes and busts (each ends the run; the bot starts another until the seconds are driven), time under the floor
 //       (and the stretches under it longer than 3 s, the floor's proposed grace), barrier touches, lane changes, the
 //       speed held. The bot brakes when every lane it can reach is shut, so its dips are the traffic's, not the car's.
 // cam   the chase camera at 150 and 200 mph: its field of view, and how far up the screen a car's tail 40 and 80 m
@@ -107,13 +107,13 @@ for (const car of CARS) {
       let r = null, first = true, t0 = 0;
       for (let left = SECS - driven; left > 0.01 && !(r && r.over); left -= 20) { r = await page.evaluate(heatRun, { secs: Math.min(20, left), seed: SEED + n, first, heat: HEAT, samePedal: process.argv.includes('--samepedal') }); first = false; }
       t0 = r.t; driven += t0; n++;
-      R.run.runs.push({ secs: +t0.toFixed(1), ended: r.reason, under150: +r.under.toFixed(1), dipsOver3s: r.dips, dipsOver5s: r.dips5, pace5: r.pace5, longestDip: +r.longDip.toFixed(1), meanMph: +r.mean.toFixed(1), minMph: +r.vmin.toFixed(0), maxMph: +r.vmax.toFixed(0), laneChanges: r.changes, wallTouches: r.walls, hits: r.hits, slipMax: +r.slipMax.toFixed(1), heat: r.heat, road: r.path, cops: r.cops, traffic: r.traffic });
+      R.run.runs.push({ secs: +t0.toFixed(1), ended: r.reason, underFloor: +r.under.toFixed(1), dipsOver3s: r.dips, dipsOver5s: r.dips5, pace5: r.pace5, longestDip: +r.longDip.toFixed(1), meanMph: +r.mean.toFixed(1), minMph: +r.vmin.toFixed(0), maxMph: +r.vmax.toFixed(0), laneChanges: r.changes, wallTouches: r.walls, hits: r.hits, slipMax: +r.slipMax.toFixed(1), heat: r.heat, road: r.path, cops: r.cops, traffic: r.traffic });
       console.log(`run ${car} #${n}: ` + JSON.stringify(R.run.runs[R.run.runs.length - 1]));
       if (r.trace && process.argv.includes('--trace')) console.log(r.trace.map((x) => '    ' + x).join('\n'));
     }
     const rr = R.run.runs;
     R.run.summary = { car, driven: +driven.toFixed(1), runs: rr.length, crashes: rr.filter((x) => x.ended && /crash|wall|hit/i.test(x.ended)).length, busts: rr.filter((x) => x.ended && /bust/i.test(x.ended)).length, ends: rr.filter((x) => x.ended).map((x) => `${x.ended} at ${x.secs} s`),
-      under150: +rr.reduce((a, x) => a + x.under150, 0).toFixed(1), dipsOver3s: rr.reduce((a, x) => a + x.dipsOver3s, 0), dipsOver5s: rr.reduce((a, x) => a + x.dipsOver5s, 0), longestDip: Math.max(...rr.map((x) => x.longestDip)), longest: Math.max(...rr.map((x) => x.secs)), wallTouches: rr.reduce((a, x) => a + x.wallTouches, 0), hits: rr.reduce((a, x) => a + x.hits, 0), laneChanges: rr.reduce((a, x) => a + x.laneChanges, 0),
+      underFloor: +rr.reduce((a, x) => a + x.underFloor, 0).toFixed(1), dipsOver3s: rr.reduce((a, x) => a + x.dipsOver3s, 0), dipsOver5s: rr.reduce((a, x) => a + x.dipsOver5s, 0), longestDip: Math.max(...rr.map((x) => x.longestDip)), longest: Math.max(...rr.map((x) => x.secs)), wallTouches: rr.reduce((a, x) => a + x.wallTouches, 0), hits: rr.reduce((a, x) => a + x.hits, 0), laneChanges: rr.reduce((a, x) => a + x.laneChanges, 0),
       meanMph: +(rr.reduce((a, x) => a + x.meanMph * x.secs, 0) / Math.max(1, driven)).toFixed(1) };
     console.log(`RUN ${car}: ` + JSON.stringify(R.run.summary));
     await ctx.close();

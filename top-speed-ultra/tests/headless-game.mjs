@@ -18,7 +18,7 @@ const STUBS = {
     }
     void WebGLRenderTarget;`,
   Environment: `import * as THREE from 'three';
-    export class Environment { constructor() { this.grip = 1; this.wet = 0; this.daylight = 1; this.saturation = 1; this.sun = new THREE.DirectionalLight(); this.sun.shadow = { map: null, mapSize: { x: 1, y: 1 } }; this.hemi = new THREE.HemisphereLight(); this.sunDir = new THREE.Vector3(0, 1, 0);
+    export class Environment { constructor() { this.grip = 1; this.wet = 0; this.visibility = 1; this.daylight = 1; this.saturation = 1; this.sun = new THREE.DirectionalLight(); this.sun.shadow = { map: null, mapSize: { x: 1, y: 1 } }; this.hemi = new THREE.HemisphereLight(); this.sunDir = new THREE.Vector3(0, 1, 0);
         for (const k of ['sky','stars','mountains','clouds','lampRing','mapSky']) this[k] = new THREE.Object3D();
         return new Proxy(this, { get: (t, k) => k in t ? t[k] : () => (k === 'tempF' ? 70 : k === 'clockText' ? '' : k === 'currentWeather' ? 'clear' : undefined), set: (t, k, v) => (t[k] = v, true) }); } }`,
   PlayerCar: `import * as THREE from 'three';

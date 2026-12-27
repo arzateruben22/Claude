@@ -4,20 +4,21 @@
 //
 // EVERY number of that brief is in this one table: change a number here and nowhere else. The arrays are read by the
 // heat (index 0 unused). Speeds in mph where the name says so, else metres, seconds and m/s. They were tuned with the
-// bots of tests/max-heat-runs.mjs (200 runs each); the results are in PROJECT_OC_PROGRESS.md. The speed floors (50, 75,
-// 100, 125, 150 mph) are the owner's own and stay in Game.ts (FLOOR_MPH).
+// bots of tests/max-heat-runs.mjs (200 runs each); the results are in PROJECT_OC_PROGRESS.md. The speed floors (75, 100,
+// 125, 150, 175 mph) are the owner's own and stay in Game.ts (FLOOR_MPH).
 
 export const CHASE = {
-  // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5
+  // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5 (owner, 2026-12-25: "make each heat level like 20% longer to
+  // reach": every time here is 1.2 times what it was, everything that fills the bar the old number divided by 1.2)
   bar: {
-    slow: 75,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
-    over: 0.0115,                    // more a second for being over the floor ...
-    overMore: 0.012, overMph: 30,    // ... and up to this much again at this many mph over it
-    pass: 0.015, near: 0.045,        // a clean pass, a near miss
-    thread: 0.08, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
-    nitro: 0.1, chain: 0.16,        // taking a nitro; one that chains
-    minHeat: 7.5,                    // s a heat lasts at least, however well you drive (each step has to be felt)
-    back: 10,                        // s back from Heat 4 to Heat 5 on time alone, after it cooled
+    slow: 90,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
+    over: 0.0115 / 1.2,              // more a second for being over the floor ...
+    overMore: 0.012 / 1.2, overMph: 30,    // ... and up to this much again at this many mph over it
+    pass: 0.015 / 1.2, near: 0.045 / 1.2,  // a clean pass, a near miss
+    thread: 0.08 / 1.2, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
+    nitro: 0.1 / 1.2, chain: 0.16 / 1.2,   // taking a nitro; one that chains
+    minHeat: 9,                      // s a heat lasts at least, however well you drive (each step has to be felt)
+    back: 12,                        // s back from Heat 4 to Heat 5 on time alone, after it cooled
     backFrom: 4.0,                   // the bar just after cooling
     arrive: 3,                       // s: a new heat's units are on the road within this
   },
@@ -43,10 +44,10 @@ export const CHASE = {
   first: [40, 55] as [number, number],
   bust: [0, 0.9, 0.9, 0.9, 1.3, 2.7],     // how fast the Busted meter fills: just under the pace it ends the run in about 3 s, twice as fast at a standstill (the owner, 2026-12-01); at Heat 5 a second's hesitation with a unit on you costs more
   bustM: [0, 25, 25, 25, 30, 42],    // m: a unit this close is on you
-  pace: [0, 60, 60, 70, 80, 100],     // mph: the speed to hold with a unit on you (never over the floor); under it the meter fills
+  pace: [0, 85, 85, 95, 105, 125],    // mph: the speed to hold with a unit on you (never over the floor); under it the meter fills (up 25 with the floors, 2026-12-25)
   drop: 170,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
-  // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
+  // the traffic's speed at each heat (Heat 4 and 5: Game.ts, HEAT4_TRAFFIC and HEAT5_TRAFFIC); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
   thin: [0, 1, 1, 1, 1, 0.5],            // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
