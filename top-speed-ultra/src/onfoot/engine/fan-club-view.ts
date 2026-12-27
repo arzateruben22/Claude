@@ -14,6 +14,7 @@
 // Made once; nothing here allocates in a frame.
 import * as THREE from 'three';
 import type { Person } from '../people';
+import { holds } from '../blocky/grip';
 import { sideInsets, BUBBLE_GAP, BUBBLE_TAIL } from '../../ui/chatGlass';
 
 // ------------------------------------------------------------------------------------------------ the profile count
@@ -290,9 +291,10 @@ export function raiseArm(p: Person, side: 'R' | 'L', k: number, lift: number, el
   fore.quaternion.slerp(_t, Math.min(1, k));
 }
 /** a fan's phone up in front of her face (the right hand) */
-export const phonePose = (p: Person, k: number) => raiseArm(p, 'R', k, 78, 92, 22);
+export const phonePose = (p: Person, k: number) => { if (k > 0.3) holds(armsOf(p).hand, 'phone'); raiseArm(p, 'R', k, 78, 92, 22); };
 /** Chad's moves: the hand to the sunglasses (the rig's hand reaches the brow), to the lapel, a point at the fans */
 export function chadPose(p: Person, move: 'glasses' | 'lapel' | 'point', k: number) {
+  if (k > 0.3) holds(armsOf(p).hand, move === 'glasses' ? 'pinch' : move === 'lapel' ? 'stick' : 'point');
   if (move === 'glasses') raiseArm(p, 'R', k, 62, 148, 38);
   else if (move === 'lapel') raiseArm(p, 'R', k, 28, 108, 46);
   else raiseArm(p, 'R', k, 84, 8, 8);

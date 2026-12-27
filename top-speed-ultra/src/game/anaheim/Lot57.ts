@@ -233,8 +233,12 @@ export function lot57(b:Batch) {
   box(lotGate,2.65,g,6.2,.1,.1,steel);
   box(lotGate,2.95,g,2.5,.62,.1,teal);
   for(const [a,d] of [[east,southFence.gate[0]],[southFence.gate[1],southFence.x1]]) {
-    front((a+d)/2,0,g,d-a,1.8,0x815f46);
-    front((a+d)/2,1.8,g,d-a,.1,cream);
+    // the walking page's cedar: boards with a dark gap between, under a black cap (onfoot/lot57/venue.ts, `run`)
+    front((a+d)/2,0,g,d-a,1.8,0x2b1d15); b.clear(4);
+    for(let k=0;k<4;k++) {
+      const y=.12+.44*k, z=Z+g+.075; b.quad(k%2?0x7d5236:0x8a5e3e,X+a,y,z,X+d,y,z,X+d,y+.41,z,X+a,y+.41,z); b.clear(4);
+    }
+    front((a+d)/2,1.8,g,d-a,.1,0x1b1c1e);
   }
 
   // Use the same four rows as the foot build. The first few spaces are
@@ -245,7 +249,16 @@ export function lot57(b:Batch) {
   box((east+eastEdge)/2,0,13.925,eastEdge-east,.21,7.85,0xbba992);
   const mid=(median.z0+median.z1)/2;
   box(5.5,.022,mid,100,.26,1.48,0xc9bfae);
-  for(let i=0;i<9;i++) box(-39+11.1*i,.4,mid,11,i%2?.55:.81,1.04,i%2?0x516d3c:0x648150);
+  // the bed as you find it on foot (onfoot/lot57/lot.ts): dark mulch, and low clumps of folded leaves
+  b.quad(0x3e2f24,X-44.3,.157,Z+mid-.56,X-44.3,.157,Z+mid+.56,X+55.3,.157,Z+mid+.56,X+55.3,.157,Z+mid-.56); b.clear(4);
+  for(let i=0;i<24;i++) {
+    // (three broad leaves on one foot, six corners)
+    const x=X-42.5+4.1*i, h=.62+.2*Math.sin(i*4.7), v:number[]=[];
+    for(const [r,y] of [[.24,.155],[.5,.155+h]]) for(let k=0;k<3;k++) {
+      const a=i*1.9+(k+(r>.3?.5:0))*Math.PI/1.5; v.push(x+r*Math.cos(a),y-(r>.3?.14*k:0),Z+mid+r*.9*Math.sin(a));
+    }
+    b.patch([0x608b6c,0x789452,0x96ac70,0x51816b][(i*7)%4],[0,1,3,1,2,4,2,0,5],v,[.5,.5,.5,1.2,1.1,1]); b.clear(6);
+  }
   for(const x of MEDIAN_POLES) pole(b,X+x,Z+mid,9.1,true,true);
   const paint=(x:number,z:number,w:number,d:number,c=cream)=>{
     b.quad(c,X+x-w/2,-.023,Z+z-d/2,X+x-w/2,-.023,Z+z+d/2,

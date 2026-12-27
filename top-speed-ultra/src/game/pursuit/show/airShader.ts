@@ -15,7 +15,7 @@ export const K = { glow: 0, pool: 1, beam: 2, rotor: 3, smoke: 4, burner: 5, sha
 export const airUniforms = () => ({
   uM: { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uGround: { value: new THREE.Color() },
-  uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(200, 1500) }, uFlat: { value: 0 }, uLamp: { value: 0 }, uBurn: { value: 0 }, uRim: { value: new THREE.Color() }, uPool: { value: 0 },
+  uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(200, 1500) }, uFlat: { value: 0 }, uLamp: { value: 0 }, uBurn: { value: 0 }, uRim: { value: new THREE.Color() }, uPool: { value: 0 }, uCalm: { value: 0 },
 });
 
 export function airframeMaterial() {
@@ -33,7 +33,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fragmentShader: /* glsl */ `
-uniform vec3 uSun, uSunC, uSky, uGround, uFog, uRim; uniform vec2 uFogR; uniform float uFlat, uLamp, uBurn, uPool;
+uniform vec3 uSun, uSunC, uSky, uGround, uFog, uRim; uniform vec2 uFogR; uniform float uFlat, uLamp, uBurn, uPool, uCalm;
 varying vec3 vO, vN, vW, vC; varying float vKind, vPart;
 float in01(float d, float w) { return clamp(d / w + 0.5, 0.0, 1.0); }
 void main() {
@@ -78,7 +78,7 @@ void main() {
   // the edge the city's glow draws round it against a dark sky; and Air One's belly, lit by its own pool on the road
   float rim = pow(1.0 - abs(dot(n, v)), 2.0); if (uFlat > 0.5) rim = rim > 0.42 ? 0.8 : rim > 0.2 ? 0.25 : 0.0;
   col += uRim * rim * (1.0 - 0.6 * glass);
-  col += c * uRim * (vPart < 4.5 ? 0.45 : 1.1);
+  col += c * uRim * (vPart < 4.5 ? 0.45 : uCalm < 0.5 ? 1.1 : 0.12 + 0.42 * max(0.0, -n.y));
   if (vPart > 1.5 && vPart < 4.5) col += (c * 0.8 + 0.012) * vec3(0.8, 0.9, 1.0) * uPool * max(0.0, -n.y);
   col = mix(col, uFog, 0.8 * smoothstep(uFogR.x, uFogR.y, dist));
   gl_FragColor = vec4(col, 1.0);

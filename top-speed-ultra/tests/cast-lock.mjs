@@ -26,7 +26,7 @@ page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(pathToFileURL(GAME).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'), null, { timeout: 900000 });
 await page.getByRole('radio', { name: /Free Drive/ }).click();
-await page.getByRole('button', { name: 'Drive', exact: true }).click();
+await page.getByRole('button', { name: 'Start run', exact: true }).click();
 await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 500 });
 await page.evaluate(() => window.__game.setCam('cockpit'));
 const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.frames); await page.waitForFunction((t) => window.__game.frames >= t, f0 + n, { timeout: 600000 }); };

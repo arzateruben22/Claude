@@ -5,7 +5,8 @@ import {memo,type CSSProperties} from 'react';
 import {RIDES,RIDE_AS} from '../ui/menu/art/rides';
 import {OC_MARK} from '../preview/oc-mark';
 import closed from './after-hours-closed.webp';
-import {TEMPESTA,type Goal,type Item} from './rules';
+import lunaFace from '../ui/assets/cast/luna.webp';
+import {LUNA,TEMPESTA,type Goal,type Item} from './rules';
 import {OUTFIT_PICS} from './outfitPics';
 import {GemFaces,GemPaints} from './WalletArt';
 
@@ -177,7 +178,7 @@ const outfitIcon=(id:string):RwIcon=>/tee/.test(id)?'tee':/jacket|bomber/.test(i
 const SLOTS:Record<string,RwIcon>={plate:'plate',light:'light',garage:'garage',arrival:'arrival',body:'body',car:'car',key:'key',emote:'emote',phone:'phone',exhaust:'exhaust',doors:'doors',home:'home',theme:'theme',paint:'paint',award:'award'};
 export const slotIcon=(i:Pick<Item,'id'|'slot'>):RwIcon=>i.slot==='outfit'?outfitIcon(i.id):SLOTS[i.slot]??'star';
 /** The plain word for a kind of reward. */
-export const slotName=(i:Pick<Item,'slot'>)=>({paint:'Wrap',award:'Badge',outfit:'Outfit',plate:'Plate frame',light:'Underglow',garage:'Garage lighting',arrival:'Arrival',body:'Car look',car:'Car',key:'Place key',emote:'Animation'} as Record<string,string>)[i.slot]??i.slot[0].toUpperCase()+i.slot.slice(1);
+export const slotName=(i:Pick<Item,'slot'>)=>({paint:'Wrap',award:'Badge',outfit:'Outfit',plate:'Plate frame',light:'Underglow',garage:'Garage lighting',arrival:'Arrival',body:'Car look',car:'Car',key:'Place key',character:'Character',emote:'Animation'} as Record<string,string>)[i.slot]??i.slot[0].toUpperCase()+i.slot.slice(1);
 /** "Sunset Pier wrap" where the line under it already says Wrap. */
 export const shortName=(i:Pick<Item,'name'|'slot'>)=>i.slot==='paint'||i.slot==='award'?i.name.replace(/ (wrap|badge)$/,''):i.name;
 
@@ -186,6 +187,7 @@ export const ItemArt=memo(function ItemArt({i}:{i:Item}){
   const pic=OUTFIT_PICS[i.id];
   const [kind,art]:[string,JSX.Element]=
     i.id===TEMPESTA.item?['ride',<Ride car="rossini-corsa" paint={i.hex}/>]:
+    i.id===LUNA.item?['face',<img className="ra-face" src={lunaFace} alt="" width="320" height="400" decoding="async"/>]:
     i.id==='oc_vespera'?['ride',<Ride car="oc_vespera"/>]:
     i.id==='aurora_wrap'?['ride',<><Ride paint={AURORA}/><i className="ra-ball" style={{background:AURORA}}/></>]:
     i.slot==='paint'?['ride',<><Ride paint={i.hex}/><i className="ra-ball"/></>]:

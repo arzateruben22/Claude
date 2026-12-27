@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { BAR_SIGN, BAR_NAME, BAR_LINE, PALETTE } from '../onfoot/venues/sportsbar/brand';
 import { buildPerson } from '../onfoot/people';
-import { facesReady } from '../onfoot/blocky';
+import { facesReady, lunaReady } from '../onfoot/blocky';
 import { castById, castPerson } from '../onfoot/cast';
 import { driverPerson, readDriver } from '../onfoot/engine/driver';
 import { yourCar, yourCarId } from '../onfoot/engine/lot';
@@ -127,7 +127,7 @@ function stage(v?: Visit) {
         const {x,z,yaw}=blocking(side, shot.move);
         p.group.position.set(x,0,z); shade.position.set(x,.02,z);
         p.group.rotation.y=yaw;
-        p.update(reduced?0:dt);
+        p.update(!reduced?dt:walk===undefined?1/30:0);   // (a still picture's first frame takes one step of time: with none, the walk keeps their feet, and them, where they were built)
       });
       if(shot.reveal) walk=walking;
       renderer.render(scene,camera);
@@ -168,7 +168,7 @@ export function play(panel:HTMLDialogElement,status:HTMLElement,close:HTMLButton
   status.textContent=(visit?'Crew Arrival':'Preview')+' · '+shot.names;
   const still = visit?.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last=performance.now(), time=still?POSE:0, frame=0, done=false, padHeld=true;
-  void facesReady().then(()=>{done=false;});
+  void facesReady().then(lunaReady).then(()=>{done=false;});   // (Luna's fine face paint follows a rough coat: a still picture is drawn again with it)
   const draw=(now:number)=>{
     const dt=Math.min(.1,(now-last)/1000); last=now;
     const pad=navigator.getGamepads?.()[0], a=!!pad?.buttons[0]?.pressed, b=!!pad?.buttons[1]?.pressed;

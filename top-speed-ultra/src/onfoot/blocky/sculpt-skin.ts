@@ -5,11 +5,18 @@
 //   columns 0: the mouth, closed over open (half a cell each) · 1: the front · 2 to 4: white · 5, 6: the side and back · 7: strands
 import type { V3 } from './geo';
 
-const COLS = 8, CELL = 256, ROWS = 6, AW = COLS * CELL, AH = ROWS * CELL, PAD = 8, Y0 = (ROWS - 1) * CELL;
+const COLS = 8, CELL = 256, ROWS = 6, AH = ROWS * CELL, PAD = 8, Y0 = (ROWS - 1) * CELL;
+let AW = COLS * CELL;
 type Rect = { x: number; y: number; w: number; h: number };
 const inset = (x: number, y: number, w: number, h: number): Rect => ({ x: x + PAD, y: Y0 + y + PAD, w: w - 2 * PAD, h: h - 2 * PAD });
 /** where each part is in the atlas (pixels) */
 export const SKIN_CELL = { mouth: inset(0, 0, 256, 128), open: inset(0, 128, 256, 128), front: inset(256, 0, 256, 256), side: inset(1280, 0, 512, 256), strand: inset(1792, 0, 256, 256) };
+/** (2026-12-23) his page's own sheet, two columns in place of eight: his faces down the first, his head's paint down the second and along the last row.
+ *  Called before anything is built or painted (faces.ts keepFaces) */
+export function ownSheet() {
+  AW = 2 * CELL;
+  Object.assign(SKIN_CELL, { mouth: inset(256, -1280, 256, 128), open: inset(256, -1152, 256, 128), front: inset(256, -1024, 256, 256), strand: inset(256, -768, 256, 256), side: inset(0, 0, 512, 256) });
+}
 /** how far down the atlas (v) the open mouth is from the closed one */
 export const MOUTH_V = 128 / AH;
 /** the side's paint starts this far round from straight ahead (degrees) */

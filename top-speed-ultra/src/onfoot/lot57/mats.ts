@@ -219,10 +219,12 @@ export function setUltraMaps(m: Mats, on: boolean, ultra = on) {
 export type Mats = ReturnType<typeof makeMats>;
 
 /** turn the night lighting up (k = 0 day .. 1 full night); open = the venue is open */
+const NIGHT_ASPHALT = new THREE.Color(0.35, 0.38, 0.5);
 export function setNight(m: Mats, k: number, open: boolean) {
   const lit = open ? k : 0;
   GLOW.a.value.copy(WARM_A).multiplyScalar(lit * 0.42);
   GLOW.b.value.copy(WARM_B).multiplyScalar(k * 0.5);
+  m.asphalt.color.setRGB(1, 1, 1).lerp(NIGHT_ASPHALT, k);   // (as at Vega & Vinnie's: the coloured light is what lights it, game/lotNeon.ts)
   GLOW.c.value.copy(WARM_C).multiplyScalar(open ? 0.16 + k * 0.42 : k * 0.03);
   m.bulb.emissiveIntensity = 0.25 + lit * 7.5;
   m.glow.opacity = lit * 0.9;

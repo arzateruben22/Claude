@@ -13,6 +13,9 @@ import * as M from '../../preview/car-mats';
 import { clamp, rng, smoothstep } from '../util';
 import { sweptContact } from './contact';
 import { IDM } from './limits';
+import { HeroCars, HERO_REACH, panelShade } from './hero';
+import { TRAFFIC_SPECS } from '../../preview/traffic';
+import type { HeroKind } from './heroBody';
 import { lampShade, roadShade, wheelShade } from './shade';
 
 export interface TrafficCar {
@@ -105,10 +108,26 @@ export class Traffic {
   brakeLevel = 3.2;                  // a braking car's tail lamps against its running lamps' 1 (the instance colour; through the bloom on High and Ultra)
   private meshes: { body: THREE.InstancedMesh; glass: THREE.InstancedMesh; tail: THREE.InstancedMesh; head: THREE.InstancedMesh; wheels: THREE.InstancedMesh; blink: THREE.InstancedMesh; trim: THREE.InstancedMesh | null }[] = [];
   /** The interpolated instances used for the current frame, in rebased world coordinates. */
-  bodyInstances(k: number) { return this.meshes[k].body; }
+  bodyInstances(k: number) { return this.poses?.[k] ?? this.meshes[k].body; }
+  // High and Ultra (hero.ts): the nearest cars wear their detailed bodies and take no place in the meshes above. `poses` then
+  // keeps every car's place and paint in the order above, for those who read them (the shadows, the reflections). Looks only.
+  hero: HeroCars | null = null;
+  private poses: THREE.InstancedMesh[] | null = null;
+  private heroIds = new Set<number>(); private heroWas = new Set<number>();
+  private readonly drawn: number[] = [];
+  private readonly beat = { red: 0, blue: 0 };
+  private readonly heroS = { brake: 0, left: 0, right: 0, cop: false, red: 0, blue: 0, seed: 0, blur: 0 };
+  private lampM!: THREE.Material; private readonly panels = { value: 0 };
+  setHero(on: boolean) {
+    if (on === !!this.hero) return;
+    this.panels.value = on ? 1 : 0;
+    if (!on) { this.hero!.dispose(); this.hero = null; for (const p of this.poses!) p.dispose(); this.poses = null; this.heroWas.clear(); return; }
+    this.hero = new HeroCars(this.lampM); this.group.add(this.hero.group);
+    this.poses = this.meshes.map(({ body }) => { const n = body.instanceMatrix.count, p = new THREE.InstancedMesh(body.geometry, body.material, n); p.count = 0; p.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); return p; });
+  }
   probeMaterials(out: Set<THREE.Material>) {
     // All classes share the paint and glass.
-    for (const m of [this.meshes[0].body.material, this.meshes[0].glass.material]) if (!Array.isArray(m)) out.add(m);
+    for (const m of [this.meshes[0].body.material, this.meshes[0].glass.material, this.hero?.mat ?? []]) if (!Array.isArray(m)) out.add(m);
   }
   // The capacity of each class includes all possible cars. Only a prefix
   // of each attribute changes. Keep the range records even after three
@@ -171,20 +190,24 @@ export class Traffic {
         .replace('#include <project_vertex>', '#include <project_vertex>\n\tif ( color.a < 0.5 && uLampNight < 0.01 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );');
     };
     lightM.customProgramCacheKey = () => 'traffic-lamps';
+    this.lampM = lightM;
     // (the headlamps their own copy: the tail lights carry an instance colour and the heads don't, so one material
     // shared by both had three look its program up again at every draw, 12 a frame with the seven classes)
     const headM = lightM.clone(); headM.onBeforeCompile = lightM.onBeforeCompile; headM.customProgramCacheKey = lightM.customProgramCacheKey;
     const wheelM = wheelShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 }));
     const blinkM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.1), toneMapped: false });
+    const B = TRAFFIC_SPECS.boxTruck, R = TRAFFIC_SPECS.semi.rig!, panels = {
+      truck: [B.box![0], B.box![1], B.sill + 0.15, B.roof] as const, semi: [R.trailer[0], R.trailer[1], R.trailerY[0], R.trailerY[1]] as const };
+    const flat = (id: string, m: THREE.MeshStandardMaterial) => panelShade(id === 'truck' ? m.clone() : m, this.panels, new THREE.Vector4(...panels[id as 'truck' | 'semi']));
     for (const c of this.classes) {
       const cap = c.id === 'semi' || c.id === 'truck' ? Math.ceil(capacity / 3) : capacity;
       const mk = (g: THREE.BufferGeometry, m: THREE.Material, n: number, shadow = true) => {
         const im = new THREE.InstancedMesh(g, m, n); im.count = 0; im.frustumCulled = false; im.castShadow = shadow; im.receiveShadow = true;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
       };
-      const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? panelM : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+      const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelM) : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? panelTrimM : trimM, cap) : null });
+      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops). (Owner,
     // 2026-12-07: "make sure the police sirens are adjusted accordingly and don't look like their floating": the bar
@@ -227,7 +250,8 @@ export class Traffic {
   rewind = 0; rewindPath: Path | null = null; rewindV = 0;
   barsSteady = false;
   // (Pursuit's ground show, src/game/pursuit/show/ground.ts) it draws every unit's light bar and gear in place of the plain bars here
-  dress: { begin(): void; unit(c: TrafficCar, at: THREE.Matrix4, roof: number, barZ: number, steady: boolean): void } | null = null;
+  // (`whole`: the unit wears a detailed body, whose bar is its own; `beats`: what a unit's bar shines now)
+  dress: { begin(): void; unit(c: TrafficCar, at: THREE.Matrix4, roof: number, barZ: number, steady: boolean, whole?: boolean): void; beats?(id: number, steady: boolean, out: { red: number; blue: number }): void } | null = null;
   // (Pursuit's convoy, src/game/pursuit/show/convoy.ts) the oncoming cars on `path` are drawn, only drawn, moved over out of
   // its `files` left lanes from well before where you are along it (`s`) to behind you: `k` of the way. No rule reads it.
   aside: { path: Path | null; s: number; files: number; k: number } | null = null;
@@ -830,6 +854,9 @@ export class Traffic {
     const counts = this.counts.fill(0);
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
     let nb = 0; this.dress?.begin();
+    const hero = near ? this.hero : null, poses = this.poses, drawn = this.drawn;
+    drawn.length = this.meshes.length; drawn.fill(0);
+    if (hero) { hero.begin(this.lampNight.value); const was = this.heroWas; this.heroWas = this.heroIds; this.heroIds = was; was.clear(); }
     const order = this.order; order.length = 0;
     const cars = this.rampView?.forRender(this.cars,eye) ?? this.cars, far2 = this.drawReach * this.drawReach;
     let nNear = 0;
@@ -854,8 +881,7 @@ export class Traffic {
       const c = order[oi];
       const cl = this.classes[c.cls], m = this.meshes[c.cls];
       if (counts[c.cls] >= m.body.instanceMatrix.count) continue;
-      const i = counts[c.cls]++;
-      if (oi < nNear) this.nearCount[c.cls] = counts[c.cls];
+      const slot = counts[c.cls]++;
       const back = rw > 0 && c !== ghost ? rw * (c.path === this.rewindPath ? this.rewindV : c.v) : 0;
       const s = c.ps + (c.s - c.ps) * alpha - back, d0 = c.pd + (c.d - c.pd) * alpha, d = this.aside && c.path === this.aside.path ? this.moved(c.path, s, d0) : d0;
       const at = c.path.at(clamp(s, 0, c.path.len), d, AT);
@@ -868,9 +894,29 @@ export class Traffic {
       this.q.setFromEuler(this.e);
       this.p3.set(at.x - ORIGIN.x, at.y + (this.rampView?.heightOffset(c) ?? 0), at.z - ORIGIN.z);
       this.m4.compose(this.p3, this.q, this.sc);
+      if (poses) { poses[c.cls].setMatrixAt(slot, this.m4); poses[c.cls].setColorAt(slot, c.color); }
+      const hazards = c.stopT > 0, signal = blinkOn && (hazards || c.sig !== 0), away2 = near ? (this.p3.x - near.x) ** 2 + (this.p3.z - near.z) ** 2 : 0;
+      // the nearest wear their detailed bodies (a little further out before they give them up again, so none flickers between the two)
+      let kind: HeroKind | null = null;
+      if (hero && size > 0 && away2 < (this.heroWas.has(c.id) ? HERO_REACH + 5 : HERO_REACH) ** 2 && (kind = hero.takes(cl.id))) {
+        this.heroIds.add(c.id);
+        const h = this.heroS, lit = !!c.cop && !c.lightsOff, b = this.beat, away = Math.sqrt(away2);
+        b.red = b.blue = 0;
+        if (lit) { if (this.dress?.beats) this.dress.beats(c.id, this.barsSteady, b); else { b.red = flash || this.barsSteady ? 1 : 0; b.blue = flash && !this.barsSteady ? 0 : 1; } }
+        h.brake = c.acc < -0.9 || hazards ? 1 : 0; h.left = signal && (hazards || c.sig < 0) ? 1 : 0; h.right = signal && (hazards || c.sig > 0) ? 1 : 0;
+        h.cop = lit; h.red = b.red; h.blue = b.blue; h.seed = c.id; h.blur = smoothstep(8, 26, c.v);
+        hero.car(kind, this.m4, c.color, h, c.spin, away);
+        if (lit) {
+          hero.siren(this.p3.x, this.p3.y + this.barYs[c.cls] + 0.2, this.p3.z, away, b.red, b.blue);
+          this.dress?.unit(c, this.m4, this.barYs[c.cls], BAR_Z, this.barsSteady, true);
+        }
+        continue;
+      }
+      const i = drawn[c.cls]++;
+      if (oi < nNear) this.nearCount[c.cls] = drawn[c.cls];
       m.body.setMatrixAt(i, this.m4); m.glass.setMatrixAt(i, this.m4); m.tail.setMatrixAt(i, this.m4); m.head.setMatrixAt(i, this.m4); m.trim?.setMatrixAt(i, this.m4);
       m.body.setColorAt(i, c.color);
-      const brake = c.acc < -0.9 || c.stopT > 0 ? this.brakeLevel : 1;
+      const brake = c.acc < -0.9 || hazards ? this.brakeLevel : 1;
       m.tail.instanceColor!.setXYZ(i, brake, brake, brake);
       this.wq.setFromAxisAngle(X_AXIS, -c.spin);
       S.set(1, cl.wheelR, cl.wheelR);
@@ -888,7 +934,6 @@ export class Traffic {
         this.w4.compose(V.set(0, y, BAR_Z), IDQ, ONE).premultiply(this.m4); this.bars.foot.setMatrixAt(nb, this.w4); this.bars.core.setMatrixAt(nb, this.w4);
         nb++;
       }
-      const hazards = c.stopT > 0;
       for (let k = 0; k < 2; k++) {
         const on = blinkOn && (hazards || (c.sig !== 0 && (k === 0 ? c.sig < 0 : c.sig > 0)));
         const [x, y, z] = cl.blink[k];
@@ -898,11 +943,13 @@ export class Traffic {
     }
     this.bars.red.count = this.bars.blue.count = this.bars.foot.count = this.bars.core.count = nb;
     for (let k = 0; k < this.meshes.length; k++) {
-      const m = this.meshes[k], n = counts[k], cl = this.classes[k];
+      if (poses) poses[k].count = counts[k];
+      const m = this.meshes[k], n = drawn[k], cl = this.classes[k];
       m.body.count = m.glass.count = m.tail.count = m.head.count = n;
       if (m.trim) m.trim.count = n;
       m.wheels.count = n * cl.wheels.length; m.blink.count = n * 2;
     }
+    hero?.end();
     for (const { mesh, attr, range } of this.uploads) {
       if (!mesh.count) continue;
       range.count = mesh.count * attr.itemSize;

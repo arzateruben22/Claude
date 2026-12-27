@@ -27,6 +27,8 @@ export interface MountOptions {
   car?: string; paint?: number;
   houseMiles?: number;
   lotArrival?: import('../game/anaheim/VenueLots').LotArrival;
+  /** how far the drive was drawing (its camera's far plane): the skyline on foot reaches as far (engine/night-city.ts) */
+  far?: number;
   quality?: VenueQuality;
   weather?: Exclude<import('../game/env/Environment').Weather, 'changing'>;
   /** the venue's clock: the device's (live) or a set day (0 Sunday) and hour */
@@ -83,6 +85,7 @@ export class Embed {
   paint: number | undefined;
   houseMiles?: number;
   lotArrival?: MountOptions['lotArrival'];
+  far?: number;
   weather?: MountOptions['weather'];
   keep?: ReadonlySet<unknown>;
   stash?: MountOptions['stash'];
@@ -245,7 +248,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
   e.houseMiles = o.houseMiles;
-  e.lotArrival = o.lotArrival; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
+  e.lotArrival = o.lotArrival; e.far = o.far; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
   e.doors = o.doors; e.doorSound = o.doorSound ?? null; e.doorCard = o.doorCard ?? null;
   let restore: (() => void) | null = null;
   applyGlass(clearGlass());

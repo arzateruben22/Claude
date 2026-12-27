@@ -97,9 +97,10 @@ const dist = (c) => Math.hypot(c.x - g.phys.x, c.z - g.phys.z), HALF = 0.92, wid
 await check('the convoy: how many at each heat, on both looks', () => {
   const rows = [];
   for (const low of [false, true]) for (let heat = 1; heat <= 5; heat++) {
-    startRun(M, g, { seed: 21, heat, v: 60, lane: 2 }); const S = new G.GroundShow(), bot = new Bot(M, g, 'strong', 21), hist = [];
-    for (let i = 0; i < 40 / DT; i++) { g.pur.bust = 0; g.chase.bar.bar = heat + 0.5; if (g.chase.heat !== heat) g.chase.setHeat(heat); if (g.over) g.over = false; bot.steer(g.input.c); step(g); if (i % 4 === 0) { draw(S, { low, dt: 4 * DT }); if (i > 22 / DT) hist.push(S.convoy.count('run')); } }
+    startRun(M, g, { seed: 21, heat, v: 60, lane: 2 }); const S = new G.GroundShow(), bot = new Bot(M, g, 'strong', 21), hist = []; let ahead = 0;      // (seconds facing down the road: a car spun round by the police sees them leave, and they come back once it drives on)
+    for (let i = 0; i < 40 / DT; i++) { g.pur.bust = 0; g.chase.bar.bar = heat + 0.5; if (g.chase.heat !== heat) g.chase.setHeat(heat); if (g.over) g.over = false; bot.steer(g.input.c); step(g); if (i % 4 === 0) { draw(S, { low, dt: 4 * DT }); ahead = Math.cos(g.phys.psi - g.path.heading(g.phys.s)) > 0.5 ? ahead + 4 * DT : 0; if (i > 12 / DT && ahead > 5) hist.push(S.convoy.count('run')); } }
     const most = Math.max(...hist), want = low ? Math.min(G.LOW_MOST, G.CONVOY[heat]) : G.CONVOY[heat], mid = hist.sort((a, b) => a - b)[hist.length >> 1];
+    expect(hist.length > 90, `heat ${heat}${low ? ' Low' : ''}: only ${hist.length} looks down the road`);
     expect(most <= want && mid === want, `heat ${heat}${low ? ' Low' : ''}: ${mid}, at most ${most}, not ${want}`); if (!low || heat === 5) rows.push(`H${heat}${low ? ' Low' : ''} ${mid}`);
     if (heat < 4) expect(!S.convoy.count('back') && !S.convoy.count('park'), 'units behind or parked before Heat 4');
   }

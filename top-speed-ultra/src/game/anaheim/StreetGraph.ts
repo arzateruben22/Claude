@@ -200,6 +200,12 @@ export class StreetGraph {
   readonly returns = new Map<Path,Turnaround>();
   private readonly returned = new Set<Path>();
   readonly returnCells = new Map<number,Turnaround[]>();
+  /** no streets at all: for a district that only shows what it is drawn with (District.sample) */
+  static bare(): StreetGraph {
+    const data: Data = { speedLimits:{}, observedSignals:[], names:[], roads:[], residential:[0,0], buildings:[], walls:[] };
+    return Object.assign(Object.create(StreetGraph.prototype) as StreetGraph, { data, observedSignals:new Set<number>(), base:datum, links:[], cells:new Map(), nodes:new Map(), lots:new Map(), ramps:[],
+      returns:new Map(), returned:new Set(), returnCells:new Map() });
+  }
   constructor(anchor?: Anchor, entry?: number[], net?:Network) {
     this.base = anchor ? anchor.y - EAST * anchor.x - SOUTH * anchor.z : datum;
     if (entry) {

@@ -30,7 +30,8 @@ import { guestPerson, guestOf, seededGuest, staffGuest } from '../guests/guest';
 import { castGuest, type Near } from '../guests/wardrobe';
 import { LOT_NAMES } from '../guests/names';
 import { hash32 } from '../engine/sim/rng';
-import { Items, ItemId } from './items';
+import { Items, ItemId, formOf } from './items';
+import { gripAt, holds } from '../blocky/grip';
 import { Exchange, OPENERS, FOLLOWUPS, WRAPS, LATER, HELLO, pick, fill } from './talk';
 import { rand, P2 } from './geom';
 import type { Seat, SeatKind } from './venue';
@@ -1251,6 +1252,7 @@ export function armPose(p: Person, side: 'L' | 'R', k: number, elbow: number, li
   if (!arm || !fore || k <= 0) return;
   const a = p.rig.armAngle, s = side === 'R' ? 1 : -1;
   _t.setFromAxisAngle(ax.set(0, 0, 1), s * (a - 10 * DEG) * 0.8).multiply(q.setFromAxisAngle(ax.set(1, 0, 0), -lift * DEG)).multiply(q.setFromAxisAngle(ax.set(0, 1, 0), s * 12 * DEG));
+  if (lift > 100 && k > 0.4 && side === 'R') holds(b.handR, 'open');
   arm.quaternion.slerp(_t, clamp(k, 0, 1));
   _t.setFromAxisAngle(ax.set(Math.cos(a), -s * Math.sin(a), 0), -elbow * DEG);
   fore.quaternion.slerp(_t, clamp(k, 0, 1));
@@ -1271,6 +1273,9 @@ export function placeHeld(p: Person, item: THREE.Object3D, heading: number, v: T
   const fx = Math.sin(heading), fz = Math.cos(heading), lx = Math.cos(heading), lz = -Math.sin(heading);
   item.position.set(v.x + fx * 0.025 + lx * 0.035, v.y - (cupish ? 0.07 : 0.035), v.z + fz * 0.025 + lz * 0.035);
   item.rotation.set(0, heading, 0);
+  // (Luna's and Chad's own fingers close round it: blocky/grip.ts)
+  const form = formOf(item.userData.item as ItemId), cup = form === 'cup';
+  if (gripAt(hand, cup ? 'cup' : 'bowl', cup ? 0.039 : 0.035, v)) item.position.set(v.x, v.y - (cup ? 0.07 : 0.035), v.z);
 }
 
 /** the bones the crowd poses on top of the builder's animation (the builder's skeleton: the same objects at every

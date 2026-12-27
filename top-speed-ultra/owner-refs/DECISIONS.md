@@ -2169,6 +2169,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 
 - 2026-12-22 12:22 PM PT: the owner says ChatGPT finished ("ChatGPT said it furnished"): the stadium and R sign with the seven fixes (draft PR #63). To check against the three target pictures and the fix list, then merge.
 
+- **2026-12-22, ~12:53 PM PT: Luna's look approved; keep improving how she is drawn.** Shown the sheet of her new face, hair, dress and shoes
+  (`images/luna-2026-12-22/shown-and-approved-1250pm.png`) and asked "Is this the look you want for Luna?", the owner: "Yes but keep rendering got better
+  graphics". Read as: her design stands and she may go in; her rendering keeps getting better (skin, eyes, lashes, hair, lace, pearl shoes). New pictures go to the owner.
+
 - 2026-12-22 1:03 PM PT: shown The Schefller's outside with four weak points (trees over the sign from the car, too dark at night, plain side wall,
   stadium and R small or hidden from the CA-57) and asked if ChatGPT should do them, the owner said "No you fix them". Brief:
   `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`, on Fable (the owner's rule for this outside), in its own chat.
@@ -2368,6 +2372,90 @@ the parking lot and add neoone effects  too". Read as: Vega & Vinnie's lot first
 Owner, verbatim: "You can take off the ant texts like "guests are playing pool here etc"" (read: any texts). And: "Also the steering sometimes
 gets hard to sway when on pursuit mode super fast". Read as: at very high speed in Pursuit the car should still move across lanes easily when they steer.
 
+## 2026-12-23, 4:52 PM PT: yes to the new hands for Luna and Chad
+Asked "Do you like the new hands for Luna and Chad in the picture above, so we can finish them and put them in the game?"
+(`owner-refs/images/hands-yes-2026-12-23/thumbs-3.jpg`, 1a48db035 on claude/luna-2026-12-22), the owner: "Yes". They had been told two things are still being cleaned up: the
+dip beside the base of the thumb is a little too deep (most on Luna in the Rovente) and the nails are a bit pale. Luna and Chad only.
+
+## 2026-12-23, ~4:57 PM PT: the Home animation, steering that gets stuck, the trailers now
+Owner, verbatim, with an iPhone screenshot of Home on v109 (`owner-refs/images/home-animation-2026-12-23/home-v109.jpg`): "Also make the animation play at the top of
+the Home Screen and also fix the steering when going super fast, auto drive or whatever still seems to make it get stuck." and "Next work on the trailers asap!! Or work on it
+now simoteniausly!! Use eleven labs if necessary too". (Read: the picture at the top of Home should move; the three trailers go on now, beside the rest; ElevenLabs may be used for
+their voices or sound.)
+
+## 2026-12-23, ~5:22 PM PT: ElevenLabs for the trailers
+The owner asked where to find what ElevenLabs needs for the trailers ("Where ?") and was told. Until they say it is ready, the trailers use the sound already in the project.
+~5:30 PM PT: "Ready". ElevenLabs works for the trailers from now on.
+Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if possible". Aim: about 3,000, existing and synthesized sound first, no new music.
+
+**2026-12-23, ~7:07 PM PT (first-time power-up tips).** "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief"
+- The first time a player picks up each power-up: its icon and a few words saying what it does. Once per power-up, ever; short enough to read at speed; out of the way of the road.
+
+**2026-12-23, ~7:08 PM PT (Ultra in Pursuit).** "And ultra graphics on pursuit need to be smoother and more polished and actually feel like it's mega ultra HD"
+- Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`. Its own chat. The stutter half is already being fixed on `claude/ultra-smooth-2026-12-23`.
+
+- **2026-12-23, about 8:47 PM PT**, with an iPhone picture of v111 (Garage and Driver drawn on top of each other, Garage lit in the bar; `images/menu-overlap-2026-12-23/`): "Fix any overlapping bugs like that and yea also
+  let's give everyone fixed hands excerpt chad will have a diamond watch etc". So: (1) no two menu pages may ever show at once, wherever that can happen; (2) the new hands go to EVERY character, which replaces the
+  earlier "just Chad and Luna" for the hands; the jewellery stays special (Chad's diamond watch, Luna's rings).
+
+- **2026-12-23, about 9 PM PT**, after the third trailer: "Okay now give me a prompt to give to ChatGPT to make these way more goated". Read as the three trailers. The prompt is `briefs/chatgpt-trailers-2026-12-23.md`;
+  its work comes back as a pull request "Trailers v2" from `chatgpt/trailers-v2`, reviewed here before anything is used.
+
+- **2026-12-23, about 9:15 PM PT**: "Okay prioritize the hands for everyone and then give me the prompt". So: everyone's new hands come first (the Halo waits behind them); once they are in the game the owner gets the ChatGPT
+  trailer prompt again, brought up to date (`briefs/chatgpt-trailers-2026-12-23.md`).
+
+- **2026-12-23, about 10:40 PM PT**, in the stutter chat (passed on by it), asked whether the map and sky camera should stay hidden in Pursuit on phones: "Whatever you suggest". Kept hidden, so the heat box stays clear;
+  Settings > Corner window says so.
+
+## 2026-12-24 · Stop, then four things for Sunday (Dec 27)
+- **"Stop"** (after v115 went live): this chat starts nothing and puts nothing live until the owner says so. Waiting: everyone's hands (their own chat, still testing), the ChatGPT trailer prompt, the OC Halo.
+- **"Couple things for Sundays tasks"**, with four iPhone pictures (`owner-refs/images/sunday-tasks-2026-12-24/`, Chad in the OC Hypercar). Not started. The owner's words, then what the picture shows:
+  1. "make the arm match the length and animation when getting out the car as it looks weird and extended": getting out, the left forearm and sleeve stretch long and thick from the wheel across the seat.
+  2. "make the car look smooth and keep rendering so it look ultra hd when parked": the parked Hypercar at Diamond Boulevard by day shows hard bands and patches of grey on its paint.
+  3. "fix chads face as it looks blacked out": on foot at Diamond Boulevard by day, seen from the front, his face is solid black between the ears; the sides of the head and the hands are lit. The suit is flat black too.
+  4. "make the back to freeway button etc disappear after a few seconds or make it look more organized. And also make sure to display the map at the top right unless going past 100mph or whatever you think looks better": on S Dupont Dr the button sits over the wheel's emblem, and no map shows at the top right.
+
+- **A fifth for Sunday** (Dec 24, later): "Also for Sundays task. Make the streets around Anaheim spots like diamond boulevard, Vega and vinnies etc. have more open for Abel streets like 3-4 lanes". Read as: wider, more open streets to drive
+  ("for Abel" is probably "drivable"), 3 to 4 lanes. Not started. It changes the earlier "real lane counts" for the streets near the venues. To settle: 3 to 4 lanes each way or in all (suggested: each way on the main roads, in all on
+  the small ones such as S Dupont Dr). The lots, the turnarounds, the traffic and one drive without loading must still work; the neon's triangle budgets are nearly spent.
+
+- **"Whichever you think is better"** (Dec 25, 12:40 AM PT) settles the streets: 3 to 4 lanes each way on the main roads by the venues, 3 to 4 in all on the small ones.
+- **A sixth for Sunday, Pursuit harder** (same message, with a 5 s screen recording): "for level 5 heat, let's make it where a swat team appears on the outer left side barricading as a swat team every mile or so to make the game mode harder and if they
+  bump into it, game over. Also make a super loud voice effect like this when heat level 5 appears like this. And also make each heat level like 20% longer to reach until you get to the next. And increase the miles minimum needed by 25mph". Not started.
+  - **SWAT:** at Heat 5, about every mile, a barricade on the outer left; touching it ends the run. Planned: trucks and barriers, the team standing behind the wall, never in the car's way; seen and called on the radio in time, never with no way past.
+  - **The voice** (a second recording, Dec 25, 12:41 AM PT: "Here's a more clear radio sound"; it corrects the first reading, a battle cry): one short radio warning, about 2 s, shouted by six different announcers in a shooter game
+    (the video's title is "Enemy AC-130 above!"); the sixth, the first recording's, is blown out: far louder, roaring with static. Wanted: that urgent shouted radio call, overloaded, as Heat 5 starts. Ours to make from nothing: our own words
+    (first idea: "Heat five! Heat five! SWAT is moving in!"), our own voice, radio crackle and overload; no sample, no line and no announcer copied. Loud against the mix, with a limit that is safe on headphones, and it follows the volume sliders.
+    Neither recording is kept in the repo.
+  - **20 % longer:** `CHASE.bar` in `src/game/pursuit/table.ts`: `slow` 75 to 90 s, `minHeat` 7.5 to 9 s, everything that fills the bar divided by 1.2.
+  - **The minimum speed:** read as mph, `FLOOR_MPH` in Game.ts from 50/75/100/125/150 to 75/100/125/150/175. Check first that every earnable car can hold 175 in Pursuit; at 150 all could.
+
+- **A seventh for Sunday, the Rovente** (Dec 25, 12:46 AM PT, with a Home screen picture, `7-rovente-back.jpg`): "Also make the rovente have a more exotic back end and have butterfly doors as well too". Not started. Its back now is a plain
+  dark red slab with two slim arrow lamps, from the owner's own earlier sheet (car-body.ts, `tailStyle: 'rovente'`): this replaces that sheet's plain tail. Butterfly doors as standard on it: the motion exists (car-doors.ts, `'butterfly'`); the
+  Butterfly Doors item stays for the other cars. Looks only, its speed doesn't change. A picture of the new back goes to the owner first.
+
+- **An eighth, the steering freezes** (Dec 25, 2:01 AM PT, `8-steering-frozen.jpg`): "Also right here it seems to be frozen when steering the wheel, idk if it's the location. Or if it was after driving around after like 2 minutes". Not started;
+  the first of the list, it stops the game being played. In the picture: Free Drive, E Ball Rd heading east by the right kerb, 0 mph, 1.3 mi driven, the wheel turned right though the slider's knob is almost in the middle.
+  **Likely, read in the code and not yet reproduced:** `src/ui/Touch.tsx` ignores every new touch on the slider while it thinks a thumb is still on it (`if (start.current) return`). When the phone takes a touch away without telling the page
+  (a banner, a swipe from the edge), that never clears: the last steering stays and the slider is dead until a pause. `watchHeld` (turn.ts) mends exactly this, but only after the phone is turned. `input.clear()` on blur doesn't clear it either.
+  The same guard is on GAS. Also try the place itself: E Ball Rd at the kerb, 0 mph; and two minutes and more of driving.
+
+- **ChatGPT helps with the list** (Dec 25, ~5:45 PM PT). The owner asked whether ChatGPT ("astra 6.3 ultra effort") can do the rest at the same quality; suggested: the streets, then the Rovente, then Pursuit's build go to ChatGPT one at a time, each
+  checked here before it goes live; the frozen steering, Chad's face, the arm, the parked car, the button and map, and the Heat 5 shout stay here. "Yes" to writing the streets prompt: `briefs/chatgpt-wide-streets-2026-12-25.md` (branch `chatgpt/wide-streets`).
+
+- **"It finished, what else can ChatGPT work on"** (Dec 26, ~11 AM PT). The streets came as draft PR #64 (`chatgpt/wide-streets`, a4ca55666): 68 street pieces widened; merges cleanly; its report says 59 of 63 tests pass with and without it, the same four failing. Being checked
+  here on a test copy (release worktree); not merged, not live. Next prompt: `briefs/chatgpt-rovente-2026-12-26.md` (branch `chatgpt/rovente-back`). Found while writing it: the Rovente's driver's door is already a butterfly door, seen only at Get out; the prompt asks for
+  the passenger's too, and a way to open both in the garage. After it: Pursuit's SWAT, pacing and minimum speeds.
+
+- **The Rovente's back, the target** (Dec 26, `images/rovente-2026-12-26/target-back.jpg`): "Also that's how I'm trying to make the back look more like". It replaces the first idea (a full-width light bar and a rising wing): three red arrows a side deep in
+  dark slots, two six-sided exhausts in honeycomb, a carbon diffuser with three claw fins and a gold line, no wing. The ChatGPT prompt is updated to it.
+
+- **The three trailers go to ChatGPT** (Dec 26): "Also let's have ChatGPT revise and edit the 3 trailers we have. The concept or vibe is super cinematic multi million dollar marketing budget etc." The prompt is `briefs/chatgpt-trailers-2026-12-26.md` (branch
+  `chatgpt/trailers-v2`), replacing the one of Dec 23. Suggested: paste it after the Rovente is done; it can start now and shoot the Rovente's back last.
+
+- **Dec 27, ~12:40 PM PT.** The Rovente came as PR #65 (`chatgpt/rovente-back`): looked at against the target picture, very close; being tested here with the streets and the steering fix; not merged, not live. "Can I post the trailer prompt now ?": yes; the
+  prompt now has ChatGPT film with both of its finished builds and show the Rovente's new back.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
@@ -2378,3 +2466,6 @@ gets hard to sway when on pursuit mode super fast". Read as: at very high speed 
 
 - “Make this ultra hd and the background people Roblox people too”
 - The screenshot shows the driver at the entrance, with the progress bar at 60% during “Lighting the patio…”. Keep all guests, staff and televised players in our original block-avatar style.
+
+## Pursuit on Ultra, the look (2026-12-23, about 9:10 PM PT)
+- On the rain at night clip (`control/gfx/pursuit-ultra-hd-2026-12-23/pursuit-rain-night.mp4`): "Bro the video looks fucken goated!!" The look is right: keep it as it is.

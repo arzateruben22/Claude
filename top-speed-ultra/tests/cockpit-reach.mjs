@@ -57,9 +57,12 @@ function coverage(arm, angle) {
   return { hub, dial, top, turn, pivot: pixels[900 * width + 390] };
 }
 let n=0, worst=0, gripError=0;
-for (const id of Object.keys(LOOKS)) {
+for (const id of [...Object.keys(LOOKS),'luna']) {
   const look=armLookOf(id,lookFor('closer','m',1));
   for (const quality of ['phone','high']) {
+    // (Luna's and Chad's sculpted hands, 2026-12-23: what they must beat is what these checks have always measured, the block arms
+    // without the reach; their own without it already pass outside the dial and leave nothing to beat)
+    const plain=look.real ? buildBlockyArms({look:{...look,real:undefined,slim:false,lace:false,shaped:id==="chad"},quality}) : null;
     const reference=buildBlockyArms({look,quality}), revised=buildBlockyArms({look,quality,roundTach:true});
     assert.equal(reference.stats.tris,revised.stats.tris);
     assert.equal(reference.stats.calls,revised.stats.calls);
@@ -76,7 +79,8 @@ for (const id of Object.keys(LOOKS)) {
         assert(offset<0.023 && (offset===0 || (Math.abs(a)>0.55 && Math.abs(a)<1.55)), 'wrist rolls only near twelve');
       }
       if (Math.abs(i)!==21) continue;
-      const before=coverage(reference,a), after=coverage(revised,a);
+      plain?.setWheelAngle(a,0);
+      const before=coverage(plain??reference,a), after=coverage(revised,a);
       console.log(JSON.stringify({id,quality,a,before,after}));
       assert(before.dial>0 && after.dial<before.dial, 'dial coverage');
       assert(after.hub<before.hub && after.hub===0, 'needle hub');
@@ -87,6 +91,7 @@ for (const id of Object.keys(LOOKS)) {
       n++;
     }
     reference.dispose();
+    plain?.dispose();
     revised.dispose();
   }
 }

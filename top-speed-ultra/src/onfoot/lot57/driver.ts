@@ -15,7 +15,7 @@ import { playable, castPerson, castById, CastId } from '../cast';
 // (settings.ts DEFAULT_CHARACTER; an old save still holding '' would otherwise have walked as Chad).
 // Jordy since the owner, 2026-12-21 (settings.ts DEFAULT_CHARACTER)
 export const DEFAULT_ON_FOOT: CastId = 'mateo-reyes';
-import { packUnlocked } from '../../game/castPack';
+import { packUnlocked, caseUnlocked } from '../../game/castPack';
 
 export interface DriverChoice { id: DriverId; pres: Presentation; skin: number; car: string; name: string; character: CastId | null }
 
@@ -30,7 +30,7 @@ export function readDriver(q: URLSearchParams): DriverChoice {
   const carQ = q.get('car');
   // (a pack character only while the pack is unlocked: the store's entitlement, or in a test-mode build the saved TEST
   // unlock, or on these pages ?pack=test, which a live build ignores as well; else the look without a character)
-  const ch = playable(q.get('char') ?? s.character ?? '', packUnlocked({ packTest: s.packTest === true || q.get('pack') === 'test' })) ?? castById(DEFAULT_ON_FOOT);
+  const ch = playable(q.get('char') ?? s.character ?? '', packUnlocked({ packTest: s.packTest === true || q.get('pack') === 'test' }), caseUnlocked) ?? castById(DEFAULT_ON_FOOT);
   return { id: def.id, pres: ch ? ch.presentation : pres === 'f' ? 'f' : 'm', skin, car: carQ ?? car, name: ch ? ch.name : def.name, character: ch ? ch.id : null };
 }
 

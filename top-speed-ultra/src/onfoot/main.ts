@@ -1,3 +1,5 @@
+import { NightCity } from './engine/night-city';
+import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
 import { walkingPhone, walkingLean } from '../game/render/budget';
 // Lot 57 on foot: Phase 1 of PROJECT_OC_ON_FOOT.md, a standalone page (not yet the game). Our own fictional taproom
 // and yard at the real spot on East Orangewood Avenue in Anaheim, built in code; the rest of the block and the
@@ -30,7 +32,7 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
-import { makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { RIM, makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
@@ -58,7 +60,7 @@ import { ORIGIN, EDGE, PLAN, inVenue, offerStudio, shedLight, toLocal, toGame } 
 import { Items, ItemId, MENUS, formOf } from './lot57/items';
 import { Crowd, StaffPost, CrowdCtx, Npc } from './lot57/npcs';
 import { Doings, ActLabel } from './lot57/doings';
-import { useWorkers } from './lot57/crowdview';
+import { useWorkers, withFill } from './lot57/crowdview';
 import { serveBuilds } from './lot57/crowd-worker';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
 import { glassLight } from '../ui/chatGlass';
@@ -185,6 +187,11 @@ async function main(page: Embed, o: MountOptions) {
   await stage();
   const lot = buildLot(kit, mats);
   const arrival = embed?.lotArrival;
+  // the lot's neon and the city behind it, the drive's own (game/lotNeon.ts, engine/night-city.ts): in the scene before
+  // the venue is warmed, so the step out compiles nothing
+  const lotNeon = buildLotNeon('lot57', quality === 'low', !!arrival), nightCity = new NightCity(toLocal(0, 0) as [number, number], reduced, embed?.far);
+  { const at = lotPlan('lot57').at, [x, z] = toLocal(at[0], at[2]); lotNeon.position.set(x, 0.035, z); }
+  scene.add(lotNeon, nightCity.group);
   const pose = arrival && driverDoor(arrival, [ORIGIN.x, ORIGIN.z]);
   if (pose) {
     lot.mine = {...lot.mine, ...pose.stall};
@@ -391,18 +398,22 @@ async function main(page: Embed, o: MountOptions) {
   let person: Person | null = null;
   let g1: THREE.Object3D | null = null, lod0Ready = false, lod0Pending = false, avatarLod = 1, avatarKey = -1;
   const wantsLod0 = (qq: Quality) => qq !== 'low';
+  // Your own body takes the place's light as the crowd's does (withFill): the lamps and the lot's neon are baked into the venue's
+  // materials, so without it you stood beside your car at night as a black shape (seen 2026-12-23; Vega & Vinnie's always had it)
+  const avFill = { value: new THREE.Color(0, 0, 0) }, avRim = { value: new THREE.Color(0, 0, 0) };
+  const fillAvatar = () => { for (const n of ['lod0', 'lod1', 'lod2']) { const m = (person?.group.getObjectByName(n) as THREE.Mesh | undefined)?.material as THREE.Material | undefined; if (m && !m.userData.filled) { m.userData.filled = true; withFill(m, avFill, avRim); } } };
   const buildAvatar = (qq: Quality) => {
     if (person) { scene.remove(person.group); person.dispose(); }
     const o = { ...personOpts, quality: PRESET[qq].people, lod: 1 as const };
     person = buildPerson(o);
     g1 = person.group.getObjectByName('lod1')?.parent ?? null;
     scene.add(person.group);
-    lod0Ready = false; avatarLod = 1; avatarKey = -1;
+    lod0Ready = false; avatarLod = 1; avatarKey = -1; fillAvatar();
     return person;
   };
   const buildLod0 = () => {
     const p = person; if (!p || lod0Ready) return;
-    p.setLod(0); p.setLod(1);
+    p.setLod(0); p.setLod(1); fillAvatar();
     lod0Ready = true; avatarKey = -1;
   };
   building.push(buildAvatar(quality));
@@ -577,6 +588,7 @@ async function main(page: Embed, o: MountOptions) {
     env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open);
+    nightCity.light(env);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
     house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;
     tuneBloom();
@@ -615,7 +627,7 @@ async function main(page: Embed, o: MountOptions) {
     ...venue.insideLights.map((s) => ({ ...s, c: 0xffc58a, k: 0.8, inside: true }))];
   const applyQuality = (qq: Quality, rebuildPeople: boolean) => {
     const P = PRESET[qq];
-    quality = qq;
+    quality = qq; setLotNeonLook(lotNeon, qq === 'low');
     const mobileUltra = walkingPhone() && qq === 'ultra';
     const { shadowLimit } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, 2, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
@@ -838,7 +850,7 @@ async function main(page: Embed, o: MountOptions) {
   { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
   hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
   const ray = new THREE.Raycaster();
@@ -1151,10 +1163,20 @@ async function main(page: Embed, o: MountOptions) {
     doings.placeFirst(player.view === 'first' && !fixedCam, reduced, dt);
     // (Chad's "Fan Club": his move, the phones, flashes, bubbles and the button, after the animation and the camera)
     fans?.post(dt);
-    { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k); }
+    { const k = lampLevel(player.x, player.z); items.lamp.value.setRGB(1.0 * k, 0.72 * k, 0.45 * k);
+      // out of doors the light is the street's; by the lot's neon it is brighter, near white on you, with its cyan round your edge,
+      // so dark clothes stand off the dark lot too. Neither goes indoors or up to The Schefller's floors
+      const P = PLAN.lot, away = Math.max(P.x0 - player.x, player.x - P.x1, P.z0 - player.z, player.z - P.z1, 0);
+      const outside = player.indoors || schefller?.inside || inVenue(player.x, player.z) ? 0 : night, neon = outside * LOT_NEON.level.value * Math.max(0, 1 - away / 8), lot = 0.1 * outside + 0.16 * neon;
+      avFill.value.setRGB(Math.max(k, lot), Math.max(0.72 * k, lot * 0.94), Math.max(0.45 * k, lot));
+      avRim.value.copy(RIM.value).multiplyScalar(1 - neon); avRim.value.r += 0.16 * neon; avRim.value.g += 0.42 * neon; avRim.value.b += 0.62 * neon;
+      if (schefller?.inside) { avFill.value.setRGB(0, 0, 0); avRim.value.setRGB(0, 0, 0); }                 // (its rooms are lit for real)
+    }
     // the sky, the sun's shadow box round you, the flare
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
+    // (every frame: the drive writes the same uniforms until the step out)
+    LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
     patioSound.update(camera.position.x, camera.position.z, open, share, night, hud.paused);
     // real lights near you (High and Ultra), only once the strings are lit
@@ -1244,6 +1266,9 @@ async function main(page: Embed, o: MountOptions) {
     /** (cast) the avatar's character (null: the archetype look) and its skin tone; and which of the eight characters anyone here is (null, everyone: they're their own people) */
     // (cast r2) each person's `face`: a point a metre in front of them (the face-on crowd frames)
     cast() { const pool = crowd.castPool(); return { avatar: castOf(personOpts), choice: choice.character, skin: personOpts.look.skin, hair: personOpts.look.hair, height: personOpts.body.height, pool, notCast: pool.filter((x) => !x).length, people: pool.length, where: crowd.npcs.filter((n) => n.rep !== 'off').map((n) => ({ ...G(n.x, n.z), cast: castOf(n.opts), rep: n.rep, lod: n.lod, pose: n.pose, face: G(n.x + Math.sin(n.p.group.rotation.y), n.z + Math.cos(n.p.group.rotation.y)) })), you: person ? { lod: avatarLod } : null }; },
+    /** (luna) whether the figure you are was really drawn, and which of its pictures are on the graphics card; `watch` starts the count (tests/luna-memory.mjs) */
+    drawn(watch = false) { let mesh: THREE.Mesh | null = null; person?.group.traverseVisible((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh ??= o as THREE.Mesh; }); const m = mesh as THREE.Mesh | null; if (!m) return null; if (watch && m.userData.draws === undefined) { m.userData.draws = 0; const was = m.onAfterRender; m.onAfterRender = function (...a) { m.userData.draws++; was.apply(this, a); }; }
+      const map = (m.material as THREE.MeshStandardMaterial).map, up = map && (renderer.properties.get(map) as { __webglTexture?: unknown }).__webglTexture; return { draws: m.userData.draws ?? 0, lod: avatarLod, tris: (m.geometry.index?.count ?? 0) / 3, maps: up ? [map.name || 'unnamed'] : [] }; },
     /** (2026-12-21) a drawn guest's face through its moods, as the shader takes it: brow, eyes, mouth, under (the checks) */
     guestMoods() {
       const p = (crowd.npcs.find((n) => n.p && n.role === 'regular'))?.p; if (!p) return null;

@@ -176,11 +176,11 @@ function blobTexture() {
  */
 // (P1d) and a rim: light wrapping round the body's edge as seen from the camera (the sky's by day, the string lights'
 // after dark: mats.ts RIM), so people stand out of the lit yard rather than sit flat in it
-export function withFill(mat: THREE.Material, fill: { value: THREE.Color }) {
+export function withFill(mat: THREE.Material, fill: { value: THREE.Color }, rim: { value: THREE.Color } = RIM) {
   const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
-    sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = RIM_GAIN;
+    sh.uniforms.uFill = fill; sh.uniforms.uRim = rim; sh.uniforms.uRimGain = RIM_GAIN;
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uFill;\nuniform vec3 uRim;\nuniform vec2 uRimGain;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uRimGain.y;\n{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain.x * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');

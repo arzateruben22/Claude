@@ -1,37 +1,36 @@
 """The menu's street pictures, small: python3 tools/menu-street.py <out dir of menu-street.mjs> src/ui/menu/art
-Writes street.webp, <id>.webp (the car, transparent), <id>-paint.webp (where its paint is; none for a fitted body) and
-rides.ts. Needs Pillow and numpy."""
+Writes <id>.webp (the car, transparent), <id>-paint.webp (where its paint is; none for a fitted body) and
+rides.ts.
+       python3 tools/menu-street.py loop <out dir of its loop> src/ui/menu/art --still=<one frame, larger> [--q=22]
+Writes street-loop.webp (the street driving by, 4 s) and street.webp (the still under it: its first frame). Needs Pillow and numpy."""
 import glob, os, sys
 import numpy as np
 from PIL import Image, ImageFilter, ImageEnhance
-src, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True)
+src, out = sys.argv[1:3]
+if src != 'loop': os.makedirs(out, exist_ok=True)
 W = 560
-# the street is the owner's picked picture (look B's Home, 2026-12-21) with its car painted out: the road under the car is
-# filled in smoothly from the road around it, with the picture's own grain
-PICK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../control/ui/menu-look-2026-12-21/assets/hero-home-lincoln-rain-wide.jpg')
-BOX = (390, 4, 1580, 1072)                          # the pick's own framing, from its wide frame
-CAR = [(0.335, 0.560), (0.375, 0.515), (0.440, 0.498), (0.535, 0.498), (0.600, 0.515), (0.640, 0.560), (0.655, 0.800), (0.320, 0.800)]
-def street():
-    from PIL import ImageDraw
-    im = Image.open(PICK).convert('RGB').crop(BOX).resize((1080, 970), Image.LANCZOS); w, h = im.size
-    k = 4; sm = im.resize((w // k, h // k), Image.BOX); a = np.asarray(sm).astype(np.float32)
-    m = Image.new('L', sm.size, 0); ImageDraw.Draw(m).polygon([(x * sm.width, y * sm.height) for x, y in CAR], fill=255)
-    hole = np.asarray(m) > 0; f = a.copy(); f[hole] = a[~hole].reshape(-1, 3).mean(0)
-    ys, xs = np.where(hole); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    for y in range(y0, y1):                         # a first guess: straight across from edge to edge
-        r = np.where(hole[y])[0]; l, q = r.min(), r.max(); u = np.linspace(0, 1, q - l + 3)[1:-1, None]
-        f[y, l:q + 1] = a[y, l - 3:l].mean(0) * (1 - u) + a[y, q + 1:q + 4].mean(0) * u
-    for _ in range(4000):                           # then let it settle (Laplace)
-        n = (f[y0-1:y1-1, x0:x1] + f[y0+1:y1+1, x0:x1] + f[y0:y1, x0-1:x1-1] + f[y0:y1, x0+1:x1+1]) / 4
-        c = f[y0:y1, x0:x1]; c[hole[y0:y1, x0:x1]] = n[hole[y0:y1, x0:x1]]
-    fill = np.asarray(Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32)
-    fill += np.random.default_rng(7).normal(0, 1.6, (h, w, 1))
-    soft = np.asarray(m.resize((w, h), Image.BICUBIC).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(5))).astype(np.float32)[..., None] / 255
-    o = np.asarray(im).astype(np.float32) * (1 - soft) + fill * soft
-    im = Image.fromarray(np.clip(o, 0, 255).astype(np.uint8))
-    im = ImageEnhance.Color(ImageEnhance.Brightness(im).enhance(1.16)).enhance(1.1)
-    im.save(os.path.join(out, 'street.webp'), quality=82, method=6)
-street()
+# The street: the frames of `menu-street.mjs loop`, driven down in the game. Four pictures make one frame (the blur a camera
+# would have), 15 a second. The end melts into the start, and the lane lines meet there because the way driven is a whole
+# number of their dashes (5 x 14.63 m). The melt is short, so the signs either side of the join are both there for only a
+# moment; the file opens at frame OPEN, on the place the still (street.webp) shows.
+SUB, OUT, MIX, OPEN, LOOP = 4, 60, 4, 9, (540, 485)
+def loop(still, q):
+    cap = []; foot = np.clip((np.linspace(0, 1, LOOP[1])[:, None, None] - 0.62) / 0.14, 0, 1)      # (the road at the foot lies under the page's fade: softer there, and a tenth lighter a file)
+    for k in range(OUT + MIX):
+        f = [np.asarray(Image.open(os.path.join(src, f'f{k * SUB + j:03d}.jpg')).convert('RGB')).astype(np.float32) for j in range(SUB)]
+        cap.append(np.asarray(Image.fromarray((sum(f) / SUB + 0.5).astype(np.uint8)).resize(LOOP, Image.LANCZOS)).astype(np.float32))
+        soft = np.asarray(Image.fromarray(cap[-1].astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.2))).astype(np.float32)
+        cap[-1] = cap[-1] * (1 - foot) + soft * foot
+    seq = []
+    for k in range(OUT):
+        k = (k + OPEN) % OUT; f = cap[k]
+        if k < MIX: u = (k + 0.5) / MIX; u = u * u * (3 - 2 * u); f = cap[k] * u + cap[OUT + k] * (1 - u)
+        seq.append(Image.fromarray((f + 0.5).astype(np.uint8)))
+    seq[0].save(os.path.join(out, 'street-loop.webp'), save_all=True, append_images=seq[1:], duration=[67, 67, 66] * (OUT // 3), loop=0, quality=q, method=6, allow_mixed=False, minimize_size=False, kmin=0, kmax=1)
+    if still: Image.open(still).convert('RGB').resize((1080, 970), Image.LANCZOS).save(os.path.join(out, 'street.webp'), quality=72, method=6)
+    print({f: os.path.getsize(os.path.join(out, f)) // 1024 for f in ('street-loop.webp', 'street.webp')}, 'KB')
+if src == 'loop':
+    src, out = sys.argv[2:4]; loop(next((a[8:] for a in sys.argv if a.startswith('--still=')), ''), int(next((a[4:] for a in sys.argv if a.startswith('--q=')), 22))); sys.exit()
 SKIP = {'oc-hyper-standard'}                        # (the hypercar's own picture does for both editions)
 UNIT = 0                                            # one scale for every car: the Rossini GT is W wide
 def bounds(f):

@@ -13,7 +13,7 @@ const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'au
     Date.now=()=>Date.parse('2026-12-16T18:30:00Z');
     registerUltra('wardrobe');registerUltra('garage');startWallet();
     Object.assign(window,{wallet,adFree,recordAge});
-    createRoot(document.getElementById('app')).render(<Rewards game={{carId:'rossini-gt',previewFinish(){},closeReveal(){},profile:{p:{vehicles:[]}}}}/>);
+    createRoot(document.getElementById('app')).render(<Rewards game={{carId:'rossini-gt',bodyOn:()=>'',previewFinish(){},closeReveal(){},profile:{p:{vehicles:[]}}}}/>);
   `}});
 const browser=await venueBrowser();
 try{
@@ -41,7 +41,7 @@ try{
       assert.equal(await pg.locator('.ur-scroll').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
       for(const width of [1440,375]){
         await pg.setViewportSize({width,height:812});
-        assert.match(await pg.locator('[data-tempesta-chance]').textContent(),/^2\.25% on the next case$/);
+        assert.match(await pg.locator('[data-tempesta-chance]').textContent(),/^1\.8% on the next case$/);
         assert.match(await pg.locator('[data-tempesta-never]').textContent(),/^GuaranteeNone/i);
         assert.match(await pg.locator('[data-no-guarantee]').textContent(),/Every case rolls the same 60 \/ 30 \/ 9 \/ 1 %, and no number of cases is sure to bring any item/);
         assert.equal(await pg.locator('[data-tempesta-counter],.ur-pips,[data-guarantee],[data-old-cases]').count(),0);

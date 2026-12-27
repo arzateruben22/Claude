@@ -54,7 +54,7 @@ const LEG_BONES = [B.thighL, B.shinL, B.footL, B.thighR, B.shinR, B.footR];
 const newPose = (): Pose => ({ q: BONES.map(() => new THREE.Quaternion()), root: new THREE.Vector3() });
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
-const _h = new THREE.Vector3(), _a = new THREE.Vector3(), _k = new THREE.Vector3(), _p = new THREE.Vector3(), _v = new THREE.Vector3();
+const _h = new THREE.Vector3(), _a = new THREE.Vector3(), _k = new THREE.Vector3(), _p = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _qh = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _inv = new THREE.Quaternion();
 const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -105,6 +105,9 @@ export class Animator {
   private ox = 0; private oy = 0; private oz = 0; private oyaw = 0;
   private booth?: Booth;
   private highSeat = false;
+  /** (2026-12-23) the thigh faces the way its knee bends, whatever its angle. On a stool's foot plate the thigh points almost where the foot does, and past that
+   *  the frame below turned it half round: nothing to see on a block leg, a knot in the cloth at a soft knee (Chad's trousers). For the two with soft knees */
+  hinge = false;
   private stepOver = false;
   private benchRise = 0;
   private mountSide = 1;
@@ -626,7 +629,7 @@ export class Animator {
       const cosA = clamp((this.L1 * this.L1 + dd * dd - this.L2 * this.L2) / (2 * this.L1 * dd), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
       // thigh direction, then the shin from the knee to the ankle
       _v.copy(_a).multiplyScalar(cosA).addScaledVector(_k, sinA);
-      this.frame(_v, _p, _qt);
+      if (this.hinge) this.frame(_v, _w.copy(_k).multiplyScalar(cosA).addScaledVector(_a, -sinA), _qt); else this.frame(_v, _p, _qt);
       const kx = _h.x + _v.x * this.L1, kyy = _h.y + _v.y * this.L1, kz = _h.z + _v.z * this.L1;
       _v.set(_h.x + _a.x * dd - kx, _h.y + _a.y * dd - kyy, _h.z + _a.z * dd - kz).normalize();
       this.frame(_v, _p, _qs);

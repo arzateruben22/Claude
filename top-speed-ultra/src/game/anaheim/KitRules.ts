@@ -44,6 +44,8 @@ export function pavedGap(g:StreetGraph, x:number, z:number) {
   askX[slot] = x; askZ[slot] = z; told[slot] = best;
   return best;
 }
+/** the streets are gone (District.dispose): this kept the last graph, some 5 MB of it, for as long as the page */
+export function forgetStreets() { askedOf = null; nearest = null; }
 /** whether a point is within `limit` (m) of a paved width: `pavedGap(...) < limit`, without measuring the streets surely farther */
 export function onPaved(g:StreetGraph, x:number, z:number, limit:number) {
   for (const r of g.near(x, z)) if (!r.farther(x, z, limit) && r.gap(x, z, true) < limit) return true;

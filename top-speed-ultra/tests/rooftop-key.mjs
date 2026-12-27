@@ -101,14 +101,14 @@ test('no number of cases is sure to bring the key: 12,000 players get it at the 
   assert.deepEqual(Object.keys(R.keyQuote(s)).sort(), ['bp', 'owned'], 'no "most it can take" left to show');
 });
 
-test('cases issued before 2026-12-23 still bring the Tempesta by case 4 with the key in the pool, and its chance is the same with or without the key (2.25%)', () => {
+test('cases issued before 2026-12-23 still bring the Tempesta by case 4 with the key in the pool, and its chance is the same with or without the key (1.8% with Luna, 2.25% without her)', () => {
   for (let p = 0; p < 4000; p++) {
     const random = rng(7000 + p); let s = start({ cases: queued(R.OLD_RULE.tempesta) }), at = 0;
     for (let n = 1; n <= R.OLD_RULE.tempesta; n++) { s = act(s, { type: 'open' }, { ...US, random }); if (s.reveal.item === T) at = n; s = act(s, { type: 'dismiss' }); }
     assert.ok(at >= 1 && at <= R.OLD_RULE.tempesta);
   }
-  assert.equal(R.quote(R.fresh(US.now)).tempesta.bp, 225);
-  assert.equal(OFF.quote(OFF.fresh(US.now)).tempesta.bp, 225);
+  assert.equal(R.quote(R.fresh(US.now)).tempesta.bp, R.LUNA.on ? 180 : 225);
+  assert.equal(OFF.quote(OFF.fresh(US.now)).tempesta.bp, OFF.LUNA.on ? 180 : 225);
 });
 
 test('a case issued before the key joined keeps the odds it was issued with', () => {

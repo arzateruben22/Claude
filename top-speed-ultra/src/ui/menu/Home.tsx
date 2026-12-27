@@ -1,8 +1,10 @@
-// The Race page's picture (owner's look B, 2026-12-21): the player's own car, from behind, in its own paint, on a wet neon
-// street. It is a still, not a live scene: one picture of Lincoln Avenue taken in the game (tools/menu-street.mjs), one
-// cut-out of each car in white paint with a mask of where the paint is, and the paint's colour multiplied over it by CSS.
-// So a repaint shows at once and nothing is drawn on the graphics chip. The rain and the signs' glow are CSS (transform
-// and opacity only), and stand still with reduced motion.
+// The Race page's picture (owner's look B, 2026-12-21; it plays since 2026-12-23): the player's own car, from behind, in its
+// own paint, driving down a wet neon street. Nothing is drawn on the graphics chip: the street is four seconds of Lincoln
+// Avenue taken in the game (tools/menu-street.mjs loop), an animated picture and not a film, so no autoplay rule or Low Power
+// Mode stops it; under it is a still of its first frame, which is what shows until it is decoded, and all there is with
+// reduced motion. The car is a cut-out in white paint with a mask of where the paint is, and the paint's colour multiplied
+// over it by CSS, so a repaint shows at once. Its ride, the rain and the glows are CSS (transform and opacity only).
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Game } from '../../game/Game';
 import { figures, paintForEdition, type CarDef } from '../../game/cars';
@@ -10,24 +12,53 @@ import { equippedPaint } from '../../store/locker';
 import type { Settings } from '../../game/settings';
 import { FOUNDERS } from '../../game/progress';
 import street from './art/street.webp';
+import streetLoop from './art/street-loop.webp';
 import { RIDES, RIDE_AS } from './art/rides';
 
 const RAIN = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><g stroke="#cfe6ff" stroke-width="1" stroke-linecap="round">${
   [[14, 20, 26], [38, 130, 18], [61, 60, 30], [83, 196, 22], [104, 12, 20], [121, 104, 28], [146, 168, 20], [163, 44, 24], [186, 118, 30], [29, 208, 16], [94, 148, 16], [176, 220, 14]]
     .map(([x, y, l], i) => `<path opacity="${(0.35 + (i % 4) * 0.12).toFixed(2)}" d="M${x} ${y}l-${(l * 0.1).toFixed(1)} ${l}"/>`).join('')}</g></svg>`)}")`;
 
-export function StreetHero({ game, car, paints }: { game: Game | null; car: CarDef; paints: Settings['paints'] }) {
+/** true while the picture can be seen: Home is up with nothing over it (`on`), it isn't scrolled away, the page isn't hidden, and motion is welcome */
+function useSeen(box: { current: HTMLElement | null }, on: boolean) {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = box.current; if (!el || !on) { setSeen(false); return; }
+    const calm = matchMedia('(prefers-reduced-motion: reduce)'); let near = false;
+    const say = () => setSeen(near && !document.hidden && !calm.matches);
+    const io = new IntersectionObserver((e) => { near = e[e.length - 1].isIntersecting; say(); });
+    io.observe(el); document.addEventListener('visibilitychange', say); calm.addEventListener?.('change', say);
+    return () => { io.disconnect(); document.removeEventListener('visibilitychange', say); calm.removeEventListener?.('change', say); };
+  }, [box, on]);
+  return seen;
+}
+
+/** the street driving by: laid over the still once its first frames are decoded, and gone (nothing kept or decoded) when it can't be seen */
+function StreetLoop() {
+  const img = useRef<HTMLImageElement>(null), [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true; const el = img.current!;
+    el.decode().then(() => { if (live) setReady(true); }, () => {});    // (a browser that can't: the still stays)
+    return () => { live = false; };
+  }, []);
+  return <img ref={img} className="nx-plate nx-loop" data-ready={ready || undefined} src={streetLoop} alt="" width={1080} height={970} decoding="async" />;
+}
+
+export function StreetHero({ game, car, paints, on = true }: { game: Game | null; car: CarDef; paints: Settings['paints']; on?: boolean }) {
+  const box = useRef<HTMLDivElement>(null), seen = useSeen(box, on);
   const body = game?.bodyOn(car.id) || car.id, ride = RIDES[RIDE_AS[body] ?? body] ?? RIDES['rossini-gt'];   // (a fitted body, the OC Vespera, is its own picture)
   const worn = equippedPaint(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
   return (
-    <div className="nx-street" aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
+    <div className="nx-street" ref={box} data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
       <div className="nx-scene">
       <img className="nx-plate" src={street} alt="" width={1080} height={970} decoding="async" />
+      {seen && <StreetLoop />}
       <i className="nx-glow a" /><i className="nx-glow b" />
       <div className="nx-ride" style={{ '--ar': ride.w / ride.h, '--w': ride.w / RIDES['rossini-gt'].w, '--paint': '#' + hex.toString(16).padStart(6, '0'), '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
         <i className="nx-shade" />
         <img className="nx-mirror" src={ride.pic} alt="" />
         <span className="nx-body"><img src={ride.pic} alt="" width={ride.w} height={ride.h} />{ride.paint && <i className="nx-paint" />}</span>
+        <i className="nx-tail" />
       </div>
       </div>
       <i className="nx-rain far" /><i className="nx-rain" />

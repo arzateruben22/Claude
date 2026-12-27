@@ -45,6 +45,30 @@ export function watchHeld(held: () => Held[]): () => void {
   return stop;
 }
 
+/** One control's thumb: `id` holds it now; `next` is a second press on the same control that was turned away (`want`). */
+export type Owned = { el: HTMLElement | null; id: number | undefined; drop: () => void; take?: (id: number, x: number) => void };
+/** The steering that froze (owner, 2026-12-25). A phone can take a finger away without telling the page (a banner, a
+ *  swipe from the edge, a call): the control then thought its thumb was still there and turned every new one away, with
+ *  the last steering or the gas left on. The browser's own list of fingers settles it: at every touch, a held control
+ *  with no finger on it but the one just landing is let go, and that new finger takes it over at once. */
+export function watchOwners(owned: () => Owned[]): { refused: (el: HTMLElement, id: number, x: number) => void; stop: () => void } {
+  let next: { el: HTMLElement; id: number; x: number } | null = null;
+  const touches = (e: TouchEvent) => {
+    const fresh = e.type === 'touchstart' ? new Set([...e.changedTouches].map((t) => t.identifier)) : null, want = next;
+    next = null;
+    for (const h of owned()) {
+      if (h.id === undefined || !h.el) continue;
+      const on = [...e.touches].filter((t) => t.target instanceof Node && h.el!.contains(t.target));
+      if (!on.length) { h.drop(); continue; }
+      // (a first press is fresh too: only one that was turned away can take the control over)
+      if (want?.el === h.el && fresh && on.every((t) => fresh.has(t.identifier))) { h.drop(); h.take?.(want.id, want.x); }
+    }
+  };
+  const on = ['touchstart', 'touchend', 'touchcancel'] as const;
+  for (const k of on) addEventListener(k, touches, { capture: true, passive: true });
+  return { refused: (el, id, x) => { next = { el, id, x }; }, stop: () => { for (const k of on) removeEventListener(k, touches, { capture: true }); } };
+}
+
 // ------------------------------------------------------------------------------------------------- holding the screen
 // 'held': the browser or the app took the lock. 'later': it can, once the game is in full screen, which needs a tap (the
 // next drive's). 'no': it can't.

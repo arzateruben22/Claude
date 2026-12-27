@@ -53,16 +53,17 @@ try {
       state.owned = []; player.configure(cfg);
       const body = player.exterior, original = player.mats.paint, mirrors = player.mats.mirrorPaint;
       const unchanged = body.children.filter(m => !['paint','mirrorPaint','plate'].includes(m.name)).map(m=>[m,m.material,m.geometry]);
-      const factoryPlate = body.getObjectByName('plate')?.material;
+      const own = b => b.children.find(n => n.name === 'plate');      // (not the door frame's part of that name)
+      const factoryPlate = own(body)?.material;
       state.owned = owned; player.configure(cfg);
       check(body === player.exterior && original !== player.mats.paint && mirrors !== player.mats.mirrorPaint,car+' paint');
       check(player.mats.paint.metalness > 0.9 && player.mats.paint.roughness < 0.15,car+' chrome');
       check(unchanged.every(([m,mat,g])=>m.material===mat && m.geometry===g),car+' non-paint parts');
       check(body.userData.ultraTag === 'SUNSET' && !body.getObjectByName('pacific-tide'),car+' trim in motion');
-      check(factoryPlate ? body.getObjectByName('plate').material !== factoryPlate : !!body.getObjectByName('ultra-plate'),car+' plate');
+      check(factoryPlate ? own(body).material !== factoryPlate : !!body.getObjectByName('ultra-plate'),car+' plate');
       state.owned = []; player.configure(cfg);
       check(player.mats.paint === original && player.mats.mirrorPaint === mirrors && !body.getObjectByName('ultra-plate') &&
-        body.getObjectByName('plate')?.material === factoryPlate,car+' restore');
+        own(body)?.material === factoryPlate,car+' restore');
     }
     const parked = () => yourCar({x:8,z:10,face:0.5},'rossini-gt',0x784822,'phone');
     const base = parked(); state.owned = owned; const styled = parked();

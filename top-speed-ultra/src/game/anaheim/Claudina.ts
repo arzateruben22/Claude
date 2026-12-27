@@ -2,7 +2,6 @@
 // building 61, its court and the frontage in onfoot/venues/sportsbar/{def,outside}.
 // Keep this in the district batch so driving past doesn't load the on-foot venue.
 import type { Batch } from './StreetMesh';
-import { BAR_SIGN } from '../../onfoot/venues/sportsbar/brand';
 import { PATIO_TABLES } from '../../onfoot/venues/sportsbar/layout';
 import { asphalt, curb, pole, stall } from './ParkingCourt';
 import { key } from './StreetGraph';
@@ -32,10 +31,10 @@ export function cantina(b:Batch) {
   // Match the four on-foot rows along aisle 415, down to the reserved bay,
   // central island and the gap at aisle 416. Keep the drives open to Claudina.
   asphalt(b,-6640,-9404,-6601.5,-9366.3,-.035);
-  b.quad(0x555351,-6639,-.061,-9374,-6616.3,-.061,-9333.6,-6603.8,-.061,-9359,-6601.5,-.061,-9366.7);
-  b.quad(0x635e5a,-6616.4,-.065,-9333.7,-6614.1,-.065,-9322.7,-6603.8,-.065,-9359,-6615.5,-.065,-9351.5);
-  b.quad(0x64615f,-6603.8,-.04,-9359,-6614.1,-.04,-9322.7,-6600.9,-.04,-9322.7,-6599,-.04,-9359);
-  b.quad(0x64615f,-6601.5,-.041,-9402,-6601.5,-.041,-9366.7,-6599,-.041,-9366.7,-6599,-.041,-9402);
+  b.quad(0x494c51,-6639,-.061,-9374,-6616.3,-.061,-9333.6,-6603.8,-.061,-9359,-6601.5,-.061,-9366.7);
+  b.quad(0x494c51,-6616.4,-.065,-9333.7,-6614.1,-.065,-9322.7,-6603.8,-.065,-9359,-6615.5,-.065,-9351.5);
+  b.quad(0x494c51,-6603.8,-.04,-9359,-6614.1,-.04,-9322.7,-6600.9,-.04,-9322.7,-6599,-.04,-9359);
+  b.quad(0x494c51,-6601.5,-.041,-9402,-6601.5,-.041,-9366.7,-6599,-.041,-9366.7,-6599,-.041,-9402);
   b.quad(0x788453,-6666,-.067,-9405,-6666,-.067,-9373,-6639.85,-.067,-9360,-6639.85,-.067,-9405);
   curb(b,-6640,0,-9384,1.34,.3,38,0,0xc5b8a3);
   for(let i=0;i<7;i++) {
@@ -94,7 +93,11 @@ export function cantina(b:Batch) {
     const [x,z]=arm(u,v);
     curb(b,x,y,z,w,h,d,rotation,color);
   };
-  face(18.24,16.61,0,23.5,5.4,black);
+  face(18.24,16.61,0,23.5,5.4,0x17151b); b.clear(4);
+  // the walking page's courtyard wall: ledgestone to the knee, the timber slats, and the lit board (a cream line round
+  // it, the arrow to the door on the left, the name in our own script on the right)
+  for(const [u,w] of [[6.65,.8],[19.45,21]]) { face(u,16.68,0,w,.9,0x8d7961); b.uplight(16,5); }
+  for(const [u,w] of [[10.47,1.0],[25.93,2.4]]) face(u,16.7,.99,w,3.08,0x6b4029);   // (its slats: courtDetails.ts)
   face(15,-.48,0,30,5.4,black);
   face(5.1,-.54,.39,9.55,2.62,-0x52737a);
   b.glazing(9.55,4);
@@ -112,7 +115,8 @@ export function cantina(b:Batch) {
   }
   piece(7.75,17.23,3.09,3.22,.22,1.33,black);
   face(7.75,17.9,2.94,2.77,.082,-0xffcb86);
-  piece(18,16.74,3.8,10.4,3.12,.18,trim);
+  piece(18,16.74,3.8,10.2,3.12,.18,0x141315);
+  // (the line round it, the arrow and the name are lit tube in the lot's own neon, ../lotNeon.ts)
   piece(11.3,-3.84,0,2.4,.25,7.5,0xcdbfab);
   piece(21.2,-2.96,0,17.4,.25,5.37,0x9e7f6b);
   face(22.29,-5.5,0,15.34,1.17,0x74482f);
@@ -178,9 +182,9 @@ export function paintCantina(c:CanvasRenderingContext2D) {
   c.translate(512,920);
   c.textAlign='center'; c.textBaseline='middle';
   c.fillStyle='#1b1c20'; c.fillRect(0,0,512,40);
-  c.fillStyle='#fff1cf'; c.font='italic bold 25px Georgia, serif';
-  c.fillText(BAR_SIGN,128,14,228);
-  c.font='bold 9px sans-serif'; c.fillText('S P O R T S   B A R   &   C A N T I N A',128,31,225);
+  c.fillStyle='#141315'; c.fillRect(0,0,256,40);
+  // the line under the name, right of the board's arrow (the name is lit tube: ../lotNeon.ts)
+  c.fillStyle='#fff1cf'; c.font='bold 9px sans-serif'; c.fillText('SPORTS  BAR  &  CANTINA',174,31,160);
   c.translate(256,0);
   c.fillStyle='#ffedc8';
   c.beginPath();c.moveTo(5,6);c.lineTo(24,2);c.lineTo(43,6);c.lineTo(43,33);
@@ -194,17 +198,18 @@ export function paintCantina(c:CanvasRenderingContext2D) {
 }
 
 export function cantinaSigns(pos:number[],uv:number[]) {
-  function board(x:number,z:number,a:number,y:number,w:number,h:number,u:number,pixels:number) {
+  function board(x:number,z:number,a:number,y:number,w:number,h:number,u:number,pixels:number,top=921) {
     for (const i of [0,3,2,0,2,1]) {
       const right=i===1 || i===2, across=(right ? 0.5 : -0.5)*w;
       pos.push(x+across*Math.cos(a),y+(i<2 ? 0.5 : -0.5)*h,z-across*Math.sin(a));
-      uv.push((u+(right ? pixels-1 : 1))/1024,1-(i<2 ? 921 : 959)/1024);
+      uv.push((u+(right ? pixels-1 : 1))/1024,1-(i<2 ? top : 959)/1024);
     }
   }
+  // (each lies behind a name in tube, its line 1.54 m right of the board's middle: paintCantina)
   const [courtX,courtZ]=arm(18,16.88);
-  board(courtX,courtZ,rotation,3.8,10,2.98,512,256);
-  const [x,z]=front(8.86,0.22);
-  board(x,z,angle,4.4,12.1,1.93,512,256);
+  board(courtX,courtZ,rotation,2.84,8.6,.47,512,256,945);
+  const [x,z]=front(8.86-1.54,0.22);
+  board(x,z,angle,3.9,8.6,.47,512,256,945);
   for(const a of [rotation,rotation+Math.PI]) {
     const u=pylon[0]+0.16*Math.sin(a), v=pylon[1]+0.16*Math.cos(a);
     board(u,v,a,7.3,2.72,2.47,768,48);

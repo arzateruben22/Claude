@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { handleUltra } from '../server/supabase/functions/_shared/ultra.ts';
-import { fresh, ODDS, TEMPESTA, POOL, OLD_RULE, quote } from '../src/ultra/rules.ts';
+import { fresh, LUNA, ODDS, TEMPESTA, POOL, OLD_RULE, quote } from '../src/ultra/rules.ts';
 
 const url = 'https://example.supabase.co', bearer = randomUUID();
 const env = { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: randomUUID(), SUPABASE_ANON_KEY: 'fixture', ULTRA_GARAGE: '1', ULTRA_WARDROBE: '1' };
@@ -102,7 +102,7 @@ test('server: a case issued now has the fixed odds in it, whatever the counters:
   for (const event of days) { const r = await call({ op: 'submit', action: { type: 'event', event, id: 'e-' + event, revision: revision() } }); assert.equal(r.status, 200, JSON.stringify(r.body)); }
   assert.deepEqual(db.ledger.cases.map((c) => c.odds), [[...ODDS]]);
   assert.deepEqual(quote(db.ledger).rows.map((r) => r.bp), [6000, 3000, 900, 100]);
-  assert.deepEqual(quote(db.ledger).tempesta, { bp: 225, owned: false, forced: false });
+  assert.deepEqual(quote(db.ledger).tempesta, { bp: LUNA.on ? 180 : 225, owned: false, forced: false });
   const open = await call({ op: 'submit', action: { type: 'open', id: 'open-1', revision: revision() } });
   assert.equal(open.status, 200, JSON.stringify(open.body));
   assert.deepEqual([open.body.ledger.epicMisses, open.body.ledger.ultraMisses], [w.epicMisses, w.ultraMisses], 'the saved counters are not moved');

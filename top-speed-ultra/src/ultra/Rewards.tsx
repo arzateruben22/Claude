@@ -6,7 +6,7 @@ import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
 import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,item,ITEMS,ODDS,oldSure,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,TEMPESTA,topUp,
+  GOALS,item,ITEMS,LUNA,newerItems,ODDS,oldSure,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product,TIERS} from './rules';
 import {FinishPreview} from './FinishPreview';
 import tempestaPic from '../ui/assets/cars/rossini-corsa.webp';
@@ -23,6 +23,8 @@ import {PassPage} from './PassPage';
 import {GemPacks,OfferCard} from './WalletPage';
 import './rewardsLook.css';
 import {Rarity} from './Rarity';
+import lunaFace from '../ui/assets/cast/luna.webp';
+import {lunaChance,pct} from './LunaGate';
 import {KeyDetail,KeyOdds} from './RoofKey';
 import {payForKey} from './keyCash';
 import {shortId} from '../store/bus';
@@ -45,11 +47,10 @@ const goalList=Object.keys(GOALS) as Goal[];
 // a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
 // stood here as text until 2026-12-21, when the cars got quicker and the line did not
 const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
-const terms='Gem values use 1¢ each for comparison. Pack rates vary. '+(ROOFTOP_KEY.on?'Cosmetic licences and one place key only.':'Cosmetic licences only.')+' No cash value or trading.';
-// A case can also hold a car, so a page that sells or opens one says that instead (review 2026-12-23).
-const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key and one car':'and one car')+', the Tempesta. No cash value or trading.';
+const terms='Gem values use 1¢ each for comparison. Pack rates vary. '+'Cosmetic licences'+(LUNA.on?ROOFTOP_KEY.on?', one character':' and one character':'')+(ROOFTOP_KEY.on?' and one place key':'')+' only.'+' No cash value or trading.';
+// A case can also hold a car and a character (Luna), so a page that sells or opens one says that instead (review 2026-12-23).
+const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key':'')+(LUNA.on?(ROOFTOP_KEY.on?', ':'')+'one character, Luna, ':ROOFTOP_KEY.on?' ':'')+'and one car, the Tempesta. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
-const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
 // The Tempesta's disclosure (owner, 2026-12-17 and 2026-12-23; CLAUDE.md "Never sell power"): before every case purchase and
 // open, its exact chance on the next case, the real-money cost, and that no number of cases is sure to bring it.
 // `buy`: this player may buy cases (US, 13+, checkout open); otherwise earned cases only.
@@ -123,11 +124,13 @@ function Odds({s,review=false,buy=false}:{s:Ledger;review?:boolean;buy?:boolean}
   const next=s.cases[0], waiting=oldStock(s);
   // A case keeps the items and odds it was issued with, so with an older one in stock the case being bought has its own table.
   const older=!!next&&rows.some((r,i)=>r.bp!==fresh[i].bp||r.items.join()!==fresh[i].items.join());
+  const joined=newerItems(s).filter(i=>i!==TEMPESTA.item); // (the Tempesta's card has its own note)
   const table=(list:typeof rows)=>list.map(r=><div key={r.tier} data-rank={r.tier} style={{'--share':r.bp/100+'%'} as CSSProperties}><b><Rarity tier={r.tier}/><strong>{r.bp/100+'%'}</strong></b>
       <span>{r.bonus?<i className="ur-item"><img src={coin} alt=""/>{r.bonus+' Style Credits'}</i>:r.items.map((i,k)=><span key={i}>{k?' ':''}<i className={'ur-item'+(i===TEMPESTA.item?' ur-item-star':'')}><ItemArt i={item(i)}/>{item(i).name+' '}<em>{pct(r.bp/r.items.length)}</em></i></span>)}</span></div>);
   return <section className="ur-odds">
     <small className="ur-label">Exact odds · next case</small>
     {table(rows)}
+    {joined.length>0&&<p className="ur-fine" data-older-case>Your next case can{'\u2019'}t bring {joined.map(i=>item(i).name).join(', ').replace(/, ([^,]*)$/,joined.length>2?', or $1':' or $1')}: it was issued before {joined.length>1?'they':joined[0]===LUNA.item?'she':'it'} joined.</p>}
     {older&&<><small className="ur-label" data-new-case>Exact odds · a new case</small>
       <p className="ur-t-note">Your next case is an older one and keeps the items and odds it came with. A case you get now holds these, at these odds; what you win first drops out, and you see its exact odds again before you open it.</p>
       {table(fresh)}</>}
@@ -346,6 +349,18 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <button onClick={()=>go('Cases')}>Cases</button>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
     </>;
+    if(i.slot==='character')return <>
+      <div className="ur-kicker"><Rarity tier={i.tier}/><small>character</small></div><h2>{i.name}</h2>
+      <img className="ur-face" src={lunaFace} alt=""/>
+      <button onClick={()=>preview(i)}>See her in the Character menu</button>
+      {owned(i.id)?<p>Yours for good. Choose her in the Character menu.</p>:<>
+        <p data-luna-chance>From After Hours Cases, Epic, tier 3 of 4. {lunaChance()}. No number of {quote(s).old?'new ':''}cases is sure to bring her. Or get her directly.</p>
+        <button className="ur-main" onClick={()=>ask({type:'buy',item:i.id},i.name,price(s,i.id))}>Get directly · {gems(price(s,i.id))}</button>
+        <button disabled={s.styleCredits<i.credits} onClick={()=>ask({type:'redeem',item:i.id},i.name+' for '+i.credits+' Style Credits')}>Redeem · {i.credits} Style Credits</button>
+        <button onClick={()=>go('Cases')}>Cases</button></>}
+      <p className="ur-fine">Looks only: she drives the same as everyone.</p>
+      <button onClick={()=>go(tab)}>Back to {tab}</button>
+    </>;
     if(i.id===ROOFTOP_KEY.item)return <>
       <div className="ur-kicker"><Rarity tier={i.tier}/><small>place key</small></div><h2>{i.name}</h2>
       <div className="ur-show"><ItemArt i={i}/></div>
@@ -434,9 +449,9 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         const r=s.reveal,g=loadSettings();
         const driver=playableCharacter(g)?.id??closestCharacter(g.presentation,SKINS[Math.max(0,Math.min(SKINS.length-1,g.skin))]);
         return <section className="ur-reveal"><Rarity tier={r.tier}/>
-          <div className={r.item&&isOutfit(r.item)?'ur-worn':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}</div>
+          <div className={r.item&&(isOutfit(r.item)||r.item===LUNA.item)?'ur-worn':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}{r.item===LUNA.item&&<FitStage id={LUNA.character}/>}</div>
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
-          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===ROOFTOP_KEY.item?'The roof deck at The Schefller is open to you. Take the lift to R.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
+          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===ROOFTOP_KEY.item?'The roof deck at The Schefller is open to you. Take the lift to R.':r.item===LUNA.item?'Luna is yours for good. Choose her in the Character menu.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>
           {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(!wallet().reveal)go('Projects',r.item);}}>View reward</button>}
         </section>;

@@ -441,3 +441,14 @@
 .app[data-skin] .tag-moment { border-radius: var(--nx-r); font: 700 20px/1.1 var(--f-ui); background: rgba(9, 34, 84, 0.94); box-shadow: inset 0 0 0 1.5px #7ab8ff, 0 0 18px -3px #7ab8ff; }
 .app[data-skin] .tag-moment[data-good] { background: #ffcf4a; box-shadow: 0 0 20px -2px #ffcf4a; }
 .app[data-skin] .tag-moment b { font: 700 20px/1.1 var(--f-ui); }
+
+/* a power-up's first-time line (powerTips.ts): its icon in its own colour, its name, a few words */
+.app .notices[data-place="drive"] .notice[data-icon] { grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; padding: 8px 14px 8px 10px; }
+.notice-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--n-edge); background: rgba(5, 6, 10, 0.7); box-shadow: inset 0 0 0 1.5px var(--n-edge); }
+.notice-ico .ico { width: 18px; height: 18px; stroke-width: 1.9; }
+.app .notices[data-place="drive"] .notice[data-icon] .notice-text b { font-size: 14px; }
+.app .notices[data-place="drive"] .notice[data-icon] .notice-detail { font-size: 13px; color: #e6ecf6; }
+
+/* Pursuit on a phone: that corner is the heat box's alone. The map and its compass ring used to be drawn over it for a chase's first seconds and
+   whenever the instruments woke (seen 2026-12-23), and the sky camera all the time */
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) :is(.corner, .hud-compass) { display: none; }

@@ -11,7 +11,7 @@
 // device pixels tall on a phone in third person and in the picker, so the texels match the closest view and the mipmaps
 // carry the farther ones.
 import * as THREE from 'three';
-import { skinPaint, type Patch } from './sculpt-skin';
+import { ownSheet, skinPaint, type Patch } from './sculpt-skin';
 import chadUrl from './decals/chad.webp';
 import chadalineUrl from './decals/chadaline.webp';
 import dannyUrl from './decals/danny-tran.webp';
@@ -38,8 +38,12 @@ export const ATLAS_SIZE = { w: AW, h: AH };
  *  first figure is built; once the atlas is made it does nothing */
 export function keepFaces(only: readonly FaceId[]) {
   if (atlas || !only.length) return;
-  if (only.includes('chad')) return;   // (his sculpted head's paint lies across the whole sheet's white row, sculpt-skin.ts: he needs all of it)
-  ids = only; AW = ids.length * CELL; ATLAS_SIZE.w = AW;
+  if (!only.every((id) => FACE_IDS.includes(id))) return;   // (2026-12-23: Luna's face isn't on this sheet, so its one column was nobody's, and the page stopped at the first block figure there: The Schefller's host. Made whole if one is built)
+  // (his sculpted head's paint lies across the whole sheet's white row, sculpt-skin.ts: on his own page it goes in a second column, with the white point under it.
+  // 512 x 1536 in place of 2048 x 1536: a quarter of the memory)
+  const his = only.includes('chad'); if (his && only.length > 1) return;
+  ids = only; AW = (his ? 2 : ids.length) * CELL; ATLAS_SIZE.w = AW;
+  if (his) { ownSheet(); WHITE_UV[0] = 0.75; WHITE_UV[1] = 1 - (4 * CELL) / AH; }
 }
 /** the white row's middle: where every body vertex samples */
 export const WHITE_UV: [number, number] = [0.5, 1 - ((ROWS - 0.5) * CELL) / AH];
@@ -254,8 +258,8 @@ export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }
     const small = document.createElement('canvas'); small.width = p.W; small.height = p.H; small.getContext('2d')!.putImageData(d, 0, 0);
     g.imageSmoothingEnabled = true; g.drawImage(small, p.x, p.y, p.w, p.h);
   };
-  // (only on the whole sheet: on a page's narrow one it would lie over the white point every body samples)
-  const whole = ids === FACE_IDS;
+  // (only where there is room for it: on another character's narrow sheet it would lie over the white point every body samples)
+  const whole = ids.includes('chad');
   if (whole) for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
   const painted = (async () => {
     if (!whole) return;
