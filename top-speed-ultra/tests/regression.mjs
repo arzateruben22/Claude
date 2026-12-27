@@ -3161,7 +3161,27 @@ await group('modes', async (use) => {
 // for a bag of cash against the computer in Anaheim. The rules themselves are unit-tested (tests/cops-robbers.mjs) and
 // played headless (tests/cops-robbers-play.mjs); these checks drive the built game.
 await group('cops-robbers', async (use) => {
-  const { page } = await use({ size: [1440, 900] });
+  // (owner, 2026-12-27: it rests, grey, COMING SOON (platform.ts COPS_SOON). First as players see it, then opened for the rest)
+  await check('cops-robbers: resting, the card is grey under static, says COMING SOON and starts nothing; the arrows pass it by; no way in from the activities or the pause screen', async () => {
+    const { page: p } = await use({ phone: true });
+    const card = p.locator('.tag-cell'); await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+    const look = await game(p, () => { const c = document.querySelector('.tag-cell'), e = c.querySelector('.tag-soon em'), b = c.getBoundingClientRect(), r = e.getBoundingClientRect();
+      return { soon: c.classList.contains('soon'), label: c.getAttribute('aria-label'), words: e.textContent, grey: getComputedStyle(c.querySelector('img')).filter, noise: getComputedStyle(c.querySelector('.tag-static i')).backgroundImage.startsWith('url'), inside: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom, controls: c.querySelectorAll('button, a, [role="radio"]').length, radios: document.querySelectorAll('.modes [role="radio"]').length }; });
+    await p.screenshot({ path: path.join(OUT, 'cops-robbers-soon-390.png') });
+    await card.click({ force: true }); await p.waitForTimeout(600);
+    await p.locator('.mode-cell [role="radio"]').first().focus(); const seen = [];
+    for (let i = 0; i < 3; i++) { await p.keyboard.press('ArrowDown'); seen.push(await p.evaluate(() => document.querySelector('.modes [aria-checked="true"] .mode-text b')?.textContent)); }
+    const still = await game(p, () => window.__game.inAttract && !window.__game.tagState());
+    await p.locator('.modes [role="radio"]', { hasText: 'Free Drive' }).click(); await p.locator('.mp-go .go').click();
+    await p.waitForFunction(() => !window.__game.inAttract && document.querySelector('.touch') && !document.querySelector('.loadbar'), null, { timeout: 900000, polling: 300 });
+    const street = await game(p, () => { const g = window.__game; if (g.city?.graph) { const at = g.city.graph.locate(-5480, -8780, Math.PI); if (at) g.placeCar(at.path, at.s, 0, 0); } return !!g.tagHere; });
+    await p.keyboard.press('Escape'); await p.waitForSelector('.panel.paused');
+    const ways = await p.locator('[data-tag-here], [data-activity-tag]').count();
+    expect(look.soon && /coming soon/i.test(look.label) && /coming soon/i.test(look.words) && /grayscale\(1\)/.test(look.grey) && look.noise && look.inside && look.controls === 0 && look.radios === 2 && still && ways === 0 && !seen.includes(undefined) && !seen.some((t) => /Cops/.test(t)), JSON.stringify({ look, seen, still, ways, street }));
+    await p.context().close();
+    return `"${look.words}", no button; the arrows: ${seen.join(', ')}; paused${street ? ' on an Anaheim street' : ''}: no way in`;
+  });
+  const { page } = await use({ size: [1440, 900], init: () => { window.__copsOpen = true; } });
   const banned = /online|multiplayer|\brivals\b|\bRaces?\b|Time Trial/i;
   const menu = async (w, h) => {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(500);

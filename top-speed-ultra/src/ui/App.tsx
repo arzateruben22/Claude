@@ -55,7 +55,7 @@ import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { onTurn, useScreenHold, useTurnTip } from './turn';
 import { Store } from './Store';
-import { SHOW_COMING_SOON, IOS_APP } from '../platform';
+import { COPS_SOON, SHOW_COMING_SOON, IOS_APP } from '../platform';
 import { adHooks } from '../ads/hooks';
 import { TabBar, useMenuCover } from './menu/Shell';
 import { StreetHero, CarFigures, RoadRings } from './menu/Home';
@@ -775,7 +775,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const panelView = (): { cls: string; body: ReactNode } | null => {
     switch (panel) {
       case 'activities': return game.current ? {
-        cls: 'wide', body: <ActivityChooser game={game.current} onStart={startActivity} onTag={startTagHere} onBack={closeSheet} />,
+        cls: 'wide', body: <ActivityChooser game={game.current} onStart={startActivity} onTag={COPS_SOON ? undefined : startTagHere} onBack={closeSheet} />,
       } : null;
       case 'start': return {
         cls: 'wide', body: exitRoad
@@ -862,7 +862,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (!step) return;
     e.preventDefault();
     // the three modes (Free Drive, Pursuit at its last starting heat, Cops & Robbers)
-    const at = tagPick ? 2 : tile === 'free' ? 0 : 1, to = (at + step + 3) % 3;
+    const n = COPS_SOON ? 2 : 3, at = tagPick ? 2 : tile === 'free' ? 0 : 1, to = (at + step + n) % n;
     setTagPick(to === 2);
     update({ tile: to === 1 ? lastHeat.current : 'free' });
     e.currentTarget.querySelectorAll<HTMLElement>(':scope > :is(.mode-cell, .tag-cell) > [role="radio"]')[to]?.focus();
@@ -917,7 +917,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           })}
           {/* the third mode (2026-12-21): Cops & Robbers, a 90 s round of tag for a bag of cash against the computer in
               Anaheim. A tap plays it at once (the arrow keys only select it, Enter plays). Its own wide card under the two (a .tag-cell, so the two modes' cards keep their own rules) */}
-          <div className={'tag-cell' + (tagPick ? ' on' : '')} data-tile="tag">
+          {COPS_SOON ? SHOW_COMING_SOON && <div className="tag-cell soon" data-tile="tag" role="note" aria-label="Cops & Robbers: coming soon">
+            <span className="tag-pic" aria-hidden="true"><img src={splashPic} alt="" width={600} height={255} decoding="async" /></span>
+            <span className="tag-static" aria-hidden="true"><i /></span>
+            <span className="tag-soon" aria-hidden="true"><b>Cops &amp; Robbers</b><em>Coming soon</em></span>
+          </div> : <div className={'tag-cell' + (tagPick ? ' on' : '')} data-tile="tag">
             <span className="tag-pic" aria-hidden="true"><img src={splashPic} alt="" width={600} height={255} decoding="async" /></span>
             <button type="button" className="mode" role="radio" aria-checked={tagPick} tabIndex={tagPick ? 0 : -1} aria-describedby="tag-line"
               aria-busy={tagWait}
@@ -929,7 +933,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
               <span className="mode-text"><i>03</i><b>Cops &amp; Robbers</b><span>{tagWait ? 'Getting your seat ready' : 'Got the bag? Run. No bag? Splash them till it pops.'}</span></span>
               <span className="tag-sub">{tagWait ? <span className="tag-wait" style={{ '--k': loadProgress ?? 0 } as CSSProperties} /> : 'Tap to play · vs the computer'}</span>
             </button>
-          </div>
+          </div>}
         </div>
         {/* the connection, one switch under both modes (owner, 2026-12-09). Offline is the game; Online is the live-servers
             work, not built in either mode, so it says so and cannot be picked (multiplayer is roadmap only) */}
@@ -1168,7 +1172,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 <button type="button" className="btn slim" onClick={() => game.current?.endDrive()}>End drive</button>
               </div>
               {/* on an Anaheim street in Free Drive: a round of Cops & Robbers from right here (no loading, the drive goes on) */}
-              {mode === 'free' && game.current?.tagHere && !game.current.tagState() &&
+              {!COPS_SOON && mode === 'free' && game.current?.tagHere && !game.current.tagState() &&
                 <button type="button" className="btn slim pause-tag" data-tag-here onClick={startTagHere}>Cops &amp; Robbers here</button>}
             </div>
           </div>

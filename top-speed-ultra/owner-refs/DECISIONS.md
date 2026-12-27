@@ -2456,6 +2456,12 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **Dec 27, ~12:40 PM PT.** The Rovente came as PR #65 (`chatgpt/rovente-back`): looked at against the target picture, very close; being tested here with the streets and the steering fix; not merged, not live. "Can I post the trailer prompt now ?": yes; the
   prompt now has ChatGPT film with both of its finished builds and show the Rovente's new back.
 
+- **"Yes and I'll lyk when to run all Sundays tasks maximum ULTRACODE"** (Dec 27, ~1 PM PT). Go for v116 on both links once it passes: the steering that froze, the wider streets (PR #64), the Rovente's back and doors (PR #65). The rest of Sunday's list
+  waits for the owner's word, then runs at full strength (many agents at once).
+
+- **Cops & Robbers rests** (Dec 27, ~1 PM PT): "Also I think we should put cops and robbers like in a grey or static filter etc and put COMING SOON". Goes in v116: the card is grey under TV static with COMING SOON; no menu, activity list or pause
+  screen starts it. The mode stays in the code: `COPS_SOON` in `src/platform.ts` brings it back. In the iPhone app the card is hidden (Apple rejects placeholders).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
