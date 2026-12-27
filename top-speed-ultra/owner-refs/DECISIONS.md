@@ -2486,6 +2486,8 @@ reviews, repairs and last checks move to four helper machines (own chats, "OC Ul
 No check is dropped. Only the main chat merges and updates the live links.
 
 ## Open (the owner decides)
+- **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
+  shout; B two men over each other; C a woman dispatcher who ends up screaming. A goes into v117 unless they pick another.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
