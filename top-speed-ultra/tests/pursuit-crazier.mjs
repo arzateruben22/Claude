@@ -525,15 +525,16 @@ await check('each heat\'s units: one patrol car at Heat 1, three at Heat 2, SUVs
   expect(C.units.join() === '0,1,3,5,6,8' || C.units.every((u, i) => i === 0 || u >= C.units[i - 1]), `units ${C.units}`);
   return `on the tail inside 14 s at Heat 1 to 5: ${out.join(', ')}; out at once at most ${C.units.slice(1).join(', ')}`;
 });
-await check('a new heat\'s units are on the road within 3 s', () => {
+await check('a new heat\'s units are on the road within 3 s, also when you lose the tail just as the heat rises (that breather holds back the others only)', () => {
   const out = [];
-  for (const heat of [2, 3, 4, 5]) {
+  for (const lost of [false, true]) for (const heat of [2, 3, 4, 5]) {
     const X = quietRun({ seed: 4, heat: heat - 1, v: M.FLOOR_MPH[heat] / MPH, lane: 2, rules: {} });
     const drive = driver(); let had = new Set(), came = -1;
     for (let n = 0; n < 6 / DT; n++) { X.bar.bar = heat - 1; drive(laneD(2), M.FLOOR_MPH[heat] / MPH); step(g); }
     for (const c of g.traffic.cops) had.add(c.id);
-    X.bar.bar = heat - 0.001; X.bar.since = 99; const t0 = X.t;
+    X.bar.bar = heat - 0.001; X.bar.since = 99; const t0 = X.t; let told = !lost; if (lost) g.highlights.evade = () => !told && X.heat === heat && (told = true);
     for (let n = 0; n < 5 / DT && came < 0; n++) { drive(laneD(2), M.FLOOR_MPH[heat] / MPH); step(g); X.bar.lost = 0; for (const c of g.traffic.cops) if (!had.has(c.id)) came = X.t - t0; }
+    delete g.highlights.evade; expect(told, 'the tail was not lost');
     expect(X.heat === heat, `the heat is ${X.heat}`);
     expect(came >= 0 && came <= C.bar.arrive, `Heat ${heat}: its first new unit after ${came < 0 ? 'more than 5' : f2(came)} s`);
     out.push(f2(came));

@@ -47,7 +47,7 @@ export const CHASE = {
   pace: [0, 85, 85, 95, 105, 125],    // mph: the speed to hold with a unit on you (never over the floor); under it the meter fills (up 25 with the floors, 2026-12-25)
   drop: 170,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
-  // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
+  // the traffic's speed at each heat (Heat 4 and 5: Game.ts, HEAT4_TRAFFIC and HEAT5_TRAFFIC); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
   thin: [0, 1, 1, 1, 1, 0.5],            // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {

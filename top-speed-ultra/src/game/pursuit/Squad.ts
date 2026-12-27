@@ -56,6 +56,7 @@ export class Squad {
   private deck: Card[][] = [];
   private r = rng(1);
   private freshT = -1;                     // s since the heat rose, until its first unit is out
+  get fresh() { return this.freshT >= 0; }
   private on = true; private turnT = 0; private mate = -1;   // a turn beside you is running; s left of it (or of the rest); whose it was
   private easy = 0;                        // s you have been slow enough for a lost tail to catch up
 
@@ -133,7 +134,7 @@ export class Squad {
     this.spawnT -= dt;
     if (this.freshT >= 0) { this.freshT += dt; if (this.freshT > 6) this.freshT = -1; }
     this.easy = T.cop.cap && v.v > T.cop.cap * 0.97 ? 0 : this.easy + dt;
-    const fresh = this.freshT >= 0;
+    const fresh = this.fresh;
     // a new heat's own unit comes whatever is out already, in the first free place behind you (the last of the old ones
     // peels off behind, as ever); the others while the tail is short of its number
     // (at Heat 5 nobody new turns up behind you while they are losing you, until you have been slow enough for 2 s)
