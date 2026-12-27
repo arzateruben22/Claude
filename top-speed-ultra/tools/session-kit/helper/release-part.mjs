@@ -2,7 +2,7 @@
 //   node release-part.mjs <part> <parts> --at=<commit or origin branch> [--jobs=file] [--only=a,b] [--list] [--lanes=3] [--nobuild]
 // It makes (or updates) the work folder `next` at that commit, builds the game there (main, on foot, sports bar, the V&V link), splits
 // the pages for the live links, and runs its share of release-jobs.txt: three at a time, then those marked `alone`. What fails is run
-// again by itself; what fails twice is run on the version before (work folder `release`, built by setup.sh), unless marked `new`:
+// again by itself; what fails twice is run on the version before (work folder `release`, built by setup.sh), unless marked `new` or it can't run there:
 //   PASS · FLAKY (passed the second time) · OLD (the version before fails it too: compare the two logs) · NEW (only this version fails it)
 // Logs and summary.txt / summary.json: <scratchpad>/parts/part-<part>/. On a helper machine only: it checks out the `next` folder hard.
 import { spawn, execSync } from 'node:child_process';
@@ -55,6 +55,8 @@ const run = (j, tag = '', R = NEW) => new Promise((done) => {
   const p = spawn('timeout', ['3000', 'bash', '-c', j.cmd], { cwd: R, env, stdio: ['ignore', fd, fd] });
   p.on('close', (code) => { closeSync(fd); done({ code, s: Math.round((Date.now() - t) / 1000), f }); });
 });
+// can the version before run it at all? Not when it lacks the test itself, and not the V&V page or the split pages: only the new version has those built
+const comparable = (j) => !/\$LIVE|vv-artifact/.test(j.cmd) && (j.cmd.match(/(?:tests|tools)\/[\w./-]+\.mjs/g) ?? []).every((f) => existsSync(`${OLD}/${f}`)) && existsSync(`${OLD}/dist/top-speed-ultra.html`);
 const rows = [], tail = (f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.trim() && !/^\s+at /.test(l)).slice(-6).map((l) => l.slice(0, 300)).join('\n');
 const first = async (j) => { const r = await run(j); rows.push({ name: j.name, job: j, ...r }); console.log(`${clock()} ${j.name}: ${r.code ? 'failed, will run again' : 'pass'} (${r.s} s)`); };
 const queue = mine.filter((j) => !j.alone); await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) await first(queue.shift()); }));
@@ -63,7 +65,7 @@ for (const r of rows) {
   if (!r.code) { r.verdict = 'PASS'; continue; }
   const again = await run(r.job, '.again'); r.again = again;
   if (!again.code) { r.verdict = 'FLAKY'; continue; }
-  if (r.job.fresh) { r.verdict = 'NEW'; continue; }
+  if (r.job.fresh || !comparable(r.job)) { r.verdict = 'NEW'; continue; }   // can't be looked up: count it as ours, never as an old miss
   const old = await run(r.job, '.before', OLD); r.old = old; r.verdict = old.code ? 'OLD' : 'NEW';
 }
 const count = (v) => rows.filter((r) => r.verdict === v).length;

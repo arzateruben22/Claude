@@ -36,7 +36,7 @@ crazier    |  33 | - | node tests/pursuit-crazier.mjs
 ultra      |   9 | - | node tests/pursuit-ultra.mjs
 neon       | 515 | - | node tests/anaheim-neon.mjs $GAME_HTML
 pages      |  67 | - | node tests/menu-pages.mjs $GAME_HTML 393x739
-layers     | 200 | - | node tests/menu-layers.mjs $GAME_HTML
+layers     | 200 | - | node tests/menu-layers.mjs $GAME_HTML $TOP/layers 390x844
 memvv      |  68 | - | node tests/venue-memory.mjs $GAME_HTML stoppage 3
 memlot     |  80 | - | node tests/venue-memory.mjs $GAME_HTML lot57 3
 deadlock   |  69 | - | node tests/traffic-deadlock.mjs $GAME_HTML
