@@ -1633,7 +1633,7 @@ function GaragePanel({ game, settings, update, ui, onClose, onPick, onCharacter,
                 has settled (the Founder Edition on its own reveal stage). One element whatever the card is, so the picture
                 stays put as the live car comes and goes (CarPicture.tsx) */}
             <div className={!centred ? 'car-stage car-ph' : fe ? 'fe-stage' : 'car-stage'} aria-hidden={centred ? undefined : true}>
-              <CarView game={game} look={{ car: c.id, paint, look: worn, own: true, fit: true } satisfies CarLook} near={away} live={centred} reveal={fe}
+              <CarView game={game} look={{ car: c.id, paint, look: worn, own: true, fit: true } satisfies CarLook} near={away} live={centred} reveal={fe} butterfly={c.id === 'rossini-scarlatta' && !body}
                 label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code.' : `The ${c.name} on the garage's showroom stage. A model built in code.`} />
               {centred && fe && <><p className="fe-cap" aria-hidden="true"><b>Founder Edition</b><span>{plaqueNumber()}</span></p>
                 <button className="btn fe-replay" onClick={() => game.playReveal('reveal')}>Replay reveal</button></>}
