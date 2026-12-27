@@ -103,7 +103,11 @@ export const FRIDAY = [
     onfoot: { ...bar, run: function* (w) {
       const h = w.h;
       // Friday of week 51. Account for pre-roll to put the fixture goal on the downbeat.
-      const from = 21+(7*60+26.9-(81+15)/30)/3600;
+      // The evening's featured match has finished. Follow the 21:00 broadcast.
+      const fixture = h.tv('Fri',51).fixtures.find(x => x.ko%1440===1260 && x.home==='CGS' && x.away==='HBL');
+      const goal = fixture?.events.find(e => e.kind==='goal' && e.team==='HBL' && e.score[1]===2);
+      if (!goal) throw Error('No matching Friday fixture');
+      const from = (goal.t%1440-(81+15+3)/1800)/60;
       const p = (u,v,y) => { const [x,z] = w.at(u,v); return [x,y,z]; };
       w.friday(from);
       w.stand(w.at(25.35,6.25),w.at(30,6.35)); w.track.chad = 'me';
@@ -128,7 +132,13 @@ export const FRIDAY = [
       yield* shot(33,crowd,[p(26.52,9.14,1.93),p(22.6,7.3,1.41)]);
       yield* shot(48,pose,[w.by(1.27,0.02,1.46),w.by(0,0,1.58)]);
       w.lens(...screen); w.ready(); yield { skip: 24 };
-      w.note('goal '+JSON.stringify(h.tv().featured?.score));
+      const live = h.tv();
+      const game = live.fixtures.find(x => x.id===fixture.id);
+      if (!game || live.big!==fixture.channel ||
+          live.now.T<goal.t || (live.now.T-goal.t)*60>1.5 ||
+          String(game.score)!==String(goal.score))
+        throw Error('The TV cut missed the goal');
+      w.note('goal '+JSON.stringify(game.score));
       yield* shot(33,screen,[p(26.34,9.03,2.22),p(29.74,9.65,2.43)]);
       yield* shot(39,cheer,[p(27.05,6.28,2.14),p(23.5,6.24,1.27)],5);
       yield* shot(27,deadpan,[w.by(1.08,-0.04,1.57),w.by(0,0,1.59)]);

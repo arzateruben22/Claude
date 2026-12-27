@@ -351,6 +351,8 @@ async function run(variant, dir) {
   if (s.garage) st.open = await page.evaluate(() => window.__game.rv?.doors?.fraction);
   await browser.close();
   if (!REF) writeFileSync(path.join(dir, RANGE && RANGE[1] < frames - 1 ? `capture-${RANGE[0]}.json` : 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, size: `${W}x${H}`, dpr: DPR, clip: shot.clip, ...st, errors }, null, 1));
+  if (unit && s.onfoot && (st.onfoot?.quality !== 'ultra' || st.walk?.frames !== list.at(-1) + 1))
+    throw Error('Unexpected preset or incomplete walk on ' + s.id);
   if (unit && errors.length) throw Error('Page errors in ' + s.id + ': ' + JSON.stringify(errors));
   if (unit === 'heat' && !REF && st.trace?.length >= 2) {
     const { checkHeatTrace } = await import('./v2-heat.mjs');

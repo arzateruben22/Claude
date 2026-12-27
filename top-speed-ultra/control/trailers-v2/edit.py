@@ -178,14 +178,24 @@ def fingerprint(files):
 
 
 def expose(job, shots, build, reshoot, skip_capture):
-    # The pilot uses the first portion of a complete take. Keep the rest for the
-    # rough, so a different seed or later game update cannot change the splice.
+    # Rolls belong to a particular build and camera unit. An interrupted pass
+    # can resume without mixing different builds in one edit.
     for name in dict.fromkeys(shot for shot,_ in job if shot in shots):
         take = shots[name]
         folder = SCRATCH / 'sources' / name
         signature = fingerprint([build / 'top-speed-ultra.html'] +
                                 [RIG / (p+'.mjs') for p in ('capture','rig','shots','walk','v2-'+take['unit'])])
-        dest = folder / signature
+        used = sorted({i for key,i in job if key==name})
+        # Pilots and A/B/C hooks can come back from a single short range. Full
+        # editorial takes always start from frame zero in one uninterrupted run.
+        first,last = used[0],used[-1]
+        if used != list(range(first,last+1)):
+            raise ValueError('Camera range has holes: '+name)
+        partial = len(used)!=take['frames']
+        if partial and (folder/signature/'checked').exists() and name not in reshoot:
+            yield name,folder/signature/name
+            continue
+        dest = folder / (signature+(f'-{first}-{last}' if partial else ''))
         stamp = dest / 'checked'
         if name in reshoot and stamp.exists():
             stamp.unlink()
@@ -195,18 +205,20 @@ def expose(job, shots, build, reshoot, skip_capture):
             dest.mkdir(parents=True,exist_ok=True)
             print('Camera',name,signature,flush=True)
             sp.run(['node',RIG/'capture.mjs','--unit='+take['unit'],'--build='+str(build),
-                    '--shot='+name,'--out='+str(dest)],cwd=ROOT,check=True)
-            trace = json.loads((dest/name/'capture.json').read_text())
-            if trace['frames']!=take['frames'] or trace['size']!=take['size'] or trace['errors']:
+                    '--shot='+name,'--out='+str(dest)]+([f'--range={first}-{last}'] if partial else []),
+                   cwd=ROOT,check=True)
+            log = f'capture-{first}.json' if last<take['frames']-1 else 'capture.json'
+            trace = json.loads((dest/name/log).read_text())
+            if trace['frames']!=len(used) or trace['size']!=take['size'] or trace['errors']:
                 raise ValueError('Incomplete or damaged capture: '+name)
             if (trace.get('log') or {}).get('collisions') or any(row.get('over') for row in trace.get('trace',[])):
                 raise ValueError('Collision or end of run: '+name)
-            if name.startswith('v2-h') and len(trace.get('trace',[]))!=take['frames']:
+            if name.startswith('v2-h') and len(trace.get('trace',[]))!=last+1:
                 raise ValueError('Missing Pursuit telemetry: '+name)
             if name.startswith('night-wings') and trace.get('open')!=1:
                 raise ValueError('Garage shot ended before both doors opened')
             last = None
-            for j in range(take['frames']):
+            for j in used:
                 path = dest/name/f'f{j:04}.jpg'
                 with Image.open(path) as pic:
                     if pic.size!=tuple(map(int,take['size'].split('x'))):
