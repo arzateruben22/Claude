@@ -131,7 +131,7 @@ export function wheelDials(kind: DialKind, accent: number, q: Quality): WheelDia
   return once('swDials' + kind + accent + q, () => {
     const high = q === 'high', n = high ? 256 : 128, R = n / 2, acc = '#' + accent.toString(16).padStart(6, '0');
     const mk = () => {
-      const [c, g] = canvas(n, n), t = canvasTex(c, true);
+      const [c, g] = canvas(n, n), t = canvasTex(c, true, false, true);
       const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.3, roughness: 0.14, name: 'dial-display' });
       return { g, t, m };
     };

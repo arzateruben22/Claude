@@ -14,6 +14,7 @@
 // the one the route needs is measured from where you are.
 
 import * as THREE from 'three';
+import { ownedTexture } from '../render/own-pixels';
 import { Path, Junction, LANE_W, ORIGIN, RoadPoint } from '../world/Path';
 import { clamp, smoothstep } from '../util';
 
@@ -184,7 +185,7 @@ function chevronTexture(anisotropy: number) {
   };
   stroke('0,120,0', 30, 20);       // the glow
   stroke('255,0,0', 15, 2);        // the core
-  const t = new THREE.CanvasTexture(c);
+  const t = ownedTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   t.anisotropy = anisotropy;
   return t;

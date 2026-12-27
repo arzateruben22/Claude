@@ -4,6 +4,7 @@ import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
 import type { Shine } from './Shine';
 import * as THREE from 'three';
+import { ownedTexture } from '../render/own-pixels';
 import { Path } from '../world/Path';
 import { key, Link, StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
@@ -253,7 +254,7 @@ export class StreetLights {
   private readonly ramps:Link[];
   private readonly grid=new Map<number,ReturnType<typeof gridPanels>>();
   private readonly limits:ReturnType<typeof paintLimits>;
-  private readonly atlas: THREE.CanvasTexture;
+  private readonly atlas: THREE.Texture;
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
   private readonly active:number[] = [];
@@ -296,7 +297,7 @@ export class StreetLights {
     paintCantina(c);
     paintTaproom(c);
     paintBanners(c);
-    this.atlas = new THREE.CanvasTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
+    this.atlas = ownedTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
     // (Ultra leap 4) by day on High and Ultra the shops have real windows: their painted panes fold away
     this.plates.material.onBeforeCompile = shader => {

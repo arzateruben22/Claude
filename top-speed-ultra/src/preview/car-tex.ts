@@ -5,6 +5,7 @@
 // Conventions: albedo maps are sRGB, everything else linear. Normal maps are tangent space (OpenGL, +y up).
 // Roughness maps put roughness in G (three reads G). Anisotropy maps: RG direction (2x-1), B strength.
 import * as THREE from 'three';
+import { ownedTexture } from '../game/render/own-pixels';
 import { drawOcMark } from './oc-mark';
 
 const cache = new Map<string, unknown>();
@@ -61,8 +62,9 @@ function dataTex(data: Uint8Array, w: number, h: number, srgb: boolean, format: 
   t.needsUpdate = true;
   return t;
 }
-export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false) {
-  const t = new THREE.CanvasTexture(c);
+/** a painted canvas as a texture (its pixels; the canvas goes). `live`: it is drawn on again, and stays */
+export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false, live = false) {
+  const t = live ? new THREE.CanvasTexture(c) : ownedTexture(c);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.anisotropy = 8;

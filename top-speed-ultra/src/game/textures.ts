@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { tfbm, tnoise, rng, clamp, smoothstep } from './util';
+import { ownCanvas, ownedTexture, ownTexture } from './render/own-pixels';
 
 let SIZE = 1024;
 let ANISO = 8;
@@ -12,12 +13,10 @@ export function configureTextures(size: number, maxAniso: number) { SIZE = size;
 export function leanTextures(on: boolean) { LEAN = on; }
 
 type Ctx = CanvasRenderingContext2D;
-function mk(w: number, h: number): [HTMLCanvasElement, Ctx] {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  return [c, c.getContext('2d', { willReadFrequently: false })!];
-}
-function tex(c: HTMLCanvasElement, srgb: boolean, rx = 1, ry = 1) {
-  const t = new THREE.CanvasTexture(c);
+const mk = (w: number, h: number) => ownCanvas(w, h) as [HTMLCanvasElement, Ctx];
+// (its pixels are the texture, not the canvas, which goes: render/own-pixels.ts)
+const tex = (c: HTMLCanvasElement, srgb: boolean, rx = 1, ry = 1) => dress(ownedTexture(c), srgb, rx, ry);
+function dress(t: THREE.Texture, srgb: boolean, rx = 1, ry = 1) {
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
@@ -994,7 +993,7 @@ export function sign(lines: { route?: string; name: string; sub: string; exit?: 
   // while keeping the same type layout, aspect and filtering at distance.
   const scale = LEAN ? 0.5 : 1;
   return once('sign' + scale + JSON.stringify(lines), () => {
-    const w = 1024, h = 512, [c, g] = mk(w*scale, h*scale);
+    const w = 1024, h = 512, t = dress(ownTexture(w*scale, h*scale, (g) => {
     g.scale(scale,scale);
     g.fillStyle = '#0a6a3a'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#f4f4ee'; g.lineWidth = 12; roundRect(g, 16, 16, w - 32, h - 32, 26); g.stroke();
@@ -1010,7 +1009,7 @@ export function sign(lines: { route?: string; name: string; sub: string; exit?: 
     }
     g.font = font(700, lines.route ? 92 : 110); fitText(g, lines.name, w / 2, y + (lines.route ? 10 : 40), w - 120);
     g.font = font(700, 70); g.fillText(lines.sub, w / 2, h - 90);
-    const t = tex(c, true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+    }), true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
 }
 function fitText(g: Ctx, text: string, x: number, y: number, max: number) {
@@ -1025,7 +1024,6 @@ export function roundRect(g: Ctx, x: number, y: number, w: number, h: number, r:
 // small labelled textures: the start button, a can, button icons
 export function label(key: string, w: number, h: number, draw: (g: Ctx, w: number, h: number) => void, srgb = true): THREE.Texture {
   return once('label' + key, () => {
-    const [c, g] = mk(w, h); draw(g, w, h);
-    const t = tex(c, srgb); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+    const t = dress(ownTexture(w, h, draw), srgb); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
 }
