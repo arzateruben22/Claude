@@ -2,9 +2,10 @@
 // protocol) on a phone-sized page, turned both ways mid-drive. About a minute a part:
 //   node tests/turn-phone.mjs turn      GAS and the steering held through a turn, the brake's slide, a lost finger,
 //                                       the controls' places in both, one new buffer per turn
+//   node tests/turn-phone.mjs lost      a finger the phone took away mid-drive: the next one steers, brakes and drives
 //   node tests/turn-phone.mjs tip       the one-time tip: once, not in Pursuit, not set to Vertical, not after a reload
 //   node tests/turn-phone.mjs setting   Settings > HUD & Map > Screen: kept, its words on an iPhone and where a lock works
-// No part named: all three. GAME_HTML: another build; TURN_SHOTS: a folder for pictures.
+// No part named: all four. GAME_HTML: another build; TURN_SHOTS: a folder for pictures.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -121,6 +122,49 @@ if (want('turn')) {
   await p.waitForTimeout(500);
   s = await read(p); ok(!s.gas && !s.down.length, `a lift lost in the turn does not leave GAS stuck (${s.gas})`);
   await p.evaluate(() => { window.__deaf = false; });
+  await ctx.close();
+}
+
+// The steering that froze (owner, 2026-12-25): the phone took the finger and told the page nothing, no lift and no cancel.
+if (want('lost')) {
+  console.log('lost: a finger taken away without a word, then a new one');
+  const { ctx, p } = await open(), cdp = await ctx.newCDPSession(p);
+  const touch = async (type, points) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points }); await p.waitForTimeout(80); };
+  await drive(p);
+  await p.evaluate(() => { for (const k of ['pointerup', 'pointercancel', 'lostpointercapture', 'touchend', 'touchcancel']) window.addEventListener(k, (e) => { if (window.__deaf) e.stopImmediatePropagation(); }, true); });
+  // (the listener above has to be first: the drive's own are put on again after it)
+  await p.evaluate(() => { window.__steer = () => window.__game.input.touch.steer; });
+  await p.getByRole('button', { name: /^Pause/ }).first().click(); await p.getByRole('button', { name: /^Resume/ }).first().click(); await p.waitForSelector('.touch-steer');
+  const deaf = (v) => p.evaluate((x) => { window.__deaf = x; }, v), steer = () => p.evaluate(() => window.__steer());
+  const pad = await mid(p, '.touch-steer'), gasAt = await mid(p, '.pedal.gas'), brakeAt = await mid(p, '.pedal.brake');
+  const lose = async (pt) => { await deaf(true); await touch('touchEnd', []); await deaf(false); void pt; };
+  await touch('touchStart', [{ ...pad, id: 1 }]); await touch('touchMove', [{ x: pad.x + 30, y: pad.y, id: 1 }]);
+  const before = await steer(); await lose();
+  ok(before > 0.3 && await steer() === before, `the finger is gone and the page was not told: the steering is still on (${before.toFixed(2)})`);
+  await touch('touchStart', [{ ...pad, id: 2 }]);
+  ok(await steer() === 0, 'a new finger on the slider: the old steering lets go');
+  await touch('touchMove', [{ x: pad.x - 42, y: pad.y, id: 2 }]);
+  const now = await steer(); ok(now < -0.5, `and it steers at once (${now.toFixed(2)})`);
+  await touch('touchEnd', []); ok(await steer() === 0, 'and lets go with it');
+  // lost again, and the next touch is somewhere else
+  await touch('touchStart', [{ ...pad, id: 3 }]); await touch('touchMove', [{ x: pad.x + 30, y: pad.y, id: 3 }]); await lose();
+  await touch('touchStart', [{ ...gasAt, id: 4 }]);
+  let s = await read(p); ok(await steer() === 0 && s.gas, 'a press on GAS frees lost steering too, and is gas');
+  await lose(); await touch('touchStart', [{ ...gasAt, id: 5 }]);
+  s = await read(p); ok(s.gas && s.down.length === 1, 'GAS lost, GAS again: gas'); await touch('touchEnd', []);
+  s = await read(p); ok(!s.gas && !s.down.length, 'and it lifts');
+  await touch('touchStart', [{ ...brakeAt, id: 6 }]); await lose(); await touch('touchStart', [{ ...brakeAt, id: 7 }]);
+  s = await read(p); ok(s.brake && !s.hb, 'BRAKE lost, BRAKE again: the brake'); await touch('touchEnd', []);
+  s = await read(p); ok(!s.brake && !s.hb && !s.down.length, 'and it lifts');
+  // two real fingers: the second on the slider does not take a held one's place, and GAS with it changes nothing
+  const a = { x: pad.x + 30, y: pad.y, id: 1 };
+  await touch('touchStart', [{ ...pad, id: 1 }]); await touch('touchMove', [a]);
+  await touch('touchStart', [a, { x: pad.x - 40, y: pad.y, id: 2 }]); await touch('touchMove', [a, { x: pad.x - 60, y: pad.y, id: 2 }]);
+  ok(await steer() === before, 'an extra finger does not take the slider from the one holding it');
+  await touch('touchEnd', [a]); await touch('touchStart', [a, { ...gasAt, id: 3 }]);
+  s = await read(p); ok(await steer() === before && s.gas, 'steering and GAS held together');
+  await touch('touchEnd', [a]); s = await read(p); ok(await steer() === before && !s.gas, 'GAS lifts, the steering stays');
+  await touch('touchEnd', []); ok(await steer() === 0, 'and the steering lifts');
   await ctx.close();
 }
 
