@@ -2,7 +2,8 @@
 
 "Heat five! Heat five! SWAT is moving in!", for the owner to choose from (the owner, 2026-12-25 and 27: "make a super loud
 voice effect like this when heat level 5 appears"). `A-B-C.mp3` plays them one after the other: one beep, A; two beeps, B;
-three beeps, C.
+three beeps, C. `A-B-C-in-the-game.mp3` is the same three, in the same order, in the game's own sound as Heat 5
+begins: music, engine, sirens and helicopter at the default sliders.
 
 - `A.mp3` **the raw shout:** one man, his mouth on the microphone, everything in the red. **In the game now**
   (`src/game/audio/radio/heat5.mp3` is a copy of it).
