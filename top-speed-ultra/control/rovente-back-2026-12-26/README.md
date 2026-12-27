@@ -71,10 +71,17 @@ The comparison uses frozen builds and one SwiftShader browser job at a time afte
 | Check | Original | Revised |
 | --- | --- | --- |
 | Rovente regression | 10/14 | 10/14, same four failures |
+| Boot / render / performance | 27/27, 34/34, 23/23 | 27/27, 34/34, 23/23 |
+| Phone / Ultra switch peak at 393 × 852 DPR 3 | 51/52, 219.4 MB | 51/52, 219.4 MB |
+| Venues / trips / map | 21/21, 6/6, 2/2 | 21/21, 6/6, 2/2 |
+| Store / founders / live | 19/19, 5/5, 11/11 | 19/19, 5/5, 11/11 |
+| Economy Garage / Hypercar | 5/5, 3/3 | 5/5, 3/3 |
 | Other regression groups | Pending | Pending |
 | Diamond Boulevard, heap / buffers MB per trip | PASS 0.36 / 0.00 | PASS 0.35 / 0.00 |
 | Vega & Vinnie’s, heap / buffers MB per trip | PASS 0.43 / −0.03 | PASS 0.52 / 0.00 |
-| No new shader programs | Pending | Pending |
+| No new shader programs | 2/39 runs complete, both pass | 2/39 runs complete, both pass |
+
+Both phone runs missed the Neon HUD speed arc. The first original Store run was 18/19 because `dynamics.mjs` used the same `tests/out/base` folder to unpack an older control. Restored those three scratch source files, verified the inputs against Git and reran Store. The frozen game HTML was unchanged. Retro Free Drive and Test Ride each linked zero new programs while driving.
 
 Each memory run completed five trips with zero page errors. Growth after the first trip stayed below the 3 MB limit. These are browser heap and buffer readings.
 
