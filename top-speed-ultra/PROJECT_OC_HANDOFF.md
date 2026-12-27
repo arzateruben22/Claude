@@ -20,11 +20,16 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 23, 2026, 1:12 PM PT
+## Where things stand · December 27, 2026, 2:10 PM PT
 
-**The owner said "Stop" on Dec 24: start and release nothing until they say so. For Sunday, Dec 27: eight tasks (**the steering that freezes first**, the arm getting out, the parked car in HD, Chad's black face, the freeway button and the map, wider streets round the venues, a harder Pursuit with SWAT at Heat 5, the Rovente's back and butterfly doors), in `owner-refs/DECISIONS.md` with pictures.**
+**v116 is live since 2:06 PM PT Dec 27** (9c07a3a81: the frozen steering, wider streets, the Rovente's back and doors, Cops & Robbers COMING SOON; main `1798409182-236e`, V&V `1798409186-a20d`; what passed and failed: PROGRESS).
 
-**v115 is live since 5:30 AM PT Dec 24** (Luna, her and Chad's hands, the licence plate fix; main `1798119010-3432`, V&V `1798119013-9bf6`). Next: everyone's hands, then the owner gets the trailer prompt again, then the Halo.
+**Running now, the rest of Sunday's list, at full strength (owner, Dec 27: "Full Maximum ULTRACODE Overdrive our tasks!!"), each on its own branch and work folder, all from `claude/pursuit-one`:** Chad's black face (`claude/chad-face-2026-12-27`, folder chadhair),
+the get-out arm (`claude/getout-arm-2026-12-27`, doors), the parked car in HD (`claude/parked-hd-2026-12-27`, glass), the freeway button and the map (`claude/hud-map-2026-12-27`, neonui), Pursuit's SWAT walls, longer heats and higher minimum speeds
+(`claude/pursuit-swat-2026-12-27`, tag), the shouted Heat 5 call (`claude/heat5-shout-2026-12-27`, people). The owner's words and pictures: `owner-refs/DECISIONS.md` (Dec 24 and 25), `owner-refs/images/sunday-tasks-2026-12-24/`. They ship together as v117.
+Still on hold since "Stop" (Dec 24): everyone's hands, the OC Halo, the OC Monarch. ChatGPT has the trailers prompt (`briefs/chatgpt-trailers-2026-12-26.md`).
+
+Before it: **v115 is live since 5:30 AM PT Dec 24** (Luna, her and Chad's hands, the licence plate fix; main `1798119010-3432`, V&V `1798119013-9bf6`). Next: everyone's hands, then the owner gets the trailer prompt again, then the Halo.
 
 Before it: **v114, live 3:36 AM PT Dec 24** (`002e04d31`: the stutter fix and Diamond Boulevard's night light on you; main `1798112199-a58d`, V&V `1798112202-e30a`). The stutter fix below is joined.
 

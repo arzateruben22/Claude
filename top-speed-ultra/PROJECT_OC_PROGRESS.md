@@ -1,5 +1,15 @@
 # Project OC: progress log
 
+## 2026-12-27, 2:06 PM PT: v116 is live (both links), built from 9c07a3a81
+- **In it:** the steering, GAS and BRAKE that could freeze after a lost touch (be8bfaf7f, a514341a4); wider streets round the venues (ChatGPT's PR #64); the Rovente's new back and butterfly doors both sides (PR #65); Cops & Robbers grey under static,
+  COMING SOON, with no way in (`COPS_SOON` in `src/platform.ts`).
+- **Live:** main `1798409182-236e`, V&V `1798409186-a20d`; game.js and parts.js have the built files' sums.
+- **Pass (41 jobs):** turn-phone (all, with `lost`), wide-streets-drive and -trip, grid-lanes, tapers, shoulders, furniture, neon4, turnarounds, network, navigation, house-walk, dynamics, rovente-doors, getout-doors (Luna in the GT, the Rovente; both venues,
+  Ultra), cops-robbers-touch and -loss; no-new-programs (Luna, Chad, the default driver; Ultra and Retro); regression economy, pursuit, store, boot, venues, nav-hud, modes, phone, interchanges, cast, cast-venues, render; luna-figure, -markup, -cases, -menu,
+  -memory, hands-figure, chad-look; ultra-ledger, tempesta-cases, tempesta-server, cases-13, ultra-finish, -garage, -storeflow; crazier, pursuit-ultra, neon, menu-pages 393x739, venue-memory both, power-tips, vv-title, transitions, loop-button, both three-file checks.
+- **Fails, all three known before:** cops-robbers AGAIN (the car is moved 2.44 m at the restart, 2 allowed; no player can reach the mode now), traffic-deadlock's freeway case (13 of 14, comes and goes), ground-show Heat 4 Retro Low 5,017 of 5,000 triangles.
+- Not run: a real iPhone. The steering's cause on the owner's phone is not proven, only reproduced here (a lost touch froze the slider in the old build; it doesn't in this one).
+
 ## Wide streets (ChatGPT's PR #64) checked here · 2026-12-26 11:16 AM PT · not merged, not live
 
 `chatgpt/wide-streets` a4ca55666 merged onto pursuit-one in the release worktree only (no conflict), built, and run: wide-streets-drive (277 lanes), grid-lanes, tapers, shoulders, furniture, neon4, turnarounds, network, navigation, house-walk,
