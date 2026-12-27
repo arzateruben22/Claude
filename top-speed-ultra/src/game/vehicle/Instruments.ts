@@ -1,7 +1,7 @@
 // The live instruments: tachometer face and needle, gear readout, the two side screens and the wheel's shift lights.
 
 import * as THREE from 'three';
-import { ownedTexture } from '../render/own-pixels';
+import { nobody, ownTexture } from '../render/own-pixels';
 import { roundRect } from '../textures';
 import { SPEC } from './Physics';
 import { MPH, clamp } from '../util';
@@ -13,8 +13,8 @@ export const TACH_SWEEP = (270 * Math.PI) / 180;      // to 10,000 at lower righ
 export const rpmAngle = (rpm: number) => TACH_START - (clamp(rpm, 0, 10000) / 10000) * TACH_SWEEP;
 
 export function tachFace(): THREE.Texture {
-  const n = 1024, c = document.createElement('canvas'); c.width = c.height = n;
-  const g = c.getContext('2d')!, cx = n / 2, cy = n / 2, R = n * 0.47;
+  const n = 1024, t = ownTexture(n, n, (g) => {
+  const cx = n / 2, cy = n / 2, R = n * 0.47;
   const bg = g.createRadialGradient(cx, cy * 0.9, 0, cx, cy, R * 1.05);
   bg.addColorStop(0, '#20232a'); bg.addColorStop(0.7, '#101216'); bg.addColorStop(1, '#050608');
   g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R * 1.04, 0, Math.PI * 2); g.fill();
@@ -36,17 +36,18 @@ export function tachFace(): THREE.Texture {
   // the make's badge, small, above centre (our own mark: an R in a yellow shield)
   g.fillStyle = '#f5c518'; roundRect(g, cx - R * 0.07, cy - R * 0.42, R * 0.14, R * 0.17, R * 0.03); g.fill();
   g.fillStyle = '#111'; g.font = `italic 800 ${R * 0.13}px ${FONT}`; g.textBaseline = 'middle'; g.fillText('R', cx, cy - R * 0.335);
-  const t = ownedTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  });
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
 
 class Screen {
   readonly canvas = document.createElement('canvas');
-  readonly g: CanvasRenderingContext2D;
+  /** (asked for each time: a phone short of canvas memory may refuse it now and give it later) */
+  get g() { return this.canvas.getContext('2d') ?? nobody; }
   readonly tex: THREE.CanvasTexture;
   constructor(w: number, h: number) {
     this.canvas.width = w; this.canvas.height = h;
-    this.g = this.canvas.getContext('2d')!;
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
   }
 }

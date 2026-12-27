@@ -9,6 +9,7 @@
 // (DECISIONS.md, Open). tests/anaheim-neon.mjs checks the list against a deny-list.
 import { MIRROR_OUT, MIRROR_PARS, mirrorUniforms } from './Mirror';
 import * as THREE from 'three';
+import { untilDone } from '../render/own-pixels';
 
 export const NEON = {
   cyan: 0x00e5ff, magenta: 0xff2bd6, purple: 0x9a4dff, amber: 0xffa733, mint: 0x1cecb8, ice: 0x3fb6ff, red: 0xff3044,
@@ -204,16 +205,24 @@ function edt(grid:Float32Array, w:number, h:number) {
   }
 }
 // The field, one cell a slice: painted once a session per scale and reused by every district built after it.
-interface Field { data:Uint8Array; scale:number; next:number; canvas:HTMLCanvasElement | null }
+// (missed: cells whose canvas the browser refused; dark until they can be painted, then `late` sends them)
+interface Field { data:Uint8Array; scale:number; next:number; canvas:HTMLCanvasElement | null; missed:number[]; late:Set<() => void> }
+const newField = (S:number):Field => ({ data: new Uint8Array(ATLAS_W * S * ATLAS_H * S), scale: S, next: 0, canvas: null, missed: [], late: new Set() });
 const fields = new Map<number, Field>();
 function fieldCell(F:Field) {
   const id = [...Array(FASCIA.length).keys(), ...BLADES.map((_, i) => BLADE0 + i), ...BOARDS.map((_, i) => BOARD0 + i), ...NAMES2.map((_, i) => NAMES20 + i)][F.next++];
+  if (paintCell(F, id)) return;
+  F.missed.push(id); if (F.missed.length > 1) return;
+  setTimeout(() => untilDone(() => { F.missed = F.missed.filter((id) => !paintCell(F, id)); if (F.missed.length) return false; F.canvas = null; F.late.forEach((f) => f()); return true; }));
+}
+function paintCell(F:Field, id:number) {
   const S = F.scale, [x, y, w, h] = cellRect(id), W = w * S, H = h * S;
   F.canvas ??= document.createElement('canvas');
   const cv = F.canvas; cv.width = W; cv.height = H;
-  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  const c = cv.getContext('2d', { willReadFrequently: true }); if (!c) { F.canvas = null; return false; }
   c.clearRect(0, 0, W, H); c.save(); c.scale(S, S); shapeCell(c, id); c.restore();
-  const px = c.getImageData(0, 0, W, H).data, inside = new Float32Array(W * H), outside = new Float32Array(W * H);
+  const px = c.getImageData(0, 0, W, H).data; if (!px.some((v) => v)) { F.canvas = null; return false; }
+  const inside = new Float32Array(W * H), outside = new Float32Array(W * H);
   // (the edge sits where the glyph covers half a texel: seed each side with its cover so the join is subpixel)
   for (let i = 0; i < W * H; i++) { const a = px[i * 4 + 3] / 255; outside[i] = a >= 0.5 ? 0 : 1e12; inside[i] = a >= 0.5 ? 1e12 : 0; }
   edt(outside, W, H); edt(inside, W, H);
@@ -224,6 +233,7 @@ function fieldCell(F:Field) {
     // (stored bottom row first, as WebGL reads a typed array: v runs up the atlas)
     F.data[(AH - 1 - (y * S + j)) * AW + x * S + i] = Math.max(0, Math.min(255, Math.round(127.5 + 127.5 * sd / reach)));
   }
+  return true;
 }
 const CELL_COUNT = FASCIA.length + BLADES.length + BOARDS.length + NAMES2.length;
 // Boot: paint the field a cell at a time in idle slices (Game asks once the graphics choice is known), so entering
@@ -233,7 +243,7 @@ export function neonWarm(hd:boolean) {
   if (typeof document === 'undefined') return;
   const S = hd ? 2 : 1;
   let F = fields.get(S);
-  if (!F) { F = { data: new Uint8Array(ATLAS_W * S * ATLAS_H * S), scale: S, next: 0, canvas: null }; fields.set(S, F); }
+  if (!F) { F = newField(S); fields.set(S, F); }
   const slice = () => {
     if (F!.next >= CELL_COUNT) { F!.canvas = null; return; }
     fieldCell(F!);
@@ -247,7 +257,7 @@ export const NEON_HD = { value: true };
 export const neonPainted = () => (fields.get(NEON_HD.value ? 2 : 1)?.next ?? 0) >= CELL_COUNT;
 export function neonField(hd = NEON_HD.value) {
   const S = hd ? 2 : 1;
-  if (!fields.has(S)) fields.set(S, { data: new Uint8Array(ATLAS_W * S * ATLAS_H * S), scale: S, next: 0, canvas: null });
+  if (!fields.has(S)) fields.set(S, newField(S));
   const F = fields.get(S)!;
   while (F.next < CELL_COUNT) fieldCell(F);
   F.canvas = null;
@@ -350,6 +360,8 @@ export class NeonSigns {
     this.atlas.generateMipmaps = true; this.atlas.anisotropy = 4;
     this.atlas.colorSpace = THREE.NoColorSpace;
     this.atlas.needsUpdate = true;
+    const late = () => { this.atlas.needsUpdate = true; };
+    if (F.missed.length) { F.late.add(late); this.atlas.addEventListener('dispose', () => F.late.delete(late)); }
     const mat = new THREE.MeshLambertMaterial({ map: this.atlas });
     mat.name = 'anaheim-neon-signs';
     mat.userData.retroKeepMap = true;     // (Retro keeps this material as it is: its flat look is the shader's own, signRetro)

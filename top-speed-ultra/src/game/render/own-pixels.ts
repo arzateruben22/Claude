@@ -34,13 +34,61 @@ export function untilDone(job: () => boolean, wait = 250) {
   if (!job()) setTimeout(() => untilDone(job, Math.min(8000, wait * 2)), wait);
 }
 
+// ---- painters that need more than a texture's pixels, or make several textures at once
+/** how often a canvas was refused or came back empty (ownMade: was one, while this was made?) */
+let misses = 0;
+/** pixels that stand in for a painting the browser refused */
+const standIn = new WeakSet<object>();
+const plain = (w: number, h: number, fill: number) => { const d = new ImageData(w, h); d.data.fill(fill); standIn.add(d); return d; };
+/** is this texture's picture still to be painted? */
+export const isWaiting = (t: THREE.Texture | null | undefined) => !!t?.image && standIn.has(t.image as object);
+/** where a canvas has no context: a painter runs to its end on this and nothing is drawn; what it reads back is white */
+export const nobody = (() => {
+  const own: Record<string, unknown> = {
+    createImageData: (w: number | ImageData, h: number) => typeof w === 'object' ? new ImageData(w.width, w.height) : new ImageData(w, h),
+    getImageData: (_x: number, _y: number, w: number, h: number) => plain(w, h, 255), measureText: () => ({ width: 1 }),
+  };
+  const any: unknown = new Proxy(() => {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : own[k as string] ?? any, apply: () => any, set: () => true });
+  return any as CanvasRenderingContext2D;
+})();
+/** a canvas to paint on, always with a context: a stand-in where the browser refuses one (for what is made in ownMade, which makes it again) */
+export function paintCanvas(w: number, h: number, read = true): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', read ? { willReadFrequently: true } : undefined); if (!g) misses++;
+  return [c, g ?? nobody];
+}
+/** a painted canvas's pixels, or all `fill` where it was refused or came back empty */
+export function pixelsOf(c: HTMLCanvasElement, fill = 255): ImageData {
+  const g = c.getContext('2d'), d = g?.getImageData(0, 0, c.width, c.height);
+  if (d && (!PAGE || new Uint32Array(d.data.buffer).some((v) => v !== 0))) return d;
+  misses++; return plain(c.width, c.height, fill);
+}
+/** does a canvas keep what is drawn on it now? */
+const canPaint = () => !!ownPixels(8, 8, (g) => g.fillRect(0, 0, 8, 8), true);
+/** the pictures of `next` onto the textures of `made`: a texture, a material's, or those in an object or a list */
+function renew(made: unknown, next: unknown) {
+  if (!made || !next || made === next || typeof made !== 'object') return;
+  const a = made as THREE.Texture, b = next as THREE.Texture;
+  if (a.isTexture) { if (b.isTexture) { a.dispose(); a.image = b.image; a.needsUpdate = true; } return; }
+  const mat = (made as THREE.Material).isMaterial, kind = Object.getPrototypeOf(made); if (!mat && kind !== Object.prototype && kind !== Array.prototype) return;
+  for (const [k, v] of Object.entries(made)) if (!mat || (v as THREE.Texture | null)?.isTexture) renew(v, (next as Record<string, unknown>)[k]);
+}
+/** make something painted (textures, a material with them, an object of either); if a canvas was refused or empty meanwhile, it is made
+ *  again as soon as canvases work, and its pictures go onto the first ones */
+export function ownMade<T>(make: () => T): T {
+  const before = misses, made = make(); if (misses === before || !PAGE) return made;
+  untilDone(() => { if (!canPaint()) return false; const n = misses, next = make(); if (misses !== n) return false; renew(made, next); return true; });
+  return made;
+}
+
+const none = (v: number) => { const d = plain(1, 1, v); d.data[3] = 0; return d; };
 const drawn = (image: HTMLCanvasElement | ImageData) => { const t = new THREE.Texture(image); t.userData.drawn = true; t.needsUpdate = true; return t; };
 /** a texture of a painting. While the browser refuses the canvas it is one clear white texel: a wall keeps its material's own colour, a
  *  cut-out is not there, nothing is black; the picture comes as soon as it can */
 export function ownTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
   if (!PAGE) { const [c, g] = ownCanvas(w, h); paint(g!, w, h); return drawn(c); }
-  const none = new ImageData(new Uint8ClampedArray([255, 255, 255, 0]), 1, 1), t = drawn(none);
-  untilDone(() => t.image !== none || repaint(t, w, h, paint));
+  const first = none(255), t = drawn(first);
+  untilDone(() => t.image !== first || repaint(t, w, h, paint));
   return t;
 }
 /** paint it again; false where the canvas is refused, and it stays as it is */
@@ -49,11 +97,12 @@ export function repaint(t: THREE.Texture, w: number, h: number, paint: (g: Canva
   if (was.width !== w || was.height !== h) t.dispose();   // (another size: the graphics card's copy is made anew)
   t.image = d; t.needsUpdate = true; return true;
 }
-/** a painted canvas as a texture: its pixels, and the canvas is handed back */
-export function ownedTexture(c: HTMLCanvasElement) {
+/** a painted canvas as a texture: its pixels, and the canvas is handed back. Refused or empty: one clear texel, white or `blank`, until
+ *  ownMade, which the painting is made in, has it */
+export function ownedTexture(c: HTMLCanvasElement, blank = 255) {
   if (!PAGE) return drawn(c);
-  const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height); c.width = c.height = 0;
-  return drawn(d);
+  const d = pixelsOf(c); c.width = c.height = 0;
+  return drawn(standIn.has(d) ? none(blank) : d);
 }
 
 /** a texture painted in code on a 2D canvas, whether its image is that canvas still or the pixels */

@@ -5,12 +5,12 @@
 // Conventions: albedo maps are sRGB, everything else linear. Normal maps are tangent space (OpenGL, +y up).
 // Roughness maps put roughness in G (three reads G). Anisotropy maps: RG direction (2x-1), B strength.
 import * as THREE from 'three';
-import { ownedTexture } from '../game/render/own-pixels';
+import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { drawOcMark } from './oc-mark';
 
 const cache = new Map<string, unknown>();
 export function once<V>(key: string, make: () => V): V {
-  if (!cache.has(key)) cache.set(key, make());
+  if (!cache.has(key)) cache.set(key, ownMade(make));
   return cache.get(key) as V;
 }
 
@@ -70,10 +70,7 @@ export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false, live 
   t.anisotropy = 8;
   return t;
 }
-export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  return [c, c.getContext('2d')!];
-}
+export const canvas = (w: number, h: number) => paintCanvas(w, h, false);
 // tangent-space normals from a wrapping height field
 function normals(h: Float32Array, w: number, hh: number, strength: number) {
   const d = new Uint8Array(w * hh * 4);

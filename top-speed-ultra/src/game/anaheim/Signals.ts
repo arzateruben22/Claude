@@ -4,7 +4,7 @@ import { paintTaproom, taproomSigns } from './Lot57';
 import { cantinaSigns, CLAUDINA, courtGuideNames, paintCantina } from './Claudina';
 import type { Shine } from './Shine';
 import * as THREE from 'three';
-import { ownedTexture } from '../render/own-pixels';
+import { ownedTexture, ownMade, paintCanvas } from '../render/own-pixels';
 import { Path } from '../world/Path';
 import { key, Link, StreetGraph } from './StreetGraph';
 import type { Batch } from './StreetMesh';
@@ -283,21 +283,23 @@ export class StreetLights {
     this.bulbs=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.08,1.08),lens,128);
     this.bulbs.setColorAt(0,this.color);       // (coloured from the start: without, another program)
     this.bulbs.renderOrder=1;
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024; canvas.height = 1024;
-    const c = canvas.getContext('2d')!;
+    let limits!:ReturnType<typeof paintLimits>;
+    this.atlas = ownMade(() => {
+    const [canvas, c] = paintCanvas(1024, 1024, false);
     c.fillStyle = '#095d4a'; c.fillRect(0,0,1024,1024);
     for (const [name,{u,v,width}] of this.signs) {
       c.save(); c.translate(1024*u,1024*(1-v)); c.scale(4*width,1);
       label(c,shownRoad(name),0,0);
       c.restore();
     }
-    this.limits=paintLimits(c,graph.data.speedLimits);
+    limits=paintLimits(c,graph.data.speedLimits);
     signalFace(c);
     paintCantina(c);
     paintTaproom(c);
     paintBanners(c);
-    this.atlas = ownedTexture(canvas); this.atlas.colorSpace = THREE.SRGBColorSpace;
+    return ownedTexture(canvas);
+    });
+    this.limits = limits; this.atlas.colorSpace = THREE.SRGBColorSpace;
     this.plates = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({map:this.atlas}));
     // (Ultra leap 4) by day on High and Ultra the shops have real windows: their painted panes fold away
     this.plates.material.onBeforeCompile = shader => {

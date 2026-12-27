@@ -9,7 +9,7 @@
 // each time from the drawn picture: skin on the face, white on the shirt (Luna: her ivory dress). And no picture sent to the graphics
 // card may be blank, which covers the guests' faces, everyone's clothes and every sign and wall there.
 // Then the whole game: a drive, a visit, everything lost during the next drive, and a second visit.
-//   node tests/face-sheet.mjs [dist folder] [--only=chad.lot57.low|game,...] [--out=folder for the pictures]
+//   node tests/face-sheet.mjs [dist folder] [--only=chad.lot57.low|game|drive,...] [--out=folder for the pictures]
 // after npm run build, npx vite build --config src/onfoot/vite.config.ts and npx vite build --config src/onfoot/vite.sportsbar.config.ts
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -113,6 +113,29 @@ if (!only || only.includes('game')) {
     check('the whole game, no page errors', !errors.length, errors.join(' | ') || 'none');
   } catch (e) { check('the whole game', false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }
   await ctx.close();
+}
+// and the drive built while every canvas is refused outright (no context at all): it opens, nothing stops with an error, and the pictures
+// come once canvases work again, in Retro with the same choice of flat colour or picture as a drive that never missed one
+if (!only || only.includes('drive')) {
+  const looks = {}; console.log('the drive, every canvas refused while it is built');
+  for (const none of [false, true]) {
+    const { ctx, p, errors } = await open('');
+    await p.addInitScript((none) => {
+      localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, density: 'light', time: 'day', weather: 'clear', start: 'I-405 North', character: 'chad', packTest: true }));
+      const get = HTMLCanvasElement.prototype.getContext; window.__none = none; window.__denied = 0;
+      HTMLCanvasElement.prototype.getContext = function (k, ...r) { if (k === '2d' && window.__none) { window.__denied++; return null; } return get.call(this, k, ...r); };
+    }, none);
+    try {
+      await p.goto(pathToFileURL(DIST + '/top-speed-ultra.html').href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
+      await p.waitForTimeout(1500); await p.evaluate(() => { window.__none = false; }); await p.waitForTimeout(none ? 20000 : 1500);
+      await p.evaluate(async () => { await window.__game.start('free', 'I-405 North', null, { explicitStart: true }); }); await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 }); await p.waitForTimeout(2500);
+      looks[none] = await p.evaluate(() => { const out = {}; let tiny = 0; window.__game.scene.traverse((o) => { for (const m of [o.material ?? []].flat()) if (m.isMeshToonMaterial && m.name) { out[m.name] = Object.keys(m.defines ?? {}).filter((k) => /ROAD|LINES|POSTER/.test(k)).join('+') + (m.map ? ' map' : ''); if (m.map?.userData.drawn && m.map.image.width === 1) tiny++; } }); return { out, tiny, denied: window.__denied }; });
+      await p.screenshot({ path: `${OUT}/drive-${none ? 'refused' : 'usual'}.jpg`, type: 'jpeg', quality: 82 });
+      if (none) check('the drive, refused while it is built: no page errors', !errors.length, errors.join(' | ') || 'none');
+    } catch (e) { check('the drive' + (none ? ', refused while it is built' : ''), false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }
+    await ctx.close();
+  }
+  if (looks[true] && looks[false]) { const [a, b] = [looks[false].out, looks[true].out], off = Object.keys(a).filter((k) => k in b && a[k] !== b[k]); check('the drive, the same look afterwards', !off.length && !looks[true].tiny && looks[true].denied > 0, `${Object.keys(a).filter((k) => k in b).length} materials compared, other look: ${off.map((k) => `${k} (${a[k]} / ${b[k]})`).join(', ') || 'none'}; still waiting ${looks[true].tiny}; ${looks[true].denied} refused`); }
 }
 await browser.close();
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
