@@ -20,6 +20,11 @@ export const IOS_APP: boolean = typeof __IOS_APP__ !== 'undefined' && __IOS_APP_
  *  is owned, or on sale, always shows. */
 export const SHOW_COMING_SOON: boolean = !IOS_APP;
 
+/** Cops & Robbers rests (owner, 2026-12-27: "put cops and robbers like in a grey or static filter etc and put COMING
+ *  SOON"): its card is grey under static and says so, and no menu, pause screen or activity list starts a round. The mode
+ *  itself is untouched: false here brings it all back. Its own tests open it with window.__copsOpen before the page loads. */
+export const COPS_SOON: boolean = (globalThis as { __copsOpen?: boolean }).__copsOpen !== true;
+
 /** open a page on another site: in the app, in the phone's browser (Safari), so the game is never replaced by it */
 export function openExternal(url: string): void {
   if (!/^https?:\/\//i.test(url)) return;

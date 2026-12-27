@@ -36,6 +36,7 @@ for (const size of flag('size', '390x844,844x390').split(',')) for (const time o
   const [w, h] = size.split('x').map(Number), tag = `${size}-${time}`;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { quality: 'low', style: STYLE, v: 6, adaptive: false, density: 'moderate', time, weather: 'clear', qualityChosen: true });
+  await ctx.addInitScript(() => { window.__copsOpen = true; });
   const page = await ctx.newPage(), errors = [];
   page.setDefaultTimeout(900000);
   page.on('pageerror', (e) => errors.push(String(e)));

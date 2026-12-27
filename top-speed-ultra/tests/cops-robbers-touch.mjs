@@ -6,7 +6,7 @@
 import path from 'node:path';
 import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
 const OUT = process.env.OUT, GAME = path.resolve(process.argv[2] ?? 'dist/top-speed-ultra.html');
-const { page, ctx, errors } = await open({ game: GAME, dpr: 1, settings: { quality: 'low', style: 'standard' } });
+const { page, ctx, errors } = await open({ game: GAME, dpr: 1, init: () => { window.__copsOpen = true; }, settings: { quality: 'low', style: 'standard' } });
 page.setDefaultTimeout(60000);
 let bad = 0;
 const check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad++; };
