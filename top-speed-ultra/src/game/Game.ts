@@ -126,7 +126,7 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U, glide } from './CabinStep';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -2615,6 +2615,7 @@ export class Game {
   // it needs, still decoding. `shown`: how many times the live car, or a picture in a canvas of its own, has been drawn.
   private rv: { stage: RevealStage | null; canvas: HTMLCanvasElement; t: number; kind: RevealKind; playing: boolean; dirty: boolean; hold: number | null;
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; reveal?: StageShow; shown?: number; blank: number;
+    doors?: { fraction: number; target: number };
     q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number; over?: [number, number]; buildAt?: number; soon?: boolean } | null = null;
   // the pictures made this session, one per car and look: encoded images, never canvases (carPictures.ts)
   private showStills = new Map<string, CarPic>();
@@ -2658,10 +2659,10 @@ export class Game {
   bodyOn(car: string): Body | '' { return fittedBody(car, this.profile.p.vehicles.includes(car)); }
   private lookShow(l: CarLook, preview?: string) { return this.stageShow(l.car, l.paint, l.look, l.rim, preview, l.own, l.fit); }
   // the showroom's stage with a show's car on it, built in its colour and dressed. Every car view and every picture is this
-  private buildStage(sh: StageShow, q = this.revealQuality()): RevealStage {
+  private buildStage(sh: StageShow, q = this.revealQuality(), doors = false): RevealStage {
     this.releaseUnderCover();
     if (q === 'high') fullModelBuilding(this.dev);
-    const stage = buildReveal(this.renderer, q, sh.car as CarId, { paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }, sh.trim);
+    const stage = buildReveal(this.renderer, q, sh.car as CarId, { doorMirror: doors ? 'both' : false, paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }, sh.trim);
     try { this.dressStage(stage, sh, q); } catch (e) { try { stage.dispose(); } catch { /* half built */ } throw e; }
     return stage;
   }
@@ -2683,10 +2684,11 @@ export class Game {
   // live car takes over from it once a look a session (after that the picture is that very car, and nothing is built again).
   // `wait`: with the car's own picture up there is no hurry: its live car is built once the player has rested on it this long
   // (ms), and after the pictures of the cars beside it
-  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: CarLook & { preview?: string; reveal?: boolean; over?: [number, number]; wait?: number }): 'playing' | 'still' {
+  openReveal(canvas: HTMLCanvasElement, autoplay: boolean, show?: CarLook & { preview?: string; reveal?: boolean; butterfly?: boolean; over?: [number, number]; wait?: number }): 'playing' | 'still' {
     this.closeReveal();
     const sh = show ? this.lookShow(show, show.preview) : undefined, reveal = !show || !!show.reveal;
     this.rv = { stage: null, canvas, t: reveal ? REVEAL_SECONDS : WAKE_ONLY_SECONDS, kind: reveal ? 'reveal' : 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, blank: 0, over: show?.over, ...(reveal ? { reveal: sh } : { show: sh }) };
+    if (show?.butterfly && sh?.car === 'rossini-scarlatta' && !sh.body) this.rv.doors = { fraction: 0, target: 0 };
     if (reveal && autoplay && !reducedMotion()) { this.playReveal('reveal'); return 'playing'; }
     const up = this.drawStill();
     if (up && this.pictureStands(sh!)) this.rv.dirty = false;
@@ -2694,6 +2696,13 @@ export class Game {
     else if (up && show?.wait) this.rv.buildAt = performance.now() + show.wait;
     else this.buildRevealStage();
     return 'still';
+  }
+  // The garage preview works even on a locked car or a card showing a cached picture.
+  showDoors(open: boolean) {
+    const r = this.rv; if (!r?.doors) return;
+    r.doors.target = open ? 1 : 0;
+    r.soon = false; r.dirty = true; r.fade = r.pic = 0;
+    this.buildRevealStage();
   }
   // the live car of a card whose picture is up: its turn has come (never while the carousel moves; the pictures of the cars
   // on each side go first, for 4 s at the most)
@@ -2782,7 +2791,7 @@ export class Game {
     const q = r.q = this.revealQuality(), sh = r.show ?? r.reveal;
     // (a stage that can't be built, its lamp and lettering canvases refused by iOS when the canvas memory is full: the card
     // keeps the car's picture, and the live car is tried again after a pause, three times: renderReveal)
-    try { r.stage = sh ? this.buildStage(sh, q) : buildReveal(this.renderer, q); } catch (e) {
+    try { r.stage = sh ? this.buildStage(sh, q, !!r.doors) : buildReveal(this.renderer, q); } catch (e) {
       r.tries = (r.tries ?? 0) + 1; r.retry = r.tries < 4 ? performance.now() + 1000 * r.tries : 0; if (!r.retry) r.dirty = false;
       if (!this.stageWarned) { this.stageWarned = true; console.warn('showroom stage', e); }
       return;
@@ -3117,7 +3126,13 @@ export class Game {
     if (!r.stage) { if (r.dirty && this.liveDue(r)) this.buildRevealStage(); return; }
     if (!r.compiled) return;
     const T = this.studyDuration || (r.kind === 'wake' ? WAKE_ONLY_SECONDS : REVEAL_SECONDS);
-    if (r.playing && r.hold === null) { r.t += dt; if (r.t >= T) { r.t = T; r.playing = false; r.dirty = true; } }
+    if (r.doors && (r.dirty || r.playing || r.doors.fraction !== r.doors.target)) {
+      const d = r.doors, times = DOOR_TIMES.butterfly;
+      const step = reducedMotion() ? 1 : dt / (d.target ? times.open : times.close);
+      d.fraction = d.target ? Math.min(1, d.fraction + step) : Math.max(0, d.fraction - step);
+      r.stage.setDoors?.(THREE.MathUtils.smootherstep(d.fraction, 0, 1));
+      r.dirty = true; r.playing = d.fraction !== d.target;
+    } else if (r.playing && r.hold === null) { r.t += dt; if (r.t >= T) { r.t = T; r.playing = false; r.dirty = true; } }
     if (!r.playing && !r.dirty) { this.keepLook(r); return; }
     const cv = r.canvas;
     if (r.over && (cv.width !== r.over[0] || cv.height !== r.over[1])) [cv.width, cv.height] = r.over;
@@ -3170,7 +3185,7 @@ export class Game {
   private liveShown(r: NonNullable<Game['rv']>, lit: boolean) {
     freeCanvas(this.stageScratch); this.stageScratch = null;
     const sh = r.show ?? r.reveal;
-    if (!lit || r.hold !== null || this.studyDuration !== undefined || !sh) return;
+    if (r.doors?.fraction || !lit || r.hold !== null || this.studyDuration !== undefined || !sh) return;
     this.liveSeen.add(this.showKey(sh));
     r.pic = this.shippedLook(sh) || this.showStills.has(this.showKey(sh)) ? 0 : performance.now() + KEEP_LOOK_MS;
   }

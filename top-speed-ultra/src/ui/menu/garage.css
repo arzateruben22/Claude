@@ -84,3 +84,15 @@ html .overlay .panel.garage .car-slot:has(.pgx.earned) .nx-rings:not(#_) { displ
   html .overlay .panel.garage .car-track .fe-replay.btn:not(#_) { top: 6px; bottom: auto; left: auto; right: 6px; transform: none; font-size: 13px; }
   html .overlay .panel.garage .car-track .fe-replay.btn:not(#_)::before { background: rgba(22, 24, 36, 0.94); }
 }
+
+/* The Rovente's preview uses its own corner opposite the pack label. */
+html .overlay .panel.garage .car-track .btn.car-doors:not(#_) {
+  position: absolute; z-index: 2; top: 4px; right: 8px; min-height: 44px;
+  padding: 0 11px; font: 600 13px/1 var(--f-ui); letter-spacing: 0; text-transform: none;
+  color: #e5faff; pointer-events: auto;
+}
+html .overlay .panel.garage .car-track .btn.car-doors:not(#_)::before {
+  inset: 6px 0; border-radius: 16px; background: rgba(17, 24, 38, 0.94);
+  box-shadow: inset 0 0 0 1px rgb(122 230 255 / 55%);
+}
+html .overlay .panel.garage .car-track .btn.car-doors[aria-pressed=true]:not(#_) { color: #80ebff; }
