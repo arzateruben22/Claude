@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import type { DriverLook } from '../../game/drivers';
 import type { DriverArms, HandPose } from '../../preview/hands';
 import { armRoom, ROOM_SHOULDER } from '../../preview/hands';
+import { handBasis, stepHand, withBody, type ArmStep } from '../../preview/hands-step';
 import { reach } from '../../preview/hands-sdf';
 import { EYE, GRIP, WHEEL_AT, WHEEL_TILT, RIM_R, THIN_RIM, HALO_GRIP, rimAt, rimA, rimB } from '../../preview/spec';
 import { RIM as SCAR_RIM, GRIP_U as SCAR_GRIP_U } from '../../preview/scarlatta-wheel';
@@ -125,6 +126,9 @@ function handSkin(m: THREE.MeshStandardMaterial) {
 /** the driving view's arms are the blocky ones (false: the realistic arms, src/preview/hands.ts, which stay in the code) */
 export const BLOCKY_HANDS = true;
 
+/** how far a hand reaches, a share of the arm: the bend it has on the wheel, and what an elbow still gives on the way out of the
+ *  car (it eases to that, and is never quite straight) */
+const BEND = 0.94, GIVE = 0.045;
 /** the 'splash' pose (car frame): the wrist, which way the fingers point and which way the back of the hand faces */
 const SPLASH_WRIST = new THREE.Vector3(-0.17, 0.93, -0.36), SPLASH_LEN = new THREE.Vector3(-0.1, 0.16, -1).normalize(), SPLASH_BACK = new THREE.Vector3(-0.12, 1, 0.16).normalize();
 
@@ -188,7 +192,7 @@ export function rimOf(kind: RimKind): RimG {
 /** the right arm's reach to a wrist (car frame, the wheel straight), as the builder binds it: the elbow. For tools/wheel-hands */
 export function elbowFor(wrist: V3, scale: number): V3 {
   const k = Math.sqrt(scale), sh = GRIP.right.shoulder, out = { shoulder: [0, 0, 0] as V3, elbow: [0, 0, 0] as V3 };
-  reach([sh.x, sh.y, sh.z], wrist, 0.31 * k, 0.285 * k, [0.45, -1, -0.15], 0.94, out); return out.elbow;
+  reach([sh.x, sh.y, sh.z], wrist, 0.31 * k, 0.285 * k, [0.45, -1, -0.15], BEND, out); return out.elbow;
 }
 
 // ------------------------------------------------------------------------------------------------ the builder
@@ -506,10 +510,15 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   let lastT = performance.now(), wavePhase = 0;
   const Z = new THREE.Vector3(0, 0, 1), dq = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), wq = new THREE.Quaternion(), tmpQ = new THREE.Quaternion(), waveQ = new THREE.Quaternion();
   const wristV = new THREE.Vector3(), Sv = new THREE.Vector3(), Ev = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3();
-  const wristA: V3 = [0, 0, 0], ik = { shoulder: [0, 0, 0] as V3, elbow: [0, 0, 0] as V3 };
+  const wristA: V3 = [0, 0, 0], stepPole: V3 = [0, 0, 0], ik = { shoulder: [0, 0, 0] as V3, elbow: [0, 0, 0] as V3 };
   const gripRel = HF.map((h) => h.grip.clone().sub(WHEEL_AT).applyQuaternion(qTiltInv));
   const sunPts = Array.from({ length: SUN_PTS }, () => new THREE.Vector3());
   const TUCK_IN = 0.8;
+  // getting out and back in (hands-step.ts): the step now, how far each hand has opened off the rim, the hand's frame (along it, out of
+  // its back) from its bone's, and the palm's middle from the wrist (a block fist rests on its fingers)
+  let step: ArmStep | null = null;
+  const opened = [0, 0], inHand = HF.map((_, i) => qTiltInv.clone().multiply(handBasis(lenC[i], backC[i], new THREE.Quaternion()))), outOfHand = inHand.map((q) => q.clone().invert());
+  const palm: [number, number] = real || look.slim ? [0.07 * k, 0.026 * k] : [0.02 * k, 0.09 * k], frameQ = new THREE.Quaternion(), poleV = new THREE.Vector3();
   const pose = (angle: number, bind: boolean, dtIn?: number) => {
     const now = performance.now();
     const dt = bind ? 0 : dtIn !== undefined ? (Number.isFinite(dtIn) ? Math.min(0.1, Math.max(0, dtIn)) : 0) : Math.min(0.1, (now - lastT) / 1000);
@@ -535,9 +544,20 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       s.pole[0] = side * (0.45 - tuck * (0.45 + (real ? TUCK_IN : 0)));
       const wrist = wristV.copy(s.wristW).lerp(HF[s.side].heel, tuck).applyQuaternion(s.hand.quaternion).add(s.hand.position);
       wristA[0] = wrist.x; wristA[1] = wrist.y; wristA[2] = wrist.z;
-      reach(bind ? s.shoulder0 : s.shoulderR, wristA, L1, L2, s.pole, 0.94, ik);
+      reach(bind ? s.shoulder0 : s.shoulderR, wristA, L1, L2, s.pole, BEND, ik);
       const S = Sv.set(ik.shoulder[0], ik.shoulder[1], ik.shoulder[2]), E = Ev.set(ik.elbow[0], ik.elbow[1], ik.elbow[2]);
       if (s.side === 1 && room !== undefined && !bind) armRoom(S, wrist, E, EYE.x - room);
+      if (step) {
+        // the shoulder where the body has taken it, the hand on its way between its stops and never further out than the arm is
+        // long, the elbow from where the seat has it
+        poleV.copy(E).sub(S).normalize(); withBody(S, step); vA.copy(wrist).sub(s.hand.position).applyQuaternion(tmpQ.copy(s.hand.quaternion).invert());
+        opened[s.side] = stepHand(s.side, step, palm, wrist, frameQ.copy(s.hand.quaternion).multiply(inHand[s.side]), poleV);
+        const far = vB.copy(wrist).sub(S).length(), over = far / (L1 + L2) - BEND; if (over > 0) wrist.copy(S).addScaledVector(vB, (BEND + GIVE * (1 - Math.exp(-over / GIVE))) * (L1 + L2) / far);
+        s.hand.quaternion.copy(frameQ).multiply(outOfHand[s.side]); s.hand.position.copy(wrist).sub(vA.applyQuaternion(s.hand.quaternion));
+        dq.copy(s.hand.quaternion).multiply(qTiltInv);
+        S.toArray(ik.shoulder); wrist.toArray(wristA); poleV.toArray(stepPole);
+        reach(ik.shoulder, wristA, L1, L2, stepPole, 1, ik); E.fromArray(ik.elbow);
+      }
       const fdir = vA.copy(wrist).sub(E).normalize(), udir = vB.copy(E).sub(S).normalize();
       if (bind) {
         s.bindFore.copy(basis(fdir, s.up)); s.bindForeDir.copy(fdir);
@@ -730,7 +750,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const bones = sides.flatMap((s) => [s.upper, s.fore, s.hand]);
   const skeleton = new THREE.Skeleton(bones);
   const bindIdentity = new THREE.Matrix4();
-  const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform();
+  const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform(), outU = { value: 0 };
   const skinMat = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, vertexColors: true, roughness: look.gloves != null ? 0.55 : 0.66, envMapIntensity: 0.6 });
   // (Luna: one skin, one way of drawing it, for her hands and for what shows through the lace: the colour is in the points, and the
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
@@ -802,14 +822,15 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     P.needsUpdate = N.needsUpdate = true;
   };
   /** once a frame: the hands that have left the wheel, or have come back to it */
-  const HAND_AT: Record<Exclude<HandPose, 'wheel'>, MoveKey | null> = { knee: 'relaxed', watch: 'loose', wave: 'open', splash: null }, lastK = [0, 0];   // (splash: under the paint mitt, as it held the wheel)
+  const HAND_AT: Record<Exclude<HandPose, 'wheel'>, MoveKey | null> = { knee: 'relaxed', watch: 'loose', wave: 'open', splash: null }, lastK = [0, 0], lastKey: (MoveKey | null)[] = [null, null];   // (splash: under the paint mitt, as it held the wheel)
   const hands = () => {
     if (!handGeo) return; let turned = false;
     for (const s of [0, 1]) {
-      const of = off[s], k = of.key ? of.t * of.t * (3 - 2 * of.t) : 0, on = k > 0;
+      // (getting out: the far hand relaxed, the near one flat for the door and the sill)
+      const of = off[s], away = step ? opened[s] : 0, key = away > 0 ? (s ? 'open' : 'relaxed') : of.key, k = away || (key ? of.t * of.t * (3 - 2 * of.t) : 0), on = k > 0;
       if (on !== shown[s]) { shown[s] = on; turned = true; }
-      if (on && Math.abs(k - lastK[s]) > 1e-4 || on && of.fresh) moveHand(s, of.key!, k); else if (!on && lastK[s] > 0) moveRings(s, 'relaxed', 0);
-      lastK[s] = k; of.fresh = false;
+      if (on && (Math.abs(k - lastK[s]) > 1e-4 || of.fresh || key !== lastKey[s])) moveHand(s, key!, k); else if (!on && lastK[s] > 0) moveRings(s, 'relaxed', 0);
+      lastK[s] = k; lastKey[s] = key; of.fresh = false;
     }
     if (turned) showHands();
   };
@@ -827,7 +848,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     m.frustumCulled = false;
     m.castShadow = true;
     m.receiveShadow = false;
-    withSunShade(m.material as THREE.Material, sunU, rotU, worldU);
+    withSunShade(m.material as THREE.Material, sunU, rotU, worldU, outU);
     group.add(m);
   }
   let tris = 0;
@@ -841,6 +862,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
+    leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; },
     wear(o: THREE.Object3D | null) { worn.clear(); if (o) worn.add(o); },
     worn() { return off[0].pos.equals(POSES.splash.pos) ? off[0].t : 0; },
     // (Chad's hands with fingers keep his own skin, the tone of his face on foot, not the cast table's darker one)
