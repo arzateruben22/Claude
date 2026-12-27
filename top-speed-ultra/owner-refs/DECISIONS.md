@@ -2465,6 +2465,10 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **The rest of Sunday's list starts now, at full strength** (Dec 27, ~2:03 PM PT): "Full Maximum ULTRACODE Overdrive our tasks!!". Many agents on Opus. Items: the get-out arm, the parked car's picture, Chad's black face, the freeway button and the map,
   Pursuit's SWAT walls, the shouted Heat 5 call, 20 % longer heats and minimum speeds 25 mph higher. v116 still goes live first, once it passes.
 
+- **The Founder Edition's page in the Garage** (Dec 27, ~2:11 PM PT, with an iPhone screenshot, `images/garage-founder-2026-12-27/garage-founder-v116.jpg`): "Make this more aesthetic with the information". In the picture: the emblem and number plate, then two
+  empty-looking drop-down bars ("Car details", "Founder details") with plain grey text under each, six lines of it with gold rules at the side. Joins today's run and v117 (branch `claude/garage-founder-2026-12-27`). All the information stays, better
+  arranged.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
