@@ -187,7 +187,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           if (haz.current && last.haz !== key) { last.haz = key; haz.current.hidden = !key; const kids = haz.current.children; for (let i = 0; i < kids.length; i++) { const k = kids[i] as HTMLElement; k.hidden = i >= (hz?.lanes.length ?? 0); k.classList.toggle('on', hz?.lanes[i] === '1'); } }
           // the SWAT wall: a tab on the screen's left edge from its call until you are past it
           if (swat.current && swat.current.hidden === pu.wall >= 0) swat.current.hidden = pu.wall < 0;
-          if (pu.wall >= 0) put(swatT.current, 'swat', pu.wall > 0.4 ? `${Math.ceil(pu.wall)} s` : 'Now');
+          if (pu.wall >= 0) put(swatT.current, 'swat', pu.wall >= 0.5 ? `${Math.round(pu.wall)} s` : 'Now');
           // One status rail. Never cover a street signal or a rolling block
           // with the gap hint. Bust time comes straight from the pace rule.
           const urgent = pu.left > 0 || pu.bust >= 1;

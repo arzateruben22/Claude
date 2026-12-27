@@ -587,9 +587,10 @@ export class Traffic {
         if (this.cop.ease && c.cop && !c.blockFor && !order && playerHere) v0 = c.s < player.s ? Math.min(v0, Math.max(0, player.v - this.cop.ease)) : Math.max(v0, COP_CLEAR);   // (one in front does not slow you to a stop meanwhile)
         if (order && c.stopT <= 0) v0 = order.v;
         if (path instanceof FreewayReturn) v0=Math.min(v0,path.source.main?19:15);
-        // in the far left lane with a SWAT wall ahead: out of it, and slower until it is over (0.6 of the move)
+        // in the far left lane with a SWAT wall ahead: out of it. Until there is a gap he eases off, so whoever is level with him gets by,
+        // and he can always still stop before it, until he is over (0.6 of the move)
         const shut = this.walls.length && c.lane === 0 && c.t < 0.6 ? this.shut(path, c.s, c.v) : -1;
-        if (shut >= 0) v0 = Math.min(shut < 250 ? v0 * 0.85 : v0, Math.sqrt(2 * SWAT.brake * Math.max(0, shut - cl.len / 2 - 25)));
+        if (shut >= 0) v0 = Math.min(v0, c.t < 0 ? Math.max(18, c.v * 0.85) : v0, Math.sqrt(2 * SWAT.brake * Math.max(0, shut - cl.len / 2 - 25)));
         const aMax = A * (c.cop ? copA : kept ? 3 : c.bold ? IDM.boldAccel : 1);
         // (a patrol car drives close: a short headway and hard braking assumed, so a slower car ahead holds it only
         // at the last moment, while it pulls aside or goes round)

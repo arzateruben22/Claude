@@ -184,25 +184,26 @@ export class Squad {
     const rec: WaveRecord = { id: this.waves + 1, t, heat: h, rows: [], ended: -1 };
     for (let i = 0; i < cards.length && ok < this.rows.length; i++) {
       const kind = cards[i], k = this.rows[ok];
-      const gap = ok === 0 ? (kind === 'strip' ? stripAhead(sp) / sp : eta0) : kind === 'strip' ? Math.max(W.stripGap, 0.8 + per) : 3.4, was = eta;
+      const gap = ok === 0 ? (kind === 'strip' ? stripAhead(sp) / sp : eta0) : kind === 'strip' ? Math.max(W.stripGap, 0.8 + per) : 3.4;
       eta += gap;
-      // (not within a few seconds of the SWAT wall: after it, then; a row can take a little longer than planned)
-      const wall = this.wall ? (this.wall.s - v.s) / sp - eta : 99; if (wall > -CHASE.swat.apart && wall < CHASE.swat.apart + CHASE.swat.drag) eta += wall + CHASE.swat.apart;
+      // (none within a few seconds of the SWAT wall, and a row can take a little longer than planned: the wave waits and comes after it, or ends before it)
+      const wall = this.wall ? (this.wall.s - v.s) / sp - eta : 99;
+      if (wall > -CHASE.swat.apart && wall < CHASE.swat.apart + CHASE.swat.drag) { if (ok) break; this.wait = wall + CHASE.swat.apart + 0.3; if (!this.first) this.deck.push(cards); return; }
       this.first0 = this.shy(v, eta) ? 1 : 0;
       const s = v.s + sp * eta;
       if (s > v.path.end - 260) break;
       const lanes = reach(ok === 0 ? eta : gap, per);
       const m = kind === 'strip' ? this.stripMask(v, T, from, lanes, s, eta, h, ok > 0) : this.unitMask(kind, v, T, from, lanes, s, eta, free);
-      if (m < 0) { eta = was; continue; }                      // (no safe way to do it now: leave it out)
-      if (kind === 'strip' && (roads.byJunction(v.path, s) || (this.fair && !this.fair(m, s)))) { eta = was; continue; }
+      if (m < 0) { eta -= gap; continue; }                      // (no safe way to do it now: leave it out)
+      if (kind === 'strip' && (roads.byJunction(v.path, s) || (this.fair && !this.fair(m, s)))) { eta -= gap; continue; }
       // the promise: from where you can be, there is a lane to be in
       const can = through(from, m, lanes, n);
-      if (!can) { eta = was; continue; }
+      if (!can) { eta -= gap; continue; }
       this.clearRow(k);
       k.live = true; k.kind = kind; k.mask = m; k.open = this.pick; k.left = kind === 'strip' && !!(m & 1) && h >= CHASE.spikes.shoulderFrom; k.eta = eta; k.age = k.lost = 0; k.phase = 0; k.n = n; k.met = false; k.out = false;
       k.rec = { kind, mask: m, left: k.left, lanes: n, open: this.pick, planned: +eta.toFixed(2), metAt: -1, ways: -1, clear: -1, from: v.path.laneOf(v.d) };
       if (kind !== 'strip') {
-        if (!this.form(k, v, T, sp, ok * 70, roads)) { this.clearRow(k); eta = was; continue; }
+        if (!this.form(k, v, T, sp, ok * 70, roads)) { this.clearRow(k); eta -= gap; continue; }
         free -= k.units.length; k.out = true;
       }
       rec.rows.push(k.rec);

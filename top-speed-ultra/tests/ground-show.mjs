@@ -57,7 +57,7 @@ for (const low of [false, true]) await check(`driving up to a SWAT wall and past
 await check('on Anaheim\'s streets too', async () => {
   const S = new G.GroundShow(); let calls = 0, tris = 0; startStreet(M, g, { heat: 5, seed: 4 });
   for (let i = 0; i < 20 / DT && !g.over; i++) { g.pur.bust = 0; g.input.c.throttle = g.phys.vx < 12 ? 0.6 : 0; g.input.c.steer = 0; step(g); if (i % 6 === 0) { const s = draw(S, { dt: 0.05 }); calls = Math.max(calls, s.calls); tris = Math.max(tris, s.tris); } }
-  expect(calls <= 6 && tris < LIMIT.low, `${calls} calls, ${tris} tris`); return `${calls} calls, ${Math.round(tris)} triangles`;
+  expect(calls <= LIMIT.calls && tris < LIMIT.low, `${calls} calls, ${tris} tris`); return `${calls} calls, ${Math.round(tris)} triangles`;
 });
 await check('memory: buffers only, no texture, all of it made once', () => {
   const S = new G.GroundShow(); let bytes = 0, tex = 0; const seen = new Set();

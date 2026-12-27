@@ -224,18 +224,18 @@ export class SwatShow {
       this.look.setXYZW(i, right, -along, on * dim, clamp(1.6 - near / Math.max(12, v.v * 1.3), 0, 1) * (w.passed ? 0 : 1));
       this.glow.setXYZW(i, f * dim, g * dim, 0.25 + 0.75 * night, c.still ? -1 : (c.time * 1.1 % 1) * 7);
       // its light: both bars, the lamps over the glass, what they throw on the road before it and over the lanes beside it
-      const at = (X0: number, Z0: number) => { AT.x = x - cs * X0 - sn * Z0; AT.z = z + sn * X0 - cs * Z0; };
+      const rise = (b - a) / S.long, at = (X0: number, Z0: number) => { AT.x = x - cs * X0 - sn * Z0; AT.y = y - rise * Z0; AT.z = z + sn * X0 - cs * Z0; };      // (all of it lies as the road does, up or down)
       for (let k = 0; k < 2; k++) {
         const [X0, Z0, yaw] = TRUCKS[k], u = k ? g : f, h = k ? f : g; at(X0 + BAR_Z * Math.sin(yaw), Z0 + BAR_Z * Math.cos(yaw));
-        G.beacon(AT.x, y + BAR_Y, AT.z, cs, sn, u * dim, h * dim, BAR_Y - 0.06, Math.abs(away), c.day, 1, 1.35);
-        if (Math.abs(away) < 170) F0.add(POOL, AT.x, y + 0.03, AT.z, sn * 8, 0, cs * 8, 6.4, 0, 0, 0, 0, 0.75);                                      // (the shade under it)
-        if (on > 0 && !w.passed) { at(X0 + (BAR_Z - 0.4) * Math.sin(yaw), Z0 + (BAR_Z - 0.4) * Math.cos(yaw)); const l = (0.9 + 0.7 * night) * on; F0.add(GLOW, AT.x, y + 2.45, AT.z, 0, 0, 0, 2.6 + 1.2 * night, 9, 1.5 * l, 1.45 * l, 1.3 * l, 0.35 * c.day * on); }
+        G.beacon(AT.x, AT.y + BAR_Y, AT.z, cs, sn, u * dim, h * dim, BAR_Y - 0.06, Math.abs(away), c.day, 1, 1.35 + 1.75 * clamp((away - 60) / 260, 0, 1));      // (a bigger glow the further off: it is what you see first)
+        if (Math.abs(away) < 170) F0.add(POOL, AT.x, AT.y + 0.03, AT.z, sn * 8, rise * 8, cs * 8, 6.4, 0, 0, 0, 0, 0.75);                                      // (the shade under it)
+        if (on > 0 && !w.passed) { at(X0 + (BAR_Z - 0.4) * Math.sin(yaw), Z0 + (BAR_Z - 0.4) * Math.cos(yaw)); const l = (0.9 + 0.7 * night) * on; F0.add(GLOW, AT.x, AT.y + 2.45, AT.z, 0, 0, 0, 2.6 + 1.2 * night, 9, 1.5 * l, 1.45 * l, 1.3 * l, 0.35 * c.day * on); }
       }
       if (Math.abs(away) < 260) {
-        const l = on * (0.12 + 0.62 * night); if (l > 0) { at(0.4, F + 9); F0.add(POOL, AT.x, y + 0.04, AT.z, sn * 26, 0, cs * 26, 15, 0, 0.95 * l, 0.9 * l, 0.8 * l, 0, 0, FADE_M); }
+        const l = on * (0.12 + 0.62 * night); if (l > 0) { at(0.4, F + 9); F0.add(POOL, AT.x, AT.y + 0.04, AT.z, sn * 26, rise * 26, cs * 26, 15, 0, 0.95 * l, 0.9 * l, 0.8 * l, 0, 0, FADE_M); }
         // (red and blue go round and sweep over you)
         const turn = c.still ? 0.9 : c.time * 3.1 + w.id;
-        for (let k = 0; k < 2; k++) { const r = turn + k * Math.PI, u = (0.1 + 0.5 * night) * dim, X0 = 2.2, sX = Math.sin(r), sZ = Math.cos(r); at(X0 + sX * 11, 1 + sZ * 11); const ax = -cs * sX - sn * sZ, az = sn * sX - cs * sZ; F0.add(POOL, AT.x, y + 0.045, AT.z, ax * 24, 0, az * 24, 8.5, 0, k ? 0.03 * u : 1.3 * u, k ? 0.2 * u : 0.04 * u, k ? 1.7 * u : 0.03 * u, 0, 0, FADE_M); }
+        for (let k = 0; k < 2; k++) { const r = turn + k * Math.PI, u = (0.1 + 0.5 * night) * dim, X0 = 2.2, sX = Math.sin(r), sZ = Math.cos(r); at(X0 + sX * 11, 1 + sZ * 11); const ax = -cs * sX - sn * sZ, az = sn * sX - cs * sZ; F0.add(POOL, AT.x, AT.y + 0.05, AT.z, ax * 24, -sZ * rise * 24, az * 24, 8.5, 0, k ? 0.03 * u : 1.3 * u, k ? 0.2 * u : 0.04 * u, k ? 1.7 * u : 0.03 * u, 0, 0, FADE_M); }
       }
       if (away < 420) this.taper(w.id, e, p, w.s, v, from, c, G, lift, dt, on, f, g);
     }

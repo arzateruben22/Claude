@@ -28,9 +28,9 @@ function chase({ seed = 5, start = 'I-5 North', at = 0.05, v = 78, lane = 2, den
   const X = g.chase; for (const k of Object.keys(X.rules)) X.rules[k] = rules === true || !!rules[k];
   return X;
 }
-function hold(v, lane) { const X = g.chase; g.pur.bust = 0; X.bar.lost = 0; X.tyres.reset(); g.phys.placeAt(g.path, g.phys.s, g.path.laneCenter(Math.min(lane, g.path.lanes - 1)), v); Object.assign(g.input.c, { steer: 0, throttle: 0, brake: 0 }); }
-// `miles` of it on rails, `each` after every step
-function rails(miles, v, lane, each) { const p = g.path, end = Math.min(p.end - 750, g.phys.s + miles * MILE), s0 = g.phys.s; while (g.phys.s < end && !g.over && g.path === p) { hold(v, lane); step(g); if (each?.()) break; } return (g.phys.s - s0) / MILE; }
+function hold(v, lane) { const X = g.chase; g.pur.bust = 0; X.bar.lost = 0; X.tyres.reset(); const at = g.path.laneCenter(Math.min(lane, g.path.lanes - 1)), d = Math.max(g.phys.d - 6 * DT, Math.min(g.phys.d + 6 * DT, at)); g.phys.placeAt(g.path, g.phys.s, Math.abs(at - d) < 0.1 ? at : d, v); Object.assign(g.input.c, { steer: 0, throttle: 0, brake: 0 }); }
+// `miles` of it on rails, `each` after every step; `lane`: the one it is in, or (a function) the one it goes to, at 6 m/s
+function rails(miles, v, lane, each) { const p = g.path, end = Math.min(p.end - 750, g.phys.s + miles * MILE), s0 = g.phys.s; while (g.phys.s < end && !g.over && g.path === p) { hold(v, typeof lane === 'number' ? lane : lane()); step(g); if (each?.()) break; } return (g.phys.s - s0) / MILE; }
 
 // ================================================================================================ where, and how often
 await check('spacing: about every mile over 20 miles, 0.9 to 1.2 from one to the next wherever the road has room, never the same spots', () => {
@@ -116,17 +116,17 @@ await check('traffic: nobody drives into it, stands in its lane near it, or stop
         for (const c of T.cars) { if (c.path !== w.path) continue; const len = T.classes[c.cls].len / 2, wid = T.classes[c.cls].wid / 2, ahead = w.s - c.s;
           if (ahead - len < 0 && c.s - len < w.s + W.long && c.d - wid < w.d + w.wid / 2) bad.push(`${start}: a car in it (${f1(-ahead)} m, d ${f1(c.d - w.d)}${c.cop ? ', police' : ''}) at ${Math.round(w.s)}`);
           if (ahead > 0 && ahead < 60 && (c.lane === 0 && c.t < 0)) late++;
-          if (ahead > -W.long && ahead < 250 && c.lane === 1 && !c.crash && c.stopT <= 0 && Math.abs(c.s - g.phys.s) > 40) { seen++; slow = Math.min(slow, c.v); }
+          if (ahead > -W.long && ahead < 250 && c.lane === 1 && c.v >= 0 && !c.crash && c.stopT <= 0 && Math.abs(c.s - g.phys.s) > 40) { seen++; slow = Math.min(slow, c.v); }
           if (ahead > 0 && ahead < 600 && c.lane === 0 && c.t < 0) first = Math.min(first, ahead); } } });
   }
   expect(met >= 12 && seen > 200, `${met} walls, ${seen} seen beside them`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 4).join('; ')}`); expect(late === 0, `${late} times a car still in its lane within 60 m of it`); expect(slow > 8, `a car at ${f1(slow * MPH)} mph beside it`);
   return `${met} walls in traffic at Heat 5: the last anyone was still in its lane ${Math.round(first)} m before it; the slowest beside it ${Math.round(slow * MPH)} mph`;
 });
-await check('everything else at Heat 5 keeps clear of it: rows, spikes and jets 3 s away at least, nothing to pick up in its lane, no spikes at it', () => {
+await check('everything else at Heat 5 keeps clear of it: rows, spikes and jets 2.5 s away at least (they aim for 3), nothing to pick up in its lane, no spikes at it', () => {
   let met = 0, least = 99, jets = 99, kind = ''; const bad = [];
   for (const [start, at, seed] of [['I-5 North', 0.05, 11], ['CA-91 East', 0.05, 12], ['I-405 North', 0.05, 13], ['I-5 South', 0.3, 14], ['CA-91 West', 0.1, 15], ['I-5 North', 0.5, 16]]) {
     const X = chase({ start, at, seed, density: { perKmLane: 5, bold: 0.04, speed: 1 }, rules: true, v: 74 }), T = g.traffic; let boomAt = -99, passAt = -99; const passed = new Map(), on = X.on; X.on = (e, i) => { on(e, i); if (e === 'boom') { boomAt = X.t; if (X.t - passAt < 3) jets = Math.min(jets, X.t - passAt); } };
-    const lane = 1 + seed % 3;
+    const lane = () => X.squad.next?.open ?? 1 + seed % 3;      // (the way a row leaves open, as a driver takes it: rails would shove its units along)
     rails(12, 74, lane, () => { g.over = false; X.wall.list.forEach((w) => { if (!w.live || w.path !== g.path) return;
         if (g.phys.s > w.s && !passed.has(w.id)) { passed.set(w.id, X.t); met++; passAt = X.t; if (X.t - boomAt < 3) jets = Math.min(jets, X.t - boomAt); }
         for (const k of X.strips.list) if (k.live && k.path === w.path && k.s > w.s - 74 * 2.5 && k.s < w.s + W.long + 74 * 2.5) bad.push(`spikes ${Math.round(k.s - w.s)} m from it`);
@@ -135,7 +135,7 @@ await check('everything else at Heat 5 keeps clear of it: rows, spikes and jets 
     });
     X.on = on; for (const wave of X.squad.log) for (const r of wave.rows) if (r.metAt >= 0) for (const t of passed.values()) if (Math.abs(r.metAt - t) < least) { least = Math.abs(r.metAt - t); kind = `${r.kind} at ${f1(r.metAt)}, wall at ${f1(t)}, ${start}`; }
   }
-  expect(met >= 30, `only ${met} walls met`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 5).join('; ')}`); expect(least >= 2.4, `a row ${f2(least)} s from it (${kind})`); expect(jets >= 2.4, `the jets ${f2(jets)} s from it`);
+  expect(met >= 30, `only ${met} walls met`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 5).join('; ')}`); expect(least >= 2.5, `a row ${f2(least)} s from it (${kind})`); expect(jets >= 2.5, `the jets ${f2(jets)} s from it`);
   return `${met} walls with everything on: the nearest row ${f1(least)} s from one, the nearest jets ${jets > 90 ? 'over 3' : f1(jets)} s`;
 });
 
