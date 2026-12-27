@@ -77,7 +77,7 @@ await p.evaluate(() => {
     },
     // the right column, top to bottom: each part's sides, and the gap to the one above (the map's own sides, its ring's foot)
     column() {
-      const c = ['.corner.map', '.hud-road', '.hud-bests'].map((s) => document.querySelector(s)).filter(shown).map(box);
+      const c = ['.corner.map', '.hud-roadname', '.hud-bests'].map((s) => document.querySelector(s)).filter(shown).map(box);
       if (hm.map()) c[0].b = box(document.querySelector('.hud-compass')).b;
       return { n: c.length, left: c.map((b) => Math.round(b.l)), right: c.map((b) => Math.round(innerWidth - b.r)), gaps: c.slice(1).map((b, i) => Math.round(b.t - c[i].b)) };
     },
@@ -130,9 +130,9 @@ await tidy('streets, the prompt folded');
 await ev(() => { const g = window.__game; hm.hold(false); g.cityMain = 'I-5 South'; g.fastForward(0.2, {}, 9); hm.hold(true); });
 await p.waitForFunction(() => hm.prompt()?.w > 120).catch(() => {}); a = await look();
 ok(a.prompt?.w > 120 && /I-5 South/.test(a.prompt.says), `another freeway's name opens it again: "${a.prompt?.text}"`);
-await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); hm.hold(false); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.cityMain = 'I-405 North'; g.fastForward(0.3); hm.hold(true); });
+await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); hm.hold(false); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.cityMain = 'CA-57 North'; g.fastForward(0.3); hm.hold(true); });
 await p.waitForSelector('[data-nearby-activity]'); await sleep(600); a = await look();
-ok(a.prompt?.w <= THIN, `beside an outing's card it is the key (${a.prompt?.w} px)`);
+ok(a.prompt?.w <= THIN && /CA-57/.test(a.prompt.says), `news beside an outing's card, it is the key all the same (${a.prompt?.w} px, "${a.prompt?.says}")`);
 await tidy("at an outing's start");
 await p.locator('.street-prompt').tap();
 a = await ev(() => ({ route: !!window.__game.streetRoute, name: window.__game.routeName }));
@@ -140,6 +140,15 @@ ok(a.route, `one tap on it starts the guidance (to ${a.name})`);
 await ev(() => { const g = window.__game; hm.hold(false); g.fastForward(1, {}, 9); hm.hold(true); }); await sleep(300);
 a = await look(); ok(!a.prompt && a.map, `with the route running it is gone (${a.prompt?.says ?? 'none'}), the map ${a.map ? 'up' : 'gone'}`);
 await tidy('streets, with a route');
+const long = await ev(() => {   // the longest names of the streets the drive reaches, as the chip shows them
+  const g = window.__game, out = {}, el = document.querySelector('.hud-roadname > span:last-child'), hud = g.ev.hud;
+  for (const road of ['East Orangewood Avenue', 'West Orangewood Avenue', 'South State College Boulevard', 'South Mountain View Avenue', 'South Dupont Drive']) {
+    g.ev.hud = (h) => hud({ ...h, road }); g.sendHud(); const c = document.querySelector('.hud-roadname').getBoundingClientRect(), r = document.querySelector('.hud-bests').getBoundingClientRect();
+    out[el.dataset.street] = Math.abs(c.left - r.left) < 1 && Math.abs(c.right - r.right) < 1 && el.scrollWidth <= el.clientWidth;
+  }
+  g.ev.hud = hud; g.sendHud(); return out;
+});
+ok(Object.values(long).every(Boolean) && Object.keys(long).length === 5, `a long street's name stays whole and inside the column: ${Object.keys(long).join(', ')}`);
 
 console.log('the map by speed, on the freeway');
 const at = async (mph) => { await ev((v) => { hm.hold(false); window.__game.fastForward(0.6, {}, v); window.__game.phys.vx = v; hm.hold(true); }, mph * MPH); await sleep(700); return look(); };

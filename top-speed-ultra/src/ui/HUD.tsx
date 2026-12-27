@@ -250,7 +250,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           if (rm || !h.road) delete el.dataset.street;
           else el.dataset.street = h.road.replace(/^(North|East|South|West) /, d => d[0] + ' ')
             .replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St')
-            .replace(/ Road$/, ' Rd').replace(/ Drive$/, ' Dr').replace(/ Parkway$/, ' Pkwy');
+            .replace(/ Road$/, ' Rd').replace(/ Drive$/, ' Dr').replace(/ Parkway$/, ' Pkwy')
+            .replace(/^(.{11,}) (Blvd|Ave|St|Rd|Dr|Pkwy|Way|Lane|Place|Court|Circle)$/, (n, name) => (n.length > 15 ? name : n));   // (the chip is as wide as the map: room for 15 letters)
         }
       }
       attr(R, 'data-road-new', now - s.roadAt < ROAD_MS);

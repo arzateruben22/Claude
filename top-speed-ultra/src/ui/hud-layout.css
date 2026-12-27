@@ -78,6 +78,7 @@
 .app[data-skin][data-hud="pp"] .hud-compass { top: calc(var(--sa-t) + 10px); right: calc(var(--sa-r) + 10px + (var(--col) - var(--map)) / 2); }
 .app[data-skin][data-hud="pp"] :is(.hud-road, .hud-bests) { right: calc(var(--sa-r) + 15px); width: var(--col); top: calc(var(--sa-t) + 15px + var(--map) + 11px);
   transform: translateY(calc(-1 * var(--rise))); transition: transform 400ms var(--ease-out), opacity 400ms var(--ease-out), visibility 0s linear 0s; }
+.app[data-skin][data-hud="pp"] .hud-road { grid-template-columns: minmax(0, 1fr); }   /* (a long name stays inside the column) */
 .app[data-skin][data-hud="pp"] .hud-bests { margin-top: 30px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):not([data-heat], :has(.activity-result)) .hud:not([data-fast]) .hud-road { opacity: 1; visibility: visible; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .corner.map, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-compass { transition: opacity 400ms var(--ease-out), visibility 0s linear 0s; }
