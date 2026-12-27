@@ -31,11 +31,16 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 | helper | session | jobs |
 |---|---|---|
 | Garage | `session_0192s8Y51SyYVGNXN315onQj` | `garage` (build, reviews, repair) |
-| 1 | `session_0192s8Y4duRtvXT8UZwb9gyk` | `face`, then `swat` (reviews, repair, last check) |
-| 2 | `session_0192s8Y4DxmvAbuJSTbzmbtH` | `hud`, then `parked` |
-| 3 | `session_0192s8Y4zyTD2uLcXMfDy46E` | `arm` and `pace` |
+| 1 | `session_0192s8Y4duRtvXT8UZwb9gyk` | `face` (handed over 3:22 PM PT), then `shout` (reviews, repair, last check) |
+| 2 | `session_0192s8Y4DxmvAbuJSTbzmbtH` | `hud` |
+| 3 | `session_0192s8Y4zyTD2uLcXMfDy46E` | `pace` (handed over 3:23 PM PT), `arm` |
+| 4 | `session_0192s8Y4jUnyRBsmGK2SnUZW` | `swat` |
+| 5 | `session_0192s8Y4ArFEbU1zbpU7s9Yt` | `parked` |
 
-They send their result to the main chat and then take a part of the release tests. `shout` stays on the main machine.
+Each job's report is on its branch: `control/<job>-2026-12-27/builder-report.json`, later `report.json`. They send their result to the main chat and
+then take a part of the release tests: `node tools/session-kit/helper/release-part.mjs <part> <parts> --at=<branch or commit>` builds the game, runs that
+machine's share of `helper/release-jobs.txt` and sorts what fails (flaky, old, new). The Garage's design was decided by the main chat (direction B, the
+collector's cards, with C's burning speed dial): `control/garage-2026-12-27/design/direction.md` on its branch.
 
 **Also running: Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only; it stays off `src/onfoot`, `src/ui`, Pursuit, sound and the arms until v117 is merged.
 
