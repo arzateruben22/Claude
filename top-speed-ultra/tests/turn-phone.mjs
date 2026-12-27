@@ -156,14 +156,15 @@ if (want('lost')) {
   await touch('touchStart', [{ ...brakeAt, id: 6 }]); await lose(); await touch('touchStart', [{ ...brakeAt, id: 7 }]);
   s = await read(p); ok(s.brake && !s.hb, 'BRAKE lost, BRAKE again: the brake'); await touch('touchEnd', []);
   s = await read(p); ok(!s.brake && !s.hb && !s.down.length, 'and it lifts');
+  // (DevTools' touchEnd lifts the finger named in it, or every finger when none is; a move lifts nobody)
   // two real fingers: the second on the slider does not take a held one's place, and GAS with it changes nothing
   const a = { x: pad.x + 30, y: pad.y, id: 1 };
   await touch('touchStart', [{ ...pad, id: 1 }]); await touch('touchMove', [a]);
   await touch('touchStart', [a, { x: pad.x - 40, y: pad.y, id: 2 }]); await touch('touchMove', [a, { x: pad.x - 60, y: pad.y, id: 2 }]);
   ok(await steer() === before, 'an extra finger does not take the slider from the one holding it');
-  await touch('touchEnd', [a]); await touch('touchStart', [a, { ...gasAt, id: 3 }]);
+  await touch('touchEnd', [{ x: pad.x - 60, y: pad.y, id: 2 }]); ok(await steer() === before, 'the extra finger lifts, the steering stays'); await touch('touchStart', [a, { ...gasAt, id: 3 }]);
   s = await read(p); ok(await steer() === before && s.gas, 'steering and GAS held together');
-  await touch('touchEnd', [a]); s = await read(p); ok(await steer() === before && !s.gas, 'GAS lifts, the steering stays');
+  await touch('touchEnd', [{ ...gasAt, id: 3 }]); s = await read(p); ok(await steer() === before && !s.gas, 'GAS lifts, the steering stays');
   await touch('touchEnd', []); ok(await steer() === 0, 'and the steering lifts');
   await ctx.close();
 }
