@@ -580,7 +580,7 @@ export class PlayerCar {
     for (const g of [this.exterior, this.interior?.group]) g?.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      if (rear && m.name === 'rearPaint') m.material = rear;
+      if (rear && m.material === this.mats.rearPaint) m.material = rear;
       else if (m.material === old) m.material = next;
       else if (oldM && m.material === oldM) m.material = nextM!;
     });

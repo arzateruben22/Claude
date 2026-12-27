@@ -362,7 +362,10 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   if (full) B.cabinSilhouette(kit);
   if (o.wheels ?? true) addWheels(kit, B, q, o.rim);          // false: the game adds its own wheels, which spin and steer
   const mats = carMaterials(o.paint ?? P.paint, o.materials ?? q, o.caliper ?? P.caliper, id, o.edition);
-  kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'rearPaint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
+  const parts = kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'rearPaint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
+  // The lacquer needs its own batch for the stock red. Expose both painted
+  // panels as body paint so wraps (including Aurora) cover the entire car.
+  if (parts.rearPaint) parts.rearPaint.name = 'paint';
   if (mk) {
     const dm = new THREE.Group(); dm.name = 'door-mirror'; g.add(dm);
     mk.build(mats, dm, { shadow: (k) => k === 'mirrorPaint' || k === 'dark' || k === 'carbon' });
