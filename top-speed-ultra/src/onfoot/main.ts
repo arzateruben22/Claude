@@ -363,11 +363,7 @@ async function main(page: Embed, o: MountOptions) {
   const grid = new HouseGrid(-392, -104, 304, 192);
   grid.fillPoly(grid.region, streets.blockRing);
   for (const ring of house.region) grid.fillPoly(grid.region, ring);
-  // The crosswalk and the east-side pavement. Open the immediate door area of
-  // a curbside arrival so either direction of travel can join the pavement.
-  grid.rect(grid.region, 61, -10, 77, -6);
-  grid.rect(grid.region, 73, -28, 77, 12);
-  if (pose && lot.mine.x > 63) grid.rect(grid.region, 61, lot.door.z - 4, 77, lot.door.z + 4);
+  grid.connectDupont(pose && lot.mine.x > PLAN.lot.x1 ? lot.door.z : undefined);
   const corridor = { x0: EDGE.x0, x1: EDGE.x1, z0: EDGE.z0, z1: EDGE.z1 };
   for (const sw of streets.sidewalks) grid.stroke(grid.region, sw, 1.0, 1, corridor);
   for (const cw of streets.crosswalks) grid.stroke(grid.region, cw, 1.6, 1, corridor);

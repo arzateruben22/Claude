@@ -99,6 +99,9 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
   // the asphalt (subdivided so the lot lights' pools read), and the driveway aprons out to Dupont
   asphalt.grid(westEdge, L.z0, eastEdge, L.z1, 0.02, 0xffffff, 2.0);
   asphalt.grid(eastEdge, L.aisles[0] - L.aisleW / 2, PLAN.dupontEastKerb, L.aisles[0] + L.aisleW / 2, 0.02, 0xffffff, 2.0);
+  // The public approach joins the north aisle at the bend (drive link 880). The mapped
+  // service lane is dropped with our site, so carry its flare to our own asphalt.
+  asphalt.quad([PLAN.dupontWestKerb, 0.02, 25.4], [PLAN.dupontWestKerb, 0.02, 38.6], [westEdge, 0.02, 37.8], [westEdge, 0.02, 25.5], 0xffffff);
   asphalt.grid(PLAN.dupontWestKerb, L.aisles[1] - L.aisleW / 2, westEdge, L.aisles[1] + L.aisleW / 2, 0.02, 0xffffff, 2.0);
   asphalt.grid(eastEdge, L.aisles[1] - L.aisleW / 2, PLAN.dupontEastKerb, L.aisles[1] + L.aisleW / 2, 0.02, 0xffffff, 2.0);
   // Wrap the raised walk around the side patio. Its two openings stay flush with the hall and yard.

@@ -24,6 +24,22 @@ export interface SliceJson {
   infra_pts: number[];
 }
 
+// Widths in the walking slice, as [distance along segment, full width]. The same street
+// often has several link ids in the drive. Keep the opposing leg and the parked cars fixed.
+export function streetWidth(id: number, cum: number[]): [number, number][] | undefined {
+  const end = cum[cum.length - 1], four = 4 * 3.6 + 1.2;
+  // Paving must reach the existing walk and stalls on both sides. Keep the
+  // shoulders beyond the kerb paint on the narrow section and the court.
+  // These are the original 11 m residential and 6 m service asphalt beds.
+  if (id === 391) return [[cum[10], four], [cum[10] + 40, 11]];
+  // Segment 415 approaches our private entrance backwards along the last aisle.
+  if (id === 415) return [[end - 7.6, 6], [end - 4, 10.6]];
+  // Both sides of Katella in view beyond the south fork. The narrow eastern
+  // section starts 65.1 m up the westbound leg from the end of segment 135.
+  if (id === 355 || id === 426 || id === 423) return [[0, four]];
+  if (id === 135) return [[end - 105.1, 12], [end - 65.1, four]];
+}
+
 /** decimetre delta-coded points to game metres */
 export function decodeGame(p: number[]): P2[] {
   const out: P2[] = []; let x = 0, z = 0;

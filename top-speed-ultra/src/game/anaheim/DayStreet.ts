@@ -96,6 +96,7 @@ export const DAY_SURFACE = /* glsl */ `
           // ---- asphalt
           vec4 t3 = vec4(0.5, 0.5, 0., 0.5); if (far < 60.) t3 = texture2D(urbanGrain, q.yx * 0.17);
           float lanes = floor(skin / 32.), margin = (skin - lanes * 32.) * 0.125, lane = street.y, st = street.x;
+          if (lanes == 0. && skin > 0.5) lanes = 8.; // StreetMesh packs 8 into the unused asphalt code.
           vec3 road = vec3(0.066, 0.073, 0.086) * (0.52 + 0.96 * t1.r) * (0.72 + 0.56 * t2.g);
           float wheel = abs(abs(fract(lane) - 0.5) - 0.235);
           road *= 1. + 0.17 * (1. - smoothstep(0.03, 0.17, wheel)) * (0.5 + t3.g);           // tyres polish two paths pale

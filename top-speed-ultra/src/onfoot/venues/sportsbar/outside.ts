@@ -61,7 +61,7 @@ export const OUTSIDE = {
   i5: { seg: 560 },
   /** the strip's south-east corner (building 61's rest ring at frame (21.1, 67.7)) and what lot-strip-corner.png puts
    *  round it: the wooden pole with its transformer and LED arm, the red-tipped hedge island, the parking-rules sign */
-  stripCorner: { corner: [-6607.6, -9404.2] as P2, pole: [-6599.4, -9403.6] as P2, island: { x0: -6602.9, x1: -6598.5, z0: -9399.4, z1: -9404.4 }, sign: [-6602.6, -9398.9] as P2 },
+  stripCorner: { corner: [-6607.6, -9404.2] as P2, pole: [-6601.4, -9403.6] as P2, island: { x0: -6602.9, x1: -6600.8, z0: -9399.4, z1: -9404.4 }, sign: [-6602.6, -9398.9] as P2 },
   signs: [-6602.35, -9378.9] as P2,
 };
 
@@ -188,7 +188,8 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
   // substation photo shows it) one continuous run, the pillars standing in it; concrete wheel stops along its lot side
   // (vv-look r3, the art review: the hedge must read on both sides of the pillars, as in front-pylon-street.png) the
   // run starts 2.3 m north of the north pillar, where the stone-block wall ends
-  hedge(-6601.9, -9365.3, -9371.6, 0.75, 1.0);
+  // Leave the widened court flare clear, including the ends of the hedge colliders.
+  hedge(-6601.9, -9365.3, -9370.5, 0.75, 1.0);
   // a concrete wheel stop at the head of every mapped stall that noses into the hedge line (its own stall's centre line)
   {
     const [hx] = L(-6601.9, 0); let n = 0;
@@ -199,7 +200,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     }
     if (!n) for (const [z0, z1] of [[-9365.6, -9371.4], [-9378.7, -9391.8]]) for (let z = z0 - 0.95; z > z1 + 0.8; z -= 2.65) { if (Math.abs(z - OUTSIDE.walkway.z) < 1.5) continue; const [wx, wz] = L(-6602.9, z); nConc.box(wx, 0.065, wz, 0.16, 0.13, 1.8, 0xd2ccc0); }
   }
-  hedge(-6601.9, -9378.4, -9392.0, 0.75, 1.0, (z) => Math.abs(z - OUTSIDE.streetLight[1]) < 0.4 || Math.abs(z - OUTSIDE.palms[0][1]) < 0.4);
+  hedge(-6601.9, -9379.5, -9392.0, 0.75, 1.0, (z) => Math.abs(z - OUTSIDE.streetLight[1]) < 0.4 || Math.abs(z - OUTSIDE.palms[0][1]) < 0.4);
   void pyx; void pyz;
   {
     // the low stone-block wall, birds of paradise behind it, backflow pipes by the pole
@@ -315,8 +316,8 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       plantsLo.cyl(x, 0.4, z, 0.66, 0.05, h, 5, k % 2 ? 0x33502c : 0x2a4426, false);
     }
     // the yellow painted kerb on Claudina's east side, opposite the lot
-    const k0 = L(-6590.3, -9338), k1 = L(-6590.6, -9379);
-    marks.ribbon([k0, k1], 0.22, 0.04, 0xd8b52c);
+    const k0 = L(-6590.3, -9338), k1 = L(-6591.7, -9379);
+    marks.ribbon([k0, L(-6591.4, -9351.7), k1], 0.22, 0.04, 0xd8b52c);
     // the painted median where Claudina forks (2026-11-23, the art review: it didn't read): the island between the
     // two legs' centrelines (segs 411 and 417, mapped), 1.6 m in from each, outlined in double yellow and hatched with
     // diagonal yellow bars every 1.4 m, from the fork to where the legs part 6 m
@@ -459,7 +460,12 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     // (vv-look r3, the art review: still faceted clumps) HD and Ultra: two clipped hedge runs filling the bed, glossy
     // dark green with red new growth on the top, as the photo's island
     { const xm = (I.x0 + I.x1) / 2, wI = Math.abs(I.x1 - I.x0) - 0.35, [ax, az] = L(xm, I.z0 - 0.2), [bx, bz] = L(xm, I.z1 + 0.2); hedgeRun(leaves, ax, az, bx, bz, wI, 1.0, xm, 0.16); }
-    for (const [x, z] of [[I.x0 + 1.1, I.z0 - 1.2], [I.x1 - 1.2, I.z0 - 1.4], [I.x0 + 1.2, I.z1 + 1.2], [I.x1 - 1.1, I.z1 + 1.3]]) { const [bx, bz] = L(x, z); blob(plantsLo, bx, 0.16, bz, 0.95, 1.05, 6, 0x2f4a26, 0x8a3a24); }
+    // The island fits between the easternmost stall and the kerb. Stagger the four
+    // Low clumps along its length so the crowns stay inside the narrower bed too.
+    for (let i = 0; i < 4; i++) {
+      const [bx, bz] = L((I.x0 + I.x1) / 2 + (i % 2 ? 0.1 : -0.1), I.z0 - 0.9 - i * 1.05);
+      blob(plantsLo, bx, 0.16, bz, 0.85, 1.05, 6, 0x2f4a26, 0x8a3a24);
+    }
     col.push(cbox((i0[0] + i1[0]) / 2, (i0[1] + i1[1]) / 2, Math.abs(i1[0] - i0[0]), Math.abs(i1[1] - i0[1]), 0, 'planter', false));
     // the parking-rules sign at the corner, facing the lot
     const [sx, sz] = L(C.sign[0], C.sign[1]);
