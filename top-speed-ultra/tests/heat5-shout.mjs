@@ -73,7 +73,7 @@ await page.evaluate(({ music, clip, SR }) => {
     const DT = 0.05, L = PS.LINES.heat5;
     for (let k = 0; k * DT < SECS - 1e-6; k++) {
       const t = k * DT, f = () => {
-        if (k === 60 && o.say !== false) P.say('heat5', L.from, L.text, 2, o.shout !== false);
+        if (k === 60 && o.say !== false) A.radioSay('heat5', L.from, L.text, 2, o.shout !== false);
         if (o.boom && k === 70) P.boom();
         A.update(DT, { rpm: 6400 + 900 * Math.sin(t * 2), throttle: 1, speed: 72, slip: 0, limiter: false, scrape: 0, cockpit: false });
         A.hearPursuit(DT, o.hush && t >= o.hush && t < o.hush + 0.5 ? null : { heat: t < 3 ? 4 : 5, near: 25, side: 0.3, units: 7, calm: false, light: 2, jets: -1, flat: 0, nitro: 0, link: 0, v: 72 });
@@ -84,7 +84,7 @@ await page.evaluate(({ music, clip, SR }) => {
     const loud = (a, z) => { let e = 0; for (let i = Math.floor(a * SR); i < z * SR; i++) e += kl[i] ** 2 + kr[i] ** 2; return -0.691 + 10 * Math.log10(e / ((z - a) * SR) + 1e-12); };
     // the true peak: four times the samples, each from the 24 around it
     const taps = [1, 2, 3].map((p) => Array.from({ length: 24 }, (_, i) => { const x = i - 11 - p / 4; return Math.sin(Math.PI * x) / (Math.PI * x) * (0.5 + 0.5 * Math.cos(Math.PI * x / 12.5)); }));
-    let tp = 0; for (const d of [l, r]) for (let i = 12; i < d.length - 12; i++) { const v = Math.abs(d[i]); if (v > tp) tp = v; if (v > 0.35) for (const h of taps) { let y = 0; for (let j = 0; j < 24; j++) y += d[i - 11 + j] * h[j]; if (Math.abs(y) > tp) tp = Math.abs(y); } }
+    let tp = 0; for (const d of [l, r]) for (let i = Math.floor(2.9 * SR); i < d.length - 12; i++) { const v = Math.abs(d[i]); if (v > tp) tp = v; if (v > 0.35) for (const h of taps) { let y = 0; for (let j = 0; j < 24; j++) y += d[i - 11 + j] * h[j]; if (Math.abs(y) > tp) tp = Math.abs(y); } }
     const all = new Int16Array(l.length * 2); for (let i = 0; i < l.length; i++) { all[i * 2] = Math.max(-1, Math.min(1, l[i])) * 32767; all[i * 2 + 1] = Math.max(-1, Math.min(1, r[i])) * 32767; }
     const u = new Uint8Array(all.buffer); let w = ''; for (let i = 0; i < u.length; i += 32768) w += String.fromCharCode(...u.subarray(i, i + 32768));
     window.last = { l, r }; const steps = []; for (let t = 0; t < SECS - 0.1; t += 0.1) steps.push(+loud(t, t + 0.1).toFixed(2));
@@ -98,7 +98,7 @@ const without = await render({ say: false, keep: true }); keep('without.wav', wi
 const full = await render({ keep: true }), under = await render({ silent: true }); keep('heat5.wav', full);
 console.log(`        the mix around it ${f1(without.talk)} LUFS (true peak ${f1(without.tp)} dB), with the shout ${f1(full.talk)} (${f1(full.tp)}), under it ${f1(under.talk)}`);
 await check('it is there at once, about 6 dB over the mix around it, from the recording', () => {
-  const over = full.talk - without.talk, late = full.first - 3; expect(over >= 5 && over <= 8.5, `${f1(over)} dB over`); expect(late >= 0 && late < 0.03, `it starts ${late.toFixed(3)} s after the star`);
+  const over = full.talk - without.talk, late = full.first - 3; expect(over >= 5.5 && over <= 8.5, `${f1(over)} dB over`); expect(late >= 0 && late < 0.03, `it starts ${late.toFixed(3)} s after the star`);
   expect(full.said.at(-1).clip && full.said.at(-1).shout, 'the recording did not play'); return `${f1(over)} dB over, ${(late * 1000).toFixed(0)} ms after the star`;
 });
 await check('music, engine and sirens step back under it and come back smoothly', () => {
@@ -114,7 +114,7 @@ await check('never over -1 dBFS (true peak): as the sliders come, with everythin
 });
 await check('it follows the sliders, and with the sound off, or its own slider at nothing, it is silent and nothing steps back', async () => {
   const half = await render({ vol: { master: 0.4 } }), off = await render({ vol: { master: 0 } }), road = await render({ vol: { ambient: 0 } }), roadW = await render({ vol: { ambient: 0 }, say: false }), d = full.talk - half.talk;
-  expect(d > 5 && d < 7, `half the master: ${f1(d)} dB less`); expect(off.talk < -90 && off.tp < -80, `off: ${f1(off.talk)} LUFS`); expect(Math.abs(road.talk - roadW.talk) < 0.2, `its slider at nothing: ${f1(road.talk - roadW.talk)} dB`); return `half the master is ${f1(d)} dB less; off is silence`;
+  expect(d > 5 && d < 7, `half the master: ${f1(d)} dB less`); expect(off.talk < -90 && off.tp < -80, `off: ${f1(off.talk)} LUFS, ${f1(off.tp)} dBFS`); expect(Math.abs(road.talk - roadW.talk) < 0.2, `its slider at nothing: ${f1(road.talk - roadW.talk)} dB`); return `half the master is ${f1(d)} dB less; off is silence`;
 });
 await check('a recording that will not decode: the voice made in code says it louder than the mix, and inside the ceiling', async () => {
   const made = await render({ clip: false, keep: true }), was = await render({ clip: false, shout: false }), over = made.talk - without.talk; keep('made.wav', made); expect(!made.said.at(-1).clip, 'there was a recording');

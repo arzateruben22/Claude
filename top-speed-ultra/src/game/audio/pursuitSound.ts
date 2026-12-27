@@ -38,6 +38,7 @@ export const SIRENS = [
 export const ROTOR = [0, 0, 0, 0.24, 0.95, 1.1] as const;     // the helicopter's level by heat (the news one far off at Heat 3)
 const RADIO = 0.36;                        // the police radio's level
 export const STEP_BACK = 0.2;              // what is left of everything else under the shout (-14 dB)
+const HOT = 6;                             // how hard the made voice is driven when it has to shout
 const ROTOR_HZ = 11.5;                     // blade beats a second
 /** how loud a siren is this far away (m): full beside you, a third at 100 m, a murmur when none is in sight */
 export const distance = (m: number) => (m < 0 ? 0.16 : clamp(1 / (1 + (m / 45) ** 1.5), 0.16, 1));
@@ -82,9 +83,10 @@ export class PursuitSound {
     this.rims = G(0, this.out); N(1.4, F('bandpass', 2300, 3, this.rims)); O('square', 71, F('bandpass', 560, 4, G(0.5, this.rims)));
     this.humG = G(0, this.out); this.hum = O('sine', 46, this.humG);
     // the radio: buzz and hiss through two formants, then the little speaker: thin, clipped, narrow
-    this.radio = G(RADIO, this.out); this.shout = G(0, over.to); this.radio.connect(this.shout);
-    const curve = new Float32Array(257); for (let i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 3.2);
-    const clip = ctx.createWaveShaper(); clip.curve = curve;
+    this.radio = G(RADIO, this.out); this.shout = G(0, over.to);
+    const W = (drive: number) => { const c = new Float32Array(257), w = ctx.createWaveShaper(); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * drive); w.curve = c; return w; }, clip = W(3.2);
+    // (the made voice shouting, when there is no recording: driven hard, which is also what keeps it inside the ceiling)
+    const hot = W(HOT); this.radio.connect(hot); hot.connect(this.shout);
     clip.connect(F('highpass', 480, 0.7, F('lowpass', 2900, 0.8, this.radio)));
     this.voiceG = G(0, clip); this.form1 = F('bandpass', 500, 5, this.voiceG); this.form2 = F('bandpass', 1500, 7, this.voiceG);
     this.voice = O('sawtooth', 120, this.form1); this.voice.connect(this.form2);
@@ -195,7 +197,7 @@ export class PursuitSound {
   }
   /** the run is left: its voices stop, so a menu or Free Drive pays nothing for them */
   dispose() {
-    if (this.dead) return; this.hush(); this.dead = true;
+    if (this.dead) return; this.hush(); this.clear(0); this.dead = true;
     const end = this.ctx.currentTime + 0.4; for (const s of this.sources) { try { s.stop(end); } catch { /* not started */ } }
     setTimeout(() => { try { this.out.disconnect(); this.shout.disconnect(); } catch { /* gone */ } }, 600);
   }

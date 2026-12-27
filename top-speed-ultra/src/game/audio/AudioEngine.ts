@@ -56,8 +56,9 @@ const ENGINE_TRIM = 0.46;
 export const MUSIC_BUS = 0.8;
 // Pursuit's shout (pursuitSound.ts) by the sliders: SHOUT is as loud as it ever gets, reached at the sliders' defaults and
 // never passed, so nothing turned up makes it louder in a pair of headphones; from there down it falls with them, to nothing.
-// With what is left of the rest under it, the whole stays under -1 dBFS (measured: tests/heat5-shout.mjs)
-export const SHOUT = 0.85;
+// 0.55 is 7 to 8 dB over the mix around it, as loud as a loud song. 0.85 is 11 dB over it, and the most there is room for under
+// -1 dBFS (both measured: tests/heat5-shout.mjs)
+export const SHOUT = 0.55;
 const shoutLevel = (v: { master: number; ambient: number }) => SHOUT * Math.min(1, v.master * v.ambient / 0.56);
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -227,7 +228,7 @@ export class AudioEngine {
   }
   endPursuit() { this.pursuit?.dispose(); this.pursuit = null; }
   chaseSound(what: 'burst' | 'fire' | 'boom', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
-  radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout) ?? 0; }
+  radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout && shoutLevel(this.vol) > 0) ?? 0; }
   hearPursuit(dt: number, h: PursuitHear | null) { if (h) this.pursuit?.update(dt, h); else this.pursuit?.hush(); }
 
   private held = false;
