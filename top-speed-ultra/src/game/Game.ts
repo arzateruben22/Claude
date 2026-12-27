@@ -194,7 +194,8 @@ export const FLOOR_MPH = [0, 75, 100, 125, 150, 175];
 // report (control/physics/max-heat-2026-12-20) found a driver boxed in by 65 mph traffic for stretches of several seconds
 // (review and repair, 2026-12-21) Heat 4's grace 3 -> 5 s: with 3 s the bot was busted by the floor 6 times in 360 s at
 // Heat 4, 12 to 23 s in, where its dips behind 65 mph traffic last about 5 s (PROJECT_OC_PROGRESS.md, Sunday list review)
-export const FLOOR_GRACE_S = [0, 3, 3, 3, 5, 8];   // Heat 5: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
+// (with the floors of 2026-12-25, 25 mph more) each floor keeps the grace its speed had: 125 mph 5 s, 150 mph 8 s, and 175 mph 8 s too
+export const FLOOR_GRACE_S = [0, 3, 3, 5, 8, 8];   // 150 mph: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
 export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
 // No floor near a freeway's end: the game itself slows the car there (FreewayReturn's loop, about 49 mph; rejoin() puts
 // it back on at 56 mph or less, an off-ramp's end at 27 mph). Off within FLOOR_END_M of a road end with nothing after it,

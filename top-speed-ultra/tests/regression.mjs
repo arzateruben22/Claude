@@ -2035,14 +2035,14 @@ await group('pursuit', async (use) => {
       const dom = () => { const f = document.querySelector('.hud-floor'); return { shown: !!f && !f.hidden, text: f?.textContent ?? '', under: !!f?.hasAttribute('data-under'), off: !!f?.hasAttribute('data-off'), rail: document.querySelector('.hud-heat em')?.textContent ?? '', bustT: document.querySelector('.heat-bust small')?.textContent ?? '' }; };
       // over the floor at Heat 3 (125): 130 mph for 8 s, nothing
       set(3, 130); out.over = run(8, 130);
-      // under it (115 mph): 2.5 s in, the grace still runs and nothing fills; the HUD says so
-      set(3, 115); out.inGrace = run(2.5, 115); await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))); out.inGraceDom = dom();
-      // past the grace (5 s in all), the meter fills
+      // under it (115 mph): 4.5 s in, the grace still runs and nothing fills; the HUD says so
+      set(3, 115); out.inGrace = run(4.5, 115); await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))); out.inGraceDom = dom();
+      // past the grace (7 s in all), the meter fills
       out.past = run(2.5, 115);
       // back over it: the meter drains and the count clears
       const b0 = g.pur.bust; g.placeCar(m, g.view().s, 1, 133 / MPH); out.back = { from: b0, ...run(1.5, 133) };
       // held under it, the run ends Busted
-      set(3, 115); out.end = run(9, 115);
+      set(3, 115); out.end = run(11, 115);
       await g.start('survival', g.settings.start, 'medium'); g.setPaused(true); g.floorRule = true; g.holdItem(null);
       // the start of a run: Heat 1, 40 mph for 10 s from t 0, nothing
       set(1, 40, 0); out.start = run(10, 40);
@@ -2053,9 +2053,9 @@ await group('pursuit', async (use) => {
       // a pickup's effect: Focus Time, 5 s, nothing fills under the floor
       set(3, 80); g.holdItem('focus'); g.setPaused(false); out.used = g.useAbility(); g.setPaused(true); out.pickup = run(4.5, 80);
       g['endAbility']();
-      // (review and repair, 2026-12-21) the grace no longer clears in one frame over the floor: 2.5 s under, 0.2 s over,
-      // 2.5 s under again at Heat 3 and the meter fills (it counts back down at FLOOR_UNDER_DECAY times the rate)
-      set(3, 115); run(2.5, 115); g.placeCar(m, g.view().s, 1, 130 / MPH); run(0.2, 130); g.placeCar(m, g.view().s, 1, 115 / MPH); out.dip = run(2.5, 115);
+      // (review and repair, 2026-12-21) the grace no longer clears in one frame over the floor: 3.5 s under, 0.2 s over,
+      // 3.5 s under again at Heat 3 and the meter fills (it counts back down at FLOOR_UNDER_DECAY times the rate)
+      set(3, 115); run(3.5, 115); g.placeCar(m, g.view().s, 1, 130 / MPH); run(0.2, 130); g.placeCar(m, g.view().s, 1, 115 / MPH); out.dip = run(3.5, 115);
       // no floor near a road's end with nothing after it (the game slows the car there), nor on a ramp; free for a while after
       const end = g.net.mains.find((q) => !q.next && q.len > 3000);
       set(4, 50); g.placeCar(end, end.len - out.endM + 60, 1, 50 / MPH); out.roadEnd = { road: end.label, ...run(6, 50) };
@@ -2072,13 +2072,13 @@ await group('pursuit', async (use) => {
       return out;
     });
     expect(JSON.stringify(r.floors) === '[0,75,100,125,150,175]', `floors ${JSON.stringify(r.floors)}`);
-    expect(r.grace.slice(1).every((x) => x >= 3) && r.grace[5] >= r.grace[4], `grace ${JSON.stringify(r.grace)}`);
+    expect(JSON.stringify(r.grace) === '[0,3,3,5,8,8]', `grace ${JSON.stringify(r.grace)}`);
     expect(r.over.bust === 0 && !r.over.over && r.over.floor === 125, `over the floor: ${JSON.stringify(r.over)}`);
     expect(r.inGrace.bust === 0 && r.inGrace.grace > 0 && r.inGrace.grace <= 0.6, `in the grace: ${JSON.stringify(r.inGrace)}`);
     expect(r.inGraceDom.shown && /Min\s*125/i.test(r.inGraceDom.text) && r.inGraceDom.under && /125\+ mph/.test(r.inGraceDom.rail) && /Too slow/.test(r.inGraceDom.bustT), `the HUD in the grace: ${JSON.stringify(r.inGraceDom)}`);
     expect(r.past.bust > 1 && r.past.bust < 3 && !r.past.over, `past the grace: ${JSON.stringify(r.past)}`);
-    // (the grace counts back down at FLOOR_UNDER_DECAY: 5 s under, 1.5 s over leaves 2 s)
-    expect(r.back.bust < r.back.from - 1 && r.back.under <= 2.05 && r.back.grace === -1 && !r.back.over, `back over: ${JSON.stringify(r.back)}`);
+    // (the grace counts back down at FLOOR_UNDER_DECAY: 7 s under, 1.5 s over leaves 4 s)
+    expect(r.back.bust < r.back.from - 1 && r.back.under <= 4.05 && r.back.grace === -1 && !r.back.over, `back over: ${JSON.stringify(r.back)}`);
     expect(r.end.over && r.end.bust >= 3, `held under: ${JSON.stringify(r.end)}`);
     expect(r.start.bust === 0 && !r.start.over && r.start.off, `the start: ${JSON.stringify(r.start)}`);
     expect(r.crash.bust === 0 && r.crash.off, `after a crash: ${JSON.stringify(r.crash)}`);
@@ -2090,7 +2090,7 @@ await group('pursuit', async (use) => {
     expect(r.h3.scale === 1 && r.h4.scale === r.keep4 && r.keep4 > 1 && r.keep4 < r.keep, `Heat 3 ${JSON.stringify(r.h3)}, Heat 4 ${JSON.stringify(r.h4)}`);
     expect(Math.abs(r.h4late.scale - r.keep) < 0.02 && r.h5.scale === r.keep && r.keep > 1 && r.h5.floor === 175 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, the end of its bar ${JSON.stringify(r.h4late)}, Heat 5 ${JSON.stringify(r.h5)}`);
     expect(/Min\s*175/i.test(r.h5dom.text), `Heat 5's tag "${r.h5dom.text}"`);
-    return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 130 mph at Heat 3: meter ${r.over.bust}; 115 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 2.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 5 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; a dip / touch / dip: meter ${r.dip.bust}; ${r.roadEnd.road}'s last ${r.endM} m at 50 mph: meter ${r.roadEnd.bust}, a ramp: ${r.ramp.bust}; the traffic at ${r.keep4}x from ${r.lead} s before Heat 4, ${r.keep}x from ${r.lead} s before Heat 5, 140 mph for 4.5 s under Heat 5's ${r.grace[5]} s grace: meter ${r.h5.bust}`;
+    return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 130 mph at Heat 3: meter ${r.over.bust}; 115 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 4.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 7 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; a dip / touch / dip: meter ${r.dip.bust}; ${r.roadEnd.road}'s last ${r.endM} m at 50 mph: meter ${r.roadEnd.bust}, a ramp: ${r.ramp.bust}; the traffic at ${r.keep4}x from ${r.lead} s before Heat 4, ${r.keep}x from ${r.lead} s before Heat 5, 140 mph for 4.5 s under Heat 5's ${r.grace[5]} s grace: meter ${r.h5.bust}`;
   });
   // Pursuit's pickups (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving
   // on the pursuit game mode to use the abilities instead"; owner-refs/briefs/pursuit-pickups-2026-12-06.md): small tokens
