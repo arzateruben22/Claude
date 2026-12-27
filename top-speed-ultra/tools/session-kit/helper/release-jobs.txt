@@ -1,0 +1,69 @@
+# The release tests: name | seconds it takes (for the split) | flags | command. Run by release-part.mjs in the new version's top-speed-ultra folder.
+#   flags: alone = nothing else runs beside it (it measures time or needs the whole machine); new = this version's own test, so a failure is never looked up in the version before; - = none
+#   in a command: $GAME_HTML the built game, $R its top-speed-ultra folder, $LIVE the split pages for the links, $TOP the logs' folder, $N node with the flags for a .mjs that imports .ts
+plunaU-pd  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=ultra --only=pursuit-day
+plunaU-fr  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=ultra --only=free
+plunaU-wv  | 580 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=ultra --only=walk,venues
+plunaR     | 354 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=retro --only=pursuit-day,free,walk,venues
+pchadU-pd  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=chad --look=ultra --only=pursuit-day
+pchadU-wa  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=chad --look=ultra --only=walk
+pstock-un  | 400 | - | node tests/no-new-programs.mjs $GAME_HTML --look=ultra --only=pursuit-night
+pstock-ua  | 400 | - | node tests/no-new-programs.mjs $GAME_HTML --look=ultra --only=anaheim
+pstock-r   | 220 | - | node tests/no-new-programs.mjs $GAME_HTML --look=retro --only=pursuit-night,anaheim
+lfig       |   8 | - | node tests/luna-figure.mjs
+hfig       |  13 | - | node tests/hands-figure.mjs
+lmark      |   2 | - | $N tests/luna-markup.mjs
+lcases     |   3 | - | $N --test tests/luna-cases.mjs
+lcaseson   |   3 | - | node --import ./tests/luna-on.mjs --experimental-strip-types --no-warnings --test tests/luna-cases.mjs
+lmenu      |  68 | - | LUNA_HTML=$GAME_HTML LUNA_OUT=$TOP/lunamenu $N tests/luna-menu.mjs
+lmem       | 690 | - | node tests/luna-memory.mjs --quality=ultra
+odds       | 166 | - | node --test tests/ultra-ledger.mjs tests/tempesta-cases.mjs tests/tempesta-server.mjs tests/cases-13.mjs
+fin        |  24 | - | node tests/ultra-finish.mjs && node tests/ultra-garage.mjs && node tests/ultra-storeflow.mjs
+rarity     |   5 | - | $N tests/ultra-rarity.mjs
+door       | 595 | - | node tests/getout-doors.mjs $GAME_HTML --car=rossini-gt --who=luna --quality=ultra --venues=lot57,stoppage --out=$TOP/out --tag=luna
+chad       |  37 | - | node tests/chad-look.mjs
+eco        |  71 | - | node tests/regression.mjs --only=economy
+reg-purs   | 230 | - | node tests/regression.mjs --only=pursuit
+reg-store  | 190 | - | node tests/regression.mjs --only=store
+reg-boot   | 250 | - | node tests/regression.mjs --only=boot
+reg-ven    | 520 | - | node tests/regression.mjs --only=venues
+reg-nav    | 220 | - | node tests/regression.mjs --only=nav-hud
+reg-modes  | 200 | - | node tests/regression.mjs --only=modes
+reg-phone  | 850 | - | node tests/regression.mjs --only=phone
+reg-inter  | 280 | - | node tests/regression.mjs --only=interchanges
+cast       | 231 | - | node tests/regression.mjs --only=cast-venues,cast
+crazier    |  33 | - | node tests/pursuit-crazier.mjs
+ultra      |   9 | - | node tests/pursuit-ultra.mjs
+neon       | 515 | - | node tests/anaheim-neon.mjs $GAME_HTML
+pages      |  67 | - | node tests/menu-pages.mjs $GAME_HTML 393x739
+layers     | 200 | - | node tests/menu-layers.mjs $GAME_HTML
+memvv      |  68 | - | node tests/venue-memory.mjs $GAME_HTML stoppage 3
+memlot     |  80 | - | node tests/venue-memory.mjs $GAME_HTML lot57 3
+deadlock   |  69 | - | node tests/traffic-deadlock.mjs $GAME_HTML
+tips       | 125 | - | node tests/power-tips.mjs $GAME_HTML
+ground     |  49 | - | node tests/ground-show.mjs
+vvt        | 110 | - | node tests/vv-title.mjs $R/dist/vv-artifact.html
+trans      |  42 | - | node tests/transitions.mjs $GAME_HTML
+rdoors     |  23 | - | node tests/rovente-doors.mjs $GAME_HTML
+rgetout    | 610 | - | node tests/getout-doors.mjs $GAME_HTML --car=rossini-scarlatta --quality=ultra --venues=lot57,stoppage --out=$TOP/out --tag=rov
+abort      | 150 | - | node tests/getout-abort.mjs $GAME_HTML
+gset       | 150 | - | node tests/getout-settings.mjs $GAME_HTML
+lost       | 232 | - | node tests/turn-phone.mjs
+wtrip      | 101 | - | node tests/wide-streets-trip.mjs $GAME_HTML
+ctouch     |  43 | - | node tests/cops-robbers-touch.mjs $GAME_HTML
+closs      |  55 | - | node tests/cops-robbers-loss.mjs $GAME_HTML
+street1    |  32 | - | node tests/wide-streets-drive.mjs && node tests/anaheim-grid-lanes.mjs && node tests/anaheim-tapers.mjs && node tests/anaheim-shoulders.mjs && node tests/anaheim-furniture.mjs && node tests/anaheim-neon4.mjs
+street2    |  14 | - | node tests/anaheim-turnarounds.mjs && node tests/anaheim-network.mjs && node tests/anaheim-navigation.mjs && node tests/house-walk.mjs
+dyn        |  19 | - | node tests/dynamics.mjs
+notices    |   5 | - | $N tests/notices.mjs
+addon      |  20 | - | $N tests/ultra-addon.mjs
+addonpage  | 200 | - | node tests/ultra-addon-page.mjs $GAME_HTML
+fextras    |  20 | - | $N tests/founder-extras.mjs
+vespera    |  20 | - | node tests/vespera-cockpit.mjs
+picker     | 200 | - | node tests/start-picker.mjs $GAME_HTML
+checkmain  |  15 | - | node tools/three-file-page/check.mjs $LIVE/main
+checkvv    |  16 | - | node tools/three-file-page/check.mjs $LIVE/vv
+types      |  60 | - | npx tsc --noEmit -p .
+render     | 612 | alone | node tests/regression.mjs --only=render
+cr         |  98 | alone | node tests/regression.mjs --only=cops-robbers
+loopbtn    | 188 | alone | node tests/loop-button.mjs $R/dist/artifact.html
