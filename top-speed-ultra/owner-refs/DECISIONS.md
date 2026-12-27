@@ -2462,6 +2462,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **Cops & Robbers rests** (Dec 27, ~1 PM PT): "Also I think we should put cops and robbers like in a grey or static filter etc and put COMING SOON". Goes in v116: the card is grey under TV static with COMING SOON; no menu, activity list or pause
   screen starts it. The mode stays in the code: `COPS_SOON` in `src/platform.ts` brings it back. In the iPhone app the card is hidden (Apple rejects placeholders).
 
+- **The rest of Sunday's list starts now, at full strength** (Dec 27, ~2:03 PM PT): "Full Maximum ULTRACODE Overdrive our tasks!!". Many agents on Opus. Items: the get-out arm, the parked car's picture, Chad's black face, the freeway button and the map,
+  Pursuit's SWAT walls, the shouted Heat 5 call, 20 % longer heats and minimum speeds 25 mph higher. v116 still goes live first, once it passes.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
