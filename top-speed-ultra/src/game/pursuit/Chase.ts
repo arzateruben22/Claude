@@ -116,10 +116,10 @@ export class Chase {
   onYou(m: number) { return this.caught ? Math.max(m, CHASE.spikes.againM) : m; }
   /** how much of the run's own traffic is still on the road */
   get thin() { return CHASE.thin[this.bar.heat]; }
-  // the traffic's own pace: as fast as the heat needs (Game's Heat 4 and Heat 5 numbers), easing in before the heat comes
-  pace(p4: number, p5: number) {
-    const b = this.bar.bar, k = CHASE.paceIn, u4 = clamp((b - (4 - k)) / k, 0, 1), u5 = clamp((b - (5 - k)) / k, 0, 1);
-    return 1 + (p4 - 1) * u4 + (p5 - p4) * u5;
+  // the traffic's own pace: as fast as the heat needs (Game's Heat 3, 4 and 5 numbers), easing in before the heat comes
+  pace(p4: number, p5: number, p3 = 1) {
+    const b = this.bar.bar, k = CHASE.paceIn, u = (h: number) => clamp((b - (h - k)) / k, 0, 1);
+    return 1 + (p3 - 1) * u(3) + (p4 - p3) * u(4) + (p5 - p4) * u(5);
   }
 
   /**

@@ -11,6 +11,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { writeFileSync } from 'node:fs';
 import { DT, MPH, bundle, load, makeGame, startRun, step } from './max-heat-sim.mjs';
+import { Ways } from './max-heat-ways.mjs';
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const flag = (k) => process.argv.includes('--' + k);
@@ -25,16 +26,18 @@ export async function playRun(M, g, { bot, seed, camp: kind = '', campHeat = 1, 
   startRun(M, g, { seed, start, at });
   const X = g.chase, base = X.on, ev = [], T = g.traffic; for (const k of off) X.rules[k] = false; for (const k of Object.keys(X.rules)) if (!off.includes(k)) X.rules[k] = true;
   X.on = (e, info) => { base(e, info); ev.push([+X.t.toFixed(1), e, info]); };
-  const B = new Bot(M, g, bot, seed, { camp, campHeat, campS });
-  const R = { bot, seed, camp: kind, t: 0, worthS: 0, worth2: 0, idleS: 0, h: [0, 0, 0, 0, 0, 0], arrive: [], near60: 0, under: 0, gaps: [], tight: 0, rows: 0, noWay: 0, vsum: 0, vmax: 0, nitroCrash: 0, spikeEnd: 0, kinds: {}, fail: '', near: '' };
+  const B = new Bot(M, g, bot, seed, { camp, campHeat, campS }), W = new Ways(g);
+  const R = { bot, seed, camp: kind, t: 0, worthS: 0, worth2: 0, idleS: 0, h: [0, 0, 0, 0, 0, 0], arrive: [], near60: 0, under: 0, gaps: [], tight: 0, rows: 0, noWay: 0, vsum: 0, vmax: 0, nitroCrash: 0, spikeEnd: 0, kinds: {}, fail: '', near: '', at: [0, 0, 0, 0, 0, 0], shut: [0, 0, 0, 0, 0, 0], last: 0 };
   let n = 0, heat = X.heat, came = 0, nitroAt = -1e9, hitAt = -1e9; const N = Math.round(secs / DT), log = [], rowsSeen = new Set(), had = new Set();
   let firstUnit = -1; const ids = [];
   for (; n < N && !g.over; n++) {
     ids.length = 0; for (const c of T.cops) ids.push(c.id);        // (who is out before this step: a heat's own unit may join in the step the heat comes)
-    B.steer(g.input.c); step(g);
-    const p = g.phys, h = X.heat;
+    B.steer(g.input.c); step(g); W.note();
+    const p = g.phys, h = X.heat; R.at[h] += DT;
+    // once a second: at the speed it had five seconds ago, was there a line past everything since?
+    if (n % 120 === 0 && W.open(5, 5) === false) R.shut[h]++;
     if (h !== heat) {
-      if (h > heat) { R.h[h] = R.h[h] || +X.t.toFixed(2); came = X.t; firstUnit = -1; had.clear(); for (const id of ids) had.add(id); }
+      if (h > heat) { R.last = +X.t.toFixed(2); R.h[h] = R.h[h] || +X.t.toFixed(2); came = X.t; firstUnit = -1; had.clear(); for (const id of ids) had.add(id); }
       heat = h;
     }
     // each new heat's first new unit: when it is on the road
@@ -53,6 +56,11 @@ export async function playRun(M, g, { bot, seed, camp: kind = '', campHeat = 1, 
   R.end = !g.over ? 'time up' : why === 'Busted' ? (g.endCause === 'floor' ? 'too slow' : 'caught') : why === 'Hit the wall' ? 'wall' : c?.cop ? (c.blockFor > 0 || rowsNear(X) ? 'roadblock' : 'patrol') : 'traffic';
   // which row it was that ended it: the live one nearest in time, when a unit of it is what was hit, or when traffic was hit within 3 s of meeting it
   { let b = null; for (const k of X.squad.rows) if (k.live && !k.met && k.out && (!b || k.eta < b.eta)) b = k; if (g.over && b && b.eta < 3) { if (R.end === 'roadblock') R.fail = b.kind; R.near = b.kind; } if (R.end === 'roadblock' && !R.fail) R.fail = c.cls === 5 ? 'truck' : 'block'; }
+  // hard but fair: hit a car with no line past it from 3 s before, at the speed it had or braking; or slow behind others who left
+  // no line back up to the floor at any second of the last eight
+  const top = M.FLOOR_MPH[R.heat] / MPH + 5;
+  R.wall = R.end === 'traffic' && W.open(3, 4) === false && W.open(3, 4, -9.5) === false ? 1 : 0;
+  R.boxed = (R.end === 'too slow' || R.end === 'caught') && [8, 7, 6, 5, 4, 3, 2, 1].every((t) => !W.open(t, 5, 5, top)) ? 1 : 0;
   R.why = why + (g.endCause ? ` (${g.endCause})` : ''); R.spikeEnd = g.over && X.t - hitAt < 8 ? 1 : 0; R.nitroCrash = g.over && X.t - nitroAt < 4 ? 1 : 0;
   R.hits = X.strips.hits; R.laid = { ...X.strips.byWhy }; R.cans = { ...X.cans.stats }; R.chains = X.burn.chains; R.waves = X.squad.waves; R.jets = X.jets.passes; R.passes = g.overtakes; R.nearMisses = g.nearMisses;
   R.locks = X.light.locks; R.shakes = X.light.shakes; R.mean = +(R.vsum / Math.max(1, n) * MPH).toFixed(1); R.vmax = +(R.vmax * MPH).toFixed(0); R.campS = +B.stats.campS.toFixed(1); R.changes = B.stats.changes; R.meanWorth = +X5.worth.toFixed(2);
@@ -75,11 +83,13 @@ function sample(g, X, B) {
   return { t: Math.round(X.t), mph: Math.round(p.vx * MPH), lane: +((p.d - P.edgeL) / 3.66 - 0.5).toFixed(1), heat: X.heat, bar: +X.bar.bar.toFixed(2), units: X.squad.tail, near: Math.round(X.squad.near), row: r ? `${r.kind} ${r.eta.toFixed(1)}s` : '', strip: s ? Math.round(s.s - p.s) : 0, air: +X.squad.air.toFixed(1), burn: +X.burn.left.toFixed(1), flat: +X.tyres.flat.toFixed(1), light: X.light.state, bust: +g.pur.bust.toFixed(1), score: Math.round(g.score), want: B.lane };
 }
 
+// --set: a number of the table ("bar.over"), or of the game itself ("game.heat5Traffic", "game.floorGrace.5")
+function put(M, g, set) { for (const [k, v] of Object.entries(set)) { const p = k.split('.'); let t = p[0] === 'game' ? g : M.CHASE; if (p[0] === 'game') p.shift(); for (const w of p.slice(0, -1)) t = t[w]; t[p[p.length - 1]] = v; } }
+
 // ------------------------------------------------------------------------------------------------ the workers
 if (process.env.HEAT_WORKER) {
   const o = JSON.parse(process.env.HEAT_WORKER), M = await load();
-  for (const [k, v] of Object.entries(o.set)) { const path = k.split('.'); let t = M.CHASE; for (const q of path.slice(0, -1)) t = t[q]; t[path[path.length - 1]] = v; }
-  const g = await makeGame(M, { car: o.car });
+  const g = await makeGame(M, { car: o.car }); put(M, g, o.set);
   process.on('message', async (job) => { if (!job) { process.exit(0); } process.send(await playRun(M, g, job)); });
   process.send('ready');
 }
@@ -110,7 +120,10 @@ export function report(rows) {
   let close = 0, lines = 0; for (const r of rows) for (let i = 1; i < r.radio.length; i++) { lines++; if (r.radio[i][0] - r.radio[i - 1][0] < 7.99 && !r.radio[i][2]) close++; }
   const kinds = {}, fails = {}; for (const r of rows) { for (const k in r.kinds) kinds[k] = (kinds[k] ?? 0) + r.kinds[k]; if (r.fail) fails[r.fail] = (fails[r.fail] ?? 0) + 1; }
   const at = {}; for (const r of rows) { const k = 'H' + r.heat; at[k] = (at[k] ?? 0) + 1; }
-  return { kinds, fails, at, n, reached: reached.length / n, h5: mean(reached.map((r) => r.h5)), h5q: [q(reached.map((r) => r.h5), 0.1), q(reached.map((r) => r.h5), 0.5), q(reached.map((r) => r.h5), 0.9), Math.max(0, ...reached.map((r) => r.h5))], run: mean(rows.map((r) => r.t)), runq: [q(rows.map((r) => r.t), 0.1), q(rows.map((r) => r.t), 0.5), q(rows.map((r) => r.t), 0.9)],
+  // each heat's own length, of the runs that got through it; the ones the floor ended, and of them inside the first 15 s of a heat
+  const steps = [2, 3, 4, 5].map((h) => mean(rows.filter((r) => r.h[h]).map((r) => r.h[h] - r.h[h - 1]))), slow = rows.filter((r) => r.end === 'too slow');
+  const share = (k) => rows.filter((r) => r[k]).length / n, sum = (k, h) => rows.reduce((a, r) => a + r[k][h], 0);
+  return { steps, slow: slow.length / n, slow15: slow.filter((r) => r.heat > 1 && r.t - r.last <= 15).length / n, wall: share('wall'), boxed: share('boxed'), shut: [1, 2, 3, 4, 5].map((h) => sum('shut', h) / Math.max(1, sum('at', h))), kinds, fails, at, n, reached: reached.length / n, h5: mean(reached.map((r) => r.h5)), h5q: [q(reached.map((r) => r.h5), 0.1), q(reached.map((r) => r.h5), 0.5), q(reached.map((r) => r.h5), 0.9), Math.max(0, ...reached.map((r) => r.h5))], run: mean(rows.map((r) => r.t)), runq: [q(rows.map((r) => r.t), 0.1), q(rows.map((r) => r.t), 0.5), q(rows.map((r) => r.t), 0.9)],
     held: mean(held), heldAll: mean(rows.map((r) => r.held)), heldq: [q(held, 0.1), q(held, 0.5), q(held, 0.9)], four: rows.filter((r) => r.peak >= 5 && r.t >= 240).length / n, ends, top: Math.max(...Object.entries(ends).filter(([k]) => k !== 'time up').map(([, v]) => v), 0) / n,
     score: mean(rows.map((r) => r.score)), hits: mean(rows.map((r) => r.hits)), hide: mean(rows.map((r) => r.laid.hide)), strips: mean(rows.map((r) => r.laid.wave)), cans: cans.taken / n, canGap: mean(rows.flatMap((r) => r.gaps)), canGapQ: [q(rows.flatMap((r) => r.gaps), 0.05), q(rows.flatMap((r) => r.gaps), 0.95)], chains: mean(rows.map((r) => r.chains)), dares: cans, cools: mean(rows.map((r) => r.cools)),
     waves: mean(rows.map((r) => r.waves)), jets: mean(rows.map((r) => r.jets)), ...all, follow: rows.reduce((a, r) => a + r.near60, 0) / Math.max(1, rows.reduce((a, r) => a + r.held, 0)), arrive: Math.max(0, ...rows.flatMap((r) => r.arrive)), arriveMean: mean(rows.flatMap((r) => r.arrive)), nitroCrash: mean(rows.map((r) => r.nitroCrash)), spikeEnd: mean(rows.map((r) => r.spikeEnd)), close, lines, mph: mean(rows.map((r) => r.mean)), camp: mean(rows.map((r) => r.campS)), idle: mean(rows.map((r) => r.idleS)), golds: mean(rows.map((r) => r.golds)), worth: rows.reduce((a, r) => a + r.worthS, 0) / Math.max(1, rows.reduce((a, r) => a + r.held, 0)), worth2: rows.reduce((a, r) => a + r.worth2, 0) / Math.max(1, rows.reduce((a, r) => a + r.held, 0)) };
@@ -119,8 +132,10 @@ export function print(name, s) {
   const e = Object.entries(s.ends).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v / s.n)}`).join(', ');
   console.log(`\n${name} (${s.n} runs)`);
   console.log(`  Heat 5: reached in ${pct(s.reached)} of runs, at ${f1(s.h5)} s on average (10/50/90%: ${s.h5q.slice(0, 3).map(f1).join(' / ')}, latest ${f1(s.h5q[3])}); held ${f1(s.held)} s (10/50/90%: ${s.heldq.map(f1).join(' / ')}), ${f1(s.heldAll)} s counting the runs that never got there`);
+  console.log(`  each heat lasts: 1 to 2 ${f1(s.steps[0])} s, 2 to 3 ${f1(s.steps[1])}, 3 to 4 ${f1(s.steps[2])}, 4 to 5 ${f1(s.steps[3])}`);
   console.log(`  a run lasts ${f1(s.run)} s (10/50/90%: ${s.runq.map(f1).join(' / ')}); 4:00 with Heat 5 reached: ${pct(s.four)}; mean ${f1(s.mph)} mph; score ${Math.round(s.score)}`);
   console.log(`  ends: ${e}  (after spikes ${pct(s.spikeEnd)}, within 4 s of a nitro ${pct(s.nitroCrash)})`);
+  console.log(`  ended by the floor ${f1(100 * s.slow)}%, inside the first 15 s of a heat ${f1(100 * s.slow15)}%; by a wall of traffic nobody could have passed ${f1(100 * s.wall)}%, slow with no line back up to the floor ${f1(100 * s.boxed)}%; no line past everything at the speed it had, Heat 1 to 5: ${s.shut.map((x) => f1(100 * x)).join(' / ')}% of the time`);
   console.log(`  spikes: ${s.hits.toFixed(2)} hit a run (${s.hide.toFixed(2)} strips for hiding, ${s.strips.toFixed(2)} in waves); far left ${f1(s.camp)} s a run; nitro: ${s.cans.toFixed(2)} taken a run, ${s.chains.toFixed(2)} chained, one comes along every ${f1(s.canGap)} s (5-95%: ${s.canGapQ.map(f1).join('-')})`);
   console.log(`  a second of Heat 5 worth x${s.worth.toFixed(2)} on average, x2 or more ${pct(s.worth2)} of the time; golden runs ${s.golds.toFixed(2)} a run; ${f1(s.idle)} s a run hiding for nothing`);
   console.log(`  dares: truck ${s.dares.truck}, between cars ${s.dares.gap}, past a strip ${s.dares.strip}, past a roadblock ${s.dares.block}, pairs ${s.dares.pair}, open road ${s.dares.open}; ${s.dares.out} went out`);
@@ -148,7 +163,7 @@ async function main() {
   const t0 = Date.now(), jobs = [], KINDS = [['on the shoulder', 'shoulder'], ['in the far left lane', 'lane'], ['on the shoulder all the time', 'shoulder-always'], ['in the far left lane all the time', 'lane-always']], only = arg('camps', '').split(',').filter(Boolean), campRuns = Number(arg('campruns', runs));
   const camps = flag('camp') ? [['', ''], ...KINDS.filter(([, k]) => !only.length || only.includes(k))] : [['', '']];
   if (arg('runlog', '')) {
-    const M = await load(), g = await makeGame(M, { car }); for (const [k, v] of Object.entries(set)) { const p = k.split('.'); let t = M.CHASE; for (const w of p.slice(0, -1)) t = t[w]; t[p[p.length - 1]] = v; }
+    const M = await load(), g = await makeGame(M, { car }); put(M, g, set);
     const r = await playRun(M, g, { bot: bots[0], seed: Number(arg('runlog')), secs, off, trace: true, camp: arg('campkind', '') });
     for (const s of r.log) { const es = r.ev.filter((e) => Math.floor(e[0]) === s.t - 0 || (e[0] >= s.t - 0.5 && e[0] < s.t + 0.5)).map((e) => e[1] + (e[2] ? ' ' + e[2] : '')).join(', '); console.log(`${String(s.t).padStart(3)} ${String(s.mph).padStart(3)} mph lane ${String(s.lane).padStart(4)} H${s.bar.toFixed(2)} tail ${s.units} ${String(s.near).padStart(3)}m ${s.row.padEnd(11)} ${s.strip ? 'strip ' + s.strip + 'm' : ''}${s.burn ? ' NITRO' : ''}${s.flat ? ' FLAT' : ''} ${s.air ? 'air ' + s.air : ''} ${s.light === 'locked' ? 'lit' : ''} ${s.bust ? 'bust ' + s.bust : ''} ${s.score} ${es ? ' <<< ' + es : ''}`); }
     console.log(`end: ${r.why} at ${r.t} s, held ${r.held}, score ${r.score}`);

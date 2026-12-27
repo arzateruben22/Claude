@@ -4,19 +4,20 @@
 //
 // EVERY number of that brief is in this one table: change a number here and nowhere else. The arrays are read by the
 // heat (index 0 unused). Speeds in mph where the name says so, else metres, seconds and m/s. They were tuned with the
-// bots of tests/max-heat-runs.mjs (200 runs each); the results are in PROJECT_OC_PROGRESS.md. The speed floors (50, 75,
-// 100, 125, 150 mph) are the owner's own and stay in Game.ts (FLOOR_MPH).
+// bots of tests/max-heat-runs.mjs (200 runs each); the results are in PROJECT_OC_PROGRESS.md. The speed floors (75, 100,
+// 125, 150, 175 mph) are the owner's own and stay in Game.ts (FLOOR_MPH).
 
 export const CHASE = {
-  // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5
+  // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5 (owner, 2026-12-25: "make each heat level like 20% longer to
+  // reach": every time here is 1.2 times what it was, everything that fills the bar the old number divided by 1.2)
   bar: {
-    slow: 75,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
-    over: 0.0115,                    // more a second for being over the floor ...
-    overMore: 0.012, overMph: 30,    // ... and up to this much again at this many mph over it
-    pass: 0.015, near: 0.045,        // a clean pass, a near miss
-    thread: 0.08, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
-    nitro: 0.1, chain: 0.16,        // taking a nitro; one that chains
-    minHeat: 7.5,                    // s a heat lasts at least, however well you drive (each step has to be felt)
+    slow: 90,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
+    over: 0.0115 / 1.2,              // more a second for being over the floor ...
+    overMore: 0.012 / 1.2, overMph: 30,    // ... and up to this much again at this many mph over it
+    pass: 0.015 / 1.2, near: 0.045 / 1.2,  // a clean pass, a near miss
+    thread: 0.08 / 1.2, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
+    nitro: 0.1 / 1.2, chain: 0.16 / 1.2,   // taking a nitro; one that chains
+    minHeat: 9,                      // s a heat lasts at least, however well you drive (each step has to be felt)
     back: 10,                        // s back from Heat 4 to Heat 5 on time alone, after it cooled
     backFrom: 4.0,                   // the bar just after cooling
     arrive: 3,                       // s: a new heat's units are on the road within this

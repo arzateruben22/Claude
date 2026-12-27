@@ -172,7 +172,7 @@ const OWNER_CAR = 'tsu.ownerCar';  // owner mode's car (localStorage), never par
 const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts counting
 // Pursuit: the starting heat per difficulty, seconds per heat step, the Busted rule, and what each heat brings
 // (the owner, 2026-12-01: "one difficulty mode that's temple run style": the menu offers one Pursuit, Medium's rules,
-// starting calm at Heat 1, its bar filling to Heat 5 inside about a minute (src/game/pursuit/); Easy and Extreme stay in the engine for old saves and the suite)
+// starting calm at Heat 1, its bar filling to Heat 5 in about a minute (src/game/pursuit/); Easy and Extreme stay in the engine for old saves and the suite)
 const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 };
 // (owner, 2026-12-01, from the seat in Pursuit: "make it where the cop catches up to you too and you cant go to slow or
 // you get caught". The Busted rule is the pace: once a unit has caught up (within CHASE.bustM of you on your road), driving under
@@ -182,12 +182,14 @@ const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 
 const BUST_S = 3, BUST_GRACE = 8;
 export const PACE_MPH = CHASE.pace;   // the speed to hold with a unit on you at each heat (index: the heat)
 // The minimum speed (owner's Sunday list, 2026-12-17: "with every heat level, you have to keep a minimum speed limit and
-// it gets higher with every heat level"; the numbers are the owner's, ~6:36 PM PT, not to be changed without him): the
-// floor shows on the speedometer and the heat rail; under it for longer than the heat's grace, the Busted meter fills
-// (faster the further under), and back over it the meter drains. No floor in the first FLOOR_START_S of a run, for
+// it gets higher with every heat level"; the numbers are the owner's, not to be changed without him: 50 to 150 mph then,
+// and "increase the miles minimum needed by 25mph" on 2026-12-25, so 75 to 175): the floor shows on the speedometer and
+// the heat rail; under it for longer than the heat's grace, the Busted meter fills (faster the further under), and back
+// over it the meter drains. No floor in the first FLOOR_START_S of a run, for
 // FLOOR_CRASH_S after a crash, for FLOOR_HEAT_UP_S after the heat rises (the floor just jumped 25 mph), or while a
-// pickup's effect runs. The same for every car (every earnable car holds 150 mph on power: the max-heat report).
-export const FLOOR_MPH = [0, 50, 75, 100, 125, 150];
+// pickup's effect runs. The same for every car (every car holds 175 mph in Pursuit with room to spare, up the
+// steepest climbs too: tests/pursuit-crazier.mjs).
+export const FLOOR_MPH = [0, 75, 100, 125, 150, 175];
 // seconds under the floor before the meter starts to fill, per heat (index: the heat). Heat 5's is longer: the max-heat
 // report (control/physics/max-heat-2026-12-20) found a driver boxed in by 65 mph traffic for stretches of several seconds
 // (review and repair, 2026-12-21) Heat 4's grace 3 -> 5 s: with 3 s the bot was busted by the floor 6 times in 360 s at
@@ -210,6 +212,7 @@ export const HEAT5_TRAFFIC = 1.6;
 // (review and repair, 2026-12-21) Heat 4's traffic: 1.3x (about 85 mph for a 65 mph car) from HEAT5_LEAD_S before Heat 4,
 // for the same reason as Heat 5's: the 125 mph floor through 65 mph traffic was the new wall
 export const HEAT4_TRAFFIC = 1.3;
+export const HEAT3_TRAFFIC = 1;
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
@@ -2427,7 +2430,7 @@ export class Game {
   // Heat 5 as it is once a run has got there: the road as empty and as fast
   private heatNow() {
     const T = this.traffic, X = this.chase;
-    T.share = X.thin; T.heatPace = X.pace(this.heat4Traffic, this.heat5Traffic);
+    T.share = X.thin; T.heatPace = X.pace(this.heat4Traffic, this.heat5Traffic, this.heat3Traffic);
     T.fill(this.view());
     for (const c of T.cars) c.v = c.v0 * T.heatPace;
   }
@@ -5316,6 +5319,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   heat5Traffic = HEAT5_TRAFFIC;
   // (tests) Heat 4's traffic speed: HEAT4_TRAFFIC; tests/max-heat.mjs --pace4=
   heat4Traffic = HEAT4_TRAFFIC;
+  heat3Traffic = HEAT3_TRAFFIC;
   // (tests) the grace per heat: FLOOR_GRACE_S; tests/max-heat.mjs --grace5= measures another Heat 5 grace with it
   floorGrace = FLOOR_GRACE_S.slice();
   private hudChase() {
@@ -5387,7 +5391,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     P.free = Math.max(0, P.free - dt);
     // Heat 5's traffic (HEAT5_TRAFFIC), and Heat 4's (HEAT4_TRAFFIC): faster, easing in over the bar's last stretch before
     // the heat (CHASE.paceIn), so the road is already moving when the new floor comes
-    this.traffic.heatPace = street ? 1 : X.pace(this.heat4Traffic, this.heat5Traffic); this.traffic.share = street ? 1 : X.thin;
+    this.traffic.heatPace = street ? 1 : X.pace(this.heat4Traffic, this.heat5Traffic, this.heat3Traffic); this.traffic.share = street ? 1 : X.thin;
     // a road's end (FLOOR_END_M): free while there and FLOOR_ROAD_END_S after
     if (!street && this.floorRoadEnd) P.free = Math.max(P.free, FLOOR_ROAD_END_S);
     const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, off = this.floorOff, under = floor > 0 && v < floor && !off && !burning;

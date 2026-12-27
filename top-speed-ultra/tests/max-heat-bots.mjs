@@ -115,7 +115,7 @@ export class Bot {
       if (can && can.secs < t1 && Math.abs(y(can.secs) - can.d) < 1.6) this.cost -= 1.9 + 1.2 * k.dare;
       return t1;
     };
-    const h = X.heat, floor = [0, 50, 75, 100, 125, 150][h] / MPH, cur = path.laneOf(p.d), lanes = this.lanes; lanes.length = 0;
+    const h = X.heat, floor = this.M.FLOOR_MPH[h] / MPH, cur = path.laneOf(p.d), lanes = this.lanes; lanes.length = 0;
     for (let L = 0; L < n; L++) lanes.push(L);
     const camping = this.camp && h >= this.campHeat && this.camped < this.campS;
     if (path.main && n >= 4 && (this.camp || this.lane < 0 || (this.pinch && k.dare > 0.3))) lanes.push(-1);
