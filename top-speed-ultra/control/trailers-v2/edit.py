@@ -170,8 +170,8 @@ def print_frame(source, film, i, shot, f, title=True):
     return pic
 
 
-def fingerprint(files):
-    digest = hashlib.sha256()
+def fingerprint(files, key):
+    digest = hashlib.sha256(key.encode())
     for path in files:
         digest.update(path.read_bytes())
     return digest.hexdigest()[:16]
@@ -184,7 +184,7 @@ def expose(job, shots, build, reshoot, skip_capture):
         take = shots[name]
         folder = SCRATCH / 'sources' / name
         signature = fingerprint([build / 'top-speed-ultra.html'] +
-                                [RIG / (p+'.mjs') for p in ('capture','rig','shots','walk','v2-'+take['unit'])])
+                                [RIG / (p+'.mjs') for p in ('capture','rig','shots','walk','drift')], take['key'])
         used = sorted({i for key,i in job if key==name})
         # Pilots and A/B/C hooks can come back from a single short range. Full
         # editorial takes always start from frame zero in one uninterrupted run.

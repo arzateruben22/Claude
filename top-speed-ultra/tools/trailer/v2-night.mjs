@@ -21,7 +21,10 @@ function unit(portrait) {
     const rig = track.length ? { on: 'car', keys: track.map(([f, at, look, wide, tall]) => ({
       f, at, look, fov: select(wide, tall),
     })) } : undefined;
-    return { ...settings, rig, ...scene, id: 'night-' + name + select('', '-v'), frames,
+    // Use the built-in sky reflection on wet streets. The live probe can
+    // turn the entire car black on the software WebGL renderer.
+    const page = scene.at?.city ? "(g) => { g.probeOff = true; return { skyReflection: true }; }" : undefined;
+    return { ...settings, page, rig, ...scene, id: 'night-' + name + select('', '-v'), frames,
       seed: 27000 + name.charCodeAt(0), size: select('1920x1080','1080x1920'), dpr: select(1,2) };
   }
   return [

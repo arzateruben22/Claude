@@ -1,5 +1,6 @@
 // Offline edit decisions, at 30 Hz. Each interval is half-open.
 // node tools/trailer/v2-edl.mjs validates the whole campaign before camera day.
+import { createHash } from 'node:crypto';
 import { NIGHT } from './v2-night.mjs';
 import { HEAT, checkHeatTrace } from './v2-heat.mjs';
 import { FRIDAY } from './v2-friday.mjs';
@@ -15,7 +16,10 @@ for (const [unit, takes] of Object.entries({ night: NIGHT, heat: HEAT, friday: F
     if (take.onfoot) Function('return (' + take.onfoot.run + ')')();
     const keys = take.rig?.keys;
     if (keys) check(keys[0].f === 0 && keys.at(-1).f === take.frames - 1, 'Incomplete move ' + take.id);
-    shots.set(take.id, { unit, frames: take.frames, size: take.size });
+    // A pickup on one camera must not invalidate the other camera rolls.
+    const source = JSON.stringify(take, (_, v) => typeof v === 'function' ? v.toString() : v);
+    const key = createHash('sha256').update(source).digest('hex');
+    shots.set(take.id, { unit, frames: take.frames, size: take.size, key });
   }
 }
 const cuts = {};

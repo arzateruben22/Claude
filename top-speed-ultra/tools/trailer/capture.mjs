@@ -57,7 +57,8 @@ async function run(variant, dir) {
   if (walk) s.onfoot = { ...s.onfoot, run: undefined };
   const paceAt = (f) => (Array.isArray(s.pace) ? s.pace.reduce((v, [at, k]) => (f >= at ? k : v), 1) : s.pace ?? 1);
   mkdirSync(dir, { recursive: true });
-  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  const mesa = process.env.TRAILER_ANGLE === 'gl-egl';
+  const args = [...(mesa ? ['--use-angle=gl-egl', '--use-gl=angle', '--ozone-platform=headless'] : ['--use-angle=swiftshader']), '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const browser = await chromium.launch({ args, executablePath: process.env.TRAILER_CHROME })
     .catch(error => {
       if (process.env.TRAILER_CHROME || !existsSync('/opt/pw-browsers/chromium')) throw error;
@@ -89,7 +90,7 @@ async function run(variant, dir) {
   }, { s });
   if (s.touch) await ctx.addInitScript(() => localStorage.setItem('tsu.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('tsu.settings')), showTouch: true })));   // (T2) the game's own "On-screen pedals"
   const page = await ctx.newPage();
-  page.setDefaultTimeout(240000);
+  page.setDefaultTimeout(unit ? 900000 : 240000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(GAME).href + (s.onfoot ? `?venue=${s.onfoot.venue}` : ''));
@@ -252,6 +253,14 @@ async function run(variant, dir) {
   else if (s.onfoot) { for (let i = 0; i < 8; i++) { await page.evaluate(() => { const f = window.__onfoot; f.walkStep ? f.walkStep(1, { read: false }) : f.sim(1 / 60); }); await page.waitForTimeout(250); } }
   // (2026-12-23) --at stills of a drive: the drive runs every frame, but only the asked frames and the one before each are drawn
   const sparse = opt('at', '') && !s.onfoot && !s.menu && !s.reveal && !(s.t2?.drawFrom !== undefined), wanted = opt('at', '').split(',').map(Number);
+  // Run the entire pre-roll simulation. On CPU renderers, avoid queuing 30
+  // unseen Ultra frames before the first readback. Keep four to prime the passes.
+  if (unit && half && !sparse) await page.evaluate(pre => {
+    const g = window.__game, draw = g.draw.bind(g), tick = window.__tick;
+    let index = -pre;
+    window.__tick = ms => { const result = tick(ms); ++index; return result; };
+    g.draw = (...args) => { if (index >= -4) return draw(...args); };
+  }, pre);
   if (sparse) await page.evaluate(({ w, pre }) => { const g = window.__game, d = g.draw.bind(g); let n = -pre; const tick = window.__tick; window.__tick = (ms) => { const r = tick(ms); n++; return r; }; g.draw = (a, b) => { if (n >= -4 && n < 0 || w.includes(n) || w.includes(n + 1)) d(a, b); }; }, { w: wanted, pre });
   if (half) { mark('staged'); await page.setViewportSize({ width: Math.round(W / DPR), height: Math.round(H / DPR) }); await page.waitForTimeout(500); }
   for (let i = 0; i < pre; i++) { await page.evaluate((ms) => window.__tick(ms), MS); if (i < 6) await page.waitForTimeout(300); }
