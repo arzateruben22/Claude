@@ -37,8 +37,11 @@ reconstruction up to the screen's buffer -> sharpen, grain -> screen`.
    hands and arms until v117 is merged.
 3. **Light with life** (the rest, and the cabin again): exposure that adapts (bridge, night, neon), a film curve and a grade
    by the hour, sky and ground bounce per place, contact shadows.
-4. One reflection system for paint, glass and the wet freeway. 5. Air: sunlit haze with depth, shafts under a bridge, glow
-   round lamps. 6. Close detail: the road just ahead, barriers, walls, a skyline with form.
+4. **The houses and buildings beside the road** (owner, ~3:20 PM PT: "Even the outskirts houses need real life improvements
+   impersonating realistic houses"): real proportions, windows and doors with depth, eaves, roofs with form, yards, fences and
+   driveways, and the sun's light and shade on them; a skyline with form behind.
+5. One reflection system for paint, glass and the wet freeway. 6. Air: sunlit haze with depth, shafts under a bridge, glow
+   round lamps. 7. Close detail: the road just ahead, barriers, walls.
 Three finished beat six begun: 1, 2 and 3 first, each built, reviewed once, repaired once, tested, pushed.
 
 ## Proof for each

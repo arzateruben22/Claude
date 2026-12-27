@@ -2499,3 +2499,6 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   sure the game doesn't lag when using ultra graphics". Read in session as two standing rules for Ultra: (1) the target is
   the most realistic picture the phone can draw, never a cheaper stand-in for a step's goal; (2) Ultra must not lag: every
   step is also judged on its cost, and a real iPhone is the only judge of speed.
+- ~3:20 PM, the same chat: "Even the outskirts houses need real life improvements impersonating realistic houses". Read in
+  session as: the houses and buildings beside the freeway (`world/Terrain.ts` `house()`, `road/props.ts`) are part of this job;
+  queued in the plan as its own step (form, windows with depth, roofs, yards, light), after the step in flight.
