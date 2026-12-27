@@ -11,6 +11,7 @@
 //
 // Car frame: metres, x right, y up, the car faces -z, origin on the ground under the middle of the car.
 import * as THREE from 'three';
+import { ownedTexture } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
@@ -2305,7 +2306,7 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
     // the round lens texture is drawn centred in the right half; the round lamps map u 0.5..1 onto it
     void style;
   }
-  const t = new THREE.CanvasTexture(c), te = new THREE.CanvasTexture(ce);
+  const t = ownedTexture(c), te = ownedTexture(ce);
   t.colorSpace = te.colorSpace = THREE.SRGBColorSpace; t.anisotropy = te.anisotropy = 8;
   return { map: t, emissiveMap: te };
 }

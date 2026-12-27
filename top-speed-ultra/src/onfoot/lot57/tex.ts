@@ -2,6 +2,7 @@
 // panels, turf), our own sign and the trucks' livery, the chalkboard menu, the local leaderboard screen, the reader
 // board under the sign, and small sprites. Lot 57, Two Lane Tacos and Night Shift Noodles are ours (fictional).
 import * as THREE from 'three';
+import { ownTexture, repaint } from '../../game/render/own-pixels';
 import { canvasTex, rand } from './geom';
 import { blue, citrus, diamond, gold, nameplate, pursuitCard } from './hall-art';
 
@@ -297,17 +298,14 @@ export function labelsAtlas(board: { title: string; rows: BoardRow[]; empty: str
 
 /** the reader board under the sign: open hours, or "Closed · opens 11:00" */
 export function readerTex() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const draw = (top: string, bottom: string, open: boolean) => {
-    const g = c.getContext('2d')!;
+  const paint = (top: string, bottom: string, open: boolean) => (g: CanvasRenderingContext2D) => {
     g.fillStyle = '#0d1a1d'; g.fillRect(0, 0, 512, 128);
     g.strokeStyle = PAL.cream; g.lineWidth = 4; g.strokeRect(6, 6, 500, 116);
     g.fillStyle = open ? PAL.cream : '#e7a08e'; condensed(g, top, 256, 64, 470, 50, 800);
     g.fillStyle = 'rgba(243,230,196,0.85)'; g.font = `600 26px ${SANS}`; g.textAlign = 'center'; g.fillText(bottom, 256, 104);
-    t.needsUpdate = true;
   };
-  return { tex: t, draw };
+  const t = ownTexture(512, 128, paint('', '', true)); t.colorSpace = THREE.SRGBColorSpace;
+  return { tex: t, draw: (top: string, bottom: string, open: boolean) => repaint(t, 512, 128, paint(top, bottom, open)) };
 }
 
 // ------------------------------------------------------------------ the Shed's inside
@@ -453,9 +451,7 @@ export const storefrontLitTex = () => canvasTex(256, 256, (g, w, h) => {
 
 // ------------------------------------------------------------------ normal maps (Ultra), from painted height fields
 /** a height field painted in code (white high, black low) to a tangent-space normal map; strength scales the slopes */
-export function normalTex(size: number, paintHeight: (g: CanvasRenderingContext2D, w: number, h: number) => void, strength = 2) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d', { willReadFrequently: true })!;
+export const normalTex = (size: number, paintHeight: (g: CanvasRenderingContext2D, w: number, h: number) => void, strength = 2) => canvasTex(size, size, (g) => {
   paintHeight(g, size, size);
   const src = g.getImageData(0, 0, size, size).data, out = g.createImageData(size, size), d = out.data;
   const H = (x: number, y: number) => src[(((y + size) % size) * size + ((x + size) % size)) * 4] / 255;
@@ -466,10 +462,7 @@ export function normalTex(size: number, paintHeight: (g: CanvasRenderingContext2
     d[i] = (-du / l * 0.5 + 0.5) * 255; d[i + 1] = (-dv / l * 0.5 + 0.5) * 255; d[i + 2] = (1 / l * 0.5 + 0.5) * 255; d[i + 3] = 255;
   }
   g.putImageData(out, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-  return t;
-}
+}, { srgb: false, repeat: true });
 /** units in running bond as height: raised faces with rounded arrises, recessed joints, a little surface noise */
 function bondHeight(cols: number, rows: number, joint: number, seed: number, noise: number) {
   return (g: CanvasRenderingContext2D, w: number, h: number) => {

@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { BEAM_POOL } from '../textures';
 import { STEP_LIFT_GLSL } from '../CabinStep';
+import { drawnFrom, isDrawn } from './own-pixels';
 
 export interface RetroOptions {
   // surface textures: 'auto' turns near-uniform ones (asphalt, concrete, leather) into their average colour, on the
@@ -336,7 +337,7 @@ function texStats(t: THREE.Texture): TexStats | null {
   try {
     const img = t.image as { data?: ArrayLike<number>; width?: number; height?: number } | CanvasImageSource | undefined;
     const N = 16, px: number[] = [];
-    if (img && (img as { data?: ArrayLike<number> }).data && (img as { width?: number }).width) {
+    if (img && !isDrawn(t) && (img as { data?: ArrayLike<number> }).data && (img as { width?: number }).width) {
       const d = (img as { data: ArrayLike<number> }).data, w = (img as { width: number }).width, h = (img as { height: number }).height;
       const scale = d instanceof Uint8Array || d instanceof Uint8ClampedArray ? 1 : 255;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -345,11 +346,11 @@ function texStats(t: THREE.Texture): TexStats | null {
       }
     } else if (img && typeof document !== 'undefined') {
       if (!probe) { const c = document.createElement('canvas'); c.width = c.height = N; probe = c.getContext('2d', { willReadFrequently: true }); }
-      if (probe) {
-        probe.clearRect(0, 0, N, N); probe.imageSmoothingEnabled = true; probe.imageSmoothingQuality = 'high';
-        probe.drawImage(img as CanvasImageSource, 0, 0, N, N);
-        px.push(...probe.getImageData(0, 0, N, N).data);
-      }
+      const p = probe; if (p) drawnFrom(t, (im) => {
+        p.clearRect(0, 0, N, N); p.imageSmoothingEnabled = true; p.imageSmoothingQuality = 'high';
+        p.drawImage(im, 0, 0, N, N);
+        px.push(...p.getImageData(0, 0, N, N).data);
+      });
     }
     if (px.length) {
       const srgb = t.colorSpace === THREE.SRGBColorSpace, c = new THREE.Color();

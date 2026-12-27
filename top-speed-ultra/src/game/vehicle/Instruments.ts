@@ -1,6 +1,7 @@
 // The live instruments: tachometer face and needle, gear readout, the two side screens and the wheel's shift lights.
 
 import * as THREE from 'three';
+import { ownedTexture } from '../render/own-pixels';
 import { roundRect } from '../textures';
 import { SPEC } from './Physics';
 import { MPH, clamp } from '../util';
@@ -11,7 +12,7 @@ export const TACH_START = (225 * Math.PI) / 180;      // 0 rpm at lower left
 export const TACH_SWEEP = (270 * Math.PI) / 180;      // to 10,000 at lower right
 export const rpmAngle = (rpm: number) => TACH_START - (clamp(rpm, 0, 10000) / 10000) * TACH_SWEEP;
 
-export function tachFace(): THREE.CanvasTexture {
+export function tachFace(): THREE.Texture {
   const n = 1024, c = document.createElement('canvas'); c.width = c.height = n;
   const g = c.getContext('2d')!, cx = n / 2, cy = n / 2, R = n * 0.47;
   const bg = g.createRadialGradient(cx, cy * 0.9, 0, cx, cy, R * 1.05);
@@ -35,7 +36,7 @@ export function tachFace(): THREE.CanvasTexture {
   // the make's badge, small, above centre (our own mark: an R in a yellow shield)
   g.fillStyle = '#f5c518'; roundRect(g, cx - R * 0.07, cy - R * 0.42, R * 0.14, R * 0.17, R * 0.03); g.fill();
   g.fillStyle = '#111'; g.font = `italic 800 ${R * 0.13}px ${FONT}`; g.textBaseline = 'middle'; g.fillText('R', cx, cy - R * 0.335);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = ownedTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
 

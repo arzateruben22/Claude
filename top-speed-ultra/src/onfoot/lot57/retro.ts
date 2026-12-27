@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import type { StepTone } from './mats';
 import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL, STEP_U } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
+import { drawnFrom, isDrawn, ownPixels } from '../../game/render/own-pixels';
 
 const PBR_ONLY = /\b(roughnessFactor|metalnessFactor|specularIntensityFactor|specularColorFactor|sheenSpecular\w*|clearcoatSpecular\w*|iridescence\w*|computeSpecularOcclusion)\b|\bmaterial\.(?!diffuseColor\b)[A-Za-z_]+/;
 const DEFAULT_HOOK = THREE.Material.prototype.onBeforeCompile;
@@ -99,29 +100,30 @@ const ATLAS_FRAG = /* glsl */ `
 #endif`;
 class SurfaceAtlas {
   static readonly P = 512; static readonly T = 256; static readonly PAD = 8;
-  readonly pages: THREE.CanvasTexture[] = [];
+  readonly pages: THREE.Texture[] = [];
   private used = 0;
-  private slots = new Map<THREE.Texture, { tex: THREE.CanvasTexture; rect: THREE.Vector4 }>();
+  private slots = new Map<THREE.Texture, { tex: THREE.Texture; rect: THREE.Vector4 }>();
   /** a surface's tile (made the first time it's asked for), or null if it isn't one to pack */
   get(src: THREE.Texture | null | undefined, mat: THREE.Material) {
-    if (!src || typeof HTMLCanvasElement === 'undefined' || !(src.image instanceof HTMLCanvasElement)) return null;
+    if (!src || !isDrawn(src)) return null;
     if (src.wrapS !== THREE.RepeatWrapping && src.wrapT !== THREE.RepeatWrapping) return null;     // a tiling surface
     if (src.colorSpace !== THREE.SRGBColorSpace || mat.alphaTest > 0 || mat.transparent) return null;   // colour, not a cut-out
     const hit = this.slots.get(src); if (hit) return hit;
     const { P, T, PAD } = SurfaceAtlas, I = T - 2 * PAD, per = (P / T) ** 2;
+    const tile = ownPixels(T, T, (g) => drawnFrom(src, (im) => {
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) g.drawImage(im, PAD + dx * I, PAD + dy * I, I, I);
+    }));
+    if (!tile) return null;   // (it keeps its own map)
     if (this.used % per === 0) {
-      const c = document.createElement('canvas'); c.width = c.height = P;
-      const t = new THREE.CanvasTexture(c);
+      const t = new THREE.Texture(new ImageData(P, P));
       t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 2;
       t.name = `lot57-low-atlas-${this.pages.length}`;
       this.pages.push(t);
     }
     const page = this.pages[this.pages.length - 1], k = this.used++ % per, cols = P / T;
-    const cx = (k % cols) * T, cy = Math.floor(k / cols) * T, g = (page.image as HTMLCanvasElement).getContext('2d')!;
-    g.save(); g.beginPath(); g.rect(cx, cy, T, T); g.clip();
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) g.drawImage(src.image as HTMLCanvasElement, cx + PAD + dx * I, cy + PAD + dy * I, I, I);
-    g.restore();
+    const cx = (k % cols) * T, cy = Math.floor(k / cols) * T, to = (page.image as ImageData).data;
+    for (let y = 0; y < T; y++) to.set(tile.data.subarray(y * T * 4, (y + 1) * T * 4), ((cy + y) * P + cx) * 4);
     page.needsUpdate = true;
     const slot = { tex: page, rect: new THREE.Vector4((cx + PAD) / P, 1 - (cy + PAD + I) / P, I / P, src.flipY ? 0 : 1) };
     this.slots.set(src, slot);

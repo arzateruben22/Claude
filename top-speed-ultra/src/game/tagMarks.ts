@@ -9,6 +9,7 @@
 // (pickups.ts glowTexture, shared). Both are see-through additive meshes, not sprites, for the same reason as the pickups
 // (Ultra's AO normal pass).
 import * as THREE from 'three';
+import { ownedTexture } from './render/own-pixels';
 import { ORIGIN } from './world/Path';
 import { discGeometry, glowTexture, GLOW_FOOT, PICKUP_COLOR } from './pickups';
 import { clamp } from './util';
@@ -25,7 +26,7 @@ function cashTexture() {
   x.fillStyle = '#ffffff'; x.font = `800 ${Math.round(S * 0.52)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText('$', 0, S * 0.03);
   x.restore();
-  const t = new THREE.CanvasTexture(c);
+  const t = ownedTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
   return t;
 }
