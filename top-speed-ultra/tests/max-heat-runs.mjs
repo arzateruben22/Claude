@@ -145,11 +145,14 @@ export function print(name, s) {
 }
 export function proofs(S, camp) {
   const P = [], ok = (name, pass, text) => P.push({ name, pass, text });
-  for (const b of ['strong', 'average']) if (S[b]) ok(`${b}: Heat 5 inside 55 s`, S[b].h5 <= 55, `${f1(S[b].h5)} s on average, 90% by ${f1(S[b].h5q[2])}`);
-  if (S.weak) ok('weak: Heat 5 inside 80 s', S.weak.h5 <= 80 && S.weak.h5q[3] <= 80, `${f1(S.weak.h5)} s on average, the latest ${f1(S.weak.h5q[3])}`);
+  // (each heat 20% longer since 2026-12-25, the owner's wish: these were 55 and 80 s, now 1.2 times that)
+  for (const b of ['strong', 'average']) if (S[b]) ok(`${b}: Heat 5 inside 66 s`, S[b].h5 <= 66, `${f1(S[b].h5)} s on average, 90% by ${f1(S[b].h5q[2])}`);
+  if (S.weak) ok('weak: Heat 5 inside 96 s', S.weak.h5 <= 96 && S.weak.h5q[3] <= 96, `${f1(S.weak.h5)} s on average, the latest ${f1(S.weak.h5q[3])}`);
   if (S.average) ok('average: Heat 5 held 60 to 120 s', S.average.held >= 60 && S.average.held <= 120, `${f1(S.average.held)} s`);
   for (const b in S) ok(`${b}: no way of ending over 45%`, S[b].top <= 0.45, Object.entries(S[b].ends).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pct(v / S[b].n)}`).join(', '));
   for (const b in S) ok(`${b}: a way through every row`, S[b].noWay === 0, `${S[b].rows} rows, ${S[b].noWay} without`);
+  // (hard but fair: the minimum speed may end a run, a wall of traffic with no line past it may not)
+  for (const b in S) ok(`${b}: at most one run in a hundred met a wall of traffic nobody could have passed`, S[b].wall + S[b].boxed <= 0.01, `${pct(S[b].wall)} ran into one, ${pct(S[b].boxed)} were slow behind one; the floor ended ${pct(S[b].slow)}, ${pct(S[b].slow15)} in the first 15 s of a heat`);
   for (const b in S) ok(`${b}: at most one radio line in 8 s`, S[b].close === 0, `${S[b].lines} lines, ${S[b].close} too close`);
   for (const b in S) ok(`${b}: a new heat's units within 3 s`, S[b].arrive <= 3, `${S[b].arrive.toFixed(2)} s at most`);
   for (const b in camp ?? {}) for (const [k, c] of Object.entries(camp[b])) ok(`${b}: hiding ${k} is not the best strategy`, c.score < S[b].score && c.heldAll < S[b].heldAll, `score ${Math.round(c.score)} against ${Math.round(S[b].score)}, Heat 5 held ${f1(c.heldAll)} s against ${f1(S[b].heldAll)}, run ${f1(c.run)} s against ${f1(S[b].run)}`);

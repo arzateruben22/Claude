@@ -205,14 +205,14 @@ export const FLOOR_UNDER_DECAY = 2;
 // Heat 5's traffic: how fast it drives at Heat 5, against its own pace (1.6: about 104 mph for a 65 mph car). The
 // max-heat report found a driver boxed in by 65 mph traffic, closing at 45 m/s; faster traffic closes slower, and
 // nothing vanishes or pops in. Patrol cars keep their own pace. It starts HEAT5_LEAD_S before Heat 5, so the road is
-// already moving when the 150 mph floor comes. Chosen with the max-heat bot (tests/max-heat.mjs --only=run); the before
+// already moving when Heat 5's floor comes. Chosen with the max-heat bot (tests/max-heat.mjs --only=run); the before
 // and after are in PROJECT_OC_PROGRESS.md (Sunday list, minimum speed). Thinning out of sight (0.35 to 0.5 kept) was
 // tried first and did not help: the traffic near you, where the boxes happen, stays as it was for the first 20-30 s.
 export const HEAT5_TRAFFIC = 1.6;
 // (review and repair, 2026-12-21) Heat 4's traffic: 1.3x (about 85 mph for a 65 mph car) from HEAT5_LEAD_S before Heat 4,
-// for the same reason as Heat 5's: the 125 mph floor through 65 mph traffic was the new wall
+// for the same reason as Heat 5's: a 125 mph floor through 65 mph traffic was the new wall. Both kept with the floors of
+// 2026-12-25 (25 mph more): 200 runs of the bot met no wall of traffic, and faster traffic only made Heat 5 easier to hold
 export const HEAT4_TRAFFIC = 1.3;
-export const HEAT3_TRAFFIC = 1;
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
@@ -2430,7 +2430,7 @@ export class Game {
   // Heat 5 as it is once a run has got there: the road as empty and as fast
   private heatNow() {
     const T = this.traffic, X = this.chase;
-    T.share = X.thin; T.heatPace = X.pace(this.heat4Traffic, this.heat5Traffic, this.heat3Traffic);
+    T.share = X.thin; T.heatPace = X.pace(this.heat4Traffic, this.heat5Traffic);
     T.fill(this.view());
     for (const c of T.cars) c.v = c.v0 * T.heatPace;
   }
@@ -5319,7 +5319,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   heat5Traffic = HEAT5_TRAFFIC;
   // (tests) Heat 4's traffic speed: HEAT4_TRAFFIC; tests/max-heat.mjs --pace4=
   heat4Traffic = HEAT4_TRAFFIC;
-  heat3Traffic = HEAT3_TRAFFIC;
   // (tests) the grace per heat: FLOOR_GRACE_S; tests/max-heat.mjs --grace5= measures another Heat 5 grace with it
   floorGrace = FLOOR_GRACE_S.slice();
   private hudChase() {
@@ -5391,7 +5390,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     P.free = Math.max(0, P.free - dt);
     // Heat 5's traffic (HEAT5_TRAFFIC), and Heat 4's (HEAT4_TRAFFIC): faster, easing in over the bar's last stretch before
     // the heat (CHASE.paceIn), so the road is already moving when the new floor comes
-    this.traffic.heatPace = street ? 1 : X.pace(this.heat4Traffic, this.heat5Traffic, this.heat3Traffic); this.traffic.share = street ? 1 : X.thin;
+    this.traffic.heatPace = street ? 1 : X.pace(this.heat4Traffic, this.heat5Traffic); this.traffic.share = street ? 1 : X.thin;
     // a road's end (FLOOR_END_M): free while there and FLOOR_ROAD_END_S after
     if (!street && this.floorRoadEnd) P.free = Math.max(P.free, FLOOR_ROAD_END_S);
     const floor = street ? 0 : FLOOR_MPH[P.heat] / MPH, off = this.floorOff, under = floor > 0 && v < floor && !off && !burning;

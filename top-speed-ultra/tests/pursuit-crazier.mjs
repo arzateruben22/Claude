@@ -91,7 +91,7 @@ await check('the table holds the brief\'s numbers; the floors are 75, 100, 125, 
   expect(H.follow === 60 && H.cool === 12 && H.warn > 0 && H.warn < H.cool, `holding: ${H.follow} m, ${H.cool} s, warning at ${H.warn}`);
   expect(W.breath[0] === 4 && W.breath[1] === 6, `breath ${W.breath}`);
   expect(R.show <= 2 && R.gap >= 8, `radio ${R.show} s, one in ${R.gap} s`);
-  expect(C.bar.slow === 90 && C.bar.arrive === 3, `the bar: ${C.bar.slow} s at the slowest, units within ${C.bar.arrive} s`);
+  expect(C.bar.slow === 90 && C.bar.back === 12 && C.bar.arrive === 3, `the bar: ${C.bar.slow} s at the slowest, units within ${C.bar.arrive} s`);
   return `spikes ${S.sit} s (or ${S.sum} of ${S.of}), ${S.ahead.join('-')} m ahead, ${S.flat} s at ${S.top * 100}% · nitro ${N.burn} s +${N.mph} mph every ${N.every.join('-')} s · jets every ${J.every.join('-')} s, called ${J.warn} s ahead · cools after ${H.cool} s`;
 });
 
@@ -340,7 +340,9 @@ await check('spikes: a strip bites only the lanes it lies across, only on the gr
 await check('the Busted meter: just under the pace with a unit on you it ends a run in about 3 s at every heat under 4, never slower; the pace is never over the floor; a beginner who hides is warned three times before a strip may end it, at Heat 5 once', () => {
   const secs = [1, 2, 3, 4, 5].map((h) => 3 / C.bust[h]);
   expect(secs.slice(0, 3).every((t) => t <= 3.4 && t >= 2.6) && secs[3] <= 3 && secs[4] <= 3, `s to a bust: ${secs.map(f2)}`);
-  expect(M.PACE_MPH === C.pace && C.pace.every((v, h) => !h || v <= 100) && Math.max(...C.pace) <= M.FLOOR_MPH[5], `the pace ${C.pace}`);
+  // (the pace went up with the minimum speeds, 2026-12-25: 25 mph more at each heat than its 60, 60, 70, 80 and 100. At the old
+  // pace a unit on you was no danger any more at the new speeds: the average bot was caught in 15% of its runs instead of 40%)
+  expect(M.PACE_MPH === C.pace && C.pace.slice(1).join() === [60, 60, 70, 80, 100].map((v) => v + 25).join() && C.pace.every((v, h) => h < 2 || v <= M.FLOOR_MPH[h]), `the pace ${C.pace}`);
   const at = (h) => { const X = quietRun({ v: 40, lane: 0, heat: h, rules: { spikes: true } }); let n = 0; for (; n < 9 && !X.caught; n++) { X.setHeat(h); X.tyres.reset(); X.strips.lay(g.path, g.phys.s + 12, 1, false, false, 'hide', g.view(), X.t); const hits = X.tyres.hits; run(1.2, () => laneD(0), 40, () => X.tyres.hits > hits); X.bar.set(h); } return n; };
   const n = [1, 2, 3, 4, 5].map(at); expect(n.join() === C.spikes.again.slice(1).join(), `the strip that may end it, by heat: ${n} (the table: ${C.spikes.again.slice(1)})`);
   return `${secs.map(f1).join(' / ')} s; pace ${C.pace.slice(1).join('/')} mph; the strip that may end it: ${n.join('/')}`;
