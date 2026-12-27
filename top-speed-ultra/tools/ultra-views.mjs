@@ -77,8 +77,8 @@ try {
         if (v.spot === 'under') {
           // the first street bridge over this carriageway past 1 km: 9 m before its centre line, so its deck is overhead
           let best = null;
-          for (let q = 1000; q < fwy.len - 400 && !best; q += 4) { const a = fwy.at(q, 0); for (const o of net.overpasses) { const mx = (o.ax + o.bx) / 2, mz = (o.az + o.bz) / 2, L = Math.hypot(o.bx - o.ax, o.bz - o.az) / 2; if (Math.hypot(a.x - mx, a.z - mz) < Math.min(L, 12) && o.y - a.y > 4) { best = q; break; } } }
-          s = (best ?? 2400) - 9;
+          for (let q = 1000; q < fwy.len - 400; q += 2) { const a = fwy.at(q, fwy.laneCenter(lane)); if (net.overpassAt(a.x, a.z, a.y + 3, a.y + 14, 0)) { best = q; break; } }
+          s = (best ?? 2400) - 4;
         }
         g.placeCar(fwy, s, lane, 30);
       }
