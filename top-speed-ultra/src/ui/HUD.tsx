@@ -12,8 +12,8 @@
 // The readouts sit in `.hud-read`, hidden from assistive tech (they change ten times a second); the ability button is
 // outside it, so a screen reader and the keyboard reach it. The root carries what the CSS keys off: `data-view` (the
 // camera in use), `data-live-cluster` (the car's own display shows the speed: the HUD drops its duplicate in the seat),
-// `data-wake` (something worth a look: the Minimal HUD brings the map back for it) and `data-road-new` (the road just
-// changed: its chip shows for 8 s).
+// `data-wake` (something worth a look: a desktop's Minimal HUD brings the map back for it), `data-road-new` (the road just
+// changed: its chip shows for 8 s) and `data-fast` (past FAST_ON mph, until under FAST_OFF: a phone's map steps aside).
 //
 // The new HUD (owner, 2026-11-23; one layout: hud-layout.css, and since 2026-12-22 one look, the Neon HUD, for Retro Low
 // and Ultra: hud-neon.css with the speed's arc in NeonSpeed.tsx; scoped to .app[data-skin]): the round keys carry their icons (the ability's chosen by `data-abil`, JUMP's), the phone's second
@@ -42,6 +42,7 @@ const eta = (s: number) => (s < 0 ? 'Timing…' : s < 60 ? 'Under 1 min' : s < 3
 const CARDINAL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROAD_MS = 8000;      // the road chip shows this long after the road changes
+const FAST_ON = 100, FAST_OFF = 90;   // mph: a phone's map goes past the first and comes back under the second
 const WAKE_MS = 4000;      // a wake (a hard stop) brings the tucked map back this long
 
 // the manoeuvre's arrow: straight on, or a fork to the right (mirrored for the left); styles.css shows the one data-turn names
@@ -77,7 +78,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
     // (the portrait rule: nothing from 22% to 70% of the height), it moves down to sit over the DRIFT chip instead
     const put = () => {
       const b = Math.round(p.getBoundingClientRect().bottom);
-      R.style.setProperty('--plate-b', b > 0 ? `${b}px` : '0px');
+      (R.parentElement ?? R).style.setProperty('--plate-b', b > 0 ? `${b}px` : '0px');   // (on .app: a street prompt opens under the plate too)
       const low = b + 5 + 34 > innerHeight * 0.22;
       if ((R.dataset.assists === 'low') !== low) { if (low) R.dataset.assists = 'low'; else delete R.dataset.assists; }
     };
@@ -109,7 +110,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const flash = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
   // what the wake rules remember between calls (kept across re-renders)
-  const st = useRef({ t: 0, road: '', roadAt: -1e9, wakeUntil: 0, brakeS: 0, held: false, flashN: undefined as number | undefined });
+  const st = useRef({ t: 0, road: '', roadAt: -1e9, wakeUntil: 0, brakeS: 0, fast: false, held: false, flashN: undefined as number | undefined });
   // the OC Hypercar: its tune's chip (from the run itself, Game.hud: Unleashed in Free Drive, Race tune in the scored
   // modes); its own systems' strip (the tank, Ground Lock, the hop: a line of the speed readout, hidden in the seat view,
   // where the car's own cluster shows them) and its THRUST key (with the item key, a key of the controls)
@@ -386,6 +387,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       if (s.brakeS >= 0.4) s.wakeUntil = now + WAKE_MS;
       const approach = (navOn && h.nextDist < 800) || (!!h.errand && h.errand.dist >= 0 && h.errand.dist < 1600);
       attr(R, 'data-wake', approach || now < s.wakeUntil);
+      s.fast = h.speed > (s.fast ? FAST_OFF - 1 : FAST_ON);
+      attr(R, 'data-fast', s.fast);
       if (tune.current) {
         const el = tune.current; put(el, 'tune', h.tune);
         el.style.display = h.tune ? '' : 'none'; el.className = h.tune === 'Unleashed' ? 'hot' : h.tune ? 'tune' : '';

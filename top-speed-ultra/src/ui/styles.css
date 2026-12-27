@@ -1173,20 +1173,20 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app[data-hud="desk"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-thrustbtn { right: calc(var(--sa-r) + 18px + 88px + 12px); }
 
 /* ------------------------------------------------------------------ the Minimal HUD, tucked away (U1; App.tsx: useIdle) */
-/* after 4 s of just driving the icons other than Pause, the map with its compass ring, the road and (in a plain Free
-   Drive) the plate's second line fade out; speed, Pause, the guidance, FOCUS TIME and the controls stay.
+/* after 4 s of just driving the icons other than Pause, a desktop's map with its compass ring and the road, and (in a plain
+   Free Drive) the plate's second line fade out; speed, Pause, the guidance, FOCUS TIME and the controls stay, and so does a
+   phone's map (hud-layout.css: it steps aside past 100 mph instead).
    data-wake (HUD.tsx: an exit coming up, a hard stop) brings the map and
    the road back. Hidden things are `visibility: hidden` once gone, so they leave the tab order. */
 .tbar .tbtn, .corner { transition: transform 320ms var(--ease-out), opacity 260ms var(--ease-out), visibility 0s linear 0s; }
-.app.hud-idle .tbar .tbtn:not(.menu), .app.hud-idle:not(:has(.hud[data-wake])) :is(.corner:not(.sky), .hud-compass, .hud-clock, .livechip),
-.app.hud-idle:not(:has(.hud[data-wake])) .hud:not([data-road-new]) .hud-road,
+.app.hud-idle .tbar .tbtn:not(.menu), .app.hud-idle:not(:has(.hud[data-wake])) :is(.hud-clock, .livechip),
+.app[data-hud="desk"].hud-idle:not(:has(.hud[data-wake])) :is(.corner:not(.sky), .hud-compass),
+.app[data-hud="desk"].hud-idle:not(:has(.hud[data-wake])) .hud:not([data-road-new]) .hud-road,
 .app.hud-idle:not(:has(.hud[data-wake])) .hud:not([data-live-cluster][data-view="cockpit"]):not([data-live-cluster][data-view="free"]) .hud-stats[data-mode="free"]:not([data-errand]) {
   opacity: 0; visibility: hidden; pointer-events: none; transition: transform 420ms var(--ease-in), opacity 360ms var(--ease-in), visibility 0s linear 420ms; }
-/* the sky camera is drawn by the game inside the window's box: it slides off the edge, where the game stops drawing it */
 /* the sky camera stays: it is a live view the driver turned on to watch, not chrome (Minimal used to slide it away 4 s
    after every tap, so on a phone's first-run Minimal HUD it was mostly not there) */
-.app.hud-idle:not(:has(.hud[data-wake])) .corner:not(.sky) { transform: translateX(calc(100% + 32px)); }
-.app.hud-idle:not(:has(.hud[data-wake])) .hud-compass { transform: scale(0.9); }
+.app[data-hud="desk"].hud-idle:not(:has(.hud[data-wake])) .hud-compass { transform: scale(0.9); }
 /* a desktop: the rail slides off the right edge and Pause stays as a round chip; the map dial tucks away left */
 .app[data-hud="desk"].hud-idle .tbar .tbtn:not(.menu) { transform: translateX(calc(100% + 32px)); }
 .app[data-hud="desk"].hud-idle:not(:has(.hud[data-wake])) .corner.map { transform: translateX(calc(-100% - 32px)); }
@@ -1573,7 +1573,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .back, .toggle input { transition: none !important; }
   /* the Minimal HUD shows and hides at once (the sky camera still steps off the edge, so the game stops drawing it);
      no rev-bar flash, no ability pulse; the compass ring follows the data without easing */
-  .tbar .tbtn, .tbar .tbtn .ico, .corner, .hud-dest, .hud-nav, .hud-stats, .hud-road, .hud-compass, .hud-clock, .livechip { transition: none !important; animation: none !important; }
+  .tbar .tbtn, .tbar .tbtn .ico, .corner, .hud-dest, .hud-nav, .hud-stats, .hud-road, .hud-bests, .hud-compass, .hud-clock, .livechip, .venue-prompt, .vp-text { transition: none !important; animation: none !important; }
   .hud-rpm div.flash, .hud-ability.ready { animation: none !important; }
   .loadbar i { left: 31%; }
   .loadbar.det i { left: 0; transition: none; }
@@ -1873,16 +1873,20 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .jobs-done li { display: grid; gap: 2px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--cyan-line), inset 3px 0 0 var(--good); background: var(--cyan-wash); }
 .jobs-done b { color: var(--good); font: 600 14px/1.2 var(--f-ui); } .jobs-done span { color: var(--dim); font-size: 13px; }
 
-/* the venues (Phase 3a, Game.arriveVenue / getOut / drive): on a venue's exit ramp its prompt (tap to park there now);
-   parked, Get out (and Drive on) where the pedals were, centred low so a thumb finds it in every layout; every target
-   at least 44 px */
-.venue-prompt { position: absolute; left: 50%; bottom: calc(var(--ctl-b) + 150px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px;
-  min-height: 48px; padding: 6px 18px; border: 0; cursor: pointer; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--ice);
-  font: 600 13px/1.2 var(--f-ui); animation: pop 0.28s var(--ease); }
-.venue-prompt small { font: 600 11px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
-.venue-prompt b { font: 800 20px/1 var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; }
-.venue-prompt i { font-style: normal; font-size: 22px; color: var(--ice-text); }
-.app[data-hud="desk"] .venue-prompt { bottom: calc(var(--ctl-b) + 120px); }
+/* the street prompts (StreetPrompt.tsx): the exit to Anaheim ahead, the way back to the freeway, Park at a venue. In full
+   it is a pill; folded (data-folded) its words' column closes and the round key at its end is left. Where it sits:
+   hud-layout.css */
+.venue-prompt { position: absolute; display: grid; grid-template-columns: 1fr 44px; align-items: center;
+  justify-content: end; height: 44px; padding: 0; border: 0; border-radius: 22px; cursor: pointer; text-align: left; white-space: nowrap; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2);
+  transition: grid-template-columns 380ms var(--ease-out), top 380ms var(--ease-out), transform 380ms var(--ease-out); animation: pop 0.28s var(--ease); }
+.venue-prompt[data-folded] { grid-template-columns: 0fr 44px; }
+.vp-text { min-width: 0; display: grid; gap: 1px; overflow: hidden; transition: opacity 240ms var(--ease-out); }
+.vp-text > * { padding-left: 17px; overflow: hidden; text-overflow: ellipsis; }
+.venue-prompt[data-folded] .vp-text { opacity: 0; }
+.vp-key { display: grid; place-items: center; }
+.vp-key .shield { min-width: 28px; height: 24px; padding: 3px 3px 0; font-size: 13px; font-style: normal; }
+/* the venues (Phase 3a, Game.arriveVenue / getOut / drive): parked, Get out (and Drive on) where the pedals were, centred
+   low so a thumb finds it in every layout; every target at least 44 px */
 .venue-park { position: absolute; left: 50%; bottom: calc(var(--ctl-b) + 28px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; align-items: center; width: max-content; max-width: min(92vw, 520px); pointer-events: auto; }
 .venue-note { flex: 1 0 100%; margin: 0; padding: 8px 14px; text-align: center; font: 600 13px/1.35 var(--f-mono); letter-spacing: 0.04em; color: var(--ink); background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--good); }
 .venue-park .btn { min-height: 52px; min-width: 120px; }
@@ -2850,10 +2854,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .mp-home .mp-pb, .mp-slot .pg.hyper { background: var(--glass-2); }
   .mp-slot .pg.hyper .pg-row { flex-wrap: wrap; gap: 4px 8px; }
 }
-
-/* Anaheim's streets prompt: the venue prompt's place and look (only one shows at a time), green like a freeway sign */
-.venue-prompt.street-prompt { box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 #3fa463; }
-.venue-prompt.street-prompt i { color: #7fd69a; }
 
 /* Menus pass (owner, 2026-12-21: "make sure the wardrobe navigation and car navigation etc is easy to find looks great"):
    one back control style on every sub-screen (the same as the Ultra collection's and the Wardrobe's: a rounded 44 px

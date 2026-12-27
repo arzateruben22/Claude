@@ -282,8 +282,9 @@ export interface Hud {
   // venue, its name (Get out replaces the pedals); '' otherwise
   venuePrompt: string; parked: string;
   // Anaheim's streets (owner, 2026-12-15: "make that option appear naturally"): on a freeway in Free Drive, the next
-  // exit to the streets ahead ('exit'); on the streets, the way back to a freeway entrance ('entrance'); tap to route
-  streetPrompt: { kind: 'exit' | 'entrance'; label: string; sub: string } | null;
+  // exit to the streets ahead ('exit'); on the streets, the way back to a freeway entrance ('entrance'); tap to route.
+  // `id` changes only with the exit or the freeway it names, not with the distance in `sub`
+  streetPrompt: { id: string; kind: 'exit' | 'entrance'; label: string; sub: string } | null;
   // parked: what happened, plainly ("Drove Orangewood Ave to Lot 57 · automatic parking from the exit"), kept on screen
   parkedNote: string;
   // the OC Hypercar: which tune runs ('' for another car), and its own systems (live only on the Unleashed tune in
@@ -4216,11 +4217,14 @@ export class Game {
       }
     }
   }
+  /** the N key: map, sky camera, off (a tap on the window never turns it off: App.tsx) */
   cycleCorner() {
     const order: Settings['corner'][] = ['map', 'sky', 'off'];
-    const next = order[(order.indexOf(this.settings.corner) + 1) % order.length];
-    this.settings = { ...this.settings, corner: next };
-    this.ev.corner(next);
+    this.setCorner(order[(order.indexOf(this.settings.corner) + 1) % order.length]);
+  }
+  setCorner(corner: Settings['corner']) {
+    this.settings = { ...this.settings, corner };
+    this.ev.corner(corner);
   }
   setCam(c: CamMode, quiet = false) {
     if (c === this.cam || (this.tag && !quiet)) return;   // (a round is first person throughout: Cops & Robbers)
@@ -6095,7 +6099,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.cornerAway(this.cornerRect())) return;
     this.drawMap(this.mapCanvas);
   }
-  // the Minimal HUD (U1) slides the window off the right edge when it tucks it away: nothing to draw while it's there
+  // tucked away (a phone past 100 mph, a desktop's Minimal HUD) the window is off the screen's edge: nothing to draw while it's there
   private cornerAway(r: { x: number; size: number }) { return r.size <= 0 || r.x >= (this.host.clientWidth || innerWidth) - 1; }
 
   // a heading-up road map: every freeway within a few kilometres, the route, you
@@ -6451,12 +6455,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.city) {
       if (this.streetRoute || this.mode !== 'free') return null;
       const label = this.cityMain || this.lastMain?.label;
-      return label ? { kind: 'entrance', label, sub: 'Back to the freeway' } : null;
+      return label ? { id: label, kind: 'entrance', label, sub: 'Back to the freeway' } : null;
     }
     const ex = this.streetExitAhead();
     if (!ex) return null;
     const mi = ex.dist / 1609.34;
-    return { kind: 'exit', label: 'Anaheim streets', sub: `Exit ${mi < 0.2 ? 'ahead' : mi.toFixed(1) + ' mi'}${ex.ramp.name ? ' · ' + ex.ramp.name : ''}` };
+    return { id: `exit ${ex.ramp.id}`, kind: 'exit', label: 'Anaheim streets', sub: `Exit ${mi < 0.2 ? 'ahead' : mi.toFixed(1) + ' mi'}${ex.ramp.name ? ' · ' + ex.ramp.name : ''}` };
   }
   /** a tap on the street prompt: guide to the exit ahead, or (on the streets) to the nearest entrance to your freeway */
   takeStreetPrompt() {

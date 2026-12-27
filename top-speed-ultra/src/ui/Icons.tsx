@@ -23,6 +23,7 @@ const P: Record<string, JSX.Element> = {
   // Time), a tyre's tread (Locked In), an arc over a car (the hypercar's jump), a brake disc, speed lines (GAS) and a
   // circled P (the handbrake)
   road: <><path d="M9.2 4 5 20M14.8 4 19 20" /><path d="M12 4.5v2.5M12 10v3M12 16v3.5" /></>,
+  exit: <><path d="M8 21V3.5" strokeDasharray="4 3" /><path d="M8 19.5c0-6 8.5-6 8.5-11.5V4M12.8 7.6l3.7-3.7 3.7 3.7" /></>,
   focus: <><circle cx="12" cy="13.5" r="7" /><path d="M12 13.5V9.6M10 2.8h4M12 2.8v3.7M18 6.6l1.3-1.3" /></>,
   grip: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.4" /><path d="M12 3.5v3.1M12 17.4v3.1M3.5 12h3.1M17.4 12h3.1M6 6l2.2 2.2M15.8 15.8 18 18M6 18l2.2-2.2M15.8 8.2 18 6" /></>,
   flame: <><path d="M12 2.8c.6 3.6 5.6 5.6 5.6 11a5.6 5.6 0 0 1-11.2 0c0-2.4 1.2-3.9 2.4-5 .2 1.6.9 2.4 1.7 2.7C10.2 8.3 10.7 5.3 12 2.8z" /><path d="M12 19.4a2.3 2.3 0 0 1-2.3-2.3c0-1.5 1.3-2.1 2.3-3.7 1 1.6 2.3 2.2 2.3 3.7A2.3 2.3 0 0 1 12 19.4z" /></>,
