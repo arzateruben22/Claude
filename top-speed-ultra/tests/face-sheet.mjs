@@ -103,12 +103,13 @@ if (!only || only.includes('game')) {
     await p.goto(pathToFileURL(DIST + '/top-speed-ultra.html').href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
     await p.evaluate(async () => { const g = window.__game; await g.start('free', 'Anaheim: ' + g.venues[0], null, { explicitStart: true }); }); await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
     for (const [n, name] of ['first visit', 'second visit, all lost in between'].entries()) {
-      if (!await p.evaluate(() => { const g = window.__game; g.placeCar(g.city.graph.links[880].path(), 58, 1, 0); g.stream(300); return g.arriveVenue(); })) throw Error('no place to park');
+      // (a lost context pauses the drive)
+      if (!await p.evaluate(() => { const g = window.__game; g.setPaused(false); g.placeCar(g.city.graph.links[880].path(), 58, 1, 0); g.stream(300); return g.arriveVenue(); })) throw Error('no place to park');
       await p.evaluate(() => window.__game.getOut()); await p.waitForFunction(() => window.__onfoot?.ready, null, { polling: 300 }); await p.evaluate(() => { window.__onfoot.view('third'); window.__onfoot.setClock('Sun', 12.5); }); await p.waitForTimeout(2500);
       const r = await read(p, 'game-visit' + (n + 1), 'chad'), b = await p.evaluate(() => window.__sheet.blank.splice(0));
       check(`the whole game, ${name}`, r.ok && !b.length, `${r.note}; blank pictures: ${blanks(b)}`);
       await p.evaluate(() => window.__game.drive()); await p.waitForFunction(() => !document.getElementById('onfoot-host'), null, { polling: 200 });
-      if (!n) { await p.evaluate(() => window.__sheet.wipe()); await p.evaluate(`(${LOSE})(window.__game.renderer.domElement)`); await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/game-drive-lost.jpg`, type: 'jpeg', quality: 82 }); const d = await p.evaluate(() => window.__sheet.blank.splice(0)); check('the drive in between: no blank picture on the graphics card', !d.length, blanks(d)); }
+      if (!n) { await p.evaluate(() => window.__sheet.wipe()); await p.evaluate(`(${LOSE})(window.__game.renderer.domElement)`); await p.evaluate(() => { window.__game.setPaused(false); }); await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/game-drive-lost.jpg`, type: 'jpeg', quality: 82 }); const d = await p.evaluate(() => window.__sheet.blank.splice(0)); check('the drive in between: no blank picture on the graphics card', !d.length, blanks(d)); }
     }
     check('the whole game, no page errors', !errors.length, errors.join(' | ') || 'none');
   } catch (e) { check('the whole game', false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }

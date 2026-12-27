@@ -34,6 +34,10 @@ export function untilDone(job: () => boolean, wait = 250) {
   if (!job()) setTimeout(() => untilDone(job, Math.min(8000, wait * 2)), wait);
 }
 
+/** counts the lost graphics contexts: the canvases went with them, so a live display (the car's dials and screens, which stay canvases)
+ *  draws again even though nothing it shows has changed */
+export const wiped = { n: 0 };
+
 // ---- painters that need more than a texture's pixels, or make several textures at once
 /** how often a canvas was refused or came back empty (ownMade: was one, while this was made?) */
 let misses = 0;

@@ -23,6 +23,7 @@
 // the same frame), and on phones the drawing is simpler (no gradients, no G-meter dot) and the Rossinis' canvases are
 // half size (still more pixels than the displays cover on a phone's screen).
 import * as THREE from 'three';
+import { wiped } from '../game/render/own-pixels';
 import { once, canvas } from './car-tex';
 import { drawOcMark } from './oc-mark';
 
@@ -120,7 +121,8 @@ function gMeter(g: CanvasRenderingContext2D, x: number, y: number, r: number, gx
 // change detection: the painter writes its quantised values into cur; changed() compares them with the last drawn
 function watch(n: number) {
   const cur: (number | string)[] = new Array(n).fill(0), last: (number | string)[] = new Array(n).fill(NaN);
-  return { cur, changed() { let c = false; for (let i = 0; i < n; i++) if (cur[i] !== last[i]) { last[i] = cur[i]; c = true; } return c; } };
+  let at = wiped.n;
+  return { cur, changed() { let c = at !== wiped.n; at = wiped.n; for (let i = 0; i < n; i++) if (cur[i] !== last[i]) { last[i] = cur[i]; c = true; } return c; } };
 }
 function tex(c: HTMLCanvasElement) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const navQ = (r: DashReadout) => (r.dest ? qMi(r.nextMi) : 0);
