@@ -1,0 +1,182 @@
+// Friday Night in OC. Every generator is evaluated as standalone source by walk.mjs.
+// Shoot vertical all the way through. Eyelines stay on the same side of the door.
+const portrait = { size: '1080x1920', dpr: 2, promo: true, quality: 'ultra', car: 'rossini-scarlatta' };
+const chad = { ...portrait, settings: { character: 'chad', packTest: true }, time: 'night' };
+const bar = {
+  venue: 'stoppage', crowd: 1,
+  hide: '#hud, .hud, .panel, .toast, #toast, #stick, #actions, #place, #credit, #fade, #idCard, #chatBox, [data-passport], #caption, #chips',
+};
+const street = {
+  ...portrait, cam: 'chase', hud: false, warm: 0, settle: 30,
+  hide: '.hud, .tbar, .hud-assists, [class*="toast"], .notices, .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track, .venue-prompt, .venue-park, .street-prompt, .pintro, .tag-hud, .tag-result',
+  time: 'sunset', sky: { from: '2026-06-21T19:52:00-07:00', step: 0 },
+  weather: 'clear', density: 'light', mode: 'pursuit', street: 'Anaheim: Harbor Blvd',
+};
+export const FRIDAY = [
+  { id: 'fr-door', ...chad, time: 'sunset', frames: 135, seed: 3304,
+    onfoot: { ...bar, run: function* (w) {
+      const h = w.h, ask = () => w.note(h.say('Do you know who I am?', 'guard').reply);
+      const p = (u,v,y) => { const [x,z] = w.at(u,v); return [x,y,z]; };
+      const guard = w.at(9.4,17.035);
+      w.clock('Thu',16.95);
+      w.stand(w.at(9.55,18.76),guard);
+      w.track.chad = 'me'; w.track.guard = () => guard;
+      const angles = [
+        [21, [p(10.20,18.70,1.44),p(9.48,17.09,1.43)], [p(10.04,18.37,1.49),p(9.46,17.09,1.47)]],
+        [36, [p(10.03,17.14,1.36),p(9.59,18.67,1.47)], [p(9.85,17.51,1.43),p(9.59,18.67,1.54)]],
+        [57, [p(9.84,18.27,1.52),p(9.46,17.10,1.53)], [p(9.79,18.18,1.54),p(9.46,17.10,1.54)]],
+        [21, [p(9.78,17.65,1.50),p(9.54,18.67,1.60)], [p(9.75,17.73,1.51),p(9.54,18.67,1.61)]],
+      ];
+      w.lens(...angles[0][1]); w.ready(); yield { skip: 12 };
+      ask(); yield { skip: 55, pace: 2 };
+      let f = 0;
+      for (const [n,a,b] of angles) {
+        w.lens(...a); w.ready();
+        for (let i = 0; i < n; ++i, ++f) {
+          if (f === 67) ask();
+          w.push(a,b,i/(n-1));
+          yield {};
+        }
+      }
+    } }, note: 'He expects the guard to know him.' },
+
+  { id: 'fr-fans', ...chad, frames: 120, seed: 3305,
+    onfoot: { ...bar, run: function* (w) {
+      const h = w.h;
+      w.friday(); h.view('third');
+      if (!h.fanStage(5)) throw Error('no space for the fan club');
+      w.track.chad = 'me'; w.ready(); yield { skip: 12 };
+      const mark = w.me(), forward = w.by(4,0,0), facing = w.headings();
+      const candidates = h.fanEligible().map(q => ({ id: q.id, p: [q.x,q.z], seated: q.seated }));
+      // Pick a clear sightline from the same nearest four guests the game will consider.
+      let best;
+      for (const du of [0,1.1,-1.1]) for (const dv of [0,1.1,-1.1]) {
+        const pos = h.go(mark[0]+du,mark[1]+dv);
+        if (!pos) continue;
+        const from = [pos.x,pos.z];
+        const nearest = candidates.map(c => ({ ...c, d: w.dist(c.p,from) })).sort((a,b) => a.d-b.d);
+        for (const {id,p,d,seated} of nearest.slice(0,4)) {
+          if (d < 2 || d > 9 || !facing.has(id)) continue;
+          const dx = (from[0]-p[0])/d, dz = (from[1]-p[1])/d;
+          const angle = Math.abs(w.turn(Math.atan2(dx,dz)-facing.get(id)));
+          const cost = Math.max(0,angle-1.4)*3 + Math.max(0,0.6-angle) + (seated ? 1 : 0)
+            + d*0.05 + Math.hypot(du,dv)*0.136;
+          if (!best || best.cost > cost) best = {id,p,from,dx,dz,cost};
+        }
+      }
+      if (!best) throw Error('no close-up with a view of Chad');
+      const {id,p,from,dx,dz} = best;
+      h.go(...from); w.face(forward); w.ready(); yield { skip: 4 };
+      w.track.fan = id;
+      const close = (d,slide) => [
+        [p[0]+dx*d-dz*slide,1.59,p[1]+dz*d+dx*slide],
+        [p[0]-dz*0.06,1.50,p[1]+dx*0.06],
+      ];
+      w.clear(close(1.39,0.14)[0],p,0.45,[id]);
+      w.lens(...close(1.39,0.14)); w.ready(); yield { skip: 4 };
+      w.note('watch '+h.fanPress()); yield { skip: 7 };
+      for (let f=0; f<42; ++f) {
+        w.push(close(1.39,0.14),close(1.12,-0.03),f/41);
+        yield { pace: 0.47 };
+      }
+      h.view('first');
+      const fans = h.fans().fans;
+      w.note('selected '+id+', club '+fans.map(f => f.id).join(', '));
+      const clear = eye => fans.every(fan => {
+        const x = fan.x, z = fan.z, u = (fan.place?.x ?? x)-x, v = (fan.place?.z ?? z)-z;
+        const t = Math.min(1,Math.max(0,((eye[0]-x)*u+(eye[2]-z)*v)/Math.max(1e-6,u*u+v*v)));
+        return w.dist([x+u*t,z+v*t],eye)>1;
+      });
+      const wide = d => [w.by(-d,0,1.78),w.by(3,0,1.30)];
+      const back = [1.3,1,0.65].find(d => clear(wide(d)[0]) && w.seen(wide(d)[0],w.by(1,0,1.45))) ?? 0.6;
+      const a = wide(back), b = wide(back-0.32);
+      w.clear(a[0],w.by(0.4,0,1.45),0.5,fans.map(f => f.id));
+      w.lens(...a); w.ready();
+      for (let f=0; f<78; ++f) {
+        w.push(a,b,f/77);
+        yield { pace: f<42 ? 2 : 1 };
+      }
+      w.note('phones '+h.fans().phones+', flashes '+h.fans().flashesDrawn);
+    } }, note: 'One fan recognises him. Now they all do.' },
+
+  { id: 'fr-goal', ...chad, frames: 180, seed: 3310,
+    onfoot: { ...bar, run: function* (w) {
+      const h = w.h;
+      // Friday of week 51. Account for pre-roll to put the fixture goal on the downbeat.
+      const from = 21+(7*60+26.9-(81+15)/30)/3600;
+      const p = (u,v,y) => { const [x,z] = w.at(u,v); return [x,y,z]; };
+      w.friday(from);
+      w.stand(w.at(25.35,6.25),w.at(30,6.35)); w.track.chad = 'me';
+      w.supporters('HBL',from);
+      const crowd = [p(27,9.7,2.12),p(22.6,7.7,1.36)];
+      const pose = [w.by(1.85,-0.28,1.36),w.by(0,-0.04,1.39)];
+      const screen = [p(25.95,8.67,2.13),p(29.74,9.65,2.41)];
+      const cheer = [p(27.6,6.64,2.34),p(23.5,6.3,1.17)];
+      const deadpan = [w.by(1.17,-0.09,1.56),w.by(0,0,1.59)];
+      w.clear(crowd[0],w.at(25.4,8.9),0.34);
+      w.clear(pose[0],w.me(),0.67);
+      w.clear(screen[0],w.at(26.6,8.85),0.32);
+      w.lens(...crowd); w.ready(); yield { skip: 15 };
+      const shot = function* (n,a,b,pressAt=-1) {
+        w.lens(...a); w.ready();
+        for (let i=0; i<n; ++i) {
+          if (i === pressAt) w.note('glasses '+h.fanPress());
+          w.push(a,b,i/(n-1));
+          yield {};
+        }
+      };
+      yield* shot(33,crowd,[p(26.52,9.14,1.93),p(22.6,7.3,1.41)]);
+      yield* shot(48,pose,[w.by(1.27,0.02,1.46),w.by(0,0,1.58)]);
+      w.lens(...screen); w.ready(); yield { skip: 24 };
+      w.note('goal '+JSON.stringify(h.tv().featured?.score));
+      yield* shot(33,screen,[p(26.34,9.03,2.22),p(29.74,9.65,2.43)]);
+      yield* shot(39,cheer,[p(27.05,6.28,2.14),p(23.5,6.24,1.27)],5);
+      yield* shot(27,deadpan,[w.by(1.08,-0.04,1.57),w.by(0,0,1.59)]);
+    } }, note: 'He takes the applause. Look up.' },
+
+  { id: 'fr-siren', ...street, frames: 30, seed: 3311, clock: 2, pace: 0.74,
+    at: { city: [-6597,-9306,-2.95], s: 42, v: 0 }, drive: { stand: true }, unit: { back: -37, v: 16 },
+    rig: { on: 'city', keys: [
+      { f: 0, at: [-6586.6,2.4,-9340.6], look: [-6615.8,2.3,-9344.8], fov: 54 },
+      { f: 29, at: [-6587.3,2.0,-9341.2], look: [-6615.8,2.4,-9341.2], fov: 51 },
+    ] }, note: 'A siren outside Vega & Vinnie’s' },
+
+  { id: 'fr-wing', ...chad, time: 'sunset', frames: 45, seed: 3315,
+    onfoot: { ...bar, run: function* (w) {
+      const h = w.h, stick = { x: 0, y: 1, run: true };
+      w.clock('Fri',16.6); w.oneChad();
+      const car = h.lotWorld().driver, door = h.yourCar().door;
+      let nx = Math.sin(car.face), nz = Math.cos(car.face);
+      if ((door.x-car.x)*nz-(door.z-car.z)*nx < 0) { nx *= -1; nz *= -1; }
+      const p = (ahead,left,y) => {
+        const x = door.x+nx*ahead+nz*left, z = door.z+nz*ahead-nx*left;
+        return y == null ? [x,z] : [x,y,z];
+      };
+      w.stand(p(-5.5,0),p(2,0));
+      w.track.chad = 'me';
+      const a = [p(5.11,2.62,1.12),p(-1.4,-0.80,1.2)];
+      const b = [p(4.14,2.23,0.91),p(-0.35,-0.95,1.18)];
+      w.clear(a[0],w.me(),0.68);
+      w.lens(...a); w.ready(); yield { skip: 20 };
+      yield { skip: 12, pace: 1.2, stick };
+      for (let f=0; f<45; ++f) {
+        w.push(a,b,f/44);
+        yield { stick: w.dist(w.me(),p(0,0)) > 0.55 ? stick : { x: 0, y: 0 } };
+      }
+      w.note('door distance '+w.dist(w.me(),p(0,0)).toFixed(2));
+    } }, note: 'The door opens as he gets close.' },
+
+  { id: 'fr-run', ...street, frames: 45, seed: 3313, clock: 2, pace: 1.12, tiles: [-7910,-9512],
+    at: { city: [-7910,-9560,0], s: 69, lane: 2, v: 16 }, unit: { back: 9, lane: 1, v: 16 },
+    rig: { on: 'car', keys: [
+      { f: 0, at: [-3.45,2.55,-24.1], look: [-1.92,2.18,4], fov: 38 },
+      { f: 44, at: [-2.72,1.57,-20.3], look: [-1.84,1.88,4], fov: 40 },
+    ] }, note: 'The chase lasts just long enough to look serious' },
+  { id: 'fr-photo', ...street, frames: 90, seed: 3314, clock: 6, pace: 0.72, tiles: [-7910,-9478],
+    at: { city: [-7910,-9560,0], s: 117, lane: 2, v: 16 }, unit: { back: 6.5, lane: 1, v: 16 },
+    rig: { on: 'car', keys: [
+      { f: 0, at: [0.76,1.04,11.72], look: [-1.39,1.05,-4], fov: 46 },
+      { f: 64, at: [-0.11,1.27,10.50], look: [-1.39,1.11,-4], fov: 46 },
+      { f: 89, at: [-0.19,1.30,10.46], look: [-1.39,1.12,-4], fov: 46 },
+    ] }, note: 'The officers want a picture too' },
+];

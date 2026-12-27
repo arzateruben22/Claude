@@ -26,7 +26,13 @@ const REF = process.argv.includes('--ref');
 const FPS = 30, MS = 1000 / FPS;
 const GAME = path.join(path.resolve(opt('build', 'dist')), 'top-speed-ultra.html');
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}`); process.exit(2); }
-const ALL = [...SHOTS, ...UPDATE, ...V60_SHOTS, ...PROMO_SHOTS, ...AFTER_DARK];
+// Optional second-unit negatives. Keep the old promos and their shot ids usable.
+const unit = opt('unit', '');
+const ALL = unit === 'night' ? (await import('./v2-night.mjs')).NIGHT
+  : unit === 'heat' ? (await import('./v2-heat.mjs')).HEAT
+  : unit === 'friday' ? (await import('./v2-friday.mjs')).FRIDAY
+  : [...SHOTS, ...UPDATE, ...V60_SHOTS, ...PROMO_SHOTS, ...AFTER_DARK];
+if (unit && !['night','heat','friday'].includes(unit)) throw Error('Unknown unit: ' + unit);
 const shot = ALL.find((s) => s.id === opt('shot', ''));
 if (!shot) { console.error(`--shot= one of ${ALL.map((s) => s.id).join(', ')}`); process.exit(2); }
 // a shot may render bigger than the frame and keep a 1920x1080 window of it (clip: [x, y, w, h] in the render's pixels):
@@ -51,7 +57,12 @@ async function run(variant, dir) {
   if (walk) s.onfoot = { ...s.onfoot, run: undefined };
   const paceAt = (f) => (Array.isArray(s.pace) ? s.pace.reduce((v, [at, k]) => (f >= at ? k : v), 1) : s.pace ?? 1);
   mkdirSync(dir, { recursive: true });
-  const browser = await chromium.launch({ executablePath: process.env.TRAILER_CHROME || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  const browser = await chromium.launch({ args, executablePath: process.env.TRAILER_CHROME })
+    .catch(error => {
+      if (process.env.TRAILER_CHROME || !existsSync('/opt/pw-browsers/chromium')) throw error;
+      return chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' });
+    });
   // (2026-12-23) a drive loads and is staged at half the size (a quarter of the pixels), then goes to full size before it settles
   const half = !s.onfoot && !s.menu && !s.reveal, T0 = Date.now(), mark = (w) => console.error(`${w} ${((Date.now() - T0) / 1000).toFixed(0)} s`);
   const ctx = await browser.newContext({ viewport: half ? { width: Math.round(W / DPR / 2), height: Math.round(H / DPR / 2) } : { width: Math.round(W / DPR), height: Math.round(H / DPR) }, deviceScaleFactor: DPR, reducedMotion: 'no-preference' });
@@ -122,12 +133,16 @@ async function run(variant, dir) {
     console.error(JSON.stringify(info).slice(0, 600));
   } else if (s.reveal) {
     // the garage's Founder reveal stage (Game.openReveal), drawn into a full-frame canvas over the page
-    await page.evaluate(({ W, H }) => {
+    await page.evaluate(({ W, H, show }) => {
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.id = 'trailer-stage';
       cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:99999;background:#000';
       document.body.appendChild(cv);
-      const g = window.__game; g.openReveal(cv, false); g.playReveal('reveal'); g.revealHold(0);
-    }, { W, H });
+      const g = window.__game;
+      g.openReveal(cv, false, show);
+      if (show) g.showDoors(false);
+      else g.playReveal('reveal');
+      g.revealHold(0);
+    }, { W, H, show: s.garage ? { car: s.car, paint: s.paint, butterfly: true, reveal: true } : undefined });
     await page.waitForFunction(() => { const g = window.__game; return g.rv?.compiled; }, null, { timeout: 240000 });
   } else if (s.menu) {
     // (the promo: `pick` clicks the menu's own controls first, as a player would, e.g. a car card in the strip)
@@ -253,6 +268,15 @@ async function run(variant, dir) {
   // (the update: every recorded frame logs the speed, any new collision and whether the sun's lens flare is drawn)
   if (!s.onfoot) await page.evaluate(() => { const g = window.__game; g.__log = { c0: g.collisions, rows: [] }; });
   const list = RANGE ? Array.from({ length: RANGE[1] - RANGE[0] + 1 }, (_, i) => RANGE[0] + i) : opt('at', '') ? opt('at', '').split(',').map(Number) : REF ? [Math.floor(frames / 2)] : [...Array(frames).keys()];
+  if (unit && !s.onfoot) {
+    const negative = await page.evaluate(() => {
+      const g = window.__game;
+      return { quality: g.settings.quality, car: g.carId, doors: !!g.rv?.doors };
+    });
+    console.error('negative', negative);
+    if (negative.quality !== 'ultra' || (s.garage ? !negative.doors : negative.car !== s.car))
+      throw Error('Unexpected preset or vehicle for ' + s.id);
+  }
   mark('settled');
   let done = 0; const t0 = Date.now();
   // (T3) the walk's script to its next kept frame. Frames nobody keeps are drawn at a quarter of the size, the last three full
@@ -281,6 +305,7 @@ async function run(variant, dir) {
       const g = window.__game;
       g.__frame = f;
       window.__rig?.frame(f);
+      if (s.garage && f === s.doorFrame) g.showDoors(true);
       if (s.reveal) g.revealHold(s.revealFrom + (f / n) * ((s.revealTo ?? 6.2) - s.revealFrom));
       if (s.wake) g.car.wakeHold = s.wake.at + f / 30;
       // (the promo: `tap` presses a HUD button with its own click at that frame, as a tap on it does; where it was on
@@ -323,8 +348,15 @@ async function run(variant, dir) {
     const trace = R.length && R[0].road !== undefined ? R.map(({ f, mph, hit, gov, road, city, heat, cops, over, prompt, film }) => ({ f, mph, hit, gov, road, city, heat, cops, over, prompt, film })) : undefined;
     return { road: g.stats.path, mph: Math.round(Math.abs(g.stats.v) * 2.237), traffic: g.stats.traffic, drift, log, tap: g.__tap, trace };
   });
+  if (s.garage) st.open = await page.evaluate(() => window.__game.rv?.doors?.fraction);
   await browser.close();
   if (!REF) writeFileSync(path.join(dir, RANGE && RANGE[1] < frames - 1 ? `capture-${RANGE[0]}.json` : 'capture.json'), JSON.stringify({ shot: s.id, seed: s.seed, frames: done, size: `${W}x${H}`, dpr: DPR, clip: shot.clip, ...st, errors }, null, 1));
+  if (unit && errors.length) throw Error('Page errors in ' + s.id + ': ' + JSON.stringify(errors));
+  if (unit === 'heat' && !REF && st.trace?.length >= 2) {
+    const { checkHeatTrace } = await import('./v2-heat.mjs');
+    console.error('metres', checkHeatTrace({ shot: s.id, trace: st.trace, errors }));
+  }
+  if (s.garage && list.at(-1) === frames - 1 && st.open !== 1) throw Error('Doors did not reach full travel');
   const { trace, ...brief } = st;
   return { dir, frames: done, ...brief, errors };
 }
