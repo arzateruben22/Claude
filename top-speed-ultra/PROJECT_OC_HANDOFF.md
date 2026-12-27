@@ -24,6 +24,10 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **v116 is live since 2:06 PM PT Dec 27** (9c07a3a81: the frozen steering, wider streets, the Rovente's back and doors, Cops & Robbers COMING SOON; main `1798409182-236e`, V&V `1798409186-a20d`; what passed and failed: PROGRESS).
 
+**Also running: Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only; it stays off `src/onfoot`, `src/ui`, Pursuit, sound and the arms until v117 is merged.
+
+**Two more jobs joined Sunday's list** (owner, ~2:10 PM PT, two pictures): the Garage (`claude/garage-founder-2026-12-27`, folder `ultraaddon`): the Founder page as a collector's card, every car in one rotation, every colour in one picker with rarity badges; and Pursuit's pacing has its own branch (`claude/pursuit-pace-2026-12-27`, folder `founder`) beside the SWAT walls (`tag`). All eight jobs: `owner-refs/briefs/sunday-tasks-2026-12-27.md`.
+
 **Running now, the rest of Sunday's list, at full strength (owner, Dec 27: "Full Maximum ULTRACODE Overdrive our tasks!!"), each on its own branch and work folder, all from `claude/pursuit-one`:** Chad's black face (`claude/chad-face-2026-12-27`, folder chadhair),
 the get-out arm (`claude/getout-arm-2026-12-27`, doors), the parked car in HD (`claude/parked-hd-2026-12-27`, glass), the freeway button and the map (`claude/hud-map-2026-12-27`, neonui), Pursuit's SWAT walls, longer heats and higher minimum speeds
 (`claude/pursuit-swat-2026-12-27`, tag), the shouted Heat 5 call (`claude/heat5-shout-2026-12-27`, people). The owner's words and pictures: `owner-refs/DECISIONS.md` (Dec 24 and 25), `owner-refs/images/sunday-tasks-2026-12-24/`. They ship together as v117.
