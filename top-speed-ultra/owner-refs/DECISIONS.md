@@ -2476,6 +2476,9 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **Chad's black face, the cause** (found Dec 27, ~2:12 PM PT): his face sheet is a drawing made in the browser a slice at a time while the place loads. Wiping it after its third slice gives the owner's picture exactly (`images/sunday-tasks-2026-12-24/3-chad-face-cause-wiped-sheet.jpg`:
   the owner's, then today's build, then wiped after slice 3, then after slice 4). iPhones can empty such drawings when memory is short; that it happened on the owner's phone is likely, not proven. The sheet has to survive it.
 
+- **A Fable 5.2 session for Ultra graphics only** (Dec 27, ~2:17 PM PT): "Also make a fable 5.2 session or give me a prompt to utilize fable 5.2 to focus soley on ultra graphics". So Fable is allowed for that one session (besides The Schefller's outside); everything else stays on
+  Opus. Brief: `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`; branch `claude/ultra-graphics-fable-2026-12-27`. Session started Dec 27, ~2:21 PM PT. It never touches the live links; the main chat merges.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
