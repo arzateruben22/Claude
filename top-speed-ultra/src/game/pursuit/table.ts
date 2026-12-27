@@ -140,6 +140,26 @@ export const CHASE = {
     // `open` s each second is worth hold.most
     near: 90, miss: 0.6,
   },
+  // ---- the SWAT wall at Heat 5 (owner, 2026-12-27: "for level 5 heat, let's make it where a swat team appears on the outer left
+  // side barricading as a swat team every mile or so to make the game mode harder and if they bump into it, game over"): Wall.ts
+  swat: {
+    from: 5,
+    every: [0.9, 1.2] as [number, number], first: [0.8, 1.1] as [number, number],   // miles from one to the next; from Heat 5's start to its first
+    ahead: 1250,                     // m: one takes its place at least this far ahead of you, out of sight
+    long: 22, wide: 3, high: 2.9,    // m: along the road; into the far left lane (it is 3.66 wide), from the barrier on the left over the shoulder; its trucks
+    see: 720, gone: 420,             // m: seen from here on (one you have not seen leaves when the heat cools); this far behind you it packs up
+    // s ahead at your speed it is called: its lights come up, the radio, the mark on the HUD. Within these metres; `slow` s more under `fps` frames a second
+    call: 5.2, callM: [330, 760] as [number, number], slow: 1, fps: 40,
+    shave: 0.9,                      // m: past it closer than this is a near miss, as past a car
+    out: 600, outS: 8, brake: 5,     // m before it, or s at a car's own speed, from where nobody drives in the far left lane; m/s2: how one that can't get out slows
+    apart: 3, drag: 3, lane: 6,      // s from it to a row, spikes or the jets, at least; s more before it for what a row takes longer than planned; s round it in which the far left is never the way a row leaves open
+    items: [500, 60] as [number, number],   // m before it to m past it: nothing to pick up in the far left lane
+    // where it may stand: m from a ramp on the left and one on the right, from the road's end; its bend and the bend of the last
+    // `sight` m before it (rad), m clear of anything over the road, m the road may stand over the ground (a bridge)
+    clear: { left: 350, right: 140, end: 700, bend: 1 / 900, turn: 0.35, sight: 560, over: 45, deck: 2.5 },
+    berth: 0.4, give: 4.5,           // the Autopilot: m of room it leaves beside it; s more of clear road than usual before it gives the car back in that lane
+    past: 60, grace: 3,              // (the app's continue) you are put back this many m past it, and for so many s no crash ends the run
+  },
   // ---- 5. the radio line under the heat stars
   radio: { show: 2, gap: 8, first: 1.2 },   // first: s into the run for its opening line
   // ---- Anaheim's streets: the same ladder, scaled to them

@@ -9,6 +9,7 @@ export const SPEAKERS: Record<string, Speaker> = {
   'Unit 12': { hz: 118, rate: 1, swing: 0.16, seed: 1, level: 0.9 }, 'Unit 7': { hz: 196, rate: 1.08, swing: 0.2, seed: 2, level: 0.58 }, 'Unit 20': { hz: 104, rate: 0.95, swing: 0.12, seed: 3, level: 0.85 },
   'Unit 40': { hz: 92, rate: 0.9, swing: 0.1, seed: 4, level: 0.9 }, 'Unit 31': { hz: 134, rate: 1.1, swing: 0.18, seed: 5, level: 0.8 }, 'Air One': { hz: 126, rate: 0.98, swing: 0.09, seed: 6, level: 0.92 },
   Dispatch: { hz: 208, rate: 1, swing: 0.13, seed: 7, level: 0.6 }, 'Falcon flight': { hz: 98, rate: 0.92, swing: 0.06, seed: 8, level: 0.85 },
+  'SWAT One': { hz: 88, rate: 1.04, swing: 0.08, seed: 9, level: 0.9 },
 };
 const VOWEL: Record<string, readonly [number, number]> = { a: [730, 1250], e: [530, 1840], i: [320, 2250], o: [520, 900], u: [340, 1050], y: [310, 2150] };
 const HISS: Record<string, number> = { s: 1, z: 0.8, c: 0.8, x: 0.9, f: 0.6, v: 0.35, h: 0.4, t: 0.7, k: 0.6, p: 0.45, j: 0.6, q: 0.6, g: 0.25, d: 0.3, b: 0.2 };

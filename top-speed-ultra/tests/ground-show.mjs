@@ -26,7 +26,7 @@ const draw = (S, o) => { g.traffic.dress = S; g.traffic.render(1, g.time); S.fra
 
 // the most the air show ever draws at a heat: both helicopters (and at Heat 5 the jets), and its lights at their most (tests/pursuit-air.mjs)
 const airTris = (low, heat) => { const A = new G.AirShow(), f = A.frames[low ? 'low' : 'high'].g; return Math.round((heat === 5 ? f.jets : f.cop) / 3 + 2 * AIR_QUADS[heat]); }, AIR_QUADS = { 4: 45, 5: 84 };
-const LIMIT = { calls: 6, high: 12000, low: 5000 };
+const LIMIT = { calls: 7, high: 12000, low: 5000 };      // (6 calls until 2026-12-27; the SWAT wall is the seventh, tests/swat-wall.mjs; the triangles are what they were)
 for (const low of [false, true]) await check(`a chase at every heat stays inside the budget (${low ? 'Low' : 'Ultra'})`, async () => {
   const S = new G.GroundShow(), rows = [];
   for (let heat = 1; heat <= 5; heat++) {
@@ -36,7 +36,7 @@ for (const low of [false, true]) await check(`a chase at every heat stays inside
       startRun(M, g, { seed, heat, v: 45 }); S.reset(); for (let i = 0; i < 5; i++) draw(S, { low }); const bot = new Bot(M, g, 'average', seed);
       for (let i = 0; left > 0 && !g.over; i++, left--) {
         g.pur.bust = 0; if (g.chase.heat !== heat) g.chase.setHeat(heat);
-        bot.steer(g.input.c); step(g); if (i % 6 === 0) { const s = draw(S, { low, dt: 0.05 }); calls = Math.max(calls, s.calls); if (s.tris > tris) { tris = s.tris; top = `${s.bars} units, ${s.seen} seen, ${s.suvs} SUVs, ${s.trucks} trucks, ${s.strips} strips, ${s.cans} cans`; } sprites = Math.max(sprites, s.sprites); n++; }
+        bot.steer(g.input.c); step(g); if (i % 6 === 0) { const s = draw(S, { low, dt: 0.05 }); calls = Math.max(calls, s.calls); if (s.tris > tris) { tris = s.tris; top = `${s.bars} units, ${s.seen} seen, ${s.suvs} SUVs, ${s.trucks} trucks, ${s.strips} strips, ${s.cans} cans, ${s.walls} SWAT walls`; } sprites = Math.max(sprites, s.sprites); n++; }
       }
     }
     rows.push(`H${heat} ${calls} calls ${Math.round(tris)} tris ${sprites} sprites (${top})`); expect(n > 100, `only ${n} frames at heat ${heat}`);
@@ -45,10 +45,19 @@ for (const low of [false, true]) await check(`a chase at every heat stays inside
   expect(!S.stats.dropped, `${S.stats.dropped} sprites had no room`);
   return rows.join('; ');
 });
+for (const low of [false, true]) await check(`driving up to a SWAT wall and past it, everything else out too, stays inside it (${low ? 'Low' : 'Ultra'})`, () => {
+  const S = new G.GroundShow(), X = g.chase; let calls = 0, tris = 0, sprites = 0, walls = 0, top = '';
+  for (const seed of [3, 4, 5, 6]) {
+    startRun(M, g, { seed, start: 'CA-91 East', at: 0.1, heat: 5, v: 60, lane: 2 }); S.reset(); const bot = new Bot(M, g, 'strong', seed); for (let i = 0; i < 6 / DT; i++) { g.pur.bust = 0; bot.steer(g.input.c); step(g); g.over = false; }
+    const p = g.path; let s = g.phys.s + 780; while (X.wall.fit(p, s, g.net)) s += 25; const w = X.wall.put(X.wall.list[0], p, s, X.t, 780); w.live = true;
+    for (let i = 0; i < 40 / DT && g.phys.s < s + 260 && g.path === p; i++) { g.pur.bust = 0; bot.steer(g.input.c); step(g); g.over = false; if (i % 6 === 0) { const q = draw(S, { low, dt: 0.05 }); calls = Math.max(calls, q.calls); sprites = Math.max(sprites, q.sprites); if (q.walls) walls++; if (q.walls && q.tris > tris) { tris = q.tris; top = `${q.bars} units, ${q.seen} seen, ${q.suvs} SUVs, ${q.trucks} trucks, ${q.strips} strips, ${Math.round(s - g.phys.s)} m before it`; } } }
+  }
+  expect(walls > 100, `a wall in only ${walls} frames`); expect(calls <= LIMIT.calls && tris <= (low ? LIMIT.low : LIMIT.high) && !S.stats.dropped, `${calls} calls, ${tris} triangles (${top}), ${S.stats.dropped} sprites had no room`); return `${calls} calls, ${tris} triangles at most (${top}), ${sprites} sprites`;
+});
 await check('on Anaheim\'s streets too', async () => {
   const S = new G.GroundShow(); let calls = 0, tris = 0; startStreet(M, g, { heat: 5, seed: 4 });
   for (let i = 0; i < 20 / DT && !g.over; i++) { g.pur.bust = 0; g.input.c.throttle = g.phys.vx < 12 ? 0.6 : 0; g.input.c.steer = 0; step(g); if (i % 6 === 0) { const s = draw(S, { dt: 0.05 }); calls = Math.max(calls, s.calls); tris = Math.max(tris, s.tris); } }
-  expect(calls <= 6 && tris < LIMIT.low, `${calls} calls, ${tris} tris`); return `${calls} calls, ${Math.round(tris)} triangles`;
+  expect(calls <= LIMIT.calls && tris < LIMIT.low, `${calls} calls, ${tris} tris`); return `${calls} calls, ${Math.round(tris)} triangles`;
 });
 await check('memory: buffers only, no texture, all of it made once', () => {
   const S = new G.GroundShow(); let bytes = 0, tex = 0; const seen = new Set();
@@ -65,7 +74,7 @@ await check('nothing is made while driving: the same objects, frame after frame'
 });
 await check('every program is drawn in a run\'s first frames, folded to nothing', () => {
   calm(1); g.traffic.cars.length = 0; const S = new G.GroundShow(); S.reset(); const o = { net: null }, n = draw(S, o).calls; for (let i = 0; i < 6; i++) draw(S, o); const after = S.stats.calls;      // (no other carriageway: nobody is only seen)
-  expect(n === 6 && after === 0, `${n} calls at first, ${after} later`); return '6 calls in the first frames, 0 on an empty road after them';
+  expect(n === 7 && after === 0, `${n} calls at first, ${after} later`); return '7 calls in the first frames, 0 on an empty road after them';
 });
 await check('red and blue change three times a second at most', () => {
   calm(1); const S = new G.GroundShow(), c = g.traffic.addKind('patrol', g.path, g.phys.s + 20, 2, 50); let last = -1, n = 0; const t0 = g.time;

@@ -180,8 +180,8 @@ export class LoopTrack {
         if (Math.abs(p.heading(s1) - p.heading(s0)) > A.turn || this.bendy(p, s1 + d0, s1) || this.bendy(p, s1, s1 + A.straight, A.after)) { W.turn++; continue; }
         if (!w.open(p, s1 + q0, d, q1 - q0)) { W.over++; continue; }
         if (!cleanStretch(w.net, p, s1 + d0, d1 - d0)) { W.clean++; continue; }
-        // (nothing of the chase's own may be in its way: no wave, no spikes near the foot, no jets, no golden run, no lost tyres)
-        const no = w.busy ? 'hands' : X.squad.phase !== 'free' ? 'wave' : X.strips.list.some((k) => k.live && k.path === p && k.s > s0 - A.spikes) ? 'spikes' : X.jets.called || X.jets.open > 0 || X.gold > 0 ? 'jets' : X.tyres.flat > 0 ? 'tyres' : '';
+        // (nothing of the chase's own may be in its way: no wave, no spikes near the foot, no SWAT wall, no jets, no golden run, no lost tyres)
+        const no = w.busy ? 'hands' : X.squad.phase !== 'free' ? 'wave' : X.strips.list.some((k) => k.live && k.path === p && k.s > s0 - A.spikes) ? 'spikes' : X.wall.list.some((k) => k.live && !k.passed && k.path === p && k.s < s1 + d1 + A.spikes) ? 'swat' : X.jets.called || X.jets.open > 0 || X.gold > 0 ? 'jets' : X.tyres.flat > 0 ? 'tyres' : '';
         if (no) {
           this.waits[no] = (this.waits[no] ?? 0) + 1; W.busy++; this.kept = no !== 'hands';
           return false;
