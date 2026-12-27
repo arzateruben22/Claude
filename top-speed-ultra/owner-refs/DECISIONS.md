@@ -2469,6 +2469,13 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
   empty-looking drop-down bars ("Car details", "Founder details") with plain grey text under each, six lines of it with gold rules at the side. Joins today's run and v117 (branch `claude/garage-founder-2026-12-27`). All the information stays, better
   arranged.
 
+- **The Ultra collection joins the rest of the Garage** (Dec 27, ~2:12 PM PT, with an iPhone screenshot of Garage > Paint & Wheels, `images/garage-founder-2026-12-27/garage-paint-ultra-collection-v116.jpg`): "Also ultra collection needs to be more organized to
+  navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc". Read as: (1) the Ultra cars (the OC Vespera today, the later ones
+  when they exist) are cards in the same car carousel as every other car, no separate page to find; (2) the Ultra colours and finishes (Aurora and the rest, the Founders Collection too) are in the same Paint list as the plain colours; (3) each of them wears
+  a small badge for its rarity (Rare, Epic, ...), the same names as in the cases. The separate "Ultra collection" button goes once everything in it has its place. Same branch as the Founder page.
+- **Chad's black face, the cause** (found Dec 27, ~2:12 PM PT): his face sheet is a drawing made in the browser a slice at a time while the place loads. Wiping it after its third slice gives the owner's picture exactly (`images/sunday-tasks-2026-12-24/3-chad-face-cause-wiped-sheet.jpg`:
+  the owner's, then today's build, then wiped after slice 3, then after slice 4). iPhones can empty such drawings when memory is short; that it happened on the owner's phone is likely, not proven. The sheet has to survive it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
