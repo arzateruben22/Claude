@@ -2479,6 +2479,12 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **A Fable 5.2 session for Ultra graphics only** (Dec 27, ~2:17 PM PT): "Also make a fable 5.2 session or give me a prompt to utilize fable 5.2 to focus soley on ultra graphics". So Fable is allowed for that one session (besides The Schefller's outside); everything else stays on
   Opus. Brief: `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`; branch `claude/ultra-graphics-fable-2026-12-27`. Session started Dec 27, ~2:21 PM PT. It never touches the live links; the main chat merges.
 
+## 2026-12-27, about 3:10 PM PT: "FASTER!!"
+
+The owner, an hour after "Full Maximum ULTRACODE Overdrive our tasks!!": **"FASTER!!"** Done about it: the eight jobs shared one 4-core machine, so the
+reviews, repairs and last checks move to four helper machines (own chats, "OC Ultra v117 helper …"), and the release tests will be split over all of them.
+No check is dropped. Only the main chat merges and updates the live links.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
