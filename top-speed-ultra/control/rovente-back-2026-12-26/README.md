@@ -61,7 +61,7 @@ Largest map stayed 1,024 px. The limits remain 60 draws, 300,000 triangles and 2
 - The shipped menu pictures passed 1/1 (all eight cards). The Rovente WebP is 52 KB. Compared with the full model the measured difference was 1.2%, color 0.3%, size 0.0% / 0.2%. Generated with `node tools/car-pictures.mjs --only=rossini-scarlatta`.
 - Checked all 160 staged views. The initial Retro night renders hid the spill as a glass reflection. The corrected material passed all 20 Retro night draw checks and the four pools are visible below the fins.
 - The first unowned Garage check timed out at the 240 s menu wait under load. The unmodified test passed on the final build with the same limit. The 95 × 44 control opened and closed both doors. In the room including the stage, peak tile measurements were 59 draws / 159,514 triangles open and 37 / 162,482 closed. The title slightly overlaps the front bumper in the open pose.
-- **Menu pages passed on both builds when run separately.** All 75 individual checks and the final suite assertion matched line for line. The baseline took 85 s and the revision 84 s. The original test, game builds and timeouts were unchanged.
+- **Menu pages passed on both builds when run separately.** All 75 individual checks and the final suite assertion matched line for line. The baseline took 85 s and the initial revision 84 s. The revised paint build passed again in 81 s. The original test, game builds and timeouts were unchanged.
 - With concurrent browsers, the earlier runs had 61 passes / 4 failures and 64 / 5 on the baseline, versus 66 / 6 and 58 / 9 here. The missed rows varied. A diagnostic found the controls in the DOM under a panel still at zero opacity. Garage taps and text checks passed throughout.
 
 ### Integration checks
@@ -76,10 +76,14 @@ The comparison uses frozen builds and one SwiftShader browser job at a time afte
 | Venues / trips / map | 21/21, 6/6, 2/2 | 21/21, 6/6, 2/2 |
 | Store / founders / live | 19/19, 5/5, 11/11 | 19/19, 5/5, 11/11 |
 | Economy Garage / Hypercar | 5/5, 3/3 | 5/5, 3/3 |
+| Rewards | 8/8 | 7/8 initially, 8/8 after paint fix |
+| Venue phone / peak at 393 × 852 DPR 3 | 3/3, 287.6 MiB | 3/3, 287.5 MiB |
 | Other regression groups | Pending | Pending |
 | Diamond Boulevard, heap / buffers MB per trip | PASS 0.36 / 0.00 | PASS 0.35 / 0.00 |
 | Vega & Vinnie’s, heap / buffers MB per trip | PASS 0.43 / −0.03 | PASS 0.52 / 0.00 |
 | No new shader programs | 2/39 runs complete, both pass | 2/39 runs complete, both pass |
+
+The new rear lacquer batch initially missed the body paint classification. It now accepts wraps and uses its own material for the factory colour. The original finish test passed all six cars and 46 wraps after the fix. The expanded test passed rear chrome, unchanged geometry and restoration. The isolation fixture now saves the original paint before sampling swatches and checks the blue and restored finishes on both tiers. All 32 comparisons, TypeScript, build and Garage door checks passed again.
 
 Both phone runs missed the Neon HUD speed arc. The first original Store run was 18/19 because `dynamics.mjs` used the same `tests/out/base` folder to unpack an older control. Restored those three scratch source files, verified the inputs against Git and reran Store. The frozen game HTML was unchanged. Retro Free Drive and Test Ride each linked zero new programs while driving.
 
@@ -89,12 +93,12 @@ Both builds failed hand clearance against the rim (21 vertices, 23.82 mm deepest
 
 ### Driving door check
 
-Both cars completed park, get out, walk and drive back at each venue. Only the 250 ms callback limit failed. The Rovente opened in 0.813 s and closed in 0.688 s, with zero covered ticks and the same camera handoff in both directions (3 mm at Diamond Boulevard, 2 mm at Vega & Vinnie’s). The linked strips predate the final lamp adjustment. The figures below use the final build.
+Both cars completed park, get out, walk and drive back at each venue. Only the 250 ms callback limit failed. The Rovente opened in 0.813 s and closed in 0.688 s, with zero covered ticks and the same camera handoff in both directions (3 mm at Diamond Boulevard, 2 mm at Vega & Vinnie’s). The linked strips predate the final lamp adjustment. The Rovente figures below use the corrected paint build. The initial revision measured 2653.3 and 202.8 ms on Get out. The Hypercar runs precede the paint repair.
 
 | Car and venue | Peak ms, park / out / walk / return before | After |
 | --- | ---: | ---: |
-| Rovente [Diamond Boulevard](lot57-proof.jpg) | 19.1 / **1754.4** / 24 / 56.7 | 24.2 / **2653.3** / 25.6 / 50.2 |
-| Rovente [Vega & Vinnie’s](stoppage-proof.jpg) | 95.4 / 193.8 / 68.3 / 70.9 | 78 / 202.8 / 38.7 / 44.6 |
+| Rovente [Diamond Boulevard](lot57-proof.jpg) | 19.1 / **1754.4** / 24 / 56.7 | 18.9 / **2603.2** / 27.4 / 52 |
+| Rovente [Vega & Vinnie’s](stoppage-proof.jpg) | 95.4 / 193.8 / 68.3 / 70.9 | 99.9 / 185.3 / 49.9 / 38.8 |
 | OC Hypercar, Diamond Boulevard | 19.7 / **1860.3** / 21.8 / 53 | 47.7 / **2049.7** / 28 / 47 |
 | OC Hypercar, Vega & Vinnie’s | 103.8 / 196.4 / 48.3 / 47.6 | 107.4 / **304** / 73 / 44.1 |
 

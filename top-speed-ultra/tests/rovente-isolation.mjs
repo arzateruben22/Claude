@@ -136,6 +136,12 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
         const group = buildCar({ car, quality, edition: edition === 'factory' ? undefined : edition });
         const key = [car, quality, edition].join('/');
         const frame = await render(group);
+        // signature() cycles through the swatches and leaves the car blue.
+        const factory = group.userData.materials;
+        const panel = factory.rearPaint && group.children.find(m => m.material === factory.rearPaint);
+        const nose = group.getObjectByName('paint');
+        if (factory.rearPaint && (panel?.name !== 'paint' || nose?.material !== factory.paint))
+          throw Error(key + ' missing rear paint or displaced the nose');
         records[key] = { ...await signature(group, car, quality), frame, seat: seatOffset(shapeFor(car)) };
         if (car === 'rossini-scarlatta') {
           // Stress the optional lamp overlays together. Do not alter shared materials.
@@ -161,6 +167,14 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
             sky.intensity = 1.5;
           }
           records[key].allLamps = await render(group);
+          if (factory.rearPaint) {
+            if (panel.material === factory.rearPaint || nose.material === factory.paint ||
+                !panel.material.color.equals(nose.material.color))
+              throw Error(key + ' rear panel missed paint swap');
+            restyleCar(group, quality, car, { paint: shapeFor(car).paint });
+            if (panel.material !== factory.rearPaint || nose.material !== factory.paint)
+              throw Error(key + ' stock lacquer did not return');
+          }
         }
         dispose(group);
       }
