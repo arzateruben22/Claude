@@ -1,0 +1,71 @@
+{
+ "done": true,
+ "commit": "b9fd01679",
+ "summary": "Heat 5's shouted radio warning (branch claude/heat5-shout-2026-12-27, three commits, head b9fd01679, dist/top-speed-ultra.html built from the final code).\n\nBEFORE (v116): the made-in-code voice said \"Every unit in the county, move in.\" at 0.2 dB over the mix, with nothing stepping back for it.\n\nTHE THREE TAKES: owner-refs/audio/heat5-shout-2026-12-27/ holds A.mp3 (2.49 s), B.mp3 (2.57 s) and C.mp3 (2.49 s). A-B-C.mp3 plays them one after another with 1, 2 and 3 beeps in front. A-B-C-in-the-game.mp3 has the same three inside the game's own sound. A is one man with everything in the red. B is a hoarse man with a second man on his heels and our own made sirens behind them. C is a woman dispatcher who starts cold and ends screaming. They are new AI-voiced takes (ElevenLabs, 13 takes, about 364 credits) put through our own radio chain, tools/heat5-shout.py: 300 to 3,400 Hz, overdrive, static and drop-outs in the peaks, a squelch click at each end. Nothing is sampled from the owner's examples. A is in the game as src/game/audio/radio/heat5.mp3. To switch, copy another over it and build.\n\nIN THE GAME:\n- radio.ts: LINES.heat5 is now \"Command: Heat five! SWAT is moving in!\" with a shout flag. It is said in the same step as the fifth star, on the freeway and on the streets, and keeps the radio for 2.6 s. If Heat 5 returns within 30 s of the last shout, the line is said normally, not shouted.\n- AudioEngine.ts: the shout has its own way out past the compressor, which would have held it down. A new gain after the compressor turns everything else down 14 dB at once and brings it back smoothly (-4.3, -1.6 and -0.4 dB at 0.2, 0.5 and 1 s after the shout).\n- Loudness, measured on the real AudioEngine rendered offline with Pursuit's own music, engine, sirens and rotor: the mix is -17.4 LUFS and the shout -9.8, so it is 7.7 dB over. True peak is -5.8 dBFS at the default sliders and -1.5 with every slider at full and the jets breaking over it (ceiling -1). The level is capped at the default sliders, so turning up never makes it louder. Below that it follows Master and \"Road and wind\" down to silence, and if its slider is at nothing the rest does not step back.\n- The recording is decoded as Pursuit begins, without a network request (shared src/game/audio/bytes.ts, also used by Score and MenuMusic). In the built page it was ready before the run started. If it can't be decoded, the made voice shouts instead, 7.3 dB over the mix.\n- The clip takes 40 KB in the single-file page; the page grew 42 KB in all.\n\nTESTS: new tests/heat5-shout.mjs (10 checks, takes --clip= and --root=). tests/ground-sound.mjs now passes the new constructor argument; its limits are unchanged. The radio script brief has the new heat5 row and the Command voice.",
+ "owner": "The moment the fifth star lights up, a man now shouts \"Heat five! Heat five! SWAT is moving in!\" over a blown-out police radio, the loudest thing in the chase, while the music, engine and sirens drop back for it and then return. There are three versions to choose from: A is one man screaming into the radio (in the game now), B is two men shouting over each other, and C is a woman dispatcher who starts calm and ends up screaming. Play A-B-C.mp3 to hear them one after another, or A-B-C-in-the-game.mp3 to hear them with the game's sound around them, then say which one you want.",
+ "checks": [
+  {
+   "name": "tests/heat5-shout.mjs (new) with A, the version in the game",
+   "result": "passed 10/10. v116 fails 8 of the 10; the two it passes (follows the sliders, a pause clears it) hold there trivially"
+  },
+  {
+   "name": "tests/heat5-shout.mjs with B and with C in place of A",
+   "result": "passed 10/10 each: B is 7.2 dB over the mix, C is 5.5 dB. C's loudness check only just clears its 5.5 dB limit"
+  },
+  {
+   "name": "tests/ground-sound.mjs",
+   "result": "passed (exit 0). Heat 5 there is said, not shouted, at -32.8 dB rms"
+  },
+  {
+   "name": "regression --only=pursuit",
+   "result": "passed 21/21"
+  },
+  {
+   "name": "tests/ground-show.mjs",
+   "result": "21 passed, 1 failed: Heat 4 on Retro Low draws 5,013 triangles against a limit of 5,000. v116 fails the same check (5,015, run today), and it is on the brief's list of known misses"
+  },
+  {
+   "name": "npx tsc --noEmit -p .",
+   "result": "passed, no errors"
+  },
+  {
+   "name": "npm run build",
+   "result": "passed. The page is 21,463,456 bytes against v116's 21,421,428"
+  },
+  {
+   "name": "The built page at 393x739, Retro Low, OC Hypercar Founder Edition, v116 and mine",
+   "result": "passed: no page errors, the clip is ready before the run, it plays with the fifth star, the rest drops to 0.2 and returns to 1, the text fits on two lines, no audio requests"
+  },
+  {
+   "name": "Words heard by an offline transcriber (Whisper small)",
+   "result": "played alone, all three are heard word for word. In the game's mix C is still exact, but A and B come out as \"Keep five, keep five, SWAT is moving in\""
+  }
+ ],
+ "pictures": [
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/control/shout-2026-12-27/1-heat5-before-after.jpg",
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/control/shout-2026-12-27/2-the-line-close.jpg",
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/control/shout-2026-12-27/3-the-mix-before-after.jpg",
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/A-B-C.mp3",
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/A-B-C-in-the-game.mp3",
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/A.mp3",
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/B.mp3",
+  "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/C.mp3"
+ ],
+ "choices": [
+  "A (one man, the raw shout) is the game's own until the owner chooses.",
+  "C is a woman dispatcher, although the brief asked for a man; it is there to make the third version really different.",
+  "Loudness is 7.7 dB over the mix, a little above the brief's 'about 6 dB'. One number (SHOUT in AudioEngine.ts) changes it: 0.55 now, and 0.85 was measured at 11.4 dB over and still inside the peak ceiling.",
+  "It never gets louder than at the default sliders, so turning everything up does not raise it. That is the headphone cap.",
+  "It follows the Master slider and the 'Road and wind' slider, like the rest of Pursuit's sounds; it has no slider of its own.",
+  "If Heat 5 cools and comes back within 30 seconds of the last shout, the line is said normally instead of shouted.",
+  "The speaker's name on screen is 'Command', and the text says 'Heat five!' once while the voice says it twice."
+ ],
+ "risks": [
+  "Nobody has listened to it: I judged it by measurement and an offline transcriber. The owner's ears decide whether it sounds right.",
+  "In the full mix the transcriber hears 'Keep five' instead of 'Heat five' for A and B; only C stays exact. Lifting the word, lifting just its 'h', and ducking the rest deeper did not fix it. The words are on screen at the same moment.",
+  "Not tried on a real iPhone. How loud and clear it is on the phone's own speaker, and in Safari, is unproven.",
+  "The new SWAT walls job is on another branch. Its radio call waits until this line is off the screen, so they should not overlap, but the two were not run together. radio.ts and table.ts will have neighbouring edits to merge.",
+  "Outside the shout, with every slider at full, the jets' boom can still go over the peak ceiling: v116 measured +1.4 dBFS in this test. It was there before and I left it alone.",
+  "Pursuit's before and after pictures come from two separate runs, so speed, traffic and pickups differ slightly (the before picture happens to have an Autopilot pickup)."
+ ]
+}

@@ -161,7 +161,7 @@ export const CHASE = {
     past: 60, grace: 3,              // (the app's continue) you are put back this many m past it, and for so many s no crash ends the run
   },
   // ---- 5. the radio line under the heat stars
-  radio: { show: 2, gap: 8, first: 1.2 },   // first: s into the run for its opening line
+  radio: { show: 2, gap: 8, first: 1.2, shout: 2.6, again: 30 },   // first: s into the run for its opening line; shout: s Heat 5's shouted one has to itself; again: s from one shout to the next, at least
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {
     floor: 30,                       // mph: over it the bar fills faster, as over the freeway's floor (nothing is lost under it)

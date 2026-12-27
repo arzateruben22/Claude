@@ -23,7 +23,8 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | Unit 40 | man, 50s, deep and slow, drives the armoured truck |
 | Unit 31 | man, 20s, eager |
 | Air One | man, 40s, helicopter pilot, flat and close to the microphone |
-| Dispatch | woman, 40s, clear, never raises her voice until Heat 5 |
+| Dispatch | woman, 40s, clear, never raises her voice |
+| Command | man, shouting, heard once: as Heat 5 begins |
 
 ## The lines
 
@@ -33,7 +34,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | `heat2.mp3` | Unit 12 | "Suspect isn't stopping. Send backup." | awake now, a little faster |
 | `heat3.mp3` | Unit 7 | "Spikes are going down. Everybody clear." | an order, sharp on "clear" |
 | `heat4.mp3` | Air One | "Eyes on the suspect." | flat, sure, over a rotor |
-| `heat5.mp3` | Dispatch | "Every unit in the county, move in." | the first time she raises her voice |
+| `heat5.mp3` | Command | "Heat five! SWAT is moving in!" | shouted, over everything, "Heat five!" twice. Made (2026-12-27, three versions: `owner-refs/audio/heat5-shout-2026-12-27/`); a new one brings its own clicks and static and may be 2.6 s long |
 | `jets.mp3` | Dispatch | "Falcon flight, cleared for a low pass." | very calm, as if it were nothing |
 | `outran.mp3` | Dispatch | "That car just beat the jets!" | awed, half a laugh, forgetting the radio is on |
 | `spikes.mp3` | Unit 7 | "Spikes on the far left." | quick, pleased with herself |
