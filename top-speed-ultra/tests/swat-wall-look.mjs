@@ -36,13 +36,13 @@ await page.evaluate(([lane, S]) => {
     g.setCam(cam); g.camBlend = 1; g.placeCar(p, s - m - v * t, L, v); X.reset({ seed: 3, heat: 5, top: X.top, mass: 1480 }); g.pur.heat = 5; g.pur.t = 60; if (X.wall) { const w = X.wall.put(X.wall.list[0], p, s, 0, m + v * t); w.seen = true; }
     g.traffic.reseed?.(5); g.traffic.walls = X.wall?.list ?? []; g.traffic.fill(g.view()); for (const c of g.traffic.cars) if (c.path === p && c.lane === L && Math.abs(c.s - s) < 260) { c.lane = c.from = c.to = p.lanes - 1; c.d = c.pd = p.laneCenter(c.lane); }
     for (let k = 0; k < t * 30; k++) { g.pur.bust = 0; X.bar.lost = 0; g.pickups.list.length = 0; if (how === 'back') g.input.held.add('back'); g.phys.placeAt(p, g.phys.s, p.laneCenter(L), v); g.input.c.steer = 0; window.__one(k > t * 30 - 5 || k < 2); }
-    g.hudT = 0; window.__one(true); const i = g.renderer.info; return { left: Math.round(s - g.phys.s), mph: Math.round(g.phys.vx * 2.237), calls: g.perfCalls, tris: g.perfTris, programs: i.programs.length, keys: i.programs.map((q) => `${q.name} ${q.cacheKey.slice(-160)}`), show: g.chaseMarks.ground.stats };
+    g.hudT = 0; window.__one(true); const i = g.renderer.info; return { left: Math.round(s - g.phys.s), mph: Math.round(g.phys.vx * 2.237), calls: g.perfCalls, tris: g.perfTris, programs: i.programs.length, keys: i.programs.map((q) => `${q.name} ${q.cacheKey}`), show: g.chaseMarks.ground.stats };
   };
 }, [+opt('lane', 1), +opt('s', 13750)]);
 for (const time of times) { await page.evaluate((time) => { const g = window.__game; g.updateSettings({ ...g.settings, time }); for (let i = 0; i < 40; i++) window.__one(i > 36); }, time);
 for (const s of shots) {
   const t0 = Date.now(), c = await page.evaluate(async ([cam, m, how]) => { const r = window.__at(cam, m, how); await new Promise((k) => setTimeout(k, 150)); return r; }, [s.cam, s.m, s.how]);
-  await page.screenshot({ path: `${out}/${name}${time}-${s.n}.jpg`, type: 'jpeg', quality: 88 }); if (known) for (const k of c.keys) if (!known.has(k)) console.log('  a new program:', k.replace(/\s+/g, ' ')); known = new Set([...(known ?? []), ...c.keys]);
+  await page.screenshot({ path: `${out}/${name}${time}-${s.n}.jpg`, type: 'jpeg', quality: 88 }); if (known) for (const k of c.keys) if (!known.has(k)) console.log('  a new program:', k.split(' ')[0], k.replace(/\s+/g, ' ').slice(-160)); known = new Set([...(known ?? []), ...c.keys]);
   console.log(`${name}${time}-${s.n}: ${c.left} m, ${c.mph} mph, ${c.calls} calls, ${c.tris} triangles, ${c.programs} programs, the show ${JSON.stringify(c.show)}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 } }
 if (process.argv.includes('--end')) {
