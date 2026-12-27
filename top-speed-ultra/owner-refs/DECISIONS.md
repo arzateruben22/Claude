@@ -2492,3 +2492,10 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 
 ## Pursuit on Ultra, the look (2026-12-23, about 9:10 PM PT)
 - On the rain at night clip (`control/gfx/pursuit-ultra-hd-2026-12-23/pursuit-rain-night.mp4`): "Bro the video looks fucken goated!!" The look is right: keep it as it is.
+
+## Ultra graphics, the second leap (2026-12-27, Pacific)
+- ~2:25 PM, in the Ultra graphics chat (`briefs/ultra-graphics-fable-2026-12-27.md`): "The game should look as realistic as it
+  possibly can with no shortcuts of the objective or lower quality than what maximum graphics can offer - separately also make
+  sure the game doesn't lag when using ultra graphics". Read in session as two standing rules for Ultra: (1) the target is
+  the most realistic picture the phone can draw, never a cheaper stand-in for a step's goal; (2) Ultra must not lag: every
+  step is also judged on its cost, and a real iPhone is the only judge of speed.
