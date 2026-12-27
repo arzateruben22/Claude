@@ -56,7 +56,7 @@ import type { Quality } from '../../engine/mats';
 import { buildStreets, lightStreams, TOP, project as projectOn } from '../../engine/streets';
 import { LastCall } from '../../engine/lastcall';
 import { OverheadCamera, OverheadBlend } from '../../engine/overhead';
-import { loadSite, NO_PEOPLE, ALLOC } from './def';
+import { loadSite, NO_PEOPLE, ALLOC, streetWidth } from './def';
 import { makeBarMats, setBarNight, streetMats } from './mats';
 import { buildBarVenue } from './venue';
 import { buildBarLot, standInGeometry, markSightStalls } from './lot';
@@ -181,7 +181,7 @@ async function main(page: Embed, options: MountOptions) {
   const mats = makeBarMats();
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
-  const streets = buildStreets(slice as never, streetMats(mats), { frame: F, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost!.bld, far: PRESET[quality].far, colliderR: 140 });
+  const streets = buildStreets(slice as never, streetMats(mats), { frame: F, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost!.bld, far: PRESET[quality].far, colliderR: 140, streetWidth });
   streets.near.group.userData.group = 'near streets'; streets.far.group.userData.group = 'far streets';
   scene.add(streets.near.group, streets.far.group);
   cullFarStreets(streets.far.group, camera);

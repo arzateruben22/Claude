@@ -41,7 +41,7 @@ export const ACTIVITY_ROUTES: ActivityRoute[] = [
       gate(LOT57_NAME,-5102.950,-8324.800,-1.5708),
       gate(`${LOT57_NAME} exit`,-5157.745,-8319.669,-1.6137),
       gate('Right · Dupont Dr',-5160.563,-8366.120,-3.1311),
-      gate('Left · Orangewood',-5180.548,-8423.451,-2.3411),
+      gate('Left · Orangewood',-5181.802,-8422.159,-2.3411),
       gate('Cross State College',-5481.270,-8421.736,-1.5847),
       gate('Right · Anaheim Way',-5938.274,-8445.809,-2.4214),
       gate('Stay on Anaheim Way',-6239.004,-8802.636,-2.6032),

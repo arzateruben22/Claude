@@ -4,7 +4,7 @@ import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
 import { STEP_U } from '../CabinStep';
 import { drawReturn } from './Turnaround';
 import { laneGuides, medianHatch, medianLine } from './LaneGuides';
-import { isVenueRoad } from '../venue-names';
+import { BAR_ROAD, isVenueRoad } from '../venue-names';
 import { courtGuidePosts } from './Claudina';
 import { furniture } from './Furniture';
 import { drivewayAt, forecourts } from './Forecourts';
@@ -298,7 +298,8 @@ export class Batch {
     }
   }
   private width(p:Path, walk:boolean, w:number) {
-    return walk ? Math.min(255,Math.round((w-2.8)*8)) : Math.min(7,p.lanes)*32+clamp(Math.round((w+p.edgeL)*8),0,31);
+    // Three bits for 1–8 lanes. Use the unused zero code for eight (DayStreet).
+    return walk ? Math.min(255,Math.round((w-2.8)*8)) : (p.lanes===8 ? 0 : Math.min(7,p.lanes))*32+clamp(Math.round((w+p.edgeL)*8),0,31);
   }
   // (Ultra leap 4) a strip that carries straight on from the last one of its line shares that one's far corners: the
   // same picture from half the corners, which pays for the day's planting. `last` is the line's far corner, -1 at a break.
@@ -435,15 +436,22 @@ export class Batch {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
       if (isVenueRoad(road.label)) {
-        // The lot emitter owns the parking rows, right up to the aisle.
-        // Only the Dupont mouth needs a wider apron for turning cars.
-        // (owner, 2026-12-23: the lots) on the lot's own asphalt the aisle's strip lies under it: laid over it, it was a
-        // darker plank with a square end across the painted bays, and it hid the light on the ground
-        const edge=road.halfWidth(a), pad=courtNear(m.x,m.z), y=pad && [p.at(a,-edge),p.at(a,edge),p.at(b,-edge),p.at(b,edge)].every(q=>padRoom(pad,q.x,q.z,ROOM).room>0) ? -0.07 : 0;
-        this.strip(p,a,b,-edge,0,y,0x494c51);
-        this.dry(y);
-        this.strip(p,a,b,0,edge,y,0x494c51);
-        this.dry(y);
+        // Sample both ends and both knots of the entrance flare. An 8 m
+        // constant-width strip used to promise a turn outside the driveable edge.
+        const bar=road.label===BAR_ROAD, start=bar ? 4 : 8, end=bar ? 7.6 : 15;
+        const pad=courtNear(m.x,m.z);
+        for(let u=a;u<b;) {
+          const v=Math.min(b,u<start ? start : u<end ? end : b);
+          const lip=road.halfWidth(u), tail=road.halfWidth(v);
+          // Keep the pad's markings and ground lighting above the aisle.
+          const y=pad && [p.at(u,-lip),p.at(u,lip),p.at(v,-tail),p.at(v,tail)]
+            .every(q=>padRoom(pad,q.x,q.z,ROOM).room>0) ? -0.07 : 0;
+          this.strip(p,u,v,-tail,0,y,0x494c51,undefined,-lip,0);
+          this.dry(y);
+          this.strip(p,u,v,0,tail,y,0x494c51,undefined,0,lip);
+          this.dry(y);
+          u=v;
+        }
         continue;
       }
       // Give the lamp pools a centre sample and keep the normal road surface
