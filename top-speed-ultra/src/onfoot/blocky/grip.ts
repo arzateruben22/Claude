@@ -1,4 +1,4 @@
-// What a sculpted hand (Luna's and Chad's: figure-hands.ts) is doing, for whoever poses an arm or puts a thing in it. Everyone else's
+// What a sculpted hand (every character a player can be has them: figure-hands.ts) is doing, for whoever poses an arm or puts a thing in it. Everyone else's
 // blocky hands have no fingers to lay: for them all of this is nothing, and a held thing stays where it always was.
 import * as THREE from 'three';
 

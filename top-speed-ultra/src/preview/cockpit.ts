@@ -1485,7 +1485,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const gm = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x2a2622, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const gh = new THREE.Mesh(src, gm); gh.name = 'windscreen-reflection'; gh.renderOrder = 3;
     group.add(gh);
-    group.userData.ghost = { mat: gm, base: gm.color.clone() };   // (cabin-light setCabinDay: brighter with the sun on the dash top)
+    group.userData.ghost = { mesh: gh, mat: gm, base: gm.color.clone() };   // (cabin-light setCabinDay: brighter with the sun on the dash top)
   }
 
   // ---------------------------------------------------------------- build

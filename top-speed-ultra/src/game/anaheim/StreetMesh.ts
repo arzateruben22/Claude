@@ -900,7 +900,12 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && urbanDay < 0.999 && street.x > -4095.) {
         float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
         vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
-        vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y), qx = dFdx(q), qy = dFdy(q);
+        vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
+        // (v120: a bay's size in metres comes from these slopes. Off the map's own numbers, thousands of metres out, two pixels
+        // side by side differ by whole steps of a float: the width jumped from pixel to pixel and the goods behind the glass
+        // came out as snow. Measured from the eye instead, where the numbers are small)
+        vec3 ex = -dFdx(vViewPosition) * mat3(viewMatrix), ey = -dFdy(vViewPosition) * mat3(viewMatrix);
+        vec2 qx = vec2(dot(ex.xz, tg), ex.y), qy = vec2(dot(ey.xz, tg), ey.y);
         vec4 pg = vec4(dFdx(street.y), dFdy(street.y), dFdx(street.w), dFdy(street.w));
         float slope = max(length(pg.xy), 1e-7), gb = street.w * 255., tv = clamp(gb > 60. ? (gb - 81.) / 139. : (gb - 4.) / 12., 0., 1.);
         float bw = clamp(length(vec2(qx.x, qy.x)) / slope, 0.7, 7.), wh = clamp(length(vec2(qx.y, qy.y)) / max(length(pg.zw) * 255. / (gb > 60. ? 139. : 12.), 1e-7), 0.4, 6.);
