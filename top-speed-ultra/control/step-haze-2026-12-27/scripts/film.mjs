@@ -75,7 +75,7 @@ async function film(part, click, done) {
     log[part].push({ i, ...r });
     const over = r.p != null && r.p > 0.545, swapped = was !== null && r.p != null && over !== was; if (r.p != null) was = over;
     if (swapped) await shoot(part, i, '-swap');   // (the first picture of the other scene; the one before it is always kept)
-    if (i % every === 0 || (r.p != null && Math.abs(r.p - 0.54) < 0.06)) { await page.screenshot(flag('png') ? { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.png` } : { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 86 }); }
+    if (i % every === 0 || (r.p != null && r.p > 0.5 && r.p < 0.7)) { await page.screenshot(flag('png') ? { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.png` } : { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 86 }); }
     if (done(r)) break;
     await page.evaluate(() => window.__film.step(1000 / 60));
   }

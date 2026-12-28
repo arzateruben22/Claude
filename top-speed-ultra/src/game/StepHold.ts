@@ -6,7 +6,7 @@
 // Retro's scenes match and take none of this.
 import { CanvasTexture, LinearFilter, type Texture } from 'three';
 
-const HOLD = 0.3;
+const HOLD = 0.12;   // (the view turns away fast: at 0.3 s the held car hung over the picture as a double exposure, seen from 0.08 s on)
 export const STEP_HOLD_GLSL = 'uniform sampler2D uHold; uniform float uHoldK;';
 /** after everything else in a last pass, in display colour; `c` the pass's colour */
 export const stepHoldMix = (c: string) => `if ( uHoldK > 0.0 ) ${c} = mix( ${c}, texture2D( uHold, vUv ).rgb, uHoldK );`;
