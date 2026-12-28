@@ -2647,3 +2647,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~12:25 PM PT, with a crop of the open push hand from the abilities picture (`images/hands-rejected-2026-12-28/push-hand-owner-crop.png`):
   "Hands still need to be fixed". Read in session as: the push hand must get the same real look as the picture hands; added to
   `briefs/hands-from-the-picture-2026-12-28.md`.
+- ~12:32 PM PT, on the two abilities clips from Chad's seat: "Okay arms look way too skinny and long and thumbs still look weird wtf".
+  Added to `briefs/hands-from-the-picture-2026-12-28.md` (thicker, shorter-reading arms; thumbs as in the picture; the push hand too).

@@ -25,3 +25,11 @@ So the picture-hands job is not done until the hand that leaves the wheel (the p
 on `claude/v117-helper-5` c66c69545, joined into pursuit-one today) has the same real skin, nails, knuckles, sleeve, cuff and watch
 as the hands on the wheel, for every driver, on every graphics mode the real hands are in. An open palm seen from the back is not in
 the picture: build it from the same skin and proportions, and show it beside the picture hands in the proof sheets.
+
+## Arms and thumbs (owner, 2026-12-28, ~12:32 PM PT)
+
+On the abilities clips from Chad's seat (`control/gfx/abilities-2026-12-28/*.mp4` on `claude/v117-helper-5`, today's old cockpit arms):
+"Okay arms look way too skinny and long and thumbs still look weird wtf". So, for every driver: the forearms and sleeves as thick
+as in the owner's picture (measure sleeve width against hand width there and match it), arms that do not read long (the elbow
+low and near, as the picture's framing), and thumbs that wrap the rim like the picture's, on the wheel AND on the open push hand.
+Show a seat-view frame beside the picture at phone size in the proofs, straight and during the push.
