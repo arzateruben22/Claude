@@ -263,7 +263,7 @@ export class Chase {
   tickStreet(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, city: StreetChase, canSpawn: boolean, held: boolean): number {
     this.t += dt; const t = this.t, bar = this.bar, R = this.rules, S = CHASE.street, Q = this.streets;
     if (!this.city) { this.city = true; this.cans.strict = false; }
-    T.strips = this.strips.list;
+    T.strips = this.strips.list; T.aroundStrips(dt, v, city.first(v.path));
     this.opening(t, 'street');
     const went = bar.tick(dt, t, v.v - S.floor / MPH, Q.near);
     if (went) { Q.setHeat(went > 0); this.went(went, t); }
