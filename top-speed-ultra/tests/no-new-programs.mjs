@@ -119,7 +119,9 @@ const chase = {
       await tap('sky'); for (let i = 0; i < 100 && !(g.mapCanvas?.isConnected && g.mapCanvas.clientWidth > 0 && !g.cornerAway(g.cornerRect())); i++) await new Promise((f) => setTimeout(f, 100)); const n = g.skyCopies;   // (the page has put the corner's canvas up)
       N.still(window.__at, 5, 60); const copies = g.skyCopies - n; let straight = 0; const draw = g.drawSky; g.drawSky = function (...a) { straight++; return draw.apply(this, a); }; g.setSkyFallback(true); N.still(`${window.__at}: drawn straight`, 3, 60); g.setSkyFallback(false); delete g.drawSky; await tap('map');
       N.log = `${copies} copies, ${straight} straight`; if (!copies || !straight) throw Error('the sky camera drew nothing: ' + N.log); },
-    'a crash': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 2, { cruise: 0, every: 0.1, c: { steer: 1, throttle: 1, brake: 0 } }); N.log = `${g.collisions} collisions`; if (!g.collisions) throw Error('no crash'); g.input.clear(); g.resetCar(); N.drive(window.__at, 2); },
+    'a crash': () => { // (into a patrol car that stands in your lane, then on with the wheel over; only what is hit here counts: until 2026-12-27 a scuff in an earlier event passed for the crash)
+      const g = window.__game, N = window.NP, n = g.collisions, p = g.phys; let u = null; g.traffic.clear(); p.placeAt(g.path, p.s, g.path.laneCenter(1), 40); for (let k = 0; k < 6 && !u; k++) { u = g.traffic.addKind('patrol', g.path, p.s + 40 + 6 * k, 1, 0); } if (!u) throw Error('no car to hit'); u.stopT = 9;
+      N.drive(window.__at, 1.6, { cruise: 0, every: 0.1, c: { steer: 0, throttle: 1, brake: 0 } }); N.drive(window.__at, 1, { cruise: 0, every: 0.1, c: { steer: 1, throttle: 1, brake: 0 } }); N.log = `${g.collisions - n} collisions`; if (g.collisions <= n) throw Error('no crash'); g.input.clear(); g.resetCar(); N.drive(window.__at, 2); },
     'the end card': () => { const g = window.__game, N = window.NP; delete g.endRun; g.endRun('Busted'); N.still(window.__at, 8, 100); },
   },
 };
