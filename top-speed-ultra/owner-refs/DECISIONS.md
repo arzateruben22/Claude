@@ -2704,3 +2704,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   more premium ?" The main chat's advice: yes (premium reads at a glance; one style per tier; the free cast's rebuilds are
   unfinished), at the cost of Kate going back to her block look and Leila's rebuild stopping, both kept on their branches
   (helper 3 `claude/v117-helper-3`, helper 4 `claude/v117-helper-4`). Asked the owner to confirm; helpers keep working meanwhile.
+- ~3:57 PM PT: "Okay pause everything with the switch". Read as: pause all work on moving the free cast to the smooth style.
+  Helpers 3 (Kate) and 4 (Leila) told to stop and push; the princess outfits and Kate's card retake wait too. Kate's smooth
+  look stays on the links as it is (live since 3:42 PM) until the owner says switch back or carry on. Chad, Luna, the hands,
+  the menu film and the iPhone app are not part of this and continue.
