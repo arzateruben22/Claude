@@ -18,11 +18,16 @@ export const creaseX = (z: number) => lerp(0.25, 0.4, clamp((z + 2.4) / 1.05, 0,
 export const creaseDrop = (z: number, a: number) => {
   const d = a - creaseX(z);
   if (d <= 0 || d > 0.27) return 0;
-  return 0.03 * (1 - sstep(-1.62, -1.36, z)) * Math.min(1, d / 0.035) * (1 - sstep(0.1, 0.27, d));
+  return 0.036 * (1 - sstep(-1.62, -1.36, z)) * Math.min(1, d / 0.024) * (1 - sstep(0.1, 0.27, d));
 };
 const VZ0 = -2.09, VZ1 = -1.6, ventIn = (z: number) => creaseX(z) + 0.012, ventOut = (z: number) => lerp(creaseX(z) + 0.075, 0.466, sstep(VZ0, VZ1, z));
 /** over 0 inside a bonnet vent's opening (from above) */
 export const ventCut = (ax: number, z: number) => Math.min(ax - ventIn(z), ventOut(z) - ax, z - VZ0, VZ1 - z);
+// the open slash down the fender's corner, which frees its front edge as a blade: y to z (before the warp) and half its width
+const slashZ = (y: number) => lerp(-2.075, -1.955, clamp((y - 0.13) / 0.4, 0, 1)), slashW = (y: number) => 0.03 * (1 - sstep(0.3, 0.52, y)) ** 0.7;
+const SY0 = 0.12, SY1 = 0.52;
+/** over 0 inside the fender's slash (from the side) */
+export const slashCut = (z: number, y: number) => Math.min(slashW(y) - Math.abs(z - slashZ(y)) - 0.001, y - SY0, SY1 - y);
 /** over 0 inside the face's opening (front view, before the warp; metres, roughly), under 0 where the skin stays */
 export const noseCut = (ax: number, y: number) => Math.min((brow(Math.min(ax, X1)) - y) * 0.94, jamb(y) - ax);
 
@@ -127,7 +132,8 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const tier = (w: number, dz: number, dy: number, th: number) => {
       const e = (b: number, y: number) => row((u) => { const x = w * u; return p(x, lipY(x) + dy + y, lipZ(x) + dz + b); });
       const zb = -1.98, b = (y: number) => row((u) => p(w * u, lipY(w * u) + dy + y, zb));
-      sheet('carbon', [b(0.004), e(0.05, 0.002), e(0.006, 0)], 0.4);
+      sheet('rubber', [b(0.004), e(0.07, 0.002)]);
+      sheet('carbon', [e(0.07, 0.002), e(0.006, 0)], 0.4);
       sheet('carbon', [e(0.006, 0), e(0, -th * 0.5), e(0.006, -th)], 0.4);
       sheet('carbon', [e(0.006, -th), b(-th)], 0.4);
       const end = [e(0.006, 0)[n], b(0.004)[n]], endB = [e(0.006, -th)[n], b(-th)[n]];
@@ -136,8 +142,14 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     tier(0.95, 0, 0, 0.016);
     tier(0.87, 0.06, 0.024, 0.024);
     led(row((u) => p(0.95 * u, lipY(0.95 * u) - 0.008, lipZ(0.95 * u))), front, 0.012, 0.003);
+    // the slash's walls and floor
+    {
+      const line = (k: number, d: number) => row((u) => { const y = lerp(SY0, SY1, u), q = side(slashZ(y) + k * slashW(y), y); return p(q.x - d, q.y, q.z); }, 16);
+      for (const k of [-1, 1]) both('rubber', [line(k, -0.001), line(k, 0.07)]);
+      both('rubber', [line(-1, 0.07), line(1, 0.07)]);
+    }
     // two dive blades on the fender's corner, sharp ahead and rising to the wheel
-    for (const [y, w, z0] of [[0.235, 0.04, -2.08], [0.335, 0.032, -2.02]]) {
+    for (const [y, w, z0] of [[0.235, 0.034, -1.985], [0.335, 0.028, -1.96]]) {
       const edge = (k: number, dy: number) => row((u) => { const q = side(lerp(z0, -1.79, u), y + 0.05 * u * u); return p(q.x - 0.012 + k * (0.012 + w * Math.min(1, u * 1.12)), q.y + dy + k * 0.012 * u, q.z + 0.03 * k * u); }, 12);
       both('rubber', [edge(0, 0.005), edge(1, 0.001)]); both('rubber', [edge(0, -0.006), edge(1, 0.001)]);
     }

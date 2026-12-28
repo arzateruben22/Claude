@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { creaseDrop, creaseX, noseCut, roventeNose, ventCut } from './rovente-nose';
+import { creaseDrop, creaseX, noseCut, roventeNose, slashCut, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -558,15 +558,15 @@ function makeBody(P: ShapeParams) {
       // openings
       const ax = Math.abs(c.x);
       // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
-      if (P.fangs && n.y > 0.3 && c.z < -1.5 && ventCut(ax, c.z) > -0.06) {
-        const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], f = q.map((k) => ventCut(Math.abs(pos[k * 3]), pos[k * 3 + 2]));
-        if (f.every((v) => v >= 0)) continue;
-        if (f.some((v) => v > 0)) { for (const [x0, x1, x2] of [[0, 1, 2], [1, 3, 2]]) clipTri([q[x0], q[x1], q[x2]], [f[x0], f[x1], f[x2]], idx); continue; }
-      }
-      if (P.fangs && c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06) {
-        const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], f = q.map((k) => noseCut(Math.abs(pos[k * 3]), pos[k * 3 + 1]));
-        if (f.every((v) => v >= 0)) continue;
-        if (f.some((v) => v > 0)) { for (const [x0, x1, x2] of [[0, 1, 2], [1, 3, 2]]) clipTri([q[x0], q[x1], q[x2]], [f[x0], f[x1], f[x2]], idx); continue; }
+      if (P.fangs && c.z < -1.5) {
+        const cut = n.y > 0.3 && ventCut(ax, c.z) > -0.06 ? (k: number) => ventCut(Math.abs(pos[k * 3]), pos[k * 3 + 2])
+          : c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06 ? (k: number) => noseCut(Math.abs(pos[k * 3]), pos[k * 3 + 1])
+            : ax > 0.7 && slashCut(c.z, c.y) > -0.06 ? (k: number) => slashCut(pos[k * 3 + 2], pos[k * 3 + 1]) : null;
+        if (cut) {
+          const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], f = q.map(cut);
+          if (f.every((v) => v >= 0)) continue;
+          if (f.some((v) => v > 0)) { for (const [x0, x1, x2] of [[0, 1, 2], [1, 3, 2]]) clipTri([q[x0], q[x1], q[x2]], [f[x0], f[x1], f[x2]], idx); continue; }
+        }
       }
       if (WS_CLIP && n.y > 0.25) {
         // (the hypercar's windscreen opening, 2026-11-24: cut along the glass's own curved foot, not the straight quad
