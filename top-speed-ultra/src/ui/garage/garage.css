@@ -309,7 +309,17 @@
 #gx#gx .style-stage { --b: 6px; --r: 20px; }
 #gx#gx .style-stage .gx-art { --sink: 34px; height: 152px; }
 #gx#gx .style-stage .gx-art::before { height: 92px; background: radial-gradient(76% 100% at 10% 0, rgba(4, 5, 12, 0.95) 58%, rgba(4, 5, 12, 0.72) 72%, transparent); }
-#gx#gx .style-now b { font-size: 26px; white-space: normal; }
+/* (the words run round the badge's plate, whose width is --plate, so a name is always whole: a long one is a size smaller, and on
+   the narrowest phones it takes two lines. The line under it stands at one height for every name that fits on one) */
+#gx#gx .style-now { --plate: 122px; right: 0; }
+#gx#gx .r-common .style-now { --plate: 154px; }
+#gx#gx .style-now::before { content: ""; float: right; width: var(--plate); height: 31px; }
+#gx#gx .style-now b { font-size: 26px; line-height: 26px; white-space: normal; }
+#gx#gx .style-now[data-long] b { font-size: 19px; letter-spacing: -0.02em; }
+@container gx (max-width: 350px) {
+  #gx#gx .style-now b { font-size: 22px; }
+  #gx#gx .style-now[data-long] b { line-height: 20px; }
+}
 #gx#gx .style-now span { display: block; margin-top: 4px; font: 500 14px/1.2 var(--f-x); }
 #gx#gx .style-stage .gx-pill { right: 8px; bottom: 0; }
 #gx#gx .gx-state { position: absolute; z-index: 3; left: 12px; bottom: 7px; display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 10px; border-radius: 15px; background: rgba(4, 20, 26, 0.92); box-shadow: inset 0 0 0 1.5px var(--c); color: #fff; font: 600 13px/1 var(--f-x); }
@@ -456,8 +466,9 @@
   #gx#gx .gx-part { flex: none; }
   #gx#gx .style-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; padding: 0 20px; }
   #gx#gx .style-stage .gx-tab b { display: none; }
-  #gx#gx .style-now { right: 12px; }
-  #gx#gx .style-now b { max-width: calc(100% - 50px); font-size: 20px; letter-spacing: -0.02em; }
+  #gx#gx .style-stage .style-now { --plate: 78px; }
+  #gx#gx .style-now b { font-size: 20px; line-height: 20px; letter-spacing: -0.02em; }
+  #gx#gx .style-now[data-long] b { font-size: 17px; }
   #gx#gx .style-now span { font-size: 13px; }
   #gx#gx .style-stage .gx-state { left: 8px; }
   /* (the words on a line of their own, the button under them) */
@@ -576,7 +587,8 @@
 #gx#gx[data-big] .style-stage .gx-art { height: 310px; aspect-ratio: auto; }
 #gx#gx[data-big] .style-stage .gx-tab b { display: revert; }
 #gx#gx[data-big] .style-now { top: 50px; right: 14px; }
-#gx#gx[data-big] .style-now b { max-width: none; font-size: calc(32px / var(--text)); }
+#gx#gx[data-big] .style-now::before { content: none; }
+#gx#gx[data-big] .style-now b { font-size: calc(32px / var(--text)); line-height: 1; }
 @container (min-width: 470px) { #gx#gx[data-big] .style-now { top: 12px; } }
 #gx#gx[data-big] .gx-get { flex-wrap: wrap; padding: 10px 14px; }
 #gx#gx[data-big] .gx-get p { flex: 1 0 100%; }

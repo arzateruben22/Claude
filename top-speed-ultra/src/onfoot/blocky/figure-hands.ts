@@ -17,7 +17,7 @@ import { HANDS, toneOf, type HandsId, type RingSpec } from './real-hands';
 import type { HandPoseName } from './grip';
 import { CLOSED } from './hand-closed';
 import { BONES_MM, HAND } from './hand-data';
-import { forge, RING_NEAR, RING_ROOM } from '../../preview/hands-rings';
+import { forge, RING_LIGHT, RING_NEAR, RING_ROOM } from '../../preview/hands-rings';
 import handUrl from './decals/hand.webp';
 
 type RGB = [number, number, number];
@@ -74,7 +74,7 @@ export const handFrom = (id: HandsId, grow = 1) => 22.5 * buildOf(id, grow).bone
 /** where an arm is: t down it from the shoulder's joint, o out from its line (the hand's back), z forward (the thumb's side) */
 export interface HandArm { P(t: number, o: number, z: number): V3; N: V3; W: V3; sd: number }
 export interface HandOn {
-  id: HandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; lod: 0 | 1 | 2; /** a rounder hand across a room, where the figure's weight leaves room for it */ round?: boolean; /** the lighter hands, where an outfit leaves the figure less room */ slim?: boolean; /** how far down the arm the wrist's joint is (m) */ wr: number;
+  id: HandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; lod: 0 | 1 | 2; /** a rounder hand across a room, where the figure's weight leaves room for it */ round?: boolean; /** the lighter hands, where an outfit leaves the figure less room */ slim?: boolean; /** and the lighter rings */ light?: boolean; /** how far down the arm the wrist's joint is (m) */ wr: number;
   /** the bones: the hand, and the first of this hand's fifteen */
   hand: number; first: number; /** the forearm's: the skin above the wrist's crease stays with it */ fore: number;
   skin: number; nail: number; glove?: number | null; /** the outfit's own work on its gloves */ trim?: 'race' | 'santa'; /** no strap: a watch is there */ bare?: boolean;
@@ -151,7 +151,7 @@ function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => 
   const vert = (p: V3, n: V3, c: RGB, kind: number, v: number, rough: number) => { const q = place(p), m = turn(n); M.pos.push(...q); M.nrm.push(...m); M.col.push(c[0], c[1], c[2]); M.uv.push(kind + 0.5, v); M.lod.push(rough, 0); M.bone.push(bone); return M.verts - 1; };
   const tri = (x: number, y: number, z: number) => { if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); };
   // (Luna's: the very rings she drives in, preview/hands-rings.ts)
-  if (r.kind !== 'band') { forge(r, { o: add(f.at, f.d, a0), d: f.d, n: f.u, round: Array.from({ length: 36 }, (_, i) => seat((i / 36) * TAU)), mm: 1 }, near ? RING_NEAR : RING_ROOM, HANDS[o.id].rings.indexOf(r), { metal: (p, n, t, rough) => vert(p, n, mul(metal, t), PAINT.metal, 0.5, Math.max(0.2, rough)), stone: (p, n, t, flash) => vert(p, n, FIRE[t], PAINT.stone, ((flash % 1) + 1) % 1, 0.08), tri }); return; }
+  if (r.kind !== 'band') { forge(r, { o: add(f.at, f.d, a0), d: f.d, n: f.u, round: Array.from({ length: 36 }, (_, i) => seat((i / 36) * TAU)), mm: 1 }, near ? (o.light ? RING_LIGHT : RING_NEAR) : RING_ROOM, HANDS[o.id].rings.indexOf(r), { metal: (p, n, t, rough) => vert(p, n, mul(metal, t), PAINT.metal, 0.5, Math.max(0.2, rough)), stone: (p, n, t, flash) => vert(p, n, FIRE[t], PAINT.stone, ((flash % 1) + 1) % 1, 0.08), tri }); return; }
   // ---- a plain band: a real hoop, inside and out, a little domed (across a room only the half of it that shows, over the back of the finger)
   const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); }, n = near ? 20 : 4, W = r.wide / 2, T = r.thick;
   const prof: [number, number][] = near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]], mid = (p: V3) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); };

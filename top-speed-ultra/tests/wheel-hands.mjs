@@ -132,6 +132,27 @@ test('a bare arm: where the hand ends its skin faces as the forearm it runs into
     L.sort((x, y) => x - y); const far = L[Math.floor(L.length * 0.95)]; console.log(`  ${id}: ${L.length} points, ${far.toFixed(1)} degrees apart at most (95 in 100)`); assert.ok(L.length > 10 && far < 5, `${id}: ${far} degrees`); A.dispose();
   }
 });
+test('every nail is a clean oval: its rim stands a little over the skin it is set in, evenly, all the way round, on everybody, held and moving', () => {
+  // (along the edge of each plate, at its points and half way between: how high it is over the highest face of its own finger's skin there, and whether that skin
+  // lies over the plate a quarter of a millimetre in from the edge. Until 2026-12-28 Kate's and Leila's thumbs had a torn edge: of the nine people cut from Luna's
+  // and Chad's hands 16 of 63 thumbs (their rims 0.53 mm under the skin to 0.71 over it), 45 of 72 held fingers and 40 of 108 moving ones; now none, none and one,
+  // Danny's first finger on the Rovente's rim, which the next one presses on. Luna's and Chad's own are the approved ones: their thumbs clean, 0.33 mm under at worst)
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+  const look = (G, P, own, g) => {
+    const na = g === 4 ? 24 : 14, v0 = G.skin + g * 113 + 5 * na, at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], ring = (r, i) => at(v0 + r * na + (i % na)), mid = at(G.skin + (g === 4 ? 692 : g * 113 + 112)), F = [], c = [0, 0, 0], h = []; let torn = 0;
+    for (let t = 0; t < G.skinIdx; t += 3) { const I = [G.idx[t], G.idx[t + 1], G.idx[t + 2]]; if (I.some((v) => Math.floor((own.charCodeAt(v) - 48) / 11) !== g)) continue; const [a, b, d] = I.map(at), n = cross(sub(b, a), sub(d, a)); if (Math.hypot(...sub(a, mid)) < 16 && Math.hypot(...n) > 1e-9) { F.push([a, b, d, norm(n)]); for (let k = 0; k < 3; k++) c[k] += a[k]; } }
+    let out = [0, 0, 0]; for (let i = 0; i < na; i++) out = out.map((x, k) => x + cross(sub(ring(0, i), mid), sub(ring(0, i + 1), mid))[k]); if (dot(out, sub(mid, c.map((x) => x / F.length))) < 0) out = out.map((x) => -x);
+    const over = (p, n) => { let best = -9; for (const [a, b, d, m] of F) { const k = dot(m, n), t = dot(m, sub(a, p)) / k; if (k < 0.05 || Math.abs(t) > 1.5 || t <= best) continue; const q = p.map((x, i) => x + n[i] * t); if (dot(cross(sub(b, a), sub(q, a)), m) >= 0 && dot(cross(sub(d, b), sub(q, b)), m) >= 0 && dot(cross(sub(a, d), sub(q, d)), m) >= 0) best = t; } return best; };
+    for (let i = 0; i < na; i++) for (const f of [0, 0.5]) { const half = (r) => ring(r, i).map((x, k) => x + (ring(r, i + 1)[k] - x) * f), p = half(0), way = sub(half(1), p), l = Math.hypot(...way); let n = norm(cross(sub(ring(0, i + 1), ring(0, i)), way)); if (dot(n, out) < 0) n = n.map((x) => -x); const o = over(p, n); if (o > -9) h.push(-o); if (over(p.map((x, k) => x + (way[k] / l) * 0.25), n) > 0) torn++; }
+    return { low: Math.min(...h), high: Math.max(...h), torn };
+  };
+  const all = {}; for (const id of M.ALL_HANDS) { const from = M.HANDS[id].from ?? id, move = M.movingHand(id); for (const [key, G, P, own] of [...RIMS.map((r) => { const G = M.heldHand(id, r); return [r, G, G.pos, M.WHEEL_CAST.own[from][r]]; }), ...['relaxed', 'loose', 'open'].map((k) => [k, move, move.places[k], M.WHEEL_CAST.own[from].move])]) for (let g = 0; g < 5; g++) {
+    if ((key === 'thin' || key === 'halo') && g !== 4) continue;   // (round a thin rim the fingers' ends are pressed into the palm)
+    const r = look(G, P, own, g), k = `${M.HANDS[id].from ? 'the nine' : id}, ${g === 4 ? 'thumbs' : RIMS.includes(key) ? 'fingers held' : 'fingers moving'}`, a = all[k] ??= { n: 0, low: 9, high: -9, torn: [] }; a.n++; a.low = Math.min(a.low, r.low); a.high = Math.max(a.high, r.high); if (r.torn) a.torn.push(`${id} ${key} ${g}`); } }
+  for (const [k, a] of Object.entries(all)) console.log(`  ${k}: ${a.n} nails, their rims ${a.low.toFixed(2)} to ${a.high.toFixed(2)} mm over the skin, ${a.torn.length} with skin over them ${a.torn.join(', ')}`);
+  for (const k of ['the nine, thumbs', 'the nine, fingers moving', 'luna, thumbs', 'chad, thumbs']) assert.ok(all[k].torn.length === 0 && all[k].low > -0.03 && all[k].high < 1.6, `${k}: ${JSON.stringify(all[k])}`);
+  assert.ok(all['the nine, fingers held'].torn.length <= 1 && all['the nine, fingers held'].high < 1.6, JSON.stringify(all['the nine, fingers held']));
+});
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
   const kb = JSON.stringify(M.WHEEL_CAST).length / 1024, chad = arms(lookOf('chad')).stats; assert.ok(kb < 120, `${kb} KB`); console.log(`  the table of nine people's hands ${kb.toFixed(0)} KB; Chad's arms ${chad.tris} triangles`);
   for (const id of M.CAST_HANDS) { const t = performance.now(), A = arms(lookOf(id)), ms = performance.now() - t; console.log(`  ${id}: ${A.stats.tris} triangles, ${A.stats.calls} calls, built in ${ms.toFixed(0)} ms on this machine`); assert.ok(A.stats.calls <= 3 && A.stats.tris <= chad.tris * 1.1, `${id} ${JSON.stringify(A.stats)}`); A.dispose(); }

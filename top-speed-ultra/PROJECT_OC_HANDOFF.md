@@ -18,17 +18,18 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 28, 2026, 12:18 AM PT
+## Where things stand · December 28, 2026, 12:54 AM PT
 
-**v120 is live since 12:18 AM PT Dec 28** (394613a8c on `claude/pursuit-one`; main `1798445919-4614`, V&V `1798445922-8b88`; what is in it and what passed: PROGRESS): everybody's own hands and about 30 small repairs. "Realistic hands are for every character a player can be" replaces "for Chad and Luna only" (owner, Dec 23 ~10 PM PT: "let's give everyone fixed hands").
+**v121 is live since 12:54 AM PT Dec 28** (9effe10c1 on `claude/pursuit-one`; main `1798448068-5607`, V&V `1798448071-2a18`): the Rovente's new front after the owner's picture.
+
+Before it: **v120, live since 12:18 AM PT Dec 28** (394613a8c on `claude/pursuit-one`; main `1798445919-4614`, V&V `1798445922-8b88`; what is in it and what passed: PROGRESS): everybody's own hands and about 30 small repairs. "Realistic hands are for every character a player can be" replaces "for Chad and Luna only" (owner, Dec 23 ~10 PM PT: "let's give everyone fixed hands").
 
 **Next, in this order (times PT, Dec 28):**
 
 | update | what | branch | state |
 |---|---|---|---|
-| about 12:45 AM | the Rovente's front after the owner's picture (10:30 PM: "go off something more like this. but keep the agressive front hood we have") | `claude/rovente-front-a-2026-12-27` 731f35cca + a last touch; brief `owner-refs/briefs/rovente-front-smooth-2026-12-27.md` | form accepted beside the picture; join with `joinfront.py` (the live version's "no wheel stop in your own bay" stays), set the car's `halfL`, final test round |
-| about 1:15 AM | new thumbs for all eight, Luna's extra gold and diamond rings (owner, 11:07 PM), messages off the road while driving (owner, 11:29 PM), small repairs | `claude/v122-next-2026-12-27`; rings `claude/luna-rings-2026-12-27`; messages `claude/vscripts-j-2026-12-27` | thumbs done and in the 15-part release round; rings and messages being finished |
-| about 2:30 AM | the OC Halo | `claude/halo-rules-2026-12-27` 54048dbd (switch on), holds `claude/halo-join-2026-12-27` | joined with v120; proofs run |
+| about 1:20 AM | new thumbs for all eight, Luna's extra gold and diamond rings (owner, 11:07 PM), messages off the road while driving (owner, 11:29 PM), small repairs | `claude/v122-next-2026-12-27`; rings `claude/luna-rings-2026-12-27`; messages `claude/vscripts-j-2026-12-27` | thumbs, rings and front joined (e22255471) and in test; messages being finished |
+| about 2:30 AM | the OC Halo | `claude/v123-halo-2026-12-28` e08ecea2e (switch on; holds front, thumbs, rings) | joined; proofs and release tests run |
 | about 8 AM | the OC Monarch: only in the owner's test build; show them, ask how players get it | `claude/monarch-2026-12-27`, `claude/monarch-cockpit-2026-12-27` | being built; work orders `owner-refs/briefs/hands-halo-monarch-2026-12-27.md` |
 
 **Also in work:** the grey picture for a second when getting in or out on Ultra and HD (`claude/v117-helper-7`; no test limit gets loosened; if one daytime number stays out of reach the owner gets two pictures and one question). Ultra graphics, second leap, step 1 (`claude/ultra-graphics-fable-2026-12-27` bd51ff86d, owner's Fable session; an independent check runs until about 1:15 AM; private iPhone test page made, not yet shown to the owner).
