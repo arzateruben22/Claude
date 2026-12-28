@@ -2527,6 +2527,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 **2026-12-27, ~9:21 PM PT: "Says upload failed ?"** (the complete video pack: the app takes files up to 500 MB, the pack is 1.09 GB; it went out again as three zips, nothing left out, same quality).
 
+**2026-12-27, ~9:30 PM PT: "Give me the latest link of OC ultra"** (answered: v118 on the main link, the Vega & Vinnie's link, and that v119 with the Rovente's new front comes to the same link tonight).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
