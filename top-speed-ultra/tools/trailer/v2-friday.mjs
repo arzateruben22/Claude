@@ -104,7 +104,7 @@ export const FRIDAY = [
     } }, note: 'One fan recognises him. Now they all do.' },
 
   // The photograph itself: what her phone saw. One frame of it is printed at 8.23 s.
-  { id: 'fr-print', ...chad, frames: 16, seed: 3306,
+  { id: 'fr-print', ...chad, frames: 4, seed: 3306,
     onfoot: { ...bar, run: function* (w) {
       const h = w.h;
       w.friday(); h.view('third');
@@ -114,7 +114,7 @@ export const FRIDAY = [
       w.lens(...phone); w.ready();
       w.note('press '+h.fanPress());
       yield { skip: 14 };
-      for (let f=0; f<16; ++f) { w.lens(...phone); yield { pace: 2 }; }
+      for (let f=0; f<4; ++f) { w.lens(...phone); yield { pace: 0.5 }; }    // (the others reach him right after)
     } }, note: 'Her picture of him.' },
 
   { id: 'fr-goal', ...chad, frames: 182, seed: 3310,
