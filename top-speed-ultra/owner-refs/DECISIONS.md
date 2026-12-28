@@ -2656,3 +2656,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   with that key: the tables from the first to the last setup file exist and refuse anonymous reads. The publishable key is not in
   the repository; it goes in as a build setting when live mode is turned on. Still to do, on the owner's Mac: the server functions
   and their secrets. Live mode stays off until the owner says so.
+
+## Chad's skeleton (2026-12-28, ~12:50 PM PT)
+- Asked "Do you want me to change his skeleton so the arms and hands match your picture?": "Yes fix his skeleton so the arms match".
+  For Chad only. Brief: `briefs/chad-closer-2026-12-28.md`, round 2.
