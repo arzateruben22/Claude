@@ -8,7 +8,7 @@ import { EYE, RIM_R, THIN_RIM } from '../preview/spec';
 /** the yoke, in the wheel's own plane: a grip's line at the angle `a` (radians from three o'clock, the right hand's; the left
  *  mirrors it), and its half-thickness. Between HOLD's two angles it is the thin rim the fists close on */
 export const YOKE = { from: -0.74, to: 1.11, hold: [0.1, 0.985] as const, wing: -0.13 };
-export function gripAt(a: number) { const up = sstep(YOKE.hold[1], YOKE.to, a), low = sstep(YOKE.hold[0], YOKE.from, a), r = RIM_R - 0.011 * up * up - 0.012 * low; return new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0.002 * up); }
+export function gripAt(a: number) { const up = sstep(YOKE.hold[1], YOKE.to, a), low = sstep(YOKE.hold[0], YOKE.from, a), r = RIM_R - 0.011 * up * up - 0.012 * low; return new T.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0); }
 export function gripR(a: number) {
   const end = (d: number, l: number) => Math.sqrt(Math.max(0, 1 - (1 - clamp(d / l, 0, 1)) ** 2)), body = THIN_RIM - 0.0012 * sstep(YOKE.hold[1], YOKE.hold[1] + 0.02, a) + 0.0008 * sstep(YOKE.hold[0], -0.3, a);
   return Math.max(0.0004, body * Math.min(end(a - YOKE.from, 0.07), end(YOKE.to - a, 0.055)));
