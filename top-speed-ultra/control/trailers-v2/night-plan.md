@@ -13,7 +13,7 @@ One touch of the Rovente’s brakes sets off a pulse of red light that travels t
 | 9.6–12 | Tracking at tyre height, Lincoln under rain | The wheel turns into a moving mirror. Wet hiss gives way to the first overhead pulse. |
 | 12–15.2 | Sweep up behind the car | Reveal the size of the arches. Each colour gets its own beat. |
 | 15.2–17.6 | Dive to the road inside the rings | Watch the stripes rush up into the lens. Compress the beat to the braking point. |
-| 17.6–20.8 | Low arc on the driver’s side at Vega & Vinnie’s | The car stops. The door takes its place as the moving subject. One hinge lift cuts the power. |
+| 17.6–20.8 | Rear three-quarter arc facing the sign at Vega & Vinnie’s | The car stops. The door takes its place as the moving subject. One hinge lift cuts the power. |
 | 20.8–21.6 | Black | The last reverb disappears at 20.98. Leave time to wonder where the street went. |
 | 21.6–24.8 | Rise off the red arrows to the whole lit street | All the colour and bass return on the same frame. The pulse has reached the city. |
 | 24.8–27.2 | Garage turntable in cool light | Two butterfly doors lift into the light as the music holds. Give the car room on both sides. |
