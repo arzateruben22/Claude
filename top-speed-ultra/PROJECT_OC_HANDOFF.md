@@ -31,6 +31,7 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 | the SWAT wall's looks, fewer triangles, the continue after a bust clears the traffic | `claude/v117-helper-4` (b9a9de03e, bcc367cd4, 58a1292e5, dbede46c4, 990ef4b7a) | needs an independent check and `no-new-programs` |
 | the ground jump of colour after Vega & Vinnie's (Drive) and the studio | helper 7's ground-jump branch | in work |
 | SWAT tests made steady | `claude/swat-tests-2026-12-27` | in work, tests only |
+| **the Rovente's front, more exotic and aggressive** (owner, Dec 27, 7:29 PM PT) | `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-` | in work, three at once; brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
 | Ultra graphics, second leap | `claude/ultra-graphics-fable-2026-12-27` | in work, its own chat |
 
 **Small faults left in v118:** the parked car's fine picture is averaged over its first 16 still frames, so a strip somebody walks across in that time keeps the walking picture until you move. `tests/pursuit-loop.mjs` does not exit by itself.

@@ -2506,6 +2506,10 @@ No check is dropped. Only the main chat merges and updates the live links.
 
 The owner's asks it answers: "make the car look smooth and keep rendering so it look ultra hd when parked" (Dec 24), "Make this more aesthetic with the information" and "ultra collection needs to be more organized to navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc" (Dec 27). Before and now pictures went to the owner at 7:28 PM PT. Rarity of the things that are not in cases, my rule: Common comes with the car or opens early; Rare is earned with cash, at a venue or by 300 miles; Epic is packs, collections and Founders' Road; Ultra is numbered or made from Ultra items. Taken out of the Garage: "nothing here costs real money" (it would stop being true).
 
+## 2026-12-27, 7:29 PM PT: the Rovente's front
+
+The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
+
 ## Open (the owner decides)
 - **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
   shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
