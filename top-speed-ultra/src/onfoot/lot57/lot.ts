@@ -19,7 +19,8 @@ import { GLOW } from '../engine/mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
 import { carDoorKind, parkedBody, parkedCoach } from '../../ultra/atelier';
-import { addCarDoor, trimSideGlass, type DoorKind } from '../../preview/car-doors';
+import { addCarDoor, compactParts, trimSideGlass, type DoorKind } from '../../preview/car-doors';
+import { halfMap } from '../../preview/car-tex';
 import { STEP_U } from '../../game/CabinStep';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
@@ -552,6 +553,27 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     patch.position.y = 0.032;   // (it lay under the lot's asphalt, 0.02, and its wheel tracks, 0.025: not drawn at all)
     shade.onBeforeCompile = (sh) => { sh.uniforms.uWalk = STEP_U.walk; sh.fragmentShader = 'uniform float uWalk;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a = mix( 0.9 * pow( diffuseColor.a / opacity, 0.65 ), diffuseColor.a, uWalk );'); };
     shade.customProgramCacheKey = () => 'own-shade';
+  }
+  // (2026-12-28, memory: the Rovente over the phone's budget on foot) nothing drawn changes: the parts' unused points go, and the hex mesh and
+  // the pearl's flakes, 0.3 and 0.1 mm a texel for the garage's close-ups, are here at half size, which is what a walk's distance reads
+  if (!coach) compactParts(g, card);
+  if (!low && !coach) {
+    const own = (g.userData.own ??= []) as THREE.Material[], hex = new Map<THREE.Material, THREE.MeshStandardMaterial>(), done = new Set<THREE.Material>();
+    const letGo = (m: THREE.Material, ...maps: THREE.Texture[]) => m.addEventListener('dispose', () => { for (const t of maps) t.dispose(); });
+    g.traverse((o) => {
+      const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial; if (!m.isMesh || Array.isArray(mat) || !mat.normalMap) return;
+      if ((mat.name === 'honeycomb' || mat.name === 'slat') && mat.map) {   // (the car builder's own, shared with the drive: a copy)
+        let c = hex.get(mat);
+        if (!c) {
+          c = mat.clone(); c.onBeforeCompile = mat.onBeforeCompile; c.customProgramCacheKey = mat.customProgramCacheKey; hex.set(mat, c); own.push(c);
+          c.envMap = null;   // (the shared one may wear the drive's own reflection just now: black in this page's context)
+          letGo(c, c.map = halfMap(mat.map), c.normalMap = halfMap(mat.normalMap));
+        }
+        m.material = c;
+      } else if (!done.has(mat) && ((g.userData.stepPaints as THREE.Material[]).includes(mat) || mat.name === 'paint-off')) {   // (this page's copies already)
+        done.add(mat); letGo(mat, mat.normalMap = halfMap(mat.normalMap));
+      }
+    });
   }
   g.name = 'your-car';
   // (not `tall`: these are low cars, and the third-person camera looks over the roof. Blocked by it, the camera had
