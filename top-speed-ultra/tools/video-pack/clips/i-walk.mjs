@@ -1,4 +1,5 @@
 // shared by the two walking clips of part I: a small walker that holds the page's own keys (W, Shift) and turns its head smoothly.
+import { spawnSync } from 'node:child_process';
 import { open, footUp, tick, wallet } from '../lib.mjs';
 const VIEW = [896, 504, 1920 / 896];   // the lift's buttons lie in a row along the bottom on a phone this high (from 521 points up they stand in a column that runs off the top)
 export async function inside(o) {
@@ -33,3 +34,21 @@ export async function inside(o) {
 }
 /** the picture: this frame's step of the walk */
 export const walk = (legs, t0 = Date.now()) => async (p, f) => { const l = await p.evaluate((q) => window.__w.step(q), legs); for (const a of l) console.log(`   frame ${f}`, JSON.stringify(a)); };
+
+/** The rooftop pool now and then gives one pixel an endless brightness and the glow spreads it into a black block over half the picture (a fault in
+ *  the game, reported, not fixed here). Each picture is looked at before it is kept; a blocked one is drawn again at the same moment with the view
+ *  turned a hundredth of a degree or so. The game is not changed. */
+export function keepClean(page) {
+  const shot = page.screenshot.bind(page), stat = { frames: 0, again: 0, tries: 0, left: [] }; let last = null;
+  const dark = (jpg) => { const b = spawnSync('ffmpeg', ['-loglevel', 'error', '-f', 'mjpeg', '-i', '-', '-vf', 'scale=192:108:flags=neighbor', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { input: jpg }).stdout; let n = 0; for (const v of b) if (v < 8) n++; return n / b.length; };
+  page.screenshot = async (o) => {
+    let b = await shot(o), k = dark(b), t = 0; const bad = () => k > (last ?? 0.12) + 0.12, i = stat.frames++;
+    if (bad()) { stat.again++; for (; bad() && t < 14; t++) {
+      const e = (t % 2 ? -1 : 1) * 0.006 * (1 + (t >> 1)); stat.tries++;
+      await page.evaluate((e) => { const f = window.__onfoot, W = window.__w; f.look(W.yaw + e, W.pitch + e * 0.6); f.stepFrames(1, 1e-5, { x: 0, y: W.down ? 0.75 : 0, run: false }, 99); f.look(W.yaw, W.pitch); f.freeze(false); }, e);
+      b = await shot(o); k = dark(b);
+    } if (bad()) stat.left.push(i); }
+    if (!bad()) last = k; return b;
+  };
+  return stat;
+}
