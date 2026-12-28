@@ -16,6 +16,18 @@ const metres = (m: number) => (m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' k
 
 function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: () => void; exit: () => void }) {
   const r = v.result!, set = r.set;
+  // The card replaces Splash under the same thumb. Lifting it can send
+  // a click to Again. Require a new press, keeping keyboard activation.
+  const down = useRef<HTMLButtonElement | null>(null);
+  const action = (run: () => void): React.ButtonHTMLAttributes<HTMLButtonElement> => ({
+    onPointerDown(e) { down.current = e.currentTarget; },
+    onPointerCancel() { down.current = null; },
+    onClick(e) {
+      const fresh = !e.detail || down.current === e.currentTarget;
+      down.current = null;
+      if (fresh) run();
+    },
+  });
   const margin = r.rival - r.you;
   const tip = v.splash.onIt < 3 ? 'Hold Splash to chase' : 'Stay close for double cash';
   const streak = 'Streak ' + r.streak;
@@ -28,8 +40,8 @@ function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: ()
     <h2 id="tag-outcome">{r.win ? 'You win!' : margin > 0 ? 'Lost by ' + money(margin) : 'Bag decides'} <b>{money(r.you)} – {money(r.rival)}</b></h2>
     <div className="tag-line"><span>{v.driver} (CPU) · {set.wins}–{set.losses}</span> <strong>{next}</strong></div>
     <div className="tag-actions">
-      <button type="button" onClick={exit}>Free Drive <small>{Math.ceil(r.left)}</small></button>
-      <button type="button" data-tag-again onClick={again} disabled={!here}>{here ? 'Again' : 'Back to the street'}</button>
+      <button type="button" {...action(exit)}>Free Drive <small>{Math.ceil(r.left)}</small></button>
+      <button type="button" data-tag-again {...action(again)} disabled={!here}>{here ? 'Again' : 'Back to the street'}</button>
     </div>
   </section>;
 }

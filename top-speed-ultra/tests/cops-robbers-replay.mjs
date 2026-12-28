@@ -99,6 +99,31 @@ try {
     assert.ok(result.moved < 2 && result.t < .075, 'time from before the click leaked into the next round');
     await page.waitForSelector('.tag-hud');
   }
+  // Again sits under the old Splash button. The touch which began on
+  // Splash must not trigger the next round when it ends over Again.
+  for (const [width, height] of [[375, 667], [390, 844], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    const button = page.locator('.tag-splash');
+    await button.waitFor({ timeout: 10000 });
+    const box = await button.boundingBox();
+    const point = { id: 1, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    assert.ok(await page.evaluate(() => window.__game.input.touch.splash));
+    await page.evaluate(() => {
+      const g = window.__game;
+      g.tag.rules.t = 89.98; g.tag.manual = 61;
+      g.fastForward(.1, {}); g.sendHud();
+    });
+    const again = page.locator('.tag-result [data-tag-again]:enabled');
+    await again.waitFor({ timeout: 10000 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.ok(await page.evaluate(() => window.__game.tagState()?.result), 'lifting Splash skipped the card');
+    await again.tap({ timeout: 10000 });
+    await button.waitFor({ timeout: 10000 });
+    assert.equal(await page.evaluate(() => window.__game.tag.rules.t), 0);
+    console.log(width, 'release kept the result, a fresh tap started Again');
+  }
   // Repeat the same end notification, including at the exact credit boundary.
   const paid = await page.evaluate(() => {
     const g = window.__game, payments = [], reward = g.profile.reward;
