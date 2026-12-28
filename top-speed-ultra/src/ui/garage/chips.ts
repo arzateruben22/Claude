@@ -9,6 +9,9 @@ const CHIP: Record<number, number> = {
   0xe5620b: 0xd84410,   // Sunset Orange, Rossini GT
   0xff6a13: 0xea4610,   // Pit Orange, Tempesta
   0x7a4a22: 0x74452a,   // Burnt Bronze, Rovente
+  0xc4613f: 0xc25038,   // Club 9 wrap, every car, as the two under it
+  0xdc7353: 0xdc674c,   // Sunset Pier wrap
+  0xb45537: 0xb2462e,   // Coastal Copper wrap
 };
 export const chipCss = (paint: number) => '#' + (CHIP[paint] ?? paint).toString(16).padStart(6, '0');
 /** the same for a store paint's '#RRGGBB' */
