@@ -80,6 +80,14 @@ for (const [q, calls, tris] of [['low', 26, 60e3], ['hd', 28, 130e3]]) test(`${q
   // and it can be built again
   for (const it = r.level.prepare(); it && !it.next().done;); assert.equal(r.stats().built, q);
 });
+for (const q of ['low', 'hd']) test(`${q}: every triangle of the painted things has an area and a normal (2026-12-27: the mural palm's upright leaf had neither; one pixel of it came out 0 / 0 and Ultra's bloom made a black block of it)`, () => {
+  const d = roof(q); for (const it = d.level.prepare(); !it.next().done;); const g = d.group.getObjectByName('roof-paint').geometry, p = g.attributes.position, n = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), bad = [], tot = g.index?.count ?? p.count;
+  for (let k = 0; k < tot; k += 3) {
+    const [i, j, l] = [0, 1, 2].map((e) => g.index ? g.index.getX(k + e) : k + e); a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j).sub(a); c.fromBufferAttribute(p, l).sub(a);
+    if (b.cross(c).length() / 2 < 1e-9 || [i, j, l].some((v) => !(Math.hypot(n.array[v * 3], n.array[v * 3 + 1], n.array[v * 3 + 2]) > 0))) bad.push(k / 3);
+  }
+  assert.equal(bad.length, 0, `${bad.length} of ${tot / 3} triangles, the first ${bad.slice(0, 5)}`); d.level.release();
+});
 test('the key: whoever holds it comes up, and anyone else is told what it takes', () => {
   const asked = []; assert.equal(M.roofKey((id) => { asked.push(id); return true; }), null); assert.deepEqual(asked, ['rooftop_key']); assert.match(M.roofKey(() => false), /Rooftop Key/);
 });

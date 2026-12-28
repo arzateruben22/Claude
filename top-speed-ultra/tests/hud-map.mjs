@@ -56,8 +56,10 @@ await p.evaluate(() => {
   const shown = (e) => { if (drawn(e) <= 0.95) return false; const b = box(e); return b.l >= -1 && b.t >= -1 && b.r <= innerWidth + 1 && b.b <= innerHeight + 1; };
   // the parts a prompt or the map must keep clear of (the map's ring stands for the map)
   const PARTS = ['.hud-plate', '.tbar .tbtn', '.hud-compass', '.hud-road', '.hud-bests', '.hud-drift', '.hud-ability', '.hud-thrustbtn', '.touch-steer', '.pedal', '.notice', '.venue-prompt', '.activity-guide',
-    '.corner.sky', '.hud-heat', '.activity-result', '.tag-hud', '.tag-line-ws', '.tag-moment', '.tag-splash', '.tag-result'];
+    '.corner.sky', '.hud-heat', '.hud-swat', '.heat-radio', '.hud-rear', '.activity-result', '.tag-hud', '.tag-line-ws', '.tag-moment', '.tag-splash', '.tag-result'];   // (.hud-rear: the rear view's frame, the game draws the picture inside it)
   window.hm = {
+    // the rear view's place for the window as it is now (it is measured twice a second on the drive)
+    rear() { g.rearAt = -1e9; if (g.rearShown()) g.rearPlace(innerWidth, innerHeight, innerHeight > innerWidth); return g.rearShown(); },
     hold(on) { g.sendHud(); g.testHold = on; g.paused = on; },
     map: () => shown(document.querySelector('.corner.map')) && shown(document.querySelector('.hud-compass')),
     prompt() { const e = document.querySelector('.venue-prompt'); return e && shown(e) ? { ...box(e), w: Math.round(e.offsetWidth), h: Math.round(e.offsetHeight), says: e.getAttribute('aria-label'), text: e.innerText.replace(/\s+/g, ' ') } : null; },
@@ -70,7 +72,8 @@ await p.evaluate(() => {
     // which parts lie on one another, and which are cut by the window's edge or in the notch's strip
     clashes(safe = {}) {
       const all = [], out = []; for (const s of PARTS) for (const e of document.querySelectorAll(s)) if (drawn(e) > 0.05) all.push([e.getAttribute('aria-label')?.slice(0, 24) || s, box(e), e]);
-      for (const [n, b] of all) if (b.t < (safe.top ?? 0) - 1 || b.l < (safe.left ?? 0) - 1 || b.r > innerWidth - (safe.right ?? 0) + 1 || b.b > innerHeight - (safe.bottom ?? 0) + 1) out.push(`${n} is past the safe area (${[b.l, b.t, b.r, b.b].map(Math.round)})`);
+      // (the SWAT tab grows out of the screen's left edge by design, its words stand clear of the notch: only its left side is let off)
+      for (const [n, b] of all) if (b.t < (safe.top ?? 0) - 1 || b.l < (n === '.hud-swat' ? 0 : safe.left ?? 0) - 1 || b.r > innerWidth - (safe.right ?? 0) + 1 || b.b > innerHeight - (safe.bottom ?? 0) + 1) out.push(`${n} is past the safe area (${[b.l, b.t, b.r, b.b].map(Math.round)})`);
       const em = hm.emblem(); if (em && !document.querySelector('.activity-result, .tag-result')) all.push(["the wheel's emblem", em]);
       for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
         const [n, a, x] = all[i], [m, b, y] = all[j]; if (x && y ? x.contains(y) || y.contains(x) : n === '.notice') continue;   // (a notice has its own place over the wheel, notices.css, and goes by itself)
@@ -126,7 +129,7 @@ async function tidy(state, { column = true, open = false } = {}) {
   for (const s of PHONES) {
     await size(s);
     if (open) { await ev(() => document.querySelector('.venue-prompt')?.removeAttribute('data-folded')); await sleep(450); }
-    const r = await ev((safe) => { window.__game.sendHud(); hm.settle(); return { clash: hm.clashes(safe), col: hm.column() }; }, s[2]), up = s[0] < s[1], at = `${s[0]}x${s[1]}`;
+    const r = await ev((safe) => { hm.rear(); window.__game.sendHud(); hm.settle(); return { clash: hm.clashes(safe), col: hm.column() }; }, s[2]), up = s[0] < s[1], at = `${s[0]}x${s[1]}`;
     if (r.clash.length) bad.push(`${at}: ${r.clash.join(', ')}`);
     if (up && column && (r.col.n < 2 || new Set(r.col.left).size > 1 || new Set(r.col.right).size > 1 || new Set(r.col.gaps).size > 1)) bad.push(`${at}: the column's left ${r.col.left}, right ${r.col.right}, gaps ${r.col.gaps}`);
     await shot(`${state.replace(/\W+/g, '-')}-${at}`);
@@ -228,24 +231,25 @@ ok(a.fast && a.wake && !a.fresh, `${a.mph} mph, 600 m before the turn (${JSON.st
 await tidy('120 mph close to the turn', { column: false });
 
 console.log('the exit ahead');
-await ev(() => hm.exitAhead()); await sleep(900);
+await ev(() => hm.exitAhead()); await p.waitForFunction(() => hm.prompt()?.w > 120, null, { timeout: 6000 }).catch(() => {});   // (a slow picture)
 a = await look(); ok(a.prompt?.w > 120 && /^Exit/.test(a.prompt.says), `an exit to the streets ahead opens it: "${a.prompt?.text}"`);
-await sleep(5200); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
+// (folding takes it a moment more, one slow frame here: measured when it is done, at most 1.5 s on)
+await sleep(5200); await p.waitForFunction((w) => hm.prompt()?.w <= w, THIN, { polling: 50, timeout: 1500 }).catch(() => {}); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
 await tidy('exit ahead, the prompt open', { open: true });
 await tidy('exit ahead, the prompt folded');
 await ev(() => { const g = window.__game; hm.hold(false); g.fastForward(6, {}, 26); hm.hold(true); }); await sleep(400);
 a = await look(); ok(a.prompt?.w <= THIN, `nearer the same exit it stays folded ("${a.prompt?.says}", ${a.prompt?.w} px)`);
-// (both taps in the page, one HUD update apart: a slow frame here is longer than a double tap)
+// (both taps in the page; the game lets a second one through after 600 ms, and a slow machine needs longer than that to draw the key: so the clock reads 300 ms for it)
 a = await ev(async () => {
   const g = window.__game, t = performance.now(), next = () => new Promise((r) => setTimeout(r, 10));
   document.querySelector('.street-prompt').click(); g.sendHud();
   while (!document.querySelector('.tbtn.auto') && performance.now() - t < 3000) await next();
-  const key = document.querySelector('.tbtn.auto'), ms = Math.round(performance.now() - t); key?.click();
+  const key = document.querySelector('.tbtn.auto'), ms = Math.round(performance.now() - t); performance.now = () => t + 300; key?.click(); delete performance.now;
   const twice = g.autoDriving; await new Promise((r) => setTimeout(r, 700)); if (!twice) key?.click();
   const later = g.autoDriving; g.setAutoDrive(false);
   return { route: !!g.routeTarget, gone: !document.querySelector('.street-prompt'), ms, twice, later };
 });
-ok(a.route && a.gone && !a.twice && a.later, `a tap starts the route and Auto-drive's key takes its place; a double tap (${a.ms} ms) does not switch that on (${a.twice}), a tap later does (${a.later})`);
+ok(a.route && a.gone && !a.twice && a.later, `a tap starts the route and Auto-drive's key takes its place; a double tap (300 ms; the key drawn after ${a.ms} ms) does not switch that on (${a.twice}), a tap later does (${a.later})`);
 
 console.log('the window itself');
 await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); });
@@ -272,8 +276,20 @@ await ev(() => { hm.hold(false); window.__game.quitToMenu(); }); await p.waitFor
 await start(/Pursuit/); await sleep(1500);
 a = await ev(() => ({ map: hm.map(), heat: document.querySelector('.app').dataset.heat }));
 ok(!a.map && !!a.heat, `the heat box has the corner, as before (heat ${a.heat}, the map ${a.map ? 'up' : 'hidden'})`);
-await ev(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(3, { throttle: 1 }, 45); hm.hold(true); }); await sleep(600);
+// (held only once the first patrol car is on your tail: it comes 2.6 s into the chase, but a car in its place holds it back a third of a second
+// at a time, and in 2 starts of 60 it was not there yet at 3.25 s: no rear view, and the two checks of it below failed)
+a = await ev(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(3, { throttle: 1 }, 45); for (let i = 0; i < 50 && g.pur.tail < 0; i++) g.fastForward(0.1, { throttle: 1 }, 45); hm.hold(true); return { tail: Math.round(g.pur.tail), t: +g.pur.t.toFixed(1), cops: g.traffic.cops.length }; }); await sleep(600);
+ok(a.tail > 0, `the first patrol car is on your tail (${a.tail} m behind, ${a.t} s into the chase, ${a.cops} on the road)`);
 for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setCorner(c), corner); await sleep(500); await tidy(`Pursuit, the window ${corner}`, { column: false }); }
+// the police radio's line hangs under the rear view, in a car with its speed on its own dash too (this one: its speed box is short and
+// the rear view stands lower; until 2026-12-28 the line lay on it), a line of one row and one of two (made-up updates, so that they stand still)
+for (const [rows, line] of [['one row', 'SWAT One: SWAT wall, far left.'], ['two rows', "Unit 12: Suspect isn't stopping. Send backup."]]) {
+  await ev((line) => { const g = window.__game, hud = g.radioHud ??= g.ev.hud; g.ev.hud = (h) => hud({ ...h, pursuit: { ...h.pursuit, radio: line } }); g.sendHud(); }, line);
+  a = await ev(() => { const r = document.querySelector('.heat-radio'); return { rear: hm.rear(), line: !!r && !r.hidden && r.getBoundingClientRect().height }; });
+  ok(a.rear && a.line > 20, `the police on your tail and a radio line of ${rows}: both are up (${JSON.stringify(a)})`);
+  await tidy(`Pursuit, the radio's line under the rear view, ${rows}`, { column: false });
+}
+await ev(() => { const g = window.__game; g.ev.hud = g.radioHud; delete g.radioHud; g.sendHud(); });
 // the road's sign shows for 8 s after a new road: with the window off too it keeps clear of the heat box, and there is no Map key
 {
   const bad = [];
@@ -281,7 +297,8 @@ for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setC
     await ev((c) => window.__game.setCorner(c), corner); await size(s); await sleep(250);
     const r = await ev((safe) => {
       const g = window.__game, R = document.querySelector('.hud'), key = document.querySelector('.mapbtn'), at = s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round); };
-      g.sendHud(); R.setAttribute('data-road-new', ''); hm.settle();
+      g.sendHud(); R.setAttribute('data-road-new', ''); hm.settle(); hm.rear(); g.sendHud(); R.setAttribute('data-road-new', ''); hm.settle();   // (the rear view measures again with the sign up, as it does twice a second)
+     
       const out = { sign: hm.root().sign, clash: hm.clashes(safe), key: !!key && key.getBoundingClientRect().width > 0, road: at('.hud-road'), heat: at('.hud-heat') };
       g.rearAt = -1e9; const v = g.rearPlace(innerWidth, innerHeight, innerHeight > innerWidth); out.rear = [v.x, v.top, v.x + v.w, v.top + v.h].map(Math.round); g.rearAt = -1e9;
       R.removeAttribute('data-road-new'); return out;
@@ -294,10 +311,23 @@ for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setC
   ok(!bad.length, `Pursuit with a new road's sign up: no Map key, the sign clear of the heat box${bad.length ? ': ' + bad.join('; ') : ''}`);
 }
 await ev(() => window.__game.setCorner('map'));
+// Heat 5 with a SWAT wall called (a made-up update, so that it stands still): its tab and the radio's line, on every phone
+await ev(() => {
+  const g = window.__game, hud = g.ev.hud; window.__hud = hud;
+  g.ev.hud = (h) => hud({ ...h, pursuit: { ...h.pursuit, heat: 5, wall: 4, radio: 'SWAT One: SWAT wall, far left.' } }); g.sendHud();
+});
+await sleep(600);
+a = await ev(() => { const e = document.querySelector('.hud-swat'), r = document.querySelector('.heat-radio'); return { heat: document.querySelector('.app').dataset.heat, tab: !!e && !e.hidden && e.innerText.replace(/\s+/g, ' ').trim(), radio: !!r && !r.hidden && r.innerText.trim() }; });
+ok(a.heat === '5' && a.tab === 'SWAT 4 s' && !!a.radio, `a wall called at Heat 5: the tab is up (${JSON.stringify(a)})`);
+await tidy('Pursuit, Heat 5, a wall called', { column: false });
+// the run ends with the tab up (the game's last word about it): the next Free Drive has no police and no tab
+a = await ev(() => { const g = window.__game, up = !document.querySelector('.hud-swat').hidden; g.ev.hud = window.__hud; g.testHold = g.paused = false; g.quitToMenu(); return up; });
 
 console.log('an outing\'s result, and Cops & Robbers');
-await ev(() => { hm.hold(false); window.__game.quitToMenu(); }); await p.waitForSelector('.overlay.menu');
-await start(/Free Drive/);
+await p.waitForSelector('.overlay.menu');
+await start(/Free Drive/); await sleep(1500);
+b = await ev(() => { window.__game.sendHud(); const e = document.querySelector('.hud-swat'); return !!e && !e.hidden; });
+ok(a && !b, `the SWAT tab, up as the run ended (${a}), is gone in the next Free Drive (${b ? 'STILL THERE' : 'gone'})`);
 await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); g.setCam('cockpit'); g.camBlend = 1; g.traffic.cars.length = 0; g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.fastForward(0.3); g.sendHud(); });
 await p.waitForSelector('[data-nearby-activity]');
 a = await ev(() => { const g = window.__game; g.joinActivity(g.nearbyActivity.id); g.receipt = { view: { ...g.outing.view(g.phys), phase: 'complete', reward: 60 }, until: g.time + 900 }; g.outing = undefined; hm.hold(true); return !!g.activity; });

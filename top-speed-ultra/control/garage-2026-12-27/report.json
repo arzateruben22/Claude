@@ -1,0 +1,60 @@
+{
+ "branch": "claude/garage-founder-2026-12-27",
+ "tested_commit": "212bdc786",
+ "built_on": "claude/v119-rc 23dc36d97",
+ "summary": [
+  "Every car, with the OC Vespera beside the Tempesta, is a collector's card in one rotation under a rail of small cards. The separate Ultra collection page is gone.",
+  "Every colour is in one list (All, Mine, Collection), each with a Common, Rare, Epic or Ultra badge.",
+  "The Founder page shows the emblem, number plate, four figures, a speed dial with the flames switch, and the founder facts as pictures.",
+  "Rewards, case reveal and Store lead to the right card or colour, and Back returns.",
+  "Since v118: the collected OC Vespera's Drive is clear of the tab bar at 393x739; with the phone sideways its two bodies and their names show above Drive; in owner mode Rewards no longer says it needs the Tempesta; from Pause, changing the Garage tab starts at the top."
+ ],
+ "owner": "The Garage now shows every car, the OC Vespera too, as a collector's card in one row you swipe through, and every colour is in one list with a Common, Rare, Epic or Ultra badge. The Founder Edition page has your emblem, number plate, big figures and a speed dial that catches fire past 150 mph. In v118 the OC Vespera's Drive button was partly hidden behind the bar at the bottom; that is fixed in this version. It was checked on a computer at phone sizes, not on a real iPhone.",
+ "checks": {
+  "build and tsc": "clean",
+  "garage-routes": "21/21",
+  "garage-access": "15/15",
+  "menu-cars-hd": "11/11",
+  "menu-map": "19/19",
+  "founder-emblem": "15/15",
+  "menu-pages, rovente-doors, ultra-garage, ultra-rarity, ultra-finish, ultra-storeflow, ultra-garage-frames": "passed (exit 0)",
+  "regression progression, economy-garage": "23/23",
+  "regression ultra-garage, ultra-rewards, ultra-wardrobe, store-founders, store-live, economy, economy-phone": "48/48",
+  "regression phone and modes, only the checks named garage": "6/6; the rest of both groups not run here",
+  "regression store, boot": "46/46",
+  "regression scarlatta": "10/14. The same four checks fail on v118 (1f07e50e1), run the same evening: hands in the wheel rim, hands in the cabin, the Rovente's own front and rear (plate: true), measured top speed. The Garage checks in it pass."
+ },
+ "last_reviewer": "The independent last check ran on e99aab247 (v117 plus the Garage), not on 212bdc786. Its verdict was 'repair': the one must was that v118 lacked the last three commits, the two shoulds are fixed here. The two fixes and the joins with v118 and v119-rc were checked by the session that made them: the tests above and pictures at 393x739, 375x667, 852x393 and 667x375 with the OC Vespera collected and not.",
+ "changed_test_expectations": [
+  "modes, progression: 7 cards with the Vespera, left out of lock and Drive counts; rail tabs instead of arrows on a phone",
+  "progression, store: the Tempesta's lock text must be exactly 'Locked: After Hours Cases only: earned free or opened with gems'; store's separate line check dropped, the words are in the lock",
+  "phone, economy-garage: new selectors for the Founder page; standard paint read from the reveal data",
+  "store-founders: five finishes in the one list, Epic badge required, the first tap only tries a colour on",
+  "scarlatta: the card's edge is measured without pictures the card itself clips",
+  "menu-cars-hd, ultra-garage-frames, ultra-garage, ultra-rewards: the new cards",
+  "garage-routes doors check: loosened once by the first builder, then rebuilt to compare live car with live car"
+ ],
+ "open_points": [
+  "No real iPhone, Safari or VoiceOver was tried: everything ran in headless Chromium with software drawing.",
+  "Sideways, an OC Vespera not yet collected shows only the tops of its two needed items above 'Find them in Rewards' until the facts are scrolled.",
+  "At 375x667 the OC Vespera's main button (Drive, or Find them in Rewards) needs a scroll.",
+  "Text enlarged to 200 % overlaps or cuts off some items.",
+  "The Solar Flare chip looks copper while the car looks redder.",
+  "Read in the code, not run: Restart in a Cops & Robbers round keeps a newly chosen car waiting until the next real start.",
+  "garage-access takes about 2 minutes, garage-routes about 4 and a half."
+ ],
+ "notes": [
+  "Commit 245616f9's message names a model; it was already pushed and history is not rewritten.",
+  "The first builder's invented owner quotes were removed; the dated quotes left are word for word in the brief or DECISIONS.md."
+ ],
+ "pictures": [
+  "1-founder-393x739.jpg",
+  "2-vespera-393x739.jpg",
+  "3-paint-393x739.jpg",
+  "4-vespera-v118-393x739.jpg",
+  "5-375x667.jpg",
+  "6-sideways-852x393.jpg",
+  "7-desktop-1440x900.jpg",
+  "8-vespera-sideways.jpg"
+ ]
+}

@@ -397,3 +397,7 @@ if (ONLY.includes('alloc')) {
   drive(() => !Q.riding || Q.laid.length - Q.l < 9, 60); await sample('landing', 12); assert.ok(!Q.riding); await sample('after', 12);
   for (const r of rows) assert.equal(r.made, 0, `${r.name}: ${JSON.stringify(r.by)}`);
 }
+
+// (the game tries its neon signs' painting again every 8 s until the canvas can paint, and the pretend one never can (own-pixels.ts
+// untilDone), so node would wait for ever. A check that fails throws long before this, and node ends with 1)
+process.exit(process.exitCode ?? 0);
