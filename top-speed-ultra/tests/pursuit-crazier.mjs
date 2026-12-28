@@ -821,7 +821,7 @@ await check('nobody is too slow while the nitro burns: no meter, no toast, no gr
   const X = quietRun({ heat: 3, v: 20, lane: 2, floor: true }); g.pur.t = 40; g.notices.length = 0; g.pur.under = 0; g.pur.bust = 0;
   run(2, () => laneD(2), 20, () => { X.burn.left = 1; X.burn.link = 0; g.phys.vx = Math.min(g.phys.vx, 20); return false; }, { gas: 0 });
   expect(g.pur.bust === 0 && g.pur.under === 0 && !g.notices.some((n) => /slow|busted/i.test(n.text)) && g.floorState.grace === -1, `burning at 45 mph: meter ${g.pur.bust}, ${JSON.stringify(g.notices)}`);
-  X.burn.left = 0; run(M.FLOOR_GRACE_S[3] + 1, () => laneD(2), 20); expect(g.pur.bust > 0 && g.notices.some((n) => /^Too slow/.test(n.text)), 'the rule did not come back');
+  X.burn.left = 0; run(M.FLOOR_GRACE_S[3] + 1, () => laneD(2), 20); expect(g.pur.bust > 0 && g.notices.some((n) => /^Hold \d+\+ mph · Too slow/.test(n.text)), 'the rule did not come back');
   return `2 s at 45 mph under a floor of ${M.FLOOR_MPH[3]} with the nitro on: nothing; without it the meter fills`;
 });
 await check('a red light that holds you is no time to be caught: on the rims with a unit on you the meter does not rise, a repeat hider\'s neither', () => {

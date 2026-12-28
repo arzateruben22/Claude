@@ -71,6 +71,8 @@
 /* a narrow phone's plate is under 166 px inside: the arc shrinks with it */
 @media (max-width: 389px) { .app[data-hud="pp"] .nx-arc { transform: scale(0.9); transform-origin: 0 0; } }
 @media (max-width: 369px) { .app[data-hud="pp"] .nx-arc { transform: scale(0.8); } }
+@media (max-width: 350px) { .app[data-hud="pp"] .nx-arc { transform: scale(0.76); } }
+@media (max-width: 335px) { .app[data-hud="pp"] .nx-arc { transform: scale(0.64); } }   /* (it ran out of the card and behind the pause card) */
 
 /* the phone's plate: the arc with the number tucked under it, the revs a hairline, the mode's numbers */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { padding: 8px 12px 7px; gap: 3px; }
@@ -109,13 +111,26 @@
 .app[data-skin][data-hud="pp"][data-heat] .hud-row { height: 37px; }
 .app[data-skin][data-hud="pp"][data-heat] .hud-mph { font-size: 46px; line-height: 37px; }
 .app[data-skin][data-hud="pp"][data-heat] .hud-floor[data-under] { height: 21px; bottom: -24px; }
+.app[data-skin][data-hud="pp"][data-heat] .nx-arc { top: -6px; }
 .app[data-skin][data-hud="pl"] .hud-plate { padding: 7px 12px 6px; gap: 2px; }
 .app[data-skin][data-hud="pl"] .hud-plate > .hud-speed { height: 42px; }
 .app[data-skin][data-hud="pl"] .hud-row { height: 27px; }
 .app[data-skin][data-hud="pl"] .hud-mph { font-size: 35px; line-height: 27px; }
-.app[data-skin][data-hud="pl"] .nx-arc { top: -9px; }
+/* (flatter as well: its left end lay on the digits, and at low speed its white dot did. The dot stays round) */
+.app[data-skin][data-hud="pl"] .nx-arc { top: -7px; transform: scale(1.277, 0.9); }
+.app[data-skin][data-hud="pl"] .nx-tip::before { transform: scale(0.783, 1.111); }
 .app[data-skin][data-hud="pl"] .hud-stats { max-height: 17px; }
 .app[data-skin][data-hud="pl"][data-heat] .hud-floor[data-under] { height: 18px; bottom: -20px; font-size: 13px; }
+/* that row is too low for two lines at its right end: "Min 175" sits beside the gear, not on it (tests/speed-row.mjs) */
+.app[data-skin][data-hud="pl"] .hud-floor:not([data-under]) { position: static; margin-left: auto; align-self: baseline; }
+.app[data-skin][data-hud="pl"] .hud-floor:not([hidden], [data-under]) + .hud-gear { margin-left: 5px; }
+/* the smallest phones: three digits leave no room for the words: the minimum is its number, in its red, over the gear */
+@media (max-width: 350px) {
+  .app[data-skin][data-hud="pp"][data-heat] .hud-mph { font-size: 42px; }
+  .app[data-skin][data-hud="pp"][data-heat] .hud-unit { display: none; }
+  .app[data-skin][data-hud="pp"][data-heat] .hud-floor:not([data-under]) { font-size: 0; }
+  .app[data-skin][data-hud="pp"][data-heat] .hud-floor:not([data-under]) b { font-size: 12px; }
+}
 /* upright with a place's name in the arrival too (three lines): the number as on its side */
 .app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) { padding-block: 7px 5px; }
 .app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) > .hud-speed { height: 41px; }

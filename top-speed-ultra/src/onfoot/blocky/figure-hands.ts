@@ -83,8 +83,6 @@ export interface HandOn {
   /** the arm's own share of its colour at the wrist, and how much light goes through it */
   tone?: number; soft?: number; rough?: number;
 }
-/** a sliver left between two fingers past their middle joints, which a longer or slimmer finger draws out into a thread */
-const strand = (L: Level, i: number) => { let y = 1e3, one = -1, two = false; for (let k = 0; k < 3; k++) { const v = L.idx[i + k], d = Math.floor((L.bi[v * 4] - 1) / 3); y = Math.min(y, L.pos[v * 3 + 1]); if (one >= 0 && d !== one) two = true; one = d; } return two && y > 122; };
 export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
   const b = buildOf(o.id, o.grow), which = o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod, S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
   const place = (p: V3): V3 => A.P(o.wr + p[1] * S, p[2] * S, p[0] * S), turn = (n: V3): V3 => unit([0, 1, 2].map((k) => A.W[k] * n[0] + D[k] * n[1] + A.N[k] * n[2]) as V3), mirrored = dot(cross(A.W, D), A.N) < 0;
@@ -110,7 +108,7 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
     const far = o.lod === 2 || k > (near ? 2 : 0); M.uv.push((gl !== null ? PAINT.glove : PAINT.hand + (flared ? 1 : 0)) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
     const J: [number, number][] = []; for (let i = 0; i < 4; i++) if (L.bw[v * 4 + i]) J.push([L.bi[v * 4 + i] === 0 ? o.hand : o.first + L.bi[v * 4 + i] - 1, L.bw[v * 4 + i]]); const up = k ? 0 : smooth(11, -13, p[1]); if (up > 0.01) { for (const e of J) e[1] *= 1 - up; J.push([o.fore, up]); J.sort((e, g) => g[1] - e[1]); if (J.length > 4) J.length = 4; } M.bone.push(J[0][0]); M.joints.push([at[v], J]);
   }
-  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0 || (flared && strand(L, i))) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
+  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
   if (gl !== null) gloveTrim(M, b, o, place, turn, mirrored);
   if (gl === null && o.lod < 2) for (const r of HANDS[o.id].rings) if ((r.hand === 'L') === (A.sd > 0) && !(r.joint && o.lod)) /* (the slim ones high on a finger: under a pixel across a room) */ ring(M, b, r, o, place, turn, mirrored);
   return base;
@@ -143,15 +141,35 @@ function skinAt(b: Build, bone: number, a: number, half: number): (q: number) =>
   const f = Array.from({ length: 3 }, (_, k) => { let c = 0, s = 0; for (let i = 0; i < N; i++) { const q = (i / N) * 2 * Math.PI * k; c += r[i] * Math.cos(q); s += r[i] * Math.sin(q); } return [c / N * (k ? 2 : 1), s / N * (k ? 2 : 1)]; }), even = (q: number) => f.reduce((t, [c, s], k) => t + c * Math.cos(k * q) + s * Math.sin(k * q), 0); let over = -9; for (let i = 0; i < N; i++) over = Math.max(over, r[i] - even((i / N) * 2 * Math.PI)); const lift = Math.min(0.45, over * 0.55);
   return (q) => even(q) + lift;
 }
-const seats = new Map<string, (q: number) => number>();
+const seats = new Map<string, (q: number) => number>(), beds = new Map<string, number[]>();
+/** the same under one of Luna's rings, 36 places round: the sculpted hand cut across the bone under the band's middle and under both its edges, so it lies on the skin the whole way round.
+ *  (By the thickest place anywhere near it, as above, hers stood one to two millimetres off the backs of her fingers, and at the root of the thumb nearly nine off its side) */
+function bedOf(b: Build, bone: number, a: number, half: number): number[] {
+  const L = level(0), N = 36, TAU = Math.PI * 2, o = b.bones[bone], dig = Math.floor((bone - 1) / 3), P = new Float32Array(L.n * 3), on = new Uint8Array(L.n);
+  for (let v = 0; v < L.n; v++) { if (L.kind[v] || Math.floor((L.bi[v * 4] - 1) / 3) !== dig) continue; const q = sub(warp(b, L, v), o.at); on[v] = 1; P[v * 3] = dot(q, o.l); P[v * 3 + 1] = dot(q, o.d); P[v * 3 + 2] = dot(q, o.u); }
+  const cut = [-half, 0, half].map((at) => {
+    const r = new Float32Array(N), y = a + at;
+    for (let i = 0; i < L.idx.length; i += 3) {
+      const t = [L.idx[i], L.idx[i + 1], L.idx[i + 2]]; if (!on[t[0]] || !on[t[1]] || !on[t[2]]) continue; const e: number[] = [];
+      for (let k = 0; k < 3; k++) { const p = t[k] * 3, q = t[(k + 1) % 3] * 3, f = (y - P[p + 1]) / (P[q + 1] - P[p + 1]); if (P[p + 1] > y !== P[q + 1] > y) e.push(P[p] + (P[q] - P[p]) * f, P[p + 2] + (P[q + 2] - P[p + 2]) * f); }
+      if (e.length < 4) continue; const [x0, z0, x1, z1] = e, q0 = Math.atan2(x0, z0); let dq = Math.atan2(x1, z1) - q0; dq -= TAU * Math.round(dq / TAU); const lo = Math.min(q0, q0 + dq), hi = Math.max(q0, q0 + dq);
+      for (let j = Math.ceil((lo / TAU) * N); j <= (hi / TAU) * N; j++) { const q = (j / N) * TAU, u = Math.sin(q) * (z1 - z0) - Math.cos(q) * (x1 - x0), i0 = ((j % N) + N) % N; if (Math.abs(u) > 1e-6) r[i0] = Math.max(r[i0], (x0 * (z1 - z0) - z0 * (x1 - x0)) / u); }
+    }
+    // (where the finger's own skin does not close, at its root between two fingers: from the places beside it)
+    for (let i = 0; i < N; i++) if (!r[i]) { let k = 1; while (k < N && !r[(i + k) % N]) k++; let j = 1; while (j < N && !r[(i - j + N) % N]) j++; r[i] = lerp(r[(i - j + N) % N], r[(i + k) % N], j / (j + k)); }
+    return r;
+  });
+  return Array.from({ length: N }, (_, i) => Math.max(cut[1][i], (cut[0][i] + cut[2][i]) / 2));
+}
 /** a stone's eight tones, bright and deep side by side, and its table (the light on them moves in `handed`) */
 const FIRE: RGB[] = [[0.96, 0.98, 1], [0.34, 0.42, 0.56], [0.72, 0.8, 0.92], [0.16, 0.21, 0.32], [0.9, 0.93, 1], [0.48, 0.57, 0.72], [0.86, 0.76, 0.62], [0.24, 0.31, 0.45], [0.8, 0.87, 1]];
 function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => V3, turn: (n: V3) => V3, mirrored: boolean) {
-  const bi = 1 + r.finger * 3 + (r.finger === 4 || r.joint ? 1 : 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`; if (!seats.has(key)) seats.set(key, skinAt(b, bi, f.L * r.at, r.wide / 2)); const seat = seats.get(key)!, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
+  const bi = 1 + r.finger * 3 + (r.finger === 4 ? 1 : r.joint ?? 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
   const vert = (p: V3, n: V3, c: RGB, kind: number, v: number, rough: number) => { const q = place(p), m = turn(n); M.pos.push(...q); M.nrm.push(...m); M.col.push(c[0], c[1], c[2]); M.uv.push(kind + 0.5, v); M.lod.push(rough, 0); M.bone.push(bone); return M.verts - 1; };
   const tri = (x: number, y: number, z: number) => { if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); };
   // (Luna's: the very rings she drives in, preview/hands-rings.ts)
-  if (r.kind !== 'band') { forge(r, { o: add(f.at, f.d, a0), d: f.d, n: f.u, round: Array.from({ length: 36 }, (_, i) => seat((i / 36) * TAU)), mm: 1 }, near ? (o.light ? RING_LIGHT : RING_NEAR) : RING_ROOM, HANDS[o.id].rings.indexOf(r), { metal: (p, n, t, rough) => vert(p, n, mul(metal, t), PAINT.metal, 0.5, Math.max(0.2, rough)), stone: (p, n, t, flash) => vert(p, n, FIRE[t], PAINT.stone, ((flash % 1) + 1) % 1, 0.08), tri }); return; }
+  if (r.kind !== 'band') { if (!beds.has(key)) beds.set(key, bedOf(b, bi, a0, r.wide / 2)); forge(r, { o: add(f.at, f.d, a0), d: f.d, n: f.u, round: beds.get(key)!, mm: 1 }, near ? (o.light ? RING_LIGHT : RING_NEAR) : RING_ROOM, HANDS[o.id].rings.indexOf(r), { metal: (p, n, t, rough) => vert(p, n, mul(metal, t), PAINT.metal, 0.5, Math.max(0.2, rough)), stone: (p, n, t, flash) => vert(p, n, FIRE[t], PAINT.stone, ((flash % 1) + 1) % 1, 0.08), enamel: (p, n) => vert(p, n, [0.03, 0.075, 0.36], PAINT.metal, 0.5, 0.2), tri }); return; }
+  if (!seats.has(key)) seats.set(key, skinAt(b, bi, a0, r.wide / 2)); const seat = seats.get(key)!;
   // ---- a plain band: a real hoop, inside and out, a little domed (across a room only the half of it that shows, over the back of the finger)
   const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); }, n = near ? 20 : 4, W = r.wide / 2, T = r.thick;
   const prof: [number, number][] = near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]], mid = (p: V3) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); };

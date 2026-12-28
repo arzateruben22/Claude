@@ -6,7 +6,7 @@ import {RIDES,RIDE_AS} from '../ui/menu/art/rides';
 import {OC_MARK} from '../preview/oc-mark';
 import closed from './after-hours-closed.webp';
 import lunaFace from '../ui/assets/cast/luna.webp';
-import {LUNA,TEMPESTA,type Goal,type Item} from './rules';
+import {HALO,LUNA,TEMPESTA,type Goal,type Item} from './rules';
 import {OUTFIT_PICS} from './outfitPics';
 import {GemFaces,GemPaints} from './WalletArt';
 
@@ -160,7 +160,7 @@ export function rideMasks(car:string):CSSProperties{
   own=rideOf(car);
   return {[RIDE_VARS[0]]:`url(${RIDES[own].paint})`,[RIDE_VARS[1]]:`url(${RIDES['rossini-corsa'].paint})`} as CSSProperties;
 }
-function Ride({car,paint}:{car?:'rossini-corsa'|'oc_vespera';paint?:string}){
+function Ride({car,paint}:{car?:'rossini-corsa'|'oc_vespera'|'oc_halo';paint?:string}){
   const r=RIDES[car??own];
   return <span className="ra-ride" style={{'--ar':r.w/r.h,'--m':r.paint?`var(${RIDE_VARS[car?1:0]})`:undefined,'--p':paint} as CSSProperties}>
     <img src={r.pic} alt="" width={r.w} height={r.h} decoding="async"/>{r.paint&&<><i/><i className="ra-gloss"/></>}</span>;
@@ -188,6 +188,7 @@ export const ItemArt=memo(function ItemArt({i}:{i:Item}){
   const [kind,art]:[string,JSX.Element]=
     i.id===TEMPESTA.item?['ride',<Ride car="rossini-corsa" paint={i.hex}/>]:
     i.id===LUNA.item?['face',<img className="ra-face" src={lunaFace} alt="" width="320" height="400" decoding="async"/>]:
+    i.id===HALO.item?['ride',<Ride car="oc_halo"/>]:
     i.id==='oc_vespera'?['ride',<Ride car="oc_vespera"/>]:
     i.id==='aurora_wrap'?['ride',<><Ride paint={AURORA}/><i className="ra-ball" style={{background:AURORA}}/></>]:
     i.slot==='paint'?['ride',<><Ride paint={i.hex}/><i className="ra-ball"/></>]:

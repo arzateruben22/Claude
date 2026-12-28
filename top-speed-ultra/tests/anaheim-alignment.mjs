@@ -16,7 +16,7 @@ const {outputFiles}=await build({
     export {lot57,taproomSigns} from './src/game/anaheim/Lot57';
     export {LOT57_START,LOT57_ROAD} from './src/game/venue-names';
   `,resolveDir:process.cwd()},
-  format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
+  format:'esm',platform:'node',bundle:true,write:false,loader:{'.webp':'empty'},define:{'import.meta.env':'{}'},
   plugins:[{name:'raw',setup(b) {
     b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}],

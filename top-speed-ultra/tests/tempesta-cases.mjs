@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  LUNA, TEMPESTA, ODDS, OLD_RULE, POOL, TIERS, PRODUCTS, BUNDLES, ITEMS, CASE_PRICES, SEASON_START, GOALS,
+  HALO, LUNA, TEMPESTA, ODDS, OLD_RULE, POOL, TIERS, PRODUCTS, BUNDLES, ITEMS, CASE_PRICES, SEASON_START, GOALS,
   fresh, item, quote, transact, reconcile, tempestaDue, oldCase, oldSure, available, featured, topUp,
 } from '../src/ultra/rules.ts';
 import * as P from '../src/game/progress.ts';
@@ -21,7 +21,7 @@ const US = { now: SEASON_START, age: 18, country: 'US', sandbox: true, garage: t
 const BE = { ...US, age: 18, country: 'BE' };
 const TEEN = { ...US, age: 13, country: 'US' };
 const goals = Object.keys(GOALS);
-const EPICS = POOL.epic.length;   // four; five since Luna joined (2026-12-22, rules.ts LUNA.on): 9% over them is 1.8% each, 2.25% before
+const EPICS = POOL.epic.length;   // four; five since Luna joined (2026-12-22, rules.ts LUNA.on), six with the OC Halo (HALO.on): 9% over them is 2.25%, 1.8%, 1.5% each
 const queued = (n = 1) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: structuredClone(POOL) }));
 const issued = (n = 1) => queued(n).map((c) => ({ ...c, odds: [...ODDS] }));   // (queued: before 2026-12-23, no odds in the case; issued: now)
 const start = (changes) => ({ ...fresh(US.now), ...changes });
@@ -61,7 +61,7 @@ test('the odds table sums to exactly 100% in every collection and counter state:
   }
   // the published table: nothing owned (three Rares since 2026-12-22, with the Rooftop Key)
   const q = quote(fresh(US.now));
-  assert.equal(EPICS, LUNA.on ? 5 : 4);
+  assert.equal(EPICS, 4 + LUNA.on + HALO.on);
   assert.deepEqual(q.rows.map((r) => [r.tier, r.bp, r.items.length]), [['common', 6000, 3], ['rare', 3000, 4], ['epic', 900, EPICS], ['ultra', 100, 3]]);
   assert.deepEqual([q.tempesta, q.old, [...ODDS]], [{ bp: 900 / EPICS, owned: false, forced: false }, false, [6000, 3000, 900, 100]]);
   for (const k of ['epicIn', 'ultraIn']) assert.ok(!(k in q), k);
@@ -322,7 +322,7 @@ test('duplicates: an owned Tempesta converts like any owned item and can never r
   const s = start({ owned: [TEMPESTA.item], cases: queued(1) });
   for (let t = 0; t < 30; t++) assert.equal(tempestaDue({ owned: [TEMPESTA.item], ultraMisses: 0, tempestaMisses: t }), false);
   const q = quote(s);
-  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', ...(LUNA.on ? [LUNA.item] : [])], 'its Epic share goes to the Epic items you do not own');
+  assert.deepEqual(q.rows[2].items, ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', ...(LUNA.on ? [LUNA.item] : []), ...(HALO.on ? [HALO.item] : [])], 'its Epic share goes to the Epic items you do not own');
   assert.equal(q.tempesta.bp, 0);
   // every Epic owned: the Epic tier pays its Style Credits, as for any completed tier
   const all = start({ owned: [...POOL.epic], cases: queued(1) });

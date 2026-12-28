@@ -43,7 +43,7 @@ const BEFORE = { swipe: { total: 56.49, cars: 8.29 }, rest: { total: 59.64, cars
 // the car's box on the stage (left, top, right, bottom, as shares of a 16:9 picture): where a picture with the car differs
 // from the same stage without it
 const BOX = { 'rossini-brio': [0.19, 0.223, 0.849, 0.72], 'rossini-gt': [0.153, 0.22, 0.87, 0.729], 'vela-e': [0.146, 0.223, 0.879, 0.731], 'rossini-corsa': [0.129, 0.197, 0.881, 0.734], 'rossini-scarlatta': [0.14, 0.253, 0.881, 0.736], 'oc-hyper': [0.112, 0.26, 0.881, 0.736] };
-BOX['oc-hyper-standard'] = BOX['oc-hyper']; BOX.oc_vespera = [0.12, 0.2, 0.86, 0.75];
+BOX['oc-hyper-standard'] = BOX['oc-hyper']; BOX.oc_vespera = [0.12, 0.2, 0.86, 0.75]; BOX.oc_halo = [0.136, 0.21, 0.842, 0.625];
 const PAINT = { 'rossini-gt': 0xa80d10, 'rossini-brio': 0x1d4f9c, 'rossini-corsa': 0xf5c518, 'vela-e': 0xf3f1ec, 'rossini-scarlatta': 0x9c0c1a, 'oc-hyper': 0xaeb6bf };
 
 const MB = (b) => Math.round((b / 1048576) * 100) / 100, r2 = (v) => Math.round(v * 100) / 100, pct = (v) => `${(v * 100).toFixed(1)}%`;
@@ -118,6 +118,8 @@ async function liveCar(page, car, w, h, card = false) {
 // itself by a hair, which took half its finest detail and made this test too easy, 2026-12-22.)
 const refSize = (g) => { const w = Math.round(g.pic.w * DPR); return [w, 2 * Math.floor((w / DPR) * 9 / 32 + 0.01) * DPR]; };
 const carsOf = (page) => page.evaluate(() => [...document.querySelectorAll('.mp-car')].map((c) => c.dataset.car));
+// the garage also has a card for each body that is on: the OC Vespera, and since 2026-12-28 the OC Halo (its switch: src/ultra/rules.ts HALO)
+const { HALO } = await import('../src/ultra/rules.ts'), BODIES = ['oc_vespera', ...(HALO.on ? ['oc_halo'] : [])];
 const cardIds = (page) => page.evaluate(() => [...document.querySelectorAll('.car-track > .gcell.car')].map((c) => c.dataset.car));
 const picturesReady = (page) => until(page, () => window.__game.showroomQueue === 0 && document.querySelectorAll('.mp-car .car-still').length > 2 && [...document.querySelectorAll('.mp-car .car-still')].every((c) => c.dataset.ready === '1'));
 
@@ -213,7 +215,7 @@ try {
         const r = await page.evaluate(() => [...document.querySelectorAll('.car-track .car-still, .car-track .car-under')].map((i) => { const b = i.getBoundingClientRect(), s = i.closest('.car-stage, .fe-stage').getBoundingClientRect(); return { fit: getComputedStyle(i).objectFit, off: Math.abs((b.width / b.height) / (i.naturalWidth / i.naturalHeight) - 1), h: s.height }; }));
         const bad = Math.max(...r.map((x) => (x.fit === 'fill' ? x.off : 0))), low = Math.min(...r.map((x) => x.h));
         out.push(`${width}x${height}: ${r.length} cards, ${r[0].fit}, stretched ${pct(bad)}, stage ${Math.round(low)} points high`);
-        expect(r.length === 7 && bad <= 0.01 && low > 100 && !errors.length, `${out.at(-1)} ${errors.slice(0, 2).join(' | ')}`);
+        expect(r.length === 7 + (HALO.on ? 1 : 0) && bad <= 0.01 && low > 100 && !errors.length, `${out.at(-1)} ${errors.slice(0, 2).join(' | ')}`);
       } finally { await ctx.close(); }
     }
     return out.join('; ');
@@ -232,7 +234,7 @@ try {
       const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, opened = await page.evaluate(() => window.__opened);
       // (Home's row starts with the car you drive, the garage's order is its own, 2026-12-22: g.xs follows the garage's)
       // (and the garage has the OC Vespera beside the Tempesta since 2026-12-27, the owner's "the ultra cars should be in rotation with the rest")
-      const row = await cardIds(page), home1 = cars; if (row.filter((id) => id !== 'oc_vespera').sort().join() !== [...cars].sort().join() || !row.includes('oc_vespera')) throw new Error(`Home shows ${cars.join()}, the garage ${row.join()}`); cars = row;
+      const row = await cardIds(page), home1 = cars; if (row.filter((id) => !BODIES.includes(id)).sort().join() !== [...cars].sort().join() || BODIES.some((id) => !row.includes(id))) throw new Error(`Home shows ${cars.join()}, the garage ${row.join()}`); cars = row;
       // the swipe: from the first car to the last, 0.4 s a card with the least of a rest between, as a player flicks through
       const film = []; let peak = { total: 0, cars: 0 };
       if (!only.length || only.includes('swipe') || only.includes('handover')) {
