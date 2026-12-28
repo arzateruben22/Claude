@@ -605,7 +605,7 @@ function makeBody(P: ShapeParams) {
       const ax = Math.abs(c.x);
       // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
       if (P.fangs && c.z < -1.5) {
-        const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.045;
+        const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.15;   // (wide: a cell beside a halved one must halve the edge they share, or a hairline opens)
         if (vent || face) {
           const fine = high ? 0.033 : 0.034;
           const f = (x: number, y: number, z: number) => Math.max(vent ? ventCut(x, z) : -1, face ? faceCut(x, y, z) : -1);
@@ -2168,7 +2168,7 @@ function makeBody(P: ShapeParams) {
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
       const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, P.fangs ? -0.0002 : 0.0035, nrm);
       // (fangs: flat on the bonnet's middle crease, square to its line)
-      if (P.fangs) { const zb = -2.362; p.set(0, body.top(zb, 0) + 0.0005, zb); nrm.set(0, 1, -0.28).normalize(); }
+      if (P.fangs) { const zb = -2.366; p.set(0, body.top(zb, 0) + 0.0005, zb); nrm.set(0, 1, -(body.top(zb + 0.06, 0) - body.top(zb, 0)) / 0.06).normalize(); }
       const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();

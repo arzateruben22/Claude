@@ -16,8 +16,8 @@ const sweep = (k: [number, number][]) => {
 };
 
 // ---- the openings, in the front view (|x|, y, metres)
-/** the gold line's height: a V under the nose's point, its corner rounded, and out under the lamp */
-export const gold = (ax: number) => 0.277 + 0.035 * (1 - Math.exp(-Math.max(0, Math.sqrt(ax * ax + 0.0036) - 0.06) / 0.16)) + 0.034 * clamp(ax / 0.88, 0, 1) ** 1.5;
+/** the gold line's height: one calm arc under the nose's edge, lowest in the middle, and out under the lamp */
+export const gold = (ax: number) => 0.286 + 0.03 * (1 - Math.exp(-(Math.sqrt(ax * ax + 0.02) - 0.1414) / 0.16)) + 0.034 * clamp(ax / 0.88, 0, 1) ** 1.5;
 const GOLD1 = 0.885;
 // the lamp: pointed at both ends, its lower edge along the gold line, its outer end drawn up over the fender
 export const LX0 = 0.3, LX1 = 0.935;
