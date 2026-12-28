@@ -48,7 +48,7 @@ export class OnlineTransport implements ChatTransport {
 
   constructor(private url: string, private now: () => number = () => performance.now()) {
     this.url = url.replace(/\/+$/, '');
-    if (!/^https:\/\//.test(this.url) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(this.url)) this.problem = 'No room server is set for this build.';
+    if (!/^https:\/\//.test(this.url) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(this.url)) this.problem = 'Online rooms aren’t open yet.';
     else if (typeof WebSocket !== 'function') this.problem = 'This browser cannot open a live link.';
   }
 

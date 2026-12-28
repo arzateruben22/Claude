@@ -102,7 +102,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
           <button className="btn" aria-pressed={closeUp} onClick={()=>setCloseUp(v=>!v)}>{closeUp?'Full look':'Closer'}</button>
           {showSkip && <button className="btn" onClick={()=>{ stage.current?.skip(); setShowSkip(false); }}>Skip reveal</button>}
         </> : <><span>{c.age} · {c.heightCm} cm · {c.build}</span><span>{c.from}</span>
-          <button id="wardrobe-open" type="button" className="btn go-card" aria-label="Wardrobe" onClick={()=>show(saved(sel))}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9"/></svg><span>Wardrobe<small>Outfits and sets</small></span><i aria-hidden="true">›</i></button></>}{err && <span className="fine">The 3D view couldn't start here ({err}).</span>}</figcaption>
+          <button id="wardrobe-open" type="button" className="btn go-card" aria-label="Wardrobe" onClick={()=>show(saved(sel))}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9"/></svg><span>Wardrobe<small>Outfits and sets</small></span><i aria-hidden="true">›</i></button></>}{err && <span className="fine">The 3D view couldn't start on this device.</span>}</figcaption>
       </figure>
       {draft ? <Wardrobe id={sel} initial={preview} locked={locked} selection={draft} show={show} close={()=>preview?onClose():show(undefined)} /> : <>
       <div className="cast-grid" role="radiogroup" aria-label="Character">
@@ -145,7 +145,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
             </button>
           ))}
         </div>
-        <p className="fine">One more driver, planned to be sold together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the garage, locked the same way. You can look at him here. Looks only: he drives the same as everyone else.</p>
+        <p className="fine">One more driver, coming together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the Garage, locked too. You can look at him here. Looks only: he drives the same as everyone else.</p>
         {testOffered && !owned && <>
           {unlocked
             ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) })}>TEST: lock the pack again</button>
@@ -156,7 +156,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
       </>}
     </div>
     {!draft && <>
-    <p className="fine">Real-time 3D on your device: stylised, not a photograph.</p>
+    
     <div className="row">
       <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{caseLocked ? `${c.first} is locked` : locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
     </div>

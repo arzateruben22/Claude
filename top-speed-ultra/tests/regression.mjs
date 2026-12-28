@@ -9523,7 +9523,7 @@ await group('store', async (use) => {
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
     await page.waitForSelector('.store-panel');
     const serial = await page.locator('.store-locker .store-serial').innerText();
-    expect(/no number here: only the server numbers a sale/.test(serial), `serial line: ${serial}`);
+    expect(/^A test purchase gets no number, so your Founder Edition.s plaque reads TEST\.$/.test(serial.trim()), `serial line: ${serial}`);
     await page.locator('.store-account').getByRole('button', { name: 'Sign out' }).click();
     await page.waitForFunction(() => !window.__game.profile.p.vehicles.includes('oc-hyper'));
     const out = await garage();
@@ -9956,7 +9956,7 @@ await group('store-live', async () => {
       expect(r.includes('$24.99') && /test mode/i.test(r) && r.includes('OC Hypercar Founder Edition') && /Your number 042 \/ 333/i.test(r), `receipt: ${r}`);
       await page.waitForFunction(() => window.__game.profile.p.vehicles.includes('oc-hyper'), null, { timeout: 120000 });
       const own = await page.evaluate(() => { const f = window.__game.founder; return { serial: f.serial, number: f.number, plaque: f.plaque, edition: window.__game.hypercarEdition, locker: document.querySelector('.store-serial').textContent }; }), c2 = await cards();
-      expect(own.serial === 42 && own.number === '042 / 333' && own.plaque === 'FOUNDER EDITION · 042 / 333' && own.edition === 'founder' && /Founder Edition: 042 \/ 333, given by the store.s server/.test(own.locker), `the number: ${JSON.stringify(own)}`);
+      expect(own.serial === 42 && own.number === '042 / 333' && own.plaque === 'FOUNDER EDITION · 042 / 333' && own.edition === 'founder' && /^Your OC Hypercar Founder Edition: 042 \/ 333\.$/.test(own.locker.trim()), `the number: ${JSON.stringify(own)}`);
       expect(c2['hypercar-founder'].state === 'yours' && c2['hypercar-founder'].act === 'Owned · 042 / 333' && !c2['hypercar-founder'].buttons.length && !c2['hypercar-regular'], `the cards of a Founder Edition's owner: ${JSON.stringify(c2)}`);
       const url = await page.evaluate(() => location.href);
       expect(!/checkout=|session_id=/.test(url), `address not cleaned: ${url}`);
