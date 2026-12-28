@@ -2160,7 +2160,7 @@ export class Game {
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
     if (mode === 'free' && !opts.tag) this.programs.drop(); else this.programs.letGo();      // (nothing of Anaheim's is made beside a start)
-    fullModelOff(); this.underTex.clear();
+    fullModelOff(); this.underTex.clear(); this.car.cabinMirror?.forget();
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
