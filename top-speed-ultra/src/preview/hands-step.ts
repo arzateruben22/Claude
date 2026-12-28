@@ -81,13 +81,16 @@ export function stepHand(side: number, s: ArmStep, palm: [number, number], wrist
  *  height (under a palm: 66 px of an upright phone's 739, 35 of a sideways one's 393) it is let go of and not drawn, so no lone
  *  fingertip stays at the edge (seen for a frame or two on v119, just before you were out of the car) */
 export const PALM = 0.09;
-/** how high up in the picture the highest of these points is (0 its lower edge .. 1 its upper one; below 0: under it all). `at`: x, y,
- *  z of every point, `list` which of them, M from their frame into clip space */
+const BRINK = 0.94;
+/** how high up in the picture the highest of these points is, and the highest of those at its very side (0 its lower edge .. 1 its upper one; below 0: under it all). `at`: x, y,
+ *  z of every point, `list` which of them, M from their frame into clip space. A point further out than BRINK of the picture's half width counts
+ *  only when there is none further in: of a finger that just reaches in from the side nothing is seen yet */
 export function highest(at: ArrayLike<number>, list: ArrayLike<number>, M: THREE.Matrix4) {
-  const m = M.elements; let top = -1;
+  const m = M.elements; let top = -1, edge = -1;
   for (let k = 0; k < list.length; k++) {
     const i = list[k] * 3, x = at[i], y = at[i + 1], z = at[i + 2], w = m[3] * x + m[7] * y + m[11] * z + m[15];
-    if (w > 0.03 && Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) < w) top = Math.max(top, ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w + 1) / 2);
+    const off = Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) / w; if (!(w > 0.03 && off < 1)) continue;
+    const up = ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w + 1) / 2; if (off < BRINK) top = Math.max(top, up); else edge = Math.max(edge, up);
   }
-  return top;
+  return [top, edge];
 }
