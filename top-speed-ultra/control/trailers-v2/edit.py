@@ -221,6 +221,11 @@ def print_frame(source, film, i, shot, f, title=True):
         lift = {'fr-fans': .63, 'fr-snap': .23, 'fr-wing': .54,
                 'night-wings-v': .65, 'night-valet-v': .20}[shot]
         pic = pic.point([round(x+lift*x*(1-x/255)**2) for x in range(256)]*3)
+    if shot=='fr-photo':
+        # Both cars' beams lie on the near road. Hold it down so the paint and the neon carry the picture.
+        fall = Image.new('L',(1,h))
+        fall.putdata([round(255*(1-.52*min(1,max(0,(y/h-.66)/.22)))) for y in range(h)])
+        pic = ImageChops.multiply(pic,fall.resize(source.size).convert('RGB'))
     if shot=='fr-siren':
         # The bar is open: warm its windows. Nothing crosses them; the patrol car passes lower.
         glow = Image.new('L',(135,240))

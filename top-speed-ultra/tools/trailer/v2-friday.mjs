@@ -192,7 +192,7 @@ export const FRIDAY = [
       w.stand(p(-3.9,0),p(2,0));
       w.track.chad = 'me';
       const a = [p(3.0,1.62,1.22),p(-1.3,-0.30,1.38)];
-      const b = [p(2.15,1.36,1.28),p(-0.25,-0.33,1.46)];
+      const b = [p(1.95,1.30,1.26),p(-0.25,-0.30,1.34)];
       w.clear(a[0],w.me(),0.68);
       // The bar's warm light on his face and the red door: two of the venue's own lamps, copied for this shot only.
       const group = h.yourCarGroup(), scene = group.parent;
@@ -210,9 +210,13 @@ export const FRIDAY = [
       light(-2.6,1.9,2.4,'#ffb36b',14);
       w.lens(...a); w.ready(); yield { skip: 20 };
       yield { skip: 12, pace: 1.2, stick };
+      let there = false;
       for (let f=0; f<45; ++f) {
         w.push(a,b,f/44);
-        yield { stick: w.dist(w.me(),p(0,0)) > 0.55 ? stick : { x: 0, y: 0 } };
+        // At the open door he turns to the seat and steps in after it.
+        if (w.dist(w.me(),p(0,0)) < 0.55) there = true;
+        if (there) w.face([car.x,car.z]);
+        yield { stick: there ? { x: 0, y: 0.7 } : stick };
       }
       w.note('door distance '+w.dist(w.me(),p(0,0)).toFixed(2));
     } }, note: 'The door opens as he gets close.' },
