@@ -1,0 +1,11 @@
+{
+ "file": "outfits.mp4",
+ "title": "The drivers and their outfits",
+ "shows": "The Driver page: Kate, Chad and Luna one after another, each turning on the stage. Then Luna's Wardrobe with its rarity badges and three outfits tried on, rising in rarity: Nightwave (Rare), Prism Street (Epic), High Tide (Ultra).",
+ "driving": "script",
+ "setUp": "A made-up player set up by a script who owns Luna, Chad and the outfits; taps and scrolls made by a script. The sound is the game's own menu music. Chad's pack is not on sale yet.",
+ "look": "Ultra",
+ "seconds": 15,
+ "feature": "Characters, Wardrobe and rarity badges",
+ "check": "outfits.mp4: 1920x1080, 60 fps, 15.0 s, 4.5 MB, sound aac 2 ch; no black stretch; short still moments (a menu); mean_volume: -21.8 dB max_volume: -6.8 dB"
+}
