@@ -349,6 +349,22 @@ test('party guest: called home (you joined his circle), he waits beside his plac
   assert(r.p.recalls === 1 && r.p.report().log.some((l) => l.kind === 'home-wait'));
 });
 
+test('party guest: you joined his circle and stand a metre from his place: he comes all the way home, from wherever he is (2026-12-27)', () => {
+  let home = 0, far = 0;
+  for (let seed = 200; seed < 260; seed++) {
+    const r = partyRoom(seed);
+    r.tick(20 + (seed % 7) * 9);
+    if (!r.p.guest || !r.p.recall()) continue;
+    const h = r.st.recruited.home, a = seed * 2.4, d = 0.95 + (seed % 4) * 0.08;
+    r.player.x = h.x + Math.sin(a) * d; r.player.z = h.z + Math.cos(a) * d;
+    far++;
+    r.tick(45);
+    if (r.st.released) home++;
+  }
+  assert(far >= 50, `${far} called home`);
+  assert.equal(home, far, `${home} of ${far} came home`);
+});
+
 test('a long night: the cooldown and crash bookkeeping stays small (people come and go)', () => {
   const r = greetRoom(41);
   let next = 1000;

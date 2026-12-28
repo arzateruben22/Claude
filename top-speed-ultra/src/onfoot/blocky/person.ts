@@ -16,13 +16,13 @@ import { fitted } from '../../ultra/wardrobe/fit';
 import { signature } from '../../ultra/wardrobe/signature';
 import { clothClock, clothMaterial } from '../../ultra/wardrobe/cloth';
 import { capeOf } from '../../ultra/wardrobe/tide';
-import { layout, blockyRig, buildFigure, eyePoint, inSuit, HAND_GROW, Uniform } from './figure';
+import { layout, blockyRig, buildFigure, eyePoint, mouthPoint, inSuit, HAND_GROW, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
 import { sittingSkirt } from './shape';
 import { guestIdOf } from '../guests/guest';
 import { handed, handsOnThighs, HandRig } from './figure-hands';
-import { HANDS, hasRealHands, type HandsId } from './real-hands';
+import { hasRealHands } from './real-hands';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -53,11 +53,9 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   // (whoever a player can be has the sculpted hands, with bones of their own: figure-hands.ts; a member of staff or of the crowd drawn
   // from them keeps the block hands, as every guest does)
   const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt && !inSuit(L) ? HAND_GROW : 1) : null;
-  /** (a slimmer hand lies closer to the thigh under it than Chad's) */
-  const thin = sculpted && !L.sculpt ? (1.1 - HANDS[id as HandsId].shape.depth) * 0.043 : 0;
   if (hands) sk.skeleton = new THREE.Skeleton([...sk.bones, ...hands.bones]);
-  // (seated: what his trousers carry on the thigh, that his hands lie on: pads, pouches)
-  const lap = Object.values(L.pieces ?? {}).join();
+  // (seated: whose hands lie on the thighs, and how free each is to)
+  const resting = inSuit(L) && !uni, free = [1, 1];
   const group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`;
   group.add(sk.root);
@@ -68,6 +66,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[] } | null)[] = [null, null, null];
   const mats: THREE.Material[] = [], skirts: (((sat: number) => void) | undefined)[] = [];
   let lod = -1, row = 0;
+  let lipsOf: [number, number, number] | null = null;   // (measured when first asked: a sculpted face is there once it has been built)
   const eye = eyePoint(L, y), headJ = rig.joints[B.head];
 
   const buildLod = (n: 0 | 1 | 2) => {
@@ -144,8 +143,15 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     update(dt) {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
-      if (hands && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + (/santa/.test(lap) ? 0.15 : 0.055) - thin, out: 0.045, dip: inSuit(L) ? 0.64 : /santa/.test(lap) ? 0.05 : /graphite/.test(lap) ? 0.06 : /prism/.test(lap) ? 0.04 : 0.2 });
-      hands?.pose('L', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.pose('R', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.update(dt);
+      // (2026-12-27) a hand with a glass or a basket in it stays up with it; a hand set down again goes back to the thigh, about 0.3 s
+      if (hands) for (let i = 0; i < 2; i++) {
+        const h = sk.bones[i ? B.handR : B.handL].userData.holds as { as: string; left: number } | undefined, to = h && h.left > 0 && (h.as === 'cup' || h.as === 'bowl') ? 0 : 1;
+        free[i] = dt > 0 ? free[i] + Math.max(-dt / 0.3, Math.min(dt / 0.3, to - free[i])) : free[i];
+      }
+      // (2026-12-27: only him in his own suit, cut for it. On every other body, and on him in an outfit, the hips are as wide as the
+      // elbows: the forearms went through them and the hands looked cut off. They keep the seated arms everyone has)
+      if (hands && resting && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + 0.055, out: 0.045, dip: 0.64 }, free);
+      const lies = resting && anim.seated > 0.6 ? 'lap' : 'rest'; hands?.pose('L', lies); hands?.pose('R', lies); hands?.update(dt);
       skirts[lod]?.(anim.seated);
       face(dt);
       cloth?.tick(dt, group.position, anim.transit ? 1 : anim.seated, anim.seated);
@@ -169,6 +175,12 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       const hb = sk.bones[B.head];
       hb.updateWorldMatrix(true, false);
       return out.set(eye[0] - headJ[0], eye[1] - headJ[1], eye[2] - headJ[2]).applyMatrix4(hb.matrixWorld);
+    },
+    mouth(out = new THREE.Vector3()) {
+      const hb = sk.bones[B.head];
+      hb.updateWorldMatrix(true, false);
+      const lips = lipsOf ??= mouthPoint(L, y);
+      return out.set(lips[0] - headJ[0], lips[1] - headJ[1], lips[2] - headJ[2]).applyMatrix4(hb.matrixWorld);
     },
     stats() {
       const f = faces[lod], g = f?.mesh.geometry;

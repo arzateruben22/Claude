@@ -24,7 +24,8 @@ const only = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '')
 // (to 0.55 of the live car's on a 393-point phone, 2026-12-22), so the picture is made that much crisper first: AMOUNT of
 // what a blur of SIGMA pixels takes from its brightness is added back. The OC Vespera's turbine wheels are the finest detail of
 // any car and lose the most (0.84 of the live car's in the garage's swipe, 2026-12-27): it gets more.
-const QUALITY = 0.87, AMOUNT = (id) => (id === 'oc_vespera' ? 2.1 : 1.65), SIGMA = 0.6, SAME = 0.00005;
+// So does the OC Halo: the first strip of its card read 0.87 there as it came in, and it is the softest picture made at 1.65 (2026-12-28).
+const QUALITY = 0.87, AMOUNT = (id) => (id === 'oc_vespera' || id === 'oc_halo' ? 2.1 : 1.65), SIGMA = 0.6, SAME = 0.00005;
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run \`npm run build\` first.`); process.exit(2); }
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];

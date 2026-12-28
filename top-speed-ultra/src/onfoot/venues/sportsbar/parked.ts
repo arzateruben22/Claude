@@ -97,7 +97,7 @@ export function lightParkedPlayer(car: THREE.Group) {
          source.name !== 'aurora_wrap' && mesh.name !== 'cherry' && mesh.name !== 'glass')) return;
     let local = copies.get(source);
     if (!local) {
-      local = source.clone();
+      local = source.clone(); (local as THREE.MeshStandardMaterial).envMap = null;   // (not the drive's own reflection map: lot57/lot.ts yourCar)
       const step = car.userData.stepPaints as THREE.Material[] | undefined;
       if (step?.includes(source)) step.push(local);
       const key = source.customProgramCacheKey();
@@ -228,10 +228,12 @@ const COAT_FRAG = /* glsl */ `
   {
     vec3 cL = directionalLights[ 0 ].direction;
     float cNH = max( dot( cN, normalize( cL + cV ) ), 0.0 );
+    // (2026-12-28: the broad glint goes with a sun near the horizon: level with a flat tail or side it filled the whole panel, white)
+    float cHigh = smoothstep( 0.1, 0.3, cL.y );
     #ifdef TOON
-      float cS = step( 0.975, cNH ) + 0.35 * step( 0.93, cNH );
+      float cS = ( step( 0.975, cNH ) + 0.35 * step( 0.93, cNH ) ) * cHigh;
     #else
-      float cS = 3.0 * pow( cNH, 600.0 ) + 0.5 * pow( cNH, 60.0 );
+      float cS = 3.0 * pow( cNH, 600.0 ) + 0.5 * pow( cNH, 60.0 ) * cHigh;
     #endif
     totalEmissiveRadiance += directionalLights[ 0 ].color * ( cS * uCoat.z * cG * step( 0.0, dot( cN, cL ) ) );
   }

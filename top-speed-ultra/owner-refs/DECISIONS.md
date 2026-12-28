@@ -2540,6 +2540,50 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-27, 10:16 PM PT, ChatGPT:** "Give me the ChatGPT prompt": the Cops & Robbers prompt given again in full in the chat (`briefs/chatgpt-cops-robbers-2026-12-27.md`; new in it: ChatGPT also leaves `src/ultra/` and `src/onfoot/blocky/` alone, because the hands, the Halo and the Monarch are in work again).
 
+### 2026-12-27, about 10:30 PM PT: the Rovente's front, new direction (typed in the main chat, with a picture)
+- The owner, over their own edit of our six test views: "go off something more like this. but keep the agressive front hood we have".
+- Picture: `images/rovente-front-smooth-2026-12-27/owner-target-smooth-front.webp`. Smooth full fenders, slim black lamps with the three arrows, one gold line, a wide honeycomb mouth, a corner intake each side with a painted strut between, a thin carbon lip.
+- Kept from ours: the pointed hood with its creases and ducts. The fangs, claws and slashes go. This replaces "structured not curved" (9:54 PM PT) for everything but the hood.
+- Plan and sizes: `briefs/rovente-front-smooth-2026-12-27.md`.
+
+- **Thumbs and Luna's rings** (owner, 2026-12-27, 11:06 PM PT, with a screenshot of the night sheet of all eight characters'
+  hands, `owner-refs/images/hands-thumbs-rings-2026-12-27/owner-marked-sheet.jpg`): "Thumbs still need fixing on everyone's
+  hands and make Luna have more rings across her fingers like gold, diamond, etc." So: the thumb of every character is
+  rebuilt (not only Chad's and Luna's), and Luna wears several gold and diamond rings across her fingers, on both hands,
+  big enough to see from the driver's seat.
+- **"ETA ?"** (owner, 2026-12-27, ~11:04 PM PT): answered with the hands and the small repairs about midnight, the Rovente's
+  new front about 12:15 AM, the OC Halo about 2:30 AM, the OC Monarch about 8 AM (all PT).
+
+- **"ETA ?"** (owner, 2026-12-27, ~11:24 PM PT): answered with the new hands and about 30 small repairs about 12:15 AM, the
+  Rovente's new front about 12:45 AM, the new thumbs and Luna's rings about 1:15 AM, the OC Halo about 2:30 AM, the OC
+  Monarch about 8 AM (all PT). **"Give me the latest link"** (~11:26 PM PT): both links given, on v119.
+- **Messages off the road** (owner, 2026-12-27, ~11:29 PM PT, with an iPhone picture of Pursuit at Heat 5,
+  `owner-refs/images/messages-off-the-road-2026-12-27/owner-pursuit-heat-5.jpg`): "The message pops up are a little
+  distracting when playing, put those elsewhere like that seat message etc" ("seat" read as SWAT: the picture shows
+  "SWAT One: SWAT wall, far left." under the mirror and the "SWAT 4 s" tab on the left edge). So: while you drive, no
+  message box opens over the road, the windscreen or the edge of the view. What must be said is said inside the cards that
+  are already at the top (the score card and the Heat card), without a box that pops in.
+
+- **"Eta ?"** (owner, 2026-12-28, ~3:46 AM PT), then Stop, then **"Pause on any trailer work, why are there still builders ?"**
+  (~3:48 AM PT) and "Hello ?????" (~3:49 AM PT). So: trailers and films stay paused, as since the halt of 2026-12-27, ~10:13 PM PT.
+  Checked at 3:49 AM PT: the last film commit is from 8:55 PM PT, before that halt; the chats named "trailers v3" and "video clips"
+  were reused for game tests and repairs and never renamed. Answered with that and about 8 AM PT for the next update. The owner's
+  Stop holds for the main chat's part of the update; asked whether to carry on or to pause the helper chats too.
+
+- **2026-12-28, ~3:51 AM PT**, on the repairs and tests still running: "Just carry on, and finish already". So v124 is frozen: only tests, and one repair joined later because it was serious (a black flash over half the picture when getting out on Ultra). Everything else goes into the update after it.
+
+- **2026-12-28, ~8:06 AM PT**: "Can we move this conversation to a new one now ?" Yes: the handoff is the top of `PROJECT_OC_HANDOFF.md`.
+
+- **2026-12-28, ~8:09 AM PT**, first message in the new main chat: "You are now the only chat that merges and updates both live links. Read the latest results from the helper chats listed in the handoff, tell them you are the main chat now, and carry on in the handoff's order: the Ultra graphics upgrade first, then the next small update. Films and trailers stay paused. Start by telling me in a few plain lines what's live, what's next and the ETA in Pacific time." All work lands on `claude/pursuit-one`.
+
+- **2026-12-28, ~8:20 AM PT**: "Bro Jesus how much longer for everything?" Answered with estimates: the Ultra graphics upgrade about 11 AM PT, the small update after it about 1:30 PM PT, if the tests find no real fault.
+
+- **2026-12-28, ~8:25 AM PT**, to "Can I raise that one test limit from 30% to 36%?" (the share of the main view's draw calls one face of the car's reflections may take; `tests/regression.mjs`, the sky probe): "yes raise it to 36%". That one limit only.
+
+- **2026-12-28, ~8:27 AM PT**: "And give me a before and after of several pictures to compare and confirm ultra is looking better and we're not just wasting usage". So: live v125 beside the new Ultra, same spots, with an honest verdict, before it goes live.
+
+- **2026-12-28, ~8:36 AM PT**, after the before and after pictures and the question whether to fix four things in Ultra first and send the small update out ahead: "Just pause on ultra graphics and finish up any tasks". So: the Ultra graphics upgrade is paused as it is, nothing thrown away; the small update (v126) is finished without it, and the loose ends the helpers have ready go in.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
@@ -2553,3 +2597,13 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 ## Pursuit on Ultra, the look (2026-12-23, about 9:10 PM PT)
 - On the rain at night clip (`control/gfx/pursuit-ultra-hd-2026-12-23/pursuit-rain-night.mp4`): "Bro the video looks fucken goated!!" The look is right: keep it as it is.
+
+## Ultra graphics, the second leap (2026-12-27, Pacific)
+- ~2:25 PM, in the Ultra graphics chat (`briefs/ultra-graphics-fable-2026-12-27.md`): "The game should look as realistic as it
+  possibly can with no shortcuts of the objective or lower quality than what maximum graphics can offer - separately also make
+  sure the game doesn't lag when using ultra graphics". Read in session as two standing rules for Ultra: (1) the target is
+  the most realistic picture the phone can draw, never a cheaper stand-in for a step's goal; (2) Ultra must not lag: every
+  step is also judged on its cost, and a real iPhone is the only judge of speed.
+- ~3:20 PM, the same chat: "Even the outskirts houses need real life improvements impersonating realistic houses". Read in
+  session as: the houses and buildings beside the freeway (`world/Terrain.ts` `house()`, `road/props.ts`) are part of this job;
+  queued in the plan as its own step (form, windows with depth, roofs, yards, light), after the step in flight.

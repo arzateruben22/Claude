@@ -44,7 +44,7 @@ await check('it cools and comes back: shouted again, but not twice inside half a
   expect(got.map((x) => +x[1]).join('') === '1010', JSON.stringify(got)); return 'at 0, 31 s: shouted; at 22, 61 (30 after the last): said';
 });
 await check('a pause in the middle of it (a call, the lock screen, the button): shouted again from the start, its words up as long; once its words are out, or for any other line, nothing is said again', () => {
-  g.ears ??= {}; const audio = g.audio, said = [], X = g.chase, R = X.radio, got = []; const mine = { radioSay: (id, f, t, s, shout) => { said.push([id, !!shout]); return 0; }, beginPursuit() {}, suspend() {}, resume() {} }; g.audio = new Proxy(audio, { get: (o, k) => mine[k] ?? o[k] });
+  g.ears ??= {}; const audio = g.audio, said = [], X = g.chase, R = X.radio, got = []; const mine = { radioSay: (id, f, t, s, shout) => { said.push([id, !!shout]); return 0; }, beginPursuit() {}, suspend() {}, resume() {}, rise: 0 }; g.audio = new Proxy(audio, { get: (o, k) => mine[k] ?? o[k] });
   const ear = (secs) => { for (let i = 0; i < Math.max(1, Math.round(secs / DT)); i++) { g.listen(); if (i || secs) R.tick(DT); } }, pause = () => { g.setPaused(true); g.setPaused(false); g.listen(); };
   try {
     for (const [id, at] of [['heat5', 0], ['heat5', 0.1], ['heat5', 0.6], ['heat5', 2.1], ['heat5', 2.45], ['heat5', 3], ['heat4', 0.6]]) {

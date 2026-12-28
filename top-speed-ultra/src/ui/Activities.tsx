@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import type { Game } from '../game/Game';
 import { ACTIVITY_ROUTES, type ActivityRoute } from '../game/anaheim/ActivityRoutes';
 import { activityReward, type ActivityView } from '../game/anaheim/Activities';
@@ -54,23 +54,18 @@ export function ActivityChooser({ game, onStart, onTag, onBack }: {
   </>;
 }
 
-function Result({ view, retry, exit }: { view: ActivityView; retry: () => void; exit: () => void }) {
+/** an outing's result in words, for the message line of the drive (App.tsx): it was a card over the road until 2026-12-27 */
+export function resultLine(view: ActivityView) {
   const sprint = view.route.kind === 'sprint';
-  const result = sprint ? 'Sprint finished' : view.route.kind === 'photo' ? 'Photo taken' : 'Car delivered';
-  return <section className="activity-result" aria-labelledby="activity-name">
-    <div className="activity-recap" role="status">
-      <div className="activity-outcome">
-        <span>{result}</span>
-        <b>{view.reward ? '+' + view.reward : '0'} credits</b>
-      </div>
-      <h2 id="activity-name">{view.route.name} <small>· {distance(view.route.metres)}</small></h2>
-      {sprint && <div className="activity-time">
-        <strong>{clock(view.elapsed)}</strong>
-        <span>{view.board === 'Unranked' ? 'Unranked run' :
-          view.board + ' · ' + (view.record ? 'New local best' : view.best ? 'Local best ' + clock(view.best) : 'Time not saved')}</span>
-        {view.waited > 0 && <small>Red lights · {view.waited < .1 ? '<0.1' : view.waited.toFixed(1)} s excluded</small>}
-      </div>}
-    </div>
+  return [sprint ? 'Sprint finished' : view.route.kind === 'photo' ? 'Photo taken' : 'Car delivered',
+    ...(sprint ? [clock(view.elapsed), view.board === 'Unranked' ? 'Unranked run' : view.record ? 'New local best' : view.best ? 'Local best ' + clock(view.best) : 'Time not saved'] : []),
+    '+' + (view.reward || 0) + ' credits',
+    ...(sprint && view.waited > 0 ? ['Red lights ' + (view.waited < .1 ? '<0.1' : view.waited.toFixed(1)) + ' s excluded'] : [])].join(' · ');
+}
+// what is left on screen: its two keys, where the guide was
+function Result({ view, retry, exit, say }: { view: ActivityView; retry: () => void; exit: () => void; say?: (text: string) => void }) {
+  useEffect(() => { say?.(resultLine(view)); }, []);
+  return <section className="activity-result" aria-label={view.route.name}>
     <div className="activity-actions">
       <button type="button" onClick={retry}>Try again</button>
       <button type="button" onClick={exit}>Keep driving</button>
@@ -81,8 +76,8 @@ function Result({ view, retry, exit }: { view: ActivityView; retry: () => void; 
 // Use the existing HUD's ten updates per second. Timing and guide changes
 // update this small component alone, leaving the menu and pedals untouched.
 export type ActivityHandle = { update: (v: ActivityView | ActivityRoute | null) => void };
-export const ActivityHUD = forwardRef<ActivityHandle, { game: Game }>(
-  function ActivityHUD({ game }, ref) {
+export const ActivityHUD = forwardRef<ActivityHandle, { game: Game; say?: (text: string) => void }>(
+  function ActivityHUD({ game, say }, ref) {
     const [v, set] = useState(() => game.activity ?? game.nearbyActivity);
     const [saving, setSaving] = useState(false);
     useImperativeHandle(ref, () => ({ update: set }), []);
@@ -94,7 +89,7 @@ export const ActivityHUD = forwardRef<ActivityHandle, { game: Game }>(
       </button>
     </div>;
     const exit = () => { game.exitActivity(); set(null); };
-    if (v.phase === 'complete') return <Result view={v} retry={() => { game.retryActivity(); set(game.activity); }} exit={exit} />;
+    if (v.phase === 'complete') return <Result view={v} say={say} retry={() => { game.retryActivity(); set(game.activity); }} exit={exit} />;
     const ready = v.phase === 'ready', final = v.index === v.route.points.length - 1;
     const sprint = v.route.kind === 'sprint';
     const action = v.phase === 'return' ? (v.metres < 14 ? 'Stop facing the start' : 'Back to start')

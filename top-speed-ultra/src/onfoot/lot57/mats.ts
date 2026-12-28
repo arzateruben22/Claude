@@ -64,6 +64,13 @@ export function glowify<M extends THREE.Material>(m: M): M {
 
 /** the asphalt, one plain tone at the step out of the car (the drive's own), its grain easing in as you walk off
  *  (game/CabinStep.ts STEP_GROUND; drawn by lot57/retro.ts Toon) */
+// (2026-12-28: HD and Ultra keep the asphalt's own light and dark in that tone, two fifths of each point's difference from the picture's mean, its last mip:
+// one flat colour under the whole view read as a grey sheet for a third of a second. The drive's own asphalt has its grain there)
+const STEP_GRAIN = `float stepGrain = 1.0;
+#ifdef USE_MAP
+if ( uStepK > 0.0 ) stepGrain = mix( 1.0, clamp( dot( texture2D( map, vMapUv ).rgb, vec3( 0.3333 ) ) / max( dot( texture2D( map, vMapUv, 16.0 ).rgb, vec3( 0.3333 ) ), 0.01 ), 0.35, 1.9 ), 0.4 );
+#endif
+`;
 export interface StepTone { paint: boolean; low: THREE.Color; high: THREE.Color }
 function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
   const own = m.onBeforeCompile.bind(m), key = m.customProgramCacheKey();
@@ -74,7 +81,7 @@ function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
     sh.uniforms.uStepK = STEP_U.walk; sh.uniforms.uStepTone = { value: step.high };
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n#ifndef RETRO_STEP\nuniform float uStepK;\nuniform vec3 uStepTone;\n#endif')
-      .replace('#include <alphamap_fragment>', `#ifndef RETRO_STEP\ndiffuseColor.rgb = mix( diffuseColor.rgb, ${step.paint ? 'diffuseColor.rgb * uStepTone' : 'uStepTone'}, uStepK );\n#endif\n#include <alphamap_fragment>`)
+      .replace('#include <alphamap_fragment>', `#ifndef RETRO_STEP\n${step.paint ? '' : STEP_GRAIN}diffuseColor.rgb = mix( diffuseColor.rgb, ${step.paint ? 'diffuseColor.rgb * uStepTone' : 'uStepTone * stepGrain'}, uStepK );\n#endif\n#include <alphamap_fragment>`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef RETRO_STEP\nnormal = normalize( mix( normal, nonPerturbedNormal, uStepK ) );\n#endif')
       // (nor any sheen: the page's asphalt paled toward the horizon at this low look, the drive's is one flat tone)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifndef RETRO_STEP\nmaterial.specularColor *= 1.0 - uStepK; material.specularF90 *= 1.0 - uStepK;\n#endif')
@@ -84,7 +91,10 @@ function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
   m.customProgramCacheKey = () => key + (step.paint ? '|step-paint' : '|step');
   return m;
 }
-export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(Object.assign(m, { userData: { ...m.userData, calm: 0.4 } }), { paint: false, low: new THREE.Color(STEP_GROUND.low), high: new THREE.Color(STEP_GROUND[at]) });
+export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(Object.assign(m, { userData: { ...m.userData, calm: 0.4 } }), { paint: false, low: new THREE.Color(STEP_GROUND.low), high: STEP_HIGH[at] });
+const STEP_HIGH = { lot: new THREE.Color(STEP_GROUND.lot), bar: new THREE.Color(STEP_GROUND.bar) };
+/** which light that realistic tone answers to: the page's own, or the drive's film sky (Environment.setFilm) */
+export const stepLight = (at: 'lot' | 'bar', film: boolean) => { STEP_HIGH[at].set(STEP_GROUND[film ? 'film' : at]); };
 /** and the road's paint, the drive's own shade of it at the step */
 export const stepPaint = <M extends THREE.Material>(m: M): M => stepWear(m, { paint: true, low: new THREE.Color(...STEP_PAINT.low), high: new THREE.Color(...STEP_PAINT.high) });
 

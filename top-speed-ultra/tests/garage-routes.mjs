@@ -6,6 +6,8 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { HALO_FLAG } from './each-epic.mjs';
+const HALO = HALO_FLAG.__HALO__ === 'true';   // (its card stands beside the car it drives as: the Rossini GT, for this player)
 
 const asked = process.argv[2] ?? process.env.GAME_HTML ?? 'dist/top-speed-ultra.html', game = /^https?:/.test(asked) ? asked : pathToFileURL(path.resolve(asked)).href, out = path.resolve(process.argv[3] ?? 'tests/out/garage-routes');
 mkdirSync(out, { recursive: true });
@@ -54,6 +56,8 @@ const live = (p) => p.waitForFunction(() => { const r = window.__game.rv; return
 // Paint & Wheels for the car you drive, from wherever the check before left the page
 const paintPage = async (p) => { await tab(p, 'race'); await tab(p, 'garage'); await press(p, 'Paint & Wheels'); await p.waitForSelector('.style-stage'); };
 const words = (p, sel) => p.evaluate((s) => document.querySelector(s)?.textContent ?? '', sel);
+// what a tap leads to, once the page has got there: a busy machine takes longer than half a second to draw it (10 s at most, then it is wrong)
+const soon = async (read, want, what) => { const t = Date.now(); let v = await read(); while (JSON.stringify(v) !== JSON.stringify(want) && Date.now() - t < 10000) { await new Promise((r) => setTimeout(r, 200)); v = await read(); } is(v, want, what); };
 // Aurora on, then another colour, then Aurora again: the car on the stage wears the one picked
 const auroraOffAgain = async (p, other, pic) => {
   const chip = (id) => p.locator(`.gx-tray [data-colour="${id}"]`).evaluate((b) => b.click());
@@ -62,7 +66,7 @@ const auroraOffAgain = async (p, other, pic) => {
   await chip('aurora_wrap'); await p.waitForTimeout(400); await live(p); is(await panels(p), 'aurora', 'Aurora');
   await chip(other); await p.waitForTimeout(400); await live(p); await p.waitForTimeout(900); await p.screenshot({ path: path.join(out, pic), type: 'jpeg', quality: 80 }); is(await panels(p), 'paint', `${other} after Aurora`);
   await chip('aurora_wrap'); await p.waitForTimeout(400); await live(p); is(await panels(p), 'aurora', 'Aurora again');
-  await chip(other); await p.waitForTimeout(400); is(await panels(p), 'paint', `${other} after that`);
+  await chip(other); await p.waitForTimeout(400); await live(p); is(await panels(p), 'paint', `${other} after that`);   // (as after every other tap: the live car wears it from its next frame on, later than 0.4 s on a busy machine)
 };
 
 try {
@@ -74,7 +78,7 @@ try {
   });
   await check('the OC Vespera is a car in the rotation, beside the Tempesta, and no Ultra collection button or page is left', async () => {
     const r = await p.evaluate(() => ({ ids: [...document.querySelectorAll('.car-track > .gcell.car')].map((c) => c.dataset.car), rail: [...document.querySelectorAll('.car-rail [role="tab"]')].map((c) => c.dataset.tabCar), studio: !!document.querySelector('.oc-studio-go, .oc-studio'), words: /Ultra collection/i.test(document.querySelector('.panel.garage').textContent) }));
-    is(r.ids, ['rossini-brio', 'rossini-gt', 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper'], 'the cards'); is(r.rail, r.ids, 'the rail');
+    is(r.ids, ['rossini-brio', 'rossini-gt', ...(HALO ? ['oc_halo'] : []), 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper'], 'the cards'); is(r.rail, r.ids, 'the rail');
     expect(!r.studio && !r.words, 'the Ultra collection is still there');
     await press(p, 'Paint & Wheels'); await p.waitForTimeout(300); expect(!(await p.evaluate(() => /Ultra collection/i.test(document.querySelector('.panel.garage').textContent))), 'the Ultra collection is on Paint & Wheels');
     await press(p, 'Cars');
@@ -84,7 +88,7 @@ try {
     await p.locator('[data-tab-car="oc_vespera"]').click(); await garage(p, { card: 'oc_vespera' }, 'a tap on the rail');
     await p.keyboard.press('ArrowRight'); await garage(p, { card: 'rossini-scarlatta' }, 'the right arrow'); await p.keyboard.press('Home'); await garage(p, { card: 'rossini-brio' }, 'Home');
     await p.evaluate(() => { const t = document.querySelector('.car-track'); t.scrollBy({ left: 260, behavior: 'instant' }); }); await p.waitForTimeout(900); await garage(p, { card: 'rossini-gt' }, 'a swipe');
-    await p.touchscreen.tap(389, 330); await garage(p, { card: 'vela-e' }, 'a tap on the neighbour\'s edge');
+    await p.touchscreen.tap(389, 330); await garage(p, { card: HALO ? 'oc_halo' : 'vela-e' }, 'a tap on the neighbour\'s edge');
     const scroll = (y) => p.evaluate((y) => document.querySelector('.sheet-scroll').scrollTo({ top: y, behavior: 'instant' }), y);
     await p.locator('[data-tab-car="oc_vespera"]').click(); await p.waitForTimeout(900);
     const head = () => p.evaluate(() => [document.querySelector('#gx-head').dataset.passed, document.querySelector('.gx-mini-head b').textContent, document.querySelector('.gx-mini-head span').textContent]);
@@ -159,7 +163,7 @@ try {
     const chips = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.gx-tray [role="radio"]')].map((b) => [b.dataset.colour.replace(/^paint-\d+$/, b.querySelector('b').innerText.replace(/\s+/g, ' ')), b.getAttribute('aria-label').split(', ')[1]])));
     await press(p, 'Cars'); await p.waitForTimeout(300);
     const cars = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.car-track > .gcell.car')].map((c) => [c.dataset.car, [c.querySelector('.gx-tab b').textContent, [...c.classList].find((x) => /^r-/.test(x)).slice(2), !!c.querySelector('.gx-tab img').naturalWidth].join()])));
-    is(cars, { 'rossini-brio': 'Common,common,true', 'rossini-gt': 'Common,common,true', 'vela-e': 'Rare,rare,true', 'rossini-corsa': 'Epic,epic,true', oc_vespera: 'Ultra,ultra,true', 'rossini-scarlatta': 'Epic,epic,true', 'oc-hyper': 'Epic,epic,true' }, 'the cars');
+    is(cars, { 'rossini-brio': 'Common,common,true', 'rossini-gt': 'Common,common,true', ...(HALO ? { oc_halo: 'Epic,epic,true' } : {}), 'vela-e': 'Rare,rare,true', 'rossini-corsa': 'Epic,epic,true', oc_vespera: 'Ultra,ultra,true', 'rossini-scarlatta': 'Epic,epic,true', 'oc-hyper': 'Epic,epic,true' }, 'the cars');
     is([chips['Rossini Red'], chips['Marina Teal'], chips['paint-founders-solar-flare'], chips.aurora_wrap], ['Common', 'Rare', 'Epic', 'Ultra'], 'the colours');
     await p.locator('.centred .gx-tab').evaluate((b) => b.click()); const g = await p.evaluate(() => document.querySelector('#gx-guide').textContent); expect(['Common', 'Rare', 'Epic', 'Ultra'].every((x) => g.includes(x)) && !/odds|chance|%|guarantee/i.test(g), g);
     await p.screenshot({ path: path.join(out, 'badges.jpg'), type: 'jpeg', quality: 80 }); await press(p, 'Done'); expect(!(await p.locator('#gx-guide').count()), 'the guide stayed');
@@ -190,16 +194,16 @@ try {
     await tab(o, 'race'); await tab(o, 'garage'); await o.locator('[data-tab-car="oc_vespera"]').click(); await o.waitForTimeout(700);
     const st = () => o.evaluate(() => { const c = document.querySelector('.gcell[data-car="oc_vespera"]'); return { worn: [...c.querySelectorAll('[data-wear]')].map((b) => b.getAttribute('aria-checked') ?? b.getAttribute('aria-pressed')), body: JSON.parse(localStorage.getItem('oc.ultra.sandbox.v1')).equipped.body ?? '', car: window.__game.carId, on: window.__game.bodyOn('rossini-corsa'), tick: document.querySelector('.gx-tick')?.closest('[data-tab-car]').dataset.tabCar ?? '', sheen: [...c.querySelectorAll('.gx-sheen')].filter((s) => getComputedStyle(s).display !== 'none' && s.style.transform).length }; });
     const a = await st(); is([a.worn, a.body, a.car], [['true', 'false'], '', 'rossini-gt'], 'before');
-    await o.locator('[data-wear]').nth(1).evaluate((b) => b.click()); await o.waitForTimeout(500); const b = await st(); is([b.worn, b.body, b.car, b.on, b.sheen], [['false', 'true'], 'oc_vespera', 'rossini-gt', 'oc_vespera', 0], 'put on');
-    await o.locator('.gcell[data-car="oc_vespera"] .drive-car').evaluate((b) => b.click()); await o.waitForTimeout(600); const c = await st(); is([c.car, c.on, c.tick], ['rossini-corsa', 'oc_vespera', 'oc_vespera'], 'Drive');
+    await o.locator('[data-wear]').nth(1).evaluate((b) => b.click()); await o.waitForTimeout(500); await soon(async () => { const b = await st(); return [b.worn, b.body, b.car, b.on, b.sheen]; }, [['false', 'true'], 'oc_vespera', 'rossini-gt', 'oc_vespera', 0], 'put on');
+    await o.locator('.gcell[data-car="oc_vespera"] .drive-car').evaluate((b) => b.click()); await o.waitForTimeout(600); await soon(async () => { const c = await st(); return [c.car, c.on, c.tick]; }, ['rossini-corsa', 'oc_vespera', 'oc_vespera'], 'Drive');
     await o.screenshot({ path: path.join(out, 'vespera-worn.jpg'), type: 'jpeg', quality: 80 });
     expect(/In Free Drive your Tempesta wears.*In Pursuit the Tempesta drives in its own body/s.test((await words(o, '.gcell[data-car="oc_vespera"]')).replace(/Rossini /g, '')), 'the card doesn\'t say that Pursuit drives the plain Tempesta');
-    await o.locator('[data-wear]').nth(0).evaluate((b) => b.click()); await o.waitForTimeout(500); const d = await st(); is([d.worn, d.body, d.car, d.tick], [['true', 'false'], '', 'rossini-corsa', 'rossini-corsa'], 'taken off');
+    await o.locator('[data-wear]').nth(0).evaluate((b) => b.click()); await o.waitForTimeout(500); await soon(async () => { const d = await st(); return [d.worn, d.body, d.car, d.tick]; }, [['true', 'false'], '', 'rossini-corsa', 'rossini-corsa'], 'taken off');
   });
   await check('yours: Aurora from Rewards is worn at a tap, and another paint takes it off again', async () => {
     await paintPage(o); const eq = () => o.evaluate(() => [document.querySelector('.style-stage').dataset.colour, document.querySelector('.style-stage').dataset.worn, JSON.parse(localStorage.getItem('oc.ultra.sandbox.v1')).equipped.paint ?? '']);
-    await o.locator('.gx-tray [data-colour="aurora_wrap"]').evaluate((b) => b.click()); await o.waitForTimeout(500); is(await eq(), ['aurora_wrap', '1', 'aurora_wrap'], 'on');
-    const other = o.locator('.gx-tray .paint-chip:not(.locked):not(.on)').first(), id = await other.getAttribute('data-colour'); await other.evaluate((b) => b.click()); await o.waitForTimeout(500); is(await eq(), [id, '1', ''], 'off');
+    await o.locator('.gx-tray [data-colour="aurora_wrap"]').evaluate((b) => b.click()); await o.waitForTimeout(500); await soon(eq, ['aurora_wrap', '1', 'aurora_wrap'], 'on');
+    const other = o.locator('.gx-tray .paint-chip:not(.locked):not(.on)').first(), id = await other.getAttribute('data-colour'); await other.evaluate((b) => b.click()); await o.waitForTimeout(500); await soon(eq, [id, '1', ''], 'off');
     await auroraOffAgain(o, id, 'after-aurora-worn.jpg');
   });
   await check('Race shows the car you drive in the Aurora it wears: the street, its card\'s dot and its picture; the other cars keep their paint', async () => {

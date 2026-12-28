@@ -9,6 +9,8 @@ import { clamp, lerp, smoothstep } from '../util';
 
 // the panorama: azimuth across, altitude up (more of it low down, where the cameras look), to EL_MAX
 const PANO = { w: 4096, h: 768, slices: 64 };
+// (on foot the drive keeps its own beside it, in another context, which cannot lend a texture: a quarter of the size there, 1.5 MB)
+const PANO_WALK = { w: 2048, h: 384, slices: 64 };
 const EL_MAX = 1.2, EL_POW = 0.7;
 const NOISE = 64;
 
@@ -201,9 +203,16 @@ export class FilmSky {
   private sunDir = new THREE.Vector3(0, 1, 0);
   private shown = 0;                       // the clouds fade while another weather's are drawn
   private spin = 0;
+  /** (a walk you stepped into before its clouds were made) they are made unseen and fade in whole: drawn as they came, they were wiped
+   *  over the empty sky in upright strips with a hard edge (2026-12-28) */
+  late = false;
+  /** the clouds' share for a draw of its own (the reflection); returns the one it had */
+  cloudsAt(k: number) { const was = this.u.uClouds.value as number; this.u.uClouds.value = k; return was; }
   private a = new THREE.Color(); private v = new THREE.Vector3();
 
-  constructor(private renderer: THREE.WebGLRenderer) {
+  private pano = PANO;
+  constructor(private renderer: THREE.WebGLRenderer, walk = false) {
+    if (walk) this.pano = PANO_WALK;
     const c = () => ({ value: new THREE.Color() }), f = (v: number) => ({ value: v });
     this.u = { uCloud: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uZenith: c(), uMid: c(), uHaze: c(), uSunTint: c(), uGlow: c(), uLit: c(), uShade: c(), uBaseCol: c(), uCity: c(),
       uDisc: f(26), uK: f(1), uClouds: f(0), uSpin: f(0), uHaze0: f(11), uGain: f(1), uTintK: f(0) };
@@ -267,7 +276,7 @@ export class FilmSky {
     if (this.k <= 0.002) return false;
     this.shown = 1; let made = false;
     // (at most one whole panorama and the start of the next: the frames in between may draw slices of their own)
-    for (let i = 0; i < PANO.slices && (this.next >= 0 || this.due); i++) { if (this.tick(0, 4)) made = true; await breathe(); if (stop()) break; }
+    for (let i = 0; i < this.pano.slices && (this.next >= 0 || this.due); i++) { if (this.tick(0, 4)) made = true; await breathe(); if (stop()) break; }
     return made;
   }
   private probe: THREE.WebGLRenderTarget | null = null;
@@ -284,7 +293,7 @@ export class FilmSky {
   tick(dt: number, slices = 1): boolean {
     const all = slices > 1;
     if (this.k <= 0.002) return false;
-    if (all) this.shown = 1;
+    if (all) this.shown = this.late ? 0 : 1;
     if (this.next < 0) {
       const weather = Math.abs(this.cover - this.bakedCover) > 0.012;
       if (!weather && this.bakedSun.angleTo(this.sunDir) < 0.035 && this.target) { this.shown = Math.min(1, this.shown + dt / 1.5); this.u.uClouds.value = this.shown; return false; }
@@ -293,13 +302,13 @@ export class FilmSky {
     }
     const r = this.renderer, prev = r.getRenderTarget(), auto = r.autoClear, sm = r.shadowMap.autoUpdate, xr = r.toneMapping, t = this.target!;
     r.autoClear = false; r.shadowMap.autoUpdate = false;
-    const h = PANO.w / PANO.slices;
+    const h = this.pano.w / this.pano.slices;
     this.quad.material = this.bake!;
     t.scissorTest = true;
     for (let n = 0; n < slices && this.next >= 0; n++) {
-      t.scissor.set(this.next * h, 0, h, PANO.h);
+      t.scissor.set(this.next * h, 0, h, this.pano.h);
       r.setRenderTarget(t); r.render(this.quad, this.cam);
-      if (++this.next >= PANO.slices) this.next = -1;
+      if (++this.next >= this.pano.slices) this.next = -1;
     }
     r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm; r.toneMapping = xr;
     this.u.uClouds.value = this.shown;
@@ -309,7 +318,7 @@ export class FilmSky {
   private begin() {
     if (!this.target) {
       const o = { format: THREE.RGFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false } as const;
-      this.target = new THREE.WebGLRenderTarget(PANO.w, PANO.h, o); this.target.texture.name = 'cloud-panorama';
+      this.target = new THREE.WebGLRenderTarget(this.pano.w, this.pano.h, o); this.target.texture.name = 'cloud-panorama';
       this.u.uCloud.value = this.target.texture;
       for (const m of [this.mesh, this.map]) (m.material as THREE.ShaderMaterial).uniforms.uCloud.value = this.target.texture;
     }
@@ -322,7 +331,7 @@ export class FilmSky {
     this.next = 0;
   }
 
-  get memory() { return this.target ? PANO.w * PANO.h * 2 + NOISE ** 3 * 2 : 0; }
+  get memory() { return this.target ? this.pano.w * this.pano.h * 2 + NOISE ** 3 * 2 : 0; }
   /** Retro: nothing of this is kept. `lost`: after a lost context, dropped rather than disposed */
   release(lost = false) {
     if (!lost) { this.target?.dispose(); this.noise?.dispose(); this.bake?.dispose(); }
@@ -333,8 +342,16 @@ export class FilmSky {
 const UP = new THREE.Vector3(0, 1, 0);
 
 // a tiling block of noise, made here: smooth noise (r) and heaped cells (g: 1 at a cell's heart), three octaves each
+// (the numbers once a session: a walk under the drive's sky makes its own clouds from the same ones)
+let noiseData: Uint8Array | null = null;
 function cloudNoise(): THREE.Data3DTexture {
-  const n = NOISE, d = new Uint8Array(n * n * n * 2);
+  const n = NOISE, t = new THREE.Data3DTexture(noiseData ??= noiseNumbers(n), n, n, n);
+  t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+  t.name = 'cloud-noise';
+  return t;
+}
+function noiseNumbers(n: number): Uint8Array {
+  const d = new Uint8Array(n * n * n * 2);
   let s = 90421; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const cells = (k: number) => { const a = new Float32Array(k * k * k * 3); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
   const vals = (k: number) => { const a = new Float32Array(k * k * k); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
@@ -360,8 +377,5 @@ function cloudNoise(): THREE.Data3DTexture {
     for (let i = 0; i < 3; i++) { const g = [0.6, 0.27, 0.13][i], kv = V[i].k / n, kw = W[i].k / n; v += g * val(V[i].a, V[i].k, x * kv, y * kv, z * kv); w += g * cell(W[i].a, W[i].k, x * kw, y * kw, z * kw); }
     d[o] = clamp(0.5 + (v - 0.5) * 1.35, 0, 1) * 255; d[o + 1] = clamp(w * 1.15, 0, 1) * 255;
   }
-  const t = new THREE.Data3DTexture(d, n, n, n);
-  t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
-  t.name = 'cloud-noise';
-  return t;
+  return d;
 }

@@ -1,3 +1,6 @@
+import { STEP_HOLD } from '../game/StepHold';
+import { stepSky, THRESHOLD } from '../game/CabinStep';
+import { carLightAt, lightCar, unlightCar } from '../game/StepLight';
 import { NightCity } from './engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
 import { walkingPhone, walkingLean } from '../game/render/budget';
@@ -23,6 +26,7 @@ import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
+import { LookTip } from './engine/look-tip';
 import { PLAZA_PALM } from './schefller/plan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Environment } from '../game/env/Environment';
@@ -32,13 +36,14 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
-import { RIM, endFlicker, makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { RIM, endFlicker, makeMats, setNight, setUltraMaps, stepLight } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
+import { restComposer } from './engine/venue-targets';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
 import { buildVenue, Seat, Tree } from './lot57/venue';
-import { buildLot, ParkedCars, yourCar, yourCarId } from './lot57/lot';
+import { buildLot, ParkedCars, yourCar, parkedLampsAt, yourCarId } from './lot57/lot';
 import { buildTrees } from './lot57/trees';
 import { ColliderSet, Collider, exportColliders, rayHit, box } from './lot57/collide';
 import { truckWheel } from './lot57/wheels';
@@ -121,6 +126,7 @@ async function main(page: Embed, o: MountOptions) {
   // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   embed?.watch(renderer);
+  STEP_HOLD.into.walk = renderer; embed?.onDispose(() => STEP_HOLD.leave('walk', renderer));
   const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -220,7 +226,7 @@ async function main(page: Embed, o: MountOptions) {
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
   world.add(house.sign);
   if (house.key) world.add(house.key);
-  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
+  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail' | 'fine') {
     const mesh = worldMeshes.find(m => m.name === base);
     if (!mesh) return false;
     const others = worldMeshes.filter(m => parts.includes(m.name));
@@ -230,6 +236,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!merged) return false;
     const low = mesh.geometry.getAttribute('position').count;
     if (range === 'shadow') lowShadows.set(mesh, low);
+    if (range === 'fine') mesh.userData.bulk ??= low;
     if (range === 'detail') detailRanges.push({ mesh, low });
     mesh.geometry.dispose();
     mesh.geometry = merged;
@@ -247,6 +254,8 @@ async function main(page: Embed, o: MountOptions) {
   // Append before HQ detail so the building is still complete on Low. Keep
   // the original sun-caster prefix on Low and full shadows on HD and Ultra.
   const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel', 'house-steel'], 'shadow');
+  // the thin steel after all the rest of it: from the Schefller's stairs Low stops before it (userData.bulk, `thin` there)
+  for (const f of ['venue-steel-fine', 'street-steel-fine']) append(joinedSteel ? 'lamp-poles' : f.slice(0, -5), [f], 'fine');
   append('venue-wood', ['house-wood'], 'shadow');
   append('venue-paint', ['house-paint'], 'shadow');
   append(joinedSteel ? 'lamp-poles' : 'venue-steel', ['hq-steel'], 'detail');
@@ -474,6 +483,7 @@ async function main(page: Embed, o: MountOptions) {
 
   // ------------------------------------------------------------------------------------------ the clock and crowd
   let simDate = C.anaheimDate(clock.day, clock.hour);
+  let driveSky = embed?.sky;                         // the drive's light, till the player sets a clock here
   let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0;
   // the frame at each preset (lot57/look.ts): the retro pass on Low, the composer on HD and Ultra; bloom is tuned to
   // the lights after dark there
@@ -495,7 +505,7 @@ async function main(page: Embed, o: MountOptions) {
     voiceGain: () => patioSound.guestVolume(), focusView: () => canvas.focus(), rand: rnd, open: () => open, outfit: outfitName(personOpts.outfit),
     // (2026-12-16) the greeting and the party guest (engine/onfoot-social.ts): the hour, reduced motion, a short walk
     // (straight when it's clear, else the walk grid's, kept short) and a free spot to stand on
-    hour: () => clock.hour, reduced: () => reduced,
+    hour: () => clock.hour, reduced: () => reduced, viewHeld: () => !!inputRef?.lookHeld,
     route: (ax, az, bx, bz) => (grid.clear(ax, az, bx, bz) ? [[ax, az], [bx, bz]] : grid.path(ax, az, bx, bz, 40000)),
     walkable: (x, z) => grid.isFree(x, z),
   });
@@ -582,9 +592,9 @@ async function main(page: Embed, o: MountOptions) {
     open = C.isOpen(hrs.day, hrs.hour); share = C.crowdShare(hrs.day, hrs.hour); level = C.crowdLevel(hrs.day, hrs.hour);
     // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
-    env.setVenueTime(simDate);
+    env.setVenueTime(simDate, driveSky);
     night = Math.pow(1 - env.daylight, 0.75);
-    setNight(mats, night, open);
+    setNight(mats, night, open); parkedLampsAt(night);
     nightCity.light(env);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
     house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;
@@ -628,6 +638,8 @@ async function main(page: Embed, o: MountOptions) {
     const mobileUltra = walkingPhone() && qq === 'ultra';
     const { shadowLimit } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, 2, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
+    // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('lot', !!env.film);
     const densePhone = mobileUltra && devicePixelRatio > 1;   // (a dense phone's sun shadow covers 72 m, not 88: sharper at the memory fix's 2048)
     if (mobileUltra) {
       const half = densePhone ? 36 : 44;
@@ -846,7 +858,7 @@ async function main(page: Embed, o: MountOptions) {
   hud.onView = (v) => setView(v);
   { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
   hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
-  hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
+  hud.onClock = (c) => { driveSky = undefined; live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
@@ -1082,10 +1094,10 @@ async function main(page: Embed, o: MountOptions) {
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now, !!warmup?.done)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) { const sky = env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held && !sky); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick, and the lot's large sheets only after it: both at once were 8 MB more for a moment)
       lastT = now;
       return;
     }
@@ -1094,6 +1106,13 @@ async function main(page: Embed, o: MountOptions) {
     if (resources !== renderer.properties) { restore(); lastT = now; }
     const dt = stillAt ? 1e-5 : Math.min(0.1, (now - lastT) / 1000); lastT = now;
     frameBody(dt, now);
+  };
+  /** how much of the face of whoever you are answering, within 3.2 m, lies under the panel (px): eyes to mouth, 17 cm */
+  const lookTip = new LookTip(), spoke = new THREE.Vector3(), eyeScale = () => camera.projectionMatrix.elements[5] * innerHeight / 2;
+  const underPanel = () => {
+    const n = player.view === 'first' ? doings.answering() : null; if (!n || Math.hypot(n.x - player.x, n.z - player.z) > 3.2) return 0;
+    n.p.eyes(spoke); const m = eyeScale() / Math.max(0.3, spoke.distanceTo(camera.position)); spoke.project(camera); if (spoke.z > 1 || Math.abs(spoke.x) * innerWidth / 2 > 180) return 0;
+    return Math.max(0, (1 - spoke.y) / 2 * innerHeight + Math.max(8, 0.17 * m) + 6 - hud.panelTop());
   };
   /** one frame after its time step: the world, the camera, the draw (the frame loop, and stepFrames() for the checks
    *  with a fixed step and, if given, a held stick) */
@@ -1110,6 +1129,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!hud.paused) {
       if (look.dyaw || look.dpitch) followWalk = false;
       player.look(look.dyaw, look.dpitch);
+      lookTip.step(player, dt, Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4, player.view === 'first', underPanel(), eyeScale(), !!doings.joined || hud.repliesShown);
       const ts = performance.now();
       acc += dt;
       let n = 0;
@@ -1149,7 +1169,8 @@ async function main(page: Embed, o: MountOptions) {
     showGallery(camera.position.x, camera.position.z);
     glassLight(night > 0.5 || shedLight(camera.position.x, camera.position.z) > 0.5);      // the chat boxes: less light behind them at night and in the Shed
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hideAvatar = true;
-    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; }
+    STEP_LOOK.world = env;
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
@@ -1195,7 +1216,15 @@ async function main(page: Embed, o: MountOptions) {
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
     if (!frames && embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
+    // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
+    const sky = env.hemi.intensity;
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
+    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
+    STEP_HOLD.aim('walk', camera);
     render();
+    unlightCar();
+    env.hemi.intensity = sky;
+    if (embed?.crossing) { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) { if (quality !== 'low') restComposer(postChain()); STEP_HOLD.take(renderer.domElement, 'drive'); } else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
     if (warmup) { warmup.finish(); warmup = null; }
@@ -1283,8 +1312,10 @@ async function main(page: Embed, o: MountOptions) {
     /** set the simulated clock: day 0-6 (Sunday 0) or a name, hour 0-24; `ms` is how long setting it took (the crowd
      *  settling, posed at once) */
     lastCall() { return lastCall.active; },
-    setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; const t = performance.now(); applyClock(); return { ...hooks.clock(), ms: +(performance.now() - t).toFixed(2) }; },
-    liveClock() { live = true; applyClock(); return hooks.clock(); },
+    setClock(day: number | string, hour: number) { driveSky = undefined; live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; const t = performance.now(); applyClock(); return { ...hooks.clock(), ms: +(performance.now() - t).toFixed(2) }; },
+    liveClock() { driveSky = undefined; live = true; applyClock(); return hooks.clock(); },
+    /** the sky's light as it is set now, with the lamps' share (tests/walk-light.mjs) */
+    light() { return { ...env.reading(), night: +night.toFixed(3), neon: +LOT_NEON.level.value.toFixed(3), clock: C.fmtClock(clock), programs: (renderer.info.programs ?? []).map((p) => p.name) }; },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3) }; },
     setQuality(qq: Quality) { qq = asQuality(qq) ?? qq; if (!PRESET[qq]) throw new Error('quality: low, hd or ultra'); if (qq === 'ultra' && !ultraEntitlement().unlocked) throw new Error('ultra is locked'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); return quality; },
     stats() {
@@ -1404,6 +1435,8 @@ async function main(page: Embed, o: MountOptions) {
     offerAt(x: number, z: number) { const [lx, lz] = L(x, z), at = { x: lx, z: lz }; return { counter: doings.nearCounter(at)?.id ?? null, group: doings.nearGroup(at)?.id ?? null, seat: doings.nearSeat(at)?.id ?? null, free: grid.isFree(lx, lz) }; },
     /** a clear line between two game points (nothing you can't act through in between) */
     sight(ax: number, az: number, bx: number, bz: number) { const [a, b] = L(ax, az), [c, d] = L(bx, bz); return doings.canSee(c, d, { x: a, z: b }); },
+    /** a guest's drawn eyes on the screen, and the pixels a metre is there (as Vega & Vinnie's hook) */
+    headAt(id: number) { const n = crowd.npcs[id]; if (!n) return null; const v = n.p.eyes(new THREE.Vector3()), m = camera.projectionMatrix.elements[5] * innerHeight / 2 / v.distanceTo(camera.position); v.project(camera); return v.z > 1 ? null : { x: Math.round((v.x + 1) / 2 * innerWidth), y: Math.round((1 - v.y) / 2 * innerHeight), m: Math.round(m) }; },
     /** where a world point (game x, z; height y) is on the screen, in CSS pixels; null if behind the camera */
     project(x: number, y: number, z: number) { const [lx, lz] = L(x, z), v = new THREE.Vector3(lx, y, lz).project(camera); return v.z > 1 ? null : { x: +((v.x + 1) / 2 * canvas.clientWidth).toFixed(1), y: +((1 - v.y) / 2 * canvas.clientHeight).toFixed(1) }; },
     lastTap() { return { ...lastTap, goal: player.pathGoal ? { seat: player.pathGoal.seat?.id ?? null, join: player.pathGoal.join ?? null, counter: player.pathGoal.counter ?? null } : null, moving: !!player.path }; },

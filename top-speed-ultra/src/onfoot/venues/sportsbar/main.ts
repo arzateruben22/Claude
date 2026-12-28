@@ -1,3 +1,6 @@
+import { STEP_HOLD } from '../../../game/StepHold';
+import { stepSky, THRESHOLD } from '../../../game/CabinStep';
+import { carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
@@ -17,16 +20,19 @@ import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
 import { STEP_LOOK } from '../../engine/retro';
+import { stepLight } from '../../engine/mats';
 import { STEP_U } from '../../../game/CabinStep';
 import { NightCity } from '../../engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../../../game/lotNeon';
-import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
+import { compactVenueAO, phoneOcclusion, releaseVenueComposer, restComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
+import { LookTip } from '../../engine/look-tip';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { guardGlow } from '../../../game/render/glow-guard';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -49,6 +55,7 @@ import { Hud, doneLoading } from '../../engine/hud';
 import { paintLoadScreen, loadStep, setLoadBase } from './loadscreen';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
 import { yourCar, yourCarId } from '../../engine/lot';
+import { parkedLampsAt } from '../../lot57/lot';
 import { ParkedCars, lightParkedPlayer } from './parked';
 import * as C from '../../engine/clock';
 import * as Sch from '../../engine/schedule';
@@ -128,6 +135,7 @@ async function main(page: Embed, options: MountOptions) {
   // Both retro and the composer finish on a fullscreen quad. Keep MSAA on the HD/Ultra scene itself.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   embed?.watch(renderer);
+  STEP_HOLD.into.walk = renderer; embed?.onDispose(() => STEP_HOLD.leave('walk', renderer));
   const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -251,6 +259,9 @@ async function main(page: Embed, options: MountOptions) {
   barLook.roomBox(F, site.unitInner, UNIT.floor, UNIT.ceiling, cubeAt);       // S4's fourth pass: Ultra's box-projected reflections
   // the lot heads' glow, and the pool of light on the ground under each (the asphalt's dark albedo swallows the baked
   // light, as at Lot 57): one draw call each
+  let pools!: THREE.Mesh;
+  // (the lamps' share at the swap: small, for the pools' own curve is full from about a sixth of it, mats.ts litGrain)
+  const POOL_AT_CAR = 0.022;
   {
     const heads = kit.emitters.filter((e) => e.ch === 1 && (e.down ?? 0) > 1.5);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(heads.map((e) => [e.x, e.y + 0.08, e.z]).flat(), 3)); g.computeBoundingSphere();
@@ -260,10 +271,11 @@ async function main(page: Embed, options: MountOptions) {
     // pool texture fades to a quarter at 60% of the radius, so a 6 m pole lit a patch about 4 m round its foot and the
     // aisles between the poles (12.5 m apart) read black on a phone after dark; now about 6.5 m, the median's pools
     // meeting. The same seven quads (no triangles added), a little more fill
-    for (const e of heads) { const r = 1.8 * e.y, h = 0.012;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass)
+    for (const e of heads) { const r = 1.8 * e.y, h = 0.03;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass. At 1.2 cm it lay under the street, whose asphalt is at 2: only the depth offset held it up, and that halves at twice the pixels, so on a phone the street at your feet went black: tests/lot-lamps.mjs. At 3.8 cm with the paint's offset it lay over the Rovente's low sill from three metres. Now 3 cm and the asphalt's own offset: a centimetre over it, and the painted lines under it write no depth)
       P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.computeBoundingSphere();
-    const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
+    pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
+    for (const m of [...worldMeshes, ...streets.near.meshes, ...streets.far.meshes]) if (m.name.includes('markings')) m.renderOrder = 1;   // (after the ground they lie on: they write no depth, mats.ts)
   }
   // the walls the overhead view cuts away, the roof and ceiling it hides
   for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
@@ -450,6 +462,7 @@ async function main(page: Embed, options: MountOptions) {
   let live = !(q.has('day') || q.has('hour'));
   let clock: C.ClockState = live ? C.liveClock() : { day: C.parseDay(q.get('day') ?? 'Sat'), hour: clamp(Number(q.get('hour') ?? 21), 0, 23.99) };
   let simDate = C.anaheimDate(clock.day, clock.hour);
+  let driveSky = embed?.sky;                         // the drive's light, till the player sets a clock here
   let open = false, night = 0, share = 0, level: 'Open' | 'Closed' = 'Closed', liveT = 0, bladeN = 3, bladeT = 0;
   let composer: EffectComposer | null = null, bloom: UnrealBloomPass | null = null, gtao: GTAOPass | null = null;
   // (2026-12-09) no silent black screen: a preset this device can't draw steps down one, with a toast (renderguard.ts)
@@ -483,11 +496,11 @@ async function main(page: Embed, options: MountOptions) {
     // a set clock: what was on screen (a toast, a caption) belonged to the old time (the live clock's own minute
     // ticks don't count)
     if (!firstTime && !tick) life.clearMessages();
-    env.setVenueTime(simDate);
+    env.setVenueTime(simDate, driveSky);
     night = Math.pow(1 - env.daylight, 0.75);
     setBarNight(mats, night, open, quality !== 'low');
     nightCity.light(env);
-    barLook.setNight(night, open, env.sunDir.y, env.daylight);
+    barLook.setNight(night, open, env.sunDir.y, env.daylight, env.asDrive || !!env.film); parkedLampsAt(night);
     if (!firstTime) barLook.bake(cubeAt, night);
     tuneBloom(); relight();
     const closing = lastCall.closing(wasOpen,open);
@@ -596,6 +609,8 @@ async function main(page: Embed, options: MountOptions) {
     const pr = venueRatio('stoppage', quality, mobile, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR), walkingLean());
     const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
+    // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film);
     if (mobile && P.shadows) {
       // Keep the full sun box at either resolution, including an Ultra to HD switch.
       const half = mobileUltra ? 44 : 32;
@@ -652,6 +667,7 @@ async function main(page: Embed, options: MountOptions) {
       }
       if (P.bloom) {
         bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+        guardGlow(bloom);
         if (pr > 1) shareFirstBloom(bloom);
         bloom.renderTargetBright.depthBuffer = false;
         for (const target of [...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) target.depthBuffer = false;
@@ -810,7 +826,7 @@ async function main(page: Embed, options: MountOptions) {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
-  hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
+  hud.onClock = (c) => { driveSky = undefined; live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
@@ -925,6 +941,7 @@ async function main(page: Embed, options: MountOptions) {
   hud.setActions(null, null);
   let fixedCam: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
   let frozen = false;
+  const lookTip = new LookTip();
   /** on the Car button's walk, the third-person camera follows the way you walk (its look turns toward your body's
    *  heading over about half a second), so the walk out of the door and across the lot is seen from behind you; a drag
    *  to look (or the stick) takes the camera back */
@@ -1063,7 +1080,7 @@ async function main(page: Embed, options: MountOptions) {
     const x = camera.position.x, z = camera.position.z;
     if (embed?.crossing?.active || indoorAt(x, z)) return NEAR_IN;
     if (view === 'overhead') return NEAR_OUT;
-    const d = Math.min(set.clearance(x, z, 0.8), lotFolk.clearance(x, z), life.crowd ? life.crowd.clearance(x, z) : Infinity);
+    const d = Math.min(set.clearance(x, z, 0.8), lotFolk.clearance(x, z), life.crowd ? life.crowd.clearance(x, z) : Infinity, visitors ? visitors.clearance(x, z) : Infinity);
     return Math.min(NEAR_OUT, Math.max(NEAR_IN, d / 1.8));
   };
   const setNear = () => { const n = nearOf(); if (Math.abs(camera.near - n) > 1e-3) { camera.near = n; camera.updateProjectionMatrix(); } };
@@ -1082,16 +1099,17 @@ async function main(page: Embed, options: MountOptions) {
     if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); ahead.unshift(folkAhead); return; }
     const p = person;
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
+    barLook.wear(scene);   // (Low: the bodies above in the look they are drawn with, or the compile makes programs Low never draws)
     compileVenue(renderer, scene, camera);
   };
   const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now, !!warmup?.done)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) { env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
       lastT = now;
       return;
     }
@@ -1140,6 +1158,8 @@ async function main(page: Embed, options: MountOptions) {
       player.look(look.dyaw, look.dpitch);
       if (Math.abs(look.dpitch) > 0.002) levelLook = false;
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
+      // (2026-12-28) someone waits on your answer and the panel lies over their face: the look tips down until it is clear
+      lookTip.step(player, dt, lookTouched >= 1.5, view === 'first', view === 'first' ? life.speech.underPanel() : 0, camera.projectionMatrix.elements[5] * innerHeight / 2, life.talking());
       const ts = performance.now();
       acc += dt; let n = 0;
       while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }
@@ -1161,7 +1181,8 @@ async function main(page: Embed, options: MountOptions) {
     embed?.crossing?.walk(camera, lot.door, dt);
     setNear();
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
-    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; }
+    STEP_LOOK.world = env;
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);
     life.update(dt, hide);
@@ -1188,7 +1209,18 @@ async function main(page: Embed, options: MountOptions) {
     hud.tick(dt);
     if (frames) barLook.bakeStep();
     else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
+    // HD and Ultra: the lamps' light on the ground lies over the aisle's asphalt too (1.6 cm: seen from close by, that one
+    // covered it up to a straight line beside your car), and comes up as you leave the car (at the swap the asphalt is as the drive shows it)
+    mats.pool.opacity = night * 0.5 * lerp(quality === 'low' ? 0.04 * night : POOL_AT_CAR, 1, (1 - (embed?.crossing?.byCar ?? 0)) ** 2);   // (Low too, 2026-12-28: since the sheet lies over the asphalt its grain and grey were there at the swap)
+    // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
+    const sky = env.hemi.intensity;
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
+    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
+    STEP_HOLD.aim('walk', camera);
     render();
+    unlightCar();
+    env.hemi.intensity = sky;
+    if (embed?.crossing) { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) { if (quality !== 'low') restComposer(composer); STEP_HOLD.take(renderer.domElement, 'drive'); } else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
     // (anaheim-park, 2026-12-17), a long stall on a phone too. Not during the step out of the car or back into it;
@@ -1237,6 +1269,9 @@ async function main(page: Embed, options: MountOptions) {
     you: { name: choice.name, opts: personOpts, car: choice.car }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
     // S3a: the crowd's own needs from the page
     renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) }));
+  // Low: a guest who has just come wears the look in their first frame (catchUp dressed them after it: that one frame drew
+  // them in the physically based material, whose program Low has no other use for)
+  life.crowd.restyle = (o) => barLook.wear(o);
   // S4's repair: the screens life.ts draws the broadcast on (bar-screens-tv, made in attach) take the unlit material at
   // HD and Ultra too (the old bar-screens mesh, bound above, is hidden behind them)
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }
@@ -1469,8 +1504,10 @@ async function main(page: Embed, options: MountOptions) {
     attribution: (slice as { attribution: string }).attribution,
     lastCall() { return lastCall.active; },
     viewTransition() { return blend.active; },
-    setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
-    liveClock() { live = true; applyClock(); return hooks.clock(); },
+    setClock(day: number | string, hour: number) { driveSky = undefined; live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
+    liveClock() { driveSky = undefined; live = true; applyClock(); return hooks.clock(); },
+    /** the sky's light as it is set now, with the lamps' share (tests/walk-light.mjs) */
+    light() { return { ...env.reading(), night: +night.toFixed(3), neon: +LOT_NEON.level.value.toFixed(3), clock: C.fmtClock(clock), programs: (renderer.info.programs ?? []).map((p) => p.name) }; },
     /** the steady crowd's rule (steady.ts): the guest target for a number of players (roadmap: no players today) */
     crowdTarget(players = 0) { return crowdTarget(players); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3), business: Sch.businessDay(S, clock.day, clock.hour) }; },
@@ -1750,6 +1787,8 @@ async function main(page: Embed, options: MountOptions) {
     reducedMotion(on: boolean) { hud.onMotion(on); return { reduced, bobOff: player.reducedMotion, transitionsOff: document.body.classList.contains('rm') }; },
     bobRange() { const ys: number[] = []; const e = new THREE.Vector3(); for (let i = 0; i < 60; i++) { player.step({ x: 0, y: 0.75, run: false }); ys.push(player.eyePos(e).y - player.y); } return +(Math.max(...ys) - Math.min(...ys)).toFixed(4); },
     camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = toL(p[0], p[2]), b = toL(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; placeCamera(0); camera.updateMatrixWorld(); } return { p: G(camera.position.x, camera.position.z), y: camera.position.y, near: camera.near }; },
+    /** (for the checks) how near the lens draws now (m), and where the staff on shift and the people from the car's side of the lot are */
+    lens() { const c = camera.position; return { near: camera.near, clear: life.crowd ? life.crowd.clearance(c.x, c.z) : null, staff: (life.crowd?.staff ?? []).filter((s) => s.body.on).map((s) => ({ role: s.role, ...G(s.body.x, s.body.z), inside: indoorAt(s.body.x, s.body.z) })), visitors: visitors?.report().people.map((v) => ({ id: v.id, x: v.x, z: v.z })) ?? [] }; },
     toast() { return hud.toastText; },
     hint(on: boolean) { hud.hint(on); return hud.hintVisible; },
     hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent }; }; return { credit: r('credit'), crowd: r('crowd'), place: r('place'), act: r('act'), car: r('car'), viewBtn: r('viewBtn') }; },

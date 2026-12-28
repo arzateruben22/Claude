@@ -120,7 +120,7 @@ const U = {
 
 export class SkyDress {
   private ready = false;
-  constructor(private env: { sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; sky: THREE.Mesh; clouds: THREE.Mesh; mountains: THREE.Mesh }) {
+  constructor(private env: { sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; sky: THREE.Mesh; clouds: THREE.Mesh; mountains: THREE.Mesh; film?: { whole: boolean } | null }) {
     const m = env.mountains;
     const old = m.geometry;
     m.geometry = mountainGeometry(old);
@@ -207,6 +207,7 @@ export class SkyDress {
     U.uGoldSky.value = gold;
     U.uCrisp.value = retro ? 1 : 0;
     // the retro look: no cloud deck once it's dark (it only showed as smudges on the black sky)
-    e.clouds.visible = !(retro && night > 0.35);
+    // (nor under the drive's film sky, which has its own clouds)
+    e.clouds.visible = !(retro && night > 0.35) && !e.film?.whole;
   }
 }

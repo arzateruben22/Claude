@@ -334,13 +334,15 @@ export class Chase {
     }
     const ds = k ? k.s - v.s : 1e9;
     let dr = 1e9; if (row) for (const u of row.units) if (u.path === p) dr = Math.min(dr, u.s - v.s);
-    const w = this.wall.next(v), dw = w ? Math.max(0, w.s - v.s) : 1e9, sp = Math.max(8, v.v), swat = !!w?.called && dw < Math.min(ds, dr);
+    const w = this.wall.next(v), dw = w ? Math.max(0, w.s - v.s) : 1e9, sp = Math.max(8, v.v), called = !!w?.called;
     const none = ds === 1e9 && dr === 1e9, useStrip = ds <= dr, dist = Math.max(0, Math.min(ds, dr)), secs = useStrip ? ds / sp : row ? Math.min(row.eta, dr / Math.max(8, v.v - 46)) : 1e9;
-    if (!swat && (none || dist > 420)) return null;
+    if (!called && (none || dist > 420)) return null;
+    const swat = called && (dw < Math.min(ds, dr) || dist > 420);
     // (the SWAT wall and what comes a few seconds before or after it are one danger: a lane shown open is open through both)
-    const both = !!w && !none && Math.abs(dw / sp - secs) < CHASE.swat.both, own = none || (swat && !both) ? 0 : useStrip ? k!.mask : this.squad.shut(row!, v, T), mask = own | (swat || both ? 1 : 0);
+    const both = !!w && !none && Math.abs(dw / sp - secs) < CHASE.swat.both, own = none || (swat && !both) ? 0 : useStrip ? k!.mask : this.squad.shut(row!, v, T), all = (1 << p.lanes) - 1, mask = called && !both && (own | 1) === all ? own : own | (called || both ? 1 : 0);      // (the far left lane is shut from the wall's call until you are past it, whatever else comes; only a row well before it whose one way through is that lane keeps its arrow)
+   
     let lanes = ''; for (let i = this.city ? this.streets.first : 0; i < p.lanes; i++) lanes += mask & (1 << i) ? '1' : '0';
     if (swat) return { kind: 'swat', lanes, left: true, dist: dw, secs: dw / sp };
-    return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: both || (useStrip && k!.left), dist, secs };
+    return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: called || both || (useStrip && k!.left), dist, secs };
   }
 }

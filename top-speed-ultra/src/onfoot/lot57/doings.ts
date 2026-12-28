@@ -49,6 +49,8 @@ export interface DoCtx {
   open: () => boolean;
   outfit: string;
   voiceGain: () => number;
+  /** a finger or a mouse button is on the view now */
+  viewHeld: () => boolean;
   /** (2026-12-16, the greeting and the party guest) the clock's hour, reduced motion, a short walk on the walk grid
    *  (straight when it's clear) and whether a spot is free to stand on */
   hour: () => number;
@@ -340,7 +342,35 @@ export class Doings {
     // face the middle of the circle, turned most of the way to whoever speaks first (they may stand beside you, and an
     // upright phone's view is narrow)
     const mid = Math.atan2(g.cx - P.x, g.cz - P.z), by = g.talk!.by, off = Math.atan2(by.x - P.x, by.z - P.z) - mid;
-    P.yaw = mid + Math.atan2(Math.sin(off), Math.cos(off)) * 0.7; P.heading = P.yaw; P.pitch = -0.06;
+    P.yaw = mid + Math.atan2(Math.sin(off), Math.cos(off)) * 0.7; P.heading = P.yaw; P.pitch = -0.06; this.yawWas = P.yaw; this.handT = 0;
+  }
+  /** (2026-12-27) in a circle, first person: a line from someone near or past the edge of the picture turns the view softly
+   *  to them (half a second; at once with reduced motion). Never against your own hand: a view you're turning, or
+   *  turned a moment ago, stays yours, and moving it stops a turn */
+  private turn: { from: number; by: number; t: number } | null = null;
+  private heard: object | null = null; private yawWas = 0; private handT = 0;
+  private facingTick(dt: number) {
+    const P = this.c.player, g = this.joined, cap = g?.talk?.caption ?? null;
+    this.handT = this.c.viewHeld() || (P.yaw !== this.yawWas && !!g) ? 1.2 : Math.max(0, this.handT - dt);
+    if (cap !== this.heard) {
+      this.heard = cap;
+      const by = cap ? g!.members.find((m) => m.speaking && !m.away) : undefined;
+      if (by) {
+        // how far off the middle they are, as a share of the half picture
+        const mid = P.yaw, off = Math.atan2(by.x - P.x, by.z - P.z) - mid, d = Math.atan2(Math.sin(off), Math.cos(off));
+        const cam = this.c.camera, half = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect / cam.zoom, edge = Math.atan(half * (2 / 3));
+        this.turn = P.view === 'first' && !P.seat && !P.path && this.handT === 0 && Math.abs(d) > edge ? { from: mid, by: d - Math.sign(d) * Math.atan(half * 0.3), t: 0 } : null;
+      }
+    }
+    if (this.turn && (!g || this.handT > 0 || P.path || P.view !== 'first')) this.turn = null;
+    const T = this.turn;
+    if (T) {
+      T.t = this.c.reduced() ? 1 : Math.min(1, T.t + dt / 0.5);
+      const y = T.from + T.by * T.t * T.t * (3 - 2 * T.t);
+      P.yaw = Math.atan2(Math.sin(y), Math.cos(y)); P.heading = P.yaw;
+      if (T.t >= 1) this.turn = null;
+    }
+    this.yawWas = P.yaw;
   }
   reply(i: 0 | 1): boolean {
     const g = this.joined; if (!g) return this.greet.reply(i) || this.party.reply(i) || this.visits.reply(i);
@@ -425,6 +455,11 @@ export class Doings {
   private offeredBy(): Npc | null {
     return this.visits.offering ? this.visits.speaker ?? null : this.greet.offering ? this.greet.speaker : this.party.offering ? this.party.guest : null;
   }
+  /** whoever you are answering (the panel is up): the one who spoke last in your circle, or who offered you the chips */
+  answering(): Npc | null {
+    if (!this.c.hud.repliesShown) return null;
+    const who = this.joined?.talk?.caption?.who; return this.joined ? this.joined.members.find((m) => m.name === who && !m.away) ?? null : this.offeredBy();
+  }
   /** on foot and free: not in a circle (or on the way to one), walking to a spot you tapped, a seat, the order sheet,
    *  the pause sheet or the chat box */
   private socialFree() {
@@ -478,6 +513,7 @@ export class Doings {
   // ------------------------------------------------------------------------------------------ the frame
   tick(dt: number) {
     const P = this.c.player;
+    this.facingTick(dt);
     if (!this.chat?.open) this.visits.tick(dt, !this.fanBusy() && this.c.open() && !this.c.hud.paused && !this.c.hud.orderOpen &&
       !this.joined && !this.pending && !P.path && !P.seat && !this.order);
     // (2026-12-16) the greeting (held while you type your answer) and the party guest

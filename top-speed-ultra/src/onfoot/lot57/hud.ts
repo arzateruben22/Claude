@@ -158,6 +158,8 @@ export class Hud {
   }
   /** the chat box is up: the chips step aside */
   typing(on: boolean) { this.root.classList.toggle('typing', on); }
+  /** where the talk's panel begins, px from the top (read while it is up; it grows with a long line) */
+  panelTop() { return this.talkEl?.getBoundingClientRect().top ?? innerHeight; }
   get repliesShown() { return this.chipsEl.classList.contains('on'); }
   openOrder(c: Counter, staff: string) {
     this.orderOpen = true; this.orderItems = c.items.map((i) => i.id);

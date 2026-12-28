@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ALIASES, CLUBS, COLOURS, clubProfile, raceAlias, saveClub, type ClubProfile } from '../game/clubProfile';
 import { ACHIEVEMENTS } from '../game/profile';
-import { carById } from '../game/cars';
 import type { Game } from '../game/Game';
 import { loadMark, shareImage } from './runCard';
 
@@ -29,7 +28,7 @@ async function card(p: ClubProfile, car: string, badges: string[]) {
 
 export function DriverCard({game}: {game: Game}) {
   const [p, set] = useState(clubProfile), [note, say] = useState('');
-  const car = carById(game.carId).name;
+  const car = game.carName;
   const badges = ACHIEVEMENTS.filter(a=>game.profile.p.achievements.includes(a.id)).map(a=>a.name).slice(0,3);
   const change = (patch: Partial<ClubProfile>) => {
     const next = { ...p, ...patch };

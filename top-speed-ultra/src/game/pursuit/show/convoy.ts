@@ -52,6 +52,8 @@ export interface SceneUnit {
   side: -1 | 0 | 1; slip: boolean; big: boolean;                   // that dirt is on your left or your right (0: it is not in it); it slides with its tail out; one of Heat 1's and 2's: a heavy unit with a big light bar
   near: number; held: number; yaw: number;                         // m ahead of you where it shows best; s it has been there; rad its nose is turned towards the road
   x: number; y: number; z: number; h: number; pitch: number;       // where it is (world), the way it points
+  show: number;                            // (Low, ground.ts) how much of its body is drawn, 0..1; -1: out of reach
+  rest: boolean;                           // (it made room for a SWAT wall: back when you are past that)
 }
 export interface SceneCtx { dt: number; low: boolean; traffic: Traffic; net?: Network | null; streets?: StreetGraph | null;
   edge?: number; edgeL?: number; back?: number }           // how far to the side the view reaches (its tangent, short of the edge), and how far behind you it stands: the ones to be seen at Heat 1 and 2 drive as near as that shows them
@@ -65,7 +67,7 @@ const A2 = { x: 0, y: 0, z: 0, h: 0 }, HITS: Hit[] = [];
 const PR = { s: 0, d: 0 }, AT = { x: 0, y: 0, z: 0, h: 0 }, SP = { x: 0, y: 0, z: 0, h: 0, k: 0, slope: 0 };
 
 export class Convoy {
-  readonly list: SceneUnit[] = Array.from({ length: N }, (_, i) => ({ on: false, kind: 'run', body: true, suv: false, id: i, path: null, dir: 1, s: 0, d: 0, v: 0, file: 0, u: 0, leaving: false, flares: 0, hot: true, lit: 1, out: 0, med: false, ends: false, look: 0, side: 0, slip: false, big: false, near: 20, held: 0, yaw: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0 }));
+  readonly list: SceneUnit[] = Array.from({ length: N }, (_, i) => ({ on: false, kind: 'run', body: true, show: -1, rest: false, suv: false, id: i, path: null, dir: 1, s: 0, d: 0, v: 0, file: 0, u: 0, leaving: false, flares: 0, hot: true, lit: 1, out: 0, med: false, ends: false, look: 0, side: 0, slip: false, big: false, near: 20, held: 0, yaw: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0 }));
   /** the other carriageway (null: none here), and where you are along it */
   twin: Path | null = null; private own: Path | null = null; private sT = 0; private away = 0; private lost = 0;
   private to: -1 | 0 | 1 = 0; private toSlip = false; private edgeL = 0.35; private openT = 0; private sideT = 0; private spawnT = 0; private backT = 0; private nextPark = 0; private waitT = 0; private heat = 0; private net: Network | null = null; private edge = 0.35; private back = 8; private lookT = 0; private t = 0;
@@ -81,7 +83,7 @@ export class Convoy {
 
   private take(kind: SceneKind): SceneUnit | null {
     for (const c of this.list) if (!c.on) {
-      c.on = true; c.kind = kind; c.body = true; c.leaving = false; c.flares = 0; c.hot = true; c.lit = 1; c.out = 0; c.med = c.ends = c.slip = c.big = false; c.side = 0; c.near = 20; c.held = c.yaw = 0; c.look = 0; c.path = null; c.v = 0; c.pitch = 0; c.id = this.seq++; c.suv = c.id % 3 === 1; return c;
+      c.on = true; c.kind = kind; c.body = true; c.show = -1; c.rest = false; c.leaving = false; c.flares = 0; c.hot = true; c.lit = 1; c.out = 0; c.med = c.ends = c.slip = c.big = false; c.side = 0; c.near = 20; c.held = c.yaw = 0; c.look = 0; c.path = null; c.v = 0; c.pitch = 0; c.id = this.seq++; c.suv = c.id % 3 === 1; return c;
     }
     return null;
   }

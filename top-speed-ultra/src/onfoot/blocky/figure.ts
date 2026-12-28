@@ -9,10 +9,10 @@ import { details } from '../../ultra/wardrobe/details';
 import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
-import { faceRect, WHITE_UV, eyesOn } from './faces';
+import { faceRect, WHITE_UV, eyesOn, mouthOn } from './faces';
 import { shapedBody, wristHand } from './shape';
 import type { HandsId } from './real-hands';
-import { sculptedHead, HEAD_PX, HEAD_SHARE } from './sculpt';
+import { sculptedHead, HEAD_PX, HEAD_SHARE, lipsAt } from './sculpt';
 import { slickHair } from './hair';
 import { cutStone, diamondWatch, NEAR, ROOM } from './watch';
 import { longHair } from './long-hair';
@@ -120,6 +120,11 @@ const BSEG: Record<Kind, [number, number, number]> = { head: [8, 6, 4], major: [
 
 /** the point between the eyes, on the face (rest frame) */
 export function eyePoint(L: Look, y: Layout): V3 { const e = eyesOn(L.id, y.Hh / y.W); return [0, y.headBase + e.y * y.Hh, y.D / 2]; }
+/** the middle of the lips, on the face's front */
+export function mouthPoint(L: Look, y: Layout): V3 {
+  if (L.sculpt) { const u = (HEAD_SHARE * y.H) / HEAD_PX, at = lipsAt(); return [0, y.headBase + at[0] * u, at[1] * u]; }
+  return [0, y.headBase + mouthOn(L.id, y.Hh / y.W) * y.Hh, y.D / 2];
+}
 
 /** Chad in his own suit: the shaped body (shape.ts), not blocks */
 export const inSuit = (L: Look) => !!L.sculpt && L.outer?.kind === 'suit' && !!L.outer.double && L.bottom?.kind === 'trousers' && L.shoes.kind === 'oxfords' && !L.gloves;
@@ -348,7 +353,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     }
     // the cuffs: a shirt's under a suit's sleeve, a bomber's ribbing
     if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H - up, wrist + 0.01 * H - up, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
-    if (outer?.kind === 'bomber' || outer?.kind === 'coat' && outer.rib != null) armBox(sd, fore, wrist - 0.024 * H - up, wrist - up, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
+    if (outer?.kind === 'bomber' || outer?.kind === 'coat' && outer.rib != null) armBox(sd, fore, wrist - 0.024 * H - up, wrist - up - 0.0018 /* (inside the sleeve: it ends before it, never in one plane with it) */, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
     // the hand: a block palm, the fingers curled forward as a block below it, a thumb block at the front
     if (hands) { // (the sculpted hand, a size up for these sleeves, on a wrist that comes out of the cuff or down from the bare block arm)
       const his = !!L.sculpt, bare = sleeve !== 'long', v0 = M.verts, mine = <T extends { side: 'L' | 'R' }>(w?: T) => (w && (w.side === 'L') === (sd === 1) ? w : null), on = his ? { gems } : { watch: mine(acc.watch), fit: mine(acc.fitBand), bangle: mine(acc.bangle)?.color }, worn = on.watch || on.fit || on.bangle != null; if (!bare) tuck.push([v0, sd, gems ? 0.68 : worn ? 0.7 : 0.84]);

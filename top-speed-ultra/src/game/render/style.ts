@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { BEAM_POOL } from '../textures';
 import { STEP_LIFT_GLSL } from '../CabinStep';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../StepHold';
 import { drawnFrom, isDrawn, isWaiting } from './own-pixels';
 
 export interface RetroOptions {
@@ -69,6 +70,7 @@ export interface RetroWorld {
   cloudDark?: number;
   sky?: THREE.Object3D | null;  // the realistic sky, hidden while this one shows
   hemi?: THREE.HemisphereLight | null;
+  asDrive?: boolean;            // a walking page under the drive's own light (Environment.setVenueTime): it keeps the drive's sky
   clouds?: THREE.Mesh | null;   // the cloud deck: cut out with hard edges while this style shows
   flare?: THREE.Object3D | null; // a lens flare drawn over the finished frame: a camera's artefact, kept off here
   sun?: THREE.DirectionalLight | null;  // the light that casts the shadows (its shadow camera's depth range)
@@ -518,7 +520,8 @@ export class Stylizer {
       else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
       else if (this.o.textures === 'auto' && quiet) {
         t.map = s.map; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st!.mean.clone() }; this.counts.flat++;
-      } else { t.map = s.map; defines.RETRO_POSTER = ''; this.counts.poster++; }
+      } else { t.map = s.map; if (m.userData.retroExact !== true) defines.RETRO_POSTER = '';   // (retroExact: a sheet of flat colours already, the OC Halo's trim: stepping them turned cream pink and the floor olive)
+        this.counts.poster++; }
     };
     mapLook();
     // glossy and metal parts and glass: a hard specular spot; glass (see-through, keeping its blend and tint) a rim of
@@ -873,7 +876,10 @@ export class RetroSkyOver {
     const u = (this.sky.mesh.material as THREE.ShaderMaterial).uniforms;
     u.tOver.value = depth; u.uOverK.value = k;
   }
-  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number) {
+  /** `stars`: the page's stars, drawn on black, stay where they are brighter than this sky */
+  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number, stars = false) {
+    const m = this.sky.mesh.material as THREE.ShaderMaterial;
+    m.blending = stars ? THREE.CustomBlending : THREE.NormalBlending; m.blendEquation = stars ? THREE.MaxEquation : THREE.AddEquation;
     this.aim(r, camera, w, fog, depth, k);
     const auto = r.autoClear, shadows = r.shadowMap.autoUpdate;
     r.autoClear = false; r.shadowMap.autoUpdate = false;
@@ -959,6 +965,7 @@ uniform vec2 uLift;
 uniform vec3 uLevels;
 varying vec2 vUv;
 ${STEP_LIFT_GLSL}
+${STEP_HOLD_GLSL}
 // 1/z from the depth buffer: affine across the screen on any plane, so its second difference finds only edges
 float wAt(vec2 uv) { return 1.0 / uNear + texture2D(tDepth, uv).x * (1.0 / uFar - 1.0 / uNear); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -993,6 +1000,7 @@ void main() {
   // the palette, with a 4x4 ordered dither
   float t = bayer4(gl_FragCoord.xy);
   c = floor(c * (uLevels - 1.0) + t) / (uLevels - 1.0);
+  ${stepHoldMix('c')}
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -1020,7 +1028,7 @@ export class RetroPass {
       uniforms: {
         tColor: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
         uStep: { value: 1 }, uNear: { value: 0.05 }, uFar: { value: 1000 }, uLevels: { value: new THREE.Vector3(...o.palette) }, uSat: { value: o.saturation },
-        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() },
+        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() }, ...STEP_HOLD.uniforms,
       },
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: PASS_FRAG, depthTest: false, depthWrite: false, toneMapped: true,

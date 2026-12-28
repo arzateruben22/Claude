@@ -21,6 +21,7 @@
 // lot57/doings.ts; Vega & Vinnie's: venues/sportsbar/life.ts), and the node test (tests/onfoot-social.mjs) drives it
 // with a fake one. Seeded draws, so a seeded test page's own Math.random sequence is never touched. No save keys,
 // timers, meshes or extra people.
+import { STRIDE } from './stride';
 import { mulberry, hash32, type Rnd } from './sim/rng';
 
 type Pt = { x: number; z: number };
@@ -258,6 +259,8 @@ export const PARTY = {
   walk: 1.1, groupGap: 1.4, room: 1.4, youStop: 1.6, personal: 0.95,
   /** (repair) how near he passes anyone on the way (m, body centre to body centre): closer, he slides round them */
   pass: 0.6,
+  /** walking home: you're on his place this near its middle; he waits for you to step off it from this near (m) */
+  onPlace: 0.75, waitNear: 1.8,
   /** you: not in the first 40 s on foot, then at most once a minute (plus a little) */
   youFirst: 40, youEvery: [60, 90] as const, youRange: 14, youGiveUp: 18, youWait: 5,
   /** a group crashed isn't crashed again for this long (s) */
@@ -462,11 +465,15 @@ export class PartyGuest<N extends Body> {
     if (w0) {
       const px = p.x - n.x, pz = p.z - n.z, pd = Math.hypot(px, pz), wx = w0.x - n.x, wz = w0.z - n.z, wd = Math.hypot(wx, wz);
       if (pd < 1.4 && wd > 1e-3 && (px * wx + pz * wz) / wd > 0.2 * pd && this.goal?.kind !== 'you') slow = 0.35;
+      // (he faces the way before he's at his pace, as every other guest does, engine/stride.ts: setting off backwards swept both feet round)
+      if (wd > 0.02) {
+        const way = Math.atan2(wx, wz); n.heading += wrap(way - n.heading) * Math.min(1, dt * 8);
+        const k = Math.max(0, Math.min(1, (Math.abs(wrap(way - n.heading)) - STRIDE.a0) / (STRIDE.a1 - STRIDE.a0))); slow *= 1 - k * k * (3 - 2 * k);
+      }
     }
     let left = PARTY.walk * slow * dt;
     while (left > 0 && this.path) {
       const w = this.path[this.pi], dx = w.x - n.x, dz = w.z - n.z, d = Math.hypot(dx, dz);
-      if (d > 0.02) n.heading += wrap(Math.atan2(dx, dz) - n.heading) * Math.min(1, dt * 8);
       if (d <= left) { n.x = w.x; n.z = w.z; left -= d; this.pi++; if (this.pi >= this.path.length) { this.path = null; return true; } }
       else { n.x += (dx / d) * left; n.z += (dz / d) * left; left = 0; }
     }
@@ -590,8 +597,10 @@ export class PartyGuest<N extends Body> {
         const h = R.home(n), p = R.player;
         // (repair) his place moved (the circle re-spaced round you): a new walk there, checked twice a second
         if ((this.replanIn -= dt) <= 0) { this.replanIn = 0.5; const last = this.path?.[this.path.length - 1]; if (last && dist(last, h) > 0.3) this.walkTo(n, h); }
-        // (repair) you're standing on his place: he dances beside it till you step off, never onto you
-        if (dist(p, h) < PARTY.personal + 0.25) {
+        // (repair) you're standing on his place: he dances beside it till you step off, never onto you. (2026-12-27)
+        // only once he's there himself, and only when you really stand on it: in his own circle you're beside it, a
+        // metre off, and he used to stop wherever he was, 12 to 47 m away, till you left
+        if (dist(p, h) < PARTY.onPlace + (this.homeWait ? 0.1 : 0) && dist(n, h) < PARTY.waitNear + (this.homeWait ? 0.5 : 0)) {
           if (!this.homeWait) { this.homeWait = true; this.path = null; R.move(n, 'dance'); this.note('home-wait', n.name, ''); }
           this.faceTo(n, h.x, h.z, dt);
           break;

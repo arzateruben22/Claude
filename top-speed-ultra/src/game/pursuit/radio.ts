@@ -31,6 +31,10 @@ export const LINES = {
   wall: { from: 'SWAT One', text: 'SWAT wall, far left.' },                 // (Wall.ts: five seconds before you are there)
 } satisfies Record<string, Line>;
 export type LineId = keyof typeof LINES;
+// the ones the cards say already, better (the lanes, the count, the tyres, the tail): heard, not written (owner, 2026-12-27)
+const ON_CARD = new Set<LineId>(['spikes', 'lane', 'block', 'truck', 'wedge', 'strip', 'hit', 'losing', 'wall']);
+/** the words of a line for the top-left card ('': the cards say it already); `short` without a sentence too many */
+export const written = (id: LineId | '') => (id && !ON_CARD.has(id) ? LINES[id].text : '');
 
 export class RadioLine {
   id: LineId | '' = '';
@@ -45,10 +49,10 @@ export class RadioLine {
   reserve(s: number) { this.until = Math.max(this.until, s); }
   /** s until a booked line could come */
   get wait() { return Math.max(0, this.quiet); }
-  /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out) */
-  resume() {
+  /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out); `wait`: s until it is heard */
+  resume(wait = 0) {
     if (!this.log[this.log.length - 1]?.shout || this.left < 0.3) return false;
-    this.left = CHASE.radio.shout; this.quiet = Math.max(this.quiet, this.left); return true;
+    this.left = CHASE.radio.shout + (wait || 0); this.quiet = Math.max(this.quiet, this.left); return true;
   }
   /** `cut`: a heat's own line, which may come inside the gap. `booked`: the line the air was kept free for. Anything else that can't come now is dropped rather than late */
   say(id: LineId, t: number, cut = false, booked = false) {

@@ -1,16 +1,16 @@
 #!/bin/bash
 # setup.sh: make a helper machine look like the main one (same paths), so that the briefs and job scripts work unchanged.
-#   bash top-speed-ultra/tools/session-kit/helper/setup.sh            once: paths, packages, the live version (v118) built as "the version before" (about 5 minutes)
+#   bash top-speed-ultra/tools/session-kit/helper/setup.sh            once: paths, packages, the live version (v123) built as "the version before" (about 5 minutes)
 #   bash .../setup.sh job <folder> <branch>                            a job's work folder (again: brings it up to date)
 set -e
 REPO=$(git rev-parse --show-toplevel); [ -e /home/user/Claude ] || ln -s "$REPO" /home/user/Claude
-S=/tmp/claude-0/s/578810119474/scratchpad; G=/home/user/Claude; T=$G/top-speed-ultra; W=$G/.claude/worktrees; LIVE=dc3bf1694
+S=/tmp/claude-0/s/578810119474/scratchpad; G=/home/user/Claude; T=$G/top-speed-ultra; W=$G/.claude/worktrees; LIVE=ef9c70ec8538d369ce667932aa380938b5bbdca6
 mkdir -p $S/bin $S/locks $S/sun $W
 grep -q '^.claude/worktrees' $G/.git/info/exclude 2>/dev/null || echo '.claude/worktrees/' >> "$(git -C $G rev-parse --git-common-dir)/info/exclude"
 cp -n $T/tools/session-kit/bin/* $S/bin/ || true; chmod +x $S/bin/*
 [ -d $T/node_modules/vite ] || (cd $T && npm ci --no-audit --no-fund --ignore-scripts=false 2>&1 | tail -2)
-# (about 23 tests import control/gfx/freeway-pass4/scripts/lib.mjs: without that folder they stop at once, in both versions, and look like an old fault)
-need() { git -C "$1" sparse-checkout add top-speed-ultra/control/gfx/freeway-pass4/scripts 2>/dev/null || true; }
+# (about 23 tests import control/gfx/freeway-pass4/scripts/lib.mjs: without that folder they stop at once, in both versions, and look like an old fault; cockpit-reach.mjs reads control/gfx/followup-2026-12-13/cabin/lens.json)
+need() { git -C "$1" sparse-checkout add top-speed-ultra/control/gfx/freeway-pass4/scripts top-speed-ultra/control/gfx/followup-2026-12-13/cabin 2>/dev/null || true; }
 link() { [ -e "$1/top-speed-ultra/node_modules" ] || ln -s $T/node_modules "$1/top-speed-ultra/node_modules"; }
 if [ "$1" = job ]; then
   git -C $G fetch -q origin "$3:refs/remotes/origin/$3"

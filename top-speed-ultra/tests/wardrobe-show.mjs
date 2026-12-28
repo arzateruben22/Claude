@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import {EACH} from './each-epic.mjs';
 const part = process.argv.find(a=>a.startsWith('--part='))?.slice(7), out = process.env.OUT;
 if (out) mkdirSync(out,{recursive:true});
 const {outputFiles:[js]} = await build({entryPoints:['src/ultra/rules.ts'],format:'cjs',bundle:true,write:false}), mod = {};
@@ -82,7 +83,7 @@ async function older() {
     await p.locator('.ur nav button').filter({hasText:'Cases'}).evaluate(b=>b.click());
     await p.waitForSelector('.ur-odds');
     const item = await p.locator('.ur-odds .ur-item-star').allTextContents();
-    assert.deepEqual(item,pool===old?['Tempesta '+first,'Tempesta 1.8%']:['Tempesta 1.8%']);
+    assert.deepEqual(item,pool===old?['Tempesta '+first,`Tempesta ${EACH}`]:[`Tempesta ${EACH}`]);
     assert.equal(await p.locator('[data-new-case]').count(),pool===old?1:0);
     assert(await p.locator('.ur').evaluate(b=>b.scrollWidth<=b.clientWidth+1));
     if (out && first==='3%') { await p.locator('.ur-odds').screenshot({path:`${out}/odds-older-case.png`}); }

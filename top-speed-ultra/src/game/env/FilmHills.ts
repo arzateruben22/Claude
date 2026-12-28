@@ -136,7 +136,7 @@ export class FilmHills {
   private target: THREE.WebGLRenderTarget | null = null;
 
   /** `old`: the far crest of the ring this stands in for; `sky`: the film sky's uniforms, shared so the haze is one */
-  constructor(private renderer: THREE.WebGLRenderer, old: Float32Array, sky: Record<string, THREE.IUniform>) {
+  constructor(private renderer: THREE.WebGLRenderer, old: Float32Array, sky: Record<string, THREE.IUniform>, private walk = false) {
     const n = old.length - 1, at = (i: number) => old[((i % n) + n) % n];
     const rough = (a: number, f: number, seed: number) => 1 - Math.abs(2 * fbm2(Math.cos(a) * f + 40, Math.sin(a) * f + 40, 4, seed) - 1) * 2;
     const far = new Float32Array(N), mid = new Float32Array(N), near = new Float32Array(N);
@@ -175,7 +175,7 @@ export class FilmHills {
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
     this.mesh.name = 'film-hills'; this.mesh.frustumCulled = false; this.mesh.userData.noAO = true; this.mesh.visible = false;
     this.mesh.scale.set(0.995, 0.995, 0.995);
-    this.bake();
+    if (!walk) this.bake();                              // (a walk's: a strip at a time while the car stands parked, Environment.skyAhead)
   }
 
   /** the far crest at a share f (0..1) of the way round; `old` that of the ring it stands in for */
@@ -184,7 +184,7 @@ export class FilmHills {
   /** the light of the moment; `dull` 0 clear .. 1 thick weather */
   set(k: number, L: HillLight, dull: number) {
     const m = this.mesh, u = m.material.uniforms;
-    m.visible = k > 0.002;
+    this.k = k; m.visible = k > 0.002 && this.made;
     u.uSunL.value.copy(L.sun).multiplyScalar(L.sunI / Math.PI);
     u.uSkyL.value.copy(L.sky).multiplyScalar(L.hemi * 0.8); u.uGroundL.value.copy(L.ground).multiplyScalar(L.hemi * 0.8);      // (with the sky map's share, which the lit world gets apart)
     u.uDull.value = dull;
@@ -192,29 +192,42 @@ export class FilmHills {
 
   // the hillsides, once: a range's strip at a time
   private mat: THREE.ShaderMaterial | null = null;        // (kept, so making them again after a walk compiles nothing)
-  private bake() {
-    const r = this.renderer, t = this.target = new THREE.WebGLRenderTarget(MAP.w, MAP.h, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false });
+  private k = 0;
+  /** whole: until then the old ring stands (Environment.applyFilm) */
+  made = false;
+  private bake() { for (const _ of this.strips(1)); }
+  /** the same in pieces, so many a range; whoever asks draws one at each next() */
+  *strips(n: number): Generator<void> {
+    this.made = false;
+    const w = this.walk ? MAP.w / 2 : MAP.w;             // (on foot beside the drive's canvas: half as wide)
+    const r = this.renderer, t = this.target = new THREE.WebGLRenderTarget(w, MAP.h, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, depthBuffer: false, generateMipmaps: false });
     t.texture.name = 'hill-relief'; this.mesh.material.uniforms.uRelief.value = t.texture;
     const mat = this.mat ??= new THREE.ShaderMaterial({ name: 'hill-bake', vertexShader: BAKE_VERT, fragmentShader: BAKE_FRAG, depthTest: false, depthWrite: false, toneMapped: false,
       uniforms: { uCrest: { value: null }, uFoot: { value: 0 }, uDeep: { value: 0 }, uSpurs: { value: 0 }, uCut: { value: 0 }, uGrass: { value: 0 }, uSeed: { value: 0 } } });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), cam = new THREE.Camera(); quad.frustumCulled = false;
-    const prev = r.getRenderTarget(), auto = r.autoClear, sm = r.shadowMap.autoUpdate, tm = r.toneMapping;
-    r.autoClear = false; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NoToneMapping;
-    RANGES.forEach((g, l) => {
-      const c = this.crests[l], d = new Float32Array(N * 2), w = 26; let sum = 0;
-      for (let i = -w; i <= w; i++) sum += c[(i + N) % N];
-      for (let i = 0; i < N; i++) { d[i * 2] = c[i] / g.r; d[i * 2 + 1] = sum / (2 * w + 1) / g.r; sum += c[(i + w + 1) % N] - c[(i - w + N) % N]; }
+    for (const [l, g] of RANGES.entries()) {
+      const c = this.crests[l], d = new Float32Array(N * 2), W = 26; let sum = 0;
+      for (let i = -W; i <= W; i++) sum += c[(i + N) % N];
+      for (let i = 0; i < N; i++) { d[i * 2] = c[i] / g.r; d[i * 2 + 1] = sum / (2 * W + 1) / g.r; sum += c[(i + W + 1) % N] - c[(i - W + N) % N]; }
       const tex = new THREE.DataTexture(d, N, 1, THREE.RGFormat, THREE.FloatType); tex.needsUpdate = true;
-      const u = mat.uniforms; u.uCrest.value = tex; u.uFoot.value = FOOT / g.r; u.uDeep.value = g.deep; u.uSpurs.value = g.spurs; u.uCut.value = g.cut; u.uGrass.value = g.grass; u.uSeed.value = 7919 * (l + 1);
-      t.viewport.set(0, g.row, MAP.w, g.rows); t.scissor.copy(t.viewport); t.scissorTest = true;
-      r.setRenderTarget(t); r.render(quad, cam);
+      const u = mat.uniforms;
+      for (let i = 0; i < n; i++) {
+        if (l || i) yield;
+        if (this.target !== t) { tex.dispose(); quad.geometry.dispose(); return; }      // (let go in the meantime)
+        const prev = r.getRenderTarget(), auto = r.autoClear, sm = r.shadowMap.autoUpdate, tm = r.toneMapping;
+        r.autoClear = false; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NoToneMapping;
+        u.uCrest.value = tex; u.uFoot.value = FOOT / g.r; u.uDeep.value = g.deep; u.uSpurs.value = g.spurs; u.uCut.value = g.cut; u.uGrass.value = g.grass; u.uSeed.value = 7919 * (l + 1);
+        t.viewport.set(0, g.row, w, g.rows); t.scissor.set(i * w / n, g.row, w / n, g.rows); t.scissorTest = true;
+        r.setRenderTarget(t); r.render(quad, cam);
+        r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
+      }
       tex.dispose();
-    });
-    r.setRenderTarget(prev); r.autoClear = auto; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
+    }
     quad.geometry.dispose();
+    this.made = true; this.mesh.visible = this.k > 0.002;
   }
 
-  get memory() { return MAP.w * MAP.h * 4; }
+  get memory() { return (this.walk ? MAP.w / 2 : MAP.w) * MAP.h * 4; }
   /** after a lost context: the map lived on the GPU alone. The old one is dropped, not disposed */
   restore() { this.target = null; this.mat = null; this.bake(); }
   /** the walk has the GPU: the map goes, and is made again (one small draw a range) before the drive is next seen */

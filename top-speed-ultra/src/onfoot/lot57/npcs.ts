@@ -33,6 +33,7 @@ import { LOT_NAMES } from '../guests/names';
 import { hash32 } from '../engine/sim/rng';
 import { Items, ItemId, formOf } from './items';
 import { gripAt, holds } from '../blocky/grip';
+import { holdArm } from '../engine/hold-pose';
 import { Exchange, OPENERS, FOLLOWUPS, WRAPS, LATER, HELLO, pick, fill } from './talk';
 import { rand, P2 } from './geom';
 import type { Seat, SeatKind } from './venue';
@@ -422,6 +423,9 @@ export class Crowd {
       m.shown = true; m.route = null; m.then = null; m.placed = true; this.settleHeld(m);
       if (m.seat) { this.taken.add(m.seat.id); this.seatNow(m); }
       else if (g.you === null) { const a = g.home[i]; m.tx = g.cx + Math.sin(a) * g.r; m.tz = g.cz + Math.cos(a) * g.r; m.th = wrap(a + Math.PI); m.x = m.tx; m.z = m.tz; m.heading = m.th; m.y = 0; m.pose = 'stand'; this.setAnim(m, 'idle'); }
+      // (2026-12-27) you're in their circle and the clock was set: one of them who was out (the party guest, a fan) is in
+      // their place too, as everyone is then; they used to fly round the circle to it from wherever they were
+      else if (Math.hypot(m.x - m.tx, m.z - m.tz) > 0.6) { m.x = m.tx; m.z = m.tz; m.ox = 0; m.oz = 0; m.heading = m.th; m.y = 0; m.pose = 'stand'; this.setAnim(m, 'idle'); this.lookYou(m); }
     });
   }
   private away(g: Group) {
@@ -1233,18 +1237,7 @@ export class Crowd {
  * animation has written them (the builder's own files are unchanged). `sip` (0..1) brings it up to the mouth.
  */
 export function holdPose(p: Person, k: number, q: THREE.Quaternion, ax: THREE.Vector3, sip = 0, b: PoseBones = poseBones(p)) {
-  const arm = b.armR, fore = b.foreR, hand = b.handR;
-  if (!arm || !fore || !hand) return;
-  const body = p.options.body, a = p.rig.armAngle;
-  const heavy = clamp((body.fat - 0.55) / 0.45, 0, 1), out = (7 + 11 * heavy + 6 * clamp(body.muscle - 0.6, 0, 1)) * DEG;
-  const lower = a - out;
-  // the upper arm: lowered from the rest pose as the builder's stance does, a little forward, turned in (so the bent
-  // forearm comes across in front of the hip); the elbow bent about 80 degrees; the wrist straight
-  _t.setFromAxisAngle(ax.set(0, 0, 1), lower * 0.8).multiply(q.setFromAxisAngle(ax.set(1, 0, 0), (-14 - 26 * sip) * DEG)).multiply(q.setFromAxisAngle(ax.set(0, 1, 0), (18 + 10 * sip) * DEG));
-  arm.quaternion.slerp(_t, k);
-  _t.setFromAxisAngle(ax.set(Math.cos(a), -Math.sin(a), 0), (-80 - 52 * sip) * DEG);
-  fore.quaternion.slerp(_t, k);
-  hand.quaternion.slerp(q.set(0, 0, 0, 1), k);
+  holdArm(p, 'R', k, q, ax, sip, b.armR, b.foreR, b.handR);
 }
 /**
  * An arm raised for a gesture, a wave or a wipe, on either side: the upper arm lifted `lift` degrees forward from the
