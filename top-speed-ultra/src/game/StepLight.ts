@@ -21,6 +21,11 @@ export const carLightAt = (progress: number, night: number) => {
   const w = mix(WHOLE.day, WHOLE.night, night); return 1 - smooth(((progress - THRESHOLD) / (1 - THRESHOLD) - w) / (1 - w));
 };
 
+/** only what is dark needs it: all of it up to a mid tone, none from a light grey on (the OC Halo's silver door and white cabin
+ *  burnt out to plain white). Under a map a white colour says nothing of the picture on it, so that takes none either */
+const DARK = [0.16, 0.45];
+export const darkShare = (c: Color) => 1 - smooth((0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b - DARK[0]) / (DARK[1] - DARK[0]));
+
 type Kept = { m: MeshStandardMaterial; env: number; e: Color; i: number };
 const kept: Kept[] = [], seen = new Set<Material>(), add = new Color();
 /** before the draw: k 0..1 how far, night 0..1 */
@@ -32,11 +37,12 @@ export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night
     for (const mt of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const m = mt as MeshStandardMaterial;
       if (seen.has(m) || !m.isMeshStandardMaterial || m.transparent) continue;
-      seen.add(m); kept.push({ m, env: m.envMapIntensity, e: m.emissive.clone(), i: m.emissiveIntensity });
+      const share = darkShare(m.color); seen.add(m); if (share <= 0) continue;
+      kept.push({ m, env: m.envMapIntensity, e: m.emissive.clone(), i: m.emissiveIntensity });
       const paint = m.name.startsWith('paint');
-      m.envMapIntensity *= 1 + more * (paint ? coat : 1);
+      m.envMapIntensity *= 1 + more * share * (paint ? coat : 1);
       // (a lamp or a screen has light of its own; under a map the colour is white and says nothing)
-      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(m.name.startsWith('door-') ? lining : paint ? Math.max(own, COAT_OWN * (1 - night) * k) : own)); m.emissiveIntensity = 1; }
+      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? Math.max(own, COAT_OWN * (1 - night) * k) : own))); m.emissiveIntensity = 1; }
     }
   });
 }

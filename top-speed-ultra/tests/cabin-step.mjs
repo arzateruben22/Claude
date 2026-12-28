@@ -147,4 +147,7 @@ test('the light on your car during the step is one draw\'s only, whole at the sw
     L.lightCar(car, side, 1, night); assert.notEqual(read(), was); assert(mats.every((m) => m.envMapIntensity > 0.7)); L.unlightCar(); assert.equal(read(), was);
   }
   L.lightCar(car, 'walk', 0, 1); assert.equal(read(), was);
+  // (a pale car needs none: the OC Halo's silver and its white cabin burnt out)
+  const pale = new THREE.MeshStandardMaterial({ color: 0xd6d9dd, name: 'paint' }), was2 = pale.envMapIntensity; car.add(new THREE.Mesh(box, pale));
+  for (const night of [0, 1]) { L.lightCar(car, 'walk', 1, night); assert.equal(pale.envMapIntensity, was2); assert.equal(pale.emissive.getHex(), 0); L.unlightCar(); }
 });
