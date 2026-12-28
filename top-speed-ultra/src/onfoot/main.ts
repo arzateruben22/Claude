@@ -225,7 +225,7 @@ async function main(page: Embed, o: MountOptions) {
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
   world.add(house.sign);
   if (house.key) world.add(house.key);
-  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
+  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail' | 'fine') {
     const mesh = worldMeshes.find(m => m.name === base);
     if (!mesh) return false;
     const others = worldMeshes.filter(m => parts.includes(m.name));
@@ -235,6 +235,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!merged) return false;
     const low = mesh.geometry.getAttribute('position').count;
     if (range === 'shadow') lowShadows.set(mesh, low);
+    if (range === 'fine') mesh.userData.bulk ??= low;
     if (range === 'detail') detailRanges.push({ mesh, low });
     mesh.geometry.dispose();
     mesh.geometry = merged;
@@ -252,6 +253,8 @@ async function main(page: Embed, o: MountOptions) {
   // Append before HQ detail so the building is still complete on Low. Keep
   // the original sun-caster prefix on Low and full shadows on HD and Ultra.
   const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel', 'house-steel'], 'shadow');
+  // the thin steel after all the rest of it: from the Schefller's stairs Low stops before it (userData.bulk, `thin` there)
+  for (const f of ['venue-steel-fine', 'street-steel-fine']) append(joinedSteel ? 'lamp-poles' : f.slice(0, -5), [f], 'fine');
   append('venue-wood', ['house-wood'], 'shadow');
   append('venue-paint', ['house-paint'], 'shadow');
   append(joinedSteel ? 'lamp-poles' : 'venue-steel', ['hq-steel'], 'detail');
