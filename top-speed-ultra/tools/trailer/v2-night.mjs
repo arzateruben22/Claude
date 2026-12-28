@@ -15,6 +15,27 @@ const launch = { time: 'sunset', weather: 'clear', start: 'I-405 North',
 const ring = { tiles: [-8090, -9210], at: { city: [-8222, -9205, 1.5708], lane: 1, v: 26 } };
 const arch = { tiles: [-8000, -12800], at: { city: [-8039, -12779, 2.24], s: 9.8, lane: 1, v: 16.5 } };
 const lamp = { tiles: [-8080, -9215], at: { city: [-8205, -9222, -1.5708], lane: 0, v: 0 } };
+// Portrait showroom. The stage's own camera is framed for a wide card, so the car was small in a tall picture. This one
+// swings from the front wheel round to the nose while the table turns, and is still moving on the last frame. The doors
+// follow the shot's clock (first click at 24.81 s, frame 0), every frame is a finished one, and the lights are a third up.
+const SHOWROOM = `(g) => {
+  const r = g.rv, st = r.stage, cam = st.camera, own = st.pose, table = st.car.parent;
+  const project = Object.getPrototypeOf(cam).updateProjectionMatrix, lights = st.scene.children.filter((o) => o.isLight && !o.isSpotLight);
+  const mix = (a, b, k) => a + (b - a) * k;
+  let fov = 50; r.live = true;
+  cam.updateProjectionMatrix = () => { cam.fov = fov; project.call(cam); };
+  st.pose = (t, kind) => {
+    const p = own(t, kind), f = Math.max(0, g.__frame ?? 0), k = f / 71, d = Math.min(1, Math.max(0, (f - 1) / 40));
+    st.setDoors(d * d * d * (d * (d * 6 - 15) + 10));
+    const a = mix(0.82, 0.12, k), far = mix(5.5, 6.75, k);
+    cam.position.set(-far * Math.sin(a), mix(0.55, 1.15, k), -far * Math.cos(a));
+    table.rotation.y = mix(0.10, -0.06, k); fov = mix(47, 53, k); cam.lookAt(0, mix(0.72, 0.98, k), mix(-0.5, 0, k));
+    for (const l of lights) l.intensity *= 1.33;
+    p.band = null; p.exposure *= 1.33;
+    return p;
+  };
+  return { showroom: 'portrait', lights: lights.length };
+}`;
 function unit(portrait) {
   const select = (wide, tall) => portrait ? tall : wide;
   function take(name, frames, scene, ...track) {
@@ -57,15 +78,16 @@ function unit(portrait) {
       [71, [0.12,0.34,-4.72], [0,1.52,4.91], 69, 86]),
     take('valet', 96, { tiles: [-6594,-9324], at: { city: [-6597,-9306,-2.95], s: 67.2, d: 0.2, v: 3 },
       drive: { brake: [[0,0.11],[38,0.25],[49,0]] }, door: [[0,0],[50,0],[84,1],[95,1]] },
-      [0, [3.85,0.46,-6.2], [-0.65,1.38,0.65], 39, 73],
-      [95, select([4.81,0.88,-4.15],[5.37,0.81,-5.32]), [-0.48,1.46,0.36], 41, 72]),
+      [0, select([3.85,0.46,-6.2],[2.85,0.5,-5.0]), select([-0.65,1.38,0.65],[-0.75,1.12,0.2]), 39, 60],
+      [95, select([4.81,0.88,-4.15],[4.35,0.62,-4.0]), select([-0.48,1.46,0.36],[-0.6,1.3,0.2]), 41, 59]),
     // The cut up from black lands on a different scale of the same city.
     take('power', 96, { ...ring, at: { ...ring.at, v: 24 } },
       [0, [0.08,2.32,-7.1], [0,1.5,4.5], 49, 68],
       [95, select([3.4,13.3,-20.3],[1,14.3,-16.4]), [0,5.4,16], 54, 77]),
     // Use the Garage's live open-doors command and showroom, at full frame.
     take('wings', 72, { reveal: true, garage: true, revealFrom: select(3.45,3.90),
-      revealTo: 5.55, doorFrame: 6, settle: 8, wake: undefined, start: 'I-405 North' }),
+      revealTo: 5.55, doorFrame: 6, settle: 8, wake: undefined, start: 'I-405 North',
+      ...(portrait ? { page: SHOWROOM } : {}) }),
     take('exit', 60, { ...ring, at: { ...ring.at, v: 32 } },
       [0, select([-0.64,0.31,-5.51],[-0.32,0.37,-6.15]), [0,0.61,-1.12], 28, 61],
       [59, [0,0.55,-22.9], [0,1.85,-0.2], 23, 44]),
