@@ -91,7 +91,9 @@ const kit = () => {
 const chase = {
   start: () => window.NP.begin('survival', 'I-405 North', 'medium', { intro: true }),
   steps: {
-    'the intro, the first patrol car behind': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 60 && g.intro; i++) N.frame(window.__at, 100); g.endRun = () => {}; },
+    'the intro, the first patrol car behind': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 60 && g.intro; i++) N.frame(window.__at, 100);
+      // (the drive never ends here; a car that ran into a SWAT wall is put past it, where a run would have ended)
+      g.endRun = () => { if (g.walled) { const w = g.wreck.wall; g.unwreck(); g.placeCar(g.path, w.s + 90, 2, 50); } }; },
     'the first seconds': () => window.NP.drive(window.__at, 6, { cruise: 45, every: 0.25 }),
     'the first rear view': () => { const g = window.__game, N = window.NP, n = g.rearDraws; g.traffic.addKind('patrol', g.path, g.phys.s - 25, g.path.laneOf(g.phys.d), g.phys.vx); N.drive(window.__at, 1.5, { every: 0.25 }); N.log = `rear view drawn ${g.rearDraws - n} times`; if (g.rearDraws === n) throw Error('no rear view came up'); },
     'a hundred seconds, heat 1 to 5': () => { const g = window.__game, N = window.NP, seen = new Set(), on = g.chase.on; g.chase.on = (e, i) => { seen.add(e); on(e, i); }; for (let i = 0; i < 200; i++) { g.pur.bust = 0; window.NP.drive(`${window.__at}: heat ${g.pur.heat}`, 0.5, { cruise: 40 + 7 * g.pur.heat }); } g.chase.on = on; N.log = `heat ${g.pur.heat}; ${[...seen].join(', ')}`; if (g.pur.heat < 4) throw Error('the heat never rose: ' + g.pur.heat); },
@@ -100,6 +102,10 @@ const chase = {
     'nitro': () => { const g = window.__game, N = window.NP; g.chase.cans.put(g.view(), 60, g.path.laneOf(g.phys.d), g.chase.t); N.drive(window.__at, 1, { every: 0.2 }); g.chase.burn.fire(); g.chase.on('nitro', ''); N.drive(window.__at, 4); },
     'the helicopter and its light': () => { const g = window.__game, N = window.NP; if (g.pur.heat < 4) g.pur.heat = 4; N.drive(window.__at, 12); N.log = `light ${g.chase.light.state}`; },
     'the jets': () => { const g = window.__game, N = window.NP, n = g.chase.jets.passes; g.pur.heat = 5; for (let i = 0; i < 160 && g.chase.jets.passes === n; i++) { g.pur.bust = 0; N.drive(window.__at, 0.5, { cruise: 74 }); } N.drive(window.__at, 5, { every: 0.25 }); N.log = `${g.chase.jets.passes - n} passes`; if (g.chase.jets.passes === n) throw Error('the jets never came'); },
+    'a SWAT wall, past it and into it': () => { const g = window.__game, N = window.NP, W = g.chase.wall, p = g.path, cam = g.view3(), v = 70, end = g.endRun; g.pur.heat = 5; let s = g.phys.s + 600; while (W.fit(p, s, g.net) && s < p.end - 900) s += 25;
+      for (const [lane, view] of [[1, 'cockpit'], [0, 'chase']]) { g.setCam(view); g.camBlend = 1; const w = W.put(W.list[0], p, s, 0, 420); w.seen = true; g.placeCar(p, s - 420, lane, v); g.traffic.clear(); g.endRun = () => { g.over = true; };
+        for (let i = 0; i < 90 && !g.over && g.phys.s < s + 70; i++) { g.pur.bust = 0; g.phys.placeAt(p, g.phys.s, p.laneCenter(lane), v); N.drive(window.__at, 0.1, { cruise: v, every: 0.1 }); } if (g.over !== (lane === 0)) throw Error(lane ? 'the pass ended the run' : 'the wall was not hit'); }
+      for (let i = 0; i < 12; i++) N.drive(window.__at, 0.1, { cruise: 0, every: 0.1 }); N.log = `walled ${g.walled}`; g.endRun = end; g.over = false; g.unwreck(); g.setCam(cam); g.camBlend = 1; g.placeCar(p, s + 200, 1, 50); N.drive(window.__at, 2); },
     'the Autopilot and its gems': () => { const g = window.__game, N = window.NP; g.drops.ring.on = true; g.drops.ring.put(g.path, g.phys.s + 90, g.path.laneOf(g.phys.d), 90); N.drive(window.__at, 1, { every: 0.2 }); if (!g.pilot.on) g.pilotTake(); N.drive(window.__at, 11, { cruise: 0 }); },
     'each pickup, used': () => { const g = window.__game, N = window.NP; for (const id of ['clear', 'focus', 'grip']) { g.holdItem(id); N.drive(`${window.__at}: ${id}`, 0.5); g.useAbility(); N.drive(`${window.__at}: ${id}`, 1.5); } g.endAbility(); },
     'a look back': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 4; i++) { g.paused = true; g.input.c.lookBack = true; N.frame(window.__at); } g.input.c.lookBack = false; g.paused = false; N.still(window.__at, 2); },
