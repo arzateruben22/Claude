@@ -4569,7 +4569,7 @@ await group('progression', async (use) => {
   // in the garage, and nothing written to the profile. Here the profile is level 6 with the GT and the Brio (both slots
   // full) and under 300 miles, so the Vela E is locked without it.
   await check('owner mode: every car drivable from the garage, the Vela E included, a chip, the profile untouched; off and #owner', async () => {
-    const LABEL = 'Owner mode (all cars unlocked, test builds only)';
+    const LABEL = 'Owner mode (all cars unlocked, your copy only)';
     const toMenu = async () => { await page.waitForSelector('.overlay.menu', { timeout: 120000 }); };
     const garage = async () => {
       await page.locator('.mp-carline').click();
@@ -4691,7 +4691,7 @@ await group('progression', async (use) => {
     const chips = () => game(page, () => [...document.querySelectorAll('.hud-chips i')].map((e) => e.textContent));
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await settingsSection(page, 'testing');
-    await page.getByLabel('Owner mode (all cars unlocked, test builds only)').check();
+    await page.getByLabel('Owner mode (all cars unlocked, your copy only)').check();
     await page.locator('.panel').getByRole('button', { name: 'Done', exact: true }).click();
     await page.waitForSelector('.overlay.menu', { timeout: 120000 });
     const was = await game(page, () => window.__game.carId);
