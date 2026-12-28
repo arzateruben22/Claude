@@ -49,6 +49,8 @@ function face(M: MeshBuild, f: Frame, lod: Lod, bone: number): Lids {
   const box = (i: number, j: number, t: (x: number, y: number) => boolean) => { for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) if (!t(P[a][b][0], P[a][b][1])) return false; return true; };
   const kind = P.map((c, i) => c.map((_, j) => (i > P.length - 2 || j > ys.length - 2 ? 0 : box(i, j, inEye) ? 1 : box(i, j, inNose) ? 3 : box(i, j, inMouth) ? 2 : 0))), map = [faceUV.front, faceUV.eye, faceUV.mouth, faceUV.nose].map((g) => (p: V3) => g(p[0], p[1]));
   for (const [m, g] of [[M, P], [S, grid(true)]] as const) put(m, f, g, { bone, soft: 1, about: [0, 60, 0], color: () => [1, 1, 1], uv: (i, j) => map[kind[i][j]], face: (i, j) => kind[i][j] === 1 || kind[i][j] === 2, rough: (i, j) => { const [x, y] = P[i][j], X = Math.abs(x); return X > 13 && X < 40 && y > at(EYE, X, 1) && y < at(EYE, X, 2) ? 0.9 : 0.66; } });
+  // (what looks down under the jaw is lit as if it looked ahead: a soft turn, not a dark edge)
+  for (const [m, a] of [[M, from], [S, 0]] as const) for (let v = a; v < m.pos.length / 3; v++) { const n = m.nrm, i = v * 3, low = lerp(-0.6, -1, smooth(-4, 44, (m.pos[i + 1] - f.base) / f.u)); if (n[i + 1] < low) { const k = Math.hypot(n[i], n[i + 2]) || 1, w = Math.sqrt(1 - low * low) / k; n[i + 1] = low; if (k < 0.05) { n[i] = 0; n[i + 2] = Math.sqrt(1 - low * low); } else { n[i] *= w; n[i + 2] *= w; } } }
   // the lashes: a thick soft fringe at the outer half of the lid, and where each lies when the lid is down
   const ink = rgb(0x120c0e), nl = [4, 3, 0][lod], rows = lod ? [0, 0.5, 1] : [0, 0.3, 0.65, 1];
   for (const sd of [1, -1]) for (let i = 0; i < nl; i++) {
@@ -97,19 +99,19 @@ type Tan = [number, V3, number];
 export function leilaHead(M: MeshBuild, f: Frame, lod: Lod, b: LeilaBones, t: LeilaHair & { skin: number }) {
   const lids = face(M, f, lod, b.head), skin = rgb(t.skin); for (const sd of [1, -1]) ear(M, f, lod, b.head, sd, skin);
   // the back of her head under the hair: skin below, the hair's own shade where it is covered
-  { const D = [[-1, 8, 6], [2, 15, 14], [8, 26, 24], [16, 37, 34], [28, 46, 46], [44, 52, 58], [62, 53.4, 66], [84, 52.4, 68], [106, 48.4, 64], [124, 40.6, 54], [140, 28, 36], [148, 10, 12]], n = [16, 8, 6][lod], hc = mulc(rgb(t.dark), 0.9);
+  { const D = [[-1, 8, 6], [2, 15, 14], [8, 26, 24], [16, 37, 34], [28, 46, 46], [44, 52, 58], [62, 53.4, 66], [84, 52.4, 68], [106, 48.4, 64], [124, 40.6, 54], [140, 28, 36], [148, 10, 12]].filter((_, i) => lod < 2 || i % 2 || !i), n = [16, 8, 6][lod], hc = mulc(rgb(t.dark), 0.9);
     put(M, f, Array.from({ length: n + 1 }, (_, i) => D.map(([y, a, d]): V3 => { const q = (i / n) * Math.PI; return [Math.cos(q) * a * 0.99, y + (y < 0 ? 3 : 0), 11 - Math.sin(q) ** 0.8 * d]; })), { bone: b.head, about: [0, 70, 10], soft: 1, rough: 0.7, color: (_i, _j, p) => (p[1] > 66 || p[2] < -36 ? hc : mulc(skin, 0.96)) }); }
   const mid = rgb(t.hair), light = rgb(t.light), dark = rgb(t.dark), tangents: Tan[] = [], h0 = M.verts;
   const tangent = (L: V3[], j: number) => unit(sub(L[Math.min(L.length - 1, j + 1)], L[Math.max(0, j - 1)]));
   // the hair itself: broad locks side by side, low and smooth over the head, round and waving where they hang, each to its own soft end
-  const ns = [48, 16, 8][lod], per = [7, 4, 2][lod], ss = Array.from({ length: ns + 1 }, (_, i) => i / ns);
+  const ns = [44, 16, 7][lod], per = [7, 4, 2][lod], ss = Array.from({ length: ns + 1 }, (_, i) => i / ns);
   const wave = (s: number) => smooth(0.36, 0.56, s), sway = (s: number, k: number) => 13 * wave(s) * Math.sin(s * 23 + k);
   const lines = (sd: number) => (sd > 0 ? LEFT : RIGHT);
   /** a layer of them: how many a side, where the first starts, how far in it lies, how long its ends are */
   const layer = (sd: number, count: number, from: number, deep: number, ends: number[], s0: number, uv: number) => {
     const cols: { l: number; q: number }[] = []; for (let l = 0; l < count; l++) for (let i = 0; i <= per; i++) cols.push({ l, q: i / per });
     const ts = ss.map((s) => lerp(s0, 1, s)), P = cols.map(({ l, q }) => ts.map((s): V3 => {
-      const pin = 1 - Math.sqrt(Math.max(0, 1 - clamp((s - 0.74) / 0.26) ** 2.2)), U = l + from + lerp(q, 0.5, pin), G0 = lines(U > 6 ? -sd : sd), K = G0[0].map((_, j) => curve(G0.map((g) => g[j]))((U > 6 ? 12 - U : U) / 6)), end = lerp(1, ends[l], smooth(0.6, 1, s)), C = curve(K), p = C(s * end), o = unit(sub(p, axis(p))), r = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)), w = wave(s), T = unit(sub(C(Math.min(1, s * end + 0.02)), C(Math.max(0, s * end - 0.02)))), side = cross(T, o), ph = l * 1.4 + deep * 0.1 + (sd > 0 ? 0.7 : 0);
+      const pin = (lod === 2 ? 0.25 : 0.82) * (1 - Math.sqrt(Math.max(0, 1 - clamp((s - 0.7) / 0.3) ** 2.2))), U = l + from + lerp(q, 0.5, pin), G0 = lines(U > 6 ? -sd : sd), K = G0[0].map((_, j) => curve(G0.map((g) => g[j]))((U > 6 ? 12 - U : U) / 6)), end = lerp(1, ends[l], smooth(0.6, 1, s)), C = curve(K), p = C(s * end), o = unit(sub(p, axis(p))), r = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)), w = wave(s), T = unit(sub(C(Math.min(1, s * end + 0.02)), C(Math.max(0, s * end - 0.02)))), side = cross(T, o), ph = l * 1.4 + deep * 0.1 + (sd > 0 ? 0.7 : 0);
       const start = smooth(0, 0.05, s), up = (lod === 2 ? 2 : lerp(4.4, 15, w) * (1 - pin) * (r - 0.55) * lerp(0.4, 1, start)) + 5 * w * Math.cos(s * 23 + ph) - deep;
       return add(add(p, o, up), side, sway(s, ph - 0.9) * (lod === 2 ? 0.7 : 1) * (l + from + q < 0.01 ? smooth(0.5, 0.7, s) : 1)); }));
     put(M, f, P, { bone: b.head, about: axis, rough: 0.6, uvij: (i, j) => [KIND.hair + uv + ((cols[i].l * 3) % 7) + cols[i].q * 14, ts[j] * 1.5], color: (i, j) => {
@@ -119,10 +121,10 @@ export function leilaHead(M: MeshBuild, f: Frame, lod: Lod, b: LeilaBones, t: Le
   for (const sd of [1, -1]) {
     const G0 = lines(sd); layer(sd, 6, 0, 0, [0.95, 1, 0.97, 1, 0.98, 1.0], 0, sd > 0 ? -30 : -27);
     // (under them a second row, each behind where two of the first meet; the last goes across the middle of her back)
-    if (lod < 2) layer(sd, sd > 0 ? 6 : 5, 0.5, 13, [0.97, 1, 1, 0.98, 1, 1], 0.36, sd > 0 ? -9 : -6);
+    if (lod < 2) layer(sd, sd > 0 ? 6 : 5, 0.5, 13, [0.95, 0.97, 0.97, 0.96, 0.97, 0.98], 0.36, sd > 0 ? -9 : -6);
     // the hair's under side, dark, seen beside her neck and under the ends
-    const kn = [8, 5, 3][lod], sn = [12, 7, 4][lod], I = Array.from({ length: kn + 1 }, (_, i) => Array.from({ length: sn + 1 }, (_, j): V3 => { const s = lerp(0.1, 0.82, j / sn), p = curve(G0[0].map((_, k) => curve(G0.map((g) => g[k]))(i / kn)))(s), o = unit(sub(p, axis(p))); return add(p, o, lerp(-5, -20, smooth(0.15, 0.45, s)) - 4 * Math.min(1, i / 2)); }));
-    put(M, f, I, { bone: b.head, about: (p) => add(p, unit(sub(p, axis(p))), 100), rough: 0.8, uvij: (i, j) => [KIND.hair + 28 + i * 0.3, j * 0.12], color: () => { tangents.push([M.verts, [0, -1, 0], 0]); return mulc(dark, 1.3); } });
+    const kn = [10, 4, 3][lod], sn = [16, 7, 4][lod], I = Array.from({ length: kn + 1 }, (_, i) => Array.from({ length: sn + 1 }, (_, j): V3 => { const s = lerp(0.02, lerp(0.8, 0.985, smooth(0, 0.5, i / kn)), j / sn), p = curve(G0[0].map((_, k) => curve(G0.map((g) => g[k]))(i / kn)))(s), o = unit(sub(p, axis(p))); return add(p, o, lerp(-5, -27, smooth(0.15, 0.5, s)) + 5 * smooth(0.75, 0.94, s) - 3 * Math.min(1, i / 2)); }));
+    put(M, f, I, { bone: b.head, about: (p) => add(p, unit(sub(p, axis(p))), 100), rough: 0.8, uvij: (i, j) => [KIND.hair + 28 + i * 0.3, j * 0.12], color: (_i, j) => { tangents.push([M.verts, [0, -1, 0], 0]); return mulc(mid, lerp(1.05, 0.55, smooth(0.6, 0.85, j / sn))); } });
   }
   /** a lock of its own: along a line of places, so wide and so thick, flat side out, thinning to its tip */
   const lock = (L: V3[], w: (s: number) => number, th: number, o: { seed: number; out?: (p: V3) => V3; tone?: number; m?: number }) => {
@@ -130,7 +132,7 @@ export function leilaHead(M: MeshBuild, f: Frame, lod: Lod, b: LeilaBones, t: Le
     put(M, f, P, { bone: b.head, wrapJ: true, about: ((p: V3) => { let best = L[0], d = 1e9; for (const q of L) { const e = Math.hypot(...sub(p, q)); if (e < d) { d = e; best = q; } } return best; }), rough: 0.6, uvij: (i, j) => [KIND.hair + 2 + o.seed * 0.7 + Math.abs(j / m - 0.5) * 18, (i / (L.length - 1)) * 1.1 + o.seed * 0.2], color: (i, j) => {
       const q = (j / m) * TAU, up = 0.5 + 0.5 * Math.sin(q); tangents.push([M.verts, T[i], 0.6 * up]); return mulc(mixc(mixc(dark, mid, 0.3 + 0.7 * up), light, 0.42 * up), o.tone ?? 1); } });
   };
-  const line = (n: number, g: (s: number) => V3) => Array.from({ length: n + 1 }, (_, i) => g(i / n)), N = [34, 12, 6][lod];
+  const line = (n: number, g: (s: number) => V3) => Array.from({ length: n + 1 }, (_, i) => g(i / n)), N = [30, 11, 6][lod];
   // the locks of their own: two swept off the forehead, the big one that falls over her right shoulder to the chest, the wide waves outside
   const own: [number, V3[], number, number][] = [
     [15, [[24, 127, 60], [6, 137, 68], [-20, 132, 68], [-45, 114, 58], [-68, 92, 36], [-90, 70, 12], [-104, 44, -4], [-99, 14, -14], [-112, -20, -32]], 0.42, 1],
@@ -139,7 +141,7 @@ export function leilaHead(M: MeshBuild, f: Frame, lod: Lod, b: LeilaBones, t: Le
     [15, [[-84, 60, -10], [-94, 20, -6], [-92, -14, 12], [-74, -48, 46], [-66, -76, 66], [-72, -104, 78], [-60, -124, 82]], 0.5, 4],
     [13, [[25, 128, 60], [40, 132, 60], [59, 119, 47], [78, 96, 28], [97, 70, 6], [106, 44, -12], [99, 14, -28], [110, -16, -44]], 0.42, 5],
     [16, [[60, 60, -14], [72, 36, -20], [82, 8, -28], [100, -20, -42], [130, -50, -62], [139, -84, -76], [122, -116, -84], [134, -148, -86]], 0.55, 6]];
-  for (const [w, K, th, k] of own) if (lod < 2 || k < 5) lock(line(N, curve(K)), (s) => w * lerp(k === 4 || k === 6 ? 0.5 : k === 3 ? 0.12 : 0.3, 1, smooth(0, 0.25, s)) * Math.max(0.03, 1 - smooth(0.6, 1.02, s) ** 1.5), th, { seed: k * 3, tone: 1, m: k === 3 ? [18, 8, 5][lod] : undefined });
+  for (const [w, K, th, k] of own) if (lod < 2 || k < 4) lock(line(N, curve(K)), (s) => w * lerp(k === 4 || k === 6 ? 0.5 : k === 3 ? 0.12 : 0.3, 1, smooth(0, 0.25, s)) * Math.max(0.03, 1 - smooth(0.6, 1.02, s) ** 1.5), th, { seed: k * 3, tone: 1, m: k === 3 ? [18, 8, 5][lod] : undefined });
   const h1 = M.verts;
   // the hoops: gold, a little open rings hanging from the lobes
   if (lod < 2) for (const sd of [1, -1]) { const n = lod ? 10 : 22, m = lod ? 4 : 7, c: V3 = [sd * 58.5, 38, 1]; put(M, f, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = (i / n) * TAU, r = (j / m) * TAU, R = 7.4 + 1.75 * Math.cos(r), a = Math.sin(q) * R; return [c[0] + sd * (0.62 * a + 1.75 * Math.sin(r) * 0.78), c[1] + Math.cos(q) * R, c[2] + 0.78 * a - 1.75 * Math.sin(r) * 0.62]; })), { bone: b.head, wrap: true, wrapJ: true, rough: 0.3, about: (p) => { const d = sub(p, c), a = d[0] * sd * 0.62 + d[2] * 0.78, l = Math.hypot(a, d[1]) || 1; return [c[0] + sd * 0.62 * (a / l) * 7.4, c[1] + (d[1] / l) * 7.4, c[2] + 0.78 * (a / l) * 7.4]; }, uvij: () => [KIND.plain + 0.5, STUFF.gold], color: () => rgb(t.gold) }); }

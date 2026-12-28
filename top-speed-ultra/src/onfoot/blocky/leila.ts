@@ -18,14 +18,14 @@ import { ROW } from './faces';
 import { leilaHead, HANG_AT } from './leila-head';
 import { CROTCH, HAND_GROW, leilaBody, type LeilaFit, type LeilaTones } from './leila-body';
 import { clamp, laced } from './luna-cloth';
-import { handed, HandRig } from './figure-hands';
+import { handed, HandRig, handsOnThighs } from './figure-hands';
 import { PLAIN_UV } from './luna-paint';
 import { leilaPage, SHIFT } from './leila-paint';
 
 const DEG = Math.PI / 180;
 /** the head's ruler (m): 190 of them from her chin to the top of her hair */
 export const PX = 0.00167;
-export const TONES: LeilaTones = { skin: 0xffad74, sage: 0x9fa087, cream: 0xffd8bc, belt: 0x7a4526, bag: 0xb87546, shoe: 0x3e3633, gold: 0xd69e42, pearl: 0xf6ead8, nails: 0xf0b48e };
+export const TONES: LeilaTones = { skin: 0xffb57c, sage: 0x9fa087, cream: 0xffd8bc, belt: 0x7a4526, bag: 0xb87546, shoe: 0x4a403d, gold: 0xd69e42, pearl: 0xf6ead8, nails: 0xf0b48e };
 export const HAIR = { hair: 0x60453b, light: 0x8c6c5e, dark: 0x402b25, gold: 0xc8902f };
 export const FIT: LeilaFit = { a: 18 * DEG, armX: 0.136, pivY: 1.312, upper: 0.232, fore: 0.206, hand: 0.158, hipX: 0.0885, kneeX: 0.098, footX: 0.112, hipY: 0.9, kneeY: 0.51, ankleY: 0.105, ankleZ: -0.02, chinY: 1.4425 };
 const LAYOUT: Layout = {
@@ -106,6 +106,18 @@ export function buildLeila(o: PersonOptions): Person {
     if (speakLeft > 0) { speakLeft -= dt; flapIn -= dt; if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; } } else open = expr === 'laugh';
     const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : blinkLeft > 0 ? ROW.blink : open ? ROW.talk : ROW.drawn; if (k !== row) setRow(k);
   };
+  // seated: a hand at rest on each thigh; one with a glass or a basket in it stands above it (the seated arms everybody shares are for wider hips: hers went through her legs)
+  const free = [1, 1], turn = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), LAP = { along: 0.2, up: 0.1445, out: 0.012, dip: 0.34 }, HELD = { along: 0.2, up: 0.236, out: 0.03, dip: 0 };
+  const seat = (dt: number) => {
+    for (let i = 0; i < 2; i++) { const h = sk.bones[i ? B.handR : B.handL].userData.holds as { as: string; left: number } | undefined, to = h && h.left > 0 && (h.as === 'cup' || h.as === 'bowl') ? 0 : 1; if (dt > 0) free[i] += clamp(to - free[i], -dt / 0.3, dt / 0.3); }
+    const s = anim.seated * anim.seated * (3 - 2 * anim.seated), lies = anim.seated > 0.6 ? 'lap' : 'rest'; hands.pose('L', lies); hands.pose('R', lies); if (s <= 0) return;
+    // (her back stays as straight as it was: the lean that goes with it is Chad's, his arms are short)
+    const lay = (at: typeof LAP, on: number[]) => { const m = Math.max(...on); if (m <= 0) return; for (const [i, a] of [[B.spine, -7], [B.chest, -7], [B.head, 12]]) sk.bones[i].quaternion.multiply(turn.setFromAxisAngle(X, a * DEG * s * m)); handsOnThighs(sk.bones, s, at, on); };
+    const up = free.map((k) => 1 - k); lay({ ...LAP }, [1, 1]); if (up[0] > 0 || up[1] > 0) lay(HELD, up);
+  };
+  // (her hands are smaller than the ones the shared grip was fitted for: round a glass her fingers and thumb open by so many degrees more)
+  const ROUND = [[-6, -10, 0], [-6, -10, 0], [-6, -10, 0], [-5, -2, 0], [5, 4, 0]], wide = [0, 0];
+  const grip = () => hands.sides.forEach((q, i) => { const h = sk.bones[q.hand].userData.holds as { as: string; left: number } | undefined; wide[i] += ((h && h.left > 0 && h.as === 'cup' ? 1 : 0) - wide[i]) * 0.2; if (wide[i] < 0.01) return; ROUND.forEach((r, f) => r.forEach((a, j) => { q.now[f * 4 + j] += a * wide[i]; })); hands.lay(q, q.now); ROUND.forEach((r, f) => r.forEach((a, j) => { q.now[f * 4 + j] -= a * wide[i]; })); });
   const EYE: V3 = [0, FIT.chinY + 68 * PX, 66 * PX], HJ = J[B.head];
   const p: Person = {
     group, options: o, rig,
@@ -122,7 +134,7 @@ export function buildLeila(o: PersonOptions): Person {
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
       // (a level of detail nobody has seen for ten seconds leaves the graphics memory; it goes back by itself if it is drawn again)
       for (let i = 0; i < 3; i++) { unseen[i] = i === lod ? 0 : unseen[i] + dt; if (i !== lod && faces[i] && unseen[i] > 10 && unseen[i] < 1e6) { faces[i]!.mesh.geometry.dispose(); unseen[i] = 1e6; } }
-      mo.step(dt, sk.bones[B.chest]); hands.update(dt); face(dt);
+      seat(dt); mo.step(dt, sk.bones[B.chest]); hands.update(dt); grip(); face(dt);
     },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },
     mouth(out = new THREE.Vector3()) { const hb = sk.bones[B.head]; hb.updateWorldMatrix(true, false); return out.set(-HJ[0], FIT.chinY + 28.4 * PX - HJ[1], 68 * PX - HJ[2]).applyMatrix4(hb.matrixWorld); },

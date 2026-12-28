@@ -39,22 +39,22 @@ const neckline = (q: number) => { const c = Math.cos(q), s = Math.abs(Math.sin(q
 const round = (n: number) => span(0, 1, n).map((u) => { const q = u * TAU; return q - 0.17 * Math.sin(4 * q) * smooth(0.2, 0.5, Math.cos(q)); });
 
 function torso(M: MeshBuild, lod: Lod, t: LeilaTones) {
-  const n = [60, 28, 14][lod], qs = round(n), m = [26, 13, 6][lod], skin = rgb(t.skin), uv: UV = (p) => clothUV.top(Math.abs(Math.atan2(p[0], p[2])) / Math.PI, p[1] - HEM), sage = rgb(t.sage);
+  const n = [60, 28, 12][lod], qs = round(n), m = [22, 13, 5][lod], skin = rgb(t.skin), uv: UV = (p) => clothUV.top(Math.abs(Math.atan2(p[0], p[2])) / Math.PI, p[1] - HEM), sage = rgb(t.sage);
   const shade = (q: number, p: V3) => 1 - 0.2 * smooth(0.6, 1, Math.abs(Math.sin(q))) * smooth(1.15, 1.22, p[1]) * smooth(1.33, 1.28, p[1]) - 0.07 * G(p[1] - 1.17, 0.02) * Math.max(0, Math.cos(q)) - 0.12 * smooth(1.085, HEM, p[1]);
   const mix = (p: V3): [number, number] | null => (p[1] < 1.17 ? [B.hips, smooth(1.17, 1.05, p[1])] : null);
   put(M, F, qs.map((q) => [torsoAt(q, HEM - 0.004, -0.002), ...Array.from({ length: m + 1 }, (_, j) => { const y = lerp(HEM, neckline(q), j / m); return torsoAt(q, y, 0.003 - 0.002 * smooth(1.08, HEM, y)); })]), { bone: B.chest, wrap: true, about: AX, rough: 0.9, mix, uv: () => uv, color: (i, j, p) => mulc([1, 1, 1], j ? shade(qs[i], p) : 0.5) });
   // its scalloped edge: a soft roll and a row of small round points over the skin
-  if (lod < 2) { const k = lod ? 72 : 288, w = round(k), sc = (i: number) => (lod ? 0.003 : 0.0008 + 0.0046 * Math.abs(Math.sin((i / 6) * Math.PI)) ** 0.7);
+  if (lod < 2) { const k = lod ? 68 : 288, w = round(k), sc = (i: number) => (lod ? 0.003 : 0.0008 + 0.0046 * Math.abs(Math.sin((i / 6) * Math.PI)) ** 0.7);
     put(M, F, w.map((q, i) => { const y = neckline(q), s = Math.abs(Math.sin(q)), side = Math.cos(q) > 0 ? smooth(0.58, 0.64, s) * smooth(0.78, 0.72, s) : 0, e = sc(i), P = (d: number, o: number): V3 => { const p = torsoAt(q, y + d * (1 - side), o); return [p[0] - Math.sign(p[0]) * d * side, p[1], p[2]]; }; return [P(-0.0055, 0.0028), P(-0.004, 0.0052), P(-0.0005, 0.0055), P(e * 0.6, 0.0044), P(e, 0.0022)]; }), { bone: B.chest, wrap: true, about: AX, rough: 0.9, color: (_i, j) => mulc(sage, [0.7, 0.95, 1.08, 1, 0.86][j]) }); }
   // the skin above it: collar bones, the slope of the shoulders, the slim neck up into the head
-  const up = [16, 9, 5][lod];
+  const up = [16, 9, 4][lod];
   put(M, F, qs.map((q) => { const y0 = neckline(q) - 0.014; return Array.from({ length: up + 1 }, (_, j) => { const p = torsoAt(q, lerp(y0, 1.505, (j / up) ** 1.15), j < 1 ? -0.003 : 0), x = Math.abs(p[0]), f = Math.max(0, Math.cos(q)); return [p[0], p[1], p[2] + f * (0.0035 * G(p[1] - 1.362 - 0.09 * Math.max(0, x - 0.025), 0.0055) * smooth(0.01, 0.028, x) - 0.0035 * G(x, 0.01) * G(p[1] - 1.37, 0.011) + 0.0015 * G(x - 0.019 - (p[1] - 1.38) * 0.2, 0.007) * smooth(1.37, 1.39, p[1]))] as V3; }); }), { bone: B.chest, wrap: true, about: AX, soft: 1, rough: 0.6,
     mix: (p) => (p[1] < 1.36 ? null : p[1] < 1.41 ? [B.neck, smooth(1.36, 1.41, p[1])] : [B.head, smooth(1.41, 1.465, p[1])]), color: (_i, _j, p) => mulc(skin, 1 - 0.2 * smooth(1.4, 1.46, p[1]) - 0.06 * G(p[0], 0.008) * smooth(1.33, 1.295, p[1])) });
   // the pearl buttons down the front
   if (lod < 2) for (const y of [1.278, 1.24, 1.198, 1.155, 1.112]) { const c = torsoAt(0, y, 0.0045), r = 0.0062, a = lod ? 6 : 12, k = lod ? 3 : 5; put(M, F, span(0, 1, a).map((u) => span(0, 1, k).map((v): V3 => { const h = v * Math.PI * 0.55, s = Math.sin(h) * r; return [c[0] + Math.cos(u * TAU) * s, c[1] + Math.sin(u * TAU) * s, c[2] + (Math.cos(h) * 0.72 + 0.05) * r]; })), { bone: B.chest, mix, wrap: true, faces: [0, 0, 1], rough: 0.35, uvij: stuff(STUFF.pearl), color: () => rgb(t.pearl) }); }
   // the fine gold chain, from the back of the neck down to its small round pendant
-  if (!lod) { const L = span(-1, 1, 44).map((u): V3 => { const s = Math.abs(u), q = Math.sign(u) * lerp(0, 2.2, s ** 0.85), y = lerp(1.337, 1.394, Math.min(1, Math.abs(q) / 1.5) ** 0.85); return torsoAt(q, y, 0.0016); }); cord(M, L, 0.00095, 0.00095, 5, { bone: B.chest, rough: 0.3, uvij: stuff(STUFF.gold), color: () => rgb(t.gold) });
-    const c = torsoAt(0, 1.331, 0.003); put(M, F, span(0, 1, 16).map((u) => [[0, 0.0016], [0.0064, 0.0014], [0.0074, 0.0006], [0.0074, -0.0012]].map(([r, z]): V3 => [c[0] + Math.cos(u * TAU) * r, c[1] + Math.sin(u * TAU) * r - 0.002, c[2] + z])), { bone: B.chest, wrap: true, about: [c[0], c[1] - 0.002, c[2] - 0.01], rough: 0.3, uvij: stuff(STUFF.gold), color: () => rgb(t.gold) }); }
+  if (!lod) { const L = span(-1, 1, 36).map((u): V3 => { const s = Math.abs(u), q = Math.sign(u) * lerp(0, 2.2, s ** 0.85), y = lerp(1.337, 1.394, Math.min(1, Math.abs(q) / 1.5) ** 0.85); return torsoAt(q, y, 0.0016); }); cord(M, L, 0.00095, 0.00095, 5, { bone: B.chest, rough: 0.3, uvij: stuff(STUFF.gold), color: () => rgb(t.gold) });
+    const c = torsoAt(0, 1.331, 0.003); put(M, F, span(0, 1, 16).map((u) => [[0, 0.0016], [0.0064, 0.0014], [0.0074, 0.0006], [0.0074, -0.0012]].map(([r, z]): V3 => [c[0] + Math.cos(u * TAU) * r, c[1] + Math.sin(u * TAU) * r - 0.002, c[2] + z])), { bone: B.chest, wrap: true, about: [c[0], c[1] - 0.002, c[2] - 0.01], rough: 0.3, uvij: stuff(STUFF.gold), color: () => [1, 0.7, 0.26] }); }
 }
 
 // ------------------------------------------------------------------------------------------------ the arms
@@ -89,7 +89,7 @@ export const CROTCH = 0.85; const LEGS = 0.137, WAIST = 1.079, P_H = 2.2;
 const legX = (y: LeilaFit, v: number) => (v > y.kneeY ? lerp(y.kneeX, y.hipX, clamp((v - y.kneeY) / (y.hipY - y.kneeY))) : lerp(y.footX, y.kneeX, clamp((v - y.ankleY) / (y.kneeY - y.ankleY))));
 const hip = (q: number, v: number, o = 0): V3 => { const c = Math.cos(q), x = pw(Math.sin(q), 2 / P_H) * (at(HIPS, v, 1) + o), X = Math.abs(x); let z = pw(c, 2 / P_H) * (c > 0 ? at(HIPS, v, 2) + o : o - at(HIPS, v, 3)); if (c < 0) z -= -c * (0.014 * G(X - 0.066, 0.042) - 0.013 * G(X, 0.018)) * G(v - 0.918, 0.045); if (c > 0) z -= 0.01 * smooth(0.915, 0.857, v) * G(X, 0.04); return [x, v, z]; };
 function trousers(M: MeshBuild, y: LeilaFit, lod: Lod, t: LeilaTones): [number, number] {
-  const v0 = M.verts, m = [44, 24, 12][lod], cream = rgb(t.cream);
+  const v0 = M.verts, m = [40, 24, 10][lod], cream = rgb(t.cream);
   const cut = (sd: number, v: number, u: number, k = 0): V3 => {
     // (round one leg from the middle of her front, out and back again; above the crotch it opens into the half of her hips. The crease stands a little, front and back)
     const q = Math.PI - u * TAU, c = Math.cos(q), e = 2 / (c < 0 ? lerp(2.12, 6, smooth(0, 0.35, -c) * smooth(0.72, CROTCH, v)) : 2.12), s = Math.sin(q), a = at(LEG, v, 1) + k, b = at(LEG, v, 2) + k, X = legX(y, v), join = smooth(CROTCH - 0.035, CROTCH, v), aa = c < 0 ? lerp(a, Math.max(a, X), join) : a, fd = lod ? 0 : 0.011 * Math.sin(v * 130 + 2.2 * Math.sin(q)) * Math.max(0, -c * 0.7 + 0.3) * G(v - 0.845, 0.03) + 0.006 * Math.sin(v * 90 + 3 * c) * G(v - y.kneeY, 0.06), cr = 0.0055 * (G(u - 0.25, 0.028) + 0.7 * G(u - 0.75, 0.028)) * smooth(0.86, 0.78, v), lx = X + pw(c, e) * aa * (1 + fd), lz = at(LEG, v, 3) + pw(s, e) * b * (1 + fd) + Math.sign(s) * cr; if (v <= CROTCH) return [sd * Math.max(0.0015, lx), v, lz];
@@ -103,14 +103,14 @@ function trousers(M: MeshBuild, y: LeilaFit, lod: Lod, t: LeilaTones): [number, 
     const P = up.map((v) => Array.from({ length: m + 1 }, (_, j) => cut(sd, v, j / m)));
     put(M, F, P, { bone: B.hips, about: (p) => [sd * lerp(legX(y, p[1]), 0.03, smooth(0.86, 0.93, p[1])), p[1], 0], rough: 0.88, uv: (i, j) => (up[i] < 0.799 ? plain : (j + 0.5) / m < 0.5 ? frontUV : backUV), color: (_i, j, p) => { const u = j / m, low = smooth(0.8, 0.74, p[1]); return mulc([1, 1, 1], (1 - 0.1 * G(p[0], 0.012) * smooth(0.9, 0.855, p[1])) * (1 - low * (0.13 * (Math.abs(u - 0.25) < 0.4 / m ? 1 : 0) + 0.1 * (Math.abs(u - 0.75) < 0.4 / m ? 1 : 0))) * (1 - 0.1 * smooth(0.08, 0, Math.min(u, 1 - u)) * smooth(0.4, 0.8, p[1])) * (p[1] < LEGS + 0.001 ? 0.86 : 1)); } });
     // (the hem's inside)
-    put(M, F, [[LEGS, 0], [LEGS + 0.0005, -0.004], [LEGS + 0.03, -0.006]].map(([v, k]) => Array.from({ length: m + 1 }, (_, j) => cut(sd, v, j / m, k))), { bone: B.hips, wrapJ: true, about: (p) => [p[0] * 2 - sd * legX(y, p[1]), p[1], p[2] * 2], rough: 0.9, color: (i) => mulc(cream, i ? 0.4 : 0.8) });
+    if (lod < 2) put(M, F, [[LEGS, 0], [LEGS + 0.0005, -0.004], [LEGS + 0.03, -0.006]].map(([v, k]) => Array.from({ length: m + 1 }, (_, j) => cut(sd, v, j / m, k))), { bone: B.hips, wrapJ: true, about: (p) => [p[0] * 2 - sd * legX(y, p[1]), p[1], p[2] * 2], rough: 0.9, color: (i) => mulc(cream, i ? 0.4 : 0.8) });
   }
   return [v0, M.verts];
 }
 /** the belt, its loops and its brass buckle */
 function belt(M: MeshBuild, lod: Lod, t: LeilaTones) {
-  const n = [48, 24, 12][lod], c = rgb(t.belt), Y = 1.0555, h = 0.0125, z = (x: number, y: number, o: number) => { const q = Math.asin(clamp((Math.abs(x) / at(HIPS, y, 1)) ** (P_H / 2), 0, 1)); return hip(q, y, o)[2]; };
-  put(M, F, span(0, TAU, n).map((q) => (lod === 2 ? [[-h, 0.004], [h, 0.004]] : [[-h, 0], [-h, 0.003], [-h + 0.0022, 0.0045], [h - 0.0022, 0.0045], [h, 0.003], [h, 0]]).map(([d, o]) => hip(q, Y + d, o))), { bone: B.hips, wrap: true, about: AX, rough: 0.55, color: (_i, j) => mulc(c, lod === 2 ? 1 : [0.5, 0.75, 1.05, 1, 0.75, 0.5][j]) });
+  const n = [48, 24, 10][lod], c = rgb(t.belt), Y = 1.0555, h = 0.0125, z = (x: number, y: number, o: number) => { const q = Math.asin(clamp((Math.abs(x) / at(HIPS, y, 1)) ** (P_H / 2), 0, 1)); return hip(q, y, o)[2]; };
+  put(M, F, span(0, TAU, n).map((q) => (lod === 2 ? [[-h, 0.011], [h, 0.011]] : [[-h, 0], [-h, 0.003], [-h + 0.0022, 0.0045], [h - 0.0022, 0.0045], [h, 0.003], [h, 0]]).map(([d, o]) => hip(q, Y + d, o))), { bone: B.hips, wrap: true, about: AX, rough: 0.55, color: (_i, j) => mulc(c, lod === 2 ? 1 : [0.5, 0.75, 1.05, 1, 0.75, 0.5][j]) });
   if (lod === 2) return;
   const gold = { bone: B.hips, rough: 0.3, uvij: stuff(STUFF.gold), color: () => rgb(t.gold) };
   cord(M, rounded(0.0175, 0.0145, 0.005, lod ? 3 : 6, (x, yy) => [x, Y + yy, z(x, Y, 0.007)]), 0.0022, 0.0022, lod ? 4 : 6, gold, () => [0, 0, 1], true);
@@ -122,7 +122,7 @@ function belt(M: MeshBuild, lod: Lod, t: LeilaTones) {
 // ------------------------------------------------------------------------------------------------ the pump, on the foot's bone
 const SOLE = [[-0.052, 0.001], [-0.049, 0.016], [-0.04, 0.026], [-0.02, 0.0325], [0.01, 0.034], [0.05, 0.0355], [0.09, 0.0425], [0.12, 0.0445], [0.15, 0.0415], [0.172, 0.033], [0.186, 0.021], [0.193, 0.009], [0.195, 0.001]];
 function shoe(M: MeshBuild, y: LeilaFit, lod: Lod, t: LeilaTones, sd: number) {
-  const bone = sd > 0 ? B.footL : B.footR, c = rgb(t.shoe), skin = rgb(t.skin), n = [36, 18, 10][lod], ta = 9 * Math.PI / 180, z0 = y.ankleZ, x0 = sd * y.footX;
+  const bone = sd > 0 ? B.footL : B.footR, c = rgb(t.shoe), skin = rgb(t.skin), n = [36, 18, 8][lod], ta = 9 * Math.PI / 180, z0 = y.ankleZ, x0 = sd * y.footX;
   const X = (x: number, h: number, z: number): V3 => [x0 + sd * (x * Math.cos(ta) + z * Math.sin(ta)), h, z0 + z * Math.cos(ta) - x * Math.sin(ta)], lift = (z: number) => 0.004 + 0.042 * smooth(0.085, -0.02, z) + 0.004 * smooth(0.14, 0.195, z);
   const out = (i: number, k = 0): [number, number] => { const q = (i / n) * TAU, s = Math.cos(q), z = 0.0715 + (0.1235 + k) * pw(s, 0.88), e = Math.sin(q); return [(Math.abs(e) < 0.01 ? 0 : Math.sign(e) * (at(SOLE, clamp(z, -0.052, 0.195), 1) + k)) - 0.004 * smooth(0.06, 0.19, z), z]; };
   const about = (p: V3): V3 => { const q = X(0, 0, clamp(p[2] - z0, -0.02, 0.14)); return [q[0], Math.min(p[1], lift(p[2] - z0) + 0.02), q[2]]; };
@@ -142,7 +142,7 @@ function shoe(M: MeshBuild, y: LeilaFit, lod: Lod, t: LeilaTones, sd: number) {
 
 // ------------------------------------------------------------------------------------------------ the bag on its strap
 function bag(M: MeshBuild, lod: Lod, t: LeilaTones) {
-  const c = rgb(t.bag), C: V3 = [-0.193, 0.893, -0.1], hh = 0.08, w = 0.074, bx = (dx: number, dy: number, dz: number): V3 => [C[0] + dx + dy * 0.1, C[1] + dy, C[2] + dz], n = [36, 18, 10][lod];
+  const c = rgb(t.bag), C: V3 = [-0.193, 0.893, -0.088], hh = 0.08, w = 0.074, bx = (dx: number, dy: number, dz: number): V3 => [C[0] + dx + dy * 0.1, C[1] + dy, C[2] + dz], n = [36, 18, 8][lod];
   // its body: a soft pouch, narrower at the top, round at the bottom corners
   const outl = (q: number, k: number): [number, number] => { const s = Math.sin(q), e = Math.cos(q), zz = pw(e, 0.62) * w * k, yy = pw(s, s < 0 ? 0.7 : 0.5) * hh * k; return [zz * lerp(1, 0.8, smooth(-0.02, 0.08, yy)), yy]; }, body = (tones: number) => (_i: number, j: number) => mulc(c, tones * [0.9, 0.96, 1, 0.86, 1, 0.96, 0.9][Math.min(6, j)]);
   const R = lod === 2 ? [[-0.9, 0.7], [-0.7, 1], [0.7, 1], [0.9, 0.7]] : [[-1, 0.55], [-0.95, 0.84], [-0.72, 0.99], [0, 1.01], [0.72, 0.99], [0.95, 0.84], [1, 0.55]], th = 0.027;
@@ -155,7 +155,7 @@ function bag(M: MeshBuild, lod: Lod, t: LeilaTones) {
   // the strap: from the bag's front end up over her shoulder and down behind to its back end
   const S: V3[] = [bx(0.004, 0.07, 0.052), [-0.168, 1.03, -0.03], [-0.146, 1.12, 0.018], [-0.124, 1.2, 0.05], [-0.113, 1.27, 0.066], [-0.108, 1.325, 0.054], [-0.107, 1.362, 0.022], [-0.108, 1.374, -0.018], [-0.11, 1.36, -0.058], [-0.114, 1.32, -0.09], [-0.126, 1.24, -0.108], [-0.15, 1.12, -0.13], [-0.172, 1.03, -0.15], bx(0.004, 0.07, -0.052)];
   const cr = (u: number): V3 => { const i = Math.min(S.length - 2, Math.floor(u)), k = u - i, p = (j: number) => S[clamp(j, 0, S.length - 1)]; return [0, 1, 2].map((d) => { const a = p(i - 1)[d], q = p(i)[d], r = p(i + 1)[d], z = p(i + 2)[d]; return 0.5 * (2 * q + (r - a) * k + (2 * a - 5 * q + 4 * r - z) * k * k + (3 * q - a - 3 * r + z) * k * k * k); }) as V3; };
-  const L = span(0, S.length - 1, [44, 22, 12][lod]).map(cr), hang = (p: V3): [number, number] | null => [B.chest, smooth(0.98, 1.16, p[1])];
+  const L = span(0, S.length - 1, [44, 20, 9][lod]).map(cr), hang = (p: V3): [number, number] | null => [B.chest, smooth(0.98, 1.16, p[1])];
   cord(M, L, 0.0118, 0.0021, lod ? 4 : 8, { bone: B.hips, mix: hang, rough: 0.6, color: (_i, j) => mulc(c, lod ? 1 : [0.72, 0.98, 1.02, 0.98][j % 4]) }, (p) => (p[1] > 1.3 ? [0, (p[1] - 1.3) * 12, p[2] > -0.018 ? 1 : -1] : p[1] > 1.1 ? [-0.3, 0, p[2] > -0.018 ? 1 : -1] : [-1, 0, 0.25 * (p[2] > -0.1 ? 1 : -1)]), false, 0.6);
   if (!lod) for (const u of [1.6, 11.4]) { const p = cr(u), g = cr(u + 0.05), d = unit([g[0] - p[0], g[1] - p[1], g[2] - p[2]]), o: V = [-1, 0, 0.1], s = unit(cross(d, o)), k = unit(cross(s, d)); cord(M, rounded(0.0148, 0.0125, 0.004, 5, (x, yy) => [p[0] + s[0] * x + d[0] * yy + k[0] * 0.003, p[1] + s[1] * x + d[1] * yy + k[1] * 0.003, p[2] + s[2] * x + d[2] * yy + k[2] * 0.003]), 0.0018, 0.0018, 6, { bone: B.hips, mix: hang, rough: 0.3, uvij: stuff(STUFF.gold), color: () => rgb(t.gold) }, () => k, true); }
 }
