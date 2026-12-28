@@ -2649,3 +2649,10 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   `briefs/hands-from-the-picture-2026-12-28.md`.
 - ~12:32 PM PT, on the two abilities clips from Chad's seat: "Okay arms look way too skinny and long and thumbs still look weird wtf".
   Added to `briefs/hands-from-the-picture-2026-12-28.md` (thicker, shorter-reading arms; thumbs as in the picture; the push hand too).
+
+## The live server, first half (2026-12-28, ~12:45 PM PT)
+- The owner made the Supabase project `oc-ultra` (project URL https://geristumrfuhkcxffbqe.supabase.co), ran
+  `server/supabase/all-in-one.sql` in its SQL Editor and gave the project URL and the publishable key in chat. Checked from here
+  with that key: the tables from the first to the last setup file exist and refuse anonymous reads. The publishable key is not in
+  the repository; it goes in as a build setting when live mode is turned on. Still to do, on the owner's Mac: the server functions
+  and their secrets. Live mode stays off until the owner says so.
