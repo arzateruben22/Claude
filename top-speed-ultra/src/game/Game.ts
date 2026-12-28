@@ -2587,11 +2587,10 @@ export class Game {
     try { localStorage.setItem(OWNER_CAR, id); } catch { /* a convenience */ }
   }
   /** the cars progress has opened, into the garage. A player in the OC Halo who has just earned the Vela E stays in the Halo
-   *  (haloDrive.ts carry): true then. The car on the road is not touched: a run ends in the car it began in */
+   *  (haloDrive.ts carry), so every place that opens earned cars goes through here. The car on the road is not touched: a run ends in the car it began in */
   private earnedCars() {
     const p = this.profile, was = [...p.p.vehicles]; p.setEarnedCars(this.progress.earnedCars());
-    const to = carry(p.p.car, was, p.p.vehicles), halo = to !== p.p.car; if (halo) p.choose(to);
-    return halo;
+    const to = carry(p.p.car, was, p.p.vehicles); if (to !== p.p.car) p.choose(to);
   }
   // the car whose shell is on the road: the one driven, or the one the OC Halo was made on (its eye, cabin and doors are fitted to
   // that one). Looks only: the numbers, the sound, the records and the boards go by `driving`
@@ -5356,7 +5355,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         this.prof.flush = 0.5;
         this.earned(this.profile.add({ time: this.prof.t, distance: this.prof.dist, paid: this.prof.paid, speed: own, streak: this.bestStreak, runNearMisses: this.nearMisses, cashMult: this.cashMult }));
         this.prof.t = 0; this.prof.dist = 0; this.prof.paid = 0;
-        this.profile.setEarnedCars(this.progress.earnedCars());
+        this.earnedCars();
       }
     }
     this.top = Math.max(this.top, own);
@@ -6739,7 +6738,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   }
   private onProgress(e: ProgressEvent) {
     switch (e.type) {
-      case 'carUnlock': { const halo = this.earnedCars(); this.say(e.via === 'case' ? `Unlocked: ${carById(e.car).name} · from an After Hours Case. It's yours for good` : `Unlocked: ${carById(e.car).name} · ${CAR_MILES[e.car]} miles driven${halo && e.car === HALO.after ? `. Your OC Halo drives like it from your next drive` : ''}`, 'good', 'result'); break; }
+      case 'carUnlock': { this.earnedCars(); const halo = e.car === HALO.after && this.carId === HALO.after && this.bodyOn(HALO.after) === HALO_BODY; this.say(e.via === 'case' ? `Unlocked: ${carById(e.car).name} · from an After Hours Case. It's yours for good` : `Unlocked: ${carById(e.car).name} · ${CAR_MILES[e.car]} miles driven${halo && e.car === HALO.after ? `. Your OC Halo drives like it from your next drive` : ''}`, 'good', 'result'); break; }
       case 'hypercar': this.earnedCars(); this.say("OC Hypercar unlocked: 400 miles and a 4:00 Heat 5 chase. It's yours for good", 'good', 'result'); break;
       case 'goal': this.say(`Goal done: ${e.text} · +${e.goal.cash} cash`); break;
       case 'allthree': dailyComplete(); this.say(`All three goals done · +${e.cash} cash`); break;
@@ -7233,7 +7232,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.footPoll) { clearInterval(this.footPoll); this.footPoll = 0; }
     this.footMsg = null;
     this.footCard?.dispose(); this.footCard = null;
-    this.profile.setEarnedCars(this.progress.earnedCars()); this.progress.save(); this.profile.save();
+    this.earnedCars(); this.progress.save(); this.profile.save();
   }
   /** Return to the same parked seat. The world stays mounted throughout. */
   async drive(): Promise<boolean> {
