@@ -25,15 +25,22 @@ function load(): Record<string, Run[]> {
   try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 }
 
-// add a run to its mode's top ten; returns the board and where this run placed (0 if it didn't)
-export function recordRun(run: Run): Leaderboard {
+// add a run to its mode's top ten; returns the board and where this run placed (0 if it didn't). `held`: the same run's entry
+// from when its page was hidden (Game.holdScores), by its time: it makes way first
+export function recordRun(run: Run, held = 0): Leaderboard {
   const all = load();
-  const list = (all[run.mode] ?? []).filter((r) => r && typeof r.score === 'number');
+  const list = (all[run.mode] ?? []).filter((r) => r && typeof r.score === 'number' && (!held || r.when !== held));
   list.push(run);
   list.sort((a, b) => b.score - a.score || a.when - b.when);
   const kept = list.slice(0, KEEP);
   all[run.mode] = kept;
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* the board is a convenience */ }
   return { mode: run.mode, runs: kept, rank: kept.indexOf(run) + 1 };
+}
+/** a held run comes off the board again (it was continued with an ad, or left without an end) */
+export function dropRun(mode: Mode, held: number) {
+  const all = load(), l = all[mode]; if (!l?.some((r) => r?.when === held)) return;
+  all[mode] = l.filter((r) => r?.when !== held);
+  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* the board is a convenience */ }
 }
 export function board(mode: Mode): Run[] { return load()[mode] ?? []; }

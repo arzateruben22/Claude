@@ -85,7 +85,7 @@ import { RouteChevrons } from './road/chevrons';
 import { clamp, damp, lerp, smoothstep, MPH } from './util';
 import { ultraSlot, ownsUltra, onUltra, findsLeft } from '../ultra/bridge';
 import { TEMPESTA, calendar } from '../ultra/rules';
-import { Leaderboard, Run, recordRun, board as savedBoard } from './records';
+import { Leaderboard, Run, recordRun, dropRun, board as savedBoard } from './records';
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
 // the constant in the web build), so a web build folds them away and keeps none of src/ads/
 import { IOS_APP, haptic } from '../platform';
@@ -1390,7 +1390,8 @@ export class Game {
   private top = 0; private over = false;
   // the run's scores (bests.ts): Fastest Minute's window, the drift chain, and the board and traffic mode the run counts on
   private manualUntil = 0;
-  readonly bests = { minute: new MinuteMeter(), drift: new DriftTracker(), diff: null as Difficulty | null, board: 'open' as Board, stored: 0, toasted: false, eased: false, crashes: 0, forgiven: 0, forgiveUntil: 0, banked: true };
+  readonly bests = { minute: new MinuteMeter(), drift: new DriftTracker(), diff: null as Difficulty | null, board: 'open' as Board, stored: 0, toasted: false, eased: false, crashes: 0, forgiven: 0, forgiveUntil: 0, banked: true,
+    held: null as { when: number; v: number; score: number; best: number } | null };   // (what was filed when the page was hidden: holdScores)
   // the traffic a difficulty's run starts with (null: Free Drive's own, settings.density) and how fast it cruises
   private runDiff: Difficulty | null = null;
   // Pursuit (owner, 2026-11-29: "chased by the cops until you crash", in place of the timed runs): the difficulty picks
@@ -1645,7 +1646,7 @@ export class Game {
       continueChase: () => {
         const r = adHooks.run, P = this.pur;
         if (!r.hold || this.over) return;
-        r.hold = false; r.continued = true; this.drops.close();
+        r.hold = false; r.continued = true; this.drops.close(); this.dropHeld();
         // back to where the car last was clear of the Busted meter, at the speed it had there; the units drop back
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
@@ -4042,7 +4043,7 @@ export class Game {
   private onStageResize = () => {
     if (this.resize() && this.raf && !this.ctxLost) this.draw(performance.now(), 0);
   };
-  private onVisibility = () => { if (document.hidden) { this.drops.settle(); this.loop.save(); } if (document.hidden && !this.attract && !this.foot) this.setPaused(true); };
+  private onVisibility = () => { if (document.hidden) { this.drops.settle(); this.loop.save(); this.holdScores(); if (!this.attract && !(TEST_RIDE && this.testRide)) this.progress.save(); } if (document.hidden && !this.attract && !this.foot) this.setPaused(true); };
 
   // ----------------------------------------------------------------------------------------- a lost WebGL context
   // iOS drops a page's WebGL context when the app goes to the background or memory runs short, and the browser hands
@@ -5657,11 +5658,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const cont = IOS_APP ? adHooks.run.continued : false;
     const streetGoal = this.streetChase?.route.metres;
     const unranked = cont || test || !!streetGoal;
-    const best = loadBest(this.mode), newBest = !unranked && score > best;
+    const best = this.bestScore(), newBest = !unranked && score > best;
     if (newBest) saveBest(this.mode, score);
-    const run: Run = { mode: this.mode, model: this.driving, wrap: ultraSlot('paint'), score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when: Date.now(), road: this.runRoad };
-    const rc = this.runCar(); if (rc.tune) { run.tune = rc.tune; run.car = carById(rc.car).name; }   // a two-tune car's runs carry their tune and its name (the board marks Unleashed)
-    const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run);
+    const run = this.runFacts(score, Date.now());
+    const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run, this.bests.held?.when);
     const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: TEST_RIDE && test ? 'Test ride: nothing is saved' : streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
     if (unranked) this.bests.banked = true;
     const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road });
@@ -5694,6 +5694,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }, 1200);
   }
 
+  private runFacts(score: number, when: number): Run {
+    const run: Run = { mode: this.mode, model: this.driving, wrap: ultraSlot('paint'), score, distance: Math.round(this.distance), top: Math.round(this.top * MPH), streak: Math.round(this.bestStreak * 10) / 10, nearMisses: this.nearMisses, overtakes: this.overtakes, collisions: this.collisions, when, road: this.runRoad };
+    const rc = this.runCar(); if (rc.tune) { run.tune = rc.tune; run.car = carById(rc.car).name; }   // a two-tune car's runs carry their tune and its name (the board marks Unleashed)
+    return run;
+  }
+
   // ------------------------------------------------------------------------------------------ the run's scores (bests.ts)
   // the board a run counts on: the OC Hypercar's Unleashed tune (Free Drive) has its own; every other run, the hypercar's
   // race tune included, is on the open board
@@ -5705,7 +5711,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const b = this.bests;
     b.minute.reset(); b.drift.reset();
     b.diff = this.runDiff; b.board = this.boardNow(); b.stored = b.diff ? bestOf(b.board, b.diff) : driftBest(b.board);
-    b.toasted = false; b.eased = false; b.crashes = 0; b.forgiven = 0; b.forgiveUntil = 0; b.banked = false;
+    b.toasted = false; b.eased = false; b.crashes = 0; b.forgiven = 0; b.forgiveUntil = 0; b.banked = false; b.held = null;
   }
   private crashed() { this.bests.minute.broken(); this.bests.drift.crash(); this.bests.crashes++; if (this.pur.on) { this.pur.free = Math.max(this.pur.free, FLOOR_CRASH_S); this.pur.under = 0; } }
   // A real crash in a timed run ends it (Speed Survival's rule), except on Easy, which forgives the first DIFFICULTY.easy.forgive
@@ -5739,27 +5745,53 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // Adaptive quality eased the traffic, the same rule the end card applies. A run that ended already banked itself (finishScores).
   private bankRun() {
     const b = this.bests;
-    if (this.deviceRun || b.banked || this.streetChase || this.attract || this.unpaid) return;
+    if (!this.counts) return;
     b.banked = true;
-    if (b.diff) {
-      const v = round1(b.minute.best);
-      if (!b.eased && v > 0) recordBest(b.board, b.diff, { v, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: this.mode });
-    } else if (this.mode === 'free') {
-      b.drift.finish();
-      const v = Math.round(b.drift.best);
-      if (v > 0) recordDrift(b.board, { v, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: 'free' });
-    }
+    if (!b.diff) b.drift.finish();
+    this.dropHeld();                   // (the run's own entry from a hidden page: its score has no place on the board of a run that was left)
+    this.fileScore(Date.now());
   }
+  // this run may go on its boards and has not yet: no device test, street chase, test ride or run continued with an ad
+  private get counts() { return !(this.deviceRun || this.bests.banked || this.streetChase || this.attract || this.unpaid); }
+  // the Fastest Minute or Best drift so far (a chain still running counts, as it does when a run is left), 0 for none that counts
+  private scoreNow() { const b = this.bests; return b.diff ? (b.eased ? 0 : round1(b.minute.best)) : this.mode === 'free' ? Math.round(b.drift.live) : 0; }
+  private fileScore(when: number, held = 0, v = this.scoreNow()): Placed | null {
+    const b = this.bests; if (!(v > 0) && !held) return null;
+    const e = { v, when, car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: this.mode };
+    return b.diff ? recordBest(b.board, b.diff, e, held) : recordDrift(b.board, e, held);
+  }
+  // The page is hidden in a run (another app, a locked phone): the phone may throw it away with no further word, and the run's
+  // records with it. So they are filed now, as if the run had ended here, and the run goes on: this one entry is brought up to
+  // date at the next time the page is hidden, and makes way when the run ends (finishScores, endRun), is left (bankRun) or is
+  // continued with an ad (dropHeld). A chase's score goes on its board too; Free Drive files one only when you end the drive.
+  private holdScores() {
+    if (this.over || !this.counts) return;
+    const b = this.bests, h = b.held, v = this.scoreNow(), score = b.diff ? Math.round(this.score) : 0;
+    if (h ? h.v === v && h.score === score : !v && !score) return;      // (nothing new: nothing is written)
+    const when = h?.when ?? Date.now(), best = this.bestScore();
+    if (v !== (h?.v ?? 0)) this.fileScore(when, h?.when, v);
+    if (score && score !== h?.score) { recordRun(this.runFacts(score, when), h?.when); if (score > best) saveBest(this.mode, score); }
+    b.held = { when, v, score, best };
+  }
+  private dropHeld() {
+    const b = this.bests, h = b.held; if (!h) return;
+    b.held = null;
+    if (h.v) this.fileScore(h.when, h.when, 0);
+    if (h.score) { dropRun(this.mode, h.when); if (h.score > h.best) saveBest(this.mode, h.best); }
+  }
+  // the best score before this run (what a hidden page filed of this one is not an earlier best)
+  private bestScore() { return this.bests.held?.best ?? loadBest(this.mode); }
   private finishScores(): RunBests {
     const b = this.bests; b.drift.finish();
     if (!b.diff) {
-      const value = Math.round(b.drift.best), placed = value > 0 && !b.banked ? recordDrift(b.board, { v: value, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: 'free' }) : null;
-      b.banked = true;
+      const value = Math.round(b.drift.best), filed = b.banked ? null : this.fileScore(Date.now(), b.held?.when, value), placed = value > 0 ? filed : null;
+      b.banked = true; b.held = null;
       return { kind: 'drift', diff: null, board: b.board, value, counted: true, why: '', placed };
     }
     const value = round1(b.minute.best), counted = !b.eased;
     b.banked = true;
-    const placed = counted && value > 0 ? recordBest(b.board, b.diff, { v: value, when: Date.now(), car: this.driving, wrap: ultraSlot('paint'), road: this.runRoad, run: this.mode }) : null;
+    const filed = this.fileScore(Date.now(), b.held?.when, counted ? value : 0), placed = counted && value > 0 ? filed : null;
+    b.held = null;
     return { kind: 'minute', diff: b.diff, board: b.board, value, counted, why: counted ? '' : 'Adaptive quality eased the traffic to hold your frame rate, so this run does not count.', placed };
   }
 
@@ -6442,7 +6474,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       speed: Math.round(Math.abs(p.vx) * MPH), gear: p.gear < 0 ? 'R' : String(p.gear), rpm: Math.round(p.rpm), rpmFrac: clamp(p.rpm / SPEC.redline, 0, 1),
       distance: this.distance, score: Math.round(this.score), combo: this.combo, fps: this.fps, mode: this.mode,
       auto: p.auto, cam: CAM_LABEL[this.cam],
-      best: loadBest(this.mode), overtakes: this.overtakes,
+      best: this.bestScore(), overtakes: this.overtakes,
       road: this.path.main ? shownRoad(this.path.label) : (this.path.label ? 'To ' + shownRoad(this.path.label) : 'Ramp'),
       next, nextDist, wrongWay: this.wrongWay, streak: this.streak, bestStreak: this.bestStreak, nearMisses: this.nearMisses, top: Math.round(this.top * MPH),
       ...this.abilityKey(),

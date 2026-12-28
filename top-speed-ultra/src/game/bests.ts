@@ -163,16 +163,18 @@ function place(prevList: BestEntry[], e: BestEntry): { placed: Placed; list: Bes
   const rank = list.indexOf(e) + 1;
   return { placed: { rank, of: list.length, prev, best: list[0].v, gapUp: rank > 1 ? round1(list[rank - 2].v - e.v) : null, newBest: e.v > prev, list }, list };
 }
-// add a run's score to a difficulty's board (a score of 0 is no score); ties go to whoever set it first
-export function recordBest(board: Board, diff: Difficulty, e: BestEntry): Placed {
-  const all = load(), r = place(clean(all.minute[board]?.[diff]), e);
-  if (e.v > 0) { (all.minute[board] ??= {})[diff] = r.list; save(all); }
+// add a run's score to a difficulty's board (a score of 0 is no score); ties go to whoever set it first. `held`: this run's own
+// entry from when its page was hidden (Game.holdScores), by its time: it makes way first, so a run is on its board once
+const others = (l: unknown, held: number) => clean(l).filter((e) => !held || e.when !== held);
+export function recordBest(board: Board, diff: Difficulty, e: BestEntry, held = 0): Placed {
+  const all = load(), r = place(others(all.minute[board]?.[diff], held), e);
+  if (e.v > 0 || held) { (all.minute[board] ??= {})[diff] = r.list; save(all); }
   return r.placed;
 }
 // add a Free Drive run's best drift chain to the personal list
-export function recordDrift(board: Board, e: BestEntry): Placed {
-  const all = load(), r = place(clean(all.drift[board]), e);
-  if (e.v > 0) { all.drift[board] = r.list; save(all); }
+export function recordDrift(board: Board, e: BestEntry, held = 0): Placed {
+  const all = load(), r = place(others(all.drift[board], held), e);
+  if (e.v > 0 || held) { all.drift[board] = r.list; save(all); }
   return r.placed;
 }
 
