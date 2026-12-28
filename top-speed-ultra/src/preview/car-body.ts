@@ -125,7 +125,8 @@ function makeBody(P: ShapeParams) {
   const ND = P.noseDome ? { h: curve(P.noseDome.h), w: curve(P.noseDome.w), z1: P.noseDome.h[P.noseDome.h.length - 1][0] } : null;
   const dome = (z: number, a: number) => {
     if (z >= ND!.z1) return 0;
-    const h = ND!.h(z), t = a / ND!.w(z);
+    // (fangs, the Rovente: the middle crease rounds off under the badge near the nose, so the R lies nearly flat)
+    const r = P.fangs ? 0.09 * (1 - sstep(-2.32, -2.12, z)) : 0, h = ND!.h(z), t = (r ? Math.sqrt(a * a + r * r) - r : a) / ND!.w(z);
     // (fangs, the Rovente: a sharp crease down the middle, not a round crown)
     return h > 0 && t < 1 ? h * (P.fangs ? (1 - t) ** 1.5 : (1 - t * t) ** 2) : 0;
   };
