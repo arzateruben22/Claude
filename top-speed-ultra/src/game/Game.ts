@@ -5981,7 +5981,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.crossing.doorKind = this.car.door?.kind ?? 'swing'; this.crossing.doorRear = this.car.doorRear;
       this.crossing.drive(this.camera, dt);
       this.setDoor(this.crossing);
-      this.car.stepOut(this.crossing.outside ? null : this.crossing, this.camera.position, dt);
+      this.car.stepOut(this.crossing.outside ? null : this.crossing, this.camera, dt);
       return;
     }
     this.car.stepOut(null);
