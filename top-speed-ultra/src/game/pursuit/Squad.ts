@@ -50,6 +50,7 @@ export class Squad {
   log: WaveRecord[] = [];
   spawnT = 0;                              // s to the next reinforcement
   waves = 0;
+  private owed = 0;                        // s the waves have waited for SWAT walls: what comes after them comes sooner by it (never sooner than the hottest Heat 5 brings it), so the walls come on top of the waves and not instead of them
   wall: Wall | null = null;                // the SWAT wall you come to next (Chase): the rows keep a few seconds away from it
   joined = 0;                              // units that joined the chase, ever (tests)
   freshAt = -1;                            // the run time the last new heat's first unit was on the road
@@ -62,7 +63,7 @@ export class Squad {
   private easy = 0;                        // s you have been slow enough for a lost tail to catch up
 
   reset(seed: number, heat = 1) {
-    this.r = rng(seed); this.phase = 'free'; this.air = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = 0; this.joined = 0; this.heat = heat; this.first = true;
+    this.r = rng(seed); this.phase = 'free'; this.air = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = this.owed = 0; this.joined = 0; this.heat = heat; this.first = true;
     this.log = []; this.deck.length = 0; this.freshT = -1; this.freshAt = -1; this.easy = 0; this.on = true; this.turnT = 0; this.mate = -1; this.pick = 0;
     for (const k of this.rows) this.clearRow(k);
   }
@@ -177,7 +178,7 @@ export class Squad {
     const h = this.heat, W = CHASE.waves, n = v.path.lanes, per = W.lane[h] - 0.25 * hard;
     if (!this.deck.length) { this.deck = DECK[h].slice(); for (let i = this.deck.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); const x = this.deck[i]; this.deck[i] = this.deck[j]; this.deck[j] = x; } }
     const cards = this.first ? FIRST[h] : this.deck.pop()!;
-    const eta0 = Math.max(W.eta[h] - W.etaHard * hard, this.air + W.read), sp = Math.max(20, v.v);
+    const back = Math.min(this.owed, W.etaHard * (1 - hard)), eta0 = Math.max(W.eta[h] - W.etaHard * hard - back, this.air + W.read), sp = Math.max(20, v.v);
     // (spikes first: they go down only as the air ends)
     if (cards[0] === 'strip' && this.air > 1.4) { this.wait = this.air - 1.3; if (!this.first) this.deck.push(cards); return; }
     let free = CHASE.units[h] - T.cops.length, from = 1 << v.path.laneOf(v.d), eta = 0, ok = 0;
@@ -188,7 +189,7 @@ export class Squad {
       eta += gap;
       // (none within a few seconds of the SWAT wall, and a row can take a little longer than planned: the wave waits and comes after it, or ends before it)
       const wall = this.wall ? (this.wall.s - v.s) / sp - eta : 99;
-      if (wall > -CHASE.swat.apart && wall < CHASE.swat.apart + CHASE.swat.drag) { if (ok) break; this.wait = wall + CHASE.swat.apart + 0.3; if (!this.first) this.deck.push(cards); return; }
+      if (wall > -CHASE.swat.apart && wall < CHASE.swat.apart + CHASE.swat.drag) { if (ok) break; this.wait = wall + CHASE.swat.apart + 0.3; this.owed += this.wait; if (!this.first) this.deck.push(cards); return; }
       this.first0 = this.shy(v, eta) ? 1 : 0;
       const s = v.s + sp * eta;
       if (s > v.path.end - 260) break;
@@ -212,7 +213,7 @@ export class Squad {
       from &= (1 << k.open) | (1 << (k.open + 1)) | (k.open > 0 ? 1 << (k.open - 1) : 0); if (!from) from = can;
     }
     if (!ok) { this.wait = 1.2; return; }
-    this.first = false; this.phase = 'wave'; this.waves++;
+    this.first = false; this.phase = 'wave'; this.waves++; this.owed = Math.max(0, this.owed - Math.max(0, W.eta[h] - W.etaHard * hard - eta0));
     if (this.freshT >= 0) { this.freshAt = t; }
     this.log.push(rec); if (this.log.length > 60) this.log.shift();
   }
@@ -334,7 +335,7 @@ export class Squad {
       for (const k of this.rows) this.clearRow(k);
       // the air after a hard moment; the next wave shows up far ahead before it is over, and reaches you `read` s after it
       const [a, b] = CHASE.waves.breath;
-      keep.path = null; this.phase = 'free'; this.air = lerp(a, b, this.r()); this.wait = Math.max(0.3, this.air + CHASE.waves.read - CHASE.waves.eta[this.heat]);
+      keep.path = null; this.phase = 'free'; this.air = lerp(a, b, this.r()); if (this.owed > 0) this.air = a; this.wait = Math.max(0.3, this.air + CHASE.waves.read - CHASE.waves.eta[this.heat]);
     }
   }
   // you are level with it: what was open, for the record, and the units let go to join the chase

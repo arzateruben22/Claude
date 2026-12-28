@@ -148,7 +148,7 @@ export class Chase {
     if (flat > 0 && this.tyres.flat <= 0) this.on('tyres', 'back');
 
     // the SWAT wall in the far left (Heat 5): it is where it is, so everything after this keeps clear of it
-    const w = this.swat(dt, t, v, T, net, R.swat && bar.heat >= CHASE.swat.from && !held, kept), wallS = w ? (w.s - v.s) / Math.max(20, v.v) : 99, by = CHASE.swat.apart;
+    const w = this.swat(dt, t, v, T, net, R.swat && bar.heat >= CHASE.swat.from && !held, kept), wallS = w ? (w.s - v.s) / Math.max(20, v.v) : 99, by = CHASE.swat.calm;
 
     // the jets first: what they do to the road decides what else may happen
     const jets = R.jets && bar.heat >= 5 && !held, soon = jets ? this.jets.in(t) : 1e9;
@@ -325,12 +325,13 @@ export class Chase {
     }
     const ds = k ? k.s - v.s : 1e9;
     let dr = 1e9; if (row) for (const u of row.units) if (u.path === p) dr = Math.min(dr, u.s - v.s);
-    const w = this.wall.next(v), dw = w?.called ? w.s - v.s : 1e9;
-    if (dw < Math.min(ds, dr)) return { kind: 'swat', lanes: '1'.padEnd(p.lanes, '0'), left: true, dist: Math.max(0, dw), secs: Math.max(0, dw) / Math.max(8, v.v) };
-    if (ds === 1e9 && dr === 1e9) return null;
-    const useStrip = ds <= dr, mask = useStrip ? k!.mask : this.squad.shut(row!, v, T), dist = Math.max(0, Math.min(ds, dr));
-    if (dist > 420) return null;
+    const w = this.wall.next(v), dw = w ? Math.max(0, w.s - v.s) : 1e9, sp = Math.max(8, v.v), swat = !!w?.called && dw < Math.min(ds, dr);
+    const none = ds === 1e9 && dr === 1e9, useStrip = ds <= dr, dist = Math.max(0, Math.min(ds, dr)), secs = useStrip ? ds / sp : row?.eta ?? 1e9;
+    if (!swat && (none || dist > 420)) return null;
+    // (the SWAT wall and what comes a few seconds before or after it are one danger: a lane shown open is open through both)
+    const both = !!w && !none && Math.abs(dw / sp - secs) < CHASE.swat.both, own = none || (swat && !both) ? 0 : useStrip ? k!.mask : this.squad.shut(row!, v, T), mask = own | (swat || both ? 1 : 0);
     let lanes = ''; for (let i = this.city ? this.streets.first : 0; i < p.lanes; i++) lanes += mask & (1 << i) ? '1' : '0';
-    return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: useStrip ? k!.left : false, dist, secs: useStrip ? ds / Math.max(8, v.v) : row!.eta };
+    if (swat) return { kind: 'swat', lanes, left: true, dist: dw, secs: dw / sp };
+    return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: both || (useStrip && k!.left), dist, secs };
   }
 }
