@@ -23,6 +23,7 @@ import type { Ghost } from './ghostFile';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { guardGlow } from './render/glow-guard';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { addUltraGrade, configureOcclusion } from './render/ultraPost';
@@ -134,7 +135,9 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U, glide } from './CabinStep';
+import { carLightAt, lightCar, unlightCar } from './StepLight';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -1576,6 +1579,7 @@ export class Game {
     leanTextures(this.dev.phone);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.dev.phone, powerPreference: 'high-performance', stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    STEP_HOLD.into.drive = this.renderer;
     this.renderer.toneMappingExposure = 0.92;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2438,9 +2442,9 @@ export class Game {
   }
 
   quitToMenu() { this.starts++; if (this.starting) this.ev.loading(false); this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; if (!this.testRide) this.profile.save(); this.riding = false; this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); }
-  cycleRadio() { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
+  cycleRadio() { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
   // tune a station directly (the radio card), -1 for off
-  tuneRadio(i: number) { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
+  tuneRadio(i: number) { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
   // Ultra Realism opens at level 5; then each of its parts can be switched on its own
   get ultraOpen() { return this.profile.level >= 5; }
   private ultraOn() { return this.settings.ultra && this.ultraOpen && !this.attract; }
@@ -2505,7 +2509,7 @@ export class Game {
     this.paused = on; this.testHold = false;
     if (on && this.armsDue) this.configureCar();
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
-    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) { this.profile.save(); this.progress.save(); } this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
+    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) { this.profile.save(); this.progress.save(); } this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume(this.audio.rise)) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
     this.publish();
     if (!on) this.restage();
   }
@@ -3751,6 +3755,7 @@ export class Game {
       if (q.bloom) {
         this.bloomBase = q.grade ? 0.3 : 0.22;
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), this.bloomBase, 0.45, q.grade ? 0.85 : 0.92);
+        guardGlow(this.bloom);
         // (its chain is drawn full-screen: no depth buffers on its eleven targets)
         for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) t.depthBuffer = false;
         // (2026-11-23) the threshold reads luminance x the frame's alpha: every material writes alpha 1, so nothing
@@ -3768,12 +3773,13 @@ export class Game {
       const out = new OutputPass(), sat: THREE.IUniform<number> = { value: 1 };
       if (q.grade) this.grade = addUltraGrade(out, size);
       (out.uniforms as Record<string, THREE.IUniform>).saturation = sat;
-      (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car: Retro's own lift, in display colour)
+      Object.assign(out.uniforms, STEP_HOLD.uniforms);
+      (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car, in display colour: CabinStep STEP_LIFT_HD)
       out.material.fragmentShader = out.material.fragmentShader
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
         .replace('// tone mapping', 'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, saturation);\n\t\t\t// tone mapping')
-        .replace('void main() {', STEP_LIFT_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
-        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n}');
+        .replace('void main() {', STEP_LIFT_HD_GLSL + '\n' + STEP_HOLD_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
+        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n' + stepHoldMix('gl_FragColor.rgb') + '\ngl_FragColor.a = 1.0;\n}');   // (a: a car's paint keeps its share of the glow there; left in, the picture held for the walk came out brighter than it was)
       c.addPass(out); this.outputSat = sat;
       this.composer = c;
     }
@@ -4583,6 +4589,7 @@ export class Game {
       if (this.crossing?.active) { this.crossing.drive(this.camera, interval / 1000); this.crossing.drove(now); }   // (drove: the walk waits for the drive's last frame)
       return;
     }
+    if (this.crossing?.stands(now)) return;
     this.riskTick();
     this.tryTick(interval);
     if (this.swaps > 0) return;                                    // (the try ended on this frame: Retro Low is on its way)
@@ -4931,16 +4938,21 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       else mirror.off();
     }
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
-    const step2 = this.crossing?.active ? this.crossing : null, lift = step2 ? STEP_LIFT * step2.adapt : 0, glare = step2 ? STEP_GLARE * step2.glare : 0;
+    const step2 = this.crossing?.active ? this.crossing : null, adapt = step2 ? step2.adapt : 0, glare = step2 ? step2.glare : 0;
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     if (this.composer) {
       const c = this.composer;
-      this.stepLift.value.set(lift, glare);
+      const eased = stepShare(this.env.daylight);
+      this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
+      STEP_HOLD.aim('drive', this.camera);
+      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
       c.render(dt);
+      unlightCar();
+      if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) { this.style.lift.set(lift, glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
+    } else if (this.style) { this.style.lift.set(STEP_LIFT * adapt, STEP_GLARE * glare); this.style.bare = STEP_U.bare.value; STEP_HOLD.aim('drive', this.camera); this.style.render(this.scene, this.camera, this.env); if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt); } else this.renderer.render(this.scene, this.camera);
     EYE.value = 0; NEON.value = 0; GOLD.value = 0; LIQUID.value = 0; LIQUID_DAY.k.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);
@@ -5300,7 +5312,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         p.d += (-contact.nx * cosH + contact.nz * sinH) * contact.depth;
       }
       // (stopped against a car with the pedal held toward it: it gives way, and you go no faster than it does)
-      const gives = p.airborne ? 0 : this.traffic.shove(contact, view, p.gear < 0 ? -c.brake : c.throttle, dt, this.city?.traffic.passer ?? this.city?.traffic.chaser);
+      const gives = p.airborne ? 0 : this.traffic.shove(contact, view, p.gear < 0 ? -c.brake : c.throttle, c.steer, dt, this.city?.traffic.passer ?? this.city?.traffic.chaser);
       if (gives) { const over = contact.speed - gives; if (over > 0) p.push(contact.nx * over, contact.nz * over, 0); continue; }
       if (contact.speed <= 0) continue;
       const cl = this.traffic.classes[contact.car.cls];
@@ -6973,7 +6985,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.driveParked = true;
     this.programs.park(true);
     this.releaseDriveTargets(true);
-    this.probe.dispose();
+    this.probe.park();
     this.env.parkSky();
     const textures = this.sceneTextures();
     for (const t of this.warmTex) textures.add(t);
@@ -7074,7 +7086,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     return mountVenue(vid, host, {
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
-      car: this.shell, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time),
+      car: this.shell, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time), sky: this.settings.time,
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       doors: this.car.door?.kind ?? 'swing', doorCard: this.car.door?.card?.() ?? null, doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
       lotArrival: this.city?.lotArrival(vid, this.phys), far: this.camera.far,
@@ -7184,7 +7196,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private leaveFoot(stepping = false) {
     // (a step cut short, by a lost page, a quit or a restart: nobody is left to ease the worn stones, the thinned shadow
     // and the dark light strips back, and the stones ride on the car)
-    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.door?.shade?.(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
+    if (!stepping) { this.crossing?.cancel(); STEP_HOLD.clear(); this.crossing = null; this.car?.door?.lighten(0); this.car?.door?.shade?.(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }
@@ -7329,6 +7341,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.shadows?.dispose();
     this.offBodywork(); this.car.releaseBodywork();
     this.reflected?.dispose();
-    this.renderer.dispose();
+    STEP_HOLD.leave('drive', this.renderer); this.renderer.dispose();
   }
 }

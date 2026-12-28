@@ -460,6 +460,7 @@ function makeBody(P: ShapeParams) {
   };
 
   // ---------------------------------------------------------------------------------------------- the skin
+  const FOOT_END = [0.4, 0.85];   // (the Rovente: where the skin's columns leave the canopy's foot, behind the side window)
   function sec(z: number, nS: number, nT: number): V3[] {
     const [, dy] = ends(z), { Ws, Ys } = body.shoulder(z), y0 = Math.min(body.yStart(z), Ys - 0.02);
     const pts: [number, number][] = [];
@@ -470,7 +471,12 @@ function makeBody(P: ShapeParams) {
     // the top: dense samples (the roll-off by angle, then across), resampled by arc length
     const dense: [number, number][] = [], xF = Ws - ROLL;
     for (let k = 0; k <= 16; k++) { const a = xF + ROLL * Math.cos((k / 16) * Math.PI / 2); dense.push([a, body.top(z, a)]); }
-    for (let k = 1; k <= 180; k++) { const a = xF * (1 - k / 180); dense.push([a, body.top(z, a)]); }
+    const across = Array.from({ length: 180 }, (_, k) => xF * (1 - (k + 1) / 180));
+    // (fangs, the Rovente: the canopy's wall stands almost upright on the deck, up to 5 cm of it between two of those samples: it is
+    // read evenly by height too, or the columns land on a chord of it that steps in and out from station to station)
+    const wall = P.fangs && z > ZC0 && z < ZC1;
+    if (wall) { const gb = GB(z); for (let k = 0; k < 40; k++) across.push(gb * Math.pow(1 - (k / 40) ** 2, 1 / P.P)); across.push(gb + 0.0005); across.sort((a, b) => b - a); }
+    for (const a of across) if (a < xF || !wall) dense.push([a, body.top(z, a)]);
     const cum = [0];
     for (let k = 1; k < dense.length; k++) cum.push(cum[k - 1] + Math.hypot(dense[k][0] - dense[k - 1][0], dense[k][1] - dense[k - 1][1]));
     const L = cum[cum.length - 1];
@@ -478,14 +484,18 @@ function makeBody(P: ShapeParams) {
     // (fangs, the Rovente: the bonnet's folds each keep three columns of the skin a few millimetres apart from the nose to
     // the screen, so each is one crisp line and no saw-tooth; behind it the columns ease back to even ones)
     const pins: [number, number][] = [];   // column, arc length
-    if (P.fangs && z < -0.5) {
-      // (from the screen's corner back they run along the canopy's foot, so the pillar stands on one smooth surface)
-      const xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
+    if (P.fangs && z < FOOT_END[1]) {
+      // (from the screen's corner back they run along the canopy's foot, past the side window's rear corner, so the pillar and the
+      // black under the glass stand on one smooth fold: let go beside the window, they crossed it at a slant, and the paint's edge
+      // there, drawn on those slanted faces, stood up into the black in red spikes)
+      const xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z), foot = sstep(FOOT_END[0], FOOT_END[1], z);
       const at = (a: number) => { const k = dense.findIndex(([q]) => q <= a); return cum[k - 1] + (cum[k] - cum[k - 1]) * (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]); };
-      const pin = (i: number, a: number) => pins.push([i, lerp(at(a), L * i / nT, ease)]);
-      for (const [i, a] of [[i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
+      const pin = (i: number, a: number, e = ease) => pins.push([i, lerp(at(a), L * i / nT, e)]);
+      for (const [i, a] of [[i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a, foot);
+      // (and two more a little way up the wall, taken from the roof's middle, which is glass: they round the pillar's foot)
+      if (z >= ZC0) { const s1 = at(xr - 0.003), up = Math.max(foot, 1 - sstep(ZC0, ZC0 + 0.12, z)), s9 = L * (i2 + 1) / nT, even = (k: number) => lerp(lerp(s1, L, k / (nT - i2 - 1)), s9 + L * k / nT, foot); for (const [k, d] of [[1, 0.018], [2, 0.046]]) pins.push([i2 + 1 + k, lerp(s1 + d, even(k), up)]); }
       if (z < ZC0) { const im = Math.round(nT * 0.83), xm = innerX(z); for (const k of [-1, 0, 1]) pin(im + k, xm - 0.003 * k); }
-      pin(nT - 1, 0.003);
+      if (z < -0.5) pin(nT - 1, 0.003);
       pins.push([nT, L]);
     }
     let pi = 0, i0 = 0, s0 = 0;
@@ -563,6 +573,9 @@ function makeBody(P: ShapeParams) {
       for (let k = 0; k < 5; k++) { s2 = x / (WS.xb + (WS.xt - WS.xb) * clamp(t, 0, 1)); const zb = WS.zb + 0.03 * s2 * s2, zt = WS.zt + 0.025 * s2 * s2; t = (z - zb) / (zt - zb); }
       return [s2, t];
     };
+    // (the Rovente's, 2026-12-28: cut along the glass's whole outline, WS_IN inside it under its black border: how far inside that line
+    // a point is, in metres. Its pillars are narrower than the skin's grid, so quads left out whole poked through the border or left a hole)
+    const WS_IN = 0.013, wsIn = (k: number) => { const x = pos[k * 3], [s, t] = wsST(x, pos[k * 3 + 2]); return Math.min(t * WS_LEN, (1 - t) * WS_LEN, (1 - Math.abs(s)) * (WS.xb + (WS.xt - WS.xb) * clamp(t, 0, 1))) - WS_IN; }, wsEdge = new Set<number>();
     const xPos: number[] = [], xUv: number[] = [], NG = ni * nj, xOf: number[][] = [];
     const P3 = (k: number) => k < NG ? [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], uv[k * 2], uv[k * 2 + 1]] : [xPos[(k - NG) * 3], xPos[(k - NG) * 3 + 1], xPos[(k - NG) * 3 + 2], xUv[(k - NG) * 2], xUv[(k - NG) * 2 + 1]];
     const mid = (ka: number, kb: number, fa: number, fb: number) => {
@@ -611,11 +624,21 @@ function makeBody(P: ShapeParams) {
     const sgAt = new Map<number, number>(), sgQuads = new Set<number>(), slide = new Map<number, [number, number]>();
     {
       const was = (k: number) => rows[Math.floor(k / nj)][k % nj];
-      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
-        const q = i * nj + j, a = was(q), b = was(q + 1), cc = was(q + nj), d = was(q + nj + 1);
+      // (stay: the corners of the quads the windscreen, the rear screen and the glass roof leave out below. Where the paint between one of
+      // those and the side glass is narrower than the grid, at the foot of the Rovente's pillar on the phone's body, such a corner slid
+      // away from its own glass and left a hole of 3 cm (2026-12-28). It stays, and the line cuts the triangles there instead)
+      const stay = new Set<number>(), quad = (q: number) => {
+        const a = was(q), b = was(q + 1), cc = was(q + nj), d = was(q + nj + 1);
         c.copy(a).add(b).add(cc).add(d).multiplyScalar(0.25);
-        if (Math.abs(c.x) <= 0.3 || !inQuad([c.z, c.y], SG_Q, -0.05)) continue;
         n.crossVectors(e2.subVectors(b, cc), e1.subVectors(d, a)).normalize();
+      };
+      for (let q = 0; q < (ni - 1) * nj; q++) {
+        if (q % nj === nj - 1) continue; quad(q);
+        if (n.y > 0.25 && (inQuad([c.x, c.z], WS_Q, 0.022) || inQuad([c.x, c.z], RG_Q, 0.022) || (RF_Q && inQuad([c.x, c.z], RF_Q, 0.035)))) for (const k of [q, q + 1, q + nj, q + nj + 1]) stay.add(k);
+      }
+      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
+        const q = i * nj + j; quad(q);
+        if (Math.abs(c.x) <= 0.3 || !inQuad([c.z, c.y], SG_Q, -0.05)) continue;
         // (the hypercar's: only on the canopy's flank, where its glass stands (flankX), not on the fender humps beside it)
         if (Math.abs(n.x) <= 0.2 || (HUMPED && Math.abs(c.x) >= body.flankX(c.z, c.y) + 0.03)) continue;
         sgQuads.add(q);
@@ -626,7 +649,7 @@ function makeBody(P: ShapeParams) {
           let lo = 0, hi = 1; const pk = was(k), pl = was(l);
           for (let m = 0; m < 24; m++) { const u = (lo + hi) / 2; if ((quadDepth(lerp(pk.z, pl.z, u), lerp(pk.y, pl.y, u), SG_Q) - SG_EDGE) * fk > 0) lo = u; else hi = u; }
           const u = lo, [from, to, by] = u <= 0.5 ? [k, l, u] : [l, k, 1 - u];
-          if (by < (slide.get(from)?.[1] ?? 1)) slide.set(from, [to, by]);
+          if (!stay.has(from) && by < (slide.get(from)?.[1] ?? 1)) slide.set(from, [to, by]);
         }
       }
       for (const [k, [to, by]] of slide) {
@@ -652,7 +675,8 @@ function makeBody(P: ShapeParams) {
           continue;
         }
       }
-      if (WS_CLIP && n.y > 0.25) {
+      const wsf = P.fangs && glass && n.y > 0.05 && c.z > WS.zb - 0.1 && c.z < WS.zt + 0.1 ? [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1].map(wsIn) : null;
+      if (wsf) { if (wsf.every((v) => v >= 0)) continue; } else if (WS_CLIP && n.y > 0.25) {
         // (the hypercar's windscreen opening, 2026-11-24: cut along the glass's own curved foot, not the straight quad
         // between its corners, which left a band of paint up to 5 cm deep under the glass's middle whose stepped edge
         // showed through the glass from the seat as a white saw-tooth along the cowl. The quads across the foot are
@@ -668,6 +692,14 @@ function makeBody(P: ShapeParams) {
       if (RF_Q && n.y > 0.25 && inQuad([c.x, c.z], RF_Q, 0.035)) continue;
       const sgf = sgQuads.has(i * nj + j) ? [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1].map((k) => sgAt.get(k)!) : null;
       if (sgf && sgf.every((v) => v >= 0)) continue;
+      if (wsf && wsf.some((v) => v > 0)) {   // (on the windscreen's line, and on the pillar perhaps on the side glass's too)
+        const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], left: number[] = [];
+        for (const k of q) wsEdge.add(k);
+        for (const t of [[0, 1, 2], [1, 3, 2]]) clipTri(t.map((m) => q[m]), t.map((m) => wsf[m]), left);
+        if (!sgf) idx.push(...left);
+        else for (let m = 0; m < left.length; m += 3) { const t = left.slice(m, m + 3); clipTri(t, t.map((k) => { if (k < NG) return sgAt.get(k)!; const v = P3(k); return quadDepth(v[2], v[1], SG_Q) - SG_EDGE; }), idx); }
+        continue;
+      }
       if (INTAKE && Math.abs(n.x) > 0.3 && c.z > INTAKE.z0 + 0.012 && c.z < INTAKE.z1 - 0.012 && c.y > INTAKE.y0 + 0.012 && c.y < INTAKE.y1 - 0.012) continue;
       if (CORNER_Q && n.z < -0.15 && c.z < ZF + 0.7 && inQuad([ax, c.y], CORNER_Q, 0.008)) continue;
       if (LOUVRE && n.y > 0.3 && ax < LOUVRE.x - 0.012 && c.z > LOUVRE.z0 + 0.012 && c.z < LOUVRE.z1 - 0.012) continue;
@@ -684,7 +716,9 @@ function makeBody(P: ShapeParams) {
         (NC !== null && c.z < ZF + NC.z && Math.abs(n.x) > 0.25 && row < Math.round(NC.share * (nS - 1))));
       if (sgf && sgf.some((v) => v >= 0)) {   // (on the side glass's line: the triangles outside it)
         const q = [ia, ib, ic, id];
-        for (const t of [[0, 1, 2], [1, 3, 2]]) if (t.every((m) => sgf[m] <= 0) && t.some((m) => sgf[m] < 0)) (carbon || low ? cIdx : idx).push(...t.map((m) => q[m]));
+        for (const t of [[0, 1, 2], [1, 3, 2]]) if (t.some((m) => sgf[m] < 0)) {
+          if (t.every((m) => sgf[m] <= 0)) (carbon || low ? cIdx : idx).push(...t.map((m) => q[m])); else clipTri(t.map((m) => q[m]), t.map((m) => sgf[m]), carbon || low ? cIdx : idx);
+        }
         continue;
       }
       // through the scoop's diagonal ends (the hypercar), each quad is split along the diagonal that lies closer to
@@ -707,9 +741,8 @@ function makeBody(P: ShapeParams) {
         const whole = new THREE.BufferGeometry(), wi: number[] = [];
         for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) { const k = i * nj + j; wi.push(k, k + 1, k + nj, k + 1, k + nj + 1, k + nj); }
         whole.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); whole.setIndex(wi); whole.computeVertexNormals();
-        const from = whole.attributes.normal, to = skin.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3();
+        const from = whole.attributes.normal, to = skin.attributes.normal;
         for (let k = 0; k < NG; k++) if (pos[k * 3 + 2] < -1.5) to.setXYZ(k, from.getX(k), from.getY(k), from.getZ(k));
-        xOf.forEach(([ka, kb, u], k) => { v.fromBufferAttribute(to, ka).lerp(w.fromBufferAttribute(to, kb), u).normalize(); to.setXYZ(NG + k, v.x, v.y, v.z); });
       }
       // (along the side glass the points shade as the uncut skin there, so the pillar's shine runs on straight to its edge)
       const whole = new THREE.BufferGeometry(), wp = new Float32Array(NG * 3), wi: number[] = [], to = skin.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3();
@@ -718,6 +751,8 @@ function makeBody(P: ShapeParams) {
       whole.setAttribute('position', new THREE.BufferAttribute(wp, 3)); whole.setIndex(wi); whole.computeVertexNormals();
       const from = whole.attributes.normal;
       for (const k of sgAt.keys()) { v.fromBufferAttribute(from, k); const s = slide.get(k); if (s) v.lerp(w.fromBufferAttribute(from, s[0]), s[1]).normalize(); to.setXYZ(k, v.x, v.y, v.z); }
+      for (const k of wsEdge) if (!sgAt.has(k)) to.setXYZ(k, from.getX(k), from.getY(k), from.getZ(k));
+      xOf.forEach(([ka, kb, u], k) => { v.fromBufferAttribute(to, ka).lerp(w.fromBufferAttribute(to, kb), u).normalize(); to.setXYZ(NG + k, v.x, v.y, v.z); });
       return skin;
     };
     {

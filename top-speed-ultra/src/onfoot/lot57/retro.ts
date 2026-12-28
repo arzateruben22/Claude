@@ -14,8 +14,10 @@
 //              exposure and tone map, a colour lift, ink where the depth bends (the second difference of 1/z, zero
 //              across any plane, so walls and paving stay clean), the sky in flat luminance bands, and the palette
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
+import { twinKey } from './retro-key';
 import * as THREE from 'three';
 import type { StepTone } from './mats';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../game/StepHold';
 import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL, STEP_U } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
 import { LOT_NEON } from '../../game/lotNeon';
@@ -35,6 +37,7 @@ const U = {
 };
 /** the step out of the car and back in (2026-12-22): how much of the drive's light and sky the page wears this frame
  *  (CabinStep.sky; the pages set it), 0 on foot */
+const BLACK = new THREE.Color(0);
 export const STEP_LOOK = { k: 0, glare: 0, world: null as RetroWorld | null };
 // the toon light: the gradient's steps for the sun, and the skylight lifted (a toon material has no environment map,
 // which on HD lights a shaded wall to about half its sunlit side)
@@ -358,7 +361,9 @@ export class Toon {
         .replace('#include <map_fragment>', ATLAS_FRAG)
         .replace('uniform float uRetroPoster;', 'uniform float uRetroPoster;\n#ifdef RETRO_ATLAS\nuniform mat3 uRetroUV;\nuniform vec4 uRetroRect;\n#endif');
     };
-    t.customProgramCacheKey = () => 'lot57-retro|' + ownKey + '|' + Object.keys(defines).join(',') + (calm ?? '');
+    const keyOf = (o: string) => 'lot57-retro|' + o + '|' + Object.keys(defines).join(',') + (calm ?? ''), rawKey = m.customProgramCacheKey();
+    t.customProgramCacheKey = () => keyOf(ownKey);
+    twinKey(t, (add) => keyOf(add(rawKey)));
     this.keep(this.cache, s, t, !!atlasU);
     return t;
   }
@@ -449,7 +454,7 @@ export class RetroPass {
         uRes: { value: new THREE.Vector2(size.x, size.y) }, uNear: { value: 0.05 }, uFar: { value: 2600 },
         uExposure: { value: 1 }, uSat: { value: this.options.saturation }, uInk: { value: this.options.ink }, uInkFar: { value: this.options.inkFar },
         uInkColor: { value: new THREE.Color(0x1d1612) }, uLevels: { value: new THREE.Vector3(...this.options.levels) }, uBands: { value: this.options.skyBands },
-        uCar: { value: new THREE.Vector4(2, 2, -1, -1) }, uHd: { value: 1 }, tStill: { value: null }, uStill: { value: new THREE.Vector3() }, uAdd: { value: 0 },
+        uCar: { value: new THREE.Vector4(2, 2, -1, -1) }, uHd: { value: 1 }, tStill: { value: null }, uStill: { value: new THREE.Vector3() }, uAdd: { value: 0 }, ...STEP_HOLD.uniforms,
         uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 }, uLift: { value: new THREE.Vector2() },
       },
       depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,   // (as `add`: one program)
@@ -477,6 +482,7 @@ vec3 aces( vec3 color ) {
   return clamp( color, 0.0, 1.0 );
 }
 ${STEP_LIFT_GLSL}
+${STEP_HOLD_GLSL}
 vec3 toSRGB( vec3 c ) { return mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
 // 1/z (view depth) from the depth buffer: linear across any plane on screen
 float invZ( float d ) { return ( uFar - d * ( uFar - uNear ) ) / ( uNear * uFar ); }
@@ -602,6 +608,7 @@ void main() {
     }
     c = mix( c, mean, share );
   }
+  ${stepHoldMix('c')}
   gl_FragColor = vec4( clamp( c, 0.0, 1.0 ), 1.0 );
 }`,
     });
@@ -665,7 +672,13 @@ void main() {
     if (round > 1) HD_SHIFT.value.set((halton(round, 2) - 0.5) * 2 / w, (halton(round, 3) - 0.5) * 2 / h); else HD_SHIFT.value.set(0, 0);
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.rt);
-    r.render(scene, camera);
+    // (2026-12-28) under the drive's light the sky is the drive's for the whole walk, not only for the step out: drawn over the
+    // page's at the end, which is then left out here. After dark the stars are in this picture, on black, and show through it
+    const world = STEP_LOOK.world, own = !!world?.asDrive && !!scene.fog, dark = own && world!.daylight < 0.45, back = scene.background;
+    const sky = own ? [world!.sky, world!.clouds].filter((o) => o?.visible) as THREE.Object3D[] : [];
+    for (const o of sky) o.visible = false;
+    if (dark) scene.background = BLACK;
+    try { r.render(scene, camera); } finally { for (const o of sky) o.visible = true; scene.background = back; }
     const q = this.quad as unknown as THREE.Object3D, st = u.uStill.value as THREE.Vector3; st.x = round;
     if (round) {
       if (n === 1 && (this.still?.height ?? 0) < tall) { this.still?.dispose(); this.still = new THREE.WebGLRenderTarget(w, Math.min(most, Math.ceil(tall / 256) * 256), { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
@@ -684,7 +697,7 @@ void main() {
     u.tStill.value = this.still?.texture ?? null; st.z = n && this.still ? this.still.height : 0;
     r.setRenderTarget(prev);
     r.render(q, this.cam);
-    if (STEP_LOOK.k > 0.002 && STEP_LOOK.world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, STEP_LOOK.world, scene.fog.color, this.rt.depthTexture!, STEP_LOOK.k);
+    if ((own || STEP_LOOK.k > 0.002) && world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, world, scene.fog.color, this.rt.depthTexture!, own ? 1 : STEP_LOOK.k, dark);
   }
   /** (2026-12-20) the pass's own program, compiled ahead against the screen it draws to (lot-warmup.ts runs it while
    *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's

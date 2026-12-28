@@ -87,7 +87,7 @@ function normals(h: Float32Array, w: number, hh: number, strength: number) {
   return dataTex(d, w, hh, false);
 }
 // a grey (or tinted) albedo and a roughness map from per-pixel callbacks
-function maps(n: number, fn: (x: number, y: number, o: { a: number; r: number; g: number; b: number; rough: number; h: number }) => void, strength: number, wantAlbedo = true, wantRough = true) {
+function maps(n: number, fn: (x: number, y: number, o: { a: number; r: number; g: number; b: number; rough: number; h: number }) => void, strength: number, wantAlbedo = true, wantRough = true, relief?: THREE.Texture) {
   const alb = new Uint8Array(n * n * 4), rough = new Uint8Array(n * n * 2), height = new Float32Array(n * n);
   const o = { a: 0, r: -1, g: 0, b: 0, rough: 0.5, h: 0 };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -101,8 +101,20 @@ function maps(n: number, fn: (x: number, y: number, o: { a: number; r: number; g
   return {
     map: wantAlbedo ? dataTex(alb, n, n, true) : undefined,
     roughnessMap: wantRough ? dataTex(rough, n, n, false, THREE.RGFormat) : undefined,
-    normalMap: normals(height, n, n, strength),
+    normalMap: relief ?? normals(height, n, n, strength),
   };
+}
+/** the same picture at half its size, each texel the mean of four: what the graphics card reads anyway once the full one is under two
+ *  texels a pixel. For parts seen only from a walk (lot57/lot.ts), at a quarter of the memory. Not for colour (sRGB) maps */
+export function halfMap(t: THREE.Texture): THREE.Texture {
+  const s = t.image as { data: Uint8Array; width: number; height: number }, w = s.width >> 1, h = s.height >> 1;
+  const half = once('half' + t.source.uuid, () => {
+    const d = new Uint8Array(w * h * 4), row = s.width * 4;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) { const i = y * 2 * row + x * 8 + c; d[(y * w + x) * 4 + c] = (s.data[i] + s.data[i + 4] + s.data[i + row] + s.data[i + row + 4] + 2) >> 2; }
+    return dataTex(d, w, h, false);
+  }).clone();
+  half.wrapS = t.wrapS; half.wrapT = t.wrapT; half.repeat.copy(t.repeat); half.offset.copy(t.offset); half.anisotropy = t.anisotropy; half.needsUpdate = true;
+  return half;
 }
 export interface SurfaceMaps { map?: THREE.Texture; normalMap: THREE.Texture; roughnessMap?: THREE.Texture; anisotropyMap?: THREE.Texture }
 
@@ -120,8 +132,11 @@ export interface SurfaceMaps { map?: THREE.Texture; normalMap: THREE.Texture; ro
 // light and the dark blocks and the map is kept. Without them the map is exactly the shared one
 export function carbonMaps(n = 512, weave = 1, tows = 16, split = 0): SurfaceMaps {
   return once('carbon' + n + (weave === 1 ? '' : 'w' + weave) + (tows === 16 ? '' : 't' + tows) + (split ? 's' + split : ''), () => {
+    // (2026-12-28, memory) the weave and the split only change its albedo and roughness: the relief and the sheen's direction are the
+    // shared weave's, byte for byte, so a car with two carbons keeps them once on the graphics card (2.7 MB at 512)
+    const plain = weave === 1 && !split ? null : carbonMaps(n, 1, tows);
     const T = n / tows;
-    const aniso = new Uint8Array(n * n * 4);
+    const aniso = new Uint8Array(plain ? 0 : n * n * 4);
     const m = maps(n, (x, y, o) => {
       const i = Math.floor(x / T), j = Math.floor(y / T), fx = x / T - i, fy = y / T - j;
       const k = mod(i - j, 4), horiz = k < 2;
@@ -134,10 +149,11 @@ export function carbonMaps(n = 512, weave = 1, tows = 16, split = 0): SurfaceMap
       o.a = 0.022 + weave * (0.022 * round * crimp + 0.012 * fib + (horiz ? 0.004 : 0)) + 0.006 * tone + (horiz ? split * (0.4 + 0.6 * round) : 0);
       o.rough = 0.32 + 0.16 * weave * (1 - round) + 0.06 * fib;
       o.h = round * (0.55 + 0.45 * crimp) + fib * 0.05;
+      if (plain) return;
       const a = (y * n + x) * 4;
       aniso[a] = horiz ? 255 : 128; aniso[a + 1] = horiz ? 128 : 255; aniso[a + 2] = (0.25 + 0.75 * round * crimp) * 255; aniso[a + 3] = 255;
-    }, 2.4);
-    return { ...m, anisotropyMap: dataTex(aniso, n, n, false) };
+    }, 2.4, true, true, plain?.normalMap);
+    return { ...m, anisotropyMap: plain?.anisotropyMap ?? dataTex(aniso, n, n, false) };
   });
 }
 

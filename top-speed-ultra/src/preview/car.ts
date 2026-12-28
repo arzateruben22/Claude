@@ -246,8 +246,9 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     mirrorPaint: carPaint(paint, q, id, null, true),
     // (the hypercar's glass borders, M1b repair: satin, not gloss, black: from a low camera the windscreen's and the side
     // glass's frit run along the A-pillars, and in gloss they caught the night showroom's overhead strips as two white
-    // arcs that read as struts across the canopy)
-    frit: oc ? once('m.fritOC', () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x050505, roughness: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.35, envMapIntensity: 0.5 }), { name: 'gloss' }))) : M.gloss(0x050505),
+    // arcs that read as struts across the canopy; the Rovente's too, 2026-12-28: by day the sun lit the corner at its pillar's
+    // foot white, with a hard edge, like a lamp)
+    frit: oc || id === 'rossini-scarlatta' ? once('m.fritOC', () => withAO(Object.assign(new THREE.MeshPhysicalMaterial({ color: 0x050505, roughness: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.35, envMapIntensity: 0.5 }), { name: 'gloss' }))) : M.gloss(0x050505),
     trim: M.gloss(0x070708), dark,
     glass: P.glassTint ? M.glass('tint', P.glassTint[0], { env: P.glassTint[1], ...(P.glassTint[2] === undefined ? {} : { spec: P.glassTint[2] }) }) : M.glass('tint', 0.62, { env: 1.0 }),
     // (the hypercar on 'high', 2026-11-23: the owner's references show a grey twill on the splitter, the fins, the

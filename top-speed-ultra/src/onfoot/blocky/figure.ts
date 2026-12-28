@@ -9,10 +9,10 @@ import { details } from '../../ultra/wardrobe/details';
 import { B, BONES, Rig } from '../people/body';
 import { MeshBuild, BoxOpts, V3 } from './geo';
 import type { Look } from './spec';
-import { faceRect, WHITE_UV, eyesOn } from './faces';
+import { faceRect, WHITE_UV, eyesOn, mouthOn } from './faces';
 import { shapedBody, wristHand } from './shape';
 import type { HandsId } from './real-hands';
-import { sculptedHead, HEAD_PX, HEAD_SHARE } from './sculpt';
+import { sculptedHead, HEAD_PX, HEAD_SHARE, lipsAt } from './sculpt';
 import { slickHair } from './hair';
 import { cutStone, diamondWatch, NEAR, ROOM } from './watch';
 import { longHair } from './long-hair';
@@ -120,6 +120,11 @@ const BSEG: Record<Kind, [number, number, number]> = { head: [8, 6, 4], major: [
 
 /** the point between the eyes, on the face (rest frame) */
 export function eyePoint(L: Look, y: Layout): V3 { const e = eyesOn(L.id, y.Hh / y.W); return [0, y.headBase + e.y * y.Hh, y.D / 2]; }
+/** the middle of the lips, on the face's front */
+export function mouthPoint(L: Look, y: Layout): V3 {
+  if (L.sculpt) { const u = (HEAD_SHARE * y.H) / HEAD_PX, at = lipsAt(); return [0, y.headBase + at[0] * u, at[1] * u]; }
+  return [0, y.headBase + mouthOn(L.id, y.Hh / y.W) * y.Hh, y.D / 2];
+}
 
 /** Chad in his own suit: the shaped body (shape.ts), not blocks */
 export const inSuit = (L: Look) => !!L.sculpt && L.outer?.kind === 'suit' && !!L.outer.double && L.bottom?.kind === 'trousers' && L.shoes.kind === 'oxfords' && !L.gloves;

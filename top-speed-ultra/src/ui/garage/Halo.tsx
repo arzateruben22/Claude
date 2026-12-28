@@ -6,7 +6,7 @@ import type { Game } from '../../game/Game';
 import { carById } from '../../game/cars';
 import { CAR_MILES } from '../../game/progress';
 import { ownsUltra } from '../../ultra/bridge';
-import { haloCar, haloSpeed } from '../../ultra/haloDrive';
+import { haloSpeed } from '../../ultra/haloDrive';
 import { epicChance } from '../../ultra/LunaGate';
 import { HALO, item, price } from '../../ultra/rules';
 import { wallet } from '../../ultra/wallet';
@@ -14,7 +14,7 @@ import { inNow } from './Vespera';
 import { GxIco } from './icons';
 
 export function HaloFacts({ game, stats, onDrive, driving, onReward }: { game: Game; stats: JSX.Element; onDrive: () => void; driving: boolean; onReward: (item: string) => void }) {
-  const v = game.profile.p.vehicles, have = ownsUltra(HALO.item), now = carById(haloCar(v)).name, gate = v.includes(HALO.after) ? null : game.progress.carGate(HALO.after);
+  const v = game.profile.p.vehicles, have = ownsUltra(HALO.item), gate = v.includes(HALO.after) ? null : game.progress.carGate(HALO.after);
   const say = haloSpeed(v, (id) => carById(id).name, CAR_MILES);
   return <>
     <p className="gx-why">{say.now}{have && <span><GxIco name="check" size={13} w={2.6} />Yours</span>}</p>
@@ -27,7 +27,7 @@ export function HaloFacts({ game, stats, onDrive, driving, onReward }: { game: G
         <div className="row gx-act"><button type="button" className="gx-btn fill wide" onClick={() => onReward(HALO.item)}>Ways to get it</button></div>
       </>}
     <p className="gx-need" data-halo="speed"><b>{say.head}</b><span>{say.next}{gate && ` You have ${Math.floor(gate.have)} of ${gate.need}.`}</span></p>
-    <p className="fine gx-where">Looks only. In Pursuit you drive the {now} in its own body.</p>
+    <p className="fine gx-where">Looks only. {say.where}</p>
     <p className="gx-say">It floats: no wheels, four ice-blue lift rings, and it settles on its skids when you park. Liquid silver under one glass canopy, with a cockpit of its own: a white room and one line of light.</p>
   </>;
 }

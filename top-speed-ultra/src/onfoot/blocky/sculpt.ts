@@ -97,6 +97,8 @@ const P_FACE = 3.9;
 /** the mask's surface straight ahead at (x, y) */
 /** how square the face is across at y: the forehead flatter than the cheeks */
 const square = (y: number) => S.faceSquare + 2.6 * smooth(140, 178, y);
+/** the line the lips meet on: how far up the head, how far forward (the head's own units) */
+export const lipsAt = (): [number, number] => [71.5, faceZ(0, 71.5)];
 function faceZ(x: number, y: number): number {
   const a = at(S.mask, y, 1), zf = at(S.mask, y, 2), k = Math.min(0.999, Math.abs(x) / a);
   let z = zf * Math.pow(1 - Math.pow(k, square(y)), 1 / square(y));

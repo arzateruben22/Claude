@@ -162,8 +162,8 @@ export class PursuitSound {
     if (secs) { S.setTargetAtTime(1, t, 0.003); R.setTargetAtTime(STEP_BACK, t, 0.02); }
     S.setTargetAtTime(0, t + secs, 0.02); R.setTargetAtTime(1, t + secs, 0.35);
   }
-  /** the radio says a line: at most `show` s of it, clicks and all; `shout`: over everything. Returns how long it talks (s). */
-  say(id: string, from: string, text: string, show: number, shout = false) {
+  /** the radio says a line: at most `show` s of it, clicks and all; `shout`: over everything, `wait` s from now (the page's sound is still coming up). Returns how long it talks (s). */
+  say(id: string, from: string, text: string, show: number, shout = false, wait = 0) {
     if (this.dead) return 0;
     const t = this.ctx.currentTime, V = this.voiceG.gain, H = this.hiss.gain, S = this.stat.gain, P = this.voice.frequency, A = this.form1.frequency, B = this.form2.frequency;
     for (const p of [V, H, S, P, A, B]) p.cancelScheduledValues(t);
@@ -175,8 +175,8 @@ export class PursuitSound {
     };
     if (clip && shout) {     // (it has its own clicks and static, so it starts now, with the fifth star)
       S.setTargetAtTime(0, t, 0.005);
-      this.play(clip, this.shout, t);
-      return done(clip.duration);
+      this.play(clip, this.shout, t + wait);
+      return done(wait + clip.duration);
     }
     const open = 0.16; let secs = 0;
     if (clip) {

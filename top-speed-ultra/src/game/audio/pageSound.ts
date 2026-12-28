@@ -7,7 +7,7 @@
 // Every AudioContext of the game ends in the gain speaker() gives it instead of its destination, and is started and
 // stopped with wake() and rest() instead of resume() and suspend().
 const UP_S = 0.6;
-interface Kept { gate: GainNode; want: boolean; cut: boolean }
+interface Kept { gate: GainNode; want: boolean; cut: boolean; up: number }
 const kept = new Map<AudioContext, Kept>();
 let left = false, was = false;
 
@@ -20,7 +20,7 @@ function keep(ctx: AudioContext) {
     for (const c of kept.keys()) if (c.state === 'closed') kept.delete(c);
     listen();
     const gate = ctx.createGain(); gate.connect(ctx.destination);
-    k = { gate, want: true, cut: false }; kept.set(ctx, k);
+    k = { gate, want: true, cut: false, up: 0 }; kept.set(ctx, k);
     if (pageAway()) hush(ctx, k);
   }
   return k;
@@ -33,17 +33,20 @@ function hush(ctx: AudioContext, k: Kept) {
 }
 /** where this context's sound goes, in place of its destination */
 export const speaker = (ctx: AudioContext): AudioNode => keep(ctx).gate;
-/** this context should sound: now, or when you are back */
-export function wake(ctx: AudioContext) {
+/** this context should sound: now, or when you are back. `short`: for one click or knock, which is over before a rise is (the car door was
+ *  silent the first time it moved after you had been away): whole at once */
+export function wake(ctx: AudioContext, short = false) {
   const k = keep(ctx); k.want = true;
   if (pageAway() || ctx.state === 'closed') return;
-  if (k.cut) {
+  if (k.cut || short) {
     // (the context's clock stands still until it runs, so the rise is heard whole even if a touch has to start it)
     const g = k.gate.gain, t = ctx.currentTime; k.cut = false;
-    g.cancelScheduledValues(0); g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + UP_S);
+    g.cancelScheduledValues(0); g.setValueAtTime(short ? 1 : 0, t); if (!short) g.linearRampToValueAtTime(1, t + UP_S); k.up = short ? 0 : t + UP_S;
   }
   void ctx.resume().catch(() => {});
 }
+/** s until it is as loud as before you left (0: it is) */
+export const rising = (ctx: AudioContext) => Math.max(0, (kept.get(ctx)?.up ?? 0) - ctx.currentTime);
 /** this context should not sound (a pause): coming back to the page leaves it so */
 export function rest(ctx: AudioContext) { keep(ctx).want = false; if (ctx.state !== 'closed') void ctx.suspend().catch(() => {}); }
 
