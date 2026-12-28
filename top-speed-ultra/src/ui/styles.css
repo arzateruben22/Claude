@@ -856,6 +856,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .chip { position: relative; isolation: isolate; display: inline-block; margin-left: 16px; padding: 4px 10px; vertical-align: 0.5em;
   font: 600 11px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--night); white-space: nowrap; }
 .chip::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); background: var(--cyan); }
+.bests-card .chip.ice::before { background: var(--founder); }
 
 /* route shields: the real sign shapes, sharpened */
 .shield-row { display: inline-flex; gap: 8px; align-items: center; }

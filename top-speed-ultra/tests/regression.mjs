@@ -10881,13 +10881,13 @@ await group('economy-garage', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'econ-unlock-1280x720.png') });
     const r = await game(page, () => {
       const brio = document.querySelector('.gcell[data-car="rossini-brio"]'), hy = document.querySelector('.gcell[data-car="oc-hyper"]');
-      return { glow: brio.classList.contains('unlocked-now'), chip: brio.querySelector('.gate .pg-chip')?.textContent ?? null, gate: brio.querySelector('[data-gate-text]')?.textContent ?? null, hyChip: hy.querySelector('.carhead .chip')?.textContent, fe: !!hy.querySelector('.fe-list'), hyBtn: [...hy.querySelectorAll('button, em')].map((b) => b.textContent.trim()).join(' | ') };
+      return { glow: brio.classList.contains('unlocked-now'), chip: brio.querySelector('.gate .pg-chip')?.textContent ?? null, gate: brio.querySelector('[data-gate-text]')?.textContent ?? null, hyChip: hy.querySelector('.carhead .chip')?.textContent, fe: !!hy.querySelector('.fe-crest, .gx-only'), hyBtn: [...hy.querySelectorAll('button, em')].map((b) => b.textContent.trim()).join(' | ') };
     });
     expect(r.glow && r.chip === 'Just unlocked' && r.gate === 'Unlocked at 50 mi', JSON.stringify(r));
     expect(r.hyChip === "Earned · Founders' Road" && !r.fe && /Drive|Driving it/.test(r.hyBtn), JSON.stringify(r));
     // the earned car shows none of the paid edition's extras on its garage card
     const fx = await game(page, () => { const hy = document.querySelector('.gcell[data-car="oc-hyper"]');
-      return { stage: !!hy.querySelector('.fe-stage, .fe-cap, .fe-replay') || /Founder/i.test(hy.querySelector('canvas')?.getAttribute('aria-label') ?? ''), replay: /Replay reveal/.test(hy.textContent), label: /FOUNDER EDITION|Founder Edition|No\. 0000/i.test(hy.textContent), text: hy.textContent.replace(/\s+/g, ' ').slice(0, 260) }; });
+      return { stage: !!hy.querySelector('.fe-stage, .fe-cap, .fe-replay, .fe-crest, .gx-only') || /Founder/i.test(hy.querySelector('canvas')?.getAttribute('aria-label') ?? ''), replay: /Replay reveal/.test(hy.textContent), label: /FOUNDER EDITION|Founder Edition|No\. 0000/i.test(hy.textContent), text: hy.textContent.replace(/\s+/g, ' ').slice(0, 260) }; });
     expect(!fx.stage && !fx.replay && !fx.label, `the earned card carries the Founder Edition's extras: ${JSON.stringify(fx)}`);
     // choosing it plays no Founder Ice reveal
     await centreCar(page, 'oc-hyper');   // (DRIVE is on the centred card of the carousel)
