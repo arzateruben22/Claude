@@ -58,7 +58,7 @@ export const CHASE = {
     ahead: 360, slowest: 18,         // m: where a formation shows up (its lights come on); m/s: the slowest it drives in front of you
     close: [16, 58] as [number, number],  // m/s: how fast you may close on it
     clear: 170,                      // m before it: its open lane is kept clear of traffic this far back
-    gapTwo: 0.4,                     // how often a roadblock leaves two lanes open instead of one
+    gapTwo: 0.7,                     // how often a roadblock leaves two lanes open instead of one
     lock: 3.5,                       // s before: the open lane no longer changes
     stripGap: 2.6,                   // s from one row to a spike strip after it, at least
     // the armoured truck keeps to your lane (at truckTrack m/s) until truckSet s out, then stays in the one it is in and

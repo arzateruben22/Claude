@@ -97,7 +97,7 @@ export class Bot {
     // the first moment something is hit on that way (99: nothing in sight), braking at `b` m/s2; and what the way crosses
     this.cost = 0;
     const clear = (to, b) => {
-      let t1 = 99; this.cost = 0; this.rear = false; way(to);
+      let t1 = 99; this.cost = 0; this.rear = false; this.close = 0; way(to);
       const stop = b > 0 ? v / b : 99, go = (t) => (b > 0 ? (t < stop ? v * t - 0.5 * b * t * t : (v * stop) / 2) : v * t), y = (t) => Y[Math.min(N, Math.round(t / STEP))];
       for (let i = 0; i < m; i++) {
         const o = O[i], behind = o.ds < -o.hl;
@@ -108,7 +108,7 @@ export class Bot {
           if (x > o.hl) { if (b === 0) { if (o.v >= v) break; const jump = Math.floor((x - o.hl) / (v - o.v) / STEP) - 1; if (jump > 0) j += jump; } continue; }
           if (x < -o.hl) { if (v >= o.v && b === 0) break; continue; }
           const dn = o.d0 + (o.aim - o.d0) * Math.min(1, t / o.rem);
-          if (Y[j] > Math.min(dn, o.aim) - o.hw - W[j] && Y[j] < Math.max(dn, o.aim) + o.hw + W[j]) { t1 = t; this.rear = behind; break; }
+          if (Y[j] > Math.min(dn, o.aim) - o.hw - W[j] && Y[j] < Math.max(dn, o.aim) + o.hw + W[j]) { t1 = t; this.rear = behind; this.close = Math.max(0, v - o.v); break; }
         }
       }
       for (const q of S) { const ts = (q.s - p.s) / v; if (ts < t1 && this.M.Strips.over(q, path, y(ts), 1.98) > 0.25) this.cost += 4.2; }
@@ -122,7 +122,7 @@ export class Bot {
     if (path.main && n >= 4 && (this.lane >= n || (this.pinch && k.dare > 0.9))) lanes.push(n);
     // (the lane already decided on, even if the hands have not got to it yet)
     const plan = this.queue.length ? this.queue[this.queue.length - 1].lane : this.lane;
-    let best = plan, bestS = -1e9, bestT = 0, bestRear = false;
+    let best = plan, bestS = -1e9, bestT = 0, bestRear = false, bestClose = 0;
     const moving = Math.abs(p.d - mid(clamp(plan, -1, n))) > 1.1;
     for (const L of lanes) {
       const t = clear(mid(L), 0); let sc = Math.min(t, H) - this.cost - 0.32 * Math.abs(mid(L) - p.d) / 3.66;
@@ -130,7 +130,7 @@ export class Bot {
       if (L < 0 || L >= n) sc -= this.camp && L < 0 ? 0 : 1.8;
       if (camping && (L < 0 || (L === 0 && this.camp === 'lane'))) sc += t > 1 ? 30 : 0;
       else if (L <= 0 && this.leftS > 3.5 && !this.camp) sc -= 1.6 * k.left;                                   // (who has met the spikes doesn't stay long)
-      if (sc > bestS) { bestS = sc; best = L; bestT = t; bestRear = this.rear; }
+      if (sc > bestS) { bestS = sc; best = L; bestT = t; bestRear = this.rear; bestClose = this.close; }
     }
     if (this.camp) { if (p.d < path.edgeL + (this.camp === 'lane' ? 3.66 : 0)) this.camped += k.think; else if (!camping) { this.rest = (this.rest ?? 0) + k.think; if (this.rest > 12) { this.camped = 0; this.rest = 0; } } }
     // the pedals: over the floor by as much as it dares; losing them at Heat 5, off the gas until they are back, if it heeds the warning
@@ -140,7 +140,8 @@ export class Bot {
     // a bend: no faster than it can be held in its lane, seen `look` ahead (at most 3 s), the better the driver the better judged
     { let km = 0; for (let s2 = 0; s2 < v * Math.min(3, k.look); s2 += 12) km = Math.max(km, Math.abs(path.sample(clamp(p.s + s2, 0, path.len)).k)); if (km > 2e-4) cruise = Math.min(cruise, Math.max(floor * 1.02, Math.sqrt((4.6 + 0.8 * k.ease) / km))); }
     // nothing clear for long enough at this speed: the same ways out with the brakes on
-    const tight = 1.15 + k.react + k.margin; this.pinch = bestT < tight + 0.5;
+    // (room to shed the closing speed is counted in, the better the driver the more of it: 100 mph over takes longer than 40)
+    const tight = Math.max(1.15, 0.45 + k.ease * bestClose / 19) + k.react + k.margin; this.pinch = bestT < tight + 0.5;
     // (what is about to hit is coming from behind, a unit on the bumper: nobody brakes for that; foot down, or a lane over)
     if (bestT < tight && bestRear) cruise = Math.max(cruise, v + 3);
     else if (bestT < tight) {
