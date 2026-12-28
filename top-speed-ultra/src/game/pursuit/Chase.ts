@@ -70,7 +70,7 @@ export class Chase {
   reset(o: ChaseStart) {
     this.t = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
-    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.due = this.beat = this.bare = false;
+    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.due = this.beat = this.bare = this.net = this.named = false;
     this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.told = 9; this.cans.strict = true;
     if (o.heat >= 5) { this.jets.arm(0, true); this.wall.arm(true); }
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
@@ -187,7 +187,9 @@ export class Chase {
     if (this.squad.waves !== waves) {
       const rec = this.squad.log[this.squad.log.length - 1], first = rec.rows[0];
       this.on('wave', rec.rows.map((k) => k.kind).join(' '));
-      if (bar.since > 2.5) this.radio.say(first.kind, t);
+      // (Heat 3's own line is about its spikes, and its first wave is a roadblock: each is called as it comes)
+      if (this.net) { const spikes = first.kind === 'strip', said = this.radio.say(spikes ? 'heat3' : first.kind, t, !this.named); this.named = true; if (spikes && said) this.net = false; }
+      else if (bar.since > 2.5) this.radio.say(first.kind, t);
     }
 
     // hiding in the far left: spikes (not into a roadblock's own row, and not in a breath: they wait, and come after)
@@ -225,12 +227,15 @@ export class Chase {
     this.opened = true;
     if (id !== 'heat1' || this.bar.heat === 1) this.radio.say(id, t);
   }
+  // Heat 3's line waits for what comes first (`net`: its spikes are still to be called; `named`: its first wave has been)
+  private net = false; private named = false;
   // the heat went up or down: its line on the radio, the jets booked or called off
   private went(went: number, t: number) {
     const bar = this.bar;
     this.jets.arm(t, bar.heat >= 5 && this.rules.jets); this.wall.arm(bar.heat >= CHASE.swat.from);
     this.warned = false;
-    this.radio.say(went > 0 ? (`heat${bar.heat}` as LineId) : 'lost', t, true);
+    this.net = went > 0 && bar.heat === 3 && this.rules.waves && !this.city; this.named = false;
+    if (!this.net) this.radio.say(went > 0 ? (`heat${bar.heat}` as LineId) : 'lost', t, true);
     this.on(went > 0 ? 'heat' : 'cooled', String(bar.heat));
   }
   // the wall this step: the next one ahead, and what is said when it is called or shaved past
