@@ -50,6 +50,7 @@ uniform vec4 vpW;
 uniform vec3 eyeMove;
 uniform float fresh, frame, hasCar;
 uniform vec2 lively;
+uniform float young;
 varying vec2 vUv;
 vec3 toY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 fromY(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
@@ -141,6 +142,7 @@ void main() {
     // (cut back hard, what is left of the memory is the edge of a range that changes in steps a scene pixel wide: a faint
     // grid wherever the light itself changes every frame, a patrol car's halo close by. There this frame speaks)
     a = max(a, 0.8 * smoothstep(0.25, 1.0, cut));
+    a = max(a, young);
     col = mix(h, cur, a);
   }
   col = fromY(col);
@@ -217,7 +219,7 @@ export class TemporalPass extends Pass {
         tCurrent: { value: null }, tHistory: { value: null }, tDepth: { value: null },
         inSize: { value: this.scene.clone() }, outSize: { value: this.out.clone() }, jitter: { value: new THREE.Vector2() },
         invVP: { value: new THREE.Matrix4() }, prevVP: { value: new THREE.Matrix4() }, carInv: { value: new THREE.Matrix4() }, carPrevVP: { value: new THREE.Matrix4() },
-        carMin: { value: CAR_BOX.min }, carMax: { value: CAR_BOX.max }, fresh: { value: 1 }, frame: { value: 0 }, hasCar: { value: 0 },
+        carMin: { value: CAR_BOX.min }, carMax: { value: CAR_BOX.max }, fresh: { value: 1 }, young: { value: 1 }, frame: { value: 0 }, hasCar: { value: 0 },
         vpW: { value: new THREE.Vector4() }, eyeMove: { value: new THREE.Vector3() }, lively: this.lively,
         boxInv: { value: Array.from({ length: MOVERS }, () => new THREE.Matrix4()) }, boxPrev: { value: Array.from({ length: MOVERS }, () => new THREE.Matrix4()) },
         boxSize: { value: Array.from({ length: MOVERS }, () => new THREE.Vector3()) }, boxes: { value: 0 },
@@ -328,6 +330,7 @@ export class TemporalPass extends Pass {
       boxes++;
     }
     u.boxes.value = boxes;
+    u.young.value = 1 / (this.age + 2);   // (after a cut each frame counts as one of those there are: the first raw one is not kept 24 frames)
     u.fresh.value = fresh || !this.jittered ? 1 : 0; u.frame.value = this.n % 64;
     this.quad.material = this.resolve;
     renderer.setRenderTarget(into); this.quad.render(renderer);
