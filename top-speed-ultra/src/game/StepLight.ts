@@ -27,10 +27,10 @@ const GLOSS = 0.15;
 const lum = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 /** on foot a pale leather or panel takes this share of the sky's (none, and a white door card went olive; all, and it burnt out) */
 const PALE_SKY = 0.7, PALE_NIGHT = 0.1;   // (after dark that sky is the city's glow: with more of it the Vela E's white leather went mustard gold)
-/** the sky's part from day to night: the much that a dark night sky needs comes only once it is dark. Under a sunset, still bright, it
- *  turned every dark part pale silver (the Rossini Tempesta's roof, dash and seats), so there it is least */
-export const skyAt = (day: number, dark: number, night: number) => night < 0.6 ? mix(day, Math.min(day, DUSK), smooth(night / 0.08)) : mix(Math.min(day, DUSK), dark, smooth((night - 0.6) / 0.4));
-const DUSK = 2.5;
+/** the sky's part from day to night: the much that a dark night sky needs comes only once it is dark. A sunset is still bright: with a
+ *  share of it every dark part went pale silver (the Rossini Tempesta's roof, dash and seats), and with less than the day's (2.5) the first
+ *  pictures on foot were too dark (the Rossini GT's) */
+export const skyAt = (day: number, dark: number, night: number) => mix(day, dark, smooth((night - 0.6) / 0.4));
 /** but a coach-built body (the OC Halo) is lit brighter there than in the drive without any of it (its white door jumped the other
  *  way): its pale parts are held to this at the swap */
 const PALE = 0.72;   // (by day; by night the place's own)
