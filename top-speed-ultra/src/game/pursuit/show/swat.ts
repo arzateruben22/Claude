@@ -41,8 +41,8 @@ const PLAIN = 0, LRED = 1, LBLUE = 2, LWHITE = 3, RUN = 4, BACK = 5, PANE = 6, P
 const TRUCKS: readonly V3[] = [[-0.08, 3.1, -0.6], [-0.08, -4.9, -0.6]], BAR_Y = 2.62, BAR_Z = -0.35;
 /** the team: x, z, the way each looks (0: at you as you come); the front ones stand clear of what the barrier gives (WRECK.give) */
 const TEAM: readonly V3[] = [[-2.15, 9.35, 0], [-1.08, 9.45, 0], [0, 9.35, 0], [1.06, 9.45, 0], [2.08, 9.3, 0.12], [1.75, 6.3, 0.5], [1.7, -1.2, 0.7], [0.4, -9.5, Math.PI]];
-/** what turns after you: the axis (x, z), the way it looks, how much of the turn it makes; 0: nothing. For each of the team his legs, his body and his head; last, the board's panel: it turns with nothing, it grows with the board */
-const FIGS: readonly (readonly number[])[] = [[0, 0, 0, 0], ...TEAM.flatMap(([x, z, look]) => [[x, z, look, 0.001], [x, z, look, 0.3], [x, z, look, 1]]), [0, 0, 0, 0]], LEGS = 1, BODY = 2, HEAD = 3, PANEL = FIGS.length - 1;
+/** what turns after you: the axis (x, z), the way it looks, how much of the turn it makes; 0: nothing. For each of the team his legs, his body and his head; last, what of the board stands straight up on a slope as the lit board itself does (-1: its mast and its frame), and its panel, which grows with it too */
+const FIGS: readonly (readonly number[])[] = [[0, 0, 0, 0], ...TEAM.flatMap(([x, z, look]) => [[x, z, look, 0.001], [x, z, look, 0.3], [x, z, look, 1]]), [0, 0, 0, -1], [0, 0, 0, 0]], LEGS = 1, BODY = 2, HEAD = 3, UPRIGHT = FIGS.length - 2, PANEL = FIGS.length - 1;
 const PARTS = 9;                                               // (kinds of triangle: with which of FIGS it is one number, the colour's fourth)
 
 // the same small builder, put down anywhere and turned; what turns after you carries its own axis with it
@@ -173,8 +173,8 @@ export function wallGeometry() {
   b.word([1.6, 0.2, -F - 0.05], [-1.6, 0.2, -F - 0.05], [-1.6, 0.8, -F - 0.05], [1.6, 0.8, -F - 0.05], HULL, 9.4, 12.6, -0.35, 1.35); b.fine = false;
   for (const [x, z, yaw] of TRUCKS) truck(b, x, z, yaw);
   // the board's mast
-  b.put(0, 0, 0); const mx = HW - 1.6; b.quad([mx - 0.09, 0, BOARD_Z + 0.09], [mx + 0.09, 0, BOARD_Z + 0.09], [mx + 0.09, BOARD_Y, BOARD_Z + 0.02], [mx - 0.09, BOARD_Y, BOARD_Z + 0.02], EDGE);
-  b.fine = true; b.tube([mx, 0, BOARD_Z], [mx, BOARD_Y + 0.1, BOARD_Z], 0.11, 0.08, EDGE); b.box(mx - 0.75, mx + 0.75, 0.32, 0.86, BOARD_Z - 0.62, BOARD_Z + 0.5, YELLOW, 0.06, 0.08); b.fine = false;
+  b.put(0, 0, 0); b.fig = UPRIGHT; const mx = HW - 1.6; b.quad([mx - 0.09, 0, BOARD_Z + 0.09], [mx + 0.09, 0, BOARD_Z + 0.09], [mx + 0.09, BOARD_Y, BOARD_Z + 0.02], [mx - 0.09, BOARD_Y, BOARD_Z + 0.02], EDGE);
+  b.fine = true; b.tube([mx, 0, BOARD_Z], [mx, BOARD_Y, BOARD_Z], 0.11, 0.08, EDGE); b.fig = 0; b.box(mx - 0.75, mx + 0.75, 0.32, 0.86, BOARD_Z - 0.62, BOARD_Z + 0.5, YELLOW, 0.06, 0.08); b.fine = false;
   panel(b); TEAM.forEach(([x, z, look], i) => officer(b, x, z, look, i));
   return b.built();
 }
@@ -314,8 +314,8 @@ export function fineGeometry() {
   // the board's mast on its trailer, the frame it hangs in
   b.put(0, 0, 0); const mx = HW - 1.6, y1 = BOARD_Y + BOARD_W * BOARD_H;
   b.box(mx - 0.75, mx + 0.75, 0.34, 0.9, BOARD_Z - 0.62, BOARD_Z + 0.5, YELLOW, 0.06, 0.08); for (const s of [-1, 1]) { b.tube([mx + s * 0.78, 0.26, BOARD_Z - 0.1], [mx + s * 0.92, 0.26, BOARD_Z - 0.1], 0.26, 0.26, BLACK, 9); b.box(mx + s * 1.05 - 0.04, mx + s * 1.05 + 0.04, 0, 0.4, BOARD_Z + 0.34, BOARD_Z + 0.42, EDGE); }
-  b.tube([mx, 0.8, BOARD_Z - 0.06], [mx, BOARD_Y - 0.03, BOARD_Z - 0.06], 0.11, 0.08, EDGE, 6); for (const s of [-1, 1]) b.tube([mx, 1.9, BOARD_Z - 0.06], [mx + s * 0.62, 0.88, BOARD_Z - 0.06], 0.03, 0.03, EDGE, 3);      // (up to the frame, not behind the board: Ultra's shading would show it through)
-  b.box(HW - BOARD_W - 0.03, HW + 0.03, BOARD_Y - 0.05, BOARD_Y + 0.01, BOARD_Z - 0.12, BOARD_Z - 0.01, DARK); b.box(HW - BOARD_W - 0.03, HW + 0.03, y1, y1 + 0.06, BOARD_Z - 0.12, BOARD_Z - 0.01, DARK); for (const s of [0, 1]) b.quad([HW - s * BOARD_W, BOARD_Y, BOARD_Z - 0.12], [HW - s * BOARD_W, BOARD_Y, BOARD_Z], [HW - s * BOARD_W, y1, BOARD_Z], [HW - s * BOARD_W, y1, BOARD_Z - 0.12], DARK);
+  b.fig = UPRIGHT; b.tube([mx, 0.8, BOARD_Z - 0.06], [mx, BOARD_Y - 0.03, BOARD_Z - 0.06], 0.11, 0.08, EDGE, 6); for (const s of [-1, 1]) b.tube([mx, 1.9, BOARD_Z - 0.06], [mx + s * 0.62, 0.88, BOARD_Z - 0.06], 0.03, 0.03, EDGE, 3);      // (up to the frame, not behind the board: Ultra's shading would show it through)
+  b.box(HW - BOARD_W - 0.03, HW + 0.03, BOARD_Y - 0.05, BOARD_Y + 0.01, BOARD_Z - 0.12, BOARD_Z - 0.01, DARK); b.box(HW - BOARD_W - 0.03, HW + 0.03, y1, y1 + 0.06, BOARD_Z - 0.12, BOARD_Z - 0.01, DARK); for (const s of [0, 1]) b.quad([HW - s * BOARD_W, BOARD_Y, BOARD_Z - 0.12], [HW - s * BOARD_W, BOARD_Y, BOARD_Z], [HW - s * BOARD_W, y1, BOARD_Z], [HW - s * BOARD_W, y1, BOARD_Z - 0.12], DARK); b.fig = 0;
   panel(b); TEAM.forEach(([x, z, look], i) => trooper(b, x, z, look, i));
   return b.built();
 }
@@ -342,13 +342,14 @@ vec3 shine( vec3 lamp, vec3 p, vec3 n ) { vec3 d = lamp - p; float r = dot( d, d
 		objectNormal.xz = turn * objectNormal.xz;
 	}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-	float hurt = 0.0;
-	if ( what > ${PANEL * PARTS}.0 - 0.5 ) {      // (the panel: as big as the board on it is drawn, from the same corner, and as upright on a slope; groundFx.ts BOARD)
-		vec3 at = vec3( ${HW}, ${BOARD_Y.toFixed(2)}, ${(BOARD_Z - 0.02).toFixed(2)} ); float m = max( 0.05, -( modelViewMatrix * instanceMatrix * vec4( at, 1.0 ) ).z );
-		vec3 up = vec3( instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y ); float grow =  m > ${WALLS - 70}.0 ? 0.0 : max( 1.0, ( aLook.y > ${F.toFixed(1)} ? mix( ${BOARD_PX[0]}.0, ${BOARD_PX[1]}.0, aLook.z ) : 0.0 ) * 2.0 * m / ( projectionMatrix[1][1] * uH * ${BOARD_W.toFixed(2)} ) );
+	float hurt = 0.0; vec3 up = vec3( instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y );      // (straight up, in the wall's own frame: it lies as the road climbs)
+	if ( what > ${PANEL * PARTS}.0 - 0.5 ) {      // (the panel: as big as the board on it is drawn, and straight up from the same corner, 2 cm behind it on any slope; groundFx.ts BOARD)
+		vec3 at = vec3( ${HW}, 0.0, ${(BOARD_Z - 0.02).toFixed(2)} ) + up * ${BOARD_Y.toFixed(2)}; float m = max( 0.05, -( modelViewMatrix * instanceMatrix * vec4( at, 1.0 ) ).z );
+		float grow = m > ${WALLS - 70}.0 ? 0.0 : max( 1.0, ( aLook.y > ${F.toFixed(1)} ? mix( ${BOARD_PX[0]}.0, ${BOARD_PX[1]}.0, aLook.z ) : 0.0 ) * 2.0 * m / ( projectionMatrix[1][1] * uH * ${BOARD_W.toFixed(2)} ) );
 		vec4 b = vec4( ${BOARD_W.toFixed(2)}, ${(BOARD_W * BOARD_H).toFixed(2)}, 0.0, 0.0 ); b.xy *= grow; if ( aLook.y > ${F.toFixed(1)} && grow > 0.0 ) b = hang( ( modelMatrix * instanceMatrix * vec4( at, 1.0 ) ).xyz, normalize( instanceMatrix[0].xyz ), b.x );
-		transformed = at + vec3( ( position.x - at.x ) * b.x / ${BOARD_W.toFixed(2)}, 0.0, 0.0 ) + up * ( ( position.y - at.y ) * b.y / ${(BOARD_W * BOARD_H).toFixed(2)} - b.z );
-	} else if ( aFig.w > 0.0 ) { transformed.xz = aFig.xy + turn * ( transformed.xz - aFig.xy ); transformed.y *= 1.0 - 0.07 * aLook.w; }
+		transformed = at + vec3( ( position.x - at.x ) * b.x / ${BOARD_W.toFixed(2)}, 0.0, 0.0 ) + up * ( ( position.y - ${BOARD_Y.toFixed(2)} ) * b.y / ${(BOARD_W * BOARD_H).toFixed(2)} - b.z );
+	} else if ( aFig.w < 0.0 ) transformed = vec3( position.x, 0.0, position.z ) + up * position.y;
+	else if ( aFig.w > 0.0 ) { transformed.xz = aFig.xy + turn * ( transformed.xz - aFig.xy ); transformed.y *= 1.0 - 0.07 * aLook.w; }
 	else if ( position.z > ${(F - 0.5).toFixed(2)} && aHit.z > 0.0 ) {      // (the front gives where you hit it, and leans back)
 		float u = ( position.x - aHit.x ) / 1.45; hurt = exp( -u * u );
 		transformed.z -= aHit.z * hurt * ( 0.75 + 0.35 * position.y ); transformed.x += aHit.z * 0.35 * u * hurt; transformed.y -= aHit.z * 0.12 * hurt * position.y;
@@ -397,8 +398,8 @@ export class SwatShow {
   wreck: WallWreck | null = null;          // your car's end at one (Game.intoWall)
   private readonly plain: THREE.BufferGeometry; private fancy: THREE.BufferGeometry | null = null;
   private readonly look: THREE.InstancedBufferAttribute; private readonly glow: THREE.InstancedBufferAttribute; private readonly dent: THREE.InstancedBufferAttribute;
-  // the cones you have hit: which wall stands at each place of the list, how long the way over to it is, and of each of its cones: hit, m along and across from its spot, up, and those three's speeds
-  private readonly of = [-1, -1]; private readonly long = new Float32Array(2); private readonly k = new Float32Array(CONES * 2 * 7);
+  // the cones you have hit: which wall stands at each place of the list and where (another run's first has the same number), how long the way over to it is, and of each of its cones: hit, m along and across from its spot, up, and those three's speeds
+  private readonly of = [-1, -1]; private readonly where = [0, 0]; private readonly long = new Float32Array(2); private readonly k = new Float32Array(CONES * 2 * 7);
   private readonly rise = new Float32Array(2); private readonly lie = new Float32Array((CONES + FLARES) * 2 * 3);      // how the wall climbs; where its cones and flares stand, from its own place (x, y, z)
   private was = 0; private on: Path | null = null;
   private burst = 0; private rubT = 0; private steamT = 0;      // the crash: the one that has burst, s to its next spark and its next puff
@@ -415,6 +416,8 @@ export class SwatShow {
 
   // a place in the wall's frame (+x is your right, -z the way you drive), on the road there, into AT
   private place(X0: number, Z0: number) { const o = this.o; AT.x = o.x - o.cs * X0 - o.sn * Z0; AT.y = o.y - o.rise * Z0; AT.z = o.z + o.sn * X0 - o.cs * Z0; }
+  /** and so high up on what stands there: it leans as the road climbs */
+  private high(y: number) { const o = this.o, l = o.rise * y; AT.x -= o.sn * l; AT.y += y; AT.z -= o.cs * l; }
 
   /** once a frame, while a Pursuit is on screen (`X`: the walls; `G`: the ground show, for its sprites and its beat) */
   frame(X: SwatWall, v: PlayerView, c: GroundCtx, G: GroundShow, lift: number, t: number) {
@@ -424,7 +427,7 @@ export class SwatShow {
       const w = X.list[e], p = w.path; if (!w.live || !p) continue;
       const away = p === v.path ? w.s - v.s : Math.hypot(w.x - v.x, w.z - v.z); if (away > WALLS || away < -NEAR) continue;
       if (away < FINE && away > -FINE) close = true;
-      if (this.of[e] !== w.id) this.lay(w, e, p, v.v);
+      if (this.of[e] !== w.id || this.where[e] !== w.x) this.lay(w, e, p, v.v);
       this.stand(w, e, away, v, c, G, lift, t);
       if (away < NEAR + TAPER[1]) this.taper(w, e, p, v, from, c, G, lift, dt, t);
       if (this.wreck && this.wreck.on && this.wreck.wall === w) this.crash(this.wreck, c, G, dt, v);
@@ -437,7 +440,7 @@ export class SwatShow {
 
   // a new wall at this place of the list: what of it never moves is worked out once
   private lay(w: Wall, e: number, p: Path, v: number) {
-    this.of[e] = w.id; this.k.fill(0, e * CONES * 7, (e + 1) * CONES * 7); const long = this.long[e] = clamp(v * LEAD, TAPER[0], TAPER[1]), L = this.lie;
+    this.of[e] = w.id; this.where[e] = w.x; this.k.fill(0, e * CONES * 7, (e + 1) * CONES * 7); const long = this.long[e] = clamp(v * LEAD, TAPER[0], TAPER[1]), L = this.lie;
     this.rise[e] = (p.at(w.s + S.long, w.d, AT).y - p.at(w.s, w.d, AT).y) / S.long;      // (all of it lies as the road does, up or down)
     for (let i = 0; i < CONES + FLARES; i++) {
       const j = i - CONES, u = j < 0 ? i / (CONES - 1) : j / (FLARES - 0.6), o = (e * (CONES + FLARES) + i) * 3;
@@ -467,10 +470,10 @@ export class SwatShow {
   private bars(away: number, far: number, f: number, g: number, dim: number, on: number, day: number, G: GroundShow) {
     const F0 = G.fx, o = this.o, cs = o.cs, sn = o.sn, night = 1 - day;
     for (let e = 0; e < 2; e++) {
-      const T = TRUCKS[e], u = e ? g : f, h = e ? f : g, sy = Math.sin(T[2]), cy = Math.cos(T[2]); this.place(T[0] + BAR_Z * sy, T[1] + BAR_Z * cy);
-      G.beacon(AT.x, AT.y + BAR_Y, AT.z, cs, sn, u * dim, h * dim, BAR_Y - 0.06, far, day, 1, 1.35 + 1.75 * clamp((away - 60) / 260, 0, 1));      // (a bigger glow the further off: it is what you see first)
+      const T = TRUCKS[e], u = e ? g : f, h = e ? f : g, sy = Math.sin(T[2]), cy = Math.cos(T[2]); this.place(T[0] + BAR_Z * sy, T[1] + BAR_Z * cy); this.high(BAR_Y);
+      G.beacon(AT.x, AT.y, AT.z, cs, sn, u * dim, h * dim, BAR_Y - 0.06, far, day, 1, 1.35 + 1.75 * clamp((away - 60) / 260, 0, 1));      // (a bigger glow the further off: it is what you see first)
       if (far < 170) { this.place(T[0], T[1]); F0.add(POOL, AT.x, AT.y + 0.03, AT.z, sn * 8, o.rise * 8, cs * 8, 6.4, 0, 0, 0, 0, 0.8); }                            // (the shade under it)
-      if (on > 0) { this.place(T[0] + (BAR_Z - 0.4) * sy, T[1] + (BAR_Z - 0.4) * cy); const l = (0.9 + 0.7 * night) * on; F0.add(GLOW, AT.x, AT.y + 2.45, AT.z, 0, 0, 0, 2.6 + 1.2 * night, 9, 1.5 * l, 1.45 * l, 1.3 * l, 0.35 * day * on); }
+      if (on > 0) { this.place(T[0] + (BAR_Z - 0.4) * sy, T[1] + (BAR_Z - 0.4) * cy); this.high(2.45); const l = (0.9 + 0.7 * night) * on; F0.add(GLOW, AT.x, AT.y, AT.z, 0, 0, 0, 2.6 + 1.2 * night, 9, 1.5 * l, 1.45 * l, 1.3 * l, 0.35 * day * on); }
     }
   }
   // what they throw on the road before it and over the lanes beside it (`turn`: how far round the red and the blue are)
