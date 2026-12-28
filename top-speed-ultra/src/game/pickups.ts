@@ -29,6 +29,7 @@
 // sheet, a dark column over the road by day, 2026-12-07.) The logic runs only in Pursuit's tick.
 
 import * as THREE from 'three';
+import { ownTexture } from './render/own-pixels';
 import { Path, ORIGIN } from './world/Path';
 import type { Network, Hit } from './world/Network';
 import type { PlayerView, Traffic } from './traffic/Traffic';
@@ -323,26 +324,25 @@ export function discGeometry(R: number, T: number, n: number) {
 // the disc's picture: the kind's colour everywhere (the rim band and the ring), a dark disc inside the ring, and the HUD
 // key's icon in white on it
 function discTexture(k: AbilityId) {
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d')!;
+  const S = 128, t = ownTexture(S, S, (x) => {
   x.fillStyle = PICKUP_COLOR[k]; x.fillRect(0, 0, S, S);
   x.beginPath(); x.arc(S / 2, S / 2, S * 0.4, 0, Math.PI * 2); x.fillStyle = '#0b0f1a'; x.fill();
   x.save(); x.translate(S / 2, S / 2); x.scale(S * 0.56 / 24, -S * 0.56 / 24); x.translate(-12, -12);   // (y flipped: the texture's v runs up)
   x.strokeStyle = '#ffffff'; x.lineWidth = 2.3; x.lineCap = 'round'; x.lineJoin = 'round';
   x.stroke(new Path2D(GLYPH[k]));
   x.restore();
-  const t = new THREE.CanvasTexture(c);
+  });
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false;
   return t;
 }
 // the glow and the beam, in white (each kind's material tints it): a soft round glow at the disc and a narrow column of
 // light rising 11 m from it, fading as it goes up
 // (made once and shared: Cops & Robbers' beacons, tagMarks.ts, use the same texture)
-let glowMade: THREE.CanvasTexture | null = null;
+let glowMade: THREE.Texture | null = null;
 export function glowTexture() {
   if (glowMade) return glowMade;
-  const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d')!, img = x.createImageData(W, H), cy = H * (1 - GLOW_C), sg = W * 0.28;
+  const t = ownTexture(64, 256, (x, W, H) => {
+  const img = x.createImageData(W, H), cy = H * (1 - GLOW_C), sg = W * 0.28;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const dx = i + 0.5 - W / 2, dy = j + 0.5 - cy;
     const glow = Math.exp(-(dx * dx + dy * dy) / (sg * sg)) * 0.9;
@@ -351,7 +351,7 @@ export function glowTexture() {
     img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(a * 255);
   }
   x.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
+  });
   t.colorSpace = THREE.SRGBColorSpace;
   return (glowMade = t);
 }

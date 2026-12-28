@@ -32,7 +32,7 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
-import { RIM, makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { RIM, endFlicker, makeMats, setNight, setUltraMaps } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
@@ -163,6 +163,7 @@ async function main(page: Embed, o: MountOptions) {
   const runs = (() => { try { return localBoard('survival'); } catch { return []; } })();
   const board = { title: 'Pursuit · best runs', rows: runs.slice(0, 6).map((r) => ({ name: r.road || 'Run', value: Math.round(r.score).toLocaleString('en-US') })), empty: 'No runs on this device yet. Go drive.' };
   const mats = makeMats(board);
+  embed?.onDispose(() => endFlicker(mats));   // (or this visit's painted pictures stay for as long as the page lives)
   const arrivalMaps: (THREE.Texture | null)[] = [];
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
