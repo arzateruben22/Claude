@@ -1,0 +1,11 @@
+{
+ "file": "vespera-cockpit.mp4",
+ "title": "The OC Vespera's own cockpit at speed",
+ "shows": "From the driver's seat of the OC Vespera at sunset on the I-405: the wood dash, round dials and thin wheel while the car speeds up from about 114 to 142 mph. At 6.5 seconds the view moves outside, behind and beside the car. The mirror in the middle of the windscreen stays black.",
+ "driving": "script",
+ "setUp": "A script gave the player the OC Vespera, placed the car on the I-405 North at sunset with ordinary traffic, and held the lane and the speed. The outside view is the game's own Cinematic camera.",
+ "look": "Ultra",
+ "seconds": 12,
+ "feature": "OC Vespera cockpit",
+ "check": "vespera-cockpit.mp4: 1920x1080, 60/1 fps, 12.0 s, 20.0 MB, sound aac 2 ch; mean_volume: -26.9 dB max_volume: -13.9 dB"
+}
