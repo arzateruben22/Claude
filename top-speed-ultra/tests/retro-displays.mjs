@@ -1,6 +1,6 @@
-// The Rossinis' dash displays on Retro Low can be read whichever way the sun or the moon stands: a camera from the driver's eye
+// The Rossinis' dash displays and rev counter on Retro Low can be read whichever way the sun or the moon stands: a camera from the driver's eye
 // straight at each one, the wheel and the arms away, the light turned full circle; white text against its ground, at least 4.5 : 1.
-//   node tests/retro-displays.mjs [game.html] [--time=night,sunset] [--cars=rossini-gt,...]      (about 40 s)
+//   node tests/retro-displays.mjs [game.html] [--time=night,sunset] [--cars=rossini-gt,...]      (about a minute)
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,15 +28,15 @@ for (const time of opt('time', 'night,sunset')) {
       const away = []; g.car.root.traverse((o) => { if (/hand|arm|wheel/i.test(o.name) && o !== g.car.root) away.push([o, o.scale.clone()]); });
       const el = rr.domElement, C = document.createElement('canvas'); C.width = 220; C.height = 130; const x = C.getContext('2d', { willReadFrequently: true });
       const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, out = {};
-      for (const n of ['screenL', 'screenR']) { const o = g.car.root.getObjectByName(n); if (!o) continue; let low = 99;
-        for (let k = 0; k < 12; k++) { turn = k * Math.PI / 6; for (const [h] of away) h.scale.setScalar(1e-4);
+      for (const n of ['screenL', 'screenR', 'cluster']) { const o = g.car.root.getObjectByName(n); if (!o) continue; let low = 99;
+        for (let k = 0; k < 36; k++) { turn = k * Math.PI / 18; for (const [h] of away) h.scale.setScalar(1e-4);
           eye = (c) => { o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const m = o.geometry.boundingBox.getCenter(new V()).applyMatrix4(o.matrixWorld); c.up.set(0, 1, 0); c.lookAt(m); c.fov = 11; c.updateProjectionMatrix(); c.updateMatrixWorld(); };
           one(); const w = el.width * 0.96, h = w * 130 / 220; x.drawImage(el, (el.width - w) / 2, (el.height - h) / 2, w, h, 0, 0, 220, 130);
           const d = x.getImageData(60, 35, 100, 60).data, L = []; for (let i = 0; i < d.length; i += 4) L.push(0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2])); L.sort((a, b) => a - b);
           low = Math.min(low, (L[Math.floor(L.length * 0.985)] + 0.05) / (L[L.length >> 1] + 0.05)); }
         out[n] = +low.toFixed(1); }
       for (const [h, s] of away) h.scale.copy(s); rr.render = ren; g.updateCamera = cam0; g.simulate = sim; return out; }, id);
-    check(r.screenL >= 4.5 && r.screenR >= 4.5, `${time}, ${id}: the left display ${r.screenL} : 1 at worst, the right one ${r.screenR} : 1`);
+    check(r.screenL >= 4.5 && r.screenR >= 4.5 && r.cluster >= 4.5, `${time}, ${id}: the left display ${r.screenL} : 1 at worst, the right one ${r.screenR} : 1, the rev counter ${r.cluster} : 1`);
   }
   await page.close();
 }

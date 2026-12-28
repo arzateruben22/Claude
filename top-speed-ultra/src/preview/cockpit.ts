@@ -1657,6 +1657,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   bk.build(mats, outside, { shadow: (k) => k === 'paint' || k === 'mirrorPaint' || k === 'dark' });
   for (const k of ['glass', 'sideGlass', 'gaugeGlass', 'dust']) for (const g of [group, doorGroup]) { const m = g.children.find((c) => c.name === k); if (m) { m.renderOrder = k === 'dust' ? 4 : 2; m.castShadow = false; } }
   // names the HUD and the suite look for: the cluster (the driver's display, or the tach's face) and the windscreen
+  mats.gaugeGlass.userData.retroNoSpot = true;   // (Retro: flat over the dial, its hard spot of sun covered all of it)
   { const t = T.binnacle === 'tach' ? group.getObjectByName('tach') : null; if (t) t.name = 'cluster'; const w = group.getObjectByName('glass'); if (w) w.name = 'windscreen'; }
 
   // ---------------------------------------------------------------- mirrors with reflections

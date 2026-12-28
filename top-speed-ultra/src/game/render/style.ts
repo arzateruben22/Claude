@@ -535,7 +535,8 @@ export class Stylizer {
     // (a lit display, all its picture in the emissive map over black: no spot. On a flat face the hard spot is all or nothing, and with
     // the sun or the moon behind you it lay over the whole screen, flat light grey under its white text)
     const display = !!s.emissiveMap && !s.map && s.color.r + s.color.g + s.color.b === 0;
-    if (!display && (glass || coat > 0.3 || rough < 0.3 || metal > 0.5)) {
+    // (nor a gauge's flat cover glass, userData.retroNoSpot: it lay over the whole dial the same way)
+    if (!display && m.userData.retroNoSpot !== true && (glass || coat > 0.3 || rough < 0.3 || metal > 0.5)) {
       defines.RETRO_SPEC = glass || coat > 0.3 ? '0.985' : '0.96';
       defines.RETRO_SPEC_K = (glass ? 0.22 * Math.min(1, env) : 0.22).toFixed(3);
     }

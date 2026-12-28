@@ -12,3 +12,5 @@ The units stand where each run put them, so the traffic differs from picture to 
 Power-ups from the seat (6-power-up-from-the-seat.jpg; metres are along the road) and the Cops & Robbers beacon, which shares their glow (6-beacon-cops-and-robbers.jpg). Test: tests/pickup-glass.mjs.
 
 The side displays on Low with the light behind you (7-dash-displays-low.jpg; the wheel and arms are away, and the light is turned 30 degrees from one picture to the next). Test: tests/retro-displays.mjs.
+
+The rev counter on Low, the light turned 30 degrees from one picture to the next (8-rev-counter-low.jpg). Same test, tests/retro-displays.mjs.
