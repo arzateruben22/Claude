@@ -5300,7 +5300,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         p.d += (-contact.nx * cosH + contact.nz * sinH) * contact.depth;
       }
       // (stopped against a car with the pedal held toward it: it gives way, and you go no faster than it does)
-      const gives = p.airborne ? 0 : this.traffic.shove(contact, view, p.gear < 0 ? -c.brake : c.throttle, dt, this.city?.traffic.passer ?? this.city?.traffic.chaser);
+      const gives = p.airborne ? 0 : this.traffic.shove(contact, view, p.gear < 0 ? -c.brake : c.throttle, c.steer, dt, this.city?.traffic.passer ?? this.city?.traffic.chaser);
       if (gives) { const over = contact.speed - gives; if (over > 0) p.push(contact.nx * over, contact.nz * over, 0); continue; }
       if (contact.speed <= 0) continue;
       const cl = this.traffic.classes[contact.car.cls];
