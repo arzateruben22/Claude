@@ -378,6 +378,19 @@
 #gx-guide#gx-guide .gx-rank > p { grid-column: 1 / 3; margin: 8px 0 14px; font: 400 15px/1.35 var(--f-x); }
 #gx-guide#gx-guide .gx-rank > p b { color: var(--rk); font-weight: 600; }
 
+/* (a small upright phone, 375 x 667: the Vespera's card gives a little everywhere, so that its button is in view over the tab bar on
+   arrival. The card's head says that it is a body for the Tempesta) */
+@media (max-height: 700px) {
+  @container (max-width: 469px) {
+    #gx#gx:not([data-big]) .car-track > .gx-card:has(.gx-wear, .gx-parts) .gx-art { height: 186px; }
+    #gx#gx:not([data-big]) .car-info:has(.gx-wear, .gx-parts) > .gx-why { display: none; }
+    #gx#gx:not([data-big]) .car-info > .gx-sub { margin-top: 9px; }
+    #gx#gx:not([data-big]) .gx-sub + .gx-parts { margin-top: 8px; }
+    #gx#gx:not([data-big]) .gx-wear { margin-top: 12px; }
+    #gx#gx:not([data-big]) .gx-wear button { height: 72px; }
+    #gx#gx:not([data-big]) :is(.gx-wear, .gx-parts) + .gx-act { margin-top: 6px; }
+  }
+}
 /* ---------------------------------------------------------------- a phone on its side, a desktop, over a paused drive: the window at the left, the facts at the right, one frame */
 @container (min-width: 470px) {
   #gx#gx .car-rail { display: grid; grid-template-columns: 1fr 44px minmax(0, auto) 44px 1fr; align-items: center; --w: min(100cqw - 48px, 1300px); --high: max(min(100dvh - 88px, 320px), min(100dvh - 280px, 620px)); }
