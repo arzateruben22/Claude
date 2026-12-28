@@ -796,6 +796,8 @@ export class Traffic {
     this.slide(c, (-k.nx + tx * w) * rate * dt, (-k.nz + tz * w) * rate * dt, 6, keep);
     return rate;
   }
+  /** a car that ran into you where you can't give (stopped in the SWAT wall): it is put back out of you */
+  back(k: Contact) { if (k.depth > 0) this.slide(k.car, -k.nx * k.depth, -k.nz * k.depth, 0); }
   private slide(c: TrafficCar, mx: number, mz: number, depth: number, keep?: TrafficCar) {
     const p = c.path, h = p.heading(clamp(c.s, 0, p.len)), sn = Math.sin(h), cs = Math.cos(h), half = this.classes[c.cls].wid / 2;
     const lo = Math.min(c.d, p.paveL + half), hi = Math.max(c.d, p.paveR - half), x = c.x, z = c.z;
