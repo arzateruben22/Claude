@@ -5248,7 +5248,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     if (W?.on && nContacts) { for (let i = 0; i < nContacts; i++) this.traffic.back(this.traffic.contacts[i]); W.step(0, p); }      // (standing in the wall: whoever runs into it is stopped behind it, it stays where it is)
     // the SWAT wall (src/game/pursuit/Wall.ts): touch it and the run is over
-    if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing); }
+    if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing, dt); }
     if (IOS_APP && this.crashT > 0 && !this.over && !this.attract) this.crashCard(dt);
     // wrong way?
     let rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -5351,13 +5351,13 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private wreck?: WallWreck;                         // how the car comes to its stand there, and what flies (pursuit/wreck.ts)
   private crashT = 0;                                // (the app build) s of the crash still to be seen before the continue card
   private unwreck() { this.walled = false; this.crashT = 0; this.wreck?.stop(); }
-  private intoWall(w: Wall, playing: boolean) {
+  private intoWall(w: Wall, playing: boolean, dt: number) {
     const p = this.phys, k = this.chase.wall.touch, v = Math.abs(p.vx), q = this.view();
     p.x += k.nx * k.depth; p.z += k.nz * k.depth;
     if (k.speed > 0) p.push(k.nx * k.speed, k.nz * k.speed, 0);
     if (!playing || this.time < this.wallFree) return;
     this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
-    const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, Math.max(0, q.v), q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
+    const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, q.rel, q.wx * Math.sin(q.psi - q.rel) + q.wz * Math.cos(q.psi - q.rel), q.vd, dt, q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
     // (driven into its front the car is never drawn inside it: it is at the wall from this very step)
     W.step(0, p); if (!W.side) this.car.teleport(p);
     this.car.nod(W.side ? 0.5 : 1.7 * W.hard);                     // (nose down; the springs bring it back)
