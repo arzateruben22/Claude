@@ -28,7 +28,8 @@ LINES = [(21,57,'Do you know\nwho I am?'), (67,114,'Not sure.\nAsk at the bar.')
          (135,177,'Wait. Is that Chad?'), (183,236,'Can I get a picture?'), (570,627,'Can we get\na picture too?')]
 
 # The shutter's own frames (mix.py: 8.23 and 20.90 s): two white frames, then the picture as a print, held to the cut.
-PHOTOS = {247: (264,-3.0), 627: (645,2.6)}
+# at: (out, tilt, the part of the frame on the print, in its own pixels)
+PHOTOS = {247: (264,-3.0,(60,300,1020,1500)), 627: (645,2.6,(48,290,1008,1490))}
 
 # Friday's cleared frames, drawn but left out of the cut.
 SPARE = {'fr-goal': (0,82)}
@@ -164,15 +165,15 @@ def lens(size, focus):
 
 
 @lru_cache(2)
-def photo_print(shot, f, tilt, data, size):
+def photo_print(shot, f, tilt, crop, data, size):
     # The still in a white border, a little turned, over itself out of focus and dark (after the December 23 film).
     w,h = size
     im = Image.frombytes('RGB',size,data)
     back = im.resize((w//8,h//8),Image.Resampling.BOX).filter(ImageFilter.GaussianBlur(6)).resize(size,Image.Resampling.BICUBIC)
     back = back.point([round(x*.30) for x in range(256)]*3)
-    inner = im.resize((round(w*.84),round(h*.84)),RESAMPLE)
-    paper = Image.new('RGBA',(inner.width+52,inner.height+52),(250,249,245,255))
-    paper.paste(inner,(26,26))
+    inner = im.crop(crop)
+    paper = Image.new('RGBA',(inner.width+44,inner.height+150),(250,249,245,255))    # deeper below, like an instant print
+    paper.paste(inner,(22,24))
     # Turn it with clear space round it, so the paper's edge stays smooth.
     room = Image.new('RGBA',(paper.width+8,paper.height+8),(250,249,245,0))
     room.paste(paper,(4,4))
@@ -180,15 +181,15 @@ def photo_print(shot, f, tilt, data, size):
 
 
 def photograph(pic, i, shot, f):
-    for at,(stop,tilt) in PHOTOS.items():
+    for at,(stop,tilt,crop) in PHOTOS.items():
         if not at <= i < stop:
             continue
         k = i-at
         if k < 2:
             return Image.blend(pic,Image.new('RGB',pic.size,'white'),(1,.86)[k])
-        paper,back = photo_print(shot,f,tilt,pic.tobytes(),pic.size)
+        paper,back = photo_print(shot,f,tilt,crop,pic.tobytes(),pic.size)
         # It lands: a touch large, settles in four frames, then drifts in so the hold never looks stuck.
-        zoom = (1.07,1.03,1.008,1)[min(3,k-2)]+max(0,k-5)*.0009
+        zoom = (1.03,.99,.966,.96)[min(3,k-2)]+max(0,k-5)*.0009
         paper = paper.resize((round(paper.width*zoom),round(paper.height*zoom)),Image.Resampling.BICUBIC)
         spot = ((pic.width-paper.width)//2,(pic.height-paper.height)//2)
         shade = Image.new('L',pic.size)
