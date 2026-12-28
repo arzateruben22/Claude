@@ -2690,3 +2690,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   the app is otherwise ready to submit.
 - 2:42 PM PT (main chat, no owner word): Kate's first look from helper 3 (30 minutes, its own machine) was far ahead of two hours
   on this machine, so Leila moved to helper 4 the same way and the Leila job here was stopped.
+- ~2:52 PM PT, on Kate's second look: "And will clothes fit accordingly?" Read as a requirement for every rebuilt character: all
+  wardrobe outfits must fit the new body and keep the new head and hair. Sent to helper 3 (Kate) and helper 4 (Leila).
