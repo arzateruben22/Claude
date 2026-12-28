@@ -1,11 +1,13 @@
-// Luna's and Chad's real hands at the wheel, read from what tools/wheel-hands/bake.ts made (wheel-hand-data.ts): for each rim the
-// hand closed round it, and one lighter hand that moves when it leaves the wheel (arms.ts blends its places on the way). Nothing is
-// worked out on the phone: the numbers are unpacked once per person and rim, a few milliseconds.
+// The real hands at the wheel. Luna's and Chad's are read from what tools/wheel-hands/bake.ts made (wheel-hand-data.ts): for each rim
+// the hand closed round it, and one lighter hand that moves when it leaves the wheel (arms.ts blends its places on the way); the numbers
+// are unpacked once per person and rim, a few milliseconds. Everybody else's (owner, 2026-12-23, "let's give everyone fixed hands") are
+// cut from one of those two to their own build (cast-hands.ts). Everything arms.ts asks goes through here, whoever it is.
 //
 // The hand's own frame H (preview/hands-live.ts): millimetres, the origin at the wrist, x toward the thumb, y out of the back of the
 // hand, z up the arm; here it is the RIGHT hand, and arms.ts mirrors it for the left.
 import type { V3 } from './geo';
-import type { RealHandsId } from './real-hands';
+import type { CastHandsId, HandsId, RealHandsId } from './real-hands';
+import { castBone, castBones, castHeld, castHeldHand, castMovingHand, castRound } from './cast-hands';
 import { WHEEL_HANDS } from './wheel-hand-data';
 
 export type RimKind = 'shared' | 'scarlatta' | 'thin' | 'halo';
@@ -35,8 +37,11 @@ const across = (r: ReturnType<typeof reader>, look: Float32Array, n: number, nn:
 const LOOK = [1 / 200, 1 / 200, 1 / 200, 0.1, 0.01, 0.2];
 const looks = (look: Float32Array, n: number) => { for (let v = 0; v < n; v++) for (let c = 0; c < 6; c++) look[v * 6 + c] *= LOOK[c]; };
 
-export const heldOf = (id: RealHandsId, rim: RimKind): Held => { const h = WHEEL_HANDS[id].held[rim]; return typeof h === 'string' ? heldOf(id, h) : h; };
-export function heldHand(id: RealHandsId, rim: RimKind): HandPoints {
+/** Luna's and Chad's hands are finished ones; the rest are cut from them */
+const finished = (id: HandsId): id is RealHandsId => id === 'luna' || id === 'chad';
+export const heldOf = (id: HandsId, rim: RimKind): Held => { if (!finished(id)) return castHeld(id, rim); const h = WHEEL_HANDS[id].held[rim]; return typeof h === 'string' ? heldOf(id, h) : h; };
+export function heldHand(id: HandsId, rim: RimKind): HandPoints {
+  if (!finished(id)) return castHeldHand(id, rim);
   const key = id + rim, hit = heldCache.get(key); if (hit) return hit;
   const W = WHEEL_HANDS[id], h = heldOf(id, rim), N = h.n + h.nn, r = reader(h.data), idx = new Uint16Array((h.t + h.nt) * 3), pos = new Float32Array(N * 3), oct = new Float32Array(N * 2), nrm = new Float32Array(N * 3), look = new Float32Array(N * 6).fill(0), part = new Float32Array(N);
   r(h.t * 3, 1, 1, idx); r(h.nt * 3, 1, 1, idx, h.t * 3); for (let i = h.t * 3; i < idx.length; i++) idx[i] += h.n;
@@ -45,7 +50,8 @@ export function heldHand(id: RealHandsId, rim: RimKind): HandPoints {
   const out = { n: N, pos, nrm, look, part, idx, skin: h.n, skinIdx: h.t * 3 }; heldCache.set(key, out); return out;
 }
 /** the hand that moves: the same points in every place it can be */
-export function movingHand(id: RealHandsId) {
+export function movingHand(id: HandsId): HandPoints & { places: Record<string, Float32Array> } {
+  if (!finished(id)) return castMovingHand(id);
   const hit = moveCache.get(id); if (hit) return hit;
   const W = WHEEL_HANDS[id], h = W.move, N = h.n + h.nn, r = reader(h.data), idx = new Uint16Array((h.t + h.nt) * 3), part = new Float32Array(N), places: Record<string, Float32Array> = {}; let look = new Float32Array(N * 6);
   r(h.t * 3, 1, 1, idx); r(h.nt * 3, 1, 1, idx, h.t * 3); for (let i = h.t * 3; i < idx.length; i++) idx[i] += h.n; r(h.nn, 1, 0.02, part, h.n); const side = new Float32Array(h.nn); r(h.nn, 1, 0.02, side);
@@ -54,8 +60,9 @@ export function movingHand(id: RealHandsId) {
   const out = { n: N, pos: places.relaxed, look, part, idx, skin: h.n, skinIdx: h.t * 3, places }; moveCache.set(id, out); return out;
 }
 /** where a finger's first bone (`joint` 1: its second) is with the hand closed on that rim, or in one of its other places */
-export const boneOf = (id: RealHandsId, key: MoveKey, finger: number, joint = 0): { o: V3; d: V3; n: V3; l: number } => {
-  const W = WHEEL_HANDS[id], b = (key === 'shared' || key === 'scarlatta' || key === 'thin' || key === 'halo' ? heldOf(id, key).bone : W.move.bone[W.move.keys.indexOf(key)])[finger + joint * 5];
+export const boneOf = (id: HandsId, key: MoveKey, finger: number, joint = 0): { o: V3; d: V3; n: V3; l: number } => {
+  const b = finished(id) ? own(id, key)[finger + joint * 5] : castBone(castBones(id, key), finger, joint);
   return { o: [b[0], b[1], b[2]], d: [b[3], b[4], b[5]], n: [b[6], b[7], b[8]], l: b[9] };
 };
-export const roundOf = (id: RealHandsId, hand: 'L' | 'R', finger: number, joint = 0) => WHEEL_HANDS[id].round[`${hand}${finger}${joint ? 'b' : ''}`];
+const own = (id: RealHandsId, key: MoveKey): number[][] => { const W = WHEEL_HANDS[id]; return key === 'shared' || key === 'scarlatta' || key === 'thin' || key === 'halo' ? heldOf(id, key).bone : W.move.bone[W.move.keys.indexOf(key)]; };
+export const roundOf = (id: HandsId, hand: 'L' | 'R', finger: number, joint = 0) => finished(id) ? WHEEL_HANDS[id].round[`${hand}${finger}${joint ? 'b' : ''}`] : castRound(id as CastHandsId, finger, joint);

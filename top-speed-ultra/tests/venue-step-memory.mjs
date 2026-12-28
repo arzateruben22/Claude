@@ -1,5 +1,5 @@
 // Full game required. Run npm run build first, or supply a frozen top-speed-ultra.html.
-// node tests/venue-step-memory.mjs [game.html] [--venue=stoppage|lot57|studio] [--retro] [--reference] [--roundtrip] [--wait]
+// node tests/venue-step-memory.mjs [game.html] [--venue=stoppage|lot57|studio] [--retro] [--reference] [--roundtrip] [--wait] [--who=<cast id>]
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,6 +11,7 @@ const args = process.argv.slice(2);
 const file = resolve(args.find(a => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html');
 assert.ok(existsSync(file), 'Run npm run build first, or supply a frozen top-speed-ultra.html.');
 const single = args.find(a => a.startsWith('--venue='))?.slice(8);
+const who = args.find(a => a.startsWith('--who='))?.slice(6);
 const reference = args.includes('--reference');
 const viewport = reference ? {width:375,height:812} : {width:393,height:852};
 const quality = args.includes('--retro') ? 'low' : 'ultra';
@@ -28,11 +29,11 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if(m.type()==='error' && /WebGL|shader/i.test(m.text())) errors.push(m.text()); });
     await page.addInitScript(gpuMemInit);
-    await page.addInitScript(({quality,time,weather}) => {
+    await page.addInitScript(({quality,time,weather,who}) => {
       localStorage.setItem('tsu.settings',JSON.stringify({v:9,quality,style:quality==='low'?'retro':'standard',
-        adaptive:false,qualityChosen:true,start:'Anaheim: Harbor Blvd',density:'moderate',time,weather}));
+        adaptive:false,qualityChosen:true,start:'Anaheim: Harbor Blvd',density:'moderate',time,weather,...(who?{character:who,packTest:true}:{})}));
       localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality,scale:1,target:60,skipped:true,at:'2026-12-21',rounds:[]}));
-    },{quality,time,weather});
+    },{quality,time,weather,who});
     await page.goto(pathToFileURL(file).href);
     await page.waitForFunction(()=>window.__game?.net && document.querySelector('.overlay.menu'));
     await page.getByRole('radio',{name:/Free Drive/}).click();
@@ -72,7 +73,7 @@ try {
       for(let i=0;i<6;i++){o.walk(i<3?.55:-.55,0,.1);await new Promise(requestAnimationFrame);}
       const {quality,pixelRatio,look,gtao}=o.stats();
       const {total,peak,peakBytes,tex,rb,buf,fb,lost,peakAt,top}=window.__gpuMem.snap(8);
-      return {quality,pixelRatio,ao:gtao??look?.ao,studio:window.__game.venue()?.name==='Orangewood Studio' && typeof o.house==='function',msaa:look?.msaa,
+      return {who:o.cast().avatar,quality,pixelRatio,ao:gtao??look?.ao,studio:window.__game.venue()?.name==='Orangewood Studio' && typeof o.house==='function',msaa:look?.msaa,
         total,peak,peakBytes,tex,rb,buf,fb,lost,peakAt,top};
     });
     console.log(venue,time,weather,viewport,reference?'DPR 1':'DPR 3',{parked:entry,...data});
@@ -88,6 +89,7 @@ try {
       assert.equal(seated.lost,0);
       assert.ok(seated.peakBytes>0 && seated.peakBytes<296*1048576, 'Round trip must stay under 296 MiB');
     }
+    if (who) assert.equal(data.who,who);
     assert.deepEqual(errors,[]);
     assert.equal(data.lost,0);
     assert.equal(data.quality,quality);

@@ -5498,7 +5498,10 @@ await group('render', async (use) => {
         const V = metal.position.constructor;
         const pts = (m, bi) => {
           const P = m.geometry.attributes.position, S = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, inv = m.skeleton.boneInverses[bi], out = [];
-          for (let i = 0; i < P.count; i++) if (S.getX(i) === bi && W.getX(i) > 0.99) out.push(new V().fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix).applyMatrix4(inv).toArray());
+          // (2026-12-23, everyone's hands: his watch's face and hands are drawn in the sleeve's mesh, and the round face turns
+          // to his eyes, over two of the four sides; they are the watch, not what lies under it: its cream 0xf3ead2 and the ink)
+          const C = m.name === 'sleeves' ? m.geometry.attributes.color : null, dial = (i) => !!C && (Math.abs(C.getX(i) - 0.896) < 0.01 && Math.abs(C.getZ(i) - 0.645) < 0.01 || C.getX(i) < 0.03);
+          for (let i = 0; i < P.count; i++) if (S.getX(i) === bi && W.getX(i) > 0.99 && !dial(i)) out.push(new V().fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix).applyMatrix4(inv).toArray());
           return out;
         };
         for (const bi of [1, 4]) {
@@ -11827,7 +11830,7 @@ await group('cast', async (use) => {
     // sneakers, and is 01 as he is picked (owner, 2026-12-01: "all the npcs should be our character selection": the
     // crowd draws the eight characters themselves, src/onfoot/cast.ts CROWD_CAST; until then 01's tee tint varied)
     const cr = info.crowd01;
-    expect(cr.length === 8 && cr.every((o) => o.name === 'cast:mateo-reyes' && o.hair === 'curlsUnderCap' && o.facialHair === 'none' && o.cap != null && o.capMark != null && o.kinds.join() === 'tee,jeans,sneakers'), JSON.stringify(cr).slice(0, 600));
+    expect(cr.length === 8 && cr.every((o) => o.name === 'cast:mateo-reyes:crowd' /* (block hands in a crowd, 2026-12-23) */ && o.hair === 'curlsUnderCap' && o.facialHair === 'none' && o.cap != null && o.capMark != null && o.kinds.join() === 'tee,jeans,sneakers'), JSON.stringify(cr).slice(0, 600));
     const tints = new Set(cr.map((o) => o.top)).size;
     expect(tints === 1 && cr[0].top === m.wear.top.color, `the 01 crowd's tees: ${tints} tint(s), #${cr[0].top.toString(16)} against 01's own #${m.wear.top.color.toString(16)}`);
     return `no beard, ${m.hair}, cap #${m.acc.cap.toString(16)} with our mark #${m.acc.capMark.toString(16)} and a #${m.acc.capUnder.toString(16)} under-brim, ${m.wear.top.kind} #${m.wear.top.color.toString(16)} sleeve ${m.wear.top.sleeve}, ${m.wear.bottom.kind} (${m.wear.bottom.leg}), ${m.wear.shoes.kind}; arms ${m.arms.outfit} #${m.arms.sleeve.toString(16)}; portrait ${kb.toFixed(1)} KB; 8 crowd members drawn as 01, his own tee, all capped`;
@@ -12383,6 +12386,7 @@ await group('scarlatta', async (use) => {
     // inside the rim, the deepest 7.9 mm. scarlattaRimDepth is the rim's own section, read back for a point of the
     // wheel's frame.)
     const r = await game(page, (id) => {
+      const worn = (m) => { for (let o = m; o; o = o === arms.group ? null : o.parent) if (!o.visible) return false; return true; };   // (what is drawn: not Cops & Robbers' paint mitt, put away)
       const g = window.__game, depth = g.api.scarlattaRimDepth, car0 = g.car.config.car;
       g.car.configure({ ...g.car.config, car: id });
       const w = g.car.interior.wheel, arms = g.car.arms, a0 = w.rotation.z;
@@ -12393,9 +12397,10 @@ await group('scarlatta', async (use) => {
         const inv = new M4().copy(w.matrixWorld).invert();
         let verts = 0, near = 0, inside = 0, deep = -1;
         arms.group.traverse((m) => {
-          if (!m.isMesh || !m.visible) return;
-          const P = m.geometry.attributes.position;
-          for (let i = 0; i < P.count; i++) {
+          if (!m.isMesh || !worn(m)) return;
+          // (2026-12-23, everyone's hands: a hand that has left the wheel waits in the same mesh, not drawn; what is drawn is what counts)
+          const P = m.geometry.attributes.position, I = m.geometry.index, n = Math.min(m.geometry.drawRange.count, I?.count ?? P.count), drawn = I ? new Set(I.array.subarray(0, n)) : Array.from({ length: P.count }, (_, i) => i);
+          for (const i of drawn) {
             m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); verts++;
             if (Math.abs(v.z) > 0.06 || Math.hypot(v.x, v.y) > 0.26) continue;
             const d = depth(v.x, v.y, v.z); near++;
@@ -12432,6 +12437,7 @@ await group('scarlatta', async (use) => {
   // side from the seat camera's eye, that is hidden by that surface from the driver.
   await check('scarlatta: the hands are clear of the rest of the cabin too (the door, the dash, the column, the paddles, the wheel\'s castings and hub): no skin more than 1 mm inside any of them, at rest and turned both ways', async () => {
     const r = await game(page, ({ id, angles }) => {
+      const worn = (m) => { for (let o = m; o; o = o === arms.group ? null : o.parent) if (!o.visible) return false; return true; };   // (what is drawn, as above)
       const g = window.__game, car0 = g.car.config.car;
       g.car.configure({ ...g.car.config, car: id });
       const ck = g.car.interior, w = ck.wheel, arms = g.car.arms, a0 = w.rotation.z;
@@ -12458,7 +12464,7 @@ await group('scarlatta', async (use) => {
         w.getWorldPosition(hub).applyMatrix4(toCar); g.car.eye.getWorldPosition(eye).applyMatrix4(toCar);
         const near = [], parts = [];
         arms.group.traverse((m) => {
-          if (!m.isMesh || !m.visible) return;
+          if (!m.isMesh || !worn(m)) return;
           const P = m.geometry.attributes.position;
           for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(toCar); if (v.distanceTo(hub) < 0.32) { near.push(v.x, v.y, v.z); parts.push(m.name); } }
         });

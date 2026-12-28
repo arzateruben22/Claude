@@ -1,4 +1,4 @@
-// Luna's and Chad's real hands on their own (dev only; tools: the pictures' script bundles it): one hand in any pose, or closed round a rim.
+// The real hands on their own, Luna's, Chad's and everybody's who is cut from them (dev only; tools: the pictures' script bundles it): one hand in any pose, or closed round a rim.
 //   await window.__hands.raw({ who, pose, rim, cam, w, h, dbg })
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
