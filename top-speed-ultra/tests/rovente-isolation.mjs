@@ -1,6 +1,11 @@
 // node tests/rovente-isolation.mjs [base-git-ref]
 // The assembled exteriors, including both OC Hypercar editions, before and after.
 // Run without a game build. Both source trees use the same three.js and SwiftShader.
+// The Rovente's front was redrawn on 2026-12-27 (src/preview/rovente-nose.ts), on a finer skin. Against a base from before
+// that, its nose has to be a new one, and everything behind the windscreen's foot (BACK_Z) the same car: each part there
+// identical to the last bit, with its finish; the skin and the parts cut along it (SKIN) the same surface, measured both ways
+// (skinGap), as the skin's triangles are other ones. The paint's drawn borders (car-shape.ts masks) are the one thing there
+// that is not compared. Against any later base the whole Rovente has to be identical, as every other car always has to be.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,6 +17,7 @@ import { venueBrowser } from './venue-browser.mjs';
 const base = process.argv[2] || '1837d9e9f52bc87464d29d0ee18e5e4ae102d4ee';
 const git = (...args) => execFileSync('git', args, { maxBuffer: 16 * 1024 * 1024 });
 const sha = git('rev-parse', '--verify', '--end-of-options', base + '^{commit}').toString().trim();
+const newNose = !git('ls-tree', '--name-only', sha, 'src/preview/rovente-nose.ts').length;
 const original = file => git('show', sha + ':top-speed-ultra/' + file);
 
 // Both tunes, prices, collision box, camera and controls shared with the other cars.
@@ -21,9 +27,49 @@ for (const file of ['game/cars.ts', 'game/vehicle/Physics.ts', 'game/CabinStep.t
   assert(readFileSync('src/' + file).equals(original('src/' + file)), file + ' differs from ' + sha);
 }
 
+const BACK_Z = -0.3, SKIN = ['paint', 'carbon', 'rubber'];
+
+// How far one surface stands from another behind BACK_Z, in mm: from every corner and every middle of `from`'s triangles
+// to the nearest point of `to`'s. (Triangle lists: nine numbers each.)
+function skinGap(from, to) {
+  const C = 0.05, cell = v => Math.floor(v / C), key = (x, y, z) => x + ',' + y + ',' + z, bins = new Map();
+  for (let i = 0; i < to.length; i += 9) {
+    const [lo, hi] = [Math.min, Math.max].map(f => [0, 1, 2].map(c => cell(f(to[i + c], to[i + 3 + c], to[i + 6 + c]))));
+    if ((hi[2] + 5) * C < BACK_Z) continue;
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+      const k = key(x, y, z); if (bins.has(k)) bins.get(k).push(i); else bins.set(k, [i]);
+    }
+  }
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], part = x => Math.min(1, Math.max(0, x || 0));
+  const reach = (p, i) => {                                     // squared distance from p to triangle i
+    const [e, f, v] = [[to[i + 3], to[i + 4], to[i + 5]], [to[i + 6], to[i + 7], to[i + 8]], p].map(q => q.map((n, c) => n - to[i + c]));
+    const ee = dot(e, e), ef = dot(e, f), ff = dot(f, f), ve = dot(e, v), vf = dot(f, v), det = ee * ff - ef * ef;
+    const at = (s, t) => { const w = v.map((n, c) => n - s * e[c] - t * f[c]); return dot(w, w); };
+    if (det > 1e-18) { const s = (ff * ve - ef * vf) / det, t = (ee * vf - ef * ve) / det; if (s >= 0 && t >= 0 && s + t <= 1) return at(s, t); }
+    const h = part((vf - ve + ee - ef) / (ee - 2 * ef + ff));
+    return Math.min(at(part(ve / ee), 0), at(0, part(vf / ff)), at(1 - h, h));
+  };
+  const seen = new Set(), out = { points: 0, mean: 0, over4: 0, worst: 0 };
+  const measure = p => {
+    if (p[2] < BACK_Z) return;
+    const id = p.map(v => v.toFixed(5)).join(); if (seen.has(id)) return; seen.add(id);
+    let best = 0.15 ** 2; const c = p.map(cell);                // (nothing within three cells: 150 mm, a hole or an extra part)
+    for (let ring = 1; ring <= 3 && best > ((ring - 1) * C) ** 2; ring++)
+      for (let x = -ring; x <= ring; x++) for (let y = -ring; y <= ring; y++) for (let z = -ring; z <= ring; z++)
+        if (ring === 1 || Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) === ring)
+          for (const i of bins.get(key(c[0] + x, c[1] + y, c[2] + z)) ?? []) best = Math.min(best, reach(p, i));
+    const mm = Math.sqrt(best) * 1000; out.points++; out.mean += mm; if (mm > 4) out.over4++; out.worst = Math.max(out.worst, mm);
+  };
+  for (let i = 0; i < from.length; i += 9) {
+    for (let c = 0; c < 9; c += 3) measure([from[i + c], from[i + c + 1], from[i + c + 2]]);
+    measure([0, 1, 2].map(c => (from[i + c] + from[i + 3 + c] + from[i + 6 + c]) / 3));
+  }
+  return { points: out.points, mean: +(out.mean / out.points).toFixed(3), over4: +(out.over4 / out.points * 100).toFixed(2), worst: +out.worst.toFixed(1) };
+}
+
 // Runs inside a fresh browser page for each version. Put the Rovente first so
 // accidentally editing a cached material can affect the other cars in the test.
-async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar, BUDGET, buildVespera, buildHover, TRAFFIC_SPECS, buildTrafficCar }) {
+async function inspect({ BACK_Z, SKIN, T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar, BUDGET, buildVespera, buildHover, TRAFFIC_SPECS, buildTrafficCar }) {
   const bytes = async data => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), b => b.toString(16).padStart(2, '0')).join('');
   const hash = o => bytes(new TextEncoder().encode(JSON.stringify(o)));
   const pictures = new WeakMap();
@@ -50,7 +96,7 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
 
   async function signature(group, car, quality) {
     group.updateMatrixWorld(true);
-    const meshes = [], geometry = [], nose = [], switches = {}, box = new T.Box3();
+    const meshes = [], geometry = [], nose = [], back = [], surface = [], switches = {}, box = new T.Box3();
     let triangles = 0;
     group.traverse(o => { if (o.isMesh) meshes.push(o); });
     for (const mesh of meshes) {
@@ -78,6 +124,17 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
           front.push(a.getX(i), a.getY(i), a.getZ(i));
         }
         if (front.length) nose.push([mesh.name, front.length / 3, await bytes(new Float32Array(front))]);
+        // Behind the windscreen's foot: each whole triangle there, with all that is stored at its corners.
+        // (The windscreen's uv is a length along the glass from its lower edge, which is on the new front: up to 8 mm. Not compared.)
+        const skin = SKIN.includes(mesh.name), glass = ['glass', 'frit'].includes(mesh.name), rear = [];
+        const fields = Object.keys(attributes).sort().filter(k => !glass || k !== 'uv').map(k => attributes[k]);
+        for (let i = 0, n = index?.count ?? a.count; i < n; i += 3) {
+          const t = [0, 1, 2].map(k => index ? index.getX(i + k) : i + k);
+          if (skin) for (const v of t) surface.push(a.getX(v), a.getY(v), a.getZ(v));
+          else if (t.every(v => a.getZ(v) > BACK_Z)) for (const v of t) for (const f of fields)
+            for (let c = 0; c < f.itemSize; c++) rear.push(f.array[v * f.itemSize + c]);
+        }
+        if (rear.length) back.push([mesh.name, rear.length, await bytes(new Float32Array(rear)), await finish(mesh.material)]);
       }
       if (['tail', 'sigL', 'sigR', 'reverse', 'brakeGlow'].includes(mesh.name)) {
         const rear = [];
@@ -94,7 +151,7 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
       paints[name] = await hash(await Promise.all(meshes.map(mesh => finish(mesh.material))));
     }
     return { geometry: await hash(geometry), largestTexture, triangles, meshes: meshes.length, bounds: [box.min.toArray(), box.max.toArray()], paints,
-      nose: nose.sort(([a], [b]) => a.localeCompare(b)), switches };
+      nose: nose.sort(([a], [b]) => a.localeCompare(b)), back: back.sort(([a], [b]) => a.localeCompare(b)), surface, switches };
   }
 
   const renderer = new T.WebGLRenderer();
@@ -225,7 +282,7 @@ async function run(browser, before) {
       } }] : [],
     });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    const result = await page.evaluate(inspect, await page.evaluateHandle(() => window.models));
+    const result = await page.evaluate(inspect, await page.evaluateHandle(more => Object.assign(window.models, more), { BACK_Z, SKIN }));
     assert.deepEqual(errors, []);
     return result;
   } finally { await page.close(); }
@@ -243,7 +300,20 @@ try {
       old.frame.calls + '/' + old.frame.triangles, '->', next.frame.calls + '/' + next.frame.triangles);
     if (key.startsWith('rossini-scarlatta/')) {
       assert.deepEqual(next.seat, old.seat);
-      assert.deepEqual(next.nose, old.nose);
+      assert(old.back.length > 5 && old.surface.length > 9e4 && next.nose.length, key + ' has no back or no nose to compare');
+      assert.deepEqual(next.back, old.back, key + ' changed behind the windscreen');
+      if (newNose) {
+        assert.notDeepEqual(next.nose, old.nose, key + ' still has the old nose');
+        // Measured on the first new front: 0.19 mm on average, 0.8 % of the points over 4 mm and 30.6 mm at worst, those
+        // at the roof's openings, where the skin ends in triangles under the glass and its black border.
+        for (const [way, gap] of [['new to old', skinGap(next.surface, old.surface)], ['old to new', skinGap(old.surface, next.surface)]]) {
+          console.log('  skin behind the windscreen,', way, 'mm', JSON.stringify(gap));
+          assert(gap.mean <= 0.25 && gap.over4 <= 1 && gap.worst <= 35, key + ' has another shape behind the windscreen: ' + JSON.stringify(gap));
+        }
+        const [[l0, , f0], [r0, h0, b0]] = old.bounds, [[l1, , f1], [r1, h1, b1]] = next.bounds;
+        for (const [a, b] of [[l0, l1], [r0, r1], [h0, h1], [b0, b1]]) assert(Math.abs(a - b) < 0.001, key + ' is wider, taller or longer behind');
+        console.log('  ', old.back.length, 'other parts behind it identical; a new nose, its front end at', f0.toFixed(3), '->', f1.toFixed(3), 'm');
+      } else for (const part of ['nose', 'geometry', 'paints', 'bounds']) assert.deepEqual(next[part], old[part], key + ' changed: ' + part);
       console.log('  max texture edge px', old.largestTexture, '->', next.largestTexture,
         'all overlays calls/triangles', old.allLamps.calls + '/' + old.allLamps.triangles, '->',
         next.allLamps.calls + '/' + next.allLamps.triangles);
