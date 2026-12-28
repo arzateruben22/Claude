@@ -2584,6 +2584,10 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~8:36 AM PT**, after the before and after pictures and the question whether to fix four things in Ultra first and send the small update out ahead: "Just pause on ultra graphics and finish up any tasks". So: the Ultra graphics upgrade is paused as it is, nothing thrown away; the small update (v126) is finished without it, and the loose ends the helpers have ready go in.
 
+- **2026-12-28, ~9:21 AM PT**: "ETA ?" Answered: v126 on both links about 12 PM PT, about 1 PM if a test finds a real problem.
+
+- **2026-12-28, ~9:23 AM PT**: "Give me the latest link and what's included". Answered with both links (v125) and what v125 and v126 hold.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
