@@ -16,12 +16,12 @@ const sweep = (k: [number, number][]) => {
 
 // ---- the openings, in the front view (|x|, y, metres)
 /** the gold line's height: a V under the nose's point, its corner rounded, and out under the lamp */
-export const gold = (ax: number) => 0.262 + 0.05 * (1 - Math.exp(-Math.max(0, Math.sqrt(ax * ax + 0.0036) - 0.06) / 0.16)) + 0.034 * clamp(ax / 0.88, 0, 1) ** 1.5;
-const GOLD1 = 0.862;
+export const gold = (ax: number) => 0.277 + 0.035 * (1 - Math.exp(-Math.max(0, Math.sqrt(ax * ax + 0.0036) - 0.06) / 0.16)) + 0.034 * clamp(ax / 0.88, 0, 1) ** 1.5;
+const GOLD1 = 0.885;
 // the lamp: pointed at both ends, its lower edge along the gold line, its outer end drawn up over the fender
-export const LX0 = 0.3, LX1 = 0.922;
-export const lampLo = sweep([[LX0, 0.334], [0.45, 0.34], [0.6, 0.349], [0.74, 0.364], [0.84, 0.402], [LX1, 0.49]]);
-export const lampUp = sweep([[LX0, 0.335], [0.4, 0.374], [0.55, 0.418], [0.72, 0.453], [0.84, 0.476], [LX1, 0.4915]]);
+export const LX0 = 0.3, LX1 = 0.935;
+export const lampLo = sweep([[LX0, 0.334], [0.45, 0.34], [0.6, 0.349], [0.74, 0.364], [0.85, 0.406], [LX1, 0.502]]);
+export const lampUp = sweep([[LX0, 0.335], [0.4, 0.377], [0.55, 0.425], [0.72, 0.464], [0.85, 0.489], [LX1, 0.5035]]);
 /** each over 0 inside its opening, under 0 where the skin stays (metres, roughly the distance to its edge) */
 export const lampCut = (ax: number, y: number) => Math.min(lampUp(ax) - y, y - lampLo(ax), ax - LX0, LX1 - ax) * 0.95;
 export const mouthCut = (_ax: number, _y: number) => -1;
