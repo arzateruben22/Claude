@@ -8284,28 +8284,28 @@ HcmV?d00001
 
 diff --git a/top-speed-ultra/src/ui/menu/art/film/shots.ts b/top-speed-ultra/src/ui/menu/art/film/shots.ts
 new file mode 100644
-index 00000000..5e6593c0
+index 00000000..160d2a05
 --- /dev/null
 +++ b/top-speed-ultra/src/ui/menu/art/film/shots.ts
 @@ -0,0 +1,40 @@
 +// Made by tools/menu-film.py: the main menu's street as a film. Each camera place's street, and each car in it.
 +import s_rear from './street-rear.webp';
 +import t_rear from './still-rear.webp';
++import s_side from './street-side.webp';
++import t_side from './still-side.webp';
++import s_front from './street-front.webp';
++import t_front from './still-front.webp';
++import s_crane from './street-crane.webp';
++import t_crane from './still-crane.webp';
 +import rossini_scarlatta_rear from './rossini-scarlatta-rear.webp';
 +import rossini_scarlatta_rear_p from './rossini-scarlatta-rear-paint.webp';
 +import rossini_scarlatta_rear_n from './rossini-scarlatta-rear-neon.webp';
-+import s_side from './street-side.webp';
-+import t_side from './still-side.webp';
 +import rossini_scarlatta_side from './rossini-scarlatta-side.webp';
 +import rossini_scarlatta_side_p from './rossini-scarlatta-side-paint.webp';
 +import rossini_scarlatta_side_n from './rossini-scarlatta-side-neon.webp';
-+import s_front from './street-front.webp';
-+import t_front from './still-front.webp';
 +import rossini_scarlatta_front from './rossini-scarlatta-front.webp';
 +import rossini_scarlatta_front_p from './rossini-scarlatta-front-paint.webp';
 +import rossini_scarlatta_front_n from './rossini-scarlatta-front-neon.webp';
-+import s_crane from './street-crane.webp';
-+import t_crane from './still-crane.webp';
 +import rossini_scarlatta_crane from './rossini-scarlatta-crane.webp';
 +import rossini_scarlatta_crane_p from './rossini-scarlatta-crane-paint.webp';
 +import rossini_scarlatta_crane_n from './rossini-scarlatta-crane-neon.webp';
@@ -39552,14 +39552,15 @@ literal 0
 HcmV?d00001
 
 diff --git a/top-speed-ultra/src/ui/menu/kit.css b/top-speed-ultra/src/ui/menu/kit.css
-index 38e379f0..4b02c96b 100644
+index 38e379f0..1d606ae3 100644
 --- a/top-speed-ultra/src/ui/menu/kit.css
 +++ b/top-speed-ultra/src/ui/menu/kit.css
-@@ -120,6 +120,32 @@
+@@ -120,6 +120,42 @@
  #nx .nx-glow.b { --g: rgba(255, 63, 208, 0.42); width: 46%; height: 58%; left: -10%; top: 6%; animation-duration: 7s; animation-delay: -3s; }
  #nx .nx-rain { position: absolute; inset: -60% 0 0; background-image: var(--rain); background-size: 200px 240px; opacity: 0.5; animation: nx-rain 0.62s linear infinite; }
  #nx .nx-rain.far { background-size: 120px 144px; opacity: 0.28; animation-name: nx-rain-far; animation-duration: 0.74s; }
 +/* the street as a film (Home.tsx StreetFilm): each shot fills the hero, the car's place in it (74.5% across) kept in view on a tall one */
++#nx .nx-street[data-film] { background: #030308; }
 +#nx .nx-street[data-film] .nx-ride { inset: 0; width: auto; aspect-ratio: auto; transform: none; animation: none; }
 +#nx .nx-shot { opacity: 0; overflow: hidden; }
 +#nx .nx-shot[data-up] { opacity: 1; }
@@ -39567,6 +39568,15 @@ index 38e379f0..4b02c96b 100644
 +#nx .nx-move { position: absolute; inset: 0; transform-origin: 74.5% 71%; animation: 4.9s cubic-bezier(0.3, 0.1, 0.6, 1) both; }
 +#nx .nx-shot .nx-plate { transform: none; object-fit: cover; }
 +#nx .nx-shot .nx-loop { transition: none; }
++/* a hero taller than it is wide (a phone on its side, a computer): the frame only as large as leaves the whole car in it, from the top down, its foot gone into the dark */
++@container (max-aspect-ratio: 1/1) {
++  #nx .nx-frame { --fw: min(164cqh, 160cqw); top: 0; transform: none; overflow: hidden; }
++  #nx .nx-frame::after { content: ""; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(0deg, #030308 4%, transparent); }
++}
++/* a low one (a small phone): the car a little smaller and further right, clear of the route's chip */
++@container (min-aspect-ratio: 19/10) { #nx .nx-move.car { scale: 0.84; translate: 2.8cqw 0; } }
++@container (min-aspect-ratio: 19/10) and (max-width: 365px) { #nx .nx-move.car { scale: 0.72; translate: 5.5cqw 0; } }
++@container (max-aspect-ratio: 1/1) and (max-width: 300px) { #nx .nx-move.car { scale: 0.88; translate: 0 3.4cqh; } }
 +#nx .nx-stand, #nx .nx-stand .nx-body, #nx .nx-stand .nx-body > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 +#nx .nx-stand { inset: auto; }
 +#nx .nx-stand .nx-body { isolation: isolate; animation: none; transform: none; }
@@ -39588,7 +39598,7 @@ index 38e379f0..4b02c96b 100644
  @keyframes nx-rain { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 240px, 0); } }
  @keyframes nx-rain-far { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 144px, 0); } }
  @keyframes nx-lane { 0%, 100% { transform: translateX(calc(-50% - 1.2px)); } 50% { transform: translateX(calc(-50% + 1.4px)); } }
-@@ -329,7 +355,7 @@
+@@ -329,7 +365,7 @@
    #nx :is(.mp-go .btn.go, .mp-car, .mp-pb, .mp-loc, .mp-ic):active, #nx .mode-cell:has(.mode:active), .nx-t button:active { transform: scale(0.98); }
  }
  @media (prefers-reduced-motion: reduce) {
@@ -39597,3 +39607,305 @@ index 38e379f0..4b02c96b 100644
    #nx .nx-rain { opacity: 0.25; }
  }
  
+diff --git a/top-speed-ultra/tests/home-street.mjs b/top-speed-ultra/tests/home-street.mjs
+index f17627b4..1e905b40 100644
+--- a/top-speed-ultra/tests/home-street.mjs
++++ b/top-speed-ultra/tests/home-street.mjs
+@@ -1,9 +1,9 @@
+ // The top of Home plays (owner, 2026-12-23): the street behind the car drives by while the words and buttons hold still; with
+ // reduced motion it is the still; it stops, with nothing kept, when Home is left, covered (Rewards, Homes, Map), scrolled away or the page is hidden; it comes
+-// in with no layout shift; and changing cars doesn't start it again.
+-//   node tests/home-street.mjs [game.html] [out dir]        (about a minute and a half)
++// in with no layout shift; and changing cars doesn't start it again. A car with a film (art/film) shows that instead: see THE FILM.
++//   node tests/home-street.mjs [game.html] [out dir]        (about four minutes)
+ import { chromium } from 'playwright';
+-import { mkdirSync } from 'node:fs';
++import { mkdirSync, readFileSync } from 'node:fs';
+ import path from 'node:path';
+ import { pathToFileURL } from 'node:url';
+ 
+@@ -47,6 +47,41 @@ const contrast = async (p) => {
+ const playing = (p) => p.evaluate(() => ({ loop: document.querySelectorAll('.nx-loop').length, ready: !!document.querySelector('.nx-loop[data-ready]'), run: document.getAnimations().filter((a) => a.playState === 'running' && a.effect.target?.closest('.nx-street')).length }));
+ const ready = (p) => p.waitForFunction(() => document.querySelector('.nx-loop[data-ready]'), null, { timeout: 20000 });
+ const two = async (p, ms = 900) => { const a = await p.screenshot(), at = await places(p); await wait(p, ms); const b = await p.screenshot(); return [a, b, at, await places(p)]; };
++// THE FILM (owner, 2026-12-28: "a cinematic multi angle pov driving through the neon streets at night"): every shot in turn, each 3 to
++// 4.5 s, with a move of its own; the car whole and clear of the logo, the route, the buttons and its own name; never more than the
++// shot on screen and the next one there, and a cut only to a shot that is decoded; the words readable over every shot; it stops when
++// it can't be seen, and starts at its first shot again
++const src = readFileSync(new URL('../src/ui/menu/art/film/shots.ts', import.meta.url), 'utf8'), FILMS = new Set([...src.matchAll(/^  '([\w-]+)': \{$/gm)].map((m) => m[1])), SHOTS = ['rear', 'side', 'front', 'crane'];
++// (the chosen car stands first in the strip, so a card is found by its name, not its place)
++const NAME = {}, pick = async (p, id) => { await p.evaluate((t) => [...document.querySelectorAll('.mp-car')].find((e) => e.textContent.trim() === t).click(), NAME[id]); await p.waitForFunction((id) => document.querySelector('.nx-street').dataset.car === id, id); };
++async function film(p, at, id) {
++  await pick(p, id);
++  const r = await p.evaluate(async (first) => {
++    const $ = (q) => document.querySelector(q), up = () => $('.nx-shot[data-up]'), cuts = [], clash = {}, moved = {}; let most = 0, early = 0, was = null, mask = null, from = null;
++    const solid = async (el) => { const m = new Image(); m.src = getComputedStyle(el).getPropertyValue('--mask').match(/url\("?(.*?)"?\)$/)[1]; await m.decode(); const c = document.createElement('canvas'); c.width = 160; c.height = 80; const x = c.getContext('2d'); x.drawImage(m, 0, 0, 160, 80); const d = x.getImageData(0, 0, 160, 80).data, pts = []; for (let k = 0; k < 12800; k++) if (d[k * 4 + 3] > 128) pts.push([(k % 160 + 0.5) / 160, (Math.floor(k / 160) + 0.5) / 80]); return pts; };
++    const boxes = () => ['.mp-bar .brand', '.mp-loc', '.mp-ic', '.mp-who', '.mp-carline', '.nx-figs'].flatMap((q) => [...document.querySelectorAll('#nx ' + q)].map((e) => { const w = document.createRange(); w.selectNodeContents(e); return [q, (/carline|figs/.test(q) ? w : e).getBoundingClientRect()]; })).filter(([, b]) => b.width);
++    const end = performance.now() + 24000;
++    while (performance.now() < end && cuts.length < 6) {
++      const u = up(); most = Math.max(most, document.querySelectorAll('.nx-shot').length);
++      if (u && u !== was) { if (was && !u.querySelector('.nx-loop[data-ready]')) early++; was = u; cuts.push([u.dataset.shot, performance.now()]); mask = null; from = u.querySelector('.nx-stand').getBoundingClientRect(); solid(u.querySelector('.nx-paint')).then((m) => { if (was === u) mask = m; }); }
++      if (u && mask) { const s = u.querySelector('.nx-stand').getBoundingClientRect(), h = $('.nx-street').getBoundingClientRect(), n = u.dataset.shot; moved[n] = Math.max(moved[n] ?? 0, Math.abs(s.x - from.x) + Math.abs(s.width - from.width));
++        const B = boxes(); for (const [a, b] of mask) { const X = s.x + a * s.width, Y = s.y + b * s.height; if (X < h.left || X > h.right || Y > h.bottom) clash[n + ' over the edge'] = 1; for (const [q, k] of B) if (X > k.left && X < k.right && Y > k.top && Y < k.bottom) clash[n + ' under ' + q] = 1; } }
++      await new Promise((f) => setTimeout(f, 40));
++    }
++    return { cuts: cuts.map((c) => c[0]), secs: cuts.slice(1).map((c, i) => +((c[1] - cuts[i][1]) / 1000).toFixed(1)), most, early, clash: Object.keys(clash), moved: Object.fromEntries(Object.entries(moved).map(([k, v]) => [k, Math.round(v)])) };
++  });
++  const k = SHOTS.indexOf(r.cuts[0]), order = r.cuts.length === 6 && r.cuts.every((c, i) => c === SHOTS[(k + i) % 4]);
++  say(order && r.secs.slice(1).every((s) => s >= 3 && s <= 4.5), `${at}: ${id}, the film cuts through all its shots`, `${r.cuts.join(' > ')}, ${r.secs.join(' ')} s`);
++  say(SHOTS.every((s) => r.moved[s] >= 3), `${at}: ${id}, every shot has a move of its own`, JSON.stringify(r.moved));
++  say(!r.clash.length, `${at}: ${id}, the car whole and clear of the words and buttons`, r.clash.join(', '));
++  say(r.most <= 2 && !r.early, `${at}: ${id}, only the shot on screen and the next one are there, and none is shown before it is ready`, JSON.stringify({ most: r.most, early: r.early }));
++  for (const s of SHOTS) { await p.waitForFunction((s) => document.querySelector(`.nx-shot[data-up][data-shot="${s}"]`), s, { timeout: 20000 }); const C = await contrast(p); say(C.ok, `${at}: ${id}, the words stay readable over the ${s} shot`, JSON.stringify(C.worst)); }
++  await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); await wait(p, 300);
++  const q = await playing(p), one = await p.evaluate(() => [...document.querySelectorAll('.nx-shot')].map((e) => e.dataset.shot).join()); say(!q.loop && !q.run && one === SHOTS[0], `${at}: ${id}, not seen, it stops at its first shot`, JSON.stringify({ ...q, one }));
++  await p.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }); await ready(p); await p.emulateMedia({ reducedMotion: 'reduce' }); await wait(p, 500);
++  const c = await playing(p), st = await box(p, '.nx-street'), A = await p.screenshot(); await wait(p, 4500); const d = await differ(p, A, await p.screenshot(), st);
++  say(!c.loop && !c.run && d === 0, `${at}: ${id}, reduced motion is the still`, JSON.stringify({ ...c, changed: d })); await p.emulateMedia({ reducedMotion: 'no-preference' }); await wait(p, 300);
++}
+ try {
+   for (const [w, h] of [[390, 844], [844, 390]]) {
+     const at = `${w}x${h}`, { ctx, p } = await home(w, h);
+@@ -63,11 +98,20 @@ try {
+     const go = await box(p, '.mp-go .btn.go'), held = await differ(p, F[0], F[1], go); say(held < 0.01, `${at}: START looks the same in both`, `${(held * 100).toFixed(2)} %`);
+     const C = await contrast(p); say(C.ok, `${at}: the words stay readable over it, all the way round`, JSON.stringify(C.worst));
+     if (h > w) { await p.setViewportSize({ width: 393, height: 739 }); await wait(p, 500); const D = await contrast(p); say(D.ok, '393x739 (the owner\'s phone): the same', JSON.stringify(D.worst)); await p.setViewportSize({ width: w, height: h }); await wait(p, 300); }
+-    // another car: the street goes on, it doesn't start again
+-    await p.evaluate(() => { document.querySelector('.nx-loop').__same = true; });
+-    const n = await p.locator('.mp-car').count(), seen = new Set();
+-    for (let i = 0; i < n; i++) { await p.locator('.mp-car').nth(i).evaluate((e) => e.click()); await wait(p, 250); seen.add(await p.evaluate(() => document.querySelector('.nx-street').dataset.car + (document.querySelector('.nx-loop')?.__same ? '' : ' (started again)'))); }
+-    say([...seen].every((s) => !s.includes('again')) && seen.size >= Math.min(n, 3), `${at}: every car, the same street running on`, [...seen].join(', '));
++    // another car: one with a film (art/film/shots.ts) shows its film, from its first shot; one without shows the street, which
++    // runs on from one such car to the next and doesn't start again
++    const n = await p.locator('.mp-car').count(), seen = new Set(), wrong = []; let street1 = false;
++    for (let i = 0; i < n; i++) {
++      await p.locator('.mp-car').nth(i).evaluate((e) => e.click()); await wait(p, 250);
++      const v = await p.evaluate(() => { const s = document.querySelector('.nx-street'), l = s.querySelector('.nx-loop'), same = !!l?.__same; if (l) l.__same = true; return { car: s.dataset.car, film: 'film' in s.dataset, shot: s.querySelector('.nx-shot[data-up]')?.dataset.shot, loop: !!l, same }; });
++      seen.add(v.car);
++      NAME[v.car] = await p.evaluate(() => document.querySelector('.mp-car.on').textContent.trim());
++      if (FILMS.has(v.car) ? !v.film || v.shot !== SHOTS[0] || !v.loop : v.film || !v.loop || (street1 && !v.same)) wrong.push(v);
++      street1 = !v.film;
++    }
++    say(!wrong.length && seen.size >= Math.min(n, 3), `${at}: a car with a film shows it, the others the same street running on`, wrong.length ? JSON.stringify(wrong) : [...seen].map((c) => c + (FILMS.has(c) ? ' (film)' : '')).join(', '));
++    for (const id of FILMS) await film(p, at, id);
++    await pick(p, [...seen].find((c) => !FILMS.has(c)) ?? [...seen][0]); await ready(p);
+     // it stops when it can't be seen
+     if (h > w) {
+       await p.evaluate(() => { document.querySelector('.sheet-scroll').style.paddingBottom = '900px'; document.querySelector('.sheet-scroll').scrollTop = 700; }); await wait(p, 500);
+diff --git a/top-speed-ultra/tools/menu-film.mjs b/top-speed-ultra/tools/menu-film.mjs
+new file mode 100644
+index 00000000..524734da
+--- /dev/null
++++ b/top-speed-ultra/tools/menu-film.mjs
+@@ -0,0 +1,111 @@
++// The main menu's street as a film (src/ui/menu/Home.tsx StreetFilm): the pictures for its four camera places, drawn by the game itself.
++//
++//   node tools/menu-film.mjs street <game.html> <work dir> [--only=rear,side,front,crane]   the street alone driving by, about 25 min for all
++//   node tools/menu-film.mjs car <game.html> <work dir> --car=rossini-scarlatta [--only=...]   one car's layers for each place, about 10 min
++//   python3 tools/menu-film.py street|car|index ...   the small WebP files and shots.ts the menu ships (see there)
++//
++// Run `car` again after a change to a car's shape. A new camera place (ANGLES) needs both, for every car.
++import { chromium } from 'playwright';
++import { mkdirSync, writeFileSync } from 'node:fs';
++import path from 'node:path';
++import { pathToFileURL } from 'node:url';
++
++const [mode, game, work] = process.argv.slice(2), opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `--${k}=${d}`).split('=')[1];
++if (!['street', 'car'].includes(mode) || !game || !work) throw Error('usage: menu-film.mjs street|car <game.html> <work dir> [--car=id] [--only=rear,side,front,crane]');
++const only = opt('only', 'rear,side,front,crane').split(','), car = opt('car', 'rossini-scarlatta');
++async function street({ w = 1280, h = 800, quality = 'high', car = 'rossini-scarlatta' } = {}) {
++  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], b = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
++  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
++  await ctx.addInitScript(([q, car]) => { localStorage.setItem('tsu.founderReveal', '1'); localStorage.setItem('tsu.ownerCar', car); localStorage.setItem('tsu.settings', JSON.stringify({ quality: q, style: 'standard', look: 'hd', v: 9, qualityChosen: true, adaptive: false, graphicsCheck: 'done', start: 'Anaheim: Harbor Blvd', density: 'light', time: 'night', weather: 'rain', owner: true })); }, [quality, car]);
++  const p = await ctx.newPage(); p.setDefaultTimeout(1200000); p.on('pageerror', (e) => console.log('page error', e.message));
++  await p.goto(pathToFileURL(path.resolve(game)).href + '#owner'); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
++  await p.addStyleTag({ content: '.app > :not(.stage){visibility:hidden!important}' });
++  await p.evaluate(() => { window.__game.start('free', 'Anaheim: Harbor Blvd', null, { explicitStart: true }).catch?.(() => {}); });
++  await p.waitForFunction(() => window.__game.inAnaheim && !window.__game.inAttract && !document.querySelector('.loadbar'), null, { polling: 500 });
++  await p.evaluate(() => { const g = window.__game; g.setPaused(true); const q = g.city.graph.locate(-7716, -12917, 1.85); g.traffic.cars.length = 0; g.placeCar(q.path, Math.max(2, q.s - 10), q.path.laneOf(q.d), 0); g.stream(25); g.setCam('chase'); g.setPaused(false); g.fastForward(1.5, {}, 0); g.setPaused(true); g.stream(25); g.env.set('night', 'rain', true); g.env.flushEnv();
++    window.__L = { path: q.path, s: q.s, lane: q.path.laneOf(q.d), now: performance.now() };
++    cancelAnimationFrame(g.raf); const raf = window.requestAnimationFrame; window.requestAnimationFrame = (f) => (f === g.frame ? 0 : raf(f)); });
++  return { b, p };
++}
++// each angle: the eye and its aim in the car's own frame (x to its right, y up, z back), the lens, and where on the picture the car's middle stands
++const W = 1312, H = 800;
++const ANGLES = {
++  rear:  { eye: [2.9, .62, 6.6], at: [0, .62, 0], fov: 34, cx: .765, cy: .545, s: 40 },
++  side:  { eye: [6.0, .42, -.3], at: [0, .56, -.1], fov: 50, cx: .728, cy: .58, s: 50 },
++  front: { eye: [-3.0, .52, -7.0], at: [0, .55, 0], fov: 31, cx: .745, cy: .555, s: 86 },
++  crane: { eye: [4.9, 5.4, 8.2], at: [0, .4, 0], fov: 32, cx: .745, cy: .53, s: 40 },
++};
++const setup = (p, name, W, H) => p.evaluate(([a, W, H]) => { const g = window.__game, V = g.camera.position.constructor; window.__A = a;
++  window.__aim = (mirror = false) => { const c = g.camera, M = g.car.root.matrixWorld; g.car.root.updateMatrixWorld(true); const k = mirror ? -1 : 1; c.position.copy(new V(a.eye[0], a.eye[1] * k, a.eye[2]).applyMatrix4(M)); c.up.set(0, 1, 0); c.fov = a.fov; c.aspect = W / H; c.near = .05; c.updateProjectionMatrix(); c.lookAt(new V(a.at[0], a.at[1] * k, a.at[2]).applyMatrix4(M)); c.updateMatrixWorld(true); const e = c.projectionMatrix.elements; e[8] -= a.cx * 2 - 1; e[9] += (a.cy * 2 - 1) * k; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); };
++  window.__at = (d) => { const L = window.__L; g.traffic.cars.length = 0; g.placeCar(L.path, L.s + d, L.lane, 0); g.stream(25); g.time = 100; g.last = L.now; g.car.update(0, 1, g.phys, false, g.time, g.path); };
++  if (!g.__w) { g.__w = 1; const was = g.composer.render.bind(g.composer); g.composer.render = (dt) => { if (g.env.rainLines) g.env.rainLines.visible = false; if (window.__bare) for (const o of g.car.root.children) if (o !== g.car.pool) o.visible = false; window.__aim(); was(dt); }; } }, [ANGLES[name], W, H]);
++const { b, p } = await street({ w: W, h: H, car });
++// the street alone, driven down past each angle: SUB pictures to a frame, FR frames, over a whole number of lane dashes
++if (mode === 'street') for (const n of only) {
++  const SUB = 6, FR = 36, MIX = 4, LEN = 43.89, dir = `${work}/street/${n}`; mkdirSync(dir, { recursive: true });
++  await p.evaluate(() => { window.__bare = true; }); await setup(p, n, W, H);
++  for (let i = -1; i < (FR + MIX) * SUB; i++) { const t = Date.now(); await p.evaluate((d) => { const g = window.__game; window.__at(d); g.updateCamera(1); g.frame(window.__L.now); }, ANGLES[n].s + Math.max(0, i) * LEN / FR / SUB); await p.screenshot({ path: `${dir}/${String(Math.max(0, i)).padStart(3, '0')}.jpg`, quality: 90 }); if (i % 40 === 0) console.log(n, i, Date.now() - t, 'ms'); }
++}
++// the car's layers for each angle, by the same camera: white paint under the street's own light, its outline, where the paint is,
++// what the wet road mirrors, and PH phases of the neon passing over it, the wheels turning
++if (mode === 'car') {
++const PH = 12, dir = `${work}/car/${car}`; mkdirSync(dir, { recursive: true });
++await p.evaluate(() => { const g = window.__game; g.car.configure({ ...g.car.config, paint: 0xffffff }); });
++for (const n of only) {
++  await setup(p, n, W, H);
++  const r = await p.evaluate(async ([W, H, PH, d]) => {
++    const g = window.__game, R = g.renderer, S = g.scene, out = {}; window.__at(d); g.updateCamera(1); g.frame(window.__L.now);
++    const root = g.car.root, V = g.camera.position.constructor, all = []; root.traverse((o) => { if (o.isMesh) all.push(o); });
++    const Basic = all.find((o) => o.material?.type === 'MeshBasicMaterial').material.constructor, Phys = all.find((o) => o.material?.type === 'MeshPhysicalMaterial').material.constructor;
++    let Tex = null; S.traverse((o) => { if (Tex || !o.material) return; for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) { let q = m[k] && Object.getPrototypeOf(m[k]); while (q && !Object.prototype.hasOwnProperty.call(q, 'transformUv')) q = Object.getPrototypeOf(q); if (q) Tex = q.constructor; } });
++    // the car alone
++    const hid = []; for (const o of S.children) { let has = false; o.traverse((x) => { if (x === root) has = true; }); if (!has && !o.isLight && o.visible) { hid.push(o); o.visible = false; } }
++    for (let q = root.parent; q && q !== S; q = q.parent) for (const o of q.children) { let has = false; o.traverse((x) => { if (x === root) has = true; }); if (!has && !o.isLight && o.visible) { hid.push(o); o.visible = false; } }
++    const bgWas = S.background, fogWas = S.fog; S.background = null; S.fog = null;
++    const skip = (o) => /contact-shadow|stones|pits|brakeGlow|ember|pool/.test(o.name) || /brakeGlow/.test(o.material?.name ?? '') || o === g.car.pool || o.material?.blending === 2;
++    const vis = all.map((o) => [o, o.visible, o.material]); for (const o of all) if (skip(o)) o.visible = false;
++    const cv = R.domElement, pr = R.getPixelRatio();
++    const shot = (mirror = false) => { window.__aim(mirror); R.setRenderTarget(null); R.setScissorTest(false); R.setViewport(0, 0, cv.width / pr, cv.height / pr); R.setClearColor(0, 1); R.clear(true, true, true); R.render(S, g.camera); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(cv, 0, 0, W, H); return c; };
++    const png = (c) => c.toDataURL('image/png');
++    const spins = g.car.wheels.map((w) => w.spin), spin0 = spins.map((s) => s.rotation.x);
++    // several spokes' places added up: a wheel at speed
++    const SPOKE = Math.PI * 2 / 5, turned = (k, mirror = false, N = 8, open = .55) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); for (let i = 0; i < N; i++) { spins.forEach((s, j) => { s.rotation.x = spin0[j] - (k + open * i / N) * SPOKE; }); const f = shot(mirror); x.globalAlpha = 1 / (i + 1); x.drawImage(f, 0, 0); } return c; };
++    out.rgb = png(turned(0)); out.mirror = png(turned(0, true, 3));
++    const white = new Basic({ color: 0xffffff, toneMapped: false, side: 2, fog: false }), black = new Basic({ color: 0, toneMapped: false, side: 2, fog: false });
++    const shown = all.filter((o) => o.visible); for (const o of shown) o.material = white; out.cut = png(shot()); out.mcut = png(shot(true));
++    const isPaint = (o, m) => /paint/i.test(o.name) && !/rimPaint/i.test(o.name) && m.name === 'paint';
++    for (const [o, , m] of vis) if (shown.includes(o)) { o.material = isPaint(o, m) ? white : black; } out.paint = png(shot());
++    const inWheel = new Set(); for (const w of g.car.wheels) w.steer.traverse((o) => inWheel.add(o));
++    for (const o of shown) o.material = inWheel.has(o) ? white : black; out.wheel = png(shot());
++    for (const [o, , m] of vis) if (shown.includes(o)) o.material = /^(lamp|led|tail|emblem|reverse)$/.test(o.name) ? white : black; out.lamps = png(shot());
++    for (const [k, re] of [['led', /^led$/], ['tail', /^tail$/], ['head', /^(lamp|emblem)$/]]) { for (const [o] of vis) if (shown.includes(o)) o.material = re.test(o.name) ? white : black; out[k] = png(shot()); }
++    // the neon: signs and tubes on both kerbs, lamps over the road, all PERIOD metres apart, seen from the car; mirrored in black lacquer
++    const EW = 1024, EH = 512, PERIOD = 14, dirs = [], M = root.matrixWorld, q = new V(), o0 = new V(0, 0, 0).applyMatrix4(M);
++    const inv = M.clone().invert(); const D = new Float32Array(EW * EH * 3);
++    for (let y = 0, i = 0; y < EH; y++) for (let x = 0; x < EW; x++, i += 3) { const u = (x + .5) / EW, v = 1 - (y + .5) / EH, ph = (u - .5) * 2 * Math.PI, th = (v - .5) * Math.PI; q.set(Math.cos(ph) * Math.cos(th), Math.sin(th), Math.sin(ph) * Math.cos(th)).transformDirection(inv); D[i] = q.x; D[i + 1] = q.y; D[i + 2] = q.z; }
++    const SG = [[0, 1.2, 3.1, 5.4, [255, 40, 170]], [0, 5.2, 1.0, 9, [40, 235, 255]], [0, 8.4, 3.0, 4.4, [140, 70, 255]], [0, 11.6, 1.4, 7.4, [255, 150, 60]], [1, .6, 1.2, 8.6, [60, 225, 255]], [1, 4.2, 3.4, 4.8, [255, 60, 90]], [1, 8.8, 1.1, 9.4, [255, 60, 210]], [1, 11.2, 2.6, 5, [110, 90, 255]]];
++    const env = (k) => { const c = document.createElement('canvas'); c.width = EW; c.height = EH; const x = c.getContext('2d'), im = x.createImageData(EW, EH), a = im.data, off = k * PERIOD;
++      for (let i = 0, j = 0; j < a.length; i += 3, j += 4) { const dx = D[i], dy = D[i + 1], dz = D[i + 2]; let r = 3, gg = 3, bb = 9; a[j + 3] = 255;
++        if (Math.abs(dx) > .02) { const t = 8.5 / Math.abs(dx), y = 1 + dy * t, z = dz * t - off, s = dx < 0 ? 0 : 1, far = Math.max(0, 1 - Math.abs(dz * t) / 70); if (y > .2 && y < 13) { let zz = ((-z % PERIOD) + PERIOD) % PERIOD; for (const [sd, z0, wd, top, col] of SG) if (sd === s && zz >= z0 && zz < z0 + wd && y > 2.4 && y < top) { r = col[0] * far; gg = col[1] * far; bb = col[2] * far; } if (Math.abs(y - 5.9) < .09 || Math.abs(y - 1.5) < .07) { r = Math.max(r, (s ? 255 : 50) * far); gg = Math.max(gg, (s ? 60 : 230) * far); bb = Math.max(bb, 235 * far); } if (y > .4 && y < 2.2 && zz % 7 < 4.6) { r = Math.max(r, 120 * far); gg = Math.max(gg, 62 * far); bb = Math.max(bb, 58 * far); } } }
++        if (dy > .05) { const t = 7.5 / dy, x0 = dx * t, z = dz * t - off, zz = ((-z % PERIOD) + PERIOD) % PERIOD, far = Math.max(0, 1 - Math.abs(dz * t) / 60); if (Math.abs(x0) < 2.6 && zz > 6 && zz < 7.1) { r = 235 * far; gg = 225 * far; bb = 255 * far; } if (Math.abs(Math.abs(x0) - 4.6) < .22) { r = Math.max(r, (x0 < 0 ? 40 : 255) * far); gg = Math.max(gg, (x0 < 0 ? 220 : 50) * far); bb = Math.max(bb, 225 * far); } }
++        a[j] = r; a[j + 1] = gg; a[j + 2] = bb; }
++      x.putImageData(im, 0, 0); const t = new Tex(c); t.mapping = 303; t.colorSpace = 'srgb'; t.needsUpdate = true; return t; };
++    const lights = []; S.traverse((o) => { if (o.isLight && o.visible) { lights.push(o); o.visible = false; } }); const envWas = S.environment; S.environment = null;
++    const lac = new Phys({ color: 0, metalness: 0, roughness: .07, ior: 2.1, envMapIntensity: 2.6, fog: false }), dull = new Phys({ color: 0, metalness: 0, roughness: .32, ior: 1.7, envMapIntensity: 1.8, fog: false }), glassy = new Phys({ color: 0, metalness: 0, roughness: .03, ior: 1.7, envMapIntensity: 2.2, fog: false });
++    out.neon = []; out.wheels = [];
++    for (let k = 0; k < PH; k++) { const e = env(k / PH); for (const m of [lac, dull, glassy]) { m.envMap = e; m.needsUpdate = true; }
++      for (const [o, , m] of vis) if (shown.includes(o)) o.material = inWheel.has(o) ? (/tyre|rubber/i.test(o.name) ? black : dull) : isPaint(o, m) ? lac : /glass|frit|trim|mirror|carbon|aero/i.test(o.name) ? glassy : /lamp|led|tail/i.test(o.name) ? black : dull;
++      out.neon.push(png(turned(k / PH, false, 3))); e.dispose(); if (k === 0) out.neonMirror = png(turned(0, true, 1)); }
++    S.environment = envWas; for (const l of lights) l.visible = true;
++    // the wheels in their own finish, each phase
++    for (const [o, , m] of vis) if (shown.includes(o)) o.material = m;
++    for (let k = 0; k < PH; k++) out.wheels.push(png(turned(k / PH, false, 5)));
++    spins.forEach((s, j) => { s.rotation.x = spin0[j]; }); for (const [o, v, m] of vis) { o.visible = v; o.material = m; } for (const o of hid) o.visible = true; S.background = bgWas; S.fog = fogWas;
++    out.info = shown.map((o) => o.name + ':' + (o.material.name || '')).join(' '); out.tex = !!Tex; return out;
++  }, [W, H, PH, ANGLES[n].s]);
++  const put = (k, u) => writeFileSync(`${dir}/${n}-${k}.png`, Buffer.from(u.split(',')[1], 'base64'));
++  for (const [k, v] of Object.entries(r)) if (Array.isArray(v)) v.forEach((u, i) => put(k + String(i).padStart(2, '0'), u)); else if (typeof v === 'string' && v.startsWith('data:')) put(k, v);
++  console.log(n, r.info.slice(0, 300));
++}
++}
++await b.close();
+diff --git a/top-speed-ultra/tools/menu-film.py b/top-speed-ultra/tools/menu-film.py
+new file mode 100644
+index 00000000..a9e7a25d
+--- /dev/null
++++ b/top-speed-ultra/tools/menu-film.py
+@@ -0,0 +1,94 @@
++"""The small WebP files of the main menu's film, from what tools/menu-film.mjs drew.
++  python3 tools/menu-film.py street <work dir> [places]        street-<place>.webp (the loop), still-<place>.webp
++  python3 tools/menu-film.py car <work dir> <car> [places]     <car>-<place>.webp, -paint.webp, -neon.webp, .json (its place in the frame)
++  python3 tools/menu-film.py index <work dir> src/ui/menu/art/film     copies them there and writes shots.ts
++places: rear,side,front,crane (all of them when left out)"""
++import sys,os,glob,json,shutil,re
++import numpy as np
++from PIL import Image,ImageFilter
++MODE,B=sys.argv[1:3];O=B+'/art';os.makedirs(O,exist_ok=True)
++SUB,FR,MIX,BW,BH=6,36,4,656,400
++def im(p,m='RGB'): return np.asarray(Image.open(p).convert(m)).astype(np.float32)/255
++def G(a,r): 
++  if a.ndim==2: return np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))).astype(np.float32)/255
++  return np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))).astype(np.float32)/255
++def anim(seq,f,q,aq=70): seq[0].save(f,save_all=True,append_images=seq[1:],duration=[67,67,66]*(len(seq)//3),loop=0,quality=q,alpha_quality=aq,method=6,allow_mixed=False,minimize_size=False,kmin=0,kmax=1); return os.path.getsize(f)//1024
++def bg(n,q=19):
++  cap=[]
++  for k in range(FR+MIX):
++    s=0
++    for j in range(SUB):
++      a=im(f'{B}/street/{n}/{k*SUB+j:03d}.jpg'); s=s+a**2.2
++    a=(s/SUB)**(1/2.2)
++    if n=='side':                                   # (what lies between two of its pictures is filled in: a smear, not steps)
++      a=np.mean([np.roll(a,s,1) for s in range(-8,9,2)],0)
++    cap.append(np.asarray(Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).resize((BW,BH),Image.LANCZOS)).astype(np.float32))
++  seq=[]
++  for k in range(FR):
++    f=cap[k]
++    if k<MIX: u=(k+.5)/MIX;u=u*u*(3-2*u);f=cap[k]*u+cap[FR+k]*(1-u)
++    seq.append(Image.fromarray((f+.5).astype(np.uint8)))
++  print(n,'street',anim(seq,f'{O}/street-{n}.webp',q),'KB'); seq[MIX].save(f'{O}/still-{n}.webp',quality=70,method=6); print('  still',os.path.getsize(f'{O}/still-{n}.webp')//1024)
++def rgba(c,a,size): return Image.fromarray((np.dstack([np.clip(c,0,1),np.clip(a,0,1)])*255+.5).astype(np.uint8),'RGBA').resize(size,Image.LANCZOS)
++NW=int(os.environ.get('NW',260))
++def car(n,cid,q=80,nq=int(os.environ.get('NQ',20))):
++  D=f'{B}/car/{cid}/{n}-'; rgb=im(D+'rgb.png'); cut=im(D+'cut.png','L'); pm=im(D+'paint.png','L'); tl=im(D+'tail.png','L'); hd=im(D+'head.png','L'); ld=im(D+'led.png','L'); lamp=np.maximum(np.maximum(tl,hd),ld); wh=im(D+'wheel.png','L')
++  mir=im(D+'mirror.png')[::-1]; mcut=im(D+'mcut.png','L')[::-1]; nm=im(D+'neonMirror.png')[::-1]
++  H,W=cut.shape
++  ys,xs=np.where((cut>.1)|(mcut>.1)); ry=np.where(cut.max(1)>.1)[0]; carh=ry[-1]-ry[0]
++  x0,x1=max(0,xs.min()-70),min(W,xs.max()+70); y0=max(0,ry[0]-30); y1=min(H,ry[-1]+int(carh*.62)); box=(slice(y0,y1),slice(x0,x1))
++  # the car: white paint made as light as white paint is, the rest a little up, the lamps hot
++  p=pm[...,None]; lum=rgb.max(2)[pm>.5]; k=.82/np.percentile(lum,90); c=rgb*(1-p)*(.55+.6*wh[...,None])+np.clip((rgb*k),0,1)**.85*p
++  hot=lamp*np.clip((rgb.max(2)-.22)*2.6,0,1); T=lambda m,c:m[...,None]*np.array(c)
++  lc=T(tl,[1.,.11,.07])+T(hd*(1-tl),[.92,.97,1.])+T(ld*(1-tl)*(1-hd),[1.,.66,.26])
++  L=hot[...,None]*lc; c=np.clip(c*(1-hot[...,None])+np.clip(L*1.12+(hot*(tl*.3+hd*.4+ld*.12))[...,None],0,1),0,1); L=L*(tl*1.+hd*1.5+ld*.42)[...,None]
++  b=2.2 if n=='front' else 1.35 if n=='rear' else 1.2; glow=np.clip((G(L,5)*1.0+G(L,16)*1.2+G(L,44)*1.7)*b,0,1)
++  # the wet road under it: its shadow, and what it mirrors (dark body, lamps, neon), smeared down the road and broken up by the wet
++  yy=np.arange(H)[:,None]; foot=ry[-1]
++  m=np.clip(mir*(1-.75*(mcut[...,None]))*1.0+nm*.9,0,1)
++  mhot=np.clip((mir.max(2)-.45)*2,0,1)[...,None]*np.where((mir[...,:1]>1.7*mir[...,1:2]),np.array([1.,.14,.08]),np.array([1.,.88,.66])); m=np.clip(m+mhot,0,1)
++  sm=0; wt=0
++  for d in range(0,84,4): w=np.exp(-d/34); sm=sm+w*np.roll(m,d,0); wt+=w
++  m=G(np.clip(sm/wt*2.6,0,1),3); rng=np.random.default_rng(4); nz=np.asarray(Image.fromarray((rng.random((H//5+1,W//60+1))*255).astype(np.uint8)).resize((W,H),Image.BICUBIC)).astype(np.float32)/255-.5
++  ix=np.clip(np.arange(W)[None,:]+(nz*7).astype(int),0,W-1); m=m[np.arange(H)[:,None],ix]
++  sh=np.clip(G(mcut,7)*.72,0,1)                      # the road under it goes dark
++  dist=np.clip((yy-(ry[0]+carh*.72))/(carh*.85),0,1); fade=(1-dist)**1.3
++  gc=m*.9*fade[...,None] if np.ndim(fade)==2 else m; ga=np.maximum(sh*fade,gc.max(2))
++  # under (road), then the glow, then the car
++  a=ga; col=np.where(a[...,None]>.01,gc/np.maximum(a[...,None],.01),0)
++  g=glow.max(2); a2=g+a*(1-g); col=np.where(a2[...,None]>.004,(glow+col*(a*(1-g))[...,None])/np.maximum(a2[...,None],.004),0)
++  cc=np.where(cut[...,None]>.05,np.clip(c/np.maximum(cut[...,None],.05),0,1),0); cc=np.clip(cc+glow*.42*(1-hot[...,None]),0,1)
++  A=cut+a2*(1-cut); C=np.where(A[...,None]>.004,(cc*cut[...,None]+col*(a2*(1-cut))[...,None])/np.maximum(A[...,None],.004),0)
++  h,w=y1-y0,x1-x0; s1=min(1,620/w); size=(round(w*s1),round(h*s1)); s2=min(1,NW/w); nsz=(round(w*s2),round((ry[-1]+14-y0)*s2)); nb=(slice(y0,ry[-1]+14),slice(x0,x1))
++  A*=np.clip((np.arange(W)[None,:]-x0)/40,0,1)**.5 if x0>0 else 1
++  rgba(C[box],A[box],size).save(f'{O}/{cid}-{n}.webp',quality=q,method=6)
++  z=Image.new('RGBA',size,(0,0,0,0)); z.putalpha(Image.fromarray((pm[box]*255).astype(np.uint8)).resize(size,Image.LANCZOS)); z.save(f'{O}/{cid}-{n}-paint.webp',quality=50,method=6)
++  seq=[]
++  for f in range(12):
++    e=im(D+f'neon{f:02d}.png')*cut[...,None]*(1-.8*hot[...,None]); mx=e.max(2,keepdims=True); grey=1-np.clip((mx-e.min(2,keepdims=True))/np.maximum(mx,.02)*2.2,0,1); e=e*(1-.68*grey*np.clip(mx*2.5,0,1)); e=np.clip(G(e,1.6)*1.3,0,1)*cut[...,None]; e0=e.max(2); ea=np.clip((e0-.035)/.965,0,1); far=G(e,9)+1e-3; ec=np.where(e0[...,None]>.07,e/np.maximum(e0[...,None],.07),far/far.max(2,keepdims=True)*.9)
++    wc=np.clip(im(D+f'wheels{f:02d}.png')*2.1+e*1.0,0,1); a=np.where(wh>.5,1.,ea); c2=np.where(wh[...,None]>.5,wc,ec)
++    seq.append(rgba(c2[nb],a[nb],nsz))
++    if f==4 and n=='rear': seq[-1].save(f'{O}/{cid}-{n}-lit.webp',quality=60,method=6)
++  kb=anim(seq,f'{O}/{cid}-{n}-neon.webp',nq,int(os.environ.get('AQ',40)))
++  json.dump([round(float(v),4) for v in(x0/W-(.008 if n=='side' else 0),y0/H,w/W,h/H,(ry[-1]+14-y0)/h)],open(f'{O}/{cid}-{n}.json','w'))
++  print(n,'car',os.path.getsize(f'{O}/{cid}-{n}.webp')//1024,'mask',os.path.getsize(f'{O}/{cid}-{n}-paint.webp')//1024,'neon',kb,'KB')
++N=('rear','side','front','crane'); pick=lambda i:sys.argv[i].split(',') if len(sys.argv)>i else N
++def index(W):
++  os.makedirs(W,exist_ok=True); cars=sorted(c for c in {os.path.basename(f).rsplit('-',1)[0] for f in glob.glob(O+'/*.json')} if all(os.path.exists(f'{O}/{c}-{n}.json') for n in N)); v=lambda c:c.replace('-','_')
++  for f in [f'street-{n}' for n in N]+[f'still-{n}' for n in N]+[f'{c}-{n}{x}' for c in cars for n in N for x in ('','-paint','-neon')]+[f'{c}-rear-lit' for c in cars]: shutil.copy(f'{O}/{f}.webp',W)
++  t="// Made by tools/menu-film.py: the main menu's street as a film. Each camera place's street, and each car in it.\n"
++  for n in N: t+=f"import s_{n} from './street-{n}.webp';\nimport t_{n} from './still-{n}.webp';\n"
++  for c in cars:
++    for n in N: t+=f"import {v(c)}_{n} from './{c}-{n}.webp';\nimport {v(c)}_{n}_p from './{c}-{n}-paint.webp';\nimport {v(c)}_{n}_n from './{c}-{n}-neon.webp';\n"
++    t+=f"import {v(c)}_rear_l from './{c}-rear-lit.webp';\n"
++  t+="export type ShotId = 'rear' | 'side' | 'front' | 'crane';\n/** at: where the car's picture stands in the frame (left, top, width, height), and how much of its height the neon covers */\nexport type CarShot = { pic: string; paint?: string; neon: string; lit?: string; at: [number, number, number, number, number] };\nexport const STREETS: Record<ShotId, { loop: string; still: string }> = {\n"
++  for n in N: t+=f"  {n}: {{ loop: s_{n}, still: t_{n} }},\n"
++  t+="};\n/** the cars the film has been made for; every other car keeps its picture from behind (rides.ts) */\nexport const SHOTS: Record<string, Record<ShotId, CarShot>> = {\n"
++  for c in cars:
++    t+=f"  '{c}': {{\n"
++    for n in N: t+=f"    {n}: {{ pic: {v(c)}_{n}, paint: {v(c)}_{n}_p, neon: {v(c)}_{n}_n, "+(f"lit: {v(c)}_rear_l, " if n=='rear' else '')+f"at: {json.load(open(f'{O}/{c}-{n}.json'))} }},\n"
++    t+="  },\n"
++  open(W+'/shots.ts','w').write(t+"};\n"); print('cars:',', '.join(cars))
++if MODE=='street': [bg(n) for n in pick(3)]
++elif MODE=='car': [car(n,sys.argv[3]) for n in pick(4)]
++else: index(sys.argv[3])
