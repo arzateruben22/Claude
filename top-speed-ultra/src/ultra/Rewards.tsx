@@ -44,6 +44,8 @@ const gems=(n:number)=>n.toLocaleString('en-US')+' gems · ≈'+dollars(n);
 const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
 const dm=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
 const goalList=Object.keys(GOALS) as Goal[];
+/** what the Garage shows on a card or a car of its own */
+const inGarage=(id:string)=>id===TEMPESTA.item||id==='aurora_wrap'||id==='oc_vespera';
 // a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
 // stood here as text until 2026-12-21, when the cars got quicker and the line did not
 const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
@@ -193,6 +195,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   const pass=s.seasons[SEASON]||{premium:false,level:0},club=clubActive(s,ctx.now);
   const owned=(id:string)=>s.owned.includes(id), bank=walletStatus();
   const inspect=focus?item(focus):null;
+  const arrived=!!initial?.to&&(!focus||focus===initial.item);   // where another page opened it: Back is that page
   const eligible=(i:Item)=>available(i.id,ctx)&&!s.retired.includes(i.id);
   const canOpen=ctx.garage&&ctx.wardrobe&&!ctx.off?.includes('cases');
   const paid=review?.action.type==='payment'||review?.action.type==='cases'||review?.action.type==='buy'||review?.action.type==='bundle';
@@ -235,12 +238,12 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   function up(){
     if(busy)return;
     if(review)go(tab,focus);
-    else if(focus)go(tab);
+    else if(focus&&!arrived)go(tab);
     else if(revealing)void act({type:'dismiss'});
     else back();
   }
   function preview(i:Item){
-    rememberReward({tab,item:i.id,from:positions.current[tab]||0,scroll:top.current?.scrollTop||0,root:initial?.root});
+    rememberReward({tab,item:i.id,from:positions.current[tab]||0,scroll:top.current?.scrollTop||0,root:initial?.root,to:initial?.to});
     back();previewUltra(i.id);
   }
   function go(t:Tab,detail=''){
@@ -345,6 +348,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <div className="ur-kicker"><Rarity tier={i.tier}/><small>car</small></div><h2>{i.name}</h2>
       <div className="ur-show"><ItemArt i={i}/></div>
       <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic: earned free, or opened with gems. No number of '+(quote(s).old?'new ':'')+'cases is sure to bring it.'}</p>
+      <button onClick={()=>preview(i)}>See it in the Garage</button>
       <TempestaOdds s={s} buy={buyCases} review/>
       <button onClick={()=>go('Cases')}>Cases</button>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
@@ -453,7 +457,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
           <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===ROOFTOP_KEY.item?'The roof deck at The Schefller is open to you. Take the lift to R.':r.item===LUNA.item?'Luna is yours for good. Choose her in the Character menu.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>
-          {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(!wallet().reveal)go('Projects',r.item);}}>View reward</button>}
+          {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(wallet().reveal)return;if(inGarage(r.item))preview(item(r.item));else go('Projects',r.item);}}>{inGarage(r.item)?'See it in the Garage':'View reward'}</button>}
         </section>;
       }
       return <>
@@ -512,7 +516,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   return <div className="overlay center ur-layer">
     <div className="ur" role="dialog" aria-label="Rewards" aria-modal="true" style={rideMasks(game.bodyOn(game.carId)||game.carId)}>
       <RewardDefs/>
-      <header>{(!initial?.root||review||focus||revealing)&&<button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':focus||revealing?tab:'Store'}</button>}<strong>Rewards</strong>
+      <header>{(!initial?.root||review||focus||revealing)&&<button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':revealing||(focus&&!arrived)?tab:initial?.to??'Store'}</button>}<strong>Rewards</strong>
         {(!inWallet||!comingSoon)&&<small className="ur-mode">OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>}
         {inWallet?<button className="ur-receipt" onClick={showHistory} aria-label="Transaction history">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

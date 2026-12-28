@@ -28,6 +28,7 @@ import { EYE, WHEEL_AT, WHEEL_TILT, RIM_R, THIN_RIM } from './spec';
 import { dashReadout, type DashReadout } from './car-dash';
 import { windscreenDust, once } from './car-tex';
 import { CarMirror } from './car-mirror';
+import { wiped } from '../game/render/own-pixels';
 import { cabinFill, CABIN_FILL_NIGHT, CABIN_DAY_LEVEL } from './cabin-light';
 import { loftX, loftZ, range, splitGrid, reflectMatrix, clean, type Cockpit, type CockpitOptions } from './cockpit';
 import { cockpitMats, dialAngle, tone, DASH, DIALS, RADIO_FM, REDLINE, SHEET, WINDOW, type Cell, type DialFace } from '../ultra/vespera-mats';
@@ -396,7 +397,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   // ---------------------------------------------------------------- what it reads, and how each part follows it
   const dash = dashReadout(), pose = { speed: 0, revs: 0, fuel: 0, oil: 0, heat: 0, hour: 0, minute: 0, tuner: 0, wipe: 0, gx: 0, gz: 0 } as Record<string, number>, shownPose: Record<string, number> = {};
   const sw = {} as Record<Switch, number>, lit = {} as Record<Jewel, boolean>, day = { k: 1 };
-  let sweep = 99, wipeT = -1, still = false, t = 0, winT = 1, flick = 0;
+  let sweep = 99, wipeT = -1, still = false, t = 0, winT = 1, flick = 0, was = wiped.n;
   const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
   const spin = (k: string, i: number, base: THREE.Matrix4, a: number, z = 0.0065) => { if (Math.abs((shownPose[k] ?? 99) - a) < 4e-4) return; shownPose[k] = a; movers.set(i, M1.copy(base).multiply(M2.makeRotationZ(-a)).multiply(M2.makeTranslation(0, 0, z))); };
   const place = () => {
@@ -458,7 +459,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
     if (held && !first) { pose.tuner = tunerFor(); sw.RADIO = dash.station ? 1 : -1; words(); light(); place(); return; }   // paused: everything stands where it was, but the radio, which can be tuned from the pause screen
     t += dt; if (sweep < SWEEP) sweep += dt;
     follow(dt, first); first = false; if (group.visible) { place(); light(); } flick += dt;   // (not seen from outside: nothing is placed)
-    if ((winT += dt) >= (high ? 1 / 15 : 1 / 8)) { winT = 0; words(); }
+    if ((winT += dt) >= (high ? 1 / 15 : 1 / 8) || was !== wiped.n) { winT = 0; was = wiped.n; words(); }   // (at once after a lost graphics context)
   };
   const wake = (reduced = false) => { still = reduced; sweep = reduced ? 99 : 0; if (reduced) { wipeT = -1; pose.wipe = 0; } };
   setHour(1); follow(0, true); place(); light(true);

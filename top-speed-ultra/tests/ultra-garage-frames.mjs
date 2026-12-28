@@ -35,9 +35,9 @@ try{
     const checkStyles=await pg.evaluate(()=>[window.__game.settings.quality,window.__game.settings.style]);
     assert.deepEqual(checkStyles,[quality,style]);console.log(quality,'garage');
     if(!before){
-      await pg.locator('.oc-studio-go').evaluate(b=>b.click());
-      assert.equal(await pg.locator('[data-design]').count(),2);
-      assert.equal(await pg.locator('.oc-studio-apply').count(),0);
+      // (2026-12-27: no page of their own any more: Aurora is a colour under Paint & Wheels, the OC Vespera a card)
+      assert.equal(await pg.locator('.gx-tray [data-colour=aurora_wrap]').count(),1);
+      assert.equal(await pg.locator('.oc-studio-go, .oc-studio').count(),0);
     }
     for(const width of [375,1440]){
       await pg.setViewportSize({width,height:width===375?812:810});
@@ -47,15 +47,20 @@ try{
         // making software WebGL render the motorway for each UI animation.
         window.__game.setCovered(true);
       });
-      if(!before)await pg.locator('[data-design='+(width===375?'aurora_wrap':'oc_vespera')+']').evaluate(b=>b.click());
+      if(!before&&width===375)await pg.locator('.gx-tray [data-colour=aurora_wrap]').evaluate(b=>b.click());
+      if(!before&&width===1440){
+        await pg.locator('.seg[aria-label=Garage]').getByRole('button',{name:'Cars',exact:true}).evaluate(b=>b.click());
+        await pg.locator('[data-tab-car=oc_vespera]').evaluate(b=>b.click());
+        await pg.waitForFunction(()=>document.querySelector('.car-track > .centred')?.dataset.car==='oc_vespera');
+      }
       console.log(quality,width,'waiting for stage');
       await pg.waitForFunction(before=>{
         const g=window.__game;
         return before?g.revealShow?.shown>0:g.revealState.compiled&&!g.revealState.playing&&g.revealState.frames>0;
       },before);
       if(!before){
-        const shape=await pg.locator('.oc-studio').evaluate(n=>[n.scrollWidth<=n.clientWidth+1,
-          [...n.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44),n.querySelector('canvas').clientWidth]);
+        const shape=await pg.locator('#gx').evaluate(n=>[n.scrollWidth<=n.clientWidth+1,
+          [...n.querySelectorAll('.centred button, .style-view button')].every(b=>b.getBoundingClientRect().height>=44),n.querySelector('.car-live').clientWidth]);
         assert.deepEqual(shape.slice(0,2),[true,true],shape.join(' / '));assert.ok(shape[2]>240);
       }
       await pg.screenshot({path:out+'/'+(before?'before':'after')+'-'+quality+'-'+width+'.jpg',quality:80});

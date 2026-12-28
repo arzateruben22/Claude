@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { BEAM_POOL } from '../textures';
 import { STEP_LIFT_GLSL } from '../CabinStep';
+import { drawnFrom, isDrawn, isWaiting } from './own-pixels';
 
 export interface RetroOptions {
   // surface textures: 'auto' turns near-uniform ones (asphalt, concrete, leather) into their average colour, on the
@@ -332,11 +333,12 @@ const statsCache = new WeakMap<THREE.Texture, TexStats | null>();
 let probe: CanvasRenderingContext2D | null = null;
 function texStats(t: THREE.Texture): TexStats | null {
   if (statsCache.has(t)) return statsCache.get(t)!;
+  if (isWaiting(t)) return null;   // (not painted yet: asked again when it is)
   let out: TexStats | null = null;
   try {
     const img = t.image as { data?: ArrayLike<number>; width?: number; height?: number } | CanvasImageSource | undefined;
     const N = 16, px: number[] = [];
-    if (img && (img as { data?: ArrayLike<number> }).data && (img as { width?: number }).width) {
+    if (img && !isDrawn(t) && (img as { data?: ArrayLike<number> }).data && (img as { width?: number }).width) {
       const d = (img as { data: ArrayLike<number> }).data, w = (img as { width: number }).width, h = (img as { height: number }).height;
       const scale = d instanceof Uint8Array || d instanceof Uint8ClampedArray ? 1 : 255;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -345,10 +347,20 @@ function texStats(t: THREE.Texture): TexStats | null {
       }
     } else if (img && typeof document !== 'undefined') {
       if (!probe) { const c = document.createElement('canvas'); c.width = c.height = N; probe = c.getContext('2d', { willReadFrequently: true }); }
-      if (probe) {
-        probe.clearRect(0, 0, N, N); probe.imageSmoothingEnabled = true; probe.imageSmoothingQuality = 'high';
-        probe.drawImage(img as CanvasImageSource, 0, 0, N, N);
-        px.push(...probe.getImageData(0, 0, N, N).data);
+      const p = probe; if (p) drawnFrom(t, (im) => {
+        p.clearRect(0, 0, N, N); p.imageSmoothingEnabled = true; p.imageSmoothingQuality = 'high';
+        p.drawImage(im, 0, 0, N, N);
+        px.push(...p.getImageData(0, 0, N, N).data);
+      });
+      // (canvases refused or empty just now: the same grid averaged from the texture's own pixels, so the answer kept is the right one)
+      const own = (img as ImageData).data;
+      if (own && !px.some((v) => v)) {
+        const { width: w, height: h } = img as ImageData; px.length = 0;
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          const sum = [0, 0, 0, 0], x0 = Math.floor(i * w / N), x1 = Math.max(x0 + 1, Math.floor((i + 1) * w / N)), y0 = Math.floor(j * h / N), y1 = Math.max(y0 + 1, Math.floor((j + 1) * h / N));
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const o = (y * w + x) * 4, a = own[o + 3]; sum[0] += own[o] * a; sum[1] += own[o + 1] * a; sum[2] += own[o + 2] * a; sum[3] += a; }
+          px.push(...sum.slice(0, 3).map((v) => sum[3] && v / sum[3]), sum[3] / (x1 - x0) / (y1 - y0));
+        }
       }
     }
     if (px.length) {
@@ -371,12 +383,14 @@ function texStats(t: THREE.Texture): TexStats | null {
 
 // ------------------------------------------------------------------------------------------------ the stylizer
 type Lit = THREE.MeshStandardMaterial & Partial<THREE.MeshPhysicalMaterial>;
-interface Entry { orig: Lit; toon: THREE.MeshToonMaterial; tint: THREE.Color | null; drop: () => void }
+interface Entry { orig: Lit; toon: THREE.MeshToonMaterial; tint: THREE.Color | null; drop: () => void; look: () => void }
 const DEFAULT_HOOK = THREE.Material.prototype.onBeforeCompile;
 
 export class Stylizer {
   private cache = new Map<THREE.Material, Entry>();
   private mine = new WeakSet<THREE.Material>();
+  /** the ones whose map isn't painted yet (own-pixels.ts): their look is chosen again when it is */
+  private late = new Set<Entry>();
   private gradient: THREE.DataTexture;
   private disposing = false;
   readonly counts = { meshes: 0, materials: 0, flat: 0, poster: 0, kept: 0 };
@@ -455,6 +469,7 @@ export class Stylizer {
 
   // the game changes some materials as it runs (wet asphalt, lamps at night, brake lights): follow them
   sync() {
+    for (const e of this.late) if (!isWaiting(e.orig.map)) { this.late.delete(e); e.look(); }
     for (const e of this.cache.values()) {
       const o = e.orig, t = e.toon;
       if (e.tint) t.color.copy(o.color).multiply(e.tint); else t.color.copy(o.color);
@@ -491,7 +506,8 @@ export class Stylizer {
     // the map: flat average colour (with its lines kept, on 'auto'), or kept and posterized
     let tint: THREE.Color | null = null;
     const defines: Record<string, string> = {}, mine: Record<string, THREE.IUniform> = {};
-    if (s.map) {
+    const mapLook = () => {
+      if (!s.map) { this.counts.kept++; return; }
       const st = texStats(s.map);
       const cut = m.alphaTest > 0 || (m.transparent && !!st?.alphaVaries);
       // (futuristic Anaheim: the neon sign atlas is mostly dark panel round thin letters, which reads as quiet at this
@@ -503,7 +519,8 @@ export class Stylizer {
       else if (this.o.textures === 'auto' && quiet) {
         t.map = s.map; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st!.mean.clone() }; this.counts.flat++;
       } else { t.map = s.map; defines.RETRO_POSTER = ''; this.counts.poster++; }
-    } else this.counts.kept++;
+    };
+    mapLook();
     // glossy and metal parts and glass: a hard specular spot; glass (see-through, keeping its blend and tint) a rim of
     // sky as strong as its own reflection was (a cabin's windscreen, seen through, barely shows one); polished metal
     // (chrome, mirrors, dark tinted glass) banded sky and ground; other metal a shade darker, having no reflection to
@@ -518,7 +535,10 @@ export class Stylizer {
     }
     if (glass) { defines.RETRO_RIM = '0.6'; defines.RETRO_RIM_K = (0.3 * env).toFixed(3); }
     if (chrome) defines.RETRO_CHROME = '';
-    else if (metal > 0.5 && !glass) { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(0.82); t.color.copy(s.color).multiply(tint); }
+    const toned = () => {
+      if (!chrome && metal > 0.5 && !glass) { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(0.82); t.color.copy(s.color).multiply(tint); }
+      if (typeof m.userData.retroAlbedo === 'number') { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(m.userData.retroAlbedo); t.color.copy(s.color).multiply(tint); }
+    };
     // lane markings: the road's paint (vertex coloured, pulled toward the camera over the road, no map)
     const mark = m.userData.retroMark === true || (!!s.isMeshStandardMaterial && m.vertexColors && m.polygonOffset && !s.map);
     if (mark) defines.RETRO_MARK = '';
@@ -527,7 +547,7 @@ export class Stylizer {
     if (typeof m.userData.retroFloor === 'number') defines.RETRO_FLOOR_K = m.userData.retroFloor.toFixed(3);   // (the cars garage pass: LIGHTS_PARS)
     // (freeway pass 4: a material's own albedo here, userData.retroAlbedo times its colour: the oleander, props' shrub)
     // (as a tint, so sync() keeps it)
-    if (typeof m.userData.retroAlbedo === 'number') { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(m.userData.retroAlbedo); t.color.copy(s.color).multiply(tint); }
+    toned();
     // (freeway pass 3: the share of the night's near light the road and its paint keep far off, Roads' userData.retroNight)
     if (typeof m.userData.retroNight === 'number') defines.RETRO_NIGHT = m.userData.retroNight.toFixed(3);
     // (and the road surface's own slope-scaled offset on them here, not more: the paint's -3 x the depth slope against
@@ -561,12 +581,16 @@ export class Stylizer {
     // leaves the cache, so no twin outlives what it stood for. (Guarded: each disposes the other, once.)
     const drop = () => {
       if (this.disposing || !this.cache.has(m)) return;
-      this.cache.delete(m);
+      this.cache.delete(m); this.late.delete(entry);
       t.removeEventListener('dispose', drop); m.removeEventListener('dispose', drop);
       t.dispose(); m.dispose();
     };
     t.addEventListener('dispose', drop); m.addEventListener('dispose', drop);
-    const entry: Entry = { orig: s, toon: t, tint, drop };
+    const entry: Entry = { orig: s, toon: t, tint, drop, look: () => {
+      for (const k of ['RETRO_ROAD', 'RETRO_LINES', 'RETRO_POSTER']) delete defines[k];
+      tint = null; t.map = null; t.color.copy(s.color); mapLook(); toned(); entry.tint = tint; t.needsUpdate = true;
+    } };
+    if (isWaiting(s.map)) this.late.add(entry);
     this.cache.set(m, entry); this.mine.add(t); this.counts.materials++;
     return t;
   }
@@ -635,7 +659,7 @@ export class Stylizer {
     this.marked.clear();
     this.disposing = true;
     for (const [m, e] of this.cache) { m.removeEventListener('dispose', e.drop); e.toon.removeEventListener('dispose', e.drop); e.toon.dispose(); }
-    this.cache.clear();
+    this.cache.clear(); this.late.clear();
     this.gradient.dispose();
     this.disposing = false;
   }

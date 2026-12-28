@@ -257,7 +257,7 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
       const {define}=await resolveConfig({mode:'production'},'build');
       assert.equal(define.__PRIVATE_GARAGE__,String(owner));
       const output=await build({stdin:{resolveDir:process.cwd(),contents:`
-        export {Atelier} from './src/ultra/CollectionStage';
+        export {CarCards} from './src/ui/garage/CarCards';
         export {study} from './src/ultra/atelier';`},
         bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,jsx:'automatic',
         define:{...define,'import.meta.env':'{}'},loader:{'.webp':'empty','.css':'empty','.glb':'empty'}});

@@ -50,6 +50,7 @@ export class Broadcast {
   /** redraw every channel if its interval (1 / hz of real time) has passed; a = the sim minute, now = real seconds */
   update(a: number, now: number, force = false) {
     if (!force && now - this.lastDraw < 1 / this.hz) return false;
+    if (!(this.g ??= this.canvas.getContext('2d')!)) return false;   // (a phone short of canvas memory: the screens stay dark until it has one)
     this.lastDraw = now;
     for (const e of this.tv.eventsBetween(a - BANNER_MIN, a, this.evs)) if (e.channel === 1 || e.channel === 2) if (e.kind === 'goal' || e.kind === 'td' || e.kind === 'fg') this.last[e.channel] = e;
     this.cell(1, () => this.sport(1, a, now));

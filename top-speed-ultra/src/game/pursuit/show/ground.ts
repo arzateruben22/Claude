@@ -4,7 +4,7 @@
 // rules (Chase, Traffic) and never changes them.
 //
 // Draw calls: the light bars, black-and-white marks and the units that are only seen (convoy.ts) 1, the SUVs' gear 1, the armoured truck's 1, the strips 1,
-// the canisters 1, all fire, light and smoke 1; each only while there is something of it on the road. Everything is made
+// the canisters 1, the SWAT wall 1 (swat.ts), all fire, light and smoke 1; each only while there is something of it on the road. Everything is made
 // once with the game and drawn once, folded to nothing, in a run's first frames, so no shader is built in the middle of
 // a run. Red and blue change three times a second at most, softly; with reduced motion they are steady, nothing stretches
 // and nothing rushes by. The numbers of the look are here; the rules' numbers are in ../table.ts.
@@ -20,6 +20,7 @@ import { CHASE } from '../table';
 import type { Chase } from '../Chase';
 import { canGeometry, stripGeometry, suvGeometry, triangles, truckGeometry } from './groundModels';
 import { FADE_M, FIRE, GLOW, GroundFx, JET, LINE, NOZZLE_M, PLUME, POOL, SMOKE, SPARK } from './groundFx';
+import { SwatShow } from './swat';
 import { BIG, Convoy, ROOF, unitGeometry, unitMaterial, type SceneCtx } from './convoy';
 import type { Network } from '../../world/Network';
 import type { StreetGraph } from '../../anaheim/StreetGraph';
@@ -47,11 +48,12 @@ const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion
 const AT = { x: 0, y: 0, z: 0, h: 0 };
 const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-const LOW_BODIES = 22, BLACK = new THREE.Color(0x101318), UNIT = { brake: 0, left: 0, right: 0, cop: true, red: 0, blue: 0, seed: 0, blur: 0 };
+const LOW_BODIES = 22, LOW_SOLID = 2870, BLACK = new THREE.Color(0x101318), UNIT = { brake: 0, left: 0, right: 0, cop: true, red: 0, blue: 0, seed: 0, blur: 0 };
 export class GroundShow {
   readonly group = new THREE.Group();
   readonly fx: GroundFx;
   readonly convoy = new Convoy();          // the police that are only seen
+  readonly swat: SwatShow;                 // the SWAT wall
   private readonly bar: THREE.InstancedMesh; private readonly suv: THREE.InstancedMesh; private readonly truck: THREE.InstancedMesh;
   private readonly strip: THREE.InstancedMesh; private readonly can: THREE.InstancedMesh; private readonly all: THREE.InstancedMesh[];
   private readonly flash: THREE.InstancedBufferAttribute; private readonly what: THREE.InstancedBufferAttribute;
@@ -78,7 +80,8 @@ export class GroundShow {
     this.bar = inst(ug, unitMaterial(), UNITS + SEEN, 'ground-units');
     this.suv = inst(suvGeometry(), gear, UNITS, 'ground-suv'); this.truck = inst(truckGeometry(), gear, 4, 'ground-truck');
     this.strip = inst(stripGeometry(CHASE.spikes.deep), steel, STRIPS, 'ground-strip'); this.can = inst(canGeometry(), blue, CANS, 'ground-nitro');
-    this.all = [this.bar, this.suv, this.truck, this.strip, this.can];
+    this.swat = new SwatShow(inst);
+    this.all = [this.bar, this.suv, this.truck, this.strip, this.can, this.swat.mesh];
     this.tris = this.all.map((m) => triangles(m.geometry));
     this.fx = new GroundFx(520, 120); this.group.add(this.fx.mesh);
     this.group.name = 'ground-show';
@@ -86,7 +89,7 @@ export class GroundShow {
 
   /** a run begins: nothing left over, every program drawn once in its first frames */
   reset() {
-    this.fx.clear(); this.convoy.clear(); this.prime = 4; this.smokeT = this.sparkT = this.rushT = this.streakT = this.brakeT = 0; this.wasFlat = this.wasTaken = 0; this.open = this.lean = this.leanT = this.crowd = 0;
+    this.fx.clear(); this.convoy.clear(); this.swat.reset(); this.prime = 4; this.smokeT = this.sparkT = this.rushT = this.streakT = this.brakeT = 0; this.wasFlat = this.wasTaken = 0; this.open = this.lean = this.leanT = this.crowd = 0;
   }
 
   // -------------------------------------------------------------------------------- the units (Traffic.render calls these)
@@ -108,7 +111,7 @@ export class GroundShow {
   /** what a unit's bar shines now, red and blue (hero.ts's bodies) */
   beats(id: number, steady: boolean, out: { red: number; blue: number }) { const s = steady || this.still; out.red = s ? 0.75 : this.beat(id); out.blue = s ? 0.75 : 1 - out.red; }
   // red's share now, 0..1, eased over a tenth of a second: half the units are on the other beat, so the whole is steadier
-  private beat(id: number) { const s = clamp(Math.sin(2 * Math.PI * SIREN_HZ * this.time) * 2.2, -1, 1); return 0.5 + (id % 2 ? 0.5 : -0.5) * s; }
+  beat(id: number) { const s = clamp(Math.sin(2 * Math.PI * SIREN_HZ * this.time) * 2.2, -1, 1); return 0.5 + (id % 2 ? 0.5 : -0.5) * s; }
 
   // -------------------------------------------------------------------------------- what the view does (Game.updateCamera)
   /** degrees the field of view opens */
@@ -124,7 +127,7 @@ export class GroundShow {
   }
 
   // one burning flare: its foot on the road at (x, y, z), `near` m ahead of you
-  private flare(x: number, y: number, z: number, near: number, day: number, sd: number, smoke: boolean) {
+  flare(x: number, y: number, z: number, near: number, day: number, sd: number, smoke: boolean) {
     const F = this.fx;
     if (near < 170) F.add(POOL, x, y, z, 0, 0, 5.2, 5.2, 0, 1.15 - 0.5 * day, 0.16, 0.05, 0.22 * day);
     F.add(FIRE, x, y, z, 0.1 * (sd - 0.5), 0.95, 0.06, 0.6, 4.4, 2.8, 0.5, 0.12, 0.55 + 0.4 * day, 0, sd);
@@ -187,13 +190,14 @@ export class GroundShow {
         F.add(LINE, x, y + 0.2, z, 0, 7.5 * up, 0, 0.62, 2.2, 0.06, 0.55, 1.5, 0.25 * day);
         F.add(GLOW, x, y + 1.12 + bob, z, 0, 0, 0, 3.1 * up, 11, 0.03, 0.4, 1.4, 0.45 * day);
       }
+      this.swat.frame(X.wall, v, c, this, this.lift, X.t);
       this.lights(c, night, v);
-    } else { this.open = this.lean = this.crowd = 0; }
+    } else { this.open = this.lean = this.crowd = this.swat.n = 0; }
     F.end();
     // what is on the road is drawn; in a run's first frames everything is, folded to nothing, so its program is ready
     const priming = show && this.prime > 0; if (priming) this.prime--;
     if (priming && !F.n) { F.add(GLOW, 0, -900, 0, 0, 0, 0, 0, 0, 0, 0, 0); F.end(); }
-    this.set(this.bar, this.nBar + this.nSeen, priming); this.set(this.suv, this.nSuv, priming); this.set(this.truck, this.nTruck, priming); this.set(this.strip, nStrip, priming); this.set(this.can, nCan, priming);
+    this.set(this.bar, this.nBar + this.nSeen, priming); this.set(this.suv, this.nSuv, priming); this.set(this.truck, this.nTruck, priming); this.set(this.strip, nStrip, priming); this.set(this.can, nCan, priming); this.set(this.swat.mesh, this.swat.n, priming);
     if (this.nBar + this.nSeen) this.flash.needsUpdate = this.what.needsUpdate = true;
   }
   private set(m: THREE.InstancedMesh, n: number, priming: boolean) {
@@ -204,7 +208,7 @@ export class GroundShow {
 
   // a light bar's glow and the colour it throws on the road round the unit: red on its left, blue on its right (`cs, -sn` is
   // across the road, from its right to its left), its lamps `roof` m over the road
-  private beacon(x: number, y: number, z: number, cs: number, sn: number, f: number, g: number, roof: number, far: number, day: number, soft = 1, wide = 1) {
+  beacon(x: number, y: number, z: number, cs: number, sn: number, f: number, g: number, roof: number, far: number, day: number, soft = 1, wide = 1) {
     const F = this.fx, night = 1 - day, s = 1.25 + 0.35 * night, w = (2.7 + 1.1 * night) * wide, o = 0.8 * day;
     F.add(GLOW, x + cs * 0.38, y, z - sn * 0.38, 0, 0, 0, w * (0.55 + 0.45 * f), 15, 2.3 * s * f, 0.1 * f, 0.07 * f, o * f);
     F.add(GLOW, x - cs * 0.38, y, z + sn * 0.38, 0, 0, 0, w * (0.55 + 0.45 * g), 15, 0.08 * g, 0.36 * g, 2.5 * s * g, o * g);
@@ -217,12 +221,12 @@ export class GroundShow {
   // the units that are only seen (convoy.ts): their bodies in the bars' own draw call, their light in the sprites'
   private scenery(c: GroundCtx, v: PlayerView) {
     const F = this.fx, day = c.day, night = 1 - day, lift = c.streets ? this.lift : 0;
-    // (Low: at most LOW_BODIES are drawn, yours and these; over that the farthest show their lights alone)
-    let reach = 1e9;
-    if (c.low) for (let n = LOW_BODIES + 1; n > LOW_BODIES;) {
+    // (Low: at most LOW_BODIES are drawn, yours and these, and with what the SUVs and trucks wear at most LOW_SOLID triangles; over that the farthest show their lights alone, none nearer than 60 m for the second)
+    let reach = 1e9; const T = this.tris, most = Math.min(LOW_BODIES, Math.floor((LOW_SOLID - this.nSuv * T[1] - this.nTruck * T[2]) / T[0]));
+    if (c.low) for (let n = most + 1; n > most;) {
       let far = 0; n = this.nBar;
       for (const o of this.convoy.list) if (o.on && o.body) { const u = Math.abs(o.u); if (u < Math.min(reach, o.u > 0 ? 115 : 85)) { n++; if (u > far) far = u; } }
-      if (n > LOW_BODIES) { if (!far) break; reach = far; }
+      if (n > most) { if (!far || (far < 60 && n <= LOW_BODIES)) break; reach = far; }
     }
     const hero = c.traffic.hero; let hk = 0;
     for (const o of this.convoy.list) {
@@ -387,7 +391,7 @@ export class GroundShow {
   /** (tests) what this frame drew: calls, triangles, sprites, particles, units */
   get stats() {
     let calls = this.fx.mesh.visible ? 1 : 0, t = this.fx.n * 2;
-    this.all.forEach((m, i) => { if (m.visible) { calls++; t += this.tris[i] * m.count; } });
-    return { calls, tris: t, sprites: this.fx.n, dropped: this.fx.dropped, sparks: this.fx.sparks, smokes: this.fx.smokes, bars: this.nBar, seen: this.nSeen, suvs: this.nSuv, trucks: this.nTruck, strips: this.strip.visible ? this.strip.count : 0, cans: this.can.visible ? this.can.count : 0, priming: this.prime };
+    this.all.forEach((m, i) => { if (m.visible) { calls++; t += (m === this.swat.mesh ? this.swat.tris : this.tris[i]) * m.count; } });
+    return { calls, tris: t, sprites: this.fx.n, dropped: this.fx.dropped, sparks: this.fx.sparks, smokes: this.fx.smokes, bars: this.nBar, seen: this.nSeen, suvs: this.nSuv, trucks: this.nTruck, strips: this.strip.visible ? this.strip.count : 0, cans: this.can.visible ? this.can.count : 0, walls: this.swat.mesh.visible ? this.swat.mesh.count : 0, priming: this.prime };
   }
 }

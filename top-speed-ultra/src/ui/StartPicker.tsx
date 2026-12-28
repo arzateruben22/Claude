@@ -170,7 +170,7 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
         </>}
         {part === 'chases' && <>
           <div className="sp-head"><h3>Anaheim</h3><em className="sp-badge">Unranked</em></div>
-          <p className="fine">Stay ahead of one patrol. Your car helps brake at lights and the bust meter clears while you wait. A tap starts the chase.</p>
+          <p className="fine">Stay ahead of the patrols: more join as the heat climbs. Your car helps brake at lights and the bust meter clears while you wait. A tap starts the chase.</p>
           <div className="sp-places">
             {STREET_CHASES.map((r) => <PlaceCard key={r.label} name={r.name} line={`Start chase · ${(r.metres / 1000).toFixed(1)} km`} icon="siren" go data-chase={r.name} onClick={() => onChase(r.label)} />)}
           </div>

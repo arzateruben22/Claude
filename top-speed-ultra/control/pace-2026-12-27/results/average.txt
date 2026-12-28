@@ -1,0 +1,36 @@
+(v116 as measured before walls were counted: its "wall" and "no line" figures here mean "not measured", not zero.
+ "As built" was run before two small later changes: the way back up after a cooling, 12 s for 10, which no run needed; and a new heat's own unit no longer waiting out the breather after a lost tail, 1 run in 100.)
+v116, average, 200 runs
+  Heat 5 reached by 77.5% at 51.2 s (x1.00); each heat 13.2 s (x1.00), 12.8 s (x1.00), 12.5 s (x1.00), 12.8 s (x1.00)
+  Heat 5 held: median 79.5 s, best tenth 308.8 s, mean 116.5 s; 4:00 in one run with Heat 5 reached 15.5%; mean 132.1 mph
+  ends: caught 40.5%, roadblock 29.5%, traffic 23.0%, time up 3.5%, too slow 3.0%, patrol 0.5%; at H2 5.0%, H3 7.5%, H4 10.0%, H5 77.5%
+  by the floor 3.0%, in the first 15 s of a heat 2.0%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.0% / 0.0% / 0.0% / 0.0% of the time
+traffic as before, average, 200 runs
+  Heat 5 reached by 82.5% at 60.3 s (x1.18); each heat 15.5 s (x1.17), 14.6 s (x1.14), 14.9 s (x1.20), 15.4 s (x1.20)
+  Heat 5 held: median 73.6 s, best tenth 267.7 s, mean 101.2 s; 4:00 in one run with Heat 5 reached 16.5%; mean 152.2 mph
+  ends: caught 37.5%, roadblock 29.0%, traffic 27.5%, too slow 5.5%, patrol 0.5%; at H2 7.0%, H3 7.0%, H4 3.5%, H5 82.5%
+  by the floor 5.5%, in the first 15 s of a heat 2.0%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.2% / 0.4% / 0.2% / 0.2% of the time
+traffic 1.5 and 1.8, as built, average, 120 runs
+  Heat 5 reached by 82.5% at 60.3 s (x1.18); each heat 15.4 s (x1.16), 14.6 s (x1.14), 14.9 s (x1.20), 15.5 s (x1.21)
+  Heat 5 held: median 84.3 s, best tenth 265.8 s, mean 103.5 s; 4:00 in one run with Heat 5 reached 16.7%; mean 153.4 mph
+  ends: caught 39.2%, roadblock 32.5%, traffic 23.3%, too slow 4.2%, time up 0.8%; at H2 7.5%, H3 6.7%, H4 3.3%, H5 82.5%
+  by the floor 4.2%, in the first 15 s of a heat 1.7%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.3% / 0.4% / 0.1% / 0.1% of the time
+
+Other tries (average driver): the floors and the bar alone, the pace with a unit on you left at 60 to 100 mph:
+pace as before, average, 120 runs
+  Heat 5 reached by 82.5% at 60.1 s (x1.17); each heat 15.4 s (x1.16), 14.6 s (x1.14), 14.9 s (x1.20), 15.4 s (x1.20)
+  Heat 5 held: median 87.8 s, best tenth 300.0 s, mean 124.2 s; 4:00 in one run with Heat 5 reached 28.3%; mean 153.9 mph
+  ends: roadblock 44.2%, traffic 29.2%, caught 15.0%, too slow 10.8%, patrol 0.8%; at H2 6.7%, H3 6.7%, H4 4.2%, H5 82.5%
+  by the floor 10.8%, in the first 15 s of a heat 2.5%; at a wall of traffic with no line past it 0.8%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.4% / 0.5% / 0.3% / 0.2% of the time
+
+Traffic 1.15 / 1.5 / 1.8 from Heat 3, and 1.25 / 1.6 / 1.9:
+1.15 1.5 1.8, average, 200 runs
+  Heat 5 reached by 82.5% at 60.5 s (x1.18); each heat 15.5 s (x1.17), 14.6 s (x1.14), 14.9 s (x1.20), 15.5 s (x1.21)
+  Heat 5 held: median 84.3 s, best tenth 265.8 s, mean 106.0 s; 4:00 in one run with Heat 5 reached 17.0%; mean 153.8 mph
+  ends: caught 38.5%, traffic 30.0%, roadblock 28.0%, too slow 3.0%, time up 0.5%; at H2 7.0%, H3 7.0%, H4 3.5%, H5 82.5%
+  by the floor 3.0%, in the first 15 s of a heat 1.5%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.2% / 0.4% / 0.0% / 0.1% of the time
+1.25 1.6 1.9, average, 120 runs
+  Heat 5 reached by 74.2% at 60.5 s (x1.18); each heat 15.4 s (x1.16), 14.6 s (x1.14), 15.0 s (x1.20), 15.6 s (x1.22)
+  Heat 5 held: median 89.5 s, best tenth 297.2 s, mean 118.2 s; 4:00 in one run with Heat 5 reached 20.0%; mean 150.6 mph
+  ends: caught 42.5%, roadblock 30.0%, traffic 23.3%, too slow 2.5%, time up 1.7%; at H2 8.3%, H3 12.5%, H4 5.0%, H5 74.2%
+  by the floor 2.5%, in the first 15 s of a heat 0.8%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.2% / 0.3% / 0.1% / 0.1% of the time

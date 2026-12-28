@@ -1,0 +1,93 @@
+{
+ "done": false,
+ "commit": "d709ab932",
+ "summary": "Job `face`: the change is written, type-checked (npx tsc --noEmit -p . clean), committed and pushed to claude/chad-face-2026-12-27 (b10d05358 code, d709ab932 test, pictures, scripts). The proof is only partly made. At 3:16 PM PT this machine's lanes were closed for this job by the main chat, so the checks marked NOT RUN under `checks` are left for the helper machine, each with its command. That is why `done` is false.\n\nCAUSE (reproduced on v116 with the new test): every point of a figure's body samples the white of its face sheet. The sheet was a 512 x 1536 2D canvas, painted a slice at a time while the place loads. When an iPhone empties the page's canvases in the middle of that, or when a lost graphics context sends every texture again, the sheet goes black and takes face, suit and shirt with it. Walls, asphalt and signs went black the same way.\n\nWHAT CHANGED\n- New small module src/game/render/own-pixels.ts. A canvas now lives for one call: painted, read into an ImageData (ordinary page memory), handed back (width = height = 0). The texture's image is those pixels, so nothing outside the page can empty them, and a restored context gets them whole. If the browser refuses the canvas, the texture is one clear white texel and is tried again (0.25 s, 0.5 s ... 8 s at most between tries).\n- blocky/faces.ts: the face sheet is a DataTexture over our own bytes, white and skin from the first moment. Chad's sculpted paint is written straight into the bytes. Only the printed decals pass through a canvas, one 256 x 256 cell at a time with a breath between cells. A cell that can't be read, or a decal that won't decode, stays bare skin and is tried again.\n- Same treatment, mostly one-line changes: the guests' sheet; nearly all painted textures of Diamond Boulevard and Vega & Vinnie's; the held items' and The Schefller's sheets (they had the same shared white point); the Retro pages; the contact shadows; the house's plaques and prints; and the drive's painted textures (roads, guide signs, street-sign atlas, pickups, chevrons, tachometer, the car's static textures and lamps). Live canvases (televisions, dials, HUD) stay canvases.\n- Retro's choice of \"flat colour or picture\" still averages a drawn texture through the same 16 x 16 canvas, so it should decide as before.\n\nCANVAS MEMORY (whole game, Chad, Low, Retro, 393 x 739 at 3x, live 2D canvases after a full collection; WebGL canvas 4.4 MB in both). MB and number of live canvases, v116 -> now:\n- menu 30.7 (57) -> 7.1 (12)\n- drive 34.9 (59) -> 7.3 (13)\n- Diamond Boulevard 75.3 (99) -> 7.2 (13)\n- drive after it 70.1 (90) -> 7.3 (13)\n- Vega & Vinnie's 102.3 (112) -> 9.4 (13)\n- drive after it 102.5 (113) -> 9.6 (14)\nCanvases plus the page's byte buffers, same order: 115.9 -> 124.0, 124.6 -> 124.5, 213.3 -> 212.8, 159.9 -> 159.9, 220.3 -> 220.5, 219.8 -> 219.9. So the total is the same everywhere except the menu, which read 8 MB more in one run; I did not find out why. JS heap within 0.4 MB. The pixels are kept, not freed, because a restored context needs them.\n\nLOADING STALLS (software browser, busy machine, six runs each, average, v116 -> now): first coat 32.8 -> 36.9 ms; next longest hold 13.7 -> 15.3 ms; making the guests' sheet 6.7 -> 21.3 ms in the call itself (v116 did part of that work later, at upload; the total was not measured). The brief's 8 ms a slice is NOT met by these numbers; v116 did not meet it either. Afterwards I made the first coat's copying quicker (same bytes in 300 of 300 random patches, 81 -> 25 ms for the lot in a small Node comparison), but it has not been timed in a browser.\n\nWRITTEN AFTER THE LAST BUILD, type-checked only, never run in a browser: that quicker copy, the house's plaques and prints, the televisions' guard against a missing context, the 8 s retry limit (was 16), and the final form of the test. dist/ in my folder (game and both walking pages) is from just before these: rebuild first.",
+ "owner": "Chad's face, suit and shirt should no longer turn black when your iPhone runs short of picture memory. I recreated your black-face bug on the current version, and with the fix his face, the white shirt and the walls and signs around him stay as they should at Diamond Boulevard in daylight on the free Low graphics. The game also holds about a tenth of the picture memory that caused it, and both places look the same as before; night, Ultra graphics and Vega & Vinnie's with the fault switched on are still to be checked, and I can't test on a real iPhone here.",
+ "checks": [
+  {
+   "name": "Type check: npx tsc --noEmit -p .",
+   "result": "passed, clean, on the committed source"
+  },
+  {
+   "name": "tests/face-sheet.mjs --only=chad.lot57.low, on v116 (release dist)",
+   "result": "FAILS as wanted: 3 of 4 lines. Emptied while it loads: face 0 skin 0.99 black, shirt 0 white 1 black. All lost and restored: face 0 skin 1 black, shirt 1 black. Blank pictures sent to the graphics card: 26 kinds and copies while loading, plus the 2048 x 867 guests' sheet after the restore. Only 'no page errors' passed."
+  },
+  {
+   "name": "tests/face-sheet.mjs --only=chad.lot57.low,luna.lot57.low, on my build (before the last small edits)",
+   "result": "passed 8/8. Both runs used the 'emptied' fault, then all lost with the context restored. Chad: face 0.57 then 0.58 skin, shirt 0.37 then 0.49 white, 0 black. Luna: face 0.85 then 0.74 skin, dress 0.65 then 0.33 white. No blank pictures, no page errors. Luna at Diamond Boulevard was not run on v116."
+  },
+  {
+   "name": "Canvas memory, whole game with a drive and both venues (census.mjs), v116 and mine",
+   "result": "done once each: 102.5 -> 9.6 MB of 2D canvases after both visits; full table in control/face-2026-12-27/canvas-memory.txt"
+  },
+  {
+   "name": "Same picture as v116, whole game, Low Retro by day, from behind Chad, both venues",
+   "result": "looked at side by side with the difference four times over: only drifting clouds, his idle pose and one moving light band differ. Not compared from the front, at night, on Ultra, or in the drive."
+  },
+  {
+   "name": "luna-figure, hands-figure, crowd-variety, pursuit-ultra, schefller-roof, vespera, anaheim-grid-signs (Node)",
+   "result": "all exited 0 on my source shortly before the last edits: 30/30, 24/24, 36/36, 6/6, exit 0, exit 0, 2/2"
+  },
+  {
+   "name": "vespera-cockpit (Node)",
+   "result": "FAILS 'the other cars' cockpits and arms are untouched': only the two oc-hyper hashes differ. The hash is of geometry, which I did not touch, but it was not re-run on v116."
+  },
+  {
+   "name": "drive-pacing (Node)",
+   "result": "FAILS its traffic hash (72cecd75... instead of 5a55b79c...). I did not touch traffic. Not compared with v116: my runs there were still waiting for a lane when they timed out."
+  },
+  {
+   "name": "pavement-detail, guest-sight, cockpit-visibility, venue-warmup (Node)",
+   "result": "FAIL before reaching their checks: pavement-detail's stand-in canvas has no getImageData (the line that calls it is unchanged from v116), guest-sight has no loader for .glb, cockpit-visibility lacks control/gfx/followup-2026-12-13/cabin/lens.json, venue-warmup is on the brief's known-miss list. None re-run on v116."
+  },
+  {
+   "name": "NOT RUN: rebuild with the last edits",
+   "result": "npm run build && npx vite build --config src/onfoot/vite.config.ts && npx vite build --config src/onfoot/vite.sportsbar.config.ts (v116 to compare with: the same three at 3b9ff0241)"
+  },
+  {
+   "name": "NOT RUN: the rest of face-sheet (Vega & Vinnie's, Ultra, the 'refused' fault, the whole game with a second visit)",
+   "result": "node tests/face-sheet.mjs, then node tests/face-sheet.mjs <v116 dist>. In pieces: --only=chad.lot57, chad.bar, luna.lot57, luna.bar, game. These parts of the test have never completed a run, so a miss may be the test's own fault. One early try of luna.bar was void: that page walked as the default character; the test now gives Luna to the browser."
+  },
+  {
+   "name": "NOT RUN: before and after from the front, by day and at night, Low and Ultra, both venues",
+   "result": "for v in lot57 bar; do for q in low ultra; do node control/face-2026-12-27/scripts/same.mjs <dist> <folder> $q $v chad; done; done for both builds, then python3 control/face-2026-12-27/scripts/diff.py <v116 folder> <new folder>"
+  },
+  {
+   "name": "NOT RUN: chad-look, kate-look (changed to read the sheet's bytes), cast-lod-cost, venue-guests",
+   "result": "node tests/chad-look.mjs; node tests/kate-look.mjs; node tests/cast-lod-cost.mjs; node tests/venue-guests.mjs dist after"
+  },
+  {
+   "name": "NOT RUN: venue-memory and the memory budgets (Vega & Vinnie's by day 288.7 of 296 MB)",
+   "result": "node tests/venue-memory.mjs dist/top-speed-ultra.html lot57; the same with stoppage; then the phone memory and budget tests. Upload sizes should be unchanged, but that is not measured."
+  },
+  {
+   "name": "NOT RUN: stall times with the quicker first coat, and the guests' sheet with its upload",
+   "result": "node control/face-2026-12-27/scripts/slices.mjs and guest-cost.mjs (steps at the top of slices.mjs)"
+  }
+ ],
+ "pictures": [
+  "/home/user/Claude/.claude/worktrees/chadhair/top-speed-ultra/control/face-2026-12-27/1-chad-day-low-before-after.jpg",
+  "/home/user/Claude/.claude/worktrees/chadhair/top-speed-ultra/control/face-2026-12-27/2-context-lost-low.jpg",
+  "/home/user/Claude/.claude/worktrees/chadhair/top-speed-ultra/control/face-2026-12-27/3-nothing-changed-diamond-boulevard.jpg",
+  "/home/user/Claude/.claude/worktrees/chadhair/top-speed-ultra/control/face-2026-12-27/4-nothing-changed-vega-and-vinnies.jpg"
+ ],
+ "choices": [
+  "I went wider than the face sheet: nearly every painted texture on foot and in the drive is now kept as pixels. That is what frees the canvas memory and keeps walls and signs from going black, but it touches 28 source files.",
+  "The pixels stay in the page's memory so they can be sent again after a lost context. Total memory is therefore the same as v116, not lower; what fell is the canvas memory.",
+  "While a picture can't be read, its place shows the plain material colour or bare skin, and it is tried again at most every 8 seconds.",
+  "The televisions at Vega & Vinnie's, the car's live dials and the HUD stay on canvases, because they are redrawn all the time. The test does not count the televisions.",
+  "The house's level plaque now starts as 'LEVEL 0' instead of blank until the first level is known; it should be replaced at once on arrival.",
+  "The commits use the brief's and the repo's sign-off (Claude Code, no model name)."
+ ],
+ "risks": [
+  "Not proven on an iPhone. The fault is imitated here in a software browser by emptying the canvases and dropping the graphics context.",
+  "The last edits after the build (quicker first coat, house plaques and prints, televisions' guard, 8 s limit) are only type-checked. Rebuild and run face-sheet before merging.",
+  "The 'refused' fault, Vega & Vinnie's, Ultra, night and the second visit have no finished run yet.",
+  "Some painters still expect a canvas context and would stop with an error if it were refused outright: the neon field, the planting, the car's cockpit textures and lamps, and most of the drive's road textures. v116 does the same.",
+  "In Retro, a wall first met while canvases are refused may stay a plain colour for the rest of the session, because its flat-or-picture choice is remembered. It is not black.",
+  "Loading holds are slightly longer than v116 in the numbers I have (first coat +4 ms, guests' sheet +15 ms in the call), and the 8 ms a slice in the brief is not met.",
+  "The menu read 8 MB more total memory than v116 in a single run; worth repeating.",
+  "Painting now happens in ordinary memory instead of on the graphics card. Its speed on a real phone is not known.",
+  "Merging: other Sunday jobs may touch the same lines in src/preview/car-tex.ts, car-body.ts, wheel-sport.ts and src/onfoot/lot57/tex.ts."
+ ]
+}

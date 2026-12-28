@@ -36,6 +36,8 @@ The Rovente's new back end is finished (Dec 27). Make it a star: its back, the g
 - Problem now: too many plain daytime freeway shots from the same front angle, and the cops sit in a neat row.
 - Feel: a chase that gets out of control. Each heat level looks clearly worse than the last: more cops, tighter gaps, spike strips, a truck squeeze, the helicopter light, then the jets. At least half at sunset, at night or in neon Anaheim. One near miss in slow motion and one escape that looks impossible. The last frame loops into the first.
 
+- Added Dec 27 for the game's version 117: the minimum speeds are now 75 mph at Heat 1, then 100, 125, 150 and 175 at Heat 5. If a caption or a post names a speed, use only these (the old Heat 5 trailer says 50 and 150). Heat 5 also has a new star: a SWAT wall across the far left lane about every mile; touch it and the run is over. Once it is in claude/pursuit-one, merge it and film it.
+
 ## T3 "FRIDAY NIGHT IN OC" (9:16, 22 to 30 s): the big-budget comedy
 - Problem now: it is too long, the talk with Security sits on one angle, and the bar looks dark and empty.
 - Feel: a Super Bowl commercial. Shoot it as seriously as a movie, because that makes it funnier. Open on "Do you know who I am?" with Security staring back. Cut to faces for the reactions. Pack and light the bar. The crowd's cheer and the goal happen at the same moment, so it is clear they were not cheering for Chad. End with the cops wanting a picture too.

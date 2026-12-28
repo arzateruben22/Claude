@@ -66,6 +66,8 @@ export class LoopTrack {
   get calm() { return this.mode === 'live' || this.hold > 0 || this.due; }
   /** a few seconds at most, no new wave, spikes or jets: the road fits it and only they were in its way (Chase.clear) */
   get seeking() { return this.hold > 0 || this.due; }
+  /** no new SWAT wall now: it would still stand in the ribbon's way when that is due */
+  bare(heat: number, held: number) { return !this.free && this.chosen && this.mode === '' && this.finds.open && heat >= LOOP.heat && held >= A.bare[0] && held < A.bare[1]; }
   private get due() { return this.free && this.chosen && this.mode === ''; }
   /** its light on your car (0 on the road, 1 a little way up) */
   get gleam() { return this.mode === 'ride' ? smoothstep(0.4, 9, this.sp.high) : 0; }
@@ -180,8 +182,8 @@ export class LoopTrack {
         if (Math.abs(p.heading(s1) - p.heading(s0)) > A.turn || this.bendy(p, s1 + d0, s1) || this.bendy(p, s1, s1 + A.straight, A.after)) { W.turn++; continue; }
         if (!w.open(p, s1 + q0, d, q1 - q0)) { W.over++; continue; }
         if (!cleanStretch(w.net, p, s1 + d0, d1 - d0)) { W.clean++; continue; }
-        // (nothing of the chase's own may be in its way: no wave, no spikes near the foot, no jets, no golden run, no lost tyres)
-        const no = w.busy ? 'hands' : X.squad.phase !== 'free' ? 'wave' : X.strips.list.some((k) => k.live && k.path === p && k.s > s0 - A.spikes) ? 'spikes' : X.jets.called || X.jets.open > 0 || X.gold > 0 ? 'jets' : X.tyres.flat > 0 ? 'tyres' : '';
+        // (nothing of the chase's own may be in its way: no wave, no spikes near the foot, no SWAT wall, no jets, no golden run, no lost tyres)
+        const no = w.busy ? 'hands' : X.squad.phase !== 'free' ? 'wave' : X.strips.list.some((k) => k.live && k.path === p && k.s > s0 - A.spikes) ? 'spikes' : X.wall.list.some((k) => k.live && !k.passed && k.path === p && k.s < s1 + d1 + A.spikes) ? 'swat' : X.jets.called || X.jets.open > 0 || X.gold > 0 ? 'jets' : X.tyres.flat > 0 ? 'tyres' : '';
         if (no) {
           this.waits[no] = (this.waits[no] ?? 0) + 1; W.busy++; this.kept = no !== 'hands';
           return false;

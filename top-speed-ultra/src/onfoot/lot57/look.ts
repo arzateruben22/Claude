@@ -16,6 +16,7 @@ import { STEP_LIFT_GLSL, STEP_LIFT, STEP_GLARE } from '../../game/CabinStep';
 import * as THREE from 'three';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
 import { venueBuffers } from '../engine/venue-resolution';
+import { isDrawn } from '../../game/render/own-pixels';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -445,7 +446,7 @@ export class Look {
         const u = (mat as THREE.ShaderMaterial).uniforms; if (u) for (const k of Object.keys(u)) add(u[k]?.value, `${m.name || m.parent?.name || m.type}.${k}`);
       }
     });
-    const list = [...seen].map(([t, where]) => { const im = t.image as { width?: number; height?: number } | undefined; return { where, w: im?.width ?? 0, h: im?.height ?? 0, canvas: typeof HTMLCanvasElement !== 'undefined' && t.image instanceof HTMLCanvasElement }; });
+    const list = [...seen].map(([t, where]) => { const im = t.image as { width?: number; height?: number } | undefined; return { where, w: im?.width ?? 0, h: im?.height ?? 0, canvas: isDrawn(t) }; });
     const canvas = list.filter((t) => t.canvas);
     return { all: list.length, canvas: canvas.length, over512: canvas.filter((t) => Math.max(t.w, t.h) > 512).length, sizes: canvas.map((t) => `${t.where}:${t.w}x${t.h}`) };
   }
