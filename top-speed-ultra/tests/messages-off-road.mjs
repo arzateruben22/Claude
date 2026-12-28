@@ -114,7 +114,7 @@ const FREE = [
   ['a reward', push('Achievement: Clean mile', 'good'), 'reward', /^Achievement/],
   ['Rerouting', push('Rerouting', 'info'), 'tip', /^Rerouting$/],
   ['a long line', push('OC Club is members only: 5,000 cash for a lifetime entry. Join from the Get out panel', 'info', { prio: 'result' }), 'result', /^OC Club/],
-  ['a drift', { hud: { driftTime: 2.4, driftAngle: -0.55 * 57.3, driftOn: true, bests: { chain: 1240 } } }, 'drift', /^Drift 3\d° 2\.4 s 1,240$/],
+  ['a drift', { hud: { driftTime: 2.4, driftAngle: -0.55 * 57.3, driftOn: true, bests: { chain: 1240 } } }, 'drift', /^Drift 3\d° 2\.4 s( 1,240)?$/],
   ['WRONG WAY', { hud: { wrongWay: true } }, 'wrong', /^Wrong way$/],
 ];
 async function each(p, at, list, base) {

@@ -832,6 +832,19 @@ await check('a red light that holds you is no time to be caught: on the rims wit
   expect(held === 0 && hider === 0, `it rose ${f2(held)} / ${f2(hider)} at the red`); expect(free > 0.2, `and not on a green either: ${f2(free)}`);
   return `at the red 0, on the green +${f2(free)} in a second`;
 });
+await check('a called SWAT wall shuts the far left lane in the Heat card until you are past it, alone and with a roadblock\'s lanes at once', () => {
+  const X = quietRun({ heat: 5, v: 60, lane: 2 }), p = g.path, W = X.wall, V = g.view(), was = [W.next, X.squad.shut, Object.getOwnPropertyDescriptor(X.squad, 'next')]; let w = null, row = null;
+  W.next = () => w; Object.defineProperty(X.squad, 'next', { configurable: true, get: () => row, set() {} }); X.squad.shut = () => row.mask;
+  const at = (m) => ({ s: V.s + m, called: true }), block = (m, mask) => ({ kind: 'block', mask, eta: m / V.v, units: [{ path: p, s: V.s + m }] }), all = '1'.repeat(p.lanes), open = (...i) => [...all].map((c, k) => (i.includes(k) ? '0' : c)).join(''), one = '1'.padEnd(p.lanes, '0');
+  const say = () => { const z = X.hazard(V, g.traffic); return z && `${z.kind} ${z.lanes}`; }, got = {};
+  try {
+    w = at(900); got.far = say(); w = at(200); got.near = say(); const m = (1 << p.lanes) - 1;
+    row = block(150, m & ~1 & ~4); w = at(200); got.together = say(); w = at(700); got.later = say(); w = null; got.past = say();
+    row = null; w = { ...at(200), called: false }; got.quiet = say();
+  } finally { W.next = was[0]; X.squad.shut = was[1]; delete X.squad.next; if (was[2]) Object.defineProperty(X.squad, 'next', was[2]); }
+  expect(got.far === `swat ${one}` && got.near === `swat ${one}` && got.together === `block ${open(2)}` && got.later === `block ${open(2)}` && got.past === `block ${open(0, 2)}` && !got.quiet, JSON.stringify(got));
+  return JSON.stringify(got);
+});
 await check('the HUD: the heat label carries the second\'s worth; one set of the chase\'s styles, the siren still under reduced motion, the pips pulse at Heat 5 only', () => {
   const css = src('src/ui/styles.css'), hud = src('src/ui/HUD.tsx'), n = (r) => (css.match(r) ?? []).length;
   expect(/x\$\{pu\.worth\.toFixed\(1\)\}/.test(hud) && !/Speed up:/.test(hud) && /\+ mph!/.test(hud), 'the label');
