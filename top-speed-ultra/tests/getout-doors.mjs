@@ -82,7 +82,7 @@ const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, 
 // besides that floor, against each frame's own neighbours: no frame (nor DARK_RUN in a row) more than DARK_DROP under both the
 // frame before and the frame after, none with a mean under TRUE_BLACK or over BLOWN. --night: the visit after dark. --plant: one
 // black frame and one 20 % darker one put into Get out by hand, to see that both are named
-const DARK_DROP = 0.15, DARK_RUN = 2, TRUE_BLACK = 12, BLOWN = 190;
+const DARK_DROP = 0.15, DARK_RUN = 2, TRUE_BLACK = 12, BLOWN = 190, SLOW_DIP = 0.5;   // (SLOW_DIP: the darkest frame at least this share of the median of all of them)
 // (--third: the camera ends 2.4 m behind you, so at the same 3.5 m/s the step needs longer)
 const DOWN_DEG = 35, STEP_MAX = chase || third ? 2.4 : 1.8, DOOR_TOL = 0.15, PITCH_MIN = 0.008, PITCH_DPS = 0.2, SPAWN_CLEAR = 0.35;
 const DOOR_T = { butterfly: { open: 0.9, close: 0.7 }, swing: { open: 0.5, close: 0.45 } };
@@ -583,6 +583,9 @@ try {
           for (let i = 1; i < m.length - 1; i++) for (let n = 1; n <= DARK_RUN && i + n < m.length; n++) {
             if (Math.max(...m.slice(i, i + n).map((v) => v[2])) < Math.min(m[i - 1][2], m[i + n][2]) * (1 - DARK_DROP)) low.push(`${n} dark: ${m.slice(i - 1, i + n + 1).map((v) => v[2]).join(' ')} (${m[i][0]} p${m[i][1]})`);
           }
+          const all = m.map((v) => v[2]).sort((x, y) => x - y), mid = all[all.length >> 1];
+          expect(all[0] >= mid * SLOW_DIP, `${id} ${k}: a slow dip: the darkest frame ${all[0]}, the median ${mid} (at least ${SLOW_DIP} of it)`);
+          console.log(`  ${id} ${k}: the darkest frame ${(all[0] / mid).toFixed(2)} of the median ${mid}`);
           console.log(`  ${id} ${k}: mean brightness ${Math.min(...m.map((v) => v[2]))} to ${Math.max(...m.map((v) => v[2]))} over ${m.length} frames, the deepest drop under both neighbours ${(100 * Math.max(0, ...m.slice(1, -1).map((v, i) => 1 - v[2] / Math.min(m[i][2], m[i + 2][2])))).toFixed(1)} %`);
           expect(!low.length, `${id} ${k}: ${low.length} frames dark or blown out against their neighbours: ${low.slice(0, 6).join('; ')}`);
         }
