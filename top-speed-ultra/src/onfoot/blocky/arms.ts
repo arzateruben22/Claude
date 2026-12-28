@@ -134,9 +134,12 @@ if ( vLod.y > 0.5 ) {
  *  cuticle 1 to its free edge 2 and 3 past it, mm across): the fine lines over each joint, as they lie on a hand, and the nail's moon,
  *  its bed and its pale edge, drawn where a pixel is, so few triangles carry them. In the Low look the same colours lie under its flat light */
 function handSkin(m: THREE.MeshStandardMaterial) {
+  // (with smoothed edges a pixel is drawn where a face covers a corner of it, and its colour, normal and light were worked out for its middle, outside that face: on a thin one seen from the side far outside, so a pixel here and
+  // there along a thumb or round its nail came out white or coloured, on Tyrone at night most of all. `centroid`: they are taken where the face is. For the hands cut from the finished ones, whose thinnest faces are drawn thinner still)
+  const within = (way: 'in' | 'out') => `#if defined( DOUBLE_SIDED ) && __VERSION__ >= 300\n#undef varying\n#define varying centroid ${way}\n#endif\n`;
   patch(m, 'hand', (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHand;\nvarying vec4 vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHand = aHand;');
-    sh.fragmentShader = sh.fragmentShader
+    sh.vertexShader = within('out') + sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHand;\nvarying vec4 vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHand = aHand;');
+    sh.fragmentShader = within('in') + sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vHand;')
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 {
