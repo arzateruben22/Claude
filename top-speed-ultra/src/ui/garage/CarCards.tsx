@@ -183,7 +183,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     fit();
     const ro = new ResizeObserver(fit); ro.observe(el);
     railTo(at, first.current || reduced() ? 'auto' : 'smooth');
-    if (!first.current) { const page = tr.closest('.sheet-scroll'); if (page && page.scrollTop > 0) page.scrollTo({ top: 0, behavior: 'auto' }); }
+    if (!first.current) { const page = tr.closest('.sheet-scroll') ?? tr.closest('.overlay'); if (page && page.scrollTop > 0) page.scrollTo({ top: 0, behavior: 'auto' }); }
     first.current = false;
     return () => ro.disconnect();
   }, [at]);

@@ -1,0 +1,24 @@
+lot57 oc-hyper 12.5: v116 114.4 mine 120.4 (+6.0 MB; tex 79.4 > 85.7, fb 13.3 > 13.3)
+  gone tex 512x512 8058 mips ×2 = 2.7 MB | tex 128x128 8058 mips ×1 = 0.1 MB
+  new  tex 512x512 8058 mips ×3 = 4 MB | tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×2 = 0.7 MB | tex 256x256 822b mips ×2 = 0.3 MB | tex 128x128 8058 mips ×4 = 0.3 MB | tex 128x128 822b mips ×1 = 0 MB
+lot57 rossini-scarlatta 12.5: v116 111.6 mine 118.3 (+6.7 MB; tex 77 > 83.5, fb 13.3 > 13.3)
+  gone tex 512x512 8058 mips ×2 = 2.7 MB | tex 128x128 8058 mips ×1 = 0.1 MB
+  new  tex 512x512 8058 mips ×3 = 4 MB | tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×2 = 0.7 MB | tex 128x128 8058 mips ×5 = 0.4 MB | tex 256x256 822b mips ×2 = 0.3 MB | tex 128x128 822b mips ×2 = 0.1 MB
+lot57 rossini-gt 12.5: v116 111.6 mine 116.4 (+4.8 MB; tex 77.6 > 82.6, fb 13.3 > 13.3)
+  gone tex 128x128 8058 mips ×1 = 0.1 MB
+  new  tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×2 = 0.7 MB | tex 256x256 822b mips ×2 = 0.3 MB | tex 128x128 8058 mips ×4 = 0.3 MB | tex 128x128 822b mips ×1 = 0 MB
+lot57 vespera 12.5: v116 110.7 mine 115.6 (+4.9 MB; tex 77.2 > 81.6, fb 13.3 > 13.3)
+  gone tex 256x64 8058 mips ×1 = 0.1 MB
+  new  tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×1 = 0.3 MB | tex 256x64 8058 mips ×3 = 0.3 MB | tex 256x256 822b mips ×1 = 0.2 MB | tex 128x128 8058 mips ×1 = 0.1 MB | tex 8x8 8058 mips ×1 = 0 MB
+bar oc-hyper 12.5: v116 118.8 mine 125.2 (+6.4 MB; tex 82.7 > 89, fb 13.3 > 13.3)
+  gone tex 512x512 8058 mips ×2 = 2.7 MB | tex 128x128 8058 mips ×1 = 0.1 MB
+  new  tex 512x512 8058 mips ×3 = 4 MB | tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×2 = 0.7 MB | tex 256x256 822b mips ×2 = 0.3 MB | tex 128x128 8058 mips ×4 = 0.3 MB | tex 128x128 822b mips ×1 = 0 MB
+bar rossini-scarlatta 12.5: v116 116.2 mine 122.5 (+6.3 MB; tex 80.3 > 86.8, fb 13.3 > 13.3)
+  gone tex 512x512 8058 mips ×2 = 2.7 MB | tex 128x128 8058 mips ×1 = 0.1 MB | tex 12x12 8814 mips ×31 = 0.1 MB
+  new  tex 512x512 8058 mips ×3 = 4 MB | tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×2 = 0.7 MB | tex 128x128 8058 mips ×5 = 0.4 MB | tex 256x256 822b mips ×2 = 0.3 MB | tex 128x128 822b mips ×2 = 0.1 MB | tex 12x12 8814 mips ×30 = 0.1 MB
+bar rossini-gt 12.5: v116 115.7 mine 120.7 (+5.0 MB; tex 80.9 > 85.9, fb 13.3 > 13.3)
+  gone tex 128x128 8058 mips ×1 = 0.1 MB
+  new  tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×2 = 0.7 MB | tex 256x256 822b mips ×2 = 0.3 MB | tex 128x128 8058 mips ×4 = 0.3 MB | tex 128x128 822b mips ×1 = 0 MB
+bar vespera 12.5: v116 115.5 mine 120 (+4.5 MB; tex 80.5 > 84.9, fb 13.3 > 13.3)
+  gone 
+  new  tex 786x1017 8058 ×1 = 3 MB | tex 512x128 8058 mips ×2 = 0.7 MB | tex 256x256 8058 mips ×1 = 0.3 MB | tex 256x64 8058 mips ×2 = 0.2 MB | tex 256x256 822b mips ×1 = 0.2 MB | tex 128x128 8058 mips ×1 = 0.1 MB | tex 8x8 8058 mips ×1 = 0 MB

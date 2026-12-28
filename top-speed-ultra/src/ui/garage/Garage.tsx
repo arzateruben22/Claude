@@ -105,7 +105,8 @@ export function GaragePanel({ game, cars, settings, update, testBuild, onClose, 
     io.observe(name);
     return () => io.disconnect();
   }, [at, tab]);
-  useEffect(() => { root.current?.closest('.sheet-scroll')?.scrollTo({ top: 0, behavior: 'auto' }); }, [tab]);
+  // (from Pause the whole panel scrolls; a colour another page asked for has just been brought into view in the tray: Paint.tsx)
+  useEffect(() => { if (!(asked && 'color' in asked)) (root.current?.closest('.sheet-scroll') ?? root.current?.closest('.overlay'))?.scrollTo({ top: 0, behavior: 'auto' }); }, [tab]);
   const flat = useFlat(), seg = <Seg label="Garage" value={tab} options={['cars', 'style']} labels={(t) => ({ cars: 'Cars', style: 'Paint & Wheels' })[t]} onChange={showTab} />;
   const head = <Head mini={tab === 'cars' ? { rank: here.rank, name: here.name, state: here.state } : mini} passed={passed} owner={owner} test={testBuild} back={bar ? undefined : onClose}>{flat && seg}</Head>;
   const ch = playableCharacter(settings);

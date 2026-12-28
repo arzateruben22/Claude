@@ -26,7 +26,7 @@ export async function playRun(M, g, { bot, seed, camp: kind = '', campHeat = 1, 
   startRun(M, g, { seed, start, at });
   const X = g.chase, base = X.on, ev = [], T = g.traffic; for (const k of off) X.rules[k] = false; for (const k of Object.keys(X.rules)) if (!off.includes(k)) X.rules[k] = true;
   X.on = (e, info) => { base(e, info); ev.push([+X.t.toFixed(1), e, info]); };
-  const B = new Bot(M, g, bot, seed, { camp, campHeat, campS }), W = new Ways(g);
+  const B = new Bot(M, g, bot, seed, { camp, campHeat, campS }), W = new Ways(g, M.CHASE.swat.long);
   const R = { bot, seed, camp: kind, t: 0, worthS: 0, worth2: 0, idleS: 0, h: [0, 0, 0, 0, 0, 0], arrive: [], near60: 0, under: 0, gaps: [], tight: 0, rows: 0, noWay: 0, vsum: 0, vmax: 0, nitroCrash: 0, spikeEnd: 0, kinds: {}, fail: '', near: '', at: [0, 0, 0, 0, 0, 0], shut: [0, 0, 0, 0, 0, 0], last: 0 };
   let n = 0, heat = X.heat, came = 0, nitroAt = -1e9, hitAt = -1e9; const N = Math.round(secs / DT), log = [], rowsSeen = new Set(), had = new Set();
   let firstUnit = -1; const ids = [];

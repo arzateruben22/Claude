@@ -92,3 +92,27 @@ for (const fov of [76, 79, 84, 87, 89, 91, 92.6]) for (const hz of [60, 16]) tes
   assert.equal(step.progress, 0);
   assert(peak <= 240, 'turned ' + peak); assert(step.elapsed <= 1.8, 'took ' + step.elapsed); if (fov <= 92.6) assert(wide <= 30, 'widened ' + wide);
 });
+
+// (2026-12-27) Out through the doorway, not through the rear pillar: the eye went straight from the seat to the swap and crossed
+// the car's side up to 10 cm behind the doorway's rear edge, so the pillar's paint filled a quarter of the frame for a few
+// frames (anaheim-park's "ground colour jump"). Each car's own doorway (car-doors.ts) and half width there, both ways
+const { doorOutline } = await (async () => { const o = await build({ entryPoints: ['src/preview/car-doors.ts'], write: false, bundle: true, platform: 'node', format: 'esm', loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl' } }); return import('data:text/javascript;base64,' + Buffer.from(o.outputFiles[0].contents).toString('base64')); })();
+for (const id of ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-hyper', 'rossini-scarlatta']) for (const hz of [60, 24]) test(`through the doorway, ${id}, ${hz} frames a second`, () => {
+  const { rt, W } = doorOutline(id), dt = 1 / hz, eye = new THREE.PerspectiveCamera(76, .47, .05, 1500), car = new THREE.Group(), door = { x: 1.1, z: 2 };
+  car.rotation.y = 2.2; car.position.set(24, 5, -239); car.updateMatrixWorld();
+  eye.position.set(-.37, 1.14, .16).applyQuaternion(car.quaternion).add(car.position); eye.rotation.set(-.1, car.rotation.y, 0, 'YXZ');
+  const foot = eye.clone(), step = new CabinStep(eye, car, false, () => {}, () => {}, () => {}, () => {});
+  step.doorRear = rt[0]; step.doorKind = /hyper|scarlatta/.test(id) ? 'butterfly' : 'swing';
+  let n = 0, last = null, near = Infinity, fast = 0;
+  const seen = () => { const p = car.worldToLocal(eye.position.clone()); if (last) fast = Math.max(fast, p.distanceTo(last) / dt); last = p; if (-p.x > W(p.z) - .25 && -p.x < W(p.z) + .06) near = Math.min(near, rt[0] - p.z); };
+  const walk = () => { foot.position.set(door.x, 1.65, door.z); foot.rotation.set(-.1, 1.4, 0, 'YXZ'); foot.fov = 78; if (step.resumeAtDoor() || !step.canDrawLot(n)) return; step.walk(foot, door, dt); step.drawn(); };
+  while (step.progress < 1 && n++ < 400) { tick(dt); if (!step.presented) { step.drive(eye, dt); step.drove(n); seen(); } walk(); }
+  assert.equal(step.progress, 1); const out = near; near = Infinity; last = null;
+  step.returnToSeat();
+  while (step.presented && n++ < 800) { tick(dt); walk(); }
+  while (step.progress > 0 && n++ < 800) { tick(dt); step.drive(eye, dt); seen(); }
+  assert.equal(step.progress, 0);
+  console.log(`  ${id} at ${hz}: ${(out * 100).toFixed(1)} / ${(near * 100).toFixed(1)} cm ahead of the doorway's rear edge, ${fast.toFixed(2)} m/s`);
+  assert(out > .02 && near > .02, `the eye goes through the pillar: ${out.toFixed(3)}, ${near.toFixed(3)}`);
+  assert(fast <= 3.5, 'moved ' + fast);
+});

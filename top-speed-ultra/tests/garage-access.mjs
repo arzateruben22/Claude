@@ -165,7 +165,7 @@ const audit = () => p.evaluate(() => {
   const h = document.querySelector('#gx-head'), s = h.querySelector('.seg')?.getBoundingClientRect(); if (s) for (const e of h.querySelectorAll('h2, .chip')) { const b = e.getBoundingClientRect(); if (Math.max(b.right, ...[...e.querySelectorAll('span')].map((x) => x.getBoundingClientRect().right)) > s.left) bad.push('the header\'s name runs under the switch'); }
   return bad;
 });
-for (const [w, h] of [[393, 739], [375, 667], [430, 932], [852, 393], [667, 375], [1440, 900]]) await check(`${w} x ${h}: nothing cut, nothing too small${h < 500 ? ', the whole car and its Drive in view on arrival' : ''}`, async () => {
+for (const [w, h] of [[393, 739], [375, 667], [430, 932], [852, 393], [667, 375], [1440, 900]]) await check(`${w} x ${h}: nothing cut, nothing too small${h < 500 ? ', the whole car and its Drive in view on arrival' : w === 393 || w === 430 ? ', each Drive above the tab bar on arrival' : ''}`, async () => {
   await p.setViewportSize({ width: w, height: h }); await wait(400); const bad = [], said = [];
   await view('Cars'); await page(0);
   for (const id of ['oc-hyper', 'oc_vespera', 'rossini-gt']) {
@@ -173,13 +173,18 @@ for (const [w, h] of [[393, 739], [375, 667], [430, 932], [852, 393], [667, 375]
     const v = await p.evaluate(() => {
       const c = document.querySelector('.car-track > .centred'), r = (q) => { const b = c.querySelector(q)?.getBoundingClientRect(); return b && [b.left, b.top, b.right, b.bottom].map(Math.round); };
       const act = c.querySelector('.gx-act :is(.drive-car, em.driving)'), b = act?.getBoundingClientRect(), hit = b && document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2), info = c.querySelector('.car-info').getBoundingClientRect(), tab = c.querySelector('.gx-tab > span').getBoundingClientRect();
-      return { art: r('.gx-art'), pic: r('.car-live, .car-under, .car-still'), card: r('.gx-in'), act: b && [b.top, b.bottom].map(Math.round), hit: !!act && !!hit && (act.contains(hit) || hit.contains(act)), clear: info.top >= tab.bottom - 1, h: innerHeight }; });
+      return { art: r('.gx-art'), pic: r('.car-live, .car-under, .car-still'), card: r('.gx-in'), act: b && [b.top, b.bottom].map(Math.round), hit: !!act && !!hit && (act.contains(hit) || hit.contains(act)), clear: info.top >= tab.bottom - 1, h: innerHeight, bar: Math.round(document.querySelector('.nx-t').getBoundingClientRect().top) }; });
     if (w > 600 && !v.clear) bad.push(`${id}: the badge plate stands over the facts`);
     if (h < 500) {
       // (the car itself is the middle 70 % of its picture's width: measured on the shipped pictures)
       const pw = v.pic[2] - v.pic[0], mid = (v.pic[0] + v.pic[2]) / 2, whole = v.art[3] <= v.h && mid - pw * 0.35 >= v.art[0] - 1 && mid + pw * 0.35 <= v.art[2] + 1 && v.pic[3] - v.art[3] <= 24;
       if (!whole) bad.push(`${id}: the car is cut: ${JSON.stringify(v)}`); if (!v.act || v.act[1] > v.h || !v.hit) bad.push(`${id}: Drive is not in view: ${JSON.stringify(v)}`); said.push(`${id} window ${v.art[1]} to ${v.art[3]}, Drive ${v.act?.join(' to ')}`);
     }
+    if (h < 500 && id === 'oc_vespera') {
+      const over = await p.evaluate(() => { const c = document.querySelector('.car-track > .centred'), foot = c.querySelector('.gx-act').getBoundingClientRect().top; return [...c.querySelectorAll('.gx-wear button')].map((b) => { const r = b.getBoundingClientRect(), m = b.querySelector('em'), t = m.getBoundingClientRect(); return { all: Math.round(r.height), seen: Math.round(foot - r.top), name: t.bottom <= foot + 0.5 && m.scrollWidth <= m.clientWidth + 1 }; }); });
+      if (over.length !== 2 || over.some((b) => b.all < 44 || b.seen < b.all || !b.name)) bad.push(`oc_vespera: the two bodies are not in view over Drive: ${JSON.stringify(over)}`); said.push(`its two bodies ${over.map((b) => `${Math.min(b.seen, b.all)} of ${b.all}`).join(' and ')} px in view`);
+    }
+    if (w === 393 || w === 430) { if (!v.act || v.act[1] > v.bar || !v.hit) bad.push(`${id}: Drive is under the tab bar: ${v.act} against ${v.bar}`); said.push(`${id} Drive to ${v.act?.[1]} of ${v.bar}`); }
     if (id === 'oc-hyper') await p.screenshot({ path: path.join(out, `cars-${w}.jpg`), type: 'jpeg', quality: 80 });
   }
   await car('oc-hyper'); await view('Paint & Wheels'); bad.push(...(await audit()).map((x) => `paint: ${x}`));
