@@ -2532,6 +2532,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **Work for ChatGPT** (Dec 27, ~9:47 PM PT): "Is there anything ChatGPT can be doing ?". Answer: yes, Cops & Robbers (off, "Coming soon", nobody else works on it; last scored 6/10 for fun). The full task is in
   `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`; the owner got a short text to paste. It comes back as a pull request from `chatgpt/cops-robbers-open`; it is looked at and tested here, and the mode opens only when the owner says so.
 
+- **2026-12-27, 9:54 PM PT, the Rovente's front (written in the front builder's own chat, over its close-up sheet of the white car):** "That needs to be structured not curved etc". Read as: straight edges, flat faces and hard creases on the whole front (blades, gold line, lamps, cheeks, slots, hood, ducts, splitter) instead of rounded, leaf-like shapes. The sheet: `control/rovente-front-2026-12-27/a/owner-structured-not-curved.jpg` (comes with the builder's next push). The front goes live as its own update when that stands; the rest of v119 goes live before it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
