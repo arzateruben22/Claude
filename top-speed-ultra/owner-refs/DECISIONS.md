@@ -2638,3 +2638,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~3:20 PM, the same chat: "Even the outskirts houses need real life improvements impersonating realistic houses". Read in
   session as: the houses and buildings beside the freeway (`world/Terrain.ts` `house()`, `road/props.ts`) are part of this job;
   queued in the plan as its own step (form, windows with depth, roofs, yards, light), after the step in flight.
+
+## Leila and Jessica nearer their pictures (2026-12-28, ~12:20 PM PT)
+- With a picture of two character cards (`images/leila-jessica-target-2026-12-28/leila-jessica-cards.png`): "Revise these characters
+  as well too so they can match the pictures". Read in session as: rebuild Leila and Jessica (`jas-cruz`) the way Chad was rebuilt
+  today. Brief: `briefs/leila-jessica-closer-2026-12-28.md`.
+- The same hour, shown to the owner, no answer yet: Chad rebuilt (e1b20558a, local), the abilities (c66c69545), Chad's hands from the picture.
