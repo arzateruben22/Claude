@@ -12877,14 +12877,16 @@ await group('chat', async () => {
       await game(B, () => window.__tsuChat.talk(true));
       // (the first sound over a fresh connection can be slow under SwiftShader: a second window if the first heard nothing)
       let talking = await sample();
-      if (!talking.heard) talking = await sample();
+      // (more windows, 45 s at most, while a busy machine has the connection down: "talking" then has no voice at all to read)
+      for (let t = 0; t < 18 && !talking.heard; t++) talking = await sample();
       talking.bTalking = (await S(B)).voice.talking;
       const rows = [];
       // (each row once A's gain has reached the curve at B's new distance: under SwiftShader A's timers can lag by seconds)
-      const settled = () => until(A, (id) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, idB);
+      // (and A has heard that B moved: until then its old distance and old gain agree too, and the row read the last one's)
+      const settled = (ds) => until(A, ({ id, ds }) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(n.d - ds) < 4 && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, { id: idB, ds });
       // (and the sound itself: under load the audio thread can play the old gain for seconds after the param reads the
       // new one, so up to three more windows while what is heard still sits on the old gain)
-      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(); let r = await sample(); for (let t = 0; t < 3 && r.heard && Math.abs(r.ratio - r.applied) >= 0.1; t++) r = await sample(); rows.push(r); }
+      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(ds); let r = await sample(); for (let t = 0; t < 3 && r.heard && Math.abs(r.ratio - r.applied) >= 0.1; t++) r = await sample(); rows.push(r); }
       await game(A, () => window.__tsuChat.muteAll(true)); await A.waitForTimeout(600);
       const all = await sample(1500);
       // (B to 70 m while all is muted, then unmuted: a voice past 60 m stays silent; unmuting at 48 m first would ramp its
