@@ -100,7 +100,9 @@ void main() {
   for (int i = 0; i < 6; i++) {
     if (i >= boxes) break;
     vec4 l = boxInv[i] * w; vec3 b = boxSize[i];
-    if (abs(l.x) < b.x && abs(l.z) < b.z && l.y > 0.08 && l.y < b.y) { pc = boxPrev[i] * l; break; }
+    // (and the road just under and beside it, where its shadow lies: carried with the car, the shadow keeps its edge;
+    // carried with the road it trailed a ragged rim under every car that is passed)
+    if (abs(l.x) < b.x + 0.2 && abs(l.z) < b.z + 0.3 && l.y > -0.12 && l.y < b.y) { pc = boxPrev[i] * l; break; }
   }
   vec2 huv = vUv + (pc.xy / max(pc.w, 1e-4) * 0.5 + 0.5 - uvz);
   float known = fresh > 0.5 || pc.w <= 1e-4 || any(lessThan(huv, vec2(0.0))) || any(greaterThan(huv, vec2(1.0))) ? 0.0 : 1.0;
@@ -120,7 +122,9 @@ void main() {
     // (colour is always held strictly: a thin line lives by its brightness, and under a light that changes colour, a
     // patrol car's red then blue, the wide allowance kept the last colour as a rim along every bright edge)
     bmin.yz = max(lo.yz, mu.yz - 1.25 * sd.yz); bmax.yz = min(hi.yz, mu.yz + 1.25 * sd.yz);
-    vec3 h = clamp(toY(was.rgb), bmin, bmax);
+    vec3 hy = toY(was.rgb), h = clamp(hy, bmin, bmax);
+    // how hard the memory had to be cut back, against the room it was given (1: by all of it)
+    float cut = length(hy - h) / (length(bmax - bmin) + 0.03);
     // a sample that fell on the pixel counts for more than one that fell beside it
     // ... and more where the picture moves (a history read between its pixels every frame softens; a fresher one does
     // not), less where it stands (nothing softens there, and a quarter of each new frame made a standing edge wobble)
@@ -129,6 +133,9 @@ void main() {
     // (rain, and the streaks of speed at the two sides of the view: thin lines that are somewhere else every frame. The
     // history gives way faster where they are, bright and dark alike: favouring what is brighter washed the road out)
     a = max(a, max(0.45 * lively.x, 0.35 * lively.y * smoothstep(0.2, 0.42, abs(vUv.x - 0.5))));
+    // (cut back hard, what is left of the memory is the edge of a range that changes in steps a scene pixel wide: a faint
+    // grid wherever the light itself changes every frame, a patrol car's halo close by. There this frame speaks)
+    a = max(a, 0.8 * smoothstep(0.25, 1.0, cut));
     col = mix(h, cur, a);
   }
   col = fromY(col);
