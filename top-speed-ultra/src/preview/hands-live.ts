@@ -55,6 +55,8 @@ export const RELAXED: PoseSpec = { fingers: [[20, 26, 12, 2], [25, 31, 15, 0], [
 /** open, as in a wave: straight but not stiff */
 export const OPEN: PoseSpec = { fingers: [[2, 9, 5, 7], [0, 8, 5, 1], [3, 10, 6, -5], [6, 14, 8, -12]], thumb: { dir: [0.76, -0.14, -0.63], up: [0.5, 0.85, 0.12], mcp: 8, ip: 4 }, cup: 0.05 };
 /** a loose fist: held up to read a watch */
+/** a push: the palm flat, the four fingers side by side, the thumb out beside them */
+export const FLAT: PoseSpec = { fingers: [[0, 4, 3, -7], [-1, 4, 3, -1], [0, 5, 3, 4], [1, 6, 4, 8]], thumb: { dir: [0.66, -0.18, -0.73], up: [0.55, 0.8, 0.12], mcp: 8, ip: 4 }, cup: 0 };
 export const LOOSE: PoseSpec = { fingers: [[48, 62, 34, 1], [56, 68, 38, 0], [62, 70, 40, -1], [66, 68, 38, -3]], thumb: { dir: [0.42, -0.52, -0.75], up: [0.75, 0.6, 0.05], mcp: 22, ip: 26 }, cup: 0.6 };
 /** the skin is made in this one: fingers apart, every joint a little bent, so no pose is far from it */
 const REST: PoseSpec = { fingers: [[22, 32, 22, 9], [22, 32, 22, 2], [22, 32, 22, -5], [22, 32, 22, -13]], thumb: { dir: [0.7, -0.24, -0.68], up: [0.56, 0.8, 0.1], mcp: 14, ip: 16 }, cup: 0.25 };

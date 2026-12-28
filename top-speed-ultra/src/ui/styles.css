@@ -1095,6 +1095,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .hud-ability .hud-abil-t { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font: 800 11px/1 var(--f-mono); font-style: normal; color: var(--ac, var(--k)); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
 .hud-ability:not(.on) .hud-abil-t { display: none; }
 .hud-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 55%, transparent 25%, var(--fc, #fff) 120%); mix-blend-mode: screen; }
+.hud-grip { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.35s ease-out; background: radial-gradient(ellipse 72% 64% at 50% 50%, transparent 60%, rgba(60, 245, 140, 0.34) 82%, rgba(80, 255, 155, 0.9) 116%); }
+.hud-grip[data-lock='1'] { opacity: 1; }
+.hud-grip[data-lock='1'] ~ .hud-siren { opacity: 0.3 !important; }      /* (its red and blue stay to be seen, under the green) */
 .hud-flash.go { animation: abil-flash 0.55s ease-out; }
 @keyframes abil-flash { 0% { opacity: 0.95; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hud-flash.go { animation: none; } }

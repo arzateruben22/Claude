@@ -135,7 +135,7 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { carLightAt, lightCar, overSill, unlightCar } from './StepLight';
+import { carLightAt, lightCar, unlightCar } from './StepLight';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
 import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
@@ -237,6 +237,7 @@ const CITY_HAZE = new THREE.Color(0x182b50), SKY_DAY = new THREE.Color(0x2f6fc0)
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
 const WALLED = 'Stopped by SWAT';     // the results card's reason after the SWAT wall
 const TWIST = 1.6;                  // rad/s: the most a contact turns your car (one hit's own limit, and now a rub's too)
+const PUSH = 0.6;                  // s an ability's push holds the hand off the wheel (0.25 s of it on the way out); it is back 0.4 s later
 const FOV_KICK = 7;                 // a pickup's use: the field of view's kick, degrees (Game.abilityMoment)
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -269,6 +270,7 @@ export interface Hud {
   // the round key (Pursuit's pickups): the item held ('' none), or with none held the effect just used while it runs
   ability: string; abilityOn: number; abilityHeld: boolean;
   abilityLeft: number;                     // seconds left of the effect on the key's ring (0: none)
+  lock: boolean;                           // Locked In runs: the edges of the picture are green
   abilityFlash: number; abilityColor: string;   // the uses so far (the HUD flashes once per new count) and the item's colour
   tunnel: number; radio: string;
   // the adaptive HUD (U1): the compass bearing the car points along (degrees from north, clockwise), the simulated air
@@ -1428,6 +1430,7 @@ export class Game {
   private showCtx(dt: number): GroundCtx {
     const p = this.phys, o = this.showAt ??= { dt: 0, time: 0, day: 1, retro: false, low: false, still: REDUCED_MOTION, height: 800, roof: new THREE.Vector3(0, 0, 9), root: this.car.root.position, psi: 0, vx: 0, vy: 0, traffic: this.traffic, eye: this.camera.position, net: this.net, streets: null };
     o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.floats = !!this.car.hover; o.height = this.renderer.getSize(this.tmpSize).y;
+    o.lock = this.fx.on('grip') ? p.lock : 0; o.wave = this.traffic.sweepT > 0 ? this.traffic.sweepAge : -1;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
     const view = this.view3(); o.back = !!this.photo || this.input.c.lookBack; o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
     const W = this.tmpSize.x, H = this.tmpSize.y, R = this.rearRect, roof = o.roof!; if (R.w && !this.photo && this.rearShown()) roof.set((2 * R.x) / W - 1, (2 * (R.x + R.w)) / W - 1, 1 - (2 * (R.top + R.h + 3)) / H); else roof.set(0, 0, 9);
@@ -3386,14 +3389,14 @@ export class Game {
       this.traffic.scale = 1 - A.power;
       const cf = new THREE.Vector3(); this.camera.getWorldDirection(cf);
       this.traffic.thin(A.power, v, cf.x, cf.z);
-      this.traffic.makeWay(v);
-      this.car.setPose('wave'); this.poseT = 1.6;
+      if (this.city) this.traffic.makeWay(v); else this.traffic.clearPath(A.duration, REDUCED_MOTION);      // (a wave runs out ahead of you and throws them aside: traffic/toss.ts)
+      this.car.setPose('push'); this.poseT = PUSH;
     } else if (id === 'focus') {
       this.worldScale = A.power; this.abilityEndHeld = false;
       this.car.setPose('watch'); this.poseT = 0.9;
     } else {
       this.gripBoost = A.power;
-      this.car.setPose('knee'); this.poseT = ABILITIES.grip.duration;   // one hand on the wheel
+      this.car.setPose('push'); this.poseT = PUSH;      // (then both hands on the wheel)
     }
     this.ev.toast(ABILITIES[id].name, 'good');
     this.abilityMoment(id);
@@ -3405,6 +3408,7 @@ export class Game {
   // (platform.haptic). With reduced motion: no flash and no kick; the sting and the buzz stay
   abilityFlash = 0; abilityFlashId: AbilityId | null = null;
   private fovKickT = -1;                 // seconds since the kick started (-1: none)
+  private heardThrown = 0;
   private lastKick = 0;                  // the kick's degrees in the camera's fov last frame (taken off before easing)
   readonly abilityLog: { id: AbilityId; t: number; notes: number[]; haptic: boolean; kick: boolean }[] = [];
   private abilityMoment(id: AbilityId) {
@@ -3533,7 +3537,7 @@ export class Game {
   // every effect off (a new run, the menu)
   private endAbility() {
     if (this.traffic) { this.traffic.scale = 1; this.traffic.heatPace = this.traffic.share = 1; }
-    this.worldScale = 1; this.gripBoost = 1;
+    this.worldScale = 1; this.gripBoost = 1; if (this.traffic) this.traffic.sweepT = 0;
     this.abilityEndHeld = false; this.focusOnLand = false;
     this.fx.reset();
     this.car.setPose(null); this.poseT = 0;
@@ -3541,7 +3545,7 @@ export class Game {
   // one effect's time is up
   private endEffect(id: AbilityId) {
     this.fx.left[id] = 0;
-    if (id === 'clear') this.traffic.scale = 1;
+    if (id === 'clear') { this.traffic.scale = 1; this.traffic.sweepT = 0; }
     else if (id === 'focus') { this.worldScale = 1; this.abilityEndHeld = false; }
     else { this.gripBoost = 1; this.car.setPose(null); this.poseT = 0; }
   }
@@ -4662,6 +4666,7 @@ export class Game {
       this.car.setFounderFire(this.fire, reducedMotion());
     }
     if (!this.paused) this.soundtrack.update(dt);
+    if (this.traffic.thrown !== this.heardThrown) { this.heardThrown = this.traffic.thrown; const c = this.traffic.threw; if (c && !this.attract) this.audio.spinOut(Math.hypot(c.x - this.phys.x, c.z - this.phys.z)); }
     const eye = this.trafficCamera;
     if (eye) this.updateCamera(dt);
     this.traffic.render(alpha, this.intro ? this.intro.t + INTRO.LEAD : this.time, this.car.root.position, this.aoTrafficNear, eye);
@@ -4956,7 +4961,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const eased = stepShare(this.env.daylight);
       this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
       STEP_HOLD.aim('drive', this.camera);
-      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n, { sill: overSill(step2.progress) }); }   // (StepLight.ts)
+      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
       c.render(dt);
       unlightCar();
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
@@ -5211,7 +5216,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.loop?.riding) { this.loopStep(dt); return; }          // (tests/max-heat-sim.mjs makes a Game without its fields)
     const c = this.input.c;
     p.bend = 0;                                                    // (Pursuit on the freeway sets it: Chase.drive)
-    p.grip = this.env.grip * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
+    // Locked In (the wheel's side of it is in Physics, `lock`): the rain takes nothing off the tyres meanwhile
+    const locked = this.gripBoost > 1; p.lock = locked ? Math.min(1, p.lock + dt * 8) : Math.max(0, p.lock - dt * 3);
+    p.grip = (locked ? Math.max(1, this.env.grip) : this.env.grip) * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
     // the run is over (or, in the app build, its crash at the SWAT wall plays before the continue card): nobody drives, nothing counts
     const done = this.over || (IOS_APP && this.crashT > 0);
     this.hyper.step(dt, p, c, !this.attract && !done);            // writes p.ext (thrust, fan suction); zero for every other car
@@ -5293,7 +5300,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         this.hopLog.landV = im.speed; this.hopLog.landMph = Math.abs(p.vx) * MPH;
         continue;
       }
-      if (im.speed > 1.2) { this.scrape = Math.min(1, this.scrape + im.speed * 0.08); this.shake = Math.max(this.shake, Math.min(1, im.speed / 14)); }
+      if (im.speed > 1.2) { this.scrape = Math.min(1, this.scrape + im.speed * 0.08); this.shake = Math.max(this.shake, Math.min(1, im.speed / 14) * (1 - 0.7 * p.lock)); }
       if (im.speed > 3) this.streak = 0;
       if (im.speed > 6) { this.audio.thump(im.speed); this.combo = 1; if (playing) { this.collisions++; this.crashed(); } }
       if (this.mode === 'survival' && playing && im.speed > 17) this.crashEnd('Hit the wall');
@@ -5336,9 +5343,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       // light touch with a car that kept pressing spun yours at 10 rad/s, 60 mph backwards; now contact twists the car to
       // TWIST at most)
       const kick = clamp(-lever * side * dvp * 0.22, -TWIST, TWIST);
-      p.push(contact.nx * dvp, contact.nz * dvp, p.r * kick > 0 ? Math.sign(kick) * Math.max(0, Math.min(Math.abs(kick), TWIST - Math.abs(p.r))) : kick);
+      // (Locked In: a brush is a brush. It costs you a little speed and no more: the car is not turned and hardly pushed aside)
+      const fast = Math.sin(p.psi), ahead = Math.cos(p.psi), firm = contact.speed <= 7 ? p.lock : 0, n0 = contact.nx * fast + contact.nz * ahead;
+      if (firm) { const a = n0 * dvp * (1 - 0.5 * firm), b = (-contact.nx * ahead + contact.nz * fast) * dvp * (1 - 0.8 * firm); p.push(a * fast - b * ahead, a * ahead + b * fast, firm >= 1 ? 0 : kick * (1 - firm)); }
+      else p.push(contact.nx * dvp, contact.nz * dvp, p.r * kick > 0 ? Math.sign(kick) * Math.max(0, Math.min(Math.abs(kick), TWIST - Math.abs(p.r))) : kick);
       this.traffic.bump(contact.car, dvc * along, this.time);       // pushed along -n: that much faster (or slower) along its lane
-      this.shake = Math.max(this.shake, Math.min(1, contact.speed / 12));
+      this.shake = Math.max(this.shake, Math.min(1, contact.speed / 12) * (1 - 0.7 * firm));
       this.combo = 1; this.comboT = 0; this.streak = 0;
       // (a patrol car's bumper tap is the chase, not your crash: only a real hit, over 7 m/s, counts against you)
       if (contact.speed > 2 && playing && (!contact.car.cop || contact.speed > 7)) { this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 }); }
@@ -5359,7 +5369,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       if (!this.attract) this.audio.passBy(ps.rel, Math.max(0.5, ps.gap), this.traffic.classes[ps.car.cls].len > 7);
       // Traffic reports passes before the collision phase. A bump in
       // that same tick cancels the pass, including its profile reward.
-      if (this.mode !== 'survival' || !playing || this.over || this.walled || !ps.clean || ps.rel < 3 || ps.car.v < 10 ||
+      // (one that Clear Path threw aside counts as it did when it changed lanes for you)
+      if (this.mode !== 'survival' || !playing || this.over || this.walled || !ps.clean || ps.rel < 3 || (ps.car.v < 10 && !ps.car.toss?.pass) ||
           this.wrongWay || this.chase.idle || ps.car.touched === -1 || this.time - ps.car.touched <= 4) continue;
       ps.car.touched = -1;                         // counted: a car only scores once
       this.overtakes++;
@@ -6135,6 +6146,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.tmpQ.setFromEuler(this.tmpE.set(c.lookPitch * 0.5, c.lookYaw, 0)); this.wantQ.multiply(this.tmpQ);
       fov = (portrait ? 80 : 60) + this.settings.fov * 0.5 + speedK * 6 + pull * PULL_FOV_CHASE;
     }
+    // (Locked In) the view sits a touch lower and closer, and shakes less
+    if (this.phys.lock > 0 && !lookBack && !REDUCED_MOTION) { const k = smoothstep(0, 1, this.phys.lock), out = view === 'chase' || view === 'cinematic'; this.wantP.y -= k * (out ? 0.42 : 0.025); fov -= k * (out ? 4 : 2.5); }
     // (Pursuit) the view opens while a nitro burns and leans with the wobble of lost tyres; both 0 with reduced motion
     fov += this.chaseMarks.ground.fov;
     if (this.chaseMarks.ground.roll) this.wantQ.multiply(this.tmpQ.setFromEuler(this.tmpE.set(0, 0, this.chaseMarks.ground.roll)));
@@ -6143,7 +6156,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // Seat-relative road vibration so a bend never changes its apparent
     // direction. Keep all components below 12 Hz even on a 30 fps phone.
     if (this.ultraOn() && this.settings.ultraShake && !lookBack && !REDUCED_MOTION) {
-      const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.003, t = this.time;
+      const b = smoothstep(30, 90, Math.abs(p.vx)) * 0.003 * (1 - 0.8 * p.lock), t = this.time;
       // Start at rest. Oppose the high harmonic on each axis to spread the peaks.
       const x = Math.sin(t * 36.1) * 0.5 + Math.sin(t * 51.3) * 0.3 - Math.sin(t * 67.7) * 0.2;
       const y = Math.sin(t * 39.9) * 0.5 - Math.sin(t * 56.1) * 0.3 + Math.sin(t * 71.3) * 0.2;
@@ -6656,7 +6669,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       best: this.bestScore(), overtakes: this.overtakes,
       road: this.path.main ? shownRoad(this.path.label) : (this.path.label ? 'To ' + shownRoad(this.path.label) : 'Ramp'),
       next, nextDist, wrongWay: this.wrongWay, streak: this.streak, bestStreak: this.bestStreak, nearMisses: this.nearMisses, top: Math.round(this.top * MPH),
-      ...this.abilityKey(),
+      ...this.abilityKey(), lock: this.fx.on('grip'),
       tunnel: this.tunnel, radio: this.radio.current ? `${this.radio.current.call} ${this.radio.current.freq}` : '',
       heading, tempF: this.env.tempF(), turn,
       navAct, navTo, exitText: exit?.text ?? '', exitMine: !!exit && exit.ramp === this.route[0]?.to, onSign: routed && !exit && !this.path.main ? this.rampSign(this.path) : '',
