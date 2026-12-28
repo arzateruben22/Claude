@@ -42,7 +42,7 @@ Brief for the work in part A: `owner-refs/briefs/app-store-prep-2026-12-07.md`. 
 | B3 | A Mac with Xcode, or a session attached to one | owner: **has a Mac (2026-12-15)**; not yet connected to a session |
 | B4 | Where the privacy policy and support page are hosted (a public address) | owner: the site kit is ready (2026-12-09 PT, `PROJECT_OC_WEBSITE.md`; the pages are `site/privacy.html` and `site/support.html`, web + app); create the public repo and turn Pages on |
 | B5 | Decide: does the Chad Pack ship in version 1 or stay hidden | owner |
-| B6 | Keep the ElevenLabs plan's terms or receipt for the two tracks, and for Heat 5's shouted voices (made 2026-12-27; confirm they were made on a paid plan: `owner-refs/audio/heat5-shout-2026-12-27/README.md`) | owner |
+| B6 | Keep the ElevenLabs plan's terms or receipt for the two tracks, and for Heat 5's shouted voices (made 2026-12-27; two answers are missing: which speech model made them, and that it was on a paid plan: `owner-refs/audio/heat5-shout-2026-12-27/README.md`) | owner |
 | B7 | AdMob account, payments profile (tax form, bank), the iOS app and one Rewarded ad unit; blocking controls (Teen, sensitive categories) and the consent messages (`PROJECT_OC_ADS.md` part 5) | owner |
 | B8 | `app-ads.txt` on the root of the developer website named in App Store Connect | owner: needs the AdMob publisher id, then `npm run site -- --admob-pub=pub-…` (`PROJECT_OC_WEBSITE.md`); a domain root only |
 | B9 | Decide: the Remove ads price ($2.99 proposed); whether to sell billboards to local sponsors; whether alcohol ads stay blocked | owner |
