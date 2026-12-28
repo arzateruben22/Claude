@@ -306,7 +306,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const c = n && kind === 'power' ? n.color ?? '' : ''; if (msg.current.style.getPropertyValue('--mc') !== c) msg.current.style.setProperty('--mc', c);
           if (msgIco.current) for (const i of msgIco.current.children) (i as HTMLElement).hidden = (i as HTMLElement).dataset.ico !== icon;
           // a soft change: 150 ms of opacity, nothing moves (none with reduced motion)
-          if (!first && !REDUCED) for (const i of msg.current.children) i.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'linear' });
+          if (!first && !REDUCED) for (const i of msg.current.children) i.animate?.([{ opacity: 0.3 }, { opacity: 1 }], { duration: 150, easing: 'linear' });
         }
       }
       // with a route the navigation line says what's next; with none, a story errand's exit and how far its sign is

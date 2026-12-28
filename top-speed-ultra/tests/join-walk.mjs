@@ -3,19 +3,21 @@
 //    stood, never across the middle, you with room.
 // 2. 40 joins on the real pages, 20 at each venue, groups of 2 to 4, from all sides: every 1/30 s for 3.5 s the distance
 //    between any two people near the group, you too, and to the barrel table: never under the standing distance less 5 cm.
+// 3. own: Join on the circle the party guest left: he comes home, and with the clock set meanwhile nobody flies.
+// 4. view: whoever speaks is in the middle two thirds of the picture, upright, on its side and wide; never against your hand.
 //   npx vite build --config src/onfoot/vite.config.ts && npx vite build --config src/onfoot/vite.sportsbar.config.ts
-//   node --experimental-strip-types --no-warnings tests/join-walk.mjs [dist] [--report]   (--report: print only, for an older build)
+//   node --experimental-strip-types --no-warnings tests/join-walk.mjs [dist] [--only=rules,join,own,view] [--report]   (--report: print only, for an older build)
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {venueBrowser} from './venue-browser.mjs';
 import {makeRoom,stepRound,CIRCLE} from '../src/onfoot/engine/circle.ts';
-const args=process.argv.slice(2),dist=resolve(args.find(a=>!a.startsWith('--'))??'dist'),report=args.includes('--report');
+const args=process.argv.slice(2),dist=resolve(args.find(a=>!a.startsWith('--'))??'dist'),report=args.includes('--report'),only=(args.find(a=>a.startsWith('--only='))??'--only=rules,join,own,view').slice(7).split(',');
 let fail=0;
 const check=(name,ok,note='')=>{if(!ok)fail++;console.log(`${ok?'PASS':'FAIL'} ${name}${note?': '+note:''}`)};
 const DEG=Math.PI/180,NEAR=.05;
 
 // ---- 1. the rules
-{
+if(only.includes('rules')){
   let seed=7; const r=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   let worst=Infinity,you=Infinity,middle=Infinity,still=0,cases=0,moved=0;
   for(let c=0;c<4000;c++){
@@ -41,7 +43,7 @@ const DEG=Math.PI/180,NEAR=.05;
 // ---- 2. the pages
 const browser=await venueBrowser(),errors=[];
 try{
-  for(const venue of ['lot57','vv']){
+  for(const venue of only.includes('join')?['lot57','vv']:[]){
     const vv=venue==='vv',page=await browser.newPage({viewport:{width:320,height:180},deviceScaleFactor:1});
     page.setDefaultTimeout(1200000);page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>{let s=55331;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)});
@@ -108,6 +110,65 @@ try{
     if(!vv)check(`${venue}: every join comes to a talk, within 3 s`,talks.length===rows.length&&talks.at(-1)<=3,`${talks[0]} to ${talks.at(-1)} s`);
     if(!vv)check(`${venue}: no body snaps round (under 15 degrees a frame)`,rows.every(r=>r.jump<15*DEG),`most ${(Math.max(...rows.map(r=>r.jump))/DEG).toFixed(0)}`);
     await page.close();
+  }
+  // ---- 3. his own circle, the clock, and the view (2026-12-27, after the code review of v119)
+  // (each in a browser of its own: the software graphics process stalls after a few of these pages in one)
+  const openLot=async(viewport,more='')=>{const own=await venueBrowser(),page=await own.newPage({viewport,deviceScaleFactor:1});page.setDefaultTimeout(1200000);page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(()=>{let s=55331;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)});
+    await page.goto(pathToFileURL(resolve(dist,'onfoot/index.html')).href+'?quality=low&day=Sat&hour=21&hint=0'+more);
+    await page.waitForFunction(()=>window.__onfoot?.ready||window.__onfootError,null,{polling:500});
+    await page.evaluate(()=>{const o=__onfoot;o.freeze(true);o.hint(false);o.view('first');o.setClock('Sat',21);o.stepFrames(4,1/30);
+      // the circle the party guest left: fewer in place than its party has; join it from the bearing a
+      window.hisCircle=()=>{const P=o.crowd().parties;return o.groups().find(g=>g.active&&!g.seated&&g.members.length<P.find(p=>p.id===g.id).size)};
+      window.partyOut=()=>{for(let i=0;i<60;i++){const s=o.social(4);const g=s.partyAt&&s.partyAt.away!=='home'?hisCircle():null;if(g&&Math.hypot(s.partyAt.x-g.x,s.partyAt.z-g.z)>6)return s.partyAt}return null};
+      window.joinAt=(g,a)=>{for(let k=0;k<8;k++){const b=a+k*.7,p=o.go(g.x+Math.sin(b)*(g.r+1.5),g.z+Math.cos(b)*(g.r+1.5));if(p&&Math.abs(Math.hypot(p.x-g.x,p.z-g.z)-g.r-1.5)<.3){o.stepFrames(3,1/30);return o.joinGroup(g.id)}}return false}});
+    page.done=()=>own.close();return page};
+  if(only.includes('own')){
+    const page=await openLot({width:320,height:180});
+    const v=await page.evaluate(()=>{const o=__onfoot,out=[];
+      for(let k=0;out.length<12&&k<30;k++){const w=partyOut();if(!w)continue;const g=hisCircle();if(!joinAt(g,k*2.399))continue;
+        const s0=o.social(0).partyAt,far=s0?Math.hypot(s0.x-g.x,s0.z-g.z):0;let home=null;for(let i=0;i<120&&home===null;i++){o.sim(.5,false,true);if(!o.social(0).partyAt)home=i/2}
+        const s=o.social(0).partyAt;out.push({far:+far.toFixed(1),home,left:s?+Math.hypot(s.x-g.x,s.z-g.z).toFixed(1):0,talk:!!o.talk()});o.go(g.x+7,g.z+7);o.sim(2,false,true)}
+      return out});
+    for(const r of v)console.log('   his circle',JSON.stringify(r));
+    check('his circle: you join it while he dances elsewhere: he comes home, you still there',v.length===12&&v.every(r=>r.home!==null&&r.talk),`${v.filter(r=>r.home!==null).length} of ${v.length} home within 60 s, latest ${Math.max(...v.map(r=>r.home??Infinity))} s`);
+    const c=await page.evaluate(()=>{const o=__onfoot,out=[];
+      for(let k=0;out.length<5&&k<20;k++){const w=partyOut();if(!w)continue;const g=hisCircle();if(!joinAt(g,k*2.399))continue;o.stepFrames(45,1/30);
+        const at=o.social(0).partyAt;if(!at||!o.talk())continue;const far=Math.hypot(at.x-g.x,at.z-g.z);if(far<5)continue;
+        const where=()=>{const n=o.npcs().find(n=>n.id===at.id);return{x:n.x,z:n.z}};
+        o.setClock('Sat',k%2?20:22);let l=where(),fast=0,top=0;for(let i=0;i<90;i++){o.stepFrames(1,1/30);const p=where(),v=Math.hypot(p.x-l.x,p.z-l.z)*30;if(v>2)fast++;top=Math.max(top,v);l=p}
+        out.push({far:+far.toFixed(1),fast,top:+top.toFixed(1),end:+Math.hypot(l.x-g.x,l.z-g.z).toFixed(2),r:g.r});o.go(g.x+7,g.z+7);o.sim(2,false,true);o.setClock('Sat',21)}
+      return out});
+    for(const r of c)console.log('   the clock',JSON.stringify(r));
+    check('the clock set during the talk: he is in his place, nobody flies round the circle',c.length===5&&c.every(r=>r.fast===0&&r.end<r.r+.3),`fastest ${Math.max(...c.map(r=>r.top))} m/s`);
+    await page.done();
+  }
+  for(const [w,h,more] of [[406,188,''],[188,406,''],[640,270,''],[406,188,'&motion=reduced']].filter(()=>only.includes('view'))){
+    const page=await openLot({width:w,height:h},more),still=!!more;
+    const v=await page.evaluate(({still})=>{const o=__onfoot,lines=[];let held=null,jump=0;
+      const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+      const share=(who,yaw=o.pos().yaw)=>{const n=o.npcs().find(n=>n.name===who&&n.role==='regular'),m=o.pos(),d=wrap(Math.atan2(n.x-m.x,n.z-m.z)-yaw),half=Math.tan((innerHeight>innerWidth?78:62)*Math.PI/360)*innerWidth/innerHeight;return Math.abs(d)>1.5?9:Math.abs(Math.tan(d))/half};
+      const G=o.groups().filter(g=>g.active&&!g.seated&&g.members.length>1);
+      for(let k=0;k<4;k++){const g=G[k%G.length];if(!joinAt(g,k*2.399))continue;let last='',at=-1,who='',before=0,first=true;
+        for(let i=0;i<900;i++){const y0=o.pos().yaw;o.stepFrames(1,1/30);const t=o.talk();if(t)jump=Math.max(jump,at>=0?Math.abs(wrap(o.pos().yaw-y0)):0);
+          const c=t?.caption,key=c?c.who+c.text:'';
+          if(key&&key!==last){last=key;if(c.who!=='You'){who=c.who;at=i;before=share(who,y0)}else at=-1}
+          if(at>=0&&i===at+(still?1:18)){lines.push({who,before:+before.toFixed(2),after:+share(who).toFixed(2)});}
+          if(t?.replies&&(at<0||i>at+24))o.reply(0);   // (after the look at them has been measured)
+          if(t?.stage==='done')break}
+        o.go(g.x+7,g.z+7);o.stepFrames(10,1/30)}
+      return{lines,jump}},{still});
+    const off=v.lines.filter(l=>l.before>.667),bad=v.lines.filter(l=>l.after>.68);
+    check(`the view ${w} x ${h}${still?', reduced motion':''}: whoever speaks is in the middle two thirds ${still?'at once':'within 0.6 s'}`,v.lines.length>=10&&off.length>0&&!bad.length,`${v.lines.length} lines, ${off.length} began outside, ${bad.length} stayed outside (worst ${Math.max(...v.lines.map(l=>l.after))} of the half picture)`);
+    if(!still)check(`the view ${w} x ${h}: softly`,v.jump<9*DEG,`most ${(v.jump/DEG).toFixed(1)} degrees a frame`);
+    if(w===406&&!still){
+      const y=await page.evaluate(()=>{const o=__onfoot,g=o.groups().filter(g=>g.active&&!g.seated)[0],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let worst=0,lines=0,last='';if(!joinAt(g,1))return null;o.stepFrames(50,1/30);
+        // your hand turns the view a little every frame: nothing else may
+        for(let i=0;i<600;i++){const y0=o.pos().yaw;o.look((y0+.004)*180/Math.PI,-5);o.stepFrames(1,1/30);worst=Math.max(worst,Math.abs(wrap(o.pos().yaw-y0-.004)));const t=o.talk();if(t?.replies)o.reply(0);const c=t?.caption?.text??'';if(c&&c!==last){last=c;lines++}}
+        return{worst,lines}});
+      check('the view: never against your own hand',y&&y.lines>=3&&y.worst<.002,JSON.stringify(y));
+    }
+    await page.done();
   }
 }finally{await browser.close()}
 if(errors.length)check('no page errors',false,errors.slice(0,3).join(' | '));

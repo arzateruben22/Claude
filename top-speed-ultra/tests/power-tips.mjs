@@ -12,7 +12,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const site = await servePage(FILE);   // (the page is reloaded: over http, serve-page.mjs says why)
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args })), errors = [];
 const WORDS = { clear: 'Clear Path · Tap it: traffic moves over', focus: 'Focus Time · Tap it: the world slows down', grip: 'Locked In · Tap it: extra grip',
-  nitro: 'Nitro · A burst of speed', pilot: 'Autopilot · It drives. Push hard to take over', loop: 'Loop track · Steer to grab the gems' };
+  nitro: 'Nitro · A burst of speed', pilot: 'Autopilot · It drives. Push hard to take over', loop: 'Golden Ribbon · Steer to grab the gems' };
 const open = async (width, height) => {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => { if (!localStorage.getItem('tsu.settings')) localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', qualityChosen: true, v: 6, adaptive: false, graphicsCheck: 'done' })); });

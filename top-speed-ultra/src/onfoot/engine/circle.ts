@@ -46,7 +46,7 @@ export function stepRound(n: { x: number; z: number }, cx: number, cz: number, t
   if (d <= Math.max(go, 1e-4)) { n.x = tx; n.z = tz; return false; }
   const r0 = Math.hypot(n.x - cx, n.z - cz), r1 = Math.hypot(tx - cx, tz - cz), a0 = Math.atan2(n.x - cx, n.z - cz), da = wrap(Math.atan2(tx - cx, tz - cz) - a0);
   // (out to the ring first when they're inside it, so the way is never across the middle)
-  const r = r0 + Math.max(-go, Math.min(go, r1 - r0)), left = Math.max(0, go - Math.abs(r - r0) * 0.5), a = a0 + Math.max(-left / r1, Math.min(left / r1, da));
+  const r = r0 + Math.max(-go, Math.min(go, r1 - r0)), left = Math.max(0, go - Math.abs(r - r0) * 0.5), R = Math.max(r0, r1, 1e-3), a = a0 + Math.max(-left / R, Math.min(left / R, da));   // (from further out, by where they are: never faster than `go`)
   n.x = cx + Math.sin(a) * r; n.z = cz + Math.cos(a) * r;
   return true;
 }

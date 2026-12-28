@@ -1419,7 +1419,7 @@ export class Game {
     o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.height = this.renderer.getSize(this.tmpSize).y;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
     const view = this.view3(); o.back = !!this.photo || this.input.c.lookBack; o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
-    const W = this.tmpSize.x, H = this.tmpSize.y, R = this.rearRect, roof = o.roof!; if (R.w && this.rearShown()) roof.set((2 * R.x) / W - 1, (2 * (R.x + R.w)) / W - 1, 1 - (2 * (R.top + R.h + 3)) / H); else roof.set(0, 0, 9);
+    const W = this.tmpSize.x, H = this.tmpSize.y, R = this.rearRect, roof = o.roof!; if (R.w && !this.photo && this.rearShown()) roof.set((2 * R.x) / W - 1, (2 * (R.x + R.w)) / W - 1, 1 - (2 * (R.top + R.h + 3)) / H); else roof.set(0, 0, 9);
     return o;
   }
   // the air show (src/game/pursuit/show/airShow.ts): the helicopters, the searchlight, the jets, the sky of each heat
@@ -1660,12 +1660,14 @@ export class Game {
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
         this.chase.squad.off(this.traffic);      // (their roadblock, truck or wedge is called off with them, so nothing warns of it)
+        this.chase.tyres.reset();                // (and on good tyres: on the rims the car would brake itself from the speed it is given back)
         // (never into a car: the lane beside it where somebody is in the way)
         const at = sn.ok ? sn.s : this.phys.s, v = sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH;
         if (!this.streetChase) this.placeCar(path, at, this.landing(path, at, path.laneOf(sn.ok ? sn.d : this.phys.d), v), v);
         // (and nobody close round it, more the faster it goes: he has just looked up from an ad)
         if (!this.streetChase) this.traffic.clearAround(this.phys.x, this.phys.z, clamp(60 + this.phys.vx * 1.5, 120, 200));
         // (a wall you had passed is ahead of you again: it is called again)
+        for (const k of this.chase.strips.list) if (k.passed) k.live = false;      // (spikes you had driven over are used up: they are pulled off the road, not ahead of you again)
         for (const w of this.chase.wall.list) if (w.live && w.path === this.path && w.s > this.phys.s) { w.passed = w.called = w.hit = false; w.gap = 99; }
         this.highlights.cancelGap();
         P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
@@ -2159,7 +2161,7 @@ export class Game {
     this.applyDensity();
     this.leaveVenue(); this.leaveCity();
     if (mode === 'free' && !opts.tag) this.programs.drop(); else this.programs.letGo();      // (nothing of Anaheim's is made beside a start)
-    fullModelOff(); this.underTex.clear();
+    fullModelOff(); this.underTex.clear(); this.car.cabinMirror?.forget();
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
@@ -2503,6 +2505,7 @@ export class Game {
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
     if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) { this.profile.save(); this.progress.save(); } this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
     this.publish();
+    if (!on) this.restage();
   }
   get isPaused() { return this.paused; }
   private photo: PhotoRig | null = null;
@@ -3288,10 +3291,11 @@ export class Game {
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
       serial: c.founder && this.hypercarEdition === 'founder' ? founderSerial() : null,   // (a number that arrives after the car was built, a sign-in say, builds its plaques and emblem again)
     };
-    if (!picked && this.driven && this.car.buildsArms(cfg)) { this.armsDue = true; return; }
+    const body = fitted(c.id, this.hasCar(c.id), mode === 'free');
+    if (!picked && this.driven && this.car.buildsArms(cfg, body)) { this.armsDue = true; return; }
     this.armsDue = false;
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
-    this.car.planBodywork(fitted(c.id,this.hasCar(c.id),mode==='free'));
+    this.car.planBodywork(body);
     this.car.planDoor(carDoorKind(c.id,this.hasCar(c.id)));
     const arms = this.car.armMeshes[0];
     this.car.configure(cfg);
@@ -4333,7 +4337,7 @@ export class Game {
     let rel = p.psi - h; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
     const sf = Math.sin(p.psi), cf = Math.cos(p.psi);
     return {
-      path, s: p.s, d: p.d, v: p.vx * Math.cos(rel) + p.vy * Math.sin(rel), vd: -p.vx * Math.sin(rel) - p.vy * Math.cos(rel), rel,
+      path, s: p.s, d: p.d, v: p.vx * Math.cos(rel) - p.vy * Math.sin(rel), vd: -p.vx * Math.sin(rel) - p.vy * Math.cos(rel), rel,
       len: SPEC.halfL * 2, wid: SPEC.halfW * 2, x: p.x, z: p.z, y: p.y, psi: p.psi, wx: sf * p.vx + cf * p.vy, wz: cf * p.vx - sf * p.vy,
       px: p.px, pz: p.pz, ppsi: p.ppsi, altitude: p.altitude,
     };
@@ -4631,7 +4635,7 @@ export class Game {
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
-    this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival', this.seatView);
     const cones = this.chaseMarks.ground.swat.kicked;
     this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract, this.showCtx(dt));
     if (this.chaseMarks.ground.swat.kicked > cones) this.audio.thump(2.5);      // (a cone before the SWAT wall: a soft knock, one a frame at most)
@@ -5616,8 +5620,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     this.copTune();
   }
+  /** seen from the driver's seat (what comes up to the windscreen shrinks before it) */
+  private get seatView() { return (this.cam === 'cockpit' || this.cam === 'free') && !this.photo; }
   private dropsFrame() {
-    const seat = (this.cam === 'cockpit' || this.cam === 'free') && !this.photo;
+    const seat = this.seatView;
     this.drops.frame(this.camera, 1 - this.env.daylight, !this.attract && this.mode === 'survival' && !this.city, REDUCED_MOTION, this.phys.s, seat ? this.car.steeringWheel : null, seat);
   }
 
@@ -5767,6 +5773,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private get runRoad() { return this.city ? this.path.label : this.lastMain?.label ?? ''; }
 
   private endRun(reason: string, wait = 1200) {      // (wait: ms to the results card)
+    if (this.over) return;                             // (two patrol cars, or a car and a wall, touched in one step: the run ends once)
     this.stopMile();
     this.drops.off(); this.loop.halt(); this.loopSound?.free(); this.drops.settle();     // (up on the ribbon the run ends there, the picture still)
     this.over = true; this.endCard = false; this.autoDrive = false; this.chase.burn.out();
@@ -5839,7 +5846,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // a few frames, or a second hit within a second and a half, is not counted again.
   private crashEnd(reason: string) {
     const b = this.bests, allowed = this.runDiff ? DIFFICULTY[this.runDiff].forgive : 0;
-    if (this.time < b.forgiveUntil) return;
+    if (this.over || this.time < b.forgiveUntil) return;
     if (b.forgiven < allowed) {
       b.forgiven++; b.forgiveUntil = this.time + 1.5;
       this.ev.toast(`Crash forgiven · ${allowed - b.forgiven} left on Easy`, 'info');
@@ -7064,6 +7071,18 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     });
     return keep;
   }
+  /** everything the walk on foot is built from: a walk built ahead is only good while this is the same */
+  private walkKey() {
+    const s = this.settings, who = playableCharacter(s)?.id, c = this.driving;
+    return JSON.stringify([this.walkQuality(), ultraAllowed(), who, s.driver, s.presentation, s.skin, this.wardrobe.read(who), c, this.paintNow(), equippedPaint(c)?.id, this.hypercarEdition,
+      carFinish().key, fitted(c as CarId, this.hasCar(c), this.mode === 'free'), s.time, s.weather]);
+  }
+  /** (2026-12-27) back from the pause with another character, outfit, car or paint: the walk built ahead before it is thrown
+   *  away and built again now, not on the frame you get out */
+  private restage() {
+    const st = this.staged; if (!st || st.open === this.walkKey()) return;
+    this.dropStaged(); this.stageVenue(st.vs);
+  }
   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
   private stageVenue(vs: NonNullable<Game['venueState']>) {
     if (!this.city || this.staged || this.footHost || this.venueState !== vs || vs.phase !== 'parked') return;
@@ -7071,7 +7090,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const cross = this.makeCross(vs); cross.held = true;
     const host = this.footHostFor(); host.hidden = true;
     const mounted = this.mountFor(vs, host, cross);
-    const st = { vs, cross, host, mounted, open: this.walkQuality() + ultraAllowed() };
+    const st = { vs, cross, host, mounted, open: this.walkKey() };
     this.staged = st;
     mounted.then((m) => { void m.ready.catch(() => {}); }, () => { if (this.staged === st) this.dropStaged(); });
   }
@@ -7098,8 +7117,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.audio.engineFade(false);                                 // the engine off as the door opens (the latch: CabinStep)
     const current = () => this.venueState === vs;
     // a walk built ahead while parked (stageVenue) takes the seat as it is now; else build it here, as before
-    // (not one built at a graphics setting that has changed since, or with Ultra open that is locked now)
-    if (this.staged && this.staged.open !== this.walkQuality() + ultraAllowed()) this.dropStaged();
+    // (not one built at a graphics setting, with a character, an outfit, a car or a paint that has changed since)
+    if (this.staged && this.staged.open !== this.walkKey()) this.dropStaged();
     const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;
     const cross = st?.cross ?? this.makeCross(vs);
     cross.rebase(this.camera, this.car.root);
