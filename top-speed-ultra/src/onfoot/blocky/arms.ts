@@ -142,8 +142,11 @@ function handSkin(m: THREE.MeshStandardMaterial) {
   }
 }`)
       .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.3;\n#include <lights_physical_fragment>')
-      // (the inner side of a hand cut from the finished ones: in the hand's own shade, or it catches the sun as a dotted line along the arm's edge)
-      .replace('#include <opaque_fragment>', '#ifdef DOUBLE_SIDED\nif ( ! gl_FrontFacing ) outgoingLight *= 0.15;\n#endif\n#include <opaque_fragment>');
+      // (a hand cut from the finished ones is drawn from both sides. A face shows its back where it was folded over as the hand was cut, and with smoothed edges a pixel here and there does all along an outline: that is still
+      // the skin round it, and is lit as that, by its own points' normals. Turned round it caught the sun as a dotted line along the arm's edge; dimmed as well, until 2026-12-28, it was dark dots on the tendons, round the
+      // thumb's root and along every edge. What looks clearly away is the hand's inside, through an opening under the tips: that lies in the hand's own shade)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nfloat inside = gl_FrontFacing ? 0.0 : smoothstep( 0.35, 0.6, - dot( normalize( vNormal ), normalize( vViewPosition ) ) );\nif ( inside < 0.5 ) normal = normalize( vNormal );\n#endif')
+      .replace('#include <opaque_fragment>', '#ifdef DOUBLE_SIDED\noutgoingLight *= 1.0 - 0.85 * inside;\n#endif\n#include <opaque_fragment>');
   });
 }
 
