@@ -2363,6 +2363,8 @@ export function lampMaterials(style: HeadStyle = 'twin', neutral = false) {
       lamp: new THREE.MeshPhysicalMaterial({ map: head.map, emissive: 0xffffff, emissiveMap: head.emissiveMap, emissiveIntensity: 2.4, metalness: style === 'blade' ? 0.1 : style === 'block' ? 0 : 0.4, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: style === 'blade' ? 0.3 : style === 'block' ? 0.6 : 1 }),
       tail: new THREE.MeshPhysicalMaterial({ map: tail.map, emissive: 0xffffff, emissiveMap: tail.emissiveMap, emissiveIntensity: TAIL_LEVELS[style === 'blade' ? 'blade' : 'std'][0], roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02 }),
     });
+    // (the Rovente's lamps are white glass: parked and off they keep just enough to read as white, not as lit)
+    if (style === 'block') lampCache.get(key)!.lamp.userData.parkedGlow = 0.3;
     lampCache.get(key)!.tail.userData.levels = TAIL_LEVELS[style === 'blade' ? 'blade' : 'std'];
   }
   return lampCache.get(key)!;
