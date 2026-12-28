@@ -325,3 +325,28 @@ for(const fit of ['classic','muse']) {
   p.dispose();
 }
 console.log('PASS identical reduced-motion Muse preview including bag, seated crown and bow visibility');
+{
+  // (2026-12-27) a sleeve's flat end and its cuff's never lie in one plane (they flickered in stripes round the sculpted
+  // hands' thinner wrists): every character, every outfit, every level
+  const {THREE} = mod.exports, V = THREE.Vector3, arms = new Set([B.foreL,B.foreR,B.handL,B.handR]), bad = []; let n = 0;
+  const mid = t => t.v[0].clone().add(t.v[1]).add(t.v[2]).divideScalar(3);
+  const over = (t,p) => t.v.every((a,k) => t.v[(k+1)%3].clone().sub(a).cross(p.clone().sub(a)).dot(t.n)>1e-9);
+  for (const who of Object.keys(base)) for (const [k,fit] of [[null],...IDS.flatMap(k=>MUSE[k]?[[k,'classic'],[k,'muse']]:[[k,'classic']])]) for (const lod of [0,1,2]) {
+    const p = buildBlocky({...castPerson(who),lod,...(k?{wardrobe:change(defaults(),k,fit)}:{})},who); let mesh; n++;
+    p.group.traverse(o=>{ if(o.isSkinnedMesh) mesh ??= o; });
+    const g = mesh.geometry, P = g.attributes.position, C = g.attributes.color, S = g.attributes.skinIndex, T = [];
+    for (let i=0;i<g.index.count;i+=3) {
+      const q = [0,1,2].map(j=>g.index.getX(i+j)); if (!q.every(a=>arms.has(S.getX(a)))) continue;
+      const v = q.map(a=>new V().fromBufferAttribute(P,a)), m = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])), area = m.length()/2;
+      if (area<3e-5 /* (a watch's small parts are not meant) */ || Math.abs(m.normalize().y)<0.8) continue;
+      T.push({v,n:m,area,c:[C.getX(q[0]),C.getY(q[0]),C.getZ(q[0])]});
+    }
+    let area = 0;
+    for (let i=0;i<T.length;i++) for (let j=i+1;j<T.length;j++) { const a=T[i], b=T[j];
+      if (a.n.dot(b.n)>0.9999 && Math.abs(a.v[0].clone().sub(b.v[0]).dot(a.n))<1e-3 && a.c.some((x,h)=>Math.abs(x-b.c[h])>0.02) && (over(a,mid(b))||over(b,mid(a)))) area += Math.min(a.area,b.area); }
+    if (area>4e-6) bad.push(`${who} ${k??'own clothes'} ${fit??''} lod ${lod}`);
+    p.dispose();
+  }
+  assert.deepEqual(bad,[]);
+  console.log(`PASS no sleeve and cuff end in one plane (within 1 mm): ${n} bodies`);
+}

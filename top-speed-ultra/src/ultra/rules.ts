@@ -100,7 +100,7 @@ export const LUNA = { item:'luna', character:'luna' as const, tier:'epic' as Tie
 // THE SWITCH: `on` goes to true in the build where its model is in the game (nothing is offered before it exists), and not
 // sooner. Off, it is in no pool, draw, price, list or card; a ledger that names it still loads. After changing it run
 // `npm run store:sync`; ship game and server together. tests/halo-cases.mjs checks both states.
-export const HALO = { item:'oc_halo', before:'rossini-gt', after:'vela-e', tier:'epic' as Tier, on:true };
+export const HALO = { item:'oc_halo', before:'rossini-gt', after:'vela-e', tier:'epic' as Tier, on:false };
 // Gems found while driving (owner, 2026-12-17: "open cases by earning gems through the game"; 2026-12-21: the Autopilot's
 // line of gems and the loop track; owner-refs/briefs/pursuit-drops-2026-12-21.md). Real Ultra Gems, earned by driving, so they
 // join the earned balance and nothing about cases changes. The limits live here, in the ledger, and not in the game, so the

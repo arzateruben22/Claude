@@ -827,9 +827,9 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
 
 A body is a look over a donor car, never a car: `BODIES` in `atelier.ts` has one row each (donor, door kind, paint, wheel, hover,
 build, driver). Physics, collision box and speeds stay the donor's; `tests/halo-drive.mjs` holds the drives' traces equal to the bit.
-The Halo's row, pictures and code sit behind a direct `__HALO__` test (`vite.config.ts`): the owner's test build has them, every build
-once `HALO_OPEN` in `src/ultra/garageBuild.ts` is true, and an owned one is then worn from the collection's `body` slot.
-Until then it is tried with `localStorage oc.try-body = 'oc_halo'`, its card in the Garage, or `__game.tryBody('oc_halo')`.
+The Halo has one switch, `HALO.on` in `src/ultra/rules.ts` (then `npm run store:sync`): on, its row, pictures and code are in every
+build (the flag `__HALO__`, `vite.config.ts`), it is in the cases and on sale, and an owned one is worn from the collection's `body` slot by
+the car it drives as (`src/ultra/haloDrive.ts`); off, it is in none, the owner's test build too. `__game.tryBody('oc_halo')` is a test's hook.
 
 - **What each view draws.** From outside: the body's shell, its own parts (`frame`), its light and shadow on the road (`ground`).
   From the seat: the body's `seat` group, its own bonnet, flanks and door leaf over the same vertex buffers (a new index only), on the
