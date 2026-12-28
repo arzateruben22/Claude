@@ -525,6 +525,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             float seD = ( 1.0 - vSeam ) * 0.8, seP = fwidth( seD ) + 1e-6, seG = ${(o.seam/2).toFixed(5)}, seH = max( 0.0, mix( 1.15, 0.75, smoothstep( 0.9, 2.5, 0.75 * seP / seG ) ) * seP - seG );
             float seK = ( 1.0 - smoothstep( max( 0.0, seH - 0.5 * seP ), seH + 0.5 * seP, seD ) ) * step( 1e-5, seH ) * step( 1e-4, vSeam );
             seK *= 0.9 * min( 1.0, sqrt( seG / ( 0.75 * seP ) ) );
+            if ( vSeam > 1.0 ) seK = 0.95 * ( 1.0 - smoothstep( 0.007, 0.009, ( 2.0 - vSeam ) * 0.8 ) );   // (the panel's turned-in edge: its dark seal)
             diffuseColor.rgb *= 1.0 - seK; shutLine = max( shutLine, seK );   // (and no coat or liquid light over it: that lit the line back up)
           }` : '') + (o.inlay ? `
           if ( abs( vOP.x ) > 0.6 && vOP.z > uInlayZ.x && vOP.z < uInlayZ.w ) {

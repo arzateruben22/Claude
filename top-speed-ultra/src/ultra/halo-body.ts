@@ -249,16 +249,18 @@ export function buildShell(high: boolean): Shell {
   const hoodF: Field = (p) => (p.y < .72 || p.z > -.9 ? 1 : HOOD.sd(p.x, p.z)), lidF: Field = (p) => (p.y < .72 || p.z < 1.4 ? 1 : LID.sd(p.x, p.z));
   // (each piece carries how near its own cut edge is, 1 at the edge to 0 at 0.8 m: the paint keeps the gaps whole lines from afar)
   const seam = (s: T.BufferGeometry, d: Field) => { const q = s.attributes.position, p = v(0, 0, 0); return s.setAttribute('seam', new T.BufferAttribute(Float32Array.from({ length: q.count }, (_, i) => Math.max(0, 1 - Math.max(0, d(p.fromBufferAttribute(q as T.BufferAttribute, i))) / .8)), 1)); };
+  // (a panel's own turned-in edge, `d` deep: its first few millimetres are a dark seal, `seam` 2 at the edge down to 1, or the silver in the gap broke its line into dashes)
+  const seal = (e: T.BufferGeometry | null, d: number) => e?.setAttribute('seam', new T.BufferAttribute(Float32Array.from({ length: e.attributes.position.count }, (_, i) => (i % 2 ? 2 - d / .8 : 2)), 1)) ?? null;
   const hood = lift(high1.outside, hoodF);
   const lid = lift(hood.rest, lidF);
-  for (const [p, f] of [[hood, hoodF], [lid, lidF]] as const) { if (p.panel) body.add('paint', seam(p.panel, (q) => -gap - f(q))); body.add('paint', rim(p.line, inward(.012))!); }
+  for (const [p, f] of [[hood, hoodF], [lid, lidF]] as const) { if (p.panel) body.add('paint', seam(p.panel, (q) => -gap - f(q))); body.add('paint', seal(rim(p.line, inward(.012)), .012)!); }
   const door = lift(lid.rest, doorSkin);
   // (the champagne line along the shoulder is in the paint itself: halo-mats.ts CHAMPAGNE)
   if (door.rest) body.add('paint', seam(door.rest, (p) => Math.min(hoodF(p), lidF(p), doorSkin(p))));
   for (const s of SIDES) {
     const mine = cut(door.panel, (p) => -p.x * s).inside; panel[s] = mine;
     if (mine) leaf[s].add('paint', seam(mine.clone(), (p) => -gap - doorSkin(p)));
-    const r = rim(only(door.line, (p) => p.x * s > 0), inward(.034)); if (r) leaf[s].add('paint', r);
+    const r = seal(rim(only(door.line, (p) => p.x * s > 0), inward(.034)), .034); if (r) leaf[s].add('paint', r);
     cell(leaf[s], 'graphite', rim(only(door.line, (p) => p.x * s > 0), (p) => v(-s * cardIn(p.y) * (1 - .7 * T.MathUtils.smoothstep(p.y, .76, .84)), p.y < .42 ? .006 : 0, 0)));
     // the flush handle: a bright blade in its own shallow pocket
     const hz = .335, hy = .672, hx = K.side.at(hz, hy), hm = mat(s * (hx + .0005), hy, hz, 0, 0, s * .06);
@@ -371,7 +373,8 @@ function trims(leaf: Record<-1 | 1, Kit>, K: Skin, high: boolean) {
     const k = leaf[s], n = high ? 40 : 16, m = high ? 12 : 5, M = podFrame(s), at = (f: number, z: number, y0 = 0) => Array.from({ length: n + 1 }, (_, j) => { const [x, y] = podRim((j / n) * Math.PI * 2, f); return v(x, y + y0, z).applyMatrix4(M); });
     const rows = lin(m).map((t) => at(Math.max(.02, Math.pow(Math.sin(Math.PI * .5 * Math.min(1, t * 1.02 + .001)), .55)), -POD.d / 2 + POD.d * t, .006 * (1 - t)));
     cell(k, 'pod', two(gridGeo(rows))); const z = POD.d / 2, look = v(0, 0, 1).transformDirection(M);
-    cell(k, 'black', two(gridGeo([rows[m], at(.955, z + .0025), at(POD.glass, z - .003)])));
+    // (its lip toward the driver is the housing's own silver, a fine black line inside it round the glass: all black, it was lost against the street at night)
+    cell(k, 'pod', two(gridGeo([rows[m], at(.955, z + .0025), at(.93, z + .0012)]))); cell(k, 'black', two(gridGeo([at(.93, z + .0012), at(POD.glass, z - .003)])));
     { const g = facing(gridGeo([at(POD.glass, z - .003), at(.001, z - .003)]), look), N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, look.x, look.y, look.z); cell(k, 'mirror', g); }
     const st = K.top.at(.875, -.69);
     cell(k, 'pod', pipe([[s * .872, st - .012, -.7], [s * .884, st + .03, -.695], [s * .925, st + .066, -.68], [s * .985, st + .088, -.665]], (t) => .007 + .004 * Math.abs(t - .5) * 2, high ? 18 : 6, high ? 12 : 6, (t) => .024 - .006 * t, v(0, 1, 0)));
