@@ -310,7 +310,7 @@ function FoundersItem({ it, locked, onBuy, game, onGarage }: { it: Sku; locked: 
       {extras && <p className="fp-when">Founder extras until {extrasUntil}</p>}
       <div className="store-item-head"><h4>{it.name}</h4><Price item={it} soon={soon} /></div>
       {extras && <p className="fp-ribbon"><span>Founder extras included</span></p>}
-      <p className="store-desc">Five signature finishes with matching brake calipers for every car you own.{extras ? ` Buy it by ${extrasUntil} and it also comes with the founder extras: the Founder '26 badge, the Founders run-card frame, and your name on the Founders roll if you want it.` : ''}</p>
+      <p className="store-desc">Five signature finishes with matching brake calipers for every car you own.{extras ? ` Buy it by ${extrasUntil} and it also comes with the founder extras: the Founder '26 badge and the Founders run-card frame.` : ''}</p>
       {look && <FounderHero label={`Your ${CAR_NAMES[car] ?? 'car'} in Obsidian with burnt copper calipers, on the garage's showroom stage.`}
         still={() => game.showroomStill(car, look.hex, true, look)} seed={(cv) => { game.seedStage(cv, { car, paint: look.hex, look }); }} onStill={(fn) => game.onShowroomStill(fn)} />}
       {IOS_APP && <p className="store-desc fp-noads"><b>No ads, too.</b> The freeway billboards show the game's own art instead of ads.</p>}
@@ -406,7 +406,7 @@ export function SignIn({ onDone }: { onDone?: () => void }) {
 // ------------------------------------------------------------------------------------------- what you own
 function Locker({ game, onGarage }: { game: Game; onGarage: (l: Landing) => void }) {
   const car = game.profile.p.car, paints = ownedPaints(car), on = equippedPaintId(car);
-  const others = list().map((o) => entById(o.entitlement)).filter((e): e is Entitlement => !!e && e.type !== 'paint' && !inGame(e.id) && e.type !== 'badge');
+  const others = list().map((o) => entById(o.entitlement)).filter((e): e is Entitlement => !!e && e.type !== 'paint' && !inGame(e.id) && e.type !== 'badge' && e.type !== 'credits-roll');
   const badgeLike = list().map((o) => entById(o.entitlement)).filter((e): e is Entitlement => !!e && (e.type === 'badge' || e.type === 'frame'));
   return (
     <section className="store-locker" aria-labelledby="store-locker-h">
@@ -447,7 +447,7 @@ function ReceiptView({ r }: { r: Receipt }) {
       <p className="eyebrow">Receipt{SAYS_TEST && r.test ? ' · test mode' : ''}</p>
       <dl>
         <div><dt>Item</dt><dd>{r.name}</dd></div>
-        <div><dt>Amount</dt><dd>{money(r.amount_cents, true)} {r.currency.toUpperCase()}</dd></div>
+        {r.paid !== '' && <div><dt>Amount</dt><dd>{r.paid ?? `${money(r.amount_cents, true)} ${r.currency.toUpperCase()}`}</dd></div>}
         {r.card && <div><dt>Card</dt><dd>{r.card}</dd></div>}
         <div><dt>Date</dt><dd>{new Date(r.at).toLocaleString()}</dd></div>
         <div><dt>Receipt no.</dt><dd className="mono">{r.id.length > 24 ? r.id.slice(0, 12) + '…' + r.id.slice(-6) : r.id}</dd></div>
@@ -519,7 +519,7 @@ export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku:
           <p className="eyebrow">Thank you</p>
           <h2 id="store-sheet-h" ref={head} tabIndex={-1}>{isTip ? 'Thanks for the fuel' : 'It\'s yours to use'}</h2>
           <ReceiptView r={receipt} />
-          <ul className="store-grants">{receipt.grants.map((g) => entById(g)).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id} className="got"><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}</ul>
+          <ul className="store-grants">{receipt.grants.map((g) => entById(g)).filter((e): e is Entitlement => !!e && e.type !== 'credits-roll').map((e) => <li key={e.id} className="got"><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}</ul>
           <div className="row">
             {paint && <button className="btn primary" onClick={() => { equipPaint(game.profile.p.car, paint.id); onClose(); }}>Use {paint.name}</button>}
             <button className={'btn' + (paint ? '' : ' primary')} data-sheet-close onClick={onClose}>Done</button>

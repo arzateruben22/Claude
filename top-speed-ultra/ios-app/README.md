@@ -22,7 +22,7 @@ The game wrapped as an iPhone app with [Capacitor](https://capacitorjs.com) 8.6.
 
 What the app build changes from the web game (`../src/platform.ts`): owner mode can't be turned on and there are no
 TEST switches (it is the public build underneath); coming-soon items are hidden (`SHOW_COMING_SOON`); the store pays
-through Apple's In-App Purchase only (`../src/store/iap.ts`: a stub until step 7 below), with Restore Purchases and no
+through Apple's In-App Purchase only (`../src/store/iap.ts` and `ios/App/App/OCStore.swift`, step 7 below), with Restore Purchases and no
 email sign-in, no card form and no Stripe; links to other sites open in Safari; the fonts are inside the page.
 The web builds are byte-for-byte what they were (the switch is a build-time constant).
 
@@ -40,8 +40,8 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
    ```
 2. **Set the real bundle id** (TODO for the owner). Register an App ID in the developer account (Certificates,
    Identifiers & Profiles > Identifiers > +, explicit, with In-App Purchase ticked). If it isn't
-   `com.topspeedoc.ultra`, change it in three places: `capacitor.config.ts` `appId`, `../src/store/iap.ts`
-   `BUNDLE_ID` (the product ids start with it) and `store/products.md`; then in Xcode (step 4) the target's Bundle
+   `com.topspeedoc.ultra`, change it in five places: `capacitor.config.ts` `appId`, `../src/store/iap.ts`
+   `BUNDLE_ID` (the product ids start with it), `ios/App/App/OCStore.swift`, `ios/App/App/OCUltra.storekit` and `store/products.md`; then in Xcode (step 4) the target's Bundle
    Identifier.
 3. **Build the game into the app.**
    ```sh
@@ -57,38 +57,40 @@ App Store Connect (B2; needed before anything can be sold, not for TestFlight).
    (it restarts), pick the phone as the run destination and press Run. The first launch may need Settings > General
    > VPN & Device Management > trust the developer. Check, at least: the launch screen goes straight into the game's
    own loading screen with no white flash; the menu, a Free Drive run, a Pursuit run (its music), the garage and the
-   store, upright and sideways; nothing under the Dynamic Island or the home bar; the store says *Test mode* and Buy
-   says In-App Purchase is not connected yet; the sound plays after the first tap. Write what you find in
+   store, upright and sideways; nothing under the Dynamic Island or the home bar; the store shows prices and Buy
+   opens Xcode's own purchase sheet (step 7); the sound plays after the first tap. Write what you find in
    `../PROJECT_OC_PROGRESS.md` (checklist C2).
 6. **Products in App Store Connect.** My Apps > + > New App (iOS, the name from `store/listing.md`, the bundle id,
-   a SKU such as `topspeedocultra`). Then Monetization > In-App Purchases: add each product in
-   `store/products.md` as **Non-Consumable**, with its id, reference name, price and the display name and
-   description given there, and a review screenshot of the item in the game's store. Add the privacy policy URL
-   (checklist B4) under App Privacy, and fill the privacy label from `store/privacy-label.md` and the age rating
-   from `store/age-rating.md`.
-7. **Wire In-App Purchase** (checklist C3). The game's side is done and tested in the browser against a fake:
-   `../src/store/iap.ts` looks for a Capacitor plugin named `OcStore` and calls four methods:
-   `products({ ids })`, `purchase({ id })`, `currentEntitlements()` and `sync()`. The file's header is the
-   contract. Write the plugin in Swift with StoreKit 2 in `ios/App/App/` (a `CAPPlugin` subclass registered as
-   `OcStore`, or a local Swift package): `Product.products(for:)`, `product.purchase()` (check the
-   `VerificationResult`, call `transaction.finish()`), `Transaction.currentEntitlements` and `AppStore.sync()`;
-   also listen to `Transaction.updates` at launch so Ask to Buy approvals and refunds arrive: for each, finish it and send the page
-   `window.dispatchEvent(new Event('ocu:storekit'))` (as `OCApple.swift` does), which reads the list again. Give each
-   transaction its `originalId` (`transaction.originalID`) beside `transactionId`. Test with a StoreKit
-   Configuration file in Xcode (File > New > StoreKit Configuration File, synced from App Store Connect), then with a
-   Sandbox account (Settings > App Store > Sandbox Account on the phone). This step has not been written or compiled
-   here: there is no Mac or Swift toolchain on the machine that built this folder.
-   **Fix with C3:** after a purchase, the store's thank-you sheet shows the catalog's US price (for example
-   "$5.00 USD") on the in-game receipt, even where the App Store charged another amount (the fake test charged
-   "4,99 €"). Before selling, show the App Store's display price there, or drop the amount from the app's receipt,
-   because Apple's own receipt is the real one.
+   a SKU such as `topspeedocultra`). Then Monetization > In-App Purchases: create **exactly the three** in
+   `store/products.md` (OC Hypercar, Ultra graphics, Founders Package), each **Non-Consumable**, copying every field from
+   there. Add the privacy policy URL (checklist B4) under App Privacy, and fill the privacy label from
+   `store/privacy-label.md` and the age rating from `store/age-rating.md`.
+7. **Try In-App Purchase** (checklist C3). The code is in the project; there is nothing to write. `ios/App/App/OCStore.swift`
+   is a Capacitor plugin named `OcStore` (StoreKit 2, in Debug and Release), registered by `OCGameController`
+   (`OCFileShare.swift`); the page's side and the contract are `../src/store/iap.ts`. It sells three products and no others,
+   needs no server and no account, and works the same with Xcode's StoreKit file, in Sandbox, TestFlight and the App Store.
+   **It was written without a Mac: it has not been compiled, and no real purchase sheet has been opened.** If Xcode reports an
+   error in it, send the exact message. What was run is `node ../tests/iap-v1.mjs`: the built page against a stand-in.
+   1. *In Xcode, no Apple account needed.* The shared scheme **App** already uses `ios/App/App/OCUltra.storekit` (check:
+      Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration). Run and buy each of the three: nothing is charged.
+      Then, in Debug > StoreKit > Manage Transactions: refund one (it leaves the garage or the paints while the app is open);
+      turn on Ask to Buy (Editor menu with the `.storekit` file open), buy, approve; delete the app, run again, and see that
+      the purchases come back.
+   2. *Sandbox.* Set that StoreKit Configuration to **None**, or the phone never asks App Store Connect. Make a tester (App
+      Store Connect > Users and Access > Sandbox), sign in on the iPhone (Settings > Developer, or App Store > Sandbox
+      Account), run, buy, and use Restore Purchases after reinstalling. New products can take up to an hour or so to appear.
+   3. *TestFlight.* The same with the uploaded build; purchases there are free and use the tester's own Apple ID.
+   Prices are Apple's, in the player's currency, on the receipt too. If the Store shows no Apple price and Buy says "The App
+   Store can't be reached right now. Nothing was charged.", look at: the Paid Apps agreement, the product ids, the In-App
+   Purchase capability (step 4), and the connection.
 8. **Upload to TestFlight.** In Xcode choose *Any iOS Device (arm64)*, then Product > Archive. In the Organizer:
    Distribute App > App Store Connect > Upload. When the build has processed (an email arrives), App Store Connect >
    TestFlight: add yourself and friends as internal testers (up to 100, no review needed) or make an external group
    (a short beta review). Export compliance is already answered in Info.plist (`ITSAppUsesNonExemptEncryption` =
    false: the app has no encryption of its own; live mode's HTTPS calls are exempt).
 9. **Submit** (checklist C5) once TestFlight is clean: the screenshots (`store/screenshots/`), the words
-   (`store/listing.md`), the review notes in that file, then Add for Review.
+   (`store/listing.md`), the review notes in that file, then select the
+   three In-App Purchases on the version's page (the first ones are reviewed with a version), then Add for Review.
 
 10. **Ads** (checklist C6, after the owner's AdMob account, B7): `npm install @capacitor-community/admob@8.5.1 &&
     npx cap sync ios` here (the 8.x line matches Capacitor 8.6.2; 9.x needs Capacitor 9). Then the owner's AdMob app id in

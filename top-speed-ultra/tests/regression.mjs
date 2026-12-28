@@ -9333,14 +9333,14 @@ await group('store', async (use) => {
     expect(g.soon === null && g.price === storePrice(regular) && g.tag && g.buttons === 1, `the regular OC Hypercar: ${JSON.stringify(g).slice(0, 200)}`);
     // the Founders package (owner's mockup, 2026-11-17 and 2026-11-30): on sale now that its five finishes are in the
     // game, one Buy, the test-mode notice under its price; the five finishes as cards in the owner's order, each with
-    // its caliper named, the three perks as tiles, and the small print that keeps it apart from the hypercar
+    // its caliper named, the two perks a buyer finds in the game as tiles (the Founders roll isn't built, so it isn't promised), and the small print that keeps it apart from the hypercar
     const fp = await page.evaluate(() => { const el = document.querySelector('.store-panel [data-sku="founders-package"]'); return {
       cards: [...el.querySelectorAll('.fc-card')].map((c) => `${c.querySelector('.fc-name').textContent} / ${c.querySelector('.fc-sub').textContent} / ${c.querySelector('.fc-cal').textContent}`),
       art: [...el.querySelectorAll('.fc-card svg.fc-art')].filter((v) => v.getBoundingClientRect().width > 20).length, perks: [...el.querySelectorAll('.fp-perks li b')].map((b) => b.textContent),
       hero: !!el.querySelector('.fp-hero canvas'), when: el.querySelector('.fp-when')?.textContent ?? '', fine: el.querySelector('.fp-fine')?.textContent ?? '' }; });
     expect(founders.available && c.soon === null && c.price === storePrice(founders) && c.tag && c.buttons === 1 && !/Coming soon/.test(c.text), `the Founders package: ${JSON.stringify(c).slice(0, 300)}`);
     expect(fp.cards.join(' | ') === 'Obsidian / Satin black / Burnt Copper calipers | Glacier / Pearl white / Ice Blue calipers | Afterglow / Midnight violet / Champagne calipers | Evergreen / Emerald metallic / Brushed Silver calipers | Solar Flare / Molten copper / Gloss Black calipers' && fp.art === 5, `the five finishes: ${fp.cards.join(' | ')}; ${fp.art} pictures`);
-    expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame | Founders roll" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
+    expect(fp.perks.join(' | ') === "Founder '26 badge | Founders run-card frame" && fp.hero, `perks: ${fp.perks.join(' | ')}; hero ${fp.hero}`);
     expect(/Founder extras until March 31, 2027/.test(fp.when) && /finishes stay on sale/.test(fp.fine) && /Cosmetic only/.test(fp.fine) && /Does not include the OC Hypercar Founder Edition/.test(fp.fine), `when "${fp.when}", small print "${fp.fine}"`);
     expect(!/colour studio|9 body colours/i.test(shown.map((x) => x.text).join(' ')), 'the Colour Studio is still shown');
     // nothing else is shown or offered: no group headings, no Founder Pack card, no Buy but the Founders package's and the two hypercars'
