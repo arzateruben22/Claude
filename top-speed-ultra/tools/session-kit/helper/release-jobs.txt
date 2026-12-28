@@ -100,7 +100,8 @@ swattab    |  90 | - | node tests/swat-tab.mjs $GAME_HTML
 swatcont   |  40 | - | node tests/swat-continue.mjs
 fair       | 500 | - | node tests/max-heat-runs.mjs --bots=average --runs=200 --jobs=2 --check
 # v118's own tests: the parked car, the Garage, records of a hidden page
-garoutes   | 150 | - | node tests/garage-routes.mjs $GAME_HTML $TOP/garoutes
+garoutes   | 265 | - | node tests/garage-routes.mjs $GAME_HTML $TOP/garoutes
+gaaccess   | 130 | new | node tests/garage-access.mjs $GAME_HTML $TOP/gaaccess
 gaframes   |  90 | - | R8_PROOF_DIR=$TOP/gaframes node tests/ultra-garage-frames.mjs
 carshd     | 420 | - | node tests/menu-cars-hd.mjs
 parked1    | 420 | - | node tests/parked-hd.mjs --dist=$R/dist --venues=lot57

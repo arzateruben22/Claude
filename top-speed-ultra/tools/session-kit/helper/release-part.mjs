@@ -4,7 +4,8 @@
 // the pages for the live links, and runs its share of release-jobs.txt: three at a time, then those marked `alone`. What fails is run
 // again by itself; what fails twice is run on the version before (work folder `release`, built by setup.sh), unless marked `new` or it can't run there:
 //   PASS · FLAKY (passed the second time) · OLD (the version before fails it too, the same way) · MORE (the version before fails it too, but
-//   this one also fails something it doesn't: read both logs) · NEW (only this version fails it, or the version before can't run it)
+//   this one also fails something it doesn't: read both logs) · NEW (only this version fails it, or the version before can't run it) ·
+//   NOT RUN (the test stopped at once because a file it needs isn't on this machine: it says nothing about the game)
 // Logs and summary.txt / summary.json: <scratchpad>/parts/part-<part>/. On a helper machine only: it checks out the `next` folder hard.
 import { spawn, execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, openSync, closeSync, symlinkSync } from 'node:fs';
@@ -35,6 +36,7 @@ if (!A.includes('--nobuild')) {
   if (at.startsWith('origin/')) sh(`git -C ${G} fetch -q origin ${at.slice(7)}:refs/remotes/${at}`);
   if (!existsSync(`${W}/next`)) sh(`git -C ${G} worktree add -q --detach ${W}/next ${at}`);
   sh(`git -C ${W}/next checkout -q -f --detach ${at}`);
+  for (const w of ['next', 'release']) if (existsSync(`${W}/${w}`)) sh(`git -C ${W}/${w} sparse-checkout add top-speed-ultra/control/gfx/freeway-pass4/scripts 2>/dev/null || true`);   // lib.mjs, which about 23 tests import
   if (!existsSync(`${NEW}/node_modules`)) symlinkSync(`${G}/top-speed-ultra/node_modules`, `${NEW}/node_modules`);
   const sha = sh(`git -C ${W}/next rev-parse HEAD`), mark = `${NEW}/dist/BUILT`;
   if (!existsSync(mark) || readFileSync(mark, 'utf8') !== sha) {
@@ -64,6 +66,7 @@ const lines = (f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.trim() 
 const failing = (f) => { const all = lines(f), k = all.indexOf('FAIL'); return all.filter((l, i) => (k >= 0 && i > k) || /^(FAIL(ED)?\b.|not ok|✖|✗)/.test(l) || /^\S*Error\b/.test(l)); };   // (a bare FAIL has its list below it)
 const show = (f) => { const l = failing(f); return (l.length ? [...new Set([...l.slice(0, 12), ...lines(f).slice(-2)])] : lines(f).slice(-6)).join('\n'); };
 const bare = (l) => l.replace(/[\d.,:%-]+/g, '#').slice(0, 60), extra = (now, before) => { const had = new Set(failing(before).map(bare)); return failing(now).filter((l) => !had.has(bare(l))); };
+const noFile = (f) => /ERR_MODULE_NOT_FOUND|Cannot find (module|package)/.test(readFileSync(f, 'utf8'));
 const first = async (j) => { const r = await run(j); rows.push({ name: j.name, job: j, ...r }); console.log(`${clock()} ${j.name}: ${r.code ? 'failed, will run again' : 'pass'} (${r.s} s)`); };
 const queue = mine.filter((j) => !j.alone); await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) await first(queue.shift()); }));
 for (const j of mine.filter((x) => x.alone)) await first(j);
@@ -71,10 +74,11 @@ for (const r of rows) {
   if (!r.code) { r.verdict = 'PASS'; continue; }
   const again = await run(r.job, '.again'); r.again = again;
   if (!again.code) { r.verdict = 'FLAKY'; continue; }
+  if (noFile(again.f)) { r.verdict = 'NOT RUN'; continue; }
   if (r.job.fresh || !comparable(r.job)) { r.verdict = 'NEW'; continue; }   // can't be looked up: count it as ours, never as an old miss
   const old = await run(r.job, '.before', OLD); r.old = old; r.more = old.code ? extra(again.f, old.f) : []; r.verdict = !old.code ? 'NEW' : r.more.length ? 'MORE' : 'OLD';
 }
 const count = (v) => rows.filter((r) => r.verdict === v).length;
-const text = [`part ${part} of ${parts} at ${sh(`git -C ${W}/next log --oneline -1`)} · ${clock()}`, `PASS ${count('PASS')} · FLAKY ${count('FLAKY')} · OLD ${count('OLD')} · MORE ${count('MORE')} · NEW ${count('NEW')}`,
+const text = [`part ${part} of ${parts} at ${sh(`git -C ${W}/next log --oneline -1`)} · ${clock()}`, `PASS ${count('PASS')} · FLAKY ${count('FLAKY')} · OLD ${count('OLD')} · MORE ${count('MORE')} · NEW ${count('NEW')}${count('NOT RUN') ? ` · NOT RUN ${count('NOT RUN')}` : ''}`,
   ...rows.map((r) => `${r.verdict.padEnd(5)} ${r.name} ${r.s} s`), ...rows.filter((r) => r.verdict !== 'PASS').map((r) => `\n### ${r.verdict} ${r.name}: ${r.job.cmd}\n-- now (${path.basename((r.again ?? r).f)}):\n${show((r.again ?? r).f)}${r.more?.length ? `\n-- not in the version before:\n${r.more.join('\n')}` : ''}${r.old ? `\n-- the version before:\n${show(r.old.f)}` : ''}${r.verdict === 'FLAKY' ? `\n-- the first time:\n${show(r.f)}` : ''}`)].join('\n');
 writeFileSync(`${OUT}/summary.txt`, text + '\n'); writeFileSync(`${OUT}/summary.json`, JSON.stringify(rows.map(({ job, ...r }) => ({ ...r, cmd: job.cmd })), null, 1)); console.log(text); console.log('PART_DONE');

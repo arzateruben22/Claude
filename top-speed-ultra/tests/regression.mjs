@@ -12536,6 +12536,9 @@ await group('scarlatta', async (use) => {
         g.quitToMenu(); g.chooseOwnerCar(id);
         Object.assign(g.input.c, { throttle: 0, brake: 0, steer: 0, thrust: 0 });
         await g.start(mode); g.setPaused(true);
+        // (nor what lies on the road for it: every Pursuit draws its own seed, and in some a nitro lay in this lane, so one
+        // car's top speed read up to 30 mph more than the others'. 2026-12-27)
+        g.chase.rules.nitro = false; g.drops.quietRing = true;
         const st = window.findStraight('I-405 North', 4500), m = g.findMain(st.label);
         g.placeCar(m, st.s0 + 50, 1, 0); g.apLane = 1;
         let t = 0, t60 = -1, t100 = -1;
@@ -12547,6 +12550,7 @@ await group('scarlatta', async (use) => {
         window.run(40, { throttle: 1, brake: 0 }, 200, () => { T.cars.length = 0; peak = Math.max(peak, p.vx); });
         out[`${id}/${mode}`] = { car: g.driving, t60: +t60.toFixed(4), t100: +t100.toFixed(4), mph: +(peak * 2.236936).toFixed(3), grip: g.carGrip, hyper: g.hyper.live, hits: g.collisions - hits0, over: !!g.over };
       }
+      g.chase.rules.nitro = true; g.drops.quietRing = false;
       g.quitToMenu(); g.chooseOwnerCar('rossini-gt'); g.updateSettings({ ...g.settings, owner: false });
       return out;
     }, ['rossini-corsa', 'oc-hyper', SCAR]);

@@ -18,29 +18,31 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 27, 2026, 7:30 PM PT
+## Where things stand · December 27, 2026, 8:00 PM PT
 
 **v118 is live since 7:26 PM PT Dec 27** (1f07e50e1: the parked car in HD on Retro Low, the new Garage, small repairs; main `1798428362-ce26`, V&V `1798428365-c08f`; what passed and failed: PROGRESS). All eight Sunday jobs are live (v116 to v118).
 
-**Next version, each on its own branch, merge `claude/pursuit-one` first:**
+**Next version: v119, collected on `claude/v119-rc`** (26b27b4bc at 8:00 PM PT: v118 plus the first three rows; ten machines run the whole release list on it since 7:58 PM PT: `tools/session-kit/helper/run-release.sh`). What comes in later gets a second, short round.
 
 | job | branch | state |
 |---|---|---|
-| Pursuit's screen covers less, the minimum said once, JUMP says its state | `claude/hud-small-2026-12-27` (0d9977fe) | done and tested; look at the hypercar's hidden tank % in Pursuit |
-| Autopilot's ring no longer vanishes | `claude/v117-helper-4`, only d5f8ee102 | ready, stands alone |
-| the SWAT wall's looks, fewer triangles, the continue after a bust clears the traffic | `claude/v117-helper-4` (b9a9de03e, bcc367cd4, 58a1292e5, dbede46c4, 990ef4b7a) | needs an independent check and `no-new-programs` |
-| the ground jump of colour after Vega & Vinnie's (Drive) and the studio | helper 7's ground-jump branch | in work |
+| Pursuit's screen covers less, the minimum said once, JUMP says its state | `claude/hud-small-2026-12-27` (0d9977fe) | in v119-rc |
+| Autopilot's ring no longer vanishes | d5f8ee102 from `claude/v117-helper-4` | in v119-rc |
+| the camera leaves the car through the doorway, no jump of the ground's colour | cc860d2f, 6d8804b6, 1a831c24 from `claude/v117-helper-7` | in v119-rc |
+| **the Rovente's front, more exotic and aggressive** (owner, Dec 27, 7:29 PM PT) | `claude/rovente-front-a-2026-12-27` | front A chosen (an independent judge: A 77, C 61 with a strong likeness to a real car, B 45); B's machine builds the hood (`claude/rovente-hood-2026-12-27`), C's the corner before the wheel (`claude/rovente-cheek-2026-12-27`); brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
+| the Garage's last three steps: the Vespera's Drive button on small phones, its bodies sideways | `claude/garage-founder-2026-12-27` (212bdc786) | built, its tests run |
+| a grey veil for a second on Ultra when getting in or out (found in the recordings) | `claude/v117-helper-7` | in work |
+| the police radio's line over the Hypercar's mirror | `claude/radio-line-2026-12-27` | in work |
+| the SWAT wall's looks, fewer triangles, the continue after a bust clears the traffic | `claude/v117-helper-4` (b9a9de03e, bcc367cd4, 58a1292e5, dbede46c4, 990ef4b7a) | later: needs an independent check and `no-new-programs` |
 | SWAT tests made steady | `claude/swat-tests-2026-12-27` | in work, tests only |
-| **the Rovente's front, more exotic and aggressive** (owner, Dec 27, 7:29 PM PT) | `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-` | in work, three at once; brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
-| Ultra graphics, second leap | `claude/ultra-graphics-fable-2026-12-27` | in work, its own chat |
+| Ultra graphics, second leap | `claude/ultra-graphics-fable-2026-12-27` | in work, its own chat; merge v119 into it first |
 
 **Small faults left in v118:** the parked car's fine picture is averaged over its first 16 still frames, so a strip somebody walks across in that time keeps the walking picture until you move. `tests/pursuit-loop.mjs` does not exit by itself.
 "Lost the light" may come 4 s after a wall's call; a slow car in the one lane the spikes leave open. Chad's line on the Driver page says "pack character (working name)". The Loop Lab link on the More page is private: decide before the game is public.
 
 **The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): the first zip went out at 6:26 PM PT; the complete one with about 30 recordings and the redrawn trailers follows tonight. Trailers v3: `owner-refs/briefs/trailers-v3-2026-12-27.md` on `claude/trailers-v3-2026-12-27`.
 
-**Waiting on the owner:** which shout (A is in; B and C beside it in `owner-refs/audio/heat5-shout-2026-12-27/`: copy the clip over `src/game/audio/radio/heat5.mp3`, run tests/heat5-shout.mjs); whether the app's one "continue" ad may also follow a SWAT wall (built so; then CLAUDE.md's Ads rule);
-the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone.
+**Waiting on the owner:** the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone. (Answered Dec 27, 8:11 PM PT: the shout stays A; the app's one continue ad may also follow a SWAT wall.)
 
 **On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. **ChatGPT** films the trailers again (`briefs/chatgpt-trailers-2026-12-26.md`, branch `chatgpt/trailers-v2`): the Heat 5 trailer still says 50 and 150 mph, so it must not be posted.
 
