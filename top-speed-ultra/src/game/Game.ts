@@ -97,6 +97,7 @@ import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers
 import { Pickups } from './pickups';
 import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
 import type { Wall } from './pursuit/Wall';
+import { WallWreck, WRECK } from './pursuit/wreck';
 import { CHASE } from './pursuit/table';
 import { ChaseMarks } from './pursuit/marks';
 import { AirShow, type AirFrame } from './pursuit/show/airShow';
@@ -1418,7 +1419,7 @@ export class Game {
   }
   private beginChase() {
     const car = tuneFor(carById(this.driving), 'survival');
-    this.chase.on = (e, info) => this.chaseEvent(e, info); this.walled = false; this.wallFree = 0;
+    this.chase.on = (e, info) => this.chaseEvent(e, info); this.unwreck(); this.wallFree = 0;
     if (this.chaseMarks) { this.chaseMarks.ground.reset(); this.traffic.dress = this.chaseMarks.ground; }   // (none in the Node runs, tests/max-heat-sim.mjs)
     if (this.mode === 'survival') this.audio.beginPursuit(); else this.audio.endPursuit();
     this.chase.reset({ seed: 1 + Math.floor(Math.random() * 1e6), heat: this.pur.heat, top: topSpeed(car), mass: car.mass });
@@ -1641,13 +1642,15 @@ export class Game {
         // back to where the car last was clear of the Busted meter, at the speed it had there; the units drop back
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
+        this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
+        // (never into a car: the lane beside it where somebody is in the way)
+        if (sn.ok && !this.streetChase) sn.d = path.laneCenter(this.landing(path, sn.s, path.laneOf(sn.d), Math.max(0, sn.v)));
         if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH);
         // (a wall you had passed is ahead of you again: it is called again)
         for (const w of this.chase.wall.list) if (w.live && w.path === this.path && w.s > this.phys.s) { w.passed = w.called = w.hit = false; w.gap = 99; }
-        this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
         this.highlights.cancelGap();
         P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
-        if (this.walled) { this.walled = false; this.wallFree = this.bests.forgiveUntil = this.time + CHASE.swat.grace; }
+        if (this.walled) { this.unwreck(); this.wallFree = this.bests.forgiveUntil = this.time + CHASE.swat.grace; }
         this.audio.resume(); this.last = performance.now(); this.acc = 0;
         this.ev.toast('Chase continued · this run is off the leaderboard', 'info');
       },
@@ -2087,7 +2090,7 @@ export class Game {
     this.soundtrack?.stop(); this.soundtrack?.free();
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
     if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
-    this.attract = true; this.over = false; this.endCard = false; this.starting = false; this.mode = 'free';
+    this.attract = true; this.over = false; this.endCard = false; this.starting = false; this.mode = 'free'; this.unwreck();
     this.publish();
     this.held = null; this.pickups.reset(false); this.loop.begin(false, 0, REDUCED_MOTION); this.loopSound?.free(); this.drops.begin(false);
     if (this.gov.rungs.length) this.govLadder(true);
@@ -5075,8 +5078,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const c = this.input.c;
     p.bend = 0;                                                    // (Pursuit on the freeway sets it: Chase.drive)
     p.grip = this.env.grip * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
-    this.hyper.step(dt, p, c, !this.attract && !this.over);       // writes p.ext (thrust, fan suction); zero for every other car
-    if (this.pur.on && !this.attract && !this.over) this.chase.drive(dt, p, c.brake);   // the nitro's push, the lost tyres (src/game/pursuit/drive.ts)
+    // the run is over (or, in the app build, its crash at the SWAT wall plays before the continue card): nobody drives, nothing counts
+    const done = this.over || (IOS_APP && this.crashT > 0);
+    this.hyper.step(dt, p, c, !this.attract && !done);            // writes p.ext (thrust, fan suction); zero for every other car
+    if (this.pur.on && !this.attract && !done) this.chase.drive(dt, p, c.brake);   // the nitro's push, the lost tyres (src/game/pursuit/drive.ts)
     // Finer pedal travel around town. Full gas still reaches the car's own tune.
     const controls = this.city && c.throttle > 0 && c.throttle < 1 ? { ...c, throttle:c.throttle**1.45 } : c;
     const stopAssist = this.streetChase?.brake(this.path, p.s, p.vx, dt) ?? 0;
@@ -5090,11 +5095,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       assist = Math.max(assist,clamp((p.vx-safe)/15,0,.6));
     }
     if (assist) p.hold = true; // assisted braking must never engage reverse
-    p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : assist ? { ...controls, throttle: 0, brake: Math.max(c.brake, assist) } : controls, this.path, this.city?.graph ?? this.net);
-    if (this.over && this.walled) p.vx *= Math.exp(-6 * dt);       // (stopped by the SWAT wall: what is left of its speed is gone in half a second)
+    p.step(dt, done ? { ...c, throttle: 0, brake: 0.3 } : assist ? { ...controls, throttle: 0, brake: Math.max(c.brake, assist) } : controls, this.path, this.city?.graph ?? this.net);
+    const W = done && this.walled ? this.wreck : undefined; if (W?.on) this.wreckStep(W, dt);      // (stopped by the SWAT wall: pursuit/wreck.ts)
     if (assist) {
       p.hold = false;
-      if (stopAssist && !this.over && !p.airborne) p.vx = Math.min(p.vx, this.streetChase!.stopSpeed);
+      if (stopAssist && !done && !p.airborne) p.vx = Math.min(p.vx, this.streetChase!.stopSpeed);
     }
     if (p.airborne) { this.hopLog.apex = Math.max(this.hopLog.apex, p.altitude); this.hopLog.air += dt; }
     if (this.city) {
@@ -5137,10 +5142,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       }
     }
     // a missed hand-off on this road: plan again from here (four times a second)
-    if (!this.attract && !this.over && this.steps % 30 === 0 && this.missedHandOff()) { this.reroutes++; this.replan(); }
+    if (!this.attract && !done && this.steps % 30 === 0 && this.missedHandOff()) { this.reroutes++; this.replan(); }
     this.car.snapshot(p, dt, this.path);                          // (the road: the turn signals look for the lane line ahead)
     this.fire?.step(p, dt);                                       // (it reads the car, never writes: the drive is the same with it or without)
-    const playing = !this.deviceRun && !this.attract && !this.over;
+    const playing = !this.deviceRun && !this.attract && !done;
     // walls
     for (const im of p.impacts) {
       if (im.kind === 'land') {
@@ -5208,8 +5213,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const shoved = this.pur.on && !!contact.car.cop && (contact.car.x - p.x) * Math.sin(p.psi) + (contact.car.z - p.z) * Math.cos(p.psi) < -2;
       if (this.mode === 'survival' && playing && contact.speed > 7 && !shoved) this.crashEnd(`Crashed into ${contact.car.cop ? cl.id === 'suv' ? 'a patrol SUV' : cl.id === 'truck' ? 'an armored truck' : 'a patrol car' : cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
     }
+    if (W?.on && nContacts) W.step(0, p);                          // (standing in the wall: whoever runs into it stops, it stays where it is)
     // the SWAT wall (src/game/pursuit/Wall.ts): touch it and the run is over
-    if (this.pur.on && !this.attract) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing); }
+    if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing); }
+    if (IOS_APP && this.crashT > 0 && !this.over && !this.attract) this.crashCard(dt);
     // wrong way?
     let rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
     this.wrongWay = Math.abs(rel) > 1.75 && Math.abs(p.vx) > 4;
@@ -5218,7 +5225,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       if (!this.attract) this.audio.passBy(ps.rel, Math.max(0.5, ps.gap), this.traffic.classes[ps.car.cls].len > 7);
       // Traffic reports passes before the collision phase. A bump in
       // that same tick cancels the pass, including its profile reward.
-      if (this.mode !== 'survival' || !playing || this.over || !ps.clean || ps.rel < 3 || ps.car.v < 10 ||
+      if (this.mode !== 'survival' || !playing || this.over || this.walled || !ps.clean || ps.rel < 3 || ps.car.v < 10 ||
           this.wrongWay || this.chase.idle || ps.car.touched === -1 || this.time - ps.car.touched <= 4) continue;
       ps.car.touched = -1;                         // counted: a car only scores once
       this.overtakes++;
@@ -5226,10 +5233,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       if (this.pur.on) this.chase.passed(ps, view);
     }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 1; }
-    if (playing && this.pur.on && !this.over && !(IOS_APP && adHooks.run.hold)) this.pursuitTick(dt, view);
+    if (playing && this.pur.on && !this.over && !(IOS_APP && (adHooks.run.hold || this.crashT > 0))) this.pursuitTick(dt, view);
     // distance, the streak and the clocks
     const fwd = Math.max(0, view.v) * dt;
-    if (!this.attract && !this.wrongWay) this.distance += fwd;
+    if (!this.attract && !this.wrongWay && !this.walled) this.distance += fwd;
     if (!this.attract) this.pace = damp(this.pace, Math.max(0, view.v), 1 / 12, dt);
     // (the Golden Ribbon sets you down faster than you came: until you are back at that speed the rest is not yours)
     const own = this.loop ? this.loop.own(Math.abs(p.vx)) : Math.abs(p.vx);
@@ -5305,23 +5312,61 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.combo = Math.min(8, this.combo + (close ? 1 : 0.5));
   }
 
-  // The SWAT wall does not give: the car is out of it and stands within half a second, whatever it hit it at, and the run is over (on
-  // Easy too: this is no crash that is forgiven). One end for both, a bust's way: the app's continue puts you back past it
+  // The SWAT wall does not give: the car stands within half a second, whatever it hit it at, and the run is over (on Easy too: this is
+  // no crash that is forgiven). One end for both, a bust's way: the app's continue puts you back past it
   private walled = false; private wallFree = 0;      // (wallFree: the run's time until which it ends nothing, after a continue)
+  private wreck?: WallWreck;                         // how the car comes to its stand there, and what flies (pursuit/wreck.ts)
+  private crashT = 0;                                // (the app build) s of the crash still to be seen before the continue card
+  private unwreck() { this.walled = false; this.crashT = 0; this.wreck?.stop(); }
   private intoWall(w: Wall, playing: boolean) {
-    const p = this.phys, k = this.chase.wall.touch, v = Math.abs(p.vx);
+    const p = this.phys, k = this.chase.wall.touch, v = Math.abs(p.vx), q = this.view();
     p.x += k.nx * k.depth; p.z += k.nz * k.depth;
     if (k.speed > 0) p.push(k.nx * k.speed, k.nz * k.speed, 0);
     if (!playing || this.time < this.wallFree) return;
     this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
+    const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, Math.max(0, q.v), q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
+    // (driven into its front the car is never drawn inside it: it is at the wall from this very step)
+    W.step(0, p); if (!W.side) this.car.teleport(p);
+    this.car.nod(W.side ? 0.5 : 1.7 * W.hard);                     // (nose down; the springs bring it back)
     if (!REDUCED_MOTION) this.shake = 1;
     this.audio.crash(25); this.audio.thump(12); this.scrape = 1;
     if (IOS_APP) {
       const sn = adHooks.run.snap, S = CHASE.swat;
       sn.path = this.path; sn.s = w.s + S.long + S.past; sn.d = this.path.laneCenter(2); sn.v = v; sn.ok = true;
-      if (!adHooks.run.offered && adHooks.bust?.(WALLED)) { this.drops.settle(); adHooks.run.offered = adHooks.run.hold = true; this.audio.suspend(); return; }
+      if (!adHooks.run.offered && adHooks.bust) { this.crashT = WRECK.card; return; }      // (the crash first, then the card)
     }
     this.endRun(WALLED);
+  }
+  // a step of it: the car on its way to a stand, the scrape along the barriers, the tail coming down
+  private wreckStep(W: WallWreck, dt: number) {
+    const t = W.t; W.step(dt, this.phys); this.phys.impacts.length = 0;
+    if (W.side && W.v > 4) this.scrape = 1;
+    if (t < 0.2 && W.t >= 0.2) this.audio.thump(W.side ? 5 : 8);
+  }
+  // (the app build) the crash has been seen: the game holds for the continue card, or, where no ad is ready, the run ends as it does on the web
+  private crashCard(dt: number) {
+    if (IOS_APP && (this.crashT -= dt) <= 0) {
+      this.crashT = 0;
+      if (adHooks.bust?.(WALLED)) { this.drops.settle(); adHooks.run.offered = adHooks.run.hold = true; this.audio.suspend(); }
+      else this.endRun(WALLED, WRECK.rest * 1000);
+    }
+  }
+  // the continue's lane at `s`, at `v` m/s: the one asked for where nobody is near in it, else the one with the most room in time; where
+  // every lane is taken those on the spot are gone (nobody sees it: the ad has just closed)
+  private landing(path: Path, s: number, want: number, v: number) {
+    const T = this.traffic, at = path.at(s, path.laneCenter(want)); let lane = want, most = -1;
+    for (let k = 0; k < path.lanes; k++) {
+      const i = (want + k) % path.lanes; let room = 9; if (i === 0 && k) continue;      // (the far left is the walls' lane)
+      for (const c of T.cars) {
+        if (c.path !== path || Math.abs(c.d - path.laneCenter(i)) > 2.4 && !(c.t >= 0 && c.to === i)) continue;
+        const ds = c.s - s, dv = (v - c.v) * Math.sign(ds), gap = Math.abs(ds) - 4 - T.classes[c.cls].len / 2;
+        room = Math.min(room, gap < 4 ? 0 : dv > 0.5 ? gap / dv : 9);
+      }
+      if (!k && room > 4) return want;
+      if (room > most) { most = room; lane = i; }
+    }
+    if (most < 1.5) T.clearAround(at.x, at.z, 60);
+    return lane;
   }
 
   // Pursuit's clock: the heat, the patrol cars it sends, the Busted rule and the points for staying ahead
@@ -5632,7 +5677,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
 
   private get runRoad() { return this.city ? this.path.label : this.lastMain?.label ?? ''; }
 
-  private endRun(reason: string) {
+  private endRun(reason: string, wait = 1200) {      // (wait: ms to the results card)
     this.stopMile();
     this.drops.off(); this.loop.halt(); this.loopSound?.free(); this.drops.settle();     // (up on the ribbon the run ends there, the picture still)
     this.over = true; this.endCard = false; this.autoDrive = false;
@@ -5678,7 +5723,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.ev.over(result);
       this.endCard = true; this.publish();
       if (IOS_APP) adHooks.results?.({ mode: this.mode, deviceRun: !!this.deviceRun, rewarded: adHooks.run.continued || adHooks.run.watched });
-    }, 1200);
+    }, wait);
   }
 
   // ------------------------------------------------------------------------------------------ the run's scores (bests.ts)
@@ -5949,6 +5994,13 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         this.tmpV.set(0.022 * a * Math.sin(phase * 4.75), 0.018 * a * Math.sin(phase * 5.5), 0).applyQuaternion(this.wantQ);
         this.wantP.add(this.tmpV);
       }
+    }
+    // (into the SWAT wall: a blow you can see. The view is thrown forward and shaken, for half a second; from the seat it is mostly the head)
+    const blow = this.wreck?.on && !REDUCED_MOTION && !this.attract ? this.wreck.jolt : 0;
+    if (blow > 0.01) {
+      const t = this.wreck!.t * 2 * Math.PI, m = view === 'chase' || view === 'cinematic' ? 1 : 0.2, x = Math.sin(t * 6.3) * 0.7 + Math.sin(t * 10.7) * 0.3, y = Math.sin(t * 7.9 + 0.6) * 0.65 - Math.sin(t * 11.3) * 0.35;
+      this.tmpV.set(0.24 * m * blow * x, 0.2 * m * blow * y, -0.55 * m * blow * (lookBack ? -1 : 1)).applyQuaternion(this.wantQ); this.wantP.add(this.tmpV);
+      this.wantQ.multiply(this.tmpQ.setFromEuler(this.tmpE.set((m < 1 ? -0.05 : -0.02) * blow + 0.012 * blow * y, 0, 0.03 * blow * x)));
     }
     if (this.camBlend < 1) {
       this.camBlend = Math.min(1, this.camBlend + dt / 0.5);
