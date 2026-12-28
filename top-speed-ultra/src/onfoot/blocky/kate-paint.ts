@@ -16,11 +16,13 @@ export const JERSEY = 0.42, SHORTS = { w: 0.2, y0: 0.795, y1: 1.035 };
 export const CELLS = {
   open: cell(0, 0, 341, 300, ...EYE_BOX), shut: cell(341, 0, 341, 300, ...EYE_BOX), heart: cell(682, 0, 341, 300, ...EYE_BOX),
   front: cell(0, 300, 340, 212, 0, 62, -8, 158), mouth: cell(340, 300, 200, 212, ...MOUTH_BOX), talk: cell(540, 300, 200, 212, ...MOUTH_BOX),
-  nose: cell(740, 300, 284, 212, 0, 20, 36, 66),
+  nose: cell(740, 300, 142, 212, 0, 20, 34, 66), hair: cell(882, 300, 142, 212, 0, 1, 0, 1),
   jersey: cell(0, 512, 340, 256, 0, 1, 0, JERSEY), shortsF: cell(340, 512, 342, 256, 0, SHORTS.w, SHORTS.y0, SHORTS.y1), shortsB: cell(682, 512, 342, 256, 0, SHORTS.w, SHORTS.y0, SHORTS.y1),
 };
 const uvIn = (r: Rect) => (x: number, y: number): [number, number] => { const a = Math.max(0, Math.min(1, (Math.abs(x) - r.x0) / (r.x1 - r.x0))), b = Math.max(0, Math.min(1, (y - r.y0) / (r.y1 - r.y0))); return [(r.x + a * r.w) / PAGE.w, (r.y + (1 - b) * r.h) / PAGE.h]; };
 export const faceUV = { front: uvIn(CELLS.front), eye: uvIn(CELLS.open), mouth: uvIn(CELLS.mouth), nose: uvIn(CELLS.nose) };
+/** a lock: across it, along it */
+export const hairUV = uvIn(CELLS.hair);
 export const clothUV = { jersey: uvIn(CELLS.jersey), front: uvIn(CELLS.shortsF), back: uvIn(CELLS.shortsB) };
 export const inEye = (x: number, y: number) => Math.abs(x) >= EYE_BOX[0] && Math.abs(x) <= EYE_BOX[1] && y >= EYE_BOX[2] && y <= EYE_BOX[3];
 export const inNose = (x: number, y: number) => Math.abs(x) <= 20 && y >= 37 && y <= 66 && !inEye(x, y);
@@ -30,16 +32,16 @@ export const SHIFT = { eye: 341 / PAGE.w, mouth: 200 / PAGE.w };
 
 // ------------------------------------------------------------------------------------------------ her face's drawing
 /** the eye: x; the lower lid's line; the upper lid's: large and round, its outer corner a little higher */
-export const EYE = [[10, 61.4, 62], [11.4, 60, 65.6], [13.6, 58.9, 69], [17, 58, 72.2], [21, 57.5, 74.2], [25, 57.4, 75], [29, 58, 74.8], [33, 59.6, 73.8], [36.4, 62.2, 72.3], [39, 65, 71], [40.6, 68, 69.4]];
+export const EYE = [[10, 61.4, 62], [11.4, 60.4, 67], [13.6, 59.2, 71], [17, 58.4, 74.8], [21, 58, 77.2], [25, 58, 78.1], [29, 58.8, 77.7], [33, 60.6, 76], [36.4, 63.2, 73.8], [39, 66, 71.8], [40.6, 68.4, 70]];
 export const EX = [10, 40.6] as const;
 /** the lashes' dark edge over the lid, and the middle of its little wing past the corner */
 export const linerTop = (x: number) => at(EYE, Math.max(EX[0], Math.min(EX[1], x)), 2) + lerp(0.8, 3.5, smooth(11, 27, x)) + 0.8 * smooth(28, 40, x);
 export const WING = (x: number) => 70.4 + (x - 40) * 0.42 + 0.02 * (x - 40) ** 2;
 /** the brow: x; its bottom; its top: soft, full, a gentle arch */
-const BROW = [[10, 90, 93], [12, 89.6, 94.4], [16, 90, 95.4], [21, 91, 96.4], [26, 92.4, 97.5], [31, 93.2, 97.9], [36, 92.8, 96.6], [40, 91.2, 94.2], [44, 88.8, 90.9], [47, 86.6, 87.8]];
+const BROW = [[10, 88, 92.6], [12, 87.4, 94], [16, 88.4, 95.4], [21, 90, 96.6], [26, 91.4, 97.4], [31, 92.2, 97.5], [36, 91.8, 96.2], [40, 90.2, 93.8], [44, 87.8, 90.4], [47, 85.6, 87]];
 /** the lips: x; the upper lip's top; the line they meet on; the lower lip's bottom: a closed, easy smile */
 export const LIPS = [[0, 30, 27.2, 22], [2.4, 30.5, 27.1, 22], [5, 31, 27.1, 22.1], [8, 30.6, 27.3, 22.6], [11, 30.2, 27.8, 23.6], [14, 30.2, 28.5, 25], [16.6, 30.8, 29.5, 27.2], [18.8, 31.5, 30.6, 29.3], [20.6, 32.4, 32, 31.6]];
-const IRIS = { x: 24.6, y: 66, r: 9.7 }, SMILE = 20.6;
+const IRIS = { x: 24.4, y: 67.6, r: 9.4 }, SMILE = 20.6;
 
 type C = [number, number, number];
 const mix = (a: C, b: C, f: number): C => { const t = Math.max(0, Math.min(1, f)); return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
@@ -66,11 +68,11 @@ function painter(t: KatePaint) {
   const base = (x: number, y: number): C => {
     let c = skin; const X = Math.abs(x); wet = DRY;
     // (even, sun-tanned skin: a wide soft blush, warm at the nose, light on the forehead)
-    c = mix(c, rose, 0.55 * G(X - 32, 13) * G(y - 45, 11) + 0.3 * G(x, 8) * G(y - 45, 7) + 0.1 * smooth(38, 48, X) * smooth(52, 78, y));
-    c = mix(c, light, 0.3 * G(x, 24) * G(y - 106, 15) + 0.22 * G(x, 3.6) * G(y - 58, 11) + 0.35 * G(x, 7) * G(y - 41, 2.6) + 0.24 * G(x, 9) * G(y - 9, 5));
-    c = mix(c, light, 0.25 * smooth(26, 6, y) * smooth(4, 30, X + y));
-    c = mix(c, k3(skin, 0.66, 0.46, 0.38), 0.5 * smooth(1.15, 0.35, Math.hypot((X - 4.4 - (y - 41) * 0.5) / 2, (y - 41.2 - (X - 4.4) * 0.15) / 0.95)));
-    c = mix(c, shadeC, 0.16 * G(Math.hypot(X - 5.4, (y - 43.6) * 0.95) - 3.5, 0.9) * smooth(6, 8.6, X) * smooth(39.6, 42, y) + 0.06 * G(x, 5) * G(y - 39.4, 1.2) + 0.22 * G(x, 8) * G(y - 17.6, 1.8));
+    c = mix(c, rose, 0.55 * G(X - 32, 13) * G(y - 45, 11) + 0.3 * G(x, 8) * G(y - 45, 7) );
+    c = mix(c, light, 0.3 * G(x, 24) * G(y - 106, 15) + 0.22 * G(x, 3.6) * G(y - 58, 11) + 0.12 * G(x, 8) * G(y - 39, 2.6) + 0.24 * G(x, 9) * G(y - 9, 5));
+    c = mix(c, light, 0.2 * smooth(26, 10, y) * smooth(4, 30, X + y)); c = mix(c, shadeC, 0.55 * smooth(3.4, -1, y));
+    c = mix(c, k3(skin, 0.66, 0.46, 0.38), 0.5 * smooth(1.15, 0.35, Math.hypot((X - 4.8 - (y - 39) * 0.5) / 2, (y - 39 - (X - 4.8) * 0.15) / 0.85)));
+    c = mix(c, shadeC, 0.16 * G(Math.hypot(X - 6.6, (y - 41.6) * 0.95) - 3.8, 0.9) * smooth(7.4, 10, X) * smooth(37.6, 40, y) + 0.06 * G(x, 5) * G(y - 39.4, 1.2) + 0.22 * G(x, 8) * G(y - 17.6, 1.8));
     return mix(c, k3(skin, 0.72, 0.52, 0.42), 0.62 * freckle(x, y));
   };
   const lids = (x: number) => { const k = Math.max(EX[0], Math.min(EX[1], x)); return [at(EYE, k, 1), at(EYE, k, 2)]; };
@@ -112,7 +114,7 @@ function painter(t: KatePaint) {
         }
         e = mix(e, [34, 26, 36], 0.66 * smooth(up - 4.6, up - 0.1, y) ** 1.5);
         // the window's light, high on the side the light comes from, and a small one below across from it
-        e = mix(e, [255, 255, 255], 0.99 * smooth(1.14, 0.86, Math.hypot((x - IRIS.x - 2.2) / 2.5, (y - IRIS.y - 3.9) / 2.7)) + 0.4 * smooth(1.4, 0.4, Math.hypot((x - IRIS.x + 3.8) / 1.3, (y - IRIS.y + 4.2) / 1.1)));
+        e = mix(e, [255, 255, 255], 0.99 * smooth(1.14, 0.86, Math.hypot((x - IRIS.x - 3) / 2.1, (y - IRIS.y - 3.8) / 2.2)) + 0.4 * smooth(1.4, 0.4, Math.hypot((x - IRIS.x + 3.8) / 1.3, (y - IRIS.y + 4.2) / 1.1)));
         c = mix(c, e, inside); damp(1, inside * smooth(up, up - 1.6, y));
       }
       ink((0.2 + 0.62 * smooth(22, 35, x)) * band(y - lo + 0.3, 0.28 + 0.6 * smooth(28, 39, x), 0.45) * smooth(12, 17, x), [66, 36, 28]);
@@ -140,7 +142,9 @@ function painter(t: KatePaint) {
   /** the shorts' front: the waistband and its loops, the fly, the slanted pocket; the turned-up hem */
   const front = (x: number, y: number): C => { wet = CLOTH; let k = twill(x, y) * belt(x, y, [0.066]); const pk = x - (0.092 + (0.985 - y) * 0.62); if (y > 0.905 && y < 0.99) k *= seam(pk) * (1 - 0.05 * smooth(0, 0.006, pk)); if (y > 0.9 && y < 0.99) k *= seam(x - 0.02); if (y < 0.99) k *= 1 - 0.2 * G(x, 0.0012); return fit(short, k); };
   const back = (x: number, y: number): C => { wet = CLOTH; let k = twill(x, y) * belt(x, y, [0.0, 0.078]); const px = Math.abs(x - 0.077), low = 0.893 + 0.012 * (px / 0.037), d = Math.max(px - 0.037, low - y, y - 0.962); k *= (1 - 0.17 * G(d, 0.0011)) * (1 - 0.1 * G(d + 0.0045, 0.0007)); if (y < 0.99) k *= seam(y - 0.968 - x * 0.06) * (1 - 0.2 * G(x, 0.0012)); return fit(short, k); };
-  return { base, eye, mouth, jersey, front, back, wet: () => wet };
+  /** hair: soft strands along a lock, fine ones in broader ones; what it multiplies is the lock's own colour */
+  const strands = (u: number, v: number): C => { wet = CLOTH; const w = u + 0.03 * Math.sin(v * 5 + u * 3), n = 0.4 * noise(w * 6 + 3, v * 1.6) + 0.3 * noise(w * 24 + 40, v * 2.6 + 9) + 0.3 * noise(w * 56 + 90, v * 4); return mix([214, 188, 160], [255, 253, 250], smooth(0.22, 0.7, n)); };
+  return { base, eye, mouth, strands, jersey, front, back, wet: () => wet };
 }
 /** 1 where the jersey is white, by the distance up from its hem (m) */
 export const PERIOD = 0.0438;
@@ -151,7 +155,7 @@ export const shutLine = (x: number) => { const X = Math.max(11, Math.min(43, x))
 /** the page, a few rows at a time (`null` between them, for whoever wants to let a frame through); `step`: a quick first coat */
 function* pagePaint(out: Uint8Array, t: KatePaint, step = 1): Generator<null> {
   const P = painter(t), px = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
-  const jobs: [Rect, (x: number, y: number) => C][] = [[CELLS.front, P.base], [CELLS.open, (x, y) => P.eye(x, y, 'open')], [CELLS.mouth, (x, y) => P.mouth(x, y, 'open')], [CELLS.nose, P.base], [CELLS.jersey, P.jersey], [CELLS.shortsF, P.front], [CELLS.shortsB, P.back], [CELLS.shut, (x, y) => P.eye(x, y, 'shut')], [CELLS.talk, (x, y) => P.mouth(x, y, 'talk')], [CELLS.heart, (x, y) => P.eye(x, y, 'heart')]];
+  const jobs: [Rect, (x: number, y: number) => C][] = [[CELLS.front, P.base], [CELLS.open, (x, y) => P.eye(x, y, 'open')], [CELLS.mouth, (x, y) => P.mouth(x, y, 'open')], [CELLS.nose, P.base], [CELLS.hair, P.strands], [CELLS.jersey, P.jersey], [CELLS.shortsF, P.front], [CELLS.shortsB, P.back], [CELLS.shut, (x, y) => P.eye(x, y, 'shut')], [CELLS.talk, (x, y) => P.mouth(x, y, 'talk')], [CELLS.heart, (x, y) => P.eye(x, y, 'heart')]];
   for (const [r, f] of jobs) for (let j = r.y - PAD; j < r.y + r.h + PAD; j += step) {
     if (step === 1 && j % 6 === 5) yield null;
     for (let i = r.x - PAD; i < r.x + r.w + PAD; i += step) {
