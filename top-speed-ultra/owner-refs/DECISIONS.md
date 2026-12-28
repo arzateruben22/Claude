@@ -2700,3 +2700,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   any existing princess. Done on Kate first (helper 3); whether Luna's versions of the same two outfits change too is asked.
 - 3:49 PM PT, on a screenshot of the Driver page (`images/kate-outfits-2026-12-28/driver-page-owner-screenshot.png`): "Make Kate
   have the same pose as the rest". Her card picture gets the same three-quarter view and framing as the other cards. Helper 3, first.
+- ~3:53 PM PT, a question, not yet a decision: "Idk should we keep the Roblox style on everyone except Chad and Luna so they feel
+  more premium ?" The main chat's advice: yes (premium reads at a glance; one style per tier; the free cast's rebuilds are
+  unfinished), at the cost of Kate going back to her block look and Leila's rebuild stopping, both kept on their branches
+  (helper 3 `claude/v117-helper-3`, helper 4 `claude/v117-helper-4`). Asked the owner to confirm; helpers keep working meanwhile.
