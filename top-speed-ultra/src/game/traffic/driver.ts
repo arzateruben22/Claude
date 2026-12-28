@@ -1,18 +1,18 @@
 // Who drives a patrol car, where its windows are painted shut (Retro, Low, Medium: one opaque sheet of glass): a head with a
 // cap, shoulders and hands on the wheel, cut flat and laid a finger's width over the glass it is seen through: the windscreen,
-// the rear window, both front doors. 50 triangles, one geometry for every car of its kind, plain colours in the trim's own
+// the rear window, both front doors. 60 triangles, one geometry for every car of its kind, plain colours in the trim's own
 // material. The detailed cars of High and Ultra have a solid one behind clear glass instead (hero.ts, hCabin).
 // Our own: no department, no badge, no lettering. Frame as the traffic's: -z forward, the driver at x -0.37.
 import type * as THREE from 'three';
-import { Build } from '../pursuit/show/groundModels';
+import { BLACK, BLUE, Build, RED } from '../pursuit/show/groundModels';
 
 type RGB = readonly [number, number, number];
 const SKIN: RGB = [0.5, 0.29, 0.19], CAP: RGB = [0.035, 0.055, 0.13], PEAK: RGB = [0.01, 0.011, 0.014], SHIRT: RGB = [0.065, 0.085, 0.15], HAIR: RGB = [0.05, 0.03, 0.02], WHEEL: RGB = [0.012, 0.013, 0.015], SEAT: RGB = [0.03, 0.032, 0.036];
 /** the glass of each body as it is built (trafficParts): z of the windscreen and of the rear window, x of the front door's, by height
- * over the waistline; `head`: where along the car the driver's head is */
+ * over the waistline; `head`: where along the car the driver's head is; its doors: x, and z and y from and to */
 const GLASS = {
-  patrol: { belt: 0.92, front: (y: number) => -0.8 + 1.09 * y, rear: (y: number) => 1.39 - 1.25 * y, side: (y: number) => 0.83 - 0.35 * y, head: -0.12 },
-  suv: { belt: 1.08, front: (y: number) => -0.9 + 0.85 * y, rear: (y: number) => 2.09 - 0.37 * y, side: (y: number) => 0.86 - 0.32 * y, head: -0.16 },
+  patrol: { belt: 0.92, front: (y: number) => -0.8 + 1.09 * y, rear: (y: number) => 1.39 - 1.25 * y, side: (y: number) => 0.83 - 0.35 * y, head: -0.12, wide: 0.82, door: [-0.84, 0.86, 0.36, 0.88] },
+  suv: { belt: 1.08, front: (y: number) => -0.9 + 0.85 * y, rear: (y: number) => 2.09 - 0.37 * y, side: (y: number) => 0.86 - 0.32 * y, head: -0.16, wide: 0.84, door: [-0.86, 0.72, 0.46, 1.03] },
 } as const;
 
 export function driverGeometry(kind: keyof typeof GLASS): THREE.BufferGeometry {
@@ -34,6 +34,14 @@ export function driverGeometry(kind: keyof typeof GLASS): THREE.BufferGeometry {
     q(-0.1, 0.05, 0.17, 0.05, 0.12, 0.155, -0.06, 0.155, 0, SHIRT); q(-0.08, 0.15, 0.03, 0.15, 0.03, 0.3, -0.09, 0.3, 1, SKIN); q(0.02, 0.17, 0.085, 0.19, 0.09, 0.3, 0.02, 0.3, 1, HAIR);
     q(-0.19, 0.278, -0.08, 0.284, -0.08, 0.312, -0.18, 0.294, 2, PEAK); q(-0.1, 0.29, 0.1, 0.29, 0.09, 0.365, -0.08, 0.385, 2, CAP);
     q(-0.33, 0.06, -0.02, 0.07, -0.02, 0.135, -0.33, 0.105, 2, SHIRT); q(-0.385, 0.055, -0.32, 0.055, -0.32, 0.12, -0.385, 0.12, 3, SKIN);
+  }
+  // and on the white doors (convoy.ts, shape()) what the detailed cars have there: a blue band over a red one, and the white cut off
+  // slantwise at its front
+  const [z0, z1, y0, y1] = G.door, x = G.wide + 0.022;
+  for (const s of [-1, 1]) {
+    const band = (lo: number, hi: number, col: RGB) => { const A = [s * x, lo, z1], B = [s * x, lo, z0], C = [s * x, hi, z0], D = [s * x, hi, z1]; if (s > 0) b.quad(A, B, C, D, col); else b.quad(D, C, B, A, col); };
+    band(y1 - 0.075, y1 - 0.035, BLUE); band(y1 - 0.125, y1 - 0.085, RED);
+    const P = [s * x, y0 - 0.005, z0 - 0.005], Q = [s * x, y0 - 0.005, z0 + 0.34], R = [s * x, y1 - 0.15, z0 - 0.005]; if (s > 0) b.tri(Q, P, R, BLACK); else b.tri(R, P, Q, BLACK);
   }
   return b.done();
 }
