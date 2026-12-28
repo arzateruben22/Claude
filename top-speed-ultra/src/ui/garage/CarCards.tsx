@@ -15,7 +15,7 @@ import { HALO, TEMPESTA } from '../../ultra/rules';
 import { haloCar } from '../../ultra/haloDrive';
 import type { Rank } from '../../ultra/Rarity';
 import { ownsUltra } from '../../ultra/bridge';
-import { HALO_BODY, bodyRow, type Body, type View } from '../../ultra/atelier';
+import { HALO_BODY, bodyRow, triedBody, type Body, type View } from '../../ultra/atelier';
 import { DONOR, VESPERA } from '../../ultra/vespera';
 import { reduced } from '../../ultra/pearl';
 import type { Study } from '../../ultra/hoverStudy';
@@ -45,7 +45,7 @@ export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[]
     const have = ownsUltra(VESPERA);
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
       state: game.bodyOn(car.id) === VESPERA ? `On your ${car.name}` : have ? 'In your collection' : 'Not yours yet' }];
-  }).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(game.carId), study: s.id, rank: null, yours: false, driving: false, state: 'Owner preview' })) : []);
+  }).concat(studies ? STUDIES.map((s) => ({ id: s.id, name: s.name, car: carById(bodyRow(s.id)?.donor ?? game.carId), study: s.id, rank: null, yours: false, driving: triedBody() === s.id, state: 'Owner preview' })) : []);
 }
 
 // what a card needs from the Garage around it
@@ -204,14 +204,14 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     el?.focus({ preventScroll: true });
   };
   const looks = useMemo(() => new Map<string, CarLook>(), []);
-  for (const e of entries) if (!e.study) looks.set(e.id, { car: e.car.id, paint: paintForEdition(e.car, p.settings.paints, game.hypercarEdition), look: wornLook(e.car.id), own: true, ...(e.body ? { body: e.body } : {}) });
+  for (const e of entries) looks.set(e.id, { car: e.car.id, paint: paintForEdition(e.car, p.settings.paints, game.hypercarEdition), look: wornLook(e.car.id), own: true, ...(e.body ? { body: e.body } : e.study ? { body: e.study as Body } : {}) });
   return <section className="car-rail" aria-roledescription="carousel" aria-label="Vehicles" onKeyDown={keys}>
     {/* (a wide screen, for a mouse: beside the small cards. A phone swipes, or taps a small card or a neighbour's edge) */}
     {([['Previous car', -1], ['Next car', 1]] as const).map(([name, d]) => <button key={d} type="button" className={`gx-go ${d < 0 ? 'prev' : 'next'}`} aria-label={name} disabled={at + d < 0 || at + d >= n} onClick={() => go(target.current + d)}><GxIco name="chev" size={22} /></button>)}
     <div className="gx-rail" ref={rail} role="tablist" aria-label="Your cars">
       {entries.map((e, i) => <button key={e.id} type="button" role="tab" id={`gx-tab-${e.id}`} aria-controls={`gx-card-${e.id}`} aria-selected={i === at} tabIndex={i === at ? 0 : -1} data-tab-car={e.id}
-        className={`r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${i === at ? ' on' : ''}`} aria-label={`${e.name}${e.rank ? `, ${rankName(e.rank)}` : ''}: ${e.state.toLowerCase()}`} onClick={() => go(i)}>
-        <span>{e.study ? <b>{e.name.slice(3)}</b> : <CarPicture game={game} look={looks.get(e.id)!} near={Math.abs(i - at)} className="gx-mini" />}</span>
+        className={`r-${e.rank ?? 'common'}${e.yours || e.study ? '' : ' blind'}${i === at ? ' on' : ''}`} aria-label={`${e.name}${e.rank ? `, ${rankName(e.rank)}` : ''}: ${e.state.toLowerCase()}`} onClick={() => go(i)}>
+        <span><CarPicture game={game} look={looks.get(e.id)!} near={Math.abs(i - at)} className="gx-mini" /></span>
         {e.driving && <i className="gx-tick"><GxIco name="check" size={12} w={2.8} /></i>}
       </button>)}
     </div>
