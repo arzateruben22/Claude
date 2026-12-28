@@ -14,7 +14,7 @@ export class RainOver {
   readonly mat: THREE.LineBasicMaterial;
 
   constructor(private base: THREE.LineBasicMaterial) {
-    const m = this.mat = new THREE.LineBasicMaterial({ color: base.color.getHex(), transparent: true, opacity: base.opacity, depthWrite: false, depthTest: false });
+    const m = this.mat = new THREE.LineBasicMaterial({ color: base.color.getHex(), transparent: true, opacity: base.opacity, depthWrite: false, depthTest: false, toneMapped: false });   // (the picture under it is finished: its colour is the screen's)
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.u);
       sh.fragmentShader = sh.fragmentShader

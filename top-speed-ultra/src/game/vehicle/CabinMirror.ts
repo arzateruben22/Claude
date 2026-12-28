@@ -99,10 +99,9 @@ export class CabinMirror {
         // (a car park: what stands round it, low and dim against the sky; an uneven line of roofs and trees, no road)
         if (lot) { const top = horizon + 0.07 + 0.05 * Math.sin(u * 5.3 + 1.1) + 0.035 * Math.sin(u * 17 + 0.4) + (Math.sin(u * 2.9 - 0.7) > 0.35 ? 0.06 : 0); if (v < top) c.lerp(this.line.setRGB(0.2 * light, 0.2 * light, 0.19 * light), 0.72); }
       } else if (lot) {
-        // its ground, with no lanes and no verge: plain asphalt, and the stall lines of the row behind, across
+        // its ground, with no lanes and no verge: plain asphalt (stall lines, tried, are specks at this size)
         const d = (horizon - v) / horizon;
         c.setRGB(road * 0.92, road * 0.92, road * 0.96);
-        if (d > 0.18 && d < 0.3 && Math.abs(((u * 3.2 / (0.35 + d)) % 1 + 1) % 1 - 0.5) < 0.05) c.lerp(this.line.setRGB(0.7, 0.7, 0.68).multiplyScalar(paint), 0.5);
         c.lerp(haze, 0.5 * (1 - smoothstep(0, 0.35, d)) * (1 - 0.4 * dark));
       } else {
         const d = (horizon - v) / horizon, half = 0.06 + 1.5 * d, a = Math.abs(u) / half, line = clamp(2.6 / W / half, 0.03, 0.4);

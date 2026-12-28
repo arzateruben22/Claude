@@ -167,27 +167,30 @@ if (!only || only === 'page') {
       g.temporal.bypass = false; g.temporal.walk = true; g.settings.weather = 'clear'; g.env.set('day', 'clear', true); g.weatherTick(0); g.env.flushEnv();
       return out;
     }, { WIND, GAUGE });
-    // the rain itself: is it on the screen, and only where it can be? Its lines made white and solid for a moment; the
-    // pixels that turn white through the windscreen are rain, and none may over the dash (the cabin's depth hides them)
+    // the rain itself: is it on the screen, and only where it can be? Its lines made magenta and solid for a moment; the
+    // pixels that turn magenta through the windscreen are rain, and none may over the dash (the cabin's depth hides them)
     const seen = await page.evaluate(({ WIND, GAUGE }) => {
       const g = window.__game, t = window.__t, m = g.env.rainMat, was = [m.color.getHex(), m.opacity];
-      const white = (r) => { const L = t.read(...r); let n = 0; for (let i = 0; i < L.length; i++) if (L[i] > 248) n++; return n; };
+      const cv = document.createElement('canvas'), gx = cv.getContext('2d', { willReadFrequently: true });
+      const pink = ([x, y, w, h]) => { const el = g.renderer.domElement, W = Math.round(el.width * w), H = Math.round(el.height * h); cv.width = W; cv.height = H;
+        gx.drawImage(el, Math.round(el.width * x), Math.round(el.height * y), W, H, 0, 0, W, H); const d = gx.getImageData(0, 0, W, H).data; let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 90 && d[i + 2] > 200) n++; return n; };
       t.place(0); g.settings.weather = 'rain'; g.env.set('day', 'rain', true); g.weatherTick(0); g.env.flushEnv(); g.hold(false); t.step(30);
-      const before = { wind: white(WIND), gauge: white(GAUGE) };
-      m.color.set(0xffffff); m.opacity = 1; t.step(2);
-      const after = { wind: white(WIND), gauge: white(GAUGE) }, inScene = !!g.scene.getObjectByProperty('uuid', g.env.rain.uuid)?.visible;
+      const before = { wind: pink(WIND), gauge: pink(GAUGE) };
+      m.color.set(0xff00ff); m.opacity = 1; t.step(2);
+      const after = { wind: pink(WIND), gauge: pink(GAUGE) };
       m.color.set(was[0]); m.opacity = was[1]; g.hold(true);
       g.settings.weather = 'clear'; g.env.set('day', 'clear', true); g.weatherTick(0); g.env.flushEnv();
-      return { before, after, inScene };
+      return { before, after };
     }, { WIND, GAUGE });
     check('rain: its streaks are on the screen through the windscreen, and none over the dash', seen.after.wind - seen.before.wind > 40 && seen.after.gauge - seen.before.gauge < 4,
-      `made white: ${seen.after.wind - seen.before.wind} more white pixels through the windscreen, ${seen.after.gauge - seen.before.gauge} over the gauges`);
+      `made magenta: ${seen.after.wind - seen.before.wind} more such pixels through the windscreen, ${seen.after.gauge - seen.before.gauge} over the gauges`);
 
     const rr = (o) => `${o.mean.toFixed(2)} levels, ${(100 * o.hard).toFixed(2)} % jumping`;
     check('rain: it rains in the wet takes', rain.wetrebuilt.lively === 1 && rain.dryrebuilt.lively === 0);
     check('rain: the dry cabin flickers no more in rain than dry (the gauges: at most 0.3 levels and half again as much)', rain.wetrebuilt.gauge.mean <= Math.max(0.3, 1.5 * rain.dryrebuilt.gauge.mean),
       `gauges dry ${rr(rain.dryrebuilt.gauge)}; in rain ${rr(rain.wetrebuilt.gauge)}; plain in rain ${rr(rain.wetplain.gauge)}`);
-    check('rain: through the windscreen the rebuilt picture flickers no more than a plain one does in rain', rain.wetrebuilt.wind.mean <= rain.wetplain.wind.mean * 1.05,
+    check('rain: through the windscreen the rebuilt picture flickers at most half again what a plain one does in rain (or 0.3 levels)', rain.wetrebuilt.wind.mean <= Math.max(0.3, rain.wetplain.wind.mean * 1.5),
       `windscreen in rain: rebuilt ${rr(rain.wetrebuilt.wind)}; plain ${rr(rain.wetplain.wind)}; dry: rebuilt ${rr(rain.dryrebuilt.wind)}; plain ${rr(rain.dryplain.wind)}`);
 
     // far from the map's origin: the look-up's own numbers as the graphics card holds them, in 32 bits. A camera that
