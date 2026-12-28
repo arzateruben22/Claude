@@ -1658,6 +1658,8 @@ export class Game {
         // (never into a car: the lane beside it where somebody is in the way)
         if (sn.ok && !this.streetChase) sn.d = path.laneCenter(this.landing(path, sn.s, path.laneOf(sn.d), Math.max(0, sn.v)));
         if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH);
+        // (and nobody close round it, more the faster it goes: he has just looked up from an ad)
+        if (!this.streetChase) this.traffic.clearAround(this.phys.x, this.phys.z, clamp(60 + this.phys.vx * 1.5, 120, 200));
         // (a wall you had passed is ahead of you again: it is called again)
         for (const w of this.chase.wall.list) if (w.live && w.path === this.path && w.s > this.phys.s) { w.passed = w.called = w.hit = false; w.gap = 99; }
         this.highlights.cancelGap();
