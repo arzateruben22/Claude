@@ -401,7 +401,7 @@ export function lampsOff(g: THREE.Object3D) {
     let c = off.get(mat);
     if (!c) {
       const cc = mat.clone(); cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
-      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else cc.emissiveIntensity *= PARKED_GLOW / glow;
+      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else cc.emissiveIntensity *= ((mat.userData.parkedGlow as number | undefined) ?? PARKED_GLOW) / glow;
     }
     m.material = c;
   });
