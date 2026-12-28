@@ -2694,3 +2694,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   wardrobe outfits must fit the new body and keep the new head and hair. Sent to helper 3 (Kate) and helper 4 (Leila).
 - ~3:06 PM PT: "Yes" to "Should I rewrite that test (tests/kate-look.mjs) for her new look?". The old test checked the 21 Dec Kate
   (long straight hair, gym set), which the owner's pictures of today replace. Helper 3 rewrites it for the new look, as strict.
+- ~3:40 PM PT, on a crop of Kate's outfit sheet showing the two Muse outfits (aurora_shift_set, high_tide_set;
+  `images/kate-outfits-2026-12-28/muse-outfits-owner-crop.jpg`): "Remake those to look more princess like - e.g. glass heels etc."
+  Read as: those two outfits become princess looks of our own design (a gown shape, a tiara, glass heels and the like), no copy of
+  any existing princess. Done on Kate first (helper 3); whether Luna's versions of the same two outfits change too is asked.
