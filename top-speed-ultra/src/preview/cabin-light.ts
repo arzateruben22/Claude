@@ -18,6 +18,7 @@
 // dusk (PlayerCar.setCabinLight), so the garage, the menu and every outside camera draw exactly as before.
 import * as THREE from 'three';
 import { patch } from './car-kit';
+import { EYE } from './spec';
 
 /** the source's colour x strength (linear) and its reach R (m); the world position of the source */
 export const CABIN_FILL = {
@@ -186,10 +187,16 @@ export function cabinFill(group: THREE.Object3D, skip: Set<THREE.Material>) {
  *  there was nothing to see them by (the cabin's trim had this light, the arms never did). The same source, the same hour, a share of it: dim, but every finger reads.
  *  On the realistic looks only, as the cabin's is; nothing at all by day */
 export const ARMS_SHARE = 0.75;
+/** (2026-12-28) ...but not from the same place. The displays' point is a hand's width in front of the RIGHT hand and off the wheel's middle: from the
+ *  seat you saw that hand's dark side with its own forearm lit behind it (Kate's in the GT at 0.57 of it), as if they were two people's. What
+ *  reaches the backs of a driver's hands is that light come back off the driver and the cabin: from over the wheel, in the driver's own middle,
+ *  `up` and `back` of the displays (m), and `level` of it: about as bright as the brighter hand was */
+export const ARMS_FROM = { up: 0.29, back: 0.4, level: 0.52 };
+const ARMS_FILL = { uArmsFill: { value: new THREE.Vector4(0, 0, 0, 0.9) }, uArmsFillAt: { value: new THREE.Vector3() } };
 export function armsFill(group: THREE.Object3D) {
   group.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
     if (!m?.isMeshStandardMaterial || m.transparent) return;
-    fill(m, 'Arms', { uArmsFill: CABIN_FILL.uCabinFill, uArmsFillAt: CABIN_FILL.uCabinFillAt }, `( min( material.diffuseColor, vec3( 0.5 ) ) * ${ARMS_SHARE.toFixed(2)} )`);
+    fill(m, 'Arms', ARMS_FILL, `( min( material.diffuseColor, vec3( 0.5 ) ) * ${ARMS_SHARE.toFixed(2)} )`);
     if (m.userData.bareSkin) darkSkin(m); });
 }
 /** (2026-12-24) DARK SKIN READS AT NIGHT. A light times the skin's own colour gives the darkest skin the least of it: Tyrone's hands were 4 to 9
@@ -245,10 +252,12 @@ const at = new THREE.Vector3();
 export function setCabinFill(k: number, cockpit?: THREE.Object3D | null) {
   const u = CABIN_FILL.uCabinFill.value, N = CABIN_FILL_NIGHT;
   const src = cockpit?.userData.cabinFillAt as THREE.Vector3 | undefined;
-  if (!(k > 0) || !src || !cockpit) { u.set(0, 0, 0, N.reach); return; }
+  if (!(k > 0) || !src || !cockpit) { u.set(0, 0, 0, N.reach); ARMS_FILL.uArmsFill.value.copy(u); return; }
   const tint = (cockpit.userData.cabinTint as THREE.Color | undefined) ?? N.color;
   u.set(tint.r * N.strength * k, tint.g * N.strength * k, tint.b * N.strength * k, N.reach);
   CABIN_FILL.uCabinFillAt.value.copy(cockpit.localToWorld(at.copy(src)));
+  const L = ARMS_FROM.level; ARMS_FILL.uArmsFill.value.set(u.x * L, u.y * L, u.z * L, u.w);
+  ARMS_FILL.uArmsFillAt.value.copy(cockpit.localToWorld(at.set(EYE.x, src.y + ARMS_FROM.up, src.z + ARMS_FROM.back)));
 }
 
 // the dash top's ghost in the windscreen (cockpit.ts 'windscreen-reflection'): its colour x this
