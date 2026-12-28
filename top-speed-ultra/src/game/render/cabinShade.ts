@@ -88,7 +88,9 @@ function patch(m: THREE.Material) {
   const st = m as THREE.MeshStandardMaterial & { [PATCHED]?: boolean };
   if (st[PATCHED] || !st.isMeshStandardMaterial || st.transparent) return;
   st[PATCHED] = true;
-  const own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile.bind(m) : null;
+  const has = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile');
+  const src = has ? String(m.onBeforeCompile) : '';   // (its text before binding: a bound function's is the same for all)
+  const own = has ? m.onBeforeCompile.bind(m) : null;
   const ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey.bind(m) : null;
   m.onBeforeCompile = (sh, r) => {
     own?.(sh, r);
@@ -102,7 +104,7 @@ function patch(m: THREE.Material) {
       .replace('void main() {', FRAG_HEAD + 'void main() {')
       .replace('#include <lights_fragment_begin>', 'float cabinLit = cabinShade();\n' + THREE.ShaderChunk.lights_fragment_begin.replace(SUN_LINE, SUN_LINE + '\n\t\tdirectLight.color *= cabinLit;'));
   };
-  m.customProgramCacheKey = () => (ownKey ? ownKey() : own ? String(own) : '') + '|cabin';
+  m.customProgramCacheKey = () => (ownKey ? ownKey() : src) + '|cabin';
   m.needsUpdate = true;
 }
 
@@ -176,7 +178,10 @@ export class CabinShade {
     this.sunL.copy(sun).transformDirection(this.inv);
     let drew = false;
     if (rev !== this.rev) { this.rev = rev; this.casters = null; this.since = 1e9; }
-    if (!this.target || ++this.since >= 20 || this.sunL.dot(this.drawnSun) < 0.999998 || Math.abs(wheel - this.drawnWheel) > 0.02 || Math.abs(arms - this.drawnArms) > 0.004) {
+    // (what moved it may ask every second frame at most: in a bend the sun turns a tenth of a degree a frame, and each
+    // drawing is the whole car)
+    const moved = this.sunL.dot(this.drawnSun) < 0.999998 || Math.abs(wheel - this.drawnWheel) > 0.02 || Math.abs(arms - this.drawnArms) > 0.05;   // (the sum over six points, weighted: about 2 mm of every point, or a centimetre of one)
+    if (!this.target || ++this.since >= 20 || (moved && this.since >= 2)) {
       this.render(r, body, sun);
       this.drawnSun.copy(this.sunL); this.drawnWheel = wheel; this.drawnArms = arms; this.since = 0; drew = true;
     }

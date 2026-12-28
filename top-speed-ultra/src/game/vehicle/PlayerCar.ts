@@ -641,8 +641,9 @@ export class PlayerCar {
     if (k === this.stripsDown) return; this.stripsDown = k;
     for (const m of [this.mats?.led, this.mats?.ledTail] as (THREE.MeshStandardMaterial | undefined)[]) if (m) { m.userData.litAt ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.litAt * (1 - 0.985 * k); }
   }
+  private outsideShown: boolean | null = null;
   setOutsideView(v: boolean) {
-    this.shapeRev++;
+    if (v !== this.outsideShown) { this.outsideShown = v; this.shapeRev++; }   // (called every frame: only a change counts)
     if (v) this.restoreCabinLight();
     for (const o of this.outsideParts) o.visible = v;
     if(this.exterior && this.cherry){

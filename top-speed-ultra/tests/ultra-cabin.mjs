@@ -95,6 +95,16 @@ if (!only || only === 'page') {
     });
     check('Ultra from the seat has it: one depth picture, 3 MB', ultra.on && Math.abs(ultra.mb - 3) < 0.01, JSON.stringify(ultra));
     check('on a straight road the car is drawn for it at most every fourth frame', ultra.straight >= 3 && ultra.straight <= 15, `${ultra.straight} draws in 60 frames at ${ultra.mph} mph`);
+    // how often the car is drawn for it: straight at 65 and at 150 mph, and through the freeway's first bend (15 degrees in 100 m)
+    const rate = await page.evaluate(() => {
+      const g = window.__game, c = g.cabinShade, C = window.__c, fwy = g.net.mains.find((q) => q.label === 'I-405 North'), out = {};
+      for (const [name, s, v] of [['straight65', 2400, 29], ['straight150', 2400, 67], ['bend65', 520, 29]]) {
+        g.hold(true); g.placeCar(fwy, s, 2, v); g.stream(400); g.hold(false); C.step(10, 100);
+        const d0 = c.draws; C.step(120); out[name] = { draws: c.draws - d0, mph: Math.round(g.phys.speed * 2.237) };
+      }
+      return out;
+    });
+    check('in 120 frames (2 s at 60 a second) the car is drawn for it: straight at 65 and 150 mph under 20 times, in a bend at most every second frame', rate.straight65.draws < 20 && rate.straight150.draws < 20 && rate.bend65.draws <= 61, JSON.stringify(rate));
     const dusk = await page.evaluate(() => {
       const g = window.__game, c = g.cabinShade, C = window.__c;
       C.place('day'); C.step(10, 100); C.step(30);
