@@ -99,10 +99,13 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const fang = (t: number) => {
       const x = lerp(0.315, 0.475, t ** 1.25), y = lerp(0.4, lipY(0.47) + 0.004, t), w = lerp(0.062, 0.009, t ** 0.8);
       const z = lerp(zLow(0.33) - 0.012, lipZ(0.47) + 0.085, t ** 1.5);
-      return [p(x - w * 0.7, y, z + 0.15), p(x - w, y, z + 0.012), p(x + w * 0.1, y, z - 0.045 * (1 - 0.5 * t)), p(x + w, y, z + 0.016), p(x + w * 0.7, y, z + 0.15)];
+      // a knife: a sharp ridge set to the outside, a broad facet in to the mouth, a narrow one and a bevel out from it,
+      // black behind; the whole section closes to a point at the foot
+      const k = lerp(1, 0.18, t ** 0.9);
+      return [p(x - w * 0.2, y, z + 0.13 * k), p(x - w, y, z + 0.02 * k), p(x + w * 0.35, y, z - 0.055 * k), p(x + w * 0.72, y, z - 0.022 * k), p(x + w * 0.9, y, z + 0.035 * k), p(x + w * 0.2, y, z + 0.13 * k)];
     };
     const fr = Array.from({ length: 15 }, (_, i) => fang(i / 14));
-    for (let j = 0; j < 4; j++) sheet('paint', fr.map((r) => [r[j], r[j + 1]]), 1);
+    for (let j = 0; j < 5; j++) { const f = fr.map((r) => [r[j], r[j + 1]]); if (j % 4) sheet('paint', f, 1); else both('rubber', f); }
 
     // honeycomb: the middle mouth and the outer one
     const mesh = (x0: (t: number) => number, x1: (t: number) => number, y0: (x: number) => number, d: number) => {
@@ -115,17 +118,29 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     // the light: the brow line on the blade's edge, and the arrows in the slot, the largest outermost
     const line = row((u) => { const x = lerp(0.3, 0.893, u); return p(x, brow(x) - 0.0255, zBrow(x) - 0.93 * out(x)); });
     led(line, front, 0.015, 0.001, 'lamp', true);
+    // (plain chevrons, no stem, as the back's: the three nested one behind the other, pointed at every end)
     for (let j = 0; j < 3; j++) {
-      const x = 0.872 - 0.17 * j + 0.012 * j * j, h = 0.059 - 0.014 * j, dx = 0.072 - 0.015 * j;
-      const mid = (q: number) => (brow(q) - 0.036 + low(q)) / 2, zA = (q: number, y = mid(q)) => { const t = (y - low(q)) / (brow(q) - 0.03 - low(q)); return lerp(zLow(q) + 0.02, zBrow(q) - 0.01, t) + 0.015; };
-      const tip = x - dx, end = tip - 0.045 + 0.006 * j, elbow = p(tip, mid(tip), zA(tip));
-      const half = (a: number) => row((t) => elbow.clone().lerp(p(x, mid(x) + a * h, zA(x, mid(x) + a * h)), t), 5);
-      const arrow = [...half(-1).reverse(), ...half(1).slice(1)];
-      const stem = row((t) => elbow.clone().lerp(p(end, mid(end), zA(end)), 1.1 * t - 0.1), 6);
-      led(arrow, front, 0.02, 0.001, 'lamp', true);
-      led(stem, front, 0.015, 0.002, 'lamp', true);
-      led(arrow, front, 0.025, 0.006, sd < 0 ? 'sigL' : 'sigR', true);
-      if (sd > 0 && j === 0) beam.set(tip, mid(tip), zA(tip) - 0.06);
+      const x = 0.882 - 0.1 * j + 0.003 * j * j, dx = 0.1 - 0.012 * j, h = 0.07 - 0.0125 * j, tip = x - dx;
+      const mid = (q: number) => (brow(q) - 0.034 + low(q)) / 2;
+      const at = (q: number, y: number, lift: number) => { const t = (y - low(q)) / (brow(q) - 0.03 - low(q)); return p(q, y, lerp(zLow(q) + 0.02, zBrow(q) - 0.01, t) - 0.022 - lift); };
+      const chevron = (key: string, w: number, lift: number) => {
+        for (const a of [-1, 1]) {
+          const ex = x, ey = mid(x) + a * h * (a > 0 ? 0.93 : 1), y0 = lerp(mid(x), mid(tip), 0.45), L = Math.hypot(ex - tip, ey - y0), ux = (ex - tip) / L, uy = (ey - y0) / L;
+          // mitred on the line through the point, half a width either side along the arm, drawn out to a needle
+          const m = (w / 2) * Math.hypot(dx, h) / h, nx = -uy * a * w / 2, ny = ux * a * w / 2;
+          const pt = (t: number, o: number) => [tip + (ex - tip) * t + nx * o, y0 + (ey - y0) * t + ny * o];
+          const inner = [[tip + m, y0], pt(0.62, -1), pt(1, -0.12)], outer = [[tip - m, y0], pt(0.62, 1), pt(1, 0.12)];
+          const rows = [outer, inner].map((r) => r.map(([q, y]) => at(q, y, lift)));
+          const g = gridGeo(rows, { flip: (sd > 0) !== (a > 0) });
+          for (let c = 0; c < 6; c++) g.attributes.uv.setXY(c, 0.5, c < 3 ? 0.35 : 0.65);
+          if (g.attributes.normal.getZ(1) > 0) { const ix = g.index!; for (let c = 0; c < ix.count; c += 3) { const b = ix.getX(c + 1); ix.setX(c + 1, ix.getX(c + 2)); ix.setX(c + 2, b); } g.computeVertexNormals(); }
+          g.setAttribute('across', g.attributes.position.clone()); (g.attributes.across.array as Float32Array).fill(0);
+          kit.add(key, g);
+        }
+      };
+      chevron('lamp', 0.019, 0.001);
+      chevron(sd < 0 ? 'sigL' : 'sigR', 0.022, 0.006);
+      if (sd > 0 && j === 0) { const b = at(tip, lerp(mid(x), mid(tip), 0.45), 0.06); beam.copy(b); }
     }
 
     // the splitter: a blade with the middle stepped up, a second tier set back on it, a gold line along its edge
@@ -153,16 +168,17 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       const edge = (k: number, dy: number) => row((u) => { const q = side(lerp(z0, -1.79, u), y + 0.05 * u * u); return p(q.x - 0.012 + k * (0.012 + w * Math.min(1, u * 1.12)), q.y + dy + k * 0.012 * u, q.z + 0.03 * k * u); }, 12);
       both('rubber', [edge(0, 0.005), edge(1, 0.001)]); both('rubber', [edge(0, -0.006), edge(1, 0.001)]);
     }
-    // three claws standing on it across the outer mouth, raked back
-    for (const x of [0.585, 0.695, 0.8]) {
-      const y0 = lipY(x) + 0.02, z0 = lipZ(x) + 0.075, w = 0.011, h = 0.165 - 0.04 * (x - 0.585) / 0.215;
-      const claw = (t: number, a: number) => { const lean = 0.05 * t + 0.09 * t * t; return p(x + a * w * (1 - t) - 0.03 * t * t, y0 + h * t, z0 + lean + (a ? 0.022 : 0)); };
-      const bk = (t: number) => p(x - 0.03 * t * t, y0 + h * t, z0 + 0.2 - 0.05 * t);
-      const ts = [0, 0.3, 0.6, 0.85, 1];
-      sheet('carbon', ts.map((t) => [claw(t, -1), claw(t, 0)]).reverse(), 0.4);
-      sheet('carbon', ts.map((t) => [claw(t, 0), claw(t, 1)]).reverse(), 0.4);
-      sheet('carbon', ts.map((t) => [claw(t, 1), bk(t)]).reverse(), 0.4);
-      sheet('carbon', ts.map((t) => [bk(t), claw(t, -1)]).reverse(), 0.4);
+    // three claws standing on it across the outer mouth: thin tall blades swept back to a point, as the diffuser's
+    for (const [x, h] of [[0.57, 0.215], [0.685, 0.205], [0.795, 0.19]]) {
+      const y0 = lipY(x) + 0.018, z0 = lipZ(x) + 0.07, w = 0.0075;
+      const sweep = (t: number) => 0.012 * t + 0.125 * t ** 2.3, chord = (t: number) => 0.085 * (1 - t) ** 0.75;
+      const lean = (t: number) => x - 0.028 * t * t;
+      const edge = (t: number, a: number, d: number) => p(lean(t) + a * w * (1 - t) ** 0.6, y0 + h * t, z0 + sweep(t) + d * chord(t));
+      const ts = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.88, 1].reverse();
+      for (const a of [-1, 1]) {
+        both('carbon', ts.map((t) => [edge(t, 0, 0), edge(t, a, 0.3)]), 0.044);
+        both('carbon', ts.map((t) => [edge(t, a, 0.3), edge(t, 0, 1)]), 0.044);
+      }
     }
   }
 }
