@@ -68,6 +68,18 @@ function useFlat() {
   return flat;
 }
 
+/** how much larger than drawn the device shows text (a phone's or a browser's own text size), measured on a line of it; and the line */
+function useTextScale() {
+  const [k, setK] = useState(1), ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const e = ref.current!, see = () => setK(Math.round(parseFloat(getComputedStyle(e).fontSize) / 2) / 10);
+    see(); const o = new ResizeObserver(see); o.observe(e); return () => o.disconnect();
+  }, []);
+  // (for the header and the tab bar too, which stand outside the page)
+  useLayoutEffect(() => { const s = document.documentElement.style; s.setProperty('--text', String(k)); return () => { s.removeProperty('--text'); }; }, [k]);
+  return [k, <span key="text-probe" ref={ref} className="gx-probe" aria-hidden="true">M</span>] as const;
+}
+
 export function GaragePanel({ game, cars, settings, update, testBuild, onClose, onPick, onCharacter, onStore, onGoals }: {
   game: Game; cars: CarDef[]; settings: Settings; update: (p: Partial<Settings>) => void; testBuild: boolean; onClose: () => void; onPick: () => void; onCharacter: () => void; onStore: () => void; onGoals: () => void }) {
   // another page said which card or colour (landing.ts); by itself the Garage opens on the car you drive
@@ -107,10 +119,11 @@ export function GaragePanel({ game, cars, settings, update, testBuild, onClose, 
   }, [at, tab]);
   // (from Pause the whole panel scrolls; a colour another page asked for has just been brought into view in the tray: Paint.tsx)
   useEffect(() => { if (!(asked && 'color' in asked)) (root.current?.closest('.sheet-scroll') ?? root.current?.closest('.overlay'))?.scrollTo({ top: 0, behavior: 'auto' }); }, [tab]);
-  const flat = useFlat(), seg = <Seg label="Garage" value={tab} options={['cars', 'style']} labels={(t) => ({ cars: 'Cars', style: 'Paint & Wheels' })[t]} onChange={showTab} />;
+  const [scale, probe] = useTextScale(), big = scale >= 1.3, flat = useFlat() && !big, seg = <Seg label="Garage" value={tab} options={['cars', 'style']} labels={(t) => ({ cars: 'Cars', style: 'Paint & Wheels' })[t]} onChange={showTab} />;
   const head = <Head mini={tab === 'cars' ? { rank: here.rank, name: here.name, state: here.state } : mini} passed={passed} owner={owner} test={testBuild} back={bar ? undefined : onClose}>{flat && seg}</Head>;
   const ch = playableCharacter(settings);
-  return <div id="gx" ref={root} data-flat={flat ? 1 : undefined} {...still(guide)}>
+  return <div id="gx" ref={root} data-flat={flat ? 1 : undefined} data-big={big ? 1 : undefined} {...still(guide)}>
+    {probe}
     {bar ? createPortal(head, bar) : bar === null && head}
     {!flat && seg}
     {/* (what was done is on the card itself: said for a screen reader; what went wrong is shown, over the page, and moves nothing) */}

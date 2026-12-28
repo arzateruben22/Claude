@@ -186,18 +186,21 @@ await check('Heat 5 on Retro Low with a SWAT wall and the air show in the same p
   const T = G.THREE, mesh = (m = new T.MeshBasicMaterial()) => new T.Mesh(new T.BufferGeometry(), m), scene = new T.Scene(), cam = new T.PerspectiveCamera(90, 0.46, 0.05, 2700), root = new T.Vector3();
   scene.fog = new T.Fog(0x0b111c, 200, 1500); scene.background = new T.Color(0x0b111c);
   const env = { daylight: 0, hemi: new T.HemisphereLight(), sun: new T.DirectionalLight(), sky: mesh(new T.ShaderMaterial({ uniforms: { skyGain: { value: 1 }, skySat: { value: 1 }, skyGlow: { value: new T.Color(0, 0, 0) } } })), clouds: mesh(), mountains: mesh(), sunDir: new T.Vector3(0.3, 0.8, 0.4).normalize(), cloudDark: 0 };
-  let most = 0, top = '', frames = 0, jets = 0, over = 0;
-  for (const seed of [3, 6, 9]) {
-    startRun(M, g, { seed, start: 'CA-91 East', at: 0.1, heat: 5, v: 60, lane: 2 }); const S = new G.GroundShow(), A = new G.AirShow(), X = g.chase, bot = new Bot(M, g, 'strong', seed); S.reset();
+  let most = 0, top = '', frames = 0, jets = 0, over = 0, gone = 0; const was = new Map();
+  // (the last four went over it, by up to 316 triangles, until the units that are only seen made room for the wall)
+  for (const [who, seed] of [['strong', 3], ['strong', 6], ['strong', 9], ['strong', 1], ['strong', 2], ['strong', 4], ['average', 9]]) { was.clear();
+    startRun(M, g, { seed, start: 'CA-91 East', at: 0.1, heat: 5, v: 60, lane: 2 }); const S = new G.GroundShow(), A = new G.AirShow(), X = g.chase, bot = new Bot(M, g, who, seed); S.reset();
     for (let i = 0; i < 90 / DT; i++) {
       g.over = false; g.pur.bust = 0; if (X.heat !== 5) X.setHeat(5); if (g.phys.vx < 25) g.phys.vx = 40; bot.steer(g.input.c); step(g); if (i % 4) continue;
       const p = g.phys; root.set(p.x - G.ORIGIN.x, p.y, p.z - G.ORIGIN.z); cam.position.set(root.x, root.y + 3.4, root.z); cam.rotation.set(0, p.psi + Math.PI, 0, 'YXZ'); cam.updateMatrixWorld();
       A.frame({ chase: X, view: g.view(), traffic: g.traffic, env, scene, camera: cam, root, show: true, street: false, high: false, retro: true, hdr: false, still: false, outside: true }, 4 * DT);
-      const q = draw(S, { low: true, back: seed === 9 || i % 8 === 0 /* looking back every other picture, in the last drive all the way */, dt: 4 * DT }); if (!q.walls) continue; frames++; if (A.stats.tris > 1200) jets++; if (q.tris + A.stats.tris > LIMIT.low) over++;
+      const q = draw(S, { low: true, back: (seed === 9 && who === 'strong') || (seed % 3 === 0 && i % 8 === 0) /* looking back every other picture, in the last drive all the way */, dt: 4 * DT }); // (one that makes room does it far off, or well behind you, small in the mirror; never in one go)
+      if (seed % 3) for (const o of S.convoy.list) { const w = was.get(o); if (w && o.on && w.on && w.kind === o.kind && Math.abs(w.u - o.u) < 12 && q.walls && w.show > 0 && o.show >= 0 && o.show < w.show) { if (!o.show) gone++; expect(o.u > 40 || o.u < -30, `one ${o.u.toFixed(0)} m ahead of you goes away`); expect(w.show - o.show < 0.4, `one ${o.u.toFixed(0)} m ahead vanishes in one go`); } was.set(o, { on: o.on, kind: o.kind, u: o.u, show: o.show }); }
+      if (!q.walls) continue; frames++; if (A.stats.tris > 1200) jets++; if (q.tris + A.stats.tris > LIMIT.low) over++;
       if (q.tris + A.stats.tris > most) { most = q.tris + A.stats.tris; const w = X.wall.list.find((k) => k.live); top = `${Math.round(q.tris)} on the ground + ${Math.round(A.stats.tris)} in the air${w ? `, ${Math.round(w.s - p.s)} m before it` : ""}`; }
     }
   }
-  expect(frames > 300 && jets > 20, `a wall in only ${frames} pictures, with the jets in ${jets}`); expect(most <= LIMIT.low && !over, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `${over} of ${frames} over 5,000; ${Math.round(most)} at most (${top}); a wall in ${frames} pictures, the jets with it in ${jets}`;
+  expect(frames > 300 && jets > 20, `a wall in only ${frames} pictures, with the jets in ${jets}`); expect(gone > 3, `only ${gone} made room`); expect(most <= LIMIT.low && !over, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `${over} of ${frames} over 5,000; ${Math.round(most)} at most (${top}); a wall in ${frames} pictures, the jets with it in ${jets}`;
 });
 await check('on Low the team are whole when you look back at them, up to 60 m past the wall, and only then', () => {
   calm(5, { start: 'CA-91 East', at: 0.1 }); const S = new G.GroundShow(), X = g.chase, p = g.path, W = S.swat; let s = g.phys.s + 500; while (X.wall.fit(p, s, g.net)) s += 25; const w = X.wall.put(X.wall.list[0], p, s, 0, 500); w.passed = true;

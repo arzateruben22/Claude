@@ -14,7 +14,9 @@ import { LABEL, split, type NoticeQueue } from './notices';
 import { Ico } from './Icons';
 import './notices.css';
 
-export function Notices({ queue, place }: { queue: NoticeQueue; place: 'menu' | 'drive' }) {
+// While you drive it draws nothing (owner, 2026-12-27: "The message pop ups are a little distracting when playing"): its words are the
+// last line of the top-left card then (HUD.tsx, .hud-msg), and only the two live regions are here (`quiet`).
+export function Notices({ queue, place, quiet = false }: { queue: NoticeQueue; place: 'menu' | 'drive'; quiet?: boolean }) {
   const [, rerender] = useState(0);
   useEffect(() => queue.subscribe(() => rerender((n) => n + 1)), [queue]);
   const n = queue.current;
@@ -34,7 +36,7 @@ export function Notices({ queue, place }: { queue: NoticeQueue; place: 'menu' | 
     <div className="toasts notices" data-place={place} data-spot={n?.spot}>
       <span className="notice-live" aria-live="polite" aria-atomic="true">{n && !alert ? n.text : ''}</span>
       <span className="notice-live" aria-live="assertive" aria-atomic="true">{n && alert ? n.text : ''}</span>
-      {n && (
+      {n && !quiet && (
         <div key={n.id} ref={box} className={`toast notice ${n.tone}`} data-prio={n.prio}
           data-count={n.count > 1 ? `×${n.count}` : undefined} data-long={!detail && n.text.length > 60 ? '' : undefined}
           onFocus={(e) => { focusedIn.current = true; if (!from.current && e.relatedTarget instanceof HTMLElement && !box.current?.contains(e.relatedTarget)) from.current = e.relatedTarget; }}

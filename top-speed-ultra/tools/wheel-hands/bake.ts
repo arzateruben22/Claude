@@ -13,6 +13,7 @@ import { dirHandToG, first, Grip, HELD as HOW, handToG, rimInHand, withArm } fro
 import { SetNails, setNails } from '../../src/preview/hands-nails';
 import { EYE } from '../../src/preview/spec';
 import { Fill, fillHollow } from './hollow';
+import { unfold } from '../../src/onfoot/blocky/cast-hands';
 
 type Rim = (x: number, y: number, z: number) => number;
 const RIMS = ['shared', 'scarlatta', 'thin', 'halo'] as const, SCALE: Record<RealHandsId, number> = { luna: 0.9, chad: 1 };
@@ -50,13 +51,19 @@ function nailLook(N: SetNails, pos: ArrayLike<number>, lk: (v: number) => number
   for (let i = 0; i < N.part.length; i++) { let b = 0, bd = 1e9; for (let v = 0; v < n; v++) { const x = pos[v * 3] - N.pos[i * 3], y = pos[v * 3 + 1] - N.pos[i * 3 + 1], z = pos[v * 3 + 2] - N.pos[i * 3 + 2], q = x * x + y * y + z * z; if (q < bd) { bd = q; b = v; } } const l = lk(b); out.push(...(N.part[i] ? [l[0], l[0], l[0]] : [l[0], l[1], l[2]]).map((x) => Math.round(x * 200)), 0, 0, 0); }
   return out;
 }
+/** two faces back to back on the same three points, left over where thinning closed a gap: the dark one shows as a dot in the skin. Both go */
+export function noFins(idx: Uint32Array) {
+  const at = new Map<string, number[]>(); for (let t = 0; t < idx.length; t += 3) { const k = [idx[t], idx[t + 1], idx[t + 2]].sort((x, y) => x - y).join(); at.set(k, [...(at.get(k) ?? []), t]); }
+  const out = new Set([...at.values()].filter((l) => l.length > 1).flat()); return idx.filter((_, i) => !out.has(i - (i % 3)));
+}
 /** thinned, but not evenly: the thumb and the fingers' ends keep their round outlines (`fine`: a triangle's share of the error it may make) */
 function thin(idx: Uint32Array, pos: Float32Array, target: number, fine: (v: number) => boolean, gone: (v: number) => boolean) {
   const A: number[] = [], B: number[] = []; for (let t = 0; t < idx.length; t += 3) (fine(idx[t]) || fine(idx[t + 1]) || fine(idx[t + 2]) ? A : B).push(idx[t], idx[t + 1], idx[t + 2]);
   const mmAll = MeshoptSimplifier.getScale(pos, 3), cut = (I: number[], to: number, e: number) => { const q = MeshoptSimplifier.simplify(Uint32Array.from(I), pos, 3, Math.max(0, Math.floor(to)) * 3, e / mmAll, ['LockBorder']); return [q[0], q[1] * mmAll] as const; };
   const [a, ea] = cut(A, 0, 0.06), [b, eb] = cut(B, target - a.length / 3, 2), all = Uint32Array.from([...a, ...b]).filter((_, i, o) => { const t = i - (i % 3); return !(gone(o[t]) && gone(o[t + 1]) && gone(o[t + 2])); });
   const [map, n] = MeshoptEncoder.reorderMesh(all, true, true), from = new Int32Array(n); map.forEach((to, i) => { if (to !== 0xffffffff) from[to] = i; });
-  return { idx: all, from, err: eb, note: `fine ${a.length / 3} (${ea.toFixed(3)} mm) rest ${b.length / 3} (${eb.toFixed(3)} mm)` };
+  return { idx: noFins(all), from, err: eb,       // (after the points have their order: the cast's data goes by it)
+    note: `fine ${a.length / 3} (${ea.toFixed(3)} mm) rest ${b.length / 3} (${eb.toFixed(3)} mm)` };
 }
 /** where a pose has torn or folded the moving hand's skin over itself (the thumb's web, closed on a rim), it is evened out until no two neighbouring faces look away from each other */
 function heal(pos: number[], idx: Uint32Array, n: number) {
@@ -91,7 +98,9 @@ export async function bake(file: string) {
       const e = R.fromW(carToW(E)), way = norm(sub(e, g.o)), fd: V3 = [dot(way, g.ax[0]), dot(way, g.ax[1]), dot(way, g.ax[2])], b = withArm(g.bones, fd), rim = rimInHand(g, R);
       const c = carved(H, b, rim, 1.5, CUT[id]), m = c.mesh, filled = fillHollow(b, m.pos, m.nrm, c.shade, m.idx, m.n, P.shape.breadth, HOLLOW[id][kind]), N = nails(b, rim, P.shape.nail.set, false, true), at = (v: number): V3 => [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]], tips = b.digits.map((q) => q.joints[3]), t = thin(m.idx, m.pos, HELD[id], (v) => m.own[v] === 4 || (m.own[v] < 4 && Math.hypot(...sub(at(v), tips[m.own[v]])) < 17), (v) => N.under(at(v))), n = t.from.length, nn = N.pos.length / 3;
       const pos: number[] = [], nr: number[] = [], lk: number[] = [];
-      for (const v of t.from) { const p: V3 = [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]]; pos.push(...mm(p)); nr.push(...oct([m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]])); const l = look(m, c.shade, v, fold); lk.push(Math.round(l[0] * 200), Math.round(l[1] * 200), Math.round(l[2] * 200), Math.round(l[3] * 10), Math.round(l[4] * 100), Math.round(l[5] * 5)); }
+      // (thinning can fold smooth skin over itself: a pinhole)
+      const TP = new Float32Array(n * 3), TN = new Float32Array(n * 3); t.from.forEach((v, i) => { for (let k = 0; k < 3; k++) { TP[i * 3 + k] = m.pos[v * 3 + k]; TN[i * 3 + k] = m.nrm[v * 3 + k]; } }); unfold(TP, TN, t.idx, t.idx.length, n);
+      for (let i = 0; i < n; i++) { const v = t.from[i]; pos.push(...mm([TP[i * 3], TP[i * 3 + 1], TP[i * 3 + 2]])); nr.push(...oct([TN[i * 3], TN[i * 3 + 1], TN[i * 3 + 2]])); const l = look(m, c.shade, v, fold); lk.push(Math.round(l[0] * 200), Math.round(l[1] * 200), Math.round(l[2] * 200), Math.round(l[3] * 10), Math.round(l[4] * 100), Math.round(l[5] * 5)); }
       for (let v = 0; v < nn; v++) { pos.push(...mm([N.pos[v * 3], N.pos[v * 3 + 1], N.pos[v * 3 + 2]])); nr.push(...oct([N.nrm[v * 3], N.nrm[v * 3 + 1], N.nrm[v * 3 + 2]])); }
       lk.push(...nailLook(N, m.pos, (v) => look(m, c.shade, v, fold)));
       run(t.idx); run(N.idx); run(pos, 3); run(nr, 2); run(lk, 6); run(N.part.map((x) => Math.round(x * 50))); run(N.across.map((x) => Math.round(x * 50)));

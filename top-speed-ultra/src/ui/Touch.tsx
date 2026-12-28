@@ -15,7 +15,7 @@
 // arc on the ring that lights while the handbrake is pulled and drains over that hold. A one-time hint, "Slide up to
 // drift", shows over BRAKE the first time it is pressed on this device. Keyboard Space stays the handbrake (input.ts).
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { TOUCH_HB_HOLD, type Input } from '../game/input';
 import { Ico } from './Icons';
 import { onTurn, watchHeld, watchOwners, type Owned } from './turn';
@@ -23,7 +23,6 @@ import { onTurn, watchHeld, watchOwners, type Owned } from './turn';
 export const PULL_PX = 28;      // how far up from where the thumb came down on BRAKE it must slide to pull the handbrake
 export const RELEASE_PX = 20;   // back under this and it is the brake again (a thumb resting on the line doesn't flutter)
 export const HINT_HB_SLIDE = 'tsu.hint.hbslide';
-const HINT_MS = 4500;
 
 // the owner's emblem: the ring's short red arc (lit while pulled), the dark lens, the red (P) inside its two arcs
 export function BrakeEmblem() {
@@ -46,7 +45,7 @@ export function BrakeEmblem() {
   );
 }
 
-export function Touch({ input, manual, onShift }: { input: Input; manual: boolean; onShift: (d: 1 | -1) => void }) {
+export function Touch({ input, manual, onShift, onHint }: { input: Input; manual: boolean; onShift: (d: 1 | -1) => void; onHint: (text: string) => void }) {
   const knob = useRef<HTMLDivElement>(null);
   const start = useRef<{ id: number; x: number } | null>(null);
   const brake = useRef<HTMLDivElement>(null);
@@ -56,7 +55,6 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   const refused = (e: React.PointerEvent) => owners.current?.refused(e.currentTarget as HTMLElement, e.pointerId, e.clientX);
   // the thumb that came down on BRAKE: where, and whether it is above the line (the handbrake) now
   const slideRef = useRef<{ id: number; y: number; on: boolean } | null>(null);
-  const [hint, setHint] = useState(false);
   input.touch.active = true;
   useEffect(() => () => {
     // A pause can unmount the controls before the browser sends pointerup.
@@ -65,15 +63,12 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     input.touch.steer = 0;
   }, [input]);
   // the one-time hint: the first time BRAKE is pressed on this device (when the drive is surely on screen and the thumb is
-  // there); marked seen as it shows; it goes after HINT_MS or at the first pull
-  const hintT = useRef(0);
-  useEffect(() => () => window.clearTimeout(hintT.current), []);
+  // there); marked seen as it shows (the message line: App.tsx onHint)
   const firstBrake = () => {
     let seen = true;
     try { seen = localStorage.getItem(HINT_HB_SLIDE) === '1'; if (!seen) localStorage.setItem(HINT_HB_SLIDE, '1'); } catch { /* a convenience */ }
     if (seen) return;
-    setHint(true);
-    hintT.current = window.setTimeout(() => setHint(false), HINT_MS);
+    onHint('Brake: slide up to drift');     // (in the message line, like every word of a drive)
   };
   const steer = (v: number) => { input.touch.steer = v; if (knob.current) knob.current.style.transform = `translateX(${(v * 52).toFixed(1)}px)`; };
   // An extra touch on the same control must neither take it over nor lift
@@ -111,7 +106,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     input.touch.brake = !on && held;
     brake.current?.classList.toggle('pulled', on);
     brake.current?.classList.toggle('down', !on && held);
-    if (on) { setHint(false); try { navigator.vibrate?.(16); } catch { /* no haptics here */ } }
+    if (on) { try { navigator.vibrate?.(16); } catch { /* no haptics here */ } }
   };
   const brakeDown = (e: React.PointerEvent) => {
     if (slideRef.current) { refused(e); return; }
@@ -179,7 +174,6 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
       <div className="touch-pedals">
         {manual && <div className="touch-shift"><button type="button" className="tbtn" onClick={() => onShift(-1)}>−</button><button type="button" className="tbtn" onClick={() => onShift(1)}>+</button></div>}
         <div className="brake-wrap">
-          {hint && <p className="hb-hint" role="status"><span aria-hidden="true">↑</span>Slide up to drift</p>}
           <div className="pedal brake" ref={brake} onPointerDown={brakeDown} onPointerMove={brakeMove} onPointerUp={brakeUp} onPointerCancel={brakeUp} onLostPointerCapture={brakeUp} role="button"
             style={{ '--hb-hold': `${Math.round(TOUCH_HB_HOLD * 1000)}ms` } as React.CSSProperties}
             onContextMenu={(e) => e.preventDefault()}
