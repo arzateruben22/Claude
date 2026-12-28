@@ -109,7 +109,9 @@ for (const rim of ['shared', 'scarlatta']) {
 }
 // the game's first script has her arms and never her figure: that comes with a venue or the character menu (2026-12-22: it was 700 KB)
 {
-  const car = fileURLToPath(new URL('../src/game/vehicle/PlayerCar.ts', import.meta.url)), r = await build({ entryPoints: [car], bundle: true, write: false, metafile: true, format: 'esm', outdir: 'x', logLevel: 'silent', loader: { '.webp': 'empty', '.glb': 'empty', '.png': 'empty', '.css': 'empty' }, define: { 'import.meta.env': '{}' } });
-  const all = Object.keys(r.metafile.inputs), her = all.filter((f) => /blocky\/(luna(-head|-body|-outfit|-motion)?|faces|figure|person)\.ts$|wardrobe\/signature\.ts$/.test(f)); check('the player\'s car brings her arms, not her figure', all.some((f) => f.endsWith('luna-cloth.ts')) && !her.length, her.join(', ') || `${all.length} files, none of them hers but her cloth and paint`);
+  const car = fileURLToPath(new URL('../src/game/vehicle/PlayerCar.ts', import.meta.url)), r = await build({ entryPoints: [car], bundle: true, splitting: true, write: false, metafile: true, format: 'esm', outdir: 'x', logLevel: 'silent', loader: { '.webp': 'empty', '.glb': 'empty', '.png': 'empty', '.css': 'empty' }, define: { 'import.meta.env': '{}' } });
+  // (what comes with that first piece: a piece fetched on demand, such as the driver seen through the OC Halo's canopy, isn't in it)
+  const out = r.metafile.outputs, first = new Set(), take = (f) => { if (first.has(f)) return; first.add(f); for (const i of out[f].imports) if (i.kind === 'import-statement' && out[i.path]) take(i.path); }; take(Object.keys(out).find((f) => out[f].entryPoint?.endsWith('PlayerCar.ts')));
+  const all = [...new Set([...first].flatMap((f) => Object.keys(out[f].inputs)))], her = all.filter((f) => /blocky\/(luna(-head|-body|-outfit|-motion)?|faces|figure|person)\.ts$|wardrobe\/signature\.ts$/.test(f)); check('the player\'s car brings her arms, not her figure', all.some((f) => f.endsWith('luna-cloth.ts')) && !her.length, her.join(', ') || `${all.length} files, none of them hers but her cloth and paint`);
 }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

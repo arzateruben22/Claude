@@ -109,7 +109,7 @@ const astride = (o: TrafficCar, lane: number) => Math.abs(o.path.laneCenter(lane
 export function homeward(c: TrafficCar, dt: number, to = c.path.laneCenter(c.lane)) {
   const step = 0.25 * c.v * dt;
   c.d += clamp(to - c.d, -step, step);
-  if (Math.abs(to - c.d) < 0.01) { c.d = to; c.off = false; }
+  if (Math.abs(to - c.d) < 0.01 && !c.pinTo) { c.d = to; c.off = false; }     // (not while it gives way: one step of that is 9 mm, and this put it back each time)
 }
 export class Traffic {
   readonly group = new THREE.Group();
@@ -779,9 +779,9 @@ export class Traffic {
             c.decide = (c.bold ? 1.5 : 3) + this.r() * (c.bold ? 3 : 6);
             const slow = gap < 70 && vl < c.v0 - 2;
             const options = this.options; options.length = 0;
-            if ((c.fast && !slow) || (this.still && playerHere && this.frozen(c, player))) stay = true;
+            if ((c.fast && !slow) || c.pinTo || (this.still && playerHere && this.frozen(c, player))) stay = true;      // (pinTo: it is giving way to you, to a side already)
             if (behind && !c.bold && shut < 0 && this.r() < 0.7) options.push(c.lane + 1);
-            if (shut >= 0) { options.push(1); c.decide = 0.15; stay = !!this.still && playerHere && this.frozen(c, player); }
+            if (shut >= 0) { options.push(1); c.decide = 0.15; stay = !!c.pinTo || !!this.still && playerHere && this.frozen(c, player); }
             else if (slow) options.push(c.lane - 1, c.lane + 1);
             else if (this.r() < (c.bold ? 0.35 : 0.12)) options.push(c.lane + (this.r() < 0.5 ? -1 : 1));
             for (const to of options) {
@@ -913,6 +913,8 @@ export class Traffic {
       // the side it already stands on; dead centre, the side of its road with more room (a parked car: the kerb, out of the way)
       const off = (c.x - player.x) * -Math.cos(h) + (c.z - player.z) * Math.sin(h);
       c.pinTo = Math.abs(off) > (c.v0 ? 0.35 : 1) ? Math.sign(off) : !c.v0 ? 1 : c.path.paveR - c.d > c.d - c.path.paveL ? 1 : -1;
+      // (a lane change it had begun is off: it pulled the other way as often as not, and neither of you got anywhere)
+      if (c.t >= 0) { c.lane = c.from = c.to = c.path.laneOf(c.d); c.t = -1; c.sig = 0; c.sigT = 0; }
     }
     const w = 0.75 * (Math.sign(across * c.pinTo) || 1);
     this.slide(c, (-k.nx + tx * w) * rate * dt, (-k.nz + tz * w) * rate * dt, 6, keep);

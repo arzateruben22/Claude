@@ -127,8 +127,8 @@ function make(high: boolean) {
     head: own(M.alcantara(q, 0xb4b5b4, 0.09), (x) => { x.envMapIntensity = 0.32; x.normalScale.setScalar(0.65); nearLine(x); }),
     carpet: own(M.carpet(q), (x) => { x.color.setHex(0x8b8780); nearLine(x); }),
     trim: nearLine(withAO(Object.assign(new THREE.MeshStandardMaterial({ map: px(c, true), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, envMapIntensity: 0.9, side: THREE.DoubleSide }), { name: 'halo-fittings' })), true),
-    // (Retro puts away additive films that lie on nothing: these lie on the dash, as a road decal does on the road)
-    line: Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { name: 'halo-line' }),
+    // (Retro puts away additive films that lie on nothing: these lie on the dash, as a road decal does on the road. The offset is fixed, as cockpit.ts says of its strips)
+    line: Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 }), { name: 'halo-line' }),
     cluster: Object.assign(new THREE.MeshBasicMaterial({ color: 0x0c1013, alphaMap: s.tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }), { name: 'halo-digits' }),
     pane: M.glass('haloPane', 0.46, { env: 0.2, color: 0xb4babd, spec: 0.5 }),
     glass: M.glass('haloScreen', 0.04, { env: 0.3 }), sideGlass: M.glass('haloSide', 0.1, { env: 0.45 }), frit: M.gloss(0x040404), mirrorDim: M.chrome(0.03, 0x4a4d52),
@@ -484,7 +484,7 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
 
   group.userData.materials = { ...use, alu: use.trim };   // (PlayerCar.trimMaterials: Ultra's probe lights the fittings)
   group.userData.cabinFillAt = v3(DX + 0.1, BAND.y + 0.02, BAND.z + 0.12);
-  group.userData.cabinFill = CABIN_FILL_NIGHT; group.userData.cabinTint = tint;
+  group.userData.cabinFill = CABIN_FILL_NIGHT; group.userData.cabinTint = tint; group.userData.armsGlow = 0.7;
   group.userData.cabinDay = CABIN_DAY_LEVEL; group.userData.cabinDayK = 0.5; group.userData.cabinOcc = 0.45;
   group.userData.dash = { main: words };
   /** (the suite) what it shows now */

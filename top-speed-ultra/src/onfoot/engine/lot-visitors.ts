@@ -34,6 +34,8 @@ export function lotVisitors(a: LotArrival, [ox, oz]: readonly [number, number], 
   advance(0);
   return {
     advance,
+    /** how far a point is from the nearest one's body (the camera's near plane keeps clear of them) */
+    clearance(x: number, z: number) { let d = Infinity; for (const {body: {group: {position: p}}} of people) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - 0.4); return d; },
     /** where they are (page coordinates), written after `out`'s first `k` entries: returns the new count */
     soft(out: { x: number; z: number; r: number }[], k: number) {
       for (const {body} of people) {
