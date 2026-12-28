@@ -1008,7 +1008,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
         queue={notices} assists={null} onGear={() => game.current?.holdManual()} />
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current && !tagOn &&
-        <ActivityHUD ref={activityHud} game={game.current} />}
+        <ActivityHUD ref={activityHud} game={game.current} say={(t) => toast(t, 'info', 'result', 2000)} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&
         <TagHud ref={tagHud} game={game.current} touch={coarse || settings.showTouch} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its

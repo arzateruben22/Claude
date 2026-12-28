@@ -234,7 +234,7 @@ export class NoticeQueue {
   }
   // its time on screen: a line that takes turns has its time again for each (a long one, whose time is for all of it, at least
   // a short line's), and while others wait at least enough for each turn to be read
-  private full(n: Notice) { const k = n.pages ?? 1; return k < 2 ? n.ms : n.text.length > 60 ? Math.max(n.ms, k * 1600) : k * n.ms; }
+  private full(n: Notice) { const k = n.pages ?? 1; return k < 2 ? n.ms : n.text.length > 60 ? Math.max(n.ms, k * 1600) : k * Math.min(n.ms, 2400); }
   private busy(n: Notice) { const k = n.pages ?? 1; return k < 2 ? busyOf(n.text, n.ms) : Math.min(this.full(n), Math.max(k * MIN_MS, busyOf(n.text, n.ms))); }
   private arm(at: number) {
     this.endsAt = at;

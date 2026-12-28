@@ -289,8 +289,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         const words = () => { if (n!.id !== L.id) { L.id = n!.id; L.parts = fit(n!.text, !!n!.icon); } const p = L.parts[queue.page] ?? L.parts[0]; return n!.count > 1 && L.parts.length < 2 && !n!.icon ? `${p} ×${n!.count}` : p; };
         let kind = 'road', text = '', key = 'road', icon = '';
         if (wall >= 0) {
-          if (!L.swat) L.swat = fit('SWAT wall left, 5 s', true).length > 1 ? 'SWAT left' : 'SWAT wall left';
-          kind = 'swat'; text = `${L.swat}, ${wall >= 0.5 ? `${Math.round(wall)} s` : 'now'}`; key = kind; icon = 'swat';
+          if (!L.swat) L.swat = fit('SWAT wall left, 5 s', true).length > 1 ? 'SWAT left ' : 'SWAT wall left, ';
+          kind = 'swat'; text = `${L.swat}${wall >= 0.5 ? `${Math.round(wall)} s` : 'now'}`; key = kind; icon = 'swat';
         } else if (n && alert) { kind = 'alert'; text = words(); key = `n${n.id}:${queue.page}`; }
         else if (h.wrongWay) { kind = 'wrong'; text = 'Wrong way'; key = kind; }
         else if (talks) { kind = 'radio'; text = L.radio[turn]; key = 'r' + text; }
@@ -504,12 +504,12 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             <span className="hud-lock" ref={thrLock as React.RefObject<HTMLElement>}>Lock</span>
             <span className="hud-hop" ref={thrHop as React.RefObject<HTMLElement>} />
           </div>
-          {/* the guidance: the errand's exit (and, without a route card, the route's next manoeuvre) */}
-          <div className="hud-next" ref={next} hidden />
           {/* the top-left column on a desktop (styles.css): the navigation panel (the manoeuvre, then the destination,
               one panel) with the mode's numbers under it; on a phone it is `display: contents` and its parts are lines of
               the plate, in the order styles.css gives them */}
           <div className="hud-tl">
+            {/* the guidance: the errand's exit (and, without a route card, the route's next manoeuvre) */}
+            <div className="hud-next" ref={next} hidden />
             <div className="hud-navs">
               <div className="hud-nav" ref={nav} hidden>
                 <TurnArrow size={40} className="hud-nav-arrow" />
