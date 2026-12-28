@@ -148,8 +148,10 @@ export const FRIDAY = [
         }
       };
       // The first frame after a skip can come back cleared: one frame more, which the cut leaves out.
-      yield* shot(34,crowd,[p(26.52,9.14,1.93),p(22.6,7.3,1.41)]);
+      yield* shot(34,crowd,[p(26.52,9.14,1.93),p(22.6,7.3,1.41)],24);    // he works the shades; the heart eyes come on in the next angle
       yield* shot(48,pose,[w.by(1.27,0.02,1.46),w.by(0,0,1.58)]);
+      // Send the fans back before they walk into the lens. His pose drops with it.
+      w.note('back '+h.fanPress());
       w.lens(...screen); w.ready(); yield { skip: 24 };
       const live = h.tv();
       const game = live.fixtures.find(x => x.id===fixture.id);
@@ -159,7 +161,7 @@ export const FRIDAY = [
         throw Error('The TV cut missed the goal');
       w.note('goal '+JSON.stringify(game.score));
       yield* shot(34,screen,[p(26.34,9.03,2.22),p(29.74,9.65,2.43)]);
-      yield* shot(39,cheer,[p(27.05,6.28,2.14),p(23.5,6.24,1.27)],5);
+      yield* shot(39,cheer,[p(27.05,6.28,2.14),p(23.5,6.24,1.27)]);
       yield* shot(27,deadpan,[w.by(1.08,-0.04,1.57),w.by(0,0,1.59)]);
     } }, note: 'He takes the applause. Look up.' },
 
