@@ -71,6 +71,12 @@ try {
     g.paused = false; const p0 = fwy(); g.placeCar(p0, 500, 1, 45); const f0 = facts(); for (let i = 0; i < 12 && !g.profile.p.vehicles.includes(VELA); i++) { g.fastForward(1, {}, 60); await new Promise((r) => setTimeout(r, 30)); }
     out.mid = { earned: g.profile.p.vehicles.includes(VELA), before: f0, during: facts(), record: g.runFacts(1, 1).model, chosen: g.profile.p.car, still: g.car.config?.car, waits: g.carWaits };
     await start('free', 'I-405 North'); out.mid.next = facts(); out.mid.nextBody = body(); out.mid.record2 = g.runFacts(1, 1).model; await new Promise((r) => setTimeout(r, 3000)); out.mid.toasts = toasts.filter((t) => /Vela|Halo/.test(t));
+    // the same in a Pursuit run that is then ended: it ends, and is filed, in the car it began in
+    g.quitToMenu(); g.profile.p.vehicles = [GT]; g.profile.choose(GT); g.progress.s.miles = need - .02; await wear(H); g.applyCarChoice(); await start('survival', 'I-405 North'); g.paused = false; g.placeCar(fwy(), 500, 1, 45); const f1 = facts();
+    for (let i = 0; i < 12 && !g.profile.p.vehicles.includes(VELA); i++) { g.fastForward(1, {}, 60); await new Promise((r) => setTimeout(r, 30)); }
+    out.pursuit = { mode: g.mode, before: f1, earned: g.profile.p.vehicles.includes(VELA), during: facts() }; g.endRun('Busted'); await new Promise((r) => setTimeout(r, 1500)); out.pursuit.after = facts();
+    out.pursuit.filed = Object.values(localStorage).filter((v) => v.includes('"model"') && v.includes('survival')).flatMap((v) => [...v.matchAll(/"mode":"survival","model":"([^"]+)"/g)].map((m) => m[1]));
+    await start('survival', 'I-405 North'); out.pursuit.next = facts(); g.quitToMenu();
     await compare('after', VELA);
     // with the Vela E earned the GT is only the GT: the body goes by the car it drives as
     await set(H, GT); out.gtAfter = { ...body(), ...facts() };
@@ -81,7 +87,7 @@ try {
     Math.random = rnd; return out;
   });
   for (const k of ['before', 'after']) { const x = r[k]; console.log(' ', k, JSON.stringify({ ...x, trace: undefined })); }
-  console.log('  mid', JSON.stringify(r.mid)); console.log('  round it', JSON.stringify([r.gtAfter, r.owned2, r.pick]));
+  console.log('  mid', JSON.stringify(r.mid)); console.log('  pursuit', JSON.stringify(r.pursuit)); console.log('  round it', JSON.stringify([r.gtAfter, r.owned2, r.pick]));
   assert.equal(r.owner, false); assert.deepEqual(r.owned, ['oc_halo']);
   for (const [k, car] of [['before', 'rossini-gt'], ['after', 'vela-e']]) {
     const x = r[k]; assert.equal(x.again, 0, `${k}: the drive does not repeat, so nothing is proved`); assert.equal(x.streets.again, 0);
@@ -91,6 +97,7 @@ try {
   }
   assert.notEqual(r.before.trace, r.after.trace, 'the two cars drive alike, so nothing is proved');
   assert.ok(r.mid.earned); assert.deepEqual(r.mid.during, r.mid.before, 'a drive changed its car on the road'); assert.equal(r.mid.record, 'rossini-gt'); assert.equal(r.mid.next.car, 'vela-e'); assert.equal(r.mid.nextBody.body, 'oc_halo'); assert.equal(r.mid.record2, 'vela-e');
+  assert.equal(r.pursuit.mode, 'survival'); assert.ok(r.pursuit.earned); assert.deepEqual([r.pursuit.during, r.pursuit.after], [r.pursuit.before, r.pursuit.before]); assert.equal(r.pursuit.before.car, 'rossini-gt'); assert.deepEqual([...new Set(r.pursuit.filed)], ['rossini-gt'], 'the board'); assert.equal(r.pursuit.next.car, 'vela-e');
   assert.equal(r.gtAfter.body, ''); assert.equal(r.gtAfter.car, 'rossini-gt');
   assert.deepEqual([r.owned2.gt.body, r.owned2.gt.car, r.owned2.vela.body], ['oc_halo', 'rossini-gt', '']); assert.equal(r.pick.car, 'rossini-gt');
   assert.deepEqual(errors, []); console.log('PASS halo-speed');

@@ -107,6 +107,15 @@ test('on: a case bought after it joined holds six, one waiting keeps five, and e
   assert.equal(act(s, { type: 'open' }, epicRoll(5)).reveal.item, H);
 });
 
+test('a wallet from v119 with a waiting case: the odds it showed there and the item each roll drew there, unchanged, in both copies', () => {
+  const v = JSON.parse(readFileSync('tests/data/wallet-v119.json', 'utf8')); assert.equal(v.wallet.cases.length, 1);
+  for (const M of [R, S]) {
+    assert.deepEqual(M.quote(v.wallet).rows, v.rows); assert.equal(v.rows.reduce((n, r) => n + r.bp, 0), 10000);
+    for (const [at, items] of Object.entries(v.draws)) items.forEach((id, i) => assert.equal(M.transact(v.wallet, { type: 'open', id: 'x', revision: v.wallet.revision }, { ...US, now: v.now, random: (m) => (m === 10000 ? +at : Math.min(i, m - 1)) }).reveal.item, id, at + '/' + i));
+    assert.equal(M.chance(v.wallet, H), 0);
+  }
+});
+
 test('on: no number of cases is sure to bring it: 300 of the worst luck leave it at 1.5%', only(true), () => {
   let s = start({ cases: boxes(NEW, 300) });
   for (let n = 0; n < 300; n++) { assert.equal(chance(s, H), 150); s = act(act(s, { type: 'open' }, { ...US, random: () => 0 }), { type: 'dismiss' }); }
