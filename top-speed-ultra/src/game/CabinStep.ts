@@ -277,7 +277,7 @@ export class CabinStep {
     }
     else if (waits) { /* the eye stays in the seat; the head is already turning (below) */ }
     else if (this.ready) this.progress = Math.min(THRESHOLD, this.progress + this.advance(dt) * pace * (this.outside ? 1 : now));
-    else { this.seconds += this.clock(dt); this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1)); }
+    else { this.seconds += this.clock(dt) * now; this.progress = 0.29 * (1 - Math.exp(-this.seconds * 2.1)); }
     const x = clamp01(this.progress / THRESHOLD), still = this.reduced ? 0 : 1;
     const bump = Math.sin(x * Math.PI) ** 2;                    // zero, and flat, at the seat and at the step
     const half = this.way;                                      // this half's seconds (the cubic's end velocity)
