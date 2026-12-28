@@ -2085,6 +2085,7 @@ export class Game {
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
     if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
     this.attract = true; this.over = false; this.endCard = false; this.starting = false; this.mode = 'free';
+    if (this.driving !== this.carId) this.applyCarChoice();   // (a car chosen over the drive that just ended: takeCar)
     this.publish();
     this.held = null; this.pickups.reset(false); this.loop.begin(false, 0, REDUCED_MOTION); this.loopSound?.free(); this.drops.begin(false);
     if (this.gov.rungs.length) this.govLadder(true);
@@ -2569,6 +2570,11 @@ export class Game {
     if (c.id === FOUNDER_CAR && was !== c.id) this.wakeFounder();
     return c;
   }
+  /** the Garage's Drive: on the menu the car changes at once; over a paused drive the choice waits for the next start (prepareRun
+   *  applies it, startAttract on the way back to the menu), so a run ends in the car it began in. True: it is on the road now */
+  takeCar() { if (this.attract) this.applyCarChoice(); return !this.carWaits; }
+  /** the car chosen is not the one on the road: it is the next drive's */
+  get carWaits() { return !this.attract && this.driving !== this.carId; }
   // The atmosphere on screen (owner, 2026-10-21: "every car we choose represents a different atmosphere"). On the
   // menu the attract drive runs in the chosen car's time and weather (cars.ts); a run runs in the player's settings.
   // The rule: the car's atmosphere holds on the menu only until the player touches time or weather in Settings this
@@ -2658,7 +2664,9 @@ export class Game {
     return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition !== 'founder', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}), ...(body ? { body } : {}) };
   }
   /** the body fitted to a car, '' for none (its card's swatch: ultra/atelier.ts BODY_PAINT) */
-  bodyOn(car: string): Body | '' { return fittedBody(car, this.profile.p.vehicles.includes(car)); }
+  bodyOn(car: string): Body | '' { return fittedBody(car, this.hasCar(car)); }
+  // yours to drive: in your garage, or lent by owner mode (test builds only: settings.ts ownerAllowed). A body has to be collected either way
+  private hasCar(car: string) { return this.ownerMode || this.profile.p.vehicles.includes(car); }
   private lookShow(l: CarLook, preview?: string) { return this.stageShow(l.car, l.paint, l.look, l.rim, preview, l.own, l.fit, l.body); }
   // the showroom's stage with a show's car on it, built in its colour and dressed. Every car view and every picture is this
   private buildStage(sh: StageShow, q = this.revealQuality(), doors = false): RevealStage {
@@ -3240,8 +3248,8 @@ export class Game {
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
-    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
-    this.car.planDoor(carDoorKind(c.id,this.profile.p.vehicles.includes(c.id)));
+    this.car.planBodywork(fitted(c.id,this.hasCar(c.id),mode==='free'));
+    this.car.planDoor(carDoorKind(c.id,this.hasCar(c.id)));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
