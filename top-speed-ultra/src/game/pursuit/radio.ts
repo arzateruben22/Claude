@@ -49,6 +49,8 @@ export class RadioLine {
     this.log.push({ t, id, cut }); if (this.log.length > 60) this.log.shift();
     return true;
   }
+  /** after a line that comes every half a minute: the next may come `s` s after it began */
+  ease(s: number) { this.quiet = Math.min(this.quiet, s); }
   tick(dt: number) {
     if (this.quiet > 0) this.quiet -= dt;
     if (this.until > 0) this.until -= dt;

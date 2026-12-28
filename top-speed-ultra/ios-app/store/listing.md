@@ -49,7 +49,7 @@ before each submission. Character counts are measured (Apple's limits in bracket
     • Touch controls built for a phone, upright or sideways.
     • Two picture modes: Retro Low, free, and Ultra, the full-detail one. Ultra graphics is sold separately, once, after a
       free three-minute try. It changes looks only.
-    • Never an ad while you drive, apart from a few freeway billboards in Free Drive. After a bust in Pursuit you can
+    • Never an ad while you drive, apart from a few freeway billboards in Free Drive. After the police stop you in Pursuit you can
       choose to watch one to keep the chase going, and after every fifth finished run one ad can show on the results
       screen. Any purchase ends that last one; the Founders Package turns all ads off.
     • No account needed. Your progress stays on your phone.
@@ -115,7 +115,7 @@ Marketing URL optional.
     The store asks the player's birth month and year before any purchase and is for players 13 and over.
 
     Ads: the app contains ads (Google AdMob). Some freeway billboards in Free Drive show ads (in this build our own
-    house ads, labelled "Ad"); after being busted in Pursuit the player may choose to watch a rewarded ad to continue
+    house ads, labelled "Ad"); after the police stop the player in Pursuit they may choose to watch a rewarded ad to continue
     the chase once per run ("No thanks" ends the run as usual; a continued run is not ranked). After
     every fifth finished Pursuit run one full-screen ad can appear, on the results screen only, never during a drive and
     never for a player who has bought anything. Before the first ad request the app explains tracking and shows the App Tracking Transparency

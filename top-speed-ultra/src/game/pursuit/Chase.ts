@@ -70,7 +70,7 @@ export class Chase {
   reset(o: ChaseStart) {
     this.t = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
-    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19);
+    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.due = this.beat = this.bare = false;
     this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.told = 9; this.cans.strict = true;
     if (o.heat >= 5) { this.jets.arm(0, true); this.wall.arm(true); }
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
@@ -114,6 +114,7 @@ export class Chase {
   /** the road ahead is kept clear for the Golden Ribbon a few seconds: no new wave, spikes or jets; the units on you, the nitro and
    * the fast cars go on (Game sets it; false in a run that isn't due one) */
   clear = false;
+  bare = false;                            // no new SWAT wall (Game: the Golden Ribbon may be due soon)
   /** how near a unit has to be to be on you while the tyres are gone (m) */
   onYou(m: number) { return this.caught ? Math.max(m, CHASE.spikes.againM) : m; }
   /** how much of the run's own traffic is still on the road */
@@ -148,7 +149,7 @@ export class Chase {
     if (flat > 0 && this.tyres.flat <= 0) this.on('tyres', 'back');
 
     // the SWAT wall in the far left (Heat 5): it is where it is, so everything after this keeps clear of it
-    const w = this.swat(dt, t, v, T, net, R.swat && bar.heat >= CHASE.swat.from && !held, kept), wallS = w ? (w.s - v.s) / Math.max(20, v.v) : 99, by = CHASE.swat.calm;
+    const w = this.swat(dt, t, v, T, net, R.swat && bar.heat >= CHASE.swat.from && !held, kept || this.bare), wallS = w ? (w.s - v.s) / Math.max(20, v.v) : 99, by = CHASE.swat.calm;
 
     // the jets first: what they do to the road decides what else may happen
     const jets = R.jets && bar.heat >= 5 && !held, soon = jets ? this.jets.in(t) : 1e9;
@@ -167,8 +168,10 @@ export class Chase {
 
     if (this.gold > 0) {
       this.gold = bar.heat >= 5 ? this.gold - dt : 0; this.radio.reserve(0.2);
-      if (this.gold <= 0) { this.gold = 0; if (bar.heat >= 5) this.radio.say('outran', t, false, true); }
+      if (this.gold <= 0) { this.gold = 0; this.beat = bar.heat >= 5; }
     }
+    // (its line waits for the SWAT wall's, a second or two)
+    if (this.beat && (bar.heat < 5 || (this.radio.left <= 0 && !this.due))) { this.beat = false; if (bar.heat >= 5) this.radio.say('outran', t, true); }
 
     // the searchlight, and what it does to the units
     if (R.light) this.light.tick(dt, held ? 0 : bar.heat, v, T, net);
@@ -231,16 +234,16 @@ export class Chase {
     this.on(went > 0 ? 'heat' : 'cooled', String(bar.heat));
   }
   // the wall this step: the next one ahead, and what is said when it is called or shaved past
-  private due = false;
+  private due = false; private beat = false;
   private swat(dt: number, t: number, v: PlayerView, T: Traffic, net: Network, on: boolean, calm: boolean): Wall | null {
     const X = this.wall; T.walls = X.list;
     const w = X.tick(dt, t, v, T, net, on, calm, this.squad);
     if (w && !w.passed) { this.due = true; this.on('swat', w.secs.toFixed(1)); }
-    else if (w) { if (w.gap < CHASE.swat.shave) this.bar.feat('near'); this.on('past', w.gap.toFixed(2)); }
+    else if (w && !w.hit) { if (w.gap < CHASE.swat.shave) this.bar.feat('near'); this.on('past', w.gap.toFixed(2)); }
     const n = this.squad.wall = X.next(v);
     // (its line: the air is kept free for it, and it waits only for the end of the one that is on)
-    if (n && !n.called && n.s - v.s < v.v * (CHASE.swat.call + CHASE.radio.show + 1.5)) this.radio.reserve(0.2);
-    if (this.due && this.radio.left <= 0) { this.due = false; if (n?.called) this.radio.say('wall', t, true); }
+    if (n && !n.called && n.s - v.s < v.v * (CHASE.swat.call + CHASE.radio.show + 0.3)) this.radio.reserve(0.2);
+    if (this.due && this.radio.left <= 0) { this.due = false; if (n?.called) { this.radio.say('wall', t, true); this.radio.ease(CHASE.swat.quiet); } }
     return n;
   }
   private losing(t: number) {

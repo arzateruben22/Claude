@@ -16,6 +16,7 @@ export const LOOP = {
 
   // ---- where it stands (LoopTrack.ts place)
   at: {
+    bare: [36, 120] as [number, number],   // s of Heat 5 held between which a run that may still meet it gets no new SWAT wall: one ahead would shut it out
     lead: [5.6, 8.4], near: 400, far: 720,   // it shows itself between so many s ahead, within these metres
     lanes: 3, most: 6,                     // the road it needs
     bend: 1 / 750,                         // 1/m: the tightest bend the foot and the landing may stand in,
