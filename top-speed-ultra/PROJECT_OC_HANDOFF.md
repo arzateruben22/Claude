@@ -36,6 +36,15 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **The version after v119:** the grey picture for a second on Ultra and HD when getting in or out: taken out of v119 again (it uncovered a jump of the picture at the swap), the repair with a short dissolve is `claude/v117-helper-7` (d8e668956, not proven yet: a wait of up to 1.1 s for the frame's copy in the test browser). Ultra graphics, second leap, step 1 ("the picture rebuilt over time"): `claude/ultra-graphics-fable-2026-12-27` (2f5cfb5e9), its check runs. The black block on The Schefller's rooftop on Ultra: `claude/v117-helper-8`.
 
+**Small visible faults, being repaired for the version after v119** (four machines, base `claude/v119-front-try` 67a75837c, reports about 11:15 PM PT Dec 27):
+
+| branch | what |
+|---|---|
+| `claude/v120-phone-2026-12-27` | The Schefller's lift buttons off the top of low screens; the OC Vespera's Drive button behind the tab bar at 375x667; the Garage sideways and at 200 % text; the tip's name for the Golden Ribbon |
+| `claude/v120-windows-2026-12-27` | shop windows in neon Anaheim flicker like snow on Ultra, by day and night; the street map's parking surface over the lot's asphalt at Vega & Vinnie's |
+| `claude/v120-vv-2026-12-27` | Vega & Vinnie's on foot: torn far hills (near distance 0.05), the green box behind the plus, captions that stay, over-bright guests in the evening on Ultra, SECURITY on the guard's shirt |
+| `claude/v120-drive-2026-12-27` | a collected gem fills the seat view; flames and camera when switching outside to seat; the SWAT board behind the mirror on an upright phone; a faint rectangle on the Golden Ribbon; the radio's words at Heat 3 |
+
 **Small faults left in v118:** the parked car's fine picture is averaged over its first 16 still frames, so a strip somebody walks across in that time keeps the walking picture until you move. `tests/pursuit-loop.mjs` does not exit by itself.
 "Lost the light" may come 4 s after a wall's call; a slow car in the one lane the spikes leave open. Chad's line on the Driver page says "pack character (working name)". The Loop Lab link on the More page is private: decide before the game is public.
 
