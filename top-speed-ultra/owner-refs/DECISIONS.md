@@ -2554,6 +2554,16 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **"ETA ?"** (owner, 2026-12-27, ~11:04 PM PT): answered with the hands and the small repairs about midnight, the Rovente's
   new front about 12:15 AM, the OC Halo about 2:30 AM, the OC Monarch about 8 AM (all PT).
 
+- **"ETA ?"** (owner, 2026-12-27, ~11:24 PM PT): answered with the new hands and about 30 small repairs about 12:15 AM, the
+  Rovente's new front about 12:45 AM, the new thumbs and Luna's rings about 1:15 AM, the OC Halo about 2:30 AM, the OC
+  Monarch about 8 AM (all PT). **"Give me the latest link"** (~11:26 PM PT): both links given, on v119.
+- **Messages off the road** (owner, 2026-12-27, ~11:29 PM PT, with an iPhone picture of Pursuit at Heat 5,
+  `owner-refs/images/messages-off-the-road-2026-12-27/owner-pursuit-heat-5.jpg`): "The message pops up are a little
+  distracting when playing, put those elsewhere like that seat message etc" ("seat" read as SWAT: the picture shows
+  "SWAT One: SWAT wall, far left." under the mirror and the "SWAT 4 s" tab on the left edge). So: while you drive, no
+  message box opens over the road, the windscreen or the edge of the view. What must be said is said inside the cards that
+  are already at the top (the score card and the Heat card), without a box that pops in.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
