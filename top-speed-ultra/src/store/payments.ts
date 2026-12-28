@@ -16,7 +16,7 @@
 // ═══ THE PAYMENT INTERFACE ═══ (PaymentProvider, PAYMENTS below; PROJECT_OC_APP_STORE.md A5)
 //   The store buys, restores and lists prices through one interface. The web builds' provider is this file's own
 //   checkout() and entitlements.ts restore(), exactly as above (Stripe live, the 4242 form in test mode). The iPhone
-//   app build's provider is Apple's In-App Purchase (iap.ts, a stub until the Mac step adds StoreKit): there,
+//   app build's provider is Apple's In-App Purchase (iap.ts; its StoreKit plugin is ios-app/ios/App/App/OCStore.swift): there,
 //   checkout() hands every purchase to it, so no Stripe page and no card field can be reached from the app.
 //   IOS_APP is a build-time constant (src/platform.ts): a web build folds the app's branches away.
 import { CONFIG, sbHeaders } from './config';

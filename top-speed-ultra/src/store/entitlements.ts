@@ -25,6 +25,8 @@ export interface Receipt {
   name: string;
   amount_cents: number;
   currency: string;
+  paid?: string;                  // the app: what the App Store charged, in Apple's own words ("4,99 €"). When it is here (even
+                                  // empty: Apple gave no words) the receipt shows it and never amount_cents, our US price
   card?: string;                  // "Visa •••• 4242" (test mode only; live, Stripe's page took the card)
   at: string;
   test: boolean;

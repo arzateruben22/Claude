@@ -445,7 +445,7 @@ function ReceiptView({ r }: { r: Receipt }) {
       <p className="eyebrow">Receipt{r.test ? ' · test mode' : ''}</p>
       <dl>
         <div><dt>Item</dt><dd>{r.name}</dd></div>
-        <div><dt>Amount</dt><dd>{money(r.amount_cents, true)} {r.currency.toUpperCase()}</dd></div>
+        {r.paid !== '' && <div><dt>Amount</dt><dd>{r.paid ?? `${money(r.amount_cents, true)} ${r.currency.toUpperCase()}`}</dd></div>}
         {r.card && <div><dt>Card</dt><dd>{r.card}</dd></div>}
         <div><dt>Date</dt><dd>{new Date(r.at).toLocaleString()}</dd></div>
         <div><dt>Receipt no.</dt><dd className="mono">{r.id.length > 24 ? r.id.slice(0, 12) + '…' + r.id.slice(-6) : r.id}</dd></div>

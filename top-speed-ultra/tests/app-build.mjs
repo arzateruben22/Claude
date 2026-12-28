@@ -129,11 +129,11 @@ if (want('store')) {
     expect(/Test mode/i.test(r.mode) && /In-App Purchase/i.test(r.mode) && r.restore && !r.signin && !r.email && r.soon === 0 && !r.chad && !r.stripe && r.skus.length > 0, JSON.stringify(r));
     return `${r.skus.join(', ')} (${r.prices.join(', ')})`;
   });
-  await check('Restore Purchases asks the In-App Purchase seam and says honestly it is not connected', async () => {
+  await check('Restore Purchases asks the In-App Purchase seam and says honestly when the App Store can\'t be reached', async () => {
     await page.locator('#store-restore').click();
     await page.waitForSelector('.store-note');
     const t = await page.locator('.store-note').innerText();
-    expect(/not connected/.test(t) && /nothing to restore/.test(t), t);
+    expect(/App Store can.t be reached right now/.test(t) && /nothing was restored/.test(t) && !/test mode|not connected/i.test(t), t);
     return t;
   });
   await check('Buy goes to the seam only: no card field, no email, nothing charged or added, no request leaves the device', async () => {
@@ -141,7 +141,7 @@ if (want('store')) {
     const owned = await page.evaluate(() => JSON.parse(localStorage.getItem('ocu.store.owned') ?? '{}'));
     await page.locator('.store-sheet').getByRole('button', { name: 'Cancel' }).first().click();
     await closeStore(page);
-    expect(!r.card && !r.email && /not connected/.test(r.msg) && /Nothing was charged/.test(r.msg) && Object.keys(owned).length === 0 && requests.length === 0, JSON.stringify({ ...r, owned, requests: requests.slice(0, 3) }));
+    expect(!r.card && !r.email && /App Store can.t be reached right now/.test(r.msg) && /Nothing was charged/.test(r.msg) && Object.keys(owned).length === 0 && requests.length === 0, JSON.stringify({ ...r, owned, requests: requests.slice(0, 3) }));
     return r.msg;
   });
   await check('the Chad Pack is hidden in the character picker (no locked cards, no TEST switch)', async () => {
@@ -216,7 +216,7 @@ if (want('store')) {
     const held = await p2.locator('.store-sheet .store-held').textContent();
     await p2.locator('.store-sheet').getByRole('button', { name: 'Cancel' }).first().click();
     const after = await p2.evaluate(() => window.__iapCalls.filter((c) => c.startsWith('purchase')).length);
-    expect(/not connected/.test(no.msg) && /Nothing was charged/.test(no.msg) && after === before && !no.card && !no.email && /^A number is held for your account before Apple asks you to pay/.test(held), JSON.stringify({ no, held, before, after }));
+    expect(/App Store can.t be reached right now/.test(no.msg) && /Nothing was charged/.test(no.msg) && after === before && !no.card && !no.email && /^A number is held for your account before Apple asks you to pay/.test(held), JSON.stringify({ no, held, before, after }));
     const yes = await buyFounders(p2, 'hypercar-regular');
     await p2.locator('.store-sheet').getByRole('button', { name: 'Done' }).click();
     await p2.waitForFunction(() => window.__game.profile.p.vehicles.includes('oc-hyper'), null, { timeout: 60000 });

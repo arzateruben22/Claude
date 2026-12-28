@@ -264,7 +264,7 @@ await check('deleting the account says first that the number goes for good, and 
 await check('signed out, no account server, or the App Store still at another price: nothing is held and no sheet opens', async () => {
   const out = await app({ account: '' }); assert.equal((await out.buy()).code, 'auth'); assert.deepEqual(out.log, []); assert.equal(out.iap.carAccount(), ''); await out.iap.carSignIn(); assert.equal(out.iap.carAccount(), 'u1');
   const old = await app({ cents: '999' }), res = await old.buy(); assert.match(res.message, /another price.*Nothing was charged/); assert.deepEqual(old.log, ['price']);
-  phone(); delete globalThis.webkit; delete globalThis.Capacitor; const bare = await game(APP); bare.account.answerAge(1990, 6); assert.equal(bare.iap.carAccount(), null); assert.match((await bare.payments.checkout(REQ)).message, /not connected.*Nothing was charged/);
+  phone(); delete globalThis.webkit; delete globalThis.Capacitor; const bare = await game(APP); bare.account.answerAge(1990, 6); assert.equal(bare.iap.carAccount(), null); assert.match((await bare.payments.checkout(REQ)).message, /^The App Store can.t be reached right now\. Nothing was charged\.$/);
 });
 await check('the player closes Apple\'s sheet: the number goes back at once. No clear answer from Apple: it is kept, in case they were charged', async () => {
   const c = await app({ sheet: 'cancelled' }); assert.match((await c.buy()).message, /cancelled\. Nothing was charged/); assert.deepEqual(c.log, ['price', 'hold', 'purchase', 'release']);
@@ -303,9 +303,9 @@ await check('the regular car in the app needs no account and no hold: Apple\'s o
 await check('the App Store products: both ids, what the owner types into App Store Connect, and the app\'s own purchase handler', () => {
   assert.equal(G.iap.IAP_PRODUCTS['hypercar-founder'], 'com.topspeedoc.ultra.hypercar_founder'); assert.equal(G.iap.IAP_PRODUCTS['hypercar-regular'], 'com.topspeedoc.ultra.hypercar_regular');
   const doc = readFileSync(root + 'ios-app/store/products.md', 'utf8'), swift = readFileSync(root + 'ios-app/ios/App/App/OCApple.swift', 'utf8');
-  for (const [id, price] of [['hypercar_founder', '$24.99'], ['hypercar_regular', '$9.99']]) assert.ok(doc.split('\n').some((l) => l.includes(`com.topspeedoc.ultra.${id}`) && l.includes(price)), `${id} at ${price} in products.md`);
+  for (const [id, price] of [['hypercar_founder', '$24.99'], ['hypercar_regular', '$9.99']]) assert.ok(doc.split(/\n#+ /).some((l) => l.includes(`com.topspeedoc.ultra.${id}`) && l.includes(price)), `${id} at ${price} in products.md`);
   // (the fields as the owner types them: name up to 30 characters, description up to 45)
-  const typed = [...doc.matchAll(/^- (Display name|Description) \((\d+)\): `([^`]+)`/gm)]; assert.ok(typed.length >= 8);
+  const typed = [...doc.matchAll(/^- (Display name|Description) \((\d+)\): `([^`]+)`/gm), ...[...doc.matchAll(/^\| (Display Name|Description) \| `([^`]+)` \((\d+) characters\) \|$/gm)].map((m) => [m[0], m[1], m[3], m[2]])]; assert.ok(typed.length >= 10);
   for (const [, field, n, text] of typed) { assert.equal(text.length, Number(n), `${field} "${text}"`); assert.ok(text.length <= (field === 'Description' ? 45 : 30), `${field} "${text}" is ${text.length} characters`); }
   assert.match(swift, /"hypercar_founder"/); assert.doesNotMatch(swift, /"hypercar_regular"/);
   assert.match(readFileSync(root + 'server/supabase/functions/_shared/cars.ts', 'utf8'), /hypercar_founder: FOUNDER/);
