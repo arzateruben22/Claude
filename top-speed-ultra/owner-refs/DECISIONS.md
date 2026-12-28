@@ -2546,6 +2546,14 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - Kept from ours: the pointed hood with its creases and ducts. The fangs, claws and slashes go. This replaces "structured not curved" (9:54 PM PT) for everything but the hood.
 - Plan and sizes: `briefs/rovente-front-smooth-2026-12-27.md`.
 
+- **Thumbs and Luna's rings** (owner, 2026-12-27, 11:06 PM PT, with a screenshot of the night sheet of all eight characters'
+  hands, `owner-refs/images/hands-thumbs-rings-2026-12-27/owner-marked-sheet.jpg`): "Thumbs still need fixing on everyone's
+  hands and make Luna have more rings across her fingers like gold, diamond, etc." So: the thumb of every character is
+  rebuilt (not only Chad's and Luna's), and Luna wears several gold and diamond rings across her fingers, on both hands,
+  big enough to see from the driver's seat.
+- **"ETA ?"** (owner, 2026-12-27, ~11:04 PM PT): answered with the hands and the small repairs about midnight, the Rovente's
+  new front about 12:15 AM, the OC Halo about 2:30 AM, the OC Monarch about 8 AM (all PT).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
