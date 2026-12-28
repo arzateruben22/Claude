@@ -242,6 +242,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap || graceOn);
           attr(heat.current, 'data-clear', !urgent && !graceOn);   // (too slow is a warning, not the green of a tail being lost)
           attr(heat.current, 'data-target', gap && !escaping);
+          attr(heat.current, 'data-min', graceOn && pu.floorUnder);   // (a phone's red strip says the minimum: hud-neon.css leaves the box's own line out)
           const guide = pu.bust >= 1 ? 'Busted'
             : urgent ? (danger ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
             : graceOn ? `Too slow · ${countdown(pu.floorGrace)}`

@@ -318,6 +318,11 @@
 .app[data-skin][data-hud="pp"] .hud-heat .heat-pilot > span { flex: 0 0 100%; padding-left: 19px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust { gap: 3px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust i { height: 4px; }
+/* (too slow: the red strip in the speed box says "Min 125", so the box does not say "125+ mph!" too; what is left counts down) */
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-min] em { display: none; }
+/* (and the Busted bar lies along the box's own foot, so a hazard's lanes still fit inside the picture's 12.5%) */
+.app[data-skin][data-hud="pp"] .hud-heat[data-min] .heat-bust i { position: absolute; left: 9px; right: 9px; bottom: 3px; height: 3px; }
+.app[data-skin][data-hud="pl"] .hud-heat[data-min] { padding-block: 5px; row-gap: 3px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-heat { --ph: 0.6; background: rgba(6, 8, 19, 0.72); box-shadow: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):is([data-heat="4"], [data-heat="5"]) .hud-heat { background: rgba(58, 7, 20, 0.78); }
 .app[data-skin][data-hud="pl"] .hud-card { top: 1px; }

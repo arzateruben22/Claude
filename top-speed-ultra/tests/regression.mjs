@@ -6095,9 +6095,9 @@ await group('render', async (use) => {
 // the top cluster, CONTROL_SEL the control row; rects that are hidden, faded out or empty don't count. Area is the union
 // on a 2 px grid (nested boxes count once). `band` is the open view, 22% to 70% of the height; the chase car's and the
 // seat cluster's boxes are the projected boxes of their meshes.
-function hudLayoutInPage() {
+function hudLayoutInPage(more = []) {   // (more: boxes to count as well, such as Pursuit's '.hud-heat')
   const g = window.__game, cam = g.camera, W = innerWidth, H = innerHeight;
-  const HUD_SEL = ['.hud-plate', '.hud-thr', '.hud-speed', '.hud-stats', '.hud-race', '.hud-road', '.hud-compass', '.hud-clock', '.corner', '.tbar .tbtn', '.livechip', '.hud-nav', '.hud-dest', '.hud-next', '.hud-fps', '.hud-assists'];
+  const HUD_SEL = ['.hud-plate', '.hud-thr', '.hud-speed', '.hud-stats', '.hud-race', '.hud-road', '.hud-compass', '.hud-clock', '.corner', '.tbar .tbtn', '.livechip', '.hud-nav', '.hud-dest', '.hud-next', '.hud-fps', '.hud-assists', ...(more ?? [])];
   // (.hud-assists is the Ultra skin's ABS | TCS bar: it counts inside the owner's 12.5% budget)
   // Auto-drive's button sits under Pause in the top cluster ('.tbar .tbtn' counts it in the cover; it stays in CONTROL_SEL for the overlap tests)
   const CONTROL_SEL = ['.touch-steer', '.pedal', '.touch-shift .tbtn', '.hud-ability', '.hud-thrustbtn', '.tbtn.honk', '.tbtn.auto'];
@@ -6900,6 +6900,44 @@ await group('phone', async (use) => {
       expect(still.quick === undefined, `reduced motion still moves (quickest ${still.quick} ms)`);
       return `${r.skin}: arc ${r.arc.map((a) => `${a.mph} mph ${a.x}`).join(', ')} of 166 px; edge ${r.heat.map((h) => h.edge).join(' < ')}, beat ${r.heat.slice(1).map((h) => h.beat).join(' > ')} s; "${r.warn.text}" ${r.warn.w} px wide in the plate; lowest contrast ${r.low.toFixed(1)}:1; quickest repeat ${r.quick} ms; reduced motion: none`;
     } finally { await page.emulateMedia({ reducedMotion: 'no-preference' }).catch(() => {}); await game(page, () => window.__game.hold(false)).catch(() => {}); }
+  });
+  // Pursuit under the minimum speed (2026-12-27): the red strip says "Min 125", so the heat box leaves its own "125+ mph!"
+  // out; with a hazard's lanes and the Busted bar up too, the whole HUD, heat box counted, keeps to the Free Drive budget
+  // (12.5% upright, 12% sideways), and the map's compass never stands on the heat box, on a big phone (540 x 960) either
+  await check('Pursuit too slow: the red strip, a hazard\'s lanes and the Busted bar inside the HUD\'s budget, the minimum said once, no box on the heat box', async () => {
+    if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
+    await game(page, () => window.__game.hold(true));
+    const said = [];
+    try {
+      await game(page, () => {
+        const g = window.__game; let seen = null; window.__hudWas = g.ev.hud; g.ev.hud = (h) => { seen = h; }; g.sendHud(); g.ev.hud = () => {};
+        window.__slow = (heat) => { const h = { ...seen, speed: 60, pursuit: { heat, cops: 3, near: 40, bust: 0.4, left: 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 0, floor: 50 + 25 * heat, floorOff: false, floorUnder: true, floorGrace: 2,
+          bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: '', haz: { kind: 'spikes', lanes: '1101', left: false, secs: 3 }, wall: -1, flat: 0, nitro: 0, link: 0, lit: false, jets: -1, street: false } }; window.__hudWas(h); window.__hudWas(h); };
+      });
+      for (const [w, h, ins, limit] of [[390, 844, {}, 0.125], [390, 715, { '--sa-b': '34px' }, 0.125], [540, 960, { '--sa-b': '0px' }, 0.125], [844, 390, { '--sa-l': '47px', '--sa-r': '47px' }, 0.12]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await game(page, (i) => { const a = document.querySelector('.app'); for (const [k, v] of Object.entries(i)) a.style.setProperty(k, v); }, ins);
+        for (const heat of [3, 5]) {
+          await game(page, (k) => window.__slow(k), heat); await page.waitForTimeout(250);   // (held: the game draws no frames to count)
+          const m = await game(page, hudLayoutInPage, ['.hud-heat']), r = await game(page, () => {
+            const seen = (e) => e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }), one = (q) => document.querySelector(q), box = one('.hud-heat').getBoundingClientRect();
+            const hit = (b) => b.width > 0 && b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom, inBox = (q) => { const b = one(q).getBoundingClientRect(); return !!seen(one(q)) && b.width > 0 && b.height >= 3 && b.left >= box.left && b.right <= box.right && b.top >= box.top && b.bottom <= box.bottom; };
+            return { strip: seen(one('.hud-floor[data-under]')) ? one('.hud-floor').textContent.trim() : '', again: !!seen(one('.hud-heat em')), parts: ['.heat-haz', '.heat-bust small', '.heat-bust i'].filter((q) => !inBox(q)),
+              on: [...document.querySelectorAll('.hud-plate, .hud-compass, .hud-road, .corner, .tbar .tbtn, .hud-ability, .hud-thrustbtn, .pedal, .touch-steer')].filter((e) => seen(e) && hit(e.getBoundingClientRect())).map((e) => String(e.className)) };
+          });
+          const at = `${w}x${h}, Heat ${heat}`;
+          expect(r.strip === `Min ${50 + 25 * heat}` && !r.again, `${at}: the strip "${r.strip}", the minimum said again in the heat box: ${r.again}`);
+          expect(!r.parts.length, `${at}: not whole inside the heat box: ${r.parts.join(', ')}`);
+          expect(!r.on.length, `${at}: on the heat box: ${r.on.join(', ')}`);
+          expect(m.area <= limit, `${at}: the HUD covers ${pct(m.area)} (limit ${pct(limit)})`);
+          said.push(`${at} ${pct(m.area)}`);
+        }
+      }
+      return said.join('; ');
+    } finally {
+      await game(page, () => { const g = window.__game, a = document.querySelector('.app'); if (window.__hudWas) g.ev.hud = window.__hudWas; delete window.__hudWas; delete window.__slow; for (const k of ['--sa-b', '--sa-l', '--sa-r']) a.style.removeProperty(k); g.sendHud(); g.hold(false); }).catch(() => {});
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
   });
   // the new HUD's top bar (both looks): on a phone the top bar shows Pause, VIEW (owner, 2026-11-23: "we also need to add
   // the button to change the pov of the game") and Auto-drive when offered, not Go to; a tap on VIEW cycles the camera as
