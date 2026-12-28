@@ -1,0 +1,95 @@
+From 787bffcf8c2b1570096a99b05087e0802c896770 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 13:23:37 +0000
+Subject: [PATCH] Ultra: one broken pixel no longer shows as a black dot; it
+ takes a pixel beside it
+
+A glint the half-float target can't hold, or no number at all, came out black for a frame in the last pass. Its reads are now
+guarded, and capped at 1000. Tested as drawn, on a bright ground and a dark one.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0192s8Y6Rpx81cfM22doBd7V
+---
+ top-speed-ultra/src/game/render/ultraPost.ts | 18 ++++++++++----
+ top-speed-ultra/tests/ultra-post.mjs         | 25 ++++++++++++++++++++
+ 2 files changed, 39 insertions(+), 4 deletions(-)
+
+diff --git a/top-speed-ultra/src/game/render/ultraPost.ts b/top-speed-ultra/src/game/render/ultraPost.ts
+index 7c7c2a6b8..41d63ec2a 100644
+--- a/top-speed-ultra/src/game/render/ultraPost.ts
++++ b/top-speed-ultra/src/game/render/ultraPost.ts
+@@ -54,24 +54,34 @@ export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
+     .replace('void main() {', `
+       uniform vec2 resolution;
+       uniform float time, aberration, grain, vignette, cityGrade, sharp, rush, rushFrom, lift;
++      // One broken pixel (no number, or endless light: a glint the half-float target can't hold) came out as a black dot for a
++      // frame. It takes a pixel beside it instead, left, then right (two over: a read between two pixels holds both): never white, which would be a dot at night. Where those
++      // are broken too it is nothing, as before (the texture's own smoothing makes endless light no number: they can't be told apart). (This is a GLSL 1 shader: no isnan here. A comparison with no number is false.)
++      bool broken(vec4 v) { return !(abs(v.x) + abs(v.y) + abs(v.z) < 2.0e5); }
++      vec4 whole(sampler2D t, vec2 u) {
++        vec4 v = texture2D(t, u);
++        if (broken(v)) { v = texture2D(t, u - vec2(2.0 / resolution.x, 0.0)); if (broken(v)) v = texture2D(t, u + vec2(2.0 / resolution.x, 0.0)); if (broken(v)) v = vec4(0.0, 0.0, 0.0, 1.0); }
++        return min(v, vec4(1000.0));
++      }
+       float soft(vec3 v) { float l = dot(max(v, 0.0), vec3(0.2126, 0.7152, 0.0722)); return l / (1.0 + l); }
+       float grainHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+       void main() {`)
++    .replace('gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = whole( tDiffuse, vUv );')
+     .replace('// tone mapping', `
+       vec2 c = vUv - 0.5;
+       float r2 = dot(c, c) * 2.0;
+       vec2 off = c * r2 * 1.4142 * aberration / resolution;
+-      vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, gl_FragColor.g, texture2D(tDiffuse, vUv - off).b);
++      vec3 col = vec3(whole(tDiffuse, vUv + off).r, gl_FragColor.g, whole(tDiffuse, vUv - off).b);
+       // speed at the two sides of the view: never over the road ahead, nor over the car or the dash (rushFrom)
+       float side = rush > 0.0 ? rush * smoothstep(0.4, 0.5, abs(c.x)) * smoothstep(rushFrom - 0.04, rushFrom + 0.08, vUv.y) : 0.0;
+       if (side > 0.02) {
+         vec2 d = vec2(c.x, c.y - 0.08) * side * 0.034; vec3 s = col;
+-        for (int i = 1; i < 5; i++) s += texture2D(tDiffuse, vUv - d * float(i) * 0.25).rgb;
++        for (int i = 1; i < 5; i++) s += whole(tDiffuse, vUv - d * float(i) * 0.25).rgb;
+         col = s * 0.2;
+       } else {
+         // crisp edges: a pixel is moved away from the mean of its neighbours, never past the brightest or darkest of them (no halo)
+-        vec2 px = 1.0 / resolution; float l = soft(col), a = soft(texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb), b = soft(texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb),
+-          e = soft(texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb), f = soft(texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb);
++        vec2 px = 1.0 / resolution; float l = soft(col), a = soft(whole(tDiffuse, vUv + vec2(px.x, 0.0)).rgb), b = soft(whole(tDiffuse, vUv - vec2(px.x, 0.0)).rgb),
++          e = soft(whole(tDiffuse, vUv + vec2(0.0, px.y)).rgb), f = soft(whole(tDiffuse, vUv - vec2(0.0, px.y)).rgb);
+         float lo = min(l, min(min(a, b), min(e, f))), hi = max(l, max(max(a, b), max(e, f))), k = clamp(l + (l - 0.25 * (a + b + e + f)) * sharp, lo, hi);
+         col *= l > 0.0005 && l < 0.98 ? (k / (1.0 - k)) / (l / (1.0 - l)) : 1.0;
+       }
+diff --git a/top-speed-ultra/tests/ultra-post.mjs b/top-speed-ultra/tests/ultra-post.mjs
+index c7244994b..5116851c3 100644
+--- a/top-speed-ultra/tests/ultra-post.mjs
++++ b/top-speed-ultra/tests/ultra-post.mjs
+@@ -51,3 +51,28 @@ assert.deepEqual(output.material.uniforms.resolution.value.toArray(), [1440, 810
+ assert.match(output.material.fragmentShader, /float grainHash[\s\S]*float n = grainHash[\s\S]*gl_FragColor.rgb = col;[\s\S]*\/\/ tone mapping/);
+ output.dispose();
+ console.log('PASS live cinematic grade precedes tone mapping');
++
++// The pass as it is drawn: one broken pixel takes the pixel beside it, on a bright ground and on a dark one, and everything else
++// is as it is with no broken pixel (2026-12-28: a black dot for a frame in the sun's glint on a bonnet)
++const { chromium } = await import('playwright'), { build } = await import('esbuild');
++const js = (await build({ bundle: true, write: false, format: 'iife', stdin: { resolveDir: process.cwd(), contents: `
++  import * as THREE from 'three'; import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'; import { addUltraGrade } from './src/game/render/ultraPost.ts';
++  window.draw = (ground, bad) => { const W = 32, H = 16, r = window.r ??= new THREE.WebGLRenderer({ preserveDrawingBuffer: true }); r.setSize(W, H, false); r.toneMapping = THREE.ACESFilmicToneMapping;
++    const d = new Float32Array(W * H * 4); for (let i = 0; i < W * H; i++) d.set([ground, ground, ground, 1], i * 4); for (const [x, y, v] of bad) d.set([v, v, v, 1], (y * W + x) * 4);
++    const t = new THREE.DataTexture(Uint16Array.from(d, (v) => Number.isNaN(v) ? 0x7e00 : v === Infinity ? 0x7c00 : THREE.DataUtils.toHalfFloat(v)), W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
++    const o = new OutputPass(), g = addUltraGrade(o, new THREE.Vector2(W, H)); g.grain.value = 0; o.renderToScreen = true; o.render(r, null, { texture: t });
++    const p = new Uint8Array(W * H * 4), gl = r.getContext(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); o.dispose(); return { p: [...p], errors: gl.getError(), ok: r.info.programs.every((q) => !q.diagnostics) }; };` } })).outputFiles[0].text;
++const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
++const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
++try {
++  const page = await browser.newPage(); await page.addScriptTag({ content: js });
++  const draw = (g, b) => page.evaluate(([g, b]) => window.draw(g, b.map(([x, y, v]) => [x, y, v === 'nan' ? NaN : v === 'inf' ? Infinity : v])), [g, b]);
++  for (const ground of [30, 0.02]) {
++    const clean = await draw(ground, []); assert.ok(clean.ok, 'the pass compiles');
++    for (const v of ['nan', 'inf']) for (const [x, y] of [[16, 8], [5, 4], [0, 8], [31, 8]]) {
++      const got = await draw(ground, [[x, y, v]]), off = Math.max(...got.p.map((c, i) => Math.abs(c - clean.p[i])));
++      assert.ok(off <= 2, `${v} at ${x},${y} on ${ground}: ${off} of 255 off the clean picture`);
++    }
++  }
++} finally { await browser.close(); }
++console.log('PASS one broken pixel leaves no dot, on a bright ground or a dark one');
+-- 
+2.43.0
+
