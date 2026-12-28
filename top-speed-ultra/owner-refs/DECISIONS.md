@@ -2496,6 +2496,12 @@ No check is dropped. Only the main chat merges and updates the live links.
 - The owner asks for `OCUltra_VideoPack_<today's date>.zip`: the current state and everything that changed since the zip of about December 22, for another Claude. "Don't change the game itself. Only collect, record and write. Never invent anything: if you don't know a fact, write "unknown"."
   The whole request, word for word: `briefs/video-pack-2026-12-27.md`.
 
+## 2026-12-27, 6:17 to 6:21 PM PT: the video pack, now
+
+- "Eta for zip folders ?" (6:17 PM), then "No bro give me a zip folder in the next 5 minutes" (6:21 PM).
+- Done: `OCUltra_VideoPack_2026-12-27.zip` was sent at 6:25 PM PT, and once more at 6:26 PM PT with the font files the source needs to build. What is in it and
+  what is not: `PROJECT_OC_PROGRESS.md`. The new 60 fps recordings are being made on ten machines and come in a second, complete zip.
+
 ## Open (the owner decides)
 - **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
   shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.

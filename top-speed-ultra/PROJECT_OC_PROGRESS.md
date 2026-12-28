@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-27 6:26 PM PT: the first video pack is with the owner
+
+- `OCUltra_VideoPack_2026-12-27.zip`, 175.6 MB, not in the repo: WHATS_NEW, FACTS, STORY, CREDITS, `MEDIA/` (four trailers from PR #66, 21 pictures, the logo and
+  the app icon, LIST.md) and `GAME/` (v117 as one offline page, the source of 648392e80, HOW_TO_RUN.md).
+- Checked: unzipped in an empty folder, opened with the network off: the menu came up, a drive started, 89 mph on the I-405, no page errors. The source built
+  there with `npm install && npm run build` and gave the live page byte for byte. The first zip (6:25 PM) had left out `ios-app/fonts`, which the build needs; the second has them.
+- Left out or removed: both `.env.example` files, `tools/session-kit` (helper scripts with the account's name), `tests/out`, `launch-kit`, `owner-refs`, `control`,
+  `codex-prompts`, the project notes, the iPhone wrapper but its fonts, `server/rooms/package-lock.json`. No key, token, certificate, real e-mail, phone number or address was found in the
+  source, the documents, the page or the media (searched by pattern).
+- Missing, and said so: gameplay recordings at 60 fps with sound. The recorder is `tools/video-pack/` on `claude/video-pack-2026-12-27` (a virtual clock, one real
+  frame per 1/60 s at 1920x1080, the game's own sound rendered with it); ten machines record about 30 clips from v118's code with it.
+
 ## 2026-12-27, 5:54 PM PT: v117 is live (both links), built from 648392e80
 - **In it (six of Sunday's eight jobs; the parked car in HD and the new Garage follow in the next version):**
   - **Getting out:** the arms go with you: the left hand lets go of the wheel, reaches for the door, rests on the sill and drops; the long black sleeve is gone (it covered 21.7 % of the picture, now 7.7 % at most). The OC Hypercar's number plate moves with
