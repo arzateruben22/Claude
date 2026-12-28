@@ -82,7 +82,10 @@ r8-cloud   | 150 | - | node tests/regression.mjs --only=ultra-cloud,ultra-showca
 r8-rewards | 250 | - | node tests/regression.mjs --only=ultra-rewards,house
 r8-cpu     | 150 | - | node tests/regression.mjs --only=anaheim-cpu
 r8-online  | 200 | - | node tests/regression.mjs --only=online-free-drive
-r8-vphone  | 400 | - | node tests/regression.mjs --only=venue-phone
+# the group venue-phone (--only=venue-phone, about 1800 s in one piece: nine visits in Ultra at a phone's full size) in its three parts; together they are the whole group
+r8-vph-day | 600 | - | node tests/venue-resolution.mjs && node tests/vv-court-geometry.mjs && node tests/venue-step-memory.mjs --roundtrip
+r8-vph-nit | 600 | - | node tests/venue-step-memory.mjs --roundtrip --night
+r8-vph-wet | 600 | - | node tests/venue-step-memory.mjs --roundtrip --night --rain
 park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
 ribbon     | 450 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
 # v117's own tests
