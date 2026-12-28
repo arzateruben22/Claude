@@ -84,7 +84,7 @@ r8-cpu     | 150 | - | node tests/regression.mjs --only=anaheim-cpu
 r8-online  | 200 | - | node tests/regression.mjs --only=online-free-drive
 r8-vphone  | 400 | - | node tests/regression.mjs --only=venue-phone
 park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
-ribbon     | 400 | - | node tests/pursuit-loop.mjs --only=runs,rides,rules,still
+ribbon     | 450 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
 # v117's own tests
 facesheet  | 240 | new | node tests/face-sheet.mjs $R/dist
 hudmap     | 150 | new | node tests/hud-map.mjs
@@ -93,6 +93,9 @@ shout      |  60 | new | node tests/heat5-shout.mjs
 arms1      | 330 | new | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
 arms2      | 460 | new | node tests/getout-arms.mjs $GAME_HTML --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=chad,luna
 autopilot  | 400 | new | node tests/pursuit-autopilot.mjs --n=120
+swattab    |  90 | new | node tests/swat-tab.mjs $GAME_HTML
+swatcont   |  40 | new | node tests/swat-continue.mjs
+fair       | 500 | new | node tests/max-heat-runs.mjs --bots=average --runs=200 --jobs=2 --check
 checkmain  |  17 | - | node tools/three-file-page/check.mjs $LIVE/main
 checkvv    |  23 | - | node tools/three-file-page/check.mjs $LIVE/vv
 types      |  30 | - | npx tsc --noEmit -p .

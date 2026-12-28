@@ -108,6 +108,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
   console.log(`Heat ${heat}: ${done} activations on ${used.size} carriageways, ${bad.length} bad; mean ${(sum.v / done * MPH).toFixed(0)} mph, ${(sum.pass / done).toFixed(1)} passes, ${(sum.near / done).toFixed(1)} near misses, ${(sum.lc / done).toFixed(1)} lanes changed; met and passed: ${['strip', 'block', 'truck', 'wedge'].map((q) => `${sum.rows[q] ?? 0} ${q}${(sum.rows[q] ?? 0) === 1 ? '' : 's'}`).join(', ')}, the jets ${sum.jets} times; nitro taken ${sum.cans}; plans with no clear way ${sum.blind}; `
     + `gems taken hands off ${f(kinds.free)}, leaning ${f(kinds.lean)}, braked out ${f(kinds.brake)}; hand-over: at most ${sum.rel.toFixed(2)} degrees off, ${sum.mid.toFixed(2)} m off its lane, at least ${sum.clear.toFixed(1)} s clear, at most ${sum.more.toFixed(1)} s late; ${skipped} starts passed over (wrecked before it, or no driver could have); ${((performance.now() - t0) / done).toFixed(0)} ms each`);
   for (const b of bad.slice(0, 40)) console.log('   ' + b);
+  if (done >= 10 && sum.pass < done) { console.log(`   NOT OK - an empty road: ${sum.pass} cars passed in ${done} rides`); process.exitCode = 1; }      // (it was empty once, unnoticed: the made-up Environment lacked a field that Traffic reads)
   if (bad.length) process.exitCode = 1;
 }
 
