@@ -25,7 +25,7 @@
 .app[data-skin][data-hud="pl"] { --keys-r: calc(var(--sa-r) + 14px + var(--map) + 10px); }
 
 /* ---------------------------------------------------------------- phone (upright and on its side): the top */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 10px); gap: 5px; padding: 9px 12px 9px 14px; clip-path: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 10px); gap: 5px; padding: 8px 12px 8px 14px; clip-path: none; }
 .app[data-skin][data-hud="pp"] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 10px - 14px - var(--col) - 10px - 44px - 10px); }
 .app[data-skin][data-hud="pl"] .hud-plate { width: 236px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-row { height: 34px; gap: 6px; align-items: baseline; }
@@ -66,29 +66,50 @@
 .app[data-skin] .hud-card { top: -3px; }
 /* THE RIGHT COLUMN (owner, 2026-12-24: "make sure to display the map at the top right unless going past 100mph"): the map in
    its ring, the road's name and the score box, one width (--col: the map's, 112 px at the least), 6 px between them. The map
-   and the name stay up in a phone's Minimal HUD too. Past 100 mph (HUD.tsx data-fast, until under 90) they fade, and the box
-   takes their corner beside Pause: the road ahead is clear. With a route the plate's next turn stays: at that speed an arrow and
+   and the name stay up in a phone's Minimal HUD too. Past 100 mph (HUD.tsx data-fast, until under 90) they fade, and then
+   the box takes their corner beside Pause: the road ahead is clear (a new road's name still shows for its 8 s, over the box). With a route the plate's next turn stays: at that speed an arrow and
    a distance are read at a glance, a map is not. With the window off its button keeps the corner, and the column closes up
    to it. In a Pursuit the corner is the heat box's (hud-neon.css). */
 .app[data-skin][data-hud="pp"] { --rise: 0px; }
-.app[data-skin][data-hud="pp"]:has(.mapbtn) { --rise: calc(var(--map) - 39px); }
-.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast] { --rise: calc(var(--map) + 16px); }
-.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast]:not([data-road-new]) { --rise: calc(var(--map) + 46px); }
+.app[data-skin][data-hud="pp"]:not([data-heat]):has(.mapbtn) { --rise: calc(var(--map) - 40px); }
+.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast] { --rise: calc(var(--map) + 15px); }
+.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast]:not([data-road-new]) { --rise: calc(var(--map) + 45px); }
 .app[data-skin][data-hud="pp"] .corner { top: calc(var(--sa-t) + 15px); right: calc(var(--sa-r) + 15px + (var(--col) - var(--map)) / 2); }
-.app[data-skin][data-hud="pp"] .hud-compass { top: calc(var(--sa-t) + 10px); right: calc(var(--sa-r) + 10px + (var(--col) - var(--map)) / 2); }
-.app[data-skin][data-hud="pp"] :is(.hud-road, .hud-bests) { right: calc(var(--sa-r) + 15px); width: var(--col); top: calc(var(--sa-t) + 15px + var(--map) + 11px);
-  transform: translateY(calc(-1 * var(--rise))); transition: transform 400ms var(--ease-out), opacity 400ms var(--ease-out), visibility 0s linear 0s; }
+.app[data-skin][data-hud="pp"] .hud-compass { width: calc(var(--map) + 8px); height: calc(var(--map) + 8px); top: calc(var(--sa-t) + 11px); right: calc(var(--sa-r) + 11px + (var(--col) - var(--map)) / 2); }
+.app[data-skin][data-hud="pp"] :is(.hud-road, .hud-bests) { right: calc(var(--sa-r) + 15px); width: var(--col); top: calc(var(--sa-t) + 15px + var(--map) + 10px);
+  transform: translateY(calc(-1 * var(--rise))); }
 .app[data-skin][data-hud="pp"] .hud-road { grid-template-columns: minmax(0, 1fr); }   /* (a long name stays inside the column) */
 .app[data-skin][data-hud="pp"] .hud-bests { margin-top: 30px; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):not([data-heat], :has(.activity-result)) .hud:not([data-fast]) .hud-road { opacity: 1; visibility: visible; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .corner.map, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-compass { transition: opacity 400ms var(--ease-out), visibility 0s linear 0s; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):not([data-heat], :has(.activity-result)) .hud .hud-road { opacity: 1; visibility: visible; }
+/* one leaves before the other comes: going fast the map fades and then the box rises; slowing down the box drops and then the
+   map is back. The name goes with the map, whatever else wakes the HUD (a turn close, a hard brake, a tap): --rise counts on it */
+.app[data-skin][data-hud="pp"] .hud[class] :is(.hud-road, .hud-bests) { transition: transform 300ms var(--ease-out), opacity 260ms ease-out 200ms, visibility 0s; }
+.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast] :is(.hud-road, .hud-bests) { transition-delay: 300ms, 520ms, 0s; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):not([data-heat]):has(.corner.map) .hud[data-fast]:not([data-road-new]) .hud-road { opacity: 0; visibility: hidden;
+  transition: transform 300ms var(--ease-out) 300ms, opacity 260ms ease-out, visibility 0s linear 260ms; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .corner.map, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-compass { transition: opacity 300ms ease-out 220ms, visibility 0s; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud[data-fast] ~ .corner.map, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud[data-fast] .hud-compass { opacity: 0; visibility: hidden; pointer-events: none;
-  transform: translateX(calc(100% + 32px)); transition: opacity 400ms var(--ease-in), visibility 0s linear 400ms, transform 0s linear 400ms; }   /* (off the edge once it is gone, where the game stops drawing it) */
+  transform: translateX(calc(100% + 48px + var(--sa-r))); transition: opacity 400ms ease-out, visibility 0s linear 400ms, transform 0s linear 400ms; }   /* (off the edge once it is gone, where the game stops drawing it) */
 /* on its side: the name under the keys (as wide as three of them), the score box under the map */
 .app[data-skin][data-hud="pl"] .corner { top: calc(var(--sa-t) + 14px); right: calc(var(--sa-r) + 14px); }
 .app[data-skin][data-hud="pl"] .hud-compass { top: calc(var(--sa-t) + 10px); right: calc(var(--sa-r) + 10px); }
 .app[data-skin][data-hud="pl"] .hud-road { top: calc(var(--sa-t) + 60px); right: var(--keys-r); width: 148px; }
-.app[data-skin][data-hud="pl"] .hud-bests { top: calc(var(--sa-t) + var(--map) + 24px); right: calc(var(--sa-r) + 10px); }
+.app[data-skin][data-hud="pl"] .hud-bests { top: calc(var(--sa-t) + var(--map) + 24px); right: calc(var(--sa-r) + 10px); transition: top 300ms var(--ease-out); }
+.app[data-skin][data-hud="pl"]:not([data-heat]):has(.corner.map) .hud[data-fast] .hud-bests { top: calc(var(--sa-t) + 10px); width: calc(var(--map) + 8px); min-width: 0; transition: top 300ms var(--ease-out) 300ms, width 0s linear 300ms; }   /* (its top, not a transform: a phone turned at speed would add the two) */
+/* an outing's result card, and a round of Cops & Robbers with its own, sit under the map upright (they were 105 and 111 px down,
+   over its foot) and have the column's place; a round has no View, so Park's key is there */
+@media (max-width: 689px) {
+  .app[data-skin][data-hud="pp"] :is(.activity-result, .tag-hud, .tag-result) { top: calc(var(--sa-t) + 15px + var(--map) + 10px); }
+}
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.activity-result) .street-prompt, .app[data-skin][data-hud="pp"]:has(.activity-result) :is(.hud-road, .hud-bests) { display: none; }
+/* on its side a result card fits between the plate and the keys (in the middle of the screen it lay over both) */
+@media (min-width: 740px) and (max-height: 500px) {
+  .app[data-skin][data-hud="pl"] :is(.activity-result, .tag-result) { left: calc(var(--sa-l) + 254px); right: calc(var(--keys-r) + 104px); width: auto; max-width: 322px; margin-inline: auto; transform: none; }
+}
+.app[data-skin][data-hud="pp"]:has(.tag-hud) .venue-prompt[class] { top: calc(var(--sa-t) + 60px); }
+.app[data-skin][data-hud="pp"]:has(.tag-hud) .venue-prompt[class]:not([data-folded]) { top: max(var(--sa-t) + 60px, var(--plate-b, 0px) + 6px); }
+.app[data-skin][data-hud="pl"]:has(.tag-hud) .venue-prompt[class] { right: calc(var(--keys-r) + 52px); grid-template-columns: 0fr 44px; }
+.app[data-skin][data-hud="pl"]:has(.tag-hud) .vp-text { opacity: 0; }
 /* the street prompts: under View, where Auto-drive's key comes once a route is on (never both), opening towards the left, under
    the plate however many lines that has */
 .app[data-skin][data-hud="pp"] .venue-prompt { top: calc(var(--sa-t) + 110px); right: var(--keys-r); max-width: calc(100vw - var(--sa-l) - 10px - var(--keys-r)); }
