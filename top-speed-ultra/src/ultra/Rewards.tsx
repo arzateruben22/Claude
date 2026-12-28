@@ -317,6 +317,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <Rarity id={'item' in r.action?r.action.item:''}/><h2>{label}</h2>
       {p&&<><h3>{applePrice||dollars(p.cents)}{renew?' monthly':''}</h3><p>{offer(p,s,ctx.now)}</p></>}
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
+      {(r.action.type==='buy'||r.action.type==='redeem')&&r.action.item===HALO.item&&<p data-halo-speed>{haloLine(game)} Looks only: buying it adds no speed.</p>}
       {p?<p>Test only. No real charge. {caseReview?caseTerms:terms}</p>:paid&&<p>{caseReview?caseTerms:terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
       {caseReview&&<Odds s={s} review buy={buyCases}/>}
@@ -381,7 +382,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <button className="ur-main" onClick={()=>ask({type:'buy',item:i.id},i.name,price(s,i.id))}>Get directly · {gems(price(s,i.id))}</button>
         <button disabled={s.styleCredits<i.credits} onClick={()=>ask({type:'redeem',item:i.id},i.name+' for '+i.credits+' Style Credits')}>Redeem · {i.credits} Style Credits</button>
         <button onClick={()=>go('Cases')}>Cases</button></>}
-      <p className="ur-fine">Looks only: neither gems nor cases make it faster.</p>
+      <p className="ur-fine">Looks only: gems and cases add no speed.</p>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
     </>;
     if(i.id===ROOFTOP_KEY.item)return <>
@@ -472,7 +473,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         const r=s.reveal,g=loadSettings();
         const driver=playableCharacter(g)?.id??closestCharacter(g.presentation,SKINS[Math.max(0,Math.min(SKINS.length-1,g.skin))]);
         return <section className="ur-reveal"><Rarity tier={r.tier}/>
-          <div className={r.item&&(isOutfit(r.item)||r.item===LUNA.item||r.item===HALO.item)?'ur-worn':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}{r.item===LUNA.item&&<FitStage id={LUNA.character}/>}{r.item===HALO.item&&<img className="ur-won-car" src={SHIPPED[HALO.item]} alt="The OC Halo"/>}</div>
+          <div className={r.item&&(isOutfit(r.item)||r.item===LUNA.item)?'ur-worn':r.item===HALO.item?'ur-won':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}{r.item===LUNA.item&&<FitStage id={LUNA.character}/>}{r.item===HALO.item&&<span className="ur-won-car" role="img" aria-label="The OC Halo" style={{backgroundImage:`url(${SHIPPED[HALO.item]})`}}/>}</div>
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
           <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===ROOFTOP_KEY.item?'The roof deck at The Schefller is open to you. Take the lift to R.':r.item===HALO.item?'The OC Halo is yours for good. '+haloLine(game)+' Drive it right away: it’s in your garage.':r.item===LUNA.item?'Luna is yours for good. Choose her in the Character menu.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>

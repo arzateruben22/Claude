@@ -26,7 +26,7 @@ export function HaloFacts({ game, stats, onDrive, driving, onReward }: { game: G
         <p className="gx-need" data-halo="direct"><b>Or directly</b><span>{price(wallet(), HALO.item)} gems, or {item(HALO.item).credits} Style Credits</span></p>
         <div className="row gx-act"><button type="button" className="gx-btn fill wide" onClick={() => onReward(HALO.item)}>Ways to get it</button></div>
       </>}
-    <p className="gx-need" data-halo="speed"><b>What changes its speed</b><span>{say.next}{gate && ` You have ${Math.floor(gate.have)} of ${gate.need}.`}</span></p>
+    <p className="gx-need" data-halo="speed"><b>{say.head}</b><span>{say.next}{gate && ` You have ${Math.floor(gate.have)} of ${gate.need}.`}</span></p>
     <p className="fine gx-where">Looks only. In Pursuit you drive the {now} in its own body.</p>
   </>;
 }

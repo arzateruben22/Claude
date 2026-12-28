@@ -56,7 +56,8 @@ export default defineConfig({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 4000,
-    assetsInlineLimit: (file) => /\/(black-crown|muse-bow)\.glb$/.test(file),
+    // (the OC Halo's two pictures: inside the script, so a build with its switch off (src/ultra/rules.ts HALO) carries neither)
+    assetsInlineLimit: (file) => /\/(black-crown|muse-bow)\.glb$|\/oc_halo\.webp$/.test(file),
     modulePreload: false,
     rollupOptions: { output: { manualChunks: undefined } },
   },

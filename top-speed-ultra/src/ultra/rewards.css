@@ -266,5 +266,10 @@
 .ur .ur-label,.ur .ur-head,.ur section>small {font-size:12px}
 .ur span.oc-rank {font-size:12px}
 .ur .ur-kicker span.oc-rank,.ur .ur-reveal span.oc-rank {font-size:15px}
-/* the OC Halo: its picture on its page, and out of its case */
-.ur .ur-car {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:12px 0}
+/* the OC Halo: its picture on its page, and over its case once the case is open (the opening is 1.2 s) */
+.ur .ur-car {display:block;width:100%;max-width:560px;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:12px 0}
+@media(max-height:500px){.ur .ur-car {max-width:380px}}
+.ur .ur-reveal>.ur-won {width:min(94%,440px);aspect-ratio:16/10}
+.ur-won-car {position:absolute;inset:0;z-index:1;border-radius:14px;background:center/cover no-repeat;animation:ur-won .5s 1s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ur-won {from{opacity:0;transform:scale(.94)}}
+@media(prefers-reduced-motion:reduce){.ur-won-car {animation:none}}
