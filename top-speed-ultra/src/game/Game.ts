@@ -130,7 +130,7 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U, glide } from './CabinStep';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, STEP_LIFT_HD_GLSL, STEP_U, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -3713,11 +3713,11 @@ export class Game {
       const out = new OutputPass(), sat: THREE.IUniform<number> = { value: 1 };
       if (q.grade) this.grade = addUltraGrade(out, size);
       (out.uniforms as Record<string, THREE.IUniform>).saturation = sat;
-      (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car: Retro's own lift, in display colour)
+      (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car, in display colour: CabinStep STEP_LIFT_HD)
       out.material.fragmentShader = out.material.fragmentShader
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
         .replace('// tone mapping', 'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, saturation);\n\t\t\t// tone mapping')
-        .replace('void main() {', STEP_LIFT_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
+        .replace('void main() {', STEP_LIFT_HD_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
         .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n}');
       c.addPass(out); this.outputSat = sat;
       this.composer = c;
@@ -4859,16 +4859,16 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       else mirror.off();
     }
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
-    const step2 = this.crossing?.active ? this.crossing : null, lift = step2 ? STEP_LIFT * step2.adapt : 0, glare = step2 ? STEP_GLARE * step2.glare : 0;
+    const step2 = this.crossing?.active ? this.crossing : null, adapt = step2 ? step2.adapt : 0, glare = step2 ? step2.glare : 0;
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     if (this.composer) {
       const c = this.composer;
-      this.stepLift.value.set(lift, glare);
+      this.stepLift.value.set(STEP_LIFT_HD * adapt, STEP_GLARE_HD * glare);
       c.render(dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) { this.style.lift.set(lift, glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
+    } else if (this.style) { this.style.lift.set(STEP_LIFT * adapt, STEP_GLARE * glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
     EYE.value = 0; NEON.value = 0; GOLD.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);

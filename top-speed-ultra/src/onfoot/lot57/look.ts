@@ -12,7 +12,7 @@ import { walkingPhone, walkingLean } from '../../game/render/budget';
 // On every preset: the mountains with form, the retro look's clouds, and golden hour's warm sky (lot57/sky.ts), the
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
-import { STEP_LIFT_GLSL, STEP_LIFT, STEP_GLARE } from '../../game/CabinStep';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../game/CabinStep';
 import * as THREE from 'three';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
 import { venueBuffers } from '../engine/venue-resolution';
@@ -50,7 +50,7 @@ const GradeShader = {
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
-${STEP_LIFT_GLSL}
+${STEP_LIFT_HD_GLSL}
 void main() {
   vec4 c = texture2D( tDiffuse, vUv );
   float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -62,7 +62,7 @@ void main() {
   { float lm = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); c.rgb = mix( vec3( lm ), c.rgb, 1.0 + 0.1 * uPunch ); }
   vec2 p = ( vUv - 0.5 ) * vec2( uAspect, 1.0 );
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
-  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as on Low)
+  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as in the drive)
   gl_FragColor = c;
 }`,
 };
@@ -276,7 +276,7 @@ export class Look {
     const day = this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
     this.gold = day ? THREE.MathUtils.smoothstep(0.42 - sd.y, 0, 0.32) : 0;
     if (this.gtao) this.gtao.blendIntensity = this.aoK * (1 - STEP_LOOK.k);   // (the step out of the car: the drive's ground has no such shade)
-    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare); }
+    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare); }
     this.placeSpots();
     // golden hour's light for this frame only (Environment's own colours are put back after the frame): the low sun
     // a deeper amber and the sky's light warmer, as the warmed sky shows
