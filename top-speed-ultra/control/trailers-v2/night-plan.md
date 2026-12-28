@@ -10,7 +10,7 @@ One touch of the Rovente’s brakes sets off a pulse of red light that travels t
 | 2.4–4.8 | Slide across a running light to the wheel | The dipped beam brightens at 3.1. The reflections and engine gather speed. |
 | 4.8–6.4 | Driver’s eye, raking sun across the gauges | The note climbs. Lift the lens off the wheel just before the launch. |
 | 6.4–9.6 | Long rear track on 73 North into the low sun | Let the freeway open up around the car. A deep downbeat, then a rush of air to the right. |
-| 9.6–12 | Tracking at tyre height, Lincoln under rain | The wheel turns into a moving mirror. Wet hiss gives way to the first overhead pulse. |
+| 9.6–12 | Track at tyre height, tilting up into the signs on Lincoln | The wheel turns into a moving mirror. Wet hiss gives way to the first overhead pulse. |
 | 12–15.2 | Sweep up behind the car | Reveal the size of the arches. Each colour gets its own beat. |
 | 15.2–17.6 | Dive to the road inside the rings | Watch the stripes rush up into the lens. Compress the beat to the braking point. |
 | 17.6–20.8 | Rear three-quarter arc facing the sign at Vega & Vinnie’s | The car stops. The door takes its place as the moving subject. One hinge lift cuts the power. |

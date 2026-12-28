@@ -12,6 +12,9 @@ const street = {
   time: 'sunset', sky: { from: '2026-06-21T19:52:00-07:00', step: 0 },
   weather: 'clear', density: 'light', mode: 'pursuit', street: 'Anaheim: Harbor Blvd',
 };
+// Keep the moving cars on the game's sky reflection. A live local probe
+// intermittently blackens both vehicles under software WebGL.
+const skyReflection = "(g) => { g.probeOff = true; return { skyReflection: true }; }";
 export const FRIDAY = [
   { id: 'fr-door', ...chad, time: 'sunset', frames: 135, seed: 3304,
     onfoot: { ...bar, run: function* (w) {
@@ -147,8 +150,8 @@ export const FRIDAY = [
   { id: 'fr-siren', ...street, frames: 30, seed: 3311, clock: 2, pace: 0.74,
     at: { city: [-6597,-9306,-2.95], s: 42, v: 0 }, drive: { stand: true }, unit: { back: -37, v: 16 },
     rig: { on: 'city', keys: [
-      { f: 0, at: [-6586.6,2.4,-9340.6], look: [-6615.8,2.3,-9344.8], fov: 54 },
-      { f: 29, at: [-6587.3,2.0,-9341.2], look: [-6615.8,2.4,-9341.2], fov: 51 },
+      { f: 0, at: [-6586.6,3.65,-9340.8], look: [-6615.8,2.5,-9343.6], fov: 54 },
+      { f: 29, at: [-6586.6,3.4,-9341.3], look: [-6615.8,2.35,-9343], fov: 54 },
     ] }, note: 'A siren outside Vega & Vinnie’s' },
 
   { id: 'fr-wing', ...chad, time: 'sunset', frames: 45, seed: 3315,
@@ -176,17 +179,17 @@ export const FRIDAY = [
       w.note('door distance '+w.dist(w.me(),p(0,0)).toFixed(2));
     } }, note: 'The door opens as he gets close.' },
 
-  { id: 'fr-run', ...street, frames: 45, seed: 3313, clock: 2, pace: 1.12, tiles: [-7910,-9512],
+  { id: 'fr-run', ...street, page: skyReflection, frames: 45, seed: 3313, clock: 2, pace: 1.12, tiles: [-7910,-9512],
     at: { city: [-7910,-9560,0], s: 69, lane: 2, v: 16 }, unit: { back: 9, lane: 1, v: 16 },
     rig: { on: 'car', keys: [
       { f: 0, at: [-3.45,2.55,-24.1], look: [-1.92,2.18,4], fov: 38 },
       { f: 44, at: [-2.72,1.57,-20.3], look: [-1.84,1.88,4], fov: 40 },
     ] }, note: 'The chase lasts just long enough to look serious' },
-  { id: 'fr-photo', ...street, frames: 90, seed: 3314, clock: 6, pace: 0.72, tiles: [-7910,-9478],
+  { id: 'fr-photo', ...street, page: skyReflection, frames: 90, seed: 3314, clock: 6, pace: 0.72, tiles: [-7910,-9478],
     at: { city: [-7910,-9560,0], s: 117, lane: 2, v: 16 }, unit: { back: 6.5, lane: 1, v: 16 },
     rig: { on: 'car', keys: [
-      { f: 0, at: [0.76,1.04,11.72], look: [-1.39,1.05,-4], fov: 46 },
-      { f: 64, at: [-0.11,1.27,10.50], look: [-1.39,1.11,-4], fov: 46 },
-      { f: 89, at: [-0.19,1.30,10.46], look: [-1.39,1.12,-4], fov: 46 },
+      { f: 0, at: [0.76,0.75,11.72], look: [-1.39,1.47,-4], fov: 46 },
+      { f: 64, at: [-0.11,0.94,10.50], look: [-1.39,1.41,-4], fov: 46 },
+      { f: 89, at: [-0.19,1.02,10.46], look: [-1.39,1.44,-4], fov: 46 },
     ] }, note: 'The officers want a picture too' },
 ];
