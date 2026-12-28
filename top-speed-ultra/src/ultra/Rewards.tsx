@@ -56,8 +56,12 @@ const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id
 /** how the OC Halo drives for this player (haloDrive.ts): the same two sentences as its garage card */
 const haloHow=(game:Game)=>haloSpeed(game.profile.p.vehicles,id=>carById(id).name,CAR_MILES);
 const haloLine=(game:Game)=>{const h=haloHow(game);return h.now+'. '+h.next;};
-// (what gems buy, in full: the OC Halo's body is a cosmetic licence like the others; the Tempesta comes from cases alone, and the pages of those say so)
-const terms='Gem values use 1¢ each for comparison. Pack rates vary. Gems buy cosmetic licences'+(LUNA.on?', one character, Luna':'')+(ROOFTOP_KEY.on?', one place key':'')+' and cases, nothing else. No cash value or trading.';
+// (what gems buy, in full: the OC Halo's body is a cosmetic licence like the others; the Tempesta comes from cases alone, and the pages of those say so.
+// `cases`: this player may buy cases; to anyone else the line says how they are earned instead of naming them among what gems buy)
+const gemTerms=(cases:boolean)=>{
+  const buys=['cosmetic licences',...(LUNA.on?['one character, Luna']:[]),...(ROOFTOP_KEY.on?['one place key']:[]),...(cases?['cases']:[])],last=buys.pop()!;
+  return 'Gem values use 1¢ each for comparison. Pack rates vary. Gems buy '+(buys.length?buys.join(', ')+' and '+last:last)+', nothing else. '+(cases?'':'Cases are earned: one at 3 weekly goals, one at 6. ')+'No cash value or trading.';
+};
 // A case can also hold a car and a character (Luna), so a page that sells or opens one says that instead (review 2026-12-23).
 const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key':'')+(LUNA.on?(ROOFTOP_KEY.on?', ':'')+'one character, Luna, ':ROOFTOP_KEY.on?' ':'')+(HALO.on?'and two cars, the Tempesta and the OC Halo':'and one car, the Tempesta')+'. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
@@ -208,7 +212,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   const canOpen=ctx.garage&&ctx.wardrobe&&!ctx.off?.includes('cases');
   const paid=review?.action.type==='payment'||review?.action.type==='cases'||review?.action.type==='buy'||review?.action.type==='bundle';
   const caseReview=review?.action.type==='cases'||review?.action.type==='open'||review?.product?.kind==='starter';
-  const buyCases=!comingSoon&&allowedCases(ctx)&&!ctx.off?.includes('checkout');
+  const buyCases=!comingSoon&&allowedCases(ctx)&&!ctx.off?.includes('checkout'),terms=gemTerms(buyCases);
   useEffect(()=>{
     const off=onUltra(()=>bump(v=>v+1));
     const id=setInterval(()=>{checkClub();bump(v=>v+1);},30000);
