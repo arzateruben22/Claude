@@ -474,6 +474,16 @@
     #gx#gx[data-flat] .gx-act::before { content: ""; position: absolute; inset: -8px 0 auto; height: 8px; background: linear-gradient(180deg, transparent, #080a13); pointer-events: none; }
     #gx#gx[data-flat] .car-lock + .gx-act { position: static; padding-top: 0; padding-bottom: 0; }
     #gx#gx[data-flat] .gx-tune { margin-bottom: 6px; }
+    /* (the Vespera's two bodies as low buttons, the car over its name: both are in view over Drive on arrival. The
+       line above the figures makes room; the card's head says that it is a body for the Tempesta) */
+    #gx#gx[data-flat] .car-info:has(.gx-wear) > .gx-why { display: none; }
+    #gx#gx[data-flat] .gx-wear { margin-top: 6px; }
+    #gx#gx[data-flat] .gx-wear > div { margin-top: 6px; }
+    #gx#gx[data-flat] .gx-wear button { min-height: 0; height: 48px; aspect-ratio: auto; }
+    #gx#gx[data-flat] .gx-wear button::after { height: 26px; background: linear-gradient(180deg, transparent, rgba(4, 5, 12, 0.94) 45%); }
+    #gx#gx[data-flat] .gx-wear-pic { left: 50%; top: -11px; width: auto; height: 54px; translate: -50% 0; filter: brightness(0.85); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+    #gx#gx[data-flat] .gx-wear em { left: 8px; right: 5px; bottom: 1px; min-height: 16px; font-size: 12px; }
+    #gx#gx[data-flat] .gx-wear em i { width: 16px; height: 16px; }
   }
   @container (min-width: 470px) and (max-width: 660px) {
     /* (a window narrower than the car's picture: the picture shrinks until the whole car is in it, and fades out above) */

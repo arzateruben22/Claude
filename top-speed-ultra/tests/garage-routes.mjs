@@ -235,7 +235,11 @@ try {
     const st = () => w.evaluate(() => { const c = document.querySelector('.gcell[data-car="oc_vespera"]'), g = window.__game; return { needs: /Needs the/.test(c.textContent), wear: [...c.querySelectorAll('[data-wear]')].map((b) => b.getAttribute('aria-pressed')).join(), drive: !!c.querySelector('.drive-car'), body: g.bodyOn('rossini-corsa'), road: [g.driving, g.car.custom ?? ''], save: g.profile.p.vehicles.includes('rossini-corsa') }; });
     await tab(w, 'garage'); await w.locator('[data-tab-car="oc_vespera"]').click(); await w.waitForTimeout(700); is(await st(), { needs: false, wear: 'true,false', drive: true, body: '', road: ['rossini-gt', ''], save: false }, 'before');
     await w.locator('.gcell[data-car="oc_vespera"] .drive-car').evaluate((b) => b.click()); await w.waitForTimeout(700); is(await st(), { needs: false, wear: 'false,true', drive: false, body: 'oc_vespera', road: ['rossini-corsa', 'oc_vespera'], save: false }, 'Drive'); await w.screenshot({ path: path.join(out, 'owner-vespera.jpg'), type: 'jpeg', quality: 80 });
+    // Rewards' page for it says the same as the card: it comes off there, and asks for the Tempesta only without owner mode
+    const said = async () => { await rewards(w, 'Projects'); await item(w, 'oc_vespera'); return w.locator('.ur').evaluate((u) => ({ needs: /needs the Tempesta/.test(u.textContent), main: u.querySelector('.ur-main')?.textContent ?? '' })); };
+    is(await said(), { needs: false, main: 'Remove' }, 'Rewards, owner mode');
     await w.evaluate(() => window.__updateSettings({ owner: false })); await tab(w, 'race'); await tab(w, 'garage'); await w.waitForTimeout(400); is(await st(), { needs: true, wear: '', drive: false, body: '', road: ['rossini-gt', ''], save: false }, 'owner mode off');
+    is(await said(), { needs: true, main: '' }, 'Rewards, owner mode off');
   });
 } finally { await browser.close(); }
 console.log(bad ? `${bad} of ${n} checks failed` : `all ${n} checks passed`);
