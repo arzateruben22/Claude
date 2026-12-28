@@ -181,6 +181,8 @@ export class PlayerCar {
   door: CarDoor | null = null;
   private doorKind: DoorKind = 'swing';
   /** the kind the next build gives the driver's door (Game: atelier carDoorKind) */
+  /** the driver's doorway's rear edge at the belt, z in the car's frame (CabinStep.doorRear) */
+  get doorRear() { return this.cfg ? doorOutline(this.cfg.car).rt[0] : Infinity; }
   planDoor(kind: DoorKind) { this.doorKind = kind; }
   /** the leaf's lip, which joins it to the cockpit's door card (car-doors.ts): shown and hidden with the cockpit */
   private doorLip: THREE.Object3D | null = null;
