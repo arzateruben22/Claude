@@ -275,6 +275,8 @@ export class TemporalPass extends Pass {
     const N = this.now; if (N.n >= KEPT) return;
     const dx = m[at + 12] - this.eye.x, dy = m[at + 13] - this.eye.y, dz = m[at + 14] - this.eye.z, d = dx * dx + dy * dy + dz * dz;
     if (d > MOVER_REACH * MOVER_REACH || !(m[at] * m[at] + m[at + 1] * m[at + 1] + m[at + 2] * m[at + 2] > 0.5)) return;   // (far off, or still growing into the distance)
+    // (wholly behind the eye: in Pursuit half of the few boxes went to cars that follow, and cars ahead went without)
+    if (dx * this.fwd.x + dy * this.fwd.y + dz * this.fwd.z < -(len / 2 + 1)) return;
     const k = N.n++; N.id[k] = id; for (let i = 0; i < 16; i++) N.m[k * 16 + i] = m[at + i];
     this.size[k * 3] = wid / 2 + 0.2; this.size[k * 3 + 1] = height + 0.25; this.size[k * 3 + 2] = len / 2 + 0.25;
     let j: number;
