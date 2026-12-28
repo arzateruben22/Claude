@@ -2536,6 +2536,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-27, 10:13 PM PT, the films:** "paus eon the four films, chat already made those. full hault it." All work on the four films stops: no redrawing with the Rovente's new front, no new renders. What exists stays as it is (the four films in the video pack; ChatGPT's own in PR #66, unmerged). Nothing on films starts again until the owner asks.
 
+- **2026-12-27, 10:13 PM PT, hands, OC Halo, OC Monarch:** quoting my line "On hold since your "Stop": everyone's hands, the OC Halo and the OC Monarch. They have no ETA until you tell me to start them again.", the owner wrote: "continue this instead" (instead of the films). The hold of December 24 is lifted for these three.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
