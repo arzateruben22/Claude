@@ -176,7 +176,7 @@ const TOWER_FRAG = /* glsl */ `
   }
   void main() {
     #include <clipping_planes_fragment>
-    float seed = vTower.x, H = vTower.y, part = vFace.w;
+    float seed = floor(vTower.x * 4096. + 0.5) / 4096., H = vTower.y, part = vFace.w;   // (pass 4: an interpolated seed is not exact: its hashes came out as noise)
     vec3 toCam = uCam - vLocal;
     float dist = length(toCam);
     if (dist > uReach) discard;

@@ -1,3 +1,4 @@
+import { frontage, planFrontage, type FrontPlan } from './Frontage';
 import { drawReturn } from './Turnaround';
 import { isVenueRoad } from '../venue-names';
 import { courtGuidePosts } from './Claudina';
@@ -20,6 +21,7 @@ import { plantTrees, streetLife } from './KitRules';
 // One vertex-coloured batch per occupied tile. Absolute coordinates are small (<14 km)
 // and the group is translated by the floating origin when it changes.
 export class Batch {
+  fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
   private pos: number[] = [];
   private indices: number[] = [];
   private readonly fine:number[]=[];
@@ -461,6 +463,7 @@ export class Batch {
 }
 export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, signals:Approach[],bowl=false,banners:Banner[]=[]) {
   const id = key(x+1,z+1), b = new Batch();
+  b.fronts = planFrontage(b,graph,id);
   for (const road of graph.cells.get(id) ?? []) {
     b.road(road,id,graph);
     if (road.departure || road.arrival) rampGarden(b,road,id,graph);
@@ -496,6 +499,9 @@ export function tile(graph:StreetGraph, x:number, z:number, mat:THREE.Material, 
   gates(b,graph,id);
   // (neon pass 3: after the blocks, so the people take the colour of the signs round them; pass 4: and after every sign
   // has its last name, or a person or a tree would be lit in the colour of a name that is no longer there)
+  // (the names settle first, so a front takes one that stands nowhere near it)
+  if (b.fronts.size) spreadNames(b.neon);
+  frontage(b,graph,id,b.fronts);
   spreadNames(b.neon);
   streetLife(b,graph,id);
   b.planted=plantTrees(b,graph,id);

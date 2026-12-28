@@ -66,9 +66,9 @@ export interface Face {
 }
 // the face's frame: u along the face (nz, -nx), out along the normal
 const P = { x: 0, z: 0 };
-function at(f:Face, u:number, out:number) { P.x = f.cx + f.nz * u + f.nx * out; P.z = f.cz - f.nx * u + f.nz * out; return P; }
+export function at(f:Face, u:number, out:number) { P.x = f.cx + f.nz * u + f.nx * out; P.z = f.cz - f.nx * u + f.nz * out; return P; }
 /** a piece on the face: u along it, y its foot, out its back's distance from the wall, w h d its size */
-function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
+export function piece(b:Batch, g:StreetGraph, f:Face, ring:number, u:number, y:number, out:number, w:number, h:number, d:number,
                colour:number, kind:number, emit = 0, rim = 0) {
   // anything low that would come within 0.5 m of a paved width is not placed (the wall's own face is the limit)
   if (y < HIGH) {
@@ -280,7 +280,7 @@ export function roofScaffold(b:Batch, x:number, z:number, nx:number, nz:number, 
 }
 
 // -------------------------------------------------------------------------------------------------- street life
-const CORR = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/;
+export const CORR = /Lincoln Avenue|Harbor Boulevard|Katella Avenue|State College Boulevard/;
 // where the night is busiest: the plaza (Harbor and Katella), Lincoln's canyon, the ballpark's approaches
 const busy = (x:number, z:number) => Math.hypot(x + 7900, z + 9450) < 700 || (z < -12500 && z > -13200 && x > -8700 && x < -7200) || Math.hypot(x + 5100, z + 8800) < 650;
 const FIX:Record<number, number[]> = fixtures as Record<number, number[]>;
@@ -302,7 +302,7 @@ export function standable(g:StreetGraph, x:number, z:number) {
 }
 // The same test with the tile's neighbourhood gathered once (the lots' rectangles and outlines, the fixtures): the walk
 // lines are tested every metre, so this is the tile build's hot loop.
-interface Ctx { lots:{ x:number; z:number; c:number; s:number; hw:number; hd:number; r:number; o:number[] | null }[]; fix:number[] }
+export interface Ctx { lots:{ x:number; z:number; c:number; s:number; hw:number; hd:number; r:number; o:number[] | null }[]; fix:number[] }
 function tileCtx(g:StreetGraph, id:number):Ctx {
   const j = Math.round(id / 1000), i = id - 1000 * j, lots:Ctx['lots'] = [], fix:number[] = [];
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
@@ -317,8 +317,8 @@ function tileCtx(g:StreetGraph, id:number):Ctx {
   return { lots, fix };
 }
 const CTX = new WeakMap<Batch, Ctx>();
-const ctxOf = (b:Batch, g:StreetGraph, id:number) => { let c = CTX.get(b); if (!c) CTX.set(b, c = tileCtx(g, id)); return c; };
-function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
+export const ctxOf = (b:Batch, g:StreetGraph, id:number) => { let c = CTX.get(b); if (!c) CTX.set(b, c = tileCtx(g, id)); return c; };
+export function standHere(ctx:Ctx, g:StreetGraph, x:number, z:number) {
   for (let n = 0; n < ctx.fix.length; n += 3) if (Math.abs(ctx.fix[n] - x) < ctx.fix[n + 2] && Math.abs(ctx.fix[n + 1] - z) < ctx.fix[n + 2] && Math.hypot(ctx.fix[n] - x, ctx.fix[n + 1] - z) < ctx.fix[n + 2]) return false;
   for (const l of ctx.lots) {
     const dx = x - l.x, dz = z - l.z;
@@ -446,7 +446,7 @@ function walkers(b:Batch, g:StreetGraph, ctx:Ctx, road:Link, side:number, s0:num
   return n;
 }
 /** how far (m) a place is from the nearest building of its neighbourhood (0: inside one) */
-function wallGap(ctx:Ctx, x:number, z:number) {
+export function wallGap(ctx:Ctx, x:number, z:number) {
   let best = Infinity;
   for (const l of ctx.lots) {
     const dx = x - l.x, dz = z - l.z;
