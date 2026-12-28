@@ -186,7 +186,25 @@ if (!only || only === 'page') {
     check('rain: its streaks are on the screen through the windscreen, and none over the dash', seen.after.wind - seen.before.wind > 40 && seen.after.gauge - seen.before.gauge < 4,
       `made magenta: ${seen.after.wind - seen.before.wind} more such pixels through the windscreen, ${seen.after.gauge - seen.before.gauge} over the gauges`);
 
-    const rr = (o) => `${o.mean.toFixed(2)} levels, ${(100 * o.hard).toFixed(2)} % jumping`;
+    // and at speed: a drop the car leaves behind comes in again ahead at the height it had (Environment.updateRain); until
+    // 2026-12-28 it went to the top, and above 40 mph no streak reached the windscreen
+    const fast = await page.evaluate(({ WIND }) => {
+      const g = window.__game, t = window.__t, m = g.env.rainMat, was = [m.color.getHex(), m.opacity], out = {};
+      const cv = document.createElement('canvas'), gx = cv.getContext('2d', { willReadFrequently: true });
+      const pink = ([x, y, w, h]) => { const el = g.renderer.domElement, W = Math.round(el.width * w), H = Math.round(el.height * h); cv.width = W; cv.height = H;
+        gx.drawImage(el, Math.round(el.width * x), Math.round(el.height * y), W, H, 0, 0, W, H); const d = gx.getImageData(0, 0, W, H).data; let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 90 && d[i + 2] > 200) n++; return n; };
+      for (const mph of [65, 100]) {
+        t.place(mph / 2.237); g.settings.weather = 'rain'; g.env.set('day', 'rain', true); g.weatherTick(0); g.env.flushEnv(); g.hold(false);
+        m.color.set(0xff00ff); m.opacity = 1; t.step(110);   // (nearly two seconds at speed: every drop has left the box behind the car at least once) out[mph] = { pink: pink(WIND), v: g.phys.vx * 2.237 };
+        g.hold(true);
+      }
+      m.color.set(was[0]); m.opacity = was[1]; g.settings.weather = 'clear'; g.env.set('day', 'clear', true); g.weatherTick(0); g.env.flushEnv();
+      return out;
+    }, { WIND });
+    check('rain: at 65 and at 100 mph its streaks are still in the windscreen', fast[65].pink > 40 && fast[100].pink > 40, `${fast[65].pink} pixels at ${fast[65].v.toFixed(0)} mph, ${fast[100].pink} at ${fast[100].v.toFixed(0)}`);
+
+ `${o.mean.toFixed(2)} levels, ${(100 * o.hard).toFixed(2)} % jumping`;
     check('rain: it rains in the wet takes', rain.wetrebuilt.lively === 1 && rain.dryrebuilt.lively === 0);
     check('rain: the dry cabin flickers no more in rain than dry (the gauges: at most 0.3 levels and half again as much)', rain.wetrebuilt.gauge.mean <= Math.max(0.3, 1.5 * rain.dryrebuilt.gauge.mean),
       `gauges dry ${rr(rain.dryrebuilt.gauge)}; in rain ${rr(rain.wetrebuilt.gauge)}; plain in rain ${rr(rain.wetplain.gauge)}`);

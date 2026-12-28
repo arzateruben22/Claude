@@ -897,8 +897,14 @@ export class Environment {
     this.rain.geometry.setDrawRange(0, count * 2);
     for (let i = 0; i < count; i++) {
       d[i * 3 + 1] -= fall * dt; d[i * 3] -= vx * dt; d[i * 3 + 2] -= vz * dt;
-      if (d[i * 3 + 1] < -6 || Math.abs(d[i * 3]) > B || Math.abs(d[i * 3 + 2]) > B) {
-        d[i * 3] = (Math.random() - 0.5) * 2 * B; d[i * 3 + 1] = H - 6 + Math.random() * 4; d[i * 3 + 2] = (Math.random() - 0.5) * 2 * B;
+      // a drop that has reached the ground starts again at the top; one the car has left behind comes in again at the
+      // far side AT THE HEIGHT IT HAD. (Until 2026-12-28 both went to the top: at speed every drop was behind the car
+      // before it had fallen to the eye's height, and above 40 mph the windscreen showed no rain at all.)
+      if (d[i * 3 + 1] < -6) { d[i * 3] = (Math.random() - 0.5) * 2 * B; d[i * 3 + 1] = H - 6 + Math.random() * 4; d[i * 3 + 2] = (Math.random() - 0.5) * 2 * B; }
+      else {
+        if (d[i * 3] > B) d[i * 3] -= 2 * B; else if (d[i * 3] < -B) d[i * 3] += 2 * B;
+        if (d[i * 3 + 2] > B) d[i * 3 + 2] -= 2 * B; else if (d[i * 3 + 2] < -B) d[i * 3 + 2] += 2 * B;
+        if (Math.abs(d[i * 3]) > B || Math.abs(d[i * 3 + 2]) > B) { d[i * 3] = (Math.random() - 0.5) * 2 * B; d[i * 3 + 2] = (Math.random() - 0.5) * 2 * B; }   // (a jump of more than a box: anywhere)
       }
       const x = cp.x + d[i * 3], y = cp.y + d[i * 3 + 1], z = cp.z + d[i * 3 + 2], o = i * 6;
       if (i >= n || this.rainShelter?.(x, z)) { a[o] = a[o + 3] = x; a[o + 1] = a[o + 4] = y - 1000; a[o + 2] = a[o + 5] = z; continue; }
