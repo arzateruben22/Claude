@@ -3779,7 +3779,7 @@ export class Game {
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
         .replace('// tone mapping', 'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, saturation);\n\t\t\t// tone mapping')
         .replace('void main() {', STEP_LIFT_HD_GLSL + '\n' + STEP_HOLD_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
-        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n' + stepHoldMix('gl_FragColor.rgb') + '\n}');
+        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n' + stepHoldMix('gl_FragColor.rgb') + '\ngl_FragColor.a = 1.0;\n}');   // (a: a car's paint keeps its share of the glow there; left in, the picture held for the walk came out brighter than it was)
       c.addPass(out); this.outputSat = sat;
       this.composer = c;
     }
