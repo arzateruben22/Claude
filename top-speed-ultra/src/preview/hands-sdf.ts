@@ -377,7 +377,7 @@ export interface OtherRim { at(x: number): { c: V3; t: V3 }; sdf(x: number, y: n
 export interface Other {
   d: Dims & { nailW: number[] }; fem: number; rim: OtherRim; /** the driver's eye, in the rim's frame */ eye: V3; /** the section's half sizes at the grip: across, toward the driver */ ab: [number, number];
   /** what differs from the original's pose; the thumb's place (else the original's own, else searched) */ pose?: Partial<Pick<typeof POSE, 'alpha' | 'palmT' | 'mcpDist' | 'ulnar' | 'roll' | 'squeeze'>>; q?: number[] | null; /** the thumb's other wishes, for a search */ thumb?: Partial<typeof POSE.thumb>;
-  /** the first two fingers laid along the rim instead of closed round it: how much each turns with it, how far it opens toward the thumb (deg) */ laid?: ({ turn: number; open: number } | undefined)[];
+  /** the first two fingers laid along the rim instead of closed round it: how much each turns with it, how far it opens toward the thumb (deg) */ laid?: ({ turn: number; open: number } | undefined)[]; /** Bones.fist */ fist?: number;
 }
 const OWN_RIM: OtherRim = { at: (x) => rimCentre(x), sdf: rimSdfG, point: (x, p, l) => rimPoint(x, p, l), angle: (p) => sectionAngle(p) };
 let rimNow = OWN_RIM;
@@ -458,13 +458,13 @@ export function reach(shoulder: V3, wrist: V3, L1: number, L2: number, pole: V3,
 
 /** the bones a hand's flesh is laid on (any frame, mm): the metacarpals' bases and heads with the way each knuckle faces, the five
  *  digits, the palm's middle and axes (P to the elbow, R to the thumb, N out of the back), the wrist and the forearm's axes */
-export interface Bones { d: Dims; fem: number; base: V3[]; mcp: V3[]; Nk: V3[]; digits: Digit[]; O: V3; P: V3; R: V3; N: V3; baseMid: V3; wrist: V3; fd: V3; fu: V3; fl: V3 }
+export interface Bones { d: Dims; fem: number; base: V3[]; mcp: V3[]; Nk: V3[]; digits: Digit[]; O: V3; P: V3; R: V3; N: V3; baseMid: V3; wrist: V3; fd: V3; fu: V3; fl: V3; /** a fist closed round a rim (0..1): the muscle between thumb and first finger swells, the back of the hand is full, and knuckles and tendons lie in the flesh instead of on it */ fist?: number }
 /** muscle, tendon and skin over the bones, into the field (buildAnatomy below, and hands-live.ts's poses) */
 export function flesh(f: Field, b: Bones) {
   const { d, fem, base, mcp, Nk, digits, O, P, R, N, baseMid, wrist, fd, fu, fl } = b;
   const tj = digits[4].joints, t0 = digits[4].dirs[0], tn = digits[4].dorsal[0], cmc = tj[0];
   // ---- palm and arm group
-  const kp = 6;
+  const kp = 6, fi = b.fist ?? 0;
   for (let i = 0; i < 4; i++) {
     // metacarpal with the palm's soft tissue under it (the bone lies near the back of the hand); each follows the
     // arch, so the back of the hand is curved across
@@ -472,7 +472,7 @@ export function flesh(f: Field, b: Bones) {
     const a = madd(base[i], N, -sh2 * 0.9), b = madd(mcp[i], up, -sh2);
     f.cone(a, b, 11.0 * fem, 11.8 * fem, up, 1, i === 0 || i === 3 ? 0.78 : 0.8, G_PALM, kp, 10 + i);
     // the knuckle: the metacarpal's head, proud of the back of the hand in a fist
-    f.ell(madd(madd(mcp[i], Nk[i], 1.3), digits[i].dirs[0], 1.0), digits[i].dirs[0], Nk[i], d.knuckle[i] * 1.0, d.knuckle[i] * (i === 0 ? 0.8 : 0.9), d.knuckle[i] * 0.8, G_PALM, 5.5, 20 + i);
+    f.ell(madd(madd(mcp[i], Nk[i], 1.3 - 3 * fi), digits[i].dirs[0], 1 - 2 * fi), digits[i].dirs[0], Nk[i], d.knuckle[i] * (1 + 0.25 * fi), d.knuckle[i] * (i === 0 ? 0.8 - 0.06 * fi : 0.9), d.knuckle[i] * (0.8 + (i === 0 ? 0 : 0.1) * fi), G_PALM, 5.5 + 7 * fi, 20 + i);
   }
   // the palm's core, the pads under the knuckles, the heel of the hand
   const W = POSE.web;
@@ -483,6 +483,13 @@ export function flesh(f: Field, b: Bones) {
   // (its thumb-side edge, and the palm's core's, stop short of the thumb, so the thumb's own crest stands clear of
   // the back of the hand: POSE.web)
   f.ell(madd(madd(lerp3(O, baseMid, 0.5), N, -15 * fem), R, -W.dome.shiftR), P, N, 34 * fem, 13 * fem, W.dome.rz * fem, G_PALM, 5, 36);
+  if (fi) {
+    f.kThumb = 3 + 6 * fi; f.kWeb = POSE.kWeb + 2.5 * fi;
+    // (a fist: flesh between the metacarpals, and the first dorsal interosseous a full mound from the index knuckle down to the thumb's root)
+    for (let i = 0; i < 3; i++) { const a = lerp3(base[i], base[i + 1], 0.5), c = lerp3(mcp[i], mcp[i + 1], 0.5), up = lerp3(Nk[i], Nk[i + 1], 0.5); f.cone(madd(lerp3(a, c, 0.1), N, -4.5 * fem), madd(lerp3(a, c, 0.86), up, -5.2 * fem), 9.5 * fem * fi, 9 * fem * fi, up, 1, 1.05, G_PALM, 9, 62 + i); }
+    const a = lerp3(base[0], mcp[0], 0.5), t = lerp3(cmc, tj[1], 0.62), c = madd(lerp3(a, t, 0.42), N, -4.5 * fem);
+    f.ell(c, sub(mcp[0], base[0]), N, 27 * fem * fi, 11.5 * fem * fi, 15 * fem * fi, G_PALM, 11, 65);
+  }
   // hypothenar: the fleshy edge under the little finger
   const hyC = madd(madd(lerp3(base[3], mcp[3], 0.45), N, -9 * fem), R, -6 * fem);
   f.ell(hyC, sub(mcp[3], base[3]), N, 30 * fem, 11 * fem, 10.5 * fem, G_PALM, 9, 33);
@@ -529,15 +536,15 @@ export function flesh(f: Field, b: Bones) {
   const tw = madd(madd(wrist, fd, 18), fu, d.wrist[1] - 1.2);
   for (let i = 0; i < 4; i++) {
     const up = Nk[i];
-    const mid = madd(lerp3(base[i], mcp[i], 0.55), lerp3(N, up, 0.5), 5.6 * fem + 0.3);
-    const top = madd(mcp[i], up, d.knuckle[i] * 0.5 + 0.8);
+    const mid = madd(lerp3(base[i], mcp[i], 0.55), lerp3(N, up, 0.5), 5.6 * fem + 0.3 - 2.5 * fi);
+    const top = madd(mcp[i], up, d.knuckle[i] * 0.5 + 0.8 - 2.2 * fi);
     const from = madd(madd(tw, fl, (1.5 - i) * 5 * fem), fu, -1.2);
     // (a wrist bent back: the tendon is held down at the crease and turns there; run straight it stood off the skin like a cord, air under it)
     if (dot(fd, N) > 0.3) {
       const crease = madd(madd(lerp3(wrist, baseMid, 0.35), fl, (1.5 - i) * 5.6 * fem), norm(add(N, fu)), 9.5 * fem);
-      f.cone(from, crease, d.tendon, d.tendon, N, 1, 1.3, G_PALM, 4, 50 + i); f.cone(crease, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 4, 50 + i);
-    } else f.cone(from, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 2.8, 50 + i);
-    f.cone(mid, top, d.tendon * 0.95, d.tendon * 0.9, up, 1, 1.35, G_PALM, 2.8, 54 + i);
+      f.cone(from, crease, d.tendon, d.tendon, N, 1, 1.3, G_PALM, 4 + 2.5 * fi, 50 + i); f.cone(crease, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 4 + 2.5 * fi, 50 + i);
+    } else f.cone(from, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 2.8 + 3.2 * fi, 50 + i);
+    f.cone(mid, top, d.tendon * 0.95, d.tendon * 0.9, up, 1, 1.35, G_PALM, 2.8 + 3.2 * fi, 54 + i);
   }
 
   // ---- fingers
@@ -747,7 +754,8 @@ function anatomy(pres: Pres, other?: Other): Anatomy & { bones: Bones } {
   if (!best) throw new Error('hands: no thumb pose');
   const bt = best as Sol;
   const tj = bt.j, td = bt.d, tdn = bt.u;
-  digits.push({ name: 'thumb', joints: tj, dirs: td, dorsal: tdn, flexAxis: bt.k, halfW: d.thumb.halfW, dors: d.thumb.dors, palm: d.thumb.palm, flex: bt.f, nail: { len: tl[2] * d.nail[4], width: other?.d.nailW[4] ?? (female ? 11.8 : 13.6), free: d.nailFree } });
+  digits.push({ name: 'thumb', joints: tj, dirs: td, dorsal: tdn, flexAxis: bt.k, halfW: other?.fist ? d.thumb.halfW.map((x, k) => x * (1 + [0.09, 0.14, 0.17][k] * other.fist!)) : d.thumb.halfW, dors: other?.fist ? d.thumb.dors.map((x, k) => x * (1 + [0.08, 0.28, 0.42][k] * other.fist!)) : d.thumb.dors,   // (seen from its side, pressed on the rim: a full thumb, not a pointed one)
+    palm: d.thumb.palm, flex: bt.f, nail: { len: tl[2] * d.nail[4], width: other?.d.nailW[4] ?? (female ? 11.8 : 13.6), free: d.nailFree } });
   thumbScore = bt.s; thumbQ = bt.q; thumbTerms = bt.terms;
 
   // ---- the wrist and the arm
@@ -760,7 +768,7 @@ function anatomy(pres: Pres, other?: Other): Anatomy & { bones: Bones } {
   const fd = norm(sub(ik.elbow, wrist));
   const fu = perp(N, fd), fl = perp(R, fd);      // the back of the forearm, and its thumb side
 
-  const bones: Bones = { d, fem, base, mcp, Nk, digits, O, P, R, N, baseMid, wrist, fd, fu, fl };
+  const bones: Bones = { d, fem, base, mcp, Nk, digits, O, P, R, N, baseMid, wrist, fd, fu, fl, fist: other?.fist };
   flesh(f, bones);
 
   const capP = madd(ik.elbow, fd, 40);
