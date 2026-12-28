@@ -16,3 +16,12 @@ nearly ours (check by lining up the rim, the hub and the dials before relying on
 Rules: Chad keeps his diamond watch; no real watch designs. No look goes to the owner unless it is beside the picture, same
 crop and size, and holds up at phone size AND close up. Proof on Chad first, day and night, wheel straight and turned 60
 degrees. Then the owner's yes. Then nine drivers, every rim, tests, draw calls and frame time no worse than today.
+
+## The push hand too (owner, 2026-12-28, ~12:25 PM PT)
+
+The owner cropped the open push hand out of the abilities picture (`owner-refs/images/hands-rejected-2026-12-28/push-hand-owner-crop.png`,
+taken on Retro: flat skin, outlined, a plain white tube sleeve, a toy gold watch) and wrote: "Hands still need to be fixed".
+So the picture-hands job is not done until the hand that leaves the wheel (the push, `cast-hands.ts` / `wheel-hands.ts` / `arms.ts`
+on `claude/v117-helper-5` c66c69545, joined into pursuit-one today) has the same real skin, nails, knuckles, sleeve, cuff and watch
+as the hands on the wheel, for every driver, on every graphics mode the real hands are in. An open palm seen from the back is not in
+the picture: build it from the same skin and proportions, and show it beside the picture hands in the proof sheets.
