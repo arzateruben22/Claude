@@ -72,15 +72,19 @@ void main() {
   // where this pixel of the screen lies in the scene's picture (in its pixels): the picture was drawn 'jitter' aside
   vec2 pin = vUv * inSize + jitter, c0 = floor(pin) + 0.5, px = 1.0 / inSize;
   // this frame: the nine samples round it, weighed by how near each fell (a narrow bell), and what they span
-  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(9.0), hi = vec3(-9.0); float wsum = 0.0, wc = 0.0;
+  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(9.0), hi = vec3(-9.0); float wsum = 0.0, wc = 0.0, cnt = 0.0;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 c = c0 + vec2(float(i), float(j));
-    vec3 s = toY(texture2D(tCurrent, c * px).rgb);
-    vec2 d = c - pin; float w = exp(-3.0 * dot(d, d));
+    // (a sample that is no number, a division by nothing somewhere before this pass, is left out here: let in, it would
+    // spoil the mean of all nine and stand in the picture's memory for as long as that is kept)
+    vec3 r = texture2D(tCurrent, c * px).rgb; float ok = any(isnan(r)) || any(isinf(r)) ? 0.0 : 1.0;
+    vec3 s = toY(ok > 0.5 ? r : vec3(0.0));
+    vec2 d = c - pin; float w = exp(-3.0 * dot(d, d)) * ok;
     sum += s * w; wsum += w; if (i == 0 && j == 0) wc = w;
-    m1 += s; m2 += s * s; lo = min(lo, s); hi = max(hi, s);
+    m1 += s * ok; m2 += s * s * ok; cnt += ok; if (ok > 0.5) { lo = min(lo, s); hi = max(hi, s); }
   }
-  vec3 cur = sum / wsum;
+  if (cnt < 0.5) { lo = vec3(0.0); hi = vec3(0.0); }
+  vec3 cur = sum / max(wsum, 1e-6);
   // the nearest surface at or beside the pixel (an edge moves with what is in front), and where its sample really lies on
   // the screen: the point is rebuilt THERE, not at this pixel's own place (on a road seen at a low angle the next sample
   // down is a good deal nearer, and a point rebuilt with its depth at this pixel's place hangs in the air and seems to
@@ -119,7 +123,7 @@ void main() {
     // (compared as stored, so the sky and whatever lies past the scale's end, 52 km, are the same surface too: at 16 the
     // scale ended at 3.3 km, and the clouds and the far hills were never the same and never settled)
     float same = step(abs(clamp(log2(max(pc.w, 0.05) / 0.05) / 20.0, 0.0, 1.0) - was.a) * 20.0, 0.25);
-    vec3 mu = m1 / 9.0, sd = sqrt(max(m2 / 9.0 - mu * mu, 0.0));
+    vec3 mu = m1 / max(cnt, 1.0), sd = sqrt(max(m2 / max(cnt, 1.0) - mu * mu, 0.0));
     vec3 bmin = mix(max(lo, mu - 1.25 * sd), min(lo, mu - 3.0 * sd), same), bmax = mix(min(hi, mu + 1.25 * sd), max(hi, mu + 3.0 * sd), same);
     // (colour is always held strictly: a thin line lives by its brightness, and under a light that changes colour, a
     // patrol car's red then blue, the wide allowance kept the last colour as a rim along every bright edge)

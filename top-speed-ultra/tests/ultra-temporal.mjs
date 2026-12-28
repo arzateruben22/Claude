@@ -153,6 +153,27 @@ if (!only || only === 'page') {
     check('ghost: the car was in the picture', ghost.was[1] > 300, `${ghost.was[1]} pixels of it`);
     check('ghost: taken away, under 2 % of it is left within 4 frames, under 1 % ten frames on', ghost.frames >= 1 && ghost.frames <= 4 && ghost.late < 0.01, `${ghost.frames} frames, ${(100 * ghost.late).toFixed(2)} % at ten; ${JSON.stringify(ghost.first)}`);
 
+    // rain: standing, the windscreen (the world, wet) and the gauges (the cabin, dry), rebuilt and plain, dry and in rain.
+    // The cabin must not flicker more in rain than dry (the rain's raise of each new frame's share stays out of the car's
+    // box); outside, the rebuilt picture is reported against the plain one, which shows every streak at full strength
+    const rain = await page.evaluate(({ WIND, GAUGE }) => {
+      const g = window.__game, t = window.__t, out = {};
+      for (const wet of [false, true]) for (const mode of ['rebuilt', 'plain']) {
+        t.place(0); g.settings.weather = wet ? 'rain' : 'clear'; g.env.set('day', wet ? 'rain' : 'clear', true); g.weatherTick(0); g.env.flushEnv();
+        g.hold(false); g.temporal.bypass = mode === 'plain'; g.temporal.walk = mode !== 'plain'; t.step(24);
+        const k = (wet ? 'wet' : 'dry') + mode; out[k] = { wind: t.flicker(16, WIND), gauge: t.flicker(16, GAUGE), lively: g.temporal.lively.value.x };
+        g.hold(true);
+      }
+      g.temporal.bypass = false; g.temporal.walk = true; g.settings.weather = 'clear'; g.env.set('day', 'clear', true); g.weatherTick(0); g.env.flushEnv();
+      return out;
+    }, { WIND, GAUGE });
+    const rr = (o) => `${o.mean.toFixed(2)} levels, ${(100 * o.hard).toFixed(2)} % jumping`;
+    check('rain: it rains in the wet takes', rain.wetrebuilt.lively === 1 && rain.dryrebuilt.lively === 0);
+    check('rain: the dry cabin flickers no more in rain than dry (the gauges: at most 0.3 levels and half again as much)', rain.wetrebuilt.gauge.mean <= Math.max(0.3, 1.5 * rain.dryrebuilt.gauge.mean),
+      `gauges dry ${rr(rain.dryrebuilt.gauge)}; in rain ${rr(rain.wetrebuilt.gauge)}; plain in rain ${rr(rain.wetplain.gauge)}`);
+    check('rain: through the windscreen the rebuilt picture flickers no more than a plain one does in rain', rain.wetrebuilt.wind.mean <= rain.wetplain.wind.mean * 1.05,
+      `windscreen in rain: rebuilt ${rr(rain.wetrebuilt.wind)}; plain ${rr(rain.wetplain.wind)}; dry: rebuilt ${rr(rain.dryrebuilt.wind)}; plain ${rr(rain.dryplain.wind)}`);
+
     // far from the map's origin: the look-up's own numbers as the graphics card holds them, in 32 bits. A camera that
     // stands 1,400 m out, two frames; a point 0.7 m before it (the gauges) and one 40 m off must be found where they are.
     // (in the world's coordinates this was 0.4 to 0.6 of a pixel off; built about the eye, under a thousandth)
