@@ -17,6 +17,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 
 | Voice | Who |
 |---|---|
+| Command | man, shouting: only as Heat 5 begins |
 | Unit 12 | man, 30s, calm patrol officer, the first one on you |
 | Unit 7 | woman, 30s, quick and dry, the spikes are hers |
 | Unit 20 | man, 40s, level, in charge of the roadblock |
@@ -25,7 +26,6 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | Air One | man, 40s, helicopter pilot, flat and close to the microphone |
 | SWAT One | man, 50s, SWAT team leader at the barricade, low and dead calm (since 2026-12-27) |
 | Dispatch | woman, 40s, clear, never raises her voice |
-| Command | man, shouting, heard once: as Heat 5 begins |
 
 ## The lines
 

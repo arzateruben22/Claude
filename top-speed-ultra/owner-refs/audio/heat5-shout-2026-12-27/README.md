@@ -15,3 +15,11 @@ To put another one in the game: copy it over `src/game/audio/radio/heat5.mp3` an
 How they were made: `tools/heat5-shout.py` puts four spoken takes (`takes/`, AI voices, ElevenLabs, 2026-12-27: our own words)
 through our own radio: cut tight, 300 to 3,400 Hz, overdriven, static and drop-outs in the peaks, a squelch click at each end.
 Nothing in them comes from the two recordings the owner sent as examples, from a game or from any announcer.
+
+**The right to use them in a sold game.** AI voices made with ElevenLabs on 2026-12-27. Which of its speech models made them was
+not written down: **TODO (whoever made them): the model's name here.** The owner's word that ElevenLabs is "good to use for commercial use"
+(2026-12-07, `owner-refs/DECISIONS.md`) was given for the music. **TODO (the owner): confirm that these takes were made on a
+paid plan too, and keep its terms or receipt beside the music's** (`PROJECT_OC_APP_STORE.md`, B6). The model matters because
+ElevenLabs' help pages say that nothing made with one of its beta services may be sold (read in search results; the terms themselves
+were not checked): if this one was in beta on that day, the takes are made again on a released one before the game is sold.
+(Eleven v3 was released on February 2, 2026, by its own changelog.)

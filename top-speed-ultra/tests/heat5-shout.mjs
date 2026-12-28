@@ -43,6 +43,20 @@ await check('it cools and comes back: shouted again, but not twice inside half a
   for (const t of [100, 122, 131, 161]) { R.quiet = 0; R.say('heat5', t, true); got.push([t, R.log.at(-1).shout, R.left]); }
   expect(got.map((x) => +x[1]).join('') === '1010', JSON.stringify(got)); return 'at 0, 31 s: shouted; at 22, 61 (30 after the last): said';
 });
+await check('a pause in the middle of it (a call, the lock screen, the button): shouted again from the start, its words up as long; once its words are out, or for any other line, nothing is said again', () => {
+  g.ears ??= {}; const audio = g.audio, said = [], X = g.chase, R = X.radio, got = []; const mine = { radioSay: (id, f, t, s, shout) => { said.push([id, !!shout]); return 0; }, beginPursuit() {}, suspend() {}, resume() {} }; g.audio = new Proxy(audio, { get: (o, k) => mine[k] ?? o[k] });
+  const ear = (secs) => { for (let i = 0; i < Math.max(1, Math.round(secs / DT)); i++) { g.listen(); if (i || secs) R.tick(DT); } }, pause = () => { g.setPaused(true); g.setPaused(false); g.listen(); };
+  try {
+    for (const [id, at] of [['heat5', 0], ['heat5', 0.1], ['heat5', 0.6], ['heat5', 2.1], ['heat5', 2.45], ['heat5', 3], ['heat4', 0.6]]) {
+      S.startRun(M, g, { heat: 4, seed: 5, v: 60 }); R.reset(); g.heardLine = null; said.length = 0; g.listen(); R.say(id, 50, true); if (at) ear(at); pause();
+      got.push([id, at, said.length, R.left]); const again = id === 'heat5' && at < 2.4 && at > 0; expect(said.length === (again ? 2 : 1), `${id} paused at ${at} s: said ${said.length} times`);
+      expect(said.every((s) => s[1] === (id === 'heat5')), 'the second time it is not shouted'); if (again) expect(R.left > 2.55, `${R.left} s left for its words`);
+    }
+    // (over and over: no other line may come while it is shouted)
+    R.reset(); R.say('heat5', 90, true); for (let i = 0; i < 5; i++) { ear(2); pause(); } for (let t = 0; t < 2.55; t += DT) { expect(!R.say('truck', 101), 'another line over the shout'); R.tick(DT); }
+  } finally { g.audio = audio; }
+  return got.map(([id, at, n]) => `${id} at ${at} s: ${n === 2 ? 'again' : 'once'}`).join(', ');
+});
 
 // ------------------------------------------------------------------------------------------------ what it sounds like
 const own = join(root, 'src/game/audio/radio/heat5.mp3'), file = arg('clip') ?? own, SR = 48000;
@@ -61,7 +75,7 @@ await page.evaluate(({ music, clip, SR }) => {
   // K-weighting (ITU-R BS.1770, at 48 kHz) and the loudness of a stretch
   const biquad = (x, [b0, b1, b2, a1, a2]) => { const y = new Float64Array(x.length); let p = 0, q = 0, r = 0, s = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * p + b2 * q - a1 * r - a2 * s; q = p; p = x[i]; s = r; r = v; y[i] = v; } return y; };
   const K = (x) => biquad(biquad(x, [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585]), [1, -2, 1, -1.99004745483398, 0.99007225036621]);
-  /** 12 s of a Pursuit: Heat 4, at 3 s Heat 5. `o`: vol, say (the line is said), clip, shout, silent (the clip without its sound), hush (s), boom */
+  /** 9 s of a Pursuit: Heat 4, at 3 s Heat 5. `o`: vol, say (the line is said), clip, shout, silent (the clip without its sound), hush (s: half a second's pause), again (s: it is said again), boom */
   window.render = async (o) => {
     let q = 7; Math.random = () => (q = (q * 16807) % 2147483647) / 2147483647;
     const SECS = 9, raw = new OfflineAudioContext(2, SR * SECS, SR); Object.defineProperty(raw, 'state', { get: () => 'running' }); const go = raw.resume.bind(raw);
@@ -74,6 +88,7 @@ await page.evaluate(({ music, clip, SR }) => {
     for (let k = 0; k * DT < SECS - 1e-6; k++) {
       const t = k * DT, f = () => {
         if (k === 60 && o.say !== false) A.radioSay('heat5', L.from, L.text, 2, o.shout !== false);
+        if (o.again && k === Math.round(o.again / DT)) A.radioSay('heat5', L.from, L.text, 2, true);
         if (o.boom && k === 70) P.boom();
         A.update(DT, { rpm: 6400 + 900 * Math.sin(t * 2), throttle: 1, speed: 72, slip: 0, limiter: false, scrape: 0, cockpit: false });
         A.hearPursuit(DT, o.hush && t >= o.hush && t < o.hush + 0.5 ? null : { heat: t < 3 ? 4 : 5, near: 25, side: 0.3, units: 7, calm: false, light: 2, jets: -1, flat: 0, nitro: 0, link: 0, v: 72 });
@@ -89,7 +104,9 @@ await page.evaluate(({ music, clip, SR }) => {
     const u = new Uint8Array(all.buffer); let w = ''; for (let i = 0; i < u.length; i += 32768) w += String.fromCharCode(...u.subarray(i, i + 32768));
     window.last = { l, r }; const steps = []; for (let t = 0; t < SECS - 0.1; t += 0.1) steps.push(+loud(t, t + 0.1).toFixed(2));
     let first = -1; if (window.base) for (let i = Math.floor(2.9 * SR); i < l.length; i++) if (Math.abs(l[i] - window.base[i]) > 0.02) { first = i / SR; break; }
-    return { talk: loud(3.15, 5.3), after: loud(7.2, 8.8), before: loud(1, 2.9), tp: 20 * Math.log10(tp + 1e-9), steps, first, said: P.said, wav: o.keep ? btoa(w) : '' };
+    // (the shout alone, before a pause, in the first thousandths of a second of it, and once it has faded)
+    let cut = null; if (o.hush && window.hushed) { const rms = (a, z) => { let e = 0, n = 0; for (let i = Math.floor(a * SR); i < z * SR; i++, n++) e += (l[i] - window.hushed[i]) ** 2; return Math.sqrt(e / n); }; cut = [rms(o.hush - 0.05, o.hush), rms(o.hush + 0.003, o.hush + 0.008), rms(o.hush + 0.12, o.hush + 0.4)]; }
+    return { cut, talk: loud(3.15, 5.3), after: loud(7.2, 8.8), before: loud(1, 2.9), tp: 20 * Math.log10(tp + 1e-9), steps, first, said: P.said, wav: o.keep ? btoa(w) : '' };
   };
 }, { music, clip, SR });
 const render = (o) => page.evaluate((o) => window.render(o), o), f1 = (x) => x.toFixed(1);
@@ -120,7 +137,15 @@ await check('a recording that will not decode: the voice made in code says it lo
   const made = await render({ clip: false, keep: true }), was = await render({ clip: false, shout: false }), over = made.talk - without.talk; keep('made.wav', made); expect(!made.said.at(-1).clip, 'there was a recording');
   expect(over >= 2.5, `${f1(over)} dB over the mix (said, not shouted: ${f1(was.talk - without.talk)})`); expect(made.tp <= -1, `${f1(made.tp)} dBFS`); return `${f1(over)} dB over the mix; said, not shouted, ${f1(was.talk - without.talk)}`;
 });
-await check('a pause in the middle of it takes it away, and the rest is back', async () => {
-  const p = await render({ hush: 4 }), w = await render({ hush: 4, say: false }), at = (r, t) => r.steps[Math.round(t * 10)]; expect(Math.abs(at(p, 5.2) - at(w, 5.2)) < 0.8, `${f1(at(p, 5.2) - at(w, 5.2))} dB from what it would be`); return 'back within a second';
+await check('back within the half minute it is only said: its words stay on the screen until the voice is done', async () => {
+  const r = await render({ shout: false }), { secs, clip, shout } = r.said.at(-1), show = M.LINES.heat5.show ?? 2; expect(clip && !shout, 'not said from the recording'); expect(show >= secs, `the voice talks for ${secs.toFixed(2)} s, its words are up for ${show}`); return `${secs.toFixed(2)} s of voice, ${show} s of words`;
+});
+await check('a pause in the middle of it: it fades, never cut dead; the rest is back at once; shouted again after it, as loud as the first time, and then the rest is back again', async () => {
+  const w = await render({ hush: 3.6, say: false }); await render({ hush: 3.6, silent: true }); await page.evaluate(() => { window.hushed = window.last.l; });
+  const p = await render({ hush: 3.6 }), a = await render({ hush: 3.6, again: 4.1 }), at = (r, t) => r.steps[Math.round(t * 10)], [was, first, gone] = p.cut;
+  expect(first > was * 0.15 && gone < was * 0.01, `the shout by itself: ${was.toFixed(3)}, ${first.toFixed(3)} 3 to 8 ms after, ${gone.toFixed(4)} later`); expect(Math.abs(at(p, 5.2) - at(w, 5.2)) < 0.8, `the rest is ${f1(at(p, 5.2) - at(w, 5.2))} dB from what it would be`);
+  const avg = (r, x, z) => { const q = r.steps.slice(Math.round(x * 10), Math.round(z * 10)); return 10 * Math.log10(q.reduce((s, v) => s + 10 ** (v / 10), 0) / q.length); }, d = avg(a, 4.2, 6.4) - avg(full, 3.1, 5.3);
+  expect(Math.abs(d) < 1, `the second time it is ${f1(d)} dB from the first`); expect(Math.abs(at(a, 8.4) - at(w, 8.4)) < 0.6, `after it the rest is ${f1(at(a, 8.4) - at(w, 8.4))} dB from what it would be`); expect(a.tp <= -1, `${f1(a.tp)} dBFS`);
+  return `the rest is back within a second; again it is ${f1(d)} dB from the first, and the rest ${f1(at(a, 8.4) - at(w, 8.4))} dB from what it would be after it`;
 });
 await browser.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
