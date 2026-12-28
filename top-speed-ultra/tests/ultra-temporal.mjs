@@ -153,6 +153,27 @@ if (!only || only === 'page') {
     check('ghost: the car was in the picture', ghost.was[1] > 300, `${ghost.was[1]} pixels of it`);
     check('ghost: taken away, under 2 % of it is left within 4 frames, under 1 % ten frames on', ghost.frames >= 1 && ghost.frames <= 4 && ghost.late < 0.01, `${ghost.frames} frames, ${(100 * ghost.late).toFixed(2)} % at ten; ${JSON.stringify(ghost.first)}`);
 
+    // far from the map's origin: the look-up's own numbers as the graphics card holds them, in 32 bits. A camera that
+    // stands 1,400 m out, two frames; a point 0.7 m before it (the gauges) and one 40 m off must be found where they are.
+    // (in the world's coordinates this was 0.4 to 0.6 of a pixel off; built about the eye, under a thousandth)
+    const far = await page.evaluate(() => {
+      const g = window.__game, t = g.temporal, c = g.composer, cam = g.camera.clone(), f = Math.fround;
+      cam.position.x += 1400; cam.position.z += 320; cam.updateMatrixWorld(true);
+      const car = t.car; t.car = null; t.restart();
+      for (let i = 0; i < 2; i++) { t.begin(cam); t.render(g.renderer, c.writeBuffer, c.readBuffer); t.end(cam); }
+      const u = t.resolve.uniforms, A = Array.from(u.invVP.value.elements, f), B = Array.from(u.prevVP.value.elements, f), out = t.out;
+      const mul = (m, v) => [0, 1, 2, 3].map((r) => f(f(f(m[r] * v[0]) + f(m[4 + r] * v[1])) + f(f(m[8 + r] * v[2]) + f(m[12 + r] * v[3]))));
+      const P = cam.projectionMatrix.elements, zOf = (d) => (P[10] * -d + P[14]) / d;   // (clip z of a point d metres before the eye)
+      let worst = 0;
+      for (const d of [0.7, 40]) for (const [x, y] of [[0, 0], [0.31, -0.42], [-0.77, 0.63]]) {
+        const w = mul(A, [f(x), f(y), f(zOf(d)), 1]).map((v, _, a) => f(v / a[3])), p = mul(B, w);
+        worst = Math.max(worst, Math.abs(p[0] / p[3] - x) * out.x / 2, Math.abs(p[1] / p[3] - y) * out.y / 2);
+      }
+      t.car = car; t.restart();
+      return { worst, eye: [Math.round(cam.position.x), Math.round(cam.position.z)] };
+    });
+    check('far from the origin: a standing point is looked up within a fiftieth of a pixel, 1,400 m out', far.worst < 0.02, `${far.worst.toFixed(4)} px, the eye at ${far.eye}`);
+
     const smear = await page.evaluate(({ WIND, GAUGE }) => {
       const g = window.__game, t = window.__t;
       t.place(0); t.step(24); const still = { gauge: t.detail(t.read(...GAUGE)), road: t.detail(t.read(...WIND)) };
