@@ -93,6 +93,7 @@ const A = IDM.accel, B = IDM.comfort;
 interface TrafficWindow { path: Path; start: number; end: number; count: number }
 const byStation = (a: TrafficCar, b: TrafficCar) => a.s - b.s;
 
+const DRIVERS = 6, DRIVER_M = 34;                     // how many drivers at most of each kind, and how near (m): further off a head is under three pixels
 const SWAT = CHASE.swat, NONE: [] = [];
 const SHOVE = 1.5;                                    // m/s: how fast a held pedal moves a stopped car out of the way
 /** out of its own lane (shoved), and in the way in this one */
@@ -100,7 +101,6 @@ const astride = (o: TrafficCar, lane: number) => Math.abs(o.path.laneCenter(lane
 /** back to its lane's middle as it drives (never sideways on the spot) */
 export function homeward(c: TrafficCar, dt: number, to = c.path.laneCenter(c.lane)) {
   const step = 0.25 * c.v * dt;
-const DRIVERS = 6, DRIVER_M = 34;                     // how many drivers at most of each kind, and how near (m): further off a head is under three pixels
   c.d += clamp(to - c.d, -step, step);
   if (Math.abs(to - c.d) < 0.01) { c.d = to; c.off = false; }
 }
@@ -168,6 +168,10 @@ export class Traffic {
   bare(p: Path, s: number) { const [a, b] = SWAT.items; for (const w of this.walls) if (w.live && w.path === p && s > w.s - a && s < w.s + SWAT.long + b) return true; return false; }
   // the jets' low pass: the traffic on your road keeps to its shoulders for this long (s), at `partSlow` of its speed
   private partT = 0; private partPath: Path | null = null; private partSlow = 1; private partTo = 0;
+  // who drives the patrol cars near you, where the windows are opaque (driver.ts): the sedan's and the SUV's, a draw call each, only while one is near
+  private drivers: THREE.InstancedMesh[] = [];
+  /** triangles of them in the last frame: the ground show leaves room for these (ground.ts, LOW_SOLID) */
+  driverTris = 0;
   private bars: { red: THREE.InstancedMesh; blue: THREE.InstancedMesh; foot: THREE.InstancedMesh; core: THREE.InstancedMesh };
   barY = 0;   // the light bar's foot above the road (the patrol car's measured roof; the suite reads it)
   private readonly barYs: number[] = [];   // and each class's own (the SUV's and the armoured truck's roofs)
@@ -220,10 +224,6 @@ export class Traffic {
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
       };
       const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelM) : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-  // who drives the patrol cars near you, where the windows are opaque (driver.ts): the sedan's and the SUV's, a draw call each, only while one is near
-  private drivers: THREE.InstancedMesh[] = [];
-  /** triangles of them in the last frame: the ground show leaves room for these (ground.ts, LOW_SOLID) */
-  driverTris = 0;
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(c.id === 'truck' ? lorryWheel : wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
     }
@@ -252,6 +252,10 @@ export class Traffic {
         for (let i = 0; i < q.count; i++) if (Math.abs(q.getX(i)) < 0.6 && Math.abs(q.getZ(i) - BAR_Z) < 0.35 && q.getY(i) > top) top = q.getY(i);
       }
       this.barYs.push((top > 0 ? top : c.height) - 0.015);
+    });
+    this.drivers = (['patrol', 'suv'] as const).map((k) => {
+      const im = new THREE.InstancedMesh(driverGeometry(k), trimM, DRIVERS); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.name = 'driver-' + k;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
     });
     this.group.name = 'traffic';
     for (const mesh of this.group.children as THREE.InstancedMesh[]) {
@@ -305,10 +309,6 @@ export class Traffic {
   spawnBlock(player: PlayerView, pickups: readonly { path: Path; s: number }[]) {
     const p = player.path, lane = p.laneOf(player.d);
     if (!p.main || p.lanes < 4 || player.v < 30 || player.d < p.edgeL || player.d > p.edgeR) return false;
-    this.drivers = (['patrol', 'suv'] as const).map((k) => {
-      const im = new THREE.InstancedMesh(driverGeometry(k), trimM, DRIVERS); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.name = 'driver-' + k;
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
-    });
     const start = Math.max(185, 5 * player.v), stop = Math.min(this.viewAhead * 0.85, start + 120);
     for (let ahead = start; ahead <= stop; ahead += 40) {
       const s = player.s + ahead;
@@ -963,6 +963,7 @@ export class Traffic {
         this.w4.compose(V.set(hub[0], hub[1], hub[2]), this.wq, S);
         m.wheels.setMatrixAt(i * cl.wheels.length + w, this.w4.premultiply(this.m4));
       }
+      if (c.cop && c.cls < 2 && near && away2 < DRIVER_M * DRIVER_M && this.drivers[c.cls].count < DRIVERS) this.drivers[c.cls].setMatrixAt(this.drivers[c.cls].count++, this.m4);
       if (c.cop && !c.lightsOff && this.dress) this.dress.unit(c, this.m4, this.barYs[c.cls], BAR_Z, this.barsSteady);
       else if (c.cop && !c.lightsOff && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
@@ -988,6 +989,7 @@ export class Traffic {
       m.wheels.count = n * cl.wheels.length; m.blink.count = n * 2;
     }
     hero?.end();
+    this.driverTris = 0; for (const m of this.drivers) this.driverTris += (m.count * m.geometry.attributes.position.count) / 3;
     for (const { mesh, attr, range } of this.uploads) {
       if (!mesh.count) continue;
       range.count = mesh.count * attr.itemSize;
@@ -1000,5 +1002,3 @@ const AT = { x: 0, y: 0, z: 0, h: 0 }, AT2 = { x: 0, y: 0, z: 0, h: 0 }, PR = { 
 const SP = { x: 0, y: 0, z: 0, h: 0, k: 0, slope: 0 };
 const X_AXIS = new THREE.Vector3(1, 0, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), IDQ = new THREE.Quaternion();
 const ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
-      if (c.cop && c.cls < 2 && near && away2 < DRIVER_M * DRIVER_M && this.drivers[c.cls].count < DRIVERS) this.drivers[c.cls].setMatrixAt(this.drivers[c.cls].count++, this.m4);
-    this.driverTris = 0; for (const m of this.drivers) this.driverTris += (m.count * m.geometry.attributes.position.count) / 3;
