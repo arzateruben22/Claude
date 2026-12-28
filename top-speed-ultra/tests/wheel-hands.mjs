@@ -142,10 +142,10 @@ test('what a driver sees of them, on every rim: both thumbs\' and at least four 
 });
 // (every number of what is drawn. Until 2026-12-27 also those of the hand that is not: one that has gone back to the wheel keeps the shape of its last frame
 // on the way there, and the way itself changed that night. These four sums were taken with the hands' code as it was before that)
-test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones; since 2026-12-28 with the new thumbs and her new rings)', () => {
+test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones; since 2026-12-28 with the new thumbs, her new rings, and the skin beside a nail whole)', () => {
   const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; const I = o.geometry.index.array, R = o.geometry.drawRange, drawn = new Uint8Array(o.geometry.attributes.position.count); for (let i = R.start; i < Math.min(I.length, R.start + R.count); i++) drawn[I[i]] = 1; for (const k of Object.keys(o.geometry.attributes).sort()) { let b = o.geometry.attributes[k].array; if (k === 'position' || k === 'normal') { b = Float32Array.from(b); for (let v = 0; v < b.length / 3; v++) if (!drawn[v]) b.fill(0, v * 3, v * 3 + 3); } h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
     A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
-  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['15bdc7b56dbe55b7', 'd43ec1c1be0c528a', 'c36f132c583467f6', '588447698c18575b']);
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['aa443c350bfbafc6', 'e661dea6a27ac4c4', 'e8536640b73e104f', '45f66b824bfada3c']);
 });
 test('the hollow beside the thumb stays shallow on everybody: the skin in it lightly shaded, no pit', () => {
   for (const id of M.CAST_HANDS) for (const rim of RIMS) {
@@ -193,7 +193,7 @@ test('every nail is a clean oval: its rim stands a little over the skin it is se
 test('two fingers are two: past the web no skin joins them on the hand that moves, on anybody, wherever it goes; on a held one only the crease where they are pressed together', () => {
   // (2026-12-28: on foot a strand of skin hung between Luna's index and middle finger, tests/hands-figure.mjs. These hands never had it. The web ends at 0.72 of a finger's first bone. Closed on a rim the fingers
   // press on each other and are one skin along that crease, behind the rim, on Luna's and Chad's finished hands too; where the shorter fingers of somebody cut from them part there, it is drawn across the gap.
-  // `wide`: how wide it is across the two fingers against the finished hand's. The most, on Jessica's middle and ring fingertips: 9.1 mm; on all eleven hands and four rims 400 of the creases' 7774 faces are over 1.5 mm wider)
+  // `wide`: how wide it is across the two fingers against the finished hand's. The most, on Jessica's middle and ring fingertips: 9.1 mm; on all eleven hands and four rims 475 of the creases' 8171 faces are over 1.5 mm wider)
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a);
   /** how far down a finger a point is, in its bones (1: its middle joint), and the way that bone goes */
   const down = (g, p) => { let best = 1e9, at = 0, way = null; for (let k = 0; k < 3; k++) { const e = sub(g.joints[k + 1], g.joints[k]), l = len(e), t = Math.max(0, Math.min(1, dot(sub(p, g.joints[k]), e) / (l * l))), d = len(sub(p, g.joints[k].map((x, i) => x + e[i] * t))); if (d < best) { best = d; at = k + t; way = e.map((x) => x / l); } } return [at, way]; };
@@ -206,7 +206,7 @@ test('two fingers are two: past the web no skin joins them on the hand that move
     assert.ok(moving.length > 4 && moving.every((x) => x[1] === 0), `${id}: faces from one finger to another on the hand that moves: ${moving.map((x) => x.join(' ')).join(', ')}`);
     for (const rim of RIMS) { const G = M.heldHand(id, rim), W = across(G, G.pos, own[from][rim], M.castBones(id, rim, true)); faces += W.size; if (from === id) continue; const F = M.heldHand(from, rim), S = across(F, F.pos, own[from][rim], M.castBones(from, rim, true));
       for (const [t, w] of W) { const d = w - (S.get(t) ?? w); if (d > 1.5) drawn++; if (d > most) { most = d; who = `${id} ${rim}`; } } } }
-  console.log(`  the hands that move: none; the held ones' creases: ${faces} faces, ${drawn} drawn wider than the finished hands' by over 1.5 mm, ${most.toFixed(1)} mm at most (${who})`); assert.ok(drawn <= 420 && most < 9.5, `${drawn} faces, ${most} mm on ${who}`);
+  console.log(`  the hands that move: none; the held ones' creases: ${faces} faces, ${drawn} drawn wider than the finished hands' by over 1.5 mm, ${most.toFixed(1)} mm at most (${who})`); assert.ok(drawn <= 495 && most < 9.5, `${drawn} faces, ${most} mm on ${who}`);
 });
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
   const kb = JSON.stringify(M.WHEEL_CAST).length / 1024, chad = arms(lookOf('chad')).stats; assert.ok(kb < 120, `${kb} KB`); console.log(`  the table of nine people's hands ${kb.toFixed(0)} KB; Chad's arms ${chad.tris} triangles`);
