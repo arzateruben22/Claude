@@ -8,3 +8,4 @@ Phone size (393 x 739, 844 x 390, two pixels a point), from the built owner's te
 - 11, 12: Chad's hands on the yoke's own grip (rim `halo`).
 - 13, 14: its card in the one row of the Garage.
 - 15: from the seat at night: the door mirror's silver lip.
+- hands-on-the-yoke-*: all nine at the yoke from the seat (zoomed in), straight and turned both ways, Low and Ultra, day and night (after the thumbs' repair).
