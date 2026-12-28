@@ -2674,11 +2674,14 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   (`mateo-reyes`), Danny, Tyrone (`marcus-bell`) and Kate, in the smooth style of the Leila and Jessica cards, and asked: "How doable
   is this ?". Answered: doable the way Chad was rebuilt; queued behind Leila and Jessica, not started until the owner says go.
   The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
-- ~2:45 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
+- ~2:08 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
   Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
-- ~3:20 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
+- ~2:14 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
   the `jessica` worktree, not joined). In work: Leila, Kate, and Jordy and Tyrone from the message before (not withdrawn; asked the owner).
-- ~3:28 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
+- ~2:17 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
   (not named in the owner's last pick; their half hour of work is uncommitted in worktrees `jordy` and `tyrone`); Kate handed to
   helper 3 on its own machine; Leila, the hands, the menu film, the iPhone purchases and Chad's skeleton keep this one.
-- ~3:30 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
+- ~2:18 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
+- 2:23 PM PT: "I need everything ready by 5pm, ur table 5.2 Dammnit!!!! And I'm on ULTRACODE!!!!". The deadline for today's open
+  pieces is 5:00 PM PT: the iPhone app ready for Xcode, the hands, the menu film, Chad, Leila, Kate. (The main chat had written
+  some times an hour late in its replies between 2:08 and 2:20 PM; the entries above carry the clock's times.)
