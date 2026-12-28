@@ -129,6 +129,23 @@ await check('the crash, brushed along its side at 100 to 250 mph, anywhere along
 });
 // (the two boxes, how far they are in each other, m)
 const inside = (a, b) => { let m = 9; for (const h of [a.h, a.h + Math.PI / 2, b.h, b.h + Math.PI / 2]) { const x = Math.sin(h), z = Math.cos(h), r = (o) => Math.abs(Math.sin(o.h) * x + Math.cos(o.h) * z) * o.l + Math.abs(Math.sin(o.h) * z - Math.cos(o.h) * x) * o.w; m = Math.min(m, r(a) + r(b) - Math.abs((a.x - b.x) * x + (a.z - b.z) * z)); } return m; };
+await check('the crash, sliding at any angle (0 to 180 degrees, either way round) at 15, 30 and 70 m/s into its front, its side and, the wrong way, its far end: nothing jumps from one step to the next (heading 5 degrees, place 0.3 m past where its speed takes it), an end is an end, and none of the car is over 0.65 m in (the front gives 0.42 m, the first shields stand 1.02 m behind it)', () => {
+  const l = M.SPEC.halfL, b = M.SPEC.halfW, bad = []; let turn = 0, jump = 0, deep = 0, n = 0; const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  for (const where of ['front', 'corner', 'side', 'far end']) for (const deg of [0, 20, 45, 60, 90, 135, 180]) for (const way of deg % 180 ? [1, -1] : [1]) for (const v of [15, 30, 70]) for (const back of where === 'side' ? [1, -1] : [1]) {
+    const { w, p } = wallAhead(30, {}), a = deg * way / 57.29578, L = Math.abs(Math.cos(a)) * l + Math.abs(Math.sin(a)) * b, B = Math.abs(Math.sin(a)) * l + Math.abs(Math.cos(a)) * b, face = w.d + w.wid / 2, dir = where === 'far end' ? -1 : back, side = where === 'side', tag = `${where}, ${deg * way} degrees, ${v * dir} m/s`;
+    g.over = false; g.walled = false; g.wreck?.stop(); const vd = side ? -4 : 0, d = side ? face + B + 0.1 : where === 'corner' ? face + B - 0.6 : w.d + 0.6, s = side ? w.s + 11 : dir > 0 ? w.s - L - v * 0.03 : w.s + W.long + L + v * 0.03;
+    g.phys.placeAt(p, s, d, 0); g.phys.psi += a; g.phys.vx = v * dir * Math.cos(a) - vd * Math.sin(a); g.phys.vy = -v * dir * Math.sin(a) - vd * Math.cos(a); Object.assign(g.input.c, { steer: 0, throttle: 0, brake: 0 });
+    let T = 0, J = 0, D = -9, hit = -1; for (let i = 0; i < 1.5 / DT; i++) {
+      const q = g.phys, x = q.x, z = q.z, h = q.psi, V = g.view(); step(g); if (hit < 0 && g.walled) hit = i; if (hit < 0) { if (i > 60) break; continue; }
+      const mx = q.x - x, mz = q.z - z, ux = V.wx * DT, uz = V.wz * DT, u2 = ux * ux + uz * uz, k = u2 > 1e-9 ? clamp((mx * ux + mz * uz) / u2, 0, 1) : 0;
+      T = Math.max(T, Math.abs(wrap(q.psi - h)) * 57.3); J = Math.max(J, Math.hypot(mx - ux * k, mz - uz * k));
+      const at = p.at(w.s + W.long / 2, w.d); D = Math.max(D, inside({ x: q.x, z: q.z, h: q.psi, l, w: b }, { x: at.x, z: at.z, h: at.h, l: W.long / 2, w: w.wid / 2 }));
+    }
+    n++; turn = Math.max(turn, T); jump = Math.max(jump, J); deep = Math.max(deep, D);
+    if (hit < 0) bad.push(`${tag}: not touched`); else if (T > 5 || J > 0.3) bad.push(`${tag}: ${f1(T)} degrees, ${f2(J)} m`); else if (D > 0.65) bad.push(`${tag}: ${f2(D)} m into it`); else if (where !== 'corner' && g.wreck.side !== side) bad.push(`${tag}: taken for ${side ? 'an end' : 'its side'}`);
+  }
+  expect(!bad.length, `${bad.length} of ${n}: ${bad.slice(0, +(process.env.SHOW ?? 6)).join('; ')}`); return `${n} crashes, ${f1(turn)} degrees and ${f2(jump)} m from one step to the next at most, ${f2(deep)} m into it`;
+});
 await check('the crash: the police who come up behind stop behind your car, never in it, and it stays where it stands', () => {
   let met = 0, most = 0, moved = 0;
   for (const side of [false, true]) for (const kind of ['patrol', 'suv']) for (const v of [15, 40, 80]) for (const off of [-0.7, 0, 0.9]) {

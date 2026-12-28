@@ -135,6 +135,8 @@ export class Hud {
     const b = document.createElement('b'); b.className = 'cg-name'; b.textContent = who; this.capEl.append(b, document.createTextNode(text));
     this.capEl.classList.add('on'); this.capT = seconds;
   }
+  /** take that line down, unless another one has replaced it */
+  hushCaption(who: string, text: string) { if (this.captionText === who + text) this.caption(null, ''); }
   get captionText() { return this.capEl.classList.contains('on') ? this.capEl.textContent ?? '' : ''; }
   /**
    * A question waiting on you (null: none). (owner, 2026-12-21: "Make the talking menu / navigation more organized and

@@ -224,7 +224,7 @@ export class GroundShow {
   private scenery(c: GroundCtx, v: PlayerView) {
     const F = this.fx, day = c.day, night = 1 - day, lift = c.streets ? this.lift : 0;
     // (Low: at most LOW_BODIES are drawn, yours and these, and with what the SUVs and trucks wear at most LOW_SOLID triangles; over that the farthest show their lights alone, none nearer than 60 m for the second)
-    let reach = 1e9; const T = this.tris, most = Math.min(LOW_BODIES, Math.floor((LOW_SOLID - this.nSuv * T[1] - this.nTruck * T[2]) / T[0]));
+    let reach = 1e9; const T = this.tris, most = Math.min(LOW_BODIES, Math.floor((LOW_SOLID - c.traffic.driverTris - this.nSuv * T[1] - this.nTruck * T[2]) / T[0]));
     if (c.low) for (let n = most + 1; n > most;) {
       let far = 0; n = this.nBar;
       for (const o of this.convoy.list) if (o.on && o.body) { const u = Math.abs(o.u); if (u < Math.min(reach, o.u > 0 ? 115 : 85)) { n++; if (u > far) far = u; } }

@@ -402,13 +402,22 @@ export function lampsOff(g: THREE.Object3D) {
     let c = off.get(mat);
     if (!c) {
       const cc = mat.clone(); cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
-      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else cc.emissiveIntensity *= PARKED_GLOW / glow;
+      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else {
+        const day = mat.userData.parkedGlow as number | undefined, unit = cc.emissiveIntensity / glow;
+        cc.emissiveIntensity = unit * (day ? glowNow(day) : PARKED_GLOW);
+        if (day) { dayGlow.push({ m: cc, unit, day }); cc.addEventListener('dispose', () => { const i = dayGlow.findIndex((d) => d.m === cc); if (i >= 0) dayGlow.splice(i, 1); }); }
+      }
     }
     m.material = c;
   });
 }
 export const PARKED_GLOW = 0.03;
-const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.42, 0.44, 0.47), STEP_SHADE = 0.7, STEP_SHADE_SILVER = 0;   // (silver held down so far was slate blue at the swap, where the drive's is bright)
+// a lamp that shows its drawing when parked by day (the Rovente's arrows, userData.parkedGlow) and is dark at night
+const dayGlow: { m: THREE.MeshStandardMaterial; unit: number; day: number }[] = []; let parkedNight = 1;
+const glowNow = (day: number) => day + (0.06 - day) * parkedNight;
+/** night: 0 by day .. 1 at night, from each venue as its light changes */
+export function parkedLampsAt(night: number) { parkedNight = Math.min(1, Math.max(0, night * 2)); for (const d of dayGlow) d.m.emissiveIntensity = d.unit * glowNow(d.day); }
+const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.135, 0.14, 0.15), STEP_SHADE = 0.7, STEP_SHADE_SILVER = 0;   // (silver held down so far was slate blue at the swap, where the drive's is bright)
 
 /** Low's four plain wheels, faced with a bright lip and ten spokes (some 350 triangles, one draw): the step out of the
  *  car looks along its flank at the front wheel, and the drive's own wheel is there a frame before */

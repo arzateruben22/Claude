@@ -15,6 +15,7 @@ import { RimIcon } from './RimIcon';
 import { Badge, Frame, useFoil } from './Frame';
 import { GxIco } from './icons';
 import { coloursOf, type Colour } from './colors';
+import { chipCss } from './chips';
 import { rankName } from './badges';
 import { CHANGED, wearUltra } from './Vespera';
 import shade from './art/shade-d.webp';
@@ -24,7 +25,6 @@ import aurora from './art/aurora.webp';
 
 type Filter = 'all' | 'mine' | 'collection';
 const FILTERS: [Filter, string, (c: Colour) => boolean][] = [['all', 'All', () => true], ['mine', 'Mine', (c) => c.mine], ['collection', 'Collection', (c) => c.kind !== 'paint']];
-const css = (hex: number) => '#' + hex.toString(16).padStart(6, '0');
 
 /** a group of radios is one stop for the Tab key. The arrows (a row up or down too), Home and End move along it and choose nothing: a
  *  colour goes on the car, and into the save, only by Enter, Space or a tap */
@@ -112,7 +112,7 @@ export function PaintPage({ game, car, settings, update, first, onPick, onMsg, o
         const state = c === worn ? 'on your car' : c.mine ? 'yours' : 'not yours yet', [one, ...more] = c.name.split(' ');
         return <button key={c.id} type="button" role="radio" aria-checked={c === on} {...trayKeys.item(c.id)} aria-label={`${c.name}${c.sub ? ` ${c.sub.toLowerCase()}` : ''}, ${rankName(c.rank)}, ${state}`} data-colour={c.id} data-finish={c.kind === 'pack' ? c.id : undefined} data-stage={c === on ? 1 : 0}
           className={`${c.kind === 'pack' ? 'fc-card' : 'paint-chip'} gx-chip r-${c.rank}${c.mine ? '' : ' locked blind'}${c === worn ? ' on' : ''}${c === on && !wearing ? ' try' : ''}`} onClick={() => pick(c)}>
-          <span><i className="pt" style={c.id === AURORA ? { backgroundImage: `url(${aurora})` } : { backgroundImage: `url(${c.satin ? satin : gloss}), url(${shade})`, backgroundColor: css(c.hex) }} />
+          <span><i className="pt" style={c.id === AURORA ? { backgroundImage: `url(${aurora})` } : { backgroundImage: `url(${c.satin ? satin : gloss}), url(${shade})`, backgroundColor: chipCss(c.hex) }} />
             {!c.mine && <i className="lk"><GxIco name="lock" size={11} w={2.2} /></i>}{c.caliper && <i className="cl" style={{ background: c.caliper }} />}
             <b className={c.kind === 'pack' ? 'fc-name' : undefined}>{one}{more.length > 0 && <>{' '}<br />{more.join(' ')}</>}</b>{c.satin && <s>Satin</s>}</span>
           <Badge rank={c.rank} />{c === worn && <i className="wn"><GxIco name="check" size={13} w={2.8} /></i>}

@@ -1795,8 +1795,8 @@ await group('survival', async (use) => {
     // the trim carries the body details (mirrors on stalks, door seams, handles, pillars, arch liners, sills, plates,
     // the third brake light) in the same one instanced mesh per class: seven meshes a class, as before them
     expect(r.cls.every((c) => c.trimTris >= 150), 'a class\'s trim lacks its body details: ' + r.cls.map((c) => c.id + ':' + c.trimTris).join(' '));
-    // (7 per class, and Pursuit's light bar: a red and a blue lens, a foot and a core)
-    expect(r.meshes === r.cls.length * 7 + 4, `${r.meshes} instanced traffic meshes for ${r.cls.length} classes, not ${r.cls.length * 7} + the light bar's 4`);
+    // (7 per class, Pursuit's light bar: a red and a blue lens, a foot and a core, and the two patrol cars' drivers)
+    expect(r.meshes === r.cls.length * 7 + 6, `${r.meshes} instanced traffic meshes for ${r.cls.length} classes, not ${r.cls.length * 7} + the light bar's 4 + the patrol cars' 2 drivers`);
     expect(r.semis >= 2, `only ${r.semis} semis in ${r.cars} cars`);
     expect(r.right === r.semis, `${r.semis - r.right} of ${r.semis} semis spawned outside the two right lanes: ${JSON.stringify(r.lanes)}`);
     return `${r.cls.length} classes in ${r.meshes} instanced meshes, trim ${r.cls.map((c) => c.id + ' ' + c.trimTris).join(', ')} triangles; semi ${semi.len} m × ${semi.wid} m with ${semi.wheels} wheels; ${r.semis} of ${r.cars} cars are semis, all in the two right lanes`;
@@ -3364,6 +3364,9 @@ await group('cops-robbers', async (use) => {
   await check('cops-robbers: AGAIN starts the next round from the same spot with no loading screen, the computer holding the bag first', async () => {
     // (where the car is as the button is pressed and right after it has acted: the round above holds the brake, which backs a car up
     // from a standstill, and on a crowded machine it rolls on for metres before the click lands (2026-12-22))
+    // (2026-12-27: that brake had it backing up at up to 26 m/s as the button was pressed, 2.5 m in the one frame before the second reading:
+    // it is stood still where it is first, so what is measured is what the button does)
+    await game(page, () => { const g = window.__game, p = g.phys; g.input.clear(); g.placeCar(g.path, p.s, g.path.laneOf(p.d), 0); });
     await game(page, () => { const at = () => ({ x: window.__game.phys.x, z: window.__game.phys.z }), hit = (e) => e.target.closest?.('.tag-result button'); window.__again = {};
       window.addEventListener('click', (e) => { if (hit(e) && !window.__again.before) { window.__again.before = at(); setTimeout(() => { window.__again.after = at(); }); } }, { capture: true }); });
     await page.locator('.tag-result').getByRole('button', { name: 'Again' }).click();
@@ -5498,7 +5501,10 @@ await group('render', async (use) => {
         const V = metal.position.constructor;
         const pts = (m, bi) => {
           const P = m.geometry.attributes.position, S = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, inv = m.skeleton.boneInverses[bi], out = [];
-          for (let i = 0; i < P.count; i++) if (S.getX(i) === bi && W.getX(i) > 0.99) out.push(new V().fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix).applyMatrix4(inv).toArray());
+          // (2026-12-23, everyone's hands: his watch's face and hands are drawn in the sleeve's mesh, and the round face turns
+          // to his eyes, over two of the four sides; they are the watch, not what lies under it: its cream 0xf3ead2 and the ink)
+          const C = m.name === 'sleeves' ? m.geometry.attributes.color : null, dial = (i) => !!C && (Math.abs(C.getX(i) - 0.896) < 0.01 && Math.abs(C.getZ(i) - 0.645) < 0.01 || C.getX(i) < 0.03);
+          for (let i = 0; i < P.count; i++) if (S.getX(i) === bi && W.getX(i) > 0.99 && !dial(i)) out.push(new V().fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix).applyMatrix4(inv).toArray());
           return out;
         };
         for (const bi of [1, 4]) {
@@ -6922,32 +6928,35 @@ await group('phone', async (use) => {
     try {
       await game(page, () => {
         const g = window.__game; let seen = null; window.__hudWas = g.ev.hud; g.ev.hud = (h) => { seen = h; }; g.sendHud(); g.ev.hud = () => {};
-        window.__slow = (heat, how, road = '', hop = 'Hop: charging') => { const gap = how.startsWith('gap') || how === 'escape', over = ['drain', 'rims', 'rims alone'].includes(how), calm = how === 'calm' || gap || over, h = { ...seen, speed: calm ? 200 : 60, mode: 'survival', score: 1288450, combo: 8, nearMisses: 88, thrustLive: heat === 5, tank: 0.62, groundLock: true, hop, road: road || `I-${100 + Math.floor(Math.random() * 800)} North`, view: how === 'seat' ? 'cockpit' : 'chase', liveCluster: how === 'seat', pursuit: { heat, cops: 3, near: 40, bust: calm && !over ? 0 : 0.4, left: how === 'bust' ? 1.6 : 0, escapeLeft: gap ? 4 : 0, escapeProgress: how === 'escape' ? 0.5 : 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 50 + 25 * heat, floor: 50 + 25 * heat, floorOff: false, floorUnder: !calm, floorGrace: calm ? -1 : how === 'bust' ? 0 : 2,
-          bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: '', haz: calm && !['gap lanes', 'drain', 'rims'].includes(how) ? null : { kind: 'spikes', lanes: '1101', left: false, secs: 3 }, wall: -1, flat: how.startsWith('rims') ? 4 : 0, nitro: 0, link: 0, lit: false, jets: -1, street: false } }; if (over) window.__hudWas({ ...h, pursuit: { ...h.pursuit, bust: how === 'drain' ? 0.5 : 0.3 } }); window.__hudWas(h); window.__hudWas(h); };
+        window.__slow = (heat, how, road = '', hop = 'Hop: charging') => { const gap = how.startsWith('gap') || how === 'escape', over = ['drain', 'rims', 'rims alone'].includes(how), calm = how === 'calm' || how === 'lanes' || gap || over, bust = how === 'bust' || how === 'block', h = { ...seen, speed: calm ? 200 : 60, mode: 'survival', score: 1288450, combo: 8, nearMisses: 88, thrustLive: heat === 5, tank: 0.62, groundLock: true, hop, road: road || `I-${100 + Math.floor(Math.random() * 800)} North`, view: how === 'seat' ? 'cockpit' : 'chase', liveCluster: how === 'seat', pursuit: { heat, cops: 3, near: 40, bust: calm && !over ? 0 : 0.4, left: bust ? 1.6 : 0, escapeLeft: gap ? 4 : 0, escapeProgress: how === 'escape' ? 0.5 : 0, block: how === 'block' ? 90 : 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 50 + 25 * heat, floor: 50 + 25 * heat, floorOff: false, floorUnder: !calm, floorGrace: calm ? -1 : bust ? 0 : 2,
+          bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: '', haz: calm && !['lanes', 'gap lanes', 'drain', 'rims'].includes(how) ? null : { kind: 'spikes', lanes: '1101', left: false, secs: 3 }, wall: -1, flat: how.startsWith('rims') ? 4 : 0, nitro: 0, link: 0, lit: false, jets: -1, street: false } }; if (over) window.__hudWas({ ...h, pursuit: { ...h.pursuit, bust: how === 'drain' ? 0.5 : 0.3 } }); window.__hudWas(h); window.__hudWas(h); };
       });
-      for (const [w, h, ins, limit] of [[390, 844, {}, 0.125], [390, 715, { '--sa-b': '34px' }, 0.125], [540, 960, { '--sa-b': '0px' }, 0.125], [844, 390, { '--sa-l': '47px', '--sa-r': '47px' }, 0.12]]) {
+      for (const [w, h, ins, limit] of [[390, 844, {}, 0.125], [390, 715, { '--sa-b': '34px' }, 0.125], [393, 739, {}, 0.125], [540, 960, { '--sa-b': '0px' }, 0.125], [844, 390, { '--sa-l': '47px', '--sa-r': '47px' }, 0.12]]) {
         await page.setViewportSize({ width: w, height: h });
         await game(page, (i) => { const a = document.querySelector('.app'); for (const [k, v] of Object.entries(i)) a.style.setProperty(k, v); }, ins);
         // (the grace running; then the meter, "Bust in"; then the hypercar's seat, whose own display shows the speed: no speed box, no strip, so the heat box says it;
         // and over the minimum with nothing ahead. The road changes each time: its sign shows in the calm, and waits in the rest.
         // A unit near: "Open 80m gap" makes room for the sign, and for a hazard's lanes; the escape's count keeps the sign waiting.
         // Last, a hazard's lanes over the minimum: the meter running down, or creeping up on flat tyres, keeps its bar and loses its words; without the lanes it says who is on you)
+        // (lanes: a hazard over the minimum with the meter empty: no bar at all, no taller box; block: a roadblock ahead while the meter fills: the strip has the minimum, the box the seconds)
         // (at Heat 5 the car has THRUST here: its tank is a bar along the plate's foot, under the numbers, and the JUMP key says what the hop waits for)
-        for (const [heat, how] of [[3, 'grace'], [5, 'grace'], [3, 'bust'], [5, 'bust'], [3, 'seat'], [5, 'seat'], [3, 'calm'], [5, 'calm'], [3, 'gap'], [3, 'gap lanes'], [3, 'escape'], [3, 'drain'], [5, 'drain'], [3, 'rims'], [5, 'rims'], [3, 'rims alone'], [5, 'rims alone']]) {
+        for (const [heat, how] of [[3, 'grace'], [5, 'grace'], [3, 'bust'], [5, 'bust'], [3, 'block'], [5, 'block'], [3, 'seat'], [5, 'seat'], [3, 'calm'], [5, 'calm'], [3, 'lanes'], [5, 'lanes'], [3, 'gap'], [3, 'gap lanes'], [3, 'escape'], [3, 'drain'], [5, 'drain'], [3, 'rims'], [5, 'rims'], [3, 'rims alone'], [5, 'rims alone']]) {
           await game(page, ([k, q]) => window.__slow(k, q), [heat, how]); await page.waitForTimeout(900);   // (held: the game draws no frames to count)
           const m = await game(page, hudLayoutInPage, ['.hud-heat']), r = await game(page, () => {
             const seen = (e) => e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }), one = (q) => document.querySelector(q), box = one('.hud-heat').getBoundingClientRect();
             const hit = (b) => b.width > 0 && b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom, inBox = (q) => { const b = one(q).getBoundingClientRect(); return !!seen(one(q)) && b.width > 0 && b.height >= 3 && b.left >= box.left && b.right <= box.right && b.top >= box.top && b.bottom <= box.bottom; };
             return { strip: seen(one('.hud-floor[data-under]')) ? one('.hud-floor').textContent.trim() : '', again: seen(one('.hud-heat em')) ? one('.hud-heat em').textContent : '', road: !!seen(one('.hud-road')), jet: (() => { const t = one('.hud-thr'), key = one('.hud-thrustbtn'), say = key.querySelector('span'), a = one('.hud-thr-bar').getBoundingClientRect(), p = one('.hud-plate').getBoundingClientRect(), n = one('.hud-stats').getBoundingClientRect(), k = key.getBoundingClientRect(), w = say.getBoundingClientRect();
                 if (!seen(t) || !a.width) return ''; const word = getComputedStyle(say, '::after').content;
-                return a.width >= 120 && a.height >= 3 && a.left >= p.left && a.right <= p.right && a.bottom <= p.bottom && a.top >= n.bottom - 0.5 && !(seen(one('.hud-floor[data-under]')) && one('.hud-floor').getBoundingClientRect().bottom > a.top) && word === '"Charging"' && w.left >= k.left + 4 && w.right <= k.right - 4 && say.scrollWidth <= say.clientWidth + 1 ? 'ok' : JSON.stringify({ bar: [a.left, a.top, a.right, a.bottom], numbers: n.bottom, plate: p.bottom, word, at: [w.left, w.right, say.scrollWidth, say.clientWidth], key: [k.left, k.right] }); })(), parts: ['.heat-haz', '.heat-bust small', '.heat-bust i'].filter((q) => !inBox(q)), says: one('.heat-bust small').textContent, red: ((c) => +c[0] > 150 && +c[1] < 130 || one('.app').dataset.heat === '5' && +c[1] > 240)(getComputedStyle(one('.heat-bust s')).backgroundColor.match(/[\d.]+/g)),
+                return a.width >= 120 && a.height >= 3 && a.left >= p.left && a.right <= p.right && a.bottom <= p.bottom && a.top >= n.bottom - 0.5 && !(seen(one('.hud-floor[data-under]')) && one('.hud-floor').getBoundingClientRect().bottom > a.top) && word === '"Charging"' && w.left >= k.left + 4 && w.right <= k.right - 4 && say.scrollWidth <= say.clientWidth + 1 ? 'ok' : JSON.stringify({ bar: [a.left, a.top, a.right, a.bottom], numbers: n.bottom, plate: p.bottom, word, at: [w.left, w.right, say.scrollWidth, say.clientWidth], key: [k.left, k.right] }); })(), parts: ['.heat-haz', '.heat-bust small', '.heat-bust i'].filter((q) => !inBox(q)), says: one('.heat-bust small').textContent, foot: box.bottom - one('.heat-haz').getBoundingClientRect().bottom, red: ((c) => +c[0] > 150 && +c[1] < 130 || one('.app').dataset.heat === '5' && +c[1] > 240)(getComputedStyle(one('.heat-bust s')).backgroundColor.match(/[\d.]+/g)),
               on: [...document.querySelectorAll('.hud-plate, .hud-compass, .hud-road, .corner, .tbar .tbtn, .hud-ability, .hud-thrustbtn, .pedal, .touch-steer')].filter((e) => seen(e) && hit(e.getBoundingClientRect())).map((e) => String(e.className)) };
           });
           const at = `${w}x${h}, Heat ${heat}, ${how}`, min = 50 + 25 * heat, over = ['drain', 'rims', 'rims alone'].includes(how);
           expect(r.jet === (heat === 5 && how !== 'seat' ? 'ok' : ''), `${at}: the tank's bar and the JUMP key: ${r.jet || 'none'}`);
           expect(r.road === (how === 'calm' || how === 'gap'), `${at}: the new road's sign ${r.road ? 'shows' : 'does not show'}`);
-          expect(['calm', 'gap', 'gap lanes', 'escape', 'drain', 'rims', 'rims alone'].includes(how) ? !r.strip && !!r.again : how === 'seat' ? !r.strip && r.again === `${min}+ mph!` : r.strip === `Min ${min}` && !r.again, `${at}: the strip "${r.strip}", the heat box "${r.again}" (the minimum once, never twice, never not at all)`);
-          expect(['calm', 'gap', 'gap lanes', 'escape'].includes(how) || r.parts.join() === (how === 'rims alone' ? '.heat-haz' : over ? '.heat-bust small' : ''), `${at}: not whole inside the heat box: ${r.parts.join(', ') || 'all there, the words too'}`);
+          expect(['calm', 'lanes', 'gap', 'gap lanes', 'escape', 'drain', 'rims', 'rims alone'].includes(how) ? !r.strip && !!r.again : how === 'seat' ? !r.strip && r.again === `${min}+ mph!` : r.strip === `Min ${min}` && !r.again, `${at}: the strip "${r.strip}", the heat box "${r.again}" (the minimum once, never twice, never not at all)`);
+          expect(['calm', 'lanes', 'gap', 'gap lanes', 'escape'].includes(how) || r.parts.join() === (how === 'rims alone' ? '.heat-haz' : over ? '.heat-bust small' : ''), `${at}: not whole inside the heat box: ${r.parts.join(', ') || 'all there, the words too'}`);
+          expect(!['lanes', 'gap lanes'].includes(how) || r.parts.join() === '.heat-bust small,.heat-bust i' && r.foot <= 12, `${at}: an empty meter beside the lanes: ${r.parts.includes('.heat-bust i') ? 'no bar' : 'its bar shows'}, ${r.foot.toFixed(0)} px under the lanes`);
+          expect(!['bust', 'block'].includes(how) || r.says === 'Bust in 1.6s', `${at}: the strip says "${r.strip}", the heat box "${r.says}"`);
           expect(!how.startsWith('rims') || r.says === 'Unit on you' && r.red, `${at}: the meter creeps up, says "${r.says}" and is ${r.red ? 'red' : 'not red'}`);
           expect(!r.on.length, `${at}: on the heat box: ${r.on.join(', ')}`);
           expect(m.area <= limit, `${at}: the HUD covers ${pct(m.area)} (limit ${pct(limit)}): ${m.boxes.join(', ')}`);
@@ -9523,7 +9532,7 @@ await group('store', async (use) => {
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
     await page.waitForSelector('.store-panel');
     const serial = await page.locator('.store-locker .store-serial').innerText();
-    expect(/no number here: only the server numbers a sale/.test(serial), `serial line: ${serial}`);
+    expect(/^A test purchase gets no number, so your Founder Edition.s plaque reads TEST\.$/.test(serial.trim()), `serial line: ${serial}`);
     await page.locator('.store-account').getByRole('button', { name: 'Sign out' }).click();
     await page.waitForFunction(() => !window.__game.profile.p.vehicles.includes('oc-hyper'));
     const out = await garage();
@@ -9956,7 +9965,7 @@ await group('store-live', async () => {
       expect(r.includes('$24.99') && /test mode/i.test(r) && r.includes('OC Hypercar Founder Edition') && /Your number 042 \/ 333/i.test(r), `receipt: ${r}`);
       await page.waitForFunction(() => window.__game.profile.p.vehicles.includes('oc-hyper'), null, { timeout: 120000 });
       const own = await page.evaluate(() => { const f = window.__game.founder; return { serial: f.serial, number: f.number, plaque: f.plaque, edition: window.__game.hypercarEdition, locker: document.querySelector('.store-serial').textContent }; }), c2 = await cards();
-      expect(own.serial === 42 && own.number === '042 / 333' && own.plaque === 'FOUNDER EDITION · 042 / 333' && own.edition === 'founder' && /Founder Edition: 042 \/ 333, given by the store.s server/.test(own.locker), `the number: ${JSON.stringify(own)}`);
+      expect(own.serial === 42 && own.number === '042 / 333' && own.plaque === 'FOUNDER EDITION · 042 / 333' && own.edition === 'founder' && /^Your OC Hypercar Founder Edition: 042 \/ 333\.$/.test(own.locker.trim()), `the number: ${JSON.stringify(own)}`);
       expect(c2['hypercar-founder'].state === 'yours' && c2['hypercar-founder'].act === 'Owned · 042 / 333' && !c2['hypercar-founder'].buttons.length && !c2['hypercar-regular'], `the cards of a Founder Edition's owner: ${JSON.stringify(c2)}`);
       const url = await page.evaluate(() => location.href);
       expect(!/checkout=|session_id=/.test(url), `address not cleaned: ${url}`);
@@ -11095,6 +11104,40 @@ await group('economy-hyper', async (use) => {
     await pauseToMenu(page);
     return `earned: edition ${std.ed}, plaques ${std.plaques}, strips ${JSON.stringify(std.led)} blades ${JSON.stringify(std.lamp)}; Founder Edition: plaques ${fo.plaques}, strips ${JSON.stringify(fo.led)}`;
   });
+  // (2026-12-27) A pick of the player's own, as above, is on the road at once. What comes in from outside while they drive (a purchase, a sign-in,
+  // another tab: here the paid edition, and the word that something changed) builds the cabin and the arms again, up to half a second on a phone,
+  // so it waits for the next pause (Game.ts armsDue): nothing of it in the drive, all of it at the pause, and still there after Resume.
+  await check('economy: the paid edition arriving from outside in mid-drive builds nothing while you drive; at the next pause its plaques and Founder Ice are there, they stay after Resume, and its lights sweep', async () => {
+    await game(page, () => { const g = window.__game, pr = g.progress; pr.s.points = 500; pr.s.hyper.earnedAt = Date.now(); pr.save(); g.profile.setEarnedCars(pr.earnedCars()); g.profile.p.car = 'oc-hyper'; g.profile.save(); g.applyCarChoice(); });
+    await drive(page, 'Free Drive');
+    await game(page, () => { const g = window.__game, car = g.car; g.setCam('cockpit'); window.__built = 0; const build = car.buildHands; car.buildHands = function (...a) { window.__built++; return build.apply(this, a); };
+      window.__fo = () => { const im = car.mats.led?.emissiveMap?.image, d = im && (im.data ?? im.getContext('2d').getImageData(0, 0, im.width, im.height).data), i = im && 32 * im.width * 4;
+        return { ed: g.hypercarEdition, cfg: car.config.edition, plaques: !!car.interior.group.userData.plaques, led: im ? [d[i], d[i + 1], d[i + 2]] : null, built: window.__built, paused: g.paused }; }; });
+    const ice = (c) => !!c && c[2] - c[0] > 60, fo = () => game(page, () => window.__fo());
+    try {
+      const was = await fo();
+      await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); g.configureCar(); });   // (what the store's, the paint's and the wardrobe's own watchers call when something changed)
+      await frames(page, 6);
+      const driving = await fo();
+      await game(page, () => { window.__game.setPaused(true); });
+      const paused = await fo();
+      await game(page, () => { window.__game.setPaused(false); });
+      await frames(page, 6);
+      const after = await fo(), all = JSON.stringify({ was, driving, paused, after });
+      expect(was.ed === 'standard' && was.cfg === 'standard' && !was.plaques && !was.paused, `not the earned car in a drive: ${all}`);
+      expect(driving.ed === 'founder' && !driving.paused, `the paid edition did not arrive in the drive: ${all}`);
+      expect(driving.cfg === 'standard' && !driving.plaques && !ice(driving.led) && driving.built === 0, `built while driving: ${all}`);
+      expect(paused.paused && paused.cfg === 'founder' && paused.plaques && ice(paused.led) && paused.built === 1, `not all there at the pause: ${all}`);
+      expect(!after.paused && after.cfg === 'founder' && after.plaques && ice(after.led) && after.built === 1, `lost or built again after Resume: ${all}`);
+      // the sweep of its lights is this edition's too (asked for as a start does)
+      const sweep = await game(page, () => { const g = window.__game; g.wakeFounder(); return g.founder.wake; });
+      expect(sweep.waking, `no sweep: ${JSON.stringify(sweep)}`);
+      return `driving: edition ${driving.cfg}, arms built ${driving.built} times; at the pause: ${paused.cfg}, plaques ${paused.plaques}, strips ${JSON.stringify(paused.led)}, arms built ${paused.built} time; the same after Resume; the sweep runs`;
+    } finally {
+      await game(page, () => { const g = window.__game; delete g.car.buildHands; g.updateSettings({ ...g.settings, owner: false }); g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); g.setPaused(true); });
+      await pauseToMenu(page);
+    }
+  });
   await check('economy: an earned and chosen OC Hypercar is still chosen, edition standard, after a reload (the boot-time store sync keeps it)', async () => {
     await game(page, () => { const g = window.__game, pr = g.progress; pr.s.points = 500; pr.s.hyper.earnedAt = Date.now(); pr.save(); g.profile.setEarnedCars(pr.earnedCars()); g.profile.p.car = 'oc-hyper'; g.profile.save(); });
     const before = await game(page, () => ({ car: window.__game.profile.p.car, saved: JSON.parse(localStorage.getItem('tsu.profile')).car }));
@@ -11827,7 +11870,7 @@ await group('cast', async (use) => {
     // sneakers, and is 01 as he is picked (owner, 2026-12-01: "all the npcs should be our character selection": the
     // crowd draws the eight characters themselves, src/onfoot/cast.ts CROWD_CAST; until then 01's tee tint varied)
     const cr = info.crowd01;
-    expect(cr.length === 8 && cr.every((o) => o.name === 'cast:mateo-reyes' && o.hair === 'curlsUnderCap' && o.facialHair === 'none' && o.cap != null && o.capMark != null && o.kinds.join() === 'tee,jeans,sneakers'), JSON.stringify(cr).slice(0, 600));
+    expect(cr.length === 8 && cr.every((o) => o.name === 'cast:mateo-reyes:crowd' /* (block hands in a crowd, 2026-12-23) */ && o.hair === 'curlsUnderCap' && o.facialHair === 'none' && o.cap != null && o.capMark != null && o.kinds.join() === 'tee,jeans,sneakers'), JSON.stringify(cr).slice(0, 600));
     const tints = new Set(cr.map((o) => o.top)).size;
     expect(tints === 1 && cr[0].top === m.wear.top.color, `the 01 crowd's tees: ${tints} tint(s), #${cr[0].top.toString(16)} against 01's own #${m.wear.top.color.toString(16)}`);
     return `no beard, ${m.hair}, cap #${m.acc.cap.toString(16)} with our mark #${m.acc.capMark.toString(16)} and a #${m.acc.capUnder.toString(16)} under-brim, ${m.wear.top.kind} #${m.wear.top.color.toString(16)} sleeve ${m.wear.top.sleeve}, ${m.wear.bottom.kind} (${m.wear.bottom.leg}), ${m.wear.shoes.kind}; arms ${m.arms.outfit} #${m.arms.sleeve.toString(16)}; portrait ${kb.toFixed(1)} KB; 8 crowd members drawn as 01, his own tee, all capped`;
@@ -12383,6 +12426,7 @@ await group('scarlatta', async (use) => {
     // inside the rim, the deepest 7.9 mm. scarlattaRimDepth is the rim's own section, read back for a point of the
     // wheel's frame.)
     const r = await game(page, (id) => {
+      const worn = (m) => { for (let o = m; o; o = o === arms.group ? null : o.parent) if (!o.visible) return false; return true; };   // (what is drawn: not Cops & Robbers' paint mitt, put away)
       const g = window.__game, depth = g.api.scarlattaRimDepth, car0 = g.car.config.car;
       g.car.configure({ ...g.car.config, car: id });
       const w = g.car.interior.wheel, arms = g.car.arms, a0 = w.rotation.z;
@@ -12393,9 +12437,10 @@ await group('scarlatta', async (use) => {
         const inv = new M4().copy(w.matrixWorld).invert();
         let verts = 0, near = 0, inside = 0, deep = -1;
         arms.group.traverse((m) => {
-          if (!m.isMesh || !m.visible) return;
-          const P = m.geometry.attributes.position;
-          for (let i = 0; i < P.count; i++) {
+          if (!m.isMesh || !worn(m)) return;
+          // (2026-12-23, everyone's hands: a hand that has left the wheel waits in the same mesh, not drawn; what is drawn is what counts)
+          const P = m.geometry.attributes.position, I = m.geometry.index, n = Math.min(m.geometry.drawRange.count, I?.count ?? P.count), drawn = I ? new Set(I.array.subarray(0, n)) : Array.from({ length: P.count }, (_, i) => i);
+          for (const i of drawn) {
             m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); verts++;
             if (Math.abs(v.z) > 0.06 || Math.hypot(v.x, v.y) > 0.26) continue;
             const d = depth(v.x, v.y, v.z); near++;
@@ -12432,6 +12477,7 @@ await group('scarlatta', async (use) => {
   // side from the seat camera's eye, that is hidden by that surface from the driver.
   await check('scarlatta: the hands are clear of the rest of the cabin too (the door, the dash, the column, the paddles, the wheel\'s castings and hub): no skin more than 1 mm inside any of them, at rest and turned both ways', async () => {
     const r = await game(page, ({ id, angles }) => {
+      const worn = (m) => { for (let o = m; o; o = o === arms.group ? null : o.parent) if (!o.visible) return false; return true; };   // (what is drawn, as above)
       const g = window.__game, car0 = g.car.config.car;
       g.car.configure({ ...g.car.config, car: id });
       const ck = g.car.interior, w = ck.wheel, arms = g.car.arms, a0 = w.rotation.z;
@@ -12458,7 +12504,7 @@ await group('scarlatta', async (use) => {
         w.getWorldPosition(hub).applyMatrix4(toCar); g.car.eye.getWorldPosition(eye).applyMatrix4(toCar);
         const near = [], parts = [];
         arms.group.traverse((m) => {
-          if (!m.isMesh || !m.visible) return;
+          if (!m.isMesh || !worn(m)) return;
           const P = m.geometry.attributes.position;
           for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(toCar); if (v.distanceTo(hub) < 0.32) { near.push(v.x, v.y, v.z); parts.push(m.name); } }
         });
