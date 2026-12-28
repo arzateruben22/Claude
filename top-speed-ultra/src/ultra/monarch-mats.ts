@@ -43,13 +43,25 @@ export type MonarchMats = ReturnType<typeof make>;
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const, p = palette(), L = ramp();
   const lit = (name: string) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false }), { name });
+  const obsidian = (key: string, lift = high ? 1.2 : 1.6) => M.paint(OBSIDIAN, q, [], { key, flake: .05, metal: high ? .8 : .58, rough: .27, coatRough: .02, env: 1.1, night: .1, lift, seam: high ? .0045 : .006 });
   return {
-    paint: M.paint(OBSIDIAN, q, [], { key: 'monarch', flake: .05, metal: high ? .8 : .58, rough: .27, coatRough: .02, env: 1.1, night: .1, lift: high ? 1.2 : 1.6, seam: high ? .0045 : .006 }),
+    paint: obsidian('monarch'), parkedPaint: lamplit(obsidian('monarch-parked', high ? 1.2 : .62)),
     trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveMap: p.em, emissiveIntensity: .16 }), { name: 'monarch-trim', userData: { parked: true, retroAlbedo: 1.22, retroExact: true } })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0x17131f }), { name: 'monarch-plate' }),
     glass: M.glass('monarch', .55, { env: .75 }),
     lights: { head: lit('head'), tail: lit('tail'), brake: lit('brake'), sig: lit('amber'), reverse: lit('reverse'), lift: lit('lift'), warm: lit('warm') },
   };
+}
+/** parked after dark there is nothing round it to catch: a little of the lot's own lamps in the paint, more along the edges that
+ *  turn away and on what faces up (LIQUID is the walking pages' night, set for this mesh's draw: lot.ts yourCar) */
+function lamplit(m: T.Material): T.Material {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + '-lamplit';
+  m.onBeforeCompile = (sh, r) => {
+    own.call(m, sh, r); sh.uniforms.uDark = M.LIQUID;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDark;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float up = normalize((vec4(normal, 0.) * viewMatrix).xyz).y, rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);\ntotalEmissiveRadiance += uDark * (vec3(.0105, .0030, .0150) * (.55 + .8 * smoothstep(-.1, .9, up)) + vec3(.055, .038, .075) * rim); }');
+  };
+  return m;
 }
 const cache = new Map<boolean, MonarchMats>();
 export function monarchMats(high: boolean) { let m = cache.get(high); if (!m) cache.set(high, m = make(high)); return m; }
