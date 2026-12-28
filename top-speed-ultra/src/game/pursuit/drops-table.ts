@@ -15,6 +15,9 @@ export const DROPS = {
     straight: 0.45,                  // s before the very last moment from which it only straightens, on no new line
     more: 1.5,                       // and keeps the wheel at most this much longer while the lane ahead is not clear
     moveOn: 2.6,                     // s it gives itself to change lanes once more when the one it is in is shut ahead as the time runs out
+    // Heat 5's SWAT wall: with this many s left it stops counting on the far left lane; so near (s) the wall still counts as something to go round;
+    // no hand-over in its lane with it less than this many s ahead; and it keeps the wheel at most this much longer for that
+    wallSoon: 4, wallReach: 2.2, wallClear: 7.2, wallMore: 6,
     moveBy: 0.1, footDown: 1.9,      // it starts that move at the latest this long before its time; and s the lane must be free for with the pedal down
     coast: 1.8,                      // the car is yours; until you steer, for at most this long, it goes on holding its lane
     // a lean that was already there as it let go is no steering yet (the thumb rests there): it counts from its next move, `heldMove` more of

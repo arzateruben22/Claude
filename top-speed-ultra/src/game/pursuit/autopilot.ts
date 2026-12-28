@@ -137,7 +137,11 @@ export class Autopilot {
       }
       else plan.add(ds, c.d, c.v * scale, clamp(c.acc, -10, 4) * scale * scale, cl.len / 2, cl.wid / 2);
     }
-    for (const h of this.hazards) if (h.path === path && h.s + h.hl > p.s - 5 && h.s < p.s + far) plan.add(h.s - p.s, h.d, 0, 0, h.hl, h.hw, h.d, 0, 0, 0, 0, true);
+    for (const h of this.hazards) if (h.path === path && h.s + h.hl > p.s - 5 && h.s < p.s + far) {
+      // (a SWAT wall with the hand-over in sight: it counts from as far before it as whoever gets the car back needs to leave its lane, so the way found ends in another)
+      const near = h.hl > 5.5 && this.coast < 0 && this.giving < 0 && this.wish.left <= A.wallSoon ? clamp(h.s - h.hl - p.s - A.wallReach * p.vx, 0, CHASE.swat.give * p.vx) : 0;
+      plan.add(h.s - near / 2 - p.s, h.d, 0, 0, h.hl + near / 2, h.hw, h.d, 0, 0, 0, 0, true);
+    }
   }
   // a police unit under orders (Squad.steer): a roadblock's keep their lanes; the truck comes across to your own until it has picked
   // its lane; the wedge's two close the lane between them a little before you are there
@@ -205,7 +209,7 @@ export class Autopilot {
     if (this.since >= P.every) this.replan(p, path, T, scale, vd);
     this.round = this.giving >= 0 && this.clearAhead(p, path) < A.pastIn; if (this.giving < 0) this.rounded = false; else if (this.round) this.rounded = true;
     if (this.over(p, path, k, rel, vd)) return false;
-    this.late = this.giving < 0 && this.coast < 0 && this.t > A.secs + A.more - A.straight && this.clearAhead(p, path) > A.pastIn;
+    this.late = this.giving < 0 && this.coast < 0 && this.t > A.secs + this.more(p, path) - A.straight && this.clearAhead(p, path) > A.pastIn;
     this.hold(dt, c, p, v, vd, k);
     return true;
   }
@@ -249,7 +253,7 @@ export class Autopilot {
   private replan(p: CarPhysics, path: Path, T: Traffic, scale: number, vd: number) {
     const n = this.survey(this.plan, p, path, T, scale, vd);
     // (the lane it would give back is shut a few seconds on: it uses what is left, and a little of the time it may be late, to find a better one)
-    if (this.giving < 0 && this.coast < 0 && this.wish.left < A.moveOn && this.t < A.secs - A.moveBy && this.clearAhead(p, path) < this.wish.left + P.after) this.wish.left = A.moveOn;
+    if (this.giving < 0 && this.coast < 0 && this.wish.left < A.moveOn && (this.t < A.secs - A.moveBy || this.walled(p, path)) && this.clearAhead(p, path) < this.wish.left + P.after) this.wish.left = A.moveOn;
     this.wish.at = p.s; this.plan.hands = this.coast < 0;
     const on = this.plan.ready && this.since < 1 && Math.abs(this.plan.at(this.since, this.soon).d - n.d) < 1e-3;      // (still on its line)
     if (!this.plan.plan(n.d, n.vd, n.ad, n.v, this.pull, SPEC.halfL, SPEC.halfW, this.wish, on ? this.since : -1)) this.seen.blind++;
@@ -259,11 +263,25 @@ export class Autopilot {
   private over(p: CarPhysics, path: Path, k: number, rel: number, vd: number) {
     const early = this.giving >= 0;
     if (early ? this.giving < 0.12 : this.t < A.secs) return false;
-    const last = early ? this.giving >= A.give + (this.rounded || Math.abs(rel) > 0.03 ? A.giveMore : 0) : this.t >= A.secs + A.more;
+    const last = early ? this.giving >= A.give + (this.rounded || Math.abs(rel) > 0.03 ? A.giveMore : 0) : this.t >= A.secs + this.more(p, path);
     if (!last && !(early ? !this.round && Math.abs(rel) < 0.02 && Math.abs(vd) < 0.6 : this.settled(p, path, k, rel, vd))) return false;
     this.stop(early ? 'brake' : 'done');
     return true;
   }
+  /** how long past its time it may keep the wheel: longer while a SWAT wall shuts the lane it would give the car back in */
+  private more(p: CarPhysics, path: Path) { return A.more + (this.walled(p, path) ? A.wallMore : 0); }
+  /** the lane the car is in, or on its way into, has a SWAT wall less than `wallClear` s ahead */
+  private walled(p: CarPhysics, path: Path) {
+    if (!this.X) return false;
+    const to = this.plan.ready && this.since < 1 ? this.plan.at(this.since + 1.5, this.then).d : p.d;
+    for (const w of this.X.wall.list) {
+      if (!w.live || w.path !== path || w.s + CHASE.swat.long + SPEC.halfL < p.s || w.s - p.s > A.wallClear * Math.max(20, p.vx)) continue;
+      const r = w.wid / 2 + SPEC.halfW + 0.3;
+      if (Math.abs(w.d - p.d) < r || Math.abs(w.d - to) < r) return true;
+    }
+    return false;
+  }
+  private then = { d: 0, vd: 0, ad: 0, jd: 0, v: 0, s: 0 };
   settled(p: CarPhysics, path: Path, k: number, rel: number, vd: number) {
     const mid = path.laneCenter(path.laneOf(p.d));
     return Math.abs(rel) < 0.02 && Math.abs(vd) < 0.35 && Math.abs(p.d - mid) < 0.5 && Math.abs(k) * p.vx * p.vx < 4.5 && this.clearAhead(p, path) > 2.6 && this.clearAhead(p, path, this.T, this.pull(p.vx) * 0.8) > A.footDown;
