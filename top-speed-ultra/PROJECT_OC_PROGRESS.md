@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-27 6:35 PM PT: what later tests showed about v117 (corrections to its log below)
+
+- **The Park and "Back to freeway" button** (v117's folding button): a tap at the very moment it folds, 5.0 to 5.3 s after it comes, missed 4 times out of 4. Not known when v117
+  went live. Repaired in v118: 11 of 11 parked, each once.
+- **The Golden Ribbon**: in about 2 of 200 rides the car could pass through another car at the ribbon's foot. Repaired in v118 (200 rides clean).
+- **`door`** (getout-doors, gaps between callbacks): failed twice on v117 on a busy machine: 288.8 and 320.3 ms, then 294.7, 298 and 264.1 ms, against a limit of 250. v116 wasn't measured
+  beside it, so whether v117 is slower there is not known.
+- **The Autopilot ring that goes out before you reach it** is in v116 as well (17 m short there); it isn't v117's doing.
+- **`loopbtn`**'s one failure ("Ride again" didn't ride): not seen again. In 68 test rides, 2 ended before the ribbon because the run itself was over; the test didn't look at that.
+- **`reg-social`** (the chat's voice check) was clean in 4 runs alone on both versions: load, not a fault.
+
 ## 2026-12-27 6:26 PM PT: the first video pack is with the owner
 
 - `OCUltra_VideoPack_2026-12-27.zip`, 175.6 MB, not in the repo: WHATS_NEW, FACTS, STORY, CREDITS, `MEDIA/` (four trailers from PR #66, 21 pictures, the logo and
