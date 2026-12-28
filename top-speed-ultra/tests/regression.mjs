@@ -5217,7 +5217,7 @@ await group('render', async (use) => {
       // and under its top above the shoulder, inside the side below it. v22 to v25 had the seats' head sections 2.3 cm
       // out behind the side windows (the tan speck on the rear flank) and the sill plaque 18 cm out of the door's top
       out.flank = { n: 0, out: 0, gap: Infinity, at: null, worst: null }; c.root.updateMatrixWorld(true);
-      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if (a.name === 'body' && a !== ext) return false; if (a === c.interior.group) return true; } return false; };
+      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if ((a.name === 'body' && a !== ext) || a.name === 'door-caps') return false; if (a === c.interior.group) return true; } return false; };
       const GLASSY = /glass|windscreen|frit|dust|reflection/i;
       for (const root of [c.interior.group, ext]) root.traverse((o) => {
         if (!o.isMesh || !o.geometry || GLASSY.test(o.name)) return;
@@ -5680,6 +5680,56 @@ await group('render', async (use) => {
     expect(!fails.length, fails.join('; '));
     return `the hypercar: white ${JSON.stringify(h.white)} (dash, door, seat vertices; lightness ${h.white.lum.toFixed(2)}), door cards ${h.doorMat}, pedals ${h.pedal}, mirror ${h.mirror} (live ${h.live}), ambient ${JSON.stringify(h.amb)}; the other four none`;
   });
+  // the leather edges of the driver's door (car-doors.ts 'door-caps', 2026-12-28): hidden while it is shut, so the two checks
+  // that hold the cabin under the skin leave them out by name, and they are looked at here, where they are drawn: with the
+  // door open, a third of the way and fully, on both tiers. An ID render of the leaf alone from outside: square on, no
+  // leather at all, in front of the paint or past its outline; from ahead, behind, above and below (20 degrees), where the
+  // edges are rightly seen beside the paint, none of it over the paint (b6b6551e: 22 px of it from below, the ragged seam
+  // along the leaf's foot; f53652c1: none). The views must see the leaf, and its edges from below, or they prove nothing
+  await check('OC Hypercar: the open door\'s leather edges stay behind its paint, seen from outside (door-caps)', async () => {
+    const r = await game(page, () => {
+      const g = window.__game, c = g.car, cfg = c.config, R = g.renderer, gl = R.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, out = { W, H, hidden: [], views: [] };
+      const V3 = g.camera.position.constructor, Quat = g.camera.quaternion.constructor, Basic = c.pool.material.constructor, cam = g.camera.clone();
+      const paint = new Basic({ color: 0x00ff00, fog: false, toneMapped: false, side: 2 }), red = new Basic({ color: 0xff0000, fog: false, toneMapped: false, side: 2 }), black = new Basic({ color: 0, fog: false, toneMapped: false, side: 2 });
+      const under = (o, root) => { for (let a = o; a; a = a.parent) if (a === root) return true; return false; };
+      for (const quality of ['phone', 'high']) {
+        c.configure({ ...cfg, quality, car: 'oc-hyper', paint: 0xc8d3e8 });
+        const skin = c.exterior.getObjectByName('door-skin'), caps = c.interior.group.getObjectByName('door-caps');
+        c.door.set(0); out.hidden.push(!!caps && !caps.visible);
+        for (const open of [0.3, 1]) {
+          c.door.set(open); c.root.updateMatrixWorld(true);
+          const mid = skin.localToWorld(new V3(-0.8, 0.6, -0.2)), q = skin.getWorldQuaternion(new Quat());
+          for (const [name, y, z] of [['square on', 0, 0], ['from ahead', -0.35, 0], ['from behind', 0.35, 0], ['from above', 0, 0.35], ['from below', 0, -0.35]]) {
+            const d = new V3(-Math.cos(y) * Math.cos(z), Math.sin(z), Math.sin(y) * Math.cos(z)).applyQuaternion(q);
+            cam.position.copy(mid).addScaledVector(d, 6); cam.up.copy(new V3(0, 1, 0).applyQuaternion(q)); cam.fov = 14; cam.aspect = W / H; cam.near = 1; cam.far = 20; cam.clearViewOffset?.(); cam.updateProjectionMatrix(); cam.lookAt(mid); cam.updateMatrixWorld(true);
+            const saved = [], hid = [];
+            g.scene.traverse((o) => {
+              if (!o.visible || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+              const leather = under(o, caps);
+              if (!o.isMesh || !(leather || under(o, skin))) { hid.push(o); o.visible = false; return; }
+              saved.push([o, o.material]); o.material = leather ? red : o.name === 'paint' ? paint : black;
+            });
+            const bg = g.scene.background; g.scene.background = null;
+            const shot = () => { R.setRenderTarget(null); R.setClearColor(0, 1); R.clear(); R.render(g.scene, cam); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+            const shown = caps.visible, px = shot(); caps.visible = false; const bare = shot(); caps.visible = shown;
+            for (const [o, m] of saved) o.material = m; for (const o of hid) o.visible = true; g.scene.background = bg;
+            let leaf = 0, leather = 0, over = 0, at = null;
+            for (let i = 0; i < W * H; i++) { const paintHere = bare[i * 4 + 1] > 128; if (paintHere) leaf++; if (px[i * 4] > 128) { leather++; if (paintHere) { over++; at ??= [i % W, H - 1 - Math.floor(i / W)]; } } }
+            out.views.push({ name: `${quality} ${open} ${name}`, leaf, leather, over, at, shown });
+          }
+        }
+        c.door.set(0);
+      }
+      paint.dispose(); red.dispose(); black.dispose(); c.configure({ ...cfg });
+      return out;
+    });
+    await frames(page, 3, 240000);
+    expect(r.hidden.every(Boolean), `the leather edges are drawn with the door shut (Low, High: ${r.hidden.map((h) => h ? 'hidden' : 'drawn')}): the cabin's checks leave them out`);
+    const blind = r.views.filter((v) => !v.shown || v.leaf < 5000 || (/below/.test(v.name) && v.leather < 500)), bad = r.views.filter((v) => v.over > 0 || (/square/.test(v.name) && v.leather > 0));
+    expect(!blind.length, `the leaf or its edges not seen: ${JSON.stringify(blind)}`);
+    expect(!bad.length, `leather outside the door's paint: ${bad.map((v) => `${v.name}: ${v.leather} px seen, ${v.over} over the paint, the first at ${JSON.stringify(v.at)}`).join('; ')} (${r.W}x${r.H})`);
+    return `${r.views.length} views on Low and High, a third open and fully: 0 px of leather over the paint, none seen square on; the edges themselves ${Math.min(...r.views.filter((v) => /below/.test(v.name)).map((v) => v.leather))} px or more from below (${r.W}x${r.H})`;
+  });
   // the OC Hypercar's cabin stays under its paint at the front too (2026-11-23, the owner's crop at the polish probe's
   // q-front-left camera: tan and dark slivers at the windscreen's foot and by the mirror's stalk). Two measures:
   // every cabin vertex (the cockpit's meshes but its glass, and the outside-only silhouette) from the front wheels to
@@ -5695,7 +5745,7 @@ await group('render', async (use) => {
       c.root.updateMatrixWorld(true);
       const inside = (o, root) => { for (let a = o; a; a = a.parent) if (a === root) return true; return false; };
       const GLASSY = /glass|windscreen|frit|dust|reflection/i;
-      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if (a.name === 'body' && a !== ext) return false; if (a === c.interior.group) return true; } return false; };
+      const inCabin = (o) => { for (let a = o; a; a = a.parent) { if ((a.name === 'body' && a !== ext) || a.name === 'door-caps') return false; if (a === c.interior.group) return true; } return false; };
       const isCabin = (o) => o.isMesh && !GLASSY.test(o.name) && (inCabin(o) || (inside(o, ext) && (o.name === 'interior' || o.name === 'seatSil')));
       const toExt = ext.matrixWorld.clone().invert();
       for (const root of [c.interior.group, ext]) root.traverse((o) => {
