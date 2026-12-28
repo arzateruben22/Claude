@@ -1,3 +1,5 @@
+import { STEP_HOLD } from '../../../game/StepHold';
+import { THRESHOLD } from '../../../game/CabinStep';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
@@ -1162,6 +1164,7 @@ async function main(page: Embed, options: MountOptions) {
     if (frames) barLook.bakeStep();
     else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
+    if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
     // (anaheim-park, 2026-12-17), a long stall on a phone too. Not during the step out of the car or back into it;

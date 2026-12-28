@@ -1,6 +1,6 @@
 // (control/arm-2026-12-27/scripts/film.mjs with the view from behind and the step's own light values in the JSON)
 // node control/step-haze-2026-12-27/scripts/film.mjs --html=dist/top-speed-ultra.html --out=<dir> --tag=mine [--car=oc-hyper] [--who=chad|luna|none]
-//   [--venue=lot57|stoppage] [--every=6] [--w=393 --h=739] [--quality=low|high|ultra] [--dpr=1] [--reduced] [--vespera] [--night] [--chase] [--png]
+//   [--venue=lot57|stoppage] [--every=6] [--w=393 --h=739] [--quality=low|high|ultra] [--dpr=1] [--reduced] [--vespera] [--night] [--chase] [--png] [--out-only]
 // The real game under tests/film-lib.mjs's clock: parked at the venue, Get out, then Drive on, a picture every `every` frames (6 = 0.1 s)
 // and a JSON of the eye and both arms in every frame. Put them on one sheet with sheet.py. (Run from top-speed-ultra/.)
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -75,7 +75,7 @@ async function film(part, click, done) {
     log[part].push({ i, ...r });
     const over = r.p != null && r.p > 0.545, swapped = was !== null && r.p != null && over !== was; if (r.p != null) was = over;
     if (swapped) await shoot(part, i, '-swap');   // (the first picture of the other scene; the one before it is always kept)
-    if (i % every === 0 || (r.p != null && Math.abs(r.p - 0.545) < 0.03)) { await page.screenshot(flag('png') ? { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.png` } : { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 86 }); }
+    if (i % every === 0 || (r.p != null && Math.abs(r.p - 0.54) < 0.06)) { await page.screenshot(flag('png') ? { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.png` } : { path: `${out}/${name}-${part}-${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 86 }); }
     if (done(r)) break;
     await page.evaluate(() => window.__film.step(1000 / 60));
   }
@@ -83,6 +83,7 @@ async function film(part, click, done) {
 }
 await film('out', () => page.evaluate(() => document.querySelector('.venue-park .getout').click()), (r) => r.phase === 'foot');
 say('out');
+if (flag('out-only')) { writeFileSync(`${out}/${name}.json`, JSON.stringify(log)); await browser.close(); process.exit(0); }
 await page.evaluate(async () => { for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame); });
 await page.waitForFunction(() => window.__onfoot.actions().includes('Drive'), null, { polling: 250 });
 await film('back', () => page.locator('#onfoot-host #act.on').filter({ hasText: /^Drive$/ }).tap().catch(() => page.evaluate(() => document.querySelector('#onfoot-host #act.on').click())), ((n) => (r) => r.phase === null && ++n > 40)(0));

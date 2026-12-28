@@ -1,3 +1,5 @@
+import { STEP_HOLD } from '../game/StepHold';
+import { THRESHOLD } from '../game/CabinStep';
 import { NightCity } from './engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
 import { walkingPhone, walkingLean } from '../game/render/budget';
@@ -1196,6 +1198,7 @@ async function main(page: Embed, o: MountOptions) {
     hud.tick(dt);
     if (!frames && embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     render();
+    if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
     if (warmup) { warmup.finish(); warmup = null; }

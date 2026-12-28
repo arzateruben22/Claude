@@ -74,7 +74,7 @@ const CAM_MS = chase ? 9 : 3.5, CAM_DPS = 240, FOV_DPS = 30, SCRIPT_MS = 250;
 // measures 12.8 to 16.8 held, up to 25 on Drive on)
 const SWAP_DIFF = 9, CHASE_NEAR = 2;
 // (2026-12-27, the realistic look only: --quality=high or ultra) the step lets the eye adapt, but it may not draw a veil: in every
-// frame the darkest twentieth of the picture stays within VEIL of the lighter of the step's two ends (0..255; the build before this
+// frame of the car's own side (on foot the view may hold nothing but sunlit asphalt) the darkest twentieth of the picture stays within VEIL of the lighter of the step's two ends (0..255; the build before this
 // check, v119-rc 26b27b4bc, lifts it to about 90), and at the swap the ground beside the car is at most GROUND_LIFT brighter than
 // the same frame drawn without the lift
 const VEIL = 25, GROUND_LIFT = 0.3;
@@ -273,7 +273,7 @@ function analyse(ticks) {
     camJump: +jump.toFixed(3), camJumpRaw: +raw.toFixed(3), camTurn: +turn.toFixed(2), fovStep: +fov.toFixed(2), swap,
     picDiffMax: +(sorted.at(-1) ?? 0).toFixed(1), picDiffMedian: +(sorted[sorted.length >> 1] ?? 0).toFixed(1),
     lumaMin: lit.length ? +Math.min(...lit.map((f) => f.luma)).toFixed(1) : null, darkMax: lit.length ? +Math.max(...lit.map((f) => f.dark)).toFixed(3) : null,
-    blackTrack: lit.map((f) => f.black), ground: ticks.find((f) => f.ground)?.ground ?? null,
+    blackTrack: lit.filter((f) => f.side === 'drive').map((f) => f.black), ground: ticks.find((f) => f.ground)?.ground ?? null,
     lumaMinAt: lit.length ? (() => { const f = lit.reduce((m, f) => (f.luma < m.luma ? f : m)); return { side: f.side, progress: f.progress, door: f.door?.amount ?? null }; })() : null,
     stepSeconds: +elapsed.toFixed(3), doorOpenS: doorTime(0, 1), doorCloseS: doorTime(1, 0), walkOpenS: doorTime(0, 1, true), walkCloseS: doorTime(1, 0, true), doorAtLeave: leave?.door?.amount ?? null,
     // (--chase) where the door stood when the camera first came within CHASE_NEAR of the doorway (the car's frame)

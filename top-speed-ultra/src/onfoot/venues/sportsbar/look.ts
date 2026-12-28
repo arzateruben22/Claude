@@ -25,6 +25,7 @@
 // the dartboards' sisal at HD and Ultra (surfaces.ts).
 // The page keeps its PRESET (quality.ts: shadows, the composer, bloom, GTAO, lights, people); this owns the materials'
 // upgrades, the grade pass and the dance lights. Nothing here allocates per frame.
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../../game/StepHold';
 import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../../game/CabinStep';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -119,11 +120,12 @@ const WORD_CREAM = new THREE.Color(1.0, 0.72, 0.46);
 // display space, after the output pass: a soft vignette, a touch of contrast, warm highlights and cool shadows, and
 // the golden hour's warmth through the frame (strongest in the light)
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.2 }, uSplit: { value: 0.035 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.2 }, uSplit: { value: 0.035 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() }, uHold: { value: null as THREE.Texture | null }, uHoldK: { value: 0 } },
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
 ${STEP_LIFT_HD_GLSL}
+${STEP_HOLD_GLSL}
 void main() {
   vec4 c = texture2D( tDiffuse, vUv );
   float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -134,6 +136,7 @@ void main() {
   vec2 p = ( vUv - 0.5 ) * vec2( uAspect, 1.0 );
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
   if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as in the drive)
+  ${stepHoldMix('c.rgb')}
   gl_FragColor = c;
 }`,
 };
@@ -701,7 +704,7 @@ export class BarLook {
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare);
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare); this.grade.uniforms.uHold.value = STEP_HOLD.map; this.grade.uniforms.uHoldK.value = STEP_HOLD.k('walk');
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;
