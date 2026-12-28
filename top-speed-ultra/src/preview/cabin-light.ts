@@ -256,7 +256,9 @@ export function setCabinFill(k: number, cockpit?: THREE.Object3D | null) {
   const tint = (cockpit.userData.cabinTint as THREE.Color | undefined) ?? N.color;
   u.set(tint.r * N.strength * k, tint.g * N.strength * k, tint.b * N.strength * k, N.reach);
   CABIN_FILL.uCabinFillAt.value.copy(cockpit.localToWorld(at.copy(src)));
-  const L = ARMS_FROM.level; ARMS_FILL.uArmsFill.value.set(u.x * L, u.y * L, u.z * L, u.w);
+  // (a pale cabin dims its own light, or its trim reads as under a dome lamp; the driver's arms are not pale: `armsGlow` of the usual light besides)
+  const L = ARMS_FROM.level, G = ((cockpit.userData.armsGlow as number | undefined) ?? 0) * N.strength * k;
+  ARMS_FILL.uArmsFill.value.set((u.x + N.color.r * G) * L, (u.y + N.color.g * G) * L, (u.z + N.color.b * G) * L, u.w);
   ARMS_FILL.uArmsFillAt.value.copy(cockpit.localToWorld(at.set(EYE.x, src.y + ARMS_FROM.up, src.z + ARMS_FROM.back)));
 }
 
