@@ -73,6 +73,7 @@ import { cardToken, runLabel } from '../ultra/showcase';
 import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint } from '../store/locker';
+import { wornLook } from './garage/colors';
 import { CarPicture } from './CarPicture';
 import { OcLockup } from './Mark';
 import {ProfileMedal} from '../ultra/Rewards';
@@ -360,8 +361,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // drops a pending Rewards return: left through a dock link, a later garage close must not jump to the Store
     // (review 2026-12-16).
     else if(p!==null&&p!=='garage'&&p!=='cast'&&p!=='store')forgetReward();
-    // (the Garage's own card, left for the Store or Rewards: any other way on, and it opens on the car you drive again)
-    if(p!=='garage'&&p!=='store')land(null);
+    // (the Garage's own card or colour, left for the Store, Rewards or Goals: any other way on, and it opens on the car you drive again)
+    if(p!=='garage'&&p!=='store'&&p!=='goals')land(null);
     if(p!==previous){
       // A fitting or garage preview has one transition. Avoid flashing
       // the underlying menu or replaying its entrance on the return trip.
@@ -372,7 +373,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     }
     const was=trailNow.current, y=sheetScroll.current?.scrollTop??0, on=was.find((s)=>s.page===p);
     scrollTo.current=back&&on?on.y:0;
-    setTrail(stepTo(was,previous,y,p));
+    // On from the Garage to the Store or Rewards, the Garage is the page behind it, even where a preview came from the Store:
+    // cutting the trail back to that one lost the Garage, and Back went to Race (cross-check, 2026-12-27).
+    setTrail(previous==='garage'&&p==='store'&&!back?[...was.filter((s)=>s.page!=='store'&&s.page!=='garage'),{page:'garage',y}]:stepTo(was,previous,y,p));
     setPanelState(p);
   }, [fade]);
   const setExitRoad = useCallback((r: string | null) => { if (r !== roadNow.current) { fade(); roadNow.current = r; } setExitRoadState(r); }, [fade]);
@@ -960,6 +963,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   );
   // the five tabs (menu/Shell.tsx): a tab opens its page with nothing to go back to
   const openTab = (t: MenuTab) => {
+    forgetReward();   // (a preview from Rewards ends here: a tab goes where it says, never back to Rewards)
     if (t === tabOf(panel) && panel === TAB_PANEL[t] && t !== 'rewards') { setTrail([]); sheetScroll.current?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); return; }
     if (t === 'rewards') { openRewards(); setStoreTab('rewards'); setStoreSeq((n) => n + 1); }
     setScrolled(false); setExitRoadState(null); roadNow.current = null; setPanel(TAB_PANEL[t] as Panel); setTrail([]);
@@ -1453,7 +1457,8 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         const miles = (CAR_MILES as Record<string, number>)[c.id];
         const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
         const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
-        const worn = equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
+        // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
+        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
             aria-label={owned ? c.name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}

@@ -41,7 +41,7 @@ function useRove(ids: string[], on: string) {
 
 export function PaintPage({ game, car, settings, update, first, onPick, onMsg, onStage, onStore, onReward, onGoals, onBadge }: {
   game: Game; car: CarDef; settings: Settings; update: (p: Partial<Settings>) => void; first?: string; onPick: () => void; onMsg: (m: string, bad?: boolean) => void;
-  onStage: (c: Colour, worn: boolean) => void; onStore: (color: string) => void; onReward: (item: string) => void; onGoals: () => void; onBadge: () => void }) {
+  onStage: (c: Colour, worn: boolean) => void; onStore: (color: string) => void; onReward: (item: string) => void; onGoals: (color: string) => void; onBadge: () => void }) {
   const { list, worn } = coloursOf(game, car, settings.paints);
   const [tried, setTried] = useState<string | null>(() => first ?? null), [filter, setFilter] = useState<Filter>('all');
   const on = list.find((c) => c.id === tried) ?? worn, wearing = on === worn;
@@ -102,7 +102,7 @@ export function PaintPage({ game, car, settings, update, first, onPick, onMsg, o
             {!on.mine && (on.cash ? <button type="button" className="gx-btn fill" data-get onClick={() => buy(on)}>Buy · {on.cash.toLocaleString()} cash</button>
               : on.kind === 'pack' ? <button type="button" className="gx-btn fill" data-get onClick={() => onStore(on.id)}>See the package</button>
               : on.kind === 'wrap' ? <button type="button" className="gx-btn fill" data-get onClick={() => onReward(on.id)}>Get {on.name}</button>
-              : <button type="button" className="gx-btn fill" data-get onClick={onGoals}>See venues</button>)}</div>
+              : <button type="button" className="gx-btn fill" data-get onClick={() => onGoals(on.id)}>See venues</button>)}</div>
         </Frame>
       </article>
       <div className="gx-ph"><h3>Paint</h3><div className="gx-filter" role="group" aria-label="Which colours">{FILTERS.map(([k, t, f]) => { const n = list.filter(f).length; return <button key={k} type="button" aria-pressed={filter === k} aria-label={`${t}, ${n} colour${n === 1 ? '' : 's'}`} onClick={() => setFilter(k)}>{t}<span>{n}</span></button>; })}</div></div>

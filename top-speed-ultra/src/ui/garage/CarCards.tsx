@@ -32,10 +32,10 @@ import { GxIco } from './icons';
 /** one card: a car, a body for one (its car is what drives), or an owner's study */
 export interface Entry { id: string; name: string; car: CarDef; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
 export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[] {
-  const v = game.profile.p.vehicles, on = game.bodyOn(game.carId);
+  const v = game.profile.p.vehicles, on = game.bodyOn(game.carId), drives = game.carWaits ? 'For your next drive' : 'Driving it';
   return cars.flatMap((car): Entry[] => {
     const yours = game.ownerMode || v.includes(car.id), driving = game.carId === car.id && !on;
-    const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? 'Driving it' : yours ? 'In your garage' : 'Not yours yet' };
+    const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? drives : yours ? 'In your garage' : 'Not yours yet' };
     if (car.id !== DONOR) return [own];
     const have = ownsUltra(VESPERA);
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
@@ -60,11 +60,11 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const pack = c.pack && !e.study ? packOffer() : null, byTest = !!pack && owned && !packCarOwned();
   // the lights' sweep, played where it can be seen
   const wake = () => { art.current?.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); game.playReveal('wake'); };
-  // a card drives what it shows: the Tempesta in its own body, or in the Vespera's
+  // a card drives what it shows: the Tempesta in its own body, or in the Vespera's (over a paused drive: from the next one, Game.takeCar)
   const drive = () => {
     const go = () => {
       if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
-      game.applyCarChoice(); p.onMsg(`${e.name} selected${owner ? ' (owner mode)' : ''}`); p.onPick();
+      const now = game.takeCar(); p.onMsg(now ? `${e.name} selected${owner ? ' (owner mode)' : ''}` : `${e.name}: from your next drive`); p.onPick();
       if (fe) game.playReveal('wake');   // (chosen: the Founder Edition's lights wake)
     };
     if (c.id === DONOR && game.bodyOn(DONOR) !== (e.body ?? '')) wearUltra('body', e.body ?? '', (ok) => (ok ? go() : p.onMsg(CHANGED, true)));
@@ -79,7 +79,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const lock = locked && (only ? <p className="car-lock"><GxIco name="lock" size={17} /><span><em className="gx-said">Locked: </em>{only}</span></p>
     : <p className={'car-lock' + (pack ? '' : ' gx-said')}><GxIco name="lock" size={17} />{pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>);
   const row = !(locked && only) && <div className="row gx-act">
-    {e.yours ? (e.driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>Driving it</em> : <button type="button" className="gx-btn fill drive-car" aria-label={`Drive the ${e.name}`} onClick={drive}>Drive</button>)
+    {e.yours ? (e.driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>{game.carWaits ? 'For your next drive' : 'Driving it'}</em> : <button type="button" className="gx-btn fill drive-car" aria-label={`Drive the ${e.name}`} onClick={drive}>Drive</button>)
       : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
       : <em className="gx-said">Locked: opens by miles driven</em>}   {/* (the lock on the miles line shows it) */}
     {e.yours && <button type="button" className="gx-btn" aria-label={`Paint & Wheels for the ${c.name}`} onClick={() => p.onPaint(c.id)}>Paint &amp; Wheels</button>}

@@ -83,7 +83,7 @@ export function GaragePanel({ game, cars, settings, update, testBuild, onClose, 
   const entries = entriesOf(game, cars, canStudy(owner));
   const [at, setAt] = useState(() => (asked && 'card' in asked ? asked.card : (entries.find((e) => e.driving) ?? entries[0]).id));
   const here = entries.find((e) => e.id === at) ?? entries[0];
-  const [paintCar, setPaintCar] = useState(game.carId), car = carById(paintCar);
+  const [paintCar, setPaintCar] = useState(() => (asked && 'color' in asked && asked.car) || game.carId), car = carById(paintCar);
   const [mini, setMini] = useState<Mini | null>(null);
   const picked = () => { again(); onPick(); };
   const showTab = (t: 'cars' | 'style') => {
@@ -93,7 +93,7 @@ export function GaragePanel({ game, cars, settings, update, testBuild, onClose, 
     setAsked(null); setMsg(''); setMini(null); setGuide(false); setTab(t);
   };
   // away to Rewards or the Store and back again: to this very card or colour
-  const reward = (item: string) => { land(tab === 'style' && item ? { color: item } : { card: at }); rememberReward({ tab: 'Cases', item, from: 0, scroll: 0, to: 'Garage' }); returnToRewards(); onStore(); };
+  const reward = (item: string) => { land(tab === 'style' && item ? { color: item, car: paintCar } : { card: at }); rememberReward({ tab: 'Cases', item, from: 0, scroll: 0, to: 'Garage' }); returnToRewards(); onStore(); };
 
   // the header: in the menu it is in the top bar, over a paused drive it is the panel's own
   const root = useRef<HTMLDivElement>(null), [bar, setBar] = useState<Element | null | undefined>(undefined), [passed, setPassed] = useState(false);
@@ -119,7 +119,7 @@ export function GaragePanel({ game, cars, settings, update, testBuild, onClose, 
       onPaint={(id) => { setPaintCar(id); setAsked(null); setMsg(''); setMini(null); setTab('style'); }} />
       : <PaintPage key={paintCar} game={game} car={car} settings={settings} update={update} first={asked && 'color' in asked ? asked.color : undefined} onPick={picked} onMsg={setMsg} onReward={reward} onBadge={() => setGuide(true)}
         onStage={(c, worn) => setMini({ rank: c.rank, name: c.name, state: worn ? 'On your car' : 'Trying it on' })}
-        onStore={(color) => { land({ color }); onStore(); }} onGoals={onGoals} />}
+        onStore={(color) => { land({ color, car: paintCar }); onStore(); }} onGoals={(color) => { land({ color, car: paintCar }); onGoals(); }} />}
     {/* (cast, 2026-11-11) who drives: the character picker from the garage too */}
     <button type="button" className="gcell garage-cast" onClick={onCharacter} aria-label={`Character: ${ch ? ch.name : 'none chosen'}. Choose a character`}>
       <span className="gc-face" aria-hidden="true">{ch ? <img src={PORTRAITS[ch.id]} alt="" /> : <span className="swatch" style={{ background: '#' + SKINS[Math.max(0, Math.min(SKINS.length - 1, settings.skin))].toString(16).padStart(6, '0') }}><Ico name="driver" /></span>}</span>
