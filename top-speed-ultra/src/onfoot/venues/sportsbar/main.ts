@@ -1096,6 +1096,7 @@ async function main(page: Embed, options: MountOptions) {
     if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); ahead.unshift(folkAhead); return; }
     const p = person;
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
+    barLook.wear(scene);   // (Low: the bodies above in the look they are drawn with, or the compile makes programs Low never draws)
     compileVenue(renderer, scene, camera);
   };
   const clouds = env.skyAhead();
@@ -1264,6 +1265,9 @@ async function main(page: Embed, options: MountOptions) {
     you: { name: choice.name, opts: personOpts, car: choice.car }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
     // S3a: the crowd's own needs from the page
     renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) }));
+  // Low: a guest who has just come wears the look in their first frame (catchUp dressed them after it: that one frame drew
+  // them in the physically based material, whose program Low has no other use for)
+  life.crowd.restyle = (o) => barLook.wear(o);
   // S4's repair: the screens life.ts draws the broadcast on (bar-screens-tv, made in attach) take the unlit material at
   // HD and Ultra too (the old bar-screens mesh, bound above, is hidden behind them)
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }
