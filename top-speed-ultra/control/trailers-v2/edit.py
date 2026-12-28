@@ -221,6 +221,13 @@ def print_frame(source, film, i, shot, f, title=True):
         lift = {'fr-fans': .63 if f<42 else .23, 'fr-wing': .54,
                 'night-wings-v': .65, 'night-valet-v': .20}[shot]
         pic = pic.point([round(x+lift*x*(1-x/255)**2) for x in range(256)]*3)
+    if shot=='fr-siren':
+        # The bar is open: warm its windows. Nothing crosses them; the patrol car passes lower.
+        glow = Image.new('L',(135,240))
+        ImageDraw.Draw(glow).rectangle((0,113,71,135),fill=255)
+        glow = glow.filter(ImageFilter.GaussianBlur(2.5)).resize(source.size,Image.Resampling.BICUBIC)
+        warm = pic.point([min(255,round(x*g)) for g in (1.16,.95,.62) for x in range(256)])
+        pic = Image.composite(warm,pic,glow)
     bloom = pic.resize((w//8,h//8), Image.Resampling.BOX).point(
         [max(0,round((x-154)*.17)) for x in range(256)]*3)
     pic = ImageChops.screen(pic,bloom.filter(ImageFilter.GaussianBlur(2.3)).resize(pic.size,Image.Resampling.BILINEAR))

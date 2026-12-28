@@ -169,9 +169,23 @@ export const FRIDAY = [
       };
       w.stand(p(-3.9,0),p(2,0));
       w.track.chad = 'me';
-      const a = [p(3.7,1.95,1.12),p(-1.3,-0.35,1.25)];
-      const b = [p(2.95,1.7,1.12),p(-0.2,-0.4,1.32)];
+      const a = [p(3.0,1.62,1.22),p(-1.3,-0.30,1.38)];
+      const b = [p(2.15,1.36,1.28),p(-0.25,-0.33,1.46)];
       w.clear(a[0],w.me(),0.68);
+      // The bar's warm light on his face and the red door: two of the venue's own lamps, copied for this shot only.
+      const group = h.yourCarGroup(), scene = group.parent;
+      let lamp; scene.traverse(o => { if (o.isPointLight && !lamp) lamp = o; });
+      if (!lamp) for (let s = scene; s; s = s.parent) s.traverse(o => { if (o.isPointLight && !lamp) lamp = o; });
+      if (!lamp) throw Error('no lamp to copy');
+      const light = (ahead,left,y,colour,power) => {
+        const [x,z] = p(ahead,left), l = lamp.clone();
+        // the car's own frame is the game's, turned: put the lamp down by its distance from the car
+        l.position.copy(group.position); l.position.x += x-car.x; l.position.z += z-car.z; l.position.y += y;
+        l.color.set(colour); l.intensity = power; l.distance = 9; l.decay = 2; l.visible = true; l.castShadow = false;
+        group.parent.add(l);
+      };
+      light(1.5,2.3,2.3,'#ffc78a',26);
+      light(-2.6,1.9,2.4,'#ffb36b',14);
       w.lens(...a); w.ready(); yield { skip: 20 };
       yield { skip: 12, pace: 1.2, stick };
       for (let f=0; f<45; ++f) {
@@ -189,6 +203,7 @@ export const FRIDAY = [
     ] }, note: 'The chase lasts just long enough to look serious' },
   { id: 'fr-photo', ...street, page: skyReflection, frames: 90, seed: 3314, clock: 6, pace: 0.72, tiles: [-7910,-9478],
     at: { city: [-7910,-9560,0], s: 117, lane: 2, v: 16 }, unit: { back: 6.5, lane: 1, v: 16 },
+    lamps: [[0,0.22],[89,0.22]],     // the low lens sits in the beams: at full they turn the wet street grey
     rig: { on: 'car', keys: [
       { f: 0, at: [0.76,0.75,11.72], look: [-1.39,1.47,-4], fov: 46 },
       { f: 64, at: [-0.11,0.94,10.50], look: [-1.39,1.41,-4], fov: 46 },
