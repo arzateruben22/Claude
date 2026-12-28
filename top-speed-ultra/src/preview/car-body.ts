@@ -17,6 +17,7 @@ import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, t
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
+import { roventeNose, NOSE_JOIN } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -498,6 +499,7 @@ function makeBody(P: ShapeParams) {
       for (const z of [...zset]) if (z > ZF + a - 1e-6 && z < ZF + b + 1e-6) zset.delete(z);
       for (let k = 0; k <= n; k++) zset.add(+(ZF + a + (b - a) * (k / n)).toFixed(4));
     }
+    if (P.openNose) zset.add(NOSE_JOIN);
     zset.add(ZF); zset.add(ZR);
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
@@ -548,6 +550,8 @@ function makeBody(P: ShapeParams) {
       if (o.clip && !o.clip(c)) continue;
       // openings
       const ax = Math.abs(c.x);
+      // (openNose, the Rovente: ahead of the front arch the whole skin, and the top of it back to the cowl, is built in rovente-nose.ts)
+      if (P.openNose && (c.z < ARCHES[0].z - ARCHES[0].cut || (c.z < NOSE_JOIN && j >= nS - 1 && j < nj - nS))) continue;
       if (WS_CLIP && n.y > 0.25) {
         // (the hypercar's windscreen opening, 2026-11-24: cut along the glass's own curved foot, not the straight quad
         // between its corners, which left a band of paint up to 5 cm deep under the glass's middle whose stepped edge
@@ -628,7 +632,7 @@ function makeBody(P: ShapeParams) {
     const intakeF = roundPoly(P.noseIntake, 0.04);
     const M = P.rearMesh;
     const meshR = M ? roundRect(M.w, M.h, 0.04, 0, M.cy) : null;
-    if (keep(v3(0, 0.3, ZF))) {
+    if (!P.openNose && keep(v3(0, 0.3, ZF))) {
       const s = capShape(ZF, false); s.holes.push(intakeF);
       const g = new THREE.ShapeGeometry(s, 6); g.rotateY(Math.PI); g.translate(0, 0, ZF);
       // (the Rovente's lower nose is red, lowCarbon[0] 0: its nose's cap in paint)
@@ -889,6 +893,7 @@ function makeBody(P: ShapeParams) {
   // ---------------------------------------------------------------------------------------------- lamps, grilles, aero
   function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true) {
     const HEAD = P.head;
+    const openNose = !!P.openNose;
     const hyper = P.noseStyle === 'hyper', racy = P.noseStyle === 'corsa' || hyper;   // carbon frames and trims
     // (the hypercar's carbon, judge round 2: one weave scale on every part, box-mapped 0.4 m a UV unit, so its 5 cm map
     // tile (car.ts) lays a 2 cm texture with a twill that reads at the owner's cameras; its parts had seven scales, from
@@ -1133,7 +1138,8 @@ function makeBody(P: ShapeParams) {
       kit.add('lamp', bar);
     }
     // front intake: frame, tunnel, honeycomb, dark back
-    if (keep(v3(0, 0.25, ZF))) {
+    if (openNose) { if (keep(v3(0, 0.25, ZF))) roventeNose(kit, P, body, ARCHES[0], high, ledStrip, beamAt); }
+    else if (keep(v3(0, 0.25, ZF))) {
       const pts = intakeF.getPoints(6);
       const cy = (Math.min(...pts.map((p) => p.y)) + Math.max(...pts.map((p) => p.y))) / 2;
       const frame = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x * 1.03, cy + (p.y - cy) * 1.1)));
@@ -2092,7 +2098,7 @@ function makeBody(P: ShapeParams) {
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();
       disc.applyMatrix4(new THREE.Matrix4().makeBasis(right, up, nrm)); disc.translate(p.x, p.y, p.z);
       kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
-    } else if (keep(v3(0, 0.5, ZF + 0.1))) {
+    } else if (!openNose && keep(v3(0, 0.5, ZF + 0.1))) {
       const z = P.noseStyle === 'vela' ? ZF + 0.16 : hyper ? ZF + 0.13 : ZF + 0.1, y = body.top(z, 0), nrm = body.topNormal(0, z);
       const disc = new THREE.CircleGeometry(hyper ? 0.034 : 0.03, 32);
       const q = new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), nrm);
