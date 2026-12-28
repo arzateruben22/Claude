@@ -82,7 +82,7 @@ const SWAP_DIFF = 9, CHASE_NEAR = 2;
 // check, v119-rc 26b27b4bc, lifts it to about 90), and at the swap the ground beside the car is at most GROUND_LIFT brighter than
 // the same frame drawn without the lift
 const VEIL = 25, VEIL_RETRO = 70, GROUND_LIFT = 0.3;
-const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = time === 'night' || time === 'live' ? 0 : 40 /* (a night seat is 26 before anything moves: its own two ends judge it) */, LUMA_DIP = 15, DARK_RISE = 0.12;
+const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40 /* (by night too: a night seat can be 26 before anything moves, so a night run can be red on every version. Lowering it for the night is the owner's to decide) */, LUMA_DIP = 15, DARK_RISE = 0.12;
 // besides that floor, against each frame's own neighbours: no frame (nor DARK_RUN in a row) more than DARK_DROP under both the
 // frame before and the frame after, none with a mean under TRUE_BLACK or over BLOWN. --night: the visit after dark. --bare: the held picture of the swap (StepHold.ts) off, so the two scenes themselves are measured against the same limits. --plant: one
 // black frame and one 20 % darker one put into Get out by hand, to see that both are named
