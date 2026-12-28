@@ -227,11 +227,12 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     black([row((u) => p(X1 * u, brow(X1 * u) - 0.02, zBrow(X1 * u) + 0.03)), back(1, 0.24), back(0.36, 0.25), back(0.1, 0.26)]);
 
     // the upper blade: the bonnet runs on past its cut to a thin edge over the slot
-    const lip = (dy: number, d: number) => row((u) => { const x = X1 * u; return p(x, brow(x) + dy, d === -1 ? zE(x) : zBrow(x) + d * out(x)); });
     const root = row((u) => { const x = X1 * u, y = brow(x) + 0.03; return p(x, y - 0.003, skin(x, y)); });
     // (outside the beak it folds down as a hard eyelid over the lamp, deepest at the nose, so the eye is cut at a slant)
     const fold = (d: number, dy = 0) => row((u) => { const x = X1 * u; return p(x, brow(x) - 0.006 - lid(x) + dy, zE(x) + (0.02 + 0.3 * clamp((x - 0.27) / 0.075, 0, 1)) * out(x) + d); });
-    bands('paint', [root, lip(-0.006, -1), fold(0)], 1);
+    // (every crease with a narrow bevel, so the light catches it)
+    const lipB = row((u) => { const x = X1 * u; return p(x, brow(x) - 0.0025, zE(x) + 0.004); }), lipC = row((u) => { const x = X1 * u; return p(x, brow(x) - 0.007, zE(x)); });
+    bands('paint', [root, lipB, lipC, fold(0)], 1);
     black([fold(0), fold(0.032, -0.008), fold(0.24, 0.02)]);
     // the fender's own edge, turned in beside the slot and down to the splitter
     // (it closes to one point where the bonnet's blade meets it)
@@ -250,14 +251,14 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     // (a straight hard edge grown out of the beak and the fang's root, drawn thin to its outer end, which lies inside the
     // cheek, well under its skin; black under it)
     const bl = (k: number, d: number) => row((u) => { const x = lerp(XB - 0.03, X1 - 0.024, u); return p(x, lerp(low(x), wing(x), k), zLow(x) + d + 0.05 * sstep(0.9, 1, u)); });
-    bands('paint', [bl(-0.3, 0.045), bl(0, 0), bl(1, 0.012)], 1);
+    bands('paint', [bl(-0.3, 0.045), bl(-0.06, 0.003), bl(0.1, 0), bl(1, 0.012)], 1);
     black([bl(-0.3, 0.045), bl(-0.1, 0.2)]);
     black([bl(1, 0.012), bl(1.1, 0.18)]);
 
     // the beak: two facets either side of a ridge, drawn down to a point
     // (its lower edge is the wing line, and it comes back to the lower blade's face at its outer end)
     const beak = (t: number) => row((u) => {
-      const x = XB * u, y0 = brow(x) - 0.017, z0 = lerp(zE(x), lerp(zE(0) + 0.05, zLow(XB) - 0.002, u), t);
+      const x = XB * u, y0 = brow(x) - 0.006, z0 = lerp(zE(x) - 0.002, lerp(zE(0) + 0.05, zLow(XB) - 0.002, u), t);
       return p(x, lerp(y0, wing(x), t), z0);
     }, 20);
     sheet('paint', [beak(0), beak(1)], 1);
@@ -378,7 +379,9 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
         return [p(ax - w, lerp(wing(x - W) + 0.004, yt, t), z + 0.03 * r + l), p(ax - w * 0.05, y, z - 0.04 * r), p(ax + w, lerp(wing(x + W) + 0.004, yt, t), z + 0.03 * r + q), p(ax + w * 0.1, y, z + 0.075 * r)];
       };
       const rs = Array.from({ length: 9 }, (_, i) => rib(i / 8)), col = (j: number, d = 0) => rs.map((r) => r[j].clone().add(v3(0, 0, -d)));
-      both('paint', rs.map((r) => [r[0], r[1]]), 1); both('paint', rs.map((r) => [r[1], r[2]]), 1);
+      // (three-sided: two flat faces and a narrow bevel down the edge between them)
+      const eg = (k: number) => rs.map((r) => r[1].clone().lerp(r[k], 0.09).add(v3(0, 0, -0.001)));
+      for (const [a, b] of [[col(0), eg(0)], [eg(0), eg(2)], [eg(2), col(2)]]) both('paint', a.map((q, i) => [q, b[i]]), 1);
       black(rs.map((r) => [r[2], r[3]])); black(rs.map((r) => [r[3], r[0]]));
       spill(col(1, 0.003), col(2, 0.003)); spill(col(1, 0.003), col(0, 0.003));
     }
