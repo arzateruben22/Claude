@@ -236,9 +236,9 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     const edge = [...sx.map((x) => onScreen(x, hh(x), -0.001)), ...[...sx].reverse().map((x) => onScreen(x, -hh(x), -0.001))]; edge.push(edge[0].clone());
     c('gold', tubeGeo(edge, () => 0.0013, seg(6, 4)));
   }
-  // our split O C, small, in gold
+  // our O and C, small, in gold; the C stands wide open, or at this size the two read as a pair of rings
   const mark = (k: Kit, m: THREE.Matrix4, s: number, r: number, cell: Cell = 'gold') => { for (const sd of [-1, 1]) {
-    const path = range(0, 1, seg(20, 12)).map((t) => { const p = (sd > 0 ? 0.17 : 0.01) * Math.PI + t * Math.PI * (sd > 0 ? 1.66 : 1.98); return v3((sd * 0.056 - 0.051 * Math.cos(p) * (sd > 0 ? -1 : 1) - 0.009 * Math.sin(p)) * s, 0.033 * Math.sin(p) * s, 0); });
+    const path = range(0, 1, seg(20, 12)).map((t) => { const p = (sd > 0 ? 0.31 : 0) * Math.PI + t * Math.PI * (sd > 0 ? 1.38 : 2); return v3((sd * 0.058 + (sd > 0 ? 0.006 : 0) - 0.048 * Math.cos(p) * (sd > 0 ? -1 : 1) - 0.009 * Math.sin(p)) * s, 0.033 * Math.sin(p) * s, 0); });
     c(cell, tubeGeo(path, () => r, seg(7, 5)), m, k);
   } };
 
