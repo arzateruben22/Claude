@@ -1415,7 +1415,7 @@ export class Game {
     const p = this.phys, o = this.showAt ??= { dt: 0, time: 0, day: 1, retro: false, low: false, still: REDUCED_MOTION, height: 800, roof: new THREE.Vector3(0, 0, 9), root: this.car.root.position, psi: 0, vx: 0, vy: 0, traffic: this.traffic, eye: this.camera.position, net: this.net, streets: null };
     o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.height = this.renderer.getSize(this.tmpSize).y;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
-    const view = this.view3(); o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
+    const view = this.view3(); o.back = !!this.photo || this.input.c.lookBack; o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
     const W = this.tmpSize.x, H = this.tmpSize.y, R = this.rearRect, roof = o.roof!; if (R.w && this.rearShown()) roof.set((2 * R.x) / W - 1, (2 * (R.x + R.w)) / W - 1, 1 - (2 * (R.top + R.h + 3)) / H); else roof.set(0, 0, 9);
     return o;
   }

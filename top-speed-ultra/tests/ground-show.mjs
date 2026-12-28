@@ -193,11 +193,16 @@ await check('Heat 5 on Retro Low with a SWAT wall and the air show in the same p
       g.over = false; g.pur.bust = 0; if (X.heat !== 5) X.setHeat(5); if (g.phys.vx < 25) g.phys.vx = 40; bot.steer(g.input.c); step(g); if (i % 4) continue;
       const p = g.phys; root.set(p.x - G.ORIGIN.x, p.y, p.z - G.ORIGIN.z); cam.position.set(root.x, root.y + 3.4, root.z); cam.rotation.set(0, p.psi + Math.PI, 0, 'YXZ'); cam.updateMatrixWorld();
       A.frame({ chase: X, view: g.view(), traffic: g.traffic, env, scene, camera: cam, root, show: true, street: false, high: false, retro: true, hdr: false, still: false, outside: true }, 4 * DT);
-      const q = draw(S, { low: true, dt: 4 * DT }); if (!q.walls) continue; frames++; if (A.stats.tris > 1200) jets++; if (q.tris + A.stats.tris > LIMIT.low) over++;
+      const q = draw(S, { low: true, back: seed === 9 || i % 8 === 0 /* looking back every other picture, in the last drive all the way */, dt: 4 * DT }); if (!q.walls) continue; frames++; if (A.stats.tris > 1200) jets++; if (q.tris + A.stats.tris > LIMIT.low) over++;
       if (q.tris + A.stats.tris > most) { most = q.tris + A.stats.tris; const w = X.wall.list.find((k) => k.live); top = `${Math.round(q.tris)} on the ground + ${Math.round(A.stats.tris)} in the air${w ? `, ${Math.round(w.s - p.s)} m before it` : ""}`; }
     }
   }
   expect(frames > 300 && jets > 20, `a wall in only ${frames} pictures, with the jets in ${jets}`); expect(most <= LIMIT.low && !over, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `${over} of ${frames} over 5,000; ${Math.round(most)} at most (${top}); a wall in ${frames} pictures, the jets with it in ${jets}`;
+});
+await check('on Low the team are whole when you look back at them, up to 60 m past the wall, and only then', () => {
+  calm(5, { start: 'CA-91 East', at: 0.1 }); const S = new G.GroundShow(), X = g.chase, p = g.path, W = S.swat; let s = g.phys.s + 500; while (X.wall.fit(p, s, g.net)) s += 25; const w = X.wall.put(X.wall.list[0], p, s, 0, 500); w.passed = true;
+  const all = W.mesh.geometry.index.count / 3, rows = []; for (const m of [4, 16, 32, 55, 90]) { g.phys.placeAt(p, w.s + m, p.laneCenter(1), 78); draw(S, { low: true }); const a = W.tris; draw(S, { low: true, back: true }); const b = W.tris; expect(a < all && (m < 60 ? b > a + 300 && b < all : b === a), `${m} m past it: ${a} and ${b} of ${all}`); rows.push(`${m} m: ${a} / ${b}`); }
+  return rows.join(', ');
 });
 await check('in Anaheim they stand on the kerb of the side streets: off every lane, on the ground, clear of the other streets', () => {
   let n = 0, born = 1e9; const seen = new Set();

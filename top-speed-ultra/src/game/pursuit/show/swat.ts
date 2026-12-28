@@ -84,7 +84,7 @@ class Stage extends Build {
       norm[i * 4] = Math.round(x * 127); norm[i * 4 + 1] = Math.round(y * 127); norm[i * 4 + 2] = Math.round(z * 127);
       for (let j = 0; j < 3; j++) col[i * 4 + j] = Math.round(Math.min(1, C[i * 3 + j]) * 255); col[i * 4 + 3] = f[i] * PARTS + K[i];
     }
-    const order = [...this.d.keys()].sort((a, b) => +this.d[a] - +this.d[b]);
+    const rank = (t: number) => (!this.d[t] ? 0 : f[t * 3] > 0 ? 1 : 2), order = [...this.d.keys()].sort((a, b) => rank(a) - rank(b));      // (of the fine ones the team's first: looking back at them)
     for (const t of order) for (let i = t * 3; i < t * 3 + 3; i++) {
       const key = `${P[i * 3].toFixed(3)},${P[i * 3 + 1].toFixed(3)},${P[i * 3 + 2].toFixed(3)},${norm.subarray(i * 4, i * 4 + 3).join()},${col.subarray(i * 4, i * 4 + 4).join()},${w[i * 2]},${w[i * 2 + 1]}`;
       let k = seen.get(key); if (k === undefined) { k = from.length; seen.set(key, k); from.push(i); } index.push(k);
@@ -95,7 +95,7 @@ class Stage extends Build {
     o.setAttribute('color', new THREE.BufferAttribute(pick(new Uint8Array(c * 4), col, 4), 4, true));
     o.setAttribute('aWord', new THREE.Float16BufferAttribute(pick(new Uint16Array(c * 2), w.map(THREE.DataUtils.toHalfFloat), 2), 2));
     o.setIndex(new THREE.BufferAttribute(new Uint16Array(index), 1));
-    o.userData.coarse = this.d.filter((x) => !x).length * 3; g.dispose();
+    o.userData.coarse = order.filter((t) => !rank(t)).length * 3; o.userData.team = order.filter((t) => rank(t) < 2).length * 3; g.dispose();
     return o;
   }
 }
@@ -418,19 +418,19 @@ export class SwatShow {
 
   /** once a frame, while a Pursuit is on screen (`X`: the walls; `G`: the ground show, for its sprites and its beat) */
   frame(X: SwatWall, v: PlayerView, c: GroundCtx, G: GroundShow, lift: number, t: number) {
-    this.n = 0; const rich = !c.low && !c.retro, dt = Math.min(c.dt, 0.05), from = v.path === this.on ? this.was : v.s; let close = false;
+    this.n = 0; const rich = !c.low && !c.retro, dt = Math.min(c.dt, 0.05), from = v.path === this.on ? this.was : v.s; let close = false, team = false;
     this.was = v.s; this.on = v.path;
     for (let e = 0; e < X.list.length; e++) {
       const w = X.list[e], p = w.path; if (!w.live || !p) continue;
       const away = p === v.path ? w.s - v.s : Math.hypot(w.x - v.x, w.z - v.z); if (away > WALLS || away < -NEAR) continue;
-      if (away < FINE && away > 6 || w.hit && away > -FINE) close = true;      // (going past it nobody sees the small parts, and behind you they are in the mirror only; stopped at it you do)
+      if (away < FINE && away > 6 || w.hit && away > -FINE) close = true; else if (c.back && away <= 6 && away > -60) team = true;      // (going past it nobody sees the small parts, and behind you they are in the mirror only; stopped at it you do, and looking back you see the team)
       if (this.of[e] !== w.id) this.lay(w, e, p, v.v);
       this.stand(w, e, away, v, c, G, lift, t);
       if (away < NEAR + TAPER[1]) this.taper(w, e, p, v, from, c, G, lift, dt, t);
       if (this.wreck && this.wreck.on && this.wreck.wall === w) this.crash(this.wreck, c, G, dt, v);
     }
     const m = this.mesh, g = rich ? (this.fancy ??= this.fine()) : this.plain; if (m.geometry !== g) m.geometry = g;
-    const all = !c.low || close ? g.index!.count : (g.userData.coarse as number); if (g.drawRange.count !== all) g.setDrawRange(0, all); this.tris = all / 3;
+    const all = !c.low || close ? g.index!.count : (g.userData[team ? 'team' : 'coarse'] as number); if (g.drawRange.count !== all) g.setDrawRange(0, all); this.tris = all / 3;
     if (this.n) { this.look.needsUpdate = this.glow.needsUpdate = this.dent.needsUpdate = true; }
   }
   private fine() { const g = fineGeometry(); this.wear(g); return g; }

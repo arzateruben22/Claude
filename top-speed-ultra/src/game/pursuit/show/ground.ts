@@ -42,6 +42,7 @@ export interface GroundCtx {
   roof?: THREE.Vector3;                    // the rear-view mirror on it: its left, right and lower edge, -1..1; z 9 without one
   side?: number;                           // the tangent from its middle to its side edge
   seat?: boolean;                          // the camera is in the car (or on its hood), looking ahead
+  back?: boolean;                          // the big picture looks at what is behind you (looking back, the photo camera)
   net?: Network | null; streets?: StreetGraph | null;      // the freeways, and Anaheim's streets while you are on them
 }
 
