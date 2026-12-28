@@ -1419,9 +1419,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
   if (P.brand === 'oc' && o.edition !== 'standard') {
     const number = o.plaque ?? plaqueNumber();
     mats.plaque = once('m.plaque' + number + q, () => new THREE.MeshPhysicalMaterial({ map: plaqueTex(number, high ? 1024 : 512), metalness: 0.65, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.08, envMapIntensity: 0.9 }));
-    const put = (w: number, m: THREE.Matrix4) => {
-      const face = new THREE.PlaneGeometry(w, w / 4); face.translate(0, 0, 0.0052); kit.add('plaque', face, m);
-      const base = new RoundedBoxGeometry(w + 0.01, w / 4 + 0.01, 0.006, 2, 0.002); base.translate(0, 0, 0.002); kit.add('carbon', base, m, 0.05);
+    const put = (w: number, m: THREE.Matrix4, to = kit) => {
+      const face = new THREE.PlaneGeometry(w, w / 4); face.translate(0, 0, 0.0052); to.add('plaque', face, m);
+      const base = new RoundedBoxGeometry(w + 0.01, w / 4 + 0.01, 0.006, 2, 0.002); base.translate(0, 0, 0.002); to.add('carbon', base, m, 0.05);
     };
     // the console: the plate's normal tilted 0.3 rad back toward the driver, its lettering's top toward the nose. The
     // hypercar's own console (interior 'hyper') is 30 % narrower and sits lower and further forward with its seats
@@ -1440,7 +1440,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const sm = hyper ? new THREE.Matrix4().makeBasis(v3(0, 0, -1), v3(0, 1, 0), v3(1, 0, 0)).setPosition(-hw + 0.001, hy, zs)
       : new THREE.Matrix4().makeTranslation(-xm, ys + 0.006, zs)
         .multiply(new THREE.Matrix4().makeRotationZ(-0.25)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
-    put(0.14, sm);
+    // (and it swings with that door: left in the cabin it hung in the air as the door rose, across the eye's way out)
+    put(0.14, sm, hyper ? dk : kit);
     group.userData.plaques = { number, sill: hyper ? { x: -hw, y: hy, z: zs, capW: Math.abs(wallX(zs) - gx) } : { x: -xm, y: ys + 0.006, z: zs, capW: 0.845 - gx }, console: { x: 0, y: 0.459 + cy, z: -0.1 + cz } };
   }
 

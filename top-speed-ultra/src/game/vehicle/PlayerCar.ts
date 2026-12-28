@@ -420,7 +420,7 @@ export class PlayerCar {
       tailFill([em.grilleMesh, em.carbon, em.dark]);
     }
     for (const k of SWITCHED_LAMPS) { const m = ext.getObjectByName(k); if (m) m.visible = false; }
-    this.armsAt.set(...seatOffset(P)); this.leaving = null;
+    this.armsAt.set(...seatOffset(P)); this.leaving = null; this.arms?.leave?.(null);
     if (this.arms) this.arms.group.position.copy(this.armsAt);
     for (const n of this.nozzles) n.parent?.remove(n);
     // each nozzle carries its jet's cone (drawn only while gas flows; ThrustJets drives the shared material)
