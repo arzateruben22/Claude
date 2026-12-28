@@ -1,0 +1,28 @@
+  PASS  driving HUD: condensed, inside its budget, controls reachable  390x844 10.8%, cluster to 16.2%, controls from 81.3%; 390x715 in the app 12.0%, cluster to 17.5%, controls from 75.1%; 844x390 11.5%, cluster to 25.9%, controls from 56.9%  (21.7 s)
+  PASS  two fingers on a phone control keep the first drag until its own release or cancel  steer, gas, brake and slide stay independent and release cleanly  (0.3 s)
+  PASS  new HUD controls: no HANDBRAKE button and no ABS | TCS bar, BRAKE (with its emblem) between the steering pad and GAS; VIEW by Pause; no overlap among the pedals, the pad, CLEAR PATH, JUMP, the drift readout, Pause, VIEW, the map and the route shield at 390 x 844 and 844 x 390; 44 px or more  390x844 (ultra): steer to 196, BRAKE 206..294 (emblem 40 px), GAS from 304, CLEAR PATH 238..300 x 686..748, JUMP 306..368 x 662..724, VIEW 208,60, no overlaps among emb/brake/gas/steer/clear/thrust/drift/menu/view/map/road; .hud-ability face: glass at 0.86, its ring, inside pixel 36/255; .hud-thrustbtn face: glass at 0.86, its ring, inside pixel 37/255; 844x390 (ultra): steer to 291, BRAKE 599..693 (emblem 40 px), GAS from 705, CLEAR PATH 615..677 x 222..284, JUMP 713..775 x 198..260, VIEW 589,10, no overlaps among emb/brake/gas/steer/clear/thrust/drift/menu/view/map/road  (15.2 s)
+  PASS  Neon HUD: the arc fills with speed, Heat 1-5 climb, the minimum speed warns, words 12 px+ at 4.5:1 over a white sky, no flash over 3 a second, no blur, still with reduced motion  ultra: arc 0 mph 5, 60 mph 32, 120 mph 59, 200 mph 94, 420 mph 161 of 166 px; edge 0.6 < 0.7 < 0.82 < 0.92 < 1, beat 2.4 > 1.6 > 1.1 > 0.8 s; "Min 100" 176 px wide in the plate; lowest contrast 5.0:1; quickest repeat 800 ms; reduced motion: none  (3.9 s)
+  PASS  new HUD top bar: Pause, VIEW (a tap changes the camera) and Auto-drive, the quick menu has Camera and Go to; no ABS | TCS bar or switch: Physics.abs always on, Physics.tc follows the handling (off at Simulation), the display follows  top bar Pause + View + Auto-drive (hidden: Go to, Radio); VIEW at 208,60 over nothing, taps chase → free → cinematic; quick menu Map, Go to, Auto-drive, Garage, Settings, Camera, Radio; no ABS | TCS bar; ABS on at every handling; TCS Arcade true, Sport true, Custom 0.85 true, Simulation false (kept on a re-place), back at 0.35 true; the display follows  (16.3 s)
+  PASS  follow the route: route on the corner map, lane hint, an Auto-drive button that adds nothing to the HUD cover; touch steer and brake take over  map accent pixels 0 → 2135 (652 route points); lanes 2 of 5 lit, "Keep right"; AUTO on; 390x844 14.3% → 14.3%, controls from 78.4%; 390x760 15.8% → 15.8%, controls from 76.1%; 844x390 16.0% → 16.0%, cluster to 39.5% → 39.5%; steer drag and BRAKE each took over; cleared  (31.5 s)
+handling 0.35 (Custom)
+
+phone
+  PASS  HUD: compass ring; clock in the pause screen; Minimal tucks the extra numbers away after 4 s, the map and Pause stay, a tap brings them back  compass 304°, "12:30 PM · 72° · simulated"; tucked away 3.64 s after Resume, the map stayed; a tap brought them back; the chip paused  (32.8 s)
+  PASS  sky camera: a sharp live picture inside its frame; it stays in the Minimal HUD  172 px for 86 CSS px at 2x, mean 138.29, sd 22.94, up while the HUD is tucked; self-check "copy ok: 49/49 opaque, 49 lit (the view: 49), 49/49 match the view"  (7.0 s)
+  PASS  phone: no page errors    (0.0 s)
+  (69 s)
+
+3/3 passed
+RC 0
+handling 0.35 (Custom)
+
+phone
+  PASS  driving HUD: condensed, inside its budget, controls reachable  390x844 10.8%, cluster to 16.2%, controls from 81.3%; 390x715 in the app 12.0%, cluster to 17.5%, controls from 75.1%; 844x390 11.5%, cluster to 25.9%, controls from 56.9%  (18.3 s)
+  PASS  OC Hypercar THRUST key at 390 × 844: over GAS (the ability over the BRAKE / GAS gap), clear of the pedals; a tap is a hop, holding adds nothing  "Jump" 62 × 62 px over GAS (10 px above it), the ability over the BRAKE / GAS gap; a press: a hop at once, held through the landing: 0 N, no second hop (63.5 mph); a second tap: a 1.89 m hop  (11.5 s)
+  PASS  OC Hypercar HUD at 844 × 390 (a phone sideways): THRUST over GAS, the ability over the BRAKE / GAS gap, the strip in the plate; clear of the corner map, the pedals, the steering rail and the road plate  844 × 390: THRUST 760-822 × 198-260 over GAS (752-830), the ability 662-724 × 222-284 over the BRAKE / GAS gap; the strip in the plate at 76-91; the corner map 742-830 × 8-96; no overlaps  (1.3 s)
+  PASS  iPhone safe areas: no control or HUD text under the Dynamic Island, the home bar or the sides, upright and sideways (menu, garage, store, character picker, map, HUD, pause, end card, Pursuit)  393 x 852 clear; 852 x 393 clear  (107.9 s)
+  PASS  phone: no page errors    (0.0 s)
+  (167 s)
+
+5/5 passed
+RC 0

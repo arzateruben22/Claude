@@ -1,0 +1,53 @@
+on the streets, about 21 mph, only GAS held
+  PASS  the way back opens in full: "Back to the freeway I-405 North 405", 175 x 44 px
+  PASS  after 10 s at 20 mph the map is up at the top right (Minimal HUD, idle: true)
+  PASS  the prompt is a small key: 44 x 44 px, named "Back to the freeway: I-405 North"
+  PASS  streets, the prompt open: nothing touches on 5 phones
+  PASS  streets, the prompt folded: nothing touches on 5 phones
+  PASS  another freeway's name opens it again: "Back to the freeway I-5 South 5"
+  PASS  a finger on its words for 5.6 s: it waits (175 px), and the lift starts the route (true)
+  PASS  news beside an outing's card, it is the key all the same (44 px, "Back to the freeway: CA-57 North")
+  PASS  at an outing's start: nothing touches on 5 phones
+  PASS  one tap on it starts the guidance (to CA-57 North)
+  PASS  with the route running it is gone (none), the map up
+  PASS  streets, with a route: nothing touches on 5 phones
+  PASS  all 131 street names are whole in the chip (the long ones: S Harbor Blvd, W Orangewood, S Clementine St, S Manchester, W Manchester, W Santa Ana St, W Sycamore St, N Anaheim Blvd, N Claudina St, E Sycamore St, E Santa Ana St, S Claudina St, S Anaheim Blvd, N State College, S Sunkist St, S State College, E Cerritos Ave, E Orangewood, S Phoenix Club, S Rio Vista St, N Rio Vista St, The City Dr N, The City Dr S, N Rampart St, S Jacaranda St, S Campton Ave, S Mountain View, E Wakefield Ave, S Moutain View, S Nautical St, S Santa Cruz St, S Western Ave, S Beach Blvd, N Western Ave, S Magnolia Ave, N Magnolia Ave, W La Palma Ave, N Brookhurst St, S Brookhurst St, E La Palma Ave, S Placentia Ave, N Kraemer Blvd); a longer one would end in dots (true)
+the map by speed, on the freeway
+  PASS  the map at 65 mph up, 95 mph up, 120 mph gone, 95 mph gone, 92 mph gone, 80 mph up
+  PASS  91 to 99 mph and back, from above and from below: it changed 0 times
+  PASS  freeway: nothing touches on 5 phones
+  PASS  past 100 mph and back: at most 6 % of the map is left with the box or the road's name on it ([{"ms":600,"moving":10,"worst":[320,0.06,"hud-bests"]},{"ms":520,"moving":5,"worst":null}])
+  PASS  a hard brake, still at 134 mph: the road's name stays away ({"wake":true,"fast":true,"fresh":false,"idle":true,"mph":134,"sign":false})
+  PASS  braking hard at speed: nothing touches on 5 phones
+  PASS  a tap at 120 mph: the same ({"wake":true,"fast":true,"fresh":false,"idle":false,"mph":120,"sign":false})
+  PASS  120 mph after a tap: nothing touches on 5 phones
+  PASS  120 mph with a route: the map steps aside, the next turn stays ("2.7 mi Keep right CA-55 NORTH")
+  PASS  120 mph with a route: nothing touches on 5 phones
+  PASS  120 mph, 600 m before the turn ({"wake":true,"fast":true,"fresh":false,"idle":true,"mph":120,"sign":false})
+  PASS  120 mph close to the turn: nothing touches on 5 phones
+the exit ahead
+  PASS  an exit to the streets ahead opens it: "Exit 0.9 mi Anaheim streets"
+  PASS  5 s later it is a key again (44 px)
+  PASS  exit ahead, the prompt open: nothing touches on 5 phones
+  PASS  exit ahead, the prompt folded: nothing touches on 5 phones
+  PASS  nearer the same exit it stays folded ("Exit 0.8 mi: Anaheim streets", 44 px)
+  PASS  a tap starts the route and Auto-drive's key takes its place; a double tap (186 ms) does not switch that on (false), a tap later does (true)
+the window itself
+  PASS  taps on it: sky, map, sky (never off)
+  PASS  turned off it stays off, with a Map key in its corner (true)
+  PASS  the key brings the map back
+Pursuit
+  PASS  the heat box has the corner, as before (heat 1, the map hidden)
+  PASS  Pursuit, the window map: nothing touches on 5 phones
+  PASS  Pursuit, the window sky: nothing touches on 5 phones
+  PASS  Pursuit, the window off: nothing touches on 5 phones
+an outing's result, and Cops & Robbers
+  PASS  an outing's result: nothing touches on 5 phones
+  PASS  a round of Cops & Robbers keeps the map
+  PASS  Cops & Robbers: nothing touches on 5 phones
+  PASS  Cops & Robbers, the window off: nothing touches on 5 phones
+  PASS  the round's result: nothing touches on 5 phones
+  PASS  no page errors
+
+all passed
+RC 0

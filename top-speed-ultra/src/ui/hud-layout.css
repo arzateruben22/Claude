@@ -25,7 +25,7 @@
 .app[data-skin][data-hud="pl"] { --keys-r: calc(var(--sa-r) + 14px + var(--map) + 10px); }
 
 /* ---------------------------------------------------------------- phone (upright and on its side): the top */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 10px); gap: 5px; padding: 8px 12px 8px 14px; clip-path: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 10px); gap: 5px; padding: 9px 12px 9px 14px; clip-path: none; }
 .app[data-skin][data-hud="pp"] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 10px - 14px - var(--col) - 10px - 44px - 10px); }
 .app[data-skin][data-hud="pl"] .hud-plate { width: 236px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-row { height: 34px; gap: 6px; align-items: baseline; }

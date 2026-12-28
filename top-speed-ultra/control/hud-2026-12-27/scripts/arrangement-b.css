@@ -1,2 +1,0 @@
-/* arrangement B: in the map's column, under the score box */
-.app[data-skin][data-hud="pp"] .venue-prompt, .app[data-skin][data-hud="pp"] .venue-prompt:not([data-folded]) { top: calc(var(--sa-t) + 15px + var(--map) + 11px + 30px + 50px); right: calc(var(--sa-r) + 15px); max-width: calc(100vw - 25px); }

@@ -1,3 +1,0 @@
-/* arrangement A: over JUMP at the right thumb */
-.app[data-skin][data-hud="pp"] .venue-prompt, .app[data-skin][data-hud="pp"] .venue-prompt:not([data-folded]) { top: auto; right: calc(var(--sa-r) + 31px); bottom: calc(var(--ctl-b) + var(--nh-gas-h) + 10px + 62px + 12px); max-width: calc(100vw - 62px); }
-.app[data-skin][data-hud="pl"] .venue-prompt { top: auto; right: calc(var(--sa-r) + 31px); bottom: calc(var(--ctl-b) + var(--nh-gas-h) + 10px + 62px + 12px); }
