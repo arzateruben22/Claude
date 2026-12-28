@@ -124,12 +124,13 @@
 .app[data-skin][data-hud="pp"]:has(.activity-guide) .venue-prompt:not([data-folded]) { top: calc(var(--sa-t) + 110px); }
 /* (the first drive's hint has the top middle on its side: under the row while a prompt is in it) */
 .app[data-skin][data-hud="pl"]:has(.venue-prompt) .notices[data-place="drive"][data-spot="side"] { top: calc(var(--sa-t) + 92px); }
-/* a desktop: beside the map's dial, opening to the right (over a touch screen's steering pad); at the edge while the dial is not there */
+/* a desktop: beside the map's dial, opening to the right (over a touch screen's steering pad); at the edge when there is no dial */
 .app[data-skin][data-hud="desk"] .venue-prompt { left: calc(var(--sa-l) + 14px + var(--map) + 14px); bottom: calc(var(--bot) + 62px); grid-template-columns: 44px 1fr; justify-content: start; }
 .app[data-skin][data-hud="desk"] .venue-prompt[data-folded] { grid-template-columns: 44px 0fr; }
 .app[data-skin][data-hud="desk"] .vp-key { order: -1; }
 .app[data-skin][data-hud="desk"] .vp-text > * { padding: 0 17px 0 0; }
-.app[data-skin][data-hud="desk"]:is(:not(:has(.corner.map)), .hud-idle:not(:has(.hud[data-wake]))) .venue-prompt { transform: translateX(calc(-14px - var(--map))); }
+/* (not while the dial is only tucked away: on a touch screen the press that wakes the HUD would slide the key from under the finger) */
+.app[data-skin][data-hud="desk"]:not(:has(.corner.map)) .venue-prompt { transform: translateX(calc(-14px - var(--map))); }
 /* (the first-drive quick-menu hint is a notice now, in the one place notices sit: notices.css) */
 
 /* ---------------------------------------------------------------- the controls (every layout that shows them) */
