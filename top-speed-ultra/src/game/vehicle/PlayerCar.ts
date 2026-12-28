@@ -974,10 +974,10 @@ export class PlayerCar {
   }
   /** where the near hand meets the door's card (shut) and the sill, in the arms' frame: a palm's width in from the car's side */
   private holds() {
-    const { P, W, rb } = doorOutline(this.cfg!.car), z = Math.min(rb[0] - 0.18, -0.05);
+    const { P, W, rb } = doorOutline(this.cfg!.car), z = Math.min(rb[0] - 0.18, -0.05), [x, y] = this.row?.sill ?? [-W(z) + 0.085, rb[1] + 0.006];
     return {
       pull: (P.armRoom ? new THREE.Vector3(-0.46, 0.68, -0.4) : new THREE.Vector3(-P.cabinW + 0.03, 0.8, -0.16)).sub(this.armsAt),
-      sill: new THREE.Vector3(-W(z) + 0.085, rb[1] + 0.006, z).sub(this.armsAt),
+      sill: new THREE.Vector3(x, y, z).sub(this.armsAt),
     };
   }
 
