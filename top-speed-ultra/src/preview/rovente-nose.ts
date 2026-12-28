@@ -212,6 +212,8 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       if (!ring) { const q = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < q.count; i++) uv.setXY(i, q.getX(i), q.getZ(i)); }
       // (the walls shaded as upright faces: a sloping one caught the sun as a white glint)
       if (key === 'carbon') { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { const v = v3(n.getX(i), Math.min(n.getY(i), 0) - 0.25, n.getZ(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
+      // (the lip shades nearly as the skin it lies on, its inner side wholly: on its own it lit up at night as a dotted line)
+      if (key === 'paint') { const n = g.attributes.normal, w = VM + 1; for (let i = 0; i < n.count; i++) { const [x, z] = VENT[i % w % VM], e = 0.01, a = top(x, z), v = top(x, z + e).sub(a).cross(top(x + e, z).sub(a)).normalize(); v.x *= sd; v.lerp(v3(n.getX(i), n.getY(i), n.getZ(i)), i < 2 * w ? 0.35 : 0).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
       kit.add(key, g, null, key === 'carbon' ? 0.24 : key === 'paint' ? 1 : 'keep');
     });
    }
