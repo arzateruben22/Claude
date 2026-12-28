@@ -242,7 +242,8 @@ async function main(page: Embed, options: MountOptions) {
   // the lot heads' glow, and the pool of light on the ground under each (the asphalt's dark albedo swallows the baked
   // light, as at Lot 57): one draw call each
   let pools!: THREE.Mesh;
-  const POOL_FADE = 0.85;
+  // (the lamps' share at the swap: small, for the pools' own curve is full from about a sixth of it, mats.ts litGrain)
+  const POOL_AT_CAR = 0.022;
   {
     const heads = kit.emitters.filter((e) => e.ch === 1 && (e.down ?? 0) > 1.5);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(heads.map((e) => [e.x, e.y + 0.08, e.z]).flat(), 3)); g.computeBoundingSphere();
@@ -1169,7 +1170,7 @@ async function main(page: Embed, options: MountOptions) {
     else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     // HD and Ultra: the lamps' light on the ground lies over the aisle's asphalt too (1.6 cm: seen from close by, that one
     // covered it up to a straight line beside your car), and comes up as you leave the car (at the swap the asphalt is as the drive shows it)
-    pools.position.y = quality === 'low' ? 0 : 0.012; mats.pool.opacity = night * 0.5 * (quality === 'low' ? 1 : 1 - POOL_FADE * (embed?.crossing?.byCar ?? 0));
+    pools.position.y = quality === 'low' ? 0 : 0.012; mats.pool.opacity = night * 0.5 * (quality === 'low' ? 1 : lerp(POOL_AT_CAR, 1, (1 - (embed?.crossing?.byCar ?? 0)) ** 2));
     STEP_HOLD.aim('walk', camera);
     render();
     if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
