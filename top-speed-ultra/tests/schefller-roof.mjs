@@ -86,6 +86,9 @@ for (const q of ['low', 'hd']) test(`${q}: every triangle of the painted things 
     const [i, j, l] = [0, 1, 2].map((e) => g.index ? g.index.getX(k + e) : k + e); a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j).sub(a); c.fromBufferAttribute(p, l).sub(a);
     if (b.cross(c).length() / 2 < 1e-9 || [i, j, l].some((v) => !(Math.hypot(n.array[v * 3], n.array[v * 3 + 1], n.array[v * 3 + 2]) > 0))) bad.push(k / 3);
   }
+  // the white block's mural looks south (+z): a triangle of it turned to the wall isn't drawn (four leaves ended cut off square until v119)
+  let away = 0, front = 0; for (let k = 0; k < tot; k += 3) { const v = [0, 1, 2].map((e) => new THREE.Vector3().fromBufferAttribute(p, g.index ? g.index.getX(k + e) : k + e)); if (v.every((t) => t.z > P.MURAL.z1 + 0.003 && t.z < P.MURAL.z1 + 0.04 && t.x > P.MURAL.x0 && t.x < P.MURAL.x1)) (v[1].sub(v[0]).cross(v[2].sub(v[0])).z > 0) ? front++ : away++; }
+  assert.ok(front > 60 && away === 0, `${away} of the mural's ${front + away} triangles face the wall`);
   assert.equal(bad.length, 0, `${bad.length} of ${tot / 3} triangles, the first ${bad.slice(0, 5)}`); d.level.release();
 });
 test('the key: whoever holds it comes up, and anyone else is told what it takes', () => {

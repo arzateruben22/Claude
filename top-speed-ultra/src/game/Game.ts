@@ -1275,6 +1275,7 @@ export class Game {
   private mode: Mode = 'free';
   private cam: CamMode = 'cockpit';
   private camBlend = 1;
+  private camCut = false;            // the view was just cut to: its field of view is there at once too
   private camFrom = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   private chasePos = new THREE.Vector3();
   private chaseFwd = new THREE.Vector3(0, 0, 1);
@@ -1424,7 +1425,8 @@ export class Game {
   readonly airShow = new AirShow();
   private airAt: AirFrame | null = null;
   private airFrame(dt: number) {
-    const view = this.view3(), at = this.view(), o = this.airAt ??= { chase: this.chase, view: at, traffic: this.traffic, env: this.env, scene: this.scene, camera: this.camera, root: this.car.root.position, show: false, street: false, high: false, retro: false, hdr: false, still: REDUCED_MOTION, outside: false };
+    const view = this.view3(), at = this.view(), o = this.airAt ??= { chase: this.chase, view: at, traffic: this.traffic, env: this.env, scene: this.scene, camera: this.camera, root: this.car.root.position, show: false, street: false, high: false, retro: false, hdr: false, still: REDUCED_MOTION, outside: false, gap: { l: 0, r: 0 } };
+    { const W = this.renderer.getSize(this.tmpSize).x, R = this.rearRect; o.gap!.l = R.w ? Math.max(0, (2 * (R.x + R.w)) / W - 1) : 0; o.gap!.r = this.skyR ? (2 * this.skyR) / W - 1 : 0; }      // (the helicopters keep to it)
     o.view = at; o.traffic = this.traffic; o.show = this.pur.on && !this.attract; o.street = !!this.city; o.high = this.live.post; o.retro = !!this.style; o.hdr = !!this.style || !!this.composer;
     o.outside = view === 'chase' || view === 'cinematic' || this.introOutside;
     this.airShow.sky.ribbon = this.loop.violet; this.airShow.sky.aloft = this.loop.aloft;
@@ -1656,9 +1658,10 @@ export class Game {
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
+        this.chase.squad.off(this.traffic);      // (their roadblock, truck or wedge is called off with them, so nothing warns of it)
         // (never into a car: the lane beside it where somebody is in the way)
-        if (sn.ok && !this.streetChase) sn.d = path.laneCenter(this.landing(path, sn.s, path.laneOf(sn.d), Math.max(0, sn.v)));
-        if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH);
+        const at = sn.ok ? sn.s : this.phys.s, v = sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH;
+        if (!this.streetChase) this.placeCar(path, at, this.landing(path, at, path.laneOf(sn.ok ? sn.d : this.phys.d), v), v);
         // (and nobody close round it, more the faster it goes: he has just looked up from an ad)
         if (!this.streetChase) this.traffic.clearAround(this.phys.x, this.phys.z, clamp(60 + this.phys.vx * 1.5, 120, 200));
         // (a wall you had passed is ahead of you again: it is called again)
@@ -4289,10 +4292,18 @@ export class Game {
   }
   setCam(c: CamMode, quiet = false) {
     if (c === this.cam || (this.tag && !quiet)) return;   // (a round is first person throughout: Cops & Robbers)
+    const out = (m: CamMode) => m === 'chase' || m === 'cinematic', was = this.cam;
     this.camFrom.p.copy(this.camera.position); this.camFrom.q.copy(this.camera.quaternion);
     this.camBlend = 0; this.cam = c;
     this.input.freeLook = c === 'free';
     if (c === 'chase') this.chasePos.copy(this.camera.position);
+    // (2026-12-27) between the seat, the hood and the views from outside it is a clean cut: a straight way there went in through
+    // the car's back, with its outside already taken away for the seat and the Founder's flames drawn for eyes that were not there yet
+    if (!quiet && !this.photo && !(out(was) && out(c))) {
+      const r = this.car.root.position, h = this.phys.psi;
+      this.camBlend = 1; this.camCut = true; this.glideFrom = null; this.chaseHome = null;
+      if (out(c)) { this.chaseFwd.set(Math.sin(h), 0, Math.cos(h)); this.chasePos.set(r.x, r.y + 2.7, r.z); }      // (behind the car as it goes now: neither was kept up from the seat)
+    } else
     // (on the ribbon the car leaves a fixed point behind at 400 mph and turns over: the change is a glide kept with the car. With reduced motion the view stays where it is)
     if (this.loop.riding) { if (REDUCED_MOTION) this.camBlend = 1; else this.glide(); }
     if (!quiet) this.ev.toast(CAM_LABEL[c], 'info');
@@ -4620,7 +4631,9 @@ export class Game {
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    const cones = this.chaseMarks.ground.swat.kicked;
     this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract, this.showCtx(dt));
+    if (this.chaseMarks.ground.swat.kicked > cones) this.audio.thump(2.5);      // (a cone before the SWAT wall: a soft knock, one a frame at most)
     if (this.tag) {
       const t = this.tag, u = t.bot.unit, live = !t.result, bag = t.paint.bag, d = bag.on ? null : t.rules.drop, night = 1 - this.env.daylight, step = this.paused ? 0 : dt;
       this.car.splasher.frame(step, this.car.guarding, t.rules.holder === 0, t.paint.tank[0], night, REDUCED_MOTION);
@@ -4840,6 +4853,8 @@ export class Game {
     this.car.setOutsideView(!seat || step === 2);
     this.car.setCabinHidden(step === 2, !!this.crossing?.active && this.crossing.outside);   // (from the chase view nobody is drawn getting out: no arms left at the wheel)
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
+    this.midMirrorSeen = seat && step !== 2 && this.car.midMirror;
+    if (this.midMirrorSeen) this.car.cabinMirror.update(this.rearLight());
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
@@ -4921,6 +4936,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // nothing the rest of the time. In CSS pixels from the buffer's bottom left (three's setScissor scales by the pixel ratio).
   /** (tests) where the rear view was last drawn, CSS pixels from the top left */
   rearRect = { x: 0, top: 0, w: 0, h: 0 };
+  private skyR = 0;                                    // a phone on its side: the left edge of what stands at the right of the sky (the heat box), px; 0 not measured
   private rearAt = -1e9; private rearKey = '';
   private rearPlace(sx: number, sy: number, portrait: boolean) {
     const now = performance.now(), key = sx + 'x' + sy;
@@ -4942,6 +4958,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         boxes.push({ l: q.left - cv.left, r: q.right - cv.left, t: q.top - cv.top, b: q.bottom - cv.top });
       }
     } catch { /* no page (a test without one): the corner */ }
+    this.skyR = Math.min(sx, ...boxes.filter((q) => q.l > sx * 0.5 && q.t < sy * 0.4 && q.b > 60).map((q) => q.l));
     // Do not cache a measurement made while changing screens.
     if (!boxes.length) this.rearAt = -1e9;
     // a phone on its side with a notch: the speed box sits further in and pushed the view down over the road. It takes the
@@ -4972,6 +4989,16 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   }
   // (a phone on its side has it in the middle of the sky, right where the Golden Ribbon stands: it gives way for those few seconds)
   private rearShown() { return this.pur.on && !this.attract && !this.over && this.pur.tail >= 0 && !(this.loop?.live && this.rearRect.x < this.host.clientWidth / 2 && this.rearRect.x + this.rearRect.w > this.host.clientWidth / 2); }
+  // the middle mirror of a cockpit with no live one (CabinMirror.ts): on the screen this frame, and the hour's colours for it
+  private midMirrorSeen = false;
+  private readonly rearHue = { haze: new THREE.Color(), sky: new THREE.Color(), day: 1, wet: 0 };
+  private rearLight() {
+    const l = this.rearHue, e = this.env, fog = this.scene.fog as THREE.Fog | null;
+    l.day = e.daylight; l.wet = e.wet;
+    if (fog) l.haze.copy(fog.color);
+    l.sky.copy(SKY_NIGHT).lerp(SKY_DAY, l.day).lerp(l.haze, 0.8 * e.cloudDark);
+    return l;
+  }
   private renderRearView() {
     if (!this.rearShown()) return;
     const r = this.renderer, size = r.getSize(this.tmpSize), portrait = size.y > size.x;
@@ -5002,6 +5029,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     r.setScissor(x, y, w, h); r.setViewport(x, y, w, h);
     this.renderSecond(cam);
     r.setScissorTest(false);
+    if (this.midMirrorSeen) { const k = r.getPixelRatio(); this.car.cabinMirror.copy(r, Math.floor(x * k), Math.floor(y * k), Math.floor(w * k), Math.floor(h * k)); }
     r.setViewport(0, 0, size.x, size.y);
     r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev; this.drops.group.visible = drops; this.loop.group.visible = loop;
     this.rearDraws++;
@@ -5272,7 +5300,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     if (W?.on && nContacts) { for (let i = 0; i < nContacts; i++) this.traffic.back(this.traffic.contacts[i]); W.step(0, p); }      // (standing in the wall: whoever runs into it is stopped behind it, it stays where it is)
     // the SWAT wall (src/game/pursuit/Wall.ts): touch it and the run is over
-    if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing); }
+    if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing && !this.over, dt); }     // (a crash earlier in this very step has ended the run already)
     if (IOS_APP && this.crashT > 0 && !this.over && !this.attract) this.crashCard(dt);
     // wrong way?
     let rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -5375,16 +5403,16 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private wreck?: WallWreck;                         // how the car comes to its stand there, and what flies (pursuit/wreck.ts)
   private crashT = 0;                                // (the app build) s of the crash still to be seen before the continue card
   private unwreck() { this.walled = false; this.crashT = 0; this.wreck?.stop(); }
-  private intoWall(w: Wall, playing: boolean) {
+  private intoWall(w: Wall, playing: boolean, dt: number) {
     const p = this.phys, k = this.chase.wall.touch, v = Math.abs(p.vx), q = this.view();
     p.x += k.nx * k.depth; p.z += k.nz * k.depth;
     if (k.speed > 0) p.push(k.nx * k.speed, k.nz * k.speed, 0);
     if (!playing || this.time < this.wallFree) return;
-    this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
-    const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, Math.max(0, q.v), q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
+    this.chase.burn.out(); this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
+    const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, q.rel, q.wx * Math.sin(q.psi - q.rel) + q.wz * Math.cos(q.psi - q.rel), q.vd, dt, q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
     // (driven into its front the car is never drawn inside it: it is at the wall from this very step)
     W.step(0, p); if (!W.side) this.car.teleport(p);
-    this.car.nod(W.side ? 0.5 : 1.7 * W.hard);                     // (nose down; the springs bring it back)
+    if (!REDUCED_MOTION) this.car.nod((W.side ? 0.5 : 1.7 * W.hard) * W.nose);      // (nose down, or the tail where that hits; the springs bring it back)
     if (!REDUCED_MOTION) this.shake = 1;
     this.audio.crash(25); this.audio.thump(12); this.scrape = 1;
     if (IOS_APP) {
@@ -5411,6 +5439,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // the continue's lane at `s`, at `v` m/s: the one asked for where nobody is near in it, else the one with the most room in time; where
   // every lane is taken those on the spot are gone (nobody sees it: the ad has just closed)
   private landing(path: Path, s: number, want: number, v: number) {
+    // (never into the far left lane with a SWAT wall in the next 12 s of driving, at this heat's pace at least)
+    if (want === 0 && path.lanes > 1 && this.chase.wall.list.some((w) => w.live && w.path === path && w.s + CHASE.swat.long > s && w.s - s < 12 * Math.max(v, FLOOR_MPH[this.pur.heat] / MPH))) want = 1;
     const T = this.traffic, at = path.at(s, path.laneCenter(want)); let lane = want, most = -1;
     for (let k = 0; k < path.lanes; k++) {
       const i = (want + k) % path.lanes; let room = 9; if (i === 0 && k) continue;      // (the far left is the walls' lane)
@@ -5587,7 +5617,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   }
   private dropsFrame() {
     const seat = (this.cam === 'cockpit' || this.cam === 'free') && !this.photo;
-    this.drops.frame(this.camera, 1 - this.env.daylight, !this.attract && this.mode === 'survival' && !this.city, REDUCED_MOTION, this.phys.s, seat ? this.car.steeringWheel : null);
+    this.drops.frame(this.camera, 1 - this.env.daylight, !this.attract && this.mode === 'survival' && !this.city, REDUCED_MOTION, this.phys.s, seat ? this.car.steeringWheel : null, seat);
   }
 
   // ------------------------------------------------------------------------------------------ the Golden Ribbon (pursuit/loop/)
@@ -5738,7 +5768,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private endRun(reason: string, wait = 1200) {      // (wait: ms to the results card)
     this.stopMile();
     this.drops.off(); this.loop.halt(); this.loopSound?.free(); this.drops.settle();     // (up on the ribbon the run ends there, the picture still)
-    this.over = true; this.endCard = false; this.autoDrive = false;
+    this.over = true; this.endCard = false; this.autoDrive = false; this.chase.burn.out();
     this.soundtrack.stop(1.5);
     const test = TEST_RIDE && this.testRide;
     if (!test) this.profile.endRun();
@@ -5770,7 +5800,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       reason, road: run.road, best: test ? best : Math.max(best, score), newBest, time: this.time,
       nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions,
       board, jobs, bests, streetGoal,
-      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() },
+      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: this.hypercarFrom && !fnd.earned ? '' : fnd.text, badges: this.progress.badges() },
       ...highlights, ...(cont ? { adContinued: true } : {}), ...(test ? { testRide: true } : {}), ...this.runCar(),
     };
     setTimeout(() => {
@@ -5881,7 +5911,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     b.banked = true;
     const filed = this.fileScore(Date.now(), b.held?.when, counted ? value : 0), placed = counted && value > 0 ? filed : null;
     b.held = null;
-    return { kind: 'minute', diff: b.diff, board: b.board, value, counted, why: counted ? '' : 'Adaptive quality eased the traffic to hold your frame rate, so this run does not count.', placed };
+    return { kind: 'minute', diff: b.diff, board: b.board, value, counted, why: counted ? '' : 'The game thinned the traffic to keep running smoothly, so this run does not count.', placed };
   }
 
   // END DRIVE (the pause screen's way out, every mode): the drive ends through endRun, so its summary and end card show and its
@@ -6105,8 +6135,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // (a pickup's use: the kick, on top of the view's own field of view; it is not eased, so it lands as a jolt)
     if (this.fovKickT >= 0) { this.fovKickT += dt; if (this.fovKickT > 0.6) this.fovKickT = -1; }
     const kick = this.fovKick;
-    if (Math.abs(this.camera.fov - this.lastKick - fov) > 0.005 || kick !== this.lastKick) { this.camera.fov = lerp(this.camera.fov - this.lastKick, fov, 1 - Math.exp(-dt * 6)) + kick; this.camera.updateProjectionMatrix(); }
-    this.lastKick = kick;
+    if (Math.abs(this.camera.fov - this.lastKick - fov) > 0.005 || kick !== this.lastKick) { this.camera.fov = lerp(this.camera.fov - this.lastKick, fov, this.camCut ? 1 : 1 - Math.exp(-dt * 6)) + kick; this.camera.updateProjectionMatrix(); }
+    this.lastKick = kick; this.camCut = false;
     this.camera.near = ((view === 'chase' || view === 'cinematic') && !lookBack) || this.introOutside ? 0.15 : 0.05;
   }
 

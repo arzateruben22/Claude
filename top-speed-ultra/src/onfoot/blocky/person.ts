@@ -20,6 +20,7 @@ import { layout, blockyRig, buildFigure, eyePoint, inSuit, HAND_GROW, Uniform } 
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
 import { sittingSkirt } from './shape';
+import { guestIdOf } from '../guests/guest';
 import { handed, handsOnThighs, HandRig } from './figure-hands';
 import { HANDS, hasRealHands, type HandsId } from './real-hands';
 
@@ -30,9 +31,10 @@ export function atlasSpecs() {
   return out;
 }
 
-/** a staff member's options (cast.ts staffPerson names them 'cast:<id>:staff'): the uniform from their outfit */
+/** a staff member's options (cast.ts staffPerson names them 'cast:<id>:staff', a guest of the staff 'guest:…:staff:…'): the uniform from their outfit */
 export function uniformOf(o: PersonOptions): Uniform | null {
-  if (!/:staff$/.test(o.name ?? '')) return null;
+  // (a guest's name goes on after 'staff' with the skin and the top they were cast with, guests/guest.ts guestKey)
+  if (!/:staff$/.test(o.name ?? '') && !guestIdOf(o)?.staff) return null;
   const top = o.outfit[0], tr = o.outfit.find((g) => g.kind === 'trousers' || g.kind === 'jeans'), sh = o.outfit.find((g) => g.kind === 'sneakers');
   return { kind: top?.kind ?? 'tee', color: top?.color ?? 0x333333, accent: top?.accent, trousers: tr?.color ?? 0x22252a, shoes: sh?.color ?? 0x161616, sole: sh?.accent ?? 0xf2f2f0 };
 }
