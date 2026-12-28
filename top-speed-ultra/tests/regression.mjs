@@ -7750,7 +7750,7 @@ await group('phone', async (use) => {
           });
           expect(fit.lanes && fit.sw <= fit.cw + 1, `${label}: the sign "${fit.text}" is cut (${fit.cw} of ${fit.sw} px) with the lane hint ${fit.lanes ? 'up' : 'missing'}`);
           expect(fit.inPlate && !fit.overSign && fit.overDest === 0, `${label}: the lanes ${JSON.stringify(fit)}`);
-          if (h > w) expect(m.band.length === 0 && m.ctlTop >= 0.7, `${label}: in the open view: ${m.band.join(', ')}; controls from ${pct(m.ctlTop)}`);
+          if (h > w) expect(m.band.length === 0 && m.ctlTop >= 0.7, `${label}: in the open view: ${m.band.join(', ')}; controls from ${pct(m.ctlTop)}; the plate: ${await game(page, () => ['.hud-plate', '.hud-speed', '.hud-stats', '.hud-nav', '.hud-dest', '.hud-msg'].map((q) => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return `${q} ${Math.round(b.top)}-${Math.round(b.bottom)}`; }).join(', ') + ' ' + document.querySelector('.hud-dest').innerText.replace(/\s+/g, ' '))}`);
           // on its side the route's plate already runs past the no-route 26% (28.5% at 844 x 390): no further
           else expect(m.top <= Math.max(0.26, was.top + 0.005), `${label}: the top cluster runs to ${pct(m.top)}, from ${pct(was.top)}`);
           // the new HUD: Auto-drive in the top bar with Pause and View (upright, a column under them; on its side, the row
