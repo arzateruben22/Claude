@@ -2111,15 +2111,16 @@ function makeBody(P: ShapeParams) {
     // (noseBadge, the Rovente: on the nose's front face at that height, facing along the skin's normal there)
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
       const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, 0.0035, nrm);
-      const disc = P.fangs ? new THREE.RingGeometry(0.0001, P.noseBadge.r, 40, 8) : new THREE.CircleGeometry(P.noseBadge.r, 40);
+      const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();
       disc.applyMatrix4(new THREE.Matrix4().makeBasis(right, up, nrm)); disc.translate(p.x, p.y, p.z);
-      // (fangs: laid over the bonnet's sharp middle crease)
+      // (fangs: a flat medal set on the bonnet's crease, gold over black, its black side running back into the paint)
       if (P.fangs) {
-        const dp = disc.attributes.position;
-        for (let k = 0; k < dp.count; k++) dp.setZ(k, frontSkin(dp.getX(k), dp.getY(k), 0).z - 0.009);
-        disc.computeVertexNormals();
+        disc.translate(nrm.x * 0.002, nrm.y * 0.002, nrm.z * 0.002);
+        const ring = (r: number, d: number) => Array.from({ length: 41 }, (_, k) => { const a = k / 40 * Math.PI * 2; return p.clone().addScaledVector(right, r * Math.cos(a)).addScaledVector(up, r * Math.sin(a)).addScaledVector(nrm, d); });
+        const R = P.noseBadge.r;
+        for (const flip of [false, true]) kit.add('trim', gridGeo([ring(0, 0.001), ring(R + 0.003, 0.001), ring(R + 0.004, -0.05)], { flip }), null, 0.1);
       }
       kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
     } else if (keep(v3(0, 0.5, ZF + 0.1))) {

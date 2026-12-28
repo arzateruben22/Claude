@@ -55,6 +55,8 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const bands = (key: string, rows: V3[][], uv = 0.24, reverse = false) => { for (let i = 1; i < rows.length; i++) sheet(key, [rows[i - 1], rows[i]], uv, reverse); };
 
     const both = (key: string, rows: V3[][], uv = 0.24) => { sheet(key, rows, uv); sheet(key, rows, uv, true); };
+    // the black inside the openings: its normals all point down, so no sun or sky ever greys it
+    const black = (rows: V3[][]) => { for (const flip of [false, true]) { const g = gridGeo(rows, { flip }), q = g.attributes.normal; for (let i = 0; i < q.count; i++) q.setXYZ(i, 0, -1, 0); kit.add('rubber', g, null, 0.24); } };
     // the bonnet's vent: a black well under slats that lean back
     {
       const at = (u: number, v: number, dy: number) => { const z = lerp(VZ0, VZ1, v), q = top(lerp(ventIn(z), ventOut(z), u), z); return p(q.x, q.y + dy, q.z); };
@@ -67,37 +69,40 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     }
 
     // the black behind everything, from under the brow to the floor and in from the fender
-    const back = (y: number, d: number) => row((u) => p(X1 * u, Math.min(y, brow(X1 * u) - 0.02), zBrow(X1 * u) * 0.35 + skin(0, 0.3) * 0.65 + d));
-    both('rubber', [row((u) => p(X1 * u, brow(X1 * u) - 0.02, zBrow(X1 * u) + 0.03)), back(1, 0.24), back(0.36, 0.25), back(0.08, 0.26)]);
+    const back = (y: number, d: number) => row((u) => { const x = X1 * u, b = brow(x); return p(x, Math.min(y, b - 0.03), Math.max(zBrow(x) + 0.05, zBrow(x) * 0.35 + skin(0, 0.3) * 0.65 + d)); });
+    black([row((u) => p(X1 * u, brow(X1 * u) - 0.02, zBrow(X1 * u) + 0.03)), back(1, 0.24), back(0.36, 0.25), back(0.08, 0.26)]);
 
     // the upper blade: the bonnet runs on past its cut to a thin edge over the slot
     const lip = (dy: number, d: number) => row((u) => { const x = X1 * u; return p(x, brow(x) + dy, zBrow(x) + d * out(x)); });
     const root = row((u) => { const x = X1 * u, y = brow(x) + 0.03; return p(x, y - 0.003, skin(x, y)); });
     bands('paint', [root, lip(-0.006, -1), lip(-0.017, -0.98)], 1);
-    sheet('carbon', [lip(-0.017, -0.98), lip(-0.036, 1.2)], 0.4);
+    black([lip(-0.017, -0.98), lip(-0.03, 1.2)]);
     // the fender's own edge, turned in beside the slot and down to the splitter
-    const post = (dx: number, d: number) => row((u) => { const y = lerp(0.625, 0.085, u), x = jamb(y); return p(x + dx, y, skin(Math.min(x, 0.9), y) + d); });
-    const heel = row((u) => { const y = lerp(0.625, 0.085, u), x = Math.min(jamb(y) + 0.03, 0.925); return p(x, y, skin(x, y) + 0.002); });
+    // (it closes to one point where the bonnet's blade meets it)
+    const py = (u: number) => lerp(0.648, 0.085, u);
+    const hl = (u: number) => { const y = py(u), x = Math.min(jamb(y) + 0.03, 0.925); return p(x, y, skin(x, y) + 0.002); };
+    const heel = row(hl);
+    const post = (dx: number, d: number) => row((u) => { const y = py(u), x = jamb(y); return hl(u).lerp(p(x + dx, y, skin(Math.min(x, 0.9), y) + d), sstep(0, 0.2, u)); });
     bands('paint', [heel, post(-0.004, -0.026), post(-0.03, 0.002)], 1);
-    both('rubber', [post(-0.03, 0.002), post(-0.035, 0.22)]);
+    black([post(-0.03, 0.002), post(-0.035, 0.22).map((q, i) => v3(q.x, Math.min(q.y, 0.56 - 0.001 * i), q.z))]);
 
     // the slot's black wall, close behind the arrows, leaning back with the fender
     const wall = (t: number, d: number) => row((u) => { const x = lerp(XI, X1, u); return p(x, lerp(brow(x) - 0.03, low(x), t), lerp(zBrow(x) - 0.01, zLow(x) + 0.02, t) + d); });
-    both('rubber', [wall(0, 0.05), wall(1, 0.05)]);
+    black([wall(0, 0.05), wall(1, 0.05)]);
 
     // the lower blade
     // (a straight hard edge, deepest by the fang and drawn out to a point at the fender, black under it)
     const bl = (dy: number, d: number) => row((u) => { const x = lerp(XI, X1, u); return p(x, low(x) + dy * lerp(1, 0.16, u), zLow(x) + d); });
     bands('paint', [bl(0.016, 0.12), bl(0, 0), bl(-0.042, 0.026)], 1);
-    both('rubber', [bl(-0.042, 0.026), bl(-0.046, 0.18)], 0.4);
+    black([bl(-0.042, 0.026), bl(-0.046, 0.18)]);
 
     // the beak: two facets either side of a ridge, drawn down to a point
     const XB = 0.3, beak = (t: number) => row((u) => {
-      const x = XB * u, y0 = brow(x) - 0.017, y1 = lerp(0.222, 0.375, u ** 0.8), z0 = zBrow(x) - 0.98 * out(x);
+      const x = XB * u, y0 = brow(x) - 0.017, y1 = lerp(0.24, 0.382, u ** 0.8), z0 = zBrow(x) - 0.98 * out(x);
       return p(x, lerp(y0, y1, t), z0 + 0.05 * t * (1 - 0.5 * u));
     }, 14);
     sheet('paint', [beak(0), beak(1)], 1);
-    both('rubber', [beak(1), beak(1).map((q) => v3(q.x, q.y + 0.03, q.z + 0.2))], 0.4);
+    black([beak(1), beak(1).map((q) => v3(q.x, q.y + 0.03, q.z + 0.2))]);
 
     // the fang
     const fang = (t: number) => {
@@ -114,7 +119,9 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     // honeycomb: the middle mouth and the outer one
     const mesh = (x0: (t: number) => number, x1: (t: number) => number, y0: (x: number) => number, d: number) => {
       const r = (t: number) => row((u) => { const x = lerp(x0(t), x1(t), u); return p(x, lerp(y0(x), 0.1, t), skin(Math.min(x, 0.88), 0.3) + d); }, 14);
-      both('grille', [r(0), r(0.33), r(0.66), r(1)], 1);
+      const rs = [r(0), r(0.33), r(0.66), r(1)];
+      both('grille', rs, 1);
+      black(rs.map((l) => l.map((q) => v3(q.x, q.y, q.z + 0.012))));   // (black close behind it: one dark shape)
     };
     mesh(() => 0, (t) => lerp(0.33, 0.48, t), () => 0.4, 0.17);
     mesh((t) => lerp(0.33, 0.48, t), () => 0.87, (x) => low(x) - 0.04, 0.15);
@@ -128,7 +135,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       g.setAttribute('across', new BufferAttribute(new Float32Array(a.length * 6), 3));
       kit.add(key, g);
     };
-    const lx = (u: number) => lerp(0.335, 0.888, u), bw = (u: number) => 0.001 + 0.022 * u ** 0.8 * (1 - sstep(0.93, 1, u) * 0.97);
+    const lx = (u: number) => lerp(0.335, 0.897, u), bw = (u: number) => 0.001 + 0.022 * u ** 0.8 * (1 - clamp((u - 0.8) / 0.2, 0, 1) * 0.98);
     light('lamp', row((u) => { const x = lx(u); return p(x, brow(x) - 0.0165, zBrow(x) - out(x) - 0.001); }), row((u) => { const x = lx(u); return p(x, brow(x) - 0.0165 - bw(u), zBrow(x) - 0.99 * out(x) + 0.1 * bw(u)); }));
     // (open arrowheads, no stem, as the back's: three one behind the other, the largest outside, as tall as the slot)
     for (let j = 0; j < 3; j++) {
@@ -152,7 +159,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const tier = (w: number, dz: number, dy: number, th: number) => {
       const e = (b: number, y: number) => row((u) => { const x = w * u; return p(x, lipY(x) + dy + y, lipZ(x) + dz + b); });
       const zb = -1.985, b = (y: number) => row((u) => p(w * u, lipY(w * u) + dy + y, zb));
-      sheet('rubber', [b(0.004), e(0.07, 0.002)]);
+      black([b(0.004), e(0.07, 0.002)]);
       sheet('carbon', [e(0.07, 0.002), e(0.006, 0)], 0.4);
       sheet('carbon', [e(0.006, 0), e(0, -th * 0.5), e(0.006, -th)], 0.4);
       sheet('carbon', [e(0.006, -th), b(-th)], 0.4);
@@ -162,6 +169,13 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     tier(0.94, 0, 0, 0.016);
     tier(0.87, 0.06, 0.024, 0.024);
     led(row((u) => p(0.94 * u, lipY(0.94 * u) - 0.008, lipZ(0.94 * u))), front, 0.012, 0.003);
+    // (the edge's own gold, over the light line: it shows with the lamps off. The badge's material, read at its solid rim)
+    {
+      const e = (d: number, y: number) => row((u) => p(0.94 * u, lipY(0.94 * u) + y, lipZ(0.94 * u) + d)), rs = [e(0.015, 0.0025), e(-0.001, 0.0015), e(-0.002, -0.003)];
+      const g = gridGeo(rs, { flip: sd < 0 });
+      for (let c = 0; c < g.attributes.uv.count; c++) g.attributes.uv.setXY(c, 0.955, 0.5);
+      kit.add('emblem', g);
+    }
     // the slash's walls and floor
     {
       const line = (k: number, d: number) => row((u) => { const y = lerp(SY0, SY1, u), q = side(slashZ(y) + k * slashW(y), y); return p(q.x - d, q.y, q.z); }, 16);
@@ -175,7 +189,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     }
     // three claws hung from the lower blade over the outer mouth, splayed and hooked forward to a needle, as the diffuser's
     for (const x of [0.52, 0.635, 0.75]) {
-      const y0 = low(x) - 0.034, y1 = lipY(x + 0.06) + 0.034, z0 = zLow(x) + 0.05;
+      const y0 = low(x) - 0.004, y1 = lipY(x + 0.06) + 0.034, z0 = zLow(x) + 0.05;
       const rib = (t: number) => {
         const w = 0.024 * (1 - t) ** 0.72, y = lerp(y0, y1, t), ax = x + 0.062 * t ** 1.4, z = z0 + 0.05 * Math.sin(t * 2.6) - 0.075 * t * t;
         return [p(ax - w, y, z + 0.09 * (1 - t)), p(ax - w * 0.15, y, z - 0.03 * (1 - t)), p(ax + w, y, z + 0.09 * (1 - t))];

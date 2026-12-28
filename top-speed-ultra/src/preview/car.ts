@@ -291,7 +291,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
       return spill;
     });
   }
-  if (P.goldBadge) out.emblem = once('m.emblemGold', () => new THREE.MeshPhysicalMaterial({ color: 0xd9a649, map: goldBadgeTex(256), alphaTest: 0.5, metalness: 1, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.05 }));
+  if (P.goldBadge) out.emblem = once('m.emblemGold', () => new THREE.MeshPhysicalMaterial({ color: 0xf2b54a, map: goldBadgeTex(256), alphaTest: 0.5, metalness: 0.45, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }));
   return out;
 }
 

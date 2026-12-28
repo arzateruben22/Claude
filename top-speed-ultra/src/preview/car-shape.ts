@@ -783,7 +783,7 @@ const SCARLATTA: ShapeParams = {
   bonnetWedge: undefined, skinT: [48, 30],
   headStyle: 'block', blade: undefined, bladeSweep: undefined,
   fangs: true, headBlocks: undefined,
-  noseBadge: { y: 0.4, r: 0.05 }, goldBadge: true,
+  noseBadge: { y: 0.4, r: 0.056 }, goldBadge: true,
   // (the lower nose red down to the splitter, as the sheet's fangs and chin; the haunches' carbon behind the rear wheels stays)
   lowCarbon: [0, 0.38],
   wing: null,
