@@ -1,6 +1,6 @@
 // The OC Monarch's own cockpit (src/preview/cockpit-monarch.ts, reached through src/preview/cockpits.ts behind the private
 // gate). Geometry and behaviour only: no browser, no build.   node tests/monarch-cockpit.mjs
-// - the speed's figures, the gear, the radio, the way ahead, the clock and the revs' line show the value the game sends;
+// - the speed's figures, MPH alone under them (no gears: it is electric), the radio, the way ahead, the clock and the revs' line show the value the game sends;
 // - the light: its two colours follow the hour on the car's clock and the heat; it swells with the station's own tempo,
 //   breathes while the car stands, runs forward at a launch, goes amber on the side signalled in time with the lamps;
 // - no light anywhere swings more than three times a second; reduced motion: nothing moves; a pause: nothing is written;
@@ -45,7 +45,7 @@ const shown = (ck) => ['d0', 'd1', 'd2'].map((k) => card(ck, k)).filter((c) => c
 test('the screen shows the game\'s own values', () => {
   const ck = make(); for (const mph of [0, 7, 65, 142, 208]) { const s = run(ck, 0.3, { ...REST, mph }); assert.equal(s.speed, String(mph)); assert.equal(shown(ck), String(mph), 'the figures on the glass'); }
   assert.equal(run(ck, 0.3, { gear: 'R', mph: -4 }).words.gear, 'REVERSE'); assert.equal(shown(ck), '4');
-  for (const [d, w] of [[{ gear: '3' }, '3|MPH'], [{ tcs: false }, 'TC OFF'], [{ tcs: true, abs: false }, 'ABS OFF'], [{ tcs: false }, 'TC AND ABS OFF']]) assert.equal(run(ck, 0.3, d).words.gear, w);
+  for (const [d, w] of [[{ gear: '1' }, 'MPH'], [{ gear: '3' }, 'MPH'], [{ tcs: false }, 'TC OFF'], [{ tcs: true, abs: false }, 'ABS OFF'], [{ tcs: false }, 'TC AND ABS OFF']]) assert.equal(run(ck, 0.3, d).words.gear, w);
   assert.equal(run(ck, 0.3, REST).words.radio, 'Radio off'); assert.ok(card(ck, 'beat').w < 1e-6, 'and no line under it'); assert.equal(run(ck, 0.3, { station: 88.3, call: 'KNYN' }).words.radio, 'KNYN 88.3');
   assert.equal(read(ck).words.way, 'I-405 North'); assert.equal(run(ck, 0.3, { turn: 'right', nextMi: 0.42, navTo: 'Ball Road', dest: 'Vega' }).words.way, 'right 0.4 mi Ball Road'); assert.equal(run(ck, 0.3, { nextMi: 0.06 }).words.way, 'right 300 ft Ball Road');
   assert.equal(run(ck, 0.3, { clock: '3:07 PM', tempF: 68.4, tripMi: 12.44 }).words.hour, '3:07 PM 68°F 12.4 mi');
@@ -112,7 +112,7 @@ test('the driver sees the figures, the radio, the way ahead and the road', () =>
   for (const [who, look] of [WHO[0], WHO.find(([w]) => w === 'chad'), WHO.find(([w]) => w === 'ace m')]) {
     const A = hands(look); A.setWheelAngle(0, 0); const all = [...room, ...soup(A.group)], share = (k, m) => { const g = grid(k, m); return g.filter((p) => hidden(p, all)).length / g.length; };
     // (a figure is 122 of its cell's 160 pixels high, 70 of its 100 wide)
-    for (const k of ['d0', 'd1', 'd2']) assert.equal(share(k, 0.7), 0, `${who}: the speed's ${k}`); assert.equal(share('gear', 0.7), 0, `${who}: the gear`); assert.ok(share('hour') <= 0.03, `${who}: the clock`);
+    for (const k of ['d0', 'd1', 'd2']) assert.equal(share(k, 0.7), 0, `${who}: the speed's ${k}`); assert.equal(share('gear', 0.7), 0, `${who}: the word MPH`); assert.ok(share('hour') <= 0.03, `${who}: the clock`);
     const r = share('radio'), w = share('way', 0.86); assert.ok(r <= 0.3, `${who}: ${r} of the radio hidden`); assert.ok(w <= 0.12, `${who}: ${w} of the way ahead hidden`); console.log(`  ${who}: of the radio's corner ${Math.round(r * 100)} % behind the hand, of the way ahead ${Math.round(w * 100)} %`); A.dispose();
   }
   // the road: how high the dash stands from the driver's eye, against the Halo's (its pane included)

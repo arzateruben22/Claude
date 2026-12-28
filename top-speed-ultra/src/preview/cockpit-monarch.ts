@@ -6,9 +6,9 @@
 // It stands in the donor car's shell (its glass, pillars and roof, and its driver's eye); every part inside is its own. It is
 // fitted only where the OC Monarch is: cockpits.ts lists it behind the private gate.
 // WHAT IT SHOWS, all of it the car's own:
-//   the screen     one curved sheet of smoked glass from door to door, with light behind it. Before the driver the speed, the
-//                  gear and the revs' gold line; to the left the radio; to the right the way ahead; past it the clock, the air
-//                  and this drive's miles. TC or ABS off and reverse take the gear's place
+//   the screen     one curved sheet of smoked glass from door to door, with light behind it. Before the driver the speed and
+//                  the revs' gold line (it is electric: no gears); to the left the radio; to the right the way ahead; past it the clock, the air
+//                  and this drive's miles. TC or ABS off and reverse take the word MPH's place
 //   the light      lines under the screen, in the doors, along the bridge and round the mat. Two colours, which change with the
 //                  hour on the car's clock (HOURS), and turn red and blue with the heat; they swell with the radio's beat,
 //                  breathe while the car stands, run forward when it launches, and go amber on the side you signal
@@ -430,9 +430,9 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
   const now = { night: 0, heat: 0, close: 0, stop: 0, beat: 0, amber: 0, revs: 0, side: 0, hour: 12 }, A = [0, 0, 0], B2 = [0, 0, 0], tint = new THREE.Color();
   let told = false, still = false, firstRun = true, wakeT = 99, runT = 99, stood = 0, t = 0, beatT = 0, station = -1, day = 1, winT = 1, speedShown = '', revsShown = -1, beatShown = -1, puffs = 0;
   const say = () => {
-    const r = dash, sp = String(Math.min(999, Math.round(Math.abs(r.mph)))), low = !r.tcs && !r.abs ? 'TC AND ABS OFF' : !r.tcs ? 'TC OFF' : !r.abs ? 'ABS OFF' : r.gear === 'R' ? 'REVERSE' : '', gear = low || `${r.gear || 'N'}|MPH`;
+    const r = dash, sp = String(Math.min(999, Math.round(Math.abs(r.mph)))), low = !r.tcs && !r.abs ? 'TC AND ABS OFF' : !r.tcs ? 'TC OFF' : !r.abs ? 'ABS OFF' : r.gear === 'R' ? 'REVERSE' : '', unit = low || 'MPH';
     if (sp !== speedShown) { speedShown = sp; const px = PARTS.digit / 122, w = SHEET.cell * px, h = SHEET.digits * px, x0 = DX - (sp.length - 1) / 2 * PARTS.step; (['d0', 'd1', 'd2'] as const).forEach((k, i) => { const n = i < sp.length ? +sp[i] : -1; card(k, x0 + Math.max(0, n < 0 ? 0 : i) * PARTS.step, PARTS.up, n < 0 ? 0 : w, n < 0 ? 0 : h, n < 0 ? [0, 0, 0, 0] : [n * SHEET.cell, 0, (n + 1) * SHEET.cell, SHEET.digits]); }); }
-    page.put('gear', gear, (g, w, h, put) => { if (low) put(low, w / 2, h * 0.76, 66, low === 'REVERSE' ? CREAM : '#ffb347', 600, 'center'); else { put('MPH', w / 2 - 34, h * 0.8, 62, DIM, 500, 'right'); g.strokeStyle = GOLD; g.lineWidth = 5; g.strokeRect(w / 2 + 14, 10, 82, 84); put(r.gear || 'N', w / 2 + 55, h * 0.77, 72, GOLD, 600, 'center'); } });
+    page.put('gear', unit, (_g, w, h, put) => { if (low) put(low, w / 2, h * 0.76, 66, low === 'REVERSE' ? CREAM : '#ffb347', 600, 'center'); else put('MPH', w / 2, h * 0.8, 62, DIM, 500, 'center'); });
     const on = !!r.station; page.put('radio', on ? `${r.call} ${r.station!.toFixed(1)}` : 'Radio off', (_g, w, _h, put) => { if (on) { put(r.call || 'FM', w / 2, 58, 46, GOLD, 600, 'center'); put(r.station!.toFixed(1), w / 2, 160, 112, CREAM, 300, 'center'); } else put('Radio off', w / 2, 128, 56, DIM, 400, 'center'); });
     const go = !!r.turn, to = r.navTo || r.dest || '', mi = go ? miles(r.nextMi) : '';
     page.put('way', go ? `${r.turn} ${mi} ${to}` : r.road || 'No route', (g, w, h, put) => {
