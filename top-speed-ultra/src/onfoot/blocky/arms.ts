@@ -42,7 +42,7 @@ import { ring, RING_DRIVE } from '../../preview/hands-rings';
 export interface ArmLook {
   skin: number;
   /** a long sleeve to the wrist; a short one or a rolled one on the upper arm; none; the fur shrug over the upper arm */
-  sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number; edge?: number; rough?: number };
+  sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number; edge?: number; rough?: number; /** (Kate) striped with this, and pushed up under the elbow */ stripe?: number };
   watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean };
   fitBand?: { band: number; face: number; side: 'L' | 'R' };
   bangle?: { color: number; side: 'L' | 'R' };
@@ -74,12 +74,14 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
   }
   const base = character ? LOOKS[character as FaceId] : undefined;
   const L = base && fitted(base, outfit);
+  // (Kate, 2026-12-28: her striped jersey, its sleeves pushed up under the elbow, and a thin brown leather band: kate-body.ts)
+  const kate = character === 'kate-morgan' && L ? { ...(L.pieces?.top ? {} : { sleeve: { kind: 'rolled' as const, color: 0xf3ece2, stripe: 0x2c3350 } }), fitBand: L.acc.fitBand && { ...L.acc.fitBand, band: 0x6b3a22, face: 0x6b3a22 } } : {};
   if (L) {
     const o = L.outer, t = L.top;
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
       : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.sleeves ?? o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : o.kind === 'coat' ? o.rib : undefined, edge: o.sleeves === undefined ? o.edge : 0xffffff, rough: o.rough }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
-    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: true, ...(hasRealHands(character) ? { real: character } : {}), scale: d.scale };
+    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: true, ...(hasRealHands(character) ? { real: character } : {}), scale: d.scale, ...kate };
   }
   const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
   return {
@@ -763,7 +765,15 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** Kate's: a thin soft band with a slim screen lying along the arm's round */
   const fitnessBand = (side: number, bone: number, w: { band: number; face: number }, over: [number, number] | null, ride: number) => {
-    const up = 0.026 * k + ride, roll = WATCH_ROLL * 0.75, { R } = roundWrist(clothM, bone, side, up, 0.0125, 0.002, over, 0.0004, w.band, 0.7), top = topAt(R, roll); caseOn(clothM, bone, side, up, roll, 0.0078, 0.0148, 4, top - 0.0025, top + 0.0034, w.band, 0.5); caseOn(clothM, bone, side, up, roll, 0.0056, 0.0122, 4, top + 0.003, top + 0.0038, w.face, 0.25, 0.0003);
+    const up = 0.026 * k + ride, roll = WATCH_ROLL * 0.75, { R } = roundWrist(clothM, bone, side, up, 0.0125, 0.002, over, 0.0004, w.band, 0.7), top = topAt(R, roll); if (w.face === w.band) return; /* (a plain leather one) */ caseOn(clothM, bone, side, up, roll, 0.0078, 0.0148, 4, top - 0.0025, top + 0.0034, w.band, 0.5); caseOn(clothM, bone, side, up, roll, 0.0056, 0.0122, 4, top + 0.003, top + 0.0038, w.face, 0.25, 0.0003);
+  };
+  /** Kate's sleeve: one cloth from a roll `to` down the forearm, round the elbow and `up` the arm, each stripe a ring of it */
+  const stripedSleeve = (fb: number, ub: number, E: THREE.Vector3, fd: THREE.Vector3, ud: THREE.Vector3, upWay: THREE.Vector3, to: number, up: number, rf: [number, number], ru: [number, number]) => {
+    const N = high ? 24 : 14, W = 0.013 * k, h = fd.clone().add(ud).normalize(), white = rgb(look.sleeve.color), navy = rgb(look.sleeve.stripe!), mid = (t: number) => E.clone().addScaledVector(t > 0 ? fd : ud, t);
+    const ring = (t: number, o: number): V3[] => { const w = sm(-0.04 * k, 0.04 * k, t), d = ud.clone().lerp(fd, w).normalize(), z = upWay.clone().addScaledVector(d, -upWay.dot(d)).normalize(), x = new THREE.Vector3().crossVectors(d, z), c = mid(t); return Array.from({ length: N + 1 }, (_, j): V3 => { const a = ((j % N) / N) * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), g = (Math.abs(C) ** 2.5 + Math.abs(S) ** 2.5) ** -0.4, p = c.clone().addScaledVector(x, C * g * (ru[0] + (rf[0] - ru[0]) * w + o)).addScaledVector(z, S * g * (ru[1] + (rf[1] - ru[1]) * w + o)); return [p.x, p.y, p.z]; }); };
+    const band = (rows: [number, number][], c: ReturnType<typeof rgb>, dark = 1) => put(clothM, { base: 0, u: 1 }, rows.map(([t, o]) => ring(t, o)), { bone: fb, wrapJ: true, rough: 0.86, about: (p) => { const m = mid(new THREE.Vector3(...p).sub(E).dot(h)); return [m.x, m.y, m.z]; }, mix: (p) => [ub, 1 - sm(-0.03 * k, 0.03 * k, new THREE.Vector3(...p).sub(E).dot(h))], color: () => mulc(c, dark) });
+    band([[to + 0.012, -0.013], [to - 0.001, -0.001]], navy, 0.5); band([[to - 0.001, -0.001], [to, 0.0022], [to - W * 0.6, 0.0034], [to - W * 1.3, 0.002], [to - W * 1.5, -0.0005]], navy);
+    for (let i = 0, t = to - W * 1.5; t > -up; i++, t -= W) band([[t, 0], [Math.max(-up, t - W), 0]], i % 2 ? navy : white);
   };
   const sl = look.sleeve, foreW = 0.054 * k * bulk * lay[1], foreD = 0.05 * k * bulk * lay[1], upW = 0.072 * k * bulk, upD = 0.068 * k * bulk;
   // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
@@ -798,7 +808,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, real ? 0.0025 : 0.008 * k, 0.72, 0, undefined, undefined, 0, [sleeveW - inset0, sleeveD - inset0]);
       if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, real ? 0.003 : 0.009 * k, 0.9, 0, undefined, undefined, 0, [sleeveW - 0.004, sleeveD - 0.004]);
       if (!real) limb(skinM, fb, at(lenF - 0.03 * k - up), W1, foreW - 0.006, foreD - 0.006, s.up, hers, 0.009 * k);
-    } else if (real) realForearm(s.side, fb, one ? { elbow: s.E0, fore: fd, upper: ud, to: s.S0.clone().addScaledVector(ud, -0.03).distanceTo(s.E0.clone().addScaledVector(ud, 0.035 * k)) * (sl.kind === 'none' ? 1 : 0.52) - (sl.kind === 'none' ? 0.035 : 0.025) * k } : undefined);
+    } else if (real) realForearm(s.side, fb, one && !sl.stripe ? { elbow: s.E0, fore: fd, upper: ud, to: s.S0.clone().addScaledVector(ud, -0.03).distanceTo(s.E0.clone().addScaledVector(ud, 0.035 * k)) * (sl.kind === 'none' ? 1 : 0.52) - (sl.kind === 'none' ? 0.035 : 0.025) * k } : undefined);
     else limb(skinM, fb, E1, W1, foreW, foreD, s.up, hers, 0.01 * k, 0.72, foreCut);
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
     const S1 = s.S0.clone().addScaledVector(ud, -0.03), E2 = s.E0.clone().addScaledVector(ud, 0.035 * k), lenU = S1.distanceTo(E2);
@@ -811,6 +821,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, ub, S1, E2, upW + 0.008, upD + 0.008, s.up, sl.color, 0.012 * k, 0.72, 0, look.shaped ? [1, 0.8] : undefined, sl.edge, 1);
       foldShade(clothM, u0, E2, ud.clone().negate(), lenU, s.up);              // (the elbow's fold, from the other side)
     }
+    else if (sl.stripe !== undefined) stripedSleeve(fb, ub, s.E0, fd, ud, s.up, lenF - 0.168 * k, lenU - 0.035 * k, [(foreW + 0.022) / 2, (foreD + 0.022) / 2], [(upW + 0.012) / 2, (upD + 0.012) / 2]);
     else if (sl.kind === 'fur') {
       limb(clothM, ub, S1, atU(lenU * 0.62), upW + 0.05 * k, upD + 0.05 * k, s.up, sl.color, 0.024 * k, 0.95);
       if (!cast) limb(skinM, ub, atU(lenU * 0.5), E2, upW, upD, s.up, hers, 0.011 * k);
