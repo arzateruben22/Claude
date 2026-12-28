@@ -94,6 +94,28 @@ Before it: **v120, live since 12:18 AM PT Dec 28** (394613a8c on `claude/pursuit
 **ChatGPT's job now:** Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look, test, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
 
 **Films are halted by the owner** (Dec 27, 10:13 PM PT, "full hault it"): PR #66 stays unmerged, nothing is redrawn or rendered until they ask.
+**Waiting on the owner:** the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone. (Answered Dec 27, 8:11 PM PT: the shout stays A; the app's one continue ad may also follow a SWAT wall.)
+
+**ChatGPT's job now** (owner asked at 9:47 PM PT Dec 27): Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look at it, test it, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
+
+**Back in work since 10:13 PM PT Dec 27** (owner: "continue this instead", over my line that these three were on hold since "Stop"). Work orders for every machine: `owner-refs/briefs/hands-halo-monarch-2026-12-27.md`.
+
+| job | branch | state (10:30 PM PT) |
+|---|---|---|
+| 1 everyone's hands | `claude/hands-join-2026-12-27` 5fe67ed15 (v119 + `claude/everyone-hands-2026-12-23` edab1894c; the chat that built them may not restart on another chat's word, so helper 3 joined it) | builds; the whole release list out in fifteen parts, the get-out films for all eight characters at helper 3 |
+| 2 the OC Halo joined with today's game | `claude/halo-join-2026-12-27` | conflicts being solved |
+| 3 how players get the Halo (Epic case item, 675 gems or 225 Style Credits, behind a switch like Luna's; speed never sold) | `claude/halo-rules-2026-12-27` | being built |
+| 4 the OC Monarch outside and its motion | `claude/monarch-2026-12-27` | being built; the owner's test build only, shown to them first |
+| 5 the OC Monarch's cockpit | `claude/monarch-cockpit-2026-12-27` | being built |
+
+Order into the live game: the Rovente's front (with the small repairs below), then the hands, then the Halo, each with its own release tests.
+
+**Small repairs from the four-reader review of v119** (no blocker found; they go live with the Rovente's front, `claude/v120-rc-2026-12-27`): `claude/swat-crash-2026-12-27` (a car that slides into the wall keeps its angle; nitro goes out at the end of a run; no nose dip with reduced motion; cones knock; a flying piece no longer fills the screen), `claude/hud-continue-2026-12-27` (no empty Busted bar beside a hazard's lanes, the minimum said once, the app's continue calls off the roadblock that was on its way and never lands in a SWAT wall's lane), `claude/join-circle-2026-12-27` (party guests when you join their circle).
+
+**ChatGPT's trailers.** Its trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged. **The owner halted all film work** (Dec 27, 10:13 PM PT): don't redraw the Rovente's shots, don't render anything new until they ask.
+
+**Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only. v117 is merged in. **Step 2 (the cabin's own shadow) and the repairs after two reviews are pushed, head `3588e48d`, not live** (progress log, Dec 28 7:30 AM PT: what is proven and what is not; the main chat runs the full round and joins it after v124; the small update `claude/v125-next-2026-12-28` is to be merged in when the main chat says it is live, expect clashes in `render/ultraPost.ts` and `render/style.ts`). **Step 1 (the picture rebuilt over time) is done and pushed, not live** (progress log, Dec 27 8:20 PM PT; pictures in `control/gfx/ultra-graphics-fable-2026-12-27/`); the main chat reviews and joins it. Waiting: the owner's iPhone numbers (two minutes on Ultra, then Settings > Performance) from the private test page https://claude.ai/artifact/DEL9wcYn4i6nevMMeumAqA (three files, built from 587871ba's code; never the live links).
+Left: win back the slight softness of stills (far dashes; far signs now read a finer copy); 3 light (with the main chat's two findings: on foot the parked OC Hypercar is flat white at noon and near black at dusk and night, and `lot.ts` `STEP_SHADE` darkens every paint to 30 % on HD and Ultra; `lot.ts`, `lot57/retro.ts` and `src/ui` are held by the parked-car and Garage jobs), 4 houses beside the road ("real life" houses, owner Dec 27), 5 reflections, 6 air, 7 close detail. `tools/ultra-views.mjs`: its "overpass" view is not under a bridge. Later: a 3x screen picture once about 30 MB is found.
 
 **How Sunday's list was built:** eight jobs, each on its own machine and branch (`tools/session-kit/helper/`), joined twice for early tests and two joined reviews (`control/v117-review-2026-12-27/`, `control/v117-review-2-2026-12-27/`), then `claude/v117-rc` without the two unfinished jobs. The old
 joined trial `claude/v117-try` must not be released: its Garage comments quote things the owner never said.

@@ -12,7 +12,8 @@ const W = 128, H = 32, DIM = 0.55;                // the painted picture's size;
 const HOLD = 0.35;                               // s the copied view stays once the rear view is off the screen
 
 /** the hour's colours, linear: the haze at the horizon and the sky over it; day 0 night .. 1 */
-export interface RearLight { haze: THREE.Color; sky: THREE.Color; day: number; wet: number }
+/** `lot`: 1 where the car stands in a car park and no road runs away behind it (Ultra asks; elsewhere it stays unset) */
+export interface RearLight { haze: THREE.Color; sky: THREE.Color; day: number; wet: number; lot?: number }
 
 export class CabinMirror {
   private readonly px = new Uint8Array(W * H * 4);
@@ -20,7 +21,7 @@ export class CabinMirror {
   private live: THREE.FramebufferTexture | null = null;
   private readonly screen = { value: 0 };
   private readonly at = new THREE.Vector2();
-  private readonly was = new Int16Array(6).fill(-1); private seen = 0; private idle = 0; private odd = false;
+  private readonly was = new Int16Array(7).fill(-1); private seen = 0; private idle = 0; private odd = false;
   private readonly c = new THREE.Color(); private readonly haze = new THREE.Color(); private readonly high = new THREE.Color(); private readonly line = new THREE.Color();
   /** (tests) pictures painted and copied */
   painted = 0; copied = 0;
@@ -67,7 +68,7 @@ export class CabinMirror {
     if (this.screen.value) return;
     // (the six numbers it is painted from, compared as they are: nothing is made on a frame that changes nothing)
     const w = this.was; let same = true;
-    for (let i = 0; i < 6; i++) { const n = i === 0 ? l.haze.r : i === 1 ? l.haze.g : i === 2 ? l.haze.b : i === 3 ? l.sky.b : i === 4 ? l.day : l.wet, k = Math.round(Math.sqrt(Math.max(0, n)) * 40); if (w[i] !== k) { w[i] = k; same = false; } }
+    for (let i = 0; i < 7; i++) { const n = i === 0 ? l.haze.r : i === 1 ? l.haze.g : i === 2 ? l.haze.b : i === 3 ? l.sky.b : i === 4 ? l.day : i === 5 ? l.wet : l.lot ?? 0, k = Math.round(Math.sqrt(Math.max(0, n)) * 40); if (w[i] !== k) { w[i] = k; same = false; } }
     if (!same) this.paint(l);
   }
 
@@ -90,10 +91,19 @@ export class CabinMirror {
     const c = this.c, dark = 1 - l.day, haze = this.haze.copy(l.haze), sky = this.high.copy(l.sky), horizon = 0.52, road = lerp(0.3, 0.16, l.wet) * (0.16 + 0.84 * l.day), light = 0.09 + 0.91 * l.day, paint = 0.3 + 0.7 * l.day;
     haze.r = Math.max(haze.r, 0.055 * dark); haze.g = Math.max(haze.g, 0.066 * dark); haze.b = Math.max(haze.b, 0.1 * dark);
     sky.r = Math.max(sky.r, 0.012 * dark); sky.g = Math.max(sky.g, 0.018 * dark); sky.b = Math.max(sky.b, 0.042 * dark);
+    const lot = (l.lot ?? 0) > 0.5;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const u = ((i + 0.5) / W - 0.5) * 2, v = (j + 0.5) / H;
-      if (v >= horizon) c.copy(haze).lerp(sky, 0.8 * smoothstep(horizon, 1.15, v));
-      else {
+      if (v >= horizon) {
+        c.copy(haze).lerp(sky, 0.8 * smoothstep(horizon, 1.15, v));
+        // (a car park: what stands round it, low and dim against the sky; an uneven line of roofs and trees, no road)
+        if (lot) { const top = horizon + 0.07 + 0.05 * Math.sin(u * 5.3 + 1.1) + 0.035 * Math.sin(u * 17 + 0.4) + (Math.sin(u * 2.9 - 0.7) > 0.35 ? 0.06 : 0); if (v < top) c.lerp(this.line.setRGB(0.2 * light, 0.2 * light, 0.19 * light), 0.72); }
+      } else if (lot) {
+        // its ground, with no lanes and no verge: plain asphalt (stall lines, tried, are specks at this size)
+        const d = (horizon - v) / horizon;
+        c.setRGB(road * 0.92, road * 0.92, road * 0.96);
+        c.lerp(haze, 0.5 * (1 - smoothstep(0, 0.35, d)) * (1 - 0.4 * dark));
+      } else {
         const d = (horizon - v) / horizon, half = 0.06 + 1.5 * d, a = Math.abs(u) / half, line = clamp(2.6 / W / half, 0.03, 0.4);
         if (a > 1) c.setRGB(0.3 * light, 0.26 * light, 0.17 * light); else c.setRGB(road, road, road * 1.04);
         const lane = Math.min(Math.abs(a - 0.28), Math.abs(a - 0.94));

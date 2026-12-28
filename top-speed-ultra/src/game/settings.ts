@@ -141,7 +141,8 @@ export interface QualityPreset {
   post: boolean;            // composer at all
   bloom: boolean;
   ao: boolean;
-  msaa: number;             // samples on the composer's target
+  msaa: number;             // samples on the composer's target (the walking pages'; the drive's only without `temporal`)
+  temporal?: boolean;       // the drive's picture is rebuilt over time into a finer buffer, in place of MSAA (render/temporal.ts)
   drawDistance: number;     // metres of road built ahead
   props: number;            // scenery density multiplier
   texture: number;          // procedural texture size
@@ -152,8 +153,8 @@ export interface QualityPreset {
 export const QUALITY: Record<Quality, QualityPreset> = {
   low:    { label: 'Low',    renderScale: 0.75, maxPixelRatio: 1,   shadows: 0,    post: false, bloom: false, ao: false, msaa: 0, drawDistance: 900,  props: 0.45, texture: 512,  grade: false },
   medium: { label: 'Medium', renderScale: 1,    maxPixelRatio: 1.5, shadows: 1024, post: false, bloom: false, ao: false, msaa: 0, drawDistance: 1300, props: 0.75, texture: 1024, grade: false },
-  high:   { label: 'High',   renderScale: 1,    maxPixelRatio: 2,   shadows: 2048, post: true,  bloom: true,  ao: false, msaa: 4, drawDistance: 1800, props: 1,    texture: 1024, grade: false },
-  ultra:  { label: 'Ultra',  renderScale: 1,    maxPixelRatio: 2,   shadows: 4096, post: true,  bloom: true,  ao: true,  msaa: 4, drawDistance: 2400, props: 1.25, texture: 2048, grade: true },
+  high:   { label: 'High',   renderScale: 1,    maxPixelRatio: 2,   shadows: 2048, post: true,  bloom: true,  ao: false, msaa: 4, drawDistance: 1800, props: 1,    texture: 1024, grade: false, temporal: false },
+  ultra:  { label: 'Ultra',  renderScale: 1,    maxPixelRatio: 2,   shadows: 4096, post: true,  bloom: true,  ao: true,  msaa: 4, drawDistance: 2400, props: 1.25, texture: 2048, grade: true, temporal: true },
 };
 
 // Driving profiles (hypercar plan M4): named points on the handling slider, which stays the one saved value (the

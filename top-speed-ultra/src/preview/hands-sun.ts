@@ -29,6 +29,7 @@
 //                               0 seated .. 1): the open door's daylight takes the cabin's sky term away (getting out)
 import * as THREE from 'three';
 import { patch } from './car-kit';
+import { cabinReads } from '../game/render/cabinShade';
 import { EYE } from './spec';
 
 export const SUN_PTS = 6;
@@ -92,7 +93,8 @@ const PALE = 'uPale';
 export function withSunShade<M extends THREE.Material>(m: M, u: SunUniform, rot: RotUniform, world: WorldUniform, out: WorldUniform = { value: 0 }): M {
   const base = (m.userData.albedo ?? (m as unknown as { color?: THREE.Color }).color) as THREE.Color | undefined;
   const pale = { value: base ? paleOf(base) : 1 };
-  patch(m, 'sunvis5', (sh) => {
+  patch(m, 'sunvis7', (sh) => {
+    cabinReads(sh);   // (High and Ultra from the seat: the cabin's own sharp shadow in place of the three points' blend)
     sh.uniforms.uSunPts = u; sh.uniforms.uArmRot = rot; sh.uniforms.uSunWorld = world; sh.uniforms.uPale = pale; sh.uniforms.uOut = out;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nuniform vec4 uSunPts[${SUN_PTS}];\nvarying float vSunVis;\nvarying vec3 vGp;\n${VERT}`)
@@ -110,7 +112,9 @@ export function withSunShade<M extends THREE.Material>(m: M, u: SunUniform, rot:
 // of the sun is kept as that fill, so a shaded hand stays its own tone and keeps its modelling; a near-black cloth
 // keeps more (DARK_FILL: at the same share it sank into the tone curve's toe, a black shape with no form). Under a
 // bridge's deck that light goes too.
-float gSunK = mix(mix(${DARK_FILL.toFixed(2)}, ${SUN_FILL.toFixed(2)}, ${PALE}), 1.0, vSunVis) * uSunWorld;
+// (inside the cabin's own picture its sharp shadow; outside it, or when it is off, the three points' blend)
+float gCabW; float gCabS = cabinRaw(gCabW); float gCabVis = mix(vSunVis, gCabS, gCabW);
+float gSunK = mix(mix(${DARK_FILL.toFixed(2)}, ${SUN_FILL.toFixed(2)}, ${PALE}), 1.0, gCabVis) * uSunWorld;
 ${LIGHTS_BEGIN}`)
       .replace('#include <aomap_fragment>', /* glsl */ `#include <aomap_fragment>
 {

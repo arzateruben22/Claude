@@ -22,6 +22,7 @@ import { buildCar, carPaint, rearLacquer, caliperMaterials, SWITCHED_LAMPS } fro
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import type { Cockpit } from '../../preview/cockpit';
 import { cockpitFor, rimFor } from '../../preview/cockpits';
+import { cabinReceives } from '../render/cabinShade';
 import type { DashReadout } from '../../preview/car-dash';
 import { Splasher } from '../splasher';
 import { CabinMirror } from './CabinMirror';
@@ -171,7 +172,7 @@ export class PlayerCar {
   readonly beams: THREE.SpotLight[] = [];     // two headlamp beams, off by day: they light the traffic and the walls
   private armsAt = new THREE.Vector3();       // where the driver's arms sit (the seat's offset from the shared frame)
   readonly pool: THREE.Mesh;                  // the painted low-beam pool on the road ahead, laid on the road's profile
-  stats = { buildMs: 0, carMs: 0, cockpitMs: 0, handsMs: 0 };
+  stats = { buildMs: 0, carMs: 0, cockpitMs: 0, handsMs: 0, cabinCopies: 0 };
 
   private cfg: CarConfig | null = null;
   private plaque = '';                 // the number on the cockpit's plaques as built ('': a car without them)
@@ -270,6 +271,13 @@ export class PlayerCar {
   private wakeT = 99;
   wakeHold: number | null = null;
   private wheelAngle = 0;
+  /** the steering wheel's angle as drawn, and whether the seat's cabin is (Game: the cabin's own shadow) */
+  get wheelTurn() { return this.wheelAngle; }
+  get cabinShown() { return !!this.interior && this.interior.group.visible; }
+  /** goes up whenever the body's parts are built again or shown and hidden (the cabin's shadow gathers its casters again) */
+  shapeRev = 0;
+  /** one number that moves when the arms do (a gesture, the door's reach, getting out): the cabin's shadow is drawn again */
+  get armsMark() { const a = this.arms; if (!a) return 0; let m = this.leaving ? this.leaving.turn : 0; for (let i = 0; i < a.sunPoints.length; i++) { const p = a.sunPoints[i]; m += p.x + 2 * p.y + 3 * p.z; } return m; }
   private sus = { p: 0, pv: 0, r: 0, rv: 0, h: 0, hv: 0 };
   // the switched lamps (the hypercar's): its turn signals, reversing lamps and the stop light's haze, shown only while lit
   private lamps: { L: THREE.Object3D | null; R: THREE.Object3D | null; rev: THREE.Object3D | null; glow: THREE.Object3D | null } = { L: null, R: null, rev: null, glow: null };
@@ -419,7 +427,7 @@ export class PlayerCar {
     let t = performance.now();
     const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition, doorMirror: true, ...(this.row?.hover ? { wipers: false, liquid: true } : {}) });   // (the seat's bonnet under a floating body: the OC Halo has no wipers, and two bars lay across its one pane)
     this.stats.carMs = Math.round(performance.now() - t);
-    this.exterior = ext; this.body.add(ext);
+    this.exterior = ext; this.body.add(ext); this.shapeRev++;
     // (and the body's low trims, wholly under the cabin's floor: the Brio's carbon sills and splitter drew leaf-shaped
     // blobs into its footwell that changed every frame; the car's shadow on the road is the shell's and the wheels')
     ext.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.castShadow) return; m.geometry.computeBoundingBox(); if (m.geometry.boundingBox!.max.y < 0.5) m.userData.retroNoCast = true; });
@@ -429,9 +437,10 @@ export class PlayerCar {
     const ck = cabin || !this.interior ? cockpitFor(this.custom, { car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition, ...(typeof c.serial === 'number' ? { serial: c.serial, plaque: plaqueNumber(c.serial) } : {}) }) : this.interior;
     if (ck !== this.interior) {
       this.stats.cockpitMs = Math.round(performance.now() - t);
-      this.interior = ck; this.body.add(ck.group);
+      this.interior = ck; this.body.add(ck.group); this.shapeRev++;
       this.midMirror = this.cabinMirror.fit(ck.group);
       noRetroCast(ck.group);
+      this.stats.cabinCopies = cabinReceives(ck.group, this.body);
       ck.wheel.rotation.z = this.wheelAngle;
       if (this.still) ck.wake?.(true);                            // (rebuilt in a drive, as for another quality: reduced motion still holds)
     }
@@ -607,6 +616,7 @@ export class PlayerCar {
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
     armsFill(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
+    this.shapeRev++;
     this.arms.setWheelAngle(this.wheelAngle);
     this.arms.wear?.(this.splasher.group);
     if (this.guard) this.arms.setPose(this.guard, true);
@@ -669,6 +679,7 @@ export class PlayerCar {
   /** (`empty`: from the chase view nobody is drawn getting out. `here`: how much of the driver the outside still sees through a
    *  clear canopy, 1 .. 0; a body without one takes no notice) */
   setCabinHidden(h: boolean, empty = false, here = h ? 0 : 1) {
+    const shown = this.interior?.group.visible;
     if (this.doorLip) this.doorLip.visible = !h;
     // (the arms are the driver's, not the cabin's: getting out of the seat they go with you, whole)
     if (this.sitter) { h = here <= 0; empty = false; DISSOLVE.value = this.leaving ? 1 : here; }
@@ -676,6 +687,7 @@ export class PlayerCar {
     if (this.interior) this.interior.group.visible = !h && !(this.shell && this.shell.group.visible);
     if (this.arms) this.arms.group.visible = !empty && (!h || !!this.leaving);
     this.away = h; if (this.sitter) this.sitter.group.visible = this.outside && !h;
+    if (this.interior && this.interior.group.visible !== shown) this.shapeRev++;   // (the cabin's shadow picture: its casters changed)
   }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
   private stripsDown = 0;
@@ -683,7 +695,11 @@ export class PlayerCar {
     if (k === this.stripsDown) return; this.stripsDown = k;
     for (const m of [this.mats?.led, this.mats?.ledTail] as (THREE.MeshStandardMaterial | undefined)[]) if (m) { m.userData.litAt ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.litAt * (1 - 0.985 * k); }
   }
-  setOutsideView(v: boolean) {
+  private outsideShown: boolean | null = null;
+  /** (`passing`: for one draw of another camera, the sky camera in the corner, and set back in the same frame: no change of
+   *  the car's shape for the cabin's shadow picture, which is only ever drawn for the main view) */
+  setOutsideView(v: boolean, passing = false) {
+    if (!passing && v !== this.outsideShown) { this.outsideShown = v; this.shapeRev++; }   // (called every frame: only a change counts)
     if (v) this.restoreCabinLight();
     this.outside = v; if (this.sitter) this.sitter.group.visible = v && !this.away;
     for (const o of this.outsideParts) o.visible = v;

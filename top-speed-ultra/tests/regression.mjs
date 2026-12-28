@@ -5819,6 +5819,9 @@ await group('render', async (use) => {
       await frames(page, 2, 400000);
       const noise = await read('noise');
       await loseAndRestore();
+      // (High rebuilds its picture over time since 2026-12-27, render/temporal.ts: after a restore it starts again, and two
+      // frames in it is a raw one, 3.3 levels from the settled picture. The breakage this guards does not pass with time.)
+      if (await game(page, () => !!window.__game.temporal)) await frames(page, 24, 400000);
       const after = await read('after');
       if (q === 'low') await shot('context-restored-low-seat');
       expect(after.black <= noise.black + 0.005, `${q}: ${pc(after.black)} of the frame pure black after the restore (${pc(noise.black)} before)`);
@@ -8226,7 +8229,7 @@ await group('phone', async (use) => {
       const idle = () => pg.waitForFunction(() => !document.querySelector('.loadbar') && !window.__game.switching, null, { timeout: 900000, polling: 500 });
       await pg.waitForFunction(() => !window.__game.inAttract, null, { timeout: 900000 }); await idle();
       await frames(pg, 3, 600000);
-      const snap = () => game(pg, () => ({ ...window.__gpuMem.snap(), pr: window.__game.renderer.getPixelRatio(), q: window.__game.settings.quality }));
+      const snap = () => game(pg, () => ({ ...window.__gpuMem.snap(), pr: window.__game.scenePixelRatio, q: window.__game.settings.quality }));
       const baseline = await snap(), rounds = [];
       for (let k = 0; k < 2; k++) {
         await game(pg, () => { window.__game.setPaused(true); window.__gpuMem.resetPeak(); window.__updateSettings({ quality: 'ultra', style: 'standard', adaptive: true, qualityChosen: true, look: 'hd' }); });
@@ -10780,7 +10783,7 @@ function govFeedInPage({ seconds, model }) {
   while (t < seconds * 1000) {
     const [iv, wk] = f(gov.level, t);
     const dir = gov.tick(iv, wk); t += iv;
-    if (gov.actions !== a0) { a0 = gov.actions; const s = g.govState; out.push({ t: Math.round(t) / 1000, dir, last: gov.last, level: gov.level, target: s.target, ao: s.ao, shadows: s.shadows, msaa: s.msaa, bloom: s.bloom, draw: s.drawDistance, props: s.props, traffic: s.traffic, scale: s.scale, pr: g.renderer.getPixelRatio() }); }
+    if (gov.actions !== a0) { a0 = gov.actions; const s = g.govState; out.push({ t: Math.round(t) / 1000, dir, last: gov.last, level: gov.level, target: s.target, ao: s.ao, shadows: s.shadows, msaa: s.msaa, temporal: !!g.temporal, bloom: s.bloom, draw: s.drawDistance, props: s.props, traffic: s.traffic, scale: s.scale, pr: g.scenePixelRatio, canvas: g.renderer.getPixelRatio() }); }
   }
   return out;
 }
@@ -11353,7 +11356,7 @@ await group('perf', async (use) => {
   const { page } = await use({ settings: { quality: 'ultra', adaptive: true } });
   // the frame loop stopped (each Ultra frame is many seconds in software), the governor fed only by these checks,
   // from the top of Ultra's ladder
-  const stopLoop = () => game(page, () => { const g = window.__game; g.govFeed = false; cancelAnimationFrame(g.raf); g.raf = 0; g.govLadder(false); return g.govState; });
+  const stopLoop = () => game(page, () => { const g = window.__game; g.govFeed = false; cancelAnimationFrame(g.raf); g.raf = 0; g.govLadder(false); return { ...g.govState, temporal: !!g.temporal }; });
   // (the max-graphics pass 2) before the loop is stopped: the reflection probe and the lamp lights on Ultra
   await check('max graphics 2: Ultra\'s reflection probe (a budgeted map of the place on the car, off down the governor\'s ladder), the nearest lamps as lights at night', async () => {
     const r = await game(page, () => {
@@ -11373,7 +11376,7 @@ await group('perf', async (use) => {
       g.probe.apply(false); out.cleared = mats.filter((m) => m.envMap).length; g.probe.apply(true);
       // down the ladder: every second frame once AO is off, gone with Bloom (the materials back on the sky's map)
       g.applyGov(1); out.every1 = g.probeEvery();
-      g.applyGov(4); out.every4 = g.probeEvery(); g.probeTick(0); out.on4 = g.probe.stats.on; out.tex4 = !!g.probe.texture; out.held4 = mats.filter((m) => m.envMap).length;
+      g.applyGov(3); out.every4 = g.probeEvery(); g.probeTick(0); out.on4 = g.probe.stats.on; out.tex4 = !!g.probe.texture; out.held4 = mats.filter((m) => m.envMap).length;
       g.applyGov(0); out.back = g.probeFlush() && !!g.probe.texture;
       // night: the lamp lights come into the scene with the car's beams
       // (the menu's drive runs in the car's or the theme's own hour until the player sets one: set, then put back)
@@ -11411,6 +11414,8 @@ await group('perf', async (use) => {
     expect(r.size && r.envSize && r.size[0] === r.envSize[0] && r.size[1] === r.envSize[1] && r.mapping[0] === r.mapping[1], `the probe's map ${r.size} against the sky's ${r.envSize} (mapping ${r.mapping}): a different size is a second program for every material`);
     const faces = r.calls.slice(0, 6), ft = r.tris.slice(0, 6), sum = (a) => a.reduce((x, y) => x + y, 0);
     expect(r.calls.length === 7 && Math.max(...faces) <= 260 && Math.max(...ft) <= 400000 && r.calls[6] <= 30, `a step over its budget (260 calls, 400,000 triangles a face; 30 calls the filter): calls ${r.calls}, triangles ${r.tris}`);
+    // (since the AO stopped drawing the scene again for its normals, render/temporal.ts, the main frame has about a fifth fewer calls:
+    // the faces cost what they did, but their share can pass 0.3. The limit stays 0.3 until the owner says otherwise)
     expect(Math.max(...faces) <= 0.3 * r.main[0] && Math.max(...ft) <= 0.15 * r.main[1], `a face against the main view's frame (${r.main}): calls ${faces}, triangles ${ft}`);
     expect(r.applied && r.held === r.mats && r.mats > 5 && r.cleared === 0, `the car's outside materials on the probe's map in the game's views: ${r.held} of ${r.mats}; ${r.cleared} still on it for the stage`);
     expect(r.every1 === 2 && r.every4 === 0 && !r.on4 && !r.tex4 && r.held4 === 0 && r.back, `down the ladder: every ${r.every1} with AO off, ${r.every4} with Bloom off (on ${r.on4}, map ${r.tex4}, ${r.held4} materials still on it); back ${r.back}`);
@@ -11423,12 +11428,13 @@ await group('perf', async (use) => {
   const s0 = await stopLoop();
   await page.evaluate(`window.__govFeed = ${govFeedInPage.toString()}`);
   const feed = (seconds, model) => game(page, (a) => window.__govFeed(a), { seconds, model });
-  const ULTRA = ['AO off', 'Shadows 2048', 'MSAA off', 'Bloom off', 'Draw distance 1920 m', 'Scenery -25%', 'Resolution 95%', 'Resolution 90%', 'Resolution 85%', 'Resolution 80%', 'Resolution 75%'];
+  // (since 2026-12-27 the drive has no MSAA, so no rung for it: the picture is rebuilt over time, render/temporal.ts)
+  const ULTRA = ['AO off', 'Shadows 2048', 'Bloom off', 'Draw distance 1920 m', 'Scenery -25%', 'Resolution 95%', 'Resolution 90%', 'Resolution 85%', 'Resolution 80%', 'Resolution 75%'];
   let down = [];
   await check('governor: under slow frames it steps down Ultra\'s ladder in order, one step at a time, to the 0.75 floor, then aims at a steady 30', async () => {
-    expect(s0.on && s0.label === 'Ultra · auto' && s0.level === 0 && s0.ao && s0.bloom && s0.msaa === 4 && s0.shadows === 4096 && s0.scale === 1, `start ${JSON.stringify(s0)}`);
+    expect(s0.on && s0.label === 'Ultra · auto' && s0.level === 0 && s0.ao && s0.bloom && s0.msaa === 0 && s0.temporal && s0.shadows === 4096 && s0.scale === 1, `start ${JSON.stringify(s0)}`);
     expect(JSON.stringify(s0.rungs) === JSON.stringify(ULTRA), `ladder ${JSON.stringify(s0.rungs)}`);
-    const pr0 = await game(page, () => window.__game.renderer.getPixelRatio());
+    const [pr0, canvas0] = await game(page, () => [window.__game.scenePixelRatio, window.__game.renderer.getPixelRatio()]);
     down = await feed(40, '() => [40, 30]');     // 25 fps, the frame's own work 30 ms
     const texts = down.map((d) => d.last.replace(/: frame.*/, ''));
     expect(JSON.stringify(texts.slice(0, ULTRA.length)) === JSON.stringify(ULTRA), `order ${JSON.stringify(texts)}`);
@@ -11436,10 +11442,11 @@ await group('perf', async (use) => {
     const gaps = down.slice(1).map((d, i) => d.t - down[i].t);
     expect(gaps.every((x) => x >= 1), `a step less than 1 s after the last: ${JSON.stringify(gaps)}`);
     const one = (i, k) => down[i][k];
-    expect(!one(0, 'ao') && one(0, 'shadows') === 4096 && one(1, 'shadows') === 2048 && one(1, 'msaa') === 4 && one(2, 'msaa') === 0 && one(2, 'bloom') && !one(3, 'bloom')
-      && one(3, 'draw') === 2400 && one(4, 'draw') === 1920 && one(4, 'props') === 1.25 && one(5, 'props') === 0.9375 && one(5, 'scale') === 1 && one(6, 'scale') === 0.95 && down.every((d) => d.traffic === 'moderate'), `effects per step ${JSON.stringify(down.slice(0, 8))}`);
+    expect(!one(0, 'ao') && one(0, 'shadows') === 4096 && one(1, 'shadows') === 2048 && one(1, 'bloom') && !one(2, 'bloom')
+      && one(2, 'draw') === 2400 && one(3, 'draw') === 1920 && one(3, 'props') === 1.25 && one(4, 'props') === 0.9375 && one(4, 'scale') === 1 && one(5, 'scale') === 0.95 && down.every((d) => d.traffic === 'moderate' && d.msaa === 0 && d.temporal), `effects per step ${JSON.stringify(down.slice(0, 8))}`);
     const minScale = Math.min(...down.map((d) => d.scale)), minPr = Math.min(...down.map((d) => d.pr));
-    expect(minScale === 0.75 && minPr >= 0.75 * pr0 - 0.011, `floor: scale ${minScale}, pixel ratio ${minPr} of ${pr0}`);
+    expect(minScale === 0.75 && Math.abs(minPr - 0.75 * pr0) < 0.011, `floor: scale ${minScale}, the scene's pixel ratio ${minPr} of ${pr0}`);
+    expect(down.every((d) => d.canvas === canvas0), `the canvas moved with the scene's resolution: ${JSON.stringify(down.map((d) => d.canvas))}, ${canvas0} before`);
     const more = await feed(30, '() => [60, 50]');
     expect(more.length === 0, `past the bottom of the ladder it still acted: ${JSON.stringify(more)}`);
     return `${texts.join(' → ')} (steps ${fmt(Math.min(...gaps))}..${fmt(Math.max(...gaps))} s apart; last at ${down[down.length - 1].t} s of frames); scale floor ${minScale} (pixel ratio ${pr0} → ${minPr}); 30 more s at 17 fps: no further step`;
@@ -11447,13 +11454,13 @@ await group('perf', async (use) => {
   await check('governor: with headroom it steps back up in reverse, at least 4 s apart, to the full preset and 60', async () => {
     const up = await feed(160, '() => [16.7, 6]');
     const texts = up.map((d) => d.last.replace(/: frame.*/, ''));
-    const want = ['Resolution 80%', 'Resolution 85%', 'Resolution 90%', 'Resolution 95%', 'Resolution 100%', 'Scenery full', 'Draw distance 2400 m', 'Bloom on', 'MSAA 4x', 'Shadows 4096', 'AO on', '60 fps target'];
+    const want = ['Resolution 80%', 'Resolution 85%', 'Resolution 90%', 'Resolution 95%', 'Resolution 100%', 'Scenery full', 'Draw distance 2400 m', 'Bloom on', 'Shadows 4096', 'AO on', '60 fps target'];
     expect(up.slice(0, -1).every((d) => d.dir === 1) && up[up.length - 1]?.dir === 2, `directions ${JSON.stringify(up.map((d) => d.dir))}`);
     expect(JSON.stringify(texts) === JSON.stringify(want), `up ${JSON.stringify(texts)}`);
     const gaps = up.slice(1).map((d, i) => d.t - up[i].t);
     expect(gaps.slice(0, ULTRA.length - 1).every((x) => x >= 4), `gaps ${JSON.stringify(gaps)}`);
-    const s = await game(page, () => window.__game.govState);
-    expect(s.level === 0 && s.ao && s.bloom && s.msaa === 4 && s.shadows === 4096 && s.drawDistance === 2400 && s.props === 1.25 && s.traffic === 'moderate' && s.scale === 1 && s.target === 60, JSON.stringify(s));
+    const s = await game(page, () => ({ ...window.__game.govState, temporal: !!window.__game.temporal }));
+    expect(s.level === 0 && s.ao && s.bloom && s.msaa === 0 && s.temporal && s.shadows === 4096 && s.drawDistance === 2400 && s.props === 1.25 && s.traffic === 'moderate' && s.scale === 1 && s.target === 60, JSON.stringify(s));
     return `${up.length} steps up, ${fmt(Math.min(...gaps.slice(0, ULTRA.length - 1)))}..${fmt(Math.max(...gaps.slice(0, ULTRA.length - 1)))} s apart, the 60 fps target ${fmt(gaps[gaps.length - 1])} s after the last; Ultra in full again`;
   });
   await check('governor: no oscillation, at a boundary (60 s) and with a step up that has to come back (900 s)', async () => {
@@ -11534,13 +11541,13 @@ await group('perf', async (use) => {
       await game(page, () => { const g = window.__game; g.gov.forgetDisplay(); g.govLadder(false); });
       const during = await game(page, async (m) => { const g = window.__game; for (let i = 0; i < 400 && !g.gov.probe; i++) g.gov.tick(m[0], m[1]); return { probe: g.gov.probe, level: g.gov.level, detail: g.govDetail() }; }, [iv, wk]);
       const a = await feed(600, `() => [${iv}, ${wk}]`);
-      const r = await game(page, () => { const g = window.__game; return { s: g.govState, cap: g.gov.capMs, capOk: g.gov.capOk, fps: g.gov.fps, detail: g.govDetail() }; });
+      const r = await game(page, () => { const g = window.__game; return { s: { ...g.govState, temporal: !!g.temporal }, cap: g.gov.capMs, capOk: g.gov.capOk, fps: g.gov.fps, detail: g.govDetail() }; });
       // a new ladder (as on the next visit: the cap this device confirmed is kept): no probe
       await game(page, () => window.__game.govLadder(false));
       const again = await feed(120, `() => [${iv}, ${wk}]`);
       const fps = Math.round(1000 / iv);
-      expect(during.probe > 0 && during.level === 11 && new RegExp(`frames steady at ${fps} fps: checking for a display cap`).test(during.detail) && !/capped/.test(during.detail), `during the probe: ${JSON.stringify(during)}`);
-      expect(a.length === 1 && a[0].dir === 1 && new RegExp(`^Display capped at ${fps} fps`).test(a[0].last) && r.s.level === 0 && r.s.ao && r.s.bloom && r.s.msaa === 4 && r.s.shadows === 4096 && r.s.scale === 1 && r.s.drawDistance === 2400 && r.s.target === fps && new RegExp(`display capped at ${fps} fps`).test(r.detail), `[${iv}, ${wk}]: ${a.length} actions after the probe ${JSON.stringify(a.map((d) => [d.t, d.last]))}; ${JSON.stringify(r)}`);
+      expect(during.probe > 0 && during.level === ULTRA.length && new RegExp(`frames steady at ${fps} fps: checking for a display cap`).test(during.detail) && !/capped/.test(during.detail), `during the probe: ${JSON.stringify(during)}`);
+      expect(a.length === 1 && a[0].dir === 1 && new RegExp(`^Display capped at ${fps} fps`).test(a[0].last) && r.s.level === 0 && r.s.ao && r.s.bloom && r.s.msaa === 0 && r.s.temporal && r.s.shadows === 4096 && r.s.scale === 1 && r.s.drawDistance === 2400 && r.s.target === fps && new RegExp(`display capped at ${fps} fps`).test(r.detail), `[${iv}, ${wk}]: ${a.length} actions after the probe ${JSON.stringify(a.map((d) => [d.t, d.last]))}; ${JSON.stringify(r)}`);
       expect(again.length === 0, `the next ladder probed again: ${JSON.stringify(again.map((d) => [d.t, d.last]))}`);
       out.push(`[${iv} ms, work ${wk}]: probe "${during.detail}", then "${a[0].last}" (net 0 steps, Ultra in full), "${r.detail}", 0 actions over the rest of 600 s and 0 in 120 s on a new ladder`);
     }
@@ -11592,11 +11599,11 @@ await group('perf', async (use) => {
     await setAdaptive(page, false);
     await page.waitForTimeout(800);
     const off = await page.locator('.gov-now').innerText();
-    const s = await game(page, () => window.__game.govState);
+    const s = await game(page, () => ({ ...window.__game.govState, temporal: !!window.__game.temporal }));
     await setAdaptive(page, true);
     await page.waitForTimeout(300);
-    expect(/^Now: Ultra · auto · 3 of 11 steps down \(MSAA off\) · 60 fps target$/.test(on), `on: "${on}"`);
-    expect(/^Now: Ultra · fixed/.test(off) && !s.on && s.level === 0 && s.ao && s.msaa === 4 && s.shadows === 4096, `off: "${off}" ${JSON.stringify(s)}`);
+    expect(/^Now: Ultra · auto · 3 of 10 steps down \(Bloom off\) · 60 fps target$/.test(on), `on: "${on}"`);
+    expect(/^Now: Ultra · fixed/.test(off) && !s.on && s.level === 0 && s.ao && s.bloom && s.msaa === 0 && s.temporal && s.shadows === 4096, `off: "${off}" ${JSON.stringify(s)}`);
     return `"${on}"; off: "${off}", the preset back in full`;
   });
   await check('the performance overlay: Settings "Show performance" shows and hides it; measured numbers and the label', async () => {
@@ -11613,8 +11620,8 @@ await group('perf', async (use) => {
     return `off → on → off; it read "${text.replace(/\n/g, ' | ')}"`;
   });
   await check('Settings: a saved graphics-check pick of Ultra at 75 %: Adaptive on starts there and says so; Adaptive off or the player\'s own Ultra renders it in full; a 30 pick locks 30 at once', async () => {
-    const pr1 = await game(page, () => window.__game.renderer.getPixelRatio());
-    const read = () => game(page, () => { const g = window.__game, s = g.govState; return { scale: s.scale, start: s.startScale, pr: g.renderer.getPixelRatio(), label: g.govLabel(), detail: g.govDetail(), floor: Math.min(...s.rungs.filter((t) => /^Resolution/.test(t)).map((t) => +t.match(/\d+/)[0])) }; });
+    const pr1 = await game(page, () => window.__game.scenePixelRatio);
+    const read = () => game(page, () => { const g = window.__game, s = g.govState; return { scale: s.scale, start: s.startScale, pr: g.scenePixelRatio, label: g.govLabel(), detail: g.govDetail(), floor: Math.min(...s.rungs.filter((t) => /^Resolution/.test(t)).map((t) => +t.match(/\d+/)[0])) }; });
     await game(page, () => { const g = window.__game; g.benchPick = { v: 1, quality: 'ultra', scale: 0.75, target: 60, at: '', rounds: [] }; g.applyQuality(); });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.waitForSelector('.gov-now'); await page.waitForTimeout(700);

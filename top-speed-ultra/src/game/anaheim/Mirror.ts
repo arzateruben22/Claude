@@ -40,8 +40,10 @@ export class Mirror {
   /** bytes of the target as the memory model counts them (colour and depth) */
   get bytes() { return this.target ? Math.round(this.target.width * this.target.height * (8 * 4 / 3 + 4)) : 0; }
 
+  /** the scene's share of the canvas's pixels (temporal reconstruction: the canvas is finer than the scene) */
+  scale = 1;
   private fit(r:THREE.WebGLRenderer, phone = false) {
-    r.getDrawingBufferSize(this.size);
+    r.getDrawingBufferSize(this.size).multiplyScalar(this.scale);
     // (repair: a phone's 1179-wide buffer gets a 512-wide mirror, not 590: it is read blurred)
     // (pass 3, item 3) sharper: desktop the full buffer up to 1920 wide, the phone 0.75 of its buffer (442x958 at
     // 393x852 x3, whose buffer is 590x1278), read with taps stretched along the screen's vertical (StreetMesh)

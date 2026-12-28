@@ -1001,6 +1001,12 @@ export class Traffic {
   private order: TrafficCar[] = [];
   /** The last render's cars in instance order within each class, including any intro ghost. */
   get renderOrder(): readonly TrafficCar[] { return this.order; }
+  /** (Ultra's temporal reconstruction, render/temporal.ts) every vehicle as this frame draws it, for the pass to give the
+   * nearest their own motion: the first 64 render() placed (the near ones come first), whichever body they wear. Looks only; nothing is allocated per frame. */
+  private readonly mvM = new Float32Array(64 * 16); private readonly mvCar: TrafficCar[] = []; private mvN = 0;
+  movers(to: { mover(id: number, m: ArrayLike<number>, at: number, wid: number, height: number, len: number): void }) {
+    for (let k = 0; k < this.mvN; k++) { const c = this.mvCar[k], cl = this.classes[c.cls]; to.mover(c.id, this.mvM, 16 * k, cl.wid, cl.height, cl.len); }
+  }
   // the AO's normal pass: the instances to just the near ones (on), and back (off)
   aoNear(on: boolean) {
     this.meshes.forEach((m, k) => {
@@ -1041,6 +1047,7 @@ export class Traffic {
     } else for (const c of cars) order.push(c);
     const ghost = this.ghost, rw = this.rewind;
     if (ghost) order.push(ghost);
+    this.mvN = 0;
     this.nearCount.length = this.meshes.length; this.nearCount.fill(0);
     for (let oi = 0; oi < order.length; oi++) {
       const c = order[oi];
@@ -1059,6 +1066,7 @@ export class Traffic {
       this.q.setFromEuler(this.e);
       this.p3.set(at.x - ORIGIN.x, at.y + (this.rampView?.heightOffset(c) ?? 0), at.z - ORIGIN.z);
       this.m4.compose(this.p3, this.q, this.sc);
+      if (this.mvN < 64) { this.mvM.set(this.m4.elements, 16 * this.mvN); this.mvCar[this.mvN++] = c; }
       if (poses) { poses[c.cls].setMatrixAt(slot, this.m4); poses[c.cls].setColorAt(slot, c.color); }
       const hazards = c.stopT > 0, signal = blinkOn && (hazards || c.sig !== 0), away2 = near ? (this.p3.x - near.x) ** 2 + (this.p3.z - near.z) ** 2 : 0;
       // the nearest wear their detailed bodies (a little further out before they give them up again, so none flickers between the two)

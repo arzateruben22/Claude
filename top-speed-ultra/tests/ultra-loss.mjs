@@ -61,8 +61,11 @@ async function load(ctx, wait = true, first = false) {
 async function killed(p) {
   const ctx = p.context();
   await sleep(8000);                                            // (Chromium keeps a page's newest writes for up to 5 s before they are safe from a crash)
-  const t0 = Date.now(), was = await p.evaluate(() => { const g = window.__game; return { mark: localStorage.getItem('tsu.gpuRisk'), armed: g.riskArmed, frames: g.riskFrames, warming: g.warming, since: g.riskAt && Math.round(performance.now() - g.riskAt) }; });
-  const gone = p.waitForEvent('crash', { timeout: 120000 }); p.cdp.send('Page.crash').catch(() => {}); await gone;   // (a page busy building Ultra takes the order late)
+  const t0 = Date.now(), was = await p.evaluate(() => { const g = window.__game; const w = { now: Date.now(), mark: localStorage.getItem('tsu.gpuRisk'), armed: g.riskArmed, frames: g.riskFrames, warming: g.warming, since: g.riskAt && Math.round(performance.now() - g.riskAt) }; g.riskTick = () => {}; window.requestAnimationFrame = () => 0; return w; });
+  await sleep(6000);   // (and its frames stop: drawing in software, a second and more a frame back to back, the page never idled, and what it had saved 10 to 20 s before was not yet with the browser when it died: the mark was lost, or an older one came back)
+  // (the mark's clock stops where it was read, above, so the idle seconds cannot clear it; how late the kill lands is logged)
+  const t1 = Date.now();
+  const gone = p.waitForEvent('crash', { timeout: 120000 }); p.cdp.send('Page.crash').catch(() => {}); await gone; was.late = Date.now() - t1;   // (a page busy building Ultra takes the order late)
   p.was = JSON.stringify({ ...was, ms: Date.now() - t0 }); console.log('  killed', p.was);
   const n = await load(ctx); await p.close().catch(() => {}); return n;
 }
@@ -258,8 +261,8 @@ const CASES = {
   },
   // ---- a second Ultra on a phone that ran out is lighter; a short phone says so before it loses anything; the ladder
   'Ultra again is lighter; the driver short of memory; the phone\'s ladder': async () => {
-    const p = await open({ ...ULTRA, ...ANAHEIM }, { fresh: true }); const at = () => p.evaluate(() => { const g = window.__game, s = g.govState; return { pr: g.renderer.getPixelRatio(), sh: s.shadows, ao: s.ao, msaa: s.msaa, rungs: s.rungs, gentle: g.gov.gentle, stage: g.stage, q: g.settings.quality }; });
-    const a = await at(); must(a.ao && a.sh === 2048 && a.msaa === 2 && a.gentle && /^Resolution 75%/.test(a.rungs[0]) && a.rungs.filter((r) => /^Resolution/.test(r)).length === 1, `Ultra on a phone: ${JSON.stringify(a)}`);
+    const p = await open({ ...ULTRA, ...ANAHEIM }, { fresh: true }); const at = () => p.evaluate(() => { const g = window.__game, s = g.govState; return { pr: g.scenePixelRatio, sh: s.shadows, ao: s.ao, msaa: s.msaa, temporal: !!g.temporal, rungs: s.rungs, gentle: g.gov.gentle, stage: g.stage, q: g.settings.quality }; });
+    const a = await at(); must(a.ao && a.sh === 2048 && a.msaa === 0 && a.temporal && !a.rungs.some((r) => /MSAA/.test(r)) && a.gentle && /^Resolution 75%/.test(a.rungs[0]) && a.rungs.filter((r) => /^Resolution/.test(r)).length === 1, `Ultra on a phone: ${JSON.stringify(a)}`);
     // a suspected cap: one step down, never all
     const lv = await p.evaluate(() => { const g = window.__game; g.govFeed = false; g.gov.forgetDisplay(); let max = 0; for (let i = 0; i < 400; i++) { g.gov.tick(1000 / 30, 3); max = Math.max(max, g.gov.level); } g.govFeed = true; return max; }); must(lv === 1, `the cap probe took ${lv} steps`);
     await p.evaluate(() => { const gl = window.__game.renderer.getContext(), o = gl.getError.bind(gl); let n = 1; gl.getError = () => (n-- > 0 ? gl.OUT_OF_MEMORY : o()); });
