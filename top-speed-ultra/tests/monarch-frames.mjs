@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { tryOn } from './try-on.mjs';
+import { asUtf8, tryOn } from './try-on.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const flag = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/artifact.html'), OUT = path.resolve(flag('out', 'tests/out/monarch')); mkdirSync(OUT, { recursive: true });
@@ -18,10 +18,10 @@ await page.addInitScript(({ s }) => {
   localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.ownerCar', 'vela-e');
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
 }, { body, s: { v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true, start: place === 'street' ? 'Anaheim: Harbor Blvd' : 'I-405 North', density: 'light', time, weather } });
-await page.goto(pathToFileURL(GAME).href);
+await page.goto(pathToFileURL(await asUtf8(GAME)).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar'), null, { polling: 500 });
 await page.evaluate((p) => window.__game.start('free', p, null, { explicitStart: true }), place === 'street' ? 'Anaheim: Harbor Blvd' : 'I-405 North');
-await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar') && window.__game.car?.shell, null, { polling: 250 });
+await page.waitForFunction((body) => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar') && (!body || window.__game.car?.shell), body, { polling: 250 });
 await page.evaluate(async (street) => { const g = window.__game; await g.warmIdle(); g.hold(true); if (street) { g.placeCar(g.city.graph.links[745].path(), 20, 1, 8); g.stream(300); } g.fastForward(street ? 2.5 : 8, {}, street ? 12 : 30); }, place === 'street');
 const frames = (n) => page.evaluate((n) => { const g = window.__game; for (let i = 0; i < n; i++) { const t = performance.now(); g.last = t - 33; g.frame(t); cancelAnimationFrame(g.raf); } }, n);
 // (round the car: the free camera's own orbit, turned to an angle; yaw 0 looks at the tail)

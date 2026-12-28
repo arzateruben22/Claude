@@ -39,7 +39,8 @@ try {
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
   assert.equal(await page.evaluate(() => window.__game.carId), car);
   await page.evaluate(() => { window.__game.traffic.cars.length = 0; });
-  const fit = async (id) => { await page.evaluate((id) => window.__game.tryBody(id), id); await raf(6); await page.waitForTimeout(300); await raf(4); };
+  const fit = async (id) => { await page.evaluate((id) => { const g = window.__game; g.tryBody(id); g.setPaused(true); }, id); await raf(3); await page.evaluate(() => window.__game.setPaused(false)); await raf(6);   // (2026-12-28: a body with hands of its own waits for a pause since the hands are each person's own: Game.armsDue)
+    await page.waitForTimeout(300); await raf(4); };
   const round = async () => { await fit('oc_halo'); assert.equal(await page.evaluate(() => window.__game.car.shell?.group.name), 'oc_halo'); await fit(''); assert.equal(await page.evaluate(() => window.__game.car.shell), null); };
   // (the street streams in round the car as it stands: only what the body itself brings may differ, so two rounds settle it)
   await round(); await round(); const a = await count(); for (let i = 0; i < 5; i++) await round(); const b = await count();

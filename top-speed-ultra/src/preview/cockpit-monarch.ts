@@ -219,7 +219,8 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
   const swell: [number, number][] = [[-0.685, 0.7], [-0.678, 0.6985], [-0.667, 0.6925], [-0.6575, 0.681], [-0.6525, 0.665], [-0.652, 0.647], [-0.6555, 0.629], [-0.663, 0.613], [-0.673, 0.602], [-0.683, 0.5985]];
   const belly: [number, number][] = [[-0.684, 0.592], [-0.677, 0.589], [-0.6755, 0.58], [-0.682, 0.555], [-0.7, 0.522], [-0.74, 0.482], [-0.81, 0.448], [-0.96, 0.41]];
   const bent = (l: [number, number][]) => (x: number) => l.map(([z, y]) => [z + bow(x, D), y] as [number, number]);
-  kit.add('suede', loftX(xs, cowl, true)); kit.add('hide', loftX(xs, bent(ledge), true)); kit.add('quilt', loftX(xs, bent(swell), true)); kit.add('suede', loftX(xs, bent(belly), true));
+  kit.add('suede', loftX(xs, (x) => cowl(x).slice(4), true));   // (what lies further out is under the quilted top below)
+  kit.add('hide', loftX(xs, bent(ledge), true)); kit.add('quilt', loftX(xs, bent(swell), true)); kit.add('suede', loftX(xs, bent(belly), true));
   const rod = (y: number, z: number, r: number, cell: Cell = 'gold') => c(cell, tubeGeo(xs.map((x) => v3(x, y, z + bow(x, D))), () => r, seg(7, 5)));
   rod(0.7022, -0.6825, 0.0026); rod(0.5955, -0.6835, 0.0022);
   for (const sd of [-1, 1]) {
@@ -229,14 +230,12 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
   // the dash's top, out to the foot of the body's own glass (ultra/monarch.ts sets that further out than this one, over a plain shelf
   // that showed as a flat grey band by day): quilted leather, then a smooth roll at the driver's edge, a gold seam between them
   {
-    const wide = range(-X1, X1, seg(36, 20)), top = (z: number) => 0.905 - 0.0305 * sstep(-1.2, -0.94, z), Z0 = -1.232, Z1 = -0.862, NZ = seg(5, 4);
+    const wide = range(-X1, X1, seg(34, 20)), top = (z: number) => 0.905 - 0.0305 * sstep(-1.2, -0.94, z), Z0 = -1.232, Z1 = -0.862, NZ = seg(5, 4);
     const back = (x: number, u: number): [number, number] => { const z = lerp(Z0, Z1 + bow(x, D), u); return [z, top(z)]; };
     kit.add('quilt', loftX(wide, (x) => range(0, 1, NZ).map((u) => back(x, u)), true));
-    kit.add('hide', loftX(wide, (x) => { const w = bow(x, D) + Z1; return [[w, 0.8745], [w + 0.006, 0.8785], [w + 0.018, 0.8805], [w + 0.036, 0.8797], [w + 0.052, 0.8765], [w + 0.062, 0.8715], [w + 0.066, 0.866]]; }, true));
+    kit.add('hide', loftX(wide, (x) => { const w = bow(x, D) + Z1; return [[w, 0.8745], [w + 0.01, 0.8798], [w + 0.034, 0.8801], [w + 0.056, 0.8755], [w + 0.066, 0.866]]; }, true));
     c('gold', tubeGeo(wide.map((x) => v3(x, 0.8762, Z1 + bow(x, D) + 0.001)), () => (high ? 0.0019 : 0.0028), 4));
   }
-  // the demist slot under the glass: one line
-  c('dark', gridGeo(range(-0.6, 0.6, 24).map((x) => { const [zb, yb] = glassBase(x); return [v3(x, yb + 0.004, zb + 0.03), v3(x, yb + 0.005, zb + 0.04)]; }), { flip: true }));
 
   // ---------------------------------------------------------------- the screen: a curved sheet of smoked glass, a hair of gold round it
   {

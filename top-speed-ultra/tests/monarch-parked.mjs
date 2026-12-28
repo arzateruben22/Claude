@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { tryOn } from './try-on.mjs';
+import { asUtf8, tryOn } from './try-on.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const flag = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/artifact.html'), OUT = path.resolve(flag('out', 'tests/out/monarch')); mkdirSync(OUT, { recursive: true });
@@ -16,7 +16,7 @@ const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile
 if (body) await page.addInitScript(tryOn, body);
 await page.addInitScript(({ s }) => { localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.ownerCar', 'vela-e'); localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] })); },
   { body, s: { v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true, start: 'Anaheim: Harbor Blvd', density: 'light', time, weather: 'clear' } });
-await page.goto(pathToFileURL(GAME).href);
+await page.goto(pathToFileURL(await asUtf8(GAME)).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar'), null, { polling: 500 });
 await page.evaluate(() => window.__game.start('free', 'Anaheim: Harbor Blvd', null, { explicitStart: true }));
 await page.waitForFunction(() => !window.__game.inAttract && window.__game.car?.shell && !document.querySelector('.overlay.menu,.loadbar'), null, { polling: 500 });
@@ -34,7 +34,11 @@ for (const [name, at] of Object.entries({ front: [-3.9, 1.45, -5.7], rear: [-3.6
     const seen = window.__scenes ??= new Set(), was = O.updateMatrixWorld; O.updateMatrixWorld = function (f) { if (this.isScene && this !== window.__game.scene) seen.add(this); return was.call(this, f); };
     for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame); O.updateMatrixWorld = was;
     let shell = null, scene = null; for (const s of seen) s.traverse((x) => { if (x.name === body) { shell = x; scene = s; } }); if (!shell) throw Error('no parked body in ' + seen.size + ' scenes'); const V = shell.position.constructor;
-    scene.onBeforeRender = (_r, _s, cam) => { if (!cam.isPerspectiveCamera) return; shell.updateWorldMatrix(true, false); cam.position.copy(shell.localToWorld(new V(...at))); cam.lookAt(shell.localToWorld(new V(0, .85, 0))); cam.updateMatrixWorld(true); };
+    // (also as the car's own matrices are brought up to date: Low's pass looks there whether the eye stood still, before the scene is drawn,
+    // and laid one view's settled picture over the next)
+    const own = Object.getPrototypeOf(shell).updateMatrixWorld; let eye = null; shell.updateMatrixWorld = function (f) { own.call(this, f); if (eye) put(eye); };
+    const put = (cam) => { shell.updateWorldMatrix(true, false); cam.position.copy(shell.localToWorld(new V(...at))); cam.lookAt(shell.localToWorld(new V(0, .85, 0))); cam.updateMatrixWorld(true); };
+    scene.onBeforeRender = (_r, _s, cam) => { if (cam.isPerspectiveCamera) put(eye = cam); };
     for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame);
   }, { at, body });
   await page.screenshot({ path: path.join(OUT, `parked-${venue}-${name}-${size}-${time}-${style}-${quality}.png`) });

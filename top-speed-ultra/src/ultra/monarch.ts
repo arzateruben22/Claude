@@ -41,7 +41,7 @@ export function buildMonarch(high: boolean, drive = false, parked = false) {
   const M = monarchMats(high), group = new T.Group(), frame = new T.Group(); group.name = MONARCH; frame.name = 'monarch-frame'; group.add(frame);
   group.userData.ownGround = true; group.userData.plateAt = [PLATE.y, PLATE.z + .0015, PLATE.tilt];
   const sh = buildShell(high); for (const s of SIDES) doorCard(s, sh, high);
-  const k = new Kit(), to: Record<string, Cell> = high ? {} : { warm: 'goldSoft' }, leaf = { [-1]: new Bin(to), 1: new Bin(to) } as Record<-1 | 1, Bin>;
+  const k = new Kit(), to: Record<string, Cell> = high ? {} : { warm: 'glow' }, leaf = { [-1]: new Bin(to), 1: new Bin(to) } as Record<-1 | 1, Bin>;
   k.ao = cabinShade; sh.body.pour(k); buildCabin(k, high); if (!drive) wheel(k, high, WHEEL());
   for (const s of SIDES) { leaf[s].ao = shade; sh.leaf[s].pour(leaf[s]); }
   const live = drive || parked ? [-1] as const : SIDES; if (live.length === 1) leaf[1].pour(k);

@@ -26,7 +26,7 @@ const only = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '')
 // any car and lose the most (0.84 of the live car's in the garage's swipe, 2026-12-27): it gets more.
 const QUALITY = 0.87, AMOUNT = (id) => (id === 'oc_vespera' ? 2.1 : 1.65), SIGMA = 0.6, SAME = 0.00005;
 // the pictures together stay under 460 KB (tests/menu-cars-hd.mjs): the OC Monarch, dark and plain, takes what the others leave
-const OWN_QUALITY = { oc_monarch: 0.4 };
+const OWN_QUALITY = { oc_monarch: 0.32 };
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run \`npm run build\` first.`); process.exit(2); }
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
