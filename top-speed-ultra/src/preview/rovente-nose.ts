@@ -149,6 +149,9 @@ function nostril(p: Place, top: (ax: number, z: number) => V3, well: V3, add: (k
   }); };
   add('paint', [loop(-0.013, -0.0015), loop(-0.005, 0.0022), loop(0, 0.0016), loop(0.004, -0.004), loop(0.005, -0.009)], true);
   add('carbon', [loop(0.0045, -0.008), loop(0.007, -0.05), loop(0.011, -0.1)], true);
+  // (the outer edge's wall in the paint as far down as the driver looks into it, who saw it as a dark sliver under the bonnet's edge)
+  const side = (inset: number, dy: number) => { const l = loop(inset, dy); return Array.from({ length: 10 }, (_, k) => l[(24 + k) % VM]); };
+  add('wall', [side(0.0042, -0.006), side(0.0062, -0.022), side(0.0082, -0.042)], true);
   // (the floor: from its point back, the outline's two sides paired)
   const f = loop(0.0105, -0.096), A = 3, half = Math.floor(VM / 2);
   add('scoopMesh', [Array.from({ length: half + 1 }, (_, k) => f[(A + k) % VM]), Array.from({ length: half + 1 }, (_, k) => f[(A + VM - k) % VM])], false);
@@ -214,7 +217,8 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       if (key === 'carbon') { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { const v = v3(n.getX(i), Math.min(n.getY(i), 0) - 0.25, n.getZ(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
       // (the lip shades nearly as the skin it lies on, its inner side wholly: on its own it lit up at night as a dotted line)
       if (key === 'paint') { const n = g.attributes.normal, w = VM + 1; for (let i = 0; i < n.count; i++) { const [x, z] = VENT[i % w % VM], e = 0.01, a = top(x, z), v = top(x, z + e).sub(a).cross(top(x + e, z).sub(a)).normalize(); v.x *= sd; v.lerp(v3(n.getX(i), n.getY(i), n.getZ(i)), i < 2 * w ? 0.35 : 0).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
-      kit.add(key, g, null, key === 'carbon' ? 0.24 : key === 'paint' ? 1 : 'keep');
+      if (key === 'wall') { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { const v = v3(n.getX(i), Math.abs(n.getY(i)) + 0.9, n.getZ(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
+      kit.add(key === 'wall' ? 'paint' : key, g, null, key === 'carbon' ? 0.24 : ring ? 1 : 'keep');
     });
    }
   // ---- the gold line, one ribbon across the car: the badge's gold, which shows without light, and the lit line along its middle
