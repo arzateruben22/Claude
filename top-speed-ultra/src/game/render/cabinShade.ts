@@ -119,13 +119,34 @@ function patch(m: THREE.Material) {
   m.needsUpdate = true;
 }
 
-/** the cabin's materials take the cabin's shadow (PlayerCar, once per cabin built) */
-export function cabinReceives(root: THREE.Object3D) {
+/**
+ * The cabin's materials take the cabin's shadow (PlayerCar, once per cabin built). `car`: the whole car the cabin sits in.
+ * A material the cabin shares with a part outside it (the carbon of four cars' sills and splitters is the cabin's own)
+ * is not touched: the cabin's meshes get a copy of their own, and the outside keeps the scene's shadows alone, as before.
+ */
+export function cabinReceives(root: THREE.Object3D, car?: THREE.Object3D) {
+  const outside = new Set<THREE.Material>(), copies = new Map<THREE.Material, THREE.Material>();
+  const each = (o: THREE.Object3D, f: (m: THREE.Material) => void) => { const m = (o as THREE.Mesh).material; if ((o as THREE.Mesh).isMesh && m) (Array.isArray(m) ? m : [m]).forEach(f); };
+  const walk = (o: THREE.Object3D) => { if (o === root) return; each(o, (m) => outside.add(m)); o.children.forEach(walk); };
+  if (car) walk(car);
+  const own = (m: THREE.Material) => {
+    if (!outside.has(m) || !(m as THREE.MeshStandardMaterial).isMeshStandardMaterial || m.transparent) return m;
+    let c = copies.get(m);
+    if (!c) {
+      c = m.clone(); c.name = m.name;
+      // (a copy does not take these two along)
+      if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) c.onBeforeCompile = m.onBeforeCompile;
+      if (Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey')) c.customProgramCacheKey = m.customProgramCacheKey;
+      copies.set(m, c);
+    }
+    return c;
+  };
   root.traverse((o) => {
-    const m = (o as THREE.Mesh).material;
-    if (!(o as THREE.Mesh).isMesh || !m) return;
-    if (Array.isArray(m)) m.forEach(patch); else patch(m);
+    const mesh = o as THREE.Mesh, m = mesh.material;
+    if (!mesh.isMesh || !m) return;
+    if (Array.isArray(m)) { mesh.material = m.map(own); (mesh.material as THREE.Material[]).forEach(patch); } else { mesh.material = own(m); patch(mesh.material as THREE.Material); }
   });
+  return copies.size;
 }
 
 export class CabinShade {

@@ -1605,12 +1605,17 @@ function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch', detail: bo
 // the top. One program and one uniform for every face (Roads.setNight sets it); the Retro style's toon twin runs the
 // same patch (it touches nothing a toon shader lacks).
 const SIGN_LIT = { value: 0 }, SIGN_NIGHT = 0.3;
+/** which of a sign's smaller copies the graphics card reads, in steps of a halving (0: its own choice). Where the scene is
+ * drawn coarser than the screen and rebuilt over time (Ultra, render/temporal.ts) the card picks copies for the coarse
+ * picture, a step too blurred for the screen: far letters ran together and went pale. Game sets it each frame. */
+export const SIGN_BIAS = { value: 0 };
 export function signMaterial(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.45, emissive: 0x0b2a18 });
   m.userData.passing = true;         // (it goes with its chunk: render/Programs.ts keeps its program)
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uSignLit = SIGN_LIT;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSignLit;')
+    sh.uniforms.uSignLit = SIGN_LIT; sh.uniforms.uSignBias = SIGN_BIAS;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSignLit;\nuniform float uSignBias;')
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n\tvec4 sampledDiffuseColor = texture2D( map, vMapUv, uSignBias );\n\tdiffuseColor *= sampledDiffuseColor;\n#endif')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += uSignLit * diffuseColor.rgb * ( 1.3 - 0.75 * vMapUv.y );');
   };
   m.customProgramCacheKey = () => 'sign-lit';

@@ -172,7 +172,7 @@ export class PlayerCar {
   readonly beams: THREE.SpotLight[] = [];     // two headlamp beams, off by day: they light the traffic and the walls
   private armsAt = new THREE.Vector3();       // where the driver's arms sit (the seat's offset from the shared frame)
   readonly pool: THREE.Mesh;                  // the painted low-beam pool on the road ahead, laid on the road's profile
-  stats = { buildMs: 0, carMs: 0, cockpitMs: 0, handsMs: 0 };
+  stats = { buildMs: 0, carMs: 0, cockpitMs: 0, handsMs: 0, cabinCopies: 0 };
 
   private cfg: CarConfig | null = null;
   private plaque = '';                 // the number on the cockpit's plaques as built ('': a car without them)
@@ -440,7 +440,7 @@ export class PlayerCar {
       this.interior = ck; this.body.add(ck.group); this.shapeRev++;
       this.midMirror = this.cabinMirror.fit(ck.group);
       noRetroCast(ck.group);
-      cabinReceives(ck.group);
+      this.stats.cabinCopies = cabinReceives(ck.group, this.body);
       ck.wheel.rotation.z = this.wheelAngle;
       if (this.still) ck.wake?.(true);                            // (rebuilt in a drive, as for another quality: reduced motion still holds)
     }

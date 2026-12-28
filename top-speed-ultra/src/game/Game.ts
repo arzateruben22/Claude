@@ -51,7 +51,7 @@ import { graphicsFor, tryRunning, spendTry, noteCrash, ultraAllowed } from '../s
 import type { DeviceClass } from './render/budget';
 import { Network, Hit, Sign, Overpass, GANTRY_AHEAD, GANTRY_MIN_S } from './world/Network';
 import { Path, Junction, ORIGIN, STEP } from './world/Path';
-import { Roads } from './world/Roads';
+import { Roads, SIGN_BIAS } from './world/Roads';
 import { Terrain } from './world/Terrain';
 import { STREET_CHASES, StreetChase } from './anaheim/StreetChase';
 import { syncCourt } from './courtDetails';
@@ -5017,6 +5017,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       STEP_HOLD.aim('drive', this.camera);
       if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
       const t = this.temporal;
+      SIGN_BIAS.value = t && !t.bypass ? Math.max(-1, Math.log2(c.renderTarget1.width / Math.max(1, this.renderer.domElement.width)) - 0.2) : 0;   // (far signs: world/Roads.ts)
       // (back from the walk: while its last picture is held over the drive's first frames, the picture's memory is not
       // used or added to. It dates from before the walk, and the held picture is no part of the scene it follows)
       if (t && STEP_HOLD.uniforms.uHoldK.value > 0) t.restart();
