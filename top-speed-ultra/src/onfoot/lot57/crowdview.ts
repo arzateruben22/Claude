@@ -14,6 +14,7 @@
 // under the preset's budget go to the nearest people first. Every person drawn has a soft contact shadow under them
 // (one instanced draw call for all of them); on High the nearest few also cast the sun's shadow.
 import * as THREE from 'three';
+import { ownTexture } from '../../game/render/own-pixels';
 import type { Person, PersonOptions } from '../people';
 import { lodMaterial } from '../people/lod';
 import type { BuildDone, BuildJob } from './crowd-worker';
@@ -159,11 +160,12 @@ const DOWN_FS = /* glsl */ `uniform sampler2D tSrc; varying vec2 vUv; void main(
 
 /** a soft round contact shadow (a canvas gradient, 64 px) */
 function blobTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-  gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const t = ownTexture(64, 64, (g) => {
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 

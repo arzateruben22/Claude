@@ -132,7 +132,7 @@ export class Drops {
     this.lean += clamp(this.want - this.lean, -dt * 5, dt * 5);
     P.wish.lean = Math.abs(this.lean) < 0.05 ? 0 : this.lean;
     this.line.tell(P.wish);
-    P.calm(T, path, p.s);
+    P.calm(T, path, p.s, p.d, p.vx);
     this.driven += dt;
     if (!P.drive(dt, c, p, path, T, scale)) { this.ended(P.ended); return false; }
     if (P.handing > 0 && !this.handed && P.giving < 0) { this.handed = true; this.on('hand', 0); }

@@ -7,6 +7,7 @@
 // channel's level to the emissive term. A whole lit yard costs no real-time lights; big flat areas are built as
 // subdivided grids so the light pools read.
 import * as THREE from 'three';
+import { ownTexture } from '../../game/render/own-pixels';
 
 export type P2 = [number, number];
 const _c = new THREE.Color();
@@ -361,11 +362,9 @@ export function rand(seed: number) {
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-/** a canvas texture painted in code */
-export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, o: { srgb?: boolean; repeat?: boolean } = {}) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d')!, w, h);
-  const t = new THREE.CanvasTexture(c);
+/** a texture painted in code on a canvas (its pixels are kept, not the canvas: game/render/own-pixels.ts) */
+export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, o: { srgb?: boolean; repeat?: boolean; stand?: number } = {}) {
+  const t = ownTexture(w, h, draw, o.stand);
   t.colorSpace = o.srgb === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 4;

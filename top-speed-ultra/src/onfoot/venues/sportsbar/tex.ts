@@ -2,8 +2,8 @@
 // blade sign, the pylon, the wings mural (our own wording), the strip's tenant bands, the lot's signs, the still
 // "SIMULATED" test card the screens show in S1, and one atlas for the boards, the pictograms and the signs. Every
 // string drawn here is plain and honest: nothing says the screens or the crowd are anything but simulated.
-import * as THREE from 'three';
 import { canvasTex, rand } from '../../engine/geom';
+import { repaint } from '../../../game/render/own-pixels';
 import { BAR_NAME, BAR_SIGN, BAR_LINE, BAR_PYLON_LINE, PALETTE } from './brand';
 import { LEAGUES } from '../../engine/sim/leagues';
 
@@ -179,10 +179,7 @@ export function wordmarkTex() {
 /** the blade sign's face: black, the script name in cream, OPEN or the closed notice under it. `draw(n, closed)` keeps
  *  the page's old call (n was Stoppage Time's added-time count, unused now) */
 export function bladeTex() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const draw = (_n: number, closed: string | null) => {
-    const g = c.getContext('2d')!;
+  const paint = (closed: string | null) => (g: CanvasRenderingContext2D) => {
     g.fillStyle = PALETTE.facade; g.fillRect(0, 0, 256, 512);
     rr(g, 14, 14, 228, 484, 22); g.lineWidth = 5; g.strokeStyle = PALETTE.cream; g.stroke();
     g.fillStyle = PALETTE.cream; g.textAlign = 'center';
@@ -190,10 +187,9 @@ export function bladeTex() {
     g.font = `500 22px ${SERIF}`; g.fillText('SPORTS BAR', 128, 250); g.fillText('& CANTINA', 128, 278);
     if (closed) { g.font = `700 30px ${SANS}`; g.fillText('Closed', 128, 370); g.font = `600 22px ${SANS}`; g.fillText(closed, 128, 408); }
     else { rr(g, 52, 330, 152, 70, 10); g.fillStyle = '#b8322a'; g.fill(); g.fillStyle = PALETTE.cream; g.font = `700 40px ${SERIF}`; g.fillText('OPEN', 128, 380); }
-    tex.needsUpdate = true;
   };
-  draw(3, null);
-  return { tex, draw };
+  const tex = canvasTex(256, 512, paint(null)); let last: string | null = null;
+  return { tex, draw: (_n: number, closed: string | null) => { if (closed !== last && repaint(tex, 256, 512, paint(closed))) last = closed; } };
 }
 
 /** the still test card every screen shows in S1: our colour bars, the glyph and a SIMULATED tag in the corner */

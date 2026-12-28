@@ -1,0 +1,181 @@
+== v116, node tests/getout-arms.mjs <v116 html> --cars=oc-hyper
+oc-hyper chad (63 + 61 frames, 58 s)
+  out right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 5.3/4.0 %
+  out left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 21.7/6.8 %
+  back right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 4.0/4.0 %
+  back left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 19.7/6.8 %
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 11 failed
++ actual - expected
+
++ [
++   'oc-hyper chad out right: the shoulder is up to 1.11 m from where the head has taken it',
++   'oc-hyper chad out right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'oc-hyper chad out right: it covers 5.3 % of the picture, 4.0 % at rest',
++   'oc-hyper chad out left: the shoulder is up to 0.85 m from where the head has taken it',
++   'oc-hyper chad out left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'oc-hyper chad out left: it covers 21.7 % of the picture, 6.8 % at rest',
++   'oc-hyper chad back right: the shoulder is up to 1.11 m from where the head has taken it',
++   'oc-hyper chad back right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'oc-hyper chad back left: the shoulder is up to 0.85 m from where the head has taken it',
++   'oc-hyper chad back left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'oc-hyper chad back left: it covers 19.7 % of the picture, 6.8 % at rest'
++ ]
+- []
+
+    at file:///home/user/Claude/.claude/worktrees/doors/top-speed-ultra/tests/getout-arms.mjs:145:8 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'oc-hyper chad out right: the shoulder is up to 1.11 m from where the head has taken it',
+    'oc-hyper chad out right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
+    'oc-hyper chad out right: it covers 5.3 % of the picture, 4.0 % at rest',
+    'oc-hyper chad out left: the shoulder is up to 0.85 m from where the head has taken it',
+    'oc-hyper chad out left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
+    'oc-hyper chad out left: it covers 21.7 % of the picture, 6.8 % at rest',
+    'oc-hyper chad back right: the shoulder is up to 1.11 m from where the head has taken it',
+    'oc-hyper chad back right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
+    'oc-hyper chad back left: the shoulder is up to 0.85 m from where the head has taken it',
+    'oc-hyper chad back left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
+    'oc-hyper chad back left: it covers 19.7 % of the picture, 6.8 % at rest'
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+
+== v116, --cars=rossini-gt,rossini-scarlatta,rossini-brio
+rossini-gt chad (51 + 54 frames, 61 s)
+  out right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 3.5/3.1 %
+  out left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 12.1/3.2 %
+  back right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 3.1/3.1 %
+  back left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 10.9/3.2 %
+rossini-scarlatta chad (63 + 61 frames, 67 s)
+  out right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 4.8/3.7 %
+  out left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 20.3/5.2 %
+  back right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 3.7/3.7 %
+  back left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 18.5/5.2 %
+rossini-brio chad (51 + 54 frames, 49 s)
+  out right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 3.5/3.1 %
+  out left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 12.1/3.2 %
+  back right: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 3.1/3.1 %
+  back left: reach 0.56, off the wheel 0.00, step 0.0/0.0 cm, cover 10.9/3.2 %
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: 31 failed
++ actual - expected
+
++ [
++   'rossini-gt chad out right: the shoulder is up to 1.02 m from where the head has taken it',
++   'rossini-gt chad out right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-gt chad out left: the shoulder is up to 0.65 m from where the head has taken it',
++   'rossini-gt chad out left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-gt chad out left: it covers 12.1 % of the picture, 3.2 % at rest',
++   'rossini-gt chad back right: the shoulder is up to 1.02 m from where the head has taken it',
++   'rossini-gt chad back right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-gt chad back left: the shoulder is up to 0.65 m from where the head has taken it',
++   'rossini-gt chad back left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-gt chad back left: it covers 10.9 % of the picture, 3.2 % at rest',
++   'rossini-scarlatta chad out right: the shoulder is up to 1.10 m from where the head has taken it',
++   'rossini-scarlatta chad out right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-scarlatta chad out right: it covers 4.8 % of the picture, 3.7 % at rest',
++   'rossini-scarlatta chad out left: the shoulder is up to 0.83 m from where the head has taken it',
++   'rossini-scarlatta chad out left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-scarlatta chad out left: it covers 20.3 % of the picture, 5.2 % at rest',
++   'rossini-scarlatta chad back right: the shoulder is up to 1.10 m from where the head has taken it',
++   'rossini-scarlatta chad back right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-scarlatta chad back left: the shoulder is up to 0.83 m from where the head has taken it',
++   'rossini-scarlatta chad back left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-scarlatta chad back left: it covers 18.5 % of the picture, 5.2 % at rest',
++   'rossini-brio chad out right: the shoulder is up to 1.02 m from where the head has taken it',
++   'rossini-brio chad out right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-brio chad out left: the shoulder is up to 0.65 m from where the head has taken it',
++   'rossini-brio chad out left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-brio chad out left: it covers 12.1 % of the picture, 3.2 % at rest',
++   'rossini-brio chad back right: the shoulder is up to 1.02 m from where the head has taken it',
++   'rossini-brio chad back right: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-brio chad back left: the shoulder is up to 0.65 m from where the head has taken it',
++   'rossini-brio chad back left: the hand is still on the wheel (0.00 m from its grip) with the eye 0.35 m away',
++   'rossini-brio chad back left: it covers 10.9 % of the picture, 3.2 % at rest'
++ ]
+- []
+
+
+== this branch
+oc-hyper chad (63 + 61 frames, 65 s)
+  out right: reach 0.57, off the wheel 0.72, step 7.0/2.4 cm, cover 5.0/4.0 %
+  out left: reach 0.56, off the wheel 0.70, step 9.4/2.7 cm, cover 6.8/6.8 %
+  back right: reach 0.57, off the wheel 0.65, step 6.3/1.1 cm, cover 4.0/4.0 %
+  back left: reach 0.58, off the wheel 0.64, step 7.6/2.1 cm, cover 6.8/6.8 %
+rossini-scarlatta chad (63 + 61 frames, 63 s)
+  out right: reach 0.57, off the wheel 0.66, step 6.9/2.4 cm, cover 4.7/3.7 %
+  out left: reach 0.57, off the wheel 0.64, step 9.5/2.4 cm, cover 5.2/5.2 %
+  back right: reach 0.57, off the wheel 0.59, step 5.9/1.0 cm, cover 3.7/3.7 %
+  back left: reach 0.58, off the wheel 0.58, step 7.6/1.5 cm, cover 5.2/5.2 %
+oc-hyper luna (63 + 61 frames, 60 s)
+  out right: reach 0.54, off the wheel 0.72, step 7.0/2.4 cm, cover 4.0/3.1 %
+  out left: reach 0.54, off the wheel 0.71, step 9.4/3.2 cm, cover 5.8/5.8 %
+  back right: reach 0.54, off the wheel 0.65, step 6.3/1.1 cm, cover 3.1/3.1 %
+  back left: reach 0.55, off the wheel 0.64, step 7.6/2.2 cm, cover 5.8/5.8 %
+rossini-scarlatta luna (63 + 61 frames, 56 s)
+  out right: reach 0.54, off the wheel 0.67, step 7.0/2.4 cm, cover 3.6/2.9 %
+  out left: reach 0.55, off the wheel 0.65, step 9.5/2.5 cm, cover 4.3/4.3 %
+  back right: reach 0.54, off the wheel 0.60, step 6.0/1.0 cm, cover 2.9/2.9 %
+  back left: reach 0.55, off the wheel 0.59, step 7.6/1.6 cm, cover 4.3/4.3 %
+oc-hyper none (63 + 61 frames, 55 s)
+  out right: reach 0.54, off the wheel 0.64, step 7.2/2.4 cm, cover 6.9/5.3 %
+  out left: reach 0.55, off the wheel 0.67, step 9.8/2.4 cm, cover 7.7/7.7 %
+  back right: reach 0.54, off the wheel 0.58, step 5.8/1.0 cm, cover 5.3/5.3 %
+  back left: reach 0.55, off the wheel 0.61, step 7.9/1.4 cm, cover 7.7/7.7 %
+rossini-scarlatta none (63 + 61 frames, 53 s)
+  out right: reach 0.54, off the wheel 0.60, step 7.3/2.4 cm, cover 5.3/4.2 %
+  out left: reach 0.55, off the wheel 0.62, step 9.8/2.4 cm, cover 5.8/5.8 %
+  back right: reach 0.55, off the wheel 0.54, step 5.5/0.9 cm, cover 4.2/4.2 %
+  back left: reach 0.55, off the wheel 0.56, step 8.0/1.3 cm, cover 5.8/5.8 %
+PASS getout-arms oc-hyper,rossini-scarlatta chad,luna,none
+
+== this branch
+rossini-gt chad (51 + 54 frames, 59 s)
+  out right: reach 0.57, off the wheel 0.75, step 9.6/2.3 cm, cover 3.5/3.1 %
+  out left: reach 0.59, off the wheel 0.75, step 11.0/3.5 cm, cover 5.0/3.2 %
+  back right: reach 0.56, off the wheel 0.78, step 7.5/1.5 cm, cover 3.2/3.1 %
+  back left: reach 0.58, off the wheel 0.76, step 8.4/2.0 cm, cover 4.3/3.2 %
+rossini-brio chad (51 + 54 frames, 46 s)
+  out right: reach 0.57, off the wheel 0.75, step 9.6/2.3 cm, cover 3.5/3.1 %
+  out left: reach 0.59, off the wheel 0.72, step 11.2/3.8 cm, cover 5.6/3.2 %
+  back right: reach 0.56, off the wheel 0.78, step 7.5/1.5 cm, cover 3.1/3.1 %
+  back left: reach 0.58, off the wheel 0.74, step 8.6/2.0 cm, cover 4.7/3.2 %
+rossini-corsa chad (51 + 54 frames, 44 s)
+  out right: reach 0.57, off the wheel 0.75, step 9.6/2.3 cm, cover 3.5/3.1 %
+  out left: reach 0.59, off the wheel 0.75, step 10.9/3.5 cm, cover 5.0/3.2 %
+  back right: reach 0.56, off the wheel 0.78, step 7.5/1.5 cm, cover 3.1/3.1 %
+  back left: reach 0.58, off the wheel 0.76, step 8.4/1.9 cm, cover 4.2/3.2 %
+vela-e chad (51 + 54 frames, 43 s)
+  out right: reach 0.57, off the wheel 0.75, step 9.6/2.3 cm, cover 3.9/3.4 %
+  out left: reach 0.59, off the wheel 0.74, step 10.9/3.2 cm, cover 5.3/3.4 %
+  back right: reach 0.56, off the wheel 0.78, step 7.5/1.5 cm, cover 3.4/3.4 %
+  back left: reach 0.58, off the wheel 0.75, step 8.3/1.5 cm, cover 4.5/3.4 %
+rossini-gt luna (51 + 54 frames, 45 s)
+  out right: reach 0.54, off the wheel 0.75, step 9.7/2.3 cm, cover 3.1/2.8 %
+  out left: reach 0.56, off the wheel 0.75, step 11.0/3.5 cm, cover 4.6/2.8 %
+  back right: reach 0.54, off the wheel 0.79, step 7.6/1.5 cm, cover 2.8/2.8 %
+  back left: reach 0.55, off the wheel 0.76, step 8.4/1.8 cm, cover 3.9/2.8 %
+rossini-brio luna (51 + 54 frames, 43 s)
+  out right: reach 0.54, off the wheel 0.75, step 9.7/2.3 cm, cover 3.1/2.8 %
+  out left: reach 0.56, off the wheel 0.73, step 11.3/3.6 cm, cover 5.1/2.8 %
+  back right: reach 0.54, off the wheel 0.79, step 7.6/1.5 cm, cover 2.8/2.8 %
+  back left: reach 0.55, off the wheel 0.74, step 8.6/1.8 cm, cover 4.4/2.8 %
+rossini-corsa luna (51 + 54 frames, 43 s)
+  out right: reach 0.54, off the wheel 0.75, step 9.7/2.3 cm, cover 3.1/2.8 %
+  out left: reach 0.56, off the wheel 0.76, step 11.0/3.5 cm, cover 4.4/2.8 %
+  back right: reach 0.54, off the wheel 0.79, step 7.6/1.5 cm, cover 2.8/2.8 %
+  back left: reach 0.55, off the wheel 0.76, step 8.4/1.9 cm, cover 3.8/2.8 %
+vela-e luna (51 + 54 frames, 43 s)
+  out right: reach 0.54, off the wheel 0.75, step 9.7/2.3 cm, cover 3.1/2.8 %
+  out left: reach 0.56, off the wheel 0.75, step 10.7/3.3 cm, cover 4.5/2.8 %
+  back right: reach 0.54, off the wheel 0.79, step 7.6/1.5 cm, cover 2.8/2.8 %
+  back left: reach 0.55, off the wheel 0.75, step 8.3/1.7 cm, cover 3.8/2.8 %
+PASS getout-arms rossini-gt,rossini-brio,rossini-corsa,vela-e chad,luna

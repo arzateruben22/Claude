@@ -75,7 +75,6 @@
 
 /* the phone's plate: the arc with the number tucked under it, the revs a hairline, the mode's numbers */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { padding: 8px 12px 7px; gap: 3px; }
-.app[data-skin="ultra"][data-hud="pp"] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 10px - 14px - (var(--map) + 24px) - 10px - 44px - 10px); }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-speed { position: relative; gap: 0; height: 68px; justify-content: flex-end; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-row { position: relative; z-index: 1; height: 47px; gap: 5px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-mph { font: 700 57px/47px var(--f-ui); letter-spacing: -0.03em; }
@@ -131,7 +130,7 @@
 .app[data-skin] .hud-n { z-index: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; font: 700 12px/1 var(--f-ui); color: var(--nx-tint); background: var(--nx-solid); box-shadow: none; }
 /* the road, a calm chip in the map's column */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname { height: 24px; border-width: 1px; border-color: rgba(255, 255, 255, 0.55); border-radius: 8px; font: 600 12px/1 var(--f-ui); letter-spacing: 0.02em; box-shadow: none; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { font-size: 12px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }   /* (its own dots: the span round it is set at size 0) */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname .shield { font-size: 12px; }
 
 /* ---------------------------------------------------------------- the pad and the pedals */
@@ -256,6 +255,8 @@
 .app[data-skin] .heat-haz i.on::before { display: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .heat-radio { position: fixed; right: auto; left: calc(var(--sa-l) + 10px); top: calc(var(--plate-b, 118px) + 8px); }   /* on a phone: the left column, over the sky, never over the road or a key */
 .app[data-skin][data-hud="pp"] .heat-radio { top: calc(var(--plate-b, 118px) + 104px); }   /* (under the rear view) */
+.app[data-skin][data-hud="pp"] .hud-swat { top: max(35%, calc(var(--plate-b, 118px) + 152px)); }   /* (under its own radio line on a short view) */
+.app[data-skin][data-hud="pl"]:has(.hud-swat:not([hidden])) .heat-radio { left: calc(var(--sa-l) + 68px); }   /* (beside it, sideways) */
 .app[data-skin] .heat-radio { position: absolute; top: calc(100% + 5px); right: 0; width: max-content; max-width: 206px; padding: 5px 9px; border-radius: 8px;
   font: 600 12px/1.25 var(--hud-sans); letter-spacing: 0; text-transform: none; white-space: normal; color: #fff; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--nx-blue); }
 /* the Autopilot's row: its ten seconds run round the ring, its word, the stones of its line; white all through as it hands back */
@@ -319,8 +320,6 @@
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust i { height: 4px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-heat { --ph: 0.6; background: rgba(6, 8, 19, 0.72); box-shadow: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):is([data-heat="4"], [data-heat="5"]) .hud-heat { background: rgba(58, 7, 20, 0.78); }
-/* clear of the road's name when it shows under the map */
-.app[data-skin][data-hud="pp"] .hud-bests { top: calc(var(--sa-t) + 16px + var(--map) + 10px + 24px + 8px); }
 .app[data-skin][data-hud="pl"] .hud-card { top: 1px; }
 
 /* ---------------------------------------------------------------- the route's lines, and what hangs on the plate */
@@ -358,8 +357,6 @@
 /* a phone on its side: low between the pad and BRAKE, as upright (it lay across the road ahead) */
 .app[data-skin][data-hud="pl"] .notices[data-place="drive"]:not([data-spot="side"]):has(.notice) { top: auto; bottom: calc(var(--sa-b) + 12px); transform: none; width: auto; justify-items: center;
   left: calc(var(--sa-l) + 14px + 230px + 12px); right: calc(var(--sa-r) + 14px + var(--nh-pedals) + 12px); }
-.app[data-skin][data-hud="pl"]:has(.venue-prompt) .notices[data-place="drive"]:not([data-spot="side"]):has(.notice) { bottom: calc(var(--sa-b) + 74px); }
-.app[data-skin][data-hud="pl"] .venue-prompt { bottom: calc(var(--sa-b) + 12px); left: calc(50% + (var(--sa-l) - var(--sa-r) + 230px - var(--nh-pedals)) / 2); max-width: calc(100vw - var(--sa-l) - var(--sa-r) - 28px - 230px - var(--nh-pedals) - 20px); }
 .app[data-skin] .notices[data-place="drive"] .notice::before { border: 0; border-radius: 10px; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--n-edge); }
 .app[data-skin] .notices[data-place="drive"] .notice { opacity: 1; padding: 6px 12px; }
 .app[data-skin] .notices[data-place="drive"] .notice[data-prio="info"] { --n-edge: var(--nx-c); }
@@ -369,11 +366,11 @@
 .app[data-skin] .notices[data-place="drive"] .notice .notice-text b { font: 600 13px/1.25 var(--f-ui); color: #fff; }
 .app[data-skin] .notices[data-place="drive"] .notice .notice-detail { font-size: 12px; color: var(--nx-dim); }
 .app[data-skin] .notices[data-place="drive"] .notice[data-count]::after { font-size: 12px; }
-.app[data-skin] .venue-prompt, .app[data-skin] .venue-prompt.street-prompt { border-radius: 14px; clip-path: none; background: rgba(7, 9, 18, 0.86); box-shadow: inset 0 0 0 1.5px rgba(47, 230, 255, 0.75); color: #fff; }
+.app[data-skin] .venue-prompt { background: rgba(7, 9, 18, 0.86); box-shadow: inset 0 0 0 1.5px rgba(47, 230, 255, 0.75); color: #fff; }
 .app[data-skin] .venue-prompt.street-prompt { box-shadow: inset 0 0 0 1.5px rgba(93, 255, 196, 0.7); }
-.app[data-skin] .venue-prompt small { font: 500 12px/1 var(--hud-sans); letter-spacing: 0; text-transform: none; color: var(--nx-dim); }
-.app[data-skin] .venue-prompt b { font: 700 17px/1.05 var(--f-ui); letter-spacing: 0; text-transform: none; }
-.app[data-skin] .venue-prompt i { color: var(--nx-tint); }
+.app[data-skin] .venue-prompt small { font: 500 12px/1.1 var(--hud-sans); color: var(--nx-dim); }
+.app[data-skin] .venue-prompt b { font: 700 16px/1.15 var(--f-ui); }
+.app[data-skin] .vp-key .ico { color: var(--nx-tint); }
 .app[data-skin] .activity-guide { border-radius: 14px; background: var(--nx-glass); box-shadow: inset 0 0 0 1.5px rgba(47, 230, 255, 0.55); font-family: var(--f-ui); }
 .app[data-skin] :is(.activity-guide svg, .activity-next time) { color: var(--nx-tint); font-family: var(--f-ui); }
 .app[data-skin] .activity-next > span { color: var(--nx-dim); font-family: var(--hud-sans); }
@@ -407,7 +404,6 @@
 .app[data-skin][data-hud="pl"] .pedal.gas.down::before { background: linear-gradient(0deg, #ff93e4, #b6a6ff 50%, #7af0ff); }
 .app[data-skin][data-hud="pl"] .pedal.brake.down::before { background: #ff9aa6; }
 .app[data-skin][data-hud="pl"] .touch-hint { color: #fff; }
-.app[data-skin][data-hud="pl"] .hud-bests { right: calc(var(--sa-r) + var(--edge)); top: calc(var(--sa-t) + 8px + var(--map) + 14px); }
 .app[data-skin][data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge)); top: calc(var(--sa-t) + 62px); width: 176px; padding: 6px 10px; gap: 4px 10px; }
 .app[data-skin][data-hud="pl"] .hud-heat .heat-pips { justify-self: end; width: 100%; max-width: 84px; }
 .app[data-skin][data-hud="pl"] .heat-bust { flex-wrap: nowrap; gap: 8px; }
@@ -449,6 +445,6 @@
 .app .notices[data-place="drive"] .notice[data-icon] .notice-text b { font-size: 14px; }
 .app .notices[data-place="drive"] .notice[data-icon] .notice-detail { font-size: 13px; color: #e6ecf6; }
 
-/* Pursuit on a phone: that corner is the heat box's alone. The map and its compass ring used to be drawn over it for a chase's first seconds and
+/* Pursuit on a phone: that corner is the heat box's alone (and there is no map for a Map key to bring back). The map and its compass ring used to be drawn over it for a chase's first seconds and
    whenever the instruments woke (seen 2026-12-23), and the sky camera all the time */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) :is(.corner, .hud-compass) { display: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) :is(.corner, .hud-compass, .tbtn.mapbtn) { display: none; }

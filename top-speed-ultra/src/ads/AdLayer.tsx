@@ -46,6 +46,7 @@ export default function AdLayer() {
   const [consent, setConsent] = useState<Saved | null>(loadConsent);
   const [ask, setAsk] = useState(false);
   const [card, setCard] = useState<Card>(null);
+  const [why, setWhy] = useState('');       // the card's heading, where it was not a bust (the SWAT wall)
   const boards = useRef<Billboards | null>(null);
   const hd = useRef<boolean | null>(null);
   const ready = useRef<Promise<boolean> | null>(null);
@@ -111,10 +112,10 @@ export default function AdLayer() {
 
   // Pursuit's bust: offer the continue card (the game holds until it is answered); false lets the run end now
   useEffect(() => {
-    adHooks.bust = () => {
+    adHooks.bust = (w = '') => {
       if (live.current.noAds || !live.current.consent) return false;   // (no ad without the tracking answer first)
       ready.current = provider.loadRewarded();
-      setCard('offer');
+      setCard('offer'); setWhy(w);
       return true;
     };
     return () => { adHooks.bust = null; };
@@ -148,7 +149,7 @@ export default function AdLayer() {
         <div className="overlay ad-ask" role="dialog" aria-modal="true" aria-labelledby="ad-ask-h">
           <div className="panel narrow">
             <h2 id="ad-ask-h">Ads in OC Ultra</h2>
-            <p>The game is free. In the app, some freeway billboards in Free Drive show ads, and after a bust in Pursuit you can choose to watch one to keep the chase going. After every fifth finished run, one full-screen ad can show on the results screen. Never during a drive, and never once you have bought anything.</p>
+            <p>The game is free. In the app, some freeway billboards in Free Drive show ads, and after the police stop you in Pursuit you can choose to watch one to keep the chase going. After every fifth finished run, one full-screen ad can show on the results screen. Never during a drive, and never once you have bought anything.</p>
             <p>Next, your iPhone asks whether OC Ultra may track you across other companies' apps and websites. <b>Allow</b>: the ads may be picked for you. <b>Ask App Not to Track</b>: you still see ads, just not personalized ones.</p>
             <p className="muted">Either answer changes nothing in the game. You can change it any time in Settings &gt; Privacy &amp; Security &gt; Tracking. The Founders Package in the store (the colours for every car) also turns the ads off.</p>
             <div className="row"><button className="btn primary" autoFocus onClick={() => void answer()}>Continue</button></div>
@@ -159,14 +160,14 @@ export default function AdLayer() {
         <div className="overlay ad-card-wrap" role="dialog" aria-modal="true" aria-labelledby="ad-card-h">
           <div className="panel narrow ad-card" data-phase={card}>
             <p className="ad-tag">{provider.label}</p>
-            <h2 id="ad-card-h">Busted</h2>
+            <h2 id="ad-card-h">{why || 'Busted'}</h2>
             {card === 'nofill' ? <>
               <p>No ad is available right now. Nothing is lost: the run ends as it stood, on the leaderboard as usual.</p>
               <div className="row"><button className="btn primary" autoFocus onClick={decline}>See results</button></div>
             </> : <>
               <p className="ad-card-q">Watch an ad to continue the chase?</p>
               <ul className="ad-card-terms">
-                <li>Once per run. You pick up from just before the bust, with the heat as it was.</li>
+                <li>Once per run. You pick up from just {why ? 'past the wall' : 'before the bust'}, with the heat as it was.</li>
                 <li>A continued run goes on no leaderboard and counts for no best.</li>
                 <li>It earns no cash, XP or miles after the continue.</li>
               </ul>

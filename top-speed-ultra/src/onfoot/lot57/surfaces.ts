@@ -79,7 +79,7 @@ export const gravelTex = () => canvasTex(512, 512, (g, w, h) => {
     g.beginPath(); g.ellipse(x, y, s, s * (0.6 + r() * 0.4), r() * 3, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.ellipse(x - s * 0.25, y - s * 0.25, s * 0.4, s * 0.3, 0, 0, 7); g.fill();
   }
-}, { repeat: true });
+}, { repeat: true, stand: 0x9f9480 });
 export const gravelNormal = () => normalTex(512, (g, w, h) => {
   g.fillStyle = '#202020'; g.fillRect(0, 0, w, h);
   const r = rand(321);
@@ -190,7 +190,7 @@ export function setAnisotropy(root: THREE.Object3D, aniso: number) {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
     if (!m || Array.isArray(m)) return;
     for (const t of [m.map, m.normalMap, m.emissiveMap, m.roughnessMap]) {
-      if (!t || seen.has(t) || (t as THREE.DataTexture).isDataTexture || (t as THREE.Texture).isRenderTargetTexture) continue;
+      if (!t || seen.has(t) || ((t as THREE.DataTexture).isDataTexture && t.name !== 'blocky-faces') || (t as THREE.Texture).isRenderTargetTexture) continue;
       seen.add(t);
       if (t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; }
     }

@@ -1,0 +1,166 @@
+{
+ "job": "face",
+ "branch": "claude/chad-face-2026-12-27",
+ "report": {
+  "done": true,
+  "commit": "594616ad",
+  "summary": "Job `face`, second round. All three repairs and all three optional points are in, committed and pushed to claude/chad-face-2026-12-27 (594616ad). All six claims were right; none was refused. The three game builds in chadhair/top-speed-ultra/dist are the final source; only tests, pictures and notes changed after them.\n\nTHE CAUSE AND THE FIRST REPAIR\n- Every point of a figure's body samples the white of its face sheet. That sheet was a 512 x 1536 canvas painted in slices while the place loads. When an iPhone empties or refuses canvases, the sheet goes black, and face, suit and shirt go with it.\n- src/game/render/own-pixels.ts now paints on a canvas for one call, keeps the pixels in ordinary memory and hands the canvas back.\n- The face sheet (blocky/faces.ts) is our own bytes, white and skin from the first moment. A printed face that can't be read stays bare skin and is tried again, at most 8 s apart.\n- Nearly every painted texture on foot and in the drive is kept the same way. The helper's four commits on this branch (refused canvases, live dials, Retro's flat-or-picture choice, tests) are merged in.\n\nTHIS ROUND\n1. Diamond Boulevard's leak (lot57/mats.ts, main.ts). The fire tables' flicker list kept every past visit's whole set of materials. It now holds only the current visit's, and lets go when you leave. tests/venue-memory.mjs now also counts canvases, which is why it never saw this before.\n   - Buffers plus canvases after each visit, v116: 157.3, 182.8, 208.3 MB (+25.49 a visit).\n   - Now: 131.8 MB after each of four visits (+0.00).\n2. Safari's fingerprinting noise (own-pixels.ts). A painted corner now counts when its alpha is over 127, not only at exactly 255. An emptied canvas still reads 0. canPaint() uses the same line.\n   - With the reviewer's noise script, Kate (numbers 1, 2 and 3) and Mateo (1 and 2) all have their faces.\n3. OC Vespera (ultra/vespera-mats.ts, preview/cockpit-vespera.ts). The dial sheets and the outside dials and plate are kept as pixels and made again if a canvas was refused. The small windows stay a live canvas and are redrawn at once after a lost graphics context.\n4. Optional points:\n   - While canvases are refused, asphalt, concrete, pavers, brick, turf, dirt, gravel, block, the Shed's floor and the bump maps stand in with their own colour, not white.\n   - The face sheet has each graphics level's sharpness again: 2x on Low and 16x on Ultra, read back from the graphics card, as v116.\n   - Retro's packed wall pages carry the mark that sends them to the graphics card while the car stands parked, as in v116. I did not watch that happen in a browser.\n\nMEMORY (whole game, Chad, Low Retro, canvases + pixels kept as bytes, MB, v116 -> now)\n- menu: 30.7 + 85.2 = 115.9 -> 4.9 + 111.0 = 115.9 (the 8 MB extra seen in the first round is gone)\n- drive: 124.6 -> 124.6\n- Diamond Boulevard: 213.3 -> 212.8 (canvases 75.3 -> 4.8)\n- the drive after it: 159.9 -> 134.4\n- Vega & Vinnie's: 220.3 -> 194.8 (canvases 102.3 -> 7.1)\n- the drive after it: 219.8 -> 194.3 (canvases 102.5 -> 7.2)\n\nLOADING (the reviewer's timing of the first repair, six runs each, busy machine, averages, v116 -> first repair; not timed again)\n- the first coat of Chad's sheet: 42.4 -> 47.2 ms\n- the worst slice: 50.4 -> 52.3 ms\n- the guests' sheet, made and sent: 63.6 -> 71.2 ms\n- The brief's 8 ms a slice is met by neither build.\n\nSAME LOOK AS v116\n- The reviewer compared the textures on the graphics card at both places on Low and Ultra, and in the drive. Nearly all were identical. The face sheet differs by at most 3 levels of 255, a few 512 px sheets by at most 2, and the televisions and one live display by what they were showing.\n- This round I compared the Vespera's dash with v116's picture: only the needles, caught mid-sweep, differ.",
+  "owner": "Chad's face, suit and shirt stayed right in every test where I made the browser wipe or refuse its pictures, at Diamond Boulevard and Vega & Vinnie's, on Low and Ultra. I also fixed the likely reason your iPhone ran out: every visit to Diamond Boulevard kept about 25 MB of pictures until you closed the game, and now leaving lets them go. Kate's and the other printed faces no longer go blank in Safari's private mode, and the Vespera's dials come back after the phone drops its graphics; I can't test on a real iPhone here.",
+  "checks": [
+   {
+    "name": "npx tsc --noEmit -p . ; npm run build and both walking pages",
+    "result": "passed; dist is the final source"
+   },
+   {
+    "name": "tests/face-sheet.mjs, every part, in pieces on this build",
+    "result": "passed: Chad and Luna x both venues x Low and Ultra 32/32 lines; the whole game with a second visit 4/4; the drive built with every canvas refused 2/2; Kate and Mateo with Safari's noise 4/4; the Vespera's dash 2/2. All by day."
+   },
+   {
+    "name": "face-sheet on older builds, to show it catches the faults",
+    "result": "v116 fails chad.lot57.low 3 of 4 (first round) and the Vespera's dash (blank dial sheets), and passes the noise part, as the reviewer said. The first repair fails the noise part for both Kate and Mateo (0.005 and 0 of the face is print)."
+   },
+   {
+    "name": "The reviewer's noise.mjs on this build",
+    "result": "Kate with numbers 1, 2 and 3 and Mateo with 1 and 2: all have eyes, brows and mouth (looked at)"
+   },
+   {
+    "name": "venue-memory lot57, 4 visits (now counts canvases too)",
+    "result": "passed: 0.00 MB of buffers and canvases and 0.71 MB of heap a visit. v116 fails: 25.49 MB a visit."
+   },
+   {
+    "name": "venue-memory stoppage (Vega & Vinnie's), 3 visits",
+    "result": "passed: 0.00 MB of buffers and canvases, 1.21 MB of heap a visit"
+   },
+   {
+    "name": "kate-look, vespera, luna-figure, hands-figure, crowd-variety, schefller-roof",
+    "result": "all passed on this source"
+   },
+   {
+    "name": "vespera-cockpit",
+    "result": "8/9: FAILS 'the other cars' cockpits and arms are untouched' (the two oc-hyper hashes). v116 fails it too, with the same two hashes."
+   },
+   {
+    "name": "drive-pacing",
+    "result": "FAILS its traffic hash (72cecd75...). v116 fails it too, with the same hash. Not run again on this round's source."
+   },
+   {
+    "name": "chad-look, phone-budget (Retro)",
+    "result": "chad-look 23/23 and phone-budget exit 0, run by the helper on the build just before this round; not run again"
+   },
+   {
+    "name": "venue-guests",
+    "result": "FAILS at 375 wide (the talk button counted as not visible), run by the helper on the build just before this round. It is on the brief's known-miss list, and v116's own log shows the same button not visible."
+   },
+   {
+    "name": "cast-lod-cost",
+    "result": "a measurement with no pass or fail. 3 of 4 runs finished before the helper's 900 s limit, on the build just before this round: 409 and 385 ms a frame with the coarse levels as before their cuts, 404 as built. Not compared with v116."
+   },
+   {
+    "name": "helper: cockpits of the OC Hypercar and the Rossini GT, every canvas emptied and the context lost, on this build",
+    "result": "no blank picture on either car. v116 loses the dials, wheel buttons, console knobs, stitching and the Rossini's badge (picture 8). The Brio and Tempesta share the Rossini GT's code and were not looked at. For the Vespera see picture 6."
+   },
+   {
+    "name": "helper: face-sheet chad.lot57.low, chad.bar.ultra, luna.lot57.low, luna.bar.ultra on this build",
+    "result": "16/16 lines passed"
+   },
+   {
+    "name": "helper: regression.mjs --only=economy-hyper",
+    "result": "3/3 passed, on 4b4ba8f6 (before the second repairs); not run again"
+   },
+   {
+    "name": "helper: cockpit-visibility.mjs --turn (needs control/gfx/followup-2026-12-13/cabin/lens.json checked out)",
+    "result": "passed: 1440 poses and 288 turning views, speed and gear never hidden"
+   }
+  ],
+  "pictures": [
+   "control/face-2026-12-27/1-chad-day-low-before-after.jpg",
+   "control/face-2026-12-27/2-context-lost-low.jpg",
+   "control/face-2026-12-27/3-nothing-changed-diamond-boulevard.jpg",
+   "control/face-2026-12-27/4-nothing-changed-vega-and-vinnies.jpg",
+   "control/face-2026-12-27/5-printed-faces-safari-noise.jpg",
+   "control/face-2026-12-27/6-vespera-dash-after-a-loss.jpg",
+   "control/face-2026-12-27/7-stand-in-colours-diamond-boulevard.jpg",
+   "control/face-2026-12-27/8-hypercar-and-rossini-dash-after-a-loss.jpg"
+  ],
+  "choices": [
+   "Nearly every painted texture is kept as pixels, not only the face sheet: that is what frees the canvas memory and keeps walls and signs from going black.",
+   "The pixels stay in the page's memory so they can be sent again after a lost graphics context. After a visit the total is now 25 MB under v116's; before the first visit it is the same.",
+   "Televisions, the cars' live dials and small windows, and the HUD stay canvases, because they are redrawn all the time. The cars' dials and windows draw again after a loss.",
+   "While a picture can't be painted, floors and brick show their own plain colour; signs show a plain white board, and some walls plain white, until the picture comes.",
+   "The house's level plaque starts as LEVEL 0 until the level is known.",
+   "Commits use the sign-off this repo and the brief ask for (Claude Code, no model name, the brief's session link)."
+  ],
+  "risks": [
+   "Not proven on an iPhone. Emptied, refused and lost pictures and Safari's noise are imitated here in a software browser; the noise follows WebKit's source, but its hash is not WebKit's own.",
+   "Loading holds were not timed again this round. On the first repair they were a few ms longer than v116 (first coat +5 ms, guests' sheet +8 ms here), and the brief's 8 ms a slice is met by neither build.",
+   "Painting now happens in ordinary memory and each picture is read back once. With Safari's fingerprinting protection on, each read-back costs extra time on the phone; how much is not known.",
+   "The driver's hands and sleeves turn paler a few seconds into a drive. The helper saw the same in v116 and this build with no lost context at all, so it is not from the loss and not from this job; it looks like the character's own arms arriving late (cause not traced).",
+   "The fault tests run by day only. At night only the pictures without a fault were taken, by the reviewer.",
+   "Heap still grows 0.7 to 1.2 MB a visit at both places (v116: 0.8 at Diamond Boulevard), inside the test's 3 MB limit.",
+   "The helper's dials.mjs: its `oc_vespera` pictures show the Rossini, not the Vespera, because the owner's car choice wins there. The Vespera part of face-sheet does show her.",
+   "Merging: other Sunday jobs may touch src/preview/car-tex.ts, car-body.ts, wheel-sport.ts, src/onfoot/lot57/tex.ts and src/onfoot/main.ts.",
+   "builder-report.json in the control folder is still the first round's; this report replaces it.",
+   "While canvases are refused, some bump-mapped ground shows darker patches and signs show blank white boards until the pictures come (picture 7)."
+  ]
+ },
+ "reviews": [
+  {
+   "verdict": "repair",
+   "checked": [
+    "Which build: everything ran on dist0, a copy of the work folder's dist that matched it when I started (14f7c5f4), and on v116's release dist. I changed nothing in the work folder. Commits 8f175f9f and 3bc06da9 appeared on the branch while I worked; I only read parts of 3bc06da9 and ran neither. I looked at the pictures named here myself, as contact sheets or at full size.",
+    "I could not turn any face, suit, shirt or dress black in the new build. The bad moments I made: canvases emptied about every millisecond while loading, emptied right after every texture upload, new canvases keeping nothing, the face's own canvases given no context, the page hidden then everything emptied and the context lost and restored, and then a second loss with new canvases given no context.",
+    "Walking pages under those faults: Chad at Diamond Boulevard (Low by day, Ultra at night), Chad at V&V (Low at night), Luna at Diamond Boulevard (Low) and V&V (Ultra), Kate at Diamond Boulevard (Low). While refused, Kate's face is bare skin with no features; it came back complete within the 9.5 s I waited. Two nearby guests at Diamond Boulevard were also fine. I got no close-up of a V&V guest.",
+    "Whole game, Chad, Low, day, limit 256 MB with 175 MB counted as already used: v116 passed it at V&V (280.7 MB, 20 canvases refused) and Chad was a black silhouette; at Diamond Boulevard he was black after the context loss. The new build peaked at 194.2 MB, refused nothing, and his face and suit were right in every picture.",
+    "Whole game with the 384 MB limit already passed, so every new canvas from the first get-out on kept nothing: Luna on Low at night at Diamond Boulevard and Chad on Ultra at night at V&V. Faces, suit and dress were right before and after a context loss. The second place of the Ultra run (Diamond Boulevard) finished, but I did not look at its pictures.",
+    "The driver in the car: Chad's and Luna's hands, sleeves and watch in the seat were right after everything was emptied and the context lost, Low by day and at night, and Chad on Ultra at night. Only the dials and side screens went blank (since repaired on the branch for that car).",
+    "Canvas memory counted by my own script after a collection, Low Retro, v116 against new: menu 34.7 and 7.1 MB, drive 34.7 and 7.2, drive after Diamond Boulevard 70.0 and 7.2, drive after V&V 102.4 and 9.4. This agrees with the builder's table. On Ultra the new build holds 15.5 MB in the drive and 24.5 at V&V; I did not count v116 on Ultra. The menu's canvases plus bytes read 124.0 in the new build and 124.1 in v116, so the builder's 8 MB difference there did not repeat.",
+    "Uploads around getting out (Low): the same number at Diamond Boulevard in both builds (25), taking 36.7 ms in the new build and 75.8 in v116; at V&V 202.6 and 200.5 ms, nearly all of it the televisions. The face sheet and Retro pages are no longer picked by the parked warm-up's drawn-sheet list in lot-warmup.ts, but I saw no longer hold from it.",
+    "V&V, Low, at night, a plain context loss in both builds: Retro stays on and the face stays right for the 10 s watched. In earlier runs of mine Chad went very dark there; that came from a fake pagehide event in my script, which makes V&V release its visit, so I do not report it.",
+    "Not reported, as told: with every canvas refused outright (null) from the start, both walking pages in dist0 stop with an error (createImageData of null).",
+    "Not checked: a real iPhone, Kate at V&V or in the car, Mateo and the other characters, the Vespera in a running page, whether the leak fix works, and the branch's two newer commits in a browser."
+   ]
+  },
+  {
+   "verdict": "repair",
+   "checked": [
+    "What I tested: dist0, byte for byte the same game and walking page as dist/ at 14f7c5f4, against v116's release dist. The newer commits 8f175f9f and 3bc06da9 (refused canvases, live dials, the test resuming the drive) I only read in part; no comparison below covers them.",
+    "Every painted texture read back from the graphics card in both builds and compared byte for byte, with its size, filters and flips. Diamond Boulevard Low: 70 of 76 identical, 5 differ by at most 2 of 255, and Chad's sheet by at most 3. Diamond Boulevard Ultra: 114 of 115 identical, Chad's sheet by at most 3. Vega & Vinnie's Low: 79 of 83 identical; the rest are the live televisions, two tiny differences and Chad's sheet. Vega & Vinnie's Ultra: 123 of 125 identical; the rest are the televisions and Chad's sheet.",
+    "The drive, freeway and town: Low Retro by day 40 of 41 textures identical (the other is a live dial), Ultra at night 86 of 86 identical. I looked at the cockpit and chase pictures side by side and saw no change to road, signs, dials or lamps.",
+    "The Character menu, standing still, both builds: Jordy, Danny, Tyrone, Leila, Jessica and Kate are pixel for pixel the same. Luna and Chad differ only by a trace (mean 0.01 and 0.05 of 255), and they look the same. The full 2048 x 1536 sheet has a mean difference of 0.0004.",
+    "Chad's face, side, body and back pictures with difference pictures: Low at both venues by day and at night, and Ultra at Diamond Boulevard by day plus the face at night. Only his idle pose, clouds and a shift of a few pixels in the view differ; face, hair, suit, shirt and hands look the same. Pictures s1, s2, s3 and s7 in /tmp/claude-0/s/578810119474/scratchpad/sun/face/rs/.",
+    "Stalls in the whole game, Low Retro, one run each side by side (v116 / new): total held time getting out at Diamond Boulevard 28.7 / 31.0 s, at Vega & Vinnie's 19.8 / 19.3 s; longest hold 3,728 / 3,969 and 3,386 / 3,119 ms. No clear slowdown.",
+    "The sheets alone, six runs each: Chad's worst hold averages 50 ms on v116 and 52 ms now; with all eight characters 79 and 62 ms. The guests' sheet made and sent together averages 64 and 71 ms on Chad's page. The brief's 8 ms a slice is met by neither build.",
+    "Memory: my buffer readings plus the builder's own canvas counts give 219.3 MB in both builds after both venues. The menu's 8 MB extra is only a matter of timing: a few seconds later both read about 117 MB. Texture sizes and counts on the graphics card match; I did not run venue-memory, venue-step-memory or phone-budget themselves.",
+    "The new test does fail on v116: chad.lot57.low gives face and shirt fully black in both faults, chad.lot57.ultra does not open at all, and luna.bar.low fails only on blank pictures (her face and dress pass there). Log: /tmp/claude-0/s/578810119474/scratchpad/sun/face/rs/v116-sheet.log.",
+    "Read the whole source diff for use after a canvas is handed back, disposal, sharing between the drive and the walk, and other readers of the sheet. Nothing else found beyond the findings.",
+    "Not covered: Luna, Kate and guests on Ultra in pictures at the venues, Vega & Vinnie's Ultra pictures, the wardrobe and store pages themselves (only the Character menu that shares their stage and sheet), and any real iPhone."
+   ]
+  }
+ ],
+ "final": {
+  "verdict": "good",
+  "findings": [
+   {
+    "severity": "nice",
+    "what": "Seen from close in front, Chad's suit has thin slits beside the collar where whatever is behind him shows through (red when he stands before the red car). v116 has exactly the same slits, so this change did not cause them and nothing here has to wait for it.",
+    "where": "Chad's suit collar and lapel, on foot, third person seen from the front, Retro Low",
+    "evidence": "v116 and the new build side by side at the same spot and camera: /tmp/claude-0/s/578810119474/scratchpad/sun/face/rv3/m3.jpg (pictures 3, 4 and 5). Also in sheet/game-visit2-face.jpg in the same folder.",
+    "fix": "Optional, as a separate job: close the gap between the lapel and the shoulder in his suit's shape."
+   }
+  ],
+  "checked": [
+   "Which build: dist (00:12 to 00:13) is newer than the last change to the game's source (00:11:49), at commit 594616ad. I read this round's whole source diff, and most of the job's diff against v116 (all of the on-foot part, not every line of the drive's and the bar's). Redrawing the console knobs and the wheel's left dial each time is safe: both are cleared or filled first.",
+   "Point 1, Diamond Boulevard's leak: gone. venue-memory lot57 with 4 visits on the built game: memory buffers 125.7 MB and canvases 6.1 MB after each of visits 2, 3 and 4. Growth per visit is 0.00 MB of pictures and 0.73 MB of heap. PASS. Vega & Vinnie's with 3 visits: 0.00 MB of pictures and 1.15 MB of heap a visit. PASS. In the code, the flicker list is emptied for each visit and again on leaving. I did not run v116 for this one.",
+   "Point 2, Safari's noise: gone. The earlier reviewer's noise script on this build: Kate with numbers 1, 2 and 3 and Mateo with 1 and 2 all have eyes, brows and mouth (looked at, rv3/m6.jpg). The noise did pull a corner's alpha below 255 in 14 to 19 of the 31 face-size reads each time, so the old check would have refused those. The face-sheet test's noise part passes 4 of 4.",
+   "Point 3, the Vespera's dash: gone. The face-sheet test passes 2 of 2, with dials and print kept as pixels. My own run in the whole game: canvases emptied during a walk and back in the car, then all emptied plus a lost graphics context. Her dials, radio scale, small windows, switch words and horn mark are all there both times (looked at, rv3/m8.jpg and m7.jpg). The same run on the Rossini also keeps its dials. My script asked for the OC Hypercar but got the Rossini, so I did not check the Hypercar's own dash. I also did not look at the Vespera's outside plate.",
+   "face-sheet.mjs, every part on the built game: no failures. Chad and Luna at both venues on Low and Ultra 32/32; noise 4/4; whole game with a second visit 4/4 (run twice); Vespera 2/2; the drive built with canvases refused 2/2. I looked at most of its pictures: faces, suit, shirt and dress are right.",
+   "My own harder faults on the walking pages (rv3/stress.mjs). Every canvas refused outright until after the place was up: Chad is whole by day; Kate at night shows bare skin, never black, and her face comes back within 10 s once canvases work. The graphics context lost while the place loads, at night, at both venues: Chad is right. No page errors. Pictures: rv3/m2.jpg.",
+   "As the owner would, phone size, Retro Low, whole game: drive, Diamond Boulevard by day and at night, Vega & Vinnie's by day, Diamond Boulevard again, with a drive after each, on v116 and the new build. In the pairs I compared (first drive, both venues, the drives after them, night) I saw no difference in face, suit, hands, places or dash. No page errors. Pictures: rv3/m1.jpg, m3.jpg, m4.jpg, m9.jpg.",
+   "The brief's other tests on the built game: chad-look 23/23, luna-figure 30/30, hands-figure 24/24, crowd-variety 36/36 (guests at both venues), kate-look 28/28, phone-budget exit 0 with no page errors.",
+   "Not checked: a real iPhone, loading times (not timed again), cast-lod-cost (it has no pass or fail; crowd-variety covers the guests). I also did not rerun the tests the builder says fail on v116 too (vespera-cockpit, drive-pacing, venue-guests at 375 wide).",
+   "I changed no source and did not rebuild. chad-look rewrote three tracked pictures in control/onfoot/chad-fans-2026-12-21/take4; I put them back, and the folder is clean."
+  ]
+ },
+ "stillOpen": [],
+ "rounds": 1
+}

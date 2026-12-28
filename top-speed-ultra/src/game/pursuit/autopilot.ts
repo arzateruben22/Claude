@@ -10,7 +10,7 @@
 //   drive()   one 1/120 s step: writes the controls
 //   give()    the player touches the brake: straightened and yours within half a second
 // It ends by itself after its ten seconds, in a lane that stays clear, straight and fast: at most a second and a half later if
-// the way ahead is not clear yet. Nothing random: the proof drives it for hours (tests/pursuit-autopilot.mjs).
+// the way ahead is not clear yet (a little more while a SWAT wall stands close ahead in its lane). Nothing random: the proof drives it for hours (tests/pursuit-autopilot.mjs).
 import { clamp } from '../util';
 import type { Controls } from '../input';
 import { LANE_W, type Path } from '../world/Path';
@@ -24,7 +24,7 @@ import type { Row } from './Squad';
 
 const A = DROPS.autopilot, P = A.plan, G = 9.81;
 
-/** something lying across the road, in that road's own frame: a spike strip */
+/** something across the road, in that road's own frame: a spike strip, a SWAT wall */
 export interface Hazard { path: Path; s: number; d: number; hl: number; hw: number }
 export type PilotEnd = '' | 'done' | 'brake' | 'steer' | 'off';
 
@@ -48,7 +48,7 @@ export class Autopilot {
   readonly seen = { off: 0, blind: 0 };
 
   take() {
-    this.on = true; this.t = 0; this.giving = this.coast = -1; this.since = 1e9; this.ended = ''; this.on1 = null;
+    this.on = true; this.t = 0; this.giving = this.coast = -1; this.since = 1e9; this.ended = ''; this.on1 = null; this.held = false;
     this.wish.lean = 0; this.wish.gems.length = 0; this.plan.ready = false;
     this.seen.off = this.seen.blind = 0;
   }
@@ -60,13 +60,18 @@ export class Autopilot {
   /** the last second: the chime, the lit wheel (0..1) */
   get handing() { return this.on ? clamp(1 - this.left / A.end, 0, 1) : 0; }
 
-  /** the world holds still for the trick: near you nobody starts a lane change, and no patrol car taps or boxes you in */
-  calm(T: Traffic, path: Path, s: number) {
+  /** the world holds still for the trick: near you nobody starts a lane change, and no patrol car taps or boxes you in. One that was
+   *  already coming across into you as it took over goes back to its lane, and one on your bumper drops back */
+  calm(T: Traffic, path: Path, s: number, d: number, v: number) {
     T.steady = A.steady;
     for (const c of T.cars) {
       if (c.path === path && (c.s < s - 90 || c.s > s + 520)) continue;
       if (c.decide < 2) c.decide = 2;                             // (one just finishing a change too: it would start the next as it lands)
       if (c.cop) { c.ram = 0; if (c.ramT !== undefined && c.ramT < 2) c.ramT = 2; }
+      if (!c.cop || c.order || c.path !== path) continue;
+      const ds = c.s - s, to = c.t >= 0 ? Math.abs(path.laneCenter(c.to) - d) : 9;
+      if (Math.abs(ds) < 16 && to < 2.8 && to < Math.abs(path.laneCenter(c.from) - d)) { const a = c.from; c.from = c.to; c.to = a; c.t = 1 - c.t; c.lane = c.from; c.sigT = 0; }      // (the same curve, the other way: no jump)
+      if (ds < 0 && ds > -14 && Math.abs(c.d - d) < 2.2 && c.v > v - 1) c.v = Math.max(v - 1, c.v - 0.35);
     }
   }
 
@@ -78,6 +83,7 @@ export class Autopilot {
     if (!X) return H;
     for (const k of X.strips.list) if (k.live && !k.passed && k.path === path) this.across(path, k.s, k.mask, k.left, CHASE.spikes.deep / 2);
     for (const k of X.squad.rows) if (k.live && !k.met && !k.out && k.kind === 'strip' && k.eta < P.soonSpikes) this.across(path, p.s + k.eta * Math.max(6, p.vx), k.mask, k.left, P.unsure);
+    for (const w of X.wall.list) if (w.live && w.path === path) { const h = this.spare.pop(); if (!h) break; h.path = path; h.s = w.s + CHASE.swat.long / 2; h.d = w.d; h.hl = CHASE.swat.long / 2; h.hw = w.wid / 2 + CHASE.swat.berth; H.push(h); }
     return H;
   }
   /** (Squad.fair, while it drives) is one of the lanes left open past spikes at `s` one it can still have: near enough to reach, and with nobody
@@ -131,7 +137,7 @@ export class Autopilot {
       }
       else plan.add(ds, c.d, c.v * scale, clamp(c.acc, -10, 4) * scale * scale, cl.len / 2, cl.wid / 2);
     }
-    for (const h of this.hazards) if (h.path === path && h.s > p.s - 5 && h.s < p.s + far) plan.add(h.s - p.s, h.d, 0, 0, h.hl, h.hw, h.d, 0, 0, 0, 0, true);
+    for (const h of this.hazards) if (h.path === path && h.s + h.hl > p.s - 5 && h.s < p.s + far + (h.hl > 5 ? 600 : 0)) plan.add(h.s - p.s, h.d, 0, 0, h.hl, h.hw, h.d, 0, 0, 0, 0, true);
   }
   // a police unit under orders (Squad.steer): a roadblock's keep their lanes; the truck comes across to your own until it has picked
   // its lane; the wedge's two close the lane between them a little before you are there
@@ -159,7 +165,7 @@ export class Autopilot {
     }
     plan.addAlong(this.kS, this.kD, hl, hw + 0.1);
   }
-  private me = { path: null as unknown as Path, s: 0, v: 0 };
+  private me = { path: null as unknown as Path, s: 0, v: 0, len: SPEC.halfL * 2 };
   // a car on another road: run along that road, and seen from this one. One that never comes near these lanes is left out
   private kS = new Float32Array(KNOTS.length); private kD = new Float32Array(KNOTS.length);
   private foreign(plan: Planner, p: CarPhysics, path: Path, c: Traffic['cars'][number], along: number, scale: number, hl: number, hw: number) {
@@ -199,6 +205,7 @@ export class Autopilot {
     if (this.since >= P.every) this.replan(p, path, T, scale, vd);
     this.round = this.giving >= 0 && this.clearAhead(p, path) < A.pastIn; if (this.giving < 0) this.rounded = false; else if (this.round) this.rounded = true;
     if (this.over(p, path, k, rel, vd)) return false;
+    this.late = this.giving < 0 && this.coast < 0 && this.t > this.most - A.straight && this.clearAhead(p, path) > A.pastIn;
     this.hold(dt, c, p, v, vd, k);
     return true;
   }
@@ -235,13 +242,17 @@ export class Autopilot {
   }
   /** the same for somebody else's plan (the gem line's scout) */
   scan(plan: Planner, p: CarPhysics, path: Path, T: Traffic, scale: number) { return this.survey(plan, p, path, T, scale, this.vd); }
+  private late = false;                    // the last moment of its extra time, and nothing close ahead
+  private held = false;                    // its time was up in a SWAT wall's lane: it keeps the wheel until it is out of it, straight again
+  /** s after which it lets go whatever comes */
+  private get most() { return A.secs + A.more + (this.held ? A.wall : 0); }
   private rounded = false; private round = false;                   // asked for the car back just as it goes round somebody: it finishes that first
   private vd = 0;                          // m/s sideways, to the right
   private on1: Path | null = null;         // the road the plan in force is drawn on
   private replan(p: CarPhysics, path: Path, T: Traffic, scale: number, vd: number) {
     const n = this.survey(this.plan, p, path, T, scale, vd);
     // (the lane it would give back is shut a few seconds on: it uses what is left, and a little of the time it may be late, to find a better one)
-    if (this.giving < 0 && this.coast < 0 && this.wish.left < A.moveOn && this.t < A.secs - A.moveBy && this.clearAhead(p, path) < this.wish.left + P.after) this.wish.left = A.moveOn;
+    if (this.giving < 0 && this.coast < 0 && this.wish.left < A.moveOn && (this.t < A.secs - A.moveBy || this.walled(p, path)) && this.clearAhead(p, path) < this.wish.left + P.after) this.wish.left = A.moveOn;
     this.wish.at = p.s; this.plan.hands = this.coast < 0;
     const on = this.plan.ready && this.since < 1 && Math.abs(this.plan.at(this.since, this.soon).d - n.d) < 1e-3;      // (still on its line)
     if (!this.plan.plan(n.d, n.vd, n.ad, n.v, this.pull, SPEC.halfL, SPEC.halfW, this.wish, on ? this.since : -1)) this.seen.blind++;
@@ -251,7 +262,8 @@ export class Autopilot {
   private over(p: CarPhysics, path: Path, k: number, rel: number, vd: number) {
     const early = this.giving >= 0;
     if (early ? this.giving < 0.12 : this.t < A.secs) return false;
-    const last = early ? this.giving >= A.give + (this.rounded || Math.abs(rel) > 0.03 ? A.giveMore : 0) : this.t >= A.secs + A.more;
+    if (!this.held) this.held = this.walled(p, path);
+    const last = early ? this.giving >= A.give + (this.rounded || Math.abs(rel) > 0.03 ? A.giveMore : 0) : this.t >= this.most;
     if (!last && !(early ? !this.round && Math.abs(rel) < 0.02 && Math.abs(vd) < 0.6 : this.settled(p, path, k, rel, vd))) return false;
     this.stop(early ? 'brake' : 'done');
     return true;
@@ -271,8 +283,14 @@ export class Autopilot {
       if (a > 0) { best = Math.min(best, gap <= 0 ? 0 : (Math.sqrt(dv * dv + 2 * a * gap) - dv) / a); continue; }
       best = Math.min(best, dv > 0.5 ? gap / dv : gap < 8 ? 0 : 99);
     }
-    for (const h of this.lying(path, p)) if (h.path === path && h.s > p.s && Math.abs(h.d - p.d) < h.hw + SPEC.halfW + 0.2) best = Math.min(best, (h.s - p.s) / Math.max(1, p.vx));
+    // (a SWAT wall is no strip: whoever gets the car back in its lane has to be told of it and get out)
+    for (const h of this.lying(path, p)) if (h.path === path && h.s > p.s && Math.abs(h.d - p.d) < h.hw + SPEC.halfW + 0.2) best = Math.min(best, (h.s - h.hl - p.s) / Math.max(1, p.vx) - (h.hl > 5 ? CHASE.swat.give : 0));
     return best;
+  }
+  /** a SWAT wall stands in the car's own lane, too near for a player who has only just got it back */
+  private walled(p: CarPhysics, path: Path) {
+    if (this.X) for (const w of this.X.wall.list) if (w.live && w.path === path && w.s > p.s && w.s - p.s < A.wallIn * Math.max(10, p.vx) && Math.abs(w.d - p.d) < w.wid / 2 + SPEC.halfW + CHASE.swat.berth + 0.2) return true;
+    return false;
   }
   T: Traffic | null = null;
 
@@ -286,8 +304,8 @@ export class Autopilot {
     const t = this.since, now = this.plan.at(t, this.now), soon = this.plan.at(t + A.lead, this.soon), lag = Autopilot.lag(v, p.handling);
     const off = Math.abs(now.d - p.d);
     if (off > this.seen.off) this.seen.off = off;
-    // (asked for the car back: no more line, only straight along the road from where it is)
-    if (this.giving >= 0 && !this.round) { soon.d = p.d + vd * A.lead; soon.vd = soon.ad = soon.jd = 0; }
+    // (asked for the car back, or out of time in the middle of a move: no more line, only straight along the road from where it is)
+    if ((this.giving >= 0 && !this.round) || this.late) { soon.d = p.d + vd * A.lead; soon.vd = soon.ad = soon.jd = 0; }
     // sideways, the line's own push, turned in early for its change, and what brings the car back onto it: its place, its speed and
     // its push against the line's, weighed so an error dies away at `firm` a second without a swing
     const w = A.firm, bend = k * v * v, push = soon.ad + lag * soon.jd + lag * w * w * w * (soon.d - p.d - vd * A.lead) + 3 * lag * w * w * (soon.vd - vd) + (3 * lag * w - 1) * (soon.ad - (bend - this.path));

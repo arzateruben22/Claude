@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ownTexture, repaint } from '../../../game/render/own-pixels';
 import { HouseBook, type Layout, type RoomId } from '../../../game/house';
 import { ART, svgUrl } from '../../../ui/house/art';
 import { U, V, L } from './def';
@@ -56,24 +57,7 @@ function showroom(source: THREE.Group) {
 // One draw and one small texture for all three brass wall labels. Every
 // newly collected or first-hung print turns on another window in the skyline.
 function studioPlaques(world: THREE.Group) {
-  const canvas=document.createElement('canvas');
-  canvas.width=256; canvas.height=96;
-  const ctx=canvas.getContext('2d')!;
-  const map=new THREE.CanvasTexture(canvas);
-  map.colorSpace=THREE.SRGBColorSpace;
-  const plaque=new THREE.InstancedMesh(new THREE.PlaneGeometry(.8,.3),
-    new THREE.MeshBasicMaterial({map,toneMapped:false}),frames.length);
-  plaque.name='studio-level';
-  frames.forEach((f,i)=>{
-    const [x,z]=loc(f.a,f.b);
-    plaque.setMatrixAt(i,new THREE.Matrix4().makeRotationY(f.normal).setPosition(
-      x+.076*Math.sin(f.normal),f.y-f.size/2-.28,z+.076*Math.cos(f.normal)));
-  });
-  world.add(plaque);
-  let level=0;
-  return { map, get level() { return level; }, update(next:number) {
-    if(level===next)return;
-    level=next;
+  const paint=(level:number)=>(ctx:CanvasRenderingContext2D)=>{
     ctx.fillStyle='#d7aa63';ctx.fillRect(0,0,256,96);
     ctx.fillStyle='#0a1724';ctx.fillRect(3,3,250,90);
     ctx.textAlign='center';
@@ -87,7 +71,21 @@ function studioPlaques(world: THREE.Group) {
       ctx.fillStyle=i<level ? (row%3===0?'#ffe6a9':'#8bd6ff') : '#23374a';
       ctx.fillRect(102+column*7+Math.floor(column/4)*2,74-row*8,5,5);
     }
-    map.needsUpdate=true;
+  };
+  let level=0;
+  const map=ownTexture(256,96,paint(level));
+  map.colorSpace=THREE.SRGBColorSpace;
+  const plaque=new THREE.InstancedMesh(new THREE.PlaneGeometry(.8,.3),
+    new THREE.MeshBasicMaterial({map,toneMapped:false}),frames.length);
+  plaque.name='studio-level';
+  frames.forEach((f,i)=>{
+    const [x,z]=loc(f.a,f.b);
+    plaque.setMatrixAt(i,new THREE.Matrix4().makeRotationY(f.normal).setPosition(
+      x+.076*Math.sin(f.normal),f.y-f.size/2-.28,z+.076*Math.cos(f.normal)));
+  });
+  world.add(plaque);
+  return { map, get level() { return level; }, update(next:number) {
+    if(level!==next && repaint(map,256,96,paint(next))) level=next;
   } };
 }
 
@@ -131,12 +129,7 @@ export function installGallery(world: THREE.Group, source: THREE.Group, activeMi
         image.onload = () => {
           try {
             if (desired[room] !== id || m.map) return;
-            const canvas = document.createElement('canvas');
-            canvas.width = canvas.height = 240;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-            ctx.drawImage(image, 0, 0, 240, 240);
-            m.map = new THREE.CanvasTexture(canvas);
+            m.map = ownTexture(240, 240, ctx => ctx.drawImage(image, 0, 0, 240, 240));
             m.map.colorSpace = THREE.SRGBColorSpace;
             m.needsUpdate = true;
             picture.visible = true;

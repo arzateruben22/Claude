@@ -27,7 +27,7 @@ export interface AdGame {
   player(): { x: number; z: number };
   /** Pursuit, after a full rewarded view: the chase goes on from just before the bust (heat, clock and score as they were) */
   continueChase(): void;
-  /** Pursuit, after "No thanks", a skipped view or no ad: the run ends as it stood, Busted */
+  /** Pursuit, after "No thanks", a skipped view or no ad: the run ends as it stood, Busted (or Stopped by SWAT) */
   endBusted(): void;
   /** the run whose results screen is up right now (its start's number), or 0: a drive, the menu, a pause, on foot */
   resultsUp(): number;
@@ -54,8 +54,8 @@ export const adHooks = {
   game: null as AdGame | null,
   /** the ad chunk's frame step (the billboards and their impression count), after the camera moves */
   frame: null as ((dt: number) => void) | null,
-  /** at a Pursuit bust: true when the chunk shows the continue card (the game then holds); false ends the run now */
-  bust: null as (() => boolean) | null,
+  /** at a Pursuit bust, or at the SWAT wall (`why`: the card's heading): true when the chunk shows the continue card (the game then holds); false ends the run now */
+  bust: null as ((why?: string) => boolean) | null,
   /** a run's results screen has just come up (results-ad.ts counts it; every 5th may show a full-screen ad) */
   results: null as ((r: { mode: string; deviceRun: boolean; rewarded: boolean }) => void) | null,
   /** open the store over the results (App.tsx): the ad's quiet "Remove ads" link */

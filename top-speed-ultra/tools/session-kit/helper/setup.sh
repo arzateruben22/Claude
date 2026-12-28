@@ -13,6 +13,7 @@ link() { [ -e "$1/top-speed-ultra/node_modules" ] || ln -s $T/node_modules "$1/t
 if [ "$1" = job ]; then
   git -C $G fetch -q origin "$3:refs/remotes/origin/$3"
   if [ -d $W/$2 ]; then git -C $W/$2 merge -q --ff-only "origin/$3"; else git -C $G worktree add -q -B "$3" $W/$2 "origin/$3"; fi
+  for j in face arm parked hud pace swat shout garage; do git -C $W/$2 sparse-checkout add top-speed-ultra/control/$j-2026-12-27 2>/dev/null || true; done   # pictures and scripts lie outside the slim checkout
   link $W/$2; mkdir -p $S/sun; echo "JOB_OK $2 $(git -C $W/$2 log --oneline -1)"; exit 0
 fi
 [ -d $W/release ] || git -C $G worktree add -q --detach $W/release $V116
