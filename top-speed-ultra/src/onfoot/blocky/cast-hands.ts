@@ -133,29 +133,35 @@ const segT = (p: V3, a: V3, b: V3) => { const e = sub(b, a), l = dot(e, e), t = 
 function lies(A: Bones, c: number, skin: boolean, p: V3, B: number[], w: number[]) {
   const add1 = (b: number, x: number) => { if (x > 0.004) { B.push(b); w.push(x); } };
   const g = Math.floor(c / 11), share = skin ? (c % 11) / 10 : 1; B.length = w.length = 0;
-  const up = dot(p, A.fd), arm = skin ? sm(-14, 24, up) : 0; let back: V3 = A.N, onF = 0;
+  const up = dot(p, A.fd), arm = skin ? sm(-14, 24, up) : 0; let back: V3 = A.N, side: V3 = A.N, onF = 0;
   if (g < 5) {
     const J = A.digits[g].joints, S = [0, 1, 2].map((k) => segT(p, J[k], J[k + 1])); let k = 0; if (S[1].d < S[0].d) k = 1; if (S[2].d < S[k].d) k = 2;
     // (over a joint one bone hands over to the next, half and half on the line between them)
     const r = g === 4 ? 6 : 4.5, L = len(sub(J[k + 1], J[k])), x = (1 - arm) * share, lo = k > 0 ? 0.5 - 0.5 * sm(0, r, S[k].t) : 0, hi = k < 2 ? 0.5 * sm(L - r, L, S[k].t) : 0, root = k === 0 && g < 4 ? 1 - sm(-8, 8, S[0].t + S[0].over) : 0;
     add1(4 + g * 3 + k, x * (1 - lo - hi) * (1 - root)); if (lo) add1(3 + g * 3 + k, x * lo); if (hi) add1(5 + g * 3 + k, x * hi * (1 - root)); if (root) add1(g, x * root);
     back = A.digits[g].dorsal[k]; onF = 1 - sm(9, 13, S[k].d);
+    // (what is the back there: over a joint it goes over from the one bone's to the next one's, at a knuckle from the hand's own. A curled finger's knuckle faces out of the back of the hand and yet away from
+    // its first bone's back: until 2026-12-28 it was given the palm's tone, a light orange patch on Tyrone's)
+    const D = A.digits[g].dorsal, before = k > 0 ? 0.5 - 0.5 * sm(0, 11, S[k].t) : 0, after = k < 2 ? 0.5 * sm(L - 11, L, S[k].t) : 0, hand = k === 0 && g < 4 ? 1 - sm(-8, 14, S[0].t + S[0].over) : 0;
+    side = mul(back, (1 - before - after) * (1 - hand)); if (before) side = madd(side, D[k - 1], before); if (after) side = madd(side, D[k + 1], after); if (hand) side = madd(side, A.N, hand);
   }
   if (share < 1 && arm < 1) { const m = [0, 0, 0, 0]; let t = 0; for (let i = 0; i < 4; i++) { const q = segT(p, A.base[i], A.mcp[i]).d; t += m[i] = 1 / (q * q * q + 40); } for (let i = 0; i < 4; i++) add1(i, (m[i] / t) * (1 - share) * (1 - arm)); }
   if (arm) add1(FORE, arm);
-  return { up, back, onF };
+  return { up, back, side, onF, its: g < 5 ? share : 0, web: g === 4 || g === 0 ? 1 - sm(24, 36, segT(p, A.base[0], A.mcp[0]).d) : 0 };
 }
-/** each point carried over by the bones it lies on; `N` the ways it faces, or null. Returns how palm-side each point is */
+/** each point carried over by the bones it lies on; `N` the ways it faces, or null. Returns how palm-side each point is: `palm` for its tone, `inner` by its own bone alone (what `worn` leaves as it is) */
 function carry(F: Flesh, own: string, P: Float32Array, N: Float32Array, n: number, skin: number) {
-  const { A, moves } = F, out = new Float32Array(n * 3), nn = new Float32Array(n * 3), palm = new Float32Array(n), B: number[] = [], w: number[] = [], p: V3 = [0, 0, 0];
+  const { A, moves } = F, out = new Float32Array(n * 3), nn = new Float32Array(n * 3), palm = new Float32Array(n), inner = new Float32Array(n), B: number[] = [], w: number[] = [], p: V3 = [0, 0, 0];
   for (let v = 0; v < n; v++) {
-    const o = v * 3; p[0] = P[o]; p[1] = P[o + 1]; p[2] = P[o + 2]; const { up, back, onF } = lies(A, own.charCodeAt(v) - 48, v < skin, p, B, w);
+    const o = v * 3; p[0] = P[o]; p[1] = P[o + 1]; p[2] = P[o + 2]; const { up, back, side, onF, its, web } = lies(A, own.charCodeAt(v) - 48, v < skin, p, B, w);
     let s = 0; for (const x of w) s += x; let x = 0, y = 0, z = 0, a = 0, b = 0, d = 0; const nx = N[o], ny = N[o + 1], nz = N[o + 2];
     for (let i = 0; i < w.length; i++) { const M = B[i] === FORE ? F.fore(up) : moves[B[i]], q = w[i] / s, px = p[0] - M.a[0], py = p[1] - M.a[1], pz = p[2] - M.a[2], m = M.m, k = M.n; x += q * (M.t[0] + m[0] * px + m[1] * py + m[2] * pz); y += q * (M.t[1] + m[3] * px + m[4] * py + m[5] * pz); z += q * (M.t[2] + m[6] * px + m[7] * py + m[8] * pz); a += q * (k[0] * nx + k[1] * ny + k[2] * nz); b += q * (k[3] * nx + k[4] * ny + k[5] * nz); d += q * (k[6] * nx + k[7] * ny + k[8] * nz); }
     const l = Math.hypot(a, b, d) || 1; out[o] = x; out[o + 1] = y; out[o + 2] = z; nn[o] = a / l; nn[o + 1] = b / l; nn[o + 2] = d / l;
-    if (v < skin) { const ud = norm(add(mul(A.N, 1 - onF), mul(back, onF))); palm[v] = sm(0.05, 0.75, -(nx * ud[0] + ny * ud[1] + nz * ud[2])) * (1 - sm(-10, 12, up)); }
+    if (v < skin) { const of = (b: V3) => { const ud = norm(add(mul(A.N, 1 - onF), mul(b, onF))); return sm(0.05, 0.75, -(nx * ud[0] + ny * ud[1] + nz * ud[2])) * (1 - sm(-10, 12, up)); }; inner[v] = of(back);
+      // (a finger's outside is its back however thick its flesh there; and in the web between thumb and first finger, what faces out of the back of the hand is back)
+      palm[v] = Math.min(inner[v], of(side), 1 - its * (1 - sm(0.05, 0.75, -(nx * side[0] + ny * side[1] + nz * side[2]))), 1 - web * sm(0, 0.35, nx * A.N[0] + ny * A.N[1] + nz * A.N[2])); }
   }
-  return { P: out, N: nn, palm };
+  return { P: out, N: nn, palm, inner };
 }
 /** every point's neighbours' mean of `F` (3 numbers a point), into `S` */
 function mean(F: Float32Array, idx: ArrayLike<number>, last: number, S: Float32Array, c: Uint16Array) {
@@ -228,7 +234,7 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
   for (let i = 0; i < sk * 3; i++) Q[i] = P[i] + D[i];
   // more flesh over the bones: the back of the hand and the roots of the fingers lose their cords and hollows and fill a little
   if (soft) {
-    const w = new Float32Array(sk); for (let v = 0; v < sk; v++) { const c = own.charCodeAt(v) - 48, g = Math.floor(c / 11), o = v * 3, tip = g < 5 ? len(sub([Q[o], Q[o + 1], Q[o + 2]], B.digits[g].joints[3])) : 99; w[v] = soft * (1 - C.palm[v]) * sm(20, 34, tip) * (rb ? sm(3, 9, rb(Q[o], Q[o + 1], Q[o + 2])) : 1) * (1 - sm(20, 34, dot([Q[o], Q[o + 1], Q[o + 2]], B.fd))); }
+    const w = new Float32Array(sk); for (let v = 0; v < sk; v++) { const c = own.charCodeAt(v) - 48, g = Math.floor(c / 11), o = v * 3, tip = g < 5 ? len(sub([Q[o], Q[o + 1], Q[o + 2]], B.digits[g].joints[3])) : 99; w[v] = soft * (1 - C.inner[v]) * sm(20, 34, tip) * (rb ? sm(3, 9, rb(Q[o], Q[o + 1], Q[o + 2])) : 1) * (1 - sm(20, 34, dot([Q[o], Q[o + 1], Q[o + 2]], B.fd))); }
     for (let k = 0; k < 14; k++) { mean(Q, G.idx, G.skinIdx, S, cnt); for (let v = 0; v < sk; v++) if (w[v] > 0.01 && cnt[v] > 3) for (let i = v * 3; i < v * 3 + 3; i++) Q[i] += (k & 1 ? -0.34 : 0.5) * w[v] * (S[i] / cnt[v] - Q[i]); }
     for (let v = 0; v < sk; v++) for (let i = v * 3; i < v * 3 + 3; i++) Q[i] += C.N[i] * w[v] * 0.9;
     const F = faces(Q, G.idx, n); for (let v = 0; v < sk; v++) if (w[v] > 0.01) { const i = v * 3, k = Math.min(1, w[v] * 1.6), x = C.N[i] * (1 - k) + F[i] * k, y = C.N[i + 1] * (1 - k) + F[i + 1] * k, z = C.N[i + 2] * (1 - k) + F[i + 2] * k, l = Math.hypot(x, y, z) || 1; C.N[i] = x / l; C.N[i + 1] = y / l; C.N[i + 2] = z / l; }

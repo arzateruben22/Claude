@@ -37,7 +37,7 @@ const drive = async (at) => {
         const was = cars.map((o) => [o.x, o.z]); g.fastForward(1 / 30, { throttle: 0, brake: 0, steer: 0, handbrake: false, ...input });
         cars.forEach((o, i) => { if (Math.hypot(P.x - o.x, P.z - o.z) < 60) jump = Math.max(jump, Math.hypot(o.x - was[i][0], o.z - was[i][1]) - Math.max(o.v, 2.2) / 30); });
         const past = (P.x - c.x) * Math.sin(c.h) + (P.z - c.z) * Math.cos(c.h);
-        if (done < 0 && ({ past: past < -4, away: Math.hypot(P.x - x0, P.z - z0) > 12, moved: c.v > 3 && past < -4 }[stop])) { done = t; if (stop !== 'moved') break; }
+        if (done < 0 && ({ past: past < -4, away: Math.hypot(P.x - x0, P.z - z0) > 12, moved: c.v > 3 && past < -4, free: past < -4 || Math.hypot(P.x - c.x, P.z - c.z) > 8 }[stop])) { done = t; if (stop !== 'moved') break; }
       }
       return { done: +done.toFixed(1), jump: +jump.toFixed(3), kept: cars.filter((o) => g.traffic.cars.includes(o)).length + '/' + cars.length, go: +((P.x - x0) * fx + (P.z - z0) * fz).toFixed(1), v: +P.vx.toFixed(1), cars: cars.map((o) => +o.v.toFixed(1)), c: { s: +c.s.toFixed(1), d: +c.d.toFixed(1) } };
     };
@@ -113,6 +113,35 @@ const CASES = {
       must(mid < 5 && by[79] < 8, `too long nose to nose (half within 5 s, all within 8). ${line}: ${JSON.stringify(worst)}`); must(jump.jump < 0.06, `a car jumped: ${JSON.stringify(jump)}`); said.push(line);
     }
     return said.join('; ');
+  },
+  // (the car gave way to the side you steered to, and you went along with it, 12 s and more; or the bumpers tapped and it never counted
+  // as held, 2026-12-28)
+  'freeway: GAS with the wheel held a little turned': async () => {
+    await drive('I-405 North'); const said = [];
+    for (const wheel of [0.15, -0.15, 0.3, -0.3, 0.5, -0.5]) {
+      const t = [];
+      for (let k = 0; k < 14; k++) {
+        const r = await page.evaluate(([steer, k]) => {
+          const g = window.__game, P = g.phys, T = g.traffic, p = window.__road ??= g.path, s0 = window.__from ??= P.s + 40; T.topUp = () => {}; const c = window.__model ??= T.cars.find((o) => Math.abs(T.classes[o.cls].len - 4.88) < 0.01); T.reseed(k + 1); T.cars.length = 0; T.cars.push(c); window.__c = c;
+          g.path = p; const lane = 1 + (k >> 1) % 2, s = s0 + k * 25, d = p.laneCenter(lane), at = p.at(s, d); Object.assign(c, { path: p, s, ps: s, d, pd: d, v: 0, lane, from: lane, to: lane, t: -1, sig: 0, decide: (k * 0.37) % 6, stopT: 0, hitT: 0, pin: 0, pinTo: 0, off: false, x: at.x, y: at.y, z: at.z, h: at.h });
+          P.placeAt(p, s + T.classes[c.cls].len / 2 + g.view().len / 2 + 0.3, d + [0, 0.2, -0.2, 0.4, -0.4, 0.9, -0.9][k % 7], 0); P.psi = P.ppsi = at.h + Math.PI;
+          const r = window.__run(20, { throttle: 1, steer }, 'free'); delete T.topUp; if (!T.cars.includes(c)) throw new Error('the car is gone'); return { wheel: steer, k, ...r };
+        }, [wheel, k]);
+        must(r.done >= 0 && r.done < 6, `too long nose to nose: ${JSON.stringify(r)}`); must(r.jump < 0.06, `a car jumped: ${JSON.stringify(r)}`); t.push(r.done);
+      }
+      said.push(`${wheel}: at most ${Math.max(...t)} s`);
+    }
+    // (one that faces your way, in a queue, is still not shoved, nor a patrol car)
+    for (const o of [{ same: true }, { cop: true }]) for (const steer of [0.15, -0.3]) {
+      const off = await page.evaluate(([o, steer]) => {
+        const g = window.__game, P = g.phys, T = g.traffic, p = window.__road, c = window.__c; T.topUp = () => {}; T.cars.length = 0; T.cars.push(c); const s = window.__from + 60, d = p.laneCenter(1), at = p.at(s, d), step = T.step;
+        Object.assign(c, { path: p, s, ps: s, d, pd: d, v: 0, lane: 1, from: 1, to: 1, t: -1, stopT: 0, pin: 0, pinTo: 0, off: false, cop: !!o.cop, x: at.x, y: at.y, z: at.z, h: at.h }); T.step = () => {}; g.path = p;
+        P.placeAt(p, s + (o.same ? -1 : 1) * (T.classes[c.cls].len / 2 + g.view().len / 2 + 0.05), d, 0); if (!o.same) P.psi = P.ppsi = at.h + Math.PI;
+        window.__run(4, { throttle: 1, steer }, 'never'); c.cop = false; delete T.step; if (T.step !== step) T.step = step; delete T.topUp; return !!c.off;
+      }, [o, steer]);
+      must(!off, `shoved: ${JSON.stringify([o, steer])}`);
+    }
+    return `14 tries each. ${said.join('; ')}; a queue and a patrol car stay`;
   },
 };
 let bad = 0; const names = Object.keys(CASES).filter((n) => !only.length || only.some((o) => n.includes(o)));

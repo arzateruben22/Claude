@@ -41,6 +41,8 @@ export interface BodyRow {
   paint:{name:string;hex:number};
   /** it floats: its heights and times (null: it stands on wheels) */
   hover:typeof HOVER|null;
+  /** where the near hand takes the body's own sill on the way out (x, y in the car; without it the donor's: PlayerCar.holds) */
+  sill?:[number,number];
   /** its own wheels (null: none), and the soft shadow under it on the walking pages (null: the body brings its own) */
   wheel:typeof vesperaWheel|null; patch:[number,number,number]|null;
   /** its own doorway's rear edge at the belt, z in the car's frame, where that is not the donor's (CabinStep.doorRear) */
@@ -56,7 +58,7 @@ export type Worn = CustomerStyle|Body;
 export const BODIES:Partial<Record<Body,BodyRow>>={
   [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
   ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {
-    [HALO_BODY]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
+    [HALO_BODY]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,sill:[-.885,.393],wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;

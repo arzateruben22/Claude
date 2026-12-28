@@ -27,10 +27,10 @@ export const haloOn = (car: string): boolean => haloFitted() && (car === road ||
 export const carry = (car: string, was: readonly string[], now: readonly string[]): string =>
   haloFitted() && car === haloCar(was) ? haloCar(now) : car;
 
-/** how it drives for this player, said the same way wherever it is shown: whose speed it has now, and what changes that */
-export function haloSpeed(vehicles: readonly string[], name: (id: string) => string, miles: Readonly<Record<string, number>>): { now: string; head: string; next: string } {
-  const has = name(haloCar(vehicles)), later = name(HALO.after);
+/** how it drives for this player, said the same way wherever it is shown: whose speed it has now, what changes that, and where its body is seen */
+export function haloSpeed(vehicles: readonly string[], name: (id: string) => string, miles: Readonly<Record<string, number>>): { now: string; head: string; next: string; where: string } {
+  const has = name(haloCar(vehicles)), later = name(HALO.after), where = `You see it in Free Drive. In Pursuit you drive the ${has} in its own body.`;
   return vehicles.includes(HALO.after)
-    ? { now: `It drives like the ${has}`, head: 'Its speed', next: `You earned the ${later}, so it has that car’s speed.` }
-    : { now: `It drives like the ${has}`, head: 'What changes its speed', next: `Earn the ${later} at ${miles[HALO.after]} active miles and it drives like the ${later}. Only driving changes its speed.` };
+    ? { now: `It drives like the ${has}`, head: 'Its speed', next: `You earned the ${later}, so it has that car’s speed.`, where }
+    : { now: `It drives like the ${has}`, head: 'What changes its speed', next: `Earn the ${later} at ${miles[HALO.after]} active miles and it drives like the ${later}. Only driving changes its speed.`, where };
 }

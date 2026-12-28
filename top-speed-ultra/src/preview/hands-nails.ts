@@ -160,10 +160,10 @@ function orient(o: NailGeometry, firstVert: number, _c: V3) {
 /** the moulded hands' nails (tools/wheel-hands): rings round the nail's own outline, from the skin a little way off, over the fold it is set
  *  between, down into the line round it, and over the plate. `part` 0 is skin; on the plate 1 at the cuticle, 1.9 where it leaves the flesh, on to 3 */
 export interface SetNails { pos: number[]; nrm: number[]; idx: number[]; part: number[]; across: number[]; /** points a digit (index .. little, thumb), and where each starts */ from: number[];
-  /** is this place on the skin well inside a nail's outline (the plate lies over it)? */ under(p: V3): boolean }
+  /** is this place on the skin well inside a nail's outline (the plate lies over it)? `digit`: that one's nail alone */ under(p: V3, digit?: number): boolean }
 export interface NailLook { /** the plate's length against the end segment's, its half width against the digit's */ long: number; wide: number; /** how far past the flesh it runs (mm); how round its end is (2 an ellipse, more squarer), how much it narrows there */ free: number; tip: number; narrow: number }
 export function setNails(digits: Digit[], dist: (digit: number, x: number, y: number, z: number) => number, look: NailLook, rim: typeof rimNow = null, /** how finely: 2 at the wheel, 1 and 0 for the lighter hands on foot */ grain: 0 | 1 | 2 = 2): SetNails {
-  rimNow = rim; const o: SetNails = { pos: [], nrm: [], idx: [], part: [], across: [], from: [], under: (p) => tests.some((t) => t(p)) }, tests: ((p: V3) => boolean)[] = [];
+  rimNow = rim; const o: SetNails = { pos: [], nrm: [], idx: [], part: [], across: [], from: [], under: (p, digit) => digit === undefined ? tests.some((t) => t(p)) : !!tests[digit]?.(p) }, tests: ((p: V3) => boolean)[] = [];
   digits.forEach((g, gi) => {
     const T = gi === 4, na = [[12, 8], [16, 10], [24, 14]][grain][T ? 0 : 1], d = g.dirs[2], u = norm(sub(g.dorsal[2], mul(d, dot(g.dorsal[2], d)))), l = cross(d, u), J = g.joints[2], L = Math.hypot(...sub(g.joints[3], J)), v0 = o.pos.length / 3; o.from.push(v0);
     const at = L * (T ? 0.6 : 0.54), end = at + (L - at) * 0.66, a1 = end + look.free, a0 = end - L * look.long, am = (a0 + a1) / 2, la = (a1 - a0) / 2, W = g.halfW[2] * look.wide;
