@@ -18,29 +18,28 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 27, 2026, 8:00 PM PT
+## Where things stand · December 27, 2026, 9:15 PM PT
 
 **v118 is live since 7:26 PM PT Dec 27** (1f07e50e1: the parked car in HD on Retro Low, the new Garage, small repairs; main `1798428362-ce26`, V&V `1798428365-c08f`; what passed and failed: PROGRESS). All eight Sunday jobs are live (v116 to v118).
 
-**Next version: v119, collected on `claude/v119-rc`** (26b27b4bc at 8:00 PM PT: v118 plus the first three rows; ten machines run the whole release list on it since 7:58 PM PT: `tools/session-kit/helper/run-release.sh`). What comes in later gets a second, short round.
+**Next version: v119, collected on `claude/v119-rc`** (346d96410 at 9:07 PM PT). The whole release list ran on 26b27b4bc (nothing new broken); a second round on 8b88876cc; a third, only for what changed since, runs on six machines now. Left: the Rovente's front, then a last short round on the final commit.
 
 | job | branch | state |
 |---|---|---|
-| Pursuit's screen covers less, the minimum said once, JUMP says its state | `claude/hud-small-2026-12-27` (0d9977fe) | in v119-rc |
-| Autopilot's ring no longer vanishes | d5f8ee102 from `claude/v117-helper-4` | in v119-rc |
-| the camera leaves the car through the doorway, no jump of the ground's colour | cc860d2f, 6d8804b6, 1a831c24 from `claude/v117-helper-7` | in v119-rc |
-| **the Rovente's front, more exotic and aggressive** (owner, Dec 27, 7:29 PM PT) | `claude/rovente-front-a-2026-12-27` | front A chosen (an independent judge: A 77, C 61 with a strong likeness to a real car, B 45); B's machine builds the hood (`claude/rovente-hood-2026-12-27`), C's the corner before the wheel (`claude/rovente-cheek-2026-12-27`); brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
-| the Garage's last three steps: the Vespera's Drive button on small phones, its bodies sideways | `claude/garage-founder-2026-12-27` (212bdc786) | built, its tests run |
-| a grey veil for a second on Ultra when getting in or out (found in the recordings) | `claude/v117-helper-7` | in work |
-| the police radio's line over the Hypercar's mirror | `claude/radio-line-2026-12-27` | in work |
-| the SWAT wall's looks, fewer triangles, the continue after a bust clears the traffic | `claude/v117-helper-4` (b9a9de03e, bcc367cd4, 58a1292e5, dbede46c4, 990ef4b7a) | later: needs an independent check and `no-new-programs` |
-| SWAT tests made steady | `claude/swat-tests-2026-12-27` | in work, tests only |
-| Ultra graphics, second leap | `claude/ultra-graphics-fable-2026-12-27` | in work, its own chat; merge v119 into it first |
+| **the Rovente's front, more exotic and aggressive, and not like the OC Hypercar** (owner, Dec 27, 7:29 and 8:33 PM PT) | `claude/rovente-front-a-2026-12-27` (832336b7e), hood and badge `claude/rovente-hood-2026-12-27`, cheek and menu pictures `claude/rovente-front-c-2026-12-27` | new shape (pointed nose with a gold line, arrow lamps in a deep bowl, fangs, bat-wing blade); two blind judges: "two different cars"; last polish, final about 9:45 PM PT; brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
+| Pursuit's screen covers less, the minimum said once, the Busted bar stays in sight, a new road's sign waits for half a second of calm | in v119-rc | the phone check passes at every size |
+| Autopilot's ring no longer vanishes; police hardware keeps its distance behind it | in v119-rc | 44 rings in 12 runs, 0 of 67 went out early |
+| the SWAT wall's looks (lit board, a crash you can see), the app's continue clears the road | in v119-rc | an independent check says take it |
+| the camera leaves the car through the doorway, no jump of the ground's colour | in v119-rc | |
+| the Garage's last three steps; a colour asked for stays in view | in v119-rc | |
+| the direction boards to Vega & Vinnie's show the name again (black since v111); Chad's line "Newport Beach"; the police radio's line under the rear view; joining a group moves nobody | in v119-rc | |
+
+**The version after v119:** the grey picture for a second on Ultra and HD when getting in or out: taken out of v119 again (it uncovered a jump of the picture at the swap), the repair with a short dissolve is `claude/v117-helper-7` (d8e668956, not proven yet: a wait of up to 1.1 s for the frame's copy in the test browser). Ultra graphics, second leap, step 1 ("the picture rebuilt over time"): `claude/ultra-graphics-fable-2026-12-27` (2f5cfb5e9), its check runs. The black block on The Schefller's rooftop on Ultra: `claude/v117-helper-8`.
 
 **Small faults left in v118:** the parked car's fine picture is averaged over its first 16 still frames, so a strip somebody walks across in that time keeps the walking picture until you move. `tests/pursuit-loop.mjs` does not exit by itself.
 "Lost the light" may come 4 s after a wall's call; a slow car in the one lane the spikes leave open. Chad's line on the Driver page says "pack character (working name)". The Loop Lab link on the More page is private: decide before the game is public.
 
-**The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): the first zip went out at 6:26 PM PT; the complete one with about 30 recordings and the redrawn trailers follows tonight. Trailers v3: `owner-refs/briefs/trailers-v3-2026-12-27.md` on `claude/trailers-v3-2026-12-27`.
+**The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): the first zip went out at 6:26 PM PT; the complete one with 38 recordings and the four redrawn films is built (1.09 GB) and passed its test from an empty folder; it goes out about 9:30 PM PT. Trailers v3: `owner-refs/briefs/trailers-v3-2026-12-27.md` on `claude/trailers-v3-2026-12-27`.
 
 **Waiting on the owner:** the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone. (Answered Dec 27, 8:11 PM PT: the shout stays A; the app's one continue ad may also follow a SWAT wall.)
 
