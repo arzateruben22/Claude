@@ -144,6 +144,12 @@ if (want('buy')) {
     assert.deepEqual([await P.owned(), await P.garage()], [[], false]); await P.store();
     for (const [id, s] of Object.entries(SKUS)) await page.waitForFunction(([s, p]) => document.querySelector(`.store-panel [data-sku="${s}"] .store-price`)?.textContent === p, [s, PRICES[id]], { timeout: 30000 });
   });
+  await check('each Buy button tells a screen reader Apple\'s own price too, never the US one', async () => {
+    for (const [id, s] of Object.entries(SKUS)) {
+      const b = page.locator(`.store-panel [data-sku="${s}"] .store-act button.primary`); assert.equal(await b.count(), 1, s);
+      const label = await b.getAttribute('aria-label'); assert.ok(label?.includes(PRICES[id]), `${s}: ${label}`); assert.doesNotMatch(label, /\$/, s);
+    }
+  });
   await check('without the 18-or-a-parent box no sheet opens; Cancel on Apple\'s sheet charges and adds nothing', async () => {
     await P.sheet('hypercar-regular'); await page.locator('#store-iap-buy').click(); assert.match(await P.said(), /Tick the box/); assert.equal(A.sheets, 0);
     A.sheet = 'cancelled'; await page.locator('.store-sheet .store-check input').check(); await page.locator('#store-iap-buy').click(); await page.waitForFunction(() => /cancelled/.test(document.querySelector('.store-sheet .store-err')?.textContent ?? ''));

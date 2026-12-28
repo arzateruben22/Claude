@@ -26,6 +26,11 @@ export const DEMO_CHECKOUT: boolean = OUR_TESTS && !IOS_APP;
 declare const __SAYS_TEST__: boolean;
 export const SAYS_TEST: boolean = typeof __SAYS_TEST__ !== 'undefined' && __SAYS_TEST__;
 
+/** the owner's 10-minute measured drive (src/ui/DeviceTest.tsx, five taps on "Graphics" in Settings). A build-time constant that
+ *  is false in the public site and the iPhone app: no hidden tool and none of its words are in those pages (App Review) */
+declare const __DRIVE_TOOL__: boolean;
+export const DRIVE_TOOL: boolean = typeof __DRIVE_TOOL__ !== 'undefined' && __DRIVE_TOOL__;
+
 /** Show coming-soon items (the Chad Pack's store card, its section in the character picker, the Rovente's locked
  *  garage entry, Online Free Drive, Loop Lab)? The web builds show them; the app build doesn't, because App Review
  *  rejects placeholders. The owner's decision for the app (PROJECT_OC_APP_STORE.md B5) is this one line. An item that

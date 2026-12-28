@@ -16,6 +16,8 @@ import { trimSlice as barSlice } from './src/onfoot/vite.sportsbar.config';
 const envIs = (k: string) => String(process.env[k] ?? '').trim() === 'true';
 const ourTests = () => envIs('VITE_OUR_TESTS') && !envIs('VITE_PAYMENTS_LIVE') && (!envIs('VITE_PUBLIC_BUILD') || envIs('VITE_IOS_APP'));
 const saysTest = () => ourTests() || String(loadEnv('production', process.cwd()).VITE_PAYMENTS_LIVE ?? '').trim() === 'true';
+// the owner's hidden 10-minute measured drive (src/platform.ts DRIVE_TOOL): never in the public site, the iPhone app or a live store
+const driveTool = () => { const e = loadEnv('production', process.cwd()), on = (k: string) => String(e[k] ?? '').trim() === 'true'; return !on('VITE_PUBLIC_BUILD') && !on('VITE_IOS_APP') && !on('VITE_PAYMENTS_LIVE'); };
 const oneKey = () => ({
   name: 'one-key', enforce: 'pre' as const,
   transform(code: string, id: string) {
@@ -66,7 +68,7 @@ export default defineConfig({
   // the iPhone app build (npm run build:ios, src/platform.ts): a constant, so a web build folds every app branch away
   define: { __HALO__: JSON.stringify(includeHalo()), __PRIVATE_GARAGE__: JSON.stringify(includeStudies(loadEnv('production',process.cwd()))),
     __IOS_APP__: JSON.stringify(String(process.env.VITE_IOS_APP ?? '').trim() === 'true'), __START_VENUE__: JSON.stringify(String(process.env.VITE_START_VENUE ?? '').trim()),
-    __OUR_TESTS__: JSON.stringify(ourTests()), __SAYS_TEST__: JSON.stringify(saysTest()) },
+    __OUR_TESTS__: JSON.stringify(ourTests()), __SAYS_TEST__: JSON.stringify(saysTest()), __DRIVE_TOOL__: JSON.stringify(driveTool()) },
   plugins: [oneKey(), noNotes(), studyPictures(includeHalo()), react(), lot57Slice(), barSlice()],
   json: { stringify: true },      // the network data is ~2 MB: JSON.parse beats a JS object literal
   build: {

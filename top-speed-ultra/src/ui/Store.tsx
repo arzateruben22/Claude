@@ -225,6 +225,9 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
   );
 }
 
+/** what a Buy button tells a screen reader: in the app, Apple's own price for this phone's country (as on the button), once it has answered */
+const shownPrice = (it: Sku) => (IOS_APP && iapPrice(it.sku)) || priceLine(it);
+
 // Ultra graphics (owner, 2026-12-21): the card opens the one sheet about it (UltraSheet.tsx), which has the comparison, the
 // free try, Buy and Restore. No price for somebody who has it (a founder has it with the car). On a device that hasn't
 // shown it can run it (src/store/ultra.ts ultraFit) the card says it is paid, and the sheet has the warning and then the price
@@ -237,7 +240,7 @@ function UltraItem({ it, minor, onOpen }: { it: Sku; minor: boolean; onOpen: () 
       <p className="store-desc">{!owned && <b>Sold separately from the free game. </b>}{it.line} Looks only: Retro Low has every car, street and reward, and stays free.{CONFIG.closed && !owned && !ultraGated() ? ' It is open on this page.' : ''}</p>
       <p className="store-act">{owned ? <em className="store-owned">{has('plaque-founder-edition') ? 'Included with your Founder Edition' : 'Owned'}</em>
         : minor ? <em className="store-locked">For players 13 and over</em> : soon ? CONFIG.closed && saleState(it).ok ? <SoldAt sku={it.sku} /> : <em className="store-soon">Coming soon</em>
-        : <button className="btn primary" onClick={onOpen} aria-label={priced ? `See Ultra graphics, ${priceLine(it)}` : 'See Ultra graphics'}>See the difference</button>}</p>
+        : <button className="btn primary" onClick={onOpen} aria-label={priced ? `See Ultra graphics, ${shownPrice(it)}` : 'See Ultra graphics'}>See the difference</button>}</p>
     </article>
   );
 }
@@ -248,7 +251,7 @@ function UltraItem({ it, minor, onOpen }: { it: Sku; minor: boolean; onOpen: () 
 function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; has: Has; minor: boolean; onBuy: (sku: string) => void; onAsk: () => void }) {
   const f = skuById(HYPERCAR_SKU)!, r = skuById(HYPERCAR_REGULAR_SKU)!, fc = founderCard(mine, visit, f.sku), rc = regularCard(mine, visit, r.sku);
   const buy = (it: Sku) => (minor ? <em className="store-locked">For players 13 and over</em>
-    : <button className="btn primary" onClick={() => onBuy(it.sku)} aria-label={`Buy ${it.name}, ${priceLine(it)}`}>Buy · {IOS_APP ? iapPrice(it.sku) ?? money(it.price_cents) : money(it.price_cents)}</button>);
+    : <button className="btn primary" onClick={() => onBuy(it.sku)} aria-label={`Buy ${it.name}, ${shownPrice(it)}`}>Buy · {IOS_APP ? iapPrice(it.sku) ?? money(it.price_cents) : money(it.price_cents)}</button>);
   const soon = (it: Sku) => (visit.shop === 'preview' ? <SoldAt sku={it.sku} /> : <em className="store-soon">On sale once it is in the game</em>);
   const numbered = !IOS_APP || mine.plaque;               // (not in the app's first version; whoever owns one sees it)
   return (
@@ -331,7 +334,7 @@ function Action({ item, locked, onBuy }: { item: Sku; locked: string | null; onB
   if (locked) return <p className="store-act"><em className="store-locked">{locked}</em></p>;
   if (CONFIG.closed) return <p className="store-act"><SoldAt sku={item.sku} /></p>;
   const label = item.kind === 'tip' ? 'Choose an amount' : item.mode === 'subscription' ? 'Join' : `Buy · ${(IOS_APP && iapPrice(item.sku)) || money(item.price_cents)}`;
-  return <p className="store-act"><button className="btn primary" onClick={() => onBuy(item.sku)} aria-label={`${item.kind === 'tip' ? 'Support' : 'Buy'} ${item.name}, ${priceLine(item)}`}>{label}</button></p>;
+  return <p className="store-act"><button className="btn primary" onClick={() => onBuy(item.sku)} aria-label={`${item.kind === 'tip' ? 'Support' : 'Buy'} ${item.name}, ${shownPrice(item)}`}>{label}</button></p>;
 }
 
 // ------------------------------------------------------------------------------------------- account

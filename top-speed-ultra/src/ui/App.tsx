@@ -51,7 +51,7 @@ import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
 import { onTurn, useScreenHold, useTurnTip } from './turn';
 import { Store } from './Store';
-import { COPS_SOON, SHOW_COMING_SOON, IOS_APP } from '../platform';
+import { COPS_SOON, DRIVE_TOOL, SHOW_COMING_SOON, IOS_APP } from '../platform';
 import { adHooks } from '../ads/hooks';
 import { TabBar, useMenuCover } from './menu/Shell';
 import { StreetHero, CarFigures, RoadRings } from './menu/Home';
@@ -168,7 +168,7 @@ export interface AppSlots { roadPoints?: ReactElement | null }
 // check run in an automated browser too (it never runs on its own under automation: SwiftShader's frames say nothing
 // about a real device)
 const QUERY = (() => { try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); } })();
-const DEVICE_TEST = prepareDeviceTest();
+const DEVICE_TEST = DRIVE_TOOL && prepareDeviceTest();
 const PERF_URL = QUERY.has('perf');
 const BENCH_URL = QUERY.get('bench') === '1';
 // straight to a venue's door at load: ?venue=stoppage (or lot57), or a build made with VITE_START_VENUE (Game.jumpToVenue)
@@ -507,7 +507,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     (window as unknown as { __castBudget: () => Promise<unknown> }).__castBudget = (pack?: boolean) => import('./castStage').then((m) => m.castBudget([2, 1, 0], pack === true));
     (window as unknown as { __castInfo: () => Promise<unknown> }).__castInfo = () => import('./castStage').then((m) => { let s = {}; try { s = JSON.parse(localStorage.getItem('tsu.settings') ?? '{}') ?? {}; } catch { /* no save */ } return m.castInfo(s); });
     g.init().then(() => {
-      if (DEVICE_TEST) {
+      if (DRIVE_TOOL && DEVICE_TEST) {
         void beginDeviceTest(g, settings).catch(e => setError(String(e)));
         return;
       }
@@ -1067,7 +1067,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         <Suspense fallback={null}><ProximityChat game={game.current} settings={settings} visible={playing} coarse={coarse} /></Suspense>
       )}
       {playing && radioOpen && game.current && <RadioCard game={game.current} settings={settings} update={update} onClose={() => setRadioOpen(false)} />}
-      {DEVICE_TEST && game.current?.deviceRun && <DeviceTest game={game.current} />}
+      {DRIVE_TOOL && DEVICE_TEST && game.current?.deviceRun && <DeviceTest game={game.current} />}
       {!DEVICE_TEST && (settings.showPerf || PERF_URL) && screen !== 'foot' && game.current && <PerfOverlay game={game.current} />}
       {bench && bench.manual && (
         <div className="bench-card" role="status" aria-live="polite">

@@ -23,6 +23,8 @@ if (shots) mkdirSync(shots, { recursive: true });
 const WORDS = /test[- ]?mode|test pack|test purchase|test cards?\b|test ads?\b|test account|test wallet|test price|test renewal|test build|test receipt|test sign-in|in this test\b|real charge|no charges\b|sandbox|4242|\bdemo\b|not connected|\(test\)|\bTEST\b/;
 const LOWER = new RegExp(WORDS.source.replace(/\|\\bTEST\\b$/, ''), 'i');
 const bad = (s) => LOWER.test(s) || /\bTEST\b/.test(s);
+/** the owner's measured drive (src/ui/DeviceTest.tsx): in his own copy only, behind five taps on "Graphics" in Settings */
+const TOOL = /device test|soak\.once|minute automatic drive/i;
 /** what the app doesn't sell in version 1: not named as something to buy, not even as coming soon */
 const NOT_SOLD = /coming soon|gem packs?\b|starter pack|OC Ultra Club|Ultra Pass|Get Premium|Needs Premium|numbered Founder|Founder Edition|Remove ads|paid cases|top-?up|\bStripe\b/i;
 
@@ -37,16 +39,18 @@ for (const [kind, file] of pages) {
   const said = new Set();
   for (const m of html.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n]){6,2000}?)\1/g)) if (/[a-z] [a-zA-Z]/.test(m[2]) && m[2].length < 2000 && !/[;{}]|=>|&&|\|\|/.test(m[2]) && LOWER.test(m[2])) said.add(m[2].slice(0, 160));
   for (const w of ['4242 4242', 'cc-number', 'store-card-hint', 'No. 0000 · TEST', 'Test mode', 'Test ad', 'data-checkout="demo"']) if (html.includes(w)) said.add(w);
+  if (kind !== 'artifact') for (const m of html.matchAll(new RegExp(`.{0,40}(?:${TOOL.source}).{0,40}`, 'gi'))) said.add(m[0]);
   say(said.size === 0, `${kind}: the page's code carries no sentence about testing and no card form`, [...said].map((s) => JSON.stringify(s)).join('\n      '));
   if (!browser) continue;
 
   // ---- the surfaces
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((k) => {
+    if (k !== 'artifact' && !sessionStorage.getItem('ntw')) sessionStorage.setItem('tsu.soak.once', '1');       // (a left-over key must start nothing)
     if (sessionStorage.getItem('ntw')) return; sessionStorage.setItem('ntw', '1');
     localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', adaptive: false }));
     localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true }));
-  });
+  }, kind);
   const page = await ctx.newPage(); page.setDefaultTimeout(120000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   // (artifact.html is a page without its shell: whoever hosts it adds that)
@@ -68,7 +72,7 @@ for (const [kind, file] of pages) {
       return { out: [...new Set(out)], card, wide };
     });
     read++; lines += r.out.length;
-    const hits = r.out.filter((s) => bad(s)), offers = kind === 'app' ? r.out.filter((s) => NOT_SOLD.test(s)) : [];
+    const hits = r.out.filter((s) => bad(s) || (kind !== 'artifact' && TOOL.test(s))), offers = kind === 'app' ? r.out.filter((s) => NOT_SOLD.test(s)) : [];
     if (shot && shots) await page.screenshot({ path: path.join(shots, `${kind}-${shot}-${W}x${H}.png`) });
     if (hits.length || r.card || offers.length || r.wide.length) say(false, `${kind}: ${where}`, JSON.stringify({ ...(hits.length ? { words: hits.map((s) => s.slice(0, 200)) } : {}), ...(r.card ? { cardFields: r.card } : {}), ...(offers.length ? { notSold: offers.map((s) => s.slice(0, 200)) } : {}), ...(r.wide.length ? { wide: r.wide } : {}) }));
     return r.out;
@@ -82,6 +86,15 @@ for (const [kind, file] of pages) {
     const sel = page.locator('select[aria-label="Settings category"]'), tabs = page.locator('.s-tab:visible');
     const ids = await sel.isVisible() ? await sel.locator('option').evaluateAll((o) => o.map((x) => x.value)) : null, n = ids ? ids.length : await tabs.count();
     for (let i = 0; i < n; i++) { if (ids) await sel.selectOption(ids[i]); else await tabs.nth(i).click(); await seen(`Settings, part ${ids ? ids[i] : i + 1}`); }
+    // five taps, and two more, on the word "Graphics" open nothing hidden on a player's page
+    if (kind !== 'artifact') {
+      if (ids) await sel.selectOption('graphics'); else await tabs.filter({ hasText: /^Graphics$/ }).click();
+      const word = page.locator('#set-graphics > .field > label').first(), before = await page.locator('.s-main button').count(); await word.waitFor();
+      for (let i = 0; i < 7; i++) await word.tap();
+      await seen('Settings, seven taps on "Graphics"', { shot: 'settings-graphics-taps' });
+      const r = { more: await page.locator('.s-main button').count() - before, tool: await page.locator('.soak-start, .soak-activator, .soak-meter, .soak-report').count(), run: await page.evaluate(() => !!window.__game.deviceRun) };
+      say(r.more === 0 && r.tool === 0 && !r.run, `${kind}: seven taps on "Graphics" in Settings open no hidden tool, and a left-over key starts none`, JSON.stringify(r));
+    }
     await page.locator('.set-foot').getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForSelector('.set-foot', { state: 'detached' });
   });
   await step('the Store', async () => {

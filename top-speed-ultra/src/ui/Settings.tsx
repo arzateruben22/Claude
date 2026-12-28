@@ -15,7 +15,7 @@ import { STATIONS } from '../game/audio/Radio';
 import { ultraAllowed, ultraFit, tryRunning, tryLeft, tryUsed, testLock, setTestLock } from '../store/ultra';
 import { ultraPrice, Lock, clock } from './UltraSheet';
 import { DeviceTestAccess } from './DeviceTest';
-import { IOS_APP } from '../platform';
+import { DRIVE_TOOL, IOS_APP } from '../platform';
 import { ScreenSetting } from './ScreenSetting';
 import { clearGlass, setClearGlass, GLASS_EVENT } from './chatGlass';
 
@@ -130,7 +130,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           <p className="s-tag">{cur[2]}</p>
 
           {cur[0] === 'graphics' && <section className="sgroup" id="set-graphics">
-            <div className="field">{inMenu ? <DeviceTestAccess /> : <label>Graphics</label>}
+            <div className="field">{inMenu && DRIVE_TOOL && ownerAllowed() ? <DeviceTestAccess /> : <label>Graphics</label>}
               {ultraAllowed()
                 ? <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
                 : <UltraLocked trying={tryRunning()} onUltra={onUltra} onRetro={onRetro} />}
