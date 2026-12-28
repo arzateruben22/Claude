@@ -4,7 +4,7 @@
 // lilac at Vega & Vinnie's and teal at Diamond Boulevard (alpha 110, so 57 % of what lies behind), on HD and Ultra by day.
 // It looks at the step out of the car (held at four points), all round beside the car, and from places over the venue
 // inside and out. A copy of a see-through canvas shows other colours than the screen does, so what a player sees is
-// saved with a real screenshot (--out), for every view that fails and for the first of the step.
+// saved with a real screenshot (--out): every view that fails, the first of the step and all round the car.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -31,7 +31,7 @@ for (const quality of list('qualities', 'ultra,high,low')) for (const time of li
   const seen = new Set(), look = async (name, first = false) => {
     // (the page's own loop places the camera: a view counts once it has drawn itself twice since it was asked for)
     const f = await p.evaluate(() => window.__onfoot.frames); await p.waitForFunction((n) => window.__onfoot.frames >= n + 2, f); const r = await p.evaluate(() => window.READ()); views++; if (seen.has(r.sum)) fails.push(`${run} | ${name}: the same picture as an earlier view, so it was not looked at`); seen.add(r.sum); if (r.n) { fails.push(`${run} | ${name}: ${r.share} % of the picture see-through, down to alpha ${r.min}, in ${r.box}`); console.log('  SEE-THROUGH ' + fails.at(-1)); }
-    if (out && (r.n || first)) { await p.screenshot({ path: `${out}/${String(++pics).padStart(3, '0')}-${run.replaceAll(' ', '-')}-${name.replaceAll(' ', '-')}.png`, timeout: 200000 }); } };
+    if (out && (r.n || first || name.startsWith('beside'))) { await p.screenshot({ path: `${out}/${String(++pics).padStart(3, '0')}-${run.replaceAll(' ', '-')}-${name.replaceAll(' ', '-')}.png`, timeout: 200000 }); } };
   await p.goto(pathToFileURL(html).href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
   await p.evaluate((v) => { const g = window.__game, go = g.getOut.bind(g); g.getOut = async () => { g.getOut = go; return false; }; void g.jumpToVenue(v); }, venue);
   await p.waitForFunction(() => window.__game.venueState?.phase === 'parked' && window.__game.staged); await p.evaluate(async () => { const m = await window.__game.staged.mounted; await Promise.race([m.ready, new Promise((r) => setTimeout(r, 60000))]); });
