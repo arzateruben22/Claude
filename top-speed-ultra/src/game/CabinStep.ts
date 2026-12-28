@@ -98,9 +98,9 @@ export const STEP_GLARE = 0.165;
 /** the same two on the realistic look (HD and Ultra: the drive's output pass, both walking pages' grade), and its own curve.
  *  There the darks are far darker, and what is added to a black is a veil: at the middle of the turn every tone under a
  *  tenth came out as one grey, by day over the asphalt and at night over the whole picture (2026-12-27). So the shade is
- *  multiplied: 1.45 times near black, 1.2 times in a mid shade, nothing at the light end, and a black stays black */
-export const STEP_LIFT_HD = 0.3, STEP_GLARE_HD = 0.15;
-export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
+ *  multiplied: 1.8 times near black, 1.2 times in a mid shade (the asphalt), nothing at the light end, and a black stays black */
+export const STEP_LIFT_HD = 0.45, STEP_GLARE_HD = 0.35;
+export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */

@@ -241,6 +241,7 @@ async function main(page: Embed, options: MountOptions) {
   barLook.roomBox(F, site.unitInner, UNIT.floor, UNIT.ceiling, cubeAt);       // S4's fourth pass: Ultra's box-projected reflections
   // the lot heads' glow, and the pool of light on the ground under each (the asphalt's dark albedo swallows the baked
   // light, as at Lot 57): one draw call each
+  let pools!: THREE.Mesh;
   {
     const heads = kit.emitters.filter((e) => e.ch === 1 && (e.down ?? 0) > 1.5);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(heads.map((e) => [e.x, e.y + 0.08, e.z]).flat(), 3)); g.computeBoundingSphere();
@@ -253,7 +254,7 @@ async function main(page: Embed, options: MountOptions) {
     for (const e of heads) { const r = 1.8 * e.y, h = 0.012;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass)
       P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.computeBoundingSphere();
-    const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
+    pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
   }
   // the walls the overhead view cuts away, the roof and ceiling it hides
   for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
@@ -1164,6 +1165,9 @@ async function main(page: Embed, options: MountOptions) {
     hud.tick(dt);
     if (frames) barLook.bakeStep();
     else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
+    // HD and Ultra: the lamps' light on the ground lies over the aisle's asphalt too (1.6 cm: seen from close by, that one
+    // covered it up to a straight line beside your car), and comes up as your eye leaves the drive's light (none at the swap)
+    pools.position.y = quality === 'low' ? 0 : 0.012; mats.pool.opacity = night * 0.5 * (quality === 'low' ? 1 : 1 - STEP_LOOK.k);
     STEP_HOLD.aim('walk', camera);
     render();
     if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
