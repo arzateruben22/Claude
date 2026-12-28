@@ -806,7 +806,7 @@ const SCARLATTA: ShapeParams = {
   cornerIntake: null,
   // the black slot low in the middle of the chin (the front cap's opening, its honeycomb behind it)
   noseIntake: [[-0.4, 0.105], [0.4, 0.105], [0.38, 0.165], [-0.38, 0.165]],
-  finFwd: 0, faceStations: [0.012, 0.3, 0.024, 0.036],
+  finFwd: 0, faceStations: [0.012, 0.3, 0.026, 0.038],
   // the thin splitter, its edge lit gold (the LED family below): no end fences, no raised step
   splitter: { w: 1.88, d: 0.52, proud: 0.09, canards: false }, splitterFence: [0, 0], splitterStep: undefined,
   // the side: one scooped opening behind the door. The door's scoop runs deeper and ends in a steep wall (0.14 m of it,

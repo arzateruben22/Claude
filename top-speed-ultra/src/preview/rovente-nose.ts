@@ -3,7 +3,7 @@
 // the painted strut between the last two is the skin that is left. One gold line under the lamps, a thin carbon lip. The bonnet
 // in flat planes with its two ducts. Everything set into the skin is placed by hand (rigid) in the car's frame, on
 // skin(x, y), the depth of the uncut nose there.
-import { cornerCut, lowerFace, mouthCut } from './rovente-mouth';
+import { cornerCut, lipLine, lowerFace, mouthCut } from './rovente-mouth';
 import { BufferAttribute } from 'three';
 import { clamp, gridGeo, lerp, sstep, v3, type Kit, type V3 } from './car-kit';
 
@@ -26,7 +26,7 @@ export const lampUp = sweep([[LX0, 0.335], [0.4, 0.377], [0.55, 0.425], [0.72, 0
 /** each over 0 inside its opening, under 0 where the skin stays (metres, roughly the distance to its edge) */
 export const lampCut = (ax: number, y: number) => Math.min(lampUp(ax) - y, y - lampLo(ax), ax - LX0, LX1 - ax) * 0.95;
 /** over 0 where the face's skin is taken away (before the nose's warp, which moves z alone) */
-export const faceCut = (ax: number, y: number, z: number) => (z > -1.6 ? -1 : Math.max(lampCut(ax, y), mouthCut(ax, y), cornerCut(ax, y)));
+export const faceCut = (ax: number, y: number, z: number) => (z > -1.6 ? -1 : Math.max(lampCut(ax, y), mouthCut(ax, y), cornerCut(ax, y), z < -1.66 ? lipLine(ax) - y : -1));
 /** the lamps' soft glow on the bowl behind the arrows, 0 to 1 (car-body.ts paints it into the lamp map's right half) */
 export const lampGlow = (u: number, t: number) => {
   const x = lerp(LX0, LX1, u), y = lerp(lampLo(x), lampUp(x), t); let g = 0;

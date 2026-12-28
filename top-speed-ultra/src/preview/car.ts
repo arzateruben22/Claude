@@ -205,6 +205,8 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   // keeps the plain dark mesh)
   // (2026-11-23, the owner's crop: the phone's alpha-tested mesh, 5 cm cells cut at the test under the mips, drew as
   // single dark and light pixels that crawled as the car moved; the phone takes the opaque hex too, a shade darker)
+  // (the Rovente's mouth: the same honeycomb nearly black, only its walls' glints showing)
+  if (P.fangs) extra.mouthMesh = once('m.mouthMesh' + q, () => { const m = (M.hexMeshOC(0.16, q === 'high' ? 0x3a3e44 : 0x2c3035) as THREE.MeshStandardMaterial).clone(); m.color.setHex(0x101215); m.name = 'honeycomb'; return m; });
   if (P.face || P.fangs) extra.scoopMesh = once('m.scoopMesh' + q, () => { const m = (M.hexMeshOC(0.16, q === 'high' ? 0x3a3e44 : 0x2c3035) as THREE.MeshStandardMaterial).clone(); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; m.name = 'honeycomb'; return m; });
   // (judge round 1: the bonnet's and the humps' louvre slats in satin black, not the gloss trim, which caught the sky
   // and read as grey squares head on)
@@ -307,6 +309,8 @@ export function aoFor(B: CarBody) {
   const into = (A: { z: number }) => facing || (!!B.P.fangs && A.z < 0);
   return (p: V3, n: V3) => {
     let a = 0.62 + 0.38 * sstep(0.08, 0.7, p.y);
+    // (the Rovente's mouth: what lies down its tunnels is marked with short normals, rovente-mouth.ts, and is nearly black)
+    if (B.P.fangs && n.lengthSq() < 0.9) return 0.04;
     // (the hypercar: faces turning down darken over a ramp, not at a step, so the scoop's and the fenders' lower faces
     // shade smoothly instead of in steps along the triangles)
     if (facing || (B.P.fangs && p.z < -1.5)) a *= 1 - 0.45 * sstep(-0.2, -0.6, n.y);

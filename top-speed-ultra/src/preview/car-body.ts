@@ -106,7 +106,7 @@ function makeBody(P: ShapeParams) {
   };
   const sideRaw = (z: number, y: number, Ys: number) => {
     const w = WP(z) - ends(z)[0];
-    const tuck = 0.075 * Math.pow(1 - sstep(YSILL, 0.4, y), 1.6), tumble = 0.035 * sstep(P.fangs && z < -1.3 ? Math.min(0.55, Ys - 0.2) : 0.55, Ys, y);   // (the Rovente: its low nose leans in too; from 0.55 up alone its side stepped out 3 cm where the shoulder passes that height)
+    const tuck = 0.075 * (P.fangs ? 0.2 + 0.8 * sstep(-1.75, -1.2, z) : 1) * Math.pow(1 - sstep(YSILL, 0.4, y), 1.6), tumble = 0.035 * sstep(P.fangs && z < -1.3 ? Math.min(0.55, Ys - 0.2) : 0.55, Ys, y);   // (the Rovente: its low nose leans in too; from 0.55 up alone its side stepped out 3 cm where the shoulder passes that height)
     return w * (1 - tuck - tumble) - (FL ? flank(z, y) : scallop(z, y));
   };
   const shoulderY = (z: number) => FH(z) - DROP;
