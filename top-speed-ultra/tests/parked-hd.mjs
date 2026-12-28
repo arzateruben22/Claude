@@ -10,6 +10,8 @@
 //     the first frame is: the truth is one frame of the same view drawn twice as fine each way, averaged down (it has never
 //     settled, so it owes nothing to what is tested), read on the car's own pixels (those off the Retro palette's grid). Its hard
 //     jumps are told, not judged: with the door shut the first frame has few, and lamps' small bright spots are true ones;
+//     (the rule until 2026-12-27: 15 % fewer hard jumps than the first frame. By day it fails once the car's door is shut, 5.5 against 5.8:
+//     a smoothed first frame has few already. It was only a stand-in for "standing still makes it finer", which the distance measures itself);
 //   - it stays in its place: someone standing in front of it is drawn over it, in the Retro palette, and the lot round it
 //     keeps its palette;
 //   - people come and go (the first car at each venue, by day; 2026-12-28): someone stands in front of it while it settles and walks off,
