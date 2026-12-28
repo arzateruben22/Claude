@@ -1,6 +1,6 @@
 import { STEP_HOLD } from '../../../game/StepHold';
 import { STEP_SKY_NIGHT, THRESHOLD } from '../../../game/CabinStep';
-import { carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
+import { WHITE, carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
@@ -1210,7 +1210,7 @@ async function main(page: Embed, options: MountOptions) {
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
     if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
-    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
+    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night, { white: WHITE.bar });   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();
     unlightCar();
