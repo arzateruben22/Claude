@@ -2604,6 +2604,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-28, ~11:14 AM PT:** on the hands made from their picture (first try shown, `from-picture-progress-1.jpg` on
   `claude/v117-helper-3`): "Bruh just make it look as close as possible". Read in session as: go on this way for all nine
   drivers, as close to `images/hands-target-2026-12-28/all-hands-target.png` as it can get, without asking at each step.
+- **2026-12-28, ~11:19 AM PT:** "I need this done in the next few hours so I can download this into the Apple software or whatever I have
+  to do". Read in session as: the iPhone app ready to open in Xcode and send to TestFlight this afternoon. The store stays in test mode.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
