@@ -1207,7 +1207,7 @@ async function main(page: Embed, options: MountOptions) {
     else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     // HD and Ultra: the lamps' light on the ground lies over the aisle's asphalt too (1.6 cm: seen from close by, that one
     // covered it up to a straight line beside your car), and comes up as you leave the car (at the swap the asphalt is as the drive shows it)
-    mats.pool.opacity = night * 0.5 * lerp(quality === 'low' ? 0 : POOL_AT_CAR, 1, (1 - (embed?.crossing?.byCar ?? 0)) ** 2);   // (Low too, 2026-12-28: since the sheet lies over the asphalt its grain and grey were there at the swap)
+    mats.pool.opacity = night * 0.5 * lerp(quality === 'low' ? 0.04 * night : POOL_AT_CAR, 1, (1 - (embed?.crossing?.byCar ?? 0)) ** 2);   // (Low too, 2026-12-28: since the sheet lies over the asphalt its grain and grey were there at the swap)
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
     if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
