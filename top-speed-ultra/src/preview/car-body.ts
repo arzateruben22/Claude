@@ -106,7 +106,7 @@ function makeBody(P: ShapeParams) {
   };
   const sideRaw = (z: number, y: number, Ys: number) => {
     const w = WP(z) - ends(z)[0];
-    const tuck = 0.075 * Math.pow(1 - sstep(YSILL, 0.4, y), 1.6), tumble = 0.035 * sstep(0.55, Ys, y);
+    const tuck = 0.075 * Math.pow(1 - sstep(YSILL, 0.4, y), 1.6), tumble = 0.035 * sstep(P.fangs && z < -1.3 ? Math.min(0.55, Ys - 0.2) : 0.55, Ys, y);   // (the Rovente: its low nose leans in too; from 0.55 up alone its side stepped out 3 cm where the shoulder passes that height)
     return w * (1 - tuck - tumble) - (FL ? flank(z, y) : scallop(z, y));
   };
   const shoulderY = (z: number) => FH(z) - DROP;
@@ -280,9 +280,9 @@ function makeBody(P: ShapeParams) {
     return ax >= Ws || y <= body.top(z, ax);
   };
   const frontAt = (ax: number, y: number) => {
-    let lo = ZF - 0.02, hi = ZF + 0.9;
+    let lo = P.fangs ? ZF : ZF - 0.02, hi = ZF + 0.9;   // (the Rovente's nose is closed at ZF: from ahead of it, all set into its face stood 2 cm off the paint)
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (holds(m, ax, y)) hi = m; else lo = m; }
-    return (lo + hi) / 2;
+    return P.fangs ? Math.max((lo + hi) / 2, ZF) : (lo + hi) / 2;
   };
   const frontSkin = (x: number, y: number, off: number, nOut?: V3) => {
     const ax = Math.abs(x), s = Math.sign(x) || 1, e = 0.004, a0 = Math.max(0, ax - e);
@@ -337,6 +337,14 @@ function makeBody(P: ShapeParams) {
     const s = Math.min(1, vH(Math.abs(x)) / vH(NV.x)), g = 1 - (1 - s) * (1 - s);
     return NV.d * g * (1 - sstep(ZF, ZF + NV.span, z));
   };
+  // (planSweep, the Rovente: its face runs back from the nose's point to the wheels. The length from the arch's front edge
+  // (z0) to the nose is squeezed to a share k(|x|) of itself, evenly enough that it never folds, and not at all at z0)
+  const PS = P.planSweep ? { z0: P.planSweep.z0, k: curve(P.planSweep.k) } : null;
+  const sweep = (x: number, z: number) => {
+    const d = PS!.z0 - z; if (d <= 0) return z;
+    const a = Math.abs(x), k = PS!.k(Math.sqrt(a * a + 0.0016) - 0.04), u = d / (PS!.z0 - ZF);
+    return PS!.z0 - d / (1 + (1 / k - 1) * u);
+  };
   const warp = (p: V3) => {
     let moved = false;
     const n = P.nose, t = P.tail;
@@ -346,6 +354,7 @@ function makeBody(P: ShapeParams) {
     if (wn > 0 && n.tuck > 0 && p.y < n.tuckY) { p.z += n.tuck * wn * Math.pow(1 - sstep(YSILL - 0.03, n.tuckY, p.y), 1.6); moved = true; }
     if (rc > 0) { p.z += rc; moved = true; }
     if (vs > 0) { p.z += vs; moved = true; }
+    if (PS && p.z < PS.z0) { p.z = sweep(p.x, p.z); moved = true; }
     const wt = sstep(ZR - 0.55, ZR, p.z);
     if (wt > 0 && t.tuck > 0 && p.y < t.tuckY) { p.z -= t.tuck * wt * Math.pow(1 - sstep(YSILL - 0.03, t.tuckY, p.y), 1.6); moved = true; }
     return moved;
@@ -598,7 +607,7 @@ function makeBody(P: ShapeParams) {
       if (P.fangs && c.z < -1.5) {
         const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.045;
         if (vent || face) {
-          const fine = high ? 0.02 : 0.034;
+          const fine = high ? 0.033 : 0.034;
           const f = (x: number, y: number, z: number) => Math.max(vent ? ventCut(x, z) : -1, face ? faceCut(x, y, z) : -1);
           fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, f, fine); fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, f, fine);
           continue;
@@ -2159,7 +2168,7 @@ function makeBody(P: ShapeParams) {
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
       const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, P.fangs ? -0.0002 : 0.0035, nrm);
       // (fangs: flat on the bonnet's middle crease, square to its line)
-      if (P.fangs) { const zb = -2.362; p.set(0, body.top(zb, 0) + 0.0015, zb); nrm.set(0, 1, -0.33).normalize(); }
+      if (P.fangs) { const zb = -2.362; p.set(0, body.top(zb, 0) + 0.0005, zb); nrm.set(0, 1, -0.28).normalize(); }
       const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();
@@ -2169,9 +2178,11 @@ function makeBody(P: ShapeParams) {
         disc.translate(nrm.x * 0.002, nrm.y * 0.002, nrm.z * 0.002);
         const ring = (r: number, d: number) => Array.from({ length: 41 }, (_, k) => { const a = k / 40 * Math.PI * 2; return p.clone().addScaledVector(right, r * Math.cos(a)).addScaledVector(up, r * Math.sin(a)).addScaledVector(nrm, d); });
         const R = P.noseBadge.r;
-        for (const flip of [false, true]) kit.add('trim', gridGeo([ring(0, 0.001), ring(R + 0.003, 0.001), ring(R + 0.004, -0.05)], { flip }), null, 0.1);
+        // (rigid: the plan sweep would bend the round medal into a shield)
+        kit.rigid(() => { for (const flip of [false, true]) kit.add('trim', gridGeo([ring(0, 0.001), ring(R + 0.003, 0.001), ring(R + 0.004, -0.05)], { flip }), null, 0.1); });
       }
-      kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
+      const put = () => kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
+      if (P.fangs) kit.rigid(put); else put();
     } else if (keep(v3(0, 0.5, ZF + 0.1))) {
       const z = P.noseStyle === 'vela' ? ZF + 0.16 : hyper ? ZF + 0.13 : ZF + 0.1, y = body.top(z, 0), nrm = body.topNormal(0, z);
       const disc = new THREE.CircleGeometry(hyper ? 0.034 : 0.03, 32);
