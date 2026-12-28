@@ -17,7 +17,7 @@ const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromi
 try {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => {
-    localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', v: 6, adaptive: false, qualityChosen: true, start: 'Anaheim: Harbor Blvd', density: 'light', time: 'day', weather: 'clear' }));
+    localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', v: 6, adaptive: false, qualityChosen: true, start: 'Anaheim: Harbor Blvd', density: 'light', time: 'day', weather: 'clear', owner: true }));   // (owner: the venue's one free guest visit is spent by the first of the two times out)
     localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   });
   const page = await ctx.newPage(); page.setDefaultTimeout(900000);
