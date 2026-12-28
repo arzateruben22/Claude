@@ -8,8 +8,8 @@
 //
 // Options (repair round, 2026-12-21): --third (the walk in third person: the character beside the door), --chase (Get
 // out from the chase camera), --reduced (prefers-reduced-motion), --kit (the Ultra butterfly_doors item equipped),
-// --vespera (the OC Vespera body on the Tempesta), --halo (the OC Halo on the Vela E: the owner's test build only, so
-// dist/artifact.html unless a page is named; it must be down on its skids at the swap both ways and lift once you are in), --neighbour (a car parked close on the driver's side, on foot),
+// --vespera (the OC Vespera body on the Tempesta), --halo (the OC Halo, owned and worn, driving as the Vela E, or as
+// the Rossini GT with --car=rossini-gt for a player who has not earned that one; a build with its switch on; it must be down on its skids at the swap both ways and lift once you are in), --neighbour (a car parked close on the driver's side, on foot),
 // --pair (the swap's two pictures and their difference, as a PNG),
 // --venues=lot57 (one venue), --tight (with --measure: a car 0.4 m off for the whole visit, for its pictures), --stills (the two pictures of the swap at full size, side by side: drive | walk),
 // --trace (each drawn frame of Drive on: side, clock, the camera in the car's frame, into the JSON log).
@@ -60,7 +60,7 @@ const name = `${tag}-${car}${variant ? '-' + variant : ''}`;
 const butterflyCar = car === 'rossini-scarlatta' || car === 'oc-hyper' || kit || vespera;
 const out = arg('out', 'control/anim/getout-2026-12-21');
 const only = arg('venues', 'lot57,stoppage').split(',');
-const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || (process.argv.includes('--halo') ? 'dist/artifact.html' : 'dist/top-speed-ultra.html');
+const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html';
 // thresholds, per frame at 60 fps (each drawn frame's motion scaled by 1/60 s over the time it stood for, capped as the
 // game's clocks are at 1/16 s): 0.08 m (4.8 m/s), 6 degrees (360 degrees/s) and 1.5 degrees of field of view; a cut
 // or a pop is a move with no time behind it and lands far over these
@@ -89,17 +89,16 @@ page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
 const who = arg('who', '');
 await page.addInitScript(({ car, kit, vespera, halo, quality, style, who }) => {
-  if (halo) localStorage.setItem('oc.try-body', 'oc_halo');
-  if (kit || vespera || who === 'luna') localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
+  if (kit || vespera || halo || who === 'luna') localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
     epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
-    owned: [...(kit ? ['butterfly_doors'] : vespera ? ['oc_vespera'] : []), ...(who === 'luna' ? ['luna'] : [])], equipped: kit ? { doors: 'butterfly_doors' } : vespera ? { body: 'oc_vespera' } : {} }));
+    owned: [...(kit ? ['butterfly_doors'] : vespera ? ['oc_vespera'] : halo ? ['oc_halo'] : []), ...(who === 'luna' ? ['luna'] : [])], equipped: kit ? { doors: 'butterfly_doors' } : vespera ? { body: 'oc_vespera' } : halo ? { body: 'oc_halo' } : {} }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true,
     start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear',
     ...(who ? { v: 9, character: who, packTest: true, presentation: who === 'chad' ? 'm' : 'f' } : {}) }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
-  if (vespera) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', car], car }));
+  if (vespera || halo) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: [...new Set(['rossini-gt', car])], car }));
   localStorage.setItem('tsu.ownerCar', car);
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
   const raf = requestAnimationFrame.bind(window);

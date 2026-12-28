@@ -8,7 +8,7 @@ import { ctl, makeStraight, net, setup } from './dynamics-lib.mjs';
 const main=`
   export * from './src/ultra/atelier';
   export * from './src/ultra/bridge';
-  export * from './src/ultra/garageBuild';
+  export * from './src/ultra/garageBuild'; export { HALO } from './src/ultra/rules'; export { haloRoad } from './src/ultra/haloDrive';
   export * from './src/ultra/hoverStudy';
   export {buildHalo} from './src/ultra/halo';
   export * from './src/ultra/vespera';
@@ -114,29 +114,32 @@ test('a private preview never writes to inventory, seats, collisions or simulati
   assert.ok(stock[1439][0]>stock[0][0]+250);
   for(const variant of [AURORA,VESPERA,'oc_halo',...designs])assert.deepEqual(run(variant),stock);
 });
-test('the bodies are one table; the Halo is worn only in the marked owner build, by its own switch, and is in no public or iOS build',async()=>{
-  const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;},removeItem:k=>{delete store[k];}};
-  installUltra(()=>({owned,equipped}));
+test('the bodies are one table; the Halo is worn from the collection by the car it drives as, and is in every build or in none',async()=>{
   assert.deepEqual(Object.keys(M.BODIES).sort(),['oc_halo',VESPERA]);
   assert.equal(M.BODIES[VESPERA].donor,DONOR);assert.equal(M.BODIES[VESPERA].hover,null);assert.equal(M.BODIES[VESPERA].door,'butterfly');
-  const halo=M.BODIES.oc_halo;assert.equal(halo.donor,'vela-e');assert.equal(halo.wheel,null);assert.equal(halo.door,'swing');assert.ok(halo.hover.lift<=1.5);
-  // unmarked page: the switch does nothing
-  assert.equal(M.tryBody('oc_halo'),'');store['oc.try-body']='oc_halo';assert.equal(fitted('vela-e'),AURORA);
+  const halo=M.BODIES.oc_halo;assert.equal(halo.donor,M.HALO.after);assert.equal(halo.wheel,null);assert.equal(halo.door,'swing');assert.ok(halo.hover.lift<=1.5);
+  // the test hook: nothing on an unmarked page, nothing written, and never a body that is earned
+  installUltra(()=>({owned,equipped}));
+  assert.equal(M.tryBody('oc_halo'),'');assert.equal(fitted('vela-e'),AURORA);
   globalThis.document={getElementById:()=>({dataset:{build:'owner-test'}})};
   try{
-    let told=0;const off=M.watchBodywork(()=>told++);
-    assert.equal(fitted('vela-e'),'oc_halo');assert.equal(M.fittedBody('vela-e'),'oc_halo');assert.equal(M.carDoorKind('vela-e'),'swing');
+    M.tryBody('');let told=0;const off=M.watchBodywork(()=>told++);
+    M.tryBody('oc_halo');assert.equal(fitted('vela-e'),'oc_halo');assert.equal(M.fittedBody('vela-e'),'oc_halo');assert.equal(M.carDoorKind('vela-e'),'swing');
     assert.equal(fitted('vela-e',true,false),'','never in a scored mode');assert.equal(fitted(DONOR),VESPERA);assert.equal(fitted('rossini-gt'),AURORA);
-    M.tryBody('');assert.equal(fitted('vela-e'),AURORA);M.tryBody('oc_halo');assert.equal(told,2);off();
-    assert.equal(M.tryBody('oc_vespera'),'','it never hands out a body that is earned');
-    const held=JSON.stringify(M.ultraSnapshot());assert.ok(!held.includes('oc_halo'),'nothing written to the collection');
-  }finally{delete globalThis.document;delete globalThis.localStorage;}
+    M.tryBody('');assert.equal(fitted('vela-e'),AURORA);assert.equal(told,2);off();
+    assert.equal(M.tryBody('oc_vespera'),'');assert.ok(!JSON.stringify(M.ultraSnapshot()).includes('oc_halo'));
+  }finally{M.tryBody('');delete globalThis.document;}
+  // from the collection: only with the switch on, only when owned, on the car it drives as and on no other
+  const has=(o,v)=>{installUltra(()=>({owned:o,equipped:{body:'oc_halo'}}));M.haloRoad(v);return ['rossini-gt','vela-e',DONOR].map(c=>M.fittedBody(c,true,v));};
+  const H=M.HALO.on?'oc_halo':'';
+  assert.deepEqual(has(['oc_halo'],['rossini-gt']),[H,'','']);assert.deepEqual(has(['oc_halo'],['rossini-gt','vela-e']),['',H,'']);assert.deepEqual(has([],['rossini-gt']),['','','']);
+  installUltra(()=>({owned,equipped}));
   const entry="export * from './src/ultra/atelier';export {PlayerCar} from './src/game/vehicle/PlayerCar';export {yourCar} from './src/onfoot/lot57/lot';export {STUDIES} from './src/ui/garage/Study';";
   const pub=async(ios,flag)=>(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,minifySyntax:true,minifyWhitespace:true,logLevel:'error',platform:'browser',
     loader:{'.webp':'empty','.png':'empty','.jpg':'empty','.css':'empty','.m4a':'empty','.mp3':'empty','.html':'empty','.glb':'empty','.woff2':'empty'},define:{'import.meta.env':'{}','__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag),'__HALO__':String(flag)}})).outputFiles[0].text;
   for(const [ios,flag] of [[false,true],[false,false],[true,false]]){
     const code=await pub(ios,flag);
-    for(const k of ['oc_halo','oc_monarch','halo-frame','halo-pool','left-coach-door','Liquid silver'])assert.equal(code.includes(k),flag,`${k} (iOS ${ios}, private ${flag})`);
+    for(const k of ['oc_monarch','halo-frame','halo-pool','left-coach-door','Liquid silver'])assert.equal(code.includes(k),flag,`${k} (iOS ${ios}, private ${flag})`);
     assert.ok(code.includes('oc_vespera'));
   }
 });
@@ -282,10 +285,10 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
       Object.assign(process.env,{VITE_OWNER_TEST_BUILD:String(owner),VITE_PUBLIC_BUILD:String(!owner),
         VITE_IOS_APP:String(ios),VITE_PAYMENTS_LIVE:'false'});
       const {define,plugins}=await resolveConfig({mode:'production'},'build');
-      assert.equal(define.__PRIVATE_GARAGE__,String(owner));assert.equal(define.__HALO__,String(owner),'the Halo follows the owner flag while HALO_OPEN is false');
+      assert.equal(define.__PRIVATE_GARAGE__,String(owner));assert.equal(define.__HALO__,String(M.HALO.on),'the Halo follows its one switch, rules.ts, in every build alike');
       // its pictures too: Vite writes an imported picture even where nothing uses it, and the page's build then stops
       const pictures=plugins.find(p=>p.name==='study-pictures');
-      for(const f of ['/src/ui/assets/cars/oc_halo.webp','/src/ui/menu/art/oc_halo.webp'])assert.equal(!!pictures.load(f),!owner,f);
+      for(const f of ['/src/ui/assets/cars/oc_halo.webp','/src/ui/menu/art/oc_halo.webp'])assert.equal(!!pictures.load(f),!M.HALO.on,f);
       assert.equal(pictures.load('/src/ui/menu/art/oc_vespera.webp'),null);
       const output=await build({stdin:{resolveDir:process.cwd(),contents:`
         export {CarCards} from './src/ui/garage/CarCards';
@@ -293,7 +296,9 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
         bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,minifyWhitespace:true,jsx:'automatic',
         define:{...define,'import.meta.env':'{}'},loader:{'.webp':'empty','.css':'empty','.glb':'empty'}});
       const code=output.outputFiles[0].text;
-      for(const key of ['oc_monarch','oc_halo','buildHover','halo-mirror','halo-from-seat','halo-driver'])assert.equal(code.includes(key),owner,key);
+      for(const key of ['oc_monarch','buildHover'])assert.equal(code.includes(key),owner,key);
+      // (the OC Halo is in every build or in none, by its one switch; its id alone is the ledger's, known while it is off as Luna's was)
+      for(const key of ['halo-mirror','halo-from-seat','halo-driver'])assert.equal(code.includes(key),M.HALO.on,key);
       assert.ok(code.includes('oc_vespera'));
     }
   }finally{
