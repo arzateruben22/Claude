@@ -2611,6 +2611,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   every bought item lands on the player's profile and comes back with Restore, and no player ever reads "test".
 - **2026-12-28, ~11:21 AM PT:** "FABLE ULTRACODE THE HANDS" and "And the menu cinematic scene!!!". Read in session as: both go to
   Fable agents in a workflow of the main chat, now; the menu film is wanted (all cars), not only looked at.
+- **2026-12-28, ~11:24 AM PT:** "How do I turn on the live server?" Answered from `server/README.md`: a Supabase project the owner
+  creates, its keys kept out of chat and the repo; gems, Club, Pass and the numbered car also need Apple's production
+  checks built on the server first. Version 1's three items need no server.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
