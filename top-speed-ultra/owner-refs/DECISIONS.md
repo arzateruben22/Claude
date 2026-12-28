@@ -2514,10 +2514,13 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - The owner, right after the second picture of the Rovente's new front: "Give me the latest link and what it has and what's missing still". Answered with both links (v118, live since 7:26 PM PT), what v116 to v118 added today, what comes with v119, what is on hold, and the two open questions.
 
+## 2026-12-27, 8:11 PM PT: the shout is A, and the continue ad also after a SWAT wall
+
+- The two questions: "Which Heat 5 shout do you want: A, B or C? A is in the game now." and "In the iPhone app, should the one "watch an ad to continue" also work after hitting a SWAT wall? It's built that way now."
+- The owner: "1.)  A / 2.) yes".
+- So: take A stays (live since v117; nothing to change). The app's one opt-in continue works once a run, after a bust or a SWAT wall; that run still leaves the leaderboard. Built that way already; `CLAUDE.md`'s Ads rule says it now.
+
 ## Open (the owner decides)
-- **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
-  shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
-- **The app's one "continue" ad: also after a SWAT stop?** Built so (it was "once after a bust"); CLAUDE.md's Ads rule is only changed once they say yes.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

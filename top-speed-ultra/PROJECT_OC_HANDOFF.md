@@ -42,8 +42,7 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): the first zip went out at 6:26 PM PT; the complete one with about 30 recordings and the redrawn trailers follows tonight. Trailers v3: `owner-refs/briefs/trailers-v3-2026-12-27.md` on `claude/trailers-v3-2026-12-27`.
 
-**Waiting on the owner:** which shout (A is in; B and C beside it in `owner-refs/audio/heat5-shout-2026-12-27/`: copy the clip over `src/game/audio/radio/heat5.mp3`, run tests/heat5-shout.mjs); whether the app's one "continue" ad may also follow a SWAT wall (built so; then CLAUDE.md's Ads rule);
-the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone.
+**Waiting on the owner:** the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone. (Answered Dec 27, 8:11 PM PT: the shout stays A; the app's one continue ad may also follow a SWAT wall.)
 
 **On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. **ChatGPT** films the trailers again (`briefs/chatgpt-trailers-2026-12-26.md`, branch `chatgpt/trailers-v2`): the Heat 5 trailer still says 50 and 150 mph, so it must not be posted.
 
