@@ -32,6 +32,7 @@ import { LEAGUES, crestSvg, CHANNEL_NAMES } from '../../engine/sim/leagues';
 import { TYPES, placed, surfaces, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
+import { Holding } from '../../engine/hold-pose';
 import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
@@ -1287,11 +1288,14 @@ export class BarLife {
 
   // ------------------------------------------------------------------------------------------------ drawing
   private _m = new THREE.Matrix4(); private _v = new THREE.Vector3(); private _q = new THREE.Quaternion(); private _s = new THREE.Vector3(); private _col = new THREE.Color();
-  /** your avatar's clips (after the builder's update) */
+  private hold = new Holding();
+  /** your avatar's clips (after the builder's update), and over them the arm with what you hold */
   private afterAvatar(dt: number, hide: boolean) {
     const p = this.ctx.person(); if (!p) return;
     void hide;
     this.clips.apply(p, dt);
+    // (a game has both arms to itself)
+    const free = !this.games.mine; this.hold.step(p, dt, free && !!this.held.drink, free && !!this.held.food, this.clips);
   }
   /** every item instance this frame: what you hold, what the staff carry, the empties */
   private drawItems() {

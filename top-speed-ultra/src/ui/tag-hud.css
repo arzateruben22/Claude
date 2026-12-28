@@ -1,5 +1,5 @@
 /* The cockpit keeps its instruments. Leave the glass above the road to the round. */
-.app:has(.tag-hud, .tag-result) :is(.hud-compass, .hud-clock, .hud-plate, .hud-wrong, .street-prompt, .hud-road, .hud-drift, .hud-bests, .hud-ability, .hud-thrustbtn, .tbar .tbtn:not(.menu)) { display: none !important; }
+.app:has(.tag-hud, .tag-result) :is(.hud-compass, .hud-clock, .hud-plate, .hud-wrong, .street-prompt, .tbtn.view, .hud-ability, .hud-thrustbtn, .tbar .tbtn:not(.menu)) { display: none !important; }
 .app:has(.tag-result) .corner { display: none; }
 .app[data-skin][data-hud]:has(.tag-hud) .corner {
   left: calc(var(--sa-l) + 14px); top: auto; right: auto; bottom: calc(var(--ctl-b) + var(--nh-steer-h) + 14px);

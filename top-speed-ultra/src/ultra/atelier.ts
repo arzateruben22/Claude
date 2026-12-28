@@ -2,9 +2,13 @@ import * as T from 'three';
 import type { CarId, Quality } from '../preview/car';
 import { ownerTestBuild } from '../game/settings';
 import { IOS_APP } from '../platform';
-import { onUltra, registerUltra, ultraSlot } from './bridge';
+import { onUltra, refreshUltra, registerUltra, ultraSlot } from './bridge';
 import { applyPearl,reduced } from './pearl';
-import { buildVespera, DONOR, VESPERA } from './vespera';
+import { buildVespera, DONOR, VESPERA, vesperaWheel } from './vespera';
+import { buildHalo, DONOR as HALO_DONOR, DOOR_REAR, HALO as HALO_BODY, HOVER } from './halo';
+import { HALO } from './rules';
+import { haloCar,haloFitted,haloOn } from './haloDrive';
+import type { CarDoor } from '../preview/car-doors';
 import { setPlate } from './finish';
 import { contactPatch } from '../preview/car';
 import { shapeFor } from '../preview/car-shape';
@@ -13,30 +17,77 @@ import type { RevealStage } from '../preview/reveal';
 import { WAKE_ONLY_SECONDS } from '../preview/reveal';
 
 export const AURORA='aurora_wrap';
+export type CustomerStyle = typeof AURORA|typeof VESPERA;
 export type View='front'|'rear'|'roller';
 // A compile-time gate lets Rollup omit the models from public and iOS builds.
 // ownerTestBuild then restricts the remaining local build to the marked artifact.
-declare global { const __PRIVATE_GARAGE__: boolean; }
+// (__HALO__: the OC Halo's one switch, rules.ts HALO.on, as a flag that folds its model out of a build with it off: garageBuild.ts)
+declare global { const __PRIVATE_GARAGE__: boolean; const __HALO__: boolean; }
 export const PRIVATE_BUILD=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && !IOS_APP;
 export const canStudy=(owner:boolean)=> PRIVATE_BUILD && owner && ownerTestBuild();
-export function fitted(car:string,earned=true,free=true){
+/** a body made for one car and worn over it: its own shell, cabin, lamps and driver's door */
+export interface CoachBody {
+  group:T.Group; door:CarDoor&{partner:CarDoor|null}; steering:T.Group|null;
+  doors(a:number):void; lamps(brake:boolean,blink:number,reverse:boolean,elapsed?:number):void; dispose():void;
+  /** a body that floats (halo.ts): the part that bobs over the sprung car, what lies on the road under it, its height */
+  frame?:T.Group; ground?:T.Group;
+  /** what the driver sees of it from the seat, in place of the donor's own shell (null: the donor's, painted as this one) */
+  seat?:T.Group|null;
+  float?(up:number,move?:boolean,bob?:number):void; glow?(run:number,night:number,gone:number):void; road?(wet:number,t:number):void;
+}
+export interface BodyRow {
+  name:string; donor:CarId; door:'swing'|'butterfly';
+  /** its colour as a card's swatch shows it, and the donor's shell under it (the bonnet the seat sees) */
+  paint:{name:string;hex:number};
+  /** it floats: its heights and times (null: it stands on wheels) */
+  hover:typeof HOVER|null;
+  /** where the near hand takes the body's own sill on the way out (x, y in the car; without it the donor's: PlayerCar.holds) */
+  sill?:[number,number];
+  /** its own wheels (null: none), and the soft shadow under it on the walking pages (null: the body brings its own) */
+  wheel:typeof vesperaWheel|null; patch:[number,number,number]|null;
+  /** its own doorway's rear edge at the belt, z in the car's frame, where that is not the donor's (CabinStep.doorRear) */
+  doorRear?:number;
+  build(high:boolean,drive?:boolean,parked?:boolean):CoachBody;
+  /** its glass is clear: the driver as the outside sees them (null: dark glass, the arms alone) */
+  driver?():Promise<typeof import('./halo-driver')>;
+}
+export { HALO_BODY };
+export type Body = typeof VESPERA|typeof HALO_BODY;
+export type Worn = CustomerStyle|Body;
+/** every body there is. The OC Halo's switch off (rules.ts): the direct flag drops its row, and its import, from every build */
+export const BODIES:Partial<Record<Body,BodyRow>>={
+  [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
+  ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {
+    [HALO_BODY]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,sill:[-.885,.393],wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
+  } : {}),
+};
+export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;
+export const bodyName=(id:string)=>bodyRow(id)?.name??'';
+// A test's hook (Game.tryBody): the owner's test build can wear a body without a collection that has it. It lasts until the page
+// closes, no screen offers it, and it is never written anywhere.
+let tried:Body|''='';
+export const triedBody=():Body|'' => typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__&&PRIVATE_BUILD&&ownerTestBuild()?tried:'';
+export function tryBody(id:string){tried=id!==VESPERA&&bodyRow(id)?id as Body:'';refreshUltra();return triedBody();}
+export function fitted(car:string,earned=true,free=true):Worn|''{
   if(!free)return '';
+  const t=triedBody();
+  if(t&&bodyRow(t)!.donor===car)return t;
+  if(haloOn(car))return HALO_BODY;   // (the car it drives as, and the one its shell was made on: haloDrive.ts)
   if(car===DONOR&&earned&&ultraSlot('body')===VESPERA)return VESPERA;
   return ultraSlot('paint')===AURORA?AURORA:'';
 }
 // The body a car wears in its pictures (the garage card and its live car, the menu's cards; owner, 2026-12-21): a fitted,
-// earned one, or ''. A wrap is not a body. The OC Halo and the OC Monarch join here and in wearBody once they can be fitted.
-export type Body = typeof VESPERA;
-/** its colour as a card's swatch shows it (the paint under it is not what the player sees) */
-export const BODY_PAINT:Record<Body,{name:string;hex:number}>={[VESPERA]:{name:'Black cherry',hex:0x710b21}};
-export function fittedBody(car:string,earned=true):Body|'' {
+// earned one, or ''. A wrap is not a body.
+export function fittedBody(car:string,earned=true,vehicles:readonly string[]=[]):Body|'' {
+  // (the menus show what the next drive has: the car the OC Halo drives as for this player now, not the one still on the road)
+  if(haloFitted()&&car===haloCar(vehicles))return HALO_BODY;
   const style=fitted(car,earned);
-  return style===VESPERA?style:'';
+  return style===HALO_BODY&&!triedBody()?'':bodyRow(style)?style as Body:'';
 }
 // The body over a showroom car: the donor's shell put away, the doors shut (the garage opens them) and the lamps at rest,
 // freed with the stage.
-export function wearBody(stage:Pick<RevealStage,'car'|'dispose'|'setDoors'>,_body:Body,q:Quality){
-  const body=buildVespera(q==='high'),dispose=stage.dispose,frame=stage.setDoors;
+export function wearBody(stage:Pick<RevealStage,'car'|'dispose'|'setDoors'>,id:Body,q:Quality){
+  const body=bodyRow(id)!.build(q==='high'),dispose=stage.dispose,frame=stage.setDoors;
   body.lamps(false,0,false);body.doors(0);
   replaceExterior(stage.car,body.group);
   stage.setDoors=k=>{frame?.(k);body.doors(k);};
@@ -56,11 +107,11 @@ export function wearPearl(stage:Pick<RevealStage,'car'|'dispose'>,id:CarId,q:Qua
  */
 export function carDoorKind(car:string,earned=true):'swing'|'butterfly'{
   if(car==='rossini-scarlatta'||car==='oc-hyper')return 'butterfly';
-  if(fitted(car,earned)===VESPERA)return 'butterfly';
+  const row=bodyRow(fitted(car,earned)); if(row)return row.door;
   return ultraSlot('doors')==='butterfly_doors'?'butterfly':'swing';
 }
 export function watchBodywork(fn:()=>void){
-  const key=()=>[fitted(DONOR),fitted('rossini-gt')].join('/');
+  const key=()=>[...Object.values(BODIES).map(b=>fitted(b!.donor)),fitted(HALO.before)].join('/');
   let k=key();
   return onUltra(()=>{const next=key();if(k!==next){k=next;fn();}});
 }
@@ -72,24 +123,27 @@ registerUltra('garage');
 // fits trim and body in, the Vespera never hides kit the player owns (review 2026-12-16).
 const KEEP=new Set(['contact-shadow','parked-trim','ultra-plate','pacific-tide']);
 export function replaceExterior(g:T.Group,next:T.Group){
-  for(const o of g.children)if(!KEEP.has(o.name))o.visible=false;
+  // (a floating body brings its own shadow: the donor's has its four wheels in it)
+  const own=!!next.userData.ownGround;
+  for(const o of g.children)if(!KEEP.has(o.name)||(own&&o.name==='contact-shadow'))o.visible=false;
   g.add(next);
   // the player's plate moves to the new body's own recess
   if(next.userData.plateAt){g.userData.plateAt=next.userData.plateAt;const p=g.getObjectByName('ultra-plate');if(p)setPlate(p,g.userData.plateAt);}
 }
-/** the equipped Vespera as the walking pages park it, without building the donor under it (null: not fitted). Its door
+/** the fitted body as the walking pages park it, without building the donor under it (null: none fitted). Its door
  *  is the body's own (g.userData.coachDoor, read by car-doors.ts addCarDoor) */
-export function parkedVespera(id:CarId,q:Quality){
-  if(fitted(id)!==VESPERA)return null;
-  const g=new T.Group(),A=shapeFor(id).axle,v=buildVespera(q==='high',false,true);
-  g.add(contactPatch(4.78,2.09,[[-A.trackF,A.zF],[A.trackF,A.zF],[-A.trackR,A.zR],[A.trackR,A.zR]],-.03),v.group);
+export function parkedCoach(id:CarId,q:Quality){
+  const row=bodyRow(fitted(id)); if(!row)return null;
+  const g=new T.Group(),A=shapeFor(id).axle,v=row.build(q==='high',false,true),p=row.patch;
+  if(p)g.add(contactPatch(p[0],p[1],[[-A.trackF,A.zF],[A.trackF,A.zF],[-A.trackR,A.zR],[A.trackR,A.zR]],p[2]));
+  g.add(v.group);
   g.userData.materials={};g.userData.plateAt=v.group.userData.plateAt;g.userData.coachDoor=v.door;
   return g;
 }
 export function parkedBody(g:T.Group,id:CarId,q:Quality,earned=true){
-  const style=fitted(id,earned);
+  const style=fitted(id,earned),row=bodyRow(style);
   if(style===AURORA)applyPearl(g,id,q,false);
-  if(style===VESPERA)replaceExterior(g,buildVespera(q==='high',false,true).group);
+  if(row)replaceExterior(g,row.build(q==='high',false,true).group);
 }
 
 // An owner's study on the garage's stage: one stage with its lights, renderer and camera, never a second WebGL context.

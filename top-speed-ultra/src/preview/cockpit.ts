@@ -398,7 +398,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // (the cockpit repair, 2026-11-23: added light, not an opaque strip, so a strip 1.5-3 cm wide reads as a soft glow on
     // the suede and carbon round a bright core, the owner's reference's ambient light, not a 4 mm wire; the texture's
     // black edges add nothing)
-    m.color.set(0x000000); m.transparent = true; m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.fog = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
+    // (2026-12-28: the offset is fixed, hundredths of a millimetre, and every strip lies clear of its panel by itself. It grew with the slope, -2 / -2: a strip seen edge-on came centimetres forward, over the driver's hand.
+    // It stays switched on: Retro puts an additive film without one away)
+    m.color.set(0x000000); m.transparent = true; m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.fog = false; m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = -8;
     return m; }); }
   // the Scarlatta's own trim over the hypercar's shell (scarlatta-cabin.ts): oxblood and burgundy leather, cream
   // perforated seat centres, brushed bronze for the bright trim, a black headliner, an amber ambient line
@@ -730,7 +732,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
         const path = sb.map((s) => { const q = sec(s); return v3(s * w / 2, q[2][0] * 0.5 + q[3][0] * 0.5 + 0.0012, q[2][1] * 0.5 + q[3][1] * 0.5 + off); });
         kit.add('stitch', stitchRow(path, path.map(() => v3(0, 0, 1)), path.map(() => v3(0, 1, 0))), vM);
       }
-      if (mats.amb) kit.add('amb', ambLine(sb.map((s) => { const q = sec(s); return v3(s * w / 2, q[4][0] - 0.0005, q[4][1] - 0.008); }), v3(0, 0, 1), 0.01), vM);
+      // (2026-12-28: on the lip's own face, at its lower edge, 0.6 mm clear of it. It lay on the brow's underside, which the driver doesn't see: what showed were torn pieces, pulled through the lip by the offset that grew with its slope)
+      if (mats.amb) kit.add('amb', ambLine(sb.map((s) => { const [, , , [y1, z1], [y, z]] = sec(s), l = Math.hypot(y1 - y, z1 - z), dy = (y1 - y) / l, dz = (z1 - z) / l; return v3(s * w / 2, y + dy * 0.0016 - dz * 0.0006, z + dz * 0.0016 + dy * 0.0006); }), v3(0, 0.018, 0.003).normalize(), scar ? 0.004 : 0.0028), vM);
     } else {
     const bez = extrude(roundRect(0.64 * ds, 0.168 * ds, 0.018), 0.014, 0.003); bez.translate(0, 0, -0.0165); kit.add('gloss', bez, vM, 0.05);
     const scr = new THREE.PlaneGeometry(0.62 * ds, 0.15 * ds); const su = scr.attributes.uv as THREE.BufferAttribute;
@@ -1108,7 +1111,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       const look = new THREE.Object3D(); look.position.copy(mb); look.lookAt(mb.clone().add(nrmM)); look.updateMatrix();
       const back = extrude(roundRect(0.22, 0.058, 0.026), 0.012, 0.003, 8); back.translate(0, 0, -0.013); back.applyMatrix4(look.matrix); kit.add('gloss', back, null, 0.05);
       const gl = new THREE.ShapeGeometry(roundRect(0.214, 0.052, 0.023), 6); gl.translate(0, 0, 0.0005); gl.applyMatrix4(look.matrix); kit.add('mirrorDim', gl, null, 0.2);
-      const stem = new THREE.CylinderGeometry(0.006, 0.007, 1, 10); stem.applyMatrix4(between(v3(0, ry(zr + 0.04, 0) - 0.02, zr + 0.04), mb.clone().addScaledVector(nrmM, -0.012))); kit.add('gloss', stem, null, 0.02);
+      const stem = new THREE.CylinderGeometry(0.006, 0.007, 1, 10); // (2026-12-28: from behind it: it came down in front of the glass, over the middle of the picture)
+      const hang = mb.clone().addScaledVector(nrmM, -0.018); stem.applyMatrix4(between(v3(hang.x, ry(hang.z, hang.x) - 0.004, hang.z), hang)); kit.add('gloss', stem, null, 0.02);
     }
   }
   // ---------------------------------------------------------------- side glass (inside) with frit
@@ -1151,8 +1155,9 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const X = (x: number) => sd * x;
     const flip = sd > 0;
     // lower panel up to the armrest, the armrest (cognac), the Alcantara insert, the sill cap to the glass
-    K.add('doorLow', loftZ(zs, (z) => { const a = arm(z); return [[X(0.866), 0.2], [X(0.862), 0.36], [X(0.858), 0.5], [X(0.85 - 0.02 * a), 0.545], [X(0.85 - 0.055 * a), 0.585]]; }, flip));
-    K.add('tan', loftZ(zs, (z) => { const a = arm(z); return [[X(0.85 - 0.055 * a), 0.585], [X(0.85 - 0.068 * a), 0.618], [X(0.85 - 0.06 * a), 0.646], [X(0.856 - 0.03 * a), 0.664], [X(0.858), 0.676]]; }, flip));
+    const LOW = (a: number): [number, number][] => [[0.866, 0.2], [0.862, 0.36], [0.858, 0.5], [0.85 - 0.02 * a, 0.545], [0.85 - 0.055 * a, 0.585]], REST = (a: number): [number, number][] => [[0.85 - 0.055 * a, 0.585], [0.85 - 0.068 * a, 0.618], [0.85 - 0.06 * a, 0.646], [0.856 - 0.03 * a, 0.664], [0.858, 0.676]];
+    K.add('doorLow', loftZ(zs, (z) => LOW(arm(z)).map(([x, y]) => [X(x), y]), flip));
+    K.add('tan', loftZ(zs, (z) => REST(arm(z)).map(([x, y]) => [X(x), y]), flip));
     // (the hypercar's: a band of white leather, flowing back from the dash's white ends, over a carbon card, under a
     // dark Alcantara top: the owner's interior reference)
     // (the cockpit repair, 2026-11-23: the white is the door's upper panel, 10 cm tall and sculpted, 6 mm
@@ -1173,9 +1178,12 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     // the hypercar's ambient lines (after the owner's interior reference): one along the white panel's lower edge, and
     // one sweeping down the carbon card from its front top to its rear foot, under the armrest
     if (hyper && mats.amb) {
-      K.add('amb', ambLine(zs.map((z) => v3(X(Math.min(xW(z) - 0.0015, 0.856 - 0.03 * arm(z) - 0.002)), yL(z) - 0.004, z)), v3(0, 1, 0), 0.01));
+      // (2026-12-28: 1.5 mm proud of the lower panel and the armrest as well, wherever a line crosses them. On its way down to the dash the first one ran up to 4 mm deep inside the armrest, and only the offset that grew with
+      // its slope still showed it, torn at its end; that same offset drew the dash's line through the driver's hand)
+      const proud = (y: number, z: number, half: number) => { const P = [...LOW(arm(z)), ...REST(arm(z)).slice(1)], at = (h: number) => { let i = 0; while (i < P.length - 2 && h > P[i + 1][1]) i++; return lerp(P[i][0], P[i + 1][0], clamp((h - P[i][1]) / (P[i + 1][1] - P[i][1]), 0, 1)); }; return Math.min(at(y - half), at(y), at(y + half)) - 0.0015; };
+      K.add('amb', ambLine(zs.map((z) => v3(X(Math.min(xW(z) - 0.0015, 0.856 - 0.03 * arm(z) - 0.002, proud(yL(z) - 0.004, z, 0.005))), yL(z) - 0.004, z)), v3(0, 1, 0), 0.01));
       const faceX = (y: number) => y < 0.36 ? lerp(0.866, 0.862, (y - 0.2) / 0.16) : lerp(0.862, 0.858, clamp((y - 0.36) / 0.14, 0, 1));
-      const sw = range(-0.92, 0.3, 40).map((z) => { const t = (z + 0.92) / 1.22, y = 0.6 - 0.36 * (1 - (1 - t) ** 2); return v3(X(faceX(y) - 0.0016), y, z); });
+      const sw = range(-0.92, 0.3, 40).map((z) => { const t = (z + 0.92) / 1.22, y = 0.6 - 0.36 * (1 - (1 - t) ** 2); return v3(X(Math.min(faceX(y) - 0.0016, proud(y, z, 0.0036))), y, z); });
       K.add('amb', ambLine(sw, v3(0, 0.8, 0.6).normalize(), 0.009));
       // the window switches: a gloss pad on the card's face ahead of the armrest, four brushed rockers on it (nearly
       // flush, 6 mm proud at most: the left forearm passes over them to the rim)
@@ -1401,13 +1409,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const pod = new RoundedBoxGeometry(0.12, 0.012, 0.17, 2, 0.005); pod.translate(0, yc, zc); kit.add('head', pod, null, 0.05);
     const lens = new RoundedBoxGeometry(0.06, 0.004, 0.09, 2, 0.0018); lens.translate(0, yc - 0.006, zc + 0.01); kit.add('gloss', lens, null, 0.05);
     if (mats.amb) for (const sd of [-1, 1]) kit.add('amb', ambLine(range(0, 1, 6).map((t) => v3(sd * lerp(0.034, 0.054, t), yc - 0.0064, zc - 0.07 + 0.14 * t)), v3(1, 0, 0), 0.01));
-    // the mirror: frameless, its glass edge to edge on a gloss back, on a short stem from the console's front
-    const mb = v3(0.02, yc - 0.055, zc - 0.1);
-    const nrm = eye.clone().sub(mb).normalize().add(v3(0, 0.75, 2.3).sub(mb).normalize()).normalize();
-    const look = new THREE.Object3D(); look.position.copy(mb); look.lookAt(mb.clone().add(nrm)); look.updateMatrix();
-    const back = new RoundedBoxGeometry(0.21, 0.056, 0.014, 3, 0.012); back.translate(0, 0, -0.008); kit.add('gloss', back, look.matrix, 0.05);
-    const face = new RoundedBoxGeometry(0.206, 0.052, 0.001, 3, 0.0005); kit.add('mirrorDim', face, look.matrix, 0.2);
-    const stem = new THREE.CylinderGeometry(0.006, 0.007, 1, 10); stem.applyMatrix4(between(v3(0.02, yc - 0.004, zc - 0.07), mb.clone().addScaledVector(nrm, -0.014))); kit.add('gloss', stem, null, 0.02);
+    // (2026-12-28: no mirror of its own any more: the frameless one under the canopy, above, is the only one. The two stood
+    // through each other, 5 cm apart, and since both show the road behind, each cut the other's picture off)
   }
 
   // ---------------------------------------------------------------- the Founder Edition's numbered plaques

@@ -4,13 +4,14 @@
 import {chance,chanceNew,item,LUNA,price} from './rules';
 import {wallet} from './wallet';
 export const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
-// Why she is, or isn't, in the next case. Empty when owned.
-export function lunaChance():string {
+// Why an Epic that joined later (Luna, the OC Halo) is, or isn't, in the next case. Empty when owned.
+export const lunaChance=()=>epicChance(LUNA.item,'she','her');
+export function epicChance(id:string,who='it',whom='it'):string {
   const s=wallet();
-  if(s.owned.includes(LUNA.item))return '';
+  if(s.owned.includes(id))return '';
   // A case keeps the items and odds it was issued with, so while an older one is next a case you get now can differ: both are said.
-  const bp=chance(s,LUNA.item),now=chanceNew(s,LUNA.item),next=s.cases[0];
-  const here=bp?pct(bp)+' on your next case':next?.pool[LUNA.tier].includes(LUNA.item)?'Not in your next case: the old rules it came with leave no room for her':'Not in your next case: it was issued before she joined';
+  const bp=chance(s,id),now=chanceNew(s,id),next=s.cases[0];
+  const here=bp?pct(bp)+' on your next case':next?.pool[item(id).tier!].includes(id)?'Not in your next case: the old rules it came with leave no room for '+whom:'Not in your next case: it was issued before '+(who==='it'?'this car':who)+' joined';
   return here+(bp===now?', no guarantee':'. A case you get now: '+pct(now)+', no guarantee');
 }
 export function LunaGate({onRewards}:{onRewards?:(item:string)=>void}){
