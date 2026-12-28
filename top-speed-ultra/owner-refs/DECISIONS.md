@@ -2593,6 +2593,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-28, ~9:34 AM PT:** "*acceleration noise" (the word meant in the message before).
 - **2026-12-28, ~9:42 AM PT:** "And make the abilities work better like locked in and where you push traffic away, like make the cars spin out ur way in an animated fashion". For v127: Locked In (grip) is to be felt more, and Clear Path sends the traffic ahead spinning out of the way, animated, instead of what it does today.
 
+- **2026-12-28, ~9:44 AM PT:** "Also give me a reference image of Chad to give to ChatGPT" and "And a sample picture of all hands to give to ChatGPT as well too". Sent, straight from the game: `images/chatgpt-refs-2026-12-28/` (Chad from four sides; all nine drivers' hands on the wheel).
+- **2026-12-28, ~9:46 AM PT:** "Bro holy fuck none of these tasks build take this long, This is fucken opus 5.6 for crying out loud", then "Bro hurry tf up with all these tasks!!"
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
