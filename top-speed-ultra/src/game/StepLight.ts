@@ -15,6 +15,11 @@ const COAT = { day: 0, night: 0.3 }, PAINT_DRIVE = 0.3;
  *  own shade there. A silver went black at the swap and burnt out to white with a red's share; a candy red, near black underneath
  *  (the Rossini GT's), took nothing from it */
 const PAINT_WALK = { day: [0.03, 1.3], night: [0.13, 0.5] };
+/** and a very dark one (the Folata's blue, the GT's candy red) this share of the sky's too: with none its side was one plain block */
+const DEEP = 0.2;
+/** the OC Vespera's own cabin, which takes the driver's place part of the way out: all its colours are in one map, and it is dark: the
+ *  sky's light times this on both sides (its red carpet went black there in one frame) */
+const ATLAS = { day: 8, night: 12 };
 const lum = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 /** on foot a pale leather or panel takes this share of the sky's (none, and a white door card went olive; all, and it burnt out) */
 const PALE_SKY = 0.7;
@@ -50,10 +55,11 @@ export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night
     for (const mt of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const m = mt as MeshStandardMaterial;
       if (seen.has(m) || !m.isMeshStandardMaterial || m.transparent) continue;
-      const paint = m.name.startsWith('paint'), dark = darkShare(m.color), share = foot && !coach ? (paint ? 1 : mix(PALE_SKY, 1, dark)) : dark; seen.add(m); const hold = m.map || m.vertexColors ? 0 : pale * (1 - dark); if (share <= 0 && !hold) continue;
+      const paint = m.name.startsWith('paint'), dark = darkShare(m.color), atlas = m.name === 'vespera-trim', share = atlas ? 1 : foot && !coach ? (paint ? 1 : mix(PALE_SKY, 1, dark)) : dark; seen.add(m); const hold = m.name !== 'halo-trim' && (m.map || m.vertexColors) ? 0 : atlas ? 0 : pale * (1 - dark); if (share <= 0 && !hold) continue;
       kept.push({ m, env: m.envMapIntensity, e: m.emissive.clone(), i: m.emissiveIntensity, c: m.color.clone() });
       // (bare metal is a mirror: under more sky the rims went white)
-      m.envMapIntensity *= 1 + more * share * (paint ? coat : 1 - (1 - night) * m.metalness);
+      if (atlas) m.envMapIntensity *= 1 + (mix(ATLAS.day, ATLAS.night, night) - 1) * k;
+      else m.envMapIntensity *= 1 + more * share * (paint ? Math.max(coat, foot && !coach ? DEEP * (1 - smooth(lum(m.color) / 0.05)) : 0) : 1 - (1 - night) * m.metalness);
       // (a lamp or a screen has light of its own; under a map the colour is white and says nothing)
       if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? (foot && !coach ? Math.min(most, bright / Math.max(lum(m.color), 1e-3)) * k : coatOwn) : own))); m.emissiveIntensity = 1; }
       if (hold) m.color.multiplyScalar(1 - hold);
