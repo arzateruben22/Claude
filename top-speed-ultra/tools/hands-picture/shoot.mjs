@@ -22,7 +22,7 @@ const put = () => p.evaluate(async ([mesh, tex]) => { const g = window.__game, a
 console.log(await put());
 const F = (r) => p.evaluate((r) => { const c = window.__game.car; window.__F = r; if (!window.__fx) { window.__fx = 1; Object.defineProperty(c, 'wheelAngle', { get: () => window.__F, set() {} }); } }, r);
 const shots = [['s', 0], ['l35', .62], ['r35', -.62], ['l60', 1.047], ['r60', -1.047]];
-const go = async (tag, only) => { for (const [n, r] of shots) if (!only || only.includes(n)) { await F(r); await p.waitForTimeout(900); await p.screenshot({ path: `${P}${name}/${tag}-${n}.png` }); } };
+const go = async (tag, only) => { for (const [n, r] of shots) if (!only || only.includes(n)) { await F(r); await p.waitForTimeout(n === 's' ? 5000 : 1200); await p.screenshot({ path: `${P}${name}/${tag}-${n}.png` }); } };
 if (!extra.includes('quick')) { await F(0); for (const [n, w, h] of [['up', 393, 739], ['side', 844, 390]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(1800); await p.screenshot({ path: `${P}${name}/day-phone-${n}.png` }); } await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(1500); }
 await go('day', extra.includes('quick') ? ['s', 'l35', 'l60', 'r60'] : null);
 if (!extra.includes('day')) { await p.evaluate(() => window.__updateSettings({ time: 'night' })); await p.waitForTimeout(14000); console.log(await p.evaluate(() => !!window.__game.car.arms.group.children.find((m) => m.name === 'skin').material.map)); await go('night', ['s', 'l60']); }

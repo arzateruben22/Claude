@@ -5,7 +5,7 @@ from scipy.ndimage import map_coordinates
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import spsolve
 P='/tmp/claude-0/s/555222964125/scratchpad/hands/pic/'
-T=cv2.imread(P+'chad.png'); A=np.load(P+'A.npy'); C=np.load(P+'C.npy'); d=json.load(open(P+'dump2.json'))
+T=cv2.imread(P+'chad.png'); A=np.load(P+'A2.npy'); C=np.load(P+'C2.npy'); d=json.load(open(P+'dump2.json'))
 PX,PY=4,4; CW,CH=557+2*PX,280+2*PY+130; K=3          # the canvas round the panel (its points wide), and how finely it is worked on
 g2=lambda L,x0:[(x/7+x0,y/7+45) for x,y in L]
 Lo=g2([(1045,108),(1010,82),(960,66),(905,60),(860,75),(825,115),(790,115),(745,135),(705,180),(680,220),(640,240),(600,270),(575,310),(550,335),(510,360),(490,395),(478,440),(445,470),(425,510),(415,600),(398,690),(388,780),(350,850),(300,930),(250,1010),(215,1062),(165,1100),(140,1140),(150,1172),(290,1172),(400,1212),(505,1300),(585,1395),(612,1400),(632,1370),(655,1290),(655,1240),(655,1215),(690,1130),(745,1035),(800,965),(860,920),(940,885),(1000,830),(1050,760),(1078,690),(1120,640),(1145,560),(1190,520),(1215,470),(1222,420),(1200,380),(1165,355),(1120,365),(1075,395),(1045,435),(1015,450),(985,445),(975,410),(950,360),(935,300),(935,235),(960,185),(980,160),(1010,140)],0)
@@ -19,12 +19,13 @@ def mask(poly):
   gc[out]=cv2.GC_PR_FGD; gc[out&(m<128)]=cv2.GC_PR_BGD; gc[inn]=cv2.GC_FGD; lim=(PY+168)*K; bb=np.zeros((1,65)); ff=np.zeros((1,65)); s=big[:lim].copy(); q=gc[:lim].copy()
   cv2.grabCut(s,q,None,bb,ff,4,cv2.GC_INIT_WITH_MASK); r=(m>128).astype(np.uint8); r[:lim]=((q==1)|(q==3)); r=cv2.medianBlur(r*255,5)
   n,l,st,_=cv2.connectedComponentsWithStats(r); r=(l==1+np.argmax(st[1:,4])).astype(np.uint8)*255; return r
-def toSheet(p): return np.c_[p,np.ones(len(p))]@A.T
+SH=np.zeros(2)                                  # (the picture's rim is a little wider by the hands than ours: each hand slides in onto ours)
+def toSheet(p): return np.c_[np.asarray(p)+SH,np.ones(len(p))]@A.T
 Ci=np.linalg.inv(C)
 def ray(p):                                     # panel points -> eye and the way out, per metre of camera depth
   s=toSheet(p); x=s[:,0]/960-1; y=1-s[:,1]/675; a=[(np.c_[x,y,np.full(len(x),z),np.ones(len(x))]@Ci.T) for z in(-.5,.9)]; a=[q[:,:3]/q[:,3:] for q in a]; u=a[1]-a[0]
   w=C[3]; c0=a[0]@w[:3]+w[3]; c1=a[1]@w[:3]+w[3]; return lambda D:a[0]+u*((D-c0)/(c1-c0))[:,None]
-def proj(p): q=np.c_[p,np.ones(len(p))]@C.T; s=np.c_[(q[:,0]/q[:,3]+1)*960,(1-q[:,1]/q[:,3])*675]; Ai=np.linalg.inv(np.r_[A,[[0,0,1]]]); return (np.c_[s,np.ones(len(s))]@Ai.T)[:,:2],q[:,3]
+def proj(p): q=np.c_[p,np.ones(len(p))]@C.T; s=np.c_[(q[:,0]/q[:,3]+1)*960,(1-q[:,1]/q[:,3])*675]; Ai=np.linalg.inv(np.r_[A,[[0,0,1]]]); return (np.c_[s,np.ones(len(s))]@Ai.T)[:,:2]-SH,q[:,3]
 f=C[0,:3]; f=np.linalg.norm(np.linalg.norm(json and np.array(d['proj']).reshape(4,4).T[0,:3]))*960; print('focal px',f,'mm a panel px at .5 m',1.733*.5/f*1000)
 tilt=-.38; Rt=np.array([[1,0,0],[0,np.cos(tilt),-np.sin(tilt)],[0,np.sin(tilt),np.cos(tilt)]]); HUB=np.array([-.37,.8,-.42]); w2c=lambda p:np.asarray(p)@Rt.T+HUB; c2w=lambda p:(p-HUB)@Rt
 aa=np.linspace(0,2*np.pi,721)[:-1]; rx=np.cos(aa)*.178; ry=np.sin(aa)*.178; fb,ft=-.178*.74,.178*.93; lo=ry<fb; hi=ry>ft; rx=np.where(lo,rx*1.04,rx); ry=np.where(lo,fb+(ry-fb)*.16,np.where(hi,ft+(ry-ft)*.45,ry))
@@ -104,8 +105,9 @@ def arm(side,poly,kn,wr,out,opts):
 MM=lambda e:np.array(e).reshape(4,4).T; Wi=np.linalg.inv(MM(d['world'])); B0=[(Wi@MM(x['m']))[:3,3] for x in d['bones']]
 out={}
 o=dict(Dk=.505,Dw=.445,cap=[.013,.018,.022,.034],blend=(-12,24),rt=[0,.012,.05,.25],rr=[.029,.0335,.0365,.044])
-mL=arm('L',Lo,(95,88),(78,186),out,dict(o,E0=B0[4],cen=[(58,226),(38,264)],cut=(300/7,1440/7+45))); mR=arm('R',Ro,(462,88),(477,176),out,dict(o,E0=B0[1],cen=[(490,203),(518,255)],cut=(1000/7+372,1440/7+45)))
+SH[:]=(4.,5.5); mL=arm('L',Lo,(95,88),(78,186),out,dict(o,E0=B0[4],cen=[(58,226),(38,264)],cut=(300/7,1440/7+45))); SH[:]=(-4.,5.5); mR=arm('R',Ro,(462,88),(477,176),out,dict(o,E0=B0[1],cen=[(490,203),(518,255)],cut=(1000/7+372,1440/7+45)))
 # ---- the texture
+SH[:]=0
 tex=big.copy(); m=np.maximum(mL,mR)
 np.save(P+'m.npy',m); cv2.imwrite(P+'canvas.png',big)
 import texture; texture.make(big,mL,mR,PX,PY,K)
