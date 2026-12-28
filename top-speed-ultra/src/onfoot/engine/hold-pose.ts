@@ -77,22 +77,46 @@ function atLips(p: Person, tip: number, arm: THREE.Object3D, fore: THREE.Object3
 }
 /** how the arm goes to the lips: the elbow's way (out, down, forward), and how far round the glass the hand is */
 export const LIP = { out: 0.7, down: 0.9, fwd: 0, yaw: 1, tip: 42 * DEG };
+/** an arm as it is, its wrist brought to `to` (in the world; as near as it reaches): the elbow bends more or less, then the whole arm turns
+ *  on the shoulder, so the elbow stays on the side it was */
+function bring(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, to: THREE.Vector3) {
+  const [S, E, W, a, b, n, d] = X; hand.updateWorldMatrix(true, false); arm.getWorldPosition(S); fore.getWorldPosition(E); hand.getWorldPosition(W);
+  a.subVectors(S, E); b.subVectors(W, E); const L1 = a.length(), L2 = b.length(), D = clamp(to.distanceTo(S), Math.abs(L1 - L2) + 0.02, (L1 + L2) * 0.99);
+  n.crossVectors(a, b).normalize(); const more = Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1)) - a.angleTo(b);
+  Q[0].setFromAxisAngle(n, more); W.copy(E).add(b.applyQuaternion(Q[0]));
+  arm.getWorldQuaternion(Q[1]); fore.quaternion.premultiply(Q[2].copy(Q[1]).invert().multiply(Q[0]).multiply(Q[1]));
+  Q[0].setFromUnitVectors(a.subVectors(W, S).normalize(), d.subVectors(to, S).normalize()); arm.parent!.getWorldQuaternion(Q[1]);
+  arm.quaternion.premultiply(Q[2].copy(Q[1]).invert().multiply(Q[0]).multiply(Q[1]));
+}
+/** a bite out of the basket: you bow to it (the back, then the head) and it comes up under your chin: the wrist this far from the lips
+ *  (forward, down, to the side). The right hand stays where it is, with the glass or without */
+export const BITE = { chest: 7 * DEG, head: 13 * DEG, fwd: 0.1, down: 0.15, side: 0.09 };
 /** your two hands with what is in them, after your clips each frame (2026-12-28): the glass in the right, the basket in the left, eased
  *  in and out over a quarter second, out in front of you, over a lap or beside a hip, never in them. A sip, a toast or a gulp of water
  *  (the `drink` clip) takes the rim to your lips, tips the glass and brings it back: how far comes from the clip itself, whoever started it */
 export class Holding {
-  private of: Person | null = null; private k = [0, 0]; private bones: (THREE.Object3D | null)[][] = [];
-  private q = new THREE.Quaternion(); private ax = new THREE.Vector3();
+  private of: Person | null = null; private k = [0, 0]; private bones: (THREE.Object3D | null)[][] = []; private head: THREE.Object3D | null = null; private chest: THREE.Object3D | null = null;
+  private q = new THREE.Quaternion(); private ax = new THREE.Vector3(); private to = new THREE.Vector3();
   /** how the glass leans now, in the world (nothing: it stands upright) */
   readonly lean = new THREE.Quaternion();
+  /** the basket's wrist `k` of the way to its place under the mouth */
+  private lift(p: Person, head: THREE.Object3D, k: number, arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D) {
+    if (!p.mouth) return; const to = p.mouth(this.to), f = UP.set(0, 0, 1).applyQuaternion(head.getWorldQuaternion(this.q)).setY(0).normalize();
+    to.addScaledVector(f, BITE.fwd); to.y -= BITE.down; to.x += f.z * BITE.side; to.z -= f.x * BITE.side;
+    hand.updateWorldMatrix(true, false); bring(arm, fore, hand, to.lerp(hand.getWorldPosition(this.ax), 1 - k));
+  }
   step(p: Person, dt: number, glass: boolean, basket: boolean, clips: ClipLayer) {
-    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); }
+    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); this.head = p.group.getObjectByName('head') ?? null; this.chest = p.group.getObjectByName('chest') ?? null; }
     this.lean.identity();
+    clips.boat(p, basket); const bite = basket ? clips.biting(p) * this.k[1] : 0, head = this.head;
+    if (bite > 0) { this.chest?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.chest * bite)); head?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.head * bite)); }
     for (let i = 0; i < 2; i++) {
       const u = this.k[i] = clamp(this.k[i] + ((i ? basket : glass) ? dt : -dt) / 0.25, 0, 1); if (u <= 0) continue;
       const e = u * u * (3 - 2 * u), up = i ? 0 : e * clips.sipping(p), [arm, fore, hand] = this.bones[i];
       carry(p, SIDES[i], e, this.q, this.ax, arm, fore, hand);
-      if (up <= 0 || !arm || !fore || !hand) continue;
+      if (!arm || !fore || !hand) continue;
+      if (i && bite > 0 && head) this.lift(p, head, bite, arm, fore, hand);
+      if (up <= 0) continue;
       // (upright until it is nearly there, then tipped)
       const t = clamp((up - 0.7) / 0.3, 0, 1), tip = LIP.tip * t * t * (3 - 2 * t); if (!atLips(p, tip, arm, fore, hand)) continue;
       arm.quaternion.slerp(Q[0], up); fore.quaternion.slerp(Q[1], up); hand.quaternion.slerp(Q[2], up);

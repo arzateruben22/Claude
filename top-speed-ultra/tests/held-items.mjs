@@ -12,12 +12,12 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), SRC = p
 const file = path.join(OUT, 'held.cjs');
 await build({
   stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson, CAST_IDS } from './onfoot/cast'; export { driverPerson } from './onfoot/lot57/driver'; export { B } from './onfoot/people/body'; export { ClipLayer } from './onfoot/engine/sim/clips';
-    export { Holding, LIP } from './onfoot/engine/hold-pose'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
+    export { Holding, LIP, BITE } from './onfoot/engine/hold-pose'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
   outfile: file, bundle: true, format: 'cjs', platform: 'node', target: 'es2022', logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"' },
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.glb': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl', '.css': 'empty' },
   plugins: [{ name: 'game', setup(b) { b.onResolve({ filter: /^@game\// }, (a) => b.resolve('./' + a.path.slice(6), { resolveDir: SRC, kind: 'import-statement' })); b.onResolve({ filter: /\?url$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.replace(/\?url$/, '')) })); } }],
 });
-const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
+const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, BITE, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
 /** a driver who is none of the characters: the people builder's own body */
 const plainDriver = () => driverPerson({ id: 'closer', pres: 'm', skin: 1, car: 'rossini-gt', name: 'Driver', character: null });
 let bad = 0; const mm = (v) => (v * 1000).toFixed(0);
@@ -74,6 +74,26 @@ for (const id of none ? [] : EVERY) for (const seat of [null, SEATS[0], SEATS[2]
   if (!ok) bad++;
   console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, a sip ${seat ? seat[0] : 'standing'}: the rim ${mm(s.rim)} mm from the lips, tipped ${s.tip.toFixed(0)} degrees${s.toward < 0 ? '' : ' THE WRONG WAY'}, at most ${mm(s.jump)} mm a frame, back within ${mm(s.end)} mm; in the head ${mm(s.face)} mm ${s.what}, in the body ${mm(s.body)} mm ${s.where ?? ''}, a finger in the glass ${mm(s.finger)} mm; the wrist ${s.wrist.toFixed(0)}`);
 }
+/** a bite, with the glass in the other hand or without: how much nearer the food comes to the lips and how near at the top, how far the basket lifts, and the same checks */
+function bite(id, seat, both, still = false) {
+  const p = buildPerson({ ...(id === 'plain' ? plainDriver() : castPerson(id)), quality: 'high', lod: 1 }), clips = new ClipLayer(), hold = new Holding(), V = () => new THREE.Vector3(); p.group.userData.floor = 0; p.play('idle');
+  const step = () => { p.update(1 / 60); clips.apply(p, 1 / 60); hold.step(p, 1 / 60, both, true, clips); const hp = handPoint(p, 'L', V(), 'bowl').clone(), g = both ? handPoint(p, 'R', V(), 'cup').clone() : null; p.group.updateMatrixWorld(true); return { hp, g }; };
+  if (seat) { p.group.userData.seatKind = seat[2]; if (seat[2] === 'booth') p.group.userData.booth = { x: 0.62, z: 0 }; p.group.position.set(0, seat[1] - 0.47, seat[2] === 'booth' ? 0 : -0.55); p.play('sit'); } for (let i = 0; i < 200; i++) step();
+  const gap = (hp) => hp.clone().setY(hp.y + 0.045).distanceTo(p.mouth(V())); let last = step(); const first = last, r = { from: gap(last.hp), to: 9, up: 0, jump: 0, d: 0, near: 9, what: '' }; if (!still) clips.play(p, 'eat', { upper: true });
+  for (let i = 0; i < 160; i++) { const s = step(); r.jump = Math.max(r.jump, s.hp.distanceTo(last.hp)); last = s; if (still) continue; if (i === 70) { r.to = gap(s.hp); r.up = s.hp.y - first.hp.y; r.at = s.hp.clone().sub(p.mouth(V())); } if (i % 6) continue; const parts = points(p), bask = [], hand = [], right = [];
+    for (let v = 0; v < basket.count; v++) bask.push(new THREE.Vector3(s.hp.x + basket.getX(v), s.hp.y - 0.03 + basket.getY(v), s.hp.z + basket.getZ(v)));
+    for (const { o, bone } of parts) for (let v = 0; v < bone.length; v += 3) if (HAND('L').test(bone[v])) hand.push(V().fromArray(o, v * 3)); else if (!both && HAND('R').test(bone[v])) right.push(V().fromArray(o, v * 3));
+    if (!both) { for (const h of right) { const y = h.y - s.hp.y + 0.03; if (y > 0 && y < 0.05) r.near = Math.min(r.near, Math.hypot(h.x - s.hp.x, h.z - s.hp.z) + 0.05); } }
+    if (s.g) { const dy = s.hp.y - s.g.y; if (dy > -0.12 && dy < 0.1) r.near = Math.min(r.near, Math.hypot(s.hp.x - s.g.x, s.hp.z - s.g.z)); }
+    for (const [w, pts] of [['basket', bask], ['hand', hand], ...(s.g ? [['glass', glassAt(s.g, hold.lean)]] : [])]) for (const only of [HEADS, null]) { const d = deep(parts, pts, {}, only); if (d > r.d) { r.d = d; r.what = `${w} in the ${only ? 'head' : 'body'} at ${i}`; } } }
+  r.last = last.hp; p.dispose(); if (!still) r.end = r.last.distanceTo(bite(id, seat, both, true).last); return r;
+}
+for (const a of process.argv) { const m = /^--bite-(\w+)=(.+)$/.exec(a); if (m) BITE[m[1]] = +m[2]; }
+for (const id of none || process.argv.includes('--sip') ? [] : EVERY) for (const seat of [null, SEATS[0], SEATS[2]]) for (const both of [true, false]) {
+  const b = bite(id, seat, both), ok = b.up > 0.04 && b.to < b.from - 0.08 && b.jump < 0.04 && b.end < 0.002 && b.d < 0.004 && b.near > 0.14; if (!ok) bad++;
+  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, a bite ${seat ? seat[0] : 'standing'}${both ? ', a glass in the other hand' : ''}: the basket up ${mm(b.up)} mm, the food ${mm(b.from)} then ${mm(b.to)} mm from the lips (${b.at.toArray().map(mm)}), at most ${mm(b.jump)} mm a frame, back within ${mm(b.end)} mm; ${mm(b.d)} mm ${b.what}${both && b.near < 9 ? `; ${mm(b.near)} mm from the glass` : ''}`);
+}
+if (process.argv.includes('--bite')) process.exit(bad ? 1 : 0);
 if (process.argv.includes('--sip')) process.exit(bad ? 1 : 0);
 for (const id of ONLY ?? [...new Set([...CAST_IDS, 'chad', 'chadaline', 'luna'])]) for (const lod of [0, 1]) {
   const lines = [];
