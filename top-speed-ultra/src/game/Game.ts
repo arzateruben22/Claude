@@ -9,6 +9,7 @@ import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPi
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import { clearanceAll, doorClearance } from '../preview/car-doors';
 import { SPAWN_BACK, SPAWN_SIDE } from '../onfoot/engine/lot-arrival';
+import './render/eye-plane';   // (before any material: no surface with a corner in the eye's own plane is drawn over the cabin)
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
