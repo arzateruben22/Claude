@@ -1,6 +1,6 @@
 on the streets, about 21 mph, only GAS held
   PASS  the way back opens in full: "Back to the freeway I-405 North 405", 175 x 44 px
-  PASS  after 10 s at 20 mph the map is up at the top right (Minimal HUD, idle: true)
+  PASS  after 10 s at 26 mph the map is up at the top right (Minimal HUD, idle: true)
   PASS  the prompt is a small key: 44 x 44 px, named "Back to the freeway: I-405 North"
   PASS  streets, the prompt open: nothing touches on 5 phones
   PASS  streets, the prompt folded: nothing touches on 5 phones
@@ -31,7 +31,7 @@ the exit ahead
   PASS  exit ahead, the prompt open: nothing touches on 5 phones
   PASS  exit ahead, the prompt folded: nothing touches on 5 phones
   PASS  nearer the same exit it stays folded ("Exit 0.8 mi: Anaheim streets", 44 px)
-  PASS  a tap starts the route and Auto-drive's key takes its place; a double tap (186 ms) does not switch that on (false), a tap later does (true)
+  PASS  a tap starts the route and Auto-drive's key takes its place; a double tap (346 ms) does not switch that on (false), a tap later does (true)
 the window itself
   PASS  taps on it: sky, map, sky (never off)
   PASS  turned off it stays off, with a Map key in its corner (true)

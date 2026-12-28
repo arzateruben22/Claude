@@ -257,7 +257,10 @@ await start(/Free Drive/);
 await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); g.setCam('cockpit'); g.camBlend = 1; g.traffic.cars.length = 0; g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.fastForward(0.3); g.sendHud(); });
 await p.waitForSelector('[data-nearby-activity]');
 a = await ev(() => { const g = window.__game; g.joinActivity(g.nearbyActivity.id); g.receipt = { view: { ...g.outing.view(g.phys), phase: 'complete', reward: 60 }, until: g.time + 900 }; g.outing = undefined; hm.hold(true); return !!g.activity; });
-await p.waitForSelector('.activity-result'); await sleep(600); await tidy("an outing's result", { column: false });
+await p.waitForSelector('.activity-result'); await sleep(600);
+// (the road's name counts as new all the while: it shows for its 8 s whatever else is up)
+await ev(() => { const g = window.__game, hud = g.ev.hud; let n = 0; window.__hud = hud; g.ev.hud = (h) => hud({ ...h, road: n++ % 2 ? 'East Katella Avenue' : 'East Gene Autry Way' }); });
+await tidy("an outing's result", { column: false }); await ev(() => { window.__game.ev.hud = window.__hud; });
 await ev(() => { const g = window.__game; hm.hold(false); g.exitActivity(); g.startTag(); g.fastForward(2, {}, 10); g.sendHud(); }); await p.waitForSelector('.tag-hud'); await sleep(4600); await ev(() => hm.hold(true));
 a = await look(); ok(a.map, 'a round of Cops & Robbers keeps the map');
 await tidy('Cops & Robbers', { column: false });
