@@ -98,7 +98,12 @@ try {
     await trip(p, 'a drive, radio on', 'visibility', { resume: go }); await trip(p, 'a drive, radio on', 'pagehide'); await trip(p, 'a drive, radio on', 'both', { resume: go });
     await p.evaluate(() => window.__game.setPaused(true)); await wait(300);
     await trip(p, 'a drive, paused before', 'both', { sounds: false }); await p.evaluate(() => window.__game.setPaused(false)); await wait(800); await interrupted(p, 'a drive');
-    await woken(p, 'a drive, the picture', [195, 230]); await woken(p, 'a drive, a button', 'button[aria-label^="View"], button[aria-label*="amera"]'); return p;
+    await woken(p, 'a drive, the picture', [195, 230]); await woken(p, 'a drive, a button', 'button[aria-label^="View"], button[aria-label*="amera"]');
+    // on a walk the car's door has its own small context, at rest between two clicks: whole the first time after you have been away too
+    const knock = async () => { const a = await now(p); await p.evaluate(() => window.__game.audio.latch(false)); await wait(1200); return (await level(p, a, a + 1200)).peak; };
+    await p.evaluate(() => { window.__game.setPaused(true); window.__game.audio.suspend(); }); await knock(); await wait(2500); const k0 = await knock(); await wait(2500);
+    await p.evaluate(() => window.__p.leave('both')); await wait(900); await p.evaluate(() => window.__p.back('both')); await wait(900); const k1 = await knock();
+    say(k0 > 0.005 && k1 > k0 * 0.6, 'the car door, the first time after you have been away', `loudest sample ${f4(k1)} (before ${f4(k0)})`); return p;
   });
   await part('pursuit', async () => {
     const p = await game(); await p.keyboard.press('Shift'); await p.evaluate(() => { const g = window.__game; return g.start('survival', undefined, null, { explicitStart: true }); });
