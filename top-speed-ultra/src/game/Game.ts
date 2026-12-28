@@ -821,6 +821,7 @@ export class Game {
     const loud = !!this.raf;   // (on foot the drive's sound sleeps, and what is asked of it then would all play at once later: the walking page plays its own)
     if (e.kind === 'tag' || e.kind === 'handover') {
       this.hudT = 0; t.paint.clear();
+      if (t.line === 'Grab the bag, then run') t.line = '';   // (it has been grabbed)
       t.bot.setRole(t.rules.holder === 1 ? 'robber' : 'cop');
       if (loud) this.audio.thump(e.kind === 'tag' ? 6 : 3);
       const mine = t.rules.holder === 0, bonus = e.kind === 'tag' ? TAG.TAG_BONUS : 0;
