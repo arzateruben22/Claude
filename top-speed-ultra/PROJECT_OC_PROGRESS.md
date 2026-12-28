@@ -1,5 +1,18 @@
 # Project OC: progress log
 
+## 2026-12-28, 3:30 PM PT: iPhone version 1 purchases joined; both links updated
+
+- Joined: store-words aae452f83 (Apple In-App Purchase for the three version 1 items in the iPhone app, no test wording on any
+  player page, review's two blockers repaired) and the ads keys out of the app's Info.plist (no ad company connected).
+- Live: main 1798500636-f323, V&V 1798500640-465b; game.js and parts.js sha256 checked equal to the local files.
+- Run by me on this join: types clean; both builds; three-file check exit 0 for main and V&V; tap tour, no page errors;
+  ios-app npm run sync and npm run check 20/20.
+- Reported by the purchases job on aae452f83 (not re-run by me): iap-v1 28/28 (a stand-in for Apple), app-build 25/25,
+  no-test-words app 8/8, public 5/5, owner's page 4/4, device-test short run, plain-words 2/2.
+- NOT RUN: the full suite; transitions; anything on a Mac. The Swift (OCStore.swift) has never been compiled; no real Apple
+  purchase sheet, Sandbox, Ask to Buy or refund has been tried.
+- On the owner's links nothing is sold now: the store says the items are sold in the iPhone app. The owner's switches stay.
+
 ## 2026-12-28, 1:30 PM PT: the abilities' second round and the double picture getting in are live
 
 Both links updated from 80787bedf (main `1798493420-6c3f`, V&V `1798493423-0b3a`; game.js and parts.js sha256 equal to the built files).
