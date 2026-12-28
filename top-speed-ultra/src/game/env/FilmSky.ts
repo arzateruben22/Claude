@@ -333,8 +333,16 @@ export class FilmSky {
 const UP = new THREE.Vector3(0, 1, 0);
 
 // a tiling block of noise, made here: smooth noise (r) and heaped cells (g: 1 at a cell's heart), three octaves each
+// (the numbers once a session: a walk under the drive's sky makes its own clouds from the same ones)
+let noiseData: Uint8Array | null = null;
 function cloudNoise(): THREE.Data3DTexture {
-  const n = NOISE, d = new Uint8Array(n * n * n * 2);
+  const n = NOISE, t = new THREE.Data3DTexture(noiseData ??= noiseNumbers(n), n, n, n);
+  t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+  t.name = 'cloud-noise';
+  return t;
+}
+function noiseNumbers(n: number): Uint8Array {
+  const d = new Uint8Array(n * n * n * 2);
   let s = 90421; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const cells = (k: number) => { const a = new Float32Array(k * k * k * 3); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
   const vals = (k: number) => { const a = new Float32Array(k * k * k); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
@@ -360,8 +368,5 @@ function cloudNoise(): THREE.Data3DTexture {
     for (let i = 0; i < 3; i++) { const g = [0.6, 0.27, 0.13][i], kv = V[i].k / n, kw = W[i].k / n; v += g * val(V[i].a, V[i].k, x * kv, y * kv, z * kv); w += g * cell(W[i].a, W[i].k, x * kw, y * kw, z * kw); }
     d[o] = clamp(0.5 + (v - 0.5) * 1.35, 0, 1) * 255; d[o + 1] = clamp(w * 1.15, 0, 1) * 255;
   }
-  const t = new THREE.Data3DTexture(d, n, n, n);
-  t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
-  t.name = 'cloud-noise';
-  return t;
+  return d;
 }

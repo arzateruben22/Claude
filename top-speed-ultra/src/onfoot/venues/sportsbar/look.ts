@@ -691,12 +691,12 @@ export class BarLook {
   }
 
   /** the time of day: the rim's colour (a cool sky edge by day, the room's warm one after dark) and the golden hour */
-  setNight(night: number, open: boolean, sunY: number, daylight: number) {
+  setNight(night: number, open: boolean, sunY: number, daylight: number, asDrive = false) {
     this.night = night; this.open = open; this.signs(); this.floorLight();
     RIM.value.setRGB(0.1, 0.12, 0.15).multiplyScalar(1 - night);
     RIM.value.r += (open ? 0.4 : 0.12) * night; RIM.value.g += (open ? 0.27 : 0.1) * night; RIM.value.b += (open ? 0.2 : 0.12) * night;
     const s = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    this.gold = daylight > 0.2 ? s(0.36, 0.06, sunY) * s(-0.03, 0.03, sunY) : 0;
+    this.gold = daylight > 0.2 && !asDrive ? s(0.36, 0.06, sunY) * s(-0.03, 0.03, sunY) : 0;
     this.grade.uniforms.uGold.value = this.gold * 0.85;
     this.grade.uniforms.uSplit.value = 0.03 + 0.03 * night;
   }
