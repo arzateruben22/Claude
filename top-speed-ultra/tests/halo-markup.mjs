@@ -29,8 +29,10 @@ for (const on of [false, true]) {
       import {renderToStaticMarkup as h} from 'react-dom/server'; import {Rewards} from './src/ultra/Rewards'; import {HaloFacts} from './src/ui/garage/Halo';
       import {startWallet} from './src/ultra/wallet'; import {registerUltra} from './src/ultra/bridge'; import {fresh} from './src/ultra/rules'; export {fresh};
       registerUltra('wardrobe'); registerUltra('garage'); startWallet(); const n=()=>{};
+      export {recordAge} from './src/ultra/wallet'; export {answerAge} from './src/store/account';
       const game=(vehicles)=>({carId:'rossini-gt',carWaits:false,bodyOn:()=>'',garageInfo:[],profile:{p:{vehicles}},progress:{carGate:()=>({have:120.4,need:300})}});
       export const rewards=(item,vehicles=['rossini-gt'])=>h(<Rewards game={game(vehicles)} back={n} signIn={n} initial={{tab:'Cases',item,scroll:0,from:0}}/>);
+      export const walletPage=()=>h(<Rewards game={game(['rossini-gt'])} back={n} signIn={n} initial={{tab:'Wallet',item:'',scroll:0,from:0}}/>);
       export const card=(vehicles=['rossini-gt'],driving=false)=>h(<HaloFacts game={game(vehicles)} stats={<i/>} onDrive={n} driving={driving} onReward={n}/>);` } });
   const load = async (ledger) => { m.clear(); const run = () => { const x = {}; new Function('module', 'exports', 'require', outputFiles.find((f) => f.path.endsWith('.js')).text)(x, {}, createRequire(import.meta.url)); return x.exports; };
     if (ledger) { const { fresh } = run(); m.set('oc.ultra.sandbox.v1', JSON.stringify({ ...fresh(Date.now() - 1000), ...ledger })); }
@@ -44,6 +46,9 @@ for (const on of [false, true]) {
   t = show('its page, not owned', x.rewards('oc_halo'));
   for (const w of [/epic car OC Halo/i, /It drives like the Rossini GT\. Earn the Vela E at 300 active miles and it drives like the Vela E\. Only driving changes its speed\./, /1\.5% on your next case, no guarantee/, /No number of cases is sure to bring it\./, /Get directly · 675 gems/, /Redeem · 225 Style Credits/]) assert.match(t, w);
   t = show('its page, the Vela E earned', x.rewards('oc_halo', ['rossini-gt', 'vela-e'])); assert.match(t, /It drives like the Vela E\. You earned the Vela E, so it has that car’s speed\./); assert.doesNotMatch(t, /Rossini/);
+  // (its body is worn in Free Drive only: said wherever it can be bought, not on the garage card alone)
+  for (const h of [x.rewards('oc_halo'), x.card()]) assert.match(text(h), /You see it in Free Drive\. In Pursuit you drive the Rossini GT in its own body\./);
+  assert.match(text(x.rewards('oc_halo', ['rossini-gt', 'vela-e'])), /In Pursuit you drive the Vela E in its own body\./);
   t = show('the Cases page', x.rewards('')); adds(t, 'new cases'); assert.match(t, /Prism lighting 1\.5% Prism Street 1\.5% Santa Ana 1\.5% Tempesta 1\.5% Luna 1\.5% OC Halo 1\.5%/); assert.match(t, /0 of 16 collected/);
   t = show('garage card, not owned', x.card()); for (const w of [/It drives like the Rossini GT/, /Epic, tier 3 of 4\. 1\.5% on your next case, no guarantee\./, /675 gems, or 225 Style Credits/, /Earn the Vela E at 300 active miles/, /You have 120 of 300\./]) assert.match(t, w);
   for (const c of [x.card(), x.card(['rossini-gt', 'vela-e'])]) { assert.doesNotMatch(text(c), BAD); assert.doesNotMatch(text(c), /mph|0-60|hp\b/i); }
@@ -54,6 +59,9 @@ for (const on of [false, true]) {
   x = await load({ owned: ['oc_halo'] });
   t = show('its page, owned', x.rewards('oc_halo')); assert.match(t, /Yours for good/); assert.doesNotMatch(t, /Get directly|Redeem|%/);
   t = show('garage card, owned', x.card()); assert.match(t, /Drive/); assert.doesNotMatch(t, /gems|Ways to get it|%/); show('garage card, driving, the Vela E earned', x.card(['rossini-gt', 'vela-e'], true));
+  // what gems buy, in the wallet: cases are named only to a player who may buy them (2026-12-28; it named them to everyone)
+  x = await load({}); t = show('the wallet, no case to buy', x.walletPage()); assert.match(t, /Gems buy cosmetic licences, one character, Luna(, one place key)?[^.]*, nothing else\. Cases are earned: one at 3 weekly goals, one at 6\./); assert.doesNotMatch(t, /and cases, nothing else/);
+  x.recordAge(1990, 1, 'US'); t = show('the wallet, cases to buy', x.walletPage()); assert.match(t, /Gems buy cosmetic licences, [^.]* and cases, nothing else\. No cash value/); assert.doesNotMatch(t, /Cases are earned/);
   console.log('PASS on: its page, its card, an older case, the old rules, owned; every figure the ledger\'s, no promise and no speed it does not have');
 }
 process.exit(0);

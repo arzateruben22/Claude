@@ -7,10 +7,10 @@
 // It is done once per person and rim, when the arms are built. The frame is the finished hands' own (wheel-hands.ts H, mm).
 import { Bones, V3, add, cross, dot, len, madd, mul, norm, perp, sub } from '../../preview/hands-sdf';
 import { bonesOf, dimsOf, frames, LOOSE, mixed, OPEN, RELAXED, type D2 } from '../../preview/hands-live';
-import { HANDS, type CastHandsId, type HandsId, type RealHandsId } from './real-hands';
+import { HANDS, type CastHandsId, type HandsId, type RealHandsId, type RingSpec } from './real-hands';
 import { WHEEL_CAST } from './wheel-cast-data';
 import { rimOf } from './rims';
-import { heldHand, heldOf, movingHand, type HandPoints, type Held, type MoveKey, type RimKind } from './wheel-hands';
+import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type Held, type MoveKey, type RimKind } from './wheel-hands';
 
 /** where a hand lies on a rim: its frame in the wheel's (the wrist, mm, and the axes), the arm's way out of it, and its bones as `packBones` writes them */
 export interface CastGrip { o: V3; ax: [V3, V3, V3]; fd: V3; b: number[] }
@@ -59,6 +59,56 @@ export function offRim(id: HandsId, kind: RimKind, P: number[], from: number, to
   for (let i = from; i < to; i += 3) for (let k = 0; k < 4; k++) { const [x, y, z] = [P[i], P[i + 1], P[i + 2]], d = R(x, y, z); if (d >= -0.1) break; const gx = R(x + e, y, z) - d, gy = R(x, y + e, z) - d, gz = R(x, y, z + e) - d, l = Math.hypot(gx, gy, gz) || 1; P[i] -= (gx / l) * d; P[i + 1] -= (gy / l) * d; P[i + 2] -= (gz / l) * d; }
 }
 
+/** Luna's rings lie on her skin as it is in that place: flesh gives, against a rim, between two fingers and as a thumb opens, by up to 5 mm. So her hand as it lies there is cut across the bone
+ *  under the ring's middle and both its edges, 24 places round (mm); where the finger's own skin does not close (at its root) it is the outline of the hand at rest. `moves`: on a rim, the
+ *  hand that is about to leave it, whose points are other ones; where the rim has pressed all its flesh off the bone's one side (a thumb's inner side), the ring sets out flat there too */
+const cuts = new Map<string, number[]>();
+function skinRound(id: RealHandsId, key: MoveKey, r: RingSpec, moves = false): number[] {
+  const k = `${id} ${key} ${moves} ${r.finger} ${r.joint ?? 0} ${r.at} ${r.wide}`, hit = cuts.get(k); if (hit) return hit;
+  const rimmed = key !== 'relaxed' && key !== 'open' && key !== 'loose', onRim = rimmed && !moves, G: HandPoints & { places?: Record<string, Float32Array> } = onRim ? heldHand(id, key as RimKind) : movingHand(id), own = ownIn(id, onRim ? key as RimKind : 'move', G), pos = G.places?.[key] ?? G.pos, b = boneOf(id, key, r.finger, r.joint), rest = roundOf(id, r), N = rest.length, TAU = Math.PI * 2, side = cross(b.d, b.n), P = new Float32Array(G.skin * 3), on = new Uint8Array(G.skin);
+  for (let v = 0; v < G.skin; v++) if (Math.floor((own.charCodeAt(v) - 48) / 11) === r.finger) { const w: V3 = [pos[v * 3] - b.o[0], pos[v * 3 + 1] - b.o[1], pos[v * 3 + 2] - b.o[2]]; on[v] = 1; P[v * 3] = dot(w, side); P[v * 3 + 1] = dot(w, b.d) - b.l * r.at; P[v * 3 + 2] = dot(w, b.n); }
+  const across = [-r.wide / 2, 0, r.wide / 2].map((y) => {
+    const R = new Float32Array(N);
+    for (let i = 0; i < G.skinIdx; i += 3) {
+      const t = [G.idx[i], G.idx[i + 1], G.idx[i + 2]]; if (!on[t[0]] || !on[t[1]] || !on[t[2]]) continue; const e: number[] = [];
+      for (let q = 0; q < 3; q++) { const a = t[q] * 3, c = t[(q + 1) % 3] * 3; if (P[a + 1] > y !== P[c + 1] > y) { const f = (y - P[a + 1]) / (P[c + 1] - P[a + 1]); e.push(P[a] + (P[c] - P[a]) * f, P[a + 2] + (P[c + 2] - P[a + 2]) * f); } }
+      if (e.length < 4) continue; const [x0, z0, x1, z1] = e, q0 = Math.atan2(x0, z0); let dq = Math.atan2(x1, z1) - q0; dq -= TAU * Math.round(dq / TAU);
+      for (let j = Math.ceil((Math.min(q0, q0 + dq) / TAU) * N); j <= (Math.max(q0, q0 + dq) / TAU) * N; j++) { const q = (j / N) * TAU, u = Math.sin(q) * (z1 - z0) - Math.cos(q) * (x1 - x0), n = ((j % N) + N) % N; if (Math.abs(u) > 1e-6) { const x = (x0 * (z1 - z0) - z0 * (x1 - x0)) / u; if (x < rest[n] + 7) R[n] = Math.max(R[n], x); } }   // (further out it is the root of the same curled finger)
+    }
+    return R;
+  });
+  const out = Array.from({ length: N }, (_, i) => { const [a, m, c] = across.map((R) => R[i]); return m ? Math.min(rest[i] + 1.5, Math.max(m, a && c ? (a + c) / 2 : 0)) : rimmed && moves ? 1 : rest[i]; }); cuts.set(k, out); return out;
+}
+const angle = (N: number, y: number, z: number) => { const u = ((Math.atan2(z, y) / (Math.PI * 2) + 1) % 1) * N, i = Math.floor(u) % N; return [i, (i + 1) % N, u - Math.floor(u)] as const; };
+/** a ring made for the hand at rest (`rest`: its points in that place's frame, mm) as it lies on the skin in that place */
+export function fitRing(id: RealHandsId, key: MoveKey, r: RingSpec, P: number[] | Float32Array, from: number, to: number, moves = false) {
+  const b = boneOf(id, key, r.finger, r.joint), side = cross(b.d, b.n), even = (R: ArrayLike<number>) => { const N = R.length; return Array.from({ length: N }, (_, i) => { let s = 0; for (let k = -4; k <= 4; k++) s += (5 - Math.abs(k)) * R[(i + k + N) % N]; return Math.max(s / 25, R[i] - 0.12); }); }, A = even(roundOf(id, r)), B = even(skinRound(id, key, r, moves));
+  for (let i = from; i < to; i += 3) { const w: V3 = [P[i] - b.o[0], P[i + 1] - b.o[1], P[i + 2] - b.o[2]], y = dot(w, b.n), z = dot(w, side), l = Math.hypot(y, z), [p, q, f] = angle(A.length, y, z), g = ((B[p] - A[p]) * (1 - f) + (B[q] - A[q]) * f) / (l || 1); for (let k = 0; k < 3; k++) P[i + k] += (b.n[k] * y + side[k] * z) * g; }
+}
+/**
+ * and what of it (its points in the hand's own frame, mm) the rim or the next finger is in the way of on that rim gives way. No point leaves the ring's own plane, so it never runs into the
+ * ring beside it; and between two fingers each ring keeps to its own side, so those never go through each other either
+ */
+export function pressRing(id: RealHandsId, kind: RimKind, r: RingSpec, P: number[] | Float32Array, from: number, to: number) {
+  interface Leg { o: V3; d: V3; n: V3; s: V3; l: number; on: { at: number; round: ArrayLike<number> }[] }
+  const rim = rimSeen(id, kind), worn = HANDS[id].rings.filter((q) => q.hand === r.hand), e = 0.05;
+  /** a finger's bone with its outline where rings are worn on it (one that wears none has its finger's next one's) */
+  const leg = (f: number, j: number): Leg => { const b = boneOf(id, kind, f, j), its = worn.filter((q) => q.finger === f), k = Math.min(...its.map((q) => Math.abs((q.joint ?? 0) - j))); return { ...b, s: cross(b.d, b.n), on: its.filter((q) => Math.abs((q.joint ?? 0) - j) === k).map((q) => ({ at: q.at * b.l, round: (q.joint ?? 0) === j ? skinRound(id, kind, q) : roundOf(id, q) })) }; };
+  const own = leg(r.finger, r.joint ?? 0), c = madd(own.o, own.d, r.at * own.l), next = r.finger === 4 ? [] : [r.finger - 1, r.finger + 1].filter((f) => f >= 0 && f < 4 && worn.some((q) => q.finger === f)).flatMap((f) => [0, 1, 2].map((j) => leg(f, j))).filter((B) => segT(c, B.o, madd(B.o, B.d, B.l)).d < 24);
+  /** how far a point is off that bone's skin, and the way out there; none far from it */
+  const off = (B: Leg, p: V3): [number, V3] | null => { const w = sub(p, B.o), a = dot(w, B.d), y = dot(w, B.n), z = dot(w, B.s), l = Math.hypot(y, z); if (l > 14 || a < -1 || a > B.l + 1) return null; let R = B.on[0]; for (const q of B.on) if (Math.abs(q.at - a) < Math.abs(R.at - a)) R = q; const [i, k, f] = angle(R.round.length, y, z); return [l - R.round[i] * (1 - f) - R.round[k] * f, mul(add(mul(B.n, y), mul(B.s, z)), 1 / (l || 1))]; };
+  for (let i = from; i < to; i += 3) {
+    let p: V3 = [P[i], P[i + 1], P[i + 2]], clear = false; const m = madd(c, own.d, dot(sub(p, c), own.d));
+    // (the shortest way out of what is in the way, across the finger and never away from it; `c` how far in, `g` which way it lessens)
+    const go = (c: number, g: V3) => { const v = norm(sub(p, m)), f = madd(g, own.d, -dot(g, own.d)), h = madd(f, v, -Math.max(0, dot(f, v) + 0.2)); p = madd(p, h, Math.min(1.5, c / Math.max(0.2, dot(h, g))) / Math.max(1, len(h))); clear = false; };
+    for (let k = 0; k < 16 && !clear; k++) {
+      clear = true; const d = rim(...p); if (d < 0.02) go(0.04 - d, mul([rim(p[0] + e, p[1], p[2]) - d, rim(p[0], p[1] + e, p[2]) - d, rim(p[0], p[1], p[2] + e) - d], 1 / e));
+      for (const B of next) { const b = off(B, p), a = b && b[0] < 1.8 && off(own, p); if (!b || !a) continue; const h = Math.min(a[0] + 0.12, 1.8) - b[0]; if (h > 0.01) go(h + 0.01, a[0] + 0.12 < 1.8 ? sub(b[1], a[1]) : b[1]); }
+    }
+    [P[i], P[i + 1], P[i + 2]] = p;
+  }
+}
+
 /** how one bone's flesh goes over to the other person's: along it, out of its back, across it, and how the ways its skin faces turn with it */
 interface Move { a: V3; m: number[]; n: number[]; t: V3 }
 const move = (A: { o: V3; m: V3[] }, B: { o: V3; m: V3[] }, s: V3): Move => { const m: number[] = [], n: number[] = []; for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) { let x = 0, y = 0; for (let i = 0; i < 3; i++) { x += B.m[i][r] * s[i] * A.m[i][q]; y += (B.m[i][r] / s[i]) * A.m[i][q]; } m.push(x); n.push(y); } return { a: A.o, m, n, t: B.o }; };
@@ -83,29 +133,35 @@ const segT = (p: V3, a: V3, b: V3) => { const e = sub(b, a), l = dot(e, e), t = 
 function lies(A: Bones, c: number, skin: boolean, p: V3, B: number[], w: number[]) {
   const add1 = (b: number, x: number) => { if (x > 0.004) { B.push(b); w.push(x); } };
   const g = Math.floor(c / 11), share = skin ? (c % 11) / 10 : 1; B.length = w.length = 0;
-  const up = dot(p, A.fd), arm = skin ? sm(-14, 24, up) : 0; let back: V3 = A.N, onF = 0;
+  const up = dot(p, A.fd), arm = skin ? sm(-14, 24, up) : 0; let back: V3 = A.N, side: V3 = A.N, onF = 0;
   if (g < 5) {
     const J = A.digits[g].joints, S = [0, 1, 2].map((k) => segT(p, J[k], J[k + 1])); let k = 0; if (S[1].d < S[0].d) k = 1; if (S[2].d < S[k].d) k = 2;
     // (over a joint one bone hands over to the next, half and half on the line between them)
     const r = g === 4 ? 6 : 4.5, L = len(sub(J[k + 1], J[k])), x = (1 - arm) * share, lo = k > 0 ? 0.5 - 0.5 * sm(0, r, S[k].t) : 0, hi = k < 2 ? 0.5 * sm(L - r, L, S[k].t) : 0, root = k === 0 && g < 4 ? 1 - sm(-8, 8, S[0].t + S[0].over) : 0;
     add1(4 + g * 3 + k, x * (1 - lo - hi) * (1 - root)); if (lo) add1(3 + g * 3 + k, x * lo); if (hi) add1(5 + g * 3 + k, x * hi * (1 - root)); if (root) add1(g, x * root);
     back = A.digits[g].dorsal[k]; onF = 1 - sm(9, 13, S[k].d);
+    // (what is the back there: over a joint it goes over from the one bone's to the next one's, at a knuckle from the hand's own. A curled finger's knuckle faces out of the back of the hand and yet away from
+    // its first bone's back: until 2026-12-28 it was given the palm's tone, a light orange patch on Tyrone's)
+    const D = A.digits[g].dorsal, before = k > 0 ? 0.5 - 0.5 * sm(0, 11, S[k].t) : 0, after = k < 2 ? 0.5 * sm(L - 11, L, S[k].t) : 0, hand = k === 0 && g < 4 ? 1 - sm(-8, 14, S[0].t + S[0].over) : 0;
+    side = mul(back, (1 - before - after) * (1 - hand)); if (before) side = madd(side, D[k - 1], before); if (after) side = madd(side, D[k + 1], after); if (hand) side = madd(side, A.N, hand);
   }
   if (share < 1 && arm < 1) { const m = [0, 0, 0, 0]; let t = 0; for (let i = 0; i < 4; i++) { const q = segT(p, A.base[i], A.mcp[i]).d; t += m[i] = 1 / (q * q * q + 40); } for (let i = 0; i < 4; i++) add1(i, (m[i] / t) * (1 - share) * (1 - arm)); }
   if (arm) add1(FORE, arm);
-  return { up, back, onF };
+  return { up, back, side, onF, its: g < 5 ? share : 0, web: g === 4 || g === 0 ? 1 - sm(24, 36, segT(p, A.base[0], A.mcp[0]).d) : 0 };
 }
-/** each point carried over by the bones it lies on; `N` the ways it faces, or null. Returns how palm-side each point is */
+/** each point carried over by the bones it lies on; `N` the ways it faces, or null. Returns how palm-side each point is: `palm` for its tone, `inner` by its own bone alone (what `worn` leaves as it is) */
 function carry(F: Flesh, own: string, P: Float32Array, N: Float32Array, n: number, skin: number) {
-  const { A, moves } = F, out = new Float32Array(n * 3), nn = new Float32Array(n * 3), palm = new Float32Array(n), B: number[] = [], w: number[] = [], p: V3 = [0, 0, 0];
+  const { A, moves } = F, out = new Float32Array(n * 3), nn = new Float32Array(n * 3), palm = new Float32Array(n), inner = new Float32Array(n), B: number[] = [], w: number[] = [], p: V3 = [0, 0, 0];
   for (let v = 0; v < n; v++) {
-    const o = v * 3; p[0] = P[o]; p[1] = P[o + 1]; p[2] = P[o + 2]; const { up, back, onF } = lies(A, own.charCodeAt(v) - 48, v < skin, p, B, w);
+    const o = v * 3; p[0] = P[o]; p[1] = P[o + 1]; p[2] = P[o + 2]; const { up, back, side, onF, its, web } = lies(A, own.charCodeAt(v) - 48, v < skin, p, B, w);
     let s = 0; for (const x of w) s += x; let x = 0, y = 0, z = 0, a = 0, b = 0, d = 0; const nx = N[o], ny = N[o + 1], nz = N[o + 2];
     for (let i = 0; i < w.length; i++) { const M = B[i] === FORE ? F.fore(up) : moves[B[i]], q = w[i] / s, px = p[0] - M.a[0], py = p[1] - M.a[1], pz = p[2] - M.a[2], m = M.m, k = M.n; x += q * (M.t[0] + m[0] * px + m[1] * py + m[2] * pz); y += q * (M.t[1] + m[3] * px + m[4] * py + m[5] * pz); z += q * (M.t[2] + m[6] * px + m[7] * py + m[8] * pz); a += q * (k[0] * nx + k[1] * ny + k[2] * nz); b += q * (k[3] * nx + k[4] * ny + k[5] * nz); d += q * (k[6] * nx + k[7] * ny + k[8] * nz); }
     const l = Math.hypot(a, b, d) || 1; out[o] = x; out[o + 1] = y; out[o + 2] = z; nn[o] = a / l; nn[o + 1] = b / l; nn[o + 2] = d / l;
-    if (v < skin) { const ud = norm(add(mul(A.N, 1 - onF), mul(back, onF))); palm[v] = sm(0.05, 0.75, -(nx * ud[0] + ny * ud[1] + nz * ud[2])) * (1 - sm(-10, 12, up)); }
+    if (v < skin) { const of = (b: V3) => { const ud = norm(add(mul(A.N, 1 - onF), mul(b, onF))); return sm(0.05, 0.75, -(nx * ud[0] + ny * ud[1] + nz * ud[2])) * (1 - sm(-10, 12, up)); }; inner[v] = of(back);
+      // (a finger's outside is its back however thick its flesh there; and in the web between thumb and first finger, what faces out of the back of the hand is back)
+      palm[v] = Math.min(inner[v], of(side), 1 - its * (1 - sm(0.05, 0.75, -(nx * side[0] + ny * side[1] + nz * side[2]))), 1 - web * sm(0, 0.35, nx * A.N[0] + ny * A.N[1] + nz * A.N[2])); }
   }
-  return { P: out, N: nn, palm };
+  return { P: out, N: nn, palm, inner };
 }
 /** every point's neighbours' mean of `F` (3 numbers a point), into `S` */
 function mean(F: Float32Array, idx: ArrayLike<number>, last: number, S: Float32Array, c: Uint16Array) {
@@ -178,7 +234,7 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
   for (let i = 0; i < sk * 3; i++) Q[i] = P[i] + D[i];
   // more flesh over the bones: the back of the hand and the roots of the fingers lose their cords and hollows and fill a little
   if (soft) {
-    const w = new Float32Array(sk); for (let v = 0; v < sk; v++) { const c = own.charCodeAt(v) - 48, g = Math.floor(c / 11), o = v * 3, tip = g < 5 ? len(sub([Q[o], Q[o + 1], Q[o + 2]], B.digits[g].joints[3])) : 99; w[v] = soft * (1 - C.palm[v]) * sm(20, 34, tip) * (rb ? sm(3, 9, rb(Q[o], Q[o + 1], Q[o + 2])) : 1) * (1 - sm(20, 34, dot([Q[o], Q[o + 1], Q[o + 2]], B.fd))); }
+    const w = new Float32Array(sk); for (let v = 0; v < sk; v++) { const c = own.charCodeAt(v) - 48, g = Math.floor(c / 11), o = v * 3, tip = g < 5 ? len(sub([Q[o], Q[o + 1], Q[o + 2]], B.digits[g].joints[3])) : 99; w[v] = soft * (1 - C.inner[v]) * sm(20, 34, tip) * (rb ? sm(3, 9, rb(Q[o], Q[o + 1], Q[o + 2])) : 1) * (1 - sm(20, 34, dot([Q[o], Q[o + 1], Q[o + 2]], B.fd))); }
     for (let k = 0; k < 14; k++) { mean(Q, G.idx, G.skinIdx, S, cnt); for (let v = 0; v < sk; v++) if (w[v] > 0.01 && cnt[v] > 3) for (let i = v * 3; i < v * 3 + 3; i++) Q[i] += (k & 1 ? -0.34 : 0.5) * w[v] * (S[i] / cnt[v] - Q[i]); }
     for (let v = 0; v < sk; v++) for (let i = v * 3; i < v * 3 + 3; i++) Q[i] += C.N[i] * w[v] * 0.9;
     const F = faces(Q, G.idx, n); for (let v = 0; v < sk; v++) if (w[v] > 0.01) { const i = v * 3, k = Math.min(1, w[v] * 1.6), x = C.N[i] * (1 - k) + F[i] * k, y = C.N[i + 1] * (1 - k) + F[i + 1] * k, z = C.N[i + 2] * (1 - k) + F[i + 2] * k, l = Math.hypot(x, y, z) || 1; C.N[i] = x / l; C.N[i + 1] = y / l; C.N[i + 2] = z / l; }

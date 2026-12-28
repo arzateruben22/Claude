@@ -36,7 +36,7 @@ if (!A.includes('--nobuild')) {
   if (at.startsWith('origin/')) sh(`git -C ${G} fetch -q origin ${at.slice(7)}:refs/remotes/${at}`);
   if (!existsSync(`${W}/next`)) sh(`git -C ${G} worktree add -q --detach ${W}/next ${at}`);
   sh(`git -C ${W}/next checkout -q -f --detach ${at}`);
-  for (const w of ['next', 'release']) if (existsSync(`${W}/${w}`)) sh(`git -C ${W}/${w} sparse-checkout add top-speed-ultra/control/gfx/freeway-pass4/scripts 2>/dev/null || true`);   // lib.mjs, which about 23 tests import
+  for (const w of ['next', 'release']) if (existsSync(`${W}/${w}`)) sh(`git -C ${W}/${w} sparse-checkout add top-speed-ultra/control/gfx/freeway-pass4/scripts top-speed-ultra/control/gfx/followup-2026-12-13/cabin 2>/dev/null || true`);   // lib.mjs, which about 23 tests import, and the lens that cockpit-reach.mjs reads
   if (!existsSync(`${NEW}/node_modules`)) symlinkSync(`${G}/top-speed-ultra/node_modules`, `${NEW}/node_modules`);
   const sha = sh(`git -C ${W}/next rev-parse HEAD`), mark = `${NEW}/dist/BUILT`;
   if (!existsSync(mark) || readFileSync(mark, 'utf8') !== sha) {
