@@ -2660,3 +2660,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 ## Chad's skeleton (2026-12-28, ~12:50 PM PT)
 - Asked "Do you want me to change his skeleton so the arms and hands match your picture?": "Yes fix his skeleton so the arms match".
   For Chad only. Brief: `briefs/chad-closer-2026-12-28.md`, round 2.
+
+## Launch material from ChatGPT (2026-12-28, ~2:20 PM PT)
+- The owner sent a zip made with ChatGPT from the main chat's prompt: a privacy policy draft and App Store listing text
+  (`owner-refs/launch/`), four-view sheets of Danny, Jordy, Kate and Tyrone, an open push hand from the seat, and four icon ideas
+  (`images/chatgpt-launch-2026-12-28/`). Drafts: nothing chosen yet. The push hand is added to the hands brief as its target.
+  Earlier, ~1:50 PM, the owner asked what Locked In does and what ChatGPT could be doing ("Well send me a prompt", "Bro all in one go").
