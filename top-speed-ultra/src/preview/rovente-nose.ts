@@ -77,8 +77,9 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     const wall = (z: number, t: number) => { const b = slope(z, 0), y = lerp(0.12, b.y, t); return v3(lerp(INNER, b.x, Math.pow(t, 1.6)), y, b.z); };
     const T = (n: number) => range(0, 1, cnt(n));
     // (its lower part black, so the pod stands free of the beak)
-    sheet('dark', zs.map((z) => range(0, 0.62, cnt(5)).map((t) => wall(z, t))), IN);
-    sheet('paint', zs.map((z) => range(0.62, 1, cnt(5)).map((t) => wall(z, t))), IN, 1);
+    const PAINTED = 0.93;
+    sheet('dark', zs.map((z) => range(0, PAINTED, cnt(8)).map((t) => wall(z, t))), IN);
+    sheet('paint', zs.map((z) => range(PAINTED, 1, 2).map((t) => wall(z, t))), IN, 1);
 
     // (a strip on under the old skin's edge, so no light shows between the two)
     const tuck = (f: (z: number, t: number) => V3, n: number) => [0, 1].map((k) => T(n).map((t) => { const p = f(NOSE_JOIN, t); if (k) { p.z += 0.05; p.y = body.top(p.z, Math.min(p.x, body.shoulder(p.z).Ws)); } p.y -= 0.0015 + 0.003 * k; return p; }));
@@ -229,6 +230,9 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     solid([[-2.42, 0.075], [-2.4, 0.15], [-2.24, 0.255], [-2.0, 0.375], [-2.1, 0.235], [-2.14, 0.075]], 0.968, 0.012, 0.05);
     solid([[-2.46, 0.11], [-2.35, 0.34], [-2.27, 0.37], [-2.4, 0.11]], 0.09, 0.01);
     // the dive planes: two sharp blades rising back along each pod's flank
+    // (between them the flank is cut open: a black gill, a point at the front, open at the wheel)
+    const flankAt = (z: number, y: number) => (z < Z0 ? outer(clamp((z + 2.35) / (Z0 + 2.35), 0, 1), clamp((y - 0.165) / 0.45, 0, 1)).x : sideX(z, y));
+    sheet('scoop', range(0, 1, cnt(12)).map((t) => { const z = lerp(-2.2, ZA - 0.004, t); return range(0, 1, 4).map((k) => { const y = lerp(lerp(0.315, 0.3, t), lerp(0.325, 0.47, Math.pow(t, 0.8)), k); return v3(flankAt(z, y) + 0.003, y, z); }); }), OUT);
     for (const [y0, y1, za, zc, w] of [[0.29, 0.36, -2.31, -1.8, 0.075], [0.4, 0.475, -2.24, -1.76, 0.06]]) {
       const rows = (h: number) => range(0, 1, cnt(8)).map((t) => { const z = lerp(za, zc, t), y = lerp(y0, y1, t ** 1.5), x = z < Z0 ? outer(clamp((z + 2.35) / (Z0 + 2.35), 0, 1), clamp((y - 0.165) / 0.45, 0, 1)).x : sideX(z, y); return [v3(x - 0.03, y + h, z), v3(x + w * Math.pow(t, 0.6), y - 0.012 + h * 0.4, z + 0.07 * t * t)]; });
       sheet('carbon', rows(0.004), UP, 0.4); sheet('carbon', rows(-0.004), DOWN, 0.4);
