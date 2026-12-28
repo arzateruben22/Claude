@@ -89,11 +89,12 @@ export class Room {
   }
   /** twice the area of a triangle of the buffer, as a vector along its normal */
   private span(i: number, j: number, k: number) {
-    const P = this.pos, [a, b, c, d, e, f] = [0, 1, 2].map((n) => P[j * 3 + n] - P[i * 3 + n]).concat([0, 1, 2].map((n) => P[k * 3 + n] - P[i * 3 + n]));
+    const P = this.pos; i *= 3; j *= 3; k *= 3;
+    const a = P[j] - P[i], b = P[j + 1] - P[i + 1], c = P[j + 2] - P[i + 2], d = P[k] - P[i], e = P[k + 1] - P[i + 1], f = P[k + 2] - P[i + 2];
     return [b * f - c * e, c * d - a * f, a * e - b * d];
   }
   /** a triangle of the index, unless it has no area (a ball's quads close to a point at each pole: one half of each is nothing) */
-  private face(i: number, j: number, k: number) { if (Math.hypot(...this.span(i, j, k)) > 2e-9) this.idx.push(i, j, k); }
+  private face(i: number, j: number, k: number) { const n = this.span(i, j, k); if (n[0] * n[0] + n[1] * n[1] + n[2] * n[2] > 4e-18) this.idx.push(i, j, k); }
   /** a level face looking up (or down) */
   flat(x0: number, z0: number, x1: number, z1: number, y: number, hex: number, o: Look = {}, up = true) {
     if (up) this.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], hex, o); else this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], hex, o);
