@@ -15,9 +15,11 @@ const COAT = 0.3, COAT_OWN = 0.3;
 const WHOLE = { day: 0.2, night: 0.4 };
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-/** how much of it: on the drive's side it comes with the last of the way out, not over the seat, which has its own light */
+/** how much of it: on the drive's side some of it as you leave the seat (a black cabin fills the picture there, the OC
+ *  Hypercar's), the whole with the last of the way out */
+const EARLY = 0.5;
 export const carLightAt = (progress: number, night: number) => {
-  if (progress <= THRESHOLD) return smooth((progress / THRESHOLD - 0.3) / 0.6);
+  if (progress <= THRESHOLD) { const x = progress / THRESHOLD; return Math.max(EARLY * smooth(x / 0.25), smooth((x - 0.3) / 0.6)); }
   const w = mix(WHOLE.day, WHOLE.night, night); return 1 - smooth(((progress - THRESHOLD) / (1 - THRESHOLD) - w) / (1 - w));
 };
 
