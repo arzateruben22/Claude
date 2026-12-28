@@ -229,21 +229,29 @@ function plantBox(b: Batch, x: number, z: number) {
   for (let i = 0; i < 4; i++) b.boxMM(x + 0.2, 0.5 + i * 0.24, z + 3.2, x + 2.2, 0.62 + i * 0.24, z + 3.23, CHAR);
   for (const f of [0.85, 2.35]) b.cyl(x + 1.2, 1.6, z + f, 0.56, 0.56, 0.16, 8, CHAR);
 }
+/** a flat facet of a mural, without the triangles that have no area (a corner given twice; the palm's upright leaf, whose width is
+ *  measured up and down). Such a triangle has no normal: where rounding left it one pixel, its light was 0 / 0, and the bloom spread
+ *  that pixel into a black block over half of the picture (2026-12-27) */
+function facet(b: Batch, p: number[], q: number[], r: number[], s: number[], facing: number[], hex: number) {
+  const cross = (c: number[], d: number[]) => { const u = c.map((v, i) => v - p[i]), w = d.map((v, i) => v - p[i]); return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; };
+  if (cross(q, r).reduce((o, v, i) => o + v * facing[i], 0) < 0) [q, s] = [s, q];   // (the whole quad turned to its face, as Batch.quadTo does)
+  for (const [c, d] of [[q, r], [r, s]]) if (Math.hypot(...cross(c, d)) > 2e-8) b.tri(p, c, d, hex);
+}
 /** the mural on the white block: an orange palm before a low sun, ours, in flat shapes on its south face */
 function mural(b: Batch) {
-  const z = MURAL.z1, at = (x: number, y: number, d: number) => [x, y, z + d], tri = (a: number[], c: number[], e: number[], hex: number, d: number) => b.quadTo(at(a[0], a[1], d), at(c[0], c[1], d), at(e[0], e[1], d), at(e[0], e[1], d), [0, 0, 1], hex);
+  const z = MURAL.z1, at = (x: number, y: number, d: number) => [x, y, z + d], tri = (a: number[], c: number[], e: number[], hex: number, d: number) => facet(b, at(a[0], a[1], d), at(c[0], c[1], d), at(e[0], e[1], d), at(e[0], e[1], d), [0, 0, 1], hex);
   const cx = -8.6, disc = (x: number, y: number, q: number, hex: number, d: number) => { for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, e = (i + 1) / 20 * Math.PI * 2; tri([x, y], [x + Math.cos(a) * q, y + Math.sin(a) * q], [x + Math.cos(e) * q, y + Math.sin(e) * q], hex, d); } };
   // big flat shapes behind it, as on the wall in the owner's picture: blue, orange and yellow cut across each other
   const T3 = (pts: number[][], hex: number, d: number) => { for (let i = 1; i + 1 < pts.length; i++) tri(pts[0], pts[i], pts[i + 1], hex, d); };
   T3([[-13.9, 0.1], [-12.1, 0.1], [-13.9, 1.6]], 0xf5a13a, 0.006); T3([[-13.9, 1.6], [-12.1, 0.1], [-10.9, 0.1], [-13.9, 2.6]], 0x1f6fd0, 0.006); T3([[-13.9, 2.6], [-13.9, 3.1], [-12.6, 3.1], [-11.5, 1.6], [-12.42, 1.35]], 0x35b7d8, 0.006);
   T3([[-12.6, 3.1], [-10.6, 3.1], [-11.5, 1.6]], 0xf7c84a, 0.006); T3([[-6.1, 0.1], [-4.1, 0.1], [-3.1, 1.5], [-5.2, 2.1]], 0xf7c84a, 0.006); T3([[-5.2, 2.1], [-3.1, 1.5], [-3.1, 3.1], [-4.6, 3.1]], 0x1f6fd0, 0.006);
   disc(cx - 1.5, 1.35, 1.05, 0xf7c84a, 0.012); disc(cx - 1.5, 1.35, 0.78, 0xf5a13a, 0.018);
-  for (const [y, w, h] of [[0.12, 8.6, 0x1f8f9c], [0.34, 7.4, 0x37b3b5], [0.55, 6, 0x9bdcd6]]) b.quadTo(at(cx - w / 2, y, 0.024), at(cx + w / 2, y, 0.024), at(cx + w / 2, y + 0.13, 0.024), at(cx - w / 2, y + 0.13, 0.024), [0, 0, 1], h);
+  for (const [y, w, h] of [[0.12, 8.6, 0x1f8f9c], [0.34, 7.4, 0x37b3b5], [0.55, 6, 0x9bdcd6]]) facet(b, at(cx - w / 2, y, 0.024), at(cx + w / 2, y, 0.024), at(cx + w / 2, y + 0.13, 0.024), at(cx - w / 2, y + 0.13, 0.024), [0, 0, 1], h);
   const O = 0xee6b1f, T = [[1.5, 0.1], [1.35, 0.8], [1.1, 1.5], [0.75, 2.15]];
-  for (let i = 0; i < 3; i++) { const w = 0.17 - i * 0.03; b.quadTo(at(cx + T[i][0] - w, T[i][1], 0.03), at(cx + T[i][0] + w, T[i][1], 0.03), at(cx + T[i + 1][0] + w - 0.03, T[i + 1][1], 0.03), at(cx + T[i + 1][0] - w + 0.03, T[i + 1][1], 0.03), [0, 0, 1], O); }
+  for (let i = 0; i < 3; i++) { const w = 0.17 - i * 0.03; facet(b, at(cx + T[i][0] - w, T[i][1], 0.03), at(cx + T[i][0] + w, T[i][1], 0.03), at(cx + T[i + 1][0] + w - 0.03, T[i + 1][1], 0.03), at(cx + T[i + 1][0] - w + 0.03, T[i + 1][1], 0.03), [0, 0, 1], O); }
   for (let f = 0; f < 9; f++) {
     const a = -0.55 + f * (Math.PI + 1.1) / 8, L = 1.35 - 0.25 * Math.max(0, Math.sin(a)), X = cx + 0.75, Y = 2.15, p = (t: number) => [X + Math.cos(a) * L * t, Math.min(3.1, Y + Math.sin(a) * L * 0.75 * t - 0.75 * t * t * (0.35 + 0.4 * Math.abs(Math.cos(a))))];
-    for (let i = 0; i < 5; i++) { const q = p(i / 5), e = p((i + 1) / 5), w0 = 0.16 * Math.sin(Math.PI * (i / 5 * 0.9 + 0.1)), w1 = 0.16 * Math.sin(Math.PI * ((i + 1) / 5 * 0.9 + 0.1)); b.quadTo(at(q[0], q[1] - w0, 0.036), at(e[0], e[1] - w1, 0.036), at(e[0], e[1] + w1 * 0.6, 0.036), at(q[0], q[1] + w0 * 0.6, 0.036), [0, 0, 1], f % 2 ? O : 0xf58a3c); }
+    for (let i = 0; i < 5; i++) { const q = p(i / 5), e = p((i + 1) / 5), w0 = 0.16 * Math.sin(Math.PI * (i / 5 * 0.9 + 0.1)), w1 = 0.16 * Math.sin(Math.PI * ((i + 1) / 5 * 0.9 + 0.1)); facet(b, at(q[0], q[1] - w0, 0.036), at(e[0], e[1] - w1, 0.036), at(e[0], e[1] + w1 * 0.6, 0.036), at(q[0], q[1] + w0 * 0.6, 0.036), [0, 0, 1], f % 2 ? O : 0xf58a3c); }
   }
 }
 
@@ -253,7 +261,7 @@ function gymMural(b: Batch) {
   const at = (i: number, j: number) => [x, 0.08 + h * Math.min(1, Math.max(0, (j + (i > 0 && i < nx && j > 0 && j < ny ? 0.32 * Math.sin(i * 5.1 + j * 2.3) : 0)) / ny)), z0 + w * (i + (i > 0 && i < nx && j > 0 && j < ny ? 0.34 * Math.sin(i * 2.7 + j * 4.1) : 0)) / nx];
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     const a = at(i, j), c = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1), k = (i * 3 + j * 5) % 8;
-    if ((i + j) % 2) { b.quadTo(a, c, d, d, [1, 0, 0], hue[k]); b.quadTo(a, d, e, e, [1, 0, 0], hue[(k + 3) % 8]); } else { b.quadTo(a, c, e, e, [1, 0, 0], hue[k]); b.quadTo(c, d, e, e, [1, 0, 0], hue[(k + 3) % 8]); }
+    if ((i + j) % 2) { facet(b, a, c, d, d, [1, 0, 0], hue[k]); facet(b, a, d, e, e, [1, 0, 0], hue[(k + 3) % 8]); } else { facet(b, a, c, e, e, [1, 0, 0], hue[k]); facet(b, c, d, e, e, [1, 0, 0], hue[(k + 3) % 8]); }
   }
 }
 /** a colour as the batches hold it: linear, 0 to 1 */
