@@ -6,9 +6,9 @@
 // The view turns and moves on under it at once, so the held picture is drawn as seen from where the eye is now (laid on the
 // ground beside the car, or far off above the horizon): held flat to the screen it hung over the car as a double exposure.
 // Retro's scenes match and take none of this.
-import { LinearFilter, Matrix3, Matrix4, Texture, Vector3, type PerspectiveCamera, type WebGLRenderer } from 'three';
+import { LinearFilter, Matrix3, Matrix4, MirroredRepeatWrapping, Texture, Vector3, type PerspectiveCamera, type WebGLRenderer } from 'three';
 
-const HOLD = 0.2;
+const HOLD = 0.12;   // (at 0.2 s the car, nearer than the plane, still showed a second edge by day)
 /** the plane the held picture lies on, under the eye: between the ground (about 1.25 m) and the sill of the open door */
 const PLANE = 1.1;
 export const STEP_HOLD_GLSL = `uniform sampler2D uHold; uniform float uHoldK; uniform mat3 uHoldA; uniform vec3 uHoldB; uniform vec3 uHoldN;
@@ -17,7 +17,7 @@ vec3 stepHold( vec3 c, vec2 at ) {
   vec3 u = vec3( at, 1.0 ), q = uHoldA * u + uHoldB * max( 0.0, - dot( uHoldN, u ) );
   if ( q.z <= 0.0 ) return c;
   vec2 p = q.xy / q.z, off = max( vec2( 0.0 ), abs( p - 0.5 ) - 0.5 );
-  return mix( c, texture2D( uHold, clamp( p, 0.001, 0.999 ) ).rgb, uHoldK * ( 1.0 - smoothstep( 0.0, 0.15, max( off.x, off.y ) ) ) );
+  return mix( c, texture2D( uHold, p ).rgb, uHoldK * ( 1.0 - smoothstep( 0.0, 0.25, max( off.x, off.y ) ) ) );
 }`;
 /** after everything else in a last pass, in display colour; `c` the pass's colour */
 export const stepHoldMix = (c: string) => `${c} = stepHold( ${c}, vUv );`;
@@ -40,7 +40,8 @@ export const STEP_HOLD = {
     this.clear();
     const r = this.into[side]; if (!r) return;
     const map = new Texture(canvas);
-    map.generateMipmaps = false; map.minFilter = map.magFilter = LinearFilter; map.needsUpdate = true;
+    map.generateMipmaps = false; map.minFilter = map.magFilter = LinearFilter; map.wrapS = map.wrapT = MirroredRepeatWrapping;   // (past its border: more of the same ground, without streaks)
+    map.needsUpdate = true;
     r.initTexture(map);
     this.map = map; this.side = side; this.t = 0; from.set = false;
   },
