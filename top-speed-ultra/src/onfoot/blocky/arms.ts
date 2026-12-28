@@ -110,7 +110,18 @@ if ( vLod.y > 1.0 ) {
     vec3 e = reflect( - normalize( vViewPosition ), normal );
     diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.62, 0.42, 0.2 ), vec3( 1.55, 1.5, 1.0 ), smoothstep( - 0.75, 0.5, e.y ) ) + vec3( 0.6, 0.5, 0.3 ) * smoothstep( 0.45, 1.0, e.y );
     totalEmissiveRadiance += diffuseColor.rgb * room * 0.95; diffuseColor.rgb *= 0.8;
-  } else if ( vLod.y > 2.99 ) totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * room * 0.4;
+    #ifndef TOON
+    // (metal gives back no more light than falls on it: over 1, the sum of the light thrown to and fro in rough metal turns over, and single pixels along the bands came out bright green)
+    diffuseColor.rgb /= max( 1.0, max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) );
+    #endif
+  } else if ( vLod.y > 2.99 ) {
+    #ifdef TOON
+    totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * room * 0.4;
+    #else
+    // (in real daylight every face of a stone was past white, and the stone one white spot: there its brightest face is as white as paper and its deep ones are deep)
+    totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * min( room, 0.2 ) * 0.4; diffuseColor.rgb *= mix( 1.0, 0.4, smoothstep( 0.2, 0.5, room ) );
+    #endif
+  }
 }`;
 
 /** a real hand's skin and nails (points' `aHand`: mm along the finger from the nearest joint, how deep its folds are, the nail from its
@@ -915,7 +926,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (r.side !== side) continue;
       // (as it lies there: turned from its place on the rim with the finger's bone; on the way it is fast to that bone)
       const a = boneOf(real, rimKind, r.finger, r.joint), b = boneOf(real, key, r.finger, r.joint), v3 = (p: V3) => new THREE.Vector3(...p), fr = (d: THREE.Vector3, n: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, n, new THREE.Vector3().crossVectors(d, n)));
-      const q0 = fr(v3(a.d), v3(a.n)), e = k > 0 ? 1 : 0, way = k > 0 && k < 1, q = q0.clone().slerp(fr(v3(b.d), v3(b.n)), e).multiply(q0.clone().invert()), o0 = v3(a.o), o1 = o0.clone().lerp(v3(b.o), e), T = turnTo(key), bone = 4 + r.finger * 3 + (r.finger === 4 || r.joint ? 1 : 0); T.at(k);
+      const q0 = fr(v3(a.d), v3(a.n)), e = k > 0 ? 1 : 0, way = k > 0 && k < 1, q = q0.clone().slerp(fr(v3(b.d), v3(b.n)), e).multiply(q0.clone().invert()), o0 = v3(a.o), o1 = o0.clone().lerp(v3(b.o), e), T = turnTo(key), bone = 4 + r.finger * 3 + (r.finger === 4 ? 1 : r.joint); T.at(k);
       for (let v = r.from; v < r.to; v++) {
         const i = (v - r.from) * 3; mp.set(r.p[i] + (r.whole[i] - r.p[i]) * e, r.p[i + 1] + (r.whole[i + 1] - r.p[i + 1]) * e, r.p[i + 2] + (r.whole[i + 2] - r.p[i + 2]) * e).sub(o0).applyQuaternion(q).add(o1); const p = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [r.p[i], r.p[i + 1], r.p[i + 2]], [mp.x, mp.y, mp.z], false); toBind(P, v, side, p[0], p[1], p[2], false);
         mp.set(r.n[i], r.n[i + 1], r.n[i + 2]).applyQuaternion(q); const m = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [r.n[i], r.n[i + 1], r.n[i + 2]], [mp.x, mp.y, mp.z], true); toBind(N, v, side, m[0], m[1], m[2], true);
