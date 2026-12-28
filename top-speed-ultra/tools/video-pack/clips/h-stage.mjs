@@ -7,7 +7,7 @@ export async function parked({ seconds, time = 'sunset', seed = 11, store, setti
   await menuUp(page); log('menu'); await begin(page, 'Free Drive'); log('driving');
   await page.evaluate(async (out) => {   // out: parked nose to the street
     const g = window.__game; g.skipIntro?.(); await g.warmIdle(); g.setCam('chase'); g.camBlend = 1; g.traffic.reseed(7);
-    if (out) g.placeCar(g.city.graph.links[880].path(true), 14, 1, 1.9); else { g.placeCar(g.city.graph.links[880].path(), 58, 1, 3); g.stream(300); g.fastForward(.55, { steer: .22 }); } g.input.clear(); g.stream(300);
+    if (out) g.placeCar(g.city.graph.links[880].path(true), 28, 1, 1.9); else { g.placeCar(g.city.graph.links[880].path(), 58, 1, 3); g.stream(300); g.fastForward(.55, { steer: .22 }); } g.input.clear(); g.stream(300);
     for (let i = 0; i < 40 && g.phys.vx > 1.95; i++) g.fastForward(.02, { brake: 1 });
     g.input.clear(); if (!g.localVenue()) throw Error('outside the venue prompt');
   }, out);
