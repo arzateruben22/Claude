@@ -109,4 +109,18 @@ await check('a bust with a roadblock, a truck or a wedge on its way: they are go
   }
   return rows.join(', ');
 });
+await check('a bust in the far left lane 2 to 11 s before a SWAT wall: never put back in that lane, by a clear road or in traffic; with no wall near it is yours again', async () => {
+  const rows = [], v = 82;
+  for (const secs of [2, 4, 8, 11, 30]) for (const busy of [false, true]) {
+    const w = await run(60 + v * secs, v, 0); for (let i = 0; i < 6; i++) { hold(v); g.pur.bust = g.pur.under = 0; frame(60); } expect(H.run.snap.ok && p.laneOf(H.run.snap.d) === 0, `the place it goes back to is lane ${p.laneOf(H.run.snap.d) + 1}`);
+    const sn = H.run.snap, ahead = (w.s - sn.s) / v; g.pur.t = 200; g.pur.free = 0; let n = 0; g.traffic.addPatrol(p, g.phys.s - 25, 1, 18);
+    while (!H.run.hold && !g.over && n++ < 600) { hold(8); g.pur.free = 0; g.pur.bust = Math.max(g.pur.bust, 0.97); sn.s = w.s - ahead * v; frame(60); }
+    expect(H.run.hold, `${secs} s: no card (${g.why || `the meter at ${g.pur.bust.toFixed(2)}`})`); sn.d = p.laneCenter(0); sn.s = w.s - ahead * v; sn.v = v;
+    if (busy) { g.traffic.share = 1; const c = g.traffic.addKind('patrol', p, sn.s + 6, 1, 28); if (c) c.cop = false; }
+    H.game.continueChase(); const lane = p.laneOf(g.phys.d); expect(secs > 12 && !busy ? lane === 0 : secs > 12 || lane > 0, `${ahead.toFixed(1)} s before a wall${busy ? ', in traffic' : ''}: put back in lane ${lane + 1}`);
+    if (secs <= 11) { for (let i = 0; i < (secs + 2) * 60 && !g.over; i++) { g.pur.bust = 0; hold(v); frame(60); } expect(!g.over && w.passed, `${secs} s: over again: ${g.why}, passed ${w.passed}`); }
+    if (!busy) rows.push(`${ahead.toFixed(1)} s: lane ${lane + 1}`);
+  }
+  return rows.join(', ');
+});
 console.log(`${pass} of ${pass + fail} passed`); process.exit(fail ? 1 : 0);
