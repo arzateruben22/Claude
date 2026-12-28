@@ -32,10 +32,12 @@ LINES = [(0,57,'Do you know\nwho I am?'), (67,114,'Not sure.\nAsk at the bar.'),
 # frame after a simulated time skip. Stay inside each camera angle and
 # stretch only the usable motion, so the TV and cheer both start at 11.2.
 TRIMS = {
-    'night-wings': [(0,72,6)],
     'night-wings-v': [(0,72,6)],
     'fr-goal': [(0,33,1),(81,114,82)],
 }
+
+# Frames drawn before the film uses the take (v2-edl.mjs starts later).
+HEADS = {'night-needle':4, 'night-wings':6}
 
 
 def read_frame(folder, shot, f):
@@ -135,10 +137,11 @@ def card(size, i, length, film):
     im.paste(image,(cx-image.width//2,cy-image.height//2),image)
     label(im,(cx,cy+(119 if tall else 153)),'T O P   S P E E D',32,'#cbd3db',title=True)
     label(im,(cx,cy+(303 if tall else 290)),'Coming soon on iPhone',68,'#f6f9ff',title=True)
-    label(im,(cx,cy+(483 if tall else 455)),'Ultra graphics sold separately',42,'#dde2ed')
+    small = (42,41,39) if tall else (56,56,56)
+    label(im,(cx,cy+(483 if tall else 438)),'Ultra graphics sold separately',small[0],'#dde2ed')
     item = 'Chad and the Rovente' if film=='T3' else 'Rovente'
-    label(im,(cx,cy+(540 if tall else 510)),item+' sold separately',41,'#dde2ed')
-    label(im,(cx,cy+(595 if tall else 565)),'in the Chad Pack (18+)',39,'#dde2ed')
+    label(im,(cx,cy+(540 if tall else 508)),item+' sold separately',small[1],'#dde2ed')
+    label(im,(cx,cy+(595 if tall else 578)),'in the Chad Pack (18+)',small[2],'#dde2ed')
     return im
 
 
@@ -229,6 +232,8 @@ def expose(job, shots, build, reshoot, skip_capture):
         signature = fingerprint([build / 'top-speed-ultra.html'] +
                                 [RIG / (p+'.mjs') for p in ('capture','rig','shots','walk','drift')], take['key'])
         used = sorted({i for key,i in job if key==name})
+        if name in HEADS and used==list(range(HEADS[name],take['frames'])):
+            used = list(range(take['frames']))   # the whole take, head included
         # Pilots and A/B/C hooks can come back from a single short range. Full
         # editorial takes always start from frame zero in one uninterrupted run.
         first,last = used[0],used[-1]
@@ -270,7 +275,7 @@ def expose(job, shots, build, reshoot, skip_capture):
                 raise ValueError('Garage shot ended before both doors opened')
             last = None
             for j in used:
-                if any(a<=j<first for a,_,first in TRIMS.get(name,[])):
+                if j<HEADS.get(name,0) or any(a<=j<first for a,_,first in TRIMS.get(name,[])):
                     continue
                 path = dest/name/f'f{j:04}.jpg'
                 with Image.open(path) as pic:

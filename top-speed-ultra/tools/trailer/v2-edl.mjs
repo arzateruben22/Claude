@@ -36,7 +36,9 @@ function film(id, title, seconds, covers, spans) {
   cuts[id] = { title, size, list, covers };
 }
 for (const portrait of [false, true]) {
-  const take = name => ['night-' + name + (portrait ? '-v' : '')];
+  // The wide seat and showroom takes start with frames the film does not use.
+  const heads = portrait ? {} : { needle: 4, wings: 6 };
+  const take = name => ['night-' + name + (portrait ? '-v' : ''), heads[name]];
   film(portrait ? 'T1V' : 'T1', 'After Dark', 32, portrait ? 648 : 66, [
     ...['blade','eye','needle','launch','wheel','crane','dive','valet'].map(take),
     ['black',0,24], ...['power','wings','exit'].map(take), ['card',0,84],
