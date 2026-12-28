@@ -31,8 +31,9 @@ before each submission. Character counts are measured (Apple's limits in bracket
     TWO WAYS TO DRIVE
     • Free Drive: no clock and no rivals. Pick a freeway and an exit, set the time of day and the weather, choose the
       traffic, and cruise, or set a destination and let Auto-drive take it.
-    • Pursuit: Coast Patrol is on you. The heat climbs every 30 seconds; keep ahead of it, weave through traffic and
-      use the pickups on the road. How long can you last?
+    • Pursuit: Coast Patrol is on you. The heat climbs fast, to Heat 5 in about a minute;
+      stay over its minimum speed, keep ahead, weave through traffic and use the pickups on the road. How long can
+      you last?
 
     YOUR GARAGE
     Earn cars by driving: miles unlock the Folata and the Vela E, and the Tempesta comes only from After Hours

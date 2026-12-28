@@ -194,7 +194,7 @@ try {
     await open(); await tap('.back'); await tap('.mode-cell.pursuit > [role="radio"]'); await open();
     same(await page.locator('.sp-tabs [role="tab"]').evaluateAll((t) => t.map((x) => x.dataset.part)), ['chases', 'freeways'], 'parts');
     const pages = []; for (const p of ['chases', 'freeways']) { await part(p); pages.push(await page.locator('.sp-panel').innerText()); expect(!(await page.locator('.sp-panel [data-start^="Anaheim"], [data-activities]').count()), `a Free Drive place in ${p}`); }
-    expect(/Unranked/.test(pages[0]) && /Stay ahead of one patrol/.test(pages[0]) && !/Diamond Boulevard|Euclid/.test(pages.join()), pages[0]);
+    expect(/Unranked/.test(pages[0]) && /Stay ahead of the patrols/.test(pages[0]) && !/Diamond Boulevard|Euclid/.test(pages.join()), pages[0]);
     same(await page.locator('.sp-panel [data-start]').count(), QUICK.length, 'freeway starts');
     await part('chases'); same(await page.locator('[data-chase]').evaluateAll((b) => b.map((x) => x.dataset.chase)), ['Platinum Triangle', 'Harbor Blvd'], 'chases');
     const r = await sizes('start-pursuit'); await tap('.back'); await tap('.mode-cell.free > [role="radio"]'); return r;

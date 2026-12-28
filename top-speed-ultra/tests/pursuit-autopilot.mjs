@@ -16,7 +16,7 @@ import { headlessGame } from './headless-game.mjs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,walls,hands,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', ''), TRACE = process.argv.includes('--trace');
 const MPH = 2.236936, DT = 1 / 120;
-const { M } = await headlessGame({ extra: `export { cleanStretch } from './src/game/pursuit/ring'; export { DROPS } from './src/game/pursuit/drops-table'; export { CHASE } from './src/game/pursuit/table';` });
+const { M } = await headlessGame({ extra: `export { cleanStretch, roomToSlow } from './src/game/pursuit/ring'; export { DROPS } from './src/game/pursuit/drops-table'; export { CHASE } from './src/game/pursuit/table';` });
 const D = M.DROPS, A = D.autopilot;
 const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const toasts = [], ev = Object.fromEntries(['hud', 'over', 'stage', 'loading', 'graphics', 'hudToggle', 'corner'].map((k) => [k, () => {}])); ev.toast = (x) => { toasts.push(x); };
@@ -55,7 +55,7 @@ async function chase(heat, seed, car, waves = false) {
 // (nor is it a start when the car already drifts so fast at somebody beside it that no grip there is could stop it in time)
 const ready = (heat) => {
   const q = g.phys, P = g.path, h = (P.heading(q.s - 7) + P.heading(q.s) + P.heading(q.s + 7)) / 3, rel = Math.sin(q.psi - h), bend = Math.asin(Math.sin(P.heading(q.s + 14) - P.heading(q.s - 14))) / 28 * q.vx * q.vx, vd = -q.vx * rel - q.vy, on = (w) => q.d + w * (0.3 + Math.abs(w) / 26), ends = [q.d, on(vd), on(vd + (bend - q.vx * q.r) * 0.26)], a = Math.min(...ends), b = Math.max(...ends);      // (as it moves now, and as it is being steered)
-  return !g.drops.ring.shut(g.view(), g.drops.pilot.lying(P, q), g.chase, q.s, P.laneOf(q.d), ...D.ring.keep) && g.chase.tyres.flat <= 0 && g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1.5 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && Math.abs(vd) < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
+  return !g.drops.ring.shut(g.view(), g.drops.pilot.lying(P, q), g.chase, q.s, P.laneOf(q.d), ...D.ring.keep) && g.chase.tyres.flat <= 0 && g.drops.pilot.clearAhead(q, g.path, g.traffic) > 1.5 && Math.abs(q.vy) < 1.5 && Math.abs(bend) < D.ring.push && M.roomToSlow(P, q.s, q.vx) && Math.abs(vd) < 4 && q.vx > g.api.FLOOR_MPH[heat] / MPH * 0.8 && Math.abs(q.d - g.path.laneCenter(g.path.laneOf(q.d))) < 1.3
     && !g.traffic.cars.some((c) => { const ds = c.s - q.s; return c.path === g.path && ds > -6 && ds < Math.max(0, q.vx - c.v) * 1.2 + 6 && c.d > a - 2 && c.d < b + 2; });
 };
 
