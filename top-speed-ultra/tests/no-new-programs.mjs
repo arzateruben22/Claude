@@ -2,7 +2,10 @@
 // over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
 // thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
 //   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,pursuit-desk,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,lost,ramp-at-once]
-//                                  [--desk] [--json=file] [--times] [--who=luna|chad]   (drives and walks as her or him)
+//                                  [--desk] [--json=file] [--times] [--who=luna,chad,marcus-bell,...]
+// --who (2026-12-24): the drives again with each of these at the wheel, their hands off it too (a wave, the watch, the knee), and another driver
+// picked in Settings with the drive paused. In every drive a person's hands are cut behind the menu, a loading screen or a pause, never on a
+// driven frame: one cut there is a failure as a program is.
 // The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
 // Anaheim's own programs are made under the menu's cover while Free Drive is picked, so the drives that go there start once the menu
 // is through with them. `ramp-at-once` starts the moment the menu shows and takes a ramp there: they are asked for on the ramp, a few
@@ -19,7 +22,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = process.argv.slice(2);
 const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
-const who = flag('who', ''), looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
+const people = flag('who', '').split(','), fresh = people[0] ? (await import('../src/ultra/rules.ts')).fresh : null;   // (with --who: node --experimental-strip-types)
+const looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
 const DRIVES = ['pursuit-day', 'pursuit-night', 'pursuit-desk', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'lost', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
 for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
 
@@ -76,6 +80,7 @@ const kit = () => {
   };
   // the work on Anaheim's programs marks its own; `N.menu`: the menu until it is through with them, as a player who looks at it
   N.ahead = 0; { const Q = g.programs, step = Q?.step; if (step) Q.step = function (...a) { window.__ahead = true; try { return step.apply(this, a); } finally { window.__ahead = false; } }; }
+  { const c = g.car, cut = c.buildHands; N.hands = []; c.buildHands = function (...a) { const t = performance.now(), out = cut.apply(this, a); N.hands.push({ ev: window.__at ?? 'before the drive', ms: Math.round(performance.now() - t), who: g.settings.character || 'no character', driven: !!window.__at && !g.paused }); return out; }; }
   N.menu = async () => { const t = performance.now(); while (g.programs && (g.underDue || g.townDue || g.programs.busy || !g.programs.settled || !g.hourMade) && performance.now() - t < 180000) await new Promise((f) => setTimeout(f, 100)); N.waited = Math.round(performance.now() - t); };
   N.drive = (ev, secs, { cruise = 60, every = 0.5, c = {} } = {}) => { g.paused = false; for (let t = 0; t < secs; t += every) { g.fastForward(every, c, cruise); N.frame(ev); } };
   N.still = (ev, n = 3, ms = 33) => { for (let i = 0; i < n; i++) N.frame(ev, ms); };
@@ -91,7 +96,9 @@ const kit = () => {
 const chase = {
   start: () => window.NP.begin('survival', 'I-405 North', 'medium', { intro: true }),
   steps: {
-    'the intro, the first patrol car behind': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 60 && g.intro; i++) N.frame(window.__at, 100); g.endRun = () => {}; },
+    'the intro, the first patrol car behind': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 60 && g.intro; i++) N.frame(window.__at, 100);
+      // (the drive never ends here; a car that ran into a SWAT wall is put past it, where a run would have ended)
+      g.endRun = () => { if (g.walled) { const w = g.wreck.wall; g.unwreck(); g.placeCar(g.path, w.s + 90, 2, 50); } }; },
     'the first seconds': () => window.NP.drive(window.__at, 6, { cruise: 45, every: 0.25 }),
     'the first rear view': () => { const g = window.__game, N = window.NP, n = g.rearDraws; g.traffic.addKind('patrol', g.path, g.phys.s - 25, g.path.laneOf(g.phys.d), g.phys.vx); N.drive(window.__at, 1.5, { every: 0.25 }); N.log = `rear view drawn ${g.rearDraws - n} times`; if (g.rearDraws === n) throw Error('no rear view came up'); },
     'a hundred seconds, heat 1 to 5': () => { const g = window.__game, N = window.NP, seen = new Set(), on = g.chase.on; g.chase.on = (e, i) => { seen.add(e); on(e, i); }; for (let i = 0; i < 200; i++) { g.pur.bust = 0; window.NP.drive(`${window.__at}: heat ${g.pur.heat}`, 0.5, { cruise: 40 + 7 * g.pur.heat }); } g.chase.on = on; N.log = `heat ${g.pur.heat}; ${[...seen].join(', ')}`; if (g.pur.heat < 4) throw Error('the heat never rose: ' + g.pur.heat); },
@@ -100,6 +107,10 @@ const chase = {
     'nitro': () => { const g = window.__game, N = window.NP; g.chase.cans.put(g.view(), 60, g.path.laneOf(g.phys.d), g.chase.t); N.drive(window.__at, 1, { every: 0.2 }); g.chase.burn.fire(); g.chase.on('nitro', ''); N.drive(window.__at, 4); },
     'the helicopter and its light': () => { const g = window.__game, N = window.NP; if (g.pur.heat < 4) g.pur.heat = 4; N.drive(window.__at, 12); N.log = `light ${g.chase.light.state}`; },
     'the jets': () => { const g = window.__game, N = window.NP, n = g.chase.jets.passes; g.pur.heat = 5; for (let i = 0; i < 160 && g.chase.jets.passes === n; i++) { g.pur.bust = 0; N.drive(window.__at, 0.5, { cruise: 74 }); } N.drive(window.__at, 5, { every: 0.25 }); N.log = `${g.chase.jets.passes - n} passes`; if (g.chase.jets.passes === n) throw Error('the jets never came'); },
+    'a SWAT wall, past it and into it': () => { const g = window.__game, N = window.NP, W = g.chase.wall, p = g.path, cam = g.view3(), v = 70, end = g.endRun; g.pur.heat = 5; let s = g.phys.s + 600; while (W.fit(p, s, g.net) && s < p.end - 900) s += 25;
+      for (const [lane, view] of [[1, 'cockpit'], [0, 'chase']]) { g.setCam(view); g.camBlend = 1; const w = W.put(W.list[0], p, s, 0, 420); w.seen = true; g.placeCar(p, s - 420, lane, v); g.traffic.clear(); g.endRun = () => { g.over = true; };
+        for (let i = 0; i < 90 && !g.over && g.phys.s < s + 70; i++) { g.pur.bust = 0; g.phys.placeAt(p, g.phys.s, p.laneCenter(lane), v); N.drive(window.__at, 0.1, { cruise: v, every: 0.1 }); } if (g.over !== (lane === 0)) throw Error(lane ? 'the pass ended the run' : 'the wall was not hit'); }
+      for (let i = 0; i < 12; i++) N.drive(window.__at, 0.1, { cruise: 0, every: 0.1 }); N.log = `walled ${g.walled}`; g.endRun = end; g.over = false; g.unwreck(); g.setCam(cam); g.camBlend = 1; g.placeCar(p, s + 200, 1, 50); N.drive(window.__at, 2); },
     'the Autopilot and its gems': () => { const g = window.__game, N = window.NP; g.drops.ring.on = true; g.drops.ring.put(g.path, g.phys.s + 90, g.path.laneOf(g.phys.d), 90); N.drive(window.__at, 1, { every: 0.2 }); if (!g.pilot.on) g.pilotTake(); N.drive(window.__at, 11, { cruise: 0 }); },
     'each pickup, used': () => { const g = window.__game, N = window.NP; for (const id of ['clear', 'focus', 'grip']) { g.holdItem(id); N.drive(`${window.__at}: ${id}`, 0.5); g.useAbility(); N.drive(`${window.__at}: ${id}`, 1.5); } g.endAbility(); },
     'a look back': () => { const g = window.__game, N = window.NP; for (let i = 0; i < 4; i++) { g.paused = true; g.input.c.lookBack = true; N.frame(window.__at); } g.input.c.lookBack = false; g.paused = false; N.still(window.__at, 2); },
@@ -108,7 +119,9 @@ const chase = {
       await tap('sky'); for (let i = 0; i < 100 && !(g.mapCanvas?.isConnected && g.mapCanvas.clientWidth > 0 && !g.cornerAway(g.cornerRect())); i++) await new Promise((f) => setTimeout(f, 100)); const n = g.skyCopies;   // (the page has put the corner's canvas up)
       N.still(window.__at, 5, 60); const copies = g.skyCopies - n; let straight = 0; const draw = g.drawSky; g.drawSky = function (...a) { straight++; return draw.apply(this, a); }; g.setSkyFallback(true); N.still(`${window.__at}: drawn straight`, 3, 60); g.setSkyFallback(false); delete g.drawSky; await tap('map');
       N.log = `${copies} copies, ${straight} straight`; if (!copies || !straight) throw Error('the sky camera drew nothing: ' + N.log); },
-    'a crash': () => { const g = window.__game, N = window.NP; N.drive(window.__at, 2, { cruise: 0, every: 0.1, c: { steer: 1, throttle: 1, brake: 0 } }); N.log = `${g.collisions} collisions`; if (!g.collisions) throw Error('no crash'); g.input.clear(); g.resetCar(); N.drive(window.__at, 2); },
+    'a crash': () => { // (into a patrol car that stands in your lane, then on with the wheel over; only what is hit here counts: until 2026-12-27 a scuff in an earlier event passed for the crash)
+      const g = window.__game, N = window.NP, n = g.collisions, p = g.phys; let u = null; g.traffic.clear(); p.placeAt(g.path, p.s, g.path.laneCenter(1), 40); for (let k = 0; k < 6 && !u; k++) { u = g.traffic.addKind('patrol', g.path, p.s + 40 + 6 * k, 1, 0); } if (!u) throw Error('no car to hit'); u.stopT = 9;
+      N.drive(window.__at, 1.6, { cruise: 0, every: 0.1, c: { steer: 0, throttle: 1, brake: 0 } }); N.drive(window.__at, 1, { cruise: 0, every: 0.1, c: { steer: 1, throttle: 1, brake: 0 } }); N.log = `${g.collisions - n} collisions`; if (g.collisions <= n) throw Error('no crash'); g.input.clear(); g.resetCar(); N.drive(window.__at, 2); },
     'the end card': () => { const g = window.__game, N = window.NP; delete g.endRun; g.endRun('Busted'); N.still(window.__at, 8, 100); },
   },
 };
@@ -240,23 +253,26 @@ const LOST = { time: 'night', menu: true, start: () => { window.NP.allow = true;
 } };
 const PLAN = { 'pursuit-day': DAY, 'pursuit-night': NIGHT, 'pursuit-desk': DESK, free: FREE, tag: TAG, ribbon: RIBBON, 'test-ride': TEST, anaheim: ANAHEIM, venues: VENUES, walk: WALK, resume: RESUME, lost: LOST, 'ramp-at-once': ONCE };
 
+const LAST = 'the end card', HANDS = {      // (before a run's end card: after it nobody drives)
+  'the hands off the wheel': () => { const g = window.__game, N = window.NP; g.setCam('cockpit'); g.camBlend = 1; for (const p of ['wave', 'watch', 'knee', 'wheel']) { g.car.arms.setPose(p, true); N.drive(`${window.__at}: ${p}`, 1, { cruise: 30, every: 0.25 }); } N.log = `${g.settings.character} drives`; if (g.settings.character !== N.who_) throw Error(N.log); },
+  'another driver, picked with the drive paused': async () => { const g = window.__game, N = window.NP, was = g.settings.character, other = was === 'marcus-bell' ? 'kate-morgan' : 'marcus-bell', n = N.hands.length, made = await N.settings({ character: other }); N.drive(window.__at, 3, { cruise: 30 }); const back = await N.settings({ character: was }); N.drive(window.__at, 3, { cruise: 30 }); N.log = `${made} and ${back} programs made in Settings, paused; hands cut there ${N.hands.slice(n).map((h) => h.ms + ' ms').join(', ')}`; if (N.hands.length === n) throw Error('no hands cut'); },
+};
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args }));
 const report = []; let bad = 0;
 const mid = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
-for (const look of looks) for (const name of only) {
-  const plan = PLAN[name], label = `${look} ${name}`;
+for (const who of people) for (const look of looks) for (const name of only) {
+  const plan = who ? { ...PLAN[name], steps: (({ [LAST]: end, ...rest }) => ({ ...rest, ...HANDS, ...(end ? { [LAST]: end } : {}) }))(PLAN[name].steps) } : PLAN[name], label = `${look} ${name}${who ? ' ' + who : ''}`;
   const ctx = await browser.newContext(desk || plan.desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(counter);
-  if (who === 'luna') await ctx.addInitScript(() => localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
-    epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [], owned: ['luna'], equipped: {} })));
-  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', ...(who ? { character: who, packTest: true, presentation: who === 'chad' ? 'm' : 'f' } : {}), tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
+  if (who) await ctx.addInitScript((l) => { localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l)); localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 })); }, { ...fresh(Date.now() - 60000), owned: ['luna'] });
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(who ? { character: who, packTest: true, presentation: ['chad', 'marcus-bell', 'mateo-reyes', 'danny-tran'].includes(who) ? 'm' : 'f' } : {}), ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
   const page = await ctx.newPage(); page.setDefaultTimeout(1800000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(GAME).href);
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 500 });
   await page.addStyleTag({ content: '.overlay:has(.panel.paused){display:none!important}' });
-  await page.evaluate(kit);
+  await page.evaluate(kit); await page.evaluate((w) => { window.NP.who_ = w; }, who);
   if (plan.menu) await page.evaluate(() => window.NP.menu());
   await page.evaluate(plan.start);
   const start = await page.evaluate(() => ({ ...window.NP.start, quality: window.__game.settings.quality, style: window.__game.settings.style }));
@@ -276,6 +292,8 @@ for (const look of looks) for (const name of only) {
   }
   const end = await page.evaluate(() => ({ programs: window.__game.renderer.info.programs.length }));
   if (errors.length) { bad++; console.log('  FAIL  page errors:', errors.slice(0, 3).join(' | ')); }
+  const hands = await page.evaluate(() => window.NP.hands), driven = hands.filter((h) => h.driven); bad += driven.length;
+  console.log(`  ${driven.length ? 'FAIL' : 'ok  '}  hands cut while driving: ${driven.length}${driven.map((h) => ` [${h.ev}: ${h.ms} ms, ${h.who}]`).join('')}; under a cover or a pause: ${hands.length - driven.length}`);
   const under = await page.evaluate(() => window.NP.paused); if (under.length) console.log(`  (${under.length} more made in Settings with the drive paused, before it went on)`);
   const total = steps.reduce((n, s) => n + s.came.length, 0);
   console.log(`  ${label}: ${total} programs made while driving; ${end.programs} at the end`);

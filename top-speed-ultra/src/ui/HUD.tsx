@@ -250,9 +250,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           attr(heat.current, 'data-target', gap && !escaping);
           // (a phone's red strip says the minimum, and holding it clears the meter too: hud-neon.css leaves the box's own line
           // out while the strip is up. In the hypercar's seat the speed box and its strip are away: the line stays)
-          attr(heat.current, 'data-min', pu.floorUnder && (graceOn || urgent) && !(h.liveCluster && (h.view === 'cockpit' || h.view === 'free')));
+          const strip = pu.floorUnder && (graceOn || urgent) && !(h.liveCluster && (h.view === 'cockpit' || h.view === 'free'));
+          attr(heat.current, 'data-min', strip);
           const guide = pu.bust >= 1 ? 'Busted'
-            : urgent ? (danger ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
+            : urgent ? (danger && !strip ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
             : graceOn ? `Too slow · ${countdown(pu.floorGrace)}`
             : escaping ? `Escape in ${countdown(pu.escapeLeft)}`
             : gap ? `Open ${ESCAPE_METRES}m gap` : filling ? 'Unit on you' : 'Recovering';

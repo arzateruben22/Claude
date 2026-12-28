@@ -1,4 +1,4 @@
-// The hand of Luna and Chad on foot, as a distance field at rest (owner, 2026-12-23: "more realistic hands like we had in the first
+// The hand on foot of every character a player can be (first Luna's and Chad's), as a distance field at rest (owner, 2026-12-23: "more realistic hands like we had in the first
 // versions"): the driver's hand of those versions (src/preview/hands-sdf.ts, whose field and proportions this uses), opened out flat enough
 // to paint and to bend. Millimetres, a man's left hand: x toward the thumb, y down the arm from the wrist to the fingertips, z out of
 // its back. bake.mjs meshes it, paints it and writes src/onfoot/blocky/hand-data.ts and decals/hand.webp; nothing here is in the game.

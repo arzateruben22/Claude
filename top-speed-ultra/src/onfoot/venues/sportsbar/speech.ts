@@ -160,6 +160,11 @@ export class Speech {
   /** a guest is speaking now (their chat icon stays down) */
   speaking(id: number) { const key = `n${id}`; for (let i = 0; i < POOL; i++) if (this.es[i].on && this.es[i].key === key) return true; return false; }
   /** every bubble down (a fast-forward, a set clock) */
+  /** this speaker's line leaves with them (unless they have said another since) */
+  drop(sp: Speaker, text: string) {
+    const key = this.keyOf(sp);
+    for (let i = 0; i < POOL; i++) { const e = this.es[i]; if (e.on && e.key === key && e.text === text) { e.on = false; if (this.capSlot === i) this.capSlot = -1; this.layout(this.showing); } }
+  }
   clear() { for (let i = 0; i < POOL; i++) this.es[i].on = false; this.capSlot = -1; this.layout(false); }
   /** the head's screen point for slot k's speaker into hx/hy; false when it's off screen, behind the walls or not drawn */
   private head(e: Entry, k: number): boolean {
