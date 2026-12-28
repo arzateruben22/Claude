@@ -16,7 +16,7 @@ import { fitted } from '../../ultra/wardrobe/fit';
 import { signature } from '../../ultra/wardrobe/signature';
 import { clothClock, clothMaterial } from '../../ultra/wardrobe/cloth';
 import { capeOf } from '../../ultra/wardrobe/tide';
-import { layout, blockyRig, buildFigure, eyePoint, inSuit, HAND_GROW, Uniform } from './figure';
+import { layout, blockyRig, buildFigure, eyePoint, mouthPoint, inSuit, HAND_GROW, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
 import { sittingSkirt } from './shape';
@@ -66,6 +66,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[] } | null)[] = [null, null, null];
   const mats: THREE.Material[] = [], skirts: (((sat: number) => void) | undefined)[] = [];
   let lod = -1, row = 0;
+  let lipsOf: [number, number, number] | null = null;   // (measured when first asked: a sculpted face is there once it has been built)
   const eye = eyePoint(L, y), headJ = rig.joints[B.head];
 
   const buildLod = (n: 0 | 1 | 2) => {
@@ -174,6 +175,12 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       const hb = sk.bones[B.head];
       hb.updateWorldMatrix(true, false);
       return out.set(eye[0] - headJ[0], eye[1] - headJ[1], eye[2] - headJ[2]).applyMatrix4(hb.matrixWorld);
+    },
+    mouth(out = new THREE.Vector3()) {
+      const hb = sk.bones[B.head];
+      hb.updateWorldMatrix(true, false);
+      const lips = lipsOf ??= mouthPoint(L, y);
+      return out.set(lips[0] - headJ[0], lips[1] - headJ[1], lips[2] - headJ[2]).applyMatrix4(hb.matrixWorld);
     },
     stats() {
       const f = faces[lod], g = f?.mesh.geometry;

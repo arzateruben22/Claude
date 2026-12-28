@@ -1315,7 +1315,8 @@ export class BarLife {
         I.put(model, this._m.compose(off, this._q, this._s.set(1, 1, 1)), col);
       } else if (p) {
         const hp = handPoint(p, k === 'drink' ? 'R' : 'L', this._v, model === 'glass' ? 'cup' : 'bowl');
-        if (hp) I.putAt(model, hp.x, hp.y - (model === 'glass' ? 0.07 : 0.03), hp.z, c.player.heading, 1, col);
+        if (hp && k === 'drink') { const l = this.hold.lean; hp.addScaledVector(this._s.set(0, 1, 0).applyQuaternion(l), -0.07); I.put(model, this._m.compose(hp, this._q.setFromAxisAngle(this._s.set(0, 1, 0), c.player.heading).premultiply(l), this._s.set(1, 1, 1)), col); }
+        else if (hp) I.putAt(model, hp.x, hp.y - 0.03, hp.z, c.player.heading, 1, col);
       }
     }
     // staff carrying
