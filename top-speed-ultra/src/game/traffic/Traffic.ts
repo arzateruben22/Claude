@@ -8,7 +8,7 @@ import { FreewayReturn, transferReturn } from '../world/FreewayReturn';
 import * as THREE from 'three';
 import { Path, ORIGIN, LANE_W } from '../world/Path';
 import type { Network } from '../world/Network';
-import { buildClasses, wheelGeometry, CarClass, PAINTS } from './carModels';
+import { buildClasses, lorryWheelGeometry, wheelGeometry, CarClass, PAINTS } from './carModels';
 import * as M from '../../preview/car-mats';
 import { clamp, rng, smoothstep } from '../util';
 import { sweptContact } from './contact';
@@ -17,6 +17,7 @@ import { CHASE } from '../pursuit/table';
 import { HeroCars, HERO_REACH, panelShade } from './hero';
 import { TRAFFIC_SPECS } from '../../preview/traffic';
 import type { HeroKind } from './heroBody';
+import { driverGeometry } from './driver';
 import { lampShade, roadShade, wheelShade } from './shade';
 
 export interface TrafficCar {
@@ -99,6 +100,7 @@ const astride = (o: TrafficCar, lane: number) => Math.abs(o.path.laneCenter(lane
 /** back to its lane's middle as it drives (never sideways on the spot) */
 export function homeward(c: TrafficCar, dt: number, to = c.path.laneCenter(c.lane)) {
   const step = 0.25 * c.v * dt;
+const DRIVERS = 6, DRIVER_M = 34;                     // how many drivers at most of each kind, and how near (m): further off a head is under three pixels
   c.d += clamp(to - c.d, -step, step);
   if (Math.abs(to - c.d) < 0.01) { c.d = to; c.off = false; }
 }
@@ -175,7 +177,7 @@ export class Traffic {
   setNight(k: number, retro = false) { this.lampNight.value = smoothstep(0.3, 0.8, k); this.lampReal.value = retro ? 0 : 1; }
 
   constructor(private net: Network, capacity = 320) {
-    const wheel = wheelGeometry();
+    const wheel = wheelGeometry(), lorryWheel = lorryWheelGeometry();
     const blinkGeo = new THREE.BoxGeometry(0.12, 0.08, 0.04);
     // the preview's clearcoat paint with flake; the instance colour gives each car its own paint
     const bodyM = roadShade(M.paint(0xffffff, 'phone', [], { key: 'traffic-road', flake: 0.2 }), { body: true });
@@ -218,8 +220,12 @@ export class Traffic {
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
       };
       const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelM) : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+  // who drives the patrol cars near you, where the windows are opaque (driver.ts): the sedan's and the SUV's, a draw call each, only while one is near
+  private drivers: THREE.InstancedMesh[] = [];
+  /** triangles of them in the last frame: the ground show leaves room for these (ground.ts, LOW_SOLID) */
+  driverTris = 0;
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
+      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(c.id === 'truck' ? lorryWheel : wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops). (Owner,
     // 2026-12-07: "make sure the police sirens are adjusted accordingly and don't look like their floating": the bar
@@ -299,6 +305,10 @@ export class Traffic {
   spawnBlock(player: PlayerView, pickups: readonly { path: Path; s: number }[]) {
     const p = player.path, lane = p.laneOf(player.d);
     if (!p.main || p.lanes < 4 || player.v < 30 || player.d < p.edgeL || player.d > p.edgeR) return false;
+    this.drivers = (['patrol', 'suv'] as const).map((k) => {
+      const im = new THREE.InstancedMesh(driverGeometry(k), trimM, DRIVERS); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.name = 'driver-' + k;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
+    });
     const start = Math.max(185, 5 * player.v), stop = Math.min(this.viewAhead * 0.85, start + 120);
     for (let ahead = start; ahead <= stop; ahead += 40) {
       const s = player.s + ahead;
@@ -881,7 +891,7 @@ export class Traffic {
   render(alpha: number, time: number, near?: THREE.Vector3, nearR = 60, eye?:THREE.Camera) {
     const counts = this.counts.fill(0);
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
-    let nb = 0; this.dress?.begin();
+    let nb = 0; this.dress?.begin(); for (const m of this.drivers) m.count = 0;
     const hero = near ? this.hero : null, poses = this.poses, drawn = this.drawn;
     drawn.length = this.meshes.length; drawn.fill(0);
     if (hero) { hero.begin(this.lampNight.value); const was = this.heroWas; this.heroWas = this.heroIds; this.heroIds = was; was.clear(); }
@@ -990,3 +1000,5 @@ const AT = { x: 0, y: 0, z: 0, h: 0 }, AT2 = { x: 0, y: 0, z: 0, h: 0 }, PR = { 
 const SP = { x: 0, y: 0, z: 0, h: 0, k: 0, slope: 0 };
 const X_AXIS = new THREE.Vector3(1, 0, 0), V = new THREE.Vector3(), S = new THREE.Vector3(), IDQ = new THREE.Quaternion();
 const ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
+      if (c.cop && c.cls < 2 && near && away2 < DRIVER_M * DRIVER_M && this.drivers[c.cls].count < DRIVERS) this.drivers[c.cls].setMatrixAt(this.drivers[c.cls].count++, this.m4);
+    this.driverTris = 0; for (const m of this.drivers) this.driverTris += (m.count * m.geometry.attributes.position.count) / 3;
