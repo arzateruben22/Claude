@@ -291,6 +291,22 @@ class Session:
         return out
 
 
+def shout(mix, at, db):
+    """The live game's own Heat 5 call (src/game/audio/radio/heat5.mp3, v117), over everything. The score,
+    the engine and the sirens make room for it, and come back by the drop at 15.6 s."""
+    data = subprocess.check_output(['ffmpeg','-nostdin','-v','error','-i',
+        str(Path(__file__).resolve().parent/'sounds/heat5.mp3'),'-ac','2','-ar',str(SR),'-f','f32le','-'])
+    x = np.frombuffer(data,'<f4').reshape(-1,2).astype(float)
+    size = n(.03)
+    level = ndimage.maximum_filter1d(np.abs(x).max(1),size)
+    voiced = ndimage.uniform_filter1d((level > .05*level.max()).astype(float),n(.14))
+    i = n(at)
+    mix = mix.copy()
+    mix[i:i+len(x)] *= (1-(1-amp(-9))*np.clip(voiced,0,1))[:,None]
+    mix[i:i+len(x)] += amp(db)*ref(x)
+    return mix
+
+
 def dark():
     s = Session(32, 261)
     s.silence = (20.98, 21.6)
@@ -465,7 +481,7 @@ def heat():
     s.chord(16, [40,47,52,55,62], 1.39, -20, 'brass')
     s.logo(17.5, 28)
     s.sweep(19.89, 1.11, -25)
-    return s.print_mix(1.23)
+    return shout(s.print_mix(1.23), 12.5, -5)
 
 
 def friday():

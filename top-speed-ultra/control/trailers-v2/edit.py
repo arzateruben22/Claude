@@ -20,6 +20,7 @@ from fontTools.ttLib import TTFont
 OUT = Path(__file__).resolve().parent
 ROOT = OUT.parents[1]
 SCRATCH = ROOT / 'tests/out/trailers-v2'
+LIVE = Path(os.environ.get('TRAILER_LIVE_BUILD', ROOT.parents[1]/'pursuit-one/top-speed-ultra/dist')).resolve()
 RIG = ROOT / 'tools/trailer'
 RESAMPLE = Image.Resampling.LANCZOS
 FF = ['ffmpeg', '-hide_banner', '-nostdin', '-loglevel', 'error', '-y']
@@ -90,6 +91,53 @@ def label(im, xy, words, px, ink='white', max_w=800, title=False, shadow=False):
         ImageDraw.Draw(mask).multiline_text((pos[0],pos[1]+4),words,255,stroke_width=10,**kw)
         im.paste((2,5,10),mask=mask.filter(ImageFilter.GaussianBlur(13)))
     draw.multiline_text(pos,words,ink,stroke_width=2 if shadow else 0,stroke_fill='#090c12',**kw)
+
+
+# Heat 1 to 5: letter height, letter colour, bar colour. Each step is larger and hotter.
+HEATS = [(84,'#fff3df','#ffd9a0'), (102,'#ffe2b0','#ffbe5c'), (122,'#ffc777','#ff9a34'),
+         (145,'#ff9d4d','#ff6a26'), (170,'#ff5a3c','#ff2f22')]
+
+
+def heat_title(im, heat, age):
+    """The level, top left in the clear sky, over a five-step bar. It lands a little large, then sits."""
+    px,ink,hot = HEATS[heat-1]
+    px = round(px*(1+.16*max(0,1-age/4)**2))
+    left,top,words = 66,272,'HEAT '+str(heat)
+    face_ = font(px,'chakra-petch-latin-700')
+    l,t,r,b = face_.getbbox(words)
+    width,height = r-l,b-t
+    gap = round(px*.085)
+    step = (width-4*gap)/5
+    y0 = top+height+round(px*.24)
+    y1 = y0+round(px*.15)
+    if left+width > 950 or y1 > 1536:
+        raise ValueError('Unsafe title: '+words)
+    bars = [(round(left+k*(step+gap)),y0,round(left+k*(step+gap)+step),y1) for k in range(5)]
+    mask = Image.new('L',im.size)
+    shade = ImageDraw.Draw(mask)
+    shade.text((left-l,top-t+4),words,255,font=face_,stroke_width=10)
+    for box in bars:
+        shade.rectangle((box[0]-5,box[1]-2,box[2]+5,box[3]+8),255)
+    # Only the corner is blurred: the rest of the mask is empty.
+    corner = (0,top-90,min(im.width,left+width+90),y1+90)
+    mask.paste(mask.crop(corner).filter(ImageFilter.GaussianBlur(13)),corner[:2])
+    im.paste((2,5,10),mask=mask)
+    draw = ImageDraw.Draw(im)
+    draw.text((left-l,top-t),words,ink,font=face_,stroke_width=2,stroke_fill='#090c12')
+    for k,box in enumerate(bars):
+        draw.rectangle(box,hot if k<heat else '#39404b',outline='#090c12',width=2)
+
+
+def lift_red(pic, gain):
+    """Open the shaded red bodywork alone (the front that faces away from the sun), in the lower middle of the picture."""
+    a = np.asarray(pic).astype('float32')
+    red = np.clip((a[...,0]-np.maximum(a[...,1],a[...,2])*1.25-5)/16,0,1)
+    h,w = red.shape
+    y,x = np.ogrid[:h,:w]
+    red *= np.clip(2.2-2*np.maximum(np.abs(x/w-.5)/.42,np.abs(y/h-.73)/.17),0,1)
+    red = np.asarray(Image.fromarray((red*255).astype('uint8')).filter(ImageFilter.GaussianBlur(5))).astype('float32')/255
+    more = 1+gain*red[...,None]*(1-a[...,:1]/255)**2
+    return Image.fromarray(np.clip(a*more,0,255).round().astype('uint8'))
 
 
 @lru_cache(2)
@@ -174,6 +222,8 @@ def print_frame(source, film, i, shot, f, title=True):
     if (shot=='v2-h2' and f<45) or (shot=='v2-h5' and f>=95):
         # The front faces away from the sunset. Open the shadow reds.
         pic = pic.point([round(x+0.28*x*(1-x/255)**2) for x in range(256)]+list(range(256))*2)
+    if shot=='v2-h5' and f>=95:
+        pic = lift_red(pic,1.5)
     if shot in ('fr-fans','fr-wing','night-wings-v','night-valet-v'):
         # Keep the red doors legible against the dark sky and showroom
         # at phone size. The portrait camera sees more of both backgrounds.
@@ -209,7 +259,7 @@ def print_frame(source, film, i, shot, f, title=True):
                 # B and C preview later action before the chase starts.
                 if heat==1 and shot!='v2-h1':
                     break
-                label(pic,(272,336),'HEAT  '+str(heat),84,'#fff6eb',max_w=364,title=True,shadow=True)
+                heat_title(pic,heat,i-start)
     return pic
 
 
@@ -225,15 +275,21 @@ def expose(job, shots, build, reshoot, skip_capture):
     # can resume without mixing different builds in one edit.
     for name in dict.fromkeys(shot for shot,_ in job if shot in shots):
         take = shots[name]
+        # A take of the live game has a build of its own (T2's SWAT wall).
+        made = LIVE if take.get('build')=='live' else build
         folder = SCRATCH / 'sources' / name
-        signature = fingerprint([build / 'top-speed-ultra.html'] +
+        signature = fingerprint([made / 'top-speed-ultra.html'] +
                                 [RIG / (p+'.mjs') for p in ('capture','rig','shots','walk','drift')], take['key'])
         used = sorted({i for key,i in job if key==name})
         # Pilots and A/B/C hooks can come back from a single short range. Full
         # editorial takes always start from frame zero in one uninterrupted run.
         first,last = used[0],used[-1]
         if used != list(range(first,last+1)):
-            raise ValueError('Camera range has holes: '+name)
+            if not name.startswith('v2-h5'):
+                raise ValueError('Camera range has holes: '+name)
+            # The SWAT wall is cut into the middle of this run. The run itself is drawn whole.
+            first,last = 0,take['frames']-1
+            used = list(range(take['frames']))
         partial = len(used)!=take['frames']
         if partial and (folder/signature/'checked').exists() and name not in reshoot:
             yield name,folder/signature/name
@@ -254,7 +310,7 @@ def expose(job, shots, build, reshoot, skip_capture):
                 env = os.environ.copy()
                 if take['walk'] and env.get('TRAILER_WALK_ANGLE'):
                     env['TRAILER_ANGLE'] = env['TRAILER_WALK_ANGLE']
-                sp.run(['node',RIG/'capture.mjs','--unit='+take['unit'],'--build='+str(build),
+                sp.run(['node',RIG/'capture.mjs','--unit='+take['unit'],'--build='+str(made),
                         '--shot='+name,'--out='+str(dest)]+([f'--range={first}-{last}'] if partial else []),
                        cwd=ROOT,check=True,env=env)
             trace = json.loads((dest/name/log).read_text())

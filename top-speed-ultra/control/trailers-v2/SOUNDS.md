@@ -32,3 +32,7 @@ done
 ```
 
 Pass `-` as the output to stream WAV to FFmpeg. Use `--clip 0 2.4` for an independently leveled T1 pilot, `--clip 0 1` for T2 or `--clip 0 1.9` for T3. Keep the untrimmed master for a full cut.
+
+## Version 3: the Heat 5 call
+
+`sounds/heat5.mp3` is the live game's own shouted radio warning (`src/game/audio/radio/heat5.mp3` in v117; an AI voice through the project's own radio effect, made by `tools/heat5-shout.py` there). It starts on the Heat 5 cut at 12.5 s. The rest of the mix drops 9 dB while it speaks, and it ends before the silence at 15.6 s.

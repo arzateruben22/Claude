@@ -19,7 +19,7 @@ for (const [unit, takes] of Object.entries({ night: NIGHT, heat: HEAT, friday: F
     // A pickup on one camera must not invalidate the other camera rolls.
     const source = JSON.stringify(take, (_, v) => typeof v === 'function' ? v.toString() : v);
     const key = createHash('sha256').update(source).digest('hex');
-    shots.set(take.id, { unit, frames: take.frames, size: take.size, walk: !!take.onfoot, key });
+    shots.set(take.id, { unit, frames: take.frames, size: take.size, walk: !!take.onfoot, build: take.build, key });
   }
 }
 const cuts = {};
@@ -43,7 +43,8 @@ for (const portrait of [false, true]) {
   ]);
 }
 film('T2', 'Heat 5', 21, 494, [
-  ['v2-h1',15,90],['v2-h2'],['v2-h3'],['v2-h4'],['v2-h5'],['card',0,90],['v2-h1',0,15],
+  ['v2-h1',15,90],['v2-h2'],['v2-h3'],['v2-h4'],
+  ['v2-h5',0,30],['v2-h5-wall'],['v2-h5',69,150],['card',0,90],['v2-h1',0,15],
 ]);
 film('T3', 'Friday Night in OC', 24, 299, [...FRIDAY.map(t => [t.id]), ['card',0,75]]);
 
