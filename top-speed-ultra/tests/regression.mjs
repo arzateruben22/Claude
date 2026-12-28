@@ -6139,7 +6139,7 @@ function hudLayoutInPage(more = []) {   // (more: boxes to count as well, such a
     .map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, sel: String(e.className).split(' ').slice(0, 2).join('.') }; });
   const overlaps = []; for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) if (hit(taps[i], taps[j])) overlaps.push(taps[i].sel + ' / ' + taps[j].sel);
   const sp = document.querySelector('.hud-speed');
-  return { W, H, view, area: (n * 4) / (W * H), barArea: (nBar * 4) / (W * H), top: Math.max(0, ...hud.map((q) => q.b)) / H, ctlTop: Math.min(H, ...row.map((q) => q.t)) / H,
+  return { W, H, view, boxes: hud.map((q) => `${q.sel} ${Math.round(q.w)}x${Math.round(q.h)}`), area: (n * 4) / (W * H), barArea: (nBar * 4) / (W * H), top: Math.max(0, ...hud.map((q) => q.b)) / H, ctlTop: Math.min(H, ...row.map((q) => q.t)) / H,
     band: hud.filter((q) => hit(q, band)).map((q) => q.sel), onCar: car ? hud.filter((q) => hit(q, car)).map((q) => q.sel) : [],
     horizon: horizon / H, cluster: cluster && { mid: (cluster.t + cluster.b) / 2 / H, bottom: cluster.b / H, hits: [...hud, ...ctl].filter((q) => hit(q, cluster)).map((q) => q.sel) },
     onGlass: glass ? hud.filter((q) => hit(q, { l: glass.l, r: glass.r, t: Math.max(glass.t, horizon), b: glass.b })).map((q) => q.sel) : [],
@@ -6904,32 +6904,39 @@ await group('phone', async (use) => {
   // Pursuit under the minimum speed (2026-12-27): the red strip says "Min 125", so the heat box leaves its own "125+ mph!"
   // out; with a hazard's lanes and the Busted bar up too, the whole HUD, heat box counted, keeps to the Free Drive budget
   // (12.5% upright, 12% sideways), and the map's compass never stands on the heat box, on a big phone (540 x 960) either
-  await check('Pursuit too slow: the red strip, a hazard\'s lanes and the Busted bar inside the HUD\'s budget, the minimum said once, no box on the heat box', async () => {
+  await check('Pursuit too slow: the red strip, a hazard\'s lanes and the Busted bar inside the HUD\'s budget (a new road\'s sign too), the minimum said once, no box on the heat box', async () => {
     if (await game(page, () => window.__game.inAttract)) await drive(page, 'Free Drive');
     await game(page, () => window.__game.hold(true));
     const said = [];
     try {
       await game(page, () => {
         const g = window.__game; let seen = null; window.__hudWas = g.ev.hud; g.ev.hud = (h) => { seen = h; }; g.sendHud(); g.ev.hud = () => {};
-        window.__slow = (heat) => { const h = { ...seen, speed: 60, pursuit: { heat, cops: 3, near: 40, bust: 0.4, left: 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 0, floor: 50 + 25 * heat, floorOff: false, floorUnder: true, floorGrace: 2,
-          bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: '', haz: { kind: 'spikes', lanes: '1101', left: false, secs: 3 }, wall: -1, flat: 0, nitro: 0, link: 0, lit: false, jets: -1, street: false } }; window.__hudWas(h); window.__hudWas(h); };
+        window.__slow = (heat, how) => { const calm = how === 'calm', h = { ...seen, speed: calm ? 200 : 60, mode: 'survival', score: 1288450, combo: 8, nearMisses: 88, thrustLive: heat === 5, tank: 0.62, groundLock: true, hop: 'Hop: charging', road: `I-${100 + Math.floor(Math.random() * 800)} North`, view: how === 'seat' ? 'cockpit' : 'chase', liveCluster: how === 'seat', pursuit: { heat, cops: 3, near: 40, bust: calm ? 0 : 0.4, left: how === 'bust' ? 1.6 : 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 50 + 25 * heat, floor: 50 + 25 * heat, floorOff: false, floorUnder: !calm, floorGrace: calm ? -1 : how === 'bust' ? 0 : 2,
+          bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: '', haz: calm ? null : { kind: 'spikes', lanes: '1101', left: false, secs: 3 }, wall: -1, flat: 0, nitro: 0, link: 0, lit: false, jets: -1, street: false } }; window.__hudWas(h); window.__hudWas(h); };
       });
       for (const [w, h, ins, limit] of [[390, 844, {}, 0.125], [390, 715, { '--sa-b': '34px' }, 0.125], [540, 960, { '--sa-b': '0px' }, 0.125], [844, 390, { '--sa-l': '47px', '--sa-r': '47px' }, 0.12]]) {
         await page.setViewportSize({ width: w, height: h });
         await game(page, (i) => { const a = document.querySelector('.app'); for (const [k, v] of Object.entries(i)) a.style.setProperty(k, v); }, ins);
-        for (const heat of [3, 5]) {
-          await game(page, (k) => window.__slow(k), heat); await page.waitForTimeout(250);   // (held: the game draws no frames to count)
+        // (the grace running; then the meter, "Bust in"; then the hypercar's seat, whose own display shows the speed: no speed box, no strip, so the heat box says it;
+        // and over the minimum with nothing ahead. The road changes each time: its sign shows in the calm, and waits in the rest.
+        // At Heat 5 the car has THRUST: its tank is a bar along the plate's foot, under the numbers, and the JUMP key says what the hop waits for)
+        for (const [heat, how] of [[3, 'grace'], [5, 'grace'], [3, 'bust'], [5, 'bust'], [3, 'seat'], [5, 'seat'], [3, 'calm'], [5, 'calm']]) {
+          await game(page, ([k, q]) => window.__slow(k, q), [heat, how]); await page.waitForTimeout(650);   // (held: the game draws no frames to count)
           const m = await game(page, hudLayoutInPage, ['.hud-heat']), r = await game(page, () => {
             const seen = (e) => e && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }), one = (q) => document.querySelector(q), box = one('.hud-heat').getBoundingClientRect();
             const hit = (b) => b.width > 0 && b.left < box.right && box.left < b.right && b.top < box.bottom && box.top < b.bottom, inBox = (q) => { const b = one(q).getBoundingClientRect(); return !!seen(one(q)) && b.width > 0 && b.height >= 3 && b.left >= box.left && b.right <= box.right && b.top >= box.top && b.bottom <= box.bottom; };
-            return { strip: seen(one('.hud-floor[data-under]')) ? one('.hud-floor').textContent.trim() : '', again: !!seen(one('.hud-heat em')), parts: ['.heat-haz', '.heat-bust small', '.heat-bust i'].filter((q) => !inBox(q)),
+            return { strip: seen(one('.hud-floor[data-under]')) ? one('.hud-floor').textContent.trim() : '', again: seen(one('.hud-heat em')) ? one('.hud-heat em').textContent : '', road: !!seen(one('.hud-road')), jet: (() => { const t = one('.hud-thr'), key = one('.hud-thrustbtn'), say = key.querySelector('span'), a = one('.hud-thr-bar').getBoundingClientRect(), p = one('.hud-plate').getBoundingClientRect(), n = one('.hud-stats').getBoundingClientRect(), k = key.getBoundingClientRect(), w = say.getBoundingClientRect();
+                if (!seen(t) || !a.width) return ''; const word = getComputedStyle(say, '::after').content;
+                return a.width >= 120 && a.height >= 3 && a.left >= p.left && a.right <= p.right && a.bottom <= p.bottom && a.top >= n.bottom - 0.5 && word === '"Charging"' && w.left >= k.left + 4 && w.right <= k.right - 4 && say.scrollWidth <= say.clientWidth + 1 ? 'ok' : JSON.stringify({ bar: [a.left, a.top, a.right, a.bottom], numbers: n.bottom, plate: p.bottom, word, at: [w.left, w.right, say.scrollWidth, say.clientWidth], key: [k.left, k.right] }); })(), parts: ['.heat-haz', '.heat-bust small', '.heat-bust i'].filter((q) => !inBox(q)),
               on: [...document.querySelectorAll('.hud-plate, .hud-compass, .hud-road, .corner, .tbar .tbtn, .hud-ability, .hud-thrustbtn, .pedal, .touch-steer')].filter((e) => seen(e) && hit(e.getBoundingClientRect())).map((e) => String(e.className)) };
           });
-          const at = `${w}x${h}, Heat ${heat}`;
-          expect(r.strip === `Min ${50 + 25 * heat}` && !r.again, `${at}: the strip "${r.strip}", the minimum said again in the heat box: ${r.again}`);
-          expect(!r.parts.length, `${at}: not whole inside the heat box: ${r.parts.join(', ')}`);
+          const at = `${w}x${h}, Heat ${heat}, ${how}`, min = 50 + 25 * heat;
+          expect(r.jet === (heat === 5 && how !== 'seat' ? 'ok' : ''), `${at}: the tank's bar and the JUMP key: ${r.jet || 'none'}`);
+          expect(r.road === (how === 'calm'), `${at}: the new road's sign ${r.road ? 'shows' : 'does not show'}`);
+          expect(how === 'calm' ? !r.strip && r.again === '3 units 40m' : how === 'seat' ? !r.strip && r.again === `${min}+ mph!` : r.strip === `Min ${min}` && !r.again, `${at}: the strip "${r.strip}", the heat box "${r.again}" (the minimum once, never twice, never not at all)`);
+          expect(how === 'calm' || !r.parts.length, `${at}: not whole inside the heat box: ${r.parts.join(', ')}`);
           expect(!r.on.length, `${at}: on the heat box: ${r.on.join(', ')}`);
-          expect(m.area <= limit, `${at}: the HUD covers ${pct(m.area)} (limit ${pct(limit)})`);
+          expect(m.area <= limit, `${at}: the HUD covers ${pct(m.area)} (limit ${pct(limit)}): ${m.boxes.join(', ')}`);
           said.push(`${at} ${pct(m.area)}`);
         }
       }
