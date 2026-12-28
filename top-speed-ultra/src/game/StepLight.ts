@@ -15,6 +15,8 @@ const COAT = { day: 0, night: 0.3 }, PAINT_DRIVE = 0.3;
  *  own shade there. A silver went black at the swap and burnt out to white with a red's share; a candy red, near black underneath
  *  (the Rossini GT's), took nothing from it */
 const PAINT_WALK = { day: [0.03, 1.3], night: [0.13, 0.5] };
+/** a silver or a white this much brighter by day (its drive side is) */
+const SILVER = 2.6;
 /** and a very dark one (the Folata's blue, the GT's candy red) this share of the sky's too: with none its side was one plain block */
 const DEEP = 0.2;
 /** the OC Vespera's own cabin, which takes the driver's place part of the way out: all its colours are in one map, and it is dark: the
@@ -64,7 +66,7 @@ export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night
       if (atlas) m.envMapIntensity *= 1 + (mix(ATLAS.day, ATLAS.night, night) - 1) * k;
       else m.envMapIntensity *= 1 + more * share * (paint ? Math.max(coat, foot && !coach ? DEEP * (1 - smooth(lum(m.color) / 0.05)) : 0) : 1 - (1 - night) * m.metalness);
       // (a lamp or a screen has light of its own; under a map the colour is white and says nothing)
-      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? (foot && !coach ? Math.min(most, bright / Math.max(lum(m.color), 1e-3)) * k : coatOwn) : own))); m.emissiveIntensity = 1; }
+      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? (foot && !coach ? Math.min(most, bright * mix(1, mix(SILVER, 1, night), smooth(lum(m.color) / 0.4)) / Math.max(lum(m.color), 1e-3)) * k : coatOwn) : own))); m.emissiveIntensity = 1; }
       if (hold) m.color.multiplyScalar(1 - hold);
     }
   });

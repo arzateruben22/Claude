@@ -153,7 +153,7 @@ test('the light on your car during the step is one draw\'s only, whole at the sw
   L.lightCar(car, 'walk', 0, 1); assert.equal(read(), was);
   // (a silver of its own colour on foot, where its side stands in the shade: it went black at the swap)
   const silver = new THREE.MeshStandardMaterial({ color: 0xc8d3e8, name: 'paint' }), plain = new THREE.Group(); plain.add(new THREE.Mesh(box, silver));
-  for (const night of [0, 1]) { L.lightCar(plain, 'walk', 1, night); assert(silver.emissive.r > 0.01 && silver.emissive.r < (night ? 0.2 : 0.05), 'silver ' + silver.emissive.r); L.unlightCar(); assert.equal(silver.emissive.getHex(), 0); }
+  for (const night of [0, 1]) { L.lightCar(plain, 'walk', 1, night); assert(silver.emissive.r > 0.01 && silver.emissive.r < (night ? 0.2 : 0.1), 'silver ' + silver.emissive.r); L.unlightCar(); assert.equal(silver.emissive.getHex(), 0); }
   // (a pale coach-built body needs none: the OC Halo's silver and its white cabin burnt out)
   car.userData.coachDoor = {};
   const pale = new THREE.MeshStandardMaterial({ color: 0xd6d9dd, name: 'paint' }), was2 = pale.envMapIntensity; car.add(new THREE.Mesh(box, pale));
