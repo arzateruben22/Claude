@@ -690,7 +690,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // that is saved, so owning it applies at once
   const wantUltra = () => { if (graphicsOf(settingsRef.current) !== 'ultra') update(graphicsPatch('ultra')); };
   const ultraDrive = () => { setUltraOpen(false); if (screen === 'menu') drive('free', undefined); else resume(); };
-  useEffect(() => { notices.hold(panel === 'store' || ultraOpen); }, [notices, panel, ultraOpen]);
+  // (and through Pursuit's intro: the instruments, and the message line with them, are not up yet)
+  const introUp = screen === 'playing' && introUi !== 'off' && introUi !== 'hud';
+  useEffect(() => { notices.hold(panel === 'store' || ultraOpen || introUp); }, [notices, panel, ultraOpen, introUp]);
   // the try says that it has begun, and when its last seconds come; between the two there is only the drive
   const trying = tryRunning();
   useEffect(() => {
@@ -1004,7 +1006,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       style={{ '--map': `${cornerPx}px`, '--vis-t': `${vis.t}px`, '--vis-r': `${vis.r}px`, '--vis-b': `${vis.b}px`, '--vis-l': `${vis.l}px` } as CSSProperties}>
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
-        assists={null} onGear={() => game.current?.holdManual()} />
+        queue={notices} assists={null} onGear={() => game.current?.holdManual()} />
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current && !tagOn &&
         <ActivityHUD ref={activityHud} game={game.current} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&
@@ -1092,7 +1094,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       {playing && !venueUi.parked && (coarse || settings.showTouch) && game.current && (
-        <Touch input={game.current.input} manual={manualOn} onShift={(d) => game.current?.pushAction(d > 0 ? 'shiftUp' : 'shiftDown')} />
+        <Touch onHint={(t) => toast(t, 'info', 'result', 3000)} input={game.current.input} manual={manualOn} onShift={(d) => game.current?.pushAction(d > 0 ? 'shiftUp' : 'shiftDown')} />
       )}
 
       {/* Pursuit's intro: the lights at the screen's edges, and the whole screen a skip target while a shot is up (the
@@ -1278,7 +1280,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
       {bootShown && gfx === 'ok' && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
       {/* the one notice (toasts, hints, results): over the menu and the drive, under a lost-context card */}
-      <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} />
+      <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} quiet={playing} />
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
 {/* (a walk has its own page and context: this waits until the player is back at the car) */}
       {gfx !== 'ok' && screen !== 'foot' && (
