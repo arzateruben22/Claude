@@ -36,12 +36,14 @@ const SHOWROOM = `(g) => {
   };
   return { showroom: 'portrait', lights: lights.length };
 }`;
+// Portrait driver's seat: the throttle flat from the first frame, so the live display climbs to the cut.
+const FLAT_OUT = `(g) => { const own = g.autopilot.bind(g); g.autopilot = (c, v) => { own(c, v); if (g.__frame >= 0) { c.throttle = 1; c.brake = 0; } }; return 'full throttle'; }`;
 function unit(portrait) {
   const select = (wide, tall) => portrait ? tall : wide;
   function take(name, frames, scene, ...track) {
     const rig = track.length ? { on: 'car', keys: track.map(([f, at, look, wide, tall]) => ({
       f, at, look, fov: select(wide, tall),
-    })) } : undefined;
+    })), ...(scene.hideParts ? { hide: scene.hideParts } : {}) } : undefined;
     // Use the built-in sky reflection on wet streets. The live probe can
     // turn the entire car black on the software WebGL renderer.
     const page = scene.at?.city ? "(g) => { g.probeOff = true; return { skyReflection: true }; }" : undefined;
@@ -59,9 +61,16 @@ function unit(portrait) {
     take('eye', 72, { ...lamp, drive: { stand: true }, lamps: [[0,0],[20,0],[26,0.68],[71,0.68]] },
       [0, [-1.32,0.59,3.54], [-0.7,0.53,2.10], 21, 47],
       [71, select([-2.84,0.33,2.39],[-2.45,0.42,3.61]), [-0.83,0.5,1.64], 37, 63]),
-    take('needle', 48, { ...launch, cam: 'cockpit', cruise: 44, wake: { at: -99 } },
-      [0, [-0.29,0.99,-0.31], [-0.35,0.76,0.8], 40, 65],
-      [47, [-0.33,1.03,-0.24], [-0.34,0.96,1.4], 53, 79]),
+    take('needle', 48, { ...launch, cam: 'cockpit', cruise: 44, wake: { at: -99 },
+        ...(portrait ? { cruise: 70, at: { ...launch.at, v: 42 }, page: FLAT_OUT, hideParts: ['arms'] } : {}) },
+      ...(portrait ? [
+        // Under the roof for all 48 frames: display, road and sun in one line, pushing in on the speed.
+        [0, [-0.2,1.03,-0.11], [-0.29,0.89,1.2], 40, 77],
+        [47, [-0.21,1.045,-0.01], [-0.31,0.80,1.2], 53, 61],
+      ] : [
+        [0, [-0.29,0.99,-0.31], [-0.35,0.76,0.8], 40, 65],
+        [47, [-0.33,1.03,-0.24], [-0.34,0.96,1.4], 53, 79],
+      ])),
     take('launch', 96, { ...launch, cruise: 46, wake: { at: -99 } },
       [0, [0.51,0.32,-6.98], [0,0.97,2.8], 28, 57],
       [95, select([3.11,1.73,-9.33],[1.64,2.18,-11.4]), [0,1.44,2.4], 26, 48]),
