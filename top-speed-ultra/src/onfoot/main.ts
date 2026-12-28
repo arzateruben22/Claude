@@ -495,7 +495,7 @@ async function main(page: Embed, o: MountOptions) {
     voiceGain: () => patioSound.guestVolume(), focusView: () => canvas.focus(), rand: rnd, open: () => open, outfit: outfitName(personOpts.outfit),
     // (2026-12-16) the greeting and the party guest (engine/onfoot-social.ts): the hour, reduced motion, a short walk
     // (straight when it's clear, else the walk grid's, kept short) and a free spot to stand on
-    hour: () => clock.hour, reduced: () => reduced,
+    hour: () => clock.hour, reduced: () => reduced, viewHeld: () => !!inputRef?.lookHeld,
     route: (ax, az, bx, bz) => (grid.clear(ax, az, bx, bz) ? [[ax, az], [bx, bz]] : grid.path(ax, az, bx, bz, 40000)),
     walkable: (x, z) => grid.isFree(x, z),
   });
