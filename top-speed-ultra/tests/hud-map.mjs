@@ -156,6 +156,22 @@ ok(a.prompt?.w > 120 && /I-5 South/.test(a.prompt.says), `another freeway's name
 await finger('.venue-prompt', 0.2); await sleep(5600); a = await look(); await lift(); await sleep(300);
 let b = await ev(() => { const g = window.__game, on = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; return on; });
 ok(a.prompt?.w > 120 && b, `a finger on its words for 5.6 s: it waits (${a.prompt?.w} px), and the lift starts the route (${b})`);
+// a finger already on its way when it folds: where it stood open takes that tap, and a second later that place is the road's again
+const asItFolds = async (name, press) => {
+  await ev((n) => { const g = window.__game; hm.hold(false); g.cityMain = n; g.fastForward(0.2, {}, 9); hm.hold(true); }, name);
+  await p.waitForFunction(() => hm.prompt()?.w > 120).catch(() => {});
+  return ev((press) => new Promise((done) => {
+    const e = document.querySelector('.venue-prompt'), g = window.__game, r = e.getBoundingClientRect(), under = () => document.elementFromPoint(r.left + r.width * 0.4, r.top + r.height / 2), out = {};
+    new MutationObserver((_, o) => {
+      o.disconnect();
+      setTimeout(() => { const u = under(); out.at = u.className; out.w = Math.round(e.getBoundingClientRect().width); if (press) u.click(); }, 450);
+      setTimeout(() => { out.after = under().className; out.route = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; done(out); }, 1500);
+    }).observe(e, { attributes: true, attributeFilter: ['data-folded'] });
+  }), press);
+};
+a = await asItFolds('I-5 North', false); b = await asItFolds('CA-91 East', true);
+ok(a.at === 'vp-late' && a.w <= THIN && !/vp-late|venue-prompt/.test(a.after) && !a.route, `as it folds, its old place still takes a tap (${a.at}, the key ${a.w} px), and 1.5 s later it is free again (${a.after || 'the road'})`);
+ok(b.at === 'vp-late' && b.route, `a tap that lands there starts the route (${b.route})`);
 // at an outing's start the key makes room for its card
 await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); hm.hold(false); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.cityMain = 'CA-57 North'; g.fastForward(0.3); hm.hold(true); });
 await p.waitForSelector('[data-nearby-activity]'); await sleep(600); a = await look();
@@ -246,7 +262,8 @@ const said = () => ev(() => [...document.querySelectorAll('.notices *')].filter(
 for (const [from, sel] of [['off', '.mapbtn'], ['sky', '.corner']]) {
   if (from === 'sky') await sleep(21000);      // (the same hint is not said twice within 20 s: notices.ts)
   await at(120); await ev((w) => window.__game.setCorner(w), from); await sleep(400); await p.locator(sel).tap({ timeout: 8000 }).catch(() => {}); await sleep(300);
-  const text = await said(), up = (await look()).map, w = await corner(), slow = await at(80);
+  let text = await said(); for (let i = 0; i < 12 && !/shows under 90/.test(text); i++) { await sleep(250); text = await said(); }   // (a slow picture)
+  const up = (await look()).map, w = await corner(), slow = await at(80);
   ok(w === 'map' && !up && /shows under 90/.test(text) && slow.map, `turned on from ${from} at 120 mph it says when it comes ("${text}"), and at ${slow.mph} mph it is there (${slow.map})`);
 }
 

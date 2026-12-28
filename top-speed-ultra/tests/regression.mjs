@@ -10573,7 +10573,7 @@ async function venuesPhone(page) {
     const selector='.venue-prompt:not(.street-prompt)';
     await page.waitForSelector(selector, { timeout: 120000 });
     const pr = await game(page, selector => { const e=document.querySelector(selector), b=e.getBoundingClientRect(); return { w:b.width, h:b.height, label:e.getAttribute('aria-label') }; }, selector);
-    await page.tap(selector);
+    await page.tap(selector+' .vp-key');   // (the round key stands in the same place open and folded)
     await page.waitForSelector('.venue-park .getout', { timeout: 120000 });
     await page.waitForTimeout(1500);
     const r = await game(page, () => {

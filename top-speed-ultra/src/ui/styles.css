@@ -1884,6 +1884,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .vp-text > * { padding-left: 17px; overflow: hidden; text-overflow: ellipsis; }
 .venue-prompt[data-folded] .vp-text { opacity: 0; }
 .vp-key { display: grid; place-items: center; }
+.vp-late { position: absolute; cursor: pointer; }   /* unseen: where it stood open, for a tap on its way as it folds */
 .vp-key .shield { min-width: 28px; height: 24px; padding: 3px 3px 0; font-size: 13px; font-style: normal; }
 /* the venues (Phase 3a, Game.arriveVenue / getOut / drive): parked, Get out (and Drive on) where the pedals were, centred
    low so a thumb finds it in every layout; every target at least 44 px */
