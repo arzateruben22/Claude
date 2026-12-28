@@ -103,7 +103,7 @@ const push = (text, tone, o) => ({ push: [text, tone, o] });
 // name, what the game says (over `base`), the kind of line and its words (each turn in order)
 const PURSUIT = [
   ['the police radio', { hud: { pursuit: { ...calm, said: 'Lost visual. Spread out.' } } }, 'radio', /Lost visual/],
-  ['an alert', push("Too slow: a unit is on you · Hold 150+ mph", 'bad'), 'alert', /^Too slow/],
+  ['an alert', push("Hold 150+ mph · Too slow: a unit is on you", 'bad'), 'alert', /^Hold 150\+ mph/],
   ['a result', push('Copied', 'good', { prio: 'result' }), 'result', /^Copied$/],
   ['a reward', push('Near miss +120', 'good'), 'reward', /^Near miss \+120$/],
   ['a tip', push('Camera · Hood', 'info'), 'tip', /^Camera/],

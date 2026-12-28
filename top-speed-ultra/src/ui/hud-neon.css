@@ -116,6 +116,16 @@
 .app[data-skin][data-hud="pl"] .nx-arc { top: -9px; }
 .app[data-skin][data-hud="pl"] .hud-stats { max-height: 17px; }
 .app[data-skin][data-hud="pl"][data-heat] .hud-floor[data-under] { height: 18px; bottom: -20px; font-size: 13px; }
+/* that row is too low for two lines at its right end: "Min 175" sits beside the gear, not on it (tests/speed-row.mjs) */
+.app[data-skin][data-hud="pl"] .hud-floor:not([data-under]) { position: static; margin-left: auto; align-self: baseline; }
+.app[data-skin][data-hud="pl"] .hud-floor:not([hidden], [data-under]) + .hud-gear { margin-left: 5px; }
+/* the smallest phones: three digits leave no room for the words: the minimum is its number, in its red, over the gear */
+@media (max-width: 350px) {
+  .app[data-skin][data-hud="pp"][data-heat] .hud-mph { font-size: 42px; }
+  .app[data-skin][data-hud="pp"][data-heat] .hud-unit { display: none; }
+  .app[data-skin][data-hud="pp"][data-heat] .hud-floor:not([data-under]) { font-size: 0; }
+  .app[data-skin][data-hud="pp"][data-heat] .hud-floor:not([data-under]) b { font-size: 12px; }
+}
 /* upright with a place's name in the arrival too (three lines): the number as on its side */
 .app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) { padding-block: 7px 5px; }
 .app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) > .hud-speed { height: 41px; }
