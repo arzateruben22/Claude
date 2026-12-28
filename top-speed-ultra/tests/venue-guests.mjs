@@ -86,7 +86,9 @@ try{
           const o=__onfoot,b=document.getElementById('reply0').getBoundingClientRect(),s=o.stats(),mem=window.__gpuMem.snap();
           const overlaps=(a,b)=>a.width>0&&a.height>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
           const controls=[...document.querySelectorAll('#act,#act2,#viewBtn,#chatBtn,#cheer')].map(el=>el.getBoundingClientRect());
-          const visible=[...document.querySelectorAll('#chips button')].every(el=>{
+          // (since 2026-12-21 the panel offers one answer and "Type your own"; the second answer's button is there but `hidden`)
+          const choices=[...document.querySelectorAll('#chips button:not([hidden])')];
+          const visible=choices.map(el=>el.id).join()==='reply0,replyType'&&choices.every(el=>{
             const r=el.getBoundingClientRect();
             return r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&
               !controls.some(c=>overlaps(c,r));
