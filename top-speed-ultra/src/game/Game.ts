@@ -1275,6 +1275,7 @@ export class Game {
   private mode: Mode = 'free';
   private cam: CamMode = 'cockpit';
   private camBlend = 1;
+  private camCut = false;            // the view was just cut to: its field of view is there at once too
   private camFrom = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   private chasePos = new THREE.Vector3();
   private chaseFwd = new THREE.Vector3(0, 0, 1);
@@ -4265,10 +4266,18 @@ export class Game {
   }
   setCam(c: CamMode, quiet = false) {
     if (c === this.cam || (this.tag && !quiet)) return;   // (a round is first person throughout: Cops & Robbers)
+    const out = (m: CamMode) => m === 'chase' || m === 'cinematic', was = this.cam;
     this.camFrom.p.copy(this.camera.position); this.camFrom.q.copy(this.camera.quaternion);
     this.camBlend = 0; this.cam = c;
     this.input.freeLook = c === 'free';
     if (c === 'chase') this.chasePos.copy(this.camera.position);
+    // (2026-12-27) between the seat, the hood and the views from outside it is a clean cut: a straight way there went in through
+    // the car's back, with its outside already taken away for the seat and the Founder's flames drawn for eyes that were not there yet
+    if (!quiet && !this.photo && !(out(was) && out(c))) {
+      const r = this.car.root.position, h = this.phys.psi;
+      this.camBlend = 1; this.camCut = true; this.glideFrom = null; this.chaseHome = null;
+      if (out(c)) { this.chaseFwd.set(Math.sin(h), 0, Math.cos(h)); this.chasePos.set(r.x, r.y + 2.7, r.z); }      // (behind the car as it goes now: neither was kept up from the seat)
+    } else
     // (on the ribbon the car leaves a fixed point behind at 400 mph and turns over: the change is a glide kept with the car. With reduced motion the view stays where it is)
     if (this.loop.riding) { if (REDUCED_MOTION) this.camBlend = 1; else this.glide(); }
     if (!quiet) this.ev.toast(CAM_LABEL[c], 'info');
@@ -6081,8 +6090,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // (a pickup's use: the kick, on top of the view's own field of view; it is not eased, so it lands as a jolt)
     if (this.fovKickT >= 0) { this.fovKickT += dt; if (this.fovKickT > 0.6) this.fovKickT = -1; }
     const kick = this.fovKick;
-    if (Math.abs(this.camera.fov - this.lastKick - fov) > 0.005 || kick !== this.lastKick) { this.camera.fov = lerp(this.camera.fov - this.lastKick, fov, 1 - Math.exp(-dt * 6)) + kick; this.camera.updateProjectionMatrix(); }
-    this.lastKick = kick;
+    if (Math.abs(this.camera.fov - this.lastKick - fov) > 0.005 || kick !== this.lastKick) { this.camera.fov = lerp(this.camera.fov - this.lastKick, fov, this.camCut ? 1 : 1 - Math.exp(-dt * 6)) + kick; this.camera.updateProjectionMatrix(); }
+    this.lastKick = kick; this.camCut = false;
     this.camera.near = ((view === 'chase' || view === 'cinematic') && !lookBack) || this.introOutside ? 0.15 : 0.05;
   }
 
