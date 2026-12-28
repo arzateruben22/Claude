@@ -174,6 +174,29 @@ function eased(b: Bones, G: HandPoints, P: Float32Array, N: Float32Array, rim: R
   return look;
 }
 
+/** where smooth skin is folded over itself, a triangle faces away and is not drawn: a pinhole, a dark speck a pixel wide from the seat. Its corners
+ *  are drawn to the middle of their neighbours until it faces out again. (Only on smooth skin: two fingers pressed together, or a crease, are no fold.)
+ *  Changes P and N; returns how many are left */
+export function unfold(P: Float32Array, N: Float32Array, idx: ArrayLike<number>, last: number, n: number): number {
+  const bad = new Uint8Array(n), S = new Float32Array(n * 6), c = new Uint16Array(n); let left = 0;
+  for (let round = 0; round < 12; round++) {
+    bad.fill(0); left = 0;
+    for (let t = 0; t < last; t += 3) {
+      const a = idx[t] * 3, b = idx[t + 1] * 3, d = idx[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
+      const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, nx = N[a] + N[b] + N[d], ny = N[a + 1] + N[b + 1] + N[d + 1], nz = N[a + 2] + N[b + 2] + N[d + 2];
+      const l = Math.hypot(nx, ny, nz); if (l > 2.4 && fx * nx + fy * ny + fz * nz < 0.03 * Math.hypot(fx, fy, fz) * l) { bad[idx[t]] = bad[idx[t + 1]] = bad[idx[t + 2]] = 1; left++; }
+    }
+    if (!left) break;
+    S.fill(0); c.fill(0);
+    for (let t = 0; t < last; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e]; if (!bad[a]) continue; const i = a * 6, j = idx[t + (e + 1) % 3] * 3; c[a]++; for (let k = 0; k < 3; k++) { S[i + k] += P[j + k]; S[i + 3 + k] += N[j + k]; } }
+    for (let v = 0; v < n; v++) if (bad[v] && c[v] > 2) {
+      const i = v * 6, o = v * 3; let l = 0; for (let k = 0; k < 3; k++) { P[o + k] += 0.55 * (S[i + k] / c[v] - P[o + k]); N[o + k] = 0.5 * N[o + k] + S[i + 3 + k] / c[v]; l += N[o + k] * N[o + k]; }
+      l = Math.sqrt(l) || 1; for (let k = 0; k < 3; k++) N[o + k] /= l;
+    }
+  }
+  return left;
+}
+
 const lin = (h: number) => [h >> 16, (h >> 8) & 255, h & 255].map((x) => { const c = x / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 /** the skin's look for this person: the finished hand's, the palm's own tone in it (as a share of the back's, which is the material's) */
 export function castLook(look: Float32Array, palm: Float32Array, skin: number, palmTone: number, n: number): Float32Array {
@@ -188,6 +211,7 @@ export function castHeldHand(id: CastHandsId, rim: RimKind): CastPoints {
   const k = id + rim, hit = heldCache.get(k); if (hit) return hit;
   const from = HANDS[id].from!, G = heldHand(from, rim), C = worn(id, WHEEL_CAST.own[from][rim], castBones(from, rim, true), castBones(id, rim, true), G, G.pos, G.nrm!, rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]);
   const look = eased(castBones(id, rim, true), G, C.P, C.N, rimSeen(id, rim));
+  unfold(C.P, C.N, G.idx, G.skinIdx, G.skin);
   const out: CastPoints = { ...G, pos: C.P, nrm: C.N, look, palm: C.palm }; heldCache.clear(); heldCache.set(k, out); return out;   // (one driver at a time)
 }
 /** the moving hand; each of its places is made when it is first asked for */
