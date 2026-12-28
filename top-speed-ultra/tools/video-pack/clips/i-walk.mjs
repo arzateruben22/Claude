@@ -35,8 +35,8 @@ export async function inside(o) {
 /** the picture: this frame's step of the walk */
 export const walk = (legs, t0 = Date.now()) => async (p, f) => { const l = await p.evaluate((q) => window.__w.step(q), legs); for (const a of l) console.log(`   frame ${f}`, JSON.stringify(a)); };
 
-/** The rooftop pool now and then gives one pixel an endless brightness and the glow spreads it into a black block over half the picture (a fault in
- *  the game, reported, not fixed here). Each picture is looked at before it is kept; a blocked one is drawn again at the same moment with the view
+/** On the rooftop, at full size in Ultra, many pictures come out with a black block over half of them. It comes from the mesh `roof-paint`: hidden, the
+ *  block never came in ten test views (a fault in the game, reported, not fixed here). Each picture is looked at before it is kept; a blocked one is drawn again at the same moment with the view
  *  turned a hundredth of a degree or so. The game is not changed. */
 export function keepClean(page) {
   const shot = page.screenshot.bind(page), stat = { frames: 0, again: 0, tries: 0, left: [] }; let last = null;
