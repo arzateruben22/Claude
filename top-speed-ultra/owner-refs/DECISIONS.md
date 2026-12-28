@@ -2597,6 +2597,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-28, ~9:46 AM PT:** "Bro holy fuck none of these tasks build take this long, This is fucken opus 5.6 for crying out loud", then "Bro hurry tf up with all these tasks!!"
 - **2026-12-28, ~9:55 AM PT:** "Hands should look like this", with `images/hands-target-2026-12-28/all-hands-target.png` (all nine drivers, made from our own sheet in `images/chatgpt-refs-2026-12-28/`). What the picture changes: the thumb hooks round the inside of the rim instead of lying up along it, the fingers close over the rim with the knuckles showing, the back of the hand is broader with knuckles, tendons and veins, real skin (creases, pores, light hair, nails), woven sleeves, plainer real watches.
 - **2026-12-28, ~9:57 AM PT**, after the first pictures of both abilities: "Locked in Effect - have the hand motion be more like 🫸". A palm pushed out flat, fingers up, for Locked In. (In those pictures Clear Path has the raised left hand and Locked In the right hand by the wheel's side; the owner is asked whether Clear Path gets the push too.)
+- **2026-12-28, ~10:02 AM PT**, answering three questions: "1.) yess" (Clear Path gets the 🫸 push too), "2.) wilder" (the cars spin wilder), "3.) yes" (update both live links now with the menu music, the quieter noise and everything unlocked in the owner's copy, before the full test round is over, with the two small police faults in it).
+- **2026-12-28, ~10:02 AM PT:** "Also make Chad resemble this character more", with `images/chad-target-2026-12-28/chad-four-views-target.png` (four views). Against today's Chad (`images/chatgpt-refs-2026-12-28/CHAD-reference-4-views.png`).
 
 ## Open (the owner decides)
 - The 1,200 membership price.
