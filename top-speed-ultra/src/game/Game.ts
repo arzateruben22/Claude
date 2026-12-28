@@ -1424,7 +1424,8 @@ export class Game {
   readonly airShow = new AirShow();
   private airAt: AirFrame | null = null;
   private airFrame(dt: number) {
-    const view = this.view3(), at = this.view(), o = this.airAt ??= { chase: this.chase, view: at, traffic: this.traffic, env: this.env, scene: this.scene, camera: this.camera, root: this.car.root.position, show: false, street: false, high: false, retro: false, hdr: false, still: REDUCED_MOTION, outside: false };
+    const view = this.view3(), at = this.view(), o = this.airAt ??= { chase: this.chase, view: at, traffic: this.traffic, env: this.env, scene: this.scene, camera: this.camera, root: this.car.root.position, show: false, street: false, high: false, retro: false, hdr: false, still: REDUCED_MOTION, outside: false, gap: { l: 0, r: 0 } };
+    { const W = this.renderer.getSize(this.tmpSize).x, R = this.rearRect; o.gap!.l = R.w ? Math.max(0, (2 * (R.x + R.w)) / W - 1) : 0; o.gap!.r = this.skyR ? (2 * this.skyR) / W - 1 : 0; }      // (the helicopters keep to it)
     o.view = at; o.traffic = this.traffic; o.show = this.pur.on && !this.attract; o.street = !!this.city; o.high = this.live.post; o.retro = !!this.style; o.hdr = !!this.style || !!this.composer;
     o.outside = view === 'chase' || view === 'cinematic' || this.introOutside;
     this.airShow.sky.ribbon = this.loop.violet; this.airShow.sky.aloft = this.loop.aloft;
@@ -4900,6 +4901,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // nothing the rest of the time. In CSS pixels from the buffer's bottom left (three's setScissor scales by the pixel ratio).
   /** (tests) where the rear view was last drawn, CSS pixels from the top left */
   rearRect = { x: 0, top: 0, w: 0, h: 0 };
+  private skyR = 0;                                    // a phone on its side: the left edge of what stands at the right of the sky (the heat box), px; 0 not measured
   private rearAt = -1e9; private rearKey = '';
   private rearPlace(sx: number, sy: number, portrait: boolean) {
     const now = performance.now(), key = sx + 'x' + sy;
@@ -4921,6 +4923,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         boxes.push({ l: q.left - cv.left, r: q.right - cv.left, t: q.top - cv.top, b: q.bottom - cv.top });
       }
     } catch { /* no page (a test without one): the corner */ }
+    this.skyR = Math.min(sx, ...boxes.filter((q) => q.l > sx * 0.5 && q.t < sy * 0.4 && q.b > 60).map((q) => q.l));
     // Do not cache a measurement made while changing screens.
     if (!boxes.length) this.rearAt = -1e9;
     // a phone on its side with a notch: the speed box sits further in and pushed the view down over the road. It takes the
