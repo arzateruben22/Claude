@@ -22,10 +22,10 @@ const STUBS = {
         for (const k of ['sky','stars','mountains','clouds','lampRing','mapSky']) this[k] = new THREE.Object3D();
         return new Proxy(this, { get: (t, k) => k in t ? t[k] : () => (k === 'tempF' ? 70 : k === 'clockText' ? '' : k === 'currentWeather' ? 'clear' : undefined), set: (t, k, v) => (t[k] = v, true) }); } }`,
   PlayerCar: `import * as THREE from 'three';
-    export class PlayerCar { constructor() { for (const k of ['root','eye','hood','rear','body']) this[k] = new THREE.Object3D(); this.eyeNudge = new THREE.Vector3(); this.seatFov = [0, 0]; this.seatPitchL = 0; this.clusterInView = false;
+    export class PlayerCar { constructor() { for (const k of ['root','eye','hood','rear','body']) this[k] = new THREE.Object3D(); this.eyeNudge = new THREE.Vector3(); this.seatFov = [0, 0]; this.seatPitchL = 0; this.clusterInView = false; this.beams = [];
         return new Proxy(this, { get: (t, k) => k in t ? t[k] : () => undefined, set: (t, k, v) => (t[k] = v, true) }); } }`,
   Roads: `import * as THREE from 'three';
-    export class Roads { constructor() { this.group = new THREE.Group(); this.count = 0; return new Proxy(this, { get: (t, k) => k in t ? t[k] : () => (k === 'gantryAt' ? null : 0) }); } }`,
+    export class Roads { constructor() { this.group = new THREE.Group(); this.count = 0; this.activeLamps = []; return new Proxy(this, { get: (t, k) => k in t ? t[k] : () => (k === 'gantryAt' ? null : 0) }); } }`,
   Terrain: `import * as THREE from 'three';
     export class Terrain { constructor() { this.group = new THREE.Group(); this.count = 0; this.left = 0; return new Proxy(this, { get: (t, k) => k in t ? t[k] : () => 0 }); } }`,
 };
