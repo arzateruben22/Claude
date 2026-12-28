@@ -403,7 +403,7 @@ export function lampsOff(g: THREE.Object3D) {
     if (!basic && glow <= PARKED_GLOW) return;
     let c = off.get(mat);
     if (!c) {
-      const cc = mat.clone(); cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
+      const cc = mat.clone(); (cc as THREE.MeshStandardMaterial).envMap = null; cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
       if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else {
         const day = mat.userData.parkedGlow as number | undefined, unit = cc.emissiveIntensity / glow;
         cc.emissiveIntensity = unit * (day ? glowNow(day) : PARKED_GLOW);
