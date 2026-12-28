@@ -108,7 +108,8 @@ export const FLOOR = 0.2;
 export const ARMS_GLOW = new THREE.Color(0.48, 0.43, 0.345);
 export const SCREEN = { y: 0.806, z: -0.7235, lean: 0.24, h: 0.15, thick: 0.009 };
 /** what stands on it: middles along the car, from the driver's eye out, up from the screen's middle, and sizes (m) */
-export const PARTS = { digit: 0.066, step: 0.0435, up: 0.004, gear: { up: -0.0565, w: 0.128, h: 0.026 }, bar: { up: -0.0385, w: 0.19, h: 0.0022 }, radio: { x: -0.71, w: 0.15, h: 0.106 }, way: { x: 0.0035, w: 0.133, h: 0.094 }, hour: { x: 0.3, w: 0.15, h: 0.106 } } as const;
+// (the radio and the way stand close to the hands: on a tall, narrow phone the picture ends just past them. The clock stands clear of BRAKE on one held sideways)
+export const PARTS = { digit: 0.066, step: 0.0435, up: 0.004, gear: { up: -0.0565, w: 0.128, h: 0.026 }, bar: { up: -0.0385, w: 0.19, h: 0.0022 }, radio: { x: -0.684, up: 0, w: 0.15, h: 0.106 }, way: { x: -0.0345, up: 0, w: 0.122, h: 0.0862 }, hour: { x: 0.265, up: 0.008, w: 0.15, h: 0.106 } } as const;
 /** the lines' places in section: under the screen (y, z), in the doors (y), along the bridge (|x|, y) */
 export const LINES = { dash: [0.7235, -0.7225] as const, door: 0.742, low: 0.575, bridge: [0.098, 0.4] as const };
 /** the spokes, in the wheel's own plane: how far out they run, and at x their half-height, middle and half-thickness (about z -0.004) */
@@ -232,7 +233,7 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
   // the dash's top, out to the foot of the body's own glass (ultra/monarch.ts sets that further out than this one, over a plain shelf
   // that showed as a flat grey band by day): quilted leather, then a smooth roll at the driver's edge, a gold seam between them
   {
-    const wide = range(-X1, X1, seg(34, 20)), top = (z: number) => 0.905 - 0.0305 * sstep(-1.2, -0.94, z), Z0 = -1.232, Z1 = -0.862, NZ = seg(5, 4);
+    const wide = range(-X1, X1, seg(34, 20)), top = (z: number) => 0.905 - 0.0305 * sstep(-1.2, -0.94, z) + 0.0035 * sstep(-1.2, -1.232, z), Z0 = -1.232, Z1 = -0.862, NZ = seg(5, 4);
     const back = (x: number, u: number): [number, number] => { const z = lerp(Z0, Z1 + bow(x, D), u); return [z, top(z)]; };
     kit.add('quilt', loftX(wide, (x) => range(0, 1, NZ).map((u) => back(x, u)), true));
     kit.add('hide', loftX(wide, (x) => { const w = bow(x, D) + Z1; return [[w, 0.8745], [w + 0.01, 0.8798], [w + 0.034, 0.8801], [w + 0.056, 0.8755], [w + 0.066, 0.866]]; }, true));
@@ -272,8 +273,8 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     wk.add('hide', latheGeo([[0.0395, -0.006], [0.039, 0.0005], [0.034, 0.0032], [0.02, 0.0048], [0, 0.0053]], seg(44, 22), 'z', { flip: false }), at);
     c('gold', latheGeo([[0.0455, -0.006], [0.0455, 0.0012], [0.044, 0.0034], [0.0415, 0.0037], [0.0392, 0.0018], [0.0388, -0.004]], seg(52, 26), 'z', { flip: false }), at, wk);
     mark(wk, mat(0, -0.008, zf + 0.0047), 0.29, 0.0012);
-    const cm = mat(WHEEL_AT.x, WHEEL_AT.y, WHEEL_AT.z, WHEEL_TILT); c('stone', new THREE.CylinderGeometry(0.026, 0.034, 0.24, seg(24, 12)).rotateX(Math.PI / 2), cm.clone().multiply(mat(0, -0.012, -0.135)));
-    c('gold', new THREE.CylinderGeometry(0.0305, 0.0305, 0.004, seg(28, 14)).rotateX(Math.PI / 2), cm.clone().multiply(mat(0, -0.012, -0.075)));
+    const cm = mat(WHEEL_AT.x, WHEEL_AT.y, WHEEL_AT.z, WHEEL_TILT); c('stone', new THREE.CylinderGeometry(0.018, 0.027, 0.24, seg(24, 12)).rotateX(Math.PI / 2), cm.clone().multiply(mat(0, -0.018, -0.135)));
+    c('gold', new THREE.CylinderGeometry(0.0212, 0.0212, 0.004, seg(28, 14)).rotateX(Math.PI / 2), cm.clone().multiply(mat(0, -0.018, -0.075)));
   }
 
   // ---------------------------------------------------------------- pillars, header, roof lining, visors, rails (the shell's lines)
@@ -434,7 +435,7 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     cg.attributes.position.needsUpdate = true; cg.attributes.uv.needsUpdate = true;
   };
   const tintCard = (k: Card, r: number, g: number, b: number) => { const a = first[k] * 3; if (cc[a] === r && cc[a + 1] === g && cc[a + 2] === b) return; for (let i = 0; i < (CARDS[k] + 1) * 2; i++) { cc[a + i * 3] = r; cc[a + i * 3 + 1] = g; cc[a + i * 3 + 2] = b; } cg.attributes.color.needsUpdate = true; };
-  for (const k of ['radio', 'way', 'hour'] as const) card(k, PARTS[k].x, 0, PARTS[k].w, PARTS[k].h, SHEET[k]);
+  for (const k of ['radio', 'way', 'hour'] as const) card(k, PARTS[k].x, PARTS[k].up, PARTS[k].w, PARTS[k].h, SHEET[k]);
   card('gear', DX, PARTS.gear.up, PARTS.gear.w, PARTS.gear.h, SHEET.gear);
 
   // ---------------------------------------------------------------- what it reads
@@ -459,7 +460,7 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
       } void h;
     });
     const temp = r.tempF ? `${Math.round(r.tempF)}°F` : '', trip = `${Math.max(0, r.tripMi).toFixed(1)} mi`;
-    page.put('hour', `${r.clock} ${temp} ${trip}`, (_g, w, _h, put) => { put(r.clock.replace(/\s?[AP]M/i, ''), w / 2, 112, 108, CREAM, 300, 'center'); put([temp, trip].filter(Boolean).join('  ·  '), w / 2, 184, 44, GOLD, 500, 'center'); });
+    page.put('hour', `${r.clock} ${temp} ${trip}`, (_g, w, _h, put) => { put(r.clock.replace(/\s?[AP]M/i, ''), w / 2, 112, 108, CREAM, 300, 'center'); put([temp, trip].filter(Boolean).join('  ·  '), w / 2, 188, 58, GOLD, 500, 'center'); });
   };
   const bars = () => {
     // (by day the words are brighter than the sheet: under Ultra's exposure they read grey)
