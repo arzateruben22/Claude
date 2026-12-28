@@ -231,7 +231,7 @@ try {
       save('home.png', await shot(page));
       const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, opened = await page.evaluate(() => window.__opened);
       // (Home's row starts with the car you drive, the garage's order is its own, 2026-12-22: g.xs follows the garage's)
-      // (and the garage has the OC Vespera beside the Tempesta since 2026-12-27, the owner's "add the Ultra car in the rotation")
+      // (and the garage has the OC Vespera beside the Tempesta since 2026-12-27, the owner's "the ultra cars should be in rotation with the rest")
       const row = await cardIds(page), home1 = cars; if (row.filter((id) => id !== 'oc_vespera').sort().join() !== [...cars].sort().join() || !row.includes('oc_vespera')) throw new Error(`Home shows ${cars.join()}, the garage ${row.join()}`); cars = row;
       // the swipe: from the first car to the last, 0.4 s a card with the least of a rest between, as a player flicks through
       const film = []; let peak = { total: 0, cars: 0 };
@@ -475,7 +475,7 @@ try {
     }
     return notes.length + ' visits';
   });
-  await check('body', 'the OC Vespera fitted to the Tempesta shows on its car's home card, on a garage card of its own (2026-12-27), on its live car and on the car behind the menu; on the Paint tab the paint picked shows', async () => {
+  await check('body', 'the OC Vespera fitted to the Tempesta shows on the Tempesta\'s home card, on a garage card of its own (2026-12-27), on its live car and on the car behind the menu; on the Paint tab the paint picked shows', async () => {
     const { ctx, page, errors } = await open({ 'oc.ultra.sandbox.v1': { version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: ['tempesta', 'oc_vespera', 'aurora_wrap', 'aurora_shift_set'], equipped: { body: 'oc_vespera' }, history: [], pinned: '', milestones: 0, projects: {}, cases: [], epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [] } });
     try {
       const c = (await strip(page)).find((x) => x.car === 'rossini-corsa');
@@ -493,7 +493,7 @@ try {
       const now = () => page.evaluate(() => { const g = window.__game, c = document.querySelector('.car-track > .gcell.car.centred'), mine = c?.dataset.car === 'oc_vespera' && g.revealShow?.body === 'oc_vespera'; return { up: c?.dataset.car === 'oc_vespera' && Number(getComputedStyle(c).opacity) > 0.999, fade: mine ? g.rv?.fade ?? 0 : 0, live: mine && !!g.revealState.live }; });
       let at = await now(); for (let n = 0; !at.up; n++) { if (n > 1200) throw new Error('the card never came up'); await step(page); at = await now(); }
       expect(!at.fade && !at.live, `the live car was there before the picture could be shot: ${JSON.stringify(at)}`);
-      const pic = await page.evaluate((ship) => { const i = document.querySelector('.car-track > .gcell.car.centred img'); return { up: i.complete && i.naturalWidth > 0, ship: i.src === ship }; }, ship);
+      const pic = await page.evaluate((ship) => { const i = document.querySelector('.car-track > .gcell.car.centred :is(.car-still, .car-under)'); return { up: i.complete && i.naturalWidth > 0, ship: i.src === ship }; }, ship);
       const before = png(await shot(page, clip));
       for (let n = 0; !at.live; n++) { if (n > 1200) throw new Error('no live car after 20 s of the film'); await step(page); at = await now(); }
       await page.evaluate(() => window.__film.stop());
@@ -517,7 +517,7 @@ try {
     try {
       const s = await state(a.page), g = await openGarage(a.page); await a.page.waitForTimeout(3000);
       const clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 };
-      const card = await a.page.evaluate(() => { const c = document.querySelector('.car-track > .gcell.car.centred'), i = c.querySelector('img'); return { car: c.dataset.car, up: i.complete && i.naturalWidth >= 1200, built: window.__game.revealState.built, shows: window.__game.cardShows }; });
+      const card = await a.page.evaluate(() => { const c = document.querySelector('.car-track > .gcell.car.centred'), i = c.querySelector('.car-still, .car-under'); return { car: c.dataset.car, up: i.complete && i.naturalWidth >= 1200, built: window.__game.revealState.built, shows: window.__game.cardShows }; });
       const im = png(await shot(a.page, clip)); await a.page.evaluate(liveInPage, [card.car, PAINT[card.car], ...refSize(g)]);
       await a.page.evaluate(layRef, card.car); const ref = png(await shot(a.page, clip));
       const area = carArea(g, clip, card.car, g.mid), q = [area.x, area.y, area.w, area.h], edge = sharpness(im, ...q).edge / sharpness(ref, ...q).edge;

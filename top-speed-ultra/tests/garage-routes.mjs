@@ -99,6 +99,20 @@ try {
     await tab(p, 'race'); await tab(p, 'garage'); await press(p, 'Paint & Wheels'); await garage(p, { color: worn }, 'after leaving'); is(await saved(p), s0, 'after leaving');
     return seen.join(' / ');
   });
+  // (2026-12-27: the live car was up under its picture, unseen, so none of these changed what the player sees: looked at, not asked)
+  await check('the OC Vespera\'s doors open, and the back of the car is shown: the picture itself changes, and changes back', async () => {
+    const art = async (sel) => { const c = await p.locator(sel).boundingBox(); return p.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const g = k.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(0, 0, k.width, k.height).data]; }, 'data:image/png;base64,' + (await p.screenshot({ clip: { x: c.x + 10, y: c.y + 70, width: c.width - 20, height: c.height - 120 } })).toString('base64')); };
+    const far = (a, b) => { let k = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) k++; return Math.round((k / (a.length / 4)) * 1000) / 10; };
+    const still = () => p.waitForFunction(() => { const g = window.__game, s = g.revealState; return s.live && !s.playing && !g.rv.dirty; }, null, { timeout: 120000 }), said = [];
+    for (const [what, view, sel, btn] of [['doors', 'Cars', '.centred .gx-art', '.centred .car-doors'], ['back', 'Paint & Wheels', '.style-stage .gx-art', '.car-back']]) {
+      await press(p, view); await p.waitForTimeout(400); if (what === 'doors') await p.locator('[data-tab-car="oc_vespera"]').click();
+      await p.waitForTimeout(900); await still(); await p.waitForTimeout(500); const a = await art(sel);
+      await p.locator(btn).evaluate((b) => b.click()); await p.waitForTimeout(400); await still(); await p.waitForTimeout(500); const b = await art(sel); await p.screenshot({ path: path.join(out, `${what}.jpg`), type: 'jpeg', quality: 80 });
+      await p.locator(btn).evaluate((b) => b.click()); await p.waitForTimeout(400); await still(); await p.waitForTimeout(500); const c = await art(sel);
+      expect(far(a, b) > 4 && far(a, c) < 1.5, `${what}: ${far(a, b)} % of the picture changed, ${far(a, c)} % after going back`); said.push(`${what} ${far(a, b)} % of the picture, ${far(a, c)} % once back`);
+    }
+    return said.join('; ');
+  });
   await check('every car and colour wears its own badge: the cases\' own tiers, and the one rule for the rest', async () => {
     const chips = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.gx-tray [role="radio"]')].map((b) => [b.dataset.colour.replace(/^paint-\d+$/, b.querySelector('b').innerText.replace(/\s+/g, ' ')), b.getAttribute('aria-label').split(', ')[1]])));
     await press(p, 'Cars'); await p.waitForTimeout(300);

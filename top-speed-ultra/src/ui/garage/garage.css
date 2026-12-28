@@ -120,7 +120,6 @@
 @supports (width: round(up, 1cqw, 32px)) {
   #gx#gx .gx-art :is(.car-still, .car-under, .car-live) { --bw: round(up, max(100cqw, min(177.78cqh, 118cqw)), 32px); top: calc(100cqh - var(--bw) * 9 / 16 + var(--sink, 26px)); left: round(down, 50cqw - var(--bw) / 2, 1px); }
 }
-#gx#gx .gx-art .car-live { opacity: 0; }
 #gx#gx .gx-art::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 96px; background: radial-gradient(75% 100% at 12% 0, rgba(4, 5, 12, 0.97) 45%, rgba(4, 5, 12, 0.6) 74%, transparent), linear-gradient(180deg, rgba(4, 5, 12, 0.7), transparent); pointer-events: none; }
 #gx#gx :is(.carhead, .style-now) { position: absolute; z-index: 2; left: 14px; top: 12px; right: 104px; pointer-events: none; }
 #gx#gx :is(.carhead, .style-now) b { display: block; color: #fff; font: 700 30px/1 var(--f-t); letter-spacing: -0.01em; white-space: nowrap; }
@@ -356,9 +355,8 @@
 #gx-guide#gx-guide .gx-rank > p b { color: var(--rk); font-weight: 600; }
 
 /* ---------------------------------------------------------------- a phone on its side, a desktop, over a paused drive: the window at the left, the facts at the right, one frame */
-@container (min-width: 620px) {
+@container (min-width: 470px) {
   #gx#gx .car-rail { display: grid; grid-template-columns: 1fr 44px minmax(0, auto) 44px 1fr; align-items: center; --w: min(100cqw - 48px, 1300px); --high: max(min(100dvh - 88px, 320px), min(100dvh - 280px, 620px)); }
-  #gx#gx .seg { width: min(100cqw - 40px, 460px); margin: 0 auto; }
   #gx#gx .gx-rail { grid-area: 1 / 3; justify-content: safe center; }
   #gx#gx .car-track { grid-area: 2 / 1 / 3 / 6; }
   #gx#gx .gx-go { grid-area: 1 / 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--ink-2); }
@@ -379,6 +377,7 @@
   #gx#gx .gx-art :is(.car-still, .car-under, .car-live) { --bw: round(up, max(100cqw, min(177.78cqh, 118cqw)), 32px); --y: round(down, 50cqh - var(--bw) * 9 / 32, 1px); top: max(var(--y), 100cqh - var(--bw) * 9 / 16); -webkit-mask-image: linear-gradient(180deg, transparent, #000 16%, #000 86%, transparent); mask-image: linear-gradient(180deg, transparent, #000 16%, #000 86%, transparent); }
   #gx#gx .garage-cast { width: min(100cqw - 48px, 520px); margin-left: 24px; }
   #gx#gx .garage-foot { margin-left: 24px; margin-right: 24px; }
+  #gx#gx .seg { width: min(100cqw - 40px, 460px); margin: 0 auto; }
   /* Paint & Wheels: the colour's card stays at the left, every colour and the wheels at the right */
   #gx#gx .style-view { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 24px; align-items: start; max-width: 1348px; margin: 8px auto 0; padding: 0 24px; }
   #gx#gx .gx-pin { display: contents; }
@@ -386,6 +385,25 @@
   #gx#gx .style-stage { position: sticky; top: 8px; grid-column: 1; grid-row: 1 / span 9; }
   #gx#gx .style-stage .gx-art { height: auto; aspect-ratio: 16 / 9; }
   #gx#gx .gx-pin > .gx-ph { grid-column: 2; }
+}
+/* (a small phone on its side) */
+@container (min-width: 470px) and (max-width: 660px) {
+  #gx#gx .car-track .gx-in { grid-template-columns: minmax(0, 1.1fr) 2px minmax(0, 1fr); }
+  #gx#gx .car-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 0; }
+  #gx#gx .car-stats > div::before { display: none; }
+  #gx#gx .gx-act { flex-wrap: wrap; }
+  #gx#gx .style-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; padding: 0 20px; }
+  #gx#gx .style-stage .gx-tab b { display: none; }
+  #gx#gx .style-now { right: 62px; }
+  #gx#gx .style-now b { font-size: 20px; }
+  #gx#gx .style-now span { font-size: 13px; }
+  #gx#gx .style-stage .gx-state { left: 8px; }
+  #gx#gx .gx-get { flex-wrap: wrap; }
+  #gx#gx .gx-pin h3 { display: none; }
+  #gx#gx .gx-filter { margin: 0 auto 0 -8px; }
+  #gx#gx .gx-filter button { padding: 0 9px; }
+  #gx#gx .gx-filter span { display: none; }
+  #gx#gx .gx-tray { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   #gx#gx *, #gx-head#gx-head * { transition: none; animation: none; }
