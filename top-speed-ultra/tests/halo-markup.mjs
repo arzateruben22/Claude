@@ -44,6 +44,9 @@ for (const on of [false, true]) {
   t = show('its page, not owned', x.rewards('oc_halo'));
   for (const w of [/epic car OC Halo/i, /It drives like the Rossini GT\. Earn the Vela E at 300 active miles and it drives like the Vela E\. Only driving changes its speed\./, /1\.5% on your next case, no guarantee/, /No number of cases is sure to bring it\./, /Get directly · 675 gems/, /Redeem · 225 Style Credits/]) assert.match(t, w);
   t = show('its page, the Vela E earned', x.rewards('oc_halo', ['rossini-gt', 'vela-e'])); assert.match(t, /It drives like the Vela E\. You earned the Vela E, so it has that car’s speed\./); assert.doesNotMatch(t, /Rossini/);
+  // (its body is worn in Free Drive only: said wherever it can be bought, not on the garage card alone)
+  for (const h of [x.rewards('oc_halo'), x.card()]) assert.match(text(h), /You see it in Free Drive\. In Pursuit you drive the Rossini GT in its own body\./);
+  assert.match(text(x.rewards('oc_halo', ['rossini-gt', 'vela-e'])), /In Pursuit you drive the Vela E in its own body\./);
   t = show('the Cases page', x.rewards('')); adds(t, 'new cases'); assert.match(t, /Prism lighting 1\.5% Prism Street 1\.5% Santa Ana 1\.5% Tempesta 1\.5% Luna 1\.5% OC Halo 1\.5%/); assert.match(t, /0 of 16 collected/);
   t = show('garage card, not owned', x.card()); for (const w of [/It drives like the Rossini GT/, /Epic, tier 3 of 4\. 1\.5% on your next case, no guarantee\./, /675 gems, or 225 Style Credits/, /Earn the Vela E at 300 active miles/, /You have 120 of 300\./]) assert.match(t, w);
   for (const c of [x.card(), x.card(['rossini-gt', 'vela-e'])]) { assert.doesNotMatch(text(c), BAD); assert.doesNotMatch(text(c), /mph|0-60|hp\b/i); }

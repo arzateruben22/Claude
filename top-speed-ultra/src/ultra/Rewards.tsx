@@ -54,7 +54,8 @@ const inGarage=(id:string)=>id===TEMPESTA.item||id==='aurora_wrap'||id==='oc_ves
 // stood here as text until 2026-12-21, when the cars got quicker and the line did not
 const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
 /** how the OC Halo drives for this player (haloDrive.ts): the same two sentences as its garage card */
-const haloLine=(game:Game)=>{const h=haloSpeed(game.profile.p.vehicles,id=>carById(id).name,CAR_MILES);return h.now+'. '+h.next;};
+const haloHow=(game:Game)=>haloSpeed(game.profile.p.vehicles,id=>carById(id).name,CAR_MILES);
+const haloLine=(game:Game)=>{const h=haloHow(game);return h.now+'. '+h.next;};
 // (what gems buy, in full: the OC Halo's body is a cosmetic licence like the others; the Tempesta comes from cases alone, and the pages of those say so)
 const terms='Gem values use 1¢ each for comparison. Pack rates vary. Gems buy cosmetic licences'+(LUNA.on?', one character, Luna':'')+(ROOFTOP_KEY.on?', one place key':'')+' and cases, nothing else. No cash value or trading.';
 // A case can also hold a car and a character (Luna), so a page that sells or opens one says that instead (review 2026-12-23).
@@ -318,7 +319,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <Rarity id={'item' in r.action?r.action.item:''}/><h2>{label}</h2>
       {p&&<><h3>{applePrice||dollars(p.cents)}{renew?' monthly':''}</h3><p>{offer(p,s,ctx.now)}</p></>}
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
-      {(r.action.type==='buy'||r.action.type==='redeem')&&r.action.item===HALO.item&&<p data-halo-speed>{haloLine(game)} Looks only: buying it adds no speed.</p>}
+      {(r.action.type==='buy'||r.action.type==='redeem')&&r.action.item===HALO.item&&<p data-halo-speed>{haloLine(game)} Looks only: buying it adds no speed. {haloHow(game).where}</p>}
       {p?<p>Test only. No real charge. {caseReview?caseTerms:terms}</p>:paid&&<p>{caseReview?caseTerms:terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
       {caseReview&&<Odds s={s} review buy={buyCases}/>}
@@ -383,7 +384,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <button className="ur-main" onClick={()=>ask({type:'buy',item:i.id},i.name,price(s,i.id))}>Get directly · {gems(price(s,i.id))}</button>
         <button disabled={s.styleCredits<i.credits} onClick={()=>ask({type:'redeem',item:i.id},i.name+' for '+i.credits+' Style Credits')}>Redeem · {i.credits} Style Credits</button>
         <button onClick={()=>go('Cases')}>Cases</button></>}
-      <p className="ur-fine">Looks only: gems and cases add no speed.</p>
+      <p className="ur-fine">Looks only: gems and cases add no speed. {haloHow(game).where}</p>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
     </>;
     if(i.id===ROOFTOP_KEY.item)return <>
