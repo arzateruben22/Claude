@@ -35,10 +35,11 @@ export class RainOver {
   }
 
   /** after the frame's last pass: `rain` (the scene's own lines, hidden while the scene was drawn) over the screen.
+   * `light`: how bright the hour leaves them (they pass no grade here; unlit, they would glow after dark).
    * `finer`: how many screen pixels a scene pixel is wide; a line one pixel wide is that much thinner here, and as much denser */
-  draw(r: THREE.WebGLRenderer, rain: THREE.LineSegments, camera: THREE.Camera, depth: THREE.Texture, fog: THREE.Scene['fog'], finer: number) {
+  draw(r: THREE.WebGLRenderer, rain: THREE.LineSegments, camera: THREE.Camera, depth: THREE.Texture, fog: THREE.Scene['fog'], finer: number, light = 1) {
     const own = rain.material, clear = r.autoClear, to = r.getRenderTarget();
-    this.mat.opacity = Math.min(1, this.base.opacity * finer); this.mat.color.copy(this.base.color);
+    this.mat.opacity = Math.min(1, this.base.opacity * finer); this.mat.color.copy(this.base.color).multiplyScalar(light);
     this.u.rainDepth.value = depth; r.getDrawingBufferSize(this.u.rainCanvas.value);
     this.proxy.fog = fog; this.proxy.children[0] = rain; rain.material = this.mat;
     r.setRenderTarget(null); r.autoClear = false;

@@ -5026,7 +5026,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const rain = t && t.depth && this.env.rain?.visible ? this.env.rain : null;
       if (rain) rain.visible = false;
       try { if (t) this.traffic?.movers(t); c.render(dt); } finally { t?.end(this.camera); if (rain) rain.visible = true; }
-      if (rain && t?.depth) this.rainOver?.draw(this.renderer, rain, this.camera, t.depth, this.scene.fog, this.renderer.domElement.width / Math.max(1, c.renderTarget1.width));
+      if (rain && t?.depth) this.rainOver?.draw(this.renderer, rain, this.camera, t.depth, this.scene.fog, this.renderer.domElement.width / Math.max(1, c.renderTarget1.width), 0.22 + 0.78 * this.env.daylight);
       unlightCar();
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
