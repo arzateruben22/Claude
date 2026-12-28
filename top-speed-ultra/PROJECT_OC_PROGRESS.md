@@ -12,12 +12,12 @@
   - Draw calls / triangles: noon from the seat 1320 -> 1189, 3.80 M -> 3.56 M; behind the car with a truck 1048 -> 862; Harbor Blvd by day 313 -> 234, 1.25 M -> 0.99 M; at night 279 -> 203.
   - Graphics memory (model): menu 199.6 MB (about 211 before), a Pursuit run 222.3 (228.5), Vega & Vinnie's round trip peak 287.5, the same on the old build (limit 296). History 10.2 MB, paid for by the MSAA and AO-normal targets that are gone.
   - Passes: scene, AO (no scene pass of its own now), bloom, grade, rebuild + show. Page size +17 KB (limit 400).
-  - Programs made while driving on Ultra: 0 in all eleven drives. Frame cost here means nothing for a phone and is not given.
+  - Programs made while driving on Ultra: 0 in all thirteen drives. Frame cost here means nothing for a phone and is not given.
 - **Tests on the final build:** ultra-temporal 18/18 (new), ultra-post pass, ultra-sky 4/4, pursuit-ultra 6/6, venue-step-memory, venue-memory (lot57, Ultra) pass, phone-budget no errors, regression render,boot,phone,pursuit,perf 157/158.
 - **Failed, then passed alone:** regression "menu cars ... the scene behind the menu 0.141" (passed alone on old and new builds earlier today); ultra-loss 29/32 in the full run with two other browsers busy: "lost in its warm-up" (GAS 42 to 39 m/s) and the two "killed ... no note" cases;
   all three pass run alone on this build (the two "killed" ones failed once more alone before passing: the test kills the page 8 s after a mark is saved and the test browser sometimes loses that save; the old build passed first time). An earlier full run failed a different one ("the cap probe took 5 steps") that passed this time.
 - **Reviewed once, repaired once.** Left as found: the AO's far-ring exclusions no longer run (its normals come from depth now); no banding seen on hills in the eight views.
-- **Not run:** a real iPhone (the only judge of speed; a private test page is next), no-new-programs on High (still running when this was written), anaheim-moving, the full regression. The "overpass" view of the tool is not under a bridge.
+- **Not run:** a real iPhone (the only judge of speed; a private test page is next), no-new-programs on High past its first four drives (both Pursuits, the desk, Free Drive: 0 programs each; the run was stopped at its time limit before the other drives), anaheim-moving, the full regression. The "overpass" view of the tool is not under a bridge.
 - **Changed tests:** regression and ultra-loss expect no MSAA and 10 governor rungs on these presets; the lost-context picture check waits 24 frames.
 
 ## 2026-12-27, 5:54 PM PT: v117 is live (both links), built from 648392e80
