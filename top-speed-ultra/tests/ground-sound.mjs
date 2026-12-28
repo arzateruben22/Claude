@@ -1,5 +1,6 @@
 // What the hotter Pursuit sounds like, measured (src/game/audio/pursuitSound.ts): the chase from Heat 1 to Heat 5 rendered by the
 // browser's own Web Audio into a file, its level in each part, its peak, how sharp it is; a wav to listen to.
+// (Heat 5's line is said here, not shouted: the shout is meant to be over everything, tests/heat5-shout.mjs.)
 //   node tests/ground-sound.mjs [out dir]
 import { chromium } from 'playwright';
 import { build } from 'esbuild';
@@ -20,8 +21,8 @@ const r = await page.evaluate(async () => {
   const total = parts.reduce((n, p) => n + p.secs, 0), ctx = new OfflineAudioContext(2, SR * total, SR);
   const len = SR * 2, noise = ctx.createBuffer(1, len, SR), d = noise.getChannelData(0); let b = 0, q = 1; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < len; i++) { const w = rnd() * 2 - 1; b = 0.97 * b + 0.03 * w; d[i] = w * 0.6 + b * 2.2; }
   // the game's own way out: the ambient slider, the master, the compressor (settings' defaults 0.7 and 0.8)
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination); const bus = ctx.createGain(); bus.gain.value = 0.56; bus.connect(comp);
-  const S = new PS.PursuitSound(ctx, bus, noise); let t = 0;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; const rest = ctx.createGain(); comp.connect(rest); rest.connect(ctx.destination); const bus = ctx.createGain(); bus.gain.value = 0.56; bus.connect(comp);
+  const S = new PS.PursuitSound(ctx, bus, noise, { to: ctx.destination, rest: rest.gain }); let t = 0;
   for (const p of parts) { p.from = t; for (let k = 0; k * 0.05 < p.secs - 1e-6; k++) { const at = t + k * 0.05; const f = () => { if (k === 0) p.at?.(S); if (p.h) { const h = { ...base, ...p.h }; if (h.jets > 0) h.jets -= k * 0.05; if (h.nitro) h.nitro -= k * 0.05; if (h.flat) h.flat -= k * 0.05; S.update(0.05, h); } else S.hush(); }; if (at === 0) f(); else ctx.suspend(at).then(() => { f(); ctx.resume(); }); } t += p.secs; }
   const buf = await ctx.startRendering(), L = buf.getChannelData(0), R = buf.getChannelData(1), rows = [];
   for (const p of parts) { const a = Math.floor((p.from + 0.4) * SR), z = Math.floor((p.from + p.secs) * SR); let e = 0, pk = 0, hi = 0, lp = 0; for (let i = a; i < z; i++) { const x = (L[i] + R[i]) / 2; e += x * x; pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); lp += 0.35 * (x - lp); hi += (x - lp) ** 2; } rows.push({ name: p.name, rms: +(10 * Math.log10(e / (z - a) + 1e-12)).toFixed(1), peak: +pk.toFixed(3), high: +(hi / (e + 1e-12)).toFixed(3) }); }

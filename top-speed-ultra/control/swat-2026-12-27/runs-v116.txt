@@ -1,0 +1,56 @@
+
+weak (200 runs)
+  Heat 5: reached in 39% of runs, at 54.2 s on average (10/50/90%: 52.0 / 54.5 / 56.4, latest 57.5); held 39.9 s (10/50/90%: 3.5 / 26.9 / 104.0), 15.6 s counting the runs that never got there
+  a run lasts 58.0 s (10/50/90%: 16.9 / 47.4 / 108.6); 4:00 with Heat 5 reached: 0%; mean 96.2 mph; score 5754
+  ends: caught 37%, traffic 31%, roadblock 30%, patrol 3%, too slow 1%  (after spikes 5%, within 4 s of a nitro 0%)
+  spikes: 0.47 hit a run (0.60 strips for hiding, 1.28 in waves); far left 7.2 s a run; nitro: 0.76 taken a run, 0.01 chained, one comes along every 13.7 s (5-95%: 5.0-18.9)
+  a second of Heat 5 worth x4.00 on average, x2 or more 84% of the time; golden runs 0.30 a run; 2.8 s a run hiding for nothing
+  dares: truck 25, between cars 160, past a strip 19, past a roadblock 126, pairs 169, open road 477; 558 went out
+  waves 2.4 a run, 543 rows met: no way through 0, tight (under 3.4 m) 3; jets 0.40 a run; followed within 60 m 86% of Heat 5; cooled 0.00 times a run
+  runs end at H1 6%, H2 17%, H3 13%, H4 26%, H5 39%; rows met and the runs each ended: block 137 / 38, truck 132 / 11, wedge 55 / 9, strip 219 / 1
+  a heat's first new unit after 0.00 s on average, 0.29 at most; radio: 915 lines, 0 inside 8 s without a heat change
+
+average (200 runs)
+  Heat 5: reached in 78% of runs, at 51.2 s on average (10/50/90%: 49.2 / 51.2 / 53.3, latest 55.6); held 116.5 s (10/50/90%: 11.6 / 79.5 / 308.8), 90.3 s counting the runs that never got there
+  a run lasts 141.1 s (10/50/90%: 38.2 / 116.5 / 329.4); 4:00 with Heat 5 reached: 16%; mean 132.1 mph; score 26046
+  ends: caught 41%, roadblock 30%, traffic 23%, time up 4%, too slow 3%, patrol 1%  (after spikes 4%, within 4 s of a nitro 3%)
+  spikes: 0.63 hit a run (0.83 strips for hiding, 5.13 in waves); far left 16.8 s a run; nitro: 4.28 taken a run, 0.49 chained, one comes along every 12.9 s (5-95%: 3.7-18.1)
+  a second of Heat 5 worth x4.42 on average, x2 or more 93% of the time; golden runs 1.72 a run; 4.5 s a run hiding for nothing
+  dares: truck 37, between cars 425, past a strip 10, past a roadblock 525, pairs 443, open road 1122; 1289 went out
+  waves 9.2 a run, 2760 rows met: no way through 0, tight (under 3.4 m) 12; jets 2.23 a run; followed within 60 m 77% of Heat 5; cooled 0.00 times a run
+  runs end at H2 5%, H3 8%, H4 10%, H5 78%; rows met and the runs each ended: block 715 / 26, truck 594 / 6, wedge 472 / 27, strip 979 / 0
+  a heat's first new unit after 0.02 s on average, 0.29 at most; radio: 2382 lines, 0 inside 8 s without a heat change
+
+strong (200 runs)
+  Heat 5: reached in 88% of runs, at 48.0 s on average (10/50/90%: 46.2 / 48.1 / 49.8, latest 53.7); held 169.8 s (10/50/90%: 28.4 / 121.3 / 352.4), 149.4 s counting the runs that never got there
+  a run lasts 197.3 s (10/50/90%: 42.5 / 161.5 / 405.1); 4:00 with Heat 5 reached: 34%; mean 158.2 mph; score 43393
+  ends: traffic 40%, roadblock 36%, caught 16%, time up 7%, too slow 1%, patrol 1%, wall 1%  (after spikes 6%, within 4 s of a nitro 14%)
+  spikes: 1.02 hit a run (0.45 strips for hiding, 7.50 in waves); far left 21.8 s a run; nitro: 8.07 taken a run, 1.19 chained, one comes along every 13.0 s (5-95%: 3.8-18.2)
+  a second of Heat 5 worth x4.33 on average, x2 or more 93% of the time; golden runs 2.71 a run; 2.0 s a run hiding for nothing
+  dares: truck 56, between cars 589, past a strip 4, past a roadblock 762, pairs 656, open road 1557; 1703 went out
+  waves 14.1 a run, 4467 rows met: no way through 0, tight (under 3.4 m) 18; jets 3.65 a run; followed within 60 m 65% of Heat 5; cooled 0.00 times a run
+  runs end at H2 2%, H3 6%, H4 5%, H5 88%; rows met and the runs each ended: block 1141 / 26, truck 1023 / 10, wedge 835 / 34, strip 1468 / 2
+  a heat's first new unit after 0.03 s on average, 0.29 at most; radio: 3430 lines, 0 inside 8 s without a heat change
+
+Proofs (rossini-gt, 200 runs each):
+  holds  strong: Heat 5 inside 55 s: 48.0 s on average, 90% by 49.8
+  holds  average: Heat 5 inside 55 s: 51.2 s on average, 90% by 53.3
+  holds  weak: Heat 5 inside 80 s: 54.2 s on average, the latest 57.5
+  holds  average: Heat 5 held 60 to 120 s: 116.5 s
+  holds  weak: no way of ending over 45%: caught 37%, traffic 31%, roadblock 30%, patrol 3%, too slow 1%
+  holds  average: no way of ending over 45%: caught 41%, roadblock 30%, traffic 23%, time up 4%, too slow 3%, patrol 1%
+  holds  strong: no way of ending over 45%: traffic 40%, roadblock 36%, caught 16%, time up 7%, too slow 1%, patrol 1%, wall 1%
+  holds  weak: a way through every row: 543 rows, 0 without
+  holds  average: a way through every row: 2760 rows, 0 without
+  holds  strong: a way through every row: 4467 rows, 0 without
+  holds  weak: at most one radio line in 8 s: 915 lines, 0 too close
+  holds  average: at most one radio line in 8 s: 2382 lines, 0 too close
+  holds  strong: at most one radio line in 8 s: 3430 lines, 0 too close
+  holds  weak: a new heat's units within 3 s: 0.29 s at most
+  holds  average: a new heat's units within 3 s: 0.29 s at most
+  holds  strong: a new heat's units within 3 s: 0.29 s at most
+16 of 16 hold, in 730 s
+
+real	12m13.349s
+user	15m31.080s
+sys	0m8.050s

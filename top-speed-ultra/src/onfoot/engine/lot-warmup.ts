@@ -4,6 +4,7 @@ import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { guestSheetMade } from '../blocky/guest-faces';
+import { isDrawn } from '../../game/render/own-pixels';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 
 // A hidden walking canvas still owns colour, depth and compositor surfaces.
@@ -76,7 +77,7 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     if (!sheets) {
       const found = new Map<THREE.Texture, number>();
       const add = (t: THREE.Texture | null) => {
-        if (!t?.isTexture || queued.has(t) || t.userData.live || t.version < 1 || typeof HTMLCanvasElement === 'undefined' || !(t.image instanceof HTMLCanvasElement)) return;
+        if (!t?.isTexture || queued.has(t) || t.userData.live || t.version < 1 || !isDrawn(t)) return;
         found.set(t, t.image.width * t.image.height * 4 * (t.generateMipmaps ? 4 / 3 : 1));
       };
       add(guestSheetMade());   // (it is only in the bodies' shader hook, on no material)

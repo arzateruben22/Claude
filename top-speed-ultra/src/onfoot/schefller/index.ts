@@ -66,7 +66,7 @@ interface Fold { mesh: THREE.Mesh; at: number[]; was: number[] }
 type RoomMesh = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
 interface Built {
-  atlas: THREE.CanvasTexture; glass: THREE.ShaderMaterial; frontGlass: THREE.ShaderMaterial; under: THREE.InstancedMesh;
+  atlas: THREE.Texture; glass: THREE.ShaderMaterial; frontGlass: THREE.ShaderMaterial; under: THREE.InstancedMesh;
   lobby: RoomMesh; front: RoomMesh; frontPanes: THREE.Mesh; doors: { leaf: RoomMesh; pane: THREE.Mesh; hand: number }[];
   hall: RoomMesh; stuff: RoomMesh[]; hallPane: THREE.Mesh; cab: RoomMesh; cabLeaves: RoomMesh[]; landLeaves: RoomMesh[]; shaft: RoomMesh;
   stairs: { tall: THREE.BufferGeometry; a: THREE.BufferGeometry; b: THREE.BufferGeometry }; flights: { s: Stair; k: number; mesh: RoomMesh; pane: THREE.Mesh | null; leaf: RoomMesh }[];

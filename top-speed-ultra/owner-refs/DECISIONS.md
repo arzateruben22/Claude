@@ -2479,7 +2479,27 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **A Fable 5.2 session for Ultra graphics only** (Dec 27, ~2:17 PM PT): "Also make a fable 5.2 session or give me a prompt to utilize fable 5.2 to focus soley on ultra graphics". So Fable is allowed for that one session (besides The Schefller's outside); everything else stays on
   Opus. Brief: `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`; branch `claude/ultra-graphics-fable-2026-12-27`. Session started Dec 27, ~2:21 PM PT. It never touches the live links; the main chat merges.
 
+## 2026-12-27, about 3:10 PM PT: "FASTER!!"
+
+The owner, an hour after "Full Maximum ULTRACODE Overdrive our tasks!!": **"FASTER!!"** Done about it: the eight jobs shared one 4-core machine, so the
+reviews, repairs and last checks move to four helper machines (own chats, "OC Ultra v117 helper …"), and the release tests will be split over all of them.
+No check is dropped. Only the main chat merges and updates the live links.
+
+## 2026-12-27, 5:54 PM PT: v117 is live with six of Sunday's eight jobs
+
+- Live on both links: the arms when getting out, Chad's face, the map and the folding button, a harder Pursuit with SWAT walls, the shouted Heat 5 call (take A until the owner picks). The parked car in HD and the new Garage follow together in the next version.
+- **Set by the main chat, for the owner to change if they like:** no SWAT walls on two and three lane freeways or on Anaheim's streets; Easy doesn't forgive the wall; with a route on, the map still steps aside past 100 mph but the next turn stays; a tap on the map no longer
+  turns it off (Settings does); the Park prompt folds into a round P like the freeway one.
+
+## 2026-12-27, about 6:09 PM PT: one updated zip for the YouTube video
+
+- The owner asks for `OCUltra_VideoPack_<today's date>.zip`: the current state and everything that changed since the zip of about December 22, for another Claude. "Don't change the game itself. Only collect, record and write. Never invent anything: if you don't know a fact, write "unknown"."
+  The whole request, word for word: `briefs/video-pack-2026-12-27.md`.
+
 ## Open (the owner decides)
+- **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
+  shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
+- **The app's one "continue" ad: also after a SWAT stop?** Built so (it was "once after a bust"); CLAUDE.md's Ads rule is only changed once they say yes.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

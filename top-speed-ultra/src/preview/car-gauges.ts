@@ -4,13 +4,14 @@
 // face looks like by day) and an emissive map (what the backlight lights up).
 import * as THREE from 'three';
 import { once, canvas } from './car-tex';
+import { ownedTexture } from '../game/render/own-pixels';
 
 export const TACH = { start: (225 * Math.PI) / 180, sweep: (270 * Math.PI) / 180, max: 10000, red: 8500 };
 // the needle's angle (radians, counter-clockwise from 3 o'clock) for an rpm
 export const tachAngle = (rpm: number) => TACH.start - (Math.min(TACH.max, Math.max(0, rpm)) / TACH.max) * TACH.sweep;
 const FONT = 'Arial, Helvetica, sans-serif';
 
-function tex(c: HTMLCanvasElement) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function tex(c: HTMLCanvasElement) { const t = ownedTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 export function tachTextures(n = 1024, brand = 'R O S S I N I') {
   return once('tach' + n + brand, () => {

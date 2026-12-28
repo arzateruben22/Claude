@@ -2,6 +2,7 @@
 // No second world is mounted when crossing Dupont. The stair and landing form the
 // only route onto the roof, so a single height field is sufficient.
 import * as THREE from 'three';
+import { ownTexture } from '../../../game/render/own-pixels';
 import type { Kit, Batch, P2, Emitter } from '../../lot57/geom';
 import type { Mats } from '../../lot57/mats';
 import { poly, seg, circ, type Collider } from '../../lot57/collide';
@@ -385,12 +386,13 @@ export async function buildHouse(kit: Kit, m: Mats, hm: HouseMats,
 const xyz = (a: number, y: number, b: number) => { const [x, z] = loc(a, b); return { x, y, z }; };
 
 function signTexture() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 40;
-  const g = c.getContext('2d')!; g.scale(0.5, 0.5);
-  g.fillStyle = '#f1e6cc'; g.fillRect(0, 0, 512, 80);
-  g.strokeStyle = '#a8352a'; g.lineWidth = 4; g.strokeRect(6, 6, 500, 68);
-  g.fillStyle = '#a8352a'; g.font = 'italic bold 54px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(SHOP_SIGN, 256, 42, 470);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = ownTexture(256, 40, (g) => {
+    g.scale(0.5, 0.5);
+    g.fillStyle = '#f1e6cc'; g.fillRect(0, 0, 512, 80);
+    g.strokeStyle = '#a8352a'; g.lineWidth = 4; g.strokeRect(6, 6, 500, 68);
+    g.fillStyle = '#a8352a'; g.font = 'italic bold 54px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(SHOP_SIGN, 256, 42, 470);
+  });
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }

@@ -79,6 +79,15 @@ export class Bot {
       else { o.d0 = t.d; o.aim = t.order ? t.d + clamp(t.order.d - t.d, -1, 1) * 1.8 : t.d; o.rem = 1e9; }
       o.hl = (cl.len + 4.6) / 2 + 0.6 + (ds > 0 ? 0 : 1.5); o.hw = (cl.wid + 1.98) / 2 + 0.28 + (k.dare < 0.3 ? 0.12 : 0);
     }
+    // the SWAT wall (Heat 5): from its call on for whoever heeds the radio and the HUD's mark, else when its lights are 2.5 s off
+    let walled = false; const W5 = this.M.CHASE.swat;
+    for (const w of X.wall?.list ?? []) {
+      if (!w.live || !w.called || w.passed || w.path !== path) continue;
+      if (!this.seen.has(-w.id)) this.seen.set(-w.id, this.r() < k.spikes ? 0 : 2.5);
+      const late = this.seen.get(-w.id); if (late && (w.s - p.s) / v > late) continue;
+      const o = O[m] ?? (O[m] = {}); m++; walled = true;
+      o.ds = w.s + W5.long / 2 - p.s; o.v = 0; o.d0 = o.aim = w.d; o.rem = 1e9; o.hl = W5.long / 2 + 2.9; o.hw = w.wid / 2 + 1.27 + (k.dare < 0.3 ? 0.12 : 0);
+    }
     this.m = m;
     // the spikes: on the HUD's lane arrow from the moment they go down, for whoever looks at it
     const S = this.spk; S.length = 0;
@@ -115,9 +124,9 @@ export class Bot {
       if (can && can.secs < t1 && Math.abs(y(can.secs) - can.d) < 1.6) this.cost -= 1.9 + 1.2 * k.dare;
       return t1;
     };
-    const h = X.heat, floor = [0, 50, 75, 100, 125, 150][h] / MPH, cur = path.laneOf(p.d), lanes = this.lanes; lanes.length = 0;
+    const h = X.heat, floor = this.M.FLOOR_MPH[h] / MPH, cur = path.laneOf(p.d), lanes = this.lanes; lanes.length = 0;
     for (let L = 0; L < n; L++) lanes.push(L);
-    const camping = this.camp && h >= this.campHeat && this.camped < this.campS;
+    const camping = this.camp && h >= this.campHeat && this.camped < this.campS && !walled;
     if (path.main && n >= 4 && (this.camp || this.lane < 0 || (this.pinch && k.dare > 0.3))) lanes.push(-1);
     if (path.main && n >= 4 && (this.lane >= n || (this.pinch && k.dare > 0.9))) lanes.push(n);
     // (the lane already decided on, even if the hands have not got to it yet)

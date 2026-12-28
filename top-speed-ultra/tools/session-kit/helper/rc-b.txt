@@ -1,0 +1,21 @@
+# v117: the tests that see the HUD, run on the last commit
+reg-store  | 190 | - | node tests/regression.mjs --only=store
+reg-boot   | 250 | - | node tests/regression.mjs --only=boot
+reg-nav    | 220 | - | node tests/regression.mjs --only=nav-hud
+reg-modes  | 200 | - | node tests/regression.mjs --only=modes
+reg-phone  | 850 | - | node tests/regression.mjs --only=phone
+crazier    |  33 | - | node tests/pursuit-crazier.mjs
+pages      |  67 | - | node tests/menu-pages.mjs $GAME_HTML 393x739
+layers     | 220 | - | node tests/menu-layers.mjs $GAME_HTML $TOP/layers 390x844
+tips       | 205 | - | node tests/power-tips.mjs $GAME_HTML
+vvt        | 110 | - | node tests/vv-title.mjs $R/dist/vv-artifact.html
+trans      |  66 | - | node tests/transitions.mjs $GAME_HTML
+gset       | 325 | - | node tests/getout-settings.mjs $GAME_HTML
+lost       | 232 | - | node tests/turn-phone.mjs
+picker     |  70 | - | node tests/start-picker.mjs $GAME_HTML
+hudmap     | 150 | new | node tests/hud-map.mjs
+swattab    |  90 | new | node tests/swat-tab.mjs $GAME_HTML
+swatcont   |  40 | new | node tests/swat-continue.mjs
+checkmain  |  17 | - | node tools/three-file-page/check.mjs $LIVE/main
+checkvv    |  23 | - | node tools/three-file-page/check.mjs $LIVE/vv
+types      |  30 | - | npx tsc --noEmit -p .

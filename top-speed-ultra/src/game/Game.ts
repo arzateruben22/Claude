@@ -36,6 +36,7 @@ import { presetFor, retroOn, graphicsOf, graphicsPatch, GOV_FLOOR, loadBench, sa
 import type { QualityPreset, Quality, Density, BenchPick } from './settings';
 import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './render/governor';
 import { RetroStyle, GAME_RETRO } from './render/style';
+import { wiped } from './render/own-pixels';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
 import { Programs } from './render/Programs';
@@ -97,6 +98,7 @@ import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
 import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
+import type { Wall } from './pursuit/Wall';
 import { CHASE } from './pursuit/table';
 import { ChaseMarks } from './pursuit/marks';
 import { AirShow, type AirFrame } from './pursuit/show/airShow';
@@ -173,7 +175,7 @@ const OWNER_CAR = 'tsu.ownerCar';  // owner mode's car (localStorage), never par
 const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts counting
 // Pursuit: the starting heat per difficulty, seconds per heat step, the Busted rule, and what each heat brings
 // (the owner, 2026-12-01: "one difficulty mode that's temple run style": the menu offers one Pursuit, Medium's rules,
-// starting calm at Heat 1, its bar filling to Heat 5 inside about a minute (src/game/pursuit/); Easy and Extreme stay in the engine for old saves and the suite)
+// starting calm at Heat 1, its bar filling to Heat 5 in about a minute (src/game/pursuit/); Easy and Extreme stay in the engine for old saves and the suite)
 const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 };
 // (owner, 2026-12-01, from the seat in Pursuit: "make it where the cop catches up to you too and you cant go to slow or
 // you get caught". The Busted rule is the pace: once a unit has caught up (within CHASE.bustM of you on your road), driving under
@@ -183,17 +185,20 @@ const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 
 const BUST_S = 3, BUST_GRACE = 8;
 export const PACE_MPH = CHASE.pace;   // the speed to hold with a unit on you at each heat (index: the heat)
 // The minimum speed (owner's Sunday list, 2026-12-17: "with every heat level, you have to keep a minimum speed limit and
-// it gets higher with every heat level"; the numbers are the owner's, ~6:36 PM PT, not to be changed without him): the
-// floor shows on the speedometer and the heat rail; under it for longer than the heat's grace, the Busted meter fills
-// (faster the further under), and back over it the meter drains. No floor in the first FLOOR_START_S of a run, for
+// it gets higher with every heat level"; the numbers are the owner's, not to be changed without him: 50 to 150 mph then,
+// and "increase the miles minimum needed by 25mph" on 2026-12-25, so 75 to 175): the floor shows on the speedometer and
+// the heat rail; under it for longer than the heat's grace, the Busted meter fills (faster the further under), and back
+// over it the meter drains. No floor in the first FLOOR_START_S of a run, for
 // FLOOR_CRASH_S after a crash, for FLOOR_HEAT_UP_S after the heat rises (the floor just jumped 25 mph), or while a
-// pickup's effect runs. The same for every car (every earnable car holds 150 mph on power: the max-heat report).
-export const FLOOR_MPH = [0, 50, 75, 100, 125, 150];
+// pickup's effect runs. The same for every car (every car holds 175 mph in Pursuit with room to spare, up the
+// steepest climbs too: tests/pursuit-crazier.mjs).
+export const FLOOR_MPH = [0, 75, 100, 125, 150, 175];
 // seconds under the floor before the meter starts to fill, per heat (index: the heat). Heat 5's is longer: the max-heat
 // report (control/physics/max-heat-2026-12-20) found a driver boxed in by 65 mph traffic for stretches of several seconds
 // (review and repair, 2026-12-21) Heat 4's grace 3 -> 5 s: with 3 s the bot was busted by the floor 6 times in 360 s at
 // Heat 4, 12 to 23 s in, where its dips behind 65 mph traffic last about 5 s (PROJECT_OC_PROGRESS.md, Sunday list review)
-export const FLOOR_GRACE_S = [0, 3, 3, 3, 5, 8];   // Heat 5: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
+// (with the floors of 2026-12-25, 25 mph more) each floor keeps the grace its speed had: 125 mph 5 s, 150 mph 8 s, and 175 mph 8 s too
+export const FLOOR_GRACE_S = [0, 3, 3, 5, 8, 8];   // 150 mph: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
 export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
 // No floor near a freeway's end: the game itself slows the car there (FreewayReturn's loop, about 49 mph; rejoin() puts
 // it back on at 56 mph or less, an off-ramp's end at 27 mph). Off within FLOOR_END_M of a road end with nothing after it,
@@ -201,16 +206,19 @@ export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
 export const FLOOR_END_M = 450, FLOOR_ROAD_END_S = 10;
 // Under the floor the grace counts up; back over it, it counts down this many times as fast (it used to clear in one frame)
 export const FLOOR_UNDER_DECAY = 2;
-// Heat 5's traffic: how fast it drives at Heat 5, against its own pace (1.6: about 104 mph for a 65 mph car). The
+// Heat 5's traffic: how fast it drives at Heat 5, against its own pace (1.8: about 117 mph for a 65 mph car). The
 // max-heat report found a driver boxed in by 65 mph traffic, closing at 45 m/s; faster traffic closes slower, and
 // nothing vanishes or pops in. Patrol cars keep their own pace. It starts HEAT5_LEAD_S before Heat 5, so the road is
-// already moving when the 150 mph floor comes. Chosen with the max-heat bot (tests/max-heat.mjs --only=run); the before
+// already moving when Heat 5's floor comes. Chosen with the max-heat bot (tests/max-heat.mjs --only=run); the before
 // and after are in PROJECT_OC_PROGRESS.md (Sunday list, minimum speed). Thinning out of sight (0.35 to 0.5 kept) was
 // tried first and did not help: the traffic near you, where the boxes happen, stays as it was for the first 20-30 s.
-export const HEAT5_TRAFFIC = 1.6;
-// (review and repair, 2026-12-21) Heat 4's traffic: 1.3x (about 85 mph for a 65 mph car) from HEAT5_LEAD_S before Heat 4,
-// for the same reason as Heat 5's: the 125 mph floor through 65 mph traffic was the new wall
-export const HEAT4_TRAFFIC = 1.3;
+// (with the floors of 2026-12-25, 25 mph more) 1.6 -> 1.8 and Heat 4's 1.3 -> 1.5: half of the 25 mph, so you close on a
+// car at the floor 12 mph faster than before instead of 25. Left alone, a fast driver ended against a car in 48% of 200
+// runs (40% before) and the Autopilot, which had never touched one in 2,000 rides, touched one or let go badly in 7 of 400
+export const HEAT5_TRAFFIC = 1.8;
+// (review and repair, 2026-12-21) Heat 4's traffic: faster (1.5: about 97 mph for a 65 mph car) from HEAT5_LEAD_S before
+// Heat 4, for the same reason as Heat 5's: the 125 mph floor it had then through 65 mph traffic was the new wall
+export const HEAT4_TRAFFIC = 1.5;
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
@@ -219,6 +227,7 @@ const CITY_GLOW = new THREE.Color(0x46557e);
 // (the walking page's NightCity has the same three: onfoot/engine/night-city.ts)
 const CITY_HAZE = new THREE.Color(0x182b50), SKY_DAY = new THREE.Color(0x2f6fc0), SKY_NIGHT = new THREE.Color(0x04060e);
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
+const WALLED = 'Stopped by SWAT';     // the results card's reason after the SWAT wall
 const TWIST = 1.6;                  // rad/s: the most a contact turns your car (one hit's own limit, and now a rub's too)
 const FOV_KICK = 7;                 // a pickup's use: the field of view's kick, degrees (Game.abilityMoment)
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -271,8 +280,8 @@ export interface Hud {
   // -1 with none), how close you are to being busted (0..1) and the time you've stayed ahead (s); null in Free Drive
   pursuit: { heat: number; cops: number; near: number; bust: number; left: number; escapeLeft: number; escapeProgress: number; block: number; lane: number; tail: number; street?: boolean; goal: string; time: number; pace: number; floor: number; floorOff: boolean; floorUnder: boolean; floorGrace: number;
     // (crazier, 2026-12-21) bar: 0..1 of the way to the next heat; held: s at Heat 5 this run; worth: what a second there is worth (x1 to x5); losing: s until it cools (-1: not losing
-    // them); radio: the police radio's one line ('' none); haz: the next danger's lanes; flat: s left without tyres; nitro: s left of the burn, link: its place in a chain; lit: the searchlight has you; jets: s to the pass once called (-1)
-    bar: number; held: number; worth: number; idle: boolean; losing: number; radio: string; haz: Hazard | null; flat: number; nitro: number; link: number; lit: boolean; jets: number; pilot: PilotHud | null } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
+    // them); radio: the police radio's one line ('' none); haz: the next danger's lanes; wall: s to the SWAT wall once it is called (0 beside it, -1 none); flat: s left without tyres; nitro: s left of the burn, link: its place in a chain; lit: the searchlight has you; jets: s to the pass once called (-1)
+    bar: number; held: number; worth: number; idle: boolean; losing: number; radio: string; haz: Hazard | null; wall: number; flat: number; nitro: number; link: number; lit: boolean; jets: number; pilot: PilotHud | null } | null;   // (pace: the speed to hold, mph; floor: the heat's minimum speed, mph, 0 none; floorOff: no floor for now; floorGrace: s of grace left while under it, -1 not under)
   // the condensed HUD: the brake pedal (0..1; a hard stop wakes the tucked map), the time the sky shows ('12:30 PM') and
   // where the temperature comes from ('simulated'), for the pause screen, the phone and the desktop map caption
   brake: number; clock: string; tempNote: string;
@@ -283,8 +292,9 @@ export interface Hud {
   // venue, its name (Get out replaces the pedals); '' otherwise
   venuePrompt: string; parked: string;
   // Anaheim's streets (owner, 2026-12-15: "make that option appear naturally"): on a freeway in Free Drive, the next
-  // exit to the streets ahead ('exit'); on the streets, the way back to a freeway entrance ('entrance'); tap to route
-  streetPrompt: { kind: 'exit' | 'entrance'; label: string; sub: string } | null;
+  // exit to the streets ahead ('exit'); on the streets, the way back to a freeway entrance ('entrance'); tap to route.
+  // `id` changes only with the exit or the freeway it names, not with the distance in `sub`
+  streetPrompt: { id: string; kind: 'exit' | 'entrance'; label: string; sub: string } | null;
   // parked: what happened, plainly ("Drove Orangewood Ave to Lot 57 · automatic parking from the exit"), kept on screen
   parkedNote: string;
   // the OC Hypercar: which tune runs ('' for another car), and its own systems (live only on the Unleashed tune in
@@ -1423,7 +1433,7 @@ export class Game {
   }
   private beginChase() {
     const car = tuneFor(carById(this.driving), 'survival');
-    this.chase.on = (e, info) => this.chaseEvent(e, info);
+    this.chase.on = (e, info) => this.chaseEvent(e, info); this.walled = false; this.wallFree = 0;
     if (this.chaseMarks) { this.chaseMarks.ground.reset(); this.traffic.dress = this.chaseMarks.ground; }   // (none in the Node runs, tests/max-heat-sim.mjs)
     if (this.mode === 'survival') this.audio.beginPursuit(); else this.audio.endPursuit();
     this.chase.reset({ seed: 1 + Math.floor(Math.random() * 1e6), heat: this.pur.heat, top: topSpeed(car), mass: car.mass });
@@ -1437,7 +1447,7 @@ export class Game {
     for (const c of this.traffic.cops) { const dx = c.x - p.x, dz = c.z - p.z, m = Math.hypot(dx, dz); if (m < d) { d = m; e.side = (dz * Math.sin(p.psi) - dx * Math.cos(p.psi)) / Math.max(4, m); } }
     e.near = d < 400 ? d : -1; e.heat = X.heat; e.units = this.traffic.cops.length; e.calm = X.squad.air > 0; e.light = X.light.state === 'off' ? 0 : X.light.state === 'locked' ? 2 : 1;
     e.jets = X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1; e.flat = X.tyres.flat; e.nitro = X.burn.left; e.link = X.burn.link; e.v = Math.abs(p.vx);
-    if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show); }
+    if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show, last.shout); }
     return e;
   }
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
@@ -1647,13 +1657,16 @@ export class Game {
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
         if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH);
+        // (a wall you had passed is ahead of you again: it is called again)
+        for (const w of this.chase.wall.list) if (w.live && w.path === this.path && w.s > this.phys.s) { w.passed = w.called = w.hit = false; w.gap = 99; }
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
         this.highlights.cancelGap();
         P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
+        if (this.walled) { this.walled = false; this.wallFree = this.bests.forgiveUntil = this.time + CHASE.swat.grace; }
         this.audio.resume(); this.last = performance.now(); this.acc = 0;
         this.ev.toast('Chase continued · this run is off the leaderboard', 'info');
       },
-      endBusted: () => { const r = adHooks.run; if (!r.hold || this.over) return; r.hold = false; this.audio.resume(); this.endRun('Busted'); },
+      endBusted: () => { const r = adHooks.run; if (!r.hold || this.over) return; r.hold = false; this.audio.resume(); this.endRun(this.walled ? WALLED : 'Busted'); },
       resultsUp: () => (this.stage === 'over' && !this.paused ? this.starts : 0),
       quiet: (on) => { if (on) this.audio.suspend(); else if (!this.paused) this.audio.resume(); },
     };
@@ -2465,6 +2478,7 @@ export class Game {
   }
   private setFoot(on: boolean) {
     this.onFoot = on; this.ev.foot?.(on);
+    if (!on) wiped.n++;   // (the car's pictures are sent again after a walk, its displays from canvases a phone may have emptied meanwhile)
     clearInterval(this.walkWatch); this.walkWatch = on ? window.setInterval(() => this.checkWalk(), 500) : 0;
     if (!on && this.gfx !== 'ok' && !this.attract) this.setPaused(true);   // (a loss while walking is answered back at the car)
     this.publish();
@@ -2477,7 +2491,7 @@ export class Game {
     if (!on) this.photoMode(false);
     this.paused = on; this.testHold = false;
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
-    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); }
+    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
     this.publish();
   }
   get isPaused() { return this.paused; }
@@ -4156,7 +4170,7 @@ export class Game {
   private retroDown = false;
   private onContextRestore = () => {
     if (!this.ctxLost) return;                                  // one restore per loss
-    this.ctxLost = false; clearTimeout(this.gfxTimer);
+    this.ctxLost = false; clearTimeout(this.gfxTimer); wiped.n++;
     const n = ++this.contextRestores;
     let ok = true;
     try { this.restoreGpu(); } catch (e) { ok = false; console.warn('context restore', e); }
@@ -4256,11 +4270,14 @@ export class Game {
       }
     }
   }
+  /** the N key: map, sky camera, off (a tap on the window never turns it off: App.tsx) */
   cycleCorner() {
     const order: Settings['corner'][] = ['map', 'sky', 'off'];
-    const next = order[(order.indexOf(this.settings.corner) + 1) % order.length];
-    this.settings = { ...this.settings, corner: next };
-    this.ev.corner(next);
+    this.setCorner(order[(order.indexOf(this.settings.corner) + 1) % order.length]);
+  }
+  setCorner(corner: Settings['corner']) {
+    this.settings = { ...this.settings, corner };
+    this.ev.corner(corner);
   }
   setCam(c: CamMode, quiet = false) {
     if (c === this.cam || (this.tag && !quiet)) return;   // (a round is first person throughout: Cops & Robbers)
@@ -4406,6 +4423,7 @@ export class Game {
         if (t.path !== path || !inLane(t, l, 2.3) || t.s < p.s - 2) continue;
         const d = t.s - p.s - this.traffic.classes[t.cls].len / 2 - SPEC.halfL; if (d < g) { g = d; sp = t.v; }
       }
+      if (l === 0) for (const w of this.chase.wall.list) if (w.live && w.path === path && w.s + CHASE.swat.long > p.s - 5) { const d = Math.max(0, w.s - p.s - SPEC.halfL); if (d < g) { g = d; sp = -1; } }
       return { g, v: sp };
     };
     const clear = (l: number) => this.traffic.cars.every((t) => t.path !== path || !inLane(t, l, 2.6) || t.s < p.s - 25 || t.s > p.s + 30);
@@ -4414,6 +4432,7 @@ export class Game {
     let want = -1;
     const side = next ? this.sideOf(path, next) : 'R';
     if (next && next.kind === 'diverge' && next.s - p.s < 1600) want = side === 'R' ? lanes - 1 : 0;
+    if (want === 0 && ahead(0).v < 0) want = 1;                   // (round a SWAT wall first)
     this.apLane = clamp(this.apLane, 0, lanes - 1);
     const cur = this.apLane, here = ahead(cur);
     const settled = Math.abs(p.d - path.laneCenter(cur)) < 0.6;
@@ -4550,7 +4569,8 @@ export class Game {
       this.acc += dt;
       let steps = 0;
       // Auto-drive steers every step, as fastForward's autopilot does, so a slow frame doesn't leave it unsteered
-      while (this.acc >= DT && steps < 12) {
+      // (the app build: the step that put the continue card up is the last one)
+      while (this.acc >= DT && steps < 12 && !(IOS_APP && adHooks.run.hold)) {
         if (this.deviceRun) this.autopilot(this.input.c, this.deviceRun.cruise);
         else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, this.input.gasAsked);
         else this.drops.wheel(DT, this.input.c, this.phys, this.path, this.traffic, this.worldScale);
@@ -4810,7 +4830,7 @@ export class Game {
     // it was switched off in one frame as the eye passed the card, while it filled the screen)
     const step = this.crossing?.active ? this.stepSide() : 0;
     this.car.setOutsideView(!seat || step === 2);
-    this.car.setCabinHidden(step === 2);
+    this.car.setCabinHidden(step === 2, !!this.crossing?.active && this.crossing.outside);   // (from the chase view nobody is drawn getting out: no arms left at the wheel)
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
@@ -5125,6 +5145,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     if (assist) p.hold = true; // assisted braking must never engage reverse
     p.step(dt, this.over ? { ...c, throttle: 0, brake: 0.3 } : assist ? { ...controls, throttle: 0, brake: Math.max(c.brake, assist) } : controls, this.path, this.city?.graph ?? this.net);
+    if (this.over && this.walled) p.vx *= Math.exp(-6 * dt);       // (stopped by the SWAT wall: what is left of its speed is gone in half a second)
     if (assist) {
       p.hold = false;
       if (stopAssist && !this.over && !p.airborne) p.vx = Math.min(p.vx, this.streetChase!.stopSpeed);
@@ -5241,6 +5262,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const shoved = this.pur.on && !!contact.car.cop && (contact.car.x - p.x) * Math.sin(p.psi) + (contact.car.z - p.z) * Math.cos(p.psi) < -2;
       if (this.mode === 'survival' && playing && contact.speed > 7 && !shoved) this.crashEnd(`Crashed into ${contact.car.cop ? cl.id === 'suv' ? 'a patrol SUV' : cl.id === 'truck' ? 'an armored truck' : 'a patrol car' : cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
     }
+    // the SWAT wall (src/game/pursuit/Wall.ts): touch it and the run is over
+    if (this.pur.on && !this.attract) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing); }
     // wrong way?
     let rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
     this.wrongWay = Math.abs(rel) > 1.75 && Math.abs(p.vx) > 4;
@@ -5253,17 +5276,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
           this.wrongWay || this.chase.idle || ps.car.touched === -1 || this.time - ps.car.touched <= 4) continue;
       ps.car.touched = -1;                         // counted: a car only scores once
       this.overtakes++;
-      this.comboT = 4;
-      if (ps.close) this.nearMisses++;
-      if (!this.unpaid) this.earned(this.profile.add(ps.close ? { nearMiss: 1, runNearMisses: this.nearMisses, cashMult: this.cashMult } : { cleanPass: 1, cashMult: this.cashMult }));
-      const pts = Math.round((ps.close ? 250 : 100) * this.combo);
-      this.score += pts;
-      this.ev.toast(ps.close ? `Near miss +${pts}` : `Clean pass +${pts}`, 'good');
-      this.combo = Math.min(8, this.combo + (ps.close ? 1 : 0.5));
+      this.cleared(ps.close);
       if (this.pur.on) this.chase.passed(ps, view);
     }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 1; }
-    if (playing && this.pur.on && !this.over) this.pursuitTick(dt, view);
+    if (playing && this.pur.on && !this.over && !(IOS_APP && adHooks.run.hold)) this.pursuitTick(dt, view);
     // distance, the streak and the clocks
     const fwd = Math.max(0, view.v) * dt;
     if (!this.attract && !this.wrongWay) this.distance += fwd;
@@ -5331,6 +5348,36 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
   }
 
+  // what a clean pass pays, or a near miss (a car's, the SWAT wall's)
+  private cleared(close: boolean) {
+    this.comboT = 4;
+    if (close) this.nearMisses++;
+    if (!this.unpaid) this.earned(this.profile.add(close ? { nearMiss: 1, runNearMisses: this.nearMisses, cashMult: this.cashMult } : { cleanPass: 1, cashMult: this.cashMult }));
+    const pts = Math.round((close ? 250 : 100) * this.combo);
+    this.score += pts;
+    this.ev.toast(close ? `Near miss +${pts}` : `Clean pass +${pts}`, 'good');
+    this.combo = Math.min(8, this.combo + (close ? 1 : 0.5));
+  }
+
+  // The SWAT wall does not give: the car is out of it and stands within half a second, whatever it hit it at, and the run is over (on
+  // Easy too: this is no crash that is forgiven). One end for both, a bust's way: the app's continue puts you back past it
+  private walled = false; private wallFree = 0;      // (wallFree: the run's time until which it ends nothing, after a continue)
+  private intoWall(w: Wall, playing: boolean) {
+    const p = this.phys, k = this.chase.wall.touch, v = Math.abs(p.vx);
+    p.x += k.nx * k.depth; p.z += k.nz * k.depth;
+    if (k.speed > 0) p.push(k.nx * k.speed, k.nz * k.speed, 0);
+    if (!playing || this.time < this.wallFree) return;
+    this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
+    if (!REDUCED_MOTION) this.shake = 1;
+    this.audio.crash(25); this.audio.thump(12); this.scrape = 1;
+    if (IOS_APP) {
+      const sn = adHooks.run.snap, S = CHASE.swat;
+      sn.path = this.path; sn.s = w.s + S.long + S.past; sn.d = this.path.laneCenter(2); sn.v = v; sn.ok = true;
+      if (!adHooks.run.offered && adHooks.bust?.(WALLED)) { this.drops.settle(); adHooks.run.offered = adHooks.run.hold = true; this.audio.suspend(); return; }
+    }
+    this.endRun(WALLED);
+  }
+
   // Pursuit's clock: the heat, the patrol cars it sends, the Busted rule and the points for staying ahead
   private copTune() {
     const h = this.pur.heat;
@@ -5361,8 +5408,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // (tests) the grace per heat: FLOOR_GRACE_S; tests/max-heat.mjs --grace5= measures another Heat 5 grace with it
   floorGrace = FLOOR_GRACE_S.slice();
   private hudChase() {
-    const X = this.chase, b = X.bar, l = X.radio.line;
-    return { bar: b.frac, held: b.held, worth: this.streetChase ? 0 : X.worth, idle: X.idle, losing: b.losing, radio: l ? `${l.from}: ${l.text}` : '', haz: X.hazard(this.view(), this.traffic), flat: X.tyres.flat, nitro: X.burn.left, link: X.burn.link, lit: X.light.state === 'locked', jets: X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1 };
+    const X = this.chase, b = X.bar, l = X.radio.line, p = this.phys, w = X.wall.next(this.view());
+    return { bar: b.frac, held: b.held, worth: this.streetChase ? 0 : X.worth, idle: X.idle, losing: b.losing, radio: l ? `${l.from}: ${l.text}` : '', haz: X.hazard(this.view(), this.traffic), wall: w?.called ? Math.max(0, w.s - p.s - SPEC.halfL) / Math.max(8, p.vx) : -1, flat: X.tyres.flat, nitro: X.burn.left, link: X.burn.link, lit: X.light.state === 'locked', jets: X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1 };
   }
   private hudFloor() { const f = this.floorState; return { floor: f.floor, floorOff: f.off, floorUnder: f.under, floorGrace: f.grace }; }
   // near a road's end, on a return loop or off the freeway (FLOOR_END_M): the game slows the car there, so no floor
@@ -5386,7 +5433,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     X.pilot = this.pilot.on; X.squad.fair = X.pilot ? this.pilot.fair : null;
     // (on Anaheim's streets the same ladder, scaled: a unit joins only out of the player's sight, never in a camera that looks back)
     const unseen = !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
-    X.clear = !!this.loop?.seeking;
+    X.clear = !!this.loop?.seeking; X.bare = !!this.loop?.bare(P.heat, X.bar.held); X.wall.slow = this.fps > 0 && this.fps < CHASE.swat.fps;
     const went = street ? X.tickStreet(dt, view, this.traffic, this.net, this.pickups, street, unseen && P.spawnT <= 0, held)
       : X.tick(dt, view, this.traffic, this.net, this.pickups, FLOOR_MPH[P.heat] / MPH, held, this.floorRoadEnd || !!this.loop?.live);
     // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued. The heat it
@@ -5408,8 +5455,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     for (const c of cops) if (c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
     P.near = near < 1e8 ? near : -1;
     if (this.highlights.evade(dt, P.near, !this.wrongWay && view.v > 10)) {
-      // A short breather before reinforcements. Existing units still drive normally.
-      X.squad.spawnT = Math.max(X.squad.spawnT, 4); X.streets.spawnT = Math.max(X.streets.spawnT, 4);
+      // A short breather before reinforcements. Existing units still drive normally. (Not for a new heat's own unit: it is
+      // on the road within CHASE.bar.arrive s whatever happens; at the speeds of 2026-12-25 the two met in 1 run of 100)
+      if (!X.squad.fresh) X.squad.spawnT = Math.max(X.squad.spawnT, 4); X.streets.spawnT = Math.max(X.streets.spawnT, 4);
       if (this.manualPlay) played('escape');
       this.ev.toast('Lost the tail', 'good');
     }
@@ -5579,7 +5627,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       p.r += (this.chase.jets.passes % 2 ? 1 : -1) * CHASE.jets.kick;
       this.audio.thump(16);
     }
-    void info;
+    else if (e === 'past') {
+      // the SWAT wall goes by: its gust, and a near miss of it is one
+      const gap = +info, near = gap < CHASE.swat.shave;
+      this.audio.passBy(p.vx, Math.max(0.5, gap), true);
+      if (near && !this.wrongWay && !this.chase.idle) { if (!REDUCED_MOTION) this.shake = Math.max(this.shake, 0.35); this.audio.thump(4); this.cleared(true); }
+    }
   }
 
   // the phone's "Set it up" on an errand: the next Free Drive on its freeway carries it
@@ -5819,8 +5872,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.crossing.doorKind = this.car.door?.kind ?? 'swing';
       this.crossing.drive(this.camera, dt);
       this.setDoor(this.crossing);
+      this.car.stepOut(this.crossing.outside ? null : this.crossing, this.camera.position, dt);
       return;
     }
+    this.car.stepOut(null);
     // (Drive on: the door shuts on its own clock after you have control again)
     if (this.doorTail) { this.doorTail.tickDoor(dt); this.setDoor(this.doorTail); if (!this.doorTail.doorBusy) this.doorTail = null; }
     else if (this.doorPose !== null) this.car.door?.set(this.doorPose);
@@ -6137,7 +6192,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.cornerAway(this.cornerRect())) return;
     this.drawMap(this.mapCanvas);
   }
-  // the Minimal HUD (U1) slides the window off the right edge when it tucks it away: nothing to draw while it's there
+  // tucked away (a phone past 100 mph, a desktop's Minimal HUD) the window is off the screen's edge: nothing to draw while it's there
   private cornerAway(r: { x: number; size: number }) { return r.size <= 0 || r.x >= (this.host.clientWidth || innerWidth) - 1; }
 
   // a heading-up road map: every freeway within a few kilometres, the route, you
@@ -6493,12 +6548,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.city) {
       if (this.streetRoute || this.mode !== 'free') return null;
       const label = this.cityMain || this.lastMain?.label;
-      return label ? { kind: 'entrance', label, sub: 'Back to the freeway' } : null;
+      return label ? { id: label, kind: 'entrance', label, sub: 'Back to the freeway' } : null;
     }
     const ex = this.streetExitAhead();
     if (!ex) return null;
     const mi = ex.dist / 1609.34;
-    return { kind: 'exit', label: 'Anaheim streets', sub: `Exit ${mi < 0.2 ? 'ahead' : mi.toFixed(1) + ' mi'}${ex.ramp.name ? ' · ' + ex.ramp.name : ''}` };
+    return { id: `exit ${ex.ramp.id}`, kind: 'exit', label: 'Anaheim streets', sub: `Exit ${mi < 0.2 ? 'ahead' : mi.toFixed(1) + ' mi'}${ex.ramp.name ? ' · ' + ex.ramp.name : ''}` };
   }
   /** a tap on the street prompt: guide to the exit ahead, or (on the streets) to the nearest entrance to your freeway */
   takeStreetPrompt() {
