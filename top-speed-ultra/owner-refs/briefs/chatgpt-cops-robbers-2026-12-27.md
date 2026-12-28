@@ -36,7 +36,7 @@ RULES
 - One drive: no loading screen, fade, blackout or pause screen anywhere on the way in, out, on foot or back.
 - It must run smoothly on an iPhone: at most 6 more draw calls than normal driving, no new shader made while driving (tests/no-new-programs.mjs), and stay inside tests/phone-budget.mjs. Don't raise a limit or weaken a test to pass.
 - Our own names and designs only: no real brands, police departments or logos, and no copied sounds or music.
-- Claude is working in the same repo right now on the cars, the graphics, Pursuit, the other places and the menus. Do not edit src/preview/, src/game/render/, src/game/pursuit/, src/game/vehicle/, src/game/CabinStep.ts, src/game/anaheim/StreetMesh.ts, src/game/anaheim/DayStreet.ts, src/onfoot/schefller/, src/onfoot/venues/, src/ui/HUD.tsx, the garage, the store or any package file. In Game.ts, App.tsx, Touch.tsx and AudioEngine.ts change only the lines this mode needs, as few as possible. If you need more there, write it down for me.
+- Claude is working in the same repo right now on the cars, everyone's hands, the graphics, Pursuit, the other places and the menus. Do not edit src/preview/, src/ultra/, src/onfoot/blocky/, src/game/render/, src/game/pursuit/, src/game/vehicle/, src/game/CabinStep.ts, src/game/anaheim/StreetMesh.ts, src/game/anaheim/DayStreet.ts, src/onfoot/schefller/, src/onfoot/venues/, src/ui/HUD.tsx, the garage, the store or any package file. In Game.ts, App.tsx, Touch.tsx and AudioEngine.ts change only the lines this mode needs, as few as possible. If you need more there, write it down for me.
 - No keys, emails or account details in the repo. Never touch main. Don't push to claude/pursuit-one or any other claude/ branch.
 
 CHECK BEFORE YOU SAY IT IS DONE
