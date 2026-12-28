@@ -2484,7 +2484,7 @@ export class Game {
     if (!on) this.photoMode(false);
     this.paused = on; this.testHold = false;
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
-    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
+    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) { this.profile.save(); this.progress.save(); } this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
     this.publish();
   }
   get isPaused() { return this.paused; }
@@ -4043,7 +4043,7 @@ export class Game {
   private onStageResize = () => {
     if (this.resize() && this.raf && !this.ctxLost) this.draw(performance.now(), 0);
   };
-  private onVisibility = () => { if (document.hidden) { this.drops.settle(); this.loop.save(); this.holdScores(); if (!this.attract && !(TEST_RIDE && this.testRide)) this.progress.save(); } if (document.hidden && !this.attract && !this.foot) this.setPaused(true); };
+  private onVisibility = () => { if (document.hidden) { this.drops.settle(); this.loop.save(); this.holdScores(); if (this.foot && !this.testRide) this.progress.save(); } if (document.hidden && !this.attract && !this.foot) this.setPaused(true); };
 
   // ----------------------------------------------------------------------------------------- a lost WebGL context
   // iOS drops a page's WebGL context when the app goes to the background or memory runs short, and the browser hands
@@ -5777,10 +5777,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const b = this.bests, h = b.held; if (!h) return;
     b.held = null;
     if (h.v) this.fileScore(h.when, h.when, 0);
-    if (h.score) { dropRun(this.mode, h.when); if (h.score > h.best) saveBest(this.mode, h.best); }
+    if (h.score) { dropRun(this.mode, h.when); if (h.score > h.best && loadBest(this.mode) === h.score) saveBest(this.mode, h.best); }
   }
-  // the best score before this run (what a hidden page filed of this one is not an earlier best)
-  private bestScore() { return this.bests.held?.best ?? loadBest(this.mode); }
+  // the best score before this run: what a hidden page filed of this one is not an earlier best, what another tab saved since is
+  private bestScore() { const h = this.bests.held, now = loadBest(this.mode); return h && now === h.score ? h.best : now; }
   private finishScores(): RunBests {
     const b = this.bests; b.drift.finish();
     if (!b.diff) {
