@@ -1,7 +1,7 @@
 # Project OC: progress log
 
-## 2026-12-28, 8:35 AM PT: Ultra graphics, second leap, step 2 (the cabin's own shadow) and the repairs after two reviews: pushed, not live
-Branch `claude/ultra-graphics-fable-2026-12-27`, head `3588e48d` (v124's last commit and its glow guard merged in). Not live; the main chat joins it as its own update after v124.
+## 2026-12-28, 7:30 AM PT: Ultra graphics, second leap, step 2 (the cabin's own shadow) and the repairs after two reviews: pushed, not live
+Branch `claude/ultra-graphics-fable-2026-12-27`, game code as of `3588e48d` (v124's last commit and its glow guard merged in). Not live; the main chat joins it as its own update after v124.
 - **The cabin's own shadow** (`src/game/render/cabinShade.ts`): a 1024 x 1024 depth picture of the car from the sun; the cabin and the driver's arms read it, so the roof, pillars and wheel shade the dash and hands. In shade the sun keeps 30 % as bounce. Ultra only (High is as before the step).
 - **Repairs after the reviews:**
   - Retro Low lost the arms and Retro Medium the whole cabin (a shadow sampler with nothing bound): a one-pixel stand-in is always bound. `tests/seat-gl.mjs` (new) fails on any GL error on all four presets.
