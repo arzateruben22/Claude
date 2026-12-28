@@ -90,7 +90,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   // building walls and roofs take no baked light: a wall is a handful of big quads, and a street lamp's light baked into
   // a corner vertex used to spread over the whole face, so the business park looked floodlit at 21:00. After dark they
   // fall to the sky's light, with a scattering of lit windows (the facade's own grid, and the lit storefronts below)
-  const wallsB = kit.get('buildings', mats.facade, { uv: 7.2, cast: true, glow: false }), roofB = kit.get('roofs', mats.roof, { uv: 8, glow: false }), steelB = kit.get('street-steel', mats.steel, { cast: true }), chainB = kit.get('construction-fence', mats.chain, { uv: 2, glow: false });
+  const wallsB = kit.get('buildings', mats.facade, { uv: 7.2, cast: true, glow: false }), roofB = kit.get('roofs', mats.roof, { uv: 8, glow: false }), steelB = kit.get('street-steel', mats.steel, { cast: true }), fineB = kit.get('street-steel-fine', mats.steel, { cast: true }), chainB = kit.get('construction-fence', mats.chain, { uv: 2, glow: false });
   const colliders: Collider[] = [], sidewalks: P2[][] = [], crosswalks: P2[][] = [];
   const counts: Record<string, number> = { roads: 0, sidewalks: 0, crosswalks: 0, buildings: 0, buildingsDropped: 0, parking: 0, landuse: 0 };
   const roadLines: { pts: P2[]; w: number }[] = [];
@@ -111,7 +111,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
       if (!pts.some(([x]) => x > 560 && x < 760)) continue;
       const w = s.ow ? 12.5 : 25;
       walk.slab(pts, w, 6.6, 7.6, 0xb8b4ac, 0x9c978e);
-      for (const q of along(pts, 28)) steelB.cyl(q.x, 0, q.z, 0.9, 0.9, 6.6, 8, 0xa7a299);
+      for (const q of along(pts, 28)) steelB.cyl(q.x, 0, q.z, 0.9, 0.9, 6.6, 8, 0xa7a299, false);   // (no lid and no base: they are inside the deck and on the ground)
       continue;
     }
     const lanes = frontageLanes(name);
@@ -278,7 +278,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
       chainB.quad([f[i - 1][0], 0, f[i - 1][1]], [f[i][0], 0, f[i][1]], [f[i][0], 1.9, f[i][1]], [f[i - 1][0], 1.9, f[i - 1][1]], 0xffffff);
       colliders.push(segC(f[i - 1][0], f[i - 1][1], f[i][0], f[i][1], 0.08, 'fence', false));
     }
-    for (const q of along(f, 3)) steelB.cyl(q.x, 0, q.z, 0.03, 0.03, 1.95, 5, 0x8c9096, false);
+    for (const q of along(f, 3)) fineB.cyl(q.x, 0, q.z, 0.03, 0.03, 1.95, 5, 0x8c9096, false);
   }
 
   // ------------------------------------------------------------------ the stadium's light towers (plain, ours)

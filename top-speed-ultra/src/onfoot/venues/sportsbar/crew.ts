@@ -13,6 +13,7 @@ import type { WalkGrid } from '../../engine/walkgrid';
 import type { P2 } from '../../engine/venue-def';
 import { ClipLayer } from '../../engine/sim/clips';
 import { gripAt } from '../../blocky/grip';
+import { STRIDE } from '../../engine/stride';
 import { pathAt, pathLength } from './staff';
 import { LANE_PATH, HANDOFF, HOST_FACE, HOST_AT, LANE_LEG, POSTS_C, BAR_SECTION, BAR, PICKUP, PASS, BARBACK_HOME } from './layout';
 
@@ -38,7 +39,7 @@ export interface StaffBody { p: Person; x: number; z: number; y: number; heading
 export class Bartender implements StaffBody {
   role = 'bartender' as const;
   p: Person; x = 0; z = 0; y = FLOOR; heading = 0; moving = false; carry: string | null = null;
-  s = sOfU(POSTS_U[1]); private target = this.s; private speed = 1.2;
+  s = sOfU(POSTS_U[1]); private target = this.s; private speed = 1.2; private pace = 0;
   /** the counter's u range this bartender serves (S3a's sections), and the lane's limits this frame from the crew */
   section: [number, number] = [BAR_SECTION[0], BAR_SECTION[1]];
   sMin = 0; sMax = LANE_LEN;
@@ -70,6 +71,23 @@ export class Bartender implements StaffBody {
     this.x = x; this.z = z;
     return dir;
   }
+  /** a little of the turn to a heading; how far off it they still are (radians) */
+  private turnTo(way: number, dt: number) {
+    if (dt > 0.25) { this.heading = way; return 0; }
+    const w = Math.atan2(Math.sin(way - this.heading), Math.cos(way - this.heading)), most = STRIDE.turn * dt, t = Math.max(-most, Math.min(most, w * (1 - Math.exp(-dt / STRIDE.tau))));
+    this.heading += t; return Math.abs(w - t);
+  }
+  /** a step along the lane, d metres to go: they turn to the way first and set off as they face it, as the guests do (engine/stride.ts).
+   *  They snapped round and left at full speed, and both feet swept round under them. (A fast-forward step, nobody watching, is as it was) */
+  private laneStep(d: number, dt: number) {
+    const { dir } = pathAt(LANE_PATH, this.s), off = this.turnTo(this.F.yawFromFrame(dir[0] * Math.sign(d || 1), dir[1] * Math.sign(d || 1)), dt), S = STRIDE;
+    if (dt > 0.25) this.pace = this.speed;
+    else {
+      const k = Math.max(0, Math.min(1, (off - S.a0) / (S.a1 - S.a0))), want = this.speed * (1 - k * k * (3 - 2 * k));
+      this.pace = want < this.pace ? Math.max(want, this.pace - S.down * dt) : Math.min(want, this.pace + S.up * dt);
+    }
+    this.s += Math.sign(d) * Math.min(Math.abs(d), this.pace * dt);
+  }
   /** start a flap trip: out to H, the empties, back (false if it's busy) */
   startTrip(now: number) { if (this.trip || this.job || this.queue.length || !this.grid) return false; this.trip = { stage: 'out', path: null, pi: 0, picked: 0, t: 0 }; this.trips.push({ start: now, reachedH: null, picked: 0, back: null, floorPts: 0 }); return true; }
   private tripStep(dt: number, now: number) {
@@ -87,10 +105,9 @@ export class Bartender implements StaffBody {
     if (tr.stage === 'out' || tr.stage === 'in') {
       const goal = tr.stage === 'out' ? LANE_LEN : sOfU(this.post), d = goal - this.s;
       if (tr.stage === 'in' && d < 0 && this.s - Math.abs(d) < this.sMin - 1e-6) { this.place(); return; }   // wait for room on the lane
-      const step = this.speed * dt; this.moving = Math.abs(d) > 0.02;
-      if (this.moving) this.s += Math.sign(d) * Math.min(Math.abs(d), step);
-      const dir = this.place();
-      if (this.moving) this.heading = this.F.yawFromFrame(dir[0] * Math.sign(d || 1), dir[1] * Math.sign(d || 1));
+      this.moving = Math.abs(d) > 0.02;
+      if (this.moving) this.laneStep(d, dt); else this.pace = 0;
+      this.place();
       if (!this.moving && tr.stage === 'out') { tr.stage = 'floor'; rec.reachedH = now; this.x = H[0]; this.z = H[1]; }
       else if (!this.moving && tr.stage === 'in') { this.trip = null; rec.back = now; }
       return;
@@ -116,17 +133,17 @@ export class Bartender implements StaffBody {
       const want = this.job ? sOfU(Math.max(this.section[0] + 0.3, Math.min(this.section[1] - 0.3, this.job.forU))) : sOfU(this.post);
       this.target = Math.max(this.sMin, Math.min(this.sMax, Math.max(lo, Math.min(hi, want))));
       // the target is inside the crew's limits, so a step toward it never brings two bartenders closer than 0.6 m
-      const d = this.target - this.s, step = this.speed * dt;
+      const d = this.target - this.s;
       this.moving = Math.abs(d) > 0.02;
-      if (this.moving) this.s += Math.sign(d) * Math.min(Math.abs(d), step);
-      const dir = this.place();
+      if (this.moving) this.laneStep(d, dt);
+      this.place();
       const j = this.job;
-      if (this.moving) this.heading = this.F.yawFromFrame(dir[0] * Math.sign(d || 1), dir[1] * Math.sign(d || 1));
-      else {
+      if (!this.moving) {
+        this.pace = 0;
         if (j && j.stage === 'walk' && Math.abs(this.s - want) < 0.05) { j.stage = 'make'; j.t = 0; }
         else if (j && j.stage === 'walk' && Math.abs(this.s - this.target) < 0.05 && Math.abs(this.target - want) >= 0.05) { j.stage = 'make'; j.t = 0; }
         // making: turned to the back bar; handing over and idle: facing the counter
-        this.heading = this.F.yawFromFrame(j?.stage === 'make' ? 1 : -1, 0);
+        this.turnTo(this.F.yawFromFrame(j?.stage === 'make' ? 1 : -1, 0), dt);
       }
       if (j && j.stage === 'make') { j.t += dt; this.carry = j.t > j.make * 0.6 ? j.item : null; if (j.t >= j.make) { j.stage = 'hand'; j.t = 0; this.carry = j.item; } }
       else if (j && j.stage === 'hand') { j.t += dt; if (j.t >= 0.7) { this.carry = null; const done = j.done; this.served.add(Math.round(j.forU * 100) / 100); this.job = null; done(); } }

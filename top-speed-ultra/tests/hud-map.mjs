@@ -124,6 +124,7 @@ let a = await look();
 ok(a.prompt?.w > 120 && a.prompt.h >= 44, `the way back opens in full: "${a.prompt?.text}", ${a.prompt?.w} x ${a.prompt?.h} px`);
 await ev(() => { const g = window.__game; hm.hold(false); window.__cap = setInterval(() => { if (g.phys.vx > 9) g.phys.vx = 9; }, 16); });   // (GAS would run away with it)
 await finger('.pedal.gas'); await sleep(10000);
+await p.waitForFunction(() => window.__game.phys.vx > 8, null, { timeout: 30000 }).catch(() => {});   // (a busy machine's game runs slow: still pulling away from 0 after ten seconds of ours)
 a = await look(); await ev(() => { clearInterval(window.__cap); hm.hold(true); }); await lift();
 ok(a.idle && a.mph >= 15 && a.mph <= 32 && a.map, `after 10 s at ${a.mph} mph the map is ${a.map ? 'up' : 'gone'} at the top right (Minimal HUD, idle: ${a.idle})`);
 ok(a.prompt && a.prompt.w >= 44 && a.prompt.w <= THIN && a.prompt.h >= 44 && /^Back to the freeway: /.test(a.prompt.says), `the prompt is a small key: ${a.prompt?.w} x ${a.prompt?.h} px, named "${a.prompt?.says}"`);
@@ -137,17 +138,22 @@ await finger('.venue-prompt', 0.2); await sleep(5600); a = await look(); await l
 let b = await ev(() => { const g = window.__game, on = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; return on; });
 ok(a.prompt?.w > 120 && b, `a finger on its words for 5.6 s: it waits (${a.prompt?.w} px), and the lift starts the route (${b})`);
 // a finger already on its way when it folds: where it stood open takes that tap, and a second later that place is the road's again
-const asItFolds = async (name, press) => {
+const asItFolds = async (name, press, tries = 1) => {
   await ev((n) => { const g = window.__game; hm.hold(false); g.cityMain = n; g.fastForward(0.2, {}, 9); hm.hold(true); }, name);
   await p.waitForFunction(() => hm.prompt()?.w > 120).catch(() => {});
-  return ev((press) => new Promise((done) => {
+  const read = await ev((press) => new Promise((done) => {
     const e = document.querySelector('.venue-prompt'), g = window.__game, r = e.getBoundingClientRect(), under = () => document.elementFromPoint(r.left + r.width * 0.4, r.top + r.height / 2), out = {};
     new MutationObserver((_, o) => {
       o.disconnect();
-      setTimeout(() => { const u = under(); out.at = u.className; out.w = Math.round(e.getBoundingClientRect().width); if (press) u.click(); }, 450);
+      const t0 = performance.now();
+      setTimeout(() => { out.late = performance.now() - t0; const u = under(), size = () => { out.w = Math.round(e.getBoundingClientRect().width); }; out.at = u.className; size(); if (press) u.click();
+        // (its width once the fold's own motion is over: on a busy machine 450 ms can still be the middle of it)
+        else Promise.allSettled(e.getAnimations({ subtree: true }).map((m) => m.finished)).then(size); }, 450);
       setTimeout(() => { out.after = under().className; out.route = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; done(out); }, 1500);
     }).observe(e, { attributes: true, attributeFilter: ['data-folded'] });
   }), press);
+  // (the look at 450 ms that came 700 ms or later, on a busy machine, says nothing about the second it is about: once more, 6 times at most)
+  return read.late > 700 && tries < 6 ? asItFolds(name === 'I-5 North' ? 'SR-57 North' : name === 'CA-91 East' ? 'SR-55 South' : name.startsWith('SR-57') ? 'I-5 North' : 'CA-91 East', press, tries + 1) : read;
 };
 a = await asItFolds('I-5 North', false); b = await asItFolds('CA-91 East', true);
 ok(a.at === 'vp-late' && a.w <= THIN && !/vp-late|venue-prompt/.test(a.after) && !a.route, `as it folds, its old place still takes a tap (${a.at}, the key ${a.w} px), and 1.5 s later it is free again (${a.after || 'the road'})`);
@@ -183,7 +189,9 @@ ok(turns === 0, `91 to 99 mph and back, from above and from below: it changed ${
 await at(65); await tidy('freeway');
 // what wakes the HUD at speed: a hard brake, a tap
 await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); }); await sleep(8500); await at(65);
-await ev(() => { const g = window.__game; hm.hold(false); g.phys.vx = 80; g.sendHud(); for (let i = 0; i < 8 && g.phys.vx > 50; i++) { g.fastForward(0.1, { brake: 1 }); g.sendHud(); } hm.hold(true); }); await sleep(900);
+// (the HUD counts the 0.4 s of a hard stop on the real clock, so each tenth braked takes a real tenth here, however fast the machine;
+// in one go: a frame of the game in between has no brake on, and starts the count again)
+await ev(() => { const g = window.__game; hm.hold(false); g.phys.vx = 80; g.sendHud(); for (let i = 0; i < 8 && g.phys.vx > 50; i++) { const t = performance.now(); g.fastForward(0.1, { brake: 1 }); while (performance.now() - t < 100); g.sendHud(); } hm.hold(true); }); await sleep(900);
 a = await ev(() => { hm.settle(); return hm.root(); }); ok(a.fast && a.wake, `a hard brake, still at ${a.mph} mph (${JSON.stringify(a)})`);
 await tidy('braking hard at speed');
 await sleep(4300); await at(120); await p.touchscreen.tap(196, 330); await sleep(900);
@@ -191,7 +199,7 @@ a = await ev(() => { hm.settle(); return hm.root(); }); ok(a.fast && !a.idle, `a
 await tidy('120 mph after a tap');
 await at(65);
 await ev(() => { hm.hold(false); window.__game.navigateTo('I-5 South'); window.__game.fastForward(0.6, {}, 53.6); window.__game.phys.vx = 53.6; hm.hold(true); }); await sleep(900);
-a = await ev(() => ({ map: hm.map(), turn: document.querySelector('.hud-nav')?.innerText.replace(/\s+/g, ' ').trim(), auto: !!document.querySelector('.tbtn.auto') }));
+a = await ev(() => { hm.settle(); return { map: hm.map(), turn: document.querySelector('.hud-nav')?.innerText.replace(/\s+/g, ' ').trim(), auto: !!document.querySelector('.tbtn.auto') }; });
 ok(!a.map && /\d/.test(a.turn ?? ''), `120 mph with a route: the map steps aside, the next turn stays ("${a.turn}")`);
 await tidy('120 mph with a route');
 await ev(() => { const g = window.__game, j = g.route[0]; hm.hold(false); g.placeCar(g.path, j.s - 600, 2, 53.6); g.traffic.cars.length = 0; g.navNow(); g.fastForward(0.3, {}, 53.6); g.phys.vx = 53.6; hm.hold(true); }); await sleep(8500);

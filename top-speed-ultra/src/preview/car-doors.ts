@@ -554,11 +554,11 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       if (!narrow) return;
       lip.add('card', oriented(gridGeo(rows.map((r, i) => [r[0], own[i][0]])), n)); lip.add('card', oriented(gridGeo([own[top], rows[top]]), n));
     };
-    // (the Rovente's, 2026-12-28: its skin follows the channel down its side, up to 8 cm further in than the plan width the panels are laid
+    // (the Rovente's and the OC Hypercar's, 2026-12-28: the Rovente's skin follows the channel down its side, up to 8 cm further in than the plan width the panels are laid
     // out from, so the skin's painted edge and the panels' leather lay over each other in one plane, ragged red patches in the lining.
-    // Its panels start on the leaf's own inner edge instead, point for point: nothing over anything; the lip fills only what they duck under the shoulder)
+    // Their panels start on the leaf's own inner edge instead, point for point: nothing over anything; the lip fills only what they duck under the shoulder)
     const from = (p: V3, zb: (y: number) => number, za: (y: number) => number = () => p.z) => [0, 0.25, 0.5, 0.75, 1].map((k) => { const z = zb(p.y); return k ? tuck(v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y, lerp(p.z, z, k)), (y) => lerp(za(y), zb(y), k)) : p.clone(); });
-    if (rovente) {
+    if (narrow) {
       for (const [col, zb, za, n] of [[inner[0], f0, frontAt, v3(0, 0, -1)], [inner[nu], rearAt, rearAt, v3(0, 0, 1)]] as const) {
         const rows = col.map((p) => from(p, zb, za)), p = col[nv], z = zb(p.y);
         for (let j = 1; j <= nv; j++) rows[j].forEach((g, k) => { if (g.y < rows[j - 1][k].y) g.copy(rows[j - 1][k]); });   // (none under the one below it: a fold showed as a hair of leather)
@@ -567,9 +567,9 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       }
       caps.add('card', oriented(gridGeo(inner.map((c, i) => from(c[0], () => lerp(f0(c[0].y), rb[0], i / nu)))), v3(0, -1, 0)));
     } else { wall((y) => frontAt(y) + 0.01, (y) => f0(y) + 0.002, v3(0, 0, -1)); wall(rearAt, rearAt, v3(0, 0, 1)); }
-    if (!rovente) caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
+    if (!narrow) caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
     // (the foot's drain channel and seal, so the raised door's underside reads as a door's edge, not a plain board)
-    const foot = (key: string, a: number, c: number, d: number) => rovente ? caps.add(key, oriented(gridGeo(inner.slice(1, nu).map((col, i) => { const p = col[0], z = lerp(f0(p.y), rb[0], (i + 1) / nu); return [a, c].map((k) => v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y - d, lerp(p.z, z, k))); })), v3(0, -1, 0))) : caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
+    const foot = (key: string, a: number, c: number, d: number) => narrow ? caps.add(key, oriented(gridGeo(inner.slice(1, nu).map((col, i) => { const p = col[0], z = lerp(f0(p.y), rb[0], (i + 1) / nu); return [a, c].map((k) => v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y - d, lerp(p.z, z, k))); })), v3(0, -1, 0))) : caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
     foot('seal', 0.12, 0.2, 0.004); foot('seal', 0.78, 0.82, 0.003); foot('plate', 0.4, 0.62, 0.003);
     caps.build(m, capG); capG.position.set(0, 0, 0);
     lip.build(m, lipG);
@@ -807,4 +807,45 @@ export function clearanceAll(cars: readonly CarId[], spawn: { x: number; z: numb
   }
   stand.dispose();
   return out;
+}
+
+/** (2026-12-28, memory: the Rovente on foot went over the phone's budget) A parked car's parts without the points no triangle uses, and with
+ *  the exact doubles joined. A door cut in a panel leaves its piece's points behind in the panel, and the cockpit's door card brings the whole
+ *  cabin's: the Rovente's carbon held 56,000 points for 3,700. Every triangle stays, in its order, on the same numbers. Before the
+ *  car is first drawn. `lent`: what hangs on the cockpit's own buffers gets its own here; those are not touched */
+export function compactParts(root: THREE.Object3D, lent?: THREE.Object3D | null) {
+  const sets = new Map<unknown, THREE.BufferGeometry[]>(), borrowed = new Set<THREE.BufferGeometry>();
+  lent?.traverse((o) => { if ((o as THREE.Mesh).isMesh) borrowed.add((o as THREE.Mesh).geometry); });
+  root.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.SkinnedMesh).isSkinnedMesh) return;
+    const g = m.geometry; if (!g.index || Object.keys(g.morphAttributes).length || Object.values(g.attributes).some((a) => !(a.array instanceof Float32Array))) return;
+    const k = g.attributes.position, l = sets.get(k); if (!l) sets.set(k, [g]); else if (!l.includes(g)) l.push(g);
+  });
+  for (const list of sets.values()) {
+    const names = Object.keys(list[0].attributes), at = names.map((n) => list[0].attributes[n] as THREE.BufferAttribute), n = at[0].count;
+    if (list.some((g) => names.length !== Object.keys(g.attributes).length || names.some((k, i) => g.attributes[k] !== at[i]))) continue;
+    // every index drawn from these points: the one on now and, for a doorway, the shut and the open one
+    const lists = new Set<THREE.BufferAttribute>();
+    for (const g of list) { lists.add(g.index!); const cut = g.userData.doorway as Cut | undefined; if (cut) { lists.add(cut.shut); lists.add(cut.open); } }
+    const bits = at.map((a) => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)), size = at.map((a) => a.itemSize);
+    const to = new Int32Array(n).fill(-1), from: number[] = [], slots = new Int32Array(1 << Math.ceil(Math.log2(n * 2 + 2))).fill(-1), mask = slots.length - 1;
+    const same = (a: number, b: number) => { for (let k = 0; k < bits.length; k++) for (let c = 0, w = size[k]; c < w; c++) if (bits[k][a * w + c] !== bits[k][b * w + c]) return false; return true; };
+    const place = (v: number) => {
+      let h = 7; for (let k = 0; k < bits.length; k++) for (let c = 0, w = size[k]; c < w; c++) { h = Math.imul(h ^ bits[k][v * w + c], 0x9e3779b1); h ^= h >>> 15; }
+      for (h &= mask; slots[h] >= 0; h = (h + 1) & mask) if (same(from[slots[h]], v)) return slots[h];
+      slots[h] = from.length; from.push(v); return slots[h];
+    };
+    for (const ix of lists) for (let i = 0; i < ix.count; i++) { const v = ix.array[i]; if (to[v] < 0) to[v] = place(v); }
+    if (from.length > n * 0.95) continue;
+    names.forEach((k, j) => {
+      const w = size[j], src = at[j].array, d = new Float32Array(from.length * w); from.forEach((v, i) => { for (let c = 0; c < w; c++) d[i * w + c] = src[v * w + c]; });
+      const a = new THREE.BufferAttribute(d, w, at[j].normalized); for (const g of list) g.setAttribute(k, a);
+    });
+    const next = new Map([...lists].map((ix) => { const d = from.length > 65535 ? new Uint32Array(ix.count) : new Uint16Array(ix.count); for (let i = 0; i < d.length; i++) d[i] = to[ix.array[i]]; return [ix, d]; }));
+    // (a doorway swaps its own two lists as the door opens: those keep their objects)
+    const own = !list.some((g) => borrowed.has(g));
+    for (const [ix, d] of next) if (own) ix.array = d;
+    if (!own) for (const g of list) g.setIndex(new THREE.BufferAttribute(next.get(g.index!)!, 1));
+    for (const g of list) delete g.userData.doorway;   // (its piece's points are gone: a second door would cut its own)
+  }
 }

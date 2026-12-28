@@ -7,7 +7,11 @@ import { packVenueBatch } from '../../engine/venue-batches';
 
 export function cullFarStreets(group: THREE.Group, eye: THREE.Camera) {
   const mesh = group.getObjectByName('far-simple') as THREE.Mesh | undefined;
-  if (!mesh) return;
+  if (!mesh) {
+    // (2026-12-28, memory) Ultra's full set too shares its corners, as Low's and HD's one mesh and the venue's own batches do: some 5 MB less
+    for (const o of group.children) { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !m.geometry.index) packVenueBatch(m.geometry, false); }
+    return;
+  }
   const g = mesh.geometry;
   packVenueBatch(g, false);
   const index = g.index;

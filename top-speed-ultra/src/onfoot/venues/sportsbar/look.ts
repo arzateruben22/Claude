@@ -27,7 +27,8 @@
 // upgrades, the grade pass and the dance lights. Nothing here allocates per frame.
 import { keyWith } from '../../lot57/retro-key';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../../game/StepHold';
-import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, STEP_NIGHT_HD } from '../../../game/CabinStep';
+import { packed, packedFilter, packFloats } from '../../../game/env/Environment';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, stepShare } from '../../../game/CabinStep';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { glowify } from '../../engine/mats';
@@ -558,10 +559,11 @@ export class BarLook {
    *  against a 1x1 target (it draws to a target, so linear and no tone map, as in bake()). Nothing is allocated for
    *  the cube itself; the next bake() uses this filter and releases it. */
   private pmrem: THREE.PMREMGenerator | null = null;
+  private newFilter() { const pm = new THREE.PMREMGenerator(this.renderer); return packFloats(this.renderer) ? packedFilter(pm) : pm; }   // (the room's reflection in half the memory, as the drive's: 2026-12-28)
   warmBake() {
     if (!PIPE[this.quality].cube || this.disposed || this.pmrem) return;
     const r = this.renderer, prev = r.getRenderTarget(), pixel = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-    try { r.setRenderTarget(pixel); this.pmrem = new THREE.PMREMGenerator(r); this.pmrem.compileCubemapShader(); }
+    try { r.setRenderTarget(pixel); this.pmrem = this.newFilter(); this.pmrem.compileCubemapShader(); }
     finally { r.setRenderTarget(prev); pixel.dispose(); }
   }
   /** (2026-12-20) while parked outside: the room-cube variant of the seven cube-lit materials' programs. Until the
@@ -629,7 +631,7 @@ export class BarLook {
     if (this.cubeRT && this.cubeRT.width === size) return;
     this.releaseCube();
     this.cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    this.cubeRT.texture.name = 'interior-cube';
+    this.cubeRT.texture.name = 'interior-cube'; if (packFloats(this.renderer)) packed(this.cubeRT.texture);
     this.cubeCam = new THREE.CubeCamera(0.1, 80, this.cubeRT);
   }
   /** one view of the six, as CubeCamera.update() draws it (r160): mipmaps are made once, after the last face */
@@ -669,7 +671,7 @@ export class BarLook {
     // disposal of the source. Own the filtered target so switching presets
     // reclaims both allocations. CubeUV bypasses the implicit filter.
     this.filtered?.dispose();
-    const filter = this.pmrem ?? new THREE.PMREMGenerator(this.renderer);
+    const filter = this.pmrem ?? this.newFilter();
     this.pmrem = null;
     try { this.filtered = filter.fromCubemap(this.cubeRT!.texture); }
     finally { filter.dispose(); }
@@ -708,7 +710,7 @@ export class BarLook {
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(1 - (1 - STEP_NIGHT_HD) * this.night);
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(stepShare(1 - this.night ** (4 / 3)));
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;
