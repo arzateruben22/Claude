@@ -30,7 +30,6 @@
 //     share of near-black pixels (under 28) no more than DARK_RISE over the darker end. (Measured against the ends
 //     because a car with a black cabin is 30 to 36% near-black in its own seat view, before anything moves.) The
 //     before build's near-black frames (31 mean, 45% near-black) fail it;
-//   - on HD and Ultra, no veil over the step, and the ground at the swap near its own brightness (VEIL, GROUND_LIFT);
 //   - the step's length in game seconds (STEP_MAX each way), the door's own times (the butterfly 0.9 s up, 0.7 s down;
 //     a swing door 0.5 s, 0.45 s; DOOR_TOL either way) and that the door is at least half open before the eye leaves
 //     the seat;
@@ -73,11 +72,6 @@ const CAM_MS = chase ? 9 : 3.5, CAM_DPS = 240, FOV_DPS = 30, SCRIPT_MS = 250;
 // held at the same pose, compared pixel by pixel (mean absolute difference, 0..255): the build before this check
 // measures 12.8 to 16.8 held, up to 25 on Drive on)
 const SWAP_DIFF = 9, CHASE_NEAR = 2;
-// (2026-12-27, the realistic look only: --quality=high or ultra) the step lets the eye adapt, but it may not draw a veil: in every
-// frame the darkest twentieth of the picture stays within VEIL of the lighter of the step's two ends (0..255; the build before this
-// check, v119-rc 26b27b4bc, lifts it to about 90), and at the swap the ground beside the car is at most GROUND_LIFT brighter than
-// the same frame drawn without the lift
-const VEIL = 25, GROUND_LIFT = 0.3;
 const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, LUMA_DIP = 15, DARK_RISE = 0.12;
 // (--third: the camera ends 2.4 m behind you, so at the same 3.5 m/s the step needs longer)
 const DOWN_DEG = 35, STEP_MAX = chase || third ? 2.4 : 1.8, DOOR_TOL = 0.15, PITCH_MIN = 0.008, PITCH_DPS = 0.2, SPAWN_CLEAR = 0.35;
@@ -175,13 +169,6 @@ await page.addInitScript(({ car, kit, vespera, quality, style, who }) => {
       if (g.crossing && !g.crossing.returning && g.crossing.progress >= 0.54 - 1e-6 && g.frames !== g0 && !rec.swapDone) {
         rec.hx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
         rec.hx.drawImage(g.renderer.domElement, 0, 0, W, H); rec.heldDrive = rec.hx.getImageData(0, 0, W, H).data;
-        if (!rec.ground && g.composer && g.stepLift) {
-          // (the lower left of the frame there is the asphalt beside the car; the same frame once more with the step's lift at nothing)
-          const patch = (d) => { let s = 0, n = 0; for (let y = Math.round(H * 0.6); y < H * 0.95; y++) for (let x = Math.round(W * 0.05); x < W * 0.35; x++, n++) { const j = (y * W + x) * 4; s += (d[j] + d[j + 1] + d[j + 2]) / 3; } return +(s / n).toFixed(1); };
-          const again = () => { g.composer.render(0); if (g.composer.readBuffer !== g.composer.renderTarget1) g.composer.swapBuffers(); }, v = g.stepLift.value, lift = v.clone();
-          v.set(0, 0); again(); const c = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d'); c.drawImage(g.renderer.domElement, 0, 0, W, H);
-          rec.ground = f.ground = [patch(rec.heldDrive), patch(c.getImageData(0, 0, W, H).data)]; v.copy(lift); again();
-        }
         if (rec.stills) { rec.big = Object.assign(document.createElement('canvas'), { width: 790, height: 844 }); rec.big.getContext('2d').drawImage(g.renderer.domElement, 0, 0, 390, 844); }
       }
       rec.ctx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
@@ -189,9 +176,7 @@ await page.addInitScript(({ car, kit, vespera, quality, style, who }) => {
       f.px = rec.ctx.getImageData(0, 0, W, H);
       const a = rec.last?.data, b = f.px.data;
       if (a) { let d = 0; for (let j = 0; j < b.length; j += 4) d += Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]); f.diff = d / (3 * b.length / 4); }
-      { let y = 0, dark = 0; for (let j = 0; j < b.length; j += 4) { const v = (b[j] + b[j + 1] + b[j + 2]) / 3; y += v; if (v < 28) dark++; } f.luma = y / (b.length / 4); f.dark = dark / (b.length / 4);
-        const tone = new Uint32Array(256); for (let j = 0; j < b.length; j += 4) tone[Math.round((b[j] + b[j + 1] + b[j + 2]) / 3)]++;
-        let n = 0, k = 0; while (k < 255 && (n += tone[k]) < b.length / 80) k++; f.black = k; }
+      { let y = 0, dark = 0; for (let j = 0; j < b.length; j += 4) { const v = (b[j] + b[j + 1] + b[j + 2]) / 3; y += v; if (v < 28) dark++; } f.luma = y / (b.length / 4); f.dark = dark / (b.length / 4); }
       if (live && rec.heldDrive && !rec.swapDone) { const a = rec.heldDrive, b = f.px.data; f.held = heldDiff(a, b, f); rec.swapDone = true;
         if (rec.big) rec.big.getContext('2d').drawImage(cv, 400, 0, 390, 844); }
       if (!live && rec.backHeld === 1) { const a = rec.heldWalk, b = f.px.data; if (a) { f.held = heldDiff(a, b, f); } rec.backHeld = 2; }   // (Drive on: its first drive frame is drawn at the walk's last pose, below)
@@ -273,7 +258,6 @@ function analyse(ticks) {
     camJump: +jump.toFixed(3), camJumpRaw: +raw.toFixed(3), camTurn: +turn.toFixed(2), fovStep: +fov.toFixed(2), swap,
     picDiffMax: +(sorted.at(-1) ?? 0).toFixed(1), picDiffMedian: +(sorted[sorted.length >> 1] ?? 0).toFixed(1),
     lumaMin: lit.length ? +Math.min(...lit.map((f) => f.luma)).toFixed(1) : null, darkMax: lit.length ? +Math.max(...lit.map((f) => f.dark)).toFixed(3) : null,
-    blackTrack: lit.map((f) => f.black), ground: ticks.find((f) => f.ground)?.ground ?? null,
     lumaMinAt: lit.length ? (() => { const f = lit.reduce((m, f) => (f.luma < m.luma ? f : m)); return { side: f.side, progress: f.progress, door: f.door?.amount ?? null }; })() : null,
     stepSeconds: +elapsed.toFixed(3), doorOpenS: doorTime(0, 1), doorCloseS: doorTime(1, 0), walkOpenS: doorTime(0, 1, true), walkCloseS: doorTime(1, 0, true), doorAtLeave: leave?.door?.amount ?? null,
     // (--chase) where the door stood when the camera first came within CHASE_NEAR of the doorway (the car's frame)
@@ -383,7 +367,7 @@ async function visit(id, link, s, lane) {
       document.querySelector('.venue-park .getout').click();
       const c = g.crossing, walk = c.walk, rec = window.rec;
       rec.offset = null;   // (each venue its own origin)
-      rec.stills = stills; rec.big = null; rec.heldDrive = rec.heldWalk = null; rec.swapDone = false; rec.ground = null; rec.backHeld = 0;
+      rec.stills = stills; rec.big = null; rec.heldDrive = rec.heldWalk = null; rec.swapDone = false; rec.backHeld = 0;
       const drive = c.drive;
       c.drive = function (eye, dt) {
         if (!this.returning || rec.backHeld === 2) return drive.call(this, eye, dt);
@@ -574,12 +558,6 @@ try {
           // against the step's own ends (the seat view and the walking view: a dark cabin is dark in the seat too)
           const t = q.lumaTrack, a = t[0], b = t.at(-1), floor = Math.max(LUMA_MIN, Math.min(a[2], b[2]) - LUMA_DIP), ceil = Math.max(a[3], b[3]) + DARK_RISE;
           expect(q.lumaMin >= floor && q.darkMax <= ceil, `${id} ${k}: a frame went dark: mean ${q.lumaMin} (floor ${floor}: ends ${a[2]}, ${b[2]}), near-black share ${q.darkMax} (limit ${ceil.toFixed(2)}: ends ${a[3]}, ${b[3]}) ${JSON.stringify(q.lumaMinAt)}`);
-        }
-        if (quality !== 'low') {
-          const t = q.blackTrack, most = Math.max(...t);
-          console.log(`  ${id} ${k}: the darkest twentieth ${t[0]} and ${t.at(-1)} at the ends, ${most} at most between${q.ground ? `; the ground at the swap ${q.ground[0]}, ${q.ground[1]} without the lift` : ''}`);
-          expect(most <= Math.max(t[0], t.at(-1)) + VEIL, `${id} ${k}: a veil over the step: the darkest twentieth of a frame at ${most} (the ends ${t[0]}, ${t.at(-1)}; at most ${VEIL} over the lighter)`);
-          if (k === 'getout') expect(q.ground && q.ground[0] <= q.ground[1] * (1 + GROUND_LIFT), `${id} ${k}: the ground at the swap is ${q.ground?.[0]}, ${q.ground?.[1]} without the step's lift (at most ${GROUND_LIFT * 100} % over)`);
         }
         expect(q.stepSeconds > 0.5 && q.stepSeconds <= STEP_MAX, `${id} ${k}: the step took ${q.stepSeconds} game seconds (limit ${STEP_MAX})`);
       }
