@@ -780,7 +780,7 @@ const SCARLATTA: ShapeParams = {
   // from outside the raised centre between the pods reads as before. Was h 0.055 / 0.1 / 0.085 / 0.045 / 0 at z -2.43 /
   // -2.25 / -1.9 / -1.5 / -1.25, w 0.24 / 0.32 / 0.42 at -2.43 / -1.9 / -1.25)
   noseDome: { h: [[-2.43, 0.05], [-2.25, 0.07], [-1.9, 0.055], [-1.5, 0.025], [-1.3, 0]], w: [[-2.43, 0.3], [-1.9, 0.42], [-1.3, 0.5]] },
-  bonnetWedge: undefined, skinT: [48, 30],
+  bonnetWedge: undefined, skinT: [52, 34],
   headStyle: 'block', blade: undefined, bladeSweep: undefined,
   fangs: true, headBlocks: undefined,
   noseBadge: { y: 0.4, r: 0.056 }, goldBadge: true,

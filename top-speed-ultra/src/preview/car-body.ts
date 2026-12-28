@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { creaseDrop, creaseX, noseCut, roventeNose, slashCut, ventCut } from './rovente-nose';
+import { bonnet, creaseX, fenderEdge, noseCut, roventeNose, slashCut, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -156,8 +156,9 @@ function makeBody(P: ShapeParams) {
   };
   const deck = (z: number, a: number, Ws: number) => {
     const Fh = FH(z), Ys = Fh - DROP, xF = Ws - ROLL, C = CC(z);
+    if (P.fangs && z < -0.5) return bonnet(z, a, Ws, ROLL, DROP, C, Fh, CROWN, (x) => dome(z, x));
     const hl = HH ? hoodLift(z) : 0;
-    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; const y = C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) - (P.fangs && z < -1.3 ? creaseDrop(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); return DK ? y + deckLift(z, a, y) : y; }
+    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; const y = C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); return DK ? y + deckLift(z, a, y) : y; }
     const t = Math.min(1, (a - xF) / ROLL);
     return Ys + DROP * Math.sqrt(Math.max(0, 1 - t * t)) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, xF) * (1 - sstep(0, 1, t)) : 0);
   };
@@ -456,15 +457,21 @@ function makeBody(P: ShapeParams) {
     for (let k = 1; k < dense.length; k++) cum.push(cum[k - 1] + Math.hypot(dense[k][0] - dense[k - 1][0], dense[k][1] - dense[k - 1][1]));
     const L = cum[cum.length - 1];
     let kk = 0;
-    // (fangs, the Rovente: the bonnet's crease keeps one column of the skin from the nose to the screen, or it would
-    // cross them as a saw-tooth; the same share of the columns everywhere, easing back to even ones behind it)
-    let sC = 0, iC = 0;
-    if (P.fangs && z < -0.6) {
-      const cx = creaseX(z), k = dense.findIndex(([a]) => a <= cx), f = (dense[k - 1][0] - cx) / (dense[k - 1][0] - dense[k][0]);
-      iC = Math.round(nT * 0.66); sC = lerp(cum[k - 1] + (cum[k] - cum[k - 1]) * f, L * iC / nT, sstep(-1.3, -0.6, z));
+    // (fangs, the Rovente: the bonnet's folds each keep three columns of the skin a few millimetres apart from the nose to
+    // the screen, so each is one crisp line and no saw-tooth; behind it the columns ease back to even ones)
+    const pins: [number, number][] = [];   // column, arc length
+    if (P.fangs && z < -0.5) {
+      const xe = fenderEdge(Ws, ROLL), xr = creaseX(z), i1 = Math.round(nT * 0.13), i2 = Math.round(nT * 0.64), ease = sstep(-1.0, -0.5, z);
+      for (const [i, a] of [[i1 - 1, xe + 0.003], [i1, xe], [i1 + 1, xe - 0.003], [i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003], [nT - 1, 0.003]]) {
+        const k = dense.findIndex(([q]) => q <= a), f = (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]);
+        pins.push([i, lerp(cum[k - 1] + (cum[k] - cum[k - 1]) * f, L * i / nT, ease)]);
+      }
+      pins.push([nT, L]);
     }
+    let pi = 0, i0 = 0, s0 = 0;
     for (let i = 1; i <= nT; i++) {
-      const s = !iC ? (i / nT) * L : i <= iC ? (i / iC) * sC : sC + ((i - iC) / (nT - iC)) * (L - sC);
+      while (pi < pins.length && i > pins[pi][0]) { [i0, s0] = pins[pi]; pi++; }
+      const s = !pins.length ? (i / nT) * L : s0 + ((i - i0) / (pins[pi][0] - i0)) * (pins[pi][1] - s0);
       while (kk < cum.length - 2 && cum[kk + 1] < s) kk++;
       const f = (s - cum[kk]) / Math.max(1e-9, cum[kk + 1] - cum[kk]);
       pts.push([dense[kk][0] + (dense[kk + 1][0] - dense[kk][0]) * f, dense[kk][1] + (dense[kk + 1][1] - dense[kk][1]) * f]);
