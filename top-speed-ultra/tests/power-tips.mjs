@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { servePage } from './serve-page.mjs';
 const FILE = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/top-speed-ultra.html'), SHOTS = process.argv.find((a) => a.startsWith('--shots='))?.slice(8);
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const site = await servePage(FILE);   // (the page is reloaded: over http, serve-page.mjs says why)
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args })), errors = [];
 const WORDS = { clear: 'Clear Path · Tap it: traffic moves over', focus: 'Focus Time · Tap it: the world slows down', grip: 'Locked In · Tap it: extra grip',
   nitro: 'Nitro · A burst of speed, right away', pilot: 'Autopilot · It drives. Push hard to take over', loop: 'Loop track · Steer to grab the gems' };
@@ -16,7 +17,7 @@ const open = async (width, height) => {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => { if (!localStorage.getItem('tsu.settings')) localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', qualityChosen: true, v: 6, adaptive: false, graphicsCheck: 'done' })); });
   const page = await ctx.newPage(); page.setDefaultTimeout(180000); page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(pathToFileURL(FILE).href); await drive(page); return page;
+  await page.goto(site.url); await drive(page); return page;
 };
 const drive = async (page) => {
   await page.waitForFunction(() => window.__game?.net && window.__game.inAttract && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 300 });
@@ -67,4 +68,4 @@ try {
     }
   }));
   assert.deepEqual(errors, []); console.log('PASS power-tips');
-} finally { await browser.close(); }
+} finally { await browser.close(); site.close(); }

@@ -1,6 +1,6 @@
 # Project OC: session handoff
 
-> **Live now: v117** (2026-12-27, 5:54 PM PT, code 648392e80). Next: the parked car in HD and the new Garage. Details below and at the top of PROJECT_OC_PROGRESS.md.
+> **Live now: v118** (2026-12-27, 7:26 PM PT, code 1f07e50e1): the parked car in HD, the new Garage, small repairs. Details below and at the top of PROJECT_OC_PROGRESS.md.
 
 The owner runs daytime sessions on Opus 5.5 and overnight sessions on Fable 5.1 (`CLAUDE.md`, Model policy). Every
 session starts cold, so this file holds the current state and a ready-to-paste prompt for each kind of session.
@@ -18,20 +18,26 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 27, 2026, 5:54 PM PT
+## Where things stand · December 27, 2026, 7:30 PM PT
 
-**v117 is live since 5:54 PM PT Dec 27** (648392e80: the arms when getting out, Chad's face, the map and the folding button, a harder Pursuit with SWAT walls, the shouted Heat 5 call; main `1798422881-09da`, V&V `1798422884-bfc7`; what passed and failed: PROGRESS).
+**v118 is live since 7:26 PM PT Dec 27** (1f07e50e1: the parked car in HD on Retro Low, the new Garage, small repairs; main `1798428362-ce26`, V&V `1798428365-c08f`; what passed and failed: PROGRESS). All eight Sunday jobs are live (v116 to v118).
 
-**Next version: the two Sunday jobs still in repair.** Both merge `claude/pursuit-one` into their branch first; then one whole test run on all machines (`node tools/session-kit/helper/release-part.mjs <part> <parts> --at=<branch>`; add
-`garoutes`, `gaframes` = tests/ultra-garage-frames.mjs, `parked1`, `parked2`, `carshd` to `helper/release-jobs.txt`). Pictures of both go to the owner with it.
+**Next version, each on its own branch, merge `claude/pursuit-one` first:**
 
-| job | branch | machine | left |
-|---|---|---|---|
-| the parked car in HD | `claude/parked-hd-2026-12-27` | helper 8, `session_0192s8Y2NPERFdCG6bPSFyV3` | grain where a person stood; white paint dull at dusk; pale trim at noon; saw teeth on two cars' windows; glowing wheels at night; weak shadow; memory at most 6 MB more |
-| the Garage | `claude/garage-founder-2026-12-27` | `session_0192s8Y51SyYVGNXN315onQj` | Mine/Collection hides colours after scrolling; the pinned card lies over a colour (regression `progression` fails on it); Tab and VoiceOver; both ways a phone is held; check every quoted owner line against the brief |
+| job | branch | state |
+|---|---|---|
+| Pursuit's screen covers less, the minimum said once, JUMP says its state | `claude/hud-small-2026-12-27` (0d9977fe) | done and tested; look at the hypercar's hidden tank % in Pursuit |
+| Autopilot's ring no longer vanishes | `claude/v117-helper-4`, only d5f8ee102 | ready, stands alone |
+| the SWAT wall's looks, fewer triangles, the continue after a bust clears the traffic | `claude/v117-helper-4` (b9a9de03e, bcc367cd4, 58a1292e5, dbede46c4, 990ef4b7a) | needs an independent check and `no-new-programs` |
+| the ground jump of colour after Vega & Vinnie's (Drive) and the studio | helper 7's ground-jump branch | in work |
+| SWAT tests made steady | `claude/swat-tests-2026-12-27` | in work, tests only |
+| **the Rovente's front, more exotic and aggressive** (owner, Dec 27, 7:29 PM PT) | `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-` | in work, three at once; brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
+| Ultra graphics, second leap | `claude/ultra-graphics-fable-2026-12-27` | in work, its own chat |
 
-**Small, for the same version:** the SWAT wall readable from further off (helper 4); "Min 175" small in the seat view (helper 3); a continue after a bust must clear the traffic it puts you in (`Game.ts` continueChase, app only, v116 too); J4 and J7 in `control/v117-review-2-2026-12-27/joins.md`;
-"Lost the light" may come 4 s after a wall's call; a slow car in the one lane the spikes leave open.
+**Small faults left in v118:** the parked car's fine picture is averaged over its first 16 still frames, so a strip somebody walks across in that time keeps the walking picture until you move. `tests/pursuit-loop.mjs` does not exit by itself.
+"Lost the light" may come 4 s after a wall's call; a slow car in the one lane the spikes leave open. Chad's line on the Driver page says "pack character (working name)". The Loop Lab link on the More page is private: decide before the game is public.
+
+**The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): the first zip went out at 6:26 PM PT; the complete one with about 30 recordings and the redrawn trailers follows tonight. Trailers v3: `owner-refs/briefs/trailers-v3-2026-12-27.md` on `claude/trailers-v3-2026-12-27`.
 
 **Waiting on the owner:** which shout (A is in; B and C beside it in `owner-refs/audio/heat5-shout-2026-12-27/`: copy the clip over `src/game/audio/radio/heat5.mp3`, run tests/heat5-shout.mjs); whether the app's one "continue" ad may also follow a SWAT wall (built so; then CLAUDE.md's Ads rule);
 the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone.

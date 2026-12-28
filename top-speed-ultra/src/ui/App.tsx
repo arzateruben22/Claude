@@ -992,6 +992,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // (the app build shows no coming-soon tiles: src/platform.ts SHOW_COMING_SOON; folded away in a web build)
   if (!SHOW_COMING_SOON) moreItems.pop();
   const pv = panelView();   // (after moreItems: the More page is drawn from it)
+  // the road map turned on in the drive: past 100 mph a phone's map stands aside (hud-layout.css, data-fast), so say when it comes
+  const showMap = () => {
+    game.current?.setCorner('map');
+    if (layout !== 'desk' && appRef.current?.querySelector('.hud[data-fast]')) toast('Map on. It shows under 90 mph');
+  };
 
   return (
     <div ref={appRef} className={'app' + (idle ? ' hud-idle' : '') + (settings.hudStyle === 'minimal' ? ' hud-min' : '')} data-hud={layout} data-intro={playing && introUi !== 'off' ? introUi : undefined} data-skin={retroOn(settings) ? 'retro' : 'ultra'}
@@ -1006,7 +1011,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. A tap goes from one to the other; off is in Settings > HUD & Map. */}
       {playing && settings.corner !== 'off' && (
-        <button type="button" className={'corner ' + settings.corner} style={{ width: cornerPx, height: cornerPx }} onClick={() => game.current?.setCorner(settings.corner === 'map' ? 'sky' : 'map')}
+        <button type="button" className={'corner ' + settings.corner} style={{ width: cornerPx, height: cornerPx }} onClick={() => { if (settings.corner === 'map') game.current?.setCorner('sky'); else showMap(); }}
           aria-label={settings.corner === 'map' ? 'Road map. Tap for the sky camera.' : 'Sky camera. Tap for the road map.'}>
           {/* the road map and the sky camera both draw into this canvas (Game.drawMap, Game.renderSky) */}
           <canvas ref={mapRef} />
@@ -1021,7 +1026,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           {/* the rail's grid (a desktop: labelled rows, icons in two or three columns on a short window; styles.css) */}
           <div className="tbar-in">
           <button type="button" className="tbtn view" title="View" onClick={() => game.current?.cycleCam()}><Ico name="camera" /><span className="tlabel">View</span></button>
-          {settings.corner === 'off' && <button type="button" className="tbtn mapbtn" title="Map" onClick={() => game.current?.setCorner('map')}><Ico name="map" /><span className="tlabel">Map</span></button>}
+          {settings.corner === 'off' && <button type="button" className="tbtn mapbtn" title="Map" onClick={showMap}><Ico name="map" /><span className="tlabel">Map</span></button>}
           <button type="button" className={'tbtn goto' + (navTarget ? ' on' : '')} title="Go to" onClick={() => setPanel('nav')}><Ico name="nav" /><span className="tlabel">Go to</span></button>
           {/* with a route in Free Drive: Auto-drive drives it; steering or braking hands the car back (Game.setAutoDrive) */}
           {autoDrive.offer && (

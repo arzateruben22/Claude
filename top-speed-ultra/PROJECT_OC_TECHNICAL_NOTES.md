@@ -695,6 +695,10 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
   - `frames` counts rendered frames.
 - `window.__store` (while the Store panel is open) exposes `open(sku)` (that item's checkout), `preview(sku)` (any
   item's checkout with paying switched off, for the club's terms) and `close()`.
+- A test that reloads or kills its page opens it over http (`tests/serve-page.mjs`), never as file://: headless Chromium can hand a
+  file:// page an empty storage afterwards, everything saved gone (v116 too, 2026-12-27). Over http no save was lost.
+- A run's records when the phone throws a hidden page away: `Game.holdScores` files them as the page is hidden, one entry per run,
+  replaced when the run ends (`tests/hidden-records.mjs`).
 - Playwright runs headless Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader`. Tests use
   `fastForward` for distance (about 25× real time) and real frames only where rendering is the point.
 - In this sandbox SwiftShader draws Low at about 1.6–2.3 fps (at 320×180 as at 640×360, so it's limited by geometry,
