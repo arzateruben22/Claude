@@ -25,7 +25,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
   const range = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n));
 
   // ------------------------------------------------------------------ the numbers
-  const crestY = curve([[Z0, 0.74], [-1.88, 0.768], [-1.65, 0.827], [-1.4, 0.868], [NOSE_JOIN, body.top(NOSE_JOIN, 0.79)]]);
+  const crestY = curve([[Z0, 0.712], [-1.88, 0.733], [-1.65, 0.788], [-1.4, 0.842], [NOSE_JOIN, body.top(NOSE_JOIN, 0.79)]]);
   const crestX = curve([[Z0, 0.8], [-1.7, 0.795], [NOSE_JOIN, 0.79]]);
   const innerX = curve([[Z0, 0.56], [-1.7, 0.575], [-1.4, 0.56], [NOSE_JOIN, 0.5]]);
   const blend = (z: number) => sstep(-1.5, NOSE_JOIN, z);
@@ -44,7 +44,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
 
   // ------------------------------------------------------------------ the pod's front edge, bottom to top
   const EX = curve([[0, 0.655], [0.2, 0.668], [0.5, 0.728], [0.8, 0.822], [1, 0.885]]);
-  const EY = (v: number) => lerp(0.155, 0.7, v);
+  const EY = (v: number) => lerp(0.155, 0.675, v);
   const EZ = curve([[0, -2.37], [0.2, -2.4], [0.5, -2.365], [0.8, -2.255], [1, -2.1]]);
   const E = (v: number) => v3(EX(v), EY(v), EZ(v));
 
@@ -82,7 +82,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     sheet('paint', zs.map((z) => range(PAINTED, 1, 2).map((t) => wall(z, t))), IN, 1);
 
     // (a strip on under the old skin's edge, so no light shows between the two)
-    const tuck = (f: (z: number, t: number) => V3, n: number) => [0, 1].map((k) => T(n).map((t) => { const p = f(NOSE_JOIN, t); if (k) { p.z += 0.05; p.y = body.top(p.z, Math.min(p.x, body.shoulder(p.z).Ws)); } p.y -= 0.0015 + 0.003 * k; return p; }));
+    const tuck = (f: (z: number, t: number) => V3, n: number) => [-1, 0, 1].map((k) => T(n).map((t) => { const p = f(NOSE_JOIN + 0.03 * Math.min(k, 0), t); if (k > 0) { p.z += 0.05; p.y = body.top(p.z, Math.min(p.x, body.shoulder(p.z).Ws)); } p.y -= 0.0015 + 0.003 * Math.abs(k); return p; }));
     sheet('paint', [ZA, ZA + 0.022].map((z) => range(0.5, body.shoulder(ZA).Ys, 6).map((y) => v3(body.side(z, y) - 0.0015, y, z))), OUT, 1);
     sheet('paint', tuck(slope, 8), UP, 1); sheet('paint', tuck(brow, 10), UP, 1);
 
@@ -158,7 +158,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     const bw = (t: number) => 0.034 * Math.pow(Math.min(1, t / 0.5 + 0.02), 0.7) * (1 - 0.88 * sstep(0.7, 1, t));
     stroke('lamp', blade, bw, 0.004);
     stroke(sd < 0 ? 'sigL' : 'sigR', blade.slice(0, 6), (t) => bw(t * 0.75) * 1.15, 0);
-    [[0.672, 0.505, 1], [0.632, 0.415, 0.9], [0.6, 0.335, 0.8]].forEach(([x, y, k]) => {
+    [[0.662, 0.456, 0.88], [0.632, 0.381, 0.82], [0.606, 0.312, 0.74]].forEach(([x, y, k]) => {
       const h = 0.038 * k, w = 0.05 * k;
       stroke('lamp', [[x + w, y + h], [x - w * 0.6, y], [x + w * 0.75, y - h]], (t) => 0.018 * k * (0.35 + 0.65 * Math.sin(Math.PI * clamp(t, 0.04, 0.96))), 0.006);
     });
