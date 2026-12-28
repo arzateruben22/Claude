@@ -1,5 +1,34 @@
 # Project OC: progress log
 
+## 2026-12-27, 5:54 PM PT: v117 is live (both links), built from 648392e80
+- **In it (six of Sunday's eight jobs; the parked car in HD and the new Garage follow in the next version):**
+  - **Getting out:** the arms go with you: the left hand lets go of the wheel, reaches for the door, rests on the sill and drops; the long black sleeve is gone (it covered 21.7 % of the picture, now 7.7 % at most). The OC Hypercar's number plate moves with
+    its door (it hung in the air, v116 too). From the chase camera the arms are hidden for the move.
+  - **The black face:** the face sheet and nearly every painted texture are kept as our own pixels, so a phone that empties or refuses its canvases can't turn them black. Reproduced on v116, gone here. Diamond Boulevard kept about 25.5 MB of pictures per
+    visit until the page closed (v116 too): now 0.00 MB.
+  - **The map and the button (phones):** in Free Drive the map sits at the top right, steps aside past 100 mph and comes back under 90 (a route's next turn stays); "Back to freeway" and the other prompts fold to a small round button after 5 s. In Pursuit the heat box keeps that corner.
+  - **Pursuit:** each heat takes about 20 % longer to reach; minimum speeds 75 / 100 / 125 / 150 / 175 mph; at Heat 5 a SWAT wall in the far left lane about every mile ends the run when touched. No walls on two and three lane freeways, on Anaheim's streets or
+    in front of the Golden Ribbon. The fifth star is shouted over the radio ("Heat five! SWAT is moving in!", take A of three), 7.7 dB over the mix while the rest steps back 14 dB.
+  - Police rows above some 195 mph came 2 to 4 s early (v116 too): repaired. Credits name the AI voices and "Midnight Grid". The privacy page's line on the continue ad.
+- **Live:** main `1798422881-09da`, V&V `1798422884-bfc7`; game.js and parts.js have the built files' sums.
+- **How hard Pursuit is now** (the average driver, 200 runs each on I-405; v116, then v117 on two sets of seeds): caught 41 %, now 48 and 49 %; a roadblock 30, now 23 and 24; traffic 23 each time; too slow 3, now 5 and 3. Heat 5 comes after 60 s instead of 51 and is
+  reached in 83 and 86 % of the runs instead of 78. He met 736 SWAT walls and none ended his run. With the walls he holds Heat 5 80 s in the median, 93 without; a strong driver 103 and 143. Over all freeways a daring driver reaches 4:00 in 27 % of runs (35 before):
+  Founders' Road's 4:00 chase is harder on winding freeways. On the Platinum Triangle street chase he now mostly escapes before Heat 5. Six moments in 385 walls had no line at a fixed speed; all six can be braked through, and the wall closed none of them.
+- **The Autopilot:** it no longer gives the car back with a SWAT wall less than 6 s ahead in its lane: it leaves that lane sooner and keeps the wheel until it is out, at most 6 s longer. Before the repair 9 of 500 rides at Heat 5 were bad, eight of them handed over 3 to 5.5 s before a wall; now 0 of 500, and 0 of 100 each at Heats 2 to 4. A second set of 500 has one bad ride (it runs over spikes on CA-73, where no wall stands; the same without the repair). The log's earlier "0 bad in 2,000" was measured on roads that were empty by mistake.
+- **The Golden Ribbon:** 2 of 200 rides pass through a car that a patrol car behind it sent into another lane at the ribbon's foot (seeds 678, I-405 North, and 1411, CA-73 North; no hit is counted). v116 drives both cleanly. The repair (six lines in Traffic.ts, `claude/v117-helper-5` a23226215) was not proven in time and comes with the next version. The ribbon now comes a little too often, in 1 of 20 runs that hold Heat 5 for a minute (1 in 25 is meant; Heat 5 is held longer): the odds are set again in the next version.
+- **Rulings (the main chat's, for the proofs):** a radio line may follow a SWAT wall's after 4 s (8 s otherwise); "caught" may reach 50 % for the average driver (45 % before).
+- **Ruling:** Heat 4 and 5 on Retro Low may pass 5,000 triangles in one picture of 25, never 5,700 (measured 17 and 5 pictures of 2,400).
+- **Tests, on eleven machines** (`tools/session-kit/helper/rc-a.txt` 79 jobs on ed69999f5 = everything but the HUD's last commit; `rc-b.txt` 20 jobs on 334790c80 = the HUD's part; then nine on the released 648392e80: both live pages, crazier 57/57, fair, the pursuit group 22/22, swat-wall 13/13, the shout, the picker, the ribbon's button: all pass):
+  - **Pass:** 71 of the 79 and 19 of the 20, nearly all first time: performance 23/23, memory of the walk for a phone (venue-step-memory, all visits at Ultra), hud-map 45/45, transitions, getting out, faces, Chad and Luna on all looks, cases and wallet, streets, every regression group on the phone, both live pages started by taps.
+    `fair` passes with the two rulings above; `autopilot` failed on ed69999f5 (3 of 120) and passes with the repair.
+  - **Fail on v116 too:** anaheim-park (one frame's ground colour jump, 40.9 and 43.6; v116 39.6; limit 36), traffic-deadlock 13/14 ("GAS alone, and REVERSE"), four Rovente checks, vespera-cockpit 8/9 (stale numbers for the OC Hypercar; its plate moved to the door on purpose), onfoot-social-page (two lines), and now and then the parked car at Diamond Boulevard sees no traffic move for one second (the same numbers on v116).
+  - **Fail, new, let through:** the Golden Ribbon's 2 of 200 (above). `swat-continue`: after a bust the app's one "continue" can put the car into traffic (v116's code is the same; the iPhone app only, not these links). Repair in the next version.
+  - **Fail, small, being looked into:** one Autopilot ring of the rings check goes out 33 m before the player reaches it (with and without tonight's repairs, so not from them; v116 not measured). Annoying, not harmful.
+  - **Once, not again:** one line each in the chat group on two machines under load (a name tag, a voice sample); 13/13 on the released build.
+  - A save is not lost by a reload or a killed page over http (16 tries); from a file on disk the test browser loses it, on v116 too.
+  - The venues are not slower: one visit to Diamond Boulevard takes 192 s on v116 and 194 s on v117 in the test browser.
+- Not run: a real iPhone. The parked car and the Garage: `claude/parked-hd-2026-12-27`, `claude/garage-founder-2026-12-27`, both in repair, planned together for the next version.
+
 ## 2026-12-27, 2:06 PM PT: v116 is live (both links), built from 9c07a3a81
 - **In it:** the steering, GAS and BRAKE that could freeze after a lost touch (be8bfaf7f, a514341a4); wider streets round the venues (ChatGPT's PR #64); the Rovente's new back and butterfly doors both sides (PR #65); Cops & Robbers grey under static,
   COMING SOON, with no way in (`COPS_SOON` in `src/platform.ts`).
