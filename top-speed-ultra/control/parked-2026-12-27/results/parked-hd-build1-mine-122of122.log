@@ -1,0 +1,145 @@
+vite v5.4.10 building for production...
+transforming...
+✓ 395 modules transformed.
+rendering chunks...
+computing gzip size...
+../../dist/onfoot/index.html  3,758.52 kB │ gzip: 1,513.48 kB
+✓ built in 6.89s
+vite v5.4.10 building for production...
+transforming...
+✓ 320 modules transformed.
+rendering chunks...
+computing gzip size...
+../../dist/sportsbar/sportsbar.html  4,345.82 kB │ gzip: 1,906.33 kB
+✓ built in 6.43s
+Diamond Boulevard, oc-hyper
+  ok   day: the bonnet is out of the 16-bit palette (0.4% of it on the grid, under 20.0%; the first frame 0.4%)
+  ok   day: the paint has no hard bands (0.1% of it is the edge of a flat band, under 3.0%; the first frame 0.1%)
+  ok   day: the bonnet's light runs smoothly (169 tones over 127 levels, at least 24)
+  ok   day: the flank meets the ground without ink (4.0 levels under both, under 12) and smoothly (100.0% of 23 rows)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.51 levels over the car, under 1.2; 1 pixel in 1,000 by 26) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (1.01 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (0.1% of it on the grid, under 20.0%; the first frame 0.1%)
+  ok   night: the paint has no hard bands (0.5% of it is the edge of a flat band, under 3.0%; the first frame 0.6%)
+  ok   night: standing still it settles without a jump (worst frame 0.24 levels over the car, under 1.2; 1 pixel in 1,000 by 13) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.55 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+Diamond Boulevard, rossini-gt
+  ok   day: the bonnet is out of the 16-bit palette (1.0% of it on the grid, under 20.0%; the first frame 1.0%)
+  ok   day: the paint has no hard bands (0.6% of it is the edge of a flat band, under 3.0%; the first frame 0.5%)
+  ok   day: the bonnet's light runs smoothly (156 tones over 141 levels, at least 24)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.21 levels over the car, under 1.2; 1 pixel in 1,000 by 11) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (0.49 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (4.0% of it on the grid, under 20.0%; the first frame 3.8%)
+  ok   night: the paint has no hard bands (0.1% of it is the edge of a flat band, under 3.0%; the first frame 0.0%)
+  ok   night: standing still it settles without a jump (worst frame 0.14 levels over the car, under 1.2; 1 pixel in 1,000 by 10) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.32 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+Diamond Boulevard, rossini-scarlatta
+  ok   day: the bonnet is out of the 16-bit palette (2.0% of it on the grid, under 20.0%; the first frame 2.2%)
+  ok   day: the paint has no hard bands (0.0% of it is the edge of a flat band, under 3.0%; the first frame 0.0%)
+  ok   day: the bonnet's light runs smoothly (234 tones over 181 levels, at least 24)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.29 levels over the car, under 1.2; 1 pixel in 1,000 by 18) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (0.64 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (15.3% of it on the grid, under 20.0%; the first frame 15.9%)
+  ok   night: the paint has no hard bands (0.0% of it is the edge of a flat band, under 3.0%; the first frame 0.0%)
+  ok   night: standing still it settles without a jump (worst frame 0.17 levels over the car, under 1.2; 1 pixel in 1,000 by 11) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.36 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+Diamond Boulevard, vespera
+  ok   day: the bonnet is out of the 16-bit palette (0.5% of it on the grid, under 20.0%; the first frame 0.5%)
+  ok   day: the paint has no hard bands (0.0% of it is the edge of a flat band, under 3.0%; the first frame 0.1%)
+  ok   day: the bonnet's light runs smoothly (182 tones over 139 levels, at least 24)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.40 levels over the car, under 1.2; 1 pixel in 1,000 by 26) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (0.81 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (2.8% of it on the grid, under 20.0%; the first frame 3.0%)
+  ok   night: the paint has no hard bands (0.0% of it is the edge of a flat band, under 3.0%; the first frame 0.0%)
+  ok   night: standing still it settles without a jump (worst frame 0.21 levels over the car, under 1.2; 1 pixel in 1,000 by 13) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.47 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+Vega & Vinnie's, oc-hyper
+  ok   day: the bonnet is out of the 16-bit palette (1.1% of it on the grid, under 20.0%; the first frame 1.1%)
+  ok   day: the paint has no hard bands (0.1% of it is the edge of a flat band, under 3.0%; the first frame 0.1%)
+  ok   day: the bonnet's light runs smoothly (170 tones over 129 levels, at least 24)
+  ok   day: the flank meets the ground without ink (6.8 levels under both, under 12) and smoothly (100.0% of 23 rows)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.51 levels over the car, under 1.2; 1 pixel in 1,000 by 26) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (1.01 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (0.3% of it on the grid, under 20.0%; the first frame 0.4%)
+  ok   night: the paint has no hard bands (0.6% of it is the edge of a flat band, under 3.0%; the first frame 0.5%)
+  ok   night: standing still it settles without a jump (worst frame 0.25 levels over the car, under 1.2; 1 pixel in 1,000 by 14) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.60 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+Vega & Vinnie's, rossini-gt
+  ok   day: the bonnet is out of the 16-bit palette (1.0% of it on the grid, under 20.0%; the first frame 1.1%)
+  ok   day: the paint has no hard bands (0.5% of it is the edge of a flat band, under 3.0%; the first frame 0.5%)
+  ok   day: the bonnet's light runs smoothly (158 tones over 144 levels, at least 24)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.21 levels over the car, under 1.2; 1 pixel in 1,000 by 11) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (0.50 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (10.7% of it on the grid, under 20.0%; the first frame 11.1%)
+  ok   night: the paint has no hard bands (0.6% of it is the edge of a flat band, under 3.0%; the first frame 0.5%)
+  ok   night: standing still it settles without a jump (worst frame 0.15 levels over the car, under 1.2; 1 pixel in 1,000 by 11) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.36 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+Vega & Vinnie's, rossini-scarlatta
+  ok   day: the bonnet is out of the 16-bit palette (2.0% of it on the grid, under 20.0%; the first frame 2.1%)
+  ok   day: the paint has no hard bands (0.0% of it is the edge of a flat band, under 3.0%; the first frame 0.0%)
+  ok   day: the bonnet's light runs smoothly (231 tones over 182 levels, at least 24)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.29 levels over the car, under 1.2; 1 pixel in 1,000 by 18) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (0.64 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (0.1% of it on the grid, under 20.0%; the first frame 0.0%)
+  ok   night: the paint has no hard bands (0.0% of it is the edge of a flat band, under 3.0%; the first frame 0.0%)
+  ok   night: standing still it settles without a jump (worst frame 0.18 levels over the car, under 1.2; 1 pixel in 1,000 by 11) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.41 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+Vega & Vinnie's, vespera
+  ok   day: the bonnet is out of the 16-bit palette (0.5% of it on the grid, under 20.0%; the first frame 0.6%)
+  ok   day: the paint has no hard bands (0.1% of it is the edge of a flat band, under 3.0%; the first frame 0.1%)
+  ok   day: the bonnet's light runs smoothly (183 tones over 141 levels, at least 24)
+  ok   day: the asphalt is calm (0.0% of it is the edge of a patch, under 5%)
+  ok   day: standing still it settles without a jump (worst frame 0.40 levels over the car, under 1.2; 1 pixel in 1,000 by 27) and then stays (0.000)
+  ok   day: and the settled picture is finer than the first (0.80 levels apart)
+  ok   day: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   day: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   night: the bonnet is out of the 16-bit palette (10.3% of it on the grid, under 20.0%; the first frame 10.2%)
+  ok   night: the paint has no hard bands (0.0% of it is the edge of a flat band, under 3.0%; the first frame 0.0%)
+  ok   night: standing still it settles without a jump (worst frame 0.21 levels over the car, under 1.2; 1 pixel in 1,000 by 12) and then stays (0.000)
+  ok   night: and the settled picture is finer than the first (0.45 levels apart)
+  ok   night: someone in front of it is drawn over it, in the Retro palette (100.0% on the grid)
+  ok   night: the lot keeps its palette (100.0%), and so does the frame looking away from it (100.0%)
+  ok   no errors 
+122 passed, 0 failed

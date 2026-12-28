@@ -192,6 +192,9 @@ export function play(panel:HTMLDialogElement,status:HTMLElement,close:HTMLButton
     try {
       // Re-draw in this task, before the WebGL canvas is cleared for presentation.
       shot.render(renderer,POSE,0,true);
+      // (your parked car on Low marks its pixels with alpha 0, lot57/retro.ts: the shared picture is opaque)
+      const gl=renderer.getContext();
+      gl.colorMask(false,false,false,true); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); renderer.resetState();
       const result=await shareImage(canvas,'oc-ultra-photo.png');
       photo.textContent=({shared:'Shared',saved:'Photo saved',declined:'Share group photo',failed:'Try again'})[result];
     } catch { photo.textContent='Try again'; } finally { photo.disabled=false; }
