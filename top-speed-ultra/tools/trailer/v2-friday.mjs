@@ -103,27 +103,19 @@ export const FRIDAY = [
       w.note('phones '+h.fans().phones+', flashes '+h.fans().flashesDrawn);
     } }, note: 'One fan recognises him. Now they all do.' },
 
-  { id: 'fr-snap', ...chad, frames: 78, seed: 3306,
+  // The photograph itself: what her phone saw. One frame of it is printed at 8.23 s.
+  { id: 'fr-print', ...chad, frames: 16, seed: 3306,
     onfoot: { ...bar, run: function* (w) {
       const h = w.h;
       w.friday(); h.view('third');
       if (!h.fanStage(5)) throw Error('no space for the fan club');
       w.track.chad = 'me'; w.ready(); yield { skip: 12 };
+      const phone = [w.by(1.42,0.30,1.62),w.by(0,0.02,1.43)];
+      w.lens(...phone); w.ready();
       w.note('press '+h.fanPress());
-      // Let them come over unseen; start when the first of them has reached him.
-      for (let k=0; k<240 && !h.fans().fans.some(f => f.stage==='here'); ++k) yield { skip: 1, pace: 2, small: true };
-      const fans = h.fans().fans;
-      const over = back => [w.by(-back,-0.52,1.98),w.by(1.6,0.16,1.30)];
-      const back = [1.75,1.5,1.25].find(d => w.seen(over(d)[0],w.by(1,0,1.45),1.9)) ?? 1.05;
-      const a = over(back), b = over(back-0.28);
-      w.clear(a[0],w.me(),0.5,fans.map(f => f.id));
-      w.lens(...a); w.ready(); yield { skip: 4 };
-      for (let f=0; f<78; ++f) {
-        w.push(a,b,f/77);
-        yield { pace: 1.5 };
-        if (f%13===0) w.note('back '+back+', here '+h.fans().fans.filter(x => x.stage==='here').length+', phones '+h.fans().phones);
-      }
-    } }, note: 'Over his shoulder: phones up, all for him.' },
+      yield { skip: 14 };
+      for (let f=0; f<16; ++f) { w.lens(...phone); yield { pace: 2 }; }
+    } }, note: 'Her picture of him.' },
 
   { id: 'fr-goal', ...chad, frames: 182, seed: 3310,
     onfoot: { ...bar, run: function* (w) {

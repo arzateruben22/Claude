@@ -48,7 +48,7 @@ film('T2', 'Heat 5', 21, 494, [
 // The two photographs hold the frame the shutter fires on (247 and 627). The first takes nine frames from the crowd
 // shot after it, so the picture can be read; the TV goal stays on 336. fr-goal's frames 0 and 82 are spares.
 const held = (name, f, n) => Array.from({ length: n }, () => [name, f, f + 1]);
-film('T3', 'Friday Night in OC', 24, 299, [['fr-door'], ['fr-fans',0,42], ['fr-snap',0,70], ...held('fr-snap',70,17),
+film('T3', 'Friday Night in OC', 24, 299, [['fr-door'], ['fr-fans',0,112], ...held('fr-print',8,17),
   ['fr-goal',10,82], ['fr-goal',83,182], ['fr-siren'], ['fr-wing'], ['fr-run'],
   ['fr-photo',0,72], ...held('fr-photo',72,18), ['card',0,75]]);
 
@@ -60,7 +60,7 @@ for (const id of ['T1','T1V']) {
   check(cuts[id].list[623][0].includes('valet') && cuts[id].list[648][0].includes('power'), 'Light cue');
 }
 check(cuts.T3.list[336].join() === 'fr-goal,83', 'Goal must land with the cheer');
-check(cuts.T3.list[247].join() === 'fr-snap,70' && cuts.T3.list[627].join() === 'fr-photo,72', 'Shutter frames');
+check(cuts.T3.list[247].join() === 'fr-print,8' && cuts.T3.list[627].join() === 'fr-photo,72', 'Shutter frames');
 check(cuts.T2.list.at(-1).join() === 'v2-h1,14' && cuts.T2.list[0].join() === 'v2-h1,15', 'Loop seam');
 for (const take of HEAT) {
   const trace = [0,1,2].map(f => ({ f, heat: take.t2.heat, film: {
