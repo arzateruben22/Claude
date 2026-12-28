@@ -61,7 +61,7 @@ export const BODIES:Partial<Record<Body,BodyRow>>={
     [HALO]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
   } : {}),
   ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? {
-    [MONARCH]:{name:'OC Monarch',donor:MONARCH_DONOR,door:'swing',paint:{name:'Obsidian',hex:0x35103f},hover:MONARCH_HOVER,wheel:null,patch:null,build:buildMonarch,driver:()=>import('./monarch-driver'),raise:RAISE} satisfies BodyRow,
+    [MONARCH]:{name:'OC Monarch',donor:MONARCH_DONOR,door:'swing',paint:{name:'Obsidian',hex:0x3d1549},hover:MONARCH_HOVER,wheel:null,patch:null,build:buildMonarch,driver:()=>import('./monarch-driver'),raise:RAISE} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;

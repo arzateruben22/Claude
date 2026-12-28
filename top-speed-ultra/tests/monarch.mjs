@@ -33,6 +33,8 @@ test('the parts: paint, glass, lamps, seats, dash, wheel, mirrors, plate, four p
     for (const k of ['paint', 'glass', 'trim', 'head', 'tail', 'brake', 'print', 'lift', 'monarch-pool']) assert.ok(names.has(k), `${at}: no ${k}`);
     for (const k of ['tyre', 'disc', 'rim']) assert.ok(!names.has(k), `${at}: a ${k} on a car with no wheels`);
     for (const m of l) for (const a of Object.values(m.geometry.attributes)) assert.ok(a.array.every(Number.isFinite), `${at} ${m.name}`);
+    // (a normal of no length is drawn white: seen on the rear pillar, 2026-12-27)
+    for (const m of l) if (!m.material.isMeshBasicMaterial && !m.material.isShaderMaterial) { const n = m.geometry.attributes.normal; let bad = 0; for (const i of m.geometry.index.array) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < .5) bad++; assert.equal(bad, 0, `${at} ${m.name}: ${bad} corners with no normal`); }
     for (const s of [-1, 1]) { assert.ok(near(h, [s * .37, .5 + M.RAISE, .25], .32) > 60, `${at}: a seat each side`); assert.ok(near(h, [s * 1.02, .93 + M.RAISE, -.7], .16) > 20, `${at}: a mirror each side`); }
     assert.ok(near(h, [0, M.B.PLATE.y, M.B.PLATE.z], .3) > 20, `${at}: the plate's recess`);
     h.dispose();
@@ -111,7 +113,7 @@ test("two more views, in the drive only: the driver's own bonnet over the shell'
   for (const high of [true, false]) {
     const h = M.buildMonarch(high, true), shown = meshes(h.seat), src = new Set(meshes(h.group).map((m) => m.geometry.attributes.position)), twins = [];
     assert.ok(shown.length <= 7, `${shown.length} calls from the seat`); assert.ok(tris(shown) < (high ? 90e3 : 30e3), `${tris(shown)} triangles from the seat`);
-    assert.ok(shown.filter((m) => src.has(m.geometry.attributes.position)).length >= shown.length - 1, 'copied buffers');
+    assert.ok(shown.filter((m) => src.has(m.geometry.attributes.position)).length >= shown.length - 2, 'copied buffers');
     // both door mirrors whole: the pod's housing, its stalk down to the door and its glass; the left one on the door, and it swings with it
     for (const s of [-1, 1]) { const v = new M.Vector3(), pod = M.podFrame(s).invert(); let shell = 0, face = 0, stalk = 0; h.seat.updateMatrixWorld(true);
       for (const m of shown) if (m.name === 'trim') { const p = m.geometry.attributes.position, ix = m.geometry.index; for (let i = 0; i < ix.count; i++) { v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m.matrixWorld); if (v.x * s > .88 && v.x * s < .95 && v.y > .88 && v.y < .97 && v.z < -.6) stalk++; v.applyMatrix4(pod); if (Math.abs(v.x) < .108 && Math.abs(v.y) < .06 && Math.abs(v.z) < .075) { shell++; if (v.z > .048) face++; } } }

@@ -56,14 +56,19 @@ export function buildMonarch(high: boolean, drive = false, parked = false) {
   const hinges = live.map((s) => { const hinge = new T.Group(), g = new T.Group(); hinge.name = s < 0 ? 'left-coach-door' : 'right-coach-door'; hinge.position.set(s * HINGE.x, HINGE.y, HINGE.z); g.position.copy(hinge.position).negate(); leaf[s].build(mats, g, { shadow: cast }); hinge.add(g); frame.add(hinge); return hinge; });
   // from the seat: the body's own walls round the driver, over the same buffers, without its house and its low cabin (the seat
   // has a cockpit of its own); drawn RAISE lower, so the bonnet and the doors stand to the eye as they do to the driver up there
-  let seat: T.Group | null = null; const twins: T.ShaderMaterial[] = [], wetHead = new T.Color();
+  let seat: T.Group | null = null, floor: T.Mesh | null = null; const twins: T.ShaderMaterial[] = [], wetHead = new T.Color();
   if (drive) {
     seat = new T.Group(); seat.name = 'monarch-from-seat'; seat.position.y = -RAISE;
-    const pod = (p: V3) => p.y > 1.13 && Math.abs(p.x) > .9 && p.z < -.52 && p.z > -.8, outer = (p: V3) => p.y < 1.2 && (Math.abs(p.x) > .93 || p.y < .42 || p.z < -1.24 || p.z > 2.12);
+    const pod = (p: V3) => p.y > 1.13 && Math.abs(p.x) > (p.y > 1.165 ? .926 : .9) && p.z < -.52 && p.z > -.8, outer = (p: V3) => p.y < 1.2 && (Math.abs(p.x) > .93 || p.y < .42 || p.z < -1.24 || p.z > 2.12);
     const show = (m: T.Mesh | undefined, at: T.Object3D, keep: (p: V3) => boolean) => { if (!m) return; const o = new T.Mesh(part(m, keep), m.material); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; at.add(o); };
     show(built.paint, seat, (p) => p.y < 1.25); show(built.trim, seat, (p) => outer(p) || pod(p));
     // (what the glass's foot stands on: a dark shelf from the bonnet's edge in under the dash's)
-    { const w = new Kit(), rows = Array.from({ length: 11 }, (_, i) => { const z = -1.23 + .36 * i / 10; return Array.from({ length: 21 }, (_q, j) => v(-.86 + 1.72 * j / 20, 1.168 - .03 * sstep(-1.2, -.95, z), z)); }); tone(w, 'matt', facing(gridGeo(rows), v(0, 1, 0))); w.build(mats, seat); }
+    let shelf: T.Mesh;
+    { const w = new Kit(), rows = Array.from({ length: 11 }, (_, i) => { const z = -1.23 + .36 * i / 10; return Array.from({ length: 21 }, (_q, j) => v(-.86 + 1.72 * j / 20, 1.168 - .03 * sstep(-1.2, -.95, z), z)); }); tone(w, 'matt', facing(gridGeo(rows), v(0, 1, 0))); shelf = w.build(mats, seat).trim; }
+    // (and a floor: the hull it is drawn from is under the road at this height, so the road showed through. It stays while the rest slides)
+    { const w = new Kit(); w.ao = () => .35; tone(w, 'matt', new T.PlaneGeometry(1.72, 3).rotateX(-Math.PI / 2), new T.Matrix4().makeTranslation(0, ROOM.floor - .035 + RAISE, .42)); floor = w.build(mats, seat).trim; floor.name = 'monarch-floor'; }
+    // (both face the driver as far as light goes: flat to the sky, the Retro sun drew a hard white pool on them)
+    for (const m of [shelf, floor]) { const n = m.geometry.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, 1); }
     const lf = new T.Group(); hinges[0].traverse((o) => { if ((o as T.Mesh).isMesh && (o.name === 'paint' || o.name === 'trim')) show(o as T.Mesh, lf, (p) => p.y < 1.172 || (o.name === 'trim' && pod(p))); }); seat.userData.leaf = lf;
     // in the wet street's mirror (halo.ts): the body a dim violet under its lamps, drawn in that pass only
     const twin = (m: T.Mesh | undefined, c: T.Color | null) => { if (!m) return; const mat = mirrorMaterial(c); twins.push(mat); const o = new T.Mesh(m.geometry, mat); o.name = 'monarch-mirror'; o.layers.set(MIRROR_LAYER); o.userData.noAO = o.userData.retroSkip = o.userData.retroNoCast = true; m.parent!.add(o); };
@@ -79,7 +84,7 @@ export function buildMonarch(high: boolean, drive = false, parked = false) {
     own.tail.color.copy(brake ? LAMP.brakeTail : L.tail); own.brake.color.copy(brake ? LAMP.brake : L.tail).multiplyScalar(brake ? 1 : .75 + .25 * (1 - q));
     own.sig.color.copy(LAMP.amber); own.reverse.color.copy(LAMP.reverse); own.lift.color.copy(LAMP.lift).multiplyScalar(.012 + .988 * up * (.94 + .06 * breath)); poolM.uniforms.k.value = up; poolM.uniforms.gap.value = HOVER.keel + HOVER.parked * (1 - up);
   };
-  const door = driverDoor(ground, () => frame.position.y + drop, hinges[0], leaf[-1], poolM, (a) => { if (seat) seat.position.y = -RAISE * (1 - sstep(.15, 1, a)); });
+  const door = driverDoor(ground, () => frame.position.y + drop, hinges[0], leaf[-1], poolM, (a) => { if (seat) { const u = RAISE * sstep(.15, 1, a); seat.position.y = u - RAISE; floor!.position.y = -u; } });
   if (seat) door.follow(seat.userData.leaf as T.Group, seat);
   const me = {
     group, door, steering, frame, ground, seat,

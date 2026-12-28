@@ -11,7 +11,7 @@ import { PADS_XZ } from './monarch-parts';
 export type Cell = keyof typeof CELLS;
 // sRGB, roughness, metal, how much of its colour it keeps in the dark
 const CELLS = {
-  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x2f2140, .36, .6, .22],
+  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x3a2850, .36, .45, .3],
   gold: [0xf0c088, .22, 1, 1], goldSoft: [0xb98c55, .42, .9, .3], mirror: [0xb9bfc6, .02, 1, 0],
   leather: [0x1b1826, .56, 0, .5], leatherSoft: [0x2a2536, .7, 0, .5], ivory: [0xf0e0c4, .5, 0, 1], ivoryDeep: [0xc2ab86, .6, 0, 1], carpet: [0x15121c, .95, 0, .4], screen: [0x0a0a12, .12, 0, 0],
 } as const;
@@ -38,13 +38,13 @@ function plateMap() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 /** obsidian: near black where you look straight at it, a deep purple wherever it catches light (the metal under the clear coat) */
-export const OBSIDIAN = 0x35103f;
+export const OBSIDIAN = 0x3d1549;
 export type MonarchMats = ReturnType<typeof make>;
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const, p = palette(), L = ramp();
   const lit = (name: string) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false }), { name });
   return {
-    paint: M.paint(OBSIDIAN, q, [], { key: 'monarch', flake: .05, metal: .86, rough: .27, coatRough: .02, env: 1.1, night: .1, seam: high ? .0045 : .006 }),
+    paint: M.paint(OBSIDIAN, q, [], { key: 'monarch', flake: .05, metal: high ? .8 : .58, rough: .27, coatRough: .02, env: 1.1, night: .1, lift: high ? 1.2 : 1.6, seam: high ? .0045 : .006 }),
     trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveMap: p.em, emissiveIntensity: .16 }), { name: 'monarch-trim', userData: { parked: true, retroAlbedo: 1.22, retroExact: true } })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0x17131f }), { name: 'monarch-plate' }),
     glass: M.glass('monarch', .55, { env: .75 }),
