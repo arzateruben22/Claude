@@ -28,7 +28,7 @@ const uvOf = (r: Rect, a: number, b: number): [number, number] => [(r.x + clamp(
 const theta = (p: V3) => (Math.atan2(Math.abs(p[0]), p[2]) * 180) / Math.PI;
 const wob = (v: number) => { const m = ((v % 2) + 2) % 2; return m > 1 ? 2 - m : m; };
 /** the line the lips meet on (y at x): level, a little up at his left corner, amused */
-export const lipLine = (x: number) => 71 + 0.012 * x + 5 * smooth(12, 42, x) + 1.1 * smooth(-22, -42, x) - 0.7 * Math.exp(-((x / 7) ** 2));
+export const lipLine = (x: number) => 71 + 0.012 * x + 2.2 * smooth(12, 42, x) + 1.1 * smooth(-22, -42, x) - 0.7 * Math.exp(-((x / 7) ** 2));
 /** a point of the head to its place in the paint */
 export const cellUV = {
   mouth: (p: V3) => uvOf(SKIN_CELL.mouth, (p[0] + MX) / (2 * MX), (p[1] - MY[0]) / (MY[1] - MY[0])),
@@ -59,14 +59,17 @@ const FADE0: [number, number][] = [[45, 176], [58, 162], [78, 150], [95, 138], [
 /** the stubble: how thick at (degrees round, y) */
 const beard = (th: number, y: number) => {
   const side = 1 - smooth(76, 94, th), top = lerp(92, 128, smooth(20, 62, th));
-  return side * (1 - smooth(top - 26, top + 6, y)) * smooth(4, 24, y);
+  // (the shadow of a moustache, clear of the lip)
+  const lip = 1.3 * (1 - smooth(9, 25, th)) * smooth(76, 81, y) * (1 - smooth(82, 93, y));
+  return Math.max(side * (1 - smooth(top - 26, top + 6, y)) * smooth(4, 24, y), lip);
 };
 const px = (v: number) => clamp(Math.round(v), 0, 255);
-/** a face colour with its stubble: a faint grey cast and fine dots, `k` texels to a picture pixel */
-function stubbled(c: C, th: number, y: number, X: number, Y: number): C {
+/** a face colour with its stubble: a faint grey cast and fine dots (the quick first coat has none: at its size they were squares) */
+function stubbled(c: C, th: number, y: number, X: number, Y: number, dots = true): C {
   const b = beard(th, y); if (b <= 0) return c;
-  let o = mix(c, [c[0] * 0.72, c[1] * 0.77, c[2] * 0.84], b * 0.84);
-  const h = hash(X, Y * 7 + 3); if (h < 0.1 * b) o = mix(o, [84, 72, 64], 0.12 + 0.24 * hash(X + 9, Y));
+  let o = mix(c, [c[0] * 0.84, c[1] * 0.89, c[2] * 0.94], b * lerp(1.12, 0.84, smooth(30, 62, th)));
+  if (!dots) return mix(o, [84, 68, 58], 0.07 * b);
+  const h = hash(X, Y * 7 + 3); if (h < 0.36 * b) o = mix(o, [84, 68, 58], 0.08 + 0.25 * hash(X + 9, Y));
   return o;
 }
 /** the skin's tone by how far round (degrees): the front takes most of any light and washes out, the sides and neck least and
@@ -90,7 +93,7 @@ export function* skinPaint(skinHex: number, hairHex: number, step = 1): Generato
     const th = turned(x, y); let c = even(skin, th);
     // a little warmth on the cheeks and the nose's tip; shade under the nose, beside it, and under the lower lip
     c = warm(c, 0.16 * Math.exp(-(((Math.abs(x) - 62) / 26) ** 2) - ((y - 104) / 20) ** 2) + 0.3 * Math.exp(-((x / 20) ** 2) - ((y - 101) / 9) ** 2));
-    const dk = 0.12 * Math.exp(-((x / 22) ** 2) - ((y - 90) / 4) ** 2) + 0.09 * Math.exp(-(((Math.abs(x) - 22.5) / 3.2) ** 2) - ((y - 98) / 7) ** 2) + 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 54) / 5) ** 2)
+    const dk = 0.42 * Math.exp(-((x / 20) ** 2) - ((y - 90.5) / 3.6) ** 2) + 0.44 * Math.exp(-(((Math.abs(x) - 26.5) / 2.8) ** 2) - ((y - 99) / 8) ** 2) + 0.3 * Math.exp(-(((Math.abs(x) - lerp(21, 14, clamp((y - 104) / 40))) / 5) ** 2)) * smooth(100, 112, y) * (1 - smooth(150, 170, y)) + 0.1 * Math.exp(-((x / 4) ** 2) - ((y - 84) / 5) ** 2) + 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 54) / 5) ** 2)
       + 0.55 * Math.exp(-(((Math.abs(x) - 8.5) / 3.6) ** 2) - ((y - 92.5) / 1.7) ** 2);
     // the two lines between the brows; the crease under the glasses; the cleft
     const fr = 0.1 * Math.exp(-(((Math.abs(x) - 11.5) / 2.2) ** 2)) * smooth(174, 180, y) * (1 - smooth(186, 197, y)), gl = 0.12 * Math.exp(-(((y - 117) / 7) ** 2)) * smooth(16, 26, Math.abs(x)) * (1 - smooth(96, 112, Math.abs(x)));
@@ -99,17 +102,17 @@ export function* skinPaint(skinHex: number, hairHex: number, step = 1): Generato
     c = [c[0] * lerp(1, k, 0.82), c[1] * k, c[2] * lerp(1, k, 1.08)];
     // (the hair's edge on the forehead: a dip where it parts)
     const line = 241.5 + 5 * Math.exp(-(((Math.abs(x - 8) - 60) / 26) ** 2)) - 7 * Math.exp(-(((x - 8) / 26) ** 2));
-    return mix(stubbled(c, th, y, X, Y), [hair[0] * 0.6, hair[1] * 0.6, hair[2] * 0.6], smooth(line - 0.8, line + 0.8, y));
+    return mix(stubbled(c, th, y, X, Y, step === 1), [hair[0] * 0.6, hair[1] * 0.6, hair[2] * 0.6], smooth(line - 0.8, line + 0.8, y));
   };
   const mouth = (open: boolean) => (a: number, b: number, X: number, Y: number): C => {
     const x = -MX + a * 2 * MX, y = MY[0] + b * (MY[1] - MY[0]); let c = face(x, y, X, Y);
     const w = 41, e = clamp(1 - (Math.abs(x - 1) / w) ** 2.4), m = lipLine(x), ends = smooth(w + 3, w - 5, Math.abs(x - 1));
-    const lo: C = [skin[0] * 0.84, skin[1] * 0.63, skin[2] * 0.6], hi: C = [skin[0] * 0.7, skin[1] * 0.51, skin[2] * 0.48];
+    const lo: C = [skin[0] * 0.88, skin[1] * 0.68, skin[2] * 0.63], hi: C = [skin[0] * 0.7, skin[1] * 0.51, skin[2] * 0.48];
     const gap = open ? 9 * Math.sqrt(e) : 0, top = m + gap * 0.35, bot = m - gap;
     // the lips: just a warmer skin, the lower one catching a little light
-    const bow = top + 8.4 * Math.sqrt(e) - 1.6 * Math.exp(-((x / 4) ** 2)); c = mix(c, hi, 0.68 * Math.sqrt(e) * smooth(bow + 1, bow - 1.6, y) * smooth(top - 1, top + 0.5, y));
-    const full = bot - 11 * Math.sqrt(e); c = mix(c, lo, 0.72 * Math.sqrt(e) * smooth(full - 1.2, full + 2.2, y) * smooth(bot + 1, bot - 0.5, y));
-    c = mix(c, [255, 226, 205], 0.22 * e * Math.exp(-(((y - bot + 4.5) / 1.6) ** 2) - ((x - 4) / 22) ** 2));
+    const bow = top + 8.4 * Math.sqrt(e) - 1.6 * Math.exp(-((x / 4) ** 2)); c = mix(c, hi, 0.86 * Math.sqrt(e) * smooth(bow + 1, bow - 1.6, y) * smooth(top - 1, top + 0.5, y));
+    const full = bot - 16 * Math.sqrt(e); c = mix(c, lo, 0.72 * Math.sqrt(e) * smooth(full - 1.2, full + 2.2, y) * smooth(bot + 1, bot - 0.5, y));
+    c = mix(c, [255, 226, 205], 0.22 * e * Math.exp(-(((y - bot + 6.5) / 2.4) ** 2) - ((x - 4) / 22) ** 2));
     if (open) {
       const ins = smooth(bot - 0.4, bot + 0.6, y) * smooth(top + 0.4, top - 0.6, y) * ends;
       const teeth = smooth(top - 5.2, top - 4.4, y) * smooth(33, 29, Math.abs(x - 1)), tongue = Math.exp(-((x / 20) ** 2) - ((y - bot - 1) / 2.6) ** 2);
@@ -123,7 +126,7 @@ export function* skinPaint(skinHex: number, hairHex: number, step = 1): Generato
     return c;
   };
   const side = (a: number, b: number, X: number, Y: number): C => {
-    const th = THETA0 + a * (180 - THETA0), y = SY[0] + b * (SY[1] - SY[0]); let c: C = stubbled(even(skin, th), th, y, X >> 1, Y);
+    const th = THETA0 + a * (180 - THETA0), y = SY[0] + b * (SY[1] - SY[0]); let c: C = stubbled(even(skin, th), th, y, X >> 1, Y, step === 1);
     // the ear's shade on the skin behind it
     c = mix(c, [c[0] * 0.8, c[1] * 0.68, c[2] * 0.6], 0.5 * Math.exp(-(((th - 90) / 7) ** 2)) * smooth(92, 104, y) * (1 - smooth(150, 172, y)));
     const y0 = tableOf(FADE0, th), y1 = tableOf(FADE1, th), front = smooth(44.4, 45.8, th);

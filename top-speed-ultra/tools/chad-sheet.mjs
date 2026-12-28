@@ -9,7 +9,7 @@ const p = await ctx.newPage(); p.setDefaultTimeout(240000); p.on('pageerror', (e
 await p.goto(pathToFileURL(game).href + '#owner'); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { polling: 300 });
 await p.locator('[data-tab="driver"]:visible').first().click(); await p.waitForTimeout(500);
 if (!await p.evaluate(() => !!window.__castStage)) await p.locator('.mp-who').first().click();
-await p.waitForFunction(() => window.__castStage?.lod === 0, null, { polling: 300 }); await p.waitForTimeout(1500);
+await p.waitForFunction(() => window.__castStage?.lod === 0, null, { polling: 300 }); await p.waitForTimeout(4500);
 console.log(await p.evaluate(() => window.__castStage.id));
 // (the front last: his face's fine paint comes a few rows a frame; much later he starts a gesture)
 await p.evaluate(() => { const c = document.querySelector('.cast-stage canvas'); c.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:880px;z-index:99999;background:#c9ccd2;max-width:none;max-height:none'; document.body.append(c); dispatchEvent(new Event('resize')); });
