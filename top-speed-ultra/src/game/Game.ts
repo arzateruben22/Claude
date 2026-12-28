@@ -5,7 +5,7 @@ import { RIDE_AT, RIDE_FROM, TEST_RIDE, canTestRide } from './testRide';
 import { takePearlOff } from '../ultra/pearl';
 import { AURORA, bodyRow, carDoorKind, fitted, fittedBody, wearBody, wearPearl, study, tryBody, watchBodywork, HALO_BODY, bodyName, type Body, type View } from '../ultra/atelier';
 import type { Study } from '../ultra/hoverStudy';
-import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
+import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, releaseShipped, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import { clearanceAll, doorClearance } from '../preview/car-doors';
 import { SPAWN_BACK, SPAWN_SIDE } from '../onfoot/engine/lot-arrival';
@@ -2981,10 +2981,10 @@ export class Game {
    *  car, its edition and the body on it: what no paint or wheel changes */
   carPicture(look: CarLook, near = 9): { src: string; own: boolean; who: string } {
     const sh = this.lookShow(look), id = this.shippedLook(sh), have = id ? undefined : this.showStills.get(this.showKey(sh)), who = `${sh.car}|${sh.std ? 's' : 'f'}|${sh.body ?? ''}`;
-    if (have) return { src: have.src, own: true, who };
+    const stand = id || (sh.body && SHIPPED[sh.body] ? sh.body : (sh.std ? sh.car + '-standard' : sh.car));
+    if (have) { releaseShipped(stand); return { src: have.src, own: true, who }; }   // (3 MB decoded: a repainted car's stand-in is no longer needed)
     if (!id) this.askStill(sh, near);
     // (held decoded from here on, so the next card that shows it, another screen's, has it in its first frame)
-    const stand = id || (sh.body && SHIPPED[sh.body] ? sh.body : (sh.std ? sh.car + '-standard' : sh.car));
     if (this.attract) shippedPicture(stand);   // (never in a drive: releasePictures)
     return { src: SHIPPED[stand] ?? '', own: !!id, who };
   }
