@@ -513,7 +513,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   if (!coach) {
     const mats = g.userData.materials as Record<string, THREE.Material>, swap = new Map<THREE.Material, THREE.Material>(), mine: THREE.MeshStandardMaterial[] = [], silver = !!mats.paint?.userData.retroSkyShade;
     for (const k of !low ? ['paint', 'mirrorPaint'] : silver ? ['paint', 'mirrorPaint', 'mirror'] : ['mirror']) { const m = mats[k]; if (!m || swap.has(m)) continue;
-      const c = m.clone() as THREE.MeshStandardMaterial; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.stepGlass = k === 'mirror'; swap.set(m, c); mine.push(c); }
+      const c = m.clone() as THREE.MeshStandardMaterial; c.envMap = null; /* (the drive's reflection probe is on it while this page is built: a map of the other context, black here, so the paint mirrored nothing on foot, 2026-12-28) */ c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.stepGlass = k === 'mirror'; swap.set(m, c); mine.push(c); }
     g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) { const n = swap.get(m.material); if (n) m.material = n; } });
     g.userData.materials = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, swap.get(m) ?? m]));
     g.userData.stepPaints = mine;   // (the bar's lot adds its own copies: sportsbar/parked.ts lightParkedPlayer)
