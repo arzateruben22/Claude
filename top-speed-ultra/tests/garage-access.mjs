@@ -84,6 +84,14 @@ await check('the rail: the chosen car in its middle as far as the row goes, and 
   return `${said.join('; ')}; ${words.map((w) => w.join(' ')).join(', ') || 'no words in this build'}`;
 });
 
+await check('turning the phone keeps the car that was in the middle there', async () => {
+  const bad = [];
+  for (const id of ['oc_vespera', 'oc-hyper']) { await car(id, 700);
+    for (const [w, h] of [[852, 393], [393, 739]]) { await p.setViewportSize({ width: w, height: h }); await wait(900);
+      const got = await p.evaluate(() => { const c = document.querySelector('.car-track > .centred'), b = c.getBoundingClientRect(), t = document.querySelector('.car-track').getBoundingClientRect(); return [c.dataset.car, Math.round(Math.abs(b.x + b.width / 2 - t.x - t.width / 2))]; });
+      if (got[0] !== id || got[1] > 2) bad.push(`${id} at ${w}: ${got.join(', ')} px off`); } }
+  expect(!bad.length, bad.join('; '));
+});
 await check('what the badges mean: the Garage behind it is out of reach, and closing gives the badge its focus back', async () => {
   await p.evaluate(() => document.querySelector('.centred .gx-tab').focus()); await p.keyboard.press('Enter'); await p.waitForSelector('#gx-guide');
   const tree = await cards(); expect(tree.length === 0, `cards behind the guide: ${tree.join(' | ')}`);
@@ -145,7 +153,9 @@ const audit = () => p.evaluate(() => {
     if (e.matches('button') && (b.width < 43.5 || b.height < 43.5)) bad.push(`small button "${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 24)}" ${Math.round(b.width)} x ${Math.round(b.height)}`);
     if (![...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim())) continue;
     const word = e.textContent.trim().slice(0, 30), px = parseFloat(cs.fontSize) * (e.namespaceURI.includes('svg') ? e.getScreenCTM().a : 1); if (px < 11.95) bad.push(`"${word}" is ${px.toFixed(1)} px`);
-    const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(), rail = e.closest('.gx-rail');
+    // (its own words only: the words in a child are that child's, measured when its turn comes, and a line may end in words for a screen reader alone)
+    const own = [...e.childNodes].filter((x) => x.nodeType === 3 && x.textContent.trim()).map((x) => { const g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect(); });
+    const t = { left: Math.min(...own.map((r) => r.left)), right: Math.max(...own.map((r) => r.right)), top: Math.min(...own.map((r) => r.top)), bottom: Math.max(...own.map((r) => r.bottom)) }, rail = e.closest('.gx-rail');
     if (!rail && (t.left < -1 || t.right > W + 1)) bad.push(`"${word}" is off the page`);
     let rolls = false;   // (inside a box that scrolls: what is below its edge is reached by scrolling)
     for (let a = e; a && a !== gx.parentElement; a = a.parentElement) { const c = getComputedStyle(a), q = a.getBoundingClientRect(); if (rail && a === rail) break;

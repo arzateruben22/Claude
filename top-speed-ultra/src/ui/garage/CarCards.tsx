@@ -149,12 +149,22 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     setAt(k); game.holdStills();
   };
   useLayoutEffect(() => { go(at, false); sheen(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const railTo = (i: number, behavior: ScrollBehavior) => { const r = rail.current, tab = r?.children[i] as HTMLElement | undefined; if (tab && r) r.scrollTo({ left: tab.offsetLeft - (r.clientWidth - tab.offsetWidth) / 2, behavior }); };
+  // the phone was turned: the cards are another width, so the same scroll is another car. The car that was in the middle stays there
+  const wide = useRef(0);
+  const turned = () => {
+    const w = track.current?.clientWidth ?? 0, was = wide.current; if (!w || w === was) return false;
+    wide.current = w; if (!was) return false;
+    go(target.current, false); railTo(target.current, 'auto'); sheen(); return true;
+  };
+  useEffect(() => { turned(); const ro = new ResizeObserver(() => turned()); ro.observe(track.current!); return () => ro.disconnect(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const raf = useRef(0), late = useRef(0);
   useEffect(() => () => { cancelAnimationFrame(raf.current); clearTimeout(late.current); }, []);
   const onScroll = () => {
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
       const tr = track.current; if (!tr) return;
+      if (turned()) return;
       game.holdStills(); sheen();
       // (the rail's own glide: `at` is already the car it goes to; a swipe that cut into it is read when its time is up)
       const wait = steering.current - performance.now(); clearTimeout(late.current);
@@ -172,8 +182,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     const fit = () => { tr.style.height = `${el.offsetHeight}px`; tr.style.setProperty('--tall', tr.style.height); };
     fit();
     const ro = new ResizeObserver(fit); ro.observe(el);
-    const tab = rail.current?.children[at] as HTMLElement | undefined, r = rail.current;
-    if (tab && r) r.scrollTo({ left: tab.offsetLeft - (r.clientWidth - tab.offsetWidth) / 2, behavior: first.current || reduced() ? 'auto' : 'smooth' });
+    railTo(at, first.current || reduced() ? 'auto' : 'smooth');
     if (!first.current) { const page = tr.closest('.sheet-scroll'); if (page && page.scrollTop > 0) page.scrollTo({ top: 0, behavior: 'auto' }); }
     first.current = false;
     return () => ro.disconnect();
