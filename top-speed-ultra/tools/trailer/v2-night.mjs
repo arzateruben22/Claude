@@ -100,7 +100,7 @@ function unit(portrait) {
     take('eye', 72, { ...lamp, drive: { stand: true }, lamps: [[0,0],[20,0],[26,0.68],[71,0.68]] },
       [0, [-1.32,0.59,3.54], [-0.7,0.53,2.10], 21, 47],
       [71, select([-2.84,0.33,2.39],[-2.45,0.42,3.61]), [-0.83,0.5,1.64], 37, 63]),
-    // Wide: four frames of head room, because the display shows 0 on the first. It climbs in one gear to the cut out.
+    // Wide: four frames of head room, because the display shows 0 on the first. It never falls: 86 mph at the cut in, 136 at the cut out.
     portrait ? take('needle', 48, { ...launch, cam: 'cockpit', cruise: 44, wake: { at: -99 } },
       [0, [-0.29,0.99,-0.31], [-0.35,0.76,0.8], 40, 65],
       [47, [-0.33,1.03,-0.24], [-0.34,0.96,1.4], 53, 79])
