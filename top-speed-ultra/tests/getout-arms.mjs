@@ -1,5 +1,5 @@
 // node tests/getout-arms.mjs [dist/top-speed-ultra.html] [--cars=oc-hyper,rossini-gt] [--who=chad,luna] [--venue=lot57|stoppage]
-//   [--quality=low|high|ultra] [--w=393 --h=739] [--reduced] [--third] [--vespera] [--halo] [--log=file.json]
+//   [--quality=low|high|ultra] [--w=393 --h=739] [--reduced] [--third] [--vespera] [--halo] [--monarch] [--log=file.json]
 // The driver's arms on the way out of the car and back in (owner, 2026-12-27: "make the arm match the length and animation
 // when getting out the car as it looks weird and extended"). The real game, parked at the venue, one 60th of a second at a
 // time (film-lib.mjs): Get out, then Drive on, for each car with each driver. In every frame the drive draws it reads both arms
@@ -28,18 +28,20 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { FILM } from './film-lib.mjs';
+import { asUtf8, tryOn } from './try-on.mjs';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.split('=')[1] ?? d, flag = (k) => process.argv.includes('--' + k);
 const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html';
-const cars = arg('cars', process.argv.includes('--vespera') ? 'rossini-corsa' : process.argv.includes('--halo') ? 'vela-e' : 'oc-hyper,rossini-scarlatta,rossini-gt').split(','), people = arg('who', 'chad').split(','), quality = arg('quality', 'low');
+const cars = arg('cars', process.argv.includes('--vespera') ? 'rossini-corsa' : process.argv.includes('--halo') || process.argv.includes('--monarch') ? 'vela-e' : 'oc-hyper,rossini-scarlatta,rossini-gt').split(','), people = arg('who', 'chad').split(','), quality = arg('quality', 'low');
 const [link, s, lane] = { lot57: [880, 58, 1], stoppage: [745, 152, 1] }[arg('venue', 'lot57')];
-const LEN = 0.01, BODY = 0.02, AWAY = 0.35, LEFT = 0.12, STEP = 0.13, JOLT = 0.05, SLAB = 0.08, COVER = 1.25, HOME = 0.01, TURN = 30, SLEEVE = 0.03, TIP = 0.08, WHOLE = 0.2, worn = flag('vespera') ? 'oc_vespera' : flag('halo') ? 'oc_halo' : '';
+const LEN = 0.01, BODY = 0.02, AWAY = 0.35, LEFT = 0.12, STEP = 0.13, JOLT = 0.05, SLAB = 0.08, COVER = 1.25, HOME = 0.01, TURN = 30, SLEEVE = 0.03, TIP = 0.08, WHOLE = 0.2, worn = flag('vespera') ? 'oc_vespera' : flag('halo') ? 'oc_halo' : flag('monarch') ? 'oc_monarch' : '';
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: +arg('w', 393), height: +arg('h', 739) }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: flag('reduced') ? 'reduce' : 'no-preference' });
 page.setDefaultTimeout(600000);
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 await page.addInitScript(FILM);
+if (flag('monarch')) await page.addInitScript(tryOn, 'oc_monarch');   // (the owner's test build alone: tried on, never owned)
 // (three's own classes for the measuring: the game keeps its copy to itself)
 const T3 = (await build({ stdin: { contents: "export { WebGLRenderTarget, Raycaster, Vector3, Quaternion, Matrix4 } from 'three';", resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', globalName: 'T3', logLevel: 'error' })).outputFiles[0].text;
 const driver = (who) => (who === 'none' ? { character: null } : { character: who, packTest: true, presentation: who === 'chad' ? 'm' : 'f' });
@@ -51,7 +53,7 @@ await page.addInitScript(({ car, who, quality, worn }) => {
   localStorage.setItem('tsu.ownerCar', car);
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
 }, { car: cars[0], who: driver(people[0]), quality, worn });
-await page.goto(pathToFileURL(resolve(html)).href);
+await page.goto(pathToFileURL(flag('monarch') ? await asUtf8(html) : resolve(html)).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
 await page.getByRole('radio', { name: /Free Drive/ }).click();
 await page.getByRole('button', { name: 'Start run', exact: true }).click();
@@ -115,7 +117,7 @@ for (const who of people) for (const car of cars) {
   const what = `${car} ${who}`;
   await page.evaluate(async ({ car, who }) => { const g = window.__game; window.__updateSettings(who); g.chooseOwnerCar(car); await g.applyCarChoice(); for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame); }, { car, who: driver(who) });
   assert.equal(await page.evaluate(() => window.__game.car.cfg.car), car, 'the car asked for is the one on the road');
-  if (worn) assert.equal(await page.evaluate(() => window.__game.bodyOn(window.__game.driving) + '/' + !!window.__game.car.hover), worn + '/' + (worn === 'oc_halo'), 'and it wears the body asked for');
+  if (worn) assert.equal(await page.evaluate(() => window.__game.bodyOn(window.__game.driving) + '/' + !!window.__game.car.hover), worn + '/' + (worn !== 'oc_vespera'), 'and it wears the body asked for');
   await page.waitForSelector('.venue-prompt:not(.street-prompt)');
   await page.evaluate(() => document.querySelector('.venue-prompt:not(.street-prompt)').click());
   await page.waitForSelector('.venue-park .getout');

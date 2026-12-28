@@ -96,6 +96,9 @@ try {
     await p.evaluate(() => { window.__game.tuneRadio(1); }); await wait(2500);
     const go = () => { window.__game.setPaused(false); return Date.now(); };
     await trip(p, 'a drive, radio on', 'visibility', { resume: go }); await trip(p, 'a drive, radio on', 'pagehide'); await trip(p, 'a drive, radio on', 'both', { resume: go });
+    // (a pause's settings have the radio's switch: it tunes, and nothing is heard until you drive on)
+    await p.evaluate(() => window.__game.setPaused(true)); await wait(400); const one = async (i) => { await p.evaluate((i) => window.__game.tuneRadio(i), i); const h = await heard(p, 1200); return h.peak; }, q = [await one(-1), await one(1)];
+    await p.evaluate(() => window.__game.setPaused(false)); await wait(1500); const on = await heard(p, 2500); say(Math.max(...q) < 1e-4 && on.mean > 0.03, 'a station picked in a pause', `off ${f4(q[0])}, on ${f4(q[1])}; driving on ${f4(on.mean)}`);
     await p.evaluate(() => window.__game.setPaused(true)); await wait(300);
     await trip(p, 'a drive, paused before', 'both', { sounds: false }); await p.evaluate(() => window.__game.setPaused(false)); await wait(800); await interrupted(p, 'a drive');
     await woken(p, 'a drive, the picture', [195, 230]); await woken(p, 'a drive, a button', 'button[aria-label^="View"], button[aria-label*="amera"]');
@@ -112,6 +115,11 @@ try {
     await p.evaluate(() => { const g = window.__game, u = g.audio.pursuit.update.bind(g.audio.pursuit); setInterval(() => { g.pur.bust = 0; g.over = false; }, 50); g.audio.pursuit.update = (dt, h) => u(dt, { ...h, heat: 4, units: Math.max(1, h.units), near: 12 }); }); await wait(2500);
     const s = await p.evaluate(() => window.__game.audio.pursuit.sirens.map((x) => +x.gain.gain.value.toFixed(3))); say(s.some((x) => x > 0.005), 'Pursuit: the sirens are on', s.join());
     const go = () => { window.__game.setPaused(false); return Date.now(); };
+    // Heat 5's shout, left in the middle: again from the start and at its full level, once the sound is up (a quarter of a second at a time)
+    const shout = () => p.evaluate(() => { const g = window.__game, R = g.chase.radio; R.quiet = 0; R.shouted = -999; R.say('heat5', g.pur.t ?? 0, true); return Date.now(); });
+    const quarters = async (t) => { const o = []; for (let i = 0; i < 14; i++) o.push((await level(p, t + i * 250, t + i * 250 + 250)).mean); return o; };
+    const s0 = await shout(); await wait(5000); const whole = await quarters(s0); await shout(); await wait(700); await p.evaluate(() => window.__p.leave('visibility')); await wait(1200); await p.evaluate(() => window.__p.back('visibility')); await wait(500); const s1 = await p.evaluate(go); await wait(5000); const again = await quarters(s1);
+    { const E = (l, a, b) => Math.sqrt(l.slice(a, b).reduce((n, x) => n + x * x, 0) / (b - a)), full = E(whole, 0, 11), late = E(again, 2, 14) * Math.sqrt(12 / 11), quiet = E(again, 0, 2); say(late > full * 0.85 && quiet < full * 0.45, 'the shout, left in the middle', `whole ${whole.map(f4).join(' ')}; again ${again.map(f4).join(' ')}`); }
     await trip(p, 'Pursuit, sirens and music', 'visibility', { resume: go }); await trip(p, 'Pursuit, sirens and music', 'pagehide'); return p;
   });
   for (const [id, name, file, q] of [['lot57', 'Lot 57', 'onfoot/index.html', '&day=Sat&hour=20&hint=0'], ['vv', "Vega & Vinnie's", 'sportsbar/sportsbar.html', '&day=Sat&hour=20&hint=0']]) await part(id, async () => {

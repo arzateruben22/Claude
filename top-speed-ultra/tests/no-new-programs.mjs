@@ -189,8 +189,11 @@ const RIBBON = {
     'the road at Heat 5': [lane, null],
     // (the words are written into the top-left card as a frame is drawn, and wait while the police radio has the line: so it is drawn while they are waited for)
     'the first-time words of each power-up': async () => { const g = window.__game, N = window.NP; let n = 0; for (const id of ['clear', 'focus', 'grip', 'nitro', 'pilot', 'loop']) { window.__notices.clear(); if (!g.ev.power(id)) throw Error(`no words for ${id}`); for (let i = 0; i < 160 && !document.querySelector('.hud-msg[data-kind="power"]'); i++) { N.frame(window.__at, 50); await new Promise((f) => setTimeout(f, 50)); } if (!document.querySelector('.hud-msg[data-kind="power"]')) throw Error(`${id}: never on the screen`); n++; N.drive(window.__at, 1, { cruise: 60, every: 0.25 }); } window.__notices.clear(); N.log = `${n} shown`; },
+    // (each ribbon from the same place: how far the steps before it drive is a matter of the clock, and past some places the car misses it)
+    'the same road again': [lane, null],
     'the ribbon, first sight to landing': [ride, 'cockpit'],
     'a ride with the Autopilot': () => { const g = window.__game, N = window.NP; g.pilotTake(); let on = 0; for (let i = 0; i < 40; i++) { N.drive(window.__at, 0.5, { cruise: 72, every: 0.5 }); if (g.pilot.on) on++; } N.log = `it had the wheel ${on / 2} s of 20`; if (!on) throw Error('it never drove'); },
+    'and again': [lane, null],
     'the ribbon again, from behind': [ride, 'chase'],
   },
 };

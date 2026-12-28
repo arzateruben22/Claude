@@ -65,7 +65,7 @@ export const BODIES:Partial<Record<Body,BodyRow>>={
   } : {}),
   // (the OC Monarch: the owner's test build alone, whatever the Halo's switch says)
   ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? {
-    [MONARCH]:{name:'OC Monarch',donor:MONARCH_DONOR,door:'swing',paint:{name:'Obsidian',hex:0x3d1549},hover:MONARCH_HOVER,wheel:null,patch:null,build:buildMonarch,driver:()=>import('./monarch-driver'),raise:RAISE} satisfies BodyRow,
+    [MONARCH]:{name:'OC Monarch',donor:MONARCH_DONOR,door:'swing',paint:{name:'Obsidian',hex:0x3d1549},hover:MONARCH_HOVER,sill:[-.97,.57],wheel:null,patch:null,build:buildMonarch,driver:()=>import('./monarch-driver'),raise:RAISE} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;

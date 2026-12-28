@@ -11,7 +11,7 @@ import { PADS_XZ } from './monarch-parts';
 export type Cell = keyof typeof CELLS;
 // sRGB, roughness, metal, how much of its colour it keeps in the dark
 const CELLS = {
-  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x170d25, .2, .2, .1], champagne: [0xe0b27a, .32, 1, .42], stoneUp: [0x35294d, .3, .3, .42],
+  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x170d25, .2, .2, .1], champagne: [0xe6b678, .32, 1, .5], stoneUp: [0x35294d, .3, .3, .42],
   blade: [0xe6b67c, .22, 1, .5], glow: [0xffb469, .6, 0, 1],
   gold: [0xf0c088, .22, 1, .75], goldSoft: [0xb98c55, .42, .9, .16], mirror: [0xb9bfc6, .02, 1, 0],
   leather: [0x1b1826, .56, 0, .4], leatherSoft: [0x2a2536, .7, 0, .4], ivory: [0xf0e0c4, .5, 0, 1], ivoryDeep: [0xc2ab86, .6, 0, 1], carpet: [0x15121c, .95, 0, .2], screen: [0x0a0a12, .12, 0, 0],
@@ -63,13 +63,13 @@ function satin(m: T.Material): T.Material {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey, at = (c: Cell) => { const i = NAMES.indexOf(c); return `step( abs( vMapUv.x - ${(((i % N) + .5) / N).toFixed(3)} ) + abs( vMapUv.y - ${((Math.floor(i / N) + .5) / N).toFixed(3)} ), 0.05 )`; };
   m.customProgramCacheKey = () => key.call(m) + '-satin';
   m.onBeforeCompile = (sh, r) => {
-    own.call(m, sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    own.call(m, sh, r); sh.uniforms.uDark = M.LIQUID;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDark;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       #ifdef STANDARD
       {
         vec3 saN = inverseTransformDirection( normal, viewMatrix ), saR = reflect( - inverseTransformDirection( normalize( vViewPosition ), viewMatrix ), saN );
         float saK = ( saR.y - 0.16 ) / 0.17, saS = exp( - saK * saK ), champ = ${at('champagne')}, stone = ${at('stone')};
-        totalEmissiveRadiance *= mix( vec3( 1.0 ), vec3( 1.12, 0.92, 0.70 ) * ( 0.5 + 1.5 * saS ), champ );
+        totalEmissiveRadiance *= mix( vec3( 1.0 ), mix( vec3( 0.95, 0.84, 0.70 ), vec3( 1.55, 1.12, 0.74 ), uDark ) * ( 0.5 + 1.5 * saS ), champ );
         totalEmissiveRadiance += stone * vec3( 0.085, 0.034, 0.175 ) * pow( max( 0.0, normal.y * 1.5 + normal.x * 0.9 ), 1.5 );
       }
       #endif`);
@@ -122,12 +122,17 @@ function lacquer(m: T.Material): T.Material {
         vec3 st = vec3( 0.12, 0.34, 0.80 ) * c1 * ( 1.0 - smoothstep( 0.06, 0.42, h ) ) + vec3( 0.86, 0.14, 0.56 ) * c3 * 0.7 * ( 1.0 - smoothstep( 0.04, 0.36, h ) ) + vec3( 1.0, 0.72, 0.42 ) * c2 * ( 1.0 - smoothstep( 0.08, 0.50, h ) );
         st *= smoothstep( 0.0, 0.05, h ) * ( y < 0.0 ? 0.5 : 1.0 );
         st += vec3( 0.80, 0.74, 1.0 ) * 0.45 * exp( - pow( ( y - 0.045 ) / 0.03, 2.0 ) ) + vec3( 0.030, 0.022, 0.060 ) * smoothstep( 0.0, 0.5, y );
-        outgoingLight += uDark * ( 1.0 - shutLine ) * ( st * ( 0.05 + 0.36 * laF ) + vec3( 0.30, 0.09, 0.52 ) * 0.22 * laF * laE * laE );
+        outgoingLight += uDark * ( 1.0 - shutLine ) * ( st * vec3( 0.9, 0.7, 0.8 ) * ( 0.04 + 0.32 * laF ) + vec3( 0.30, 0.09, 0.52 ) * 0.22 * laF * laE * laE );
         #else
         float w = fwidth( laN.y ) + 0.01, line = smoothstep( 0.42 - w, 0.42 + w, laN.y ) * ( 1.0 - smoothstep( 0.62 - w, 0.62 + w, laN.y ) );
         outgoingLight = outgoingLight * mix( 1.0, 0.34, uDark ) + uDark * ( vec3( 0.0050, 0.0018, 0.0085 ) + line * vec3( 0.105, 0.070, 0.170 ) );
         #endif
       }
+      #ifdef STANDARD
+      { // (a street's green and blue signs lay over the front as a fog: after dark what is left of them turns to violet)
+        float laG = max( 0.0, outgoingLight.g - 0.62 * outgoingLight.r ) * uDark; outgoingLight.g -= 0.8 * laG; outgoingLight.b -= 0.35 * laG; outgoingLight.r += 0.12 * laG;
+      }
+      #endif
       #include <opaque_fragment>`);
   };
   return m;

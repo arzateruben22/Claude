@@ -100,7 +100,7 @@ test('over hills, ramps, kerbs and bridges at 5 to 230 mph with the body diving 
 // (findings.md, "Checks a builder should add")
 test("the donor's own car: only looks in the body's row, its shadow under it, the door leaf its own on its own hinge", () => {
   const row = M.BODIES.oc_monarch, car = M.CARS.find((c) => c.id === row.donor); assert.equal(row.donor, 'vela-e'); assert.ok(car);
-  assert.deepEqual(Object.keys(row).sort(), ['build', 'donor', 'door', 'driver', 'hover', 'name', 'paint', 'patch', 'raise', 'wheel'], 'something that is not a look in the row');
+  assert.deepEqual(Object.keys(row).sort(), ['build', 'donor', 'door', 'driver', 'hover', 'name', 'paint', 'patch', 'raise', 'sill', 'wheel'], 'something that is not a look in the row');   // (sill: where the near hand rests on the way out, a look too)
   assert.ok(!M.CARS.some((c) => c.id === 'oc_monarch'), 'the Monarch is a body, never a car of its own');
   for (const high of [true, false]) for (const parked of [false, true]) {
     const h = M.buildMonarch(high, !parked, parked), names = []; h.group.traverse((o) => names.push(o.name));

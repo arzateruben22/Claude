@@ -4,8 +4,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
-  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { boneOf, heldHand, heldOf, movingHand, roundOf } from './src/onfoot/blocky/wheel-hands'; export { forge, RING_DRIVE } from './src/preview/hands-rings'; export { castBones, fitRing, pressRing, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
-  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { EYE, WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
+  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { boneOf, heldHand, heldOf, movingHand, roundOf } from './src/onfoot/blocky/wheel-hands'; export { forge, RING_DRIVE } from './src/preview/hands-rings'; export { castBones, castHeldHand, fitRing, pressRing, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
+  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { EYE, HALO_GRIP, WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], RIMS = ['shared', 'scarlatta', 'thin', 'halo'], PLAYED = [...Object.keys(M.LOOKS), 'luna'];
@@ -142,10 +142,30 @@ test('what a driver sees of them, on every rim: both thumbs\' and at least four 
 });
 // (every number of what is drawn. Until 2026-12-27 also those of the hand that is not: one that has gone back to the wheel keeps the shape of its last frame
 // on the way there, and the way itself changed that night. These four sums were taken with the hands' code as it was before that)
-test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones; since 2026-12-28 with the new thumbs, her new rings, and the skin beside a nail whole)', () => {
+test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones; since 2026-12-28 with the new thumbs, her new rings, the skin beside a nail whole, and his thumb on the OC Halo\'s cap)', () => {
   const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; const I = o.geometry.index.array, R = o.geometry.drawRange, drawn = new Uint8Array(o.geometry.attributes.position.count); for (let i = R.start; i < Math.min(I.length, R.start + R.count); i++) drawn[I[i]] = 1; for (const k of Object.keys(o.geometry.attributes).sort()) { let b = o.geometry.attributes[k].array; if (k === 'position' || k === 'normal') { b = Float32Array.from(b); for (let v = 0; v < b.length / 3; v++) if (!drawn[v]) b.fill(0, v * 3, v * 3 + 3); } h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
     A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
-  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['aa443c350bfbafc6', 'e661dea6a27ac4c4', 'e8536640b73e104f', '45f66b824bfada3c']);
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['aa443c350bfbafc6', 'e661dea6a27ac4c4', '5dc2426e46da277c', '31adb52fc2d10c75']);
+});
+test('a thumb lies on the rim with its nail to the driver, on everybody; on the OC Halo it ends on the grip\'s metal cap, not in the air past it', () => {
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => a.map((x, i) => x - b[i]), norm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); }, across = (v, d) => norm(sub(v, d.map((x) => x * dot(v, d))));
+  const eye = new M.Vector3().copy(M.EYE).applyMatrix4(new M.Matrix4().makeRotationFromEuler(new M.Euler(M.WHEEL_TILT, 0, 0)).setPosition(M.WHEEL_AT).invert()).toArray().map((x) => x * 1000), end = { most: 0, least: 99 }, turned = { most: 0 };
+  for (const id of M.ALL_HANDS) for (const rim of RIMS) {
+    const g = M.WHEEL_CAST.grip[id][rim], b = M.castBones(id, rim), T = b.digits[4], tip = T.joints[3], w = [0, 1, 2].map((k) => g.o[k] + g.ax[0][k] * tip[0] + g.ax[1][k] * tip[1] + g.ax[2][k] * tip[2]), e = sub(eye, g.o), to = across(sub(g.ax.map((a) => dot(a, e)), tip), T.dirs[2]), roll = (Math.acos(Math.min(1, dot(to, T.dorsal[2]))) * 180) / Math.PI;
+    // (how far the nail is turned about the thumb, off the driver's eye: 25 degrees at most, Leila's on the OC Halo; hers on the shared rim was 29, no skin to be seen beside the nail)
+    if (roll > turned.most) Object.assign(turned, { most: roll, who: `${id} ${rim}` }); assert.ok(roll < 26, `${id} ${rim}: the nail turned ${roll.toFixed(0)} degrees off the driver`);
+    // (mm from the tip to where the open grip ends: 6 to 21; until 2026-12-28 the men's lay 5 to 12 past it)
+    if (rim === 'halo') { const left = (M.HALO_GRIP.to - Math.atan2(w[1], w[0])) * 178; end.most = Math.max(end.most, left); end.least = Math.min(end.least, left); assert.ok(left > 5 && left < 24, `${id}: the thumb ends ${left.toFixed(1)} mm before the grip does`); }
+  }
+  console.log(`  the nail turned off the driver ${turned.most.toFixed(0)} degrees at most (${turned.who}); on the OC Halo the thumbs end ${end.least.toFixed(1)} to ${end.most.toFixed(1)} mm before the grip`);
+});
+test('the palm\'s paler tone is on the palm: none on the back of a knuckle, on anybody, on any rim', () => {
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; let seen = 0;
+  for (const id of M.CAST_HANDS) for (const rim of RIMS) { const G = M.castHeldHand(id, rim), b = M.castBones(id, rim, true), own = M.WHEEL_CAST.own[M.HANDS[id].from][rim];
+    for (let f = 0; f < 4; f++) for (const j of [0, 1]) { const J = b.digits[f].joints[j], up = j ? b.digits[f].dorsal[0] : b.N, out = b.digits[f].dorsal[j];
+      // (the outside of the knuckle and of the middle joint: what faces out of one of the two backs that meet there and not into the other; and not the web's edge beside it, which faces down the finger)
+      for (let v = 0; v < G.skin; v++) { if (Math.floor((own.charCodeAt(v) - 48) / 11) !== f) continue; const q = [G.pos[v * 3] - J[0], G.pos[v * 3 + 1] - J[1], G.pos[v * 3 + 2] - J[2]], n = [G.nrm[v * 3], G.nrm[v * 3 + 1], G.nrm[v * 3 + 2]], a = dot(n, up), c = dot(n, out); if (Math.hypot(...q) > 16 || dot(q, n) < 5 || Math.max(a, c) < 0.5 || Math.min(a, c) < -0.35 || dot(n, b.digits[f].dirs[j]) > 0.8) continue; seen++; assert.ok(G.palm[v] < 0.12, `${id} ${rim}, finger ${f}, ${j ? 'middle joint' : 'knuckle'}: ${G.palm[v].toFixed(2)} of the palm's tone on its back`); } } }
+  assert.ok(seen > 5000, `${seen} points looked at`); console.log(`  ${seen} points on the backs of knuckles and middle joints looked at`);
 });
 test('the hollow beside the thumb stays shallow on everybody: the skin in it lightly shaded, no pit', () => {
   for (const id of M.CAST_HANDS) for (const rim of RIMS) {
@@ -193,7 +213,7 @@ test('every nail is a clean oval: its rim stands a little over the skin it is se
 test('two fingers are two: past the web no skin joins them on the hand that moves, on anybody, wherever it goes; on a held one only the crease where they are pressed together', () => {
   // (2026-12-28: on foot a strand of skin hung between Luna's index and middle finger, tests/hands-figure.mjs. These hands never had it. The web ends at 0.72 of a finger's first bone. Closed on a rim the fingers
   // press on each other and are one skin along that crease, behind the rim, on Luna's and Chad's finished hands too; where the shorter fingers of somebody cut from them part there, it is drawn across the gap.
-  // `wide`: how wide it is across the two fingers against the finished hand's. The most, on Jessica's middle and ring fingertips: 9.1 mm; on all eleven hands and four rims 475 of the creases' 8171 faces are over 1.5 mm wider)
+  // `wide`: how wide it is across the two fingers against the finished hand's. The most, on Jessica's middle and ring fingertips on the shared rim: 9.1 mm; on all eleven hands and four rims 419 of the creases' 8003 faces are over 1.5 mm wider)
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a);
   /** how far down a finger a point is, in its bones (1: its middle joint), and the way that bone goes */
   const down = (g, p) => { let best = 1e9, at = 0, way = null; for (let k = 0; k < 3; k++) { const e = sub(g.joints[k + 1], g.joints[k]), l = len(e), t = Math.max(0, Math.min(1, dot(sub(p, g.joints[k]), e) / (l * l))), d = len(sub(p, g.joints[k].map((x, i) => x + e[i] * t))); if (d < best) { best = d; at = k + t; way = e.map((x) => x / l); } } return [at, way]; };
@@ -206,7 +226,7 @@ test('two fingers are two: past the web no skin joins them on the hand that move
     assert.ok(moving.length > 4 && moving.every((x) => x[1] === 0), `${id}: faces from one finger to another on the hand that moves: ${moving.map((x) => x.join(' ')).join(', ')}`);
     for (const rim of RIMS) { const G = M.heldHand(id, rim), W = across(G, G.pos, own[from][rim], M.castBones(id, rim, true)); faces += W.size; if (from === id) continue; const F = M.heldHand(from, rim), S = across(F, F.pos, own[from][rim], M.castBones(from, rim, true));
       for (const [t, w] of W) { const d = w - (S.get(t) ?? w); if (d > 1.5) drawn++; if (d > most) { most = d; who = `${id} ${rim}`; } } } }
-  console.log(`  the hands that move: none; the held ones' creases: ${faces} faces, ${drawn} drawn wider than the finished hands' by over 1.5 mm, ${most.toFixed(1)} mm at most (${who})`); assert.ok(drawn <= 495 && most < 9.5, `${drawn} faces, ${most} mm on ${who}`);
+  console.log(`  the hands that move: none; the held ones' creases: ${faces} faces, ${drawn} drawn wider than the finished hands' by over 1.5 mm, ${most.toFixed(1)} mm at most (${who})`); assert.ok(drawn <= 440 && most < 9.5, `${drawn} faces, ${most} mm on ${who}`);
 });
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
   const kb = JSON.stringify(M.WHEEL_CAST).length / 1024, chad = arms(lookOf('chad')).stats; assert.ok(kb < 120, `${kb} KB`); console.log(`  the table of nine people's hands ${kb.toFixed(0)} KB; Chad's arms ${chad.tris} triangles`);

@@ -48,7 +48,7 @@ function walk(n: number, K: (i: number) => V3, R: (i: number) => P2, t: number, 
 const PLAN: [number, number, number][] = [[0, -2.35, 0], [.63, -2.335, .02], [.9, -2.215, .014], [.994, -1.95, .035], [1.006, -.93, .3], [1.008, .5, .3], [1.004, 1.38, .2], [.988, 1.98, .04], [.898, 2.22, .014], [.67, 2.318, .025], [0, 2.335, 0]];
 // the glass's foot and the roof's edge at the same corners
 const FOOT: [number, number, number][] = [[0, -1.2, 0], [.6, -1.17, .06], [.82, -1.09, .05], [.893, -.985, .04], [.908, -.88, .04], [.918, .5, .3], [.912, 1.38, .2], [.892, 1.98, .05], [.83, 2.12, .03], [.62, 2.17, .05], [0, 2.18, 0]];
-const EDGE: [number, number, number][] = [[0, -.68, 0], [.57, -.66, .05], [.72, -.62, .03], [.785, -.55, .03], [.802, -.46, .04], [.82, .475, .3], [.817, 1.34, .2], [.8, 1.88, .04], [.745, 2.0, .02], [.56, 2.05, .04], [0, 2.06, 0]];
+const EDGE: [number, number, number][] = [[0, -.68, 0], [.57, -.66, .05], [.72, -.62, .03], [.785, -.55, .03], [.802, -.46, .04], [.82, .475, .3], [.817, 1.34, .2], [.8, 1.945, .04], [.745, 2.07, .02], [.56, 2.12, .04], [0, 2.13, 0]];
 const len = (L: [number, number, number][], i: number) => Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]);
 const plan = (L: [number, number, number][]) => {
   const K = L.map(([x, z]) => v(x, 0, z)), R = L.map((p, i): P2 => (i && i < L.length - 1 ? [Math.min(.45, p[2] / len(L, i - 1)), Math.min(.45, p[2] / len(L, i))] : [0, 0])), at = (s: number) => walk(L.length, (i) => K[i], (i) => R[i], s), N = K.slice(1).map((k, i) => v(k.z - K[i].z, 0, -(k.x - K[i].x)).normalize()),
@@ -84,7 +84,7 @@ export const wall: Surf = (s0, l) => {
 const levelAt = (s: number, y: number) => { let a = 4, b = 5; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (wall(s, m).y < y) a = m; else b = m; } return (a + b) / 2; };
 
 // ------------------------------------------------------------------------------------------------ the glasshouse and the roof
-const footY = (s: number) => 1.172 + .012 * bonnet(s), edgeY = (s: number) => { const z = E.at(s).p.z; return 1.84 + .014 * sm(-.5, .1, z) - .035 * sm(.6, 1.95, z); };
+const footY = (s: number) => 1.172 + .012 * bonnet(s), edgeY = (s: number) => { const z = E.at(s).p.z; return 1.84 + .014 * sm(-.5, .1, z) - .01 * sm(.6, 2, z); };
 export const house: Surf = (s0, h) => {
   const [s, m] = flipS(s0), a = F.at(s), b = E.at(s), k = .024 * 4 * h * (1 - h), x = mix(a.p.x, b.p.x, h) + a.n.x * k, z = mix(a.p.z, b.p.z, h) + a.n.z * k;
   return v(m * Math.max(0, x), mix(footY(s), edgeY(s), h), z);
@@ -135,8 +135,8 @@ export const bodySide = (z: number, y: number) => skin().side.at(z, y);
 export const bodyTop = (x: number, z: number) => { const y = skin().topR.at(Math.abs(x), z); return y > 0 ? y : 1.17; };
 export const bodyUnder = (x: number, z: number) => { const y = -skin().under.at(Math.abs(x), z); return y < 1 ? y : HOVER.keel; };
 /** the inside of the glasshouse: its half-width at (z, y), and its height over (x, z) (far below outside it) */
-export const roomX = (z: number, y: number) => { const h = clamp((y - 1.172) / .67, 0, 1), zf = mix(-1.17, -.66, h), zr = mix(2.17, 2.05, h); if (z < zf || z > zr) return -1; return mix(.912, .815, h) - .15 * Math.pow(clamp(1 - Math.min(z - zf, zr - z) / .22, 0, 1), 2); };
-export const canY = (x: number, z: number) => { const a = Math.abs(x); if (z < -1.17 || z > 2.17 || a > .915) return -9; const slope = z < -.66 ? mix(1.172, 1.83, (z + 1.17) / .51) : z > 2.05 ? mix(1.83, 1.172, (z - 2.05) / .12) : 9, side = a > .81 ? mix(1.83, 1.172, (a - .81) / .105) : 9; return Math.min(1.895, slope, side); };
+export const roomX = (z: number, y: number) => { const h = clamp((y - 1.172) / .67, 0, 1), zf = mix(-1.17, -.66, h), zr = mix(2.17, 2.12, h); if (z < zf || z > zr) return -1; return mix(.912, .815, h) - .15 * Math.pow(clamp(1 - Math.min(z - zf, zr - z) / .22, 0, 1), 2); };
+export const canY = (x: number, z: number) => { const a = Math.abs(x); if (z < -1.17 || z > 2.17 || a > .915) return -9; const slope = z < -.66 ? mix(1.172, 1.83, (z + 1.17) / .51) : z > 2.12 ? mix(1.83, 1.172, (z - 2.12) / .05) : 9, side = a > .81 ? mix(1.83, 1.172, (a - .81) / .105) : 9; return Math.min(1.895, slope, side); };
 
 // ------------------------------------------------------------------------------------------------ the lines on it
 /** where the shell is parted: the front door's front, the pillars' middles, all on `s` below and above the belt alike */
