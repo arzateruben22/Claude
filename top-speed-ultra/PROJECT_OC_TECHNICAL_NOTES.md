@@ -223,8 +223,12 @@ Ultra and High (`QualityPreset.temporal`) draw the scene with no MSAA and build 
   The sky (depth 1) is carried with the eye. `shift()` follows `Game.recentre`.
 - **Trusting it:** the history's alpha holds the log distance of its surface (to 52 km). Same surface: clipped only far
   outside this frame's nine samples (3 sigma), so a line thinner than a pixel survives. Not the same (something moved
-  away): strict clip and 30 % of the new frame. Each frame gives 10 to 25 % by how near its sample fell. Rain: 45 %
+  away): strict clip and 30 % of the new frame. Each frame gives 4 to 10 % where the picture stands still on the screen
+  and 10 to 25 % where it moves a pixel or more a frame (the higher figure when its sample fell near). Rain: 45 %
   everywhere; speed streaks: 35 % at the view's sides (`lively`). A view that jumps 14 m or turns past 31 degrees starts again.
+- **The last step:** crisping 1.2 that may pass its neighbours' range by 12 % of it, then the grade's grain on the wall
+  clock. The history gets a dither that does NOT change with time (a changing one read as flicker and kept a restored
+  picture from settling).
 - **The one buffer that must not be cleared:** the OutputPass can land in the scene's target; its draw is wrapped so
   three does not clear the depth the AO and this pass read (`applyQuality`).
 - **Memory:** no MSAA target and no AO normal target; two histories (10.2 MB) and a finer canvas. While the player
@@ -237,7 +241,10 @@ Ultra and High (`QualityPreset.temporal`) draw the scene with no MSAA and build 
   stepped at 1/60 s (`--plain=1` no reconstruction, `--keep=1` every frame for a clip, `--held=n` frames into a pause).
   A picture taken after the game drew frames of its own with a stepped clock is NOT the last stepped frame: the tool
   cancels the loop first. Software frames a second apart say nothing about motion; step them.
-- **Not known:** the cost on an iPhone. Here (software) nothing about speed can be said.
+- **A lost context:** the restored picture is whole only once the history has filled again (the regression check waits
+  24 frames on these presets).
+- **Not known:** the cost on an iPhone. Here (software) nothing about speed can be said. Whether the AO bands on far
+  hills now that its normals come from depth: not seen in the eight views.
 
 ### The Ultra leap (2026-12-22)
 
