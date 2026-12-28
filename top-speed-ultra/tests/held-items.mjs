@@ -12,12 +12,12 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), SRC = p
 const file = path.join(OUT, 'held.cjs');
 await build({
   stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson, CAST_IDS } from './onfoot/cast'; export { driverPerson } from './onfoot/lot57/driver'; export { B } from './onfoot/people/body'; export { ClipLayer } from './onfoot/engine/sim/clips';
-    export { Holding, LIP, BITE } from './onfoot/engine/hold-pose'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
+    export { Holding, LIP, BITE, REST } from './onfoot/engine/hold-pose'; export { slots } from './onfoot/venues/sportsbar/layout'; export { tableTop } from './onfoot/venues/sportsbar/objects'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
   outfile: file, bundle: true, format: 'cjs', platform: 'node', target: 'es2022', logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"' },
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.glb': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl', '.css': 'empty' },
   plugins: [{ name: 'game', setup(b) { b.onResolve({ filter: /^@game\// }, (a) => b.resolve('./' + a.path.slice(6), { resolveDir: SRC, kind: 'import-statement' })); b.onResolve({ filter: /\?url$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.replace(/\?url$/, '')) })); } }],
 });
-const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, BITE, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
+const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, BITE, REST, slots, tableTop, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
 /** a driver who is none of the characters: the people builder's own body */
 const plainDriver = () => driverPerson({ id: 'closer', pres: 'm', skin: 1, car: 'rossini-gt', name: 'Driver', character: null });
 let bad = 0; const mm = (v) => (v * 1000).toFixed(0);
@@ -69,7 +69,7 @@ function sip(id, seat, lod) {
 }
 for (const a of process.argv) { const m = /^--lip-(\w+)=(.+)$/.exec(a); if (m) LIP[m[1]] = +m[2]; }
 const EVERY = ONLY ?? [...new Set([...CAST_IDS, 'chad', 'chadaline', 'luna', 'plain'])];
-for (const id of none ? [] : EVERY) for (const seat of [null, SEATS[0], SEATS[2]]) {
+for (const id of none || process.argv.includes('--bite') || process.argv.includes('--table') ? [] : EVERY) for (const seat of [null, SEATS[0], SEATS[2]]) {
   const s = sip(id, seat, 1), ok = s.rim < 0.04 && s.tip > 35 && s.tip < 50 && s.toward < 0 && s.late < 1 && s.jump < 0.06 && s.end < 0.002 && s.face < 0.004 && s.body < 0.004 && (id === 'plain' || s.finger < 0.006);   // (the builder's own hand has no fingers to lay round a thing: the glass has always stood in its palm)
   if (!ok) bad++;
   console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, a sip ${seat ? seat[0] : 'standing'}: the rim ${mm(s.rim)} mm from the lips, tipped ${s.tip.toFixed(0)} degrees${s.toward < 0 ? '' : ' THE WRONG WAY'}, at most ${mm(s.jump)} mm a frame, back within ${mm(s.end)} mm; in the head ${mm(s.face)} mm ${s.what}, in the body ${mm(s.body)} mm ${s.where ?? ''}, a finger in the glass ${mm(s.finger)} mm; the wrist ${s.wrist.toFixed(0)}`);
@@ -89,10 +89,27 @@ function bite(id, seat, both, still = false) {
   r.last = last.hp; p.dispose(); if (!still) r.end = r.last.distanceTo(bite(id, seat, both, true).last); return r;
 }
 for (const a of process.argv) { const m = /^--bite-(\w+)=(.+)$/.exec(a); if (m) BITE[m[1]] = +m[2]; }
-for (const id of none || process.argv.includes('--sip') ? [] : EVERY) for (const seat of [null, SEATS[0], SEATS[2]]) for (const both of [true, false]) {
+for (const id of none || process.argv.includes('--sip') || process.argv.includes('--table') ? [] : EVERY) for (const seat of [null, SEATS[0], SEATS[2]]) for (const both of [true, false]) {
   const b = bite(id, seat, both), ok = b.up > 0.04 && b.to < b.from - 0.08 && b.jump < 0.04 && b.end < 0.002 && b.d < 0.004 && b.near > 0.14; if (!ok) bad++;
   console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, a bite ${seat ? seat[0] : 'standing'}${both ? ', a glass in the other hand' : ''}: the basket up ${mm(b.up)} mm, the food ${mm(b.from)} then ${mm(b.to)} mm from the lips (${b.at.toArray().map(mm)}), at most ${mm(b.jump)} mm a frame, back within ${mm(b.end)} mm; ${mm(b.d)} mm ${b.what}${both && b.near < 9 ? `; ${mm(b.near)} mm from the glass` : ''}`);
 }
+/** in the bar's own seats, at the real tables: how far the lowest point of the glass, the basket and either hand is over the table top (under nought: in it), at rest and through a bite */
+const PLACES = [['bar stool 3', 'stool'], ['high-top 1 w', 'hightop'], ['high-top 1 n', 'hightop'], ['booth 1 east 1.15', 'booth'], ['booth 1 west 1.95', 'booth'], ['patio table 1 ne', 'picnic'], ['patio table 1 sw', 'picnic'], ['patio high-top 1', 'hightop'], ['rail stool v ', 'stool']].map(([n, kind]) => [slots().find((q) => q.id.startsWith(n)), kind]);
+for (const a of process.argv) { const m = /^--rest-(\w+)=(.+)$/.exec(a); if (m) REST[m[1]] = JSON.parse(m[2]); }
+for (const id of none || process.argv.includes('--sip') || process.argv.includes('--bite') ? [] : EVERY) for (const [slot, kind] of PLACES) {
+  const low = { glass: 9, basket: 9, 'the right hand': 9, 'the left hand': 9 }; let jump = 0;
+  // (the bar stands turned and maybe mirrored in the world: both ways round)
+  for (const m of [1, -1]) { const p = buildPerson({ ...(id === 'plain' ? plainDriver() : castPerson(id)), quality: 'high', lod: 1 }), clips = new ClipLayer(), hold = new Holding(), V = () => new THREE.Vector3(), over = (x, z, r) => tableTop(x, z * m, r); let last = null;
+    p.group.userData.floor = 0.15; p.group.userData.seatKind = kind; if (kind === 'booth') p.group.userData.booth = { x: 0.62 * slot.face[0], z: 0 }; p.group.position.set(slot.at[0], slot.y - 0.47, slot.at[1] * m); p.group.rotation.y = Math.atan2(slot.face[0], slot.face[1] * m); p.play('sit');
+    for (let i = 0; i < 420; i++) { if (i === 240) clips.play(p, 'eat', { upper: true }); p.update(1 / 60); clips.apply(p, 1 / 60); hold.step(p, 1 / 60, true, true, clips, over); if (i < 200) continue; const g = handPoint(p, 'R', V(), 'cup').clone(), b = handPoint(p, 'L', V(), 'bowl').clone(); if (last) jump = Math.max(jump, g.distanceTo(last[0]), b.distanceTo(last[1])); last = [g, b]; if (i % 12) continue;
+      const see = (w, v) => { const t = tableTop(v.x, v.z * m); if (t !== null) low[w] = Math.min(low[w], v.y - t); };
+      for (const v of glassAt(g, hold.lean)) see('glass', v); for (let v = 0; v < basket.count; v++) see('basket', V().set(b.x + basket.getX(v), b.y - 0.03 + basket.getY(v), b.z + basket.getZ(v)));
+      for (const { o, bone } of points(p)) for (let v = 0; v < bone.length; v++) for (const [s, w] of [['R', 'the right hand'], ['L', 'the left hand']]) if (HAND(s).test(bone[v])) see(w, V().fromArray(o, v * 3)); }
+    p.dispose(); }
+  const least = Math.min(...Object.values(low)), ok = least > -0.002 && jump < 0.03; if (!ok) bad++;
+  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, ${slot.id}: over the table top ${Object.entries(low).filter(([, v]) => v < 9).map(([w, v]) => `${w} ${mm(v)}`).join(', ') || 'nothing'} mm, at most ${mm(jump)} mm a frame`);
+}
+if (process.argv.includes('--table')) process.exit(bad ? 1 : 0);
 if (process.argv.includes('--bite')) process.exit(bad ? 1 : 0);
 if (process.argv.includes('--sip')) process.exit(bad ? 1 : 0);
 for (const id of ONLY ?? [...new Set([...CAST_IDS, 'chad', 'chadaline', 'luna'])]) for (const lod of [0, 1]) {
