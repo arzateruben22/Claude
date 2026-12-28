@@ -17,11 +17,11 @@ const sweep = (k: [number, number][]) => {
 // ---- the openings, in the front view (|x|, y, metres)
 /** the gold line's height: a V under the nose's point, its corner rounded, and out under the lamp */
 export const gold = (ax: number) => 0.262 + 0.05 * (1 - Math.exp(-Math.max(0, Math.sqrt(ax * ax + 0.0036) - 0.06) / 0.16)) + 0.034 * clamp(ax / 0.88, 0, 1) ** 1.5;
-const GOLD1 = 0.9;
+const GOLD1 = 0.862;
 // the lamp: pointed at both ends, its lower edge along the gold line, its outer end drawn up over the fender
-export const LX0 = 0.3, LX1 = 0.915;
-export const lampLo = sweep([[LX0, 0.334], [0.45, 0.34], [0.6, 0.35], [0.74, 0.372], [0.84, 0.413], [LX1, 0.474]]);
-export const lampUp = sweep([[LX0, 0.335], [0.4, 0.374], [0.55, 0.418], [0.72, 0.452], [0.84, 0.47], [LX1, 0.476]]);
+export const LX0 = 0.3, LX1 = 0.922;
+export const lampLo = sweep([[LX0, 0.334], [0.45, 0.34], [0.6, 0.349], [0.74, 0.364], [0.84, 0.402], [LX1, 0.49]]);
+export const lampUp = sweep([[LX0, 0.335], [0.4, 0.374], [0.55, 0.418], [0.72, 0.453], [0.84, 0.476], [LX1, 0.4915]]);
 /** each over 0 inside its opening, under 0 where the skin stays (metres, roughly the distance to its edge) */
 export const lampCut = (ax: number, y: number) => Math.min(lampUp(ax) - y, y - lampLo(ax), ax - LX0, LX1 - ax) * 0.95;
 export const mouthCut = (_ax: number, _y: number) => -1;
@@ -33,13 +33,12 @@ export const lampGlow = (u: number, t: number) => {
   const x = lerp(LX0, LX1, u), y = lerp(lampLo(x), lampUp(x), t); let g = 0;
   // (a to b, the glow's strength from 1 at a to e at b)
   const seg = (ax: number, ay: number, bx: number, by: number, e: number) => { const dx = bx - ax, dy = by - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); g = Math.max(g, 0.7 * lerp(1, e, k) * Math.exp(-Math.hypot(x - ax - k * dx, y - ay - k * dy) / 0.011)); };
-  for (let j = 0; j < 3; j++) { const a = arrow(j), m = a.tip + a.T / 2; seg(m, a.y0, a.x, a.yu, 0.25); seg(m, a.y0, a.x, a.yd, 0.25); if (j === 2) seg(m, a.y0, NEEDLE, axis(NEEDLE), 0.2); }
+  for (let j = 0; j < 3; j++) { const a = arrow(j), m = a.tip + a.T / 2; for (const e of [a.h, -a.h]) seg(m, a.y0, a.x, a.y0 + e, 0.25); }
   return g * sstep(0, 0.12, u) * (1 - sstep(0.88, 0.97, u)) * sstep(0, 0.14, t) * (1 - sstep(0.86, 1, t));
 };
-// the three arrows, the largest outside, all on the lamp's middle line, pointing to the nose: tip, its thickness T, and the
-// arms' ends (x, yu above and yd below)
-const axis = (x: number) => (lampLo(x) + lampUp(x)) / 2, NEEDLE = 0.352;
-const arrow = (j: number) => { const tip = [0.692, 0.57, 0.462][j], x = tip + [0.098, 0.08, 0.058][j]; return { x, tip, y0: axis(tip), yu: lampUp(x) - 0.015, yd: lampLo(x) + 0.007, T: [0.034, 0.028, 0.022][j] }; };
+// the three arrows: one clean upright chevron three times, evenly spaced, growing outward, pointing to the nose: its tip and
+// thickness T, and the arms' ends at x, h above and below y0; clear of the lamp's edge all round
+const arrow = (j: number) => { const tip = [0.69, 0.57, 0.455][j], x = tip + [0.078, 0.066, 0.048][j]; return { x, tip, y0: (lampLo(x) + lampUp(x)) / 2, h: (lampUp(x) - lampLo(x)) / 2 - 0.011, T: [0.029, 0.025, 0.019][j] }; };
 
 // the bonnet's crease each side, from over the fang's root back to the windscreen's foot: z to |x|; the skin folds down
 // outboard of it, and the vent lies in that fold
@@ -172,10 +171,9 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       g.setAttribute('across', new BufferAttribute(new Float32Array(a.length * 6), 3)); kit.add(key, g);
     };
     for (let j = 0; j < 3; j++) {
-      const { x, tip, y0, yu, yd, T } = arrow(j), ts = [0, 0.2, 0.4, 0.6, 0.8, 1];
+      const { x, tip, y0, h, T } = arrow(j), ts = [0, 0.2, 0.4, 0.6, 0.8, 1];
       for (const [key, off] of [['lamp', -0.019], [sd < 0 ? 'sigL' : 'sigR', -0.015]] as const) {
-        for (const e of [yu, yd]) { const edge = (q0: number) => ts.map((t) => P(lerp(q0, x, t), lerp(y0, e, t), off)); light(key, edge(tip), edge(tip + (e === yd ? 1.3 * T : T))); }
-        if (j === 2) { const nd = (k: number) => ts.map((t) => P(lerp(tip + T * 0.5, NEEDLE, t), lerp(y0, axis(NEEDLE), t) + k * 0.006 * (1 - t) ** 0.7, off + 0.001)); light(key, nd(-1), nd(1)); }
+        for (const e of [h, -h]) { const edge = (q0: number) => ts.map((t) => P(lerp(q0, x, t), y0 + e * t, off)); light(key, edge(tip), edge(tip + T)); }
       }
       if (sd > 0 && j === 0) beam.copy(P(tip, y0, 0.012));
     }
@@ -189,7 +187,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
    }
   // ---- the gold line, one ribbon across the car: the badge's gold, which shows without light, and the lit line along its middle
   {
-    const m = high ? 48 : 30, half = Array.from({ length: m + 1 }, (_, i) => { const x = GOLD1 * i / m; return [x, gold(x), 1 - 0.9 * sstep(0.86, 1, i / m)]; });
+    const m = high ? 48 : 30, half = Array.from({ length: m + 1 }, (_, i) => { const x = GOLD1 * i / m; return [x, gold(x), 1 - 0.93 * sstep(0.9, 1, i / m)]; });
     // (its middle and its lean drawn smooth, so it runs on in one line where it crosses the bonnet's edge)
     const soft = (h: V3[]) => { for (let t = 0; t < 10; t++) { const c = h.map((q) => q.clone()); for (let i = 1; i < m; i++) h[i].addScaledVector(c[i - 1].add(c[i + 1]).multiplyScalar(0.5).sub(c[i]), 0.5); } return h; };
     const mid = soft(half.map(([x, y]) => { const q = on(x, y); q.z = Math.min(q.z, on(x, y - 0.004).z + 0.004); return q; }));
@@ -198,6 +196,6 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const g = gridGeo([row(-0.0065, 0.0005), row(-0.004, 0.0045), row(0.004, 0.0045), row(0.0065, 0.0005)], {});
     const q = g.attributes.normal; if (q.getZ(2 * m + 1 + m) > 0) { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
     for (let c = 0; c < q.count; c++) { g.attributes.uv.setXY(c, 0.955, 0.5); q.setXYZ(c, 0, 0.42, -0.907); }
-    kit.add('emblem', g); led(row(0, 0.0045).slice(3, -3), () => v3(0, 0, -1), 0.0085, 0.002, 'led', true);
+    kit.add('emblem', g); led(row(0, 0.0045).slice(1, -1), () => v3(0, 0, -1), 0.0085, 0.002, 'led', true);
   }
 }
