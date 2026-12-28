@@ -12564,7 +12564,10 @@ await group('scarlatta', async (use) => {
       const g = window.__game, c = g.car;
       if (c.config.car !== id) c.configure({ ...c.config, car: id });
       const ext = c.exterior, has = (k) => !!ext.getObjectByName(k), lamps = ['sigL', 'sigR', 'reverse', 'brakeGlow'].map((k) => ext.getObjectByName(k));
-      const out = { car: c.config.car, built: lamps.every(Boolean), hidden: lamps.every((m) => m && !m.visible), emblem: has('emblem'), bar: has('ledTail'), plate: has('plate'), exhaustOC: has('exhaustOC') };
+      c.update(0, 1, g.phys, false, g.time);   // (off the brake first: the check before may have left them on, and the glow with them)
+      const out = { car: c.config.car, built: lamps.every(Boolean), hidden: lamps.every((m) => m && !m.visible), emblem: has('emblem'), bar: has('ledTail'),
+        // (the number plate is a part of the body itself, in the plate's material; a car with its doors on has a strip of the door frame called 'plate' too)
+        plate: !!ext.userData.materials.plate || ext.children.some((m) => m.name === 'plate'), exhaustOC: has('exhaustOC') };
       // the chevrons: LED lines (each vertex carries its 'across' half-width, so a phone keeps them a pixel and more wide) on
       // the tail's face, both sides, in the tail material
       const tail = ext.getObjectByName('tail'), tp = tail.geometry.attributes.position;
