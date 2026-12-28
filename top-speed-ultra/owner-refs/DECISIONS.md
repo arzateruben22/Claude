@@ -2609,6 +2609,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-28, ~11:20 AM PT:** "Get rid of anything saying test mode or test pack and make sure all this is functional for players to buy
   items and apply to their profile correctly". Read in session as: the iPhone app sells for real through Apple's In-App Purchase,
   every bought item lands on the player's profile and comes back with Restore, and no player ever reads "test".
+- **2026-12-28, ~11:21 AM PT:** "FABLE ULTRACODE THE HANDS" and "And the menu cinematic scene!!!". Read in session as: both go to
+  Fable agents in a workflow of the main chat, now; the menu film is wanted (all cars), not only looked at.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
