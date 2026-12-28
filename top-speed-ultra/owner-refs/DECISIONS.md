@@ -2668,3 +2668,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   Earlier, ~1:50 PM, the owner asked what Locked In does and what ChatGPT could be doing ("Well send me a prompt", "Bro all in one go").
 - ~2:25 PM PT: "Go with the police lights icon". `images/chatgpt-launch-2026-12-28/05-4-in-pursuit.png` is the app icon
   (`ios-app/assets/icon-1024.png` and the Xcode icon set). `npm run icons` would draw the old mark over it: the script now leaves the icon alone.
+
+## Jordy, Danny, Tyrone and Kate: targets (2026-12-28, ~2:35 PM PT)
+- The owner sent a second zip made with ChatGPT (`images/cast-targets-2026-12-28/`): a card and a four-view sheet each for Jordy
+  (`mateo-reyes`), Danny, Tyrone (`marcus-bell`) and Kate, in the smooth style of the Leila and Jessica cards, and asked: "How doable
+  is this ?". Answered: doable the way Chad was rebuilt; queued behind Leila and Jessica, not started until the owner says go.
+  The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
