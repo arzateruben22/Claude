@@ -950,11 +950,10 @@ function makeBody(P: ShapeParams) {
     // standing a few millimetres over it (the lamp material: they light at night, PlayerCar.setHeadlights), and the turn
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
-    let hoodAt: ((x: number, z: number) => number) | null = null;
     if (PR) {
       if (keep(v3(0.6, 0.6, ZF + 0.3))) kit.rigid(() => {
         const nS = P.skinS![high ? 0 : 1], nT = P.skinT![high ? 0 : 1];
-        hoodAt = roventeNose(kit, { z: PR.z, sec: noseSec!, ridge: nS - 1 + ridgeRows(nT), top: body.top, topNormal: body.topNormal, ridgeX: (z) => body.shoulder(z).Ws - ROLL, high, led: ledStrip, beamAt }).hoodAt;
+        roventeNose(kit, { z: PR.z, sec: noseSec!, ridge: nS - 1 + ridgeRows(nT), top: body.top, topNormal: body.topNormal, ridgeX: (z) => body.shoulder(z).Ws - ROLL, high, led: ledStrip, beamAt });
       });
     } else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const H = P.headBlocks, off = high ? 0.005 : 0.008, NO = high ? 48 : 28, NR = high ? 7 : 4, [cx, cy] = H.c, hw = H.w / 2, hh = H.h / 2;
@@ -2127,16 +2126,7 @@ function makeBody(P: ShapeParams) {
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();
       disc.applyMatrix4(new THREE.Matrix4().makeBasis(right, up, nrm)); disc.translate(p.x, p.y, p.z);
       kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
-    } else if (keep(v3(0, 0.5, ZF + 0.1))) {
-      // (predator: on the hood's front, just behind the beak, across its spine)
-      const at = hoodAt as ((x: number, z: number) => number) | null;
-      if (at) {
-        const z = -2.33, x = 0.055, y0 = at(0, z), nrm = v3(0, 1, -(at(0, z + 0.05) - at(0, z - 0.05)) / 0.1).normalize();
-        const disc = new THREE.CircleGeometry(x, 40), up = v3(0, 0, 1).addScaledVector(nrm, -nrm.z).normalize();
-        disc.applyMatrix4(new THREE.Matrix4().makeBasis(up.clone().cross(nrm).normalize(), up, nrm)); disc.translate(0, y0 + 0.004, z);
-        kit.add('emblem', disc);
-        return;
-      }
+    } else if (!PR && keep(v3(0, 0.5, ZF + 0.1))) {
       const z = P.noseStyle === 'vela' ? ZF + 0.16 : hyper ? ZF + 0.13 : ZF + 0.1, y = body.top(z, 0), nrm = body.topNormal(0, z);
       const disc = new THREE.CircleGeometry(hyper ? 0.034 : 0.03, 32);
       const q = new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), nrm);

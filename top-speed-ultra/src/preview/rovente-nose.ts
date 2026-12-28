@@ -41,7 +41,9 @@ export function roventeNose(kit: Kit, S: Skin) {
   };
   const E = poly(E_KEYS, down[0]), K = poly(K_KEYS, lower[0]), B = poly(B_KEYS, down[down.length - 1]);
   // the flank between the lines: v 0..1 from E to K, 1..2 from K to B; it settles into the skin's own section at t = 1
-  const bow = (t: number, v: number) => (v < 1 ? -0.016 * sstep(0.2, 0.5, t) * (1 - sstep(0.7, 0.95, t)) : -0.026 * sstep(0.05, 0.3, t) * (1 - sstep(0.66, 0.97, t))) * 4 * (v % 1) * (1 - (v % 1));
+  // (the cheek under the lamp is two flat facets folded inward along VC, a hard valley; under the blade it is hollow)
+  const VC = 0.68, bow = (t: number, v: number) => (v < 1 ? -0.042 * sstep(0.12, 0.45, t) * (1 - sstep(0.72, 0.97, t)) * (v < VC ? v / VC : (1 - v) / (1 - VC))
+    : -0.026 * sstep(0.05, 0.3, t) * (1 - sstep(0.66, 0.97, t)) * 4 * (v % 1) * (1 - (v % 1)));
   const flat = (t: number, v: number) => (v <= 1 ? E(t).lerp(K(t), v) : K(t).lerp(B(t), v - 1));
   const out = (t: number, v: number) => {
     const e = 0.004, a = flat(Math.max(0, t - e), v), b = flat(Math.min(1, t + e), v), c = v <= 1 ? K(t).sub(E(t)) : B(t).sub(K(t));
@@ -59,25 +61,25 @@ export function roventeNose(kit: Kit, S: Skin) {
   const lip = (t: number) => Math.min(0.3, 0.017 / Math.max(0.03, E(t).distanceTo(K(t))));
   const wedge = (t: number) => {
     const u = clamp((t - LAMP.t0) / (LAMP.t1 - LAMP.t0), 0, 1);
-    return lip(t) + LAMP.d * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.55)), 0.8) / Math.max(0.05, E(t).distanceTo(K(t)));
+    const w = lip(t) + LAMP.d * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.55)), 0.8) / Math.max(0.05, E(t).distanceTo(K(t)));
+    return Math.min(w, VC - 0.01);
   };
 
   // the hood: a section at each station of E, from the middle to the crease. Behind it is the skin's own section
   const topPath = sec.slice(S.ridge, (sec.length + 1) / 2), xr = topPath[0].x, yr = topPath[0].y, yc = topPath[topPath.length - 1].y;
-  const C = curve([[-2.515, 0.372], [-2.42, 0.398], [-2.2, 0.427], [-1.95, 0.452], [S.z, yc]]);
+  const C = curve([[-2.52, 0.368], [-2.42, 0.398], [-2.2, 0.427], [-1.95, 0.452], [S.z, yc]]);
   // across the hood: nearly flat to a second crease at half its width, then a straight climb to the first
   const prof = (u: number) => (u < 0.5 ? 0.1 * u : 0.05 + 0.95 * Math.pow((u - 0.5) / 0.5, 1.15));
   const hoodY = (z: number, x: number, e: V3) => {
     const u = clamp(x / Math.max(1e-6, e.x), 0, 1), w = sstep(-2.2, S.z, z), c = C(z);
-    // a sharp spine down the middle and a hollow either side of it up to the crease
-    const spine = 0.034 * Math.max(0, 1 - x / 0.15) * sstep(-2.515, -2.38, z) * (1 - w);
+    // a spine down the middle, its crest rounded so the light rolls over it, and a hollow either side of it up to the crease
+    const spine = 0.034 * Math.max(0, 1 - (Math.hypot(x, 0.04) - 0.04) / 0.15) * sstep(-2.52, -2.38, z) * (1 - w);
     const mine = c + (e.y - c) * prof(u) + spine;
     if (w <= 0) return mine;
     const X = u * xr; let i = 1; while (i < topPath.length - 1 && topPath[i].x > X) i++;
     const a = topPath[i - 1], b = topPath[i], sk = lerp(b.y, a.y, clamp((X - b.x) / Math.max(1e-9, a.x - b.x), 0, 1));
     return mine + w * (sk - (yc + (yr - yc) * prof(u)));
   };
-  const hoodAt = (x: number, z: number) => { let lo = 0, hi = 1; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (E(m).z < z) lo = m; else hi = m; } return hoodY(z, x, E(lo)); };
 
   const row = (n: number, f: (u: number) => V3) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
   for (const sd of [1, -1]) {
@@ -89,7 +91,7 @@ export function roventeNose(kit: Kit, S: Skin) {
       kit.add(key, s < 0 ? gridGeo(R, { flip: true }) : g, null, uv);
     };
     // the same, for the inside of an opening: its normals point at the ground, so no sun or sky lies on it and it stays black
-    const pit = (rows: V3[][], face: V3, key = 'rubber', uv: number | 'keep' = 0.24) => {
+    const pit = (rows: V3[][], face: V3, key = 'scoop', uv: number | 'keep' = 0.24) => {
       const R = m(rows), g0 = gridGeo(R), a = g0.attributes.normal; let s = 0;
       for (let i = 0; i < a.count; i++) s += a.getX(i) * sd * face.x + a.getY(i) * face.y + a.getZ(i) * face.z;
       const g = s < 0 ? gridGeo(R, { flip: true }) : g0, n = g.attributes.normal as THREE.BufferAttribute;
@@ -109,11 +111,16 @@ export function roventeNose(kit: Kit, S: Skin) {
     pit([well(1, 0), well(1, -0.085)], v3(-1, 0, 0));
     pit([well(0, -0.08), well(1, -0.08)], UP);
     // a black lining under the hood: through the gap at the windscreen's foot the driver sees it, not the grille and the road
-    pit(ts.map((t) => { const e = E(t), d = lerp(0.004, 0.1, sstep(-2.48, -2.25, e.z)); return row(6, (u) => hood(e, e.x * 0.94 * u, -d)); }), UP);
+    pit(ts.filter((t) => t > 0.07).map((t) => { const e = E(t), d = lerp(0.012, 0.1, sstep(-2.48, -2.25, e.z)); return row(6, (u) => hood(e, e.x * 0.94 * u, -d)); }), UP);
     // the flank: the brow over the lamp, the cheek under it, the lower cheek down to the lip and the sill
-    const band = (v0: (t: number) => number, v1: (t: number) => number, n: number) => ts.map((t) => row(n, (u) => surf(t, lerp(v0(t), v1(t), u))));
+    const band = (v0: (t: number) => number, v1: (t: number) => number, n: number) => {
+      // (its last column runs on 1 cm under the skin's edge, so no gap opens between their different facets)
+      const c = (t: number) => row(n, (u) => surf(t, lerp(v0(t), v1(t), u)));
+      return [...ts.map(c), c(1).map((p) => v3(p.x - 0.0012, p.y - (p.y > 0.6 ? 0.0012 : 0), p.z + 0.01))];
+    };
     sheet('paint', band(() => 0, lip, 2), F, 1);
-    sheet('paint', band(wedge, () => 1, high ? 12 : 6), F, 1);
+    sheet('paint', band(wedge, () => VC, high ? 5 : 3), F, 1);
+    sheet('paint', band(() => VC, () => 1, high ? 6 : 3), F, 1);
     sheet('paint', band(() => 1, () => 2, high ? 12 : 7), F, 1);
     // the seam with the skin: a strip just under both
     sheet('paint', [-0.012, 0.012].map((d) => down.map((p) => v3(p.x - 0.0025, p.y - (p.y > 0.6 ? 0.002 : 0), p.z + d))), v3(1, 0.3, 0), 1);
@@ -154,11 +161,15 @@ export function roventeNose(kit: Kit, S: Skin) {
     const tc = 0.72, mt = Array.from({ length: nT + 1 }, (_, i) => (tc * i) / nT);
     const throat = (dy: number, dz: number, dx = 0) => mt.map((t) => { const b = B(t); return v3(b.x - dx * sstep(0.3, 0.6, t), Math.max(YL - 0.004, b.y + dy), b.z + dz); });
     sheet('paint', [throat(0, 0), throat(0.004, 0.02, 0.012)], v3(0, -1, -0.5), 1);
-    pit([throat(0.004, 0.02, 0.012), throat(0.004, 0.24, 0.03)], v3(0, -1, 0));
-    const wall = (dz: number, dx: number, k: number) => { const top = throat(0.004, dz, dx); return row(k, (u) => v3(0, u, 0)).map(({ y: u }) => top.map((p) => v3(p.x, lerp(p.y, YL - 0.004, u), p.z))); };
-    pit(wall(0.23, 0.03, 1), v3(0, 0, -1));
-    // (hung from the lip and leaning back, so it faces the ground and stays dark)
-    pit([0, 0.33, 0.67, 1].map((u) => throat(0.004, 0.05, 0.014).map((p) => v3(p.x, lerp(p.y, YL - 0.004, u), p.z + 0.17 * u))), v3(0, -0.5, -1), 'grille', 1);
+    pit([throat(0.004, 0.02, 0.012), throat(0.004, 0.09, 0.03)], v3(0, -1, 0));
+    // the honeycomb hangs from the lip and leans back, so it stays dark; toward the corners it comes forward and stands up,
+    // its black back close behind it: a parking lot's wheel stop reaches in there (0.15 m high, up to z -2.07)
+    const net = (u: number, back: number) => mt.map((t) => {
+      const k = sstep(0.28, 0.52, t), b = B(t), top = Math.max(YL - 0.004, b.y + 0.004);
+      return v3(b.x - 0.014 * (1 - k) * sstep(0.3, 0.6, t), lerp(top, YL - 0.004, u), b.z + lerp(0.05, 0.012, k) + lerp(0.17, -0.012, k) * u + back * lerp(0.035, 0.007, k));
+    });
+    pit([net(0, 1), net(1, 1)], v3(0, 0, -1));
+    pit([0, 0.33, 0.67, 1].map((u) => net(u, 0)), v3(0, -0.5, -1), 'grille', 1);
 
     // the splitter: a thin carbon blade, its V the beak's, its ends turned up; the gold line on its lip
     const px = curve([[0, 0], [0.55, 0.62], [0.85, 0.915], [1, 0.99]]), pz = curve([[0, -2.545], [0.25, -2.5], [0.5, -2.405], [0.75, -2.265], [0.88, -2.165], [0.94, -2.135], [1, -2.165]]);
@@ -210,5 +221,10 @@ export function roventeNose(kit: Kit, S: Skin) {
     for (let i = 0; i < n.count; i++) s += n.getX(i) * (j < 2 ? -1 : 1) - n.getZ(i);
     kit.add('paint', s < 0 ? gridGeo(strip, { flip: true }) : g, null, 1);
   }
-  return { hoodAt };
+  // the badge, on a small plate across the tooth's root: it faces the road ahead
+  const by = 0.297, bz = -2.522;
+  kit.add('emblem', new THREE.CircleGeometry(0.034, 40).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)).translate(0, by, bz - 0.0025));
+  const disc = (r: number, z: number) => Array.from({ length: 29 }, (_, i) => v3(r * Math.cos((i * Math.PI) / 14), by + r * Math.sin((i * Math.PI) / 14), z));
+  kit.add('rubber', gridGeo([disc(0.0001, bz), disc(0.038, bz)], { flip: true }), null, 0.05);
+  kit.add('aero', gridGeo([disc(0.038, bz), disc(0.041, bz + 0.004), disc(0.041, bz + 0.008), disc(0.012, bz + 0.03)], { flip: true }), null, 0.05);
 }
