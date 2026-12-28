@@ -17,8 +17,10 @@ export interface Fleet { cars: TrafficCar[]; readonly cops: TrafficCar[]; addPat
 export interface Streets { graph: StreetGraph; traffic: LocalTraffic }
 
 export const BOT = {
-  START_HOLD: 0.3,     // s the Cop waits at the start of a round
+  START_HOLD: 0.35,     // s the Cop waits at the start of a round
   SWAP_HOLD: 1.85,     // s a new Cop waits after a swap
+  RECOVERY_S: 19,      // s for one change of possession to fully settle
+  FOLLOW_S: 6,         // s at most matching a fast getaway before closing
   APART_M: 115, APART_S: 3.5,
   COP_APART_M: 78, COP_APART_S: 2,
   STUCK_S: 2.5, RETRY_S: 0.4,
@@ -38,7 +40,7 @@ export const BOT = {
  *  Patience adds up to this many seconds between splashes for a slower driver in the first round. */
 export interface Tune { scatter: number; copEvery: number; robberEvery: number; base: number; ease: number; open: number; openS: number; patience?: number }
 export const TUNE: Tune = { scatter: 0.8, copEvery: 0.72, robberEvery: 3, base: BOT.COP_BASE, ease: 1.045, open: 6, openS: 8 };
-export const FIRST_TUNE: Tune = { ...TUNE, patience: 1.6 };
+export const FIRST_TUNE: Tune = { ...TUNE, ease: 1.15, patience: 2 };
 
 const linkOf = (g: StreetGraph, p: Path): Link | undefined => g.links[Math.floor((-p.id - 1) / 2)];
 const startNode = (l: Link, p: Path) => (p.id % 2 === 0 ? l.to : l.from);
@@ -120,6 +122,7 @@ export class TagBot {
   /** what the Cop hunts: the player's road and position (mutated each tick) */
   readonly to: { x: number; z: number; path?: Path } = { x: 0, z: 0 };
   private mercyUsed = false;
+  private recovery = 0; private room = 0; private followUntil = 0;
   private next = 1.5; private age = 0; private chasePace = 0;
   /** Ends the gentle start on the first splash or a change of sides. */
   splashed = false;
@@ -147,7 +150,12 @@ export class TagBot {
     this.role = role;
     this.splashed = true;   // the gentle start only applies to the opening Robber
     this.apart = this.lost = this.stuck = this.retry = 0;
+    // Several quick exchanges at speed deserve a little more room on the next block.
+    // A long possession winds this back to zero. Neither driver loses the ability to splash.
+    this.room = clamp((this.recovery - 7) / 5, 0, 1) * clamp((this.chasePace - 12) / 7, 0, 1);
+    this.recovery = Math.min(45, this.recovery + BOT.RECOVERY_S);
     this.hold = role === 'cop' ? BOT.SWAP_HOLD : 0;
+    this.followUntil = this.age + this.hold + BOT.FOLLOW_S * this.room;
     if (this.unit) this.apply(this.unit);
   }
 
@@ -285,6 +293,7 @@ export class TagBot {
 
   /** One tick. `lead` is the player's cash minus the bot's. Mercy starts after TAG.MERCY_S without the bag. */
   step(dt: number, view: PlayerView, lead: number, drop: { x: number; z: number } | null, mercy: boolean, slow = false) {
+    this.recovery = Math.max(0, this.recovery - dt);
     this.age += dt; this.retry = Math.max(0, this.retry - dt);
     this.chasePace = Math.max(Math.abs(view.v), this.chasePace - dt * 0.5);   // one corner doesn't change the pace
     // The street traffic can cull the patrol too. Never rescan the graph on every tick if no space fits.
@@ -306,8 +315,10 @@ export class TagBot {
     const away = (-dx * Math.sin(c.h) - dz * Math.cos(c.h)) / Math.max(1, dist);
     const wrongWay = cop ? away < -0.3 : ahead < 0 && view.v > 3;
     this.lost = this.hold <= 0 && dist > 45 && wrongWay && !coming && !inView ? this.lost + dt : 0;
-    const apart = this.apart >= (cop ? BOT.COP_APART_S : BOT.APART_S);
-    if (!this.retry && !inView && (apart || this.stuck >= BOT.STUCK_S || this.lost >= BOT.LOST_S)) {
+    // Let a fast getaway play out a few seconds longer before calling the driver back.
+    const apart = this.apart >= (cop ? BOT.COP_APART_S : BOT.APART_S) + 2 * this.room;
+    const lost = this.lost >= BOT.LOST_S + 3 * this.room;
+    if (!this.retry && !inView && (apart || this.stuck >= BOT.STUCK_S || lost)) {
       const why = apart ? 'apart' : this.stuck >= BOT.STUCK_S ? 'stuck' : 'lost';
       if (this.enter(view)) { this.why[why]++; return; }
     }
@@ -322,6 +333,7 @@ export class TagBot {
       // Close from behind to stay within paint range.
       const lunge = dist < BOT.LUNGE_M ? Math.max(0, view.v) + BOT.LUNGE_V : 0;
       c.v0 = this.hold > 0 ? 0 : Math.min(BOT.COP_CAP, Math.max(pace, lunge));
+      if (this.age < this.followUntil) c.v0 = Math.min(c.v0, Math.max(8, view.v - 1));
       // The old contact game drove straight at your bumper. When you slow down to find a turn, leave
       // enough braking room to keep the chase going without pinning a car against the kerb.
       if (behind > 0 && away > 0.8) {
