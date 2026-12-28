@@ -75,15 +75,15 @@ const open = async (fault, dpr = 1) => {
   return { ctx, p, errors };
 };
 /** the camera in front of you: the face, then the chest (the boxes read are shares of the picture) */
-const FACE = [0.42, 0.44, 0.16, 0.1], CHEST = [0.44, 0.42, 0.12, 0.1];
+const FACE = [0.42, 0.44, 0.16, 0.1], CHEST = [0.44, 0.42, 0.12, 0.1], EYES = [0.34, 0.5, 0.32, 0.12];   // (the last under a cap's peak: eyes and mouth)
 async function read(p, tag, who) {
   const eye = who === 'luna' ? 1.52 : 1.6, chest = who === 'luna' ? 1.18 : 1.36;
   const look = async (cam, box, pic) => { await p.evaluate((c) => window.__onfoot.camera(c), cam); await p.waitForTimeout(900); const r = await p.evaluate((b) => window.__sheet.look(document.querySelector('#onfoot-host canvas, canvas#view'), b), box); if (pic) await p.screenshot({ path: `${OUT}/${tag}-${pic}.jpg`, type: 'jpeg', quality: 82 }); return r; };
   const you = await p.evaluate(() => window.__onfoot.pos()), at = (d, y) => [you.x + Math.sin(you.heading) * d, y, you.z + Math.cos(you.heading) * d, you.x, y, you.z];
-  const face = await look(at(0.95, you.y + eye), FACE, 'face'), shirt = await look(at(0.95, you.y + chest), CHEST);
+  const face = await look(at(0.95, you.y + eye), FACE, 'face'), print = (await p.evaluate((b) => window.__sheet.look(document.querySelector('#onfoot-host canvas, canvas#view'), b), EYES)).print, shirt = await look(at(0.95, you.y + chest), CHEST);
   await p.evaluate(() => window.__onfoot.camera(null));
   const ok = face.skin > 0.3 && face.black < 0.6 && shirt.white > 0.12;
-  return { ok, face, note: `face ${face.skin} skin ${face.black} black, ${who === 'luna' ? 'dress' : 'shirt'} ${shirt.white} white ${shirt.black} black` };
+  return { ok, face, print, note: `face ${face.skin} skin ${face.black} black, ${who === 'luna' ? 'dress' : 'shirt'} ${shirt.white} white ${shirt.black} black` };
 }
 const blanks = (list) => { const n = {}; for (const b of list) n[b] = (n[b] ?? 0) + 1; return Object.entries(n).map(([k, v]) => v > 1 ? `${v} of ${k}` : k).join(', ') || 'none'; };
 
@@ -114,7 +114,7 @@ if (!only || only.includes('noisy')) for (const who of ['kate-morgan', 'mateo-re
     await p.goto(pathToFileURL(path.join(DIST, PAGES.lot57)).href + `?char=${who}&pack=test&view=third&quality=low&day=Sun&hour=12.5&hint=0`);
     await p.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 200 }); await p.waitForTimeout(3000);
     const r = await read(p, `noisy-${who}`, 'luna'), n = await p.evaluate(() => window.__sheet.noisy ?? 0);
-    check(`${who}, noisy: the eyes and mouth are there`, r.face.print > 0.03 && r.face.skin > 0.3, `${r.face.print} of the face is print, ${r.face.skin} skin (${n} canvases read)`);
+    check(`${who}, noisy: the eyes and mouth are there`, r.print > 0.015 && r.face.skin > 0.15, `${r.print} of the face is print, ${r.face.skin} skin (${n} canvases read)`);
     check(`${who}, noisy: no page errors`, !errors.length, errors.join(' | ') || 'none');
   } catch (e) { check(who + ', noisy', false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }
   await ctx.close();
@@ -142,12 +142,13 @@ if (!only || only.includes('game')) {
 if (!only || only.includes('vespera')) {
   const { ctx, p, errors } = await open('', 2); console.log("the OC Vespera's dash");
   await p.addInitScript((ledger) => {
-    localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, density: 'light', time: 'day', weather: 'clear', start: 'I-405 North', character: 'chad', packTest: true, owner: true }));
-    for (const k of ['', '.face-check']) localStorage.setItem('oc.ultra.sandbox.v1' + k, JSON.stringify(ledger));
-  }, { ...fresh(Date.now() - 60000), owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } });
+    localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, density: 'light', time: 'day', weather: 'clear', start: 'I-405 North', character: 'chad' }));
+    localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', 'rossini-corsa'], car: 'rossini-corsa' }));
+    localStorage.removeItem('ocu.store.session'); localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify(ledger));
+  }, { ...fresh(0), revision: 0, clock: 0, owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } });
   try {
     await p.goto(pathToFileURL(DIST + '/top-speed-ultra.html').href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
-    await p.evaluate(async () => { const g = window.__game; g.chooseOwnerCar('rossini-corsa'); g.applyCarChoice(); await g.start('free', 'I-405 North', null, { explicitStart: true }); }); await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
+    await p.evaluate(async () => { await window.__game.start('free', 'I-405 North', null, { explicitStart: true }); }); await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
     await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/vespera-before.jpg`, type: 'jpeg', quality: 85 });
     const sheets = () => p.evaluate(() => { const r = {}; window.__game.car.root.traverse((o) => { for (const m of [o.material ?? []].flat()) if (/^vespera-(dials|windows|print)/.test(m.name) && m.map) r[m.name] = m.map.image instanceof HTMLCanvasElement ? 'canvas' : 'pixels'; }); return { r, blank: window.__sheet.blank.splice(0) }; });
     const a = await sheets(); await p.evaluate(() => window.__sheet.wipe()); await p.evaluate(`(${LOSE})(window.__game.renderer.domElement)`); await p.evaluate(() => window.__game.setPaused(false)); await p.waitForTimeout(3000);

@@ -1,3 +1,15 @@
+After the second round of repairs (Diamond Boulevard lets go of a visit's pictures when you leave; the same run and page):
+2D canvases + pixels kept as bytes = together, MB (v116 -> now)
+  menu                      30.7 +  85.2 = 115.9  ->  4.9 + 111.0 = 115.9
+  drive                     34.9 +  89.7 = 124.6  ->  5.0 + 119.6 = 124.6
+  Diamond Boulevard         75.3 + 138.0 = 213.3  ->  4.8 + 208.0 = 212.8
+  the drive after it        70.1 +  89.8 = 159.9  ->  5.0 + 129.4 = 134.4
+  Vega & Vinnie's          102.3 + 118.0 = 220.3  ->  7.1 + 187.7 = 194.8
+  the drive after it       102.5 + 117.3 = 219.8  ->  7.2 + 187.1 = 194.3
+Visit after visit to Diamond Boulevard (tests/venue-memory.mjs ... lot57): now the same after each; v116 25 MB more each time.
+
+The first round's tables, canvas by canvas:
+
 Live 2D canvases on the page, after a full garbage collection (MB; node census.mjs, Chad, Low, Retro, 393 x 739 at 3x)
 flat: 2D canvases, n: how many canvases live, gl: the WebGL canvas, heap and ext: the page's own memory (ext holds pixels kept as bytes)
 
