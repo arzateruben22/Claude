@@ -167,8 +167,9 @@ export class Squad {
     const p = v.path, n = p.lanes, mine = p.laneOf(v.d), a = this.r(), first = clamp(mine + (a < 0.4 ? 0 : a < 0.7 ? -1 : 1), 0, n - 1);
     for (let k = 0; k < (sure ? 6 : 1); k++) {
       const s = v.s - back - k * 22; if (s < 5) return false;
-      for (let i = 0; i < (sure ? 2 * n : 1); i++) {
-        const lane = first + (i % 2 ? (i + 1) >> 1 : -(i >> 1)); if (lane < 0 || lane >= n) continue;
+      const shut = T.barred(p, s, v.v);                            // (never in a lane their own spikes lie across just ahead: in the open one nearest to it)
+      for (let i = 0; i < (sure || shut ? 2 * n : 1); i++) {
+        const lane = first + (i % 2 ? (i + 1) >> 1 : -(i >> 1)); if (lane < 0 || lane >= n || shut & (1 << lane)) continue;
         if (T.addKind(kind, p, s, lane, Math.max(0, v.v * 0.98))) { this.joined++; return true; }
       }
     }

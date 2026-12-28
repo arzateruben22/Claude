@@ -233,9 +233,12 @@ function plantBox(b: Batch, x: number, z: number) {
  *  measured up and down). Such a triangle has no normal: where rounding left it one pixel, its light was 0 / 0, and the bloom spread
  *  that pixel into a black block over half of the picture (2026-12-27) */
 function facet(b: Batch, p: number[], q: number[], r: number[], s: number[], facing: number[], hex: number) {
-  const cross = (c: number[], d: number[]) => { const u = c.map((v, i) => v - p[i]), w = d.map((v, i) => v - p[i]); return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; };
-  if (cross(q, r).reduce((o, v, i) => o + v * facing[i], 0) < 0) [q, s] = [s, q];   // (the whole quad turned to its face, as Batch.quadTo does)
-  for (const [c, d] of [[q, r], [r, s]]) if (Math.hypot(...cross(c, d)) > 2e-8) b.tri(p, c, d, hex);
+  for (const [c, d] of [[q, r], [r, s]]) {
+    const u = c.map((v, i) => v - p[i]), w = d.map((v, i) => v - p[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    if (Math.hypot(...n) < 2e-8) continue;
+    // (each triangle turned to its face by itself: at a leaf's tip the first has no area, and can't say which way the quad looks)
+    if (n[0] * facing[0] + n[1] * facing[1] + n[2] * facing[2] < 0) b.tri(p, d, c, hex); else b.tri(p, c, d, hex);
+  }
 }
 /** the mural on the white block: an orange palm before a low sun, ours, in flat shapes on its south face */
 function mural(b: Batch) {

@@ -20,7 +20,9 @@ import { layout, blockyRig, buildFigure, eyePoint, inSuit, HAND_GROW, Uniform } 
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
 import { sittingSkirt } from './shape';
+import { guestIdOf } from '../guests/guest';
 import { handed, handsOnThighs, HandRig } from './figure-hands';
+import { HANDS, hasRealHands, type HandsId } from './real-hands';
 
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
@@ -29,9 +31,10 @@ export function atlasSpecs() {
   return out;
 }
 
-/** a staff member's options (cast.ts staffPerson names them 'cast:<id>:staff'): the uniform from their outfit */
+/** a staff member's options (cast.ts staffPerson names them 'cast:<id>:staff', a guest of the staff 'guest:…:staff:…'): the uniform from their outfit */
 export function uniformOf(o: PersonOptions): Uniform | null {
-  if (!/:staff$/.test(o.name ?? '')) return null;
+  // (a guest's name goes on after 'staff' with the skin and the top they were cast with, guests/guest.ts guestKey)
+  if (!/:staff$/.test(o.name ?? '') && !guestIdOf(o)?.staff) return null;
   const top = o.outfit[0], tr = o.outfit.find((g) => g.kind === 'trousers' || g.kind === 'jeans'), sh = o.outfit.find((g) => g.kind === 'sneakers');
   return { kind: top?.kind ?? 'tee', color: top?.color ?? 0x333333, accent: top?.accent, trousers: tr?.color ?? 0x22252a, shoes: sh?.color ?? 0x161616, sole: sh?.accent ?? 0xf2f2f0 };
 }
@@ -47,8 +50,11 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const cloth = L.pieces ? clothClock(/black_crown|muse_(ivory|wrap|ruby)|onyx_trousers|black_ivory|high_tide/.test(Object.values(L.pieces).join()), capeOf(y, L.pieces.top)) : null;
   const effects:ReturnType<typeof signature>[] = [];
   const sk = makeSkeleton(rig);
-  // (Chad himself has sculpted hands, with bones of their own: figure-hands.ts)
-  const hands = L.sculpt ? new HandRig('chad', sk.bones, rig.joints, rig.armAngle, sk.bones.length, inSuit(L) ? 1 : HAND_GROW) : null;
+  // (whoever a player can be has the sculpted hands, with bones of their own: figure-hands.ts; a member of staff or of the crowd drawn
+  // from them keeps the block hands, as every guest does)
+  const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt && !inSuit(L) ? HAND_GROW : 1) : null;
+  /** (a slimmer hand lies closer to the thigh under it than Chad's) */
+  const thin = sculpted && !L.sculpt ? (1.1 - HANDS[id as HandsId].shape.depth) * 0.043 : 0;
   if (hands) sk.skeleton = new THREE.Skeleton([...sk.bones, ...hands.bones]);
   // (seated: what his trousers carry on the thigh, that his hands lie on: pads, pouches)
   const lap = Object.values(L.pieces ?? {}).join();
@@ -138,7 +144,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
     update(dt) {
       anim.update(dt, sk.bones, sk.rest, (out) => sk.bones[B.head].getWorldPosition(out), group);
       anim.talkAmount += ((speakLeft > 0 ? 1 : 0) - anim.talkAmount) * Math.min(1, dt * 4);
-      if (hands && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + (/santa/.test(lap) ? 0.15 : 0.055), out: 0.045, dip: inSuit(L) ? 0.64 : /santa/.test(lap) ? 0.05 : /graphite/.test(lap) ? 0.06 : /prism/.test(lap) ? 0.04 : 0.2 });
+      if (hands && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + (/santa/.test(lap) ? 0.15 : 0.055) - thin, out: 0.045, dip: inSuit(L) ? 0.64 : /santa/.test(lap) ? 0.05 : /graphite/.test(lap) ? 0.06 : /prism/.test(lap) ? 0.04 : 0.2 });
       hands?.pose('L', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.pose('R', anim.seated > 0.6 ? 'lap' : 'rest'); hands?.update(dt);
       skirts[lod]?.(anim.seated);
       face(dt);

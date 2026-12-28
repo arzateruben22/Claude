@@ -8,6 +8,7 @@ import type { CSSProperties } from 'react';
 import type { Entitlement } from '../store/catalog';
 import { FOUNDERS_COLLECTION } from '../store/locker';
 import { drawPicture, freeCanvas, stagePixels } from '../game/carPictures';
+import { chipOf } from './garage/chips';
 import './founders.css';
 
 const rgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -17,7 +18,7 @@ const luma = (hex: string) => { const [r, g, b] = rgb(hex); return (0.2126 * r +
 
 /** one finish's picture: a front wing over a wheel, the caliper in its matching colour */
 export function FinishArt({ e }: { e: Entitlement }) {
-  const id = useId().replace(/:/g, ''), p = e.hex!, c = e.caliper!.hex, L = luma(p);
+  const id = useId().replace(/:/g, ''), p = chipOf(e.hex!), c = e.caliper!.hex, L = luma(p);
   const satin = e.finish === 'satin', pearl = e.finish === 'pearl', flake = e.finish === 'metallic' || pearl;
   // the wing's light: a satin finish spreads it wide and dim, a clear coat keeps it tight and bright
   const hi = satin ? 0.2 : pearl ? 0.5 : 0.62, top = mix(p, 255, satin ? 0.16 : pearl ? 0.3 : 0.28), low = mix(p, 0, pearl ? 0.3 : 0.62);
@@ -96,8 +97,8 @@ export function FoundersCollection({ on = null, owned, onPick, onLocked, title =
         {FOUNDERS_COLLECTION.map((e) => {
           const have = owned?.(e.id) ?? false, sel = on === e.id;
           // the card's outline in the finish's own hue (a near-black paint takes its caliper's)
-          const edge = luma(e.hex!) < 0.12 ? e.caliper!.hex : e.hex!, [er, eg, eb] = rgb(edge).map((c) => Math.round(c + (255 - c) * 0.22));
-          const style = { '--fc-p': e.hex, '--fc-c': e.caliper!.hex, '--fc-edge': `rgb(${er},${eg},${eb})`, '--fc-edge-soft': `rgba(${er},${eg},${eb},0.5)` } as CSSProperties;
+          const paint = chipOf(e.hex!), edge = luma(paint) < 0.12 ? e.caliper!.hex : paint, [er, eg, eb] = rgb(edge).map((c) => Math.round(c + (255 - c) * 0.22));
+          const style = { '--fc-p': paint, '--fc-c': e.caliper!.hex, '--fc-edge': `rgb(${er},${eg},${eb})`, '--fc-edge-soft': `rgba(${er},${eg},${eb},0.5)` } as CSSProperties;
           const body = (<>
             <FinishArt e={e} />
             <span className="fc-name">{e.name}</span>

@@ -45,7 +45,7 @@ export const TEST_ADS: AdProvider = {
       const el = document.createElement('div');
       el.className = 'ad-full'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Test ad');
       el.innerHTML = '<p class="ad-tag">Test ad</p><canvas class="ad-full-art" width="1024" height="320" aria-hidden="true"></canvas>'
-        + '<p class="ad-full-note">This is a test ad from OC Ultra itself: no ad company, nothing sent. Real ads come once the owner sets up AdMob.</p>'
+        + '<p class="ad-full-note">This is a test ad from OC Ultra itself: no ad company, nothing sent.</p>'
         + '<p class="ad-full-count" aria-live="polite"></p><div class="row"><button class="btn" data-skip>Skip (no continue)</button><button class="btn primary" data-close hidden>Close · continue the chase</button></div>';
       const art = HOUSE[n++ % HOUSE.length], cv = el.querySelector('canvas') as HTMLCanvasElement, cx = cv.getContext('2d');
       if (cx) art.draw(cx, cv.width, cv.height);

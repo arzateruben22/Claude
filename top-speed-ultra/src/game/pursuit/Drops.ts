@@ -168,12 +168,12 @@ export class Drops {
     this.on(g.gold ? 'gem' : 'silver', this.line.taken);
   };
 
-  /** the drawing. `wheel`: the steering wheel to light (the driver's seat), null from outside */
-  frame(cam: THREE.Camera, night: number, show: boolean, still: boolean, s: number, wheel: THREE.Object3D | null) {
+  /** the drawing. `wheel`: the steering wheel to light (the driver's seat), null from outside. `seat`: seen from it */
+  frame(cam: THREE.Camera, night: number, show: boolean, still: boolean, s: number, wheel: THREE.Object3D | null, seat = false) {
     this.group.visible = show;
     const P = this.pilot, on = show && P.on && !!wheel;
     this.ring.frame(cam, night, show && !on, still);      // (from the seat it is behind you by now: never a third draw call)
-    this.gems.frame(night, show, s, still);
+    this.gems.frame(night, show, s, still, seat ? cam.position : null);
     const L = this.light;
     if (!L) return;
     L.mesh.visible = on;
