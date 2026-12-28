@@ -42,7 +42,7 @@ export const wallet=()=>value;
 export const walletStatus=()=>pending?'Checking your account…':fault;
 export const adFree=()=>clubActive(value,Date.now());
 // A live build keeps the wallet, earned cases included, on the account (no local test wallet). A guest there earns no
-// cases toward the Tempesta until they sign in (free); every screen that shows its guarantee says so (review 2026-12-21, M2).
+// cases until they sign in (free); every screen that shows the Tempesta's odds says so (review 2026-12-21, M2).
 export const casesNeedAccount=()=>CONFIG.live&&!authority();
 function readLocal(k:string){
   const raw=localStorage.getItem(k);
@@ -52,7 +52,7 @@ function readLocal(k:string){
   return s;
 }
 function publish(next:Ledger){value=next;granted(next.history);refreshUltra();}
-function errorText(e:unknown){return e instanceof Error?e.message:'Wallet unavailable. Try again.';}
+function errorText(e:unknown){return e instanceof Error?e.message.replace('Stale quote. Refresh and confirm again.','Your wallet changed. Check the price and confirm again.'):'Wallet unavailable. Try again.';}
 // What driving earns. It may land while a wallet still loads, and a clock set back never opens a day that is already past.
 const played=(i:Intent)=>i.type==='event'||i.type==='found';
 // The wallet that driving earns into: the one on screen or, with a cloud wallet selected, the device's own (cloud.ts
@@ -78,7 +78,7 @@ export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),co
         throw new Error('Wallet changed. Check the updated price and odds, then confirm again.');
       }
       const action={...intent,id,revision:latest.revision};
-      if(!remote && CONFIG.live)throw new Error('The test wallet is unavailable in a live build.');
+      if(!remote && CONFIG.live)throw new Error('This wallet isn’t available right now.');
       const ctx=context();
       if(!remote&&played(action))ctx.now=Math.max(ctx.now,latest.clock);
       const next=remote?await remote.submit(action,consent):transact(latest,action,ctx);
@@ -129,7 +129,7 @@ export async function reloadWallet(){
   }
 }
 // A device save that owned the Tempesta before it moved to cases (2026-12-21) keeps it in the test wallet too, so it is
-// never drawn again as the guaranteed item (a later drop converts like any owned item). Local sandbox only: a connected
+// never drawn again (a later Epic converts like any owned item). Local sandbox only: a connected
 // account's ledger is the server's, which grants it from its own evidence (migration 0006, ultra.ts keepTempesta).
 function keepTempesta(s:Ledger):Ledger{
   try{

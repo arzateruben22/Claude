@@ -1,0 +1,8 @@
+  PASS  menu: the character icon (the bar's profile button, top right: a round portrait that pops in, clear of the car line; it opens the character picker)  {"label":"Character: Jordy. Choose a character","face":[44,44],"apart":true,"inside":true,"inBar":true,"topRight":true,"pop":"mp-who-pop"}  (1.2 s)
+  PASS  field of view: one fixed value (+13) on a new device and over any saved value; no Field of view slider in Settings  new device +13; an old 0, an old +5 and a 0 chosen at version 2 all read +13 (saved 13, version 9) and stay after a reload; no slider in Settings > Graphics  (50.2 s)
+  PASS  Retro Low by default: a new device boots Low in the Retro style; an older profile with no pick of its own moves to it once; a saved pick stays  a new device: Retro · Low (Retro on), again after a reload; High saved before v3 with no pick: Retro · Low, saved as {"q":"low","style":"retro","v":9}, and a later Standard kept over a reload (Low); High picked before: Ultra · auto kept; standard Low picked before: Retro · Low kept  (149.4 s)
+  PASS  boot: no page errors    (0.0 s)
+  (418 s)
+
+27/27 passed
+RC 0

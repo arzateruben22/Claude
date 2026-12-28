@@ -24,6 +24,7 @@
 // (aCloth) so they stay crisp at any distance; the weaves are canvas tiles in millimetres.
 import * as THREE from 'three';
 import type { DriverLook } from '../game/drivers';
+import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { Anatomy, V3, add, cross, dot, len, madd, mul, norm, perp, sub, lerp3, G_FINGER } from './hands-sdf';
 import { BUMP_GLSL, Quality, rollAt } from './hands-skin';
 import { EYE } from './spec';
@@ -1006,8 +1007,7 @@ float creaseH(vec4 cl, out float w) {
 }
 
 function dialTexture(kind: 'gold' | 'steel' | 'smart', time: [number, number, number], accent: number) {
-  const n = 512, c = document.createElement('canvas'); c.width = c.height = n;
-  const g = c.getContext('2d')!;
+  const n = 512, [c, g] = paintCanvas(n, n, false);
   const cx = n / 2;
   if (kind === 'smart') {
     // the Wrench's face: a tyre-grip readout (our own design) lit in the driver's green: the grip left as an arc
@@ -1065,7 +1065,7 @@ function dialTexture(kind: 'gold' | 'steel' | 'smart', time: [number, number, nu
     g.font = '500 17px Georgia, "Times New Roman", serif'; g.fillText('AUTOMATIC', cx, cx + 100);
     g.font = '500 13px Georgia, serif'; g.fillText('ORANGE COUNTY', cx, cx + 128);
   }
-  const t = new THREE.CanvasTexture(c);
+  const t = ownedTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
@@ -1073,8 +1073,7 @@ function dialTexture(kind: 'gold' | 'steel' | 'smart', time: [number, number, nu
 // the Rossini "R" chevron patch: a black twill ground, the chevron and a serif R embroidered in the accent, a
 // merrowed border; our own badge
 function patchTexture(suit: number, accent: number) {
-  const W = 256, H = 180, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d')!;
+  const W = 256, H = 180, [c, g] = paintCanvas(W, H, false);
   const bg = new THREE.Color(suit).lerp(new THREE.Color(1, 1, 1), 0.015), acc = '#' + accent.toString(16).padStart(6, '0');
   g.fillStyle = '#' + bg.getHexString(); g.fillRect(0, 0, W, H);
   // the ground's twill
@@ -1099,7 +1098,7 @@ function patchTexture(suit: number, accent: number) {
   g.save(); g.beginPath(); g.rect(W / 2 - 45, 88, 90, 74); g.clip();
   for (let i = -60; i < 130; i += 3) { g.beginPath(); g.moveTo(W / 2 - 45 + i, 88); g.lineTo(W / 2 - 45 + i + 20, 162); g.stroke(); }
   g.restore();
-  const t = new THREE.CanvasTexture(c);
+  const t = ownedTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
@@ -1172,10 +1171,10 @@ export function buildAccessories(o: AccOptions): Accessories {
     const m = new THREE.SkinnedMesh(geo.clone(), mat); m.name = name; meshes.push(m);
   };
   mk(G.cloth, clothMaterial(G.sleeveColor, G.outfit, q, G.cuff), 'sleeves');
-  mk(G.patch, withAlbedo(new THREE.MeshPhysicalMaterial({ map: patchTexture(G.sleeveColor, accent), vertexColors: true, roughness: 0.78, metalness: 0, sheen: 0.15, sheenColor: new THREE.Color(accent), sheenRoughness: 0.6, envMapIntensity: 0.6 }), G.sleeveColor), 'patch');
+  mk(G.patch, withAlbedo(new THREE.MeshPhysicalMaterial({ map: ownMade(() => patchTexture(G.sleeveColor, accent)), vertexColors: true, roughness: 0.78, metalness: 0, sheen: 0.15, sheenColor: new THREE.Color(accent), sheenRoughness: 0.6, envMapIntensity: 0.6 }), G.sleeveColor), 'patch');
   mk(G.metal, accMaterial(), 'metal');
   if (look.watch) {
-    const dt = dialTexture(look.watch, o.watchTime, accent);
+    const watch = look.watch, dt = ownMade(() => dialTexture(watch, o.watchTime, accent));
     const dm = look.watch === 'smart'
       ? new THREE.MeshStandardMaterial({ map: dt, emissiveMap: dt, emissive: 0xffffff, emissiveIntensity: 0.9, color: 0x050505, roughness: 0.6, envMapIntensity: 0, side: THREE.DoubleSide })   // (no reflection of its own: the sky in it washed the black screen out to a pale grey; the glass over it reflects)
       : new THREE.MeshPhysicalMaterial({ map: dt, roughness: 0.42, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.2, side: THREE.DoubleSide });   // lacquered, not metal: a metal dial took the warm sky's colour and read as skin;

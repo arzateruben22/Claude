@@ -11,6 +11,7 @@
 // glass (transparent). A held item is lit by a "lamp" level the page sets each frame (the string lights after dark,
 // the Shed's pendants inside), the same way the venue's baked night light works.
 import * as THREE from 'three';
+import { canvasTex } from './geom';
 import { PAL } from './tex';
 
 export type CounterId = 'bar' | 'tacos' | 'noodles';
@@ -88,9 +89,7 @@ const R = {
 };
 const WHITE_UV: [number, number] = [8 / W, 1 - 8 / W];
 
-function atlasTexture() {
-  const c = document.createElement('canvas'); c.width = W; c.height = W;
-  const g = c.getContext('2d')!;
+const atlasTexture = () => canvasTex(W, W, (g) => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, W);
   const band = (y: number, bg: string, fg: string, accent: string, text: string, size: number) => {
     g.fillStyle = bg; g.fillRect(0, y, W, 40);
@@ -106,10 +105,7 @@ function atlasTexture() {
   // kraft paper: a warm tan with fibres
   g.fillStyle = '#c39a62'; g.fillRect(0, 200, W, 56);
   for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${i % 2 ? '90,60,30' : '235,210,170'},0.18)`; g.fillRect((i * 97) % W, 200 + ((i * 31) % 56), 3 + (i % 5), 1); }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true;
-  return t;
-}
+});
 
 // ------------------------------------------------------------------------------------------------ geometry
 /** one item's triangles for one material: positions, normals, vertex colours, atlas UVs */

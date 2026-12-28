@@ -6,8 +6,8 @@ html .overlay .nx-back { display: inline-flex; align-items: center; justify-self
 html .overlay .nx-back::before { content: ""; width: 10px; height: 10px; margin-left: 4px; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(-45deg); }
 html .overlay :is(.nx-back, .crumb-back):focus-visible { outline: 2px solid #2fe6ff; outline-offset: 2px; }
 
-/* the garage's and the records' own amber tokens (styles.css .panel.garage) */
-html .overlay .panel:is(.garage, .bests):not(#_) { --amber: #6feaff; --amber-hi: #b9f6ff; --amber-line: rgba(47, 230, 255, 0.5); --amber-wash: rgba(47, 230, 255, 0.1); --ice: #2fe6ff; --ice-text: #6feaff; --ice-hi: #b9f6ff; --ice-line: rgba(47, 230, 255, 0.55); --ice-wash: rgba(47, 230, 255, 0.1); --ice-glow: rgba(47, 230, 255, 0.3); --cyan: #2fe6ff; --cyan-line: rgba(47, 230, 255, 0.7); --cyan-wash: rgba(47, 230, 255, 0.13); --cyan-glow: rgba(47, 230, 255, 0.35); --ink: #fff; --dim: #c4c7d2; --faint: #b3b6c4; --line: rgba(255, 255, 255, 0.1); --line-2: rgba(255, 255, 255, 0.17); --ice-edge: linear-gradient(90deg, #2fe6ff 0%, #8a63ff 52%, #ff3fd0 100%); }
+/* the records' own amber tokens (styles.css .panel.bests) */
+html .overlay .panel.bests:not(#_) { --amber: #6feaff; --amber-hi: #b9f6ff; --amber-line: rgba(47, 230, 255, 0.5); --amber-wash: rgba(47, 230, 255, 0.1); --ice: #2fe6ff; --ice-text: #6feaff; --ice-hi: #b9f6ff; --ice-line: rgba(47, 230, 255, 0.55); --ice-wash: rgba(47, 230, 255, 0.1); --ice-glow: rgba(47, 230, 255, 0.3); --cyan: #2fe6ff; --cyan-line: rgba(47, 230, 255, 0.7); --cyan-wash: rgba(47, 230, 255, 0.13); --cyan-glow: rgba(47, 230, 255, 0.35); --ink: #fff; --dim: #c4c7d2; --faint: #b3b6c4; --line: rgba(255, 255, 255, 0.1); --line-2: rgba(255, 255, 255, 0.17); --ice-edge: linear-gradient(90deg, #2fe6ff 0%, #8a63ff 52%, #ff3fd0 100%); }
 
 /* records */
 html .overlay .panel.bests .bests-title:not(#_) { display: block; margin: 0; font: 700 34px/1.08 var(--f-display); font-style: normal; letter-spacing: -0.01em; }
@@ -136,6 +136,7 @@ html .overlay .photo-mode button:is(.shutter, [aria-pressed="true"]):not(#_) { b
 /* a short upright phone (375 x 667): the car stands at the right, beside its name, clear of the top bar and the route */
 @media (max-height: 779px) and (orientation: portrait) and (max-width: 500px) {
   #nx .nx-scene { --sw: 150cqw; left: 0; bottom: calc(40px - 32.6cqw); transform: none; }
+  #nx .nx-plate { transform: translateY(12%); }   /* (the car this near stands lower on the road, so the signs show over it) */
   #nx .mp-loc { max-width: 52%; }
 }
 
@@ -149,15 +150,6 @@ html .overlay .photo-mode button:is(.shutter, [aria-pressed="true"]):not(#_) { b
 @media (orientation: landscape) and (max-height: 500px) {
   html .overlay .panel.settings .set-foot:not(#_) { position: relative; z-index: 2; background: #06070f; }
   html .overlay .panel.settings .s-rail:not(#_) { min-height: 0; overflow-y: auto; }
-  /* (the name, the frame and the count are placed from --stage: the same height, or they lie over the Drive button) */
-  html .overlay .panel.garage .car-rail:not(#_):not(#_) { --stage: calc(100dvh - 180px); }
-  html .overlay .panel.garage .car-track > .gcell.car :is(.car-stage, .fe-stage):not(#_) { height: var(--stage); aspect-ratio: auto; }
-}
-
-/* the garage's cars on a phone: the card before and the card after show 12 px at the screen's edges, so it reads as a row */
-@media (max-width: 700px) {
-  html .overlay .panel.garage .drivers.car-track:not(#_) { width: auto; max-width: none; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; gap: 8px; }
-  html .overlay .panel.garage .car-rail:not(#_) { overflow: visible; }
 }
 
 /* one short line, the whole text under How it works: the Store's opening and its row in More */

@@ -80,6 +80,14 @@ export class Field {
   contactK = 2.2;         // how round the edge of the skin pressed on the rim is (mm)
   bulge = 0.7;            // flesh displaced where it presses on the rim (mm)
   rim = true;
+  /** the same primitives in every pose, however little a joint bends (hands-live.ts keeps lists of them) */
+  steady = false;
+  /** how much the thumb's joints show (1 a man's; oval only) */
+  bony = 1;
+  /** every digit ends in one smooth oval (Field.end), its pad and nail bed one form (hands-live.ts); the first versions': two tubes and a pad */
+  oval = false;
+  /** the rim's distance (another car's rim, or another frame: hands-live.ts); default the shared one's */
+  rimD: (x: number, y: number, z: number) => number = rimSdfG;
   private Fa: Float64Array = new Float64Array(0);
   private T: Uint8Array = new Uint8Array(0); private Gp: Uint8Array = new Uint8Array(0); private K: Float64Array = new Float64Array(0);
 
@@ -98,6 +106,14 @@ export class Field {
     const x = norm(ax), u = perp(up, x), l = cross(x, u);
     this.F.push(c[0], c[1], c[2], x[0], x[1], x[2], u[0], u[1], u[2], l[0], l[1], l[2], rx, ry, rz, 0, 0, 0, 0, 0, 0);
     this.type.push(1); this.group.push(group); this.k.push(k); this.tag.push(tag); this.n++;
+    return this.n - 1;
+  }
+  /** the end of a digit: a tube from the joint at a (half width w0, back d0, pad p0) that swells to its fullest at `at` along it (w1, d1, p1)
+   *  and closes from there in one oval to the tip at L; `sq` how full that oval is (2 an ellipse, more squarer), `dip` the slight waist before it */
+  end(a: V3, ax: V3, up: V3, L: number, at: number, w: [number, number], d: [number, number], p: [number, number], sq: number, dip: number, group: number, k: number, tag = 0) {
+    const x = norm(ax), u = perp(up, x), l = cross(x, u);
+    this.F.push(a[0], a[1], a[2], x[0], x[1], x[2], u[0], u[1], u[2], l[0], l[1], l[2], L, at, w[0], w[1], d[0], d[1], p[0], p[1], dip + Math.round(sq * 100) * 10);
+    this.type.push(2); this.group.push(group); this.k.push(k); this.tag.push(tag); this.n++;
     return this.n - 1;
   }
   finalize() {
@@ -119,6 +135,14 @@ export class Field {
       else if (kk > aa * L) d = Math.sqrt(qx * qx + (qy - L) * (qy - L)) - r2;
       else d = qx * aa + qy * bb - r1;
       return d * F[b + 17];
+    }
+    if (this.T[i] === 2) {
+      const L = F[b + 12], at = F[b + 13], s = lx <= 0 ? 0 : lx >= at ? 1 : lx / at, e = s * s * (3 - 2 * s), q = F[b + 20], sq = Math.floor(q / 10) / 100, dip = q % 10;
+      const w = F[b + 14] + (F[b + 15] - F[b + 14]) * e - dip * 16 * s * s * (1 - s) * (1 - s), h = ly > 0 ? F[b + 16] + (F[b + 17] - F[b + 16]) * e - dip * 0.5 * 16 * s * s * (1 - s) * (1 - s) : F[b + 18] + (F[b + 19] - F[b + 18]) * e;
+      const r = lx > at ? L - at : F[b + 14], ax = lx > at ? (lx - at) / r : lx < 0 ? lx / r : 0, ay = ly / h, az = lz / w, m = ay * ay + az * az;
+      // (a fuller oval than an ellipse: its powers a little over two)
+      if (lx > at && sq > 2.01) { const g = Math.pow(ax, sq) + Math.pow(m, sq / 2), k0 = Math.pow(g, 1 / sq), t = Math.pow(g, 1 / sq - 1), gx = (t * Math.pow(ax, sq - 1)) / r, gm = t * Math.pow(m, sq / 2 - 1), k1 = Math.sqrt(gx * gx + gm * gm * ((ay * ay) / (h * h) + (az * az) / (w * w))); return k1 < 1e-9 ? -Math.min(h, w) : (k0 - 1) / k1; }
+      const k0 = Math.sqrt(ax * ax + m), k1 = Math.sqrt((ax * ax) / (r * r) + (ay * ay) / (h * h) + (az * az) / (w * w)); return k1 < 1e-9 ? -Math.min(h, w) : (k0 * (k0 - 1)) / k1;
     }
     const rx = F[b + 12], ry = F[b + 13], rz = F[b + 14];
     const ax = lx / rx, ay = ly / ry, az = lz / rz;
@@ -170,7 +194,8 @@ export class Field {
       if (this.type[i] === 0) {
         const L = F[b + 12], s = Math.max(F[b + 15], F[b + 16], F[b + 20], 1), r = Math.max(F[b + 13], F[b + 14]) * s;
         out.push({ c: madd(c, [F[b + 3], F[b + 4], F[b + 5]], L / 2), r: L / 2 + r });
-      } else out.push({ c, r: Math.max(F[b + 12], F[b + 13], F[b + 14]) });
+      } else if (this.type[i] === 2) out.push({ c: madd(c, [F[b + 3], F[b + 4], F[b + 5]], F[b + 12] / 2), r: F[b + 12] / 2 + Math.max(F[b + 14], F[b + 15], F[b + 18], F[b + 19]) });
+      else out.push({ c, r: Math.max(F[b + 12], F[b + 13], F[b + 14]) });
     }
     return out;
   }
@@ -180,7 +205,7 @@ export class Field {
     const c = this.cap;
     if (c) s = Math.max(s, (x - c[0]) * c[3] + (y - c[1]) * c[4] + (z - c[2]) * c[5]);
     if (!this.rim) return s;
-    const dr = rimSdfG(x, y, z) - this.clear;
+    const dr = this.rimD(x, y, z) - this.clear;
     const t = Math.max(0, 1 - dr / 5);
     // a smooth max: where the skin turns to lie on the leather the edge is rounded, like flesh pressed on a rim,
     // not a crease that the mesh would cut into steps
@@ -220,12 +245,14 @@ export interface Anatomy {
   scale: number;
 }
 
-interface Dims {
+export interface Dims {
   len: number[][]; halfW: number[][]; dors: number[][]; palm: number[][];
   mc: number[]; spread: number[]; prox: number[]; arch: number[]; knuckle: number[]; fan: number[];
   thumb: { len: number[]; halfW: number[]; dors: number[]; palm: number[] };
   wrist: [number, number]; carpus: number; foreLen: number; upperLen: number; tendon: number;
   nail: number[]; nailFree: number;  // nail plate length as a share of the last segment (index..little, thumb); free edge (mm)
+  /** how softly the forearm's two tubes run together (mm; 16) */
+  foreK?: number;
   forearm: [number, number][];       // half width, half depth at 0, 25, 50, 75, 100% from wrist to elbow
 }
 
@@ -237,7 +264,7 @@ interface Dims {
 //  - widths at the finger's base 2.1 / 2.15 / 1.9 / 1.6 cm, about 20% narrower at the nail; nails ~1/3 of the last
 //    segment (the plate; the female look's painted nails are longer, with a free edge)
 //  - the thumb's two phalanges about 2/3 of the middle finger
-function dims(pres: Pres): Dims {
+export function dims(pres: Pres): Dims {
   const m: Dims = {
     len: [[41, 25.4, 20.1], [46, 28.5, 22.5], [43, 26.7, 21.1], [34, 21.1, 16.7]],
     halfW: [[10.3, 9.2, 8.3], [10.5, 9.4, 8.5], [9.6, 8.6, 7.8], [8.2, 7.3, 6.6]],
@@ -345,6 +372,16 @@ export function sectionAngle(p: V3): number {
   return (Math.atan2(p[2] / (rimB(a) * 1000), r / (rimA(a) * 1000)) * 180) / Math.PI;
 }
 
+/** the same hand on another rim, or of another build (hands-wheel.ts held): the original's own method, only told where the leather is */
+export interface OtherRim { at(x: number): { c: V3; t: V3 }; sdf(x: number, y: number, z: number): number; point(x: number, phi: number, lift: number): { p: V3; n: V3 }; angle(p: V3): number }
+export interface Other {
+  d: Dims & { nailW: number[] }; fem: number; rim: OtherRim; /** the driver's eye, in the rim's frame */ eye: V3; /** the section's half sizes at the grip: across, toward the driver */ ab: [number, number];
+  /** what differs from the original's pose; the thumb's place (else the original's own, else searched) */ pose?: Partial<Pick<typeof POSE, 'alpha' | 'palmT' | 'mcpDist' | 'ulnar' | 'roll' | 'squeeze'>>; q?: number[] | null; /** the thumb's other wishes, for a search */ thumb?: Partial<typeof POSE.thumb>;
+  /** the first two fingers laid along the rim instead of closed round it: how much each turns with it, how far it opens toward the thumb (deg) */ laid?: ({ turn: number; open: number } | undefined)[];
+}
+const OWN_RIM: OtherRim = { at: (x) => rimCentre(x), sdf: rimSdfG, point: (x, p, l) => rimPoint(x, p, l), angle: (p) => sectionAngle(p) };
+let rimNow = OWN_RIM;
+
 // A joint flexes until its bone's palmar pad meets the rim (or the joint's limit). The pad is full in the middle of
 // the bone and thinner at the creases over the joints, and it gives (squeeze) under the grip.
 function close(J: V3, d: V3, axis: V3, L: number, Dmid: number, Dend: number, lo: number, hi: number, s0 = 0.12, s1 = 1) {
@@ -353,7 +390,7 @@ function close(J: V3, d: V3, axis: V3, L: number, Dmid: number, Dend: number, lo
     for (let i = 0; i <= 12; i++) {
       const t = s0 + ((s1 - s0) * i) / 12, p = madd(J, dd, L * t);
       const D = Dend + (Dmid - Dend) * Math.sin(Math.PI * Math.min(1, t));
-      if (rimSdfG(p[0], p[1], p[2]) <= D) return a;
+      if (rimNow.sdf(p[0], p[1], p[2]) <= D) return a;
     }
   }
   return hi;
@@ -382,7 +419,7 @@ function closeFinger(M: V3, d0: V3, n0: V3, axis: V3, L: number[], pal: number[]
     }
     // how far round the rim the tip got (unwrapped section angle, going the way the fingers wrap)
     let w = 0;
-    for (let k = 0; k < 3; k++) { const a = sectionAngle(joints[k]), b = sectionAngle(joints[k + 1]); w += ((a - b + 540) % 360) - 180; }
+    for (let k = 0; k < 3; k++) { const a = rimNow.angle(joints[k]), b = rimNow.angle(joints[k + 1]); w += ((a - b + 540) % 360) - 180; }
     return { joints, dirs, dorsal, flex, wrap: w };
   };
   const [dm0, de0] = D(0);
@@ -419,32 +456,129 @@ export function reach(shoulder: V3, wrist: V3, L1: number, L2: number, pole: V3,
   return o;
 }
 
+/** the bones a hand's flesh is laid on (any frame, mm): the metacarpals' bases and heads with the way each knuckle faces, the five
+ *  digits, the palm's middle and axes (P to the elbow, R to the thumb, N out of the back), the wrist and the forearm's axes */
+export interface Bones { d: Dims; fem: number; base: V3[]; mcp: V3[]; Nk: V3[]; digits: Digit[]; O: V3; P: V3; R: V3; N: V3; baseMid: V3; wrist: V3; fd: V3; fu: V3; fl: V3 }
+/** muscle, tendon and skin over the bones, into the field (buildAnatomy below, and hands-live.ts's poses) */
+export function flesh(f: Field, b: Bones) {
+  const { d, fem, base, mcp, Nk, digits, O, P, R, N, baseMid, wrist, fd, fu, fl } = b;
+  const tj = digits[4].joints, t0 = digits[4].dirs[0], tn = digits[4].dorsal[0], cmc = tj[0];
+  // ---- palm and arm group
+  const kp = 6;
+  for (let i = 0; i < 4; i++) {
+    // metacarpal with the palm's soft tissue under it (the bone lies near the back of the hand); each follows the
+    // arch, so the back of the hand is curved across
+    const up = lerp3(N, Nk[i], 0.6), sh2 = 6.2 * fem;
+    const a = madd(base[i], N, -sh2 * 0.9), b = madd(mcp[i], up, -sh2);
+    f.cone(a, b, 11.0 * fem, 11.8 * fem, up, 1, i === 0 || i === 3 ? 0.78 : 0.8, G_PALM, kp, 10 + i);
+    // the knuckle: the metacarpal's head, proud of the back of the hand in a fist
+    f.ell(madd(madd(mcp[i], Nk[i], 1.3), digits[i].dirs[0], 1.0), digits[i].dirs[0], Nk[i], d.knuckle[i] * 1.0, d.knuckle[i] * (i === 0 ? 0.8 : 0.9), d.knuckle[i] * 0.8, G_PALM, 5.5, 20 + i);
+  }
+  // the palm's core, the pads under the knuckles, the heel of the hand
+  const W = POSE.web;
+  f.ell(madd(madd(lerp3(O, baseMid, 0.45), N, -10 * fem), R, -W.core.shiftR * fem), P, N, 34 * fem, 10 * fem, W.core.rz * fem, G_PALM, 12, 30);
+  f.ell(madd(madd(madd(O, P, 9), N, -12.5 * fem), R, -(W.pads.shiftR + (f.oval ? 5 : 0)) * fem), R, N, (W.pads.rx - (f.oval ? 6 : 0)) * fem, 7 * fem, 8.5 * fem, G_PALM, 8, 31);
+  f.ell(madd(madd(baseMid, P, 6), N, -8 * fem), R, N, 25 * fem, 14 * fem, 17 * fem, G_PALM, 12, 32);
+  // the back of the hand: arched across (a low dome over the metacarpals, lower toward the little finger)
+  // (its thumb-side edge, and the palm's core's, stop short of the thumb, so the thumb's own crest stands clear of
+  // the back of the hand: POSE.web)
+  f.ell(madd(madd(lerp3(O, baseMid, 0.5), N, -15 * fem), R, -W.dome.shiftR), P, N, 34 * fem, 13 * fem, W.dome.rz * fem, G_PALM, 5, 36);
+  // hypothenar: the fleshy edge under the little finger
+  const hyC = madd(madd(lerp3(base[3], mcp[3], 0.45), N, -9 * fem), R, -6 * fem);
+  f.ell(hyC, sub(mcp[3], base[3]), N, 30 * fem, 11 * fem, 10.5 * fem, G_PALM, 9, 33);
+  // thenar: the ball of the thumb, over its metacarpal
+  // (a slim hand's: shorter toward the wrist, slimmer, and closer in, so it does not end in a knob over her cuff)
+  const sl = f.oval && f.bony < 1;
+  const thC = madd(madd(lerp3(cmc, tj[1], sl ? 0.58 : 0.45), R, (sl ? -6 : -4) * fem), tn, -6 * fem);
+  f.ell(thC, t0, tn, (sl ? 19 : 24) * fem, (sl ? 10.5 : 12.5) * fem, (sl ? 12 : 14.5) * fem, G_PALM, 10, 34);
+  // first dorsal interosseous: the muscle between thumb and index on the back of the hand
+  // (full when the thumb is drawn in to grip: it fills the hollow between the index knuckle and the thumb)
+  // (kept below the thumb's own crest: the thumb lies along the rim as a digit of its own, the web a saddle beside it)
+  const fdiA = lerp3(base[0], mcp[0], W.fdi.at), fdiC = madd(lerp3(fdiA, tj[1], W.fdi.toward), N, W.fdi.n);
+  f.ell(fdiC, sub(tj[1], fdiA), N, len(sub(tj[1], fdiA)) * W.fdi.rx, W.fdi.ry * fem, W.fdi.rz * fem, G_PALM, W.fdi.k, 35);
+  // ... and the dorsal web over it, from the index knuckle to the thumb's MCP: a thin membrane, so the first web
+  // space reads as a saddle between the index knuckle and the thumb (the rim's leather under it, never through it)
+  {
+    const wa = madd(mcp[0], N, -2), wb = madd(tj[1], tn, -2), wc = lerp3(wa, wb, f.oval ? 0.58 : 0.5);   // (oval: its end stays off the knuckle, where it stood out as a point)
+    f.ell(madd(wc, N, W.dweb.n), sub(wb, wa), N, len(sub(wb, wa)) * (f.oval ? 0.42 : 0.5), W.dweb.ry * fem, W.dweb.rz * fem, G_PALM, W.dweb.k, 38);
+  }
+  // ... and the groove along the thumb's metacarpal on the back of the hand filled to a shallow valley: left deep and
+  // narrow, the rim showed through it as a line of dark pixels from the seat
+  {
+    const a0 = lerp3(cmc, tj[1], 0.3), a1 = lerp3(cmc, tj[1], 0.92), ix = lerp3(base[0], mcp[0], 0.55);
+    const c0 = madd(lerp3(lerp3(a0, a1, 0.5), ix, W.groove.ix), N, W.groove.n);
+    f.ell(c0, sub(a1, a0), N, len(sub(a1, a0)) * 0.55, W.groove.ry * fem, W.groove.rz * fem, G_PALM, W.groove.k, 39);
+  }
+  // the web of the thumb, and the adductor under it
+  f.ell(madd(lerp3(lerp3(mcp[0], base[0], 0.3), lerp3(tj[1], tj[2], W.add.at), 0.5), N, W.add.n * fem), sub(tj[1], mcp[0]), N, len(sub(tj[1], mcp[0])) * 0.5, W.add.ry * fem, W.add.rz * fem, G_PALM, W.add.k, 37);
+  // the wrist and the forearm, a flattened section that rounds out toward the elbow, with its muscle bellies
+  const segs = d.forearm, Lf = d.foreLen;
+  // one tube from the wrist to the elbow whose section rounds out as it goes (a chain of tubes made rings where they
+  // met); the muscle bellies below give it its shape
+  f.cone(madd(wrist, fd, -6), madd(wrist, fd, Lf), segs[0][1], segs[4][1], fu, 1, segs[0][0] / segs[0][1], G_PALM, 8, 40, segs[4][0] / segs[4][1]);
+  f.cone(madd(wrist, fd, Lf * 0.2), madd(wrist, fd, Lf * 0.75), segs[1][1], segs[3][1], fu, 1, segs[1][0] / segs[1][1], G_PALM, d.foreK ?? 16, 41, segs[3][0] / segs[3][1]);
+  f.ell(madd(wrist, fd, Lf + 4), fd, fu, 30 * fem, 34 * fem, 40 * fem, G_PALM, 14, 44);
+  f.cone(madd(wrist, fd, Lf), madd(wrist, fd, Lf + 70), 36 * fem, 40 * fem, fu, 1, 1.15, G_PALM, 12, 45);
+  // brachioradialis (the thumb side, toward the elbow) and the flexor mass (inner forearm)
+  f.ell(madd(madd(madd(wrist, fd, Lf * 0.7), fl, 16 * fem), fu, 4 * fem), fd, fu, 80 * fem, 20 * fem, 19 * fem, G_PALM, 22, 46);
+  f.ell(madd(madd(madd(wrist, fd, Lf * 0.64), fu, -12 * fem), fl, -6 * fem), fd, fu, 75 * fem, 17 * fem, 23 * fem, G_PALM, 22, 47);
+  // the carpus bridging hand and wrist, and the ulna's head on the little-finger side
+  f.cone(madd(baseMid, N, -6 * fem), madd(wrist, fd, 8), 16 * fem, d.wrist[1], N, 1, 1.45, G_PALM, 12, 48);
+  f.ell(madd(madd(madd(wrist, fd, 14), fl, -d.wrist[0] * 0.78), fu, d.wrist[1] * 0.55), fd, fu, 7.5 * fem, 6.5 * fem, 6.5 * fem, G_PALM, 7, 49);
+  // extensor tendons fanning from the wrist to each knuckle, standing on the back of the hand
+  const tw = madd(madd(wrist, fd, 18), fu, d.wrist[1] - 1.2);
+  for (let i = 0; i < 4; i++) {
+    const up = Nk[i];
+    const mid = madd(lerp3(base[i], mcp[i], 0.55), lerp3(N, up, 0.5), 5.6 * fem + 0.3);
+    const top = madd(mcp[i], up, d.knuckle[i] * 0.5 + 0.8);
+    const from = madd(madd(tw, fl, (1.5 - i) * 5 * fem), fu, -1.2);
+    // (a wrist bent back: the tendon is held down at the crease and turns there; run straight it stood off the skin like a cord, air under it)
+    if (dot(fd, N) > 0.3) {
+      const crease = madd(madd(lerp3(wrist, baseMid, 0.35), fl, (1.5 - i) * 5.6 * fem), norm(add(N, fu)), 9.5 * fem);
+      f.cone(from, crease, d.tendon, d.tendon, N, 1, 1.3, G_PALM, 4, 50 + i); f.cone(crease, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 4, 50 + i);
+    } else f.cone(from, mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 2.8, 50 + i);
+    f.cone(mid, top, d.tendon * 0.95, d.tendon * 0.9, up, 1, 1.35, G_PALM, 2.8, 54 + i);
+  }
+
+  // ---- fingers
+  for (let i = 0; i < 4; i++) addDigit(f, digits[i], G_FINGER + i, 3.2, 1);
+  addDigit(f, digits[4], G_THUMB, 2.4, 1);
+  // (the moulded hands: its root runs on into the wrist, no round end standing off the hand)
+  if (f.steady || f.oval) f.cone(madd(madd(madd(wrist, fd, 4), fl, d.wrist[0] * 0.42), fu, -4 * fem), madd(cmc, tn, -4.5 * fem), 10.5 * fem, (sl ? 8 : 9.6) * fem, N, 1, 1.1, G_PALM, 14, 61);
+  // the thumb's metacarpal, padded
+  // (a slim hand: that root starts slimmer and a little higher, and lies closer, so it runs down into the wrist and does not end in a knob over her cuff)
+  f.cone(madd(sl ? lerp3(cmc, tj[1], 0.1) : cmc, tn, sl ? -3 : -2), madd(tj[1], tn, -1), (sl ? 8.6 : 10.5) * fem, 9.8 * fem, tn, 1, 1.06, G_THUMB, 6, 60);
+}
+
 /** how well the last thumb solve met its targets (0 = all of them), for the pose tools */
 export let thumbScore = 0, thumbQ: number[] = [], thumbTerms: Record<string, number> = {};
 export const thumbRej = { ip: 0, reach: 0, mx: 0, hM: 0, flex: 0 };
-export function buildAnatomy(pres: Pres): Anatomy {
-  const d = dims(pres), f = new Field();
+export function buildAnatomy(pres: Pres, other?: Other): Anatomy & { bones: Bones } {
+  rimNow = other?.rim ?? OWN_RIM; try { return anatomy(pres, other); } finally { rimNow = OWN_RIM; }
+}
+function anatomy(pres: Pres, other?: Other): Anatomy & { bones: Bones } {
+  const PO = { ...POSE, ...other?.pose }, d: Dims = other?.d ?? dims(pres), f = new Field();
   f.kFF = POSE.kFF; f.kWeb = POSE.kWeb; f.kThumb = POSE.web.kThumb;
   const female = pres === 'f';
-  const fem = female ? 0.88 : 1;
+  const fem = other?.fem ?? (female ? 0.88 : 1);
 
   // ---- the palm's frame: where the palm meets the rim, its normal at alpha
   const tMid = d.spread[1];
   const aMid = GRIP_A + Math.asin(tMid / RMM);
-  const A = rimA(aMid) * 1000, B = rimB(aMid) * 1000;
-  const tt = Math.atan((B / A) * Math.tan(POSE.alpha));
-  const contact = rimPoint(tMid, tt, 0);
+  const [A, B] = other?.ab ?? [rimA(aMid) * 1000, rimB(aMid) * 1000];
+  const tt = Math.atan((B / A) * Math.tan(PO.alpha));
+  const contact = rimNow.point(tMid, tt, 0);
   let N: V3 = contact.n;
   let P: V3 = norm(cross([1, 0, 0], N));            // proximal: round the section toward the driver
   if (P[2] < 0) P = mul(P, -1);
   // slant the palm on the rim: the wrist toward three o'clock
-  P = rot(P, N, POSE.ulnar);
-  if (P[0] > 0) P = rot(P, N, -2 * POSE.ulnar);
+  P = rot(P, N, PO.ulnar);
+  if (P[0] > 0) P = rot(P, N, -2 * PO.ulnar);
   let R = perp([1, 0, 0], P);
   N = norm(cross(P, R));
   if (dot(N, contact.n) < 0) N = mul(N, -1);
-  R = rot(R, P, POSE.roll); N = rot(N, P, POSE.roll);
-  const O = madd(madd(contact.p, N, POSE.palmT), P, -POSE.mcpDist);
+  R = rot(R, P, PO.roll); N = rot(N, P, PO.roll);
+  const O = madd(madd(contact.p, N, PO.palmT), P, -PO.mcpDist);
   // the palm pitches about the knuckle line: the heel of the hand comes down onto the rim (a real grip presses the
   // rim diagonally across the palm, from the index knuckle to the heel, rather than holding it in the fingers alone)
   P = rot(P, R, POSE.pitch * DEG); N = rot(N, R, POSE.pitch * DEG);
@@ -461,13 +595,13 @@ export function buildAnatomy(pres: Pres): Anatomy {
     const M0 = madd(madd(madd(O, K, d.spread[i] - tMid), P, d.prox[i]), N, d.arch[i]);
     const B0 = madd(M0, rot(P, N, -d.fan[i] * DEG), d.mc[i]);
     // the hand cups as it closes: the knuckle turns on round the rim, about the rim's own axis there
-    const rc = rimCentre(M0[0]), cu = -POSE.cup[i] * DEG;
+    const rc = rimNow.at(M0[0]), cu = -POSE.cup[i] * DEG;
     const M1 = add(rc.c, rot(sub(M0, rc.c), rc.t, cu));
     const M = madd(B0, norm(sub(M1, B0)), d.mc[i]);
     const Ni = perp(rot(N, rc.t, cu), norm(sub(B0, M)));
     mcp.push(M); base.push(B0); Nk.push(Ni);
     const m = norm(sub(B0, M));
-    const conv = POSE.conv[i] * DEG;
+    const laid = other?.laid?.[i], conv = laid ? -laid.open * DEG : POSE.conv[i] * DEG;
     // each finger's flexion plane leans a little (the axis turns about the finger), so the fingers spiral round the
     // rim and their tips gather toward the thumb, as a gripping hand's do
     const dm = rot(mul(m, -1), Ni, conv), tw = POSE.twist[i] * DEG;
@@ -475,12 +609,12 @@ export function buildAnatomy(pres: Pres): Anatomy {
     // in a spiral along it, as the palm's slant would otherwise make them), with a little convergence left in
     let axis = rot(norm(cross(dm, mul(Ni, -1))), dm, tw);
     const tr = dot(axis, rc.t) < 0 ? mul(rc.t, -1) : rc.t;
-    axis = norm(lerp3(axis, tr, POSE.align));
+    axis = norm(lerp3(axis, tr, laid ? laid.turn : POSE.align));
     const d0 = perp(dm, axis);
     let n0 = norm(cross(axis, d0));
     if (dot(n0, Ni) < 0) n0 = mul(n0, -1);
     const { joints, dirs, dorsal, flex } = closeFinger(M, d0, n0, axis, d.len[i], d.palm[i]);
-    const nl = d.len[i][2] * d.nail[i], nw = [11.0, 11.6, 10.8, 9.2][i] * (female ? 0.86 : 1);
+    const nl = d.len[i][2] * d.nail[i], nw = other?.d.nailW[i] ?? [11.0, 11.6, 10.8, 9.2][i] * (female ? 0.86 : 1);
     digits.push({ name: names[i], joints, dirs, dorsal, flexAxis: axis, halfW: d.halfW[i], dors: d.dors[i], palm: d.palm[i], flex, nail: { len: nl, width: nw, free: d.nailFree } });
   }
 
@@ -492,16 +626,16 @@ export function buildAnatomy(pres: Pres): Anatomy {
   // the circle where the metacarpal's and the first phalanx's reaches meet; the point on that circle is chosen for
   // natural bends, hinge-like joints (no twist between them), nothing sinking into the rim or the index finger, the
   // nail facing the eye and the fingertips left in view.
-  const tc = POSE.thumb.cmc, T = POSE.thumb, tl = d.thumb.len, tpal = d.thumb.palm, sq = T.squeeze;
+  const tc = POSE.thumb.cmc, T = { ...POSE.thumb, ...other?.thumb }, tl = d.thumb.len, tpal = d.thumb.palm, sq = T.squeeze;
   const cmc0 = madd(madd(madd(base[0], R, tc[0] * fem), N, tc[1] * fem), P, tc[2] * fem);   // where anatomy puts its base
-  const eyeG = wToG(carToW([EYE.x, EYE.y, EYE.z]));
+  const eyeG = other?.eye ?? wToG(carToW([EYE.x, EYE.y, EYE.z]));
   const xi = mcp[0][0];
   const segDist = (p: V3, a: V3, b: V3) => { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / dot(ab, ab))); return len(sub(p, madd(a, ab, t))); };
   const segSeg = (a: V3, b: V3, c: V3, e: V3) => { let m = 1e9; for (let i = 0; i <= 6; i++) { const t = i / 6; m = Math.min(m, segDist(lerp3(a, b, t), c, e), segDist(lerp3(c, e, t), a, b)); } return m; };
   const projE = (p: V3, e: V3) => madd(p, e, -dot(p, e));
   const tips = digits.map((g) => g.joints[3]);
   const angD = (a: V3, b: V3) => Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) / DEG;
-  const rimN = (p: V3): V3 => { const e = 0.05, c = rimSdfG(p[0], p[1], p[2]); return norm([rimSdfG(p[0] + e, p[1], p[2]) - c, rimSdfG(p[0], p[1] + e, p[2]) - c, rimSdfG(p[0], p[1], p[2] + e) - c]); };
+  const rimN = (p: V3): V3 => { const e = 0.05, c = rimNow.sdf(p[0], p[1], p[2]); return norm([rimNow.sdf(p[0] + e, p[1], p[2]) - c, rimNow.sdf(p[0], p[1] + e, p[2]) - c, rimNow.sdf(p[0], p[1], p[2] + e) - c]); };
   const ix = digits[0];
   type Sol = { j: V3[]; d: V3[]; u: V3[]; k: V3; f: number[]; s: number; q: number[]; terms: Record<string, number> };
   let best: Sol | null = null;
@@ -511,8 +645,8 @@ export function buildAnatomy(pres: Pres): Anatomy {
     // the heel of the hand)
     const L0 = tl[0] - (co[3] ?? 0) * fem;
     const xt = xi + dx * fem;
-    const ti = rimPoint(xt, pt * DEG, tpal[2] - sq * 0.6), tip = ti.p;
-    const sA = rimPoint(xt, (pt + 1) * DEG, 0).p, sB = rimPoint(xt, (pt - 1) * DEG, 0).p;
+    const ti = rimNow.point(xt, pt * DEG, tpal[2] - sq * 0.6), tip = ti.p;
+    const sA = rimNow.point(xt, (pt + 1) * DEG, 0).p, sB = rimNow.point(xt, (pt - 1) * DEG, 0).p;
     const st = norm(sub(sA, sB)), xt0 = perp([1, 0, 0], ti.n);
     // the last phalanx's heading on the rim: psi 0 runs it across the section toward the inner edge, 90 along the rim
     const d2a = norm(add(mul(st, Math.cos(psi * DEG)), mul(xt0, Math.sin(psi * DEG))));
@@ -520,11 +654,11 @@ export function buildAnatomy(pres: Pres): Anatomy {
     // clear of it if the rim curves up under it
     let ip = madd(tip, norm(madd(mul(d2a, Math.cos(incl * DEG)), ti.n, -Math.sin(incl * DEG))), -L2);
     for (let it = 0; it < 6; it++) {
-      const want = tpal[1] - sq * 0.3 + T.ipGap, c = rimSdfG(ip[0], ip[1], ip[2]);
+      const want = tpal[1] - sq * 0.3 + T.ipGap, c = rimNow.sdf(ip[0], ip[1], ip[2]);
       if (c >= want - 0.2) break;
       ip = madd(tip, norm(sub(madd(ip, rimN(ip), want - c), tip)), L2);
     }
-    const ipPhi = sectionAngle(ip);
+    const ipPhi = rimNow.angle(ip);
     if (ipPhi < T.ipPhi[0] || ipPhi > T.ipPhi[1] || ip[0] > tip[0] + 2) { thumbRej.ip++; return; }
     const d2 = norm(sub(tip, ip));
     const C = madd(madd(madd(cmc0, P, co[0]), R, co[1]), N, co[2]);
@@ -535,7 +669,7 @@ export function buildAnatomy(pres: Pres): Anatomy {
     for (let th = 0; th < 360; th += 10) {
       const m = madd(madd(cen, e1, h * Math.cos(th * DEG)), e2, h * Math.sin(th * DEG));
       if (m[0] > ip[0] + T.mxGap) { thumbRej.mx++; continue; }
-      const hM = rimSdfG(m[0], m[1], m[2]);
+      const hM = rimNow.sdf(m[0], m[1], m[2]);
       if (hM > T.mcpHigh || hM < tpal[0] - sq) { thumbRej.hM++; continue; }
       const d0 = norm(sub(m, C)), d1 = norm(sub(ip, m));
       const fM = angD(d0, d1), fI = angD(d1, d2);
@@ -563,9 +697,9 @@ export function buildAnatomy(pres: Pres): Anatomy {
       sc += T.w[1] * Math.max(0, T.nail - nail);
       // nothing sinks into the rim
       let sink = 0;
-      for (const t of [0.4, 0.7]) { const q = lerp3(ip, tip, t); sink += Math.max(0, tpal[2] - sq - 1 - rimSdfG(q[0], q[1], q[2])); }
-      for (const t of [0, 0.35, 0.7, 1]) { const q = lerp3(m, ip, t); sink += Math.max(0, tpal[1] - sq * 0.5 - rimSdfG(q[0], q[1], q[2])); }
-      for (const t of [0.6, 1]) { const q = lerp3(C, m, t); sink += Math.max(0, tpal[0] - sq * 0.5 - rimSdfG(q[0], q[1], q[2])); }
+      for (const t of [0.4, 0.7]) { const q = lerp3(ip, tip, t); sink += Math.max(0, tpal[2] - sq - 1 - rimNow.sdf(q[0], q[1], q[2])); }
+      for (const t of [0, 0.35, 0.7, 1]) { const q = lerp3(m, ip, t); sink += Math.max(0, tpal[1] - sq * 0.5 - rimNow.sdf(q[0], q[1], q[2])); }
+      for (const t of [0.6, 1]) { const q = lerp3(C, m, t); sink += Math.max(0, tpal[0] - sq * 0.5 - rimNow.sdf(q[0], q[1], q[2])); }
       sc += 3 * sink;
       // ... or into the index finger
       const clash = Math.max(0, d.thumb.halfW[1] + ix.halfW[0] - 4 - Math.min(segSeg(m, ip, ix.joints[0], ix.joints[1]), segSeg(m, ip, ix.joints[1], ix.joints[2]), segSeg(ip, tip, ix.joints[1], ix.joints[2]), segSeg(ip, tip, ix.joints[2], ix.joints[3])));
@@ -585,12 +719,12 @@ export function buildAnatomy(pres: Pres): Anatomy {
       sc += T.w[0] * Math.abs(dx - T.tipDx);
       if (!best || sc < best.s) {
         best = { j: [C, m, ip, tip], d: [d0, d1, d2], u: [u0, u1, u2], k: kI, f: [0, fM, fI], s: sc, q: [dx, pt, psi, incl, ...co],
-          terms: { fM, fI, twist, padOn, nail, sink, clash, hM, cover, webD, ipPhi, tipPhi: pt, dx, cx: cmc0[0], cy: cmc0[1], cz: cmc0[2], cphi: sectionAngle(cmc0), cD: rimSdfG(cmc0[0], cmc0[1], cmc0[2]) } };
+          terms: { fM, fI, twist, padOn, nail, sink, clash, hM, cover, webD, ipPhi, tipPhi: pt, dx, cx: cmc0[0], cy: cmc0[1], cz: cmc0[2], cphi: rimNow.angle(cmc0), cD: rimNow.sdf(cmc0[0], cmc0[1], cmc0[2]) } };
       }
     }
   };
   const clampB = (v: number, i: number) => Math.max(T.cmcBox[i][0], Math.min(T.cmcBox[i][1], v));
-  const fixedT = T.q[pres];
+  const fixedT = other?.q === undefined ? T.q[pres] : other.q;
   if (fixedT) tryTip(fixedT[0], fixedT[1], fixedT[2], fixedT[3], fixedT.slice(4));
   if (!best) {
     // the coarse search (POSE.thumb.grid: [from, to, step] per axis; the CMC box is stepped in thirds), then three
@@ -611,14 +745,13 @@ export function buildAnatomy(pres: Pres): Anatomy {
   }
   if (!best) throw new Error('hands: no thumb pose');
   const bt = best as Sol;
-  const tj = bt.j, td = bt.d, tdn = bt.u, t0 = td[0], cmc = tj[0];
-  digits.push({ name: 'thumb', joints: tj, dirs: td, dorsal: tdn, flexAxis: bt.k, halfW: d.thumb.halfW, dors: d.thumb.dors, palm: d.thumb.palm, flex: bt.f, nail: { len: tl[2] * d.nail[4], width: female ? 11.8 : 13.6, free: d.nailFree } });
+  const tj = bt.j, td = bt.d, tdn = bt.u;
+  digits.push({ name: 'thumb', joints: tj, dirs: td, dorsal: tdn, flexAxis: bt.k, halfW: d.thumb.halfW, dors: d.thumb.dors, palm: d.thumb.palm, flex: bt.f, nail: { len: tl[2] * d.nail[4], width: other?.d.nailW[4] ?? (female ? 11.8 : 13.6), free: d.nailFree } });
   thumbScore = bt.s; thumbQ = bt.q; thumbTerms = bt.terms;
-  const tn = tdn[0];
 
   // ---- the wrist and the arm
   const baseMid = lerp3(base[1], base[2], 0.5);
-  const wrist = madd(madd(baseMid, P, d.carpus), N, -7.5);
+  const wrist = madd(madd(baseMid, P, d.carpus), N, -7.5 * (other ? fem : 1));
   const sh = GRIP.right.shoulder;
   const shG = wToG(carToW([sh.x, sh.y, sh.z]));
   const poleG = dirWToG(carDirToW([0.45, -1, -0.15]));
@@ -626,81 +759,8 @@ export function buildAnatomy(pres: Pres): Anatomy {
   const fd = norm(sub(ik.elbow, wrist));
   const fu = perp(N, fd), fl = perp(R, fd);      // the back of the forearm, and its thumb side
 
-  // ---- palm and arm group
-  const kp = 6;
-  for (let i = 0; i < 4; i++) {
-    // metacarpal with the palm's soft tissue under it (the bone lies near the back of the hand); each follows the
-    // arch, so the back of the hand is curved across
-    const up = lerp3(N, Nk[i], 0.6), sh2 = 6.2 * fem;
-    const a = madd(base[i], N, -sh2 * 0.9), b = madd(mcp[i], up, -sh2);
-    f.cone(a, b, 11.0 * fem, 11.8 * fem, up, 1, i === 0 || i === 3 ? 0.78 : 0.8, G_PALM, kp, 10 + i);
-    // the knuckle: the metacarpal's head, proud of the back of the hand in a fist
-    f.ell(madd(madd(mcp[i], Nk[i], 1.3), digits[i].dirs[0], 1.0), digits[i].dirs[0], Nk[i], d.knuckle[i] * 1.0, d.knuckle[i] * (i === 0 ? 0.8 : 0.9), d.knuckle[i] * 0.8, G_PALM, 5.5, 20 + i);
-  }
-  // the palm's core, the pads under the knuckles, the heel of the hand
-  const W = POSE.web;
-  f.ell(madd(madd(lerp3(O, baseMid, 0.45), N, -10 * fem), R, -W.core.shiftR * fem), P, N, 34 * fem, 10 * fem, W.core.rz * fem, G_PALM, 12, 30);
-  f.ell(madd(madd(madd(O, P, 9), N, -12.5 * fem), R, -W.pads.shiftR * fem), R, N, W.pads.rx * fem, 7 * fem, 8.5 * fem, G_PALM, 8, 31);
-  f.ell(madd(madd(baseMid, P, 6), N, -8 * fem), R, N, 25 * fem, 14 * fem, 17 * fem, G_PALM, 12, 32);
-  // the back of the hand: arched across (a low dome over the metacarpals, lower toward the little finger)
-  // (its thumb-side edge, and the palm's core's, stop short of the thumb, so the thumb's own crest stands clear of
-  // the back of the hand: POSE.web)
-  f.ell(madd(madd(lerp3(O, baseMid, 0.5), N, -15 * fem), R, -W.dome.shiftR), P, N, 34 * fem, 13 * fem, W.dome.rz * fem, G_PALM, 5, 36);
-  // hypothenar: the fleshy edge under the little finger
-  const hyC = madd(madd(lerp3(base[3], mcp[3], 0.45), N, -9 * fem), R, -6 * fem);
-  f.ell(hyC, sub(mcp[3], base[3]), N, 30 * fem, 11 * fem, 10.5 * fem, G_PALM, 9, 33);
-  // thenar: the ball of the thumb, over its metacarpal
-  const thC = madd(madd(lerp3(cmc, tj[1], 0.45), R, -4 * fem), tn, -6 * fem);
-  f.ell(thC, t0, tn, 24 * fem, 12.5 * fem, 14.5 * fem, G_PALM, 10, 34);
-  // first dorsal interosseous: the muscle between thumb and index on the back of the hand
-  // (full when the thumb is drawn in to grip: it fills the hollow between the index knuckle and the thumb)
-  // (kept below the thumb's own crest: the thumb lies along the rim as a digit of its own, the web a saddle beside it)
-  const fdiA = lerp3(base[0], mcp[0], W.fdi.at), fdiC = madd(lerp3(fdiA, tj[1], W.fdi.toward), N, W.fdi.n);
-  f.ell(fdiC, sub(tj[1], fdiA), N, len(sub(tj[1], fdiA)) * W.fdi.rx, W.fdi.ry * fem, W.fdi.rz * fem, G_PALM, W.fdi.k, 35);
-  // ... and the dorsal web over it, from the index knuckle to the thumb's MCP: a thin membrane, so the first web
-  // space reads as a saddle between the index knuckle and the thumb (the rim's leather under it, never through it)
-  {
-    const wa = madd(mcp[0], N, -2), wb = madd(tj[1], tn, -2), wc = lerp3(wa, wb, 0.5);
-    f.ell(madd(wc, N, W.dweb.n), sub(wb, wa), N, len(sub(wb, wa)) * 0.5, W.dweb.ry * fem, W.dweb.rz * fem, G_PALM, W.dweb.k, 38);
-  }
-  // ... and the groove along the thumb's metacarpal on the back of the hand filled to a shallow valley: left deep and
-  // narrow, the rim showed through it as a line of dark pixels from the seat
-  {
-    const a0 = lerp3(cmc, tj[1], 0.3), a1 = lerp3(cmc, tj[1], 0.92), ix = lerp3(base[0], mcp[0], 0.55);
-    const c0 = madd(lerp3(lerp3(a0, a1, 0.5), ix, W.groove.ix), N, W.groove.n);
-    f.ell(c0, sub(a1, a0), N, len(sub(a1, a0)) * 0.55, W.groove.ry * fem, W.groove.rz * fem, G_PALM, W.groove.k, 39);
-  }
-  // the web of the thumb, and the adductor under it
-  f.ell(madd(lerp3(lerp3(mcp[0], base[0], 0.3), lerp3(tj[1], tj[2], W.add.at), 0.5), N, W.add.n * fem), sub(tj[1], mcp[0]), N, len(sub(tj[1], mcp[0])) * 0.5, W.add.ry * fem, W.add.rz * fem, G_PALM, W.add.k, 37);
-  // the wrist and the forearm, a flattened section that rounds out toward the elbow, with its muscle bellies
-  const segs = d.forearm, Lf = d.foreLen;
-  // one tube from the wrist to the elbow whose section rounds out as it goes (a chain of tubes made rings where they
-  // met); the muscle bellies below give it its shape
-  f.cone(madd(wrist, fd, -6), madd(wrist, fd, Lf), segs[0][1], segs[4][1], fu, 1, segs[0][0] / segs[0][1], G_PALM, 8, 40, segs[4][0] / segs[4][1]);
-  f.cone(madd(wrist, fd, Lf * 0.2), madd(wrist, fd, Lf * 0.75), segs[1][1], segs[3][1], fu, 1, segs[1][0] / segs[1][1], G_PALM, 16, 41, segs[3][0] / segs[3][1]);
-  f.ell(madd(wrist, fd, Lf + 4), fd, fu, 30 * fem, 34 * fem, 40 * fem, G_PALM, 14, 44);
-  f.cone(madd(wrist, fd, Lf), madd(wrist, fd, Lf + 70), 36 * fem, 40 * fem, fu, 1, 1.15, G_PALM, 12, 45);
-  // brachioradialis (the thumb side, toward the elbow) and the flexor mass (inner forearm)
-  f.ell(madd(madd(madd(wrist, fd, Lf * 0.7), fl, 16 * fem), fu, 4 * fem), fd, fu, 80 * fem, 20 * fem, 19 * fem, G_PALM, 22, 46);
-  f.ell(madd(madd(madd(wrist, fd, Lf * 0.64), fu, -12 * fem), fl, -6 * fem), fd, fu, 75 * fem, 17 * fem, 23 * fem, G_PALM, 22, 47);
-  // the carpus bridging hand and wrist, and the ulna's head on the little-finger side
-  f.cone(madd(baseMid, N, -6 * fem), madd(wrist, fd, 8), 16 * fem, d.wrist[1], N, 1, 1.45, G_PALM, 12, 48);
-  f.ell(madd(madd(madd(wrist, fd, 14), fl, -d.wrist[0] * 0.78), fu, d.wrist[1] * 0.55), fd, fu, 7.5 * fem, 6.5 * fem, 6.5 * fem, G_PALM, 7, 49);
-  // extensor tendons fanning from the wrist to each knuckle, standing on the back of the hand
-  const tw = madd(madd(wrist, fd, 18), fu, d.wrist[1] - 1.2);
-  for (let i = 0; i < 4; i++) {
-    const up = Nk[i];
-    const mid = madd(lerp3(base[i], mcp[i], 0.55), lerp3(N, up, 0.5), 5.6 * fem + 0.3);
-    const top = madd(mcp[i], up, d.knuckle[i] * 0.5 + 0.8);
-    f.cone(madd(madd(tw, fl, (1.5 - i) * 5 * fem), fu, -1.2), mid, d.tendon, d.tendon * 0.95, N, 1, 1.3, G_PALM, 2.8, 50 + i);
-    f.cone(mid, top, d.tendon * 0.95, d.tendon * 0.9, up, 1, 1.35, G_PALM, 2.8, 54 + i);
-  }
-
-  // ---- fingers
-  for (let i = 0; i < 4; i++) addDigit(f, digits[i], G_FINGER + i, 3.2, 1);
-  addDigit(f, digits[4], G_THUMB, 2.4, 1);
-  // the thumb's metacarpal, padded
-  f.cone(madd(cmc, tn, -2), madd(tj[1], tn, -1), 10.5 * fem, 9.8 * fem, tn, 1, 1.06, G_THUMB, 6, 60);
+  const bones: Bones = { d, fem, base, mcp, Nk, digits, O, P, R, N, baseMid, wrist, fd, fu, fl };
+  flesh(f, bones);
 
   const capP = madd(ik.elbow, fd, 40);
   f.cap = [capP[0], capP[1], capP[2], fd[0], fd[1], fd[2]];
@@ -730,8 +790,8 @@ export function buildAnatomy(pres: Pres): Anatomy {
   holes.push(back[0], back[1], back[2], 15 * fem);
 
   return {
-    pres, field: f, digits, palm: { O, P, R, N }, mcp, wrist, wristDorsal: fu, elbow: ik.elbow, shoulder: ik.shoulder,
-    foreDir: fd, foreUp: fu, wristHalf: d.wrist, upper: d.upperLen, fore: Lf, veins, holes, scale: female ? 0.92 : 1,
+    bones, pres, field: f, digits, palm: { O, P, R, N }, mcp, wrist, wristDorsal: fu, elbow: ik.elbow, shoulder: ik.shoulder,
+    foreDir: fd, foreUp: fu, wristHalf: d.wrist, upper: d.upperLen, fore: d.foreLen, veins, holes, scale: female ? 0.92 : 1,
   };
 }
 
@@ -742,12 +802,12 @@ function carDirToW(c: V3): V3 { return [c[0], c[1] * CT + c[2] * ST, -c[1] * ST 
 // joint, so the joints read a little wider than the shafts (the condyles) and the finger narrows ~20% to the tip. At a
 // bent joint the two phalanges meet in a corner: on the back the head of the bone before it stands out as a bony
 // knuckle, on the palm side the skin creases. The fingertip ends in a rounded pulp under a flatter nail bed.
-function addDigit(f: Field, g: Digit, group: number, k: number, slim: number, kc = 1.2) {
+export function addDigit(f: Field, g: Digit, group: number, k: number, slim: number, kc = 1.2) {
   const J = g.joints, thumb = g.name === 'thumb', b0 = thumb ? 1 : 0;
   const hw = g.halfW.map((w) => w * slim);
   const r = (b: number) => (g.dors[b] + g.palm[b]) / 2, sh = (b: number) => (g.palm[b] - g.dors[b]) / 2;
   // half width at a joint: the condyles a little proud of both shafts
-  const jointW = (b: number) => Math.max(hw[b - 1] * 0.96, hw[b]) * (thumb ? 1.05 : 1.015);   // the thumb's IP condyles show
+  const jointW = (b: number) => Math.max(hw[b - 1] * 0.96, hw[b]) * (thumb ? (f.oval ? 1.0 : 1.05) : 1.015);   // the thumb's IP condyles show
   for (let b = b0; b < 3; b++) {
     const a = J[b], e = J[b + 1], dir = g.dirs[b], up = g.dorsal[b], L = len(sub(e, a)), last = b === 2;
     const rA = r(b), shA = sh(b), wA = b === b0 ? hw[b] : jointW(b);
@@ -762,8 +822,14 @@ function addDigit(f: Field, g: Digit, group: number, k: number, slim: number, kc
     const pE = last ? madd(madd(e, up, -shE), dir, -rE * 0.97) : madd(e, g.dorsal[b + 1], -shE);
     // the shaft cones join almost hard: a smooth-min between collinear pieces adds k/4 of flesh at every junction,
     // which strung the fingers into beads (sausages); only the bent joints' palmar creases are rounded a little
-    f.cone(pA, pM, rA, rM, up, 1, wA / rA, group, b === b0 ? k : kc, 100 + b, wM / rM);
+    if (last && f.oval) {
+      // (fullest at the middle of the nail; the thumb's broad, a finger's a little slimmer)
+      const wJ = wA, wF = hw[2] * (thumb ? 1.03 : 0.97), at = L * (thumb ? 0.6 : 0.54);
+      f.end(a, dir, up, L, at, [wJ, wF], [g.dors[2] * (thumb ? 1.1 : 1.08), g.dors[2] * 0.96], [g.palm[2] * 0.98, g.palm[2] * (thumb ? 1.0 : 0.98)], thumb ? 2.25 : 2.15, thumb ? 0.1 : 0.1, group, 2.4, 100 + b);
+    } else {
+    f.cone(pA, pM, rA, rM, up, 1, wA / rA, group, b === b0 ? (thumb && f.oval ? 6 : k) : kc, 100 + b, wM / rM);
     f.cone(pM, pE, rM, rE, up, 1, wM / rM, group, kc * 0.5, 103 + b, wE / rE);
+    }
     if (b > 0) {
       // the bent joint (the thumb's MCP too): the head of the bone before it, under the skin of the knuckle
       const pu = g.dorsal[b - 1], pd = g.dirs[b - 1];
@@ -775,11 +841,15 @@ function addDigit(f: Field, g: Digit, group: number, k: number, slim: number, kc
         // the thumb's IP: the head of its first phalanx stands a little proud of the back of the joint even when the
         // joint is nearly straight, so from the seat the thumb reads as two segments (a knuckle, then the nail's)
         // (a ridge across the joint, not a button: shorter along the bone than across it)
-        f.ell(madd(madd(a, pu, g.dors[1] * 0.78), pd, -2.4), pd, pu, hw[1] * 0.5, g.dors[1] * 0.32 + 0.6 * s, hw[1] * 0.74, group, 3.0, 122);
-      } else if (s > 0.1) f.ell(madd(madd(a, pu, g.dors[b - 1] * (thumb && b === 1 ? 0.62 : 0.55)), pd, -2.2), pd, pu, 4.5 * kb, (1.2 + 0.5 * s) * kb, hw[b - 1] * 0.6 * kb, group, 2.6, 120 + b);
+        // (oval: the same head, spread wide and low, so it is felt and not seen as a lump)
+        if (f.oval) f.ell(madd(madd(a, pu, g.dors[1] * (0.1 + 0.2 * f.bony)), pd, -1.2), pd, pu, hw[1] * 0.8, g.dors[1] * 0.6 + 0.4 * s, hw[1] * (0.55 + 0.17 * f.bony), group, 4, 122);
+        else f.ell(madd(madd(a, pu, g.dors[1] * 0.78), pd, -2.4), pd, pu, hw[1] * 0.5, g.dors[1] * 0.32 + 0.6 * s, hw[1] * 0.74, group, 3.0, 122);
+      } else if (f.oval && thumb) f.ell(madd(madd(a, pu, g.dors[0] * (0.05 + 0.25 * f.bony)), pd, -1.5), pd, pu, hw[0] * 0.95, g.dors[0] * 0.66, hw[0] * 0.8, group, 6, 121);
+      else { const e = s > 0.1 || !f.steady ? 1 : 0.3 + 7 * s; if (s > 0.1 || f.steady) f.ell(madd(madd(a, pu, g.dors[b - 1] * (thumb && b === 1 ? 0.62 : 0.55)), pd, -2.2), pd, pu, 4.5 * kb * e, (1.2 + 0.5 * s) * kb * e, hw[b - 1] * 0.6 * kb * e, group, 2.6, 120 + b); }
     }
   }
   // the fingertip's pulp, fuller than the nail bed
+  if (f.oval) return;
   const a2 = J[2], d2 = g.dirs[2], u2 = g.dorsal[2], L2 = len(sub(J[3], a2));
   f.ell(madd(madd(a2, d2, L2 * 0.56), u2, -g.palm[2] * 0.42), d2, u2, L2 * 0.40, g.palm[2] * 0.38, hw[2] * 0.74, group, k * 1.2, 110);
 }

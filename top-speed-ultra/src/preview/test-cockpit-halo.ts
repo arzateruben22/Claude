@@ -25,7 +25,7 @@ const donor = buildCar({ car: DONOR, paint: 0xaeb4bb, quality, cabin: 'full', wh
 for (const k of ['glass', 'frit', 'interior', 'seatSil', 'roofGlass']) { const m = donor.getObjectByName(k); if (m) m.visible = false; }
 const ck = cockpitFor(body, { car: DONOR, quality, mirrors, body: false }); frame.add(ck.group);
 const lookOf = (who: string | null) => armLookOf(who, lookFor(who === 'ace' || who === 'wrench' ? who : 'closer', 'm', 1));   // (ace: the driver in racing gloves)
-let arms = buildBlockyArms({ look: lookOf(Q.get('who')), quality, rim: body === 'oc_halo' ? 'thin' : 'shared' }); frame.add(arms.group);
+let arms = buildBlockyArms({ look: lookOf(Q.get('who')), quality, rim: body === 'oc_halo' ? 'halo' : 'shared' }); frame.add(arms.group);
 const probe = carProbe(renderer, scene, frame, { res: quality === 'high' ? 128 : 64 });
 const L = (p: number[]) => frame.localToWorld(new THREE.Vector3(...(p as [number, number, number])));
 interface Shot { time?: 'day' | 'sunset' | 'night'; dash?: HaloReadout; steer?: number; view?: 'seat' | 'close' | [number[], number[], number]; run?: number; blinkAt?: number; hands?: boolean; wake?: number; who?: string; still?: boolean }
@@ -34,7 +34,7 @@ let time = '';
 (window as unknown as { __cockpit: (s: Shot) => Promise<unknown> }).__cockpit = async (s) => {
   const t = s.time ?? 'day', k = t === 'day' ? 1 : t === 'sunset' ? 0.91 : 0;
   if (t !== time) { time = t; env.set(t, 'clear', true); env.follow(frame.getWorldPosition(new THREE.Vector3()), camera, 0, 0); await new Promise((r) => setTimeout(r, 200)); probe.capture([donor, ck.group, arms.group]); probe.apply(donor); }
-  if (s.who !== undefined) { arms.dispose(); arms = buildBlockyArms({ look: lookOf(s.who), quality, rim: body === 'oc_halo' ? 'thin' : 'shared' }); frame.add(arms.group); }
+  if (s.who !== undefined) { arms.dispose(); arms = buildBlockyArms({ look: lookOf(s.who), quality, rim: body === 'oc_halo' ? 'halo' : 'shared' }); frame.add(arms.group); }
   ck.setHour?.(k); ck.setInstruments?.({ ...base, ...s.dash, blink: false }); ck.wake?.(true);
   const step = (sec: number) => { for (let i = 0, n = Math.round(sec * 60); i < n; i++) ck.update?.(1 / 60); };
   step(s.run ?? 3);

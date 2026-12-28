@@ -14,6 +14,7 @@
 // the one the route needs is measured from where you are.
 
 import * as THREE from 'three';
+import { ownedTexture, ownMade, paintCanvas } from '../render/own-pixels';
 import { Path, Junction, LANE_W, ORIGIN, RoadPoint } from '../world/Path';
 import { clamp, smoothstep } from '../util';
 
@@ -170,9 +171,8 @@ export class RouteChevrons {
 
 // the chevron, painted once on black: its crisp core in the red channel, a soft glow around it in the green (data, not
 // colour: the shader turns them into blue and coverage), pointing up the canvas (forward on the road)
-function chevronTexture(anisotropy: number) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d')!;
+const chevronTexture = (anisotropy: number) => ownMade(() => {
+  const [c, g] = paintCanvas(128, 128, false);
   g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
   g.globalCompositeOperation = 'lighter';
   const stroke = (rgb: string, w: number, blur: number) => {
@@ -184,8 +184,8 @@ function chevronTexture(anisotropy: number) {
   };
   stroke('0,120,0', 30, 20);       // the glow
   stroke('255,0,0', 15, 2);        // the core
-  const t = new THREE.CanvasTexture(c);
+  const t = ownedTexture(c, 0);
   t.colorSpace = THREE.NoColorSpace;
   t.anisotropy = anisotropy;
   return t;
-}
+});

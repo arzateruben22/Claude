@@ -29,7 +29,7 @@ Before enabling accounts for testers, supply the support contact, legal entity a
 
 The ads are the built-in test provider (`src/ads/test-provider.ts`, labelled "Test ad"): no SDK, no network.
 `tests/app-build.mjs` group `ads` checks that no request leaves the page in the pre-prompt, the Free Drive boards, the
-continue card and the test ad. The tracking pre-prompt still runs, but with no plugin there is nothing to ask: the
+continue card and the test ad; group `fifth` does the same for the full-screen test ad after every fifth run. The tracking pre-prompt still runs, but with no plugin there is nothing to ask: the
 answer saved is "unavailable" and nothing is personalized. If version 1 ships like this, the answer is **No, we don't
 collect data** and "Does this app track?" is **No** (then take `NSUserTrackingUsageDescription` and the AdMob keys out of
 `Info.plist`, or Apple may ask why they are there).
@@ -77,7 +77,7 @@ An intrinsic in-game ad network (Anzu, Admix, Frameplay) would bring its own SDK
 | `src/store/account.ts` | The age answer, kept as "13 or over" or not (never the date) | No |
 | `src/store/entitlements.ts`, `src/store/iap.ts` | What the Apple ID owns (Remove ads included), as StoreKit reports it | No |
 | `src/game/profile.ts`, settings, bests, runs, progress | The game save | No |
-| `src/ads/` | The tracking answer (`ocu.ads.consent`), the boards' impression count (`ocu.ads.impressions`) | No (the AdMob SDK's own collection is the table above) |
+| `src/ads/` | The tracking answer (`ocu.ads.consent`), the boards' impression count (`ocu.ads.impressions`), the finished runs since the last full-screen ad (`ocu.ads.plays`) and whether anything was bought (`ocu.ads.bought`) | No (the AdMob SDK's own collection is the table above) |
 | `src/ui/feedback.ts` | A feedback report the player copies or shares themselves | No |
 | `src/net/` | Owner-mode test only; never loads in the app build | No |
 | Location | The game never asks for the phone's location | — |

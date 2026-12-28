@@ -337,6 +337,8 @@ export const EYE = { value: 0 };
 /** the neon street's light on your car's paint (2026-12-22): how far in the city's night the car is, 0 to 1; set by the game for
  * the scene's render only (Game), 0 in the garage, the menu and on the freeway */
 export const NEON = { value: 0 };
+/** the Golden Ribbon's light on your car's paint, 0 to 1: its deck and rails glow right under the car. Set as NEON is, and 0 but up there */
+export const GOLD = { value: 0 };
 /** a liquid silver body after dark (paint's `liquid`; the OC Halo): how dark it is, set for the scene's render as NEON is */
 export const LIQUID = { value: 0 };
 /** the same body by day: how much of a day it is (0: none of it drawn, the garage, the menu, any other scene), where the sun
@@ -488,7 +490,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       ...(HD ? { uHood: { value: new THREE.Vector4(o.hood![0], o.hood![1], o.hood![2], o.hood![3]) }, uHoodF: { value: o.hood![4] ?? -99 } } : {}),
       ...(M ? { uMask: { value: packMask(masks) }, uMaskN: { value: Math.min(MAX_MASK, masks.length) } } : {}),
       ...(SK ? { uSky: { value: new THREE.Vector4(...o.sky!) } } : {}),
-      uNeon: NEON, ...(o.liquid ? liquidUniforms() : {}),
+      uNeon: NEON, uGold: GOLD, ...(o.liquid ? liquidUniforms() : {}),
       ...(o.inlay ? { uInlay: { value: o.inlay.y }, uInlayZ: { value: new THREE.Vector4(...o.inlay.z) }, uInlayC: { value: new THREE.Vector4(...new THREE.Color(o.inlay.color).toArray(), o.inlay.w) } } : {}),
       ...(SK || NT ? { uEye: EYE } : {}),
       ...(CA ? { uCandy: { value: o.candy! }, uCandyTint: { value: candyTint(hex) } } : {}),
@@ -519,9 +521,12 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           diffuseColor.rgb *= (1.0 - 0.94 * shutLine) * (1.0 - 0.3 * shutHalo);` + (o.seam ? `
           { // a panel's gap a few metres off is thinner than a dot of the screen and broke into dots: past that the paint beside
             // it takes a line of its own, never under a dot and a bit wide with the gap, and lighter as the gap is a smaller part of it
-            float seD = ( 1.0 - vSeam ) * 0.8, seP = fwidth( seD ) + 1e-6, seG = ${(o.seam/2).toFixed(5)}, seH = max( 0.0, 0.75 * seP - seG );
+            // (at 3 to 5 m the gap is about a dot wide and, seen along the flank, its own edge hides half of it: a little wider there)
+            float seD = ( 1.0 - vSeam ) * 0.8, seP = fwidth( seD ) + 1e-6, seG = ${(o.seam/2).toFixed(5)}, seH = max( 0.0, mix( 1.15, 0.75, smoothstep( 0.9, 2.5, 0.75 * seP / seG ) ) * seP - seG );
             float seK = ( 1.0 - smoothstep( max( 0.0, seH - 0.5 * seP ), seH + 0.5 * seP, seD ) ) * step( 1e-5, seH ) * step( 1e-4, vSeam );
-            diffuseColor.rgb *= 1.0 - 0.9 * seK * min( 1.0, sqrt( seG / ( 0.75 * seP ) ) );
+            seK *= 0.9 * min( 1.0, sqrt( seG / ( 0.75 * seP ) ) );
+            if ( vSeam > 1.0 ) seK = 0.95 * ( 1.0 - smoothstep( 0.007, 0.009, ( 2.0 - vSeam ) * 0.8 ) );   // (the panel's turned-in edge: its dark seal)
+            diffuseColor.rgb *= 1.0 - seK; shutLine = max( shutLine, seK );   // (and no coat or liquid light over it: that lit the line back up)
           }` : '') + (o.inlay ? `
           if ( abs( vOP.x ) > 0.6 && vOP.z > uInlayZ.x && vOP.z < uInlayZ.w ) {
             float inW = uInlayC.w * smoothstep( uInlayZ.x, uInlayZ.y, vOP.z ) * ( 1.0 - smoothstep( uInlayZ.z, uInlayZ.w, vOP.z ) );
@@ -705,7 +710,7 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
       // The neon street on the paint (the owner's reference: the car's paint is one of the brightest things in the frame).
       // The walls of signs on both sides light its own colour, and its lacquer carries cyan on one flank and magenta on
       // the other, sliding along as the signs go by. Both looks; nothing at 0.
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon;' + (o.liquid ? LIQUID_PARS : '')).replace('#include <opaque_fragment>', (o.liquid ? LIQUID_DAY_GLSL + LIQUID_GLSL : '') + `
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNeon, uGold;' + (o.liquid ? LIQUID_PARS : '')).replace('#include <opaque_fragment>', (o.liquid ? LIQUID_DAY_GLSL + LIQUID_GLSL : '') + `
           if ( uNeon > 0.001 ) {
             vec3 neN = inverseTransformDirection( normal, viewMatrix ), neV = inverseTransformDirection( normalize( vViewPosition ), viewMatrix );
             vec3 neR = reflect( - neV, neN ), neP = cameraPosition - vViewPosition * mat3( viewMatrix );
@@ -715,6 +720,14 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
             vec3 neC = mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.10, 0.34 ), smoothstep( 0.35, 0.65, neS ) );
             float neK = uNeon * ( 1.0 - 0.9 * shutLine );
             outgoingLight += neK * ( diffuseColor.rgb * vec3( 1.0, 0.95, 0.88 ) * ${o.liquid ? '0.05' : '1.0'} * ( 0.30 + 0.16 * clamp( neN.y, 0.0, 1.0 ) ) + neC * neB * ( 0.006 + 0.13 * neF )${o.liquid ? ' * ( 1.0 - 0.7 * clamp( uEye, 0.0, 1.0 ) * ( 1.0 - smoothstep( 3.0, 5.0, length( vViewPosition ) ) ) )' : ''} );
+          }
+          if ( uGold > 0.001 ) {
+            // (the Golden Ribbon: two rails of gold light beside the car and the glow of its deck under it, whichever way up both
+            // are; the violet night from over it. In the car's own space, so it turns with the car)
+            vec3 goN = normalize( vON ); float goV = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), goF = pow( 1.0 - goV, 2.5 );
+            float goU = smoothstep( 0.75, -0.6, goN.y ), goT = clamp( goN.y, 0.0, 1.0 );
+            vec3 goL = vec3( 1.0, 0.70, 0.34 ) * goU * ( 0.55 + 0.45 * abs( goN.x ) ) + vec3( 0.30, 0.20, 0.62 ) * goT * 0.20;
+            outgoingLight += uGold * ( 1.0 - 0.9 * shutLine ) * ( diffuseColor.rgb * goL + vec3( 1.0, 0.58, 0.18 ) * goF * goU * 0.42 + vec3( 0.34, 0.16, 0.80 ) * goF * goT * 0.10 );
           }${o.inlay ? `
           // (whatever the silver mirrors here, the metal line mirrors in its own colour; at night a little of it is its own light)
           // (the street's reflections run quieter beside it, and it keeps its own warm colour over them)

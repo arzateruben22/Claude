@@ -45,12 +45,14 @@ export class Drops {
   join(X: Chase) { this.pilot.X = X; }
   /** (tests) no rings come along by themselves */
   quietRing = false;
+  quiet = false;                           // the Golden Ribbon stands on the road (Game): no ring meanwhile
   driven = 0;                              // s it has had the wheel in this run: not the player's own driving
   private got = '';
   private lean = 0; private want = 0; private ownSteer = false;
   private raw = 0; private held = 0; private heldT = 0;      // the lean as asked; the one that was already there as it let go, and for how long
   private pedal = false; private stale = false;              // the brake is down; it was already as the ring was driven through
   private handed = false;
+  private firmT = 0; private firmWas = 0;                    // s the wheel has been pushed hard over while it drives; the side it already was on as it took over
   private was = { x: 0, y: 0, z: 0, ok: false };
   private light: WheelLight | null = null;
 
@@ -95,6 +97,7 @@ export class Drops {
     const P = this.pilot;
     P.T = T; P.take();
     this.lean = 0; this.handed = false; this.got = ''; this.held = 0; this.stale = this.pedal;
+    this.firmT = 0; this.firmWas = Math.abs(this.raw) >= DROPS.autopilot.takeAt ? Math.sign(this.raw) : 0;
     this.line.begin(this.finds.roadLeft(), !this.finds.open);
     this.on('take', 0);
   }
@@ -103,7 +106,7 @@ export class Drops {
   private ended(why: PilotEnd) {
     this.line.end(); this.gems.hideThread();
     if (this.finds.open) this.ring.steered = 0;
-    this.held = why === 'off' ? 0 : this.raw; this.heldT = 0;
+    this.held = why === 'off' ? 0 : this.raw; this.heldT = why === 'steer' ? DROPS.autopilot.heldFor : 0;
     this.over = true; this.mercy = DROPS.autopilot.free;
     this.on(why, 0);
   }
@@ -113,7 +116,7 @@ export class Drops {
   private over = false;                    // a ride just ended: the ring counts from here (tick)
 
   /** before a physics step. True while it drives: `c` is what it does */
-  wheel(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number) {
+  wheel(dt: number, c: Controls, p: CarPhysics, path: Path, T: Traffic, scale: number): boolean {
     const P = this.pilot;
     if (!P.on) {
       P.coasting(dt, c, p, path, T, scale);
@@ -124,11 +127,12 @@ export class Drops {
       } else this.held = 0;
       return false;
     }
+    if (this.firm(dt)) { P.stop('steer'); this.ended('steer'); return this.wheel(dt, c, p, path, T, scale); }
     // (a lean is a wish, not a jerk: it comes and goes over a fifth of a second)
     this.lean += clamp(this.want - this.lean, -dt * 5, dt * 5);
     P.wish.lean = Math.abs(this.lean) < 0.05 ? 0 : this.lean;
     this.line.tell(P.wish);
-    P.calm(T, path, p.s);
+    P.calm(T, path, p.s, p.d, p.vx);
     this.driven += dt;
     if (!P.drive(dt, c, p, path, T, scale)) { this.ended(P.ended); return false; }
     if (P.handing > 0 && !this.handed && P.giving < 0) { this.handed = true; this.on('hand', 0); }
@@ -136,12 +140,20 @@ export class Drops {
     return true;
   }
 
+  /** the wheel pushed hard over, long enough: the player wants the car back */
+  private firm(dt: number) {
+    const A = DROPS.autopilot, on = Math.abs(this.raw) >= A.takeAt;
+    if (!on || this.raw * this.firmWas < 0 || this.pilot.t >= A.secs) this.firmWas = 0;
+    this.firmT = on && !this.firmWas ? this.firmT + dt : 0;
+    return this.firmT >= A.takeFor;
+  }
+
   /** after it, on Pursuit's clock */
   tick(dt: number, p: CarPhysics, v: PlayerView, T: Traffic, net: Network, pickups: Pickups, heat: number) {
     const X = this.pilot.X, near = this.ring.live || !this.pilot.on;
     if (this.mercy > 0) this.mercy -= dt;
     if (this.over) { this.over = false; this.ring.rideOver(pickups); }
-    if (!this.quietRing && this.ring.tick(dt, v, T, net, pickups, heat, this.ownSteer, this.pilot.on, near ? this.pilot.lying(v.path, p) : this.pilot.hazards, X)) this.take(T);
+    if (!this.quietRing && !this.quiet && this.ring.tick(dt, v, T, net, pickups, heat, this.ownSteer, this.pilot.on, near ? this.pilot.lying(v.path, p) : this.pilot.hazards, X)) this.take(T);
     const w = this.was, y = p.y + DROPS.gems.lift * 0.9;
     if (!w.ok || (p.x - w.x) ** 2 + (p.z - w.z) ** 2 > 400) { w.x = p.x; w.y = y; w.z = p.z; w.ok = true; }
     this.gems.take(dt, w.x, w.y, w.z, p.x, y, p.z, this.taken, T);
@@ -156,12 +168,12 @@ export class Drops {
     this.on(g.gold ? 'gem' : 'silver', this.line.taken);
   };
 
-  /** the drawing. `wheel`: the steering wheel to light (the driver's seat), null from outside */
-  frame(cam: THREE.Camera, night: number, show: boolean, still: boolean, s: number, wheel: THREE.Object3D | null) {
+  /** the drawing. `wheel`: the steering wheel to light (the driver's seat), null from outside. `seat`: seen from it */
+  frame(cam: THREE.Camera, night: number, show: boolean, still: boolean, s: number, wheel: THREE.Object3D | null, seat = false) {
     this.group.visible = show;
     const P = this.pilot, on = show && P.on && !!wheel;
     this.ring.frame(cam, night, show && !on, still);      // (from the seat it is behind you by now: never a third draw call)
-    this.gems.frame(night, show, s, still);
+    this.gems.frame(night, show, s, still, seat ? cam.position : null);
     const L = this.light;
     if (!L) return;
     L.mesh.visible = on;

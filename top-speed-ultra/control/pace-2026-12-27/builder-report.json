@@ -1,0 +1,100 @@
+{
+ "done": false,
+ "commit": "925a36090",
+ "summary": "STATE: the change is written, type-checked, committed and pushed to `claude/pursuit-pace-2026-12-27`. It is NOT fully proven. This machine's lanes were closed for this job at 3:16 PM PT, so no pictures and no browser tests were made. The last step (traffic pace, plus one fix) has only been measured with the average bot. `bash control/pace-2026-12-27/scripts/final.sh` (from top-speed-ultra) runs everything still open. The script itself has only been syntax-checked.\n\nWHAT CHANGED\n1. Heat bar (`table.ts`, `CHASE.bar`):\n   - `slow` 75 -> 90 s, `minHeat` 7.5 -> 9 s.\n   - `over`, `overMore`, `pass`, `near`, `thread`, `nitro` and `chain` are each divided by 1.2.\n   - `back` (Heat 4 to 5 again after a cooling) 10 -> 12 s.\n   - The streets use the same bar, so their ladder follows.\n2. Minimum speeds (`FLOOR_MPH`): 50/75/100/125/150 -> 75/100/125/150/175 mph. By reading the code, the speedometer mark, heat box, rail, toasts and bots all take it from this one table.\n3. Speed to hold with a unit on you (`CHASE.pace`): 60/60/70/80/100 -> 85/85/95/105/125 mph, never over the floor. With the floors alone the game got EASIER: the average driver was caught in 15% of runs instead of 40.5%, held Heat 5 for 124 s on average instead of 116.5, and lasted 4:00 in 28% of runs instead of 15.5%.\n4. Traffic: Heat 4 x1.3 -> x1.5, Heat 5 x1.6 -> x1.8, about half of the 25 mph. With the old traffic the daring driver ended against a car in 47.5% of runs (39.5% before, the proof's limit is 45%). The Autopilot had 7 bad rides in 400, one of them a crash; the log says 0 in 2,000 before.\n5. A new heat's first unit no longer waits out the 4 s breather after \"Lost the tail\". That had made it 4.0 to 4.25 s late in about 1 run in 100. The same run replayed: 4.25 s -> 0.29 s.\n6. Wording: \"Heat 5 inside a minute\" is now \"in about a minute\" on the tile, the line under the hero and Founders' Road, because a fast driver now needs about 57 s.\n\nNO CAR NEEDED MORE SPEED. Pursuit top speeds: Rossini GT 255, Folata 240, Tempesta 286, Vela E 271, OC Hypercar 286, Rovente 286 mph. From 175 mph flat out, every car gains speed up the steepest 300 m (6.0%) and the steepest km (5.5%); the slowest, the Folata, reaches 190 and 212 mph. From 150 to 175 mph takes 1.7 to 3.25 s.\n\nTIME TO EACH HEAT (Rossini GT)\n| driver | v116: each heat, Heat 5 at | new | ratio of each heat | whole way |\n|---|---|---|---|---|\n| careful* | 13.8 / 13.7 / 13.3 / 13.5 s, 54.2 s | 16.5 / 16.0 / 15.8 / 16.8 s, 65.1 s | 1.19 / 1.17 / 1.18 / 1.24 | 1.20 |\n| average | 13.2 / 12.8 / 12.5 / 12.8 s, 51.2 s | 15.4 / 14.6 / 14.9 / 15.5 s, 60.3 s | 1.16 / 1.14 / 1.20 / 1.21 | 1.18 |\n| daring* | 12.6 / 11.9 / 11.6 / 11.9 s, 48.0 s | 14.7 / 13.6 / 13.9 / 14.3 s, 56.5 s | 1.17 / 1.14 / 1.20 / 1.20 | 1.18 |\n\nWith identical driving, each heat is within 6% of 1.2 times and the whole way within 2%. The bots come in a little under, probably because the higher speeds bring more passes.\n\nHOLDING HEAT 5 (v116 -> new)\n| driver | median | best tenth | mean | 4:00 five-star chase |\n|---|---|---|---|---|\n| careful* | 26.9 -> 24.8 s | 104 -> 75 s | 39.9 -> 30.5 s | 0 -> 0% |\n| average | 79.5 -> 84.3 s | 309 -> 266 s | 116.5 -> 103.5 s | 15.5 -> 16.7% |\n| daring* | 121 -> 93 s | 352 -> 307 s | 170 -> 143 s | 34 -> 32% |\n\nWHAT ENDS RUNS (v116 -> new)\n| driver | caught | roadblock | traffic | too slow | floor, first 15 s of a heat | wall of traffic, no way through |\n|---|---|---|---|---|---|---|\n| careful* | 37 -> 28.5% | 29.5 -> 32% | 30.5 -> 36% | 0.5 -> 3% | 0.5 -> 3% | 0 -> 0.5% |\n| average | 40.5 -> 39% | 29.5 -> 32.5% | 23 -> 23% | 3 -> 4% | 2 -> 1.7% | not measured -> 0% |\n| daring* | 15.5 -> 17% | 36 -> 28.5% | 39.5 -> 47.5% | 1 -> 2% | 0.5 -> 0% | 0 -> 0% |\n\n* Careful and daring: 200 runs each, measured with the traffic still at x1.3/x1.6 (before step 4). Average: 200 runs on v116, 120 on the new numbers, before the two small changes `back` and point 5. No run in these sets ever cooled.\n\nFounders' Road's 4-minute goal is unchanged, and its rate stays about the same.\n\nSTREETS (80 runs a driver, before step 4, which does not touch the streets): Heat 5 comes at 80.7 / 77.2 s (careful), 77.8 / 67.4 s (average) and 64.1 s (daring, Harbor), which is x1.17 to x1.21. Side effect: a daring driver escapes the Platinum Triangle chase in 60 s, before Heat 5 arrives, so he sees Heat 5 in 1 run of 40 instead of 32. The streets have no minimum speed, so nothing was raised there.",
+ "owner": "Each heat in Pursuit now takes about 20% longer to reach, and the minimum speeds are 25 mph higher: 75, 100, 125, 150 and 175 mph. Every car can hold 175 mph, even up the steepest hills. It should feel faster and harder, but the last fine-tuning and the pictures still have to be checked on the helper machine before it goes live.",
+ "checks": [
+  {
+   "name": "npx tsc --noEmit -p .",
+   "result": "clean on the final source (0 errors); one test file was edited after it"
+  },
+  {
+   "name": "tests/pursuit-crazier.mjs",
+   "result": "57/57 at commit d7f8872c2, before the traffic change and the new-unit fix. NOT rerun on the final commit. Command: node tests/pursuit-crazier.mjs"
+  },
+  {
+   "name": "New check: every heat takes 1.2 times as long (five kinds of driving)",
+   "result": "fails on v116's bar (x1.00), passes on the new one: 75.0 -> 90.0, 61.7 -> 74.1, 56.5 -> 67.8, 38.2 -> 45.6, 30.0 -> 36.0 s. The old side was run as this check alone on v116's bar. The whole file on v116 was NOT run: it is the 'crazier-on-v116' line of final.sh"
+  },
+  {
+   "name": "New check: every car holds the Heat 5 floor on the level and up the steepest climbs",
+   "result": "passed for all six cars"
+  },
+  {
+   "name": "Extended check: a new heat's units within 3 s, also when the tail is lost as the heat rises",
+   "result": "run on its own outside the suite: fails without the fix (4.02 s), passes with it (0.31 s at every heat)"
+  },
+  {
+   "name": "tests/max-heat-runs.mjs, average driver, final traffic (120 runs)",
+   "result": "all proofs hold against the new 66 s limit. The 55 and 80 s limits became 66 and 96 s (times 1.2) because the owner asked for longer heats; no other limit changed"
+  },
+  {
+   "name": "tests/max-heat-runs.mjs, careful and daring drivers on the final traffic",
+   "result": "NOT RUN. With the old traffic (200 runs each) the daring driver failed two proofs: traffic ended 47.5% of runs (limit 45%) and a new heat's unit came after 4.19 s (limit 3). v116 passes both. Command: node tests/max-heat-runs.mjs --runs=200 --bots=weak,strong --check"
+  },
+  {
+   "name": "tests/pursuit-autopilot.mjs",
+   "result": "NOT RUN on the final code. With the old traffic, 200 rides a heat: Heat 2 and 3 had 0 bad, Heat 4 had 3 (crooked at the hand-over), Heat 5 had 4 (one hit the wall, two touched a car, one crooked). The project log has v116 at 0 bad of 2,000. I stopped it before its hand-over, ring and rule parts. Command: node tests/pursuit-autopilot.mjs. This is the first one to look at"
+  },
+  {
+   "name": "tests/regression.mjs --only=pursuit",
+   "result": "NOT RUN. Its expectations were moved to the new floors by hand. Command: npm run build && node tests/regression.mjs --only=pursuit"
+  },
+  {
+   "name": "Streets bots, tests/max-heat-street.mjs (80 runs a driver)",
+   "result": "run before and after on the new bar, before the last traffic step: no row without a free lane in the lines I read; the full output is in results/streets.txt. Not rerun with --check. Command: node tests/max-heat-street.mjs --runs=80 --check"
+  },
+  {
+   "name": "tests/street-chase.mjs",
+   "result": "NOT RUN (stopped while waiting for a lane). Command: node tests/street-chase.mjs"
+  },
+  {
+   "name": "tests/max-heat-bench.mjs and tests/max-heat.mjs",
+   "result": "NOT RUN. Commands: node tests/max-heat-bench.mjs --only=perf ; node tests/max-heat.mjs dist/top-speed-ultra.html --only=run --cars=rossini-gt,oc-hyper --secs=120"
+  },
+  {
+   "name": "tests/pursuit-look.mjs",
+   "result": "NOT RUN. Command: node tests/pursuit-look.mjs dist/top-speed-ultra.html <out dir> --look=retro --size=393x739"
+  },
+  {
+   "name": "tests/top-speed.mjs",
+   "result": "NOT RUN. Command: node tests/top-speed.mjs dist/top-speed-ultra.html"
+  },
+  {
+   "name": "OC Hypercar and Folata with the average driver",
+   "result": "NOT RUN on the new code. v116's Hypercar (100 runs): Heat 5 at 50.8 s, held 117.6 s median, 4:00 in 23%. Command: node tests/max-heat-runs.mjs --runs=100 --bots=average --car=oc-hyper (and --car=rossini-brio)"
+  },
+  {
+   "name": "npm run build",
+   "result": "built at commit d7f8872c2. The dist in the folder is ONE COMMIT OLD: it lacks the new traffic pace and the new-unit fix. Rebuild before judging. Command: npm run build"
+  },
+  {
+   "name": "Before and after pictures at 393x739 (Retro on Low, Hypercar Founder Edition)",
+   "result": "NOT MADE. Commands: node control/pace-2026-12-27/scripts/pics.mjs new dist/top-speed-ultra.html <out dir>, and the same with label v116 and v116's dist. The script has only been syntax-checked"
+  },
+  {
+   "name": "Trial merge with the other Sunday branches",
+   "result": "shout (7b55d67fb) and hud (aeabeee8e) merge without conflict. swat (bdc97b95f) merges in the game code but conflicts in one test file, tests/max-heat-runs.mjs"
+  }
+ ],
+ "pictures": [],
+ "choices": [
+  "The speed to hold with a police car on you went up 25 mph too (85 to 125 mph). Without it, the new minimum speeds made Heat 5 easier to hold.",
+  "Heat 4 and Heat 5 traffic drives faster (x1.5 and x1.8 of its own pace), so you close on cars about 12 mph faster than before instead of 25.",
+  "The way back to Heat 5 after losing the police also takes 20% longer (12 s instead of 10).",
+  "The grace times and the 4 free seconds after a heat rises are unchanged.",
+  "The menu and Founders' Road now say Heat 5 comes \"in about a minute\" instead of \"inside a minute\".",
+  "Anaheim's street chases have no minimum speed, so there only the longer heats apply.",
+  "The bar numbers were divided by exactly 1.2 as the brief says, although the bots' steps then measure 1.14 to 1.24."
+ ],
+ "risks": [
+  "The final traffic pace is unproven for careful and daring drivers and for the Autopilot. If the Autopilot still has bad rides, or traffic still ends over 45% of the daring driver's runs, the next step is about x1.7 at Heat 4 and x2.0 at Heat 5. That gives back the whole 25 mph, but a nearby try (x1.6 and x1.9, plus x1.25 at Heat 3) made Heat 5 as easy to hold as in v116.",
+  "Heat 2 to 3 is only 1.14 times as long for the average and daring drivers. Making passes, near misses and gaps count less (divide by about 1.5 instead of 1.2) should bring it closer to 1.2; that is untested.",
+  "The careful driver is ended by the minimum speed in the first 15 s of a heat in 3% of runs instead of 0.5%, mostly at Heat 3. Raising Heat 3's grace from 3 to 5 s, which the 125 mph floor had before, is the natural remedy; that is untested.",
+  "At 175 mph, 345 short stretches of freeway (0.5% of the length, at most 120 m each) ask for more than 1.6 g. You have to cut the bend or slow for a moment; the 8 s grace should cover it, but nobody has driven them all.",
+  "Spike strips appear at most 280 m ahead, so above 179 mph the warning is a little under 3.5 s (3.3 s at 192 mph). Left as it was.",
+  "The daring driver now rarely sees Heat 5 on the Platinum Triangle street chase, because he escapes first.",
+  "SWAT walls (job swat) make Heat 5 harder on top of this. The two have not been measured together, and tests/max-heat-runs.mjs needs a hand merge.",
+  "Nothing has been tried on a real iPhone."
+ ]
+}

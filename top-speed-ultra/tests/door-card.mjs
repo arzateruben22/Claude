@@ -32,7 +32,7 @@ try {
     const g = window.__game; await g.warmIdle(); g.traffic.reseed(7);
     g.placeCar(g.city.graph.links[745].path(), 152, 1, 1.5); g.stream(300); g.input.clear();
   });
-  await page.locator('.venue-prompt:not(.street-prompt)').click();
+  await page.locator('.venue-prompt:not(.street-prompt) .vp-key').click();
   await page.waitForFunction(() => window.__onfoot);
   await page.locator('.venue-park .getout').click();
   await page.waitForFunction(() => window.__onfootError || window.__game.venue()?.phase === 'foot');

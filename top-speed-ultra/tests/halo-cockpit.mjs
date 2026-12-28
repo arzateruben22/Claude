@@ -1,5 +1,5 @@
-// The OC Halo's own cockpit (src/preview/cockpit-halo.ts, reached through src/preview/cockpits.ts behind the private
-// gate). Geometry and behaviour only: no browser, no build.   node tests/halo-cockpit.mjs
+// The OC Halo's own cockpit (src/preview/cockpit-halo.ts, reached through src/preview/cockpits.ts behind its
+// switch). Geometry and behaviour only: no browser, no build.   node --experimental-strip-types --no-warnings tests/halo-cockpit.mjs
 // - the digits, the words and the line show the value the game sends, all read off the meshes themselves: the line fills
 //   with the speed, sags and dims under braking, runs amber out to the side signalled, turns red as the police close in;
 // - start-up, reduced motion (no run, no sag, no pulse) and a pause (nothing is written again);
@@ -9,12 +9,13 @@
 //   the dash, turned both ways to the stop;
 // - its cost is no higher than the donor's own cockpit (draw calls, triangles, texture memory: the phone's), and every corner is finite;
 // - the other cars' cockpits and arms are the ones filed in tests/data/six-cockpits.json, and the Vespera's is its own;
-// - the public and iOS builds do not contain it.
+// - every build contains it, or none does: its one switch (src/ultra/rules.ts HALO).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { build } from 'esbuild';
+const { HALO } = await import('../src/ultra/rules.ts');
 
 const any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 1 : k === 'data' ? new Uint8ClampedArray(4) : any), set: () => true, apply: () => any });
 const ctx = (c) => new Proxy({}, { get: (_t, k) => (k === 'canvas' ? c : k === 'getImageData' || k === 'createImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray((k === 'getImageData' ? w * h : a * b) * 4) }) : any), set: () => true });
@@ -25,9 +26,13 @@ const { outputFiles } = await build({
   stdin: { contents: `export { buildCockpit } from './src/preview/cockpit'; export { cockpitFor, rimFor } from './src/preview/cockpits'; export * from './src/preview/cockpit-halo'; export { DONOR } from './src/ultra/halo';
     export { CAR_IDS, shapeFor } from './src/preview/car-shape'; export * from './src/preview/spec'; export { buildBlockyArms, armLookOf } from './src/onfoot/blocky/arms'; export { FACE_IDS } from './src/onfoot/blocky/faces'; export { lookFor } from './src/game/drivers';
     export { Vector3, Matrix4, Euler } from 'three';`, resolveDir: process.cwd() },
-  bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader, define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
+  bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader, define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true', __HALO__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+/** the points a mesh draws: the hands keep a second pose in the same buffers, put away by the draw range until a hand moves */
+const drawn = (g) => { const n = g.index ? Math.min(g.index.count, g.drawRange.count) : 0; return g.index ? new Set(g.index.array.subarray(0, n)) : null; };
+/** the same for the hands alone (their `aHand`), whose other pose is in the buffers beside the drawn one; null for anything else */
+const part = (g) => (g.attributes.aHand ? drawn(g) : null);
 const make = (quality = 'phone', mirrors = 'env') => M.cockpitFor('oc_halo', { car: M.DONOR, quality, mirrors, body: false });
 const read = (ck) => ck.group.userData.halo(), step = (ck, s, held) => { for (let i = 0; i < Math.round(s * 60); i++) ck.update(1 / 60, held); }, run = (ck, s, d = {}) => { ck.setInstruments(d); step(ck, s); return read(ck); };
 const near = (a, b, e, w) => assert.ok(Math.abs(a - b) <= e, `${w}: ${a} for ${b}`);
@@ -110,7 +115,7 @@ test('every character\'s hands close on the grips, and none goes through the yok
   for (const [who, look] of WHO) for (const quality of ['phone', 'high']) for (const turn of [-stop, -0.3, 0, 0.3, stop]) {
     const A = hands(look, quality); A.setWheelAngle(turn, 0); A.group.updateMatrixWorld(true); const what = `${who} ${quality} ${turn}`;
     const inv = new M.Matrix4().makeRotationFromEuler(new M.Euler(M.WHEEL_TILT, 0, 0)).setPosition(M.WHEEL_AT).multiply(new M.Matrix4().makeRotationZ(turn)).invert(), touch = { L: 0, R: 0 }; let least = 9, wing = 0, inPane = 0, inDash = 0;
-    A.group.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) {
+    A.group.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position, seen = drawn(o.geometry); for (let i = 0; i < p.count; i++) { if (seen && !seen.has(i)) continue;
       v.fromBufferAttribute(p, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld);
       w.copy(v).applyMatrix4(pane); if (Math.abs(w.x) < M.PANE.w / 2 && Math.abs(w.y) < M.PANE.h / 2 + 0.004 && Math.abs(w.z) < 0.008) inPane++;
       // the dash: the shelf's rolled edge reaches z -0.694 under y 0.849, the cowl -0.771 under 0.879 (and further toward the doors)
@@ -119,10 +124,10 @@ test('every character\'s hands close on the grips, and none goes through the yok
       w.copy(v).applyMatrix4(inv); const a = Math.atan2(w.y, Math.abs(w.x)); if (Math.abs(w.x) < 0.15 && Math.abs(w.y) < 0.03 && Math.abs(w.z + 0.004) < 0.012) wing++;
       if (a < M.YOKE.from || a > M.YOKE.to) continue; const c = M.gripAt(a), d = Math.hypot(Math.hypot(w.x, w.y) - Math.hypot(c.x, c.y), w.z - c.z) - M.gripR(a); if (d < least) least = d; if (d < M.THIN_RIM * 0.5) touch[w.x < 0 ? 'L' : 'R']++;
     } });
-    // (Chad's fist is one rounded solid on every wheel, and the rim runs through the middle of it (blocky/arms.ts `shaped`):
-    // his is held to how deep it already sits on the Vespera's thin rim, 12.1 mm; everyone else's fist is hollow)
-    if (!look.shaped && least < tight) { tight = least; who0 = what; }
-    assert.ok(least > (look.shaped ? -0.0122 : -0.0004), `${what}: ${(-least * 1000).toFixed(1)} mm into the grip`); assert.ok(touch.L > 3 && touch.R > 3, `${what}: both hands on the yoke ${JSON.stringify(touch)}`); assert.deepEqual({ wing, inPane, inDash }, { wing: 0, inPane: 0, inDash: 0 }, what); A.dispose();
+    // (2026-12-28: everyone has realistic hands now, and they press into the leather a little as fingers do: no more than on any other
+    // wheel, tests/wheel-hands.mjs's 1 mm, and a glove's soft leather half a millimetre more. Until then Chad's one solid fist was let 12.2 mm in; the blocky fists' 0.4 mm stays for any without)
+    if (least < tight) { tight = least; who0 = what; }
+    assert.ok(least > (!look.real ? -0.0004 : look.gloves != null ? -0.0015 : -0.001), `${what}: ${(-least * 1000).toFixed(1)} mm into the grip`); assert.ok(touch.L > 3 && touch.R > 3, `${what}: both hands on the yoke ${JSON.stringify(touch)}`); assert.deepEqual({ wing, inPane, inDash }, { wing: 0, inPane: 0, inDash: 0 }, what); A.dispose();
   }
   console.log(`  ${WHO.length} pairs of hands: closest to the grip ${(tight * 1000).toFixed(2)} mm (${who0}); to the dash ${(clear * 1000).toFixed(0)} mm`);
 });
@@ -158,23 +163,25 @@ test('settled on its skids its floor, mats and pedals stay over the road', () =>
   assert.ok(low.carpet >= 0.03, `the floor at ${low.carpet} m over the road`);
 });
 test('the other cars\' cockpits and arms are untouched', () => {
-  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const a = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); };
+  // (what is drawn of them: the hands keep a second pose in the same buffers, put away by the draw range, and that carries a 0.03 mm trace of the
+  // poses asked for before it: until 2026-12-28 the sums took it in, so they hung on what a test had built first, here the Halo's hands)
+  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const q = o.geometry.attributes[k], seen = part(o.geometry), a = seen ? q.array.slice() : q.array; h.update(k); if (seen) for (let i = 0; i < q.count; i++) if (!seen.has(i)) a.fill(0, i * q.itemSize, (i + 1) * q.itemSize); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer, 0, part(o.geometry) ? o.geometry.drawRange.count * o.geometry.index.array.BYTES_PER_ELEMENT : undefined)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); };
   const now = {};   // (built after the Halo's, in one page: a hide of theirs it had changed would show)
   for (const car of M.CAR_IDS) for (const quality of ['phone', 'high']) {
     now[`${car} ${quality}`] = sum(M.cockpitFor(null, { car, quality, mirrors: 'live', body: false }).group);
     now[`arms ${car} ${quality}`] = sum(M.buildBlockyArms({ look: M.armLookOf(null, M.lookFor('closer', 'm', 1)), quality, room: M.shapeFor(car).armRoom, rim: car === 'rossini-scarlatta' ? 'scarlatta' : 'shared', roundTach: /gt|brio|corsa/.test(car) }).group);
   }
   assert.deepEqual(now, JSON.parse(readFileSync(new URL('./data/six-cockpits.json', import.meta.url), 'utf8')));
-  assert.ok(M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality: 'phone', body: false }).group.userData.vespera, 'the Vespera keeps its own'); assert.equal(M.rimFor(''), undefined); assert.equal(M.rimFor('oc_vespera'), 'thin');
+  assert.ok(M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality: 'phone', body: false }).group.userData.vespera, 'the Vespera keeps its own'); assert.equal(M.rimFor(''), undefined); assert.equal(M.rimFor('oc_vespera'), 'thin'); assert.equal(M.rimFor('oc_halo'), 'halo');
 });
-test('the public and iOS builds do not contain it', async () => {
+test('every build contains it or none does, by the one switch (rules.ts HALO)', async () => {
   const { resolveConfig } = await import('vite'), keys = ['VITE_OWNER_TEST_BUILD', 'VITE_PUBLIC_BUILD', 'VITE_IOS_APP', 'VITE_PAYMENTS_LIVE'], was = keys.map((k) => process.env[k]);
   try {
     for (const [owner, ios] of [[true, false], [false, false], [false, true]]) {
       Object.assign(process.env, { VITE_OWNER_TEST_BUILD: String(owner), VITE_PUBLIC_BUILD: String(!owner), VITE_IOS_APP: String(ios), VITE_PAYMENTS_LIVE: 'false' });
       const { define } = await resolveConfig({ mode: 'production' }, 'build'); assert.equal(define.__PRIVATE_GARAGE__, String(owner));
       const code = (await build({ stdin: { resolveDir: process.cwd(), contents: `export * from './src/preview/cockpits';` }, bundle: true, format: 'esm', platform: 'browser', write: false, minifySyntax: true, logLevel: 'error', loader, define: { ...define, 'import.meta.env': '{}' } })).outputFiles[0].text;
-      for (const k of ['oc_halo', 'buildHaloCockpit', 'halo-line', 'halo-digits', 'light-line', 'TC and ABS off']) assert.equal(code.includes(k), owner, `${k} (owner ${owner}, iOS ${ios})`); assert.ok(code.includes('oc_vespera'));
+      for (const k of ['oc_halo', 'buildHaloCockpit', 'halo-line', 'halo-digits', 'light-line', 'TC and ABS off']) assert.equal(code.includes(k), HALO.on, `${k} (owner ${owner}, iOS ${ios})`); assert.ok(code.includes('oc_vespera'));
     }
   } finally { keys.forEach((k, i) => { if (was[i] === undefined) delete process.env[k]; else process.env[k] = was[i]; }); }
 });

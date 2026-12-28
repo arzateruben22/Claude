@@ -3,7 +3,7 @@
 //   node tests/cops-robbers-loss.mjs [game.html]
 import path from 'node:path';
 import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
-const { page, errors } = await open({ game: path.resolve(process.argv[2] ?? 'dist/top-speed-ultra.html'), dpr: 1, settings: { quality: 'low', style: 'standard' } });
+const { page, errors } = await open({ game: path.resolve(process.argv[2] ?? 'dist/top-speed-ultra.html'), dpr: 1, init: () => { window.__copsOpen = true; }, settings: { quality: 'low', style: 'standard' } });
 page.setDefaultTimeout(90000);
 let bad = 0; const check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad++; };
 const lose = () => page.evaluate(async () => { const g = window.__game, x = g.renderer.getContext().getExtension('WEBGL_lose_context'), n = g.contextRestores; x.loseContext(); await new Promise((r) => setTimeout(r, 400)); const during = { stage: g.stage, t: g.tag?.rules.t }; await new Promise((r) => setTimeout(r, 600)); during.held = g.tag?.rules.t === during.t; x.restoreContext(); while (g.contextRestores === n) await new Promise((r) => setTimeout(r, 50)); return during; });

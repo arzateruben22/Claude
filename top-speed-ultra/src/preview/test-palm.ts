@@ -12,8 +12,7 @@ if (q.get('view') === 'texture') {
   // how much of each frond passes the alpha test at each mip level (box-filtered, as the GPU builds them) as a share
   // of mip 0 (a far frond that keeps much less than 1 thins out), and the colour kept under a transparent texel
   const T = await import('../game/textures');
-  const tx = T.frond(), img = tx.image as ImageData, bk = T.bark().image as HTMLCanvasElement;
-  const fr = document.createElement('canvas'); fr.width = img.width; fr.height = img.height; fr.getContext('2d')!.putImageData(img, 0, 0);
+  const tx = T.frond(), img = tx.image as ImageData, [fr, bk] = [img, T.bark().image as ImageData].map((im) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d')!.putImageData(im, 0, 0); return c; });
   document.body.style.cssText = 'margin:0;background:repeating-conic-gradient(#c9c9c9 0 25%,#8a8a8a 0 50%) 0 0/16px 16px;display:flex;gap:8px';
   document.body.append(fr, bk);
   const mt = (P.mats.frond() as THREE.MeshStandardMaterial).alphaTest * 255;

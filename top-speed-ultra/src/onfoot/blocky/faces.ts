@@ -11,7 +11,8 @@
 // device pixels tall on a phone in third person and in the picker, so the texels match the closest view and the mipmaps
 // carry the farther ones.
 import * as THREE from 'three';
-import { skinPaint, type Patch } from './sculpt-skin';
+import { ownPixels, untilDone } from '../../game/render/own-pixels';
+import { ownSheet, skinPaint, type Patch } from './sculpt-skin';
 import chadUrl from './decals/chad.webp';
 import chadalineUrl from './decals/chadaline.webp';
 import dannyUrl from './decals/danny-tran.webp';
@@ -38,8 +39,12 @@ export const ATLAS_SIZE = { w: AW, h: AH };
  *  first figure is built; once the atlas is made it does nothing */
 export function keepFaces(only: readonly FaceId[]) {
   if (atlas || !only.length) return;
-  if (only.includes('chad')) return;   // (his sculpted head's paint lies across the whole sheet's white row, sculpt-skin.ts: he needs all of it)
-  ids = only; AW = ids.length * CELL; ATLAS_SIZE.w = AW;
+  if (!only.every((id) => FACE_IDS.includes(id))) return;   // (2026-12-23: Luna's face isn't on this sheet, so its one column was nobody's, and the page stopped at the first block figure there: The Schefller's host. Made whole if one is built)
+  // (his sculpted head's paint lies across the whole sheet's white row, sculpt-skin.ts: on his own page it goes in a second column, with the white point under it.
+  // 512 x 1536 in place of 2048 x 1536: a quarter of the memory)
+  const his = only.includes('chad'); if (his && only.length > 1) return;
+  ids = only; AW = (his ? 2 : ids.length) * CELL; ATLAS_SIZE.w = AW;
+  if (his) { ownSheet(); WHITE_UV[0] = 0.75; WHITE_UV[1] = 1 - (4 * CELL) / AH; }
 }
 /** the white row's middle: where every body vertex samples */
 export const WHITE_UV: [number, number] = [0.5, 1 - ((ROWS - 0.5) * CELL) / AH];
@@ -234,63 +239,79 @@ function simpleFace(g: Ctx, cx0: number, cy0: number, aspectHead: number, row: n
 }
 
 // ------------------------------------------------------------------------------------------------ the atlas
-let atlas: THREE.CanvasTexture | null = null, ready: Promise<void> = Promise.resolve();
+// (2026-12-27; the owner: "fix chads face as it looks blacked out") The sheet was a canvas, painted a slice at a time while the place
+// loads. An iPhone that empties the page's canvases in the middle of that left the front of his head black, and his suit and shirt
+// with it: every point of a body samples the sheet's white. It is bytes of our own now, white and skin from the first moment. Only the
+// printed decals pass through a canvas, a cell at a time, and a cell that can't be read stays bare skin until it can (own-pixels.ts).
+let atlas: THREE.DataTexture | null = null, ready: Promise<void> = Promise.resolve();
 /** the decals drawn into the atlas (they load asynchronously; the cells are bare skin until then) */
 export const facesReady = () => ready;
 /** the shared atlas (made once, on first use); null where there is no canvas (a build worker: geometry only) */
-export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }>, hair = 0x101013): THREE.CanvasTexture | null {
+export function faceAtlas(specs: Record<FaceId, { skin: number; aspect: number }>, hair = 0x101013): THREE.DataTexture | null {
   if (atlas) return atlas;
   if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas'); c.width = AW; c.height = AH;
-  const g = c.getContext('2d'); if (!g) return null;
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, AW, AH);
-  for (const [col, id] of ids.entries()) for (let row = 0; row < EXPRESSIONS; row++) { g.fillStyle = hex(specs[id].skin); g.fillRect(col * CELL, row * CELL, CELL, CELL); }
+  const sheet = new Uint8Array(AW * AH * 4).fill(255), texels = new Uint32Array(sheet.buffer);
+  for (const [col, id] of ids.entries()) {
+    const s = specs[id].skin, skin = new Uint32Array(new Uint8Array([s >> 16, s >> 8, s, 255]).buffer)[0];
+    for (let y = 0; y < EXPRESSIONS * CELL; y++) texels.fill(skin, y * AW + col * CELL, y * AW + (col + 1) * CELL);
+  }
+  /** a rectangle of colours onto the sheet; fewer of them than its pixels (the first coat): each as a block */
+  const put = (p: Patch) => {
+    const from = new Uint32Array(p.rgb.buffer), k = p.w / p.W;
+    for (let y = 0, was = -1; y < p.h; y++) {
+      const to = (p.y + y) * AW + p.x, row = Math.floor(y / k) * p.W;
+      if (k === 1) texels.set(from.subarray(row, row + p.W), to);
+      else if (row === was) texels.copyWithin(to, to - AW, to - AW + p.w);
+      else for (let i = 0; i < p.W; i++) texels.fill(from[row + i], to + i * k, to + (i + 1) * k);
+      was = row;
+    }
+  };
   // (Chad's sculpted head's paint, in the white row beside the point the bodies sample: sculpt-skin.ts. A coarse coat at once, about a
   // hundredth of a second, so the back of his head is never bare; then the fine one a slice at a time between frames, so that
   // meeting the first person on foot never holds a frame)
-  const put = (p: Patch) => {
-    const d = new ImageData(p.W, p.H); d.data.set(p.rgb);
-    if (p.W === p.w) { g.putImageData(d, p.x, p.y); return; }
-    const small = document.createElement('canvas'); small.width = p.W; small.height = p.H; small.getContext('2d')!.putImageData(d, 0, 0);
-    g.imageSmoothingEnabled = true; g.drawImage(small, p.x, p.y, p.w, p.h);
-  };
-  // (only on the whole sheet: on a page's narrow one it would lie over the white point every body samples)
-  const whole = ids === FACE_IDS;
+  // (only where there is room for it: on another character's narrow sheet it would lie over the white point every body samples)
+  const whole = ids.includes('chad');
   if (whole) for (const p of skinPaint(specs.chad.skin, hair, 8)) if (p) put(p);
-  const painted = (async () => {
-    if (!whole) return;
-    let t0 = performance.now();
-    for (const p of skinPaint(specs.chad.skin, hair)) {
-      if (p) put(p);
-      if (performance.now() - t0 > 5) { await new Promise((go) => setTimeout(go)); t0 = performance.now(); }
-    }
-  })();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  let since = performance.now();
+  const breathe = async () => { if (performance.now() - since > 5) { await new Promise((go) => setTimeout(go)); since = performance.now(); } };
+  const painted = (async () => { if (whole) for (const p of skinPaint(specs.chad.skin, hair)) { if (p) put(p); await breathe(); } })();
+  const t = new THREE.DataTexture(sheet, AW, AH, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = true;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
-  t.name = 'blocky-faces';
+  t.name = 'blocky-faces'; t.needsUpdate = true;
+  /** one cell, painted over its character's skin on a canvas of its own size: now, or as soon as it can be */
+  const cell = (col: number, row: number, paint: (g: Ctx) => void) => {
+    let late = false;
+    untilDone(() => {
+      const d = ownPixels(CELL, CELL, (g) => { g.fillStyle = hex(specs[ids[col]].skin); g.fillRect(0, 0, CELL, CELL); paint(g); }, true);
+      if (d) put({ x: col * CELL, y: row * CELL, w: CELL, h: CELL, W: CELL, H: CELL, rgb: d.data });
+      if (d && late) t.needsUpdate = true;
+      return !(late = !d);
+    });
+  };
   const own = ids.indexOf('mateo-reyes');
-  if (own >= 0) for (let row = 0; row < EXPRESSIONS; row++) simpleFace(g, own * CELL, row * CELL, specs['mateo-reyes'].aspect, row);
-  const jobs = ids.map((id, col) => {
+  if (own >= 0) for (let row = 0; row < EXPRESSIONS; row++) cell(own, row, (g) => simpleFace(g, 0, 0, specs['mateo-reyes'].aspect, row));
+  const decal = (id: FaceId, col: number, wait = 500): Promise<void> => {
     const d = DECALS[id]; if (!d) return Promise.resolve();
     const img = new Image();
     img.src = d.url;
-    return img.decode().then(() => {
+    return img.decode().then(async () => {
+      const r = placed(d, specs[id].aspect, 0, 0);
       for (let row = 0; row < EXPRESSIONS; row++) {
-        const r = placed(d, specs[id].aspect, col * CELL, row * CELL);
-        g.save(); g.beginPath(); g.rect(col * CELL, row * CELL, CELL, CELL); g.clip();
-        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-        g.drawImage(img, r.x, r.y, r.w, r.h);
-        if (d.full && row !== 2 && row !== 4) smile(g, d, r, specs[id].skin);
-        if (row === 1) blink(g, d, r, specs[id].skin);
-        if (row === 2 || row === 4) talk(g, d, r, specs[id].skin);
-        if (row === 3 || row === 4) hearts(g, d, r, specs[id].skin);
-        g.restore();
+        await breathe();
+        cell(col, row, (g) => {
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+          g.drawImage(img, r.x, r.y, r.w, r.h);
+          if (d.full && row !== 2 && row !== 4) smile(g, d, r, specs[id].skin);
+          if (row === 1) blink(g, d, r, specs[id].skin);
+          if (row === 2 || row === 4) talk(g, d, r, specs[id].skin);
+          if (row === 3 || row === 4) hearts(g, d, r, specs[id].skin);
+        });
       }
       t.needsUpdate = true;
-    }, () => { /* a decal that fails to load leaves its cells bare skin */ });
-  });
-  ready = Promise.all([painted, ...jobs]).then(() => { t.needsUpdate = true; });
+    }, () => { setTimeout(() => void decal(id, col, Math.min(8000, wait * 2)), wait); });   // (not read: the cells are bare skin until it is)
+  };
+  ready = Promise.all([painted, ...ids.map((id, col) => decal(id, col))]).then(() => { t.needsUpdate = true; });
   atlas = t;
   return t;
 }

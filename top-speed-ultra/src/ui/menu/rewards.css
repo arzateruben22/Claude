@@ -39,7 +39,7 @@ html .overlay .ur .ur-main:not(:disabled):not(#_) { min-height: 52px; border-col
 html .overlay .ur .ur-actions:has(> .ur-main:not(:disabled)):not(#_) { display: contents; }
 html .overlay .ur .ur-actions > .ur-main:not(:disabled):not(#_) { position: sticky; z-index: 3; bottom: 0; display: block; width: 100%; margin: 0 0 12px; text-transform: uppercase; box-shadow: 0 14px 40px -12px rgba(138, 99, 255, 0.9), 0 0 0 6px rgba(3, 3, 8, 0.6); }
 
-/* the Tempesta's card, under the case: its picture, its name and tier, its chance, its counter */
+/* the Tempesta's card, under the case: its picture, its name and tier, its chance */
 html .overlay .ur .ur-tempesta:not(#_) { padding: 18px; border-radius: 16px; background: #0a0c17; }
 html .overlay .ur .ur-t-head:not(#_) { display: grid; grid-template-columns: 128px minmax(0, 1fr); justify-content: start; gap: 4px 14px; }
 html .overlay .ur .ur-t-head:not(:has(img)):not(#_) { display: flex; }
@@ -49,10 +49,6 @@ html .overlay .ur .ur-t-head img ~ .ur-chip:not(#_) { justify-self: start; align
 html .overlay .ur .ur-t-head img ~ .ur-chip:not(#_)::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #8a63ff; }
 html .overlay .ur .ur-t-chance:not(#_) { color: #c4c7d2; font: 400 15px/1.2 var(--f-ui); }
 html .overlay .ur .ur-t-chance em:not(#_) { margin-right: 6px; color: #fff; font: 700 28px/1 var(--f-display); letter-spacing: 0; }
-html .overlay .ur .ur-tempesta .ur-pips:not(#_) { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: 100%; }
-html .overlay .ur .ur-tempesta .ur-pips i:not(#_) { width: auto; height: 6px; border: 0; border-radius: 3px; transform: none; font-size: 0; background: rgba(255, 255, 255, 0.12); box-shadow: none; }
-html .overlay .ur .ur-tempesta .ur-pips i.next:not(#_) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
-html .overlay .ur .ur-tempesta .ur-pips i.on:not(#_) { background: linear-gradient(90deg, #2fe6ff, #8a63ff); }
 html .overlay .ur .ur-tempesta .ur-how summary:not(#_) { color: #6feaff; }
 
 @media (max-height: 475px) {

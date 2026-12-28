@@ -36,10 +36,10 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/test-cast.html?who=kate-morgan&lod=0&quality=high`);
   await page.waitForFunction(() => window.__cast?.ready || window.__cast?.error, null, { timeout: 900000 });
   const err = await page.evaluate(() => window.__cast.error); if (err) throw new Error(err);
-  // (each character's column of the atlas, every expression, as one hash)
-  const hashes = (p) => p.evaluate(() => { window.__faces = async () => {
+  // (each character's column of the atlas, every expression, as one hash; the atlas is bytes since 2026-12-27: here on a canvas)
+  const hashes = (p) => p.evaluate(() => { window.__sheet = (t) => { const { data, width, height } = t.image, c = document.createElement('canvas'); c.width = width; c.height = height; c.getContext('2d', { willReadFrequently: true }).putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0); return c; }; window.__faces = async () => {
     const { faceAtlas, facesReady, FACE_IDS, CELL } = await import('/blocky/faces.ts'); await facesReady();
-    const g = faceAtlas(null).image.getContext('2d'), o = {};
+    const g = window.__sheet(faceAtlas(null)).getContext('2d'), o = {};
     for (const [i, id] of FACE_IDS.entries()) o[id] = [...new Uint8Array(await crypto.subtle.digest('SHA-256', g.getImageData(i * CELL, 0, CELL, CELL * 5).data))].slice(0, 6).map((v) => v.toString(16).padStart(2, '0')).join('');
     return o;
   }; });
@@ -97,7 +97,7 @@ try {
     // the wardrobe: a jacket over the leggings, trousers under the top, both
     out.fits = [{ top: 'aurora_shift_set' }, { bottom: 'nightfall_tailoring' }, { top: 'silverline_racing', bottom: 'silverline_racing' }].map((slots) => { const l = fitted(L, { slots, fits: slots.top === 'aurora_shift_set' ? { top: 'classic' } : {} }); return { changed: l !== L, top: l.top.kind, outer: l.outer?.kind ?? null, bottom: l.bottom.kind, tris: buildFigure(l, layout(l), 1, null).idx.length / 3 }; });
     // the face rows, from the atlas the game draws with
-    const c = faceAtlas(null).image, g = c.getContext('2d'), col = FACE_IDS.indexOf('kate-morgan'), sk = [16, 8, 0].map((k) => (L.skin >> k) & 255);
+    const c = window.__sheet(faceAtlas(null)), g = c.getContext('2d'), col = FACE_IDS.indexOf('kate-morgan'), sk = [16, 8, 0].map((k) => (L.skin >> k) & 255);
     out.rows = [0, 1, 2, 3, 4].map((row) => {
       const d = g.getImageData(col * CELL, row * CELL, CELL, CELL).data; let rose = 0, dark = 0, teeth = 0, black = 0, x0 = 999, x1 = 0, y0 = 999, y1 = 0;
       for (let yy = Math.round(CELL * 0.655); yy < CELL * 0.84; yy++) for (let x = Math.round(CELL * 0.33); x < CELL * 0.67; x++) {

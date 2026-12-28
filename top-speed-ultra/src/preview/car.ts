@@ -19,7 +19,7 @@ import { Kit, V3, v3, clamp, sstep, withAO, patch } from './car-kit';
 import * as M from './car-mats';
 import { bodyFor, lampMaterials, CarBody } from './car-body';
 import { addWheel, TREAD_V, type WheelStyle } from './car-wheel';
-import { badgeTex, goldBadgeTex, wordmarkTex, ocMarkTex, plateTex, contactShadow, glowTex, peelNormal, once } from './car-tex';
+import { badgeTex, goldBadgeTex, wordmarkTex, ocMarkTex, plateTex, contactShadow, glowTex, roventeGlow, peelNormal, once } from './car-tex';
 import { CarId, shapeFor, rearR, STANDARD_LED, type Edition } from './car-shape';
 import { wakeable } from './car-wake';
 
@@ -28,7 +28,7 @@ export type { CarId, Edition } from './car-shape';
 // edition: the OC Hypercar's. 'standard' (the car earned on Founders' Road) has neutral white strips and blades; the default
 // ('founder') has Founder Ice. No other car has either.
 // materials: the quality of its materials (their textures' size) when it is not the shape's: the menu's car on Low (PlayerCar)
-export interface CarOptions { wipers?: boolean; liquid?: boolean; edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle; doorMirror?: boolean }   // rim: a garage style in place of the car's own
+export interface CarOptions { wipers?: boolean; liquid?: boolean; edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle; doorMirror?: boolean | 'both' }   // rim: a garage style in place of the car's own
 
 // the colours each interior shows through the glass from outside
 const SIL: Record<string, [number, number]> = { gt: [0x161618, 0x5c2c12], brio: [0x161618, 0x1b2233], corsa: [0x141416, 0x1a1a1c], vela: [0x1a1a1c, 0x8e8981], hyper: [0x141416, 0x1a1a1c] };
@@ -123,6 +123,7 @@ export function restyleCar(g: THREE.Object3D, q: Quality, id: CarId, look: { pai
   if (!mats) return false;
   const cal = look.caliper ?? { hex: shapeFor(id).caliper, metal: false };
   const next: Record<string, THREE.Material> = { paint: carPaint(look.paint, q, id, look.finish ?? null), mirrorPaint: carPaint(look.paint, q, id, look.finish ?? null, true), ...caliperMaterials(cal.hex, cal.metal) };
+  if (mats.rearPaint) next.rearPaint = rearLacquer(next.paint, look.paint, q);
   const swap = new Map<THREE.Material, THREE.Material>();
   for (const k of Object.keys(next)) if (mats[k] && mats[k] !== next[k]) swap.set(mats[k], next[k]);
   if (!swap.size) return false;
@@ -133,7 +134,27 @@ export function restyleCar(g: THREE.Object3D, q: Quality, id: CarId, look: { pai
 
 // the lettering each Rossini-built body carries (tail and calipers), by car id; the Rossini GT's reads ROSSINI
 const WORDMARK: Partial<Record<CarId, string>> = { 'rossini-brio': 'FOLATA', 'rossini-corsa': 'TEMPESTA', 'rossini-scarlatta': 'ROVENTE' };
-// every material the car's kit can file geometry under
+// A hint of the lamps reflected by the painted slot. Keep the stock paint's
+// program, maps and finish. Never tint the nose, other paints or another car.
+const reflected = new WeakMap<THREE.Material, THREE.Material>();
+export function rearLacquer(base: THREE.Material, hex: number, quality: Quality): THREE.Material {
+  let mat = reflected.get(base);
+  if (!mat) {
+    const m = (base as THREE.MeshPhysicalMaterial).clone();
+    m.onBeforeCompile = base.onBeforeCompile;
+    m.customProgramCacheKey = base.customProgramCacheKey;
+    if (hex === shapeFor('rossini-scarlatta').paint) {
+      // The phone's toon pass already lifts the red channel at night.
+      const phone = quality === 'phone';
+      m.color.multiplyScalar(phone ? 1.05 : 1.46);
+      m.emissive.setRGB(phone ? .038 : .29, .0008, .004);
+    }
+    reflected.set(base, m);
+    mat = m;
+  }
+  return mat;
+}
+// Every material the car's kit can file geometry under.
 export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: CarId = 'rossini-gt', edition: Edition = 'founder'): Record<string, THREE.Material> {
   const P = shapeFor(id), B = bodyFor(id), std = edition === 'standard' && P.brand === 'oc';
   const lamps = lampMaterials(P.headStyle, std);
@@ -162,12 +183,12 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   // levels PlayerCar reads from userData.levels as it does every tail material's; as an LED it keeps a pixel and more of
   // width on a phone at the chase camera's distance (car-mats led). Its own colours, so the cached material is its alone)
   if (P.chevrons) {
-    const t = M.led(0xff3a26, 0xd80c06, q, 0x7a0403);
+    const t = M.led(0xff4e2e, 0xf50405, q, 0x920004);
     t.userData.levels = q === 'high' ? [2.2, 6.5] : [1.5, 4.8];
     extra.tail = t;
   }
-  // (Sunday's cars pass B: the Rovente's metal rear grille, P.tailGrille; its frame in the same metal, car-mats metalMesh)
-  if (P.tailGrille) extra.grilleMesh = M.metalMesh(q, P.tailGrille.tile);
+  // Metal surround on the Rovente's two deck vents.
+  if (P.deckMesh) extra.grilleMesh = M.metalMesh(q, 0.15);
   // the tail bar's haze on the brakes (additive, unlit): the bar is 2 cm tall, a pixel or two from the chase camera, so
   // its own brake level hardly shows there; the haze spreads the stop light over the black channel round it
   // (and over the Rovente's two chevron lamps)
@@ -235,7 +256,10 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     // light grey slab at 0.55); the same on the phone)
     carbon: P.carbonTint === undefined ? M.carbon(q) : M.carbon(q, 0.05, { tint: q === 'high' ? 0xb4bac4 : 0xa0a6b0, cc: 0.12, env: 0.35, weave: 3.5 }), grille: M.honeycomb(q, 0.15), liner: M.stipple(q, 0x161617, 0.05),
     lamp: lamps.lamp, tail: lamps.tail,
-    chrome: M.chrome(0.12, 0xd8dadd), mirror: M.chrome(0.015, 0xb9bfc6), rubber: M.rubber(),
+    chrome: M.chrome(0.12, 0xd8dadd),
+    // (the door mirrors' glass: dark, with a soft sky in it, about an eighth of its light. As bright as the sky itself it
+    // read as a hole through the housing. Retro takes a quarter of the colour again: its chrome shows flat sky)
+    mirror: once('m.mirrorGlass', () => { const m = M.chrome(0.14, 0x55606b); m.userData.retroAlbedo = 0.25; return m; }), rubber: M.rubber(),
     badge: once('m.badge' + P.brand, () => new THREE.MeshPhysicalMaterial({ map: badgeTex(256, P.brand), roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 })),
     word: once('m.word' + mark, () => new THREE.MeshStandardMaterial({ color: 0xe4e6e8, alphaMap: word(1024, 128), alphaTest: 0.5, metalness: 1, roughness: 0.18 })),
     interior: once('m.cabin' + silI, () => M.patchedStd(silI, 0.6)),
@@ -247,9 +271,30 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     calText: once('m.caltext' + mark, () => new THREE.MeshStandardMaterial({ color: 0xf4f4f2, map: word(1024, 128), alphaTest: 0.5, roughness: 0.4 })),
   };
   // the Rovente's own (absent on every other car, whose materials are exactly as before): its chevron lamps' LED tail
-  // material (above), and the emblem on its nose and tail, a gold ring and R on the paint cut from the map's alpha
+  // material (above), and the emblem on its nose, a gold ring and R on the paint cut from the map's alpha
   // (P.goldBadge; the wheels' centre caps keep the enamel badge)
-  if (P.chevrons && extra.tail) out.tail = extra.tail;
+  if (P.chevrons && extra.tail) {
+    out.tail = extra.tail;
+    out.rearPaint = rearLacquer(out.paint, paint, q);
+    out.brakeGlow = once('m.rovente.brakes', () => {
+      const glow = (extra.brakeGlow as THREE.MeshBasicMaterial).clone();
+      glow.map = roventeGlow();
+      glow.color.setRGB(1.15, .012, .002);
+      glow.opacity = .57;
+      return glow;
+    });
+    out.ember = once('m.rovente.ember', () => {
+      const spill = (out.brakeGlow as THREE.MeshBasicMaterial).clone();
+      // The stylizer hides additive glass films. Keep this road reflection
+      // depth-tested, using the same lamp program and SRC_ALPHA + ONE blend.
+      spill.blending = THREE.CustomBlending;
+      spill.blendSrc = THREE.SrcAlphaFactor;
+      spill.blendDst = THREE.OneFactor;
+      spill.color.setRGB(.94, .014, .006);
+      spill.opacity = .72;
+      return spill;
+    });
+  }
   if (P.goldBadge) out.emblem = once('m.emblemGold', () => new THREE.MeshPhysicalMaterial({ color: 0xd9a649, map: goldBadgeTex(256), alphaTest: 0.5, metalness: 1, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.05 }));
   return out;
 }
@@ -313,17 +358,33 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   const full = (o.cabin ?? 'full') === 'full';
   // (doorMirror: the driver's door mirror built apart, into its own group, for a door that carries it: preview/car-doors.ts)
   const mk = o.doorMirror ? new Kit() : null;
+  // Only the Rovente's two-door garage preview needs a second moving mirror.
+  const passenger = id === 'rossini-scarlatta' && o.doorMirror === 'both' ? new Kit() : null;
+  if (passenger) passenger.ao = kit.ao;
   B.buildBody(kit, { q, glass: full, wipers: o.wipers, ...(mk ? { mirrors: false } : {}) });
-  if (mk) { mk.ao = kit.ao; B.mirrorParts(kit, 1, true); B.mirrorParts(mk, -1, true); }
+  if (mk) { mk.ao = kit.ao; B.mirrorParts(passenger ?? kit, 1, true); B.mirrorParts(mk, -1, true); }
   if (full) B.cabinSilhouette(kit);
   if (o.wheels ?? true) addWheels(kit, B, q, o.rim);          // false: the game adds its own wheels, which spin and steer
   const mats = carMaterials(o.paint ?? P.paint, o.materials ?? q, o.caliper ?? P.caliper, id, o.edition);
   if (o.liquid) mats.paint = carPaint(o.paint ?? P.paint, o.materials ?? q, id, null, false, true);
-  kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
+  const parts = kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'rearPaint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
+  // The lacquer needs its own batch for the stock red. Expose both painted
+  // panels as body paint so wraps (including Aurora) cover the entire car.
+  if (parts.rearPaint) parts.rearPaint.name = 'paint';
   if (mk) {
     const dm = new THREE.Group(); dm.name = 'door-mirror'; g.add(dm);
     mk.build(mats, dm, { shadow: (k) => k === 'mirrorPaint' || k === 'dark' || k === 'carbon' });
     g.userData.doorMirror = dm;
+    if (passenger) {
+      const pm = new THREE.Group(); pm.name = 'passenger-mirror'; g.add(pm);
+      passenger.build(mats, pm, { shadow: (k) => k === 'mirrorPaint' || k === 'dark' || k === 'carbon' });
+      g.userData.passengerMirror = pm;
+    }
+  }
+  const ember = P.chevrons && g.getObjectByName('ember');
+  if (ember) {
+    ember.visible = false;
+    ember.renderOrder = 2;  // over the car's contact shadow, like tailGlow
   }
   for (const k of SWITCHED_LAMPS) { const m = g.getObjectByName(k); if (m) m.visible = false; }
   for (const k of P.chevrons ? ['led', 'ledTail', 'tail'] : ['led', 'ledTail']) { const m = g.getObjectByName(k); if (m) M.ledScreen(m as THREE.Mesh); }

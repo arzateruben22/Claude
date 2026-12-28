@@ -17,7 +17,7 @@ import vela_e_p from './vela-e-paint.webp';
 export type Ride = { pic: string; paint?: string; w: number; h: number };
 export const RIDES: Record<string, Ride> = {
   'oc-hyper': { pic: oc_hyper, paint: oc_hyper_p, w: 599, h: 438 },
-  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? { 'oc_halo': { pic: oc_halo, w: 549, h: 396 } } : {}),
+  ...(typeof __HALO__ !== 'undefined' && __HALO__ ? { 'oc_halo': { pic: oc_halo, w: 549, h: 396 } } : {}),
   ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? { 'oc_monarch': { pic: oc_monarch, w: 578, h: 549 } } : {}),
   'oc_vespera': { pic: oc_vespera, w: 580, h: 441 },
   'rossini-brio': { pic: rossini_brio, paint: rossini_brio_p, w: 515, h: 413 },

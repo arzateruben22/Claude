@@ -12,7 +12,7 @@ from the facts in the "Why" column.
 | Question (Apple's category) | Answer | Why (what the game has, and where) |
 | --- | --- | --- |
 | Cartoon or fantasy violence | **None** | No fighting, no weapons, no injuries. |
-| Realistic violence | **Infrequent / mild** | Cars crash into traffic and walls (no injuries, no people hurt, no blood: the car stops or the run ends). Pursuit is a police chase: police cars follow you and a "Busted" bar fills while a unit is close; no arrest scene, no weapons, no shooting. If Apple's guidance treats car crashes with no injury as "none", pick None. |
+| Realistic violence | **Infrequent / mild** | Cars crash into traffic and walls (no injuries, no people hurt, no blood: the car stops or the run ends). Pursuit is a police chase: police cars follow you and a "Busted" bar fills while a unit is close; at Heat 5 a SWAT barricade can close the far left lane, with officers behind shields, no firearms; touching it ends the run and hurts nobody; no arrest scene, no weapons, no shooting. If Apple's guidance treats car crashes with no injury as "none", pick None. |
 | Prolonged graphic or sadistic realistic violence | **None** | |
 | Guns or other weapons | **None** | No weapons anywhere. |
 | Profanity or crude humour | **None** | The game's lines were written without swearing. (Not machine-checked; a final read of the on-foot venues' lines is worth doing: `src/onfoot/engine/sim/lines.ts`.) |
@@ -27,7 +27,7 @@ from the facts in the "Why" column.
 | Unrestricted web access | **No** | The game has no browser. The few links (the credits' licences) open in Safari, outside the app. |
 | User-generated content | **No** | The only thing a player types is their own driver name, shown on their own run cards on their own phone; nothing is shared. (Proximity chat is a test in owner mode only, which the app build cannot turn on, so it never loads.) |
 | Messaging and chat | **No** | Same: no chat in the app build. |
-| Advertising | **Yes** (from 2026-12-09; owner's rule in CLAUDE.md "Ads") | Freeway billboards in Free Drive (our own house ads today, labelled "Ad" / "Test ad") and an opt-in rewarded ad to continue a Pursuit run after a bust. No interstitials. Ad requests set **max ad content rating Teen** (`src/ads/admob.ts` `maxAdContentRating: 'Teen'`), not child-directed. See "Ads and the rating" below. |
+| Advertising | **Yes** (from 2026-12-09; owner's rule in CLAUDE.md "Ads") | Freeway billboards in Free Drive (our own house ads today, labelled "Ad" / "Test ad") and an opt-in rewarded ad to continue a Pursuit run after the police stop you. One full-screen (interstitial) ad after every fifth finished run, on the results screen only (owner, 2026-12-23); today our own test ad. Ad requests set **max ad content rating Teen** (`src/ads/admob.ts` `maxAdContentRating: 'Teen'`), not child-directed. See "Ads and the rating" below. |
 | In-app purchases | **Yes** (if any product ships in v1: see `products.md`) | Non-consumable cosmetics and one founder car. Apple asks this separately from the rating. |
 | Parental controls / age assurance (if asked) | **No parental controls of our own; the store asks the player's birth month and year before any purchase and refuses under 13** | The age question is neutral and keeps only "13 or over" (`src/store/account.ts`). Under 18, the store asks for a parent's or guardian's yes. |
 

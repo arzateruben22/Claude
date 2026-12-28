@@ -1,0 +1,74 @@
+# The first run on the joined v117 (50febeaa5 and later): the release list without the 27 groups the main machine is running itself.
+plunaU-pd  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=ultra --only=pursuit-day
+plunaU-fr  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=ultra --only=free
+plunaU-wv  | 580 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=ultra --only=walk,venues
+plunaR     | 354 | - | node tests/no-new-programs.mjs $GAME_HTML --who=luna --look=retro --only=pursuit-day,free,walk,venues
+pchadU-pd  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=chad --look=ultra --only=pursuit-day
+pchadU-wa  | 330 | - | node tests/no-new-programs.mjs $GAME_HTML --who=chad --look=ultra --only=walk
+pstock-un  | 400 | - | node tests/no-new-programs.mjs $GAME_HTML --look=ultra --only=pursuit-night
+pstock-ua  | 400 | - | node tests/no-new-programs.mjs $GAME_HTML --look=ultra --only=anaheim
+pstock-r   | 220 | - | node tests/no-new-programs.mjs $GAME_HTML --look=retro --only=pursuit-night,anaheim
+lfig       |  11 | - | node tests/luna-figure.mjs
+hfig       |  13 | - | node tests/hands-figure.mjs
+lmark      |   2 | - | $N tests/luna-markup.mjs
+lcases     |   3 | - | $N --test tests/luna-cases.mjs
+lcaseson   |   3 | - | node --import ./tests/luna-on.mjs --experimental-strip-types --no-warnings --test tests/luna-cases.mjs
+lmenu      |  68 | - | LUNA_HTML=$GAME_HTML LUNA_OUT=$TOP/lunamenu $N tests/luna-menu.mjs
+lmem       | 690 | - | node tests/luna-memory.mjs --quality=ultra
+odds       | 166 | - | node --test tests/ultra-ledger.mjs tests/tempesta-cases.mjs tests/tempesta-server.mjs tests/cases-13.mjs
+rarity     |   1 | - | $N tests/ultra-rarity.mjs
+door       | 595 | - | node tests/getout-doors.mjs $GAME_HTML --car=rossini-gt --who=luna --quality=ultra --venues=lot57,stoppage --out=$TOP/out --tag=luna
+chad       |  37 | - | node tests/chad-look.mjs
+reg-purs   | 230 | - | node tests/regression.mjs --only=pursuit
+reg-inter  | 280 | - | node tests/regression.mjs --only=interchanges
+crazier    |  33 | - | node tests/pursuit-crazier.mjs
+ultra      |   9 | - | node tests/pursuit-ultra.mjs
+neon       | 515 | - | node tests/anaheim-neon.mjs $GAME_HTML
+deadlock   |  69 | - | node tests/traffic-deadlock.mjs $GAME_HTML
+tips       | 205 | - | node tests/power-tips.mjs $GAME_HTML
+ground     |  49 | - | node tests/ground-show.mjs
+vvt        | 110 | - | node tests/vv-title.mjs $R/dist/vv-artifact.html
+rdoors     |  23 | - | node tests/rovente-doors.mjs $GAME_HTML
+rgetout    | 610 | - | node tests/getout-doors.mjs $GAME_HTML --car=rossini-scarlatta --quality=ultra --venues=lot57,stoppage --out=$TOP/out --tag=rov
+abort      | 110 | - | node tests/getout-abort.mjs $GAME_HTML
+gset       | 325 | - | node tests/getout-settings.mjs $GAME_HTML
+lost       | 232 | - | node tests/turn-phone.mjs
+wtrip      | 101 | - | node tests/wide-streets-trip.mjs $GAME_HTML
+ctouch     |  43 | - | node tests/cops-robbers-touch.mjs $GAME_HTML
+closs      |  55 | - | node tests/cops-robbers-loss.mjs $GAME_HTML
+street1    |  32 | - | r=0; node tests/wide-streets-drive.mjs || r=1; node tests/anaheim-grid-lanes.mjs || r=1; node tests/anaheim-tapers.mjs || r=1; node tests/anaheim-shoulders.mjs || r=1; node tests/anaheim-furniture.mjs || r=1; node tests/anaheim-neon4.mjs || r=1; exit $r
+street2    |  14 | - | r=0; node tests/anaheim-turnarounds.mjs || r=1; node tests/anaheim-network.mjs || r=1; node tests/anaheim-navigation.mjs || r=1; node tests/house-walk.mjs || r=1; exit $r
+dyn        |  19 | - | node tests/dynamics.mjs
+notices    |   1 | - | $N tests/notices.mjs
+addon      |  10 | - | $N tests/ultra-addon.mjs
+vespera    |  13 | - | node tests/vespera-cockpit.mjs
+reg-map    | 150 | - | node tests/regression.mjs --only=venues-map
+reg-scar   | 150 | - | node tests/regression.mjs --only=scarlatta
+reg-pack   | 250 | - | node tests/regression.mjs --only=cast-pack,cast-pack-venues
+reg-pseat  | 200 | - | node tests/regression.mjs --only=cast-pack-seat,cast-pack-seat-phone
+reg-seat   | 200 | - | node tests/regression.mjs --only=cast-seat,cast-seat-phone
+reg-surv   | 150 | - | node tests/regression.mjs --only=survival,abilities
+reg-social | 250 | - | node tests/regression.mjs --only=onfoot-social,chat
+r8-cloud   | 150 | - | node tests/regression.mjs --only=ultra-cloud,ultra-showcase
+r8-rewards | 250 | - | node tests/regression.mjs --only=ultra-rewards,house
+r8-cpu     | 150 | - | node tests/regression.mjs --only=anaheim-cpu
+r8-online  | 200 | - | node tests/regression.mjs --only=online-free-drive
+r8-vphone  | 400 | - | node tests/regression.mjs --only=venue-phone
+park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
+ribbon     | 400 | - | node tests/pursuit-loop.mjs --only=runs,rides,rules,still
+swatwall   |  60 | new | node tests/swat-wall.mjs
+shout      |  60 | new | node tests/heat5-shout.mjs
+arms1      | 330 | new | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
+arms2      | 460 | new | node tests/getout-arms.mjs $GAME_HTML --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=chad,luna
+autopilot  | 400 | new | node tests/pursuit-autopilot.mjs --n=120
+garoutes   | 200 | new | node tests/garage-routes.mjs $GAME_HTML $TOP/garoutes
+gaframes   | 120 | new | R8_PROOF_DIR=$TOP/gaframes node tests/ultra-garage-frames.mjs
+parked1    | 500 | new | node tests/parked-hd.mjs --dist=$R/dist --venues=lot57 --out=$TOP/parked1
+parked2    | 500 | new | node tests/parked-hd.mjs --dist=$R/dist --venues=bar --out=$TOP/parked2
+checkmain  |  17 | - | node tools/three-file-page/check.mjs $LIVE/main
+checkvv    |  23 | - | node tools/three-file-page/check.mjs $LIVE/vv
+types      |  30 | - | npx tsc --noEmit -p .
+render     | 612 | alone | node tests/regression.mjs --only=render
+cr         |  98 | alone | node tests/regression.mjs --only=cops-robbers
+loopbtn    | 188 | alone | node tests/loop-button.mjs $R/dist/artifact.html
+perf       | 150 | alone | node tests/regression.mjs --only=perf

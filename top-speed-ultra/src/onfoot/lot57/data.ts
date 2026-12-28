@@ -4,6 +4,7 @@
 // heights, parking areas and land use come from the data; road widths, markings, lamps and trees are our defaults
 // where the data has none (PROJECT_OC_ON_FOOT.md, "The street world around it"). No names are drawn. The real
 // footprints and lot features inside our site (coords.ts SITE) are dropped and replaced by our own layout.
+import { DUPONT_KERB } from '../venues/house/def';
 import sliceJson from '../../data/anaheim/slice.json';
 import { MAPPED_PARK, PLAZA_PALM } from '../schefller/plan';
 import { ORIGIN, SITE, EDGE, DATA_VIEW, PLAN, ballparkApron } from './coords';
@@ -59,6 +60,18 @@ export interface StreetWorld {
   counts: Record<string, number>;
 }
 
+// Game-design lanes per direction. This compact walking slice has different segment
+// indices from the drive; names survive the Vite trim, including on the divided legs.
+function frontageLanes(name: string) {
+  switch (name) {
+    case 'South State College Boulevard': return 4;
+    case 'East Orangewood Avenue': return 3;
+    case 'South Dupont Drive': case 'Rampart Street': case 'North Rampart Street':
+    case 'Artisan Court': case 'South Jacaranda Street': return 2;
+    default: return 0;
+  }
+}
+
 const ROAD_W = (cls: string, sub: string, ow: boolean): number => {
   if (cls === 'primary') return ow ? 12 : 24;
   if (cls === 'secondary') return ow ? 11.5 : 30;
@@ -81,6 +94,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   const colliders: Collider[] = [], sidewalks: P2[][] = [], crosswalks: P2[][] = [];
   const counts: Record<string, number> = { roads: 0, sidewalks: 0, crosswalks: 0, buildings: 0, buildingsDropped: 0, parking: 0, landuse: 0 };
   const roadLines: { pts: P2[]; w: number }[] = [];
+  const frontage: typeof roadLines = [];
   let loop: P2[] | null = null;
 
   // ------------------------------------------------------------------ streets, sidewalks, crosswalks
@@ -100,14 +114,19 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
       for (const q of along(pts, 28)) steelB.cyl(q.x, 0, q.z, 0.9, 0.9, 6.6, 8, 0xa7a299);
       continue;
     }
-    const W = ROAD_W(cls, sub, s.ow === 1);
+    const lanes = frontageLanes(name);
+    const W = lanes ? lanes * 3.6 * (s.ow === 1 ? 1 : 2) + 1.2 : ROAD_W(cls, sub, s.ow === 1);
     if (W > 0) {
       road.ribbon(pts, W, 0.02, 0xffffff); roadLines.push({ pts, w: W }); counts.roads++;
-      if (inBox(pts, NEAR)) roadMarkings(mark, pts, cls, W, s.ow === 1);
+      if (lanes && inBox(pts, NEAR)) frontage.push({ pts, w: W });
+      if (inBox(pts, NEAR)) roadMarkings(mark, pts, cls, W, s.ow === 1, lanes);
       continue;
     }
     if (cls === 'footway' && sub === 'sidewalk') {
-      walk.slab(pts, 2.0, 0, 0.15, 0xffffff, 0xd9d4ca); sidewalks.push(pts); counts.sidewalks++;
+      // End the raised walk where it reaches the north aisle. A service drive used
+      // to pass under this slab; both apron crossings should stay at lot level.
+      while (pts.length > 2 && pts[0][0] > PLAN.dupontWestKerb && pts[0][0] < -52.4 && pts[0][1] > 25) pts.shift();
+      sidewalks.push(pts); counts.sidewalks++;
       continue;
     }
     if (cls === 'footway' && sub === 'crosswalk') {
@@ -116,6 +135,23 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
     }
     if (cls === 'footway' || cls === 'path' || cls === 'cycleway' || cls === 'pedestrian') walk.ribbon(pts, 1.8, 0.02, 0xe8e4dc);
   }
+
+  // Match the mapped pavement and the ends of its crossings to the new kerb. The
+  // walk grid, walkers, poles and palms all use these same points.
+  const nearest: P2 = [0, 0];
+  const setBack = (point: P2) => {
+    for (const {pts, w} of frontage) {
+      const d = distToLine(point[0], point[1], pts, nearest), target = w / 2 + 1.06;
+      if (d >= target || d < w / 2 - 0.5) continue;
+      point[0] += (point[0] - nearest[0]) * (target - d) / d;
+      point[1] += (point[1] - nearest[1]) * (target - d) / d;
+    }
+  };
+  for (const sw of sidewalks) {
+    sw.forEach(setBack);
+    walk.slab(sw, 2.0, 0, 0.15, 0xffffff, 0xd9d4ca);
+  }
+  for (const cw of crosswalks) { setBack(cw[0]); setBack(cw[cw.length - 1]); }
 
   // ------------------------------------------------------------------ crosswalk ladders: stripes on the carriageway only;
   // where a mapped crossing runs over a parkway strip or a median, a plain concrete walk instead of paint on dirt
@@ -126,7 +162,7 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   const blockRing: P2[] = [];
   if (loop) {
     // the loop runs from Orangewood south down the west leg and back up the east leg: its inside is on the left
-    const inner = offsetLine(loop, 5.6);
+    const inner = offsetLine(loop, DUPONT_KERB);
     const kerbZ = -55.2;                  // Orangewood's south kerb in front of the block (the sidewalk's road edge)
     let a = 0; while (a < inner.length - 1 && inner[a][1] < kerbZ) a++;
     let b = inner.length - 1; while (b > 0 && inner[b][1] < kerbZ) b--;
@@ -308,24 +344,31 @@ export function buildStreets(kit: Kit, mats: Mats, drop: (x: number, z: number) 
   return { colliders, roads: roadLines, blockRing, sidewalks, crosswalks, lamps, palms, counts };
 }
 
-function distToLine(x: number, z: number, pts: P2[]) {
+function distToLine(x: number, z: number, pts: P2[], nearest?: P2) {
   let best = Infinity;
   for (let i = 1; i < pts.length; i++) {
     const [ax, az] = pts[i - 1], [bx, bz] = pts[i], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
     let t = l2 > 0 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
-    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+    const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < best) {
+      best = d;
+      if (nearest) { nearest[0] = ax + dx * t; nearest[1] = az + dz * t; }
+    }
   }
   return best;
 }
 
+// Spend dash geometry where the player can see it on foot, including around
+// the south bend. A through segment can continue hundreds of metres off scene.
+const PAINT = { x0: EDGE.x0 - 30, x1: EDGE.x1 + 30, z0: EDGE.z0 - 30, z1: EDGE.z1 + 30 };
 const WHITE = 0xf4f2ea, YELLOW = 0xefbc4e;   // (the double line as the drive paints it, anaheim/StreetMesh.ts: the step out of the car shows both)
-function line(b: Batch, pts: P2[], off: number, w: number, hex: number, dash?: [number, number]) {
+function line(b: Batch, pts: P2[], off: number, w: number, hex: number, dash?: [number, number], bounds?: typeof NEAR) {
   const o = offsetLine(pts, off);
   if (!dash) { b.ribbon(o, w, 0.035, hex); return; }
   const total = polyLen(o);
   for (let t = 0; t < total; t += dash[0] + dash[1]) {
     const piece = sliceLine(o, t, Math.min(total, t + dash[0]));
-    if (piece.length >= 2) b.ribbon(piece, w, 0.035, hex);
+    if (piece.length >= 2 && (!bounds || inBox(piece, bounds))) b.ribbon(piece, w, 0.035, hex);
   }
 }
 function sliceLine(pts: P2[], a: number, b: number): P2[] {
@@ -341,8 +384,18 @@ function sliceLine(pts: P2[], a: number, b: number): P2[] {
   }
   return out;
 }
-function roadMarkings(b: Batch, pts: P2[], cls: string, W: number, ow: boolean) {
+function roadMarkings(b: Batch, pts: P2[], cls: string, W: number, ow: boolean, lanes: number) {
   if (polyLen(pts) < 8) return;
+  if (lanes) {
+    for (const side of [1, -1]) {
+      if (!ow) line(b, pts, side * 0.15, 0.14, YELLOW);
+      if (cls === 'secondary') line(b, pts, side * (W / 2 - 0.5), 0.12, ow && side === 1 ? YELLOW : WHITE);
+    }
+    const count = ow ? lanes : lanes * 2;
+    const bounds = lanes === 2 ? NEAR : PAINT;
+    for (let i = 1; i < count; i++) if (ow || i !== lanes) line(b, pts, (i - count / 2) * 3.6, 0.12, WHITE, [3, 9], bounds);
+    return;
+  }
   if (cls === 'secondary' || cls === 'primary') {
     if (ow) { line(b, pts, W / 2 - 0.5, 0.12, YELLOW); line(b, pts, -(W / 2 - 0.5), 0.12, WHITE); line(b, pts, 0, 0.12, WHITE, [3, 9]); return; }
     line(b, pts, 0.15, 0.14, YELLOW); line(b, pts, -0.15, 0.14, YELLOW);

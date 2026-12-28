@@ -15,6 +15,7 @@ import { leafAtlasTex } from './leaves';
 
 const WARM_A = new THREE.Color(1.0, 0.7, 0.42);      // the pergola's warm linear lights, about 2400 K
 const WARM_B = new THREE.Color(1.0, 0.86, 0.68);     // 3000 K LED street and lot heads
+const NIGHT_ASPHALT = new THREE.Color(0.1, 0.112, 0.155);
 const WARM_C = new THREE.Color(1.0, 0.8, 0.6);       // 2700 K pendants inside
 
 /** foliage: both faces of a leaf card take the light by the normal it was given (which points out of the plant). The
@@ -134,6 +135,9 @@ export function setBarNight(m: BarMats, k: number, open: boolean, shaded = false
   // the venue's own lights (S4's repair: the pergola up from 0.5, so the patio at night reads past the rail)
   GLOW.a.value.copy(WARM_A).multiplyScalar(open ? k * 0.78 : 0);
   GLOW.b.value.copy(WARM_B).multiplyScalar(k * 0.5);
+  // (owner, 2026-12-23: the lot in neon) the asphalt after dark is the drive's own dark, wet asphalt, not the pale grey
+  // the lot heads made of it: the coloured light is what lights it now (game/lotNeon.ts)
+  m.asphalt.color.setRGB(1, 1, 1).lerp(NIGHT_ASPHALT, k);
   // the interior: 0.26 by day to 0.68 after dark. (VV pass 4) `shaded` is HD and Ultra, whose sun has a shadow map: once
   // the roof cast into it (venue.ts), the sun no longer lit the floor through the roof by day, and the room read darker
   // at noon than at midnight (the bar's fixtures are the same lights by day). There the room keeps its night level by

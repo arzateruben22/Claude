@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildCar } from './car';
+import { addRoventeDoors } from './car-doors';
 import { parkedTrim, type CarFinish } from '../ultra/finish';
 import { smoothNormals } from './car-kit';
 import type { CarOptions } from './car';
@@ -35,6 +36,7 @@ export interface RevealStage {
   car: THREE.Group;
   buildMs: number;
   pose(t: number, kind?: RevealKind): { exposure: number; wake: number; band: number | null };
+  setDoors?(amount: number): void;
   dispose(): void;
 }
 
@@ -89,7 +91,7 @@ function lightsGeometry() {
 }
 
 // `look` (the garage's showroom for every car, 2026-11-24): the paint, edition and rims to build the car in (its own if unset)
-export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'high', car: CarId = FOUNDER_CAR as CarId, look: Pick<CarOptions, 'paint' | 'edition' | 'rim'> = {}, trim?: CarFinish): RevealStage {
+export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'high', car: CarId = FOUNDER_CAR as CarId, look: Pick<CarOptions, 'paint' | 'edition' | 'rim' | 'doorMirror'> = {}, trim?: CarFinish): RevealStage {
   const prism = trim?.prism;
   const t0 = performance.now();
   const scene = new THREE.Scene();
@@ -120,7 +122,14 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     project();
   };
   const aim = new THREE.Vector3();
-  const frame = (k: number) => { fov169 = FRAME_TURN.fov + (FRAME_REST.fov - FRAME_TURN.fov) * k; camera.lookAt(aim.lerpVectors(FRAME_TURN.at, FRAME_REST.at, k)); camera.updateProjectionMatrix(); };
+  let doors: ReturnType<typeof addRoventeDoors> | undefined, raised = 0;
+  const frame = (k: number) => {
+    fov169 = FRAME_TURN.fov + (FRAME_REST.fov - FRAME_TURN.fov) * k;
+    aim.lerpVectors(FRAME_TURN.at, FRAME_REST.at, k);
+    // Leave room above the roof for both raised doors, keeping the wheels in frame.
+    aim.y += 0.77 * raised; fov169 += 7.5 * raised;
+    camera.lookAt(aim); camera.updateProjectionMatrix();
+  };
   const own: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => { own.push(x); return x; };
 
@@ -248,7 +257,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
       wake = wakeAt(t - 0.9);                                   // the car's lights wake once the room is up
       s = t >= 0.9 && t < 3.3 ? (t - 0.9) / 2.4 : -1;           // the sweep crosses from 0.9 s to 3.3 s
     }
-    table.rotation.y = yaw;
+    table.rotation.y = yaw - raised * 0.23;
     lightsMat.color.setHex(prism ? 0xb171ff : 0xffffff).multiplyScalar(0.25 + 2.2 * up);
     ringMat.color.setHex(prism ? 0x48ffd2 : FOUNDER_ICE.core).multiplyScalar(0.05 + 2.4 * ringK);
     glowMat.opacity = ringK;
@@ -267,7 +276,14 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
 
   return {
     scene, camera, car: model, buildMs: Math.round(performance.now() - t0), pose,
+    setDoors(amount) {
+      raised = amount;   // (the frame makes room for them: a fitted body's own doors too, ultra/atelier.ts)
+      if (look.doorMirror !== 'both') return;
+      if (amount > 0) doors ??= addRoventeDoors(model, quality);
+      doors?.set(amount);
+    },
     dispose() {
+      doors?.dispose();
       model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       for (const x of own) x.dispose();
       scene.clear();

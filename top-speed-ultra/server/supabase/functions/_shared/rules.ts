@@ -39,12 +39,16 @@ export type Item = {
 };
 export type Pool = Record<Tier, string[]>;
 export type Result = { tier:Tier; item:string; bonus:number };
-export type Quote = { revision:number; epicIn:number; ultraIn:number;
+export type Quote = { revision:number;
   rows: {tier:Tier; bp:number; items:string[]; bonus:number}[];
-  // The Tempesta on the next case: its exact chance in basis points (10000 when its guarantee fires), the cases opened
-  // since its counter started, and how many more opens reach its guarantee (0 once owned).
-  tempesta: {bp:number; misses:number; in:number; owned:boolean; forced:boolean} };
-export type Case = { id:string; version:number; pool:Pool; source:'earned'|'gems'|'starter'; cost:number };
+  // The next case was issued under the rules before 2026-12-23 (oldCase): it keeps them.
+  old:boolean;
+  // The Tempesta on the next case: its exact chance in basis points. `forced`: an old case that its old promise makes the
+  // Tempesta (10000). Never true for a case issued since.
+  tempesta: {bp:number; owned:boolean; forced:boolean} };
+// `odds`: the four tier chances the case was issued with, in basis points (ODDS), kept in the case like its pool. A case
+// without them was issued before 2026-12-23 and keeps the rules of that day (OLD_RULE).
+export type Case = { id:string; version:number; pool:Pool; odds?:number[]; source:'earned'|'gems'|'starter'; cost:number };
 export type Entry = { id:string; at:number; label:string; gems:number; credits:number; cents:number;
   grants:string[]; product?:string; removed?:string[]; fingerprint:string; draw?:Result; earned:number; purchased:number };
 export type Ledger = {
@@ -52,9 +56,10 @@ export type Ledger = {
   gems:number; earned:number; purchased:number; styleCredits:number;
   owned:string[]; equipped:Record<string,string>; history:Entry[];
   pinned:string; milestones:number; projects:Record<string,{remaining:number;applied:number}>;
-  cases:Case[]; epicMisses:number; ultraMisses:number; reveal:Result|null;
-  // The Tempesta's own guarantee counter (2026-12-21). Absent in a ledger saved before it existed: read as 0.
-  tempestaMisses?:number;
+  cases:Case[]; reveal:Result|null;
+  // The counters of the rules before 2026-12-23. A new ledger has none. One that holds them keeps them, and only opening a
+  // case issued under those rules reads or moves them (absent: 0).
+  epicMisses?:number; ultraMisses?:number; tempestaMisses?:number;
   // Today's finds (FOUND): the Pacific day they were written on, the road's gems and the rides. Absent before 2026-12-21:
   // read as none. The ledger's clock never goes back, so a day once left is never counted, or paid, again.
   found?:{day:string; road:number; rides:number};
@@ -66,13 +71,36 @@ export type Ledger = {
 export const VERSION = 1;
 export const TIERS: Tier[] = ['common','rare','epic','ultra'];
 export const CASE_PRICES = { 1:150, 10:1350 };
-export const GUARANTEE = { epic:8, ultra:24, boostAfter:12 };
+// The odds of every case, earned and bought alike, in basis points (60 / 30 / 9 / 1 %; owner, 2026-12-23: "No don't make a
+// guaranteed deal or anything like that. Keep it like crash royale."). They never move: no counter, no guarantee, no rise.
+// Each tier's share splits evenly over its items the player does not own yet.
+export const ODDS:readonly number[] = Object.freeze([6000,3000,900,100]);
+// Only for a case issued before 2026-12-23 (no `odds` in it): what it was issued with. An Epic by the 8th case, an Ultra by
+// the 24th, 10 % Ultra after 12 misses, the Tempesta by the 4th. When no such case is left anywhere, this can all go.
+export const OLD_RULE = { epic:8, ultra:24, boostAfter:12, tempesta:4 };
 // The Tempesta (owner, 2026-12-17 ~7:41 PM PT, "the middle route"; built 2026-12-21): the fastest earnable car comes only
-// from After Hours Cases, at Epic (tier 3 of 4). Bought and earned cases share its odds and its counter; the counter
-// guarantees it on case `by` at the latest, earned cases included, so every player gets it free through play. It is the
+// from After Hours Cases, at Epic (tier 3 of 4). Bought and earned cases share its odds; no number of cases is sure to bring
+// it (owner, 2026-12-23; until then case 4 did), and no driving goal does. It is the
 // one case item never sold directly (no gems, no Style Credits, no money, no cash): the owner's stated exception.
-// `car` is its id in src/game/cars.ts. Why 4: PROJECT_OC_MONETIZATION.md "The Tempesta from cases".
-export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as Tier, by:4 };
+// `car` is its id in src/game/cars.ts. The numbers: PROJECT_OC_MONETIZATION.md "The Tempesta from cases".
+export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as Tier };
+// Luna (owner, 2026-12-22, "her rarity will be 3/4"): the first character in the cases, at Epic (tier 3 of 4). Looks only:
+// every character drives the same. An ordinary Epic in every rule: the same odds table, no guarantee, the same direct
+// price (675 gems or 225 Style Credits). Five Epic items share the tier's 9%.
+// THE SWITCH: `on` went to true on 2026-12-22, when her model came into the game (CLAUDE.md: nothing is offered before it
+// exists). Off, she is in no pool, draw, price or menu. A ledger that already names her still loads: her id stays known, and a
+// case whose snapshot holds her simply cannot draw her. After changing it run `npm run store:sync`; ship game and server
+// together, so the odds shown before a purchase are the odds of the case the server issues.
+export const LUNA = { item:'luna', character:'luna' as const, tier:'epic' as Tier, on:true };
+// The OC Halo (owner, 2026-12-23: "both"; "Keep it like crash royale"; "it starts at the starter car's speed, then gets the
+// Vela E's speed once they've earned that car. Nobody waits, and nobody pays for speed."): a car body in the cases, at Epic
+// (tier 3 of 4), and always buyable directly at any Epic's price (675 gems or 225 Style Credits). An ordinary Epic in every
+// rule: the same odds table, no guarantee, no counter. Six Epic items share the tier's 9%. It sells no speed: while it is on,
+// the car driven is `before`, and `after` once the player has earned that one (src/ultra/haloDrive.ts).
+// THE SWITCH: `on` goes to true in the build where its model is in the game (nothing is offered before it exists), and not
+// sooner. Off, it is in no pool, draw, price, list or card; a ledger that names it still loads. After changing it run
+// `npm run store:sync`; ship game and server together. tests/halo-cases.mjs checks both states.
+export const HALO = { item:'oc_halo', before:'rossini-gt', after:'vela-e', tier:'epic' as Tier, on:true };
 // Gems found while driving (owner, 2026-12-17: "open cases by earning gems through the game"; 2026-12-21: the Autopilot's
 // line of gems and the loop track; owner-refs/briefs/pursuit-drops-2026-12-21.md). Real Ultra Gems, earned by driving, so they
 // join the earned balance and nothing about cases changes. The limits live here, in the ledger, and not in the game, so the
@@ -104,7 +132,7 @@ export const BUNDLES = [
 ];
 export const POOL:Pool = {
   common:['coastal_plate_frame','coastline_tee','orange_grove_tee'], rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket',...(ROOFTOP_KEY.on?[ROOFTOP_KEY.item]:[])],
-  epic:['prism_garage_lighting','prism_street_set','santa_ana_set',TEMPESTA.item], ultra:['aurora_wrap','aurora_shift_set','high_tide_set'],
+  epic:['prism_garage_lighting','prism_street_set','santa_ana_set',TEMPESTA.item,...(LUNA.on?[LUNA.item]:[]),...(HALO.on?[HALO.item]:[])], ultra:['aurora_wrap','aurora_shift_set','high_tide_set'],
 };
 export const BONUSES:Record<Tier,number> = {common:10,rare:25,epic:75,ultra:250};
 const exact:Record<Tier,number> = {common:50,rare:100,epic:225,ultra:500};
@@ -173,7 +201,8 @@ export const PASS = nightDesigns.map(([f,fh,p,ph],i)=>{
 });
 const clubDesigns = ['#8da9de','#b52a60','#537571','#dd9fcc','#468db1','#fc9b4a','#de493b','#f4b641','#c4613f','#4c4690','#6b3c5e','#96c9cf'];
 const KEY=cosmetic(ROOFTOP_KEY.item,'Rooftop Key','key','#36cfd6','case','rare');
-export const ITEMS:Item[] = [
+// Every id a ledger may name. ITEMS is what the game offers today (Luna, the OC Halo and the Rooftop Key only while their switches are on).
+const CATALOG:Item[] = [
   cosmetic('coastal_plate_frame','Coastal plate frame','plate','#90d8ef','case','common'),
   cosmetic('coastline_tee','Coastline','outfit','#f7ebd8','case','common'),
   cosmetic('orange_grove_tee','Orange Grove','outfit','#ee7f1d','case','common'),
@@ -183,8 +212,10 @@ export const ITEMS:Item[] = [
   cosmetic('prism_garage_lighting','Prism lighting','garage','#ae6eff','case','epic'),
   cosmetic('prism_street_set','Prism Street','outfit','#7040ac','case','epic'),
   cosmetic('santa_ana_set','Santa Ana','outfit','#b98a56','case','epic'),
-  ...(ROOFTOP_KEY.on?[KEY]:[]),
+  KEY,
   {id:TEMPESTA.item,name:'Tempesta',slot:'car',hex:'#f5c518',kind:'case',tier:'epic',gems:0,credits:0,caseOnly:true},
+  cosmetic(LUNA.item,'Luna','character','#efe3d2','case',LUNA.tier),
+  cosmetic(HALO.item,'OC Halo','body','#d2d5db','case',HALO.tier),
   cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
   cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
   cosmetic('high_tide_set','High Tide','outfit','#0f6f78','case','ultra'),
@@ -199,8 +230,10 @@ export const ITEMS:Item[] = [
   ...clubDesigns.map((hex,i)=>cosmetic('club_'+String(i+1).padStart(2,'0'),'Club '+(i+1)+' wrap','paint',hex,'wrap')),
   ...PASS.flatMap(p=>[p.free,p.premium]),
 ];
-// (the key is always known by id, so an owner's wallet and an issued case still read if the switch goes back off)
-const byId=new Map([...ITEMS,KEY].map(i=>[i.id,i]));
+const offered=(id:string)=>(LUNA.on||id!==LUNA.item)&&(HALO.on||id!==HALO.item)&&(ROOFTOP_KEY.on||id!==ROOFTOP_KEY.item);
+export const ITEMS:Item[] = CATALOG.filter(i=>offered(i.id));
+// (Luna, the OC Halo and the key are always known by id, so an owner's wallet and an issued case still read if a switch goes back off)
+const byId=new Map(CATALOG.map(i=>[i.id,i]));
 function check(value:unknown,msg:string):asserts value {
   if(!value)throw new Error(msg);
 }
@@ -211,14 +244,14 @@ export function item(id:string):Item {
 }
 export function available(id:string,ctx:Context):boolean {
   const def=byId.get(id);
-  if(!def)return false;
-  if(id===ROOFTOP_KEY.item)return ROOFTOP_KEY.on;
+  if(!def||!offered(id))return false;
+  if(id===ROOFTOP_KEY.item)return true;
   if(def.kind==='project'){
     if(id==='nightfall_tailoring'||id==='silverline_racing')return ctx.wardrobe;
     if(id==='crew_arrival')return !!ctx.crew && !ctx.off?.includes('social');
     return id==='custom_plate'||id==='midnight_chrome';
   }
-  if(id==='aurora_wrap'||id==='oc_vespera')return ctx.garage;
+  if(id==='aurora_wrap'||id==='oc_vespera'||id===HALO.item)return ctx.garage;
   return def.slot!=='outfit'||ctx.wardrobe;
 }
 // Paid cases and gems spent on cases: 13+, the same as every other purchase (owner, 2026-12-21; was 18+). US only, off
@@ -283,7 +316,7 @@ export function fresh(now:number):Ledger {
   check(Number.isSafeInteger(now) && now>=0,'Invalid clock');
   return {version:1,revision:0,clock:now,gems:0,earned:0,purchased:0,styleCredits:0,
     owned:[],equipped:{},history:[],pinned:'',milestones:0,projects:{},cases:[],
-    epicMisses:0,ultraMisses:0,tempestaMisses:0,reveal:null,starter:false,firstPack:false,clubUntil:0,clubRenew:false,
+    reveal:null,starter:false,firstPack:false,clubUntil:0,clubRenew:false,
     goals:{},seasons:{},claims:[],retired:[],refunds:[]};
 }
 
@@ -294,30 +327,48 @@ function validate(s:Ledger){
     && s.gems===s.earned+s.purchased,'Invalid balance or overflow');
   check(s.owned.every(k=>typeof k==='string' && !!k) && new Set(s.owned).size===s.owned.length,'Invalid ownership');
   check(s.history.length===s.revision,'Corrupt history');
-  weights(s.epicMisses,s.ultraMisses);
-  const t=s.tempestaMisses??0;
-  check(natural(t)&&t<TEMPESTA.by&&(t===0||!s.owned.includes(TEMPESTA.item)),'Invalid Tempesta counter');
-  // Reachable states never have both guarantees due on one open (tempestaDue pulls the Tempesta one case earlier).
-  check(t+1<TEMPESTA.by||s.ultraMisses+1<GUARANTEE.ultra,'Invalid guarantee counters');
+  const {ultra,tempesta:t}=counters(s);
+  weights(counters(s).epic,ultra);
+  check(natural(t)&&t<OLD_RULE.tempesta&&(t===0||!s.owned.includes(TEMPESTA.item)),'Invalid Tempesta counter');
+  // Reachable states never have both old promises due on one open (tempestaDue pulls the Tempesta one case earlier).
+  check(t+1<OLD_RULE.tempesta||ultra+1<OLD_RULE.ultra,'Invalid guarantee counters');
   const f=s.found;
   check(!f||/^\d{4}-\d\d-\d\d$/.test(f.day)&&natural(f.road)&&f.road<=FOUND.road&&natural(f.rides)&&f.rides<=FOUND.rides,'Invalid finds');
   for(const p of Object.values(s.projects))check(natural(p.remaining) && natural(p.applied),'Invalid project');
   for(const p of Object.values(s.seasons))check(natural(p.level) && p.level<=PASS.length && typeof p.premium==='boolean','Invalid season');
 }
+// ---- A case issued before 2026-12-23 keeps the rules it was issued with. Nothing below, down to misses(), touches any other.
+export function oldCase(c?:Case):boolean {return !!c && c.odds===undefined;}
+const counters=(s:Ledger)=>({epic:s.epicMisses??0,ultra:s.ultraMisses??0,tempesta:s.tempestaMisses??0});
 export function weights(epic:number,ultra:number):number[] {
-  check(natural(epic)&&natural(ultra)&&epic<=ultra&&epic<GUARANTEE.epic&&ultra<GUARANTEE.ultra,'Invalid guarantee counters');
-  if(ultra+1===GUARANTEE.ultra)return [0,0,0,10000];
-  const boosted=ultra>=GUARANTEE.boostAfter;
+  check(natural(epic)&&natural(ultra)&&epic<=ultra&&epic<OLD_RULE.epic&&ultra<OLD_RULE.ultra,'Invalid guarantee counters');
+  if(ultra+1===OLD_RULE.ultra)return [0,0,0,10000];
+  const boosted=ultra>=OLD_RULE.boostAfter;
   const bp=boosted?1000:100;
-  return epic+1===GUARANTEE.epic?[0,0,10000-bp,bp]:[6100-bp,3000,900,bp];
+  return epic+1===OLD_RULE.epic?[0,0,10000-bp,bp]:[6100-bp,3000,900,bp];
 }
-// The Tempesta's guarantee fires on the open that would make its counter reach `by`. If the Ultra guarantee would land on
-// that same open, the Tempesta comes one open earlier instead, so both promises hold (an Epic also meets the Epic one).
+// The Tempesta came on the open that would make its counter reach 4. If the Ultra promise would land on that same open, the
+// Tempesta comes one open earlier instead, so both hold (an Epic also meets the Epic one).
 export function tempestaDue(s:Pick<Ledger,'owned'|'ultraMisses'|'tempestaMisses'>):boolean {
   if(s.owned.includes(TEMPESTA.item))return false;
   const t=s.tempestaMisses??0;
-  return t+1>=TEMPESTA.by || (t+2===TEMPESTA.by && s.ultraMisses+2===GUARANTEE.ultra);
+  return t+1>=OLD_RULE.tempesta || (t+2===OLD_RULE.tempesta && (s.ultraMisses??0)+2===OLD_RULE.ultra);
 }
+// What the old cases still waiting are sure to bring when all are opened, even with the worst luck (they always stand first in
+// line). `ultra` and `epic` (an Epic or better) mean an item, so not once the tier would only give Style Credits.
+export function oldSure(s:Ledger):{n:number;tempesta:boolean;ultra:boolean;epic:boolean} {
+  const held=s.cases.filter(oldCase), n=held.length, c=counters(s);
+  const left=(tier:Tier)=>held.every(k=>k.pool[tier].some(id=>!s.owned.includes(id)));
+  const tempesta=n>0&&!s.owned.includes(TEMPESTA.item)&&(tempestaDue(s)||n>=OLD_RULE.tempesta-c.tempesta);
+  const ultra=n>=OLD_RULE.ultra-c.ultra&&left('ultra');
+  // Three misses in step with the Ultra promise pull the Tempesta one case earlier (tempestaDue): an Epic by then, or an Ultra before.
+  const pulled=!s.owned.includes(TEMPESTA.item)&&c.ultra-c.tempesta===OLD_RULE.ultra-OLD_RULE.tempesta&&n>=OLD_RULE.tempesta-1-c.tempesta;
+  return {n,tempesta,ultra,epic:tempesta||ultra||left('ultra')&&(pulled||n>=OLD_RULE.epic-c.epic&&left('epic'))};
+}
+export function misses(tier:Tier,epic:number,ultra:number){
+  return {epicMisses:tier==='ultra'||tier==='epic'?0:epic+1,ultraMisses:tier==='ultra'?0:ultra+1};
+}
+// ----
 export function tierAt(bp:number[],roll:number):Tier {
   check(natural(roll)&&roll<10000,'Invalid case roll');
   for(let i=0;i<4;i++){
@@ -325,9 +376,6 @@ export function tierAt(bp:number[],roll:number):Tier {
     roll-=bp[i];
   }
   throw new Error('Invalid case distribution');
-}
-export function misses(tier:Tier,epic:number,ultra:number){
-  return {epicMisses:tier==='ultra'||tier==='epic'?0:epic+1,ultraMisses:tier==='ultra'?0:ultra+1};
 }
 function copyPool(pool:Pool):Pool {
   const snapshot={} as Pool;
@@ -346,25 +394,35 @@ export function quote(s:Ledger,_ctx?:Context):Quote {
   const first=s.cases[0];
   if(first)check(first.version===VERSION,'Unknown case season');
   const pool=copyPool(first?first.pool:POOL);
-  const owned=s.owned.includes(TEMPESTA.item), forced=tempestaDue(s), misses=s.tempestaMisses??0;
-  const odds=forced?[0,0,10000,0]:weights(s.epicMisses,s.ultraMisses);
+  const own=first?.odds;
+  check(own===undefined||Array.isArray(own)&&own.length===4&&own.every(natural)&&own.reduce((n,v)=>n+v,0)===10000,'Invalid case odds');
+  const owned=s.owned.includes(TEMPESTA.item), old=oldCase(first), forced=old&&tempestaDue(s);
+  const odds=forced?[0,0,10000,0]:old?weights(counters(s).epic,counters(s).ultra):own??ODDS;
   const rows=TIERS.map((tier,i)=>{
-    const items=forced?(tier===TEMPESTA.tier?[TEMPESTA.item]:[]):pool[tier].filter(id=>!s.owned.includes(id));
+    const items=forced?(tier===TEMPESTA.tier?[TEMPESTA.item]:[]):pool[tier].filter(id=>offered(id)&&!s.owned.includes(id));
     return {tier,bp:odds[i],items,bonus:items.length||forced?0:BONUSES[tier]};
   });
   const epic=rows[TIERS.indexOf(TEMPESTA.tier)];
   const bp=epic.items.includes(TEMPESTA.item)?epic.bp/epic.items.length:0;
-  return {revision:s.revision,rows,epicIn:GUARANTEE.epic-s.epicMisses,ultraIn:GUARANTEE.ultra-s.ultraMisses,
-    tempesta:{bp,misses:owned?0:misses,in:owned?0:forced?1:TEMPESTA.by-misses,owned,forced}};
+  return {revision:s.revision,rows,old,tempesta:{bp,owned,forced}};
 }
-// The Rooftop Key on the next case, and the most cases it can take from here. It has no counter of its own: every open that
-// brings no new item pays at least the smallest bonus, so after the other items you don't own, saved Style Credits redeem it.
-export function keyQuote(s:Ledger):{owned:boolean;bp:number;in:number} {
+// One item's exact chance on the next case, in basis points, from the same table the draw uses. 0: owned, not in that
+// case's pool, or the next case is one from before 2026-12-23 whose old rules leave its tier no room. chanceNew: the same on
+// a case issued now (a waiting case keeps the items and odds it was issued with, so the two differ while an older one is next).
+export function chance(s:Ledger,id:string):number {
+  const row=quote(s).rows.find(r=>r.items.includes(id));
+  return row?row.bp/row.items.length:0;
+}
+export function chanceNew(s:Ledger,id:string):number {return chance({...s,cases:[]},id);}
+// The items a case issued now can hold that the next case in line cannot.
+export function newerItems(s:Ledger):string[] {
+  const next=s.cases[0];
+  return next?TIERS.flatMap(t=>POOL[t].filter(id=>!next.pool[t].includes(id)&&!s.owned.includes(id))):[];
+}
+// The Rooftop Key on the next case. No number of cases is sure to bring it: it is always for sale at its fixed prices.
+export function keyQuote(s:Ledger):{owned:boolean;bp:number} {
   const owned=s.owned.includes(ROOFTOP_KEY.item), rare=quote(s).rows[TIERS.indexOf(ROOFTOP_KEY.tier)];
-  const others=TIERS.flatMap(t=>POOL[t]).filter(id=>id!==ROOFTOP_KEY.item && !s.owned.includes(id)).length;
-  const need=item(ROOFTOP_KEY.item).credits-s.styleCredits;
-  return {owned,bp:rare.items.includes(ROOFTOP_KEY.item)?rare.bp/rare.items.length:0,
-    in:owned||need<=0?0:others+Math.ceil(need/Math.min(...Object.values(BONUSES)))};
+  return {owned,bp:rare.items.includes(ROOFTOP_KEY.item)?rare.bp/rare.items.length:0};
 }
 function random(max:number,ctx:Context){
   if(ctx.random && ctx.sandbox && !ctx.verified){
@@ -381,14 +439,17 @@ function openCase(s:Ledger,ctx:Context):Result {
   check(!s.reveal,'Finish the previous reveal');
   check(s.cases.length,'No unopened case');
   check(ctx.wardrobe && ctx.garage && !ctx.off?.includes('cases'),'Case rewards unavailable');
-  const {rows}=quote(s,ctx);
+  const {rows,old}=quote(s,ctx);
   const tier=tierAt(rows.map(r=>r.bp),random(10000,ctx));
   const {items,bonus}=rows[TIERS.indexOf(tier)];
   const id=items.length?items[random(items.length,ctx)]:'';
   if(id)s.owned.push(id);
   else s.styleCredits+=bonus;
-  Object.assign(s,misses(tier,s.epicMisses,s.ultraMisses));
-  s.tempestaMisses=s.owned.includes(TEMPESTA.item)?0:(s.tempestaMisses??0)+1;
+  if(old){
+    const c=counters(s);
+    Object.assign(s,misses(tier,c.epic,c.ultra));
+    s.tempestaMisses=s.owned.includes(TEMPESTA.item)?0:c.tempesta+1;
+  }else if(id===TEMPESTA.item && s.tempestaMisses)s.tempestaMisses=0;
   s.cases.shift();
   return s.reveal={tier,item:id,bonus};
 }
@@ -413,7 +474,7 @@ function debit(s:Ledger,cost:number){
   s.gems-=cost;
 }
 function addCase(s:Ledger,source:Case['source'],id:string,cost=0) {
-  s.cases.push({id,source,version:VERSION,cost,pool:copyPool(POOL)});
+  s.cases.push({id,source,version:VERSION,cost,pool:copyPool(POOL),odds:[...ODDS]});
 }
 function assign(s:Ledger) {
   const id=s.pinned;
@@ -515,7 +576,7 @@ function purchase(s:Ledger,product:Product,ctx:Context,id:string){
   check(ctx.verified || ctx.sandbox,'Unverified transaction');
   // The panel hides real-money products where checkout is closed; refuse them here as well, so no call path can
   // grant a paid product's gems in such a build, even in the no-charge test wallet (review 2026-12-16).
-  check(ctx.verified || !ctx.preview,'Checkout is closed in this build');
+  check(ctx.verified || !ctx.preview,'Checkout is closed right now');
   // Only the server's verified settlement of an already approved order may
   // outlive the offer. New orders still go through the eligibility review.
   check(ctx.verified || (ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout')),'Checkout unavailable');
@@ -578,7 +639,7 @@ function fingerprint(a:Action){
 // receipts are append-only. History amounts always describe the committed delta.
 function draft(s:Ledger):Ledger {
   validate(s);
-  return {...s,tempestaMisses:s.tempestaMisses??0,history:s.history.slice(),cases:s.cases.slice(),owned:s.owned.slice(),equipped:{...s.equipped},
+  return {...s,history:s.history.slice(),cases:s.cases.slice(),owned:s.owned.slice(),equipped:{...s.equipped},
     projects:structuredClone(s.projects),claims:s.claims.slice(),retired:s.retired.slice(),refunds:s.refunds.slice(),
     goals:structuredClone(s.goals),seasons:structuredClone(s.seasons)};
 }
@@ -697,6 +758,7 @@ export function transact(current:Ledger,a:Action,ctx:Context):Ledger {
       }else{
         const def=item(a.item);
         check(!def.caseOnly,'Choose cars in the Garage');
+        check(def.slot!=='character','Choose characters in the Character menu');
         check(def.slot!=='key','Use the key in the lift at The Schefller');
         check(available(a.item,ctx) && s.owned.includes(a.item),'Equip owned items only');
         check(!a.slot || a.slot===def.slot,'Incompatible slot');
@@ -727,8 +789,8 @@ export function reconcile(current:Ledger,ctx:Context,legacy:string[]=[],retired:
     if(legacy.includes(id))grant(s,id);
   }
   if(s.owned.includes('aurora_wrap') && s.owned.includes('aurora_shift_set'))grant(s,'oc_vespera');
-  // A Tempesta owned before it moved to cases (legacy) ends its counter: it can never come again as the guaranteed item.
-  if(s.owned.includes(TEMPESTA.item))s.tempestaMisses=0;
+  // A Tempesta owned before it moved to cases (legacy) ends the old counter: an old case can't hand it over again.
+  if(s.owned.includes(TEMPESTA.item) && s.tempestaMisses)s.tempestaMisses=0;
   if(s.owned.length===current.owned.length && s.retired.length===current.retired.length)return current;
   return commit(current,s,ctx,'migration/'+current.revision,'migration','Cosmetics reconciled');
 }

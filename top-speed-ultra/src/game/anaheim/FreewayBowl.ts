@@ -13,6 +13,21 @@ export function onPlaza(x: number, z: number, margin: number) {
     (Math.abs(x - ORIGIN.x - R_SIGN.x) < 30 + margin && Math.abs(z - ORIGIN.z - R_SIGN.z) < 5 + margin);
 }
 
+export function bowlMaterial() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  mat.userData.passing = true;       // (it goes with its tile: render/Programs.ts keeps its program)
+  const night = { value: 0 };
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.uBowlNight = night;
+    shader.vertexShader = 'attribute float lamp; varying float vLamp;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = lamp;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= 0.4;\n#endif');
+    shader.fragmentShader = 'varying float vLamp; uniform float uBowlNight;\n' + shader.fragmentShader
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vLamp * uBowlNight * 2.2;');
+  };
+  return { mat, night };
+}
+
 /** One indexed batch with no maps or shadow pass. The same colours as the
  * district, with just the lamp and sign contribution baked at each vertex. */
 export function freewayBowl(x0: number, z0: number, y: number, daylight: () => number) {
@@ -41,16 +56,7 @@ export function freewayBowl(x0: number, z0: number, y: number, daylight: () => n
   geo.setAttribute('lamp', new THREE.Uint8BufferAttribute(light, 1, true));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const night = { value: 0 };
-  mat.onBeforeCompile = shader => {
-    shader.uniforms.uBowlNight = night;
-    shader.vertexShader = 'attribute float lamp; varying float vLamp;\n' + shader.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = lamp;')
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= 0.4;\n#endif');
-    shader.fragmentShader = 'varying float vLamp; uniform float uBowlNight;\n' + shader.fragmentShader
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vLamp * uBowlNight * 2.2;');
-  };
+  const { mat, night } = bowlMaterial();
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'Orangewood bowl';
   mesh.userData.own = mesh.userData.ownBowlMaterial = true;

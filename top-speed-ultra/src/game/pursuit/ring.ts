@@ -38,6 +38,14 @@ export function cleanStretch(net: Network, path: Path, s: number, room: number) 
   return true;
 }
 const AT = { x: 0, y: 0, z: 0, h: 0 };
+/** a car at `v` m/s at `s` has the room to slow for every bend ahead (nobody could save it from one it is upon already) */
+export function roomToSlow(path: Path, s: number, v: number) {
+  for (let a = 0; a <= 400; a += 20) {
+    const at = s + a, bend = (path.heading(Math.min(path.len, at + 14)) - path.heading(Math.max(0, at - 14))) / 28;
+    if (Math.abs(bend) * (v * v - 2 * R.slow * a) > R.hold) return false;
+  }
+  return true;
+}
 
 export interface RingLog { placedT: number; road: string; s: number; lane: number; ahead: number; reachedT: number; end: '' | 'taken' | 'passed' | 'police' }
 
@@ -89,7 +97,12 @@ export class Ring {
       this.due = this.t + this.wait(R.every);
     }
     // (traffic drives through it and leaves it there. The police put something in its lane meanwhile: it goes out, never a dare to take)
-    else if (X && this.shut(v, lying, X, this.s, this.lane, R.keep[0], R.keep[1])) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
+    else if (X) {
+      // (nearly there: no new wave is met in the ride's first seconds, and slowing a little puts no ring out)
+      const eta = (this.s - v.s) / Math.max(20, v.v), near = eta < R.sure;
+      if (this.shut(v, lying, X, this.s, this.lane, R.keep[0], near ? R.keepNear : R.keep[1])) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
+      else if (eta < R.lead + 0.5) X.squad.ring = eta + R.keep[1] + R.spare;
+    }
     return false;
   }
   private off() { this.live = false; this.gone = this.t; }
@@ -122,7 +135,7 @@ export class Ring {
       if (pickups.list.some((o) => o.gone < 0 && o.path === p && Math.abs(o.s - s) < R.apart)) { W.near++; continue; }
       // (not in a bend you are already at the tyres' limit in: it would take over a car that is sliding)
       const turn = (p.heading(Math.min(p.len, s + 40)) - p.heading(Math.max(0, s - 40))) / 80;
-      if (Math.abs(turn) * v.v * v.v > R.push) { W.clean++; continue; }
+      if (Math.abs(turn) * v.v * v.v > R.push || !roomToSlow(p, s, v.v)) { W.clean++; continue; }
       const first = Math.floor(this.r() * p.lanes);
       for (let i = 0; i < p.lanes; i++) {
         const lane = (first + i) % p.lanes, d = p.laneCenter(lane);

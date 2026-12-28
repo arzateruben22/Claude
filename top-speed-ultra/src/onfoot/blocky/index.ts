@@ -8,15 +8,24 @@ import type { PersonOptions } from '../people/params';
 import { castOf } from '../cast';
 import { LOOKS } from './spec';
 import type { FaceId } from './faces';
-export { buildBlocky, atlasSpecs } from './person';
+import { buildBlocky as buildToy } from './person';
+import { buildLuna } from './luna';
+import type { Person } from '../people/person';
+export { atlasSpecs } from './person';
+export { lunaReady } from './luna-paint';
 export { LOOKS } from './spec';
 export { facesReady, keepFaces } from './faces';
 
 export const BLOCKY = true;
 
-/** which of the eight these options build as a blocky figure (null: the realistic builder) */
-export function blockyFor(o: PersonOptions): FaceId | null {
+/** Luna (2026-12-22) is sculpted whole, like nobody else of the cast, and has no column in the faces' atlas (luna.ts) */
+export type FigureId = FaceId | 'luna';
+export const buildBlocky = (o: PersonOptions, id: FigureId): Person => (id === 'luna' ? buildLuna(o) : buildToy(o, id));
+
+/** which of the cast these options build as one of these figures (null: the realistic builder) */
+export function blockyFor(o: PersonOptions): FigureId | null {
   if (!BLOCKY) return null;
   const id = castOf(o);
+  if (id === 'luna') return id;
   return id && id in LOOKS ? (id as FaceId) : null;
 }

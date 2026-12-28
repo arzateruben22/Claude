@@ -86,15 +86,16 @@ function cape(k: Kit, muse: boolean) {
  * the crown: waves of gold about to break, a pearl under every crest. Its own piece at the end of the mesh, so it can be
  * taken off (signature.ts), and in the Wardrobe its waves rise one after another
  */
-export function tideCrown(m: MeshBuild, y: Layout, lod: number, muse: boolean, preview: boolean, sculpt = false) {
-  const k = new Kit(m, y, lod, 0), { H, near, far } = k, R = (muse ? 0.062 : 0.07) * H, start = m.idx.length, vert = m.verts;
+export function tideCrown(m: MeshBuild, y: Layout, lod: number, muse: boolean, preview: boolean, sculpt = false, luna = false) {
+  // (Luna's: a ring that fits her head, set down into her hair, and drawn plainer away from the camera, her hair being most of her)
+  const k = new Kit(m, y, luna && lod ? 2 : lod, 0), { H, near, far } = k, R = (luna ? 0.054 : muse ? 0.062 : 0.07) * H, start = m.idx.length, vert = m.verts;
   // (it rests on the hair, or the cap, at the middling height round its ring: a bun or a quiff stands up through it)
   const tops = Array<number>(8).fill(y.headBase + y.Hh * 0.97); for (let v = 0; v < vert; v++) if (m.bone[v] === B.head) { const x = m.pos[v * 3], z = m.pos[v * 3 + 2], r = Math.hypot(x, z), q = Math.floor(((Math.atan2(x, z) / 6.2832 + 1) % 1) * 8); if (r > R * 0.6 && r < R * 1.6) tops[q] = Math.max(tops[q], m.pos[v * 3 + 1]); }
-  const yy = tops.sort((a, b) => a - b)[4] - (sculpt ? 0.014 : 0.004) * H, n = far ? 5 : 9, P = (a: number, r: number, h: number): V3 => [Math.sin(a) * r, yy + h, Math.cos(a) * r], parts: { from: number; end: number; i: number }[] = [];
-  k.tube(B.head, Array.from({ length: far ? 6 : 16 }, (_, i) => P((i / (far ? 6 : 16)) * 6.2832, R, 0.006 * H)), 0.0085, 8, GOLD, FAB.metal, { closed: true, smooth: near ? 48 : 18 });
+  const yy = tops.sort((a, b) => a - b)[4] - (luna ? 0.02 : sculpt ? 0.014 : 0.004) * H, n = luna && lod === 2 ? 4 : far ? 5 : 9, P = (a: number, r: number, h: number): V3 => [Math.sin(a) * r, yy + h, Math.cos(a) * r], parts: { from: number; end: number; i: number }[] = [];
+  k.tube(B.head, Array.from({ length: luna && far ? 5 : far ? 6 : 16 }, (_, i, a = luna && far ? 5 : far ? 6 : 16) => P((i / a) * 6.2832, R, 0.006 * H)), 0.0085, 8, GOLD, FAB.metal, { closed: true, smooth: near ? 48 : 18 });
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.2832, h = 0.066 * H * (i === 0 ? 1.35 : i % 2 ? 0.8 : 1.05), from = m.verts;
-    k.tube(B.head, [P(a - 0.3, R, 0.006 * H), P(a - 0.16, R * 1.05, h * 0.55), P(a + 0.06, R * 1.12, h), P(a + 0.27, R * 1.1, h * 0.86), P(a + 0.2, R * 1.08, h * 0.62)].slice(0, far ? 4 : 5), (t) => (far ? 0.011 : 0.0085) * (1 - 0.72 * t), 7, (t) => col(GOLD, 0.95 + 0.25 * t), FAB.metal, { smooth: near ? 14 : 6 });
+    k.tube(B.head, [P(a - 0.3, R, 0.006 * H), P(a - 0.16, R * 1.05, h * 0.55), P(a + 0.06, R * 1.12, h), P(a + 0.27, R * 1.1, h * 0.86), P(a + 0.2, R * 1.08, h * 0.62)].slice(0, luna && lod === 2 ? 3 : far ? 4 : 5), (t) => (far ? 0.011 : 0.0085) * (1 - 0.72 * t), 7, (t) => col(GOLD, 0.95 + 0.25 * t), FAB.metal, { smooth: near ? 14 : 6 });
     pearl(k, B.head, P(a + 0.12, R * 1.11, h * 0.7), 0.0085); parts.push({ from, end: m.verts, i });
     if (!far && !(i % 3)) k.stone(B.head, P(a + 0.17, R + 0.007 * H, 0.007 * H), [Math.sin(a + 0.17), 0, Math.cos(a + 0.17)], 0.0095, AQUA, GOLD); else pearl(k, B.head, P(a + 0.17, R + 0.007 * H, 0.007 * H), 0.006);
   }

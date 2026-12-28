@@ -4,20 +4,21 @@
 //
 // EVERY number of that brief is in this one table: change a number here and nowhere else. The arrays are read by the
 // heat (index 0 unused). Speeds in mph where the name says so, else metres, seconds and m/s. They were tuned with the
-// bots of tests/max-heat-runs.mjs (200 runs each); the results are in PROJECT_OC_PROGRESS.md. The speed floors (50, 75,
-// 100, 125, 150 mph) are the owner's own and stay in Game.ts (FLOOR_MPH).
+// bots of tests/max-heat-runs.mjs (200 runs each); the results are in PROJECT_OC_PROGRESS.md. The speed floors (75, 100,
+// 125, 150, 175 mph) are the owner's own and stay in Game.ts (FLOOR_MPH).
 
 export const CHASE = {
-  // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5
+  // ---- 1. the heat bar: 1.0 at the start, 5.0 is Heat 5 (owner, 2026-12-25: "make each heat level like 20% longer to
+  // reach": every time here is 1.2 times what it was, everything that fills the bar the old number divided by 1.2)
   bar: {
-    slow: 75,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
-    over: 0.0115,                    // more a second for being over the floor ...
-    overMore: 0.012, overMph: 30,    // ... and up to this much again at this many mph over it
-    pass: 0.015, near: 0.045,        // a clean pass, a near miss
-    thread: 0.08, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
-    nitro: 0.1, chain: 0.16,        // taking a nitro; one that chains
-    minHeat: 7.5,                    // s a heat lasts at least, however well you drive (each step has to be felt)
-    back: 10,                        // s back from Heat 4 to Heat 5 on time alone, after it cooled
+    slow: 90,                        // s from Heat 1 to Heat 5 on time alone: never slower than this
+    over: 0.0115 / 1.2,              // more a second for being over the floor ...
+    overMore: 0.012 / 1.2, overMph: 30,    // ... and up to this much again at this many mph over it
+    pass: 0.015 / 1.2, near: 0.045 / 1.2,  // a clean pass, a near miss
+    thread: 0.08 / 1.2, threadGap: 2.6, threadS: 0.5,   // passing close between two cars: both sides under threadGap m within threadS s
+    nitro: 0.1 / 1.2, chain: 0.16 / 1.2,   // taking a nitro; one that chains
+    minHeat: 9,                      // s a heat lasts at least, however well you drive (each step has to be felt)
+    back: 12,                        // s back from Heat 4 to Heat 5 on time alone, after it cooled
     backFrom: 4.0,                   // the bar just after cooling
     arrive: 3,                       // s: a new heat's units are on the road within this
   },
@@ -43,10 +44,10 @@ export const CHASE = {
   first: [40, 55] as [number, number],
   bust: [0, 0.9, 0.9, 0.9, 1.3, 2.7],     // how fast the Busted meter fills: just under the pace it ends the run in about 3 s, twice as fast at a standstill (the owner, 2026-12-01); at Heat 5 a second's hesitation with a unit on you costs more
   bustM: [0, 25, 25, 25, 30, 42],    // m: a unit this close is on you
-  pace: [0, 60, 60, 70, 80, 100],     // mph: the speed to hold with a unit on you (never over the floor); under it the meter fills
+  pace: [0, 85, 85, 95, 105, 125],    // mph: the speed to hold with a unit on you (never over the floor); under it the meter fills (up 25 with the floors, 2026-12-25)
   drop: 170,                         // m: a unit this far behind gives up
   hang: 48,                          // m: how far back the tail hangs in a breath
-  // the traffic's speed at each heat (Heat 4 and 5 as before, x1.3 and x1.6); it eases in over the last `paceIn` of a heat's bar
+  // the traffic's speed at each heat (Heat 4 and 5: Game.ts, HEAT4_TRAFFIC and HEAT5_TRAFFIC); it eases in over the last `paceIn` of a heat's bar
   paceIn: 0.7,
   thin: [0, 1, 1, 1, 1, 0.5],            // the traffic left on the road, as a share of the run's own: people get out of the way
   waves: {
@@ -99,6 +100,8 @@ export const CHASE = {
   },
   // a fast car in the far left lane now and then
   fast: { every: [20, 32] as [number, number], ahead: 0.75, share: 0.74, mph: [85, 140] as [number, number] },
+  // every car's tyres at very high speed: from 80 mph, all of it at 134 (m/s), never on top of the nitro's
+  planted: { from: 36, full: 60, grip: 1.2, bend: 0.8 },   // (bend: CarPhysics.bend)
   // ---- 4. nitro
   nitro: {
     every: [12, 16] as [number, number], first: [7, 10] as [number, number],   // s from one coming along to the next
@@ -137,8 +140,30 @@ export const CHASE = {
     // `open` s each second is worth hold.most
     near: 90, miss: 0.6,
   },
+  // ---- the SWAT wall at Heat 5 (owner, 2026-12-27: "for level 5 heat, let's make it where a swat team appears on the outer left
+  // side barricading as a swat team every mile or so to make the game mode harder and if they bump into it, game over"): Wall.ts
+  swat: {
+    from: 5,
+    every: [0.9, 1.2] as [number, number], first: [0.8, 1.1] as [number, number],   // miles from one to the next; from Heat 5's start to its first
+    ahead: 1250,                     // m: one takes its place at least this far ahead of you, out of sight
+    long: 22, wide: 3, high: 2.9,    // m: along the road; into the far left lane (it is 3.66 wide), from the barrier on the left over the shoulder; its trucks
+    see: 720, gone: 420,             // m: seen from here on (one you have not seen leaves when the heat cools); this far behind you it packs up
+    // s ahead at your speed it is called: its lights come up, the radio, the mark on the HUD. Within these metres; `slow` s more under `fps` frames a second
+    call: 5.2, callM: [330, 760] as [number, number], slow: 1, fps: 40,
+    shave: 0.9,                      // m: past it closer than this is a near miss, as past a car
+    out: 600, outS: 8, brake: 5,     // m before it, or s at a car's own speed, from where nobody drives in the far left lane; m/s2: how one that can't get out slows
+    apart: 1.5, drag: 1, lane: 6,    // s from it to a row, at least; s more before it for what a row takes longer than planned; s round it in which the far left is never the way a row leaves open
+    quiet: 4,                        // s after its radio line in which no other comes: a row that follows it is still called
+    calm: 3, both: 4,                // s from it to the jets and to spikes put down on their own, at least; s from it to a row in which the HUD shows the two as one danger
+    items: [500, 60] as [number, number],   // m before it to m past it: nothing to pick up in the far left lane
+    // where it may stand: m from a ramp on the left and one on the right, from the road's end; its bend and the bend of the last
+    // `sight` m before it (rad), m clear of anything over the road, m the road may stand over the ground (a bridge)
+    clear: { left: 350, right: 140, end: 700, bend: 1 / 900, turn: 0.35, sight: 560, over: 45, deck: 2.5 },
+    berth: 0.4, give: 4.5,           // the Autopilot: m of room it leaves beside it; s more of clear road than usual before it gives the car back in that lane
+    past: 60, grace: 3,              // (the app's continue) you are put back this many m past it, and for so many s no crash ends the run
+  },
   // ---- 5. the radio line under the heat stars
-  radio: { show: 2, gap: 8, first: 1.2 },   // first: s into the run for its opening line
+  radio: { show: 2, gap: 8, first: 1.2, shout: 2.6, again: 30 },   // first: s into the run for its opening line; shout: s Heat 5's shouted one has to itself; again: s from one shout to the next, at least
   // ---- Anaheim's streets: the same ladder, scaled to them
   street: {
     floor: 30,                       // mph: over it the bar fills faster, as over the freeway's floor (nothing is lost under it)

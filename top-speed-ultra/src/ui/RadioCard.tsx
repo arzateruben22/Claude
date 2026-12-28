@@ -31,7 +31,7 @@ export function RadioCard({ game, settings, update, onClose }: { game: Game; set
         <div className="rc-meta">
           <small>{cur ? 'Now playing' : 'Radio off'}</small>
           <b>{cur ? title(on) : 'Pick a station'}</b>
-          <span>{cur ? `${cur.name} · ${cur.freq} FM` : 'Three stations, composed live in code'}</span>
+          <span>{cur ? `${cur.name} · ${cur.freq} FM` : 'Three stations, made for OC Ultra'}</span>
         </div>
       </div>
       <ul className="rc-list">
@@ -50,7 +50,7 @@ export function RadioCard({ game, settings, update, onClose }: { game: Game; set
         <button type="button" className="btn" onClick={() => tune(-1)} disabled={on < 0}>Off</button>
         <button type="button" className="btn" onClick={onClose}>Close</button>
       </div>
-      <p className="fine">Fictional stations; the music is composed live in code. Nothing is recorded, licensed or streamed.</p>
+      <p className="fine">The stations are made up, and the music is the game's own.</p>
     </section>
   );
 }

@@ -2,14 +2,15 @@
 import {build} from 'esbuild';
 import {venueBrowser} from './venue-browser.mjs';
 import assert from 'node:assert/strict';
+import {HALO_FLAG} from './each-epic.mjs';
 import {readFileSync} from 'node:fs';
 
 const browser=await venueBrowser();
 try {
   for(const native of [false,true]){
     const {outputFiles}=await build({bundle:true,write:false,outdir:'unused',jsx:'automatic',
-      loader:{'.webp':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_PUBLIC_BUILD:String(!native)}),
-        __IOS_APP__:String(native),'process.env.NODE_ENV':'"production"'},
+      loader:{'.webp':'dataurl','.glb':'dataurl'},define:{'import.meta.env':JSON.stringify({VITE_PUBLIC_BUILD:String(!native)}),
+        __IOS_APP__:String(native),...HALO_FLAG,'process.env.NODE_ENV':'"production"'},
       stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
         import {createRoot} from 'react-dom/client';
         import {ProfileMedal,Rewards} from './src/ultra/Rewards';
@@ -25,7 +26,7 @@ try {
         localStorage.setItem('tsu.progress',JSON.stringify({miles:128,points:990}));
         startWallet();recordAge(1990,1,'US');
         Object.assign(window,{wallet,submit,reloadWallet,carFinish,medal,setAuthority});
-        createRoot(document.getElementById('app')).render(<><ProfileMedal/><Rewards game={{carId:'rossini-gt',profile:{p:{vehicles:[]}},previewFinish(){},closeReveal(){}}}/></>);
+        createRoot(document.getElementById('app')).render(<><ProfileMedal/><Rewards game={{carId:'rossini-gt',bodyOn:()=>'',profile:{p:{vehicles:[]}},previewFinish(){},closeReveal(){}}}/></>);
       `}});
     const p=await browser.newPage({viewport:{width:375,height:812}});
     p.setDefaultTimeout(120000);

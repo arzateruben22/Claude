@@ -100,6 +100,7 @@ export class Doings {
       },
       voiceGain: c.voiceGain, outfit: c.outfit, car: CAR_NAMES[c.crowd().car] ?? 'ride',
       say: (n, line, time) => { n.p.say(line, time); hud.caption(n.name, line, time); },
+      hush: (n, line) => hud.hushCaption(n.name, line),
       you: line => hud.caption('You', line, 1.25),
       chips: pair => hud.replies(pair),
     });
@@ -236,7 +237,7 @@ export class Doings {
       case 'Pick up': return this.pickUp() ? 'pickup' : null;
       case 'Leave': return this.leave() ? 'leave' : null;
       case 'Stand': if (!P.seat) return null; P.stand(); return 'stand';
-      case 'Drive': this.c.hud.toast('Diamond Boulevard is on its own page for now. Driving out comes when it joins the game.', 4.5); return 'drive';
+      case 'Drive': this.c.hud.toast('To drive, open Diamond Boulevard from the game.', 4.5); return 'drive';
       case 'Order': { const cs = this.target.counter ?? this.nearCounter(); return cs && this.startOrder(cs) ? 'order' : null; }
       case 'Join': { const g = this.target.group ?? this.nearGroup(); return g && this.join(g) ? 'join' : null; }
       case 'Sit': { const s = this.target.seat ?? this.nearSeat(); if (!s) return null; P.sit(s); this.c.hud.fadeHint(); return 'sit'; }
@@ -314,8 +315,8 @@ export class Doings {
     if (!g.members.some(m => !m.away)) return false;
     const P = this.c.player, crowd = this.c.crowd();
     if (P.seat) P.stand();
-    const s = crowd.slotFor(g, P.x, P.z);
-    crowd.join(g, s.a);
+    const s = crowd.slotFor(g, P.x, P.z, this.c.walkable);
+    crowd.join(g, s);
     // (repair, 2026-12-16) his circle's party guest is out dancing: his friends call him back. He dances home to the
     // place the circle keeps for him (and isn't in your talk till he's there)
     if (this.party.guest?.group === g) this.party.recall();
@@ -324,16 +325,22 @@ export class Doings {
     this.pending = g;
     this.log.push(`join ${g.id}`);
     const path = P.goTo(s.x, s.z, { join: g.id });
+    // (the first words as soon as with the straight walk in: a longer way round to the free side comes off the pause before them)
+    if (path) { let L = 0, x = P.x, z = P.z; for (const [a, b] of path) { L += Math.hypot(a - x, b - z); x = a; z = b; } this.wayRound = Math.max(0, L - Math.max(0, Math.hypot(P.x - g.cx, P.z - g.cz) - g.r - 0.35)) / 1.4; }
     if (!path) { this.pending = null; crowd.leave(g); this.c.refreshPeople(); this.c.hud.toast("Can't get to them from here.", 2.5); return false; }
     return true;
   }
+  private wayRound = 0;
   private arriveJoin(id: number) {
     const g = this.c.crowd().groups[id], P = this.c.player;
     if (!g || this.pending !== g) return;
     this.pending = null; this.joined = g;
-    // face the middle of the circle
-    P.yaw = Math.atan2(g.cx - P.x, g.cz - P.z); P.heading = P.yaw; P.pitch = -0.06;
     this.c.crowd().arrive(g);
+    g.talk!.t = Math.max(0.05, g.talk!.t - this.wayRound); this.wayRound = 0;
+    // face the middle of the circle, turned most of the way to whoever speaks first (they may stand beside you, and an
+    // upright phone's view is narrow)
+    const mid = Math.atan2(g.cx - P.x, g.cz - P.z), by = g.talk!.by, off = Math.atan2(by.x - P.x, by.z - P.z) - mid;
+    P.yaw = mid + Math.atan2(Math.sin(off), Math.cos(off)) * 0.7; P.heading = P.yaw; P.pitch = -0.06;
   }
   reply(i: 0 | 1): boolean {
     const g = this.joined; if (!g) return this.greet.reply(i) || this.party.reply(i) || this.visits.reply(i);

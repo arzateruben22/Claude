@@ -259,6 +259,22 @@ test('saved Studio print and sign use the parked map budget and textured shader 
   lot.finish();
 });
 
+test('drawn sheets go one a tick, only while parked, largest first; never a live screen, never twice', () => {
+  globalThis.HTMLCanvasElement ??= class { constructor(width, height) { this.width = width; this.height = height; } };
+  const { scene, camera, renderer, uploads } = setup(false), ms = mats();
+  const sheet = (w, h, live) => { const t = new T.CanvasTexture(new HTMLCanvasElement(w, h)); if (live) t.userData.live = true; scene.add(new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicMaterial({ map:t }))); return t; };
+  const small = sheet(512, 512), big = sheet(2048, 1396), tv = sheet(2048, 1152, true), huge = sheet(4096, 4096);
+  scene.add(new T.Mesh(new T.PlaneGeometry(), ms.asphalt));
+  const lot = warmLot(renderer, scene, camera, ms);
+  for (let i=0; i<12; i++) lot.step(4);
+  assert(![small, big, tv, huge].some(t => uploads.includes(t)), 'none while the head turns');
+  const was = uploads.length;
+  for (let i=0; i<12; i++) lot.step(8, true);
+  assert.deepEqual(uploads.slice(was), [big, small], 'largest first; not the live one, not one over the budget');
+  assert.equal(new Set(uploads).size, uploads.length, 'nothing twice');
+  lot.finish();
+});
+
 test('one map per parked frame, no duplicates or large targets, honours context loss', () => {
   const { scene, camera, renderer, uploads, programs } = setup(false);
   const m = mats();

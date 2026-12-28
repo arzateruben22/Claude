@@ -17,12 +17,14 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 
 | Voice | Who |
 |---|---|
+| Command | man, shouting: only as Heat 5 begins |
 | Unit 12 | man, 30s, calm patrol officer, the first one on you |
 | Unit 7 | woman, 30s, quick and dry, the spikes are hers |
 | Unit 20 | man, 40s, level, in charge of the roadblock |
 | Unit 40 | man, 50s, deep and slow, drives the armoured truck |
 | Unit 31 | man, 20s, eager |
 | Air One | man, 40s, helicopter pilot, flat and close to the microphone |
+| SWAT One | man, 50s, SWAT team leader at the barricade, low and dead calm (since 2026-12-27) |
 | Dispatch | woman, 40s, clear, never raises her voice until Heat 5 |
 
 ## The lines
@@ -33,7 +35,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | `heat2.mp3` | Unit 12 | "Suspect isn't stopping. Send backup." | awake now, a little faster |
 | `heat3.mp3` | Unit 7 | "Spikes are going down. Everybody clear." | an order, sharp on "clear" |
 | `heat4.mp3` | Air One | "Eyes on the suspect." | flat, sure, over a rotor |
-| `heat5.mp3` | Dispatch | "Every unit in the county, move in." | the first time she raises her voice |
+| `heat5.mp3` | Command | "Heat five! SWAT is moving in!" | shouted, over everything, "Heat five!" twice. Made (2026-12-27, three versions: `owner-refs/audio/heat5-shout-2026-12-27/`); a new one brings its own clicks and static and may be 2.6 s long |
 | `jets.mp3` | Dispatch | "Falcon flight, cleared for a low pass." | very calm, as if it were nothing |
 | `outran.mp3` | Dispatch | "That car just beat the jets!" | awed, half a laugh, forgetting the radio is on |
 | `spikes.mp3` | Unit 7 | "Spikes on the far left." | quick, pleased with herself |
@@ -47,7 +49,9 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | `lost.mp3` | Dispatch | "Lost visual. Spread out." | annoyed, short |
 | `dark.mp3` | Air One | "Lost the light." | irritated |
 | `pilot.mp3` | Unit 12 | "Nobody drives like that." | disbelief, half a laugh (your car has started driving itself) |
+| `down.mp3` | Air One | "It came down again. Go, go." | can't believe it, then all business (your car has just come back down off the golden ribbon) |
 | `street.mp3` | Unit 12 | "Suspect is on the surface streets." | running, urgent |
+| `wall.mp3` | SWAT One | "SWAT wall, far left." | calm, a plain warning: he knows nobody gets past it (Heat 5, since 2026-12-27) |
 
 ## Ready to paste into a voice tool
 

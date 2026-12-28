@@ -65,11 +65,9 @@ export function ClubCrest(){
   </svg>;
 }
 
-// The small balance icon has a 92 px texture. Draw the same cut in vectors
-// for the larger wallet face so its facets stay sharp at phone pixel ratios.
-export const WalletGem=memo(function WalletGem(){
-  return <svg className="ur-jewel" viewBox="0 0 112 112" fill="none" aria-hidden="true" focusable="false">
-    <defs>
+// The small balance icon has a 92 px texture. Draw the same cut in vectors for the wallet's face and the gem packs, so its facets
+// stay sharp at phone pixel ratios: one symbol (RewardArt.tsx RewardDefs), used everywhere the gem is drawn large.
+export const GemPaints=()=><>
       <linearGradient id="ur-edge" x2=".4" y2="1">
         <stop stopColor="#f9ffff"/><stop offset=".22" stopColor="#88f8ff"/><stop offset=".5" stopColor="#009bfb"/>
         <stop offset=".82" stopColor="#004ada"/><stop offset="1" stopColor="#20d5ff"/>
@@ -81,7 +79,8 @@ export const WalletGem=memo(function WalletGem(){
       <linearGradient id="ur-silver" x2=".25" y2="1">
         <stop stopColor="#fff"/><stop offset=".43" stopColor="#9dc6e9"/><stop offset=".54" stopColor="#fff"/><stop offset="1" stopColor="#e1fbff"/>
       </linearGradient>
-    </defs>
+</>;
+export const GemFaces=()=><>
     <path d="M52 4h8l48 47v10l-48 47h-8L4 61V51z" fill="url(#ur-edge)" stroke="#69d8ff" strokeWidth=".75"/>
     <path fill="#ecffff" d="M5 51 52 4 34 32ZM60 4 84 28 65 19 52 4Z"/>
     <path fill="#36dfff" d="M5 51 34 32 18 49l-3 14Z"/>
@@ -102,5 +101,5 @@ export const WalletGem=memo(function WalletGem(){
     <path fill="#032e70" opacity=".74" d="M52 43h10L45 69H35Zm16 0h10L61 69H51Z"/>
     <path fill="url(#ur-silver)" d="M51 41h10L44 67H34Zm16 0h10L60 67H50Z"/>
     <path fill="white" d="m29 13 1.8 12L44 27l-13 2-2 13-2-13-12-2 12-2Zm56 52 1 6 7 1-7 1-1 7-1-7-7-1 7-1Z"/>
-  </svg>;
-});
+</>;
+export const WalletGem=()=><svg className="ur-jewel" viewBox="0 0 112 112" aria-hidden="true" focusable="false"><use href="#rw-gem"/></svg>;

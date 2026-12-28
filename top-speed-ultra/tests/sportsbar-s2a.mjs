@@ -329,7 +329,7 @@ if (want('checks')) {
     }
     return out.join('; ');
   });
-  await check('the low-need nudge toast: a need falling under 30 shows its nudge (thirst: how far the bar is); a set clock takes toasts and captions down', async () => {
+  await check('a need falling under 30 is noted and shows no toast (owner, 2026-12-23); a set clock takes toasts and captions down', async () => {
     await H(page, `window.__onfoot.setClock('Sat', 21)`);
     expect(await emptyHands(), 'still holding something: ' + JSON.stringify(lastHeld));
     await goStand(page);
@@ -339,7 +339,7 @@ if (want('checks')) {
     await H(page, `window.__onfoot.setNeeds({ hunger: 70, thirst: 30.05, fun: 70, social: 70, energy: 70 })`);
     await H(page, 'window.__onfoot.fastForward(0.05)');
     const t = await H(page, 'window.__onfoot.lastToast()'), log = await H(page, 'window.__onfoot.lifeLog(6)'), n = await H(page, 'window.__onfoot.needs()');
-    expect(/^Thirsty: the bar's \d+ m away$/.test(t) && log.some((l) => l.what === 'nudge thirst') && n.thirst < 30, `toast "${t}", thirst ${n.thirst}, log ${JSON.stringify(log)}`);
+    expect(t === '' && log.some((l) => l.what === 'low thirst') && n.thirst < 30, `toast "${t}", thirst ${n.thirst}, log ${JSON.stringify(log)}`);
     await H(page, `window.__onfoot.setClock('Sat', 21.5)`);
     const t2 = await H(page, 'window.__onfoot.lastToast()'), c2 = await H(page, 'window.__onfoot.lastCaption()');
     expect(t2 === '' && c2 === '', `after setClock: toast "${t2}", caption "${c2}"`);

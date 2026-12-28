@@ -70,6 +70,7 @@ export class Convoy {
   twin: Path | null = null; private own: Path | null = null; private sT = 0; private away = 0; private lost = 0;
   private to: -1 | 0 | 1 = 0; private toSlip = false; private edgeL = 0.35; private openT = 0; private sideT = 0; private spawnT = 0; private backT = 0; private nextPark = 0; private waitT = 0; private heat = 0; private net: Network | null = null; private edge = 0.35; private back = 8; private lookT = 0; private t = 0;
   private lx = 0; private lz = 0; private seen = false; private seq = 0;
+  private walls: Traffic['walls'] = [];
   readonly aside: NonNullable<Traffic['aside']> = { path: null, s: 0, files: 2, k: 0 };
 
   /** everybody gone at once: a new run, or you have been moved somewhere else */
@@ -96,7 +97,7 @@ export class Convoy {
 
   /** once a frame. `heat` 0: everybody leaves (the run is over) */
   frame(v: PlayerView, heat: number, c: SceneCtx) {
-    const dt = c.dt; if (dt <= 0) return; this.heat = heat; this.net = c.net ?? null; this.edge = c.edge ?? 0.4; this.edgeL = c.edgeL ?? this.edge; this.back = c.back ?? 9;
+    const dt = c.dt; if (dt <= 0) return; this.heat = heat; this.walls = c.traffic.walls; this.net = c.net ?? null; this.edge = c.edge ?? 0.4; this.edgeL = c.edgeL ?? this.edge; this.back = c.back ?? 9;
     if (this.seen && Math.abs(v.x - this.lx) + Math.abs(v.z - this.lz) > 60) this.clear();
     this.seen = true; this.lx = v.x; this.lz = v.z; this.t += dt;
     const city = !!c.streets, fwd = Math.cos(v.psi - v.path.heading(v.s)) > 0.5, road = !city && !!c.net && v.path.main && fwd;
@@ -202,12 +203,15 @@ export class Convoy {
 
   private follow(v: PlayerView, heat: number, low: boolean) {
     const p = v.path; let l = 0, r = 0; for (const c of this.list) if (c.on && c.kind === 'back' && !c.leaving) { if (c.file) r++; else l++; }
-    const left = p.edgeL - p.paveL > 2.1 && l < BACK[heat] - (low ? 1 : 0), s = v.s + FROM_BEHIND;
+    const s = v.s + FROM_BEHIND, left = p.edgeL - p.paveL > 2.1 && l < BACK[heat] - (low ? 1 : 0) && this.toWall(p, s) > 900;
     if ((!left && r >= BACK_LIGHTS[heat]) || s < 10) return;
     const file = left ? 0 : 1; for (const c of this.list) if (c.on && c.kind === 'back' && c.file === file && Math.abs(c.s - s) < 14) return;
     const c = this.take('back'); if (!c) return;
     c.path = p; c.dir = 1; c.file = file; c.body = left; c.s = s; c.d = left ? p.paveL + 1.02 : p.paveR - 1.05; c.v = v.v + 20; c.u = FROM_BEHIND; this.place(c);
   }
+
+  // m from `s` to the cones of the next SWAT wall on this road, which shut its left shoulder
+  private toWall(p: Path, s: number) { let m = 1e9; for (const w of this.walls) if (w.live && w.path === p && w.s + 40 > s) m = Math.min(m, w.s - 100 - s); return m; }
 
   // one or two standing on the other carriageway's inner shoulder, pointing your way, flares behind them; none by a ramp
   private shoulder(T: Path, v: PlayerView, heat: number) {
@@ -339,7 +343,7 @@ export class Convoy {
           if (c.look <= 0 && !c.ends) { c.look = 0.08; for (let k = 0; k < 2 && !c.ends; k++) { if (!this.room(p, c.s + 10 + k * 5 + (c.v * c.v) / 100, c.side, c.slip)) c.ends = true; } if (c.ends && c.kind === 'wait') this.waitT = 2; }
         }
         if (c.side && (c.ends || c.leaving || p !== v.path || (c.kind === 'run' && this.heat > 2))) { to = 0; c.leaving = true; }
-        const left = c.dir < 0 ? c.s : p.end - c.s;                        // (its road runs out: it brakes in good time)
+        const left = c.dir < 0 ? c.s : c.kind === 'back' && !c.file ? Math.min(p.end - c.s, this.toWall(p, c.s)) : p.end - c.s;                        // (its road runs out, or the SWAT wall stands on its shoulder: it brakes in good time)
         if (left < 30 + (c.v * c.v) / 26) { to = 0; c.leaving = true; }
         // (and never into the one in front of it, whatever either is doing)
         let hard = c.kind === 'back' ? 60 : c.ends ? 55 : 26;

@@ -88,7 +88,9 @@ export function fitPlate(g: THREE.Group, car: CarId, tag: string) {
   if (tag !== 'coastal' && !TAGS.includes(tag)) tag = '';
   if ((g.userData.ultraTag ?? '') === tag) return;
   g.userData.ultraTag = tag;
-  const stock = g.getObjectByName('plate') as THREE.Mesh | undefined;
+  // (its own child, and only on a car built with one: the door frame of every car has a part of that name too, car-doors.ts,
+  // so a plate changed on a car that already had its doors went on the door frame and the one at the back stayed)
+  const stock = g.userData.materials?.plate ? g.children.find((n) => n.name === 'plate') as THREE.Mesh | undefined : undefined;
   if (stock) { // The OC Hypercar has its own recessed mounting and reversing lamps.
     stock.material = tag ? plateMaterial(tag) : g.userData.materials.plate;
     return;

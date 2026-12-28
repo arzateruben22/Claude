@@ -1,0 +1,45 @@
+v116, weak, 200 runs
+  Heat 5 reached by 39.0% at 54.2 s (x1.00); each heat 13.8 s (x1.00), 13.7 s (x1.00), 13.3 s (x1.00), 13.5 s (x1.00)
+  Heat 5 held: median 26.9 s, best tenth 104.0 s, mean 39.9 s; 4:00 in one run with Heat 5 reached 0.0%; mean 96.2 mph
+  ends: caught 37.0%, traffic 30.5%, roadblock 29.5%, patrol 2.5%, too slow 0.5%; at H1 5.5%, H2 17.0%, H3 13.0%, H4 25.5%, H5 39.0%
+  by the floor 0.5%, in the first 15 s of a heat 0.5%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.0% / 0.1% / 0.1% / 0.2% of the time
+base, weak, 200 runs
+  Heat 5 reached by 37.5% at 65.3 s (x1.20); each heat 16.5 s (x1.19), 16.0 s (x1.17), 15.9 s (x1.19), 16.8 s (x1.24)
+  Heat 5 held: median 26.3 s, best tenth 68.0 s, mean 29.8 s; 4:00 in one run with Heat 5 reached 0.0%; mean 115.8 mph
+  ends: roadblock 33.5%, traffic 33.5%, caught 28.5%, too slow 4.0%, patrol 0.5%; at H1 2.0%, H2 18.0%, H3 29.5%, H4 13.0%, H5 37.5%
+  by the floor 4.0%, in the first 15 s of a heat 2.5%; at a wall of traffic with no line past it 0.5%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.1% / 0.5% / 0.3% / 0.2% of the time
+new, weak, 200 runs
+  Heat 5 reached by 38.5% at 65.4 s (x1.21); each heat 16.5 s (x1.19), 16.0 s (x1.17), 15.9 s (x1.19), 16.9 s (x1.25)
+  Heat 5 held: median 25.9 s, best tenth 68.0 s, mean 29.2 s; 4:00 in one run with Heat 5 reached 0.0%; mean 115.9 mph
+  ends: traffic 34.5%, roadblock 34.0%, caught 29.5%, too slow 1.5%, patrol 0.5%; at H1 2.0%, H2 18.0%, H3 29.0%, H4 12.5%, H5 38.5%
+  by the floor 1.5%, in the first 15 s of a heat 1.0%; at a wall of traffic with no line past it 0.5%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.1% / 0.5% / 0.3% / 0.2% of the time
+v116, average, 200 runs
+  Heat 5 reached by 77.5% at 51.2 s (x1.00); each heat 13.2 s (x1.00), 12.8 s (x1.00), 12.5 s (x1.00), 12.8 s (x1.00)
+  Heat 5 held: median 79.5 s, best tenth 308.8 s, mean 116.5 s; 4:00 in one run with Heat 5 reached 15.5%; mean 132.1 mph
+  ends: caught 40.5%, roadblock 29.5%, traffic 23.0%, time up 3.5%, too slow 3.0%, patrol 0.5%; at H2 5.0%, H3 7.5%, H4 10.0%, H5 77.5%
+  by the floor 3.0%, in the first 15 s of a heat 2.0%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.1% / 0.2% / 1.2% / 0.3% of the time
+base, average, 200 runs
+  Heat 5 reached by 82.5% at 60.5 s (x1.18); each heat 15.5 s (x1.17), 14.6 s (x1.14), 14.9 s (x1.20), 15.5 s (x1.21)
+  Heat 5 held: median 84.3 s, best tenth 267.0 s, mean 107.2 s; 4:00 in one run with Heat 5 reached 17.5%; mean 153.8 mph
+  ends: caught 38.5%, traffic 29.5%, roadblock 28.0%, too slow 3.0%, time up 1.0%; at H2 7.0%, H3 7.0%, H4 3.5%, H5 82.5%
+  by the floor 3.0%, in the first 15 s of a heat 1.5%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.2% / 0.4% / 0.0% / 0.1% of the time
+new, average, 200 runs
+  Heat 5 reached by 82.5% at 60.5 s (x1.18); each heat 15.5 s (x1.17), 14.6 s (x1.14), 14.9 s (x1.20), 15.5 s (x1.21)
+  Heat 5 held: median 84.3 s, best tenth 267.0 s, mean 107.2 s; 4:00 in one run with Heat 5 reached 17.5%; mean 153.8 mph
+  ends: caught 39.0%, traffic 29.5%, roadblock 28.0%, too slow 2.5%, time up 1.0%; at H2 7.0%, H3 7.0%, H4 3.5%, H5 82.5%
+  by the floor 2.5%, in the first 15 s of a heat 1.0%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.2% / 0.4% / 0.0% / 0.1% of the time
+v116, strong, 200 runs
+  Heat 5 reached by 88.0% at 48.0 s (x1.00); each heat 12.6 s (x1.00), 11.9 s (x1.00), 11.6 s (x1.00), 11.9 s (x1.00)
+  Heat 5 held: median 121.3 s, best tenth 352.4 s, mean 169.8 s; 4:00 in one run with Heat 5 reached 34.0%; mean 158.2 mph
+  ends: traffic 39.5%, roadblock 36.0%, caught 15.5%, time up 7.0%, too slow 1.0%, patrol 0.5%, wall 0.5%; at H2 1.5%, H3 5.5%, H4 5.0%, H5 88.0%
+  by the floor 1.0%, in the first 15 s of a heat 0.5%; at a wall of traffic with no line past it 0.0%, slow behind one 0.5%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.0% / 0.4% / 0.8% / 0.1% of the time
+base, strong, 200 runs
+  Heat 5 reached by 92.5% at 56.4 s (x1.18); each heat 14.7 s (x1.17), 13.6 s (x1.14), 13.9 s (x1.20), 14.2 s (x1.19)
+  Heat 5 held: median 128.0 s, best tenth 307.0 s, mean 157.3 s; 4:00 in one run with Heat 5 reached 36.0%; mean 178.6 mph
+  ends: roadblock 43.5%, traffic 38.5%, caught 11.5%, time up 4.5%, too slow 1.0%, wall 1.0%; at H2 3.0%, H3 2.5%, H4 2.0%, H5 92.5%
+  by the floor 1.0%, in the first 15 s of a heat 0.0%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.1% / 0.3% / 0.1% / 0.1% of the time
+new, strong, 200 runs
+  Heat 5 reached by 92.5% at 56.4 s (x1.18); each heat 14.7 s (x1.17), 13.6 s (x1.14), 13.9 s (x1.20), 14.2 s (x1.19)
+  Heat 5 held: median 128.0 s, best tenth 307.0 s, mean 157.3 s; 4:00 in one run with Heat 5 reached 36.0%; mean 178.6 mph
+  ends: roadblock 43.5%, traffic 38.5%, caught 11.5%, time up 4.5%, too slow 1.0%, wall 1.0%; at H2 3.0%, H3 2.5%, H4 2.0%, H5 92.5%
+  by the floor 1.0%, in the first 15 s of a heat 0.0%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.1% / 0.3% / 0.1% / 0.1% of the time

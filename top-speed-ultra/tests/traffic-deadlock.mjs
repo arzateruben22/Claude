@@ -97,7 +97,7 @@ const CASES = {
     await drive('I-405 North'); const out = [];
     for (const [input, stop] of [[GAS, 'past'], [REVERSE, 'away']]) for (let k = 0; k < 4; k++) {
       const r = await page.evaluate(([input, stop, k]) => {
-        const g = window.__game, P = g.phys, p = g.path, T = g.traffic; if (!window.__model) T.reseed(7); T.topUp = () => {}; const c = window.__model ??= T.cars.find((o) => T.classes[o.cls].len < 5.5); T.cars.length = 0; T.cars.push(c); window.__c = c;
+        const g = window.__game, P = g.phys, p = g.path, T = g.traffic; T.topUp = () => {}; const c = window.__model ??= T.cars.find((o) => Math.abs(T.classes[o.cls].len - 4.88) < 0.01); T.cars.length = 0; T.cars.push(c); window.__c = c;
         const lane = 1 + (k % 2), s = P.s + 40, d = p.laneCenter(lane), at = p.at(s, d); Object.assign(c, { path: p, s, ps: s, d, pd: d, v: 0, lane, from: lane, to: lane, t: -1, stopT: 0, pin: 0, off: false, x: at.x, y: at.y, z: at.z, h: at.h });
         P.placeAt(p, s + T.classes[c.cls].len / 2 + g.view().len / 2 + 0.3, d + 0.4 * (k > 1), 0); P.psi = P.ppsi = at.h + Math.PI;
         const r = window.__run(20, input, stop); delete T.topUp; return r;

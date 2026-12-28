@@ -11,10 +11,12 @@
 //
 // Car frame: metres, x right, y up, the car faces -z, origin on the ground under the middle of the car.
 import * as THREE from 'three';
+import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
+import { roventeTail } from './rovente-tail';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -634,7 +636,7 @@ function makeBody(P: ShapeParams) {
       const capC = LOWC && LOWC[0] > 0;
       kit.add(capC ? 'carbon' : 'paint', g, null, capC ? 0.15 : 1);
     }
-    if (keep(v3(0, 0.3, ZR))) {
+    if (P.tailStyle !== 'rovente' && keep(v3(0, 0.3, ZR))) {
       const s = capShape(ZR, true);
       if (TRC) s.holes.push(new THREE.Path(tailRecessOutline(0)));
       else if (meshR) s.holes.push(meshR);
@@ -776,15 +778,19 @@ function makeBody(P: ShapeParams) {
     const m = new THREE.Matrix4().compose(c, q, v3(1, 1, 1));
     const rows: V3[][] = [];
     for (let i = 0; i <= 10; i++) rows.push(podSection(i / 10, 40, side));
-    kit.add(housingKey, gridGeo(rows, { closeU: true, flip: side < 0 }), m, housingKey === 'carbon' ? 0.06 : 0.3);
+    // (every car's shell faces out, 2026-12-27. All but the Rovente's faced in: from ahead you looked through one mirror as
+    // through an empty ring, and into the other's black back)
+    kit.add(housingKey, gridGeo(rows, { closeU: true, flip: side > 0 }), m, housingKey === 'carbon' ? 0.06 : 0.3);
     // the back: a black rim, then the glass a few mm in
-    const back = podSection(1, 40, side), inner = back.map((p) => v3(p.x * 0.9, p.y * 0.86, p.z));
-    kit.add('trim', gridGeo([back, inner], { closeU: true, flip: side < 0 }), m, 0.1);
-    const cup = new THREE.ShapeGeometry(new THREE.Shape(inner.map((p) => new THREE.Vector2(p.x, p.y))), 1);
-    if (side < 0) { const ix = cup.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
-    cup.translate(0, 0, MIRROR.d / 2 - 0.012);
+    const back = podSection(1, 40, side), inner = back.map((p) => v3(p.x * 0.9, p.y * 0.86, p.z - 0.0085));   // (sloping in to the back behind the glass: no slit between them)
+    kit.add('trim', gridGeo([back, inner], { closeU: true, flip: side > 0 }), m, 0.1);
+    const cup = new THREE.ShapeGeometry(new THREE.Shape(back.map((p) => new THREE.Vector2(p.x * 0.985, p.y * 0.985))), 1);
+    // (a shape's face always looks along +z, whichever way round its outline goes: turned over on one side of the car it
+    // left a gap round that mirror's glass that you saw the road through. It reaches the housing's wall, close
+    // behind the glass)
+    cup.translate(0, 0, MIRROR.d / 2 - 0.008);
     kit.add('dark', cup, m, 0.1);
-    if (withGlass) { const g = new THREE.PlaneGeometry(MIRROR.glass[0], MIRROR.glass[1]); const gp = mirrorGlassPlacement(side); g.applyQuaternion(gp.q); g.translate(gp.p.x, gp.p.y, gp.p.z); kit.add('mirror', g, null, 0.2); }
+    if (withGlass) { const g = new THREE.PlaneGeometry(MIRROR.glass[0], MIRROR.glass[1]), c4 = g.attributes.position; for (const i of [2, 3]) c4.setXY(i, c4.getX(i) * 0.8, c4.getY(i) * 0.9);   /* (its lower corners in: they stood out through the housing) */ const gp = mirrorGlassPlacement(side); g.applyQuaternion(gp.q); g.translate(gp.p.x, gp.p.y, gp.p.z); kit.add('mirror', g, null, 0.2); }
     // the stalk to the door: a thin body-coloured aerofoil (about 70 mm chord, 14 mm thick) that rises out of the
     // door's shoulder, below the side glass, and flares at both ends
     const A = MIRROR.at, path: V3[] = [];
@@ -896,12 +902,12 @@ function makeBody(P: ShapeParams) {
     // an LED strip (the hypercar's ice blue): a ribbon w wide centred on the path, facing nrm(i), lifted off the
     // surface; u runs along it, v across it (the LED map's core and halo). key: the turn signals' amber overlays
     // ('sigL', 'sigR') use the same ribbon under their own keys
-    const ledStrip = (pts: V3[], nrm: (i: number) => V3, w: number, lift = 0.0015, key = 'led') => {
+    const ledStrip = (pts: V3[], nrm: (i: number) => V3, w: number, lift = 0.0015, key = 'led', taper = false) => {
       if (!P.led || pts.length < 2) return;
       const rows: V3[][] = [];
       for (let i = 0; i < pts.length; i++) {
         const t = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[Math.max(i - 1, 0)]).normalize(), n = nrm(i);
-        const sd = n.clone().cross(t).normalize().multiplyScalar(w / 2), c = pts[i].clone().addScaledVector(n, lift);
+        const sd = n.clone().cross(t).normalize().multiplyScalar(taper && (i === 0 || i === pts.length - 1) ? w * .08 : w / 2), c = pts[i].clone().addScaledVector(n, lift);
         rows.push([c.clone().sub(sd), c.clone().add(sd)]);
       }
       let g = gridGeo(rows, { flip: false });
@@ -1378,7 +1384,9 @@ function makeBody(P: ShapeParams) {
     }
 
     // rear: lamps, mesh, exhausts, diffuser, wordmark
-    if (keep(v3(0, 0.5, ZR))) {
+    if (P.tailStyle === 'rovente') {
+      if (keep(v3(0, 0.5, ZR))) roventeTail(kit, P, tailSec, high, ledStrip);
+    } else if (keep(v3(0, 0.5, ZR))) {
       // the tail's half-width at height y (where its face ends)
       const tailX = (y: number) => body.side(ZR, Math.min(y, body.shoulder(ZR).Ys - 0.005));
       const yTop = body.shoulder(ZR).Ys - ends(ZR)[1];
@@ -1493,33 +1501,6 @@ function makeBody(P: ShapeParams) {
           const ring = new THREE.TorusGeometry(r + 0.004, 0.005, 6, 32); ring.translate(x, y, ZR + 0.004); kit.add('chrome', ring, null, 0.05);
           const cupG = latheGeo([[r + 0.004, -0.02], [r + 0.004, 0.004]], 32, 'z'); cupG.translate(x, y, ZR); kit.add('dark', cupG, null, 0.05);
         }
-      } else if (P.tailStyle === 'rovente' && P.chevrons) {
-        // the Rovente's tail (the owner's sheet): on the plain red tail, a slim smoked lens each side, its inner end a
-        // point, holding n red chevrons (a sideways Y each: two arms meeting at a point, a stem on toward the badge) drawn
-        // as lit lines in the tail material, which PlayerCar takes to its brake level on the brakes (car.ts: this car's
-        // tail material is an LED one, so the lines keep a pixel and more on a phone at the chase camera's distance); the
-        // turn signal an amber line down the lens's outer end; the brake haze over each lens; the small gold R between them
-        const C = P.chevrons, yc = C.y, h = C.h, zl = ZR + 0.005;
-        for (const sd of [-1, 1]) {
-          const x1 = Math.min(C.x1, tailX(yc + h / 2) - 0.035), x0 = C.x0, L = x1 - x0, tip = Math.min(0.13, L * 0.3), rc = 0.018;
-          const lp: [number, number][] = [[x0, yc - h * 0.04], [x0 + tip, yc - h * 0.4], [x1 - rc, yc - h * 0.5], [x1, yc - h * 0.5 + rc], [x1, yc + h * 0.5 - rc], [x1 - rc, yc + h * 0.5], [x0 + tip * 0.8, yc + h * 0.42]];
-          const lens = new THREE.Shape(lp.map(([x, y]) => new THREE.Vector2(sd * x, y)));
-          const lg = new THREE.ShapeGeometry(lens, 2); lg.translate(0, 0, zl); kit.add('trim', lg, null, 0.1);
-          // the chevrons, from the outer end in: arms over 0.34 of the pitch, the stem 0.42, a gap; 1.6 cm lines
-          const pitch = (L - tip * 0.45 - 0.03) / C.n, b = h * 0.33, z = zl + 0.0025;
-          for (let k = 0; k < C.n; k++) {
-            const xa = x1 - 0.022 - pitch * k, xv = xa - pitch * 0.34, xs = xv - pitch * 0.42;
-            const P0 = (x: number, y: number) => v3(sd * x, y, z);
-            for (const yb of [b, -b]) { const a0 = P0(xa, yc + yb), a1 = P0(xv, yc); ledStrip([a0, a0.clone().lerp(a1, 0.5), a1], () => v3(0, 0, 1), 0.016, 0.001, 'tail'); }
-            const s0 = P0(xv, yc), s1 = P0(xs, yc);
-            ledStrip([s0, s0.clone().lerp(s1, 0.5), s1], () => v3(0, 0, 1), 0.016, 0.001, 'tail');
-          }
-          // the turn signal down the lens's outer end
-          const sg = [v3(sd * (x1 - 0.01), yc - h * 0.32, z + 0.001), v3(sd * (x1 - 0.01), yc, z + 0.001), v3(sd * (x1 - 0.01), yc + h * 0.32, z + 0.001)];
-          ledStrip(sg, () => v3(0, 0, 1), 0.012, 0.001, sd < 0 ? 'sigL' : 'sigR');
-          const gw = new THREE.PlaneGeometry(L + 0.1, h + 0.07); gw.translate(sd * (x0 + x1) / 2, yc, ZR + 0.009); kit.add('brakeGlow', gw);
-        }
-        if (P.tailBadge) { const bd = new THREE.CircleGeometry(0.042, 40); bd.translate(0, yc, ZR + 0.0045); kit.add(P.goldBadge ? 'emblem' : 'badge', bd); }
       } else if (P.tailStyle === 'hyper' && TRC) {
         // the hypercar (M1b): the tail between the valance and the blades is a recess TRC.depth deep: the silver
         // haunches wrap round its sides and over its top, its walls lean in to a gloss-black floor that carries the
@@ -1649,11 +1630,7 @@ function makeBody(P: ShapeParams) {
         // in its mesh, as a track car's)
         : P.exhaust === 'high' ? (P.id === 'rossini-corsa' ? [[0.08, P.rearMesh!.cy + 0.045, 1, 0.062], [-0.08, P.rearMesh!.cy + 0.045, 1, 0.062]] : [[0.11, P.rearMesh!.cy + 0.02, 1, 0.066], [-0.11, P.rearMesh!.cy + 0.02, 1, 0.066]])
           : P.exhaust === 'single' ? [[0, 0.4, 1.55, 0.05]]
-            // (the OC Hypercar, the owner's references: two round tips side by side on the centre line, out of the
-            // honeycomb panel under the plate; ported from the unjudged G1 lane)
-            : P.exhaust === 'centre' ? []
-              // (the Rovente, the owner's sheet: two oval tips side by side in the middle of its black lower)
-              : P.exhaust === 'oval' ? [[0.088, P.diffuser.h + 0.06, 1.55, 0.04], [-0.088, P.diffuser.h + 0.06, 1.55, 0.04]] : [];
+            : [];
       // (round 4, the owner's 2026-11-23 rear34.png: three rounded-square outlets side by side on the centre line, out of
       // the honeycomb fascia; dark titanium walls with a sooty back)
       if (P.exhaust === 'centre') for (const x of [-0.125, 0, 0.125]) {
@@ -1667,7 +1644,7 @@ function makeBody(P: ShapeParams) {
         const k = r / 0.058;
         const tip = latheGeo([[0.058 * k, ZR - 0.12], [0.064 * k, ZR - 0.02], [0.067 * k, ZR + 0.022], [0.0635 * k, ZR + 0.034], [0.0575 * k, ZR + 0.026], [0.0565 * k, ZR - 0.16]], 40, 'z', { vScale: 0.1 });
         tip.scale(sx, 1, 1); tip.translate(x, y, 0);
-        kit.add(P.exhaust === 'centre' ? 'exhaustOC' : P.exhaust === 'oval' ? 'chrome' : 'exhaust', tip);
+        kit.add('exhaust', tip);
         const inner = new THREE.CircleGeometry(0.057 * k, 24); inner.scale(sx, 1, 1); inner.translate(x, y, ZR - 0.15); kit.add('dark', inner, null, 0.1);
       }
       // the lower tail: a carbon valance below the lamps' line, cut round the diffuser's mouth
@@ -1704,38 +1681,6 @@ function makeBody(P: ShapeParams) {
             kit.add('trim', pg, null, 0.2);
           }
         }
-      }
-      // (Sunday's cars pass B, the owner 2026-12-03: "the metal rear grille and all the intricate details of a usual exotic
-      // hypercar") the Rovente's metal rear grille (P.tailGrille): a woven metal mesh across its black lower, rounded at
-      // the corners and drawn in at its foot, in a metal frame standing out of the lower; the oval tips come through the
-      // mesh (a hole round each) and the reversing lamps sit on it. The frame is the mesh's own material mapped to a wire
-      // crossing (plain metal), so the grille is one draw call
-      if (P.tailGrille) {
-        const G = P.tailGrille, [y0, y1] = G.y, xt = Math.min(G.x, tailX(y1) - 0.06), xb = Math.min(xt - G.slant, tailX(y0) - 0.06);
-        const rounded = <T extends THREE.Path>(s: T, pts: [number, number][], r: number): T => {
-          for (let i = 0, n = pts.length; i < n; i++) {
-            const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], d0 = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]), d2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
-            const ax = p1[0] + ((p0[0] - p1[0]) * r) / d0, ay = p1[1] + ((p0[1] - p1[1]) * r) / d0, bx = p1[0] + ((p2[0] - p1[0]) * r) / d2, by = p1[1] + ((p2[1] - p1[1]) * r) / d2;
-            if (i === 0) s.moveTo(ax, ay); else s.lineTo(ax, ay);
-            s.quadraticCurveTo(p1[0], p1[1], bx, by);
-          }
-          s.closePath(); return s;
-        };
-        const outline = (gr: number): [number, number][] => [[-xb - gr, y0 - gr], [xb + gr, y0 - gr], [xt + gr, y1 + gr], [-xt - gr, y1 + gr]];
-        // the mesh, 5 mm out of the lower, mapped in metres, with a hole round each tip (the tips' lip, car-body tips above)
-        const mesh = rounded(new THREE.Shape(), outline(0), G.r);
-        if (P.exhaust === 'oval') for (const sd of [-1, 1]) { const r = 0.04 * (0.067 / 0.058); mesh.holes.push(new THREE.Path().absellipse(sd * 0.088, P.diffuser.h + 0.06, r * 1.55 + 0.004, r + 0.004, 0, Math.PI * 2, true, 0)); }
-        const mg = new THREE.ShapeGeometry(mesh, 6); mg.translate(0, 0, ZR + 0.009);
-        { const mu = mg.attributes.uv as THREE.BufferAttribute, mp = mg.attributes.position; for (let k = 0; k < mu.count; k++) mu.setXY(k, mp.getX(k), mp.getY(k)); }
-        kit.add('grilleMesh', mg);
-        // the frame: G.frame wide round the opening, G.proud out of the lower, its edges eased
-        const fr = rounded(new THREE.Shape(), outline(G.frame), G.r + G.frame);
-        fr.holes.push(rounded(new THREE.Path(), outline(0), G.r));
-        // (a bevel adds its thickness at both faces: the back face on the lower, the front G.proud out)
-        const fg = new THREE.ExtrudeGeometry(fr, { depth: G.proud - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 1, curveSegments: 6 });
-        fg.translate(0, 0, ZR + 0.007);
-        { const fu = fg.attributes.uv as THREE.BufferAttribute; for (let k = 0; k < fu.count; k++) fu.setXY(k, 0, 0); }
-        kit.add('grilleMesh', fg);
       }
       // diffuser: a ramp up from the floor with strakes
       const D = P.diffuser, ramp: V3[][] = [];
@@ -1796,21 +1741,12 @@ function makeBody(P: ShapeParams) {
         }
         // the LED outlines the mouth on the valance just outside it: across its top, down its slanted sides, and out
         // along the floor to the tail's corners (the sheet's REAR: the outline angles up from the corners)
-        // (not on the Rovente's plain tail: its sheet has no light down there)
-        if (P.tailStyle !== 'rovente') {
-          const Dh = D.h, DT = D.top ?? DIFF, yb = YSILL + 0.012, xc = body.side(ZR, yb) - 0.04, e = 0.009;
-          const mouth = [v3(-xc, yb, 0), v3(-DIFF - e, yb, 0), v3(-DT - e * 0.7, Dh + e * 0.7, 0), v3(DT + e * 0.7, Dh + e * 0.7, 0), v3(DIFF + e, yb, 0), v3(xc, yb, 0)];
-          const lp: V3[] = [];
-          for (let k = 0; k < mouth.length - 1; k++) for (let j = 0; j < 8; j++) lp.push(mouth[k].clone().lerp(mouth[k + 1], j / 8).setZ(ZR + 0.006));
-          lp.push(mouth[mouth.length - 1].clone().setZ(ZR + 0.006));
-          ledStrip(lp, () => v3(0, 0, 1), 0.011, 0);
-        } else for (const sd of [-1, 1]) {
-          // (the Rovente's reversing lamps: a slim lens each side of the tips in the black lower, in a gloss-black housing;
-          // the lit face ('reverse') shown by PlayerCar while the car is in reverse)
-          const x = sd * 0.33, y = P.diffuser.h + 0.07;
-          const hb = new RoundedBoxGeometry(0.16, 0.032, 0.012, 2, 0.005); hb.translate(x, y, ZR + 0.008); kit.add('trim', hb, null, 0.1);
-          const lf = new THREE.PlaneGeometry(0.14, 0.014); lf.translate(x, y, ZR + 0.0145); kit.add('reverse', lf);
-        }
+        const Dh = D.h, DT = D.top ?? DIFF, yb = YSILL + 0.012, xc = body.side(ZR, yb) - 0.04, e = 0.009;
+        const mouth = [v3(-xc, yb, 0), v3(-DIFF - e, yb, 0), v3(-DT - e * 0.7, Dh + e * 0.7, 0), v3(DT + e * 0.7, Dh + e * 0.7, 0), v3(DIFF + e, yb, 0), v3(xc, yb, 0)];
+        const lp: V3[] = [];
+        for (let k = 0; k < mouth.length - 1; k++) for (let j = 0; j < 8; j++) lp.push(mouth[k].clone().lerp(mouth[k + 1], j / 8).setZ(ZR + 0.006));
+        lp.push(mouth[mouth.length - 1].clone().setZ(ZR + 0.006));
+        ledStrip(lp, () => v3(0, 0, 1), 0.011, 0);
         // (round 4: the small lit accent in the mouth's middle is gone; rear34.png lights the fins' edges instead)
         if (P.thrusters) for (const sd of [-1, 1]) {
           const T = P.thrusters, x = sd * T.x;
@@ -1852,7 +1788,7 @@ function makeBody(P: ShapeParams) {
         // and a second line under the scoop, along the skirt's top edge (the sheet's upper sill light)
         const lu: V3[] = [];
         // (M1b: the length of the skirt under the door and the scoop, and wider, so it reads in the SIDE view)
-        const za = P.face ? -0.95 : -0.55, zz = P.face ? 0.92 : 0.15, nn = P.face ? 30 : 16;
+        const za = P.flankBlade?.z0 ?? (P.face ? -0.95 : -0.55), zz = P.flankBlade?.z1 ?? (P.face ? 0.92 : 0.15), nn = P.face ? 30 : 16;
         // (judge round 1: under the side intake it stands 5 mm further out, clear of the intake's carbon frame, where
         // the two fought and the strip looked dashed)
         for (let k = 0; k <= nn; k++) { const z = za + (zz - za) * (k / nn), y = 0.272, o = IQ ? 0.005 * sstep(IQ[0][0] - 0.12, IQ[0][0], z) : 0; lu.push(v3(sd * (body.side(z, y) + 0.0125 + o), y, z)); }
@@ -1924,16 +1860,15 @@ function makeBody(P: ShapeParams) {
       const zy = (u: number, v: number): [number, number] => { const z = B.z0 + (B.z1 - B.z0) * u, yb = FL.bot(z) + 0.012, yt = FL.top(z) - 0.01 - 0.3 * FL.lip(z); return [z, yb + (yt - yb) * v]; };
       const conf = (u: number, v: number, d: number) => { const [z, y] = zy(u, v); return v3(sd * (body.side(z, y) + d), y, z); };
       const grid = (d: number, u0: number, u1: number, n: number) => { const rr: V3[][] = []; for (let i = 0; i <= nv; i++) { const r: V3[] = []; for (let j = 0; j <= n; j++) r.push(conf(u0 + (u1 - u0) * (j / n), i / nv, d)); rr.push(r); } return rr; };
-      const um = (B.mesh - B.z0) / (B.z1 - B.z0);
-      kit.add('carbon', gridGeo(grid(dI, 0, um + 0.02, nu), { flip: fl }), null, CU(0.06));
-      kit.add('scoop', gridGeo(grid(dI, um, 1, nu), { flip: fl }), null, 0.2);
-      const mg = gridGeo(grid(dI + 0.003, um, 1, nu), { flip: fl }), mu = mg.attributes.uv as THREE.BufferAttribute, mp = mg.attributes.position;
+      kit.add('scoop', gridGeo(grid(dI, 0, 1, nu), { flip: fl }), null, 0.2);
+      const mg = gridGeo(grid(dI + 0.003, 0, 1, nu), { flip: fl }), mu = mg.attributes.uv as THREE.BufferAttribute, mp = mg.attributes.position;
       for (let k = 0; k < mu.count; k++) mu.setXY(k, mp.getZ(k) * sd, mp.getY(k));
       kit.add('scoopMesh', mg);
       for (let j = 0; j < B.gills; j++) {
-        const u0 = um + 0.03 + (0.95 - um - 0.03) * (j / (B.gills - 1)), lp: V3[] = [];
-        for (let k = 0; k <= 8; k++) { const v = 0.12 + 0.7 * (k / 8); lp.push(conf(u0 + 0.035 * (v - 0.12), v, dI + 0.016)); }
-        ledStrip(lp, () => v3(sd, 0, 0), 0.011, 0.001);
+        const z0 = THREE.MathUtils.lerp(B.gillZ[0], B.gillZ[1], j / (B.gills - 1));
+        const u0 = (z0 - B.z0) / (B.z1 - B.z0), lp: V3[] = [];
+        for (let k = 0; k <= 8; k++) { const v = 0.12 + 0.7 * (k / 8); lp.push(conf(u0 + 0.05 * (v - 0.12), v, dI + 0.018)); }
+        ledStrip(lp, () => v3(sd, 0, 0), 0.014, 0.001);
       }
       const pin: V3[] = []; for (let k = 0; k <= 60; k++) pin.push(conf(0.02 + 0.95 * (k / 60), 1.04, 0.004));
       ledStrip(pin, () => v3(sd, 0, 0), 0.007, 0.001);
@@ -1998,6 +1933,24 @@ function makeBody(P: ShapeParams) {
           r.push(v3(x, base + Math.pow(sy, 0.35) * (h + 0.004), z));
         }
         rowsS.push(r);
+      }
+      if (P.chevrons) {
+        // Keep the forward intake, open the back of its shell above three
+        // transverse slats laid on the canopy itself.
+        rowsS.length = 10;
+        const last = rowsS[rowsS.length - 1];
+        const lip = last.map(p => v3(.88*p.x, THREE.MathUtils.lerp(last[0].y,p.y,.8),p.z-.004));
+        kit.add('carbon', gridGeo([last,lip], { flip:true }), null, CU(.06));
+        const back = new THREE.ShapeGeometry(new THREE.Shape(lip.map(p=>new THREE.Vector2(p.x,p.y))));
+        kit.add('scoopMesh',back.translate(0,0,lip[0].z-.001),null,.86);
+        for (let j=0;j<3;j++) {
+          const z=.704+.145*j, w=.181-.019*j;
+          const slat=(dz:number,dy:number)=>Array.from({length:13},(_,i)=>{
+            const x=w*(i/6-1);
+            return v3(x,body.top(z+dz,Math.abs(x))+dy,z+dz);
+          });
+          kit.add('rubber',gridGeo([slat(0,.004),slat(.07,.025),slat(.076,.005)]),null,.05);
+        }
       }
       kit.add('carbon', gridGeo(rowsS, { flip: false }), null, CU(0.06));
       // the mouth: a dark face with a mesh, framed by the shell's lip
@@ -2109,7 +2062,7 @@ function makeBody(P: ShapeParams) {
       let fg = fr; if ((fg.attributes.normal as THREE.BufferAttribute).getY(0) < 0) fg = gridGeo([[...ring, ring[0]].map((r) => r.p), [...ring, ring[0]].map((r) => { const q = r.p.clone().addScaledVector(r.o, w); q.y = body.top(q.z, Math.abs(q.x)) + 0.004; return q; })], { flip: sd < 0 });
       // (cars round 2: its uv a whole number of tiles out along u, DECK_FRAME_U, the same wire crossing as (0, 0): the toon
       // twin reads it as the vents' frame and draws it dark, car-mats metalMesh)
-      { const fu = fg.attributes.uv as THREE.BufferAttribute, fx = DECK_FRAME_U * (P.tailGrille?.tile ?? 0.15); for (let k = 0; k < fu.count; k++) fu.setXY(k, fx, 0); }
+      { const fu = fg.attributes.uv as THREE.BufferAttribute, fx = DECK_FRAME_U * 0.15; for (let k = 0; k < fu.count; k++) fu.setXY(k, fx, 0); }
       kit.add('grilleMesh', fg);
     }
     // (before M1b: arched ribs across each opening beside the spine)
@@ -2232,7 +2185,7 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
   // the standard OC Hypercar's blade is neutral white where the Founder Edition's is Founder Ice blue (the ice colours map to greys)
   const ice = (c: string) => (neutral ? ICE_NEUTRAL[c] ?? c : c);
   const w = kind === 'head' ? 512 : 1024, h = 128;
-  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
+  const mk = () => paintCanvas(w, h, false);
   const [c, g] = mk(), [ce, ge] = mk();
   ge.fillStyle = '#000'; ge.fillRect(0, 0, w, h);
   const projector = (x: number, y: number, r: number) => {
@@ -2358,7 +2311,7 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
     // the round lens texture is drawn centred in the right half; the round lamps map u 0.5..1 onto it
     void style;
   }
-  const t = new THREE.CanvasTexture(c), te = new THREE.CanvasTexture(ce);
+  const t = ownedTexture(c), te = ownedTexture(ce, 0);
   t.colorSpace = te.colorSpace = THREE.SRGBColorSpace; t.anisotropy = te.anisotropy = 8;
   return { map: t, emissiveMap: te };
 }
@@ -2370,7 +2323,7 @@ const TAIL_LEVELS: Record<'std' | 'blade', [number, number]> = { std: [1.6, 5], 
 export function lampMaterials(style: HeadStyle = 'twin', neutral = false) {
   const key = neutral ? style + '-neutral' : style;
   if (!lampCache.has(key)) {
-    const head = lampTex('head', style, neutral), tail = lampTex('tail', style);
+    const head = ownMade(() => lampTex('head', style, neutral)), tail = ownMade(() => lampTex('tail', style));
     lampCache.set(key, {
       // (the blade's socket is a smoked lens in a black recess: it keeps a third of the sky's reflection, so it reads
       // dark over the lit face as on the sheet, not as a pale ledge)

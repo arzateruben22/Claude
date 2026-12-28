@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { tryOn } from './try-on.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const flag = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/artifact.html'), OUT = path.resolve(flag('out', 'tests/out/monarch')); mkdirSync(OUT, { recursive: true });
@@ -12,8 +13,9 @@ const size = flag('size', '393x739'), [w, h] = size.split('x').map(Number), time
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone, deviceScaleFactor: Number(flag('dpr', '1')) }), errors = []; page.setDefaultTimeout(600000);
 page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && /shader|program/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
-await page.addInitScript(({ s, body }) => {
-  localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.ownerCar', 'vela-e'); localStorage.setItem('oc.try-body', body);
+if (body) await page.addInitScript(tryOn, body);
+await page.addInitScript(({ s }) => {
+  localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.ownerCar', 'vela-e');
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
 }, { body, s: { v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true, start: place === 'street' ? 'Anaheim: Harbor Blvd' : 'I-405 North', density: 'light', time, weather } });
 await page.goto(pathToFileURL(GAME).href);

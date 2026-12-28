@@ -1,5 +1,5 @@
-// OC Halo: a floating coupe, a look on the Vela E (the donor and why: halo-body.ts). Offered nowhere; the owner's test
-// build alone can fit it. The body is halo-body.ts, the cabin seen from outside halo-cabin.ts, the materials halo-mats.ts,
+// OC Halo: a floating coupe, a look on the Vela E (the donor and why: halo-body.ts). Offered, and in the build at all,
+// only while its switch is on (rules.ts HALO). The body is halo-body.ts, the cabin seen from outside halo-cabin.ts, the materials halo-mats.ts,
 // the surface tools surf.ts. Here: the parts merged into as few draws as they need, the lamps and their levels, the
 // float (its height, the wells' glow, the light on the road), and the two doors: long front-hinged coach doors on a hinge
 // that leans a little, so the leaf rises as it swings and clears a kerb although the parked car sits four centimetres
@@ -10,13 +10,13 @@ import { Kit, clamp, sstep, type V3 } from '../preview/car-kit';
 import { STEP_PATCH } from '../game/CabinStep';
 import type { CarDoor } from '../preview/car-doors';
 import { stepGround } from '../preview/step-ground';
-import { bodySide, bodyTop, bodyUnder, buildShell, canY, DONOR, HALO, HOVER, LIFT, PLATE, ROOM, SEAT, SIDES, v } from './halo-body';
+import { bodySide, bodyTop, bodyUnder, buildShell, canY, DONOR, DOOR_REAR, HALO, HOVER, LIFT, PLATE, ROOM, SEAT, SIDES, v } from './halo-body';
 import { buildCabin, doorCard, YOKE, yoke } from './halo-cabin';
 import { facing, gridGeo } from './surf';
 import { haloMats, LAMP, LEVELS, mirrorMaterial, poolMaterial, tone, type Cell, type Level } from './halo-mats';
 import { MIRROR_LAYER } from '../game/anaheim/Mirror';
 
-export { DONOR, HALO, HOVER, ROOM, SEAT };
+export { DONOR, DOOR_REAR, HALO, HOVER, ROOM, SEAT };
 export type { Level };
 /** the doors' hinge: on the skin at the front shut line; how far they open and how far the hinge leans */
 export const HINGE = { x: .994, y: .5, z: -.888 }, OPEN = 58 * Math.PI / 180, LEAN = 3.5 * Math.PI / 180;

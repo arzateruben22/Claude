@@ -11,6 +11,7 @@
 // close button stays a real button for keyboard and switch users. The card's text content is the line as given.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { LABEL, split, type NoticeQueue } from './notices';
+import { Ico } from './Icons';
 import './notices.css';
 
 export function Notices({ queue, place }: { queue: NoticeQueue; place: 'menu' | 'drive' }) {
@@ -38,7 +39,9 @@ export function Notices({ queue, place }: { queue: NoticeQueue; place: 'menu' | 
           data-count={n.count > 1 ? `×${n.count}` : undefined} data-long={!detail && n.text.length > 60 ? '' : undefined}
           onFocus={(e) => { focusedIn.current = true; if (!from.current && e.relatedTarget instanceof HTMLElement && !box.current?.contains(e.relatedTarget)) from.current = e.relatedTarget; }}
           onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) focusedIn.current = false; }}
+          data-icon={n.icon ? '' : undefined} style={n.color ? { ['--n-edge' as string]: n.color } : undefined}
           onKeyDown={key} onClick={() => n.dismissible && close()}>
+          {n.icon && <span className="notice-ico" aria-hidden="true"><Ico name={n.icon as Parameters<typeof Ico>[0]['name']} /></span>}
           <span className="notice-text" data-label={LABEL[n.prio]} aria-hidden="true">
             <b>{title}</b>{detail && <><span className="notice-sep"> · </span><span className="notice-detail">{detail}</span></>}
           </span>

@@ -12,7 +12,7 @@ import { Path, STEP, LANE_W, ORIGIN } from './Path';
 import { Network, Overpass, Sign, Hit, DIR_WORD, ROUTE_LABEL, GANTRY_AHEAD, GANTRY_MIN_S, rank, onTop, GIVE_WAY, LEVEL, CLEAR, CLEAR_TOP, DECK_MIN, SIDE_CLEAR } from './Network';
 import * as P from '../road/props';
 import * as T from '../textures';
-import { surface, WALL_WRAP } from '../road/surfaces';
+import { surface, WALL_WRAP, wornPaint, GLINT } from '../road/surfaces';
 import { fbm2, rng, clamp, smoothstep } from '../util';
 import type { QualityPreset } from '../settings';
 
@@ -100,6 +100,7 @@ export class Roads {
     this.group.add(this.glow);
     // (2026-12-08, Next work 6: the pavement's repeat) every slab, or every patch of asphalt, its own tone, in the shader
     if (rich) for (const k of ['asphalt', 'pcc', 'shoulder', 'wall', 'jersey'] as const) surface(this.m[k] as THREE.MeshStandardMaterial, k);
+    if (rich) wornPaint(this.m.paint as THREE.MeshStandardMaterial);
     else { pavementVariation(this.m.pcc, 'slab', q.ao); pavementVariation(this.m.asphalt, 'patch', q.ao); }
     // (the Retro style: the travel lanes in two flat tones, the worn wheel paths a shade under the slab: render/style.ts)
     this.m.pcc.userData.retroRoad = true; this.m.asphalt.userData.retroRoad = true;
@@ -109,6 +110,8 @@ export class Roads {
     for (const k of ['pcc', 'asphalt', 'shoulder'] as const) this.m[k].userData.retroNight = ROAD_NIGHT;
     this.m.paint.userData.retroNight = 1;
     this.group.name = 'roads';
+    // (a crash cushion stands only at some forks: one never drawn, so its program is made with the rest and not beside the first of them)
+    const rare = new THREE.Mesh(new THREE.BufferGeometry(), this.m.cushion); rare.visible = false; this.group.add(rare);
     for (const p of net.paths) {
       // (to its end: where a road that just stops was cut back off another's lanes, Network.trimEnds)
       const n = Math.max(1, Math.ceil(p.end / CHUNK));
@@ -136,6 +139,7 @@ export class Roads {
 
   // rain darkens the asphalt and makes it glossy (it picks up the sky and the lights)
   setWet(w: number) {
+    GLINT.wet = w;
     const a = this.m.asphalt as THREE.MeshStandardMaterial, sh = this.m.shoulder as THREE.MeshStandardMaterial, pc = this.m.pcc as THREE.MeshStandardMaterial;
     // (the max-graphics pass, 2026-12-07: a wet road is darker than a dry one, with its sheen toward the horizon. The
     // old numbers made it lighter: the environment map's share lights the surface as well as mirroring in it, so 2.2
@@ -173,6 +177,11 @@ export class Roads {
   // the lights enter and leave the scene with the beams, so the lit materials have the same two light set-ups (day,
   // night) they had. Call every frame; n = 0 (Retro, Low, Medium) makes and costs nothing.
   private lampLights: THREE.PointLight[] = [];
+  // beside `group`, not in it: the freeway is hidden for a moment as you drive back up to it from Anaheim, and two lights
+  // fewer in the scene was another program for every lit thing on the streets (43 on one frame). They go dark instead.
+  readonly lampGroup = new THREE.Group();
+  /** before each frame's render: the lamp lights where the roads are, and out while those are hidden */
+  lampsFollow() { this.lampGroup.position.copy(this.group.position); if (!this.group.visible) for (const l of this.lampLights) l.intensity = 0; }
   private lampKeys: number[] = [];
   private lampNear: { key: number; x: number; y: number; z: number; d: number }[] = [];
   lampLevel = LAMP_CD;               // a lamp light's intensity at full night (cd); tests and tuning
@@ -180,7 +189,7 @@ export class Roads {
     const lights = this.lampLights, on = smoothstep(0.35, 0.8, dark);
     while (lights.length < n) {
       const l = new THREE.PointLight(0xffbd70, 0, LAMP_REACH, 2); l.name = 'lamp-light'; l.visible = false;
-      lights.push(l); this.lampKeys.push(-1); this.group.add(l);
+      lights.push(l); this.lampKeys.push(-1); this.lampGroup.add(l);
     }
     for (let i = 0; i < lights.length; i++) lights[i].visible = show && i < n;
     if (!n || !show) return;
@@ -1596,8 +1605,9 @@ function pavementVariation(m: THREE.Material, kind: 'slab' | 'patch', detail: bo
 // the top. One program and one uniform for every face (Roads.setNight sets it); the Retro style's toon twin runs the
 // same patch (it touches nothing a toon shader lacks).
 const SIGN_LIT = { value: 0 }, SIGN_NIGHT = 0.3;
-function signMaterial(map: THREE.Texture) {
+export function signMaterial(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.45, emissive: 0x0b2a18 });
+  m.userData.passing = true;         // (it goes with its chunk: render/Programs.ts keeps its program)
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uSignLit = SIGN_LIT;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSignLit;')

@@ -2169,6 +2169,10 @@ Cases. By the standing rule every case item but the Tempesta can also be bought 
 
 - 2026-12-22 12:22 PM PT: the owner says ChatGPT finished ("ChatGPT said it furnished"): the stadium and R sign with the seven fixes (draft PR #63). To check against the three target pictures and the fix list, then merge.
 
+- **2026-12-22, ~12:53 PM PT: Luna's look approved; keep improving how she is drawn.** Shown the sheet of her new face, hair, dress and shoes
+  (`images/luna-2026-12-22/shown-and-approved-1250pm.png`) and asked "Is this the look you want for Luna?", the owner: "Yes but keep rendering got better
+  graphics". Read as: her design stands and she may go in; her rendering keeps getting better (skin, eyes, lashes, hair, lace, pearl shoes). New pictures go to the owner.
+
 - 2026-12-22 1:03 PM PT: shown The Schefller's outside with four weak points (trees over the sign from the car, too dark at night, plain side wall,
   stadium and R small or hidden from the CA-57) and asked if ChatGPT should do them, the owner said "No you fix them". Brief:
   `owner-refs/briefs/schefller-from-the-car-2026-12-22.md`, on Fable (the owner's rule for this outside), in its own chat.
@@ -2285,6 +2289,257 @@ versions, and apply that to Chad as well too. And yes neon Anaheim looks good."
 "And add multiple diamond and gold rings to Lunas fingers and Chad with a diamond watch". Part of the realistic hands job: several
 gold and diamond rings across both of Luna's hands, Chad's diamond watch clearly seen on the wheel and on foot. Our own designs.
 
+## 2026-12-23, late morning PT: loop track, Halo, hands
+Owner's answers, verbatim: "1.) yes" / "2.) both" / "3.) provide images".
+- **Loop track:** put it live once it passes its tests.
+- **OC Halo:** players get it both ways, from cases and by buying it directly. This is a second car in cases, after the Tempesta, and
+  replaces "no other car comes from a case" for the Halo only. It must not be faster than its donor (never sell power).
+  Its price and odds are not decided.
+- **Luna and Chad's hands:** not approved yet; the owner asked for pictures. Autopilot's points: not answered, so they stay as they are (they count).
+
+## 2026-12-23, just after: the thumbs
+Owner, verbatim, on the hand pictures: "Both thumbs need to be fixed". Our reading, from `owner-refs/images/hands-2026-12-23/thumbs-to-fix.jpg`:
+Luna's and Chad's thumbs stand straight up off the rim like pegs, short and thick with a flat square nail, and do not hold the wheel. They must
+wrap round the rim with a natural bend. The standing hands' thumbs are checked too. New pictures go to the owner; Luna does not go live before.
+
+## 2026-12-23, ~12:15 PM PT: no guarantees in cases; the Halo's price, odds and speed
+Owner, verbatim, after quoting option A for the Halo ("With A: it costs less than the $9.99 OC Hypercar ... still guaranteed by the 4th case"):
+"No don't make a guaranteed deal or anything like that. Keep it like crash royale." And: "And yes for this - A. Drive it right away (my pick):
+it starts at the starter car's speed, then gets the Vela E's speed once they've earned that car. Nobody waits, and nobody pays for speed."
+- **No guarantees in cases, as in Clash Royale.** Our reading: all of them go, on earned and paid cases alike: the Tempesta by case 4, an Epic by
+  case 8, an Ultra by case 24, and the Ultra odds that rise after 12 misses. Every case has the same odds. The odds stay on show. This replaces
+  the guarantee in the Tempesta's exception of 2026-12-20 ("every player gets it free by case 4").
+- **OC Halo:** A: Epic, the tier's 9 % split evenly (1.5 % each with six), 675 gems directly. Our reading: they turned down only the guarantee in A.
+- **OC Halo's speed:** drivable at once with the Rossini GT's numbers; the Vela E's once the player has earned the Vela E.
+- Not built yet. Told to the owner: without a guarantee the Tempesta takes about 67 cases on average at 1.5 %.
+
+## 2026-12-23, ~12:25 PM PT: the Tempesta can be earned by driving too
+Owner, verbatim, to "Do you want a slow free way to earn it by driving too? I'd say yes, something like the Hypercar's miles and police chase
+goal.": "Yes". The numbers are ours until the owner says otherwise: **500 miles and one 5:00 Heat 5 chase**, one step past Founders' Road
+(400 miles and 4:00), free, no gems or money. Cases stay the other way. It is still never sold directly.
+
+## 2026-12-23, ~12:30 PM PT: the Tempesta stays with gems and cases (replaces the driving goal above)
+Owner, verbatim, on learning that the OC Hypercar can be earned by driving: "Ohh no then make it only unlcokable by gems still if the oc
+hypercar can be earned". So: **no driving goal for the Tempesta.** Our reading of "still": as it is today, from After Hours Cases, opened with
+gems (bought or earned) or earned free; not a direct gem price. No guarantee (the entry of ~12:15 PM). The OC Hypercar's driving goals stay.
+
+## 2026-12-23, ~12:50 PM PT: the thumbs, second round
+Owner, verbatim, on the second thumbs (`owner-refs/images/hands-2026-12-23/thumbs-round-2.jpg`): "Thumbs still need to be better". Luna and the
+hands do not go live until they say yes to new pictures.
+
+## 2026-12-23, ~1:03 PM PT: the OC Halo, keep going
+Owner, verbatim, after asking "What's the OC halo ?" and seeing its pictures (showroom, hovering, driver's seat): "Okay yea forsure keep
+rendering it". So the look is liked and the work goes on; it still gets shown finished before it goes live.
+
+## 2026-12-23, ~1:10 PM PT: realistic hands are for Chad and Luna only
+Owner, verbatim, to "realistic hands on every driver, or only on Luna and Chad?": "No just Chad and Luna to make the dlc or purchases feel more
+exclusive". Every other driver keeps the blocky hands, in every car. It is looks only, never speed.
+
+## 2026-12-23, ~1:15 PM PT: Rewards: Pass, Cases and Wallet more aesthetic and organized
+Owner, verbatim, with five iPhone screenshots of v109 (`owner-refs/images/rewards-2026-12-23/pass-cases-wallet-before.jpg`): "Maker these more aesthetic
+and organized and insert icons / badges where best fit".
+
+## 2026-12-23, ~1:25 PM PT: the Race page's "where to start" list more organized
+Owner, verbatim, with three iPhone screenshots of the start list (Anaheim places, freeways, "Or at your exit";
+`owner-refs/images/race-start-2026-12-23/start-picker-before.jpg`): "Maker this more organized as well too".
+
+## 2026-12-23, ~2:05 PM PT: the menu's selected tiles filled with colour; the heat box out of the road
+Owner, verbatim, with two iPhone screenshots of v109 (`owner-refs/images/menu-heat-2026-12-23/menu-tiles-filled-and-heat-box.jpg`): "Fix the menu
+screen when opening up and make the heat level less in the way of driving so it doesn't distract the drive r".
+
+## 2026-12-23, ~2:10 PM PT: a full-screen ad every 5th play (the owner's idea; the details still to settle)
+Owner, verbatim: "But super fun tbh, I think ad rolls should come every 5th play". This would replace "No pop-up (interstitial) ads" in
+CLAUDE.md (2026-12-09). Suggested to the owner: only between runs, on the results screen, never in a drive; iPhone app only; "Remove ads"
+turns it off; nobody who has bought anything sees it. (Said yes to below.)
+
+## 2026-12-23, ~3:20 PM PT: yes to the full-screen ad every 5th run
+Asked: "Do you want me to build an ad after every 5th run, shown only on the results screen, never in someone's first few runs, and never for
+anyone who has bought something?" Owner, verbatim: "Yes". This replaces "No pop-up (interstitial) ads" (2026-12-09), only within those rules:
+after a run has ended, on the results screen, never in a drive or in Free Drive; the first after a player's 5th finished run; none for anyone
+who owns Remove Ads or has bought anything; iPhone app only. Test ads until an ad network is connected and the owner says live.
+
+## 2026-12-23, 3:40 PM PT: correction, how many cases the Tempesta takes
+Told to the owner before: "about 67 cases". Too high. An Epic comes 9 % of the time and goes to an Epic the player doesn't own yet, so each
+Epic they already have makes the Tempesta likelier. On average: about 28 cases with today's four Epics, 33 once Luna is in, 39 once the OC
+Halo is in too. One player in ten needs about 56 / 66 / 77 or more. No guarantee, as decided; the odds of each tier never move.
+
+## 2026-12-23, ~4:05 PM PT: two messages on top of each other at Vega & Vinnie's; neon in the parking lot
+Owner, verbatim, with an iPhone screenshot inside Vega & Vinnie's (v109; a guest's speech bubble drawn over "Guests are playing pool",
+`owner-refs/images/vv-messages-lot-2026-12-23/two-messages-overlap.jpg`): "There's also two conflicting messages - fix that. And keep rendering
+the parking lot and add neoone effects  too". Read as: Vega & Vinnie's lot first (that is where the picture is from), then Diamond Boulevard's.
+
+## 2026-12-23, ~4:25 PM PT: no chatter notices in the venues; Pursuit steering at very high speed
+Owner, verbatim: "You can take off the ant texts like "guests are playing pool here etc"" (read: any texts). And: "Also the steering sometimes
+gets hard to sway when on pursuit mode super fast". Read as: at very high speed in Pursuit the car should still move across lanes easily when they steer.
+
+## 2026-12-23, 4:52 PM PT: yes to the new hands for Luna and Chad
+Asked "Do you like the new hands for Luna and Chad in the picture above, so we can finish them and put them in the game?"
+(`owner-refs/images/hands-yes-2026-12-23/thumbs-3.jpg`, 1a48db035 on claude/luna-2026-12-22), the owner: "Yes". They had been told two things are still being cleaned up: the
+dip beside the base of the thumb is a little too deep (most on Luna in the Rovente) and the nails are a bit pale. Luna and Chad only.
+
+## 2026-12-23, ~4:57 PM PT: the Home animation, steering that gets stuck, the trailers now
+Owner, verbatim, with an iPhone screenshot of Home on v109 (`owner-refs/images/home-animation-2026-12-23/home-v109.jpg`): "Also make the animation play at the top of
+the Home Screen and also fix the steering when going super fast, auto drive or whatever still seems to make it get stuck." and "Next work on the trailers asap!! Or work on it
+now simoteniausly!! Use eleven labs if necessary too". (Read: the picture at the top of Home should move; the three trailers go on now, beside the rest; ElevenLabs may be used for
+their voices or sound.)
+
+## 2026-12-23, ~5:22 PM PT: ElevenLabs for the trailers
+The owner asked where to find what ElevenLabs needs for the trailers ("Where ?") and was told. Until they say it is ready, the trailers use the sound already in the project.
+~5:30 PM PT: "Ready". ElevenLabs works for the trailers from now on.
+Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if possible". Aim: about 3,000, existing and synthesized sound first, no new music.
+
+**2026-12-23, ~7:07 PM PT (first-time power-up tips).** "Make the power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief"
+- The first time a player picks up each power-up: its icon and a few words saying what it does. Once per power-up, ever; short enough to read at speed; out of the way of the road.
+
+**2026-12-23, ~7:08 PM PT (Ultra in Pursuit).** "And ultra graphics on pursuit need to be smoother and more polished and actually feel like it's mega ultra HD"
+- Brief: `owner-refs/briefs/pursuit-ultra-hd-2026-12-23.md`. Its own chat. The stutter half is already being fixed on `claude/ultra-smooth-2026-12-23`.
+
+- **2026-12-23, about 8:47 PM PT**, with an iPhone picture of v111 (Garage and Driver drawn on top of each other, Garage lit in the bar; `images/menu-overlap-2026-12-23/`): "Fix any overlapping bugs like that and yea also
+  let's give everyone fixed hands excerpt chad will have a diamond watch etc". So: (1) no two menu pages may ever show at once, wherever that can happen; (2) the new hands go to EVERY character, which replaces the
+  earlier "just Chad and Luna" for the hands; the jewellery stays special (Chad's diamond watch, Luna's rings).
+
+- **2026-12-23, about 9 PM PT**, after the third trailer: "Okay now give me a prompt to give to ChatGPT to make these way more goated". Read as the three trailers. The prompt is `briefs/chatgpt-trailers-2026-12-23.md`;
+  its work comes back as a pull request "Trailers v2" from `chatgpt/trailers-v2`, reviewed here before anything is used.
+
+- **2026-12-23, about 9:15 PM PT**: "Okay prioritize the hands for everyone and then give me the prompt". So: everyone's new hands come first (the Halo waits behind them); once they are in the game the owner gets the ChatGPT
+  trailer prompt again, brought up to date (`briefs/chatgpt-trailers-2026-12-23.md`).
+
+- **2026-12-23, about 10:40 PM PT**, in the stutter chat (passed on by it), asked whether the map and sky camera should stay hidden in Pursuit on phones: "Whatever you suggest". Kept hidden, so the heat box stays clear;
+  Settings > Corner window says so.
+
+## 2026-12-24 · Stop, then four things for Sunday (Dec 27)
+- **"Stop"** (after v115 went live): this chat starts nothing and puts nothing live until the owner says so. Waiting: everyone's hands (their own chat, still testing), the ChatGPT trailer prompt, the OC Halo.
+- **"Couple things for Sundays tasks"**, with four iPhone pictures (`owner-refs/images/sunday-tasks-2026-12-24/`, Chad in the OC Hypercar). Not started. The owner's words, then what the picture shows:
+  1. "make the arm match the length and animation when getting out the car as it looks weird and extended": getting out, the left forearm and sleeve stretch long and thick from the wheel across the seat.
+  2. "make the car look smooth and keep rendering so it look ultra hd when parked": the parked Hypercar at Diamond Boulevard by day shows hard bands and patches of grey on its paint.
+  3. "fix chads face as it looks blacked out": on foot at Diamond Boulevard by day, seen from the front, his face is solid black between the ears; the sides of the head and the hands are lit. The suit is flat black too.
+  4. "make the back to freeway button etc disappear after a few seconds or make it look more organized. And also make sure to display the map at the top right unless going past 100mph or whatever you think looks better": on S Dupont Dr the button sits over the wheel's emblem, and no map shows at the top right.
+
+- **A fifth for Sunday** (Dec 24, later): "Also for Sundays task. Make the streets around Anaheim spots like diamond boulevard, Vega and vinnies etc. have more open for Abel streets like 3-4 lanes". Read as: wider, more open streets to drive
+  ("for Abel" is probably "drivable"), 3 to 4 lanes. Not started. It changes the earlier "real lane counts" for the streets near the venues. To settle: 3 to 4 lanes each way or in all (suggested: each way on the main roads, in all on
+  the small ones such as S Dupont Dr). The lots, the turnarounds, the traffic and one drive without loading must still work; the neon's triangle budgets are nearly spent.
+
+- **"Whichever you think is better"** (Dec 25, 12:40 AM PT) settles the streets: 3 to 4 lanes each way on the main roads by the venues, 3 to 4 in all on the small ones.
+- **A sixth for Sunday, Pursuit harder** (same message, with a 5 s screen recording): "for level 5 heat, let's make it where a swat team appears on the outer left side barricading as a swat team every mile or so to make the game mode harder and if they
+  bump into it, game over. Also make a super loud voice effect like this when heat level 5 appears like this. And also make each heat level like 20% longer to reach until you get to the next. And increase the miles minimum needed by 25mph". Not started.
+  - **SWAT:** at Heat 5, about every mile, a barricade on the outer left; touching it ends the run. Planned: trucks and barriers, the team standing behind the wall, never in the car's way; seen and called on the radio in time, never with no way past.
+  - **The voice** (a second recording, Dec 25, 12:41 AM PT: "Here's a more clear radio sound"; it corrects the first reading, a battle cry): one short radio warning, about 2 s, shouted by six different announcers in a shooter game
+    (the video's title is "Enemy AC-130 above!"); the sixth, the first recording's, is blown out: far louder, roaring with static. Wanted: that urgent shouted radio call, overloaded, as Heat 5 starts. Ours to make from nothing: our own words
+    (first idea: "Heat five! Heat five! SWAT is moving in!"), our own voice, radio crackle and overload; no sample, no line and no announcer copied. Loud against the mix, with a limit that is safe on headphones, and it follows the volume sliders.
+    Neither recording is kept in the repo.
+  - **20 % longer:** `CHASE.bar` in `src/game/pursuit/table.ts`: `slow` 75 to 90 s, `minHeat` 7.5 to 9 s, everything that fills the bar divided by 1.2.
+  - **The minimum speed:** read as mph, `FLOOR_MPH` in Game.ts from 50/75/100/125/150 to 75/100/125/150/175. Check first that every earnable car can hold 175 in Pursuit; at 150 all could.
+
+- **A seventh for Sunday, the Rovente** (Dec 25, 12:46 AM PT, with a Home screen picture, `7-rovente-back.jpg`): "Also make the rovente have a more exotic back end and have butterfly doors as well too". Not started. Its back now is a plain
+  dark red slab with two slim arrow lamps, from the owner's own earlier sheet (car-body.ts, `tailStyle: 'rovente'`): this replaces that sheet's plain tail. Butterfly doors as standard on it: the motion exists (car-doors.ts, `'butterfly'`); the
+  Butterfly Doors item stays for the other cars. Looks only, its speed doesn't change. A picture of the new back goes to the owner first.
+
+- **An eighth, the steering freezes** (Dec 25, 2:01 AM PT, `8-steering-frozen.jpg`): "Also right here it seems to be frozen when steering the wheel, idk if it's the location. Or if it was after driving around after like 2 minutes". Not started;
+  the first of the list, it stops the game being played. In the picture: Free Drive, E Ball Rd heading east by the right kerb, 0 mph, 1.3 mi driven, the wheel turned right though the slider's knob is almost in the middle.
+  **Likely, read in the code and not yet reproduced:** `src/ui/Touch.tsx` ignores every new touch on the slider while it thinks a thumb is still on it (`if (start.current) return`). When the phone takes a touch away without telling the page
+  (a banner, a swipe from the edge), that never clears: the last steering stays and the slider is dead until a pause. `watchHeld` (turn.ts) mends exactly this, but only after the phone is turned. `input.clear()` on blur doesn't clear it either.
+  The same guard is on GAS. Also try the place itself: E Ball Rd at the kerb, 0 mph; and two minutes and more of driving.
+
+- **ChatGPT helps with the list** (Dec 25, ~5:45 PM PT). The owner asked whether ChatGPT ("astra 6.3 ultra effort") can do the rest at the same quality; suggested: the streets, then the Rovente, then Pursuit's build go to ChatGPT one at a time, each
+  checked here before it goes live; the frozen steering, Chad's face, the arm, the parked car, the button and map, and the Heat 5 shout stay here. "Yes" to writing the streets prompt: `briefs/chatgpt-wide-streets-2026-12-25.md` (branch `chatgpt/wide-streets`).
+
+- **"It finished, what else can ChatGPT work on"** (Dec 26, ~11 AM PT). The streets came as draft PR #64 (`chatgpt/wide-streets`, a4ca55666): 68 street pieces widened; merges cleanly; its report says 59 of 63 tests pass with and without it, the same four failing. Being checked
+  here on a test copy (release worktree); not merged, not live. Next prompt: `briefs/chatgpt-rovente-2026-12-26.md` (branch `chatgpt/rovente-back`). Found while writing it: the Rovente's driver's door is already a butterfly door, seen only at Get out; the prompt asks for
+  the passenger's too, and a way to open both in the garage. After it: Pursuit's SWAT, pacing and minimum speeds.
+
+- **The Rovente's back, the target** (Dec 26, `images/rovente-2026-12-26/target-back.jpg`): "Also that's how I'm trying to make the back look more like". It replaces the first idea (a full-width light bar and a rising wing): three red arrows a side deep in
+  dark slots, two six-sided exhausts in honeycomb, a carbon diffuser with three claw fins and a gold line, no wing. The ChatGPT prompt is updated to it.
+
+- **The three trailers go to ChatGPT** (Dec 26): "Also let's have ChatGPT revise and edit the 3 trailers we have. The concept or vibe is super cinematic multi million dollar marketing budget etc." The prompt is `briefs/chatgpt-trailers-2026-12-26.md` (branch
+  `chatgpt/trailers-v2`), replacing the one of Dec 23. Suggested: paste it after the Rovente is done; it can start now and shoot the Rovente's back last.
+
+- **Dec 27, ~12:40 PM PT.** The Rovente came as PR #65 (`chatgpt/rovente-back`): looked at against the target picture, very close; being tested here with the streets and the steering fix; not merged, not live. "Can I post the trailer prompt now ?": yes; the
+  prompt now has ChatGPT film with both of its finished builds and show the Rovente's new back.
+
+- **"Yes and I'll lyk when to run all Sundays tasks maximum ULTRACODE"** (Dec 27, ~1 PM PT). Go for v116 on both links once it passes: the steering that froze, the wider streets (PR #64), the Rovente's back and doors (PR #65). The rest of Sunday's list
+  waits for the owner's word, then runs at full strength (many agents at once).
+
+- **Cops & Robbers rests** (Dec 27, ~1 PM PT): "Also I think we should put cops and robbers like in a grey or static filter etc and put COMING SOON". Goes in v116: the card is grey under TV static with COMING SOON; no menu, activity list or pause
+  screen starts it. The mode stays in the code: `COPS_SOON` in `src/platform.ts` brings it back. In the iPhone app the card is hidden (Apple rejects placeholders).
+
+- **The rest of Sunday's list starts now, at full strength** (Dec 27, ~2:03 PM PT): "Full Maximum ULTRACODE Overdrive our tasks!!". Many agents on Opus. Items: the get-out arm, the parked car's picture, Chad's black face, the freeway button and the map,
+  Pursuit's SWAT walls, the shouted Heat 5 call, 20 % longer heats and minimum speeds 25 mph higher. v116 still goes live first, once it passes.
+
+- **The Founder Edition's page in the Garage** (Dec 27, ~2:11 PM PT, with an iPhone screenshot, `images/garage-founder-2026-12-27/garage-founder-v116.jpg`): "Make this more aesthetic with the information". In the picture: the emblem and number plate, then two
+  empty-looking drop-down bars ("Car details", "Founder details") with plain grey text under each, six lines of it with gold rules at the side. Joins today's run and v117 (branch `claude/garage-founder-2026-12-27`). All the information stays, better
+  arranged.
+
+- **The Ultra collection joins the rest of the Garage** (Dec 27, ~2:12 PM PT, with an iPhone screenshot of Garage > Paint & Wheels, `images/garage-founder-2026-12-27/garage-paint-ultra-collection-v116.jpg`): "Also ultra collection needs to be more organized to
+  navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc". Read as: (1) the Ultra cars (the OC Vespera today, the later ones
+  when they exist) are cards in the same car carousel as every other car, no separate page to find; (2) the Ultra colours and finishes (Aurora and the rest, the Founders Collection too) are in the same Paint list as the plain colours; (3) each of them wears
+  a small badge for its rarity (Rare, Epic, ...), the same names as in the cases. The separate "Ultra collection" button goes once everything in it has its place. Same branch as the Founder page.
+- **Chad's black face, the cause** (found Dec 27, ~2:12 PM PT): his face sheet is a drawing made in the browser a slice at a time while the place loads. Wiping it after its third slice gives the owner's picture exactly (`images/sunday-tasks-2026-12-24/3-chad-face-cause-wiped-sheet.jpg`:
+  the owner's, then today's build, then wiped after slice 3, then after slice 4). iPhones can empty such drawings when memory is short; that it happened on the owner's phone is likely, not proven. The sheet has to survive it.
+
+- **A Fable 5.2 session for Ultra graphics only** (Dec 27, ~2:17 PM PT): "Also make a fable 5.2 session or give me a prompt to utilize fable 5.2 to focus soley on ultra graphics". So Fable is allowed for that one session (besides The Schefller's outside); everything else stays on
+  Opus. Brief: `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`; branch `claude/ultra-graphics-fable-2026-12-27`. Session started Dec 27, ~2:21 PM PT. It never touches the live links; the main chat merges.
+
+## 2026-12-27, about 3:10 PM PT: "FASTER!!"
+
+The owner, an hour after "Full Maximum ULTRACODE Overdrive our tasks!!": **"FASTER!!"** Done about it: the eight jobs shared one 4-core machine, so the
+reviews, repairs and last checks move to four helper machines (own chats, "OC Ultra v117 helper …"), and the release tests will be split over all of them.
+No check is dropped. Only the main chat merges and updates the live links.
+
+## 2026-12-27, 5:54 PM PT: v117 is live with six of Sunday's eight jobs
+
+- Live on both links: the arms when getting out, Chad's face, the map and the folding button, a harder Pursuit with SWAT walls, the shouted Heat 5 call (take A until the owner picks). The parked car in HD and the new Garage follow together in the next version.
+- **Set by the main chat, for the owner to change if they like:** no SWAT walls on two and three lane freeways or on Anaheim's streets; Easy doesn't forgive the wall; with a route on, the map still steps aside past 100 mph but the next turn stays; a tap on the map no longer
+  turns it off (Settings does); the Park prompt folds into a round P like the freeway one.
+
+## 2026-12-27, about 6:09 PM PT: one updated zip for the YouTube video
+
+- The owner asks for `OCUltra_VideoPack_<today's date>.zip`: the current state and everything that changed since the zip of about December 22, for another Claude. "Don't change the game itself. Only collect, record and write. Never invent anything: if you don't know a fact, write "unknown"."
+  The whole request, word for word: `briefs/video-pack-2026-12-27.md`.
+
+## 2026-12-27, 6:17 to 6:21 PM PT: the video pack, now
+
+- "Eta for zip folders ?" (6:17 PM), then "No bro give me a zip folder in the next 5 minutes" (6:21 PM).
+- Done: `OCUltra_VideoPack_2026-12-27.zip` was sent at 6:25 PM PT, and once more at 6:26 PM PT with the font files the source needs to build. What is in it and
+  what is not: `PROJECT_OC_PROGRESS.md`. The new 60 fps recordings are being made on ten machines and come in a second, complete zip.
+
+## 2026-12-27, 7:26 PM PT: v118 live, the last of Sunday's list
+
+The owner's asks it answers: "make the car look smooth and keep rendering so it look ultra hd when parked" (Dec 24), "Make this more aesthetic with the information" and "ultra collection needs to be more organized to navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc" (Dec 27). Before and now pictures went to the owner at 7:28 PM PT. Rarity of the things that are not in cases, my rule: Common comes with the car or opens early; Rare is earned with cash, at a venue or by 300 miles; Epic is packs, collections and Founders' Road; Ultra is numbered or made from Ultra items. Taken out of the Garage: "nothing here costs real money" (it would stop being true).
+
+## 2026-12-27, 7:29 PM PT: the Rovente's front
+
+The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
+
+## 2026-12-27, 8:07 PM PT: "what it has and what's missing still"
+
+- The owner, right after the second picture of the Rovente's new front: "Give me the latest link and what it has and what's missing still". Answered with both links (v118, live since 7:26 PM PT), what v116 to v118 added today, what comes with v119, what is on hold, and the two open questions.
+
+## 2026-12-27, 8:11 PM PT: the shout is A, and the continue ad also after a SWAT wall
+
+- The two questions: "Which Heat 5 shout do you want: A, B or C? A is in the game now." and "In the iPhone app, should the one "watch an ad to continue" also work after hitting a SWAT wall? It's built that way now."
+- The owner: "1.)  A / 2.) yes".
+- So: take A stays (live since v117; nothing to change). The app's one opt-in continue works once a run, after a bust or a SWAT wall; that run still leaves the leaderboard. Built that way already; `CLAUDE.md`'s Ads rule says it now.
+
+## 2026-12-27, 8:33 PM PT: the Rovente's front must not look like the OC Hypercar's
+
+- The owner, right after the picture "today beside new" of the merged front (hood, arrow lamps, claws, black mouth): "But don't make the front look too similar from the OC hypercar".
+- So: the two cars share the same body underneath, and that must not show from the front. The new front is judged side by side with the OC Hypercar's, from the same angles, before it goes into a version: other lamps, another mouth, another splitter, another hood. The brief has the comparison.
+
+**2026-12-27, ~9:21 PM PT: "Says upload failed ?"** (the complete video pack: the app takes files up to 500 MB, the pack is 1.09 GB; it went out again as three zips, nothing left out, same quality).
+
+**2026-12-27, ~9:30 PM PT: "Give me the latest link of OC ultra"** (answered: v118 on the main link, the Vega & Vinnie's link, and that v119 with the Rovente's new front comes to the same link tonight).
+
+- **Work for ChatGPT** (Dec 27, ~9:47 PM PT): "Is there anything ChatGPT can be doing ?". Answer: yes, Cops & Robbers (off, "Coming soon", nobody else works on it; last scored 6/10 for fun). The full task is in
+  `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`; the owner got a short text to paste. It comes back as a pull request from `chatgpt/cops-robbers-open`; it is looked at and tested here, and the mode opens only when the owner says so.
+
+- **2026-12-27, 9:54 PM PT, the Rovente's front (written in the front builder's own chat, over its close-up sheet of the white car):** "That needs to be structured not curved etc". Read as: straight edges, flat faces and hard creases on the whole front (blades, gold line, lamps, cheeks, slots, hood, ducts, splitter) instead of rounded, leaf-like shapes. The sheet: `control/rovente-front-2026-12-27/a/owner-structured-not-curved.jpg` (comes with the builder's next push). The front goes live as its own update when that stands; the rest of v119 goes live before it.
+
+- **2026-12-27, 10:13 PM PT, the films:** "paus eon the four films, chat already made those. full hault it." All work on the four films stops: no redrawing with the Rovente's new front, no new renders. What exists stays as it is (the four films in the video pack; ChatGPT's own in PR #66, unmerged). Nothing on films starts again until the owner asks.
+
+- **2026-12-27, 10:13 PM PT, hands, OC Halo, OC Monarch:** quoting my line "On hold since your "Stop": everyone's hands, the OC Halo and the OC Monarch. They have no ETA until you tell me to start them again.", the owner wrote: "continue this instead" (instead of the films). The hold of December 24 is lifted for these three.
+
+- **2026-12-27, 10:16 PM PT, ChatGPT:** "Give me the ChatGPT prompt": the Cops & Robbers prompt given again in full in the chat (`briefs/chatgpt-cops-robbers-2026-12-27.md`; new in it: ChatGPT also leaves `src/ultra/` and `src/onfoot/blocky/` alone, because the hands, the Halo and the Monarch are in work again).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
@@ -2295,3 +2550,6 @@ gold and diamond rings across both of Luna's hands, Chad's diamond watch clearly
 
 - “Make this ultra hd and the background people Roblox people too”
 - The screenshot shows the driver at the entrance, with the progress bar at 60% during “Lighting the patio…”. Keep all guests, staff and televised players in our original block-avatar style.
+
+## Pursuit on Ultra, the look (2026-12-23, about 9:10 PM PT)
+- On the rain at night clip (`control/gfx/pursuit-ultra-hd-2026-12-23/pursuit-rain-night.mp4`): "Bro the video looks fucken goated!!" The look is right: keep it as it is.

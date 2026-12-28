@@ -1,8 +1,8 @@
 // node tests/anaheim-neon4.mjs
 // Anaheim neon pass 4, step 1 (owner-refs/briefs/anaheim-neon-pass4-2026-12-21.md): the people and the shade trees. No
 // browser. The whole district is built tile by tile (StreetMesh.tile) and checked:
-//  - the shade trees stand where they always did: Blocks.verge asks for the same 8,666 places as before pass 4 (a digest of the
-//    list), every tree planted is one of them, and the ones left out are exactly those whose trunk is in a building's wall
+//  - Blocks.verge asks for the exact pinned places, with a second digest outside the venue work (below). From that
+//    list, every tree planted is one of them, and the ones left out are exactly those whose trunk is in a building's wall
 //    or, since the canyon (2026-12-22), inside one of the tall walls built along the main streets (counted apart);
 //  - on Vega & Vinnie's tile and the venues' grounds only the trees that were already there, none new;
 //  - a tree's shape, worked out as the shader places it (Trees.ts treeApply): no leaf lower than 2.55 m, nothing past
@@ -56,8 +56,14 @@ const ids = [...new Set([...G.cells.keys(), ...G.lots.keys()])].sort((a, b) => a
 // (8ea042daa), one by Via Kona Drive when a street that turns back on itself found its own leg (Link.nearest, add4c0a9e))
 // (2026-12-22, neon pass 4 joined: the list names the trees left out for The Schefller's sign too, nine now that its view
 // is longer. The other 8,662 were compared one by one with v101's: none moved, none new.)
-const PASS3_TREES = 8671, PASS3_DIGEST = '41c55de87234637f';
-const SIGN_VIEW_TREES = 9;   // (of those, left out for The Schefller's name, v99)
+// 2026-12-25. 7c1672d6 had 8,671 requests (41c55de87234637f), nine in
+// the sign view. Re-pin the full list after the curb moves, as for #60.
+// Beyond a 40 m taper plus a bed and sidewalk, all 8,286 original positions,
+// heights and seeds must also match the separate digest from 7c1672d6.
+const PASS3_TREES = 8655, PASS3_DIGEST = '8505b8a7faa81902ed934561e63ffce0d2a173f53082181a3c8600f4cd08f8db';
+const unchanged = createHash('sha256');
+let outside = 0;
+const SIGN_VIEW_TREES = 7;   // (of those, left out for The Schefller's name, v99)
 const PASS3_VENUE = 9, PASS3_CLAUDINA = 10;
 
 // whether a place is inside a building as it is drawn (its measured outline, or its fitted rectangle where it has none),
@@ -144,7 +150,19 @@ for (const id of ids) {
   const mesh = N.tile(G, i * N.TILE, j * N.TILE, mat, []), want = globalThis.__trees, got = mesh.userData.trees, signs = mesh.userData.neon;
   mesh.geometry.dispose();
   asked += want.length;
-  for (const t of want) digest.update(t.slice(0, 4).map((v) => v.toFixed(3)).join(',') + ';');
+  for (const t of want) {
+    const row = t.slice(0, 4).map((v) => v.toFixed(3)).join(',') + ';';
+    digest.update(row);
+    const [x, z] = t;
+    if (!G.near(x, z).some(r => {
+      if (!r.boulevard) return false;
+      const q = r.nearest(x, z);
+      return Math.hypot(q.d, Math.max(0, -q.s, q.s - r.path().len)) <= 60;
+    })) {
+      unchanged.update(row);
+      outside++;
+    }
+  }
   hidden += want.filter((t) => t[4]).length;
   const places = new Map(want.filter((t) => !t[4]).map((t) => [Math.fround(t[0]) + ',' + Math.fround(t[1]), t]));
   assert.equal(places.size, want.filter((t) => !t[4]).length, 'two trees in one place');
@@ -191,7 +209,9 @@ for (const id of ids) {
   }
   outfits.set(id, mine); per.set(id, at);
 }
-const sum = digest.digest('hex').slice(0, 16);
+const sum = digest.digest('hex');
+assert.equal(outside, 8286);
+assert.equal(unchanged.digest('hex'), 'de65e988a346f82d8cf47dd909a20b4bd56606755ac6469a406c8cb715bd6657');
 console.log('shade trees: asked for', asked, 'kept out of the sign view', hidden, 'planted', planted, 'left out in buildings', left, 'inside the canyon walls', walled, 'digest', sum);
 console.log('on the venues\' grounds', venue, 'on Vega & Vinnie\'s tile', claudina, '| crown to paved width at least', +clear.toFixed(2), 'm | signs kept', signed, 'lamps', lamped);
 assert.equal(asked, PASS3_TREES); assert.equal(sum, PASS3_DIGEST, 'the shade trees\' places have moved');

@@ -29,7 +29,8 @@ export function clear(graph:StreetGraph,x:number,z:number,pad:number,omit?:Link)
   for (const road of graph.near(x,z)) {
     if (road === omit) continue;
     const p = road.path(), q = road.nearest(x,z);
-    if (Math.hypot(q.s-clamp(q.s,0,p.len),q.d) < road.width + pad) return false;
+    const width=road.boulevardTaper || isVenueRoad(road.label) ? road.halfWidth(q.s) : road.width;
+    if (Math.hypot(q.s-clamp(q.s,0,p.len),q.d) < width + pad) return false;
   }
   return true;
 }
@@ -458,7 +459,7 @@ export function rampGarden(b:Batch,road:Link,id:number,graph:StreetGraph) {
 }
 
 export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners:Banner[]) {
-  const p = road.path(), w = road.width;
+  const p = road.path();
   if (isVenueRoad(p.label)) return;
   for (const side of road.twoWay ? [-1,1] : [1]) {
     for (let s=17,i=0;s<p.len-19;s+=19,i++) {
@@ -511,6 +512,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
     for (let s=26.5,i=0;s<p.len-26;s+=19,i++) {
       const pick = (i+road.id+(side>0 ? 2 : 0))%every===1;
       if (!pick && !corridor) continue;
+      const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
       const q = p.at(s,side*(w+3.7));
       if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
       if (inSignView(q.x-LOT57.x,q.z-LOT57.z)) continue;
@@ -520,6 +522,7 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
     // (Katella and Harbor carry fabric banners on their masts, not neon ones: a totem in every other half gap too)
     if (/Katella Avenue|Harbor Boulevard/.test(road.label)) for (let s=36,i=0;s<p.len-26;s+=19,i++) {
       if ((i+road.id)%2) continue;
+      const w=road.boulevardTaper ? road.halfWidth(s) : road.width;
       const q = p.at(s,side*(w+3.7));
       if (key(q.x,q.z)!==id || !clear(graph,q.x,q.z,2.6,road) || drivewayAt(q.x,q.z,4.5) || nearBuilding(graph,id,q.x,q.z)) continue;
       totem(b,q.x,q.z,q.h,road.id*71+i*13+side,p.at(s,side*(w-0.6)));
@@ -529,6 +532,10 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
   // opposing carriageways and leave the connectors open for turning traffic.
   if (road.twoWay || p.lanes<2) return;
   for (let s=17;s<p.len-18;s+=8) {
+    // A median bed is 8 m long. Clear the wider end of a taper and
+    // check the far corners where a narrow island pinches out.
+    const wide=road.boulevard || road.boulevardTaper;
+    const w=wide ? Math.max(road.halfWidth(s-4),road.halfWidth(s+4)) : road.width;
     const q = p.at(s,-w-1);
     if (key(q.x,q.z) !== id || !clear(graph,q.x,q.z,1,road)) continue;
     const opposite = graph.near(q.x,q.z).some(other => {
@@ -537,6 +544,10 @@ export function streetside(b:Batch,road:Link,id:number,graph:StreetGraph,banners
       return a.s>=0 && a.s<=path.len && Math.abs(a.d) < other.width+7 && Math.cos(q.h-path.heading(a.s)) < -0.8;
     });
     if (opposite) {
+      if (wide) {
+        const dx=4*Math.sin(q.h), dz=4*Math.cos(q.h);
+        if (!clear(graph,q.x+dx,q.z+dz,1,road) || !clear(graph,q.x-dx,q.z-dz,1,road)) continue;
+      }
       b.box(q.x,0.03,q.z,1.86,0.27,7.98,q.h,0xada79a);
       // Keep the top of the bed. Trade its eight hidden side triangles for
       // two low fans of flax. Stay below the sightline through a median cut.

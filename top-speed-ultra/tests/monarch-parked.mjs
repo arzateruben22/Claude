@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { tryOn } from './try-on.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const flag = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? d;
 const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/artifact.html'), OUT = path.resolve(flag('out', 'tests/out/monarch')); mkdirSync(OUT, { recursive: true });
@@ -12,7 +13,8 @@ const size = flag('size', '844x390'), [w, h] = size.split('x').map(Number), time
 const SPOT = { lot57: [880, 58, 1], stoppage: [Number(flag('link', '745')), Number(flag('s', '152')), Number(flag('lane', '1'))] }[venue];
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }), errors = []; page.setDefaultTimeout(500000); page.on('pageerror', (e) => errors.push(String(e)));
-await page.addInitScript(({ s, body }) => { localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.ownerCar', 'vela-e'); localStorage.setItem('oc.try-body', body); localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] })); },
+if (body) await page.addInitScript(tryOn, body);
+await page.addInitScript(({ s }) => { localStorage.setItem('tsu.settings', JSON.stringify(s)); localStorage.setItem('tsu.ownerCar', 'vela-e'); localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: s.quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] })); },
   { body, s: { v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true, start: 'Anaheim: Harbor Blvd', density: 'light', time, weather: 'clear' } });
 await page.goto(pathToFileURL(GAME).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar'), null, { polling: 500 });

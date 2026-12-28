@@ -22,7 +22,7 @@ export interface Stone {
   x: number; y: number; z: number;         // its middle, in the world
   gold: boolean; side: number;             // side: -1 or 1 for one that lies off the car's own path on that side, else 0
   born: number; gone: number;              // clock times; gone -1 while it is there
-  taken: boolean; lift: number;            // lift: how far it has risen out of a car's way (m)
+  taken: boolean; lift: number; big: number;   // lift: how far it has risen out of a car's way (m); big: its size, 1 on the road
   path: Path | null; s: number; d: number; // on a road: where (the Autopilot's line); null elsewhere
 }
 
@@ -42,8 +42,8 @@ export class Gems {
   clear() { for (const g of this.list) this.free.push(g); this.list.length = 0; this.thread.fill(0); this.threadOn.fill(0); this.branchOn.fill(0); this.threadAt = -1; }
   lay(x: number, y: number, z: number, gold: boolean, side = 0, path: Path | null = null, s = 0, d = 0) {
     if (this.list.length >= G.most) return null;
-    const g = this.free.pop() ?? { x: 0, y: 0, z: 0, gold: true, side: 0, born: 0, gone: -1, taken: false, lift: 0, path: null, s: 0, d: 0 } as Stone;
-    g.x = x; g.y = y; g.z = z; g.gold = gold; g.side = side; g.born = this.t; g.gone = -1; g.taken = false; g.lift = 0; g.path = path; g.s = s; g.d = d;
+    const g = this.free.pop() ?? { x: 0, y: 0, z: 0, gold: true, side: 0, born: 0, gone: -1, taken: false, lift: 0, big: 1, path: null, s: 0, d: 0 } as Stone;
+    g.x = x; g.y = y; g.z = z; g.gold = gold; g.side = side; g.born = this.t; g.gone = -1; g.taken = false; g.lift = 0; g.big = 1; g.path = path; g.s = s; g.d = d;
     this.list.push(g);
     return g;
   }
@@ -110,8 +110,9 @@ export class Gems {
 
   /** their picture, made before the drive */
   ready() { if (!this.look) { this.look = gemMesh(G.most + 2 * TH); this.group.add(this.look.mesh); } return this.look; }
-  /** draws the lot. `s`: the car on the thread's road (for what is near) */
-  frame(night: number, show: boolean, s = 0, still = false) {
+  /** draws the lot. `s`: the car on the thread's road (for what is near). `eye`: the driver's, from the seat: a stone that comes up to
+   *  the windscreen gets no bigger on it from NEAR m on and is gone before the glass; how it is taken does not change */
+  frame(night: number, show: boolean, s = 0, still = false, eye: { x: number; y: number; z: number } | null = null) {
     const thread = this.threadAt >= 0 && this.threadPath;
     this.group.visible = show && (this.list.length > 0 || !!thread);
     if (!this.group.visible) return;
@@ -132,14 +133,16 @@ export class Gems {
     for (const g of this.list) {
       if (n >= L.max) break;
       const age = t - g.born, gone = g.gone >= 0 ? clamp((t - g.gone) / G.pop, 0, 1) : 0, grow = smoothstep(0, 0.35, age) * (1 - gone) * (1 + gone * (g.taken ? 1.6 : 0));
-      if (grow <= 0.01) continue;
+      const near = eye ? clamp((Math.hypot(g.x - ORIGIN.x - eye.x, g.y + g.lift - eye.y, g.z - ORIGIN.z - eye.z) - GLASS) / (NEAR - GLASS), 0, 1) : 1;
+      if (grow * near <= 0.01) continue;
       const bob = still ? 0 : Math.sin(t * 2.6 + g.s * 0.13) * 0.08;
-      L.put(n++, g.gold ? GEM : SILVER, g.x - ORIGIN.x, g.y + g.lift + bob + (g.taken ? gone * 1.2 : 0), g.z - ORIGIN.z, G.size * grow, still ? 0.4 : t * 2.1 + g.s, 1);
+      L.put(n++, g.gold ? GEM : SILVER, g.x - ORIGIN.x, g.y + g.lift + bob + (g.taken ? gone * 1.2 : 0), g.z - ORIGIN.z, G.size * g.big * grow * near, still ? 0.4 : t * 2.1 + g.s, 1);
     }
     L.done(n, still ? 0 : t, night);
   }
   private rp = { x: 0, y: 0, z: 0, h: 0, k: 0, slope: 0 };
 }
+const NEAR = 16, GLASS = 3.5;               // m from the driver's eye: from where on a stone shrinks as fast as it comes, and where nothing of it is left
 const THREAD = 6, TH = 48;                 // m between the thread's dashes, and how many it can hold
 /** the plan's line at `a` m from where the plan began (NaN past its end) */
 function lineAt(p: Planner, a: number) {

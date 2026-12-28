@@ -31,14 +31,15 @@ import hyper from '../ui/assets/cars/oc-hyper.webp';
 import hyperStandard from '../ui/assets/cars/oc-hyper-standard.webp';
 import scarlatta from '../ui/assets/cars/rossini-scarlatta.webp';
 import vespera from '../ui/assets/cars/oc_vespera.webp';
-import monarch from '../ui/assets/cars/oc_monarch.webp';   // (as the Halo's)
-import halo from '../ui/assets/cars/oc_halo.webp';   // (the owner's test build alone: the direct flag below drops it elsewhere)
+import monarch from '../ui/assets/cars/oc_monarch.webp';   // (the owner's test build alone, as its body: elsewhere an empty string, no file)
+import halo from '../ui/assets/cars/oc_halo.webp';   // (its switch off, ultra/rules.ts HALO: an empty string, and no file is written; vite.config.ts)
 
 /** the pictures that come with the game: a car's id, the earned OC Hypercar's own, and each fitted body's id */
 export const SHIPPED: Readonly<Record<string, string>> = {
   'rossini-gt': gt, 'rossini-brio': brio, 'rossini-corsa': corsa, 'vela-e': vela, 'oc-hyper': hyper,
   'oc-hyper-standard': hyperStandard, 'rossini-scarlatta': scarlatta, oc_vespera: vespera,
-  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? { oc_halo: halo, oc_monarch: monarch } : {}),
+  ...(typeof __HALO__ !== 'undefined' && __HALO__ ? { oc_halo: halo } : {}),
+  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? { oc_monarch: monarch } : {}),
 };
 /** the shipped pictures' size, and the most a car's own picture is drawn at */
 export const SHIPPED_SIZE = [1200, 675] as const;
