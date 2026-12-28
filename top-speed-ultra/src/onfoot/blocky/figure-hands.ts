@@ -17,6 +17,7 @@ import { HANDS, toneOf, type HandsId, type RingSpec } from './real-hands';
 import type { HandPoseName } from './grip';
 import { CLOSED } from './hand-closed';
 import { BONES_MM, HAND } from './hand-data';
+import { forge, RING_NEAR, RING_ROOM } from '../../preview/hands-rings';
 import handUrl from './decals/hand.webp';
 
 type RGB = [number, number, number];
@@ -143,47 +144,20 @@ function skinAt(b: Build, bone: number, a: number, half: number): (q: number) =>
   return (q) => even(q) + lift;
 }
 const seats = new Map<string, (q: number) => number>();
-/** a stone's facets in turn, bright and deep side by side (the light on them moves in `handed`) */
-const FIRE: RGB[] = [[0.96, 0.98, 1], [0.34, 0.42, 0.56], [0.72, 0.8, 0.92], [0.16, 0.21, 0.32], [0.9, 0.93, 1], [0.48, 0.57, 0.72], [0.86, 0.76, 0.62], [0.24, 0.31, 0.45]];
+/** a stone's eight tones, bright and deep side by side, and its table (the light on them moves in `handed`) */
+const FIRE: RGB[] = [[0.96, 0.98, 1], [0.34, 0.42, 0.56], [0.72, 0.8, 0.92], [0.16, 0.21, 0.32], [0.9, 0.93, 1], [0.48, 0.57, 0.72], [0.86, 0.76, 0.62], [0.24, 0.31, 0.45], [0.8, 0.87, 1]];
 function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => V3, turn: (n: V3) => V3, mirrored: boolean) {
   const bi = 1 + r.finger * 3 + (r.finger === 4 || r.joint ? 1 : 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`; if (!seats.has(key)) seats.set(key, skinAt(b, bi, f.L * r.at, r.wide / 2)); const seat = seats.get(key)!, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
-  const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); };
   const vert = (p: V3, n: V3, c: RGB, kind: number, v: number, rough: number) => { const q = place(p), m = turn(n); M.pos.push(...q); M.nrm.push(...m); M.col.push(c[0], c[1], c[2]); M.uv.push(kind + 0.5, v); M.lod.push(rough, 0); M.bone.push(bone); return M.verts - 1; };
   const tri = (x: number, y: number, z: number) => { if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); };
-  /** a surface of metal over a grid, its normals its own, facing away from `mid` */
-  const sheet = (P: V3[][], mid: (p: V3) => V3, c: (i: number, j: number) => RGB, wrapI = false, wrapJ = false) => {
-    const ni = P.length, nj = P[0].length, id = P.map((row, i) => row.map((p, j) => { const i0 = wrapI && i === 0 ? ni - 2 : Math.max(0, i - 1), i1 = wrapI && i === ni - 1 ? 1 : Math.min(ni - 1, i + 1), j0 = wrapJ && j === 0 ? nj - 2 : Math.max(0, j - 1), j1 = wrapJ && j === nj - 1 ? 1 : Math.min(nj - 1, j + 1); let n = unit(cross(sub(P[i1][j], P[i0][j]), sub(P[i][j1], P[i][j0]))); if (dot(n, sub(p, mid(p))) < 0) n = [-n[0], -n[1], -n[2]]; return vert(p, n, c(i, j), PAINT.metal, 0.5, 0.22); }));
-    for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) { const p0 = P[i][j], nn = cross(sub(P[i + 1][j + 1], p0), sub(P[i][j + 1], P[i + 1][j])), out = dot(nn, sub(p0, mid(p0))) > 0, q = [id[i][j], id[i + 1][j], id[i + 1][j + 1], id[i][j + 1]]; if (out) { tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); } else { tri(q[0], q[2], q[1]); tri(q[0], q[3], q[2]); } }
-  };
-  const facet = (P: V3[], deep: V3, c: RGB, s: number) => { let n = unit(cross(sub(P[1], P[0]), sub(P[P.length - 1], P[0]))); const out = dot(n, sub(P[0], deep)) > 0; if (!out) n = [-n[0], -n[1], -n[2]]; const v = P.map((p) => vert(p, n, c, PAINT.stone, s, 0.08)); for (let k = 1; k < v.length - 1; k++) if (out) tri(v[0], v[k], v[k + 1]); else tri(v[0], v[k + 1], v[k]); };
-  let seed = r.finger * 7 + (r.hand === 'L' ? 3 : 0);
-  /** a round brilliant standing on `c`, out along `up`: a girdle, a crown in two rows and its table, held by claws of metal */
-  const stone = (c: V3, up: V3, along: V3, R: number, claws: number, high = 0.62) => {
-    if (!near && R < 1.2) return;
-    const n = near ? (R > 1.6 ? 10 : 5) : 4, side = cross(up, along), s = seed++, circle = (k: number, h: number, t: number) => Array.from({ length: n }, (_, i): V3 => { const q = ((i + t) / n) * TAU; return add(add(add(c, along, Math.cos(q) * k * R), side, Math.sin(q) * k * R), up, h * R); }), deep = add(c, up, -R * 3);
-    const g0 = circle(0.82, -0.32, 0), g = circle(1, 0, 0), m = circle(0.8, high * 0.62, 0.5), t = circle(0.52, high, 0), fire = (i: number) => FIRE[(i * 3 + s * 5) % FIRE.length], ph = (i: number) => ((s * 7 + i) * 0.61803) % 1;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (near && R > 1.6) { facet([g[i], g[j], m[i]], deep, fire(i), ph(i)); facet([g[j], m[j], m[i]], deep, fire(i * 2 + 1), ph(i + 9)); facet([m[i], m[j], t[j]], deep, fire(i + 3), ph(i + 17)); facet([m[i], t[j], t[i]], deep, fire(i * 2 + 4), ph(i + 29)); } else facet([g[i], g[j], t[j], t[i]], deep, fire(i), ph(i)); if (near && R > 1.6) facet([g0[i], g0[j], g[j], g[i]], add(c, up, 0), mul(fire(i + 2), 0.5), ph(i + 3)); }
-    facet(t, deep, [0.8, 0.87, 1], ph(41));
-    // (its setting: a cup under it, and the claws over its edge)
-    if (claws && near) { const k = 8; sheet(Array.from({ length: k + 1 }, (_, i) => { const q = (i / k) * TAU, w = add(add([0, 0, 0], along, Math.cos(q)), side, Math.sin(q)); return [[0.5, -0.95], [0.72, -0.5], [0.96, -0.16], [0.9, -0.06]].map(([a, h]) => add(add(c, w, a * R), up, h * R)); }), (p) => add(c, up, dot(sub(p, c), up)), () => mul(metal, 0.92), true);
-      if (near) for (let i = 0; i < claws; i++) { const q = ((i + 0.5) / claws) * TAU, w = add(add([0, 0, 0], along, Math.cos(q)), side, Math.sin(q)), tt = cross(up, w), e = Math.max(0.22, R * 0.12); sheet([-1, 0, 1].map((x) => [[1.0, -0.3], [1.1, 0.05], [0.98, 0.24], [0.86, 0.26]].map(([a, h]) => add(add(add(c, w, a * R + (x ? 0 : e * 0.5)), tt, x * e), up, h * R + (x ? 0 : e * 0.3)))), () => c, () => metal); } }
-  };
-  // ---- the band: a real hoop, inside and out, a little domed; each design cuts its top its own way
-  // (across a room only the half of it that shows, over the back of the finger)
-  const n = near ? (r.stone ? 18 : 20) : 4, w = r.wide / 2, T = r.thick, prof = (q: number): [number, number][] => {
-    const top = Math.max(0, Math.cos(q)), slim = r.kind === 'solitaire' || r.kind === 'halo' || r.kind === 'trio' ? 1 - 0.22 * top ** 3 : 1, W = w * slim;
-    if (r.kind === 'knife') return near ? [[-W, -0.25], [-W, T * 0.35], [-W * 0.72, T * 0.58], [0, T * 1.12], [W * 0.72, T * 0.58], [W, T * 0.35], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
-    return near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
-  };
-  if (r.kind === 'twist' && near) { // two cords of gold laid round each other
-    const m = 5, N = 36, turns = 5, cr = r.wide * 0.27; for (const ph of [0, Math.PI]) { const path = Array.from({ length: N + 1 }, (_, i) => { const q = (i / N) * TAU, e = q * turns + ph; return { q, a: Math.cos(e) * cr * 0.95, h: cr * 0.8 + Math.sin(e) * cr * 0.55 }; }), mids = path.map((p) => on(p.q, p.a, p.h)); sheet(path.map((p, i) => { const c = mids[i], out = unit(sub(on(p.q, 0, 5), on(p.q, 0, 0))), al = f.d; return Array.from({ length: m + 1 }, (_, j) => { const e = (j / m) * TAU; return add(add(c, out, Math.sin(e) * cr), al, Math.cos(e) * cr); }); }), (p) => { let best = mids[0], bd = 1e9; for (const c of mids) { const e = sub(p, c), d2 = dot(e, e); if (d2 < bd) { bd = d2; best = c; } } return best; }, (_i, j) => mul(metal, j === 0 || j === m ? 0.8 : 1), true, true); }
-  } else sheet(Array.from({ length: n + 1 }, (_, i) => { const q = near ? (i / n) * TAU : (i / n - 0.5) * 4; return prof(q).map(([a, h]) => on(q, a, h)); }), (p) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); }, (i, j) => near ? mul(metal, [0.5, 0.86, 1.04, 1, 1.04, 0.86, 0.5][j]) : r.kind === 'eternity' ? (i % 2 ? [0.5, 0.56, 0.66] : [0.95, 0.97, 1]) : mul(metal, j === 1 ? 1 : 0.7), near);
-  const upAt = (q: number): V3 => unit(add(add([0, 0, 0], f.u, Math.cos(q)), f.l, Math.sin(q))), R = r.stone ?? 0;
-  if (r.kind === 'solitaire') stone(on(0, 0, T + R * 0.62), f.u, f.d, R, 6);
-  if (r.kind === 'halo') { const h = T + R * 0.62, c = on(0, 0, h); stone(c, f.u, f.d, R, 4); const m = near ? 14 : 6, rr = R * 1.42, s = (Math.PI * rr) / m * 0.95; sheet(Array.from({ length: (near ? 28 : 6) + 1 }, (_, i) => { const q = (i / (near ? 28 : 6)) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); return [[R * 0.9, -R * 0.1], [rr + s * 1.15, -R * 0.12], [rr + s * 1.1, -R * 0.42], [R * 0.6, -R * 0.75]].slice(0, near ? 4 : 2).map(([a, k]) => add(add(c, d, a), f.u, k)); }), () => add(c, f.u, -R * 0.3), (_i, j) => near ? mul(metal, j ? 0.8 : 0.95) : j ? metal : [0.85, 0.88, 0.95], true); if (near) for (let i = 0; i < m; i++) { const q = (i / m) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); stone(add(add(c, d, rr), f.u, -R * 0.06), f.u, d, s, 0, 0.7); } }
-  if (r.kind === 'trio') for (const k of [-1, 0, 1]) { const q = k * ((R * 1.95) / (seat(0) + T)), z = k ? R * 0.84 : R; stone(on(q, 0, T + z * 0.5), upAt(q), f.d, z, 4); }
-  if (r.kind === 'spaced') for (let k = -2; k <= 2; k++) { const q = k * ((R * 3.1) / (seat(0) + T)); stone(on(q, 0, T + R * 0.3), upAt(q), f.d, R, 0, 0.6); }
-  if (r.kind === 'eternity') { const m = Math.max(8, Math.floor((TAU * (seat(0) + T)) / (R * 2.12))); for (let i = 0; i < m; i++) { const q = (i / m) * TAU; stone(on(q, 0, T * 0.86), upAt(q), f.d, R, 0, 0.6); } }
+  // (Luna's: the very rings she drives in, preview/hands-rings.ts)
+  if (r.kind !== 'band') { forge(r, { o: add(f.at, f.d, a0), d: f.d, n: f.u, round: Array.from({ length: 36 }, (_, i) => seat((i / 36) * TAU)), mm: 1 }, near ? RING_NEAR : RING_ROOM, HANDS[o.id].rings.indexOf(r), { metal: (p, n, t, rough) => vert(p, n, mul(metal, t), PAINT.metal, 0.5, Math.max(0.2, rough)), stone: (p, n, t, flash) => vert(p, n, FIRE[t], PAINT.stone, ((flash % 1) + 1) % 1, 0.08), tri }); return; }
+  // ---- a plain band: a real hoop, inside and out, a little domed (across a room only the half of it that shows, over the back of the finger)
+  const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); }, n = near ? 20 : 4, W = r.wide / 2, T = r.thick;
+  const prof: [number, number][] = near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]], mid = (p: V3) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); };
+  const P = Array.from({ length: n + 1 }, (_, i) => { const q = near ? (i / n) * TAU : (i / n - 0.5) * 4; return prof.map(([a, h]) => on(q, a, h)); }), ni = P.length, nj = prof.length;
+  const id = P.map((row, i) => row.map((p, j) => { const i0 = near && i === 0 ? ni - 2 : Math.max(0, i - 1), i1 = near && i === ni - 1 ? 1 : Math.min(ni - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nj - 1, j + 1); let m = unit(cross(sub(P[i1][j], P[i0][j]), sub(P[i][j1], P[i][j0]))); if (dot(m, sub(p, mid(p))) < 0) m = [-m[0], -m[1], -m[2]]; return vert(p, m, near ? mul(metal, [0.5, 0.86, 1.04, 1, 1.04, 0.86, 0.5][j]) : mul(metal, j === 1 ? 1 : 0.7), PAINT.metal, 0.5, 0.22); }));
+  for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) { const p0 = P[i][j], m = cross(sub(P[i + 1][j + 1], p0), sub(P[i][j + 1], P[i + 1][j])), q = [id[i][j], id[i + 1][j], id[i + 1][j + 1], id[i][j + 1]]; if (dot(m, sub(p0, mid(p0))) > 0) { tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); } else { tri(q[0], q[2], q[1]); tri(q[0], q[3], q[2]); } }
 }
 
 // ------------------------------------------------------------------------------------------------ the bones, and how a hand lies
@@ -301,12 +275,15 @@ if ( handStone + handMetal > 0.0 ) {
 export const turnTo = (from: THREE.Vector3, front: THREE.Vector3, to: THREE.Vector3, now: THREE.Vector3) => { const m = (p: THREE.Vector3, q: THREE.Vector3) => { const f = q.clone().addScaledVector(p, -q.dot(p)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, f, new THREE.Vector3().crossVectors(p, f))); }; return m(to, now).multiply(m(from, front).invert()); };
 
 /** seated, each hand at rest on its own thigh (Chad: the shared pose left them in the air beside his knees): the wrist `along` the
- *  thigh and `up` off its middle line, the fingers along it, a little in. `w` 0 to 1, after the figure's own pose */
-export function handsOnThighs(b: THREE.Bone[], w: number, at: { along: number; up: number; out: number; /** the heel of the hand stands off the leg, the fingers come down to it */ dip: number }) {
-  if (w <= 0) return; const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), inv = new THREE.Matrix4(), q = new THREE.Quaternion();
-  // (his arms are short for his height: he leans in over them, his head up)
+ *  thigh and `up` off its middle line, the fingers along it, a little in. `w` 0 to 1, after the figure's own pose. `free` 0 to 1 for the
+ *  left hand and the right: one that holds something (0) keeps the seated holding pose, the glass or the basket clear of the leg */
+export function handsOnThighs(b: THREE.Bone[], w: number, at: { along: number; up: number; out: number; /** the heel of the hand stands off the leg, the fingers come down to it */ dip: number }, free: readonly number[] = [1, 1]) {
+  if (w <= 0) return; const full = w; const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), inv = new THREE.Matrix4(), q = new THREE.Quaternion();
+  // (his arms are short for his height: he leans in over them, his head up; not with both hands full)
+  w = full * Math.max(free[0], free[1]);
   for (const [i, a] of [[B.spine, 7], [B.chest, 7], [B.head, -12]]) b[i].quaternion.multiply(q.setFromAxisAngle(v(1), a * DEG * w));
   for (const [s, A, E, H, T, K] of [[1, B.armL, B.foreL, B.handL, B.thighL, B.shinL], [-1, B.armR, B.foreR, B.handR, B.thighR, B.shinR]] as const) {
+    w = full * free[s === 1 ? 0 : 1]; if (w <= 0) continue;
     b[K].updateWorldMatrix(true, false); b[A].updateWorldMatrix(true, false); inv.copy(b[A].parent!.matrixWorld).invert(); q.setFromRotationMatrix(inv);
     const hip = b[T].getWorldPosition(v()), F = b[K].getWorldPosition(v()).sub(hip).normalize(), side = v(s, 0, 0).applyQuaternion(b[B.hips].getWorldQuaternion(new THREE.Quaternion())), up = v().crossVectors(F, side).multiplyScalar(s).normalize(), into = (p: THREE.Vector3) => p.applyQuaternion(q).normalize(); if (up.y < 0) up.negate();
     const wrist = hip.addScaledVector(F, at.along).addScaledVector(up, at.up).addScaledVector(side, at.out).applyMatrix4(inv), fingers = into(F.clone().addScaledVector(side, -0.2).addScaledVector(up, -at.dip)), back = into(up.clone().addScaledVector(side, 0.1).addScaledVector(F, at.dip));

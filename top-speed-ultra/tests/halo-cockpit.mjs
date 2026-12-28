@@ -1,5 +1,5 @@
-// The OC Halo's own cockpit (src/preview/cockpit-halo.ts, reached through src/preview/cockpits.ts behind the private
-// gate). Geometry and behaviour only: no browser, no build.   node tests/halo-cockpit.mjs
+// The OC Halo's own cockpit (src/preview/cockpit-halo.ts, reached through src/preview/cockpits.ts behind its
+// switch). Geometry and behaviour only: no browser, no build.   node --experimental-strip-types --no-warnings tests/halo-cockpit.mjs
 // - the digits, the words and the line show the value the game sends, all read off the meshes themselves: the line fills
 //   with the speed, sags and dims under braking, runs amber out to the side signalled, turns red as the police close in;
 // - start-up, reduced motion (no run, no sag, no pulse) and a pause (nothing is written again);
@@ -9,12 +9,13 @@
 //   the dash, turned both ways to the stop;
 // - its cost is no higher than the donor's own cockpit (draw calls, triangles, texture memory: the phone's), and every corner is finite;
 // - the other cars' cockpits and arms are the ones filed in tests/data/six-cockpits.json, and the Vespera's is its own;
-// - the public and iOS builds do not contain it.
+// - every build contains it, or none does: its one switch (src/ultra/rules.ts HALO).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { build } from 'esbuild';
+const { HALO } = await import('../src/ultra/rules.ts');
 
 const any = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 1 : k === 'data' ? new Uint8ClampedArray(4) : any), set: () => true, apply: () => any });
 const ctx = (c) => new Proxy({}, { get: (_t, k) => (k === 'canvas' ? c : k === 'getImageData' || k === 'createImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray((k === 'getImageData' ? w * h : a * b) * 4) }) : any), set: () => true });
@@ -173,14 +174,14 @@ test('the other cars\' cockpits and arms are untouched', () => {
   assert.deepEqual(now, JSON.parse(readFileSync(new URL('./data/six-cockpits.json', import.meta.url), 'utf8')));
   assert.ok(M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality: 'phone', body: false }).group.userData.vespera, 'the Vespera keeps its own'); assert.equal(M.rimFor(''), undefined); assert.equal(M.rimFor('oc_vespera'), 'thin'); assert.equal(M.rimFor('oc_halo'), 'halo');
 });
-test('the public and iOS builds do not contain it', async () => {
+test('every build contains it or none does, by the one switch (rules.ts HALO)', async () => {
   const { resolveConfig } = await import('vite'), keys = ['VITE_OWNER_TEST_BUILD', 'VITE_PUBLIC_BUILD', 'VITE_IOS_APP', 'VITE_PAYMENTS_LIVE'], was = keys.map((k) => process.env[k]);
   try {
     for (const [owner, ios] of [[true, false], [false, false], [false, true]]) {
       Object.assign(process.env, { VITE_OWNER_TEST_BUILD: String(owner), VITE_PUBLIC_BUILD: String(!owner), VITE_IOS_APP: String(ios), VITE_PAYMENTS_LIVE: 'false' });
       const { define } = await resolveConfig({ mode: 'production' }, 'build'); assert.equal(define.__PRIVATE_GARAGE__, String(owner));
       const code = (await build({ stdin: { resolveDir: process.cwd(), contents: `export * from './src/preview/cockpits';` }, bundle: true, format: 'esm', platform: 'browser', write: false, minifySyntax: true, logLevel: 'error', loader, define: { ...define, 'import.meta.env': '{}' } })).outputFiles[0].text;
-      for (const k of ['oc_halo', 'buildHaloCockpit', 'halo-line', 'halo-digits', 'light-line', 'TC and ABS off']) assert.equal(code.includes(k), owner, `${k} (owner ${owner}, iOS ${ios})`); assert.ok(code.includes('oc_vespera'));
+      for (const k of ['oc_halo', 'buildHaloCockpit', 'halo-line', 'halo-digits', 'light-line', 'TC and ABS off']) assert.equal(code.includes(k), HALO.on, `${k} (owner ${owner}, iOS ${ios})`); assert.ok(code.includes('oc_vespera'));
     }
   } finally { keys.forEach((k, i) => { if (was[i] === undefined) delete process.env[k]; else process.env[k] = was[i]; }); }
 });

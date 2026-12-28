@@ -348,8 +348,8 @@ export class PlayerCar {
     const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
     return { plaque, carChanged, handsChanged };
   }
-  /** would `c` build the driver's arms again (up to half a second on a phone)? */
-  buildsArms(c: CarConfig) { return this.anew(c).handsChanged; }
+  /** would `c`, in the bodywork `body`, build the driver's arms again (up to half a second on a phone)? */
+  buildsArms(c: CarConfig, body = this.custom) { return body !== this.custom || this.anew(c).handsChanged; }
   /** every place the hands can go in a drive is cut now (arms.ts ready) */
   armsReady() { this.arms?.ready?.(); }
   /** (tests/hands-cover.mjs) the count of hands and places cut so far */
@@ -699,7 +699,8 @@ export class PlayerCar {
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
     // (2026-12-27) the dash top's ghost in the windscreen is a mirror image, right from the driver's eyes only: from outside it
     // hung over the roof as a faint rectangle, plain to see against the Golden Ribbon
-    const ghost = this.interior?.group.userData.ghost as { mat: THREE.Material } | undefined; if (ghost) ghost.mat.visible = !v;
+    // (the mesh, never its material: Retro Low puts that film away by its material's own switch, once, and this runs on every frame)
+    const ghost = this.interior?.group.userData.ghost as { mesh?: THREE.Object3D } | undefined; if (ghost?.mesh) ghost.mesh.visible = !v;
   }
 
   // The hypercar's display shows the live speed and gear (cockpit.ts setInstruments), so from the seat the HUD needn't

@@ -31,7 +31,7 @@ import hyper from '../ui/assets/cars/oc-hyper.webp';
 import hyperStandard from '../ui/assets/cars/oc-hyper-standard.webp';
 import scarlatta from '../ui/assets/cars/rossini-scarlatta.webp';
 import vespera from '../ui/assets/cars/oc_vespera.webp';
-import halo from '../ui/assets/cars/oc_halo.webp';   // (the owner's test build alone: the direct flag below drops it elsewhere)
+import halo from '../ui/assets/cars/oc_halo.webp';   // (its switch off, ultra/rules.ts HALO: an empty string, and no file is written; vite.config.ts)
 
 /** the pictures that come with the game: a car's id, the earned OC Hypercar's own, and each fitted body's id */
 export const SHIPPED: Readonly<Record<string, string>> = {

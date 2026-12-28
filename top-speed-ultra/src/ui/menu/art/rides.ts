@@ -21,7 +21,7 @@ export const RIDES: Record<string, Ride> = {
   'rossini-brio': { pic: rossini_brio, paint: rossini_brio_p, w: 515, h: 413 },
   'rossini-corsa': { pic: rossini_corsa, paint: rossini_corsa_p, w: 578, h: 462 },
   'rossini-gt': { pic: rossini_gt, paint: rossini_gt_p, w: 560, h: 436 },
-  'rossini-scarlatta': { pic: rossini_scarlatta, paint: rossini_scarlatta_p, w: 599, h: 424 },
+  'rossini-scarlatta': { pic: rossini_scarlatta, paint: rossini_scarlatta_p, w: 599, h: 438 },
   'vela-e': { pic: vela_e, paint: vela_e_p, w: 564, h: 449 },
 };
 /** a car whose picture is another's (the same body) */

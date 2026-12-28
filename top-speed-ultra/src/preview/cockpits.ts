@@ -6,8 +6,7 @@ import { buildVesperaCockpit } from './cockpit-vespera';
 import { buildHaloCockpit } from './cockpit-halo';
 
 const COCKPITS: Record<string, (o: CockpitOptions) => Cockpit> = { oc_vespera: buildVesperaCockpit };
-// (the OC Halo is in the owner's test build alone, as ultra/atelier.ts PRIVATE_BUILD: a public build folds this away and
-// the import with it. tests/halo-cockpit.mjs reads the bundles)
+// (the OC Halo's one switch, ultra/rules.ts HALO: with it off every build folds this away and the import with it. tests/halo-cockpit.mjs reads the bundles)
 const RIMS: Record<string, 'thin' | 'halo'> = { oc_vespera: 'thin' };
 if (typeof __HALO__ !== 'undefined' && __HALO__) { COCKPITS.oc_halo = buildHaloCockpit; RIMS.oc_halo = 'halo'; }
 export const cockpitFor = (body: string | null | undefined, o: CockpitOptions): Cockpit => ((body && COCKPITS[body]) || buildCockpit)(o);

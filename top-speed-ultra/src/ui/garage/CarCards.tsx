@@ -11,22 +11,22 @@ import { DEFAULT_CHARACTER } from '../../game/settings';
 import { packOffer, packCarOwned, packTestOffered } from '../../game/castPack';
 import { isPackId } from '../../onfoot/cast';
 import { HYPERCAR_WAYS } from '../../store/hypercar';
-import { TEMPESTA } from '../../ultra/rules';
+import { HALO, TEMPESTA } from '../../ultra/rules';
+import { haloCar } from '../../ultra/haloDrive';
 import type { Rank } from '../../ultra/Rarity';
 import { ownsUltra } from '../../ultra/bridge';
-import { bodyRow, type Body, type View } from '../../ultra/atelier';
-import { HaloFacts, haloCard, wearBody } from './Halo';
+import { HALO_BODY, bodyRow, type Body, type View } from '../../ultra/atelier';
 import { DONOR, VESPERA } from '../../ultra/vespera';
 import { reduced } from '../../ultra/pearl';
 import type { Study } from '../../ultra/hoverStudy';
 import { HypercarProgress, CarGate, TempestaGate } from '../progress';
 import { RoadRings } from '../menu/Home';
 import { CarPicture, CarView } from '../CarPicture';
-import { HALO_OPEN } from '../../ultra/garageBuild';
-import { BODY_RANK, HALO_RANK, carRank, rankName } from './badges';
+import { BODY_RANK, carRank, rankName, wrapRank } from './badges';
 import { Frame, useFoil } from './Frame';
 import { FounderPlate, OnlyThisCar } from './Founder';
-import { CHANGED, VesperaFacts } from './Vespera';
+import { CHANGED, VesperaFacts, wearUltra } from './Vespera';
+import { HaloFacts } from './Halo';
 import { STUDIES, StudyFacts, StudyStage } from './Study';
 import { wornLook } from './colors';
 import { GxIco } from './icons';
@@ -38,9 +38,9 @@ export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[]
   return cars.flatMap((car): Entry[] => {
     const yours = game.ownerMode || v.includes(car.id), driving = game.carId === car.id && !on;
     const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? drives : yours ? 'In your garage' : 'Not yours yet' };
-    const halo = haloCard(game.ownerMode), worn = halo && game.bodyOn(car.id) === halo.id;
-    if (halo?.donor === car.id) return [own, { id: halo.id, name: bodyRow(halo.id)!.name, car, body: halo.id, rank: HALO_RANK, yours: halo.yours, driving: game.carId === car.id && !!worn,
-      state: worn ? `On your ${car.name}` : halo.yours ? (HALO_OPEN ? 'In your collection' : 'Owner preview') : 'Not yours yet' }];
+    // (the OC Halo stands beside the car it drives as for this player, so the row still goes by speed)
+    if (HALO.on && car.id === haloCar(v)) { const have = ownsUltra(HALO.item), on2 = on === HALO_BODY && game.carId === car.id;
+      return [own, { id: HALO.item, name: bodyRow(HALO_BODY)!.name, car, body: HALO_BODY, rank: wrapRank(HALO.item), yours: have, driving: on2, state: on2 ? drives : have ? 'In your garage' : 'Not yours yet' }]; }
     if (car.id !== DONOR) return [own];
     const have = ownsUltra(VESPERA);
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
@@ -65,20 +65,19 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const pack = c.pack && !e.study ? packOffer() : null, byTest = !!pack && owned && !packCarOwned();
   // the lights' sweep, played where it can be seen
   const wake = () => { art.current?.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); game.playReveal('wake'); };
-  // a card drives what it shows: the Tempesta in its own body, or in the Vespera's; the Vela E in its own, or the Halo's (over a paused drive: from the next one, Game.takeCar)
+  // a card drives what it shows: a car in its own body, or in the one over it: the Tempesta's Vespera, the OC Halo (over a paused drive: from the next one, Game.takeCar)
   const drive = () => {
     const go = () => {
       if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
       const now = game.takeCar(); p.onMsg(now ? `${e.name} selected${owner ? ' (owner mode)' : ''}` : `${e.name}: from your next drive`); p.onPick();
       if (fe) game.playReveal('wake');   // (chosen: the Founder Edition's lights wake)
     };
-    const on = game.bodyOn(c.id);
-    if (on !== (e.body ?? '')) wearBody(game, e.body ?? '', on, (ok) => (ok ? go() : p.onMsg(CHANGED, true)));
+    if (game.bodyOn(c.id) !== (e.body ?? '')) wearUltra('body', e.body ?? '', (ok) => (ok ? go() : p.onMsg(CHANGED, true)));
     else go();
   };
   const stats = <dl className="car-stats">{([[f.hp.toLocaleString(), 'hp'], [String(f.zeroSixty), '0–60 s'], [String(f.topMph), 'top mph'], [c.mass.toLocaleString(), 'kg']] as const).map(([v, l]) => <div key={l}><dd>{v}</dd><dt>{l}</dt></div>)}</dl>;
   const [lead, say] = LEAD(blurbFor(c, game.hypercarFrom));
-  const what = e.study ? 'Owner preview' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
+  const what = e.study ? 'Owner preview' : e.body === HALO_BODY ? 'A car that floats' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
     : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? 'Pack car · TEST' : 'Pack car') : lead;
   // how a locked car opens, said once: the miles line has its own lock (below), and a pack's car its price beside it
   const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? 'After Hours Cases only: earned free or opened with gems' : '';
@@ -103,7 +102,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
     <i className="gx-rule" aria-hidden="true" />
     <div className="car-info">
       {e.study ? <StudyFacts line={STUDIES.find((s) => s.id === e.study)!.line} view={view} onView={setView} />
-        : typeof __HALO__ !== 'undefined' && __HALO__ && e.body && e.body !== VESPERA ? <HaloFacts game={game} id={e.body} stats={stats} yours={e.yours} onDrive={drive} driving={e.driving} onReward={p.onReward} onMsg={p.onMsg} look={(body) => ({ ...look, body: body ? e.body : undefined })} />
+        : typeof __HALO__ !== 'undefined' && __HALO__ && e.body === HALO_BODY ? <HaloFacts game={game} stats={stats} onDrive={drive} driving={e.driving} onReward={p.onReward} />
         : e.body ? <VesperaFacts game={game} stats={stats} onDrive={drive} driving={e.driving} onReward={p.onReward} onMsg={p.onMsg} look={(body) => ({ ...look, body: body ? VESPERA : undefined })} />
         : <>
           {fe && <FounderPlate />}

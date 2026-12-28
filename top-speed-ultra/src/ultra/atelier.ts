@@ -5,8 +5,9 @@ import { IOS_APP } from '../platform';
 import { onUltra, refreshUltra, registerUltra, ultraSlot } from './bridge';
 import { applyPearl,reduced } from './pearl';
 import { buildVespera, DONOR, VESPERA, vesperaWheel } from './vespera';
-import { buildHalo, DONOR as HALO_DONOR, DOOR_REAR, HALO, HOVER } from './halo';
-import { HALO_OPEN } from './garageBuild';
+import { buildHalo, DONOR as HALO_DONOR, DOOR_REAR, HALO as HALO_BODY, HOVER } from './halo';
+import { HALO } from './rules';
+import { haloCar,haloFitted,haloOn } from './haloDrive';
 import type { CarDoor } from '../preview/car-doors';
 import { setPlate } from './finish';
 import { contactPatch } from '../preview/car';
@@ -20,7 +21,7 @@ export type CustomerStyle = typeof AURORA|typeof VESPERA;
 export type View='front'|'rear'|'roller';
 // A compile-time gate lets Rollup omit the models from public and iOS builds.
 // ownerTestBuild then restricts the remaining local build to the marked artifact.
-// (__HALO__: the same for the OC Halo alone, garageBuild.ts HALO_OPEN)
+// (__HALO__: the OC Halo's one switch, rules.ts HALO.on, as a flag that folds its model out of a build with it off: garageBuild.ts)
 declare global { const __PRIVATE_GARAGE__: boolean; const __HALO__: boolean; }
 export const PRIVATE_BUILD=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && !IOS_APP;
 export const canStudy=(owner:boolean)=> PRIVATE_BUILD && owner && ownerTestBuild();
@@ -48,42 +49,38 @@ export interface BodyRow {
   /** its glass is clear: the driver as the outside sees them (null: dark glass, the arms alone) */
   driver?():Promise<typeof import('./halo-driver')>;
 }
-export type Body = typeof VESPERA|typeof HALO;
+export { HALO_BODY };
+export type Body = typeof VESPERA|typeof HALO_BODY;
 export type Worn = CustomerStyle|Body;
-/** every body there is. The Halo is in the owner's test build alone until HALO_OPEN: the direct flag drops its row, and its
- *  import, from the public and iOS builds */
+/** every body there is. The OC Halo's switch off (rules.ts): the direct flag drops its row, and its import, from every build */
 export const BODIES:Partial<Record<Body,BodyRow>>={
   [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
   ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {
-    [HALO]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
+    [HALO_BODY]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;
-// The owner's test build can wear a body that nothing offers yet: a switch of its own on this device, read nowhere
-// else and never written to the collection, the profile or the store.
-const TRY='oc.try-body';
-export function triedBody():Body|'' {
-  if(!(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__)||!PRIVATE_BUILD||!ownerTestBuild())return '';
-  try{const b=localStorage.getItem(TRY)??'';return b!==VESPERA&&bodyRow(b)?b as Body:'';}catch{return '';}
-}
-export function tryBody(id:string){
-  if(!(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__)||!PRIVATE_BUILD||!ownerTestBuild())return '';
-  try{if(id)localStorage.setItem(TRY,id);else localStorage.removeItem(TRY);}catch{/* private mode */}
-  refreshUltra();return triedBody();
-}
+export const bodyName=(id:string)=>bodyRow(id)?.name??'';
+// A test's hook (Game.tryBody): the owner's test build can wear a body without a collection that has it. It lasts until the page
+// closes, no screen offers it, and it is never written anywhere.
+let tried:Body|''='';
+export const triedBody=():Body|'' => typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__&&PRIVATE_BUILD&&ownerTestBuild()?tried:'';
+export function tryBody(id:string){tried=id!==VESPERA&&bodyRow(id)?id as Body:'';refreshUltra();return triedBody();}
 export function fitted(car:string,earned=true,free=true):Worn|''{
   if(!free)return '';
-  const tried=triedBody();
-  if(tried&&bodyRow(tried)!.donor===car)return tried;
+  const t=triedBody();
+  if(t&&bodyRow(t)!.donor===car)return t;
+  if(haloOn(car))return HALO_BODY;   // (the car it drives as, and the one its shell was made on: haloDrive.ts)
   if(car===DONOR&&earned&&ultraSlot('body')===VESPERA)return VESPERA;
-  if(typeof __HALO__ !== 'undefined' && __HALO__&&HALO_OPEN&&car===HALO_DONOR&&ultraSlot('body')===HALO)return HALO;
   return ultraSlot('paint')===AURORA?AURORA:'';
 }
 // The body a car wears in its pictures (the garage card and its live car, the menu's cards; owner, 2026-12-21): a fitted,
 // earned one, or ''. A wrap is not a body.
-export function fittedBody(car:string,earned=true):Body|'' {
+export function fittedBody(car:string,earned=true,vehicles:readonly string[]=[]):Body|'' {
+  // (the menus show what the next drive has: the car the OC Halo drives as for this player now, not the one still on the road)
+  if(haloFitted()&&car===haloCar(vehicles))return HALO_BODY;
   const style=fitted(car,earned);
-  return bodyRow(style)?style as Body:'';
+  return style===HALO_BODY&&!triedBody()?'':bodyRow(style)?style as Body:'';
 }
 // The body over a showroom car: the donor's shell put away, the doors shut (the garage opens them) and the lamps at rest,
 // freed with the stage.
@@ -112,7 +109,7 @@ export function carDoorKind(car:string,earned=true):'swing'|'butterfly'{
   return ultraSlot('doors')==='butterfly_doors'?'butterfly':'swing';
 }
 export function watchBodywork(fn:()=>void){
-  const key=()=>[...Object.values(BODIES).map(b=>fitted(b!.donor)),fitted('rossini-gt')].join('/');
+  const key=()=>[...Object.values(BODIES).map(b=>fitted(b!.donor)),fitted(HALO.before)].join('/');
   let k=key();
   return onUltra(()=>{const next=key();if(k!==next){k=next;fn();}});
 }

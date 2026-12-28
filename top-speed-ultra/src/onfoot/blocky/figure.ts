@@ -348,7 +348,7 @@ export function buildFigure(L: Look, y: Layout, lod: 0 | 1 | 2, uni: Uniform | n
     }
     // the cuffs: a shirt's under a suit's sleeve, a bomber's ribbing
     if (outer?.cuff != null) armBox(sd, fore, wrist - 0.006 * H - up, wrist + 0.01 * H - up, armW * 0.88, armD * 0.88, outer.cuff, 'minor', { r: 0.005 });
-    if (outer?.kind === 'bomber' || outer?.kind === 'coat' && outer.rib != null) armBox(sd, fore, wrist - 0.024 * H - up, wrist - up, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
+    if (outer?.kind === 'bomber' || outer?.kind === 'coat' && outer.rib != null) armBox(sd, fore, wrist - 0.024 * H - up, wrist - up - 0.0018 /* (inside the sleeve: it ends before it, never in one plane with it) */, armW * 0.95 + puffy - 0.002, armD * 0.95 + puffy - 0.002, outer.rib ?? outer.color, 'minor', { r: 0.008 });
     // the hand: a block palm, the fingers curled forward as a block below it, a thumb block at the front
     if (hands) { // (the sculpted hand, a size up for these sleeves, on a wrist that comes out of the cuff or down from the bare block arm)
       const his = !!L.sculpt, bare = sleeve !== 'long', v0 = M.verts, mine = <T extends { side: 'L' | 'R' }>(w?: T) => (w && (w.side === 'L') === (sd === 1) ? w : null), on = his ? { gems } : { watch: mine(acc.watch), fit: mine(acc.fitBand), bangle: mine(acc.bangle)?.color }, worn = on.watch || on.fit || on.bangle != null; if (!bare) tuck.push([v0, sd, gems ? 0.68 : worn ? 0.7 : 0.84]);

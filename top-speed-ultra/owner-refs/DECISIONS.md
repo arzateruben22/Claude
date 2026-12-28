@@ -2540,6 +2540,30 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-27, 10:16 PM PT, ChatGPT:** "Give me the ChatGPT prompt": the Cops & Robbers prompt given again in full in the chat (`briefs/chatgpt-cops-robbers-2026-12-27.md`; new in it: ChatGPT also leaves `src/ultra/` and `src/onfoot/blocky/` alone, because the hands, the Halo and the Monarch are in work again).
 
+### 2026-12-27, about 10:30 PM PT: the Rovente's front, new direction (typed in the main chat, with a picture)
+- The owner, over their own edit of our six test views: "go off something more like this. but keep the agressive front hood we have".
+- Picture: `images/rovente-front-smooth-2026-12-27/owner-target-smooth-front.webp`. Smooth full fenders, slim black lamps with the three arrows, one gold line, a wide honeycomb mouth, a corner intake each side with a painted strut between, a thin carbon lip.
+- Kept from ours: the pointed hood with its creases and ducts. The fangs, claws and slashes go. This replaces "structured not curved" (9:54 PM PT) for everything but the hood.
+- Plan and sizes: `briefs/rovente-front-smooth-2026-12-27.md`.
+
+- **Thumbs and Luna's rings** (owner, 2026-12-27, 11:06 PM PT, with a screenshot of the night sheet of all eight characters'
+  hands, `owner-refs/images/hands-thumbs-rings-2026-12-27/owner-marked-sheet.jpg`): "Thumbs still need fixing on everyone's
+  hands and make Luna have more rings across her fingers like gold, diamond, etc." So: the thumb of every character is
+  rebuilt (not only Chad's and Luna's), and Luna wears several gold and diamond rings across her fingers, on both hands,
+  big enough to see from the driver's seat.
+- **"ETA ?"** (owner, 2026-12-27, ~11:04 PM PT): answered with the hands and the small repairs about midnight, the Rovente's
+  new front about 12:15 AM, the OC Halo about 2:30 AM, the OC Monarch about 8 AM (all PT).
+
+- **"ETA ?"** (owner, 2026-12-27, ~11:24 PM PT): answered with the new hands and about 30 small repairs about 12:15 AM, the
+  Rovente's new front about 12:45 AM, the new thumbs and Luna's rings about 1:15 AM, the OC Halo about 2:30 AM, the OC
+  Monarch about 8 AM (all PT). **"Give me the latest link"** (~11:26 PM PT): both links given, on v119.
+- **Messages off the road** (owner, 2026-12-27, ~11:29 PM PT, with an iPhone picture of Pursuit at Heat 5,
+  `owner-refs/images/messages-off-the-road-2026-12-27/owner-pursuit-heat-5.jpg`): "The message pops up are a little
+  distracting when playing, put those elsewhere like that seat message etc" ("seat" read as SWAT: the picture shows
+  "SWAT One: SWAT wall, far left." under the mirror and the "SWAT 4 s" tab on the left edge). So: while you drive, no
+  message box opens over the road, the windscreen or the edge of the view. What must be said is said inside the cards that
+  are already at the top (the score card and the Heat card), without a box that pops in.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

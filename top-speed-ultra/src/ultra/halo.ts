@@ -1,5 +1,5 @@
-// OC Halo: a floating coupe, a look on the Vela E (the donor and why: halo-body.ts). Offered nowhere; the owner's test
-// build alone can fit it. The body is halo-body.ts, the cabin seen from outside halo-cabin.ts, the materials halo-mats.ts,
+// OC Halo: a floating coupe, a look on the Vela E (the donor and why: halo-body.ts). Offered, and in the build at all,
+// only while its switch is on (rules.ts HALO). The body is halo-body.ts, the cabin seen from outside halo-cabin.ts, the materials halo-mats.ts,
 // the surface tools surf.ts. Here: the parts merged into as few draws as they need, the lamps and their levels, the
 // float (its height, the wells' glow, the light on the road), and the two doors: long front-hinged coach doors on a hinge
 // that leans a little, so the leaf rises as it swings and clears a kerb although the parked car sits four centimetres

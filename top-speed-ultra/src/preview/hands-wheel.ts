@@ -164,10 +164,13 @@ export function first(hand: LiveHand, rim: RimG, eye: V3, how: Pick<Other, 'pose
 }
 /** how each of them holds each rim: the first versions' own hold; hers with the first two fingers opened a little along the rim, so her rings
  *  are seen. `q` is the thumb's place there, found once (null: search for it) */
-const LAID = [{ turn: 0, open: 13 }, { turn: 0.2, open: 5 }], WISH = { tipPhi: [96, 108], tipDx: 24 };
+// (owner, 2026-12-27, "Thumbs still need fixing on everyone's hands": the thumb's root lay 2 cm under the wrist and its first bone was drawn 15 mm
+// short, so it stood off the wrist as a knob with a stub on it. Now its root is where a hand has it, beside the wrist, the bone whole, and the
+// thumb lies long on the rim's face past the index knuckle, the way a relaxed driver's does)
+const LAID = [{ turn: 0, open: 13 }, { turn: 0.2, open: 5 }], ROOT: NonNullable<Other['thumb']> = { cmcBox: [[-14, -6], [-4, 6], [-2, 8], [0, 3]], tipPhi: [80, 120], mcpHigh: 28, mcpFlex: [4, 40, 20], twistMax: 60 }, HER = { ...ROOT, tipDx: 44 }, HIS = { ...ROOT, tipDx: 48 };
 export const HELD: Record<'luna' | 'chad', Record<string, Pick<Other, 'pose' | 'q' | 'thumb' | 'laid'>>> = {
-  luna: { shared: { q: [26.75, 105, 66, 16, 7.5, -4, -16, 12], laid: LAID, thumb: WISH }, scarlatta: { q: [35.75, 97.5, 60, 5, 3, -2.5, -13, 6], laid: LAID, thumb: WISH }, thin: { q: [26.75, 96, 74.5, 9.5, 4.5, -7, -16, 12], laid: LAID, thumb: WISH }, halo: { q: [26.75, 96, 74.5, 9.5, 4.5, -7, -16, 12], thumb: WISH } },
-  chad: { shared: {}, scarlatta: { q: null, thumb: WISH }, thin: { q: null, thumb: WISH }, halo: { q: null, thumb: WISH } },
+  luna: { shared: { q: [44, 80, 85.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, scarlatta: { q: [44, 81.5, 64.5, 22, -6, -4, 2.5, 1.5], laid: LAID, thumb: HER }, thin: { q: [44, 81.5, 74.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, halo: { q: [44, 111.5, 48.5, 22.5, -6, -2.5, 6.5, 1.5], thumb: HER } },
+  chad: { shared: { q: [48, 96.5, 60, 19, -6, 0.5, 1, 0], thumb: HIS }, scarlatta: { q: [48, 100, 50, 5, -14, -3, 4.5, 0], thumb: HIS }, thin: { q: [48, 83, 67, 13, -6, 6, 1, 0], thumb: HIS }, halo: { q: [48, 104.5, 57, 37, -12.5, 2.5, -2, 0], thumb: HIS } },
 };
 /** the arm's way out of the wrist (H), set once the elbow's place is known */
 export function withArm(b: Bones, fd: V3): Bones { const f = norm(fd), fu = perp([0, 1, 0], f); return { ...b, fd: f, fu, fl: norm(cross(fu, f)) }; }

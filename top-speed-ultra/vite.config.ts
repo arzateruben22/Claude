@@ -49,9 +49,9 @@ const oneKey = () => ({
 export default defineConfig({
   base: './',
   // the iPhone app build (npm run build:ios, src/platform.ts): a constant, so a web build folds every app branch away
-  define: { __HALO__: JSON.stringify(includeHalo(loadEnv('production', process.cwd()))), __PRIVATE_GARAGE__: JSON.stringify(includeStudies(loadEnv('production',process.cwd()))),
+  define: { __HALO__: JSON.stringify(includeHalo()), __PRIVATE_GARAGE__: JSON.stringify(includeStudies(loadEnv('production',process.cwd()))),
     __IOS_APP__: JSON.stringify(String(process.env.VITE_IOS_APP ?? '').trim() === 'true'), __START_VENUE__: JSON.stringify(String(process.env.VITE_START_VENUE ?? '').trim()) },
-  plugins: [oneKey(), studyPictures(includeHalo(loadEnv('production', process.cwd()))), react(), lot57Slice(), barSlice()],
+  plugins: [oneKey(), studyPictures(includeHalo()), react(), lot57Slice(), barSlice()],
   json: { stringify: true },      // the network data is ~2 MB: JSON.parse beats a JS object literal
   build: {
     target: 'es2020',
