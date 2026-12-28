@@ -95,6 +95,17 @@ export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - 
 /** and the glare as you go through the doorway: daylight on the raised leaf and the trim in front of your face. It adds
  *  this much to a black and a third of it to a mid tone at the middle of the turn, nothing at either end of it */
 export const STEP_GLARE = 0.165;
+/** the sky's light in the walking pages at the swap by night, HD and Ultra, times their own: the drive's night has a light of its
+ *  own in its darks (ultraPost.ts lift) and theirs has not, so the car and the asphalt beside you went near black */
+export const STEP_SKY_NIGHT = 10;
+/** the same two on the realistic look (HD and Ultra: the drive's output pass, both walking pages' grade), and its own curve.
+ *  There the darks are far darker, and what is added to a black is a veil: at the middle of the turn every tone under a
+ *  tenth came out as one grey, by day over the asphalt and at night over the whole picture (2026-12-27). So the shade is
+ *  multiplied: 1.8 times near black, 1.2 times in a mid shade (the asphalt), nothing at the light end, and a black stays black */
+export const STEP_LIFT_HD = 0.45, STEP_GLARE_HD = 0.35;
+/** and by night this share of both: the asphalt there is dark enough to take nearly the whole of it (34 and 42 % over its own) */
+export const STEP_NIGHT_HD = ((globalThis as any).__T?.lift ?? 0.6) as number;
+export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
@@ -213,6 +224,8 @@ export class CabinStep {
   /** how much of the drive's own light and sky the walking page wears: 1 at the swap, eased away over SKY_SECONDS (past
    *  the step's end), and back to 1 by the swap on Drive on */
   sky = 1;
+  /** the same for the night light by the car (STEP_SKY_NIGHT): gone by half way to the walking view, before you look up at the place */
+  get byCar() { return 1 - curve(clamp01((this.progress - THRESHOLD) / (1 - THRESHOLD) / 0.5)); }
   private skyT = 0;
 
   get active() { return this.returning || this.progress < 1; }
