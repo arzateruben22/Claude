@@ -1,6 +1,6 @@
 // CPU only, no on-foot build. Use Three's actual shader parameter and program-key logic.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import { build } from 'esbuild';
 
 // Use one copy of Three for both paths. The key includes onBeforeCompile.toString().
@@ -87,18 +87,26 @@ test('direct links, desktop and DPR 1 use the full buffer immediately', () => {
   }
 });
 
+// Since 2026-12-23 a tick goes on to the next stage while its budget lasts. The tests run on a clock of their own: a compile
+// or an upload costs `renderer.cost` ms. At 5, more than a tick's 4, a tick does exactly one stage, whatever this machine's speed.
+const realNow = globalThis.performance.now;
+let clock = 0;
+afterEach(() => { globalThis.performance.now = realNow; });
+
 function setup(shadows = true) {
+  clock = 1000; globalThis.performance.now = () => clock;
   const scene = new T.Scene(), fog = scene.fog = new T.Fog(0xffffff, 1, 50), camera = new T.PerspectiveCamera();
   scene.add(new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial()));
   const uploads = [], programs = [], released = [];
   const renderer = {
-    target: null, lost: false, outputColorSpace: T.SRGBColorSpace, toneMapping: T.ACESFilmicToneMapping,
+    cost: 5, target: null, lost: false, outputColorSpace: T.SRGBColorSpace, toneMapping: T.ACESFilmicToneMapping,
     getContext: () => ({ isContextLost: () => renderer.lost }),
     shadowMap: { enabled: shadows, type: T.PCFSoftShadowMap },
     setRenderTarget(t) { this.target = t; },
     getRenderTarget() { return this.target; },
-    initTexture(t) { uploads.push(t); },
+    initTexture(t) { uploads.push(t); clock += this.cost; },
     compile(root, eye, target) {
+      clock += this.cost;
       this.target.addEventListener('dispose', () => released.push('pixel'));
       programs.push({ params: root.children.map(m => params(m, target)), eye, fog: target.fog, depth: root.children[0].material });
     },
@@ -166,26 +174,36 @@ test('the stand-ins cover every depth program the shadow pass makes for this sce
 
 test('first use of compiled programs is spread over parked ticks and never waits on a link still running', () => {
   const { scene, camera, renderer } = setup(false);
-  let now = 0;
-  const clock = globalThis.performance.now;
-  globalThis.performance.now = () => now;
-  try {
-    const touched = [];
-    const program = (id, ready = true) => ({ isReady: () => ready, getUniforms() { now += 3; touched.push(id); }, getAttributes() {} });
-    const late = program('late', false);
-    renderer.info = { programs: [program('a'), late, program('b'), program('c'), program('d')] };
+  const touched = [];
+  const program = (id, ready = true) => ({ isReady: () => ready, getUniforms() { clock += 3; touched.push(id); }, getAttributes() {} });
+  const late = program('late', false);
+  renderer.info = { programs: [program('a'), late, program('b'), program('c'), program('d')] };
+  const lot = warmLot(renderer, scene, camera, mats());
+  lot.step(4);   // (the sweep over the whole scene comes first)
+  assert.deepEqual(touched, []);
+  lot.step(4);
+  assert.deepEqual(touched, ['a', 'b'], 'one 4 ms slice: stops once over budget, skips the program still linking');
+  lot.step(8);
+  assert.deepEqual(touched, ['a', 'b', 'c', 'd']);
+  late.isReady = () => true;
+  lot.step(4); lot.step(4);
+  assert.deepEqual(touched, ['a', 'b', 'c', 'd', 'late'], 'each program once');
+  lot.finish();
+});
+
+test('short stages share a tick up to its budget, and a slow tick gives a quarter of itself, at most 40 ms', () => {
+  // three maps (the fourth is over the byte allowance) wait after the scene sweep: four stages
+  const run = (gap, cost, ticks) => {
+    const { scene, camera, renderer, uploads } = setup(false), done = [];
     const lot = warmLot(renderer, scene, camera, mats());
-    lot.step(4);   // (the sweep over the whole scene comes first)
-    assert.deepEqual(touched, []);
-    lot.step(4);
-    assert.deepEqual(touched, ['a', 'b'], 'one 4 ms slice: stops once over budget, skips the program still linking');
-    lot.step(8);
-    assert.deepEqual(touched, ['a', 'b', 'c', 'd']);
-    late.isReady = () => true;
-    lot.step(4); lot.step(4);
-    assert.deepEqual(touched, ['a', 'b', 'c', 'd', 'late'], 'each program once');
+    renderer.cost = cost;
+    for (let i = 0; i < ticks; i++) { const t0 = clock; lot.step(); done.push([uploads.length, clock - t0]); clock = t0 + gap; }
     lot.finish();
-  } finally { globalThis.performance.now = clock; }
+    return done;
+  };
+  assert.deepEqual(run(16, 2, 2), [[1, 4], [3, 4]], '60 frames a second: 4 ms a tick');
+  assert.deepEqual(run(80, 8, 2), [[0, 8], [3, 24]], 'a tick of 80 ms: 20 ms of it, and the stage that goes over is the last');
+  assert.deepEqual(run(1000, 25, 2), [[0, 25], [2, 50]], 'a tick of a second: no more than 40 ms before the last stage starts');
 });
 
 test('releasing the walking page leaves the driving renderer\'s listener on the car materials it lends', () => {

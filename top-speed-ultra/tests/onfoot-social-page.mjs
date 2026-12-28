@@ -196,7 +196,9 @@ try {
       const { ctx, page, vv } = await open(venue, true);
       const cam = await vantage(page, vv);
       await partyOut(page);
-      await draw(page, cam);
+      // (from 4 m off: far away or behind the camera he is a card, which has no clip to read)
+      const g = (await social(page, 0)).partyAt;
+      for (let i = 0; i < 2; i++) await draw(page, g ? [g.x + 3, 1.54, g.z + 3, g.x, 1.2, g.z] : cam);
       const s = await social(page, 0), spins = s.party.spins;
       ok(`${venue}: reduced motion: the small dance (party-small), no spins`, s.partyAt && s.partyAt.clip === 'party-small' && spins === 0, JSON.stringify({ at: s.partyAt, spins }));
       await ctx.close();

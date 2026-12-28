@@ -4,7 +4,7 @@
 #   bash .../setup.sh job <folder> <branch>                            a job's work folder (again: brings it up to date)
 set -e
 REPO=$(git rev-parse --show-toplevel); [ -e /home/user/Claude ] || ln -s "$REPO" /home/user/Claude
-S=/tmp/claude-0/s/578810119474/scratchpad; G=/home/user/Claude; T=$G/top-speed-ultra; W=$G/.claude/worktrees; LIVE=0eb9f33e0
+S=/tmp/claude-0/s/578810119474/scratchpad; G=/home/user/Claude; T=$G/top-speed-ultra; W=$G/.claude/worktrees; LIVE=0d54c2b3233b14f2bbc74ca75239714f35f981d1
 mkdir -p $S/bin $S/locks $S/sun $W
 grep -q '^.claude/worktrees' $G/.git/info/exclude 2>/dev/null || echo '.claude/worktrees/' >> "$(git -C $G rev-parse --git-common-dir)/info/exclude"
 cp -n $T/tools/session-kit/bin/* $S/bin/ || true; chmod +x $S/bin/*

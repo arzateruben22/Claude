@@ -36,10 +36,14 @@ export interface Person {
    *  into or out of the seat isn't a walk): a body sliding along a booth's bench is seated */
   seated?(): number;
   dance(shift: number, dip: number, lift: number): void;
+  /** what she wears that hangs, laid again after a clip has bent the hips or the legs (Luna's skirt) */
+  settle?(): void;
   setLod(n: 0 | 1 | 2): void;
   signature?(visible:boolean, elapsedMs?:number): void;
   /** world position of a point between the eyes (for cameras) */
   eyes(out?: THREE.Vector3): THREE.Vector3;
+  /** world position of the middle of the lips, where a glass goes (whoever a player can be) */
+  mouth?(out?: THREE.Vector3): THREE.Vector3;
   stats(): { lod: number; tris: number; calls: number; buildMs: Record<string, number> };
   dispose(): void;
 }
@@ -973,6 +977,11 @@ export function buildPerson(o: PersonOptions): Person {
       const hb = sk.bones[B.head];
       hb.updateWorldMatrix(true, false);
       const J = rig.joints[B.head];
+      return out.set(c[0] - J[0], c[1] - J[1], c[2] - J[2]).applyMatrix4(hb.matrixWorld);
+    },
+    mouth(out = new THREE.Vector3()) {
+      const c = hf.toBody([0, hf.mouth.y, hf.mouth.z]), hb = sk.bones[B.head], J = rig.joints[B.head];
+      hb.updateWorldMatrix(true, false);
       return out.set(c[0] - J[0], c[1] - J[1], c[2] - J[2]).applyMatrix4(hb.matrixWorld);
     },
     stats() {

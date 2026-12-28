@@ -18,9 +18,13 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 28, 2026, 1:32 AM PT
+## Where things stand · December 28, 2026, 4:30 AM PT
 
-**v122 is live since 1:32 AM PT Dec 28** (8478bc608 on `claude/pursuit-one`; main `1798450342-14ef`, V&V `1798450346-826c`): everyone's new thumbs and clean nails, Luna's 22 rings, messages off the road, about 15 small repairs.
+**v124 is live since 4:30 AM PT Dec 28** (0d54c2b32 (merged as 224342a9d) on `claude/pursuit-one`; main `1798460988-a592`, V&V `1798460991-7ee2`): everyone's last thumbs and fingertips, getting out on Ultra without the grey fog, traffic jams, sound that stops when you leave, about 20 small repairs. The full list, the tests and the known leftovers are in the progress log.
+
+Before it: **v123, live since 2:40 AM PT Dec 28** (0eb9f33e0 on `claude/pursuit-one`; main `1798454435-9b8f`, V&V `1798454439-5da0`): the OC Halo, Luna's rings on every finger in every car, no lone fingertip when getting out, the speed's arc clear of the number, and about ten small repairs. (Not in it: getting out on Ultra without the grey picture; taken out again before release, see the next update.)
+
+Before it: **v122, live since 1:32 AM PT Dec 28** (8478bc608 on `claude/pursuit-one`; main `1798450342-14ef`, V&V `1798450346-826c`): everyone's new thumbs and clean nails, Luna's 22 rings, messages off the road, about 15 small repairs.
 
 Before it: **v121, live since 12:54 AM PT Dec 28** (9effe10c1 on `claude/pursuit-one`; main `1798448068-5607`, V&V `1798448071-2a18`): the Rovente's new front after the owner's picture.
 
@@ -30,10 +34,10 @@ Before it: **v120, live since 12:18 AM PT Dec 28** (394613a8c on `claude/pursuit
 
 | update | what | branch | state |
 |---|---|---|---|
-| about 2:45 AM | the OC Halo; Luna's rings on her other fingers in the OC Vespera; the thin strand between two of her fingers; the Rovente's hood without its hard line | `claude/v123-next-2026-12-28` 718995459 (switch on); rings `claude/luna-rings-2026-12-27`; strand `claude/finger-strand-2026-12-28`; hood `claude/rovente-crest-2026-12-28` | the Halo joined with v122, its rules and odds proved; the 15-part release round runs; the three repairs are being finished |
+| Monday morning | v124 is live (row above). **The next small update**: your car's colour and light at the swap on Ultra, Luna's skirt on a seat, a sip that reaches the mouth, the black road by night at Vega & Vinnie's, Danny's wrist at full lock, Jessica's finger at full lock, jams with the wheel turned, bartenders who turn smoothly | to join onto v124: `claude/luna-seated-*` aebda4f31 + 84927fcdd, `claude/finger-strand-2026-12-28` 2e01b369d, `claude/vscripts-e-2026-12-27`, `claude/v117-helper-7` (b92cc20a3 and d477c90d6), `claude/v117-helper-4` 4127e0e54; helpers 1, 6 and 8 still to report |
 | about 8 AM | the OC Monarch: only in the owner's test build; show them, ask how players get it | `claude/monarch-2026-12-27`, `claude/monarch-cockpit-2026-12-27` | being built; work orders `owner-refs/briefs/hands-halo-monarch-2026-12-27.md` |
 
-**Also in work:** the grey picture for a second when getting in or out on Ultra and HD (`claude/v117-helper-7`; no test limit gets loosened; if one daytime number stays out of reach the owner gets two pictures and one question). Ultra graphics, second leap, step 1 (`claude/ultra-graphics-fable-2026-12-27` bd51ff86d, owner's Fable session; an independent check runs until about 1:15 AM; private iPhone test page made, not yet shown to the owner).
+**Also in work:** Ultra graphics, second leap, step 1 (`claude/ultra-graphics-fable-2026-12-27`, the owner's Fable session: it joins the newest line, then an independent check runs again; private iPhone test page made, not yet shown to the owner). The one-frame blue flash is found and repaired (a road triangle with a corner in the eye's own plane was drawn over the cabin; `src/game/render/eye-plane.ts`, in the next update).
 
 **Known small faults, later:** the hidden page keeps playing its sound (`Game.ts` where the page is hidden, `src/onfoot/venues/sportsbar/audio.ts`); the parked car's fine picture averages 16 still frames; "Lost the light" 4 s after a wall's call; a slow car in the one lane the spikes leave open; OC Vespera on Ultra at night: a jagged smear on the dashboard behind the wheel; sideways a patch of sky between roof and left pillar; Luna's hand and glass sink into her clothed leg when seated; `tests/pursuit-loop.mjs` does not exit by itself. The Loop Lab link on the More page is private: decide before the game is public.
 
