@@ -275,7 +275,8 @@ export class Squad {
   // the units of a row, side by side `ahead` m on, their lights on; false when there is no room for them
   private form(k: Row, v: PlayerView, T: Traffic, sp: number, more: number, roads: Pickups) {
     const p = v.path, W = CHASE.waves, n = p.lanes;
-    const ahead = Math.min(W.ahead, Math.max(14, sp - W.slowest) * k.eta) + more, v0 = clamp(sp - ahead / k.eta, 8, 46);
+    // (they drive 46 m/s at most: past some 195 mph they show up further ahead, or they would be there seconds before their time, the second row on the heels of the first)
+    const ahead = Math.max(Math.min(W.ahead, Math.max(14, sp - W.slowest) * k.eta) + more, (sp - 46) * k.eta), v0 = clamp(sp - ahead / k.eta, 8, 46);
     const put = (kind: UnitKind, lane: number, ds: number) => {
       for (const o of [0, 16, -16, 32, -32]) {
         const s = v.s + ahead + ds + o; if (s > p.end - 300 || onItem(roads.list, p, s, 1 << lane)) continue;

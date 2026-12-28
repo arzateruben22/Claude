@@ -326,7 +326,7 @@ export class Chase {
     const ds = k ? k.s - v.s : 1e9;
     let dr = 1e9; if (row) for (const u of row.units) if (u.path === p) dr = Math.min(dr, u.s - v.s);
     const w = this.wall.next(v), dw = w ? Math.max(0, w.s - v.s) : 1e9, sp = Math.max(8, v.v), swat = !!w?.called && dw < Math.min(ds, dr);
-    const none = ds === 1e9 && dr === 1e9, useStrip = ds <= dr, dist = Math.max(0, Math.min(ds, dr)), secs = useStrip ? ds / sp : row?.eta ?? 1e9;
+    const none = ds === 1e9 && dr === 1e9, useStrip = ds <= dr, dist = Math.max(0, Math.min(ds, dr)), secs = useStrip ? ds / sp : row ? Math.min(row.eta, dr / Math.max(8, v.v - 46)) : 1e9;
     if (!swat && (none || dist > 420)) return null;
     // (the SWAT wall and what comes a few seconds before or after it are one danger: a lane shown open is open through both)
     const both = !!w && !none && Math.abs(dw / sp - secs) < CHASE.swat.both, own = none || (swat && !both) ? 0 : useStrip ? k!.mask : this.squad.shut(row!, v, T), mask = own | (swat || both ? 1 : 0);

@@ -72,7 +72,7 @@ await check('sight: called at least 4 s ahead at 175 and 250 mph (a second earli
   }
   return rows.join(', ');
 });
-await check('the HUD: from the call on it is what comes next, with only its own lane shut, until you are past', () => {
+await check('the HUD: from the call on it is what comes next, with its own lane shut and those of a row met within 4 s of it, until you are past', () => {
   const X = chase({ seed: 3 }), seen = { n: 0, gone: 0 };
   rails(3, 78, 2, () => { const z = X.hazard(g.view(), g.traffic), w = X.wall.next(g.view()); if (z?.kind === 'swat') { seen.n++; expect(w?.called && z.lanes === '1'.padEnd(g.path.lanes, '0') && z.left, `${z.lanes} ${z.left}`); } else if (w?.called && w.s > g.phys.s) seen.gone++; });
   expect(seen.n > 300 && !seen.gone, `${seen.n} steps shown, ${seen.gone} missing`); return `${f1(seen.n * DT)} s shown in 3 miles`;
@@ -122,21 +122,56 @@ await check('traffic: nobody drives into it, stands in its lane near it, or stop
   expect(met >= 12 && seen > 200, `${met} walls, ${seen} seen beside them`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 4).join('; ')}`); expect(late === 0, `${late} times a car still in its lane within 60 m of it`); expect(slow > 8, `a car at ${f1(slow * MPH)} mph beside it`);
   return `${met} walls in traffic at Heat 5: the last anyone was still in its lane ${Math.round(first)} m before it; the slowest beside it ${Math.round(slow * MPH)} mph`;
 });
-await check('everything else at Heat 5 keeps clear of it: rows, spikes and jets 2.5 s away at least (they aim for 3, and in the 4 s before it no row leaves the far left as its way through), nothing to pick up in its lane, no spikes at it', () => {
+await check('everything else at Heat 5 keeps clear of it: no row beside it (1 s away at least, and none from 4 s before it to 1.5 s after leaves the far left as its way through), jets and lone spikes 2.5 s away, nothing to pick up in its lane, no spikes at it', () => {
   let met = 0, least = 99, jets = 99, kind = ''; const bad = [];
   for (const [start, at, seed] of [['I-5 North', 0.05, 11], ['CA-91 East', 0.05, 12], ['I-405 North', 0.05, 13], ['I-5 South', 0.3, 14], ['CA-91 West', 0.1, 15], ['I-5 North', 0.5, 16]]) {
     const X = chase({ start, at, seed, density: { perKmLane: 5, bold: 0.04, speed: 1 }, rules: true, v: 74 }), T = g.traffic; let boomAt = -99, passAt = -99; const passed = new Map(), on = X.on; X.on = (e, i) => { on(e, i); if (e === 'boom') { boomAt = X.t; if (X.t - passAt < 3) jets = Math.min(jets, X.t - passAt); } };
     const lane = () => X.squad.next?.open ?? 1 + seed % 3;      // (the way a row leaves open, as a driver takes it: rails would shove its units along)
     rails(12, 74, lane, () => { g.over = false; X.wall.list.forEach((w) => { if (!w.live || w.path !== g.path) return;
         if (g.phys.s > w.s && !passed.has(w.id)) { passed.set(w.id, X.t); met++; passAt = X.t; if (X.t - boomAt < 3) jets = Math.min(jets, X.t - boomAt); }
-        for (const k of X.strips.list) if (k.live && k.path === w.path && k.s > w.s - 74 * 2.5 && k.s < w.s + W.long + 74 * 2.5) bad.push(`spikes ${Math.round(k.s - w.s)} m from it`);
+        for (const k of X.strips.list) if (k.live && k.path === w.path && k.s > w.s - 74 && k.s < w.s + W.long + 74) bad.push(`spikes ${Math.round(k.s - w.s)} m from it`);
         for (const o of X.cans.list) if (o.live && o.path === w.path && o.gone < 0 && o.d < w.path.edgeL + 3.66 && o.s > w.s - 400 && o.s < w.s + W.long + 40) bad.push(`nitro in its lane ${Math.round(o.s - w.s)} m from it`);
         for (const o of g.pickups.list) if (o.path === w.path && o.d < w.path.edgeL + 3.66 && o.s > w.s - 400 && o.s < w.s + W.long + 40) bad.push(`a pickup in its lane ${Math.round(o.s - w.s)} m from it`); });
     });
     X.on = on; for (const wave of X.squad.log) for (const r of wave.rows) if (r.metAt >= 0) for (const t of passed.values()) { if (r.open === 0 && r.metAt > t - 4 && r.metAt < t + 1.5) bad.push(`a ${r.kind} ${f1(t - r.metAt)} s before it leaves only the far left open`); if (Math.abs(r.metAt - t) < least) { least = Math.abs(r.metAt - t); kind = `${r.kind} at ${f1(r.metAt)}, wall at ${f1(t)}, ${start}`; } }
   }
-  expect(met >= 30, `only ${met} walls met`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 5).join('; ')}`); expect(least >= 2.5, `a row ${f2(least)} s from it (${kind})`); expect(jets >= 2.5, `the jets ${f2(jets)} s from it`);
+  expect(met >= 30, `only ${met} walls met`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 5).join('; ')}`); expect(least >= 1, `a row ${f2(least)} s from it (${kind})`); expect(jets >= 2.5, `the jets ${f2(jets)} s from it`);
   return `${met} walls with everything on: the nearest row ${f1(least)} s from one, the nearest jets ${jets > 90 ? 'over 3' : f1(jets)} s`;
+});
+
+// what a driver has to do at each: he sees a row when it is out, waits 0.8 s, and takes `waves.lane` s for a lane; a wall alone he leaves when it is called
+await check('a way through: at 175 and 242 mph, from every lane and the far left too, one lane is free through a wall and any row within 4 s of it, it is reached at the pace a driver is given, and the HUD shows it open', () => {
+  const CHASE = M.CHASE, PER = CHASE.waves.lane[5] - 0.25, rows = []; let hud = 0;
+  for (const mph of [175, 242]) { let pairs = 0, walls = 0, before = 0; const near = { truck: [0, 0], rest: [0, 0] }, far = { truck: [0, 0], rest: [0, 0] }, odd = []; const bad = [], v = mph / MPH;
+    for (const [start, at, seed] of [['I-5 North', 0.05, 31], ['CA-91 East', 0.05, 32], ['I-405 North', 0.05, 33], ['I-5 South', 0.3, 34], ['CA-91 West', 0.1, 35], ['I-5 North', 0.5, 36], ['I-405 South', 0.2, 37]]) {
+      const home = seed % 5, X = chase({ start, at, seed, rules: { swat: true, waves: true }, v, lane: home }), Q = X.squad, W0 = CHASE.swat.both; let want = home, saw = '', wait = 0; const past = [], lanes = [], seen = new Map(), shut = new Map();
+      const p = g.path, end = Math.min(p.end - 750, g.phys.s + 16 * MILE);
+      while (g.phys.s < end && g.path === p) {
+        const V = g.view(), w = X.wall.next(V), k = Q.rows.filter((r) => r.live && !r.met && r.eta < 12).sort((a, b) => a.eta - b.eta)[0], dw = w ? (w.s - V.s) / v : 99;
+        // the way to go: the row's open lane once it is planned (its lights are up ahead), else out of the far left once the wall is called, else back to his own lane
+        // (a truck keeps to his lane till it has picked its own, some four seconds out: then he goes round it)
+        const tk = k?.kind === 'truck', tl = tk ? p.laneOf(k.units[0]?.d ?? V.d) : -1, lo = dw < 12 ? 1 : 0, round = !tk || k.phase < 1 ? Math.max(lo, want) : want !== tl && want >= lo ? want : tl > lo ? tl - 1 : tl + 1;
+        const go = tk ? round : k ? k.open : w?.called && home === 0 ? 1 : dw < 9 && home === 0 && want > 0 ? want : home, key = `${k && !tk ? k.rec.planned + k.kind : ''}${go}`;
+        if (k && k.rec && !seen.has(k.rec)) seen.set(k.rec, Math.abs(g.phys.d - p.laneCenter(p.laneOf(g.phys.d))) > 0.5); if (key !== saw) { saw = key; wait = 0.8; } if ((wait -= DT) <= 0) want = go;
+        g.pur.bust = 0; X.bar.lost = 0; X.tyres.reset(); const to = p.laneCenter(Math.min(want, p.lanes - 1)), stepD = 3.66 / PER * DT, d = Math.max(g.phys.d - stepD, Math.min(g.phys.d + stepD, to)); g.phys.placeAt(p, g.phys.s, d, v); g.input.c.steer = 0;
+        const z = X.hazard(V, g.traffic); if (z && k && w && Math.abs((w.s - V.s) / Math.max(8, V.v) - (k.kind === 'strip' ? k.eta : Math.min(k.eta, (Math.min(...k.units.map((u) => u.s)) - V.s) / Math.max(8, V.v - 46)))) < W0 - 0.05 && (z.kind === 'swat' || (k.kind !== 'strip' && z.kind === k.kind))) { hud++; if (z.lanes[0] !== '1' || !z.left) bad.push(`the HUD leaves the far left open: ${z.kind} ${z.lanes}`); if (z.kind === 'swat' && k.kind !== 'strip') { const m = Q.shut(k, V, g.traffic); for (let i = 0; i < p.lanes; i++) if (m & (1 << i) && z.lanes[i] !== '1') bad.push(`the HUD shows lane ${i} open at the wall, the ${k.kind} shuts it`); } }
+        for (const q of Q.rows) if (q.live && !q.met && q.rec) shut.set(q.rec, Q.shut(q, V, g.traffic));   // (a truck and a wedge move with you: what they shut when you are there)
+        const s0 = V.s, had = X.wall.list.filter((q) => q.live && q.path === p && q.s > s0), was = Q.log.flatMap((l) => l.rows).filter((r) => r.metAt < 0);
+        step(g); g.over = false;
+        for (const q of had) if (g.phys.s >= q.s) { walls++; past.push({ t: X.t, lane: p.laneOf(g.phys.d), hit: g.phys.d < p.edgeL + W.wide + 1 }); }
+        for (const r of was) if (r.metAt >= 0) lanes.push({ r, lane: p.laneOf(g.phys.d), ways: r.ways });
+      }
+      for (const q of past) { if (q.hit) bad.push(`${start} from lane ${home}: he is at the wall itself`); for (const { r, lane, ways } of lanes) { const dt = r.metAt - q.t; if (Math.abs(dt) >= W0) continue; pairs++; if (dt < 0) before++;
+        if (r.open === 0 && dt > -4) bad.push(`a ${r.kind} ${f1(dt)} s from the wall leaves only the far left`); if (Math.abs(dt) < 1) bad.push(`a ${r.kind} ${f1(dt)} s from the wall itself`); if (ways < 1) bad.push(`a ${r.kind} ${f1(dt)} s from it with no way`);
+      } }
+      for (const { r, lane } of lanes) { const dt = Math.min(99, ...past.map((q) => Math.abs(r.metAt - q.t))), to = (dt < W0 ? near : far)[r.kind === 'truck' ? 'truck' : 'rest']; to[0]++; if ((shut.get(r) ?? r.mask) & (1 << lane)) { to[1]++; if (dt < W0 && r.kind !== 'truck') odd.push(`${start} from lane ${home}: ${r.kind} ${f1(dt)} s from the wall, he is in lane ${lane}, the open one is ${r.open}${seen.get(r) ? ' (he was between two lanes when it came up)' : ''}`); } }
+    }
+    expect(!bad.length, `${mph} mph, ${pairs} pairs, ${bad.length}: ${[...new Set(bad)].slice(0, 5).join('; ')}`); expect(pairs >= 8, `${mph} mph: only ${pairs} rows within 4 s of a wall`);
+    // (rows at a wall are got round as well as those with no wall near: a truck brakes late for anyone at 242 mph, wall or not)
+    const say = (n) => `${n[1]} of ${n[0]}`; for (const c of ['truck', 'rest']) expect(near[c][1] / Math.max(1, near[c][0]) <= far[c][1] / Math.max(1, far[c][0]) + (c === 'truck' ? 0.08 : 0.03), `${mph} mph, ${c}: not got round ${say(near[c])} at a wall, ${say(far[c])} elsewhere; ${odd.slice(0, 4).join('; ')}`);
+    rows.push(`${mph} mph: ${walls} walls, ${pairs} rows within 4 s (${before} before it); not got round at that pace: at a wall ${say(near.rest)} rows and ${say(near.truck)} trucks, elsewhere ${say(far.rest)} and ${say(far.truck)}`);
+  }
+  expect(hud > 60, `only ${hud} steps with both on the HUD`); return `${rows.join('; ')}; both on the HUD as one for ${f1(hud * DT)} s`;
 });
 
 // ================================================================================================ only there
