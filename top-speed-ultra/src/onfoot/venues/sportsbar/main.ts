@@ -148,7 +148,7 @@ async function main(page: Embed, options: MountOptions) {
   configureTextures(PRESET[quality].tex, renderer.capabilities.getMaxAnisotropy());
   RectAreaLightUniformsLib.init();
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 2600);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, Math.max(2600, embed?.far ?? 0));   // (as far as the drive at least: nearer, Ultra's mountains cut in front of the far city and its haze)
   const env = new Environment(scene, renderer); env.leanShadows = coarse;
   // Park can be cancelled at any build yield, before the complete cleanup
   // below exists. Record each part as soon as we own it.
@@ -608,7 +608,7 @@ async function main(page: Embed, options: MountOptions) {
     const mobile = walkingPhone(), mobileUltra = mobile && qq === 'ultra';
     const pr = venueRatio('stoppage', quality, mobile, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR), walkingLean());
     const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr, walkingLean());
-    env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
+    env.setQuality(Math.min(shadowLimit, P.shadows), camera.far);
     // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
     env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film);
     if (mobile && P.shadows) {
