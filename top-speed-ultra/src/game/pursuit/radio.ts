@@ -45,6 +45,11 @@ export class RadioLine {
   reserve(s: number) { this.until = Math.max(this.until, s); }
   /** s until a booked line could come */
   get wait() { return Math.max(0, this.quiet); }
+  /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out) */
+  resume() {
+    if (!this.log[this.log.length - 1]?.shout || this.left < 0.3) return false;
+    this.left = CHASE.radio.shout; this.quiet = Math.max(this.quiet, this.left); return true;
+  }
   /** `cut`: a heat's own line, which may come inside the gap. `booked`: the line the air was kept free for. Anything else that can't come now is dropped rather than late */
   say(id: LineId, t: number, cut = false, booked = false) {
     if (!cut && (this.quiet > 0 || (this.until > 0 && !booked))) return false;
@@ -53,12 +58,6 @@ export class RadioLine {
     this.log.push({ t, id, cut, shout }); if (this.log.length > 60) this.log.shift();
     return true;
   }
-  /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out) */
-  resume() {
-    if (!this.log[this.log.length - 1]?.shout || this.left < 0.3) return false;
-    this.left = CHASE.radio.shout; this.quiet = Math.max(this.quiet, this.left); return true;
-  }
-
   /** after a line that comes every half a minute: the next may come `s` s after it began */
   ease(s: number) { this.quiet = Math.min(this.quiet, s); }
   tick(dt: number) {

@@ -16,10 +16,14 @@ How they were made: `tools/heat5-shout.py` puts four spoken takes (`takes/`, AI 
 through our own radio: cut tight, 300 to 3,400 Hz, overdriven, static and drop-outs in the peaks, a squelch click at each end.
 Nothing in them comes from the two recordings the owner sent as examples, from a game or from any announcer.
 
-**The right to use them in a sold game.** AI voices made with ElevenLabs on 2026-12-27. Which of its speech models made them was
-not written down: **TODO (whoever made them): the model's name here.** The owner's word that ElevenLabs is "good to use for commercial use"
-(2026-12-07, `owner-refs/DECISIONS.md`) was given for the music. **TODO (the owner): confirm that these takes were made on a
-paid plan too, and keep its terms or receipt beside the music's** (`PROJECT_OC_APP_STORE.md`, B6). The model matters because
-ElevenLabs' help pages say that nothing made with one of its beta services may be sold (read in search results; the terms themselves
-were not checked): if this one was in beta on that day, the takes are made again on a released one before the game is sold.
-(Eleven v3 was released on February 2, 2026, by its own changelog.)
+**The right to use them in a sold game: two answers are missing.** Hearing them and trying the game need neither; selling the
+game needs both (`PROJECT_OC_APP_STORE.md`, B6). They are AI voices made with ElevenLabs on 2026-12-27.
+
+1. **TODO: which of its speech models made the four takes.** It was not written down, and the files in `takes/` don't say. Look
+   in the ElevenLabs account's own history for that day's takes of "Heat five!" (not opened from here: the model should stand
+   beside each). Write the name here: ______. It matters because ElevenLabs' help pages say that nothing made with one of its beta
+   services may be sold (read in search results; the terms themselves were not checked). If this one was in beta on that day,
+   the takes are made again on a released one. (Eleven v3 was released on February 2, 2026, by its own changelog.)
+2. **TODO (the owner): that they were made on a paid plan.** The owner's word that ElevenLabs is "good to use for commercial
+   use" (2026-12-07, `owner-refs/DECISIONS.md`) was given for the music. If yes, keep the plan's terms or receipt for that day
+   beside the music's.
