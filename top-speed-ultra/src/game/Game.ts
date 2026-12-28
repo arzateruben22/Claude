@@ -5800,7 +5800,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       reason, road: run.road, best: test ? best : Math.max(best, score), newBest, time: this.time,
       nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions,
       board, jobs, bests, streetGoal,
-      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: fnd.text, badges: this.progress.badges() },
+      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: this.hypercarFrom && !fnd.earned ? '' : fnd.text, badges: this.progress.badges() },
       ...highlights, ...(cont ? { adContinued: true } : {}), ...(test ? { testRide: true } : {}), ...this.runCar(),
     };
     setTimeout(() => {
@@ -5911,7 +5911,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     b.banked = true;
     const filed = this.fileScore(Date.now(), b.held?.when, counted ? value : 0), placed = counted && value > 0 ? filed : null;
     b.held = null;
-    return { kind: 'minute', diff: b.diff, board: b.board, value, counted, why: counted ? '' : 'Adaptive quality eased the traffic to hold your frame rate, so this run does not count.', placed };
+    return { kind: 'minute', diff: b.diff, board: b.board, value, counted, why: counted ? '' : 'The game thinned the traffic to keep running smoothly, so this run does not count.', placed };
   }
 
   // END DRIVE (the pause screen's way out, every mode): the drive ends through endRun, so its summary and end card show and its

@@ -750,7 +750,7 @@ async function main(page: Embed, options: MountOptions) {
     if (a === 'Show ID') { life.showId(); return 'show-id'; }
     if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s, true); hud.fadeHint(); return 'sit'; } return null; }
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
-    if (a === 'Drive') { hud.toast(`${BAR_NAME} is on its own page for now. Driving out comes when it joins the game.`, 4.5); return 'drive'; }
+    if (a === 'Drive') { hud.toast(`To drive, open ${BAR_NAME} from the game.`, 4.5); return 'drive'; }
     return null;
   };
   /** the Car button (the owner, 2026-11-16: the bar's exit goes to the lot "accurately and seamlessly"): a tap walks
@@ -1149,7 +1149,7 @@ async function main(page: Embed, options: MountOptions) {
       if (Math.hypot(input.stick.x, input.stick.y) > 0.2 || Math.abs(look.dyaw) > 0.02) { if (hintT > 0 && hud.hintVisible) { hintT = 0; hud.fadeHint(); } }
       if (!player.path) dots.count = 0;
       edgeT -= dt;
-      if (player.lastBlock === 'edge' && edgeT <= 0) { hud.toast("That's the edge of the hangout area for now"); edgeT = 4; }
+      if (player.lastBlock === 'edge' && edgeT <= 0) { hud.toast("That's as far as you can walk"); edgeT = 4; }
       if (player.gaveUp) { hud.toast(`${THING[player.gaveUp.by] ?? 'Something'} is in the way. Stopped here.`, 3.5); player.gaveUp = null; showPath(null); }
     }
     if (hintT > 0) { hintT -= dt; if (hintT <= 0 && hud.hintVisible) hud.fadeHint(); }

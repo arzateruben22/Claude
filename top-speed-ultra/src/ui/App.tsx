@@ -36,7 +36,7 @@ import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor,
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
-import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
+import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor } from '../game/profile';
 import { watchUltraPreview } from '../ultra/bridge';
 import { returnToRewards, openRewards } from '../ultra/returnRoute';
 import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
@@ -572,12 +572,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const r = await g.benchmark((i, n, label) => setBench({ i, n, label, manual }), cancel);
     benchCancel.current = null; setBench(null);
     if (!r) return;
-    if (r.inconclusive) { toast(`Graphics check: frames sat at ${r.cap ?? 30} fps in every round, so the check couldn't tell (the display may cap them). Your settings stay`, 'info'); return; }
+    if (r.inconclusive) { toast("Graphics check: it couldn't tell on this screen. Your settings stay as they are", 'info'); return; }
     const what = `${QUALITY[r.quality].label}${r.scale < 1 ? ` at ${Math.round(r.scale * 100)}% resolution` : ''}${r.target === 30 ? ', a steady 30 fps' : ''}`;
-    if (manual && graphicsOf(r) === 'ultra' && !ultraAllowed()) { setGate((n) => n + 1); toast(`Graphics check: this device holds ${what} \u00b7 Ultra is an add-on, in Settings under Graphics`, 'info'); return; }
+    if (manual && graphicsOf(r) === 'ultra' && !ultraAllowed()) { setGate((n) => n + 1); toast(`Graphics check: this device can run ${what} \u00b7 Ultra is an add-on, in Settings under Graphics`, 'info'); return; }
     if (manual) { update({ ...graphicsPatch(graphicsOf(r)), qualityChosen: false }); toast(`Graphics check: ${what}`, 'info'); return; }
     const now = settingsRef.current, cur = presetFor(now).label;
-    toast(`Graphics check: this device holds ${what}. ${now.qualityChosen ? 'Your own choice stays' : `${cur} stays; Settings > Graphics has the rest`}`, 'info');
+    toast(`Graphics check: this device can run ${what}. ${now.qualityChosen ? 'Your own choice stays' : `${cur} stays; Settings > Graphics has the rest`}`, 'info');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
   const skipBench = () => {
@@ -836,7 +836,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Seg label="Mode" value={boardMode} options={['survival', 'free'] as Mode[]} labels={(m) => MODES[m].label} onChange={setBoardMode} />
             <Board runs={board(boardMode)} mode={boardMode} highlight={0} title={false} />
           </div>
-          <p className="fine bests-foot">Saved on this device · online boards aren't built yet</p>
+          <p className="fine bests-foot">Saved on this device</p>
         </>,
       };
       case 'showcase': return game.current ? { cls: 'profile', body: <Showcase game={game.current} settings={settings} token={visitor} back={closeSheet} /> } : null;
@@ -956,7 +956,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
           </button>
           {/* the economy lane's Road Points widget (progress.tsx HypercarProgress): a tap opens Goals and passport */}
-          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && <RoadRings game={game.current} />}</div>
+          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && !game.current.hypercarFrom && <RoadRings game={game.current} />}</div>
         </div>
       </div>
       {/* (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the map credit line that
@@ -986,7 +986,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package</span></span></button>
       <details className="store-how"><summary>How it works</summary><p>OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</p></details></> },
     { key: 'feedback', node: <button type="button" onClick={() => { openFeedback(); }}><Ico name="chat" />Feedback</button> },
-    { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
+    { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · try an early look</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
     <button type="button" data-activities onClick={() => { setPanel('activities'); }}><Ico name="focus" />Anaheim activities</button> });
   // (the app build shows no coming-soon tiles: src/platform.ts SHOW_COMING_SOON; folded away in a web build)
@@ -1539,7 +1539,7 @@ function ProfilePanel({ game, onJob, onGoals, onClub, onShowcase }: { game: Game
     <div className="routes">{ROUTES_ALL.map((r) => <span key={r} className={routes.has(r) ? 'on' : ''}><Shield label={r} /></span>)}</div>
     <p className="eyebrow">Achievements · {p.achievements.length} of {ACHIEVEMENTS.length}</p>
     <ul className="ach">{ACHIEVEMENTS.map((a) => <li key={a.id} className={p.achievements.includes(a.id) ? 'got' : ''}><b>{a.name}</b><span>{a.how}</span></li>)}</ul>
-    <p className="fine">Saved on this device only (profile v{PROFILE_VERSION}).</p>
+    <p className="fine">Saved on this device only.</p>
     </>}
   </>;
 }

@@ -864,7 +864,7 @@ export class BarLife {
     if (act === 'watch-game' || act === 'watch-pool') return this.watchGame(o);
     const T = TYPES[o.type], adv = T?.adverts.find((a) => a.action === act);
     if (!adv) return { ok: false, why: `${oid} offers no ${act}` };
-    if (T.later?.includes(act)) return { ok: false, why: `${adv.label} comes with the crowd (S3a)` };
+    if (T.later?.includes(act)) return { ok: false, why: `${adv.label}: not open yet` };
     if (act.startsWith('play-') && this.games.spot(oid)?.mine) return { ok: false, why: 'you are playing here already' };
     for (const r of adv.requires ?? []) if (!this.allowed(r, o)) return { ok: false, why: `needs ${r}` };
     // a continuous action you're in gives way to the next one queued

@@ -70,7 +70,7 @@ export function Club({game, drive}: ClubProps) {
       <Suspense fallback={null}><PrivateClub/></Suspense>}
     <div className="club-roadmap">
       <h3>Coming soon</h3>
-      <p>Friends, shared leaderboards, live meet-ups and proximity chat are planned. Club runs are offline.</p>
+      <p>Friends, shared leaderboards and live meet-ups. For now, club runs are solo.</p>
     </div>
   </section>;
 }
