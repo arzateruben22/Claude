@@ -77,6 +77,8 @@ try {
       const watch = setInterval(() => { if (el.width !== w) { seen.push([w, el.width, app.style.display === 'none' || !!g.walkShown]); w = el.width; } }, 4);
       const rz = g.resize.bind(g); g.resize = (...a) => { const before = el.width, r = rz(...a); if (el.width !== before) { seen.push([before, el.width, app.style.display === 'none' || !!g.walkShown]); w = el.width; } return r; };
       const parked = !!g.arriveVenue();
+      // (the phone's painted mirror: in a venue's car park Ultra paints the car park, no freeway; the others paint as before)
+      await new Promise((r) => setTimeout(r, 2500)); const mirror = { venue: !!g.venueState, seen: !!g.midMirrorSeen, lot: g.car.cabinMirror.was[6] };
       const t0 = performance.now(); while (!window.__onfoot && !window.__onfootError && performance.now() - t0 < 600000) await new Promise((r) => setTimeout(r, 250));
       const out = parked && await g.getOut();
       const f = window.__onfoot?.frames ?? 0, t1 = performance.now(); while ((window.__onfoot?.frames ?? 0) < f + 6 && performance.now() - t1 < 120000) await new Promise((r) => setTimeout(r, 250));
@@ -87,10 +89,11 @@ try {
       const ages = []; const f1 = g.frames, t2 = performance.now();
       while (g.temporal && ages.length < 14 && performance.now() - t2 < 120000) { const n = g.frames; if (n > f1 + ages.length) ages.push(g.temporal.age); await new Promise((r) => setTimeout(r, 30)); }
       clearInterval(watch); g.resize = rz;
-      return { parked, out, back, walked: (window.__onfoot?.frames ?? 0) - f, ages: ages.join(' '), sizes: JSON.stringify(seen), bare: seen.some(([a, b, covered]) => b < a && !covered) };
+      return { parked, out, back, mirror, walked: (window.__onfoot?.frames ?? 0) - f, ages: ages.join(' '), sizes: JSON.stringify(seen), bare: seen.some(([a, b, covered]) => b < a && !covered) };
     });
     const r = await look(`${label} back in`, patch, 'day');
     check(`${label} after getting out and back in: no GL error, cabin and arms drawn`, moved.out && moved.back && !moved.bare && (!moved.ages || (Number(moved.ages.split(' ')[0]) <= 30 && Number(moved.ages.split(' ').pop()) > Number(moved.ages.split(' ')[0]))) && r.errs.length === 0 && errs.length === 0 && r.seen.arms > 0 && r.seen.cabin > 0, JSON.stringify({ ...moved, ...r.seen }) + (r.errs.length ? ' ' + r.errs.join(' | ') : ''));
+    check(`${label}, parked in a venue's car park: the mirror ${i === 3 ? 'shows the car park' : 'is painted as before'}`, moved.mirror.venue && (!moved.mirror.seen || moved.mirror.lot === (i === 3 ? 40 : 0)) && (i !== 3 || moved.mirror.seen), JSON.stringify(moved.mirror));
   }
 } finally { await browser.close(); }
 console.log(`${pass} passed, ${fail} failed`);
