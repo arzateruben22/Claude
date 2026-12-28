@@ -1092,7 +1092,7 @@ function makeBody(P: ShapeParams) {
       if (sd > 0) { beamAt.copy(F[Math.round(N * 0.55)]).lerp(T[Math.round(N * 0.55)], 0.5).add(v3(0, 0, -0.03)); beamAt.z += vShift(beamAt.x, beamAt.z); }
     }
     // headlamps: a param patch on the fender tops, a hair proud of the paint
-    else if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
+    else if (!openNose && keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const rows: V3[][] = [];
       for (let i = 0; i <= 6; i++) {
         const r: V3[] = [];
