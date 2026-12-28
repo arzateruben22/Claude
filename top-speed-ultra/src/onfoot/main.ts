@@ -1,3 +1,6 @@
+import { STEP_HOLD } from '../game/StepHold';
+import { STEP_SKY_NIGHT, THRESHOLD } from '../game/CabinStep';
+import { carLightAt, lightCar, unlightCar } from '../game/StepLight';
 import { NightCity } from './engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
 import { walkingPhone, walkingLean } from '../game/render/budget';
@@ -121,6 +124,7 @@ async function main(page: Embed, o: MountOptions) {
   // Every preset resolves the scene offscreen. The canvas gets a fullscreen pass and soft flare sprites.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   embed?.watch(renderer);
+  STEP_HOLD.into.walk = renderer; embed?.onDispose(() => STEP_HOLD.leave('walk', renderer));
   const buffer = lotBuffer(renderer, !!embed?.crossing, coarse, devicePixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1195,7 +1199,15 @@ async function main(page: Embed, o: MountOptions) {
     if (av[0] !== shownAct[0] || av[1] !== shownAct[1]) { shownAct[0] = av[0]; shownAct[1] = av[1]; hud.setActions(av[0], av[1]); }
     hud.tick(dt);
     if (!frames && embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
+    // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
+    const sky = env.hemi.intensity;
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
+    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
+    STEP_HOLD.aim('walk', camera);
     render();
+    unlightCar();
+    env.hemi.intensity = sky;
+    if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
     if (warmup) { warmup.finish(); warmup = null; }
