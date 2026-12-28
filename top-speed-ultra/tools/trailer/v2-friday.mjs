@@ -218,7 +218,9 @@ export const FRIDAY = [
       // The street map's parking surface lies 8 mm over the lot's own asphalt and hides its lamp light up to one
       // straight edge in front of the car. For this shot it goes just under the asphalt.
       let laid = 0; top.traverse(o => { if (o.name === 'near-roads') { o.position.y -= 0.014; o.updateMatrixWorld(true); laid++; } });
-      if (!laid) throw Error('no near-roads');
+      // The lamp light and the asphalt share one height and flicker at the foot of the frame: 4 mm apart they don't.
+      top.traverse(o => { if (o.name === 'lot-pools') { o.position.y += 0.004; o.updateMatrixWorld(true); laid++; } });
+      if (laid < 2) throw Error('no near-roads or lot-pools');
       w.lens(...a); w.ready(); yield { skip: 20 };
       yield { skip: 12, pace: 1.2, stick };
       near(0.3);
