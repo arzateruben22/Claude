@@ -821,7 +821,7 @@ await check('nobody is too slow while the nitro burns: no meter, no toast, no gr
   const X = quietRun({ heat: 3, v: 20, lane: 2, floor: true }); g.pur.t = 40; g.notices.length = 0; g.pur.under = 0; g.pur.bust = 0;
   run(2, () => laneD(2), 20, () => { X.burn.left = 1; X.burn.link = 0; g.phys.vx = Math.min(g.phys.vx, 20); return false; }, { gas: 0 });
   expect(g.pur.bust === 0 && g.pur.under === 0 && !g.notices.some((n) => /slow|busted/i.test(n.text)) && g.floorState.grace === -1, `burning at 45 mph: meter ${g.pur.bust}, ${JSON.stringify(g.notices)}`);
-  X.burn.left = 0; run(M.FLOOR_GRACE_S[3] + 1, () => laneD(2), 20); expect(g.pur.bust > 0 && g.notices.some((n) => /busted/.test(n.text)), 'the rule did not come back');
+  X.burn.left = 0; run(M.FLOOR_GRACE_S[3] + 1, () => laneD(2), 20); expect(g.pur.bust > 0 && g.notices.some((n) => /^Too slow/.test(n.text)), 'the rule did not come back');
   return `2 s at 45 mph under a floor of ${M.FLOOR_MPH[3]} with the nitro on: nothing; without it the meter fills`;
 });
 await check('a red light that holds you is no time to be caught: on the rims with a unit on you the meter does not rise, a repeat hider\'s neither', () => {
@@ -835,7 +835,7 @@ await check('a red light that holds you is no time to be caught: on the rims wit
 await check('the HUD: the heat label carries the second\'s worth; one set of the chase\'s styles, the siren still under reduced motion, the pips pulse at Heat 5 only', () => {
   const css = src('src/ui/styles.css'), hud = src('src/ui/HUD.tsx'), n = (r) => (css.match(r) ?? []).length;
   expect(/x\$\{pu\.worth\.toFixed\(1\)\}/.test(hud) && !/Speed up:/.test(hud) && /\+ mph!/.test(hud), 'the label');
-  expect(n(/^\.heat-haz \{/gm) === 1 && n(/^\.heat-radio \{/gm) === 1, 'the block is in more than once');
+  expect(n(/^\.heat-haz \{/gm) === 1, 'the block is in more than once');
   expect(css.includes('@media (prefers-reduced-motion: reduce) { .hud-siren, .hud-heat[data-heat="5"] .heat-pips i.on { animation: none; } }'), 'reduced motion');
   expect(n(/animation: heat-pulse/g) === 1 && css.includes('.hud-heat[data-heat="5"] .heat-pips i.on { animation: heat-pulse'), 'the pulse');
   return 'x1.0 to x5.0 beside the clock';

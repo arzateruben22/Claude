@@ -991,7 +991,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
 
 /* (the road's name is the message line at rest: .hud-msg in hud-neon.css) */
-.hud-next { position: absolute; top: calc(var(--sa-t) + 52px); left: 50%; transform: translateX(-50%); max-width: min(46vw, 520px); padding: 5px 12px; font: 600 15px/1.25 var(--f-ui); text-align: center; color: var(--sign-white); background: var(--sign-green); border: 2px solid var(--sign-white); border-radius: 6px; box-shadow: 0 6px 18px var(--shadow); }
+.hud-next { max-width: 100%; padding: 5px 12px; font: 600 15px/1.25 var(--f-ui); text-align: center; color: var(--sign-white); background: var(--sign-green); border: 2px solid var(--sign-white); border-radius: 6px; box-shadow: 0 6px 18px var(--shadow); }
 
 /* the controls: a rail of labelled icons down the right (three bare icons beside the plate on a phone) */
 .tbar { position: absolute; right: calc(var(--sa-r) + 14px); }
@@ -1144,6 +1144,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app[data-hud="desk"] .hud-tl { position: absolute; top: calc(var(--sa-t) + var(--edge)); left: calc(var(--sa-l) + var(--edge)); display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
   width: min(316px, calc(100% - var(--sa-l) - var(--sa-r) - 2 * var(--edge))); }
 .app[data-hud="desk"] .hud-tl > .hud-stats { order: 1; }
+.app[data-hud="desk"] .hud-tl > .hud-next { order: 2; }
 .app[data-hud="desk"] .hud-navs { display: grid; width: 100%; background: var(--scan), var(--hud); box-shadow: inset 0 0 0 1px var(--line), inset 2px 0 0 var(--nav); clip-path: var(--chamfer); }
 .app[data-hud="desk"] .hud-navs:not(:has(> :not([hidden]))) { display: none; }
 .hud-nav { --navh: 116px; height: var(--navh); display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto 1fr;

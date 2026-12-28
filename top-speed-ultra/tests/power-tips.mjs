@@ -12,7 +12,7 @@ const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const site = await servePage(FILE);   // (the page is reloaded: over http, serve-page.mjs says why)
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args })), errors = [];
 const WORDS = { clear: 'Clear Path · Tap it: traffic moves over', focus: 'Focus Time · Tap it: the world slows down', grip: 'Locked In · Tap it: extra grip',
-  nitro: 'Nitro · A burst of speed, right away', pilot: 'Autopilot · It drives. Push hard to take over', loop: 'Loop track · Steer to grab the gems' };
+  nitro: 'Nitro · A burst of speed', pilot: 'Autopilot · It drives. Push hard to take over', loop: 'Loop track · Steer to grab the gems' };
 const open = async (width, height) => {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => { if (!localStorage.getItem('tsu.settings')) localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', qualityChosen: true, v: 6, adaptive: false, graphicsCheck: 'done' })); });
@@ -37,10 +37,10 @@ const take = (page, id) => page.evaluate((id) => {
   for (let k = 0; k < 4 && !g.held; k++) { T.clearAround(g.phys.x, g.phys.z, 500); g.apLane = 1; P.placeAhead(g.view(), T, g.net, id, 60 + 20 * k, 1); for (let t = 0; t < 6 && !g.held; t += 0.25) g.fastForward(0.25, {}, 30); }
   g.setPaused(false); return g.held === id;
 }, id);
-const shown = (page) => page.evaluate(() => { const n = window.__notices.current, e = document.querySelector('.notice[data-icon]'), b = e?.getBoundingClientRect(); return { text: n?.icon ? n.text : null, svg: !!e?.querySelector('.notice-ico svg path'), box: b && [b.left, b.top, b.right, b.bottom].map(Math.round), vw: innerWidth, vh: innerHeight,
-  size: e && Math.min(...[...e.querySelectorAll('b, .notice-detail')].map((x) => parseFloat(getComputedStyle(x).fontSize))),
-  over: b && [...document.querySelectorAll('.hud-ability, .touch button, .touch [data-pad], .hud-heat, .hud-main')].filter((k) => { const r = k.getBoundingClientRect(); return r.width && getComputedStyle(k).visibility !== 'hidden' && r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1; }).map((k) => k.className) }; });
-const waitTip = (page) => page.waitForFunction(() => document.querySelector('.notice[data-icon]'), null, { timeout: 8000, polling: 50 });
+const shown = (page) => page.evaluate(() => { const n = window.__notices.current, e = document.querySelector('.hud-msg[data-kind="power"]'), b = e?.getBoundingClientRect(); return { text: n?.icon ? n.text : null, svg: !!e?.querySelector('.hud-msg-ico i:not([hidden]) svg path'), box: b && [b.left, b.top, b.right, b.bottom].map(Math.round), vw: innerWidth, vh: innerHeight,
+  size: e && Math.min(...[...e.querySelectorAll('.hud-msg-text')].map((x) => parseFloat(getComputedStyle(x).fontSize))),
+  over: b && [...document.querySelectorAll('.hud-ability, .touch button, .touch [data-pad], .hud-heat, .hud-main, .tbar, .hud-stats')].filter((k) => { const r = k.getBoundingClientRect(); return r.width && getComputedStyle(k).visibility !== 'hidden' && r.left < b.right - 1 && r.right > b.left + 1 && r.top < b.bottom - 1 && r.bottom > b.top + 1; }).map((k) => k.className) }; });
+const waitTip = (page) => page.waitForFunction(() => document.querySelector('.hud-msg[data-kind="power"]'), null, { timeout: 8000, polling: 50 });
 try {
   await Promise.all([[390, 844], [844, 390]].map(async ([w, h]) => {
     const page = await open(w, h), at = `${w}x${h}`;
