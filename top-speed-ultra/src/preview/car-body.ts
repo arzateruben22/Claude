@@ -611,11 +611,21 @@ function makeBody(P: ShapeParams) {
     const sgAt = new Map<number, number>(), sgQuads = new Set<number>(), slide = new Map<number, [number, number]>();
     {
       const was = (k: number) => rows[Math.floor(k / nj)][k % nj];
-      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
-        const q = i * nj + j, a = was(q), b = was(q + 1), cc = was(q + nj), d = was(q + nj + 1);
+      // (stay: the corners of the quads the windscreen, the rear screen and the glass roof leave out below. Where the paint between one of
+      // those and the side glass is narrower than the grid, at the foot of the Rovente's pillar on the phone's body, such a corner slid
+      // away from its own glass and left a hole of 3 cm (2026-12-28). It stays, and the line cuts the triangles there instead)
+      const stay = new Set<number>(), quad = (q: number) => {
+        const a = was(q), b = was(q + 1), cc = was(q + nj), d = was(q + nj + 1);
         c.copy(a).add(b).add(cc).add(d).multiplyScalar(0.25);
-        if (Math.abs(c.x) <= 0.3 || !inQuad([c.z, c.y], SG_Q, -0.05)) continue;
         n.crossVectors(e2.subVectors(b, cc), e1.subVectors(d, a)).normalize();
+      };
+      for (let q = 0; q < (ni - 1) * nj; q++) {
+        if (q % nj === nj - 1) continue; quad(q);
+        if (n.y > 0.25 && (inQuad([c.x, c.z], WS_Q, 0.022) || inQuad([c.x, c.z], RG_Q, 0.022) || (RF_Q && inQuad([c.x, c.z], RF_Q, 0.035)))) for (const k of [q, q + 1, q + nj, q + nj + 1]) stay.add(k);
+      }
+      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
+        const q = i * nj + j; quad(q);
+        if (Math.abs(c.x) <= 0.3 || !inQuad([c.z, c.y], SG_Q, -0.05)) continue;
         // (the hypercar's: only on the canopy's flank, where its glass stands (flankX), not on the fender humps beside it)
         if (Math.abs(n.x) <= 0.2 || (HUMPED && Math.abs(c.x) >= body.flankX(c.z, c.y) + 0.03)) continue;
         sgQuads.add(q);
@@ -626,7 +636,7 @@ function makeBody(P: ShapeParams) {
           let lo = 0, hi = 1; const pk = was(k), pl = was(l);
           for (let m = 0; m < 24; m++) { const u = (lo + hi) / 2; if ((quadDepth(lerp(pk.z, pl.z, u), lerp(pk.y, pl.y, u), SG_Q) - SG_EDGE) * fk > 0) lo = u; else hi = u; }
           const u = lo, [from, to, by] = u <= 0.5 ? [k, l, u] : [l, k, 1 - u];
-          if (by < (slide.get(from)?.[1] ?? 1)) slide.set(from, [to, by]);
+          if (!stay.has(from) && by < (slide.get(from)?.[1] ?? 1)) slide.set(from, [to, by]);
         }
       }
       for (const [k, [to, by]] of slide) {
@@ -684,7 +694,9 @@ function makeBody(P: ShapeParams) {
         (NC !== null && c.z < ZF + NC.z && Math.abs(n.x) > 0.25 && row < Math.round(NC.share * (nS - 1))));
       if (sgf && sgf.some((v) => v >= 0)) {   // (on the side glass's line: the triangles outside it)
         const q = [ia, ib, ic, id];
-        for (const t of [[0, 1, 2], [1, 3, 2]]) if (t.every((m) => sgf[m] <= 0) && t.some((m) => sgf[m] < 0)) (carbon || low ? cIdx : idx).push(...t.map((m) => q[m]));
+        for (const t of [[0, 1, 2], [1, 3, 2]]) if (t.some((m) => sgf[m] < 0)) {
+          if (t.every((m) => sgf[m] <= 0)) (carbon || low ? cIdx : idx).push(...t.map((m) => q[m])); else clipTri(t.map((m) => q[m]), t.map((m) => sgf[m]), carbon || low ? cIdx : idx);
+        }
         continue;
       }
       // through the scoop's diagonal ends (the hypercar), each quad is split along the diagonal that lies closer to
