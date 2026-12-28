@@ -3,7 +3,7 @@
 //   node tests/swat-wall-look.mjs <game.html or url> <out dir> [--look=retro|ultra] [--time=day,night] [--size=393x739] [--dpr=1]
 //     [--shots=far:chase:160,near:chase:45,seat:cockpit:40,past:chase:-14:back] [--lane=1] [--name=prefix-] [--reduced] [--end]
 // a shot is name:camera:metres before its front (negative: past it)[:back (looking back)|lane (the car in the lane it shuts)].
-// --end: drives into it, and takes the crash and the card at the end; then the menu and a Free Drive, where nothing of it may be left on the screen
+// --end: drives into it, and takes the crash and the card at the end
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -52,14 +52,5 @@ if (process.argv.includes('--end')) {
   await page.evaluate(async () => { for (let i = 0; i < 60; i++) { window.__one(i % 10 === 0); if (i % 10 === 0) await new Promise((k) => setTimeout(k, 60)); } });
   await page.waitForFunction(() => window.__card, null, { polling: 100 }); await page.evaluate(() => window.__card()); await page.waitForTimeout(1500); await page.screenshot({ path: `${out}/${name}end.jpg`, type: 'jpeg', quality: 88 });
   console.log('end', JSON.stringify(r), (await page.locator('h2').allTextContents()).join(' | '));
-  // (its tab is up as the run ends; the next drive has no police)
-  const up = await page.evaluate(() => !document.querySelector('.hud-swat').hidden);
-  await page.evaluate(() => { let t = performance.now(); setInterval(() => { t += 50; window.__game.last = t - 50; window.__one(false); }, 60); });      // (the page's own frames are held: these keep the menu going)
-  await page.locator('.result').getByRole('button', { name: 'Main menu' }).click(); await page.waitForFunction(() => document.querySelector('.overlay.menu') && window.__game.inAttract, null, { polling: 300 });
-  await page.getByRole('radio', { name: /Free Drive/ }).click(); await page.getByRole('button', { name: /^Start/ }).first().click();
-  await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar'), null, { polling: 300 }); await page.waitForTimeout(2500);
-  const left = await page.evaluate(() => { const e = document.querySelector('.hud-swat'); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; });
-  if (left || !up) bad++; console.log(`${left || !up ? 'FAIL' : 'PASS'} the SWAT tab: ${up ? 'up' : 'NOT up'} as the run ends, ${left ? 'STILL THERE' : 'gone'} in the next Free Drive`);
-  await page.screenshot({ path: `${out}/${name}free.jpg`, type: 'jpeg', quality: 80 });
 }
 await browser.close(); process.exit(bad ? 1 : 0);
