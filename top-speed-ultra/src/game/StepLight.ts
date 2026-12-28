@@ -15,10 +15,10 @@ const COAT = { day: 0, night: 0.3 }, PAINT_DRIVE = 0.3;
  *  own shade there. A silver went black at the swap and burnt out to white with a red's share; a candy red, near black underneath
  *  (the Rossini GT's), took nothing from it */
 const PAINT_WALK = { day: [0.03, 1.3], night: [0.13, 0.5] };
-/** a silver or a white this much brighter by day (its drive side is) */
-const SILVER = 2.6;
+/** a silver or a white takes this much of that by day: it has the sky in it */
+const SILVER = 0.4;
 /** and a very dark one (the Folata's blue, the GT's candy red) this share of the sky's too: with none its side was one plain block */
-const DEEP = 0.2;
+const DEEP = 0.06;
 /** the OC Vespera's own cabin, which takes the driver's place part of the way out: all its colours are in one map, and it is dark: the
  *  sky's light times this on both sides (its red carpet went black there in one frame) */
 const ATLAS = { day: 8, night: 12 };
