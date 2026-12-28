@@ -19,7 +19,7 @@ import { capeOf } from '../../ultra/wardrobe/tide';
 import { layout, blockyRig, buildFigure, eyePoint, mouthPoint, inSuit, HAND_GROW, Uniform } from './figure';
 import { faceAtlas, FaceId, FACE_IDS, ROW_V, ROW } from './faces';
 import { MOUTH_V } from './sculpt-skin';
-import { sittingSkirt } from './shape';
+import { sittingSkirt, SUIT_GROW, SUIT_SNUG } from './shape';
 import { guestIdOf } from '../guests/guest';
 import { handed, handsOnThighs, HandRig } from './figure-hands';
 import { hasRealHands } from './real-hands';
@@ -52,7 +52,8 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   const sk = makeSkeleton(rig);
   // (whoever a player can be has the sculpted hands, with bones of their own: figure-hands.ts; a member of staff or of the crowd drawn
   // from them keeps the block hands, as every guest does)
-  const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt && !inSuit(L) ? HAND_GROW : 1) : null;
+  const sculpted = !uni && !/:crowd$/.test(o.name ?? '') && hasRealHands(id), hands = sculpted ? new HandRig(id, sk.bones, rig.joints, rig.armAngle, sk.bones.length, L.sculpt ? (inSuit(L) ? SUIT_GROW : HAND_GROW) : 1) : null;
+  if (hands && L.sculpt && inSuit(L)) hands.snug = SUIT_SNUG;
   if (hands) sk.skeleton = new THREE.Skeleton([...sk.bones, ...hands.bones]);
   // (seated: whose hands lie on the thighs, and how free each is to)
   const resting = inSuit(L) && !uni, free = [1, 1];

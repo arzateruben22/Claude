@@ -221,6 +221,8 @@ export class HandRig {
       this.sides.push(s); const h = sk[s.hand]; h.userData.side = sd; h.userData.palm = (b.bones[4].palm + 6) * b.size; h.userData.palmWay = way([0, 0, -1]); h.userData.palmAt = way([0, 1, 0]).multiplyScalar(b.bones[4].at[1] * b.size * 1.1);
     }
   }
+  /** a bigger hand than the ones the grip on a glass was worked out for: how many degrees its thumb bends besides to lie against it, less than nothing: straighter (Chad in his suit; 0: nobody else) */
+  snug = 0;
   /** lay a hand a certain way from now on ('rest': as the animation has it) */
   pose(side: 'L' | 'R', p: HandPoseName) { this.sides[side === 'L' ? 0 : 1].want = p; }
   /** the thumb: its root swings down before the palm and in over it, its own two joints bend */
@@ -236,7 +238,7 @@ export class HandRig {
       const h = this.sk[s.hand], held = h.userData.holds as { as: HandPoseName; left: number } | undefined; let name = s.want; if (held && held.left > 0) { held.left--; name = held.as; }
       // (how far the shared animation closes the hand: 14 degrees as it hangs, less as it opens in talk)
       const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = CLOSED[this.id]?.[name] ?? POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
-      for (let i0 = 0; i0 < 21; i0++) { const f = Math.min(4, i0 >> 2), j = i0 - f * 4, v = f < 4 ? a.f[f][j] : a.t[j] ?? 0, w = f < 4 ? POSES.open.f[f][j] : POSES.open.t[j] ?? 0, life = name === 'rest' && j < 2 && f < 4 ? 1.6 * Math.sin(t * 0.5 + f * 1.1 + s.sd) : 0, i = f * 4 + j; s.now[i] += (lerp(v, w, e) + life - s.now[i]) * k; }
+      for (let i0 = 0; i0 < 21; i0++) { const f = Math.min(4, i0 >> 2), j = i0 - f * 4, v = f < 4 ? a.f[f][j] : (a.t[j] ?? 0) + (name === 'cup' && j === 1 ? this.snug : 0), w = f < 4 ? POSES.open.f[f][j] : POSES.open.t[j] ?? 0, life = name === 'rest' && j < 2 && f < 4 ? 1.6 * Math.sin(t * 0.5 + f * 1.1 + s.sd) : 0, i = f * 4 + j; s.now[i] += (lerp(v, w, e) + life - s.now[i]) * k; }
       this.lay(s, s.now);
     }
   }
