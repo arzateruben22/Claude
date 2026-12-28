@@ -13,9 +13,10 @@
 import * as THREE from 'three';
 import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
+import { lerp, Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
+import { roventeNose } from './rovente-nose';
 import { roventeTail } from './rovente-tail';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
@@ -151,12 +152,15 @@ function makeBody(P: ShapeParams) {
     const H = DK!.h[0] + (DK!.h[1] - DK!.h[0]) * f + (c && t < 1 ? ch * (1 - t * t) ** 2 : 0);
     return m * w * (smax(base, H, DK!.soft) - base);
   };
+  const PR = P.predator ?? null;
   const deck = (z: number, a: number, Ws: number) => {
     const Fh = FH(z), Ys = Fh - DROP, xF = Ws - ROLL, C = CC(z);
     const hl = HH ? hoodLift(z) : 0;
     if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; const y = C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); return DK ? y + deckLift(z, a, y) : y; }
     const t = Math.min(1, (a - xF) / ROLL);
-    return Ys + DROP * Math.sqrt(Math.max(0, 1 - t * t)) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, xF) * (1 - sstep(0, 1, t)) : 0);
+    const round = Math.sqrt(Math.max(0, 1 - t * t));
+    // (predator, the Rovente: outboard of the crest the skin falls off at once, so the crest is a crease)
+    return Ys + DROP * (PR ? lerp(round, 1 - t, PR.ridge * (1 - sstep(PR.z1, PR.z2, z))) : round) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, xF) * (1 - sstep(0, 1, t)) : 0);
   };
   const canopy = (z: number, a: number) => {
     if (z < ZC0 || z > ZC1) return -9;
@@ -438,6 +442,7 @@ function makeBody(P: ShapeParams) {
   };
 
   // ---------------------------------------------------------------------------------------------- the skin
+  const ridgeRows = (nT: number) => Math.round(nT * 0.24);
   function sec(z: number, nS: number, nT: number): V3[] {
     const [, dy] = ends(z), { Ws, Ys } = body.shoulder(z), y0 = Math.min(body.yStart(z), Ys - 0.02);
     const pts: [number, number][] = [];
@@ -454,7 +459,8 @@ function makeBody(P: ShapeParams) {
     const L = cum[cum.length - 1];
     let kk = 0;
     for (let i = 1; i <= nT; i++) {
-      const s = (i / nT) * L;
+      // (predator: a row of the skin runs along the fender's crease)
+      const nR = PR ? ridgeRows(nT) : 0, s = !PR ? (i / nT) * L : i <= nR ? (i / nR) * cum[16] : cum[16] + ((i - nR) / (nT - nR)) * (L - cum[16]);
       while (kk < cum.length - 2 && cum[kk + 1] < s) kk++;
       const f = (s - cum[kk]) / Math.max(1e-9, cum[kk + 1] - cum[kk]);
       pts.push([dense[kk][0] + (dense[kk + 1][0] - dense[kk][0]) * f, dense[kk][1] + (dense[kk + 1][1] - dense[kk][1]) * f]);
@@ -499,7 +505,8 @@ function makeBody(P: ShapeParams) {
       for (let k = 0; k <= n; k++) zset.add(+(ZF + a + (b - a) * (k / n)).toFixed(4));
     }
     zset.add(ZF); zset.add(ZR);
-    const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
+    if (PR) zset.add(PR.z);
+    const zs = [...zset].filter((z) => z >= (PR ? PR.z : ZF) && z <= ZR).sort((a, b) => a - b);
 
     const rows = zs.map((z) => sec(z, nS, nT));
     const nj = rows[0].length, ni = rows.length;
@@ -600,7 +607,29 @@ function makeBody(P: ShapeParams) {
       // normals from the whole skin (so the carbon roof's edge shades like the paint round it)
       const all = mkSkin([...idx, ...cIdx]);
       const paintG = all.clone(); paintG.setIndex(idx);
-      kit.add('paint', paintG);
+      if (!PR) kit.add('paint', paintG);
+      else {
+        // (predator: the crest is a hard edge as far as it is a crease: the skin in three pieces, split along it, each with
+        // its own normals there and the whole skin's behind)
+        const jr = nS - 1 + ridgeRows(nT), side = (k: number) => { const j = k % nj; return k >= NG ? 1 : j < jr ? 0 : j > nj - 1 - jr ? 2 : j > jr && j < nj - 1 - jr ? 1 : -1; };
+        const sets: number[][] = [[], [], []];
+        for (let k = 0; k < idx.length; k += 3) { const t = [idx[k], idx[k + 1], idx[k + 2]], s = Math.max(...t.map(side)); sets[t.some((q) => side(q) === 1) ? 1 : s < 0 ? 1 : s].push(...t); }
+        const nAll = all.attributes.normal;
+        for (const st of sets) {
+          const own = mkSkin(st), on = own.attributes.normal, op = own.attributes.position, ou = own.attributes.uv, map = new Map<number, number>(), ps: number[] = [], ns: number[] = [], us: number[] = [], ix: number[] = [];
+          for (const k of st) {
+            let q = map.get(k);
+            if (q === undefined) {
+              map.set(k, q = map.size); const src = op.getZ(k) < PR.z2 ? on : nAll;
+              ps.push(op.getX(k), op.getY(k), op.getZ(k)); ns.push(src.getX(k), src.getY(k), src.getZ(k)); us.push(ou.getX(k), ou.getY(k));
+            }
+            ix.push(q);
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(ns, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(us, 2)); g.setIndex(ix);
+          kit.add('paint', g);
+        }
+      }
       if (cIdx.length) {
         const cg = all.clone(); cg.setIndex(cIdx); const cu = cg.attributes.uv as THREE.BufferAttribute, cp = cg.attributes.position, cn = cg.attributes.normal;
         // the weave in plan (the roof); the two-tone's sides and ends take it in their own planes
@@ -628,7 +657,7 @@ function makeBody(P: ShapeParams) {
     const intakeF = roundPoly(P.noseIntake, 0.04);
     const M = P.rearMesh;
     const meshR = M ? roundRect(M.w, M.h, 0.04, 0, M.cy) : null;
-    if (keep(v3(0, 0.3, ZF))) {
+    if (!PR && keep(v3(0, 0.3, ZF))) {
       const s = capShape(ZF, false); s.holes.push(intakeF);
       const g = new THREE.ShapeGeometry(s, 6); g.rotateY(Math.PI); g.translate(0, 0, ZF);
       // (the Rovente's lower nose is red, lowCarbon[0] 0: its nose's cap in paint)
@@ -705,7 +734,7 @@ function makeBody(P: ShapeParams) {
     }
 
     if (glass) buildGlass(kit, keep);
-    if (o.extras ?? true) buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high);
+    if (o.extras ?? true) buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high, PR ? sec(PR.z, nS, nT) : undefined);
     kit.warp = prevWarp;
     if (o.mirrors ?? true) for (const sd of [1, -1] as const) mirrorParts(kit, sd, true);
   }
@@ -887,7 +916,7 @@ function makeBody(P: ShapeParams) {
   }
 
   // ---------------------------------------------------------------------------------------------- lamps, grilles, aero
-  function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true) {
+  function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true, noseSec?: V3[]) {
     const HEAD = P.head;
     const hyper = P.noseStyle === 'hyper', racy = P.noseStyle === 'corsa' || hyper;   // carbon frames and trims
     // (the hypercar's carbon, judge round 2: one weave scale on every part, box-mapped 0.4 m a UV unit, so its 5 cm map
@@ -921,7 +950,13 @@ function makeBody(P: ShapeParams) {
     // standing a few millimetres over it (the lamp material: they light at night, PlayerCar.setHeadlights), and the turn
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
-    if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
+    let hoodAt: ((x: number, z: number) => number) | null = null;
+    if (PR) {
+      if (keep(v3(0.6, 0.6, ZF + 0.3))) kit.rigid(() => {
+        const nS = P.skinS![high ? 0 : 1], nT = P.skinT![high ? 0 : 1];
+        hoodAt = roventeNose(kit, { z: PR.z, sec: noseSec!, ridge: nS - 1 + ridgeRows(nT), top: body.top, topNormal: body.topNormal, ridgeX: (z) => body.shoulder(z).Ws - ROLL, high, led: ledStrip, beamAt }).hoodAt;
+      });
+    } else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const H = P.headBlocks, off = high ? 0.005 : 0.008, NO = high ? 48 : 28, NR = high ? 7 : 4, [cx, cy] = H.c, hw = H.w / 2, hh = H.h / 2;
       // the outline, counter-clockwise from the outer side's middle in (|x|, y): a rounded rectangle whose upper part leans
       // in by `lean` at the top
@@ -1133,7 +1168,7 @@ function makeBody(P: ShapeParams) {
       kit.add('lamp', bar);
     }
     // front intake: frame, tunnel, honeycomb, dark back
-    if (keep(v3(0, 0.25, ZF))) {
+    if (!PR && keep(v3(0, 0.25, ZF))) {
       const pts = intakeF.getPoints(6);
       const cy = (Math.min(...pts.map((p) => p.y)) + Math.max(...pts.map((p) => p.y))) / 2;
       const frame = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x * 1.03, cy + (p.y - cy) * 1.1)));
@@ -2093,6 +2128,15 @@ function makeBody(P: ShapeParams) {
       disc.applyMatrix4(new THREE.Matrix4().makeBasis(right, up, nrm)); disc.translate(p.x, p.y, p.z);
       kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
     } else if (keep(v3(0, 0.5, ZF + 0.1))) {
+      // (predator: on the hood's front, just behind the beak, across its spine)
+      const at = hoodAt as ((x: number, z: number) => number) | null;
+      if (at) {
+        const z = -2.3, x = 0.045, y0 = at(0, z), nrm = v3(0, 1, -(at(0, z + 0.05) - at(0, z - 0.05)) / 0.1).normalize();
+        const disc = new THREE.CircleGeometry(x, 40), up = v3(0, 0, 1).addScaledVector(nrm, -nrm.z).normalize();
+        disc.applyMatrix4(new THREE.Matrix4().makeBasis(up.clone().cross(nrm).normalize(), up, nrm)); disc.translate(0, y0 + 0.004, z);
+        kit.add('emblem', disc);
+        return;
+      }
       const z = P.noseStyle === 'vela' ? ZF + 0.16 : hyper ? ZF + 0.13 : ZF + 0.1, y = body.top(z, 0), nrm = body.topNormal(0, z);
       const disc = new THREE.CircleGeometry(hyper ? 0.034 : 0.03, 32);
       const q = new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), nrm);
