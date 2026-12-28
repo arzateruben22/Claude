@@ -28,7 +28,7 @@ export type { CarId, Edition } from './car-shape';
 // edition: the OC Hypercar's. 'standard' (the car earned on Founders' Road) has neutral white strips and blades; the default
 // ('founder') has Founder Ice. No other car has either.
 // materials: the quality of its materials (their textures' size) when it is not the shape's: the menu's car on Low (PlayerCar)
-export interface CarOptions { edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle; doorMirror?: boolean | 'both' }   // rim: a garage style in place of the car's own
+export interface CarOptions { wipers?: boolean; liquid?: boolean; edition?: Edition; car?: CarId; paint?: number; quality?: Quality; materials?: Quality; cabin?: 'full' | 'shell'; caliper?: number; contactShadow?: boolean; wheels?: boolean; rim?: WheelStyle; doorMirror?: boolean | 'both' }   // rim: a garage style in place of the car's own
 
 // the colours each interior shows through the glass from outside
 const SIL: Record<string, [number, number]> = { gt: [0x161618, 0x5c2c12], brio: [0x161618, 0x1b2233], corsa: [0x141416, 0x1a1a1c], vela: [0x1a1a1c, 0x8e8981], hyper: [0x141416, 0x1a1a1c] };
@@ -66,7 +66,7 @@ const VELA_WHITE = (key: string) => ({ key, flake: 0, metal: 0.04, rough: 0.26, 
 // ones would wash the same way and were not shot)
 const NIGHT_LIFT = 0.1;
 // the body paint for a car, in its factory finish or in a store finish; cached per car, colour, quality and finish
-export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false) {
+export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', finish: PaintFinish | null = null, mirror = false, liquid = false) {
   const P = shapeFor(id), B = bodyFor(id), vela = P.brand === 'vela', oc = P.brand === 'oc' || id === 'rossini-scarlatta';   // (the Scarlatta: the hypercar's paint path, its masks and its own finish)
   const flake = oc ? 0.2 : vela ? 0.1 : 0.15, lines = mirror ? [] : B.shutLines(), key = mirror ? id + '-mirror' : id;
   // the OC Hypercar: a bright, cool light silver and its gloss-black two-tone drawn by the paint shader (P.masks, body only)
@@ -86,7 +86,8 @@ export function carPaint(paint: number, q: Quality, id: CarId = 'rossini-gt', fi
   // (the cars pass, 2026-12-16: and the Rovente's Scarlatta Crimson, with its clear coat's sky tinted by the candy's hue at a
   // grazing angle, PF.flopTint; still the factory paint only)
   const flop = (id === 'oc-hyper' || id === 'rossini-scarlatta') && paint === P.paint && PF?.flop ? { flop: PF.flop, ...(PF.flopRetro ? { flopRetro: PF.flopRetro } : {}), ...(PF.flopTint ? { flopTint: PF.flopTint } : {}), ...(PF.cowl ? { cowl: PF.cowl } : {}), ...(PF.hood ? { hood: PF.hood } : {}) } : {};
-  const m = !finish
+  // (under the OC Halo: its own silver, ultra/halo-mats.ts, on the bonnet its driver sees)
+  const m = liquid ? M.paint(paint, q, lines, { key: id + '-liquid', flake: .02, metal: .72, rough: .19, coatRough: .015, env: 1.15, night: .1, liquid: true }) : !finish
     ? M.paint(paint, q, lines, oc ? { key, flake, rough: PF?.rough ?? 0.22, metal: PF?.metal ?? 0.8, masks, env: PF?.env, lift, bloom, ...(q === 'high' && PF?.flakeMap ? { flakeMap: PF.flakeMap, flakeTile: 0.05 } : {}), ...candy, ...flop } : vela && paint === P.paint ? VELA_WHITE(key) : { key, flake, rough: vela ? 0.3 : undefined, ...(paint === P.paint ? { night: NIGHT_LIFT } : {}), ...candy })
     : M.paint(paint, q, lines, { flake: finish.flake ? flake : 0, metal: finish.metalness, rough: finish.roughness, coat: finish.clearcoat, coatRough: finish.clearcoatRoughness, masks, ...(bloom ? { bloom } : {}), ...candy });
   // (cars pass 1, repair, the owner from the OC Hypercar's seat on Retro Low: the bonnet in shade drew as a near-black
@@ -197,7 +198,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   if (oc && extra.led) { wakeable(extra.led, 'ice', B.ZF, B.ZR); wakeable(lamps.lamp, 'ice', B.ZF, B.ZR); wakeable(lamps.tail, 'bar', B.ZF, B.ZR); if (extra.ledTail) wakeable(extra.ledTail, 'bar', B.ZF, B.ZR); }
   // the hypercar's side scoop (M1b repair): the shared dark, drawn a few depth steps nearer (polygon offset), so the
   // skin it lies 14 mm over never fights through it, however far off the camera is
-  if (P.face) extra.scoop = once('m.scoop', () => { const m = withAO(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.75 })); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; m.name = 'scoop'; return m; });
+  if (P.face || P.fangs) extra.scoop = once('m.scoop', () => { const m = withAO(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.75 })); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; m.name = 'scoop'; return m; });
   // (2026-11-23, the owner's references: a honeycomb mesh in the side intake, over the scoop's dark, drawn a step nearer
   // still so neither the skin nor the scoop's dark fights through it)
   // (judge round 1, 'high': the mesh couldn't be seen at any matched angle, its alpha-tested walls lost in the mips;
@@ -205,7 +206,9 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   // keeps the plain dark mesh)
   // (2026-11-23, the owner's crop: the phone's alpha-tested mesh, 5 cm cells cut at the test under the mips, drew as
   // single dark and light pixels that crawled as the car moved; the phone takes the opaque hex too, a shade darker)
-  if (P.face) extra.scoopMesh = once('m.scoopMesh' + q, () => { const m = (M.hexMeshOC(0.16, q === 'high' ? 0x3a3e44 : 0x2c3035) as THREE.MeshStandardMaterial).clone(); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; m.name = 'honeycomb'; return m; });
+  // (the Rovente's mouth: the same honeycomb nearly black, only its walls' glints showing)
+  if (P.fangs) extra.mouthMesh = once('m.mouthMesh' + q, () => { const m = (M.hexMeshOC(0.16, q === 'high' ? 0x3a3e44 : 0x2c3035) as THREE.MeshStandardMaterial).clone(); m.color.setHex(0x101215); m.name = 'honeycomb'; return m; });
+  if (P.face || P.fangs) extra.scoopMesh = once('m.scoopMesh' + q, () => { const m = (M.hexMeshOC(0.16, q === 'high' ? 0x3a3e44 : 0x2c3035) as THREE.MeshStandardMaterial).clone(); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -8; m.name = 'honeycomb'; return m; });
   // (judge round 1: the bonnet's and the humps' louvre slats in satin black, not the gloss trim, which caught the sky
   // and read as grey squares head on)
   // (judge round 2: head on (lowfront) the slats still read mid grey, median 124 to 152: the sky's reflection at a grazing
@@ -294,7 +297,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
       return spill;
     });
   }
-  if (P.goldBadge) out.emblem = once('m.emblemGold', () => new THREE.MeshPhysicalMaterial({ color: 0xd9a649, map: goldBadgeTex(256), alphaTest: 0.5, metalness: 1, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.05 }));
+  if (P.goldBadge) out.emblem = once('m.emblemGold', () => new THREE.MeshPhysicalMaterial({ color: 0xf2b54a, map: goldBadgeTex(256), alphaTest: 0.5, metalness: 0.45, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }));
   return out;
 }
 
@@ -305,17 +308,22 @@ export function aoFor(B: CarBody) {
   // per-vertex darkening drew grey, stepped patches on the fenders, the bonnet's edges and the flanks behind the front
   // wheels. Every other car keeps the test exactly as it was)
   const facing = B.P.id === 'oc-hyper';
+  // (the Rovente's front arches too, 2026-12-27: its bonnet beside the ridges folds down inside the test's radius, and was
+  // drawn as a grey patch with a saw-tooth edge either side of the screen)
+  const into = (A: { z: number }) => facing || (!!B.P.fangs && A.z < 0);
   return (p: V3, n: V3) => {
     let a = 0.62 + 0.38 * sstep(0.08, 0.7, p.y);
+    // (the Rovente's mouth: what lies down its tunnels is marked with short normals, rovente-mouth.ts, and is nearly black)
+    if (B.P.fangs && n.lengthSq() < 0.9) return 0.04;
     // (the hypercar: faces turning down darken over a ramp, not at a step, so the scoop's and the fenders' lower faces
     // shade smoothly instead of in steps along the triangles)
-    if (facing) a *= 1 - 0.45 * sstep(-0.2, -0.6, n.y);
+    if (facing || (B.P.fangs && p.z < -1.5)) a *= 1 - 0.45 * sstep(-0.2, -0.6, n.y);
     else if (n.y < -0.4) a *= 0.55;
     // inside the wheel wells, above the axle: the liner and the top of the tyre sit in the dark
     for (const A of B.ARCHES) {
       const d = Math.hypot(p.z - A.z, p.y - A.yc);
       if (Math.abs(p.x) > 0.45 && Math.abs(p.x) < 1.0 && d < A.R + 0.01 && p.y > 0.4) {
-        if (facing && (n.y * (A.yc - p.y) + n.z * (A.z - p.z)) / Math.max(d, 1e-6) < 0.2) continue;
+        if (into(A) && (n.y * (A.yc - p.y) + n.z * (A.z - p.z)) / Math.max(d, 1e-6) < 0.2) continue;
         a *= 0.3 + 0.7 * sstep(0.62, 0.35, (p.y - 0.4) / (A.R - 0.1));
       }
       // (the hypercar, 2026-11-23: the arch's upright edges from its axle height down to the sill face the wheel, in
@@ -360,11 +368,12 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   // Only the Rovente's two-door garage preview needs a second moving mirror.
   const passenger = id === 'rossini-scarlatta' && o.doorMirror === 'both' ? new Kit() : null;
   if (passenger) passenger.ao = kit.ao;
-  B.buildBody(kit, { q, glass: full, ...(mk ? { mirrors: false } : {}) });
+  B.buildBody(kit, { q, glass: full, wipers: o.wipers, ...(mk ? { mirrors: false } : {}) });
   if (mk) { mk.ao = kit.ao; B.mirrorParts(passenger ?? kit, 1, true); B.mirrorParts(mk, -1, true); }
   if (full) B.cabinSilhouette(kit);
   if (o.wheels ?? true) addWheels(kit, B, q, o.rim);          // false: the game adds its own wheels, which spin and steer
   const mats = carMaterials(o.paint ?? P.paint, o.materials ?? q, o.caliper ?? P.caliper, id, o.edition);
+  if (o.liquid) mats.paint = carPaint(o.paint ?? P.paint, o.materials ?? q, id, null, false, true);
   const parts = kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'rearPaint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
   // The lacquer needs its own batch for the stock red. Expose both painted
   // panels as body paint so wraps (including Aurora) cover the entire car.

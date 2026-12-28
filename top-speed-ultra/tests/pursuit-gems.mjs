@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { build } from 'esbuild';
 import {
   CASE_PRICES, FOUND, FOUND_LABEL, GOALS, SEASON_START, TEMPESTA, calendar, foundLeft, foundToday, fresh, quote, transact,
+  POOL,
 } from '../src/ultra/rules.ts';
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -517,7 +518,7 @@ function season({ spend, once, road, ride }) {
     for (;;) {
       if (spend && !s.cases.length && s.gems >= CASE_PRICES[1]) go({ type: 'cases', count: 1 });
       if (!s.cases.length) break;
-      assert.deepEqual([quote(s).rows.map((r) => r.bp), quote(s).tempesta.bp], [[6000, 3000, 900, 100], 225], `day ${d + 1}, case ${opened + 1}`);
+      assert.deepEqual([quote(s).rows.map((r) => r.bp), quote(s).tempesta.bp], [[6000, 3000, 900, 100], 900 / POOL.epic.length], `day ${d + 1}, case ${opened + 1}`);
       go({ type: 'open' }); if (++opened === 4) fourth = d + 1;
       go({ type: 'dismiss' });
     }

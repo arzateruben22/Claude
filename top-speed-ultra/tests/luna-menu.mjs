@@ -7,14 +7,15 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { venueBrowser } from './venue-browser.mjs';
-import { fresh, ODDS } from '../src/ultra/rules.ts';
+import { fresh, HALO, ODDS } from '../src/ultra/rules.ts';
 import { promises } from './cases-wording.mjs';
+import { EACH, nowRe } from './each-epic.mjs';
 const OUT = resolve(process.env.LUNA_OUT || 'tests/out/luna'); mkdirSync(OUT, { recursive: true });
 const OLD = { common: ['coastal_plate_frame', 'coastline_tee'], rare: ['pacific_tide_underglow', 'nightwave_bomber'], epic: ['prism_garage_lighting', 'prism_street_set', 'tempesta'], ultra: ['aurora_wrap', 'aurora_shift_set'] };
-const NEW = { common: [...OLD.common, 'orange_grove_tee'], rare: [...OLD.rare, 'pier_club_jacket', 'rooftop_key'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta', 'luna'], ultra: [...OLD.ultra, 'high_tide_set'] };
+const NEW = { common: [...OLD.common, 'orange_grove_tee'], rare: [...OLD.rare, 'pier_club_jacket', 'rooftop_key'], epic: ['prism_garage_lighting', 'prism_street_set', 'santa_ana_set', 'tempesta', 'luna', ...(HALO.on ? [HALO.item] : [])], ultra: [...OLD.ultra, 'high_tide_set'] };
 const box = (pool) => ({ id: 'box/1', version: 1, cost: 0, source: 'earned', pool, odds: ODDS });
 const plain = async (pg, at, what) => assert.deepEqual(promises(await pg.locator(at).first().innerText()), [], what);   // (no guarantee, no counter: owner, 2026-12-23)
-const TERMS = 'Cosmetics, one place key, one character, Luna, and one car, the Tempesta.';
+const TERMS = `Cosmetics, one place key, one character, Luna, and ${HALO.on ? 'two cars, the Tempesta and the OC Halo' : 'one car, the Tempesta'}.`;
 const KEY = 'oc.ultra.sandbox.v1';
 const browser = await venueBrowser(), errors = [];
 // Over http, as players have it: opened from disk, Chromium now and then starts a reload with an empty storage (2026-12-23:
@@ -77,8 +78,8 @@ try {
   await pg.getByRole('button', { name: 'Cases', exact: true }).last().click(); await pg.getByRole('button', { name: /^1 case ·/ }).click();
   await plain(pg, '.ur', 'the purchase step'); assert.ok((await pg.locator('.ur-scroll').innerText()).includes(TERMS), 'the terms name her and the Tempesta');
   const review = await pg.locator('.ur-odds').innerText();
-  assert.match(review, /Tempesta\s+3%[\s\S]*a new case[\s\S]*Prism lighting\s+1\.8%[\s\S]*Santa Ana\s+1\.8%[\s\S]*Tempesta\s+1\.8%[\s\S]*Luna\s+1\.8%/i); assert.equal(await pg.locator('[data-new-case]').count(), 1);
-  assert.match(await pg.locator('[data-older-case]').innerText(), /bring Orange Grove, Pier Club, Rooftop Key, Santa Ana, Luna, or High Tide: it was issued before they joined/);
+  assert.match(review, nowRe(/Tempesta\s+3%[\s\S]*a new case[\s\S]*Prism lighting\s+1\.8%[\s\S]*Santa Ana\s+1\.8%[\s\S]*Tempesta\s+1\.8%[\s\S]*Luna\s+1\.8%/i)); assert.equal(await pg.locator('[data-new-case]').count(), 1);
+  assert.match(await pg.locator('[data-older-case]').innerText(), HALO.on ? /bring Orange Grove, Pier Club, Rooftop Key, Santa Ana, Luna, OC Halo, or High Tide: it was issued before they joined/ : /bring Orange Grove, Pier Club, Rooftop Key, Santa Ana, Luna, or High Tide: it was issued before they joined/);
   await pg.locator('[data-older-case]').scrollIntoViewIfNeeded(); await shot(pg, '3-review-older-case');
   assert.equal(await pg.locator('[data-confirm]').count(), 1);
   await pg.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -97,8 +98,8 @@ try {
   console.log('PASS on: locked card and its figures, her page and back, both odds tables on a case purchase, one purchase at 675 gems, chosen, kept after a reload');
   // the next case can hold her: 1.8% on the card and the table
   const p2 = await open(on, { ...base, cases: [box(NEW)] });
-  await picker(p2); assert.match(await p2.locator('.luna-gate').innerText(), /1\.8% on your next case, no guarantee/); await plain(p2, '.cast-case', 'her card'); await p2.locator('#luna-ways').click(); await p2.waitForSelector('[data-luna-chance]'); await plain(p2, '.ur', 'her page, in the next case'); await shot(p2, '5-her-page');
-  await p2.getByRole('button', { name: 'Cases', exact: true }).last().click(); assert.match(await p2.locator('.ur-odds').innerText(), /Luna\s+1\.8%/); await plain(p2, '.ur', 'the Cases page');
+  await picker(p2); assert.match(await p2.locator('.luna-gate').innerText(), nowRe(/1\.8% on your next case, no guarantee/)); await plain(p2, '.cast-case', 'her card'); await p2.locator('#luna-ways').click(); await p2.waitForSelector('[data-luna-chance]'); await plain(p2, '.ur', 'her page, in the next case'); await shot(p2, '5-her-page');
+  await p2.getByRole('button', { name: 'Cases', exact: true }).last().click(); assert.match(await p2.locator('.ur-odds').innerText(), nowRe(/Luna\s+1\.8%/i)); await plain(p2, '.ur', 'the Cases page');
   assert.equal(await p2.locator('[data-new-case],[data-older-case]').count(), 0); assert.ok(await wide(p2)); await p2.locator('.ur-odds').scrollIntoViewIfNeeded(); await shot(p2, '5-cases-odds');
   await p2.context().close();
   // the reveal (the wallet as a case left it, before Continue)
@@ -107,7 +108,7 @@ try {
   // (the words themselves: the styles show the tier in capitals)
   assert.match(await p3.locator('.ur-reveal').textContent(), /Epic[\s\S]*Luna[\s\S]*yours for good/); await p3.waitForFunction(() => document.querySelector('.ur-reveal .fit-reveal.on') && window.__castStage?.id === 'luna' && window.__castStage.tris > 0, null, { timeout: 180000 }); await p3.waitForTimeout(2500); await shot(p3, '6-reveal');
   await p3.context().close();
-  console.log('PASS on: 1.8% on the card and in the table; the reveal');
+  console.log(`PASS on: ${EACH} on the card and in the table; the reveal`);
   assert.deepEqual(errors, []);
   console.log('pictures in ' + OUT);
 } finally { await browser.close(); for (const x of servers) x.close(); }

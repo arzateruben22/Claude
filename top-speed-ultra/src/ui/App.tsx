@@ -9,7 +9,7 @@ import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { TEST_RIDE } from '../game/testRide';
-import { AURORA } from '../ultra/atelier';
+import { AURORA, bodyName, bodyRow } from '../ultra/atelier';
 import { VESPERA } from '../ultra/vespera';
 import { GaragePanel } from './garage/Garage';
 import { land } from './garage/landing';
@@ -45,7 +45,7 @@ import { playableCharacter, packOffer } from '../game/castPack';
 import { carById, garageCars, paintForEdition } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
 import { HypercarProgress, ProgressStrip, RunProgressLine, VenueMembership, tempestaLine } from './progress';
-import { LUNA, TEMPESTA } from '../ultra/rules';
+import { HALO, LUNA, TEMPESTA } from '../ultra/rules';
 import { rememberReward } from '../ultra/returnRoute';
 import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
@@ -629,7 +629,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   useEffect(()=>{
     // Rewards shows an item on your car: the Garage opens on that very card, or with that colour on the car
     const off=watchUltraPreview(id=>{
-      if(id===AURORA)land({color:id});else if(id===VESPERA)land({card:id});else if(id===TEMPESTA.item)land({card:TEMPESTA.car});else return;
+      if(id===AURORA)land({color:id});else if(id===VESPERA||id===HALO.item)land({card:id});else if(id===TEMPESTA.item)land({card:TEMPESTA.car});else return;
       setPanel('garage');
     });
     const crewClosed=()=>{if(returnToRewards())setPanel('store');};
@@ -690,7 +690,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // that is saved, so owning it applies at once
   const wantUltra = () => { if (graphicsOf(settingsRef.current) !== 'ultra') update(graphicsPatch('ultra')); };
   const ultraDrive = () => { setUltraOpen(false); if (screen === 'menu') drive('free', undefined); else resume(); };
-  useEffect(() => { notices.hold(panel === 'store' || ultraOpen); }, [notices, panel, ultraOpen]);
+  // (and through Pursuit's intro: the instruments, and the message line with them, are not up yet)
+  const introUp = screen === 'playing' && introUi !== 'off' && introUi !== 'hud';
+  useEffect(() => { notices.hold(panel === 'store' || ultraOpen || introUp); }, [notices, panel, ultraOpen, introUp]);
   // the try says that it has begun, and when its last seconds come; between the two there is only the drive
   const trying = tryRunning();
   useEffect(() => {
@@ -886,7 +888,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <div className="mp-hero">
         <p className="nx-eyebrow">Your car</p>
         {/* the chosen car's name, large; it is the way to the garage (paints, wheels, the car's numbers) */}
-        <h2 className="mp-h"><button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${car.name}, paints and wheels`}><b>{car.name}</b></button></h2>
+        <h2 className="mp-h"><button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${game.current?.carName ?? car.name}, paints and wheels`}><b>{game.current?.carName ?? car.name}</b></button></h2>
         <CarFigures car={car} />
         <p className="mp-brief" id="run-brief">{TILE_BRIEF[tile]}</p>
       </div>
@@ -996,7 +998,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the road map turned on in the drive: past 100 mph a phone's map stands aside (hud-layout.css, data-fast), so say when it comes
   const showMap = () => {
     game.current?.setCorner('map');
-    if (layout !== 'desk' && appRef.current?.querySelector('.hud[data-fast]')) toast('Map on. It shows under 90 mph');
+    if (layout !== 'desk' && appRef.current?.querySelector('.hud[data-fast]')) toast('Map on. It shows under 90 mph', 'info', 'result');   // (the answer to your own tap: a tip would be dropped within 20 s of another)
   };
 
   return (
@@ -1004,9 +1006,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       style={{ '--map': `${cornerPx}px`, '--vis-t': `${vis.t}px`, '--vis-r': `${vis.r}px`, '--vis-b': `${vis.b}px`, '--vis-l': `${vis.l}px` } as CSSProperties}>
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
-        assists={null} onGear={() => game.current?.holdManual()} />
+        queue={notices} assists={null} onGear={() => game.current?.holdManual()} />
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current && !tagOn &&
-        <ActivityHUD ref={activityHud} game={game.current} />}
+        <ActivityHUD ref={activityHud} game={game.current} say={(t) => toast(t, 'info', 'result', 2000)} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&
         <TagHud ref={tagHud} game={game.current} touch={coarse || settings.showTouch} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
@@ -1092,7 +1094,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       {playing && !venueUi.parked && (coarse || settings.showTouch) && game.current && (
-        <Touch input={game.current.input} manual={manualOn} onShift={(d) => game.current?.pushAction(d > 0 ? 'shiftUp' : 'shiftDown')} />
+        <Touch onHint={(t) => toast(t, 'info', 'result', 3000)} input={game.current.input} manual={manualOn} onShift={(d) => game.current?.pushAction(d > 0 ? 'shiftUp' : 'shiftDown')} />
       )}
 
       {/* Pursuit's intro: the lights at the screen's edges, and the whole screen a skip target while a shot is up (the
@@ -1278,7 +1280,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
       {bootShown && gfx === 'ok' && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
       {/* the one notice (toasts, hints, results): over the menu and the drive, under a lost-context card */}
-      <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} />
+      <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} quiet={playing} />
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
 {/* (a walk has its own page and context: this waits until the player is back at the car) */}
       {gfx !== 'ok' && screen !== 'foot' && (
@@ -1464,10 +1466,12 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
         const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
         // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
-        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
+        // (the OC Halo goes by its own name; the car it drives as is on its card in the garage)
+        const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : c.name;
+        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = halo ? bodyRow(HALO.item)!.paint.hex : worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
-            aria-label={owned ? c.name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
+            aria-label={owned ? name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
             onClick={() => {
               if (!owned) { onLocked(c.id); return; }
               if (on) return;
@@ -1475,7 +1479,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
               game.applyCarChoice(); onPick();
             }}>
             <i className="sw" aria-hidden="true" style={{ background: chipCss(hex) }} />
-            <b>{c.name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
+            <b>{name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
             {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
                 repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}

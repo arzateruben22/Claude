@@ -31,7 +31,9 @@ export interface HandShape {
   /** how much tendons, knuckles and veins show (0..1), and how deep the folds over the joints are */
   tendon: number; vein: number; fold: number;
 }
-export type RingKind = 'band' | 'knife' | 'twist' | 'solitaire' | 'eternity' | 'trio' | 'halo' | 'spaced';
+/** plain gold: `band` (what others wear), `flat` crisp-edged, `dome` chunky and round, `knife` one sharp ridge, `twist` two cords laid round each other, `bead` a string of beads, `wrap` a slim wire twice round, `signet` a flat face with a crescent moon; set with stones: `solitaire` one, `halo` one in a ring of small ones, `trio`, `spaced` set apart, `eternity` round ones all the way along, `baguette` oblong ones, `pave` covered in small ones */
+export type RingKind = 'band' | 'flat' | 'dome' | 'knife' | 'twist' | 'bead' | 'wrap' | 'signet' | 'solitaire' | 'halo' | 'trio' | 'spaced' | 'eternity' | 'baguette' | 'pave';
+export type GemCut = 'round' | 'oval' | 'cushion' | 'emerald' | 'marquise' | 'pear';
 export interface RingSpec {
   hand: 'L' | 'R';
   /** 0 index, 1 middle, 2 ring finger, 3 little, 4 thumb */
@@ -44,9 +46,13 @@ export interface RingSpec {
   /** along the finger and off the skin (mm) */
   wide: number; thick: number;
   metal: number;
-  /** the biggest stone's radius (mm) */
-  stone?: number;
+  /** the biggest stone's radius (mm; a signet's: its face's), and how that stone is cut (round when unset) */
+  stone?: number; cut?: GemCut;
+  /** how far it is worn round toward the thumb (degrees): a stone on the first finger looks at the driver and not at the windscreen */
+  turn?: number;
 }
+/** where on a hand a ring sits, whichever hand: two rings on one bone each have their own outline of the finger under them (tools/wheel-hands/bake.ts, wheel-hands.ts) */
+export const seatOf = (r: Pick<RingSpec, 'finger' | 'joint' | 'at'>) => `${r.finger}${r.joint ? 'b' : ''}@${r.at}`;
 export interface WatchSpec { side: 'L' | 'R'; /** the case's radius, the bracelet's width, its bars' thickness (m) */ r: number; band: number; thick: number; metal: number; face: number; /** the case's middle, up the arm from the wrist's crease (m) */ up: number }
 export interface RealHands {
   id: HandsId; shape: HandShape;
@@ -70,18 +76,32 @@ export const HANDS: Record<HandsId, RealHands> = {
   luna: {
     id: 'luna', skin: TONES.skin, nail: TONES.nails,
     shape: { length: 0.88, breadth: 0.8, depth: 0.82, finger: 0.93, taper: 0.9, reach: 1.07, wrist: 0.9, fore: 0.86, nail: { length: 1.1, width: 1.26, free: 2.2, set: { long: 0.52, wide: 0.7, free: 2, tip: 2, narrow: 0.1 }, bed: 0.26, tip: 0.8 }, tendon: 0.55, vein: 0.12, fold: 0.6 },
-    // no two the same, never two at one joint, and never two stones side by side that would knock. The thumb, the first finger (both
-    // its bones) and the second are what a driver sees of her own hands all day, so that is where most of them are
+    // no two the same. What a driver sees of her own hands all day is the thumb and the root of the first finger (with a slim rim the second
+    // bones as well): there gold and diamonds stand side by side, some touching, and the stones on the first finger are turned to face her.
+    // The other fingers' show as soon as a hand leaves the wheel, and on foot. None on a joint, none through another (tests/wheel-hands.mjs)
     rings: [
-      { hand: 'R', finger: 4, at: 0.52, kind: 'eternity', wide: 4.39, thick: 1.89, metal: PALE, stone: 2.19 },
-      { hand: 'R', finger: 0, at: 0.4, kind: 'solitaire', wide: 2.44, thick: 1.65, metal: PALE, stone: 4.88 },
-      { hand: 'R', finger: 0, joint: 1, at: 0.5, kind: 'band', wide: 3.17, thick: 1.42, metal: GOLD },
-      { hand: 'R', finger: 1, at: 0.54, kind: 'trio', wide: 2.44, thick: 1.53, metal: GOLD, stone: 2.75 },
-      { hand: 'L', finger: 4, at: 0.52, kind: 'twist', wide: 4.88, thick: 2.12, metal: GOLD },
-      { hand: 'L', finger: 0, at: 0.4, kind: 'halo', wide: 2.44, thick: 1.65, metal: GOLD, stone: 3.38 },
-      { hand: 'L', finger: 0, joint: 1, at: 0.5, kind: 'spaced', wide: 2.68, thick: 1.42, metal: PALE, stone: 1.88 },
-      { hand: 'L', finger: 1, at: 0.52, kind: 'knife', wide: 3.66, thick: 1.89, metal: GOLD },
-      { hand: 'L', finger: 2, at: 0.36, kind: 'band', wide: 4.15, thick: 1.53, metal: PALE },
+      { hand: 'R', finger: 4, at: 0.34, kind: 'dome', wide: 5, thick: 2, metal: GOLD },
+      { hand: 'R', finger: 4, at: 0.575, kind: 'solitaire', cut: 'cushion', wide: 2.6, thick: 1.7, metal: PALE, stone: 4.8 },
+      { hand: 'R', finger: 4, at: 0.79, kind: 'bead', wide: 2.9, thick: 1.5, metal: GOLD },
+      { hand: 'R', finger: 0, at: 0.27, kind: 'eternity', wide: 4.6, thick: 1.7, metal: PALE, stone: 1.85 },
+      { hand: 'R', finger: 0, at: 0.382, kind: 'twist', wide: 3.8, thick: 1.8, metal: GOLD },
+      { hand: 'R', finger: 0, at: 0.485, kind: 'solitaire', wide: 2.4, thick: 1.6, metal: GOLD, stone: 5, turn: 38 },
+      { hand: 'R', finger: 0, joint: 1, at: 0.46, kind: 'eternity', wide: 2.8, thick: 1.3, metal: GOLD, stone: 1.25 },
+      { hand: 'R', finger: 1, at: 0.56, kind: 'solitaire', cut: 'pear', wide: 2.4, thick: 1.5, metal: PALE, stone: 4.2 },
+      { hand: 'R', finger: 2, at: 0.4, kind: 'knife', wide: 3, thick: 1.5, metal: GOLD },
+      { hand: 'R', finger: 2, at: 0.495, kind: 'solitaire', cut: 'emerald', wide: 2.4, thick: 1.5, metal: PALE, stone: 4 },
+      { hand: 'R', finger: 3, at: 0.38, kind: 'halo', wide: 2.3, thick: 1.4, metal: PALE, stone: 2.2 },
+      { hand: 'L', finger: 4, at: 0.335, kind: 'pave', wide: 4.6, thick: 1.8, metal: PALE },
+      { hand: 'L', finger: 4, at: 0.58, kind: 'signet', wide: 3.8, thick: 1.6, metal: GOLD, stone: 4.2 },
+      { hand: 'L', finger: 4, at: 0.8, kind: 'spaced', wide: 2.6, thick: 1.3, metal: GOLD, stone: 1.6 },
+      { hand: 'L', finger: 0, at: 0.27, kind: 'baguette', wide: 4.4, thick: 1.7, metal: PALE, stone: 1.5 },
+      { hand: 'L', finger: 0, at: 0.38, kind: 'flat', wide: 4, thick: 1.8, metal: GOLD },
+      { hand: 'L', finger: 0, at: 0.485, kind: 'halo', wide: 2.4, thick: 1.6, metal: GOLD, stone: 3.6, turn: 38 },
+      { hand: 'L', finger: 0, joint: 1, at: 0.42, kind: 'wrap', wide: 4.2, thick: 1.3, metal: GOLD, stone: 1.5 },
+      { hand: 'L', finger: 1, at: 0.56, kind: 'solitaire', cut: 'marquise', wide: 2.4, thick: 1.5, metal: GOLD, stone: 4.2 },
+      { hand: 'L', finger: 2, at: 0.4, kind: 'twist', wide: 2.8, thick: 1.4, metal: PALE },
+      { hand: 'L', finger: 2, at: 0.492, kind: 'trio', wide: 2.4, thick: 1.5, metal: GOLD, stone: 2.7 },
+      { hand: 'L', finger: 3, at: 0.38, kind: 'solitaire', cut: 'oval', wide: 2.3, thick: 1.4, metal: PALE, stone: 3.1 },
     ],
   },
   chad: {

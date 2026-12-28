@@ -31,6 +31,8 @@ def loop(still, q):
     print({f: os.path.getsize(os.path.join(out, f)) // 1024 for f in ('street-loop.webp', 'street.webp')}, 'KB')
 if src == 'loop':
     src, out = sys.argv[2:4]; loop(next((a[8:] for a in sys.argv if a.startswith('--still=')), ''), int(next((a[4:] for a in sys.argv if a.startswith('--q=')), 22))); sys.exit()
+PRIVATE = {'oc_halo'}                                # (bodies in the owner's test build alone: a flag keeps them out of the others)
+SILVER = {'oc_halo'}                                 # (polished silver gives back the dark showroom: its mid tones are lifted, or it reads as black)
 SKIP = {'oc-hyper-standard'}                        # (the hypercar's own picture does for both editions)
 UNIT = 0                                            # one scale for every car: the Rossini GT is W wide
 def bounds(f):
@@ -48,6 +50,7 @@ for f in sorted(glob.glob(os.path.join(src, '*-rgb.png'))):
     c = np.asarray(rgb.crop(box)).astype(np.float32) / 255
     # the picture's edge is the car over black: divide the cover back out, so no dark fringe shows on the street
     c = np.where(a[..., None] > 0.05, np.clip(c / np.maximum(a[..., None], 0.05), 0, 1), 0)
+    if cid in SILVER: c = np.where(c.max(2, keepdims=True) > 0.02, c * np.clip(c.max(2, keepdims=True), 0.02, 1) ** -0.42, c)
     # night: the showroom's light comes down, cooler at the foot, a cyan rim from the right and a magenta one from the left
     y = np.linspace(0, 1, c.shape[0])[:, None, None]; x = np.linspace(0, 1, c.shape[1])[None, :, None]
     lamp = np.clip((c[..., :1] - np.maximum(c[..., 1:2], c[..., 2:3])) * 3, 0, 1)      # (the tail lamps keep their light)
@@ -74,6 +77,8 @@ with open(os.path.join(out, 'rides.ts'), 'w') as t:
     for cid, w, h, has in rows:
         t.write(f"import {v(cid)} from './{cid}.webp';\n" + (f"import {v(cid)}_p from './{cid}-paint.webp';\n" if has else ''))
     t.write('export type Ride = { pic: string; paint?: string; w: number; h: number };\nexport const RIDES: Record<string, Ride> = {\n')
-    for cid, w, h, has in rows: t.write(f"  '{cid}': {{ pic: {v(cid)}, {f'paint: {v(cid)}_p, ' if has else ''}w: {w}, h: {h} }},\n")
+    for cid, w, h, has in rows:
+        row = f"'{cid}': {{ pic: {v(cid)}, {f'paint: {v(cid)}_p, ' if has else ''}w: {w}, h: {h} }}"
+        t.write(f"  ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {{ {row} }} : {{}}),\n" if cid in PRIVATE else f"  {row},\n")
     t.write("};\n/** a car whose picture is another's (the same body) */\nexport const RIDE_AS: Record<string, string> = {};\n")
 print(rows, sum(os.path.getsize(f) for f in glob.glob(os.path.join(out, '*.webp'))) // 1024, 'KB')
