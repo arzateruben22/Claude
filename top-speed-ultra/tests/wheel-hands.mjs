@@ -75,10 +75,26 @@ test('gloves worn alone: the glove its own colour, the bare arm above it the ski
     assert.ok(n[0] > 1000 && n[1] > 60 && !bad[0] && !bad[1], `${id} ${set}: ${n} points, ${bad} the wrong colour`); A.dispose();
   }
 });
+test('a hand that opens or closes on its way keeps its fingers: no stalk, no bead at the tip', () => {
+  // (every edge of the hand's skin beyond the knuckles, on the way against the shorter of its two ends: with each point on its own curve the fingers
+  // drew out thin half way there, 2026-12-27, seen in Retro as black fingertips)
+  for (const id of M.ALL_HANDS) for (const rim of ['shared', 'scarlatta']) for (const [pose, side] of [['wave', 1], ['knee', 0]]) {
+    const A = arms(lookOf(id), rim), o = mesh(A, 'skin'), g = o.geometry, W = g.attributes.skinIndex, all = [];
+    A.setPose(pose); let ms = 0;
+    for (let i = 0; i <= 12; i++) { const t0 = performance.now(); A.setWheelAngle(0, i ? 0.025 : 0.0005); ms = i ? ms + performance.now() - t0 : 0; all.push(Float32Array.from(g.attributes.position.array)); }
+    const I = g.index.array.subarray(0, Math.min(g.index.count, g.drawRange.count)), L = (P, a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]), E = [];
+    for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3]; if (a < b && W.getX(a) === side * 3 + 2 && W.getX(b) === side * 3 + 2) { const l = Math.min(L(all[0], a, b), L(all[12], a, b)); if (l > 0.0012) E.push([a, b, l]); } }
+    let worst = 9; for (let i = 1; i < 12; i++) { const r = E.map(([a, b, l]) => L(all[i], a, b) / l).sort((x, y) => x - y); worst = Math.min(worst, r[Math.floor(r.length * 0.02)]); }
+    if (rim === 'shared') console.log(`  ${id} ${pose}: the shortest fiftieth of ${E.length} edges at ${(worst * 100).toFixed(0)} % on the way, ${(ms / 12).toFixed(2)} ms a frame`);
+    assert.ok(worst > 0.7, `${id} ${rim} ${pose}: the skin draws in to ${(worst * 100).toFixed(0)} % on the way`); A.dispose();
+  }
+});
+// (every number of what is drawn. Until 2026-12-27 also those of the hand that is not: one that has gone back to the wheel keeps the shape of its last frame
+// on the way there, and the way itself changed that night. These four sums were taken with the hands' code as it was before that)
 test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones)', () => {
-  const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const b = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
+  const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; const I = o.geometry.index.array, R = o.geometry.drawRange, drawn = new Uint8Array(o.geometry.attributes.position.count); for (let i = R.start; i < Math.min(I.length, R.start + R.count); i++) drawn[I[i]] = 1; for (const k of Object.keys(o.geometry.attributes).sort()) { let b = o.geometry.attributes[k].array; if (k === 'position' || k === 'normal') { b = Float32Array.from(b); for (let v = 0; v < b.length / 3; v++) if (!drawn[v]) b.fill(0, v * 3, v * 3 + 3); } h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
     A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
-  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['8c802a5796caaf24', 'ce1fe96edc3bdd94', 'e531be5dfdc54475', 'f13c029124167e80']);
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['20abdd86237074f8', 'd1b939026d56a51e', '7472fc008e5fe56c', 'a903f3b17ba6f951']);
 });
 test('the hollow beside the thumb stays shallow on everybody: the skin in it lightly shaded, no pit', () => {
   for (const id of M.CAST_HANDS) for (const rim of RIMS) {

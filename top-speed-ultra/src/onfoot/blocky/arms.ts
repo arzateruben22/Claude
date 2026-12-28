@@ -34,7 +34,7 @@ import type { FaceId } from './faces';
 import { laced, lunaWears, mulc, put, rgb, SKIN_V, TONES } from './luna-cloth';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 import { BANDS, HANDS, hasRealHands, toneOf, type CastHandsId, type HandsId } from './real-hands';
-import { ahead, CUTS, castLook, offRim, type CastPoints } from './cast-hands';
+import { ahead, CUTS, castLook, offRim, turning, type CastPoints, type Turning } from './cast-hands';
 import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
 
@@ -873,15 +873,16 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     a.set(skinM.idx); g.setIndex(new THREE.BufferAttribute(a, 1)); handVerts.forEach((v, i) => { for (let c = 0; c < 4; c++) at[v * 4 + c] = handAttr[i * 4 + c]; }); g.setAttribute('aHand', new THREE.BufferAttribute(at, 4)); handGeo = g; showHands();
   };
   /** a hand on its way off the wheel (k 0 on it .. 1 there): its points part way, its rings on their fingers */
-  const mp = new THREE.Vector3(), mq = new THREE.Vector3(), nAcc = real ? new Float32Array(movingHand(real).n * 3) : null, cur = real ? new Float32Array(movingHand(real).n * 3) : null;
+  const mp = new THREE.Vector3(), mq = new THREE.Vector3(), nAcc = real ? new Float32Array(movingHand(real).n * 3) : null, cur = real ? new Float32Array(movingHand(real).n * 3) : null, way = real ? new Float32Array(movingHand(real).n * 3) : null, turns = new Map<string, Turning>();
+  const turnTo = (key: MoveKey) => { let t = turns.get(key); if (!t) { const G = movingNow(); turns.set(key, t = turning(real!, rimKind, key, G.n, G.skin)); } return t; };
   const soft: Record<string, Float32Array> = {}, placeOf = (G: ReturnType<typeof movingHand>, k: string) => !glove || !G.places[k] ? G.places[k] : soft[k] ??= (CUTS.n++, leather(G, G.places[k], undefined).A);   // (a glove's own places, made as they are first asked for)
   /** (the moving hand ends 45 mm up the arm; a man's forearm starts at 60, where Chad's cuff hides the step: a bare one's wrist is drawn on up to it, mm) */
   const short = cast && wristIn ? held!.arm[0].reduce((a, p) => a + p[0] * held!.fd[0] + p[1] * held!.fd[1] + p[2] * held!.fd[2], 0) / held!.arm[0].length + 14 - 45.5 : 0;
   const moveHand = (side: number, key: MoveKey, k: number) => {
     const G = movingNow(), A = placeOf(G, rimKind), B = placeOf(G, key), n = G.n, P = handGeo!.attributes.position as THREE.BufferAttribute, N = handGeo!.attributes.normal as THREE.BufferAttribute, v0 = moveBase[side], c = cur!, a = nAcc!; a.fill(0);
-    // (through the place half way there, so the fingers turn about their joints and not along straight lines: a curve through the three)
-    const M = placeOf(G, key + '-half'), S0 = placeOf(G, 'shared'), ka = M ? (1 - k) * (1 - 2 * k) : 1 - k, km = M ? 4 * k * (1 - k) : 0, kb = M ? k * (2 * k - 1) : k, at = (i: number) => A[i] * ka + B[i] * kb + (M ? (M[i] + (A[i] - S0[i]) / 2) * km : 0);
-    for (let v = 0; v < n; v++) { const i = v * 3, w = sm(-14, 24, A[i + 2]); mp.set(at(i), at(i + 1), at(i + 2)); if (w > 0) mp.lerp(mq.copy(mp).applyQuaternion(armTurn!), w); if (wristIn && w > 0.4) { if (short > 12) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], m = Math.max(0, (up - 12) / 33) * short; mp.x += f[0] * m; mp.y += f[1] * m; mp.z += f[2] * m; } wristIn(mp, short > 12); } if (!bareArm) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], t = tuckAt(side, up); mp.x -= (mp.x - f[0] * up) * t; mp.y -= (mp.y - f[1] * up) * t; mp.z -= (mp.z - f[2] * up) * t; } c[i] = mp.x; c[i + 1] = mp.y; c[i + 2] = mp.z; }
+    // (the fingers turn about their own joints on the way: cast-hands.ts turning)
+    const T = turnTo(key), W = way!; if (k < 1) { T.at(k); T.skin(A, B, W); } else W.set(B);   // (there: the place itself, to the last number)
+    for (let v = 0; v < n; v++) { const i = v * 3, w = sm(-14, 24, A[i + 2]); mp.set(W[i], W[i + 1], W[i + 2]); if (w > 0) mp.lerp(mq.copy(mp).applyQuaternion(armTurn!), w); if (wristIn && w > 0.4) { if (short > 12) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], m = Math.max(0, (up - 12) / 33) * short; mp.x += f[0] * m; mp.y += f[1] * m; mp.z += f[2] * m; } wristIn(mp, short > 12); } if (!bareArm) { const f = held!.fd, up = mp.x * f[0] + mp.y * f[1] + mp.z * f[2], t = tuckAt(side, up); mp.x -= (mp.x - f[0] * up) * t; mp.y -= (mp.y - f[1] * up) * t; mp.z -= (mp.z - f[2] * up) * t; } c[i] = mp.x; c[i + 1] = mp.y; c[i + 2] = mp.z; }
     const I = G.idx; for (let t = 0; t < I.length; t += 3) { const p = I[t] * 3, q = I[t + 1] * 3, r = I[t + 2] * 3, ux = c[q] - c[p], uy = c[q + 1] - c[p + 1], uz = c[q + 2] - c[p + 2], vx = c[r] - c[p], vy = c[r + 1] - c[p + 1], vz = c[r + 2] - c[p + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [p, q, r]) { a[o] += x; a[o + 1] += y; a[o + 2] += z; } }
     for (let v = 0; v < n; v++) { const i = v * 3, l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1, x = a[i] / l, y = a[i + 1] / l, z = a[i + 2] / l; toBind(P, v0 + v, side, c[i] + x * swell, c[i + 1] + y * swell, c[i + 2] + z * swell, false); toBind(N, v0 + v, side, x, y, z, true); if (foreWay[side] && A[i + 2] > 8) foreWay[side]!(P.array, N.array as Float32Array, v0 + v); }
     P.addUpdateRange(v0 * 3, n * 3); N.addUpdateRange(v0 * 3, n * 3); P.needsUpdate = N.needsUpdate = true;
@@ -894,9 +895,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     if (!clothGeo || !real) return; const P = clothGeo.attributes.position as THREE.BufferAttribute, N = clothGeo.attributes.normal as THREE.BufferAttribute;
     for (const r of ringSet) {
       if (r.side !== side) continue;
+      // (as it lies there: turned from its place on the rim with the finger's bone; on the way it is fast to that bone)
       const a = boneOf(real, rimKind, r.finger, r.joint), b = boneOf(real, key, r.finger, r.joint), v3 = (p: V3) => new THREE.Vector3(...p), fr = (d: THREE.Vector3, n: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, n, new THREE.Vector3().crossVectors(d, n)));
-      const q0 = fr(v3(a.d), v3(a.n)), q = q0.clone().slerp(fr(v3(b.d), v3(b.n)), k).multiply(q0.clone().invert()), o0 = v3(a.o), o1 = o0.clone().lerp(v3(b.o), k);
-      for (let v = r.from; v < r.to; v++) { const i = (v - r.from) * 3; mp.set(r.p[i] + (r.whole[i] - r.p[i]) * k, r.p[i + 1] + (r.whole[i + 1] - r.p[i + 1]) * k, r.p[i + 2] + (r.whole[i + 2] - r.p[i + 2]) * k).sub(o0).applyQuaternion(q).add(o1); toBind(P, v, side, mp.x, mp.y, mp.z, false); mp.set(r.n[i], r.n[i + 1], r.n[i + 2]).applyQuaternion(q); toBind(N, v, side, mp.x, mp.y, mp.z, true); }
+      const q0 = fr(v3(a.d), v3(a.n)), e = k > 0 ? 1 : 0, way = k > 0 && k < 1, q = q0.clone().slerp(fr(v3(b.d), v3(b.n)), e).multiply(q0.clone().invert()), o0 = v3(a.o), o1 = o0.clone().lerp(v3(b.o), e), T = turnTo(key), bone = 4 + r.finger * 3 + (r.finger === 4 || r.joint ? 1 : 0); T.at(k);
+      for (let v = r.from; v < r.to; v++) {
+        const i = (v - r.from) * 3; mp.set(r.p[i] + (r.whole[i] - r.p[i]) * e, r.p[i + 1] + (r.whole[i + 1] - r.p[i + 1]) * e, r.p[i + 2] + (r.whole[i + 2] - r.p[i + 2]) * e).sub(o0).applyQuaternion(q).add(o1); const p = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [r.p[i], r.p[i + 1], r.p[i + 2]], [mp.x, mp.y, mp.z], false); toBind(P, v, side, p[0], p[1], p[2], false);
+        mp.set(r.n[i], r.n[i + 1], r.n[i + 2]).applyQuaternion(q); const m = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [r.n[i], r.n[i + 1], r.n[i + 2]], [mp.x, mp.y, mp.z], true); toBind(N, v, side, m[0], m[1], m[2], true);
+      }
       P.addUpdateRange(r.from * 3, (r.to - r.from) * 3); N.addUpdateRange(r.from * 3, (r.to - r.from) * 3);
     }
     P.needsUpdate = N.needsUpdate = true;
@@ -917,7 +922,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const calm = cast ? ahead(real as CastHandsId, rimKind) : null;
   /** every place a hand can go in a drive, cut now where it has not been (a wave, the watch, the knee and the ways there): behind a loading
    *  screen or in a pause, so no drive ever waits for one (Game.ts armsReady). Nothing to do the second time */
-  const ready = () => { if (!real) return; const G = movingNow(); for (const k of ['shared', rimKind, ...Object.values(HAND_AT).flatMap((x) => x ? [x, x + '-half'] : [])]) placeOf(G, k); };
+  const ready = () => { if (!real) return; const G = movingNow(); for (const k of ['shared', rimKind, ...Object.values(HAND_AT).flatMap((x) => x ? [x] : [])]) { const B = placeOf(G, k); if (way && k !== 'shared' && k !== rimKind) turnTo(k as MoveKey).lay(placeOf(G, rimKind), B); } };
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
     if (!M.verts) continue;
