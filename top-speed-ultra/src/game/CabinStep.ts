@@ -71,8 +71,16 @@ const BARE = [0.35, 0.85] as const;
 const SWAP_GLARE = 1;
 /** the asphalt at the swap in the walking pages, no grain: the tone that draws there as the drive's own street (0x494c51,
  *  anaheim/StreetMesh.ts) does in the drive's light, on the Retro look (Low) and the realistic one (HD and Ultra), whose
- *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and under the drive's own film light (film, 2026-12-28), and STEP_DUSK and STEP_NIGHT the same under its sunset and its night, measured at the swap on Ultra; and the share of its colour the painted double line keeps, for the same reason */
-export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d, film: 0x46474b }, STEP_DUSK = { lot: 0x4c554d, bar: 0x5f6960 }, STEP_NIGHT = { lot: 0x5d6967, bar: 0x6f7369 }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
+ *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and under the drive's own film light (film, 2026-12-28), and STEP_EVENING the same from sunset into the night; and the share of its colour the painted double line keeps, for the same reason */
+export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d, film: 0x46474b }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
+/** the drive's street through the evening, on foot: at how much night, and the tone there. Measured at the swap on Ultra at nine times
+ *  from sunset to dark: the street on foot darkens first and later, so the tone falls until about 4:52 PM and only then rises to the
+ *  night's (with one step from sunset's to night's it stood far too light at 4:54 PM) */
+export const STEP_EVENING = {
+  night: [0.16, 0.5, 0.72, 0.82, 0.88, 0.94, 1],
+  lot: [0x4c554d, 0x465251, 0x3c474a, 0x3f484a, 0x465150, 0x556060, 0x5d6967],
+  bar: [0x5f6960, 0x525b58, 0x444b4b, 0x414743, 0x484f4c, 0x575d57, 0x6f7369],
+};
 /** the shaders' own copies: `walk` how far the walking pages' asphalt and paint wear that tone (CabinStep.sky), `bare`
  *  how far the drive's street has let go of the car's hard shadow and its grain (CabinStep.bare) */
 export const STEP_U = { walk: { value: 0 }, bare: { value: 0 } };
