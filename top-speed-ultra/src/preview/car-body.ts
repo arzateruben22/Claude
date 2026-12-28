@@ -17,6 +17,7 @@ import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, t
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
+import { noseCut, roventeNose } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -548,6 +549,12 @@ function makeBody(P: ShapeParams) {
       if (o.clip && !o.clip(c)) continue;
       // openings
       const ax = Math.abs(c.x);
+      // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
+      if (P.fangs && c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06) {
+        const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], f = q.map((k) => noseCut(Math.abs(pos[k * 3]), pos[k * 3 + 1]));
+        if (f.every((v) => v >= 0)) continue;
+        if (f.some((v) => v > 0)) { for (const [x0, x1, x2] of [[0, 1, 2], [1, 3, 2]]) clipTri([q[x0], q[x1], q[x2]], [f[x0], f[x1], f[x2]], idx); continue; }
+      }
       if (WS_CLIP && n.y > 0.25) {
         // (the hypercar's windscreen opening, 2026-11-24: cut along the glass's own curved foot, not the straight quad
         // between its corners, which left a band of paint up to 5 cm deep under the glass's middle whose stepped edge
@@ -628,7 +635,7 @@ function makeBody(P: ShapeParams) {
     const intakeF = roundPoly(P.noseIntake, 0.04);
     const M = P.rearMesh;
     const meshR = M ? roundRect(M.w, M.h, 0.04, 0, M.cy) : null;
-    if (keep(v3(0, 0.3, ZF))) {
+    if (!P.fangs && keep(v3(0, 0.3, ZF))) {
       const s = capShape(ZF, false); s.holes.push(intakeF);
       const g = new THREE.ShapeGeometry(s, 6); g.rotateY(Math.PI); g.translate(0, 0, ZF);
       // (the Rovente's lower nose is red, lowCarbon[0] 0: its nose's cap in paint)
@@ -921,7 +928,10 @@ function makeBody(P: ShapeParams) {
     // standing a few millimetres over it (the lamp material: they light at night, PlayerCar.setHeadlights), and the turn
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
-    if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
+    if (P.fangs) {
+      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, high, ledStrip, beamAt));
+    }
+    else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const H = P.headBlocks, off = high ? 0.005 : 0.008, NO = high ? 48 : 28, NR = high ? 7 : 4, [cx, cy] = H.c, hw = H.w / 2, hh = H.h / 2;
       // the outline, counter-clockwise from the outer side's middle in (|x|, y): a rounded rectangle whose upper part leans
       // in by `lean` at the top
@@ -1133,7 +1143,7 @@ function makeBody(P: ShapeParams) {
       kit.add('lamp', bar);
     }
     // front intake: frame, tunnel, honeycomb, dark back
-    if (keep(v3(0, 0.25, ZF))) {
+    if (!P.fangs && keep(v3(0, 0.25, ZF))) {
       const pts = intakeF.getPoints(6);
       const cy = (Math.min(...pts.map((p) => p.y)) + Math.max(...pts.map((p) => p.y))) / 2;
       const frame = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x * 1.03, cy + (p.y - cy) * 1.1)));

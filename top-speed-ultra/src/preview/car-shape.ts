@@ -182,6 +182,7 @@ export interface ShapeParams {
     tilt?: number; dots?: [number, number, number][]; strokes?: { p: [number, number][]; w: [number, number] }[] };
   // faceIntakes: the black intakes under the nose either side of its chin: a convex quad each side in the front view
   // (|x|, y), set `depth` further back than the face's recess (face), their faces gloss black (a paint mask each)
+  fangs?: boolean;                       // the Rovente's face (rovente-nose.ts): the nose cut open, its blades, lamps and splitter built there
   faceIntakes?: { q: [number, number][]; depth: number };
   // Outer and inner arrow positions, lamp centre height and outer arrow height.
   chevrons?: { x0: number; x1: number; y: number; h: number; n: number };
@@ -771,7 +772,7 @@ const SCARLATTA: ShapeParams = {
   // shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
   FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.949], [1.56, 0.973], [1.8, 0.967], [1.95, 0.945], [2.1, 0.925], [2.2, 0.913], [2.29, 0.903]]),
   nose: { R: 0.28, p: 2.6, Ry: 0.06, tuck: 0.1, tuckY: 0.36 },
-  noseV: { d: 0.12, x: 0.7, c: 0.22, span: 0.6 },
+  noseV: { d: 0.2, x: 0.75, c: 0.12, span: 0.62 },
   // (Sunday's cars pass B, the owner's direction for the hood from the seat, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md,
   // "the same principle for the rovente": from the driver's eye the ridge's far end, 10 cm over the deck near the nose,
   // stood up in the middle of the bonnet's band as a hump between two dips, the pods either side. A third lower and
@@ -781,7 +782,7 @@ const SCARLATTA: ShapeParams = {
   noseDome: { h: [[-2.43, 0.05], [-2.25, 0.07], [-1.9, 0.055], [-1.5, 0.025], [-1.3, 0]], w: [[-2.43, 0.3], [-1.9, 0.42], [-1.3, 0.5]] },
   bonnetWedge: undefined, skinT: [48, 30],
   headStyle: 'block', blade: undefined, bladeSweep: undefined,
-  headBlocks: { c: [0.785, 0.505], w: 0.235, h: 0.18, r: 0.05, lean: 0.015, slant: 0.02, blocks: [[0.805, 0.548, 0.14, 0.038], [0.77, 0.476, 0.13, 0.034]] },
+  fangs: true, headBlocks: undefined,
   noseBadge: { y: 0.4, r: 0.05 }, goldBadge: true,
   // (the lower nose red down to the splitter, as the sheet's fangs and chin; the haunches' carbon behind the rear wheels stays)
   lowCarbon: [0, 0.38],
@@ -796,12 +797,11 @@ const SCARLATTA: ShapeParams = {
   // and a vent either side of the black spine's middle (its edge the mask's below: 0.33 m at z 0.93 to 0.12 m at 2.3)
   deckMesh: { z: [1.28, 1.92], x: [0.022, 0.04], edge: [0.33, 0.12], edgeZ: [0.93, 2.3] },
   diffuser: { half: 0.863, h: 0.405, z0: 1.85, fins: [-0.417, 0, 0.417] },
-  bonnetVents: undefined, ventsQ: undefined,
+  bonnetVents: { x: [0.17, 0.43], z: [-2.0, -1.5], n: 5, taper: 0.7 }, ventsQ: undefined,
   // the face: under the nose's lip (0.33 m, a crease drawn as a shut line) the chin flush with the nose (set back 6 or
   // 3 cm, the step tore in the skin's rows: dropped); the intakes either side of it set back 12 cm, black; no fins,
   // keel, fin stacks or cross bar; no corner intakes
-  face: { lip: [[0, 0.33], [0.45, 0.325], [0.75, 0.315], [0.9, 0.31]], xf: 0.92, recess: 0, fins: [], bar: false },
-  faceIntakes: { q: [[0.44, 0.3], [0.76, 0.3], [0.85, 0.1], [0.53, 0.1]], depth: 0.12 },
+  face: undefined, faceIntakes: undefined,
   cornerIntake: null,
   // the black slot low in the middle of the chin (the front cap's opening, its honeycomb behind it)
   noseIntake: [[-0.4, 0.105], [0.4, 0.105], [0.38, 0.165], [-0.38, 0.165]],
@@ -849,8 +849,6 @@ const SCARLATTA: ShapeParams = {
     ...(HYPER.masks ?? []).filter((m) => m.plane !== 'front' && !(m.plane === 'side' && m.pts[0][0] < -2)),
     // the black intakes either side of the chin (faceIntakes.q, a hair larger so the recess's walls are black too), and
     // the black band low across the chin round the centre slot
-    { plane: 'front', mirror: true, side: -1, pts: [[0.428, 0.318], [0.772, 0.318], [0.87, 0.06], [0.515, 0.06]], soft: 0.004, range: [-3, -1.6] },
-    { plane: 'front', mirror: true, side: -1, pts: [[-0.05, 0.06], [0.53, 0.06], [0.52, 0.18], [-0.05, 0.18]], soft: 0.004, range: [-3, -1.6] },
     // the sheet's TOP: a black spine behind the canopy to the tail's lip (the bonnet's black spine is left off: facing
     // the lights it mirrored them and read as grey primer down the wedge)
     { plane: 'top', mirror: true, pts: [[-0.03, 0.0], [0.47, 0.0], [0.33, 0.95], [-0.03, 0.95]], soft: 0.006 },
