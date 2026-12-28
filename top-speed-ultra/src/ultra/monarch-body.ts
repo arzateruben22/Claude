@@ -250,16 +250,17 @@ function lines(k: Kit, side: 1 | -1, high: boolean) {
 /** the front mask: no slats, nothing upright. A field of broad cut stones, as wide as they are tall, dark on dark, each four flat
  *  faces to a point level with the skin (long narrow ones caught a low sun from ahead as bright bars, 2026-12-28) */
 function mask(k: Kit, high: boolean) {
-  const nx = 8, X = MASK.x - .004, zAt = (x: number, y: number) => wall(clamp(Math.abs(x) / .63, 0, .999), levelAt(.5, clamp(y, .51, .99))).z, back = .017, tri: V3[][] = [], inside = (p: P2): P2 => { const x = clamp(p[0], -X, X), y = clamp(p[1], MASK.y0 + .003, MASK.y1 - .003), lim = MASK.y1 - .003 - Math.max(0, Math.abs(x) - (X - MASK.cut)), low = MASK.y0 + .003 + Math.max(0, Math.abs(x) - (X - MASK.cut)); return [x, clamp(y, low, lim)]; };
+  const nx = 8, X = MASK.x - .004, zAt = (x: number, y: number) => wall(clamp(Math.abs(x) / .63, 0, .999), levelAt(.5, clamp(y, .51, .99))).z, back = .017, tri: V3[][] = [], up: V3[][] = [], inside = (p: P2): P2 => { const x = clamp(p[0], -X, X), y = clamp(p[1], MASK.y0 + .003, MASK.y1 - .003), lim = MASK.y1 - .003 - Math.max(0, Math.abs(x) - (X - MASK.cut)), low = MASK.y0 + .003 + Math.max(0, Math.abs(x) - (X - MASK.cut)); return [x, clamp(y, low, lim)]; };
   const w = 2 * X / nx, mid = (MASK.y0 + MASK.y1) / 2, q = (MASK.y1 - MASK.y0) / 6, rows = lin(7).map((t) => MASK.y0 - q / 2 + 7 * q * t);
   const pt = (p: P2, d: number) => { const [x, y] = inside(p); return v(x, y, zAt(x, y) + d); };
   // a stone between four corners (left, right, above, below) round a ridge point off its middle
   for (let i = 0; i <= nx; i++) for (let j = 0; j + 1 < rows.length; j++) {
     const odd = j % 2, cx = -X + (i + (odd ? 0 : .5)) * w, y0 = rows[j], y1 = rows[j + 1], h = (y1 - y0), cy = (y0 + y1) / 2; if (cx > X + w * .01) continue;
     const L: P2 = [cx - w / 2, cy], R: P2 = [cx + w / 2, cy], U: P2 = [cx, cy + h], D: P2 = [cx, cy - h], c: P2 = [cx - w * .1, cy + h * .12];
-    for (const [a, b] of [[L, U], [U, R], [R, D], [D, L]] as const) { const t = [pt(a, back), pt(b, back), pt(c, .003)]; if (t[0].distanceTo(t[1]) > .004 && t[1].distanceTo(t[2]) > .004 && t[2].distanceTo(t[0]) > .004) { const n = t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])); if (n.length() > 1e-6) tri.push(n.z > 0 ? [t[0], t[2], t[1]] : t); } }
+    for (const [a, b] of [[L, U], [U, R], [R, D], [D, L]] as const) { const to = !high && a === L ? up : tri; const t = [pt(a, back), pt(b, back), pt(c, .003)]; if (t[0].distanceTo(t[1]) > .004 && t[1].distanceTo(t[2]) > .004 && t[2].distanceTo(t[0]) > .004) { const n = t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])); if (n.length() > 1e-6) to.push(n.z > 0 ? [t[0], t[2], t[1]] : t); } }
   }
-  cell(k, 'stone', flat(tri)); void high;
+  // (the phone's: the face that looks up and out has a lighter colour of its own. Retro's light has two steps, and at night the nose was one black hole)
+  cell(k, 'stone', flat(tri)); if (up.length) cell(k, 'stoneUp', flat(up));
   // (a sheet behind them, so no gap shows the inside)
   cell(k, 'black', facing(gridGeo(lin(12).map((a) => [MASK.y0, mid, MASK.y1].map((y) => { const x = X * (2 * a - 1); return v(x, y, zAt(x, y) + back + .002); }))), v(0, 0, -1)));
   monogram(k, .86, zAt(0, .86) - .006, -1, 1.25, high);

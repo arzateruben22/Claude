@@ -36,6 +36,6 @@ export function StudyFacts({ game, study, line, view, onView, onMsg }: { game: G
   return <>
     <div className="gx-views" role="group" aria-label="View">{views.map(([v, t]) => <button key={v} type="button" className="gx-btn" aria-pressed={view === v} onClick={() => onView(v)}>{t}</button>)}</div>
     <p className="gx-say">{line} Only in this test build: not for sale, not in any case.</p>
-    {row && <button type="button" className="gx-btn fill" aria-pressed={on} onClick={wear}>{on ? 'Take it off' : `Try it on the ${carById(row.donor).name}`}</button>}
+    {row && <div className="row gx-act"><button type="button" className={on ? 'gx-btn' : 'gx-btn fill'} aria-pressed={on} onClick={wear}>{on ? 'Take it off' : `Try it on the ${carById(row.donor).name}`}</button></div>}
   </>;
 }

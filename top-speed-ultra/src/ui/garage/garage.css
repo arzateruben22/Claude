@@ -97,14 +97,12 @@
 #gx#gx .gx-rail { position: relative; display: flex; gap: 6px; padding: 7px clamp(12px, calc((100cqw - 351px) / 2), 20px) 9px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 #gx#gx .gx-rail::-webkit-scrollbar { display: none; }
 #gx#gx .gx-rail button { position: relative; flex: 1 0 45px; max-width: 62px; height: 44px; border-radius: 9px; }
-#gx#gx .gx-rail button:has(> span > b) { flex-basis: 60px; }   /* (a study's name instead of a picture) */
 #gx#gx .gx-rail button > span { position: absolute; inset: 3px 0; padding: 2px; border-radius: 8px; background: var(--metal); background-size: 90px 300px; }
 #gx#gx .gx-rail .blind > span { background: color-mix(in srgb, var(--edge) 55%, #11141f); }
 #gx#gx .gx-rail .on > span { inset: 0 -2px; padding: 3px; }
 #gx#gx .gx-mini { width: 100%; height: 100%; border-radius: 6px; background: #04050c; object-fit: cover; object-position: 45% 50%; filter: brightness(0.8); }
 #gx#gx .gx-rail .blind .gx-mini { filter: brightness(0.5) saturate(0.6); }
 #gx#gx .gx-rail .on .gx-mini { filter: none; }
-#gx#gx .gx-rail button > span > b { display: grid; place-items: center; height: 100%; border-radius: 6px; background: #080a13; color: var(--ink-2); font: 600 12px/1 var(--f-x); letter-spacing: -0.02em; }
 #gx#gx .gx-tick { position: absolute; right: -3px; bottom: -1px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: #030308; color: var(--c); }
 
 /* ---------------------------------------------------------------- the cards */

@@ -11,14 +11,14 @@ import { PADS_XZ } from './monarch-parts';
 export type Cell = keyof typeof CELLS;
 // sRGB, roughness, metal, how much of its colour it keeps in the dark
 const CELLS = {
-  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x231834, .3, .3, .16],
+  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x231834, .3, .3, .16], stoneUp: [0x35294d, .3, .3, .42],
   blade: [0xe6b67c, .22, 1, .5], glow: [0xffb469, .6, 0, 1],
   gold: [0xf0c088, .22, 1, .75], goldSoft: [0xb98c55, .42, .9, .16], mirror: [0xb9bfc6, .02, 1, 0],
   leather: [0x1b1826, .56, 0, .4], leatherSoft: [0x2a2536, .7, 0, .4], ivory: [0xf0e0c4, .5, 0, 1], ivoryDeep: [0xc2ab86, .6, 0, 1], carpet: [0x15121c, .95, 0, .2], screen: [0x0a0a12, .12, 0, 0],
 } as const;
 // (the ivory keeps the colour of the warm lines over it, not its own white: a lit room behind smoked glass)
 const LAMPLIGHT = [1, .84, .6];
-const NAMES = Object.keys(CELLS) as Cell[], N = 4;
+const NAMES = Object.keys(CELLS) as Cell[], N = 5;
 /** file a part under the palette, all of it in one colour */
 export function tone(k: Kit, cell: Cell, g: T.BufferGeometry | null, m?: T.Matrix4 | null, key = 'trim') {
   if (!g) return;
@@ -48,9 +48,9 @@ function make(high: boolean) {
   const lit = (name: string) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false }), { name });
   // (nearly black, and a mirror: the sky's edge and the road's stand in it. The reflection itself is a cool violet, so the purple
   //  is in the lights and along the edges that turn away and not over the whole panel)
-  const obsidian = (key: string, lift = high ? .36 : .34) => { const m = M.paint(OBSIDIAN, q, [], { key, flake: .03, metal: .3, rough: .1, coatRough: .012, env: 1.1, night: .1, lift, seam: high ? .0045 : .006 }) as T.MeshPhysicalMaterial; m.ior = 1.72; m.specularColor.set(0xe9d9ff); m.userData.hdCoat = .12; return m; };
+  const obsidian = (key: string, lift = high ? .36 : .34, env = 1.1) => { const m = M.paint(OBSIDIAN, q, [], { key, flake: .03, metal: .3, rough: .1, coatRough: .012, env, night: .1, lift, seam: high ? .0045 : .006 }) as T.MeshPhysicalMaterial; m.ior = 1.72; m.specularColor.set(0xe9d9ff); m.userData.hdCoat = .12; return m; };
   return {
-    paint: lacquer(obsidian('monarch')), parkedPaint: lacquer(obsidian('monarch-parked', high ? .42 : .26)),
+    paint: lacquer(obsidian('monarch')), parkedPaint: lacquer(obsidian('monarch-parked', high ? .42 : .2, high ? 1.1 : .4)),
     trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveMap: p.em, emissiveIntensity: .55 }), { name: 'monarch-trim', userData: { parked: true, retroAlbedo: 1.22, retroExact: true } })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0x17131f }), { name: 'monarch-plate' }),
     glass: M.glass('monarch', .64, { env: .75 }),
