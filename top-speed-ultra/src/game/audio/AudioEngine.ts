@@ -402,8 +402,17 @@ export class AudioEngine {
     });
     // the low swell and the whoosh under it
     this.tone(id === 'focus' ? 55 : 82.4, 0.45, 0.22, 'sine', bus);
+    if (id === 'grip') { this.tone(116.5, 1.6, 0.12, 'sawtooth', bus); this.burst(0.18, 'bandpass', 2600, 0.5, 9, 1900, bus); }      // (the tyres bite, and a hum that settles)
+    if (id === 'clear') { this.tone(41.2, 0.9, 0.5, 'sine', bus); this.burst(1.1, 'lowpass', 300, 0.55, 0.7, 2600, bus); }           // (the wave goes out)
     this.burst(0.4, 'bandpass', 500, 0.5, 1.2, id === 'focus' ? 260 : 3200, bus);
     return notes;
+  }
+  // Clear Path: a car thrown aside ahead of you: its tyres, softer the further off, one every tenth of a second at most
+  private squealT = 0;
+  spinOut(away: number) {
+    const t = this.ctx?.currentTime ?? 0; if (t - this.squealT < 0.1) return; this.squealT = t;
+    const k = clamp(1 - away / 260, 0.12, 1);
+    this.burst(0.75, 'bandpass', 1500 + Math.random() * 500, 0.2 * k, 7, 780, this.engineBus); this.burst(0.3, 'lowpass', 520, 0.3 * k, 0.8, 140, this.engineBus);
   }
   // Thrust Hop: the jets' whoosh at take-off; the landing: a thump through the springs and a tyre chirp
   hop() { this.burst(0.55, 'bandpass', 700, 0.55, 0.7, 180, this.engineBus); this.tone(48, 0.25, 0.4, 'sine', this.engineBus); }

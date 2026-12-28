@@ -188,6 +188,8 @@ export interface BlockyArmsOptions {
   rim?: RimKind;
   /** Pull the raised elbow down beside the Rossini's analogue cluster. */
   roundTach?: boolean;
+  /** m the push stops short by, and it goes up nearer the wheel, where the windscreen post comes further back */
+  near?: number;
 }
 
 /** the right arm's reach to a wrist (car frame, the wheel straight), as the builder binds it: the elbow. For tools/wheel-hands */
@@ -546,10 +548,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const pos = wrist.clone().sub(HF[side].wristC.clone().sub(WHEEL_AT).applyQuaternion(quat));
     return { side, pos, quat: quat.multiply(qTilt), wave, axis: len.clone() };
   };
+  const near = o.near ?? 0;
   const POSES: Record<Exclude<HandPose, 'wheel'>, ReturnType<typeof poseFor>> = {
     knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),
     watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),
     wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),
+    // an ability used (owner, 2026-12-28: "like 🫸"): the palm flat and away from the driver, the fingers up, driven forward in one move
+    push: poseFor(1, new THREE.Vector3(-0.6 + 1.05 * near, 0.955 - 0.35 * near, -0.57 + near), V(0.02, 0.97, -0.14), V(0.12, 0.12, 0.98), false),
     // Cops & Robbers' paint mitt: the hand up beside the rim, over the dash and under the windscreen's lower edge, its
     // back up and its fingers ahead
     splash: poseFor(0, SPLASH_WRIST, SPLASH_LEN, SPLASH_BACK, false),
@@ -563,7 +568,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     worn.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).premultiply(inv);
     sides[0].hand.add(worn);
   }
-  const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, axis: new THREE.Vector3(0, 1, 0), key: null as MoveKey | null, fresh: false }));
+  const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, push: false, axis: new THREE.Vector3(0, 1, 0), key: null as MoveKey | null, fresh: false }));
   let lastT = performance.now(), wavePhase = 0;
   const Z = new THREE.Vector3(0, 0, 1), dq = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), wq = new THREE.Quaternion(), tmpQ = new THREE.Quaternion(), waveQ = new THREE.Quaternion();
   const wristV = new THREE.Vector3(), Sv = new THREE.Vector3(), Ev = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3();
@@ -584,9 +589,11 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     wq.setFromAxisAngle(Z, angle).premultiply(qTilt);
     for (const s of sides) {
       const of = off[s.side];
-      of.t += Math.max(-dt / 0.3, Math.min(dt / 0.3, of.goal - of.t));
+      const rate = of.push ? (of.goal ? 0.25 : 0.4) : 0.3; of.t += Math.max(-dt / rate, Math.min(dt / rate, of.goal - of.t));
       const kk = of.t * of.t * (3 - 2 * of.t);
-      s.hand.position.copy(WHEEL_AT).lerp(of.pos, kk); s.hand.quaternion.copy(wq).slerp(of.quat, kk);
+      s.hand.position.copy(WHEEL_AT).lerp(of.pos, kk); s.hand.quaternion.copy(wq).slerp(of.quat, of.push ? Math.min(1, kk * 1.6) : kk);
+      // (a push: drawn back toward the chest first, the palm open, then driven out)
+      if (of.push && of.goal) { const b = Math.sin(Math.PI * Math.min(1, of.t * 1.15)); s.hand.position.z += 0.16 * b; s.hand.position.y += 0.03 * b; }
       if (of.wave && kk > 0) s.hand.quaternion.premultiply(waveQ.setFromAxisAngle(of.axis, Math.sin(wavePhase) * 0.35 * kk));
       dq.copy(s.hand.quaternion).multiply(qTiltInv);
       // As one hand reaches twelve o'clock, tuck that elbow under its shoulder and
@@ -958,7 +965,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     P.needsUpdate = N.needsUpdate = true;
   };
   /** once a frame: the hands that have left the wheel, or have come back to it */
-  const HAND_AT: Record<Exclude<HandPose, 'wheel'>, MoveKey | null> = { knee: 'relaxed', watch: 'loose', wave: 'open', splash: null }, lastK = [0, 0], lastKey: (MoveKey | null)[] = [null, null];   // (splash: under the paint mitt, as it held the wheel)
+  const HAND_AT: Record<Exclude<HandPose, 'wheel'>, MoveKey | null> = { knee: 'relaxed', watch: 'loose', wave: 'open', push: 'flat', splash: null }, lastK = [0, 0], lastKey: (MoveKey | null)[] = [null, null];   // (splash: under the paint mitt, as it held the wheel)
   const hands = () => {
     if (!handGeo) return; let turned = false;
     for (const s of [0, 1]) {
@@ -1011,7 +1018,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); if (real) hands(); if (step || !drawn[0] || !drawn[1]) letGo(); if (!still) glint.value = rad * 0.9; },
     setPose(p: HandPose, immediate = false) {
       for (const of of off) of.goal = 0;
-      if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
+      if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.push = p === 'push'; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
     leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; },

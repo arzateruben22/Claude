@@ -142,7 +142,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   // the Autopilot's row in the heat panel
   const pilotEl = useRef<HTMLSpanElement>(null), pilotRing = useRef<HTMLElement>(null), pilotT = useRef<HTMLElement>(null), pilotGot = useRef<HTMLSpanElement>(null);
   // a pickup's use (owner's Sunday list, 2026-12-17): the screen's flash in the item's colour, and the key's ring and seconds
-  const flash = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
+  const flash = useRef<HTMLDivElement>(null), lock = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
   // what the wake rules remember between calls (kept across re-renders)
   const st = useRef({ t: 0, bust: 0, filling: false, wakeUntil: 0, brakeS: 0, fast: false, held: false, flashN: undefined as number | undefined });
@@ -387,6 +387,8 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
         }
       }
+      // Locked In: the edges of the picture in its green while it lasts
+      data(lock.current, 'lock', h.lock ? '1' : '');
       put(cam.current, 'cam', h.cam);
       // the drift readout: up while a slide counts and through the half second of grace that links one slide to the next
       // (Physics keeps the chain's clock running then)
@@ -473,6 +475,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   }));
   return (
     <div className="hud" ref={root} hidden={!visible}>
+      <div className="hud-grip" ref={lock} aria-hidden="true" />
       <div className="hud-read" aria-hidden="true">
         <div className="tunnel" ref={tun} />
         {/* the compass, as the ring round the round map (styles.css places it on the map's box) */}
