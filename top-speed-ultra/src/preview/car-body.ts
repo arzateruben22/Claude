@@ -562,16 +562,22 @@ function makeBody(P: ShapeParams) {
     };
     // (the Rovente's cuts: a triangle one runs through is split in four first where it is large, before it is cut, so the line is
     // fine whatever the skin's own grid; its new points take their normals from the uncut skin, xOf, so no fleck shows there)
-    const fineTri = (a: number, b: number, c2: number, depth: number, f: (ax: number, y: number, z: number) => number) => {
-      const t = [a, b, c2], q = t.map(P3), fs = q.map((v) => f(Math.abs(v[0]), v[1], v[2])), D = (m: number, k: number) => Math.hypot(q[m][0] - q[k][0], q[m][1] - q[k][1], q[m][2] - q[k][2]);
-      const size = Math.max(D(0, 1), D(1, 2), D(2, 0));
-      if (Math.min(...fs) > Math.min(size * 0.58, 0.014)) return;
-      if (Math.max(...fs) < Math.max(-size * 0.58, -0.008)) { idx.push(...t); return; }
-      if (depth < 1 && size > 0.034) {
-        const m = [mid(a, b, 1, -1), mid(b, c2, 1, -1), mid(c2, a, 1, -1)];
-        fineTri(a, m[0], m[2], depth + 1, f); fineTri(m[0], b, m[1], depth + 1, f); fineTri(m[2], m[1], c2, depth + 1, f); fineTri(m[0], m[1], m[2], depth + 1, f);
-      } else if (fs.every((v) => v < 0)) idx.push(...t);
-      else if (fs.some((v) => v < 0)) clipTri(t, fs, idx);
+    // (an edge is halved by what lies at its own two ends, so the triangles either side of it agree and no crack opens)
+    const fineTri = (a: number, b: number, c2: number, f: (ax: number, y: number, z: number) => number) => {
+      const t = [a, b, c2], q = t.map(P3), at = (v: number[]) => f(Math.abs(v[0]), v[1], v[2]), fs = q.map(at);
+      const leaf = (r: number[]) => { const g = r.map((k) => at(P3(k))); if (g.every((v) => v < 0)) idx.push(...r); else if (g.some((v) => v < 0)) clipTri(r, g, idx); };
+      const m = [0, 1, 2].map((k) => {
+        const l = (k + 1) % 3, len = Math.hypot(q[k][0] - q[l][0], q[k][1] - q[l][1], q[k][2] - q[l][2]);
+        return len > 0.034 && Math.min(fs[k], fs[l]) < 0.012 && Math.max(fs[k], fs[l]) > -0.012 ? mid(t[k], t[l], 1, -1) : -1;
+      });
+      const n = m.filter((v) => v >= 0).length;
+      if (!n) leaf(t);
+      else if (n === 3) { leaf([a, m[0], m[2]]); leaf([m[0], b, m[1]]); leaf([m[2], m[1], c2]); leaf([m[0], m[1], m[2]]); }
+      else {
+        // turned so that the one halved edge comes first, or the one whole edge last
+        const k = n === 1 ? m.findIndex((v) => v >= 0) : (m.findIndex((v) => v < 0) + 1) % 3, [A, B, C] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]], M = m[k];
+        if (n === 1) { leaf([A, M, C]); leaf([M, B, C]); } else { const N = m[(k + 1) % 3]; leaf([M, B, N]); leaf([A, M, N]); leaf([A, N, C]); }
+      }
     };
     for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
       const a = rows[i][j], b = rows[i][j + 1], cc = rows[i + 1][j], d = rows[i + 1][j + 1];
@@ -582,11 +588,11 @@ function makeBody(P: ShapeParams) {
       const ax = Math.abs(c.x);
       // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
       if (P.fangs && c.z < -1.5) {
-        const nose = c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06, wedge = c.y > 0.55 && wedgeCut(ax, c.z) > -0.06, cheek = ax > 0.8 && c.y < 0.75 && cheekCut(c.z, c.y) > -0.06;
+        const nose = c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06, wedge = c.y > 0.55 && wedgeCut(ax, c.z) > -0.06, cheek = ax > 0.8 && c.y < 0.75 && cheekCut(ax, c.z, c.y) > -0.06;
         const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06;
         if (vent || nose || wedge || cheek) {
-          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, 0, (x, y, z) => vent ? ventCut(x, z) : Math.max(nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(z, y) : -1));
-          fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, 0, (x, y, z) => vent ? ventCut(x, z) : Math.max(nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(z, y) : -1));
+          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (x, y, z) => vent ? ventCut(x, z) : Math.max(nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
+          fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, (x, y, z) => vent ? ventCut(x, z) : Math.max(nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
           continue;
         }
       }
@@ -979,7 +985,7 @@ function makeBody(P: ShapeParams) {
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
     if (P.fangs) {
-      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, (z, y) => { const q = v3(body.side(z, y), y, z); warp(q); return q; }, high, ledStrip, beamAt, v3(ARCHES[0].R + 0.018, ARCHES[0].yc, ARCHES[0].z)));
+      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, high, ledStrip, beamAt, v3(ARCHES[0].R + 0.018, ARCHES[0].yc, ARCHES[0].z)));
     }
     else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const H = P.headBlocks, off = high ? 0.005 : 0.008, NO = high ? 48 : 28, NR = high ? 7 : 4, [cx, cy] = H.c, hw = H.w / 2, hh = H.h / 2;
