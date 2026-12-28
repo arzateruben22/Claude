@@ -46,7 +46,7 @@ export const asphaltTex = () => canvasTex(512, 512, (g, w, h) => {
     g.stroke();
   }
   for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(20,20,22,${0.08 + r() * 0.1})`; g.beginPath(); g.ellipse(r() * w, r() * h, 20 + r() * 50, 12 + r() * 30, r() * 3, 0, 7); g.fill(); }
-}, { repeat: true });
+}, { repeat: true, stand: 0x4a4a4b });
 
 export const concreteTex = () => canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#b9b3a8'; g.fillRect(0, 0, w, h);
@@ -54,7 +54,7 @@ export const concreteTex = () => canvasTex(512, 512, (g, w, h) => {
   // joints every quarter (the batch maps 4 m to one repeat: a 1 m score)
   g.strokeStyle = 'rgba(70,64,58,0.55)'; g.lineWidth = 3;
   for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * w / 4, 0); g.lineTo(k * w / 4, h); g.stroke(); g.beginPath(); g.moveTo(0, k * h / 4); g.lineTo(w, k * h / 4); g.stroke(); }
-}, { repeat: true });
+}, { repeat: true, stand: 0xb9b3a8 });
 
 export const paverTex = () => canvasTex(512, 512, (g, w, h) => {
   // 0.5 m x 0.25 m running-bond pavers, warm grey and buff (the batch maps 4 m to one repeat)
@@ -75,7 +75,7 @@ export const paverTex = () => canvasTex(512, 512, (g, w, h) => {
   // wear: a few darker scuffs and drink rings (it's a busy yard)
   for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(40,30,22,${0.03 + r() * 0.05})`; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 40, 6 + r() * 24, r() * 3, 0, 7); g.fill(); }
   for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(50,36,24,0.12)'; g.lineWidth = 1.5; g.beginPath(); g.arc(r() * w, r() * h, 5 + r() * 3, 0, 7); g.stroke(); }
-}, { repeat: true });
+}, { repeat: true, stand: 0x9a8872 });
 
 export const tiltupTex = () => canvasTex(512, 512, (g, w, h) => {
   // painted tilt-up concrete: soft mottling and roller marks, one panel joint per repeat (the Shed maps 6.5 m to a
@@ -121,7 +121,7 @@ export const brickTex = () => canvasTex(512, 512, (g, w, h) => {
     g.fillRect(x + 2, y + 2, bw - 4, bh - 3);
   }
   grain(g, w, h, 14000, 72, 0.16);
-}, { repeat: true });
+}, { repeat: true, stand: 0xb9ab98 });
 
 /**
  * A glass roll-up door (the Shed's four onto the yard): aluminium rails and stiles over 4 x 5 panes. The panes are
@@ -155,12 +155,12 @@ export const turfTex = () => canvasTex(512, 512, (g, w, h) => {
   }
   // faint mowing stripes
   for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)'; g.fillRect(0, k * h / 4, w, h / 4); }
-}, { repeat: true });
+}, { repeat: true, stand: 0x4f7d33 });
 
 export const dirtTex = () => canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#9a8466'; g.fillRect(0, 0, w, h);
   grain(g, w, h, 9000, 41, 0.25); grain(g, w, h, 3000, 42, 0.15, true);
-}, { repeat: true });
+}, { repeat: true, stand: 0x9a8466 });
 
 /** a soft round glow for the bulbs and lamps (additive points) */
 export const glowTex = () => canvasTex(64, 64, (g, w) => {
@@ -316,7 +316,7 @@ export const polishedTex = () => canvasTex(512, 512, (g, w, h) => {
   for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '60,54,48' : '255,250,240'},${r() * 0.05})`; g.beginPath(); g.ellipse(r() * w, r() * h, 20 + r() * 110, 14 + r() * 70, r() * 3, 0, 7); g.fill(); }
   for (let i = 0; i < 2600; i++) { const a = r(); g.fillStyle = a < 0.6 ? `rgba(70,62,54,${0.12 + r() * 0.2})` : `rgba(235,228,215,${0.1 + r() * 0.2})`; const s = 0.8 + r() * 1.6; g.fillRect(r() * w, r() * h, s, s); }
   g.fillStyle = 'rgba(40,36,32,0.55)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);
-}, { repeat: true });
+}, { repeat: true, stand: 0xa9a39a });
 
 // Two paintings share the former yard-wall canvas. Crop the west mural to the individual door bays.
 export const MURAL = {
@@ -401,7 +401,7 @@ export const blockTex = (size = 512) => canvasTex(size, size, (g, w, h) => {
   for (let i = 0; i < 34; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${r() * 0.035})`; g.fillRect(r() * w, 0, 14 + r() * 36, h); }
   // a few chips showing the grey block under the paint
   for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(150,144,134,0.55)'; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 5, 1.5 + r() * 3, r() * 3, 0, 7); g.fill(); }
-}, { repeat: true });
+}, { repeat: true, stand: 0xbdb6aa });
 
 // ------------------------------------------------------------------ the business park at night
 /**
@@ -462,7 +462,7 @@ export const normalTex = (size: number, paintHeight: (g: CanvasRenderingContext2
     d[i] = (-du / l * 0.5 + 0.5) * 255; d[i + 1] = (-dv / l * 0.5 + 0.5) * 255; d[i + 2] = (1 / l * 0.5 + 0.5) * 255; d[i + 3] = 255;
   }
   g.putImageData(out, 0, 0);
-}, { srgb: false, repeat: true });
+}, { srgb: false, repeat: true, stand: 0x8080ff });
 /** units in running bond as height: raised faces with rounded arrises, recessed joints, a little surface noise */
 function bondHeight(cols: number, rows: number, joint: number, seed: number, noise: number) {
   return (g: CanvasRenderingContext2D, w: number, h: number) => {

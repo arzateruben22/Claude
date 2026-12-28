@@ -18,14 +18,15 @@ export function ownCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRende
 }
 
 /** paint on a canvas of this size, take its pixels and hand the canvas back; null where the browser refuses it or the painting left
- *  nothing. `solid`: every corner is painted, so a hole in one means the canvas was emptied half way */
+ *  nothing. `solid`: every corner is painted, so a hole in one means the canvas was emptied half way (a hole reads 0; a painted corner
+ *  need not read 255: with Safari's protection against fingerprinting on, what is read back is a few levels off, a corner's alpha too) */
 export function ownPixels(w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void, solid = false): ImageData | null {
   const [c, g] = ownCanvas(w, h);
   try {
     if (!g) return null;
     paint(g, w, h);
     const d = g.getImageData(0, 0, w, h), p = new Uint32Array(d.data.buffer);
-    return (solid ? [0, w - 1, p.length - w, p.length - 1].every((i) => d.data[i * 4 + 3] === 255) : p.some((v) => v !== 0)) ? d : null;
+    return (solid ? [0, w - 1, p.length - w, p.length - 1].every((i) => d.data[i * 4 + 3] > 127) : p.some((v) => v !== 0)) ? d : null;
   } finally { c.width = c.height = 0; }
 }
 
@@ -87,11 +88,12 @@ export function ownMade<T>(make: () => T): T {
 
 const none = (v: number) => { const d = plain(1, 1, v); d.data[3] = 0; return d; };
 const drawn = (image: HTMLCanvasElement | ImageData) => { const t = new THREE.Texture(image); t.userData.drawn = true; t.needsUpdate = true; return t; };
-/** a texture of a painting. While the browser refuses the canvas it is one clear white texel: a wall keeps its material's own colour, a
- *  cut-out is not there, nothing is black; the picture comes as soon as it can */
-export function ownTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
+/** a texture of a painting. While the browser refuses the canvas it is one clear texel, white: a wall keeps its material's own colour, a
+ *  cut-out is not there, nothing is black; the picture comes as soon as it can. `stand`: that texel's colour where white would glare
+ *  (the asphalt by day) */
+export function ownTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void, stand = 0xffffff) {
   if (!PAGE) { const [c, g] = ownCanvas(w, h); paint(g!, w, h); return drawn(c); }
-  const first = none(255), t = drawn(first);
+  const first = none(255), t = drawn(first); first.data.set([stand >> 16, stand >> 8 & 255, stand & 255]);
   untilDone(() => t.image !== first || repaint(t, w, h, paint));
   return t;
 }
