@@ -2711,3 +2711,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~4:00 PM PT: "Okay out everyone except back to the block style and make sure Chad and Lunas hands look good now". Read as: put
   everyone except Chad and Luna back to the block style (Kate goes back on the links; Leila's, Jessica's, Jordy's and Tyrone's
   rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
+- ~4:03 PM PT: "And finish up the home screen". Read as: the main menu with its film (the cinematic night drive at the top,
+  the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.
