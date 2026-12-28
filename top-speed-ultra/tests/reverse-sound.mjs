@@ -4,9 +4,9 @@
 import {build} from 'esbuild';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const {outputFiles} = await build({stdin:{resolveDir:process.cwd(),contents:`export {engineVoice, windLevel} from './src/game/audio/AudioEngine';`},
+const {outputFiles} = await build({stdin:{resolveDir:process.cwd(),contents:`export {engineVoice, windLevel, tyreLevel} from './src/game/audio/AudioEngine';`},
   write:false,bundle:true,format:'esm',platform:'node'});
-const {engineVoice, windLevel} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+const {engineVoice, windLevel, tyreLevel} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 
 // the forward voice (AudioEngine.update), at the owner's quieter level of 2026-12-21 ("lower the acceleration volume
 // still"): about 10 dB under the v93 one at full throttle on a phone's speaker, less bright and less loud under load
@@ -57,17 +57,21 @@ test('a hard pull is not much louder than a cruise (owner, 2026-12-21: "lower th
   assert.ok(pull.filterHz <= 2700, `brightness at full throttle ${pull.filterHz.toFixed(0)} Hz (6,476 Hz in v93)`);
 });
 
-// (2026-12-21, the faster cars: 240 to 402 mph) the wind keeps building to the new top speed, and is at no speed louder
-// than it was: until then it reached its most at 241 mph (the old formula, below) and stayed there
-test('the wind builds all the way to 402 mph and is never louder than it was at any speed', () => {
-  const was = (v) => Math.pow(Math.min(1.2, Math.max(0, v / 90)), 2) * 0.42, MPH = 2.236936;
-  let prev = -1;
-  for (let mph = 0; mph <= 420; mph += 2) {
-    const v = mph / MPH, now = windLevel(v);
-    assert.ok(now <= was(v) + 1e-9, `${mph} mph: ${now.toFixed(4)} against ${was(v).toFixed(4)} before`);
-    if (mph <= 402) assert.ok(now > prev || mph === 0, `${mph} mph: still building (${now.toFixed(4)} after ${prev.toFixed(4)})`);
-    if (mph <= 200) assert.ok(Math.abs(now - was(v)) < 1e-9, `${mph} mph: as it was`);
-    prev = now;
+// (owner, 2026-12-28: "make the acceleration noise quieter when ur going like 200mph") the noise that grew was the wind and the
+// tyres, not the engine. To 100 mph they are as they always were; past it they still build, to 402 mph, but the wind is at least
+// 9 dB and the tyres at least 5 dB under what they were at 200 mph, and neither is ever louder than it was
+test('wind and tyres: as before to 100 mph, far quieter at 200, still building to 402', () => {
+  const MPH = 2.236936, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), db = (a, b) => 20 * Math.log10(a / b);
+  const wind = (v) => clamp(v / 90, 0, 1) ** 2 * 0.42 + 0.1848 * clamp((v - 90) / 89.7, 0, 1), tyres = (v) => clamp(v / 90, 0, 1) * 0.32;
+  for (const [name, now, was, less] of [['wind', windLevel, wind, 9], ['tyres', tyreLevel, tyres, 5]]) {
+    let prev = -1;
+    for (let mph = 0; mph <= 440; mph += 2) {
+      const v = mph / MPH, n = now(v);
+      assert.ok(n <= was(v) + 1e-9, `${name}, ${mph} mph: ${n.toFixed(4)} against ${was(v).toFixed(4)} before`);
+      if (mph < 100) assert.ok(Math.abs(n - was(v)) < 1e-9, `${name}, ${mph} mph: as it was`);
+      if (mph <= 400) assert.ok(n > prev, `${name}, ${mph} mph: still building (${n.toFixed(4)} after ${prev.toFixed(4)})`);
+      prev = n;
+    }
+    assert.ok(db(now(200 / MPH), was(200 / MPH)) <= -less, `${name} at 200 mph: ${db(now(200 / MPH), was(200 / MPH)).toFixed(1)} dB`);
   }
-  assert.ok(Math.abs(windLevel(402 / MPH) - was(120)) < 1e-3 && windLevel(500 / MPH) <= was(120) + 1e-9, 'the same most as before');
 });

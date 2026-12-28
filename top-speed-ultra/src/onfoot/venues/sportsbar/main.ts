@@ -1,6 +1,6 @@
 import { STEP_HOLD } from '../../../game/StepHold';
 import { stepSky, THRESHOLD } from '../../../game/CabinStep';
-import { carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
+import { PLACE, carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
@@ -1106,7 +1106,7 @@ async function main(page: Embed, options: MountOptions) {
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now, !!warmup?.done)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
       if (!embed.crossing.drew(now)) { env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
@@ -1215,7 +1215,7 @@ async function main(page: Embed, options: MountOptions) {
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
     if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
-    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
+    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night, PLACE.bar);   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();
     unlightCar();

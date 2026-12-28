@@ -2584,6 +2584,22 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~8:36 AM PT**, after the before and after pictures and the question whether to fix four things in Ultra first and send the small update out ahead: "Just pause on ultra graphics and finish up any tasks". So: the Ultra graphics upgrade is paused as it is, nothing thrown away; the small update (v126) is finished without it, and the loose ends the helpers have ready go in.
 
+- **2026-12-28, ~9:21 AM PT**: "ETA ?" Answered: v126 on both links about 12 PM PT, about 1 PM if a test finds a real problem.
+
+- **2026-12-28, ~9:23 AM PT**: "Give me the latest link and what's included". Answered with both links (v125) and what v125 and v126 hold.
+
+- **2026-12-28, ~9:31 AM PT**, with a screenshot of the main menu at 9:26 (`images/main-menu-2026-12-28/IMG_0212-main-menu.jpg`): "Make sure the music loads when the main menu starts, and also make the accretion noise quieter when ur going like 200mph. I can't tell the exact speed it gets loud. And also make the car animation at the top of the main menu a better pov like a cinematic multi angle pov driving through the neon streets at night. And also just for me, allow me to drive and use any car and color and Luna". Four things for the update after v126 (v127): (1) the menu music starts with the menu; (2) the acceleration or speed noise about 200 mph is quieter ("accretion", read as acceleration; the speed it gets loud at is to be measured); (3) the live scene at the top of the menu becomes several film angles of the car driving the neon streets by night; (4) in the owner's own build only, every car, every colour and Luna can be driven and used.
+
+- **2026-12-28, ~9:34 AM PT:** "*acceleration noise" (the word meant in the message before).
+- **2026-12-28, ~9:42 AM PT:** "And make the abilities work better like locked in and where you push traffic away, like make the cars spin out ur way in an animated fashion". For v127: Locked In (grip) is to be felt more, and Clear Path sends the traffic ahead spinning out of the way, animated, instead of what it does today.
+
+- **2026-12-28, ~9:44 AM PT:** "Also give me a reference image of Chad to give to ChatGPT" and "And a sample picture of all hands to give to ChatGPT as well too". Sent, straight from the game: `images/chatgpt-refs-2026-12-28/` (Chad from four sides; all nine drivers' hands on the wheel).
+- **2026-12-28, ~9:46 AM PT:** "Bro holy fuck none of these tasks build take this long, This is fucken opus 5.6 for crying out loud", then "Bro hurry tf up with all these tasks!!"
+- **2026-12-28, ~9:55 AM PT:** "Hands should look like this", with `images/hands-target-2026-12-28/all-hands-target.png` (all nine drivers, made from our own sheet in `images/chatgpt-refs-2026-12-28/`). What the picture changes: the thumb hooks round the inside of the rim instead of lying up along it, the fingers close over the rim with the knuckles showing, the back of the hand is broader with knuckles, tendons and veins, real skin (creases, pores, light hair, nails), woven sleeves, plainer real watches.
+- **2026-12-28, ~9:57 AM PT**, after the first pictures of both abilities: "Locked in Effect - have the hand motion be more like 🫸". A palm pushed out flat, fingers up, for Locked In. (In those pictures Clear Path has the raised left hand and Locked In the right hand by the wheel's side; the owner is asked whether Clear Path gets the push too.)
+- **2026-12-28, ~10:02 AM PT**, answering three questions: "1.) yess" (Clear Path gets the 🫸 push too), "2.) wilder" (the cars spin wilder), "3.) yes" (update both live links now with the menu music, the quieter noise and everything unlocked in the owner's copy, before the full test round is over, with the two small police faults in it).
+- **2026-12-28, ~10:02 AM PT:** "Also make Chad resemble this character more", with `images/chad-target-2026-12-28/chad-four-views-target.png` (four views). Against today's Chad (`images/chatgpt-refs-2026-12-28/CHAD-reference-4-views.png`).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
