@@ -5,7 +5,7 @@
 // (Everybody else a player can be: cut from these two while the game runs, cast-hands.ts, from the bones cast.ts works out.)
 import { writeFileSync } from 'node:fs';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
-import { HANDS, REAL_HANDS, RealHandsId } from '../../src/onfoot/blocky/real-hands';
+import { HANDS, REAL_HANDS, RealHandsId, seatOf } from '../../src/onfoot/blocky/real-hands';
 import { elbowFor, rimOf } from '../../src/onfoot/blocky/arms';
 import { Bones, V3, add, carToW, cross, dot, madd, mul, norm, sub, wToCar, G_FINGER, G_PALM, G_THUMB } from '../../src/preview/hands-sdf';
 import { armRings, carved, fieldOf, HandMesh, LiveHand, LOOSE, makeHand, mixed, OPEN, posed, RELAXED, skinned } from '../../src/preview/hands-live';
@@ -115,7 +115,7 @@ export async function bake(file: string) {
       run(pos, 3); if (key.name === 'shared' || key.name === 'relaxed') run(lk, 6);
     });
     const data = take(); total += data.length;
-    const outs: Record<string, number[]> = {}; for (const r of P.rings) outs[`${r.hand}${r.finger}${r.joint ? 'b' : ''}`] = outline(H.rest, r.finger, r.at, r.joint);
+    const outs: Record<string, number[]> = {}; for (const r of P.rings) outs[seatOf(r)] ??= outline(H.rest, r.finger, r.at, r.joint);
     out[id] = { unit: UNIT, held, move: { n, t: t.idx.length / 3, nn, nt: NK[0].idx.length / 3, keys: keys.map((k) => k.name), bone: keys.map((k) => BONES9.map((i) => bone(k.b, i).map((x) => +x.toFixed(4)))), data }, round: outs };
     console.log(id, 'moving', n, 'verts', t.idx.length / 3, 'tris', (data.length / 1024).toFixed(0), 'KB');
   }

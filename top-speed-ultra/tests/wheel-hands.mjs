@@ -4,7 +4,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
-  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf, movingHand } from './src/onfoot/blocky/wheel-hands'; export { castBones, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
+  export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { boneOf, heldHand, heldOf, movingHand, roundOf } from './src/onfoot/blocky/wheel-hands'; export { forge, RING_DRIVE } from './src/preview/hands-rings'; export { castBones, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
   export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
@@ -66,10 +66,24 @@ test('gloves: one colour, no opening where a nail would be', () => {
     assert.ok(open === 0, `${who}: ${open} open edges by a nail`); A.dispose();
   }
 });
-test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones)', () => {
+test('Luna\'s rings (owner, 2026-12-27: "more rings across her fingers like gold, diamond, etc."): on every finger, no two alike, none on a joint, none through another wherever her hand goes, light to draw', () => {
+  const R = M.HANDS.luna.rings, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  assert.equal(new Set(R.map((r) => [r.kind, r.cut, r.metal, r.stone, r.wide].join())).size, R.length, 'two are the same');
+  for (const hand of ['L', 'R']) for (const finger of [0, 1, 2, 3, 4]) assert.ok(R.some((r) => r.hand === hand && r.finger === finger), `${hand} ${finger}: no ring`);
+  // (a face of one that an edge of the other goes through)
+  const through = (p, q, [a, b, c]) => { const u = sub(b, a), v = sub(c, a), n = cross(u, v), d = sub(q, p), k = dot(n, d); if (Math.abs(k) < 1e-12) return false; const t = dot(n, sub(a, p)) / k; if (t < 0 || t > 1) return false; const w = sub([p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t], a), uu = dot(u, u), uv = dot(u, v), vv = dot(v, v), wu = dot(w, u), wv = dot(w, v), D = uu * vv - uv * uv, x = (vv * wu - uv * wv) / D, y = (uu * wv - uv * wu) / D; return x >= 0 && y >= 0 && x + y <= 1; };
+  const box = (P) => [0, 1, 2].map((k) => { let a = 1e9, b = -1e9; for (const p of P) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); } return [a, b]; }), apart = (p, q) => p.some(([a, b], k) => a > q[k][1] || q[k][0] > b), all = {};
+  for (const key of [...RIMS, 'relaxed', 'open', 'loose']) for (const hand of ['L', 'R']) {
+    const made = R.map((r, seed) => ({ r, seed })).filter(({ r }) => r.hand === hand).map(({ r, seed }) => { const b = M.boneOf('luna', key, r.finger, r.joint), P = [], T = [], put = (p) => P.push(p) - 1; assert.ok(b.l * r.at - r.wide / 2 > 4 && b.l * (1 - r.at) - r.wide / 2 > 4, `${hand} ${r.finger} ${r.kind}: on a joint`); M.forge(r, { o: b.o.map((x, k) => x + b.d[k] * b.l * r.at), d: b.d, n: b.n, round: M.roundOf('luna', r), mm: 1 }, M.RING_DRIVE, seed, { metal: put, stone: put, tri: (x, y, z) => { const t = [P[x], P[y], P[z]]; T.push([t, box(t)]); } }); assert.ok(P.every((p) => p.every(Number.isFinite))); return { n: `${hand} ${r.finger}${r.joint ? ' (second bone)' : ''} ${r.at} ${r.kind}`, T, b: box(P) }; });
+    all[hand] = made.reduce((t, m) => t + m.T.length, 0);
+    for (let i = 0; i < made.length; i++) for (let j = 0; j < i; j++) { if (apart(made[i].b, made[j].b)) continue; for (const [a, p] of made[i].T) for (const [b, q] of made[j].T) if (!apart(p, q)) for (let k = 0; k < 3; k++) assert.ok(!through(a[k], a[(k + 1) % 3], b) && !through(b[k], b[(k + 1) % 3], a), `${key}: ${made[i].n} goes through ${made[j].n}`); }
+  }
+  console.log(`  ${R.length} rings, ${all.L + all.R} triangles`); assert.ok(all.L + all.R < 9000);
+});
+test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones; hers with the rings of 2026-12-27)', () => {
   const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const b = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
     A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
-  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['8c802a5796caaf24', 'ce1fe96edc3bdd94', 'e531be5dfdc54475', 'f13c029124167e80']);
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['75cdd8cd49d57f0e', 'f340ef8e3b24ca95', 'e531be5dfdc54475', 'f13c029124167e80']);
 });
 test('the hollow beside the thumb stays shallow on everybody: the skin in it lightly shaded, no pit', () => {
   for (const id of M.CAST_HANDS) for (const rim of RIMS) {

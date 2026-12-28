@@ -93,6 +93,24 @@ const at2 = (T: number[][], v: number) => { let i = 0; while (i < T.length - 2 &
 /** a glint over cut stones, a few facets at a time (`aLod.y` 2 and over: the facet's own phase) */
 const GLINT = 'if ( vLod.y > 1.5 ) totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * 0.024 + vec3( 1.3, 1.45, 1.7 ) * pow( max( 0.0, cos( 6.28318 * ( vLod.y + uGlint ) ) ), 90.0 );';
 
+/** Luna's gold (`aLod.y` 1 to 1.5) and diamonds (3 and over). Polished gold is deep and warm where it mirrors the lap, its own yellow where it faces
+ *  you, and has a pale window where it mirrors the sky, however her hand turns; and it is never without light, some of the sky's by day and the
+ *  dashboard's at night (the cabin gives metal little to mirror: on the Low look gold was nearly black). A diamond keeps some light after dark too, its
+ *  bright facets most, so they still stand out */
+const RICHES = `
+if ( vLod.y > 1.0 ) {
+  #if NUM_HEMI_LIGHTS > 0
+  float room = 0.1 + 0.8 * dot( hemisphereLights[ 0 ].skyColor, vec3( 0.2126, 0.7152, 0.0722 ) );
+  #else
+  float room = 0.12;
+  #endif
+  if ( vLod.y < 1.5 ) {
+    vec3 e = reflect( - normalize( vViewPosition ), normal );
+    diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.62, 0.42, 0.2 ), vec3( 1.55, 1.5, 1.0 ), smoothstep( - 0.75, 0.5, e.y ) ) + vec3( 0.6, 0.5, 0.3 ) * smoothstep( 0.45, 1.0, e.y );
+    totalEmissiveRadiance += diffuseColor.rgb * room * 0.95; diffuseColor.rgb *= 0.8;
+  } else if ( vLod.y > 2.99 ) totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * room * 0.4;
+}`;
+
 /** a real hand's skin and nails (points' `aHand`: mm along the finger from the nearest joint, how deep its folds are, the nail from its
  *  cuticle 1 to its free edge 2 and 3 past it, mm across): the fine lines over each joint, as they lie on a hand, and the nail's moon,
  *  its bed and its pale edge, drawn where a pixel is, so few triangles carry them. In the Low look the same colours lie under its flat light */
@@ -410,8 +428,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     (P.rings.length || !cast || look.rings == null ? P.rings : BANDS).forEach((R, i) => {
       if ((R.hand === 'L') !== (side === 1)) return;
       const b = boneOf(real, rimKind, R.finger, R.joint), from = clothM.verts, i0 = clothM.idx.length;
-      ring(clothM, hb, R, { o: [0, 1, 2].map((q) => b.o[q] + b.d[q] * b.l * R.at) as V3, d: b.d, n: b.n, round: roundOf(real, R.hand, R.finger, R.joint), mm: 1 }, RING_DRIVE, i);
-      const whole = Float32Array.from(clothM.pos.slice(from * 3)); if (cast) offRim(real, rimKind, clothM.pos, from * 3, clothM.verts * 3);   // (its underside, between the finger and the rim)
+      ring(clothM, hb, R, { o: [0, 1, 2].map((q) => b.o[q] + b.d[q] * b.l * R.at) as V3, d: b.d, n: b.n, round: roundOf(real, R), mm: 1 }, RING_DRIVE, i);
+      const whole = Float32Array.from(clothM.pos.slice(from * 3)); offRim(real, rimKind, clothM.pos, from * 3, clothM.verts * 3);   // (its underside, between the finger and the rim)
       const to = clothM.verts, p = Float32Array.from(clothM.pos.slice(from * 3)), n = Float32Array.from(clothM.nrm.slice(from * 3));
       for (let v = from; v < to; v++) { const k3 = (v - from) * 3, q = wheelToCar(handToW(side, p[k3], p[k3 + 1], p[k3 + 2])), m = handToW(side, n[k3], n[k3 + 1], n[k3 + 2], true).applyQuaternion(qTilt); [q.x, q.y, q.z].forEach((x, j) => { clothM.pos[v * 3 + j] = x; }); [m.x, m.y, m.z].forEach((x, j) => { clothM.nrm[v * 3 + j] = x; }); }
       if (!side) for (let q = i0; q < clothM.idx.length; q += 3) { const t = clothM.idx[q + 1]; clothM.idx[q + 1] = clothM.idx[q + 2]; clothM.idx[q + 2] = t; }
@@ -834,25 +852,25 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // glint runs over the stones, a few facets at a time, still when it is still (and always, with reduced motion). In the
     // Low look the toon shader has no roughness or metal of its own: there the facets' tones and the glint are the sparkle
     for (let v = 0; v < clothM.verts; v++) if (!set.some(([a, b]) => v >= a && v < b)) { clothM.lod[v * 2] = clothMat.roughness; clothM.lod[v * 2 + 1] = 0; }
-    let stones = false; for (let v = 1; v < clothM.verts * 2; v += 2) if (clothM.lod[v] > 1.5) { stones = true; break; }
+    let stones = false, rich = false; for (let v = 1; v < clothM.verts * 2; v += 2) { const y = clothM.lod[v]; if (y > 1.5) stones = true; else if (y > 1) rich = true; }
     if (look.lace) patch(clothMat, 'gemsL', (sh) => {
       // (over her lace, whose own drawing says what is rough and what is metal: the rings say it after that, just before the light is worked out)
       sh.uniforms.uGlint = glint;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLod;\nvarying vec2 vLod;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLod = aLod;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vLod;\nuniform float uGlint;')
-        .replace('#include <lights_physical_fragment>', 'if ( vLod.y > 0.5 ) { roughnessFactor = vLod.x; metalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y; lunaS = 1.0; }\n#include <lights_physical_fragment>')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLINT);
+        .replace('#include <lights_physical_fragment>', 'if ( vLod.y > 0.5 ) { roughnessFactor = vLod.x; metalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y > 1.0 ? 0.92 : vLod.y; lunaS = 1.0; }\n#include <lights_physical_fragment>')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLINT + RICHES);
     });
     // (a plain gold ring or a watch with no stones: the same, without the glint)
-    else patch(clothMat, stones ? 'gems' : 'gold', (sh) => {
+    else patch(clothMat, stones ? (rich ? 'gemsR' : 'gems') : 'gold', (sh) => {
       if (stones) sh.uniforms.uGlint = glint;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLod;\nvarying vec2 vLod;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLod = aLod;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vLod;' + (stones ? '\nuniform float uGlint;' : ''))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vLod.x;')
-        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (stones ? GLINT : ''));
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vLod.y > 1.5 ? 0.3 : vLod.y > 1.0 ? 0.92 : vLod.y;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (stones ? GLINT + (rich ? RICHES : '') : ''));
     });
   }
   /** which of each side's two hands is drawn: the triangles after the arms' own */
