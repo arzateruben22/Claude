@@ -331,6 +331,12 @@ const qmul = (a: Q, b: Q): Q => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] 
 const qinv = (a: Q): Q => [-a[0], -a[1], -a[2], a[3]];
 const qrot = (q: Q, v: V3): V3 => { const u: V3 = [q[0], q[1], q[2]], t = mul(cross(u, v), 2); return add(add(v, mul(t, q[3])), cross(u, t)); };
 const qslerp = (a: Q, b: Q, t: number): Q => { let c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const f = c < 0 ? -1 : 1; c = Math.min(1, c * f); const w = Math.acos(c), s = Math.sin(w), x = s < 1e-4 ? 1 - t : Math.sin((1 - t) * w) / s, y = (s < 1e-4 ? t : Math.sin(t * w) / s) * f; return [0, 1, 2, 3].map((i) => a[i] * x + b[i] * y) as Q; };
+/** one of a finished hand's own bones (boneOf's numbers), taken from the open hand to the flat one */
+export function flatBone(id: RealHandsId, b: number[], finger: number, joint: number): number[] {
+  const f = 4 + finger * 3 + (finger === 4 && !joint ? 1 : joint), A = frames(castBones(id, 'open'))[f], B = frames(castBones(id, 'flat'))[f];
+  const way = (v: V3): V3 => { const l = A.m.map((a) => dot(v, a)); return add(add(mul(B.m[0], l[0]), mul(B.m[1], l[1])), mul(B.m[2], l[2])); };
+  return [...add(B.o, way(sub([b[0], b[1], b[2]], A.o))), ...way([b[3], b[4], b[5]]), ...way([b[6], b[7], b[8]]), b[9]];
+}
 /** the open hand's skin `P` over the flat hand's bones: every point goes with the bones it lies on */
 export function laidFlat(id: RealHandsId, P: ArrayLike<number>, n: number, skinN: number): Float32Array {
   const A = castBones(id, 'open'), FA = frames(A), FB = frames(castBones(id, 'flat')), own = WHEEL_CAST.own[id].move, B: number[] = [], w: number[] = [], out = new Float32Array(n * 3);

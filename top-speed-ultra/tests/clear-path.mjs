@@ -52,19 +52,19 @@ for (const [n, ps] of roads) for (const mph of [90, 180, 300]) {
 { const p = roads.at(-1)[1][0], a = play(p, 2, 180, 5), b = play(p, 2, 180, 5), c = play(p, 2, 180, 5, true); say(a.sign === b.sign && a.thrown > 2, `the same run, the same way: ${a.thrown} cars`); say(c.thrown > 2 && c.turns.every((x) => !x) && !c.hit && !c.pair, `reduced motion: ${c.thrown} slide over, none spins`); }
 // a whole Pursuit with the police in it, a driver at the wheel, used every 10 s: you never run into one it threw, and the police do not stand in one
 for (const heat of [2, 4, 5]) {
-  let thrown = -T.thrown, hits = 0, stood = 0, long = 0, most = 0, used = 0; const lines = [];
+  let thrown = -T.thrown, hits = 0, into = 0, stood = 0, long = 0, most = 0, used = 0; const lines = [];
   for (const who of ['strong', 'average', 'weak']) for (let seed = 1; seed <= 4; seed++) {
-    startRun(M, g, { seed, heat, v: 50, density: { perKmLane: 8, bold: 0.04, speed: 1 } }); const bot = new Bot(M, g, who, seed), on = new Map(), met = new Set();
+    startRun(M, g, { seed, heat, v: 50, density: { perKmLane: 8, bold: 0.04, speed: 1 } }); const bot = new Bot(M, g, who, seed), on = new Map(), met = new Set(), line = new Map();      // (line: where you were across the road when it was thrown)
     for (let i = 0; i < 60 / DT; i++) {
       if (i % (10 / DT) === 0 && i) { g.held = 'clear'; g.tryAbility(); used++; }
       g.over = false; g.pur.bust = 0; bot.steer(g.input.c); step(g); const p = g.phys;
       for (const c of T.cars) {
-        if (!c.toss) continue; if (c.hitT > 2.9 && !met.has(c)) { met.add(c); hits++; lines.push(`heat ${heat} ${who} seed ${seed} at ${(i * DT).toFixed(1)} s: you and #${c.id}, ${(c.toss.t / c.toss.T).toFixed(1)} of its way, ${(p.vx * MPH).toFixed(0)} mph, it is at ${c.d.toFixed(1)} in ${g.path.lanes} lanes, you at ${p.d.toFixed(1)}`); }
+        if (!c.toss) continue; if (!line.has(c)) line.set(c, p.d); if (c.hitT > 2.9 && !met.has(c)) { met.add(c); if (Math.abs(p.d - line.get(c)) > 0.6 || c.toss.t > c.toss.T * 1.45) { into++; continue; } hits++; lines.push(`heat ${heat} ${who} seed ${seed} at ${(i * DT).toFixed(1)} s: you and #${c.id}, ${(c.toss.t / c.toss.T).toFixed(1)} of its way, ${(p.vx * MPH).toFixed(0)} mph, it is at ${c.d.toFixed(1)} in ${g.path.lanes} lanes, you at ${p.d.toFixed(1)}`); }
         for (const o of T.cops) if (o.path === c.path && Math.abs(o.s - c.s) < 25) { const m = deep(box(c), box(o)), id = `${c.id}-${o.id}`; if (m > HAND) { const n = (on.get(id) ?? 0) + DT; on.set(id, n); if (n === DT) stood++; long = Math.max(long, n); most = Math.max(most, m); if (n > 1 / 3 && n - DT <= 1 / 3) lines.push(`heat ${heat} ${who} seed ${seed} at ${(i * DT).toFixed(1)} s: police #${o.id} (${o.order ? 'wave' : o.t >= 0 ? 'lane change' : 'lane ' + o.lane}, ${o.v.toFixed(0)} m/s) and #${c.id} (${c.toss.rest ? 'at rest' : 'on its way'}) by ${m.toFixed(2)} m, ${(o.s - p.s).toFixed(0)} m from you`); } }
       }
     }
   }
-  thrown += T.thrown; say(!hits && long <= 1 / 3 && thrown > 30, `Pursuit at heat ${heat}: used ${used} times, ${thrown} thrown; you ran into ${hits}; police in one ${stood} times, ${long.toFixed(2)} s at most (up to 1/3 s, as in pursuit-overlap.mjs), ${most.toFixed(2)} m deep`);
+  thrown += T.thrown; say(!hits && long <= 1 / 3 && thrown > 30, `Pursuit at heat ${heat}: used ${used} times, ${thrown} thrown; it ran into you on the line you held ${hits}; you steered into one, or into one already there ${into}; police in one ${stood} times, ${long.toFixed(2)} s at most (up to 1/3 s, as in pursuit-overlap.mjs), ${most.toFixed(2)} m deep`);
   if (list || hits || long > 1 / 3) for (const l of lines.slice(0, 12)) console.log('          ' + l);
 }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

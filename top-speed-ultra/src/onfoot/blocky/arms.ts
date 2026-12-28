@@ -188,6 +188,8 @@ export interface BlockyArmsOptions {
   rim?: RimKind;
   /** Pull the raised elbow down beside the Rossini's analogue cluster. */
   roundTach?: boolean;
+  /** m the push stops short by, and it goes up nearer the wheel, where the windscreen post comes further back */
+  near?: number;
 }
 
 /** the right arm's reach to a wrist (car frame, the wheel straight), as the builder binds it: the elbow. For tools/wheel-hands */
@@ -546,12 +548,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const pos = wrist.clone().sub(HF[side].wristC.clone().sub(WHEEL_AT).applyQuaternion(quat));
     return { side, pos, quat: quat.multiply(qTilt), wave, axis: len.clone() };
   };
+  const near = o.near ?? 0;
   const POSES: Record<Exclude<HandPose, 'wheel'>, ReturnType<typeof poseFor>> = {
     knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),
     watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),
     wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),
     // an ability used (owner, 2026-12-28: "like 🫸"): the palm flat and away from the driver, the fingers up, driven forward in one move
-    push: poseFor(1, new THREE.Vector3(-0.6, 0.955, -0.57), V(0.02, 0.97, -0.14), V(0.12, 0.12, 0.98), false),
+    push: poseFor(1, new THREE.Vector3(-0.6 + 1.05 * near, 0.955 - 0.35 * near, -0.57 + near), V(0.02, 0.97, -0.14), V(0.12, 0.12, 0.98), false),
     // Cops & Robbers' paint mitt: the hand up beside the rim, over the dash and under the windscreen's lower edge, its
     // back up and its fingers ahead
     splash: poseFor(0, SPLASH_WRIST, SPLASH_LEN, SPLASH_BACK, false),

@@ -7,7 +7,7 @@
 // hand, z up the arm; here it is the RIGHT hand, and arms.ts mirrors it for the left.
 import type { V3 } from './geo';
 import { seatOf, type CastHandsId, type HandsId, type RealHandsId, type RingSpec } from './real-hands';
-import { laidFlat, castBone, castBones, castHeld, castHeldHand, castMovingHand, castRound } from './cast-hands';
+import { flatBone, laidFlat, castBone, castBones, castHeld, castHeldHand, castMovingHand, castRound } from './cast-hands';
 import { WHEEL_HANDS } from './wheel-hand-data';
 
 export type RimKind = 'shared' | 'scarlatta' | 'thin' | 'halo';
@@ -63,7 +63,7 @@ export function movingHand(id: HandsId): HandPoints & { places: Record<string, F
 }
 /** where a finger's first bone (`joint` 1: its second, 2: its last) is with the hand closed on that rim, or in one of its other places */
 export const boneOf = (id: HandsId, key: MoveKey, finger: number, joint = 0): { o: V3; d: V3; n: V3; l: number } => {
-  const b = finished(id) && key !== 'flat' ? own(id, key)[finger + [0, 5, 9][joint]] : castBone(castBones(id, key), finger, joint);
+  const i = finger + [0, 5, 9][joint], b = finished(id) ? key === 'flat' ? flatBone(id, own(id, 'open')[i], finger, joint) : own(id, key)[i] : castBone(castBones(id, key), finger, joint);
   return { o: [b[0], b[1], b[2]], d: [b[3], b[4], b[5]], n: [b[6], b[7], b[8]], l: b[9] };
 };
 const own = (id: RealHandsId, key: MoveKey): number[][] => { const W = WHEEL_HANDS[id]; return key === 'shared' || key === 'scarlatta' || key === 'thin' || key === 'halo' ? heldOf(id, key).bone : W.move.bone[W.move.keys.indexOf(key)]; };

@@ -1096,15 +1096,15 @@ export class Traffic {
     if (!o.rest) {
       const was = c.s, L = p.paveL + 0.1, R = p.paveR - 0.1, w0 = wide(cl.len, cl.wid, o.yaw); c.v = pace(o, o.t, c.v, dt);
       const t = o.t + dt, a = turned(o, t), w = wide(cl.len, cl.wid, a), d = clamp(c.d + clamp(across(o, t), L + w, R - w) - clamp(across(o, o.t), L + w0, R - w0), L + w, R - w), s = Math.min(was + c.v * dt, p.len);
-      // (as written; or straight on; or no further than who is in front)
-      let free = 2;
+      // (as written; or straight on; or no further than who is in front.)
+      let free = 2, tight = false; const e4 = Math.exp(-4 * dt), stiff = !o.turn;
       for (const x of list) if (x !== c && Math.abs(x.s - s) < 26) {
-        const y = this.classes[x.cls], b = x.toss ? x.toss.yaw : 0; if (free === 2 && !meets(s, d, a, cl.len, cl.wid, x.s, x.d, b, y.len, y.wid, 0.06)) continue;
-        if (meets(was, c.d, o.yaw, cl.len, cl.wid, x.s, x.d, b, y.len, y.wid, 0)) { if (x.s > was && x.v < c.v) c.v = Math.max(x.v, c.v - 40 * dt); free = Math.min(free, 1); continue; }      // (in it already)
+        const y = this.classes[x.cls], b = x.toss ? x.toss.yaw : 0; if (stiff && !tight && meets(s, c.d, o.yaw * e4, cl.len, cl.wid, x.s, x.d, b, y.len, y.wid, 0.02)) tight = true; if (free === 2 && !meets(s, d, a, cl.len, cl.wid, x.s, x.d, b, y.len, y.wid, 0.06)) continue;
+        if (meets(was, c.d, o.yaw, cl.len, cl.wid, x.s, x.d, b, y.len, y.wid, 0)) { if (x.s > was) c.v = Math.min(c.v, x.v); free = Math.min(free, 1); continue; }      // (in it already)
         free = Math.min(free, 1); if (x.s > was && meets(s, c.d, o.yaw, cl.len, cl.wid, x.s, x.d, b, y.len, y.wid, 0.06)) { free = 0; c.v = Math.min(c.v, x.v); }
       }
       if (free) { c.s = s; c.spin += (c.v / cl.wheelR) * Math.max(0.15, Math.cos(o.yaw)) * dt; }
-      if (free < 2 && !o.turn) { const e = Math.exp(-4 * dt); o.sway *= e; o.yaw *= e; }      // (a lorry that has to wait for its place straightens up meanwhile)
+      if (free < 2 && stiff && !tight) { o.sway *= e4; o.yaw *= e4; }      // (a lorry that has to wait for its place straightens up meanwhile)
       if (free === 2) { o.t = t; c.d = d; o.yaw = a; o.roll = leaned(o, t); o.lift = raised(o, t, cl.wid); }
       if (o.t > o.T * 1.55) {
         if (o.v1 && c.v <= o.v1 + 1 && c.v > o.v1 * 0.8) { c.toss = null; c.stopT = 0; c.off = true; c.decide = 9; c.sig = 0; }                         // (it drives on, in the lane it came to)
