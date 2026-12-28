@@ -104,11 +104,18 @@ test('the hollow beside the thumb stays shallow on everybody: the skin in it lig
   }
 });
 test('a bare arm: where the hand ends its skin faces as the forearm it runs into, so no patch shows there', () => {
-  // (the last 9 mm of the held hand against the nearest point of the forearm; before 2026-12-24 Tyrone's were 33 degrees apart)
+  // (the last 9 mm of the held hand against the nearest place on the forearm's skin; before 2026-12-24 Tyrone's were 33 degrees apart. Until
+  // 2026-12-28 it was measured against the forearm's nearest corner, up to 12 degrees off by that alone; now the skin itself, and 5 is the limit)
+  const face = (P, N, I, tris, x) => { let best = 1e9, at = null; const d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], s = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], p = (k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]], n = (k) => [N[k * 3], N[k * 3 + 1], N[k * 3 + 2]];
+    for (const t of tris) { const k = [I[t], I[t + 1], I[t + 2]], [a, b, c] = k.map(p), u = s(b, a), w = s(c, a), q = s(x, a), uu = d(u, u), uw = d(u, w), ww = d(w, w), qu = d(q, u), qw = d(q, w), D = uu * ww - uw * uw; if (D < 1e-18) continue; let f = (ww * qu - uw * qw) / D, g = (uu * qw - uw * qu) / D;
+      if (f < 0 || g < 0 || f + g > 1) { const on = [[0, 1], [1, 2], [2, 0]].map(([i, j]) => { const A = [a, b, c][i], e = s([a, b, c][j], A), m = Math.max(0, Math.min(1, d(s(x, A), e) / (d(e, e) || 1))), r = [0, 0, 0]; r[i] = 1 - m; r[j] = m; const y = [0, 1, 2].map((z) => A[z] + e[z] * m); return [d(s(x, y), s(x, y)), r]; }).sort((y, z) => y[0] - z[0])[0]; [f, g] = [on[1][1], on[1][2]]; }
+      const y = [0, 1, 2].map((z) => a[z] + u[z] * f + w[z] * g), r = d(s(x, y), s(x, y)); if (r < best) { best = r; const m = [0, 1, 2].map((z) => n(k[0])[z] * (1 - f - g) + n(k[1])[z] * f + n(k[2])[z] * g), l = Math.hypot(...m) || 1; at = m.map((z) => z / l); } }
+    return at; };
   for (const [id, wear] of [['marcus-bell'], ['mateo-reyes'], ...['danny-tran', 'leila-farahani', 'jas-cruz', 'kate-morgan', 'driver-m', 'driver-f'].map((x) => [x, 'coastline_tee'])]) {
     const l = lookOf(id, id.startsWith('driver') ? undefined : wear), look = id.startsWith('driver') ? { ...l, sleeve: { ...l.sleeve, kind: 'short' }, gloves: undefined } : l, A = arms(look), g = mesh(A, 'skin').geometry, P = g.attributes.position.array, N = g.attributes.normal.array, G = M.heldHand(id, 'shared'), h = M.heldOf(id, 'shared'), from = 2 * (G.n + M.movingHand(id).n), up = (p, k) => p[k] * h.fd[0] + p[k + 1] * h.fd[1] + p[k + 2] * h.fd[2], end = h.arm[0].reduce((t, p) => t + up(p, 0), 0) / h.arm[0].length + 6, L = [];
-    for (let v = 0; v < G.skin; v++) { if (up(G.pos, v * 3) < end - 9) continue; let d = 1e9, b = 0; for (let k = from; k < P.length / 3; k++) { const q = (P[k * 3] - P[v * 3]) ** 2 + (P[k * 3 + 1] - P[v * 3 + 1]) ** 2 + (P[k * 3 + 2] - P[v * 3 + 2]) ** 2; if (q < d) { d = q; b = k; } } L.push(Math.acos(Math.min(1, N[v * 3] * N[b * 3] + N[v * 3 + 1] * N[b * 3 + 1] + N[v * 3 + 2] * N[b * 3 + 2])) * 57.3); }
-    L.sort((x, y) => x - y); const far = L[Math.floor(L.length * 0.95)]; console.log(`  ${id}: ${L.length} points, ${far.toFixed(1)} degrees apart at most (95 in 100)`); assert.ok(L.length > 10 && far < 12, `${id}: ${far} degrees`); A.dispose();
+    const I = g.index.array, fore = []; for (let t = 0; t < I.length; t += 3) if (I[t] >= from && I[t + 1] >= from && I[t + 2] >= from) fore.push(t);
+    for (let v = 0; v < G.skin; v++) { if (up(G.pos, v * 3) < end - 9) continue; const w = face(P, N, I, fore, [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]); L.push(Math.acos(Math.min(1, N[v * 3] * w[0] + N[v * 3 + 1] * w[1] + N[v * 3 + 2] * w[2])) * 57.3); }
+    L.sort((x, y) => x - y); const far = L[Math.floor(L.length * 0.95)]; console.log(`  ${id}: ${L.length} points, ${far.toFixed(1)} degrees apart at most (95 in 100)`); assert.ok(L.length > 10 && far < 5, `${id}: ${far} degrees`); A.dispose();
   }
 });
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {

@@ -149,7 +149,7 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
   // what lay on the rim lies on it again, as far off it as it was on the finished hand; what was clear of it stays clear
   if (ra && rb) for (let v = 0; v < n; v++) {
     const i = v * 3; let x = Q[i], y = Q[i + 1], z = Q[i + 2], b = rb(x, y, z); if (b > 9) continue; const a = ra(P[i], P[i + 1], P[i + 2]), near = 1 - sm(1.2, 6, a), least = v >= sk ? Math.min(a, 0.3) : Math.floor((own.charCodeAt(v) - 48) / 11) === 5 ? heel : -0.2;
-    for (let k = 0; k < 2; k++) { const to = Math.max(least, b + (a - b) * near), e = 0.05, m = to - b; if (Math.abs(m) < 0.01) break; const gx = rb(x + e, y, z) - b, gy = rb(x, y + e, z) - b, gz = rb(x, y, z + e) - b, l = Math.hypot(gx, gy, gz) || 1; x += (gx / l) * m; y += (gy / l) * m; z += (gz / l) * m; if (!k) b = rb(x, y, z); }
+    for (let k = 0; k < 4; k++) { const to = Math.max(least, b + (a - b) * near), e = 0.05, m = to - b; if (Math.abs(m) < (k < 2 ? 0.01 : 0.3)) break; const gx = rb(x + e, y, z) - b, gy = rb(x, y + e, z) - b, gz = rb(x, y, z + e) - b, l = Math.hypot(gx, gy, gz) || 1, q = (m / l) * Math.min(1, e / l); x += gx * q; y += gy * q; z += gz * q; if (k < 3) b = rb(x, y, z); }   // (the yoke's distances run up to 1.7 times too fast near its ends: a full step went right through it)
     Q[i] = x; Q[i + 1] = y; Q[i + 2] = z;
   }
   return C;
@@ -164,6 +164,7 @@ function eased(b: Bones, G: HandPoints, P: Float32Array, N: Float32Array, rim: R
   const wide = new Float32Array(G.skin); const gate = new Float32Array(G.skin);
   for (let v = 0; v < G.skin; v++) { const o = v * 3; p[0] = P[o]; p[1] = P[o + 1]; p[2] = P[o + 2]; const q = segT(p, a, c).d; if (q > 27 * size) continue; const x = (1 - sm(13 * size, 27 * size, q)) * sm(2, 6, rim(p[0], p[1], p[2])); if (x > 0) { wide[v] = x; gate[v] = sm(-0.5, 0, N[o + 1]); nb[v] = new Set(); S.push(v); } }
   for (let t = 0; t < G.skinIdx; t += 3) for (let e = 0; e < 3; e++) { const x = G.idx[t + e], y = G.idx[t + (e + 1) % 3]; nb[x]?.add(y); nb[y]?.add(x); }
+  for (let i = S.length; i--;) if (!nb[S[i]].size) S.splice(i, 1);     // (a point the thinning left without a face: it has no neighbours to go by)
   const L = S.map((v) => [...nb[v]]), h = new Float32Array(G.n), n0 = Float32Array.from(N);
   // (the steep wall down to the thumb faces partly away and would be left as a slit: such a hole is closed, three steps out and three back, and evened)
   const turn = (f: (q: number, x: number) => number, even = false) => { const o = Float32Array.from(gate); S.forEach((v, i) => { let q = o[v], m = 1; for (const x of L[i]) if (wide[x]) { q = f(q, o[x]); m++; } gate[v] = even ? q / m : q; }); };
@@ -244,6 +245,16 @@ export function turning(id: HandsId, rim: RimKind, key: MoveKey, n: number, skin
   };
 }
 
+/** what `unfold` moved lies no deeper in the rim than it did */
+function offAgain(was: Float32Array, P: Float32Array, n: number, rim: Rim) {
+  const e = 0.05;
+  for (let i = 0; i < n * 3; i += 3) {
+    if (P[i] === was[i] && P[i + 1] === was[i + 1] && P[i + 2] === was[i + 2]) continue;
+    const least = Math.min(-0.2, rim(was[i], was[i + 1], was[i + 2]));
+    for (let k = 0; k < 3; k++) { const [x, y, z] = [P[i], P[i + 1], P[i + 2]], d = rim(x, y, z), m = least - d; if (m < 0.01) break; const gx = rim(x + e, y, z) - d, gy = rim(x, y + e, z) - d, gz = rim(x, y, z + e) - d, l = Math.hypot(gx, gy, gz) || 1; P[i] += (gx / l) * m; P[i + 1] += (gy / l) * m; P[i + 2] += (gz / l) * m; }
+  }
+}
+
 const lin = (h: number) => [h >> 16, (h >> 8) & 255, h & 255].map((x) => { const c = x / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 /** the skin's look for this person: the finished hand's, the palm's own tone in it (as a share of the back's, which is the material's) */
 export function castLook(look: Float32Array, palm: Float32Array, skin: number, palmTone: number, n: number): Float32Array {
@@ -258,7 +269,7 @@ export function castHeldHand(id: CastHandsId, rim: RimKind): CastPoints {
   const k = id + rim, hit = heldCache.get(k); if (hit) return hit;
   const from = HANDS[id].from!, G = heldHand(from, rim), C = worn(id, WHEEL_CAST.own[from][rim], castBones(from, rim, true), castBones(id, rim, true), G, G.pos, G.nrm!, rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]);
   const look = eased(castBones(id, rim, true), G, C.P, C.N, rimSeen(id, rim));
-  unfold(C.P, C.N, G.idx, G.skinIdx, G.skin);
+  const was = C.P.slice(0, G.skin * 3); unfold(C.P, C.N, G.idx, G.skinIdx, G.skin); offAgain(was, C.P, G.skin, rimSeen(id, rim));
   const out: CastPoints = { ...G, pos: C.P, nrm: C.N, look, palm: C.palm }; heldCache.clear(); heldCache.set(k, out); return out;   // (one driver at a time)
 }
 /** the moving hand; each of its places is made when it is first asked for */
