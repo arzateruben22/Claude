@@ -97,7 +97,12 @@ export class Ring {
       this.due = this.t + this.wait(R.every);
     }
     // (traffic drives through it and leaves it there. The police put something in its lane meanwhile: it goes out, never a dare to take)
-    else if (X && this.shut(v, lying, X, this.s, this.lane, R.keep[0], R.keep[1])) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
+    else if (X) {
+      // (nearly there: no new wave is met in the ride's first seconds, and slowing a little puts no ring out)
+      const eta = (this.s - v.s) / Math.max(20, v.v), near = eta < R.sure;
+      if (this.shut(v, lying, X, this.s, this.lane, R.keep[0], near ? R.keepNear : R.keep[1])) { this.off(); l.end = 'police'; this.due = this.t + this.wait(R.again); }
+      else if (eta < R.lead + 0.5) X.squad.ring = eta + R.keep[1] + 0.2;
+    }
     return false;
   }
   private off() { this.live = false; this.gone = this.t; }
