@@ -2676,3 +2676,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
 - ~2:45 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
   Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
+- ~3:20 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
+  the `jessica` worktree, not joined). In work: Leila, Kate, and Jordy and Tyrone from the message before (not withdrawn; asked the owner).
