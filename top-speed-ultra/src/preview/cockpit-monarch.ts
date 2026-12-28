@@ -109,6 +109,11 @@ export const SCREEN = { y: 0.806, z: -0.7235, lean: 0.24, h: 0.15, thick: 0.009 
 export const PARTS = { digit: 0.066, step: 0.0435, up: 0.004, gear: { up: -0.0565, w: 0.128, h: 0.026 }, bar: { up: -0.0385, w: 0.19, h: 0.0022 }, radio: { x: -0.71, w: 0.15, h: 0.106 }, way: { x: 0.0035, w: 0.133, h: 0.094 }, hour: { x: 0.3, w: 0.15, h: 0.106 } } as const;
 /** the lines' places in section: under the screen (y, z), in the doors (y), along the bridge (|x|, y) */
 export const LINES = { dash: [0.7235, -0.7225] as const, door: 0.742, low: 0.575, bridge: [0.098, 0.4] as const };
+/** the spokes, in the wheel's own plane: how far out they run, and at x their half-height, middle and half-thickness (about z -0.004) */
+export const SPOKES = {
+  x0: RIM_R - 0.006, half: (x: number) => 0.021 + 0.034 * Math.exp(-((x / 0.047) ** 4)) + 0.009 * sstep(0.62, 1, Math.abs(x) / (RIM_R - 0.006)),
+  yc: (x: number) => -0.008 - 0.018 * sstep(0.3, 1, Math.abs(x) / (RIM_R - 0.006)), th: (x: number) => 0.007 + 0.0085 * Math.exp(-((x / 0.05) ** 4)) + 0.002 * sstep(0.75, 1, Math.abs(x) / (RIM_R - 0.006)),
+};
 const bow = (x: number, D: number) => 0.09 * Math.pow(Math.min(1, Math.abs(x) / D), 2.3);
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -148,7 +153,7 @@ function make(high: boolean) {
     hide: own(M.leather(q, 0x1d1a30, { tile: 0.13, sheen: 0.3 }), (x) => { x.envMapIntensity = 0.5; x.normalScale.setScalar(0.9); x.specularIntensity = 0.7; }),
     quilt: own(M.leather(q, 0x1d1a30, { tile: 0.13, sheen: 0.3 }), (x) => { x.color.setHex(0xffffff); x.map = qm.map; x.normalMap = qm.normalMap; x.roughnessMap = null; x.roughness = 0.52; x.envMapIntensity = 0.6; x.normalScale.setScalar(0.78); }),
     suede: own(M.alcantara(q, 0x15131f, 0.08), (x) => { x.envMapIntensity = 0.3; x.normalScale.setScalar(0.7); x.shadowSide = THREE.BackSide; }),
-    ivory: own(M.leather(q, 0xd3c7b0, { tile: 0.13, sheen: 0.2 }), (x) => { x.envMapIntensity = 0.36; x.normalScale.setScalar(0.9); x.specularIntensity = 0.55; }),
+    ivory: own(M.leather(q, 0xd3c7b0, { tile: 0.13, sheen: 0.2 }), (x) => { x.envMapIntensity = 0.36; x.normalScale.setScalar(0.3); x.specularIntensity = 0.55; }),
     head: own(M.alcantara(q, 0x4b4560, 0.09), (x) => { x.envMapIntensity = 0.3; x.normalScale.setScalar(0.6); }),
     carpet: own(M.carpet(q), (x) => { x.color.setHex(0x3a3546); }),
     trim: nearLines(withAO(Object.assign(new THREE.MeshStandardMaterial({ map: px(c, true), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, envMapIntensity: 0.95, side: THREE.DoubleSide }), { name: 'monarch-fittings' })), W),
@@ -245,10 +250,10 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
       const as = range(a0, a1, n), path = as.map((a) => v3(Math.cos(a) * RIM_R, Math.sin(a) * RIM_R, 0)), g = sweepGeo(path, as.map((a) => v3(Math.cos(a), Math.sin(a), 0)), as.map(() => v3(0, 0, 1)), () => THIN_RIM + grow, () => THIN_RIM + grow, seg(16, 9), { vScale: 0.13, around: 0.65 });
       if (key === 'hide' || key === 'ivory') wk.add(key, g); else c(key, g, null, wk);
     };
-    const J = 0.3; arc('hide', -J + 0.02, Math.PI + J - 0.02, seg(72, 38)); arc('ivory', Math.PI + J + 0.02, Math.PI * 2 - J - 0.02, seg(48, 26));
+    const J = 0.3; arc('hide', -J + 0.02, Math.PI + J - 0.02, seg(60, 38)); arc('ivory', Math.PI + J + 0.02, Math.PI * 2 - J - 0.02, seg(48, 26));
     for (const a of [-J, Math.PI + J]) arc('gold', a - 0.024, a + 0.024, seg(4, 3), 0.0005);
     // the spokes: a broad soft wing each side, in one with the cushion
-    const X0 = RIM_R - 0.006, half = (x: number) => { const u = Math.abs(x) / X0; return 0.021 + 0.034 * Math.exp(-((x / 0.047) ** 4)) + 0.009 * sstep(0.62, 1, u); }, yc = (x: number) => -0.008 - 0.018 * sstep(0.3, 1, Math.abs(x) / X0), th = (x: number) => 0.007 + 0.0085 * Math.exp(-((x / 0.05) ** 4)) + 0.002 * sstep(0.75, 1, Math.abs(x) / X0);
+    const { x0: X0, half, yc, th } = SPOKES;
     const wx = range(-X0, X0, seg(60, 34)), e = 0.62, sect = (x: number, a: number, k = 1) => { const ca = Math.cos(a), sa = Math.sin(a); return v3(x, yc(x) + Math.sign(ca) * Math.abs(ca) ** e * half(x) * k, -0.004 + Math.sign(sa) * Math.abs(sa) ** e * th(x) * k); };
     wk.add('quilt', gridGeo(wx.map((x) => range(0.06, Math.PI - 0.06, seg(16, 10)).map((a) => sect(x, a))), { flip: true })); wk.add('hide', gridGeo(wx.map((x) => range(Math.PI - 0.06, Math.PI * 2 + 0.06, seg(8, 6)).map((a) => sect(x, a))), { flip: true, uScale: 0.13, vScale: 0.13 }));
     for (const s of [0, Math.PI]) c('gold', tubeGeo(wx.slice(1, -1).map((x) => sect(x, s, 1.0)), () => 0.0013, seg(6, 4)), null, wk);
@@ -301,9 +306,11 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     K.add('suede', loftZ(zs, (z) => { const ys = sill(z), gx2 = body.canopyX(z, ys + 0.012) - 0.008; return [[X(W - 0.012), YM + 0.003], [X(W - 0.016), YM + 0.014], [X(W - 0.02), ys - 0.026], [X(W - 0.026), ys - 0.008], [X(Math.min(W - 0.034, gx2 + 0.004)), ys + 0.003], [X(gx2 - 0.002), ys + 0.006]]; }, flip));
     // the pull: a gold blade let into the quilting
     { const h = range(0, 1, seg(14, 8)).map((t) => { const z = lerp(-0.58, -0.4, t); return v3(X(wx(z, 0.79) - 0.002 - 0.017 * Math.sin(Math.PI * t) ** 0.6), 0.79, z); }); c('gold', sweepGeo(h, h.map(() => v3(1, 0, 0)), h.map(() => v3(0, 1, 0)), () => 0.0026, () => 0.0062, seg(8, 6), {}), null, K); }
-    // the two lines: a core in the groove, and what falls on the hide over and under it
-    const lz = range(-0.7, 0.49, seg(34, 18)), at = (i: number) => 0.78 * (1 - i / (lz.length - 1)), line = (y0: number, zone: Zone, k: number) => L.strip(lz.map((z) => [0.05, 0.026, 0.011, 0.0055].map((d) => v3(X(wx(z, y0 + d) - 0.0014), y0 + d, z)).concat([0.0024, -0.0024].map((d) => v3(X(W - 0.0135), y0 + d, z)), [-0.0055, -0.011, -0.026, -0.05].map((d) => v3(X(wx(z, y0 + d) - 0.0014), y0 + d, z)))), [0, 0.05, 0.16, 0.34, 1, 1, 0.34, 0.16, 0.05, 0].map((v) => v * k), zone, at, () => sd);
-    line(LINES.door, 0, 1); line(LINES.low, 1, 0.8);
+    // the two lines: a core in the groove, and what falls on the hide over and under it. (The wash's corners stand where the
+    // door's own do, along it and down the swell of the rest: between other corners it would cut into the ivory)
+    const lz = zs.filter((z) => z > -0.72), at = (i: number) => 0.78 * (1 - i / (lz.length - 1)), core = [0.0055, 0.0024, -0.0024, -0.0055];
+    const line = (y0: number, zone: Zone, k: number, under: number[]) => { const ys = [0.05, 0.026, 0.011, ...core].map((d) => y0 + d).concat(under).reverse(), fall = (d: number) => (d > 0.045 ? 0 : 0.42 * Math.exp(-d / 0.0135)); L.strip(lz.map((z) => ys.map((y) => (Math.abs(y - y0) < 0.003 ? v3(X(W - 0.0135), y, z) : v3(X(wx(z, y) - 0.0014), y, z)))), ys.map((y) => k * (Math.abs(y - y0) < 0.003 ? 1 : fall(Math.abs(y - y0)))), zone, at, () => sd); };
+    line(LINES.door, 0, 1, range(AR + 0.05, AR - 0.03, seg(12, 8)).filter((y) => y > LINES.door - 0.055)); line(LINES.low, 1, 0.8, [-0.011, -0.026, -0.05].map((d) => LINES.low + d));
   }
 
   // ---------------------------------------------------------------- the bridge between the seats: an ivory rest, a smoked tray, gold edges
@@ -380,7 +387,7 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
   }
   {
     // the ceiling: on the lining, and on the visors where they lie under it. A few are larger, a few gold, a few blue
-    let seed = 20261227; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, n = seg(620, 400);
+    let seed = 20261227; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, n = seg(540, 400);
     const visor = (x: number, z: number) => { const sd = Math.sign(x) || 1, xc = sd * 0.4, z0 = wsXZ(sd * 0.5, 1)[1] + 0.045, z1 = z0 + 0.165; if (Math.abs(x - xc) > 0.186 || z < z0 + 0.006 || z > z1 + 0.012) return 9; const ya = body.top(z0, 0.4) - 0.034, yb = body.top(z1, 0.4) - 0.034; return lerp(ya, yb, (z - z0) / (z1 - z0)) - 0.0135; };
     for (let i = 0; i < n; i++) {
       const s = rnd() * 2 - 1, zf = wsXZ(clamp(s, -1, 1), 1)[1] + 0.035, z = lerp(zf, 0.22, Math.pow(rnd(), 2.3)), x = s * (Math.abs(sgPoint(clamp((z - SG.ft[0]) / (SG.rt[0] - SG.ft[0]), 0, 1), 1, 1).x) - 0.05);
@@ -421,7 +428,7 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
   // ---------------------------------------------------------------- what it reads
   const dash = dashReadout() as DashReadout & { near?: number; beat?: number };
   const now = { night: 0, heat: 0, close: 0, stop: 0, beat: 0, amber: 0, revs: 0, side: 0, hour: 12 }, A = [0, 0, 0], B2 = [0, 0, 0], tint = new THREE.Color();
-  let still = false, firstRun = true, wakeT = 99, runT = 99, stood = 0, t = 0, beatT = 0, station = -1, day = 1, winT = 1, speedShown = '', revsShown = -1, beatShown = -1, puffs = 0;
+  let told = false, still = false, firstRun = true, wakeT = 99, runT = 99, stood = 0, t = 0, beatT = 0, station = -1, day = 1, winT = 1, speedShown = '', revsShown = -1, beatShown = -1, puffs = 0;
   const say = () => {
     const r = dash, sp = String(Math.min(999, Math.round(Math.abs(r.mph)))), low = !r.tcs && !r.abs ? 'TC AND ABS OFF' : !r.tcs ? 'TC OFF' : !r.abs ? 'ABS OFF' : r.gear === 'R' ? 'REVERSE' : '', gear = low || `${r.gear || 'N'}|MPH`;
     if (sp !== speedShown) { speedShown = sp; const px = PARTS.digit / 122, w = SHEET.cell * px, h = SHEET.digits * px, x0 = DX - (sp.length - 1) / 2 * PARTS.step; (['d0', 'd1', 'd2'] as const).forEach((k, i) => { const n = i < sp.length ? +sp[i] : -1; card(k, x0 + Math.max(0, n < 0 ? 0 : i) * PARTS.step, PARTS.up, n < 0 ? 0 : w, n < 0 ? 0 : h, n < 0 ? [0, 0, 0, 0] : [n * SHEET.cell, 0, (n + 1) * SHEET.cell, SHEET.digits]); }); }
@@ -443,6 +450,8 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     page.put('hour', `${r.clock} ${temp} ${trip}`, (_g, w, _h, put) => { put(r.clock.replace(/\s?[AP]M/i, ''), w / 2, 112, 108, CREAM, 300, 'center'); put([temp, trip].filter(Boolean).join('  ·  '), w / 2, 184, 44, GOLD, 500, 'center'); });
   };
   const bars = () => {
+    // (by day the words are brighter than the sheet: under Ultra's exposure they read grey)
+    const ink = 1 + Math.round(6 * (1 - now.night)) / 15; for (const k of ['d0', 'd1', 'd2', 'gear', 'radio', 'way', 'hour'] as const) tintCard(k, ink, ink, ink);
     const f = Math.round(clamp(now.revs, 0, 1) * 200) / 200, W = PARTS.bar.w; if (f !== revsShown) { revsShown = f; card('revs', DX, PARTS.bar.up, W * f, PARTS.bar.h, SHEET.white); }
     if (dash.redline) tintCard('revs', 1, 0.06, 0.03); else tintCard('revs', 0.82, 0.5, 0.2);
     // the radio's own line: it opens on each beat
@@ -458,7 +467,7 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     const f = dash.station ?? 0; if (f !== station) { station = f; beatT = 0; } const bpm = f ? STATIONS.find((s) => Math.abs(+s.freq - f) < 0.05)?.bpm ?? 0 : 0; beatT += dt * bpm / 60;
     const pos = dash.beat ?? beatT, step = bpm / 60 > BEAT_MAX ? 2 : 1, ph = pos / step - Math.floor(pos / step); now.beat = f && bpm && !still ? sstep(0, 0.09, ph) * Math.exp(-3.4 * ph) * 1.3 : 0;
     const side = Math.sign(dash.signal ?? 0), lit = !!side && !!dash.blink; if (lit) now.side = side; now.amber = snap ? +lit : lit ? Math.min(1, now.amber + dt * 14) : Math.max(0, now.amber - dt * 7);
-    const h = hourOf(dash.clock); if (h >= 0) { let d = h - now.hour; if (d > 12) d -= 24; if (d < -12) d += 24; now.hour = snap || Math.abs(d) < 0.02 ? h : (now.hour + d * (1 - Math.exp(-1.5 * dt)) + 24) % 24; }
+    const h = hourOf(dash.clock); if (h >= 0) { let d = h - now.hour; if (d > 12) d -= 24; if (d < -12) d += 24; now.hour = snap || !told || Math.abs(d) < 0.02 ? h : (now.hour + d * (1 - Math.exp(-1.5 * dt)) + 24) % 24; told = true; }
   };
   const rgb = [0, 0, 0];
   const paint = () => {
