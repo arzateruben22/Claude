@@ -29,12 +29,14 @@ const PLACED: Partial<Record<string, number[]>> = {
   'leila-farahani shared': [46.5, 90, 68, 36, -6, -4, -2, 3],
   'mateo-reyes halo': [32, 96, 59.5, 24.5, -6, -2.5, 6, 3], 'danny-tran halo': [48, 105, 60, 32, -6, -4, -0.5, 3], 'marcus-bell halo': [36.5, 100, 62, 20, 3, -2.5, -2, 3], 'driver-m halo': [40, 92.5, 55, 21.5, -6, -0.5, 7.5, 0],
 };
-/** fingers held a little looser than they close by themselves (2026-12-28): how much further the knuckle turns than it closed by itself, and the bend of the middle joint and of the last (deg). Danny's first finger on the thin rim: its last
- *  joint closed to 0.4 mm from the wood, so its pad was pressed flat there, with a corner below the rim; the bone 1.4 mm and more off it, it is round */
-const BENT: Partial<Record<string, Record<number, [number, number, number]>>> = { 'danny-tran thin': { 0: [-4, 106, 49] } };
-function bent(g: Grip, f: number, [first, middle, last]: [number, number, number]) {
-  const D = g.bones.digits[f], axis = norm(cross(D.dirs[0], D.dirs[1])), J: V3[] = [D.joints[0]], dirs: V3[] = [], dorsal: V3[] = []; let d = D.dirs[0], n = D.dorsal[0];
-  [first, middle, last].forEach((a, k) => { d = rot(d, axis, (a * Math.PI) / 180); n = rot(n, axis, (a * Math.PI) / 180); dirs.push(d); dorsal.push(n); J.push(madd(J[k], d, Math.hypot(...sub(D.joints[k + 1], D.joints[k])))); });
+/** fingers that closed badly by themselves, each set by eye from the seat (2026-12-28): how much further the knuckle turns than it closed, the bend of the middle joint and of the last, and how far the finger leans over towards its
+ *  neighbour (deg). Danny's first finger on the thin rim: its last joint closed to 0.4 mm from the wood, so its pad was pressed flat there, with a corner below the rim; the bone 1.4 mm and more off it, it is round. Jessica's on the
+ *  Rovente's thick grip: short fingers reach furthest round it with the last joint bent more than the middle one, 65 and 76, 55 and 85, where Luna's, whose skin they wear, bend 100 and 30, 94 and 52: a knob beside the paddle and a
+ *  thin bone below it. The lean keeps her middle and ring fingertips together: on Luna's hand their skin is one there */
+const BENT: Partial<Record<string, Record<number, [number, number, number, number?]>>> = { 'danny-tran thin': { 0: [-4, 106, 49] }, 'jas-cruz scarlatta': { 1: [-11, 82, 30, 8], 2: [-17, 74, 43, -7], 3: [-13, 55, 56] } };
+function bent(g: Grip, f: number, [first, middle, last, lean = 0]: [number, number, number, number?]) {
+  const D = g.bones.digits[f], rad = Math.PI / 180, over = (v: V3) => rot(v, D.dorsal[0], lean * rad), axis = over(norm(cross(D.dirs[0], D.dirs[1]))), J: V3[] = [D.joints[0]], dirs: V3[] = [], dorsal: V3[] = []; let d = over(D.dirs[0]), n = D.dorsal[0];
+  [first, middle, last].forEach((a, k) => { d = rot(d, axis, a * rad); n = rot(n, axis, a * rad); dirs.push(d); dorsal.push(n); J.push(madd(J[k], d, Math.hypot(...sub(D.joints[k + 1], D.joints[k])))); });
   g.bones.digits[f] = { ...D, joints: J, dirs, dorsal, flex: [D.flex[0] + first, middle, last] };
 }
 /** the thumb's place walked downhill from the approved one, every step away from it counted against it: the finished skin follows a small move and tears in a big one */
