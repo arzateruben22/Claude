@@ -207,7 +207,7 @@ if (ONLY.includes('pay')) {
       const W = mod.exports; tab.finds = new W.Finds(localStorage, (c, done) => W.found(c, (n) => { if (!tab.closed) done(n); }), W.findsLeft, (n) => { tab.cash += n; });
       tab.gems = new M.Gems(); tab.loop = new M.LoopTrack(localStorage, tab.gems, tab.finds, () => M.calendar(clock.now).day);
       tabs.push(tab); W.startWallet(); await tick(); tab.finds.flush(); await tick();
-      tab.world = { net: { near: () => [] }, T: { cops: [], cars: [], part() {} }, busy: false, open: () => true, top: 90, X: { heat: 5, bar: { held: 99 }, squad: { phase: 'free' }, strips: { list: [] }, jets: { called: false, open: 0 }, gold: 0, tyres: { flat: 0 } } };
+      tab.world = { net: { near: () => [] }, T: { cops: [], cars: [], part() {} }, busy: false, open: () => true, top: 90, X: { heat: 5, bar: { held: 99 }, squad: { phase: 'free' }, strips: { list: [] }, wall: { list: [] }, jets: { called: false, open: 0 }, gold: 0, tyres: { flat: 0 } } };
       const p = tab.p = new (Object.getPrototypeOf(g.phys).constructor)(); p.auto = true;
       tab.view = () => ({ path: road, s: p.s, d: p.d, v: p.vx, altitude: p.air.alt, psi: p.psi });
       // a run in which it is due: true if it came (`shy`: the day is asked first, as always)

@@ -203,6 +203,49 @@ For the first 100 to 300 m a ramp's centreline runs inside the freeway's pavemen
 
 ## Rendering
 
+### The picture rebuilt over time (2026-12-27, the second leap's first step)
+
+Ultra and High (`QualityPreset.temporal`) draw the scene with no MSAA and build the screen's picture over several frames
+(`src/game/render/temporal.ts`, `TemporalPass`, the composer's last pass). Brief and plan:
+`owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`, `...-plan-2026-12-27.md`.
+
+- **Order:** scene (camera set a fraction of a scene pixel aside, 16 steps, Halton 2/3; one depth texture) -> AO from
+  that same depth (`GTAOPass.setGBuffer`: the near scene is no longer drawn a second time for normals) -> bloom -> grade
+  and OutputPass -> TemporalPass (resolve into an 8-bit history at the canvas's size, then crisp + grain to the screen).
+- **Sizes on a phone (393 x 852 at 3x):** scene 589 x 1278 (ratio 1.5, `Game.scenePixelRatio`), canvas and history
+  786 x 1704 (ratio 2). `Game.resize`: canvas = max(scene, min(device, 2, preset ratio x 4/3)). The governor's resolution
+  rungs lower the scene only. Anything that means "the scene's pixels" reads `scenePixelRatio`, not
+  `renderer.getPixelRatio()` (stars, the wet-street mirror's `scale`, the grade's resolution, the reports).
+- **Finding the past:** each pixel takes the nearest depth of itself and its four neighbours, rebuilds that sample's
+  world point AT THE SAMPLE'S OWN PLACE (not the pixel's: on a road at a low angle that error slid the history along
+  the motion), and asks where it was with last frame's view. The player's car (`car.body`, `CAR_BOX`) and the 6 nearest
+  traffic vehicles (`Traffic.movers`, the matrices `render()` placed, whichever body they wear) move as rigid boxes.
+  The sky (depth 1) is carried with the eye. `shift()` follows `Game.recentre`.
+- **Trusting it:** the history's alpha holds the log distance of its surface (to 52 km). Same surface: clipped only far
+  outside this frame's nine samples (3 sigma), so a line thinner than a pixel survives. Not the same (something moved
+  away): strict clip and 30 % of the new frame. Each frame gives 4 to 10 % where the picture stands still on the screen
+  and 10 to 25 % where it moves a pixel or more a frame (the higher figure when its sample fell near). Rain: 45 %
+  everywhere; speed streaks: 35 % at the view's sides (`lively`). A view that jumps 14 m or turns past 31 degrees starts again.
+- **The last step:** crisping 1.2 that may pass its neighbours' range by 12 % of it, then the grade's grain on the wall
+  clock. The history gets a dither that does NOT change with time (a changing one read as flicker and kept a restored
+  picture from settling).
+- **The one buffer that must not be cleared:** the OutputPass can land in the scene's target; its draw is wrapped so
+  three does not clear the depth the AO and this pass read (`applyQuality`).
+- **Memory:** no MSAA target and no AO normal target; two histories (10.2 MB) and a finer canvas. While the player
+  walks in a venue the canvas is the scene's size again (`canvasCoarse`, `parkGpu`; finer 60 frames after driving off).
+- **What is now idle under it:** the AO's `overrideVisibility` list (far ring, far meshes, `Traffic.aoNear`) only runs
+  when the AO draws its own normals, which no preset with `temporal` does. The grade's own crisping and grain are off
+  (they are this pass's last step); MSAA's governor rung is gone (10 rungs on Ultra).
+- **Tools and checks:** `tests/ultra-temporal.mjs` (unit half in Node; page half: sizes, crawl flicker against a plain
+  frame, a car taken away, detail kept at speed). `tools/ultra-views.mjs` shoots the eight fixed views with frames
+  stepped at 1/60 s (`--plain=1` no reconstruction, `--keep=1` every frame for a clip, `--held=n` frames into a pause).
+  A picture taken after the game drew frames of its own with a stepped clock is NOT the last stepped frame: the tool
+  cancels the loop first. Software frames a second apart say nothing about motion; step them.
+- **A lost context:** the restored picture is whole only once the history has filled again (the regression check waits
+  24 frames on these presets).
+- **Not known:** the cost on an iPhone. Here (software) nothing about speed can be said. Whether the AO bands on far
+  hills now that its normals come from depth: not seen in the eight views.
+
 ### The Ultra leap (2026-12-22)
 
 High and Ultra by day only. Retro Low keeps its own materials and sky, and after dark `film.k` is 0, so the night is the old one. Everything is worked out in shaders or drawn once by the game: no image files.

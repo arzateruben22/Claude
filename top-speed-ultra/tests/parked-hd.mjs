@@ -31,7 +31,7 @@ const FILE = { lot57: 'onfoot/index.html', bar: 'sportsbar/sportsbar.html' }, NA
 const HARD = 9, BANDS = 0.03, FLAT = 0.2, GRID = 0.2, STAIRS = 8, SETTLE = 20, JUMP = 0.8, GROUND = 0.025, GRAIN = 12;
 // the eye, in the car's own frame (x to its right, z back), and what is read there, in canvas pixels (786 x 1478)
 const EYE = { front: [[0.35, 1.95, -6.2], [0.15, 0.95, 0]], away: [[0.35, 1.7, -6.2], [0.35, 1.7, -40]] };
-const BONNET = [340, 878, 530, 940], BODY = [270, 700, 610, 1000], ASPHALT = { lot57: [620, 705, 780, 775], bar: [20, 740, 180, 860] }, CAR = [215, 690, 670, 1045];
+const BONNET = [340, 878, 530, 940], BODY = [270, 700, 610, 1000], ASPHALT = { lot57: [620, 705, 780, 775], bar: [20, 740, 180, 860] }, CAR = [215, 690, 670, 1045], BEHIND = [215, 590, 670, 1045];   // (BEHIND: and whoever stands behind a low car)
 if (out) mkdirSync(out, { recursive: true });
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -125,19 +125,19 @@ for (const venue of venues) for (const car of cars) {
     ok(m.lot > 0.99 && m.away > 0.99, `${at} the lot keeps its palette (${pc(m.lot)}), and so does the frame looking away from it (${pc(m.away)})`);
   }
   if (car === cars[0]) {
-    const m = await page.evaluate(({ EYE, BODY, CAR, SETTLE, hour }) => {
+    const m = await page.evaluate(async ({ EYE, BODY, CAR, BEHIND, SETTLE, hour }) => {
       const h = window.__onfoot, T = window.__parked, away = [0.6, 0, -8.7], r = { jump: 0, worst: 0, pics: [] }; T.hour(hour);
       const settle = (you) => { T.pose([EYE.front[0][0] + 0.2, ...EYE.front[0].slice(1)], EYE.front[1], away); h.render(); T.pose(...EYE.front, you); let f; for (let i = 0; i < SETTLE; i++) f = T.frame(); return f; };
       const clean = settle(away);
       T.pose(...EYE.front, [0.27, 0, -4.4]);                                    // (they step in while it stands settled)
       settle([0.27, 0, -4.4]); T.pose(...EYE.front, away);                      // in front of it all the while it settles, then off
       let was = T.frame(); r.pics.push(T.png());
-      for (let i = 0; i < 260; i++) { const f = T.frame(), d = T.diff(was, f, CAR); if (d.mean > r.jump) r.jump = d.mean; if (d.worst > r.worst) { r.worst = d.worst; r.at = i; } was = f; }
+      for (let i = 0; i < 260; i++) { if (i % 4 === 0) await new Promise((r) => setTimeout(r)); /* (as a real frame does: the GPU answers the page between frames only) */ const f = T.frame(), d = T.diff(was, f, CAR); if (d.mean > r.jump) r.jump = d.mean; if (d.worst > r.worst) { r.worst = d.worst; r.at = i; } was = f; }
       r.pics.push(T.png()); r.end = T.diff(clean, was, BODY);   // (the car itself: past it, the bar's next bay changes its own car's detail)
       settle(away); T.pose(...EYE.front, [0.1, 0, 3.6]); T.frame(); const seen = T.frame(); r.pics.push(T.png());
-      const fresh = settle([0.1, 0, 3.6]); r.pics.push(T.png()); r.there = T.diff(clean, fresh, CAR); r.behind = T.diff(seen, fresh, CAR);
+      const fresh = settle([0.1, 0, 3.6]); r.pics.push(T.png()); r.there = T.diff(clean, fresh, BEHIND); r.behind = T.diff(seen, fresh, CAR);
       return r;
-    }, { EYE, BODY, CAR, SETTLE, hour: hours[0] });
+    }, { EYE, BODY, CAR, BEHIND, SETTLE, hour: hours[0] });
     if (out) m.pics.forEach((p, i) => writeFileSync(resolve(out, `${venue}-${car}-people-${['left', 'round', 'behind', 'fresh'][i]}.jpg`), Buffer.from(p.split(',')[1], 'base64')));
     ok(m.jump < JUMP && m.worst < GRAIN, `someone stood in front while it settled and left: 260 still frames without grain or a jump (worst frame ${m.jump.toFixed(2)} levels, under ${JUMP}; 1 pixel in 1,000 by ${m.worst.toFixed(0)}, under ${GRAIN}, frame ${m.at})`);
     ok(m.end.mean < 1 && m.end.worst < 3 * GRAIN, `and it ends as a picture settled with nobody there (${m.end.mean.toFixed(2)} levels off, 1 pixel in 1,000 by ${m.end.worst.toFixed(0)})`);
