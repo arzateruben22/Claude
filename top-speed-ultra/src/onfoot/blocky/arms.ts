@@ -967,8 +967,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const letGo = () => {
     points ??= meshes.flatMap((m) => { const B = m.geometry.attributes.skinIndex, by = bones.map((): number[] => []), unseen = new Set(m.geometry === handGeo ? heldIdx.flat() : []); for (let v = 0; v < B.count; v++) if (!unseen.has(v) && (B.getX(v) % 3 === 2 || v % 4 === 0)) by[B.getX(v)].push(v); return by.map((list, bone) => ({ at: m.geometry.attributes.position as THREE.BufferAttribute, bone, list })).filter((p) => p.list.length); });
     for (const side of [0, 1]) {
-      let top = 1; const mine = bones.slice(side * 3, side * 3 + 3);
-      if (step) { top = -1; for (const b of mine) { b.scale.setScalar(1); b.updateMatrix(); } for (const p of points) if ((p.bone / 3 | 0) === side) top = Math.max(top, highest(p.at.array, p.list, clipM.multiplyMatrices(step.view, bones[p.bone].matrix).multiply(skeleton.boneInverses[p.bone]))); }
+      let top = 1, edge = -1; const mine = bones.slice(side * 3, side * 3 + 3);
+      if (step) { top = -1; for (const b of mine) { b.scale.setScalar(1); b.updateMatrix(); } for (const p of points) if ((p.bone / 3 | 0) === side) { const [t, e] = highest(p.at.array, p.list, clipM.multiplyMatrices(step.view, bones[p.bone].matrix).multiply(skeleton.boneInverses[p.bone])); top = Math.max(top, t); edge = Math.max(edge, e); } if (top <= 0) top = edge; }
       const on = top > 0 ? top >= PALM : drawn[side]; if (on && drawn[side]) continue;
       drawn[side] = on; for (const b of mine) { b.scale.setScalar(on ? 1 : 1e-6); if (!on) b.position.copy(mine[1].position); }      // (all of it in one point: from joint to joint it left specks)
     }
