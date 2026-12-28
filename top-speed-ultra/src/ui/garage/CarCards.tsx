@@ -94,7 +94,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
       <div className={shown && fe ? 'fe-stage' : 'car-stage'} aria-hidden={shown ? undefined : true}>
         {e.study ? shown && <StudyStage game={game} study={e.study} view={view} name={e.name} />
           : <CarView game={game} look={look} near={away} live={shown} reveal={fe} butterfly={e.body && bodyRow(e.body)!.door === 'swing' ? 'coach' : !!e.body || c.id === 'rossini-scarlatta'}
-            label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code.' : `The ${e.name} on the garage's showroom stage. A model built in code.`} />}
+            label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake.' : `The ${e.name} on the garage's showroom stage.`} />}
         {shown && fe && <button type="button" className="gx-pill fe-replay" onClick={() => game.playReveal('reveal')}><span><GxIco name="replay" />Replay reveal</span></button>}
       </div>
       <div className="carhead"><b>{e.name}</b><span className={'chip' + (pack ? ' pack' : '') + (fe ? ' ink' : '')}>{what}</span></div>

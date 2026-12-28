@@ -1,0 +1,72 @@
+// Everybody else's hands at the wheel (owner, 2026-12-23): each person's own hand (real-hands.ts) closed round each rim by the same method
+// as Luna's and Chad's (bake.ts), but only its bones written down; cast-hands.ts lays the finished skin over them on the phone. Also
+// written: which digit each point of the two finished hands belongs to, and the fingers' outlines under the plain rings. Then checked
+// against the anatomy each person would have had carved for them.
+import { writeFileSync } from 'node:fs';
+import { ALL_HANDS, CAST_HANDS, HANDS, REAL_HANDS, type CastHandsId, type HandsId } from '../../src/onfoot/blocky/real-hands';
+import { elbowFor } from '../../src/onfoot/blocky/arms';
+import { rimOf } from '../../src/onfoot/blocky/rims';
+import { castBones, castHeldHand, castMovingHand, packBones, rimSeen, type CastGrip } from '../../src/onfoot/blocky/cast-hands';
+import { heldHand, heldOf, movingHand, type RimKind } from '../../src/onfoot/blocky/wheel-hands';
+import { Bones, V3, add, carToW, cross, dot, madd, mul, norm, sub, wToCar, G_FINGER, G_PALM, G_THUMB } from '../../src/preview/hands-sdf';
+import { bonesOf, dimsOf, fieldOf, RELAXED, type LiveHand } from '../../src/preview/hands-live';
+import { dirHandToG, first, Grip, HELD as HOW } from '../../src/preview/hands-wheel';
+import { EYE } from '../../src/preview/spec';
+
+const RIMS: RimKind[] = ['shared', 'scarlatta', 'thin', 'halo'], r5 = (x: number) => +x.toFixed(5);
+const handOf = (id: HandsId) => { const s = HANDS[id].shape, d = dimsOf(s), fem = (s.breadth + s.depth) / 2; return { shape: s, d, fem, rest: bonesOf(d, fem, RELAXED) } as unknown as LiveHand; };
+const womans = (id: HandsId) => id === 'luna' || HANDS[id].from === 'luna';
+
+function gripOf(id: HandsId, kind: RimKind, q0?: number[] | null): Grip {
+  const R = rimOf(kind), eye = R.fromW(carToW([EYE.x, EYE.y, EYE.z])), H = handOf(id), how = HOW[HANDS[id].from ?? (id as 'luna' | 'chad')][kind];
+  return first(H, R, eye, q0 !== undefined ? { ...how, q: q0 } : how);
+}
+/** the thumb's place walked downhill from the approved one, every step away from it counted against it: the finished skin follows a small move and tears in a big one */
+function near(id: HandsId, kind: RimKind, g0: Grip, q0: number[]): Grip {
+  const cost = (g: Grip) => g.score + 0.35 * Math.hypot(...g.q.map((x, i) => (x - q0[i]) * (i > 0 && i < 4 ? 0.5 : 1))); let best = g0, c = cost(g0);
+  for (let h = 4; h > 0.4; h /= 2) for (let k = 0; k < 5; k++) { const c0 = c; for (let i = 0; i < 8; i++) for (const s of [-h, h]) { const q = best.q.slice(); q[i] += s; if (i === 7) q[7] = Math.max(0, q[7]); const g = gripOf(id, kind, q); if (g.q.some((x, j) => Math.abs(x - q[j]) > 1e-6)) continue; const e = cost(g); if (e < c) { c = e; best = g; } } if (c > c0 - 0.05) break; }
+  return best;
+}
+function placed(id: HandsId, kind: RimKind, g: Grip): CastGrip {
+  const R = rimOf(kind), W = R.toW(g.o), E = elbowFor(wToCar(W), womans(id) ? 0.9 : 1), way = norm(sub(R.fromW(carToW(E)), g.o)), axis = (d: V3) => R.dirToW(dirHandToG(g, d)).map(r5) as V3;
+  return { o: W.map((x) => +x.toFixed(3)) as V3, ax: [axis([1, 0, 0]), axis([0, 1, 0]), axis([0, 0, 1])], fd: [dot(way, g.ax[0]), dot(way, g.ax[1]), dot(way, g.ax[2])].map(r5) as V3, b: packBones(g.bones) };
+}
+/** whose flesh each point is: the digit (4 the thumb, 5 the palm) and how much it is the digit's */
+function ownOf(b: Bones, P: ArrayLike<number>, n: number, rim?: (x: number, y: number, z: number) => number) {
+  const f = fieldOf(b, rim, 1e4, false); let s = '';
+  for (let v = 0; v < n; v++) { const p: V3 = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], dp = f.groupDist(G_PALM, ...p); let g = 5, gd = 1e9; for (let i = 0; i < 5; i++) { const q = f.groupDist(i === 4 ? G_THUMB : G_FINGER + i, ...p); if (q < gd) { gd = q; g = i; } } const t = Math.min(1, Math.max(0, (dp - gd + 5) / 10)), k = Math.round(10 * t * t * (3 - 2 * t)); s += String.fromCharCode(48 + (k ? g * 11 + k : 55)); }
+  return s;
+}
+function outline(b: Bones, i: number, at: number) {
+  const f = fieldOf(b), g = b.digits[i], L = Math.hypot(...sub(g.joints[1], g.joints[0])), o = madd(g.joints[0], g.dirs[0], L * at), side = cross(g.dirs[0], g.dorsal[0]);
+  return Array.from({ length: 24 }, (_, j) => { const q = (j / 24) * Math.PI * 2, d = add(mul(g.dorsal[0], Math.cos(q)), mul(side, Math.sin(q))); let a = 0, c = 14; for (let k = 0; k < 20; k++) { const m = (a + c) / 2, p = madd(o, d, m); if (f.groupDist(G_FINGER + i, p[0], p[1], p[2]) < 0) a = m; else c = m; } return +a.toFixed(2); });
+}
+
+export async function bakeCast(file: string) {
+  const grip = {} as Record<HandsId, Record<RimKind, CastGrip>>, own = {} as Record<string, Record<string, string>>, round: Record<string, Record<string, number[]>> = {}, q0: Record<string, number[]> = {}, s0: Record<string, number> = {};
+  for (const id of ALL_HANDS) { grip[id] = {} as Record<RimKind, CastGrip>; for (const kind of RIMS) {
+    // (the thumb lies where the approved one does; one it does not suit moves it as little as it can: near)
+    const from = HANDS[id].from; let g = gripOf(id, kind, from ? q0[from + kind] : undefined); s0[id + kind] = g.score;
+    if (from && g.score > Math.max(9, s0[from + kind])) g = near(id, kind, g, q0[from + kind]);
+    q0[id + kind] ??= g.q; grip[id][kind] = placed(id, kind, g);
+    if (!from) { const H = heldOf(id, kind), d = Math.hypot(...sub(H.o, grip[id][kind].o)), e = Math.hypot(...sub(H.fd, grip[id][kind].fd)); if (d > 0.01 || e > 1e-3) throw new Error(`${id} ${kind}: not the finished hand's own grip (${d}, ${e})`); }
+    console.log(id, kind, 'score', g.score.toFixed(1), 'flex', g.bones.digits.map((x) => x.flex.map(Math.round).join('/')).join(' '), Object.entries(g.terms).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(' '));
+  } }
+  const withFd = (b: Bones, fd: V3): Bones => { const f = norm(fd), fu = norm(madd([0, 1, 0], f, -f[1])); return { ...b, fd: f, fu, fl: norm(cross(fu, f)) }; };
+  for (const id of REAL_HANDS) { own[id] = {}; for (const kind of RIMS) { const G = heldHand(id, kind); own[id][kind] = ownOf(withFd(gripOf(id, kind, q0[id + kind]).bones, grip[id][kind].fd), G.pos, G.n); } const M = movingHand(id), H = handOf(id); own[id].move = ownOf(H.rest, M.places.relaxed, M.n); }
+  for (const id of CAST_HANDS) if (id === 'chadaline' || id.startsWith('driver')) { const b = handOf(id).rest; round[id] = { 0: outline(b, 0, 0.42), 1: outline(b, 1, 0.5) }; }
+  const text = `// made by tools/wheel-hands/cast.mjs: do not edit. Where everybody's bones lie on each rim (real-hands.ts has what the hands are, cast-hands.ts lays the skin over them)\nimport type { WheelCast } from './cast-hands';\nexport const WHEEL_CAST = ${JSON.stringify({ grip, own, round })} as unknown as WheelCast;\n`;
+  writeFileSync(file, text); console.log('wrote', (text.length / 1024).toFixed(0), 'KB');
+}
+
+/** how far each hand's skin is from the anatomy of its own bones (mm), and from the rim */
+export async function checkCast(json?: string) {
+  const all: Record<string, unknown> = {}, pc = (a: number[], q: number) => a.length ? [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * q))] : 0;
+  for (const id of [...REAL_HANDS, ...CAST_HANDS]) for (const kind of RIMS) {
+    const t0 = performance.now(), G = REAL_HANDS.includes(id as never) ? heldHand(id, kind) : castHeldHand(id as CastHandsId, kind), ms = performance.now() - t0, b = castBones(id, kind, true), rim = rimSeen(id, kind), f = fieldOf(b, rim, 1e4, false), off: number[] = [], on: number[] = []; let sunk = 0;
+    for (let v = 0; v < G.skin; v++) { const p: V3 = [G.pos[v * 3], G.pos[v * 3 + 1], G.pos[v * 3 + 2]], r = rim(...p); sunk = Math.max(sunk, -r); if (r < 0.6) on.push(r); if (r > 1) off.push(Math.abs(f.free(p[0], p[1], p[2], null, 0))); }
+    const line = { mean: +(off.reduce((t, x) => t + x, 0) / off.length).toFixed(2), p95: +pc(off, 0.95).toFixed(2), most: +pc(off, 1).toFixed(2), onRim: on.length, sunk: +sunk.toFixed(2), ms: +ms.toFixed(0) }; all[`${id} ${kind}`] = line; console.log(id, kind, JSON.stringify(line));
+  }
+  for (const id of CAST_HANDS) { const t0 = performance.now(), M = castMovingHand(id); void M.places.relaxed; void M.places.shared; console.log(id, 'moving, two places', (performance.now() - t0).toFixed(0), 'ms'); }
+  if (json) writeFileSync(json, JSON.stringify(all, null, 1));
+}

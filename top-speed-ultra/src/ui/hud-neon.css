@@ -349,9 +349,9 @@
 /* (the Busted bar itself stays in sight as long as it holds anything, green while it runs down, red while it fills: only its
    words go, and it lies along the box's own foot) */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat:is([data-clear], [data-fill]):has(.heat-haz:not([hidden])) .heat-bust small { display: none; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat:is([data-clear], [data-fill]):has(.heat-haz:not([hidden])) .heat-bust { display: contents; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-bust]:not([data-target]):is([data-clear], [data-fill]):has(.heat-haz:not([hidden])) .heat-bust { display: contents; }
 .app[data-skin][data-hud="pl"] .hud-heat:is([data-clear], [data-fill]):has(.heat-haz:not([hidden])) .heat-bust i { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 3px; }
-.app[data-skin][data-hud="pl"] .hud-heat[data-bust]:is([data-clear], [data-fill]):has(.heat-haz:not([hidden])) { padding-block: 5px 6px; row-gap: 3px; }
+.app[data-skin][data-hud="pl"] .hud-heat:is([data-clear], [data-fill]):has(.heat-haz:not([hidden])) { padding-block: 5px 6px; row-gap: 3px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-heat { --ph: 0.6; background: rgba(6, 8, 19, 0.72); box-shadow: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):is([data-heat="4"], [data-heat="5"]) .hud-heat { background: rgba(58, 7, 20, 0.78); }
 .app[data-skin][data-hud="pl"] .hud-card { top: 1px; }

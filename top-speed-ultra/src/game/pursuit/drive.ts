@@ -54,6 +54,8 @@ export class Burn {
   cold = 0;                   // s since it went out
   taken = 0; chains = 0;
   reset() { this.left = this.link = this.taken = this.chains = 0; this.cold = 1e9; }
+  /** out for good: the run is over (nothing counts it down any more) */
+  out() { this.left = this.link = 0; this.cold = 1e9; }
   /** fires; true when it chained */
   fire(burn = CHASE.nitro.burn) {
     const N = CHASE.nitro, on = this.left > 0 || this.cold <= N.chain;

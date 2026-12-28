@@ -33,6 +33,10 @@ export type Quality = 'low' | 'hd' | 'ultra';
 /** what casts the sun's shadow on Low (the batches by name; see lowCasters) */
 const LOW_CASTERS = /^(shed-walls|shed-roof|shed-awnings|venue-wood|phone-wood|venue-canvas|venue-paint|frontage-brick|palm-trunks|palm-crowns|lot-steel|lamp-poles)$/;
 interface Pipe { retro: boolean; msaa: number; bloom: boolean; ao: boolean; grade: boolean; aniso: number; spots: number; spotMap: number; mirror: boolean; rim: number; fill: number }
+// The string-light spots don't fade on their way down (a real lamp's decay is 2): one lamp stands for a whole span of
+// bulbs, and two metres under the string it lit a guest's head four times as hard as the grass at their feet, so the
+// guests by the barrel tables were white in the evening. SPOT_GROUND is what the old 85 gave the grass, near enough.
+const SPOT_DECAY = 0, SPOT_GROUND = 55;
 const PIPE: Record<Quality, Pipe> = {
   low: { retro: true, msaa: 0, bloom: false, ao: false, grade: false, aniso: 2, spots: 0, spotMap: 0, mirror: false, rim: 1, fill: 1 },
   hd: { retro: false, msaa: 4, bloom: true, ao: false, grade: true, aniso: 8, spots: 0, spotMap: 0, mirror: false, rim: 1.1, fill: 1.05 },
@@ -302,6 +306,8 @@ export class Look {
       if (hemi) CANOPY.value.r += hemi.groundColor.r * hemi.intensity * 0.35, CANOPY.value.g += hemi.groundColor.g * hemi.intensity * 0.35, CANOPY.value.b += hemi.groundColor.b * hemi.intensity * 0.35;
       CANOPY.value.r += ga.r * 0.7; CANOPY.value.g += ga.g * 0.7; CANOPY.value.b += ga.b * 0.7;
     }
+    // (and the people's own fill and rim down with them: under a real light they were lit twice)
+    const rg = RIM_GAIN.value, rim0 = rg.x, fill0 = rg.y; if (ultraNight) rg.multiplyScalar(0.75);
     if (ultraNight) { GLOW.a.value.multiplyScalar(0.6); if (this.poolMat) this.poolMat.opacity = Math.min(1, po0 * 2.2); }
     if (this.retro) {
       this.toon.sync();
@@ -320,6 +326,7 @@ export class Look {
     }
     else this.renderer.render(this.scene, this.camera);
     this.sun.color.copy(this._sun); if (hemi) hemi.color.copy(this._hemi);
+    rg.set(rim0, fill0);
     if (ultraNight) { GLOW.a.value.setRGB(ga0r, ga0g, ga0b); if (this.poolMat) this.poolMat.opacity = po0; }
   }
 
@@ -327,7 +334,7 @@ export class Look {
   private setSpots(P: Pipe) {
     while (this.spots.length > P.spots) { const s = this.spots.pop()!; this.scene.remove(s, s.target); s.dispose(); }
     while (this.spots.length < P.spots) {
-      const s = new THREE.SpotLight(0xffb062, 0, 14, Math.PI * 0.24, 0.85, 2);
+      const s = new THREE.SpotLight(0xffb062, 0, 14, Math.PI * 0.24, 0.85, SPOT_DECAY);
       s.castShadow = true; s.shadow.mapSize.set(P.spotMap, P.spotMap); s.shadow.bias = -0.0005; s.shadow.normalBias = 0.03;
       s.shadow.camera.near = 0.5; s.shadow.camera.far = 12; s.shadow.autoUpdate = false;
       s.name = 'ultra-spot'; this.scene.add(s, s.target); this.spots.push(s);
@@ -370,7 +377,7 @@ export class Look {
       if (s.position.x !== p.x || s.position.z !== p.z) {
         s.position.set(p.x, p.y, p.z); s.target.position.set(p.x, 0, p.z); s.target.updateMatrixWorld();
       }
-      s.intensity = 85 * this.night;
+      s.intensity = SPOT_GROUND * this.night / Math.max(1, p.y * p.y);
     }
   }
 

@@ -27,6 +27,6 @@ export function StudyFacts({ line, view, onView }: { line: string; view: View; o
   const views: [View, string][] = [['front', 'Front'], ['rear', 'Rear'], ...(reduced() ? [] : [['roller', 'Rolling road'] as [View, string]])];
   return <>
     <div className="gx-views" role="group" aria-label="View">{views.map(([v, t]) => <button key={v} type="button" className="gx-btn" aria-pressed={view === v} onClick={() => onView(v)}>{t}</button>)}</div>
-    <p className="gx-say">{line} A private styling study. The body alone lifts 16 cm on the stand. No inventory or vehicle changes.</p>
+    <p className="gx-say">{line} A design study to look at. You can’t collect or drive it.</p>
   </>;
 }

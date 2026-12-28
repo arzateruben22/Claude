@@ -55,7 +55,7 @@ function arm(s: 1 | -1, side: number, fwd: number, turn: number) {
 /** the forearm bent by `flex` degrees */
 const fore = (s: 1 | -1, flex: number) => qa(Math.cos(cA), -s * Math.sin(cA), 0, -flex * DEG, _fore);
 
-/** how Luna's and Chad's own fingers lie in a clip: the left hand, the right (blocky/grip.ts; nobody else has any) */
+/** how a sculpted hand's own fingers lie in a clip: the left hand, the right (blocky/grip.ts; every character a player can be has them, nobody else) */
 const FINGERS: Partial<Record<ClipName, [HandPoseName | null, HandPoseName | null]>> = { cheer: ['fist', 'fist'], clap: ['open', 'open'], groan: ['lap', 'lap'], wipe: ['lap', 'lap'], 'pool-stance': ['open', 'stick'], 'pool-shot': ['open', 'stick'], 'dart-throw': [null, 'pinch'], 'shuffle-slide': [null, 'bowl'], party: ['fist', 'fist'], 'party-small': ['fist', 'fist'], 'arm-pump': [null, 'fist'], eat: [null, 'pinch'] };
 
 export class ClipLayer {

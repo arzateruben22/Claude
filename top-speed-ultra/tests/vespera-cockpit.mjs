@@ -26,6 +26,10 @@ const { outputFiles } = await build({
   define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true', __HALO__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+/** the points a mesh draws: the hands keep a second pose in the same buffers, put away by the draw range until a hand moves */
+const drawn = (g) => { const n = g.index ? Math.min(g.index.count, g.drawRange.count) : 0; return g.index ? new Set(g.index.array.subarray(0, n)) : null; };
+/** the same for the hands alone (their `aHand`), whose other pose is in the buffers beside the drawn one; null for anything else */
+const part = (g) => (g.attributes.aHand ? drawn(g) : null);
 const make = (quality, mirrors = 'env') => M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality, mirrors, body: false });
 const read = (ck) => ck.group.userData.vespera(), run = (ck, s, d) => { ck.setInstruments(d); for (let i = 0; i < Math.round(s * 60); i++) ck.update(1 / 60); return read(ck); };
 const near = (a, b, e, w) => assert.ok(Math.abs(a - b) <= e, `${w}: ${a} for ${b}`);
@@ -136,12 +140,13 @@ test('it costs no more than the Tempesta\'s cockpit, and every corner is finite'
   }
 });
 test('the other cars\' cockpits and arms are untouched', () => {
-  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const a = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); };
+  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const q = o.geometry.attributes[k], seen = part(o.geometry), a = seen ? q.array.slice() : q.array; h.update(k); if (seen) for (let i = 0; i < q.count; i++) if (!seen.has(i)) a.fill(0, i * q.itemSize, (i + 1) * q.itemSize); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer, 0, part(o.geometry) ? o.geometry.drawRange.count * o.geometry.index.array.BYTES_PER_ELEMENT : undefined)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); };
   const now = {};
   for (const car of M.CAR_IDS) for (const quality of ['phone', 'high']) {
     now[`${car} ${quality}`] = sum(M.cockpitFor(null, { car, quality, mirrors: 'live', body: false }).group);
     now[`arms ${car} ${quality}`] = sum(M.buildBlockyArms({ look: M.armLookOf(null, M.lookFor('closer', 'm', 1)), quality, room: M.shapeFor(car).armRoom, rim: car === 'rossini-scarlatta' ? 'scarlatta' : 'shared', roundTach: /gt|brio|corsa/.test(car) }).group);
   }
+  // (2026-12-23, everyone's hands: the driver's arms are new ones, so the twelve `arms` sums were taken again. Of the cockpits only the OC Hypercar's two changed, and those were stale: 81bd056cd's own code gives the same new sums. 2026-12-24: the twelve again, for the shallower hollow beside the thumb; no cockpit moved. 2026-12-28: the twelve again, of what is drawn alone: the hands' put-away pose hung on which arms a test had built first)
   const file = new URL('./data/six-cockpits.json', import.meta.url);
   if (process.argv.includes('--file')) writeFileSync(file, JSON.stringify(now, null, 1) + '\n');
   assert.ok(existsSync(file)); assert.deepEqual(now, JSON.parse(readFileSync(file, 'utf8')));
