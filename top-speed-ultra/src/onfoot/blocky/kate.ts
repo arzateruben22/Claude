@@ -25,8 +25,8 @@ import { katePage, SHIFT } from './kate-paint';
 const DEG = Math.PI / 180;
 /** the head's ruler (m): 157 of them from her chin to the top of her hair */
 export const PX = 0.281 / 157;
-export const TONES: KateTones = { skin: 0xff9550, navy: 0x4e5676, white: 0xfff0ea, shorts: 0xfff4ee, canvas: 0xd3b388, sole: 0xf0e6d8, lace: 0xf6f0e8, leather: 0x6b3a22, nails: 0xe7b08d };
-export const HAIR = { hair: 0xf8b56e, light: 0xffe4b4, dark: 0xb67a46, tie: 0x23212f };
+export const TONES: KateTones = { skin: 0xff9550, navy: 0x4e5676, white: 0xffe8df, shorts: 0xffebe0, canvas: 0xddae7e, sole: 0xffece0, lace: 0xffefe4, leather: 0x6b3a22, nails: 0xe7b08d };
+export const HAIR = { hair: 0xf8a862, light: 0xffd8a4, dark: 0xa8683a, tie: 0x23212f };
 export const FIT: KateFit = { a: 18 * DEG, armX: 0.158, pivY: 1.342, upper: 0.236, fore: 0.21, hand: 0.17, hipX: 0.095, kneeX: 0.119, footX: 0.147, hipY: 0.92, kneeY: 0.55, ankleY: 0.095, ankleZ: -0.012, chinY: 1.489 };
 const LAYOUT: Layout = {
   s: 1, H: 1.75, W: 0.18, Hh: 0.281, D: 0.25, tw: 0.284, twaist: 0.214, thip: 0.37, td: 0.19, arm: 0.095, armD: 0.1, leg: 0.16, legD: 0.17,
@@ -107,10 +107,10 @@ export function buildKate(o: PersonOptions): Person {
     const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : blinkLeft > 0 ? ROW.blink : open ? ROW.talk : ROW.drawn; if (k !== row) setRow(k);
   };
   // (standing about, her arms hang straighter than the shared stance has them and her hands are at rest: the owner's picture)
-  let calmly = 1; const HANG = [16, 20, 12, 1, 20, 24, 14, 0, 24, 27, 15, -1, 27, 29, 16, -2, 8, 14, 12, -2, 6], turn = new THREE.Quaternion(), flex = new THREE.Vector3(), mixed = new Float32Array(21);
+  let calmly = 1; const HANG = [7, 10, 6, 0, 9, 12, 8, -1, 12, 15, 9, -2, 15, 17, 10, -3, 6, 8, 8, -2, 4], turn = new THREE.Quaternion(), flex = new THREE.Vector3(), mixed = new Float32Array(21);
   const ease = (dt: number) => {
     const on = anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit; calmly = dt <= 0 ? (on ? 1 : 0) : clamp(calmly + (on ? dt : -dt) / 0.4); if (calmly <= 0) return;
-    hands.sides.forEach((s) => { const held = (sk.bones[s.hand].userData.holds as { left: number } | undefined)?.left; if (held && held > 0) return; const L = s.sd > 0; flex.set(Math.cos(FIT.a), s.sd * Math.sin(FIT.a), 0); sk.bones[L ? B.foreL : B.foreR].quaternion.premultiply(turn.setFromAxisAngle(flex, 7 * DEG * calmly)); for (let i = 0; i < 21; i++) mixed[i] = s.now[i] + (HANG[i] - s.now[i]) * calmly; hands.lay(s, mixed); });
+    hands.sides.forEach((s) => { const held = (sk.bones[s.hand].userData.holds as { left: number } | undefined)?.left; if (held && held > 0) return; const L = s.sd > 0; flex.set(Math.cos(FIT.a), s.sd * Math.sin(FIT.a), 0); sk.bones[L ? B.foreL : B.foreR].quaternion.premultiply(turn.setFromAxisAngle(flex, 12 * DEG * calmly)); sk.bones[L ? B.armL : B.armR].quaternion.premultiply(turn.setFromAxisAngle(flex.set(1, 0, 0), 6 * DEG * calmly)).premultiply(turn.setFromAxisAngle(flex.set(0, 0, 1), s.sd * 5 * DEG * calmly)); for (let i = 0; i < 21; i++) mixed[i] = s.now[i] + (HANG[i] - s.now[i]) * calmly; hands.lay(s, mixed); });
   };
   const EYE: V3 = [0, FIT.chinY + 68 * PX, 66 * PX], HJ = J[B.head];
   const p: Person = {
