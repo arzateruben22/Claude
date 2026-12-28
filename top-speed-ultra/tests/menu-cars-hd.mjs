@@ -68,6 +68,8 @@ const NO_CANVAS = () => { const gc = HTMLCanvasElement.prototype.getContext, has
 async function open(storage = {}, { gpu = false } = {}) {
   const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: DPR, isMobile: true, hasTouch: true });
   await ctx.addInitScript((s) => { if (location.pathname.endsWith('/warm.html') || sessionStorage.getItem('hd')) return; sessionStorage.setItem('hd', '1'); localStorage.setItem('tsu.founderReveal', '1'); for (const k in s) localStorage.setItem(k, typeof s[k] === 'string' ? s[k] : JSON.stringify(s[k])); }, storage);
+  // (which of the garage's cards a look is on: the OC Vespera is a card of its own since 2026-12-27, a body on the Tempesta)
+  await ctx.addInitScript(() => { window.__cardOf = (show) => show?.body ?? show?.car ?? 'oc-hyper'; });
   await ctx.addInitScript(NO_CANVAS); await ctx.addInitScript(FILM); if (gpu) await ctx.addInitScript(gpuMemInit);
   const page = await ctx.newPage(); page.setDefaultTimeout(600000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
@@ -75,8 +77,9 @@ async function open(storage = {}, { gpu = false } = {}) {
   await until(page, () => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, 900000);
   // (the Replay button and the caption over the hypercar's stage are not the car)
   // (nor are the name, the car's state and the count, which the garage lays over the foot of the picture since 2026-12-22: only the
-  // middle card has them, so a card passing by would be held against its car with the words printed on it. The shade under them stays)
-  await page.addStyleTag({ content: '.fe-replay, .fe-cap, .car-track .carhead, .car-track .carhead *, .car-track .car-lock, .car-track em.driving, .car-rail-head, .car-rail-head * { visibility: hidden !important; }' });
+  // middle card has them, so a card passing by would be held against its car with the words printed on it. The shade under them stays;
+  // the same for the badge's plate and the Replay and doors buttons since 2026-12-27)
+  await page.addStyleTag({ content: '.fe-replay, .fe-cap, .car-track .carhead, .car-track .carhead *, .car-track .car-lock, .car-track em.driving, .car-rail-head, .car-rail-head *, .car-track .gx-pill, .car-track .gx-tab, .car-track .gx-tab * { visibility: hidden !important; }' });
   if (BAD) await page.addStyleTag({ content: BAD === 'blur' ? `.car-still, .car-under { filter: blur(${2 / DPR}px) !important; }` : '.car-live { scale: 0.94; }' });
   return { ctx, page, errors };
 }
@@ -162,7 +165,7 @@ async function liveCards(page, g, clip, cars) {
     await page.evaluate(() => window.__game.liveSeen?.clear());   // (each car's live car comes up again, as on its first visit)
     await scrollTo(page, g.xs[(i + 1) % cars.length]); await page.waitForTimeout(700); await scrollTo(page, g.xs[i]);
     await until(page, (car) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car && Number(getComputedStyle(document.querySelector('.car-track > .gcell.car.centred')).opacity) > 0.999, car);
-    await until(page, (car) => { const g = window.__game, s = g.revealState; return s.open && (g.revealShow ? g.revealShow.car === car : car === 'oc-hyper') && (g.rv?.shown ?? 0) > 0 && !g.rv?.dirty && (s.live ?? true); }, car, 300000);
+    await until(page, (car) => { const g = window.__game, s = g.revealState; return s.open && window.__cardOf(g.revealShow) === car && (g.rv?.shown ?? 0) > 0 && !g.rv?.dirty && (s.live ?? true); }, car, 300000);
     await page.waitForTimeout(250);
     settled[car] = png(await shot(page, clip));
     await page.evaluate(layRef, car);
@@ -210,7 +213,7 @@ try {
         const r = await page.evaluate(() => [...document.querySelectorAll('.car-track .car-still, .car-track .car-under')].map((i) => { const b = i.getBoundingClientRect(), s = i.closest('.car-stage, .fe-stage').getBoundingClientRect(); return { fit: getComputedStyle(i).objectFit, off: Math.abs((b.width / b.height) / (i.naturalWidth / i.naturalHeight) - 1), h: s.height }; }));
         const bad = Math.max(...r.map((x) => (x.fit === 'fill' ? x.off : 0))), low = Math.min(...r.map((x) => x.h));
         out.push(`${width}x${height}: ${r.length} cards, ${r[0].fit}, stretched ${pct(bad)}, stage ${Math.round(low)} points high`);
-        expect(r.length === 6 && bad <= 0.01 && low > 100 && !errors.length, `${out.at(-1)} ${errors.slice(0, 2).join(' | ')}`);
+        expect(r.length === 7 && bad <= 0.01 && low > 100 && !errors.length, `${out.at(-1)} ${errors.slice(0, 2).join(' | ')}`);
       } finally { await ctx.close(); }
     }
     return out.join('; ');
@@ -228,7 +231,8 @@ try {
       save('home.png', await shot(page));
       const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, opened = await page.evaluate(() => window.__opened);
       // (Home's row starts with the car you drive, the garage's order is its own, 2026-12-22: g.xs follows the garage's)
-      const row = await cardIds(page); if ([...row].sort().join() !== [...cars].sort().join()) throw new Error(`Home shows ${cars.join()}, the garage ${row.join()}`); cars = row;
+      // (and the garage has the OC Vespera beside the Tempesta since 2026-12-27, the owner's "add the Ultra car in the rotation")
+      const row = await cardIds(page), home1 = cars; if (row.filter((id) => id !== 'oc_vespera').sort().join() !== [...cars].sort().join() || !row.includes('oc_vespera')) throw new Error(`Home shows ${cars.join()}, the garage ${row.join()}`); cars = row;
       // the swipe: from the first car to the last, 0.4 s a card with the least of a rest between, as a player flicks through
       const film = []; let peak = { total: 0, cars: 0 };
       if (!only.length || only.includes('swipe') || only.includes('handover')) {
@@ -282,7 +286,7 @@ try {
           let before = null, fade = 0, t = 0, last = null, most = 0, built = false;
           for (;;) {
             await step(page); t += 1000 / 60;
-            const s = await page.evaluate((car) => { const g = window.__game, r = g.rv, c = document.querySelector('.car-track > .gcell.car.centred'); const mine = c?.dataset.car === car && !!r && ((r.show ?? r.reveal)?.car ?? 'oc-hyper') === car; return { op: c?.dataset.car === car ? Number(getComputedStyle(c).opacity) : 0, fade: mine ? (r.fade ?? 0) : 0, live: mine && !!(g.revealState.live ?? (r.shown ?? 0) > 0) }; }, car);   // (revealState.live: false until the live car is what the card shows; a build from before it has a still there and nothing else)
+            const s = await page.evaluate((car) => { const g = window.__game, r = g.rv, c = document.querySelector('.car-track > .gcell.car.centred'); const mine = c?.dataset.car === car && !!r && window.__cardOf(r.show ?? r.reveal) === car; return { op: c?.dataset.car === car ? Number(getComputedStyle(c).opacity) : 0, fade: mine ? (r.fade ?? 0) : 0, live: mine && !!(g.revealState.live ?? (r.shown ?? 0) > 0) }; }, car);   // (revealState.live: false until the live car is what the card shows; a build from before it has a still there and nothing else)
             if (!s.fade && !s.live) { if (s.op > 0.999 && !before) { const buf = await shot(page, clip); save(`handover-${car}-picture.png`, buf); before = png(buf); } }
             else { const im = png(await shot(page, clip)), a = carArea(g, clip, car, cx); most = Math.max(most, last || before ? difference(last ?? before, im, a.x, a.y, a.w, a.h) : 0); last = im; fade++; }
             if (s.live) { built = await page.evaluate(() => { const r = window.__game.revealState; return r.built && r.frames > 0; }); break; }
@@ -316,7 +320,7 @@ try {
           }
           await window.__film.settle();
         }, on);
-        for (const car of cars) await liveCar(page, car, 1200, 675);
+        for (const car of home1) await liveCar(page, car, 1200, 675);
         await page.evaluate(() => { window.__liveBig = window.__live; });
         await page.evaluate(() => window.__film.start());
         const rows = [], N = 36;
@@ -441,7 +445,7 @@ try {
     } finally { await ctx.close(); }
   });
   // the same state in both builds: every car in the garage rested on until it is up, its live car where the build draws one
-  await check('visit', 'a whole look round the garage, resting on all six cars, in their first paints and all repainted: canvas memory under the old build\'s; the decoded pictures and the graphics memory counted', async () => {
+  await check('visit', 'a whole look round the garage, resting on every car, in their first paints and all repainted: canvas memory under the old build\'s; the decoded pictures and the graphics memory counted', async () => {
     const all = { 'rossini-gt': 0x1d4f9c, 'rossini-brio': 0x2fa99a, 'vela-e': 0x6a3fcf, 'rossini-corsa': 0xff6a13, 'rossini-scarlatta': 0x7a4a22, 'oc-hyper': 0x9cc8ff }, notes = [];
     for (const [what, storage] of [['first', {}], ['repainted', { 'tsu.settings': { v: 9, paints: all } }]]) {
       const { ctx, page, errors } = await open(storage, { gpu: true });
@@ -452,7 +456,7 @@ try {
         const decoded = () => page.evaluate(() => { const m = new Map(); for (const i of document.querySelectorAll('.car-still, .car-under, .pgx-car img')) if (i.tagName === 'IMG' && i.naturalWidth) m.set(i.src, i.naturalWidth * i.naturalHeight * 4); const on = m.size, p = window.__game.pictureMemory; for (const s of p?.srcs ?? []) if (!m.has(s)) m.set(s, 1200 * 675 * 4); return { on, n: m.size, bytes: [...m.values()].reduce((a, b) => a + b, 0), kept: p?.kept ?? 0, keptBytes: p?.keptBytes ?? 0 }; });
         await picturesReady(page); await page.waitForTimeout(1500);
         const home = await gpu(), g = await openGarage(page), cars = await cardIds(page), up = async (car) => {
-          await until(page, (car) => { const g = window.__game, s = g.revealState; return s.open && document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car && (g.revealShow ? g.revealShow.car === car : car === 'oc-hyper') && (g.rv?.shown ?? 0) > 0 && !g.rv.dirty && (s.live ?? true) && g.showroomQueue === 0; }, car, 300000);
+          await until(page, (car) => { const g = window.__game, s = g.revealState; return s.open && document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === car && window.__cardOf(g.revealShow) === car && (g.rv?.shown ?? 0) > 0 && !g.rv.dirty && (s.live ?? true) && g.showroomQueue === 0; }, car, 300000);
           await page.waitForTimeout(1200);
         };
         const first = await page.evaluate(() => document.querySelector('.car-track > .gcell.car.centred').dataset.car); await up(first);
@@ -471,7 +475,7 @@ try {
     }
     return notes.length + ' visits';
   });
-  await check('body', 'the OC Vespera fitted to the Tempesta shows on its cards, on its live car and on the car behind the menu; on the Paint tab the paint picked shows', async () => {
+  await check('body', 'the OC Vespera fitted to the Tempesta shows on its car's home card, on a garage card of its own (2026-12-27), on its live car and on the car behind the menu; on the Paint tab the paint picked shows', async () => {
     const { ctx, page, errors } = await open({ 'oc.ultra.sandbox.v1': { version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: ['tempesta', 'oc_vespera', 'aurora_wrap', 'aurora_shift_set'], equipped: { body: 'oc_vespera' }, history: [], pinned: '', milestones: 0, projects: {}, cases: [], epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [] } });
     try {
       const c = (await strip(page)).find((x) => x.car === 'rossini-corsa');
@@ -480,13 +484,13 @@ try {
       await page.evaluate(() => { const g = window.__game; g.profile.choose('rossini-corsa'); g.applyCarChoice(); });
       const hero = await page.evaluate(() => { const g = window.__game; return { car: g.carId, body: !!g.car.root.getObjectByName('oc_vespera'), model: g.menuModel.hero }; });
       expect(hero.car === 'rossini-corsa' && hero.body, `the car behind the menu: ${JSON.stringify(hero)}`);
-      const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, i = (await cardIds(page)).indexOf('rossini-corsa');
+      const g = await openGarage(page), clip = { x: 0, y: Math.floor(g.top), width: VIEW.width, height: Math.ceil(g.h) + 2 }, i = (await cardIds(page)).indexOf('oc_vespera');
       // (from another card and by the test's clock, so the first shot is the picture alone and the second the live car alone, the cross-fade over)
       await scrollTo(page, g.xs[(i + 1) % g.xs.length]);
-      await until(page, () => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car !== 'rossini-corsa' && !window.__game.rv?.dirty);
+      await until(page, () => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car !== 'oc_vespera' && !window.__game.rv?.dirty);
       await page.evaluate(() => { window.__game.liveSeen?.clear(); window.__film.start(); });
       await scrollTo(page, g.xs[i]);
-      const now = () => page.evaluate(() => { const g = window.__game, c = document.querySelector('.car-track > .gcell.car.centred'), mine = c?.dataset.car === 'rossini-corsa' && g.revealShow?.car === 'rossini-corsa'; return { up: c?.dataset.car === 'rossini-corsa' && Number(getComputedStyle(c).opacity) > 0.999, fade: mine ? g.rv?.fade ?? 0 : 0, live: mine && !!g.revealState.live }; });
+      const now = () => page.evaluate(() => { const g = window.__game, c = document.querySelector('.car-track > .gcell.car.centred'), mine = c?.dataset.car === 'oc_vespera' && g.revealShow?.body === 'oc_vespera'; return { up: c?.dataset.car === 'oc_vespera' && Number(getComputedStyle(c).opacity) > 0.999, fade: mine ? g.rv?.fade ?? 0 : 0, live: mine && !!g.revealState.live }; });
       let at = await now(); for (let n = 0; !at.up; n++) { if (n > 1200) throw new Error('the card never came up'); await step(page); at = await now(); }
       expect(!at.fade && !at.live, `the live car was there before the picture could be shot: ${JSON.stringify(at)}`);
       const pic = await page.evaluate((ship) => { const i = document.querySelector('.car-track > .gcell.car.centred img'); return { up: i.complete && i.naturalWidth > 0, ship: i.src === ship }; }, ship);
