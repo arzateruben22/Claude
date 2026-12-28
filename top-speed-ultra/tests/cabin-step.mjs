@@ -139,6 +139,9 @@ test('the light on your car during the step is one draw\'s only, whole at the sw
   for (const night of [0, 0.5, 1]) {
     assert.equal(L.carLightAt(0, night), 0); assert.equal(L.carLightAt(1, night), 0); assert.equal(L.carLightAt(THRESHOLD, night), 1);
     let last = 0; for (let p = 0; p <= 1; p += 1 / 240) { const k = L.carLightAt(p, night); assert(Math.abs(k - last) < 0.04, `a jump at ${p}`); last = k; }
+    // (the door open beside you in the seat: some of it, eased with the door, and never less further out)
+    last = 0; for (let d = 0; d <= 1; d += 1 / 60) { const k = L.carLightAt(0, night, d); assert(k >= last && k - last < 0.04, `a jump with the door at ${d}`); last = k; }
+    assert(last > 0.5); for (let p = 0; p <= THRESHOLD; p += 1 / 240) assert(L.carLightAt(p, night, 1) >= last - 1e-9);
   }
   const car = new THREE.Group(), box = new THREE.BoxGeometry(), mats = ['paint', 'leather', 'door-7a6450'].map((name) => Object.assign(new THREE.MeshStandardMaterial({ color: 0x804020, emissive: 0x201008, emissiveIntensity: 0.4, envMapIntensity: 0.7 }), { name }));
   for (const m of [...mats, mats[0]]) car.add(new THREE.Mesh(box, m));
