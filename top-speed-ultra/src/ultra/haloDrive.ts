@@ -2,6 +2,8 @@
 // they've earned that car. Nobody waits, and nobody pays for speed."). There is no Halo in the physics and none in cars.ts: with
 // it on, the car driven IS the Rossini GT, or the Vela E for a player who has earned that one. So its power, gears, sound,
 // collision box, records and boards are that car's by construction, in every mode, and no setting can make it anything else.
+// Its body is worn in Free Drive only, as the OC Vespera's is (Game.applyCarChoice, atelier.ts `fitted`): in Pursuit and every other mode the
+// player drives that car in its own body.
 //   the player's choice   the ordinary chosen car (profile.ts `car`) with the Halo in the wallet's `body` slot
 //   earned in a drive     the run ends in the car it began in; the next one is the Vela E's (carry, Game.earnedCars)
 //   lent by owner mode    not earned: owner mode lends every car, and the Halo still goes by the profile's own cars

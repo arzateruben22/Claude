@@ -84,6 +84,8 @@ export interface DriverArms {
   grip: { right: THREE.Vector3; left: THREE.Vector3 };
   /** the sun's sample points this frame (group frame): right knuckles, wrist, elbow, then the left's */
   sunPoints: THREE.Vector3[];
+  /** the right and the left shoulder now, also of an arm that is out of the picture and not drawn (hands-step.ts PALM) */
+  shoulders?: THREE.Vector3[];
   /** the sun's visibility (0 shade .. 1 full sun) at each of sunPoints through the cabin, and the world's share (0
    *  under a bridge's deck .. 1 in the open, for both arms); also takes the group's world rotation (its matrixWorld,
    *  updated by the caller) for the cabin's sky term */

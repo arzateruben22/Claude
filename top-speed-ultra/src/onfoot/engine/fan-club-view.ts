@@ -12,6 +12,7 @@
 //     click for a picture, at the venue's effects volume; nothing voiced, nothing downloaded;
 //   - the lifetime picture count, one number in the profile ('tsu.profile' fanPhotos), for a later Driver page line.
 // Made once; nothing here allocates in a frame.
+import { pageAway, speaker, wake } from '../../game/audio/pageSound';
 import * as THREE from 'three';
 import { ownTexture } from '../../game/render/own-pixels';
 import type { Person } from '../people';
@@ -323,9 +324,9 @@ export class FanSound {
   }
   played = { chime: 0, shutter: 0 };
   private out(level: number) {
-    const c = this.ctx, v = this.volume() * level; if (!c || v <= 0.001) return null;
-    if (c.state !== 'running') void c.resume().catch(() => {});
-    const g = c.createGain(); g.gain.value = v; g.connect(c.destination); return g;
+    const c = this.ctx, v = this.volume() * level; if (!c || v <= 0.001 || pageAway()) return null;
+    if (c.state !== 'running') wake(c);
+    const g = c.createGain(); g.gain.value = v; g.connect(speaker(c)); return g;
   }
   /** the lens glint: two soft bell partials, a fifth apart, a quick shimmer */
   chime() {

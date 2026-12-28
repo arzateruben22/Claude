@@ -956,14 +956,16 @@ export class PlayerCar {
   // the driver's arms on the way out of the car and back in (preview/hands-step.ts), each frame once the crossing has placed the
   // eye and the door; null: seated, the wheel has them again
   private leaving: ArmStep | null = null;
-  stepOut(c: CabinStep | null, eye: THREE.Vector3 = this.root.position, dt = 0) {
+  stepOut(c: CabinStep | null, camera: THREE.PerspectiveCamera | null = null, dt = 0) {
     if (!this.arms?.leave || !(c || this.leaving)) return;
-    if (c) {
-      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), ...this.holds() };
-      const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt;
+    if (c && camera) {
+      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), view: new THREE.Matrix4(), ...this.holds() };
+      const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt, one = new THREE.Vector3(1, 1, 1);
       s.turn = c.turn; s.back = c.returning; s.yaw = c.bodyYaw;
       s.eye.copy(c.seat).sub(this.root.position).applyQuaternion(q).sub(at);
-      s.moved.copy(eye).sub(c.seat).applyQuaternion(q);
+      s.moved.copy(camera.position).sub(c.seat).applyQuaternion(q);
+      this.arms.group.updateWorldMatrix(true, false);
+      s.view.compose(camera.position, camera.quaternion, one).invert().premultiply(camera.projectionMatrix).multiply(this.arms.group.matrixWorld);   // (their own place: a floating body carries them)
       // (the leaf the seat sees: under the Vespera's body the stock one, which opens with it)
       const d = this.shell?.door.partner ?? this.door;
       if (d) s.leaf.compose(new THREE.Vector3().subVectors(at, d.pivot).applyQuaternion(d.hinge.quaternion).add(d.pivot).sub(at), d.hinge.quaternion, new THREE.Vector3(1, 1, 1));

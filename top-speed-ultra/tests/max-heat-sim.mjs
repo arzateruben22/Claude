@@ -63,7 +63,7 @@ export async function makeGame(M, { car = 'rossini-gt', viewAhead = 900 * 0.95 }
     audio: quiet('audio', { abilitySting: () => [] }), soundtrack: quiet('soundtrack'), menuMusic: quiet('menuMusic'), car: quiet('car'), jets: quiet('jets'), roads: undefined, terrain: undefined,
     camera: { position: { x: 0, y: 0, z: 0 }, getWorldDirection: (v) => v.set(Math.sin(phys.psi), 0, Math.cos(phys.psi)) }, cam: 'cockpit', camBlend: 1,
     env: { grip: 1, daylight: 1, wet: 0, visibility: 1 }, head: { set() {} }, chasePos: { x: 0, z: 0 }, camFrom: { p: { x: 0, z: 0 } }, dip: { a: 0, t: 1 },
-    profile: quiet('profile', { add: () => ({ levelUp: null, unlocked: [] }), p: { credits: 0, messages: [] }, level: 1 }),
+    profile: quiet('profile', { add: () => ({ levelUp: null, unlocked: [] }), setEarnedCars() {}, choose() {}, p: { credits: 0, messages: [], vehicles: [], car }, level: 1 }),   // (2026-12-28: Game.earnedCars() reads the garage, for the OC Halo)
     progress: quiet('progress', { recentDriverInput: false, chases: { t: 0, heat: 0 }, chase(t, heat) { this.chases.t = t; this.chases.heat = heat; }, earnedCars: () => [], s: { miles: 0 } }),
     rewardsDrive: quiet('rewardsDrive'), errand: null, pendingErrand: null, wardrobe: quiet('wardrobe'), passEvents: [], cands: [], visited: new Set(), lastMain: null,
     bests: { minute: new M.MinuteMeter(), drift: new M.DriftTracker(), diff: 'medium', board: 'open', stored: 0, toasted: true, eased: false, crashes: 0, forgiven: 0, forgiveUntil: 0, banked: false },
