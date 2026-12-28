@@ -100,6 +100,7 @@ export class Doings {
       },
       voiceGain: c.voiceGain, outfit: c.outfit, car: CAR_NAMES[c.crowd().car] ?? 'ride',
       say: (n, line, time) => { n.p.say(line, time); hud.caption(n.name, line, time); },
+      hush: (n, line) => hud.hushCaption(n.name, line),
       you: line => hud.caption('You', line, 1.25),
       chips: pair => hud.replies(pair),
     });
