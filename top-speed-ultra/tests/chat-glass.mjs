@@ -131,16 +131,19 @@ async function room(at, page, r, safe, dim) {
   const x = await page.evaluate(({ id, line }) => {
     const o = window.__onfoot; document.getElementById('talkClose').click(); o.stepFrames(2, 1 / 30); o.speechHold(false); o.stepFrames(1, 1 / 30); o.speechHold(true);
     const all = o.npcs().filter((n) => n.kind === 'guest' && n.mode === 'live' && !n.hidden).sort((a, b) => a.dist - b.dist), lines = ["That's a yellow all day. All day!", 'Hi!', "Hey! Pull up a spot, there's room.", 'Did you see that save? Unreal, best I have ever seen in this place, honestly.'];
-    const bad = []; let most = 0, n = 0, seen = null;
+    const bad = [], frames = []; let most = 0, n = 0, seen = null;
     const near = all.filter((m) => m.id !== id).slice(0, 16);
     for (let k = 0; k < near.length; k++) {
       if (k % 4 === 0) o.guestSay(id, line, true);
       for (let q = 0; q < 3; q++) o.guestSay(near[(k * 3 + q) % near.length].id, lines[(k + q) % 4]);
-      if (k % 3 === 0) o.say('Offside is offside');
+      // (your line once: said again within a second it brought up "One sec · you just said something", and sideways the bubbles make room for a
+      // notice, 2026-12-24, so all but the first three frames tested an empty room)
+      if (!k) o.say('Offside is offside');
       // (a new line in a bubble already up: its tail is right at once, not a frame late)
       for (const b of o.speech().shown) if (b.tail < 34 || b.tail > b.w - 34) bad.push(`${b.name}'s tail at ${b.tail} of ${b.w}, before the next frame`);
       o.stepFrames(1, 1 / 30); n++;
       const S = o.speech().shown;
+      frames.push(S.length);
       if (S.length > most) { most = S.length; seen = S.map((b) => `${b.name} ${b.dist} m`); }
       if (S.length > 3) bad.push(`${S.length} up`);
       for (const b of S) {
@@ -152,9 +155,12 @@ async function room(at, page, r, safe, dim) {
         }
       }
     }
-    return { bad, most, n, seen, people: near.length };
+    // (the sizes, the glass and the words are read off the frame it stops on: one with a bubble up. Sideways, a frame where nobody has
+    // room over their head is common, and the run used to end on one)
+    for (let k = 0; k < 48 && !o.speech().shown.length; k++) { if (k % 4 === 0) o.guestSay(id, line, true); for (let q = 0; q < 3; q++) o.guestSay(near[(k * 3 + q) % near.length].id, lines[(k + q) % 4]); o.stepFrames(1, 1 / 30); }
+    return { bad, most, n, seen, people: near.length, frames: frames.join('') };
   }, { id: r.id, line: r.line });
-  check(`${at}: a talking room: at most three bubbles, none on another, on a nearer face or on their own, tails on the straight edge`, !x.bad.length && x.most >= 1, x.bad.length ? x.bad.slice(0, 5).join('; ') : `most ${x.most} at once (${x.seen}), ${x.n} frames, ${x.people} people`);
+  check(`${at}: a talking room: at most three bubbles, none on another, on a nearer face or on their own, tails on the straight edge`, !x.bad.length && x.most >= 1, x.bad.length ? x.bad.slice(0, 5).join('; ') : `most ${x.most} at once (${x.seen}), ${x.n} frames (bubbles up in each: ${x.frames}), ${x.people} people`);
   await settle(page);
   await sized(`${at}: bubbles`, page, '#speech .say.on', safe);
   const b = await threeBlurs(`${at}: bubbles`, page);
