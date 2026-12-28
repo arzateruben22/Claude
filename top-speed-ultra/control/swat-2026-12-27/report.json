@@ -1,0 +1,176 @@
+{
+ "job": "swat",
+ "branch": "claude/pursuit-swat-2026-12-27",
+ "report": {
+  "done": true,
+  "commit": "e1ab33e21",
+  "summary": "SWAT walls at Heat 5: the last point (the lit board going blank on uphill road) is repaired and pushed to claude/pursuit-swat-2026-12-27 as e1ab33e21, on top of dd603dec9, ad0208b04, 0a46f7a66, 5228aa995 and 5a896ebe3. dist is built from this source. Squad.ts, Chase.ts, Wall.ts and table.ts were not touched.\n\nTHE BLANK BOARD (src/game/pursuit/show/swat.ts, groundFx.ts)\n- The claim is right. The wall's model leans with the road, so on a 5.6 % climb the dark panel stood 0.18 m nearer to you than it should, while the lit board stands straight up and was drawn only 0.4 % of its distance nearer. Close to it, the panel won.\n- One correction to the evidence. The reviewer's film script restarted the chase without resetting the show, so every later wall kept the first wall's 5.6 % slope. Filmed properly on the old source:\n  - 5.6 %: blank from 0.3 s on, in the chase and hood views.\n  - 3 %: chase view fine at 0.3 s, blank at 0.1 s and in the crash.\n  - 1.5 %: blank only from the hood, at 0.1 s and in the crash.\n- Of the 3,366 places a wall may stand, 285 (8.5 %) climb more than 1.5 %, 107 (3.2 %) more than 2.2 % and 41 (1.2 %) more than 3 %.\n- Also found: on a descent the back of the board was blank when you look back (seen at 4.4 %).\n- The repair: panel, mast and frame now stand straight up from the board's own point, so the panel is 2 to 3 cm behind it on any slope. The board is drawn at least 6 cm nearer from either side. The light of the trucks' bars now leans with the trucks.\n- A wall's slope is now worked out again whenever the wall is another one. The game always resets the show before a run, so players never had the stale slope. Measured in the built game at 26 places, the wall stands within 1.6 cm of the drawn road.\n- New check tests/swat-board.mjs (5 s) draws the game's own wall and board from -8 to +8 %, both models, chase, hood, seat and look back: 0 hidden pixels in 594 views. The old source fails all 8 groups.\n\nHOW HARD THE WALLS MAKE HEAT 5: decided by the main chat (rows from 1.5 s, waits paid back). The measured number is still to come from the other machine. No 200-run sets were run here.\n\nUNCHANGED FROM THE LAST REPORT\n- The crash (wreck.ts, Game.ts): into its front the barrier gives 0.25 to 0.42 m and the car recoils 0.21 to 0.36 m; along its side the car stands before the wall ends (at 175 mph 12.9 m on, after 0.62 s). It is the same every time. Reduced motion has no shake and few sparks. Police stop behind the car, never in it (0 of 72 runs).\n- Readable from 4 s out: the SWAT board with its arrow is never under 34 points wide; cones and flares start 3 s ahead at your speed. From the seat of an upright phone it is a low one-row sign until 85 m before the wall.\n- The model: 4,100 triangles on every look except Retro and Low, 1,328 there (370 from further than 130 m on Low). Low with a wall and the jets: 4,797 of 5,000 at most. Ultra: 8,078 of 12,000.\n- The Autopilot looks for walls 600 m further on, avoids the shut lane and keeps the wheel until it is out of it and straight.\n- App build: 0.80 s of crash with sound before the ad card, and the continue takes a free lane.\n- Work per frame: no objects made; 1,358 to 1,630 bytes a frame of the engine's own boxed numbers (1,294 to 1,566 in the last report; limit 2,048).",
+  "owner": "On uphill road the lit SWAT sign used to turn into a plain dark square as you got close, and it stayed dark through the crash. Now SWAT and its arrow stay lit all the way in, on every hill and in every view. How much harder the walls make a run is still being measured, and none of this has been tried on a real iPhone yet.",
+  "checks": [
+   {
+    "name": "npx tsc --noEmit -p . and npm run build",
+    "result": "Both passed on the final source. dist is left in place; no source file changed after the build."
+   },
+   {
+    "name": "tests/swat-board.mjs (new)",
+    "result": "Passed 8/8 groups: 594 views, 0 board pixels hidden. The source before this repair fails 8/8. v116 has no walls."
+   },
+   {
+    "name": "The approach at 0.8, 0.3 and 0.1 s, the crash and the look back, filmed in the built game (scripts/slope-film.mjs)",
+    "result": "Looked at one by one, no page errors. Retro by day at 5.6, 3, 1.5, 0 and -4.4 %, Retro at night at 5.6 %, Ultra by day at 5.6, 3 and -4.4 %: the board is whole in all of them. The same film of the old build shows it blank."
+   },
+   {
+    "name": "tests/swat-wall.mjs",
+    "result": "Passed 16/16. v116 has no walls, so it fails."
+   },
+   {
+    "name": "tests/swat-continue.mjs (app build)",
+    "result": "Passed 6/6."
+   },
+   {
+    "name": "tests/swat-tab.mjs on dist",
+    "result": "Passed."
+   },
+   {
+    "name": "tests/pursuit-crazier.mjs",
+    "result": "Passed 55/55."
+   },
+   {
+    "name": "tests/regression.mjs --only=pursuit on dist",
+    "result": "Passed 21/21."
+   },
+   {
+    "name": "tests/ground-show.mjs",
+    "result": "25 passed, 1 FAILED: 'Heat 4 and 5 with the air show over them': H4 Low 4073 + 944 = 5017 of 5,000. This is the known v116 miss (5,017 there too); no wall is drawn at Heat 4."
+   },
+   {
+    "name": "tests/no-new-programs.mjs on dist",
+    "result": "Passed for the two drives finished now: Ultra by day and Retro by day, 0 shaders made while driving, with a drive past a wall and into one. I stopped the night drive after some minutes to free the shared lane. The whole set passed on the commit before, and this repair adds no material."
+   },
+   {
+    "name": "tests/pursuit-autopilot.mjs",
+    "result": "Walls part passed now: 60 walls, none touched, nearest 0.91 m. I started the whole test and stopped it to free the lane; it last passed on the commit before (2,000 activations, 0 bad). This repair changes no Autopilot code."
+   },
+   {
+    "name": "tests/swat-wall-look.mjs --end and tests/pursuit-look.mjs",
+    "result": "Not run again for this repair; the slope film took the place of the first. pursuit-look ran with 0 errors on the commit before (its Heat 2 picture missed its moment; not checked on v116)."
+   },
+   {
+    "name": "200 bot runs with walls against without",
+    "result": "NOT RUN here, as decided: the other machine measures it on the joined game."
+   }
+  ],
+  "pictures": [
+   "7-board-on-a-slope.jpg",
+   "1-retro-day.jpg",
+   "2-retro-night.jpg",
+   "3-ultra.jpg",
+   "4-crash-retro.jpg",
+   "5-crash-ultra.jpg",
+   "6-seat-mirror-card.jpg",
+   "8-sideways-and-reduced-motion.jpg"
+  ],
+  "choices": [
+   "The sign and its mast stand straight up on a hill, as a real one would, while the barriers and trucks follow the road.",
+   "The SWAT sign never gets smaller than 34 points on the screen, so far away it is drawn larger than life. That is what makes it readable at 3 to 4 seconds.",
+   "From the driver's seat on an upright phone the sign is one low row, SWAT and then the arrow, because the rear-view mirror would cover the tall one. In the last second it goes behind the mirror and you see the wall itself.",
+   "The Autopilot may keep the wheel up to about 1.5 seconds longer than its time when a wall is close, so it never hands the car back in the closed lane.",
+   "In the app, the free landing lane is used after a normal bust too, not only after a SWAT hit. If every lane is full, the cars right there are removed.",
+   "The finer wall model is on every look except Retro and Low, so it is not only for Ultra.",
+   "The web version still shows the results 1.2 seconds after the hit, as before. Only the app has the 0.8 seconds of crash before the ad card.",
+   "Kept from before: no walls on freeways with only 2 or 3 lanes, one touch ends the run on Easy too, and the cones are only scenery.",
+   "To stay within 8 pictures, the sideways and the reduced-motion picture are now one file."
+  ],
+  "risks": [
+   "How much harder the walls make Heat 5 is not known yet; the other machine's number decides whether the owner's wish is met.",
+   "No real iPhone was used. Everything was seen in a headless browser with software drawing, so smoothness, the feel of the jolt and readability in sunlight are unproven.",
+   "The app's crash, ad card and continue are tested in Node with the app switch on, not in a real app build on a phone.",
+   "From the hood view on an upright phone the mirror and the speed panel cover part of the sign in the last tenth of a second and in the crash. The arrow stays visible.",
+   "Heat 4 on Retro Low with the jets is still about 17 to 20 triangles over 5,000, as in v116. I did not repair it.",
+   "During the second of the crash about 2.5 KB a frame of boxed numbers was made in Node (measured on the commit before). An iPhone's engine should not box them the same way, but that was not measured.",
+   "In a side hit a patrol car can stop between the camera and your car, so it hides part of the crash in the last moments.",
+   "The sideways and reduced-motion pictures are older than the one-row seat sign and this repair.",
+   "Film scripts that restart the chase by hand should also call chaseMarks.ground.reset(), as the game does. The wall itself is now safe without it.",
+   "control/swat-2026-12-27/builder-report.json is still the first, unfinished report. This report replaces it."
+  ]
+ },
+ "reviews": [
+  {
+   "verdict": "repair",
+   "checked": [
+    "Opened the built dist (commit b34fb4cd) at 393 x 739 and filmed the approach, the pass and the hit in Retro and Ultra, by day and at night, at 174 and 249 mph. Looked at the pictures with the Read tool. All sheets are in /tmp/claude-0/s/578810119474/scratchpad/sun/swat/eye/.",
+    "Up close it does read as a SWAT barricade: two trucks marked SWAT, shields, helmets, a chevron board, red and white barriers and flashing lights, clear from about half a second out and beside it, day and night. No firearms and no real agency's marks seen.",
+    "It stands properly on the road. I ran the wall's own placing test every 50 m on all 12 freeways it can use: it is always 5.75 m wide, the same as the model, the shoulder is always 2.4 m, and the road surface differs from the wall's flat base by 7 cm or less, except one spot on CA-57 South (14 cm). It meets the median barrier in the pictures.",
+    "The warning works: the tab, the heat box with the closed lane and the radio line are up by 5 s ahead at 174 mph, and the tab and heat box count down until you are past. Also fine sideways (852 x 393) and with reduced motion, where I looked at Retro only.",
+    "Mirror: the wall, the team and the lights show clearly for about half a second as you pass, with the lights sweeping the road at night. The wall is on the left but shows at the right of the mirror; the mirror code is v116's and unchanged, so this is not from this job.",
+    "A pass about 0.5 m clear of the wall did not end the run and paid 'Near miss +250'.",
+    "The results card says 'Stopped by SWAT' after both filmed card runs, with collisions 1 and the right top speed. The small label 'Escaped' over the time comes from the same card code as before this job.",
+    "Compared with v116 at the same spot on CA-91 East by day in Retro: the wall is the only new thing on the road.",
+    "Read the helper's finished 200-run files and compared them seed by seed. I did not rerun the bots.",
+    "Not checked: sound (no audio here), real iPhone frame rate and brightness, the continue ad, and a wall met inside a full wave of police (I filmed with waves, spikes and jets switched off)."
+   ]
+  },
+  {
+   "verdict": "repair",
+   "checked": [
+    "Reviewed commit b34fb4cd on claude/pursuit-swat-2026-12-27. Nothing on the branch was repaired while I worked. My scripts and logs are in /tmp/claude-0/s/578810119474/scratchpad/sun/swat/fair. I changed nothing in the worktree.",
+    "Spacing, my own drives from end to end on all 12 carriageways with 4 lanes or more, two seeds, 695 miles, 557 walls: middle gap 1.10 miles, never under 0.90, 11 % over 1.5 miles, 3 % over 2, longest 3.55 (I-405 South). CA-73, 133, 241 and 261 have none, as the builder says.",
+    "Places: none of the 557 stood within 140 m of a ramp, and every one was placed 900 m or more away from the car. The hit box is 5.75 m wide at all 6,825 fit places, the same as the drawn wall. I read the bridge, overpass, bend and crest rules in the code; I did not test them separately.",
+    "Call and sight: in 170 runs of mine that met about 320 walls every call was spoken, mostly at once and 1.38 s late at worst. I read the builder's own results for 175 and 250 mph and 30 frames a second (5.2 s and 6.2 s ahead) and did not repeat them. I did not run the game at 20 frames a second.",
+    "Touch at 60 to 300 mph, 0.5 m clear, cooled heat: I read the test code and its log (12 of 12) and the swept-contact code, and did not rerun them. A jump over it: read only, a car more than 3.2 m up counts as clear. There is no Jump in Pursuit.",
+    "A way out for someone hiding far left, with traffic, police units, spikes, roadblocks and jets all on: a crude driver of mine that reacts after 1.2 s got past 113 walls and hit 4 (150 tries). The other 33 ended in traffic or ran out of road. With 2.2 s to react it was 72 past and 12 hit, all 12 from the shoulder. In the 7 runs of the tired and hiding bots that ended at a wall, a car stood beside them for at most 1.5 s, and no police unit had touched them in the 20 s before. I count that as fair.",
+    "Tired driving at the far left: weak bots in the far left lane ended at a wall in 3 of 50 runs, average bots always on the shoulder in 2 of 40, average bots in the far left lane in 0 of 40.",
+    "Cars stopping or piling up at the wall: the builder's log shows the slowest car beside one at 54 mph over 28 walls. I read the traffic code and saw no pile-up in my runs, but did not measure it separately.",
+    "Autopilot with my own seeds: 130 walls hands off, 27 of them from the lane they shut, none touched, 1.01 m the nearest. Another 100 Heat 5 activations with everything on (another seed): 0 bad.",
+    "Appearing and leaving: pictures at 790 m before and at 224 and 238 m behind, day and night, Retro. No pop is noticeable ahead or looking back.",
+    "Retro Low with a wall and the air show together: the helper's gs-fix.log measured 5,576 of 5,000 triangles. The helper is already repairing it in another folder and I did not measure it myself.",
+    "Not checked: a real iPhone, Ultra pictures, and whether the walls keep the loop track (Golden Ribbon) away, which another review in the scratch folder claims."
+   ]
+  },
+  {
+   "verdict": "repair",
+   "checked": [
+    "Code read: Wall.ts, show/swat.ts, contact.ts and the whole diff of Game, Chase, Squad, Traffic, autopilot, LoopTrack, Cans, pickups, convoy, ground, HUD and the ad layer. The run ends through endRun like every other run (score, bests, credits, results ad). Every new start, Free Drive too, goes through beginChase, which clears the walls. No new save data was found.",
+    "tests/no-new-programs.mjs (my copy, with an added step: a wall ahead, beside, behind in the chase, seat and hood views, and driven into), Retro and Ultra, day and night: 0 programs made while driving in all four, 0 at the wall. So the builder's 221 to 222 does not come from the wall in a run started as the game starts it. I left out some unrelated steps (spikes, nitro, pickups, sky camera) and did not run the High look.",
+    "tests/regression.mjs --only=pursuit: 21 of 21 on this branch; the helper's v116 log also says 21 of 21.",
+    "tests/pursuit-crazier.mjs: 55 passed, 0 failed on this branch and on v116.",
+    "npx tsc --noEmit: clean.",
+    "tests/ground-show.mjs, from the helper's logs: this branch 22 passed and 2 failed, v116 21 passed and 1 failed (the known Heat 4 Low miss). I reran the triangle check with every case printed on both.",
+    "tests/pursuit-autopilot.mjs: the new walls part passed in the helper's log (60 walls, none touched). I ran the general drives at Heat 5, 200 on each build: 6 bad here, 0 on v116. The full run at Heat 2 to 5 was not finished: in the helper's runs, which were stopped, Heat 2 and 3 had 0 bad.",
+    "tests/swat-wall.mjs read line by line, and the helper's log of 12 of 12: the checks do test what their names say, including the sweep at 60 to 300 mph at 120 and 30 steps a second. The gaps are the ad continue, the near miss after a hit, the bytes a frame and whether it is harder.",
+    "tests/pursuit-look.mjs: one Heat 5 pass at night in Retro on both builds, no page errors. I looked at this branch's chase picture and at three of the builder's sheets (Retro day, crash and card, seat and mirror): no wall was in the look pictures, and nothing looked broken.",
+    "Instancing and disposal: one instanced mesh for the wall, made once, at most 7 draw calls, 281 KB of buffers, no textures, primed in a run's first frames.",
+    "Nothing in the worktree was changed and dist was not rebuilt. My server on port 5328 is stopped. My scripts and logs are in /tmp/claude-0/s/578810119474/scratchpad/sun/swat/code."
+   ]
+  }
+ ],
+ "final": {
+  "verdict": "good",
+  "findings": [],
+  "checked": [
+   "The blank board is gone. I drove into walls in the built dist at 174 mph, 393 x 739, with my own script (rv/last.mjs), at places the game's fit() allows. Retro by day: climbs of 5.6 % (CA-91 East s 50800), 3.0 % (I-5 South s 55450), 2.2 % (CA-57 North s 18200) and 1.5 % (I-5 South s 21450), 4.7 % down (I-5 North s 12350), and the place where the slope changes most between the approach and the wall (CA-91 West s 25250). I looked at the sheets for the chase view at 3, 0.8, 0.3 and 0.1 s, 0.5 s after the crash, passing beside it and looking back. I also looked at the hood view at the three climbs from 2.2 % up and the seat view at the two steepest. SWAT and its arrow are lit and whole wherever the board is in view, and the back of the board is whole too. Pictures: /tmp/claude-0/s/021318585050/scratchpad/rv/zr1.jpg, zr2.jpg, zr3.jpg.",
+   "The same in Ultra by day and Retro at night at 5.6 %, 3.0 % and -4.7 %: the board is whole in the pictures I looked at (all three slopes in Ultra; at night the 5.6 % and -4.7 % sheet and the 3 % crash). No page or console errors. Pictures: rv/zu.jpg, rv/zn.jpg, rv/nh.jpg.",
+   "Code read: the panel, mast and frame are now built straight up from the board's own point in the wall's frame, and the sprite is drawn at least 6 cm nearer. The new shader text is in dist, and no source file is newer than dist. HEAD e1ab33e21 is what the remote branch holds, and the work tree is clean.",
+   "Played as the owner would, Retro by day, upright and sideways (739 x 393): three runs each way with walls the game placed itself (I-5 North, CA-91 East, CA-57 North). The car was held in the lane beside the first wall, then in the far left lane into the next. Both walls were called by 4.4 s before the car reached them, with the radio line and the tab. Passing in the next lane is safe. A touch ends the run with the card 'Stopped by SWAT'. Drive again starts at Heat 1 with no wall, no wreck and no tab left over. Pictures: rv/na.jpg, rv/ns.jpg.",
+   "One suspicion cleared: in the hood view at night two white discs lie on the barrier after the crash. v116 draws the same headlight discs on a car close ahead (rv/disc.jpg), so this job did not cause them.",
+   "tests/swat-board.mjs: 8 of 8 groups passed, 594 views, 0 hidden pixels.",
+   "tests/swat-wall.mjs: 16 of 16. tests/swat-continue.mjs (app switch on, in Node): 6 of 6. tests/swat-tab.mjs on dist: passed.",
+   "tests/pursuit-crazier.mjs: 55 passed, 0 failed. tests/regression.mjs --only=pursuit on dist: 21 passed, 0 failed.",
+   "tests/ground-show.mjs: 25 passed, 1 failed: Heat 4 Retro Low 4073 + 944 = 5017 of 5,000 triangles. This is the known v116 miss named in the brief; no wall is drawn at Heat 4.",
+   "tests/no-new-programs.mjs on dist: Retro by day, Ultra by day and Ultra by night each made 0 shaders while driving, including past a wall and into one. I stopped the run during High by day, so High and Retro at night were not finished.",
+   "tests/pursuit-autopilot.mjs --only=walls,hands,rings,rules: passed. 60 walls hands off, none touched, nearest 0.91 m. The 'drives' part (2,000 activations) was not run; this repair changes no Autopilot code.",
+   "tests/pursuit-look.mjs on dist: 5 pictures taken, 0 errors. I did not look at those pictures one by one.",
+   "Not checked: a real iPhone, smoothness, sound by ear, and the 200 bot runs with walls against without, which the builder says are measured on the other machine. How much harder the walls make Heat 5 is therefore still open."
+  ]
+ },
+ "stillOpen": [],
+ "rounds": 2,
+ "laterWork": {
+  "handOver": "Autopilot gives the car back outside a wall's lane: 648392e80, live since v117.",
+  "ring": "The Autopilot's ring no longer goes out in front of you: d5f8ee102 (in v119-rc with a later change of the main chat's).",
+  "continue": "The app's continue clears the freeway 120 to 200 m round you: 990ef4b7a (in v119-rc).",
+  "low": "On Low the wall is drawn without its small parts once you are at it: b9a9de03e (in v119-rc, refined there).",
+  "boardOnSlope": "e1ab33e21 put on v119-rc b10313acf as effa6a601: tests/swat-board.mjs 0 of 8 before, 8 of 8 after.",
+  "note": "These commits are on claude/v117-helper-4 and claude/v119-rc, not on this branch. The release line holds the newest state of the walls; do not release from this branch."
+ }
+}
