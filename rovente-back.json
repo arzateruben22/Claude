@@ -1,0 +1,11 @@
+{
+ "file": "rovente-back.mp4",
+ "title": "The Rovente's new back end at sunset",
+ "shows": "The Rovente on the I-405 at sunset, filmed low and close behind: the new back end with its chevron tail lights. The brake lights come on once, from about 3 to 4.5 seconds, as it slows from 114 to under 70 mph. Then it speeds up again and the view changes to the normal one from behind, passing slower cars. The left lights also blink amber for a moment: the game's own turn signal after a lane change.",
+ "driving": "script",
+ "setUp": "A script placed the car on the I-405 North at sunset with ordinary traffic, held the lane and the speed, changed lane once, and pressed the brake. The close view is the game's own Cinematic camera, started on its low shot; the second view is the game's own camera from behind.",
+ "look": "Ultra",
+ "seconds": 12,
+ "feature": "Rovente's new back end",
+ "check": "rovente-back.mp4: 1920x1080, 60/1 fps, 12.0 s, 22.7 MB, sound aac 2 ch; mean_volume: -29.0 dB max_volume: -17.4 dB"
+}
