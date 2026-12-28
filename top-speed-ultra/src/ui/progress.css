@@ -96,6 +96,8 @@ section.pg.hyper.pgx .pg-meter-head b span { font: 700 var(--pgx-value)/1 var(--
 section.pg.hyper.pgx .pg-meter.done :is(.pg-meter-label, .pg-meter-head b span) { color: var(--pgx-mint); }
 section.pg.hyper.pgx .pg-bar { display: block; width: 100%; height: var(--pgx-bar-h); margin: 0; border-radius: calc(var(--pgx-bar-h) / 2); overflow: hidden; background: rgba(255, 255, 255, .1); box-shadow: none; }
 section.pg.hyper.pgx > .pg-bar { margin-top: 12px; }
+/* (the full bar of a car you have ends before the compact card's arrow, 2026-12-27; !important because the menu's #nx rule puts every width back) */
+.mp-slot section.pg.hyper.pgx.earned > .pg-bar { width: calc(100% - 34px) !important; }
 section.pg.hyper.pgx .pg-bar i { display: block; height: 100%; border-radius: 3px; background: var(--pgx-ice); box-shadow: none; transition: width .5s ease-out; }
 section.pg.hyper.pgx .pg-bar.done i { background: var(--pgx-mint); }
 @media (prefers-reduced-motion: reduce) { section.pg.hyper.pgx .pg-bar i { transition: none; } }

@@ -9,10 +9,11 @@ const code = await build({
   stdin: { resolveDir: process.cwd(), contents: `
     export {buildBlockyArms, armLookOf} from './src/onfoot/blocky/arms';
     export {lookFor} from './src/game/drivers';
+    export {IDS, change, defaults, fitsOf} from './src/ultra/wardrobe/outfits';
     export {LOOKS} from './src/onfoot/blocky/spec';` },
   bundle:true, format:'esm', write:false, platform:'node', define:{ 'import.meta.env':'{}' },
 });
-const { buildBlockyArms, armLookOf, lookFor, LOOKS } = await import(
+const { buildBlockyArms, armLookOf, lookFor, LOOKS, IDS, change, defaults, fitsOf } = await import(
   'data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const { lens, size:[width,height] } = JSON.parse(readFileSync('control/gfx/followup-2026-12-13/cabin/lens.json'));
 const view = new THREE.Matrix4().fromArray(lens), v = new THREE.Vector3();
@@ -60,7 +61,7 @@ let n=0, worst=0, gripError=0;
 for (const id of [...Object.keys(LOOKS),'luna']) {
   const look=armLookOf(id,lookFor('closer','m',1));
   for (const quality of ['phone','high']) {
-    // (Luna's and Chad's sculpted hands, 2026-12-23: what they must beat is what these checks have always measured, the block arms
+    // (the sculpted hands, Luna's and Chad's first and everyone's the same evening, 2026-12-23: what they must beat is what these checks have always measured, the block arms
     // without the reach; their own without it already pass outside the dial and leave nothing to beat)
     const plain=look.real ? buildBlockyArms({look:{...look,real:undefined,slim:false,lace:false,shaped:id==="chad"},quality}) : null;
     const reference=buildBlockyArms({look,quality}), revised=buildBlockyArms({look,quality,roundTach:true});
@@ -96,5 +97,22 @@ for (const id of [...Object.keys(LOOKS),'luna']) {
   }
 }
 assert.ok(n>=32);
+// everybody a player can be, and the driver before one is chosen, in every outfit's sleeve and glove: the needle's hub, its pivot, the top speed and
+// the turn's distance stay clear at both locks (2026-12-23, "let's give everyone fixed hands")
+let worn=0;
+const drivers=['closer','ace','wrench'].flatMap((a)=>['m','f'].map((p)=>[`${a} ${p}`,armLookOf(null,lookFor(a,p,1))]));
+const dressed=[...Object.keys(LOOKS),'luna'].flatMap((id)=>IDS.flatMap((o)=>fitsOf(id).map((fit)=>[`${id} in ${o} ${fit}`,armLookOf(id,lookFor('closer','m',1),change(defaults(),o,fit))])));
+const miss=[], kept={luna:0,chad:0};
+for (const [who,look] of [...drivers,...dressed]) {
+  const arm=buildBlockyArms({look,quality:'phone',roundTach:true});
+  for (const a of [-1.05,1.05]) { arm.setWheelAngle(a,0); const c=coverage(arm,a); worn++;
+    // (Luna's and Chad's arms are the approved ones, not a point moved: their own clothes are clear above; what a thicker outfit of theirs covers is held where it was)
+    const own=Object.keys(kept).find((k)=>who.startsWith(k+' ')); if (own) { kept[own]=Math.max(kept[own],c.hub); if (!c.pivot&&!c.top&&!c.turn) continue; }
+    if (c.hub||c.pivot||c.top||c.turn) miss.push(`${who} at ${a}: ${JSON.stringify(c)}`); }
+  arm.dispose();
+}
+assert.deepEqual(miss,[]);
+assert(kept.luna<=290 && kept.chad<=28, JSON.stringify(kept));
+console.log('PASS',worn,'more lock cases: every outfit on everyone, and the six drivers; hub pixels under Luna\'s and Chad\'s thickest outfits, as before',JSON.stringify(kept));
 assert.equal(gripError,0);
 console.log('PASS',n,'lock cases, worst covered hub pixels',worst,'grip displacement',gripError);

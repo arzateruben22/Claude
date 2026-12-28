@@ -20,7 +20,7 @@ const M = await load(), g = await makeGame(M);
 const side = join(root, 'tests', 'out', `ground.${process.pid}.mjs`); process.on('exit', () => rmSync(side, { force: true }));
 await build({ stdin: { resolveDir: root, loader: 'ts', contents: `export { GroundShow, LOOK } from './src/game/pursuit/show/ground'; export { AirShow } from './src/game/pursuit/show/airShow'; export { FADE_M, NOZZLE_M } from './src/game/pursuit/show/groundFx'; export { BIG, NOSE, HALF_L, HALF_W, CONVOY, WAIT, KERBS, LOW_KERBS, LOW_MOST, CLEAR_M } from './src/game/pursuit/show/convoy'; export * from './src/game/audio/radioVoice'; export { SIRENS, ROTOR, distance } from './src/game/audio/pursuitSound'; export { LINES } from './src/game/pursuit/radio'; export { ORIGIN } from './src/game/world/Path'; export * as THREE from 'three';` }, bundle: true, format: 'esm', platform: 'node', outfile: side, logLevel: 'error' });
 const G = await import(pathToFileURL(side).href);
-const eye = new G.THREE.Vector3(), rootPos = new G.THREE.Vector3();
+const spot = { x: 0, y: 0, z: 0, h: 0 }, eye = new G.THREE.Vector3(), rootPos = new G.THREE.Vector3();
 const ctx = (o = {}) => ({ dt: 1 / 30, time: g.time, day: 0, retro: false, low: false, still: false, height: 844, net: g.net, streets: g.city?.graph ?? null, root: rootPos.set(g.phys.x - G.ORIGIN.x, g.phys.y, g.phys.z - G.ORIGIN.z), psi: g.phys.psi, vx: g.phys.vx, vy: g.phys.vy, traffic: g.traffic, eye, ...o });
 const draw = (S, o) => { g.traffic.dress = S; g.traffic.render(1, g.time); S.frame(g.chase, g.view(), true, ctx(o)); return S.stats; };
 
@@ -59,12 +59,14 @@ await check('on Anaheim\'s streets too', async () => {
   for (let i = 0; i < 20 / DT && !g.over; i++) { g.pur.bust = 0; g.input.c.throttle = g.phys.vx < 12 ? 0.6 : 0; g.input.c.steer = 0; step(g); if (i % 6 === 0) { const s = draw(S, { dt: 0.05 }); calls = Math.max(calls, s.calls); tris = Math.max(tris, s.tris); } }
   expect(calls <= LIMIT.calls && tris < LIMIT.low, `${calls} calls, ${tris} tris`); return `${calls} calls, ${Math.round(tris)} triangles`;
 });
+const calm = (heat = 5, o = {}) => { startRun(M, g, { seed: 5, heat, v: 50, lane: 2, density: { perKmLane: 0, bold: 0, speed: 1 }, ...o }); for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = false; };
 await check('memory: buffers only, no texture, all of it made once', () => {
   const S = new G.GroundShow(); let bytes = 0, tex = 0; const seen = new Set();
-  S.group.traverse((o) => { if (!o.isMesh) return; for (const a of [...Object.values(o.geometry.attributes), o.geometry.index, o.instanceMatrix]) if (a && !seen.has(a.array)) { seen.add(a.array); bytes += a.array.byteLength; } for (const v of Object.values(o.material)) if (v?.isTexture) tex++; });
+  // (both models of the SWAT wall: the plain one, and the finer one the first picture without Retro or Low makes)
+  const add = () => S.group.traverse((o) => { if (!o.isMesh) return; for (const a of [...Object.values(o.geometry.attributes), o.geometry.index, o.instanceMatrix]) if (a && !seen.has(a.array)) { seen.add(a.array); bytes += a.array.byteLength; } for (const v of Object.values(o.material)) if (v?.isTexture) tex++; });
+  add(); const one = S.swat.mesh.geometry; calm(); draw(S); add(); expect(S.swat.mesh.geometry !== one, 'no finer wall'); draw(S, { low: true }); expect(S.swat.mesh.geometry === one, 'Low draws the finer wall');
   expect(!tex && bytes < 400e3, `${bytes} bytes, ${tex} textures`); return `${(bytes / 1024).toFixed(0)} KB of buffers, 0 textures`;
 });
-const calm = (heat = 5, o = {}) => { startRun(M, g, { seed: 5, heat, v: 50, lane: 2, density: { perKmLane: 0, bold: 0, speed: 1 }, ...o }); for (const k of Object.keys(g.chase.rules)) g.chase.rules[k] = false; };
 await check('nothing is made while driving: the same objects, frame after frame', () => {
   calm(); const S = new G.GroundShow(), P = g.path, s0 = g.phys.s; g.chase.strips.lay(P, s0 + 90, 0b1110, true, false, 'wave', g.view(), 0); g.chase.cans.put(g.view(), 60, 1, 0); g.chase.burn.fire(); g.chase.tyres.hit();
   for (const [k, a, l] of [['patrol', 20, 1], ['suv', 26, 2], ['truck', 40, 3]]) g.traffic.addKind(k, P, s0 + a, l, 50);
@@ -179,23 +181,31 @@ await check('Heat 4 and 5 with the air show over them: Retro Low under 5,000 tri
   return rows.join(', ');
 });
 // (the sum above takes each show's own highest moment; this is both drawn over the same drive, the jets' passes with a wall in view included.
-// The 5,000 do not hold all the time here: a wall, two armoured trucks, the convoy and the jets at once come to some 5,100 for a moment. What is held: how rarely, and the most)
-await check('Heat 5 on Retro Low with a SWAT wall and the air show in the same picture: under 5,000 triangles but for a moment now and then (one picture in 25 at most), never over 5,200', () => {
+// (until 2026-12-28 one picture in 25 might be over; further off than 130 m the wall is now drawn there without its small parts)
+await check('Heat 5 on Retro Low with a SWAT wall and the air show in the same picture: never over 5,000 triangles', () => {
   const T = G.THREE, mesh = (m = new T.MeshBasicMaterial()) => new T.Mesh(new T.BufferGeometry(), m), scene = new T.Scene(), cam = new T.PerspectiveCamera(90, 0.46, 0.05, 2700), root = new T.Vector3();
   scene.fog = new T.Fog(0x0b111c, 200, 1500); scene.background = new T.Color(0x0b111c);
   const env = { daylight: 0, hemi: new T.HemisphereLight(), sun: new T.DirectionalLight(), sky: mesh(new T.ShaderMaterial({ uniforms: { skyGain: { value: 1 }, skySat: { value: 1 }, skyGlow: { value: new T.Color(0, 0, 0) } } })), clouds: mesh(), mountains: mesh(), sunDir: new T.Vector3(0.3, 0.8, 0.4).normalize(), cloudDark: 0 };
-  let most = 0, top = '', frames = 0, jets = 0, over = 0;
-  for (const seed of [3, 6, 9]) {
-    startRun(M, g, { seed, start: 'CA-91 East', at: 0.1, heat: 5, v: 60, lane: 2 }); const S = new G.GroundShow(), A = new G.AirShow(), X = g.chase, bot = new Bot(M, g, 'strong', seed); S.reset();
+  let most = 0, top = '', frames = 0, jets = 0, over = 0, gone = 0; const was = new Map();
+  // (the last four went over it, by up to 316 triangles, until the units that are only seen made room for the wall)
+  for (const [who, seed] of [['strong', 3], ['strong', 6], ['strong', 9], ['strong', 1], ['strong', 2], ['strong', 4], ['average', 9]]) { was.clear();
+    startRun(M, g, { seed, start: 'CA-91 East', at: 0.1, heat: 5, v: 60, lane: 2 }); const S = new G.GroundShow(), A = new G.AirShow(), X = g.chase, bot = new Bot(M, g, who, seed); S.reset();
     for (let i = 0; i < 90 / DT; i++) {
       g.over = false; g.pur.bust = 0; if (X.heat !== 5) X.setHeat(5); if (g.phys.vx < 25) g.phys.vx = 40; bot.steer(g.input.c); step(g); if (i % 4) continue;
       const p = g.phys; root.set(p.x - G.ORIGIN.x, p.y, p.z - G.ORIGIN.z); cam.position.set(root.x, root.y + 3.4, root.z); cam.rotation.set(0, p.psi + Math.PI, 0, 'YXZ'); cam.updateMatrixWorld();
       A.frame({ chase: X, view: g.view(), traffic: g.traffic, env, scene, camera: cam, root, show: true, street: false, high: false, retro: true, hdr: false, still: false, outside: true }, 4 * DT);
-      const q = draw(S, { low: true, dt: 4 * DT }); if (!q.walls) continue; frames++; if (A.stats.tris > 1200) jets++; if (q.tris + A.stats.tris > LIMIT.low) over++;
+      const q = draw(S, { low: true, back: (seed === 9 && who === 'strong') || (seed % 3 === 0 && i % 8 === 0) /* looking back every other picture, in the last drive all the way */, dt: 4 * DT }); // (one that makes room does it far off, or well behind you, small in the mirror; never in one go)
+      if (seed % 3) for (const o of S.convoy.list) { const w = was.get(o); if (w && o.on && w.on && w.kind === o.kind && Math.abs(w.u - o.u) < 12 && q.walls && w.show > 0 && o.show >= 0 && o.show < w.show) { if (!o.show) gone++; expect(o.u > 40 || o.u < -30, `one ${o.u.toFixed(0)} m ahead of you goes away`); expect(w.show - o.show < 0.4, `one ${o.u.toFixed(0)} m ahead vanishes in one go`); } was.set(o, { on: o.on, kind: o.kind, u: o.u, show: o.show }); }
+      if (!q.walls) continue; frames++; if (A.stats.tris > 1200) jets++; if (q.tris + A.stats.tris > LIMIT.low) over++;
       if (q.tris + A.stats.tris > most) { most = q.tris + A.stats.tris; const w = X.wall.list.find((k) => k.live); top = `${Math.round(q.tris)} on the ground + ${Math.round(A.stats.tris)} in the air${w ? `, ${Math.round(w.s - p.s)} m before it` : ""}`; }
     }
   }
-  expect(frames > 300 && jets > 20, `a wall in only ${frames} pictures, with the jets in ${jets}`); expect(most <= 5200 && over <= frames / 25, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `${over} of ${frames} over 5,000; ${Math.round(most)} at most (${top}); a wall in ${frames} pictures, the jets with it in ${jets}`;
+  expect(frames > 300 && jets > 20, `a wall in only ${frames} pictures, with the jets in ${jets}`); expect(gone > 3, `only ${gone} made room`); expect(most <= LIMIT.low && !over, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `${over} of ${frames} over 5,000; ${Math.round(most)} at most (${top}); a wall in ${frames} pictures, the jets with it in ${jets}`;
+});
+await check('on Low the team are whole when you look back at them, up to 60 m past the wall, and only then', () => {
+  calm(5, { start: 'CA-91 East', at: 0.1 }); const S = new G.GroundShow(), X = g.chase, p = g.path, W = S.swat; let s = g.phys.s + 500; while (X.wall.fit(p, s, g.net)) s += 25; const w = X.wall.put(X.wall.list[0], p, s, 0, 500); w.passed = true;
+  const all = W.mesh.geometry.index.count / 3, rows = []; for (const m of [4, 16, 32, 55, 90]) { g.phys.placeAt(p, w.s + m, p.laneCenter(1), 78); draw(S, { low: true }); const a = W.tris; draw(S, { low: true, back: true }); const b = W.tris; expect(a < all && (m < 60 ? b > a + 300 && b < all : b === a), `${m} m past it: ${a} and ${b} of ${all}`); rows.push(`${m} m: ${a} / ${b}`); }
+  return rows.join(', ');
 });
 await check('in Anaheim they stand on the kerb of the side streets: off every lane, on the ground, clear of the other streets', () => {
   let n = 0, born = 1e9; const seen = new Set();
@@ -220,6 +230,20 @@ await check('the convoy allocates nothing in a frame', () => {
   const drive = (n) => { for (let i = 0; i < n; i++) { v.s += 70 / 60; if (v.s > v.path.end - 900) v.s = 900; const a = v.path.at(v.s, v.d); v.x = a.x; v.z = a.z; v.y = a.y; v.psi = a.h; v.v = 70; C.frame(v, 5, c); } };
   drive(20000); const base = () => { const h0 = process.memoryUsage().heapUsed; for (let i = 0; i < 6000; i++) { const a = v.path.at(v.s, v.d); void a; } return process.memoryUsage().heapUsed - h0; }; base(); let least = 1e9; for (let k = 0; k < 6; k++) { const h0 = process.memoryUsage().heapUsed; drive(6000); const d = process.memoryUsage().heapUsed - h0; if (d >= 0) least = Math.min(least, d / 6000); }
   expect(C.list.every((o, i) => o === first[i]) && C.count('run') > 5, 'the pool changed'); expect(least < 2048, `${least.toFixed(0)} bytes a frame`); return `the same ${first.length} places; ${least.toFixed(0)} bytes a frame of the engine's own boxed numbers (no objects), the test's with them`;
+});
+await check('the SWAT wall allocates nothing in a frame: driving up to it and past, through its cones, and into it', () => {
+  calm(5, { start: 'CA-91 East', at: 0.1 }); const S = new G.GroundShow(), X = g.chase, p = g.path, v = g.view(), W = S.swat, F = S.fx; let s = g.phys.s + 500; while (X.wall.fit(p, s, g.net)) s += 25; const w = X.wall.put(X.wall.list[0], p, s, 0, 500); w.called = true; w.lit = 0;
+  const c = ctx({ dt: 1 / 60, day: 1 }), rows = [], base = () => { const h0 = process.memoryUsage().heapUsed; for (let i = 0; i < 6000; i++) { const a = p.at(v.s, v.d); void a; } return process.memoryUsage().heapUsed - h0; }; base();
+  // (a stand-in for the car's end at it, Game's own is pursuit/wreck.ts: every kind of particle is thrown)
+  const hit = { on: false, id: 0, t: 0, side: false, wall: w, cx: 0.5, cz: 11, hard: 1, v: 0, give: 0.4, scrape: 0 };
+  for (const [name, lane, low, end] of [['past it', 1, false, 0], ['on Low', 1, true, 0], ['through the cones and into its front', 0, false, 1], ['along its side', 1, false, 2]]) {
+    let n = 0; const drive = (frames, fly = false) => {      // (fly: with what it throws in the air too, which is the ground show's own work, groundFx.ts)
+     for (let i = 0; i < frames; i++) {
+      const at = n++ % 420, stop = end && at >= 300; if (at === 0) { v.s = s - 390; W.reset(); hit.on = false; } if (!stop) v.s += 1.3; else { if (!hit.on) { hit.on = true; hit.id++; hit.t = 0; hit.side = end === 2; hit.v = 40; } hit.t += 1 / 60; hit.v *= 0.95; }
+      v.path = p; v.d = p.laneCenter(lane); v.v = 78; const a = p.at(v.s, v.d, spot); v.x = a.x; v.z = a.z; v.y = a.y; v.psi = a.h; c.low = low; c.time = n / 60; W.wreck = hit; F.begin(); W.frame(X.wall, v, c, S, 0, n / 60); if (fly) F.particles(1 / 60, 0, 0, a.y); } };
+    drive(4200, true); drive(16000); let least = 1e9; for (let k = 0; k < 6; k++) { const h0 = process.memoryUsage().heapUsed; drive(4200); const d = process.memoryUsage().heapUsed - h0; if (d >= 0) least = Math.min(least, d / 4200); } rows.push(`${name} ${least.toFixed(0)}`);
+    expect(least < 2048, `${name}: ${least.toFixed(0)} bytes a frame`); if (!lane) expect(W.kicked > 0 || end, 'no cone hit'); }
+  expect(!F.dropped, `${F.dropped} sprites had no room`); return `${rows.join(', ')} bytes a frame: the engine's own boxed numbers, no objects`;
 });
 await check('a siren joins with every heat; the helicopter is heard from Heat 3; all of it fades with distance', () => {
   for (let h = 1; h <= 5; h++) expect(G.SIRENS.filter((s) => s.from <= h).length === h, `heat ${h}`);

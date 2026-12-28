@@ -165,7 +165,7 @@ const audit = () => p.evaluate(() => {
   const h = document.querySelector('#gx-head'), s = h.querySelector('.seg')?.getBoundingClientRect(); if (s) for (const e of h.querySelectorAll('h2, .chip')) { const b = e.getBoundingClientRect(); if (Math.max(b.right, ...[...e.querySelectorAll('span')].map((x) => x.getBoundingClientRect().right)) > s.left) bad.push('the header\'s name runs under the switch'); }
   return bad;
 });
-for (const [w, h] of [[393, 739], [375, 667], [430, 932], [852, 393], [667, 375], [1440, 900]]) await check(`${w} x ${h}: nothing cut, nothing too small${h < 500 ? ', the whole car and its Drive in view on arrival' : ''}`, async () => {
+for (const [w, h] of [[393, 739], [375, 667], [430, 932], [852, 393], [667, 375], [1440, 900]]) await check(`${w} x ${h}: nothing cut, nothing too small${h < 500 ? ', the whole car and its Drive in view on arrival' : w === 393 || w === 430 ? ', each Drive above the tab bar on arrival' : w === 375 ? ', the OC Vespera\'s Drive above the tab bar on arrival' : ''}`, async () => {
   await p.setViewportSize({ width: w, height: h }); await wait(400); const bad = [], said = [];
   await view('Cars'); await page(0);
   for (const id of ['oc-hyper', 'oc_vespera', 'rossini-gt']) {
@@ -173,19 +173,61 @@ for (const [w, h] of [[393, 739], [375, 667], [430, 932], [852, 393], [667, 375]
     const v = await p.evaluate(() => {
       const c = document.querySelector('.car-track > .centred'), r = (q) => { const b = c.querySelector(q)?.getBoundingClientRect(); return b && [b.left, b.top, b.right, b.bottom].map(Math.round); };
       const act = c.querySelector('.gx-act :is(.drive-car, em.driving)'), b = act?.getBoundingClientRect(), hit = b && document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2), info = c.querySelector('.car-info').getBoundingClientRect(), tab = c.querySelector('.gx-tab > span').getBoundingClientRect();
-      return { art: r('.gx-art'), pic: r('.car-live, .car-under, .car-still'), card: r('.gx-in'), act: b && [b.top, b.bottom].map(Math.round), hit: !!act && !!hit && (act.contains(hit) || hit.contains(act)), clear: info.top >= tab.bottom - 1, h: innerHeight }; });
+      return { art: r('.gx-art'), pic: r('.car-live, .car-under, .car-still'), card: r('.gx-in'), act: b && [b.top, b.bottom].map(Math.round), hit: !!act && !!hit && (act.contains(hit) || hit.contains(act)), clear: info.top >= tab.bottom - 1, h: innerHeight, bar: Math.round(document.querySelector('.nx-t').getBoundingClientRect().top) }; });
     if (w > 600 && !v.clear) bad.push(`${id}: the badge plate stands over the facts`);
     if (h < 500) {
       // (the car itself is the middle 70 % of its picture's width: measured on the shipped pictures)
       const pw = v.pic[2] - v.pic[0], mid = (v.pic[0] + v.pic[2]) / 2, whole = v.art[3] <= v.h && mid - pw * 0.35 >= v.art[0] - 1 && mid + pw * 0.35 <= v.art[2] + 1 && v.pic[3] - v.art[3] <= 24;
       if (!whole) bad.push(`${id}: the car is cut: ${JSON.stringify(v)}`); if (!v.act || v.act[1] > v.h || !v.hit) bad.push(`${id}: Drive is not in view: ${JSON.stringify(v)}`); said.push(`${id} window ${v.art[1]} to ${v.art[3]}, Drive ${v.act?.join(' to ')}`);
     }
+    if (h < 500 && id === 'oc_vespera') {
+      const over = await p.evaluate(() => { const c = document.querySelector('.car-track > .centred'), foot = c.querySelector('.gx-act').getBoundingClientRect().top; return [...c.querySelectorAll('.gx-wear button')].map((b) => { const r = b.getBoundingClientRect(), m = b.querySelector('em'), t = m.getBoundingClientRect(); return { all: Math.round(r.height), seen: Math.round(foot - r.top), name: t.bottom <= foot + 0.5 && m.scrollWidth <= m.clientWidth + 1 }; }); });
+      if (over.length !== 2 || over.some((b) => b.all < 44 || b.seen < b.all || !b.name)) bad.push(`oc_vespera: the two bodies are not in view over Drive: ${JSON.stringify(over)}`); said.push(`its two bodies ${over.map((b) => `${Math.min(b.seen, b.all)} of ${b.all}`).join(' and ')} px in view`);
+    }
+    if (w === 393 || w === 430 || (w === 375 && id === 'oc_vespera')) { if (!v.act || v.act[1] > v.bar || !v.hit) bad.push(`${id}: Drive is under the tab bar: ${v.act} against ${v.bar}`); said.push(`${id} Drive to ${v.act?.[1]} of ${v.bar}`); }
     if (id === 'oc-hyper') await p.screenshot({ path: path.join(out, `cars-${w}.jpg`), type: 'jpeg', quality: 80 });
   }
   await car('oc-hyper'); await view('Paint & Wheels'); bad.push(...(await audit()).map((x) => `paint: ${x}`));
   await p.evaluate(() => document.querySelector('.gx-chip.locked')?.click()); await wait(300); bad.push(...(await audit()).map((x) => `a try: ${x}`));
   await p.screenshot({ path: path.join(out, `paint-${w}.jpg`), type: 'jpeg', quality: 80 });
   expect(bad.length === 0, `${bad.length}: ${bad.slice(0, 7).join('; ')}`); return said.join('; ');
+});
+// (2026-12-27) text at 200 %, as a phone or its browser may show it: one column that scrolls, and no words over other words, a button's
+// over its edge, or anything past the card's sides
+const TWICE = (z) => p.evaluate((z) => { document.documentElement.style.setProperty('-webkit-text-size-adjust', z); document.documentElement.style.setProperty('text-size-adjust', z); }, z);
+const crossed = () => p.evaluate(() => {
+  const W = innerWidth, list = [], bad = [], gx = document.querySelector('#gx'), shown = (e) => { for (let a = e; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); if (c.visibility === 'hidden' || +c.opacity < 0.05 || c.clipPath.startsWith('inset(50%')) return false; } return true; };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) { const e = n.parentElement; if (!n.data.trim() || !e.closest('#gx, #gx-head, .nx-t') || e.closest('svg, style') || (e.closest('.car-track') && !e.closest('.centred')) || !shown(e)) continue;
+    const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) if (b.width > 1) list.push({ t: n.data.trim().slice(0, 24), l: b.left, r: b.right, y0: b.top + b.height * 0.18, y1: b.bottom - b.height * 0.18, bar: !!e.closest('.nx-t'), head: !!e.closest('#gx-head'), e }); }
+  for (let i = 0; i < list.length; i++) { const a = list[i]; if (a.l < -1 || a.r > W + 1) bad.push(`"${a.t}" runs off the screen (${Math.round(a.l)} to ${Math.round(a.r)} of ${W})`);
+    const box = a.e.closest('.nx-t, button, .gx-in')?.getBoundingClientRect(); if (box && (a.l < box.left - 1.5 || a.r > box.right + 1.5 || a.y0 < box.top - 1 || a.y1 > box.bottom + 1)) bad.push(`"${a.t}" runs over its box`);
+    for (let j = i + 1; j < list.length; j++) { const b = list[j]; if (a.bar !== b.bar || a.head !== b.head) continue; if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1) bad.push(`"${a.t}" over "${b.t}"`); } }
+  return { bad: [...new Set(bad)], words: list.length, size: parseFloat(getComputedStyle(gx.querySelector('.gx-probe')).fontSize) };
+});
+for (const [w, h] of [[667, 375], [844, 390], [932, 430], [375, 667]]) await check(`${w} x ${h}, text at 200 %: no words over others or past their box`, async () => {
+  await p.setViewportSize({ width: w, height: h }); await TWICE('200%'); await wait(500); const bad = []; let words = 0;
+  try {
+    await view('Cars');
+    for (const id of ['oc_vespera', 'oc-hyper', 'rossini-gt', 'rossini-scarlatta']) { await car(id, 300); await page(0); const r = await crossed(); expect(r.size === 40, `the text is not at 200 %: ${r.size}`); words += r.words; bad.push(...r.bad.map((x) => `${id}: ${x}`)); if (id === 'oc_vespera') await p.screenshot({ path: path.join(out, `text200-${w}.jpg`), type: 'jpeg', quality: 80 }); }
+    await view('Paint & Wheels'); await page(0); const r = await crossed(); words += r.words; bad.push(...r.bad.map((x) => `paint: ${x}`)); await p.screenshot({ path: path.join(out, `text200-paint-${w}.jpg`), type: 'jpeg', quality: 80 });
+  } finally { await TWICE('100%'); await wait(300); await view('Cars'); }
+  expect(bad.length === 0, `${bad.length}: ${bad.slice(0, 12).join('; ')}`); return `${words} pieces of text`;
+});
+// (2026-12-27) not collected yet, on its side: the two items to collect stand whole over the button on arrival, a finger's size, with
+// their names. Last, on a page of its own: the wallet is read once
+await check('sideways, not collected: the OC Vespera\'s two items are in view over the button', async () => {
+  const c2 = await browser.newContext({ viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }), said = [];
+  await c2.addInitScript((ledger) => { localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, graphicsCheck: 'done', density: 'none', owner: false, character: 'tyrone' })); localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ ...ledger, owned: ['aurora_wrap'], clock: Date.now() - 1000 })); }, LEDGER);
+  const q = await c2.newPage(); q.setDefaultTimeout(60000); q.on('pageerror', (e) => errors.push(e.message)); await q.goto(url); await q.waitForFunction(() => window.__game?.net && document.querySelector('.nx-t [data-tab]') && !document.querySelector('.loadbar, .loading-screen'), null, { timeout: 300000, polling: 200 });
+  await q.locator('.nx-t [data-tab="garage"]').click(); await q.waitForSelector('.car-track > .centred');
+  for (const [w, h] of [[667, 375], [844, 390], [932, 430], [375, 667]]) {
+    await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(500); await q.evaluate(() => document.querySelector('[data-tab-car="oc_vespera"]').click()); await q.waitForFunction(() => document.querySelector('.car-track > .centred').dataset.car === 'oc_vespera'); await q.waitForTimeout(700); await q.evaluate(() => document.querySelector('.sheet-scroll').scrollTo({ top: 0, behavior: 'instant' }));
+    const r = await q.evaluate(() => { const c = document.querySelector('.car-track > .centred'), act = c.querySelector('.gx-act').getBoundingClientRect(), bar = document.querySelector('.nx-t').getBoundingClientRect(); return { act: act.top, low: act.bottom, foot: bar.width > bar.height ? bar.top : innerHeight, parts: [...c.querySelectorAll('.gx-sub + .gx-parts .gx-part')].map((b) => { const r = b.getBoundingClientRect(), n = b.querySelector('b'), t = n.getBoundingClientRect(); return { h: Math.round(r.height), low: Math.round(r.bottom), name: n.textContent, whole: t.right <= r.right && t.bottom <= r.bottom && n.scrollWidth <= n.clientWidth + 1 }; }) }; });
+    await q.screenshot({ path: path.join(out, `collect-${w}.jpg`), type: 'jpeg', quality: 80 });
+    expect(r.parts.length === 2 && r.low <= r.foot && r.parts.every((b) => b.h >= 44 && b.low <= r.act + 0.5 && b.whole), `${w} x ${h}: ${JSON.stringify(r)}`); said.push(`${w}: ${r.parts.map((b) => b.h).join(' and ')} px over ${Math.round(r.act)}`);
+  }
+  await c2.close(); return said.join('; ');
 });
 expect(errors.length === 0, errors.join(' | '));
 console.log(`${n - bad} of ${n} checks passed`);

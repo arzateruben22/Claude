@@ -2510,10 +2510,61 @@ The owner's asks it answers: "make the car look smooth and keep rendering so it 
 
 The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
 
+## 2026-12-27, 8:07 PM PT: "what it has and what's missing still"
+
+- The owner, right after the second picture of the Rovente's new front: "Give me the latest link and what it has and what's missing still". Answered with both links (v118, live since 7:26 PM PT), what v116 to v118 added today, what comes with v119, what is on hold, and the two open questions.
+
+## 2026-12-27, 8:11 PM PT: the shout is A, and the continue ad also after a SWAT wall
+
+- The two questions: "Which Heat 5 shout do you want: A, B or C? A is in the game now." and "In the iPhone app, should the one "watch an ad to continue" also work after hitting a SWAT wall? It's built that way now."
+- The owner: "1.)  A / 2.) yes".
+- So: take A stays (live since v117; nothing to change). The app's one opt-in continue works once a run, after a bust or a SWAT wall; that run still leaves the leaderboard. Built that way already; `CLAUDE.md`'s Ads rule says it now.
+
+## 2026-12-27, 8:33 PM PT: the Rovente's front must not look like the OC Hypercar's
+
+- The owner, right after the picture "today beside new" of the merged front (hood, arrow lamps, claws, black mouth): "But don't make the front look too similar from the OC hypercar".
+- So: the two cars share the same body underneath, and that must not show from the front. The new front is judged side by side with the OC Hypercar's, from the same angles, before it goes into a version: other lamps, another mouth, another splitter, another hood. The brief has the comparison.
+
+**2026-12-27, ~9:21 PM PT: "Says upload failed ?"** (the complete video pack: the app takes files up to 500 MB, the pack is 1.09 GB; it went out again as three zips, nothing left out, same quality).
+
+**2026-12-27, ~9:30 PM PT: "Give me the latest link of OC ultra"** (answered: v118 on the main link, the Vega & Vinnie's link, and that v119 with the Rovente's new front comes to the same link tonight).
+
+- **Work for ChatGPT** (Dec 27, ~9:47 PM PT): "Is there anything ChatGPT can be doing ?". Answer: yes, Cops & Robbers (off, "Coming soon", nobody else works on it; last scored 6/10 for fun). The full task is in
+  `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`; the owner got a short text to paste. It comes back as a pull request from `chatgpt/cops-robbers-open`; it is looked at and tested here, and the mode opens only when the owner says so.
+
+- **2026-12-27, 9:54 PM PT, the Rovente's front (written in the front builder's own chat, over its close-up sheet of the white car):** "That needs to be structured not curved etc". Read as: straight edges, flat faces and hard creases on the whole front (blades, gold line, lamps, cheeks, slots, hood, ducts, splitter) instead of rounded, leaf-like shapes. The sheet: `control/rovente-front-2026-12-27/a/owner-structured-not-curved.jpg` (comes with the builder's next push). The front goes live as its own update when that stands; the rest of v119 goes live before it.
+
+- **2026-12-27, 10:13 PM PT, the films:** "paus eon the four films, chat already made those. full hault it." All work on the four films stops: no redrawing with the Rovente's new front, no new renders. What exists stays as it is (the four films in the video pack; ChatGPT's own in PR #66, unmerged). Nothing on films starts again until the owner asks.
+
+- **2026-12-27, 10:13 PM PT, hands, OC Halo, OC Monarch:** quoting my line "On hold since your "Stop": everyone's hands, the OC Halo and the OC Monarch. They have no ETA until you tell me to start them again.", the owner wrote: "continue this instead" (instead of the films). The hold of December 24 is lifted for these three.
+
+- **2026-12-27, 10:16 PM PT, ChatGPT:** "Give me the ChatGPT prompt": the Cops & Robbers prompt given again in full in the chat (`briefs/chatgpt-cops-robbers-2026-12-27.md`; new in it: ChatGPT also leaves `src/ultra/` and `src/onfoot/blocky/` alone, because the hands, the Halo and the Monarch are in work again).
+
+### 2026-12-27, about 10:30 PM PT: the Rovente's front, new direction (typed in the main chat, with a picture)
+- The owner, over their own edit of our six test views: "go off something more like this. but keep the agressive front hood we have".
+- Picture: `images/rovente-front-smooth-2026-12-27/owner-target-smooth-front.webp`. Smooth full fenders, slim black lamps with the three arrows, one gold line, a wide honeycomb mouth, a corner intake each side with a painted strut between, a thin carbon lip.
+- Kept from ours: the pointed hood with its creases and ducts. The fangs, claws and slashes go. This replaces "structured not curved" (9:54 PM PT) for everything but the hood.
+- Plan and sizes: `briefs/rovente-front-smooth-2026-12-27.md`.
+
+- **Thumbs and Luna's rings** (owner, 2026-12-27, 11:06 PM PT, with a screenshot of the night sheet of all eight characters'
+  hands, `owner-refs/images/hands-thumbs-rings-2026-12-27/owner-marked-sheet.jpg`): "Thumbs still need fixing on everyone's
+  hands and make Luna have more rings across her fingers like gold, diamond, etc." So: the thumb of every character is
+  rebuilt (not only Chad's and Luna's), and Luna wears several gold and diamond rings across her fingers, on both hands,
+  big enough to see from the driver's seat.
+- **"ETA ?"** (owner, 2026-12-27, ~11:04 PM PT): answered with the hands and the small repairs about midnight, the Rovente's
+  new front about 12:15 AM, the OC Halo about 2:30 AM, the OC Monarch about 8 AM (all PT).
+
+- **"ETA ?"** (owner, 2026-12-27, ~11:24 PM PT): answered with the new hands and about 30 small repairs about 12:15 AM, the
+  Rovente's new front about 12:45 AM, the new thumbs and Luna's rings about 1:15 AM, the OC Halo about 2:30 AM, the OC
+  Monarch about 8 AM (all PT). **"Give me the latest link"** (~11:26 PM PT): both links given, on v119.
+- **Messages off the road** (owner, 2026-12-27, ~11:29 PM PT, with an iPhone picture of Pursuit at Heat 5,
+  `owner-refs/images/messages-off-the-road-2026-12-27/owner-pursuit-heat-5.jpg`): "The message pops up are a little
+  distracting when playing, put those elsewhere like that seat message etc" ("seat" read as SWAT: the picture shows
+  "SWAT One: SWAT wall, far left." under the mirror and the "SWAT 4 s" tab on the left edge). So: while you drive, no
+  message box opens over the road, the windscreen or the edge of the view. What must be said is said inside the cards that
+  are already at the top (the score card and the Heat card), without a box that pops in.
+
 ## Open (the owner decides)
-- **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
-  shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
-- **The app's one "continue" ad: also after a SWAT stop?** Built so (it was "once after a bust"); CLAUDE.md's Ads rule is only changed once they say yes.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

@@ -89,7 +89,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
       <div className={shown && fe ? 'fe-stage' : 'car-stage'} aria-hidden={shown ? undefined : true}>
         {e.study ? shown && <StudyStage game={game} study={e.study} view={view} name={e.name} />
           : <CarView game={game} look={look} near={away} live={shown} reveal={fe} butterfly={!!e.body || c.id === 'rossini-scarlatta'}
-            label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code.' : `The ${e.name} on the garage's showroom stage. A model built in code.`} />}
+            label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake.' : `The ${e.name} on the garage's showroom stage.`} />}
         {shown && fe && <button type="button" className="gx-pill fe-replay" onClick={() => game.playReveal('reveal')}><span><GxIco name="replay" />Replay reveal</span></button>}
       </div>
       <div className="carhead"><b>{e.name}</b><span className={'chip' + (pack ? ' pack' : '') + (fe ? ' ink' : '')}>{what}</span></div>
@@ -183,7 +183,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     fit();
     const ro = new ResizeObserver(fit); ro.observe(el);
     railTo(at, first.current || reduced() ? 'auto' : 'smooth');
-    if (!first.current) { const page = tr.closest('.sheet-scroll'); if (page && page.scrollTop > 0) page.scrollTo({ top: 0, behavior: 'auto' }); }
+    if (!first.current) { const page = tr.closest('.sheet-scroll') ?? tr.closest('.overlay'); if (page && page.scrollTop > 0) page.scrollTo({ top: 0, behavior: 'auto' }); }
     first.current = false;
     return () => ro.disconnect();
   }, [at]);

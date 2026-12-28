@@ -42,6 +42,7 @@ const eta = (s: number) => (s < 0 ? 'Timing…' : s < 60 ? 'Under 1 min' : s < 3
 const CARDINAL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROAD_MS = 8000;      // the road chip shows this long after the road changes
+const ROAD_WAITS_MS = 12000;   // and may wait this long after the change for the heat box to be calm (Pursuit on a phone)
 const FAST_ON = 100, FAST_OFF = 90;   // mph: a phone's map goes past the first and comes back under the second
 const WAKE_MS = 4000;      // a wake (a hard stop) brings the tucked map back this long
 // a street's name on a phone's chip, which is as wide as the map: room for about 15 letters. A longer one says less: "The City
@@ -123,7 +124,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const flash = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
   // what the wake rules remember between calls (kept across re-renders)
-  const st = useRef({ t: 0, road: '', roadAt: -1e9, wakeUntil: 0, brakeS: 0, fast: false, held: false, flashN: undefined as number | undefined });
+  const st = useRef({ t: 0, road: '', roadAt: -1e9, roadNew: -1e9, bust: 0, filling: false, wakeUntil: 0, brakeS: 0, fast: false, held: false, flashN: undefined as number | undefined });
   // the OC Hypercar: its tune's chip (from the run itself, Game.hud: Unleashed in Free Drive, Race tune in the scored
   // modes); its own systems' strip (the tank, Ground Lock, the hop: a line of the speed readout, hidden in the seat view,
   // where the car's own cluster shows them) and its THRUST key (with the item key, a key of the controls)
@@ -212,6 +213,9 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const close = pu.near >= 0 && pu.near < 100;
           // (the floor: under it, its grace counts down before the meter fills)
           const graceOn = !urgent && !pu.street && pu.floorGrace >= 0;
+          // (the meter also creeps up on flat tyres with a unit on you: that is no recovery)
+          if (pu.bust !== s.bust) { s.filling = pu.bust > s.bust; s.bust = pu.bust; }
+          const filling = s.filling && !urgent && !graceOn && pu.bust > 0.05;
           // (review, 2026-12-21: the floor's grace comes before a roadblock's line, which hid it)
           const info = pu.haz && !graceOn && !urgent ? `${HAZARD[pu.haz.kind]} · ${Math.max(0, Math.round(pu.haz.secs))} s`
             : pu.street ? pu.goal : graceOn ? `${pu.floor}+ mph!`
@@ -242,13 +246,17 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           }
           attr(heat.current, 'data-block', pu.block > 0);
           attr(heat.current, 'data-bust', urgent || pu.bust > 0.05 || gap || graceOn);
-          attr(heat.current, 'data-clear', !urgent && !graceOn);   // (too slow is a warning, not the green of a tail being lost)
+          attr(heat.current, 'data-clear', !urgent && !graceOn && !filling); attr(heat.current, 'data-fill', filling);   // (too slow is a warning, not the green of a tail being lost)
           attr(heat.current, 'data-target', gap && !escaping);
+          // (a phone's red strip says the minimum, and holding it clears the meter too: hud-neon.css leaves the box's own line
+          // out while the strip is up. In the hypercar's seat the speed box and its strip are away: the line stays)
+          const strip = pu.floorUnder && (graceOn || urgent) && !(h.liveCluster && (h.view === 'cockpit' || h.view === 'free'));
+          attr(heat.current, 'data-min', strip);
           const guide = pu.bust >= 1 ? 'Busted'
-            : urgent ? (danger ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
+            : urgent ? (danger && !strip ? `${pu.pace}+ mph · ${countdown(pu.left)}` : `Bust in ${countdown(pu.left)}`)
             : graceOn ? `Too slow · ${countdown(pu.floorGrace)}`
             : escaping ? `Escape in ${countdown(pu.escapeLeft)}`
-            : gap ? `Open ${ESCAPE_METRES}m gap` : 'Recovering';
+            : gap ? `Open ${ESCAPE_METRES}m gap` : filling ? 'Unit on you' : 'Recovering';
           put(bustT.current, 'bustT', guide);
           const b = (escaping ? pu.escapeProgress : pu.bust).toFixed(2);
           if (bust.current && last.bust !== b) { last.bust = b; bust.current.style.transform = `scaleX(${b})`; }
@@ -260,7 +268,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       if (shield.current) { shield.current.hidden = !rm; if (rm) { put(shield.current, 'shieldNo', rm[2]); const cls = 'shield ' + (rm[1] === 'I' ? 'i' : 'ca'); if (last.shieldCls !== cls) { last.shieldCls = cls; shield.current.className = cls; } } }
       put(road.current, 'road', rm ? (rm[3] ?? '') : h.road);
       if (h.road !== s.road) {
-        s.road = h.road; s.roadAt = now;
+        s.road = h.road; s.roadAt = s.roadNew = now;
         const el = road.current;
         if (el) {
           el.setAttribute('aria-label', h.road);
@@ -268,6 +276,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           else el.dataset.street = chipName(h.road);
         }
       }
+      // (a phone in a Pursuit: the sign waits while the heat box warns or shows a hazard's lanes, hud-neon.css; its seconds wait
+      // too, but not for ever: from Heat 3 the waves come one after the other, and an old road's name is no news)
+      const box = pu && heat.current;
+      if (box && (pu.haz || (box.hasAttribute('data-bust') && !box.hasAttribute('data-target'))) && now - s.roadAt < ROAD_MS && now - s.roadNew < ROAD_WAITS_MS) s.roadAt = now;
       attr(R, 'data-road-new', now - s.roadAt < ROAD_MS);
       // with a route the navigation line says what's next; with none, a story errand's exit and how far its sign is
       const navOn = !!h.next;
@@ -427,6 +439,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const b = thrBtn.current;
           if (last.thrP !== tk) { last.thrP = tk; b.style.setProperty('--p', tk); }
           b.classList.toggle('low', h.tank < 0.1);
+          if (last.hopKey !== h.hop) { last.hopKey = h.hop; const w = (b.lastElementChild as HTMLElement).dataset; if (h.hop === 'Hop ready') delete w.hop; else w.hop = h.hop === 'Airborne' ? h.hop : h.hop === 'Hop: charging' ? 'Charging' : h.hop === 'Hop: tank low' ? 'Tank low' : 'No hop'; }   // (a phone in a Pursuit reads it on the key: hud-neon.css)
           if (last.thrAria !== String(pct)) { last.thrAria = String(pct); b.setAttribute('aria-label', `Thrust jump: tap to hop over the traffic ahead. Tank ${pct} %`); }
         }
       }

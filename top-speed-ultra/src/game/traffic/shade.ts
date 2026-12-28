@@ -104,5 +104,7 @@ export function lampShade(sh: { vertexShader: string; fragmentShader: string; un
       // (a glow far off is a few pixels: its old fall there, so a car is seen from as far as it was)
       float lampK = vColor.a > 0.5 ? 1.0 + 0.32 * cos( vLens.x * 157.0 ) * ( 1.0 - smoothstep( 0.008, 0.02, lampW.x ) )
         : mix( 0.26 + 2.4 * vLens.y * vLens.y * vLens.y, 1.0, smoothstep( 0.07, 0.24, lampW.y ) );
-      diffuseColor.rgb *= mix( 1.0, lampK, uLampReal );`);
+      // (Retro: close to, a small bright middle and a soft edge, or the glow is a pale slab with eight corners over the car's whole nose)
+      float lampR = vColor.a > 0.5 ? 1.0 : mix( 0.06 + 0.8 * vLens.y * vLens.y, 1.0, smoothstep( 0.07, 0.24, lampW.y ) );
+      diffuseColor.rgb *= mix( lampR, lampK, uLampReal );`);
 }

@@ -277,7 +277,8 @@ export function lot57(b:Batch) {
       }
       if(row===0 && i===gap-1) paint(x+w/2,z,2.46,5.32,0x335f97);
       const car=carAt('lot57',row,i);
-      if(car || row<2) stall(b,X+x+w/2,Z+z,face,-.034,car??(i%4 ? -1 : -2));
+      const own=row===0 && i===gap+1;   // (your bay: no stop, as in src/onfoot/lot57/lot.ts)
+      if(own ? !(i%4) : car || row<2) stall(b,X+x+w/2,Z+z,face,-.034,own ? -3 : car??(i%4 ? -1 : -2));
     }
   }
 }

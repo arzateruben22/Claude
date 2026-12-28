@@ -18,33 +18,30 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 27, 2026, 7:30 PM PT
+## Where things stand · December 28, 2026, 12:18 AM PT
 
-**v118 is live since 7:26 PM PT Dec 27** (1f07e50e1: the parked car in HD on Retro Low, the new Garage, small repairs; main `1798428362-ce26`, V&V `1798428365-c08f`; what passed and failed: PROGRESS). All eight Sunday jobs are live (v116 to v118).
+**v120 is live since 12:18 AM PT Dec 28** (394613a8c on `claude/pursuit-one`; main `1798445919-4614`, V&V `1798445922-8b88`; what is in it and what passed: PROGRESS): everybody's own hands and about 30 small repairs. "Realistic hands are for every character a player can be" replaces "for Chad and Luna only" (owner, Dec 23 ~10 PM PT: "let's give everyone fixed hands").
 
-**Next version, each on its own branch, merge `claude/pursuit-one` first:**
+**Next, in this order (times PT, Dec 28):**
 
-| job | branch | state |
-|---|---|---|
-| Pursuit's screen covers less, the minimum said once, JUMP says its state | `claude/hud-small-2026-12-27` (0d9977fe) | done and tested; look at the hypercar's hidden tank % in Pursuit |
-| Autopilot's ring no longer vanishes | `claude/v117-helper-4`, only d5f8ee102 | ready, stands alone |
-| the SWAT wall's looks, fewer triangles, the continue after a bust clears the traffic | `claude/v117-helper-4` (b9a9de03e, bcc367cd4, 58a1292e5, dbede46c4, 990ef4b7a) | needs an independent check and `no-new-programs` |
-| the ground jump of colour after Vega & Vinnie's (Drive) and the studio | helper 7's ground-jump branch | in work |
-| SWAT tests made steady | `claude/swat-tests-2026-12-27` | in work, tests only |
-| **the Rovente's front, more exotic and aggressive** (owner, Dec 27, 7:29 PM PT) | `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-` | in work, three at once; brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
-| Ultra graphics, second leap | `claude/ultra-graphics-fable-2026-12-27` | in work, its own chat |
+| update | what | branch | state |
+|---|---|---|---|
+| about 12:45 AM | the Rovente's front after the owner's picture (10:30 PM: "go off something more like this. but keep the agressive front hood we have") | `claude/rovente-front-a-2026-12-27` 731f35cca + a last touch; brief `owner-refs/briefs/rovente-front-smooth-2026-12-27.md` | form accepted beside the picture; join with `joinfront.py` (the live version's "no wheel stop in your own bay" stays), set the car's `halfL`, final test round |
+| about 1:15 AM | new thumbs for all eight, Luna's extra gold and diamond rings (owner, 11:07 PM), messages off the road while driving (owner, 11:29 PM), small repairs | `claude/v122-next-2026-12-27`; rings `claude/luna-rings-2026-12-27`; messages `claude/vscripts-j-2026-12-27` | thumbs done and in the 15-part release round; rings and messages being finished |
+| about 2:30 AM | the OC Halo | `claude/halo-rules-2026-12-27` 54048dbd (switch on), holds `claude/halo-join-2026-12-27` | joined with v120; proofs run |
+| about 8 AM | the OC Monarch: only in the owner's test build; show them, ask how players get it | `claude/monarch-2026-12-27`, `claude/monarch-cockpit-2026-12-27` | being built; work orders `owner-refs/briefs/hands-halo-monarch-2026-12-27.md` |
 
-**Small faults left in v118:** the parked car's fine picture is averaged over its first 16 still frames, so a strip somebody walks across in that time keeps the walking picture until you move. `tests/pursuit-loop.mjs` does not exit by itself.
-"Lost the light" may come 4 s after a wall's call; a slow car in the one lane the spikes leave open. Chad's line on the Driver page says "pack character (working name)". The Loop Lab link on the More page is private: decide before the game is public.
+**Also in work:** the grey picture for a second when getting in or out on Ultra and HD (`claude/v117-helper-7`; no test limit gets loosened; if one daytime number stays out of reach the owner gets two pictures and one question). Ultra graphics, second leap, step 1 (`claude/ultra-graphics-fable-2026-12-27` bd51ff86d, owner's Fable session; an independent check runs until about 1:15 AM; private iPhone test page made, not yet shown to the owner).
 
-**The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): the first zip went out at 6:26 PM PT; the complete one with about 30 recordings and the redrawn trailers follows tonight. Trailers v3: `owner-refs/briefs/trailers-v3-2026-12-27.md` on `claude/trailers-v3-2026-12-27`.
+**Known small faults, later:** the hidden page keeps playing its sound (`Game.ts` where the page is hidden, `src/onfoot/venues/sportsbar/audio.ts`); the parked car's fine picture averages 16 still frames; "Lost the light" 4 s after a wall's call; a slow car in the one lane the spikes leave open; OC Vespera on Ultra at night: a jagged smear on the dashboard behind the wheel; sideways a patch of sky between roof and left pillar; Luna's hand and glass sink into her clothed leg when seated; `tests/pursuit-loop.mjs` does not exit by itself. The Loop Lab link on the More page is private: decide before the game is public.
 
-**Waiting on the owner:** which shout (A is in; B and C beside it in `owner-refs/audio/heat5-shout-2026-12-27/`: copy the clip over `src/game/audio/radio/heat5.mp3`, run tests/heat5-shout.mjs); whether the app's one "continue" ad may also follow a SWAT wall (built so; then CLAUDE.md's Ads rule);
-the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone.
+**The video pack** (owner, Dec 27): delivered complete at 9:23 PM PT as three zips. The first zip (6:26 PM PT) still names the three sponsors in its source: use only the new one.
 
-**On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. **ChatGPT** films the trailers again (`briefs/chatgpt-trailers-2026-12-26.md`, branch `chatgpt/trailers-v2`): the Heat 5 trailer still says 50 and 150 mph, so it must not be posted.
+**Waiting on the owner:** the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone.
 
-**Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only. It merges v117 now; the main chat reviews and joins its steps.
+**ChatGPT's job now:** Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look, test, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
+
+**Films are halted by the owner** (Dec 27, 10:13 PM PT, "full hault it"): PR #66 stays unmerged, nothing is redrawn or rendered until they ask.
 
 **How Sunday's list was built:** eight jobs, each on its own machine and branch (`tools/session-kit/helper/`), joined twice for early tests and two joined reviews (`control/v117-review-2026-12-27/`, `control/v117-review-2-2026-12-27/`), then `claude/v117-rc` without the two unfinished jobs. The old
 joined trial `claude/v117-try` must not be released: its Garage comments quote things the owner never said.
@@ -68,7 +65,7 @@ Live: v109 (v108's traffic and people close up, plus the loop track in Pursuit, 
 Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's test button that starts the loop track (Pursuit chat).
 **Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
 Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
-Realistic hands are for Chad and Luna only.
+Realistic hands were for Chad and Luna only then; since v120 every character a player can be has them.
 **Waiting on the owner:** whether Autopilot's points count toward the best score
 (they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
 **In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo

@@ -353,7 +353,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
     }
     src.setIndex(keep);
     const gmat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x2a2622, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), gh = new THREE.Mesh(src, gmat);
-    gh.name = 'windscreen-reflection'; gh.renderOrder = 3; group.add(gh); group.userData.ghost = { mat: gmat, base: gmat.color.clone() };
+    gh.name = 'windscreen-reflection'; gh.renderOrder = 3; group.add(gh); group.userData.ghost = { mesh: gh, mat: gmat, base: gmat.color.clone() };
   }
 
   // ---------------------------------------------------------------- the mirrors: chrome shells, where the Tempesta's hang

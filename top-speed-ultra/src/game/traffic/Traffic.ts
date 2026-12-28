@@ -8,7 +8,7 @@ import { FreewayReturn, transferReturn } from '../world/FreewayReturn';
 import * as THREE from 'three';
 import { Path, ORIGIN, LANE_W } from '../world/Path';
 import type { Network } from '../world/Network';
-import { buildClasses, wheelGeometry, CarClass, PAINTS } from './carModels';
+import { buildClasses, lorryWheelGeometry, wheelGeometry, CarClass, PAINTS } from './carModels';
 import * as M from '../../preview/car-mats';
 import { clamp, rng, smoothstep } from '../util';
 import { sweptContact } from './contact';
@@ -17,6 +17,7 @@ import { CHASE } from '../pursuit/table';
 import { HeroCars, HERO_REACH, panelShade } from './hero';
 import { TRAFFIC_SPECS } from '../../preview/traffic';
 import type { HeroKind } from './heroBody';
+import { driverGeometry } from './driver';
 import { lampShade, roadShade, wheelShade } from './shade';
 
 export interface TrafficCar {
@@ -35,6 +36,9 @@ export interface TrafficCar {
   // `lat` m/s at most, in place of the chase below; `leanBy`: how far a car stands out of its lane while the jets go over
   // (Traffic.part); `fast`: the fast car that uses the far left lane now and then, and keeps it
   // `wait`: a unit of the tail that hangs back while another has its turn beside you (Squad.ts)
+  // `aim`: the offset a unit makes for to keep off its own spike strip (undefined: none ahead of it); `dodge`, `dodgeV`: how far
+  // out of its lane that has it, and its speed sideways
+  aim?: number; dodge?: number; dodgeV?: number; held?: boolean;   // (held: somebody ahead is still beside its way there)
   order?: UnitOrder | null; leanBy?: number; fast?: boolean; wait?: boolean;
   // Cops & Robbers: the patrol car while it holds the bag (it is the Robber): its light bar dark
   lightsOff?: boolean;
@@ -43,6 +47,10 @@ export interface TrafficCar {
   pin?: number; pinTo?: number; pinT?: number; off?: boolean;   // (pinTo: the side of its road it goes to, picked once, 0 until it gives; pinT: seconds since you last touched)
   x: number; z: number; y: number; h: number;          // world pose, refreshed every step
 }
+/** a spike strip, as the traffic knows it: across the lanes of `mask`, and the shoulders */
+type Spikes = { live: boolean; path: Path | null; s: number; mask: number; left: boolean; right: boolean };
+// (the units' way round one: s before it they start, m of air beside it, what going by on a shoulder counts for in m, m/s and m/s2 sideways, m/s2 its brakes)
+const DODGE = { most: 18, brake: 12, see: 4, room: 0.3, shoulder: 4, lat: 6, push: 14 };
 export interface UnitOrder { v: number; d: number; lat: number }
 /** which of the traffic's bodies each kind of unit wears (buildClasses' order): the patrol car, the heavy SUV, the armoured truck */
 export const UNIT_CLASS = { patrol: 0, suv: 1, truck: 5 } as const;
@@ -92,6 +100,7 @@ const A = IDM.accel, B = IDM.comfort;
 interface TrafficWindow { path: Path; start: number; end: number; count: number }
 const byStation = (a: TrafficCar, b: TrafficCar) => a.s - b.s;
 
+const DRIVERS = 6, DRIVER_M = 34;                     // how many drivers at most of each kind, and how near (m): further off a head is under three pixels
 const SWAT = CHASE.swat, NONE: [] = [];
 const SHOVE = 1.5;                                    // m/s: how fast a held pedal moves a stopped car out of the way
 /** out of its own lane (shoved), and in the way in this one */
@@ -162,10 +171,88 @@ export class Traffic {
     for (const w of this.walls) if (w.live && w.path === p) { const m = w.s - s; if (m < Math.max(SWAT.out, SWAT.outS * v) + more && m > -SWAT.long - 12) return Math.max(0, m); }
     return -1;
   }
+  // (Pursuit) the spike strips on the road (pursuit/Strips.ts). The units on your tail know where their own lie: each makes for the
+  // nearest gap wide enough for it, one behind the other where there is only one, and spreads out again past it. Only
+  // those behind you do: one in front keeps its place, so none of them closes the lane left open for you
+  strips: readonly Spikes[] = NONE;
+  private toStrip = 0;                                 // m from the last one asked for to its strip
+  /** (`first`: on a street, the first lane of its own direction; it stays in those, off the kerb)
+   * where a unit doing `v` at `d` must be to pass the next strip clear of it; undefined: no strip near, or none in its way */
+  private gapFor(c: TrafficCar, p: Path, wid: number, len: number, first = -1): number | undefined {
+    let k: Spikes | null = null, near = DODGE.see * c.v + 12;
+    for (const x of this.strips) if (x.live && x.path === p) { const m = x.s - c.s; if (m > -len / 2 - 1 && m < near) { near = m; k = x; } }
+    this.toStrip = near; if (!k) return undefined;
+    let best: number | undefined, cost = 1e9, from = NaN, lanes = false;
+    for (let i = -1; i <= p.lanes + 1; i++) {
+      const edge = i < 0 ? p.paveL : i > p.lanes ? p.paveR : p.edgeL + i * p.laneWidth;
+      const open = i < first ? false : i < 0 ? !k.left : i > p.lanes ? false : i === p.lanes ? first < 0 && !k.right : !(k.mask & (1 << i));
+      if (open) { if (from !== from) { from = edge; lanes = false; } if (i >= 0 && i < p.lanes) lanes = true; continue; }
+      if (from === from) {
+        const half = wid / 2 + DODGE.room, a = from + half, b = edge - half;
+        if (a <= b) { const d = clamp(c.d, a, b), m = Math.abs(d - c.d) + (lanes ? 0 : DODGE.shoulder); if (m < cost) { cost = m; best = d; } }
+      }
+      from = NaN;
+    }
+    return best;
+  }
+  /** (Anaheim's streets, where LocalTraffic.ts drives everybody) after its step: a unit behind you makes for the open lane beside a
+   * strip, and back into its own once past it */
+  aroundStrips(dt: number, player: PlayerView, first: number) {
+    for (const c of this.copList) {
+      const p = c.path;
+      const here = p === player.path;
+      if (c.order || c.off) { c.dodge = 0; continue; }
+      const cl = this.classes[c.cls], home = p.laneCenter(c.lane), was = c.dodge ?? 0;
+      if (was && Math.abs(c.d - home - was) > 0.05) { c.dodge = 0; continue; }      // (round a corner meanwhile)
+      // (one that gets ahead of you, or whose road you left, half way there makes for no gap any more: it finishes going back into its lane)
+      const aim = this.strips.length && here && c.s <= player.s ? this.gapFor(c, p, cl.wid, cl.len, first) : undefined; if (aim === undefined && !was) continue;
+      let step = clamp((aim ?? home) - c.d, -3 * dt, 3 * dt); if (!step) continue;
+      const to = p.at(Math.min(c.s, p.len), c.d + Math.sign(step) * 1.5, AT);
+      for (const o of this.cars) if (o !== c && Math.hypot(o.x - to.x, o.z - to.z) < 5.5 && Math.hypot(o.x - to.x, o.z - to.z) < Math.hypot(o.x - c.x, o.z - c.z)) { step = 0; break; }
+      // (nor into you, level with it)
+      const y = c.d + Math.sign(step) * 1.5;
+      if (step && here && Math.abs(player.s - c.s) < (player.len + cl.len) / 2 + 4 && Math.abs(player.d - y) < (player.wid + cl.wid) / 2 + 0.6 && Math.abs(player.d - y) < Math.abs(player.d - c.d)) step = 0;
+      if (!step) continue;
+      c.d += step; c.dodge = c.d - home; if (Math.abs(c.dodge) < 1e-3) c.dodge = 0;
+      const at = p.at(Math.min(c.s, p.len), c.d, AT); c.x = at.x; c.z = at.z; c.y = at.y; c.h = at.h - Math.atan2(step / dt, Math.max(c.v, 6));
+    }
+  }
+  /** the lanes a unit that joins at `s` doing `v` had better not join in: a strip lies across them before it could be out of them */
+  barred(p: Path, s: number, v: number) { let m = 0; for (const x of this.strips) if (x.live && x.path === p && x.s > s - 6 && x.s - s < 3 * v) m |= x.mask; return m; }
+  /** a unit out of its lane round a strip that is really over `d`, or on its way there: its lane's number does not say so */
+  private stepped(o: TrafficCar, d: number, wid: number) {
+    if (o.aim === undefined && !o.dodge) return false;
+    const w = (this.classes[o.cls].wid + wid) / 2 + 0.2;
+    return Math.abs(o.d - d) < w || (o.aim !== undefined && Math.abs(o.aim - d) < w);
+  }
+  /** one step sideways toward its gap (or back into a lane), never into anybody beside it */
+  private sidestep(c: TrafficCar, list: TrafficCar[], player: PlayerView, playerHere: boolean, was: number, dt: number) {
+    const cl = this.classes[c.cls], home = c.d, goal = c.aim ?? home, way = goal - was;
+    let v = clamp(way * 2.4, -DODGE.lat, DODGE.lat); c.held = false;
+    if (Math.abs(way) > 0.05) {
+      const to = was + Math.sign(way) * Math.min(Math.abs(way), 1.2);
+      for (const o of list) if (o !== c && Math.abs(o.s - c.s) < (this.classes[o.cls].len + cl.len) / 2 + (o.cop && o.s < c.s ? 0.6 : 1.5 + (o.cop ? Math.max(0, c.v - o.v) ** 2 / (2 * DODGE.brake) : 0))) {
+        const w = (this.classes[o.cls].wid + cl.wid) / 2 + 0.2;
+        if (Math.abs(o.d - to) < w && Math.abs(o.d - to) < Math.abs(o.d - was)) { v = 0; if (o.s >= c.s) c.held = true; }
+      }
+      if (playerHere && Math.abs(player.s - c.s) < (player.len + cl.len) / 2 + 4 && Math.abs(player.d - to) < (player.wid + cl.wid) / 2 + 0.6 && Math.abs(player.d - to) < Math.abs(player.d - was)) { v = 0; c.held = true; }
+    }
+    c.dodgeV = v === 0 ? 0 : (c.dodgeV ?? 0) + clamp(v - (c.dodgeV ?? 0), -DODGE.push * dt, DODGE.push * dt);
+    c.d = was + c.dodgeV * dt; c.dodge = c.d - home;
+    if (c.aim === undefined) {
+      if (Math.abs(c.dodge) < 0.03) { c.d = home; c.dodge = c.dodgeV = 0; return; }
+      // past it: the lane it is over is its own now, and the chase takes it from there
+      const at = c.path.laneOf(c.d); if (at !== c.lane && c.t < 0) { c.lane = c.from = c.to = at; }
+    }
+  }
   /** nothing to pick up lies in the far left lane there */
   bare(p: Path, s: number) { const [a, b] = SWAT.items; for (const w of this.walls) if (w.live && w.path === p && s > w.s - a && s < w.s + SWAT.long + b) return true; return false; }
   // the jets' low pass: the traffic on your road keeps to its shoulders for this long (s), at `partSlow` of its speed
   private partT = 0; private partPath: Path | null = null; private partSlow = 1; private partTo = 0;
+  // who drives the patrol cars near you, where the windows are opaque (driver.ts): the sedan's and the SUV's, a draw call each, only while one is near
+  private drivers: THREE.InstancedMesh[] = [];
+  /** triangles of them in the last frame: the ground show leaves room for these (ground.ts, LOW_SOLID) */
+  driverTris = 0;
   private bars: { red: THREE.InstancedMesh; blue: THREE.InstancedMesh; foot: THREE.InstancedMesh; core: THREE.InstancedMesh };
   barY = 0;   // the light bar's foot above the road (the patrol car's measured roof; the suite reads it)
   private readonly barYs: number[] = [];   // and each class's own (the SUV's and the armoured truck's roofs)
@@ -175,7 +262,7 @@ export class Traffic {
   setNight(k: number, retro = false) { this.lampNight.value = smoothstep(0.3, 0.8, k); this.lampReal.value = retro ? 0 : 1; }
 
   constructor(private net: Network, capacity = 320) {
-    const wheel = wheelGeometry();
+    const wheel = wheelGeometry(), lorryWheel = lorryWheelGeometry();
     const blinkGeo = new THREE.BoxGeometry(0.12, 0.08, 0.04);
     // the preview's clearcoat paint with flake; the instance colour gives each car its own paint
     const bodyM = roadShade(M.paint(0xffffff, 'phone', [], { key: 'traffic-road', flake: 0.2 }), { body: true });
@@ -219,7 +306,7 @@ export class Traffic {
       };
       const body = mk(c.body, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelM) : bodyM, cap); body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       const tail = mk(c.tail, lightM, cap, false); tail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
-      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
+      this.meshes.push({ body, glass: mk(c.glass, glassM, cap), tail, head: mk(c.head, headM, cap, false), wheels: mk(c.id === 'truck' ? lorryWheel : wheel, wheelM, cap * c.wheels.length), blink: mk(blinkGeo, blinkM, cap * 2, false), trim: c.trim ? mk(c.trim, c.id === 'truck' || c.id === 'semi' ? flat(c.id, panelTrimM) : trimM, cap) : null });
     }
     // the patrol cars' light bars: a red and a blue half on the roof, flashing in turn (at most 12 cops). (Owner,
     // 2026-12-07: "make sure the police sirens are adjusted accordingly and don't look like their floating": the bar
@@ -246,6 +333,10 @@ export class Traffic {
         for (let i = 0; i < q.count; i++) if (Math.abs(q.getX(i)) < 0.6 && Math.abs(q.getZ(i) - BAR_Z) < 0.35 && q.getY(i) > top) top = q.getY(i);
       }
       this.barYs.push((top > 0 ? top : c.height) - 0.015);
+    });
+    this.drivers = (['patrol', 'suv'] as const).map((k) => {
+      const im = new THREE.InstancedMesh(driverGeometry(k), trimM, DRIVERS); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.name = 'driver-' + k;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); return im;
     });
     this.group.name = 'traffic';
     for (const mesh of this.group.children as THREE.InstancedMesh[]) {
@@ -322,7 +413,9 @@ export class Traffic {
   private addUnit(p: Path, s: number, lane: number, v: number, blockFor: number, cls = 0) {
     const c = this.classes[cls];
     if (lane === 0 && this.shut(p, s, v) >= 0) return false;
-    for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
+    for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane || this.stepped(o, p.laneCenter(lane), c.wid)) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
+    // (nor so close behind one its spikes have slowed that it could not brake for it)
+    if (this.strips.length && !blockFor) for (const o of this.cars) if (o.cop && !o.order && o.path === p && o.s > s && o.v < v && (o.lane === lane || o.to === lane || this.stepped(o, p.laneCenter(lane), c.wid)) && o.s - s - 5 < (v - o.v) ** 2 / (2 * DODGE.brake) + 4) return false;
     const at = p.at(s, p.laneCenter(lane)), d = p.laneCenter(lane);
     this.cars.push({ cls, path: p, s, d, v, v0: v, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
       spin: 0, decide: 0.5, hitT: 0, stopT: 0, color: new THREE.Color(UNIT_PAINT[cls]), side: 1, touched: -99, id: this.nextId++,
@@ -334,7 +427,7 @@ export class Traffic {
   reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.copList.length = 0; this.win = null; this.settle(); }
   clear() { this.cars = []; this.copList.length = 0; this.settle(); }
   /** nothing kept clear, nobody on the shoulders */
-  settle() { this.steady = 0; this.walls = NONE; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
+  settle() { this.steady = 0; this.walls = NONE; this.strips = NONE; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
 
   // (Pursuit, crazier) the jets' low pass: everyone on this road, from just behind you to `reach` m ahead, makes for the
   // shoulders for `secs`: the outer lanes onto the shoulders, the lanes inside them one lane outward, so the middle of
@@ -539,10 +632,15 @@ export class Traffic {
       for (let i = 0; i < list.length; i++) {
         const c = list[i], cl = this.classes[c.cls];
         c.ps = c.s; c.pd = c.d;
+        const dodges = !!c.cop && !c.order && !c.blockFor && !c.off && !(path instanceof FreewayReturn);
+        c.aim = dodges && this.strips.length && !(playerHere && c.s > player.s + 2) ? this.gapFor(c, path, cl.wid, cl.len) : undefined;
+        // (its place in the lane, without the step aside: that comes on top again below)
+        const aside = dodges && (c.aim !== undefined || !!c.dodge);
+        if (aside) c.d -= c.dodge ?? 0; else if (c.dodge) c.dodge = c.dodgeV = 0;
         let gap = 1e9, vl = 0, lead: TrafficCar | null = null;
         for (let j = i + 1; j < list.length; j++) {
           const o = list[j];
-          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)))) continue;
+          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)) || this.stepped(o, path.laneCenter(c.lane), cl.wid) || c.to !== c.lane && this.stepped(o, path.laneCenter(c.to), cl.wid))) continue;
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
         let copA = COP_ACCEL;
@@ -603,6 +701,27 @@ export class Traffic {
         const sStar = s0 + c.v * th + (c.v * (c.v - vl)) / (2 * Math.sqrt(aMax * (c.cop ? B * 3 : B)));
         let acc = aMax * (1 - Math.pow(c.v / Math.max(1, v0), 4)) - (gap < 1e8 ? aMax * Math.pow(Math.max(sStar, 0) / Math.max(gap, 0.5), 2) : 0);
         acc = clamp(acc, -IDM.maxBrake, aMax);
+        // through the gap beside a strip one at a time: behind whoever is in it, or making for it, ahead of this one
+        if (c.aim !== undefined) {
+          let g = 1e9, u = 0;
+          for (let j = i + 1; j < list.length; j++) { const o = list[j]; const w = (this.classes[o.cls].wid + cl.wid) / 2 + 0.2; if (Math.abs((o.aim ?? o.d) - c.aim) < w || Math.abs(o.d - c.pd) < w) { g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; u = o.v; break; } }
+          if (playerHere && Math.abs(player.d - c.aim) < (player.wid + cl.wid) / 2 + 0.2 && player.s > c.s) { const m = player.s - c.s - (player.len + cl.len) / 2; if (m < g) { g = m; u = player.v; } }
+          // (somebody still in its way: slow enough to stop short of it)
+          const m = this.toStrip - cl.len / 2 - 4; if (c.held && Math.abs(c.pd - c.aim) > DODGE.room && m > -4 && c.v * c.v > 2 * DODGE.brake * Math.max(0, m)) acc = Math.min(acc, -DODGE.brake * 1.15);
+          if (g < 60) { const w = Math.max(0, 2 + c.v * 0.05 + (c.v * (c.v - u)) / (2 * Math.sqrt(aMax * B * 3))); acc = Math.min(acc, clamp(aMax * (1 - (w / Math.max(g, 0.5)) ** 2), -IDM.maxBrake, aMax)); }
+        }
+        // (and never into the back of one that is really there, wherever its lane's number says it is)
+        if (dodges && this.strips.length) for (let j = i + 1; j < list.length; j++) {
+          const o = list[j], g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; if (g > 70) break;
+          if (!o.cop) continue;
+          const w = (this.classes[o.cls].wid + cl.wid) / 2, m = Math.abs(o.d - c.pd);
+          if (g < 0) { if (m < w - 0.1 && c.v > o.v - 4) acc = Math.min(acc, -8); continue; }      // (in it all the same: this one drops back out)
+          // (or it is about to cross in front of this one)
+          if (o.v >= c.v || (m >= w + 0.2 && !(o.aim !== undefined && (o.aim - c.pd) * (o.d - c.pd) < 0) && !(o.aim !== undefined && Math.abs(o.aim - c.pd) < w + 0.2))) continue;
+          const need = (c.v - o.v) ** 2 / (2 * Math.max(0.3, g - 1)); if (need > 6) acc = Math.min(acc, -Math.min(DODGE.most, need * 1.15));
+          // (one that brakes hard itself: room to stop behind where it will stop)
+          if (o.acc < -6 && (c.v * c.v - o.v * o.v) / (2 * DODGE.most) + 1.5 > g) acc = -DODGE.most;
+        }
         if (c.stopT > 0) acc = Math.min(acc, -IDM.stopBrake);
         c.acc = acc;
         c.v = Math.max(0, c.v + acc * dt);
@@ -629,7 +748,7 @@ export class Traffic {
           // a cop's lane: yours while it closes (around a slow car ahead); the next one beside you to box you in once
           // close; yours again for a bumper tap when its turn comes
           c.decide = shut >= 0 ? Math.min(c.decide, 0.1) - dt : c.decide - dt;
-          if (c.decide <= 0) {
+          if (c.decide <= 0 && c.aim === undefined) {
             c.decide = 0.5;
             let want = c.lane, flank: number | undefined;
             if (playerHere && !(this.cop.hang ?? 0) && !c.wait) {
@@ -676,6 +795,7 @@ export class Traffic {
           }
         }
         if (!c.cop && !c.off && (c.leanBy || this.partT > 0) && !(path instanceof FreewayReturn)) this.lean(c, player, dt);
+        if (aside) this.sidestep(c, list, player, playerHere, c.pd, dt);
         if (c.hitT > 0) c.hitT -= dt;
         // did you just pass it?
         if (playerHere && !c.cop) {
@@ -798,6 +918,8 @@ export class Traffic {
     this.slide(c, (-k.nx + tx * w) * rate * dt, (-k.nz + tz * w) * rate * dt, 6, keep);
     return rate;
   }
+  /** a car that ran into you where you can't give (stopped in the SWAT wall): it is put back out of you */
+  back(k: Contact) { if (k.depth > 0) this.slide(k.car, -k.nx * k.depth, -k.nz * k.depth, 0); }
   private slide(c: TrafficCar, mx: number, mz: number, depth: number, keep?: TrafficCar) {
     const p = c.path, h = p.heading(clamp(c.s, 0, p.len)), sn = Math.sin(h), cs = Math.cos(h), half = this.classes[c.cls].wid / 2;
     const lo = Math.min(c.d, p.paveL + half), hi = Math.max(c.d, p.paveR - half), x = c.x, z = c.z;
@@ -879,7 +1001,7 @@ export class Traffic {
   render(alpha: number, time: number, near?: THREE.Vector3, nearR = 60, eye?:THREE.Camera) {
     const counts = this.counts.fill(0);
     const blinkOn = Math.floor(time * 2.6) % 2 === 0, flash = Math.floor(time * 7) % 2 === 0;
-    let nb = 0; this.dress?.begin();
+    let nb = 0; this.dress?.begin(); for (const m of this.drivers) m.count = 0;
     const hero = near ? this.hero : null, poses = this.poses, drawn = this.drawn;
     drawn.length = this.meshes.length; drawn.fill(0);
     if (hero) { hero.begin(this.lampNight.value); const was = this.heroWas; this.heroWas = this.heroIds; this.heroIds = was; was.clear(); }
@@ -951,6 +1073,7 @@ export class Traffic {
         this.w4.compose(V.set(hub[0], hub[1], hub[2]), this.wq, S);
         m.wheels.setMatrixAt(i * cl.wheels.length + w, this.w4.premultiply(this.m4));
       }
+      if (c.cop && c.cls < 2 && near && away2 < DRIVER_M * DRIVER_M && this.drivers[c.cls].count < DRIVERS) this.drivers[c.cls].setMatrixAt(this.drivers[c.cls].count++, this.m4);
       if (c.cop && !c.lightsOff && this.dress) this.dress.unit(c, this.m4, this.barYs[c.cls], BAR_Z, this.barsSteady);
       else if (c.cop && !c.lightsOff && nb < 12) {
         // the light bar on the roof: red on the left, blue on the right, in turn
@@ -976,6 +1099,7 @@ export class Traffic {
       m.wheels.count = n * cl.wheels.length; m.blink.count = n * 2;
     }
     hero?.end();
+    this.driverTris = 0; for (const m of this.drivers) this.driverTris += (m.count * m.geometry.attributes.position.count) / 3;
     for (const { mesh, attr, range } of this.uploads) {
       if (!mesh.count) continue;
       range.count = mesh.count * attr.itemSize;
