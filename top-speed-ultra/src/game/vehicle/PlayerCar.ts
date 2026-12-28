@@ -648,6 +648,9 @@ export class PlayerCar {
       const dm=this.exterior.userData.doorMirror as THREE.Object3D|undefined; if(dm)dm.visible=!v;
     }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
+    // (2026-12-27) the dash top's ghost in the windscreen is a mirror image, right from the driver's eyes only: from outside it
+    // hung over the roof as a faint rectangle, plain to see against the Golden Ribbon
+    const ghost = this.interior?.group.userData.ghost as { mat: THREE.Material } | undefined; if (ghost) ghost.mat.visible = !v;
   }
 
   // The hypercar's display shows the live speed and gear (cockpit.ts setInstruments), so from the seat the HUD needn't
