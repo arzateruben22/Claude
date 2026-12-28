@@ -1,6 +1,7 @@
 // The ways to get Luna, on her card in the character menu (owner, 2026-12-22). Every figure comes from the rules: her
 // exact chance on the next case from the same table the draw uses, her direct price like any Epic's. Nothing is bought
 // here: the button opens her page in Rewards, where each purchase and open shows the full odds first, with no guarantee (2026-12-23).
+import {lentUltra} from './bridge';
 import {chance,chanceNew,item,LUNA,price} from './rules';
 import {wallet} from './wallet';
 export const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
@@ -17,6 +18,7 @@ export function epicChance(id:string,who='it',whom='it'):string {
 export function LunaGate({onRewards}:{onRewards?:(item:string)=>void}){
   if(!LUNA.on)return null;
   const s=wallet(),def=item(LUNA.item);
+  if(lentUltra(LUNA.item)&&!s.owned.includes(LUNA.item))return <div className="luna-gate" data-luna="lent"><p>Open in your own copy (owner mode). Players get her from After Hours Cases or directly.</p></div>;
   if(s.owned.includes(LUNA.item))return <div className="luna-gate" data-luna="owned"><p>Yours for good. Looks only: she drives the same as everyone.</p></div>;
   return <div className="luna-gate" data-luna="locked">
     <p><b>After Hours Cases</b> Epic, tier 3 of 4. {lunaChance()}.</p>

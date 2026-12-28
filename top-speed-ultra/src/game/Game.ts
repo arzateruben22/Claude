@@ -31,7 +31,7 @@ import { VehicleShadows } from './render/vehicleShadows';
 import { SpeedStreaks, STREAK_LAYER } from './render/SpeedStreaks';
 import { ProbeDetails } from './render/probeDetails';
 import { ReflectionProbe } from './render/probe';
-import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, trafficFor, FOV_DEFAULT, assistsFor, migrateSound, SOUND_DEFAULTS } from './settings';
+import { Settings, QUALITY, DENSITY, Mode, modeOf, STARTS, CITY_STARTS, TimeOfDay, Weather, loadBest, saveBest, VERSION, loadSettings, DIFFICULTY, FREE_DRIVE_ONLINE, ownerAllowed, ownerTestBuild, trafficFor, FOV_DEFAULT, assistsFor, migrateSound, SOUND_DEFAULTS } from './settings';
 import type { Difficulty } from './settings';
 import { MinuteMeter, DriftTracker, bestOf, bestsFor, recordBest, recordDrift, driftBest, driftBests, migrateBests, shareLine, round1 } from './bests';
 import type { Board, Kind, Placed } from './bests';
@@ -87,8 +87,8 @@ import * as P from './road/props';
 import { Radio } from './audio/Radio';
 import { RouteChevrons } from './road/chevrons';
 import { clamp, damp, lerp, smoothstep, MPH } from './util';
-import { ultraSlot, ownsUltra, onUltra, findsLeft } from '../ultra/bridge';
-import { HALO, TEMPESTA, calendar } from '../ultra/rules';
+import { ultraSlot, ownsUltra, onUltra, findsLeft, lendUltra } from '../ultra/bridge';
+import { HALO, ITEMS, TEMPESTA, calendar } from '../ultra/rules';
 import { carry, haloRoad, haloWorn } from '../ultra/haloDrive';
 import { Leaderboard, Run, recordRun, dropRun, board as savedBoard } from './records';
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): every use below is inside `if (IOS_APP)` or `IOS_APP ? ... : false` (a bare `IOS_APP && x` as a value kept
@@ -455,7 +455,13 @@ export class Game {
   readonly audio = new AudioEngine();
   readonly soundtrack = new Score(this.audio);     // Pursuit's music
   readonly menuMusic = new MenuMusic(this.audio);  // the home screen's (owner, 2026-12-07: "Midnight Grid")
-  // a browser plays nothing before a touch or a key: the first one on the menu starts the sound and the menu's music
+  // the menu is up (owner, 2026-12-28: "Make sure the music loads when the main menu starts"): its music is fetched, decoded and
+  // set playing straight away. A browser that keeps a page silent until it is touched lets it out at the first touch (pageSound.ts)
+  private menuSound() {
+    if (!this.attract || this.starting || !this.settings || this.settings.pursuitMusic <= 0) return;
+    this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.warm();
+    this.menuTouch();
+  }
   private menuTouch = () => {
     if (!this.attract || !this.settings || this.settings.pursuitMusic <= 0) return;
     if (!this.audio.ready) {
@@ -1600,6 +1606,7 @@ export class Game {
     this.jets = new ThrustJets(settings.quality === 'high' || settings.quality === 'ultra' ? 24 : 12);
     this.scene.add(this.jets.mesh);
     this.scene.add(this.streaks.lines); this.camera.layers.enable(STREAK_LAYER);   // (only this camera draws them)
+    this.lend();
     this.driving = this.carId;
     this.applyDriver();
     // the earned cars first: syncGarage drops any store-only car (the OC Hypercar) the profile doesn't know it owns, and
@@ -1693,6 +1700,7 @@ export class Game {
     this.ev.loading(false);
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
+    window.setTimeout(() => this.menuSound(), 300);               // (after the menu's first frames; a link that goes straight to a venue has left it by then)
   }
 
   private buildWorld() {
@@ -2550,6 +2558,7 @@ export class Game {
     const repaint = paintFor(cur, s.paints) !== paintFor(cur, this.settings.paints) || wheelFor(cur, s.wheels) !== wheelFor(cur, this.settings.wheels);
     const flames = s.founderFlames !== this.settings.founderFlames || owner;
     this.settings = s;
+    if (owner) this.lend();
     if (flames) this.syncFire();
     // the player touched time or weather: from now on the menu shows their choice, not the car's atmosphere (the
     // settings themselves never take the car's atmosphere; it lives only in the environment)
@@ -2589,6 +2598,8 @@ export class Game {
   /** its name as the menus say it: the OC Halo while it is on (its figures stay the driven car's) */
   get carName() { return this.bodyOn(this.carId) === HALO_BODY ? bodyName(HALO_BODY) : carById(this.carId).name; }
   get ownerMode() { return this.settings.owner; }
+  /** owner mode in the owner's own copy lends every body, every wrap, every store paint and Luna (ultra/bridge.ts) */
+  private lend() { lendUltra(this.settings.owner && ownerAllowed() && ownerTestBuild() ? ITEMS.filter((i) => i.slot === 'body' || i.slot === 'paint' || i.slot === 'character').map((i) => i.id) : null); }
   // owner mode's Drive button: any car, no credits, level or slot, and nothing saved to the profile
   chooseOwnerCar(id: string) {
     if (!this.settings.owner || !CARS.some((c) => c.id === id)) return;

@@ -4,7 +4,7 @@ import {current,ageState,answerAge} from '../store/account';
 import {onStoreChange,shortId,load} from '../store/bus';
 import {CONFIG} from '../store/config';
 import {IOS_APP} from '../platform';
-import {LOCAL_ULTRA,installFinds,installUltra,refreshUltra,hasUltra} from './bridge';
+import {LOCAL_ULTRA,installFinds,installUltra,refreshUltra,hasUltra,lending,ultraSnapshot,wearLent} from './bridge';
 import {ITEMS,TEMPESTA,fresh,reconcile,transact,calendar,clubActive,foundLeft,type Activity,type Context,type Intent,type Ledger} from './rules';
 import type {FindClaim} from './events';
 import {legacyTempesta,PROGRESS_KEY} from '../game/progress';
@@ -161,6 +161,9 @@ export function startWallet(){
   });
   window.addEventListener('ocu:equip',e=>{
     const {item,slot,expected,complete}=(e as CustomEvent).detail??{};
+    // (owner mode: what is lent is put on beside the wallet, never in it)
+    if(lending()&&(slot==='body'||slot==='paint')&&typeof item==='string')
+      return complete?.((ultraSnapshot().equipped[slot]||'')===expected&&wearLent(slot,item));
     if(!['body','paint','arrival','outfit'].includes(slot)||typeof item!=='string'||
       (value.equipped[slot]||'')!==expected || (item&&!value.owned.includes(item)))return complete?.(false);
     void submit({type:'equip',item,slot},value.revision).then(()=>complete?.(true),()=>{refreshUltra();complete?.(false);});
