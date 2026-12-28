@@ -1,0 +1,11 @@
+{
+ "file": "autopilot-and-gems.mp4",
+ "title": "The Autopilot takes the wheel and collects the gems",
+ "shows": "Pursuit on the I-405 at sunset in the Rovente. The car drives through the ring with the steering wheel, the Autopilot takes over and threads the traffic, collecting its line of five gems; the lit steering wheel from the seat, and the wheel handed back at the end.",
+ "driving": "autopilot",
+ "setUp": "The game's own Autopilot power-up drives for its ten seconds. Before and after it a script holds the wheel; during it the script leans lightly towards the gems at the side, as a player can. The script also set sunset, clear weather, the place and Heat 2, put the ring on the road, and switched off spikes, roadblocks and nitro.",
+ "look": "Ultra",
+ "seconds": 15,
+ "feature": "Pursuit: Autopilot and gems",
+ "check": "autopilot-and-gems.mp4: 1920x1080, 60/1 fps, 15.0 s, 28.0 MB, sound aac 2 ch; mean_volume: -18.7 dB max_volume: -5.4 dB"
+}
