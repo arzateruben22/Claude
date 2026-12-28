@@ -1,5 +1,5 @@
 diff --git a/top-speed-ultra/src/preview/car-body.ts b/top-speed-ultra/src/preview/car-body.ts
-index fba0ba6..928d6d7 100644
+index fba0ba6..94cf834 100644
 --- a/top-speed-ultra/src/preview/car-body.ts
 +++ b/top-speed-ultra/src/preview/car-body.ts
 @@ -45,6 +45,12 @@ function inQuad(p: [number, number], q: [number, number][], m: number) {
@@ -23,7 +23,7 @@ index fba0ba6..928d6d7 100644
    const SG_Q = ccw([SG.fb, SG.rb, SG.rt, SG.ft] as [number, number][]);
    const RG_Q = ccw([[-RG.x0, RG.z0], [RG.x0, RG.z0], [RG.x1, RG.z1], [-RG.x1, RG.z1]]);
    const RF_Q = RF ? ccw([[rfPoint(-1, 0).x, RF.z0], [rfPoint(1, 0).x, RF.z0], [rfPoint(1, 1).x, RF.z1], [rfPoint(-1, 1).x, RF.z1]]) : null;
-@@ -573,6 +580,35 @@ function makeBody(P: ShapeParams) {
+@@ -573,6 +580,38 @@ function makeBody(P: ShapeParams) {
        } else if (fs.every((v) => v < 0)) idx.push(...t);
        else if (fs.some((v) => v < 0)) clipTri(t, fs, idx);
      };
@@ -46,7 +46,10 @@ index fba0ba6..928d6d7 100644
 +        for (const k of [q, q + 1, q + nj, q + nj + 1]) if (!sgAt.has(k)) sgAt.set(k, quadDepth(was(k).z, was(k).y, SG_Q) - SG_EDGE);
 +        for (const [k, l] of [[q, q + 1], [q, q + nj], [q + 1, q + nj], [q + 1, q + nj + 1], [q + nj, q + nj + 1]]) {
 +          const fk = sgAt.get(k)!, fl = sgAt.get(l)!; if (fk * fl >= 0) continue;
-+          const u = fk / (fk - fl), [from, to, by] = u <= 0.5 ? [k, l, u] : [l, k, 1 - u];
++          // (halved to the true crossing: round a corner of the glass the depth does not run evenly along the edge)
++          let lo = 0, hi = 1; const pk = was(k), pl = was(l);
++          for (let m = 0; m < 24; m++) { const u = (lo + hi) / 2; if ((quadDepth(lerp(pk.z, pl.z, u), lerp(pk.y, pl.y, u), SG_Q) - SG_EDGE) * fk > 0) lo = u; else hi = u; }
++          const u = lo, [from, to, by] = u <= 0.5 ? [k, l, u] : [l, k, 1 - u];
 +          if (by < (slide.get(from)?.[1] ?? 1)) slide.set(from, [to, by]);
 +        }
 +      }
@@ -59,7 +62,7 @@ index fba0ba6..928d6d7 100644
      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
        const a = rows[i][j], b = rows[i][j + 1], cc = rows[i + 1][j], d = rows[i + 1][j + 1];
        c.copy(a).add(b).add(cc).add(d).multiplyScalar(0.25);
-@@ -604,8 +640,8 @@ function makeBody(P: ShapeParams) {
+@@ -604,8 +643,8 @@ function makeBody(P: ShapeParams) {
        } else if (n.y > 0.25 && inQuad([c.x, c.z], WS_Q, 0.022)) continue;
        if (n.y > 0.25 && inQuad([c.x, c.z], RG_Q, 0.022)) continue;
        if (RF_Q && n.y > 0.25 && inQuad([c.x, c.z], RF_Q, 0.035)) continue;
@@ -70,7 +73,7 @@ index fba0ba6..928d6d7 100644
        if (INTAKE && Math.abs(n.x) > 0.3 && c.z > INTAKE.z0 + 0.012 && c.z < INTAKE.z1 - 0.012 && c.y > INTAKE.y0 + 0.012 && c.y < INTAKE.y1 - 0.012) continue;
        if (CORNER_Q && n.z < -0.15 && c.z < ZF + 0.7 && inQuad([ax, c.y], CORNER_Q, 0.008)) continue;
        if (LOUVRE && n.y > 0.3 && ax < LOUVRE.x - 0.012 && c.z > LOUVRE.z0 + 0.012 && c.z < LOUVRE.z1 - 0.012) continue;
-@@ -620,6 +656,11 @@ function makeBody(P: ShapeParams) {
+@@ -620,6 +659,11 @@ function makeBody(P: ShapeParams) {
          // so from the side the dark fin zone shows under a thin pearl lip and ends at the fender's upright front edge, as
          // in the references; the corners' forward faces, the fangs, stay pearl)
          (NC !== null && c.z < ZF + NC.z && Math.abs(n.x) > 0.25 && row < Math.round(NC.share * (nS - 1))));
@@ -82,7 +85,7 @@ index fba0ba6..928d6d7 100644
        // through the scoop's diagonal ends (the hypercar), each quad is split along the diagonal that lies closer to
        // the surface: along the crease, not across it (a cross split shades the crease as a zigzag)
        if (zones.length && row < 1e8 && zones.some(([za, zb]) => c.z > za && c.z < zb)) {
-@@ -644,6 +685,13 @@ function makeBody(P: ShapeParams) {
+@@ -644,6 +688,13 @@ function makeBody(P: ShapeParams) {
          for (let k = 0; k < NG; k++) if (pos[k * 3 + 2] < -1.5) to.setXYZ(k, from.getX(k), from.getY(k), from.getZ(k));
          xOf.forEach(([ka, kb, u], k) => { v.fromBufferAttribute(to, ka).lerp(w.fromBufferAttribute(to, kb), u).normalize(); to.setXYZ(NG + k, v.x, v.y, v.z); });
        }
