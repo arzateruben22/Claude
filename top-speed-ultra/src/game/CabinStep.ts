@@ -71,8 +71,8 @@ const BARE = [0.35, 0.85] as const;
 const SWAP_GLARE = 1;
 /** the asphalt at the swap in the walking pages, no grain: the tone that draws there as the drive's own street (0x494c51,
  *  anaheim/StreetMesh.ts) does in the drive's light, on the Retro look (Low) and the realistic one (HD and Ultra), whose
- *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and under the drive's own film light (film, 2026-12-28); and the share of its colour the painted double line keeps, for the same reason */
-export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d, film: 0x46474b }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
+ *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and under the drive's own film light (film, 2026-12-28), and STEP_DUSK and STEP_NIGHT the same under its sunset and its night, measured at the swap on Ultra; and the share of its colour the painted double line keeps, for the same reason */
+export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d, film: 0x46474b }, STEP_DUSK = { lot: 0x4c554d, bar: 0x5f6960 }, STEP_NIGHT = { lot: 0x5d6967, bar: 0x6f7369 }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
 /** the shaders' own copies: `walk` how far the walking pages' asphalt and paint wear that tone (CabinStep.sky), `bare`
  *  how far the drive's street has let go of the car's hard shadow and its grain (CabinStep.bare) */
 export const STEP_U = { walk: { value: 0 }, bare: { value: 0 } };
@@ -109,8 +109,10 @@ export const stepSky = (night: number, byCar: number) => 1 + (STEP_SKY_NIGHT - 1
 export const STEP_LIFT_HD = 0.45, STEP_GLARE_HD = 0.35;
 /** and by night this share of both: the asphalt there is dark enough to take nearly the whole of it (34 and 42 % over its own) */
 export const STEP_NIGHT_HD = 0.58;
-/** the share of both at this hour: whole by day, about three quarters at sunset (whole, the dark asphalt took half again of its own; the night's share, and the open cabin went near black) */
-export const stepShare = (daylight: number) => { const t = clamp01((daylight - 0.85) / 0.15); return STEP_NIGHT_HD + (1 - STEP_NIGHT_HD) * t * t * (3 - 2 * t); };
+/** and at sunset, where the asphalt is darkest of all (21 of 255) and a share of it shows most: with more, it stood 39 % over its own */
+export const STEP_DUSK_HD = 0.52;
+/** the share of both at this hour: whole by day, those two after it */
+export const stepShare = (daylight: number) => { const ease = (t: number) => t * t * (3 - 2 * t), low = STEP_NIGHT_HD + (STEP_DUSK_HD - STEP_NIGHT_HD) * ease(clamp01((daylight - 0.2) / 0.5)); return low + (1 - low) * ease(clamp01((daylight - 0.93) / 0.07)); };
 export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
