@@ -24,9 +24,9 @@ function gripOf(id: HandsId, kind: RimKind, q0?: number[] | null): Grip {
 }
 /** thumbs whose place no search found well, each chosen by eye from the seat (2026-12-28; the numbers are `first`'s q). Leila's on the shared rim: Luna's own place has no answer for her longer bones, so the whole rim was searched,
  *  and what scored best lay 35 degrees further round it, her nail turned 29 degrees off the driver onto the thumb's lower side. The men's on the OC Halo: with Chad's their tips lay 5 to 12 mm past the grip's end (hands-wheel.ts HELD);
- *  Danny's, which ended on it, is held where it was. Jessica's and Leila's there ended 3 and 6 mm onto the metal cap, and read as stopping below it: now 7 and 12. Kate's and Chadaline's stay where they were when Luna's moved up */
+ *  Danny's, which ended on it, is held where it was. Jessica's and Leila's there ended 3 and 6 mm onto the metal cap, and read as stopping below it: now 7 and 12. Kate's stays where it was when Luna's moved up, Chadaline's went with it */
 const PLACED: Partial<Record<string, number[]>> = {
-  'kate-morgan halo': [44, 110, 48.5, 22, -6, -2.5, 3, 1.5], 'chadaline halo': [44, 105, 52, 27, -6, -0.5, 3.5, 0],
+  'kate-morgan halo': [44, 110, 48.5, 22, -6, -2.5, 3, 1.5], 'chadaline halo': [47.1, 102.3, 53.8, 24.2, -8.6, 0.5, 3.3, 1.2],
   'jas-cruz halo': [48.7, 110.6, 57.8, 32.3, -9.2, -2.6, 3.4, 1.2],
   'leila-farahani shared': [46.5, 90, 68, 36, -6, -4, -2, 3], 'leila-farahani halo': [52.5, 115.2, 49.5, 22, -6.9, -3, 5.9, 0],
   'mateo-reyes halo': [32, 96, 59.5, 24.5, -6, -2.5, 6, 3], 'danny-tran halo': [48, 105, 60, 32, -6, -4, -0.5, 3], 'marcus-bell halo': [36.5, 100, 62, 20, 3, -2.5, -2, 3], 'driver-m halo': [40, 92.5, 55, 21.5, -6, -0.5, 7.5, 0],
@@ -35,8 +35,9 @@ const PLACED: Partial<Record<string, number[]>> = {
  *  neighbour (deg). Danny's first finger on the thin rim: its last joint closed to 0.4 mm from the wood, so its pad was pressed flat there, with a corner below the rim; the bone 1.4 mm and more off it, it is round. Jessica's on the
  *  Rovente's thick grip: short fingers reach furthest round it with the last joint bent more than the middle one, 65 and 76, 55 and 85, where Luna's, whose skin they wear, bend 100 and 30, 94 and 52: a knob beside the paddle and a
  *  thin bone below it. The lean keeps her middle and ring fingertips together: on Luna's hand their skin is one there.
- *  Her first finger there, and Leila's on the shared rim, lay with the bones on the leather and half the flesh in it: beside the hand on top at full lock only a thin spike of the finger was left. Lifted out, the middle joint bent more */
-const BENT: Partial<Record<string, Record<number, [number, number, number, number?]>>> = { 'danny-tran thin': { 0: [-4, 106, 49] }, 'jas-cruz scarlatta': { 0: [-10, 52, 56, 6], 1: [-11, 82, 30, 8], 2: [-17, 74, 43, -7], 3: [-13, 55, 56] }, 'leila-farahani shared': { 0: [-16, 62, 65] } };
+ *  Her first finger there, and Leila's on the shared rim, lay with the bones on the leather and half the flesh in it: beside the hand on top at full lock only a thin spike of the finger was left. Lifted out, the middle joint bent more.
+ *  Her smallest on the OC Halo closed onto her own palm, and the skin beside its nail tore open there, a dark spot of 8 pixels: closed 5 degrees further it is whole */
+const BENT: Partial<Record<string, Record<number, [number, number, number, number?]>>> = { 'danny-tran thin': { 0: [-4, 106, 49] }, 'jas-cruz halo': { 3: [5, 66, 70] }, 'jas-cruz scarlatta': { 0: [-10, 52, 56, 6], 1: [-11, 82, 30, 8], 2: [-17, 74, 43, -7], 3: [-13, 55, 56] }, 'leila-farahani shared': { 0: [-16, 62, 65] } };
 function bent(g: Grip, f: number, [first, middle, last, lean = 0]: [number, number, number, number?]) {
   const D = g.bones.digits[f], rad = Math.PI / 180, over = (v: V3) => rot(v, D.dorsal[0], lean * rad), axis = over(norm(cross(D.dirs[0], D.dirs[1]))), J: V3[] = [D.joints[0]], dirs: V3[] = [], dorsal: V3[] = []; let d = over(D.dirs[0]), n = D.dorsal[0];
   [first, middle, last].forEach((a, k) => { d = rot(d, axis, a * rad); n = rot(n, axis, a * rad); dirs.push(d); dorsal.push(n); J.push(madd(J[k], d, Math.hypot(...sub(D.joints[k + 1], D.joints[k])))); });

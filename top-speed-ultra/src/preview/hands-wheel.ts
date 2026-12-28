@@ -170,7 +170,7 @@ export function first(hand: LiveHand, rim: RimG, eye: V3, how: Pick<Other, 'pose
 // middle and his thumb's tip lay at 105, the whole nail joint in the air like a peg; now it ends at 89, its pad on the metal cap; hers ended at 80, just under it: now 85)
 const LAID = [{ turn: 0, open: 13 }, { turn: 0.2, open: 5 }], ROOT: NonNullable<Other['thumb']> = { cmcBox: [[-14, -6], [-4, 6], [-2, 8], [0, 3]], tipPhi: [80, 120], mcpHigh: 28, mcpFlex: [4, 40, 20], twistMax: 60 }, HER = { ...ROOT, tipDx: 44 }, HIS = { ...ROOT, tipDx: 48 };
 export const HELD: Record<'luna' | 'chad', Record<string, Pick<Other, 'pose' | 'q' | 'thumb' | 'laid'>>> = {
-  luna: { shared: { q: [44, 80, 85.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, scarlatta: { q: [44, 81.5, 64.5, 22, -6, -4, 2.5, 1.5], laid: LAID, thumb: HER }, thin: { q: [44, 81.5, 74.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, halo: { q: [49.9, 108.3, 51.8, 18, -7.3, -1.4, 6.9, 0.7], thumb: { ...HER, tipDx: 49.9 } } },
+  luna: { shared: { q: [44, 80, 85.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, scarlatta: { q: [44, 81.5, 64.5, 22, -6, -4, 2.5, 1.5], laid: LAID, thumb: HER }, thin: { q: [44, 81.5, 74.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, halo: { q: [49.8, 108.3, 51.8, 18, -7.3, -1.4, 6.9, 0.7], thumb: { ...HER, tipDx: 49.8 } } },
   chad: { shared: { q: [48, 96.5, 60, 19, -6, 0.5, 1, 0], thumb: HIS }, scarlatta: { q: [48, 100, 50, 5, -14, -3, 4.5, 0], thumb: HIS }, thin: { q: [48, 83, 67, 13, -6, 6, 1, 0], thumb: HIS }, halo: { q: [38.3, 96, 54, 18.5, -6, -2.5, 5.5, 0], thumb: { ...HIS, tipDx: 36 } } },
 };
 /** the arm's way out of the wrist (H), set once the elbow's place is known */
