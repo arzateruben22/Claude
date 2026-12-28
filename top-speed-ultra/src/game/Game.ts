@@ -4854,7 +4854,7 @@ export class Game {
     this.car.setCabinHidden(step === 2, !!this.crossing?.active && this.crossing.outside);   // (from the chase view nobody is drawn getting out: no arms left at the wheel)
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     this.midMirrorSeen = seat && step !== 2 && this.car.midMirror;
-    if (this.midMirrorSeen) this.car.cabinMirror.update(dt, this.rearLight());
+    if (this.midMirrorSeen) this.car.cabinMirror.update(this.rearLight());
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;

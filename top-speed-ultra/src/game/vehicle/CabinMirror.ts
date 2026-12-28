@@ -20,7 +20,7 @@ export class CabinMirror {
   private live: THREE.FramebufferTexture | null = null;
   private readonly screen = { value: 0 };
   private readonly at = new THREE.Vector2();
-  private key = ''; private left = 0; private odd = false;
+  private readonly was = new Int16Array(6).fill(-1); private seen = 0; private idle = 0; private odd = false;
   private readonly c = new THREE.Color(); private readonly haze = new THREE.Color(); private readonly high = new THREE.Color(); private readonly line = new THREE.Color();
   /** (tests) pictures painted and copied */
   painted = 0; copied = 0;
@@ -60,17 +60,20 @@ export class CabinMirror {
   }
 
   /** each frame from the seat, before the picture is drawn */
-  update(dt: number, l: RearLight) {
-    this.left = Math.max(0, this.left - dt);
-    if (this.screen.value && this.left === 0) { this.screen.value = 0; this.material.map = this.still; }
+  update(l: RearLight) {
+    // (by the clock, not by frames from the seat: nobody asks while the menu or the chase view is up, and the last chase then stood in it
+    // for the first third of a second of the next drive; and never on the first frame after a copy, which is what Resume draws)
+    if (this.screen.value && this.idle++ > 0 && performance.now() - this.seen > HOLD * 1000) { this.screen.value = 0; this.material.map = this.still; }
     if (this.screen.value) return;
-    const q = (n: number) => Math.round(Math.sqrt(Math.max(0, n)) * 40), key = [l.haze.r, l.haze.g, l.haze.b, l.sky.b, l.day, l.wet].map(q).join();
-    if (key !== this.key) { this.key = key; this.paint(l); }
+    // (the six numbers it is painted from, compared as they are: nothing is made on a frame that changes nothing)
+    const w = this.was; let same = true;
+    for (let i = 0; i < 6; i++) { const n = i === 0 ? l.haze.r : i === 1 ? l.haze.g : i === 2 ? l.haze.b : i === 3 ? l.sky.b : i === 4 ? l.day : l.wet, k = Math.round(Math.sqrt(Math.max(0, n)) * 40); if (w[i] !== k) { w[i] = k; same = false; } }
+    if (!same) this.paint(l);
   }
 
   /** the rear view just drawn on the screen, at (x, y) from its bottom left, w x h: device pixels */
   copy(r: THREE.WebGLRenderer, x: number, y: number, w: number, h: number) {
-    this.left = HOLD;
+    this.seen = performance.now(); this.idle = 0;
     if ((this.odd = !this.odd) && this.screen.value) return;
     if (this.live && (this.live.image.width !== w || this.live.image.height !== h)) { this.live.dispose(); this.live = null; }
     if (!this.live) { this.live = new THREE.FramebufferTexture(w, h); this.live.minFilter = this.live.magFilter = THREE.LinearFilter; }
