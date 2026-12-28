@@ -8,7 +8,7 @@ import { THRESHOLD } from './CabinStep';
 
 /** [the sky's light times its own, its own colour's share, and the same for the doorway's plain lining, which faces down and gets
  *  no sky at all on the walking pages] at the swap */
-export const STEP_CAR = { walk: { day: [5, 0.05, 1], night: [100, 0.1, 0.3] }, drive: { day: [2, 0.05, 1], night: [3, 0.04, 0.3] } };
+export const STEP_CAR = { walk: { day: [8, 0.05, 1], night: [100, 0.1, 0.3] }, drive: { day: [2, 0.05, 1], night: [3, 0.04, 0.3] } };
 /** the clear coat takes little of the sky (a red went pink under it by day, orange by night): the paint's own colour takes the rest */
 const COAT = { day: 0, night: 0.3 }, PAINT_DRIVE = 0.3;
 /** on foot every paint comes to one brightness of its own colour, [the brightness, the most it takes of it]: its side stands in its
@@ -33,11 +33,11 @@ export const skyAt = (day: number, dark: number, night: number) => night < 0.6 ?
 const DUSK = 2.5;
 /** but a coach-built body (the OC Halo) is lit brighter there than in the drive without any of it (its white door jumped the other
  *  way): its pale parts are held to this at the swap */
-const PALE = { day: 0.72, night: 1 };
+const PALE = 0.72;   // (by day; by night the place's own)
 /** on foot, each place's own. white: a white door's leather has its colour in a picture, and by day it is lifted to this (at Vega & Vinnie's it
  *  lies in the building's shade and fell from 211 to 130; at Diamond Boulevard it matches; under a sunset it needs none). glow: after dark
- *  the coach-built cabin's own glow, this much of it (there is more light round it at Diamond Boulevard) */
-export const PLACE = { lot: { white: 1, glow: 1.6 }, bar: { white: 1.8, glow: 2.5 } };
+ *  the coach-built cabin's own glow, this much of it, and pale: its white door's share (there is more light round it at Diamond Boulevard) */
+export const PLACE = { lot: { white: 1, glow: 1.6, pale: 0.82 }, bar: { white: 1.8, glow: 2.5, pale: 1 } };
 /** part of the way out the eye passes low over the OC Halo's white sill in the sun: held to this there, or it burnt to plain white */
 const SILL = 0.4;
 export const overSill = (progress: number) => smooth((progress - 0.24) / 0.09) * (1 - smooth((progress - 0.43) / 0.09));
@@ -66,10 +66,10 @@ const TYRE = new Set(['tyre', 'rubber']);
 type Kept = { m: MeshStandardMaterial; env: number; e: Color; i: number; c: Color };
 const kept: Kept[] = [], seen = new Set<Material>(), add = new Color();
 /** before the draw: k 0..1 how far, night 0..1 */
-export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night: number, at: { white?: number; glow?: number; sill?: number } = {}) {
+export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night: number, at: { white?: number; glow?: number; pale?: number; sill?: number } = {}) {
   if (k <= 0) return;
   const { day: d, night: n } = STEP_CAR[side], [sky, own, lining] = d.map((v, i) => (i ? mix(v, n[i], night) : skyAt(v, n[0], night)) * k), more = Math.max(0, sky - k), coat = mix(COAT.day, COAT.night, night), coatOwn = Math.max(own, PAINT_DRIVE * (1 - night) * k), [bright, most] = PAINT_WALK.day.map((v, i) => mix(v, PAINT_WALK.night[i], night));
-  const foot = side === 'walk', coach = foot && !!(car.userData.coachDoor ?? car.children.some((c) => c.userData.coachDoor)), pale = coach ? (1 - mix(PALE.day, PALE.night, night)) * k : 0;
+  const foot = side === 'walk', coach = foot && !!(car.userData.coachDoor ?? car.children.some((c) => c.userData.coachDoor)), pale = coach ? (1 - mix(PALE, at.pale ?? 1, night)) * k : 0;
   car.traverse((o) => {
     const mesh = o as Mesh; if (!mesh.isMesh) return;
     for (const mt of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {

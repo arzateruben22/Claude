@@ -1608,6 +1608,8 @@ export class BarLife {
       partyAt: g ? { x: +g.x.toFixed(2), z: +g.z.toFixed(2), heading: +g.heading.toFixed(3), how: g.partying, clip: g.p ? this.clips.playing(g.p) : null, near: g.p ? +this.clips.nearness(g.p).toFixed(2) : null, draw: g.draw, id: g.id, name: g.name, grp: g.grp?.id ?? null } : null,
       attention: this.crowd.social.attention(), chatIcons: this.ctx.barHud.talkShown().shown.map((t) => t.id) };
   }
+  /** a talk of yours goes on: someone you are in one with, the panel or the typing box up */
+  talking() { return !!this.crowd?.social.exchangeWith || !!this.chat?.open || !!document.getElementById('chips')?.classList.contains('on'); }
   /** the free-text box, for a person (their sheet's Say something), the guard, or whoever's near (the HUD's button) */
   openChat(to: number | 'guard' | null) {
     const c = this.ctx; this.closeRadial();
