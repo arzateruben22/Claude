@@ -9,6 +9,9 @@
 import { LinearFilter, Matrix3, Matrix4, MirroredRepeatWrapping, Texture, Vector3, type PerspectiveCamera, type WebGLRenderer } from 'three';
 
 const HOLD = 0.09;   // (at 0.2 s the car, nearer than the plane, still showed a second edge by day; at 0.12 for a frame or two, the door and its mirror twice)
+/** where the first picture after the change starts: a sixtieth of a second in. From nought it was the last picture once more,
+ *  a frame that stood still (tests/anaheim-park.mjs, 'repeated image') */
+const FIRST = 1 / 60;
 /** the plane the held picture lies on, under the eye: between the ground (about 1.25 m) and the sill of the open door */
 const PLANE = 1.1;
 export const STEP_HOLD_GLSL = `uniform sampler2D uHold; uniform float uHoldK; uniform mat3 uHoldA; uniform vec3 uHoldB; uniform vec3 uHoldN;
@@ -43,7 +46,7 @@ export const STEP_HOLD = {
     map.generateMipmaps = false; map.minFilter = map.magFilter = LinearFilter; map.wrapS = map.wrapT = MirroredRepeatWrapping;   // (past its border: more of the same ground, without streaks)
     map.needsUpdate = true;
     r.initTexture(map);
-    this.map = map; this.side = side; this.t = 0; from.set = false;
+    this.map = map; this.side = side; this.t = FIRST; from.set = false;
   },
   /** before each draw of `side`: the held picture's share, and where each of its points lies now. Its first frame stands at
    *  the pose the picture was taken from, in its own world: the turn and the way since are measured from there */
