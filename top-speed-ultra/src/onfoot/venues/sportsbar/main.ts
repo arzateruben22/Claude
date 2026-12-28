@@ -28,6 +28,7 @@ import { compactVenueAO, phoneOcclusion, releaseVenueComposer, restComposer, sha
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
+import { LookTip } from '../../engine/look-tip';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -270,10 +271,11 @@ async function main(page: Embed, options: MountOptions) {
     // pool texture fades to a quarter at 60% of the radius, so a 6 m pole lit a patch about 4 m round its foot and the
     // aisles between the poles (12.5 m apart) read black on a phone after dark; now about 6.5 m, the median's pools
     // meeting. The same seven quads (no triangles added), a little more fill
-    for (const e of heads) { const r = 1.8 * e.y, h = 0.038;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass. At 1.2 cm it lay under the street, whose asphalt is at 2: only the depth offset held it up, and that halves at twice the pixels, so on a phone the street at your feet went black: tests/lot-lamps.mjs. At 2.3 cm with that offset it tied with the painted lines, at 3 to 3.5: the street's yellow line flickered as you turned. So it lies just over the paint, by its own height alone)
+    for (const e of heads) { const r = 1.8 * e.y, h = 0.03;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass. At 1.2 cm it lay under the street, whose asphalt is at 2: only the depth offset held it up, and that halves at twice the pixels, so on a phone the street at your feet went black: tests/lot-lamps.mjs. At 3.8 cm with the paint's offset it lay over the Rovente's low sill from three metres. Now 3 cm and the asphalt's own offset: a centimetre over it, and the painted lines under it write no depth)
       P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.computeBoundingSphere();
     pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
+    for (const m of [...worldMeshes, ...streets.near.meshes, ...streets.far.meshes]) if (m.name.includes('markings')) m.renderOrder = 1;   // (after the ground they lie on: they write no depth, mats.ts)
   }
   // the walls the overhead view cuts away, the roof and ceiling it hides
   for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
@@ -939,6 +941,7 @@ async function main(page: Embed, options: MountOptions) {
   hud.setActions(null, null);
   let fixedCam: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
   let frozen = false;
+  const lookTip = new LookTip();
   /** on the Car button's walk, the third-person camera follows the way you walk (its look turns toward your body's
    *  heading over about half a second), so the walk out of the door and across the lot is seen from behind you; a drag
    *  to look (or the stick) takes the camera back */
@@ -1155,6 +1158,8 @@ async function main(page: Embed, options: MountOptions) {
       player.look(look.dyaw, look.dpitch);
       if (Math.abs(look.dpitch) > 0.002) levelLook = false;
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
+      // (2026-12-28) someone waits on your answer and the panel lies over their face: the look tips down until it is clear
+      lookTip.step(player, dt, lookTouched >= 1.5, view === 'first', view === 'first' ? life.speech.underPanel() : 0, camera.projectionMatrix.elements[5] * innerHeight / 2, life.talking());
       const ts = performance.now();
       acc += dt; let n = 0;
       while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }

@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PAGE = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');
+const PAGE = path.resolve((process.argv.find((a) => a.startsWith('--page=')) ?? '').slice(7) || path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html'));   // (--page=<file>: a frozen copy of the build)
 const OUT = path.join(ROOT, 'tests', 'out', 'sportsbar');
 const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p)) ?? '';   // (the second: a machine whose pre-installed Chromium is another build, as tests/regression.mjs falls back)
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
@@ -73,7 +73,8 @@ const drawnInit = () => {
 };
 // a place to stand inside, clear of every object: between the pool tables and the high-tops (frame 18.6, 10.6)
 const STAND = `(() => { const o = window.__onfoot, f = o.frame(); return [f.O[0] + 18.6 * f.A[0] + 10.6 * f.B[0], f.O[1] + 18.6 * f.A[1] + 10.6 * f.B[1]]; })()`;
-const goStand = async (page) => { const [x, z] = await H(page, STAND); return H(page, `window.__onfoot.go(${x}, ${z})`); };
+// (whatever a check before it left waiting in your queue is dropped: it held up every later check's action)
+const goStand = async (page) => { const [x, z] = await H(page, STAND); await H(page, '(() => { const o = window.__onfoot; for (const a of o.queue()) o.cancelAction(a.id); })()'); return H(page, `window.__onfoot.go(${x}, ${z})`); };
 const AVG = { hunger: 67.5, thirst: 62.5, fun: 60, social: 55, energy: 75 };
 
 // ------------------------------------------------------------------------------------------------ the checks
@@ -97,10 +98,9 @@ if (want('checks')) {
     summary.decay = out; return out.join('; ');
   });
   await check('mood follows its formula: full needs and no moodlets read 80 (Happy); the seeded average reads within 1 of 20 + 0.6 x the weighted average', async () => {
-    await H(page, `(() => { const o = window.__onfoot; o.clearMoodlets(); o.setNeeds({ hunger: 100, thirst: 100, fun: 100, social: 100, energy: 100 }); })()`);
-    const a = await H(page, 'window.__onfoot.mood()');
-    await H(page, `window.__onfoot.setNeeds(${JSON.stringify(AVG)})`);
-    const b = await H(page, 'window.__onfoot.mood()');
+    // (set and read in one go: with a frame between them the needs have already gone down a little, 79.999)
+    const a = await H(page, `(() => { const o = window.__onfoot; o.clearMoodlets(); o.setNeeds({ hunger: 100, thirst: 100, fun: 100, social: 100, energy: 100 }); return o.mood(); })()`);
+    const b = await H(page, `(() => { const o = window.__onfoot; o.setNeeds(${JSON.stringify(AVG)}); return o.mood(); })()`);
     expect(near(a.mood, 80, 1e-6) && a.label === 'Happy', JSON.stringify(a));
     expect(near(b.mood, 20 + 0.6 * b.average, 1) && b.label === 'Fine', JSON.stringify(b));
     return `full: ${a.mood} ${a.label}; seeded average: ${b.mood} (${b.label}) vs 20 + 0.6 x ${b.average} = ${(20 + 0.6 * b.average).toFixed(2)}`;
@@ -112,15 +112,18 @@ if (want('checks')) {
     const n0 = await H(page, 'window.__onfoot.needs()');
     const n1 = await H(page, 'window.__onfoot.fastForward(1.5)');
     const log1 = await H(page, 'window.__onfoot.lifeLog(10)');
+    // (a guest may be at the station: you wait your turn there, so ask once it is free. They stay a few minutes at most)
+    let waits = 0; while (waits < 20 && await H(page, "window.__onfoot.npcs().some((x) => x.slot === 'water')")) { await H(page, 'window.__onfoot.fastForward(0.5)'); waits++; }
+    const t2 = await H(page, 'window.__onfoot.needs()');
     const w = await H(page, `window.__onfoot.use('water', 'water')`);
     const n2 = await H(page, 'window.__onfoot.fastForward(1.5)');
     const log2 = await H(page, 'window.__onfoot.lifeLog(10)');
-    const df = n1.fun - n0.fun, dt = n2.thirst - n1.thirst;
+    const df = n1.fun - n0.fun, dt = n2.thirst - t2.thirst;
     expect(u.ok && log1.some((l) => l.what === 'song done'), `song: ${JSON.stringify(u)} ${JSON.stringify(log1)}`);
     expect(w.ok && log2.some((l) => l.what === 'water done'), `water: ${JSON.stringify(w)} ${JSON.stringify(log2)}`);
     expect(df >= 6 - 1.2 * 1.5 - 0.05 && df <= 6.05, `fun ${df.toFixed(2)}`);
     expect(dt >= 20 - 1.6 * 1.5 - 0.05 && dt <= 20.05, `thirst ${dt.toFixed(2)}`);
-    return `fun ${n0.fun.toFixed(1)} -> ${n1.fun.toFixed(1)} (+${df.toFixed(2)} over 1.5 min with the walk); thirst ${n1.thirst.toFixed(1)} -> ${n2.thirst.toFixed(1)} (+${dt.toFixed(2)})`;
+    return `fun ${n0.fun.toFixed(1)} -> ${n1.fun.toFixed(1)} (+${df.toFixed(2)} over 1.5 min with the walk); thirst ${t2.thirst.toFixed(1)} -> ${n2.thirst.toFixed(1)} (+${dt.toFixed(2)})`;
   });
   await check('Dance is offered only during gameNight: not Friday 20:24 or Thursday 21:00; offered Friday 20:26, Saturday 21:00 and Saturday 01:59 (Friday\'s game night)', async () => {
     const cases = [['Fri', 20 + 24 / 60, false], ['Thu', 21, false], ['Fri', 20 + 26 / 60, true], ['Sat', 21, true], ['Sat', 1 + 59 / 60, true]];
@@ -340,8 +343,8 @@ if (want('checks')) {
     await H(page, 'window.__onfoot.fastForward(0.05)');
     const t = await H(page, 'window.__onfoot.lastToast()'), log = await H(page, 'window.__onfoot.lifeLog(6)'), n = await H(page, 'window.__onfoot.needs()');
     expect(t === '' && log.some((l) => l.what === 'low thirst') && n.thirst < 30, `toast "${t}", thirst ${n.thirst}, log ${JSON.stringify(log)}`);
-    await H(page, `window.__onfoot.setClock('Sat', 21.5)`);
-    const t2 = await H(page, 'window.__onfoot.lastToast()'), c2 = await H(page, 'window.__onfoot.lastCaption()');
+    // (read in the same go: a guest may greet you a frame later, and that caption is their own)
+    const [t2, c2] = await H(page, `(() => { const o = window.__onfoot; o.setClock('Sat', 21.5); return [o.lastToast(), o.lastCaption()]; })()`);
     expect(t2 === '' && c2 === '', `after setClock: toast "${t2}", caption "${c2}"`);
     await H(page, `window.__onfoot.setNeeds({ thirst: 60 })`);
     return `"${t}" (thirst ${n.thirst.toFixed(2)}); after setClock no toast and no caption`;

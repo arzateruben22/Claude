@@ -203,6 +203,11 @@ export class FilmSky {
   private sunDir = new THREE.Vector3(0, 1, 0);
   private shown = 0;                       // the clouds fade while another weather's are drawn
   private spin = 0;
+  /** (a walk you stepped into before its clouds were made) they are made unseen and fade in whole: drawn as they came, they were wiped
+   *  over the empty sky in upright strips with a hard edge (2026-12-28) */
+  late = false;
+  /** the clouds' share for a draw of its own (the reflection); returns the one it had */
+  cloudsAt(k: number) { const was = this.u.uClouds.value as number; this.u.uClouds.value = k; return was; }
   private a = new THREE.Color(); private v = new THREE.Vector3();
 
   private pano = PANO;
@@ -288,7 +293,7 @@ export class FilmSky {
   tick(dt: number, slices = 1): boolean {
     const all = slices > 1;
     if (this.k <= 0.002) return false;
-    if (all) this.shown = 1;
+    if (all) this.shown = this.late ? 0 : 1;
     if (this.next < 0) {
       const weather = Math.abs(this.cover - this.bakedCover) > 0.012;
       if (!weather && this.bakedSun.angleTo(this.sunDir) < 0.035 && this.target) { this.shown = Math.min(1, this.shown + dt / 1.5); this.u.uClouds.value = this.shown; return false; }

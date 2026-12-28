@@ -26,6 +26,7 @@ import { lotVisitors } from './engine/lot-visitors';
 import { outfitName } from './engine/guest-visits';
 import { driverDoor } from './engine/lot-arrival';
 import * as THREE from 'three';
+import { LookTip } from './engine/look-tip';
 import { PLAZA_PALM } from './schefller/plan';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Environment } from '../game/env/Environment';
@@ -225,7 +226,7 @@ async function main(page: Embed, o: MountOptions) {
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
   world.add(house.sign);
   if (house.key) world.add(house.key);
-  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
+  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail' | 'fine') {
     const mesh = worldMeshes.find(m => m.name === base);
     if (!mesh) return false;
     const others = worldMeshes.filter(m => parts.includes(m.name));
@@ -235,6 +236,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!merged) return false;
     const low = mesh.geometry.getAttribute('position').count;
     if (range === 'shadow') lowShadows.set(mesh, low);
+    if (range === 'fine') mesh.userData.bulk ??= low;
     if (range === 'detail') detailRanges.push({ mesh, low });
     mesh.geometry.dispose();
     mesh.geometry = merged;
@@ -252,6 +254,8 @@ async function main(page: Embed, o: MountOptions) {
   // Append before HQ detail so the building is still complete on Low. Keep
   // the original sun-caster prefix on Low and full shadows on HD and Ultra.
   const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel', 'house-steel'], 'shadow');
+  // the thin steel after all the rest of it: from the Schefller's stairs Low stops before it (userData.bulk, `thin` there)
+  for (const f of ['venue-steel-fine', 'street-steel-fine']) append(joinedSteel ? 'lamp-poles' : f.slice(0, -5), [f], 'fine');
   append('venue-wood', ['house-wood'], 'shadow');
   append('venue-paint', ['house-paint'], 'shadow');
   append(joinedSteel ? 'lamp-poles' : 'venue-steel', ['hq-steel'], 'detail');
@@ -1103,6 +1107,13 @@ async function main(page: Embed, o: MountOptions) {
     const dt = stillAt ? 1e-5 : Math.min(0.1, (now - lastT) / 1000); lastT = now;
     frameBody(dt, now);
   };
+  /** how much of the face of whoever you are answering, within 3.2 m, lies under the panel (px): eyes to mouth, 17 cm */
+  const lookTip = new LookTip(), spoke = new THREE.Vector3(), eyeScale = () => camera.projectionMatrix.elements[5] * innerHeight / 2;
+  const underPanel = () => {
+    const n = player.view === 'first' ? doings.answering() : null; if (!n || Math.hypot(n.x - player.x, n.z - player.z) > 3.2) return 0;
+    n.p.eyes(spoke); const m = eyeScale() / Math.max(0.3, spoke.distanceTo(camera.position)); spoke.project(camera); if (spoke.z > 1 || Math.abs(spoke.x) * innerWidth / 2 > 180) return 0;
+    return Math.max(0, (1 - spoke.y) / 2 * innerHeight + Math.max(8, 0.17 * m) + 6 - hud.panelTop());
+  };
   /** one frame after its time step: the world, the camera, the draw (the frame loop, and stepFrames() for the checks
    *  with a fixed step and, if given, a held stick) */
   const frameBody = (dt: number, now: number, stickNow?: { x: number; y: number; run: boolean }) => {
@@ -1118,6 +1129,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!hud.paused) {
       if (look.dyaw || look.dpitch) followWalk = false;
       player.look(look.dyaw, look.dpitch);
+      lookTip.step(player, dt, Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4, player.view === 'first', underPanel(), eyeScale(), !!doings.joined || hud.repliesShown);
       const ts = performance.now();
       acc += dt;
       let n = 0;
@@ -1423,6 +1435,8 @@ async function main(page: Embed, o: MountOptions) {
     offerAt(x: number, z: number) { const [lx, lz] = L(x, z), at = { x: lx, z: lz }; return { counter: doings.nearCounter(at)?.id ?? null, group: doings.nearGroup(at)?.id ?? null, seat: doings.nearSeat(at)?.id ?? null, free: grid.isFree(lx, lz) }; },
     /** a clear line between two game points (nothing you can't act through in between) */
     sight(ax: number, az: number, bx: number, bz: number) { const [a, b] = L(ax, az), [c, d] = L(bx, bz); return doings.canSee(c, d, { x: a, z: b }); },
+    /** a guest's drawn eyes on the screen, and the pixels a metre is there (as Vega & Vinnie's hook) */
+    headAt(id: number) { const n = crowd.npcs[id]; if (!n) return null; const v = n.p.eyes(new THREE.Vector3()), m = camera.projectionMatrix.elements[5] * innerHeight / 2 / v.distanceTo(camera.position); v.project(camera); return v.z > 1 ? null : { x: Math.round((v.x + 1) / 2 * innerWidth), y: Math.round((1 - v.y) / 2 * innerHeight), m: Math.round(m) }; },
     /** where a world point (game x, z; height y) is on the screen, in CSS pixels; null if behind the camera */
     project(x: number, y: number, z: number) { const [lx, lz] = L(x, z), v = new THREE.Vector3(lx, y, lz).project(camera); return v.z > 1 ? null : { x: +((v.x + 1) / 2 * canvas.clientWidth).toFixed(1), y: +((1 - v.y) / 2 * canvas.clientHeight).toFixed(1) }; },
     lastTap() { return { ...lastTap, goal: player.pathGoal ? { seat: player.pathGoal.seat?.id ?? null, join: player.pathGoal.join ?? null, counter: player.pathGoal.counter ?? null } : null, moving: !!player.path }; },

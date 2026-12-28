@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 
 const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.split('=')[1] ?? d;
 const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html';
-const NEAR = 0.4, SAME = 0.25, W = 430, H = 932, STRIPS = 6, shots = arg('shots', ''), bad = [];
+const NEAR = 0.55, SAME = 0.25, W = 430, H = 932, STRIPS = 6, shots = arg('shots', ''), bad = [];
 // (the street at your feet as you get out: game metres, the eye and what it looks at)
 const EYE = [-6595.2, 1.63, -9384.2], AT = [-6598.2, 0, -9387.0];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

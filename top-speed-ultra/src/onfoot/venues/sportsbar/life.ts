@@ -33,7 +33,7 @@ import { TYPES, placed, surfaces, tableTop, JUKEBOX_SPOT, ADVERT_COUNT } from '.
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
 import { Holding, SET_S } from '../../engine/hold-pose';
-import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP } from './layout';
+import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP, UNIT, BAR } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
 import { TALK_MAX, type BarHud } from './hud';
@@ -790,7 +790,10 @@ export class BarLife {
     const dx = x - sx, dz = z - sz, d = Math.hypot(dx, dz);
     if (d > 25 || d < 0.5 || dx * fx + dz * fz <= 0.1 * d) return false;
     if (faceYaw !== null) { const lx = Math.sin(faceYaw), lz = Math.cos(faceYaw); if ((-dx * lx - dz * lz) / d < 0.5) return false; }
-    const ex = sx + (dx / d) * 0.45, ez = sz + (dz / d) * 0.45;
+    // (the look ends 0.45 m short of the screen. The big screen and the bar's four hang over the back bar's shelf, 0.6 m deep and "tall": theirs
+    // ends in front of the shelf. Since the bar moved there, 2026-12-08, the shelf hid all five from everyone)
+    const over = s.at[0] > BAR.back, off = over ? Math.min(d, ((UNIT.partyFace - BAR.lane + 0.05) * d) / (dx * fx + dz * fz)) : 0.45;
+    const ex = sx + (dx / d) * off, ez = sz + (dz / d) * off;
     return this.ctx.set.ray(x, z, ex, ez, isTall) >= 1;
   }
   /** the best screen from an object's place (a table, the bar): the big screen first, then the nearest in view */
@@ -1605,6 +1608,8 @@ export class BarLife {
       partyAt: g ? { x: +g.x.toFixed(2), z: +g.z.toFixed(2), heading: +g.heading.toFixed(3), how: g.partying, clip: g.p ? this.clips.playing(g.p) : null, near: g.p ? +this.clips.nearness(g.p).toFixed(2) : null, draw: g.draw, id: g.id, name: g.name, grp: g.grp?.id ?? null } : null,
       attention: this.crowd.social.attention(), chatIcons: this.ctx.barHud.talkShown().shown.map((t) => t.id) };
   }
+  /** a talk of yours goes on: someone you are in one with, the panel or the typing box up */
+  talking() { return !!this.crowd?.social.exchangeWith || !!this.chat?.open || !!document.getElementById('chips')?.classList.contains('on'); }
   /** the free-text box, for a person (their sheet's Say something), the guard, or whoever's near (the HUD's button) */
   openChat(to: number | 'guard' | null) {
     const c = this.ctx; this.closeRadial();

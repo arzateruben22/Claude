@@ -431,7 +431,7 @@ export class Environment {
       this.envGround.color.copy(ENV_GROUND).multiplyScalar(0.03 + 0.97 * this.daylight ** 1.5);
       this.envDirty = true;
     }
-    if (this.venue && this.film && (this.ahead || this.aheadFor !== this.film)) this.skyStep(); else if (this.film?.tick(dt)) this.envDirty = true;
+    if (this.venue && this.film && (this.ahead || this.aheadFor !== this.film)) { this.film.late = true; this.skyStep(); } else if (this.film?.tick(dt)) this.envDirty = true;
     this.envT -= dt;
     if (this.envDirty && this.envT <= 0) { this.envT = 4; this.envDirty = false; this.rebuildEnv(); }
   }
@@ -628,7 +628,7 @@ export class Environment {
     this.apply(); yield;                                   // (the old ring goes)
     for (let i = 0; i < 40 && !film.tick(0, 2); i++) yield;
     yield;
-    this.envDirty = false; this.envT = 4; this.rebuildEnv();
+    this.envDirty = false; this.envT = 4; const was = film.cloudsAt(1); this.rebuildEnv(); film.cloudsAt(was);
     film.park();                                           // (their noise leaves the GPU)
   }
   /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */

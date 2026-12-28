@@ -83,6 +83,8 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
   const turf = kit.get('lawn-turf', m.turf, { uv: 5, ao: false });
   const wood = kit.get('venue-wood', m.wood, { uv: 1.6, cast: true });
   const steel = kit.get('venue-steel', m.steel, { cast: true });
+  // the fine steel (stools, chair and table legs, lamp stems): joined last, so that a view from far off can stop before it (main.ts)
+  const fine = kit.get('venue-steel-fine', m.steel, { cast: true });
   const paint = kit.get('venue-paint', m.paint, { cast: true });
   const stainless = kit.get('venue-stainless', m.stainless, { cast: true });
   const brick = kit.get('frontage-brick', m.brick, { uv: 2, cast: true });
@@ -399,7 +401,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     // Copper warehouse pendants. One baked emitter per fitting and the existing nearest-light slots.
     const pendant = (x: number, z: number, y: number, wide = false) => {
       const radius = wide ? 0.44 : 0.29;
-      steel.tube([x, saw(z), z], [x, y + 0.25, z], 0.012, 4, HEX.steel);
+      fine.tube([x, saw(z), z], [x, y + 0.25, z], 0.012, 4, HEX.steel);
       paint.cyl(x, y, z, radius, 0.092, 0.22, 10, 0xc8763f, false);
       hqPaint.cyl(x, y + 0.22, z, 0.093, 0.087, 0.115, 8, 0x9e552e);
       hqSteel.cyl(x, y - 0.023, z, radius + 0.01, radius, 0.032, 10, 0xf8c578, false);
@@ -414,7 +416,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     for (let z = BZ0 + 1.5; z < BZ1; z += 2.6) pendant(cx1 - 0.2, z, 4.65);
     // high-tops: six round tables with four stools
     for (const [x, z] of [[-39.5, -39], [-32, -39], [-39.5, -10.5], [-32, -10.5], [-27, -30], [-27, -20]]) {
-      steel.cyl(x, 0, z, 0.26, 0.26, 0.03, 12, 0x222222); steel.cyl(x, 0, z, 0.04, 0.04, 1.04, 6, 0x222222);
+      fine.cyl(x, 0, z, 0.26, 0.26, 0.03, 12, 0x222222); fine.cyl(x, 0, z, 0.04, 0.04, 1.04, 6, 0x222222);
       wood.cyl(x, 1.04, z, 0.42, 0.42, 0.05, 16, 0x8a5c38);
       col.push(circ(x, z, 0.45, 'table'));
       blob(x, z, 1.4, 1.4);
@@ -435,15 +437,15 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
       for (let plank = -2; plank <= 2; plank++)
         wood.box(x + plank * 0.151, 0.75, z, 0.148, 0.065, 3.67, plank % 2 ? 0xd89252 : 0xad633e);
       for (const dz of [-1.48, 1.48]) {
-        steel.box(x, 0.045, z + dz, 0.72, 0.055, 0.08, HEX.steel);
-        steel.box(x, 0.383, z + dz, 0.095, 0.685, 0.075, HEX.steel);
+        fine.box(x, 0.045, z + dz, 0.72, 0.055, 0.08, HEX.steel);
+        fine.box(x, 0.383, z + dz, 0.095, 0.685, 0.075, HEX.steel);
       }
       col.push(box(x, z, 0.79, 3.67, 0, 'table'));
       blob(x, z, 2.43, 4.6);
       for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {
         const sx = x + side * 0.76, sz = z + (k - 1.5) * 0.9, face = faceTo(-side, 0);
         const colour = [0xd74136, 0xeeb128, 0x144f74, 0x3a715c, 0xe67439][(k + 2 + side + index) % 5];
-        cafeChair(paint, steel, sx, sz, face, colour, false);
+        cafeChair(paint, fine, sx, sz, face, colour, false);
         col.push(circ(sx, sz, 0.22, 'bench'));
         seats.push({ id: seats.length, x: sx, z: sz, y: 0.47, face, kind: 'picnic',
           at: `hall table ${index + 1}`, ax: sx + side * 0.79, az: sz });
@@ -490,7 +492,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
     blob(x, z, 1.2, 1.2);
   }
   function stool(x: number, z: number, face: number, colour: number) {
-    cafeChair(paint, steel, x, z, face, colour, true);
+    cafeChair(paint, fine, x, z, face, colour, true);
     col.push(circ(x, z, 0.2, 'stool'));
     blob(x, z, 0.8, 0.8);
   }
@@ -766,7 +768,7 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
         benchTread(wood, x, z + s * 0.68, faceTo(0, -s), 2.0);
         col.push(box(x, z + s * 0.68, 2.0, 0.34, 0, 'bench'));
       }
-      for (const sx of [-0.75, 0.75]) { steel.tube([x + sx, 0, z - 0.75], [x + sx, 0.73, z + 0.1], 0.025, 4, HEX.black); steel.tube([x + sx, 0, z + 0.75], [x + sx, 0.73, z - 0.1], 0.025, 4, HEX.black); }
+      for (const sx of [-0.75, 0.75]) { fine.tube([x + sx, 0, z - 0.75], [x + sx, 0.73, z + 0.1], 0.025, 4, HEX.black); fine.tube([x + sx, 0, z + 0.75], [x + sx, 0.73, z - 0.1], 0.025, 4, HEX.black); }
       col.push(box(x, z, 2.0, 0.85, 0, 'table'));
       blob(x, z, 2.6, 2.4);
       // the umbrella

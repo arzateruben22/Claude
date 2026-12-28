@@ -5,6 +5,16 @@ import * as THREE from 'three';
 import * as X from './car-tex';
 import { patch, withAO } from './car-kit';
 
+// (2026-12-28) A few spots of the carbon trim have no direction in their texture (its coordinates stand still there), so the anisotropic
+// shine had no tangent and came out as no number, 0 / 0: with the glow round it a row of small white rings along the open door by
+// night. Any direction in the surface does there. (Every anisotropic material: carbon, brushed and machined metal)
+const TANGENT = 'material.anisotropyB = tbn[ 1 ] * anisotropyV.x - tbn[ 0 ] * anisotropyV.y;', FIXED = '/* a tangent always */';
+if (!THREE.ShaderChunk.lights_physical_fragment.includes(FIXED)) THREE.ShaderChunk.lights_physical_fragment = THREE.ShaderChunk.lights_physical_fragment.replace(TANGENT, `${TANGENT} ${FIXED}
+	if ( ! ( dot( material.anisotropyT, material.anisotropyT ) + dot( material.anisotropyB, material.anisotropyB ) > 1e-4 ) ) {
+		material.anisotropyT = normalize( cross( abs( normal.y ) < 0.9 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ), normal ) );
+		material.anisotropyB = cross( normal, material.anisotropyT );
+	}`);
+
 export type Quality = 'phone' | 'high';
 const memo = new Map<string, THREE.Material>();
 function once<M extends THREE.Material>(key: string, make: () => M): M {

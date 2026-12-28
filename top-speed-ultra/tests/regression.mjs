@@ -8569,11 +8569,15 @@ await group('phone', async (use) => {
         // the cards mounted afresh while no canvas can be had: back from a drive
         await drive(pg, 'Free Drive'); await frames(pg, 3); await backToMenu(pg);
         await pg.waitForTimeout(6000);
-        const full = await game(pg, menuCarsInPage), nulls = await game(pg, () => window.__cmNulls);
+        let full = await game(pg, menuCarsInPage);
+        // (the live scene behind the menu drives on by itself, over bright road and dark: read once it was now and then under the line, 0.141
+        // against 0.15. It is asked again for a minute, as carsDrawn asks; a scene that has stopped drawing stays dark)
+        const heroes = [full.hero]; for (const t0 = Date.now(); full.hero <= 0.15 && !full.liar.length && Date.now() - t0 < 60000;) { await pg.waitForTimeout(1500); full = await game(pg, menuCarsInPage); heroes.push(full.hero); }
+        const nulls = await game(pg, () => window.__cmNulls);
         await shot('canvas-full');
         expect(nulls > 0, 'the stand-in refused no canvas');
         expect(!full.liar.length, `cards marked ready with nothing drawn: ${full.liar.join(', ')} ${JSON.stringify(full.cards)}`);
-        expect(full.hero > 0.15, `the scene behind the menu: ${full.hero}`);
+        expect(full.hero > 0.15, `the scene behind the menu: ${heroes.join(', ')}`);
         // meanwhile each card shows its car as an image (an <img> isn't counted against canvas memory): its picture itself since
         // 2026-12-21 (until then the last good still, standing in for a canvas), whole: ready, lit and coloured
         const backups = await game(pg, () => [...document.querySelectorAll('.mp-car')].map((c) => { const i = c.querySelector('.mp-car-img img'); return !!i && i.complete && i.naturalWidth > 0; }));
@@ -8588,7 +8592,7 @@ await group('phone', async (use) => {
         await shot('canvas-back');
         const after = await game(pg, () => document.querySelectorAll('.mp-car-img .car-still-img, .mp-car-img .car-still[data-own="0"]').length);
         expect(after === 0, `${after} stand-in pictures left once every car's own could be made`);
-        return `${nulls} canvases refused, no card marked ready blank, each showed its car as an image throughout, hero ${full.hero}; ${r}`;
+        return `${nulls} canvases refused, no card marked ready blank, each showed its car as an image throughout, hero ${heroes.join(', ')}; ${r}`;
       });
       await check('menu cars: no page errors on the menu cars page', () => { expect(!mc.errors.length, mc.errors.slice(0, 3).join(' | ')); });
     } finally { await mc.ctx.close(); }
@@ -12877,14 +12881,16 @@ await group('chat', async () => {
       await game(B, () => window.__tsuChat.talk(true));
       // (the first sound over a fresh connection can be slow under SwiftShader: a second window if the first heard nothing)
       let talking = await sample();
-      if (!talking.heard) talking = await sample();
+      // (more windows, 45 s at most, while a busy machine has the connection down: "talking" then has no voice at all to read)
+      for (let t = 0; t < 18 && !talking.heard; t++) talking = await sample();
       talking.bTalking = (await S(B)).voice.talking;
       const rows = [];
       // (each row once A's gain has reached the curve at B's new distance: under SwiftShader A's timers can lag by seconds)
-      const settled = () => until(A, (id) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, idB);
+      // (and A has heard that B moved: until then its old distance and old gain agree too, and the row read the last one's)
+      const settled = (ds) => until(A, ({ id, ds }) => { const s = window.__tsuChat.state(), l = s.voice.levels.find((x) => x.id === id), n = s.near.find((x) => x.id === id); return !!l && !!n && Math.abs(n.d - ds) < 4 && Math.abs(l.applied - window.__tsuChat.gain(n.d)) < 0.02; }, { id: idB, ds });
       // (and the sound itself: under load the audio thread can play the old gain for seconds after the param reads the
       // new one, so up to three more windows while what is heard still sits on the old gain)
-      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(); let r = await sample(); for (let t = 0; t < 3 && r.heard && Math.abs(r.ratio - r.applied) >= 0.1; t++) r = await sample(); rows.push(r); }
+      for (const ds of [5, 15, 30, 50]) { await place(B, s0 + ds, 1); await A.waitForTimeout(600); await settled(ds); let r = await sample(); for (let t = 0; t < 3 && r.heard && Math.abs(r.ratio - r.applied) >= 0.1; t++) r = await sample(); rows.push(r); }
       await game(A, () => window.__tsuChat.muteAll(true)); await A.waitForTimeout(600);
       const all = await sample(1500);
       // (B to 70 m while all is muted, then unmuted: a voice past 60 m stays silent; unmuting at 48 m first would ramp its
