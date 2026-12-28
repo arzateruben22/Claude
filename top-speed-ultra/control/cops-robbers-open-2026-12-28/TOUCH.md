@@ -1,6 +1,6 @@
 # Touch rounds
 
-I used the same two-finger controller for both builds, with a fresh session for each pair and a tap on Again between the two roles. [First play](BEFORE.md) explains how it drives. I reviewed all 552 captures per build in contact sheets and checked the problem frames at full size. Each row follows its own traffic and steering.
+The matched series compares `2dda0d3` to `2f1134c`, before the updated cockpit, final prompts and result-button fix. I used the same two-finger controller for both builds, with a fresh session for each pair and a tap on Again between the two roles. [First play](BEFORE.md) explains how it drives. I reviewed all 552 captures per build in contact sheets and checked the problem frames at full size. Each row follows its own traffic and steering.
 
 Times are the first player splash to land, sampled every half second. A gap counts seconds with no rival or the rival over 100 m away. The recorded video uses separate, more frequent steering inputs.
 
