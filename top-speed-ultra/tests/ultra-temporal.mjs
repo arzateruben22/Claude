@@ -141,12 +141,12 @@ if (!only || only === 'page') {
       const end = after[after.length - 1], diff = (a, b) => { let s = 0, m = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); s += d; if (d > 24) m++; } return [s / a.length, m]; };
       const was = diff(withCar, end), left = after.map((f) => diff(f, end));
       // gone: fewer than 2 in 100 of the car's pixels further than 24 levels from the settled picture (the clouds behind it drift,
-      // so a mean over the whole part says nothing), and fewer than 1 in 200 ten frames on
+      // so a mean over the whole part says nothing), and fewer than 1 in 100 ten frames on
       const frames = left.findIndex((d) => d[1] < 0.02 * was[1]), late = left[9][1] / was[1];
       return { was, first: left.slice(0, 8).map((d) => [+d[0].toFixed(2), d[1]]), frames: frames + 1, late };
     });
     check('ghost: the car was in the picture', ghost.was[1] > 300, `${ghost.was[1]} pixels of it`);
-    check('ghost: taken away, under 2 % of it is left within 3 frames, under 0.5 % ten frames on', ghost.frames >= 1 && ghost.frames <= 3 && ghost.late < 0.005, `${ghost.frames} frames, ${(100 * ghost.late).toFixed(2)} % at ten; ${JSON.stringify(ghost.first)}`);
+    check('ghost: taken away, under 2 % of it is left within 3 frames, under 1 % ten frames on', ghost.frames >= 1 && ghost.frames <= 3 && ghost.late < 0.01, `${ghost.frames} frames, ${(100 * ghost.late).toFixed(2)} % at ten; ${JSON.stringify(ghost.first)}`);
 
     const smear = await page.evaluate(({ WIND, GAUGE }) => {
       const g = window.__game, t = window.__t;

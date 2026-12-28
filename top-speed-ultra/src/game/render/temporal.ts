@@ -119,7 +119,10 @@ void main() {
     vec3 bmin = mix(max(lo, mu - 1.25 * sd), min(lo, mu - 3.0 * sd), same), bmax = mix(min(hi, mu + 1.25 * sd), max(hi, mu + 3.0 * sd), same);
     vec3 h = clamp(toY(was.rgb), bmin, bmax);
     // a sample that fell on the pixel counts for more than one that fell beside it
-    float a = max(mix(0.10, 0.25, wc), 0.3 * (1.0 - same));
+    // ... and more where the picture moves (a history read between its pixels every frame softens; a fresher one does
+    // not), less where it stands (nothing softens there, and a quarter of each new frame made a standing edge wobble)
+    float mv = smoothstep(0.05, 1.0, length((huv - vUv) * outSize));
+    float a = max(mix(mix(0.04, 0.10, wc), mix(0.10, 0.25, wc), mv), 0.3 * (1.0 - same));
     // (rain, and the streaks of speed at the two sides of the view: thin lines that are somewhere else every frame. The
     // history gives way faster where they are, bright and dark alike: favouring what is brighter washed the road out)
     a = max(a, max(0.45 * lively.x, 0.35 * lively.y * smoothstep(0.2, 0.42, abs(vUv.x - 0.5))));
@@ -127,7 +130,9 @@ void main() {
   }
   col = fromY(col);
   // (8 bits: without this a slow change smaller than half a step never arrives)
-  col += (hash(gl_FragCoord.xy + vec2(frame * 17.0, frame * 5.0)) - 0.5) / 255.0;
+  // (the same pattern every frame: one that changed was half a level of flicker by itself, and the crisping doubled it;
+  // neighbours round at different points, so a slow change still arrives across them)
+  col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(log2(max(dot(vpW, w), 0.05) / 0.05) / 20.0, 0.0, 1.0));
 }`;
 

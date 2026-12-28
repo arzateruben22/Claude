@@ -3712,7 +3712,7 @@ export class Game {
         const t = this.temporal = new TemporalPass();
         t.depth = rt.depthTexture; t.car = this.car?.body ?? null;
         // (the crisping and the grain are the last thing done to the picture now, at the screen's own pixels)
-        if (this.grade) { t.grain.value = this.grade.grain.value * 1.5; this.grade.grain.value = 0; this.grade.sharp.value = 0; } else t.grain.value = 0;
+        if (this.grade) { t.grain.value = this.grade.grain.value; this.grade.grain.value = 0; this.grade.sharp.value = 0; } else t.grain.value = 0;
         c.addPass(t);
       }
       this.composer = c;
