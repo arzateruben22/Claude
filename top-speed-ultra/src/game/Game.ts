@@ -2451,9 +2451,9 @@ export class Game {
   }
 
   quitToMenu() { this.starts++; if (this.starting) this.ev.loading(false); this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; if (!this.testRide) this.profile.save(); this.riding = false; this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); }
-  cycleRadio() { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
+  cycleRadio() { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
   // tune a station directly (the radio card), -1 for off
-  tuneRadio(i: number) { if (this.attract) return; this.audio.start(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
+  tuneRadio(i: number) { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
   // Ultra Realism opens at level 5; then each of its parts can be switched on its own
   get ultraOpen() { return this.profile.level >= 5; }
   private ultraOn() { return this.settings.ultra && this.ultraOpen && !this.attract; }
@@ -2518,7 +2518,7 @@ export class Game {
     this.paused = on; this.testHold = false;
     if (on && this.armsDue) this.configureCar();
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
-    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) { this.profile.save(); this.progress.save(); } this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
+    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) { this.profile.save(); this.progress.save(); } this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume(this.audio.rise)) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
     this.publish();
     if (!on) this.restage();
   }
@@ -5382,7 +5382,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         p.d += (-contact.nx * cosH + contact.nz * sinH) * contact.depth;
       }
       // (stopped against a car with the pedal held toward it: it gives way, and you go no faster than it does)
-      const gives = p.airborne ? 0 : this.traffic.shove(contact, view, p.gear < 0 ? -c.brake : c.throttle, dt, this.city?.traffic.passer ?? this.city?.traffic.chaser);
+      const gives = p.airborne ? 0 : this.traffic.shove(contact, view, p.gear < 0 ? -c.brake : c.throttle, c.steer, dt, this.city?.traffic.passer ?? this.city?.traffic.chaser);
       if (gives) { const over = contact.speed - gives; if (over > 0) p.push(contact.nx * over, contact.nz * over, 0); continue; }
       if (contact.speed <= 0) continue;
       const cl = this.traffic.classes[contact.car.cls];

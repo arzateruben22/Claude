@@ -82,7 +82,7 @@ const SWAP_DIFF = 9, CHASE_NEAR = 2;
 const VEIL = 25, GROUND_LIFT = 0.3;
 const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, LUMA_DIP = 15, DARK_RISE = 0.12;
 // besides that floor, against each frame's own neighbours: no frame (nor DARK_RUN in a row) more than DARK_DROP under both the
-// frame before and the frame after, none with a mean under TRUE_BLACK or over BLOWN. --night: the visit after dark. --plant: one
+// frame before and the frame after, none with a mean under TRUE_BLACK or over BLOWN. --night: the visit after dark. --bare: the held picture of the swap (StepHold.ts) off, so the two scenes themselves are measured against the same limits. --plant: one
 // black frame and one 20 % darker one put into Get out by hand, to see that both are named
 const DARK_DROP = 0.15, DARK_RUN = 2, TRUE_BLACK = 12, BLOWN = 190, SLOW_DIP = 0.5;   // (SLOW_DIP: the darkest frame at least this share of the median of all of them)
 // (--third: the camera ends 2.4 m behind you, so at the same 3.5 m/s the step needs longer)
@@ -122,7 +122,9 @@ await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, night 
       all += d; tile[k] += d; n[k]++; if (y < H * 0.15) { top += d; topN++; }
     }
     let w = 0; for (let k = 1; k < 100; k++) if (tile[k] / n[k] > tile[w] / n[w]) w = k;
-    f.local = { top: +(top / topN).toFixed(1), tile: +(tile[w] / n[w]).toFixed(1), at: [w % 10, Math.floor(w / 10)] };
+    // (the car's half of the frame, its mean colour in each: a silver wing turned black, or a white door olive, reads here)
+    const half = (d) => { const c = [0, 0, 0]; let m = 0; for (let y = 0; y < H * 0.55; y++) for (let x = 0; x < W; x++, m++) { const j = (y * W + x) * 4; c[0] += d[j]; c[1] += d[j + 1]; c[2] += d[j + 2]; } return c.map((v) => Math.round(v / m)); };
+    f.local = { car: [half(a), half(b)], top: +(top / topN).toFixed(1), tile: +(tile[w] / n[w]).toFixed(1), at: [w % 10, Math.floor(w / 10)] };
     return all / (W * H);
   };
   window.requestAnimationFrame = (cb) => raf((t) => {
@@ -182,6 +184,8 @@ await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, night 
       if (g.crossing && !g.crossing.returning && g.crossing.progress >= 0.54 - 1e-6 && g.frames !== g0 && !rec.swapDone) {
         rec.hx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
         rec.hx.drawImage(g.renderer.domElement, 0, 0, W, H); rec.heldDrive = rec.hx.getImageData(0, 0, W, H).data;
+        // (before the ground's own redraw below, which has none of the car's light: the still showed a black car)
+        if (rec.stills) { rec.big = Object.assign(document.createElement('canvas'), { width: 790, height: 844 }); rec.big.getContext('2d').drawImage(g.renderer.domElement, 0, 0, 390, 844); }
         if (!rec.ground && g.composer && g.stepLift) {
           // (the lower left of the frame there is the asphalt beside the car; the same frame once more with the step's lift at nothing)
           const patch = (d) => { let s = 0, n = 0; for (let y = Math.round(H * 0.6); y < H * 0.95; y++) for (let x = Math.round(W * 0.05); x < W * 0.35; x++, n++) { const j = (y * W + x) * 4; s += (d[j] + d[j + 1] + d[j + 2]) / 3; } return +(s / n).toFixed(1); };
@@ -189,7 +193,6 @@ await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, night 
           v.set(0, 0); again(); const c = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d'); c.drawImage(g.renderer.domElement, 0, 0, W, H);
           rec.ground = f.ground = [patch(rec.heldDrive), patch(c.getImageData(0, 0, W, H).data)]; v.copy(lift); again();
         }
-        if (rec.stills) { rec.big = Object.assign(document.createElement('canvas'), { width: 790, height: 844 }); rec.big.getContext('2d').drawImage(g.renderer.domElement, 0, 0, 390, 844); }
       }
       rec.ctx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
       rec.ctx.drawImage(cv, 0, 0, W, H);
@@ -250,6 +253,9 @@ function analyse(ticks) {
     swap = { metres: +Math.hypot(left[0], left[1], left[2]).toFixed(3), moved: +Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]).toFixed(3), degrees: +deg(2 * Math.acos(dot)).toFixed(2), fov: +Math.abs(left[3]).toFixed(2), fovMoved: +Math.abs(b[7] - a[7]).toFixed(2),
       luma: A.luma !== undefined && B.luma !== undefined ? +Math.abs(B.luma - A.luma).toFixed(1) : null, diff: B.diff !== undefined ? +B.diff.toFixed(1) : null, held: B.held !== undefined ? +B.held.toFixed(1) : null, ...B.local };
   }
+  // (2026-12-28) what is seen after it: each picture against the one before over 0.3 s of the step, and the same just before it
+  // (the first picture of the new scene is the old one's, held over it: that alone proves nothing)
+  if (swap) { const T = (f) => f.cross?.elapsed ?? 0, at = T(drawn[swapAt]), near = (from, to) => drawn.slice(1).filter((f) => f.diff !== undefined && f.cross && T(f) - at >= from && T(f) - at <= to).map((f) => +f.diff.toFixed(1)); swap.after = near(-1e-6, 0.3); swap.before = near(-0.3, -1e-6); }
   // the picture's own change from tick to tick (mean absolute difference, 0..255), largest and median; brightness
   const diffs = ticks.filter((f) => f.diff !== undefined).map((f) => f.diff);
   const sorted = [...diffs].sort((x, y) => x - y);
@@ -389,12 +395,15 @@ async function visit(id, link, s, lane) {
   if (flag('tight')) console.log('  tight bay', JSON.stringify(await page.evaluate(() => window.__onfoot.neighbour(0.4))));
   // 2. Get out
   const getout = await record('Get out', async () => {
-    await page.evaluate(([stills, plant]) => {
+    await page.evaluate(([stills, plant, bare]) => {
+      window.__bare ??= bare;
       const g = window.__game;
       document.querySelector('.venue-park .getout').click();
       const c = g.crossing, walk = c.walk, rec = window.rec;
       rec.offset = null;   // (each venue its own origin)
       rec.plant = plant; rec.planted = 0;
+      // (--bare: the held picture of one scene over the first of the other never shows, so the two scenes themselves are compared)
+      if (window.__bare) for (const q of g.composer?.passes ?? []) { const u = q.uniforms?.uHoldK ?? q.material?.uniforms?.uHoldK; if (u && !u.bare) { u.bare = true; Object.defineProperty(u, 'value', { get: () => 0, set() {} }); window.__bare = 'on'; } }
       rec.stills = stills; rec.big = null; rec.heldDrive = rec.heldWalk = null; rec.swapDone = false; rec.ground = null; rec.backHeld = 0;
       const drive = c.drive;
       c.drive = function (eye, dt) {
@@ -418,7 +427,7 @@ async function visit(id, link, s, lane) {
         if (!rec.offset) { const d = (window.__onfoot.yourCar?.() ?? window.__onfoot.outside?.()).door; rec.offset = { x: d.x - door.x, z: d.z - door.z }; }
         return walk.call(this, eye, door, dt);
       };
-    }, [flag('stills'), flag('plant')]);
+    }, [flag('stills'), flag('plant'), flag('bare')]);
     await page.waitForFunction(() => window.__onfootError || window.__game.venue()?.phase === 'foot');
     // (the door may still be shutting behind you: its own clock, after you have control)
     await page.evaluate(async () => { for (let i = 0; i < 14; i++) await new Promise(requestAnimationFrame); });
@@ -588,6 +597,7 @@ try {
         expect(q.swap && q.swap.metres < SWAP_M && q.swap.degrees < SWAP_DEG && q.swap.fov < SWAP_FOV, `${id} ${k}: the swap moved the camera ${JSON.stringify(q.swap)} (limits ${SWAP_M} m, ${SWAP_DEG} deg, ${SWAP_FOV} deg fov)`);
         expect(q.swap && q.swap.held !== null && q.swap.held <= SWAP_DIFF, `${id} ${k}: the picture changed by ${q.swap?.held} at the swap, both scenes held at the same pose (limit ${SWAP_DIFF})`);
         expect(q.swap && q.swap.luma !== null && q.swap.luma <= SWAP_LUMA, `${id} ${k}: the picture's brightness stepped ${q.swap?.luma} at the swap (limit ${SWAP_LUMA})`);
+        console.log(`  ${id} ${k}: the picture's change from frame to frame over 0.3 s after the swap ${q.swap?.after?.join(' ')} (before it ${q.swap?.before?.join(' ')})${flag('bare') ? `; the two scenes themselves at one pose ${q.swap?.held}, the car's half ${JSON.stringify(q.swap?.car)}` : ''}`);
         {
           const m = q.meanTrack, low = [];
           m.forEach((v) => { if (v[2] < TRUE_BLACK) low.push(`black, mean ${v[2]} (${v[0]} p${v[1]})`); else if (v[2] > BLOWN) low.push(`blown out, mean ${v[2]} (${v[0]} p${v[1]})`); });

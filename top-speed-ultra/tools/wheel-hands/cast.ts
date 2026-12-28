@@ -8,7 +8,7 @@ import { elbowFor } from '../../src/onfoot/blocky/arms';
 import { rimOf } from '../../src/onfoot/blocky/rims';
 import { castBones, castHeldHand, castMovingHand, packBones, rimSeen, type CastGrip } from '../../src/onfoot/blocky/cast-hands';
 import { heldHand, heldOf, movingHand, type RimKind } from '../../src/onfoot/blocky/wheel-hands';
-import { Bones, V3, add, carToW, cross, dot, madd, mul, norm, sub, wToCar, G_FINGER, G_PALM, G_THUMB } from '../../src/preview/hands-sdf';
+import { Bones, V3, add, carToW, cross, dot, madd, mul, norm, rot, sub, wToCar, G_FINGER, G_PALM, G_THUMB } from '../../src/preview/hands-sdf';
 import { bonesOf, dimsOf, fieldOf, RELAXED, type LiveHand } from '../../src/preview/hands-live';
 import { dirHandToG, first, Grip, HELD as HOW } from '../../src/preview/hands-wheel';
 import { EYE } from '../../src/preview/spec';
@@ -21,6 +21,23 @@ const womans = (id: HandsId) => id === 'luna' || HANDS[id].from === 'luna';
 function gripOf(id: HandsId, kind: RimKind, q0?: number[] | null): Grip {
   const R = rimOf(kind), eye = R.fromW(carToW([EYE.x, EYE.y, EYE.z])), H = handOf(id), how = HOW[HANDS[id].from ?? (id as 'luna' | 'chad')][kind];
   return first(H, R, eye, q0 !== undefined ? { ...how, q: q0 } : how);
+}
+/** thumbs whose place no search found well, each chosen by eye from the seat (2026-12-28; the numbers are `first`'s q). Leila's on the shared rim: Luna's own place has no answer for her longer bones, so the whole rim was searched,
+ *  and what scored best lay 35 degrees further round it, her nail turned 29 degrees off the driver onto the thumb's lower side. The men's on the OC Halo: with Chad's their tips lay 5 to 12 mm past the grip's end (hands-wheel.ts HELD);
+ *  Danny's, which ended on it, is held where it was */
+const PLACED: Partial<Record<string, number[]>> = {
+  'leila-farahani shared': [46.5, 90, 68, 36, -6, -4, -2, 3],
+  'mateo-reyes halo': [32, 96, 59.5, 24.5, -6, -2.5, 6, 3], 'danny-tran halo': [48, 105, 60, 32, -6, -4, -0.5, 3], 'marcus-bell halo': [36.5, 100, 62, 20, 3, -2.5, -2, 3], 'driver-m halo': [40, 92.5, 55, 21.5, -6, -0.5, 7.5, 0],
+};
+/** fingers that closed badly by themselves, each set by eye from the seat (2026-12-28): how much further the knuckle turns than it closed, the bend of the middle joint and of the last, and how far the finger leans over towards its
+ *  neighbour (deg). Danny's first finger on the thin rim: its last joint closed to 0.4 mm from the wood, so its pad was pressed flat there, with a corner below the rim; the bone 1.4 mm and more off it, it is round. Jessica's on the
+ *  Rovente's thick grip: short fingers reach furthest round it with the last joint bent more than the middle one, 65 and 76, 55 and 85, where Luna's, whose skin they wear, bend 100 and 30, 94 and 52: a knob beside the paddle and a
+ *  thin bone below it. The lean keeps her middle and ring fingertips together: on Luna's hand their skin is one there */
+const BENT: Partial<Record<string, Record<number, [number, number, number, number?]>>> = { 'danny-tran thin': { 0: [-4, 106, 49] }, 'jas-cruz scarlatta': { 1: [-11, 82, 30, 8], 2: [-17, 74, 43, -7], 3: [-13, 55, 56] } };
+function bent(g: Grip, f: number, [first, middle, last, lean = 0]: [number, number, number, number?]) {
+  const D = g.bones.digits[f], rad = Math.PI / 180, over = (v: V3) => rot(v, D.dorsal[0], lean * rad), axis = over(norm(cross(D.dirs[0], D.dirs[1]))), J: V3[] = [D.joints[0]], dirs: V3[] = [], dorsal: V3[] = []; let d = over(D.dirs[0]), n = D.dorsal[0];
+  [first, middle, last].forEach((a, k) => { d = rot(d, axis, a * rad); n = rot(n, axis, a * rad); dirs.push(d); dorsal.push(n); J.push(madd(J[k], d, Math.hypot(...sub(D.joints[k + 1], D.joints[k])))); });
+  g.bones.digits[f] = { ...D, joints: J, dirs, dorsal, flex: [D.flex[0] + first, middle, last] };
 }
 /** the thumb's place walked downhill from the approved one, every step away from it counted against it: the finished skin follows a small move and tears in a big one */
 function near(id: HandsId, kind: RimKind, g0: Grip, q0: number[]): Grip {
@@ -55,9 +72,11 @@ export function castGrips(ids: readonly HandsId[]) {
   const grip = {} as Record<HandsId, Record<RimKind, CastGrip>>, q0: Record<string, number[]> = {}, s0: Record<string, number> = {};
   for (const id of [...new Set<HandsId>([...ids.map((i) => (HANDS[i].from ?? i) as HandsId), ...ids])]) { grip[id] = {} as Record<RimKind, CastGrip>; for (const kind of RIMS) {
     // (the thumb lies where the approved one does; one it does not suit moves it as little as it can: near)
-    const from = HANDS[id].from; let g = gripOf(id, kind, from ? q0[from + kind] : undefined); s0[id + kind] = g.score;
-    if (from && g.score > Math.max(9, s0[from + kind])) g = near(id, kind, g, q0[from + kind]);
-    if (from && kind === 'halo') g = laidAs(id, kind, g, q0[from + kind]);
+    const from = HANDS[id].from, own = PLACED[`${id} ${kind}`]; let g = gripOf(id, kind, own ?? (from ? q0[from + kind] : undefined)); s0[id + kind] = g.score;
+    if (own && g.q.some((x, i) => Math.abs(x - own[i]) > 1e-6)) throw new Error(`${id} ${kind}: the thumb can't lie where it is put`);
+    if (from && !own && g.score > Math.max(9, s0[from + kind])) g = near(id, kind, g, q0[from + kind]);
+    if (from && !own && kind === 'halo') g = laidAs(id, kind, g, q0[from + kind]);
+    for (const [f, b] of Object.entries(BENT[`${id} ${kind}`] ?? {})) bent(g, +f, b);
     q0[id + kind] ??= g.q; grip[id][kind] = placed(id, kind, g);
     if (!from) { const H = heldOf(id, kind), d = Math.hypot(...sub(H.o, grip[id][kind].o)), e = Math.hypot(...sub(H.fd, grip[id][kind].fd)); if (d > 0.01 || e > 1e-3) throw new Error(`${id} ${kind}: not the finished hand's own grip (${d}, ${e})`); }
     console.log(id, kind, 'score', g.score.toFixed(1), 'flex', g.bones.digits.map((x) => x.flex.map(Math.round).join('/')).join(' '), Object.entries(g.terms).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(' '));
