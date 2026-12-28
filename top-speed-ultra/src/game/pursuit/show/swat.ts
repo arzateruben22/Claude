@@ -341,12 +341,14 @@ vec3 shine( vec3 lamp, vec3 p, vec3 n ) { vec3 d = lamp - p; float r = dot( d, d
 		turn = mat2( cos( a ), -sin( a ), sin( a ), cos( a ) );
 		objectNormal.xz = turn * objectNormal.xz;
 	}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+	if ( low > 0.5 ) { mvPosition.xyz *= fore( -mvPosition.z ); gl_Position = projectionMatrix * mvPosition; }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-	float hurt = 0.0; vec3 up = vec3( instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y );      // (straight up, in the wall's own frame: it lies as the road climbs)
+	float hurt = 0.0, low = 0.0; vec3 up = vec3( instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y );      // (straight up, in the wall's own frame: it lies as the road climbs)
 	if ( what > ${PANEL * PARTS}.0 - 0.5 ) {      // (the panel: as big as the board on it is drawn, and straight up from the same corner, 2 cm behind it on any slope; groundFx.ts BOARD)
 		vec3 at = vec3( ${HW}, 0.0, ${(BOARD_Z - 0.02).toFixed(2)} ) + up * ${BOARD_Y.toFixed(2)}; float m = max( 0.05, -( modelViewMatrix * instanceMatrix * vec4( at, 1.0 ) ).z );
 		float grow = m > ${WALLS - 70}.0 ? 0.0 : max( 1.0, ( aLook.y > ${F.toFixed(1)} ? mix( ${BOARD_PX[0]}.0, ${BOARD_PX[1]}.0, aLook.z ) : 0.0 ) * 2.0 * m / ( projectionMatrix[1][1] * uH * ${BOARD_W.toFixed(2)} ) );
-		vec4 b = vec4( ${BOARD_W.toFixed(2)}, ${(BOARD_W * BOARD_H).toFixed(2)}, 0.0, 0.0 ); b.xy *= grow; if ( aLook.y > ${F.toFixed(1)} && grow > 0.0 ) b = hang( ( modelMatrix * instanceMatrix * vec4( at, 1.0 ) ).xyz, normalize( instanceMatrix[0].xyz ), b.x );
+		vec4 b = vec4( ${BOARD_W.toFixed(2)}, ${(BOARD_W * BOARD_H).toFixed(2)}, 0.0, 0.0 ); b.xy *= grow; if ( aLook.y > ${F.toFixed(1)} && grow > 0.0 ) b = hang( ( modelMatrix * instanceMatrix * vec4( at, 1.0 ) ).xyz, normalize( instanceMatrix[0].xyz ), b.x ); low = b.w;
 		transformed = at + vec3( ( position.x - at.x ) * b.x / ${BOARD_W.toFixed(2)}, 0.0, 0.0 ) + up * ( ( position.y - ${BOARD_Y.toFixed(2)} ) * b.y / ${(BOARD_W * BOARD_H).toFixed(2)} - b.z );
 	} else if ( aFig.w < 0.0 ) transformed = vec3( position.x, 0.0, position.z ) + up * position.y;
 	else if ( aFig.w > 0.0 ) { transformed.xz = aFig.xy + turn * ( transformed.xz - aFig.xy ); transformed.y *= 1.0 - 0.07 * aLook.w; }
