@@ -69,6 +69,7 @@ export interface RetroWorld {
   cloudDark?: number;
   sky?: THREE.Object3D | null;  // the realistic sky, hidden while this one shows
   hemi?: THREE.HemisphereLight | null;
+  asDrive?: boolean;            // a walking page under the drive's own light (Environment.setVenueTime): it keeps the drive's sky
   clouds?: THREE.Mesh | null;   // the cloud deck: cut out with hard edges while this style shows
   flare?: THREE.Object3D | null; // a lens flare drawn over the finished frame: a camera's artefact, kept off here
   sun?: THREE.DirectionalLight | null;  // the light that casts the shadows (its shadow camera's depth range)
@@ -874,7 +875,10 @@ export class RetroSkyOver {
     const u = (this.sky.mesh.material as THREE.ShaderMaterial).uniforms;
     u.tOver.value = depth; u.uOverK.value = k;
   }
-  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number) {
+  /** `stars`: the page's stars, drawn on black, stay where they are brighter than this sky */
+  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number, stars = false) {
+    const m = this.sky.mesh.material as THREE.ShaderMaterial;
+    m.blending = stars ? THREE.CustomBlending : THREE.NormalBlending; m.blendEquation = stars ? THREE.MaxEquation : THREE.AddEquation;
     this.aim(r, camera, w, fog, depth, k);
     const auto = r.autoClear, shadows = r.shadowMap.autoUpdate;
     r.autoClear = false; r.shadowMap.autoUpdate = false;

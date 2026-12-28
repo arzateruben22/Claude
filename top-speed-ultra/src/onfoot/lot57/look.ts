@@ -12,7 +12,8 @@ import { walkingPhone, walkingLean } from '../../game/render/budget';
 // On every preset: the mountains with form, the retro look's clouds, and golden hour's warm sky (lot57/sky.ts), the
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
-import { STEP_LIFT_GLSL, STEP_LIFT, STEP_GLARE } from '../../game/CabinStep';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../game/StepHold';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, stepShare } from '../../game/CabinStep';
 import * as THREE from 'three';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
 import { venueBuffers } from '../engine/venue-resolution';
@@ -20,6 +21,7 @@ import { isDrawn } from '../../game/render/own-pixels';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { guardGlow } from '../../game/render/glow-guard';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -54,7 +56,8 @@ const GradeShader = {
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
-${STEP_LIFT_GLSL}
+${STEP_LIFT_HD_GLSL}
+${STEP_HOLD_GLSL}
 void main() {
   vec4 c = texture2D( tDiffuse, vUv );
   float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -66,8 +69,9 @@ void main() {
   { float lm = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); c.rgb = mix( vec3( lm ), c.rgb, 1.0 + 0.1 * uPunch ); }
   vec2 p = ( vUv - 0.5 ) * vec2( uAspect, 1.0 );
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
-  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as on Low)
-  gl_FragColor = c;
+  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as in the drive)
+  ${stepHoldMix('c.rgb')}
+  gl_FragColor = vec4( c.rgb, 1.0 );   // (a car's paint keeps its share of the glow in the alpha: left there, the page behind the canvas shone through it)
 }`,
 };
 
@@ -107,7 +111,7 @@ export class Look {
   /** noAO: what ambient occlusion must not see (the sky's far layers: the ring of mountains at the far plane went
    *  black under GTAO, whose depth there has no precision left). env: the game's Environment, whose sky layers the
    *  page re-dresses (lot57/sky.ts) */
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private sun: THREE.DirectionalLight, private flare: THREE.Object3D, private noAO: THREE.Object3D[] = [], env?: ConstructorParameters<typeof SkyDress>[0]) {
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private sun: THREE.DirectionalLight, private flare: THREE.Object3D, private noAO: THREE.Object3D[] = [], private env?: ConstructorParameters<typeof SkyDress>[0] & { asDrive?: boolean; film?: { whole: boolean } | null }) {
     this.toon = new Toon(renderer);
     if (env) { this.sky = new SkyDress(env); this.hemi = env.hemi; }
   }
@@ -181,12 +185,13 @@ export class Look {
         const hide = g.overrideVisibility.bind(g), far = this.noAO, mir = () => this.mirror?.mesh;
         g.overrideVisibility = () => { hide(); for (const o of far) o.visible = false; const m = mir(); if (m) m.visible = false;
           // a mesh without normals (the rooftop's water, painted glows) came out black: nothing to shade it by, so it is left out
-          this.scene.traverseVisible((o) => { const q = o as THREE.Mesh; if (q.isMesh && !q.geometry.getAttribute('normal')) q.visible = false; }); };
+          this.scene.traverseVisible((o) => { const q = o as THREE.Mesh; if (q.isMesh && (q.userData.noAO || !q.geometry.getAttribute('normal'))) q.visible = false; }); };
         g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
         this.gtao = g; c.addPass(g); names.push('ambient occlusion (GTAO)');
       }
       if (P.bloom) {
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.88);
+        guardGlow(this.bloom);
         if (pr > 1) shareFirstBloom(this.bloom);
         this.bloom.renderTargetBright.depthBuffer = false;
         for (const target of [...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) target.depthBuffer = false;
@@ -202,7 +207,7 @@ export class Look {
       }
       c.addPass(new OutputPass()); names.push('output (tone map, sRGB)');
       if (screenAA) { c.addPass(venueFXAA()); names.push('FXAA'); }
-      if (P.grade) { this.grade = new ShaderPass(GradeShader); this.grade.uniforms.uPunch.value = P.ao ? 1 : 0; c.addPass(this.grade); names.push('grade (vignette, split tone, golden hour)'); }
+      if (P.grade) { this.grade = new ShaderPass(GradeShader); Object.assign(this.grade.uniforms, STEP_HOLD.uniforms); this.grade.uniforms.uPunch.value = P.ao ? 1 : 0; c.addPass(this.grade); names.push('grade (vignette, split tone, golden hour)'); }
       if (c.renderTarget2.samples) names[0] += `, MSAA ${c.renderTarget2.samples}x`;
       this.passNames = names;
       c.setPixelRatio(pr); c.setSize(innerWidth, innerHeight);
@@ -277,10 +282,11 @@ export class Look {
     // the sun's height (the sun's light points from its position to its target; the moon's is bluer than it is red)
     const sd = this._sd.copy(this.sun.position).sub(this.sun.target.position).normalize();
     this.sunAlt = +(Math.asin(THREE.MathUtils.clamp(sd.y, -1, 1)) * 180 / Math.PI).toFixed(2);
-    const day = this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
+    const day = !this.env?.asDrive && !this.env?.film && this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
+    // (under the drive's light the evening has the drive's own colours, no gold of this page's over them)
     this.gold = day ? THREE.MathUtils.smoothstep(0.42 - sd.y, 0, 0.32) : 0;
     if (this.gtao) this.gtao.blendIntensity = this.aoK * (1 - STEP_LOOK.k);   // (the step out of the car: the drive's ground has no such shade)
-    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare); }
+    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(stepShare(1 - this.night ** (4 / 3))); }
     this.placeSpots();
     // golden hour's light for this frame only (Environment's own colours are put back after the frame): the low sun
     // a deeper amber and the sky's light warmer, as the warmed sky shows

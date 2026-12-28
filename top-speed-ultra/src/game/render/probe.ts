@@ -230,6 +230,16 @@ export class ReflectionProbe {
   }
   get isApplied() { return this.applied; }
 
+  /** a walk begins: only the finished map stays (the car stands where it stood). Without it the first pictures back had the open
+   *  sky on the car until a new one was ready: a silver sill flashed white, and by night the whole picture rose (2026-12-28) */
+  park() {
+    this.apply(false);
+    if (!this.texture) { this.dispose(); return; }
+    this.cube?.dispose(); if (!this.sharedFilter) this.pm?.dispose();
+    this.cube = null; this.rig = null; this.pm = null;
+    this.step = 0; this.wait = 0; this.lastAt.set(1e9, 0, 0); this.frameCalls = 0; this.frameTris = 0;
+  }
+
   /** let the GPU side go (the tier no longer runs it, or the context was lost: `drop` leaves the stale handles alone) */
   dispose(drop = false) {
     this.apply(false);

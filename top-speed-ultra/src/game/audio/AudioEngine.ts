@@ -2,7 +2,7 @@
 // The engine is a V8 firing at 4 pulses per revolution: stacked saw and square voices through a soft clipper and a
 // throttle-opened filter, with a lumpy idle, intake noise under load, pops on lift-off, a rev limiter and shift cuts.
 
-import { pageAway, rest, speaker, wake } from './pageSound';
+import { pageAway, rest, rising, speaker, wake } from './pageSound';
 import { clamp } from '../util';
 import { PursuitSound, type Over, type PursuitHear } from './pursuitSound';
 
@@ -229,12 +229,16 @@ export class AudioEngine {
   }
   endPursuit() { this.pursuit?.dispose(); this.pursuit = null; }
   chaseSound(what: 'burst' | 'fire' | 'boom', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
-  radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout && shoutLevel(this.vol) > 0) ?? 0; }
+  radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout && shoutLevel(this.vol) > 0, this.rise) ?? 0; }
   hearPursuit(dt: number, h: PursuitHear | null) { if (h) this.pursuit?.update(dt, h); else this.pursuit?.hush(); }
 
   private held = false;
   suspend() { this.held = true; if (this.ctx) rest(this.ctx); }
   resume() { this.held = false; if (this.ctx) wake(this.ctx); }
+  /** there to be played on, without waking it: a station picked in a pause's settings is heard once you drive on */
+  tunable() { if (this.ctx && this.held) return; this.start(); if (this.held) this.suspend(); }
+  /** s until the sound is up again after you had left the page */
+  get rise() { return this.ctx ? rising(this.ctx) : 0; }
   // the engine's level off (getting out: the engine stops as the door opens) or back (Drive on), eased so it never
   // cuts in or out (2026-12-21, "super smooth")
   private engineOff = false;
@@ -261,7 +265,7 @@ export class AudioEngine {
         this.fx = { ctx: c, out: g };
       }
       ctx = this.fx.ctx; out = this.fx.out;
-      wake(ctx);
+      wake(ctx, true);
       clearTimeout(this.fxIdle);
       this.fxIdle = window.setTimeout(() => { if (this.fx) rest(this.fx.ctx); }, 2000);
       this.latches++;
