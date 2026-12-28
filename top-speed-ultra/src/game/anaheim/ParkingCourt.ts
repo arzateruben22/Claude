@@ -61,14 +61,18 @@ export const carTail=(kind:LotCar['kind'],h:number)=>.05*(h-.19)/(TRAFFIC_SPECS[
 
 // Parked silhouettes echo the on-foot sedans, coupes and tall SUVs. Several
 // rows can be seen side-on from the sidewalk, so keep the tyre profile.
-export function stall(b:Batch,x:number,z:number,face:number,y:number,car:LotCar|-1|-2) {
+/** A bay: a parked car, or an empty one: -1 its stop, -2 with an oil stain too, -3 the stain only (your own bay: the
+ * stop would stand in the low nose of a fast car). */
+export function stall(b:Batch,x:number,z:number,face:number,y:number,car:LotCar|-1|-2|-3) {
   const c=Math.cos(face), s=Math.sin(face);
   const p=(u:number,h:number,v:number)=>[x+c*u+s*v,y+h,z-s*u+c*v];
   if (typeof car==='number') {
     // A cast stop seen from aisle height. Its sunlit ridge rises toward the nose.
-    b.quad(0xd2ccc0,...p(-.9,0,-2),...p(.9,0,-2),...p(.9,.13,-2.18),...p(-.9,.13,-2.18));
-    b.tone(.51,.51,1,1);
-    if (car===-2) {
+    if (car!==-3) {
+      b.quad(0xd2ccc0,...p(-.9,0,-2),...p(.9,0,-2),...p(.9,.13,-2.18),...p(-.9,.13,-2.18));
+      b.tone(.51,.51,1,1);
+    }
+    if (car!==-1) {
       b.quad(0x3a3937,...p(-.46,.006,-1.38),...p(-.21,.006,-.5),...p(.37,.006,-.78),...p(.22,.006,-1.52));
       b.tone(1.46,1.81,1.1,.95);
     }
