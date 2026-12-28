@@ -5,11 +5,15 @@
 //   refused   a new canvas keeps nothing that is drawn on it (the page's canvases are over their limit), here until a second after the
 //             place is up; or has no context at all, here the first five of the face's own size once its picture is read
 //   lost      the WebGL context goes too, and every texture is sent to the graphics card again from what the page still has
+//   noisy     Safari with its protection against fingerprinting on: what is read back from a canvas is a few levels off, and in the
+//             corners the alpha too, even on one flat colour (WebKit's CanvasNoiseInjection.cpp; here the worst it can be)
 // Chad and Luna, Diamond Boulevard and Vega & Vinnie's, Retro (Low) and Ultra: emptied or refused while it loads, then lost. Read
 // each time from the drawn picture: skin on the face, white on the shirt (Luna: her ivory dress). And no picture sent to the graphics
 // card may be blank, which covers the guests' faces, everyone's clothes and every sign and wall there.
-// Then the whole game: a drive, a visit, everything lost during the next drive, and a second visit.
-//   node tests/face-sheet.mjs [dist folder] [--only=chad.lot57.low|game|drive,...] [--out=folder for the pictures]
+// Kate and Mateo, whose faces are printed ones: every eye and mouth there although each canvas is read back noisy.
+// Then the whole game: a drive, a visit, everything lost during the next drive, and a second visit; and the OC Vespera's dash, its dials
+// and small windows, after everything is lost.
+//   node tests/face-sheet.mjs [dist folder] [--only=chad.lot57.low|noisy|game|vespera|drive,...] [--out=folder for the pictures]
 // after npm run build, npx vite build --config src/onfoot/vite.config.ts and npx vite build --config src/onfoot/vite.sportsbar.config.ts
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -31,7 +35,12 @@ function phone(fault) {
     if (kind === '2d' && this.__2d === undefined && T.full) { T.refused++; if (T.face && T.none < 5 && this.width === 256 && this.height === 256) { T.none++; return null; } this.__nothing = true; }
     const g = context.call(this, kind, ...r); if (kind === '2d') this.__2d = g; return g;
   };
-  CanvasRenderingContext2D.prototype.getImageData = function (...r) { const d = read.apply(this, r); if (this.canvas.__nothing) d.data.fill(0); return d; };
+  // (the bounds of a corner are 0 and 255, whatever is beside it; elsewhere a value moves only between its neighbours', so a flat place keeps its own)
+  const noisy = ({ data: d, width: w, height: h }) => { const was = d.slice(); T.noisy = (T.noisy ?? 0) + 1;
+    for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % w, y = Math.floor(i / 4 / w), edge = x === 0 || x === w - 1; if (!was[i + 3]) continue;
+      if (edge && (y === 0 || y === h - 1)) for (let k = 0; k < 4; k++) d[i + k] = Math.max(0, was[i + k] - 3);
+      else if (!edge) for (let k = 0; k < 3; k++) { const a = was[i + k - 4], b = was[i + k + 4], v = was[i + k]; if ((a < v && v < b) || (b < v && v < a)) d[i + k] = v + ((i >> 2) * 7919 + v) % 3 - 1; } } };
+  CanvasRenderingContext2D.prototype.getImageData = function (...r) { const d = read.apply(this, r); if (this.canvas.__nothing) d.data.fill(0); if (fault === 'noisy' && d.width === this.canvas.width && d.height === this.canvas.height && d.width > 2) noisy(d); return d; };
   T.wipe = () => { T.wipes++; for (const r of all) { const c = r.deref(), g = c?.__2d; if (!g || !c.width || !c.height) continue; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, c.width, c.height); g.restore(); } };
   if (fault === 'emptied') T.every = setInterval(T.wipe, 10);
   T.done = () => { clearInterval(T.every); setTimeout(() => { T.full = false; }, 1000); };
@@ -48,9 +57,11 @@ function phone(fault) {
   T.look = (canvas, box) => new Promise((done) => requestAnimationFrame(() => {
     const c = make.call(document, 'canvas'), g = context.call(c, '2d', { willReadFrequently: true }), W = canvas.width, H = canvas.height, w = c.width = 60, h = c.height = 60;
     g.drawImage(canvas, box[0] * W, box[1] * H, box[2] * W, box[3] * H, 0, 0, w, h);
-    const d = read.call(g, 0, 0, w, h).data; let skin = 0, white = 0, black = 0;
+    const d = read.call(g, 0, 0, w, h).data, light = []; let skin = 0, white = 0, black = 0;
+    for (let i = 0; i < d.length; i += 4) light.push(d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1);
+    const most = light.slice().sort((a, b) => a - b)[Math.floor(light.length * 0.6)];   // (the skin's; the printed eyes and mouth are far darker)
     for (let i = 0; i < d.length; i += 4) { const [r, gr, b] = [d[i], d[i + 1], d[i + 2]], top = Math.max(r, gr, b), low = Math.min(r, gr, b); if (top < 30) black++; else if (r > gr && gr >= b * 0.9 && r > 70 && r - b > 18) skin++; if (low > 120 && top - low < 62) white++; }
-    done({ skin: +(skin / w / h).toFixed(2), white: +(white / w / h).toFixed(2), black: +(black / w / h).toFixed(2) });
+    done({ skin: +(skin / w / h).toFixed(2), white: +(white / w / h).toFixed(2), black: +(black / w / h).toFixed(2), print: +(light.filter((l) => l < most * 0.45).length / w / h).toFixed(3) });
   }));
 }
 const LOSE = async (canvas) => { const gl = canvas.getContext('webgl2'), x = gl.getExtension('WEBGL_lose_context'); await new Promise((ok) => { canvas.addEventListener('webglcontextlost', ok, { once: true }); x.loseContext(); }); await new Promise((ok) => setTimeout(ok, 60)); await new Promise((ok) => { canvas.addEventListener('webglcontextrestored', ok, { once: true }); x.restoreContext(); }); };
@@ -72,7 +83,7 @@ async function read(p, tag, who) {
   const face = await look(at(0.95, you.y + eye), FACE, 'face'), shirt = await look(at(0.95, you.y + chest), CHEST);
   await p.evaluate(() => window.__onfoot.camera(null));
   const ok = face.skin > 0.3 && face.black < 0.6 && shirt.white > 0.12;
-  return { ok, note: `face ${face.skin} skin ${face.black} black, ${who === 'luna' ? 'dress' : 'shirt'} ${shirt.white} white ${shirt.black} black` };
+  return { ok, face, note: `face ${face.skin} skin ${face.black} black, ${who === 'luna' ? 'dress' : 'shirt'} ${shirt.white} white ${shirt.black} black` };
 }
 const blanks = (list) => { const n = {}; for (const b of list) n[b] = (n[b] ?? 0) + 1; return Object.entries(n).map(([k, v]) => v > 1 ? `${v} of ${k}` : k).join(', ') || 'none'; };
 
@@ -96,6 +107,18 @@ for (const who of ['chad', 'luna']) for (const place of ['lot57', 'bar']) for (c
   } catch (e) { check(id, false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }
   await ctx.close();
 }
+// the printed faces, each canvas read back noisy
+if (!only || only.includes('noisy')) for (const who of ['kate-morgan', 'mateo-reyes']) {
+  const { ctx, p, errors } = await open('noisy'); console.log(`${who}, every canvas read back noisy`);
+  try {
+    await p.goto(pathToFileURL(path.join(DIST, PAGES.lot57)).href + `?char=${who}&pack=test&view=third&quality=low&day=Sun&hour=12.5&hint=0`);
+    await p.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 200 }); await p.waitForTimeout(3000);
+    const r = await read(p, `noisy-${who}`, 'luna'), n = await p.evaluate(() => window.__sheet.noisy ?? 0);
+    check(`${who}, noisy: the eyes and mouth are there`, r.face.print > 0.03 && r.face.skin > 0.3, `${r.face.print} of the face is print, ${r.face.skin} skin (${n} canvases read)`);
+    check(`${who}, noisy: no page errors`, !errors.length, errors.join(' | ') || 'none');
+  } catch (e) { check(who + ', noisy', false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }
+  await ctx.close();
+}
 if (!only || only.includes('game')) {
   const { ctx, p, errors } = await open(''); console.log('the whole game, Chad, Low, Retro');
   await p.addInitScript(() => { localStorage.setItem('lot57.seen', '1'); localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, density: 'light', time: 'day', weather: 'clear', start: 'I-405 North', character: 'chad', packTest: true })); });
@@ -113,6 +136,25 @@ if (!only || only.includes('game')) {
     }
     check('the whole game, no page errors', !errors.length, errors.join(' | ') || 'none');
   } catch (e) { check('the whole game', false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }
+  await ctx.close();
+}
+// the OC Vespera: her dials, the radio's scale, the switches' words and the small windows, all drawn in code, after everything is lost
+if (!only || only.includes('vespera')) {
+  const { ctx, p, errors } = await open('', 2); console.log("the OC Vespera's dash");
+  await p.addInitScript((ledger) => {
+    localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, density: 'light', time: 'day', weather: 'clear', start: 'I-405 North', character: 'chad', packTest: true, owner: true }));
+    for (const k of ['', '.face-check']) localStorage.setItem('oc.ultra.sandbox.v1' + k, JSON.stringify(ledger));
+  }, { ...fresh(Date.now() - 60000), owned: ['oc_vespera'], equipped: { body: 'oc_vespera' } });
+  try {
+    await p.goto(pathToFileURL(DIST + '/top-speed-ultra.html').href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
+    await p.evaluate(async () => { const g = window.__game; g.chooseOwnerCar('rossini-corsa'); g.applyCarChoice(); await g.start('free', 'I-405 North', null, { explicitStart: true }); }); await p.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.loadbar,.loading-screen'), null, { polling: 300 });
+    await p.waitForTimeout(3000); await p.screenshot({ path: `${OUT}/vespera-before.jpg`, type: 'jpeg', quality: 85 });
+    const sheets = () => p.evaluate(() => { const r = {}; window.__game.car.root.traverse((o) => { for (const m of [o.material ?? []].flat()) if (/^vespera-(dials|windows|print)/.test(m.name) && m.map) r[m.name] = m.map.image instanceof HTMLCanvasElement ? 'canvas' : 'pixels'; }); return { r, blank: window.__sheet.blank.splice(0) }; });
+    const a = await sheets(); await p.evaluate(() => window.__sheet.wipe()); await p.evaluate(`(${LOSE})(window.__game.renderer.domElement)`); await p.evaluate(() => window.__game.setPaused(false)); await p.waitForTimeout(3000);
+    await p.screenshot({ path: `${OUT}/vespera-lost.jpg`, type: 'jpeg', quality: 85 }); const b = await sheets();
+    check('the Vespera, all lost and the context restored: no blank picture on the graphics card', Object.keys(a.r).length > 1 && !b.blank.length, `${blanks(b.blank)}; ${JSON.stringify(a.r)}`);
+    check('the Vespera, no page errors', !errors.length, errors.join(' | ') || 'none');
+  } catch (e) { check('the Vespera', false, `${String(e.message).slice(0, 220)} ${errors.join(' | ')}`); }
   await ctx.close();
 }
 // and the drive built while every canvas is refused outright (no context at all): it opens, nothing stops with an error, and the pictures
