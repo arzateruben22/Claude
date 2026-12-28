@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import type { DriverLook } from '../../game/drivers';
 import type { DriverArms, HandPose } from '../../preview/hands';
 import { armRoom, ROOM_SHOULDER } from '../../preview/hands';
-import { handBasis, stepHand, withBody, type ArmStep } from '../../preview/hands-step';
+import { handBasis, highest, PALM, stepHand, withBody, type ArmStep } from '../../preview/hands-step';
 import { reach } from '../../preview/hands-sdf';
 import { EYE, GRIP, WHEEL_AT, WHEEL_TILT } from '../../preview/spec';
 import { rimFor, rimOf } from './rims';
@@ -33,8 +33,8 @@ import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 import { laced, lunaWears, mulc, put, rgb, SKIN_V, TONES } from './luna-cloth';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
-import { BANDS, HANDS, hasRealHands, toneOf, type CastHandsId, type HandsId } from './real-hands';
-import { ahead, CUTS, castLook, offRim, turning, type CastPoints, type Turning } from './cast-hands';
+import { BANDS, HANDS, hasRealHands, toneOf, type CastHandsId, type HandsId, type RealHandsId, type RingSpec } from './real-hands';
+import { ahead, CUTS, castLook, fitRing, offRim, pressRing, turning, type CastPoints, type Turning } from './cast-hands';
 import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
 
@@ -100,26 +100,46 @@ const GLINT = 'if ( vLod.y > 1.5 ) totalEmissiveRadiance += diffuseColor.rgb * d
  *  dashboard's at night (the cabin gives metal little to mirror: on the Low look gold was nearly black). A diamond keeps some light after dark too, its
  *  bright facets most, so they still stand out */
 const RICHES = `
-if ( vLod.y > 1.0 ) {
+if ( vLod.y > 0.5 ) {
   #if NUM_HEMI_LIGHTS > 0
   float room = 0.1 + 0.8 * dot( hemisphereLights[ 0 ].skyColor, vec3( 0.2126, 0.7152, 0.0722 ) );
   #else
   float room = 0.12;
   #endif
-  if ( vLod.y < 1.5 ) {
+  if ( vLod.y < 1.0 ) {
+    // (enamel: still blue at night, and in real daylight no paler)
+    totalEmissiveRadiance += diffuseColor.rgb * min( room, 0.25 ) * 2.0;
+    #ifndef TOON
+    diffuseColor.rgb *= mix( 1.0, 0.25, smoothstep( 0.2, 0.5, room ) );
+    #endif
+  } else if ( vLod.y < 1.5 ) {
     vec3 e = reflect( - normalize( vViewPosition ), normal );
     diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.62, 0.42, 0.2 ), vec3( 1.55, 1.5, 1.0 ), smoothstep( - 0.75, 0.5, e.y ) ) + vec3( 0.6, 0.5, 0.3 ) * smoothstep( 0.45, 1.0, e.y );
     totalEmissiveRadiance += diffuseColor.rgb * room * 0.95; diffuseColor.rgb *= 0.8;
-  } else if ( vLod.y > 2.99 ) totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * room * 0.4;
+    #ifndef TOON
+    // (metal gives back no more light than falls on it: over 1, the sum of the light thrown to and fro in rough metal turns over, and single pixels along the bands came out bright green)
+    diffuseColor.rgb /= max( 1.0, max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) );
+    #endif
+  } else if ( vLod.y > 2.99 ) {
+    #ifdef TOON
+    totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * room * 0.4;
+    #else
+    // (in real daylight every face of a stone was past white, and the stone one white spot: there its brightest face is as white as paper and its deep ones are deep)
+    totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * min( room, 0.2 ) * 0.4; diffuseColor.rgb *= mix( 1.0, 0.4, smoothstep( 0.2, 0.5, room ) );
+    #endif
+  }
 }`;
 
 /** a real hand's skin and nails (points' `aHand`: mm along the finger from the nearest joint, how deep its folds are, the nail from its
  *  cuticle 1 to its free edge 2 and 3 past it, mm across): the fine lines over each joint, as they lie on a hand, and the nail's moon,
  *  its bed and its pale edge, drawn where a pixel is, so few triangles carry them. In the Low look the same colours lie under its flat light */
 function handSkin(m: THREE.MeshStandardMaterial) {
+  // (with smoothed edges a pixel is drawn where a face covers a corner of it, and its colour, normal and light were worked out for its middle, outside that face: on a thin one seen from the side far outside, so a pixel here and
+  // there along a thumb or round its nail came out white or coloured, on Tyrone at night most of all. `centroid`: they are taken where the face is. For the hands cut from the finished ones, whose thinnest faces are drawn thinner still)
+  const within = (way: 'in' | 'out') => `#if __VERSION__ >= 300\n#undef varying\n#define varying centroid ${way}\n#endif\n`;
   patch(m, 'hand', (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHand;\nvarying vec4 vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHand = aHand;');
-    sh.fragmentShader = sh.fragmentShader
+    sh.vertexShader = within('out') + sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHand;\nvarying vec4 vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHand = aHand;');
+    sh.fragmentShader = within('in') + sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vHand;')
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 {
@@ -142,8 +162,11 @@ function handSkin(m: THREE.MeshStandardMaterial) {
   }
 }`)
       .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.3;\n#include <lights_physical_fragment>')
-      // (the inner side of a hand cut from the finished ones: in the hand's own shade, or it catches the sun as a dotted line along the arm's edge)
-      .replace('#include <opaque_fragment>', '#ifdef DOUBLE_SIDED\nif ( ! gl_FrontFacing ) outgoingLight *= 0.15;\n#endif\n#include <opaque_fragment>');
+      // (a hand cut from the finished ones is drawn from both sides. A face shows its back where it was folded over as the hand was cut, and with smoothed edges a pixel here and there does all along an outline: that is still
+      // the skin round it, and is lit as that, by its own points' normals. Turned round it caught the sun as a dotted line along the arm's edge; dimmed as well, until 2026-12-28, it was dark dots on the tendons, round the
+      // thumb's root and along every edge. What looks clearly away is the hand's inside, through an opening under the tips: that lies in the hand's own shade)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nfloat inside = gl_FrontFacing ? 0.0 : smoothstep( 0.35, 0.6, - dot( normalize( vNormal ), normalize( vViewPosition ) ) );\nif ( inside < 0.5 ) normal = normalize( vNormal );\n#endif')
+      .replace('#include <opaque_fragment>', '#ifdef DOUBLE_SIDED\noutgoingLight *= 1.0 - 0.85 * inside;\n#endif\n#include <opaque_fragment>');
   });
 }
 
@@ -323,7 +346,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const handVerts: number[] = [], handAttr: number[] = [];           // (per point of a hand: its place in the mesh, and fold mm, depth, nail, mm across)
   /** (the driver before a character is chosen: what setTone needs to paint the hands again) */
   const tones: number[] = [], /** the held hands' points as they are drawn (H, mm): what a watch sits on */ wristPts: number[][] = [[], []];
-  const heldIdx: number[][] = [[], []], moveIdx: number[][] = [[], []], moveBase = [0, 0], ringSet: { side: number; finger: number; joint: number; from: number; to: number; p: Float32Array; whole: Float32Array; n: Float32Array }[] = [];
+  const heldIdx: number[][] = [[], []], moveIdx: number[][] = [[], []], moveBase = [0, 0], ringSet: { side: number; finger: number; joint: number; from: number; to: number; p: Float32Array; whole: Float32Array; n: Float32Array; /** one of Luna's, and where its points lie in each place off the wheel */ own?: RingSpec; laid: Partial<Record<MoveKey, Float32Array>> }[] = [];
   const glove = look.gloves != null, bareArm = look.sleeve.kind !== 'long', swell = glove ? (look.slim ? 1.3 : 0.9) : 0;
   /** a glove has no window for a nail: the openings the nails are set in, closed over (the same points, a few more triangles) */
   const shut = new Map<HandPoints, HandPoints>();
@@ -435,11 +458,11 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if ((R.hand === 'L') !== (side === 1)) return;
       const b = boneOf(real, rimKind, R.finger, R.joint), from = clothM.verts, i0 = clothM.idx.length;
       ring(clothM, hb, R, { o: [0, 1, 2].map((q) => b.o[q] + b.d[q] * b.l * R.at) as V3, d: b.d, n: b.n, round: roundOf(real, R), mm: 1 }, RING_DRIVE, i);
-      const whole = Float32Array.from(clothM.pos.slice(from * 3)); offRim(real, rimKind, clothM.pos, from * 3, clothM.verts * 3);   // (its underside, between the finger and the rim)
+      const whole = Float32Array.from(clothM.pos.slice(from * 3)), own = R.kind === 'band' ? undefined : R; if (!own) offRim(real, rimKind, clothM.pos, from * 3, clothM.verts * 3); else { fitRing(real as RealHandsId, rimKind, R, clothM.pos, from * 3, clothM.verts * 3); pressRing(real as RealHandsId, rimKind, R, clothM.pos, from * 3, clothM.verts * 3); }   // (its underside, between the finger and the rim)
       const to = clothM.verts, p = Float32Array.from(clothM.pos.slice(from * 3)), n = Float32Array.from(clothM.nrm.slice(from * 3));
       for (let v = from; v < to; v++) { const k3 = (v - from) * 3, q = wheelToCar(handToW(side, p[k3], p[k3 + 1], p[k3 + 2])), m = handToW(side, n[k3], n[k3 + 1], n[k3 + 2], true).applyQuaternion(qTilt); [q.x, q.y, q.z].forEach((x, j) => { clothM.pos[v * 3 + j] = x; }); [m.x, m.y, m.z].forEach((x, j) => { clothM.nrm[v * 3 + j] = x; }); }
       if (!side) for (let q = i0; q < clothM.idx.length; q += 3) { const t = clothM.idx[q + 1]; clothM.idx[q + 1] = clothM.idx[q + 2]; clothM.idx[q + 2] = t; }
-      ringSet.push({ side, finger: R.finger, joint: R.joint ?? 0, from, to, p, whole, n }); set.push([from, to]);
+      ringSet.push({ side, finger: R.finger, joint: R.joint ?? 0, from, to, p, whole, n, own, laid: {} }); set.push([from, to]);
     });
   }
   /** how wide and how deep the real wrist is `up` mm above its crease, across the arm's own way (m) */
@@ -549,6 +572,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // getting out and back in (hands-step.ts): the step now, how far each hand has opened off the rim, the hand's frame (along it, out of
   // its back) from its bone's, and the palm's middle from the wrist (a block fist rests on its fingers)
   let step: ArmStep | null = null;
+  const shoulders = [new THREE.Vector3(), new THREE.Vector3()];      // (where they are, also of an arm that is not drawn: tests/getout-arms.mjs)
   const opened = [0, 0], inHand = HF.map((_, i) => qTiltInv.clone().multiply(handBasis(lenC[i], backC[i], new THREE.Quaternion()))), outOfHand = inHand.map((q) => q.clone().invert());
   const palm: [number, number] = real || look.slim ? [0.07 * k, 0.026 * k] : [0.02 * k, 0.09 * k], frameQ = new THREE.Quaternion(), poleV = new THREE.Vector3();
   const pose = (angle: number, bind: boolean, dtIn?: number) => {
@@ -600,7 +624,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const tw = 2 * Math.atan2(dq.x * fdir.x + dq.y * fdir.y + dq.z * fdir.z, dq.w);
       const twist = twistQ.setFromAxisAngle(fdir, tw * (0.5 - 0.35 * tuck));
       s.fore.position.copy(E); s.fore.quaternion.copy(twist).multiply(swing).multiply(s.bindFore);
-      s.upper.position.copy(S); s.upper.quaternion.setFromUnitVectors(s.bindUpperDir, udir).multiply(s.bindUpper);
+      shoulders[s.side].copy(S); s.upper.position.copy(S); s.upper.quaternion.setFromUnitVectors(s.bindUpperDir, udir).multiply(s.bindUpper);
       const o3 = s.side * 3;
       sunPts[o3].copy(gripRel[s.side]).applyQuaternion(s.hand.quaternion).add(s.hand.position);
       sunPts[o3 + 1].copy(wrist); sunPts[o3 + 2].copy(E);
@@ -911,15 +935,21 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   /** H to the bind pose's car frame, written straight into the mesh */
   const bindM = real ? [0, 1].map((side) => { const o3 = wheelToCar(handToW(side, 0, 0, 0)), ax = [0, 1, 2].map((i) => handToW(side, +(i === 0), +(i === 1), +(i === 2), true).applyQuaternion(qTilt)); return { o3, ax }; }) : [];
   const toBind = (A: THREE.BufferAttribute, v: number, side: number, x: number, y: number, z: number, dir: boolean) => { const { o3, ax } = bindM[side], s = dir ? 1 : 0.001, a = A.array as Float32Array, i = v * 3; a[i] = (dir ? 0 : o3.x) + (ax[0].x * x + ax[1].x * y + ax[2].x * z) * s; a[i + 1] = (dir ? 0 : o3.y) + (ax[0].y * x + ax[1].y * y + ax[2].y * z) * s; a[i + 2] = (dir ? 0 : o3.z) + (ax[0].z * x + ax[1].z * y + ax[2].z * z) * s; };
+  /** one of Luna's rings in a place off the wheel: turned there with its finger's bone, on her skin as it is there (on the rim: as it is when the hand sets out) */
+  const laid = (r: typeof ringSet[number], key: MoveKey) => r.laid[key] ??= (() => {
+    const a = boneOf(real!, rimKind, r.finger, r.joint), b = boneOf(real!, key, r.finger, r.joint), v3 = (p: V3) => new THREE.Vector3(...p), fr = (f: typeof a) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v3(f.d), v3(f.n), v3(f.d).cross(v3(f.n)))), q = fr(b).multiply(fr(a).invert()), o0 = v3(a.o), o1 = v3(b.o), L = new Float32Array(r.whole.length);
+    for (let i = 0; i < L.length; i += 3) mp.fromArray(r.whole, i).sub(o0).applyQuaternion(q).add(o1).toArray(L, i); fitRing(real as RealHandsId, key, r.own!, L, 0, L.length, true); return L;
+  })();
   const moveRings = (side: number, key: MoveKey, k: number) => {
     if (!clothGeo || !real) return; const P = clothGeo.attributes.position as THREE.BufferAttribute, N = clothGeo.attributes.normal as THREE.BufferAttribute;
     for (const r of ringSet) {
       if (r.side !== side) continue;
       // (as it lies there: turned from its place on the rim with the finger's bone; on the way it is fast to that bone)
       const a = boneOf(real, rimKind, r.finger, r.joint), b = boneOf(real, key, r.finger, r.joint), v3 = (p: V3) => new THREE.Vector3(...p), fr = (d: THREE.Vector3, n: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, n, new THREE.Vector3().crossVectors(d, n)));
-      const q0 = fr(v3(a.d), v3(a.n)), e = k > 0 ? 1 : 0, way = k > 0 && k < 1, q = q0.clone().slerp(fr(v3(b.d), v3(b.n)), e).multiply(q0.clone().invert()), o0 = v3(a.o), o1 = o0.clone().lerp(v3(b.o), e), T = turnTo(key), bone = 4 + r.finger * 3 + (r.finger === 4 || r.joint ? 1 : 0); T.at(k);
+      const q0 = fr(v3(a.d), v3(a.n)), e = k > 0 ? 1 : 0, way = k > 0 && k < 1, q = q0.clone().slerp(fr(v3(b.d), v3(b.n)), e).multiply(q0.clone().invert()), o0 = v3(a.o), o1 = o0.clone().lerp(v3(b.o), e), T = turnTo(key), bone = 4 + r.finger * 3 + (r.finger === 4 ? 1 : r.joint); T.at(k);
+      const off = e && r.own ? laid(r, key) : null, set = way && r.own ? laid(r, rimKind) : r.p;
       for (let v = r.from; v < r.to; v++) {
-        const i = (v - r.from) * 3; mp.set(r.p[i] + (r.whole[i] - r.p[i]) * e, r.p[i + 1] + (r.whole[i + 1] - r.p[i + 1]) * e, r.p[i + 2] + (r.whole[i + 2] - r.p[i + 2]) * e).sub(o0).applyQuaternion(q).add(o1); const p = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [r.p[i], r.p[i + 1], r.p[i + 2]], [mp.x, mp.y, mp.z], false); toBind(P, v, side, p[0], p[1], p[2], false);
+        const i = (v - r.from) * 3; if (off) mp.fromArray(off, i); else mp.set(r.p[i] + (r.whole[i] - r.p[i]) * e, r.p[i + 1] + (r.whole[i + 1] - r.p[i + 1]) * e, r.p[i + 2] + (r.whole[i + 2] - r.p[i + 2]) * e).sub(o0).applyQuaternion(q).add(o1); const p = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [set[i], set[i + 1], set[i + 2]], [mp.x, mp.y, mp.z], false); toBind(P, v, side, p[0], p[1], p[2], false);
         mp.set(r.n[i], r.n[i + 1], r.n[i + 2]).applyQuaternion(q); const m = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [r.n[i], r.n[i + 1], r.n[i + 2]], [mp.x, mp.y, mp.z], true); toBind(N, v, side, m[0], m[1], m[2], true);
       }
       P.addUpdateRange(r.from * 3, (r.to - r.from) * 3); N.addUpdateRange(r.from * 3, (r.to - r.from) * 3);
@@ -942,7 +972,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const calm = cast ? ahead(real as CastHandsId, rimKind) : null;
   /** every place a hand can go in a drive, cut now where it has not been (a wave, the watch, the knee and the ways there): behind a loading
    *  screen or in a pause, so no drive ever waits for one (Game.ts armsReady). Nothing to do the second time */
-  const ready = () => { if (!real) return; const G = movingNow(); for (const k of ['shared', rimKind, ...Object.values(HAND_AT).flatMap((x) => x ? [x] : [])]) { const B = placeOf(G, k); if (way && k !== 'shared' && k !== rimKind) turnTo(k as MoveKey).lay(placeOf(G, rimKind), B); } };
+  const ready = () => { if (!real) return; const G = movingNow(); for (const k of ['shared', rimKind, ...Object.values(HAND_AT).flatMap((x) => x ? [x] : [])]) { const B = placeOf(G, k); if (way && k !== 'shared' && k !== rimKind) turnTo(k as MoveKey).lay(placeOf(G, rimKind), B); for (const r of ringSet) if (r.own && k !== 'shared') laid(r, k as MoveKey); } };
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
     if (!M.verts) continue;
@@ -960,12 +990,24 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     withSunShade(m.material as THREE.Material, sunU, rotU, worldU, outU);
     group.add(m);
   }
+  // (getting out and in: an arm of which only fingers are left at the picture's lower edge is not drawn, and one that is nowhere in it stays as it was; hands-step.ts PALM. Measured on
+  // its own points, each carried by its first bone: all of a hand's (not of the closed one that holds the wheel, which the open one stands in for), every fourth of a sleeve's)
+  const clipM = new THREE.Matrix4(), drawn = [true, true]; let points: { at: THREE.BufferAttribute; bone: number; list: number[] }[] | null = null;
+  const letGo = () => {
+    points ??= meshes.flatMap((m) => { const B = m.geometry.attributes.skinIndex, by = bones.map((): number[] => []), unseen = new Set(m.geometry === handGeo ? heldIdx.flat() : []); for (let v = 0; v < B.count; v++) if (!unseen.has(v) && (B.getX(v) % 3 === 2 || v % 4 === 0)) by[B.getX(v)].push(v); return by.map((list, bone) => ({ at: m.geometry.attributes.position as THREE.BufferAttribute, bone, list })).filter((p) => p.list.length); });
+    for (const side of [0, 1]) {
+      let top = 1, edge = -1; const mine = bones.slice(side * 3, side * 3 + 3);
+      if (step) { top = -1; for (const b of mine) { b.scale.setScalar(1); b.updateMatrix(); } for (const p of points) if ((p.bone / 3 | 0) === side) { const [t, e] = highest(p.at.array, p.list, clipM.multiplyMatrices(step.view, bones[p.bone].matrix).multiply(skeleton.boneInverses[p.bone])); top = Math.max(top, t); edge = Math.max(edge, e); } if (top <= 0) top = edge; }
+      const on = top > 0 ? top >= PALM : drawn[side]; if (on && drawn[side]) continue;
+      drawn[side] = on; for (const b of mine) { b.scale.setScalar(on ? 1 : 1e-6); if (!on) b.position.copy(mine[1].position); }      // (all of it in one point: from joint to joint it left specks)
+    }
+  };
   let tris = 0;
   for (const m of meshes) tris += (m.geometry.index ? Math.min(m.geometry.index.count, m.geometry.drawRange.count) : m.geometry.attributes.position.count) / 3;
   const buildMs = performance.now() - t0;
   return {
     group,
-    setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); if (real) hands(); if (!still) glint.value = rad * 0.9; },
+    setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); if (real) hands(); if (step || !drawn[0] || !drawn[1]) letGo(); if (!still) glint.value = rad * 0.9; },
     setPose(p: HandPose, immediate = false) {
       for (const of of off) of.goal = 0;
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
@@ -994,7 +1036,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     },
     stats: { buildMs, tris, calls: meshes.length, meshMs: 0, accMs: 0 },
     grip: { right: HF[0].grip.clone(), left: HF[1].grip.clone() },
-    sunPoints: sunPts,
+    sunPoints: sunPts, shoulders,
     setSunVisibility(v: ArrayLike<number>, world = 1) {
       worldU.value = Math.min(1, Math.max(0, Number.isFinite(world) ? world : 1));
       for (let i = 0; i < SUN_PTS; i++) { const p = sunPts[i]; sunU.value[i].set(p.x, p.y, p.z, Math.min(1, Math.max(0, Number.isFinite(v[i]) ? v[i] : 1))); }

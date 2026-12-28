@@ -109,7 +109,7 @@ const astride = (o: TrafficCar, lane: number) => Math.abs(o.path.laneCenter(lane
 export function homeward(c: TrafficCar, dt: number, to = c.path.laneCenter(c.lane)) {
   const step = 0.25 * c.v * dt;
   c.d += clamp(to - c.d, -step, step);
-  if (Math.abs(to - c.d) < 0.01) { c.d = to; c.off = false; }
+  if (Math.abs(to - c.d) < 0.01 && !c.pinTo) { c.d = to; c.off = false; }     // (not while it gives way: one step of that is 9 mm, and this put it back each time)
 }
 export class Traffic {
   readonly group = new THREE.Group();
@@ -779,9 +779,9 @@ export class Traffic {
             c.decide = (c.bold ? 1.5 : 3) + this.r() * (c.bold ? 3 : 6);
             const slow = gap < 70 && vl < c.v0 - 2;
             const options = this.options; options.length = 0;
-            if ((c.fast && !slow) || (this.still && playerHere && this.frozen(c, player))) stay = true;
+            if ((c.fast && !slow) || c.pinTo || (this.still && playerHere && this.frozen(c, player))) stay = true;      // (pinTo: it is giving way to you, to a side already)
             if (behind && !c.bold && shut < 0 && this.r() < 0.7) options.push(c.lane + 1);
-            if (shut >= 0) { options.push(1); c.decide = 0.15; stay = !!this.still && playerHere && this.frozen(c, player); }
+            if (shut >= 0) { options.push(1); c.decide = 0.15; stay = !!c.pinTo || !!this.still && playerHere && this.frozen(c, player); }
             else if (slow) options.push(c.lane - 1, c.lane + 1);
             else if (this.r() < (c.bold ? 0.35 : 0.12)) options.push(c.lane + (this.r() < 0.5 ? -1 : 1));
             for (const to of options) {
@@ -900,19 +900,25 @@ export class Traffic {
   // A car ahead that faces your way moves off by itself (a light, a queue), so that takes a long hold; a parked one not.
   // Patrol cars and Cops & Robbers' car (`keep`) hold their ground: boxing you in is their job.
   // Returns the pace it gives at, 0 when it doesn't.
-  shove(k: Contact, player: PlayerView, drive: number, dt: number, keep?: TrafficCar): number {
+  shove(k: Contact, player: PlayerView, drive: number, steer: number, dt: number, keep?: TrafficCar): number {
     const c = k.car, fx = Math.sin(player.psi) * Math.sign(drive), fz = Math.cos(player.psi) * Math.sign(drive);
     if (c.cop || c === keep || c.v > 0.5 || Math.abs(drive) < 0.1 || -(k.nx * fx + k.nz * fz) < 0.25 || Math.abs(player.v) > 3) { c.pin = 0; c.pinTo = 0; return 0; }
-    if (!c.pin) c.pinTo = 0;
-    c.pinT = 0; c.pin = Math.min(9, (c.pin ?? 0) + 1.5 * dt);                                             // (collide takes half of that back)
     const queue = drive > 0 && c.v0 > 0 && Math.sin(c.h) * fx + Math.cos(c.h) * fz > 0.5;
-    if (!c.pinTo && c.pin < (queue ? 8 : 0.5)) return 0;                                        // (once it gives it goes on giving: contact comes and goes)
+    if (!c.pin) { c.pinTo = 0; c.pin = queue ? 0 : 0.1; c.pinT = 0; }
+    // (collide takes a third of that back; a bumper that taps and taps counts as held, but not a queue's)
+    c.pin = Math.min(9, c.pin + 1.5 * (queue ? dt : clamp(c.pinT ?? 0, dt, 0.2))); c.pinT = 0;
+    if (!c.pinTo && c.pin < (queue ? 8 : 0.6)) return 0;                                        // (once it gives it goes on giving: contact comes and goes)
     const rate = SHOVE * clamp(Math.abs(drive) * 1.5, 0.4, 1), tx = -k.nz, tz = k.nx;     // (along the contact face)
     const h = c.path.heading(clamp(c.s, 0, c.path.len)), across = -Math.cos(h) * tx + Math.sin(h) * tz;
     if (!c.pinTo) {
       // the side it already stands on; dead centre, the side of its road with more room (a parked car: the kerb, out of the way)
       const off = (c.x - player.x) * -Math.cos(h) + (c.z - player.z) * Math.sin(h);
       c.pinTo = Math.abs(off) > (c.v0 ? 0.35 : 1) ? Math.sign(off) : !c.v0 ? 1 : c.path.paveR - c.d > c.d - c.path.paveL ? 1 : -1;
+      // (you steer: the side away from your wheel, where there is room, or you go along with it, 12 s and more, 2026-12-28)
+      const face = Math.cos(player.psi - h), to = Math.abs(steer) > 0.05 && Math.abs(face) > 0.5 ? -Math.sign(steer * face) : 0;
+      if (to && (to > 0 ? c.path.paveR - c.d : c.d - c.path.paveL) > this.classes[c.cls].wid / 2 + 2) c.pinTo = to;
+      // (a lane change it had begun is off: it pulled the other way as often as not, and neither of you got anywhere)
+      if (c.t >= 0) { c.lane = c.from = c.to = c.path.laneOf(c.d); c.t = -1; c.sig = 0; c.sigT = 0; }
     }
     const w = 0.75 * (Math.sign(across * c.pinTo) || 1);
     this.slide(c, (-k.nx + tx * w) * rate * dt, (-k.nz + tz * w) * rate * dt, 6, keep);

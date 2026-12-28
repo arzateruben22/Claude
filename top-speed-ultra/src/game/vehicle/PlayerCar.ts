@@ -683,8 +683,9 @@ export class PlayerCar {
     if (k === this.stripsDown) return; this.stripsDown = k;
     for (const m of [this.mats?.led, this.mats?.ledTail] as (THREE.MeshStandardMaterial | undefined)[]) if (m) { m.userData.litAt ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.litAt * (1 - 0.985 * k); }
   }
-  // (a body whose people sit higher than the donor's, the OC Monarch: from outside the arms are up there with them)
-  private placeArms() { if (this.arms) { this.arms.group.position.copy(this.armsAt); if (this.outside) this.arms.group.position.y += this.row?.raise ?? 0; } }
+  // (a body whose people sit higher than the donor's, the OC Monarch: from outside the arms are up there with them; not while the
+  // driver's own eye is on its way out of the seat: they go with it, and rose that much in one frame)
+  private placeArms() { if (this.arms) { this.arms.group.position.copy(this.armsAt); if (this.outside && !this.leaving) this.arms.group.position.y += this.row?.raise ?? 0; } }
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
     this.outside = v; this.placeArms(); if (this.sitter) this.sitter.group.visible = v && !this.away;
@@ -958,26 +959,28 @@ export class PlayerCar {
   // the driver's arms on the way out of the car and back in (preview/hands-step.ts), each frame once the crossing has placed the
   // eye and the door; null: seated, the wheel has them again
   private leaving: ArmStep | null = null;
-  stepOut(c: CabinStep | null, eye: THREE.Vector3 = this.root.position, dt = 0) {
+  stepOut(c: CabinStep | null, camera: THREE.PerspectiveCamera | null = null, dt = 0) {
     if (!this.arms?.leave || !(c || this.leaving)) return;
-    if (c) {
-      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), ...this.holds() };
-      const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt;
+    if (c && camera) {
+      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), view: new THREE.Matrix4(), ...this.holds() }; this.placeArms();
+      const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt, one = new THREE.Vector3(1, 1, 1);
       s.turn = c.turn; s.back = c.returning; s.yaw = c.bodyYaw;
       s.eye.copy(c.seat).sub(this.root.position).applyQuaternion(q).sub(at);
-      s.moved.copy(eye).sub(c.seat).applyQuaternion(q);
+      s.moved.copy(camera.position).sub(c.seat).applyQuaternion(q);
+      this.arms.group.updateWorldMatrix(true, false);
+      s.view.compose(camera.position, camera.quaternion, one).invert().premultiply(camera.projectionMatrix).multiply(this.arms.group.matrixWorld);   // (their own place: a floating body carries them)
       // (the leaf the seat sees: under the Vespera's body the stock one, which opens with it)
       const d = this.shell?.door.partner ?? this.door;
       if (d) s.leaf.compose(new THREE.Vector3().subVectors(at, d.pivot).applyQuaternion(d.hinge.quaternion).add(d.pivot).sub(at), d.hinge.quaternion, new THREE.Vector3(1, 1, 1));
-    } else this.leaving = null;
+    } else { this.leaving = null; this.placeArms(); }
     this.arms.leave(this.leaving); this.arms.setWheelAngle(this.wheelAngle, dt);
   }
   /** where the near hand meets the door's card (shut) and the sill, in the arms' frame: a palm's width in from the car's side */
   private holds() {
-    const { P, W, rb } = doorOutline(this.cfg!.car), z = Math.min(rb[0] - 0.18, -0.05);
+    const { P, W, rb } = doorOutline(this.cfg!.car), z = Math.min(rb[0] - 0.18, -0.05), [x, y] = this.row?.sill ?? [-W(z) + 0.085, rb[1] + 0.006];
     return {
       pull: (P.armRoom ? new THREE.Vector3(-0.46, 0.68, -0.4) : new THREE.Vector3(-P.cabinW + 0.03, 0.8, -0.16)).sub(this.armsAt),
-      sill: new THREE.Vector3(-W(z) + 0.085, rb[1] + 0.006, z).sub(this.armsAt),
+      sill: new THREE.Vector3(x, y, z).sub(this.armsAt),
     };
   }
 

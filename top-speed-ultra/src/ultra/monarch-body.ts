@@ -48,7 +48,7 @@ function walk(n: number, K: (i: number) => V3, R: (i: number) => P2, t: number, 
 const PLAN: [number, number, number][] = [[0, -2.35, 0], [.63, -2.335, .02], [.9, -2.215, .014], [.994, -1.95, .035], [1.006, -.93, .3], [1.008, .5, .3], [1.004, 1.38, .2], [.988, 1.98, .04], [.898, 2.22, .014], [.67, 2.318, .025], [0, 2.335, 0]];
 // the glass's foot and the roof's edge at the same corners
 const FOOT: [number, number, number][] = [[0, -1.2, 0], [.6, -1.17, .06], [.82, -1.09, .05], [.893, -.985, .04], [.908, -.88, .04], [.918, .5, .3], [.912, 1.38, .2], [.892, 1.98, .05], [.83, 2.12, .03], [.62, 2.17, .05], [0, 2.18, 0]];
-const EDGE: [number, number, number][] = [[0, -.68, 0], [.57, -.66, .05], [.72, -.62, .03], [.785, -.55, .03], [.802, -.46, .04], [.82, .475, .3], [.817, 1.34, .2], [.8, 1.88, .04], [.745, 2.0, .02], [.56, 2.05, .04], [0, 2.06, 0]];
+const EDGE: [number, number, number][] = [[0, -.68, 0], [.57, -.66, .05], [.72, -.62, .03], [.785, -.55, .03], [.802, -.46, .04], [.82, .475, .3], [.817, 1.34, .2], [.8, 1.945, .04], [.745, 2.07, .02], [.56, 2.12, .04], [0, 2.13, 0]];
 const len = (L: [number, number, number][], i: number) => Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]);
 const plan = (L: [number, number, number][]) => {
   const K = L.map(([x, z]) => v(x, 0, z)), R = L.map((p, i): P2 => (i && i < L.length - 1 ? [Math.min(.45, p[2] / len(L, i - 1)), Math.min(.45, p[2] / len(L, i))] : [0, 0])), at = (s: number) => walk(L.length, (i) => K[i], (i) => R[i], s), N = K.slice(1).map((k, i) => v(k.z - K[i].z, 0, -(k.x - K[i].x)).normalize()),
@@ -84,7 +84,7 @@ export const wall: Surf = (s0, l) => {
 const levelAt = (s: number, y: number) => { let a = 4, b = 5; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (wall(s, m).y < y) a = m; else b = m; } return (a + b) / 2; };
 
 // ------------------------------------------------------------------------------------------------ the glasshouse and the roof
-const footY = (s: number) => 1.172 + .012 * bonnet(s), edgeY = (s: number) => { const z = E.at(s).p.z; return 1.84 + .014 * sm(-.5, .1, z) - .035 * sm(.6, 1.95, z); };
+const footY = (s: number) => 1.172 + .012 * bonnet(s), edgeY = (s: number) => { const z = E.at(s).p.z; return 1.84 + .014 * sm(-.5, .1, z) - .01 * sm(.6, 2, z); };
 export const house: Surf = (s0, h) => {
   const [s, m] = flipS(s0), a = F.at(s), b = E.at(s), k = .024 * 4 * h * (1 - h), x = mix(a.p.x, b.p.x, h) + a.n.x * k, z = mix(a.p.z, b.p.z, h) + a.n.z * k;
   return v(m * Math.max(0, x), mix(footY(s), edgeY(s), h), z);
@@ -135,8 +135,8 @@ export const bodySide = (z: number, y: number) => skin().side.at(z, y);
 export const bodyTop = (x: number, z: number) => { const y = skin().topR.at(Math.abs(x), z); return y > 0 ? y : 1.17; };
 export const bodyUnder = (x: number, z: number) => { const y = -skin().under.at(Math.abs(x), z); return y < 1 ? y : HOVER.keel; };
 /** the inside of the glasshouse: its half-width at (z, y), and its height over (x, z) (far below outside it) */
-export const roomX = (z: number, y: number) => { const h = clamp((y - 1.172) / .67, 0, 1), zf = mix(-1.17, -.66, h), zr = mix(2.17, 2.05, h); if (z < zf || z > zr) return -1; return mix(.912, .815, h) - .15 * Math.pow(clamp(1 - Math.min(z - zf, zr - z) / .22, 0, 1), 2); };
-export const canY = (x: number, z: number) => { const a = Math.abs(x); if (z < -1.17 || z > 2.17 || a > .915) return -9; const slope = z < -.66 ? mix(1.172, 1.83, (z + 1.17) / .51) : z > 2.05 ? mix(1.83, 1.172, (z - 2.05) / .12) : 9, side = a > .81 ? mix(1.83, 1.172, (a - .81) / .105) : 9; return Math.min(1.895, slope, side); };
+export const roomX = (z: number, y: number) => { const h = clamp((y - 1.172) / .67, 0, 1), zf = mix(-1.17, -.66, h), zr = mix(2.17, 2.12, h); if (z < zf || z > zr) return -1; return mix(.912, .815, h) - .15 * Math.pow(clamp(1 - Math.min(z - zf, zr - z) / .22, 0, 1), 2); };
+export const canY = (x: number, z: number) => { const a = Math.abs(x); if (z < -1.17 || z > 2.17 || a > .915) return -9; const slope = z < -.66 ? mix(1.172, 1.83, (z + 1.17) / .51) : z > 2.12 ? mix(1.83, 1.172, (z - 2.12) / .05) : 9, side = a > .81 ? mix(1.83, 1.172, (a - .81) / .105) : 9; return Math.min(1.895, slope, side); };
 
 // ------------------------------------------------------------------------------------------------ the lines on it
 /** where the shell is parted: the front door's front, the pillars' middles, all on `s` below and above the belt alike */
@@ -179,7 +179,7 @@ export function flat(tri: V3[][]): T.BufferGeometry { const pos: number[] = []; 
 // ------------------------------------------------------------------------------------------------ the shell
 export function buildShell(high: boolean): Shell {
   seg = high ? 2 : 1;
-  const body = new Kit(), leaf = { [-1]: new Kit(), 1: new Kit() } as Record<-1 | 1, Kit>, panel = { [-1]: null, 1: null } as Shell['panel'], gap = high ? GAP : .006;
+  const body = new Kit(), leaf = { [-1]: new Kit(), 1: new Kit() } as Record<-1 | 1, Kit>, panel = { [-1]: null, 1: null } as Shell['panel'], gap = high ? GAP : .006, panes: T.BufferGeometry[] = [];
   const seam = (s: T.BufferGeometry, d: Field) => { const q = s.attributes.position, p = v(0, 0, 0); return s.setAttribute('seam', new T.BufferAttribute(Float32Array.from({ length: q.count }, (_, i) => Math.max(0, 1 - Math.max(0, d(p.fromBufferAttribute(q as T.BufferAttribute, i))) / .8)), 1)); };
   for (const s of SIDES) {
     let g: T.BufferGeometry | null = patch(wall, wallS(0, 10, high), wallL(high), s);
@@ -196,15 +196,20 @@ export function buildShell(high: boolean): Shell {
     cell(leaf[s], 'leather', rim(door.line, (p) => v(-s * cardIn(p.y), 0, 0)));
     // the flush handles, a brushed gold blade each in its own shallow pocket
     for (const [k, z] of [[leaf[s], .3], [body, 1.18]] as const) { const y = 1.0, x = bodySide(z, y), m = mat(s * (x + .001), y, z, 0, 0, s * .03); cell(k, 'black', rbox(.004, .034, .19, .0015, 1), m); cell(k, 'gold', rbox(.013, .016, .172, .004), m); }
-    glasshouse(body, leaf[s], s, high); lines(body, s, high); cell(body, 'blade', patch(wall, wallS(0, 10, high), [2.86, 2.93, 3], s, .002)); mirror(leaf[s], s, high);   // (a fine bright line along the sill too, all the way round)
+    glasshouse(panes, body, leaf[s], s, high); lines(body, s, high); cell(body, 'blade', patch(wall, wallS(0, 10, high), [2.86, 2.93, 3], s, .002)); mirror(leaf[s], s, high);   // (a fine bright line along the sill too, all the way round)
   }
+  // (the far side's panes are drawn before the near side's: they lie behind them)
+  for (const g of panes) body.add('glass', within(g)); for (const g of panes) body.add('glass', g);
   mask(body, high); tail(body, high); under(body, high); floorpan(body);
   return { body, leaf, panel };
 }
-function glasshouse(body: Kit, leaf: Kit, side: 1 | -1, high: boolean) {
+/** a pane seen from within the car (u below 0 tells the glass's shader so) */
+const within = (g: T.BufferGeometry) => { const o = back(g), u = o.attributes.uv as T.BufferAttribute; for (let i = 0; i < u.count; i++) u.setX(i, -1); return o; };
+function glasshouse(panes: T.BufferGeometry[], body: Kit, leaf: Kit, side: 1 | -1, high: boolean) {
   const S = (a: number, b: number) => houseS(a, b, high), H = (a: number, b: number, n = high ? 6 : 2) => lin(n).map((t) => a + (b - a) * t);
   const dark = (k: Kit, a: number, b: number, h0: number, h1: number, c: Cell = 'black', o = 0) => { const g = patch(house, S(a, b), H(h0, h1), side, o); cell(k, 'matt', back(g)); cell(k, c, g); };
-  const pane = (k: Kit, a: number, b: number, h0: number, h1: number, key = 'glass') => k.add(key, patch(house, S(a, b), H(h0, h1, high ? 8 : 2), side));
+  const glaze = (k: Kit, g: T.BufferGeometry) => { if (k === body) panes.push(g); else { k.add('glass', within(g)); k.add('glass', g); } };
+  const pane = (k: Kit, a: number, b: number, h0: number, h1: number) => glaze(k, patch(house, S(a, b), H(h0, h1, high ? 8 : 2), side));
   const g = .0035, foot = .03, hd = DOOR.h;
   // the windscreen, its dark surround, the A pillar
   pane(body, 0, 2.62, foot, .93); dark(body, 0, 2.62, 0, foot); dark(body, 0, 2.62, .93, .985); dark(body, 2.62, DOOR.frameA - g * 4, 0, .985);
@@ -215,22 +220,24 @@ function glasshouse(body: Kit, leaf: Kit, side: 1 | -1, high: boolean) {
   dark(body, DOOR.frameA - g * 4, 6 + g, hd, .985);
   // (what the gaps round the doors' frames show: the dark rebate behind them)
   for (const [a, b, h0, h1] of [[DOOR.frameA - .06, DOOR.frameA + .05, 0, .96], [4.95, 5.05, 0, .96], [5.96, 6.04, 0, .96], [DOOR.frameA, 6.1, hd - .03, hd + .02]]) dark(body, a, b, h0, h1, 'matt', -.012);
-  // the quarter glass, and the gold pillar: the roof's blade turned down to the belt, wide above and narrow below
-  const inner = (h: number) => 6.76 + .2 * (1 - h), outer = (h: number) => 7.3 - .1 * (1 - h);
+  // the quarter glass, and the champagne pillar: the roof's rail turned down to the belt
+  // (as in the owner's picture: whole in champagne from the rail to the belt, wider toward the belt, a round turn where it leaves the rail)
+  const inner = (h: number) => 6.7 - .12 * (1 - h) - .24 * clamp((h - .66) / .3, 0, 1) ** 2, outer = (h: number) => 7.3 - .1 * (1 - h);
   const slant = (a: (h: number) => number, b: (h: number) => number, h0: number, h1: number, n: number, m: number, o = 0) => { const f: Surf = (t, h) => house(a(h) + (b(h) - a(h)) * t, h); return patch(f, lin(n), H(h0, h1, m), side, o); };
-  dark(body, 6 + g, 6.06, 0, hd); body.add('glass', slant(() => 6.06, inner, foot, hd, high ? 8 : 3, high ? 8 : 2)); cell(body, 'black', two(slant(() => 6.06, inner, 0, foot, high ? 8 : 3, 1))); dark(body, 6 + g, 6.76, hd, .985);
-  cell(body, 'blade', slant(inner, outer, 0, .985, high ? 26 : 8, high ? 12 : 3, .003)); cell(body, 'matt', two(slant(inner, outer, 0, .985, high ? 16 : 6, high ? 8 : 3, -.016)));
+  dark(body, 6 + g, 6.06, 0, hd); glaze(body, slant(() => 6.06, inner, foot, hd, high ? 8 : 3, high ? 8 : 4)); cell(body, 'black', two(slant(() => 6.06, inner, 0, foot, high ? 8 : 3, 1))); dark(body, 6 + g, 6.5, hd, .985);
+  cell(body, 'champagne', slant(inner, outer, 0, .985, high ? 26 : 8, high ? 16 : 5, .003)); cell(body, 'matt', two(slant(inner, outer, 0, .985, high ? 16 : 6, high ? 8 : 3, -.016)));
   for (const [e, d] of [[inner, -1], [outer, 1]] as const) cell(body, 'blade', two(gridGeo(H(0, .985, high ? 12 : 3).map((h) => [.003, -.012].map((o) => { const p = house(e(h), h); p.x *= side; void d; const n = v(side * .9, .2, .3 * (e(h) - 6.9)).normalize(); return p.addScaledVector(n, o); })))));
   // the tailgate's glass
-  { const g = slant(outer, () => 8.15, 0, .985, high ? 8 : 3, high ? 6 : 2); cell(body, 'matt', back(g)); cell(body, 'black', g); } pane(body, 8.15, 10, foot + .03, .9); dark(body, 8.15, 10, 0, foot + .03); dark(body, 8.15, 10, .9, .985);
+  { const g = slant(outer, () => 8.15, 0, .985, high ? 12 : 4, high ? 6 : 2, .003); cell(body, 'matt', back(g)); cell(body, 'champagne', g); } pane(body, 8.15, 10, foot + .03, .9); dark(body, 8.15, 10, 0, foot + .03); dark(body, 8.15, 10, .9, .985);
   // a fine bright line along the glass's foot, the doors' part of it on the doors
   for (const [k, a, b] of [[leaf, DOOR.frameA + .02, 5 - g], [body, 5 + g, 6 - g], [body, 6 + g, inner(0)]] as const) cell(k, 'blade', patch(house, S(a, b), [.003, .011, .019], side, .004));
-  // the roof: a slim blade of metal along its edge, turned down into the rear pillar, its upper edge the brightest line on the
-  // car; what is under it down to the glass is dark, and then the dark crown
-  const turn = (s: number) => sm(6.35, 6.9, s) * (1 - sm(7.25, 7.7, s)), low = (s: number) => mix(1.0, .85, turn(s)), blade = houseS(0, 10, high), up = (s: number) => 1.62 + .5 * sm(1.6, 3.4, s) * (1 - sm(7.6, 8.6, s));
-  cell(body, 'black', patch(top, blade, (s) => [.84, 1, Math.max(1.02, low(s) + .03)], side, .001));
-  cell(body, 'blade', patch(top, blade, (s) => { const a = low(s), b = up(s); return (high ? [0, .1, .25, .4, .55, .7, .85, 1] : [0, .5, 1]).map((t) => a + (b - a) * t); }, side, .003));
-  cell(body, 'gold', patch(top, blade, (s) => [up(s) - .14, up(s) + .03], side, .0045));
+  // the roof: the car's signature, a wide rail of satin champagne from the top of the windscreen's pillar along the whole side
+  // and round the tail, turned down into the rear pillar (about a tenth of the glasshouse's height; across the windscreen a fine
+  // line); under it a thin dark gap, over it the dark crown
+  const wide = (s: number) => sm(2.3, 3.15, s), low = (s: number) => mix(1.0, .4, wide(s)), blade = houseS(0, 10, high), up = (s: number) => mix(1.62, 2.16, wide(s));
+  cell(body, 'black', patch(top, blade, (s) => [.35, Math.max(.4, (low(s) + .37) / 2), low(s) + .03], side, .001));
+  cell(body, 'champagne', patch(top, blade, (s) => { const a = low(s), b = up(s); return (high ? [0, .12, .25, .36, .46, .56, .66, .76, .88, 1] : [0, .34, .62, 1]).map((t) => a + (b - a) * t); }, side, .003));
+  cell(body, 'gold', patch(top, blade, (s) => [up(s) - .1, up(s) + .03], side, .0045));
   body.add('paint', patch(top, blade, (s) => { const b = up(s); return [b, ...(high ? [2.2, 2.45, 2.7, 3, 3.02, 3.15, 3.3, 3.5, 3.7, 3.85] : [2.7, 3.02, 3.5]).map((x) => Math.max(b, x)), 3.985]; }, side));
 }
 /** the two crisp lines round the corners: white in front, red behind, each a lit bar in its own dark groove */

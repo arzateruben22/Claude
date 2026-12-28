@@ -399,6 +399,37 @@
     #gx#gx:not([data-big]) :is(.gx-wear, .gx-parts) + .gx-act { margin-top: 6px; }
   }
 }
+/* (the narrow phones, 320 to 375 px: the centred card is as wide as the widest thing in it that can't give way, and its neighbours
+   then stand off the middle. So the two items to collect, the row under a car you drive and the four numbers are made to fit, a
+   long name is a size smaller where the badge's plate would stand over it, and on a low screen the window of the car is lower,
+   so that Drive is above the tab bar) */
+@container gx (max-width: 385px) {
+  #gx#gx .gx-part > span > img { width: 40px; }
+  #gx#gx .gx-part .tx { padding: 9px 2px 0 7px; }
+  #gx#gx .carhead[data-long] b { font-size: 27px; line-height: 28px; }
+  #gx#gx .r-common .carhead[data-long] b { font-size: 25px; }
+}
+@container gx (max-width: 350px) {
+  #gx#gx .gx-parts { gap: 18px; }
+  #gx#gx .gx-parts::after { font-size: 18px; }
+  #gx#gx .gx-part > span > img { width: 30px; }
+  #gx#gx .gx-part .tx { padding: 9px 0 0 6px; }
+  #gx#gx .gx-part small { font-size: 12px; }
+  #gx#gx .carhead b { font-size: 28px; line-height: 30px; }
+  #gx#gx .carhead[data-long] b { font-size: 21px; line-height: 26px; }
+  #gx#gx .r-common .carhead[data-long] b { font-size: 20px; }
+  #gx#gx .car-stats { margin: 0 14px; }
+  #gx#gx .car-stats dd { font-size: 23px; }
+  #gx#gx .car-stats dt { font-size: 12px; }
+  #gx#gx .car-stats > div + div::before { left: -7px; height: 22px; }
+  #gx#gx .gx-act { gap: 10px; }
+  #gx#gx .gx-act > :is(.driving, .drive-car) + .gx-btn { padding: 0 9px; font-size: 14px; }
+  #gx#gx .gx-act > em.driving { gap: 6px; font-size: 14px; }
+  #gx#gx .gx-act > em.driving i { width: 20px; height: 20px; }
+}
+@media (max-height: 620px) {
+  @container gx (max-width: 385px) { #gx#gx:not([data-big]) .car-track > .gx-card:is(*, :has(.gx-wear, .gx-parts)) .gx-art { height: 164px; } }
+}
 /* ---------------------------------------------------------------- a phone on its side, a desktop, over a paused drive: the window at the left, the facts at the right, one frame */
 @container (min-width: 470px) {
   #gx#gx .car-rail { display: grid; grid-template-columns: 1fr 44px minmax(0, auto) 44px 1fr; align-items: center; --w: min(100cqw - 48px, 1300px); --high: max(min(100dvh - 88px, 320px), min(100dvh - 280px, 620px)); }
