@@ -84,7 +84,7 @@ function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
   m.customProgramCacheKey = () => key + (step.paint ? '|step-paint' : '|step');
   return m;
 }
-export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(m, { paint: false, low: new THREE.Color(STEP_GROUND.low), high: new THREE.Color(STEP_GROUND[at]) });
+export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(Object.assign(m, { userData: { ...m.userData, calm: 0.4 } }), { paint: false, low: new THREE.Color(STEP_GROUND.low), high: new THREE.Color(STEP_GROUND[at]) });
 /** and the road's paint, the drive's own shade of it at the step */
 export const stepPaint = <M extends THREE.Material>(m: M): M => stepWear(m, { paint: true, low: new THREE.Color(...STEP_PAINT.low), high: new THREE.Color(...STEP_PAINT.high) });
 
