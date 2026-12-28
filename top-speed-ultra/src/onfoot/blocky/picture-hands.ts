@@ -1,0 +1,102 @@
+// The hands on the wheel taken out of the owner's picture (owner, 2026-12-28: "Hands should look like this", owner-refs/images/hands-target-2026-12-28/
+// all-hands-target.png; then, of the first try that takes the hand out of the picture itself, "just make it look as close as possible";
+// owner-refs/briefs/hands-from-the-picture-2026-12-28.md). Each driver's panel of that picture is their own wheel view, so the hand in it is cut out
+// (tools/hands-picture/make.py), given the picture's outline and skin and a rounded depth held in front of our real rim, closed at the back and sides,
+// and hung on the same two bones as the hand it replaces: the hand's (it rides the rim) and the forearm's (the wrist follows it to the elbow).
+//
+// It is the hand that HOLDS THE WHEEL, on the shared rim, on the High and Ultra looks. The sleeve, the cuff and the watch stay the game's own (arms.ts),
+// moved to where the picture has them (PictureFit); the picture's skin ends a little way in under the cuff, so the seam is the cuff's own edge.
+// Whatever takes a hand off the wheel (a gear change's reach, the watch, a wave, the splash mitt, getting out) is done by the hand with fingers
+// that was there before: the two change places over a few frames in a pattern of screen dots, as the driver does through a clear canopy (dissolve.ts).
+// Retro Low keeps the low hands it had: nothing here is built there.
+import * as THREE from 'three';
+import { patch } from '../../preview/car-kit';
+import FIT from './picture/fit.json';
+import { PICTURE_DATA } from './picture/index';
+
+/** where the game's own wrist, cuff and sleeve go so that they meet a picture's hand: per side (0 right, 1 left) the wrist in the wheel's frame (m),
+ *  and how far up the forearm from it the shirt cuff shows from and to (the sleeve's edge), null on a bare arm */
+export interface PictureFit { wrist: [number, number, number][]; cuff: ([number, number] | null)[]; wide?: ([number, number] | null)[]; /** the watch's middle, m up the forearm */ watchUp?: number; /** the arm's cloth and its cuff, wider by this */ grow?: number }
+/** a driver's mesh and texture (picture/<id>.ts): points packed to 16 bits in a box, normals to 8, the right hand's points and triangles first */
+export interface PictureData { id: string; tex: string; size: number[]; verts: number[]; tris: number[]; lo: number[]; span: number[]; pos: string; nrm: string; uv: string; w: string; idx: string; fit?: PictureFit }
+
+export const PICTURE_FIT = FIT as unknown as Partial<Record<string, PictureFit>>;
+/** each driver's data, fetched when their arms are first built (its own part of the build, like the cars' art): picture/index.ts, which make.py writes */
+const DATA: Partial<Record<string, () => Promise<{ default: PictureData }>>> = PICTURE_DATA;
+/** (tools/hands-picture/shoot.mjs) a mesh and texture handed in before the game starts, in place of the built one: how a new cut is looked at without a build */
+// (and `__pictureHands = false` leaves them out altogether: the hands as they were before, for a picture of the two side by side)
+const handed = (id: string): PictureData | undefined => (globalThis as unknown as { __pictureHands?: Record<string, PictureData> }).__pictureHands?.[id];
+/** the drivers who have picture hands */
+export const pictured = (): string[] => Object.keys(PICTURE_DATA);
+export const pictureData = (id: string) => DATA[id]!().then((m) => m.default);
+export const hasPicture = (id: string | undefined): id is string => !!id && (globalThis as unknown as { __pictureHands?: unknown }).__pictureHands !== false && (!!DATA[id] || !!handed(id)) && !!(handed(id)?.fit ?? PICTURE_FIT[id]);
+export const pictureFit = (id: string): PictureFit => handed(id)?.fit ?? PICTURE_FIT[id]!;
+
+const bytes = (s: string) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+
+/** the dots of the screen a hand is drawn on while the two change places: `uPicture` x the right hand's share of the hand with fingers, y the left's */
+const DOTS = 'float pictureAt( vec2 p ) { p = mod( floor( p ), 4.0 ); vec2 a = mod( p, 2.0 ), b = floor( p * 0.5 ); return ( 4.0 * mod( 2.0 * a.x + 3.0 * a.y, 4.0 ) + mod( 2.0 * b.x + 3.0 * b.y, 4.0 ) + 0.5 ) / 16.0; }';
+/** the hands with fingers give way to the picture's: a skinned material whose left arm's bones are 3 to 5 (arms.ts) */
+export function givesWay(m: THREE.Material, share: { value: THREE.Vector2 }, own: boolean) {
+  patch(m, own ? 'pictureOwn' : 'pictureOther', (sh) => {
+    sh.uniforms.uPicture = share;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPicSide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPicSide = skinIndex.x > 2.5 ? 1.0 : 0.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vPicSide;\nuniform vec2 uPicture;\n${DOTS}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n{ float pk = vPicSide > 0.5 ? uPicture.y : uPicture.x; if ( ${own ? 'pk > 0.0 && pictureAt( gl_FragCoord.xy ) < pk' : 'pk < 1.0 && pictureAt( gl_FragCoord.xy ) >= pk'} ) discard; }`);
+  });
+}
+
+export interface PictureHands {
+  mesh: THREE.SkinnedMesh;
+  /** true once the mesh and its texture are there to be drawn */
+  ready(): boolean;
+  /** which hands it draws (a side whose hand with fingers has all of it is left out) */
+  show(right: boolean, left: boolean): void;
+  tris: number; bytes: number;
+  dispose(): void;
+}
+
+/** the mesh for a driver's picture hands, on the arms' skeleton (bones 0-2 right, 3-5 left: upper, fore, hand; bound at the wheel straight). It is
+ *  made empty and unseen, so the car's own passes over the arms' materials take it in, and is filled when its data and texture have come */
+export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { value: THREE.Vector2 }, tone: number, onReady: () => void): PictureHands {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
+  geo.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(12), 4));
+  // (white under the picture's own colours; what the cabin's shade and night light read as this skin's tone is the driver's)
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.64, envMapIntensity: 0.6 });
+  mat.userData.bareSkin = true; mat.userData.albedo = new THREE.Color(tone); mat.userData.picture = true;
+  givesWay(mat, share, true);
+  // (a panel of the picture is 557 px wide and a hand in it 130: close up, on a desktop, its skin is softer than a pixel. A fine grain the size of a pore, a few
+  // parts in a hundred, gone again where a pixel is larger than it is)
+  const grain = { value: new THREE.Vector2(1, 1) };
+  patch(mat, 'pictureGrain', (sh) => {
+    sh.uniforms.uPicGrain = grain;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uPicGrain;\nfloat picHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }\nfloat picNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( picHash( i ), picHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( picHash( i + vec2( 0.0, 1.0 ) ), picHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\n{ vec2 pq = vMapUv * uPicGrain; float pw = max( fwidth( pq.x ), fwidth( pq.y ) ), pg = ( picNoise( pq ) - 0.5 ) * ( 1.0 - smoothstep( 0.35, 0.9, pw ) ) + 0.6 * ( picNoise( pq * 0.37 + 9.1 ) - 0.5 ) * ( 1.0 - smoothstep( 0.9, 2.4, pw ) ); diffuseColor.rgb *= 1.0 + 0.085 * pg; }\n#endif');
+  });
+  const mesh = new THREE.SkinnedMesh(geo, mat); mesh.name = 'skin-picture'; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false;
+  mesh.bind(skeleton, new THREE.Matrix4());
+  let ok = false, gone = false, split = 0, all = 0, tex: THREE.Texture | null = null; const out: PictureHands = {
+    mesh, ready: () => ok, tris: 0, bytes: 0,
+    show(right, left) { if (!ok) return; mesh.visible = right || left; if (right && left) geo.setDrawRange(0, all); else if (right) geo.setDrawRange(0, split); else geo.setDrawRange(split, all - split); },
+    dispose() { gone = true; geo.dispose(); mat.dispose(); tex?.dispose(); mesh.removeFromParent(); },
+  };
+  const fill = (d: PictureData, img: HTMLImageElement | ImageBitmap) => {
+    if (gone) return;
+    const n = d.verts[0] + d.verts[1], P = new Uint16Array(bytes(d.pos).buffer), N = new Int8Array(bytes(d.nrm).buffer), U = new Uint16Array(bytes(d.uv).buffer), W = bytes(d.w), I = bytes(d.idx);
+    const pos = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let v = 0; v < n; v++) { for (let c = 0; c < 3; c++) pos[v * 3 + c] = d.lo[c] + (P[v * 3 + c] / 65535) * d.span[c]; const b = v < d.verts[0] ? 0 : 3, w = W[v] / 255; si[v * 4] = b + 2; si[v * 4 + 1] = b + 1; sw[v * 4] = 1 - w; sw[v * 4 + 1] = w; }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2, true));
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    geo.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I.buffer) : new Uint16Array(I.buffer), 1));
+    split = d.tris[0] * 3; all = split + d.tris[1] * 3; geo.setDrawRange(0, all);
+    tex = new THREE.Texture(img as HTMLImageElement); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+    mat.map = tex; mat.needsUpdate = true; grain.value.set(d.size[0] * 1.6, d.size[1] * 1.6);   // (a grain to 0.6 of the texture's own px: about a third of a millimetre on the hand)
+    out.tris = d.tris[0] + d.tris[1]; out.bytes = Math.round(d.size[0] * d.size[1] * 4 * 4 / 3);
+    ok = true; onReady();
+  };
+  const load = async () => {
+    const d = handed(id) ?? (await DATA[id]!()).default, img = new Image(); img.src = d.tex; await img.decode(); fill(d, img);
+  };
+  load().catch(() => { /* (no picture: the hands with fingers stay) */ });
+  return out;
+}

@@ -596,7 +596,7 @@ export class PlayerCar {
     this.arms = BLOCKY_HANDS
       ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
           rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : rimFor(this.custom) ?? 'shared',
-          roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa' })
+          roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa', picture: true })
       : buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
     // (the tone through the public setTone as well: the one path a tone change takes, whether or not the arms rebuilt)
     this.arms.setTone(c.look.skin); this.armsTone = c.look.skin;

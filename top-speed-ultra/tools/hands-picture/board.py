@@ -1,9 +1,25 @@
-import sys
-from PIL import Image,ImageDraw,ImageFont
-P='/tmp/claude-0/s/555222964125/scratchpad/hands/pic/'; n=sys.argv[1]; F=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',26)
-c=lambda t:Image.open(P+n+'/'+t+'.png').convert('RGB').crop((480,860,1440,1350))
-import os
-L=[('the picture',Image.open(P+'chad.png').convert('RGB').resize((956,480),3))]+[(l,c(t)) for t,l in (('day-s','game, straight'),('day-l35','35 left (full lock)'),('day-r35','35 right'),('day-l60','60 left'),('day-r60','60 right'),('night-s','night'),('night-l60','night 60')) if os.path.exists(P+n+'/'+t+'.png')]
-r=(len(L)+1)//2; s=Image.new('RGB',(1920,r*530),(20,22,28)); D=ImageDraw.Draw(s)
-for i,(l,a) in enumerate(L): s.paste(a,(i%2*962,i//2*530+38)); D.text((i%2*962+10,i//2*530+4),l,font=F,fill='white')
-s.save(P+n+'.png')
+# The owner's panel beside the game's own pictures of the same driver, same crop and size, and how close each hand is.
+#   python3 tools/hands-picture/board.py <driver id> <work dir> <out.jpg> <shot name>[=label] ...        (shots: <work dir>/<id>-<shot>.png from shoot.mjs, 1920 x 1350)
+# prints per hand, for the first shot: the mean colour inside the cut-out in the picture and in the game (0-255), and how far the game's skin outline lies from the picture's (panel px)
+import sys, os, json
+import cv2, numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); REF = ROOT + '/owner-refs/images/hands-target-2026-12-28/'
+ID, WORK, OUTF = sys.argv[1:4]; shots = [a.split('=') if '=' in a else [a, a] for a in sys.argv[4:]]
+O = json.load(open(HERE + '/drivers.json')); O = {**O['default'], **O.get(ID, {})}; A = np.load(HERE + '/data/A2.npy'); Z = 3.2; PW, PH = 557, 280
+sheet = cv2.imread(REF + 'all-hands-target.png'); px, py = O['panel']; pic = cv2.resize(sheet[py:py + PH, px:px + PW], None, fx=Z, fy=Z, interpolation=cv2.INTER_CUBIC)
+T = (np.r_[A, [[0, 0, 1]]] @ np.diag([1 / Z, 1 / Z, 1]))[:2]              # (the board's px to the game's frame)
+def tile(img, label):
+    img = img.copy(); cv2.rectangle(img, (0, 0), (img.shape[1], 44), (20, 16, 16), -1); cv2.putText(img, label, (12, 32), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2, cv2.LINE_AA); return img
+tiles = [tile(pic, 'the picture')]; first = None
+for name, label in shots:
+    g = cv2.imread(f'{WORK}/{ID}-{name}.png'); g = cv2.warpAffine(g, T, (pic.shape[1], pic.shape[0]), flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP); tiles.append(tile(g, label)); first = g if first is None else first
+if len(tiles) % 2: tiles.append(np.zeros_like(pic))
+cv2.imwrite(OUTF, np.vstack([np.hstack(tiles[i:i + 2]) for i in range(0, len(tiles), 2)]), [cv2.IMWRITE_JPEG_QUALITY, 90])
+m = cv2.imread(REF + f'cut/{ID}-mask.png', 0); cl = cv2.imread(REF + f'cut/{ID}-cuff.png', 0); cl = cv2.imread(REF + f'cut/{ID}-sleeve.png', 0) if cl is None else cl
+skin = cv2.resize(((m > 127) & ((cl if cl is not None else 0 * m) < 40)).astype(np.uint8) * 255, (pic.shape[1], pic.shape[0])) > 127
+for side, sl, slide in (('left', np.s_[:, :pic.shape[1] // 2], O['slide']['L']), ('right', np.s_[:, pic.shape[1] // 2:], O['slide']['R'])):
+    k = np.zeros_like(skin); k[sl] = skin[sl]; kg = np.roll(k, (round(slide[1] * Z), round(slide[0] * Z)), (0, 1)); core = cv2.erode(k.astype(np.uint8), np.ones((3, 3)), iterations=8) > 0; coreg = np.roll(core, (round(slide[1] * Z), round(slide[0] * Z)), (0, 1))
+    a, b = pic[core].mean(0)[::-1], first[coreg].mean(0)[::-1]
+    # the game's own skin there: by colour (warm, lit), near the cut-out
+    f = first.astype(np.float32); sk = (f[..., 2] > f[..., 0] * 1.25) & (f[..., 2] > 70) & cv2.dilate(kg.astype(np.uint8), np.ones((3, 3)), iterations=30).astype(bool); e1 = cv2.Canny(kg.astype(np.uint8) * 255, 50, 150) > 0; d = cv2.distanceTransform((~(cv2.Canny(sk.astype(np.uint8) * 255, 50, 150) > 0)).astype(np.uint8), cv2.DIST_L2, 5)[e1] / Z
+    print(f'{side}: picture rgb {a.round(0).tolist()} game rgb {b.round(0).tolist()} (game - picture {np.round(b - a).tolist()}); outline apart: median {np.median(d):.1f} px, 90th {np.percentile(d, 90):.1f} px (the picture slid {slide} onto our rim)')

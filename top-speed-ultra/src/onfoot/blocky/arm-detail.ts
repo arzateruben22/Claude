@@ -161,7 +161,7 @@ const RELIEF = /* glsl */ `vec3 armRelief( vec3 n, vec3 g, vec3 q, vec3 p ) {
 // ------------------------------------------------------------------------------------------------ cloth
 export type Weave = 'suit' | 'knit' | 'rib' | 'plain';
 /** what a point of the sleeves' mesh is (`aRest.w`, plus how much it folds, 0..0.9) */
-export const CLOTH = { none: 0, weave: 1, shirt: 2, rib: 3 } as const;
+export const CLOTH = { none: 0, weave: 1, shirt: 2, rib: 3, strap: 4, mesh: 5, polished: 6 } as const;
 /** how much cloth a tile covers round the arm and along it (mm) */
 const CLOTH_MM: Record<Weave, number> = { suit: 22, knit: 20, rib: 20, plain: 16 };
 const clothT = new Map<Weave, THREE.DataTexture>(); let foldT: THREE.DataTexture | null = null;
@@ -202,10 +202,18 @@ export function clothDetail(m: THREE.MeshStandardMaterial, weave: Weave, dark: b
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n#ifndef TOON\nattribute vec4 aRest;\nvarying vec4 vRest;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifndef TOON\nvRest = aRest;\n#endif');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n#ifndef TOON\nuniform sampler2D tCloth, tFold;\nvarying vec4 vRest;\nvec3 armG = vec3( 0.0 ); float armR = 0.0;\n#endif')
+      .replace('#include <common>', '#include <common>\n#ifndef TOON\nuniform sampler2D tCloth, tFold;\nvarying vec4 vRest;\nvec3 armG = vec3( 0.0 ); float armR = 0.0, armM = 0.0;\n#endif')
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 #ifndef TOON
-if ( vRest.w > 0.5 ) {
+if ( vRest.w > 3.5 ) {
+  // a watch's band and case: a woven strap, fine metal mesh (rows of links, each half a link on from the last; gone to its even tone where a pixel holds more than one), polished metal
+  armM = vRest.w > 4.5 ? 0.82 : 0.0;
+  if ( vRest.w < 6.0 ) {
+    float r3 = max( dot( vRest.xz, vRest.xz ), 1.0 ); vec3 bx = dFdx( vRest.xyz ), by = dFdy( vRest.xyz ); float mm = vRest.w > 5.0 ? 0.62 : 0.5;
+    vec2 q = vec2( atan( vRest.x, vRest.z ) * sqrt( r3 ), vRest.y ) * mm; float px = mm * max( length( bx ), length( by ) );
+    armR = 0.04; diffuseColor.rgb *= 1.0 + 0.5 * ( 1.0 - smoothstep( 0.3, 0.8, px ) ) * cos( 6.2832 * q.x ) * cos( 6.2832 * q.y );
+  }
+} else if ( vRest.w > 0.5 ) {
   // round the arm by its angle (a whole number of tiles, so it closes), along it by its length; the change from pixel to pixel is worked out, not taken from the angle, which jumps once round
   float r2 = max( dot( vRest.xz, vRest.xz ), 1.0 ), rr = sqrt( r2 ), an = atan( vRest.x, vRest.z ) * 0.1591549, kind = floor( vRest.w ), ply = fract( vRest.w ) * 1.111;
   vec3 qx = dFdx( vRest.xyz ), qy = dFdy( vRest.xyz ); vec2 da = vec2( vRest.z * qx.x - vRest.x * qx.z, vRest.z * qy.x - vRest.x * qy.z ) * 0.1591549 / r2;
@@ -221,7 +229,8 @@ if ( vRest.w > 0.5 ) {
 }
 #endif`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifndef TOON\nroughnessFactor = min( 1.0, roughnessFactor + armR );\n#endif')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef TOON\nif ( vRest.w > 0.5 ) normal = armRelief( normal, armG, vRest.xyz, - vViewPosition );\n#endif')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifndef TOON\nmetalnessFactor = max( metalnessFactor, armM );\n#endif')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifndef TOON\nif ( vRest.w > 0.5 && vRest.w < 3.5 ) normal = armRelief( normal, armG, vRest.xyz, - vViewPosition );\n#endif')
       .replace('void main() {', `#ifndef TOON\n${RELIEF}\n#endif\nvoid main() {`);
   });
 }
