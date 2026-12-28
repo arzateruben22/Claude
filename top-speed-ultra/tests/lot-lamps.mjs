@@ -55,6 +55,23 @@ for (const quality of arg('quality', 'high').split(',')) {
       for (let k = 0; k < n; k++) { const v = []; for (let y = Math.ceil(y0 + k * h); y < y0 + (k + 1) * h; y++) for (let q = 8; q < 78; q++) { const i = (y * 86 + q) * 4; v.push(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]); } v.sort((a, b) => a - b); out.push(Math.round(v[v.length >> 1])); }
       return out;
     }, ['data:image/png;base64,' + png.toString('base64'), STRIPS]);
+    // the street's yellow line while you turn: the lamp's light lies on it from every side or from none (2026-12-28: it lay level
+    // with the paint, and the line went between brown and pale from one frame to the next)
+    const line = [];
+    for (let k = 0; k < 12; k++) {
+      const a = (k - 6) * 0.035, dx = AT[0] - EYE[0], dz = AT[2] - EYE[2];
+      await page.evaluate(async (c) => { window.__onfoot.camera(c); for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); }, [...EYE, EYE[0] + dx * Math.cos(a) - dz * Math.sin(a), 0, EYE[2] + dx * Math.sin(a) + dz * Math.cos(a)]);
+      const shot = await page.screenshot({ ...(shots && k % 4 === 0 ? { path: `${shots}/line-${quality}-${dpr}-${k}.png` } : {}), timeout: 300000 });
+      line.push(await page.evaluate(async (src) => {
+        const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = 215; c.height = 466; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 215, 466);
+        const d = x.getImageData(0, 200, 215, 266).data, v = []; for (let i = 0; i < d.length; i += 4) if (d[i] > 20 && d[i] > d[i + 2] * 1.6 && d[i + 1] > d[i + 2] * 1.2) v.push(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+        v.sort((p, q) => p - q); return v.length < 40 ? null : Math.round(v[v.length >> 1]);
+      }, 'data:image/png;base64,' + shot.toString('base64')));
+    }
+    const lit = line.filter((v) => v !== null), steps = line.slice(1).map((v, i) => v === null || line[i] === null ? 0 : Math.abs(v - line[i]) / Math.max(v, line[i]));
+    console.log(`${quality} density ${dpr}: the yellow line while turning ${line.join(' ')}`);
+    if (lit.length < 6) bad.push(`${quality} density ${dpr}: the yellow line is seen in ${lit.length} of 12 views`);
+    if (Math.max(...steps) > 0.3) bad.push(`${quality} density ${dpr}: the yellow line jumps by ${Math.round(Math.max(...steps) * 100)} % between two views 2 degrees apart`);
     seen[dpr] = strips; const most = Math.max(...strips), least = Math.min(...strips);
     console.log(`${quality} density ${dpr}: far to near ${strips.join(' ')} (of 255), at ${pos.x} ${pos.z}`);
     if (errors.length) bad.push(`${quality} ${dpr}: ${errors.join('; ')}`);

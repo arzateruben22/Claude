@@ -109,7 +109,7 @@ export function makeBarMats() {
     glow: new THREE.PointsMaterial({ map: T.glowTex(), size: 2.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff0d8, opacity: 0 }),
     // Neutral-white spill on asphalt (2026-12-23: a flat cream one read as sand at night), under the amber lamp cores;
     // litGrain keeps the asphalt's own grain in it and holds its middle back.
-    pool: litGrain(asphaltMap, { map: T.poolTex(), color: 0xeef1f6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
+    pool: litGrain(asphaltMap, { map: T.poolTex(), color: 0xeef1f6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),   // (no depth offset: it lies 3 mm over the painted lines, main.ts)
     blob: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: T.blobTex(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
     dots: new THREE.MeshBasicMaterial({ color: 0xc3f23a, transparent: true, opacity: 0.7, depthWrite: false }),
     // the I-5's lamps: soft streaks (S4's repair; their brightness by mode is look.ts's)
