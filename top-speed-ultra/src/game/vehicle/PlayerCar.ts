@@ -54,7 +54,7 @@ import type { DriverLook, Presentation } from '../drivers';
 import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
-import { AURORA, type CustomerStyle } from '../../ultra/atelier';
+import { AURORA, type Body } from '../../ultra/atelier';
 import { buildVespera, vesperaWheel, VESPERA } from '../../ultra/vespera';
 import { buildCarDoor, doorOutline, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
@@ -173,13 +173,15 @@ export class PlayerCar {
   private cfg: CarConfig | null = null;
   private plaque = '';                 // the number on the cockpit's plaques as built ('': a car without them)
   private exterior: THREE.Group | null = null;
-  private custom: CustomerStyle | '' = '';
+  private custom: typeof AURORA | Body | '' = '';
   private cherry: ReturnType<typeof buildVespera> | null = null;
   /** the body is the coach-built Vespera's (its own cabin inside; the seat's is the donor's) */
   get coach() { return !!this.cherry; }
   /** the driver's door that opens at Get out and Drive on (preview/car-doors.ts); hidden while shut */
   door: CarDoor | null = null;
   private doorKind: DoorKind = 'swing';
+  /** the driver's doorway's rear edge at the belt, z in the car's frame (CabinStep.doorRear) */
+  get doorRear() { return this.cfg ? doorOutline(this.cfg.car).rt[0] : Infinity; }
   /** the kind the next build gives the driver's door (Game: atelier carDoorKind) */
   planDoor(kind: DoorKind) { this.doorKind = kind; }
   /** the leaf's lip, which joins it to the cockpit's door card (car-doors.ts): shown and hidden with the cockpit */
@@ -212,7 +214,7 @@ export class PlayerCar {
   }
   private pearl: ReturnType<typeof applyPearl> | null = null;
   // Rebuild only when the selected style changes, not on every wallet change.
-  planBodywork(next: CustomerStyle | '') {
+  planBodywork(next: typeof AURORA | Body | '') {
     if (this.custom !== next) { this.custom = next; this.cfg = null; }
   }
   releaseBodywork(){

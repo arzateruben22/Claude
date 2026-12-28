@@ -46,7 +46,7 @@ try {
      if(process.argv.includes('--integrated')){
        for (const [id,view,close] of [
          ['aurora_shift_set','Wardrobe','#wardrobe-cancel'],
-         ['aurora_wrap','Garage','.oc-studio-bar button'],
+         ['aurora_wrap','Garage','.back'],
        ]) {
          const tile=p.locator('[data-look='+id+']').first();
          await tile.evaluate(el=>el.scrollIntoView({block:'center'}));

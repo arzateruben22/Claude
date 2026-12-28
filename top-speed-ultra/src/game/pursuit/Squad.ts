@@ -42,6 +42,7 @@ const DECK: Card[][][] = [[], [], [],
 
 export class Squad {
   phase: 'free' | 'wave' = 'free';
+  ring = 0;                                // s from now in which no new wave may be met: the Autopilot's ring is up and nearly reached (ring.ts)
   air = 0;                                 // s of air left: the tail hangs back, nothing new reaches you
   private wait = 0;                        // s until the next wave goes out (its first row shows up far ahead, in the air)
   near = -1;                               // m to the nearest unit behind you or beside you (-1 none)
@@ -64,7 +65,7 @@ export class Squad {
   private easy = 0;                        // s you have been slow enough for a lost tail to catch up
 
   reset(seed: number, heat = 1) {
-    this.r = rng(seed); this.phase = 'free'; this.air = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = this.owed = 0; this.joined = 0; this.heat = heat; this.first = true;
+    this.r = rng(seed); this.phase = 'free'; this.air = this.ring = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = this.owed = 0; this.joined = 0; this.heat = heat; this.first = true;
     this.log = []; this.deck.length = 0; this.freshT = -1; this.freshAt = -1; this.easy = 0; this.on = true; this.turnT = 0; this.mate = -1; this.pick = 0;
     for (const k of this.rows) this.clearRow(k);
   }
@@ -154,7 +155,7 @@ export class Squad {
     }
 
     // the waves
-    this.air = Math.max(0, this.air - dt); this.wait -= dt;
+    this.air = Math.max(0, this.air - dt); this.ring = Math.max(0, this.ring - dt); this.wait -= dt;
     if (quiet) { if (this.phase === 'wave') this.off(T); return; }
     if (this.phase === 'wave') this.run(dt, t, v, T, strips, roads);
     else if (this.wait <= 0 && h >= 3 && !held && v.path.main && v.path.lanes >= 4 && v.v > 24 && v.d > v.path.paveL && v.d < v.path.paveR) this.launch(t, v, T, roads, hard);
@@ -191,6 +192,8 @@ export class Squad {
       // (none within a few seconds of the SWAT wall, and a row can take a little longer than planned: the wave waits and comes after it, or ends before it)
       const wall = this.wall ? (this.wall.s - v.s) / sp - eta : 99;
       if (wall > -CHASE.swat.apart && wall < CHASE.swat.apart + CHASE.swat.drag) { if (ok) break; this.wait = wall + CHASE.swat.apart + 0.3; this.owed += this.wait; if (!this.first) this.deck.push(cards); return; }
+      // (nor in the Autopilot's first seconds, once its ring is right ahead: the wave comes that little later, and it is made up for)
+      if (!ok && eta < this.ring) { this.wait = this.ring - eta + 0.05; this.owed += this.wait; if (!this.first) this.deck.push(cards); return; }
       this.first0 = this.shy(v, eta) ? 1 : 0;
       const s = v.s + sp * eta;
       if (s > v.path.end - 260) break;

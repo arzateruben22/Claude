@@ -713,6 +713,12 @@ if (want('ads') || want('fifth')) {
       return r.text.replace(/\s+/g, ' ').slice(0, 220);
     });
     let s0;
+    // (the app is put away at the card, Game.holdScores: the run's records are filed as they stand; the continue takes them off again)
+    const clean = await snapshot(page);
+    await check('put away at the card, the run is on its boards as it stands', async () => {
+      await page.evaluate(() => { const g = window.__game; g.bests.minute.best = 101; g.score = Math.max(g.score, 1234); g.holdScores(); });
+      const h = await snapshot(page); expect(h.runs !== clean.runs && /"v":101\b/.test(h.bests) && !/"v":101\b/.test(clean.bests), JSON.stringify({ clean, h }));
+    });
     await check('Watch ad: the test ad plays (labelled "Test ad", a 5 s count, Skip before it); a full view continues the chase from before the bust, heat as it was', async () => {
       await page.evaluate(() => { window.__adsTest = { seconds: 2 }; });
       const heat = await page.evaluate(() => window.__game.pur.heat);
@@ -724,6 +730,8 @@ if (want('ads') || want('fifth')) {
       s0 = await snapshot(page);
       await page.locator('.ad-full [data-close]').click();
       await page.waitForTimeout(800);
+      const list = (x, k) => { const v = JSON.parse(x || '{}'); return JSON.stringify(k ? v.minute?.open?.medium ?? [] : v.survival ?? []); }, s1 = await snapshot(page);
+      expect(list(s1.runs) === list(clean.runs) && list(s1.bests, 1) === list(clean.bests, 1), `continued, and still on a board: ${s1.runs} ${s1.bests}`); s0.runs = s1.runs; s0.bests = s1.bests;
       const r = await page.evaluate(() => ({ over: window.__game.over, bust: window.__game.pur.bust, heat: window.__game.pur.heat, card: !!document.querySelector('.ad-card'), mph: Math.round(window.__game.phys.vx * 2.236936) }));
       expect(tag === 'Test ad' && !r.over && r.bust === 0 && r.heat === heat && !r.card, JSON.stringify({ tag, r }));
       return `resumed at ${r.mph} mph, heat ${r.heat}, meter empty`;
