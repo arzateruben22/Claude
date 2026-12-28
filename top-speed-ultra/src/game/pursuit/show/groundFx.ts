@@ -76,6 +76,7 @@ void main() {
     mv.xyz *= 0.985;                                        // (drawn a touch nearer, so it never fights the asphalt)
   } else if ( aP.x > 9.5 ) {                                // CHIP: turns over and over as it flies
     float a = aAxis.w * 6.283 + aP.z * ( 14.0 + 22.0 * aAxis.w ), c = cos( a ), s = sin( a ); vec2 q = position.xy * vec2( w, w * ( 0.35 + 0.65 * abs( sin( a * 0.7 + 1.0 ) ) ) );
+    q *= smoothstep( 0.8, 2.4, -mv.z );                      // (one that flies at the camera is gone before it fills the picture)
     mv.xy += vec2( c * q.x - s * q.y, s * q.x + c * q.y );
   } else if ( aP.x > 8.5 ) {                                // BOARD: on its lower right corner, as you face it
     vec3 r = normalize( vec3( aAxis.z, 0.0, -aAxis.x ) );
