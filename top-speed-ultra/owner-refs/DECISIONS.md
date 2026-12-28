@@ -2685,3 +2685,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - 2:23 PM PT: "I need everything ready by 5pm, ur table 5.2 Dammnit!!!! And I'm on ULTRACODE!!!!". The deadline for today's open
   pieces is 5:00 PM PT: the iPhone app ready for Xcode, the hands, the menu film, Chad, Leila, Kate. (The main chat had written
   some times an hour late in its replies between 2:08 and 2:20 PM; the entries above carry the clock's times.)
+- ~2:40 PM PT: "I'll get back to that later" (on the three open launch questions: the public support email, the name on the Apple
+  Developer account for the privacy policy, and the answer to Apple's loot box question). Left open; not asked again today unless
+  the app is otherwise ready to submit.
+- 2:42 PM PT (main chat, no owner word): Kate's first look from helper 3 (30 minutes, its own machine) was far ahead of two hours
+  on this machine, so Leila moved to helper 4 the same way and the Leila job here was stopped.
