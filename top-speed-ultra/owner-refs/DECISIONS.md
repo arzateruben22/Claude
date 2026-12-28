@@ -2578,6 +2578,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~8:20 AM PT**: "Bro Jesus how much longer for everything?" Answered with estimates: the Ultra graphics upgrade about 11 AM PT, the small update after it about 1:30 PM PT, if the tests find no real fault.
 
+- **2026-12-28, ~8:25 AM PT**, to "Can I raise that one test limit from 30% to 36%?" (the share of the main view's draw calls one face of the car's reflections may take; `tests/regression.mjs`, the sky probe): "yes raise it to 36%". That one limit only.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

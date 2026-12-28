@@ -11414,9 +11414,9 @@ await group('perf', async (use) => {
     expect(r.size && r.envSize && r.size[0] === r.envSize[0] && r.size[1] === r.envSize[1] && r.mapping[0] === r.mapping[1], `the probe's map ${r.size} against the sky's ${r.envSize} (mapping ${r.mapping}): a different size is a second program for every material`);
     const faces = r.calls.slice(0, 6), ft = r.tris.slice(0, 6), sum = (a) => a.reduce((x, y) => x + y, 0);
     expect(r.calls.length === 7 && Math.max(...faces) <= 260 && Math.max(...ft) <= 400000 && r.calls[6] <= 30, `a step over its budget (260 calls, 400,000 triangles a face; 30 calls the filter): calls ${r.calls}, triangles ${r.tris}`);
-    // (since the AO stopped drawing the scene again for its normals, render/temporal.ts, the main frame has about a fifth fewer calls:
-    // the faces cost what they did, but their share can pass 0.3. The limit stays 0.3 until the owner says otherwise)
-    expect(Math.max(...faces) <= 0.3 * r.main[0] && Math.max(...ft) <= 0.15 * r.main[1], `a face against the main view's frame (${r.main}): calls ${faces}, triangles ${ft}`);
+    // (0.36 of the main view's calls, 0.3 until 2026-12-28, the owner's yes that day: the main frame lost about a fifth of its calls when
+    // the AO stopped drawing the scene again for its normals, render/temporal.ts; the faces cost what they did, and their own limits above hold)
+    expect(Math.max(...faces) <= 0.36 * r.main[0] && Math.max(...ft) <= 0.15 * r.main[1], `a face against the main view's frame (${r.main}): calls ${faces}, triangles ${ft}`);
     expect(r.applied && r.held === r.mats && r.mats > 5 && r.cleared === 0, `the car's outside materials on the probe's map in the game's views: ${r.held} of ${r.mats}; ${r.cleared} still on it for the stage`);
     expect(r.every1 === 2 && r.every4 === 0 && !r.on4 && !r.tex4 && r.held4 === 0 && r.back, `down the ladder: every ${r.every1} with AO off, ${r.every4} with Bloom off (on ${r.on4}, map ${r.tex4}, ${r.held4} materials still on it); back ${r.back}`);
     expect(r.day === 0 && r.beams && r.want === 4 && r.night.length === 4 && r.night.every((l) => l.i >= 0 && l.i <= r.level + 0.01 || r.level === undefined) && r.dayAgain === r.n0, `lamp lights: ${r.day} by day, ${r.night.length} of ${r.want} at night (beams ${r.beams}), ${r.dayAgain} with the hour put back (${r.n0} before): ${JSON.stringify(r.night)}`);
