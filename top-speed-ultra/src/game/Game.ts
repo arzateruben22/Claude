@@ -2458,6 +2458,7 @@ export class Game {
   }
   private setFoot(on: boolean) {
     this.onFoot = on; this.ev.foot?.(on);
+    if (!on) wiped.n++;   // (the car's pictures are sent again after a walk, its displays from canvases a phone may have emptied meanwhile)
     clearInterval(this.walkWatch); this.walkWatch = on ? window.setInterval(() => this.checkWalk(), 500) : 0;
     if (!on && this.gfx !== 'ok' && !this.attract) this.setPaused(true);   // (a loss while walking is answered back at the car)
     this.publish();

@@ -35,7 +35,7 @@ export function untilDone(job: () => boolean, wait = 250) {
   if (!job()) setTimeout(() => untilDone(job, Math.min(8000, wait * 2)), wait);
 }
 
-/** counts the lost graphics contexts: the canvases went with them, so a live display (the car's dials and screens, which stay canvases)
+/** counts the times the canvases may have been emptied (a lost graphics context, a walk), so a live display (the car's dials and screens, which stay canvases)
  *  draws again even though nothing it shows has changed */
 export const wiped = { n: 0 };
 

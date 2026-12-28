@@ -195,7 +195,8 @@ export function wheelDials(kind: DialKind, accent: number, q: Quality): WheelDia
         const pct = kind === 'hyper' ? Math.round(Math.max(0, Math.min(1, tank)) * 50) * 2 : 0;
         const tn = tune.indexOf('UNLEASH') >= 0 ? 'UNLEASHED' : 'RACE';
         const changed = kind === 'hyper' ? pct !== last.pct || tn !== last.tune : gear !== last.gear || tcs !== last.tcs || d.shown.right === '';
-        if (changed) { last.gear = gear; last.tcs = tcs; last.pct = pct; last.tune = tn; Rt.t.needsUpdate = true; d.shown.right = drawRight(gear, tcs, pct, tn); d.shown.draws++; }
+        if (changed) { last.gear = gear; last.tcs = tcs; last.pct = pct; last.tune = tn; drawLeft(profile);   // (the left one too: a phone may have emptied its canvas since)
+          Rt.t.needsUpdate = true; d.shown.right = drawRight(gear, tcs, pct, tn); d.shown.draws++; }
       },
     };
     d.set('sport', 'N', true, 1, 'UNLEASHED');
