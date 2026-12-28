@@ -107,7 +107,7 @@ export class Look {
   /** noAO: what ambient occlusion must not see (the sky's far layers: the ring of mountains at the far plane went
    *  black under GTAO, whose depth there has no precision left). env: the game's Environment, whose sky layers the
    *  page re-dresses (lot57/sky.ts) */
-  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private sun: THREE.DirectionalLight, private flare: THREE.Object3D, private noAO: THREE.Object3D[] = [], env?: ConstructorParameters<typeof SkyDress>[0]) {
+  constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, private sun: THREE.DirectionalLight, private flare: THREE.Object3D, private noAO: THREE.Object3D[] = [], private env?: ConstructorParameters<typeof SkyDress>[0] & { asDrive?: boolean; film?: { whole: boolean } | null }) {
     this.toon = new Toon(renderer);
     if (env) { this.sky = new SkyDress(env); this.hemi = env.hemi; }
   }
@@ -181,7 +181,7 @@ export class Look {
         const hide = g.overrideVisibility.bind(g), far = this.noAO, mir = () => this.mirror?.mesh;
         g.overrideVisibility = () => { hide(); for (const o of far) o.visible = false; const m = mir(); if (m) m.visible = false;
           // a mesh without normals (the rooftop's water, painted glows) came out black: nothing to shade it by, so it is left out
-          this.scene.traverseVisible((o) => { const q = o as THREE.Mesh; if (q.isMesh && !q.geometry.getAttribute('normal')) q.visible = false; }); };
+          this.scene.traverseVisible((o) => { const q = o as THREE.Mesh; if (q.isMesh && (q.userData.noAO || !q.geometry.getAttribute('normal'))) q.visible = false; }); };
         g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
         this.gtao = g; c.addPass(g); names.push('ambient occlusion (GTAO)');
       }
@@ -277,7 +277,8 @@ export class Look {
     // the sun's height (the sun's light points from its position to its target; the moon's is bluer than it is red)
     const sd = this._sd.copy(this.sun.position).sub(this.sun.target.position).normalize();
     this.sunAlt = +(Math.asin(THREE.MathUtils.clamp(sd.y, -1, 1)) * 180 / Math.PI).toFixed(2);
-    const day = this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
+    const day = !this.env?.asDrive && !this.env?.film && this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
+    // (under the drive's light the evening has the drive's own colours, no gold of this page's over them)
     this.gold = day ? THREE.MathUtils.smoothstep(0.42 - sd.y, 0, 0.32) : 0;
     if (this.gtao) this.gtao.blendIntensity = this.aoK * (1 - STEP_LOOK.k);   // (the step out of the car: the drive's ground has no such shade)
     if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare); }

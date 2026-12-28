@@ -32,7 +32,7 @@ import { board as localBoard } from '../game/records';
 import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
-import { RIM, endFlicker, makeMats, setNight, setUltraMaps } from './lot57/mats';
+import { RIM, endFlicker, makeMats, setNight, setUltraMaps, stepLight } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
@@ -474,6 +474,7 @@ async function main(page: Embed, o: MountOptions) {
 
   // ------------------------------------------------------------------------------------------ the clock and crowd
   let simDate = C.anaheimDate(clock.day, clock.hour);
+  let driveSky = embed?.sky;                         // the drive's light, till the player sets a clock here
   let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0;
   // the frame at each preset (lot57/look.ts): the retro pass on Low, the composer on HD and Ultra; bloom is tuned to
   // the lights after dark there
@@ -582,7 +583,7 @@ async function main(page: Embed, o: MountOptions) {
     open = C.isOpen(hrs.day, hrs.hour); share = C.crowdShare(hrs.day, hrs.hour); level = C.crowdLevel(hrs.day, hrs.hour);
     // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
-    env.setVenueTime(simDate);
+    env.setVenueTime(simDate, driveSky);
     night = Math.pow(1 - env.daylight, 0.75);
     setNight(mats, night, open); parkedLampsAt(night);
     nightCity.light(env);
@@ -628,6 +629,8 @@ async function main(page: Embed, o: MountOptions) {
     const mobileUltra = walkingPhone() && qq === 'ultra';
     const { shadowLimit } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, 2, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
+    // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('lot', !!env.film);
     const densePhone = mobileUltra && devicePixelRatio > 1;   // (a dense phone's sun shadow covers 72 m, not 88: sharper at the memory fix's 2048)
     if (mobileUltra) {
       const half = densePhone ? 36 : 44;
@@ -846,7 +849,7 @@ async function main(page: Embed, o: MountOptions) {
   hud.onView = (v) => setView(v);
   { const b = document.querySelector<HTMLButtonElement>('#segQ [data-q="ultra"]'); if (b && !ultraEntitlement().unlocked) { b.textContent = 'Ultra · locked'; b.dataset.locked = '1'; b.setAttribute('aria-disabled', 'true'); } }
   hud.onQuality = (qq) => { if (qq === 'ultra' && !ultraEntitlement().unlocked) { hud.toast(ULTRA_LOCKED, 4); return; } if (qq !== quality) { const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); } };
-  hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
+  hud.onClock = (c) => { driveSky = undefined; live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && !hud.orderOpen; };
   inputRef = input;
@@ -1077,6 +1080,7 @@ async function main(page: Embed, o: MountOptions) {
   const postChain = () => look.composer;   // (frame() has its own `look`: the stick's)
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
   const retroAhead = () => look.warmRetro();
+  const clouds = env.skyAhead(), skyAhead = Array.from({ length: 18 }, () => () => { clouds.next(); });
   // (your own body, drawn once unseen: everyone out walking wears its shaders, and the first of them comes by mid-walk)
   const peopleAhead = () => { if (person) schefller?.warm(person.group); };
   const frame = (now: number) => {
@@ -1084,7 +1088,7 @@ async function main(page: Embed, o: MountOptions) {
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead, ...skyAhead], arrivalMaps);
       if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
@@ -1149,7 +1153,8 @@ async function main(page: Embed, o: MountOptions) {
     showGallery(camera.position.x, camera.position.z);
     glassLight(night > 0.5 || shedLight(camera.position.x, camera.position.z) > 0.5);      // the chat boxes: less light behind them at night and in the Shed
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hideAvatar = true;
-    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; }
+    STEP_LOOK.world = env;
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     person?.signature?.(!hideAvatar && player.view === 'third');
     if (person) person.group.visible = true;
@@ -1283,8 +1288,10 @@ async function main(page: Embed, o: MountOptions) {
     /** set the simulated clock: day 0-6 (Sunday 0) or a name, hour 0-24; `ms` is how long setting it took (the crowd
      *  settling, posed at once) */
     lastCall() { return lastCall.active; },
-    setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; const t = performance.now(); applyClock(); return { ...hooks.clock(), ms: +(performance.now() - t).toFixed(2) }; },
-    liveClock() { live = true; applyClock(); return hooks.clock(); },
+    setClock(day: number | string, hour: number) { driveSky = undefined; live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; const t = performance.now(); applyClock(); return { ...hooks.clock(), ms: +(performance.now() - t).toFixed(2) }; },
+    liveClock() { driveSky = undefined; live = true; applyClock(); return hooks.clock(); },
+    /** the sky's light as it is set now, with the lamps' share (tests/walk-light.mjs) */
+    light() { return { ...env.reading(), night: +night.toFixed(3), neon: +LOT_NEON.level.value.toFixed(3), clock: C.fmtClock(clock), programs: (renderer.info.programs ?? []).map((p) => p.name) }; },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3) }; },
     setQuality(qq: Quality) { qq = asQuality(qq) ?? qq; if (!PRESET[qq]) throw new Error('quality: low, hd or ultra'); if (qq === 'ultra' && !ultraEntitlement().unlocked) throw new Error('ultra is locked'); const rebuild = PRESET[qq].people !== PRESET[quality].people; applyQuality(qq, rebuild); return quality; },
     stats() {

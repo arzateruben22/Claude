@@ -313,7 +313,7 @@ export class Environment {
   // During civil twilight the western sky still lights the plaza. Previously the moon took
   // over at +1.15 degrees, while the winter sun was still above the Anaheim horizon.
   private ambientDay(alt: number) {
-    return this.venue ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
+    return this.venue && !this.asDrive ? smoothstep(-0.105, 0.044, alt) : smoothstep(-0.1, 0.14, alt);
   }
   /** can the headlamps go on or off by themselves in the next `minutes`: a live clock near dusk or dawn, a changing sky by day */
   lampsMayChange(minutes: number, time: TimeOfDay = this.time, weather: Weather = this.weather): boolean {
@@ -332,6 +332,13 @@ export class Environment {
   }
   get daylight() { return this.ambientDay(this.cur.alt); }
   get visibility() { return this.cur.fogFar; }
+  /** (tests/walk-light.mjs) the light as it is set now, to hold the drive's against the walk's */
+  reading() {
+    const c = this.cur, deg = 180 / Math.PI, n = (x: number) => +x.toFixed(3), rgb = (k: THREE.Color) => [n(k.r), n(k.g), n(k.b)], sky = this.sky.material as THREE.ShaderMaterial;
+    return { alt: n(c.alt * deg), az: n(c.az * deg), daylight: n(this.daylight), city: n(this.cityAmount), sun: rgb(this.sun.color), sunI: n(this.sun.intensity), sunDir: this.sunDir.toArray().map(n),
+      hemi: rgb(this.hemi.color), hemiI: n(this.hemi.intensity), haze: rgb((this.scene.fog as THREE.Fog).color), exposure: n(this.renderer.toneMappingExposure), glow: rgb(sky.uniforms.skyGlow.value as THREE.Color),
+      stars: this.stars.visible, film: this.film ? n(this.film.k) : null };
+  }
   // how dark the weather's cloud is (clear 0, mist 0.15, fog 0.3, cloudy 0.5, rain 0.65): the Retro sky's rain cloud
   get cloudDark() { return this.cur.cloudDark; }
   // the grade under cloud, for the output pass on High and Ultra: a little less saturation (1 = untouched)
@@ -391,8 +398,14 @@ export class Environment {
   // The venues set the clock in one step. Settle the sky and dim the bounce from the ground
   // before generating the reflection map, so we never bake (and immediately discard) a daylight map.
   private venue = false;
-  setVenueTime(now: Date) {
+  /** the walk has the drive's own light: its time of day, its twilight and its colours (the walks read this for their looks) */
+  asDrive = false;
+  /** `drive`: the time of day the drive you got out of is set to. (2026-12-28) The walk took only its hour, and today's real
+   *  sun at that hour: on Sunset, 5.5 degrees up in the drive, it stood 32 degrees under the horizon. Without it (the page
+   *  on its own, a clock the player set on foot) the sun is where that hour has it. */
+  setVenueTime(now: Date, drive?: TimeOfDay) {
     this.venue = true;
+    this.asDrive = drive !== undefined; this.time = drive ?? 'live';
     this.update(1000, now, true);
   }
 
@@ -486,7 +499,7 @@ export class Environment {
     const low = 1 - smoothstep(0.05, 0.6, c.alt);
     if (day > 0.02) {
       this.sun.color.setRGB(1, lerp(0.95, 0.66, low), lerp(0.86, 0.42, low)).lerp(OVERCAST_SUN, overcast);
-      const beam = this.venue ? smoothstep(-0.015, 0.035, c.alt) : smoothstep(-0.02, 0.12, c.alt);
+      const beam = this.venue && !this.asDrive ? smoothstep(-0.015, 0.035, c.alt) : smoothstep(-0.02, 0.12, c.alt);
       this.sun.intensity = 3.1 * lerp(c.sun, direct, day) * beam;
     }
     const moon = 1 - day;
@@ -494,7 +507,7 @@ export class Environment {
     this.hemi.color.setRGB(lerp(0.12, 0.74, day), lerp(0.16, 0.82, day), lerp(0.28, 0.93, day)).lerp(OVERCAST_SKY, overcast);
     this.hemi.groundColor.setRGB(lerp(0.03, 0.48, day), lerp(0.03, 0.42, day), lerp(0.04, 0.33, day)).lerp(OVERCAST_GROUND, overcast);
     this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day)) * (1 - 0.2 * deck);
-    if (this.venue) {
+    if (this.venue && !this.asDrive) {
       const gold = day * (1 - smoothstep(0.03, 0.19, c.alt)) * c.sun;
       this.hemi.color.lerp(GOLDEN_FILL, gold * 0.78);
       this.hemi.intensity *= 1 + 1.65 * gold;
@@ -526,7 +539,7 @@ export class Environment {
     // for its torn lower edge. Now, as the lamps come on, the visible sky takes a glow of the haze's colour low down
     // (the light over the city, as the fogged world fades to it) and the range goes darker, a silhouette against it.
     // (the game's only, with nightLights, as the environment map's night: the other pages keep their sky)
-    const glowOn = this.nightLights ? smoothstep(0.35, 0.8, 1 - day) : 0;
+    const glowOn = this.nightLights || this.asDrive ? smoothstep(0.35, 0.8, 1 - day) : 0;
     ((this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color).copy(c.haze).multiplyScalar(NIGHT_GLOW * glowOn);
     if (this.cityAmount > 0) {
       ((this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color).lerp(this.cityTint.copy(this.cityColour).multiplyScalar(CITY_SKY), this.cityAmount);
@@ -601,6 +614,13 @@ export class Environment {
     if (!quick && this.film?.tick(0, Infinity)) this.envDirty = true;
     if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); }
   }
+  /** (a walk under the drive's light) the clouds a few slices at a time while the car stands parked, then the reflection of
+   *  the whole sky, so no frame of the walk makes either */
+  *skyAhead(): Generator<void> {
+    if (!this.film || this.film.k <= 0.002) return;
+    for (let i = 0; i < 17; i++) { if (this.film.tick(0, 4)) { this.envDirty = true; break; } yield; }
+    this.flushEnv(true);
+  }
   /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */
   async warmSky(breathe: () => Promise<void>, stop: () => boolean) { if (await this.film?.warm(breathe, stop)) this.envDirty = true; }
   // (behind the loading screen) every part of the reflection's own little sky, those not up at this hour too (the lamps after
@@ -649,6 +669,7 @@ export class Environment {
   // The walking page has its own sky. Keep the CPU scene and rebuild the
   // driving sky map once, before the next visible drive frame.
   parkSky() {
+    if (this.venue) this.setFilm(false);   // (a walk is over: its clouds' panorama goes with it)
     this.film?.park(); this.hills?.park();
     this.scene.environment = null;
     this.envRT?.dispose(); this.envRT = null; this.envTex = null;
