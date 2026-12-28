@@ -40,6 +40,10 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 | 7 | `session_0192s8Y4cycZgVFXVWWEBeEV` | `arm` (handed over 4:14 PM PT) |
 | 8 | `session_0192s8Y2NPERFdCG6bPSFyV3` | `parked` (handed over 4:24 PM PT, built but not proven). 4:34 PM PT: the settling picture no longer trembles (all 16 cases; 124 of 128 pass, the 4 misses are "finer than the first" at night). In repair: bright hood vents, the washed-out badge, white paint too blue, black night glass |
 
+**First whole test run on the joined game** (`claude/v117-run1` = b2535f5b8, started 4:41 PM PT): the 73 jobs of `tools/session-kit/helper/first-run.txt` in five parts, on four test-only machines (`session_0192s8Y6AXDDRrMqqjMdXjbN`, `session_0192s8Y2SxoPAKG2WmPunbRu`,
+`session_0192s8Y58dpP9CT35TEuPTJo`, `session_0192s8Y2tANNw5yX8RUDY8uT`) and helper 6; the other 27 run on the main machine. The same machines take the final run. The second joined review (4:38 PM PT) is in `control/v117-review-2-2026-12-27/` on `claude/v117-try`: five faults of the Garage to
+fix before live (its Drive button could swap the car in the middle of a run), one of the parked car (a hole in the shared Crew Arrival photo). If the Garage can't be proven by 5:45 PM PT, the other seven jobs go live first.
+
 **All eight jobs are joined on `claude/v117-try`** (0af0238b0, 4:26 PM PT; three small conflicts resolved, tsc 0, built). On the main machine since 4:28 PM PT: 27 broad test groups on it and a second cross-check (the Garage, the walk round the parked car, weight and memory on a phone, the joins and the tests); its lists go to the helpers. The release list has 102 lines.
 
 **The joined game was reviewed** (four readers, four sceptics, done 4:07 PM PT): 29 confirmed faults, one list per job in `control/v117-review-2026-12-27/` on `claude/v117-try`, each with the helper that owns it. The release list now has 96 jobs, every regression group included.
