@@ -2510,10 +2510,22 @@ The owner's asks it answers: "make the car look smooth and keep rendering so it 
 
 The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
 
+## 2026-12-27, 8:07 PM PT: "what it has and what's missing still"
+
+- The owner, right after the second picture of the Rovente's new front: "Give me the latest link and what it has and what's missing still". Answered with both links (v118, live since 7:26 PM PT), what v116 to v118 added today, what comes with v119, what is on hold, and the two open questions.
+
+## 2026-12-27, 8:11 PM PT: the shout is A, and the continue ad also after a SWAT wall
+
+- The two questions: "Which Heat 5 shout do you want: A, B or C? A is in the game now." and "In the iPhone app, should the one "watch an ad to continue" also work after hitting a SWAT wall? It's built that way now."
+- The owner: "1.)  A / 2.) yes".
+- So: take A stays (live since v117; nothing to change). The app's one opt-in continue works once a run, after a bust or a SWAT wall; that run still leaves the leaderboard. Built that way already; `CLAUDE.md`'s Ads rule says it now.
+
+## 2026-12-27, 8:33 PM PT: the Rovente's front must not look like the OC Hypercar's
+
+- The owner, right after the picture "today beside new" of the merged front (hood, arrow lamps, claws, black mouth): "But don't make the front look too similar from the OC hypercar".
+- So: the two cars share the same body underneath, and that must not show from the front. The new front is judged side by side with the OC Hypercar's, from the same angles, before it goes into a version: other lamps, another mouth, another splitter, another hood. The brief has the comparison.
+
 ## Open (the owner decides)
-- **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
-  shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
-- **The app's one "continue" ad: also after a SWAT stop?** Built so (it was "once after a bust"); CLAUDE.md's Ads rule is only changed once they say yes.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

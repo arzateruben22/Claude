@@ -44,6 +44,7 @@ export const NeonSpeed = forwardRef<NeonHandle, { rear: RefObject<HTMLElement> }
       const q = h.rear, at = q ? `${q.x},${q.top},${q.w},${q.h}` : '';
       if (L.rear !== at && rear.current) {
         L.rear = at; rear.current.hidden = !q;
+        app?.style.setProperty('--rear-b', q ? `${q.top + q.h + 4}px` : '0px');   // (the frame's bottom edge: the police radio's line hangs under it)
         if (q) { const s = rear.current.style; s.transform = `translate(${q.x - 4}px, ${q.top - 4}px)`; s.width = `${q.w + 8}px`; s.height = `${q.h + 8}px`; }
       }
       const floor = pu && !pu.street ? pu.floor : 0;

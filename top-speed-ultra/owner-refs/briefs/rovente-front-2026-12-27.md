@@ -47,3 +47,19 @@ at night `&time=night&lit=1&head=night`; the phone level `q=phone`. The game's o
    the main chat the hash and three plain lines: what is strong, what is weak, what is next. A rough but bold version on time beats a finished one late.
 2. Then keep improving without waiting: the weakest thing first, looking at every picture yourself.
 3. The chosen one is finished: the other paints, Retro Low, Ultra, night, the seat, the proofs above, `npx tsc --noEmit`, `npm run build` and the tests `no-new-programs`, `getout-doors --car=rossini-scarlatta`, `regression --only=boot,scarlatta,render,store`.
+
+## Second round (owner, 8:33 PM PT, after seeing today's front beside "Fangs"): "But don't make the front look too similar from the OC hypercar"
+
+Both cars side by side in the same red, seen from the front, parked, from above and at night, shared four things. These four belong to the OC Hypercar from now on; the Rovente has none of them:
+
+| The OC Hypercar's | What the Rovente has instead |
+| --- | --- |
+| one slanted line of light on each side, from the outer top down to the nose | three glowing arrows a side, alone and big, like the ones at its own back; a hard eyelid in the car's paint over them, never lit |
+| slatted vents in the hood | two smooth black teardrop nostrils in the fold of the hood |
+| thin black upright blades in the mouth | curved claws in the car's paint, wide at the root, hanging down like the back's |
+| a flat plate over the whole width with a glowing edge | the middle of the mouth open down to the ground, a carbon winglet with a sharp point under each side opening; the gold line runs round the middle mouth as it runs round the arch at the back |
+
+Stays: the folded hood with its two ridges, the beak with the gold R, the fangs, the slashes in the cheek, the black wedge from the lamp over the fender, the roof scoop and the red mirrors (both from the owner's own picture of December 1), the back exactly as it is.
+
+How it is judged: the two cars side by side in the SAME paint (red, then white), from the front, parked, from above and at night, small (320 pixels wide). Someone who has never seen them tells them apart at once, and the Rovente still looks like the more dangerous one. No picture of this
+front goes to the owner without the OC Hypercar beside it.
