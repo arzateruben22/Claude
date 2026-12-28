@@ -82,7 +82,7 @@ void main() {
     if ( dot( aAxis.xyz, cameraPosition - aPos ) < 0.0 ) vP.y = -1.0;      // (its back)
     vec4 b = aP.w > 0.0 ? hang( aPos, r, w ) : vec4( w, w * ${BOARD_H.toFixed(2)}, 0.0, 0.0 ); vP.z = b.w;
     mv = viewMatrix * vec4( aPos + r * ( position.x - 0.5 ) * b.x + vec3( 0.0, ( position.y + 0.5 ) * b.y - b.z, 0.0 ), 1.0 );
-    mv.xyz *= b.w > 0.5 ? 0.94 : 0.996;                                        // (in front of the panel it hangs on: swat.ts)
+    mv.xyz *= b.w > 0.5 ? 0.94 : clamp( 1.0 - 0.06 / dist, 0.9, 0.996 );         // (in front of the panel it hangs on, 6 cm at least, from either side: swat.ts)
   } else if ( dot( aAxis.xyz, aAxis.xyz ) > 1e-6 ) {
     vec3 a = ( viewMatrix * vec4( aAxis.xyz, 0.0 ) ).xyz, s = cross( a, mv.xyz );
     s = dot( s, s ) > 1e-9 ? normalize( s ) : vec3( 1.0, 0.0, 0.0 );
