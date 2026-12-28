@@ -64,11 +64,11 @@ export function glowify<M extends THREE.Material>(m: M): M {
 
 /** the asphalt, one plain tone at the step out of the car (the drive's own), its grain easing in as you walk off
  *  (game/CabinStep.ts STEP_GROUND; drawn by lot57/retro.ts Toon) */
-// (2026-12-28: HD and Ultra keep the asphalt's own light and dark in that tone, each point against the picture's mean, its last mip:
+// (2026-12-28: HD and Ultra keep the asphalt's own light and dark in that tone, two fifths of each point's difference from the picture's mean, its last mip:
 // one flat colour under the whole view read as a grey sheet for a third of a second. The drive's own asphalt has its grain there)
 const STEP_GRAIN = `float stepGrain = 1.0;
 #ifdef USE_MAP
-if ( uStepK > 0.0 ) stepGrain = clamp( dot( texture2D( map, vMapUv ).rgb, vec3( 0.3333 ) ) / max( dot( texture2D( map, vMapUv, 16.0 ).rgb, vec3( 0.3333 ) ), 0.01 ), 0.35, 1.9 );
+if ( uStepK > 0.0 ) stepGrain = mix( 1.0, clamp( dot( texture2D( map, vMapUv ).rgb, vec3( 0.3333 ) ) / max( dot( texture2D( map, vMapUv, 16.0 ).rgb, vec3( 0.3333 ) ), 0.01 ), 0.35, 1.9 ), 0.4 );
 #endif
 `;
 export interface StepTone { paint: boolean; low: THREE.Color; high: THREE.Color }
