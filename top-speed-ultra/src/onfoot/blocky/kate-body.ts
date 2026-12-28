@@ -28,7 +28,7 @@ export function torsoAt(q: number, y: number, o = 0): V3 {
 /** the boat neck: nearly level, a little lower in front */
 const neckline = (q: number) => { const c = Math.cos(q), s = Math.abs(Math.sin(q)); return c > 0 ? lerp(1.389, 1.404, s ** 2.4) : lerp(1.392, 1.404, s ** 2); };
 
-function torso(M: MeshBuild, lod: Lod, t: KateTones) {
+export function torso(M: MeshBuild, lod: Lod, t: KateTones) {
   const n = [56, 26, 12][lod], qs = span(0, TAU, n), m = [30, 14, 6][lod], skin = rgb(t.skin), navy = rgb(t.navy);
   /** the hem dips in front, and the stripes over it with it */
   const dip = (q: number, y: number) => 0.015 * Math.max(0, Math.cos(q)) ** 1.5 * smooth(1.13, HEM, y), sag = (q: number, p: V3): V3 => [p[0], p[1] - dip(q, p[1]), p[2]];
@@ -56,11 +56,15 @@ const CUFF = 0.272;
 /** how far the pushed-up sleeve stands off the arm: three soft rolls, the last its band */
 const roll = (v: number) => 0.0035 + 0.0085 * smooth(0.165, 0.2, v) + 0.0068 * (Math.abs(Math.sin(((v - 0.187) / 0.0285) * Math.PI)) ** 0.6 - 0.35) * smooth(0.18, 0.192, v);
 interface ArmAt { P(t: number, o: number, z: number): V3; N: V3; W: V3; sd: number }
-function arm(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number, hands: (sd: number) => number) {
+/** her arm's section at a distance down it */
+export const armSecAt = (y: KateFit, sd: number) => { const sn = Math.sin(y.a), cs = Math.cos(y.a), N: V3 = [sd * cs, sn, 0]; return (v: number, k = 0): Sec => { const o = -0.026 * (1 - smooth(-0.05, 0.1, v)); return { c: [sd * y.armX + sd * sn * v + N[0] * o, y.pivY - cs * v + N[1] * o, 0.004 * G(v - 0.3, 0.08) - 0.006], u: N, w: [0, 0, 1], a: at(ARM, v, 1) + k, b: at(ARM, v, 2) + k }; }; };
+/** `part`: her own sleeve and arm too, or (in a top of the wardrobe) only the hand */
+export function arm(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number, hands: (sd: number) => number, part: 'all' | 'hand' = 'all', glove: { color: number; trim: 'race' | 'santa' } | null = null) {
   const L = sd > 0, sn = Math.sin(y.a), cs = Math.cos(y.a), D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], wr = y.upper + y.fore, el = y.upper, m = [22, 12, 7][lod], skin = rgb(t.skin);
   const A: ArmAt = { sd, N, W, P: (v, o, z) => [sd * y.armX + D[0] * v + N[0] * o, y.pivY + D[1] * v + N[1] * o, z] }, b = { arm: L ? B.armL : B.armR, fore: L ? B.foreL : B.foreR };
-  const tOf = (p: V3) => (p[0] - sd * y.armX) * D[0] + (p[1] - y.pivY) * D[1], sec = (v: number, k = 0): Sec => ({ c: A.P(v, -0.026 * (1 - smooth(-0.05, 0.1, v)), 0.004 * G(v - 0.3, 0.08) - 0.006), u: N, w: W, a: at(ARM, v, 1) + k, b: at(ARM, v, 2) + k });
+  const tOf = (p: V3) => (p[0] - sd * y.armX) * D[0] + (p[1] - y.pivY) * D[1], sec = armSecAt(y, sd);
   const mix = (p: V3): [number, number] | null => { const v = tOf(p); return v < 0.06 ? [B.chest, 0.72 * (1 - smooth(-0.03, 0.05, v))] : [b.fore, smooth(el - 0.04, el + 0.034, v)]; };
+  if (part === 'all') {
   // the sleeve; its cloth goes on round the band and up inside
   const vs = [[-0.052, -0.048, -0.041, -0.03, -0.015, 0.005, 0.03, 0.06, 0.095, 0.13, 0.16, 0.175, 0.184, 0.19, 0.196, 0.203, 0.209, 0.214, 0.218, 0.224, 0.231, 0.237, 0.242, 0.247, 0.253, 0.26, 0.266, 0.27, CUFF], [-0.052, -0.044, -0.025, 0.01, 0.06, 0.12, 0.17, 0.188, 0.202, 0.215, 0.23, 0.244, 0.258, CUFF], [-0.05, -0.02, 0.06, 0.17, 0.2, 0.255, CUFF]][lod];
   const S = [...vs.map((v) => sec(v, lod === 2 ? 0.0035 + 0.0095 * smooth(0.165, 0.2, v) : roll(v))), sec(CUFF - 0.004, 0.0005)], uvS: UV = (p) => clothUV.jersey(0.5 + 0.45 * Math.sin(Math.atan2(p[2], (p[0] - A.P(tOf(p), 0, 0)[0]) * sd)), clamp(CUFF + 0.0045 - tOf(p), 0.002, PERIOD * 7));
@@ -68,25 +72,29 @@ function arm(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number, hands
   // the forearm, down to the hand
   const fs = [[0.255, 0.27, 0.285, 0.3, 0.32, 0.342, 0.366, 0.39, 0.41, 0.425], [0.255, 0.29, 0.33, 0.375, 0.425], [0.255, 0.33, 0.43]][lod];
   tube(M, fs.map((v) => sec(v)), m, { bone: b.fore, about: (p) => A.P(tOf(p), 0, 0), soft: 1, rough: 0.6, color: (_i, _j, p) => mulc(skin, 1 - 0.3 * smooth(0.286, 0.268, tOf(p))) });
-  const h0 = M.verts; figureHand(M, A, { id: 'kate-morgan', lod, wr, grow: HAND_GROW, hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore, skin: t.skin, nail: t.nails, tone: 1, soft: 1, rough: 0.6, wrist: (v) => { const s = sec(Math.min(v, 0.465)); return { a: s.a, b: s.b, o: 0, z: -0.006, p: 2.1 }; } });
+  }
+  const h0 = M.verts; figureHand(M, A, { id: 'kate-morgan', lod, wr, grow: HAND_GROW, hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore, skin: t.skin, nail: t.nails, glove: glove?.color ?? null, trim: glove?.trim, tone: 1, soft: 1, rough: 0.6, wrist: (v) => { const s = sec(Math.min(v, 0.465)); return { a: s.a, b: s.b, o: 0, z: -0.006, p: 2.1 }; } });
   calm(M.nrm, h0 * 3, M.nrm.length, -0.2);
-  if (L && lod < 2) { const lr = rgb(t.leather); tube(M, [[0.398, 0], [0.3985, 0.0022], [0.4, 0.003], [0.406, 0.003], [0.4075, 0.0022], [0.408, 0]].map(([v, k]) => sec(v, k + 0.0008)), m, { bone: b.fore, about: (p) => A.P(tOf(p), 0, 0), rough: 0.5, color: (i) => mulc(lr, i === 0 || i === 5 ? 0.6 : 1) }); }
+  if (L && lod < 2 && part === 'all' && !glove) { const lr = rgb(t.leather); tube(M, [[0.398, 0], [0.3985, 0.0022], [0.4, 0.003], [0.406, 0.003], [0.4075, 0.0022], [0.408, 0]].map(([v, k]) => sec(v, k + 0.0008)), m, { bone: b.fore, about: (p) => A.P(tOf(p), 0, 0), rough: 0.5, color: (i) => mulc(lr, i === 0 || i === 5 ? 0.6 : 1) }); }
 }
 
 // ---- the leg: y; half its width; half its depth; forward
-const LEG = [[0.08, 0.033, 0.041, -0.012], [0.12, 0.0325, 0.042, -0.013], [0.16, 0.0335, 0.0425, -0.014], [0.2, 0.0365, 0.0455, -0.017], [0.26, 0.0455, 0.0535, -0.022], [0.32, 0.0555, 0.062, -0.027], [0.38, 0.0618, 0.0665, -0.028], [0.43, 0.062, 0.0655, -0.024], [0.48, 0.055, 0.0595, -0.015], [0.53, 0.0498, 0.056, -0.006], [0.56, 0.0502, 0.0568, -0.002], [0.6, 0.057, 0.062, 0], [0.66, 0.0695, 0.0735, 0.001], [0.73, 0.081, 0.085, 0], [0.8, 0.0865, 0.0925, -0.003], [0.88, 0.0865, 0.098, -0.008]];
-const legX = (y: KateFit, v: number) => (v > y.kneeY ? lerp(y.kneeX, y.hipX, clamp((v - y.kneeY) / (y.hipY - y.kneeY))) : lerp(y.footX, y.kneeX, clamp((v - y.ankleY) / (y.kneeY - y.ankleY)))) + 0.008 * G(v - 0.42, 0.09);
-function leg(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number) {
-  const skin = rgb(t.skin), L = sd > 0, vs = [[0.08, 0.1, 0.125, 0.15, 0.175, 0.2, 0.23, 0.265, 0.3, 0.335, 0.37, 0.4, 0.43, 0.46, 0.49, 0.515, 0.535, 0.553, 0.57, 0.59, 0.615, 0.65, 0.69, 0.73, 0.77, 0.81, 0.85], [0.08, 0.13, 0.18, 0.24, 0.31, 0.38, 0.44, 0.495, 0.55, 0.6, 0.67, 0.75, 0.84], [0.08, 0.18, 0.38, 0.54, 0.67, 0.83]][lod];
-  tube(M, vs.map((v): Sec => ({ c: [sd * legX(y, v), v, at(LEG, v, 3)], u: [sd, 0, 0], w: [0, 0, 1], a: at(LEG, v, 1), b: at(LEG, v, 2), p: 2.08 })), [24, 12, 7][lod], { bone: L ? B.shinL : B.shinR, about: (p) => [sd * legX(y, p[1]), p[1], 0], soft: 1, rough: 0.58, mix: (p) => (p[1] > y.kneeY - 0.055 ? [L ? B.thighL : B.thighR, smooth(y.kneeY - 0.05, y.kneeY + 0.05, p[1])] : p[1] < y.ankleY + 0.03 ? [L ? B.footL : B.footR, smooth(y.ankleY + 0.03, y.ankleY - 0.02, p[1])] : null),
+export const LEG = [[0.08, 0.033, 0.041, -0.012], [0.12, 0.0325, 0.042, -0.013], [0.16, 0.0335, 0.0425, -0.014], [0.2, 0.0365, 0.0455, -0.017], [0.26, 0.0455, 0.0535, -0.022], [0.32, 0.0555, 0.062, -0.027], [0.38, 0.0618, 0.0665, -0.028], [0.43, 0.062, 0.0655, -0.024], [0.48, 0.055, 0.0595, -0.015], [0.53, 0.0498, 0.056, -0.006], [0.56, 0.0502, 0.0568, -0.002], [0.6, 0.057, 0.062, 0], [0.66, 0.0695, 0.0735, 0.001], [0.73, 0.081, 0.085, 0], [0.8, 0.0865, 0.0925, -0.003], [0.88, 0.0865, 0.098, -0.008]];
+export const legX = (y: KateFit, v: number) => (v > y.kneeY ? lerp(y.kneeX, y.hipX, clamp((v - y.kneeY) / (y.hipY - y.kneeY))) : lerp(y.footX, y.kneeX, clamp((v - y.ankleY) / (y.kneeY - y.ankleY)))) + 0.008 * G(v - 0.42, 0.09);
+/** `upTo`: only as far as that (inside trousers); `slim`: her thigh is drawn in where a skirt hides it, so no fold ever meets it */
+export function leg(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number, upTo = 1, slim = false) {
+  const skin = rgb(t.skin), L = sd > 0, vs = [[0.08, 0.1, 0.125, 0.15, 0.175, 0.2, 0.23, 0.265, 0.3, 0.335, 0.37, 0.4, 0.43, 0.46, 0.49, 0.515, 0.535, 0.553, 0.57, 0.59, 0.615, 0.65, 0.69, 0.73, 0.77, 0.81, 0.85], [0.08, 0.13, 0.18, 0.24, 0.31, 0.38, 0.44, 0.495, 0.55, 0.6, 0.67, 0.75, 0.84], [0.08, 0.18, 0.38, 0.54, 0.67, 0.83]][lod].filter((v) => v < upTo), thin = (v: number) => (slim ? 1 - 0.5 * smooth(0.71, 0.8, v) : 1);
+  tube(M, vs.map((v): Sec => ({ c: [sd * legX(y, v), v, at(LEG, v, 3)], u: [sd, 0, 0], w: [0, 0, 1], a: at(LEG, v, 1) * thin(v), b: at(LEG, v, 2) * thin(v), p: 2.08 })), [24, 12, 7][lod], { bone: L ? B.shinL : B.shinR, about: (p) => [sd * legX(y, p[1]), p[1], 0], soft: 1, rough: 0.58, mix: (p) => (p[1] > y.kneeY - 0.055 ? [L ? B.thighL : B.thighR, smooth(y.kneeY - 0.05, y.kneeY + 0.05, p[1])] : p[1] < y.ankleY + 0.03 ? [L ? B.footL : B.footR, smooth(y.ankleY + 0.03, y.ankleY - 0.02, p[1])] : null),
     bump: lod === 2 ? undefined : (q, i) => { const v = vs[i], f = Math.max(0, Math.sin(q)), bk = Math.max(0, -Math.sin(q)); return 0.065 * f * G(v - 0.562, 0.022) - 0.045 * f * G(v - 0.522, 0.017) - 0.045 * bk * G(v - 0.55, 0.035) + 0.03 * bk * Math.abs(Math.cos(q)) * G(v - 0.41, 0.06) + 0.02 * f * Math.abs(Math.cos(q)) * G(v - 0.615, 0.03) + 0.05 * G(Math.abs(Math.cos(q)) - 1, 0.25) * G(v - 0.12, 0.014); },
     color: (_i, _j, p) => mulc(skin, 1 - 0.14 * smooth(0.02, 0.05, p[2]) * G(p[1] - 0.512, 0.012) - 0.1 * smooth(0.02, 0.05, p[2]) * G(Math.abs(p[0] - sd * legX(y, p[1])) - 0.03, 0.008) * G(p[1] - 0.555, 0.03) - 0.07 * smooth(-0.03, -0.06, p[2]) * G(p[1] - 0.55, 0.012) - 0.3 * smooth(0.785, 0.83, p[1])) });
 }
 
 // ---- the shorts: y; half their width; front; back
-const HIPS = [[0.8, 0.186, 0.1, -0.13], [0.86, 0.188, 0.104, -0.134], [0.91, 0.184, 0.108, -0.134], [0.95, 0.172, 0.108, -0.127], [0.985, 0.153, 0.106, -0.114], [1.01, 0.1435, 0.104, -0.104], [1.036, 0.135, 0.1, -0.094]];
+const HIPS = [[0.62, 0.17, 0.1, -0.115], [0.72, 0.18, 0.1, -0.124], [0.8, 0.186, 0.1, -0.13], [0.86, 0.188, 0.104, -0.134], [0.91, 0.184, 0.108, -0.134], [0.95, 0.172, 0.108, -0.127], [0.985, 0.153, 0.106, -0.114], [1.01, 0.1435, 0.104, -0.104], [1.036, 0.135, 0.1, -0.094]];
+/** round her hips over the shorts' cloth (the wardrobe's trousers, skirts and tails are measured off it) */
+export const hipsAt = (q: number, v: number): V3 => { const c = Math.cos(q), s = Math.sin(q), x = pw(s, 2 / 2.25) * at(HIPS, v, 1); let z = pw(c, 2 / 2.25) * (c > 0 ? at(HIPS, v, 2) : -at(HIPS, v, 3)); if (c < 0) z += c * (0.012 * G(Math.abs(x) - 0.07, 0.045) - 0.006 * G(x, 0.02)) * G(v - 0.905, 0.05); return [x, v, z]; };
 export const CROTCH = 0.858; const LEGS = 0.812, TURN = 0.036;
-function shorts(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones): [number, number] {
+export function shorts(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones): [number, number] {
   const v0 = M.verts, m = [44, 22, 12][lod], hip = (u: number, v: number): V3 => { const q = u * Math.PI, c = Math.cos(q), x = pw(Math.sin(q), 2 / 2.25) * at(HIPS, v, 1); let z = pw(c, 2 / 2.25) * (c > 0 ? at(HIPS, v, 2) : -at(HIPS, v, 3)); if (c < 0) z -= -c * (0.012 * G(x - 0.07, 0.045) - 0.014 * G(x, 0.02)) * G(v - 0.905, 0.05); if (c > 0) z -= 0.022 * smooth(0.925, 0.865, v) * G(x, 0.05); return [x, v, z]; };
   const cut = (sd: number, v: number, u: number, k = 0): V3 => {
     // (round one leg from the middle of her front, out and back again; above the crotch it opens into the half of her hips)
@@ -110,7 +118,7 @@ function shorts(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones): [number, numb
 
 // ---- the deck shoe, on the foot's bone; z from the ankle's middle, x from its line (outward +)
 const SOLE = [[-0.078, 0.001], [-0.075, 0.017], [-0.066, 0.029], [-0.045, 0.0385], [-0.015, 0.041], [0.03, 0.0415], [0.075, 0.0475], [0.115, 0.0515], [0.15, 0.049], [0.178, 0.0405], [0.194, 0.0275], [0.202, 0.013], [0.204, 0.001]];
-function shoe(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number) {
+export function shoe(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number) {
   const bone = sd > 0 ? B.footL : B.footR, canvas = rgb(t.canvas), sole = rgb(t.sole), lace = rgb(t.lace), n = [40, 20, 10][lod], ta = 8 * Math.PI / 180, z0 = y.ankleZ, x0 = sd * y.footX;
   const X = (x: number, h: number, z: number): V3 => [x0 + sd * (x * Math.cos(ta) + z * Math.sin(ta)), h, z0 + z * Math.cos(ta) - x * Math.sin(ta)];
   // round the outline: 0 the toe's tip, through the outside to the heel and back

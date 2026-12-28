@@ -17,7 +17,9 @@ import type { Look } from './spec';
 import { ROW } from './faces';
 import { kateHead, TAIL_AT } from './kate-head';
 import { CROTCH, HAND_GROW, kateBody, type KateFit, type KateTones } from './kate-body';
-import { clamp, laced } from './luna-cloth';
+import { clamp, laced, lunaWears } from './luna-cloth';
+import { kateWears } from './kate-wear';
+import { signature } from '../../ultra/wardrobe/signature';
 import { handed, HandRig } from './figure-hands';
 import { PLAIN_UV } from './luna-paint';
 import { katePage, SHIFT } from './kate-paint';
@@ -54,18 +56,21 @@ class Tail {
 }
 
 /** one level of detail: the mesh, with every point's bones (`t0`: the ponytail's first bone) */
-export function kateMesh(lod: 0 | 1 | 2, t0: number, hands: HandRig) {
+export function kateMesh(lod: 0 | 1 | 2, t0: number, hands: HandRig, wears: Look | null = null, preview = false) {
   const M = new MeshBuild(PLAIN_UV), f = { base: FIT.chinY, u: PX }, h = kateHead(M, f, lod, { head: B.head, tail: [t0, t0 + 1, t0 + 2] }, { ...HAIR, skin: TONES.skin });
-  const b = kateBody(M, FIT, lod, TONES, hands.first), g = M.build(), si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
+  const w = wears ? kateWears(M, FIT, lod, TONES, hands.first, wears) : null, b = w ?? kateBody(M, FIT, lod, TONES, hands.first), effect = wears ? signature(M, wears, LAYOUT, preview, lod) : undefined, g = M.build(), si = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
   const run = new Int8Array(g.attributes.position.count * 4); for (const [v, t, bow] of h.tangents) { for (let d = 0; d < 3; d++) run[v * 4 + d] = Math.round(t[d] * 127); run[v * 4 + 3] = Math.round(bow * 127); } g.setAttribute('aStrand', new THREE.BufferAttribute(run, 4, true));
   const bind = (v: number, L: [number, number][]) => { const s = L.reduce((a, e) => a + e[1], 0); for (let k = 0; k < 4; k++) { si.setComponent(v, k, L[k]?.[0] ?? 0); sw.setComponent(v, k, L[k] ? L[k][1] / s : 0); } };
   for (let v = h.tail[0]; v < h.tail[1]; v++) bind(v, h.share([M.pos[v * 3] / f.u, (M.pos[v * 3 + 1] - f.base) / f.u, M.pos[v * 3 + 2] / f.u]));
   // (the shorts: from the hips into both thighs, so a seat or a stride parts nothing; below where the legs part each is its own)
-  for (let v = b.hips[0]; v < b.hips[1]; v++) { const x = M.pos[v * 3], yy = M.pos[v * 3 + 1], w = clamp((1.01 - yy) / 0.15), own = clamp((CROTCH + 0.004 - yy) / 0.02), k = clamp(0.5 + x / 0.09) * (1 - own) + (x > 0 ? own : 0), W = w * w * (3 - 2 * w); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((e) => e[1] > 0.001).sort((p, q) => q[1] - p[1])); }
+  if (b.hips) for (let v = b.hips[0]; v < b.hips[1]; v++) { const x = M.pos[v * 3], yy = M.pos[v * 3 + 1], w = clamp((1.01 - yy) / 0.15), own = clamp((CROTCH + 0.004 - yy) / 0.02), k = clamp(0.5 + x / 0.09) * (1 - own) + (x > 0 ? own : 0), W = w * w * (3 - 2 * w); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((e) => e[1] > 0.001).sort((p, q) => q[1] - p[1])); }
+  // (a set's trousers the same way; a skirt and a coat's tails hang from the belt and go more and more with the thighs, so they swing as she walks and lie on her lap)
+  if (w?.trousers) for (let v = w.trousers[0]; v < w.trousers[1]; v++) { const x = M.pos[v * 3], yy = M.pos[v * 3 + 1]; if (yy < 0.76) continue; const e = clamp((0.99 - yy) / 0.13), own = clamp((CROTCH - yy) / 0.05), k = clamp(0.5 + x / 0.09) * (1 - own) + (x > 0 ? own : 0), W = e * e * (3 - 2 * e); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((q) => q[1] > 0.001).sort((p, q) => q[1] - p[1])); }
+  if (w) for (let v = w.hang[0]; v < w.hang[1]; v++) { const x = M.pos[v * 3], yy = M.pos[v * 3 + 1], up = clamp((yy - 1.03) / 0.12); if (up > 0) { bind(v, [[B.chest, up], [B.hips, 1 - up]].filter((q) => q[1] > 0.001) as [number, number][]); continue; } const e = clamp((0.98 - yy) / 0.16), k = clamp(0.5 + x / 0.2), W = 0.92 * e * e * (3 - 2 * e); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((q) => q[1] > 0.001).sort((p, q) => q[1] - p[1])); }
   for (let v = b.shoes[0]; v < b.shoes[1]; v++) { const i = si.getX(v), z = M.pos[v * 3 + 2]; if (z > 0.1) { const w = Math.min(1, (z - 0.1) / 0.04), t = i === B.footL ? B.toeL : B.toeR; bind(v, w > 0.5 ? [[t, w], [i, 1 - w]] : [[i, 1 - w], [t, w]]); } }
   const pack = (name: string, k: number, A: Int16ArrayConstructor | Uint16ArrayConstructor) => { const a = g.attributes[name] as THREE.BufferAttribute, from = a.array as Float32Array, to = new A(from.length); for (let i = 0; i < from.length; i++) to[i] = Math.round(clamp(from[i], k === 32767 ? -1 : 0, 1) * k); g.setAttribute(name, new THREE.BufferAttribute(to, a.itemSize, true)); };
   pack('normal', 32767, Int16Array); pack('color', 65535, Uint16Array); pack('skinWeight', 65535, Uint16Array);
-  return { g, face: M.faceVerts, uv: M.faceUV, lids: h.lids };
+  return { g, face: M.faceVerts, uv: M.faceUV, lids: h.lids, effect };
 }
 
 const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; };
@@ -77,12 +82,12 @@ export function buildKate(o: PersonOptions): Person {
   const hands = new HandRig('kate-morgan', sk.bones, J, FIT.a, sk.bones.length + mo.bones.length, HAND_GROW);
   const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones, ...hands.bones]);
   group.updateMatrixWorld(true); skeleton.calculateInverses();
-  const unseen = [0, 0, 0];
+  const unseen = [0, 0, 0], wears = lunaWears(o.wardrobe), preview = !!o.wardrobePreview, effects: ReturnType<typeof signature>[] = [];
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed); anim.hinge = true;
   const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array | Int16Array, Float32Array | Int16Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
   const buildLod = (n: 0 | 1 | 2) => {
-    const t1 = performance.now(), { g, face, uv, lids } = kateMesh(n, sk.bones.length, hands), mat = kateMaterial(); mats.push(mat);
+    const t1 = performance.now(), { g, face, uv, lids, effect } = kateMesh(n, sk.bones.length, hands, wears, preview), mat = kateMaterial(); mats.push(mat); effects[n] = effect; if (effect) group.userData.signature = effect.effect;
     const m = new THREE.SkinnedMesh(g, mat); m.name = 'lod' + n; m.frustumCulled = false; m.castShadow = n < 2; m.receiveShadow = true; m.userData.faceDecal = face.length;
     const G = new THREE.Group(); G.name = 'blocky-lod' + n; G.add(m); group.add(G);
     m.bind(skeleton, new THREE.Matrix4()); faces[n] = { mesh: m, verts: face, base: uv.filter((_, i) => i % 2 === 0), lid: { from: lids.from * 3, at: (['position', 'normal'] as const).map((k, i) => [k, (g.attributes[k].array as Float32Array | Int16Array).slice(lids.from * 3, lids.from * 3 + lids.pos.length), i ? Int16Array.from(lids.nrm, (v) => Math.round(clamp(v, -1, 1) * 32767)) : new Float32Array(lids.pos)]) } };
@@ -133,6 +138,7 @@ export function buildKate(o: PersonOptions): Person {
       for (let i = 0; i < 3; i++) { unseen[i] = i === lod ? 0 : unseen[i] + dt; if (i !== lod && faces[i] && unseen[i] > 10 && unseen[i] < 1e6) { faces[i]!.mesh.geometry.dispose(); unseen[i] = 1e6; } }
       mo.step(dt, sk.bones[B.head]); hands.update(dt); ease(dt); face(dt);
     },
+    signature(visible, elapsedMs) { effects.forEach((e, n) => { const g = faces[n]?.mesh.geometry; if (!g || !e) return; g.setDrawRange(0, visible ? Infinity : e.start); if (elapsedMs !== undefined && n === lod) e.reveal(g, elapsedMs); }); },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },
     mouth(out = new THREE.Vector3()) { const hb = sk.bones[B.head]; hb.updateWorldMatrix(true, false); return out.set(-HJ[0], FIT.chinY + 28.4 * PX - HJ[1], 68 * PX - HJ[2]).applyMatrix4(hb.matrixWorld); },
     eyes(out = new THREE.Vector3()) { const hb = sk.bones[B.head]; hb.updateWorldMatrix(true, false); return out.set(EYE[0] - HJ[0], EYE[1] - HJ[1], EYE[2] - HJ[2]).applyMatrix4(hb.matrixWorld); },
