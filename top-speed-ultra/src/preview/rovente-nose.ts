@@ -188,7 +188,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
   const zAt = (x: number) => skin(Math.min(x, 0.9), 0.4) - 0.034 + 0.02 * sstep(0.7, X1, x);
   const zLow = poly([0.3, 0.6, X1].map((x) => [x, zAt(x) - (x === 0.6 ? 0.012 : 0)]));
   // the bonnet blade's front edge in plan: straight from the nose's tip to the lamp, and straight on to the fender
-  const zE = poly([0, XB, 0.64, X1].map((x) => [x, zBrow(x) - out(x)]));
+  const zE = poly([0, XB, 0.62, 0.79, X1].map((x) => [x, zBrow(x) - out(x) - (x > 0.6 && x < 0.8 ? 0.008 : 0)]));
   // the blade under the face, a bat's wing in plan: forward in a V under the beak, a notch at each fang, a second point under
   // the lamp and the ends swept back; its height, rising to the outer points
   const XW = 0.885;
@@ -197,7 +197,15 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
 
   for (const sd of [-1, 1]) {
     const p = (x: number, y: number, z: number) => v3(sd * x, y, z);
-    const sheet = (key: string, rows: V3[][], uv = 0.24, reverse = false) => kit.add(key, gridGeo(rows, { flip: (sd > 0) !== reverse }), null, uv);
+    // (a flat painted face is shaded with a hint of crown, a few degrees from end to end: a lamp's glint runs along it, where a
+    // dead flat one flashed white as a whole)
+    const crowned = (key: string, g: ReturnType<typeof gridGeo>, rows: V3[][]) => {
+      const R = rows.length, C = rows[0].length; if (key !== 'paint') return g;
+      const q = g.attributes.normal, tr = rows[R - 1][C >> 1].clone().sub(rows[0][C >> 1]).normalize(), tc = rows[R >> 1][C - 1].clone().sub(rows[R >> 1][0]).normalize(), v = v3(0, 0, 0);
+      if (q.count === R * C) for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { const k = i * C + j; v.fromBufferAttribute(q, k).addScaledVector(tr, 0.14 * (2 * i / (R - 1) - 1)).addScaledVector(tc, 0.14 * (2 * j / (C - 1) - 1)).normalize(); q.setXYZ(k, v.x, v.y, v.z); }
+      return g;
+    };
+    const sheet = (key: string, rows: V3[][], uv = 0.24, reverse = false) => kit.add(key, crowned(key, gridGeo(rows, { flip: (sd > 0) !== reverse }), rows), null, uv);
     // each band on its own, so the edge between two of them stays a crease
     const bands = (key: string, rows: V3[][], uv = 0.24, reverse = false) => { for (let i = 1; i < rows.length; i++) sheet(key, [rows[i - 1], rows[i]], uv, reverse); };
 
@@ -224,12 +232,12 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
 
     // the black behind everything, from under the brow to the floor and in from the fender
     const back = (y: number, d: number) => row((u) => { const x = X1 * u, b = brow(x); return p(x, Math.max(Math.min(y, b - 0.03), x > 0.5 ? 0.075 + 0.128 * ((x - 0.5) / 0.375) ** 1.7 : 0), Math.max(zBrow(x) + 0.05, zBrow(x) * 0.35 + skin(0, 0.3) * 0.65 + d)); });
-    black([row((u) => p(X1 * u, brow(X1 * u) - 0.02, zBrow(X1 * u) + 0.03)), back(1, 0.24), back(0.36, 0.25), back(0.1, 0.26)]);
+    black([row((u) => p(X1 * u, brow(X1 * u) - 0.02, zBrow(X1 * u) + 0.045)), back(1, 0.24), back(0.36, 0.25), back(0.1, 0.26)]);
 
     // the upper blade: the bonnet runs on past its cut to a thin edge over the slot
     const root = row((u) => { const x = X1 * u, y = brow(x) + 0.03; return p(x, y - 0.003, skin(x, y)); });
     // (outside the beak it folds down as a hard eyelid over the lamp, deepest at the nose, so the eye is cut at a slant)
-    const fold = (d: number, dy = 0) => row((u) => { const x = X1 * u; return p(x, brow(x) - 0.006 - lid(x) + dy, zE(x) + (0.22 + 0.1 * clamp((x - 0.27) / 0.075, 0, 1)) * out(x) + d); });
+    const fold = (d: number, dy = 0) => row((u) => { const x = X1 * u; return p(x, brow(x) - 0.006 - lid(x) + dy, zE(x) + (0.22 + 0.02 * clamp((x - 0.27) / 0.075, 0, 1)) * out(x) + d); });
     // (every crease with a narrow bevel, so the light catches it)
     const lipB = row((u) => { const x = X1 * u; return p(x, brow(x) - 0.0025, zE(x) + 0.004); }), lipC = row((u) => { const x = X1 * u; return p(x, brow(x) - 0.007, zE(x)); });
     bands('paint', [root, lipB, lipC, fold(0)], 1);
