@@ -33,3 +33,12 @@ All takes redrawn on SwiftShader (`tools/trailer/v3-rolls.py T3 0 1 <takes>`), c
 - `fr-goal`: the shades glint, heart eyes before the goal; the fans turn back and his pose drops after it.
 - Captions all sit at the top; the first starts with Chad at 0.70 s. No blended frames.
 - The walking takes are not repeatable: who is in the room depends on how long the page took to load. Look at a take before you use it.
+
+## Version 3, repair (2026-12-27, evening)
+
+- Torn hills behind Chad (film frames 21-56, 114-134, 465-509): the bar's camera sees from 5 cm to 2.6 km. Its near
+  distance is 30 cm in those angles now, set by the takes, not in the game. Tried on one still first: that alone mends it.
+- Dark patch in front of the car (465-509): the street map's parking surface (`near-roads`) lies 8 mm over the lot's
+  own asphalt and hides the lamp light (`lot-pools`). The take lowers it 14 mm and lifts the lamp light 4 mm, which
+  had shared the asphalt's height and flickered at the foot of the frame. The game itself still has both faults.
+- The guard's angles in the cut are the earlier roll's frames (0-20, 57-113), copied into the new roll by hand.
