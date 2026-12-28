@@ -521,9 +521,11 @@ export function paint(hex: number, q: Quality, lines: ShutLine[] = [], o: { flak
           diffuseColor.rgb *= (1.0 - 0.94 * shutLine) * (1.0 - 0.3 * shutHalo);` + (o.seam ? `
           { // a panel's gap a few metres off is thinner than a dot of the screen and broke into dots: past that the paint beside
             // it takes a line of its own, never under a dot and a bit wide with the gap, and lighter as the gap is a smaller part of it
-            float seD = ( 1.0 - vSeam ) * 0.8, seP = fwidth( seD ) + 1e-6, seG = ${(o.seam/2).toFixed(5)}, seH = max( 0.0, 0.75 * seP - seG );
+            // (at 3 to 5 m the gap is about a dot wide and, seen along the flank, its own edge hides half of it: a little wider there)
+            float seD = ( 1.0 - vSeam ) * 0.8, seP = fwidth( seD ) + 1e-6, seG = ${(o.seam/2).toFixed(5)}, seH = max( 0.0, mix( 1.15, 0.75, smoothstep( 0.9, 2.5, 0.75 * seP / seG ) ) * seP - seG );
             float seK = ( 1.0 - smoothstep( max( 0.0, seH - 0.5 * seP ), seH + 0.5 * seP, seD ) ) * step( 1e-5, seH ) * step( 1e-4, vSeam );
-            diffuseColor.rgb *= 1.0 - 0.9 * seK * min( 1.0, sqrt( seG / ( 0.75 * seP ) ) );
+            seK *= 0.9 * min( 1.0, sqrt( seG / ( 0.75 * seP ) ) );
+            diffuseColor.rgb *= 1.0 - seK; shutLine = max( shutLine, seK );   // (and no coat or liquid light over it: that lit the line back up)
           }` : '') + (o.inlay ? `
           if ( abs( vOP.x ) > 0.6 && vOP.z > uInlayZ.x && vOP.z < uInlayZ.w ) {
             float inW = uInlayC.w * smoothstep( uInlayZ.x, uInlayZ.y, vOP.z ) * ( 1.0 - smoothstep( uInlayZ.z, uInlayZ.w, vOP.z ) );
