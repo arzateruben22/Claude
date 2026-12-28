@@ -8,3 +8,5 @@ Before (top) and after (bottom), 393x739 upright, on Retro Low and Ultra, by day
 - `5-lamps-and-doors.jpg`: Retro's lamp glow at night, the bands on the doors.
 
 The units stand where each run put them, so the traffic differs from picture to picture.
+
+Power-ups from the seat (6-power-up-from-the-seat.jpg; metres are along the road) and the Cops & Robbers beacon, which shares their glow (6-beacon-cops-and-robbers.jpg). Test: tests/pickup-glass.mjs.

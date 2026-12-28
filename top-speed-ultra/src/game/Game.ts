@@ -4633,7 +4633,7 @@ export class Game {
     this.chatFrame?.(dt);              // proximity chat (test): the other players' cars and tags, with this frame's camera
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
-    this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival', this.seatView);
     const cones = this.chaseMarks.ground.swat.kicked;
     this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract, this.showCtx(dt));
     if (this.chaseMarks.ground.swat.kicked > cones) this.audio.thump(2.5);      // (a cone before the SWAT wall: a soft knock, one a frame at most)
@@ -5618,8 +5618,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     this.copTune();
   }
+  /** seen from the driver's seat (what comes up to the windscreen shrinks before it) */
+  private get seatView() { return (this.cam === 'cockpit' || this.cam === 'free') && !this.photo; }
   private dropsFrame() {
-    const seat = (this.cam === 'cockpit' || this.cam === 'free') && !this.photo;
+    const seat = this.seatView;
     this.drops.frame(this.camera, 1 - this.env.daylight, !this.attract && this.mode === 'survival' && !this.city, REDUCED_MOTION, this.phys.s, seat ? this.car.steeringWheel : null, seat);
   }
 
