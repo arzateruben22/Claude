@@ -15,6 +15,7 @@ const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${
 const GAME = path.resolve(opt('game', path.join(ROOT, 'dist', 'top-speed-ultra.html')));
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run npm run build first.`); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
+const EVAL = opt('eval', ''), AFTER = opt('after', '');
 const FRAMES = Number(opt('frames', '24')), RATE = Number(opt('rate', '60')), PLAIN = opt('plain', '0') === '1', HELD = Number(opt('held', '0')), KEEP = opt('keep', '0') === '1',   // --keep=1: every stepped frame's canvas saved too (<view>-000.jpg ...), for a clip
   HUD = opt('hud', '1') !== '0', QUALITY = opt('quality', 'ultra');
 
@@ -63,7 +64,7 @@ try {
   if (!HUD) await page.addStyleTag({ content: '.app > :not(.stage):not(canvas) { visibility: hidden !important }' });
   for (const v of views) {
     const t0 = Date.now();
-    const row = await page.evaluate(async ({ v, FRAMES, RATE, PLAIN, HELD, KEEP }) => {
+    const row = await page.evaluate(async ({ v, FRAMES, RATE, PLAIN, HELD, KEEP, EVAL, AFTER }) => {
       const g = window.__game, p = g.phys, net = g.net;
       const fwy = net.mains.find((q) => q.label === 'I-405 North');
       g.hold(true);
@@ -102,6 +103,7 @@ try {
       g.car.update(0, 1, p, false, g.time, g.path);
       g.input.lookTarget.yaw = g.input.c.lookYaw = 0; g.input.idleLook = 0;
       g.hold(false);
+      if (EVAL) new Function('g', EVAL)(g);   // --eval=<js>: run with the game as g before the frames (a debug switch)
       // frames stepped by hand, each 1/RATE s after the last (a phone at 60 a second): the same moments every run, and the
       // picture a phone holding that rate would show (software frames here are a second apart and would say nothing of motion)
       const info = g.renderer.info, ms = [], ages = [], shots = []; let T = 1e6;
@@ -114,11 +116,12 @@ try {
       g.hold(true); cancelAnimationFrame(g.raf);
       for (let i = 0; i < HELD; i++) { g.frame(T += 1000 / RATE); cancelAnimationFrame(g.raf); }   // --held=n: n more frames with the world held (a pause)
       const r = g.report();
-      return { name: v.name, shots, ages: ages.join(' '), lively: g.temporal?.lively.value.toArray().join(), path: g.path?.label ?? g.path?.id, s: Math.round(p.s), mph: Math.round(r.mph), calls: g.perfCalls, tris: g.perfTris, frameMs: Math.round(Math.min(...ms)), programs: info.programs?.length, textures: info.memory.textures, geometries: info.memory.geometries, cam: g.cam, daylight: +g.env.daylight.toFixed(2) };
-    }, { v, FRAMES, RATE, PLAIN, HELD, KEEP }).catch((e) => ({ name: v.name, error: String(e).split('\n')[0] }));
+      const after = AFTER ? new Function('g', AFTER)(g) : undefined;   // --after=<js>: run after the frames; what it returns is saved as <view>-after.txt
+      return { name: v.name, after, shots, ages: ages.join(' '), lively: g.temporal?.lively.value.toArray().join(), path: g.path?.label ?? g.path?.id, s: Math.round(p.s), mph: Math.round(r.mph), calls: g.perfCalls, tris: g.perfTris, frameMs: Math.round(Math.min(...ms)), programs: info.programs?.length, textures: info.memory.textures, geometries: info.memory.geometries, cam: g.cam, daylight: +g.env.daylight.toFixed(2) };
+    }, { v, FRAMES, RATE, PLAIN, HELD, KEEP, EVAL, AFTER }).catch((e) => ({ name: v.name, error: String(e).split('\n')[0] }));
     await page.screenshot({ path: path.join(outDir, `${v.name}.png`), timeout: 300000 });
     row.s_taken = Math.round((Date.now() - t0) / 1000);
-    (row.shots ?? []).forEach((d, i) => writeFileSync(path.join(outDir, `${v.name}-${String(i).padStart(3, '0')}.jpg`), Buffer.from(d.split(',')[1], 'base64'))); delete row.shots;
+    (row.shots ?? []).forEach((d, i) => writeFileSync(path.join(outDir, `${v.name}-${String(i).padStart(3, '0')}.jpg`), Buffer.from(d.split(',')[1], 'base64'))); delete row.shots; if (row.after !== undefined) { writeFileSync(path.join(outDir, `${v.name}-after.txt`), typeof row.after === 'string' ? row.after : JSON.stringify(row.after)); delete row.after; }
     rows.push(row); log(JSON.stringify(row));
   }
   void gpuMemInit;

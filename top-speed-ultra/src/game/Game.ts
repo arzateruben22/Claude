@@ -23,6 +23,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { TemporalPass } from './render/temporal';
+import { CabinShade } from './render/cabinShade';
 import { addUltraGrade, configureOcclusion } from './render/ultraPost';
 import { VehicleShadows } from './render/vehicleShadows';
 import { SpeedStreaks, STREAK_LAYER } from './render/SpeedStreaks';
@@ -1256,6 +1257,7 @@ export class Game {
   private gtao: GTAOPass | null = null;
   // (Ultra graphics, the second leap) the picture rebuilt over time into the screen's buffer, finer than the scene's: render/temporal.ts
   private temporal: TemporalPass | null = null;
+  private cabinShade = new CabinShade();
   /** device pixels per CSS pixel the scene is drawn at (the screen's buffer may be finer: resize) */
   scenePixelRatio = 1;
   private bloomBase = 0.3;
@@ -4884,6 +4886,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
     const step2 = this.crossing?.active ? this.crossing : null, lift = step2 ? STEP_LIFT * step2.adapt : 0, glare = step2 ? STEP_GLARE * step2.glare : 0;
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
+    // the cabin's own shadow of the sun (High and Ultra's own look, from the seat, shadows on)
+    const sunUp = this.env.sun.castShadow && this.temporal && this.env.film ? Math.min(1, this.env.sun.intensity / 0.4) : 0;
+    if (sunUp > 0 && this.renderer.shadowMap.enabled && this.car.cabinShown && !this.onFoot) this.cabinShade.update(this.renderer, this.car.body, this.env.sunDir, this.car.wheelTurn, sunUp);
+    else this.cabinShade.off();
     if (this.composer) {
       const c = this.composer;
       this.stepLift.value.set(lift, glare);
@@ -6800,6 +6806,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.temporal?.release();
       if (this.dev.phone) this.style?.pass.target.dispose();
     }
+    if (retired || !this.temporal) this.cabinShade.release();
     if ((retired || !this.renderer.shadowMap.enabled) && this.env.sun.shadow.map) {
       this.env.sun.shadow.map.dispose();
       this.env.restoreShadows();

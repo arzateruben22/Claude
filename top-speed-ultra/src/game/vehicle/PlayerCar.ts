@@ -21,6 +21,7 @@ import { buildCar, carPaint, rearLacquer, caliperMaterials, SWITCHED_LAMPS } fro
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import type { Cockpit } from '../../preview/cockpit';
 import { cockpitFor } from '../../preview/cockpits';
+import { cabinReceives } from '../render/cabinShade';
 import type { DashReadout } from '../../preview/car-dash';
 import { Splasher } from '../splasher';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
@@ -242,6 +243,9 @@ export class PlayerCar {
   private wakeT = 99;
   wakeHold: number | null = null;
   private wheelAngle = 0;
+  /** the steering wheel's angle as drawn, and whether the seat's cabin is (Game: the cabin's own shadow) */
+  get wheelTurn() { return this.wheelAngle; }
+  get cabinShown() { return !!this.interior && this.interior.group.visible; }
   private sus = { p: 0, pv: 0, r: 0, rv: 0, h: 0, hv: 0 };
   // the switched lamps (the hypercar's): its turn signals, reversing lamps and the stop light's haze, shown only while lit
   private lamps: { L: THREE.Object3D | null; R: THREE.Object3D | null; rev: THREE.Object3D | null; glow: THREE.Object3D | null } = { L: null, R: null, rev: null, glow: null };
@@ -389,6 +393,7 @@ export class PlayerCar {
       this.stats.cockpitMs = Math.round(performance.now() - t);
       this.interior = ck; this.body.add(ck.group);
       noRetroCast(ck.group);
+      cabinReceives(ck.group);
       ck.wheel.rotation.z = this.wheelAngle;
       if (this.still) ck.wake?.(true);                            // (rebuilt in a drive, as for another quality: reduced motion still holds)
     }
