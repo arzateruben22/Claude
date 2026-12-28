@@ -16,14 +16,13 @@ How they were made: `tools/heat5-shout.py` puts four spoken takes (`takes/`, AI 
 through our own radio: cut tight, 300 to 3,400 Hz, overdriven, static and drop-outs in the peaks, a squelch click at each end.
 Nothing in them comes from the two recordings the owner sent as examples, from a game or from any announcer.
 
-**The right to use them in a sold game: two answers are missing.** Hearing them and trying the game need neither; selling the
-game needs both (`PROJECT_OC_APP_STORE.md`, B6). They are AI voices made with ElevenLabs on 2026-12-27.
+**The right to use them in a sold game: one answer is missing.** Hearing them and trying the game don't need it; selling the
+game does (`PROJECT_OC_APP_STORE.md`, B6). They are AI voices made with ElevenLabs on 2026-12-27.
 
-1. **TODO: which of its speech models made the four takes.** It was not written down, and the files in `takes/` don't say. Look
-   in the ElevenLabs account's own history for that day's takes of "Heat five!" (not opened from here: the model should stand
-   beside each). Write the name here: ______. It matters because ElevenLabs' help pages say that nothing made with one of its beta
-   services may be sold (read in search results; the terms themselves were not checked). If this one was in beta on that day,
-   the takes are made again on a released one. (Eleven v3 was released on February 2, 2026, by its own changelog.)
+1. **Which speech model: Eleven v3 (`eleven_v3`), for every take** (read from that day's request files, 2026-12-27, 5:09 PM PT).
+   It was no longer a beta: ElevenLabs says "Eleven v3 is now generally available"
+   (elevenlabs.io/blog/eleven-v3-is-now-generally-available; February 2, 2026 by its changelog). So its rule that nothing made
+   with a beta service may be sold doesn't touch these takes.
 2. **TODO (the owner): that they were made on a paid plan.** The owner's word that ElevenLabs is "good to use for commercial
    use" (2026-12-07, `owner-refs/DECISIONS.md`) was given for the music. If yes, keep the plan's terms or receipt for that day
    beside the music's.
