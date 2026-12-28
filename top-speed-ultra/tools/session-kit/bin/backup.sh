@@ -17,7 +17,7 @@ out=""; rm -f $T/*.part
 one(){ local wt=$1 name=$2 br=$3 r=ok d; d=$br; [ $name = neon3 ] && d=claude/anaheim-neon-pass4-2026-12-22
   git push -q origin "$br:refs/heads/$d" 2>>$T/err.log || r=FAIL; echo " $name:$r/$(snap $wt $name .)" > $T/$name.part; }
 for wt in $(git worktree list --porcelain | awk '/^worktree /{print $2}'); do
-  name=$(basename $wt); [ "$wt" = /home/user/Claude ] && continue; [ "$name" = release ] && continue
+  name=$(basename $wt); [ "$wt" = /home/user/Claude ] && continue; case $name in release|luna|schefin|speed|founder|founder200|ultraaddon|vespera|drops|online|neon3|neonui|heat|heatshow|tag) continue;; esac   # the others now belong to other chats
   br=$(git -C $wt symbolic-ref -q --short HEAD) || continue
   one $wt $name $br & while [ $(jobs -r | wc -l) -ge 4 ]; do wait -n; done
 done; wait; out=$(cat $T/*.part | tr -d '\n'); rm -f $T/*.part
