@@ -554,10 +554,22 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       if (!narrow) return;
       lip.add('card', oriented(gridGeo(rows.map((r, i) => [r[0], own[i][0]])), n)); lip.add('card', oriented(gridGeo([own[top], rows[top]]), n));
     };
-    wall((y) => frontAt(y) + 0.01, (y) => f0(y) + 0.002, v3(0, 0, -1)); wall(rearAt, rearAt, v3(0, 0, 1));
-    caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
+    // (the Rovente's, 2026-12-28: its skin follows the channel down its side, up to 8 cm further in than the plan width the panels are laid
+    // out from, so the skin's painted edge and the panels' leather lay over each other in one plane, ragged red patches in the lining.
+    // Its panels start on the leaf's own inner edge instead, point for point: nothing over anything; the lip fills only what they duck under the shoulder)
+    const from = (p: V3, zb: (y: number) => number, za: (y: number) => number = () => p.z) => [0, 0.25, 0.5, 0.75, 1].map((k) => { const z = zb(p.y); return k ? tuck(v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y, lerp(p.z, z, k)), (y) => lerp(za(y), zb(y), k)) : p.clone(); });
+    if (rovente) {
+      for (const [col, zb, za, n] of [[inner[0], f0, frontAt, v3(0, 0, -1)], [inner[nu], rearAt, rearAt, v3(0, 0, 1)]] as const) {
+        const rows = col.map((p) => from(p, zb, za)), p = col[nv], z = zb(p.y);
+        for (let j = 1; j <= nv; j++) rows[j].forEach((g, k) => { if (g.y < rows[j - 1][k].y) g.copy(rows[j - 1][k]); });   // (none under the one below it: a fold showed as a hair of leather)
+        caps.add('card', oriented(gridGeo(rows), n));
+        lip.add('card', oriented(gridGeo([rows[nv], rows[nv].map((_, k) => v3(lerp(p.x, -cabinX(z) - 0.004, k / 4), p.y, lerp(p.z, z, k / 4)))]), n));
+      }
+      caps.add('card', oriented(gridGeo(inner.map((c, i) => from(c[0], () => lerp(f0(c[0].y), rb[0], i / nu)))), v3(0, -1, 0)));
+    } else { wall((y) => frontAt(y) + 0.01, (y) => f0(y) + 0.002, v3(0, 0, -1)); wall(rearAt, rearAt, v3(0, 0, 1)); }
+    if (!rovente) caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
     // (the foot's drain channel and seal, so the raised door's underside reads as a door's edge, not a plain board)
-    const foot = (key: string, a: number, c: number, d: number) => caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
+    const foot = (key: string, a: number, c: number, d: number) => rovente ? caps.add(key, oriented(gridGeo(inner.slice(1, nu).map((col, i) => { const p = col[0], z = lerp(f0(p.y), rb[0], (i + 1) / nu); return [a, c].map((k) => v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y - d, lerp(p.z, z, k))); })), v3(0, -1, 0))) : caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
     foot('seal', 0.12, 0.2, 0.004); foot('seal', 0.78, 0.82, 0.003); foot('plate', 0.4, 0.62, 0.003);
     caps.build(m, capG); capG.position.set(0, 0, 0);
     lip.build(m, lipG);

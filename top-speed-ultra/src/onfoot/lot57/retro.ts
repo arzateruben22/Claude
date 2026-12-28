@@ -35,6 +35,7 @@ const U = {
 };
 /** the step out of the car and back in (2026-12-22): how much of the drive's light and sky the page wears this frame
  *  (CabinStep.sky; the pages set it), 0 on foot */
+const BLACK = new THREE.Color(0);
 export const STEP_LOOK = { k: 0, glare: 0, world: null as RetroWorld | null };
 // the toon light: the gradient's steps for the sun, and the skylight lifted (a toon material has no environment map,
 // which on HD lights a shaded wall to about half its sunlit side)
@@ -665,7 +666,13 @@ void main() {
     if (round > 1) HD_SHIFT.value.set((halton(round, 2) - 0.5) * 2 / w, (halton(round, 3) - 0.5) * 2 / h); else HD_SHIFT.value.set(0, 0);
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.rt);
-    r.render(scene, camera);
+    // (2026-12-28) under the drive's light the sky is the drive's for the whole walk, not only for the step out: drawn over the
+    // page's at the end, which is then left out here. After dark the stars are in this picture, on black, and show through it
+    const world = STEP_LOOK.world, own = !!world?.asDrive && !!scene.fog, dark = own && world!.daylight < 0.45, back = scene.background;
+    const sky = own ? [world!.sky, world!.clouds].filter((o) => o?.visible) as THREE.Object3D[] : [];
+    for (const o of sky) o.visible = false;
+    if (dark) scene.background = BLACK;
+    try { r.render(scene, camera); } finally { for (const o of sky) o.visible = true; scene.background = back; }
     const q = this.quad as unknown as THREE.Object3D, st = u.uStill.value as THREE.Vector3; st.x = round;
     if (round) {
       if (n === 1 && (this.still?.height ?? 0) < tall) { this.still?.dispose(); this.still = new THREE.WebGLRenderTarget(w, Math.min(most, Math.ceil(tall / 256) * 256), { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
@@ -684,7 +691,7 @@ void main() {
     u.tStill.value = this.still?.texture ?? null; st.z = n && this.still ? this.still.height : 0;
     r.setRenderTarget(prev);
     r.render(q, this.cam);
-    if (STEP_LOOK.k > 0.002 && STEP_LOOK.world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, STEP_LOOK.world, scene.fog.color, this.rt.depthTexture!, STEP_LOOK.k);
+    if ((own || STEP_LOOK.k > 0.002) && world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, world, scene.fog.color, this.rt.depthTexture!, own ? 1 : STEP_LOOK.k, dark);
   }
   /** (2026-12-20) the pass's own program, compiled ahead against the screen it draws to (lot-warmup.ts runs it while
    *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's
