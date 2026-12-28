@@ -88,6 +88,8 @@ function smoked(m: T.Material): T.Material {
   };
   return m;
 }
+/** 1 while the bonnet and the doors are drawn from the driver's seat (monarch.ts), else 0 */
+export const FROM_SEAT = { value: 0 };
 /** black lacquer after dark mirrors a street. The sky map alone leaves it blank there, so what stands round it is drawn from the
  *  ray: a thin bright horizon and long soft columns of lamps and signs over it, the same again, dimmer, in the wet road under
  *  it. They slide along the flank as it drives. Purple only where the light grazes. In the Retro looks a darker flat tone and
@@ -96,12 +98,16 @@ function smoked(m: T.Material): T.Material {
 function lacquer(m: T.Material): T.Material {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = () => key.call(m) + '-lacquer';
   m.onBeforeCompile = (sh, r) => {
-    own.call(m, sh, r); sh.uniforms.uDark = M.LIQUID;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDark;').replace('#include <opaque_fragment>', `
+    own.call(m, sh, r); sh.uniforms.uDark = M.LIQUID; sh.uniforms.uSeat = FROM_SEAT;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDark, uSeat;').replace('#include <opaque_fragment>', `
       { // black-violet by day too (a blue sky made it navy), and one violet line down the front corner and along the shoulder
         float cy = vOP.y + 0.04 * smoothstep( 0.9, 2.3, - vOP.z );
         #ifdef STANDARD
         outgoingLight *= vec3( 0.86, 0.66, 0.84 );
+        // (from the seat the eye runs nearly flat along the bonnet and the coat mirrors the whole sky: pale pink at sunset. The
+        //  sky is held to a deep violet there, and the sun's own glint keeps its light)
+        float seL = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
+        outgoingLight = mix( outgoingLight, mix( outgoingLight * vec3( 0.07, 0.05, 0.10 ) + seL * vec3( 0.135, 0.07, 0.255 ), outgoingLight, smoothstep( 1.1, 3.0, seL ) ), uSeat * ( 1.0 - uDark ) );
         #endif
         // (the narrow edges round the nose, over and under the lamps, mirrored the sky as a short white line: a third lamp)
         float ed = ( smoothstep( 1.035, 1.05, cy ) * ( 1.0 - smoothstep( 1.135, 1.15, cy ) ) + 1.0 - smoothstep( 0.48, 0.5, vOP.y ) ) * smoothstep( 1.75, 1.95, - vOP.z );

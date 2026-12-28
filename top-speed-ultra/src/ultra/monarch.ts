@@ -11,7 +11,7 @@ import { stepGround } from '../preview/step-ground';
 import { MIRROR_LAYER } from '../game/anaheim/Mirror';
 import { bodySide, bodyUnder, buildShell, canY, DONOR, facing, gridGeo, HOVER, MONARCH, PLATE, RAISE, ROOM, SEAT, SIDES, v } from './monarch-body';
 import { buildCabin, doorCard, wheel, WHEEL } from './monarch-cabin';
-import { LAMP, LEVELS, mirrorMaterial, monarchMats, poolMaterial, tone, type Cell, type Level } from './monarch-mats';
+import { LAMP, LEVELS, mirrorMaterial, monarchMats, poolMaterial, FROM_SEAT, tone, type Cell, type Level } from './monarch-mats';
 export { DONOR, HOVER, MONARCH, RAISE, ROOM, SEAT }; export type { Level };
 
 /** the doors' hinge: on the skin at the front shut line; how far they open and how far the hinge leans */
@@ -60,7 +60,7 @@ export function buildMonarch(high: boolean, drive = false, parked = false) {
   if (drive) {
     seat = new T.Group(); seat.name = 'monarch-from-seat'; seat.position.y = -RAISE;
     const pod = (p: V3) => p.y > 1.13 && Math.abs(p.x) > (p.y > 1.165 ? .926 : .9) && p.z < -.52 && p.z > -.8, outer = (p: V3) => p.y < 1.2 && (Math.abs(p.x) > .93 || p.y < .42 || p.z < -1.24 || p.z > 2.12);
-    const show = (m: T.Mesh | undefined, at: T.Object3D, keep: (p: V3) => boolean) => { if (!m) return; const o = new T.Mesh(part(m, keep), m.material); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; at.add(o); };
+    const show = (m: T.Mesh | undefined, at: T.Object3D, keep: (p: V3) => boolean) => { if (!m) return; const o = new T.Mesh(part(m, keep), m.material); o.name = m.name; o.castShadow = m.castShadow; o.receiveShadow = m.receiveShadow; if (m.name === 'paint') { o.onBeforeRender = () => { FROM_SEAT.value = 1; }; o.onAfterRender = () => { FROM_SEAT.value = 0; }; } at.add(o); };
     show(built.paint, seat, (p) => p.y < 1.25); show(built.trim, seat, (p) => outer(p) || pod(p));
     // (what the glass's foot stands on: a dark shelf from the bonnet's edge in under the dash's)
     let shelf: T.Mesh;
