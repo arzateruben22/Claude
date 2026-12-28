@@ -112,7 +112,8 @@ try{
     await page.close();
   }
   // ---- 3. his own circle, the clock, and the view (2026-12-27, after the code review of v119)
-  const openLot=async(viewport,more='')=>{const page=await browser.newPage({viewport,deviceScaleFactor:1});page.setDefaultTimeout(1200000);page.on('pageerror',e=>errors.push(e.message));
+  // (each in a browser of its own: the software graphics process stalls after a few of these pages in one)
+  const openLot=async(viewport,more='')=>{const own=await venueBrowser(),page=await own.newPage({viewport,deviceScaleFactor:1});page.setDefaultTimeout(1200000);page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>{let s=55331;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)});
     await page.goto(pathToFileURL(resolve(dist,'onfoot/index.html')).href+'?quality=low&day=Sat&hour=21&hint=0'+more);
     await page.waitForFunction(()=>window.__onfoot?.ready||window.__onfootError,null,{polling:500});
@@ -121,7 +122,7 @@ try{
       window.hisCircle=()=>{const P=o.crowd().parties;return o.groups().find(g=>g.active&&!g.seated&&g.members.length<P.find(p=>p.id===g.id).size)};
       window.partyOut=()=>{for(let i=0;i<60;i++){const s=o.social(4);const g=s.partyAt&&s.partyAt.away!=='home'?hisCircle():null;if(g&&Math.hypot(s.partyAt.x-g.x,s.partyAt.z-g.z)>6)return s.partyAt}return null};
       window.joinAt=(g,a)=>{for(let k=0;k<8;k++){const b=a+k*.7,p=o.go(g.x+Math.sin(b)*(g.r+1.5),g.z+Math.cos(b)*(g.r+1.5));if(p&&Math.abs(Math.hypot(p.x-g.x,p.z-g.z)-g.r-1.5)<.3){o.stepFrames(3,1/30);return o.joinGroup(g.id)}}return false}});
-    return page};
+    page.done=()=>own.close();return page};
   if(only.includes('own')){
     const page=await openLot({width:320,height:180});
     const v=await page.evaluate(()=>{const o=__onfoot,out=[];
@@ -140,7 +141,7 @@ try{
       return out});
     for(const r of c)console.log('   the clock',JSON.stringify(r));
     check('the clock set during the talk: he is in his place, nobody flies round the circle',c.length===5&&c.every(r=>r.fast===0&&r.end<r.r+.3),`fastest ${Math.max(...c.map(r=>r.top))} m/s`);
-    await page.close();
+    await page.done();
   }
   for(const [w,h,more] of [[406,188,''],[188,406,''],[640,270,''],[406,188,'&motion=reduced']].filter(()=>only.includes('view'))){
     const page=await openLot({width:w,height:h},more),still=!!more;
@@ -167,7 +168,7 @@ try{
         return{worst,lines}});
       check('the view: never against your own hand',y&&y.lines>=3&&y.worst<.002,JSON.stringify(y));
     }
-    await page.close();
+    await page.done();
   }
 }finally{await browser.close()}
 if(errors.length)check('no page errors',false,errors.slice(0,3).join(' | '));
