@@ -1,0 +1,11 @@
+{
+ "file": "map-and-button.mp4",
+ "title": "The display tidies itself: the freeway button and the map",
+ "shows": "On South Harbor Boulevard in Anaheim by day at about 22 mph, the \"Back to the freeway\" button stands open, then folds into a small round button. Then a hard cut to I-405: past 100 mph the map at the top right steps aside, and once the car slows under 90 it comes back. Fastest about 126 mph.",
+ "driving": "autopilot",
+ "setUp": "A script placed the Rovente on the street and, after the cut, on I-405 with traffic, and set the speeds the game's own autopilot code held. The button had been open for about 1.3 seconds before the clip begins. The first 0.3 seconds (a fading street-name card) were trimmed off.",
+ "look": "Ultra",
+ "seconds": 15.7,
+ "feature": "Folding street button and a map that steps aside at speed",
+ "check": "map-and-button.mp4: 1920x1080, 60/1 fps, 15.7 s, 29.2 MB, sound aac 2 ch; mean_volume: -30.2 dB max_volume: -16.6 dB"
+}
