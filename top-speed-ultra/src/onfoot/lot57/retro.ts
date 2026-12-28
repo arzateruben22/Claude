@@ -186,7 +186,7 @@ if ( uLotNeon > 0.004 ) {
 #endif
 #ifdef HD_GLASS
   // (a raked screen looks up over the lines: their glow lies in it as a faint haze, or it is a black hole)
-  outgoingLight += uLotNeon * ( nC * 0.6 + vec3( 0.3, 0.14, 0.75 ) * 0.4 ) * exp( - pow2( ( nR.y + 0.1 ) / 0.7 ) ) * ( 0.05 + 0.3 * nG );
+  outgoingLight += uLotNeon * ( nC * 0.6 + vec3( 0.3, 0.14, 0.75 ) * 0.4 ) * exp( - pow2( ( nR.y + 0.1 ) / 0.7 ) ) * ( 0.04 + 0.24 * nG );
 #endif
   outgoingLight += uLotNeon * ( nL * nF + diffuseColor.rgb * mix( vec3( 0.5, 0.36, 1.0 ), vec3( 0.9, 0.8, 1.0 ), 0.5 + 0.5 * nN.y ) * 0.1 );
 }
@@ -329,7 +329,7 @@ export class Toon {
     const t = m.clone() as Lit, key = m.customProgramCacheKey();
     if (m.blending === THREE.NormalBlending) { t.blendSrc = m.transparent ? THREE.SrcAlphaFactor : THREE.OneFactor; t.blendDst = m.transparent ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; }
     if (m.blending !== THREE.AdditiveBlending) { t.blending = THREE.CustomBlending; t.blendSrcAlpha = t.blendDstAlpha = THREE.ZeroFactor; }
-    if (kind !== true) t.defines = { ...t.defines, HD_DARK: '0.12', HD_PIT: kind === 'vent' ? '0.25' : '1.0' };
+    if (kind !== true) t.defines = { ...t.defines, HD_DARK: kind === 'vent' ? '0.02' : '0.12', HD_PIT: kind === 'vent' ? '0.25' : '1.0' };
     if (m.name.startsWith('glass')) t.defines = { ...t.defines, HD_GLASS: '' };
     t.onBeforeCompile = (sh, r) => {
       m.onBeforeCompile(sh, r);
@@ -594,7 +594,7 @@ void main() {
       const x = Math.max(0, Math.floor(at.x * w)), y = Math.max(0, Math.floor(at.y * h) - st.y);
       s.viewport.set(0, -st.y, w, h);
       s.scissor.set(x, y, Math.min(w, Math.ceil(at.z * w)) - x, Math.min(rows, Math.ceil(at.w * h) - st.y) - y); s.scissorTest = true;
-      const weight = n === 1 ? 1 : n <= STILL ? 1 / (n + 3) : 1 / 24;
+      const weight = n === 1 ? 1 : n <= STILL ? 1 / (n + 3) : 1 / 48;
       this.add.blendAlpha = weight; u.uAdd.value = 1 / weight; st.x = round; st.z = 0; u.tStill.value = null; this.quad.material = this.add;
       r.setRenderTarget(s);
       if (n === 1) { const a = r.getClearAlpha(); r.getClearColor(this._c); r.setClearColor(0x000000, 0); r.clear(true, false, false); r.setClearColor(this._c, a); }
