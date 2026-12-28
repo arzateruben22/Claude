@@ -3694,6 +3694,7 @@ export class Game {
     // allocates the new targets and textures at their first use (the warm-up or the first frame), so the two presets'
     // GPU memory is never alive at once (it was: about 616 MB at 393x852 DPR 3, Retro Low's still in place under Ultra's)
     this.disposeComposer();
+    this.cabinShade.release();             // (the cabin's shadow picture, 3 MB: the next preset that has one makes it at its first frame from the seat)
     if (this.style && !(retroOn(this.settings) && !this.benchQ)) { this.style.detach(); this.style = null; }
     // The return preview owns the only visible freeway tiles while in town.
     // Include their atlas textures in the old preset before removing the tiles.
@@ -4297,7 +4298,7 @@ export class Game {
     finally { this.warming--; this.lastDrawn = 0; this.last = performance.now(); }
   }
   private restoreGpu() {
-    this.cabinShade.stale();
+    this.cabinShade.release();             // (its picture died with the context: none is made in the new one until a frame from the seat asks)
     // A frame drawn between the loss and its event throws inside three and leaves the renderer aimed at a target of the
     // old context (seen: the shadow map). Retro's pass puts back the target it found and drew there: a black screen.
     this.renderer.setRenderTarget(null);
