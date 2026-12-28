@@ -17,6 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
+import { faceFoot } from './rovente-mouth';
 import { bonnet, CREST, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
@@ -761,7 +762,10 @@ function makeBody(P: ShapeParams) {
         }
         kit.add('liner', gridGeo(rowsL, { flip: sd > 0 }), null, 0.2);
         // inner wall of the well
-        const wall = new THREE.CircleGeometry(A.R + 0.004, 24, phc, Math.PI - 2 * phc); wall.rotateY(sd * Math.PI / 2); wall.translate(sd * 0.47, A.yc, A.z);
+        const wall = new THREE.CircleGeometry(A.R + 0.004, 24, phc, Math.PI - 2 * phc); 
+        // (the Rovente's front: the slice's open notch closed to a level edge at the sill, or its tip hung as a black corner ahead of the tyre)
+        if (P.fangs && A.z < 0) wall.setIndex([...wall.index!.array, 0, 25, 1]);
+        wall.rotateY(sd * Math.PI / 2); wall.translate(sd * 0.47, A.yc, A.z);
         // (capped 4 mm under the bonnet, 2026-11-23: at 12 mm the gap over its top, seen through the arch's top, showed
         // the footwell's nappa behind it on Ultra's hero camera)
         if (hyperWell) { const wp = wall.attributes.position; for (let k = 0; k < wp.count; k++) wp.setY(k, Math.min(wp.getY(k), body.top(wp.getZ(k), 0.47) - 0.004)); }
@@ -1006,6 +1010,7 @@ function makeBody(P: ShapeParams) {
       kit.add('rubber', g, null, 0.24);
     }
     if (P.fangs) {
+      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => faceFoot(kit, (ax, y) => { const q = frontSkin(ax, Math.max(y, 0.086), 0); warp(q); return q.z; }, body.side, v3(0, ARCHES[0].yc, ARCHES[0].z), ARCHES[0].z - ARCHES[0].cut, high));
       if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, high, ledStrip, beamAt, v3(ARCHES[0].R + 0.018, ARCHES[0].yc, ARCHES[0].z)));
     }
     else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {

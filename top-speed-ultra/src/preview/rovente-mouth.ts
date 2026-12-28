@@ -28,7 +28,7 @@ function outline(pts: number[][], step = 0.019, ease = 0.02): Loop {
 // (front view: |x|, y in metres, the owner's picture measured with the same camera)
 const M = [[0.2, 0.262, 0.5], [0.43, 0.281, 0.05], [0.69, 0.066, 0.014]];
 const MOUTH = outline([...M.map(([x, y, r]) => [-x, y, r]), ...M.slice().reverse().map(([x, y, r]) => [x, y, r]), [0, 0.24, 0.5]]);
-const CORNER = outline([[0.515, 0.298, 0.035], [0.65, 0.19, 0.6], [0.86, 0.09, 0.05], [0.898, 0.2, 0.5], [0.85, 0.306, 0.08]]);
+const CORNER = outline([[0.515, 0.298, 0.035], [0.65, 0.19, 0.6], [0.9, 0.09, 0.05], [0.945, 0.2, 0.5], [0.89, 0.308, 0.08]]);
 
 /** over 0 inside the outline, under 0 outside it: the distance to it in the front view */
 const inside = (l: Loop) => {
@@ -96,7 +96,7 @@ export function lowerFace(kit: Kit, skinAt: (ax: number, y: number) => number, h
     return end;
   };
   const comb = (end: V3[], z: (x: number, y: number) => number) => {
-    const xs = end.map((q) => q.x), ys = end.map((q) => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), nx = Math.ceil((x1 - x0) / 0.09), grid = (d: number) => [y1, (y0 + y1) / 2, y0].map((y) => { /* (each row only as wide as the opening there, so neither end shows through the other opening) */ const l = end.filter((q) => Math.abs(q.y - y) < 0.06).map((q) => q.x), a = Math.min(...l), b = Math.max(...l); return Array.from({ length: nx + 1 }, (_, i) => { const x = lerp(a, b, i / nx); return v3(x, y, z(x, y) + d); }); });
+    const xs = end.map((q) => q.x), ys = end.flatMap((q) => [q.y, q.y + 0.008]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), nx = Math.ceil((x1 - x0) / 0.09), grid = (d: number) => [y1, (y0 + y1) / 2, y0].map((y) => { /* (each row only as wide as the opening there, so neither end shows through the other opening) */ const l = end.filter((q) => Math.abs(q.y - y) < 0.06).map((q) => q.x), a = Math.min(...l) - 0.015, b = Math.max(...l) + 0.015; return Array.from({ length: nx + 1 }, (_, i) => { const x = lerp(a, b, i / nx); return v3(x, y, z(x, y) + d); }); });
     for (const mirror of x0 < 0 ? [1] : [1, -1]) for (const [key, d] of [['mouthMesh', 0], ['rubber', 0.012]] as [string, number][]) {
       const g = gridGeo(grid(d).map((row) => row.map((q) => v3(q.x * mirror, q.y, q.z))), { flip: false }), q = g.attributes.normal, ix = g.index!;
       if (q.getZ(0) > 0) { for (let k = 0; k < ix.count; k += 3) { const t = ix.getX(k + 1); ix.setX(k + 1, ix.getX(k + 2)); ix.setX(k + 2, t); } for (let k = 0; k < q.count; k++) q.setXYZ(k, -q.getX(k), -q.getY(k), -q.getZ(k)); }
@@ -108,31 +108,58 @@ export function lowerFace(kit: Kit, skinAt: (ax: number, y: number) => number, h
   const fit = (end: V3[], e = 0.0004) => (x: number) => { let s = 0, w = 0; for (const q of end) { const k = 1 / (e + (q.x - x) ** 2); s += q.z * k; w += k; } return s / w; };
   const m = opening(MOUTH, 0.01, 0, 0.005, 0.085, v3(0, 0, 1), 0.05), c = opening(CORNER, 0.011, 0.008, 0.006, 0.085, v3(-0.35, 0, 1).normalize(), 0.05);
   comb(m, fit(m)); comb(c, fit(c, 0.004));
+}
+
+/** how far ahead of the hub the bodywork may stand at height y: clear of the front tyre at every steering angle, also with
+ *  the nose risen 3 cm on its springs, and on an even gap round it when it stands straight (tyre 0.35 m by 0.275 m, a little over its full lock) */
+const tyreGap = (dy: number) => { const L = Math.sqrt(Math.max(0, 0.35 ** 2 - Math.max(0, dy - 0.027) ** 2)); let g = Math.sqrt(Math.max(0, 0.385 ** 2 - dy * dy)); for (let a = 0; a <= 38; a += 2) { const t = (a * Math.PI) / 180; g = Math.max(g, L * Math.cos(t) + 0.1375 * Math.sin(t) + 0.014); } return g; };
+
+/** the foot of the face: the pillar ahead of the wheel, drawn back round the tyre under the hub, and the lip.
+ *  side(z, y): the body's half-width; hub: the front wheel's centre; ze: the arch's upright edge */
+export function faceFoot(kit: Kit, skin: (ax: number, y: number) => number, side: (z: number, y: number) => number, hub: V3, ze: number, high: boolean) {
+  // the pillar: the side's own surface carried on past the upright edge to the tyre's gap, its rear edge rounded in
+  const yb = 0.066, yt = hub.y + 0.02, ny = high ? 12 : 7, nx = high ? 7 : 4, rear = (y: number) => Math.max(ze + 0.002, hub.z - tyreGap(hub.y - y));
+  // (it starts 1 cm ahead of the edge, a hair over the skin, so no seam opens between them)
+  const z0 = ze - 0.01, F = (u: number, y: number) => {
+    const w = rear(y) - z0, R = Math.min(0.05, w), a = u * (w - R + (R * Math.PI) / 2), b = a - (w - R), t = Math.max(0, b) / Math.max(R, 1e-6), z = z0 + Math.min(a, w - R) + R * Math.sin(t);
+    return v3(side(z, y) + 0.0006 - R * 0.7 * (1 - Math.cos(t)), y, z);
+  };
+  for (const sd of [1, -1]) {
+    const rows = Array.from({ length: ny + 1 }, (_, i) => { const y = lerp(yb, yt, i / ny), l = Array.from({ length: nx + 1 }, (_, k) => F(k / nx, y)); l.push(l[nx].clone().add(v3(-0.03, 0, 0))); return l; });
+    const g = gridGeo(rows.map((l) => l.map((q) => v3(q.x * sd, q.y, q.z))), { flip: false }), q = g.attributes.normal;
+    const mid = (Math.floor(ny / 3)) * (nx + 2) + 1; if (q.getX(mid) * sd < 0) { const ix = g.index!; for (let k = 0; k < ix.count; k += 3) { const t = ix.getX(k + 1); ix.setX(k + 1, ix.getX(k + 2)); ix.setX(k + 2, t); } }
+    for (let i = 0; i <= ny; i++) for (let k = 0; k <= nx + 1; k++) {
+      const y = lerp(yb, yt, i / ny), u = Math.min(k, nx) / nx, e = 0.004, du = F(Math.min(1, u + e), y).sub(F(Math.max(0, u - e), y)), dy = F(u, y + e).sub(F(u, y - e)), m = k > nx ? v3(0, 0, 1) : dy.cross(du).normalize();
+      if (k <= nx && m.x < 0 && k < nx) m.negate(); if (k === nx) m.set(0.25, 0, 0.97);
+      q.setXYZ(i * (nx + 2) + k, m.x * sd, m.y, m.z);
+    }
+    kit.add('paint', g, null, 1);
+  }
 
   // the lip: a thin carbon blade, its top running in under the face, its edge rounded, its underside closed back to the floor
-  // (its line follows the uncut skin's own outline at that height, from the middle round to the arch, evened and set off it)
-  const yl = 0.09, xE = 0.86, raw: V3[] = Array.from({ length: 30 }, (_, i) => v3((xE * i) / 29, 0, skin((xE * i) / 29, yl)));
-  for (let k = 1; k <= 16; k++) { const z = lerp(raw[29].z, -1.69, k / 16); let lo = 0.8, hi = 1.05; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (skin(m, yl) <= z) lo = m; else hi = m; } raw.push(v3(lo, 0, z)); }
-  const curve = new THREE.CatmullRomCurve3([...raw.slice(1).reverse().map((q) => v3(-q.x, 0, q.z)), ...raw], false, 'centripetal');
+  // (one wide arc of its own from arch to arch, not the nose's point: a hyperbola across the front, clear of the skin at the
+  // corner, then along the side to the tyre)
+  const zEnd = hub.z - tyreGap(hub.y - 0.077), yl = 0.09, tip = skin(0, yl), arc = (x: number) => tip - 0.014 + 0.735 * (Math.hypot(x, 0.27) - 0.27);
+  const half: V3[] = Array.from({ length: 24 }, (_, i) => { const x = (0.92 * i) / 23; return v3(x, 0, Math.min(arc(x), skin(x, yl) - 0.024)); });
+  half.push(v3(0.965, 0, skin(0.95, yl) - 0.012), v3(0.995, 0, -1.83));
+  for (let k = 0; k <= 6; k++) { const z = lerp(-1.79, zEnd, k / 6); half.push(v3(side(Math.max(z, -1.75), yl) + lerp(0.022, 0.016, k / 6), 0, z)); }
+  const curve = new THREE.CatmullRomCurve3([...half.slice(1).reverse().map((q) => v3(-q.x, 0, q.z)), ...half], false, 'centripetal');
   curve.arcLengthDivisions = 400;
-  // (pulled straight over the skin's hollows, so it is one even arc from arch to arch)
-  const hull: V3[] = [];
-  for (const q of curve.getSpacedPoints(240)) { while (hull.length > 1) { const a = hull[hull.length - 2], b = hull[hull.length - 1]; if ((b.x - a.x) * (q.z - a.z) - (b.z - a.z) * (q.x - a.x) <= 0) hull.pop(); else break; } hull.push(q); }
-  const taut = new THREE.CurvePath<THREE.Vector3>(); for (let i = 1; i < hull.length; i++) taut.add(new THREE.LineCurve3(hull[i - 1], hull[i]));
-  let full = taut.getSpacedPoints(120);
-  for (let it = 0; it < 24; it++) full = full.map((q, i) => (i === 0 || i === 120 ? q : q.clone().multiplyScalar(2).add(full[i - 1]).add(full[i + 1]).multiplyScalar(0.25)));
+  let full = curve.getSpacedPoints(160);
+  for (let it = 0; it < 14; it++) full = full.map((q, i) => (i === 0 || i === 160 ? q : q.clone().multiplyScalar(2).add(full[i - 1]).add(full[i + 1]).multiplyScalar(0.25)));
   const nOf = (l: V3[]) => l.map((_, i) => { const t = l[Math.min(i + 1, l.length - 1)].clone().sub(l[Math.max(i - 1, 0)]).normalize(); return v3(t.z, 0, -t.x); });
-  { const o = nOf(full); full = full.map((q, i) => q.clone().addScaledVector(o[i], 0.045 - 0.025 * sstep(-1.95, -1.75, q.z))); }
   // (closer points round the two corners, where it turns)
-  full = full.filter((q, i) => i % (Math.abs(q.x) > 0.76 && q.z < -1.76 ? 2 : high ? 4 : 12) === 0 || i === 120);
+  full = full.filter((q, i) => i % (Math.abs(q.x) > 0.8 && q.z < -1.76 ? 2 : high ? 4 : 10) === 0 || i === 160);
   const out = nOf(full);
-  const line = (d: number, y: number) => full.map((q, i) => { const w = v3(q.x - out[i].x * d, y - drop(Math.abs(q.x)), q.z - out[i].z * d); w.z = Math.min(w.z, -1.69); return w; });
-  const prof = [[0.055, 0.091], [0.004, 0.0905], [0.001, 0.0895], [0, 0.087], [0, 0.081], [0.002, 0.079], [0.03, 0.078]];
-  kit.add('liner', gridGeo([line(0.16, 0.093), line(0.05, 0.0905)], { flip: true }), null, 0.24);
+  const line = (d: number, y: number) => full.map((q, i) => { const w = v3(q.x - out[i].x * d, y - drop(Math.abs(q.x)), q.z - out[i].z * d); w.z = Math.min(w.z, zEnd); return w; });
+  const prof = [[0.11, 0.091], [0.004, 0.0905], [0.001, 0.0895], [0, 0.087], [0, 0.081], [0.002, 0.079], [0.03, 0.078]];
+  kit.add('liner', gridGeo([line(0.18, 0.093), line(0.1, 0.0905)], { flip: true }), null, 0.24);
   // (the weave laid along the blade by hand: box-mapped, one facet at 45 degrees lost it and drew white)
   const blade = gridGeo(prof.map(([d, y]) => line(d, y)), { flip: true }), bu = blade.attributes.uv; let s = 0;
-  for (let j = 0; j < full.length; j++) { if (j) s += full[j].distanceTo(full[j - 1]); for (let i = 0, w = 0; i < prof.length; i++) { if (i) w += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]); bu.setXY(i * full.length + j, s / 0.15, w / 0.15); } }
+  for (let j = 0; j < full.length; j++) { if (j) s += full[j].distanceTo(full[j - 1]); for (let i = 0, w = 0; i < prof.length; i++) { if (i) w += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]); bu.setXY(i * full.length + j, s / 0.3, w / 0.3); } }
   kit.add('carbon', blade, null, 'keep');
-  const under = [line(0.028, 0.078), full.map((q) => v3(clamp(q.x, -0.95, 0.95), 0.078 - drop(Math.abs(q.x)), -1.69))];
+  // (its two ends closed, square to the car at the arch's edge)
+  for (const k of [0, full.length - 1]) { const e = prof.map(([d, y]) => line(d, y)[k]), m = e.map((q) => v3(q.x, 0.078 - drop(Math.abs(q.x)), q.z)); kit.add('dark', gridGeo([e, m], { flip: k === 0 }), null, 0.5); }
+  const under = [line(0.028, 0.078), full.map((q) => v3(q.z > ze ? q.x - Math.sign(q.x) * 0.06 : clamp(q.x, -0.95, 0.95), 0.078 - drop(Math.abs(q.x)), Math.max(q.z, ze)))];
   kit.add('dark', gridGeo(under, { flip: true }), null, 0.5);
 }
