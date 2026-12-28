@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { bonnet, creaseX, fenderEdge, noseCut, roventeNose, slashCut, ventCut } from './rovente-nose';
+import { bonnet, creaseX, fenderEdge, noseCut, roventeNose, ventCut, wedgeCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -569,8 +569,7 @@ function makeBody(P: ShapeParams) {
       // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
       if (P.fangs && c.z < -1.5) {
         const cut = n.y > 0.3 && ventCut(ax, c.z) > -0.06 ? (k: number) => ventCut(Math.abs(pos[k * 3]), pos[k * 3 + 2])
-          : c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06 ? (k: number) => noseCut(Math.abs(pos[k * 3]), pos[k * 3 + 1])
-            : ax > 0.7 && slashCut(c.z, c.y) > -0.06 ? (k: number) => slashCut(pos[k * 3 + 2], pos[k * 3 + 1]) : null;
+          : c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06 || c.y > 0.55 && wedgeCut(ax, c.z) > -0.06 ? (k: number) => Math.max(c.z < ZF + 0.62 ? noseCut(Math.abs(pos[k * 3]), pos[k * 3 + 1]) : -1, c.y > 0.55 ? wedgeCut(Math.abs(pos[k * 3]), pos[k * 3 + 2]) : -1) : null;
         if (cut) {
           const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], f = q.map(cut);
           if (f.every((v) => v >= 0)) continue;
