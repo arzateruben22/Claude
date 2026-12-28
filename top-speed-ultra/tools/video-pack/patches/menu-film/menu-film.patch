@@ -1,16 +1,32 @@
+diff --git a/top-speed-ultra/scripts/single-file.mjs b/top-speed-ultra/scripts/single-file.mjs
+index b41dee5c..e1eea7a0 100644
+--- a/top-speed-ultra/scripts/single-file.mjs
++++ b/top-speed-ultra/scripts/single-file.mjs
+@@ -41,8 +41,10 @@ for (const f of files) {
+ // (export{c as d};). A chunk is folded into a function that takes its imports as arguments (a destructuring of each
+ // dependency's exports) and returns its exports; import("./x.js") anywhere becomes globalThis.__tsuChunks.load("x.js").
+ // The entry keeps running as the page's module script; its export statement becomes a hand-over of the same names.
++// A chunk named in globalThis.__tsuFiles (tools/three-file-page/split.mjs) is fetched as a file of its own on its first import; if that
++// fails the import fails, and the next one asks again.
+ // Each chunk's function is its own scope, inside a module script of its own, so no minified name meets another's.
+-const REGISTRY = `(()=>{const g=globalThis,defs={},mods={},wait={};g.__tsuChunks={set(n,e){mods[n]=Promise.resolve(e)},def(n,d,f){defs[n]={d,f};const w=wait[n];if(w){delete wait[n];w()}},load(n){return mods[n]||(mods[n]=new Promise((r)=>{if(defs[n])r(defs[n]);else wait[n]=()=>r(defs[n])}).then(async(c)=>{const x=await Promise.all(c.d.map((m)=>g.__tsuChunks.load(m))),a={};c.d.forEach((m,i)=>{a[m]=x[i]});return c.f(a)}))}}})();`;
++const REGISTRY = `(()=>{const g=globalThis,defs={},mods={},wait={};g.__tsuChunks={set(n,e){mods[n]=Promise.resolve(e)},def(n,d,f){defs[n]={d,f};const w=wait[n];if(w){delete wait[n];w()}},load(n){return mods[n]||(mods[n]=new Promise((r,no)=>{if(defs[n])return r(defs[n]);wait[n]=()=>r(defs[n]);const u=g.__tsuFiles&&g.__tsuFiles[n];if(u){const s=document.createElement('script'),end=()=>{s.remove();if(!defs[n]){delete wait[n];delete mods[n];no(Error('not loaded: '+u))}};s.type='module';s.src=u;s.onload=s.onerror=end;document.head.append(s)}}).then(async(c)=>{const x=await Promise.all(c.d.map((m)=>g.__tsuChunks.load(m))),a={};c.d.forEach((m,i)=>{a[m]=x[i]});return c.f(a)}))}}})();`;
+ const dyn = (code) => code.replace(/\bimport\(\s*["']\.\/([^"']+\.js)["']\s*\)/g, (_m, n) => `globalThis.__tsuChunks.load(${JSON.stringify(n)})`);
+ const specs = (list) => list.split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const m = /^(\S+)\s+as\s+(\S+)$/.exec(x); return m ? [m[1], m[2]] : [x, x]; });
+ const exportsOf = (code) => {
 diff --git a/top-speed-ultra/src/ui/menu/Home.tsx b/top-speed-ultra/src/ui/menu/Home.tsx
-index 4d998bb6..d3751313 100644
+index 4d998bb6..7d3b6c6f 100644
 --- a/top-speed-ultra/src/ui/menu/Home.tsx
 +++ b/top-speed-ultra/src/ui/menu/Home.tsx
 @@ -15,6 +15,7 @@ import street from './art/street.webp';
  import streetLoop from './art/street-loop.webp';
  import { RIDES, RIDE_AS } from './art/rides';
  import { bodyRow } from '../../ultra/atelier';
-+import { STREETS, SHOTS, type ShotId, type CarShot } from './art/film/shots';
++import { FILMS, streets, type ShotId, type CarShot, type CarFilm, type Streets } from './art/film/shots';
  
  const RAIN = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><g stroke="#cfe6ff" stroke-width="1" stroke-linecap="round">${
    [[14, 20, 26], [38, 130, 18], [61, 60, 30], [83, 196, 22], [104, 12, 20], [121, 104, 28], [146, 168, 20], [163, 44, 24], [186, 118, 30], [29, 208, 16], [94, 148, 16], [176, 220, 14]]
-@@ -45,10 +46,58 @@ function StreetLoop() {
+@@ -45,23 +46,84 @@ function StreetLoop() {
    return <img ref={img} className="nx-plate nx-loop" data-ready={ready || undefined} src={streetLoop} alt="" width={1080} height={970} decoding="async" />;
  }
  
@@ -20,8 +36,26 @@ index 4d998bb6..d3751313 100644
 +// mask its paint is multiplied through, and a short loop of the street's neon passing over it with its wheels turning. Only the
 +// shot on screen is there; the next one joins it, unseen, AHEAD ms before its cut, and the cut waits until it is decoded.
 +const ORDER: ShotId[] = ['rear', 'side', 'front', 'crane'], SHOT_MS = 3600, AHEAD = 1100;
-+function Shot({ id, car, up, live, onReady }: { id: ShotId; car: CarShot; up: boolean; live: boolean; onReady?: () => void }) {
-+  const box = useRef<HTMLDivElement>(null), [ready, setReady] = useState(false), s = STREETS[id], [x, y, w, h, nh] = car.at;
++//
++// Nobody waits for it: a car's film (and the streets, which all share) is fetched once the menu is up. Until its first shot can be
++// shown today's picture stands there, without its street moving; then the film fades in over it. If it can't be fetched, that
++// picture stays, and it is asked for again the next time the menu comes into view.
++type Film = { car: CarFilm; streets: Streets };
++const FILM_WAIT = 500, FILM_FADE = 700, got = new Map<string, Film>();   // (FILM_FADE: kit.css .nx-film)
++function useFilm(id: string, live: boolean) {
++  const [s, set] = useState<{ id: string; film?: Film; stage: 'wait' | 'in' | 'on' }>({ id: '', stage: 'wait' });
++  const now = s.id === id ? s : { id, film: got.get(id), stage: got.has(id) ? 'on' as const : 'wait' as const };
++  useEffect(() => {
++    if (!live || !FILMS[id] || got.has(id)) return;
++    let here = true;
++    const t = window.setTimeout(() => Promise.all([FILMS[id](), streets()]).then(([c, r]) => { got.set(id, { car: c.FILM, streets: r.STREETS }); if (here) set({ id, film: got.get(id), stage: 'wait' }); }, () => {}), FILM_WAIT);
++    return () => { here = false; clearTimeout(t); };
++  }, [id, live]);
++  useEffect(() => { if (now.stage !== 'in') return; const t = window.setTimeout(() => set({ ...now, stage: 'on' }), FILM_FADE); return () => clearTimeout(t); }, [now.stage, id]);
++  return { film: now.film, stage: now.stage, ready: () => { if (now.stage === 'wait') set({ ...now, stage: 'in' }); } };
++}
++function Shot({ id, car, street: s, up, live, onReady }: { id: ShotId; car: CarShot; street: Streets[ShotId]; up: boolean; live: boolean; onReady?: () => void }) {
++  const box = useRef<HTMLDivElement>(null), [ready, setReady] = useState(false), [x, y, w, h, nh] = car.at;
 +  useEffect(() => {
 +    if (!live) { setReady(false); return; }
 +    let on = true;
@@ -41,7 +75,7 @@ index 4d998bb6..d3751313 100644
 +    </div>
 +  );
 +}
-+function StreetFilm({ car, live }: { car: Record<ShotId, CarShot>; live: boolean }) {
++function StreetFilm({ film: { car, streets }, live, onReady }: { film: Film; live: boolean; onReady: () => void }) {
 +  const [at, setAt] = useState(0), [next, setNext] = useState(false), due = useRef(0), cut = useRef(0);
 +  useEffect(() => { if (!live) { setAt(0); setNext(false); } }, [live]);
 +  useEffect(() => {
@@ -52,23 +86,85 @@ index 4d998bb6..d3751313 100644
 +  }, [live, at]);
 +  const go = () => { cut.current = window.setTimeout(() => { setNext(false); setAt((a) => (a + 1) % ORDER.length); }, Math.max(0, due.current - performance.now())); };
 +  const n = (at + 1) % ORDER.length;
-+  return <>{[at, ...(next && live ? [n] : [])].map((i) => <Shot key={ORDER[i]} id={ORDER[i]} car={car[ORDER[i]]} up={i === at} live={live} onReady={i === at ? undefined : go} />)}</>;
++  return <>{[at, ...(next && live ? [n] : [])].map((i) => <Shot key={ORDER[i]} id={ORDER[i]} car={car[ORDER[i]]} street={streets[ORDER[i]]} up={i === at} live={live} onReady={i === at ? onReady : go} />)}</>;
 +}
 +
  export function StreetHero({ game, car, paints, on = true }: { game: Game | null; car: CarDef; paints: Settings['paints']; on?: boolean }) {
    const box = useRef<HTMLDivElement>(null), seen = useSeen(box, on);
    const body = game?.bodyOn(car.id) || car.id, ride = RIDES[RIDE_AS[body] ?? body] ?? RIDES['rossini-gt'];   // (a fitted body, the OC Vespera, is its own picture)
    const worn = wornLook(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
-+  const film = SHOTS[RIDE_AS[body] ?? body];
-+  if (film) return (
-+    <div className="nx-street" ref={box} data-film="" data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
-+      <div className="nx-ride" style={{ '--paint': '#' + hex.toString(16).padStart(6, '0') } as CSSProperties}><StreetFilm key={body} car={film} live={seen} /></div>
-+      <i className="nx-rain far" /><i className="nx-rain" />
-+    </div>
-+  );
++  const id = RIDE_AS[body] ?? body, { film, stage, ready } = useFilm(id, seen), paint = '#' + hex.toString(16).padStart(6, '0');
    return (
-     <div className="nx-street" ref={box} data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
-       <div className="nx-scene">
+-    <div className="nx-street" ref={box} data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
+-      <div className="nx-scene">
++    <div className="nx-street" ref={box} data-film={film && stage !== 'wait' ? '' : undefined} data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
++      {!(film && stage === 'on') && <div className="nx-scene">
+       <img className="nx-plate" src={street} alt="" width={1080} height={970} decoding="async" />
+-      {seen && <StreetLoop />}
++      {seen && !FILMS[id] && <StreetLoop />}
+       <i className="nx-glow a" /><i className="nx-glow b" />
+-      <div className="nx-ride" data-float={bodyRow(body)?.hover ? true : undefined} style={{ '--ar': ride.w / ride.h, '--w': ride.w / RIDES['rossini-gt'].w, '--paint': '#' + hex.toString(16).padStart(6, '0'), '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
++      <div className="nx-ride" data-float={bodyRow(body)?.hover ? true : undefined} style={{ '--ar': ride.w / ride.h, '--w': ride.w / RIDES['rossini-gt'].w, '--paint': paint, '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
+         <i className="nx-shade" />
+         <img className="nx-mirror" src={ride.pic} alt="" />
+         <span className="nx-body"><img src={ride.pic} alt="" width={ride.w} height={ride.h} />{ride.paint && <i className="nx-paint" />}</span>
+         <i className="nx-tail" />
+       </div>
+-      </div>
++      </div>}
++      {film && <div className="nx-film" data-stage={stage}><div className="nx-ride" style={{ '--paint': paint } as CSSProperties}><StreetFilm key={id} film={film} live={seen} onReady={ready} /></div></div>}
+       <i className="nx-rain far" /><i className="nx-rain" />
+     </div>
+   );
+diff --git a/top-speed-ultra/src/ui/menu/art/film/film-rossini-scarlatta.ts b/top-speed-ultra/src/ui/menu/art/film/film-rossini-scarlatta.ts
+new file mode 100644
+index 00000000..0b1b7827
+--- /dev/null
++++ b/top-speed-ultra/src/ui/menu/art/film/film-rossini-scarlatta.ts
+@@ -0,0 +1,21 @@
++// Made by tools/menu-film.py. Loaded only once the menu is up (Home.tsx useFilm): never import it straight.
++import rear from './rossini-scarlatta-rear.webp';
++import rear_p from './rossini-scarlatta-rear-paint.webp';
++import rear_n from './rossini-scarlatta-rear-neon.webp';
++import side from './rossini-scarlatta-side.webp';
++import side_p from './rossini-scarlatta-side-paint.webp';
++import side_n from './rossini-scarlatta-side-neon.webp';
++import front from './rossini-scarlatta-front.webp';
++import front_p from './rossini-scarlatta-front-paint.webp';
++import front_n from './rossini-scarlatta-front-neon.webp';
++import crane from './rossini-scarlatta-crane.webp';
++import crane_p from './rossini-scarlatta-crane-paint.webp';
++import crane_n from './rossini-scarlatta-crane-neon.webp';
++import rear_l from './rossini-scarlatta-rear-lit.webp';
++import type { CarFilm } from './shots';
++export const FILM: CarFilm = {
++  rear: { pic: rear, paint: rear_p, neon: rear_n, lit: rear_l, at: [0.3834, 0.3663, 0.6166, 0.575, 0.6739] },
++  side: { pic: side, paint: side_p, neon: side_n, at: [0.3548, 0.4238, 0.6372, 0.4138, 0.6949] },
++  front: { pic: front, paint: front_p, neon: front_n, at: [0.407, 0.3638, 0.593, 0.5475, 0.6758] },
++  crane: { pic: crane, paint: crane_p, neon: crane_n, at: [0.4642, 0.3212, 0.4954, 0.6787, 0.7403] },
++};
+diff --git a/top-speed-ultra/src/ui/menu/art/film/film-streets.ts b/top-speed-ultra/src/ui/menu/art/film/film-streets.ts
+new file mode 100644
+index 00000000..f6cfbbf3
+--- /dev/null
++++ b/top-speed-ultra/src/ui/menu/art/film/film-streets.ts
+@@ -0,0 +1,16 @@
++// Made by tools/menu-film.py. Loaded only once the menu is up (Home.tsx useFilm): never import it straight.
++import s_rear from './street-rear.webp';
++import t_rear from './still-rear.webp';
++import s_side from './street-side.webp';
++import t_side from './still-side.webp';
++import s_front from './street-front.webp';
++import t_front from './still-front.webp';
++import s_crane from './street-crane.webp';
++import t_crane from './still-crane.webp';
++import type { Streets } from './shots';
++export const STREETS: Streets = {
++  rear: { loop: s_rear, still: t_rear },
++  side: { loop: s_side, still: t_side },
++  front: { loop: s_front, still: t_front },
++  crane: { loop: s_crane, still: t_crane },
++};
 diff --git a/top-speed-ultra/src/ui/menu/art/film/rossini-scarlatta-crane-neon.webp b/top-speed-ultra/src/ui/menu/art/film/rossini-scarlatta-crane-neon.webp
 new file mode 100644
 index 0000000000000000000000000000000000000000..0dfaf5e1272377334da26502c2504516c5ffbe21
@@ -8284,49 +8380,21 @@ HcmV?d00001
 
 diff --git a/top-speed-ultra/src/ui/menu/art/film/shots.ts b/top-speed-ultra/src/ui/menu/art/film/shots.ts
 new file mode 100644
-index 00000000..160d2a05
+index 00000000..585b98a0
 --- /dev/null
 +++ b/top-speed-ultra/src/ui/menu/art/film/shots.ts
-@@ -0,0 +1,40 @@
-+// Made by tools/menu-film.py: the main menu's street as a film. Each camera place's street, and each car in it.
-+import s_rear from './street-rear.webp';
-+import t_rear from './still-rear.webp';
-+import s_side from './street-side.webp';
-+import t_side from './still-side.webp';
-+import s_front from './street-front.webp';
-+import t_front from './still-front.webp';
-+import s_crane from './street-crane.webp';
-+import t_crane from './still-crane.webp';
-+import rossini_scarlatta_rear from './rossini-scarlatta-rear.webp';
-+import rossini_scarlatta_rear_p from './rossini-scarlatta-rear-paint.webp';
-+import rossini_scarlatta_rear_n from './rossini-scarlatta-rear-neon.webp';
-+import rossini_scarlatta_side from './rossini-scarlatta-side.webp';
-+import rossini_scarlatta_side_p from './rossini-scarlatta-side-paint.webp';
-+import rossini_scarlatta_side_n from './rossini-scarlatta-side-neon.webp';
-+import rossini_scarlatta_front from './rossini-scarlatta-front.webp';
-+import rossini_scarlatta_front_p from './rossini-scarlatta-front-paint.webp';
-+import rossini_scarlatta_front_n from './rossini-scarlatta-front-neon.webp';
-+import rossini_scarlatta_crane from './rossini-scarlatta-crane.webp';
-+import rossini_scarlatta_crane_p from './rossini-scarlatta-crane-paint.webp';
-+import rossini_scarlatta_crane_n from './rossini-scarlatta-crane-neon.webp';
-+import rossini_scarlatta_rear_l from './rossini-scarlatta-rear-lit.webp';
+@@ -0,0 +1,12 @@
++// Made by tools/menu-film.py: the main menu's street as a film. What it needs is loaded only once the menu is up: the streets, and
++// the chosen car's own part (on the live links each is a file of its own: tools/three-file-page).
 +export type ShotId = 'rear' | 'side' | 'front' | 'crane';
 +/** at: where the car's picture stands in the frame (left, top, width, height), and how much of its height the neon covers */
 +export type CarShot = { pic: string; paint?: string; neon: string; lit?: string; at: [number, number, number, number, number] };
-+export const STREETS: Record<ShotId, { loop: string; still: string }> = {
-+  rear: { loop: s_rear, still: t_rear },
-+  side: { loop: s_side, still: t_side },
-+  front: { loop: s_front, still: t_front },
-+  crane: { loop: s_crane, still: t_crane },
-+};
++export type CarFilm = Record<ShotId, CarShot>;
++export type Streets = Record<ShotId, { loop: string; still: string }>;
++export const streets = () => import('./film-streets');
 +/** the cars the film has been made for; every other car keeps its picture from behind (rides.ts) */
-+export const SHOTS: Record<string, Record<ShotId, CarShot>> = {
-+  'rossini-scarlatta': {
-+    rear: { pic: rossini_scarlatta_rear, paint: rossini_scarlatta_rear_p, neon: rossini_scarlatta_rear_n, lit: rossini_scarlatta_rear_l, at: [0.3834, 0.3663, 0.6166, 0.575, 0.6739] },
-+    side: { pic: rossini_scarlatta_side, paint: rossini_scarlatta_side_p, neon: rossini_scarlatta_side_n, at: [0.3548, 0.4238, 0.6372, 0.4138, 0.6949] },
-+    front: { pic: rossini_scarlatta_front, paint: rossini_scarlatta_front_p, neon: rossini_scarlatta_front_n, at: [0.407, 0.3638, 0.593, 0.5475, 0.6758] },
-+    crane: { pic: rossini_scarlatta_crane, paint: rossini_scarlatta_crane_p, neon: rossini_scarlatta_crane_n, at: [0.4642, 0.3212, 0.4954, 0.6787, 0.7403] },
-+  },
++export const FILMS: Record<string, () => Promise<{ FILM: CarFilm }>> = {
++  'rossini-scarlatta': () => import('./film-rossini-scarlatta'),
 +};
 diff --git a/top-speed-ultra/src/ui/menu/art/film/still-crane.webp b/top-speed-ultra/src/ui/menu/art/film/still-crane.webp
 new file mode 100644
@@ -39552,16 +39620,18 @@ literal 0
 HcmV?d00001
 
 diff --git a/top-speed-ultra/src/ui/menu/kit.css b/top-speed-ultra/src/ui/menu/kit.css
-index 38e379f0..1d606ae3 100644
+index 38e379f0..cba67b86 100644
 --- a/top-speed-ultra/src/ui/menu/kit.css
 +++ b/top-speed-ultra/src/ui/menu/kit.css
-@@ -120,6 +120,42 @@
+@@ -120,6 +120,44 @@
  #nx .nx-glow.b { --g: rgba(255, 63, 208, 0.42); width: 46%; height: 58%; left: -10%; top: 6%; animation-duration: 7s; animation-delay: -3s; }
  #nx .nx-rain { position: absolute; inset: -60% 0 0; background-image: var(--rain); background-size: 200px 240px; opacity: 0.5; animation: nx-rain 0.62s linear infinite; }
  #nx .nx-rain.far { background-size: 120px 144px; opacity: 0.28; animation-name: nx-rain-far; animation-duration: 0.74s; }
 +/* the street as a film (Home.tsx StreetFilm): each shot fills the hero, the car's place in it (74.5% across) kept in view on a tall one */
 +#nx .nx-street[data-film] { background: #030308; }
-+#nx .nx-street[data-film] .nx-ride { inset: 0; width: auto; aspect-ratio: auto; transform: none; animation: none; }
++#nx .nx-film { position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s ease; }
++#nx .nx-film:is([data-stage="in"], [data-stage="on"]) { opacity: 1; }
++#nx .nx-film .nx-ride { inset: 0; width: auto; aspect-ratio: auto; transform: none; animation: none; }
 +#nx .nx-shot { opacity: 0; overflow: hidden; }
 +#nx .nx-shot[data-up] { opacity: 1; }
 +#nx .nx-frame { --fw: max(100cqw, 164cqh); position: absolute; top: 50%; left: clamp(100cqw - var(--fw), 50cqw - 0.745 * var(--fw), 0px); width: var(--fw); aspect-ratio: 1.64; transform: translateY(-50%); }
@@ -39598,7 +39668,7 @@ index 38e379f0..1d606ae3 100644
  @keyframes nx-rain { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 240px, 0); } }
  @keyframes nx-rain-far { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 144px, 0); } }
  @keyframes nx-lane { 0%, 100% { transform: translateX(calc(-50% - 1.2px)); } 50% { transform: translateX(calc(-50% + 1.4px)); } }
-@@ -329,7 +365,7 @@
+@@ -329,7 +367,7 @@
    #nx :is(.mp-go .btn.go, .mp-car, .mp-pb, .mp-loc, .mp-ic):active, #nx .mode-cell:has(.mode:active), .nx-t button:active { transform: scale(0.98); }
  }
  @media (prefers-reduced-motion: reduce) {
@@ -39608,7 +39678,7 @@ index 38e379f0..1d606ae3 100644
  }
  
 diff --git a/top-speed-ultra/tests/home-street.mjs b/top-speed-ultra/tests/home-street.mjs
-index f17627b4..1e905b40 100644
+index f17627b4..608f0b75 100644
 --- a/top-speed-ultra/tests/home-street.mjs
 +++ b/top-speed-ultra/tests/home-street.mjs
 @@ -1,9 +1,9 @@
@@ -39632,9 +39702,9 @@ index f17627b4..1e905b40 100644
 +// 4.5 s, with a move of its own; the car whole and clear of the logo, the route, the buttons and its own name; never more than the
 +// shot on screen and the next one there, and a cut only to a shot that is decoded; the words readable over every shot; it stops when
 +// it can't be seen, and starts at its first shot again
-+const src = readFileSync(new URL('../src/ui/menu/art/film/shots.ts', import.meta.url), 'utf8'), FILMS = new Set([...src.matchAll(/^  '([\w-]+)': \{$/gm)].map((m) => m[1])), SHOTS = ['rear', 'side', 'front', 'crane'];
++const src = readFileSync(new URL('../src/ui/menu/art/film/shots.ts', import.meta.url), 'utf8'), FILMS = new Set([...src.matchAll(/^  '([\w-]+)': \(\) => import/gm)].map((m) => m[1])), SHOTS = ['rear', 'side', 'front', 'crane'];
 +// (the chosen car stands first in the strip, so a card is found by its name, not its place)
-+const NAME = {}, pick = async (p, id) => { await p.evaluate((t) => [...document.querySelectorAll('.mp-car')].find((e) => e.textContent.trim() === t).click(), NAME[id]); await p.waitForFunction((id) => document.querySelector('.nx-street').dataset.car === id, id); };
++const NAME = {}, pick = async (p, id) => { await p.evaluate((t) => [...document.querySelectorAll('.mp-car')].find((e) => e.textContent.trim() === t).click(), NAME[id]); await p.waitForFunction((id) => document.querySelector('.nx-street').dataset.car === id, id); if (FILMS.has(id)) await p.waitForFunction(() => document.querySelector('.nx-film[data-stage="on"] .nx-loop[data-ready]')); };
 +async function film(p, at, id) {
 +  await pick(p, id);
 +  const r = await p.evaluate(async (first) => {
@@ -39666,7 +39736,7 @@ index f17627b4..1e905b40 100644
  try {
    for (const [w, h] of [[390, 844], [844, 390]]) {
      const at = `${w}x${h}`, { ctx, p } = await home(w, h);
-@@ -63,11 +98,20 @@ try {
+@@ -63,11 +98,21 @@ try {
      const go = await box(p, '.mp-go .btn.go'), held = await differ(p, F[0], F[1], go); say(held < 0.01, `${at}: START looks the same in both`, `${(held * 100).toFixed(2)} %`);
      const C = await contrast(p); say(C.ok, `${at}: the words stay readable over it, all the way round`, JSON.stringify(C.worst));
      if (h > w) { await p.setViewportSize({ width: 393, height: 739 }); await wait(p, 500); const D = await contrast(p); say(D.ok, '393x739 (the owner\'s phone): the same', JSON.stringify(D.worst)); await p.setViewportSize({ width: w, height: h }); await wait(p, 300); }
@@ -39680,10 +39750,11 @@ index f17627b4..1e905b40 100644
 +    const n = await p.locator('.mp-car').count(), seen = new Set(), wrong = []; let street1 = false;
 +    for (let i = 0; i < n; i++) {
 +      await p.locator('.mp-car').nth(i).evaluate((e) => e.click()); await wait(p, 250);
++      await p.waitForFunction((f) => { const s = document.querySelector('.nx-street'); return !f.includes(s.dataset.car) || s.querySelector('.nx-film[data-stage="on"]'); }, [...FILMS], { timeout: 15000 }).catch(() => {});   // (a film is fetched, then fades in)
 +      const v = await p.evaluate(() => { const s = document.querySelector('.nx-street'), l = s.querySelector('.nx-loop'), same = !!l?.__same; if (l) l.__same = true; return { car: s.dataset.car, film: 'film' in s.dataset, shot: s.querySelector('.nx-shot[data-up]')?.dataset.shot, loop: !!l, same }; });
 +      seen.add(v.car);
 +      NAME[v.car] = await p.evaluate(() => document.querySelector('.mp-car.on').textContent.trim());
-+      if (FILMS.has(v.car) ? !v.film || v.shot !== SHOTS[0] || !v.loop : v.film || !v.loop || (street1 && !v.same)) wrong.push(v);
++      if (FILMS.has(v.car) ? !v.film || !v.shot || !v.loop : v.film || !v.loop || (street1 && !v.same)) wrong.push(v);
 +      street1 = !v.film;
 +    }
 +    say(!wrong.length && seen.size >= Math.min(n, 3), `${at}: a car with a film shows it, the others the same street running on`, wrong.length ? JSON.stringify(wrong) : [...seen].map((c) => c + (FILMS.has(c) ? ' (film)' : '')).join(', '));
@@ -39811,14 +39882,14 @@ index 00000000..524734da
 +await b.close();
 diff --git a/top-speed-ultra/tools/menu-film.py b/top-speed-ultra/tools/menu-film.py
 new file mode 100644
-index 00000000..a9e7a25d
+index 00000000..31d91305
 --- /dev/null
 +++ b/top-speed-ultra/tools/menu-film.py
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,100 @@
 +"""The small WebP files of the main menu's film, from what tools/menu-film.mjs drew.
 +  python3 tools/menu-film.py street <work dir> [places]        street-<place>.webp (the loop), still-<place>.webp
 +  python3 tools/menu-film.py car <work dir> <car> [places]     <car>-<place>.webp, -paint.webp, -neon.webp, .json (its place in the frame)
-+  python3 tools/menu-film.py index <work dir> src/ui/menu/art/film     copies them there and writes shots.ts
++  python3 tools/menu-film.py index <work dir> src/ui/menu/art/film     copies them there and writes shots.ts, film-streets.ts, film-<car>.ts
 +places: rear,side,front,crane (all of them when left out)"""
 +import sys,os,glob,json,shutil,re
 +import numpy as np
@@ -39893,19 +39964,102 @@ index 00000000..a9e7a25d
 +def index(W):
 +  os.makedirs(W,exist_ok=True); cars=sorted(c for c in {os.path.basename(f).rsplit('-',1)[0] for f in glob.glob(O+'/*.json')} if all(os.path.exists(f'{O}/{c}-{n}.json') for n in N)); v=lambda c:c.replace('-','_')
 +  for f in [f'street-{n}' for n in N]+[f'still-{n}' for n in N]+[f'{c}-{n}{x}' for c in cars for n in N for x in ('','-paint','-neon')]+[f'{c}-rear-lit' for c in cars]: shutil.copy(f'{O}/{f}.webp',W)
-+  t="// Made by tools/menu-film.py: the main menu's street as a film. Each camera place's street, and each car in it.\n"
-+  for n in N: t+=f"import s_{n} from './street-{n}.webp';\nimport t_{n} from './still-{n}.webp';\n"
++  say="// Made by tools/menu-film.py. Loaded only once the menu is up (Home.tsx useFilm): never import it straight.\n"
++  t=say+''.join(f"import s_{n} from './street-{n}.webp';\nimport t_{n} from './still-{n}.webp';\n" for n in N)+"import type { Streets } from './shots';\nexport const STREETS: Streets = {\n"+''.join(f"  {n}: {{ loop: s_{n}, still: t_{n} }},\n" for n in N)+"};\n"
++  open(W+'/film-streets.ts','w').write(t)
 +  for c in cars:
-+    for n in N: t+=f"import {v(c)}_{n} from './{c}-{n}.webp';\nimport {v(c)}_{n}_p from './{c}-{n}-paint.webp';\nimport {v(c)}_{n}_n from './{c}-{n}-neon.webp';\n"
-+    t+=f"import {v(c)}_rear_l from './{c}-rear-lit.webp';\n"
-+  t+="export type ShotId = 'rear' | 'side' | 'front' | 'crane';\n/** at: where the car's picture stands in the frame (left, top, width, height), and how much of its height the neon covers */\nexport type CarShot = { pic: string; paint?: string; neon: string; lit?: string; at: [number, number, number, number, number] };\nexport const STREETS: Record<ShotId, { loop: string; still: string }> = {\n"
-+  for n in N: t+=f"  {n}: {{ loop: s_{n}, still: t_{n} }},\n"
-+  t+="};\n/** the cars the film has been made for; every other car keeps its picture from behind (rides.ts) */\nexport const SHOTS: Record<string, Record<ShotId, CarShot>> = {\n"
-+  for c in cars:
-+    t+=f"  '{c}': {{\n"
-+    for n in N: t+=f"    {n}: {{ pic: {v(c)}_{n}, paint: {v(c)}_{n}_p, neon: {v(c)}_{n}_n, "+(f"lit: {v(c)}_rear_l, " if n=='rear' else '')+f"at: {json.load(open(f'{O}/{c}-{n}.json'))} }},\n"
-+    t+="  },\n"
-+  open(W+'/shots.ts','w').write(t+"};\n"); print('cars:',', '.join(cars))
++    t=say+''.join(f"import {n} from './{c}-{n}.webp';\nimport {n}_p from './{c}-{n}-paint.webp';\nimport {n}_n from './{c}-{n}-neon.webp';\n" for n in N)+f"import rear_l from './{c}-rear-lit.webp';\nimport type {{ CarFilm }} from './shots';\nexport const FILM: CarFilm = {{\n"
++    for n in N: t+=f"  {n}: {{ pic: {n}, paint: {n}_p, neon: {n}_n, "+("lit: rear_l, " if n=='rear' else '')+f"at: {json.load(open(f'{O}/{c}-{n}.json'))} }},\n"
++    open(W+f'/film-{c}.ts','w').write(t+"};\n")
++  t="""// Made by tools/menu-film.py: the main menu's street as a film. What it needs is loaded only once the menu is up: the streets, and
++// the chosen car's own part (on the live links each is a file of its own: tools/three-file-page).
++export type ShotId = 'rear' | 'side' | 'front' | 'crane';
++/** at: where the car's picture stands in the frame (left, top, width, height), and how much of its height the neon covers */
++export type CarShot = { pic: string; paint?: string; neon: string; lit?: string; at: [number, number, number, number, number] };
++export type CarFilm = Record<ShotId, CarShot>;
++export type Streets = Record<ShotId, { loop: string; still: string }>;
++export const streets = () => import('./film-streets');
++/** the cars the film has been made for; every other car keeps its picture from behind (rides.ts) */
++export const FILMS: Record<string, () => Promise<{ FILM: CarFilm }>> = {
++"""+''.join(f"  '{c}': () => import('./film-{c}'),\n" for c in cars)+"};\n"
++  open(W+'/shots.ts','w').write(t); print('cars:',', '.join(cars))
 +if MODE=='street': [bg(n) for n in pick(3)]
 +elif MODE=='car': [car(n,sys.argv[3]) for n in pick(4)]
 +else: index(sys.argv[3])
+diff --git a/top-speed-ultra/tools/three-file-page/README.md b/top-speed-ultra/tools/three-file-page/README.md
+index c713c008..cca33924 100644
+--- a/top-speed-ultra/tools/three-file-page/README.md
++++ b/top-speed-ultra/tools/three-file-page/README.md
+@@ -5,5 +5,9 @@ iPhone (2026-12-22, test page).
+ 
+ - `node tools/three-file-page/split.mjs dist/artifact.html <out folder> ["Page title"]` makes the three files.
+ - `node tools/three-file-page/check.mjs <out folder>` serves them locally and waits for the menu (or, for the Vega & Vinnie's page, for the room it opens in), listing page errors and missing files.
+-- Update the live link with all three files in one go (index.html, game.js, parts.js), each time. Going back to a one-file build: replace the lot, so
++- The main menu's film (src/ui/menu/art/film) goes in files of its own beside them: film-streets.js, and film-<car>.js for each car that has one.
++  They are fetched only once the menu is up, and only the chosen car's; until then, and if they can't be fetched, the car's still picture stands
++  there. check.mjs checks all of that, and prints what is fetched before the menu.
++- Update the live link with every file split.mjs made in one go (index.html, game.js, parts.js and all film-*.js), each time: the parts of one
++  build don't fit another's. Going back to a one-file build: replace the lot, so
+   no old game.js or parts.js stays behind.
+diff --git a/top-speed-ultra/tools/three-file-page/check.mjs b/top-speed-ultra/tools/three-file-page/check.mjs
+index 7ec950bd..fdea665a 100644
+--- a/top-speed-ultra/tools/three-file-page/check.mjs
++++ b/top-speed-ultra/tools/three-file-page/check.mjs
+@@ -1,3 +1,6 @@
++// serves a split page and waits for its menu: no page error, no missing file. With the menu's film in it (film-*.js): not a byte of it
++// is asked for before the menu is up; a car without a film asks for none; a car with one asks for the streets and its own part, shows
++// today's still until then, and the film after; and when the part can't be had the still stays, quietly.
+ import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
+ const { chromium } = createRequire(import.meta.url)('playwright'); const dir = process.argv[2];
+ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', m4a: 'audio/mp4', woff2: 'font/woff2' };
+@@ -6,4 +9,27 @@ const b = await chromium.launch({ ...(fs.existsSync('/opt/pw-browsers/chromium')
+ const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); const bad = [];
+ p.on('pageerror', e => bad.push(String(e).slice(0, 160))); p.on('response', r => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); });
+ await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => (document.querySelector('.overlay.menu') && !document.querySelector('.loadbar')) || (window.__onfoot?.frames ?? 0) > 2, null, { timeout: 200000, polling: 300 });
+-console.log(await p.evaluate(() => (window.__onfoot?.frames ?? 0) > 2) ? 'inside Vega & Vinnie\'s' : 'menu up', bad); await b.close(); srv.close(); process.exit(bad.length ? 1 : 0);
++console.log(await p.evaluate(() => (window.__onfoot?.frames ?? 0) > 2) ? 'inside Vega & Vinnie\'s' : 'menu up', bad); const menu = await p.evaluate(() => !!document.querySelector('.overlay.menu')), films = fs.readdirSync(dir).filter(f => /^film-(?!streets).*\.js$/.test(f)).map(f => f.slice(5, -3)), size = (f) => fs.statSync(path.join(dir, f)).size;
++const say = (ok, n, t = '') => { console.log(ok ? 'ok  ' : 'FAIL', n, t); if (!ok) bad.push(n); };
++if (menu && films.length) {
++  const open = async (car, cut) => {
++    const x = await b.newContext({ viewport: { width: 393, height: 739 }, isMobile: true, hasTouch: true }), q = await x.newPage(), asked = [], err = []; q.on('pageerror', e => err.push(String(e).slice(0, 160)));
++    await x.addInitScript(car => { localStorage.setItem('tsu.founderReveal', '1'); localStorage.setItem('tsu.ownerCar', car); let up = 0; const t = () => { const h = document.querySelector('.nx-street'); if (!up && h?.dataset.live !== undefined && !document.querySelector('.loading-screen')) up = window.__up = performance.now(); if (h && !('film' in h.dataset) && up) window.__still = !!h.querySelector('.nx-scene .nx-body img')?.naturalWidth && !h.querySelector('.nx-loop'); requestAnimationFrame(t); }; t(); }, car);
++    let held = false; await q.route('**/film-*.js', async r => { asked.push([r.request().url().split('/').pop(), await q.evaluate(() => performance.now() - (window.__up ?? Infinity)).catch(() => -1)]); if (cut === 'none') return r.abort(); if (cut === 'late' && !held) { held = true; await new Promise(f => setTimeout(f, 4000)); } return r.continue(); });
++    await q.goto(`http://127.0.0.1:${srv.address().port}/`); await q.waitForFunction(() => window.__up, null, { timeout: 200000 });
++    return { q, asked, err, end: () => x.close() };
++  };
++  const names = a => a.map(v => v[0]).sort().join(' ');
++  for (const car of films) {
++    const o = await open(car, 'late'); await o.q.waitForTimeout(3000); const early = await o.q.evaluate(() => ({ film: 'film' in document.querySelector('.nx-street').dataset, still: window.__still }));
++    say(!early.film && early.still, `${car}: until its film is there, the still`, JSON.stringify(early));
++    const on = await o.q.waitForFunction(() => document.querySelector('.nx-film[data-stage="on"] .nx-shot[data-up] .nx-loop[data-ready]') && !document.querySelector('.nx-scene'), null, { timeout: 30000 }).then(() => true, () => false); say(on, `${car}: then the film`);
++    say(names(o.asked) === `film-${car}.js film-streets.js` && o.asked.every(v => v[1] >= 0), `${car}: asked for after the menu was up, its own part and the streets, once`, o.asked.map(v => `${v[0]} ${(v[1] / 1000).toFixed(1)} s, ${(size(v[0]) / 1e6).toFixed(2)} MB`).join('; ')); say(!o.err.length, `${car}: no page error`, o.err.join()); await o.end();
++  }
++  const f = await open(films[0], 'none'); await f.q.waitForTimeout(6000); const s = await f.q.evaluate(() => ({ film: !!document.querySelector('.nx-film'), still: window.__still, go: !!document.querySelector('.btn.go') }));
++  say(f.asked.length > 0 && !s.film && s.still && s.go && !f.err.length, 'the film cannot be had: the still stays, no page error', JSON.stringify({ asked: names(f.asked), ...s, err: f.err }));
++  await f.q.unroute('**/film-*.js'); await f.q.locator('.nx-t [data-tab="garage"]').click(); await f.q.waitForTimeout(900); await f.q.locator('.nx-t [data-tab="race"]').click(); say(await f.q.waitForFunction(() => document.querySelector('.nx-film[data-stage="on"]'), null, { timeout: 30000 }).then(() => true, () => false), 'back on Race with a connection again, it comes'); await f.end();
++  const other = ['rossini-gt', 'vela-e', 'rossini-corsa', 'rossini-brio', 'oc-hyper'].find(c => !films.includes(c)); if (other) { const o = await open(other); await o.q.waitForTimeout(4000); say(!o.asked.length && !o.err.length, `${other}, without a film, asks for none`, names(o.asked)); await o.end(); }
++}
++const front = ['index.html', 'game.js', 'parts.js'].map(size); console.log(`before the menu: ${(front.reduce((a, c) => a + c, 0) / 1e6).toFixed(2)} MB (${front.map(v => (v / 1e6).toFixed(2)).join(' + ')})`);
++await b.close(); srv.close(); process.exit(bad.length ? 1 : 0);
+diff --git a/top-speed-ultra/tools/three-file-page/split.mjs b/top-speed-ultra/tools/three-file-page/split.mjs
+index a4b02d40..18370e08 100644
+--- a/top-speed-ultra/tools/three-file-page/split.mjs
++++ b/top-speed-ultra/tools/three-file-page/split.mjs
+@@ -1,9 +1,15 @@
+-// the artifact page as three files: index.html (style, fonts, the small scripts), game.js (the entry), parts.js (the on-demand chunks)
++// the artifact page as three files: index.html (style, fonts, the small scripts), game.js (the entry), parts.js (the on-demand chunks);
++// and one more for each part of the main menu's film (film-streets.js, film-<car>.js), fetched only once the menu is up
+ import fs from 'node:fs'; import path from 'node:path';
+ const [src, out, title] = process.argv.slice(2); let h = fs.readFileSync(src, 'utf8'); fs.mkdirSync(out, { recursive: true });
+ const open = '<script type="module">', names = ['game.js', 'parts.js'], parts = []; let r = '';
+ for (;;) { const a = h.indexOf(open); if (a < 0) break; const b = h.indexOf('</script>', a); r += h.slice(0, a); const n = names[parts.length]; if (!n) throw new Error('more module scripts than expected'); parts.push(h.slice(a + open.length, b)); r += `<script type="module" src="./${n}"></script>`; h = h.slice(b + 9); }
+-r += h; if (parts.length !== 2) throw new Error(`${parts.length} module scripts`);
++r += h; const DEF = 'globalThis.__tsuChunks.def("', films = {};
++if (parts.length === 2) { const keep = []; for (const c of parts[1].split(/^(?=globalThis\.__tsuChunks\.def\(")/m)) { const m = c.startsWith(DEF) && /^((film-[\w-]+)-[\w-]{8}\.js)"/.exec(c.slice(DEF.length)); if (m) { films[m[1]] = `./${m[2]}.js`; names.push(`${m[2]}.js`); parts.push(c); } else keep.push(c); } parts[1] = keep.join(''); }
++if (new Set(names).size !== names.length || (names.length > 2 && !names.includes('film-streets.js'))) throw new Error(`film parts: ${names}`);
++for (const f of fs.readdirSync(out)) if (/^film-.*\.js$/.test(f) && !names.includes(f)) fs.rmSync(path.join(out, f));
++if (names.length > 2) { if (!r.includes('__tsuFiles[n]')) throw new Error('this build cannot fetch a part'); r = r.replace(open.slice(0, -1), () => `<script>globalThis.__tsuFiles=${JSON.stringify(films)}</script>${open.slice(0, -1)}`); }
++if (parts.length !== names.length || parts.length < 2) throw new Error(`${parts.length} module scripts`);
+ if (title) r = r.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+ if (!/^\s*<!doctype/i.test(r)) r = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n` + r.replace('</style>\n<div id="root"', '</style>\n</head>\n<body>\n<div id="root"') + '</body>\n</html>\n';
+ if (!r.includes('</head>')) throw new Error('no head end');
