@@ -95,7 +95,8 @@ void main() {
   // (the sky follows the eye and writes no depth: rebuilt on the far plane it would seem to slide as the car moves, a
   // pixel of smear at speed; it is carried along with the eye instead, so only a turn of the view moves it)
   vec4 pc = prevVP * (z >= 0.999999 ? vec4(w.xyz + eyeMove, 1.0) : w);
-  if (hasCar > 0.5) { vec4 l = carInv * w; if (all(greaterThan(l.xyz, carMin)) && all(lessThan(l.xyz, carMax))) pc = carPrevVP * l; }
+  float inCar = 0.0;
+  if (hasCar > 0.5) { vec4 l = carInv * w; if (all(greaterThan(l.xyz, carMin)) && all(lessThan(l.xyz, carMax))) { pc = carPrevVP * l; inCar = 1.0; } }
   // (a vehicle's box: x and z about its middle, y from just over the road to over its roof)
   for (int i = 0; i < 6; i++) {
     if (i >= boxes) break;
@@ -134,7 +135,9 @@ void main() {
     // (rain, and the streaks of speed at the two sides of the view: thin lines that are somewhere else every frame. The
     // history gives way faster where they are, bright and dark alike: favouring what is brighter washed the road out)
     // (rain at 0.8, from 0.45, 2026-12-28: under half of each new streak, its old places kept, read as thinner rain)
-    a = max(a, max(0.8 * lively.x, 0.35 * lively.y * smoothstep(0.2, 0.42, abs(vUv.x - 0.5))));
+    // (not in the car's own box: the cabin is dry, and with the memory given up there its edges, which have no other
+    // smoothing, changed 13 to 23 levels a frame in rain against 1 to 2 dry. Outside 0.6: 0.8 made every edge crawl)
+    a = max(a, max(0.6 * lively.x * (1.0 - inCar), 0.35 * lively.y * smoothstep(0.2, 0.42, abs(vUv.x - 0.5))));
     // (cut back hard, what is left of the memory is the edge of a range that changes in steps a scene pixel wide: a faint
     // grid wherever the light itself changes every frame, a patrol car's halo close by. There this frame speaks)
     a = max(a, 0.8 * smoothstep(0.25, 1.0, cut));
