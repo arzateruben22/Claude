@@ -20,7 +20,7 @@ export const creaseDrop = (z: number, a: number) => {
   if (d <= 0 || d > 0.27) return 0;
   return 0.036 * (1 - sstep(-1.62, -1.36, z)) * Math.min(1, d / 0.024) * (1 - sstep(0.1, 0.27, d));
 };
-const VZ0 = -2.09, VZ1 = -1.6, ventIn = (z: number) => creaseX(z) + 0.012, ventOut = (z: number) => lerp(creaseX(z) + 0.075, 0.466, sstep(VZ0, VZ1, z));
+const VZ0 = -2.09, VZ1 = -1.6, ventIn = (z: number) => creaseX(z) + 0.012, ventOut = (z: number) => lerp(creaseX(z) + 0.09, 0.466, sstep(VZ0, VZ1, z));
 /** over 0 inside a bonnet vent's opening (from above) */
 export const ventCut = (ax: number, z: number) => Math.min(ax - ventIn(z), ventOut(z) - ax, z - VZ0, VZ1 - z);
 // the open slash down the fender's corner, which frees its front edge as a blade: y to z (before the warp) and half its width
@@ -114,7 +114,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
 
     // the light: the brow line on the blade's edge, and the arrows in the slot, the largest outermost
     const line = row((u) => { const x = lerp(0.3, 0.893, u); return p(x, brow(x) - 0.0255, zBrow(x) - 0.93 * out(x)); });
-    led(line, front, 0.012, 0.001, 'lamp', true);
+    led(line, front, 0.015, 0.001, 'lamp', true);
     for (let j = 0; j < 3; j++) {
       const x = 0.872 - 0.17 * j + 0.012 * j * j, h = 0.05 - 0.013 * j, dx = 0.072 - 0.015 * j;
       const mid = (q: number) => (brow(q) - 0.036 + low(q)) / 2, zA = (q: number, y = mid(q)) => { const t = (y - low(q)) / (brow(q) - 0.03 - low(q)); return lerp(zLow(q) + 0.02, zBrow(q) - 0.01, t) + 0.015; };
@@ -122,9 +122,9 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       const half = (a: number) => row((t) => elbow.clone().lerp(p(x, mid(x) + a * h, zA(x, mid(x) + a * h)), t), 5);
       const arrow = [...half(-1).reverse(), ...half(1).slice(1)];
       const stem = row((t) => elbow.clone().lerp(p(end, mid(end), zA(end)), 1.1 * t - 0.1), 6);
-      led(arrow, front, 0.017, 0.001, 'lamp', true);
-      led(stem, front, 0.013, 0.002, 'lamp', true);
-      led(arrow, front, 0.02, 0.006, sd < 0 ? 'sigL' : 'sigR', true);
+      led(arrow, front, 0.022, 0.001, 'lamp', true);
+      led(stem, front, 0.018, 0.002, 'lamp', true);
+      led(arrow, front, 0.025, 0.006, sd < 0 ? 'sigL' : 'sigR', true);
       if (sd > 0 && j === 0) beam.set(tip, mid(tip), zA(tip) - 0.06);
     }
 
