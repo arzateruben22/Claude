@@ -176,15 +176,16 @@ export class Traffic {
   // those behind you do: one in front keeps its place, so none of them closes the lane left open for you
   strips: readonly Spikes[] = NONE;
   private toStrip = 0;                                 // m from the last one asked for to its strip
-  /** where a unit doing `v` at `d` must be to pass the next strip clear of it; undefined: no strip near, or none in its way */
-  private gapFor(c: TrafficCar, p: Path, wid: number, len: number): number | undefined {
+  /** (`first`: on a street, the first lane of its own direction; it stays in those, off the kerb)
+   * where a unit doing `v` at `d` must be to pass the next strip clear of it; undefined: no strip near, or none in its way */
+  private gapFor(c: TrafficCar, p: Path, wid: number, len: number, first = -1): number | undefined {
     let k: Spikes | null = null, near = DODGE.see * c.v + 12;
     for (const x of this.strips) if (x.live && x.path === p) { const m = x.s - c.s; if (m > -len / 2 - 1 && m < near) { near = m; k = x; } }
     this.toStrip = near; if (!k) return undefined;
     let best: number | undefined, cost = 1e9, from = NaN, lanes = false;
     for (let i = -1; i <= p.lanes + 1; i++) {
       const edge = i < 0 ? p.paveL : i > p.lanes ? p.paveR : p.edgeL + i * p.laneWidth;
-      const open = i < 0 ? !k.left : i > p.lanes ? false : i === p.lanes ? !k.right : !(k.mask & (1 << i));
+      const open = i < first ? false : i < 0 ? !k.left : i > p.lanes ? false : i === p.lanes ? first < 0 && !k.right : !(k.mask & (1 << i));
       if (open) { if (from !== from) { from = edge; lanes = false; } if (i >= 0 && i < p.lanes) lanes = true; continue; }
       if (from === from) {
         const half = wid / 2 + DODGE.room, a = from + half, b = edge - half;
@@ -193,6 +194,23 @@ export class Traffic {
       from = NaN;
     }
     return best;
+  }
+  /** (Anaheim's streets, where LocalTraffic.ts drives everybody) after its step: a unit behind you makes for the open lane beside a
+   * strip, and back into its own once past it */
+  aroundStrips(dt: number, player: PlayerView, first: number) {
+    for (const c of this.copList) {
+      const p = c.path;
+      if (c.order || c.off || p !== player.path || c.s > player.s) { c.dodge = 0; continue; }
+      const cl = this.classes[c.cls], home = p.laneCenter(c.lane), was = c.dodge ?? 0;
+      if (was && Math.abs(c.d - home - was) > 0.05) { c.dodge = 0; continue; }      // (round a corner meanwhile)
+      const aim = this.strips.length ? this.gapFor(c, p, cl.wid, cl.len, first) : undefined; if (aim === undefined && !was) continue;
+      let step = clamp((aim ?? home) - c.d, -3 * dt, 3 * dt); if (!step) continue;
+      const to = p.at(Math.min(c.s, p.len), c.d + Math.sign(step) * 1.5, AT);
+      for (const o of this.cars) if (o !== c && Math.hypot(o.x - to.x, o.z - to.z) < 5.5 && Math.hypot(o.x - to.x, o.z - to.z) < Math.hypot(o.x - c.x, o.z - c.z)) { step = 0; break; }
+      if (!step) continue;
+      c.d += step; c.dodge = c.d - home; if (Math.abs(c.dodge) < 1e-3) c.dodge = 0;
+      const at = p.at(Math.min(c.s, p.len), c.d, AT); c.x = at.x; c.z = at.z; c.y = at.y; c.h = at.h - Math.atan2(step / dt, Math.max(c.v, 6));
+    }
   }
   /** the lanes a unit that joins at `s` doing `v` had better not join in: a strip lies across them before it could be out of them */
   barred(p: Path, s: number, v: number) { let m = 0; for (const x of this.strips) if (x.live && x.path === p && x.s > s - 6 && x.s - s < 3 * v) m |= x.mask; return m; }
