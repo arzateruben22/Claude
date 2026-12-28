@@ -284,6 +284,23 @@
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-floor[data-under]::before { content: ""; width: 10px; height: 8px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .app[data-skin] .hud-floor[data-under]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px #fff; opacity: 0; animation: nx-warn 0.9s ease-in-out infinite; }
 @keyframes nx-warn { 50% { opacity: 0.9; } }
+/* from the seat of a car whose own display shows the mph, the speed's box and that tag are off the screen: the minimum is
+   the last of the mode's numbers there (a line of its own upright, where a long score fills the first; at the line's end
+   on a phone's side; a row on a desktop), and the same red band while you are under it */
+.hud-seatmin { display: none; margin: 0; }
+.app[data-skin] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin:not([hidden]) { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; color: var(--nx-warm); }
+.app[data-skin] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin :is(small, strong, span, i) { font: 600 13px/18px var(--f-ui); letter-spacing: 0; text-transform: none; color: inherit; }
+.app[data-skin] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin strong, .app[data-skin] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin strong :is(span, i) { font-weight: 700; }
+.app[data-skin] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin[data-off] { opacity: 0.75; }
+.app[data-skin] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin[data-under] { align-items: center; justify-content: center; border-radius: 6px; color: #fff; background: #c9142e; }
+.app[data-skin] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin[data-under]::before { content: ""; width: 10px; height: 8px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.app[data-skin][data-hud="pp"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats:has(.hud-seatmin:not([hidden])) { flex-wrap: wrap; max-height: 42px; row-gap: 2px; }
+.app[data-skin][data-hud="pp"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin { width: 100%; }
+.app[data-skin][data-hud="pl"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin { margin-left: auto; padding: 0 6px; }
+.app[data-skin][data-hud="pl"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats .hud-seatmin i { display: none; }
+.app[data-skin][data-hud="pl"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-stats:has(.hud-seatmin:not([hidden])) > div:nth-of-type(3) { display: none; }
+.app[data-skin][data-hud="desk"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-seatmin small { min-width: 92px; margin-right: 8px; font: 500 12px/1.2 var(--hud-sans); }
+.app[data-skin][data-hud="desk"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-seatmin :is(strong, strong span, i) { font: 700 18px/1.15 var(--f-ui); }
 
 /* the siren: a strip of light down each side of the screen, red left and blue right, in turns (HUD.tsx sets how strong by
    how near the unit is). It was one full-screen shadow repainted at every swap; now two narrow layers that only fade */

@@ -2,64 +2,40 @@
  "done": true,
  "job": "pace",
  "branch": "claude/pursuit-pace-2026-12-27",
- "commit": "see the branch; the last change to the game itself is 8587d0a2, later commits are tests and this report",
- "summary": "Each Pursuit heat takes about 20 % longer (the bar is exactly 1.2 times as long; real drives measure 1.14 to 1.25). Minimum speeds 75/100/125/150/175 mph (were 50 to 150). The speed to hold with a unit on you is also 25 mph up (85/85/95/105/125). Traffic at Heat 4 and 5 drives at x1.5 and x1.8 of its pace (was 1.3 and 1.6). Grace under the minimum 3/3/5/8/8 s. The Autopilot was repaired for real traffic: its old proof drove on empty roads because of a fault in the test's stand-in sky.",
- "owner": "Each heat in Pursuit now takes about 20% longer, and the minimum speeds are 25 mph higher: 75, 100, 125, 150 and 175 mph. Heat 5 comes after about a minute. The Autopilot also handles busy traffic much better than before.",
+ "commit": "see the branch",
+ "summary": "PURSUIT'S PACE. The heat bar is 1.2 times as long at every heat (each heat measures 1.14 to 1.29 times as long in real drives, the whole way to Heat 5 1.18 to 1.21). Minimum speeds are 75/100/125/150/175 mph (were 50 to 150). The speed to hold with a unit on you went up 25 mph too (85/85/95/105/125): without it Heat 5 became easier. Traffic at Heat 4 and 5 drives at x1.5 and x1.8 of its pace (was 1.3 and 1.6). Grace under the minimum is 3/3/5/8/8 s: each speed keeps the grace it had. Back to Heat 5 after losing the police takes 12 s (was 10). The words say Heat 5 comes 'in about a minute'.\n\nREPAIRED AFTER THE REVIEW. (1) From the seat of a car whose own display shows the mph (the Founder car among them) the HUD's speed box is gone, and the minimum went with it. The mode's numbers now end in 'Min 175 mph' there: a second line upright, at the line's end on a phone's side, a row on a desktop. It turns into a red band with a white triangle while you are under it. The menu line reads 'Keep over each heat's minimum speed.' (2) The claim that Heat 5 is no harder for a daring driver was true of I-405 North only; the five-freeway table is in results/all-roads.txt and the text below is corrected. (3) The Platinum Triangle finding is below and in the owner's text. (4) Retro Low at Heat 4: the peak was ten chase units, seven of them SUVs in their gear, plus an armoured truck and ten police across the median. On Low the farthest of those police now show their lights alone when bodies and gear pass 2,870 triangles, never one nearer than 60 m. The test's peak went from 5,251 to 4,979 of 5,000 and the test holds the plain limit again (the earlier allowance of 5,700 is gone). (5) New before-and-after pictures with the HUD up. (7) The two regression texts were already right (2ad0eaff).\n\nHOW HARD HEAT 5 IS NOW. On I-405 North, where the menu starts a Pursuit and the road is nearly straight (200 runs a driver): median time held 26.9 to 25.9 s (careful), 79.5 to 84.3 s (average), 121 to 128 s (daring): about the same. Over five freeways in turn (150 runs a driver): 25 to 12 s, 77 to 62 s, 121 to 66 s: harder for everyone. The loss is on I-5 South and CA-91 East, the roads with bends (daring driver at 4:00 in 14 of 60 runs before, 5 of 60 now; average 8 and 2); I-405 South and I-5 North are about as before.\n\nFOUNDERS' ROAD'S 4-MINUTE CHASE (goal unchanged). Share of runs that get there: I-405 North 0 to 0% (careful), 15.5 to 17.5% (average), 34 to 36% (daring). Over the five freeways 0 to 0%, 19 to 13%, 35 to 27%.\n\nANAHEIM'S STREETS have no minimum speed, so only the longer heats apply. On the Platinum Triangle a daring driver gets away after about 60 s, before Heat 5 comes: he saw Heat 5 in 32 of 40 runs, now in 1. The average driver still sees it in 38 of 40, but holds it 14.6 s instead of 27.0. Harbor Boulevard: 40 of 40, held 16.7 s instead of 26.2.\n\nONE CAR. The Folata (rossini-brio) is over the 'no single ending above 45%' limit before and after: caught in 51% of runs on v116, 52% now; it reaches 4:00 in 19% and 20%. Not this job's, nothing changed for it.\n\nFOR THE JOIN WITH THE SWAT WALLS. Joined with claude/v117-try, ground-show's 'Heat 4 and 5 with the air show' reads 5,014 of 5,000 at Heat 5 on Low: a wall (1,258 triangles) with the convoy. One line in show/ground.ts clears it: in LOW_SOLID's sum add '- this.swat.n * T[5]' next to the SUVs and trucks. Tried on a copy: 4,972, 0 of 2,400 pictures over; up to five far police show lights alone in 21% of Heat 5's pictures, none nearer than 62 m.",
+ "owner": "Each heat in Pursuit now takes about 20% longer, so Heat 5 comes after about a minute, and the minimum speeds are 25 mph higher: 75, 100, 125, 150 and 175 mph. The number now also shows from the driver's seat and turns red when you are too slow. Holding Heat 5 is about as hard as before on the 405, but clearly harder on freeways with more bends like the 91 and the 5 South, so Founders' Road's 4-minute chase works out less often there; and in the Platinum Triangle street chase a fast driver now gets away before Heat 5 arrives.",
  "checks": [
-  {
-   "name": "tsc and npm run build",
-   "result": "clean"
-  },
-  {
-   "name": "regression --only=pursuit / --only=modes, on 8587d0a2's source",
-   "result": "21/21 and 28/28"
-  },
-  {
-   "name": "tests/pursuit-crazier.mjs",
-   "result": "57/57 (on v116: 50 pass, 7 fail, as intended)"
-  },
-  {
-   "name": "tests/start-picker.mjs",
-   "result": "16/16"
-  },
-  {
-   "name": "tests/ground-show.mjs",
-   "result": "22/22 with the ruling of 2026-12-27 for Heat 4 on Retro Low written in. 5,253 triangles at most, 17 of 2,400 pictures over 5,000; ten more seeds: 4,730 at most, 0 of 8,000 over. Before the ruling this check failed, on v116 too (5,015 to 5,017)."
-  },
-  {
-   "name": "three drivers, 200 runs each (v116 to new; run before the Autopilot commits, which act only while the Autopilot drives)",
-   "result": "Heat 5 after 54.2 to 65.4 s (careful), 51.2 to 60.5 (average), 48.0 to 56.4 (daring). Median time held at Heat 5: 26.9 to 25.9, 79.5 to 84.3, 121.3 to 128.0 s. All proofs hold."
-  },
-  {
-   "name": "Autopilot with ordinary traffic",
-   "result": "Heat 5: 2 bad drives of 2,000, v116 17 of 2,000. Heats 2 to 4: 0 of 2,000. Not zero."
-  },
-  {
-   "name": "street-chase, streets --check, top-speed, pursuit-look, max-heat, bench",
-   "result": "all pass; run before the Autopilot and menu-word commits, not repeated after"
-  }
+  { "name": "npx tsc --noEmit -p . and npm run build", "result": "clean; dist is this branch's build" },
+  { "name": "tests/regression.mjs --only=pursuit", "result": "21/21, with a new part: the minimum is on the screen exactly once from the seat and from behind, with and without the car's own display" },
+  { "name": "tests/regression.mjs --only=modes", "result": "28/28" },
+  { "name": "tests/regression.mjs --only=phone and --only=nav-hud (the HUD on phones: overlaps, safe areas, contrast, GPU memory)", "result": "52/52 and 3/3" },
+  { "name": "tests/menu-layers.mjs, HUD part, 390x844 and 844x390", "result": "all passed at both sizes" },
+  { "name": "tests/ground-show.mjs, the plain limit", "result": "22/22. Retro Low: Heat 4 4,035 + 944 = 4,979 of 5,000 (v116 5,015 to 5,017, before this repair 5,251), Heat 5 4,350; Ultra 6,181 and 6,509 of 12,000" },
+  { "name": "tests/pursuit-crazier.mjs", "result": "57/57 (v116: 50 pass, 7 fail, as intended)" },
+  { "name": "tests/start-picker.mjs", "result": "16/16" },
+  { "name": "three drivers, I-405 North, 200 runs each (results/three-drivers-final.txt)", "result": "Heat 5 after 54.2 to 65.4 s (careful), 51.2 to 60.5 s (average), 48.0 to 56.4 s (daring); all proofs hold. Careful driver ended by the minimum in a heat's first 15 s: 0.5% on v116, 1.0% now (2.5% before Heat 3's grace went to 5 s)" },
+  { "name": "three drivers, five freeways, 150 runs each (results/all-roads.txt)", "result": "all proofs hold; median time held at Heat 5 25 to 12 s, 77 to 62 s, 121 to 66 s; 4:00 in 0 to 0%, 19 to 13%, 35 to 27% of runs" },
+  { "name": "street-chase, streets --check, top-speed, pursuit-look, max-heat, bench", "result": "pass on 8587d0a2; not repeated: only the HUD, one menu line and what Low draws changed since" },
+  { "name": "Autopilot with ordinary traffic (the helper's, on 8587d0a2)", "result": "Heat 5: 2 bad drives of 2,000 (v116 17); Heats 2 to 4: 0 of 2,000" }
  ],
- "pictures": [
-  "h1-before-after.jpg",
-  "h3-before-after.jpg",
-  "h3-slow-before-after.jpg",
-  "h5-before-after.jpg",
-  "h5-too-slow-warning.jpg"
- ],
+ "pictures": [ "h1-before-after.jpg", "h3-before-after.jpg", "h3-slow-before-after.jpg", "h5-before-after.jpg", "h5-seat-sideways-too-slow.jpg", "h5-too-slow-warning.jpg" ],
  "choices": [
+  "Heat 5's traffic stays at x1.8, although Heat 5 is now clearly harder on freeways with bends. Traffic at about x2.0 would ease it (you close on cars more slowly), but on I-405 Heat 5 is already held a little longer than before, so it would probably become too easy there. Not tried.",
+  "The Platinum Triangle chase keeps its length. Made 20% longer (1,200 m instead of 1,000), a daring driver sees Heat 5 in 33 of 40 runs again, for about 6 s; the chase then lasts 73 s instead of 60, and the average driver's 112 s instead of 89.",
+  "From the seat the minimum is the last of the numbers at the top left. On a phone held sideways it takes the place of the near-miss count.",
   "The speed to hold with a unit on you went up 25 mph too; without it Heat 5 became easier.",
-  "Faster traffic at Heat 4 and 5, about half of the 25 mph.",
-  "Heat 3's grace 3 to 5 s and Heat 4's 5 to 8 s: a careful driver was being ended too early.",
-  "Going back to Heat 5 after losing the police takes 12 s instead of 10.",
-  "Anaheim's street chases have no minimum speed: only the longer heats apply there."
+  "Heat 3's grace is 5 s and Heat 4's 8 s: each minimum speed keeps the grace it had.",
+  "Traffic at Heat 4 and 5 is faster, about half of the 25 mph.",
+  "On Retro Low the farthest police across the median sometimes show only their lights (7% of pictures at the test's Heat 4)."
  ],
  "risks": [
-  "Heat 5 is not clearly harder for average and daring drivers: they hold it slightly longer at the median, though the very longest holds are shorter.",
-  "Heat 2 to 3 is only about 1.14 times as long.",
-  "Two Autopilot drives in 2,000 still go wrong at Heat 5 (spikes right at the start with cars on both sides; one leaves 1.3 s instead of 1.5 s).",
-  "345 short stretches (0.5 % of the freeways) ask for more than 1.6 g at 175 mph: cut the bend or slow for a moment within the grace.",
+  "Not measured together with the SWAT walls, which make Heat 5 harder on top of this; and joined with them the triangle check is 14 over until the one line above goes in.",
+  "Beyond the test's own drives (60 more, 48,000 pictures a heat, each show's own highest moment added up): Heat 4 on Low passes 5,000 in 7 pictures (5,023 at most), Heat 5 in 19 (5,098 at most).",
+  "Heat 2 to 3 is the shortest step, 1.14 to 1.18 times as long.",
+  "345 short stretches of freeway (0.5%) ask for more than 1.6 g at 175 mph: cut the bend or slow for a moment within the grace.",
   "Above 179 mph the warning before spikes is a little under 3.5 s.",
-  "Not measured together with the SWAT walls.",
+  "The radio's line ('Air One: ...') lies over the mirror from the seat of a phone held upright. v116 does the same; not this job's.",
   "Not tried on a real iPhone."
  ]
 }
