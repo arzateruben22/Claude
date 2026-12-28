@@ -16,18 +16,21 @@ const Z0 = -2.0;   // the pods' first full section; ahead of it they draw in to 
 const SKEW = 0.29;   // the pods' inner corner stands this much further forward, so their faces look ahead, not only at the beak
 const INNER = 0.462;   // the pods' inner walls stand just inside the wheel wells' own (0.47)
 
+/** how open to the sky a point in the duct under the beak is (1: not in it): it lies deep in the car, so it stays black */
+export const ductShade = (p: V3) => Math.abs(p.x) < 0.5 && p.z > -2.2 && p.z < -1.28 && p.y < 0.5 && (p.y < 0.36 || Math.abs(p.x) > 0.25) && p.y < 0.36 + 0.3 * (p.z + 2) ? 0.12 : 1;
+
 export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: number; cut: number }, high: boolean, led: Strip, beamAt: V3) {
   const ZA = arch.z - arch.cut - 0.0015, zW = arch.z - arch.cut + 0.0015;
   const N = high ? 1 : 0.6, cnt = (n: number) => Math.max(1, Math.round(n * N));
   const range = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n));
 
   // ------------------------------------------------------------------ the numbers
-  const crestY = curve([[Z0, 0.765], [-1.88, 0.8], [-1.65, 0.85], [-1.4, 0.884], [NOSE_JOIN, body.top(NOSE_JOIN, 0.79)]]);
+  const crestY = curve([[Z0, 0.74], [-1.88, 0.768], [-1.65, 0.827], [-1.4, 0.868], [NOSE_JOIN, body.top(NOSE_JOIN, 0.79)]]);
   const crestX = curve([[Z0, 0.8], [-1.7, 0.795], [NOSE_JOIN, 0.79]]);
   const innerX = curve([[Z0, 0.56], [-1.7, 0.575], [-1.4, 0.56], [NOSE_JOIN, 0.5]]);
   const blend = (z: number) => sstep(-1.5, NOSE_JOIN, z);
-  const beakY = curve([[-2.5, 0.375], [-2.35, 0.415], [-2.1, 0.485], [-1.8, 0.56], [-1.5, 0.625], [-1.3, 0.655], [NOSE_JOIN, body.top(NOSE_JOIN, 0)]]);
-  const beakX = curve([[-2.5, 0.012], [-2.44, 0.085], [-2.3, 0.135], [-2.05, 0.165], [-1.75, 0.195], [-1.45, 0.24], [NOSE_JOIN, 0.3]]);
+  const beakY = curve([[-2.54, 0.352], [-2.35, 0.412], [-2.1, 0.485], [-1.8, 0.56], [-1.5, 0.625], [-1.3, 0.655], [NOSE_JOIN, body.top(NOSE_JOIN, 0)]]);
+  const beakX = curve([[-2.54, 0.004], [-2.44, 0.062], [-2.3, 0.118], [-2.05, 0.165], [-1.75, 0.195], [-1.45, 0.24], [NOSE_JOIN, 0.3]]);
   const lipZ = (x: number) => -1.5 + 0.13 * (x / INNER);   // the hood's front lip, swept back from the spine
   const hoodY = (z: number, x: number) => lerp(beakY(z) - 0.05 * Math.pow(x / INNER, 1.4), body.top(z, x), sstep(-1.4, NOSE_JOIN, z));
   // the pod's side ahead of the arch: from the skin's own section at the arch, in toward the front
@@ -64,7 +67,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     const under = (z: number, p: V3) => { p.y = lerp(p.y, body.top(z, Math.min(p.x, body.shoulder(z).Ws)), blend(z)); return p; };
     const slope = (z: number, t: number) => {   // inner edge to crest, a hollow in it so the crest stays sharp
       const xi = innerX(z), xc = crestX(z), yc = crestY(z);
-      return under(z, v3(lerp(xi, xc, t), yc - lerp(0.215, 0.075, sstep(Z0, -1.45, z)) * (1 - t) - 0.02 * Math.sin(Math.PI * t), z - skew(z) * (1 - t)));
+      return under(z, v3(lerp(xi, xc, t), yc - lerp(0.27, 0.17, sstep(Z0, -1.45, z)) * (1 - t) - lerp(0.042, 0.02, sstep(-1.6, -1.3, z)) * Math.sin(Math.PI * t), z - skew(z) * (1 - t)));
     };
     const brow = (z: number, t: number) => {    // crest to shoulder, a full curve over the tyre
       const xc = crestX(z), s = shoulder(z), a = t * Math.PI / 2;
@@ -100,12 +103,12 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     sheet('paint', [[0.985, -0.012], [1, -0.012], [1, 0.03]].map(([v, d]) => S.map((s) => face(s, v, d * (1 - s * 0.6)))), FRONT, 1);
     // the blade is one piece round the edge: its other half on the flank, in a black channel
     const strip = (key: string, v0: number, v1: number, s0: number, s1: number, lift: number, taper: (t: number) => number, uv = 0.05) => {
-      const rows = range(0, 1, cnt(18)).map((t) => { const v = lerp(v0, v1, t), w = taper(t); return [s0, lerp(s0, s1, w)].map((s) => { const p = outer(s, v / 0.925); return v3(p.x + lift, p.y, p.z - lift); }); });
+      const rows = range(0, 1, cnt(18)).map((t) => { const v = lerp(v0, v1, t), w = taper(t); const e = E(v * 0.93); return [v3(e.x - lift * 1.4, e.y, e.z - lift * 1.6), ...[s0, lerp(s0, s1, w)].map((s) => { const p = outer(s, v / 0.925); return v3(p.x + lift, p.y, p.z - lift); })]; });
       sheet(key, rows, v3(1, 0, -1), uv);
     };
     const peak = (t: number) => Math.pow(Math.sin(Math.PI * clamp(0.1 + 0.9 * t, 0, 1)), 0.5);
     strip('dark', 0.0, 0.925, 0, 0.17, 0.003, (t) => 0.35 + 0.65 * peak(t));
-    strip('lamp', 0.12, 0.9, -0.004, 0.062, 0.005, (t) => Math.pow(Math.sin(Math.PI * clamp(t, 0, 1)), 0.7));
+    strip('lamp', 0.12, 0.9, 0, 0.062, 0.006, (t) => Math.pow(Math.sin(Math.PI * clamp(t, 0, 1)), 0.7));
     // the pod's floor
     sheet('carbon', [...S.map((s) => [face(s, 0), outer(s, 0)]), ...zs.filter((z) => z > Z0 && z <= ZA).map((z) => [wall(z, 0), flank(z, 0)])], DOWN, 0.4);
 
@@ -162,12 +165,12 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     }
 
     // ---------------------------------------------------------------- the beak and the spine behind it
-    const zb = [...range(-2.5, -2.3, cnt(8)), ...range(-2.3, -1.3, cnt(16)).slice(1)];
-    const drop = (z: number) => lerp(0.022, 0.05, sstep(-2.5, -2.1, z));
+    const zb = [...range(-2.54, -2.3, cnt(8)), ...range(-2.3, -1.3, cnt(16)).slice(1)];
+    const drop = (z: number) => lerp(0.006, 0.055, sstep(-2.54, -2.1, z));
     const ridge = (z: number, t: number) => v3(beakX(z) * t, beakY(z) - drop(z) * t, z);
-    const thick = (z: number) => lerp(0.018, 0.05, sstep(-2.5, -2.0, z));
+    const thick = (z: number) => lerp(0.012, 0.055, sstep(-2.54, -2.0, z));
     const cheek = (z: number, t: number) => { const p = ridge(z, 1); return v3(p.x * lerp(1, 0.94, t), p.y - thick(z) * t, z); };
-    const keel = (z: number, t: number) => { const p = cheek(z, 1); return v3(p.x * (1 - t), p.y - 0.05 * t * sstep(-2.5, -2.2, z), z); };
+    const keel = (z: number, t: number) => { const p = cheek(z, 1); return v3(p.x * (1 - t), p.y - 0.05 * t * sstep(-2.54, -2.2, z), z); };
     sheet('paint', zb.map((z) => T(6).map((t) => ridge(z, t))), UP, 1);
     sheet('paint', zb.map((z) => [0, 1].map((t) => cheek(z, t))), OUT, 1);
     sheet('carbon', zb.map((z) => [0, 0.5, 1].map((t) => keel(z, t))), DOWN, 0.4);
@@ -180,13 +183,14 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     sheet('paint', [roll(0.001, 0), roll(-0.008, -0.012), roll(-0.03, -0.012)], FRONT, 1);
     sheet('carbon', [roll(-0.03, -0.012), roll(-0.045, 0.02), roll(-0.09, 0.05)], FRONT, 0.4);
 
-    // ---------------------------------------------------------------- the duct: a honeycomb mouth, a black ramp up and out
-    const ramp = (t: number, x: number) => { const z1 = lipZ(x) + 0.05, y1 = hoodY(lipZ(x), x) - 0.07; return v3(x, lerp(0.1, y1, Math.pow(t, 0.85)), lerp(-2.02, z1, t ** 1.25)); };
-    const xr = range(0, 0.5, 8);
-    sheet('scoopMesh', range(0, 0.3, 4).map((t) => xr.map((x) => ramp(t, x))), FRONT, 1);
-    sheet('dark', range(0.3, 1, 10).map((t) => xr.map((x) => ramp(t, x))), v3(0, 1, -1));
-    for (const x of [0.3, 0.385]) {   // two blades standing in each opening
-      const rows = range(0.3, 0.9, cnt(10)).map((t) => { const p = ramp(t, x), h = 0.1 * Math.sin(Math.PI * Math.min(1, (t - 0.3) / 0.75)); return [p, v3(p.x, p.y + h, p.z - 0.06)]; });
+    // ---------------------------------------------------------------- the duct: a flat floor, and far back a wall that leans
+    // forward over it up to the hood's lip, so no sun finds it and it stays black; honeycomb low down, blades on the floor
+    const xr = range(0, 0.5, 8), back = (t: number, x: number) => v3(x, lerp(0.1, hoodY(lipZ(x), x) - 0.06, t), lerp(-1.36, lipZ(x) + 0.03, t));
+    sheet('scoopMesh', range(0, 0.6, 6).map((t) => xr.map((x) => back(t, x))), FRONT, 1);
+    sheet('dark', range(0.6, 1, 4).map((t) => xr.map((x) => back(t, x))), FRONT);
+    sheet('dark', range(-1.75, -1.34, 3).map((z) => xr.map((x) => v3(x, 0.1, z))), UP);
+    for (const [x, h] of [[0.29, 0.4], [0.375, 0.36]]) {
+      const rows = range(0, 1, cnt(8)).map((t) => { const z = lerp(-2.08, -1.5, t); return [v3(x, 0.09, z), v3(x, lerp(0.12, h, Math.pow(t, 0.8)), z)]; });
       sheet('carbon', rows, IN, 0.4); sheet('carbon', rows, OUT, 0.4);
     }
     sheet('dark', [[v3(0, 0.095, -2.36), v3(0.93, 0.095, -2.36)], [v3(0, 0.075, -1.66), v3(0.93, 0.075, -1.66)]], UP);
@@ -215,7 +219,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
       const a = f(-t / 2), b = f(t / 2);
       a.forEach((p, i) => { const j = (i + 1) % a.length, e = a[j].clone().sub(p); sheet('carbon', [[p, a[j]], [b[i], b[j]]], v3(0, e.z, -e.y).multiplyScalar(area(pts) > 0 ? -1 : 1), 0.4); });
     };
-    solid([[-2.4, 0.075], [-2.36, 0.2], [-2.2, 0.335], [-2.05, 0.35], [-2.12, 0.075]], 0.968, 0.012, 0.03);
+    solid([[-2.42, 0.075], [-2.4, 0.15], [-2.24, 0.255], [-2.0, 0.375], [-2.1, 0.235], [-2.14, 0.075]], 0.968, 0.012, 0.05);
     solid([[-2.46, 0.11], [-2.35, 0.34], [-2.27, 0.37], [-2.4, 0.11]], 0.09, 0.01);
     // the dive planes: two sharp blades rising back along each pod's flank
     for (const [y0, y1, za, zc, w] of [[0.29, 0.36, -2.31, -1.8, 0.075], [0.4, 0.475, -2.24, -1.76, 0.06]]) {

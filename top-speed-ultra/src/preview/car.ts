@@ -22,6 +22,7 @@ import { addWheel, TREAD_V, type WheelStyle } from './car-wheel';
 import { badgeTex, goldBadgeTex, wordmarkTex, ocMarkTex, plateTex, contactShadow, glowTex, roventeGlow, peelNormal, once } from './car-tex';
 import { CarId, shapeFor, rearR, STANDARD_LED, type Edition } from './car-shape';
 import { wakeable } from './car-wake';
+import { ductShade } from './rovente-nose';
 
 export type Quality = 'phone' | 'high';
 export type { CarId, Edition } from './car-shape';
@@ -301,7 +302,7 @@ export function aoFor(B: CarBody) {
   // into the well, toward the wheel. Its big round arches bring the outer skin inside the test's radius, and there the
   // per-vertex darkening drew grey, stepped patches on the fenders, the bonnet's edges and the flanks behind the front
   // wheels. Every other car keeps the test exactly as it was)
-  const facing = B.P.id === 'oc-hyper';
+  const facing = B.P.id === 'oc-hyper', duct = !!B.P.openNose;
   return (p: V3, n: V3) => {
     let a = 0.62 + 0.38 * sstep(0.08, 0.7, p.y);
     // (the hypercar: faces turning down darken over a ramp, not at a step, so the scoop's and the fenders' lower faces
@@ -320,6 +321,7 @@ export function aoFor(B: CarBody) {
       // flank beside them that the references don't have)
       else if (facing && Math.abs(p.x) > 0.45 && p.y <= 0.4 && Math.abs(Math.abs(p.z - A.z) - A.R) < 0.02 && n.z * (A.z - p.z) > 0.5) a *= 0.4;
     }
+    if (duct && ductShade(p) < 1) return ductShade(p);
     return clamp(a, 0.15, 1);
   };
 }
