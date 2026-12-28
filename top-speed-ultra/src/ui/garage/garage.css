@@ -378,6 +378,19 @@
 #gx-guide#gx-guide .gx-rank > p { grid-column: 1 / 3; margin: 8px 0 14px; font: 400 15px/1.35 var(--f-x); }
 #gx-guide#gx-guide .gx-rank > p b { color: var(--rk); font-weight: 600; }
 
+/* (a small upright phone, 375 x 667: the Vespera's card gives a little everywhere, so that its button is in view over the tab bar on
+   arrival. The card's head says that it is a body for the Tempesta) */
+@media (max-height: 700px) {
+  @container (max-width: 469px) {
+    #gx#gx:not([data-big]) .car-track > .gx-card:has(.gx-wear, .gx-parts) .gx-art { height: 186px; }
+    #gx#gx:not([data-big]) .car-info:has(.gx-wear, .gx-parts) > .gx-why { display: none; }
+    #gx#gx:not([data-big]) .car-info > .gx-sub { margin-top: 9px; }
+    #gx#gx:not([data-big]) .gx-sub + .gx-parts { margin-top: 8px; }
+    #gx#gx:not([data-big]) .gx-wear { margin-top: 12px; }
+    #gx#gx:not([data-big]) .gx-wear button { height: 72px; }
+    #gx#gx:not([data-big]) :is(.gx-wear, .gx-parts) + .gx-act { margin-top: 6px; }
+  }
+}
 /* ---------------------------------------------------------------- a phone on its side, a desktop, over a paused drive: the window at the left, the facts at the right, one frame */
 @container (min-width: 470px) {
   #gx#gx .car-rail { display: grid; grid-template-columns: 1fr 44px minmax(0, auto) 44px 1fr; align-items: center; --w: min(100cqw - 48px, 1300px); --high: max(min(100dvh - 88px, 320px), min(100dvh - 280px, 620px)); }
@@ -476,7 +489,18 @@
     #gx#gx[data-flat] .gx-tune { margin-bottom: 6px; }
     /* (the Vespera's two bodies as low buttons, the car over its name: both are in view over Drive on arrival. The
        line above the figures makes room; the card's head says that it is a body for the Tempesta) */
-    #gx#gx[data-flat] .car-info:has(.gx-wear) > .gx-why { display: none; }
+    #gx#gx[data-flat] .car-info:has(.gx-wear, .gx-sub) > .gx-why { display: none; }
+    /* (not yours yet: the two items to collect as low buttons, the words over their pictures) */
+    #gx#gx[data-flat] .gx-sub { margin-top: 9px; font-size: 15px; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts { flex-direction: row; gap: 14px; margin-top: 9px; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts::after { display: none; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts .gx-part { flex: 1 1 0; height: 48px; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts .gx-part > span { position: relative; align-items: center; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts .gx-part > span > img { position: absolute; inset: 0; width: 100%; opacity: 0.4; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts .tx { position: relative; padding: 0 0 0 7px; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts b { font-size: 13px; white-space: nowrap; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts small { margin-top: 2px; color: var(--ink-2); font-size: 12px; }
+    #gx#gx[data-flat] .gx-sub + .gx-parts small.y { color: var(--good); }
     #gx#gx[data-flat] .gx-wear { margin-top: 6px; }
     #gx#gx[data-flat] .gx-wear > div { margin-top: 6px; }
     #gx#gx[data-flat] .gx-wear button { min-height: 0; height: 48px; aspect-ratio: auto; }
@@ -499,6 +523,78 @@
     #gx#gx[data-flat] .gx-act > em.driving i { width: 20px; height: 20px; }
   }
 }
+/* ---------------------------------------------------------------- large text, a phone's own text size (Garage.tsx measures it): the card is one column, everything as tall as its words, and the page scrolls */
+#gx#gx .gx-probe { position: absolute; visibility: hidden; font: 20px/1 var(--f-x); pointer-events: none; }
+#gx#gx[data-big] .seg { height: auto; min-height: 44px; margin-bottom: 8px; padding: 3px; }
+#gx#gx[data-big] .seg button { min-height: 44px; padding: 4px 6px; line-height: 1.1; }
+#gx#gx[data-big] .car-track .gx-in { display: block; height: auto; }
+#gx#gx[data-big] .car-track .gx-rule { width: auto; height: 2px; }
+#gx#gx[data-big] .car-track .gx-art { height: 310px; }
+#gx#gx[data-big] .car-track > .gx-card { min-width: 0; }
+#gx#gx[data-big] .carhead { top: 50px; right: 14px; }
+@container (min-width: 470px) { #gx#gx[data-big] .carhead { top: 12px; } }
+#gx#gx[data-big] .carhead b { font-size: calc(36px / var(--text)); }
+#gx#gx[data-big] .gx-pill > span { height: auto; min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+#gx#gx[data-big] .car-track .car-info { margin-top: 0; padding: 14px 0 18px; overflow: visible; }
+#gx#gx[data-big] .car-track .car-info::after { display: none; }
+#gx#gx[data-big] .gx-why { flex-wrap: wrap; gap: 4px 14px; }
+#gx#gx[data-big] .car-stats { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 12px 28px; }
+#gx#gx[data-big] .car-stats > div::before { display: none; }
+#gx#gx[data-big] .car-stats dd { font-size: calc(36px / var(--text)); }
+#gx#gx[data-big] .gx-act { flex-wrap: wrap; }
+#gx#gx[data-big] .gx-now { flex: 1 0 100%; max-width: none; }
+#gx#gx[data-big] .gx-act .gx-btn { flex: 1 1 auto; max-width: 100%; }
+#gx#gx[data-big] .gx-btn { padding: 8px 14px; white-space: normal; }
+#gx#gx[data-big] .gx-wear > div { flex-wrap: wrap; }
+#gx#gx[data-big] .gx-wear button { flex: 1 1 220px; height: 110px; aspect-ratio: auto; }
+#gx#gx[data-big] .gx-parts { flex-direction: column; gap: 14px; }
+#gx#gx[data-big] .gx-parts::after { display: none; }
+#gx#gx[data-big] .gx-part { flex: none; height: auto; min-height: 76px; }
+#gx#gx[data-big] .gx-part > span { min-height: 70px; }
+#gx#gx[data-big] .gx-part > span > img { height: auto; }
+#gx#gx[data-big] .founder .fe-crest { --em: 116px; height: 116px; margin: 0 0 12px; }
+#gx#gx[data-big] .fe-cap { top: 12px; height: auto; padding-bottom: 8px; }
+#gx#gx[data-big] .fe-cap :is(small, b) { font-size: calc(17px / var(--text)); }
+#gx#gx[data-big] :is(.garage-cast, .garage-foot) { height: auto; }
+/* (words engraved on a plate or standing in a picture keep the picture's size) */
+#gx#gx[data-big] .gx-dial > p b { font-size: calc(50px / var(--text)); }
+#gx#gx[data-big] .gx-dial > p span { font-size: calc(16px / var(--text)); }
+#gx#gx[data-big] .gx-sill :is(small, b) { font-size: calc(12px / var(--text)); }
+#gx#gx[data-big] .gx-sill span { font-size: calc(14px / var(--text)); }
+#gx#gx[data-big] .gx-made b { font-size: calc(52px / var(--text)); }
+#gx#gx[data-big] .gx-tricap b { font-size: calc(15px / var(--text)); }
+#gx#gx[data-big] .gx-flames p { min-width: 0; }
+#gx#gx[data-big] :is(.gx-tunes, .gx-caps) { flex-direction: column; gap: 14px; }
+#gx#gx[data-big] .gx-tunes > div + div { padding-left: 0; }
+#gx#gx[data-big] .gx-tunes > div + div::before { display: none; }
+#gx#gx[data-big] .gx-caps .gx-cap + .gx-cap { padding: 0 6px 0 14px; }
+/* Paint & Wheels: the colour's card scrolls away with the page, fewer colours in a row, one wheel in a row */
+#gx#gx[data-big] .style-view { display: block; padding: 0; }
+#gx#gx[data-big] :is(.gx-pin, .style-stage) { position: relative; top: auto; display: block; }
+#gx#gx[data-big] .gx-pin { padding: 0; }
+#gx#gx[data-big] .style-stage { margin: 0 20px; }
+#gx#gx[data-big] .style-stage .gx-art { height: 310px; aspect-ratio: auto; }
+#gx#gx[data-big] .style-stage .gx-tab b { display: revert; }
+#gx#gx[data-big] .style-now { top: 50px; right: 14px; }
+#gx#gx[data-big] .style-now b { max-width: none; font-size: calc(32px / var(--text)); }
+@container (min-width: 470px) { #gx#gx[data-big] .style-now { top: 12px; } }
+#gx#gx[data-big] .gx-get { flex-wrap: wrap; padding: 10px 14px; }
+#gx#gx[data-big] .gx-get p { flex: 1 0 100%; }
+#gx#gx[data-big] .gx-get .gx-btn { flex: 1; font-size: calc(26px / var(--text)); }
+#gx#gx[data-big] .style-view .gx-ph { flex-wrap: wrap; gap: 6px 14px; height: auto; margin: 16px 20px 8px; }
+#gx#gx[data-big] .gx-pin h3 { display: block; }
+#gx#gx[data-big] .gx-filter { flex-wrap: wrap; margin: 0; }
+#gx#gx[data-big] .gx-filter button { height: auto; min-height: 44px; padding: 4px 12px; line-height: 1.1; }
+#gx#gx[data-big] :is(.gx-tray, .gx-wheels, .gx-note) { margin-left: 20px; margin-right: 20px; }
+#gx#gx[data-big] .gx-tray { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(70px * var(--text))), 1fr)); }
+#gx#gx[data-big] .gx-chip b { padding: 4px 2px; line-height: 1.1; }
+#gx#gx[data-big] .gx-chip s { line-height: 1.2; }
+#gx#gx[data-big] .gx-wheels { grid-template-columns: 1fr; }
+/* (the tab bar's own words stop at a size that fits their room, as an iPhone's do) */
+.app:has(#gx[data-big]) .nx-t.mp-tabs > button { font-size: calc(13px / var(--text)); }
+.app:has(#gx[data-big]) #gx-head#gx-head h2 { font-size: calc(30px / var(--text)); }
+.app:has(#gx[data-big]) #gx-head#gx-head :is(h2 .chip, .gx-mini-head span) { font-size: calc(14px / var(--text)); line-height: 1.2; }
+.app:has(#gx[data-big]) #gx-head#gx-head .gx-mini-head b { font-size: calc(19px / var(--text)); }
 @media (prefers-reduced-motion: reduce) {
   #gx#gx *, #gx-head#gx-head * { transition: none; animation: none; }
 }
