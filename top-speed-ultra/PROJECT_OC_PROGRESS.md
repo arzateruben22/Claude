@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-28, 3:42 PM PT: Kate rebuilt to the owner's pictures; both links updated
+
+- Joined: helper 3's 95dc39f14 (Kate's own head, hair, body and paint; all 15 outfits re-cut to her; her seat sleeves and band).
+- Live: main 1798501340-967a, V&V 1798501343-54d9; game.js and parts.js sha256 checked equal to the local files.
+- Run by me: types clean; both builds; three-file check exit 0 (main, V&V); tap tour, no page errors.
+- Reported by helper 3 (not re-run by me): 212 figures and arms byte for byte, nobody but Kate changed; wheel-hands,
+  cockpit-reach, cockpit-visibility pass on 95dc39f14; cockpit-turns, halo-cockpit, vespera-cockpit, wardrobe (4 groups),
+  luna-figure, cast, cast-seat, cast-venues 18/18 passed just before the sleeve fix.
+- RED by design: tests/kate-look.mjs (checks the 21 Dec Kate); the owner said yes to rewriting it; not rewritten yet.
+- NOT RUN: full suite; transitions. Still old: Kate's crowd and staff copies. Open looks: outfit shoes share her deck-shoe
+  shape; a seated skirt stands out; the owner asked for the two Muse outfits remade as princess looks (in work, helper 3).
+
 ## 2026-12-28, 3:30 PM PT: iPhone version 1 purchases joined; both links updated
 
 - Joined: store-words aae452f83 (Apple In-App Purchase for the three version 1 items in the iPhone app, no test wording on any
