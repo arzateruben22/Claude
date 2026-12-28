@@ -25,9 +25,16 @@ const HALF = 1.5, REACH = 5, SIZE = 1024;
 /** the middle of the box, in the car body's frame */
 const MID = new THREE.Vector3(0, 0.95, -0.3);   // (the dash's front edge is 1.1 m ahead of the seat, the carpet 1.3: both well inside)
 
+// What the shaders read when there is no cabin picture (Retro's presets, before the first one, after it is given back): a
+// depth picture of one pixel, compared as the real one is. With nothing bound WebGL2 refuses every draw of a material
+// that names a shadow sampler ("mismatch between texture format and sampler type"): on Retro Low the arms were gone, on
+// Retro Medium the whole cabin (2026-12-28).
+const NONE = new THREE.DepthTexture(1, 1, THREE.UnsignedShortType);
+NONE.compareFunction = THREE.LessEqualCompare; NONE.magFilter = NONE.minFilter = THREE.LinearFilter;
+NONE.needsUpdate = true;   // (a texture never marked is never uploaded: three's own stand-in for a shadow sampler is such a one)
 // one set for every patched material: off (cabinOn 0) the shaders give exactly what they gave before
 const U = {
-  cabinMap: { value: null as THREE.Texture | null },
+  cabinMap: { value: NONE as THREE.Texture },
   cabinMatrix: { value: new THREE.Matrix4() },
   cabinOn: { value: 0 },
   cabinSun: { value: new THREE.Vector3() },
@@ -232,6 +239,6 @@ export class CabinShade {
   }
 
   /** the memory back (a walk, a lost context's clean-up); the next update makes it again */
-  release() { this.target?.depthTexture?.dispose(); this.target?.dispose(); this.target = null; U.cabinMap.value = null; this.casters = null; this.hidden.length = 0; this.off(); }
+  release() { this.target?.depthTexture?.dispose(); this.target?.dispose(); this.target = null; U.cabinMap.value = NONE; this.casters = null; this.hidden.length = 0; this.off(); }
   dispose() { this.release(); this.depth.dispose(); }
 }
