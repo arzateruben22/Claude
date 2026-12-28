@@ -136,7 +136,9 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_GLSL, STEP_U, glide } from './CabinStep';
+import { carLightAt, lightCar, unlightCar } from './StepLight';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, STEP_NIGHT_HD, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -1585,6 +1587,7 @@ export class Game {
     leanTextures(this.dev.phone);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.dev.phone, powerPreference: 'high-performance', stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    STEP_HOLD.into.drive = this.renderer;
     this.renderer.toneMappingExposure = 0.92;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3802,12 +3805,13 @@ export class Game {
       const out = new OutputPass(), sat: THREE.IUniform<number> = { value: 1 };
       if (q.grade) this.grade = addUltraGrade(out, size);
       (out.uniforms as Record<string, THREE.IUniform>).saturation = sat;
-      (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car: Retro's own lift, in display colour)
+      Object.assign(out.uniforms, STEP_HOLD.uniforms);
+      (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car, in display colour: CabinStep STEP_LIFT_HD)
       out.material.fragmentShader = out.material.fragmentShader
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
         .replace('// tone mapping', 'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, saturation);\n\t\t\t// tone mapping')
-        .replace('void main() {', STEP_LIFT_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
-        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n}');
+        .replace('void main() {', STEP_LIFT_HD_GLSL + '\n' + STEP_HOLD_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
+        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n' + stepHoldMix('gl_FragColor.rgb') + '\n}');
       c.addPass(out); this.outputSat = sat;
       if (q.temporal) {
         // (a full-screen pass may land in the first buffer: it must not write over the scene's depth, which is read after it)
@@ -4994,7 +4998,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       else mirror.off();
     }
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
-    const step2 = this.crossing?.active ? this.crossing : null, lift = step2 ? STEP_LIFT * step2.adapt : 0, glare = step2 ? STEP_GLARE * step2.glare : 0;
+    const step2 = this.crossing?.active ? this.crossing : null, adapt = step2 ? step2.adapt : 0, glare = step2 ? step2.glare : 0;
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     // the cabin's own shadow of the sun (High and Ultra's own look, from the seat, shadows on)
     const sunUp = this.env.sun.castShadow && this.temporal && this.env.film ? Math.min(1, this.env.sun.intensity / 0.4) : 0;
@@ -5002,14 +5006,22 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     else this.cabinShade.off();
     if (this.composer) {
       const c = this.composer;
-      this.stepLift.value.set(lift, glare);
+      const eased = 1 - (1 - STEP_NIGHT_HD) * (1 - this.env.daylight);
+      this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
+      STEP_HOLD.aim('drive', this.camera);
+      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
       const t = this.temporal;
+      // (back from the walk: while its last picture is held over the drive's first frames, the picture's memory is not
+      // used or added to. It dates from before the walk, and the held picture is no part of the scene it follows)
+      if (t && STEP_HOLD.uniforms.uHoldK.value > 0) t.restart();
       if (t) { t.car = this.car.body; t.time.value = (now / 1000) % 1000;   /* (the wall clock, as the grade's: the grain lives on while paused) */ t.lively.value.set(this.env.rain?.visible ? 1 : 0, Math.min(1, this.streaks.shown / 12)); t.begin(this.camera); }
       try { if (t) this.traffic?.movers(t); c.render(dt); } finally { t?.end(this.camera); }
+      unlightCar();
+      if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) { this.style.lift.set(lift, glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
+    } else if (this.style) { this.style.lift.set(STEP_LIFT * adapt, STEP_GLARE * glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
     EYE.value = 0; NEON.value = 0; GOLD.value = 0; LIQUID.value = 0; LIQUID_DAY.k.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);
@@ -7257,7 +7269,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private leaveFoot(stepping = false) {
     // (a step cut short, by a lost page, a quit or a restart: nobody is left to ease the worn stones, the thinned shadow
     // and the dark light strips back, and the stones ride on the car)
-    if (!stepping) { this.crossing?.cancel(); this.crossing = null; this.car?.door?.lighten(0); this.car?.door?.shade?.(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
+    if (!stepping) { this.crossing?.cancel(); STEP_HOLD.clear(); this.crossing = null; this.car?.door?.lighten(0); this.car?.door?.shade?.(0); this.car?.dimStrips(0); STEP_U.bare.value = 0; }
     this.stopFootPoll();
     const f = this.foot; this.foot = null;
     try { f?.dispose(); } catch (e) { console.warn('venue dispose', e); }
@@ -7402,6 +7414,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.shadows?.dispose();
     this.offBodywork(); this.car.releaseBodywork();
     this.reflected?.dispose();
-    this.renderer.dispose();
+    STEP_HOLD.leave('drive', this.renderer); this.renderer.dispose();
   }
 }
