@@ -58,7 +58,7 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **ChatGPT's job now** (owner asked at 9:47 PM PT Dec 27): Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look at it, test it, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
 
-**On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. ChatGPT's trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged.
+**On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. ChatGPT's trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged. **The owner halted all film work** (Dec 27, 10:13 PM PT): don't redraw the Rovente's shots, don't render anything new until they ask.
 
 **Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only. It merges v117 now; the main chat reviews and joins its steps.
 
