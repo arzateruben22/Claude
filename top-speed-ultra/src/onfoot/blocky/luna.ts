@@ -20,7 +20,7 @@ import { blockyRig, Layout } from './figure';
 import type { Look } from './spec';
 import { ROW } from './faces';
 import { lunaHead, clamp } from './luna-head';
-import { lunaBody, LunaFit } from './luna-body';
+import { floorShare, lunaBody, LunaFit } from './luna-body';
 import { CROTCH, SKIRTS } from './luna-outfit';
 import { laced, lunaWears, TONES } from './luna-cloth';
 import { LunaMotion } from './luna-motion';
@@ -61,7 +61,7 @@ export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion, hands: HandRig, wears: 
   for (let v = h.hair[0]; v < h.hair[1]; v++) bind(v, mo.hairInfluence(px(v)));
   // (a daisy is stiff: all of it goes with the hair at its middle)
   for (let v = h.daisies[0], n = (h.daisies[1] - h.daisies[0]) / 5, k = 0; k < 5; k++) { const c: V3 = [0, 0, 0]; for (let i = 0; i < n; i++) { const p = px(v + k * n + i); for (let d = 0; d < 3; d++) c[d] += p[d] / n; } const L = mo.hairInfluence(c); for (let i = 0; i < n; i++) bind(v + k * n + i, L); }
-  for (let v = b.skirt[0]; v < b.skirt[1]; v++) { const up = clamp((M.pos[v * 3 + 1] - FIT.belt - 0.01) / 0.1); bind(v, up > 0 ? [[B.chest, up], [B.hips, 1 - up]] : mo.skirtInfluence([M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]])); }
+  for (let v = b.skirt[0]; v < b.skirt[1]; v++) { const up = clamp((M.pos[v * 3 + 1] - FIT.belt - 0.01) / 0.1); const p: V3 = [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]], leg = floorShare(p, FIT.belt), left = clamp(0.5 + p[0] / 0.12); bind(v, up > 0 ? [[B.chest, up], [B.hips, 1 - up]] : leg > 0.002 ? [[B.thighL, leg * left], [B.thighR, leg * (1 - left)], ...mo.skirtInfluence(p).slice(0, 2).map(([i, w]): [number, number] => [i, w * (1 - leg)])].filter((e) => e[1] > 0.002) as [number, number][] : mo.skirtInfluence(p)); }
   // (trousers: from the hips into both thighs, so a seat or a stride parts nothing; below where the legs part each is its own)
   if (b.hips) for (let v = b.hips[0]; v < b.hips[1]; v++) { const x = M.pos[v * 3], yy = M.pos[v * 3 + 1]; if (yy < 0.7) continue; const w = clamp((0.985 - yy) / 0.13), own = clamp((CROTCH - yy) / 0.05), k = clamp(0.5 + x / 0.09) * (1 - own) + (x > 0 ? own : 0), W = w * w * (3 - 2 * w); bind(v, ([[B.hips, 1 - W], [B.thighL, W * k], [B.thighR, W * (1 - k)]] as [number, number][]).filter((e) => e[1] > 0.001).sort((p, q) => q[1] - p[1])); }
   // (her shoes bend at the ball: the front of each goes with the toes)
@@ -69,6 +69,7 @@ export function lunaMesh(lod: 0 | 1 | 2, mo: LunaMotion, hands: HandRig, wears: 
   // (packed for the graphics memory, 2026-12-22: which way a point faces, its colour and its weights in two bytes a number, not four)
   const pack = (name: string, k: number, A: Int16ArrayConstructor | Uint16ArrayConstructor) => { const a = g.attributes[name] as THREE.BufferAttribute, from = a.array as Float32Array, to = new A(from.length); for (let i = 0; i < from.length; i++) to[i] = Math.round(clamp(from[i], k === 32767 ? -1 : 0, 1) * k); g.setAttribute(name, new THREE.BufferAttribute(to, a.itemSize, true)); };
   pack('normal', 32767, Int16Array); pack('color', 65535, Uint16Array); pack('skinWeight', 65535, Uint16Array);
+  g.userData.tails = b.tails;
   return { g, face: M.faceVerts, uv: M.faceUV, lids: h.lids, effect };
 }
 
@@ -83,7 +84,7 @@ export function buildLuna(o: PersonOptions): Person {
   group.updateMatrixWorld(true); skeleton.calculateInverses();
   const wears = lunaWears(o.wardrobe), preview = !!o.wardrobePreview, effects: ReturnType<typeof signature>[] = [];
   let lapped = 0; const unseen = [0, 0, 0];
-  const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed); anim.hinge = true;
+  const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) }, anim = new Animator(rig, o.body, o.seed); anim.hinge = anim.modest = true;
   const lods: (THREE.Group | null)[] = [null, null, null], faces: ({ mesh: THREE.SkinnedMesh; verts: number[]; base: number[]; lid: { from: number; at: ['position' | 'normal', Float32Array | Int16Array, Float32Array | Int16Array][] } } | null)[] = [null, null, null], mats: THREE.Material[] = [];
   let lod = -1, row = 0;
   const buildLod = (n: 0 | 1 | 2) => {
