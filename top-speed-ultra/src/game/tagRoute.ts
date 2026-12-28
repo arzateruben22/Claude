@@ -25,7 +25,7 @@ export function nextCash(g: StreetGraph, holder: Driver, ring: Ring, random: () 
     const lateral = dz * fx - dx * fz;
     if (dx * fx + dz * fz >= TAG.DROP_NEAR && Math.hypot(dx, dz) <= TAG.DROP_FAR &&
         Math.abs(lateral) > TAG.DROP_M && Math.abs(lateral) < 17 && inside(a.x, a.z))
-      return { x: a.x, y: a.y, z: a.z, lane: true };
+      return { x: a.x, y: a.y, z: a.z, lane: true, roadId: p.id, laneIndex: lane };
   }
   // Narrow streets and corners use the original optional detour.
   for (let k = 0; k < 40; k++) {

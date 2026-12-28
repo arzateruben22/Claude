@@ -295,7 +295,7 @@ export class TagBot {
   }
 
   /** One tick. `lead` is the player's cash minus the bot's. Mercy starts after TAG.MERCY_S without the bag. */
-  step(dt: number, view: PlayerView, lead: number, drop: { x: number; z: number } | null, mercy: boolean, slow = false) {
+  step(dt: number, view: PlayerView, lead: number, drop: { x: number; z: number; roadId?: number; laneIndex?: number } | null, mercy: boolean, slow = false) {
     this.recovery = Math.max(0, this.recovery - dt);
     this.age += dt; this.retry = Math.max(0, this.retry - dt);
     this.chasePace = Math.max(Math.abs(view.v), this.chasePace - dt * 0.5);   // one corner doesn't change the pace
@@ -349,6 +349,16 @@ export class TagBot {
     } else {
       const f = this.from;
       f.x = view.x; f.z = view.z; f.drop = drop;
+      // Take the same $150 lane offered to a human Robber. LocalTraffic eases the passer
+      // across at its usual rate. Wait for space, and only on the actual signed road.
+      if (drop?.roadId === c.path.id && drop.laneIndex !== undefined && drop.laneIndex !== c.lane
+        && c.s + 10 < c.path.len && (drop.x - c.x) * Math.sin(c.h) + (drop.z - c.z) * Math.cos(c.h) > 5) {
+        const to = c.path.laneCenter(drop.laneIndex), lo = Math.min(c.d, to), hi = Math.max(c.d, to);
+        const across = (d: number) => d >= lo - 2 && d <= hi + 2;
+        if (!(view.path === c.path && Math.abs(view.s - c.s) < 10 && across(view.d))
+            && !this.fleet.cars.some(o => o !== c && o.path === c.path && Math.abs(o.s - c.s) < 12 && across(o.d)))
+          c.lane = c.to = c.from = drop.laneIndex;
+      }
       if (mercy && !this.mercyUsed) { this.mercyUsed = true; f.straight = 2; }
       if (!mercy) this.mercyUsed = false;
       // the reverse rubber band: full pace with you close, easing off when it is well clear, and hardly moving once it

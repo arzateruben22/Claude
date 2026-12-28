@@ -18,6 +18,8 @@ test('a cash lane is a steering choice on the correct half of the boulevard', ()
     const holder = { x: -d, z: 20, s: 20, h: 0, path, d };
     const prize = nextCash(city, holder, ring, () => .2);
     assert.equal(prize.lane, true);
+    assert.equal(prize.roadId, path.id);
+    assert.equal(path.laneCenter(prize.laneIndex), -prize.x);
     assert.ok(prize.x < 0 && Math.abs(prize.x - holder.x) > 6);
     assert.ok(prize.z - holder.z >= 80 && prize.z - holder.z <= 180);
     assert.equal(nextCash(city, holder, { ...ring, r: 90 }, () => .2), null);
