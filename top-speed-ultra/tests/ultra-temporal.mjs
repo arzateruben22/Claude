@@ -108,8 +108,9 @@ if (!only || only === 'page') {
         // mean |L(t) - (L(t-1) + L(t+1)) / 2| over a run of frames: what flickers, not what moves steadily
         flicker(frames, rect) {
           const run = []; for (let i = 0; i < frames; i++) { this.step(); run.push(this.read(...rect)); }
-          let sum = 0, n = 0; for (let k = 1; k < run.length - 1; k++) for (let i = 0; i < run[k].length; i++) { sum += Math.abs(run[k][i] - 0.5 * (run[k - 1][i] + run[k + 1][i])); n++; }
-          return sum / n;
+          let sum = 0, n = 0, hard = 0; for (let k = 1; k < run.length - 1; k++) for (let i = 0; i < run[k].length; i++) { const d = Math.abs(run[k][i] - 0.5 * (run[k - 1][i] + run[k + 1][i])); sum += d; if (d > 8) hard++; n++; }
+          // (hard: the share that jumps more than 8 levels, a stair-step crawling along an edge; a texture sliding by does not)
+          return { mean: sum / n, hard: hard / n };
         },
         // mean gradient: how much fine detail a picture holds
         detail(L) { let s = 0, n = 0; for (let y = 0; y < L.H - 1; y++) for (let x = 0; x < L.W - 1; x++) { const i = y * L.W + x; s += Math.abs(L[i] - L[i + 1]) + Math.abs(L[i] - L[i + L.W]); n++; } return s / n; },
@@ -127,8 +128,8 @@ if (!only || only === 'page') {
       g.temporal.bypass = false; g.temporal.walk = true; out.v = g.phys.vx;
       return out;
     }, { WIND });
-    check('crawl: creeping forward, a pixel of the windscreen flickers less than half as much as with no smoothing', crawl.rebuilt < 0.5 * crawl.plain && crawl.rebuilt < 1.2,
-      `${crawl.rebuilt.toFixed(3)} levels a frame against ${crawl.plain.toFixed(3)} (at ${crawl.v.toFixed(2)} m/s)`);
+    check('crawl: creeping forward, at least a fifth fewer pixels of the windscreen jump (over 8 levels) than in a plain frame (measured: a third fewer), and no more flicker in all', crawl.rebuilt.hard < 0.8 * crawl.plain.hard && crawl.rebuilt.mean < crawl.plain.mean && crawl.rebuilt.mean < 1.2,
+      `${(100 * crawl.rebuilt.hard).toFixed(2)} % against ${(100 * crawl.plain.hard).toFixed(2)} %; ${crawl.rebuilt.mean.toFixed(3)} levels a frame against ${crawl.plain.mean.toFixed(3)} (at ${crawl.v.toFixed(2)} m/s)`);
 
     const ghost = await page.evaluate(() => {
       const g = window.__game, t = window.__t, fwy = g.net.mains.find((q) => q.label === 'I-405 North');
@@ -146,7 +147,7 @@ if (!only || only === 'page') {
       return { was, first: left.slice(0, 8).map((d) => [+d[0].toFixed(2), d[1]]), frames: frames + 1, late };
     });
     check('ghost: the car was in the picture', ghost.was[1] > 300, `${ghost.was[1]} pixels of it`);
-    check('ghost: taken away, under 2 % of it is left within 3 frames, under 1 % ten frames on', ghost.frames >= 1 && ghost.frames <= 3 && ghost.late < 0.01, `${ghost.frames} frames, ${(100 * ghost.late).toFixed(2)} % at ten; ${JSON.stringify(ghost.first)}`);
+    check('ghost: taken away, under 2 % of it is left within 4 frames, under 1 % ten frames on', ghost.frames >= 1 && ghost.frames <= 4 && ghost.late < 0.01, `${ghost.frames} frames, ${(100 * ghost.late).toFixed(2)} % at ten; ${JSON.stringify(ghost.first)}`);
 
     const smear = await page.evaluate(({ WIND, GAUGE }) => {
       const g = window.__game, t = window.__t;

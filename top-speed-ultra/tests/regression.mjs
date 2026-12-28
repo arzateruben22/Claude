@@ -5796,6 +5796,9 @@ await group('render', async (use) => {
       await frames(page, 2, 400000);
       const noise = await read('noise');
       await loseAndRestore();
+      // (High rebuilds its picture over time since 2026-12-27, render/temporal.ts: after a restore it starts again, and two
+      // frames in it is a raw one, 3.3 levels from the settled picture. The breakage this guards does not pass with time.)
+      if (await game(page, () => !!window.__game.temporal)) await frames(page, 24, 400000);
       const after = await read('after');
       if (q === 'low') await shot('context-restored-low-seat');
       expect(after.black <= noise.black + 0.005, `${q}: ${pc(after.black)} of the frame pure black after the restore (${pc(noise.black)} before)`);
