@@ -2131,7 +2131,7 @@ function makeBody(P: ShapeParams) {
       // (predator: on the hood's front, just behind the beak, across its spine)
       const at = hoodAt as ((x: number, z: number) => number) | null;
       if (at) {
-        const z = -2.3, x = 0.045, y0 = at(0, z), nrm = v3(0, 1, -(at(0, z + 0.05) - at(0, z - 0.05)) / 0.1).normalize();
+        const z = -2.33, x = 0.055, y0 = at(0, z), nrm = v3(0, 1, -(at(0, z + 0.05) - at(0, z - 0.05)) / 0.1).normalize();
         const disc = new THREE.CircleGeometry(x, 40), up = v3(0, 0, 1).addScaledVector(nrm, -nrm.z).normalize();
         disc.applyMatrix4(new THREE.Matrix4().makeBasis(up.clone().cross(nrm).normalize(), up, nrm)); disc.translate(0, y0 + 0.004, z);
         kit.add('emblem', disc);

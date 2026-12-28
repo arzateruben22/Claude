@@ -88,17 +88,28 @@ export function roventeNose(kit: Kit, S: Skin) {
       for (let i = 0; i < n.count; i++) s += n.getX(i) * sd * face.x + n.getY(i) * face.y + n.getZ(i) * face.z;
       kit.add(key, s < 0 ? gridGeo(R, { flip: true }) : g, null, uv);
     };
+    // the same, for the inside of an opening: its normals point at the ground, so no sun or sky lies on it and it stays black
+    const pit = (rows: V3[][], face: V3, key = 'rubber', uv: number | 'keep' = 0.24) => {
+      const R = m(rows), g0 = gridGeo(R), a = g0.attributes.normal; let s = 0;
+      for (let i = 0; i < a.count; i++) s += a.getX(i) * sd * face.x + a.getY(i) * face.y + a.getZ(i) * face.z;
+      const g = s < 0 ? gridGeo(R, { flip: true }) : g0, n = g.attributes.normal as THREE.BufferAttribute;
+      kit.add(key, g, null, uv);
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, -1, 0);
+    };
     const F = v3(0.4, 0.1, -1), UP = v3(0, 1, -0.2), nU = high ? 40 : 24;
-    for (const h of [0, 0.5]) sheet('paint', ts.map((t) => { const e = E(t); return row(nU / 2, (u) => { const x = e.x * (h + u / 2); return v3(x, hoodY(e.z, x, e), e.z); }); }), UP, 1);
-    // two slashes in the hood on that crease, black and deep, their inner edge standing up as a blade
-    {
-      const eAt = (z: number) => { let lo = 0, hi = 1; for (let i = 0; i < 26; i++) { const q = (lo + hi) / 2; if (E(q).z < z) lo = q; else hi = q; } return E(lo); };
-      const at = (u: number, dx: number, off: number) => { const z = lerp(-2.2, -1.7, u), e = eAt(z), x = e.x * lerp(0.5, 0.53, u) + dx * Math.sin(Math.PI * clamp(Math.pow(u, 0.75), 0.01, 0.99)); return v3(x, hoodY(z, x, e) + off, z); };
-      const n = high ? 24 : 14, h = (u: number) => Math.sin(Math.PI * clamp(u, 0, 1));
-      sheet('rubber', [row(n, (u) => at(u, 0, 0.004)), row(n, (u) => at(u, 0.05, 0.004)), row(n, (u) => at(u, 0.1, 0.004))], UP);
-      sheet('paint', [row(n, (u) => at(u, -0.045, 0)), row(n, (u) => at(u, 0.006, 0.02 * h(u)))], v3(-0.3, 1, 0), 1);
-      sheet('rubber', [row(n, (u) => at(u, 0.006, 0.02 * h(u))), row(n, (u) => at(u, 0.008, 0.001))], v3(1, 0.1, 0));
-    }
+    // the hood in two halves, either side of its own crease; along that crease a slash is cut right through it, its inner
+    // edge standing up as a blade, its walls going down to a black floor
+    const cut = (z: number) => 0.105 * Math.pow(Math.sin(Math.PI * Math.pow(clamp((z + 2.23) / 0.51, 0, 1), 0.7)), 0.9);
+    const hood = (e: V3, x: number, dy = 0) => v3(x, hoodY(e.z, x, e) + dy, e.z), blade = (z: number) => 0.2 * cut(z);
+    sheet('paint', ts.map((t) => { const e = E(t); return row(nU / 2, (u) => hood(e, e.x * u * 0.5, blade(e.z) * sstep(0.62, 1, u))); }), UP, 1);
+    sheet('paint', ts.map((t) => { const e = E(t), x0 = e.x * 0.5 + cut(e.z); return row(nU / 2, (u) => hood(e, lerp(x0, e.x, u))); }), UP, 1);
+    const vt = row(high ? 36 : 20, (u) => v3(0, 0, lerp(-2.23, -1.72, u))).map((p) => { let lo = 0, hi = 1; for (let i = 0; i < 26; i++) { const q = (lo + hi) / 2; if (E(q).z < p.z) lo = q; else hi = q; } return E(lo); });
+    const well = (k: number, dy: number) => vt.map((e) => hood(e, e.x * 0.5 + cut(e.z) * k, dy + (k ? 0 : blade(e.z))));
+    pit([well(0, 0), well(0, -0.085)], v3(1, 0, 0));
+    pit([well(1, 0), well(1, -0.085)], v3(-1, 0, 0));
+    pit([well(0, -0.08), well(1, -0.08)], UP);
+    // a black lining under the hood: through the gap at the windscreen's foot the driver sees it, not the grille and the road
+    pit(ts.map((t) => { const e = E(t), d = lerp(0.004, 0.1, sstep(-2.48, -2.25, e.z)); return row(6, (u) => hood(e, e.x * 0.94 * u, -d)); }), UP);
     // the flank: the brow over the lamp, the cheek under it, the lower cheek down to the lip and the sill
     const band = (v0: (t: number) => number, v1: (t: number) => number, n: number) => ts.map((t) => row(n, (u) => surf(t, lerp(v0(t), v1(t), u))));
     sheet('paint', band(() => 0, lip, 2), F, 1);
@@ -107,13 +118,17 @@ export function roventeNose(kit: Kit, S: Skin) {
     // the seam with the skin: a strip just under both
     sheet('paint', [-0.012, 0.012].map((d) => down.map((p) => v3(p.x - 0.0025, p.y - (p.y > 0.6 ? 0.002 : 0), p.z + d))), v3(1, 0.3, 0), 1);
 
+    // a black slash under the cheek's blade, thickest at the mouth's corner: the blade stands over its own shadow
+    const slash = (f: number) => row(high ? 30 : 18, (u) => { const h = Math.sin(Math.PI * u ** 1.15) ** 1.2; return surf(lerp(0.4, 0.775, u), 1.03 + 0.2 * h * f, 0.003); });
+    pit([slash(0), slash(0.5), slash(1)], F);
+
     // the lamp: a black wedge cut in under the crease, two thin lines in it
     const lt = Array.from({ length: nT + 1 }, (_, i) => lerp(LAMP.t0, LAMP.t1, i / nT));
     const depth = (t: number) => -0.055 * sstep(LAMP.t0, LAMP.t0 + 0.12, t) * (1 - sstep(LAMP.t1 - 0.2, LAMP.t1, t)) - 0.002;
     const hole = (f: number, d: number) => lt.map((t) => surf(t, lerp(lip(t), wedge(t), f), d * depth(t)));
-    sheet('rubber', [hole(0, 0), hole(0, 1)], v3(0, -1, 0));
-    sheet('rubber', [hole(0, 1), hole(0.5, 1), hole(1, 1)], F);
-    sheet('rubber', [hole(1, 1), hole(1, 0)], v3(0, 1, 0));
+    pit([hole(0, 0), hole(0, 1)], v3(0, -1, 0));
+    pit([hole(0, 1), hole(0.5, 1), hole(1, 1)], F);
+    pit([hole(1, 1), hole(1, 0)], v3(0, 1, 0));
     const line = (t0: number, t1: number, f: number, w: number) => {
       const n = high ? 44 : 26, a: V3[] = [], b: V3[] = [];
       for (let i = 0; i <= n; i++) {
@@ -139,35 +154,38 @@ export function roventeNose(kit: Kit, S: Skin) {
     const tc = 0.72, mt = Array.from({ length: nT + 1 }, (_, i) => (tc * i) / nT);
     const throat = (dy: number, dz: number, dx = 0) => mt.map((t) => { const b = B(t); return v3(b.x - dx * sstep(0.3, 0.6, t), Math.max(YL - 0.004, b.y + dy), b.z + dz); });
     sheet('paint', [throat(0, 0), throat(0.004, 0.02, 0.012)], v3(0, -1, -0.5), 1);
-    sheet('rubber', [throat(0.004, 0.02, 0.012), throat(0.004, 0.24, 0.03)], v3(0, -1, 0));
+    pit([throat(0.004, 0.02, 0.012), throat(0.004, 0.24, 0.03)], v3(0, -1, 0));
     const wall = (dz: number, dx: number, k: number) => { const top = throat(0.004, dz, dx); return row(k, (u) => v3(0, u, 0)).map(({ y: u }) => top.map((p) => v3(p.x, lerp(p.y, YL - 0.004, u), p.z))); };
-    sheet('rubber', wall(0.23, 0.03, 1), v3(0, 0, -1));
-    sheet('scoopMesh', wall(0.075, 0.016, 3), v3(0, 0, -1), 1);
+    pit(wall(0.23, 0.03, 1), v3(0, 0, -1));
+    // (hung from the lip and leaning back, so it faces the ground and stays dark)
+    pit([0, 0.33, 0.67, 1].map((u) => throat(0.004, 0.05, 0.014).map((p) => v3(p.x, lerp(p.y, YL - 0.004, u), p.z + 0.17 * u))), v3(0, -0.5, -1), 'grille', 1);
 
-    // the splitter: a thin carbon blade, its V the beak's, its ends swept forward to points and turned up; the gold line on its lip
-    const px = curve([[0, 0], [0.55, 0.62], [0.85, 0.915], [1, 0.99]]), pz = curve([[0, -2.545], [0.25, -2.5], [0.5, -2.405], [0.75, -2.265], [0.88, -2.165], [0.95, -2.15], [1, -2.2]]);
-    const py = (x: number) => YL + 0.055 * sstep(0.86, 0.99, x) ** 1.4, ns = high ? 48 : 28;
+    // the splitter: a thin carbon blade, its V the beak's, its ends turned up; the gold line on its lip
+    const px = curve([[0, 0], [0.55, 0.62], [0.85, 0.915], [1, 0.99]]), pz = curve([[0, -2.545], [0.25, -2.5], [0.5, -2.405], [0.75, -2.265], [0.88, -2.165], [0.94, -2.135], [1, -2.165]]);
+    const py = (x: number) => YL + 0.024 * sstep(0.9, 0.99, x), ns = high ? 48 : 28;
     const edge = row(ns, (u) => { const x = px(u); return v3(x, py(x), pz(Math.min(1, x / 0.99))); });
-    const rear = edge.map((p) => v3(p.x * 0.985, p.x > 0.9 ? py(p.x) : YL, -1.86));
+    const rear = edge.map((p) => v3(p.x * 0.968, YL, -1.72));
     const dn = (r: V3[], d: number) => r.map((p) => v3(p.x, p.y - d, p.z));
-    const mid = edge.map((p) => v3(p.x * 0.985, p.y, p.z + 0.075));
+    const mid = edge.map((p) => v3(p.x * 0.985, lerp(YL, p.y, 0.7), p.z + 0.1));
     sheet('carbon', [edge, mid], UP, 0.4);
-    sheet('rubber', [mid, rear], UP, 0.4);
-    sheet('carbon', [dn(edge, 0.018), dn(rear, 0.018)], v3(0, -1, 0), 0.4);
+    pit([mid, rear], UP);
+    sheet('carbon', [dn(edge, 0.018), dn(mid, 0.018), dn(rear, 0.018)], v3(0, -1, 0), 0.4);
     sheet('carbon', [edge, dn(edge, 0.018)], F, 0.4);
-    sheet('carbon', [[edge[ns], rear[ns]], [dn(edge, 0.018)[ns], dn(rear, 0.018)[ns]]], v3(1, 0, 0), 0.4);
-    const gold = m([edge.map((p) => v3(p.x, p.y - 0.007, p.z - 0.002))])[0];
+    sheet('carbon', [[edge[ns], mid[ns], rear[ns]], [dn(edge, 0.018)[ns], dn(mid, 0.018)[ns], dn(rear, 0.018)[ns]]], v3(1, 0, 0), 0.4);
+    // (and on down each side, from the tip back to the wheel)
+    const gold = m([edge.map((p) => v3(p.x, p.y - 0.007, p.z - 0.002))])[0], sideG = m([row(12, (u) => (u < 0.25 ? edge[ns].clone().lerp(mid[ns], u * 4) : mid[ns].clone().lerp(rear[ns], (u - 0.25) / 0.75)).add(v3(0.001, -0.007, 0)))])[0];
+    led(sideG, () => v3(sd, 0, -0.05).normalize(), 0.014, 0.001);
     led(gold, (i) => { const a = gold[Math.max(0, i - 1)], b = gold[Math.min(gold.length - 1, i + 1)], n = v3(b.z - a.z, 0, -(b.x - a.x)).normalize(); return n.z > 0 ? n.negate() : n; }, 0.014, 0.001);
 
-    // two lower teeth each side: thin blades standing on the splitter, leaning out, their points up
-    for (const [x0, h, dx] of [[0.335, 0.15, 0.04], [0.6, 0.12, 0.05]]) {
-      const zf = pz(x0) + 0.05, tip = v3(x0 + dx, YL + h, zf + 0.075), a = v3(x0, YL, zf), b = v3(x0 - 0.032, YL, zf + 0.15), c = v3(x0 + 0.032, YL, zf + 0.15);
-      sheet('carbon', [[a, a], [b, tip]], v3(-1, 0, -0.5), 0.4); sheet('carbon', [[a, a], [c, tip]], v3(1, 0, -0.5), 0.4);
+    // two claws each side: thin blades standing on the splitter, bent out, their points up
+    for (const [x0, h, dx, w] of [[0.29, 0.225, 0.075, 0.014], [0.55, 0.2, 0.1, 0.014]]) {
+      const zf = pz(x0) + 0.075, rib = (u: number, s: number) => { const x = x0 + dx * u * u, k = w * (1 - u) ** 0.5; return v3(x + s * k, YL + h * u, zf + 0.03 * Math.sin(Math.PI * u) + (s ? 0.05 * (1 - u) ** 0.8 : 0)); };
+      for (const s of [-1, 1]) sheet('aero', Array.from({ length: 8 }, (_, i) => [rib(i / 7, 0), rib(i / 7, s)]), v3(s, 0, -0.4), 1);
     }
     // five gill slashes behind the lamp: a black cut, the metal ahead of it standing proud as a blade
     for (let j = 0; j < 5; j++) {
       const t0 = 0.765 + 0.044 * j, v0 = 0.6 - 0.02 * j, v1 = 1.42, n = high ? 12 : 7, at = (u: number, dt: number, off: number) => { const v = lerp(v0, v1, u); return surf(Math.min(0.995, t0 + 0.05 * (1 - u) + dt * Math.sin(Math.PI * clamp(u, 0.02, 0.98)) ** 0.5), v, off); };
-      sheet('rubber', [row(n, (u) => at(u, 0, 0.0025)), row(n, (u) => at(u, 0.027, 0.0025))], v3(1, 0, -0.3));
+      pit([row(n, (u) => at(u, 0, 0.0025)), row(n, (u) => at(u, 0.027, 0.0025))], v3(1, 0, -0.3));
       sheet('paint', [row(n, (u) => at(u, -0.01, 0.0005)), row(n, (u) => at(u, 0.004, 0.008))], v3(1, 0, -0.5), 1);
       sheet('paint', [row(n, (u) => at(u, 0.004, 0.008)), row(n, (u) => at(u, 0.004, 0.002))], v3(0.2, 0, 1), 1);
     }
@@ -176,15 +194,16 @@ export function roventeNose(kit: Kit, S: Skin) {
       const z0 = -1.52 + 0.13 * j, n = high ? 10 : 6;
       const at = (u: number, dz: number, off: number) => { const z = z0 + dz + 0.1 * (1 - u), x = S.ridgeX(z) - lerp(0.2, 0.025, u); return v3(x, S.top(z, x), z).addScaledVector(S.topNormal(x, z), off); };
       const w = (u: number) => Math.sin(Math.PI * clamp(u, 0.02, 0.98)) ** 0.5;
-      sheet('rubber', [row(n, (u) => at(u, 0, 0.003)), row(n, (u) => at(u, 0.055 * w(u), 0.003))], v3(0, 1, 0));
+      pit([row(n, (u) => at(u, 0, 0.003)), row(n, (u) => at(u, 0.055 * w(u), 0.003))], v3(0, 1, 0));
       sheet('paint', [row(n, (u) => at(u, -0.03, 0)), row(n, (u) => at(u, 0.018 * w(u), 0.016 * w(u)))], v3(0, 1, -0.3), 1);
-      sheet('rubber', [row(n, (u) => at(u, 0.018 * w(u), 0.016 * w(u))), row(n, (u) => at(u, 0.018 * w(u), 0.001))], v3(0, 0, 1));
+      pit([row(n, (u) => at(u, 0.018 * w(u), 0.016 * w(u))), row(n, (u) => at(u, 0.018 * w(u), 0.001))], v3(0, 0, 1));
     }
   }
   // the keel: the beak carried down as one long tooth, its edge forward, its point on the lower lip
   const keel = row(16, (u) => v3(0, u, 0)).map(({ y: u }) => {
     const y = lerp(0.348, YL, u), w = 0.004 + 0.135 * (1 - u) ** 1.7, z = lerp(-2.515, -2.485, u), b = z + 0.02 + w * 0.42;
-    return [v3(-w * 0.7, y, -2.34), v3(-w, y, b), v3(0, y, z), v3(w, y, b), v3(w * 0.7, y, -2.34)];
+    const k = b + 0.12 * (1 - u) ** 1.5 + 0.004;
+    return [v3(-w * 0.7, y, k), v3(-w, y, b), v3(0, y, z), v3(w, y, b), v3(w * 0.7, y, k)];
   });
   for (let j = 0; j < 4; j++) {
     const strip = keel.map((r) => [r[j], r[j + 1]]), g = gridGeo(strip), n = g.attributes.normal; let s = 0;
