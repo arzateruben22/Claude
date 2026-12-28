@@ -133,3 +133,18 @@ test("the step's lift: Retro's as it was, no veil on the realistic look", () => 
   console.log(`  realistic look: contrast kept at least ${flat.toFixed(2)}, a mid shade at most ${most.toFixed(2)} times as bright`);
   assert(flat >= 0.6, 'flattens the tones: ' + flat); assert(most <= 1.35, 'lifts the ground: ' + most);
 });
+test('the light on your car during the step is one draw\'s only, whole at the swap and gone at both ends', async () => {
+  const { outputFiles } = await build({ entryPoints: ['src/game/StepLight.ts'], write: false, bundle: true, platform: 'node', format: 'esm' });
+  const L = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+  for (const night of [0, 0.5, 1]) {
+    assert.equal(L.carLightAt(0, night), 0); assert.equal(L.carLightAt(1, night), 0); assert.equal(L.carLightAt(THRESHOLD, night), 1);
+    let last = 0; for (let p = 0; p <= 1; p += 1 / 240) { const k = L.carLightAt(p, night); assert(Math.abs(k - last) < 0.04, `a jump at ${p}`); last = k; }
+  }
+  const car = new THREE.Group(), box = new THREE.BoxGeometry(), mats = ['paint', 'leather', 'door-7a6450'].map((name) => Object.assign(new THREE.MeshStandardMaterial({ color: 0x804020, emissive: 0x201008, emissiveIntensity: 0.4, envMapIntensity: 0.7 }), { name }));
+  for (const m of [...mats, mats[0]]) car.add(new THREE.Mesh(box, m));
+  const read = () => JSON.stringify(mats.map((m) => [m.envMapIntensity, m.emissiveIntensity, ...m.emissive.toArray(), ...m.color.toArray()])), was = read();
+  for (const side of ['walk', 'drive']) for (const night of [0, 1]) for (let i = 0; i < 50; i++) {
+    L.lightCar(car, side, 1, night); assert.notEqual(read(), was); assert(mats.every((m) => m.envMapIntensity > 0.7)); L.unlightCar(); assert.equal(read(), was);
+  }
+  L.lightCar(car, 'walk', 0, 1); assert.equal(read(), was);
+});

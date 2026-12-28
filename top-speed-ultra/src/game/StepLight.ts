@@ -6,14 +6,13 @@
 import { Color, type Material, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
 import { THRESHOLD } from './CabinStep';
 
-const T = ((globalThis as any).__T ?? {}) as Record<string, number[]>;
 /** [the sky's light times its own, its own colour's share, and the same for the doorway's plain lining, which faces down and gets
  *  no sky at all on the walking pages] at the swap */
-export const STEP_CAR = { walk: { day: T.wd ?? [3.5, 0.05, 0.5], night: T.wn ?? [40, 0.1, 0.2] }, drive: { day: T.dd ?? [3.5, 0.05, 0.05], night: T.dn ?? [8, 0.04, 0.04] } };
+export const STEP_CAR = { walk: { day: [4.5, 0.05, 1], night: [40, 0.1, 0.3] }, drive: { day: [4.5, 0.05, 0.05], night: [8, 0.04, 0.04] } };
 /** by day the clear coat takes this share of it: more, and the paint went milky under the mirrored sky. Its own colour takes the rest */
 const COAT = 0.3, COAT_OWN = 0.3;
 /** the walking side: whole until this far (by night the car's side still fills the view well after the swap), gone at the walking view */
-const WHOLE = { day: 0.2, night: 0.75 };
+const WHOLE = { day: 0.2, night: 0.4 };
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 /** how much of it: on the drive's side it comes with the last of the way out, not over the seat, which has its own light */
