@@ -55,27 +55,28 @@ export const creaseDrop = (z: number, a: number) => {
 // and stay under the line of sight.
 const ahead = (z: number) => 1 - sstep(-2.2, -2.06, z);
 const foldIn = (z: number) => sstep(-1.93, -1.77, z), RISE = 0.002, SPINE = 0.046, HOLLOW = 0.034, ROUND = 0.13;
-/** The bonnet in flat planes (the owner, 2026-12-27: "structured not curved"): five straight fold lines a side, each a line
- *  from its place on the crest to its place at the screen's foot, and a plane between each two. CREST: the one straight
- *  line across the car where the bonnet turns down to the nose; the driver sees the road over it, and everything behind it
- *  stays under that line of sight. */
+/** The bonnet in flat planes (the owner, 2026-12-27: "structured not curved"): three straight fold lines a side, each running
+ *  from the badge to the screen's foot, and a plane between each two. CREST: where the bonnet turns down to the nose; the
+ *  driver sees the road over it, and everything behind it stays under that line of sight. No line across the car there (the
+ *  owner's target has none): every fold rolls over it in one arc, ARC metres each way, under where the two straight runs met. */
 export const CREST = -2.0;
 const FOOT = -1.2;
-export const innerX = (z: number) => lerp(0.2, 0.1, clamp((z - CREST) / (FOOT - CREST), 0, 1));
+const ARC = 0.27;
+// two straight runs that meet on CREST with slopes a (ahead) and b (behind), as one arc: slope and bend are both even at its ends
+const over = (z: number, a: number, b: number) => { const d = z - CREST, u = clamp((d + ARC) / (2 * ARC), 0, 1); return d <= -ARC ? a * d : d >= ARC ? b * d : a * d + (b - a) * 2 * ARC * u * u * u * (1 - u / 2); };
+export const innerX = (z: number) => 0.2 + over(Math.min(z, FOOT), 0, -0.1 / (FOOT - CREST));
 const TIP = -2.42, SOFT = 0.82, SMOOTH = 0.07;
 const broad = (z: number) => 1 - sstep(-1.0, -0.55, z);
 const planes = (z: number, a: number, fender: (a: number) => number) => {
   // (each line's height at the nose, on the crest and at the screen's foot)
-  const n = z < CREST, t = n ? clamp((z - TIP) / (CREST - TIP), 0, 1) : (z - CREST) / (FOOT - CREST), y = (tip: number, crest: number, foot: number) => (n ? lerp(tip, crest, t) : lerp(crest, foot, t));
+  const n = z < CREST, t = n ? clamp((z - TIP) / (CREST - TIP), 0, 1) : (z - CREST) / (FOOT - CREST), y = (tip: number, crest: number, foot: number) => crest + over(clamp(z, TIP, FOOT), (crest - tip) / (CREST - TIP), (foot - crest) / (FOOT - CREST));
   const P = [[0, y(0.318, 0.506, 0.632)], [innerX(z), y(0.326, 0.4985, 0.608)], [creaseX(z), y(0.338, 0.501, 0.713)]];
   // (outboard of the outer crease the round fender, its foot drawn to that crease and easing out of it before its crown)
   const xr = P[2][0];
   if (a > xr) { const u = clamp((a - xr) / (SOFT - xr), 0, 1);
-    // (the crease across the car on CREST dies out within a hand's width of that line: past it the fender is one sweep from front to back)
-    const d = Math.abs(z - CREST), soft = d < 0.25 ? -0.047 * ((d * d + 0.0625) / 0.5 - d) : 0, k = clamp((a - xr) / 0.14, 0, 1);
-    return fender(a) + (P[2][1] + soft * k * k * (3 - 2 * k) - fender(xr)) * (1 - u) * (1 - u) * (1 + 2 * u); }
+    return fender(a) + (P[2][1] - fender(xr)) * (1 - u) * (1 - u) * (1 + 2 * u); }
   // (a hint of crown, 1.5 mm: a dead flat glossy face takes a lamp's light as a whole and flashes)
-  for (let i = 1; i < 3; i++) if (a <= P[i][0] || i === 2) { const u = clamp((a - P[i - 1][0]) / (P[i][0] - P[i - 1][0]), 0, 1); return lerp(P[i - 1][1], P[i][1], u) + 0.006 * u * (1 - u) + 0.006 * t * (1 - t); }
+  for (let i = 1; i < 3; i++) if (a <= P[i][0] || i === 2) { const u = clamp((a - P[i - 1][0]) / (P[i][0] - P[i - 1][0]), 0, 1); return lerp(P[i - 1][1], P[i][1], u) + 0.006 * u * (1 - u) + 0.006 * t * (1 - t) * sstep(0, ARC, Math.abs(z - CREST)); }
   return 0;
 };
 export const bonnet = (z: number, a: number, Ws: number, roll: number, drop: number, C: number, Fh: number, crown: number, dome: (a: number) => number) => {

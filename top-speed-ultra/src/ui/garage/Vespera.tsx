@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import type { Game } from '../../game/Game';
 import { carById, type CarDef } from '../../game/cars';
 import { ownsUltra, ultraSlot } from '../../ultra/bridge';
-import { AURORA } from '../../ultra/atelier';
+import { AURORA, bodyRow, type Body } from '../../ultra/atelier';
 import { DONOR, VESPERA } from '../../ultra/vespera';
 import { ITEMS } from '../../ultra/rules';
 import { CarPicture } from '../CarPicture';
@@ -36,6 +36,17 @@ function Parts({ onReward }: { onReward: (item: string) => void }) {
   })}</div>;
 }
 
+/** a car's two bodies side by side, the one it wears lit; a tap changes it */
+export function Wear({ game, id, on, look, wear }: { game: Game; id: Body; on: boolean; look: (body: boolean) => CarLook; wear: (body: boolean) => void }) {
+  const row = bodyRow(id)!, says = `In Free Drive your ${carById(row.donor).name} wears`;
+  return <div className="gx-wear"><p>{says}</p><div role="group" aria-label={says}>
+    {[false, true].map((body) => <button key={+body} type="button" aria-pressed={body === on} data-wear={body ? id : row.donor} onClick={() => wear(body)}>
+      <CarPicture game={game} look={look(body)} className="gx-wear-pic" /><em>{body ? row.name : 'Its own body'}{body === on && <i><GxIco name="check" size={13} w={2.6} /></i>}</em></button>)}
+  </div></div>;
+}
+/** what you drive now, by the name on its card */
+export const inNow = (game: Game) => bodyRow(game.bodyOn(game.carId))?.name ?? carById(game.carId).name;
+
 export function VesperaFacts({ game, stats, look, onDrive, driving, onReward, onMsg }: { game: Game; stats: JSX.Element; look: (body: boolean) => CarLook; onDrive: () => void; driving: boolean; onReward: (item: string) => void; onMsg: (m: string, bad?: boolean) => void }) {
   const donor: CarDef = carById(DONOR), have = ownsUltra(VESPERA), owns = game.profile.p.vehicles.includes(DONOR), base = owns || game.ownerMode, on = game.bodyOn(DONOR) === VESPERA;
   const [busy, setBusy] = useState(false);
@@ -50,12 +61,9 @@ export function VesperaFacts({ game, stats, look, onDrive, driving, onReward, on
     <p className="gx-why">Drives like the {donor.name}{(have || owns) && <span><GxIco name="check" size={13} w={2.6} />{have ? 'Yours' : `${donor.name} owned`}</span>}</p>
     {stats}
     {have ? <>
-      {base ? <div className="gx-wear"><p>In Free Drive your {donor.name} wears</p><div role="group" aria-label={`In Free Drive your ${donor.name} wears`}>
-        {[false, true].map((body) => <button key={+body} type="button" aria-pressed={body === on} data-wear={body ? VESPERA : DONOR} onClick={() => wear(body)}>
-          <CarPicture game={game} look={look(body)} className="gx-wear-pic" /><em>{body ? 'OC Vespera' : 'Its own body'}{body === on && <i><GxIco name="check" size={13} w={2.6} /></i>}</em></button>)}
-      </div></div> : needs}
+      {base ? <Wear game={game} id={VESPERA} on={on} look={look} wear={wear} /> : needs}
       <div className="row gx-act">{driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>{game.carWaits ? 'For your next drive' : 'Driving it'}</em>
-        : base ? <><span className="gx-now">{game.carWaits ? 'Your next drive is in the' : 'You’re driving the'} {game.bodyOn(game.carId) ? 'OC Vespera' : carById(game.carId).name}</span><button type="button" className="gx-btn fill drive-car" aria-label="Drive the OC Vespera" onClick={onDrive}>Drive</button></>
+        : base ? <><span className="gx-now">{game.carWaits ? 'Your next drive is in the' : 'You’re driving the'} {inNow(game)}</span><button type="button" className="gx-btn fill drive-car" aria-label="Drive the OC Vespera" onClick={onDrive}>Drive</button></>
         : <button type="button" className="gx-btn fill wide" onClick={() => onReward('')}>See After Hours Cases</button>}</div>
       {/* (under Drive, so that the button is in view on arrival at 393 x 739) */}
       {base && <p className="fine gx-where">In Pursuit the {donor.name} drives in its own body.</p>}

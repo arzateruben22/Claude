@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ITEMS, LUNA, PRODUCTS, PASS, CASE_PRICES, POOL, TIERS, GOALS, SEASON, SEASON_START, SEASON_END,
+  ITEMS, LUNA, HALO, PRODUCTS, PASS, CASE_PRICES, POOL, TIERS, GOALS, SEASON, SEASON_START, SEASON_END,
   fresh, item, calendar, featured, quote, price, topUp, bundlePrice, available, transact,
   allowedCases, ODDS, reconcile, reconcileRefund, clubActive, clubWrap,
 } from '../src/ultra/rules.ts';
@@ -451,7 +451,7 @@ test('Club requires a signed-in user, daily claim resets Pacific, no ad benefit 
 
 test('catalog stays disjoint, working cosmetics only, both Ultras direct unlock exactly one Vespera',()=>{
   assert.equal(ITEMS.filter(x=>x.kind==='project').length,15);
-  assert.equal(ITEMS.filter(x=>x.kind==='case').length,LUNA.on?15:14);   // (the fourteenth is the Rooftop Key, 2026-12-22: its roof exists; the fifteenth Luna, while her switch is on)
+  assert.equal(ITEMS.filter(x=>x.kind==='case').length,14+LUNA.on+HALO.on);   // (the fourteenth is the Rooftop Key, 2026-12-22: its roof exists; then Luna and the OC Halo, each while its switch is on)
   assert.equal(new Set(ITEMS.map(x=>x.id)).size,ITEMS.length);
   assert.notDeepEqual(featured(context.now),featured(context.now+7*day));
   for(const def of ITEMS){
@@ -468,7 +468,8 @@ test('catalog stays disjoint, working cosmetics only, both Ultras direct unlock 
     if(!available(def.id,context) || !def.gems)assert.throws(()=>buy(funded(9999),def.id));
   }
   assert.throws(()=>item('oc_monarch'));
-  assert.throws(()=>item('oc_halo'));
+  // (the OC Halo is known by its id since 2026-12-27, as Luna is, so a ledger that names it loads; offered and sold only while its switch is on)
+  assert.equal(ITEMS.some(x=>x.id==='oc_halo'),HALO.on);if(!HALO.on)assert.throws(()=>buy(funded(9999),'oc_halo'),/unavailable/);
   const s=buy(buy(funded(3000),'aurora_wrap'),'aurora_shift_set');
   assert.deepEqual(s.owned,['aurora_wrap','aurora_shift_set','oc_vespera']);
   assert.equal(reconcile(s,context,s.owned),s);

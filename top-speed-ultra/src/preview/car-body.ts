@@ -18,7 +18,7 @@ import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
 import { faceFoot } from './rovente-mouth';
-import { bonnet, CREST, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
+import { bonnet, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -27,6 +27,7 @@ export interface BodyOptions {
   glass?: boolean;           // windows (and the frit); false leaves the openings to be filled by the cockpit
   clip?: (c: V3) => boolean; // keep only skin quads whose centroid passes
   extras?: boolean;          // lamps, grilles, splitter, diffuser, exhausts, wipers, badges, wing (default true)
+  wipers?: boolean;          // false: none on the glass (the OC Halo's seat: ultra/atelier.ts)
   mirrors?: boolean;         // door mirrors (default true)
 }
 export type CarBody = ReturnType<typeof makeBody>;
@@ -527,8 +528,6 @@ function makeBody(P: ShapeParams) {
       for (const z of [...zset]) if (z > ZF + a - 1e-6 && z < ZF + b + 1e-6) zset.delete(z);
       for (let k = 0; k <= n; k++) zset.add(+(ZF + a + (b - a) * (k / n)).toFixed(4));
     }
-    // (the Rovente: two stations close together on each fold across the bonnet, in place of the base ones there)
-    if (P.fangs) for (const f of [CREST]) { for (const z of [...zset]) if (Math.abs(z - f) < 0.018) zset.delete(z); zset.add(f - 0.003); zset.add(f + 0.003); }
     zset.add(ZF); zset.add(ZR);
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
@@ -785,7 +784,7 @@ function makeBody(P: ShapeParams) {
     }
 
     if (glass) buildGlass(kit, keep);
-    if (o.extras ?? true) buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high);
+    if (o.extras ?? true) buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high, o.wipers ?? true);
     kit.warp = prevWarp;
     if (o.mirrors ?? true) for (const sd of [1, -1] as const) mirrorParts(kit, sd, true);
   }
@@ -971,7 +970,7 @@ function makeBody(P: ShapeParams) {
   }
 
   // ---------------------------------------------------------------------------------------------- lamps, grilles, aero
-  function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true) {
+  function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true, wipers = true) {
     const HEAD = P.head;
     const hyper = P.noseStyle === 'hyper', racy = P.noseStyle === 'corsa' || hyper;   // carbon frames and trims
     // (the hypercar's carbon, judge round 2: one weave scale on every part, box-mapped 0.4 m a UV unit, so its 5 cm map
@@ -2170,7 +2169,7 @@ function makeBody(P: ShapeParams) {
     // wipers parked along the base of the windscreen (not on the hypercar: its narrow screen's wiper would park under
     // the cowl, out of sight, and isn't modelled; the two standard ones reached past its glass and lay across the
     // driver's view of the road as two dark bars)
-    if (P.noseStyle !== 'hyper' && keep(v3(0, 0.9, WS.zb + 0.05))) for (const [px, len] of [[-0.06, 0.6], [0.6, 0.5]] as [number, number][]) {
+    if (wipers && P.noseStyle !== 'hyper' && keep(v3(0, 0.9, WS.zb + 0.05))) for (const [px, len] of [[-0.06, 0.6], [0.6, 0.5]] as [number, number][]) {
       const path: V3[] = [];
       for (let k = 0; k <= 10; k++) { const x = px - len * (k / 10), z = WS.zb + 0.05 + 0.012 * (k / 10); path.push(v3(x, body.top(z, Math.abs(x)) + 0.016, z)); }
       kit.add('dark', tubeGeo(path, () => 0.007, 6, { rb: () => 0.004 }), null, 0.1);

@@ -288,6 +288,13 @@ The numbers (`ODDS` and `TEMPESTA` in `src/ultra/rules.ts`; tests in `tests/temp
   or country. Earned gems: 100 at the first active mile, 50 at mile 50, 100 at mile 100 (one time); 15 a week for three active miles; 25 a
   week at goal 5; 5 a day for all three daily challenges. A case is 150 gems (`CASE_PRICES`), ≈$1.50; from an empty wallet the smallest pack
   that covers one is $1.99.
+- **The OC Halo, the sixth Epic item (owner, 2026-12-23: "both", from cases and directly; built 2026-12-27, not on sale yet).** `HALO.on` in
+  `src/ultra/rules.ts` is false until its model is in the game. An ordinary Epic: 675 gems or 225 Style Credits directly, never cash, no
+  guarantee. Six Epics share the tier's 9 %, 1.5 % each while none is owned (the table above then reads 1.5 % where it says 1.8 %); the tier
+  odds do not move, and a case already waiting keeps its five Epics at 1.8 %. **It sells no speed:** the car driven is the Rossini GT until
+  the player has earned the Vela E by miles, and the Vela E after, in every mode, on every board (`src/ultra/haloDrive.ts`). Every screen
+  names the car whose speed it has now and that only driving changes it. Ages, a parent's yes and countries as for every case item. To put it
+  on sale: `on` to true, `npm run store:sync`, game and server together. Tests: `tests/halo-cases.mjs`, `halo-markup.mjs`, `halo-speed.mjs`.
 - **Luna, the fifth Epic item (owner, 2026-12-22, "her rarity will be 3/4"; look, odds and price approved; built on her branch, not live).**
   `LUNA.on` in `src/ultra/rules.ts` is true. An ordinary Epic: 675 gems or 225 Style Credits directly, looks only, no guarantee. The Epic
   tier's 9 % splits evenly over the Epics a player does not own, so each goes from 2.25 % to 1.8 % while none is owned. The tier odds
