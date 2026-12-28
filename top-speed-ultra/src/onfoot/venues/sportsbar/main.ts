@@ -56,7 +56,7 @@ import type { Quality } from '../../engine/mats';
 import { buildStreets, lightStreams, TOP, project as projectOn } from '../../engine/streets';
 import { LastCall } from '../../engine/lastcall';
 import { OverheadCamera, OverheadBlend } from '../../engine/overhead';
-import { loadSite, NO_PEOPLE, ALLOC, streetWidth } from './def';
+import { decodeGame, loadSite, NO_PEOPLE, ALLOC, streetWidth } from './def';
 import { makeBarMats, setBarNight, streetMats } from './mats';
 import { buildBarVenue } from './venue';
 import { buildBarLot, standInGeometry, markSightStalls } from './lot';
@@ -216,7 +216,20 @@ async function main(page: Embed, options: MountOptions) {
   // and vertex tints fit in half floats, including highlights above one.
   for (const { geometry } of worldMeshes) packVenueBatch(geometry, false);
   const hiOnly = worldMeshes.filter((m) => m.name.endsWith('@hi'));
-  const applyDetail = (qq: Quality) => { applyLod(worldMeshes, lodRanges, qq === 'low'); for (const m of hiOnly) m.visible = qq !== 'low'; };
+  // (v120) the map's own lane through the lot (aisle 415) lies 8 mm over the lot's asphalt and has a light value only at its
+  // bends: it hid the lamps' pools. At HD and Ultra it goes under the asphalt; Low keeps it as it was.
+  const lane = (streets.near.group.getObjectByName('near-roads') as THREE.Mesh | undefined)?.geometry.attributes.position, sunk: number[] = [];
+  const way = decodeGame(slice.seg[415].p).map(([x, z]) => toL(x, z)), onWay = (x: number, z: number) => way.some((a, k) => {
+    if (!k) return false;
+    const b = way[k - 1], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) < 5;
+  });
+  if (lane) for (let i = 0; i + 2 < lane.count; i += 3) if ([i, i + 1, i + 2].every((k) => Math.abs(lane.getY(k) - 0.02) < 1e-4 && onWay(lane.getX(k), lane.getZ(k)))) sunk.push(i, i + 1, i + 2);
+  const applyDetail = (qq: Quality) => {
+    applyLod(worldMeshes, lodRanges, qq === 'low'); for (const m of hiOnly) m.visible = qq !== 'low';
+    const y = qq === 'low' ? Math.fround(0.02) : Math.fround(0.006);
+    if (lane && sunk.length && lane.getY(sunk[0]) !== y) { for (const i of sunk) lane.setY(i, y); lane.needsUpdate = true; }
+  };
   applyDetail(quality);
   for (const m of venue.meshes) world.add(m);
   // the lot's neon, the drive's own (game/lotNeon.ts): in the scene before the venue is warmed, so the step out compiles nothing
