@@ -2485,9 +2485,16 @@ The owner, an hour after "Full Maximum ULTRACODE Overdrive our tasks!!": **"FAST
 reviews, repairs and last checks move to four helper machines (own chats, "OC Ultra v117 helper …"), and the release tests will be split over all of them.
 No check is dropped. Only the main chat merges and updates the live links.
 
+## 2026-12-27, 5:54 PM PT: v117 is live with six of Sunday's eight jobs
+
+- Live on both links: the arms when getting out, Chad's face, the map and the folding button, a harder Pursuit with SWAT walls, the shouted Heat 5 call (take A until the owner picks). The parked car in HD and the new Garage follow together in the next version.
+- **Set by the main chat, for the owner to change if they like:** no SWAT walls on two and three lane freeways or on Anaheim's streets; Easy doesn't forgive the wall; with a route on, the map still steps aside past 100 mph but the next turn stays; a tap on the map no longer
+  turns it off (Settings does); the Park prompt folds into a round P like the freeway one.
+
 ## Open (the owner decides)
 - **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
-  shout; B two men over each other; C a woman dispatcher who ends up screaming. A goes into v117 unless they pick another.
+  shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
+- **The app's one "continue" ad: also after a SWAT stop?** Built so (it was "once after a bust"); CLAUDE.md's Ads rule is only changed once they say yes.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
