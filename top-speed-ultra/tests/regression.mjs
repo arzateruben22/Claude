@@ -8145,7 +8145,7 @@ await group('phone', async (use) => {
     await frames(page, 2, 900000);
     const r = await game(page, () => {
       const box = (q) => { const e = document.querySelector(q); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return b.width ? { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) } : null; };
-      const boxes = { corner: box('.corner'), strip: box('.hud-thr'), btn: box('.hud-thrustbtn'), abil: box('.hud-ability'), gas: box('.pedal.gas'), brake: box('.pedal.brake'), steer: box('.touch-steer'), speed: box('.hud-speed'), stats: box('.hud-stats'), road: box('.hud-road'), tbar: box('.tbar') };
+      const boxes = { corner: box('.corner'), strip: box('.hud-thr'), btn: box('.hud-thrustbtn'), abil: box('.hud-ability'), gas: box('.pedal.gas'), brake: box('.pedal.brake'), steer: box('.touch-steer'), speed: box('.hud-speed'), stats: box('.hud-stats'), road: box('.hud-msg'), tbar: box('.tbar') };
       const hit = (a, b) => !!(a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b), ks = Object.keys(boxes), overlaps = [];
       for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) if (hit(boxes[ks[i]], boxes[ks[j]])) overlaps.push(`${ks[i]}/${ks[j]}`);
       window.__game.setPaused(true);
@@ -8435,8 +8435,13 @@ await group('phone', async (use) => {
         await frames(pg, 3);
         await game(pg, () => { const q = window.__notices; q.clear(); q.push('Rolling roadblock in your lane', 'bad', { ms: 60000 }); });
         await pg.waitForSelector('.hud-msg[data-kind="alert"]', { timeout: 30000 });
-        const inDrive = await game(pg, () => ({ cards: document.querySelectorAll('.notice, .toast').length, line: document.querySelector('.hud-msg-text').textContent, hidden: !!document.querySelector('.hud-msg').closest('[aria-hidden="true"]'), lives: [...document.querySelectorAll('.notices [aria-live]')].map((e) => `${e.getAttribute('aria-live')}:${e.textContent}`).join('|') }));
-        expect(!inDrive.cards && inDrive.line === 'Rolling roadblock in your lane' && inDrive.hidden && inDrive.lives === 'polite:|assertive:Rolling roadblock in your lane', `in a drive: ${JSON.stringify(inDrive)}`);
+        // (words too long for the line take turns, whole words each: every word comes, and no turn is cut off)
+        const inDrive = await game(pg, async () => {
+          const all = 'Rolling roadblock in your lane', turns = [], cut = [], t0 = performance.now(), el = () => document.querySelector('.hud-msg-text');
+          while (performance.now() - t0 < 30000 && !all.split(' ').every((w) => turns.join(' ').split(' ').includes(w))) { const e = el(), t = e?.textContent; if (t && !turns.includes(t)) { turns.push(t); if (e.scrollWidth > e.clientWidth + 1) cut.push(t); } await new Promise((r) => setTimeout(r, 40)); }
+          return { cards: document.querySelectorAll('.notice, .toast').length, turns, cut, whole: all.split(' ').every((w) => turns.join(' ').split(' ').includes(w)) && turns.every((t) => all.includes(t)), hidden: !!document.querySelector('.hud-msg').closest('[aria-hidden="true"]'), lives: [...document.querySelectorAll('.notices [aria-live]')].map((e) => `${e.getAttribute('aria-live')}:${e.textContent}`).join('|') };
+        });
+        expect(!inDrive.cards && inDrive.whole && !inDrive.cut.length && inDrive.hidden && inDrive.lives === 'polite:|assertive:Rolling roadblock in your lane', `in a drive: ${JSON.stringify(inDrive)}`);
         expect(errs.length === 0, errs.slice(0, 2).join(' | '));
         if (rm === 'no-preference') {
           // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it.
