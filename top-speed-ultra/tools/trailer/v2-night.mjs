@@ -77,6 +77,35 @@ const NO_SIGN_BACKS = `(g) => {
   });
   return { skyReflection: true, signBacks: n / 2 };
 }`;
+// The direction boards to Vega & Vinnie's (Claudina.ts COURT_GUIDES) stand without their name on this build: a black box.
+// Fold the boards, their arrows and posts away for the shot. Metres in the city's own frame; nothing else is that near.
+const NO_GUIDE_BOARDS = `(g) => {
+  g.probeOff = true;
+  const V = g.camera.position.constructor, q = new V(), city = g.city.group;
+  const boards = [[-6548.63, -9234.65, -1.580, 0], [-6579.88, -9251.20, -2.399, 0.6], [-6590.52, -9335.07, -3.058, 1.2], [-6600.76, -9392.04, 0.013, 0]];
+  const inside = (p) => boards.some(([x, z, approach, post]) => {
+    const a = approach + Math.PI, c = Math.cos(a), s = Math.sin(a), dx = p.x - x, dz = p.z - z, u = dx * c - dz * s, v = dx * s + dz * c;
+    return Math.abs(v) < 0.12 && (Math.abs(u) < 2.72 && p.y > 2.83 && p.y < 3.9 || Math.abs(u - post) < 0.07 && p.y > -0.3 && p.y < 3.9);
+  });
+  city.updateWorldMatrix(true, true);
+  const back = city.matrixWorld.clone().invert(), done = new Set(), M = city.matrixWorld.constructor;
+  let n = 0;
+  city.traverse((o) => {
+    const P = o.isMesh && o.geometry.attributes.position, I = o.geometry?.index;
+    if (!P || o.isInstancedMesh || done.has(o.geometry)) return;
+    done.add(o.geometry);
+    const m = new M().multiplyMatrices(back, o.matrixWorld), count = I ? I.count : P.count, at = (i) => I ? I.getX(i) : i;
+    let any = false;
+    for (let i = 0; i + 2 < count; i += 3) {
+      const v = [at(i), at(i + 1), at(i + 2)];
+      if (!v.every((k) => inside(q.fromBufferAttribute(P, k).applyMatrix4(m)))) continue;
+      for (const k of v) P.setXYZ(k, P.getX(v[0]), P.getY(v[0]), P.getZ(v[0]));
+      any = true; ++n;
+    }
+    if (any) P.needsUpdate = true;
+  });
+  return { skyReflection: true, folded: n };
+}`;
 function unit(portrait) {
   const select = (wide, tall) => portrait ? tall : wide;
   function take(name, frames, scene, ...track) {
@@ -121,7 +150,7 @@ function unit(portrait) {
       [0, [0.45,6.9,-12.54], [0,0.6,6], 53, 74],
       [45, [0.32,1.06,-5.96], [0,1.4,4.6], 62, 78],
       [71, [0.12,0.34,-4.72], [0,1.52,4.91], 69, 86]),
-    take('valet', 96, { tiles: [-6594,-9324], at: { city: [-6597,-9306,-2.95], s: 67.2, d: 0.2, v: 3 },
+    take('valet', 96, { ...select({ page: NO_GUIDE_BOARDS }, {}), tiles: [-6594,-9324], at: { city: [-6597,-9306,-2.95], s: 67.2, d: 0.2, v: 3 },
       drive: { brake: [[0,0.11],[38,0.25],[49,0]] }, door: [[0,0],[50,0],[84,1],[95,1]] },
       [0, [3.85,0.46,-6.2], [-0.65,1.38,0.65], 39, 73],
       [95, select([4.81,0.88,-4.15],[5.37,0.81,-5.32]), [-0.48,1.46,0.36], 41, 72]),
