@@ -164,3 +164,10 @@
 .tag-bills i:nth-child(3) { animation-delay: .2s; --from: -8px; }
 @keyframes tag-bill { 0% { opacity: 0; transform: translate(var(--from),105px) rotate(-55deg); } 20%,80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-3px) rotate(35deg); } }
 @media (prefers-reduced-motion: reduce) { .tag-bills { display: none; } }
+
+/* A far-off rival can take the next junction. Give distance without
+   asking the player to cut across a median or flip direction. */
+.tag-pin[data-far]:not([data-edge="0"]) { left: 50% !important; top: var(--pin-t) !important; }
+.tag-pin[data-far]:not([data-edge="0"])::after { visibility: hidden; }
+.tag-splash[data-empty] svg { width: 21px; height: 21px; }
+.tag-splash[data-empty] small { font: 700 10px/1 var(--hud-sans); }

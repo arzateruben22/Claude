@@ -139,7 +139,7 @@ import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
 import { LOT_START, ORIGIN as TAPROOM_ORIGIN, SITE as TAPROOM_SITE } from '../onfoot/lot57/coords';
-import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
+import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad } from './venue-names';
 import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, tagTaught, type Actor, type Ring, type Side, type TagEvent } from './copsRobbers';
 import { FIRST_TUNE, TUNE, TagBot, lotDoor } from './anaheim/TagBot';
 import { SPLASH, Splash, type Body as SplashBody, type SplashEvent } from './splash';
@@ -147,7 +147,7 @@ import { SplashView } from './splashView';
 import { mountTagFoot, type TagFoot } from '../ui/tagFoot';
 import type { FootRound } from './footRound';
 import { FOOT } from '../onfoot/lot57/footBot';
-import { travelLane } from './anaheim/Turnaround';
+import { edgeAhead, nextCash } from './tagRoute';
 import { driver, finishSet, ladder, pace } from './tagLadder';
 import { TagBeat } from './tagBeat';
 import { TagDrive } from './tagDrive';
@@ -790,19 +790,9 @@ export class Game {
     const t = this.tag, g = this.city?.graph;
     if (!t || !g || t.rules.drop) return;
     t.drive.nextDrop = t.rules.t + .25; // retry off the physics clock when no street fits
-    const u = t.bot.unit, holder = t.rules.holder === 0 ? { x: this.phys.x, z: this.phys.z, h: this.phys.psi } : u ? { x: u.x, z: u.z, h: u.h } : null;
-    if (!holder) return;
-    // (the drop's whole street inside the ring, so going for it never costs the bag)
-    const inside = (p: Path) => { for (let i = 0; i < p.n; i++) if (Math.hypot(p.xs[i] - t.ring.x, p.zs[i] - t.ring.z) > t.ring.r - 30) return false; return true; };
-    for (let k = 0; k < 40; k++) {
-      const l = g.links[Math.floor(t.random() * g.links.length)];
-      if (!l || l.departure || isVenueRoadLabel(l.label)) continue;
-      const path = l.path();
-      if (path.len < 30) continue;
-      const a = path.at(path.len * (0.3 + 0.4 * t.random()), path.laneCenter(travelLane(l))), d = Math.hypot(a.x - holder.x, a.z - holder.z);
-      const ahead = (Math.sin(holder.h) * (a.x - holder.x) + Math.cos(holder.h) * (a.z - holder.z)) / Math.max(1, d) > -0.2;
-      if (d >= TAG.DROP_NEAR && d <= TAG.DROP_FAR && ahead && inside(path)) { t.rules.drop = { x: a.x, z: a.z }; this.tagDropY = a.y; return; }
-    }
+    const p = this.phys, holder = t.rules.holder === 0 ? { x: p.x, z: p.z, h: p.psi, path: this.path, s: p.s, d: p.d } : t.bot.unit;
+    const point = holder && nextCash(g, holder, t.ring, t.random);
+    if (point) { t.rules.drop = point; this.tagDropY = point.y; }
   }
   private tagDropY = 0;
   // The round's big moments (the fun pass, 2026-12-22): the bag won or lost, the Cop shaken off, a cash drop. A few words
@@ -848,7 +838,7 @@ export class Game {
     } else if (e.kind === 'drop') {
       if (loud) this.audio.pickup();
       if (t.rules.holder === 0) { this.tagMoment('Cash!', TAG.DROP, true); haptic([12]); }
-      this.tagDrop();
+      t.drive.nextDrop = t.rules.t + 4;
     } else if (e.kind === 'shake') {
       if (e.by === 0) { if (loud) this.audio.shook(); this.tagMoment('Shook the Cop!', TAG.SHAKE, true, true); haptic([12, 30, 12]); }
     } else if (e.kind === 'stash') {
@@ -1096,7 +1086,8 @@ export class Game {
       // seconds left in Diamond Boulevard's lot before the bag goes (nothing is banked there); null: not in it
       lotLeft: r.holder === 0 && this.tagInLot ? Math.max(0, TAG.LOT_S - r.camp) / (this.venueState ? TAG.PARKED : 1) : null,
       rivalAt: u ? bearing(u.x, u.z) : null,
-      dropAt: r.drop && r.holder === 0 ? bearing(r.drop.x, r.drop.z) : null,
+      edge: r.holder === 0 ? edgeAhead(t.ring, p) : null,
+      dropAt: r.drop && r.holder === 0 ? { ...bearing(r.drop.x, r.drop.z), lane: r.drop.lane } : null,
       // the stash: for the Robber only, until it is taken; the chip back in the car after taking it
       stashAt: r.canStash(0) && !t.result ? bearing(r.stash!.x, r.stash!.z) : null,
       stash: r.stash ? (r.stashTaken ? 'taken' as const : 'open' as const) : null, extra: r.extra, bonus: t.bonus,

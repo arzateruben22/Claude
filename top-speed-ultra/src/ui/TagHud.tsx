@@ -41,16 +41,22 @@ const Drops = ({ n, robber }: { n: number; robber: boolean }) => <span className
 function SplashKey({ v, game }: { v: TagView; game: Game }) {
   const id = useRef<number | null>(null), input = game.input, s = v.splash;
   const over = (e: React.PointerEvent, q: string) => { const b = document.querySelector(q)?.getBoundingClientRect(); return !!b && e.clientX >= b.left - 8 && e.clientX <= b.right + 8 && e.clientY >= b.top - 6 && e.clientY <= b.bottom + 6; };
-  const up = (e: React.PointerEvent) => { if (id.current !== e.pointerId) return; id.current = null; input.setSplash(false); input.touch.gas = input.touch.gasFinger; };
+  const release = () => {
+    id.current = null;
+    input.setSplash(false);
+    input.touch.gas = input.touch.gasFinger;
+    document.querySelector('.pedal.gas')?.classList.toggle('down', input.touch.gasFinger);
+  };
+  const up = (e: React.PointerEvent) => { if (id.current !== e.pointerId) return; release(); };
   // the button goes (the round ended, you parked) with the thumb still on it: no release will reach it, so let go here
-  useEffect(() => () => { if (id.current !== null) { id.current = null; input.setSplash(false); input.touch.gas = input.touch.gasFinger; } }, [input]);
-  return <button type="button" className="tag-splash" data-splash data-fair={s.fair ? '' : undefined} data-empty={s.tank < 1 ? '' : undefined} data-role={v.role} aria-label="Splash paint. Also holds the gas"
+  useEffect(() => () => { if (id.current !== null) release(); }, [input]);
+  return <button type="button" className="tag-splash" data-splash data-fair={s.fair && s.tank >= 1 ? '' : undefined} data-empty={s.tank < 1 ? '' : undefined} data-role={v.role} aria-label="Splash paint. Also holds the gas"
     style={{ '--tank': Math.round(s.tank * 25) + '%' } as React.CSSProperties} onContextMenu={(e) => e.preventDefault()}
     onPointerDown={(e) => { e.preventDefault(); if (id.current !== null) return; id.current = e.pointerId; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } input.setSplash(true); }}
-    onPointerMove={(e) => { if (id.current !== e.pointerId) return; const gas = over(e, '.pedal.gas'); if (gas === input.touch.splash) { input.setSplash(!gas); input.touch.gas = gas; } }}
+    onPointerMove={(e) => { if (id.current !== e.pointerId) return; const gas = over(e, '.pedal.gas'); if (gas === input.touch.splash) { input.setSplash(!gas); input.touch.gas = gas || input.touch.gasFinger; document.querySelector('.pedal.gas')?.classList.toggle('down', input.touch.gas); } }}
     onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
     <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M11 1.5c3.4 4.6 6.2 7.9 6.2 11.3a6.2 6.2 0 0 1-12.4 0C4.8 9.4 7.6 6.1 11 1.5z" fill="currentColor" /><circle cx="19.6" cy="18.4" r="2.6" fill="currentColor" /><circle cx="20" cy="6.5" r="1.7" fill="currentColor" /><circle cx="4" cy="21" r="1.7" fill="currentColor" /></svg>
-    <span>{s.tank < 1 ? 'Refill' : 'Splash'}</span>
+    <span>Splash</span>{s.tank < 1 && <small>Refill</small>}
   </button>;
 }
 
@@ -71,7 +77,7 @@ function Badge({ game, v }: { game: Game; v: TagView }) {
     el.dataset.edge = String(edge);
   }), [game]);
   const s = v.splash, cop = !s.loose && v.role === 'robber', to = s.loose ? s.bagAt : v.rivalAt;
-  return <div ref={ref} className="tag-pin" data-cop={cop ? '' : undefined} data-ready={s.fair && !s.loose ? '' : undefined}>
+  return <div ref={ref} className="tag-pin" data-far={to && to.metres > 95 ? '' : undefined} data-cop={cop ? '' : undefined} data-ready={s.fair && !s.loose ? '' : undefined}>
     <span>{cop ? <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 13l2-8h14l2 8v6h-3v-2H6v2H3z" fill="currentColor" />
       <path d="M7 7h10l1 4H6zM5 13h4v2H5zm10 0h4v2h-4z" fill="#07306e" />
@@ -82,7 +88,7 @@ function Badge({ game, v }: { game: Game; v: TagView }) {
   </div>;
 }
 
-function Direction({ to }: { to: NonNullable<TagView['dropAt']> }) {
+function Direction({ to }: { to: NonNullable<TagView['rivalAt']> }) {
   return <><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" style={{ transform: 'rotate(' + to.turn + 'rad)' }}>
     <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" /></svg>{metres(to.metres)}</>;
 }
@@ -91,15 +97,26 @@ function Direction({ to }: { to: NonNullable<TagView['dropAt']> }) {
 function hint(v: TagView, touch: boolean) {
   const s = v.splash;
   if (s.loose) return s.locked ? 'Stay close to the bag' : 'Drive over the gold bag';
-  if (v.out) return 'Turn back · ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
+  if (v.out) return 'Outside · bag swaps in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
+  if (v.edge && v.lotLeft === null) return 'Turn soon · edge in ' + v.edge + ' m';
   if (v.wrong) return 'Turn around';
   if (v.lotLeft !== null && v.stashAt) return 'Park for the stash';
   if (v.line.startsWith('Last 15')) return 'Double cash!';
-  if (v.role === 'robber') return v.t < 4 ? 'Keep moving to earn cash' : v.hot ? (touch ? 'Hold SPLASH to slow the Cop' : 'Hold F to slow the Cop') : '';
+  if (v.role === 'robber') {
+    if (v.t < 3) return touch ? 'Hold SPLASH · drive for cash' : 'Keep moving to earn cash';
+    if (v.stashAt && v.stashAt.metres < 85) return 'Park for the stash';
+    const d = v.dropAt;
+    if (d?.lane && Math.abs(d.turn) < .9 && d.metres > 12) {
+      const side = Math.sin(d.turn) * d.metres;
+      return Math.abs(side) < 4 ? 'Straight for $150' : side < 0 ? 'Steer left for $150' : 'Steer right for $150';
+    }
+    return v.hot && s.tank >= 1 && !s.slow ? (touch ? 'Hold SPLASH to slow the Cop' : 'Hold F to slow the Cop') : '';
+  }
+  if (v.rivalAt && v.rivalAt.metres > 95) return 'Keep driving to catch up';
   if (s.count === 2) return 'One more splash!';
   if ((!v.lesson && v.t > 4) || s.onIt > 2) return '';
   if (s.fair || s.count) return touch ? 'Hold SPLASH · 3 to pop' : 'Hold F · 3 splashes to pop';
-  return touch ? 'Hold SPLASH to chase' : 'Hold W to chase the bag';
+  return touch ? 'Hold SPLASH to drive' : 'Hold W to chase the bag';
 }
 
 export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(function TagHud({ game, touch = false }, ref) {
@@ -117,7 +134,7 @@ export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(fun
       {v.moment?.cash ? <Bills key={'prize' + v.moment.n} cash={v.moment.cash} mine />
         : v.bank && !v.moment && <Bills key={v.bank.at} cash={v.bank.cash} mine={v.bank.by === 0} />}
       <div className="tag-pill">
-        <div className="tag-you"><strong className="tag-role">{s.loose ? 'Grab the bag' : robber ? <>You · Robber <Bag /></> : 'You · Cop'}</strong>
+        <div className="tag-you"><strong className="tag-role">{s.loose ? s.locked ? 'Bag loose' : 'Grab the bag' : robber ? <>You · Robber <Bag /></> : 'You · Cop'}</strong>
           <b>{money(v.you)}</b>{v.hot && robber && !s.loose && <em>×2</em>}</div>
         <div className="tag-clock"><time>{clock(v.left)}</time>{!s.loose && <Drops n={s.count} robber={robber} />}</div>
         <div className="tag-rival"><strong>{!robber && !s.loose && <Bag />} {v.driver}</strong><b>{money(v.rival)}</b></div>

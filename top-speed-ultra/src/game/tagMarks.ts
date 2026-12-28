@@ -82,6 +82,7 @@ export class TagMarks {
     if (drop && !loose) {
       const x = drop.x - ORIGIN.x, z = drop.z - ORIGIN.z;
       this.disc.position.set(x, drop.y + 1.3 + Math.sin(this.t * 2.2) * 0.1, z);
+      this.disc.scale.setScalar(1.2 + .75 * clamp((this.eye.distanceTo(this.disc.position) - 12) / 60, 0, 1));
       this.disc.rotation.y = Math.atan2(this.eye.x - x, this.eye.z - z) + Math.sin(this.t * 1.7) * 0.35;
     }
     // the stash: a beam three storeys tall over the yard, seen over the fence and the Shed from the streets round it

@@ -55,6 +55,10 @@ export class TagDrive {
       const dx = at.x - p.x, dz = at.z - p.z;
       const ahead = dx * Math.sin(p.psi) + dz * Math.cos(p.psi);
       const side = dz * Math.sin(p.psi) - dx * Math.cos(p.psi);
+      // On a clear straight, close the empty space sooner. Still use
+      // the normal throttle and start easing off well before paint range.
+      if (at === rival && !outside && ahead > 45 && Math.abs(angle) < .26 && Math.abs(input.steer) < .35)
+        limit += Math.min(8, (ahead - 45) * .16);
       if (!outside && ahead > 0 && ahead < 48 && Math.abs(side) < 8) {
         offset = offset * .55 + side * .45;
         // Sit close enough to lob three times without driving straight through.

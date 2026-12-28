@@ -100,7 +100,7 @@ export class TagRules {
   out = 0; lot = 0;
   /** seconds since the player last held the bag (the computer Robber's mercy) */
   noBag = 0;
-  drop: { x: number; z: number } | null = null;
+  drop: { x: number; z: number; lane?: boolean } | null = null;
   /** seconds the clock was extended (the stash, step 7); the round ends at ROUND + extra */
   extra = 0;
   /** the Diamond Boulevard stash (null: none this round, e.g. a ring that does not hold the lot) and whether it is gone */
