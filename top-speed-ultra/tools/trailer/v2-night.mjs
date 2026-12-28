@@ -61,12 +61,13 @@ function unit(portrait) {
     take('eye', 72, { ...lamp, drive: { stand: true }, lamps: [[0,0],[20,0],[26,0.68],[71,0.68]] },
       [0, [-1.32,0.59,3.54], [-0.7,0.53,2.10], 21, 47],
       [71, select([-2.84,0.33,2.39],[-2.45,0.42,3.61]), [-0.83,0.5,1.64], 37, 63]),
-    take('needle', 48, { ...launch, cam: 'cockpit', cruise: 44, wake: { at: -99 },
+    take('needle', select(48, 49), { ...launch, cam: 'cockpit', cruise: 44, wake: { at: -99 },
         ...(portrait ? { cruise: 70, at: { ...launch.at, v: 42 }, page: FLAT_OUT, hideParts: ['arms'] } : {}) },
       ...(portrait ? [
         // Under the roof for all 48 frames: display, road and sun in one line, pushing in on the speed.
-        [0, [-0.2,1.03,-0.11], [-0.29,0.89,1.2], 40, 77],
-        [47, [-0.21,1.045,-0.01], [-0.31,0.80,1.2], 53, 61],
+        // Frame 0 is not in the film: the display still reads 0 on it.
+        [0, [-0.2,1.035,-0.055], [-0.29,0.88,1.2], 40, 73],
+        [48, [-0.21,1.045,0], [-0.31,0.765,1.2], 53, 51],
       ] : [
         [0, [-0.29,0.99,-0.31], [-0.35,0.76,0.8], 40, 65],
         [47, [-0.33,1.03,-0.24], [-0.34,0.96,1.4], 53, 79],

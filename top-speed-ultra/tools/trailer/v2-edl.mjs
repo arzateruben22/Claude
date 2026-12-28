@@ -36,7 +36,7 @@ function film(id, title, seconds, covers, spans) {
   cuts[id] = { title, size, list, covers };
 }
 for (const portrait of [false, true]) {
-  const take = name => ['night-' + name + (portrait ? '-v' : '')];
+  const take = name => ['night-' + name + (portrait ? '-v' : ''), portrait && name === 'needle' ? 1 : 0];
   film(portrait ? 'T1V' : 'T1', 'After Dark', 32, portrait ? 648 : 66, [
     ...['blade','eye','needle','launch','wheel','crane','dive','valet'].map(take),
     ['black',0,24], ...['power','wings','exit'].map(take), ['card',0,84],
