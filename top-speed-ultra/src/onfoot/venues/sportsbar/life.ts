@@ -1282,9 +1282,9 @@ export class BarLife {
   private inReach(): { x: number; y: number; z: number } | null {
     const p = this.ctx.person(), g = p && handPoint(p, 'R', this._v, 'cup'); if (!p || !g) return null;
     const s = Math.sin(this.ctx.player.heading), c = Math.cos(this.ctx.player.heading);
-    for (const side of [0, -0.1, 0.1]) for (let on = 0; on < 0.32; on += 0.04) {
+    for (const side of [0, -0.1, 0.1]) for (let on = 0; on < 0.4; on += 0.04) {
       const x = g.x + s * on + c * side, z = g.z + c * on - s * side, y = this.overTable(x, z, -0.05);
-      if (y !== null && Math.abs(y - g.y) < 0.4 && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) return { x, y, z };
+      if (y !== null && Math.abs(y - g.y) < 0.6 && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) return { x, y, z };
     }
     return null;
   }

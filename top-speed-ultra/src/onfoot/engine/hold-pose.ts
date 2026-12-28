@@ -110,7 +110,7 @@ export const SET_S = 0.6;
  *  in and out over a quarter second, out in front of you, over a lap or beside a hip, never in them. A sip, a toast or a gulp of water
  *  (the `drink` clip) takes the rim to your lips, tips the glass and brings it back: how far comes from the clip itself, whoever started it */
 export class Holding {
-  private of: Person | null = null; private k = [0, 0]; private rise = [0, 0]; private bones: (THREE.Object3D | null)[][] = []; private head: THREE.Object3D | null = null; private chest: THREE.Object3D | null = null;
+  private of: Person | null = null; private k = [0, 0]; private rise = [0, 0]; private way = [0, 0]; private bones: (THREE.Object3D | null)[][] = []; private head: THREE.Object3D | null = null; private chest: THREE.Object3D | null = null;
   private q = new THREE.Quaternion(); private ax = new THREE.Vector3(); private to = new THREE.Vector3(); private aim = new THREE.Vector3();
   /** how the glass leans now, in the world (nothing: it stands upright) */
   readonly lean = new THREE.Quaternion();
@@ -123,13 +123,16 @@ export class Holding {
     hand.updateWorldMatrix(true, false); bring(arm, fore, hand, to.lerp(hand.getWorldPosition(this.ax), 1 - k));
   }
   step(p: Person, dt: number, glass: boolean, basket: boolean, clips: ClipLayer, over?: (x: number, z: number, r: number) => number | null) {
-    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = this.rise[0] = this.rise[1] = this.down = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); this.head = p.group.getObjectByName('head') ?? null; this.chest = p.group.getObjectByName('chest') ?? null; }
-    this.lean.identity(); if (this.put) this.spot.copy(this.put); this.down = clamp(this.down + (this.put ? dt / SET_S : -dt / 0.2), 0, 1);
-    clips.boat(p, basket); const bite = basket ? clips.biting(p) * this.k[1] : 0, head = this.head;
+    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = this.rise[0] = this.rise[1] = this.way[0] = this.way[1] = this.down = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); this.head = p.group.getObjectByName('head') ?? null; this.chest = p.group.getObjectByName('chest') ?? null; }
+    this.lean.identity(); if (this.put) this.spot.copy(this.put); this.down = clamp(this.down + (this.put ? dt / SET_S : -dt / 0.5), 0, 1);
+    // (a toast, a cheer or a joke can cut a sip or a bite short in one frame: the hand still takes a quarter second back)
+    this.way[0] = Math.max(clips.sipping(p), this.way[0] - 4 * dt); this.way[1] = Math.max(clips.biting(p), this.way[1] - 4 * dt);
+    if (glass && this.way[0] > clips.sipping(p)) this.head?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), -12 * DEG * (this.way[0] - clips.sipping(p))));
+    clips.boat(p, basket); const bite = basket ? this.way[1] * this.k[1] : 0, head = this.head;
     if (bite > 0) { this.chest?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.chest * bite)); head?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.head * bite)); }
     for (let i = 0; i < 2; i++) {
-      const u = this.k[i] = clamp(this.k[i] + ((i ? basket : glass) ? dt : -dt) / 0.25, 0, 1); if (u <= 0) continue;
-      const e = u * u * (3 - 2 * u), up = i ? 0 : e * clips.sipping(p), [arm, fore, hand] = this.bones[i];
+      const u = this.k[i] = clamp(this.k[i] + ((i ? basket : glass) ? dt / 0.25 : -dt / (!i && this.down > 0 ? 0.5 : 0.25)), 0, 1); if (u <= 0) continue;
+      const e = u * u * (3 - 2 * u), up = i ? 0 : e * this.way[0], [arm, fore, hand] = this.bones[i];
       carry(p, SIDES[i], e, this.q, this.ax, arm, fore, hand);
       if (!arm || !fore || !hand) continue;
       // over a table: up until what is held (and the hand under the basket) is clear of its top
@@ -145,7 +148,7 @@ export class Holding {
       if (!i && this.down > 0) for (let n = 0; n < 3; n++) {
         // (the hand turns as the arm goes: thrice is within a millimetre or two)
         if (!n) { hand.updateWorldMatrix(true, false); gripOf(hand, this.ax); const d = this.down * this.down * (3 - 2 * this.down); UP.copy(this.spot).setY(this.spot.y + GLASS.grip + 0.03 * Math.sin(Math.PI * d)); this.aim.lerpVectors(this.ax, UP, d); }
-        hand.updateWorldMatrix(true, false); gripOf(hand, this.ax); hand.getWorldPosition(this.to).add(this.aim).sub(this.ax); bring(arm, fore, hand, this.to); level(hand, 1, this.q, this.ax);
+        hand.updateWorldMatrix(true, false); gripOf(hand, this.ax); hand.getWorldPosition(this.to).add(this.aim).sub(this.ax); bring(arm, fore, hand, this.to); level(hand, this.down, this.q, this.ax);
       }
       if (up <= 0) continue;
       // (upright until it is nearly there, then tipped)
