@@ -570,6 +570,12 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
     if (!narrow) caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
     // (the foot's drain channel and seal, so the raised door's underside reads as a door's edge, not a plain board)
     const foot = (key: string, a: number, c: number, d: number) => narrow ? caps.add(key, oriented(gridGeo(inner.slice(1, nu).map((col, i) => { const p = col[0], z = lerp(f0(p.y), rb[0], (i + 1) / nu); return [a, c].map((k) => v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y - d, lerp(p.z, z, k))); })), v3(0, -1, 0))) : caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
+    // (the Rovente's rear end, 2026-12-28: a dark seal from 2.2 cm inside the skin to one straight line, so the channel's wave does not show
+    // against the lining. In the foot seal's own mesh: no draw call more. Up to the leaf's own top, over the lip)
+    if (rovente) {
+      const e = inner[nu], o = outer[nu], b = e[0], t = e[nv], line = (y: number) => lerp(b.x, t.x, (y - b.y) / (t.y - b.y)), off = Math.max(...e.map((g) => g.x - line(g.y))) + 0.006;
+      caps.add('seal', oriented(gridGeo(e.map((g, j) => [Math.min(g.x, o[j].x + 0.022), line(g.y) + off].map((x) => v3(x, g.y, g.z + 0.003)))), v3(0, 0, 1)));
+    }
     foot('seal', 0.12, 0.2, 0.004); foot('seal', 0.78, 0.82, 0.003); foot('plate', 0.4, 0.62, 0.003);
     caps.build(m, capG); capG.position.set(0, 0, 0);
     lip.build(m, lipG);
