@@ -43,7 +43,7 @@ test('the cockpit asks for them: on High they hold the shared rim, and the arms 
     const plain = arms(id), pic = arms(id, { picture: true });
     assert.equal(mesh(plain, 'skin-picture'), undefined, `${id}: a picture mesh nobody asked for`); assert.ok(mesh(pic, 'skin-picture')?.isSkinnedMesh, `${id}: no picture mesh`);
     assert.equal(mesh(pic, 'skin-picture').skeleton, mesh(pic, 'sleeves').skeleton, `${id}: not on the arms' own bones`);
-    assert.equal(mesh(pic, 'skin-picture').visible, false, `${id}: drawn before its texture is there`); assert.equal(mesh(pic, 'skin').visible, true, `${id}: no hand at all until then`);
+    assert.equal(mesh(pic, 'skin-picture').geometry.drawRange.count, 0, `${id}: drawn before its texture is there`); assert.ok(mesh(pic, 'skin-picture').visible && mesh(pic, 'skin-picture').material.map, `${id}: not in the scene with a picture from the start, so its program would be made on the road`); assert.equal(mesh(pic, 'skin').visible, true, `${id}: no hand at all until then`);
     assert.equal(pic.stats.calls, plain.stats.calls, `${id}: more of the arms' own meshes`);
     // (the sleeve's wrist end is at the picture's wrist: the forearm bone runs to it)
     const f = M.pictureFit(id), q = new M.Quaternion().setFromAxisAngle(new M.Vector3(1, 0, 0), M.WHEEL_TILT);

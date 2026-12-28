@@ -159,6 +159,8 @@ function noRetroCast(root: THREE.Object3D) { root.traverse((o) => { if ((o as TH
 
 const ROUND_FILL = 4;   // the cabin's own light at night in a Cops & Robbers round, times every other drive's
 
+/** m an ability's push stops short by in the cars whose windscreen posts come back over the wheel (arms.ts `near`) */
+const NEAR: Record<string, number> = { 'rossini-scarlatta': 0.16, 'oc-hyper': 0.16 };
 export class PlayerCar {
   readonly root = new THREE.Group();          // position, heading, the road's grade
   readonly body = new THREE.Group();          // sprung: pitch, roll, heave, vibration
@@ -596,6 +598,7 @@ export class PlayerCar {
     this.arms = BLOCKY_HANDS
       ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
           rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : rimFor(this.custom) ?? 'shared',
+          near: NEAR[this.custom && NEAR[this.custom] !== undefined ? this.custom : c.car],
           roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa', picture: true })
       : buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
     // (the tone through the public setTone as well: the one path a tone change takes, whether or not the arms rebuilt)

@@ -2611,6 +2611,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   every bought item lands on the player's profile and comes back with Restore, and no player ever reads "test".
 - **2026-12-28, ~11:21 AM PT:** "FABLE ULTRACODE THE HANDS" and "And the menu cinematic scene!!!". Read in session as: both go to
   Fable agents in a workflow of the main chat, now; the menu film is wanted (all cars), not only looked at.
+- **2026-12-28, ~11:24 AM PT:** "How do I turn on the live server?" Answered from `server/README.md`: a Supabase project the owner
+  creates, its keys kept out of chat and the repo; gems, Club, Pass and the numbered car also need Apple's production
+  checks built on the server first. Version 1's three items need no server.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
@@ -2635,3 +2638,21 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~3:20 PM, the same chat: "Even the outskirts houses need real life improvements impersonating realistic houses". Read in
   session as: the houses and buildings beside the freeway (`world/Terrain.ts` `house()`, `road/props.ts`) are part of this job;
   queued in the plan as its own step (form, windows with depth, roofs, yards, light), after the step in flight.
+
+## Leila and Jessica nearer their pictures (2026-12-28, ~12:20 PM PT)
+- With a picture of two character cards (`images/leila-jessica-target-2026-12-28/leila-jessica-cards.png`): "Revise these characters
+  as well too so they can match the pictures". Read in session as: rebuild Leila and Jessica (`jas-cruz`) the way Chad was rebuilt
+  today. Brief: `briefs/leila-jessica-closer-2026-12-28.md`.
+- The same hour, shown to the owner, no answer yet: Chad rebuilt (e1b20558a, local), the abilities (c66c69545), Chad's hands from the picture.
+- ~12:25 PM PT, with a crop of the open push hand from the abilities picture (`images/hands-rejected-2026-12-28/push-hand-owner-crop.png`):
+  "Hands still need to be fixed". Read in session as: the push hand must get the same real look as the picture hands; added to
+  `briefs/hands-from-the-picture-2026-12-28.md`.
+- ~12:32 PM PT, on the two abilities clips from Chad's seat: "Okay arms look way too skinny and long and thumbs still look weird wtf".
+  Added to `briefs/hands-from-the-picture-2026-12-28.md` (thicker, shorter-reading arms; thumbs as in the picture; the push hand too).
+
+## The live server, first half (2026-12-28, ~12:45 PM PT)
+- The owner made the Supabase project `oc-ultra` (project URL https://geristumrfuhkcxffbqe.supabase.co), ran
+  `server/supabase/all-in-one.sql` in its SQL Editor and gave the project URL and the publishable key in chat. Checked from here
+  with that key: the tables from the first to the last setup file exist and refuse anonymous reads. The publishable key is not in
+  the repository; it goes in as a build setting when live mode is turned on. Still to do, on the owner's Mac: the server functions
+  and their secrets. Live mode stays off until the owner says so.

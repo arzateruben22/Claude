@@ -46,3 +46,36 @@ On the abilities clips from Chad's seat (`control/gfx/abilities-2026-12-28/*.mp4
 as in the owner's picture (measure sleeve width against hand width there and match it), arms that do not read long (the elbow
 low and near, as the picture's framing), and thumbs that wrap the rim like the picture's, on the wheel AND on the open push hand.
 Show a seat-view frame beside the picture at phone size in the proofs, straight and during the push.
+
+## Built: Chad's picture hands are in the game's code (2026-12-28, ~1:45 PM PT, `claude/hands-fable-local`)
+
+Proof: `control/hands-picture-2026-12-28/` (`chad-proof.jpg`: the picture, the game straight, 35 left, 35 right, night, sunset, one
+crop; `chad-phone.jpg` at 393 x 852; `chad-phone-beside.jpg`; `chad-off-the-wheel.jpg`; `chad-turned-and-night.jpg`;
+`chad-before-and-now.jpg`; `chad-close-left.jpg`, `chad-close-right.jpg`). Results and what was not run: PROGRESS, the same time.
+
+- **In the game.** `src/onfoot/blocky/picture-hands.ts` and `src/onfoot/blocky/picture/` (mesh, texture, placement, made by the tool).
+  `arms.ts` uses them when the cockpit asks (`picture: true`, `PlayerCar.ts`): High and Ultra, the shared rim, bare hands, a driver who
+  has them (today: Chad). Retro Low, the Rovente's rim, the thin rim, the OC Halo and gloved hands keep the hands they had, to the
+  last point (tested).
+- **What is the picture and what is ours.** The hand and the wrist's skin are the picture's. The sleeve, the cuff and the diamond
+  watch are the game's own 3D ones (helper 4's cloth, cuff and watch), moved and widened to where the picture has them. The seam is
+  the cuff's edge.
+- **Turning.** The hand rides the rim; the wrist and forearm follow to the elbow. Looked at 12, 20 and 35 degrees, both ways.
+- **Off the wheel** (gear, wave, watch, the push, getting out): the picture's hand gives way to the hand with fingers over the first
+  third of the move, in a fine dot pattern, and takes over again on the way back. For about a tenth of a second the two are seen
+  through each other in different places. The hand that is off the wheel is still the old one: long fingers, flat skin. The owner's
+  "Hands still need to be fixed" and "arms too skinny and long, thumbs weird" for the push hand are NOT answered by this.
+- **Night.** The picture's light is mostly out of the texture, so the hands go dark with the cabin. The back of a hand lying as in the
+  picture faces the driver, away from the display, and took almost none of the display's light: dark red-brown beside a white cuff.
+  That light now comes round further on these hands (`cabin-light.ts`, `fillWrap`).
+- **Cost on High and Ultra, Chad, on the wheel:** 13,253 triangles in 2 draw calls (before: 22,919 in 2), one texture of 868 x 525
+  (47 KB in the build, about 2.4 MB on the GPU with its smaller copies), 99 KB of mesh in its own part of the build, loaded when his
+  arms are built. With a hand off the wheel: 16,233 triangles in 3 draw calls. Retro Low: 22,919 in 2, as before.
+
+### The tool: one command a driver
+
+`tools/hands-picture/driver.sh <driver id> [work dir]`, then look, tune `tools/hands-picture/drivers.json`, run again; then
+`npm run build` and `node tests/picture-hands.mjs`. The steps, every setting and what to know before the other eight are in
+`tools/hands-picture/README.md`. Only Chad has been made. Not tried: a bare arm (no sleeve to end under), Tyrone at night, the
+automatic knuckle and wrist points, `driver-f` from the panel named Chadaline, `driver-m` (not in the picture).
+

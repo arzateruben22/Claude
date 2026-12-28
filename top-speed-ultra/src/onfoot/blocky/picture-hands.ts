@@ -62,8 +62,11 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(12), 4));
   // (white under the picture's own colours; what the cabin's shade and night light read as this skin's tone is the driver's)
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.64, envMapIntensity: 0.6 });
-  mat.userData.bareSkin = true; mat.userData.albedo = new THREE.Color(tone); mat.userData.picture = true;
+  // (its program is made with the others', behind the loading screen: so it has a picture from the start, one pixel of the driver's tone, and is in the scene
+  // from the start with nothing to draw. The real picture then takes that one's place and no program is made on a driven frame)
+  const c0 = new THREE.Color(tone).convertLinearToSRGB(), first = new THREE.DataTexture(new Uint8Array([c0.r * 255, c0.g * 255, c0.b * 255, 255]), 1, 1); first.colorSpace = THREE.SRGBColorSpace; first.needsUpdate = true;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.64, envMapIntensity: 0.6, map: first });
+  mat.userData.bareSkin = true; mat.userData.albedo = new THREE.Color(tone); mat.userData.picture = true; mat.userData.fillWrap = true;   // (fillWrap: cabin-light.ts, the display's light at night)
   givesWay(mat, share, true);
   // (a panel of the picture is 557 px wide and a hand in it 130: close up, on a desktop, its skin is softer than a pixel. A fine grain the size of a pore, a few
   // parts in a hundred, gone again where a pixel is larger than it is)
@@ -73,12 +76,12 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uPicGrain;\nfloat picHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }\nfloat picNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( picHash( i ), picHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( picHash( i + vec2( 0.0, 1.0 ) ), picHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }')
       .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\n{ vec2 pq = vMapUv * uPicGrain; float pw = max( fwidth( pq.x ), fwidth( pq.y ) ), pg = ( picNoise( pq ) - 0.5 ) * ( 1.0 - smoothstep( 0.35, 0.9, pw ) ) + 0.6 * ( picNoise( pq * 0.37 + 9.1 ) - 0.5 ) * ( 1.0 - smoothstep( 0.9, 2.4, pw ) ); diffuseColor.rgb *= 1.0 + 0.085 * pg; }\n#endif');
   });
-  const mesh = new THREE.SkinnedMesh(geo, mat); mesh.name = 'skin-picture'; mesh.visible = false; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false;
+  const mesh = new THREE.SkinnedMesh(geo, mat); mesh.name = 'skin-picture'; geo.setDrawRange(0, 0); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false;
   mesh.bind(skeleton, new THREE.Matrix4());
   let ok = false, gone = false, split = 0, all = 0, tex: THREE.Texture | null = null; const out: PictureHands = {
     mesh, ready: () => ok, tris: 0, bytes: 0,
-    show(right, left) { if (!ok) return; mesh.visible = right || left; if (right && left) geo.setDrawRange(0, all); else if (right) geo.setDrawRange(0, split); else geo.setDrawRange(split, all - split); },
-    dispose() { gone = true; geo.dispose(); mat.dispose(); tex?.dispose(); mesh.removeFromParent(); },
+    show(right, left) { if (!ok) return; if (right && left) geo.setDrawRange(0, all); else if (right) geo.setDrawRange(0, split); else if (left) geo.setDrawRange(split, all - split); else geo.setDrawRange(0, 0); },
+    dispose() { gone = true; geo.dispose(); mat.dispose(); tex?.dispose(); first.dispose(); mesh.removeFromParent(); },
   };
   const fill = (d: PictureData, img: HTMLImageElement | ImageBitmap) => {
     if (gone) return;
@@ -88,9 +91,9 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2, true));
     geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     geo.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I.buffer) : new Uint16Array(I.buffer), 1));
-    split = d.tris[0] * 3; all = split + d.tris[1] * 3; geo.setDrawRange(0, all);
+    split = d.tris[0] * 3; all = split + d.tris[1] * 3;
     tex = new THREE.Texture(img as HTMLImageElement); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
-    mat.map = tex; mat.needsUpdate = true; grain.value.set(d.size[0] * 1.6, d.size[1] * 1.6);   // (a grain to 0.6 of the texture's own px: about a third of a millimetre on the hand)
+    mat.map = tex; first.dispose(); grain.value.set(d.size[0] * 1.6, d.size[1] * 1.6);   // (a grain to 0.6 of the texture's own px: about a third of a millimetre on the hand)
     out.tris = d.tris[0] + d.tris[1]; out.bytes = Math.round(d.size[0] * d.size[1] * 4 * 4 / 3);
     ok = true; onReady();
   };

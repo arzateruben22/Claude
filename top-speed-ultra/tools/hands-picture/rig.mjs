@@ -17,8 +17,9 @@ export async function seat(game, id, { quality = 'high', time = 'day', viewport 
   await p.addStyleTag({ content: '.overlay,.hud,.touch,.toasts,.corner{visibility:hidden!important}' });
   // (settled: the view's own numbers the same over two seconds)
   const view = () => p.evaluate(() => { const g = window.__game, c = g.camera, a = g.car.arms; c.updateMatrixWorld(); a.group.updateMatrixWorld(true); const m = c.projectionMatrix.clone().multiply(c.matrixWorldInverse).multiply(a.group.matrixWorld); return Array.from(m.elements); });
-  for (let i = 0, was = null; i < 12; i++) { await p.waitForTimeout(2000); const now = await view(); if (was && now.every((v, j) => Math.abs(v - was[j]) < 2e-4)) break; was = now; }
-  return { b, p, turn: (rad) => p.evaluate((r) => { window.__F = r; }, rad) };
+  const settle = async () => { for (let i = 0, was = null; i < 12; i++) { await p.waitForTimeout(2000); const now = await view(); if (was && now.every((v, j) => Math.abs(v - was[j]) < 2e-4)) return true; was = now; } return false; };
+  await settle();
+  return { b, p, settle, turn: (rad) => p.evaluate((r) => { window.__F = r; }, rad) };
 }
 if (process.argv[1]?.endsWith('rig.mjs')) {
   const [game, out, id, quality = 'high'] = process.argv.slice(2), { b, p } = await seat(game, id, { quality });

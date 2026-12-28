@@ -59,7 +59,7 @@ export function buildCabin(k: Kit, high: boolean) {
   // the tub, closed: floor, sills, the sides behind the doors, the bulkheads
   c(k, 'floor', rbox(1.56, .02, 2.2, .008, 1), mat(0, R.floor - .01, .02));
   for (const s of SIDES) {
-    c(k, 'white', rbox(.1, .115, 1.5, .03), mat(s * .85, R.floor + .03, -.2)); c(k, 'alu', rbox(.05, .004, .9, .0015, 1), mat(s * .858, R.floor + .089, -.2));
+    c(k, 'white', rbox(.1, .115, 1.5, .03), mat(s * .85, R.floor + .03, -.2)); c(k, high ? 'sill' : 'alu', rbox(.05, .004, .9, .0015, 1), mat(s * .858, R.floor + .089, -.2));
     const wall = (z0: number, z1: number, n: number, x: (z: number) => number) => two(gridGeo(lin(n).map((t) => { const z = z0 + (z1 - z0) * t; return lin(3).map((q) => { const y = R.floor - .02 + (bodyTop(x(z), z) - .02 - R.floor) * q; return v(s * (x(z) + .03 * Math.sin(Math.PI * q)), y, z); }); })));
     c(k, 'pale', wall(.53, 1.4, high ? 12 : 4, (z) => Math.min(.83, canX(.86, z) - .005)));
     c(k, 'pale', wall(-1.05, -.63, high ? 6 : 2, () => .79));
