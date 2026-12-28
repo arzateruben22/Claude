@@ -45,7 +45,12 @@ for (const portrait of [false, true]) {
 film('T2', 'Heat 5', 21, 494, [
   ['v2-h1',15,90],['v2-h2'],['v2-h3'],['v2-h4'],['v2-h5'],['card',0,90],['v2-h1',0,15],
 ]);
-film('T3', 'Friday Night in OC', 24, 299, [...FRIDAY.map(t => [t.id]), ['card',0,75]]);
+// The two photographs hold the frame the shutter fires on (247 and 627). The first takes nine frames from the crowd
+// shot after it, so the picture can be read; the TV goal stays on 336. fr-goal's frames 0 and 82 are spares.
+const held = (name, f, n) => Array.from({ length: n }, () => [name, f, f + 1]);
+film('T3', 'Friday Night in OC', 24, 299, [['fr-door'], ['fr-fans',0,112], ...held('fr-fans',112,17),
+  ['fr-goal',10,82], ['fr-goal',83,182], ['fr-siren'], ['fr-wing'], ['fr-run'],
+  ['fr-photo',0,72], ...held('fr-photo',72,18), ['card',0,75]]);
 
 const hooks = {
   A: cuts.T2.list.slice(0,30), B: cuts.T2.list.slice(120,150), C: cuts.T2.list.slice(270,300),
@@ -54,7 +59,8 @@ check(hooks.B[0].join() === 'v2-h2,45' && hooks.C[0].join() === 'v2-h4,0', 'Alte
 for (const id of ['T1','T1V']) {
   check(cuts[id].list[623][0].includes('valet') && cuts[id].list[648][0].includes('power'), 'Light cue');
 }
-check(cuts.T3.list[336].join() === 'fr-goal,81', 'Goal must land with the cheer');
+check(cuts.T3.list[336].join() === 'fr-goal,83', 'Goal must land with the cheer');
+check(cuts.T3.list[247].join() === 'fr-fans,112' && cuts.T3.list[627].join() === 'fr-photo,72', 'Shutter frames');
 check(cuts.T2.list.at(-1).join() === 'v2-h1,14' && cuts.T2.list[0].join() === 'v2-h1,15', 'Loop seam');
 for (const take of HEAT) {
   const trace = [0,1,2].map(f => ({ f, heat: take.t2.heat, film: {

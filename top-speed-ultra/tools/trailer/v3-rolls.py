@@ -21,7 +21,8 @@ edit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(edit)
 film, lane, lanes = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 edl = json.loads(edit.run(['node', edit.RIG / 'v2-edl.mjs', '--json']))
-names = [n for n in dict.fromkeys(n for n, _ in edl['cuts'][film]['list']) if n in edl['shots']]
+only = sys.argv[4].split(',') if len(sys.argv) > 4 else None    # e.g. fr-fans,fr-goal: just these takes
+names = [n for n in dict.fromkeys(n for n, _ in edl['cuts'][film]['list']) if n in edl['shots'] and (not only or n in only)]
 for k, name in enumerate(names):
     if k % lanes == lane:
         job = [(name, f) for f in range(edl['shots'][name]['frames'])]

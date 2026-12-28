@@ -24,17 +24,19 @@ RIG = ROOT / 'tools/trailer'
 RESAMPLE = Image.Resampling.LANCZOS
 FF = ['ffmpeg', '-hide_banner', '-nostdin', '-loglevel', 'error', '-y']
 FILENAMES = {'T1':'T1-after-dark', 'T1V':'T1-after-dark-vertical', 'T2':'T2-heat-5', 'T3':'T3-friday-night'}
-LINES = [(0,57,'Do you know\nwho I am?'), (67,114,'Not sure.\nAsk at the bar.'),
+LINES = [(21,57,'Do you know\nwho I am?'), (67,114,'Not sure.\nAsk at the bar.'),
          (135,177,'Wait. Is that Chad?'), (183,236,'Can I get a picture?'), (570,627,'Can we get\na picture too?')]
 
+# The shutter's own frames (mix.py: 8.23 and 20.90 s): two white frames, then the picture as a print, held to the cut.
+PHOTOS = {247: (264,-3.0), 627: (645,2.6)}
+
+# Friday's cleared frames, drawn but left out of the cut.
+SPARE = {'fr-goal': (0,82)}
 # (edit in, edit out, first usable source). The turntable holds the same
-# frame until showDoors. The venue can return a cleared canvas for one
-# frame after a simulated time skip. Stay inside each camera angle and
-# stretch only the usable motion, so the TV and cheer both start at 11.2.
+# frame until showDoors. 
 TRIMS = {
     'night-wings': [(0,72,6)],
     'night-wings-v': [(0,72,6)],
-    'fr-goal': [(0,33,1),(81,114,82)],
 }
 
 
@@ -161,6 +163,45 @@ def lens(size, focus):
     return Image.fromarray((255*amount).astype('uint8')).resize(size,Image.Resampling.BILINEAR)
 
 
+@lru_cache(2)
+def photo_print(shot, f, tilt, data, size):
+    # The still in a white border, a little turned, over itself out of focus and dark (after the December 23 film).
+    w,h = size
+    im = Image.frombytes('RGB',size,data)
+    back = im.resize((w//8,h//8),Image.Resampling.BOX).filter(ImageFilter.GaussianBlur(6)).resize(size,Image.Resampling.BICUBIC)
+    back = back.point([round(x*.30) for x in range(256)]*3)
+    inner = im.resize((round(w*.84),round(h*.84)),RESAMPLE)
+    paper = Image.new('RGBA',(inner.width+52,inner.height+52),(250,249,245,255))
+    paper.paste(inner,(26,26))
+    # Turn it with clear space round it, so the paper's edge stays smooth.
+    room = Image.new('RGBA',(paper.width+8,paper.height+8),(250,249,245,0))
+    room.paste(paper,(4,4))
+    return room.rotate(tilt,Image.Resampling.BICUBIC,expand=True),back
+
+
+def photograph(pic, i, shot, f):
+    for at,(stop,tilt) in PHOTOS.items():
+        if not at <= i < stop:
+            continue
+        k = i-at
+        if k < 2:
+            return Image.blend(pic,Image.new('RGB',pic.size,'white'),(1,.86)[k])
+        paper,back = photo_print(shot,f,tilt,pic.tobytes(),pic.size)
+        # It lands: a touch large, settles in four frames, then drifts in so the hold never looks stuck.
+        zoom = (1.07,1.03,1.008,1)[min(3,k-2)]+max(0,k-5)*.0009
+        paper = paper.resize((round(paper.width*zoom),round(paper.height*zoom)),Image.Resampling.BICUBIC)
+        spot = ((pic.width-paper.width)//2,(pic.height-paper.height)//2)
+        shade = Image.new('L',pic.size)
+        shade.paste(paper.getchannel('A').point([round(x*.7) for x in range(256)]),(spot[0],spot[1]+20))
+        out = back.copy()
+        out.paste((0,0,0),mask=shade.filter(ImageFilter.GaussianBlur(26)))
+        out.paste(paper,spot,paper)
+        if k == 2:
+            out = Image.blend(out,Image.new('RGB',pic.size,'white'),.30)
+        return out
+    return pic
+
+
 def print_frame(source, film, i, shot, f, title=True):
     # Small, bounded highlight halation. The centre stays at the source resolution.
     w,h = source.size
@@ -199,10 +240,12 @@ def print_frame(source, film, i, shot, f, title=True):
     # coordinates carry it through the loop point of H1.
     grain = np.random.default_rng(f+1729).normal(127.5,1.28,(h,w)).round().astype('uint8')
     pic = ImageChops.add(pic,Image.fromarray(grain).convert('RGB'),offset=-128)
+    if film=='T3':
+        pic = photograph(pic,i,shot,f)
     if title and film=='T3':
         for a,b,line in LINES:
             if a <= i < b:
-                label(pic,(504,1290 if a<135 else 405),line,77,shadow=True)
+                label(pic,(504,405),line,77,shadow=True)
     if title and film=='T2':
         for heat,start in enumerate([0,75,180,270,375],1):
             if start<=i<start+28:
@@ -232,6 +275,8 @@ def expose(job, shots, build, reshoot, skip_capture):
         # Pilots and A/B/C hooks can come back from a single short range. Full
         # editorial takes always start from frame zero in one uninterrupted run.
         first,last = used[0],used[-1]
+        if name in SPARE or name in ('fr-fans','fr-photo'):
+            first,last,used = 0,take['frames']-1,list(range(take['frames']))    # the cut skips or holds; the roll is whole
         if used != list(range(first,last+1)):
             raise ValueError('Camera range has holes: '+name)
         partial = len(used)!=take['frames']
@@ -270,7 +315,7 @@ def expose(job, shots, build, reshoot, skip_capture):
                 raise ValueError('Garage shot ended before both doors opened')
             last = None
             for j in used:
-                if any(a<=j<first for a,_,first in TRIMS.get(name,[])):
+                if j in SPARE.get(name,()) or any(a<=j<first for a,_,first in TRIMS.get(name,[])):
                     continue
                 path = dest/name/f'f{j:04}.jpg'
                 with Image.open(path) as pic:

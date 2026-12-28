@@ -9,7 +9,8 @@ const bar = {
 const street = {
   ...portrait, cam: 'chase', hud: false, warm: 0, settle: 30,
   hide: '.hud, .tbar, .hud-assists, [class*="toast"], .notices, .corner, .touch, .touch-hint, .touch-knob, .touch-rod, .touch-pedals, .asw-knob, .asw-track, .venue-prompt, .venue-park, .street-prompt, .pintro, .tag-hud, .tag-result',
-  time: 'sunset', sky: { from: '2026-06-21T19:52:00-07:00', step: 0 },
+  // One night for the whole film: the bar's own clock says Friday 21:00, so the streets are dark too.
+  time: 'night',
   weather: 'clear', density: 'light', mode: 'pursuit', street: 'Anaheim: Harbor Blvd',
 };
 // Keep the moving cars on the game's sky reflection. A live local probe
@@ -26,7 +27,7 @@ export const FRIDAY = [
       w.track.chad = 'me'; w.track.guard = () => guard;
       const angles = [
         [21, [p(10.20,18.70,1.44),p(9.48,17.09,1.43)], [p(10.04,18.37,1.49),p(9.46,17.09,1.47)]],
-        [36, [p(10.03,17.14,1.36),p(9.59,18.67,1.47)], [p(9.85,17.51,1.43),p(9.59,18.67,1.54)]],
+        [36, [p(10.25,17.45,1.40),p(9.59,18.67,1.47)], [p(10.05,17.72,1.46),p(9.59,18.67,1.54)]],
         [57, [p(9.84,18.27,1.52),p(9.46,17.10,1.53)], [p(9.79,18.18,1.54),p(9.46,17.10,1.54)]],
         [21, [p(9.78,17.65,1.50),p(9.54,18.67,1.60)], [p(9.75,17.73,1.51),p(9.54,18.67,1.61)]],
       ];
@@ -102,7 +103,7 @@ export const FRIDAY = [
       w.note('phones '+h.fans().phones+', flashes '+h.fans().flashesDrawn);
     } }, note: 'One fan recognises him. Now they all do.' },
 
-  { id: 'fr-goal', ...chad, frames: 180, seed: 3310,
+  { id: 'fr-goal', ...chad, frames: 182, seed: 3310,
     onfoot: { ...bar, run: function* (w) {
       const h = w.h;
       // Friday of week 51. Account for pre-roll to put the fixture goal on the downbeat.
@@ -110,7 +111,7 @@ export const FRIDAY = [
       const fixture = h.tv('Fri',51).fixtures.find(x => x.ko%1440===1260 && x.home==='CGS' && x.away==='HBL');
       const goal = fixture?.events.find(e => e.kind==='goal' && e.team==='HBL' && e.score[1]===2);
       if (!goal) throw Error('No matching Friday fixture');
-      const from = (goal.t%1440-(81+15+3)/1800)/60;
+      const from = (goal.t%1440-(82+15+3)/1800)/60;
       const p = (u,v,y) => { const [x,z] = w.at(u,v); return [x,y,z]; };
       w.friday(from);
       w.stand(w.at(25.35,6.25),w.at(30,6.35)); w.track.chad = 'me';
@@ -132,7 +133,8 @@ export const FRIDAY = [
           yield {};
         }
       };
-      yield* shot(33,crowd,[p(26.52,9.14,1.93),p(22.6,7.3,1.41)]);
+      // The first frame after a skip can come back cleared: one frame more, which the cut leaves out.
+      yield* shot(34,crowd,[p(26.52,9.14,1.93),p(22.6,7.3,1.41)]);
       yield* shot(48,pose,[w.by(1.27,0.02,1.46),w.by(0,0,1.58)]);
       w.lens(...screen); w.ready(); yield { skip: 24 };
       const live = h.tv();
@@ -142,7 +144,7 @@ export const FRIDAY = [
           String(game.score)!==String(goal.score))
         throw Error('The TV cut missed the goal');
       w.note('goal '+JSON.stringify(game.score));
-      yield* shot(33,screen,[p(26.34,9.03,2.22),p(29.74,9.65,2.43)]);
+      yield* shot(34,screen,[p(26.34,9.03,2.22),p(29.74,9.65,2.43)]);
       yield* shot(39,cheer,[p(27.05,6.28,2.14),p(23.5,6.24,1.27)],5);
       yield* shot(27,deadpan,[w.by(1.08,-0.04,1.57),w.by(0,0,1.59)]);
     } }, note: 'He takes the applause. Look up.' },
@@ -154,10 +156,10 @@ export const FRIDAY = [
       { f: 29, at: [-6586.6,3.4,-9341.3], look: [-6615.8,2.35,-9343], fov: 54 },
     ] }, note: 'A siren outside Vega & Vinnie’s' },
 
-  { id: 'fr-wing', ...chad, time: 'sunset', frames: 45, seed: 3315,
+  { id: 'fr-wing', ...chad, frames: 45, seed: 3315,
     onfoot: { ...bar, run: function* (w) {
       const h = w.h, stick = { x: 0, y: 1, run: true };
-      w.clock('Fri',16.6); w.oneChad();
+      w.friday();
       const car = h.lotWorld().driver, door = h.yourCar().door;
       let nx = Math.sin(car.face), nz = Math.cos(car.face);
       if ((door.x-car.x)*nz-(door.z-car.z)*nx < 0) { nx *= -1; nz *= -1; }
@@ -165,10 +167,10 @@ export const FRIDAY = [
         const x = door.x+nx*ahead+nz*left, z = door.z+nz*ahead-nx*left;
         return y == null ? [x,z] : [x,y,z];
       };
-      w.stand(p(-5.5,0),p(2,0));
+      w.stand(p(-3.9,0),p(2,0));
       w.track.chad = 'me';
-      const a = [p(5.11,2.62,1.12),p(-1.4,-0.80,1.2)];
-      const b = [p(4.14,2.23,0.91),p(-0.35,-0.95,1.18)];
+      const a = [p(3.7,1.95,1.12),p(-1.3,-0.35,1.25)];
+      const b = [p(2.95,1.7,1.12),p(-0.2,-0.4,1.32)];
       w.clear(a[0],w.me(),0.68);
       w.lens(...a); w.ready(); yield { skip: 20 };
       yield { skip: 12, pace: 1.2, stick };
