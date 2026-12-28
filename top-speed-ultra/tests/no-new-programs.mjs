@@ -2,7 +2,7 @@
 // over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
 // thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
 //   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,pursuit-desk,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,lost,ramp-at-once]
-//                                  [--desk] [--json=file] [--times] [--who=luna|chad]   (drives and walks as her or him)
+//                                  [--desk] [--json=file] [--times] [--who=luna|chad]   (drives and walks as her or him)  [--car=rossini-scarlatta]   (any car of the garage; the first one otherwise)
 // The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
 // Anaheim's own programs are made under the menu's cover while Free Drive is picked, so the drives that go there start once the menu
 // is through with them. `ramp-at-once` starts the moment the menu shows and takes a ramp there: they are asked for on the ramp, a few
@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = process.argv.slice(2);
 const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
-const who = flag('who', ''), looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
+const who = flag('who', ''), car = flag('car', ''), looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
 const DRIVES = ['pursuit-day', 'pursuit-night', 'pursuit-desk', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'lost', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
 for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
 
@@ -257,9 +257,11 @@ for (const look of looks) for (const name of only) {
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loading-screen,.loadbar'), null, { polling: 500 });
   await page.addStyleTag({ content: '.overlay:has(.panel.paused){display:none!important}' });
   await page.evaluate(kit);
+  if (car) await page.evaluate((id) => { const g = window.__game; g.chooseOwnerCar(id); g.takeCar(); }, car);
   if (plan.menu) await page.evaluate(() => window.NP.menu());
   await page.evaluate(plan.start);
-  const start = await page.evaluate(() => ({ ...window.NP.start, quality: window.__game.settings.quality, style: window.__game.settings.style }));
+  const start = await page.evaluate(() => ({ ...window.NP.start, car: window.__game.driving, quality: window.__game.settings.quality, style: window.__game.settings.style }));
+  if (car && start.car !== car) throw Error(`${name}: the car is ${start.car}, not ${car}`);
   if (who && start.driver !== who) throw Error(`${name}: ${start.driver} drives, not ${who}`);
   if (start.quality !== (look === 'retro' ? 'low' : look)) throw Error(`asked for ${look}, drew ${start.quality} ${start.style}`);
   console.log(`\n${label}: ${start.programs} programs when the loading was over (${start.links} linked since the page opened, start ${start.ms} ms)`);
