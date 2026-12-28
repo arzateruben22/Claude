@@ -161,7 +161,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     }
     // (its two points, too fine to cut in the skin: black on it)
     for (const [a, b] of [[LX0, LX0 + 0.03], [LX1 - 0.036, LX1]]) for (const flip of [false, true]) {
-      const g = gridGeo([lampLo, lampUp].map((f, k) => Array.from({ length: 9 }, (_, i) => { const x = lerp(a, b, i / 8), h = lampUp(x) - lampLo(x); return P(x, f(x) + (k ? -1 : 1) * Math.min(0.0012 + 0.007 * (a === LX0 ? i / 8 : 1 - i / 8) ** 2, h / 2), 0.0007); })), { flip }), q = g.attributes.normal;
+      const g = gridGeo([lampLo, lampUp].map((f, k) => Array.from({ length: 9 }, (_, i) => { const x = lerp(a, b, i / 8), h = lampUp(x) - lampLo(x); return P(x, f(x) + (k ? -1 : 1) * Math.min(0.0012 + (k ? 0.007 : 0) * (a === LX0 ? i / 8 : 1 - i / 8) ** 2, h / 2), 0.0007); })), { flip }), q = g.attributes.normal;
       for (let i = 0; i < q.count; i++) q.setXYZ(i, 0, 0.05, -0.999); kit.add('rubber', g, null, 0.24);
     }
     // each arrow a flat piece between two edges, needle-sharp where they meet
