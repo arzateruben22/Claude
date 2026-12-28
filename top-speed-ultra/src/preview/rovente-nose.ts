@@ -24,7 +24,7 @@ export const creaseDrop = (z: number, a: number) => {
 };
 // ---- the bonnet's folds: two crisp ridges on that crease, flat panels in from them to a sharp crease down the middle, and
 // the fenders' tops folded to an edge. The nose's cut and everything placed on it lies ahead of where they begin.
-const foldIn = (z: number) => sstep(-2.2, -1.95, z), RISE = 0.002, SPINE = 0.036, HOLLOW = 0.02;
+const foldIn = (z: number) => sstep(-2.2, -1.95, z), RISE = 0.002, SPINE = 0.046, HOLLOW = 0.034;
 const fendIn = (z: number) => sstep(-2.04, -1.88, z) * (1 - sstep(-1.0, -0.55, z));
 /** the fender's edge, z to |x|, from the shoulder's half-width and its roll */
 export const fenderEdge = (Ws: number, roll: number) => Ws - 0.62 * roll;
@@ -36,14 +36,14 @@ export const bonnet = (z: number, a: number, Ws: number, roll: number, drop: num
   const Fe = cap(xe) - 0.004;
   const now = (x: number) => (x <= xe ? C + (Fe - C) * (x / xe) ** (crown + 0.1) : lerp(Fe, Ys, (x - xe) / (Ws - xe)));
   const bowl = (x: number) => (wf > 0 ? lerp(was(x), now(x), wf) : was(x));
-  const y = bowl(a) + dome(a);
+  const y = bowl(a) + dome(a), rise = RISE + 0.012 * sstep(-1.75, -1.5, z) * (1 - sstep(-1.35, -1.18, z));
   if (a >= xr) {
-    const d = a - xr, fall = 0.042 * wh * (1 - sstep(-1.38, -1.16, z)) * (d < 0.27 ? Math.min(1, d / 0.024) * (1 - sstep(0.1, 0.27, d)) : 0);
-    return y - Math.max(creaseDrop(z, a), fall) + (RISE - 0.007 * (1 - sstep(-1.8, -1.6, z))) * wh * (1 - Math.min(1, d / 0.024));
+    const d = a - xr, fall = (0.036 + 0.022 * sstep(-1.6, -1.48, z)) * wh * (1 - sstep(-1.38, -1.16, z)) * (d < 0.27 ? Math.min(1, d / 0.024) * (1 - sstep(0.1, 0.27, d)) : 0);
+    return y - Math.max(creaseDrop(z, a), fall) + (rise - 0.007 * (1 - sstep(-1.8, -1.6, z))) * wh * (1 - Math.min(1, d / 0.024));
   }
   const spine = SPINE * sstep(-2.0, -1.65, z) * (1 - sstep(-1.4, -1.16, z)) * Math.max(0, 1 - a / (0.8 * xr)) ** 1.25;
   const back = 1 - sstep(-1.3, -1.15, z);
-  return lerp(y, lerp(C + dome(a), bowl(xr) + dome(a), a / xr) + RISE * (a / xr) - HOLLOW * (1 - sstep(-1.5, -1.3, z)) * Math.sin(Math.PI * a / xr) - 0.007 * (a / xr) * (1 - sstep(-1.8, -1.6, z)), wh * back) + spine;
+  return lerp(y, lerp(C + dome(a), bowl(xr) + dome(a), a / xr) + rise * (a / xr) - HOLLOW * (1 - sstep(-1.5, -1.3, z)) * Math.sin(Math.PI * a / xr) - 0.007 * (a / xr) * (1 - sstep(-1.8, -1.6, z)), wh * back) + spine;
 };
 const VZ0 = -2.09, VZ1 = -1.6, ventIn = (z: number) => creaseX(z) + 0.012, ventOut = (z: number) => lerp(creaseX(z) + 0.09, 0.466, sstep(VZ0, VZ1, z));
 /** over 0 inside a bonnet vent's opening (from above) */
