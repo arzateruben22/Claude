@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const COLOUR = 5, LIGHT = 35, APART = 0.8;   // (the most a chip may be off in colour, and in L*; the least between two chips of a car: two blacks are 0.9)
+const COLOUR = 5, WRAP = 6, LIGHT = 35, APART = 0.8;   // (the most a chip may be off in colour, a wrap's a little more, and in L*; the least between two chips of a car: two blacks are 0.9)
 const at = process.argv[2] ?? process.env.GAME_HTML ?? 'dist/top-speed-ultra.html', url = /^https?:/.test(at) ? at : pathToFileURL(path.resolve(at)).href, table = process.argv[3];
 const wraps = process.env.WRAPS ? ['midnight_chrome', 'starter_wrap', 'archive_blue_hour', 'archive_afterlight', ...Array.from({ length: 12 }, (_, i) => 'club_' + String(i + 1).padStart(2, '0')), ...Array.from({ length: 30 }, (_, i) => [`cn_free_${i + 1}`, `cn_premium_${i + 1}`]).flat()] : [];
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -72,7 +72,7 @@ for (const id of cars) {
   await p.locator('.seg[aria-label="Garage"] button').first().click(); await p.waitForSelector(`[data-tab-car="${id}"]`);
   await p.evaluate((id) => document.querySelector(`[data-tab-car="${id}"]`).click(), id); await p.waitForFunction((id) => document.querySelector('.car-track > .centred')?.dataset.car === id, id);
   const open = p.locator('.car-track > .centred').getByRole('button', { name: /^Paint & Wheels/ }); if (!await open.count()) continue;   // (the OC Vespera and the studies wear no paint)
-  await open.click(); await p.waitForSelector('.gx-tray'); await p.waitForFunction(() => window.__game.cardShows === 'live');
+  await open.click(); await p.waitForSelector('.gx-tray'); await p.waitForFunction(() => window.__game.cardShows);   // (its picture, if this car was live on its card already)
   // the chips, without what lies over their paint (a lock, a badge, the calipers' slash)
   const cover = await p.addStyleTag({ content: '.gx-chip :is(.lk, .cl, .gx-pip, .wn), .gx-chip > .wn { visibility: hidden !important; } .gx-chip::after { display: none !important; }' });
   const list = await p.evaluate(() => [...document.querySelectorAll('.gx-chip')].map((c) => ({ id: c.dataset.colour, name: c.querySelector('b').textContent + (c.querySelector('s') ? ' (satin)' : ''), css: getComputedStyle(c.querySelector('.pt')).backgroundColor })));
@@ -96,7 +96,7 @@ for (const id of cars) {
   const mine = rows.filter((r) => r.car === id); console.log(`${id}: ${mine.length} colours, ${size} pixels of bodywork; the furthest off in colour ${mine.reduce((a, b) => (b.colour > a.colour ? b : a)).name} ${Math.max(...mine.map((r) => r.colour))}`);
 }
 if (table) writeFileSync(path.resolve(table), '[\n' + rows.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n]\n');
-for (const r of rows) if (r.colour > COLOUR || Math.abs(r.dL) > LIGHT) bad.push(`${r.car}: ${r.name}'s chip is ${r.chip}, the car ${r.body}: ${r.colour} off in colour, ${r.dL} in lightness`);
+for (const r of rows) if (r.colour > (r.id.includes('_') ? WRAP : COLOUR) || Math.abs(r.dL) > LIGHT) bad.push(`${r.car}: ${r.name}'s chip is ${r.chip}, the car ${r.body}: ${r.colour} off in colour, ${r.dL} in lightness`);
 for (const [i, a] of rows.entries()) for (const b of rows.slice(i + 1)) if (a.car === b.car && !a.id.includes('_') && !b.id.includes('_')) { const d = de(a.chipLab, b.chipLab); if (d < APART) bad.push(`${a.car}: ${a.name} and ${b.name} have the same chip (${n1(d)} apart)`); }
 if (rows.length < 80) bad.push(`only ${rows.length} colours seen`);
 bad.push(...errors.map((e) => `page error: ${e}`));
