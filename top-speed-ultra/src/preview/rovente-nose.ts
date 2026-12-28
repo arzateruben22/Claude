@@ -318,7 +318,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     sheet('paint', [beak(1), beak(1).map((q) => v3(q.x, q.y, Math.max(q.z + 0.05, skin(0, 0.3) + 0.24)))], 1);
 
     // (its side closed back to the wall, so nothing shows between the brow, the fang and the bonnet)
-    { const e = [-0.03, 0, 0.5, 1].map((t) => beak(t)[20]); const e2 = e.map((q) => v3(q.x, q.y, q.z + 0.07)); both('paint', [e, e2], 1); black([e2, e.map((q) => v3(q.x, q.y, q.z + 0.3))]); }
+    { const e = [-0.03, 0, 0.5, 1].map((t) => beak(t)[20]); const e2 = e.map((q) => v3(q.x, q.y, q.z + 0.018)); both('paint', [e, e2], 1); black([e2, e.map((q) => v3(q.x, q.y, q.z + 0.3))]); }
     // the fang
     const zF = zLow(0.36) + 0.03;
     const fang = (t: number) => {
