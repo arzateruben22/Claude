@@ -2287,16 +2287,15 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
         ge.fillStyle = neutral ? 'rgba(170,178,188,0.45)' : 'rgba(30,111,216,0.45)'; ge.fillRect(x - 6, y - 10, 12, 20);
       }
     } else if (style === 'block') {
-      // block (the Rovente's arrows and brow lines, rovente-nose.ts): one light guide over the whole map, a white-hot core
-      // along its middle, its edges and ends a touch dimmer
-      for (const [ctx, edge, body, core] of [[g, '#e6e0d4', '#faf7f0', '#fffdf8'], [ge, '#7c746a', '#ece4d6', '#fffaf0']] as const) {
+      // block (the Rovente's arrows, rovente-nose.ts): the left half a light tube's section, a white-hot core between
+      // warm rounded edges; the right half the soft warm glow round it on the bowl's black
+      for (const [ctx, stops] of [[g, ['#8f7f68', '#f3ead9', '#fffdf8']], [ge, ['#5a2f12', '#f0c898', '#fffaf0']]] as const) {
         const fg = ctx.createLinearGradient(0, 0, 0, h);
-        fg.addColorStop(0, edge); fg.addColorStop(0.14, body); fg.addColorStop(0.4, core); fg.addColorStop(0.6, core); fg.addColorStop(0.86, body); fg.addColorStop(1, edge);
-        ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
+        [0, 0.2, 0.38, 0.62, 0.8, 1].forEach((t, i) => fg.addColorStop(t, stops[Math.min(i, 5 - i)]));
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, w / 2, h);
       }
-      const ends = ge.createLinearGradient(0, 0, w, 0); ends.addColorStop(0, 'rgba(0,0,0,0.3)'); ends.addColorStop(0.06, 'rgba(0,0,0,0)'); ends.addColorStop(0.94, 'rgba(0,0,0,0)'); ends.addColorStop(1, 'rgba(0,0,0,0.3)');
-      ge.fillStyle = ends; ge.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(255,250,240,0.9)'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, w - 5, h - 5);
+      g.fillStyle = '#050505'; g.fillRect(w / 2, 0, w / 2, h);
+      for (let y = 0; y < h; y++) { const d = Math.abs((y + 0.5) / h * 2 - 1), a = Math.exp(-((d / 0.42) ** 2)) * (1 - d) ** 0.6; ge.fillStyle = `rgb(${Math.round(120 * a)},${Math.round(84 * a)},${Math.round(54 * a)})`; ge.fillRect(w / 2, y, w / 2, 1); }
     } else if (style === 'gust' || style === 'bolt' || style === 'sail') {
       // (cars pass 2) the Folata's ('gust') and the Tempesta's ('bolt') lit dots and strokes: an LED light guide over the
       // whole map, across it (v) an edge, a body and a hot core band down the middle, a little dimmer at its ends (u); the
@@ -2362,7 +2361,7 @@ export function lampMaterials(style: HeadStyle = 'twin', neutral = false) {
     lampCache.set(key, {
       // (the blade's socket is a smoked lens in a black recess: it keeps a third of the sky's reflection, so it reads
       // dark over the lit face as on the sheet, not as a pale ledge)
-      lamp: new THREE.MeshPhysicalMaterial({ map: head.map, emissive: 0xffffff, emissiveMap: head.emissiveMap, emissiveIntensity: 2.4, metalness: style === 'blade' ? 0.1 : style === 'block' ? 0 : 0.4, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: style === 'blade' ? 0.3 : style === 'block' ? 0.6 : 1 }),
+      lamp: new THREE.MeshPhysicalMaterial({ map: head.map, emissive: 0xffffff, emissiveMap: head.emissiveMap, emissiveIntensity: 2.4, metalness: style === 'blade' ? 0.1 : style === 'block' ? 0 : 0.4, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: style === 'blade' ? 0.3 : style === 'block' ? 0.15 : 1 }),
       tail: new THREE.MeshPhysicalMaterial({ map: tail.map, emissive: 0xffffff, emissiveMap: tail.emissiveMap, emissiveIntensity: TAIL_LEVELS[style === 'blade' ? 'blade' : 'std'][0], roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02 }),
     });
     // (the Rovente's lamps are white glass: parked and off they keep just enough to read as white, not as lit)

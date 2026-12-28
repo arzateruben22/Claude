@@ -56,10 +56,10 @@ export const ventCut = (ax: number, z: number) => Math.min(ax - ventIn(z), ventI
 export const noseCut = (ax: number, y: number) => Math.min((brow(Math.min(ax, X1)) - y) * 0.94, jamb(y) - ax);
 
 // the black wedge from the lamp's outer end back over the fender: its two edges run from the lamp to one point (|x|, z)
-const WT = [0.805, -1.5], WI = [0.85, -1.97], WO = [0.894, -1.93];
+const WT = [0.805, -1.5], WI = [0.862, -1.97], WO = [X1 + 0.004, -1.82];
 const wedgeX = (e: number[], z: number) => lerp(e[0], WT[0], clamp((z - e[1]) / (WT[1] - e[1]), 0, 1) ** 0.9);
 /** over 0 where the skin is taken away under that wedge (from above), a little inside its edges */
-export const wedgeCut = (ax: number, z: number) => Math.min(ax - wedgeX(WI, z), wedgeX(WO, z) - ax , WT[1] - 0.05 - z) - 0.006;
+export const wedgeCut = (ax: number, z: number) => Math.min(ax - wedgeX(WI, z), wedgeX(WO, z) - ax - 0.016 * (1 - sstep(-1.86, -1.76, z)), WT[1] - 0.05 - z) - 0.006;
 
 type Black = (rows: V3[][]) => void;
 type Place = (x: number, y: number, z: number) => V3;
@@ -99,14 +99,12 @@ function lampWedge(p: Place, top: (ax: number, z: number) => V3, root: (x: numbe
   const N = 20, M = 5, cols = (f: (j: number) => V3) => Array.from({ length: M + 1 }, (_, j) => f(j / M));
   const row = (v: number) => cols((j) => {
     const zi = lerp(WI[1], WT[1], v), zo = lerp(WO[1], WT[1], v), q = top(lerp(wedgeX(WI, zi), wedgeX(WO, zo), j), lerp(zi, zo, j));
-    return p(q.x, q.y + 0.0065, q.z);
+    return p(q.x, q.y + 0.0035, q.z);
   });
   // (its first rows lie on the bonnet blade, over the lamp's end, so no paint shows between the two)
-  const lip = (dy: number) => cols((j) => { const x = lerp(WI[0] + 0.002, WO[0], j); return p(x, brow(Math.min(x, X1)) + dy, edgeZ(x) - (dy > 0 ? 0.006 : 0.002)); });
+  const lip = (dy: number) => cols((j) => { const x = lerp(WI[0] + 0.004, X1 + 0.002, j); return p(x, brow(Math.min(x, X1)) + dy, edgeZ(x) - (dy > 0 ? 0.006 : 0.002)); });
   const back = cols((j) => { const x = lerp(WI[0] + 0.002, WO[0], j), q = root(x); return p(x, q.y + 0.007, q.z - 0.003); });
-  // (and between that and the fender, rows that keep over the skin's bulge)
-  const r0 = row(0), over = [0.2, 0.4, 0.6, 0.8].map((t) => back.map((a, j) => { const q = a.clone().lerp(r0[j], t); return v3(q.x, Math.max(q.y, top(Math.abs(q.x), q.z).y + 0.0065), q.z); }));
-  black([lip(-0.0105), lip(0.003), back, ...over, ...Array.from({ length: N + 1 }, (_, i) => row(i / N))]);
+  black([lip(-0.0105), lip(0.003), back, ...Array.from({ length: N + 1 }, (_, i) => row(i / N))]);
 }
 
 export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, top: (ax: number, z: number) => V3, side: (z: number, y: number) => V3, high: boolean, led: Strip, beam: V3) {
@@ -119,9 +117,11 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
   // the lower blade's crest, |x| to y, from its inner point to the fender
   const XI = 0.3, low = (x: number) => lerp(0.27, 0.368, (x - XI) / (X1 - XI));
   const zLow = (x: number) => skin(Math.min(x, 0.9), 0.4) - 0.034 + 0.02 * sstep(0.7, X1, x);
-  // the winglets' leading edge in plan: their ends sweep back to a point
-  const tipU = (x: number) => clamp((x - 0.76) / 0.18, 0, 1);
-  const lipZ = (x: number) => -2.535 + 0.27 * Math.pow(x / 0.96, 1.7) + 0.27 * tipU(x) ** 1.8;
+  // the blade under the face, a bat's wing in plan: forward in a V under the beak, a notch at each fang, a second point under
+  // the lamp and the ends swept back; its height, rising to the outer points
+  const XW = 0.925;
+  const lead = curve([[0, -2.555], [0.16, -2.49], [0.36, -2.385], [0.46, -2.345], [0.5, -2.345], [0.575, -2.42], [0.6, -2.425], [0.66, -2.36], [0.76, -2.265], [0.86, -2.16], [XW, -2.07]]);
+  const bladeY = (x: number) => 0.07 + 0.125 * clamp((x - 0.52) / (XW - 0.52), 0, 1) ** 2;
 
   for (const sd of [-1, 1]) {
     const p = (x: number, y: number, z: number) => v3(sd * x, y, z);
@@ -147,25 +147,32 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const lid = (x: number) => 0.011 + 0.034 * sstep(0.27, 0.36, x) * (1 - 0.8 * clamp((x - 0.36) / (X1 - 0.36), 0, 1));
     const fold = (d: number, dy = 0) => row((u) => { const x = X1 * u; return p(x, brow(x) - 0.006 - lid(x) + dy, zBrow(x) - (0.98 - 0.3 * sstep(0.27, 0.36, x)) * out(x) + d); });
     bands('paint', [root, lip(-0.006, -1), fold(0)], 1);
-    black([fold(0), fold(0.012, -0.012), fold(0.14, 0.01)]);
+    black([fold(0), fold(0.032, -0.008), fold(0.24, 0.02)]);
     // the fender's own edge, turned in beside the slot and down to the splitter
     // (it closes to one point where the bonnet's blade meets it)
-    const py = (u: number) => lerp(0.648, 0.046, u);
+    const py = (u: number) => lerp(0.648, 0.074, u);
     const hl = (u: number) => { const y = py(u), x = Math.min(jamb(y) + 0.03, 0.925); return p(x, y, skin(x, y) + 0.002); };
     const heel = row(hl);
     const post = (dx: number, d: number) => row((u) => { const y = py(u), x = jamb(y); return hl(u).lerp(p(x + dx, y, skin(Math.min(x, 0.9), y) + d), sstep(0, 0.2, u)); });
     bands('paint', [heel, post(-0.004, -0.026), post(-0.03, 0.002)], 1);
     black([post(-0.03, 0.002), post(-0.035, 0.22).map((q, i) => v3(q.x, Math.min(q.y, 0.56 - 0.001 * i), q.z))]);
 
-    // the slot's black wall, close behind the arrows, leaning back with the fender
-    const wall = (t: number, d: number) => row((u) => { const x = lerp(XI, X1, u); return p(x, lerp(brow(x) - 0.03, low(x), t), lerp(zBrow(x) - 0.01, zLow(x) + 0.02, t) + d); });
-    black([wall(0, 0.05), wall(1, 0.05)]);
+    // the bowl's black wall, a hand deep behind the arrows, and dark ribs standing on it
+    const wall = (t: number, d: number) => row((u) => { const x = lerp(XI, X1, u); return p(x, lerp(brow(x) - 0.01, low(x) - 0.01, t), lerp(zBrow(x) - 0.01, zLow(x) + 0.02, t) + d); });
+    black([wall(0, 0.15), wall(1, 0.15)]);
+    for (let i = 0; i < 6; i++) {
+      const rib = (t: number, w: number, d: number) => { const x = 0.41 + 0.082 * i + 0.05 * t + w, y = lerp(low(x) + 0.004, brow(x) - 0.02, t); return p(x, y, lerp(zLow(x) + 0.02, zBrow(x) - 0.01, t) + d); };
+      const col = (w: number, d: number) => Array.from({ length: 5 }, (_, k) => rib(k / 4, w, d));
+      const g = gridGeo([col(0, 0.1), col(0.012, 0.15)], {}), q = g.attributes.normal; for (let c = 0; c < q.count; c++) q.setXYZ(c, 0, -0.5, -0.86);
+      kit.add('carbon', g, null, 0.4); const h = g.clone(); h.setIndex([...g.index!.array].reverse()); kit.add('carbon', h, null, 0.4);
+    }
 
     // the lower blade
     // (a straight hard edge, deepest by the fang and drawn out to a point at the fender, black under it)
-    const bl = (dy: number, d: number) => row((u) => { const x = lerp(XI, X1, u); return p(x, low(x) + dy * lerp(1, 0.16, u), zLow(x) + d); });
-    bands('paint', [bl(0.016, 0.12), bl(0, 0), bl(-0.042, 0.026)], 1);
-    black([bl(-0.042, 0.026), bl(-0.046, 0.18)]);
+    const bl = (dy: number, d: number) => row((u) => { const x = lerp(0.345, X1, u); return p(x, low(x) + dy * lerp(1, 0.16, u), zLow(x) + d); });
+    bands('paint', [bl(0.01, 0.045), bl(0, 0), bl(-0.03, 0.022)], 1);
+    black([bl(0.01, 0.045), bl(0.004, 0.2)]);
+    black([bl(-0.03, 0.022), bl(-0.034, 0.18)]);
 
     // the beak: two facets either side of a ridge, drawn down to a point
     const XB = 0.3, beak = (t: number) => row((u) => {
@@ -175,10 +182,12 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     sheet('paint', [beak(0), beak(1)], 1);
     black([beak(1), beak(1).map((q) => v3(q.x, q.y + 0.03, q.z + 0.2))]);
 
+    // (its side closed back to the wall, so nothing shows between the brow, the fang and the bonnet)
+    { const e = [-0.03, 0, 0.5, 1].map((t) => beak(t)[14]); black([e, e.map((q) => v3(q.x, q.y, q.z + 0.3))]); }
     // the fang
     const fang = (t: number) => {
-      const x = lerp(0.315, 0.475, t ** 1.25), y = lerp(0.4, 0.05, t), w = lerp(0.062, 0.009, t ** 0.8);
-      const z = lerp(zLow(0.33) - 0.012, lipZ(0.47) + 0.085, t ** 1.5);
+      const x = lerp(0.315, 0.475, t ** 1.25), y = lerp(0.402, 0.074, t), w = lerp(0.062, 0.009, t ** 0.8);
+      const z = lerp(zLow(0.33) + 0.02, lead(0.475) + 0.016, t ** 1.5);
       // a knife: a sharp ridge set to the outside, a broad facet in to the mouth, a narrow one and a bevel out from it,
       // black behind; the whole section closes to a point at the foot
       const k = lerp(1, 0.18, t ** 0.9);
@@ -186,6 +195,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     };
     const fr = Array.from({ length: 15 }, (_, i) => fang(i / 14));
     for (let j = 0; j < 5; j++) { const f = fr.map((r) => [r[j], r[j + 1]]); if (j % 4) sheet('paint', f, 1); else both('rubber', f); }
+    black([[fr[0][0], fr[0][1], fr[0][2]], [fr[0][5], fr[0][4], fr[0][3]]]);
 
     // honeycomb: the middle mouth and the outer one
     const mesh = (x0: (t: number) => number, x1: (t: number) => number, y0: (x: number) => number, y1: (x: number) => number, zs: (x: number) => number) => {
@@ -195,11 +205,12 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       black(rs.map((l) => l.map((q) => v3(q.x, q.y, q.z + 0.012))));   // (black close behind it: one dark shape)
     };
     const zm = (x: number) => lerp(skin(0, 0.3), skin(0.485, 0.3), (x / 0.485) ** 2);
-    mesh(() => 0, (t) => lerp(0.33, 0.48, t), () => 0.4, () => 0.058, (x) => zm(x) + 0.17);
-    mesh((t) => lerp(0.33, 0.48, t), () => 0.87, (x) => low(x) - 0.04, (x) => 0.085 + 0.05 * clamp((x - 0.48) / 0.4, 0, 1), (x) => skin(Math.min(x, 0.88), 0.3) + 0.15);
+    mesh(() => 0, (t) => lerp(0.33, 0.48, t), () => 0.4, (x) => bladeY(x) - 0.004, (x) => zm(x) + 0.25);
+    mesh((t) => lerp(0.33, 0.48, t), () => 0.87, (x) => low(x) - 0.04, (x) => bladeY(x) - 0.004, (x) => skin(Math.min(x, 0.88), 0.3) + 0.17);
     black([0.2, 0.075].map((y) => row((u) => { const x = lerp(0.4, 0.86, u); return p(x, y, skin(Math.min(x, 0.88), 0.3) + 0.175); })));
-    // the middle mouth's foot: a thin carbon sill close over the road
-    { const e = (y: number, d: number) => row((u) => { const x = 0.485 * u; return p(x, y, zm(x) + d); }); bands('carbon', [e(0.072, 0.17), e(0.066, 0.135), e(0.056, 0.14), e(0.05, 0.3)], 0.4); }
+    // (one black wall behind both, and the step between the two closed at the fang)
+    black([0.42, 0.2, 0.075].map((y) => row((u) => { const x = 0.85 * u; return p(x, y, Math.max(zm(Math.min(x, 0.485)), skin(x, 0.3)) + 0.28); })));
+    { const e = (d: number, k: number) => Array.from({ length: 5 }, (_, i) => { const t = i / 4, x = lerp(0.33, 0.48, t); return p(x, lerp(0.4, 0.06, t), lerp(zm(x) + 0.25, skin(x, 0.3) + 0.17, k) + d); }); black([e(-0.002, 0), e(-0.002, 1), e(0.06, 1)]); }
 
     // a gold line: the badge's gold, which shows without light, and the lit line along its middle
     const goldLine = (f: (u: number) => V3, w: number | ((u: number) => number), lit: boolean) => {
@@ -210,66 +221,74 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
         for (let c = 0; c < q.count; c++) { g.attributes.uv.setXY(c, 0.955, 0.5); q.setXYZ(c, 0, 0.42, -0.907); }
         kit.add('emblem', g);
       }
-      if (lit) led(pts, front, 0.008, 0.003);
+      if (lit) led(pts, front, 0.019, 0.003);
     };
 
     // the light: the arrows alone, as on the car's back, the largest outermost
     // each a flat piece between two edges, needle-sharp where they meet
-    const light = (key: string, a: V3[], b: V3[]) => {
+    // (s, half: which half of the lamp map it takes, the tube's section or the glow's; the signals' own maps take it whole)
+    const light = (key: string, a: V3[], b: V3[], s = 0.25) => {
       let g = gridGeo([a, b], {});
       if (g.attributes.normal.getZ(1) > 0) g = gridGeo([a, b], { flip: true });
-      // (lit as a glass that leans up at you: white also when it is off)
-      for (let c = 0; c < a.length * 2; c++) { g.attributes.uv.setXY(c, 0.5, c < a.length ? 0.32 : 0.68); g.attributes.normal.setXYZ(c, 0, 0.6, -0.8); }
+      for (let c = 0; c < a.length * 2; c++) { g.attributes.uv.setXY(c, key === 'lamp' ? s : 0.5, c < a.length ? 0.02 : 0.98); g.attributes.normal.setXYZ(c, 0, s > 0.6 ? -0.5 : 0.6, s > 0.6 ? -0.86 : -0.8); }
       g.setAttribute('across', new BufferAttribute(new Float32Array(a.length * 6), 3));
       kit.add(key, g);
     };
-    // (open arrowheads, no stem, as the back's: three one behind the other, the largest outside, as tall as the slot)
+    // (three light tubes in the bowl, each an arrowhead with a short shaft toward the nose, as on the back; the largest outside)
     for (let j = 0; j < 3; j++) {
-      const x = 0.89 - 0.146 * j + 0.004 * j * j, roof = brow(x) - 0.012 - lid(x), floor = low(x) + 0.006, mid = (roof + floor) / 2, h = ((roof - floor) / 2) ;
-      const dx = h * 0.9, tip = x - dx, y0 = mid - 0.004;
-      const at = (q: number, y: number, lift: number) => { const t = (y - low(q)) / (brow(q) - 0.03 - low(q)); return p(q, y, lerp(zLow(q) + 0.02, zBrow(q) - 0.01, 0.5 + (t - 0.5) * 0.55) - 0.03 - lift); };
-      const chevron = (key: string, w: number, lift: number) => {
+      const x = 0.852 - 0.156 * j, roof = brow(x) - 0.03 - lid(x), floor = low(x) + 0.016, mid = (roof + floor) / 2, h = (roof - floor) / 2;
+      const dx = h * 0.95, tip = x - dx, y0 = mid - 0.006;
+      const at = (q: number, y: number, lift: number) => { const t = (y - low(q)) / (brow(q) - 0.03 - low(q)); return p(q, y, lerp(zLow(q) + 0.02, zBrow(q) - 0.01, 0.5 + (t - 0.5) * 0.55) + 0.03 - lift); };
+      const chevron = (key: string, w: number, lift: number, s: number, end: number) => {
         for (const a of [-1, 1]) {
-          const ey = mid + a * h, L = Math.hypot(x - tip, ey - y0), m = (w / 2) * L / Math.abs(ey - y0), ts = [0, 0.5, 0.65, 0.8, 0.92, 1];
-          // mitred at the point, an even width along the arm, and drawn out to a needle over its last part
-          const edge = (k: number) => ts.map((t) => at(lerp(tip, x, t) + k * m * Math.min(1, (1 - t) / 0.5) ** 0.85, lerp(y0, ey, t), lift));
-          light(key, edge(-1), edge(1));
+          const ey = mid + a * h, L = Math.hypot(x - tip, ey - y0), m = (w / 2) * L / Math.abs(ey - y0), ts = [0, 0.3, 0.6, 1 - end, 1];
+          // mitred at the point, one width along the arm, its end cut to a point
+          const edge = (k: number) => ts.map((t) => at(lerp(tip, x, t) + k * m * (t === 1 ? 0.06 : 1), lerp(y0, ey, t), lift));
+          light(key, edge(-1), edge(1), s);
         }
+        // the shaft
+        const len = 0.05, sh = (k: number) => [0.3, 0, -0.4, -0.75, -1].map((t) => at(tip + t * len, y0 + k * (w * 0.46) * (t === -1 ? 0.06 : 1), lift - 0.001));
+        light(key, sh(-1), sh(1), s);
       };
-      chevron('lamp', 0.045 - 0.004 * j, 0.001);
-      chevron(sd < 0 ? 'sigL' : 'sigR', 0.049 - 0.004 * j, 0.005);
+      chevron('lamp', 0.078 - 0.008 * j, -0.022, 0.75, 0.25);
+      chevron('lamp', 0.023 - 0.0015 * j, 0.001, 0.25, 0.1);
+      chevron(sd < 0 ? 'sigL' : 'sigR', 0.026 - 0.0015 * j, 0.005, 0.5, 0.1);
       if (sd > 0 && j === 0) beam.copy(at(tip, y0, 0.03));
     }
 
-    // the middle mouth stays open to the ground; under each side opening a carbon winglet of its own, rising to a point
+    // the blade: one piece of dark carbon, thin, its edge a bevel, the fangs and the sabres standing on it
     {
-      const XA = 0.5, XB2 = 0.95, U = (x: number) => (x - XA) / (XB2 - XA);
-      const wy = (x: number) => 0.066 + 0.135 * U(x) ** 1.7, wz = (x: number) => lipZ(x) + 0.05 * (1 - U(x)), chord = (x: number) => 0.004 + 0.3 * (1 - U(x)) ** 0.7;
-      const e = (k: number, dy: number) => row((u) => { const x = lerp(XA, XB2, u); return p(x, wy(x) + dy * (1 - 0.8 * u) + 0.05 * k * k * (1 - u), wz(x) + k * chord(x)); });
-      const top = [e(1, 0.004), e(0.5, 0.004), e(0.06, 0.002), e(0, -0.007)], bot = [e(0, -0.007), e(0.06, -0.016), e(1, -0.012)];
-      bands('carbon', top, 0.4); bands('carbon', bot, 0.4);
-      both('carbon', [top.map((r) => r[0]), [bot[2][0], bot[2][0], bot[1][0], bot[0][0]]], 0.4);
-      // the black floor behind it, in to the fang and back under the car
-      black([e(1, 0).map((q, i) => (i > n * 0.72 ? e(1, 0)[Math.round(n * 0.72)] : q)), row((u) => p(lerp(0.44, 0.83, u), 0.075 + 0.03 * u, -1.96))]);
-      // a short gold edge on the point
-      goldLine((u) => { const x = lerp(0.845, XB2, u); return p(x, wy(x) - 0.001, wz(x) - 0.003); }, (u) => 0.013 * (1 - u) ** 0.7 * Math.min(1, u * 6), false);
+      const N2 = high ? 48 : 30, inner = (x: number) => Math.max(zm(Math.min(x, 0.485)), skin(Math.min(x, 0.88), 0.3)) + 0.27;
+      const e = (k: number, dy: number) => row((u) => { const x = XW * u, z0 = lead(x), c = Math.max(0.004, (inner(x) - z0) * (1 - sstep(0.74, 1, u))); return p(x, bladeY(x) + dy * (1 - 0.8 * sstep(0.7, 1, u)), z0 + k * c); }, N2);
+      bands('carbon', [e(1, 0), e(0.3, 0), e(0.07, -0.002), e(0, -0.012)], 0.4);
+      bands('carbon', [e(0, -0.012), e(0.1, -0.02), e(1, -0.02)], 0.4);
+      // (black from its back edge in under the car)
+      black([e(0.98, -0.004).map((q) => (Math.abs(q.x) > 0.84 ? v3(sd * 0.84, q.y, q.z) : q)), row((u) => p(0.84 * u, 0.09, -1.93), N2)]);
     }
     // the gold: round the middle mouth, up the fang's inner edge and along under the beak's V, as it lines the arch behind
     {
       const pb = (u: number) => { const q = beak(1)[Math.round(clamp(u, 0, 1) * 14)]; return q.clone().add(v3(0, 0.004, -0.006)); };
       const leg = (t: number) => fang(t)[1].clone().add(v3(0, 0, -0.006));
-      goldLine((u) => (u < 0.4 ? pb(u / 0.4 * 0.86).lerp(leg(0.12), sstep(0.7, 1, u / 0.4)) : leg(lerp(0.12, 1, (u - 0.4) / 0.6))), 0.012, true);
+      goldLine((u) => (u < 0.4 ? pb(u / 0.4 * 0.86).lerp(leg(0.06), sstep(0.6, 1, u / 0.4)) : leg(lerp(0.06, 1, (u - 0.4) / 0.6))), (u) => lerp(0.032, 0.02, sstep(0.75, 1, u)), true);
     }
-    // three sabres in the car's paint hung over the outer mouth, sweeping outward, each longer and broader than the one inside
-    // it, hooked to a needle, with a thin black edge
-    for (const [x, len, W, sweep] of [[0.505, 0.135, 0.034, 0.07], [0.585, 0.18, 0.044, 0.115], [0.69, 0.205, 0.056, 0.15]]) {
-      const y0 = low(x) + 0.004, z0 = zLow(x) + 0.012;
+    // a warm film of the lamps' own colour on the paint beside them, shown when they are lit (the back's spill, 'ember')
+    const spill = (a: V3[], b: V3[]) => {
+      for (const flip of [false, true]) { const g = gridGeo([a, b], { flip }), q = g.attributes.uv; for (let c = 0; c < q.count; c++) q.setXY(c, 0.5 + 0.48 * (c % a.length) / (a.length - 1), c < a.length ? 0.5 : 0.85); kit.add('ember', g); }
+    };
+    spill(fr.map((r) => r[3].clone().add(v3(sd * 0.002, 0, -0.003))), fr.map((r) => r[2].clone().add(v3(sd * 0.002, 0, -0.003))));
+    // two sabres in the car's paint grown out of the lamp's lower edge: each a wide root that draws in to a curved,
+    // three-sided spike, black behind, its point on the blade
+    for (const [x, W, sweep] of [[0.545, 0.075, 0.065], [0.72, 0.098, 0.1]]) {
+      const xt = x + sweep, yt = bladeY(xt) - 0.002;
       const rib = (t: number) => {
-        const w = W * (1 - t) ** 0.8, y = y0 - len * t, ax = x + sweep * (0.35 * t + 0.65 * t * t), z = z0 + 0.03 * Math.sin(t * 2.4) - 0.05 * t * t, r = 1 - t;
-        return [p(ax - w - 0.006 * Math.min(1, r * 5), y, z + 0.076 * r), p(ax - w, y, z + 0.066 * r), p(ax + w * 0.25, y, z - 0.034 * r), p(ax + w * 0.8, y, z + 0.018 * r), p(ax + w, y, z + 0.035 * r), p(ax + w * 0.5, y, z + 0.09 * r)];
+        const w = W * (0.62 * (1 - t) ** 3.2 + 0.38 * (1 - t) ** 0.9), ax = x + sweep * (0.3 * t + 0.7 * t * t), y = lerp(low(ax) - 0.002, yt, t), r = 1 - t;
+        const z = lerp(zLow(x) + 0.004, lead(xt) + 0.06, t ** 1.3) - 0.02 * Math.sin(Math.PI * t), l = zLow(ax - w) - zLow(ax), q = zLow(ax + w) - zLow(ax);
+        return [p(ax - w, lerp(low(ax - w) - 0.002, y, sstep(0, 0.3, t)), z + 0.03 * r + l), p(ax - w * 0.05, y, z - 0.04 * Math.min(1, t * 6) * r), p(ax + w, lerp(low(ax + w) - 0.002, y, sstep(0, 0.3, t)), z + 0.03 * r + q), p(ax + w * 0.1, y, z + 0.075 * r)];
       };
-      const rs = Array.from({ length: 13 }, (_, i) => rib(i / 12));
-      for (let j = 0; j < 6; j++) { const f = rs.map((r) => [r[j], r[(j + 1) % 6]]); if (j === 1 || j === 2) both('paint', f, 1); else black(f); }
+      const rs = Array.from({ length: 17 }, (_, i) => rib((i / 16) ** 1.3)), col = (j: number, d = 0) => rs.map((r) => r[j].clone().add(v3(0, 0, -d)));
+      both('paint', rs.map((r) => [r[0], r[1]]), 1); both('paint', rs.map((r) => [r[1], r[2]]), 1);
+      black(rs.map((r) => [r[2], r[3]])); black(rs.map((r) => [r[3], r[0]]));
+      spill(col(1, 0.003), col(2, 0.003)); spill(col(1, 0.003), col(0, 0.003));
     }
   }
 }
