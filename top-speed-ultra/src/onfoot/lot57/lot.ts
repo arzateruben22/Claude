@@ -129,7 +129,8 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
       const x = x0 + (i + 0.5) * W, z = (row.z0 + row.z1) / 2;
       if (ri === 0 && i === gap) continue;
       const nose = row.face === 0 ? row.z0 + 0.65 : row.z1 - 0.65;
-      wheelStop(concrete, mark, x, nose, row.face);
+      // (none in your own stall, the first one east of the walk: the stop would stand in the low nose of a fast car)
+      if (ri || i !== gap + 1) wheelStop(concrete, mark, x, nose, row.face);
       stalls.push({ x, z, face: row.face, row: ri, mine: false, ada: ri === 0 && i === gap - 1 });
     }
   });
@@ -407,7 +408,7 @@ export function lampsOff(g: THREE.Object3D) {
   });
 }
 export const PARKED_GLOW = 0.03;
-const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.42, 0.44, 0.47), STEP_SHADE = 0.7, STEP_SHADE_SILVER = 0;   // (silver held down so far was slate blue at the swap, where the drive's is bright)
+const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.135, 0.14, 0.15), STEP_SHADE = 0.7, STEP_SHADE_SILVER = 0;   // (silver held down so far was slate blue at the swap, where the drive's is bright)
 
 /** Low's four plain wheels, faced with a bright lip and ten spokes (some 350 triangles, one draw): the step out of the
  *  car looks along its flank at the front wheel, and the drive's own wheel is there a frame before */

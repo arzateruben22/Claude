@@ -195,7 +195,7 @@ export function ExitList({ road, exits, chosen, onExit }: { road: string; exits:
   return (
     <div className="sp" data-exit-road={road}>
       <h2 className="sp-title"><Shield road={roadOf(road)} />{wayOf(road)}</h2>
-      <p className="fine">Pick your exit. You start 450 m before its sign, in the second lane, from the signs in the map data.</p>
+      <p className="fine">Pick your exit. You start a little before its sign.</p>
       {bands.map((b) => (
         <section key={b.from}>
           {long && <h3>Mile {b.from} to {b.from + 10}</h3>}

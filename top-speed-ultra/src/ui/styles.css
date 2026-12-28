@@ -669,9 +669,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .toggle.off { opacity: 0.55; cursor: not-allowed; } .toggle.off input { cursor: not-allowed; }
 
 /* ------------------------------------------------------------------ the score meter and the end-of-run card (bests.ts) */
-.hud-bests { position: absolute; top: calc(var(--sa-t) + 52px); left: 50%; transform: translateX(-50%); display: grid; gap: 5px; width: 262px; padding: 7px 12px 8px; color: var(--ink); background: var(--scan), var(--hud);
-  box-shadow: inset 0 0 0 1px var(--line), inset 2px 0 0 var(--ice); clip-path: var(--chamfer); font-variant-numeric: tabular-nums; }
-.hud-bests[hidden] { display: none; }
+.hud-bests { display: grid; gap: 5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.hud-bests[hidden], .app:not([data-hud="desk"]) .hud-bests { display: none; }
 .bm-row { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .bm-row b { font: 600 10px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ice-text); }
 .bm-row strong { font: 700 22px/1 var(--f-mono); letter-spacing: -0.03em; }
@@ -679,16 +678,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .bm-row em { margin-left: auto; font: 500 10.5px/1 var(--f-mono); font-style: normal; letter-spacing: 0.04em; color: var(--dim); }
 .bm-bar { display: block; height: 3px; background: var(--line-2); overflow: hidden; }
 .bm-bar s { display: block; height: 100%; background: var(--ice); transform: scaleX(0); transform-origin: left; text-decoration: none; transition: transform 0.2s linear; }
-.hud-bests[data-up] { box-shadow: inset 0 0 0 1px var(--cyan-line), inset 2px 0 0 var(--cyan); }
 .hud-bests[data-up] .bm-row strong { color: var(--good); }
 .hud-bests[data-eased] .bm-row strong { color: var(--faint); }
-.app[data-hud="desk"] .hud-bests { top: calc(var(--sa-t) + 54px); }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-bests { left: auto; right: calc(var(--sa-r) + var(--edge)); transform: none; width: var(--map); min-width: 112px; padding: 5px 8px 6px; top: calc(var(--sa-t) + 8px + var(--map) + 8px + 34px); gap: 3px; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .bm-row { flex-wrap: wrap; row-gap: 2px; white-space: normal; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-bests:not([data-kind="drift"]) .bm-row span { display: none; }   /* the bar says how far into the 60 s; a phone has no room for the words too */
-.app:is([data-hud="pp"], [data-hud="pl"]) .bm-row strong { font-size: 17px; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .bm-row em { margin-left: 0; flex-basis: 100%; }
-.app[data-hud="pl"] .hud-bests { right: calc(var(--sa-r) + var(--edge) + var(--map) + 10px); top: calc(var(--sa-t) + 92px); width: 144px; }
 .bests-card { display: grid; gap: 10px; padding: 14px 16px; background: var(--cyan-wash); box-shadow: inset 0 0 0 1px var(--cyan-line), inset 3px 0 0 var(--cyan); animation: card-in 0.5s var(--ease-out) 0.15s backwards; }
 .bests-card > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .bests-card .chip { margin: 0; vertical-align: 0; }
@@ -999,16 +990,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 /* the pop-up notices: notices.css (one queue, the menu's style; 2026-12-21) */
 @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
 
-/* where you are: the road as a green guide sign (the shield, then the direction), top centre; the errand's exit under it */
-.hud-road { position: absolute; top: calc(var(--sa-t) + 14px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; max-width: min(46vw, 520px);
-  transition: opacity 260ms var(--ease-out), visibility 0s linear 0s; }
-.hud-roadname { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 30px; padding: 0 12px 0 4px; font: 600 13px/1 var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--sign-white); background: var(--sign-green); border: 2px solid var(--sign-white); border-radius: 6px; box-shadow: 0 6px 18px var(--shadow); }
-.hud-roadname:has(> span:last-child:empty) { display: none; }
-.hud-roadname > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hud-roadname .shield { min-width: 30px; height: 22px; font-size: 13px; }
+/* (the road's name is the message line at rest: .hud-msg in hud-neon.css) */
 .hud-next { position: absolute; top: calc(var(--sa-t) + 52px); left: 50%; transform: translateX(-50%); max-width: min(46vw, 520px); padding: 5px 12px; font: 600 15px/1.25 var(--f-ui); text-align: center; color: var(--sign-white); background: var(--sign-green); border: 2px solid var(--sign-white); border-radius: 6px; box-shadow: 0 6px 18px var(--shadow); }
-.hud-wrong { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) skewX(var(--skew)); padding: 12px 26px; font: 900 34px/1 var(--f-display); letter-spacing: 0.16em; color: var(--ink); background: var(--alarm); box-shadow: 0 0 0 1px var(--ember), 0 12px 34px var(--ember-glow); }
 
 /* the controls: a rail of labelled icons down the right (three bare icons beside the plate on a phone) */
 .tbar { position: absolute; right: calc(var(--sa-r) + 14px); }
@@ -1134,7 +1117,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .tbar .tbtn, .corner { transition: transform 320ms var(--ease-out), opacity 260ms var(--ease-out), visibility 0s linear 0s; }
 .app.hud-idle .tbar .tbtn:not(.menu), .app.hud-idle:not(:has(.hud[data-wake])) :is(.hud-clock, .livechip),
 .app[data-hud="desk"].hud-idle:not(:has(.hud[data-wake])) :is(.corner:not(.sky), .hud-compass),
-.app[data-hud="desk"].hud-idle:not(:has(.hud[data-wake])) .hud:not([data-road-new]) .hud-road,
 .app.hud-idle:not(:has(.hud[data-wake])) .hud:not([data-live-cluster][data-view="cockpit"]):not([data-live-cluster][data-view="free"]) .hud-stats[data-mode="free"]:not([data-errand]) {
   opacity: 0; visibility: hidden; pointer-events: none; transition: transform 420ms var(--ease-in), opacity 360ms var(--ease-in), visibility 0s linear 420ms; }
 /* the sky camera stays: it is a live view the driver turned on to watch, not chrome (Minimal used to slide it away 4 s
@@ -1354,19 +1336,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app > .stage[data-sky="direct"] ~ .corner.sky canvas { visibility: hidden; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-compass { top: calc(var(--sa-t) + 8px - 5px); right: calc(var(--sa-r) + var(--edge) - 5px); }
 .app[data-hud="pl"] .hud-compass { width: calc(var(--map) + 8px); height: calc(var(--map) + 8px); top: calc(var(--sa-t) + 8px - 4px); right: calc(var(--sa-r) + var(--edge) - 4px); }
-/* the road: a 22 px chip under the map (under the icons in landscape), shown for 8 s after the road changes, when
-   something wakes the HUD, and while a Minimal HUD is up */
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-road { top: calc(var(--sa-t) + 8px + var(--map) + 8px); left: auto; right: calc(var(--sa-r) + var(--edge)); width: var(--map); max-width: none; transform: none;
-  opacity: 0; visibility: hidden; transition: opacity 360ms var(--ease-in), visibility 0s linear 360ms; }
-.app[data-hud="pl"] .hud-road { top: calc(var(--sa-t) + 58px); right: calc(var(--sa-r) + var(--edge) + var(--map) + 10px); width: 144px; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud:is([data-road-new], [data-wake]) .hud-road, .app.hud-min:not(.hud-idle):is([data-hud="pp"], [data-hud="pl"]) .hud-road {
-  opacity: 1; visibility: visible; transition: opacity 260ms var(--ease-out), visibility 0s linear 0s; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname { justify-content: center; width: 100%; height: 22px; gap: 6px; padding: 0 6px 0 3px; font-size: 11px; letter-spacing: 0.1em; border-width: 1.5px; border-radius: 5px; box-shadow: 0 4px 12px var(--shadow); }
-/* Keep the street sign below the map. Only the phone face abbreviates. */
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-road:has([data-street]) { width: 132px; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street] { font-size: 0; letter-spacing: 0; text-transform: none; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { content: attr(data-street); font-size: 11px; }
-.app:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname .shield { min-width: 20px; height: 16px; font-size: 11px; }
 /* the ability (FOCUS TIME, CLEAR PATH, LOCKED IN) and THRUST on a phone: keys of the control row, in the pedals' own
    widths. Upright, the ability over BRAKE and THRUST over GAS, 10 px above each (the right thumb's reach), stepped as the
    pedals are; on its side, a column left of BRAKE, THRUST over the ability, as tall together as BRAKE. At 390 x 844:
@@ -1401,19 +1370,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
    cluster's language with an ice edge; up while a slide counts and through the half second that links one to the next
    (then dimmed, "link"). On a phone it sits over the steering pad's top (clear of AUTO, CLEAR PATH and JUMP, and out of the
    open view); on its side over the pad; on a desktop bottom centre */
-.hud-drift { --k: var(--ice); position: absolute; left: calc(var(--sa-l) + 14px); bottom: calc(var(--ctl-b) + 96px + 8px + 44px + 8px); isolation: isolate; width: 160px; height: 40px; padding: 5px 12px 0 14px;
-  display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: 1fr auto; align-items: baseline; column-gap: 8px; pointer-events: none; color: var(--ink); }
-.hud-drift[hidden] { display: none; }
-.hud-drift::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-8deg); background: var(--hud); box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--k); }
-.hud-drift b { font: 700 9.5px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--k); }
-.hud-drift em { font: 700 20px/1 var(--f-mono); font-style: normal; letter-spacing: 0; font-variant-numeric: tabular-nums; min-width: 3.3ch; text-align: right; }
-.hud-drift-t { justify-self: end; white-space: nowrap; font: 600 11px/1 var(--f-mono); font-variant-numeric: tabular-nums; color: var(--dim); }
-.hud-drift-bar { grid-column: 1 / -1; align-self: end; height: 3px; margin: 0 0 5px; background: var(--line-2); overflow: hidden; transform: skewX(var(--skew)); }
-.hud-drift-bar i { display: block; height: 100%; background: var(--k); transform-origin: left; transform: scaleX(0); transition: transform 100ms linear; }
-.hud-drift[data-state="link"] { opacity: 0.6; }
-.hud-drift[data-state="link"] b { color: var(--dim); }
-.app[data-hud="pl"] .hud-drift { bottom: calc(var(--ctl-b) + 96px + 8px); }
-.app[data-hud="desk"] .hud-drift { left: 50%; bottom: calc(var(--bot) + 6px); transform: translateX(-50%); }
 
 /* the OC Hypercar's systems as one slim strip by the speed (Free Drive's Unleashed tune only; its tune is one of the
    speed block's chips): THRUST, the tank's bar with the hop's 40 % mark and its figure, Ground Lock's light, the hop's
@@ -1526,7 +1482,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
   .back, .toggle input { transition: none !important; }
   /* the Minimal HUD shows and hides at once (the sky camera still steps off the edge, so the game stops drawing it);
      no rev-bar flash, no ability pulse; the compass ring follows the data without easing */
-  .tbar .tbtn, .tbar .tbtn .ico, .corner, .hud-dest, .hud-nav, .hud-stats, .hud-road, .hud-bests, .hud-compass, .hud-clock, .livechip, .venue-prompt, .vp-text { transition: none !important; animation: none !important; }
+  .tbar .tbtn, .tbar .tbtn .ico, .corner, .hud-dest, .hud-nav, .hud-stats, .hud-compass, .hud-clock, .livechip, .venue-prompt, .vp-text { transition: none !important; animation: none !important; }
   .hud-rpm div.flash, .hud-ability.ready { animation: none !important; }
   .loadbar i { left: 31%; }
   .loadbar.det i { left: 0; transition: none; }
@@ -2004,15 +1960,9 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .heat-pips i:not(.on) { background: linear-gradient(90deg, #b8603a calc(var(--f, 0) * 100%), #455068 0); }
 /* (crazier Pursuit, 2026-12-21) the next danger's lanes, left to right, red where closed; the radio's one line under the box */
 .heat-haz { grid-column: 1 / -1; display: flex; gap: 3px; }
-.heat-haz[hidden], .heat-haz i[hidden], .heat-radio[hidden] { display: none; }
+.heat-haz[hidden], .heat-haz i[hidden] { display: none; }
 .heat-haz i { flex: 1; height: 7px; border-radius: 2px; background: #7de0b4; }
 .heat-haz i.on { background: #ff4a36; }
-.heat-radio { position: absolute; top: calc(100% + 4px); right: 0; padding: 2px 7px; border-radius: 5px; background: rgba(10, 14, 22, 0.72); color: #dfe8f7; font-size: 11px; line-height: 15px; letter-spacing: 0; white-space: nowrap; }
-/* the SWAT wall (2026-12-27): a tab on the left edge while one stands ahead in the far left; it keeps still, red to blue */
-.hud-swat { position: absolute; left: 0; top: 35%; display: grid; justify-items: center; gap: 1px; padding: 8px 9px 8px calc(var(--sa-l) + 8px); border-radius: 0 10px 10px 0; color: #fff; background: rgba(9, 11, 20, 0.86); box-shadow: inset 4px 0 0 #ff2d46, 0 0 22px 2px rgba(255, 45, 70, 0.5), 0 0 40px 6px rgba(59, 123, 255, 0.35); font: 700 14px/1.15 var(--f-ui); letter-spacing: 0.04em; }
-.hud-swat[hidden] { display: none; }
-.hud-swat svg { width: 20px; height: 20px; fill: #ff2d46; stroke: #fff; stroke-width: 1.6; }
-.hud-swat small { font-size: 15px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .heat-pips i.on { background: linear-gradient(90deg, #ff3b2f, #ff8a3d); box-shadow: 0 0 8px rgba(255, 59, 47, 0.6); }
 .heat-pilot { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .heat-pilot[hidden] { display: none; }
@@ -2057,7 +2007,6 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 26px; border: 0; bo
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-heat="5"] b { font-size: 10.5px; word-spacing: -3.5px; }
 .app:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-heat="5"] .heat-pips i { max-width: none; height: 4px; }
 .app[data-hud="pl"] .hud-heat { right: calc(var(--sa-r) + var(--edge) + var(--map) + 10px); top: calc(var(--sa-t) + 92px); width: 144px; }
-.app:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) .hud-bests { display: none; }
 /* the menu's two modes (2026-11-29): Free Drive and Pursuit side by side at every width; Pursuit's starting heat is
    three radios in its tile's foot, styled as the Offline/Online switch */
 .modes.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }

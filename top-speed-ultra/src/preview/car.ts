@@ -255,7 +255,10 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
     // light grey slab at 0.55); the same on the phone)
     carbon: P.carbonTint === undefined ? M.carbon(q) : M.carbon(q, 0.05, { tint: q === 'high' ? 0xb4bac4 : 0xa0a6b0, cc: 0.12, env: 0.35, weave: 3.5 }), grille: M.honeycomb(q, 0.15), liner: M.stipple(q, 0x161617, 0.05),
     lamp: lamps.lamp, tail: lamps.tail,
-    chrome: M.chrome(0.12, 0xd8dadd), mirror: M.chrome(0.015, 0xb9bfc6), rubber: M.rubber(),
+    chrome: M.chrome(0.12, 0xd8dadd),
+    // (the door mirrors' glass: dark, with a soft sky in it, about an eighth of its light. As bright as the sky itself it
+    // read as a hole through the housing. Retro takes a quarter of the colour again: its chrome shows flat sky)
+    mirror: once('m.mirrorGlass', () => { const m = M.chrome(0.14, 0x55606b); m.userData.retroAlbedo = 0.25; return m; }), rubber: M.rubber(),
     badge: once('m.badge' + P.brand, () => new THREE.MeshPhysicalMaterial({ map: badgeTex(256, P.brand), roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 })),
     word: once('m.word' + mark, () => new THREE.MeshStandardMaterial({ color: 0xe4e6e8, alphaMap: word(1024, 128), alphaTest: 0.5, metalness: 1, roughness: 0.18 })),
     interior: once('m.cabin' + silI, () => M.patchedStd(silI, 0.6)),

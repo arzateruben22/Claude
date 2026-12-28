@@ -70,7 +70,7 @@ export class Chase {
   reset(o: ChaseStart) {
     this.t = 0; this.seed = o.seed; this.topOwn = o.top; this.mass = o.mass; this.r = rng(o.seed);
     this.bar.reset(o.heat); this.far.reset(); this.tyres.reset(); this.burn.reset(); this.strips.reset(); this.cans.reset(o.seed + 3);
-    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.due = this.beat = this.bare = false;
+    this.squad.reset(o.seed + 7, o.heat); this.light.reset(); this.jets.reset(o.seed + 11); this.radio.reset(); this.wall.reset(o.seed + 19); this.due = this.beat = this.bare = this.net = this.named = false;
     this.streets.reset(o.seed + 13); this.city = false; this.cityPath = null; this.fired = 0; this.hid = this.hidT = 0; this.told = 9; this.cans.strict = true;
     if (o.heat >= 5) { this.jets.arm(0, true); this.wall.arm(true); }
     this.fastT = CHASE.fast.every[0] * 0.6; this.side = 0; this.sideT = 9; this.warned = false; this.was = 0;
@@ -187,7 +187,9 @@ export class Chase {
     if (this.squad.waves !== waves) {
       const rec = this.squad.log[this.squad.log.length - 1], first = rec.rows[0];
       this.on('wave', rec.rows.map((k) => k.kind).join(' '));
-      if (bar.since > 2.5) this.radio.say(first.kind, t);
+      // (Heat 3's own line is about its spikes, and its first wave is a roadblock: each is called as it comes)
+      if (this.net) { const spikes = first.kind === 'strip', said = this.radio.say(spikes ? 'heat3' : first.kind, t, !this.named); this.named = true; if (spikes && said) this.net = false; }
+      else if (bar.since > 2.5) this.radio.say(first.kind, t);
     }
 
     // hiding in the far left: spikes (not into a roadblock's own row, and not in a breath: they wait, and come after)
@@ -225,18 +227,21 @@ export class Chase {
     this.opened = true;
     if (id !== 'heat1' || this.bar.heat === 1) this.radio.say(id, t);
   }
+  // Heat 3's line waits for what comes first (`net`: its spikes are still to be called; `named`: its first wave has been)
+  private net = false; private named = false;
   // the heat went up or down: its line on the radio, the jets booked or called off
   private went(went: number, t: number) {
     const bar = this.bar;
     this.jets.arm(t, bar.heat >= 5 && this.rules.jets); this.wall.arm(bar.heat >= CHASE.swat.from);
     this.warned = false;
-    this.radio.say(went > 0 ? (`heat${bar.heat}` as LineId) : 'lost', t, true);
+    this.net = went > 0 && bar.heat === 3 && this.rules.waves && !this.city; this.named = false;
+    if (!this.net) this.radio.say(went > 0 ? (`heat${bar.heat}` as LineId) : 'lost', t, true);
     this.on(went > 0 ? 'heat' : 'cooled', String(bar.heat));
   }
   // the wall this step: the next one ahead, and what is said when it is called or shaved past
   private due = false; private beat = false;
   private swat(dt: number, t: number, v: PlayerView, T: Traffic, net: Network, on: boolean, calm: boolean): Wall | null {
-    const X = this.wall; T.walls = X.list;
+    const X = this.wall; T.walls = X.list; T.strips = this.strips.list;
     const w = X.tick(dt, t, v, T, net, on, calm, this.squad);
     if (w && !w.passed) { this.due = true; this.on('swat', w.secs.toFixed(1)); }
     else if (w && !w.hit) { if (w.gap < CHASE.swat.shave) this.bar.feat('near'); this.on('past', w.gap.toFixed(2)); }
@@ -263,6 +268,7 @@ export class Chase {
   tickStreet(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, city: StreetChase, canSpawn: boolean, held: boolean): number {
     this.t += dt; const t = this.t, bar = this.bar, R = this.rules, S = CHASE.street, Q = this.streets;
     if (!this.city) { this.city = true; this.cans.strict = false; }
+    T.strips = this.strips.list; T.aroundStrips(dt, v, city.first(v.path));
     this.opening(t, 'street');
     const went = bar.tick(dt, t, v.v - S.floor / MPH, Q.near);
     if (went) { Q.setHeat(went > 0); this.went(went, t); }
@@ -328,13 +334,15 @@ export class Chase {
     }
     const ds = k ? k.s - v.s : 1e9;
     let dr = 1e9; if (row) for (const u of row.units) if (u.path === p) dr = Math.min(dr, u.s - v.s);
-    const w = this.wall.next(v), dw = w ? Math.max(0, w.s - v.s) : 1e9, sp = Math.max(8, v.v), swat = !!w?.called && dw < Math.min(ds, dr);
+    const w = this.wall.next(v), dw = w ? Math.max(0, w.s - v.s) : 1e9, sp = Math.max(8, v.v), called = !!w?.called;
     const none = ds === 1e9 && dr === 1e9, useStrip = ds <= dr, dist = Math.max(0, Math.min(ds, dr)), secs = useStrip ? ds / sp : row ? Math.min(row.eta, dr / Math.max(8, v.v - 46)) : 1e9;
-    if (!swat && (none || dist > 420)) return null;
+    if (!called && (none || dist > 420)) return null;
+    const swat = called && (dw < Math.min(ds, dr) || dist > 420);
     // (the SWAT wall and what comes a few seconds before or after it are one danger: a lane shown open is open through both)
-    const both = !!w && !none && Math.abs(dw / sp - secs) < CHASE.swat.both, own = none || (swat && !both) ? 0 : useStrip ? k!.mask : this.squad.shut(row!, v, T), mask = own | (swat || both ? 1 : 0);
+    const both = !!w && !none && Math.abs(dw / sp - secs) < CHASE.swat.both, own = none || (swat && !both) ? 0 : useStrip ? k!.mask : this.squad.shut(row!, v, T), all = (1 << p.lanes) - 1, mask = called && !both && (own | 1) === all ? own : own | (called || both ? 1 : 0);      // (the far left lane is shut from the wall's call until you are past it, whatever else comes; only a row well before it whose one way through is that lane keeps its arrow)
+   
     let lanes = ''; for (let i = this.city ? this.streets.first : 0; i < p.lanes; i++) lanes += mask & (1 << i) ? '1' : '0';
     if (swat) return { kind: 'swat', lanes, left: true, dist: dw, secs: dw / sp };
-    return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: both || (useStrip && k!.left), dist, secs };
+    return { kind: useStrip ? 'strip' : (row!.kind as Hazard['kind']), lanes, left: called || both || (useStrip && k!.left), dist, secs };
   }
 }

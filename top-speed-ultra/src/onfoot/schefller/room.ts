@@ -85,8 +85,16 @@ export class Room {
       this.nor.push(nx, ny, nz); this.uv.push(t[0] + (t[2] - t[0]) * (turn ? v : u), t[1] + (t[3] - t[1]) * (turn ? u : v));
       this.col.push((hex >> 16) & 255, (hex >> 8) & 255, hex & 255, Math.round(emit * 255)); this.aux.push(acc, kind);
     }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const p = base + j * (nu + 1) + i, q = p + nu + 1; this.idx.push(p, p + 1, q + 1, p, q + 1, q); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const p = base + j * (nu + 1) + i, q = p + nu + 1; this.face(p, p + 1, q + 1); this.face(p, q + 1, q); }
   }
+  /** twice the area of a triangle of the buffer, as a vector along its normal */
+  private span(i: number, j: number, k: number) {
+    const P = this.pos; i *= 3; j *= 3; k *= 3;
+    const a = P[j] - P[i], b = P[j + 1] - P[i + 1], c = P[j + 2] - P[i + 2], d = P[k] - P[i], e = P[k + 1] - P[i + 1], f = P[k + 2] - P[i + 2];
+    return [b * f - c * e, c * d - a * f, a * e - b * d];
+  }
+  /** a triangle of the index, unless it has no area (a ball's quads close to a point at each pole: one half of each is nothing) */
+  private face(i: number, j: number, k: number) { const n = this.span(i, j, k); if (n[0] * n[0] + n[1] * n[1] + n[2] * n[2] > 4e-18) this.idx.push(i, j, k); }
   /** a level face looking up (or down) */
   flat(x0: number, z0: number, x1: number, z1: number, y: number, hex: number, o: Look = {}, up = true) {
     if (up) this.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], hex, o); else this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], hex, o);
@@ -214,6 +222,9 @@ export class Room {
     const kind = new Uint8Array(n * 4), enc = (v: number) => Math.round(Math.sqrt(Math.min(1, v / 3)) * 255);
     for (let i = 0; i < n; i++) { kind[i * 4] = enc(L[i * 2]); kind[i * 4 + 1] = enc(L[i * 2 + 1]); kind[i * 4 + 2] = Math.round(this.aux[i * 2] * 255); kind[i * 4 + 3] = this.aux[i * 2 + 1] * 10; }
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    // (a quad whose first two corners are one, at the foot of a ball, had no normal of its own: here it gets its triangle's. Its light was
+    // baked without one and stays as it is, so nothing looks different)
+    const N = this.nor; for (let k = 0; k < this.idx.length; k += 3) for (const v of this.idx.slice(k, k + 3)) if (!N[v * 3] && !N[v * 3 + 1] && !N[v * 3 + 2]) { const n = this.span(this.idx[k], this.idx[k + 1], this.idx[k + 2]), l = Math.hypot(...n); for (let i = 0; i < 3; i++) N[v * 3 + i] = n[i] / l; }
     g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.nor.map((v) => Math.round(v * 127))), 3, true));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(this.col), 4, true));

@@ -36,7 +36,7 @@ import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor,
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
-import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
+import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor } from '../game/profile';
 import { watchUltraPreview } from '../ultra/bridge';
 import { returnToRewards, openRewards } from '../ultra/returnRoute';
 import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
@@ -74,6 +74,7 @@ import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint } from '../store/locker';
 import { wornLook } from './garage/colors';
+import { chipCss } from './garage/chips';
 import { CarPicture } from './CarPicture';
 import { OcLockup } from './Mark';
 import {ProfileMedal} from '../ultra/Rewards';
@@ -572,12 +573,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const r = await g.benchmark((i, n, label) => setBench({ i, n, label, manual }), cancel);
     benchCancel.current = null; setBench(null);
     if (!r) return;
-    if (r.inconclusive) { toast(`Graphics check: frames sat at ${r.cap ?? 30} fps in every round, so the check couldn't tell (the display may cap them). Your settings stay`, 'info'); return; }
+    if (r.inconclusive) { toast("Graphics check: it couldn't tell on this screen. Your settings stay as they are", 'info'); return; }
     const what = `${QUALITY[r.quality].label}${r.scale < 1 ? ` at ${Math.round(r.scale * 100)}% resolution` : ''}${r.target === 30 ? ', a steady 30 fps' : ''}`;
-    if (manual && graphicsOf(r) === 'ultra' && !ultraAllowed()) { setGate((n) => n + 1); toast(`Graphics check: this device holds ${what} \u00b7 Ultra is an add-on, in Settings under Graphics`, 'info'); return; }
+    if (manual && graphicsOf(r) === 'ultra' && !ultraAllowed()) { setGate((n) => n + 1); toast(`Graphics check: this device can run ${what} \u00b7 Ultra is an add-on, in Settings under Graphics`, 'info'); return; }
     if (manual) { update({ ...graphicsPatch(graphicsOf(r)), qualityChosen: false }); toast(`Graphics check: ${what}`, 'info'); return; }
     const now = settingsRef.current, cur = presetFor(now).label;
-    toast(`Graphics check: this device holds ${what}. ${now.qualityChosen ? 'Your own choice stays' : `${cur} stays; Settings > Graphics has the rest`}`, 'info');
+    toast(`Graphics check: this device can run ${what}. ${now.qualityChosen ? 'Your own choice stays' : `${cur} stays; Settings > Graphics has the rest`}`, 'info');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
   const skipBench = () => {
@@ -689,7 +690,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // that is saved, so owning it applies at once
   const wantUltra = () => { if (graphicsOf(settingsRef.current) !== 'ultra') update(graphicsPatch('ultra')); };
   const ultraDrive = () => { setUltraOpen(false); if (screen === 'menu') drive('free', undefined); else resume(); };
-  useEffect(() => { notices.hold(panel === 'store' || ultraOpen); }, [notices, panel, ultraOpen]);
+  // (and through Pursuit's intro: the instruments, and the message line with them, are not up yet)
+  const introUp = screen === 'playing' && introUi !== 'off' && introUi !== 'hud';
+  useEffect(() => { notices.hold(panel === 'store' || ultraOpen || introUp); }, [notices, panel, ultraOpen, introUp]);
   // the try says that it has begun, and when its last seconds come; between the two there is only the drive
   const trying = tryRunning();
   useEffect(() => {
@@ -836,7 +839,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Seg label="Mode" value={boardMode} options={['survival', 'free'] as Mode[]} labels={(m) => MODES[m].label} onChange={setBoardMode} />
             <Board runs={board(boardMode)} mode={boardMode} highlight={0} title={false} />
           </div>
-          <p className="fine bests-foot">Saved on this device · online boards aren't built yet</p>
+          <p className="fine bests-foot">Saved on this device</p>
         </>,
       };
       case 'showcase': return game.current ? { cls: 'profile', body: <Showcase game={game.current} settings={settings} token={visitor} back={closeSheet} /> } : null;
@@ -956,7 +959,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
           </button>
           {/* the economy lane's Road Points widget (progress.tsx HypercarProgress): a tap opens Goals and passport */}
-          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && <RoadRings game={game.current} />}</div>
+          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && !game.current.hypercarFrom && <RoadRings game={game.current} />}</div>
         </div>
       </div>
       {/* (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the map credit line that
@@ -986,7 +989,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package</span></span></button>
       <details className="store-how"><summary>How it works</summary><p>OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</p></details></> },
     { key: 'feedback', node: <button type="button" onClick={() => { openFeedback(); }}><Ico name="chat" />Feedback</button> },
-    { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
+    { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · try an early look</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
     <button type="button" data-activities onClick={() => { setPanel('activities'); }}><Ico name="focus" />Anaheim activities</button> });
   // (the app build shows no coming-soon tiles: src/platform.ts SHOW_COMING_SOON; folded away in a web build)
@@ -1003,7 +1006,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       style={{ '--map': `${cornerPx}px`, '--vis-t': `${vis.t}px`, '--vis-r': `${vis.r}px`, '--vis-b': `${vis.b}px`, '--vis-l': `${vis.l}px` } as CSSProperties}>
       <div className="stage" ref={host} />
       <HUD ref={hud} showFps={settings.showFps} visible={playing && hudOn} chips={chips} onAbility={() => game.current?.useAbility()} onThrust={(on) => game.current?.input.setThrust('touch', on)}
-        assists={null} onGear={() => game.current?.holdManual()} />
+        queue={notices} assists={null} onGear={() => game.current?.holdManual()} />
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current && !tagOn &&
         <ActivityHUD ref={activityHud} game={game.current} />}
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&
@@ -1091,7 +1094,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
         </div>
       )}
       {playing && !venueUi.parked && (coarse || settings.showTouch) && game.current && (
-        <Touch input={game.current.input} manual={manualOn} onShift={(d) => game.current?.pushAction(d > 0 ? 'shiftUp' : 'shiftDown')} />
+        <Touch onHint={(t) => toast(t, 'info', 'result', 3000)} input={game.current.input} manual={manualOn} onShift={(d) => game.current?.pushAction(d > 0 ? 'shiftUp' : 'shiftDown')} />
       )}
 
       {/* Pursuit's intro: the lights at the screen's edges, and the whole screen a skip target while a shot is up (the
@@ -1277,7 +1280,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
       {bootShown && gfx === 'ok' && <div className="overlay center"><div className="panel narrow" role="alertdialog" aria-label="Started on Retro Low"><h2>Started on Retro Low</h2><p>{bootShown}</p><button className="btn primary" onClick={() => setBootShown('')}>OK</button></div></div>}
       {/* the one notice (toasts, hints, results): over the menu and the drive, under a lost-context card */}
-      <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} />
+      <Notices queue={notices} place={inMenu ? 'menu' : 'drive'} quiet={playing} />
       {/* (over everything, the pause screen and a "Preparing Ultra" sheet too: a loss mid-switch must be seen) */}
 {/* (a walk has its own page and context: this waits until the player is back at the car) */}
       {gfx !== 'ok' && screen !== 'foot' && (
@@ -1473,7 +1476,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
               if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
               game.applyCarChoice(); onPick();
             }}>
-            <i className="sw" aria-hidden="true" style={{ background: '#' + hex.toString(16).padStart(6, '0') }} />
+            <i className="sw" aria-hidden="true" style={{ background: chipCss(hex) }} />
             <b>{c.name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
             {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
@@ -1539,7 +1542,7 @@ function ProfilePanel({ game, onJob, onGoals, onClub, onShowcase }: { game: Game
     <div className="routes">{ROUTES_ALL.map((r) => <span key={r} className={routes.has(r) ? 'on' : ''}><Shield label={r} /></span>)}</div>
     <p className="eyebrow">Achievements · {p.achievements.length} of {ACHIEVEMENTS.length}</p>
     <ul className="ach">{ACHIEVEMENTS.map((a) => <li key={a.id} className={p.achievements.includes(a.id) ? 'got' : ''}><b>{a.name}</b><span>{a.how}</span></li>)}</ul>
-    <p className="fine">Saved on this device only (profile v{PROFILE_VERSION}).</p>
+    <p className="fine">Saved on this device only.</p>
     </>}
   </>;
 }

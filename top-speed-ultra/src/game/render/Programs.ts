@@ -108,6 +108,12 @@ export class Programs {
     try { r.setRenderTarget(target); this.make([o], camera, scene); } finally { r.setRenderTarget(prev); }
   }
 
+  /** these very things (their bones, their points' colours), for `target` */
+  these(items: THREE.Object3D[], camera: THREE.Camera, scene: THREE.Scene, target: THREE.WebGLRenderTarget | null) {
+    const r = this.r, prev = r.getRenderTarget();
+    try { r.setRenderTarget(target); this.make(items, camera, scene, false); } finally { r.setRenderTarget(prev); }
+  }
+
   /** everything in the scene, for the target set now */
   everything(camera: THREE.Camera, scene: THREE.Scene) { return this.make(Programs.kinds([scene]).values(), camera, scene, false); }
 

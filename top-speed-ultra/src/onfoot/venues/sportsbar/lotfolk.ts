@@ -100,6 +100,8 @@ export class LotFolk {
     while (this.cast.length <= i) { const opts = castSeeded(9173 + this.cast.length * 31, 'bar', this.cast.map((c) => c.near)); this.cast.push({ opts, near: { look: guestOf(opts)!, d: 3 } }); }
     return this.cast[i].opts;
   }
+  /** how far a point is from the nearest walker's body (the ones who stand are colliders already) */
+  clearance(x: number, z: number) { let d = Infinity; for (const f of this.folk) if (f.kind === 'walk') d = Math.min(d, Math.hypot(f.x - x, f.z - z) - 0.4); return d; }
   /** the bodies, by index: body i is always the same person */
   private pool: (Person | null)[] = [];
   private lod1: boolean[] = [];

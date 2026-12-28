@@ -1,5 +1,6 @@
 import {takeRewardRoute} from '../ultra/returnRoute';
 import type { Landing } from './garage/landing';
+import { chipOf } from './garage/chips';
 import { Rewards } from '../ultra/Rewards';
 // The store: optional extras, sold honestly. The catalog's listed items (src/store/catalog.json; catalog.ts STORE_LIST,
 // the owner's trim of 2026-11-16 and its updates: a character pack when there is one, the Founders package, and the OC
@@ -124,7 +125,7 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
           <h2 id="store-title" ref={top} tabIndex={-1}>Store</h2>
           <button className="ur-enter" onClick={()=>setRewards(true)}>Rewards <span>Goals · Cases · Pass · Wallet ›</span></button>
           {IOS_APP
-            ? <div className="store-mode" role="note"><b>Test mode</b><span>Purchases in the app go through Apple's In-App Purchase, which this build doesn't connect yet: nothing can be bought and nothing is charged.</span></div>
+            ? <div className="store-mode" role="note"><b>Test mode</b><span>Apple's In-App Purchase is not connected yet: nothing can be bought and nothing is charged.</span></div>
             : CONFIG.preview
             ? <div className="store-mode" role="note"><b>Coming soon</b><span>The store opens later. Nothing is for sale yet. Every freeway, every mode and every car you can earn stays free.</span></div>
             : CONFIG.live
@@ -152,7 +153,7 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
             : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} onGarage={onGarage} /> : it.sku === ULTRA_SKU ? <UltraItem key={it.sku} it={it} minor={age === 'under13'} onOpen={onUltra} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
           <Terms />
-          {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
+          {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. The store is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'The store is in test mode: nothing is charged.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
         </div>
       </div>
       {sheet && <Checkout key={sheet.sku} sku={sheet.sku} preview={sheet.preview} game={game} garage={garage} onTold={setTold} onClose={() => setSheet(null)} />}
@@ -188,7 +189,7 @@ function Swatch({ hex, label, mark }: { hex?: string; label?: string; mark?: 'su
 // silver one for the Founder Edition's (the two founder offers never share a look), a blank otherwise
 const markOf = (e: Entitlement) => (e.exclusive === FOUNDER_SKU ? 'sunset' as const : e.exclusive ? 'silver' as const : 'blank' as const);
 function swatchOf(e: Entitlement) {
-  return e.hex ?? e.rim?.hex ?? e.sleeve?.hex ?? e.watch?.dial.hex;
+  return (e.hex && e.type === 'paint' ? chipOf(e.hex) : e.hex) ?? e.rim?.hex ?? e.sleeve?.hex ?? e.watch?.dial.hex;
 }
 // `looks`: what an edition has in the game beyond its grants (catalog.json), a line each, once it is there
 const looksOf = (item: Sku) => (item.looks ?? []).filter((l) => l.in_game).map((l) => l.text);
@@ -201,7 +202,7 @@ function Grants({ item, shows = true, but }: { item: Sku; shows?: boolean; but?:
         {ents.map((e) => <li key={e.id} className={has(e.id) ? 'got' : ''}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{e.leds && <Swatch hex={e.leds.hex} label={e.leds.name + ' lights'} />}{lineOf(item.sku, e)}{e.caliper && <Swatch hex={e.caliper.hex} label={e.caliper.name + ' calipers'} />}</li>)}
         {looksOf(item).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}
       </ul>
-      {shows && <p className="store-shows">{shown === ents.length ? 'Shows in the game now.' : shown ? `In the game now: the paints${ents.some((e) => e.id === 'badge-founder-26') ? ' and the run-card badge and frame' : ''}. The rest is saved to your account and shows once the game can fit it.` : 'Saved to your account; it shows in the game once the game can fit it (test mode only until then).'}</p>}
+      {shows && <p className="store-shows">{shown === ents.length ? 'Shows in the game now.' : shown ? `In the game now: the paints${ents.some((e) => e.id === 'badge-founder-26') ? ' and the run-card badge and frame' : ''}. The rest is saved to your account and is not in the game yet.` : 'Saved to your account; it is not in the game yet.'}</p>}
     </>
   );
 }
@@ -308,7 +309,7 @@ function FoundersItem({ it, locked, onBuy, game, onGarage }: { it: Sku; locked: 
       <div className="store-item-head"><h4>{it.name}</h4><Price item={it} soon={soon} /></div>
       {extras && <p className="fp-ribbon"><span>Founder extras included</span></p>}
       <p className="store-desc">Five signature finishes with matching brake calipers for every car you own.{extras ? ` Buy it by ${extrasUntil} and it also comes with the founder extras: the Founder '26 badge, the Founders run-card frame, and your name on the Founders roll if you want it.` : ''}</p>
-      {look && <FounderHero label={`Your ${CAR_NAMES[car] ?? 'car'} in Obsidian with burnt copper calipers, on the garage's showroom stage. A model built in code.`}
+      {look && <FounderHero label={`Your ${CAR_NAMES[car] ?? 'car'} in Obsidian with burnt copper calipers, on the garage's showroom stage.`}
         still={() => game.showroomStill(car, look.hex, true, look)} seed={(cv) => { game.seedStage(cv, { car, paint: look.hex, look }); }} onStill={(fn) => game.onShowroomStill(fn)} />}
       {IOS_APP && <p className="store-desc fp-noads"><b>No ads, too.</b> In the app it also turns the ads off for good: the freeway billboards show the game's own art, Pursuit's watch-an-ad continue goes away, and no full-screen ad comes after a run.</p>}
       <FoundersCollection />
@@ -412,15 +413,15 @@ function Locker({ game, onGarage }: { game: Game; onGarage: (l: Landing) => void
         <p className="store-q">Paint on your {CAR_NAMES[car] ?? car}</p>
         <div className="store-paints" role="group" aria-label={`Paint on your ${CAR_NAMES[car] ?? car}`}>
           <button className="store-paint" aria-pressed={!on} onClick={() => equipPaint(car, null)}><i className="store-sw factory" aria-hidden="true" />Factory paint</button>
-          {paints.map((p) => <button key={p.id} className="store-paint" data-paint={p.id} aria-pressed={on === p.id} onClick={() => equipPaint(car, p.id)}><Swatch hex={p.hex} />{p.name}<small>{p.finish}</small></button>)}
+          {paints.map((p) => <button key={p.id} className="store-paint" data-paint={p.id} aria-pressed={on === p.id} onClick={() => equipPaint(car, p.id)}><Swatch hex={swatchOf(p)} />{p.name}<small>{p.finish}</small></button>)}
         </div>
         <p className="fine">On the car you drive. Change cars in the Garage; each car keeps its own paint.</p>
       </>}
       {badgeLike.length > 0 && <p className="fine">On your run cards: {badgeLike.map((b) => b.name).join(', ')}.</p>}
-      {has('plaque-founder-edition') ? <p className="fine store-serial">{serialOf('plaque-founder-edition') !== null ? `Your OC Hypercar Founder Edition: ${plaqueNumber(serialOf('plaque-founder-edition'))}, given by the store's server when your payment went through.` : 'Your OC Hypercar Founder Edition has no number here: only the server numbers a sale, when a live payment succeeds, and test purchases have none. Its plaque reads TEST.'}</p>
+      {has('plaque-founder-edition') ? <p className="fine store-serial">{serialOf('plaque-founder-edition') !== null ? `Your OC Hypercar Founder Edition: ${plaqueNumber(serialOf('plaque-founder-edition'))}.` : 'A test purchase gets no number, so your Founder Edition’s plaque reads TEST.'}</p>
         : has('car-oc-hyper') && <p className="fine store-serial">Your OC Hypercar is in the Garage.</p>}
       {has('car-oc-hyper') && <p className="store-act"><button type="button" className="btn" onClick={() => onGarage({ card: 'oc-hyper' })}>See your OC Hypercar</button></p>}
-      {others.length > 0 && <p className="fine">Saved to your account, and shown in the game once it can fit them: {others.map((e) => e.name).join(', ')}.</p>}
+      {others.length > 0 && <p className="fine">Saved to your account, not in the game yet: {others.map((e) => e.name).join(', ')}.</p>}
       {receipts().length > 0 && (
         <details className="store-receipts"><summary>Test receipts ({receipts().length})</summary>
           <ul>{receipts().map((r) => <li key={r.id}><b>{r.name}</b> {money(r.amount_cents, true)} · {new Date(r.at).toLocaleDateString()} · {r.id}</li>)}</ul>
@@ -449,7 +450,7 @@ function ReceiptView({ r }: { r: Receipt }) {
         <div><dt>Date</dt><dd>{new Date(r.at).toLocaleString()}</dd></div>
         <div><dt>Receipt no.</dt><dd className="mono">{r.id.length > 24 ? r.id.slice(0, 12) + '…' + r.id.slice(-6) : r.id}</dd></div>
         {r.number !== undefined && !r.why && <div><dt>Your number</dt><dd>{plaqueNumber(r.number)}</dd></div>}
-        {r.roll_name && <div><dt>Founders roll</dt><dd>{r.roll_name} (after the owner approves it)</dd></div>}
+        {r.roll_name && <div><dt>Founders roll</dt><dd>{r.roll_name} (we check each name first)</dd></div>}
       </dl>
       {r.test && <p className="store-test-line">Test mode: nothing was charged.</p>}
     </div>
@@ -465,11 +466,12 @@ function Terms() {
         <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road, bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint, Founder Ice lights, Founder Fire, its own wheel emblem and Ultra graphics, and nothing in how it drives. In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. Ultra Gems and After Hours Cases have their own odds and terms in Rewards.</li>
         <li>The Founder Edition: {FOUNDER_LIMIT} are made, ever, numbered 1 to {FOUNDER_LIMIT} by the store's server, one to a player. A number is held for you while you pay and goes back if you don't. A refunded number is retired, never sold again.{IOS_APP ? ' If none is left by the time Apple takes your payment, you get the regular OC Hypercar at once, and you can ask Apple for the money back.' : ' If none is left when a payment arrives, it is refunded in full.'} Deleting your account gives up the number, its plaque and its paint for good: they can’t be restored or bought again.</li>
         <li>For players 13 and over. Under 18, a parent or guardian must say yes first.</li>
-        {IOS_APP ? <li>Refunds for purchases in the app are handled by Apple: ask at reportaproblem.apple.com. A refunded item leaves your items.</li> : <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time. Email (TODO: support email).</li>}
+        {IOS_APP ? <li>Refunds for purchases in the app are handled by Apple: ask at reportaproblem.apple.com. A refunded item leaves your items.</li> : <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time.</li>}
         {IOS_APP ? <li>Your items belong to your Apple ID: on another iPhone signed in to the same Apple ID, tap Restore Purchases. A Founder Edition's number and look belong to your game account: sign in with the same account too.</li> : <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>}
         {IOS_APP ? null : <li>Subscriptions renew until you cancel, and you can cancel online in the store at any time.</li>}
       </ul>
-      <p className="fine">A draft for the owner's lawyer to review before live mode (TODO).</p>
+      {/* TODO before anything is sold: a support email in the refunds line, and the owner's lawyer reads these terms */}
+      <p className="fine">These terms are a draft. The final ones come before anything is sold.</p>
     </details>
   );
 }
@@ -550,7 +552,7 @@ export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku:
 
               {sku === FOUNDER_SKU && (
                 <div className="store-step">
-                  <label className="store-check"><input type="checkbox" checked={roll} onChange={(e) => setRoll(e.target.checked)} /><span>Put my name on the Founders roll in the game's credits (optional; the owner approves each name)</span></label>
+                  <label className="store-check"><input type="checkbox" checked={roll} onChange={(e) => setRoll(e.target.checked)} /><span>Put my name on the Founders roll in the game's credits (optional; we check each name first)</span></label>
                   {roll && <Field label="Name on the roll (letters, numbers, spaces; up to 24)"><input maxLength={24} value={rollName} onChange={(e) => setRollName(e.target.value)} /></Field>}
                 </div>
               )}
@@ -650,7 +652,7 @@ function AppBuy({ it, sale, adult, setAdult, err, paying, onPay, onClose }: { it
   return <>
     <label className="store-check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>{it.min_age === 18 ? 'I\'m 18 or over.' : 'I\'m 18 or over, or a parent or guardian has said yes.'}</span></label>
     <p className="store-licence">You're getting a licence to use these items in OC Ultra, not ownership of them. Apple takes the payment with your Apple ID; we never see your card.</p>
-    <p className="fine">{it.limit && carAccount() !== null ? 'Apple\'s test sandbox: nothing is charged, and a test purchase gets no number. The plaque reads TEST.' : 'Test mode: In-App Purchase is not connected in this build yet, so nothing can be bought and nothing is charged.'}</p>
+    <p className="fine">{it.limit && carAccount() !== null ? 'Apple\'s test sandbox: nothing is charged, and a test purchase gets no number. The plaque reads TEST.' : 'Test mode: In-App Purchase is not connected yet, so nothing can be bought and nothing is charged.'}</p>
     {err && <p className="store-err" role="alert">{err}</p>}
     <div className="row">
       <button className="btn primary" id="store-iap-buy" disabled={paying || !sale} onClick={onPay}>{paying ? 'Opening the App Store…' : `Buy · ${iapPrice(it.sku) ?? money(it.price_cents, true)}`}</button>
