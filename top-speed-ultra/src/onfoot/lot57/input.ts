@@ -25,6 +25,8 @@ export class Input {
   enabled = true;
   /** F, Enter or the pad's right bumper is down */
   get splashHeld() { return this.enabled && (this.keys.has('f') || this.keys.has('Enter') || !!this.padPrev[5]); }
+  /** a finger or the mouse is dragging the view, or the pad's stick turns it */
+  get lookHeld() { for (const t of this.touches.values()) if (t.kind === 'look' && t.moved > 6) return true; return !!(this.padLook.x || this.padLook.y); }
   lastKind: 'touch' | 'mouse' | 'keys' | 'pad' | null = null;
   private keys = new Set<string>();
   private touches = new Map<number, Touch>();

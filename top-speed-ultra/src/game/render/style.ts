@@ -530,7 +530,10 @@ export class Stylizer {
     const glass = /glass/i.test(m.name) || (m.transparent && m.opacity < 0.5 && rough < 0.1 && !s.map);
     const env = Math.min(1.5, Math.max(0, s.envMapIntensity ?? 1));
     const chrome = !glass && metal > 0.8 && rough < 0.25;
-    if (glass || coat > 0.3 || rough < 0.3 || metal > 0.5) {
+    // (a lit display, all its picture in the emissive map over black: no spot. On a flat face the hard spot is all or nothing, and with
+    // the sun or the moon behind you it lay over the whole screen, flat light grey under its white text)
+    const display = !!s.emissiveMap && !s.map && s.color.r + s.color.g + s.color.b === 0;
+    if (!display && (glass || coat > 0.3 || rough < 0.3 || metal > 0.5)) {
       defines.RETRO_SPEC = glass || coat > 0.3 ? '0.985' : '0.96';
       defines.RETRO_SPEC_K = (glass ? 0.22 * Math.min(1, env) : 0.22).toFixed(3);
     }

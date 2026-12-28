@@ -203,7 +203,8 @@ export class GroundFx {
   }
 
   clear() { this.k.fill(-1); this.n = this.sparks = this.smokes = 0; }
-  begin() { this.n = 0; }
+  last = 0;                                  // and in the one before
+  begin() { this.last = this.n; this.n = 0; }
   /** one sprite, in the scene's metres (relative to ORIGIN) */
   add(kind: number, x: number, y: number, z: number, ax: number, ay: number, az: number, width: number, px: number, r: number, g: number, b: number, over = 0, age = 0, seed = 0) {
     const i = this.n; if (i >= this.cap) { this.dropped++; return; }

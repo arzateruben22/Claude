@@ -71,6 +71,9 @@ export class CabinMirror {
     if (!same) this.paint(l);
   }
 
+  /** a new drive begins: the last one's chase is gone from it before the first frame (Resume does not pass here) */
+  forget() { this.screen.value = 0; this.material.map = this.still; }
+
   /** the rear view just drawn on the screen, at (x, y) from its bottom left, w x h: device pixels */
   copy(r: THREE.WebGLRenderer, x: number, y: number, w: number, h: number) {
     this.seen = performance.now(); this.idle = 0;

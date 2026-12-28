@@ -168,7 +168,8 @@ try {
         const r = await page.evaluate(async () => {
           const o = window.__onfoot;
           let s = o.social(0), g = s.partyAt;
-          const grp = o.groups().find((k) => k.members.some((m) => m.name === g.name));
+          // (while he's out his circle's members are the others: it is the one here with fewer in place than its party)
+          const parties = o.crowd().parties, grp = o.groups().find((k) => k.active && !k.seated && k.members.length < parties.find((p) => p.id === k.id).size) ?? o.groups().find((k) => k.active && k.members.length < parties.find((p) => p.id === k.id).size);
           if (!grp) return { error: 'no circle with ' + g.name };
           const p = o.go(grp.x + 3.2, grp.z); o.look(-90, -5);
           const joined = o.joinGroup(grp.id);

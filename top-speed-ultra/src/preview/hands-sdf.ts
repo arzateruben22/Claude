@@ -510,7 +510,7 @@ export function flesh(f: Field, b: Bones) {
     f.ell(c0, sub(a1, a0), N, len(sub(a1, a0)) * 0.55, W.groove.ry * fem, W.groove.rz * fem, G_PALM, W.groove.k, 39);
   }
   // the web of the thumb, and the adductor under it
-  f.ell(madd(lerp3(lerp3(mcp[0], base[0], 0.3), lerp3(tj[1], tj[2], W.add.at), 0.5), N, W.add.n * fem), sub(tj[1], mcp[0]), N, len(sub(tj[1], mcp[0])) * 0.5, W.add.ry * fem, W.add.rz * fem, G_PALM, W.add.k, 37);
+  f.ell(madd(lerp3(lerp3(mcp[0], base[0], 0.3), lerp3(tj[1], tj[2], W.add.at), 0.5), N, W.add.n * fem), sub(tj[1], mcp[0]), N, len(sub(tj[1], mcp[0])) * (f.oval ? 0.4 : 0.5), W.add.ry * fem, W.add.rz * fem, G_PALM, W.add.k, 37);
   // the wrist and the forearm, a flattened section that rounds out toward the elbow, with its muscle bellies
   const segs = d.forearm, Lf = d.foreLen;
   // one tube from the wrist to the elbow whose section rounds out as it goes (a chain of tubes made rings where they
@@ -545,9 +545,10 @@ export function flesh(f: Field, b: Bones) {
   addDigit(f, digits[4], G_THUMB, 2.4, 1);
   // (the moulded hands: its root runs on into the wrist, no round end standing off the hand)
   if (f.steady || f.oval) f.cone(madd(madd(madd(wrist, fd, 4), fl, d.wrist[0] * 0.42), fu, -4 * fem), madd(cmc, tn, -4.5 * fem), 10.5 * fem, (sl ? 8 : 9.6) * fem, N, 1, 1.1, G_PALM, 14, 61);
-  // the thumb's metacarpal, padded
+  // the thumb's metacarpal, padded (it ends as broad and as deep as the thumb's own knuckle: any more stood there as a ball, on slim hands most)
+  const tr = (d.thumb.dors[0] + d.thumb.palm[0]) / 2;
   // (a slim hand: that root starts slimmer and a little higher, and lies closer, so it runs down into the wrist and does not end in a knob over her cuff)
-  f.cone(madd(sl ? lerp3(cmc, tj[1], 0.1) : cmc, tn, sl ? -3 : -2), madd(tj[1], tn, -1), (sl ? 8.6 : 10.5) * fem, 9.8 * fem, tn, 1, 1.06, G_THUMB, 6, 60);
+  f.cone(madd(sl ? lerp3(cmc, tj[1], 0.1) : cmc, tn, sl ? -3 : -2), madd(tj[1], tn, -1), (sl ? 8.6 : 10.5) * fem, f.oval ? tr : 9.8 * fem, tn, 1, 1.06, G_THUMB, f.oval ? 4 : 6, 60, f.oval ? (d.thumb.halfW[0] * 0.88) / tr : 1.06);
 }
 
 /** how well the last thumb solve met its targets (0 = all of them), for the pose tools */
@@ -807,15 +808,17 @@ export function addDigit(f: Field, g: Digit, group: number, k: number, slim: num
   const hw = g.halfW.map((w) => w * slim);
   const r = (b: number) => (g.dors[b] + g.palm[b]) / 2, sh = (b: number) => (g.palm[b] - g.dors[b]) / 2;
   // half width at a joint: the condyles a little proud of both shafts
-  const jointW = (b: number) => Math.max(hw[b - 1] * 0.96, hw[b]) * (thumb ? (f.oval ? 1.0 : 1.05) : 1.015);   // the thumb's IP condyles show
+  const jointW = (b: number) => Math.max(hw[b - 1] * 0.96, hw[b]) * (thumb ? (f.oval ? 1.07 : 1.05) : 1.015);   // the thumb's IP condyles show
   for (let b = b0; b < 3; b++) {
     const a = J[b], e = J[b + 1], dir = g.dirs[b], up = g.dorsal[b], L = len(sub(e, a)), last = b === 2;
-    const rA = r(b), shA = sh(b), wA = b === b0 ? hw[b] : jointW(b);
+    const root = thumb && f.oval && b === b0;   // (and runs out of the knuckle at nearly the knuckle's own breadth: no neck behind it)
+    const rA = root ? r(1) * 0.5 + r(0) * 0.5 : r(b), shA = root ? sh(1) * 0.5 + sh(0) * 0.5 : sh(b), wA = root ? hw[0] * 0.86 : b === b0 ? hw[b] : jointW(b);
     const rE = last ? (g.dors[2] * 0.82 + g.palm[2] * 0.86) / 2 : r(b + 1), shE = last ? sh(2) * 0.8 : sh(b + 1);
     // (the thumb's last phalanx is broad under its wide nail, spatulate, where a finger's narrows to the tip)
     const wE = last ? hw[2] * (thumb ? 0.9 : 0.8) : jointW(b + 1);
     // the shaft: on the line from joint to joint, only a touch slimmer (no beads), the finger tapering as it goes
-    const rM = (rA + rE) * 0.5 * 0.985, shM = (shA + shE) * 0.5, wM = (wA + wE) * 0.5 * (last ? (thumb ? 0.97 : 0.92) : 0.97);
+    const waist = thumb && f.oval && !last;   // (the thumb's first phalanx has a waist between its knuckle and its broad end joint)
+    const rM = (rA + rE) * 0.5 * (waist ? 0.95 : 0.985), shM = (shA + shE) * 0.5, wM = (wA + wE) * 0.5 * (last ? (thumb ? 0.97 : 0.92) : waist ? 0.91 : 0.97);
     // the end of the shaft: at the next joint (on the next phalanx's own axis offset), or short of the fingertip so
     // the cone's round end makes the tip
     const pA = madd(a, up, -shA), pM = madd(madd(a, dir, L * (last ? 0.45 : 0.5)), up, -shM);
@@ -827,7 +830,7 @@ export function addDigit(f: Field, g: Digit, group: number, k: number, slim: num
       const wJ = wA, wF = hw[2] * (thumb ? 1.03 : 0.97), at = L * (thumb ? 0.6 : 0.54);
       f.end(a, dir, up, L, at, [wJ, wF], [g.dors[2] * (thumb ? 1.1 : 1.08), g.dors[2] * 0.96], [g.palm[2] * 0.98, g.palm[2] * (thumb ? 1.0 : 0.98)], thumb ? 2.25 : 2.15, thumb ? 0.1 : 0.1, group, 2.4, 100 + b);
     } else {
-    f.cone(pA, pM, rA, rM, up, 1, wA / rA, group, b === b0 ? (thumb && f.oval ? 6 : k) : kc, 100 + b, wM / rM);
+    f.cone(pA, pM, rA, rM, up, 1, wA / rA, group, b === b0 ? (thumb && f.oval ? 4 : k) : kc, 100 + b, wM / rM);
     f.cone(pM, pE, rM, rE, up, 1, wM / rM, group, kc * 0.5, 103 + b, wE / rE);
     }
     if (b > 0) {
@@ -844,7 +847,7 @@ export function addDigit(f: Field, g: Digit, group: number, k: number, slim: num
         // (oval: the same head, spread wide and low, so it is felt and not seen as a lump)
         if (f.oval) f.ell(madd(madd(a, pu, g.dors[1] * (0.1 + 0.2 * f.bony)), pd, -1.2), pd, pu, hw[1] * 0.8, g.dors[1] * 0.6 + 0.4 * s, hw[1] * (0.55 + 0.17 * f.bony), group, 4, 122);
         else f.ell(madd(madd(a, pu, g.dors[1] * 0.78), pd, -2.4), pd, pu, hw[1] * 0.5, g.dors[1] * 0.32 + 0.6 * s, hw[1] * 0.74, group, 3.0, 122);
-      } else if (f.oval && thumb) f.ell(madd(madd(a, pu, g.dors[0] * (0.05 + 0.25 * f.bony)), pd, -1.5), pd, pu, hw[0] * 0.95, g.dors[0] * 0.66, hw[0] * 0.8, group, 6, 121);
+      } else if (f.oval && thumb) f.ell(madd(madd(a, pu, g.dors[0] * (0.05 + 0.25 * f.bony)), pd, -1.5), pd, pu, hw[0] * 1.05, g.dors[0] * 0.58, hw[0] * (0.6 + 0.12 * f.bony), group, 4, 121);
       else { const e = s > 0.1 || !f.steady ? 1 : 0.3 + 7 * s; if (s > 0.1 || f.steady) f.ell(madd(madd(a, pu, g.dors[b - 1] * (thumb && b === 1 ? 0.62 : 0.55)), pd, -2.2), pd, pu, 4.5 * kb * e, (1.2 + 0.5 * s) * kb * e, hw[b - 1] * 0.6 * kb * e, group, 2.6, 120 + b); }
     }
   }
