@@ -102,6 +102,8 @@ export class WallWreck {
     p.x = at.x; p.y = at.y; p.z = at.z; p.psi = at.h + rel; p.s = this.s; p.d = d; p.vx = this.v * dir * Math.cos(rel); p.vy = -this.v * dir * Math.sin(base); p.r = 0;      // (sideways only as far as it came sliding: a brush does not squeal)
   }
 
+  /** 1: its nose met it, 0: it lay side on, -1: its tail did */
+  get nose() { return Math.cos(this.rel0) * this.dir; }
   /** m the front barrier has given, and the side's */
   get give() { return this.on && !this.side && !this.end ? WRECK.give * this.hard * clamp(this.t / 0.045, 0, 1) : 0; }
   get scrape() { return this.on && this.side ? WRECK.scrape * this.hard * clamp(this.t / 0.06, 0, 1) : 0; }
