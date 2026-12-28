@@ -2,7 +2,8 @@
 // real payments plug in at exactly one point (Lumevina's shared payment engine, shaped for a game).
 //
 // ═══ STRIPE INTEGRATION POINT ═══ (checkout() below)
-//   TEST MODE (the default; see config.ts): the game's own checkout sheet. The card form checks the number (Luhn),
+//   CLOSED (the default on the web; see config.ts): nothing is sold and checkout() refuses. No card form is in the page.
+//   TEST MODE (only the build our own tests make, npm run build:test): the game's own checkout sheet. The card form checks the number (Luhn),
 //     the expiry and the CVC, and takes Stripe's test cards only: 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002
 //     is declined. Any other card number, real or not, is refused unread. Nothing leaves the browser; the receipt
 //     and the items are kept in this browser's storage (entitlements.ts).
@@ -20,7 +21,7 @@
 //   checkout() hands every purchase to it, so no Stripe page and no card field can be reached from the app.
 //   IOS_APP is a build-time constant (src/platform.ts): a web build folds the app's branches away.
 import { CONFIG, sbHeaders } from './config';
-import { IOS_APP } from '../platform';
+import { DEMO_CHECKOUT, IOS_APP } from '../platform';
 import { APPLE_IAP } from './iap';
 import { sessionLoad, sessionSave, shortId } from './bus';
 import { current, accessToken, ensureProfile, ageState } from './account';
@@ -122,7 +123,9 @@ export async function checkout(req: CheckoutRequest, card?: TestCard): Promise<C
   const pre = precheck(req);
   if (!pre.ok) return pre;
   // ═══ STRIPE INTEGRATION POINT ═══
-  return CONFIG.live ? startStripeCheckout(pre.item, req) : processTest(pre.item, req, card);
+  if (CONFIG.live) return startStripeCheckout(pre.item, req);
+  if (DEMO_CHECKOUT) return processTest(pre.item, req, card);
+  return { ok: false, code: 'refused', message: 'Nothing is sold on this page yet.' };
 }
 
 // TEST MODE: a simulated charge. The card number is checked here and thrown away; the receipt keeps the last four

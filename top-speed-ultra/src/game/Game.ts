@@ -1550,7 +1550,7 @@ export class Game {
   readonly chevrons = new RouteChevrons({ diverge: (p, j) => this.sideOf(p, j), merge: (r, j) => this.sideOfMerge(r, j) });
   // the distance-earnings cap in m/s (cars.ts earnCapFor: the hypercar Unleashed in Free Drive), 0 for none
   private earnCap = 0;
-  // Proximity chat (test), step 1 (src/net/chat.ts, loaded only when the owner turns it on): its frame hook, run after
+  // Proximity chat (early), step 1 (src/net/chat.ts, loaded only when the owner turns it on): its frame hook, run after
   // the camera moves and before the frame is drawn; null while chat is off (nothing runs). adopt() puts its objects in the
   // scene (in the Retro style's materials while that style is on) or takes them out.
   chatFrame: ((dt: number) => void) | null = null;
@@ -5833,7 +5833,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (newBest) saveBest(this.mode, score);
     const run = this.runFacts(score, Date.now());
     const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run, this.bests.held?.when);
-    const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: TEST_RIDE && test ? 'Test ride: nothing is saved' : streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
+    const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: TEST_RIDE && test ? 'Loop ride: nothing is saved' : streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
     if (unranked) this.bests.banked = true;
     const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road });
     this.errand = null;

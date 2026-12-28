@@ -15,8 +15,8 @@ const BUILDER = /\b(isn't|aren't|not|never) built\b|\bthis (store )?build\b|\bba
 const SKIP = [/^src\/ui\/(DeviceTest|PerfOverlay|feedback)\.tsx?$/, /^src\/game\/(DriveSoak|fullModel)\.ts$/, /^src\/onfoot\/(cast|test-[a-z]+|vite\.[a-z.]*config)\.ts$/, /^src\/onfoot\/vite/];
 // a sentence that may say it: [file, a part of the sentence, why]
 const MAY = [
-  ['src/ui/Settings.tsx', 'test build', 'the owner\'s Testing page'], ['src/ui/CastPicker.tsx', 'Test build only', 'the labelled TEST switch'], ['src/ui/garage/CarCards.tsx', 'Test build only', 'the labelled TEST switch'],
-  ['src/ultra/cloud.ts', 'cloud sandbox', 'a tester\'s wallet'], ['src/store/iap.ts', 'sandbox', 'a tester\'s App Store account'],
+  ['src/ui/Settings.tsx', 'owner’s copy', 'the owner\'s Testing page'],
+  ['src/store/iap.ts', 'sandbox', 'a tester\'s App Store account'],
   ['src/onfoot/lot57/look.ts', 'ambient occlusion (GTAO)', 'a drawing step\'s own name, never shown'],
 ];
 const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${d}/${e.name}`) : /\.tsx?$/.test(e.name) && !/\.d\.ts$/.test(e.name) ? [`${d}/${e.name}`] : []));

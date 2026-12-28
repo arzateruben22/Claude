@@ -39,6 +39,9 @@ import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const GAME = process.env.GAME_HTML ? path.resolve(process.env.GAME_HTML) : path.join(ROOT, 'dist', 'top-speed-ultra.html');   // GAME_HTML: test another build
+// (the store's checks buy things: that needs the page with the demo checkout, npm run build:test. Any other page is a player's and has none)
+const DEMO_PAGE = readFileSync(GAME, 'utf8').includes('data-checkout="demo"');
+if (!DEMO_PAGE) console.log(`note: ${path.basename(GAME)} has no demo checkout, so the groups that buy something (store, founders) will fail on it: npm run build:test`);
 const OUT = path.join(ROOT, 'tests', 'out');
 const MPH = 2.236936;
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
@@ -4675,7 +4678,7 @@ await group('progression', async (use) => {
     const b = await boot('#owner=0');
     await ctx.close();
     await game(page, () => window.__game.hold(false));
-    expect(a.owner && a.chip === 'Owner mode · test build' && a.car === 'rossini-gt' && a.drive && picked === 'oc-hyper', `test build: ${JSON.stringify(a)}, picked ${picked}`);
+    expect(a.owner && a.chip === 'Owner mode · your copy' && a.car === 'rossini-gt' && a.drive && picked === 'oc-hyper', `test build: ${JSON.stringify(a)}, picked ${picked}`);
     expect(!b.owner && !b.chip && !b.drive, `#owner=0: ${JSON.stringify(b)}`);
     expect(errs.length === 0, errs.slice(0, 3).join(' | '));
     return `artifact page marked, top-speed-ultra.html not; saved owner:false → owner mode on, chip "${a.chip}", starter ${a.car}, hypercar picked (${picked}); #owner=0 → off, no Drive for it`;
@@ -12798,13 +12801,13 @@ await group('chat', async () => {
       expect(r.counts.bc === 0 && r.counts.rtc === 0 && r.counts.gum === 0 && r.loaded === 0 && !r.dock && r.hook && r.def === false, JSON.stringify(r));
       return `owner mode on, chat off: ${JSON.stringify(r.counts)} (BroadcastChannels, peer connections, microphone asks), the chunk run ${r.loaded} times, no dock, Game.chatFrame null`;
     });
-    await check('chat: Settings shows "Proximity chat (test)" only in owner mode', async () => {
+    await check('chat: Settings shows "Proximity chat (early)" only in owner mode', async () => {
       const g = await game(A, () => { const g = window.__game; return { owner: g.settings.owner }; });
       await game(A, () => window.__game.setPaused(true));
       await A.locator('.panel.paused').waitFor();
       await A.locator('.panel.paused').getByRole('button', { name: /Settings/ }).first().click();
       await settingsSection(A, 'testing');
-      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(test\)/ }).count();
+      const row = () => A.locator('#set-testing').getByRole('switch', { name: /^Proximity chat \(early\)/ }).count();
       const on = await row();
       await game(A, () => window.__updateSettings({ owner: false }));
       await A.waitForTimeout(400);
@@ -12990,7 +12993,7 @@ await group('chat', async () => {
       const saved = await game(A, () => JSON.parse(localStorage.getItem('tsu.chat.reports') || '[]'));
       const reqs = await game(A, () => performance.getEntriesByType('resource').filter((e) => /^https?:/.test(e.name) && !/fonts\.(googleapis|gstatic)\.com/.test(e.name)).length);
       await A.locator('.pc-btn.people').click();
-      expect(/Test: only between tabs on this device\. Nothing goes online\./.test(label) && /saved on this device only/.test(note) && saved.length === 1 && saved[0].lines.length >= 1 && reqs === 0, JSON.stringify({ label, note, saved, reqs }));
+      expect(/For now only between tabs on this device\. Nothing goes online\./.test(label) && /saved on this device only/.test(note) && saved.length === 1 && saved[0].lines.length >= 1 && reqs === 0, JSON.stringify({ label, note, saved, reqs }));
       return `"${label.trim()}"; Report: "${note}" (${saved.length} report, ${saved[0].lines.length} of B's lines, on this device); 0 network requests from the page besides the font link`;
     });
     await B.close();

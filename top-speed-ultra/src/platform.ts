@@ -14,6 +14,18 @@ declare const __IOS_APP__: boolean;
 /** the iPhone app build (npm run build:ios) */
 export const IOS_APP: boolean = typeof __IOS_APP__ !== 'undefined' && __IOS_APP__;
 
+/** A build made for our own tests, never for a player (`npm run build:test`, scripts/build-test.mjs, VITE_OUR_TESTS=true): the
+ *  web page then has the demo checkout, the app page has our own practice ads. A build-time constant that is false in the
+ *  owner's page, the public site and the iPhone app, so none of them carries a card field or a word about testing. */
+declare const __OUR_TESTS__: boolean;
+export const OUR_TESTS: boolean = typeof __OUR_TESTS__ !== 'undefined' && __OUR_TESTS__;
+/** the demo checkout (Stripe's published practice cards, nothing charged): our own tests' web build only */
+export const DEMO_CHECKOUT: boolean = OUR_TESTS && !IOS_APP;
+/** may this build mark a purchase that wasn't real money? Our own tests, and a live build while its server still has
+ *  Stripe's practice keys. In every other build those words are not in the page at all */
+declare const __SAYS_TEST__: boolean;
+export const SAYS_TEST: boolean = typeof __SAYS_TEST__ !== 'undefined' && __SAYS_TEST__;
+
 /** Show coming-soon items (the Chad Pack's store card, its section in the character picker, the Rovente's locked
  *  garage entry, Online Free Drive, Loop Lab)? The web builds show them; the app build doesn't, because App Review
  *  rejects placeholders. The owner's decision for the app (PROJECT_OC_APP_STORE.md B5) is this one line. An item that

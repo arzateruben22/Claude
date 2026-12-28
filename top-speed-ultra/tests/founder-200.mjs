@@ -17,7 +17,7 @@ const check = async (name, fn) => {
 async function game({ ios = false, env = {} } = {}) {
   const names = { founder: 'game/founder', cars: 'game/cars', profile: 'game/profile', catalog: 'store/catalog', hypercar: 'store/hypercar', ents: 'store/entitlements', payments: 'store/payments', iap: 'store/iap', account: 'store/account', bus: 'store/bus', locker: 'store/locker' };
   const r = await build({ stdin: { contents: Object.entries(names).map(([k, p]) => `export * as ${k} from './src/${p}';`).join('\n'), resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error',
-    define: { 'import.meta.env': JSON.stringify({ VITE_PUBLIC_BUILD: 'false', ...env }), __IOS_APP__: String(ios) }, external: ['three'], loader: { '.webp': 'empty', '.png': 'empty', '.css': 'empty' } });
+    define: { 'import.meta.env': JSON.stringify({ VITE_PUBLIC_BUILD: 'false', ...env }), __IOS_APP__: String(ios), __OUR_TESTS__: 'true', __SAYS_TEST__: 'true' }, external: ['three'], loader: { '.webp': 'empty', '.png': 'empty', '.css': 'empty' } });
   return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text + `\n// ${Math.random()}`).toString('base64'));
 }
 /** a phone: its storage and its address bar, fresh */

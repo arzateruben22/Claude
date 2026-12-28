@@ -11,6 +11,11 @@ import { trimSlice as barSlice } from './src/onfoot/vite.sportsbar.config';
 //     each was made again at dusk, and the shadow's depth material by whichever light set the last render had;
 //  2. a depth material's side and, when nothing is cut out of it, its map: three asks for a new one only when the kind of
 //     instancing changes, so which side and map it was made with hung on the order things happened to be drawn in.
+// Our own tests' build (scripts/build-test.mjs; src/platform.ts OUR_TESTS): read from the shell only, never from a .env file, and
+// never true for the public site or with live payments
+const envIs = (k: string) => String(process.env[k] ?? '').trim() === 'true';
+const ourTests = () => envIs('VITE_OUR_TESTS') && !envIs('VITE_PAYMENTS_LIVE') && (!envIs('VITE_PUBLIC_BUILD') || envIs('VITE_IOS_APP'));
+const saysTest = () => ourTests() || String(loadEnv('production', process.cwd()).VITE_PAYMENTS_LIVE ?? '').trim() === 'true';
 const oneKey = () => ({
   name: 'one-key', enforce: 'pre' as const,
   transform(code: string, id: string) {
@@ -42,6 +47,16 @@ const oneKey = () => ({
   },
 });
 
+// The store's two data files carry our working notes beside what the game reads; the notes stay out of the page.
+const NOTES = ['caveat', 'status_key', 'built', 'number'];
+const noNotes = () => ({
+  name: 'store-notes', enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/src[\\/]store[\\/](catalog|cosmetics|founder)\.json$/.test(id)) return null;
+    return { code: JSON.stringify(JSON.parse(code, (k, v) => (NOTES.includes(k) || (k === 'note' && id.endsWith('founder.json')) ? undefined : v))), map: null };
+  },
+});
+
 // Relative paths so the build runs from any folder (or a file:// double-click via scripts/single-file.mjs).
 // The on-foot venues (Lot 57, Stoppage Time) are dynamic imports: their own chunks, loaded only when you get out of
 // the car (src/game/onfoot.ts), so the game boots as before; scripts/single-file.mjs folds every chunk into the page.
@@ -50,8 +65,9 @@ export default defineConfig({
   base: './',
   // the iPhone app build (npm run build:ios, src/platform.ts): a constant, so a web build folds every app branch away
   define: { __HALO__: JSON.stringify(includeHalo()), __PRIVATE_GARAGE__: JSON.stringify(includeStudies(loadEnv('production',process.cwd()))),
-    __IOS_APP__: JSON.stringify(String(process.env.VITE_IOS_APP ?? '').trim() === 'true'), __START_VENUE__: JSON.stringify(String(process.env.VITE_START_VENUE ?? '').trim()) },
-  plugins: [oneKey(), studyPictures(includeHalo()), react(), lot57Slice(), barSlice()],
+    __IOS_APP__: JSON.stringify(String(process.env.VITE_IOS_APP ?? '').trim() === 'true'), __START_VENUE__: JSON.stringify(String(process.env.VITE_START_VENUE ?? '').trim()),
+    __OUR_TESTS__: JSON.stringify(ourTests()), __SAYS_TEST__: JSON.stringify(saysTest()) },
+  plugins: [oneKey(), noNotes(), studyPictures(includeHalo()), react(), lot57Slice(), barSlice()],
   json: { stringify: true },      // the network data is ~2 MB: JSON.parse beats a JS object literal
   build: {
     target: 'es2020',

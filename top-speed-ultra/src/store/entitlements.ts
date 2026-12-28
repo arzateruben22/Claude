@@ -13,7 +13,7 @@ import { CONFIG, sbHeaders } from './config';
 import { load, save, emit, onStoreChange } from './bus';
 import { current, accessToken } from './account';
 import { skuById, COSMETICS } from './catalog';
-import { IOS_APP } from '../platform';
+import { IOS_APP, SAYS_TEST } from '../platform';
 
 // serial: the number the server gave when the payment succeeded (migration 0008), 1 to 333. Test purchases have none:
 // only the server numbers a sale.
@@ -102,7 +102,7 @@ export function grantIap(items: Owned[]) {
 // TEST MODE ONLY: payments.ts calls this after a successful test-card payment
 export function grantTest(r: Receipt) {
   const s = current();
-  if (CONFIG.live || !s?.test) throw new Error('grantTest is for test mode');
+  if (!CONFIG.demo || !s?.test) throw new Error('grantTest is for our own tests\u2019 build');
   const at = r.at, now = mine().filter((o) => !r.grants.includes(o.entitlement));
   put(s.userId, [...now, ...r.grants.map((g) => ({ entitlement: g, sku: r.sku, granted_at: at }))]);
   const all = load<Record<string, Receipt[]>>(RECEIPTS_KEY, {});
@@ -118,7 +118,7 @@ export async function restore(): Promise<{ ok: boolean; count: number; message: 
     book = load<Book>(OWNED_KEY, {});
     emit();
     const n = mine().length;
-    return { ok: true, count: n, message: n ? `${n} item${n === 1 ? '' : 's'} on this account (test mode: kept in this browser).` : 'No test purchases on this account yet.' };
+    return { ok: true, count: n, message: n ? `${n} item${n === 1 ? '' : 's'} on this account${SAYS_TEST ? ' (test mode: kept in this browser)' : ''}.` : SAYS_TEST ? 'No test purchases on this account yet.' : 'Nothing on this account yet.' };
   }
   const token = await accessToken();
   if (!token) return { ok: false, count: mine().length, message: 'Sign in again to restore your items.' };

@@ -108,8 +108,8 @@ type Panel = null | 'showcase' | 'settings' | 'start' | 'activities' | 'nav' | '
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 // the owner's test build turns owner mode on at every load (settings.ts ownerTestBuild); the Settings row and the garage say so
 const TEST_BUILD = ownerTestBuild();
-// Proximity chat (test), step 1: its own lazy chunk with src/net/, loaded only when owner mode and Settings > Testing >
-// "Proximity chat (test)" are on and a Free Drive runs (off: no chunk run, no channel opened)
+// Proximity chat (early), step 1: its own lazy chunk with src/net/, loaded only when owner mode and Settings > Testing >
+// "Proximity chat (early)" are on and a Free Drive runs (off: no chunk run, no channel opened)
 const ProximityChat = lazy(() => import('./ProximityChat'));
 // the iPhone app's ads (src/ads/, PROJECT_OC_ADS.md): their own lazy chunk and React root beside this App; a web build has
 // neither (a module-level statement here rather than in main.tsx: main.tsx's own dynamic import reordered the web build's modules)
@@ -987,7 +987,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'goals', node: <button type="button" data-goals onClick={() => { setPanel('goals'); }}><Ico name="career" />Goals</button> },
     { key: 'cast', node: <button type="button" className="cast-pick-btn" onClick={() => { setPanel('cast'); }}>{castNow ? <img className="ico-portrait" src={PORTRAITS[castNow.id]} alt="" width={22} height={28} /> : <Ico name="driver" />}Character<small>{castNow ? castNow.name : 'Choose'}</small></button> },
     { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package</span></span></button>
-      <details className="store-how"><summary>How it works</summary><p>OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</p></details></> },
+      <details className="store-how"><summary>How it works</summary><p>{IOS_APP ? 'The OC Hypercar, the Founders package (five finishes with matching calipers) and Ultra graphics.' : 'OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers.'} Every freeway, every mode and every car you can earn stays free.</p></details></> },
     { key: 'feedback', node: <button type="button" onClick={() => { openFeedback(); }}><Ico name="chat" />Feedback</button> },
     { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · try an early look</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
@@ -1209,7 +1209,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             {/* The board's value, rank and gap stay above the points and the full stats. */}
             {result.bests && !ridden && <BestsCard rb={result.bests} car={result.car} onShare={(line) => void copyText(line, null).then((ok) => toast(ok ? 'Copied. Paste it to share' : 'Could not copy', ok ? 'good' : 'info', 'result'))} />}
             <div className="big">{result.score.toLocaleString()}<small>points</small></div>
-            {ridden ? <p className="muted" id="test-ride">Test ride · nothing is saved</p> : result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
+            {ridden ? <p className="muted" id="test-ride">Loop ride · nothing is saved</p> : result.newBest ? <p className="good">New personal best</p> : <p className="muted">Best {result.best.toLocaleString()}</p>}
             </>}
             <dl className="stats">
               <div><dt>Distance</dt><dd>{(result.distance / 1609.344).toFixed(2)} mi</dd></div>

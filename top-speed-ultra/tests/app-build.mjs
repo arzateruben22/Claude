@@ -118,15 +118,15 @@ async function buyFounders(page, sku = 'founders-package') {
 }
 if (want('store')) {
   const { ctx, page, errors, requests } = await open();
-  await check('the app\'s store: In-App Purchase test mode, Restore Purchases, no card form, no email sign-in, no coming-soon cards', async () => {
+  await check('the app\'s store: the three items of version 1 and nothing else, paid through Apple, no word about testing, Restore Purchases, no card form, no email sign-in, no coming-soon cards', async () => {
     await openStore(page);
     const r = await page.evaluate(() => {
       const p = document.querySelector('.store-panel'), t = p.innerText;
       return { mode: p.querySelector('.store-mode')?.innerText.replace(/\s+/g, ' ') ?? '', restore: !!document.getElementById('store-restore'), signin: [...p.querySelectorAll('button')].some((b) => /^Sign in/.test(b.textContent.trim())),
         email: !!p.querySelector('input[type="email"]'), soon: p.querySelectorAll('.store-soon, [data-soon="true"]').length, chad: !!p.querySelector('[data-sku="cast-pack-duo"]'),
-        skus: [...p.querySelectorAll('[data-sku]')].map((e) => e.dataset.sku), stripe: /Stripe/.test(t), prices: [...p.querySelectorAll('.store-price')].map((e) => e.textContent) };
+        skus: [...p.querySelectorAll('[data-sku]')].map((e) => e.dataset.sku), stripe: /Stripe/.test(t), test: /\btest\b|sandbox/i.test(t) || /Founder Edition|Remove ads|gem pack/i.test(p.textContent), prices: [...p.querySelectorAll('.store-price')].map((e) => e.textContent) };
     });
-    expect(/Test mode/i.test(r.mode) && /In-App Purchase/i.test(r.mode) && r.restore && !r.signin && !r.email && r.soon === 0 && !r.chad && !r.stripe && r.skus.length > 0, JSON.stringify(r));
+    expect(!r.test && /In-App Purchase/i.test(r.mode) && /Apple ID/.test(r.mode) && r.skus.join() === 'founders-package,hypercar-regular,ultra-graphics' && r.restore && !r.signin && !r.email && r.soon === 0 && !r.chad && !r.stripe && r.skus.length > 0, JSON.stringify(r));
     return `${r.skus.join(', ')} (${r.prices.join(', ')})`;
   });
   await check('Restore Purchases asks the In-App Purchase seam and says honestly it is not connected', async () => {
@@ -148,8 +148,8 @@ if (want('store')) {
     await openMore(page);
     await page.locator('.mp-more .cast-pick-btn').click();
     await page.waitForSelector('.cast-grid');
-    const r = await page.evaluate(() => ({ pack: !!document.querySelector('.cast-pack'), test: !!document.getElementById('cast-pack-test'), cards: document.querySelectorAll('.cast-card').length, text: /coming soon|Chad/i.test(document.querySelector('.cast-pick')?.parentElement?.innerText ?? '') }));
-    expect(!r.pack && !r.test && r.cards === 6 && !r.text, JSON.stringify(r));
+    const r = await page.evaluate(() => ({ pack: !!document.querySelector('.cast-pack'), test: !!document.getElementById('cast-pack-test'), cards: document.querySelectorAll('.cast-card').length, luna: [...document.querySelectorAll('.cast-card')].filter((c) => /Luna/.test(c.textContent)).length, text: /coming soon|Chad/i.test(document.querySelector('.cast-pick')?.parentElement?.innerText ?? '') }));
+    expect(!r.pack && !r.test && r.cards === 7 && r.luna === 1 && !r.text, JSON.stringify(r));
     await page.locator('.nx-t [data-tab="race"]').click();
     return `${r.cards} characters`;
   });
@@ -202,27 +202,19 @@ if (want('store')) {
     expect(/4,99 €/.test(price) && /It's yours/i.test(r.msg) && has.length >= 3 && after.items === 0 && /No purchases/.test(after.note) && after.calls.includes('sync'), JSON.stringify({ price, r, has, after }));
     return `price ${price}; bought: ${has.length} items; refunded and restored: ${after.items} items; calls ${after.calls.join(', ')}`;
   });
-  // (owner, 2026-12-21: 333 numbered Founder Editions at $24.99, the regular car at $9.99. A number is held by our server for a
-  // signed-in account before Apple's sheet opens; this build has no account server, so the Founder Edition stops there. The
-  // purchase itself, from the hold to the number, is tests/founder-200.mjs and server/supabase/tests/founder-run.mjs)
-  await check('the OC Hypercar in the app: two cards at the App Store\'s own prices, the free route on both, no count and no Stripe; without an account server no Founder Edition is sold and nothing is charged; the regular car is bought from Apple and stands in the garage', async () => {
+  // (owner, 2026-12-28: version 1 sells the regular car alone; the numbered Founder Edition waits for our server and isn't named. Its
+  // purchase, from the hold to the number, is tests/founder-200.mjs and server/supabase/tests/founder-run.mjs)
+  await check('the OC Hypercar in the app: one card at the App Store\'s own price with the free route, no Founder Edition, no count and no Stripe; the car is bought from Apple and stands in the garage', async () => {
     const cards = () => p2.evaluate(() => Object.fromEntries([...document.querySelectorAll('.store-car')].map((c) => [c.dataset.sku, { state: c.dataset.state, run: c.querySelector('.store-car-run').textContent, price: c.querySelector('.store-price').textContent, act: c.querySelector('.store-act').textContent, free: c.querySelector('.store-car-free').textContent }])));
-    const a = await cards(), text = await p2.locator('.store-cars').innerText();
-    const f = a['hypercar-founder'], g = a['hypercar-regular'];
-    expect(f?.state === 'buy' && f.run === '333 made, ever' && f.price === '24,99 €' && f.act === 'Buy · 24,99 €' && g?.state === 'buy' && g.price === '9,99 €' && g.act === 'Buy · 9,99 €', JSON.stringify(a));
-    expect([f, g].every((c) => /400 active miles and a 4:00 Heat 5 chase, with no deadline/.test(c.free)) && !/\d+ of 333 left|Stripe|20\d\d/.test(text), text.slice(0, 500));
-    const before = await p2.evaluate(() => window.__iapCalls.filter((c) => c.startsWith('purchase')).length);
-    const no = await buyFounders(p2, 'hypercar-founder');
-    const held = await p2.locator('.store-sheet .store-held').textContent();
-    await p2.locator('.store-sheet').getByRole('button', { name: 'Cancel' }).first().click();
-    const after = await p2.evaluate(() => window.__iapCalls.filter((c) => c.startsWith('purchase')).length);
-    expect(/not connected/.test(no.msg) && /Nothing was charged/.test(no.msg) && after === before && !no.card && !no.email && /^A number is held for your account before Apple asks you to pay/.test(held), JSON.stringify({ no, held, before, after }));
+    const a = await cards(), text = await p2.locator('.store-panel').evaluate((e) => e.textContent), g = a['hypercar-regular'];
+    expect(Object.keys(a).join() === 'hypercar-regular' && g.state === 'buy' && g.price === '9,99 €' && g.act === 'Buy · 9,99 €', JSON.stringify(a));
+    expect(/400 active miles and a 4:00 Heat 5 chase, with no deadline/.test(g.free) && !/Founder Edition|\b333\b|Stripe/.test(text), text.slice(0, 500));
     const yes = await buyFounders(p2, 'hypercar-regular');
     await p2.locator('.store-sheet').getByRole('button', { name: 'Done' }).click();
     await p2.waitForFunction(() => window.__game.profile.p.vehicles.includes('oc-hyper'), null, { timeout: 60000 });
     const mine = await p2.evaluate(() => window.__game.hypercarEdition), b = await cards();
-    expect(/It's yours/i.test(yes.msg) && mine === 'standard' && b['hypercar-regular'].state === 'bought' && b['hypercar-founder'].state === 'buy', JSON.stringify({ yes, mine, b }));
-    return `${f.act} and ${g.act}; the Founder Edition: "${no.msg}"; the regular car: ${mine}, "${b['hypercar-regular'].act}"`;
+    expect(/It's yours/i.test(yes.msg) && !yes.card && !yes.email && mine === 'standard' && b['hypercar-regular'].state === 'bought' && Object.keys(b).length === 1, JSON.stringify({ yes, mine, b }));
+    return `${g.act}; bought: ${mine}, "${b['hypercar-regular'].act}"`;
   });
   // (Apple can take a payment after the number's hold ran out: an Ask to Buy approved the next day. Our server then gives the
   // regular car; what the account's server rows say is written here as syncCars leaves it)
@@ -273,7 +265,25 @@ if (want('credits')) {
 // ADS (CLAUDE.md "Ads", PROJECT_OC_ADS.md): the app build's billboards, the tracking pre-prompt, Pursuit's opt-in continue,
 // Remove ads, and (its own group, `fifth`; its counting rule alone: tests/ads-fifth-run.mjs) the full-screen ad after every 5th run. Shots go to tests/out/ads/. With --web=<a web build's page>, also checks that page carries
 // none of the ad code (the byte-for-byte check against a build from before is tests/web-build-diff.py).
-if (want('ads') || want('fifth')) {
+// Version 1 has no ad company (owner, 2026-12-28), so the app's own page never shows an ad: that is checked on it, and everything an ad does
+// is checked on the app's page with our own practice ads: node scripts/build-test.mjs --app, then this file with dist/app-our-tests.html
+const PRACTICE = html.includes('data-checkout="demo"');
+if (!PRACTICE && (want('ads') || want('fifth'))) {
+  await check('no ad company yet: the billboards carry our own art and sponsors labelled "Ad"; no tracking question, no continue card, no full-screen ad, and no practice ad in the page', async () => {
+    expect(!/Test ad|This is a test ad/.test(html) && html.includes('ad-board-faces'), 'the practice ads are in the page, or the boards are not');
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    await ctx.addInitScript(() => localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', adaptive: false })));   // (no answer about tracking saved)
+    const page = await ctx.newPage(); page.setDefaultTimeout(600000); await page.goto(pathToFileURL(file).href);
+    await page.waitForFunction(() => window.__game?.net && window.__ads?.slots().length && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { timeout: 600000 });
+    await page.waitForTimeout(2500);
+    const r = await page.evaluate(() => ({ provider: window.__ads.provider, label: window.__ads.label, slots: window.__ads.slots(), run: window.__ads.run(), ask: document.querySelectorAll('.ad-ask, .ad-card, .ad-inter').length }));
+    await ctx.close();
+    expect(r.provider === null && r.label === 'Ad' && r.slots.length === 8 && r.run === null && r.ask === 0, JSON.stringify(r));
+    return JSON.stringify(r);
+  });
+  console.log('(the ads themselves: node scripts/build-test.mjs --app, then --only=ads,fifth on dist/app-our-tests.html)');
+}
+if (PRACTICE && (want('ads') || want('fifth'))) {
   const fs = await import('node:fs');
   const SHOTS = path.join(ROOT, 'tests', 'out', 'ads');
   fs.mkdirSync(SHOTS, { recursive: true });
