@@ -109,7 +109,7 @@ try{
             if(g.isCovered||g.isPaused||g.attract||g.cam!==camera||g.warming)throw Error('Inactive game');
             if(wide){
               const a=g.govState;
-              if(!a.ao || !a.bloom || !g.grade || a.msaa!==4 || a.shadows!==4096 || a.drawDistance!==2400 || a.scale!==1 || a.on)
+              if(!a.ao || !a.bloom || !g.grade || a.msaa!==0 || !g.temporal || a.shadows!==4096 || a.drawDistance!==2400 || a.scale!==1 || a.on)
                 throw Error('Ultra effects reduced '+JSON.stringify(a));
             }
             const frames=[],pixel=new Uint8Array(4);

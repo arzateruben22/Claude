@@ -1,7 +1,7 @@
 // The eight fixed views that judge Ultra (owner-refs/briefs/ultra-graphics-fable-2026-12-27.md), as the owner's iPhone
 // shows them: 393 x 852 CSS px at 3x, upright, the phone's caps on. Same seed, same spots, same frames every time, so a
 // "before" and an "after" differ only by the code.
-//   npm run build && node tools/ultra-views.mjs <outDir> [--only=seat-noon,harbor-night] [--frames=3] [--hud=0]
+//   npm run build && node tools/ultra-views.mjs <outDir> [--only=seat-noon,harbor-night] [--frames=24] [--rate=60] [--hud=0]
 // Writes <view>.png (the page as the phone shows it) and views.json (draw calls, triangles, the frame's cost here,
 // graphics memory by the model). Software rendering: the costs compare only with themselves, never with an iPhone.
 import { chromium } from 'playwright';
@@ -15,7 +15,8 @@ const opt = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${
 const GAME = path.resolve(opt('game', path.join(ROOT, 'dist', 'top-speed-ultra.html')));
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run npm run build first.`); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
-const FRAMES = Number(opt('frames', '3')), HUD = opt('hud', '1') !== '0', QUALITY = opt('quality', 'ultra');
+const FRAMES = Number(opt('frames', '24')), RATE = Number(opt('rate', '60')), PLAIN = opt('plain', '0') === '1', HELD = Number(opt('held', '0')), KEEP = opt('keep', '0') === '1',   // --keep=1: every stepped frame's canvas saved too (<view>-000.jpg ...), for a clip
+  HUD = opt('hud', '1') !== '0', QUALITY = opt('quality', 'ultra');
 
 // where: 'fwy' the I-405 North, 'harbor' Anaheim's Harbor Boulevard; spot: 'open', 'truck' (beside a semi), 'under' (an overpass)
 export const VIEWS = [
@@ -62,7 +63,7 @@ try {
   if (!HUD) await page.addStyleTag({ content: '.app > :not(.stage):not(canvas) { visibility: hidden !important }' });
   for (const v of views) {
     const t0 = Date.now();
-    const row = await page.evaluate(async ({ v, FRAMES }) => {
+    const row = await page.evaluate(async ({ v, FRAMES, RATE, PLAIN, HELD, KEEP }) => {
       const g = window.__game, p = g.phys, net = g.net;
       const fwy = net.mains.find((q) => q.label === 'I-405 North');
       g.hold(true);
@@ -101,17 +102,23 @@ try {
       g.car.update(0, 1, p, false, g.time, g.path);
       g.input.lookTarget.yaw = g.input.c.lookYaw = 0; g.input.idleLook = 0;
       g.hold(false);
-      // real frames: the world is held by `paused` between them so every run draws the same moments
-      const info = g.renderer.info, ms = [];
-      const f0 = g.frames;
-      await new Promise((res) => { const tick = () => { if (g.frames >= f0 + FRAMES) res(); else requestAnimationFrame(tick); }; tick(); });
-      for (let i = 0; i < 2; i++) { const a = performance.now(); g.frame(performance.now()); g.renderer.getContext().finish(); ms.push(performance.now() - a); }
-      g.hold(true);
+      // frames stepped by hand, each 1/RATE s after the last (a phone at 60 a second): the same moments every run, and the
+      // picture a phone holding that rate would show (software frames here are a second apart and would say nothing of motion)
+      const info = g.renderer.info, ms = [], ages = [], shots = []; let T = 1e6;
+      cancelAnimationFrame(g.raf);
+      // (first a second in ten long frames, unseen: the chase camera swings in behind the car, the suspension settles)
+      for (let i = 0; i < 10; i++) { g.frame(T += 100); cancelAnimationFrame(g.raf); }
+      if (g.temporal) g.temporal.bypass = PLAIN;   // --plain=1: every frame on its own, nothing rebuilt over time (to tell the pass's work from the scene's)
+      for (let i = 0; i < FRAMES; i++) { const a = performance.now(); g.frame(T += 1000 / RATE); cancelAnimationFrame(g.raf); g.renderer.getContext().finish(); ms.push(performance.now() - a); ages.push(g.temporal?.age ?? -1); if (KEEP) shots.push(g.renderer.domElement.toDataURL('image/jpeg', 0.93)); }
+      // (no frame of the game's own after these: one drawn while held would be a different picture from the last one stepped)
+      g.hold(true); cancelAnimationFrame(g.raf);
+      for (let i = 0; i < HELD; i++) { g.frame(T += 1000 / RATE); cancelAnimationFrame(g.raf); }   // --held=n: n more frames with the world held (a pause)
       const r = g.report();
-      return { name: v.name, path: g.path?.label ?? g.path?.id, s: Math.round(p.s), mph: Math.round(r.mph), calls: g.perfCalls, tris: g.perfTris, frameMs: Math.round(Math.min(...ms)), programs: info.programs?.length, textures: info.memory.textures, geometries: info.memory.geometries, cam: g.cam, daylight: +g.env.daylight.toFixed(2) };
-    }, { v, FRAMES }).catch((e) => ({ name: v.name, error: String(e).split('\n')[0] }));
+      return { name: v.name, shots, ages: ages.join(' '), lively: g.temporal?.lively.value.toArray().join(), path: g.path?.label ?? g.path?.id, s: Math.round(p.s), mph: Math.round(r.mph), calls: g.perfCalls, tris: g.perfTris, frameMs: Math.round(Math.min(...ms)), programs: info.programs?.length, textures: info.memory.textures, geometries: info.memory.geometries, cam: g.cam, daylight: +g.env.daylight.toFixed(2) };
+    }, { v, FRAMES, RATE, PLAIN, HELD, KEEP }).catch((e) => ({ name: v.name, error: String(e).split('\n')[0] }));
     await page.screenshot({ path: path.join(outDir, `${v.name}.png`), timeout: 300000 });
     row.s_taken = Math.round((Date.now() - t0) / 1000);
+    (row.shots ?? []).forEach((d, i) => writeFileSync(path.join(outDir, `${v.name}-${String(i).padStart(3, '0')}.jpg`), Buffer.from(d.split(',')[1], 'base64'))); delete row.shots;
     rows.push(row); log(JSON.stringify(row));
   }
   void gpuMemInit;

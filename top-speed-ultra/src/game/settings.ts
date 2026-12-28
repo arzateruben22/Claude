@@ -141,7 +141,8 @@ export interface QualityPreset {
   post: boolean;            // composer at all
   bloom: boolean;
   ao: boolean;
-  msaa: number;             // samples on the composer's target
+  msaa: number;             // samples on the composer's target (the walking pages'; the drive's only without `temporal`)
+  temporal?: boolean;       // the drive's picture is rebuilt over time into a finer buffer, in place of MSAA (render/temporal.ts)
   drawDistance: number;     // metres of road built ahead
   props: number;            // scenery density multiplier
   texture: number;          // procedural texture size
@@ -152,8 +153,8 @@ export interface QualityPreset {
 export const QUALITY: Record<Quality, QualityPreset> = {
   low:    { label: 'Low',    renderScale: 0.75, maxPixelRatio: 1,   shadows: 0,    post: false, bloom: false, ao: false, msaa: 0, drawDistance: 900,  props: 0.45, texture: 512,  grade: false },
   medium: { label: 'Medium', renderScale: 1,    maxPixelRatio: 1.5, shadows: 1024, post: false, bloom: false, ao: false, msaa: 0, drawDistance: 1300, props: 0.75, texture: 1024, grade: false },
-  high:   { label: 'High',   renderScale: 1,    maxPixelRatio: 2,   shadows: 2048, post: true,  bloom: true,  ao: false, msaa: 4, drawDistance: 1800, props: 1,    texture: 1024, grade: false },
-  ultra:  { label: 'Ultra',  renderScale: 1,    maxPixelRatio: 2,   shadows: 4096, post: true,  bloom: true,  ao: true,  msaa: 4, drawDistance: 2400, props: 1.25, texture: 2048, grade: true },
+  high:   { label: 'High',   renderScale: 1,    maxPixelRatio: 2,   shadows: 2048, post: true,  bloom: true,  ao: false, msaa: 4, drawDistance: 1800, props: 1,    texture: 1024, grade: false, temporal: true },
+  ultra:  { label: 'Ultra',  renderScale: 1,    maxPixelRatio: 2,   shadows: 4096, post: true,  bloom: true,  ao: true,  msaa: 4, drawDistance: 2400, props: 1.25, texture: 2048, grade: true, temporal: true },
 };
 
 // Driving profiles (hypercar plan M4): named points on the handling slider, which stays the one saved value (the
@@ -203,7 +204,7 @@ export const presetFor = (s: Pick<Settings, 'quality' | 'style'>): QualityPreset
 export type Graphics = 'retro' | 'ultra';
 export const GRAPHICS: Record<Graphics, { label: string; blurb: string }> = {
   retro: { label: 'Retro Low', blurb: 'The default: Low\'s world in the Retro style, cel-shaded with hard sun shadows, at full resolution; 0.9 km of road. Made for phones.' },
-  ultra: { label: 'Ultra', blurb: 'Everything: bloom, 4x MSAA, ambient occlusion, a 4K shadow map, denser scenery, 2.4 km of road.' },
+  ultra: { label: 'Ultra', blurb: 'Everything: a picture rebuilt finer over time, bloom, ambient occlusion, a 4K shadow map, denser scenery, 2.4 km of road.' },
 };
 export const graphicsOf = (s: Pick<Settings, 'quality'>): Graphics => (s.quality === 'high' || s.quality === 'ultra' ? 'ultra' : 'retro');
 // The graphics choice carries the look (owner, 2026-11-22: Appearance folded into it): Ultra is the realistic ('hd') look at

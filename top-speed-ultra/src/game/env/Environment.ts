@@ -98,7 +98,7 @@ export class Environment {
   private flareClock = 0;
   private ridge = new Float32Array(0);
   readonly flareStats = { k: 0, ndc: [0, 0], open: 1, ridge: 1, rayMs: 0, hit: '' };
-  private rain: THREE.LineSegments | null = null;
+  rain: THREE.LineSegments | null = null;       // (read by Game: the temporal pass lets thin new lines through while it falls)
   private drops = new Float32Array(0);
   private shadowSize = 0;
   private snapX = new THREE.Vector3();
@@ -683,6 +683,8 @@ export class Environment {
   }
 
   // far: the camera's far plane. The background layers are sized to sit inside it.
+  /** the ratio the scene is drawn at, when it is not the canvas's (Game.resize; 0: the canvas's) */
+  pixelRatio = 0;
   setQuality(shadowSize: number, far: number) {
     this.sky.scale.setScalar(far * 0.9);
     this.clouds.scale.setScalar((far * 0.86) / 5200);
@@ -750,7 +752,7 @@ export class Environment {
     this.mountains.position.set(cp.x, cp.y - this.farPlane * 0.01, cp.z);
     this.film?.follow(cp, this.farPlane, time);
     this.stars.position.copy(cp);
-    (this.stars.material as THREE.ShaderMaterial).uniforms.uPR.value = this.renderer.getPixelRatio();
+    (this.stars.material as THREE.ShaderMaterial).uniforms.uPR.value = this.pixelRatio || this.renderer.getPixelRatio();
     this.updateFlare(camera);
     this.updateRain(dt, cp, carVel);
   }

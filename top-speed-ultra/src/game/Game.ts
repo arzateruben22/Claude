@@ -22,6 +22,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { TemporalPass } from './render/temporal';
 import { addUltraGrade, configureOcclusion } from './render/ultraPost';
 import { VehicleShadows } from './render/vehicleShadows';
 import { SpeedStreaks, STREAK_LAYER } from './render/SpeedStreaks';
@@ -507,7 +508,9 @@ export class Game {
     rig.height=2.35;
     try {
       this.updateCamera(0);
-      this.draw(performance.now(),0);
+      // (a new view: the reconstruction starts again, and one frame alone is a raw one; eight of the same moment settle it)
+      this.temporal?.restart();
+      for (let i=this.temporal?8:1;i>0;i--) this.draw(performance.now(),0);
       const source=this.renderer.domElement, c=document.createElement('canvas');
       const scale=Math.min(1,1920/Math.max(source.width,source.height));
       c.width=Math.round(source.width*scale); c.height=Math.round(source.height*scale);
@@ -1241,6 +1244,10 @@ export class Game {
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
   private gtao: GTAOPass | null = null;
+  // (Ultra graphics, the second leap) the picture rebuilt over time into the screen's buffer, finer than the scene's: render/temporal.ts
+  private temporal: TemporalPass | null = null;
+  /** device pixels per CSS pixel the scene is drawn at (the screen's buffer may be finer: resize) */
+  scenePixelRatio = 1;
   private bloomBase = 0.3;
   // (freeway pass 4) what the AO's normal pass leaves out by distance: meshes wholly beyond aoFar of the camera, traffic
   // beyond aoTrafficNear of your car (applyQuality)
@@ -2067,6 +2074,7 @@ export class Game {
     const dx = Math.round(this.phys.x - ORIGIN.x), dz = Math.round(this.phys.z - ORIGIN.z);
     if (Math.abs(dx) < 1 && Math.abs(dz) < 1) return;
     ORIGIN.x += dx; ORIGIN.z += dz;
+    this.temporal?.shift(dx, dz);
     this.roads?.rebase(); this.terrain?.rebase(this.phys.x, this.phys.z);
     this.camera.position.x -= dx; this.camera.position.z -= dz;
     this.chasePos.x -= dx; this.chasePos.z -= dz;
@@ -3621,7 +3629,10 @@ export class Game {
     }
     if (q.post) {
       const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
-      const rt = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { type: THREE.HalfFloatType, samples: q.msaa });
+      // (the second leap) with temporal reconstruction the scene has no MSAA, and its depth is a texture: the AO and the
+      // reconstruction read it, so nothing draws the scene a second time
+      const rt = new THREE.WebGLRenderTarget(Math.max(1, size.x), Math.max(1, size.y), { type: THREE.HalfFloatType, samples: q.temporal ? 0 : q.msaa });
+      if (q.temporal) { rt.depthTexture = new THREE.DepthTexture(Math.max(1, size.x), Math.max(1, size.y), THREE.UnsignedIntType); rt.depthTexture.name = 'scene.depth'; }
       const c = new EffectComposer(this.renderer, rt);
       // the second buffer only ever takes full-screen passes (the scene is drawn into the first: draw() puts the buffers
       // back in order after each frame), so it needs neither MSAA nor a depth buffer: 8 bytes a pixel, not 56
@@ -3632,6 +3643,9 @@ export class Game {
       if (q.ao) {
         this.gtao = new GTAOPass(this.scene, this.camera, size.x, size.y); this.gtao.blendIntensity = 0.75;
         configureOcclusion(this.gtao, this.renderer);
+        // (the second leap) the occlusion from the scene's own depth, its normals worked out from it: the pass's own draw of
+        // the near scene (its normals and a depth of its own, about 8 bytes a pixel and several hundred draw calls) is gone
+        if (q.temporal && rt.depthTexture) { (this.gtao as GTAOPass & { normalRenderTarget?: THREE.WebGLRenderTarget }).normalRenderTarget?.dispose(); this.gtao.setGBuffer(rt.depthTexture); }
         // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
         // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
         // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and
@@ -3689,6 +3703,18 @@ export class Game {
         .replace('void main() {', STEP_LIFT_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
         .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n}');
       c.addPass(out); this.outputSat = sat;
+      if (q.temporal) {
+        // (a full-screen pass may land in the first buffer: it must not write over the scene's depth, which is read after it)
+        out.material.depthTest = false; out.material.depthWrite = false;
+        // (nor clear it: three clears the target a full-screen quad is drawn into, depth and all)
+        const draw = out.render.bind(out);
+        out.render = (r, wb, rb, dt, mask) => { const d = r.autoClearDepth; r.autoClearDepth = false; try { draw(r, wb, rb, dt, mask); } finally { r.autoClearDepth = d; } };
+        const t = this.temporal = new TemporalPass();
+        t.depth = rt.depthTexture; t.car = this.car?.body ?? null;
+        // (the crisping and the grain are the last thing done to the picture now, at the screen's own pixels)
+        if (this.grade) { t.grain.value = this.grade.grain.value * 1.5; this.grade.grain.value = 0; this.grade.sharp.value = 0; } else t.grain.value = 0;
+        c.addPass(t);
+      }
       this.composer = c;
     }
     this.applyStyle();
@@ -3714,7 +3740,7 @@ export class Game {
   // since three's dispose would send the old context's handles to the new one)
   private disposeComposer(drop = false) {
     const c = this.composer;
-    this.composer = null; this.bloom = null; this.gtao = null; this.outputSat = null; this.grade = null;
+    this.composer = null; this.bloom = null; this.gtao = null; this.outputSat = null; this.grade = null; this.temporal = null;
     if (drop) return;
     if (!c) return;
     for (const p of c.passes) (p as { dispose?: () => void }).dispose?.();
@@ -3794,7 +3820,7 @@ export class Game {
     if (this.dev.phone && this.startScale > floor) r.push({ id: 'scale', text: `Resolution ${Math.round(floor * 100)}%`, up: `Resolution ${Math.round(this.startScale * 100)}%` });
     if (q.post && q.ao) r.push({ id: 'ao', text: 'AO off', up: 'AO on' });
     if (q.shadows >= 1024) r.push({ id: 'shadow', text: `Shadows ${q.shadows / 2}`, up: `Shadows ${q.shadows}` });
-    if (q.post && q.msaa > 0) r.push({ id: 'msaa', text: 'MSAA off', up: `MSAA ${q.msaa}x` });
+    if (q.post && q.msaa > 0 && !q.temporal) r.push({ id: 'msaa', text: 'MSAA off', up: `MSAA ${q.msaa}x` });
     if (q.post && q.bloom) r.push({ id: 'bloom', text: 'Bloom off', up: 'Bloom on' });
     r.push({ id: 'draw', text: `Draw distance ${Math.round(q.drawDistance * 0.8)} m`, up: `Draw distance ${q.drawDistance} m` });
     r.push({ id: 'props', text: 'Scenery -25%', up: 'Scenery full' });
@@ -3818,7 +3844,7 @@ export class Game {
   // put the effects where `level` steps down the ladder has them (from the preset; idempotent: only what changed moves)
   private applyGov(level: number) {
     const q = this.preset(), rungs = this.gov.rungs, world = this.benchQ ? presetFor(this.settings) : q;
-    let ao = q.ao, shadows = q.shadows, msaa = q.msaa, bloom = q.bloom, draw = world.drawDistance, props = world.props, scale = this.startScale;
+    let ao = q.ao, shadows = q.shadows, msaa = q.temporal ? 0 : q.msaa, bloom = q.bloom, draw = world.drawDistance, props = world.props, scale = this.startScale;
     for (let i = 0; i < level && i < rungs.length; i++) {
       switch (rungs[i].id) {
         case 'ao': ao = false; break;
@@ -3896,7 +3922,7 @@ export class Game {
     const on = this.govOn();
     o.last = on ? g.last : ''; o.lastAgo = !on || g.lastAt < 0 ? -1 : Math.round(g.clock - g.lastAt);
     o.level = g.level; o.levels = g.rungs.length; o.target = g.fps; o.scale = this.govScale;
-    o.pixelRatio = Math.round(this.renderer.getPixelRatio() * 100) / 100; o.injectMs = this.injectMs;
+    o.pixelRatio = Math.round((this.composer ? this.scenePixelRatio : this.renderer.getPixelRatio()) * 100) / 100; o.injectMs = this.injectMs;
     return o;
   }
   // the effects as they stand now (for tests and the feedback report)
@@ -3998,26 +4024,40 @@ export class Game {
   // buffer even at the same values, so nothing is touched when the size, the pixel ratio and the canvas already agree:
   // the ResizeObserver runs after the frame's render, and a buffer cleared there was presented as a blank frame (once per
   // turn of an iPhone, every frame of a window or viewer-panel drag). Returns whether it changed (and so cleared) it.
-  private applied = { w: 0, h: 0, pr: 0 };
-  private resize(force = false): boolean {
+  private applied = { w: 0, h: 0, pr: 0, scene: 0 };
+  private resize(force = false, ratioOnly = false): boolean {
     // During the crossing both views keep their current size. Fit the new
     // viewport in the same frame as the first driving draw on return.
-    if (!force && this.city && this.footHost) return false;
-    const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
+    // (ratioOnly: the screen's buffer changes its fineness at the size it has, canvasCoarse; the host may be hidden)
+    if (!force && !ratioOnly && this.city && this.footHost) return false;
+    const sized = ratioOnly && this.applied.w > 0 && this.applied.h > 0;
+    const w = sized ? this.applied.w : this.host.clientWidth || innerWidth, h = sized ? this.applied.h : this.host.clientHeight || innerHeight;
     const q = this.preset(), dpr = window.devicePixelRatio || 1;
     // the preset's own pixel ratio on this screen (its floor: 0.5 as always, or the preset's own: Retro the screen's CSS
     // pixels, never more than the device has), then the governor's share of it, never under 0.5
     const lo = q.minPixelRatio !== undefined ? Math.min(q.minPixelRatio, dpr) : 0.5;
     const base = clamp(dpr * q.renderScale, lo, q.maxPixelRatio);
-    const pr = this.govScale >= 1 ? base : Math.max(Math.min(lo, base), Math.round(base * this.govScale * 100) / 100);
+    const scene = this.govScale >= 1 ? base : Math.max(Math.min(lo, base), Math.round(base * this.govScale * 100) / 100);
+    // (the second leap) with temporal reconstruction the screen's buffer is finer than the scene's, up to 4/3 of the
+    // preset's own ratio and never more than the screen has or twice its CSS pixels (a phone: the scene at 1.5, the
+    // screen at 2). The governor's resolution steps take the scene only: the canvas keeps its size, so a step clears nothing
+    // While the walking page has the view (and for the first second back, while its canvas still lives) the buffer is the
+    // scene's size: nobody sees it, and the finer one is 6.7 MB a phone's venue doesn't have (canvasCoarse)
+    const pr = q.post && q.temporal && !this.canvasCoarse ? Math.max(scene, Math.min(dpr, 2, Math.round(base * (4 / 3) * 100) / 100)) : scene;
     const cv = this.renderer.domElement, a = this.applied;
-    if (!force && w === a.w && h === a.h && pr === a.pr && cv.width === Math.floor(w * pr) && cv.height === Math.floor(h * pr)) return false;
-    a.w = w; a.h = h; a.pr = pr;
-    if (this.renderer.getPixelRatio() !== pr) this.renderer.setPixelRatio(pr);   // it calls setSize too: one reallocation, not two
-    this.renderer.setSize(w, h, false);
+    if (!force && w === a.w && h === a.h && pr === a.pr && scene === a.scene && cv.width === Math.floor(w * pr) && cv.height === Math.floor(h * pr)) return false;
+    const canvas = force || w !== a.w || h !== a.h || pr !== a.pr || cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr);
+    a.w = w; a.h = h; a.pr = pr; a.scene = scene; this.scenePixelRatio = scene;
+    if (canvas) {
+      if (this.renderer.getPixelRatio() !== pr) this.renderer.setPixelRatio(pr);   // it calls setSize too: one reallocation, not two
+      this.renderer.setSize(w, h, false);
+    }
     // (setPixelRatio would size every pass once at the old size first; set with the size, each target is made once)
-    if (this.composer) { (this.composer as unknown as { _pixelRatio: number })._pixelRatio = pr; this.composer.setSize(w, h); }
-    if (this.grade) this.grade.resolution.value.set(w * pr, h * pr);
+    if (this.composer) { (this.composer as unknown as { _pixelRatio: number })._pixelRatio = scene; this.composer.setSize(w, h); }
+    this.temporal?.setScreen(Math.floor(w * pr), Math.floor(h * pr));
+    if (this.grade) this.grade.resolution.value.set(w * scene, h * scene);
+    this.env.pixelRatio = scene;
+    if (!canvas) return false;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     return true;
@@ -4493,7 +4533,7 @@ export class Game {
     this.fpsN++; this.fpsT += dt;
     if (this.fpsT >= 0.5) { this.fps = Math.round(this.fpsN / this.fpsT); this.fpsN = 0; this.fpsT = 0; }
     if (this.measuring && this.deviceRun) {
-      this.deviceRun.frame(interval, this.perfCalls, this.traffic.cars.length, this.renderer.getPixelRatio(), this.distance);
+      this.deviceRun.frame(interval, this.perfCalls, this.traffic.cars.length, this.composer ? this.scenePixelRatio : this.renderer.getPixelRatio(), this.distance);
       if (this.deviceRun.done) { this.hold(true); this.audio.suspend(); return; }
     }
     this.adapt(interval);
@@ -4566,7 +4606,7 @@ export class Game {
         if (worn) { this.car.splasher.nest.getWorldPosition(this.tagNest); this.tagNest.x += ORIGIN.x; this.tagNest.z += ORIGIN.z; }
       }
     } else if (this.car.guarding > 0) this.car.splasher.frame(this.paused ? 0 : dt, this.car.guarding, false, 4, 1 - this.env.daylight, REDUCED_MOTION);
-    if (this.parkedAt && !--this.parkedAt) this.programs.park(false);      // (back from a walk, everything drawn again)
+    if (this.parkedAt && !--this.parkedAt) { this.programs.park(false); if (this.canvasCoarse) { this.canvasCoarse = false; this.resize(false, true); } }   // (back from a walk, everything drawn again; and the screen's buffer at its finer size again, now that the walk's own canvas is gone)
     this.dropsFrame(); this.loopFrame(dt);
     this.weatherTick(dt);
     this.airFrame(dt);
@@ -4777,7 +4817,7 @@ export class Game {
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
     this.fire?.aim(this.camera.position, ahead, this.car.liveDoorMirror, inside);
     if (this.outputSat) this.outputSat.value = this.env.saturation;
-    if (this.grade) { const g = this.grade, v = this.view3(), inside = v === 'cockpit' || v === 'free' || v === 'hood'; g.sharp.value = this.govScale < 0.95 ? 1.25 : 0.8; g.lift.value = 1 - this.env.daylight;
+    if (this.grade) { const g = this.grade, v = this.view3(), inside = v === 'cockpit' || v === 'free' || v === 'hood'; g.sharp.value = this.temporal ? 0 : this.govScale < 0.95 ? 1.25 : 0.8;   /* (with the reconstruction the crisping is its last step, at the screen's pixels: twice would crisp the raw frame's stair-steps) */ g.lift.value = 1 - this.env.daylight;
       g.rush.value = REDUCED_MOTION || this.paused || this.attract || this.intro || this.photo || this.venueState || this.city ? 0 : clamp((this.phys.vx - 38) / 45, 0, 1); g.rushFrom.value = inside ? 0.6 : 0.3; }
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
@@ -4815,7 +4855,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
     if (mirror) {
-      if (this.composer && this.city === streets && this.gov.level === 0 && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
+      if (this.composer && this.city === streets && this.gov.level === 0 && (streets.look.wet.value > 0.05 || !mirror.target)) { mirror.scale = this.scenePixelRatio / this.renderer.getPixelRatio(); mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone); }
       // (drawn once on the first frame in the district, dry or not: its target and Shine's buffers are taken there, not at
       // the first dusk while driving)
       else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
@@ -4827,7 +4867,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.composer) {
       const c = this.composer;
       this.stepLift.value.set(lift, glare);
-      c.render(dt);
+      const t = this.temporal;
+      if (t) { t.car = this.car.body; t.time.value = (now / 1000) % 1000;   /* (the wall clock, as the grade's: the grain lives on while paused) */ t.lively.value.set(this.env.rain?.visible ? 1 : 0, Math.min(1, this.streaks.shown / 12)); t.begin(this.camera); }
+      try { if (t) this.traffic?.movers(t); c.render(dt); } finally { t?.end(this.camera); }
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
@@ -6486,7 +6528,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       pointer: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse',
       cores: navigator.hardwareConcurrency || 0, memoryGB: nav.deviceMemory ?? null,
       gpu: dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'not reported',
-      quality: presetFor(this.settings).label, adaptive: this.settings.adaptive, pixelRatio: Math.round(this.renderer.getPixelRatio() * 100) / 100,
+      quality: presetFor(this.settings).label, adaptive: this.settings.adaptive, pixelRatio: Math.round((this.composer ? this.scenePixelRatio : this.renderer.getPixelRatio()) * 100) / 100,
       buffer: `${el.width}×${el.height}`, fps: this.fps, calls: info.render.calls, tris: info.render.triangles, textures: info.memory.textures,
       mode: this.mode, attract: this.attract, road: this.path?.label || 'ramp', mph: Math.round(Math.abs(this.phys.vx) * MPH), density: this.density,
       cars: this.traffic.cars.length, runSeconds: Math.round(this.time),
@@ -6655,6 +6697,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.driving); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   private driveParked = false;
+  private canvasCoarse = false;   // (the screen's buffer no finer than the scene's while parked for a walk: resize())
   private parkedAt = 0;
   // A phone can reach this lot with every freeway atlas from the menu
   // still uploaded. The parked drive keeps drawing while the venue builds.
@@ -6699,6 +6742,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (retired) {
       this.composer?.renderTarget1.dispose();
       this.composer?.renderTarget2.dispose();
+      this.temporal?.release();
       if (this.dev.phone) this.style?.pass.target.dispose();
     }
     if ((retired || !this.renderer.shadowMap.enabled) && this.env.sun.shadow.map) {
@@ -6721,6 +6765,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private parkGpu() {
     if (this.driveParked || this.ctxLost) return;
     this.driveParked = true;
+    this.canvasCoarse = true; this.resize(false, true);
     this.programs.park(true);
     this.releaseDriveTargets(true);
     this.probe.dispose();

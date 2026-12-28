@@ -258,8 +258,8 @@ const CASES = {
   },
   // ---- a second Ultra on a phone that ran out is lighter; a short phone says so before it loses anything; the ladder
   'Ultra again is lighter; the driver short of memory; the phone\'s ladder': async () => {
-    const p = await open({ ...ULTRA, ...ANAHEIM }, { fresh: true }); const at = () => p.evaluate(() => { const g = window.__game, s = g.govState; return { pr: g.renderer.getPixelRatio(), sh: s.shadows, ao: s.ao, msaa: s.msaa, rungs: s.rungs, gentle: g.gov.gentle, stage: g.stage, q: g.settings.quality }; });
-    const a = await at(); must(a.ao && a.sh === 2048 && a.msaa === 2 && a.gentle && /^Resolution 75%/.test(a.rungs[0]) && a.rungs.filter((r) => /^Resolution/.test(r)).length === 1, `Ultra on a phone: ${JSON.stringify(a)}`);
+    const p = await open({ ...ULTRA, ...ANAHEIM }, { fresh: true }); const at = () => p.evaluate(() => { const g = window.__game, s = g.govState; return { pr: g.scenePixelRatio, sh: s.shadows, ao: s.ao, msaa: s.msaa, temporal: !!g.temporal, rungs: s.rungs, gentle: g.gov.gentle, stage: g.stage, q: g.settings.quality }; });
+    const a = await at(); must(a.ao && a.sh === 2048 && a.msaa === 0 && a.temporal && !a.rungs.some((r) => /MSAA/.test(r)) && a.gentle && /^Resolution 75%/.test(a.rungs[0]) && a.rungs.filter((r) => /^Resolution/.test(r)).length === 1, `Ultra on a phone: ${JSON.stringify(a)}`);
     // a suspected cap: one step down, never all
     const lv = await p.evaluate(() => { const g = window.__game; g.govFeed = false; g.gov.forgetDisplay(); let max = 0; for (let i = 0; i < 400; i++) { g.gov.tick(1000 / 30, 3); max = Math.max(max, g.gov.level); } g.govFeed = true; return max; }); must(lv === 1, `the cap probe took ${lv} steps`);
     await p.evaluate(() => { const gl = window.__game.renderer.getContext(), o = gl.getError.bind(gl); let n = 1; gl.getError = () => (n-- > 0 ? gl.OUT_OF_MEMORY : o()); });
