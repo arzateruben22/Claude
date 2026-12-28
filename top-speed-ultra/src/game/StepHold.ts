@@ -8,7 +8,7 @@
 // Retro's scenes match and take none of this.
 import { LinearFilter, Matrix3, Matrix4, MirroredRepeatWrapping, Texture, Vector3, type PerspectiveCamera, type WebGLRenderer } from 'three';
 
-const HOLD = 0.12;   // (at 0.2 s the car, nearer than the plane, still showed a second edge by day)
+const HOLD = 0.09;   // (at 0.2 s the car, nearer than the plane, still showed a second edge by day; at 0.12 for a frame or two, the door and its mirror twice)
 /** the plane the held picture lies on, under the eye: between the ground (about 1.25 m) and the sill of the open door */
 const PLANE = 1.1;
 export const STEP_HOLD_GLSL = `uniform sampler2D uHold; uniform float uHoldK; uniform mat3 uHoldA; uniform vec3 uHoldB; uniform vec3 uHoldN;
@@ -17,7 +17,7 @@ vec3 stepHold( vec3 c, vec2 at ) {
   vec3 u = vec3( at, 1.0 ), q = uHoldA * u + uHoldB * max( 0.0, - dot( uHoldN, u ) );
   if ( q.z <= 0.0 ) return c;
   vec2 p = q.xy / q.z, off = max( vec2( 0.0 ), abs( p - 0.5 ) - 0.5 );
-  return mix( c, texture2D( uHold, p ).rgb, uHoldK * ( 1.0 - smoothstep( 0.0, 0.25, max( off.x, off.y ) ) ) );
+  return mix( c, texture2D( uHold, p ).rgb, uHoldK * ( 1.0 - smoothstep( 0.0, 0.06, max( off.x, off.y ) ) ) );
 }`;
 /** after everything else in a last pass, in display colour; `c` the pass's colour */
 export const stepHoldMix = (c: string) => `${c} = stepHold( ${c}, vUv );`;
@@ -51,7 +51,7 @@ export const STEP_HOLD = {
     const u = this.uniforms, on = this.map && side === this.side;
     u.uHold.value = on ? this.map : null;
     if (!on) { u.uHoldK.value = 0; return; }
-    const x = Math.min(1, this.t / HOLD); u.uHoldK.value = 1 - x * x * (3 - 2 * x);
+    const x = Math.min(1, this.t / HOLD); u.uHoldK.value = (1 - x) ** 1.5;   // (most of it goes at once: what is left while the view turns on would show double)
     cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld);
     a.setFromMatrix4(turn.extractRotation(cam.matrixWorld)).multiply(rays(cam, b));      // (uv, 1) to a direction in the world
     if (!from.set) { from.set = true; from.k.copy(a).invert(); from.at.copy(eye); }

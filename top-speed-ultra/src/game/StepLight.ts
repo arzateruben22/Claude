@@ -12,8 +12,10 @@ export const STEP_CAR = { walk: { day: [8, 0.05, 1], night: [100, 0.1, 0.3] }, d
 /** the clear coat takes little of the sky (a red went pink under it by day, orange by night): the paint's own colour takes the rest,
  *  by day and by night. On foot a pale paint too: its side stands in its own shade there, and a silver went black at the swap */
 const COAT = { day: 0, night: 0.3 }, PAINT = { walk: { day: 0.3, night: 0.2 }, drive: { day: 0.3, night: 0 } };
+/** of its own colour a silver or white takes this share by day (all of it, and it burnt out to plain white), the whole by night */
+const PALE_PAINT = 0.12;
 /** on foot a pale leather or panel takes this share of the sky's (none, and a white door card went olive; all, and it burnt out) */
-const PALE_SKY = 0.35;
+const PALE_SKY = 0.7;
 /** but a coach-built body (the OC Halo) is lit brighter there than in the drive without any of it (its white door jumped the other
  *  way): its pale parts are held to this at the swap */
 const PALE = { day: 0.72, night: 0.62 };
@@ -51,7 +53,7 @@ export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night
       // (bare metal is a mirror: under more sky the rims went white)
       m.envMapIntensity *= 1 + more * share * (paint ? coat : 1 - (1 - night) * m.metalness);
       // (a lamp or a screen has light of its own; under a map the colour is white and says nothing)
-      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? coatOwn : own))); m.emissiveIntensity = 1; }
+      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? coatOwn * (foot ? mix(mix(PALE_PAINT, 1, night), 1, dark) : 1) : own))); m.emissiveIntensity = 1; }
       if (hold) m.color.multiplyScalar(1 - hold);
     }
   });
