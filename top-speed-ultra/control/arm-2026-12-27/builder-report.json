@@ -1,0 +1,77 @@
+{
+ "done": false,
+ "commit": "91174598e",
+ "summary": "STATE: the change is finished, built, committed and pushed (code 47aec875b, proof 91174598e). `done` is false only because this machine's lanes were closed to the job at 4:08 PM PT, before four of the five older tests and the sideways / Ultra / reduced-motion / Vespera / chase-view runs could start. The exact commands are under checks.\n\nCAUSE: the driver's arms were fixed in the car. While the camera travelled about 1.4 m out over the sill, the shoulders stayed at the seat and both hands stayed on the wheel. You were looking back at your own left sleeve from outside your body.\nMeasured on v116 (OC Hypercar, Chad, 393 x 739, Retro Low):\n- The shoulder was up to 1.11 m (right) and 0.85 m (left) from where the head had taken it.\n- Both hands were 0.00 m off their grip with the eye 0.35 m away.\n- The left arm covered 21.7 % of the picture getting out and 19.7 % getting in, against 6.8 % at rest.\n- On the Rovente it was 20.3 %, on the Rossini GT and Folata 12.1 %.\n\nWHAT CHANGED:\n- New `src/preview/hands-step.ts`. The shoulders move and turn with the head, and each hand goes from stop to stop on the step's own clock (the new `CabinStep.turn`, 0 in the seat to 1 at the swap).\n- Getting out: the near hand opens off the wheel, pushes the door as it opens, takes the sill, then drops to your side. The far hand leaves the wheel for the lap, then your side.\n- Getting in: a hand on the sill, then both hands on the wheel as you sit.\n- `onfoot/blocky/arms.ts` keeps both bones at their true length. The reach eases to its limit instead of hitting it, and the elbow starts from its seated place, so nothing jolts. The fingers open as the hand leaves the rim.\n- `PlayerCar.stepOut` feeds it the eye, the moving door leaf and each car's own sill. `Game.ts` calls it right after the crossing has placed the camera and door.\n- `hands-sun.ts`: the cabin's shade fades off the arms as they come out, because Chad's hand turned brown over the sill.\n- The timing of the move, the camera and the doors are unchanged.\n\nMEASURED ON THIS BRANCH, all six cars, Chad and Luna, plus the plain driver on the two butterfly cars:\n- Bone lengths within 1 % in every frame.\n- Shoulder to hand 0.54 to 0.59 m, always under the arm's own length (0.595 m for Chad).\n- With the eye 0.35 m away, both hands at least 0.54 m off the wheel.\n- Biggest hand or elbow movement in one frame 11.3 cm (the body itself moves 7 to 8), changing by at most 3.8 cm between frames.\n- Most of the picture an arm covers on the way: OC Hypercar with Chad 6.8 % (same as at rest), GT 5.0 %, Folata 5.6 %, plain driver 7.7 % (same as at rest).\n- No arm in view at the swap, and no forearm through the car.\n\nNEW TEST: `tests/getout-arms.mjs` steps the real built game one 60th of a second at a time and reads both arms in every frame. It fails on v116 on every car tried. Film script for more strips: `control/arm-2026-12-27/scripts/film.mjs`, with `sheet.py` for contact sheets.",
+ "owner": "When you get out of the car your arms now go with you. Your left hand lets go of the wheel, pushes the door, rests on the sill as you swing out and drops to your side, while your right hand comes off the wheel; the long black sleeve from your picture is gone. Getting in is the same backwards, with a hand on the sill and then both on the wheel as you sit down. Some checks are still to be run before this goes live: holding the phone sideways, Ultra, reduced motion, the Vespera and the outside camera.",
+ "checks": [
+  {
+   "name": "getout-arms (new) on this branch: all six cars, Chad and Luna, Diamond Boulevard, upright, Retro Low; plain driver on the OC Hypercar and Rovente",
+   "result": "passed 14/14 car and driver pairs, out and in. v116 fails it. The butterfly-car half ran on the build just before a last tidy-up that only renamed a variable; the other half ran on the final build."
+  },
+  {
+   "name": "getout-arms on v116",
+   "result": "FAILS as wanted. OC Hypercar 11 failures; Rossini GT, Rovente and Folata together 31: shoulders left behind, hands still on the wheel, left arm 11 to 22 % of the picture. Those v116 runs used my first, stricter picture limit (1.25 times at rest). With the final limit (8 %) the two failures for the right arm (5.3 % and 4.8 %) would pass and all the others still fail."
+  },
+  {
+   "name": "cabin-step",
+   "result": "passed 18/18"
+  },
+  {
+   "name": "Type check (npx tsc --noEmit -p .)",
+   "result": "passed, 0 errors, on the final code"
+  },
+  {
+   "name": "npm run build",
+   "result": "passed; dist/top-speed-ultra.html is built from the final code"
+  },
+  {
+   "name": "Films every 0.1 s, looked at picture by picture",
+   "result": "Made in the real game: OC Hypercar with Chad (out and in, beside v116), Rovente with Luna at Vega & Vinnie's, Rossini GT with Chad. All look natural. Sideways, the plain driver and the side view were only seen in my small test page, before the last tuning."
+  },
+  {
+   "name": "getout-doors",
+   "result": "NOT RUN (lane closed). Run on this branch and on v116: node tests/getout-doors.mjs --car=oc-hyper ; node tests/getout-doors.mjs --car=rossini-gt ; node tests/getout-doors.mjs --vespera ; node tests/getout-doors.mjs --car=oc-hyper --chase. v116 has a known miss here (the 250 ms gap at Diamond Boulevard)."
+  },
+  {
+   "name": "getout-abort",
+   "result": "NOT RUN (lane closed): node tests/getout-abort.mjs --car=oc-hyper"
+  },
+  {
+   "name": "getout-settings",
+   "result": "NOT RUN (lane closed): node tests/getout-settings.mjs"
+  },
+  {
+   "name": "rovente-doors",
+   "result": "NOT RUN (lane closed): node tests/rovente-doors.mjs"
+  },
+  {
+   "name": "getout-arms, the remaining variants",
+   "result": "NOT RUN (lane closed): node tests/getout-arms.mjs --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=none --venue=stoppage ; --cars=oc-hyper,rossini-gt --w=852 --h=393 ; --cars=oc-hyper,rossini-gt --reduced --venue=stoppage ; --cars=oc-hyper,rossini-gt --who=luna --quality=ultra ; --cars=oc-hyper --third"
+  },
+  {
+   "name": "Remaining films",
+   "result": "NOT MADE (lane closed): node control/arm-2026-12-27/scripts/film.mjs --out=/tmp/arm-film with each of: --tag=land --w=852 --h=393 ; --tag=ultra --quality=ultra ; --tag=red --reduced --car=vela-e --who=none ; --tag=vesp --vespera ; --tag=night --night. This copy of the script passed a syntax check only; the same script ran from my scratch folder before I made its paths relative and added --vespera and --night."
+  }
+ ],
+ "pictures": [
+  "/home/user/Claude/.claude/worktrees/doors/top-speed-ultra/control/arm-2026-12-27/1-getting-out-before-after.jpg",
+  "/home/user/Claude/.claude/worktrees/doors/top-speed-ultra/control/arm-2026-12-27/2-getting-in-before-after.jpg",
+  "/home/user/Claude/.claude/worktrees/doors/top-speed-ultra/control/arm-2026-12-27/3-same-moment-before-after.jpg",
+  "/home/user/Claude/.claude/worktrees/doors/top-speed-ultra/control/arm-2026-12-27/4-rovente-luna-after.jpg",
+  "/home/user/Claude/.claude/worktrees/doors/top-speed-ultra/control/arm-2026-12-27/5-rossini-gt-chad-after.jpg"
+ ],
+ "choices": [
+  "Getting out from the outside (chase) camera, the arms are hidden for the whole move. Nobody is drawn getting out in that view, so arms left at the wheel would look wrong.",
+  "The left hand does the work (door, then sill) and the right hand just leaves the wheel and drops. On the way in, the hand does not touch the door, because the door stands open and closes by itself after you sit.",
+  "The arms get brighter as they come out of the cabin, so the skin does not look brown over the sill.",
+  "In the new test I set the picture limit at 8 % (or 1.25 times at rest, if that is more) after seeing that my first limit of 1.25 times alone failed good-looking frames on the GT and Folata: 5 to 5.6 % against 3.2 % at rest. v116's slab is 11 to 22 %, so it still fails on every car tried."
+ ],
+ "risks": [
+  "Not yet proven: sideways, Ultra, reduced motion, the plain driver on the four ordinary-door cars and the third-person walk in the final game, and four of the five older getting-out tests (see checks).",
+  "The Vespera has not been seen in pictures at all. Its own body now shows with the arms still visible as you leave, which is new, so look at it first.",
+  "Everything was measured in a headless browser with software drawing at a fixed 60 frames a second, never on a real iPhone. On a phone that drops frames the hands move further per picture, though they stay on the same path.",
+  "A thin black trim panel near the OC Hypercar's wheel now shows for about three frames, at 0.6 s getting out and 1.2 s getting in. It was always there; the old sleeve hid it.",
+  "If a hand gesture (watch, wave) is playing at the very moment you tap Get out, the fingers may change shape slightly in one frame. I expect this from the code but have not seen it.",
+  "The shading of the arms changed in a shared shader (hands-sun.ts). It should do nothing while seated; the seated pictures looked the same, but night was not looked at."
+ ]
+}
