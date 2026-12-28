@@ -14,6 +14,7 @@
 //              exposure and tone map, a colour lift, ink where the depth bends (the second difference of 1/z, zero
 //              across any plane, so walls and paving stay clean), the sky in flat luminance bands, and the palette
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
+import { twinKey } from './retro-key';
 import * as THREE from 'three';
 import type { StepTone } from './mats';
 import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL, STEP_U } from '../../game/CabinStep';
@@ -359,7 +360,9 @@ export class Toon {
         .replace('#include <map_fragment>', ATLAS_FRAG)
         .replace('uniform float uRetroPoster;', 'uniform float uRetroPoster;\n#ifdef RETRO_ATLAS\nuniform mat3 uRetroUV;\nuniform vec4 uRetroRect;\n#endif');
     };
-    t.customProgramCacheKey = () => 'lot57-retro|' + ownKey + '|' + Object.keys(defines).join(',') + (calm ?? '');
+    const keyOf = (o: string) => 'lot57-retro|' + o + '|' + Object.keys(defines).join(',') + (calm ?? ''), rawKey = m.customProgramCacheKey();
+    t.customProgramCacheKey = () => keyOf(ownKey);
+    twinKey(t, (add) => keyOf(add(rawKey)));
     this.keep(this.cache, s, t, !!atlasU);
     return t;
   }
