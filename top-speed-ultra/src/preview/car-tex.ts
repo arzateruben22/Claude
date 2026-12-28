@@ -5,11 +5,12 @@
 // Conventions: albedo maps are sRGB, everything else linear. Normal maps are tangent space (OpenGL, +y up).
 // Roughness maps put roughness in G (three reads G). Anisotropy maps: RG direction (2x-1), B strength.
 import * as THREE from 'three';
+import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { drawOcMark } from './oc-mark';
 
 const cache = new Map<string, unknown>();
 export function once<V>(key: string, make: () => V): V {
-  if (!cache.has(key)) cache.set(key, make());
+  if (!cache.has(key)) cache.set(key, ownMade(make));
   return cache.get(key) as V;
 }
 
@@ -61,17 +62,15 @@ function dataTex(data: Uint8Array, w: number, h: number, srgb: boolean, format: 
   t.needsUpdate = true;
   return t;
 }
-export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false) {
-  const t = new THREE.CanvasTexture(c);
+/** a painted canvas as a texture (its pixels; the canvas goes). `live`: it is drawn on again, and stays */
+export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false, live = false) {
+  const t = live ? new THREE.CanvasTexture(c) : ownedTexture(c);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.anisotropy = 8;
   return t;
 }
-export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  return [c, c.getContext('2d')!];
-}
+export const canvas = (w: number, h: number) => paintCanvas(w, h, false);
 // tangent-space normals from a wrapping height field
 function normals(h: Float32Array, w: number, hh: number, strength: number) {
   const d = new Uint8Array(w * hh * 4);
@@ -495,14 +494,17 @@ export function badgeTex(n = 256, brand: 'rossini' | 'vela' | 'oc' = 'rossini'):
   });
 }
 
-// The Rovente's badge (the owner's sheet, 2026-12-01): our round R as a gold ring and an italic R standing on the paint,
-// the paint showing between them (transparent; the material cuts it at alpha 0.5). Drawn white: the material is gold.
+// The Rovente's badge: our round R as a solid gold face with an italic R and a fine ring cut out of it (transparent; the
+// material cuts it at alpha 0.5; the black under it shows through). Drawn white: the material is gold.
 export function goldBadgeTex(n = 256): THREE.Texture {
   return once('badgeGold' + n, () => {
     const [c, g] = canvas(n, n), h = n / 2;
     g.clearRect(0, 0, n, n);
-    g.strokeStyle = '#ffffff'; g.lineWidth = n * 0.095; g.beginPath(); g.arc(h, h, h * 0.85, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#ffffff'; g.font = `italic 900 ${n * 0.66}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(h, h, h * 0.995, 0, Math.PI * 2); g.fill();
+    // (2026-12-27: a solid gold face, the R and a fine ring cut through it)
+    g.globalCompositeOperation = 'destination-out';
+    g.strokeStyle = '#000000'; g.lineWidth = n * 0.022; g.beginPath(); g.arc(h, h, h * 0.86, 0, Math.PI * 2); g.stroke();
+    g.font = `italic 900 ${n * 0.6}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('R', h + n * 0.02, h + n * 0.045);
     return canvasTex(c, true);
   });

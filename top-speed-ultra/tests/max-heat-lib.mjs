@@ -214,7 +214,7 @@ export function heatRun({ secs, seed, first, heat, samePedal }) {
     g.traffic.reseed(seed); g.traffic.fill(g.view());
     // (the traffic already at Heat 5's pace, as it is in a run: it speeds up over the last stretch of Heat 4's bar)
     const hp = heat >= 5 ? g.heat5Traffic ?? 1 : heat === 4 ? g.heat4Traffic ?? 1 : 1; for (const c of g.traffic.cars) if (!c.cop) c.v = c.v0 * hp;
-    // (2026-12-20, the minimum speed) on at 150 mph, with the 4 s free the game gives as the heat rises to 5 (FLOOR_HEAT_UP_S)
+    // (2026-12-20, the minimum speed) on at 150 mph (just under Heat 5's floor of 175 now), with the 4 s free the game gives as the heat rises to 5 (FLOOR_HEAT_UP_S)
     Object.assign(g.pur, { t: heat >= 5 ? 120 : (heat - 1) * 30, heat, bust: 0, spawnT: 2, free: g.api.FLOOR_HEAT_UP_S ?? 0, under: 0 }); g.chase?.setHeat(heat); g.copTune?.();
     S.stick = 0; S.i = 0; S.lane = -1; S.started = false; S.trace = [];
     // which way d grows for a left turn
@@ -304,7 +304,7 @@ export function heatRun({ secs, seed, first, heat, samePedal }) {
     if (!S.started && p.vx >= FLOOR) S.started = true;
     if (S.started) {
       S.n++; S.vs += mph; S.vmin = Math.min(S.vmin, mph);
-      // a dip: a stretch under 150 mph; one longer than 3 s (the floor's proposed grace) is counted
+      // a dip: a stretch under the floor; one longer than 3 s (the floor's proposed grace) is counted
       if (p.vx < FLOOR) { S.under += DT; S.dip += DT; if (S.dip >= 3 && S.dip - DT < 3) S.dips++; if (S.dip >= 5 && S.dip - DT < 5) S.dips5 = (S.dips5 ?? 0) + 1; S.longDip = Math.max(S.longDip, S.dip); } else S.dip = 0;
     }
     S.vmax = Math.max(S.vmax, mph);

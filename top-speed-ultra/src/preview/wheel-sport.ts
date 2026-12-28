@@ -23,6 +23,7 @@
 //                   bold word or figure alone)
 // Wheel frame (cockpit.ts wheelMount): x right, y up, z toward the driver, the hub's face at z = -0.001.
 import * as THREE from 'three';
+import { wiped } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit, latheGeo, roundRect, roundPoly, extrude } from './car-kit';
 import { RIM_R } from './spec';
@@ -131,7 +132,7 @@ export function wheelDials(kind: DialKind, accent: number, q: Quality): WheelDia
   return once('swDials' + kind + accent + q, () => {
     const high = q === 'high', n = high ? 256 : 128, R = n / 2, acc = '#' + accent.toString(16).padStart(6, '0');
     const mk = () => {
-      const [c, g] = canvas(n, n), t = canvasTex(c, true);
+      const [c, g] = canvas(n, n), t = canvasTex(c, true, false, true);
       const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.3, roughness: 0.14, name: 'dial-display' });
       return { g, t, m };
     };
@@ -184,16 +185,18 @@ export function wheelDials(kind: DialKind, accent: number, q: Quality): WheelDia
       if (high) text(g, tcs ? 'TCS ON' : 'TCS OFF', n * 0.75, n * 0.1, tcs ? acc : '#ff7a5c', 800);
       return `${gear}|${tcs ? 'TCS ON' : 'TCS OFF'}`;
     };
-    const last = { profile: '', gear: '', tcs: true, pct: -1, tune: '' };
+    const last = { profile: '', gear: '', tcs: true, pct: -1, tune: '', at: wiped.n };
     const d: WheelDials = {
       left: L.m, right: Rt.m, shown: { left: '', right: '', draws: 0 },
       set(profile, gear, tcs, tank, tune) {
+        if (last.at !== wiped.n) { last.at = wiped.n; last.profile = ''; last.pct = -1; d.shown.right = ''; }
         if (profile !== last.profile) { last.profile = profile; d.shown.left = drawLeft(profile); d.shown.draws++; }
         // the tank in 2 % steps; the hypercar's dial ignores the gear, the others ignore the tank
         const pct = kind === 'hyper' ? Math.round(Math.max(0, Math.min(1, tank)) * 50) * 2 : 0;
         const tn = tune.indexOf('UNLEASH') >= 0 ? 'UNLEASHED' : 'RACE';
         const changed = kind === 'hyper' ? pct !== last.pct || tn !== last.tune : gear !== last.gear || tcs !== last.tcs || d.shown.right === '';
-        if (changed) { last.gear = gear; last.tcs = tcs; last.pct = pct; last.tune = tn; Rt.t.needsUpdate = true; d.shown.right = drawRight(gear, tcs, pct, tn); d.shown.draws++; }
+        if (changed) { last.gear = gear; last.tcs = tcs; last.pct = pct; last.tune = tn; drawLeft(profile);   // (the left one too: a phone may have emptied its canvas since)
+          Rt.t.needsUpdate = true; d.shown.right = drawRight(gear, tcs, pct, tn); d.shown.draws++; }
       },
     };
     d.set('sport', 'N', true, 1, 'UNLEASHED');

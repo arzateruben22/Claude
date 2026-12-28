@@ -92,7 +92,7 @@ async function parkAt(page, index) {
     if (!g.inAnaheim || g.localVenue()?.venue.name !== g.venues[index]) throw Error('Missing local venue');
   }, index);
   await page.waitForSelector('.loading-screen', {state:'hidden'});
-  await page.locator('.venue-prompt:not(.street-prompt)').click();
+  await page.locator('.venue-prompt:not(.street-prompt) .vp-key').click();
   await page.waitForFunction(() => window.__game.venue()?.phase === 'parked' && document.querySelector('.venue-park .getout'));
 }
 

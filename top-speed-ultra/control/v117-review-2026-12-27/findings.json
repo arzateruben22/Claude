@@ -1,0 +1,263 @@
+{
+ "pursuit P1": {
+  "title": "The SWAT walls nearly shut out the Golden Ribbon, and a run that is due one keeps going quiet instead",
+  "where": "src/game/pursuit/loop/LoopTrack.ts:184 (place: no = 'swat') and :130 (lull / rest); src/game/pursuit/Wall.ts:91 and place() (the next wall stands as soon as one is passed); src/game/Game.ts:5389 (X.clear = loop.seeking); src/game/pursuit/loop/loop-table.ts at.lull / at.rest",
+  "moment": "1. A run is one of the 1 in 16 that may meet the ribbon, and the player has held Heat 5 for 60 s. 2. The ribbon may only come if no SWAT wall stands between the car and its landing. It is 3,532 m long with its climb and landing, so it needs about 4.8 km or more free of walls. 3. The next wall takes its place 1.25 to 1.9 km ahead almost the moment the last one is passed, so one nearly always stands there. 4. The chase then goes quiet for 8 s (no new wave, spikes, jets or wall), carries on for 8 s, goes quiet again, and so on. At 175 mph a wall can take 24 s to reach, so 8 s is usually too short. 5. The player gets a Heat 5 that keeps pausing and usually no ribbon before the run ends.",
+  "verdict": "real",
+  "sev": "fix before live",
+  "why": "Proven twice in the real game in Node at a71944c4f. (1) The reader's check repeated: the ribbon came in 12 of 12 with walls off and 3 of 12 with walls on, 283 looks refused for 'swat'. (2) The project's own kind of run: the average bot, seeds 1 to 30, every run allowed the ribbon. Of the runs that held Heat 5 for 60 s it came in 15 of 15 with walls off and 7 of 15 with walls on (47 %). tests/pursuit-loop.mjs --only=runs asserts at least 70 % over 200 runs, so it should fail; I did not run that test itself. The code: LoopTrack.place (line 184) refuses while any unpassed wall stands before s1 + 620 + 230 m, about 4.8 km. SwatWall.tick places the next wall 1.25 km or more ahead in the first step in which none is unpassed. 'calm' holds that back only for the 8 s of A.lull, and then come 8 s of A.rest. v116 had no walls and no such refusal. It touches the 1 run in 16 that may meet the ribbon, but that is the rarest find in the game and more than half of them are lost. IMPORTANT: the reader's fix (no new wall once the ribbon is earned) is too late for real runs. With it the same bots met it in only 8 of 15, because the last wall placed before 60 s still stands up to 24 s ahead and the run often ends first. Holding new walls back from 36 s of Heat 5 gave 14 of 16.",
+  "fix": "Hold new walls back before the ribbon is due, not after. 1. loop-table.ts, block `at`: add `bare: [36, 120]` (s of Heat 5 held between which a run that may still meet it gets no new SWAT wall). 2. LoopTrack.ts, beside `seeking`: `bare(heat: number, held: number) { return !this.free && this.chosen && this.mode === '' && this.finds.open && heat >= LOOP.heat && held >= A.bare[0] && held < A.bare[1]; }`. 3. Chase.ts: a field `bare = false;` beside `clear`, and in tick() the last argument of this.swat(...) becomes `kept || this.bare`. 4. Game.ts:5389: `X.bare = !!this.loop?.bare(P.heat, X.bar.held);`. Waves, spikes and jets are untouched, and so is every run that is not chosen. Walls already standing stay. Tried in Node by wrapping Wall.tick from 36 s on, without the upper limit: 14 of 16. The upper limit of 120 s only makes sure walls return where the road never has a place for it; I did not test it, but with walls off every ribbon came by 81 s. Then run tests/pursuit-loop.mjs --only=runs,rare."
+ },
+ "pursuit P2": {
+  "title": "App build: continue after a SWAT hit can put you back stopped against the same wall, and the run ends again 3 s later",
+  "where": "src/game/Game.ts:5327-5329 (intoWall sets the place 60 m past the wall, then returns), :5236 area ('if (playing && this.pur.on && !this.over) this.pursuitTick', same step), :5441 (pursuitTick overwrites that place)",
+  "moment": "iPhone app with ads only. 1. You touch the wall at Heat 5 with no police unit within 42 m. 2. 'Stopped by SWAT \u00b7 Watch an ad to continue' comes up and promises 'You pick up from just past the wall'. 3. You watch the ad. 4. The car stands in the far left lane at 0 mph with its nose on the wall. 5. You hold the gas, and 3.0 s later the run ends with 'Stopped by SWAT' for good.",
+  "verdict": "real",
+  "sev": "fix before live",
+  "why": "Followed and run in Node with the app switch on. intoWall (Game.ts:5327) writes the place 60 m past the wall, sets hold and returns. The same simulate() step still reaches line 5236, because `over` is false. In pursuitTick, crashed() has just set P.free = 4, so the floor is off and under = 0. With no unit within 42 m copSlow is false and bust is 0, so line 5441 overwrites the place with the car at the wall. Result: put back at -2.0 m, lane 1, 0 mph, and the run ended 'Stopped by SWAT' 3.02 s after the continue with the gas held. With a unit close by it was right (+82 m, lane 3). In the average bot's Heat 5 no unit was within 42 m for 68 % of the time. New in v117 and app build only: IOS_APP is false on the web, so the owner's live link is not touched.",
+  "fix": "Game.ts:5236: `if (playing && this.pur.on && !this.over && !(IOS_APP && adHooks.run.hold)) this.pursuitTick(dt, view);`. It needs P3's fix with it: otherwise the next steps of the same frame call intoWall again and write the place anew with the stopped car's speed."
+ },
+ "pursuit P3": {
+  "title": "App build: the continue card can come up over a run that has already ended, so the ad gives nothing",
+  "where": "src/game/Game.ts:4529 (the frame loop's 'while (this.acc >= DT && steps < 12)' does not look at run.hold), :5329-5331 (wall), :5459-5460 (bust); src/game/Game.ts:1646 (continueChase returns when over)",
+  "moment": "iPhone app with ads only. Bust: 1. The Busted meter fills and the card comes up. 2. The next 1/120 s step in the same frame finds the offer already made and ends the run. 3. The results open under the card. 4. The player watches the ad and nothing continues. At 60 frames a second a frame holds two steps, so this is about every other bust. The SWAT wall has the same fault when three more steps are left in the frame, which needs about 30 frames a second or a hitch.",
+  "verdict": "real",
+  "sev": "fix before live",
+  "why": "Run in Node. After the card of a bust the very next step ends the run ('Busted'). After the wall's card the third further step ends it, at 134, 174 and 224 mph, gas on or off. The frame loop (Game.ts:4529) checks run.hold only once before its `while`. fastForward does check it each step (line 7080), which is why the app test never sees it. continueChase returns at once when `over`, so the ad gives nothing. The bust half is in v116 with the same lines, so it is an old fault; the wall half is new and needs three steps left in the frame (about 30 frames a second or a hitch). App build only.",
+  "fix": "Game.ts:4529: `while (this.acc >= DT && steps < 12 && !(IOS_APP && adHooks.run.hold)) {`, and the line after the loop: `if (steps === 12 || (IOS_APP && adHooks.run.hold)) this.acc = 0;`. The second half matters too: otherwise alpha = acc / DT stays over 1 while the card is up and the car is drawn ahead of where it is. In the web build both fold away."
+ },
+ "pursuit P4": {
+  "title": "'That car just beat the jets!' is mostly not said any more",
+  "where": "src/game/pursuit/Chase.ts (tick: radio.say('outran', t, false, true) as the golden run ends; swat(): radio.say('wall', t, true)); src/game/pursuit/radio.ts say() (a booked line still loses to the 8 s quiet)",
+  "moment": "1. Heat 5: the jets are called and the player outruns them. 2. The 6 golden seconds at x5 run. 3. Somewhere in the 9 s from the jets' call to the end of the golden run a SWAT wall is called. 4. That line starts 8 s of radio quiet. 5. The golden run ends and its line, text and voice, is silently dropped.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Counted again in the real game on four stretches, car held at 179 mph. With walls off the line was said for 11 of 11 golden runs, with walls on for 5 of 12. The code: swat() says 'wall' with cut = true, which sets quiet = 8. 'outran' is said once as `booked`, and say() refuses anything but a cut while quiet > 0. In v116 the golden run kept the air reserved and nothing could cut into it but a change of heat. The points are paid; only the reward's text and voice are lost, at a moment players work for.",
+  "fix": "Chase.ts: a field `private beat = false;`, set to false in reset(). Where the golden run ends, replace the say with `if (this.gold <= 0) { this.gold = 0; this.beat = bar.heat >= 5; }`. After that block add: `if (this.beat && (bar.heat < 5 || (this.radio.left <= 0 && !this.due))) { this.beat = false; if (bar.heat >= 5) this.radio.say('outran', t, true); }`. The wall's own line still goes first, because swat() runs earlier in the step and `due` is respected. Tried in Node: 10 of 12 golden runs told, at most 1.4 s late, and all 19 of 19 wall lines still said. Without walls nothing changes (11 of 11, 0 s late)."
+ },
+ "pursuit P5": {
+  "title": "App build: after the continue, the wall you crashed into pays a near miss",
+  "where": "src/game/pursuit/Wall.ts:85-90 (gap is kept below 0 at the touch, then 'passed'); src/game/pursuit/Chase.ts swat(): 'if (w.gap < shave)'; src/game/Game.ts:5583-5588",
+  "moment": "iPhone app with ads only, once P2 is fixed (or with a unit on you). The car is put back 60 m past the wall. In the first step the game sees the wall go by at -1.85 m and shows 'Near miss +1875' with the whoosh, beside 'Chase continued'.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Run again: the gap kept at the hit is -1.85 m with `passed` false. After being put past the wall the toast is 'Near miss +1875' and near misses go from 1 to 2, with combo still 7.5. One correction to the reader: once P2 is fixed this mostly goes away for a head-on hit, because the step of the hit no longer runs Wall.tick and gap stays at 99. It stays for a hit from the side, where the gap was already counted down beside the wall; that part I only read. App build only, in a run that is already off the board and earns nothing.",
+  "fix": "Chase.ts swat(): change `else if (w) { if (w.gap < CHASE.swat.shave) ...` to `else if (w && !w.hit) { ...`. intoWall sets w.hit before the card. In Game.intoWall, on the line with `this.walled = true`, add `this.combo = 1; this.comboT = 0;` as the other crashes do."
+ },
+ "pursuit M1": {
+  "title": "App build: a continue after an ordinary bust can put you back in front of a SWAT wall you had already passed, and it is never announced again",
+  "where": "src/game/Game.ts:1642-1658 (continueChase puts the car at the snapshot, line 5441) with src/game/pursuit/Wall.ts tick(): `if (w.passed) continue;` and next() skipping passed walls, while hit() tests every live wall",
+  "moment": "iPhone app with ads only. 1. Heat 5: you are in the far left lane, a SWAT wall is called, and you drop under 175 mph. 2. You move over and pass the wall, stay too slow and are busted some 300 m past it. 3. You watch the ad. 4. The car goes back to the last place where you were still fast enough: in the far left lane, before that wall. 5. The wall still stands (it goes only 420 m behind you), but it counts as passed: no radio line, no mark on the HUD. 6. If you keep your lane the run ends about 5 s later with 'Stopped by SWAT'. Run in Node with the app switch on: busted 289 m past the wall, put back 381 m before it in lane 1, wall live and passed, hit after 4.7 s, HUD mark never shown. It is rare: you must have been in that lane, and the bust must come within about 440 m of the wall.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "(found by the second agent)",
+  "fix": "In continueChase, right after placeCar: `for (const w of this.chase.wall.list) if (w.live && w.path === this.path && w.s > this.phys.s) { w.passed = w.called = w.hit = false; w.gap = 99; }`. The wall is then called, spoken and marked again in the next step like any other. After a wall hit nothing changes, because the car stands past that wall."
+ },
+ "screen P1": {
+  "title": "The red SWAT tab stays on screen in the next Free Drive after a run ends at (or near) a SWAT wall",
+  "where": "src/ui/HUD.tsx:166-191 (hidden is only set inside `if (pu)`), HUD.tsx:507 (.hud-swat sits outside .hud-heat); src/game/Game.ts:6462 (pursuit is null outside a Pursuit), Game.ts:5365 (wall), src/game/pursuit/Wall.ts:62 (next)",
+  "moment": "1. Pursuit, Heat 5. You touch the SWAT wall, or end the drive from Pause while the tab is showing. 2. Results card, then Main menu. 3. Start Free Drive. A glowing red tab with a shield, \"SWAT\" and \"Now\" (or the last \"3 s\") stands on the left edge at 35 % of the height for the whole drive, although Free Drive has no police. It only goes when another Pursuit starts. Every size, skin and HUD style has it, desktop too.",
+  "verdict": "real",
+  "sev": "blocker",
+  "why": "I followed it to the end and found nothing that stops it.\n\n- HUD.tsx hides .hud-swat only inside `if (pu)` (the line `swat.current.hidden === pu.wall >= 0`), and the tab is a sibling of .hud-heat, not inside it.\n- After a touch the wall stays live and called. `passed` only comes when m < -long - half the car (Wall.ts tick), and the car stands at the wall, so hudChase() keeps returning wall = 0 (\"Now\").\n- On the results card and in the menu the whole .hud is hidden (visible = playing), so nobody notices it there.\n- startAttract() sets attract = true, so sendHud() sends pursuit: null, and that skips the block.\n- prepareRun is fully synchronous from attract = false (Game.ts:2156) to the new `pur` with on = false. publish() in between only reports the stage, so no HUD frame with wall = -1 slips in.\n- The HUD stays mounted, and React does not touch `hidden` because the prop never changes.\n- The only CSS that hides the tab is .hud-swat[hidden].\n\nEvery run that ends \"Stopped by SWAT\", followed by Free Drive, shows the red tab for the whole drive, at every size and on a desktop. So does any run ended by a bust or from Pause while the tab is up. Restarting straight into Pursuit clears it, which is why the job's own tests did not see it. v116 has no such tab.",
+  "fix": "src/ui/HUD.tsx: delete the comment and the two swat lines inside `if (pu)`. Directly after the closing brace of `if (heat.current) {...}` (before the siren line) add: `const wall = pu ? pu.wall : -1; if (swat.current && swat.current.hidden === wall >= 0) swat.current.hidden = wall < 0; if (wall >= 0) put(swatT.current, 'swat', wall >= 0.5 ? `${Math.round(wall)} s` : 'Now');`. In tests/swat-wall.mjs add: touch a wall, quit to the menu, start Free Drive, wait for a HUD tick, and assert that .hud-swat has `hidden`."
+ },
+ "screen P2": {
+  "title": "With the corner window Off, the Map key and the road's sign now sit on Pursuit's heat box for the whole chase",
+  "where": "src/ui/hud-layout.css:57 (Map key exempt from the Minimal tuck), :60 (its place), :74 (`:has(.mapbtn) { --rise }` with no heat test), :79-80 (road sign moved up by --rise); src/ui/App.tsx:1027 (Map key shown in every mode); src/ui/hud-neon.css:301 (heat box in the same corner), last rule of hud-neon.css (hides .corner and .hud-compass in Pursuit, not .mapbtn)",
+  "moment": "Upright phone, Settings > Corner window: Off. In v116 two taps on the map also set it to Off and it was saved, so players may have it by accident. Start Pursuit. A 44 px Map key covers the right part of the heat box: the end of \"Heat 5 \u00b7 0:42 \u00b7 x2.5\" (what each second is worth) and the last bars. It stays all run. For 8 s after the start and after every road change, the green road sign lies behind the same box, its lower part sticking out under it. A tap there switches the window back to Road map, which Pursuit hides, so the player only sees the key vanish and loses the Off choice.",
+  "verdict": "real",
+  "sev": "fix before live",
+  "why": "The new rule at hud-layout.css:57 exempts .mapbtn from the Minimal tuck in every mode. App.tsx renders the key whenever corner is 'off'. The last rule of hud-neon.css hides only .corner and .hud-compass in Pursuit.\n\nThe key is position: fixed (styles.css:1391) at right 15, top 15, 44 px, so x 334..378, y 15..59 at 393 wide. The heat box is x 265..383 from y 10. .tbar comes after .hud in the page, so the key covers the end of the heat line and the last bars and takes the tap. That tap calls setCorner('map'), which Pursuit then hides, so the player loses the Off choice.\n\nIn v116, Minimal (the default on a touch phone, settings.ts firstHud) faded the key after 4 s. Modern had this fault already. The --rise rule at line 74 has no heat test either: with a 112 px map it lifts the road sign to y 65, behind the box. In v116 it stood at y 138 (the swat pictures show it clear there).\n\nv116's own map tap cycled map, sky, off and saved it, so players can be in this state without having chosen it. It only affects players with the window Off. Sideways the key (y 8..52) does not touch the heat box (y 62 on), so there it is only a useless key.",
+  "fix": "src/ui/hud-layout.css: (1) line 74 becomes `.app[data-skin][data-hud=\"pp\"]:not([data-heat]):has(.mapbtn) { --rise: calc(var(--map) - 39px); }`. (2) After line 60 add `.app[data-skin]:is([data-hud=\"pp\"], [data-hud=\"pl\"])[data-heat] .tbar .tbtn.mapbtn { display: none; }   /* (in a Pursuit that corner is the heat box's) */`. Free Drive is untouched, because data-heat leaves .app when pursuit is null (NeonSpeed.tsx). A hidden key also drops out of focusHudControl, which skips anything with no width."
+ },
+ "screen P3": {
+  "title": "The SWAT tab covers the start of its own radio line on shorter screens, including a normal iPhone Safari tab",
+  "where": "src/ui/styles.css:2308 (.hud-swat top: 35 % of the height); src/ui/hud-neon.css:256-257 (.heat-radio at --plate-b + 104 px, under the mirror; sideways + 8 px)",
+  "moment": "Heat 5, about five seconds before a wall. \"SWAT One: SWAT wall, far left.\" and the tab appear together. On a short view the tab lies over the first 52 px of the line, so the words \"SWAT One\" are cut or hidden during the 2 s the warning shows. On the shortest view the tab also stands on the bottom of the mirror.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "The numbers hold. In the job's 393x739 picture the plate ends at y 114, the line is y 218..243, x 10..206, and the tab is x 0..62 from y 259: 16 px clear. The line hangs in pixels (--plate-b + 104) and the tab at 35 %, so with the same plate:\n- 375x667: the tab starts at 233, 10 px into the line.\n- 393x659: 231, 12 px into it.\n- 393x852 with a 59 px top inset: the line ends at 302 and the tab starts at 298.\n\nBoth appear on the same HUD tick, when the wall is called, and the tab is later in the page, so it paints over the line. The line shows for 2 s (CHASE.radio.show).\n\nI rate it lower than the reader because what is covered is only the sender's name. \"SWAT wall, far left.\" stays readable, and the tab and the heat box say SWAT too. The owner's own view (393x739) is clear. Sideways at 393 high the two just touch (line to about 138, tab from 137.5); at about 340 high they overlap. The sideways plate height is computed from the rules, not measured.",
+  "fix": "src/ui/hud-neon.css, after line 257, two rules. Upright: `.app[data-skin][data-hud=\"pp\"] .hud-swat { top: max(35%, calc(var(--plate-b, 118px) + 136px)); }   /* (under its own radio line on a short view) */`. At 393x739 that is 250, so 35 % still wins and nothing moves. Sideways do NOT push the tab down: at 340 high it would reach the DRIFT chip over the pad. Move the line aside instead while the tab is up: `.app[data-skin][data-hud=\"pl\"]:has(.hud-swat:not([hidden])) .heat-radio { left: calc(var(--sa-l) + 68px); }`. The sideways rule relies on P1's fix, so that the tab is really hidden when there is no wall."
+ },
+ "screen P4": {
+  "title": "Sideways, the road's sign now goes half under Pursuit's heat box",
+  "where": "src/ui/hud-layout.css:90 (.hud-road right: var(--keys-r), width 148px) against src/ui/hud-neon.css:405 (.hud-heat sideways: right 12 px, top 62 px, width 176 px)",
+  "moment": "Phone on its side, Pursuit: for the first 8 s of every run, for 8 s after each road change, and for 4 s after a hard brake. The green sign (\"91 EAST\") slides under the heat box: the direction is hidden, and green shows through the box behind \"Heat 1\".",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Sideways --keys-r = safe area + 14 + 88 + 10 = +112, so the sign spans 112..260 px in from the safe edge. The heat box (hud-neon.css:405) spans 12..188 from y 62, comes later in the page and has a 72 to 78 % dark ground. 76 of the sign's 148 px are covered. In v116 the sign began 166 px in (hud-layout.css:67 there), so 22 px of empty green were covered.\n\nThe sign still shows in Pursuit through styles.css:1409 (data-road-new for 8 s, data-wake for 4 s after a hard brake). The new \"always up\" rule excludes data-heat, so it is only those moments.\n\nThe reader's fix has a side effect. With the sign at 198 px in and 148 wide, on 852 with 59 px insets it starts at x 446. Game.rearPlace then has only 125 px between plate and sign, under its 150 px minimum, and drops the police mirror down over the road for those 8 s. The sign must be narrower.",
+  "fix": "src/ui/hud-layout.css, after line 90: `.app[data-skin][data-hud=\"pl\"][data-heat] .hud-road { right: calc(var(--sa-r) + 198px); width: 110px; }   /* (left of the heat box; narrow, so the rear view keeps its place) */`. On 852x393 with 59 px insets the sign is x 485..595 and the mirror gets 164 px (v116: 162), so it stays in the top row. 110 px holds a shield and \"NORTH\" at 12 px; a street name in a street chase ends in an ellipsis."
+ },
+ "screen M1": {
+  "title": "The SWAT tab is set in the phone's system font, not the game's",
+  "where": "src/ui/styles.css:2308 (.hud-swat: font 800 14px/1.15 var(--font-ui, system-ui, sans-serif))",
+  "moment": "Heat 5, every wall call: \"SWAT / 4 s\" on the left edge is in the system face, while the speed, \"Heat 5\" and \"SWAT wall \u00b7 4 s\" beside it are in the game's Chakra Petch. It can be seen in the job's own picture sun/swat/p3/r-day-call.jpg. --font-ui is not defined in any file in src or in the pages; the game's token is --f-ui (styles.css:97), so the fallback always wins.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "(found by the second agent)",
+  "fix": "styles.css:2308: replace `var(--font-ui, system-ui, sans-serif)` with `var(--f-ui)` and the weight 800 with 700, as the rest of the HUD uses. Nothing else changes."
+ },
+ "graphics P1": {
+  "title": "A release test reads the car's lamp and light-strip pictures as canvases; since the face job they are pixels, so the Founder Edition check will stop with an error",
+  "where": "top-speed-ultra/tests/regression.mjs:10949-10950 (group economy-hyper), against src/preview/car-mats.ts:658 (led -> X.ledTex), src/preview/car-tex.ts:67 and :588, src/preview/car-body.ts:2309",
+  "moment": "No player sees it. It shows when the joined game is tested: `node tests/regression.mjs --only=economy-hyper` throws at its first read(). The check that the earned OC Hypercar has none of the paid Founder Edition's extras then proves nothing.",
+  "verdict": "real",
+  "sev": "fix before live",
+  "why": "I followed it to the end. mats.led is made in src/preview/car-mats.ts led(), whose emissiveMap is X.ledTex, and ledTex ends in canvasTex(c, true) with live=false, so ownedTexture gives an ImageData. The lamp's emissiveMap comes from lampTex in car-body.ts:2309, also ownedTexture. tests/regression.mjs:10949-10950 calls im.getContext('2d') and image?.getContext('2d'). ImageData has no getContext, and the ?. only guards a missing image, so the first read() throws a TypeError in any browser. In v116 both were canvases. I looked through the other '.image' uses in tests: chad-look, kate-look, rovente-isolation and regression 503, 5092, 5117 and 5538-5571 are fine, because they read sizes, pixels or canvases that are still live. These two lines are the only broken ones. No player sees it, but the group economy-hyper, which checks that the earned Hypercar has none of the paid extras, cannot pass. I did not run the group.",
+  "fix": "tests/regression.mjs:10949-10950, test only. Add one reader in that function: const at = (im, x, y) => { if (!im) return null; const d = im.data ?? im.getContext('2d').getImageData(0, 0, im.width, im.height).data, i = (y * im.width + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }; then px = (m) => at(m?.emissiveMap?.image, 0, 32), and in the returned object lamp: at(car.mats.lamp?.emissiveMap?.image, 256, 20) in place of lc. No game code changes."
+ },
+ "graphics P2": {
+  "title": "The OC Hypercar's three console knob icons are painted once on a canvas and never again, so they go black for the rest of the session when an iPhone empties the page's canvases",
+  "where": "src/preview/car-dash.ts:562 (`if (!p.draws) knobs();`), knobs() at :522-535, used by src/preview/cockpit.ts:245 and :260; not covered by the face job",
+  "moment": "Cockpit view in the OC Hypercar (the owner's Founder Edition) or the Rovente. iOS empties the page's canvases, for example after the phone has been locked or under memory pressure. The next time the console changes (revs, clock or speed trace, so within about a second of driving), the screen comes back right, but the fan, temperature and seat knobs under it stay black until the page is reloaded.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "In src/preview/car-dash.ts hyperConsole, knobs() runs only while p.draws is 0. The p.update() at the end of the maker uses that up. Every later redraw paints only rows 0 to 768 and then sets needsUpdate, so the whole 896-row canvas is sent. The painter is held by once(), so nothing makes it again before a reload. The material is black with this canvas as its emissive map, so an emptied strip means three black knobs. The sister display in the same file was repaired for this same cause (comment at :272-280, from the owner's iPhone). v116 does exactly the same, so v117 does not make it worse. It needs a canvas wipe first, and it is three small icons in the Hypercar's and Rovente's cockpit view. How large they look in portrait I did not check.",
+  "fix": "src/preview/car-dash.ts:562: replace `if (!p.draws) knobs();` with `g.save(); knobs(); g.restore();`. The save and restore matter: knobs() leaves lineCap on 'round', and called bare on every redraw it would round the ends of the speed graph's lines, which are now square. The strip and the screen do not overlap, so the order is safe."
+ },
+ "graphics P3": {
+  "title": "Painted pictures still held only in a canvas: they turn black or blank after a wipe plus a lost context, and never heal",
+  "where": "In order of how visible they are: src/ultra/vespera-mats.ts:191 (cockpitSheet) and :97 (printSheet); src/preview/car-gauges.ts:13, :61 (tachTextures), :84, :95, :108; src/preview/wheel-sport.ts:134 (left wheel dial, redrawn only when the driving profile changes); src/ads/billboards.ts:143 (iPhone app build only)",
+  "moment": "Driving in cockpit view when the phone closes the browser's graphics process (every canvas is emptied and the WebGL context is lost), then coming back to the game. 1) OC Vespera: every dial, switch label and maker's plate inside is blank, and so are the prints outside. 2) Rossini GT (the starter car), Brio and Tempesta: the big rev counter's face and its backlight are black, and so are the start button, icons and mode dial. 3) Sport wheels, the owner's Hypercar included: the left dial's word is gone until the profile is changed. 4) App build: the freeway billboards are blank until Remove ads or the graphics tier changes.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Confirmed in the code. car-gauges.ts:13 tex() is a plain CanvasTexture behind once() for the rev counter's face and backlight, the icons, the start button and the mode dial. cockpit.ts uses the tach for every theme with binnacle 'tach' (gt, brio and corsa, so the starter car too). vespera-mats.ts:97 and :191 are the same. None of them is ever painted again. It is also easier to reach than the reader says: no lost WebGL context is needed. On getting out of the car, Game.parkGpu (Game.ts:6769) disposes every drive texture, hidden cockpit included, and the return sends them again from their canvases. A wipe during a visit is enough to bring the player back to a black rev counter. The wheel's left dial (wheel-sport.ts, drawLeft only when the profile changes) and the app-only billboards (Atlas.paint has no restore hook) are also as described. v116 is identical, so this is a gap in the face job's cover, not a new fault. That an iPhone really empties canvases at that moment is likely by the project's own notes, not proven.",
+  "fix": "Static pictures, three one-line changes: src/preview/car-gauges.ts:13 `const t = ownedTexture(c)` (import from '../game/render/own-pixels'); src/ultra/vespera-mats.ts:97 and :191 `ownedTexture(c)` and `ownedTexture(k)` (import from '../game/render/own-pixels'). All of them are finished painting when tex() is called: cockpitSheet copies c into e before either is converted, and flipY and anisotropy are set afterwards as now. Do not touch vespera-mats.ts:200, whose windows are live. In the same commit change tests/cockpit-turns.mjs:89 to `const rgba = c.data ?? c.getContext('2d').getImageData(0,0,n,n).data;`, otherwise that test breaks as in P1. Wheel dial: in wheelDials.set, when `changed` is true and the profile is the same, also call drawLeft(profile) without counting it in shown.draws; it then heals at the next gear or 2 % of tank. Leave the billboards for the app build."
+ },
+ "graphics P4": {
+  "title": "In Retro, the walk's shared surface sheets and everyone's face sheet are no longer sent to the graphics card while the car is parked; they go in the first walking frame",
+  "where": "src/onfoot/lot57/retro.ts:~117-124 (SurfaceAtlas page), src/onfoot/blocky/faces.ts:278 (DataTexture face sheet), skipped by src/onfoot/engine/lot-warmup.ts:80 (`!isDrawn(t)`); also src/onfoot/lot57/look.ts:~439-447 (texture census)",
+  "moment": "Retro (the owner's look): park at Diamond Boulevard or Vega & Vinnie's and tap Get out. The first frame on foot has to send about 4 MB for the face sheet plus 1.3 MB for each 512x512 surface sheet. In v116 these were sent one at a time while the car stood parked. The most a player could see is a slightly longer hitch as the walk begins.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Half of it holds. The Retro sheets: SurfaceAtlas pages are now `new THREE.Texture(new ImageData(P, P))` without userData.drawn (lot57/retro.ts:118), and lot-warmup.ts:80 takes only isDrawn() textures. The pages were CanvasTextures in v116 and were taken, so they now go up in the first walking frame, at about 1.4 MB each with mipmaps. look.ts:447 also stops counting them, so the picture budget reads low. The face sheet at Diamond Boulevard: not so. peopleAhead (onfoot/main.ts:1080, passed to warmLot at :1086) draws your own body once, unseen, through Schefller.warm and drawAhead while the car is parked, and that sends its face sheet before the walk. At Vega & Vinnie's nothing draws the body ahead (folkAhead only compiles), so there the face sheet does wait for the walk. It is now a plain data texture, though, which the warm-up's own comment measures as cheap and leaves for the walk on purpose. The effect is at most a slightly longer first frame. I have no phone timing.",
+  "fix": "src/onfoot/lot57/retro.ts, where the page is made (after `const t = new THREE.Texture(new ImageData(P, P));`): add `t.userData.drawn = true;`. That brings back both the parked upload and the budget count. Do NOT set it on the face sheet as the reader proposes. isDrawn() promises that drawnFrom() can draw the image, and a DataTexture's image is a plain {data, width, height}: style.ts texStats would leave its working data path, call drawImage on that object, throw, and lose the sheet's statistics wherever the game's Retro styles a figure."
+ },
+ "graphics P5": {
+  "title": "Vega & Vinnie's hanging sign repaints the identical picture every 4 seconds, and each time now costs a new canvas, a read-back and half a megabyte to clear away",
+  "where": "src/onfoot/venues/sportsbar/main.ts:1132 with src/onfoot/venues/sportsbar/tex.ts:181-192",
+  "moment": "Standing or walking in Vega & Vinnie's while it is open: every 4 s one frame does this extra work on the main thread. It is a small regular cost; nothing looks different.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "src/onfoot/venues/sportsbar/main.ts:1132 calls bladeSign.draw(bladeN, null) every 4 s while the bar is open. In tex.ts draw() ignores its first argument, so the picture is identical each time. v116 also repainted and uploaded the same picture every 4 s, so the waste is old. New is the temporary 256 x 512 canvas, the 512 kB read-back and the discarded array each time. Nobody would see it: it is one small sign, once in four seconds.",
+  "fix": "src/onfoot/venues/sportsbar/tex.ts bladeTex(): keep `let last: string | null = null;` (the first painting is paint(null)) and make draw `(_n: number, closed: string | null) => { if (closed !== last && repaint(tex, 256, 512, paint(closed))) last = closed; }`. Setting `last` only after a successful repaint keeps the present behaviour where a refused canvas is tried again at the next clock change. Nothing uses draw's return value."
+ },
+ "words W1": {
+  "title": "Settings > Credits names ElevenLabs for the two music tracks only; the new shout's AI voice is not named anywhere in the game",
+  "where": "top-speed-ultra/src/ui/Settings.tsx:252 (Credits > Music); the sound: top-speed-ultra/src/game/pursuit/radio.ts:14, top-speed-ultra/src/game/audio/radio/heat5.mp3",
+  "moment": "The player hears the shout when Heat 5 starts, then opens Settings > Credits. Under Music it says 'Pursuit's two tracks ... were made for the game by its creator with ElevenLabs. The radio's stations are original, composed live in code.' Nothing says the shouted radio voice is an AI voice.",
+  "verdict": "real",
+  "sev": "fix before live",
+  "why": "Proven. Settings.tsx:39 adds the Credits tab to every build, web included. Settings.tsx:252 names ElevenLabs for 'Pursuit's two tracks' only. A search of src finds no other ElevenLabs credit, while heat5.mp3 is an AI voice by its own README. The sentence in the credits is still true, only incomplete. The gap is older than v117 too: the Home screen's track 'Midnight Grid' (MenuMusic.ts; DECISIONS.md, 2026-12-07: 'Covered by the owner's word on the ElevenLabs licence') isn't named either. No player is misled about play, so it doesn't block. It is one line of text and worth doing with v117.",
+  "fix": "src/ui/Settings.tsx:252, inside the Music paragraph after 'with ElevenLabs.', add: \" The Home screen's track, \\\"Midnight Grid\\\", was made the same way. Heat 5's shouted radio warning: our own words, AI voice by ElevenLabs.\" Also extend the comment above LIBS (about line 226) with 'Heat 5's shout (owner-refs/audio/heat5-shout-2026-12-27)'. It fits whichever of A, B or C the owner picks (B has two voices: write 'AI voices' then)."
+ },
+ "words W2": {
+  "title": "The Heat 5 trailer's burnt-in words and its post give the old minimum speeds (50 and 150)",
+  "where": "top-speed-ultra/control/trailers-2026-12-21/t2-heat-5/post.md:12 and :28; .../t2-heat-5/captions.json:537 and :546 ('STAY OVER 150'), and its 'STAY OVER / 50' caption; the new numbers: top-speed-ultra/src/game/Game.ts:193",
+  "moment": "The owner posts the Heat 5 trailer with its caption: 'Heat 5 means staying over 150' and 'Stay over 50 mph at Heat 1 and over 150 at Heat 5, or you're busted'. A viewer who then plays holds 60 mph at Heat 1, or 160 at Heat 5, and is busted for being too slow.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "FLOOR_MPH is [0,75,100,125,150,175] (Game.ts:193); the post and captions say 50 and 150. The reader's place is out of date, though. The finished video and its newest post are on origin/claude/trailers-three-2026-12-23: control/trailers-three-2026-12-23/T2-heat-5.mp4. Its post.md:7 says 'Stay over 50 or you're busted. By Heat 5 it's 150', and :23 and :27 say the same. Its captions.json:127/136 has 'STAY OVER 50' and :537/546 'STAY OVER 150', burnt into the picture. The owner's ChatGPT brief (owner-refs/briefs/chatgpt-trailers-2026-12-26.md:8-10) tells ChatGPT to start from that branch and read those files, and names no speeds, so the new version will probably repeat 50 and 150. No effect on the game itself.",
+  "fix": "1) Add one line under '## T2' in owner-refs/briefs/chatgpt-trailers-2026-12-26.md and tell the owner to paste it to ChatGPT: 'Minimum speeds changed in v117: 75 mph at Heat 1, 100, 125, 150, and 175 at Heat 5. Heat 5 also has SWAT walls on the far left. Use only these numbers.' 2) On the trailers branch change post.md:7, :23 and :27 to 75 and 175, and captions.json:127, :147, :537 and :546 to 75 and 175. Don't post today's T2-heat-5.mp4 before a re-cut. Filmed speeds of 73 at Heat 1 and 98 at Heat 2 are under the new minimums, so those shots need a new take or no speed readout."
+ },
+ "words W3": {
+  "title": "The Pursuit description on Home does not mention the two rules that now end most runs: the minimum speed and the SWAT wall",
+  "where": "top-speed-ultra/src/ui/App.tsx:124 (FASTEST, shown at :894); top-speed-ultra/src/game/settings.ts:275 (line shown at App.tsx:953)",
+  "moment": "On Home the player picks Pursuit and reads 'spikes, roadblocks, a helicopter. Hold Heat 5 ...' and 'A crash ends the run'. They start and drive at 70 mph in traffic, and the Busted bar fills, because the minimum is 75 from Heat 1 (it was 50). About a minute later they reach Heat 5 and meet a wall in the far left lane that ends the run on touch.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "The gap is real: no menu text mentions a minimum speed or the SWAT wall. The reader's fix would be seen by almost nobody. FASTEST (#run-brief) and 'Heat 5 in about a minute' (.heat-one) are clipped to 1 px for sighted players at every size by ui/menu/kit.css:91, and only a screen reader meets them. The one run description a player can see under Pursuit is #mode-line (kit.css:199 makes it visible, 13 px, about three lines), which is DIFFICULTY.medium.line in settings.ts:275: 'Normal traffic, simulated: gaps close and open. A crash ends the run. ...'. v116 had a minimum speed and no text for it, so only the wall is new. During the run the toast, the MIN tag, the radio line and the SWAT tab do say it.",
+  "fix": "Change src/game/settings.ts:275, the medium `line`, not App.tsx:124: 'Keep over the minimum speed shown by your mph. A crash ends the run; at Heat 5 so does a SWAT wall. Your Fastest Minute is your best 60 s average speed.' It has no numbers to go stale, and settings.ts can't import FLOOR_MPH from Game.ts without a circle. It keeps the two phrases tests/regression.mjs:2882-2890 demands ('A crash ends the run' and the Fastest Minute sentence). It should fit three lines at 13 px; look at Home, Pursuit picked, at 375 x 667 and 393 x 739. Optionally add 'SWAT walls' to FASTEST for VoiceOver."
+ },
+ "words W4": {
+  "title": "In Anaheim's streets the shout says 'SWAT is moving in!' but no SWAT ever comes",
+  "where": "top-speed-ultra/src/game/pursuit/radio.ts:14; top-speed-ultra/src/game/pursuit/Chase.ts:226-232 (went) and 255-292 (tickStreet)",
+  "moment": "The player runs Pursuit on Anaheim's streets and reaches Heat 5. The loud shout plays and the radio line reads 'Heat five! SWAT is moving in!'. No wall, van or team appears for the rest of the run. What comes is a fourth unit and two jets.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Reachable: Start picker > Chases > Platinum Triangle or Harbor Blvd (StartPicker.tsx:175, then Game.ts:2167). The pace job's own street runs (control/pace-2026-12-27/results/streets.txt, 'new') reach Heat 5 in 37 to 40 of 40 runs for the weak driver, 35 and 38 for the average one, 40 and 1 for the strong one. Chase.tickStreet (Chase.ts:255-292) calls went(), which says heat5, and never calls swat(). The brief asked for the shout on the streets as well ('freeway and streets'), and units and jets do come, so it is an overstatement on an unranked side mode, not a fault. The same is true on freeways with fewer than four lanes (Wall.ts: p.lanes >= 4).",
+  "fix": "Leave the code as it is for v117 and tell the owner in one line. If they want it exact: have went() in Chase.ts say 'heat5' only when !this.city, else a new last entry in LINES, heat5street: { from: 'Command', text: 'Heat five! Every unit, move in!' }, without `shout`. That takes the shout off the streets, so it needs the owner's yes, and tests/heat5-shout.mjs:35 (which runs the street too) must follow."
+ },
+ "words W5": {
+  "title": "The App Store description says the heat climbs every 30 seconds",
+  "where": "top-speed-ultra/ios-app/store/listing.md:34",
+  "moment": "The owner pastes the description into App Store Connect, and a buyer reads 'The heat climbs every 30 seconds'. In the game Heat 5 comes in about a minute, which the Home text also says.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "ios-app/store/listing.md:34 says 'The heat climbs every 30 seconds', which means Heat 5 after two minutes. The table's slowest climb is 90 s in all (table.ts bar.slow), and the average driver reaches Heat 5 at 60.3 s. It was already wrong in v116 (75 s). Only the App Store text is affected.",
+  "fix": "ios-app/store/listing.md:34: 'Pursuit: Coast Patrol is on you. The heat climbs fast, to Heat 5 in about a minute; stay over its minimum speed, keep ahead, weave through traffic and' (the rest unchanged). Do it before the App Store submission."
+ },
+ "words W6": {
+  "title": "The continue ad is now also offered after hitting the SWAT wall, but the app's first ad question, the store texts and the project's rule say only after a bust",
+  "where": "top-speed-ultra/src/game/Game.ts:5315-5332 (intoWall); top-speed-ultra/src/ads/AdLayer.tsx, the 'Ads in OC Ultra' card ('after a bust in Pursuit you can choose to watch one'); top-speed-ultra/ios-app/store/listing.md:52-54, 118-119, 124; top-speed-ultra/ios-app/store/age-rating.md:30; top-speed-ultra/PROJECT_OC_ADS.md:25; the Ads rule in CLAUDE.md",
+  "moment": "App build only. At first start the player reads that an ad can be watched after a bust. In a run they touch the SWAT wall and the card 'Stopped by SWAT. Watch an ad to continue the chase?' appears. Apple's reviewer reads the same 'after a bust' wording in the review notes.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Proven, app build only. Game.ts intoWall calls adHooks.bust(WALLED), and AdLayer then shows the card headed 'Stopped by SWAT'. The consent card in the same file (AdLayer.tsx:152) still says 'after a bust in Pursuit', and the project's Ads rule in CLAUDE.md says 'once after a bust'. The job's brief does order the continue at the wall ('the optional \"continue\" ad still works and puts you back clear of the wall'), so the code follows its brief; the owner's own words don't cover it. The reader missed two places: site/privacy.html:76 ('after you are busted'), and the Remove ads text in src/store/catalog-app.ts:18 ('so there is no continue after a bust'). The app isn't released, so nobody sees it with v117 on the web.",
+  "fix": "Keep the code and ask the owner to confirm 'after a bust or a SWAT stop'. Then change 'after a bust' or 'after being busted' to 'after the police stop you' in AdLayer.tsx:152, catalog-app.ts:18, site/privacy.html:76, ios-app/store/listing.md:52 and :118, ios-app/store/age-rating.md:30, PROJECT_OC_ADS.md:25 and the Ads rule in CLAUDE.md. Leave listing.md:124, the reviewer's steps: 'slow down ... until Busted' is still right. If the owner says no: delete the `if (!adHooks.run.offered && adHooks.bust?.(WALLED)) ...` line in intoWall."
+ },
+ "words W7": {
+  "title": "The age-rating answers describe Pursuit without the SWAT team and its shields",
+  "where": "top-speed-ultra/ios-app/store/age-rating.md:14-17 and :53",
+  "moment": "The owner fills in Apple's age questionnaire from this file. The reviewer plays to Heat 5 and sees a team in dark gear behind riot shields at a barricade that the player's car can hit, which the notes do not mention.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "ios-app/store/age-rating.md:15 describes only following cars and the Busted bar. show/swat.ts draws a team with helmets and shields behind a barrier that ends the run on touch. The answers stay correct: nobody carries a firearm (swat.ts:5), the team stands behind the wall, and there are no injuries. So this is an incomplete description, not a wrong rating.",
+  "fix": "ios-app/store/age-rating.md:15, after 'a \"Busted\" bar fills while a unit is close;' add 'at Heat 5 a SWAT barricade can close the far left lane, with officers behind shields, no firearms; touching it ends the run and hurts nobody;'. Before submission only."
+ },
+ "words W8": {
+  "title": "The README still says a tap on the corner window also turns it off",
+  "where": "top-speed-ultra/README.md:36; the new behaviour: top-speed-ultra/src/ui/App.tsx:1014-1016",
+  "moment": "Someone who follows the README taps the map, then the sky camera, expecting it to go away. It goes back to the map, because off is now in Settings only.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "README.md:36 says a tap switches 'or off'. App.tsx:1010-1014 now calls setCorner('sky' or 'map') only. No player reads this file, and it is long out of date elsewhere ('Speed Survival', 'M: automatic or manual', five traffic levels).",
+  "fix": "README.md:36: 'Tap it to switch between a road map with your route in yellow and a live sky camera (N on a keyboard goes on to off; off is in Settings > HUD & Map).' Don't rewrite the rest now."
+ },
+ "words W9": {
+  "title": "The shout is turned down by the 'Road and wind' slider, and nothing in Settings says so",
+  "where": "top-speed-ultra/src/ui/Settings.tsx:196 ('Road and wind'); shoutLevel in the audio engine (master times ambient)",
+  "moment": "A player has turned 'Road and wind' down or to 0 to hear the music better. At Heat 5 the shout the owner asked for is faint or silent, though its written line shows. No slider's name points to the cause.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "Proven: AudioEngine.ts shoutLevel = 0.55 x min(1, master x ambient / 0.56). At 'Road and wind' 0, radioSay passes shout = false, and the ordinary line then goes to the silent ambient bus. v116 already ran the sirens, helicopter and police radio through the same slider with the same label, so the wrong name is old; the new shout makes it matter more. The brief wanted the shout to follow the sliders. At the default sliders (0.8 and 0.7) it plays in full.",
+  "fix": "src/ui/Settings.tsx:196: label=\"Road, wind and police\" and help=\"The road, the wind, and Pursuit's sirens and police radio.\" No test and no other file names the old label; the saved setting stays `ambient`."
+ },
+ "words W10": {
+  "title": "The App Store checklist keeps proof of the ElevenLabs terms for the two music tracks only",
+  "where": "top-speed-ultra/PROJECT_OC_APP_STORE.md:45 (B6)",
+  "moment": "The owner works through the checklist before submitting, keeps the receipt or terms for the two tracks, and has none on file for the shout's voices.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "PROJECT_OC_APP_STORE.md:45 (B6) names 'the two tracks' only. The game also ships heat5.mp3 (ElevenLabs voices) and the Home track Midnight Grid. This is an owner checklist, with nothing visible in the game.",
+  "fix": "PROJECT_OC_APP_STORE.md:45: 'Keep the ElevenLabs plan's terms or receipt for the three tracks (Pursuit's two and the Home screen's Midnight Grid) and Heat 5's shouted voice'."
+ },
+ "words M1": {
+  "title": "On a phone, 'Modern keeps every control on screen' is no longer true: the map goes away past 100 mph in Modern too",
+  "where": "top-speed-ultra/src/ui/Settings.tsx:157 (Modern's help) and :155 ('The map, your speed ... stay' in Minimal's); the rule: top-speed-ultra/src/ui/hud-layout.css:85 with HUD.tsx:394-395 (data-fast)",
+  "moment": "A phone player has picked Settings > HUD & Map > HUD style > Modern to keep everything up. In Free Drive they pass 100 mph and the map and its compass ring fade off the right edge until they are under 90. The help under their choice says every control stays. The next paragraph, under Corner window, does say 'The map steps aside past 100 mph', so the two help texts contradict each other. In v116 no such rule existed and Modern kept the map at every speed.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "(found by the second agent)",
+  "fix": "Text only, Settings.tsx:157: `: coarse ? 'Modern keeps every control on screen; only the map steps aside past 100 mph.' : 'Modern keeps every control on screen.'`. In line 155 change 'The map, your speed, the guidance and Pause stay.' to 'The map (under 100 mph), your speed, the guidance and Pause stay.'"
+ },
+ "words M2": {
+  "title": "The Anaheim chases still promise 'one patrol', but up to four units, spikes, a truck and jets come, and now a shouted SWAT warning",
+  "where": "top-speed-ultra/src/ui/StartPicker.tsx:173; the numbers: top-speed-ultra/src/game/pursuit/table.ts, street.units [0, 1, 2, 3, 3, 4]",
+  "moment": "The player opens the Start list > Chases, reads 'Stay ahead of one patrol.' and taps Harbor Blvd. By Heat 3 three units are on them, and about 65 to 80 s in the shout says 'SWAT is moving in!'. The line has been wrong since the streets got the heat ladder (v116 has it too); the shout makes the gap larger.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "(found by the second agent)",
+  "fix": "StartPicker.tsx:173: change 'Stay ahead of one patrol.' to 'Stay ahead of the patrols: more join as the heat climbs.' In the same commit change the expectation in tests/start-picker.mjs:197 from /Stay ahead of one patrol/ to /Stay ahead of the patrols/."
+ },
+ "words M3": {
+  "title": "The website's support page says 'There are no loot boxes', which the game's own cases contradict (older than v117)",
+  "where": "top-speed-ultra/site/support.html:68; the same page at :66 still says the founder car can be earned only 'while its founder window is open'",
+  "moment": "The owner publishes the website, or gives this page to Apple as the Support URL. A reader sees 'There are no loot boxes', while the game sells After Hours Cases for gems. ios-app/store/age-rating.md:26 already says the honest answer is now Yes. The free route to the OC Hypercar has no deadline today (src/store/hypercar.ts:57). None of the five jobs caused it; it turned up in the search of the pasted texts.",
+  "verdict": "real",
+  "sev": "later",
+  "why": "(found by the second agent)",
+  "fix": "site/support.html:66-68: write 'a car that can also be earned by driving, with no deadline'. Replace 'There are no loot boxes.' with 'After Hours Cases hold a random item; the exact odds are shown before you buy or open one, and no number of cases is sure to bring an item.' Needed before the site or the app is published, not before v117."
+ }
+}

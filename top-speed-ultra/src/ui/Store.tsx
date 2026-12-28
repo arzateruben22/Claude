@@ -1,4 +1,5 @@
 import {takeRewardRoute} from '../ultra/returnRoute';
+import type { Landing } from './garage/landing';
 import { Rewards } from '../ultra/Rewards';
 // The store: optional extras, sold honestly. The catalog's listed items (src/store/catalog.json; catalog.ts STORE_LIST,
 // the owner's trim of 2026-11-16 and its updates: a character pack when there is one, the Founders package, and the OC
@@ -53,7 +54,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 interface StoreHooks { open: (sku: string) => void; preview: (sku: string) => void; close: () => void }
 
-export function Store({ game, back, onClose, onUltra }: { game: Game; back: string; onClose: () => void; onUltra: () => void }) {
+export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; back: string; onClose: () => void; onUltra: () => void; onGarage: (l: Landing) => void }) {
   const [, bump] = useState(0);
   const [sheet, setSheet] = useState<{ sku: string; preview: boolean } | null>(null);
   const [note, setNote] = useState<{ text: string; kind: 'good' | 'bad' | 'info' } | null>(null);
@@ -114,7 +115,7 @@ export function Store({ game, back, onClose, onUltra }: { game: Game; back: stri
   };
 
   const owned = list();
-  if(rewards)return <Rewards game={game} initial={fromPreview} back={()=>{setFromPreview(null);setRewards(false);}} signIn={()=>{setRewards(false);setSignin(true);}}/>;
+  if(rewards)return <Rewards game={game} initial={fromPreview} back={fromPreview?.to?onClose:()=>{setFromPreview(null);setRewards(false);}} signIn={()=>{setRewards(false);setSignin(true);}}/>;
   return (
     <>
       <div className="overlay center store">
@@ -141,14 +142,14 @@ export function Store({ game, back, onClose, onUltra }: { game: Game; back: stri
           {account.authError() && <p className="store-note bad" role="alert">{account.authError()}</p>}
 
           {IOS_APP && <Unnumbered />}
-          {owned.length > 0 && <Locker game={game} />}
+          {owned.length > 0 && <Locker game={game} onGarage={onGarage} />}
 
           {/* the store's one list, in the owner's order (catalog.ts STORE_LIST): a character pack when there is one, the
               Founders package, the OC Hypercar (its two items side by side). Everything else in the catalog is unlisted: not
               shown, not sold, and still yours (Your items above) if you have it */}
           {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_REGULAR_SKU ? null
             : it.sku === HYPERCAR_SKU ? <Hypercars key="hypercar" visit={visit} has={{ plaque: has('plaque-founder-edition'), car: has('car-oc-hyper'), earned: game.progress.hypercarEarned() }} minor={age === 'under13'} onBuy={buy} onAsk={ask} />
-            : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} /> : it.sku === ULTRA_SKU ? <UltraItem key={it.sku} it={it} minor={age === 'under13'} onOpen={onUltra} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
+            : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} onGarage={onGarage} /> : it.sku === ULTRA_SKU ? <UltraItem key={it.sku} it={it} minor={age === 'under13'} onOpen={onUltra} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
           <Terms />
           {IOS_APP ? <p className="fine">Purchases are made with your Apple ID, and Apple sends the receipt. Playing never needs an account. This build is in test mode.</p> : CONFIG.preview ? <p className="fine">Nothing can be bought yet: no payment is taken and no card is asked for. Playing never needs an account.</p> : <p className="fine">{CONFIG.live ? 'Payments by Stripe. Receipts come from Stripe by email.' : 'This store build is in test mode: live payments need the owner\'s Stripe and Supabase accounts.'} {s ? '' : CONFIG.live ? 'Signing in sends your email to our database host (Supabase); playing never needs it.' : 'In test mode your email stays on this device.'}</p>}
@@ -293,7 +294,7 @@ function Hypercars({ visit, has: mine, minor, onBuy, onAsk }: { visit: Visit; ha
 // date line, the name and price, a picture of the car you drive in Obsidian (the game's own render), the five finishes
 // as cards, the three other items as tiles, then Buy and the small print. Its finishes are in the game (the garage's
 // Paint tab), so it is on sale; were it not, it would show "Coming soon" like any other card.
-function FoundersItem({ it, locked, onBuy, game }: { it: Sku; locked: string | null; onBuy: (sku: string) => void; game: Game }) {
+function FoundersItem({ it, locked, onBuy, game, onGarage }: { it: Sku; locked: string | null; onBuy: (sku: string) => void; game: Game; onGarage: (l: Landing) => void }) {
   const sale = saleState(it), owned = ownsSku(it.sku);
   if (it.window && Date.now() > Date.parse(it.window.until) && !owned) return null;
   // (owner, 2026-12-15, option A) the package has no end date; its founder extras come with a purchase made inside the
@@ -315,7 +316,8 @@ function FoundersItem({ it, locked, onBuy, game }: { it: Sku; locked: string | n
       {soon
         ? <><p className="store-act"><em className="store-soon">Coming soon</em></p><p className="fine store-soon-why">{!sale.ok ? sale.why + ' ' : ''}No pre-orders.</p></>
         : <Action item={it} locked={locked} onBuy={onBuy} />}
-      {owned && <p className="fp-owned">Yours. Pick a finish in the Garage, on the Paint tab.</p>}
+      {owned && <p className="fp-owned">Yours. Pick a finish in the Garage, under Paint &amp; Wheels.</p>}
+      {owned && first && <p className="store-act"><button type="button" className="btn" onClick={() => onGarage({ color: first.id })}>See them in the Garage</button></p>}
       <p className="fp-fine">{until ? `Available until ${until}, then never again. ` : ''}{extras ? `The finishes stay on sale; the founder extras come only with a purchase made by ${extrasUntil}, then never again. ` : ''}Cosmetic only: it changes looks, never performance, handling or scores. Does not include the OC Hypercar Founder Edition, which is a separate item.</p>
     </article>
   );
@@ -399,7 +401,7 @@ export function SignIn({ onDone }: { onDone?: () => void }) {
 }
 
 // ------------------------------------------------------------------------------------------- what you own
-function Locker({ game }: { game: Game }) {
+function Locker({ game, onGarage }: { game: Game; onGarage: (l: Landing) => void }) {
   const car = game.profile.p.car, paints = ownedPaints(car), on = equippedPaintId(car);
   const others = list().map((o) => entById(o.entitlement)).filter((e): e is Entitlement => !!e && e.type !== 'paint' && !inGame(e.id) && e.type !== 'badge');
   const badgeLike = list().map((o) => entById(o.entitlement)).filter((e): e is Entitlement => !!e && (e.type === 'badge' || e.type === 'frame'));
@@ -417,6 +419,7 @@ function Locker({ game }: { game: Game }) {
       {badgeLike.length > 0 && <p className="fine">On your run cards: {badgeLike.map((b) => b.name).join(', ')}.</p>}
       {has('plaque-founder-edition') ? <p className="fine store-serial">{serialOf('plaque-founder-edition') !== null ? `Your OC Hypercar Founder Edition: ${plaqueNumber(serialOf('plaque-founder-edition'))}, given by the store's server when your payment went through.` : 'Your OC Hypercar Founder Edition has no number here: only the server numbers a sale, when a live payment succeeds, and test purchases have none. Its plaque reads TEST.'}</p>
         : has('car-oc-hyper') && <p className="fine store-serial">Your OC Hypercar is in the Garage.</p>}
+      {has('car-oc-hyper') && <p className="store-act"><button type="button" className="btn" onClick={() => onGarage({ card: 'oc-hyper' })}>See your OC Hypercar</button></p>}
       {others.length > 0 && <p className="fine">Saved to your account, and shown in the game once it can fit them: {others.map((e) => e.name).join(', ')}.</p>}
       {receipts().length > 0 && (
         <details className="store-receipts"><summary>Test receipts ({receipts().length})</summary>

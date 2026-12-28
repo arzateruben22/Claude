@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { tfbm, tnoise, rng, clamp, smoothstep } from './util';
+import { ownedTexture, ownMade, ownTexture, paintCanvas, pixelsOf } from './render/own-pixels';
 
 let SIZE = 1024;
 let ANISO = 8;
@@ -12,12 +13,10 @@ export function configureTextures(size: number, maxAniso: number) { SIZE = size;
 export function leanTextures(on: boolean) { LEAN = on; }
 
 type Ctx = CanvasRenderingContext2D;
-function mk(w: number, h: number): [HTMLCanvasElement, Ctx] {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  return [c, c.getContext('2d', { willReadFrequently: false })!];
-}
-function tex(c: HTMLCanvasElement, srgb: boolean, rx = 1, ry = 1) {
-  const t = new THREE.CanvasTexture(c);
+const mk = (w: number, h: number) => paintCanvas(w, h);
+// (its pixels are the texture, not the canvas, which goes: render/own-pixels.ts)
+const tex = (c: HTMLCanvasElement, srgb: boolean, rx = 1, ry = 1) => dress(ownedTexture(c), srgb, rx, ry);
+function dress(t: THREE.Texture, srgb: boolean, rx = 1, ry = 1) {
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(rx, ry);
@@ -26,7 +25,7 @@ function tex(c: HTMLCanvasElement, srgb: boolean, rx = 1, ry = 1) {
 }
 // a roughness map keeps two channels (three reads green), half a canvas's GPU memory and half its own; the canvas goes
 function roughTex(c: HTMLCanvasElement) {
-  const w = c.width, h = c.height, d = c.getContext('2d')!.getImageData(0, 0, w, h).data, rg = new Uint8Array(w * h * 2);
+  const w = c.width, h = c.height, d = pixelsOf(c).data, rg = new Uint8Array(w * h * 2);
   for (let i = 0; i < rg.length; i += 2) { rg[i] = d[i * 2]; rg[i + 1] = d[i * 2 + 1]; }
   c.width = c.height = 1;
   const t = new THREE.DataTexture(rg, w, h, THREE.RGFormat);
@@ -51,7 +50,7 @@ function normalMap(h: Float32Array, w: number, hh: number, strength: number) {
 
 const memo = new Map<string, unknown>();
 function once<T>(key: string, make: () => T): T {
-  if (!memo.has(key)) memo.set(key, make());
+  if (!memo.has(key)) memo.set(key, ownMade(make));
   return memo.get(key) as T;
 }
 
@@ -306,9 +305,9 @@ export function wear(): THREE.Texture {
   return once('wear', () => {
     const n = 512, r = rng(311), out = new Uint8Array(n * n * 4);
     const paint = (ch: number, bg: string, draw: (g: Ctx) => void) => {
-      const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true })!;
+      const [c, g] = mk(n, n);
       g.fillStyle = bg; g.fillRect(0, 0, n, n); draw(g);
-      const d = g.getImageData(0, 0, n, n).data; for (let i = 0; i < n * n; i++) out[i * 4 + ch] = d[i * 4];
+      const d = pixelsOf(c).data; for (let i = 0; i < n * n; i++) out[i * 4 + ch] = d[i * 4];
       c.width = 1;
     };
     // drawn at every edge it crosses, so the tile has no seam
@@ -343,8 +342,8 @@ export function wear(): THREE.Texture {
 export const LEAVES = { broad: [0, 0, 256, 256], gum: [256, 0, 256, 256], bush: [0, 256, 256, 256], grass: [256, 256, 256, 128], mass: [256, 384, 128, 128], bark: [384, 384, 128, 128] } as const;
 export function leaves(): THREE.Texture {
   return once('leaves', () => {
-    const n = 512, r = rng(331), cpu = (): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = c.height = n; return [c, c.getContext('2d', { willReadFrequently: true })!]; };
-    const [c, g] = cpu(), [mc, mg] = cpu();
+    const n = 512, r = rng(331);
+    const [c, g] = mk(n, n), [mc, mg] = mk(n, n);
     g.fillStyle = '#4c5f2a'; g.fillRect(0, 0, n, n); g.fillStyle = '#9a8450'; g.fillRect(256, 256, 256, 128); mg.fillStyle = '#000'; mg.fillRect(0, 0, n, n);
     // a leaf from (x, y) along angle a: length q, half-width w, its far half a shade lighter down one side
     const leaf = (x: number, y: number, a: number, q: number, w: number, col: number[], l: number) => {
@@ -382,7 +381,7 @@ export function leaves(): THREE.Texture {
     solid(LEAVES.mass);
     box(LEAVES.bark, () => { for (let x = 384; x < 512; x++) for (let y = 384; y < 512; y++) { const v = 0.55 + 0.75 * Math.pow(tnoise(x * 0.22, y * 0.045, 28, 335), 1.2) + (tnoise(x * 0.7, y * 0.5, 64, 336) - 0.5) * 0.3; g.fillStyle = `rgb(${118 * v | 0},${100 * v | 0},${80 * v | 0})`; g.fillRect(x, y, 1, 1); } });
     solid(LEAVES.bark);
-    const img = g.getImageData(0, 0, n, n), mask = mg.getImageData(0, 0, n, n).data; for (let i = 0; i < img.data.length; i += 4) img.data[i + 3] = mask[i];
+    const img = pixelsOf(c), mask = pixelsOf(mc, 0).data; for (let i = 0; i < img.data.length; i += 4) img.data[i + 3] = mask[i];
     c.width = mc.width = 1;
     const t = new THREE.Texture(img);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, ANISO); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
@@ -512,7 +511,7 @@ export function frond(): THREE.Texture {
     // the crown shaft's strip: fibrous brown, solid
     g.fillStyle = '#5c4b34'; g.fillRect(0, 0, n, 24); mg.fillStyle = '#fff'; mg.fillRect(0, 0, n, 24);
     for (let x = 0; x < n; x += 2) { g.fillStyle = `rgba(${r() < 0.5 ? '40,30,20' : '130,110,80'},${0.15 + r() * 0.3})`; g.fillRect(x, 0, 1 + (r() * 2 | 0), 24); }
-    const img = g.getImageData(0, 0, n, n), mask = mg.getImageData(0, 0, n, n).data, d = img.data;
+    const img = pixelsOf(c), mask = pixelsOf(mc, 0).data, d = img.data;
     for (let i = 0; i < d.length; i += 4) d[i + 3] = mask[i];
     // the texture is the ImageData itself, not the canvas: a canvas keeps premultiplied colour, so putting this back
     // on it would turn every transparent texel black, and the mip-maps would darken the fronds' edges
@@ -557,8 +556,7 @@ function lay(L: Layers, x: number, y: number, w: number, h: number, col?: string
 // The layers are CPU canvases (willReadFrequently): they're read back once painted, and on a GPU canvas that
 // readback first flushes every fill through the GPU (in software rendering it took 15 to 35 s an atlas, not 1 to 2).
 function layers(n: number, H: number): [HTMLCanvasElement[], Layers] {
-  const cpu = (): [HTMLCanvasElement, Ctx] => { const cv = document.createElement('canvas'); cv.width = n; cv.height = H; return [cv, cv.getContext('2d', { willReadFrequently: true })!]; };
-  const [c, g] = cpu(), [mc, mg] = cpu(), [hc, hg] = cpu(), [rc, rg] = cpu();
+  const [c, g] = mk(n, H), [mc, mg] = mk(n, H), [hc, hg] = mk(n, H), [rc, rg] = mk(n, H);
   const k = n / 1024;
   for (const x of [g, mg, hg, rg]) x.setTransform(k, 0, 0, k, 0, 0);
   return [[c, mc, hc, rc], { c: g, m: mg, h: hg, r: rg }];
@@ -566,7 +564,7 @@ function layers(n: number, H: number): [HTMLCanvasElement[], Layers] {
 // copy each strip's edge rows into the gutter below it (design rows [a, b) take row a - 1, as far as the next strip)
 function gutters(cs: HTMLCanvasElement[], n: number, k: number, gaps: [number, number][]) {
   for (const cv of cs) {
-    const g = cv.getContext('2d')!;
+    const g = cv.getContext('2d'); if (!g) continue;
     // row copies as ImageData (a canvas drawn onto itself snapshots the whole canvas on every call)
     for (const [a, b] of gaps) {
       const ya = Math.round(a * k), yb = Math.round(b * k), mid = (ya + yb) >> 1;
@@ -580,13 +578,13 @@ function gutters(cs: HTMLCanvasElement[], n: number, k: number, gaps: [number, n
 export interface Atlas { map: THREE.Texture; normalMap?: THREE.Texture; roughnessMap?: THREE.Texture }
 function finish(cs: HTMLCanvasElement[], n: number, H: number, bump: number, withNormal: boolean, withRough: boolean): Atlas {
   const [c, mc, hc, rc] = cs;
-  const img = c.getContext('2d')!.getImageData(0, 0, n, H), mask = mc.getContext('2d')!.getImageData(0, 0, n, H).data, d = img.data;
+  const img = pixelsOf(c), mask = pixelsOf(mc).data, d = img.data;
   for (let i = 0; i < d.length; i += 4) d[i + 3] = mask[i];
   const map = new THREE.Texture(img);
   map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = ANISO; map.wrapS = THREE.RepeatWrapping; map.wrapT = THREE.ClampToEdgeWrapping; map.needsUpdate = true;
   let normal: THREE.Texture | undefined, rough: THREE.Texture | undefined;
   if (withNormal) {
-    const hd = hc.getContext('2d')!.getImageData(0, 0, n, H).data, h = new Float32Array(n * H);
+    const hd = pixelsOf(hc).data, h = new Float32Array(n * H);
     for (let i = 0; i < h.length; i++) h[i] = hd[i * 4] / 255;
     normal = normalMap(h, n, H, bump); normal.wrapT = THREE.ClampToEdgeWrapping;
   }
@@ -994,7 +992,7 @@ export function sign(lines: { route?: string; name: string; sub: string; exit?: 
   // while keeping the same type layout, aspect and filtering at distance.
   const scale = LEAN ? 0.5 : 1;
   return once('sign' + scale + JSON.stringify(lines), () => {
-    const w = 1024, h = 512, [c, g] = mk(w*scale, h*scale);
+    const w = 1024, h = 512, t = dress(ownTexture(w*scale, h*scale, (g) => {
     g.scale(scale,scale);
     g.fillStyle = '#0a6a3a'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#f4f4ee'; g.lineWidth = 12; roundRect(g, 16, 16, w - 32, h - 32, 26); g.stroke();
@@ -1010,7 +1008,7 @@ export function sign(lines: { route?: string; name: string; sub: string; exit?: 
     }
     g.font = font(700, lines.route ? 92 : 110); fitText(g, lines.name, w / 2, y + (lines.route ? 10 : 40), w - 120);
     g.font = font(700, 70); g.fillText(lines.sub, w / 2, h - 90);
-    const t = tex(c, true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+    }), true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
 }
 function fitText(g: Ctx, text: string, x: number, y: number, max: number) {
@@ -1025,7 +1023,6 @@ export function roundRect(g: Ctx, x: number, y: number, w: number, h: number, r:
 // small labelled textures: the start button, a can, button icons
 export function label(key: string, w: number, h: number, draw: (g: Ctx, w: number, h: number) => void, srgb = true): THREE.Texture {
   return once('label' + key, () => {
-    const [c, g] = mk(w, h); draw(g, w, h);
-    const t = tex(c, srgb); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+    const t = dress(ownTexture(w, h, draw), srgb); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
 }

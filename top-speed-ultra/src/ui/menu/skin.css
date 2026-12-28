@@ -3,7 +3,6 @@
    Scope: .overlay (the menu, the pause and end cards, the Store, Rewards, the World Map, Homes). The driving HUD, the
    touch controls, the loading screen and the chat boxes are not in it. */
 @import "./skin-type.css";
-@import "./garage.css";
 @import "./rewards.css";
 html .overlay.overlay:not(.loading-screen):not(#_) {
   --void: #030308; --night-1: #0a0c17; --night-2: #10121f; --night-3: #171a2b;
@@ -30,10 +29,10 @@ html .overlay.center .panel h2:not(#_) { font-size: 28px; }
 html .overlay .panel h2:not(#_)::after { display: none; }
 html .overlay .panel h3:not(#_) { font-style: normal; }
 html .overlay .panel .set-head h2:not(#_) { font-size: 22px; }
-html .overlay :is(.gcell, .card, .pg, .stats, .store-item, .store-account, .store-locker, .store-founder, .bests-card, .ach li, .paint-chip, .cast-card, .cast-pack, .disc-btn, .disc-body, .pg-run, .board, .car-info, .rec):not(#_) { border-radius: 12px; }
-html .overlay :is(.gcell, .ach li, .paint-chip, .cast-card):not(#_) { clip-path: none; }
+html .overlay :is(.card, .pg, .stats, .store-item, .store-account, .store-locker, .store-founder, .bests-card, .ach li, .paint-chip, .cast-card, .cast-pack, .disc-btn, .disc-body, .pg-run, .board, .rec):not(#_) { border-radius: 12px; }
+html .overlay :is(.ach li, .paint-chip, .cast-card):not(#_) { clip-path: none; }
 html .overlay .stats:not(#_) { overflow: hidden; }
-html .overlay :is(.gcell, .paint-chip, .cast-card):not(#_)::after { border-radius: inherit; }
+html .overlay :is(.paint-chip, .cast-card):not(#_)::after { border-radius: inherit; }
 
 /* buttons: rounded, one gradient button a page */
 html .overlay .btn:not(.go):not(#_) { min-height: 48px; padding: 0 20px; border-radius: 12px; font: 600 15px/1.15 var(--f-ui); letter-spacing: 0; text-transform: none; color: #fff; }
@@ -85,9 +84,6 @@ html .overlay .nx-link b { display: block; font: 600 17px/1.25 var(--f-ui); }
 html .overlay .nx-link small { display: block; margin-top: 2px; font: 400 13px/1.35 var(--f-ui); color: #b3b6c4; }
 html .overlay .nx-link em { font: 600 15px/1 var(--f-display); font-style: normal; color: #c4c7d2; }
 html .overlay .nx-link::after { content: ""; flex: none; width: 8px; height: 8px; border: solid #b3b6c4; border-width: 2px 2px 0 0; transform: rotate(45deg); }
-
-/* the garage: no old map in the corner, no "‹ Menu" (it has its tab), the title as every tab's */
-html .overlay.menu .panel.garage:not(#_) :is(.garage-map, .garage-back) { display: none; }
 
 /* Rewards and the Store: full pages with the tab bar under them */
 html .overlay.ur-layer:not(#_), html .overlay.center.store:not(.store-sheet):not(#_) { background: radial-gradient(72% 40% at 96% -6%, rgba(47, 230, 255, 0.18), transparent 70%), radial-gradient(84% 44% at -10% 106%, rgba(255, 63, 208, 0.18), transparent 70%), #030308; }

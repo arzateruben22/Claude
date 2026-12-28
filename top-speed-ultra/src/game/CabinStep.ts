@@ -113,6 +113,11 @@ const DIP = 0.13;
 const ROUND = 0.9;
 /** the lean back on the way, metres, over the first share of the way out */
 const LEAN = 0.09, LEAN_BY = 0.6;
+/** the way out keeps ahead of the doorway's rear edge by this much, metres, from THROUGH[1] to THROUGH[2] of the way (the eye
+ *  crosses the car's side at about 0.65), and then goes back along the flank to the swap. (2026-12-27: the eye went straight
+ *  from the seat to the swap, up to 10 cm behind that edge: through the rear pillar, whose paint filled a quarter of the
+ *  frame for a few frames, the "ground colour jump" of tests/anaheim-park.mjs) */
+const CLEAR = 0.06, THROUGH = [0.1, 0.55, 0.66, 1] as const;
 /** the walking page eases from the drive's light and sky to its own over this long after the swap */
 const SKY_SECONDS = 1.5;
 const unstrut = (a: number) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (strut(m) < a) lo = m; else hi = m; } return (lo + hi) / 2; };
@@ -134,7 +139,7 @@ export class CabinStep {
   private seconds = 0;
   /** game seconds since Get out (or Drive on) began: the tests read the step's length */
   elapsed = 0;
-  private readonly seat = new Vector3();
+  readonly seat = new Vector3();
   private readonly seatLook = new Quaternion();
   private readonly low = new Vector3();
   private readonly look = new Quaternion();
@@ -147,15 +152,18 @@ export class CabinStep {
   private seatPitch = 0;
   private seatRoll = 0;
   /** the view is a camera outside the car (the chase view): nothing to wait for behind the door, and a longer way */
-  private outside = false;
+  outside = false;
   /** the drive half's own seconds */
   private way = THRESHOLD * EYE_SECONDS;
   private readonly stepV = new Vector3();
+  private readonly carAt = new Vector3();
   private readonly tmp = new Vector3();
   /** the largest share of the door's opening the bay allows (the walking page measures it: a neighbour close) */
   doorLimit = 1;
   /** the door's kind (its times); the drive sets it from the car's door */
   doorKind: 'swing' | 'butterfly' = 'swing';
+  /** the doorway's rear edge at the belt, z in the car's frame (car-doors.ts doorOutline); the drive sets it from the car */
+  doorRear = Infinity;
   private doorT = 0;
   private doorDir: -1 | 0 | 1 = 0;
   private doorStamp = -1;
@@ -179,7 +187,7 @@ export class CabinStep {
     this.seat.copy(eye.position);
     this.seatLook.copy(eye.quaternion);
     this.seatFov = eye.fov;
-    this.carYaw = car.rotation.y;
+    this.carYaw = car.rotation.y; this.carAt.copy(car.position);
     this.roll.setFromQuaternion(eye.quaternion, 'YXZ');
     this.seatPitch = this.roll.x; this.seatYaw = this.roll.y; this.seatRoll = this.roll.z;
     this.outside = Math.hypot(this.seat.x - car.position.x, this.seat.z - car.position.z) > 2;
@@ -191,6 +199,10 @@ export class CabinStep {
   /** the swap's own pose, in the car's frame (fields, so a proof script can try others at one parking) */
   readonly step = { pitch: STEP_PITCH, yaw: null as number | null, at: SWAP_AT.clone() };
   private aimStep() { this.yaw = this.carYaw + (this.step.yaw ?? STEP_YAW[this.doorKind]); }
+  /** the drive half's one clock, 0 in the seat .. 1 at the swap: the head turns by it and the arms move by it (PlayerCar.stepOut) */
+  turn = 0;
+  /** how far the body has turned with the head since the seat, radians about the vertical in the car's frame */
+  get bodyYaw() { return wrap(this.yaw - this.carYaw) * glide(this.turn); }
   /** how far the eye has adapted from the cabin toward the lot's light: 0 in the seat, 1 at the swap (the drive side) */
   adapt = 0;
   /** how far the drive's hard shadow of the car has faded: 0 in the seat, 1 at the swap */
@@ -247,7 +259,11 @@ export class CabinStep {
     const bump = Math.sin(x * Math.PI) ** 2;                    // zero, and flat, at the seat and at the step
     const half = this.way;                                      // this half's seconds (the cubic's end velocity)
     // seat -> the swap: a cubic arriving with the walking side's starting velocity
-    eye.position.copy(this.seat).multiplyScalar(h00(x)).addScaledVector(this.low, h01(x)).addScaledVector(this.stepV, h11(x) * half);
+    const line = (t: number, out: Vector3) => out.copy(this.seat).multiplyScalar(h00(t)).addScaledVector(this.low, h01(t)).addScaledVector(this.stepV, h11(t) * half);
+    const sn = Math.sin(this.carYaw), cs = Math.cos(this.carYaw);
+    let ahead = 0;   // (how far ahead of that line the doorway asks for, on this car)
+    if (!this.outside) { const p = line(THROUGH[2], this.tmp).sub(this.carAt); ahead = Math.max(0, p.x * sn + p.z * cs - (this.doorRear - CLEAR)) * curve(clamp01((x - THROUGH[0]) / (THROUGH[1] - THROUGH[0]))) * (1 - glide(clamp01((x - THROUGH[2]) / (THROUGH[3] - THROUGH[2])), 0.2)); }
+    line(x, eye.position); eye.position.x -= sn * ahead; eye.position.z -= cs * ahead;
     // (you lean back first, clear of the windscreen pillar, then out: straight across, the eye passed 13 cm behind it)
     if (!this.outside) { const s = LEAN * still * Math.sin(Math.PI * clamp01(x / LEAN_BY)) ** 2; eye.position.x += Math.sin(this.carYaw) * s; eye.position.z += Math.cos(this.carYaw) * s; }
     // (from the chase camera: out round the car's tail, not over its corner, whose red filled the frame for a tenth of a second)
@@ -256,7 +272,7 @@ export class CabinStep {
     // the head: one even turn on one clock, the door's wait and then the eye's way out (both linear in time, so the rate
     // never steps between them); Drive on has no wait. It lifts to the horizon by PITCH_BY of the turn
     const wait = DOOR_WAIT * DOOR_TIMES[this.doorKind].open, w = this.returning || this.outside ? 0 : wait / (wait + half);
-    const turn = w * clamp01(this.doorT / DOOR_WAIT) + (1 - w) * x;
+    const turn = this.turn = w * clamp01(this.doorT / DOOR_WAIT) + (1 - w) * x;
     const yaw = this.seatYaw + wrap(this.yaw - this.seatYaw) * glide(turn);
     const pitch = this.seatPitch + (this.step.pitch - this.seatPitch) * curve(clamp01(turn / PITCH_BY));
     eye.quaternion.setFromEuler(this.roll.set(pitch, yaw, this.seatRoll * (1 - curve(turn)) - 0.05 * still * bump, 'YXZ'));

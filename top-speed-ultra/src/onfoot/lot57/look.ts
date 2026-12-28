@@ -16,6 +16,7 @@ import { STEP_LIFT_GLSL, STEP_LIFT, STEP_GLARE } from '../../game/CabinStep';
 import * as THREE from 'three';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
 import { venueBuffers } from '../engine/venue-resolution';
+import { isDrawn } from '../../game/render/own-pixels';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -93,6 +94,8 @@ export class Look {
   private sky: SkyDress | null = null;
   private mirror: ShedMirror | null = null;
   private hemi: THREE.HemisphereLight | null = null;
+  /** your own car in the lot: HD inside the Retro frame (retro.ts) */
+  car: THREE.Object3D | null = null;
   private poolMat: THREE.MeshBasicMaterial | null | undefined;
   private _sun = new THREE.Color(); private _hemi = new THREE.Color(); private _gold = new THREE.Color();
   /** the sun's height in degrees (the moon's after dark), from the last frame */
@@ -303,7 +306,7 @@ export class Look {
     if (this.retro) {
       this.toon.sync();
       this.retro.gold = this.gold;
-      this.retro.render(this.scene, this.camera);
+      this.retro.render(this.scene, this.camera, this.car);
       this.flare.visible = false;           // a camera's lens artefact: not in the retro look
       // what that frame drew without the look (a person's body or a held cup arriving, a parked car rebuilt) gets it
       // from the next frame: found in the renderer's own list of what it drew, not by walking the scene
@@ -443,7 +446,7 @@ export class Look {
         const u = (mat as THREE.ShaderMaterial).uniforms; if (u) for (const k of Object.keys(u)) add(u[k]?.value, `${m.name || m.parent?.name || m.type}.${k}`);
       }
     });
-    const list = [...seen].map(([t, where]) => { const im = t.image as { width?: number; height?: number } | undefined; return { where, w: im?.width ?? 0, h: im?.height ?? 0, canvas: typeof HTMLCanvasElement !== 'undefined' && t.image instanceof HTMLCanvasElement }; });
+    const list = [...seen].map(([t, where]) => { const im = t.image as { width?: number; height?: number } | undefined; return { where, w: im?.width ?? 0, h: im?.height ?? 0, canvas: isDrawn(t) }; });
     const canvas = list.filter((t) => t.canvas);
     return { all: list.length, canvas: canvas.length, over512: canvas.filter((t) => Math.max(t.w, t.h) > 512).length, sizes: canvas.map((t) => `${t.where}:${t.w}x${t.h}`) };
   }

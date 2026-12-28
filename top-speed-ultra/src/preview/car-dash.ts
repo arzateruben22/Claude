@@ -23,6 +23,7 @@
 // the same frame), and on phones the drawing is simpler (no gradients, no G-meter dot) and the Rossinis' canvases are
 // half size (still more pixels than the displays cover on a phone's screen).
 import * as THREE from 'three';
+import { wiped } from '../game/render/own-pixels';
 import { once, canvas } from './car-tex';
 import { drawOcMark } from './oc-mark';
 
@@ -120,7 +121,8 @@ function gMeter(g: CanvasRenderingContext2D, x: number, y: number, r: number, gx
 // change detection: the painter writes its quantised values into cur; changed() compares them with the last drawn
 function watch(n: number) {
   const cur: (number | string)[] = new Array(n).fill(0), last: (number | string)[] = new Array(n).fill(NaN);
-  return { cur, changed() { let c = false; for (let i = 0; i < n; i++) if (cur[i] !== last[i]) { last[i] = cur[i]; c = true; } return c; } };
+  let at = wiped.n;
+  return { cur, changed() { let c = at !== wiped.n; at = wiped.n; for (let i = 0; i < n; i++) if (cur[i] !== last[i]) { last[i] = cur[i]; c = true; } return c; } };
 }
 function tex(c: HTMLCanvasElement) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const navQ = (r: DashReadout) => (r.dest ? qMi(r.nextMi) : 0);
@@ -518,7 +520,7 @@ export function hyperConsole(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): D
     const C: HyPal = pal === 'red' ? { ...HY_RED, ICE: '#f0b070', DEEP: '#8a5a2a', OFF: '#2e1c12', DIM: '#b89a80' } : HY;
     const { ICE, DEEP, HOT, TXT, DIM, OFF } = C;
     const trace: number[] = []; let lastT = -1e9, lastTrip = -1, seenTrip = -1;
-    // the knobs' faces, drawn once: a dark disc, a fine ice ring (the knob's own ring is geometry), an icon
+    // the knobs' faces: a dark disc, a fine ice ring (the knob's own ring is geometry), an icon
     const knobs = () => {
       for (let i = 0; i < 3; i++) {
         const cx = 85 + i * 171, cy = 832, r = 56;
@@ -559,7 +561,7 @@ export function hyperConsole(q: 'phone' | 'high', pal: 'ice' | 'red' = 'ice'): D
         cur[11] = r.dest ? r.turn : ''; cur[12] = navQ(r); cur[13] = r.dest;
         if (!w.changed()) return false;
         g.save(); g.scale(k, k);
-        if (!p.draws) knobs();
+        g.save(); knobs(); g.restore();   // (each time: a phone may have emptied the canvas since)
         g.fillStyle = '#02050a'; g.fillRect(0, 0, 512, 768);
         if (!lowNow) { const gr = g.createLinearGradient(0, 0, 0, 768); gr.addColorStop(0, C.MARK ? 'rgba(30,80,150,0.20)' : 'rgba(150,70,24,0.20)'); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, C.MARK ? 'rgba(30,80,150,0.14)' : 'rgba(150,70,24,0.14)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 768); }
         g.strokeStyle = DEEP; g.lineWidth = 3; g.beginPath(); g.roundRect(12, 12, 488, 744, 22); g.stroke();

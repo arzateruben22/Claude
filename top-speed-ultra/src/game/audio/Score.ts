@@ -12,6 +12,7 @@
 //   context is the one the player's Start tap unlocked; it is suspended by a pause, and the music with it.
 // - A file that will not load or decode leaves silence: state 'failed', nothing thrown, nothing logged as an error.
 import type { AudioEngine } from './AudioEngine';
+import { bytesOf } from './bytes';
 
 const FADE_S = 2;                    // the cross-fade
 // each track's own level (Shadow Circuit is mastered about 7 dB hotter); 0.5 and 0.34 until 2026-12-07 (the owner: louder)
@@ -156,14 +157,6 @@ export class Score {
   }
 }
 
-// the file's bytes: the single-file page carries it as a data URI (decoded here: no request at all), a hosted build as a file
-async function bytesOf(url: string): Promise<ArrayBuffer> {
-  const m = /^data:[^;,]*;base64,/.exec(url);
-  if (!m) return (await fetch(url)).arrayBuffer();
-  const s = atob(url.slice(m[0].length)), out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out.buffer;
-}
 // the loop inside a decoded track: from its first sample that is not silence to its last (seconds)
 function loopOf(buf: AudioBuffer): [number, number] {
   const n = buf.length, TH = 1e-3;

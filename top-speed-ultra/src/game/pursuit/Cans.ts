@@ -102,7 +102,7 @@ export class Cans {
       const shut = this.shut(closed, eta), past = closed(eta - 2.5, eta - 0.1);
       const bend = this.bend(p, s, sp + CHASE.nitro.fast);
       for (let lane = 0; lane < p.lanes; lane++) {
-        if ((shut & (1 << lane)) || (by >= 0 && Math.abs(lane - by) !== 1)) continue;
+        if ((shut & (1 << lane)) || (by >= 0 && Math.abs(lane - by) !== 1) || (lane === 0 && T.bare(p, s))) continue;
         // not under a strip, and not so close behind one that the spikes come first
         let before = 1e9, under = false;
         for (const q of strips.list) if (q.live && q.path === p && (q.mask & (1 << lane))) { const gap = s - q.s; if (gap > -14 && gap < 34) under = true; else if (gap > 0) before = Math.min(before, gap); }

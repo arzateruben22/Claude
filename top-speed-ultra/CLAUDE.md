@@ -73,8 +73,8 @@ here, then read:
     gems only once the server ledger and cloud save are live (Apple doesn't restore consumables); other purchases
     13+; test mode until the owner says live.
   - Ads (owner, 2026-12-09; replaces "no ads at launch"): iPhone app only. Free Drive: in-world freeway billboards,
-    no interruptions. Pursuit: an optional rewarded ad to continue the chase once after a bust (that run leaves the
-    leaderboard). A "Remove ads" purchase. One full-screen (interstitial) ad after every 5th finished run (owner,
+    no interruptions. Pursuit: an optional rewarded ad to continue the chase once after a bust or a SWAT wall (the wall:
+    owner, 2026-12-27, "yes"; that run leaves the leaderboard). A "Remove ads" purchase. One full-screen (interstitial) ad after every 5th finished run (owner,
     2026-12-23, "Yes"; replaces "no pop-up ads"): only on the results screen, after it has been up a moment; the first
     after a player's 5th run; never in a drive or in Free Drive, never in a run with a continue ad, never for anyone
     who owns Remove Ads or has bought anything. No other pop-up ads. Test ads only until an ad network is connected
