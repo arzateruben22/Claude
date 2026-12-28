@@ -131,8 +131,9 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
+import { lightCar, unlightCar } from './StepLight';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
-import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, STEP_NIGHT_HD, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -4857,7 +4858,7 @@ export class Game {
     this.car.setCabinHidden(step === 2, !!this.crossing?.active && this.crossing.outside);   // (from the chase view nobody is drawn getting out: no arms left at the wheel)
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     this.midMirrorSeen = seat && step !== 2 && this.car.midMirror;
-    if (this.midMirrorSeen) this.car.cabinMirror.update(dt, this.rearLight());
+    if (this.midMirrorSeen) this.car.cabinMirror.update(this.rearLight());
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
@@ -4912,9 +4913,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     if (this.composer) {
       const c = this.composer;
-      this.stepLift.value.set(STEP_LIFT_HD * adapt, STEP_GLARE_HD * glare);
+      const eased = 1 - (1 - STEP_NIGHT_HD) * (1 - this.env.daylight);
+      this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
       STEP_HOLD.aim('drive', this.camera);
+      if (step2) lightCar(this.car.root, 'drive', adapt, 1 - this.env.daylight);   // (StepLight.ts)
       c.render(dt);
+      unlightCar();
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)

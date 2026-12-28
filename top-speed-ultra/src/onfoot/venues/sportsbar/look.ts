@@ -26,7 +26,7 @@
 // The page keeps its PRESET (quality.ts: shadows, the composer, bloom, GTAO, lights, people); this owns the materials'
 // upgrades, the grade pass and the dance lights. Nothing here allocates per frame.
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../../game/StepHold';
-import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../../game/CabinStep';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, STEP_NIGHT_HD } from '../../../game/CabinStep';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { glowify } from '../../engine/mats';
@@ -704,7 +704,7 @@ export class BarLook {
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare);
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(1 - (1 - STEP_NIGHT_HD) * this.night);
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;

@@ -664,7 +664,8 @@ export class PlayerCar {
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
     // (2026-12-27) the dash top's ghost in the windscreen is a mirror image, right from the driver's eyes only: from outside it
     // hung over the roof as a faint rectangle, plain to see against the Golden Ribbon
-    const ghost = this.interior?.group.userData.ghost as { mat: THREE.Material } | undefined; if (ghost) ghost.mat.visible = !v;
+    // (the mesh, never its material: Retro Low puts that film away by its material's own switch, once, and this runs on every frame)
+    const ghost = this.interior?.group.userData.ghost as { mesh?: THREE.Object3D } | undefined; if (ghost?.mesh) ghost.mesh.visible = !v;
   }
 
   // The hypercar's display shows the live speed and gear (cockpit.ts setInstruments), so from the seat the HUD needn't
