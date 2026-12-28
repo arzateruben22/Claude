@@ -80,10 +80,10 @@ export class GroundShow {
     this.bar = inst(ug, unitMaterial(), UNITS + SEEN, 'ground-units');
     this.suv = inst(suvGeometry(), gear, UNITS, 'ground-suv'); this.truck = inst(truckGeometry(), gear, 4, 'ground-truck');
     this.strip = inst(stripGeometry(CHASE.spikes.deep), steel, STRIPS, 'ground-strip'); this.can = inst(canGeometry(), blue, CANS, 'ground-nitro');
-    this.swat = new SwatShow(inst);
+    this.fx = new GroundFx(520, 120); this.swat = new SwatShow(inst, this.fx.u.uH);
     this.all = [this.bar, this.suv, this.truck, this.strip, this.can, this.swat.mesh];
     this.tris = this.all.map((m) => triangles(m.geometry));
-    this.fx = new GroundFx(520, 120); this.group.add(this.fx.mesh);
+    this.group.add(this.fx.mesh);
     this.group.name = 'ground-show';
   }
 
