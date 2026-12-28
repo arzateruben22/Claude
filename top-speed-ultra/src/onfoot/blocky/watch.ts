@@ -30,12 +30,15 @@ export interface WatchCut {
   marks: number;
   /** the driving arm's material reads how metal each part is (and each facet's own phase, for its glint); the figure's doesn't */
   metal: boolean;
+  /** (owner, 2026-12-28, "made finer") cut as a real dress watch is: small stones in a polished channel, three-part links, a turned dial */
+  fine?: boolean;
 }
 /** the figure at its near level, the figure across a room, the driving arm */
 export const NEAR: WatchCut = { round: 20, stones: 16, cut: 6, bars: 16, set: 5, pave: [2, 3], marks: 4, metal: false };
 export const ROOM: WatchCut = { round: 8, stones: 10, cut: 4, bars: 0, set: 3, pave: [1, 2], marks: 0, metal: false };
-export const DRIVE: WatchCut = { round: 28, stones: 20, cut: 8, bars: 20, set: 6, pave: [2, 4], marks: 12, metal: true };
+export const DRIVE: WatchCut = { round: 28, stones: 20, cut: 8, bars: 20, set: 6, pave: [2, 4], marks: 12, metal: true, fine: true };
 
+const TAU2 = Math.PI * 2;
 const rgb = (r: number, g: number, b: number) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
 /** a stone's facets in turn: bright and dark side by side, all of them cool but for one warm flash */
 const FIRE = [rgb(2.6, 2.75, 3), rgb(0.5, 0.62, 0.85), rgb(1.7, 1.85, 2.1), rgb(0.16, 0.22, 0.36), rgb(2.2, 2.3, 2.5), rgb(0.85, 1, 1.3), rgb(1.5, 1.32, 1.02), rgb(0.26, 0.34, 0.52)];
@@ -45,8 +48,8 @@ const TABLE = [rgb(1.5, 1.62, 1.85), rgb(2.4, 2.5, 2.7), rgb(0.95, 1.08, 1.32)];
  * a round cut stone on a surface: its middle, the surface's way out and one way along it, its radius; `s` picks its turn and
  * its facets' tones, `metal` is the driving arm's (watch cut), `tiers` 2 a second row of facets up to a smaller table
  */
-export function cutStone(M: MeshBuild, bone: number, c: V3, up: V3, along: V3, r: number, sides: number, s: number, metal = false, tiers: 1 | 2 = 1) {
-  const side: V3 = [up[1] * along[2] - up[2] * along[1], up[2] * along[0] - up[0] * along[2], up[0] * along[1] - up[1] * along[0]], k0 = metal ? 1.5 : 1;
+export function cutStone(M: MeshBuild, bone: number, c: V3, up: V3, along: V3, r: number, sides: number, s: number, metal = false, tiers: 1 | 2 = 1, glow = 1) {
+  const side: V3 = [up[1] * along[2] - up[2] * along[1], up[2] * along[0] - up[0] * along[2], up[0] * along[1] - up[1] * along[0]], k0 = (metal ? 1.5 : 1) * glow;
   const ring = (k: number, h: number, turn: number) => Array.from({ length: sides }, (_, i) => { const q = ((i + turn) / sides) * Math.PI * 2, x = Math.cos(q) * k * r, y = Math.sin(q) * k * r; return c.map((v, j) => v + along[j] * x + side[j] * y + up[j] * h * r) as V3; });
   const deep = c.map((v, j) => v - up[j] * r * 3) as V3, fire = (i: number) => FIRE[i % FIRE.length].clone().multiplyScalar(k0);
   // (each facet's phase: arms.ts reads it for the glint that runs over the stones as the wheel turns)
@@ -94,6 +97,7 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
   const on = (s: number, a: number, h: number): V3 => { const [t, n, ut, un] = loop(s); return at(a, t + ut * h, n + un * h); };
   const hb = z.band / 2, core = at(0, 0, 0), s0 = z.r * 0.8, span = 2 * half - 2 * s0;
   const out = (q: number): V3 => { const [, , ut, un] = loop(q); return [0, 1, 2].map((k) => w.t[k] * ut + w.n[k] * un) as V3; };
+  if (cut.fine) { fineWatch(); return; }
   if (cut.bars > 0) {
     const pitch = span / cut.bars, slit = pitch * 0.12, brow = z.thick * 0.62, edge = hb * 0.68;
     for (let i = 0; i < cut.bars; i++) {
@@ -144,6 +148,53 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
     const knob = (r: number, x: number) => Array.from({ length: 6 }, (_, i) => { const q = (i / 6) * Math.PI * 2; return at(R * x, Math.cos(q) * r * R, h0 + H * 0.5 + Math.sin(q) * r * R); }), k0 = knob(0.11, 0.97), k1 = knob(0.11, 1.13), mid = at(R, 0, h0 + H * 0.5);
     for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; M.facet(bone, [k0[i], k0[j], k1[j], k1[i]], mid, steel.clone().multiplyScalar(i % 2 ? 0.6 : 1), 0.2, gleam); }
     M.facet(bone, k1, mid, steel, 0.16, gleam);
+  }
+
+  // ---- cut as a real one is (the driving arm's, seen all the time): the bracelet of three-part links, the outer two brushed and rounded, the
+  // middle one polished, set with small stones near the case; the case with a channel of small stones between two polished rims; a
+  // dial turned with a sunburst, a minute track, standing hour marks and three hands
+  function fineWatch() {
+    const tone = (v: number) => steel.clone().multiplyScalar(v), R = z.r, links = 29, pitch = span / links, slit = pitch * 0.1, mid = hb * 0.36, seam = hb * 0.035, th = z.thick * 0.86;
+    const q4 = (a: V3, b: V3, c: V3, d: V3, k: number, r: number) => M.facet(bone, [a, b, c, d], core, tone(k), r, gleam);
+    /** a rounded bar over the band from `a0` to `a1`, `x0` to `x1` across it */
+    const pillow = (a0: number, a1: number, x0: number, x1: number, h: number, rough: number, k: number, sides = 0) => {
+      const e = (a1 - a0) * 0.24, w = Math.min(0.0007, (x1 - x0) * 0.2), A = [a0, a0 + e, a1 - e, a1], Hh = [h * 0.55, h, h, h * 0.55];
+      for (let i = 0; i < 3; i++) q4(on(A[i], x0 + w, Hh[i]), on(A[i + 1], x0 + w, Hh[i + 1]), on(A[i + 1], x1 - w, Hh[i + 1]), on(A[i], x1 - w, Hh[i]), k * [1.55, 0.92, 0.42][i], rough);
+      // (`sides`: the bracelet's own edges, -1 and 1; between two links nobody sees one)
+      if (sides < 0) q4(on(a0, x0, 0), on(a1, x0, 0), on(a1 - e, x0 + w, h), on(a0 + e, x0 + w, h), k * 0.5, rough); if (sides > 0) q4(on(a0, x1, 0), on(a1, x1, 0), on(a1 - e, x1 - w, h), on(a0 + e, x1 - w, h), k * 1.15, rough);
+    };
+    for (let i = 0; i < links; i++) {
+      const a0 = s0 + i * pitch + slit / 2, a1 = a0 + pitch - slit, lit = Math.min(i, links - 1 - i) < 5;
+      // (round the inside of the wrist, which the driver doesn't see on the wheel: one plain link)
+      if (Math.min(i, links - 1 - i) > 7) { q4(on(a0, -hb, th * 0.8), on(a1, -hb, th * 0.8), on(a1, hb, th * 0.8), on(a0, hb, th * 0.8), i % 2 ? 0.7 : 0.95, 0.26); continue; }
+      M.facet(bone, [on(a0 - slit, -hb * 0.96, th * 0.22), on(a1, -hb * 0.96, th * 0.22), on(a1, hb * 0.96, th * 0.22), on(a0 - slit, hb * 0.96, th * 0.22)], core, dark, 0.5, gleam);
+      pillow(a0, a1, -hb, -mid - seam, th, 0.3, 0.86, -1); pillow(a0, a1, mid + seam, hb, th, 0.3, 0.86, 1);
+      if (!lit) { pillow(a0 + pitch * 0.5, a1 + pitch * 0.5, -mid, mid, th * 1.04, 0.13, 1.12); continue; }
+      // (two small stones side by side, in a polished setting)
+      const c0 = a0 + pitch * 0.5, c1 = a1 + pitch * 0.5, h = th * 0.92, u = out((c0 + c1) / 2); q4(on(c0, -mid, h), on(c1, -mid, h), on(c1, mid, h), on(c0, mid, h), 0.9, 0.3);
+      const along = ((): V3 => { const p = on(c0, 0, h), q = on(c1, 0, h), l = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l, (q[2] - p[2]) / l]; })();
+      for (const x of [-0.5, 0.5]) cutStone(M, bone, on((c0 + c1) / 2, x * mid, h), u, along, Math.min(mid * 0.47, pitch * 0.44), 4, seed++, true, 1, 0.5);
+    }
+    // the case
+    const N = 28, h0 = HN + z.thick * 0.15, H = z.thick * 0.95 + R * 0.2, turn = (i: number) => (i / N) * TAU2, disc = (r: number, h: number, q: number): V3 => at(Math.cos(q) * r * R, Math.sin(q) * r * R, h0 + h * H);
+    const prof: [number, number, number, number][] = [[0.98, 0.02, 0.6, 0.3], [1, 0.58, 1.1, 0.24], [0.955, 0.84, 1.3, 0.12], [0.94, 0.8, 0.8, 0.3], [0.825, 0.93, 1.2, 0.1], [0.785, 0.95, 1.25, 0.1], [0.757, 0.64, 0.3, 0.2]];
+    for (let k = 0; k < prof.length - 1; k++) { const [r0, y0, c0, g0] = prof[k], [r1, y1, c1, g1] = prof[k + 1], row = (r: number, y: number, c: number, g: number) => Array.from({ length: N + 1 }, (_, i): SheetPoint => ({ p: disc(r, y, turn(i)), c: tone(c), rough: g, m: gleam })); M.sheet(bone, [row(r0, y0, c0, g0), row(r1, y1, c1, g1)], { flip: true }); }
+    const stones = 31, rm = 0.888;
+    for (let i = 0; i < stones; i++) { const q = (i / stones) * TAU2, way = [0, 1, 2].map((k) => w.a[k] * Math.cos(q) + w.t[k] * Math.sin(q)) as V3; cutStone(M, bone, disc(rm, 0.84, q), w.n, way, ((Math.PI * rm) / stones) * R * 1.0, 5, seed++, true, 1, 0.5); }
+    // the dial: the sunburst's rays go round it light and deep, deeper to its edge
+    const ice = new THREE.Color(face), dy = 0.66, S = 28, ray = (i: number) => { const a = turn(i * (N / S)); return 0.62 + 0.4 * Math.abs(Math.cos(a - 0.7)) ** 6 + 0.1 * Math.abs(Math.cos(a + 0.87)) ** 10; }, tint = (k: number, i: number) => ice.clone().multiply(rgb(0.74, 0.76, 0.8)).multiplyScalar(k * ray(i));
+    M.sheet(bone, [[0.757, 0.62], [0.55, 0.86], [0, 1.05]].map(([r, k]) => Array.from({ length: S + 1 }, (_, i): SheetPoint => ({ p: disc(r, dy, turn(i * (N / S))), c: tint(k, i), rough: 0.3, m: 0.05 }))), { flip: true });
+    const under = at(0, 0, 0), clock = (deg: number, r: number, side: number, h: number): V3 => { const q = (deg * Math.PI) / 180, x = Math.sin(q), y = Math.cos(q); return at((x * r + y * side) * R, -(y * r - x * side) * R, h0 + h * H); };
+    for (let i = 0; i < 60; i++) if (i % 5) M.facet(bone, [clock(i * 6, 0.735, -0.0055, dy + 0.02), clock(i * 6, 0.735, 0.0055, dy + 0.02), clock(i * 6, 0.7, 0.0055, dy + 0.02), clock(i * 6, 0.7, -0.0055, dy + 0.02)], under, ink, 0.5, 0);
+    /** a standing bar with a ridge down its middle: one side in the light, one not */
+    const bar = (deg: number, r0: number, r1: number, w0: number, w1: number, h: number, a: THREE.Color, b: THREE.Color, m: number) => { for (const e of [1, -1]) M.facet(bone, [clock(deg, r0, 0, h + 0.05), clock(deg, r1, 0, h + 0.05), clock(deg, r1, e * w1, h), clock(deg, r0, e * w0, h)], under, e > 0 ? a : b, 0.14, m); };
+    for (let i = 0; i < 12; i++) for (const o of i ? [0] : [-3.4, 3.4]) bar(i * 30 + o, i % 3 ? 0.55 : 0.5, 0.73, i ? 0.02 : 0.017, i ? 0.02 : 0.017, dy + 0.04, tone(1.5), tone(0.34), gleam);
+    const lit = rgb(0.075, 0.1, 0.17); bar(304, -0.08, 0.42, 0.04, 0.008, dy + 0.1, lit, ink, 0); bar(60, -0.1, 0.64, 0.032, 0.007, dy + 0.15, lit, ink, 0);
+    M.facet(bone, [clock(205, -0.16, -0.006, dy + 0.21), clock(205, 0.68, -0.003, dy + 0.21), clock(205, 0.68, 0.003, dy + 0.21), clock(205, -0.16, 0.006, dy + 0.21)], under, tone(0.5), 0.3, gleam);
+    M.facet(bone, Array.from({ length: 10 }, (_, i) => disc(0.045, dy + 0.23, (i / 10) * TAU2)), under, tone(1.2), 0.12, gleam);
+    // the winding knob, fluted
+    const knob = (r: number, x: number) => Array.from({ length: 10 }, (_, i) => { const q = (i / 10) * TAU2, f = i % 2 ? 0.9 : 1; return at(R * x, Math.cos(q) * r * f * R, h0 + H * 0.42 + Math.sin(q) * r * f * R); }), k0 = knob(0.095, 0.98), k1 = knob(0.095, 1.09), km = at(R * 1.03, 0, h0 + H * 0.42);
+    for (let i = 0; i < 10; i++) M.facet(bone, [k0[i], k0[(i + 1) % 10], k1[(i + 1) % 10], k1[i]], km, tone(i % 2 ? 0.5 : 1.1), 0.2, gleam); M.facet(bone, k1, km, tone(1), 0.14, gleam);
   }
 }
 
