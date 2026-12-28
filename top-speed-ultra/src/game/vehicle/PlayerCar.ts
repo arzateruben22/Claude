@@ -29,6 +29,7 @@ import type { ArmStep } from '../../preview/hands-step';
 import type { CabinStep } from '../CabinStep';
 import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
 import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
+import { CUTS } from '../../onfoot/blocky/cast-hands';
 import { addWheel, type WheelStyle } from '../../preview/car-wheel';
 import { Kit, mat } from '../../preview/car-kit';
 import { bodyFor } from '../../preview/car-body';
@@ -229,6 +230,8 @@ export class PlayerCar {
   /** the skin tone last given to the arms' setTone (the regression check reads it through armsLook) */
   private armsTone = -1;
   /** what the driver's arms show now: the look they were built with and the tone set on them (tests) */
+  /** the driver's arms as they are drawn (another driver or other sleeves: other ones) */
+  get armMeshes(): THREE.Object3D[] { return this.arms?.group.children.filter((o) => (o as THREE.Mesh).isMesh) ?? []; }
   /** (tests) where the driver's hands hold the rim: the middle of each grip, the arms' frame (hands.ts DriverArms.grip) */
   get armsGrip() { return this.arms ? { right: this.arms.grip.right.toArray(), left: this.arms.grip.left.toArray() } : null; }
   get armsLook() { return this.cfg ? { ...this.cfg.look, tone: this.armsTone, presentation: this.cfg.presentation, nails: this.cfg.nails } : null; }
@@ -314,14 +317,28 @@ export class PlayerCar {
     if (mats) for (const key of ['alu', 'wheelAlu', 'chrome', 'hubBezel', 'anod', 'gloss']) if (mats[key]) out.add(mats[key]);
   }
 
+  /** what of the car `c` makes anew: the whole car (another one, another quality, another number on its plaques), the driver's arms */
+  private anew(c: CarConfig) {
+    const o = this.cfg, plaque = c.car === FOUNDER_CAR && c.edition !== 'standard' ? plaqueNumber() : '';
+    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || (o.serial ?? null) !== (c.serial ?? null) || plaque !== this.plaque;
+    // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
+    // setTone; anything else about the arms rebuilds them
+    const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
+    return { plaque, carChanged, handsChanged };
+  }
+  /** would `c` build the driver's arms again (up to half a second on a phone)? */
+  buildsArms(c: CarConfig) { return this.anew(c).handsChanged; }
+  /** every place the hands can go in a drive is cut now (arms.ts ready) */
+  armsReady() { this.arms?.ready?.(); }
+  /** (tests/hands-cover.mjs) the count of hands and places cut so far */
+  readonly handCuts = CUTS;
+
   // build what changed
   configure(c: CarConfig) {
     const trim = carFinish();
     if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
-    const o = this.cfg;
+    const o = this.cfg, { plaque, carChanged, handsChanged } = this.anew(c);
     // (a Founder Edition's number is cut into its plaques and its wheel's emblem: when it changes, by a restore or a refund, they are made again)
-    const plaque = c.car === FOUNDER_CAR && c.edition !== 'standard' ? plaqueNumber() : '';
-    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || (o.serial ?? null) !== (c.serial ?? null) || plaque !== this.plaque;
     this.plaque = plaque;
     // (the menu's full model on, or off as a drive starts: the body and the wheels alone; the cabin and the arms stay)
     const outsideChanged = !carChanged && outsideOf(o!) !== outsideOf(c), rebuilt = carChanged || outsideChanged;
@@ -329,9 +346,6 @@ export class PlayerCar {
     const calKey = (x?: CaliperLook | null) => (x ? `${x.hex}${x.metal ? 'm' : ''}` : '');
     const caliperChanged = !rebuilt && calKey(o!.caliper) !== calKey(c.caliper);
     const wheelsChanged = !rebuilt && (o!.wheel !== c.wheel || caliperChanged);
-    // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
-    // setTone; anything else about the arms rebuilds them
-    const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
     const toneChanged = !handsChanged && o!.look.skin !== c.look.skin;
     this.cfg = c;
     const t0 = performance.now();
@@ -564,7 +578,7 @@ export class PlayerCar {
     this.body.add(this.arms.group);
     noRetroCast(this.arms.group);
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
-    if (c.character === 'luna' || c.character === 'chad') armsFill(this.arms.group);
+    armsFill(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
     this.arms.setWheelAngle(this.wheelAngle);
     this.arms.wear?.(this.splasher.group);
