@@ -17,7 +17,7 @@
 /* Leave the camera, map and street sign in place. On a 375 px screen the
    guide sits just below the speed and View button, above the windscreen. */
 .activity-guide {
-  position: absolute; left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 111px);
+  position: absolute; left: calc(var(--sa-l) + 10px); top: max(calc(var(--sa-t) + 111px), calc(var(--plate-b, 0px) + 6px));
   width: min(270px, 100% - var(--sa-l) - var(--sa-r) - 164px); min-height: 46px;
   display: flex; gap: 6px; align-items: center; padding-left: 8px; border-radius: 10px;
   background: #081321f5; color: #f6fbff; box-shadow: inset 0 0 0 1px #526072;
@@ -56,50 +56,21 @@
   .app[data-hud="pl"] .activity-guide { left: calc(var(--sa-l) + 10px); top: calc(var(--sa-t) + 101px); width: 236px; }
 }
 
-/* Only the two actions take touches. Leave the road and held pedals live. */
+/* An outing's result: its words are in the message line (Activities.tsx resultLine), its two keys where the guide was. Only they take
+   touches: the road and held pedals stay live. */
 .activity-result {
-  position: absolute; top: calc(var(--sa-t) + 105px); left: calc(var(--sa-l) + 10px);
-  width: min(322px, 100% - var(--sa-l) - var(--sa-r) - 20px);
-  pointer-events: none; color: #f6fbff; border-radius: 12px;
-  background: #081321f2; box-shadow: inset 0 0 0 1px #526072;
-  font: 600 13px/1.26 var(--f-ui); padding: 10px;
+  position: absolute; left: calc(var(--sa-l) + 10px); top: max(calc(var(--sa-t) + 111px), calc(var(--plate-b, 0px) + 6px));
+  width: min(270px, 100% - var(--sa-l) - var(--sa-r) - 164px); pointer-events: none;
 }
-.activity-outcome { display:flex; justify-content:space-between; gap:6px; align-items:center; }
-.activity-outcome span { color:#b3e3ff; font:700 12px/1.2 var(--f-mono); text-transform:uppercase; }
-.activity-outcome b { color:#78f6e1; white-space:nowrap; }
-.activity-recap h2 { margin:4px 0 0; padding:0; border:0; font:italic 800 18px/1.15 var(--f-display); }
-.activity-recap small { font:500 12px/1.22 var(--f-ui); color:#dce7fb; }
-.activity-time { display:flex; gap:3px 9px; align-items:center; flex-wrap:wrap; margin-top:5px; }
-.activity-time strong { font:700 16px/1.2 var(--f-mono); }
-.activity-time span { font-size:12px; }
-.activity-actions { display:grid; grid-template-columns:1fr 1.1fr; gap:6px; margin-top:8px; }
+.app[data-hud="desk"] .activity-result { left: 50%; transform: translateX(-50%); top: calc(var(--sa-t) + 54px); }
+.app[data-hud="pl"] .activity-result { top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 254px); width: clamp(165px, 100% - var(--sa-l) - var(--sa-r) - var(--map) - 390px, 270px); }
+.activity-actions { display:grid; grid-template-columns:1fr 1.1fr; gap:6px; }
 .activity-actions button {
   min-width:44px; min-height:44px; cursor:pointer; pointer-events:auto; touch-action:manipulation;
   color:#eff7ff; background:#1d3049; border:1px solid #6985a1; border-radius:8px;
-  font:700 14px/1.15 var(--f-ui);
+  font:700 13px/1.15 var(--f-ui); padding:0 4px;
 }
 .activity-actions button:last-child { color:#071325; background:#a2e2ff; border-color:#c3eeff; }
-.app[data-skin="retro"] .activity-result, .app[data-skin="retro"] .activity-actions button { border-radius:4px; }
-@media(min-width:690px) {
-  .activity-result { left:calc(50% + (var(--sa-l) - var(--sa-r)) / 2); transform:translateX(-50%); top:calc(var(--sa-t) + 12px); }
-}
-@media(max-height:500px) {
-  .activity-result { top:calc(var(--sa-t) + 5px); padding:7px 10px; }
-  .activity-actions { margin-top:4px; }
-  .activity-time { margin-top:3px; }
-}
-
-/* The narrow cockpit has road and drift chips directly behind the recap.
-   The speed, pedals and live navigation guide stay in place. */
-@media(max-width:689px) {
-  .app:has(.activity-result) :is(.hud-road,.hud-drift) { visibility:hidden; }
-}
-.activity-result {
-  background:linear-gradient(116deg,#10263bfa,#060d19f7 75%); box-shadow:inset 0 0 0 1px #526882,0 6px 16px #02061255;
-}
-.activity-outcome span {display:flex;align-items:center;gap:8px;color:#9be6ff}
-.activity-outcome span::before {content:"";width:4px;height:11px;margin:0 5px 0 2px;transform:skew(-21deg);background:currentColor;box-shadow:6px 0 #76aefa}
-
 /* Cops & Robbers, first in the list: the bag's gold */
 .activity-list > .activity-tag { border-color: #c9a23a; background: linear-gradient(105deg, #ffcf4a22, var(--field)); }
 .activity-list > .activity-tag .ico, .activity-list > .activity-tag .activity-pay { color: #e0b43a; }

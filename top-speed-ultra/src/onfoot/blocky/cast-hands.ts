@@ -114,13 +114,52 @@ function mean(F: Float32Array, idx: ArrayLike<number>, last: number, S: Float32A
 }
 const faces = (P: ArrayLike<number>, idx: ArrayLike<number>, n: number) => { const N = new Float32Array(n * 3); for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], w = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]], q = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const v of [a, b, c]) for (let i = 0; i < 3; i++) N[v + i] += q[i]; } for (let v = 0; v < n; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; for (let i = 0; i < 3; i++) N[v * 3 + i] /= l; } return N; };
 
-/** the skin each nail's point is set in, and how much it follows each of its points (once per finished hand: a finger's tip keeps its shape in every place) */
-const nailed = new Map<string, { at: number[]; of: number[]; w: number[] }>();
-function nailsIn(own: string, P: Float32Array, n: number, sk: number) {
-  const hit = nailed.get(own); if (hit) return hit;
-  const by: number[][] = [[], [], [], [], [], []], digit = (v: number) => Math.floor((own.charCodeAt(v) - 48) / 11), at = [0], of: number[] = [], w: number[] = []; for (let v = 0; v < sk; v++) by[digit(v)].push(v);
-  for (let v = sk; v < n; v++) { const o = v * 3, from = of.length; let t = 0; for (const c of by[digit(v)]) { const i = c * 3, a = P[i] - P[o], b = P[i + 1] - P[o + 1], d = P[i + 2] - P[o + 2], q = a * a + b * b + d * d; if (q > 100) continue; const m = 1 / ((q + 0.2) * (q + 0.2)); t += m; of.push(c); w.push(m); } for (let q = from; q < w.length; q++) w[q] /= t; at.push(of.length); }
-  const out = { at, of, w }; nailed.set(own, out); return out;
+/** whose flesh each point of a finished hand is, by its place in it. The table goes by what is nearest: where two fingers press together half a nail's points were the next
+ *  one's, and the nail was torn between two fingers' bones. A nail's are its own finger's: they come after the skin, finger by finger and the thumb last (hands-nails.ts setNails) */
+const NAIL = [113, 113, 113, 113, 241], NAILS = NAIL.map((n, g) => String.fromCharCode(58 + 11 * g).repeat(n)).join(''), owns = new Map<string, string>();
+function ownIn(from: RealHandsId, key: RimKind | 'move', G: HandPoints): string {
+  const k = from + key; let s = owns.get(k); if (!s) { const t = WHEEL_CAST.own[from][key]; owns.set(k, s = G.n - G.skin === NAILS.length ? t.slice(0, G.skin) + NAILS : t); } return s;
+}
+/** how much of the evening below each point of the skin takes: none under a nail and close round it, all of it from 6.5 mm off (once per finished hand: a finger's tip keeps its shape in every place) */
+const offs = new Map<string, Float32Array>();
+function offNails(own: string, P: Float32Array, n: number, sk: number) {
+  const hit = offs.get(own); if (hit) return hit;
+  const digit = (v: number) => Math.floor((own.charCodeAt(v) - 48) / 11), nails: number[][] = [[], [], [], [], [], []], out = new Float32Array(sk); for (let v = sk; v < n; v++) nails[digit(v)].push(v * 3);
+  for (let v = 0; v < sk; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; let q = 1e9; for (const i of nails[digit(v)]) q = Math.min(q, (P[i] - x) ** 2 + (P[i + 1] - y) ** 2 + (P[i + 2] - z) ** 2); out[v] = sm(1.5, 6.5, Math.sqrt(q)); }
+  offs.set(own, out); return out;
+}
+/** where the skin round a nail lies under the nail's own surface (all of that but its outermost ring, which sinks into the skin): places on the edges between the skin's points,
+ *  with how much each of the two points gives to move it (the nearer the nail the more), and the face over it. Found once per finished hand, as above */
+interface Bed { e: Uint16Array; k: Float32Array; f: Uint16Array }
+const beds = new Map<string, Bed>();
+function bedOf(own: string, P: Float32Array, G: HandPoints, much: Float32Array): Bed {
+  const hit = beds.get(own); if (hit) return hit;
+  const digit = (v: number) => Math.floor((own.charCodeAt(v) - 48) / 11), at = (v: number): V3 => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], over: { i: number[]; a: V3; u: V3; w: V3; n: V3; c: V3; r: number; uu: number; uw: number; ww: number; D: number }[][] = [[], [], [], [], []], e: number[] = [], k: number[] = [], f: number[] = [], seen = new Set<number>();
+  for (let t = G.skinIdx; t < G.idx.length; t += 3) {
+    const i = [G.idx[t], G.idx[t + 1], G.idx[t + 2]], g = digit(i[0]), v0 = G.skin + g * 113, m = g === 4 ? 24 : 14; if (Math.min(...i) < v0 + m) continue;
+    const a = at(i[0]), u = sub(at(i[1]), a), w = sub(at(i[2]), a), n = norm(cross(u, w)); if (dot(n, norm(sub(at(v0 + 5 * m), at(v0 + 5.5 * m)))) > 0.4) continue;   // (nor its free edge's own front, that looks out over the fingertip)
+    const uu = dot(u, u), uw = dot(u, w), ww = dot(w, w); over[g].push({ i, a, u, w, n, c: madd(madd(a, u, 1 / 3), w, 1 / 3), r: (Math.max(len(u), len(w), len(sub(u, w))) + 1) ** 2, uu, uw, ww, D: uu * ww - uw * uw });
+  }
+  for (let t = 0; t < G.skinIdx; t += 3) for (let q = 0; q < 3; q++) {
+    const x = G.idx[t + q], y = G.idx[t + (q + 1) % 3], g = digit(x), key = Math.min(x, y) * 65536 + Math.max(x, y); if (g > 4 || digit(y) !== g || Math.min(much[x], much[y]) > 0.5 || seen.has(key)) continue; seen.add(key);
+    const A = at(x), d = sub(at(y), A), n = Math.min(9, Math.ceil(len(d) / 0.5));
+    for (let j = 0; j < n; j++) {
+      const s = (j + 0.5) / n, p = madd(A, d, s); let best = 1, T: typeof over[0][0] | null = null;
+      for (const F of over[g]) { const cx = p[0] - F.c[0], cy = p[1] - F.c[1], cz = p[2] - F.c[2]; if (cx * cx + cy * cy + cz * cz > F.r) continue; const z = sub(p, F.a), h = Math.abs(dot(z, F.n)); if (h > best) continue; const zu = dot(z, F.u), zw = dot(z, F.w), m = (F.ww * zu - F.uw * zw) / F.D, o = (F.uu * zw - F.uw * zu) / F.D; if (m < 0 || o < 0 || m + o > 1) continue; best = h; T = F; }
+      if (T) { const gx = (1 - s) * (1.02 - much[x]), gy = s * (1.02 - much[y]), all = (1 - s) * gx + s * gy; e.push(x, y); k.push(s, gx / all, gy / all); f.push(...T.i); }
+    }
+  }
+  const out = { e: Uint16Array.from(e), k: Float32Array.from(k), f: Uint16Array.from(f) }; beds.set(own, out); return out;
+}
+/** a nail and its fold lie over the skin they are set in all the way round: what of it is less than 0.06 mm under them is drawn in below. (Luna's and Chad's own have a few such
+ *  places, up to 0.3 mm on her little finger as it moves; what is far over a nail is another finger pressed on it, and stays) */
+function bedded(B: Bed, Q: Float32Array) {
+  const { e, k, f } = B;
+  for (let turn = 0; turn < 5; turn++) for (let j = 0; j < f.length / 3; j++) {
+    const x = e[j * 2] * 3, y = e[j * 2 + 1] * 3, o = j * 3, s = k[o], a = f[j * 3] * 3, b = f[j * 3 + 1] * 3, c = f[j * 3 + 2] * 3, ux = Q[b] - Q[a], uy = Q[b + 1] - Q[a + 1], uz = Q[b + 2] - Q[a + 2], vx = Q[c] - Q[a], vy = Q[c + 1] - Q[a + 1], vz = Q[c + 2] - Q[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1, h = ((Q[x] + (Q[y] - Q[x]) * s - Q[a]) * nx + (Q[x + 1] + (Q[y + 1] - Q[x + 1]) * s - Q[a + 1]) * ny + (Q[x + 2] + (Q[y + 2] - Q[x + 2]) * s - Q[a + 2]) * nz) / l + 0.06; if (h < 0.001 || h > 0.8) continue;
+    const p = (-h / l) * k[o + 1], q = (-h / l) * k[o + 2]; Q[x] += nx * p; Q[x + 1] += ny * p; Q[x + 2] += nz * p; Q[y] += nx * q; Q[y + 1] += ny * q; Q[y + 2] += nz * q;
+  }
 }
 /** the finished hand's skin (P, N) on bones A, as person `id`'s on bones B; `ra`, `rb` the rim as each of them holds it */
 /** how deep the palm may lie in a rim (mm): not at all under its heel on the Rovente's grip, whose section thins there faster than our measure of it */
@@ -130,15 +169,13 @@ export const CUTS = { n: 0 };
 function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P: Float32Array, N: Float32Array, ra?: Rim, rb?: Rim, heel = -0.2) {
   CUTS.n++;
   const from = HANDS[id].from!, soft = HANDS[id].soft ?? 0, n = G.n, sk = G.skin, C = carry(fleshOf(from, id, A, B), own, P, N, n, sk), Q = C.P, S = new Float32Array(n * 3), cnt = new Uint16Array(n);
-  // how far each point has gone, evened over the skin, so nothing shows where one bone's flesh hands over to the next
-  const D = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) D[i] = Q[i] - P[i];
-  for (let k = 0; k < 4; k++) { mean(D, G.idx, G.skinIdx, S, cnt); for (let v = 0; v < sk; v++) if (cnt[v] > 3) for (let i = v * 3; i < v * 3 + 3; i++) D[i] += 0.6 * (S[i] / cnt[v] - D[i]); }
-  // (a nail goes with the skin it is set in: what the evening did to the skin round it, done to it)
-  const E = new Float32Array(sk * 3); for (let i = 0; i < sk * 3; i++) { const x = P[i] + D[i]; E[i] = x - Q[i]; Q[i] = x; }
-  if (n > sk) {
-    const { at, of, w } = nailsIn(own, P, n, sk);
-    for (let v = sk; v < n; v++) { const o = v * 3; let x = 0, y = 0, z = 0; for (let q = at[v - sk]; q < at[v - sk + 1]; q++) { const i = of[q] * 3, m = w[q]; x += m * E[i]; y += m * E[i + 1]; z += m * E[i + 2]; } Q[o] += x; Q[o + 1] += y; Q[o + 2] += z; }
-  }
+  // how far each point has gone, evened over the skin, so nothing shows where one bone's flesh hands over to the next. Not round a nail: it and the skin
+  // it is set in lie on the finger's last bone alone and go over with it as one. (Until 2026-12-28 they were evened too: at the edge of the opening
+  // under a nail a point's neighbours are all on one side of it, so on a thumb turned from the finished one's, Kate's by 26 degrees along it and 52
+  // round it, Leila's by 26 and 62, the skin there rose half a millimetre and lay over the nail's rim here and there: a torn edge)
+  const D = new Float32Array(n * 3), much = offNails(own, G.pos, n, sk) /* (from the moving hand's relaxed place whichever is cut first: its fingers are apart there) */; for (let i = 0; i < n * 3; i++) D[i] = Q[i] - P[i];
+  for (let k = 0; k < 4; k++) { mean(D, G.idx, G.skinIdx, S, cnt); for (let v = 0; v < sk; v++) if (cnt[v] > 3 && much[v]) for (let i = v * 3; i < v * 3 + 3; i++) D[i] += 0.6 * much[v] * (S[i] / cnt[v] - D[i]); }
+  for (let i = 0; i < sk * 3; i++) Q[i] = P[i] + D[i];
   // more flesh over the bones: the back of the hand and the roots of the fingers lose their cords and hollows and fill a little
   if (soft) {
     const w = new Float32Array(sk); for (let v = 0; v < sk; v++) { const c = own.charCodeAt(v) - 48, g = Math.floor(c / 11), o = v * 3, tip = g < 5 ? len(sub([Q[o], Q[o + 1], Q[o + 2]], B.digits[g].joints[3])) : 99; w[v] = soft * (1 - C.palm[v]) * sm(20, 34, tip) * (rb ? sm(3, 9, rb(Q[o], Q[o + 1], Q[o + 2])) : 1) * (1 - sm(20, 34, dot([Q[o], Q[o + 1], Q[o + 2]], B.fd))); }
@@ -147,11 +184,26 @@ function worn(id: CastHandsId, own: string, A: Bones, B: Bones, G: HandPoints, P
     const F = faces(Q, G.idx, n); for (let v = 0; v < sk; v++) if (w[v] > 0.01) { const i = v * 3, k = Math.min(1, w[v] * 1.6), x = C.N[i] * (1 - k) + F[i] * k, y = C.N[i + 1] * (1 - k) + F[i + 1] * k, z = C.N[i + 2] * (1 - k) + F[i + 2] * k, l = Math.hypot(x, y, z) || 1; C.N[i] = x / l; C.N[i + 1] = y / l; C.N[i + 2] = z / l; }
   }
   // what lay on the rim lies on it again, as far off it as it was on the finished hand; what was clear of it stays clear
-  if (ra && rb) for (let v = 0; v < n; v++) {
-    const i = v * 3; let x = Q[i], y = Q[i + 1], z = Q[i + 2], b = rb(x, y, z); if (b > 9) continue; const a = ra(P[i], P[i + 1], P[i + 2]), near = 1 - sm(1.2, 6, a), least = v >= sk ? Math.min(a, 0.3) : Math.floor((own.charCodeAt(v) - 48) / 11) === 5 ? heel : -0.2;
-    for (let k = 0; k < 4; k++) { const to = Math.max(least, b + (a - b) * near), e = 0.05, m = to - b; if (Math.abs(m) < (k < 2 ? 0.01 : 0.3)) break; const gx = rb(x + e, y, z) - b, gy = rb(x, y + e, z) - b, gz = rb(x, y, z + e) - b, l = Math.hypot(gx, gy, gz) || 1, q = (m / l) * Math.min(1, e / l); x += gx * q; y += gy * q; z += gz * q; if (k < 3) b = rb(x, y, z); }   // (the yoke's distances run up to 1.7 times too fast near its ends: a full step went right through it)
-    Q[i] = x; Q[i + 1] = y; Q[i + 2] = z;
+  if (ra && rb) {
+    const own5 = (v: number) => Math.floor((own.charCodeAt(v) - 48) / 11), go = new Float32Array(15), all = [0, 0, 0, 0, 0];
+    const lay = (v: number, near: number, a: number, least: number, b: number) => {
+      const i = v * 3, e = 0.05; let x = Q[i], y = Q[i + 1], z = Q[i + 2];
+      for (let k = 0; k < 4; k++) { const to = Math.max(least, b + (a - b) * near), m = to - b; if (Math.abs(m) < (k < 2 ? 0.01 : 0.3)) break; const gx = rb(x + e, y, z) - b, gy = rb(x, y + e, z) - b, gz = rb(x, y, z + e) - b, l = Math.hypot(gx, gy, gz) || 1, q = (m / l) * Math.min(1, e / l); x += gx * q; y += gy * q; z += gz * q; if (k < 3) b = rb(x, y, z); }   // (the yoke's distances run up to 1.7 times too fast near its ends: a full step went right through it)
+      return [x, y, z];
+    };
+    // (the nails first: how far each goes in the mean, which it and the skin it is set in go as one. Each point by itself, a nail bent and parted from its skin)
+    for (const nail of [true, false]) {
+      for (let v = nail ? sk : 0; v < (nail ? n : sk); v++) {
+        const i = v * 3, g = own5(v), b = rb(Q[i], Q[i + 1], Q[i + 2]), mine = nail ? 0 : much[v]; if (nail) all[g]++; if (b > 9 && mine === 1) continue;
+        const a = b > 9 ? 9 : ra(P[i], P[i + 1], P[i + 2]), least = nail ? Math.min(a, 0.3) : g === 5 ? heel : -0.2, to = b > 9 ? [Q[i], Q[i + 1], Q[i + 2]] : lay(v, 1 - sm(1.2, 6, a), a, least, b);
+        if (nail) for (let k = 0; k < 3; k++) go[g * 3 + k] += to[k] - Q[i + k]; else for (let k = 0; k < 3; k++) Q[i + k] = mine === 1 ? to[k] : to[k] * mine + (Q[i + k] + go[g * 3 + k]) * (1 - mine);
+      }
+      if (nail) { for (let g = 0; g < 5; g++) for (let k = 0; k < 3; k++) go[g * 3 + k] /= all[g] || 1; for (let v = sk; v < n; v++) for (let k = 0; k < 3; k++) Q[v * 3 + k] += go[own5(v) * 3 + k]; }
+    }
+    // (and none of it in the leather after that)
+    for (let v = 0; v < n; v++) { if (v < sk && much[v] === 1) continue; const i = v * 3, b = rb(Q[i], Q[i + 1], Q[i + 2]); if (b > 0.3) continue; const least = v < sk ? -0.2 : Math.min(ra(P[i], P[i + 1], P[i + 2]), 0.3); if (b < least) { const to = lay(v, 0, 0, least, b); for (let k = 0; k < 3; k++) Q[i + k] = to[k]; } }
   }
+  bedded(bedOf(own, G.pos, G, much), Q);
   return C;
 }
 
@@ -267,7 +319,7 @@ export interface CastPoints extends HandPoints { /** how palm-side each point is
 const heldCache = new Map<string, CastPoints>(), moveCache = new Map<CastHandsId, CastPoints & { places: Record<string, Float32Array> }>();
 export function castHeldHand(id: CastHandsId, rim: RimKind): CastPoints {
   const k = id + rim, hit = heldCache.get(k); if (hit) return hit;
-  const from = HANDS[id].from!, G = heldHand(from, rim), C = worn(id, WHEEL_CAST.own[from][rim], castBones(from, rim, true), castBones(id, rim, true), G, G.pos, G.nrm!, rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]);
+  const from = HANDS[id].from!, G = heldHand(from, rim), C = worn(id, ownIn(from, rim, G), castBones(from, rim, true), castBones(id, rim, true), G, G.pos, G.nrm!, rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]);
   const look = eased(castBones(id, rim, true), G, C.P, C.N, rimSeen(id, rim));
   const was = C.P.slice(0, G.skin * 3); unfold(C.P, C.N, G.idx, G.skinIdx, G.skin); offAgain(was, C.P, G.skin, rimSeen(id, rim));
   const out: CastPoints = { ...G, pos: C.P, nrm: C.N, look, palm: C.palm }; heldCache.clear(); heldCache.set(k, out); return out;   // (one driver at a time)
@@ -275,7 +327,7 @@ export function castHeldHand(id: CastHandsId, rim: RimKind): CastPoints {
 /** the moving hand; each of its places is made when it is first asked for */
 export function castMovingHand(id: CastHandsId): CastPoints & { places: Record<string, Float32Array> } {
   const hit = moveCache.get(id); if (hit) return hit;
-  const from = HANDS[id].from!, G = movingHand(from), own = WHEEL_CAST.own[from].move, places = {} as Record<string, Float32Array>, made = new Map<string, ReturnType<typeof worn>>();
+  const from = HANDS[id].from!, G = movingHand(from), own = ownIn(from, 'move', G), places = {} as Record<string, Float32Array>, made = new Map<string, ReturnType<typeof worn>>();
   // (cut one at a time in quiet moments once the arms are up, so the first wave of a drive finds them ready: `ahead`)
   const at = (k: string) => { let C = made.get(k); if (!C) { const P = G.places[k], rim = (['shared', 'scarlatta', 'thin', 'halo'] as string[]).includes(k) ? k as RimKind : null; made.set(k, C = worn(id, own, castBones(from, k as MoveKey), castBones(id, k as MoveKey), G, P, faces(P, G.idx, G.n), ...((rim ? [rimSeen(from, rim), rimSeen(id, rim), HEEL[rim]] : []) as [Rim?, Rim?, number?]))); } return C; };
   for (const k of Object.keys(G.places)) Object.defineProperty(places, k, { enumerable: true, get: () => at(k).P });

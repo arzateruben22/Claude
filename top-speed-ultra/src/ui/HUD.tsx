@@ -4,16 +4,18 @@
 // HUD_POV_SPEC sections 1, 2 and 4). On a phone every readout lives in one glass plate top left: line 1 the speed and
 // the gear with the revs as a thin bar under them, line 2 the mode's numbers, with a
 // route the guidance and destination lines. The compass is the ring round the round map (App.tsx draws the map), and
-// the road is a small chip under it. The clock and the temperature leave the driving HUD for the pause screen (and, on
+// the road's name is the plate's last line. The clock and the temperature leave the driving HUD for the pause screen (and, on
 // a desktop, a caption over the map dial). On a desktop the plate is `display: contents` and its parts keep the
 // reference layout: one column top left (`.hud-tl`: the navigation panel, the manoeuvre and the destination as one, then
-// the numbers), the speed block bottom right, the road's guide sign top centre.
+// the numbers), the speed block bottom right.
+//
+// Nothing with words opens over the road (owner, 2026-12-27: "The message pop ups are a little distracting when playing, put those
+// elsewhere"): every message of a drive is the last line of the top-left card (`.hud-msg`).
 //
 // The readouts sit in `.hud-read`, hidden from assistive tech (they change ten times a second); the ability button is
 // outside it, so a screen reader and the keyboard reach it. The root carries what the CSS keys off: `data-view` (the
 // camera in use), `data-live-cluster` (the car's own display shows the speed: the HUD drops its duplicate in the seat),
-// `data-wake` (something worth a look: a desktop's Minimal HUD brings the map back for it), `data-road-new` (the road just
-// changed: its chip shows for 8 s) and `data-fast` (past FAST_ON mph, until under FAST_OFF: a phone's map steps aside).
+// `data-wake` (something worth a look: a desktop's Minimal HUD brings the map back for it) and `data-fast` (past FAST_ON mph, until under FAST_OFF: a phone's map steps aside).
 //
 // The new HUD (owner, 2026-11-23; one layout: hud-layout.css, and since 2026-12-22 one look, the Neon HUD, for Retro Low
 // and Ultra: hud-neon.css with the speed's arc in NeonSpeed.tsx; scoped to .app[data-skin]): the round keys carry their icons (the ability's chosen by `data-abil`, JUMP's), the phone's second
@@ -28,6 +30,8 @@ import { OcMark } from './Mark';
 import { Ico } from './Icons';
 import { Assists, type AssistsProps } from './Assists';
 import { NeonSpeed, type NeonHandle } from './NeonSpeed';
+import { turns } from './messageLine';
+import type { Notice, NoticeQueue } from './notices';
 
 const countdown = (t: number) => (Math.ceil(t * 10) / 10).toFixed(1) + 's';
 
@@ -41,12 +45,12 @@ const toGo = (m: number) => (m > 1609 ? miles(m) : Math.round(m * 3.281 / 10) * 
 const eta = (s: number) => (s < 0 ? 'Timing…' : s < 60 ? 'Under 1 min' : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${String(Math.round(s / 60) % 60).padStart(2, '0')} min`);
 const CARDINAL = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ROAD_MS = 8000;      // the road chip shows this long after the road changes
-const ROAD_WAITS_MS = 12000;   // and may wait this long after the change for the heat box to be calm (Pursuit on a phone)
+const TURN_MS = 1500, RADIO_MS = 2000;   // the police radio's words in the message line: a turn's time, and the least for all of them
+const TIP_ICONS = ['road', 'focus', 'grip', 'flame', 'auto', 'loop'] as const;   // (a power-up's first-time words come with its icon: powerTips.ts)
 const FAST_ON = 100, FAST_OFF = 90;   // mph: a phone's map goes past the first and comes back under the second
 const WAKE_MS = 4000;      // a wake (a hard stop) brings the tucked map back this long
-// a street's name on a phone's chip, which is as wide as the map: room for about 15 letters. A longer one says less: "The City
-// Dr S", "S State College", "Santa Ana Cyn" (its label for a screen reader stays whole)
+// a road's name too long for the message line, about 15 letters. It says less then: "The City
+// Dr S", "S State College", "Santa Ana Cyn"
 const SHORT: Record<string, string> = { Boulevard: 'Blvd', Avenue: 'Ave', Street: 'St', Road: 'Rd', Drive: 'Dr', Parkway: 'Pkwy' };
 function chipName(road: string) {
   let n = road.replace(/^(North|East|South|West) /, (d) => d[0] + ' ')
@@ -80,7 +84,7 @@ const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Purs
 const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge', swat: 'SWAT wall' };
 type El = React.RefObject<HTMLElement>;
 
-export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; chips: string[]; onAbility: () => void; onThrust: (on: boolean) => void; assists?: AssistsProps | null; onGear?: () => void }>(function HUD({ showFps, visible, chips, onAbility, onThrust, assists = null, onGear }, ref) {
+export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; chips: string[]; onAbility: () => void; onThrust: (on: boolean) => void; assists?: AssistsProps | null; onGear?: () => void; queue: NoticeQueue }>(function HUD({ showFps, visible, chips, onAbility, onThrust, assists = null, onGear, queue }, ref) {
   const root = useRef<HTMLDivElement>(null), plate = useRef<HTMLDivElement>(null);
   // the plate's bottom edge, for what hangs under it (the Ultra skin's ABS | TCS bar): only when its box changes
   useEffect(() => {
@@ -101,8 +105,25 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const speed = useRef<HTMLSpanElement>(null), gear = useRef<HTMLSpanElement>(null), bar = useRef<HTMLDivElement>(null);
   const k1 = useRef<HTMLElement>(null), v1 = useRef<HTMLElement>(null), k2 = useRef<HTMLElement>(null), v2 = useRef<HTMLElement>(null);
   const k3 = useRef<HTMLElement>(null), v3 = useRef<HTMLElement>(null), fps = useRef<HTMLSpanElement>(null), cam = useRef<HTMLSpanElement>(null);
-  const big = useRef<HTMLDivElement>(null), road = useRef<HTMLSpanElement>(null), next = useRef<HTMLDivElement>(null), wrong = useRef<HTMLDivElement>(null);
-  const modeEl = useRef<HTMLElement>(null), shield = useRef<HTMLSpanElement>(null);
+  const big = useRef<HTMLDivElement>(null), road = useRef<HTMLSpanElement>(null), next = useRef<HTMLDivElement>(null);
+  const modeEl = useRef<HTMLElement>(null);
+  // THE MESSAGE LINE (messageLine.ts): the card's last line, always there and always as high. At rest the road's name; over it, one
+  // at a time and in this order, the SWAT wall's count, an alert, WRONG WAY, the police radio, the other notices, a drift's figures
+  const msg = useRef<HTMLDivElement>(null), msgText = useRef<HTMLSpanElement>(null), msgIco = useRef<HTMLSpanElement>(null);
+  const line = useRef({ key: '', said: '', radio: [] as string[], radioAt: 0, id: 0, w: 0, parts: [] as string[], swat: '', pen: null as CanvasRenderingContext2D | null });
+  // how a text falls into turns in it (the layout is read once per message)
+  const fit = (text: string, icon = false) => {
+    const el = msg.current, t = msgText.current; if (!el || !t) return [text];
+    const L = line.current; L.pen ??= document.createElement('canvas').getContext('2d');
+    const w = el.clientWidth - 12 - (icon ? 18 : 0); if (!L.pen || w < 40) return [text];     // (12: the red band's own edges, so a message fits with and without it)
+    const cs = getComputedStyle(t); L.pen.font = `600 ${cs.fontSize} ${cs.fontFamily}`;
+    return turns(text, w, (s) => L.pen!.measureText(s).width);
+  };
+  useEffect(() => {
+    if (!visible) return;
+    queue.pagesOf = (n: Notice) => { const L = line.current; L.id = n.id; L.parts = fit(n.text, !!n.icon); return L.parts.length; };
+    return () => { queue.pagesOf = null; queue.yieldTo(0); line.current.key = ''; line.current.said = ''; line.current.radio = []; };
+  }, [visible, queue]);
   const abil = useRef<HTMLButtonElement>(null), abilName = useRef<HTMLSpanElement>(null), tun = useRef<HTMLDivElement>(null);
   // the rev lights over the gear
   const revs = useRef<HTMLDivElement>(null);
@@ -124,21 +145,21 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const flash = useRef<HTMLDivElement>(null), abilT = useRef<HTMLElement>(null);
   const dest = useRef<HTMLDivElement>(null), destRoad = useRef<HTMLElement>(null), destDist = useRef<HTMLElement>(null), destEta = useRef<HTMLElement>(null), traffic = useRef<HTMLElement>(null);
   // what the wake rules remember between calls (kept across re-renders)
-  const st = useRef({ t: 0, road: '', roadAt: -1e9, roadNew: -1e9, bust: 0, filling: false, wakeUntil: 0, brakeS: 0, fast: false, held: false, flashN: undefined as number | undefined });
+  const st = useRef({ t: 0, bust: 0, filling: false, wakeUntil: 0, brakeS: 0, fast: false, held: false, flashN: undefined as number | undefined });
   // the OC Hypercar: its tune's chip (from the run itself, Game.hud: Unleashed in Free Drive, Race tune in the scored
   // modes); its own systems' strip (the tank, Ground Lock, the hop: a line of the speed readout, hidden in the seat view,
   // where the car's own cluster shows them) and its THRUST key (with the item key, a key of the controls)
   const tune = useRef<HTMLElement>(null), thr = useRef<HTMLDivElement>(null), thrPct = useRef<HTMLElement>(null), thrBar = useRef<HTMLElement>(null);
-  // the drift readout (Physics.drift): the slip angle, a bar for it and the chain's clock, up while a slide lasts
-  const drift = useRef<HTMLDivElement>(null), driftAng = useRef<HTMLElement>(null), driftBar = useRef<HTMLElement>(null), driftT = useRef<HTMLElement>(null);
+  // the drift readout (Physics.drift), in the message line: the slip angle, the chain's clock and its points, while a slide lasts
+  const drift = useRef<HTMLSpanElement>(null), driftAng = useRef<HTMLElement>(null), driftP = useRef<HTMLElement>(null), driftT = useRef<HTMLElement>(null);
   const thrLock = useRef<HTMLElement>(null), thrHop = useRef<HTMLElement>(null), thrBtn = useRef<HTMLButtonElement>(null);
   // the score meter (bests.ts): a difficulty run's Fastest Minute, the live 60 s average against your best, or in Free Drive the drift readout
   const bm = useRef<HTMLDivElement>(null), bmKey = useRef<HTMLElement>(null), bmVal = useRef<HTMLElement>(null), bmSub = useRef<HTMLElement>(null), bmBest = useRef<HTMLElement>(null), bmFill = useRef<HTMLElement>(null);
   // Pursuit: the heat's five pips, the Busted bar and the siren's wash at the screen's edges (a unit within 60 m)
   const heat = useRef<HTMLDivElement>(null), heatLabel = useRef<HTMLElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), bustT = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
   const rear = useRef<HTMLElement>(null), neon = useRef<NeonHandle>(null);   // the speed's arc, and the heat on .app (NeonSpeed.tsx, hud-neon.css)
-  // (crazier, 2026-12-21) the police radio's one line under the heat, and the next danger's lanes (red: closed)
-  const radio = useRef<HTMLDivElement>(null), haz = useRef<HTMLSpanElement>(null), swat = useRef<HTMLDivElement>(null), swatT = useRef<HTMLElement>(null);
+  // (crazier, 2026-12-21) the next danger's lanes (red: closed)
+  const haz = useRef<HTMLSpanElement>(null);
   const last: Record<string, string> = {};
   const put = (el: HTMLElement | null, key: string, text: string) => { if (el && last[key] !== text) { el.textContent = text; last[key] = text; } };
   // a line-2 slot: its key (the long form for a desktop plate, `data-s` the short one a phone shows) and its value
@@ -188,10 +209,6 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       put(modeEl.current, 'modeLabel', MODE_LABEL[h.mode] ?? h.mode);
       // Pursuit's heat, the Busted bar and the siren's wash
       const pu = h.pursuit;
-      // the SWAT wall: a tab on the screen's left edge from its call until you are past it (and never outside a Pursuit)
-      const wall = pu ? pu.wall : -1;
-      if (swat.current && swat.current.hidden === wall >= 0) swat.current.hidden = wall < 0;
-      if (wall >= 0) put(swatT.current, 'swat', wall >= 0.5 ? `${Math.round(wall)} s` : 'Now');
       if (heat.current) {
         heat.current.hidden = !pu;
         if (pu) {
@@ -201,7 +218,6 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           // the next pip fills with the heat's bar
           const fill = `${pu.heat}:${pu.bar.toFixed(2)}`;
           if (heatPips.current && last.heatBar !== fill) { last.heatBar = fill; const kids = heatPips.current.children; for (let i = 0; i < kids.length; i++) (kids[i] as HTMLElement).style.setProperty('--f', i === pu.heat ? pu.bar.toFixed(2) : '0'); }
-          put(radio.current, 'radio', pu.radio); if (radio.current && radio.current.hidden === !!pu.radio) radio.current.hidden = !pu.radio;
           const hz = pu.haz, key = hz ? hz.lanes + (hz.left ? 'L' : '') : '';
           if (haz.current && last.haz !== key) { last.haz = key; haz.current.hidden = !key; const kids = haz.current.children; for (let i = 0; i < kids.length; i++) { const k = kids[i] as HTMLElement; k.hidden = i >= (hz?.lanes.length ?? 0); k.classList.toggle('on', hz?.lanes[i] === '1'); } }
           // One status rail. Never cover a street signal or a rolling block
@@ -263,24 +279,36 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         }
       }
       if (siren.current) { const on = !!pu && pu.near >= 0 && pu.near < 60; attr(siren.current, 'data-on', on); const o = on ? Math.max(0.25 + 0.12 * pu!.heat, 1 - pu!.near / 60).toFixed(2) : '0'; if (last.siren !== o) { last.siren = o; siren.current.style.opacity = o; } }
-      // the road as a guide sign: the route shield (blue Interstate, white state route) then the direction
-      const rm = /^(I|CA)-(\d+)\s*(\w+)?/.exec(h.road);
-      if (shield.current) { shield.current.hidden = !rm; if (rm) { put(shield.current, 'shieldNo', rm[2]); const cls = 'shield ' + (rm[1] === 'I' ? 'i' : 'ca'); if (last.shieldCls !== cls) { last.shieldCls = cls; shield.current.className = cls; } } }
-      put(road.current, 'road', rm ? (rm[3] ?? '') : h.road);
-      if (h.road !== s.road) {
-        s.road = h.road; s.roadAt = s.roadNew = now;
-        const el = road.current;
-        if (el) {
-          el.setAttribute('aria-label', h.road);
-          if (rm || !h.road) delete el.dataset.street;
-          else el.dataset.street = chipName(h.road);
+      // the message line: who has it now (the queue is told, so nothing it holds runs out unread)
+      {
+        const L = line.current, wall = pu ? pu.wall : -1;
+        if (!pu) { L.said = ''; L.radio = []; } else if (pu.said !== L.said) { L.said = pu.said; if (pu.said) { L.radio = fit(pu.said); L.radioAt = now; } }
+        const each = Math.max(TURN_MS, RADIO_MS / Math.max(1, L.radio.length)), turn = Math.floor((now - L.radioAt) / each), talks = turn < L.radio.length;
+        queue.yieldTo(wall >= 0 ? 2 : talks || h.wrongWay ? 1 : 0);
+        const n = queue.current, alert = n?.prio === 'critical';
+        const words = () => { if (n!.id !== L.id) { L.id = n!.id; L.parts = fit(n!.text, !!n!.icon); } const p = L.parts[queue.page] ?? L.parts[0]; return n!.count > 1 && L.parts.length < 2 && !n!.icon ? `${p} ×${n!.count}` : p; };
+        let kind = 'road', text = '', key = 'road', icon = '';
+        if (wall >= 0) {
+          if (!L.swat) L.swat = fit('SWAT wall left, 5 s', true).length > 1 ? 'SWAT left ' : 'SWAT wall left, ';
+          kind = 'swat'; text = `${L.swat}${wall >= 0.5 ? `${Math.round(wall)} s` : 'now'}`; key = kind; icon = 'swat';
+        } else if (n && alert) { kind = 'alert'; text = words(); key = `n${n.id}:${queue.page}`; }
+        else if (h.wrongWay) { kind = 'wrong'; text = 'Wrong way'; key = kind; }
+        else if (talks) { kind = 'radio'; text = L.radio[turn]; key = 'r' + text; }
+        else if (n) { kind = n.icon ? 'power' : n.prio; text = words(); key = `n${n.id}:${queue.page}`; icon = n.icon ?? ''; }
+        else if (h.driftTime > 0) { kind = key = 'drift'; }
+        if (wall < 0) L.swat = '';
+        put(msgText.current, 'msg', text);
+        // the road, at rest (whole if it fits, else the short form)
+        const wide = msg.current?.clientWidth ?? 0, rd = h.road + '|' + wide;
+        if (last.roadFor !== rd) { last.roadFor = rd; if (road.current) { const t = fit(h.road).length > 1 ? chipName(h.road) : h.road; road.current.textContent = t; road.current.setAttribute('aria-label', h.road); } }
+        if (msg.current && L.key !== key) {
+          const first = !L.key; L.key = key; data(msg.current, 'kind', kind);
+          const c = n && kind === 'power' ? n.color ?? '' : ''; if (msg.current.style.getPropertyValue('--mc') !== c) msg.current.style.setProperty('--mc', c);
+          if (msgIco.current) for (const i of msgIco.current.children) (i as HTMLElement).hidden = (i as HTMLElement).dataset.ico !== icon;
+          // a soft change: 150 ms of opacity, nothing moves (none with reduced motion)
+          if (!first && !REDUCED) for (const i of msg.current.children) i.animate?.([{ opacity: 0.3 }, { opacity: 1 }], { duration: 150, easing: 'linear' });
         }
       }
-      // (a phone in a Pursuit: the sign waits while the heat box warns or shows a hazard's lanes, hud-neon.css; its seconds wait
-      // too, but not for ever: from Heat 3 the waves come one after the other, and an old road's name is no news)
-      const box = pu && heat.current;
-      if (box && (pu.haz || (box.hasAttribute('data-bust') && !box.hasAttribute('data-target'))) && now - s.roadAt < ROAD_MS && now - s.roadNew < ROAD_WAITS_MS) s.roadAt = now;
-      attr(R, 'data-road-new', now - s.roadAt < ROAD_MS);
       // with a route the navigation line says what's next; with none, a story errand's exit and how far its sign is
       const navOn = !!h.next;
       const nx = h.next ? `${h.next} · ${toGo(h.nextDist)}` : h.errand ? `Errand: ${h.errand.exit} exit${h.errand.dist >= 0 ? ' · ' + toGo(h.errand.dist) : ''}` : '';
@@ -328,7 +356,6 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       attr(compass.current, 'data-north', h.heading < 20 || h.heading > 340);
       // the time the sky shows and the temperature, with where it comes from (desktop caption; the pause screen too)
       put(clock.current, 'clock', h.clock); put(temp.current, 'temp', `${h.tempF}°`); put(note.current, 'note', h.tempNote);
-      if (wrong.current) wrong.current.hidden = !h.wrongWay;
       put(fps.current, 'fps', h.fps + ' fps');
       if (tun.current) tun.current.style.setProperty('--t', h.tunnel.toFixed(3));
       if (abil.current) {
@@ -362,7 +389,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       }
       put(cam.current, 'cam', h.cam);
       // the drift readout: up while a slide counts and through the half second of grace that links one slide to the next
-      // (Physics keeps the chain's clock running then); the bar is the angle against 60 degrees
+      // (Physics keeps the chain's clock running then)
       if (drift.current) {
         const up = h.driftTime > 0;
         if (drift.current.hidden === up) drift.current.hidden = !up;
@@ -370,8 +397,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const a = Math.abs(Math.round(h.driftAngle));
           put(driftAng.current, 'driftAng', String(a));
           put(driftT.current, 'driftT', h.driftTime.toFixed(1));
-          const f = Math.min(1, a / 60).toFixed(2);
-          if (driftBar.current && last.driftBar !== f) { last.driftBar = f; driftBar.current.style.transform = `scaleX(${f})`; }
+          put(driftP.current, 'driftP', h.bests.chain > 0 ? Math.round(h.bests.chain).toLocaleString('en-US') : '');
           data(drift.current, 'state', h.driftOn ? 'on' : 'link');
           data(drift.current, 'dir', h.driftAngle > 0 ? 'l' : 'r');
         }
@@ -456,7 +482,6 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         </div>
         {/* the time and the temperature: a caption over the map dial on a desktop; on a phone they are in the pause screen */}
         <div className="hud-clock"><b ref={clock as El} /><span><em ref={temp as El} /> · <i ref={note as El}>simulated</i></span></div>
-        <div className="hud-road"><div className="hud-roadname"><span className="shield i" ref={shield} hidden /><span ref={road} /></div></div>
         <div className="hud-plate" ref={plate}>
           {/* line 1: the speed and the gear, the revs as a slanted bar; on a desktop the speed block bottom right with the
               rev lights and the chips (handling profile, assists, the hypercar's tune) */}
@@ -479,12 +504,12 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
             <span className="hud-lock" ref={thrLock as React.RefObject<HTMLElement>}>Lock</span>
             <span className="hud-hop" ref={thrHop as React.RefObject<HTMLElement>} />
           </div>
-          {/* the guidance: the errand's exit (and, without a route card, the route's next manoeuvre) */}
-          <div className="hud-next" ref={next} hidden />
           {/* the top-left column on a desktop (styles.css): the navigation panel (the manoeuvre, then the destination,
               one panel) with the mode's numbers under it; on a phone it is `display: contents` and its parts are lines of
               the plate, in the order styles.css gives them */}
           <div className="hud-tl">
+            {/* the guidance: the errand's exit (and, without a route card, the route's next manoeuvre) */}
+            <div className="hud-next" ref={next} hidden />
             <div className="hud-navs">
               <div className="hud-nav" ref={nav} hidden>
                 <TurnArrow size={40} className="hud-nav-arrow" />
@@ -508,31 +533,33 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
               <div><b ref={k2 as El} /><span ref={v2 as El} /></div>
               <div><b ref={k3 as El} /><span ref={v3 as El} /></div>
               <p className="hud-seatmin" ref={seatMin} hidden><small>Min</small><strong><span ref={seatNo as El}>0</span><i> mph</i></strong></p>
+              {/* a desktop's row for the 60 s average or the drift's best (a phone says a new best in the message line) */}
+              <div className="hud-bests" ref={bm} hidden aria-hidden="true">
+                <div className="bm-row"><b ref={bmKey as El} /><strong ref={bmVal as El} /><span ref={bmSub as El} /><em ref={bmBest as El} /></div>
+                <i className="bm-bar"><s ref={bmFill as El} /></i>
+              </div>
+            </div>
+            <div className="hud-msg" ref={msg} data-kind="road">
+              <span className="hud-msg-ico" ref={msgIco}>
+                <i data-ico="swat" hidden><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z" /></svg></i>
+                {TIP_ICONS.map((k) => <i key={k} data-ico={k} hidden><Ico name={k} /></i>)}
+              </span>
+              <span className="hud-roadname" ref={road} />
+              <span className="hud-msg-text" ref={msgText} />
+              <span className="hud-drift" ref={drift} hidden>
+                <b>Drift</b> <em><span ref={driftAng as El}>0</span>°</em> <span className="hud-drift-t"><span ref={driftT as El}>0.0</span> s</span> <span className="hud-drift-p" ref={driftP as El} />
+              </span>
             </div>
           </div>
           {showFps && <span className="hud-fps" ref={fps}>-- fps</span>}
         </div>
-        {/* the drift readout: DRIFT, the slip angle with a bar for it, the chain's clock (styles.css puts it over the steering pad on a phone) */}
-        <div className="hud-drift" ref={drift} hidden>
-          <b>Drift</b>
-          <em><span ref={driftAng as El}>0</span>°</em>
-          <span className="hud-drift-t"><span ref={driftT as El}>0.0</span> s</span>
-          <span className="hud-drift-bar"><i ref={driftBar as El} /></span>
-        </div>
-        <div className="hud-bests" ref={bm} hidden aria-hidden="true">
-          <div className="bm-row"><b ref={bmKey as El} /><strong ref={bmVal as El} /><span ref={bmSub as El} /><em ref={bmBest as El} /></div>
-          <i className="bm-bar"><s ref={bmFill as El} /></i>
-        </div>
         <div className="hud-heat" ref={heat} hidden aria-hidden="true">
           <b ref={heatLabel as El}>Heat</b><span className="heat-pips" ref={heatPips as El}><i /><i /><i /><i /><i /></span><em ref={heatT as El} />
           <span className="heat-haz" ref={haz} hidden>{[0, 1, 2, 3, 4, 5, 6].map((k) => <i key={k} hidden />)}</span>
-          <div className="heat-radio" ref={radio} hidden />
           <span className="heat-pilot" ref={pilotEl} hidden><i ref={pilotRing as El} /><small ref={pilotT as El} /><span ref={pilotGot}><u /><u /><u /><u /><u /></span></span>
           <span className="heat-bust"><small ref={bustT as El}>Too slow</small><i><s ref={bust as El} /></i></span>
         </div>
-        <div className="hud-swat" ref={swat} hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z" /></svg><b>SWAT</b><small ref={swatT} /></div>
         <i className="hud-rear" ref={rear} hidden />
-        <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>
       </div>
       <div className="hud-siren" ref={siren} aria-hidden="true" />
       <div className="hud-flash" ref={flash} aria-hidden="true" />

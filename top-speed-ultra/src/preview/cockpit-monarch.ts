@@ -104,6 +104,8 @@ function sheet() {
 /** the floor's height in the car's frame: over the road when the car stands on its pads (cockpit-halo.ts FLOOR) */
 export const FLOOR = 0.2;
 /** the screen: its middle's height and depth at the car's middle, its lean, its height, and how thick the glass is */
+/** what lights the driver's arms at night besides the cabin's own dim light: warm, as from the footwell (cabin-light.ts) */
+export const ARMS_GLOW = new THREE.Color(0.48, 0.43, 0.345);
 export const SCREEN = { y: 0.806, z: -0.7235, lean: 0.24, h: 0.15, thick: 0.009 };
 /** what stands on it: middles along the car, from the driver's eye out, up from the screen's middle, and sizes (m) */
 export const PARTS = { digit: 0.066, step: 0.0435, up: 0.004, gear: { up: -0.0565, w: 0.128, h: 0.026 }, bar: { up: -0.0385, w: 0.19, h: 0.0022 }, radio: { x: -0.71, w: 0.15, h: 0.106 }, way: { x: 0.0035, w: 0.133, h: 0.094 }, hour: { x: 0.3, w: 0.15, h: 0.106 } } as const;
@@ -518,6 +520,7 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
   group.userData.materials = { ...use, alu: use.trim };   // (PlayerCar.trimMaterials: Ultra's probe lights the fittings)
   group.userData.cabinFillAt = v3(DX + 0.1, 0.82, -0.62);
   group.userData.cabinFill = CABIN_FILL_NIGHT; group.userData.cabinTint = tint;
+  group.userData.armsGlow = ARMS_GLOW;
   group.userData.cabinDay = CABIN_DAY_LEVEL; group.userData.cabinDayK = 0.7; group.userData.cabinOcc = 0.6;
   group.userData.dash = { main: page };
   /** (the suite) what it shows now, and the light's strips */

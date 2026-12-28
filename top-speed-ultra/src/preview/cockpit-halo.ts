@@ -484,7 +484,7 @@ export function buildHaloCockpit(o: CockpitOptions = {}): Cockpit {
 
   group.userData.materials = { ...use, alu: use.trim };   // (PlayerCar.trimMaterials: Ultra's probe lights the fittings)
   group.userData.cabinFillAt = v3(DX + 0.1, BAND.y + 0.02, BAND.z + 0.12);
-  group.userData.cabinFill = CABIN_FILL_NIGHT; group.userData.cabinTint = tint;
+  group.userData.cabinFill = CABIN_FILL_NIGHT; group.userData.cabinTint = tint; group.userData.armsGlow = 0.7;
   group.userData.cabinDay = CABIN_DAY_LEVEL; group.userData.cabinDayK = 0.5; group.userData.cabinOcc = 0.45;
   group.userData.dash = { main: words };
   /** (the suite) what it shows now */
