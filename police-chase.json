@@ -1,0 +1,11 @@
+{
+ "file": "police-chase.mp4",
+ "title": "Police chase at Heat 3 on the I-405 at sunset",
+ "shows": "A patrol car runs right beside the car at 138 mph while the police radio speaks; a look back at the units behind; past a rolling roadblock; near misses with traffic; the last seconds from the driver's seat.",
+ "driving": "script",
+ "setUp": "The wheel is held by a script: a second copy of the game's own Autopilot code, with a set speed. The script also set sunset, clear weather, the place and the moment Heat 3 begins, started police cars close behind and told them to come alongside, held the heat below 4, and switched off nitro. The roadblock is the game's own.",
+ "look": "Ultra",
+ "seconds": 18,
+ "feature": "Pursuit: police chase",
+ "check": "police-chase.mp4: 1920x1080, 60/1 fps, 18.0 s, 32.4 MB, sound aac 2 ch; mean_volume: -18.7 dB max_volume: -5.8 dB"
+}
