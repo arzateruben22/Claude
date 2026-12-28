@@ -195,7 +195,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     };
     const fr = Array.from({ length: 15 }, (_, i) => fang(i / 14));
     for (let j = 0; j < 5; j++) { const f = fr.map((r) => [r[j], r[j + 1]]); if (j % 4) sheet('paint', f, 1); else both('rubber', f); }
-    black([[fr[0][0], fr[0][1], fr[0][2]], [fr[0][5], fr[0][4], fr[0][3]]]);
+    both('paint', [[fr[0][0], fr[0][1], fr[0][2]], [fr[0][5], fr[0][4], fr[0][3]]], 1);
 
     // honeycomb: the middle mouth and the outer one
     const mesh = (x0: (t: number) => number, x1: (t: number) => number, y0: (x: number) => number, y1: (x: number) => number, zs: (x: number) => number) => {
@@ -209,7 +209,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     mesh((t) => lerp(0.33, 0.48, t), () => 0.87, (x) => low(x) - 0.04, (x) => bladeY(x) - 0.004, (x) => skin(Math.min(x, 0.88), 0.3) + 0.17);
     black([0.2, 0.075].map((y) => row((u) => { const x = lerp(0.4, 0.86, u); return p(x, y, skin(Math.min(x, 0.88), 0.3) + 0.175); })));
     // (one black wall behind both, and the step between the two closed at the fang)
-    black([0.42, 0.2, 0.075].map((y) => row((u) => { const x = 0.85 * u; return p(x, y, Math.max(zm(Math.min(x, 0.485)), skin(x, 0.3)) + 0.28); })));
+    black([0.42, 0.2, 0.075].map((y) => row((u) => { const x = 0.85 * u; return p(x, y, Math.max(zm(Math.min(x, 0.485)), skin(x, 0.3)) + 0.36); })));
     { const e = (d: number, k: number) => Array.from({ length: 5 }, (_, i) => { const t = i / 4, x = lerp(0.33, 0.48, t); return p(x, lerp(0.4, 0.06, t), lerp(zm(x) + 0.25, skin(x, 0.3) + 0.17, k) + d); }); black([e(-0.002, 0), e(-0.002, 1), e(0.06, 1)]); }
 
     // a gold line: the badge's gold, which shows without light, and the lit line along its middle
@@ -263,13 +263,15 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       bands('carbon', [e(1, 0), e(0.3, 0), e(0.07, -0.002), e(0, -0.012)], 0.4);
       bands('carbon', [e(0, -0.012), e(0.1, -0.02), e(1, -0.02)], 0.4);
       // (black from its back edge in under the car)
-      black([e(0.98, -0.004).map((q) => (Math.abs(q.x) > 0.84 ? v3(sd * 0.84, q.y, q.z) : q)), row((u) => p(0.84 * u, 0.09, -1.93), N2)]);
+      black([e(0.98, -0.004).map((q) => (Math.abs(q.x) > 0.78 ? v3(sd * 0.78, q.y, q.z) : q)), row((u) => p(0.78 * u, 0.1, -1.95), N2)]);
     }
     // the gold: round the middle mouth, up the fang's inner edge and along under the beak's V, as it lines the arch behind
     {
       const pb = (u: number) => { const q = beak(1)[Math.round(clamp(u, 0, 1) * 14)]; return q.clone().add(v3(0, 0.004, -0.006)); };
       const leg = (t: number) => fang(t)[1].clone().add(v3(0, 0, -0.006));
-      goldLine((u) => (u < 0.4 ? pb(u / 0.4 * 0.86).lerp(leg(0.06), sstep(0.6, 1, u / 0.4)) : leg(lerp(0.06, 1, (u - 0.4) / 0.6))), (u) => lerp(0.032, 0.02, sstep(0.75, 1, u)), true);
+      // (it stays on the beak's front to the corner, so the brow never hides it, and goes back to the fang on the way down)
+      const end = pb(0.86).z;
+      goldLine((u) => { if (u < 0.4) return pb(u / 0.4 * 0.86); const t = (u - 0.4) / 0.6, q = leg(lerp(0.08, 1, t)); return v3(q.x, q.y, lerp(end, q.z, sstep(0, 0.5, t))); }, (u) => lerp(0.032, 0.02, sstep(0.75, 1, u)), true);
     }
     // a warm film of the lamps' own colour on the paint beside them, shown when they are lit (the back's spill, 'ember')
     const spill = (a: V3[], b: V3[]) => {
