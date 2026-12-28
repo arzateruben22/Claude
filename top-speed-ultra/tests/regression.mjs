@@ -6859,11 +6859,11 @@ await group('phone', async (use) => {
       let seen = null; const o = g.ev.hud, wait = () => new Promise((res) => setTimeout(res, 160));
       g.ev.hud = (h) => { seen = h; }; g.sendHud(); g.ev.hud = () => {};
       const pu = (heat, more = {}) => ({ heat, cops: 3, near: 40, bust: 0, left: 0, escapeLeft: 0, escapeProgress: 0, block: 0, lane: 2, tail: 0, goal: 'Passes 1/3', time: 30, pace: 0, floor: 50 + 25 * heat, floorOff: false, floorUnder: false, floorGrace: -1,
-        bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: 'Air 1: he is in lane two, keep him in sight', haz: null, flat: 0, nitro: 0, link: 0, lit: false, jets: -1, street: false, ...more });
+        bar: 0.5, held: heat === 5 ? 64 : 0, worth: heat === 5 ? 2.5 : 0, idle: false, losing: -1, radio: 'Air 1: he is in lane two, keep him in sight', haz: null, flat: 0, nitro: 0, link: 0, lit: false, jets: -1, wall: heat === 5 ? 4 : -1, street: false, ...more });
       const feed = async (more) => { const h = { ...seen, ...more }; o(h); o(h); await wait(); };
       const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }, lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
       const rgba = (t) => { const m = (t.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] ?? 1]; }, over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
-      const GLASS = '.hud-plate, .hud-heat, .hud-drift, .touch-steer, .pedal, .hud-ability, .hud-thrustbtn';
+      const GLASS = '.hud-plate, .hud-heat, .hud-swat, .hud-drift, .touch-steer, .pedal, .hud-ability, .hud-thrustbtn';
       const words = (state) => { for (const e of document.querySelectorAll('.hud *, .touch *, .tbar *')) {
         const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()), after = getComputedStyle(e, '::after'), said = /^"[^"]*[A-Za-z0-9]/.test(after.content);
         if (!(text || said) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest('.tlabel, [aria-hidden="true"].sr')) continue;
@@ -6887,7 +6887,7 @@ await group('phone', async (use) => {
         /* (full at 420 since the faster cars, 402 mph) */ for (const mph of [0, 60, 120, 200, 420]) { await feed({ speed: mph, pursuit: null }); const W = 166; out.arc.push({ mph, x: Math.round(new DOMMatrix(getComputedStyle(document.querySelector('.nx-cut')).transform).m41 + W), glow: Number(getComputedStyle(document.querySelector('.nx-glow')).opacity) }); }
         out.free = app.dataset.heat ?? ''; words('free'); flashes('free');
         for (const heat of [1, 2, 3, 4, 5]) { await feed({ speed: 180, pursuit: pu(heat, { bust: heat === 5 ? 0.4 : 0 }) }); const cs = getComputedStyle(app);
-          out.heat.push({ on: app.dataset.heat, edge: Number(cs.getPropertyValue('--ek')), beat: parseFloat(cs.getPropertyValue('--beat')) || 0, pips: document.querySelectorAll('.heat-pips i.on').length, light: cs.getPropertyValue('--e1').trim(), mark: !document.querySelector('.nx-min').hidden }); words(`heat ${heat}`); flashes(`heat ${heat}`); }
+          out.heat.push({ on: app.dataset.heat, edge: Number(cs.getPropertyValue('--ek')), beat: parseFloat(cs.getPropertyValue('--beat')) || 0, pips: document.querySelectorAll('.heat-pips i.on').length, light: cs.getPropertyValue('--e1').trim(), mark: !document.querySelector('.nx-min').hidden, swat: !document.querySelector('.hud-swat').hidden }); words(`heat ${heat}`); flashes(`heat ${heat}`); }
         await feed({ speed: 90, pursuit: pu(3, { floorUnder: true, floorGrace: 2 }) });
         const f = document.querySelector('.hud-floor'), fb = f.getBoundingClientRect(), pb = document.querySelector('.hud-plate').getBoundingClientRect(), fc = getComputedStyle(f);
         out.warn = { text: f.textContent.trim(), px: parseFloat(fc.fontSize), bg: fc.backgroundColor, w: Math.round(fb.width), inPlate: fb.left >= pb.left && fb.right <= pb.right && fb.top >= pb.top && fb.bottom <= pb.bottom, clear: document.querySelector('.hud-mph').getBoundingClientRect().bottom - fb.top };
@@ -6900,7 +6900,7 @@ await group('phone', async (use) => {
     try {
       const r = await measure();
       expect(r.arc[0].x < 8 && r.arc.every((a, i) => !i || a.x > r.arc[i - 1].x + 10) && r.arc[4].x >= 158 && r.arc[4].glow > r.arc[1].glow, `the arc: ${JSON.stringify(r.arc)}`);
-      expect(!r.free && r.heat.every((h, i) => h.on === String(i + 1) && h.pips === i + 1 && h.light === '#ff2d46' && h.mark && (!i || h.edge > r.heat[i - 1].edge) && (i < 2 || h.beat < r.heat[i - 1].beat)) && r.heat[4].beat >= 0.8, `the heat: ${JSON.stringify([r.free, r.heat])}`);
+      expect(!r.free && r.heat.every((h, i) => h.on === String(i + 1) && h.pips === i + 1 && h.light === '#ff2d46' && h.mark && h.swat === (i === 4) && (!i || h.edge > r.heat[i - 1].edge) && (i < 2 || h.beat < r.heat[i - 1].beat)) && r.heat[4].beat >= 0.8, `the heat: ${JSON.stringify([r.free, r.heat])}`);
       expect(/125/.test(r.warn.text) && r.warn.px >= 14 && r.warn.bg === 'rgb(201, 20, 46)' && r.warn.w >= 120 && r.warn.inPlate && r.warn.clear <= 3, `the minimum speed's warning: ${JSON.stringify(r.warn)}`);
       expect(!r.small.length, `words under 12 px: ${[...new Set(r.small)].join('; ')}`);
       expect(!r.dim.length, `words under 4.5:1 over a white sky: ${[...new Set(r.dim)].join('; ')}`);

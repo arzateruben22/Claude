@@ -51,7 +51,8 @@ await check('a bust: the card holds the run too, at 60 and 30 frames a second, a
     const v = 60; await run(9000, v, 2); g.chase.wall.list.forEach((w) => { w.live = false; }); for (let i = 0; i < 20; i++) { hold(110); frame(fps); }
     g.pur.t = 200; g.pur.free = 0; g.acc = extra; let n = 0; while (!H.run.hold && !g.over && n++ < 60 * fps) { hold(18); g.pur.free = 0; frame(fps); }
     expect(H.run.hold, `${fps}: no card (${g.why || 'never busted'}, ${g.pur.bust.toFixed(1)})`); for (let i = 0; i < 40; i++) frame(fps); expect(!g.over && cards === 1, `${fps} frames: the run ended behind the card: ${g.why}`);
-    H.game.continueChase(); for (let i = 0; i < fps; i++) { hold(110); frame(fps); } expect(!g.over && g.pur.bust < 0.1, `over again: ${g.why}`);
+    // (nobody steers here: the drivers on the road are drawn at random and one in this lane would end about one run in five. The police stay)
+    H.game.continueChase(); for (let i = 0; i < fps; i++) { g.traffic.cars = g.traffic.cars.filter((c) => c.cop); hold(110); frame(fps); } expect(!g.over && g.pur.bust < 0.1, `over again: ${g.why}`);
   }
 });
 await check('put back before a wall you had passed: it is called again', async () => {
