@@ -8,8 +8,18 @@ export const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '
 export async function seat(game, id, { quality = 'high', time = 'day', viewport = { width: 1280, height: 900 }, scale = 1.5, handed = null } = {}) {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ARGS });
   const ctx = await b.newContext({ viewport, deviceScaleFactor: scale });
-  await ctx.addInitScript(([id, quality, time, handed]) => { localStorage.setItem('tsu.founderReveal', '1'); localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality, style: quality === 'low' ? 'retro' : 'hd', qualityChosen: true, adaptive: false, graphicsCheck: 'done', density: 'none', time, weather: 'clear', owner: true, packTest: true, character: id, pursuitMusic: 0 }));
-    if (handed != null) window.__pictureHands = handed; }, [id, quality, time, handed]);
+  // (who sits: a cast driver by name; `driver-f` and `driver-m` are the driver before one is chosen; Luna is a locker item, so a test locker that owns her, the way
+  // tests/no-new-programs.mjs seats her: the ledger's fields are src/ultra/rules.ts `fresh`)
+  const WOMEN = ['luna', 'leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'driver-f'], who = id.startsWith('driver') ? '' : id;
+  await ctx.addInitScript(([who, f, quality, time, handed]) => {
+    localStorage.setItem('tsu.founderReveal', '1');
+    localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: quality === 'low' ? 'low' : quality, style: quality === 'low' ? 'retro' : 'standard', qualityChosen: true, adaptive: false, graphicsCheck: 'done', density: 'none', time, weather: 'clear', owner: true, packTest: true, character: who, presentation: f ? 'f' : 'm', pursuitMusic: 0 }));
+    if (who === 'luna') {
+      const l = { version: 1, revision: 0, clock: Date.now() - 60000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: ['luna'], equipped: {}, history: [], pinned: '', milestones: 0, projects: {}, cases: [], reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [] };
+      localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l));
+      localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 }));
+    }
+    if (handed != null) window.__pictureHands = handed; }, [who, WOMEN.includes(id), quality, time, handed]);
   const p = await ctx.newPage(); p.setDefaultTimeout(240000); p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 300)));
   await p.goto(pathToFileURL(game).href + '#owner'); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { polling: 300 });
   await p.evaluate(async () => { await window.__game.start('free', 'I-405 North'); }); await p.waitForTimeout(4500);
@@ -19,6 +29,9 @@ export async function seat(game, id, { quality = 'high', time = 'day', viewport 
   const view = () => p.evaluate(() => { const g = window.__game, c = g.camera, a = g.car.arms; c.updateMatrixWorld(); a.group.updateMatrixWorld(true); const m = c.projectionMatrix.clone().multiply(c.matrixWorldInverse).multiply(a.group.matrixWorld); return Array.from(m.elements); });
   const settle = async () => { for (let i = 0, was = null; i < 12; i++) { await p.waitForTimeout(2000); const now = await view(); if (was && now.every((v, j) => Math.abs(v - was[j]) < 2e-4)) return true; was = now; } return false; };
   await settle();
+  // (the hands that came up are that driver's own: said aloud when they are not, so nobody tunes a picture against the wrong arms)
+  const sat = await p.evaluate(() => { const g = window.__game; return { who: g.settings.character || 'driver', picture: !!g.car.arms.group.children.find((m) => m.name === 'skin-picture') }; });
+  if (sat.who !== (who || 'driver')) console.log(`NOT SEATED: asked for ${id}, the game has ${sat.who}`); console.log(`seated ${sat.who}, ${quality}, picture hands ${sat.picture ? 'on' : 'off'}`);
   return { b, p, settle, turn: (rad) => p.evaluate((r) => { window.__F = r; }, rad) };
 }
 if (process.argv[1]?.endsWith('rig.mjs')) {

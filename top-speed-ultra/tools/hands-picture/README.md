@@ -13,16 +13,20 @@ It runs four steps. Each can be run alone.
 
 1. `node tools/hands-picture/rig.mjs dist/top-speed-ultra.html <work> <id> [high|ultra|low]` seats that driver in the built game (High,
    noon, the Rossini GT, the wheel straight), waits until the view stops moving, and writes `<id>-rig.json`: the camera, the arm bones,
-   what the arms cost. Wait for the settle: a frame taken earlier puts the hands about 8 panel px too high.
+   what the arms cost. Wait for the settle: a frame taken earlier puts the hands about 8 panel px too high. It says who it seated
+   (`seated luna, high, picture hands off`) and `NOT SEATED` when the game came up with someone else: Luna needs a test locker that
+   owns her, `driver-f` and `driver-m` are seated as no character (those two were never tried).
 2. `python3 tools/hands-picture/make.py <id> <work>` reads the driver's cut-outs (`owner-refs/.../cut/<id>-mask.png`, `-skin.png`, and
    `-cuff.png` or `-sleeve.png`), `drivers.json` and the rig, and writes `src/onfoot/blocky/picture/<id>.ts` (mesh), `<id>.jpg`
    (texture), that driver's line in `fit.json`, and `index.ts` (who has picture hands). It also writes `<work>/<id>-picture.json`,
-   the same things in one file for step 3. Needs numpy, scipy and opencv-python-headless.
+   the same things in one file for step 3, and `<work>/<id>-points.jpg`: the panel with each hand's knuckle (yellow) and wrist
+   (blue) on it, found ones as rings and used ones as dots. Needs numpy, scipy and opencv-python-headless.
 3. `node tools/hands-picture/shoot.mjs dist/top-speed-ultra.html <work> <id> [shots] [handed|before]` takes the game's own pictures
    from the seat. `handed` uses `<id>-picture.json` in place of the built data, so a new cut is seen without a build. `before` leaves
    the picture's hands out: the hands as they were. Shots: `day-s` (straight), `day-l35`, `day-r35` (any angle: `day-l12`), `day-turn1`,
    `day-turn2` (the right hand setting out), `day-knee`, `day-watch`, `day-wave`, `day-push1`, `day-push`, the same with `sunset-` and
    `night-`, `phone` and `phone-push` (393 x 852). It prints what the arms cost on the wheel and with a hand off it.
+   `HANDS_QUALITY=ultra` in front shoots the Ultra look (the default is High; the two draw the hands the same way).
 4. `python3 tools/hands-picture/board.py <id> <work> <out.jpg> <shot>[=label] ...` puts the owner's panel and the game's pictures side
    by side in the same crop, and prints for each hand the mean colour (picture, game) and how far the two outlines are apart.
 
@@ -56,7 +60,7 @@ One browser and one build at a time on a shared machine: a shoot of ten pictures
 | --- | --- |
 | `panel` | the driver's corner in the sheet (panels are 557 x 280) |
 | `cut` | whose cut-out to read, where the name differs: the panel named Chadaline is the game's `driver-f` |
-| `kn`, `wr` (`L`, `R`) | the knuckle on the rim and the wrist's middle, in panel px; left out, they are found from the mask (not yet tried on anyone but Chad) |
+| `kn`, `wr` (`L`, `R`) | the knuckle on the rim and the wrist's middle, in panel px; left out, they are found. The found wrist is good (4 and 14 px from Chad's set by eye); the found knuckle is not (32 and 62 px off on Chad): look at `<id>-points.jpg` and type it in |
 | `slide` | px each hand is moved to lie on our rim (ours is larger and lower than the picture's) |
 | `mix`, `gain`, `side` | how much of the picture's own light goes back in; the colour's gain; one hand's own gain (Chad's right, 0.9: the game's sun finds it first) |
 | `tex`, `jpeg` | texture px per cut-out px (the cut-outs are 4 x the panel), and the JPEG's quality |
@@ -67,7 +71,18 @@ One browser and one build at a time on a shared machine: a shoot of ten pictures
 
 ## The other eight
 
-Their panels' corners are in `drivers.json`; none is made yet. For each: `driver.sh <id>`, look, tune. Before that, know:
+Their panels' corners are in `drivers.json`; none is made yet, and none is in the game. For each: `driver.sh <id>`, look, tune.
+
+**One was tried, untuned: Luna** (`control/hands-picture-2026-12-28/luna-trial-not-in-the-game.jpg`, `luna-trial-points.jpg`).
+One run of the four steps put the picture's hands on the rim within a pixel of the picture (outlines apart: median 0.7 and 0.3
+panel px), with her lace cuff and sleeve joined on. What it showed is still to do for her:
+
+- **Her rings float.** The game's 3D rings sit where the hand with fingers has its fingers, which is not where the picture's
+  fingers are. With the picture's hands on, a driver's 3D rings must be left out on the wheel (the picture has its own) or be
+  placed again. Nothing in `arms.ts` does that yet.
+- Her left hand came out too dark and too red (game less picture [-19, -28, -29]); the right too light ([+20, +18, +10]).
+
+Before the others, know:
 
 - **Bare arms** (Mateo, Danny, Tyrone, Kate) have no sleeve cut-out. The mesh then runs to the end of the mask, over the game's
   own forearm. How the two skins meet there has not been looked at on anyone: expect to tune `under`, `sink` and `narrow`, or to
@@ -76,7 +91,7 @@ Their panels' corners are in `drivers.json`; none is made yet. For each: `driver
 - **Very dark skin** (Tyrone): the game's night help for dark skin reads the material's flat colour, which is white on a picture
   hand. Look at him at night before anything else.
 - `driver-m` is not in the picture: make him from the nearest panel and say which.
-- `kn` and `wr` were set by eye for Chad. The automatic ones are untested.
+- The panel named Chadaline is the game's `driver-f` (`cut` in `drivers.json` says so).
 
 ## Older scripts here
 

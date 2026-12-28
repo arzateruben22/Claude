@@ -21,14 +21,17 @@ The owner's picture is now where Chad's hands on the wheel come from, built by t
   The hand that is off the wheel is the old one. The owner's push hand and "arms too skinny, thumbs weird" for it are NOT done here.
 - **Cost, Chad, High (the game's own count):** on the wheel 13,253 triangles in 2 draw calls (22,919 in 2 before); a hand off it 16,233 in 3;
   texture 868 x 525, 47 KB, about 2.4 MB on the GPU; mesh 99 KB in its own part of the build. Retro Low: 22,919 in 2, no picture mesh.
+- **Ultra** (`chad-ultra.jpg`): straight, 35 left and a hand on the knee looked at: the same hands, the same count (13,253 in 2).
+- **The tool on a second driver, once, untuned (Luna; NOT in the game):** `luna-trial-not-in-the-game.jpg`. Her picture hands land within a
+  pixel of the picture with her lace cuff joined on. Her 3D rings float where the old fingers were, and her left hand is too dark: both open.
 - **Tests run (targeted; no full suite, by order):** types clean; build OK (11,644 KB js + 17 parts); `node tests/picture-hands.mjs` 4/4 (new);
   `node tests/wheel-hands.mjs` 20/20, with check 13's four sums renewed: they cover helper 4's sleeve, cuff, watch and detail numbers, which
   moved 555 of Chad's 14,006 skin points (2.9 mm at most, at the wrist) and none of Luna's skin; `tests/no-new-programs.mjs --look=high --only=free
   --who=chad` PASS, 0 programs made while driving, the hands off the wheel included; `tests/getout-arms.mjs --cars=rossini-gt --who=chad
   --quality=high` PASS.
-- **NOT RUN:** the regression suite or any of its groups; hand-dots, night-hands, hands-cover; Ultra, a phone's own GPU, frame time; a tunnel;
+- **NOT RUN:** the regression suite or any of its groups; hand-dots, night-hands, hands-cover; Ultra at sunset or night; a phone's own GPU, frame time; a tunnel;
   Chad's hands beside his face by day or night; the other rims and gloves in a browser (the node test shows their arms unchanged); no-new-programs
-  on Ultra, Retro or the other drives; the other eight drivers (the tool has only made Chad).
+  on Ultra, Retro or the other drives; seven of the other eight drivers (Luna once, above).
 - **Unsure:** whether the picture's texture can arrive after the loading screen on a slow phone (the hands with fingers show until it does, and
   the change is then a cut on a driven frame); the night look away from street lamps after the light fix (the two night pictures were both
   under lamps; the one before the fix was dark red-brown); the join for bare-armed drivers.

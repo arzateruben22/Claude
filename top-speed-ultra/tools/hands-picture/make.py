@@ -65,6 +65,7 @@ k3 = np.ones((3, 3), np.uint8); whole = (mask_all > 127).astype(np.uint8); cl = 
 skin0 = whole & (1 - cv2.dilate(cl, k3, iterations=2))
 def side_of(m, left):
     n, l, st, ce = cv2.connectedComponentsWithStats(m); best = max([i for i in range(1, n) if (ce[i][0] < PW * K / 2) == left], key=lambda i: st[i, 4]); return (l == best).astype(np.uint8)
+FOUND = {}
 def arm(side):
     left = side == 'L'; SH[:] = O['slide'][side]
     skin = side_of(skin0, left); mine = cv2.dilate(skin, k3, iterations=40) & cl                    # (this arm's cloth)
@@ -72,12 +73,19 @@ def arm(side):
     m = side_of(cv2.morphologyEx(skin | under, cv2.MORPH_CLOSE, k3, iterations=3), left) * 255
     # ---- the knuckles over the rim and the wrist: given, or found (the rim's middle line through the hand; then a hand's length down the arm)
     ys, xs = np.nonzero(m); cen = np.array([xs.mean(), ys.mean()]) / K
-    if O.get('kn', {}).get(side): kn = np.array(O['kn'][side], float)
+    # (found: with a sleeve or cuff, the wrist is just before where the cloth begins, and the knuckles a hand's length from it toward the far end of the skin: where the rim's
+    # middle line crosses the hand if that is about that far, else straight along. With a bare arm: the rim's crossing, then a hand's length toward the arm's far end.
+    # Both are a first guess: look at <work>/<id>-points.jpg, and type better ones into drivers.json as `kn` and `wr` when they are off)
+    th = np.linspace(0, np.pi, 400); rimp, _ = proj(w2c(np.c_[np.cos(th) * .178, np.sin(th) * .178, np.zeros(400)])); on = samp(m.astype(float), rimp) > 127; cross = rimp[on].mean(0) if on.any() else cen
+    P = np.array([xs, ys]).T / K
+    if mine.any():
+        cy, cx = np.nonzero(mine & cv2.dilate(skin, k3, iterations=5)); edge = np.array([cx.mean(), cy.mean()]) / K; tip = P[np.argmax(np.hypot(*(P - edge).T))]; u = (tip - edge) / np.linalg.norm(tip - edge)
+        wr0 = edge + u * 5; kn0 = cross if 0.6 * O['hand'] < np.linalg.norm(cross - wr0) < 1.3 * O['hand'] else wr0 + u * min(O['hand'], 0.85 * np.linalg.norm(tip - wr0))
     else:
-        th = np.linspace(0, np.pi, 400); rimp, _ = proj(w2c(np.c_[np.cos(th) * .178, np.sin(th) * .178, np.zeros(400)])); SH0 = SH.copy()
-        on = samp(m.astype(float), rimp) > 127; kn = rimp[on].mean(0) if on.any() else cen
-    far = np.array([xs, ys]).T[np.argmax(np.hypot(xs / K - kn[0], ys / K - kn[1]))] / K; d = (far - kn) / np.linalg.norm(far - kn)
-    wr = np.array(O['wr'][side], float) if O.get('wr', {}).get(side) else kn + d * O['hand']
+        kn0 = cross; far0 = P[np.argmax(np.hypot(*(P - kn0).T))]; wr0 = kn0 + (far0 - kn0) / np.linalg.norm(far0 - kn0) * O['hand']
+    kn = np.array(O['kn'][side], float) if O.get('kn', {}).get(side) else kn0; wr = np.array(O['wr'][side], float) if O.get('wr', {}).get(side) else wr0
+    FOUND[side] = (kn0, wr0, kn, wr); print(side, 'found kn', kn0.round(1), 'wr', wr0.round(1), '; used kn', kn.round(1), 'wr', wr.round(1))
+    far = P[np.argmax(np.hypot(*(P - kn).T))]; d = (far - kn) / np.linalg.norm(far - kn)
     # (where the cloth begins on the arm's middle line, and a point further along it)
     if mine.any(): cy, cx = np.nonzero(mine & cv2.dilate(skin, k3, iterations=5)); c0 = np.array([cx.mean(), cy.mean()]) / K; d = (c0 - wr) / np.linalg.norm(c0 - wr)
     else: c0 = far
@@ -167,4 +175,12 @@ json.dump(fits, open(fp, 'w'), indent=1, sort_keys=True);
 open(OUT + 'index.ts', 'w').write("// who has hands out of the owner's picture: made by tools/hands-picture/make.py, not by hand\nimport type { PictureData } from '../picture-hands';\nexport const PICTURE_DATA: Record<string, () => Promise<{ default: PictureData }>> = {\n" + ''.join(f"  '{k}': () => import('./{k}'),\n" for k in sorted(fits) if os.path.exists(OUT + k + '.ts')) + "};\n")
 json.dump(dict(data, tex='data:image/jpeg;base64,' + base64.b64encode(open(OUT + ID + '.jpg', 'rb').read()).decode(), fit=fits[ID]), open(f'{WORK}/{ID}-picture.json', 'w'))
 print('texture', TW, 'x', TH, os.path.getsize(OUT + ID + '.jpg'), 'bytes;', 'verts', len(pos), 'tris', len(idx), 'module', os.path.getsize(OUT + ID + '.ts'), 'bytes')
+# (the panel, four times its size, with each hand's knuckle and wrist points on it: found ones as rings, used ones as dots; knuckle yellow, wrist blue)
+pts = big.copy()
+for s_ in FOUND:
+    kn0, wr0, kn_, wr_ = FOUND[s_]
+    for p_, c_ in ((kn0, (0, 230, 255)), (wr0, (255, 160, 0))): cv2.circle(pts, tuple(int(v) for v in p_ * K), 14, c_, 2)
+    for p_, c_ in ((kn_, (0, 230, 255)), (wr_, (255, 160, 0))): cv2.circle(pts, tuple(int(v) for v in p_ * K), 5, c_, -1)
+    cv2.line(pts, tuple(int(v) for v in kn_ * K), tuple(int(v) for v in wr_ * K), (255, 255, 255), 1)
+cv2.imwrite(f'{WORK}/{ID}-points.jpg', cv2.resize(pts, (PW * 2, PH * 2), interpolation=cv2.INTER_AREA))
 cv2.imwrite(f'{WORK}/{ID}-masks.jpg', np.hstack([cv2.resize(np.maximum(R['m'], Lh['m']), (PW * 2, PH * 2)), cv2.resize(cl * 255, (PW * 2, PH * 2))]))

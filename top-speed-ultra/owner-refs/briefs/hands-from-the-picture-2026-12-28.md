@@ -76,6 +76,18 @@ crop; `chad-phone.jpg` at 393 x 852; `chad-phone-beside.jpg`; `chad-off-the-whee
 
 `tools/hands-picture/driver.sh <driver id> [work dir]`, then look, tune `tools/hands-picture/drivers.json`, run again; then
 `npm run build` and `node tests/picture-hands.mjs`. The steps, every setting and what to know before the other eight are in
-`tools/hands-picture/README.md`. Only Chad has been made. Not tried: a bare arm (no sleeve to end under), Tyrone at night, the
-automatic knuckle and wrist points, `driver-f` from the panel named Chadaline, `driver-m` (not in the picture).
+`tools/hands-picture/README.md`. Only Chad is made and in the game. Luna was run through it once, untuned, to try the tool
+(`control/hands-picture-2026-12-28/luna-trial-not-in-the-game.jpg`): her hands land within a pixel of the picture with her lace
+cuff joined on, but her 3D rings float where the old fingers were and her left hand is too dark. So "one command each" holds for
+the mesh, texture and placement; each driver still needs a look and a few settings, and rings need a rule in `arms.ts`.
+Not tried: a bare arm (no sleeve to end under), Tyrone at night, `driver-f` from the panel named Chadaline, `driver-m` (not in
+the picture). The automatic wrist point is good; the automatic knuckle point is not (32 and 62 px off on Chad): set it by eye from
+`<work>/<id>-points.jpg`.
 
+
+## The open push hand: the owner's target (2026-12-28, ~2:20 PM PT)
+
+`owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png` (made for the owner by ChatGPT from the hands picture): the left hand
+off the wheel, raised at the left of the windscreen, palm forward, fingers together and up, seen from the back; thick suit forearm
+with a white cuff; the right hand stays on the rim. This is the look for the push hand: skin, proportions, sleeve thickness and
+how short the arm reads. Our own watch, not the one drawn.

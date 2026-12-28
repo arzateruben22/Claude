@@ -4,7 +4,7 @@
 import fs from 'node:fs'; import { seat } from './rig.mjs';
 const [game, out, id, what = 'all', handed] = process.argv.slice(2), want = (n) => what === 'all' || what.split(',').includes(n);
 const data = handed === 'before' ? false : handed ? { [id]: JSON.parse(fs.readFileSync(`${out}/${id}-picture.json`, 'utf8')) } : null, tag = handed === 'before' ? 'before-' : '';
-const { b, p, turn, settle } = await seat(game, id, { handed: data });
+const { b, p, turn, settle } = await seat(game, id, { handed: data, quality: process.env.HANDS_QUALITY ?? 'high' });   // (HANDS_QUALITY=ultra for the Ultra look)
 const snap = async (n, ms = 1500) => { await p.waitForTimeout(ms); await p.screenshot({ path: `${out}/${id}-${tag}${n}.png` }); console.log('shot', n); };
 const cost = () => p.evaluate(() => { const g = window.__game, a = g.car.arms.group; return a.children.filter((m) => m.isMesh).map((m) => [m.name, m.visible, Math.round((m.geometry.drawRange.count === Infinity ? m.geometry.index.count : Math.min(m.geometry.index.count, m.geometry.drawRange.count)) / 3), m.material.map ? m.material.map.image.width + 'x' + m.material.map.image.height : '']); });
 // (a hand part of the way off the wheel, held there: the arms' own clock stopped)
