@@ -343,6 +343,8 @@ export class Traffic {
     this.partT = secs; this.partPath = player.path; this.partSlow = slow; this.partTo = player.s + reach;
   }
   get parting() { return this.partT > 0; }
+  /** it is out of the way of the jets or the Golden Ribbon, or on its way there: no lane change takes it back in */
+  private makingRoom(c: TrafficCar, player: PlayerView) { return this.partT > 0 && c.path === this.partPath && c.s > player.s - 60 && c.s < this.partTo; }
   private offFor(c: TrafficCar) {
     const p = c.path, lane = c.lane, n = p.lanes, w = p.laneCenter(1) - p.laneCenter(0) || 3.66;
     if (lane < (n - 1) / 2 && this.shut(p, c.s, c.v) >= 0) return 0;                   // (never into a SWAT wall)
@@ -371,7 +373,7 @@ export class Traffic {
   }
   // a car's place out of its lane this step: out while the jets go over, back after, never back onto you
   private lean(c: TrafficCar, player: PlayerView, dt: number) {
-    const out = this.partT > 0 && c.path === this.partPath && c.s > player.s - 60 && c.s < this.partTo && c.t < 0;
+    const out = this.makingRoom(c, player) && c.t < 0;
     const want = out ? this.offFor(c) : 0, off = c.leanBy ?? 0;
     if (want === off) return;
     const step = clamp(want - off, -(out ? 5 : 2) * dt, (out ? 5 : 2) * dt);
@@ -546,7 +548,7 @@ export class Traffic {
         let copA = COP_ACCEL;
         // lights and siren: the car ahead of a patrol car pulls over to the next lane where the gap allows (not while
         // the Autopilot threads them: nobody near it starts a move)
-        if (c.cop && !c.blockFor && !(this.cop.ease && playerHere) && lead && !lead.cop && gap < (this.cop.see ?? 170) && lead.t < 0 && lead.stopT <= 0 && !(this.still && playerHere && this.frozen(lead, player))) {
+        if (c.cop && !c.blockFor && !(this.cop.ease && playerHere) && lead && !lead.cop && gap < (this.cop.see ?? 170) && lead.t < 0 && lead.stopT <= 0 && !(this.still && playerHere && this.frozen(lead, player)) && !this.makingRoom(lead, player)) {
           const lc = this.classes[lead.cls];
           for (let k = 1; k >= -1; k -= 2) {
             const to = lead.lane + k;
@@ -796,6 +798,8 @@ export class Traffic {
     this.slide(c, (-k.nx + tx * w) * rate * dt, (-k.nz + tz * w) * rate * dt, 6, keep);
     return rate;
   }
+  /** a car that ran into you where you can't give (stopped in the SWAT wall): it is put back out of you */
+  back(k: Contact) { if (k.depth > 0) this.slide(k.car, -k.nx * k.depth, -k.nz * k.depth, 0); }
   private slide(c: TrafficCar, mx: number, mz: number, depth: number, keep?: TrafficCar) {
     const p = c.path, h = p.heading(clamp(c.s, 0, p.len)), sn = Math.sin(h), cs = Math.cos(h), half = this.classes[c.cls].wid / 2;
     const lo = Math.min(c.d, p.paveL + half), hi = Math.max(c.d, p.paveR - half), x = c.x, z = c.z;

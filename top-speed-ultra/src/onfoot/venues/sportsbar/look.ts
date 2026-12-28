@@ -530,10 +530,10 @@ export class BarLook {
   resize() { if (this.retro) { this.renderer.getDrawingBufferSize(this.bufSize); this.retro.setSize(this.bufSize.x, this.bufSize.y); } }
   /** Low's frame: the toon materials follow the originals (the night lights, the neon, opacities), the scene into the
    *  pass's target, then the one full-screen draw (tone map, ink, sky bands, palette, dither) */
-  renderRetro(camera: THREE.PerspectiveCamera) {
+  renderRetro(camera: THREE.PerspectiveCamera, car: THREE.Object3D) {
     this.toon.sync();
     this.retro!.gold = this.gold;
-    this.retro!.render(this.scene, camera);
+    this.retro!.render(this.scene, camera, car);
   }
   /** after Low's frame: anything that frame drew without the look yet (a body, a held item, a parked car rebuilt) is
    *  styled from the next frame, found in the renderer's own list of what it drew (no scene walk) */

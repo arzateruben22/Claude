@@ -610,6 +610,21 @@ High and Ultra by day only. Retro Low keeps its own materials and sky, and after
   aside position itself relative to the column.
 - `tools/ui-shots.mjs` captures the 13 screens and waits for entrance animations to finish before each shot; in
   SwiftShader the first frames after load take seconds (shader compilation), which delays the animations' start.
+- **The Garage** (`src/ui/garage/`, 2026-12-27; the decided design is `control/garage-2026-12-27/design/direction.md`). One
+  collector's card (`Frame.tsx`) for every car, body and colour, on one of four stocks; foil means it is yours.
+  - `badges.ts` is the one badge rule: a case item wears the tier of the cases' own table (`ultra/rules.ts`), everything
+    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines.
+  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: `garageCars`, each
+    Ultra body right after its donor (`oc_vespera` after `rossini-corsa`), the owner's studies last in the private build.
+    One live car, on the card in the middle; the others are pictures. A card's Drive drives what the card shows.
+  - `Paint.tsx` and `colors.ts`: `coloursOf()` lists a car's paints, the Founders finishes and the wraps with whose they are
+    and how they open. A colour that isn't yours is only tried on (component state); nothing is written.
+  - `landing.ts`: another page says which card or colour the Garage opens on, and the Garage leaves its own there when it
+    goes to the Store or Rewards. A `RewardRoute` with `to` makes Rewards' Back go straight to the page that opened it.
+  - `garage.css` hangs on `#gx`, `#gx-head` and `#gx-guide`, each named twice and started from `all: revert`, so no older
+    menu rule reaches in; the shared progress widgets (`.car-slot`) keep their own CSS. A container of 620 px and up puts
+    the window at the left and the facts at the right.
+  - `tests/garage-routes.mjs` checks every way in and back, the badges, trying a colour on, and the Vespera on and off.
 
 ## Simulation
 
@@ -723,6 +738,10 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
   - `frames` counts rendered frames.
 - `window.__store` (while the Store panel is open) exposes `open(sku)` (that item's checkout), `preview(sku)` (any
   item's checkout with paying switched off, for the club's terms) and `close()`.
+- A test that reloads or kills its page opens it over http (`tests/serve-page.mjs`), never as file://: headless Chromium can hand a
+  file:// page an empty storage afterwards, everything saved gone (v116 too, 2026-12-27). Over http no save was lost.
+- A run's records when the phone throws a hidden page away: `Game.holdScores` files them as the page is hidden, one entry per run,
+  replaced when the run ends (`tests/hidden-records.mjs`).
 - Playwright runs headless Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader`. Tests use
   `fastForward` for distance (about 25× real time) and real frames only where rendering is the point.
 - In this sandbox SwiftShader draws Low at about 1.6–2.3 fps (at 320×180 as at 640×360, so it's limited by geometry,

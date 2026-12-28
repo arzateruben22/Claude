@@ -122,12 +122,12 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
     project();
   };
   const aim = new THREE.Vector3();
-  let doors: ReturnType<typeof addRoventeDoors> | undefined;
+  let doors: ReturnType<typeof addRoventeDoors> | undefined, raised = 0;
   const frame = (k: number) => {
     fov169 = FRAME_TURN.fov + (FRAME_REST.fov - FRAME_TURN.fov) * k;
     aim.lerpVectors(FRAME_TURN.at, FRAME_REST.at, k);
     // Leave room above the roof for both raised doors, keeping the wheels in frame.
-    if (doors) { aim.y += 0.77 * doors.amount; fov169 += 7.5 * doors.amount; }
+    aim.y += 0.77 * raised; fov169 += 7.5 * raised;
     camera.lookAt(aim); camera.updateProjectionMatrix();
   };
   const own: { dispose(): void }[] = [];
@@ -257,7 +257,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
       wake = wakeAt(t - 0.9);                                   // the car's lights wake once the room is up
       s = t >= 0.9 && t < 3.3 ? (t - 0.9) / 2.4 : -1;           // the sweep crosses from 0.9 s to 3.3 s
     }
-    table.rotation.y = yaw - (doors?.amount ?? 0) * 0.23;
+    table.rotation.y = yaw - raised * 0.23;
     lightsMat.color.setHex(prism ? 0xb171ff : 0xffffff).multiplyScalar(0.25 + 2.2 * up);
     ringMat.color.setHex(prism ? 0x48ffd2 : FOUNDER_ICE.core).multiplyScalar(0.05 + 2.4 * ringK);
     glowMat.opacity = ringK;
@@ -277,6 +277,7 @@ export function buildReveal(renderer: THREE.WebGLRenderer, quality: 'phone' | 'h
   return {
     scene, camera, car: model, buildMs: Math.round(performance.now() - t0), pose,
     setDoors(amount) {
+      raised = amount;   // (the frame makes room for them: a fitted body's own doors too, ultra/atelier.ts)
       if (look.doorMirror !== 'both') return;
       if (amount > 0) doors ??= addRoventeDoors(model, quality);
       doors?.set(amount);

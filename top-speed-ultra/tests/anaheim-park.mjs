@@ -176,7 +176,7 @@ async function visit(id, link, s, lane) {
     }
   }, { link, s, lane, tag });
   await page.evaluate(guardJourney);
-  await page.tap('.venue-prompt:not(.street-prompt)');
+  await page.tap('.venue-prompt:not(.street-prompt) .vp-key');
   await page.waitForSelector('.venue-park .getout');
   console.log('Parked',id,quality,wide?1440:375);
   // (2026-12-15) the walk is built ahead while parked (Game.stageVenue): --staged waits on the parked screen as a

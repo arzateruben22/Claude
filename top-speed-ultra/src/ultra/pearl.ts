@@ -39,11 +39,21 @@ function pearlPaint(id: CarId, quality: Quality, mirror: boolean, phase: T.IUnif
   return material;
 }
 const staticPaints = new Map<string,T.Material>();
+// The paint each panel had before the pearl, for the showroom, where one stage goes through many colours.
+const under = new WeakMap<T.Mesh, T.Material | T.Material[]>();
+/** The panels back in their own paint, before another one is put on (preview/car.ts restyleCar only knows that paint). */
+export function takePearlOff(car: T.Group) {
+  for (const mesh of car.children as T.Mesh[]) {
+    const paint = under.get(mesh);
+    if (paint) { mesh.material = paint; under.delete(mesh); }
+  }
+}
 export function applyPearl(car: T.Group, id: CarId, quality: Quality, reactive: boolean) {
   const phase = { value: -1 }, paints: T.Material[] = [];
   const moving=reactive && quality==='high';
   for (const mesh of car.children as T.Mesh[]) {
     if (!mesh.isMesh || (mesh.name !== 'paint' && mesh.name !== 'mirrorPaint')) continue;
+    if (!under.has(mesh)) under.set(mesh, mesh.material);
     const key=id+'-'+quality+'-'+mesh.name;
     if (!moving && staticPaints.has(key)) mesh.material=staticPaints.get(key)!;
     else {

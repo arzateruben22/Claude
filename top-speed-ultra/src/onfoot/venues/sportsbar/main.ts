@@ -996,7 +996,7 @@ async function main(page: Embed, options: MountOptions) {
     renderer.info.reset();
     // the shadow maps once a frame: the frame's first render draws them and clears the flag
     renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
-    if (barLook.retroOn) barLook.renderRetro(camera);
+    if (barLook.retroOn) barLook.renderRetro(camera, mine.group);
     else if (composer) {
       // GTAO changes the swap count. Always start the RenderPass on the target with depth and scene MSAA.
       composer.readBuffer = composer.renderTarget2;

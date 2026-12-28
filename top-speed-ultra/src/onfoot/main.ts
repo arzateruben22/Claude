@@ -481,7 +481,7 @@ async function main(page: Embed, o: MountOptions) {
   // The additive pool quads have no normals and would paint black rectangles across the road.
   const look = new Look(renderer, scene, camera, env.sun, env.flare, [env.mountains, env.sky, env.clouds, pools], env);
   building.push(look);
-  look.spotSources = venue.lightSpots;
+  look.spotSources = venue.lightSpots; look.car = mine.group;
   const tuneBloom = () => look.setNight(night, open);
   const hud = track(() => new Hud());
   const patioSound = new PatioSound();
