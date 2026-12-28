@@ -273,7 +273,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     const side = s.face === 0 ? 1 : -1;
     for (let j = 0; j < 5; j++) {
       const z = s.z + side * (j * 0.86 - 1.85);
-      marks.ribbon([[s.x + 0.85, z], [s.x + 1.22, z + side * 0.42]], 0.09, 0.04, 0xe9eff0);
+      marks.ribbon([[s.x + 0.85, z], [s.x + 1.22, z + side * 0.42]], 0.09, 0.036, 0xe9eff0);
     }
     // the sign at the stall's head, past its wheel stop
     const hz = s.face === 0 ? s.z - D / 2 - 0.35 : s.z + D / 2 + 0.35;
@@ -316,8 +316,8 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       plantsLo.cyl(x, 0.4, z, 0.66, 0.05, h, 5, k % 2 ? 0x33502c : 0x2a4426, false);
     }
     // the yellow painted kerb on Claudina's east side, opposite the lot
-    const k0 = L(-6590.3, -9338), k1 = L(-6591.7, -9379);
-    marks.ribbon([k0, L(-6591.4, -9351.7), k1], 0.22, 0.04, 0xd8b52c);
+    const k0 = L(-6590.3, -9338), k1 = L(-6591.7, -9379);   // (like all paint on the ground here, under the sheet of lamp light at 3.8 cm: main.ts)
+    marks.ribbon([k0, L(-6591.4, -9351.7), k1], 0.22, 0.036, 0xd8b52c);
     // the painted median where Claudina forks (2026-11-23, the art review: it didn't read): the island between the
     // two legs' centrelines (segs 411 and 417, mapped), 1.6 m in from each, outlined in double yellow and hatched with
     // diagonal yellow bars every 1.4 m, from the fork to where the legs part 6 m
@@ -328,8 +328,8 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       for (let z = -9346.5; z >= -9326; z -= 0.7) { const xe = xAt(east, z) - 1.6, xw = xAt(west, z) + 1.6; if (!(xe - xw > 0.25)) continue; eL.push([xe, z]); wL.push([xw, z]); }
       if (eL.length > 2) {
         const Lp = (q: P2[]) => q.map(([x, z]) => L(x, z)), tip = L(-6595.5, -9348.2);
-        for (const dx of [0, 0.2]) { marks.ribbon([tip, ...Lp(eL.map(([x, z]) => [x - dx, z] as P2))], 0.14, 0.045, 0xe0b52c); marks.ribbon([tip, ...Lp(wL.map(([x, z]) => [x + dx, z] as P2))], 0.14, 0.045, 0xe0b52c); }
-        for (let i = 1; i < eL.length; i += 2) { const a = L(wL[i][0] + 0.25, wL[i][1]), b = L(eL[i][0] - 0.25, eL[i][1] + Math.min(1.0, (eL[i][0] - wL[i][0]) * 0.5)); marks.ribbon([a, b], 0.42, 0.045, 0xe0b52c); }
+        for (const dx of [0, 0.2]) { marks.ribbon([tip, ...Lp(eL.map(([x, z]) => [x - dx, z] as P2))], 0.14, 0.036, 0xe0b52c); marks.ribbon([tip, ...Lp(wL.map(([x, z]) => [x + dx, z] as P2))], 0.14, 0.036, 0xe0b52c); }
+        for (let i = 1; i < eL.length; i += 2) { const a = L(wL[i][0] + 0.25, wL[i][1]), b = L(eL[i][0] - 0.25, eL[i][1] + Math.min(1.0, (eL[i][0] - wL[i][0]) * 0.5)); marks.ribbon([a, b], 0.42, 0.036, 0xe0b52c); }
       }
     }
   }
