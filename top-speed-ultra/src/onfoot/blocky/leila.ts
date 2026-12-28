@@ -25,8 +25,8 @@ import { leilaPage, SHIFT } from './leila-paint';
 const DEG = Math.PI / 180;
 /** the head's ruler (m): 190 of them from her chin to the top of her hair */
 export const PX = 0.00167;
-export const TONES: LeilaTones = { skin: 0xffad74, sage: 0xa09c86, cream: 0xffe2cb, belt: 0x7a4526, bag: 0xc27a3e, shoe: 0x2b2524, gold: 0xd69e42, pearl: 0xf6ead8, nails: 0xf0b48e };
-export const HAIR = { hair: 0x60453b, light: 0x8c6c5e, dark: 0x35231f, gold: 0xc8902f };
+export const TONES: LeilaTones = { skin: 0xffad74, sage: 0x9fa087, cream: 0xffd8bc, belt: 0x7a4526, bag: 0xb87546, shoe: 0x3e3633, gold: 0xd69e42, pearl: 0xf6ead8, nails: 0xf0b48e };
+export const HAIR = { hair: 0x60453b, light: 0x8c6c5e, dark: 0x402b25, gold: 0xc8902f };
 export const FIT: LeilaFit = { a: 18 * DEG, armX: 0.136, pivY: 1.312, upper: 0.232, fore: 0.206, hand: 0.158, hipX: 0.0885, kneeX: 0.098, footX: 0.112, hipY: 0.9, kneeY: 0.51, ankleY: 0.105, ankleZ: -0.02, chinY: 1.4425 };
 const LAYOUT: Layout = {
   s: 1, H: 1.76, W: 0.18, Hh: 0.31, D: 0.25, tw: 0.25, twaist: 0.19, thip: 0.34, td: 0.17, arm: 0.077, armD: 0.085, leg: 0.15, legD: 0.17,

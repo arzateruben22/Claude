@@ -12,7 +12,7 @@ const G = (v: number, s: number) => Math.exp(-((v / s) ** 2)), TAU = Math.PI * 2
 export interface LeilaHair { hair: number; light: number; dark: number; gold: number }
 // ------------------------------------------------------------------------------------------------ the face
 /** the mask's rings: y; half its width; how far forward its front is */
-const MASK = [[-1, 3, 38], [0, 9, 48], [1, 14, 53], [2.5, 19, 57], [5, 25.6, 60], [8, 31.4, 61.4], [12, 37.4, 62], [16, 41.6, 62.4], [20, 44.8, 63], [25, 47.8, 63.8], [30, 50, 64.6], [36, 51.6, 65], [44, 52.8, 65], [52, 53.4, 64.6], [60, 53.4, 64], [70, 53, 64], [78, 52.4, 65.2], [88, 51.6, 67.2], [98, 50.2, 67.8], [108, 47.8, 66.8], [118, 44, 64.4], [128, 38.6, 60.4], [142, 27, 50]];
+const MASK = [[-1, 3, 38], [0, 9, 48], [1, 14, 53], [2.5, 19, 57], [5, 25.6, 60], [8, 29.6, 61.4], [12, 35, 62], [16, 39.4, 62.4], [20, 43, 63], [25, 46.6, 63.8], [30, 49.4, 64.6], [36, 51.6, 65], [44, 52.8, 65], [52, 53.4, 64.6], [60, 53.4, 64], [70, 53, 64], [78, 52.4, 65.2], [88, 51.6, 67.2], [98, 50.2, 67.8], [108, 47.8, 66.8], [118, 44, 64.4], [128, 38.6, 60.4], [142, 27, 50]];
 /** the nose: small, its tip turned up a little: y; how far it stands out; half its width */
 const NOSE = [[37, 0, 7], [39.4, 2.6, 7.2], [41.4, 6.8, 7.6], [43.6, 6.8, 7.4], [46, 7.8, 7.2], [49, 6.8, 7], [52.6, 7.2, 6.8], [57, 4.4, 7.2], [62, 2.4, 8], [68, 1, 9], [76, 0.2, 9], [84, 0, 10]];
 const P_FACE = 2.55;
@@ -72,21 +72,21 @@ const unit = (p: V3): V3 => { const l = Math.hypot(...p) || 1; return [p[0] / l,
 const curve = (K: V3[]) => (s: number): V3 => { const u = s * (K.length - 1), i = Math.max(0, Math.min(K.length - 2, Math.floor(u))), t = u - i, p = (k: number) => K[clamp(k, 0, K.length - 1)]; return [0, 1, 2].map((d) => { const a = p(i - 1)[d], q = p(i)[d], r = p(i + 1)[d], z = p(i + 2)[d]; return 0.5 * (2 * q + (r - a) * t + (2 * a - 5 * q + 4 * r - z) * t * t + (3 * q - a - 3 * r + z) * t * t * t); }) as V3; };
 /** the way her hair goes, seven lines a side from the parting (on her left) over the head and down to its ends: from the one along her
  *  forehead (first) to the one down the middle of her back (last, the same for both sides). Ten places a line */
-const BACK: V3[] = [[11, 184, -22], [5, 184, -50], [1, 168, -84], [0, 134, -112], [0, 90, -127], [0, 42, -130], [0, -4, -143], [0, -58, -158], [0, -122, -162], [0, -196, -142]];
+const BACK: V3[] = [[11, 184, -22], [5, 184, -50], [1, 168, -84], [0, 134, -112], [0, 90, -127], [0, 42, -130], [0, -4, -143], [0, -58, -158], [0, -122, -162], [0, -212, -140]];
 const RIGHT: V3[][] = [
-  [[25, 122, 64], [6, 127, 70], [-19, 120, 69.5], [-41, 104, 61], [-57, 80, 43], [-65, 46, 18], [-68, 8, -8], [-78, -40, -52], [-94, -92, -74], [-92, -146, -84]],
+  [[25, 122, 64], [6, 127, 70], [-19, 120, 69.5], [-41, 104, 61], [-54, 81, 36], [-60, 54, 2], [-62, 14, -18], [-76, -40, -54], [-94, -92, -74], [-92, -146, -84]],
   [[25, 135, 63], [2, 148, 68], [-31, 143, 62], [-65, 119, 46], [-88, 85, 24], [-93, 48, 2], [-98, 6, -16], [-118, -38, -52], [-122, -88, -74], [-116, -150, -86]],
   [[24, 152, 52], [-3, 169, 50], [-41, 161, 38], [-80, 131, 18], [-108, 91, -8], [-108, 45, -30], [-118, 3, -50], [-140, -42, -74], [-136, -96, -88], [-124, -160, -95]],
   [[21, 167, 32], [-9, 183, 22], [-50, 171, 4], [-86, 138, -22], [-108, 95, -46], [-104, 48, -66], [-114, 2, -86], [-132, -47, -104], [-122, -107, -114], [-104, -172, -112]],
-  [[17, 177, 10], [-11, 189, -8], [-47, 176, -34], [-75, 141, -62], [-89, 95, -86], [-84, 46, -98], [-92, -1, -118], [-100, -52, -136], [-88, -112, -144], [-72, -184, -130]],
-  [[13, 183, -8], [-7, 188, -32], [-29, 173, -66], [-44, 137, -98], [-52, 92, -118], [-50, 44, -122], [-54, -3, -137], [-56, -56, -154], [-48, -119, -158], [-36, -194, -140]], BACK];
+  [[17, 177, 10], [-11, 189, -8], [-47, 176, -34], [-75, 141, -62], [-89, 95, -86], [-84, 46, -98], [-92, -1, -118], [-100, -52, -136], [-88, -112, -144], [-72, -196, -128]],
+  [[13, 183, -8], [-7, 188, -32], [-29, 173, -66], [-44, 137, -98], [-52, 92, -118], [-50, 44, -122], [-54, -3, -137], [-56, -56, -154], [-48, -119, -158], [-37, -208, -138]], BACK];
 const LEFT: V3[][] = [
   [[25, 122, 64], [35, 118, 61.5], [44, 108, 54], [49, 95, 42], [51, 78, 24], [54, 50, -10], [59, 8, -26], [72, -34, -52], [88, -84, -70], [92, -140, -82]],
   [[25, 135, 63], [43, 140, 57], [63, 124, 43], [81, 99, 23], [92, 70, 0], [90, 38, -22], [94, 3, -38], [112, -38, -60], [118, -88, -78], [112, -146, -88]],
   [[24, 152, 52], [47, 159, 42], [73, 139, 23], [93, 107, 0], [104, 70, -24], [98, 36, -46], [106, -2, -62], [128, -45, -82], [130, -97, -94], [118, -155, -98]],
   [[21, 167, 32], [47, 173, 15], [75, 151, -8], [95, 113, -32], [102, 70, -54], [96, 34, -72], [106, -6, -90], [124, -50, -106], [116, -110, -114], [98, -168, -110]],
-  [[17, 177, 10], [41, 179, -14], [63, 157, -42], [79, 117, -70], [84, 72, -90], [80, 32, -104], [88, -8, -122], [96, -56, -138], [84, -116, -144], [68, -182, -128]],
-  [[13, 183, -8], [25, 181, -36], [37, 160, -72], [46, 120, -102], [50, 76, -118], [48, 33, -126], [52, -9, -141], [54, -61, -156], [46, -123, -158], [34, -192, -138]], BACK];
+  [[17, 177, 10], [41, 179, -14], [63, 157, -42], [79, 117, -70], [84, 72, -90], [80, 32, -104], [88, -8, -122], [96, -56, -138], [84, -116, -144], [70, -193, -126]],
+  [[13, 183, -8], [25, 181, -36], [37, 160, -72], [46, 120, -102], [50, 76, -118], [48, 33, -126], [52, -9, -141], [54, -61, -156], [46, -123, -158], [36, -206, -136]], BACK];
 /** what the hair is wrapped round, by the height: which way is out */
 const axis = (p: V3): V3 => [clamp(p[0], -30, 30) * 0.3, Math.min(p[1] - 2, 84), lerp(-62, -26, smooth(-40, 90, p[1]))];
 export interface LeilaBones { head: number; chest: number; hang: [number, number, number] }
@@ -102,44 +102,44 @@ export function leilaHead(M: MeshBuild, f: Frame, lod: Lod, b: LeilaBones, t: Le
   const mid = rgb(t.hair), light = rgb(t.light), dark = rgb(t.dark), tangents: Tan[] = [], h0 = M.verts;
   const tangent = (L: V3[], j: number) => unit(sub(L[Math.min(L.length - 1, j + 1)], L[Math.max(0, j - 1)]));
   // the hair itself: broad locks side by side, low and smooth over the head, round and waving where they hang, each to its own soft end
-  const ns = [40, 16, 8][lod], per = [7, 4, 2][lod], ss = Array.from({ length: ns + 1 }, (_, i) => i / ns);
+  const ns = [48, 16, 8][lod], per = [7, 4, 2][lod], ss = Array.from({ length: ns + 1 }, (_, i) => i / ns);
   const wave = (s: number) => smooth(0.36, 0.56, s), sway = (s: number, k: number) => 13 * wave(s) * Math.sin(s * 23 + k);
   const lines = (sd: number) => (sd > 0 ? LEFT : RIGHT);
   /** a layer of them: how many a side, where the first starts, how far in it lies, how long its ends are */
   const layer = (sd: number, count: number, from: number, deep: number, ends: number[], s0: number, uv: number) => {
     const cols: { l: number; q: number }[] = []; for (let l = 0; l < count; l++) for (let i = 0; i <= per; i++) cols.push({ l, q: i / per });
     const ts = ss.map((s) => lerp(s0, 1, s)), P = cols.map(({ l, q }) => ts.map((s): V3 => {
-      const pin = smooth(0.8, 1, s) * 0.95, U = l + from + lerp(q, 0.5, pin), G0 = lines(U > 6 ? -sd : sd), K = G0[0].map((_, j) => curve(G0.map((g) => g[j]))((U > 6 ? 12 - U : U) / 6)), end = lerp(1, ends[l], smooth(0.6, 1, s)), C = curve(K), p = C(s * end), o = unit(sub(p, axis(p))), r = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)), w = wave(s), T = unit(sub(C(Math.min(1, s * end + 0.02)), C(Math.max(0, s * end - 0.02)))), side = cross(T, o), ph = l * 0.8 + deep * 0.1;
-      const start = smooth(0, 0.05, s), up = (lod === 2 ? 2 : lerp(4.4, 15, w) * (r - 0.55) * lerp(0.4, 1, start)) + 8 * w * Math.cos(s * 23 + ph) - deep * w;
+      const pin = 1 - Math.sqrt(Math.max(0, 1 - clamp((s - 0.74) / 0.26) ** 2.2)), U = l + from + lerp(q, 0.5, pin), G0 = lines(U > 6 ? -sd : sd), K = G0[0].map((_, j) => curve(G0.map((g) => g[j]))((U > 6 ? 12 - U : U) / 6)), end = lerp(1, ends[l], smooth(0.6, 1, s)), C = curve(K), p = C(s * end), o = unit(sub(p, axis(p))), r = Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)), w = wave(s), T = unit(sub(C(Math.min(1, s * end + 0.02)), C(Math.max(0, s * end - 0.02)))), side = cross(T, o), ph = l * 1.4 + deep * 0.1 + (sd > 0 ? 0.7 : 0);
+      const start = smooth(0, 0.05, s), up = (lod === 2 ? 2 : lerp(4.4, 15, w) * (1 - pin) * (r - 0.55) * lerp(0.4, 1, start)) + 5 * w * Math.cos(s * 23 + ph) - deep;
       return add(add(p, o, up), side, sway(s, ph - 0.9) * (lod === 2 ? 0.7 : 1) * (l + from + q < 0.01 ? smooth(0.5, 0.7, s) : 1)); }));
-    put(M, f, P, { bone: b.head, about: axis, rough: 0.6, uvij: (i, j) => [KIND.hair + uv + cols[i].l * 2.3 + cols[i].q * 1.9, ts[j] * 1.5], color: (i, j) => {
-      const { l, q } = cols[i], gap = lod === 2 ? 1 : smooth(0, 0.34, Math.min(q, 1 - q)), s = ts[j], w = wave(s), bow = 0.5 + 0.5 * Math.cos(s * 23 + l * 0.8 + deep * 0.1); tangents.push([M.verts, tangent(P[i], j), 0.62 * gap * smooth(0.02, 0.12, s) * lerp(1, 0.45 + 0.55 * bow, w)]);
+    put(M, f, P, { bone: b.head, about: axis, rough: 0.6, uvij: (i, j) => [KIND.hair + uv + ((cols[i].l * 3) % 7) + cols[i].q * 14, ts[j] * 1.5], color: (i, j) => {
+      const { l, q } = cols[i], gap = lod === 2 ? 1 : smooth(0, 0.34, Math.min(q, 1 - q)), s = ts[j], w = wave(s), bow = 0.5 + 0.5 * Math.cos(s * 23 + l * 1.4 + deep * 0.1 + (sd > 0 ? 0.7 : 0)); tangents.push([M.verts, tangent(P[i], j), 0.62 * gap * smooth(0.02, 0.12, s) * lerp(1, 0.45 + 0.55 * bow, w)]);
       return mulc(mixc(mixc(dark, mid, lerp(0.34, 1, gap)), light, gap * (0.3 + 0.2 * ((l * 5) % 3) / 2) * lerp(0.6 + 0.4 * G(s - 0.24, 0.14), bow, w)), (deep ? 0.8 : 1) * lerp(0.7, 1, smooth(0, 0.05, s)) * lerp(1, 0.8 + 0.2 * bow, w)); } });
   };
   for (const sd of [1, -1]) {
-    const G0 = lines(sd); layer(sd, 6, 0, 0, [0.92, 1, 0.92, 0.99, 0.93, 1], 0, sd > 0 ? -30 : -15);
+    const G0 = lines(sd); layer(sd, 6, 0, 0, [0.95, 1, 0.97, 1, 0.98, 1.0], 0, sd > 0 ? -30 : -27);
     // (under them a second row, each behind where two of the first meet; the last goes across the middle of her back)
-    if (lod < 2) layer(sd, sd > 0 ? 6 : 5, 0.5, 11, [0.94, 1, 1.0, 0.94, 1, 1.04], 0.36, sd > 0 ? 0 : 14);
+    if (lod < 2) layer(sd, sd > 0 ? 6 : 5, 0.5, 13, [0.97, 1, 1, 0.98, 1, 1], 0.36, sd > 0 ? -9 : -6);
     // the hair's under side, dark, seen beside her neck and under the ends
-    const kn = [8, 5, 3][lod], sn = [12, 7, 4][lod], I = Array.from({ length: kn + 1 }, (_, i) => Array.from({ length: sn + 1 }, (_, j): V3 => { const s = lerp(0.42, 0.84, j / sn), p = curve(G0[0].map((_, k) => curve(G0.map((g) => g[k]))(i / kn)))(s), o = unit(sub(p, axis(p))); return add(p, o, -20 - 5 * Math.min(1, i / 2)); }));
+    const kn = [8, 5, 3][lod], sn = [12, 7, 4][lod], I = Array.from({ length: kn + 1 }, (_, i) => Array.from({ length: sn + 1 }, (_, j): V3 => { const s = lerp(0.1, 0.82, j / sn), p = curve(G0[0].map((_, k) => curve(G0.map((g) => g[k]))(i / kn)))(s), o = unit(sub(p, axis(p))); return add(p, o, lerp(-5, -20, smooth(0.15, 0.45, s)) - 4 * Math.min(1, i / 2)); }));
     put(M, f, I, { bone: b.head, about: (p) => add(p, unit(sub(p, axis(p))), 100), rough: 0.8, uvij: (i, j) => [KIND.hair + 28 + i * 0.3, j * 0.12], color: () => { tangents.push([M.verts, [0, -1, 0], 0]); return mulc(dark, 1.3); } });
   }
   /** a lock of its own: along a line of places, so wide and so thick, flat side out, thinning to its tip */
   const lock = (L: V3[], w: (s: number) => number, th: number, o: { seed: number; out?: (p: V3) => V3; tone?: number; m?: number }) => {
     const m = o.m ?? [9, 6, 4][lod], T = L.map((_, j) => tangent(L, j)), P = L.map((p, j) => { const s = j / (L.length - 1), n0 = unit(o.out ? o.out(p) : sub(p, axis(p))), sx = unit(cross(T[j], n0)), n = cross(sx, T[j]), W = w(s); return Array.from({ length: m + 1 }, (_, i): V3 => { const q = (i / m) * TAU, x = Math.cos(q) * W, y = Math.sin(q) * W * th * (1 + 0.14 * Math.cos(q * 3 + o.seed)); return add(add(p, sx, x), n, y); }); });
-    put(M, f, P, { bone: b.head, wrapJ: true, about: ((p: V3) => { let best = L[0], d = 1e9; for (const q of L) { const e = Math.hypot(...sub(p, q)); if (e < d) { d = e; best = q; } } return best; }), rough: 0.6, uvij: (i, j) => [KIND.hair + 5 + o.seed * 1.1 + Math.abs(j / m - 0.5) * 2.6, (i / (L.length - 1)) * 1.1 + o.seed * 0.2], color: (i, j) => {
+    put(M, f, P, { bone: b.head, wrapJ: true, about: ((p: V3) => { let best = L[0], d = 1e9; for (const q of L) { const e = Math.hypot(...sub(p, q)); if (e < d) { d = e; best = q; } } return best; }), rough: 0.6, uvij: (i, j) => [KIND.hair + 2 + o.seed * 0.7 + Math.abs(j / m - 0.5) * 18, (i / (L.length - 1)) * 1.1 + o.seed * 0.2], color: (i, j) => {
       const q = (j / m) * TAU, up = 0.5 + 0.5 * Math.sin(q); tangents.push([M.verts, T[i], 0.6 * up]); return mulc(mixc(mixc(dark, mid, 0.3 + 0.7 * up), light, 0.42 * up), o.tone ?? 1); } });
   };
-  const line = (n: number, g: (s: number) => V3) => Array.from({ length: n + 1 }, (_, i) => g(i / n)), N = [22, 11, 6][lod];
+  const line = (n: number, g: (s: number) => V3) => Array.from({ length: n + 1 }, (_, i) => g(i / n)), N = [34, 12, 6][lod];
   // the locks of their own: two swept off the forehead, the big one that falls over her right shoulder to the chest, the wide waves outside
   const own: [number, V3[], number, number][] = [
-    [15, [[24, 127, 60], [6, 137, 68], [-20, 132, 68], [-46, 115, 58], [-70, 90, 38], [-90, 66, 16], [-103, 40, 0], [-100, 10, -8], [-112, -22, -26]], 0.42, 1],
-    [17, [[23, 146, 54], [-4, 161, 58], [-38, 154, 49], [-72, 130, 32], [-99, 98, 8], [-114, 66, -10], [-110, 34, -24], [-120, 0, -40], [-142, -36, -60], [-144, -72, -74], [-132, -104, -80], [-140, -134, -84]], 0.42, 2],
-    [23, [[-54, 96, 34], [-64, 66, 18], [-70, 34, 8], [-68, 4, 18], [-50, -30, 42], [-42, -62, 62], [-52, -94, 80], [-46, -120, 88], [-22, -136, 86]], 0.5, 3],
-    [15, [[-66, 50, 2], [-84, 18, -2], [-90, -14, 14], [-74, -48, 46], [-66, -76, 66], [-72, -104, 78], [-60, -124, 82]], 0.5, 4],
-    [13, [[25, 128, 60], [40, 132, 60], [58, 118, 47], [75, 95, 28], [92, 70, 8], [100, 44, -10], [95, 14, -24], [104, -16, -38]], 0.42, 5],
-    [16, [[60, 60, -14], [72, 36, -20], [82, 8, -28], [98, -22, -42], [122, -52, -62], [134, -84, -76], [122, -114, -84], [130, -142, -86]], 0.55, 6]];
-  for (const [w, K, th, k] of own) if (lod < 2 || k < 5) lock(line(N, curve(K)), (s) => w * lerp(k === 4 || k === 6 ? 0.5 : 0.3, 1, smooth(0, 0.25, s)) * Math.max(0.03, 1 - smooth(0.6, 1.02, s) ** 1.5), th, { seed: k * 3, tone: 1, m: k === 3 ? [14, 8, 5][lod] : undefined });
+    [15, [[24, 127, 60], [6, 137, 68], [-20, 132, 68], [-45, 114, 58], [-68, 92, 36], [-90, 70, 12], [-104, 44, -4], [-99, 14, -14], [-112, -20, -32]], 0.42, 1],
+    [17, [[23, 146, 54], [-4, 161, 58], [-38, 154, 49], [-72, 130, 32], [-99, 98, 8], [-121, 66, -10], [-108, 34, -24], [-118, 0, -40], [-147, -34, -60], [-146, -72, -74], [-130, -106, -80], [-142, -138, -84]], 0.42, 2],
+    [23, [[-72, 102, -8], [-79, 74, -16], [-81, 42, -9], [-73, 8, 14], [-47, -26, 42], [-37, -58, 62], [-54, -92, 80], [-50, -118, 88], [-18, -132, 86]], 0.5, 3],
+    [15, [[-84, 60, -10], [-94, 20, -6], [-92, -14, 12], [-74, -48, 46], [-66, -76, 66], [-72, -104, 78], [-60, -124, 82]], 0.5, 4],
+    [13, [[25, 128, 60], [40, 132, 60], [59, 119, 47], [78, 96, 28], [97, 70, 6], [106, 44, -12], [99, 14, -28], [110, -16, -44]], 0.42, 5],
+    [16, [[60, 60, -14], [72, 36, -20], [82, 8, -28], [100, -20, -42], [130, -50, -62], [139, -84, -76], [122, -116, -84], [134, -148, -86]], 0.55, 6]];
+  for (const [w, K, th, k] of own) if (lod < 2 || k < 5) lock(line(N, curve(K)), (s) => w * lerp(k === 4 || k === 6 ? 0.5 : k === 3 ? 0.12 : 0.3, 1, smooth(0, 0.25, s)) * Math.max(0.03, 1 - smooth(0.6, 1.02, s) ** 1.5), th, { seed: k * 3, tone: 1, m: k === 3 ? [18, 8, 5][lod] : undefined });
   const h1 = M.verts;
   // the hoops: gold, a little open rings hanging from the lobes
   if (lod < 2) for (const sd of [1, -1]) { const n = lod ? 10 : 22, m = lod ? 4 : 7, c: V3 = [sd * 58.5, 38, 1]; put(M, f, Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = (i / n) * TAU, r = (j / m) * TAU, R = 7.4 + 1.75 * Math.cos(r), a = Math.sin(q) * R; return [c[0] + sd * (0.62 * a + 1.75 * Math.sin(r) * 0.78), c[1] + Math.cos(q) * R, c[2] + 0.78 * a - 1.75 * Math.sin(r) * 0.62]; })), { bone: b.head, wrap: true, wrapJ: true, rough: 0.3, about: (p) => { const d = sub(p, c), a = d[0] * sd * 0.62 + d[2] * 0.78, l = Math.hypot(a, d[1]) || 1; return [c[0] + sd * 0.62 * (a / l) * 7.4, c[1] + (d[1] / l) * 7.4, c[2] + 0.78 * (a / l) * 7.4]; }, uvij: () => [KIND.plain + 0.5, STUFF.gold], color: () => rgb(t.gold) }); }

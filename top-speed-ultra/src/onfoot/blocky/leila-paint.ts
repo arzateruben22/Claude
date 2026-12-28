@@ -36,7 +36,7 @@ export const EX = [11, 42.4] as const;
 export const linerTop = (x: number) => at(EYE, Math.max(EX[0], Math.min(EX[1], x)), 2) + lerp(1.1, 4.4, smooth(12, 28, x)) + 0.9 * smooth(28, 40, x);
 export const WING = (x: number) => 73.2 + (x - 41.5) * 0.5 + 0.03 * (x - 41.5) ** 2;
 /** the brow: x; its bottom; its top: soft, full, a gentle arch */
-const BROW = [[7.8, 89.4, 93.6], [9.6, 88.4, 95.4], [13, 88.8, 96.6], [18, 90.2, 97.8], [24, 92, 99.2], [30, 93.6, 100.2], [35, 94, 99.8], [39, 93.3, 97.9], [43, 91.4, 94.6], [46.6, 88.8, 90]];
+const BROW = [[7.8, 90.4, 93.8], [9.6, 89.6, 95.6], [13, 89.8, 96.8], [18, 90.7, 97.9], [24, 92, 99], [30, 93.1, 99.7], [35, 93.4, 99.3], [39, 92.9, 97.7], [43, 91.4, 94.8], [46.6, 89.2, 90.4]];
 /** the lips: x; the upper lip's top; the line they meet on; the lower lip's bottom: a closed, easy smile */
 export const LIPS = [[0.0, 30, 27.2, 22], [2.1, 30.5, 27.1, 22], [4.4, 31, 27.1, 22.1], [7.1, 30.6, 27.3, 22.6], [9.7, 30.2, 27.8, 23.6], [12.4, 30.2, 28.5, 25], [14.7, 30.8, 29.5, 27.2], [16.6, 31.5, 30.6, 29.3], [18.2, 32.4, 32, 31.6]];
 const IRIS = { x: 26.2, y: 67.6, r: 10.3 }, SMILE = 18.2;
@@ -62,7 +62,7 @@ function painter(t: LeilaPaint) {
     // (even, warm tan skin: a wide soft blush, warm at the nose, light on the forehead)
     c = mix(c, rose, 0.55 * G(X - 32, 13) * G(y - 45, 11) + 0.3 * G(x, 8) * G(y - 45, 7) + 0.1 * smooth(38, 48, X) * smooth(52, 78, y));
     c = mix(c, light, 0.3 * G(x, 24) * G(y - 106, 15) + 0.22 * G(x, 3.6) * G(y - 58, 11) + 0.35 * G(x, 7) * G(y - 41, 2.6) + 0.24 * G(x, 9) * G(y - 9, 5));
-    c = mix(c, light, 0.25 * smooth(26, 6, y) * smooth(4, 30, X + y)); c = mix(c, mix(skin, [255, 232, 200], 0.6), 0.75 * smooth(17, 3, y));
+    c = mix(c, light, 0.25 * smooth(26, 6, y) * smooth(4, 30, X + y)); c = mix(c, mix(skin, [255, 232, 200], 0.6), 0.75 * smooth(17, 3, y) + 0.6 * smooth(30, 48, X) * smooth(46, 18, y) * smooth(3, 17, y));
     c = mix(c, k3(skin, 0.7, 0.5, 0.42), 0.34 * smooth(1.15, 0.35, Math.hypot((X - 4.4 - (y - 41) * 0.5) / 2, (y - 41.2 - (X - 4.4) * 0.15) / 0.95)));
     c = mix(c, shadeC, 0.16 * G(Math.hypot(X - 5.4, (y - 43.6) * 0.95) - 3.5, 0.9) * smooth(6, 8.6, X) * smooth(39.6, 42, y) + 0.06 * G(x, 5) * G(y - 39.4, 1.2) + 0.22 * G(x, 8) * G(y - 17.6, 1.8));
     return c;
@@ -116,8 +116,8 @@ function painter(t: LeilaPaint) {
   const mouth = (x: number, y: number, st: State): C => {
     let c = base(x, y); const k = Math.min(SMILE, x), talk = st === 'talk'; let top = at(LIPS, k, 1), m = at(LIPS, k, 2), bot = at(LIPS, k, 3); const e = Math.max(0, 1 - (k / SMILE) ** 2.2);
     const gap = talk ? 5.4 * Math.sqrt(e) * smooth(17.7, 13.2, k) : 0, u0 = m + gap * 0.16, l0 = m - gap; if (talk) { top += 0.5 * e; bot -= 2.6 * e; }
-    c = mix(c, shadeC, 0.6 * G(x - 19.1, 1.2) * G(y - 33.4 - (x - 18.2) * 0.8, 1.2));
-    const upC = k3(skin, 0.86, 0.6, 0.62), lowC = k3(skin, 0.95, 0.68, 0.72), deep = k3(skin, 0.58, 0.32, 0.28), wide = smooth(18.4, 17.2, x), inUp = smooth(top + 0.6, top - 0.5, y) * smooth(u0 - 0.2, u0 + 0.2, y) * wide, inLow = smooth(bot - 0.7, bot + 0.6, y) * smooth(l0 + 0.2, l0 - 0.2, y) * wide;
+    c = mix(c, k3(skin, 0.6, 0.36, 0.3), 0.85 * G(x - 18.9, 1) * G(y - 33.4 - (x - 18.2) * 0.8, 1.2));
+    const upC = k3(skin, 0.8, 0.5, 0.54), lowC = k3(skin, 0.9, 0.6, 0.64), deep = k3(skin, 0.58, 0.32, 0.28), wide = smooth(18.4, 17.2, x), inUp = smooth(top + 0.6, top - 0.5, y) * smooth(u0 - 0.2, u0 + 0.2, y) * wide, inLow = smooth(bot - 0.7, bot + 0.6, y) * smooth(l0 + 0.2, l0 - 0.2, y) * wide;
     c = mix(c, mix(upC, deep, 0.35 * smooth(u0 + 1.8, u0, y)), inUp * 0.86); c = mix(c, mix(mix(lowC, deep, 0.3 * smooth(l0 - 1.4, l0, y)), light, 0.34 * G(y - (l0 + bot) / 2, 1.5) * G(x, 8)), inLow * 0.84); damp(0.6, Math.max(inUp, inLow) * 0.7);
     if (talk) {
       const ins = smooth(l0 - 0.1, l0 + 0.4, y) * smooth(u0 + 0.1, u0 - 0.4, y) * smooth(17, 15, x), tl = u0 - 2.6 + 0.008 * x * x; c = mix(c, mix(mix([64, 20, 20], [196, 96, 90], 0.85 * G(x, 8) * smooth(l0 + 2.6, l0 + 0.4, y)), mix([250, 244, 236], [190, 156, 144], 0.8 * smooth(8, 15, x)), smooth(tl - 0.25, tl + 0.25, y) * smooth(15.4, 13.4, x)), ins); damp(0.8, ins);
