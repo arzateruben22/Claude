@@ -2674,3 +2674,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   (`mateo-reyes`), Danny, Tyrone (`marcus-bell`) and Kate, in the smooth style of the Leila and Jessica cards, and asked: "How doable
   is this ?". Answered: doable the way Chad was rebuilt; queued behind Leila and Jessica, not started until the owner says go.
   The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
+- ~2:45 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
+  Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
