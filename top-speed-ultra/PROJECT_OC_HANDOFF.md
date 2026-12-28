@@ -18,9 +18,11 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 28, 2026, 4:30 AM PT
+## Where things stand · December 28, 2026, 7:48 AM PT
 
-**v124 is live since 4:30 AM PT Dec 28** (0d54c2b32 (merged as 224342a9d) on `claude/pursuit-one`; main `1798460988-a592`, V&V `1798460991-7ee2`): everyone's last thumbs and fingertips, getting out on Ultra without the grey fog, traffic jams, sound that stops when you leave, about 20 small repairs. The full list, the tests and the known leftovers are in the progress log.
+**v125 is live since 7:48 AM PT Dec 28** (ef9c70ec8 on `claude/pursuit-one`; main `1798472903-044a`, V&V `1798472906-4266`): getting out keeps your car's true colour and the drive's light on Ultra and High, no grey on Retro, solid paint, cabin floors, better hands, much less memory on Ultra, and about 20 small repairs. The full list, the tests and the known leftovers are in the progress log.
+
+Before it: **v124, live since 4:30 AM PT Dec 28** (0d54c2b32 (merged as 224342a9d) on `claude/pursuit-one`; main `1798460988-a592`, V&V `1798460991-7ee2`): everyone's last thumbs and fingertips, getting out on Ultra without the grey fog, traffic jams, sound that stops when you leave, about 20 small repairs. The full list, the tests and the known leftovers are in the progress log.
 
 Before it: **v123, live since 2:40 AM PT Dec 28** (0eb9f33e0 on `claude/pursuit-one`; main `1798454435-9b8f`, V&V `1798454439-5da0`): the OC Halo, Luna's rings on every finger in every car, no lone fingertip when getting out, the speed's arc clear of the number, and about ten small repairs. (Not in it: getting out on Ultra without the grey picture; taken out again before release, see the next update.)
 
@@ -34,7 +36,7 @@ Before it: **v120, live since 12:18 AM PT Dec 28** (394613a8c on `claude/pursuit
 
 | update | what | branch | state |
 |---|---|---|---|
-| Monday morning | v124 is live (row above). **The next small update**: your car's colour and light at the swap on Ultra, Luna's skirt on a seat, a sip that reaches the mouth, the black road by night at Vega & Vinnie's, Danny's wrist at full lock, Jessica's finger at full lock, jams with the wheel turned, bartenders who turn smoothly | to join onto v124: `claude/luna-seated-*` aebda4f31 + 84927fcdd, `claude/finger-strand-2026-12-28` 2e01b369d, `claude/vscripts-e-2026-12-27`, `claude/v117-helper-7` (b92cc20a3 and d477c90d6), `claude/v117-helper-4` 4127e0e54; helpers 1, 6 and 8 still to report |
+| Monday morning | v125 is live (row above). **The next small update**: police cars no longer inside each other (`claude/rovente-front-a-2026-12-27` 97781a243; its Heat 5 runs are still being compared, so not to join yet), the Rovente's dark door seal (Front C), your car on foot after the swap: door tops, the OC Halo's sill, the Folata by day (helper 7, a7e4ca695), people's simpler bodies in less memory (`claude/people-lod-memory-2026-12-28`, helper 3), bartenders who turn smoothly and the known test failures (`claude/known-failures-2026-12-28`, helper 1; the big screen at Vega & Vinnie's works again) | each on its own branch, to join onto v125 |
 | about 8 AM | the OC Monarch: only in the owner's test build; show them, ask how players get it | `claude/monarch-2026-12-27`, `claude/monarch-cockpit-2026-12-27` | being built; work orders `owner-refs/briefs/hands-halo-monarch-2026-12-27.md` |
 
 **Also in work:** Ultra graphics, second leap, step 1 (`claude/ultra-graphics-fable-2026-12-27`, the owner's Fable session: it joins the newest line, then an independent check runs again; private iPhone test page made, not yet shown to the owner). The one-frame blue flash is found and repaired (a road triangle with a corner in the eye's own plane was drawn over the cabin; `src/game/render/eye-plane.ts`, in the next update).
