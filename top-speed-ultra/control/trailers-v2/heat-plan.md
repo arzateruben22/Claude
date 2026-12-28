@@ -21,7 +21,7 @@ One patrol car catches a crimson Rovente in its sights, then the whole chase hin
 
 ## First second
 
-Use frames 15–44 of `v2-h1` for the test shot and main opening. The other two hooks are `v2-h2` 45–74, inside the truck gap, and `v2-h4` 0–29, caught by the searchlight. Keep the same first beat on all three.
+Use frames 15–44 of `v2-h1` for the test shot and main opening. The other two hooks are `v2-h2` 45–74, inside the truck gap, and `v2-h4` 0–29, caught by the searchlight. Keep the same first beat on all three. B and C preview later action without a heat number. Replace only frames 0–29 to test them.
 
 ## Capture checks
 

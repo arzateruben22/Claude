@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 import subprocess as sp
@@ -24,7 +25,31 @@ RESAMPLE = Image.Resampling.LANCZOS
 FF = ['ffmpeg', '-hide_banner', '-nostdin', '-loglevel', 'error', '-y']
 FILENAMES = {'T1':'T1-after-dark', 'T1V':'T1-after-dark-vertical', 'T2':'T2-heat-5', 'T3':'T3-friday-night'}
 LINES = [(0,57,'Do you know\nwho I am?'), (67,114,'Not sure.\nAsk at the bar.'),
-         (135,177,'Wait. Is that Chad?'), (183,236,'Can I get a picture?'), (570,627,'Can we get one too?')]
+         (135,177,'Wait. Is that Chad?'), (183,236,'Can I get a picture?'), (570,627,'Can we get\na picture too?')]
+
+# (edit in, edit out, first usable source). The turntable holds the same
+# frame until showDoors. The venue can return a cleared canvas for one
+# frame after a simulated time skip. Stay inside each camera angle and
+# stretch only the usable motion, so the TV and cheer both start at 11.2.
+TRIMS = {
+    'night-wings': [(0,72,6)],
+    'night-wings-v': [(0,72,6)],
+    'fr-goal': [(0,33,1),(81,114,82)],
+}
+
+
+def read_frame(folder, shot, f):
+    def read(j):
+        with Image.open(folder/f'f{j:04}.jpg') as source:
+            return source.convert('RGB')
+    for start,stop,first in TRIMS.get(shot,[]):
+        if start <= f < stop:
+            whole,part = divmod((f-start)*(stop-1-first),stop-1-start)
+            im = read(first+whole)
+            if part:
+                im = Image.blend(im,read(first+whole+1),part/(stop-1-start))
+            return im
+    return read(f)
 
 
 def run(args):
@@ -113,7 +138,7 @@ def card(size, i, length, film):
     label(im,(cx,cy+(483 if tall else 455)),'Ultra graphics sold separately',42,'#dde2ed')
     item = 'Chad and the Rovente' if film=='T3' else 'Rovente'
     label(im,(cx,cy+(540 if tall else 510)),item+' sold separately',41,'#dde2ed')
-    label(im,(cx,cy+(595 if tall else 565)),'Chad Pack (18+)',39,'#dde2ed')
+    label(im,(cx,cy+(595 if tall else 565)),'in the Chad Pack (18+)',39,'#dde2ed')
     return im
 
 
@@ -140,6 +165,19 @@ def print_frame(source, film, i, shot, f, title=True):
     # Small, bounded highlight halation. The centre stays at the source resolution.
     w,h = source.size
     pic = ImageEnhance.Color(source.point(curve(film))).enhance(1.035 if film!='T3' else 1.055)
+    if shot.startswith('night-eye') and f < 26:
+        # The running lights stay on even with the beams dipped. Open the
+        # exposure with the beam cue, leaving some colour in the dark paint.
+        t = max(0,(f-19)/7)
+        gain = .58+.42*t*t*(3-2*t)
+        pic = pic.point([round(x*gain) for x in range(256)]*3)
+    if (shot=='v2-h2' and f<45) or (shot=='v2-h5' and f>=95):
+        # The front faces away from the sunset. Open the shadow reds.
+        pic = pic.point([round(x+0.28*x*(1-x/255)**2) for x in range(256)]+list(range(256))*2)
+    if shot=='fr-fans':
+        # The fan turns away from the overhead lights to face her idol.
+        lift = .63 if f<42 else .23
+        pic = pic.point([round(x+lift*x*(1-x/255)**2) for x in range(256)]*3)
     bloom = pic.resize((w//8,h//8), Image.Resampling.BOX).point(
         [max(0,round((x-154)*.17)) for x in range(256)]*3)
     pic = ImageChops.screen(pic,bloom.filter(ImageFilter.GaussianBlur(2.3)).resize(pic.size,Image.Resampling.BILINEAR))
@@ -162,10 +200,13 @@ def print_frame(source, film, i, shot, f, title=True):
     if title and film=='T3':
         for a,b,line in LINES:
             if a <= i < b:
-                label(pic,(504,1290 if a<570 else 440),line,77,shadow=True)
+                label(pic,(504,1290 if a<135 else 405),line,77,shadow=True)
     if title and film=='T2':
         for heat,start in enumerate([0,75,180,270,375],1):
             if start<=i<start+28:
+                # B and C preview later action before the chase starts.
+                if heat==1 and shot!='v2-h1':
+                    break
                 label(pic,(272,336),'HEAT  '+str(heat),84,'#fff6eb',max_w=364,title=True,shadow=True)
     return pic
 
@@ -200,17 +241,25 @@ def expose(job, shots, build, reshoot, skip_capture):
         if name in reshoot and stamp.exists():
             stamp.unlink()
         if not stamp.exists():
-            if skip_capture:
-                raise ValueError('Missing camera roll for this build: '+name)
-            dest.mkdir(parents=True,exist_ok=True)
-            print('Camera',name,signature,flush=True)
-            sp.run(['node',RIG/'capture.mjs','--unit='+take['unit'],'--build='+str(build),
-                    '--shot='+name,'--out='+str(dest)]+([f'--range={first}-{last}'] if partial else []),
-                   cwd=ROOT,check=True)
             log = f'capture-{first}.json' if last<take['frames']-1 else 'capture.json'
+            if skip_capture:
+                # Recheck a completed roll after trimming the discarded heads.
+                if name not in TRIMS or not (dest/name/log).exists() or name in reshoot:
+                    raise ValueError('Missing camera roll for this build: '+name)
+            else:
+                dest.mkdir(parents=True,exist_ok=True)
+                print('Camera',name,signature,flush=True)
+                env = os.environ.copy()
+                if take['walk'] and env.get('TRAILER_WALK_ANGLE'):
+                    env['TRAILER_ANGLE'] = env['TRAILER_WALK_ANGLE']
+                sp.run(['node',RIG/'capture.mjs','--unit='+take['unit'],'--build='+str(build),
+                        '--shot='+name,'--out='+str(dest)]+([f'--range={first}-{last}'] if partial else []),
+                       cwd=ROOT,check=True,env=env)
             trace = json.loads((dest/name/log).read_text())
-            if trace['frames']!=len(used) or trace['size']!=take['size'] or trace['errors']:
+            if trace['shot']!=name or trace['frames']!=len(used) or trace['size']!=take['size'] or trace['errors']:
                 raise ValueError('Incomplete or damaged capture: '+name)
+            if take['walk'] and (trace['onfoot']['quality']!='ultra' or trace['walk']['frames']!=last+1):
+                raise ValueError('Wrong preset or incomplete walk: '+name)
             if (trace.get('log') or {}).get('collisions') or any(row.get('over') for row in trace.get('trace',[])):
                 raise ValueError('Collision or end of run: '+name)
             if name.startswith('v2-h') and len(trace.get('trace',[]))!=last+1:
@@ -219,12 +268,15 @@ def expose(job, shots, build, reshoot, skip_capture):
                 raise ValueError('Garage shot ended before both doors opened')
             last = None
             for j in used:
+                if any(a<=j<first for a,_,first in TRIMS.get(name,[])):
+                    continue
                 path = dest/name/f'f{j:04}.jpg'
                 with Image.open(path) as pic:
                     if pic.size!=tuple(map(int,take['size'].split('x'))):
                         raise ValueError('Unexpected canvas: '+str(path))
                     key = hashlib.sha256(pic.tobytes()).digest()
-                    if key==last or pic.convert('L').getextrema()[1]<26:
+                    if key==last or pic.convert('L').getextrema()[1]<26 or pic.getbbox() is None or all(
+                            low==high for low,high in pic.getextrema()):
                         raise ValueError('Repeated or blank frame: '+str(path))
                     last = key
             stamp.write_text(signature)
@@ -274,7 +326,7 @@ def print_roll(edl, id, timeline, dest, kind, args):
               '-i',sound,'-map','0:v:0','-map','1:a:0','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
               '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset',
               'fast' if kind=='rough' else 'slow','-crf','18','-maxrate','9700k','-bufsize','13000k','-g','60',
-              '-c:a','aac','-b:a','256k','-movflags','+faststart',draft]
+              '-c:a','aac','-b:a','320k' if film=='T2' else '256k','-movflags','+faststart',draft]
     with sp.Popen(cmd,stdin=sp.PIPE) as enc:
         try:
             for i,(shot,f) in enumerate(timeline):
@@ -283,8 +335,7 @@ def print_roll(edl, id, timeline, dest, kind, args):
                 elif shot=='card':
                     im = card(size,f,card_length,film)
                 else:
-                    with Image.open(sources[shot]/f'f{f:04}.jpg') as source:
-                        rgb = source.convert('RGB')
+                    rgb = read_frame(sources[shot],shot,f)
                     im = print_frame(rgb,film,i,shot,f)
                     if full and i==cut['covers']:
                         cover = print_frame(rgb,film,i,shot,f,False)

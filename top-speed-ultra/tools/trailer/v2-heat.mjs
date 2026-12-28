@@ -49,16 +49,16 @@ export const HEAT = [
   // The single quarter-speed interval. At 35 mph relative speed the semi slides
   // almost six metres across the frame in those 45 recorded frames.
   run(2, 105, 'I-405 South', 8700, ['patrol', 'patrol', 'patrol'], {
-    clear: [250, 420], lane: [[0, 2]], off: 0.51, mph: [[0, 97], [89, 97], [104, 111]],
+    clear: [250, 420], lane: [[0, 2], [27, 2], [46, 2.24]], off: 0.92, mph: [[0, 97], [89, 97], [104, 111]],
     cars: [{ cls: 'semi', mph: 62, color: 0xf2f2ef }, { cls: 'truck', mph: 64, color: 0x365268 }],
     pace: [[0, 1], [45, 0.25], [90, 1]],
-    takes: [{ from: 0, units: [{ back: 6.8, lane: 1, order: 105, off: 0.34 }, { back: 19, lane: 2, order: 105 },
-      { back: 29, lane: 3, order: 101 }], cars: [{ ahead: 26.7, lane: 3, mph: 62 }, { ahead: 38, lane: 0, mph: 64 }] }],
+    takes: [{ from: 0, units: [{ back: 6.8, lane: 1, order: 105, off: 1.22 }, { back: 19, lane: 2, order: 105 },
+      { back: 29, lane: 3, order: 101 }], cars: [{ ahead: 30.2, lane: 3, mph: 62 }, { ahead: 38, lane: 0, mph: 64 }] }],
     rig: [
       { from: 0, at: [[0, 'car', [17.2, 3.4, 6.7]], [45, 'car', [12.6, 1.85, 4.6]]],
         look: [[0, 'car', [-4, 1.7, 0.62]], [45, 'car', [-1, 0.7, 0.63]]], fov: [[0, 49], [45, 58]] },
       { from: 45, at: [[45, 'car', [3.65, -1.45, 0.84]], [90, 'car', [3.05, -1.43, 0.56]], [105, 'car', [3.9, -1.42, 0.5]]],
-        look: [[45, 'car', [-4, -1.25, 0.66]], [105, 'car', [-3.5, -1.3, 0.58]]], fov: [[45, 60], [90, 51], [105, 61]] }
+        look: [[45, 'car', [-4, -1.47, 0.66]], [105, 'car', [-3.5, -1.52, 0.58]]], fov: [[45, 60], [90, 51], [105, 61]] }
     ]
   }, 'A three-car squeeze. Slip the lens down the right flank as a semi goes past.'),
 
@@ -85,7 +85,7 @@ export const HEAT = [
       { back: 34, lane: 0, order: 157 }, { back: -105.4, lane: 2, order: 45 }
     ], cars: [{ ahead: 83, lane: 3, mph: 92 }, { ahead: 132, lane: 0, mph: 88 }] }],
     rig: [
-      { from: 0, at: [[0, 'car', [-16, 3.7, 34]], [45, 'car', [-12, -2.1, 19.5]]],
+      { from: 0, at: [[0, 'car', [-12, 2.7, 23]], [45, 'car', [-12, -2.1, 19.5]]],
         look: [[0, 'car', [-5, 0, 0.6]], [45, 'car', [-1.4, 0, 0.48]]], fov: [[0, 53], [45, 46]] },
       { from: 45, at: [[45, 'u4', [10.2, 0.65, 4.2]], [70, 'u4', [10, 0.9, 4.5]], [105, 'u4', [9.2, 1.45, 4.9]]],
         look: [[45, 'u4', [-7, 1.9, 0.6]], [66, 'car', [0, 0, 0.87]], [105, 'car', [0, 0, 0.93]]],
@@ -94,7 +94,7 @@ export const HEAT = [
   }, 'The helicopter finds the Rovente. Swing over the armoured truck as it gets passed.'),
 
   run(5, 150, 'I-5 South', 62600, ['patrol', 'suv', 'patrol', 'suv', 'patrol', 'suv', 'patrol'], {
-    light: true, boom: 121, clear: [320, 1100], lane: [[0, 2], [60, 2], [61, 1]],
+    light: true, boom: 146, clear: [320, 1100], lane: [[0, 2], [60, 2], [61, 1]],
     look: [[0, 0.42], [96, 0.42], [117, 0.6]], mph: [[0, 199], [103, 199], [149, 218]],
     takes: [{ from: 0, units: [
       { back: 13.3, lane: 1, order: 200 }, { back: 21, lane: 3, order: 203 }, { back: 30.7, lane: 2, order: 201 },
@@ -102,11 +102,11 @@ export const HEAT = [
       { back: -234.8, lane: 3, order: 45 }, { back: -216, lane: 4, order: 45 }
     ] }],
     rig: [
-      { from: 0, at: [[0, 'car', [-35.1, 0.6, 17]], [41, 'car', [-17.7, -1.1, 12]], [95, 'car', [-8.1, -0.15, 4.9]]],
-        look: [[0, 'car', [-1.1, 0, 0.8]], [47, 'car', [9, 0, 0.38]], [95, 'car', [5.5, 0, 0.52]]],
-        fov: [[0, 40], [41, 49], [95, 62]] },
+      { from: 0, at: [[0, 'car', [-50.1, -2.2, 16]], [41, 'car', [-33, -1.1, 11]], [95, 'car', [-8.1, -0.15, 4.9]]],
+        look: [[0, 'car', [-12.1, 0, 1]], [41, 'car', [-2, 0, 0.6]], [95, 'car', [5.5, 0, 0.52]]],
+        fov: [[0, 34], [41, 39], [95, 62]] },
       { from: 95, at: [[95, 'car', [9.6, 0.56, 2.45]], [122, 'car', [8.2, 0, 1.65]], [150, 'car', [6.45, -0.4, 1.27]]],
-        look: [[95, 'car', [-6.6, 0, 0.64]], [122, 'car', [-7, 0, 1.7]], [150, 'car', [0, 0, 0.82]]],
+        look: [[95, 'car', [-6.6, 0, 2.6]], [122, 'car', [-7, 0, 2.7]], [150, 'car', [0, 0, 0.82]]],
         fov: [[95, 60], [119, 57], [150, 48]] }
     ]
   }, 'Seven cars, one opening. Catch the overflight before the pack falls away.')

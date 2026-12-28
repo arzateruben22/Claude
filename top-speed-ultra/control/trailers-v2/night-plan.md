@@ -7,7 +7,7 @@ One touch of the Rovente’s brakes sets off a pulse of red light that travels t
 | Seconds | Lens and light | Picture, sound and reason for the next cut |
 | --- | --- | --- |
 | 0–2.4 | Tight lens on the right bank in rain | Find three arrows inside the black slot. A brake at 1.3 reveals the second bank, twin exhausts and a pool of red. Listen for the idle under rain. |
-| 2.4–4.8 | Slide across a dark headlamp to the wheel | White light answers the red at 3.1. The reflections and engine gather speed. |
+| 2.4–4.8 | Slide across a running light to the wheel | The dipped beam brightens at 3.1. The reflections and engine gather speed. |
 | 4.8–6.4 | Driver’s eye, raking sun across the gauges | The note climbs. Lift the lens off the wheel just before the launch. |
 | 6.4–9.6 | Long rear track on 73 North into the low sun | Let the freeway open up around the car. A deep downbeat, then a rush of air to the right. |
 | 9.6–12 | Tracking at tyre height, Lincoln under rain | The wheel turns into a moving mirror. Wet hiss gives way to the first overhead pulse. |

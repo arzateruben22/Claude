@@ -18,7 +18,7 @@ Chad mistakes the entire bar’s goal celebration for his own ovation, then disc
 | 14.5–15.5 | Across the street, a patrol car cuts under the sign | Blue and red against sunset. Pan the siren. Is he in trouble? |
 | 15.5–17 | Wheel-stop height on the butterfly door | Footsteps into ignition. He thinks so. |
 | 17–18.5 | Track the rear blades, light bar one lane over | Neon on paint. Wind and revs. How close will they get? |
-| 18.5–21.5 | Reverse to a moving two-car portrait. “Can we get one too?” | Ease off the siren and repeat the same shutter at 20.9. They’re fans. |
+| 18.5–21.5 | Reverse to a moving two-car portrait. “Can we get a picture too?” | Ease off the siren and repeat the same shutter at 20.9. They’re fans. |
 | 21.5–24 | OC Ultra and the purchase lines | One dry bass hit. Leave on the laugh. |
 
 Pilot • `fr-door`, frames 0–56. The goal is the game’s Friday night match in week 51. The officer’s line is trailer dialogue, written for the final cut. No voice-over.
