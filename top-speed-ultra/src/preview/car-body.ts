@@ -18,7 +18,7 @@ import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
 import { faceFoot } from './rovente-mouth';
-import { bonnet, CREST, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
+import { bonnet, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -527,8 +527,6 @@ function makeBody(P: ShapeParams) {
       for (const z of [...zset]) if (z > ZF + a - 1e-6 && z < ZF + b + 1e-6) zset.delete(z);
       for (let k = 0; k <= n; k++) zset.add(+(ZF + a + (b - a) * (k / n)).toFixed(4));
     }
-    // (the Rovente: two stations close together on each fold across the bonnet, in place of the base ones there)
-    if (P.fangs) for (const f of [CREST]) { for (const z of [...zset]) if (Math.abs(z - f) < 0.018) zset.delete(z); zset.add(f - 0.003); zset.add(f + 0.003); }
     zset.add(ZF); zset.add(ZR);
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
