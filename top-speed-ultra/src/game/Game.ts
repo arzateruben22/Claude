@@ -23,6 +23,7 @@ import type { Ghost } from './ghostFile';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { guardGlow } from './render/glow-guard';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { addUltraGrade, configureOcclusion } from './render/ultraPost';
@@ -3754,6 +3755,7 @@ export class Game {
       if (q.bloom) {
         this.bloomBase = q.grade ? 0.3 : 0.22;
         this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), this.bloomBase, 0.45, q.grade ? 0.85 : 0.92);
+        guardGlow(this.bloom);
         // (its chain is drawn full-screen: no depth buffers on its eleven targets)
         for (const t of [this.bloom.renderTargetBright, ...this.bloom.renderTargetsHorizontal, ...this.bloom.renderTargetsVertical]) t.depthBuffer = false;
         // (2026-11-23) the threshold reads luminance x the frame's alpha: every material writes alpha 1, so nothing
