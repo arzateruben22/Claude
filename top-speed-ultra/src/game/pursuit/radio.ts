@@ -49,10 +49,10 @@ export class RadioLine {
   reserve(s: number) { this.until = Math.max(this.until, s); }
   /** s until a booked line could come */
   get wait() { return Math.max(0, this.quiet); }
-  /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out) */
-  resume() {
+  /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out); `wait`: s until it is heard */
+  resume(wait = 0) {
     if (!this.log[this.log.length - 1]?.shout || this.left < 0.3) return false;
-    this.left = CHASE.radio.shout; this.quiet = Math.max(this.quiet, this.left); return true;
+    this.left = CHASE.radio.shout + (wait || 0); this.quiet = Math.max(this.quiet, this.left); return true;
   }
   /** `cut`: a heat's own line, which may come inside the gap. `booked`: the line the air was kept free for. Anything else that can't come now is dropped rather than late */
   say(id: LineId, t: number, cut = false, booked = false) {
