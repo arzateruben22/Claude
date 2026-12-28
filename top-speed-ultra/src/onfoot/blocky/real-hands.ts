@@ -116,7 +116,7 @@ export const HANDS: Record<HandsId, RealHands> = {
     id: 'chad', skin: 0xedb08f, nail: 0xe9b7a0,
     shape: { length: 1, breadth: 1, depth: 1, finger: 1, taper: 0.97, reach: 1.02, wrist: 0.92, fore: 0.86, nail: { length: 1, width: 1.18, free: 0.45, set: { long: 0.48, wide: 0.67, free: 0.5, tip: 2.5, narrow: 0 }, bed: 0.16, tip: 0.55 }, tendon: 1, vein: 0.5, fold: 1 },
     rings: [],
-    watch: { side: 'L', r: 0.0205, band: 0.0205, thick: 0.0034, metal: 0xccd4de, face: 0xd6ecff, up: 0.03 },
+    watch: { side: 'L', r: 0.0172, band: 0.0172, thick: 0.003, metal: 0xccd4de, face: 0xd6ecff, up: 0.03 },
   },
   // ---- everybody else. Heavyset and broad: a wide, deep, fleshy hand with short thick fingers, no tendon showing
   'mateo-reyes': { id: 'mateo-reyes', from: 'chad', skin: 0xb77d55, palm: 0xd09b78, nail: 0xd2a084, soft: 0.75, rings: [],
