@@ -52,17 +52,27 @@ try {
       const cfg = {car,paint:0x784822,quality:'phone',mirrors:'env',look:lookFor('closer','m',0),presentation:'m',nails:null};
       state.owned = []; player.configure(cfg);
       const body = player.exterior, original = player.mats.paint, mirrors = player.mats.mirrorPaint;
+      const lacquer = player.mats.rearPaint;
+      const panel = lacquer && body.children.find(m => m.material === lacquer);
+      const rearGeometry = panel?.geometry;
+      if (car === 'rossini-scarlatta') check(panel?.name === 'paint',car+' rear paint');
       const unchanged = body.children.filter(m => !['paint','mirrorPaint','plate'].includes(m.name)).map(m=>[m,m.material,m.geometry]);
-      const factoryPlate = body.getObjectByName('plate')?.material;
+      const own = b => b.children.find(n => n.name === 'plate');      // (not the door frame's part of that name)
+      const factoryPlate = own(body)?.material;
       state.owned = owned; player.configure(cfg);
       check(body === player.exterior && original !== player.mats.paint && mirrors !== player.mats.mirrorPaint,car+' paint');
       check(player.mats.paint.metalness > 0.9 && player.mats.paint.roughness < 0.15,car+' chrome');
+      if (panel) check(panel.geometry === rearGeometry && panel.material !== lacquer &&
+        panel.material === player.mats.rearPaint && panel.material.color.equals(player.mats.paint.color) &&
+        panel.material.metalness === player.mats.paint.metalness &&
+        panel.material.roughness === player.mats.paint.roughness,car+' rear chrome');
       check(unchanged.every(([m,mat,g])=>m.material===mat && m.geometry===g),car+' non-paint parts');
       check(body.userData.ultraTag === 'SUNSET' && !body.getObjectByName('pacific-tide'),car+' trim in motion');
-      check(factoryPlate ? body.getObjectByName('plate').material !== factoryPlate : !!body.getObjectByName('ultra-plate'),car+' plate');
+      check(factoryPlate ? own(body).material !== factoryPlate : !!body.getObjectByName('ultra-plate'),car+' plate');
       state.owned = []; player.configure(cfg);
+      if (panel) check(panel.material === lacquer && panel.geometry === rearGeometry,car+' rear restore');
       check(player.mats.paint === original && player.mats.mirrorPaint === mirrors && !body.getObjectByName('ultra-plate') &&
-        body.getObjectByName('plate')?.material === factoryPlate,car+' restore');
+        own(body)?.material === factoryPlate,car+' restore');
     }
     const parked = () => yourCar({x:8,z:10,face:0.5},'rossini-gt',0x784822,'phone');
     const base = parked(); state.owned = owned; const styled = parked();

@@ -14,7 +14,7 @@ const result=await build({stdin:{resolveDir:process.cwd(),contents:`
   export {buildReveal} from './src/preview/reveal';
   export {buildCar} from './src/preview/car';
   export {WebGLRenderer,ACESFilmicToneMapping} from 'three';
-`},bundle:true,format:'iife',globalName:'studio',write:false,define:{'import.meta.env':'{}',__PRIVATE_GARAGE__:'true'},
+`},bundle:true,format:'iife',globalName:'studio',write:false,define:{'import.meta.env':'{}',__PRIVATE_GARAGE__:'true',__HALO__:'true'},
   loader:{'.webp':'dataurl','.glb':'dataurl'}});   // (the Halo's driver brings the characters' faces)
 const dir='tests/out/r8-studio';
 mkdirSync(dir,{recursive:true});
@@ -28,15 +28,16 @@ try{
   await pg.goto('https://local.invalid/');
   await pg.addScriptTag({content:result.outputFiles[0].text});
   const photos=await pg.evaluate(()=>{
-    const {buildReveal,study,WebGLRenderer,ACESFilmicToneMapping}=studio;
+    const {buildReveal,study,wearBody,wearPearl,WebGLRenderer,ACESFilmicToneMapping}=studio;
     const r=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
     r.setSize(640,360);r.toneMapping=ACESFilmicToneMapping;
     const shots=[];
     for(const [design,views] of [['aurora_wrap',['front']],['oc_vespera',['front','rear','doors']],['oc_monarch',['front']],['oc_halo',['rear','front','doors']]]){
       for(const view of views){
         const on=design==='oc_halo'?'vela-e':'rossini-corsa',stage=buildReveal(r,'high',on);   // (the Halo is a body over the Vela E now, not a study)
-        study(stage,on,'high',design,view,true);
-        const pose=stage.pose(1.7,'wake');r.toneMappingExposure=pose.exposure;r.render(stage.scene,stage.camera);
+        // (as the Garage dresses it: a wrap or a body on the stage, the doors by its button; the Monarch alone is still a study)
+        if(design==='aurora_wrap')wearPearl(stage,on,'high');else if(design==='oc_monarch')study(stage,design,view,true);else wearBody(stage,design,'high');
+        const pose=stage.pose(1.7,'wake');if(view==='doors')stage.setDoors(1);if(view==='rear')stage.car.rotation.y+=Math.PI;r.toneMappingExposure=pose.exposure;r.render(stage.scene,stage.camera);
         shots.push([design+'-'+view,r.domElement.toDataURL('image/jpeg',.88),r.info.render.calls,r.info.render.triangles]);
         stage.dispose();
       }

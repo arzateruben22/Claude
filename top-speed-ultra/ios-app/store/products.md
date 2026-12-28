@@ -27,9 +27,9 @@ their listed amounts. Never convert gems to driving credits, power or better odd
 | `com.topspeedoc.ultra.club` | Auto-Renewable Subscription | OC Ultra Club, one month, one subscription group | $4.99/month |
 
 The pass grants permanent rewards for that named season and has its own SKU. Never reuse it for another season.
-All purchases require 13+ and guardian approval for minors. Paid cases, including the Starter, require 18+ and
-are off in Belgium. Show actual next-case odds, both counters, maximum cost to the next guarantee, cash value
-and the direct price before a case purchase or open. No Family Sharing or promotional pricing is configured.
+All purchases require 13+ and guardian approval for minors. Paid cases, including the Starter, require 13+ with a
+guardian's yes under 18, are US only and off in Belgium. Show actual next-case odds for each tier and item, that no number of
+cases is sure to bring an item, cash value and the direct price before a case purchase or open. No Family Sharing or promotional pricing is configured.
 
 ## OC Ultra Club consent and cancellation
 
@@ -161,7 +161,7 @@ So: **version 1's products are the two founder items only if the app can be appr
 **Superseded 2026-12-15 (owner: "We'll make remove ads combined with the color change of cars for $4.99"):** do not
 create `com.topspeedoc.ultra.remove_ads`. In the app the Founders Package (`com.topspeedoc.ultra.founders_package`,
 $4.99) also turns the ads off. Its App Store description and review note must say so: "Five finishes for every car,
-founder extras, and no ads." The table below is kept for the record.
+founder extras, and no ads." (No ads includes the full-screen ad after every fifth run, 2026-12-23.) The table below is kept for the record.
 
 | Catalog sku | Product id | Type | Reference name | Price (web) | Proposed App Store price | In version 1? |
 | --- | --- | --- | --- | --- | --- | --- |

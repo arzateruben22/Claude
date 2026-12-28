@@ -11,6 +11,7 @@
 // The sheet is 2048 x 867 px, one texture for everyone (7.1 MB, 9.5 MB with its mipmaps); the cast's own atlas keeps
 // only the player's character on the walking pages (faces.ts), so the two together are smaller than the one was.
 import * as THREE from 'three';
+import { ownTexture } from '../../game/render/own-pixels';
 import type { GuestLook } from '../guests/wardrobe';
 import { PARTS } from '../guests/wardrobe';
 
@@ -274,15 +275,14 @@ function drawSheet(g: Ctx) {
 /** how many of each part the sheet has (the checks: a look never asks for one that isn't there) */
 export const SHEET_COUNTS = { brow: BROWS.length, eyes: EYE_LIST.length, mouth: MOUTH_LIST.length, under: UNDER.n, over: OVER.n };
 
-let sheet: THREE.CanvasTexture | null = null;
+let sheet: THREE.Texture | null = null;
 /** the shared sheet (made once, on first use); null where there is no canvas (a build worker: geometry only) */
-export function guestSheet(): THREE.CanvasTexture | null {
+/** the sheet if a body has asked for it yet (lot-warmup.ts sends it ahead) */
+export const guestSheetMade = () => sheet;
+export function guestSheet(): THREE.Texture | null {
   if (sheet) return sheet;
   if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas'); c.width = SHEET_W; c.height = SHEET_H;
-  const g = c.getContext('2d'); if (!g) return null;
-  drawSheet(g);
-  const t = new THREE.CanvasTexture(c);
+  const t = ownTexture(SHEET_W, SHEET_H, drawSheet);
   t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.anisotropy = 4; t.name = 'guest-faces';
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
   sheet = t;

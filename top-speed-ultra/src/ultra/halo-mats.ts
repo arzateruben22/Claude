@@ -15,6 +15,8 @@ const CELLS = {
   rubyDark: [0x26040a, .16, 0], glassEdge: [0x5c7472, .12, .1], chamber: [0x07090d, .3, .2], chamberRed: [0x0c0306, .3, .2],
   // the cabin: matte white and pale grey, cream seats, one strip of bare metal
   white: [0xece9e2, .62, 0], pale: [0xc9c7c1, .7, 0], paleDark: [0x9a9892, .75, 0], cream: [0xe6d6b8, .52, 0], creamDark: [0xb39f7d, .6, 0], floor: [0x8b8780, .92, 0], alu: [0xc3c8ce, .3, 1],
+  // the mirrors' housings: painted silver, not chrome (a mirror of a dark street is dark)
+  pod: [0xdcdfe4, .16, .5],
 } as const;
 const NAMES = Object.keys(CELLS) as Cell[], N = 8;
 /** file a part under the palette, all of it in one colour */
@@ -29,7 +31,7 @@ function palette() {
   const c = new Uint8Array(N * N * 4), r = new Uint8Array(N * N * 4);
   NAMES.forEach((k, i) => { const [hex, rough, metal] = CELLS[k]; c.set([hex >> 16, hex >> 8 & 255, hex & 255, 255], i * 4); r.set([255, Math.round(rough * 255), Math.round(metal * 255), 255], i * 4); });
   // (the bright metals keep a little light of their own: a hair-thin champagne line mirroring a dark street draws black; the pale seats a trace of the cabin's light, so the room behind the glass is not a black hole at night)
-  const e = new Uint8Array(N * N * 4); NAMES.forEach((k, i) => { const [hex] = CELLS[k], b = k === 'champagne' ? 1 : k === 'bright' || k === 'chrome' ? .55 : k === 'cream' || k === 'pale' ? .6 : 0; e.set([(hex >> 16) * b, (hex >> 8 & 255) * b, (hex & 255) * b, 255], i * 4); });
+  const e = new Uint8Array(N * N * 4); NAMES.forEach((k, i) => { const [hex] = CELLS[k], b = k === 'champagne' || k === 'pod' ? 1 : k === 'bright' || k === 'chrome' ? .55 : k === 'cream' || k === 'pale' ? .6 : 0; e.set([(hex >> 16) * b, (hex >> 8 & 255) * b, (hex & 255) * b, 255], i * 4); });
   const mk = (d: Uint8Array, srgb: boolean) => { const t = new T.DataTexture(d, N, N); t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
   return { map: mk(c, true), rm: mk(r, false), em: mk(e, true) };
 }

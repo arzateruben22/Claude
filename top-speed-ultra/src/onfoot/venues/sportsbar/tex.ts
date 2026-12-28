@@ -2,8 +2,8 @@
 // blade sign, the pylon, the wings mural (our own wording), the strip's tenant bands, the lot's signs, the still
 // "SIMULATED" test card the screens show in S1, and one atlas for the boards, the pictograms and the signs. Every
 // string drawn here is plain and honest: nothing says the screens or the crowd are anything but simulated.
-import * as THREE from 'three';
 import { canvasTex, rand } from '../../engine/geom';
+import { repaint } from '../../../game/render/own-pixels';
 import { BAR_NAME, BAR_SIGN, BAR_LINE, BAR_PYLON_LINE, PALETTE } from './brand';
 import { LEAGUES } from '../../engine/sim/leagues';
 
@@ -82,6 +82,26 @@ const GLYPHS: Record<string, { w: number; s: number[][] }> = {
   "'": { w: 34, s: [[26, 182, 30, 178, 28, 164, 14, 144]] },
   ' ': { w: 52, s: [] },
 };
+/** the script's strokes as lines, for a sign built of light rather than painted (the drive's own boards): each stroke a
+ *  polyline of x y pairs in units of the capitals' height, centred on 0, the baseline at 0, y up */
+export function scriptLines(text: string, steps = 3): number[][] {
+  const glyphs = [...text].map((c) => GLYPHS[c] ?? GLYPHS[' ']), total = glyphs.reduce((a, q) => a + q.w + 4, -4), out: number[][] = [];
+  let ox = -total / 2 - 10.4;
+  for (const q of glyphs) {
+    for (const s of q.s) {
+      const line: number[] = [];
+      for (let i = 0; i + 7 < s.length; i += 6) for (let j = i ? 1 : 0; j <= steps; j++) {
+        const t = j / steps, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+        const at = (o: number) => k[0] * s[i + o] + k[1] * s[i + 2 + o] + k[2] * s[i + 4 + o] + k[3] * s[i + 6 + o];
+        line.push((ox + at(0) + 0.26 * at(1)) / 180, at(1) / 180);
+      }
+      out.push(line);
+    }
+    ox += q.w + 4;
+  }
+  return out;
+}
+
 /** text in our script hand, centred on x with its baseline at y; `cap` is the capitals' height in pixels; `glow` a warm
  *  halo's blur in pixels (0 for none) */
 export function scriptText(g: CanvasRenderingContext2D, text: string, x: number, y: number, cap: number, fill: string, glow = 0) {
@@ -159,10 +179,7 @@ export function wordmarkTex() {
 /** the blade sign's face: black, the script name in cream, OPEN or the closed notice under it. `draw(n, closed)` keeps
  *  the page's old call (n was Stoppage Time's added-time count, unused now) */
 export function bladeTex() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const draw = (_n: number, closed: string | null) => {
-    const g = c.getContext('2d')!;
+  const paint = (closed: string | null) => (g: CanvasRenderingContext2D) => {
     g.fillStyle = PALETTE.facade; g.fillRect(0, 0, 256, 512);
     rr(g, 14, 14, 228, 484, 22); g.lineWidth = 5; g.strokeStyle = PALETTE.cream; g.stroke();
     g.fillStyle = PALETTE.cream; g.textAlign = 'center';
@@ -170,10 +187,9 @@ export function bladeTex() {
     g.font = `500 22px ${SERIF}`; g.fillText('SPORTS BAR', 128, 250); g.fillText('& CANTINA', 128, 278);
     if (closed) { g.font = `700 30px ${SANS}`; g.fillText('Closed', 128, 370); g.font = `600 22px ${SANS}`; g.fillText(closed, 128, 408); }
     else { rr(g, 52, 330, 152, 70, 10); g.fillStyle = '#b8322a'; g.fill(); g.fillStyle = PALETTE.cream; g.font = `700 40px ${SERIF}`; g.fillText('OPEN', 128, 380); }
-    tex.needsUpdate = true;
   };
-  draw(3, null);
-  return { tex, draw };
+  const tex = canvasTex(256, 512, paint(null)); let last: string | null = null;
+  return { tex, draw: (_n: number, closed: string | null) => { if (closed !== last && repaint(tex, 256, 512, paint(closed))) last = closed; } };
 }
 
 /** the still test card every screen shows in S1: our colour bars, the glyph and a SIMULATED tag in the corner */

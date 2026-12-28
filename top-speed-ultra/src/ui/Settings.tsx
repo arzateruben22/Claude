@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Game } from '../game/Game';
+import { TEST_RIDE, canTestRide } from '../game/testRide';
 import { Settings, TimeOfDay, Weather, HudStyle, Graphics, GRAPHICS, graphicsOf, graphicsPatch, loadBench, QUALITY, ownerAllowed } from '../game/settings';
 import { levelOf } from '../game/profile';
 import { Seg, Toggle, Range, Handling, Disclosure } from './controls';
@@ -60,8 +61,8 @@ function BenchHint({ graphics }: { graphics: Graphics }) {
   if (!b || b.skipped || b.inconclusive) return null;
   const nearer = graphicsOf({ quality: b.quality });
   const what = `${GRAPHICS[nearer].label}${b.scale < 1 ? ` at ${Math.round(b.scale * 100)}% resolution` : ''}${b.target === 30 ? ' at a steady 30 fps' : ''}`;
-  if (nearer === graphics) return <p className="help bench-hint">The graphics check found this device holds {what}.{graphics === 'retro' ? ' It measured the standard presets, not Retro\'s own picture.' : ''}</p>;
-  return <p className="help bench-hint">The graphics check found this device holds {what}. {open ? 'Pick it above if you want it.' : 'Ultra is an add-on: tap it above to see it.'}</p>;
+  if (nearer === graphics) return <p className="help bench-hint">The graphics check says this device can run {what}.</p>;
+  return <p className="help bench-hint">The graphics check says this device can run {what}. {open ? 'Pick it above if you want it.' : 'Ultra is an add-on: tap it above to see it.'}</p>;
 }
 
 // Graphics while Ultra isn't owned: the same two sides, Ultra's with its lock, and its price once this device is known to run
@@ -80,13 +81,13 @@ function UltraLocked({ trying, onUltra, onRetro }: { trying: boolean; onUltra: (
 
 export interface SettingsProps {
   game: Game | null; settings: Settings; update: (p: Partial<Settings>) => void;
-  sec: string; setSec: (k: string) => void; onDone: () => void; onFeedback: () => void;
+  sec: string; setSec: (k: string) => void; onDone: () => void; onFeedback: () => void; onRide: () => void;
   inMenu: boolean; benching: boolean; runBench: () => void; coarse: boolean; testBuild: boolean;
   /** Ultra tapped while it is locked: the choice is remembered, and the one sheet about it opens (App.tsx) */
   onUltra: () => void; onRetro: () => void;
 }
 
-export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onFeedback, inMenu, benching, runBench, coarse, testBuild, onUltra, onRetro }: SettingsProps) {
+export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onFeedback, onRide, inMenu, benching, runBench, coarse, testBuild, onUltra, onRetro }: SettingsProps) {
   const g = graphicsOf(settings), cur = SET_SECTIONS.find(([k]) => k === sec) ?? SET_SECTIONS[0];
   const pct = (v: number) => Math.round(v * 100) + '%';
   const [, bump] = useState(0);
@@ -134,14 +135,14 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
                 ? <Seg label="Graphics" value={g} options={['retro', 'ultra'] as Graphics[]} labels={(v) => GRAPHICS[v].label} onChange={(v) => update(graphicsPatch(v))} />
                 : <UltraLocked trying={tryRunning()} onUltra={onUltra} onRetro={onRetro} />}
               {/* one line of help: what the choice is and, on Ultra, that Adaptive quality runs behind it, with where it stands now */}
-              <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}{g === 'ultra' && game?.dev.phone && <> On a phone it keeps inside the phone's graphics memory: a 2K shadow map and up to 1.5x resolution.</>}{g === 'ultra' && <> Adaptive quality stays on behind it: it turns effects down one at a time when frames run long, and back up when there is room.{' '}<GovNow game={game} /></>}</p>
+              <p className="help" id="adaptive-note">{GRAPHICS[g].blurb}{g === 'ultra' && game?.dev.phone && <> On a phone it runs a little lighter.</>}{g === 'ultra' && <> If the drive stops running smoothly, the game turns effects down for a while, then back up.{' '}<GovNow game={game} /></>}</p>
             </div>
             {/* the paid Founder Edition's own (Game.hypercarEdition; owner mode counts): nobody else has flames to switch */}
             {game?.hypercarEdition === 'founder' && <Toggle label="Founder flames" help="The OC Hypercar Founder Edition's fire past 150 mph, hotter the faster you go. Looks only: it changes nothing about how the car drives." value={settings.founderFlames} onChange={(v) => update({ founderFlames: v })} />}
             <Toggle label="Clear glass" help="Chat boxes are see-through. Off: solid and dark, easier to read." value={glass} onChange={setClearGlass} />
-            <Toggle label="Show frame rate" help="A small frame counter on the drive's HUD." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
+            <Toggle label="Show frame rate" help="A small counter on screen while you drive." value={settings.showFps} onChange={(v) => update({ showFps: v })} />
             <Disclosure label="Performance details" id="perf-details">
-              <Toggle label="Show performance" help="Frame times and what Adaptive quality is doing, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
+              <Toggle label="Show performance" help="How smoothly the game is running, over the drive." value={settings.showPerf} onChange={(v) => update({ showPerf: v })} />
               <BenchHint graphics={g} />
               {inMenu && <div className="row"><button type="button" className="btn" disabled={benching} onClick={runBench}>Run graphics check</button></div>}
               <p className="help">Ultra's draw distance: {QUALITY.ultra.drawDistance / 1000} km; Retro Low's: {QUALITY.low.drawDistance / 1000} km.</p>
@@ -151,10 +152,11 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           {cur[0] === 'hud' && <section className="sgroup" id="set-hud">
             <div className="field"><label>HUD style</label><Seg label="HUD style" value={settings.hudStyle} options={['modern', 'minimal'] as HudStyle[]} labels={(v) => (v === 'modern' ? 'Modern' : 'Minimal')} onChange={(v) => update({ hudStyle: v })} />
               <p className="help">{settings.hudStyle === 'minimal'
-                ? 'Minimal tucks the icons, the map and the road away after 4 s of just driving; a tap, a key or a pad button brings them back. Speed, the guidance and Pause stay.'
-                : 'Modern keeps every control on screen; on a phone the road chip shows for 8 s after the road changes.'}</p></div>
+                ? coarse ? 'Minimal tucks the extra numbers away after 4 s of just driving; a tap brings them back. The map (under 100 mph), your speed, the guidance and Pause stay.'
+                  : 'Minimal tucks the icons, the map and the road away after 4 s of just driving; a tap, a key or a pad button brings them back. Speed, the guidance and Pause stay.'
+                : coarse ? 'Modern keeps every control on screen; only the map steps aside past 100 mph.' : 'Modern keeps every control on screen.'}</p></div>
             <div className="field"><label>Corner window</label><Seg label="Corner window" value={settings.corner} options={['map', 'sky', 'off']} labels={(c) => (c === 'map' ? 'Road map' : c === 'sky' ? 'Sky camera' : 'Off')} onChange={(c) => update({ corner: c })} />
-              <p className="help">The round window in the corner of the drive: the road map, a live sky camera, or nothing.</p></div>
+              <p className="help">The round window in the corner of the drive: the road map, a live sky camera, or nothing. In the drive, tap it to go between the map and the sky.{coarse && ' The map steps aside past 100 mph, and in Pursuit the heat box has that corner.'}</p></div>
             <div className="field"><label>Corner size</label><Seg label="Corner size" value={String(settings.cornerSize)} options={['0', '1', '2']} labels={(v) => ['Small', 'Medium', 'Large'][Number(v)]} onChange={(v) => update({ cornerSize: Number(v) })} /></div>
             {coarse && <ScreenSetting value={settings.screen} onChange={(v) => update({ screen: v })} />}
             {!coarse && <Toggle label="On-screen pedals (for touch screens)" help="Pedals and a steering pad on screen, for a touch screen with a mouse." value={settings.showTouch} onChange={(v) => update({ showTouch: v })} />}
@@ -164,7 +166,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             <div className="field"><label>Time of day</label><Seg label="Time of day" value={settings.time} options={['live', 'sunrise', 'day', 'sunset', 'night'] as TimeOfDay[]} labels={(t) => ({ live: 'Live', sunrise: 'Sunrise', day: 'Day', sunset: 'Sunset', night: 'Night' })[t]} onChange={(t) => update({ time: t })} />
               <p className="help">Live puts the sun where it is over Orange County right now, from this device's clock.</p></div>
             <div className="field"><label>Weather</label><Seg label="Weather" value={settings.weather} options={['clear', 'cloudy', 'rain', 'fog', 'mist', 'changing'] as Weather[]} labels={(w) => ({ clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', fog: 'Fog', mist: 'Mist', changing: 'Changing' })[w]} onChange={(w) => update({ weather: w })} />
-              <p className="help">Weather is simulated here (no live weather feed). Rain cuts grip by about a fifth.</p></div>
+              <p className="help">This is the game's own weather, not today's forecast. Rain cuts grip by about a fifth.</p></div>
           </section>}
 
           {cur[0] === 'driving' && <section className="sgroup" id="set-driving">
@@ -186,12 +188,12 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           </section>}
 
           {cur[0] === 'sound' && <section className="sgroup" id="set-sound">
-            <Toggle label="Radio" value={radioOn} disabled={inMenu || !game} onChange={radioSwitch} help={inMenu ? 'Plays while you drive. In the drive: the radio button or B.' : 'Fictional stations, composed live in code. In the drive: the radio button or B.'} />
+            <Toggle label="Radio" value={radioOn} disabled={inMenu || !game} onChange={radioSwitch} help={inMenu ? 'Plays while you drive. In the drive: the radio button or B.' : 'The game\'s own made-up stations and music. In the drive: the radio button or B.'} />
             <Range label="Radio volume" min={0} max={1} step={0.05} value={settings.music} fmt={pct} onChange={(v) => update({ music: v })} help="The in-game radio's level." />
-            <Range label="Music" min={0} max={1} step={0.05} value={settings.pursuitMusic} fmt={pct} onChange={(v) => update({ pursuitMusic: v })} help="The home screen's music and Pursuit's soundtrack. At 0 neither is loaded." />
+            <Range label="Music" min={0} max={1} step={0.05} value={settings.pursuitMusic} fmt={pct} onChange={(v) => update({ pursuitMusic: v })} help="The home screen's music and Pursuit's soundtrack." />
             <Range label="Master volume" min={0} max={1} step={0.05} value={settings.master} fmt={pct} onChange={(v) => update({ master: v })} help="Everything at once." />
             <Range label="Engine" min={0} max={1} step={0.05} value={settings.engine} fmt={pct} onChange={(v) => update({ engine: v })} />
-            <Range label="Road and wind" min={0} max={1} step={0.05} value={settings.ambient} fmt={pct} onChange={(v) => update({ ambient: v })} />
+            <Range label="Road, wind and police" min={0} max={1} step={0.05} value={settings.ambient} fmt={pct} onChange={(v) => update({ ambient: v })} help="The road, the wind, and Pursuit's sirens and police radio." />
           </section>}
 
           {/* (the app's Credits tab shares this slot with Testing, which the app build never has) */}
@@ -201,6 +203,10 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             {settings.owner && <Toggle label="Proximity chat (test)" help="Text and push-to-talk voice with players near you in Free Drive. Test: only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
             {/* (owner's brief, 2026-12-21) every test build has Ultra open; this shows what a player without the add-on sees */}
             <Toggle label="Show Ultra locked (test)" help="Ultra graphics as somebody who hasn't bought them sees it: the lock, the price, the free try, and the test card. Off, Ultra is open in every test build." value={testLock()} onChange={(v) => { setTestLock(v); bump((n) => n + 1); }} />
+            {TEST_RIDE && canTestRide(settings.owner) && <div className="field">
+              <button type="button" className="btn" id="ride-loop" onClick={onRide}>Ride the loop track</button>
+              <p className="fine">A test ride: Pursuit at Heat 5, and the Golden Ribbon first thing. Nothing is saved.</p>
+            </div>}
             {testBuild && <p className="fine" id="owner-test-note"><b>This test build turns owner mode on</b> every time it opens, so the OC Hypercar and every other car are ready to drive. Turn it off here for this visit, or open the game with #owner=0 in the address.</p>}
             <p className="fine">Your saved garage, cash and level stay as you earned them. A switch on this device, not a sign-in; opening the game with #owner turns it on.</p>
           </section>}
@@ -218,7 +224,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 // ------------------------------------------------------------------------------------------- credits (the app build)
 // One scrolling panel. What it says is what the game uses: the road data's source (src/data/oc-network.json,
 // tools/oc-network), the elevation the menu's credit line names, Pursuit's two tracks (owner-refs/DECISIONS.md,
-// 2026-12-07), the radio (composed live in code: src/game/audio/Radio.ts), the five font families inside the app's
+// 2026-12-07) and the Home screen's, Heat 5's shout (owner-refs/audio/heat5-shout-2026-12-27), the radio (composed live in code: src/game/audio/Radio.ts), the five font families inside the app's
 // page (ios-app/fonts) and the open-source code in package.json and ios-app/package.json. Links open in Safari.
 const LIBS: [string, string, string, string][] = [
   ['three.js', '0.160.1', 'MIT', 'Copyright © 2010-2023 three.js authors'],
@@ -243,9 +249,9 @@ function Credits() {
       <div className="field"><b>Elevation</b>
         <p className="help">USGS elevation data, via AWS Terrain Tiles. Building heights from USGS lidar (3DEP).</p></div>
       <div className="field"><b>Music</b>
-        <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The radio's stations are original, composed live in code.</p></div>
+        <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The Home screen's track, "Midnight Grid", was made the same way. Heat 5's shouted radio warning: our own words, AI voices by ElevenLabs. The radio's stations are original.</p></div>
       <div className="field"><b>Simulated, not live</b>
-        <p className="help">Traffic and weather are simulated. The cars, their badges and everything you see are the game's own, made in code.</p></div>
+        <p className="help">Traffic and weather are simulated. The cars, their badges and everything you see are the game's own.</p></div>
       <div className="field"><b>Fonts</b>
         <p className="help">Under the SIL Open Font License 1.1 (<a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">openfontlicense.org</a>):</p>
         <ul className="credits-list">{FONTS.map(([n, c]) => <li key={n}><b>{n}</b> · {c}</li>)}</ul></div>

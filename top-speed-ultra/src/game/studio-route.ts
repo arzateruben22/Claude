@@ -1,6 +1,6 @@
 // A curb, not a new private road. Keep both directions of the actual Dupont
 // link and stop the guide at the crossing, never the car.
-import { DUPONT_X, FORECOURT } from '../onfoot/venues/house/def';
+import { DUPONT_KERB, DUPONT_X, FORECOURT } from '../onfoot/venues/house/def';
 import { StreetDirections } from './anaheim/StreetDirections';
 import type { Link, StreetGraph } from './anaheim/StreetGraph';
 import type { Network } from './world/Network';
@@ -9,7 +9,7 @@ import { STUDIO } from './venues';
 
 export const STUDIO_ROAD = 'South Dupont Drive';
 export const studioCurb = (path: Path, x: number, z: number) =>
-  path.label === STUDIO_ROAD && Math.abs(x-DUPONT_X) < 4.4 && Math.abs(z-FORECOURT.z) <= 16;
+  path.label === STUDIO_ROAD && Math.abs(x-DUPONT_X) < DUPONT_KERB + 0.2 && Math.abs(z-FORECOURT.z) <= 16;
 
 interface Step { link: Link; back: boolean; previous?: Step; cost: number }
 

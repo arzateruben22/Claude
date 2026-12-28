@@ -5,7 +5,8 @@ import { IOS_APP } from '../platform';
 import { onUltra, refreshUltra, registerUltra, ultraSlot } from './bridge';
 import { applyPearl,reduced } from './pearl';
 import { buildVespera, DONOR, VESPERA, vesperaWheel } from './vespera';
-import { buildHalo, DONOR as HALO_DONOR, HALO, HOVER } from './halo';
+import { buildHalo, DONOR as HALO_DONOR, DOOR_REAR, HALO, HOVER } from './halo';
+import { HALO_OPEN } from './garageBuild';
 import type { CarDoor } from '../preview/car-doors';
 import { setPlate } from './finish';
 import { contactPatch } from '../preview/car';
@@ -16,14 +17,13 @@ import { WAKE_ONLY_SECONDS } from '../preview/reveal';
 
 export const AURORA='aurora_wrap';
 export type CustomerStyle = typeof AURORA|typeof VESPERA;
-export type Design = CustomerStyle | Study | typeof HALO;
-export type View='front'|'rear'|'doors'|'roller';
+export type View='front'|'rear'|'roller';
 // A compile-time gate lets Rollup omit the models from public and iOS builds.
 // ownerTestBuild then restricts the remaining local build to the marked artifact.
-declare global { const __PRIVATE_GARAGE__: boolean; }
+// (__HALO__: the same for the OC Halo alone, garageBuild.ts HALO_OPEN)
+declare global { const __PRIVATE_GARAGE__: boolean; const __HALO__: boolean; }
 export const PRIVATE_BUILD=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && !IOS_APP;
 export const canStudy=(owner:boolean)=> PRIVATE_BUILD && owner && ownerTestBuild();
-export const isAppearance=(id:string):id is CustomerStyle => id===AURORA||id===VESPERA;
 /** a body made for one car and worn over it: its own shell, cabin, lamps and driver's door */
 export interface CoachBody {
   group:T.Group; door:CarDoor&{partner:CarDoor|null}; steering:T.Group|null;
@@ -35,25 +35,27 @@ export interface CoachBody {
   float?(up:number,move?:boolean,bob?:number):void; glow?(run:number,night:number,gone:number):void; road?(wet:number,t:number):void;
 }
 export interface BodyRow {
-  donor:CarId; door:'swing'|'butterfly';
+  name:string; donor:CarId; door:'swing'|'butterfly';
   /** its colour as a card's swatch shows it, and the donor's shell under it (the bonnet the seat sees) */
   paint:{name:string;hex:number};
   /** it floats: its heights and times (null: it stands on wheels) */
   hover:typeof HOVER|null;
   /** its own wheels (null: none), and the soft shadow under it on the walking pages (null: the body brings its own) */
   wheel:typeof vesperaWheel|null; patch:[number,number,number]|null;
+  /** its own doorway's rear edge at the belt, z in the car's frame, where that is not the donor's (CabinStep.doorRear) */
+  doorRear?:number;
   build(high:boolean,drive?:boolean,parked?:boolean):CoachBody;
   /** its glass is clear: the driver as the outside sees them (null: dark glass, the arms alone) */
   driver?():Promise<typeof import('./halo-driver')>;
 }
 export type Body = typeof VESPERA|typeof HALO;
 export type Worn = CustomerStyle|Body;
-/** every body there is. The Halo is in the owner's test build alone: the direct flag drops its row, and its import, from
- *  the public and iOS builds */
+/** every body there is. The Halo is in the owner's test build alone until HALO_OPEN: the direct flag drops its row, and its
+ *  import, from the public and iOS builds */
 export const BODIES:Partial<Record<Body,BodyRow>>={
-  [VESPERA]:{donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
-  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? {
-    [HALO]:{donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
+  [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
+  ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {
+    [HALO]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;
@@ -74,6 +76,7 @@ export function fitted(car:string,earned=true,free=true):Worn|''{
   const tried=triedBody();
   if(tried&&bodyRow(tried)!.donor===car)return tried;
   if(car===DONOR&&earned&&ultraSlot('body')===VESPERA)return VESPERA;
+  if(typeof __HALO__ !== 'undefined' && __HALO__&&HALO_OPEN&&car===HALO_DONOR&&ultraSlot('body')===HALO)return HALO;
   return ultraSlot('paint')===AURORA?AURORA:'';
 }
 // The body a car wears in its pictures (the garage card and its live car, the menu's cards; owner, 2026-12-21): a fitted,
@@ -82,12 +85,19 @@ export function fittedBody(car:string,earned=true):Body|'' {
   const style=fitted(car,earned);
   return bodyRow(style)?style as Body:'';
 }
-// The body over a showroom car: the donor's shell put away, the doors shut and the lamps at rest, freed with the stage.
-export function wearBody(stage:Pick<RevealStage,'car'|'dispose'>,id:Body,q:Quality){
-  const body=bodyRow(id)!.build(q==='high'),dispose=stage.dispose;
+// The body over a showroom car: the donor's shell put away, the doors shut (the garage opens them) and the lamps at rest,
+// freed with the stage.
+export function wearBody(stage:Pick<RevealStage,'car'|'dispose'|'setDoors'>,id:Body,q:Quality){
+  const body=bodyRow(id)!.build(q==='high'),dispose=stage.dispose,frame=stage.setDoors;
   body.lamps(false,0,false);body.doors(0);
   replaceExterior(stage.car,body.group);
+  stage.setDoors=k=>{frame?.(k);body.doors(k);};
   stage.dispose=()=>{body.dispose();dispose();};
+}
+/** The Aurora wrap over a showroom car, freed with its stage. */
+export function wearPearl(stage:Pick<RevealStage,'car'|'dispose'>,id:CarId,q:Quality){
+  const pearl=applyPearl(stage.car,id,q,!reduced()),dispose=stage.dispose;
+  stage.dispose=()=>{pearl.dispose();dispose();};
 }
 /**
  * Which driver's door a car has (owner, 2026-12-21: "butterfly doors work accordingly"; preview/car-doors.ts):
@@ -137,52 +147,37 @@ export function parkedBody(g:T.Group,id:CarId,q:Quality,earned=true){
   if(row)replaceExterior(g,row.build(q==='high',false,true).group);
 }
 
-// Reuse a single preview stage with its lights, renderer and camera, never a
-// second WebGL context. Nothing from this private stage is written to stills.
-export function study(stage:RevealStage,id:CarId,q:Quality,design:Design,view:View,owner:boolean) {
+// An owner's study on the garage's stage: one stage with its lights, renderer and camera, never a second WebGL context.
+// Nothing from this private stage is written to stills.
+export function study(stage:RevealStage,design:Study,view:View,owner:boolean) {
+  // A direct flag here also drops the import before minification.
+  const prototype=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ &&canStudy(owner)?buildHover(design):null;
+  if(!prototype)return 0;
   const model=stage.car, pose=stage.pose, dispose=stage.dispose;
   const staticView=reduced(),rear=view==='rear';
   const rolling=view==='roller'&&!staticView;
-  const paint=design===AURORA?applyPearl(model,id,q,!staticView):null;
-  const row=!isAppearance(design)&&!canStudy(owner)?null:bodyRow(design),car=row&&id===row.donor?row.build(q==='high'):null;
-  // A direct flag here also drops the import before minification.
-  const prototype=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ &&canStudy(owner)&&design==='oc_monarch'?buildHover(design):null;
-  if (car)replaceExterior(model,car.group);
-  if (prototype){replaceExterior(model,prototype.group);model.add(prototype.ground);}
+  replaceExterior(model,prototype.group);model.add(prototype.ground);
   const marks:T.Mesh[]=[];
-  if(prototype&&rolling){
+  if(rolling){
     const bars=new T.MeshBasicMaterial({color:0xb5c2ca});
     for(const x of [-1.27,1.27])for(let i=0;i<4;i++){
       const bar=new T.Mesh(new T.PlaneGeometry(.065,.36),bars);
       bar.rotation.x=-Math.PI/2;bar.position.set(x,.017,0);model.add(bar);marks.push(bar);
     }
   }
-  const duration=rolling?4:WAKE_ONLY_SECONDS;
   const frame=(ms:number)=>{
-    paint?.frame(ms);
-    if(car){
-      car.lamps(false,0,false,staticView?undefined:ms);
-      // (a floating one rises off its skids as it is shown, then breathes)
-      if(row?.hover&&car.float){const u=staticView?1:Math.min(1,ms/1000/row.hover.lift);car.float(u*u*u*(u*(u*6-15)+10),true,staticView?0:Math.sin(ms/1000*1.5)*row.hover.bob*.5*u);}
-      const t=Math.min(ms/920,1);car.doors(view==='doors'?t*t*(3-2*t):0);
-    }
-    if(prototype){
-      const v=hoverPose(ms,true,staticView,rolling);
-      prototype.group.visible=prototype.ground.visible=!!v;
-      if(v){prototype.group.position.y=v.y;prototype.group.rotation.x=v.pitch;}
-    }
+    const v=hoverPose(ms,true,staticView,rolling);
+    prototype.group.visible=prototype.ground.visible=!!v;
+    if(v){prototype.group.position.y=v.y;prototype.group.rotation.x=v.pitch;}
     for(let i=0;i<marks.length;i++)marks[i].position.z=((i%4+ms*.003)%4)-2;
   };
   stage.pose=t=>{
     const base=pose(WAKE_ONLY_SECONDS,'wake');
-    model.rotation.y=rear?Math.PI+.025:view==='doors'?-.28:0;
-    if(prototype||view==='doors'){
-      stage.camera.position.set(-6.65,view==='doors'?2.23:1.24,-8.96);
-      stage.camera.lookAt(.12,.86,.06);
-    }
+    model.rotation.y=rear?Math.PI+.025:0;
+    stage.camera.position.set(-6.65,1.24,-8.96);
+    stage.camera.lookAt(.12,.86,.06);
     frame(t*1000);return base;
   };
-  stage.dispose=()=>{marks[0]?.material && (marks[0].material as T.Material).dispose();
-    paint?.dispose();car?.dispose();prototype?.dispose();dispose();};
-  return staticView?0:duration;
+  stage.dispose=()=>{marks[0]?.material && (marks[0].material as T.Material).dispose();prototype.dispose();dispose();};
+  return staticView?0:rolling?4:WAKE_ONLY_SECONDS;
 }

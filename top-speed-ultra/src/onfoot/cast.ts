@@ -22,8 +22,10 @@ import { baseBody, baseLook, defaultFace } from './people/params';
 export type BaseCastId = 'mateo-reyes' | 'danny-tran' | 'marcus-bell' | 'leila-farahani' | 'jas-cruz' | 'kate-morgan';
 /** (2026-11-12) the pack's two characters, working names (the owner may rename them; the ids stay) */
 export type PackCastId = 'chad' | 'chadaline';
-export type CastId = BaseCastId | PackCastId;
-export type Unlock = 'base' | 'pack';
+/** (2026-12-22) characters that come from After Hours Cases, or directly at the same tier's price (src/ultra/rules.ts LUNA) */
+export type CaseCastId = 'luna';
+export type CastId = BaseCastId | PackCastId | CaseCastId;
+export type Unlock = 'base' | 'pack' | 'case';
 export type ArmsOutfit = 'shirt' | 'suit' | 'work' | 'jacket' | 'fur' | 'workcuff' | 'blazer' | 'short' | 'bomber';
 
 /** the wardrobe as slots: what the player sees and what the crowd's variations swap */
@@ -66,7 +68,7 @@ export interface CrowdVariety {
 }
 export interface CastEntry {
   id: CastId;
-  ref: 'M01' | 'M02' | 'M03' | 'F01' | 'F02' | 'F03' | 'P01' | 'P02';
+  ref: 'M01' | 'M02' | 'M03' | 'F01' | 'F02' | 'F03' | 'P01' | 'P02' | 'C01';
   name: string;
   first: string;
   presentation: 'm' | 'f';
@@ -215,7 +217,7 @@ export const CAST: CastEntry[] = [
 
 export const CAST_IDS = CAST.map((c) => c.id);
 /** any character of the catalog, the pack's included (whether a save may PLAY a pack character is `playable`) */
-export const castById = (id: string | null | undefined): CastEntry | null => CAST.find((c) => c.id === id) ?? CAST_PACK.identities.find((c) => c.id === id) ?? null;
+export const castById = (id: string | null | undefined): CastEntry | null => CAST.find((c) => c.id === id) ?? CAST_PACK.identities.find((c) => c.id === id) ?? CASE_CAST.find((c) => c.id === id) ?? null;
 export const isCastId = (v: unknown): v is CastId => typeof v === 'string' && castById(v) !== null;
 
 // ------------------------------------------------------------------------------------------------ the pack
@@ -241,7 +243,7 @@ const PACK_RETIRED = new Set(['chadaline']);
 const PACK_ALL: CastEntry[] = [
   {
     id: 'chad', ref: 'P01', name: 'Chad', first: 'Chad', presentation: 'm', age: 28, heightCm: 188, build: 'tall, athletic',
-    from: 'Newport Beach; pack character (working name)', unlock: 'pack', portrait: 'cast/chad.webp', sheets: PACK_SHEETS('chad', 'png'),
+    from: 'Newport Beach', unlock: 'pack', portrait: 'cast/chad.webp', sheets: PACK_SHEETS('chad', 'png'),
     body: { ...baseBody('m'), age: 28, height: 1.88, heads: 7.5, fat: 0.2, muscle: 0.85, bulk: 0.22, chestFlat: 1, apple: 0, shoulders: 2.4, hips: -0.1, waist: -0.35, legs: 0.2, soft: 0.03, handFull: 1 },   // (people pass 3, 2026-12-02: handFull, the sheet's full relaxed hands: a thicker palm, fuller fingers held together and curled, the thumb down along the index finger; his hands were long and thin with the thumb standing out as a peg)   // (repair 2026-11-16: broader shoulders, a flat chest in profile, a leaner waist: the sheet's V; he read slim and narrow with a bust under the jacket)
     face: { ...defaultFace('m'), width: 1.04, jaw: 1.0, chin: 1.18, chinLen: 1.04, cheekbones: 1.1, cheeks: 0.92, noseLen: 0.97, noseW: 1.04, noseBridge: 1.1, lipUpper: 1.08, lipLower: 1.14, eyeSize: 1.0, eyeTilt: 0.05, hooded: 0.35, brow: 1.45, earSize: 0.92, earOut: -0.3, cheekFill: 0.55, noseProj: 0.8, jawRise: 0.45, jawSquare: 0.75 },   // (bar-people graphics pass 2, 2026-12-01: against the face sheet's front, in eye spacings: the lower face was too wide, jowls at the jaw's angle, 1.92 wide at the angle against the sheet's 1.67 and 2.01 at the mouth against 1.90, and the chin short, 1.70 below the eyes against 1.77. width 1.07 to 1.04, jaw 1.2 to 1.0, chinLen 1.0 to 1.04, jawSquare 0.8 to 0.75)   // (cast r2: a wider face and jaw, a wider chin, a shorter, broader nose, less fill under the cheekbones so the jaw's line shows (at jaw 1.24 and jawSquare 1.3 it bulged into jowls); by day he read narrow, long-nosed and doll-like. Was width 1.04, jaw 1.14, chin 1.16, chinLen 1.02, noseLen 1.03, noseW 1.02, eyeSize 1.02, cheekFill 0.7, jawSquare 0.9)   // (repair 2026-11-16, second: a broad square jaw, jawSquare, a wider chin, the angle lower; the outline ran in a V to a narrow chin, a shield)   // (repair 2026-11-16: a wider, squarer jaw and heavier brow, as the sheet; it read narrow and doll-like)
     look: { ...baseLook(), softShade: 1, cleanLod: true, skin: 0xc4876a, iris: 0x4b2e17, hair: 'sweptWavy', hairColor: 0x1d130d, hairTips: 0x4e3521, facialHair: 'stubble', stubbleAmt: 0.84, browThick: 1.7 },   // (bar-people graphics pass 2: skin 0xd6a886 to 0xc4876a; the sheet's cheek reads (205, 133, 115); his lower cheek on the cast page's studio at LOD 0 read (217, 187, 163), pale and yellow, and now (208, 155, 128))   // (repair: the light stubble didn't show at LOD 0; the sheet's day of growth is the builder's 'stubble')
@@ -260,7 +262,7 @@ const PACK_ALL: CastEntry[] = [
   },
   {
     id: 'chadaline', ref: 'P02', name: 'Chadaline', first: 'Chadaline', presentation: 'f', age: 27, heightCm: 168, build: 'curvy, hourglass',
-    from: 'Newport Beach; pack character (working name)', unlock: 'pack', portrait: 'cast/chadaline.webp', sheets: PACK_SHEETS('chadaline', 'webp'),
+    from: 'Newport Beach', unlock: 'pack', portrait: 'cast/chadaline.webp', sheets: PACK_SHEETS('chadaline', 'webp'),
     body: { ...baseBody('f'), age: 27, height: 1.68, heads: 7.6, fat: 0.44, muscle: 0.55, apple: -0.5, bust: 0.7, shoulders: 0, hips: 0.55, waist: -0.85, legs: 0.15, soft: 0.18 },
     face: { ...defaultFace('f'), jaw: 0.86, chin: 0.9, cheekbones: 1.12, cheeks: 1.14, noseLen: 0.96, noseW: 0.94, noseTip: 0.98, lipUpper: 1.26, lipLower: 1.3, mouthW: 1.03, eyeSize: 1.14, eyeTilt: 0.42, brow: 0.74, cheekFill: 1, noseProj: 0.6, jawRise: 0.5 },
     look: { ...baseLook(), softShade: 1, cleanLod: true, skin: 0xc48a63, iris: 0x5a3a1e, hair: 'longWaves', hairColor: 0x1c130e, hairTips: 0x6a4630, liner: 0.9, blush: 0.3, lipstick: 0xa5665c, nails: 0xe8cfc4, browThick: 1.3 },
@@ -283,9 +285,41 @@ export const CAST_PACK = { sku: 'cast-pack-duo', unlock: 'pack' as const, entitl
 export const isPackId = (v: unknown): v is PackCastId => typeof v === 'string' && CAST_PACK.identities.some((c) => c.id === v);
 /** the identities a player may pick: the six base characters, plus the pack's two when the pack is unlocked */
 export const pickable = (ownsPack = false) => [...CAST.filter((c) => c.unlock === 'base'), ...(ownsPack ? CAST_PACK.identities : [])];
-/** the character a save may play as: a base character always; a pack character only while the pack is unlocked (else
- *  null, and the caller falls back to the look without a character) */
-export const playable = (id: string | null | undefined, packUnlocked: boolean): CastEntry | null => { const c = castById(id); return c && (c.unlock === 'base' || packUnlocked) ? c : null; };
+/** the character a save may play as: a base character always; a pack character only while the pack is unlocked; a case
+ *  character only while the Ultra wallet owns her (castPack.ts caseUnlocked). Else null, and the caller falls back to the
+ *  look without a character */
+export const playable = (id: string | null | undefined, packUnlocked: boolean, caseUnlocked: (id: string) => boolean = () => false): CastEntry | null => {
+  const c = castById(id);
+  return c && (c.unlock === 'base' || (c.unlock === 'pack' ? packUnlocked : caseUnlocked(c.id))) ? c : null;
+};
+
+// ------------------------------------------------------------------------------------------------ from the cases
+// Luna (owner, 2026-12-22; owner-refs/briefs/luna-2026-12-22.md): the realistic Chad's counterpart, an adult and an
+// original character. Epic, tier 3 of 4, in After Hours Cases, or directly like any Epic. The picker shows her, locked
+// until owned, only while src/ultra/rules.ts LUNA.on is true. Looks only. Not in the crowd (CROWD_CAST): she is a prize.
+// PLACEHOLDER parameters for the older people builder until her own model lands; the facts (name, age, height, unlock,
+// colours) are the brief's.
+const LACE = 0xefe3d2;
+export const CASE_CAST: CastEntry[] = [
+  {
+    id: 'luna', ref: 'C01', name: 'Luna', first: 'Luna', presentation: 'f', age: 26, heightCm: 170, build: 'slim, curvy',
+    from: 'Orange County; After Hours character', unlock: 'case', portrait: 'cast/luna.webp',
+    sheets: { body: 'owner-refs/images/luna-2026-12-22/luna-target-body-and-shoes.png', face: 'owner-refs/images/luna-2026-12-22/luna-target-body-and-shoes.png' },
+    body: { ...baseBody('f'), age: 26, height: 1.7, heads: 7.6, fat: 0.3, muscle: 0.35, apple: -0.3, bust: 0.5, shoulders: 0, hips: 0.25, waist: -0.5, legs: 0.2, soft: 0.15 },
+    face: { ...defaultFace('f'), jaw: 0.9, chin: 0.92, cheekbones: 1.12, noseW: 0.95, lipUpper: 1.22, lipLower: 1.26, eyeSize: 1.12, eyeTilt: 0.35, brow: 0.9, cheekFill: 0.9, noseProj: 0.6, jawRise: 0.5 },
+    look: { ...baseLook(), softShade: 1, cleanLod: true, skin: 0xd9a27c, iris: 0x4b2e17, hair: 'longWaves', hairColor: 0x121014, liner: 0.9, blush: 0.2, lipstick: 0x9c2530, browThick: 1.3 },
+    wardrobe: {
+      top: { kind: 'dress', color: LACE, fabric: 'knit', length: 0.4, neck: 'scoop', sleeve: 1 },
+      outer: null, bottom: null,
+      shoes: { kind: 'lowHeels', color: 0xeee3d6, fabric: 'leather' },
+      acc: {},
+    },
+    anim: { walkSpeed: 1.24, idles: ['idle', 'talk', 'laugh'], gait: 'light' },
+    arms: { sleeve: LACE, outfit: 'blazer', watch: null, bracelet: false, ring: false, nails: 0xe8cfc4, missing: 'lace sleeves: her model brings them' },
+    crowd: { tops: [LACE], outers: [], bottoms: [], shoes: [0xeee3d6], dropOuter: false, optional: [] },
+    notes: ['Placeholder parameters until her model lands.', 'Age 26 and 170 cm are the session\'s choice; the owner may change them.'],
+  },
+];
 
 // ------------------------------------------------------------------------------------------------ building them
 const clone = (g: Garment): Garment => ({ ...g });
@@ -295,7 +329,7 @@ function outfitOf(w: Wardrobe): Garment[] {
 function accOf(a: Partial<Accessories>): Accessories {
   return { hoops: null, studs: null, chain: null, watch: null, bracelet: null, ring: null, bag: 'none', bagColor: 0x111111, sunglassesUp: null, hairTie: null, rings: null, pocketSquare: null, buttons: null, cap: null, capMark: null, ...a };
 }
-const SEED: Record<CastId, number> = { 'mateo-reyes': 7101, 'danny-tran': 7102, 'marcus-bell': 7103, 'leila-farahani': 7104, 'jas-cruz': 7105, 'kate-morgan': 7106, chad: 7201, chadaline: 7202 };
+const SEED: Record<CastId, number> = { 'mateo-reyes': 7101, 'danny-tran': 7102, 'marcus-bell': 7103, 'leila-farahani': 7104, 'jas-cruz': 7105, 'kate-morgan': 7106, chad: 7201, chadaline: 7202, luna: 7301 };
 
 /** (a measuring switch, 2026-11-16) a page opened with ?lodcut=0 builds the cast without Look.cleanLod: the coarse levels as they
  *  were before the cuts and the face's features, for an A/B of the crowd's cost (tests/cast-lod-cost.mjs). Nothing else reads it */
@@ -333,9 +367,9 @@ export const CROWD_CAST: CastEntry[] = [...CAST, ...PACK_IDENTITIES];
 export function crowdPerson(seed: number, slot: number): PersonOptions {
   const n = CROWD_CAST.length;
   const o = castPerson(CROWD_CAST[((slot % n) + n) % n].id, seed);
-  // (Chad's sculpted head is his alone: a crowd member drawn from him says so in the name and is built with the lighter block
-  // head, blocky/person.ts)
-  return o.name === 'cast:chad' ? { ...o, name: 'cast:chad:crowd' } : o;
+  // (the sculpted hands, and Chad's sculpted head, are the player's: a crowd member says so in the name and is built with the lighter
+  // block ones, blocky/person.ts)
+  return { ...o, name: o.name + ':crowd' };
 }
 /** (until 2026-12-01 the crowd member) one of the six with its clothes' tints varied; the canonical outfit about one time
  *  in four */

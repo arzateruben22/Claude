@@ -113,7 +113,11 @@ export class BarHud {
   topBottom = 0;
   /** that edge for a speech bubble whose left is at x (2026-12-22): on a phone held sideways, right of My car, only the row's
    *  own pills are in the way. Under My car's edge the speaker's bubble had nowhere to go but onto their face */
-  topAt(x: number) { return innerHeight <= 480 && x > this.carRight + 8 ? this.rowBottom : this.topBottom; }
+  topAt(x: number) { const top = innerHeight <= 480 && x > this.carRight + 8 ? this.rowBottom : this.topBottom, n = this.hud.notice; return n && !n.foot ? Math.max(top, n.bottom) : top; }
+  /** the toast's box, for the chat icons */
+  get notice() { return this.hud.notice; }
+  /** the same at the foot: the pills' upper edge, or a game's toast over them */
+  get footAt() { const n = this.hud.notice; return n?.foot ? Math.min(this.footTop || innerHeight, n.top) : this.footTop; }
   private rowBottom = 0; private carRight = 0;
   /** the top edge of the pills at the foot (My car, the view), in CSS pixels */
   footTop = 0;

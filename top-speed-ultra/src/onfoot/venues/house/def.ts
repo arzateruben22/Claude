@@ -25,6 +25,7 @@ export const FACE_SHOP = Math.atan2(V[0], V[1]);
 export const FORECOURT = { x: -5026, z: -8358, r: 30 };
 /** South Dupont Drive's east leg (drive.json link 632), which the forecourt opens off */
 export const DUPONT_X = -5031.6;
+export const DUPONT_KERB = 7.8;
 
 // Little enamel signs. Stroke runs are quads in the one street batch,
 // so there is no atlas allocation or texture upload at the doorstep.
@@ -51,7 +52,7 @@ export function letters(text: string, scale: number, draw: (l:number,r:number,lo
 
 // Both approaches use these exact world coordinates. The walking renderer
 // subtracts its local origin when emitting the pole and front/back strokes.
-export const STUDIO_POST = { x: DUPONT_X + 7.2, z: FORECOURT.z - 4.8, text: 'P STUDIO' } as const;
+export const STUDIO_POST = { x: DUPONT_X + DUPONT_KERB + 1.7, z: FORECOURT.z - 4.8, text: 'P STUDIO' } as const;
 export function postLetters(emit: (x0: number, x1: number, y0: number, y1: number, z: number) => void) {
   const { x, z, text } = STUDIO_POST;
   for (const k of [-1,1]) letters(text, 0.1, (l,r,lo,hi) =>

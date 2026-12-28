@@ -62,10 +62,15 @@ for(const road of graph.links) {
     if(signals.some(q=>distance(q,pole)<19) && !nearBed(pole)) place(4,pole);
   }
 }
+// Keep the existing shuttle routes as the sidewalks move. Only these
+// widened links already had service (State College and Katella). A removed
+// driveway on Anaheim Boulevard must not introduce a new shuttle route.
+const servedBoulevards=new Set([641,642,841,732,737]);
 for(let type=0;type<4;type++) for(const pt of points[type].values()) {
   let best, error=Infinity;
   for(const road of graph.near(pt.x,pt.z)) {
     if(road.label==='Lot 57') continue;
+    if(type===0 && road.boulevard && !servedBoulevards.has(road.id)) continue;
     const p=road.path(), {s,d}=p.project(pt.x,pt.z,p.len/2);
     // Leave the entire stop line, crossing and junction approach open.
     if(s<19 || s>p.len-19 || (!road.twoWay && d<0)) continue;

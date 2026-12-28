@@ -37,7 +37,7 @@ import halo from '../ui/assets/cars/oc_halo.webp';   // (the owner's test build 
 export const SHIPPED: Readonly<Record<string, string>> = {
   'rossini-gt': gt, 'rossini-brio': brio, 'rossini-corsa': corsa, 'vela-e': vela, 'oc-hyper': hyper,
   'oc-hyper-standard': hyperStandard, 'rossini-scarlatta': scarlatta, oc_vespera: vespera,
-  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? { oc_halo: halo } : {}),
+  ...(typeof __HALO__ !== 'undefined' && __HALO__ ? { oc_halo: halo } : {}),
 };
 /** the shipped pictures' size, and the most a car's own picture is drawn at */
 export const SHIPPED_SIZE = [1200, 675] as const;

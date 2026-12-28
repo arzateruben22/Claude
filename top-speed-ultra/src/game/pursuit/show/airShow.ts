@@ -18,7 +18,7 @@ import type { Chase } from '../Chase';
 import { clamp, lerp, rng, smoothstep } from '../../util';
 import { airGeometry, HELI, JET, PART, type AirGeometry } from './airModels';
 import { airframeMaterial, K, lightMaterial } from './airShader';
-import { Heli, lead, over, Pair, PASS, STATIONS, type Car } from './airFlight';
+import { GAP, Heli, lead, over, Pair, PASS, slot, STATIONS, type Car } from './airFlight';
 import { HeatSky, type MoodTarget } from './airSky';
 
 const MAX = 100, PUFFS = 22, HAZARDS = 8;
@@ -34,6 +34,7 @@ export interface AirFrame {
   chase: Chase; view: PlayerView; traffic: Traffic; env: AirWorld; scene: THREE.Scene; camera: THREE.Camera;
   root: THREE.Vector3;                               // where the car is drawn (scene metres)
   show: boolean; street: boolean; high: boolean; retro: boolean; hdr: boolean; still: boolean; outside: boolean;   // `still`: reduced motion; `outside`: the camera is outside the car
+  gap?: { l: number; r: number };                    // a phone on its side: the free sky between the rear view and the heat box, -1..1 of the picture (l >= r: not known)
 }
 
 export class AirShow {
@@ -54,6 +55,7 @@ export class AirShow {
   private car: Car = { x: 0, y: 0, z: 0, psi: 0, v: 0, path: null as unknown as Car['path'], s: 0, d: 0 };
   // the dust along both shoulders: where each puff stands (world metres), when it lifts
   private dust = { t: 1e9, x: new Float32Array(PUFFS), y: new Float32Array(PUFFS), z: new Float32Array(PUFFS), at: new Float32Array(PUFFS), side: new Float32Array(PUFFS), hx: 0, hz: 1 };
+  private readonly inSky = { at: 0, sway: 0 };
   private was: Chase | null = null; private wasT = 0;
   private r = rng(5);
 
@@ -108,7 +110,10 @@ export class AirShow {
     c.x = f.root.x + ORIGIN.x; c.y = v.y - v.altitude; c.z = f.root.z + ORIGIN.z; c.psi = v.psi; c.v = v.v; c.path = v.path; c.d = v.d;
     c.s = v.s + (c.x - v.x) * Math.sin(v.psi) + (c.z - v.z) * Math.cos(v.psi);
     const lift = c.y - v.path.at(v.s, v.d, A).y, st = STATIONS[(f.camera as THREE.PerspectiveCamera).aspect > 1.1 ? (f.street ? 'streetWide' : 'roadWide') : f.street ? 'street' : 'road'];
-    this.news.tick(dt, heat >= 3, c, heat >= 4 ? st.news4 : st.news); this.cop.tick(dt, heat >= 4, c, st.cop, this.jets.state !== 'none' ? 1 : 0);
+    // (a phone on its side, on a freeway: both keep to the free piece of sky, wherever the rear view and the heat box leave it)
+    const cam = f.camera as THREE.PerspectiveCamera, sky = st === STATIONS.roadWide ? (f.gap && f.gap.r > f.gap.l ? f.gap : GAP) : null, side = sky ? Math.tan(cam.fov * Math.PI / 360) * cam.aspect : 0, back = f.outside ? 7.5 : 0, newsAt = heat >= 4 ? st.news4 : st.news;
+    this.news.tick(dt, heat >= 3, c, newsAt, 0, sky && slot(newsAt, true, sky, side, back, this.inSky));
+    this.cop.tick(dt, heat >= 4, c, st.cop, this.jets.state !== 'none' ? 1 : 0, sky && slot(st.cop, false, sky, side, back, this.inSky));
     this.jets.tick(dt, X.jets.called, X.jets.in(X.t), X.jets.passes, c, f.street, !f.outside || (f.camera as THREE.PerspectiveCamera).aspect > 1.1, X.light['under']);
     if (this.jets.boomed) this.kick(c, v, f.street);
 
@@ -150,7 +155,7 @@ export class AirShow {
   private searchlight(f: AirFrame, dt: number, v: PlayerView, lift: number, night: number) {
     const S = f.chase.light, h = this.cop, want = S.state === 'off' || !h.here || !h.on ? 0 : S.state === 'locked' ? 1 : S.state === 'hunting' ? 0.8 : S.why === 'bridge' ? 0.16 : 0.5;
     this.lit += (want - this.lit) * (1 - Math.exp(-dt * 5)); this.tight += ((S.state === 'locked' ? 1 : 0) - this.tight) * (1 - Math.exp(-dt * 6));
-    this.body.uniforms.uLamp.value = this.lit * 3.2;
+    this.body.uniforms.uLamp.value = this.lit * 3.2; this.body.uniforms.uCalm.value = f.high && !f.retro ? 1 : 0;      // (High and Ultra: the jets shaped by the light under them, not lit flat)
     const off = Math.hypot((v.d - S.d) / Math.max(1, S.r), S.ds / Math.max(1, S.r * 1.7));
     this.onCar = this.lit > 0.01 ? this.lit * smoothstep(1.05, 0.6, off) * lerp(0.45, 1, night) : 0;
     if (!h.here) return;
@@ -160,7 +165,7 @@ export class AirShow {
     F.set(px - lx, py - ly, pz - lz); const len = F.length(); F.multiplyScalar(1 / Math.max(1e-3, len)); Q.setFromUnitVectors(Z, F); lamp.compose(L.set(lx, ly, lz), Q, SZ.setScalar(BIG.cop * 1.5));
     if (this.lit < 0.01) return;
     // the bright pool is what the lamp throws; the rules' whole circle (S.r) is its spill. A little ahead of you, so its far edge shows from the seat
-    const a = this.lit * lerp(0.55, f.retro ? (f.outside ? 2.1 : 1.35) : f.outside ? 1.7 : 0.5, night) * lerp(0.75, 1, this.tight), wide = POOL * lerp(1.25, 1, this.tight);
+    const a = this.lit * lerp(0.55, f.retro ? (f.outside ? 2.1 : 1.35) : f.high ? (f.outside ? 0.95 : 0.3) : f.outside ? 1.7 : 0.5, night) * lerp(0.75, 1, this.tight), wide = POOL * lerp(1.25, 1, this.tight);
     this.lie(K.pool, S.ds + 3.4 * this.tight, S.d, S.r * 2.1, S.r, lift, 0.84, 0.93, 1, a, this.tight, wide / S.r);
     L.set(lx, ly, lz); this.lamp(L, G, 1.5, 0.85, 0.93, 1, this.lit * (0.5 + 1.3 * smoothstep(0.86, 1, -F.dot(V.copy(L).sub(G).normalize()))));
     // the beam: a flat ribbon turned to you, from the lamp to the pool
@@ -179,9 +184,10 @@ export class AirShow {
     M[part].compose(L.set(h.x - ORIGIN.x, h.y, h.z - ORIGIN.z), Q, SZ.setScalar(big));
     M[tail].copy(M[part]).multiply(M4.makeTranslation(HELI.tail.x, HELI.tail.y, HELI.tail.z));
     // the discs: the blades' smears go round slowly enough never to flicker (under 3 a second past one spot)
-    const spin = still ? 0.4 : (t * (2.7 / blades) * Math.PI * 2) % (Math.PI * 2);
-    W.set(HELI.rotor.r * big, 0, 0).applyQuaternion(Q); V.set(0, 0, HELI.rotor.r * big).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], 0, HELI.rotor.y + 0.08, HELI.rotor.z), W, V, 1, 1, 1, 0.8, blades, spin);
-    W.set(0, HELI.tail.r * big, 0).applyQuaternion(Q); V.set(0, 0, HELI.tail.r * big).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], HELI.tail.x + 0.1, HELI.tail.y, HELI.tail.z), W, V, 1, 1, 1, 0.75, 2, spin * 1.5);
+    // by night the city's light and its own lamps are on the blades: they stand pale against the dark sky
+    const lit = night * night, spin = still ? 0.4 : (t * (2.7 / blades) * Math.PI * 2) % (Math.PI * 2);
+    W.set(HELI.rotor.r * big, 0, 0).applyQuaternion(Q); V.set(0, 0, HELI.rotor.r * big).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], 0, HELI.rotor.y + 0.08, HELI.rotor.z), W, V, lit * 0.8, lit * 0.9, lit, 0.8, blades, spin);
+    W.set(0, HELI.tail.r * big, 0).applyQuaternion(Q); V.set(0, 0, HELI.tail.r * big).applyQuaternion(Q); this.quad(K.rotor, this.pose2(M[part], HELI.tail.x + 0.1, HELI.tail.y, HELI.tail.z), W, V, lit * 0.8, lit * 0.9, lit, 0.75, 2, spin * 1.5);
     // its lamps: red left, green right, a white wink on the tail and a red one under it, once a second each
     const d = 0.5 + 0.7 * night, ease = (x: number) => (still ? 0.6 : smoothstep(0.0, 0.05, x) * smoothstep(0.24, 0.1, x));
     this.lamp(this.pose2(M[part], HELI.side.x, HELI.side.y, HELI.side.z), G, 0.5, 1, 0.06, 0.03, 0.8 * d); this.lamp(this.pose2(M[part], -HELI.side.x, HELI.side.y, HELI.side.z), G, 0.5, 0.05, 1, 0.25, 0.7 * d);

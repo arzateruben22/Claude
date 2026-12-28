@@ -1,7 +1,7 @@
 // The cars: our own fictional makes. They share one body for now (paint changes); what changes is the machine
 // underneath: weight, power, torque, revs, drag, downforce, grip. They open by active miles driven (progress.ts
 // CAR_MILES: the Brio at 50, the Vela E at 300), the OC Hypercar by Founders' Road (400 miles and a 4:00 Heat 5 chase, free, with no
-// deadline) or the store (the regular one, or one of 333 Founder Editions). The Tempesta (the Corsa) comes only from After Hours Cases since 2026-12-21, guaranteed by case 4
+// deadline) or the store (the regular one, or one of 333 Founder Editions). The Tempesta (the Corsa) comes only from After Hours Cases since 2026-12-21, with no guarantee since 2026-12-23
 // (src/ultra/rules.ts TEMPESTA); saves that had it keep it. Never sold directly, for money, gems or credits.
 // (price and level are the old credit gate, kept for the numbers; nothing reads them to sell a car. The Tempesta's
 // price is 0: credits never buy it.)

@@ -1,0 +1,72 @@
+{
+ "done": false,
+ "commit": "a07673281",
+ "summary": "SWAT walls at Heat 5 are built, committed and pushed on claude/pursuit-swat-2026-12-27 (bdc97b95f, 867211005, 37ec8f9e9, a07673281). The proof the brief asks for is NOT complete. At about 23:49 UTC the coordinator's slot script closed the shared lanes to this job, stopped my running runs and refused new ones; I did not work around it. Not made: the 200-run comparison, the Autopilot run, pursuit-crazier, pursuit-look, regression, the v116 before-pictures and the build. Exact commands are under checks.\n\nWHAT IT DOES\nThe numbers are in one place, the `swat` block of src/game/pursuit/table.ts, except the traffic's 18 m/s ease-off floor (Traffic.ts) and the look's own constants (show/swat.ts).\n- Placing: src/game/pursuit/Wall.ts puts a wall about every mile, at least 1,250 m ahead, from its own seed. It draws one of the fit places in the 0.9 to 1.2 mile stretch, or takes the first fit place after it.\n- Size: from the barrier over the paved left shoulder and 3 m into the far left lane, 22 m long. The lane beside it is always free.\n- Refused places: roads under 4 lanes, ramps (350 m on the left, 140 m on the right), the last 700 m of a road, bends, crests, bridges, overpasses, gaps in the barrier.\n- Warning: called 5.2 s ahead (6.2 s under 40 frames a second). White lamps and flares come on, the radio says 'SWAT One: SWAT wall, far left.' (last in LINES, the game's made voice), and a tab sits on the HUD's left edge until you are past. The red and blue lights show from about 720 m.\n- Touch: the test is swept, not sampled. A touch gives crash sound and shake, the car stops, and 1.2 s later the card says 'Stopped by SWAT', through endRun. The one continue ad puts you back 60 m past the wall with 3 s of grace.\n\nTHE REST OF THE ROAD\n- Traffic leaves the lane from 600 m or 8 s before. A driver with no gap eases off so the car level with him gets by. In Heavy traffic this took slow-car sightings at the cones from 236 to 0 over six diagnostic drives.\n- A police wave that would fall near a wall waits, or ends before it. Spikes, jets, nitro cans and pickups keep away, and the loop track is not laid where a wall stands.\n- The Autopilot treats walls as obstacles, but that has not been run.\n- A pass closer than 0.9 m pays as a near miss, with a gust.\n\nTHE LOOK (show/swat.ts)\nOne instanced model of 1,258 triangles in one draw call: two SWAT trucks at an angle, barriers with moving chevrons, officers with shields and helmets whose heads turn. No firearms. Cones, flares and lights are sprites of the existing ground show.\n\nRESULTS\n- tests/swat-wall.mjs: 12 of 12 here, 0 of 12 on v116.\n- Ground show with a wall in view: 7 draw calls (was 6), 5,226 of 12,000 triangles on Ultra, 3,982 of 5,000 on Low, 281 KB of buffers, no textures.\n- tests/ground-show.mjs has two failures, one of them new and unexplained (see checks).\n- Test expectation changed: ground-show's draw-call limit went from 6 to 7, because the wall is a seventh call. No triangle limit was changed.\n- The new line and its speaker were added to the radio recording script (owner-refs/briefs/police-radio-lines-2026-12-21.md), because ground-show requires every line to stand there. The 'shout' job may edit the same file.",
+ "owner": "At Heat 5 a SWAT team now blocks the far left lane about every mile, with two armoured trucks, barriers, flares, flashing lights and officers with shields. You get a radio warning and a SWAT countdown on the left edge about five seconds ahead, and if you touch the wall the run ends with \"Stopped by SWAT\". The next lane over stays open and a close pass pays as a near miss. It is built, but it is not ready to go live: several checks are still to be done, including how much harder it makes a run.",
+ "checks": [
+  {
+   "name": "tests/swat-wall.mjs (the brief's own test)",
+   "result": "Passed 12/12; v116 fails 12/12. Spacing over ten 20-mile drives: 16 to 18 walls each, middle gap 1.13 miles, 71% within 0.9 to 1.2, 9 in 10 under 1.72, none under 0.90, longest 2.74 where the road had no fit place. Called 5.2 s ahead at 175 mph (407 m) and 250 mph (580 m), 6.2 s at 30 frames a second. Touch at 60 to 300 mph: 182 of 182 ended the run; 104 of 104 passes at least 0.5 m clear did not. Traffic: 28 walls, lane empty 177 m before, slowest car beside one 54 mph. Other hard moments: nearest police row 2.9 s from a wall over 60 walls. After this run I changed only the title and limits of the 'everything else' check (to 2.5 s) and did not rerun it. Command: node tests/swat-wall.mjs"
+  },
+  {
+   "name": "npx tsc --noEmit -p .",
+   "result": "Passed: clean, exit 0, on the final source."
+  },
+  {
+   "name": "tests/ground-show.mjs",
+   "result": "22 passed, 2 FAILED. (1) 'Heat 4 and 5 with the air show over them': H4 Low 4073 + 944 = 5017 of 5,000, the known v116 miss. It stops there, so Heat 5 on Low with a wall AND the air show was never measured. (2) 'the oncoming traffic is drawn clear of the convoy's lanes, and no rule sees it': 'only 0'. This one is NEW and unexplained: it passed with 1,142 places in an earlier, shorter run (SECS=40), before my last traffic and wave edits. It rests on one seeded bot drive. I could not run it on v116, so it may be mine. The helper should start here: node tests/ground-show.mjs, on this branch and on the base 3b9ff0241."
+  },
+  {
+   "name": "200 bot runs with walls against without, by kind of driver",
+   "result": "NOT MADE: stopped when the lanes closed, so how many runs end at a wall is unknown. Only the v116 baseline exists (control/swat-2026-12-27/runs-v116.txt): run length weak 58.0 s, average 141.1 s, strong 197.3 s. Commands: node tests/max-heat-runs.mjs --runs=200 ; node tests/max-heat-runs.mjs --runs=200 --off=swat (the second should match the baseline)."
+  },
+  {
+   "name": "tests/pursuit-autopilot.mjs, with the new 'walls' part",
+   "result": "NOT RUN. The new part (60 walls, 2.5 to 10 s ahead, hands off) has only been syntax-checked, so the test itself may need a fix. Commands: node tests/pursuit-autopilot.mjs --only=walls ; then node tests/pursuit-autopilot.mjs"
+  },
+  {
+   "name": "npm run build",
+   "result": "NOT MADE: there is no dist in the folder for reviewers. Command: npm run build"
+  },
+  {
+   "name": "pursuit-crazier, pursuit-look, regression --only=pursuit, no-new-programs",
+   "result": "NOT RUN. Commands, after the build: node tests/pursuit-crazier.mjs ; node tests/pursuit-look.mjs dist/top-speed-ultra.html OUT_DIR ; node tests/regression.mjs --only=pursuit ; node tests/no-new-programs.mjs (see its header for arguments)."
+  },
+  {
+   "name": "Pictures and shader count (tests/swat-wall-look.mjs, dev server, software drawing, 393 x 739)",
+   "result": "After-pictures made: Retro and Ultra, day and night, chase, seat, mirror, look back, crash, card. Shader count by day in Retro rose by one (221 to 222) at the shot beside the wall; cause not found and not checked on v116. The script now compares full shader keys and should name it. Before-pictures of v116 NOT MADE. Command: node tests/swat-wall-look.mjs /home/user/Claude/.claude/worktrees/release/top-speed-ultra/dist/top-speed-ultra.html OUT_DIR --look=retro --time=day,night --name=v116- --shots=call:chase:330,near:chase:45,beside:chase:-12,past:chase:-34:back (again with --look=ultra). Sheets: control/swat-2026-12-27/scripts/proof.py."
+  },
+  {
+   "name": "Landscape and reduced motion for the HUD tab",
+   "result": "NOT LOOKED AT. Command: the same script on this build with --size=852x393, and with --reduced."
+  }
+ ],
+ "pictures": [
+  "/home/user/Claude/.claude/worktrees/tag/top-speed-ultra/control/swat-2026-12-27/1-retro-day.jpg",
+  "/home/user/Claude/.claude/worktrees/tag/top-speed-ultra/control/swat-2026-12-27/2-retro-night.jpg",
+  "/home/user/Claude/.claude/worktrees/tag/top-speed-ultra/control/swat-2026-12-27/3-ultra-day.jpg",
+  "/home/user/Claude/.claude/worktrees/tag/top-speed-ultra/control/swat-2026-12-27/4-ultra-night.jpg",
+  "/home/user/Claude/.claude/worktrees/tag/top-speed-ultra/control/swat-2026-12-27/5-crash-and-card.jpg",
+  "/home/user/Claude/.claude/worktrees/tag/top-speed-ultra/control/swat-2026-12-27/6-seat-and-mirror.jpg"
+ ],
+ "choices": [
+  "No walls on freeways with only 2 or 3 lanes (CA-73, CA-133, CA-241, CA-261): the left shoulder is only 1.5 m wide there and a wall would leave too little road.",
+  "Where no place within 1.2 miles is fit, the wall comes later, so 29% of gaps are longer than 1.2 miles. The alternative is walls near ramps, bends or bridges.",
+  "Easy does not forgive the wall: one touch ends the run at every difficulty.",
+  "The Hypercar's Jump does not exist in Pursuit. By the height rule, a car higher than the wall would count as clear.",
+  "The red and blue lights can be seen from about 720 m, but the radio call and the HUD tab wait until about 5 seconds before.",
+  "A police wave that would arrive close to a wall waits until after it, so the two never close the road together.",
+  "The cones in front are only scenery: they fly when hit and do not end the run. Only the wall does.",
+  "The warning is spoken by the game's own made voice as 'SWAT One'. A row for a recorded voice was added to the recording script."
+ ],
+ "risks": [
+  "The new ground-show failure (oncoming traffic beside the convoy, 'only 0') is unexplained and may be caused by this change.",
+  "How hard the walls make Heat 5 is unknown until the 200-run comparison is made. Weak drivers may end at a wall too often.",
+  "The Autopilot passing walls is written but unproven.",
+  "Heat 5 on Retro Low with a wall and the air show together may go over 5,000 triangles: the wall alone reached 3,982 to 4,053, and the air show adds 944 at Heat 4. Heat 5 was not measured.",
+  "One extra shader appears by day in Retro beside the wall. If it is new, it could cause a short hitch the first time on a phone.",
+  "No iPhone here: everything was drawn in software, so frame rate, heat, glow brightness and sound level on a real phone are unchecked.",
+  "At 300 mph the car goes 0.70 m into the barrier for one step before it stops. The nearest shields stand 0.75 m behind the front, so nobody is reached, but the margin is small.",
+  "The 'pace' job changes minimum speeds and heat lengths, and the 'shout' job edits the radio lines and may edit the same recording script. After joining, run swat-wall, ground-show and the bot runs again."
+ ]
+}

@@ -25,9 +25,13 @@ const { outputFiles } = await build({
   stdin: { contents: `export { buildCockpit } from './src/preview/cockpit'; export { cockpitFor, rimFor } from './src/preview/cockpits'; export * from './src/preview/cockpit-monarch'; export { STATIONS } from './src/game/audio/Radio';
     export { CAR_IDS, shapeFor } from './src/preview/car-shape'; export * from './src/preview/spec'; export { buildBlockyArms, armLookOf } from './src/onfoot/blocky/arms'; export { FACE_IDS } from './src/onfoot/blocky/faces'; export { lookFor } from './src/game/drivers';
     export { Vector3, Matrix4, Euler } from 'three';`, resolveDir: process.cwd() },
-  bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader, define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
+  bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader, define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true', __HALO__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+/** the points a mesh draws: the hands keep a second pose in the same buffers, put away by the draw range until a hand moves */
+const drawn = (g) => { const n = g.index ? Math.min(g.index.count, g.drawRange.count) : 0; return g.index ? new Set(g.index.array.subarray(0, n)) : null; };
+/** the same for the hands alone (their `aHand`), whose other pose is in the buffers beside the drawn one; null for anything else */
+const part = (g) => (g.attributes.aHand ? drawn(g) : null);
 const DONOR = 'vela-e', X = M.WHEEL_AT.x, make = (quality = 'phone', mirrors = 'env', body = 'oc_monarch') => M.cockpitFor(body, { car: DONOR, quality, mirrors, body: false });
 const read = (ck) => ck.group.userData.monarch(), step = (ck, s, held) => { for (let i = 0; i < Math.round(s * 60); i++) ck.update(1 / 60, held); }, run = (ck, s, d = {}) => { ck.setInstruments(d); step(ck, s); return read(ck); };
 const near = (a, b, e, w) => assert.ok(Math.abs(a - b) <= e, `${w}: ${a} for ${b}`);
@@ -123,14 +127,14 @@ test('every character\'s hands close on the rim, and none goes through the spoke
   const D = M.shapeFor(DONOR).cabinW, v = new M.Vector3(), w = new M.Vector3(), S = M.SCREEN, sl = Math.sin(S.lean), cl = Math.cos(S.lean), stop = M.WHEEL_MAX, K = M.SPOKES; let tight = 9, who0 = '', clear = 9;
   for (const [who, look] of WHO) for (const quality of ['phone', 'high']) for (const turn of [-stop, -0.3, 0, 0.3, stop]) {
     const A = hands(look, quality); A.setWheelAngle(turn, 0); A.group.updateMatrixWorld(true); const what = `${who} ${quality} ${turn}`, inv = new M.Matrix4().makeRotationFromEuler(new M.Euler(M.WHEEL_TILT, 0, 0)).setPosition(M.WHEEL_AT).multiply(new M.Matrix4().makeRotationZ(turn)).invert(), touch = { L: 0, R: 0 }; let least = 9, spoke = 0, inDash = 0;
-    A.group.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) {
+    A.group.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, p = g.attributes.position; for (const i of drawn(g) ?? Array.from({ length: p.count }, (_, q) => q)) {
       v.fromBufferAttribute(p, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld);
       const b = 0.09 * Math.pow(Math.min(1, Math.abs(v.x) / D), 2.3), e = (v.y - S.y) * sl + (v.z - b - S.z) * cl; if (Math.abs((v.y - S.y) * cl - (v.z - b - S.z) * sl) < S.h / 2 + 0.01) { clear = Math.min(clear, e); if (e < 0.002) inDash++; } if (v.y < 0.731 && v.y > 0.6 && v.z < -0.65 + b) inDash++;
       w.copy(v).applyMatrix4(inv); if (Math.abs(w.x) < K.x0 && Math.abs(w.y - K.yc(w.x)) < K.half(w.x) + 0.001 && Math.abs(w.z + 0.004) < K.th(w.x) + 0.001) spoke++;
       const r = Math.hypot(w.x, w.y), d = Math.hypot(r - M.RIM_R, w.z) - M.THIN_RIM; if (d < least) least = d; if (d < M.THIN_RIM * 0.5) touch[w.x < 0 ? 'L' : 'R']++;
     } });
-    // (Chad's fist is one rounded solid on every wheel and the rim runs through it: tests/halo-cockpit.mjs has the same depth)
-    if (!look.shaped && least < tight) { tight = least; who0 = what; } assert.ok(least > (look.shaped ? -0.0122 : -0.0004), `${what}: ${(-least * 1000).toFixed(1)} mm into the rim`); assert.ok(touch.L > 3 && touch.R > 3, `${what}: both hands on the rim ${JSON.stringify(touch)}`); assert.deepEqual({ spoke, inDash }, { spoke: 0, inDash: 0 }, what); A.dispose();
+    // (as deep as the approved hands press on every wheel: a bare hand under 0.6 mm, a glove's leather under 1.4)
+    if (least < tight) { tight = least; who0 = what; } assert.ok(least > (look.gloves != null ? -0.0014 : -0.0006), `${what}: ${(-least * 1000).toFixed(1)} mm into the rim`); assert.ok(touch.L > 3 && touch.R > 3, `${what}: both hands on the rim ${JSON.stringify(touch)}`); assert.deepEqual({ spoke, inDash }, { spoke: 0, inDash: 0 }, what); A.dispose();
   }
   console.log(`  ${WHO.length} pairs of hands: closest to the rim ${(tight * 1000).toFixed(2)} mm (${who0}); to the screen ${(clear * 1000).toFixed(0)} mm`);
 });
@@ -161,13 +165,15 @@ test('settled on its pads its floor stays over the road, and the driver\'s light
   assert.equal(ck.group.getObjectByName('door-lines').parent, ck.door); const p = ck.group.getObjectByName('light-lines').geometry.attributes.position; for (let i = 0; i < p.count; i++) assert.ok(!(p.getX(i) < -0.8 && p.getZ(i) > -0.55 && p.getY(i) < 1 && p.getY(i) > 0.5), 'nothing of the driver\'s door is left behind');
 });
 test('the other cars\' cockpits and arms are untouched', () => {
-  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const a = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); }, now = {};
+  // (what is drawn of them: the hands keep a second pose in the same buffers, put away by the draw range, and that carries a 0.03 mm trace of the
+  // poses asked for before it: until 2026-12-28 the sums took it in, so they hung on what a test had built first, here the Monarch's hands)
+  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const q = o.geometry.attributes[k], seen = part(o.geometry), a = seen ? q.array.slice() : q.array; h.update(k); if (seen) for (let i = 0; i < q.count; i++) if (!seen.has(i)) a.fill(0, i * q.itemSize, (i + 1) * q.itemSize); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer, 0, part(o.geometry) ? o.geometry.drawRange.count * o.geometry.index.array.BYTES_PER_ELEMENT : undefined)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); }, now = {};
   for (const car of M.CAR_IDS) for (const quality of ['phone', 'high']) {
     now[`${car} ${quality}`] = sum(M.cockpitFor(null, { car, quality, mirrors: 'live', body: false }).group);
     now[`arms ${car} ${quality}`] = sum(M.buildBlockyArms({ look: M.armLookOf(null, M.lookFor('closer', 'm', 1)), quality, room: M.shapeFor(car).armRoom, rim: car === 'rossini-scarlatta' ? 'scarlatta' : 'shared', roundTach: /gt|brio|corsa/.test(car) }).group);
   }
   assert.deepEqual(now, JSON.parse(readFileSync(new URL('./data/six-cockpits.json', import.meta.url), 'utf8')));
-  assert.ok(M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality: 'phone', body: false }).group.userData.vespera); assert.ok(make('phone', 'env', 'oc_halo').group.userData.halo); assert.equal(M.rimFor(''), undefined); assert.equal(M.rimFor('oc_monarch'), 'thin');
+  assert.ok(M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality: 'phone', body: false }).group.userData.vespera); assert.ok(make('phone', 'env', 'oc_halo').group.userData.halo); assert.equal(M.rimFor(''), undefined); assert.equal(M.rimFor('oc_monarch'), 'thin'); assert.equal(M.rimFor('oc_halo'), 'halo');
 });
 test('the public and iOS builds do not contain it', async () => {
   const { resolveConfig } = await import('vite'), keys = ['VITE_OWNER_TEST_BUILD', 'VITE_PUBLIC_BUILD', 'VITE_IOS_APP', 'VITE_PAYMENTS_LIVE'], was = keys.map((k) => process.env[k]);

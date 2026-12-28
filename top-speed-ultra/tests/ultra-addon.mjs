@@ -85,8 +85,18 @@ await check('the owner flag, saved by hand in a live build, the test switch and 
 });
 await check('the walking pages: both ask the same gate before they draw, where the game sends its own quality and where the address does; mounted from the game a locked Ultra is Low', async () => {
   const lot = readFileSync(root + 'src/onfoot/main.ts', 'utf8'), bar = readFileSync(root + 'src/onfoot/venues/sportsbar/main.ts', 'utf8');
-  assert.equal([...lot.matchAll(/\n\s*(?:let )?quality(?:: Quality)? = askedQuality\(\);/g)].length, 2); assert.match(lot, /a === 'ultra' && !ultraEntitlement\(\)\.unlocked \? 'low'/); assert.match(lot, /hud\.onQuality = \(qq\) => \{ if \(qq === 'ultra' && !ultraEntitlement\(\)\.unlocked\)/);
-  assert.equal([...bar.matchAll(/if \(quality === 'ultra' && !ultraUnlocked\) quality = 'low';/g)].length, 2); assert.doesNotMatch(bar, /ultraUnlocked = true/);
+  // The game's own quality and the address's come in as one set of options (embed.ts, optionsToParams: the game's word wins), and that one
+  // value is asked at the gate before the renderer is made. After that a page's quality changes in one place only, applyQuality.
+  const sets = (src) => [...src.matchAll(/(?<![\w.])quality(?:: Quality)? = ([^=\n][^\n]*)/g)].map((m) => m[1]), before = (src, a, b) => { const i = src.search(a), j = src.search(b); assert.ok(i >= 0 && j > i, `${a} comes before ${b}`); };
+  assert.match(lot, /const q = optionsToParams\(o, o\.html \? '' : location\.search\);\s*const requested = asQuality\(q\.get\('quality'\)\);/);
+  before(lot, /let quality: Quality = requested === 'ultra' && !ultraEntitlement\(\)\.unlocked \? 'low' :/, /new THREE\.WebGLRenderer/);
+  assert.deepEqual(sets(lot).map((x) => x.slice(0, 24)), ["requested === 'ultra' && ", 'qq; setLotNeonLook(lotNe'].map((x) => x.slice(0, 24)), 'the lot: the gate at the start, then applyQuality, and nothing else sets it');
+  assert.match(lot, /hud\.onQuality = \(qq\) => \{ if \(qq === 'ultra' && !ultraEntitlement\(\)\.unlocked\)/); assert.match(lot, /setQuality\(qq: Quality\) \{[^\n]*if \(qq === 'ultra' && !ultraEntitlement\(\)\.unlocked\) throw/);
+  assert.match(bar, /const q = optionsToParams\(options, options\.html \? '' : location\.search\);\s*const entitlement = ultraEntitlement\(\);\s*let ultraUnlocked = entitlement\.unlocked;/);
+  before(bar, /let quality: Quality = asQuality\(q\.get\('quality'\)\) \?\? [^\n]*\n\s*if \(quality === 'ultra' && !ultraUnlocked\) quality = 'low';/, /new THREE\.WebGLRenderer/);
+  assert.deepEqual(sets(bar).map((x) => x.slice(0, 7)), ['asQuali', "'low'; ", 'qq;'], 'the bar: the same');
+  assert.deepEqual([...bar.matchAll(/(?<![\w.])ultraUnlocked = ([^\n;]*)/g)].map((m) => m[1]), ['entitlement.unlocked'], 'only the gate opens it');
+  for (const how of [/hud\.onQuality = \(q0\) => \{[^\n]*if \(qq === 'ultra' && !ultraUnlocked\)/, /setQuality\(q0: Quality \| 'high'\) \{[^\n]*if \(qq === 'ultra' && !ultraUnlocked\) throw/, /switchSheet\(qq: Quality\) \{ if \(qq === 'ultra' && !ultraUnlocked\) throw/]) assert.match(bar, how);
   const G = await live(device(), { v: [] }), s = G.ultra.graphicsFor({ ...G.settings.defaults(), quality: 'ultra' }); assert.equal(G.venues.venueQuality(s.quality, true), 'low');
 });
 await check('coming back after a phone ran out of memory: the mark is read once, remembered, and the device is never offered the add-on; closing the page isn\'t taken for a crash', async () => {

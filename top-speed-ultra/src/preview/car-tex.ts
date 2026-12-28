@@ -5,11 +5,12 @@
 // Conventions: albedo maps are sRGB, everything else linear. Normal maps are tangent space (OpenGL, +y up).
 // Roughness maps put roughness in G (three reads G). Anisotropy maps: RG direction (2x-1), B strength.
 import * as THREE from 'three';
+import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { drawOcMark } from './oc-mark';
 
 const cache = new Map<string, unknown>();
 export function once<V>(key: string, make: () => V): V {
-  if (!cache.has(key)) cache.set(key, make());
+  if (!cache.has(key)) cache.set(key, ownMade(make));
   return cache.get(key) as V;
 }
 
@@ -61,17 +62,15 @@ function dataTex(data: Uint8Array, w: number, h: number, srgb: boolean, format: 
   t.needsUpdate = true;
   return t;
 }
-export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false) {
-  const t = new THREE.CanvasTexture(c);
+/** a painted canvas as a texture (its pixels; the canvas goes). `live`: it is drawn on again, and stays */
+export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false, live = false) {
+  const t = live ? new THREE.CanvasTexture(c) : ownedTexture(c);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.anisotropy = 8;
   return t;
 }
-export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  return [c, c.getContext('2d')!];
-}
+export const canvas = (w: number, h: number) => paintCanvas(w, h, false);
 // tangent-space normals from a wrapping height field
 function normals(h: Float32Array, w: number, hh: number, strength: number) {
   const d = new Uint8Array(w * hh * 4);
@@ -517,6 +516,21 @@ export function wordmarkTex(text: string, w = 1024, h = 128, colour = '#ffffff')
     const letters = text.split(''), sp = w / (letters.length + 1);
     letters.forEach((ch, i) => g.fillText(ch, sp * (i + 1), h * 0.54));
     return canvasTex(c, true);
+  });
+}
+
+// Round falloff for individual lamps and their reflections in a diffuser.
+// Fade alpha (not just RGB) to zero before the edge, even after tone mapping.
+export function roventeGlow() {
+  return once('rovente.glow', () => {
+    const [c, g] = canvas(64, 64);
+    const spread = g.createRadialGradient(32, 32, 0, 32, 32, 31);
+    for (const [at, alpha] of [[0, 1], [.16, .66], [.37, .24], [.68, .045], [1, 0]]) {
+      spread.addColorStop(at, 'rgba(255,255,255,' + alpha + ')');
+    }
+    g.fillStyle = spread;
+    g.fillRect(0, 0, 64, 64);
+    return canvasTex(c, false);
   });
 }
 

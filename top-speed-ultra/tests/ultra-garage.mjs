@@ -20,7 +20,7 @@ const main=`
 async function bundle(input=main,env={},ios=false,flag=true){
   const {outputFiles}=await build({stdin:{contents:input,resolveDir:process.cwd()},
     bundle:true,platform:'node',format:'esm',write:false,loader:{'.webp':'dataurl'},minify:true,
-    define:{'import.meta.env':JSON.stringify(env),'__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag)}});
+    define:{'import.meta.env':JSON.stringify(env),'__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag),'__HALO__':String(flag)}});
   return outputFiles[0].text;
 }
 const M=await import('data:text/javascript;base64,'+Buffer.from(await bundle()).toString('base64'));
@@ -131,9 +131,9 @@ test('the bodies are one table; the Halo is worn only in the marked owner build,
     assert.equal(M.tryBody('oc_vespera'),'','it never hands out a body that is earned');
     const held=JSON.stringify(M.ultraSnapshot());assert.ok(!held.includes('oc_halo'),'nothing written to the collection');
   }finally{delete globalThis.document;delete globalThis.localStorage;}
-  const entry="export * from './src/ultra/atelier';export {PlayerCar} from './src/game/vehicle/PlayerCar';export {yourCar} from './src/onfoot/lot57/lot';";
-  const pub=async(ios,flag)=>(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,minifySyntax:true,logLevel:'error',platform:'browser',
-    loader:{'.webp':'empty','.png':'empty','.jpg':'empty','.css':'empty','.m4a':'empty','.mp3':'empty','.html':'empty','.glb':'empty','.woff2':'empty'},define:{'import.meta.env':'{}','__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag)}})).outputFiles[0].text;
+  const entry="export * from './src/ultra/atelier';export {PlayerCar} from './src/game/vehicle/PlayerCar';export {yourCar} from './src/onfoot/lot57/lot';export {STUDIES} from './src/ui/garage/Study';";
+  const pub=async(ios,flag)=>(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,minifySyntax:true,minifyWhitespace:true,logLevel:'error',platform:'browser',
+    loader:{'.webp':'empty','.png':'empty','.jpg':'empty','.css':'empty','.m4a':'empty','.mp3':'empty','.html':'empty','.glb':'empty','.woff2':'empty'},define:{'import.meta.env':'{}','__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag),'__HALO__':String(flag)}})).outputFiles[0].text;
   for(const [ios,flag] of [[false,true],[false,false],[true,false]]){
     const code=await pub(ios,flag);
     for(const k of ['oc_halo','oc_monarch','halo-frame','halo-pool','left-coach-door','Liquid silver'])assert.equal(code.includes(k),flag,`${k} (iOS ${ios}, private ${flag})`);
@@ -187,11 +187,11 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     progress:{hypercarEarned:()=>false},starts:0,hyper:{live:false},exitActivity:noop,endIntro:noop,stopBench:()=>false,bankRun:noop,
     applyDensity:noop,leaveVenue:noop,leaveCity:noop,setHyper:noop,syncAtmosphere:noop,
     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
-    govLadder(){throw stop;},car:{configure:noop,planDoor:noop,planBodywork:v=>calls.push(v)},
+    govLadder(){throw stop;},car:{configure:noop,planDoor:noop,planBodywork:v=>calls.push(v),armMeshes:[]},
     showStills:new Map(),stillQueue:[],stillSaving:new Set(),stillWants:new Map(),stillFails:new Map(),stillRun:0,revealDead:new Set(),renderer:{compileAsync:async()=>{}},
-    // (#50's driver wardrobe and #49's showroom map release, which reads the scene, , and the hood's textures, became Game fields in the merges with and after
+    // (#50's driver wardrobe and #49's showroom map release, which reads the scene, and the hood's textures became Game fields in the merges with and after
     // #51: Object.create skips field initialisers)
-    wardrobe:{read:()=>undefined},showroomMaps:new Set(),underTex:new Set(),scene:new M.Group(),
+    wardrobe:{read:()=>undefined},programs:{letGo:noop,drop:noop},underTex:new Map(),showroomMaps:new Set(),scene:new M.Group(),
   });
   for(const style of [VESPERA,AURORA]){
     G.installUltra(()=>({owned,equipped:style===AURORA?{paint:AURORA}:equipped}));
@@ -282,15 +282,15 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
       Object.assign(process.env,{VITE_OWNER_TEST_BUILD:String(owner),VITE_PUBLIC_BUILD:String(!owner),
         VITE_IOS_APP:String(ios),VITE_PAYMENTS_LIVE:'false'});
       const {define,plugins}=await resolveConfig({mode:'production'},'build');
-      assert.equal(define.__PRIVATE_GARAGE__,String(owner));
+      assert.equal(define.__PRIVATE_GARAGE__,String(owner));assert.equal(define.__HALO__,String(owner),'the Halo follows the owner flag while HALO_OPEN is false');
       // its pictures too: Vite writes an imported picture even where nothing uses it, and the page's build then stops
       const pictures=plugins.find(p=>p.name==='study-pictures');
       for(const f of ['/src/ui/assets/cars/oc_halo.webp','/src/ui/menu/art/oc_halo.webp'])assert.equal(!!pictures.load(f),!owner,f);
       assert.equal(pictures.load('/src/ui/menu/art/oc_vespera.webp'),null);
       const output=await build({stdin:{resolveDir:process.cwd(),contents:`
-        export {Atelier} from './src/ultra/CollectionStage';
+        export {CarCards} from './src/ui/garage/CarCards';
         export {study} from './src/ultra/atelier';`},
-        bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,jsx:'automatic',
+        bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,minifyWhitespace:true,jsx:'automatic',
         define:{...define,'import.meta.env':'{}'},loader:{'.webp':'empty','.css':'empty','.glb':'empty'}});
       const code=output.outputFiles[0].text;
       for(const key of ['oc_monarch','oc_halo','buildHover','halo-mirror','halo-from-seat','halo-driver'])assert.equal(code.includes(key),owner,key);

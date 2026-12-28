@@ -15,7 +15,7 @@ export const K = { glow: 0, pool: 1, beam: 2, rotor: 3, smoke: 4, burner: 5, sha
 export const airUniforms = () => ({
   uM: { value: Array.from({ length: PARTS }, () => new THREE.Matrix4()) },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uGround: { value: new THREE.Color() },
-  uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(200, 1500) }, uFlat: { value: 0 }, uLamp: { value: 0 }, uBurn: { value: 0 }, uRim: { value: new THREE.Color() }, uPool: { value: 0 },
+  uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(200, 1500) }, uFlat: { value: 0 }, uLamp: { value: 0 }, uBurn: { value: 0 }, uRim: { value: new THREE.Color() }, uPool: { value: 0 }, uCalm: { value: 0 },
 });
 
 export function airframeMaterial() {
@@ -33,7 +33,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`,
     fragmentShader: /* glsl */ `
-uniform vec3 uSun, uSunC, uSky, uGround, uFog, uRim; uniform vec2 uFogR; uniform float uFlat, uLamp, uBurn, uPool;
+uniform vec3 uSun, uSunC, uSky, uGround, uFog, uRim; uniform vec2 uFogR; uniform float uFlat, uLamp, uBurn, uPool, uCalm;
 varying vec3 vO, vN, vW, vC; varying float vKind, vPart;
 float in01(float d, float w) { return clamp(d / w + 0.5, 0.0, 1.0); }
 void main() {
@@ -78,7 +78,7 @@ void main() {
   // the edge the city's glow draws round it against a dark sky; and Air One's belly, lit by its own pool on the road
   float rim = pow(1.0 - abs(dot(n, v)), 2.0); if (uFlat > 0.5) rim = rim > 0.42 ? 0.8 : rim > 0.2 ? 0.25 : 0.0;
   col += uRim * rim * (1.0 - 0.6 * glass);
-  col += c * uRim * (vPart < 4.5 ? 0.45 : 1.1);
+  col += c * uRim * (vPart < 4.5 ? 0.45 : uCalm < 0.5 ? 1.1 : 0.12 + 0.42 * max(0.0, -n.y));
   if (vPart > 1.5 && vPart < 4.5) col += (c * 0.8 + 0.012) * vec3(0.8, 0.9, 1.0) * uPool * max(0.0, -n.y);
   col = mix(col, uFog, 0.8 * smoothstep(uFogR.x, uFogR.y, dist));
   gl_FragColor = vec4(col, 1.0);
@@ -128,7 +128,8 @@ void main() {
     c = vC.rgb * vC.a * l;
   } else if (k < 3.5) {                                               // a turning rotor: a grey blur, the blades' smears in it, a pale rim
     float an = atan(vQ.y, vQ.x), b = pow(abs(cos(0.5 * s * (an - p))), 26.0 * (0.35 + r)), in1 = smoothstep(1.0, 0.96, r) * smoothstep(0.03, 0.08, r);
-    a = 1.0 - in1 * (0.14 + 0.62 * b) * vC.a; c = uAir * in1 * vC.a * (0.05 + 0.10 * b + 0.12 * smoothstep(0.05, 0.0, abs(r - 0.96)));
+    a = 1.0 - in1 * (0.14 + 0.62 * b) * vC.a; float rim = smoothstep(0.05, 0.0, abs(r - 0.96)); c = uAir * in1 * vC.a * (0.05 + 0.10 * b + 0.12 * rim);
+    c += vC.rgb * in1 * vC.a * (0.012 + 0.15 * b * (0.4 + 0.6 * r) + 0.2 * rim);      // (lit from below, at night)
   } else if (k < 4.5) {                                               // dust: a rolling puff
     float m = noise(vQ * 2.1 + s * 17.0) * 0.6 + noise(vQ * 4.7 - s * 9.0 + p) * 0.4, d = smoothstep(0.98, 0.25, r + (m - 0.5) * 0.75);
     d = steps(d, 3.0) * vC.a * far; a = 1.0 - d; c = vC.rgb * d * (0.72 + 0.45 * smoothstep(-0.6, 0.7, vQ.y + m - 0.5));

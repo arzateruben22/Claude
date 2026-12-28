@@ -30,7 +30,7 @@ export class Broadcast {
   constructor(private tv: Tv, private houseCard: { title: string; line: string } = { title: '', line: 'Fictional leagues · simulated matches' }) {
     this.canvas = document.createElement('canvas');
     this.g = this.canvas.getContext('2d')!;
-    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture = new THREE.CanvasTexture(this.canvas); this.texture.userData.live = true;
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.generateMipmaps = false; this.texture.minFilter = THREE.LinearFilter; this.texture.magFilter = THREE.LinearFilter;
     this.setQuality('low');
@@ -40,7 +40,7 @@ export class Broadcast {
     if (this.w === c.w && this.canvas.width === c.w * 2) return;
     this.w = c.w; this.h = c.h; this.canvas.width = c.w * 2; this.canvas.height = c.h * 2;
     // a new size needs a new texture on the GPU (three.js 0.160 doesn't resize an uploaded canvas texture)
-    const old = this.texture; this.texture = new THREE.CanvasTexture(this.canvas);
+    const old = this.texture; this.texture = new THREE.CanvasTexture(this.canvas); this.texture.userData.live = true;
     this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.generateMipmaps = false; this.texture.minFilter = THREE.LinearFilter; this.texture.magFilter = THREE.LinearFilter;
     old.dispose();
     this.lastDraw = -1e9;
@@ -50,6 +50,7 @@ export class Broadcast {
   /** redraw every channel if its interval (1 / hz of real time) has passed; a = the sim minute, now = real seconds */
   update(a: number, now: number, force = false) {
     if (!force && now - this.lastDraw < 1 / this.hz) return false;
+    if (!(this.g ??= this.canvas.getContext('2d')!)) return false;   // (a phone short of canvas memory: the screens stay dark until it has one)
     this.lastDraw = now;
     for (const e of this.tv.eventsBetween(a - BANNER_MIN, a, this.evs)) if (e.channel === 1 || e.channel === 2) if (e.kind === 'goal' || e.kind === 'td' || e.kind === 'fg') this.last[e.channel] = e;
     this.cell(1, () => this.sport(1, a, now));

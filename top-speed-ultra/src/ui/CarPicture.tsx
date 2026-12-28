@@ -16,6 +16,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Game, CarLook } from '../game/Game';
 import { decodedImage, freeCanvas, stagePixels } from '../game/carPictures';
+import { GxIco } from './garage/icons';
 
 // what a card shows. `own`: the picture of the very look asked for; `real`: of a look this car was asked for in (its own then),
 // not the shipped one standing in
@@ -58,10 +59,12 @@ const OPEN_MS = 220, LIVE_WAIT_MS = 700;   // (a card the player only passes ope
 const REVEAL_SEEN = 'tsu.founderReveal';
 /** the live car on the stage, over its picture. One at a time: the card in the middle, or the Paint tab's car. A new paint
  *  repaints it live (Game.setRevealPaint). `reveal`: the Founder Edition's stage, which plays its reveal the first time on
- *  this device (the car turns on its table while its lights wake) and is still after that, or with reduced motion */
-export function LiveCar({ game, look, label, reveal = false }: { game: Game; look: CarLook; label: string; reveal?: boolean }) {
+ *  this device (the car turns on its table while its lights wake) and is still after that, or with reduced motion.
+ *  `butterfly`: a button that opens its butterfly doors ('coach': the OC Halo's, hinged at the front); `turns`: one that shows it from behind */
+export function LiveCar({ game, look, label, reveal = false, butterfly = false, turns = false }: { game: Game; look: CarLook; label: string; reveal?: boolean; butterfly?: boolean | 'coach'; turns?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), now = useRef(look), was = useRef('');
   now.current = look;
+  const [open, setOpen] = useState(false), wanted = useRef(false);   // (its doors, or the car turned round)
   const [box, setBox] = useState('');   // (the card's size, once it has changed: a phone turned on its side)
   useEffect(() => {
     const cv = ref.current; if (!cv || typeof ResizeObserver !== 'function') return;
@@ -85,22 +88,31 @@ export function LiveCar({ game, look, label, reveal = false }: { game: Game; loo
       // (a card that crops the 16:9 picture to its own shape, the garage's: the live car is drawn 16:9 too and cropped the same,
       // or it changes size as it takes over from the picture)
       if (css.objectFit === 'cover') { w = Math.max(w, h * 16 / 9); h = 2 * Math.floor(w * 9 / 32 + 0.01); }   // (whole, even points: garage.css)
-      game.openReveal(cv, reveal && !seen, { ...now.current, reveal, wait: LIVE_WAIT_MS, over: stagePixels(w, h) });
+      game.openReveal(cv, reveal && !seen, { ...now.current, reveal, butterfly: !!butterfly, wait: LIVE_WAIT_MS, over: stagePixels(w, h) });
+      if (wanted.current) if (butterfly) game.showDoors(true); else game.showBack(true);
       if (!seen) try { localStorage.setItem(REVEAL_SEEN, '1'); } catch { /* a convenience */ }
     }, reveal ? 60 : OPEN_MS);
     return () => { window.clearTimeout(id); game.closeReveal(); };
-  }, [game, look.car, look.rim, reveal, box]);
+  }, [game, look.car, look.body, look.rim, reveal, butterfly, box]);
   // (its canvas memory handed back as the card goes: iOS counts a canvas until it is collected)
   useLayoutEffect(() => { const cv = ref.current; return () => freeCanvas(cv); }, []);
   useEffect(() => { game.setRevealPaint(look.paint, now.current.look ?? null); }, [game, look.paint, look.look?.id]);
-  return <canvas ref={ref} className="car-live" width={0} height={0} role="img" aria-label={label} />;
+  const what = butterfly === 'coach' ? 'doors' : 'butterfly doors';
+  return <>
+    <canvas ref={ref} className="car-live" width={0} height={0} role="img" aria-label={label} />
+    {(butterfly || turns) && <button type="button" className={'gx-pill ' + (butterfly ? 'car-doors' : 'car-back')} aria-pressed={open}
+      aria-label={butterfly ? (open ? `Close both ${what}` : `Open both ${what}`) : open ? 'See the front' : 'See the back'}
+      onClick={() => { wanted.current = !open; setOpen(!open); if (butterfly) game.showDoors(!open); else game.showBack(!open); }}>
+      <span><GxIco name={butterfly ? 'doors' : 'turn'} />{butterfly ? (open ? 'Close doors' : 'Open doors') : open ? 'Front' : 'Back'}</span>
+    </button>}
+  </>;
 }
 
 /** a card's car: its picture, and with `live` the live car over it (the same <img> stays under it, so the card never has a
  *  gap when the live car comes or goes) */
-export function CarView({ game, look, near = 0, live = false, reveal = false, label = '' }: { game: Game; look: CarLook; near?: number; live?: boolean; reveal?: boolean; label?: string }) {
+export function CarView({ game, look, near = 0, live = false, reveal = false, butterfly = false, turns = false, label = '' }: { game: Game; look: CarLook; near?: number; live?: boolean; reveal?: boolean; butterfly?: boolean | 'coach'; turns?: boolean; label?: string }) {
   return <>
     <CarPicture game={game} look={look} near={near} className={live ? 'car-under' : 'car-still'} />
-    {live && <LiveCar key={reveal ? 'reveal' : 'car'} game={game} look={look} reveal={reveal} label={label} />}
+    {live && <LiveCar key={reveal ? 'reveal' : 'car'} game={game} look={look} reveal={reveal} butterfly={butterfly} turns={turns} label={label} />}
   </>;
 }

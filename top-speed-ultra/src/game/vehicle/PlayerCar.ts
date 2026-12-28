@@ -15,17 +15,22 @@
 // traffic behind filling the glass. The door mirror keeps the car's flank in view.
 
 import * as THREE from 'three';
+import { wiped } from '../render/own-pixels';
 import { DISSOLVE, dissolvable } from './dissolve';
 import { carFinish, fitPlate } from '../../ultra/finish';
-import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
+import { buildCar, carPaint, rearLacquer, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
 import type { Cockpit } from '../../preview/cockpit';
 import { cockpitFor, rimFor } from '../../preview/cockpits';
 import type { DashReadout } from '../../preview/car-dash';
 import { Splasher } from '../splasher';
+import { CabinMirror } from './CabinMirror';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
+import type { ArmStep } from '../../preview/hands-step';
+import type { CabinStep } from '../CabinStep';
 import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
 import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
+import { CUTS } from '../../onfoot/blocky/cast-hands';
 import { addWheel, type WheelStyle } from '../../preview/car-wheel';
 import { Kit, mat } from '../../preview/car-kit';
 import { bodyFor } from '../../preview/car-body';
@@ -36,7 +41,7 @@ import { EYE, WHEEL_MAX } from '../../preview/spec';
 import { WAKE, WAKE_SECONDS, wakeAt } from '../../preview/car-wake';
 import { scarlattaGrip } from '../../preview/scarlatta-wheel';
 import { scarlattaCabinLight } from '../../preview/scarlatta-cabin';
-import { armsNeon, setCabinFill, setCabinDay, setTailFill, tailFill, TAIL_FILL_NIGHT, type CabinSun } from '../../preview/cabin-light';
+import { armsFill, armsNeon, setCabinFill, setCabinDay, setTailFill, tailFill, TAIL_FILL_NIGHT, type CabinSun } from '../../preview/cabin-light';
 import { glowTex } from '../../preview/car-tex';
 // the hypercar's air-pressure gauge (the cockpit's frame): its own interior (cockpit.ts 'hyper', M2) keeps a gauge pod
 // on the dash top right of the binnacle (Cockpit.gaugeAt), and the display sits in it behind the pod's glass. With no
@@ -54,7 +59,7 @@ import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
 import { AURORA, bodyRow, type BodyRow, type CoachBody, type Worn } from '../../ultra/atelier';
 import { Hover } from './hover';
-import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
+import { buildCarDoor, doorOutline, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
@@ -188,10 +193,15 @@ export class PlayerCar {
   /** the driver's door that opens at Get out and Drive on (preview/car-doors.ts); hidden while shut */
   door: CarDoor | null = null;
   private doorKind: DoorKind = 'swing';
+  /** the driver's doorway's rear edge at the belt, z in the car's frame (CabinStep.doorRear) */
+  get doorRear() { return this.row?.doorRear ?? (this.cfg ? doorOutline(this.cfg.car).rt[0] : Infinity); }
   /** the kind the next build gives the driver's door (Game: atelier carDoorKind) */
   planDoor(kind: DoorKind) { this.doorKind = kind; }
+  /** the leaf's lip, which joins it to the cockpit's door card (car-doors.ts): shown and hidden with the cockpit */
+  private doorLip: THREE.Object3D | null = null;
   private fitDoor(c: CarConfig) {
     if (this.door) { this.door.dispose(); this.door = null; }
+    this.doorLip = null;
     if (!this.exterior) return;
     const mirror = (this.exterior.userData.doorMirror as THREE.Object3D | undefined) ?? null;
     const stock = buildCarDoor(c.car, this.doorKind, this.mats, c.quality, mirror, this.exterior, this.exterior);
@@ -202,6 +212,7 @@ export class PlayerCar {
     // the cockpit's own door card and side glass (and the live door mirror) swing with the leaf: the door is seen to
     // open from the seat (repair round, 2026-12-21)
     if (this.interior?.door) stock.follow(this.interior.door, this.interior.group);
+    this.doorLip = stock.group.getObjectByName('door-lip') ?? null;
   }
   // Parking (2026-12-21, "super smooth"): the stop itself is in place (the bay is where you tapped Park: anaheim-park
   // asserts the car does not move after the tap), so the body takes the stop as a car does: its nose dips on the
@@ -241,6 +252,8 @@ export class PlayerCar {
   }
   private armsTone = -1;
   /** what the driver's arms show now: the look they were built with and the tone set on them (tests) */
+  /** the driver's arms as they are drawn (another driver or other sleeves: other ones) */
+  get armMeshes(): THREE.Object3D[] { return this.arms?.group.children.filter((o) => (o as THREE.Mesh).isMesh) ?? []; }
   /** (tests) where the driver's hands hold the rim: the middle of each grip, the arms' frame (hands.ts DriverArms.grip) */
   get armsGrip() { return this.arms ? { right: this.arms.grip.right.toArray(), left: this.arms.grip.left.toArray() } : null; }
   get armsLook() { return this.cfg ? { ...this.cfg.look, tone: this.armsTone, presentation: this.cfg.presentation, nails: this.cfg.nails } : null; }
@@ -266,6 +279,7 @@ export class PlayerCar {
   private sig = { t: 0, d: 0, s: 0, rate: 0, arm: 0, armSide: 0, side: 0, until: 0, t0: 0, why: '' as '' | 'lane' | 'turn', turnArm: 0 };
   private lit = { signal: 0, blink: false, reverse: false, brake: false };
   // the tail lamps' night haze (tailGlowFor) and the headlamps' level it follows (setHeadlights: 0 by day, 1 at night)
+  private ember: THREE.Object3D | null = null;
   private tailGlow: THREE.Mesh | null = null;
   private lampsOn = 0;
   private lastJoint = 0;
@@ -325,14 +339,28 @@ export class PlayerCar {
     if (mats) for (const key of ['alu', 'wheelAlu', 'chrome', 'hubBezel', 'anod', 'gloss']) if (mats[key]) out.add(mats[key]);
   }
 
+  /** what of the car `c` makes anew: the whole car (another one, another quality, another number on its plaques), the driver's arms */
+  private anew(c: CarConfig) {
+    const o = this.cfg, plaque = c.car === FOUNDER_CAR && c.edition !== 'standard' ? plaqueNumber() : '';
+    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || (o.serial ?? null) !== (c.serial ?? null) || plaque !== this.plaque;
+    // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
+    // setTone; anything else about the arms rebuilds them
+    const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
+    return { plaque, carChanged, handsChanged };
+  }
+  /** would `c` build the driver's arms again (up to half a second on a phone)? */
+  buildsArms(c: CarConfig) { return this.anew(c).handsChanged; }
+  /** every place the hands can go in a drive is cut now (arms.ts ready) */
+  armsReady() { this.arms?.ready?.(); }
+  /** (tests/hands-cover.mjs) the count of hands and places cut so far */
+  readonly handCuts = CUTS;
+
   // build what changed
   configure(c: CarConfig) {
     const trim = carFinish();
     if (trim.paint) c = { ...c, paint: trim.paint.hex, finish: trim.paint.finish };
-    const o = this.cfg;
+    const o = this.cfg, { plaque, carChanged, handsChanged } = this.anew(c);
     // (a Founder Edition's number is cut into its plaques and its wheel's emblem: when it changes, by a restore or a refund, they are made again)
-    const plaque = c.car === FOUNDER_CAR && c.edition !== 'standard' ? plaqueNumber() : '';
-    const carChanged = !o || o.car !== c.car || o.quality !== c.quality || o.mirrors !== c.mirrors || o.edition !== c.edition || (o.serial ?? null) !== (c.serial ?? null) || plaque !== this.plaque;
     this.plaque = plaque;
     // (the menu's full model on, or off as a drive starts: the body and the wheels alone; the cabin and the arms stay)
     const outsideChanged = !carChanged && outsideOf(o!) !== outsideOf(c), rebuilt = carChanged || outsideChanged;
@@ -340,9 +368,6 @@ export class PlayerCar {
     const calKey = (x?: CaliperLook | null) => (x ? `${x.hex}${x.metal ? 'm' : ''}` : '');
     const caliperChanged = !rebuilt && calKey(o!.caliper) !== calKey(c.caliper);
     const wheelsChanged = !rebuilt && (o!.wheel !== c.wheel || caliperChanged);
-    // a new skin tone alone (another character of the same presentation and sleeves) goes through the hands' public
-    // setTone; anything else about the arms rebuilds them
-    const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
     const toneChanged = !handsChanged && o!.look.skin !== c.look.skin;
     this.cfg = c;
     const t0 = performance.now();
@@ -405,6 +430,7 @@ export class PlayerCar {
     if (ck !== this.interior) {
       this.stats.cockpitMs = Math.round(performance.now() - t);
       this.interior = ck; this.body.add(ck.group);
+      this.midMirror = this.cabinMirror.fit(ck.group);
       noRetroCast(ck.group);
       ck.wheel.rotation.z = this.wheelAngle;
       if (this.still) ck.wake?.(true);                            // (rebuilt in a drive, as for another quality: reduced motion still holds)
@@ -425,6 +451,7 @@ export class PlayerCar {
     (this.pool.material as THREE.MeshBasicMaterial).color.setRGB(POOL_LEVEL * poolC[0], POOL_LEVEL * poolC[1], POOL_LEVEL * poolC[2]);
     this.lamps = { L: ext.getObjectByName('sigL') ?? null, R: ext.getObjectByName('sigR') ?? null, rev: ext.getObjectByName('reverse') ?? null, glow: ext.getObjectByName('brakeGlow') ?? null };
     (this.tailGlow?.material as THREE.Material | undefined)?.dispose();
+    this.ember = ext.getObjectByName('ember') ?? null;
     this.tailGlow = c.car === 'oc-hyper' || P.chevrons ? null : tailGlowFor(ext, c.car === 'vela-e' ? -0.04 : 0.14);
     if (this.tailGlow) ext.add(this.tailGlow);
     // (the cars and cabins at night, item 2) the Rovente's chevrons light its lower at night on the realistic looks: the
@@ -436,7 +463,7 @@ export class PlayerCar {
       tailFill([em.grilleMesh, em.carbon, em.dark]);
     }
     for (const k of SWITCHED_LAMPS) { const m = ext.getObjectByName(k); if (m) m.visible = false; }
-    this.armsAt.set(...seatOffset(P));
+    this.armsAt.set(...seatOffset(P)); this.leaving = null; this.arms?.leave?.(null);
     if (this.arms) this.arms.group.position.copy(this.armsAt);
     for (const n of this.nozzles) n.parent?.remove(n);
     // each nozzle carries its jet's cone (drawn only while gas flows; ThrustJets drives the shared material)
@@ -513,7 +540,7 @@ export class PlayerCar {
     if (!live || !seen) return;
     // what it shows, as one number (no string built per frame): the pressure in its steps and the four states
     const bar = Math.round((tank * 700) / gg.step) * gg.step;
-    const key = (bar / gg.step) * 8 + (lock ? 4 : 0) + (air ? 2 : 0) + (charging ? 1 : 0);
+    const key = (bar / gg.step) * 8 + (lock ? 4 : 0) + (air ? 2 : 0) + (charging ? 1 : 0) + wiped.n * 1e6;   // (a lost context: drawn again)
     if (key === gg.key || gg.wait > 0) return;
     gg.key = key; gg.wait = gg.period; gg.draws++;
     const g = gg.canvas.getContext('2d'); if (!g) return;
@@ -578,6 +605,7 @@ export class PlayerCar {
     noRetroCast(this.arms.group);
     if (this.row?.driver) dissolvable(this.arms.group);
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
+    armsFill(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
     this.arms.setWheelAngle(this.wheelAngle);
     this.arms.wear?.(this.splasher.group);
@@ -596,13 +624,15 @@ export class PlayerCar {
     // the door mirrors wear the same paint without the shut lines, swapped the same way
     const oldM = this.mats.mirrorPaint, nextM = oldM ? carPaint(hex, c.quality, c.car, finish, true) : undefined;
     if (next === old && nextM === oldM) return;
+    const rear = this.mats.rearPaint && rearLacquer(next, hex, c.quality);
     for (const g of [this.exterior, this.interior?.group]) g?.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      if (m.material === old) m.material = next;
+      if (rear && m.material === this.mats.rearPaint) m.material = rear;
+      else if (m.material === old) m.material = next;
       else if (oldM && m.material === oldM) m.material = nextM!;
     });
-    this.mats = { ...this.mats, paint: next, ...(nextM ? { mirrorPaint: nextM } : {}) };
+    this.mats = { ...this.mats, paint: next, ...(rear ? { rearPaint: rear } : {}), ...(nextM ? { mirrorPaint: nextM } : {}) };
   }
 
   // the Founder Edition's LED wake-up: a quarter second dark, then the sweep (reduced motion: the lights are on at once)
@@ -617,6 +647,9 @@ export class PlayerCar {
   setLook(look: DriverLook) { if (this.cfg) this.configure({ ...this.cfg, look }); }
   /** Founder Fire (FounderFire.ts), or null without it: the wheel's emblem takes its colour while it burns. calm: reduced motion */
   setFounderFire(f: { level: number; color: THREE.Vector3; colorTail: THREE.Vector3 } | null, calm = false) { const e = this.interior?.emblem; if (!e) return; e.calm(calm); e.fire(f?.level ?? 0, f?.color, f?.colorTail); }
+  /** the middle mirror's own small picture, where it has no live one (CabinMirror.ts); midMirror: this cockpit wears it */
+  readonly cabinMirror = new CabinMirror();
+  midMirror = false;
   /** the driver's door mirror has a live picture this frame (High and Ultra on a computer, from the seat) */
   get liveDoorMirror() { return !!this.interior?.mirrors.some((m) => m.active && m.name === 'door-mirror-left'); }
   // the ability's hand animation: the left hand waves (Clear Path), the left wrist comes up for a watch check (Focus
@@ -633,12 +666,15 @@ export class PlayerCar {
   // from outside the car the tinted glass and the cabin silhouette show; from the seat they would be in the way.
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
   /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
-  /** (`here`: how much of the driver the outside still sees through a clear canopy, 1 .. 0; a body without one takes no notice) */
-  setCabinHidden(h: boolean, here = h ? 0 : 1) {
-    if (this.sitter) { h = here <= 0; DISSOLVE.value = here; }
+  /** (`empty`: from the chase view nobody is drawn getting out. `here`: how much of the driver the outside still sees through a
+   *  clear canopy, 1 .. 0; a body without one takes no notice) */
+  setCabinHidden(h: boolean, empty = false, here = h ? 0 : 1) {
+    if (this.doorLip) this.doorLip.visible = !h;
+    // (the arms are the driver's, not the cabin's: getting out of the seat they go with you, whole)
+    if (this.sitter) { h = here <= 0; empty = false; DISSOLVE.value = this.leaving ? 1 : here; }
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
     if (this.interior) this.interior.group.visible = !h && !(this.shell && this.shell.group.visible);
-    if (this.arms) this.arms.group.visible = !h;
+    if (this.arms) this.arms.group.visible = !empty && (!h || !!this.leaving);
     this.away = h; if (this.sitter) this.sitter.group.visible = this.outside && !h;
   }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
@@ -661,6 +697,9 @@ export class PlayerCar {
       if(this.shell.seat){this.shell.seat.visible=!v;this.exterior.visible=false;}
     }
     if (this.interior) for (const m of this.interior.mirrors) m.active = !v;
+    // (2026-12-27) the dash top's ghost in the windscreen is a mirror image, right from the driver's eyes only: from outside it
+    // hung over the roof as a faint rectangle, plain to see against the Golden Ribbon
+    const ghost = this.interior?.group.userData.ghost as { mat: THREE.Material } | undefined; if (ghost) ghost.mat.visible = !v;
   }
 
   // The hypercar's display shows the live speed and gear (cockpit.ts setInstruments), so from the seat the HUD needn't
@@ -783,7 +822,9 @@ export class PlayerCar {
         if (j) { const ang = (j - 1) * Math.PI * 0.5; t.q.addScaledVector(t.a, Math.cos(ang) * R).addScaledVector(t.b, Math.sin(ang) * R); }
         if (!this.sunBlocked(t.q, sunDir)) lit++;
       }
-      this.sunCab[i] += (lit / 5 - this.sunCab[i]) * k;
+      // (getting out: past the car's side the cabin no longer stands over an arm)
+      const open = this.leaving ? smoothstep(0.75, 0.95, -arms.sunPoints[i].x) : 0;
+      this.sunCab[i] += (Math.max(open, lit / 5) - this.sunCab[i]) * k;
     }
     let world = 1;
     if (decks && sunDir.y > 0.02) {
@@ -814,6 +855,7 @@ export class PlayerCar {
     const lamp = this.mats.lamp as THREE.MeshPhysicalMaterial | undefined;
     if (lamp) lamp.emissiveIntensity = 2.4 + on * 3;
     this.lampsOn = on;
+    if (this.ember) this.ember.visible = on > .1;
   }
 
   snapshot(p: CarPhysics, dt = 1 / 120, road?: Pick<Path, 'edgeL' | 'lanes' | 'laneWidth'>) {
@@ -908,7 +950,32 @@ export class PlayerCar {
       this.interior.setInstruments?.(d);
       this.interior.update?.(dt, !!s.paused);
     }
-    this.arms?.setWheelAngle(this.wheelAngle, s.paused ? 0 : dt);
+    if (!this.leaving) this.arms?.setWheelAngle(this.wheelAngle, s.paused ? 0 : dt);
+  }
+  // the driver's arms on the way out of the car and back in (preview/hands-step.ts), each frame once the crossing has placed the
+  // eye and the door; null: seated, the wheel has them again
+  private leaving: ArmStep | null = null;
+  stepOut(c: CabinStep | null, eye: THREE.Vector3 = this.root.position, dt = 0) {
+    if (!this.arms?.leave || !(c || this.leaving)) return;
+    if (c) {
+      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), ...this.holds() };
+      const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt;
+      s.turn = c.turn; s.back = c.returning; s.yaw = c.bodyYaw;
+      s.eye.copy(c.seat).sub(this.root.position).applyQuaternion(q).sub(at);
+      s.moved.copy(eye).sub(c.seat).applyQuaternion(q);
+      // (the leaf the seat sees: under the Vespera's body the stock one, which opens with it)
+      const d = this.shell?.door.partner ?? this.door;
+      if (d) s.leaf.compose(new THREE.Vector3().subVectors(at, d.pivot).applyQuaternion(d.hinge.quaternion).add(d.pivot).sub(at), d.hinge.quaternion, new THREE.Vector3(1, 1, 1));
+    } else this.leaving = null;
+    this.arms.leave(this.leaving); this.arms.setWheelAngle(this.wheelAngle, dt);
+  }
+  /** where the near hand meets the door's card (shut) and the sill, in the arms' frame: a palm's width in from the car's side */
+  private holds() {
+    const { P, W, rb } = doorOutline(this.cfg!.car), z = Math.min(rb[0] - 0.18, -0.05);
+    return {
+      pull: (P.armRoom ? new THREE.Vector3(-0.46, 0.68, -0.4) : new THREE.Vector3(-P.cabinW + 0.03, 0.8, -0.16)).sub(this.armsAt),
+      sill: new THREE.Vector3(-W(z) + 0.085, rb[1] + 0.006, z).sub(this.armsAt),
+    };
   }
 
   // place everything for this frame; alpha blends the last two physics steps. With the road's path the beam pool is

@@ -29,6 +29,8 @@ interface Room<N extends Guest> {
   outfit: string;
   car: string;
   say(n: N, text: string, seconds: number): void;
+  /** the guest has gone: this line of theirs goes with them (only while it is still the one shown) */
+  hush?(n: N, text: string): void;
   you(text: string): void;
   chips(pair: Chips | null): void;
   busy(): boolean;
@@ -53,7 +55,7 @@ export class GuestVisits<N extends Guest> {
   private pz = NaN;
   private last?: Topic;
   private arrived = false;
-  private chat: { n: N; text: Line; other?: N; time: number; answer?: string; turn: number } | null = null;
+  private chat: { n: N; text: Line; other?: N; time: number; answer?: string; turn: number; said?: string } | null = null;
   /** (2026-12-21) `way`: the walk's pace and the one point it heads for (engine/stride.ts): they turn to you, then come */
   private trip: { n: N; home: Guest; goal: Point; returning: boolean; way: Walker; to: [number, number][] } | null = null;
   private count = 0;
@@ -134,6 +136,13 @@ export class GuestVisits<N extends Guest> {
     this.interrupt();
     return true;
   }
+  /** they have gone, or you walked off: what they said last leaves the screen with them (a question's line is up for
+   *  7 s, and stayed there with nobody beside it) */
+  private gone() {
+    const c = this.chat;
+    this.interrupt();
+    if (c?.said) this.room.hush?.(c.n, c.said);
+  }
   interrupt() {
     if (this.offering) this.room.chips(null);
     this.chat = null;
@@ -180,7 +189,7 @@ export class GuestVisits<N extends Guest> {
     const text = this.choose(n, other);
     if (text.topic === 'car') this.arrived = true;
     this.last = text.topic; this.count++; this.quiet = 0;
-    this.chat = { n, text, other: text.topic === 'banter' ? other : undefined, time: text.choices ? 7 : 3.4, turn: 0 };
+    this.chat = { n, text, other: text.topic === 'banter' ? other : undefined, time: text.choices ? 7 : 3.4, turn: 0, said: text.line };
     this.room.say(n, text.line, this.chat.time);
     if (text.topic === 'tv' || (text.topic === 'game' && !text.choices)) localReaction(text.line, this.room.voiceGain());
     if (text.choices) this.room.chips(text.choices);
@@ -190,7 +199,7 @@ export class GuestVisits<N extends Guest> {
     if (c.answer) {
       const second = c.turn === 1 && followups[c.text.topic];
       this.room.say(c.n, c.answer, second ? 6 : 3.7);
-      c.time = second ? 6 : 3.7; c.answer = undefined;
+      c.said = c.answer; c.time = second ? 6 : 3.7; c.answer = undefined;
       c.text = { topic: c.text.topic, line: '', ...second || {} };
       if (c.text.choices) this.room.chips(c.text.choices);
     } else if (c.other && this.room.audible(c.other)) {
@@ -217,12 +226,12 @@ export class GuestVisits<N extends Guest> {
     this.quiet += dt;
     this.still = Math.hypot(p.x - this.px, p.z - this.pz) < dt * .15 ? this.still + dt : 0;
     this.px = p.x; this.pz = p.z;
-    if (this.chat && (!available || !r.audible(this.chat.n))) this.interrupt();
+    if (this.chat && (!available || !r.audible(this.chat.n))) this.gone();
     if (this.trip) {
       const t = this.trip, n = t.n;
       // The venue owns departures, reseating and explicit joins. Never compete with those.
-      if (!r.standing(n)) { this.interrupt(); this.trip = null; return; }
-      if (!t.returning && (!available || !r.audible(n) || dist(t.goal, p) > 2.35 || dist(t.goal, p) < 1.15)) this.interrupt();
+      if (!r.standing(n)) { this.gone(); this.trip = null; return; }
+      if (!t.returning && (!available || !r.audible(n) || dist(t.goal, p) > 2.35 || dist(t.goal, p) < 1.15)) this.gone();
       const to = t.returning ? t.home : t.goal, w = t.way, e = t.to[0];
       if (e[0] !== to.x || e[1] !== to.z) { e[0] = to.x; e[1] = to.z; w.pi = 0; w.pace = 0; }
       if (dist(n, to) > .001) {

@@ -18,6 +18,8 @@ import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-
 import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
 import { STEP_LOOK } from '../../engine/retro';
 import { STEP_U } from '../../../game/CabinStep';
+import { NightCity } from '../../engine/night-city';
+import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../../../game/lotNeon';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
@@ -54,7 +56,7 @@ import type { Quality } from '../../engine/mats';
 import { buildStreets, lightStreams, TOP, project as projectOn } from '../../engine/streets';
 import { LastCall } from '../../engine/lastcall';
 import { OverheadCamera, OverheadBlend } from '../../engine/overhead';
-import { loadSite, NO_PEOPLE, ALLOC } from './def';
+import { decodeGame, loadSite, NO_PEOPLE, ALLOC, streetWidth } from './def';
 import { makeBarMats, setBarNight, streetMats } from './mats';
 import { buildBarVenue } from './venue';
 import { buildBarLot, standInGeometry, markSightStalls } from './lot';
@@ -179,7 +181,7 @@ async function main(page: Embed, options: MountOptions) {
   const mats = makeBarMats();
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
   await stage();
-  const streets = buildStreets(slice as never, streetMats(mats), { frame: F, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost!.bld, far: PRESET[quality].far, colliderR: 140 });
+  const streets = buildStreets(slice as never, streetMats(mats), { frame: F, centre: [18, 8], nearR: 210, dropSegs: def.site.dropSegs ?? [], keepHost: def.site.keepHost!.bld, far: PRESET[quality].far, colliderR: 140, streetWidth });
   streets.near.group.userData.group = 'near streets'; streets.far.group.userData.group = 'far streets';
   scene.add(streets.near.group, streets.far.group);
   cullFarStreets(streets.far.group, camera);
@@ -214,9 +216,26 @@ async function main(page: Embed, options: MountOptions) {
   // and vertex tints fit in half floats, including highlights above one.
   for (const { geometry } of worldMeshes) packVenueBatch(geometry, false);
   const hiOnly = worldMeshes.filter((m) => m.name.endsWith('@hi'));
-  const applyDetail = (qq: Quality) => { applyLod(worldMeshes, lodRanges, qq === 'low'); for (const m of hiOnly) m.visible = qq !== 'low'; };
+  // (v120) the map's own lane through the lot (aisle 415) lies 8 mm over the lot's asphalt and has a light value only at its
+  // bends: it hid the lamps' pools. At HD and Ultra it goes under the asphalt; Low keeps it as it was.
+  const lane = (streets.near.group.getObjectByName('near-roads') as THREE.Mesh | undefined)?.geometry.attributes.position, sunk: number[] = [];
+  const way = decodeGame(slice.seg[415].p).map(([x, z]) => toL(x, z)), onWay = (x: number, z: number) => way.some((a, k) => {
+    if (!k) return false;
+    const b = way[k - 1], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) < 5;
+  });
+  if (lane) for (let i = 0; i + 2 < lane.count; i += 3) if ([i, i + 1, i + 2].every((k) => Math.abs(lane.getY(k) - 0.02) < 1e-4 && onWay(lane.getX(k), lane.getZ(k)))) sunk.push(i, i + 1, i + 2);
+  const applyDetail = (qq: Quality) => {
+    applyLod(worldMeshes, lodRanges, qq === 'low'); for (const m of hiOnly) m.visible = qq !== 'low';
+    const y = qq === 'low' ? Math.fround(0.02) : Math.fround(0.006);
+    if (lane && sunk.length && lane.getY(sunk[0]) !== y) { for (const i of sunk) lane.setY(i, y); lane.needsUpdate = true; }
+  };
   applyDetail(quality);
   for (const m of venue.meshes) world.add(m);
+  // the lot's neon, the drive's own (game/lotNeon.ts): in the scene before the venue is warmed, so the step out compiles nothing
+  const lotNeon = buildLotNeon('stoppage', quality === 'low', !!embed?.lotArrival);
+  { const at = lotPlan('stoppage').at, [x, z] = F.toLocal(at[0], at[2]); lotNeon.position.set(x, 0.035, z); world.add(lotNeon); }
+  const nightCity = new NightCity(F.toLocal(0, 0) as [number, number], reduced, embed?.far); world.add(nightCity.group);
   // the pool tables sit outside the kit (Ultra's pool spots need them as their own meshes), so they missed its bake
   // and read black at night on Low, which has no pool spots: bake the same night light into them now
   for (const p of venue.pool) { p.batch.bake(kit.emitters); p.table.geometry.dispose(); p.table.geometry = p.batch.build(); }
@@ -241,7 +260,8 @@ async function main(page: Embed, options: MountOptions) {
     // pool texture fades to a quarter at 60% of the radius, so a 6 m pole lit a patch about 4 m round its foot and the
     // aisles between the poles (12.5 m apart) read black on a phone after dark; now about 6.5 m, the median's pools
     // meeting. The same seven quads (no triangles added), a little more fill
-    for (const e of heads) { const r = 1.8 * e.y, h = 0.05; P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
+    for (const e of heads) { const r = 1.8 * e.y, h = 0.012;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass)
+      P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.computeBoundingSphere();
     const pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
   }
@@ -466,6 +486,7 @@ async function main(page: Embed, options: MountOptions) {
     env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
     setBarNight(mats, night, open, quality !== 'low');
+    nightCity.light(env);
     barLook.setNight(night, open, env.sunDir.y, env.daylight);
     if (!firstTime) barLook.bake(cubeAt, night);
     tuneBloom(); relight();
@@ -647,6 +668,7 @@ async function main(page: Embed, options: MountOptions) {
     }
     guard.soon();
     makeLights(qq); lightLevels();
+    setLotNeonLook(lotNeon, qq === 'low');
     setBarNight(mats, night, open, qq !== 'low');           // (VV pass 4: the interior's day level follows the shadow map)
     if (rebuildPeople) {
       buildAvatar(qq); player.person = person;
@@ -728,7 +750,7 @@ async function main(page: Embed, options: MountOptions) {
     if (a === 'Show ID') { life.showId(); return 'show-id'; }
     if (a === 'Sit') { const s = nearSeat(); if (s) { player.sit(s, true); hud.fadeHint(); return 'sit'; } return null; }
     if (a === 'Drive' && embed?.onDrive) { embed.onDrive(); return 'drive'; }
-    if (a === 'Drive') { hud.toast(`${BAR_NAME} is on its own page for now. Driving out comes when it joins the game.`, 4.5); return 'drive'; }
+    if (a === 'Drive') { hud.toast(`To drive, open ${BAR_NAME} from the game.`, 4.5); return 'drive'; }
     return null;
   };
   /** the Car button (the owner, 2026-11-16: the bar's exit goes to the lot "accurately and seamlessly"): a tap walks
@@ -789,7 +811,7 @@ async function main(page: Embed, options: MountOptions) {
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
   hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
-  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
+  hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
   ray.layers.enable(ROOM_TAPS);
@@ -987,7 +1009,7 @@ async function main(page: Embed, options: MountOptions) {
     renderer.info.reset();
     // the shadow maps once a frame: the frame's first render draws them and clears the flag
     renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
-    if (barLook.retroOn) barLook.renderRetro(camera);
+    if (barLook.retroOn) barLook.renderRetro(camera, mine.group);
     else if (composer) {
       // GTAO changes the swap count. Always start the RenderPass on the target with depth and scene MSAA.
       composer.readBuffer = composer.renderTarget2;
@@ -1032,6 +1054,19 @@ async function main(page: Embed, options: MountOptions) {
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
+  /** How near the lens draws. At 5 cm the depth buffer has no steps left for the hills and the far skyline, two
+   *  kilometres out: they cut through each other in stripes. At 30 cm they don't. So 30 cm while you walk outside, and
+   *  5 cm where something of yours or somebody can be that near: the way in and out of the car (your own arm), indoors,
+   *  and beside a wall, a car or a person (a little at a time, from half a metre: the picture's corner is 1.7 times as
+   *  far from the lens as its middle). */
+  const NEAR_IN = 0.05, NEAR_OUT = 0.3, nearOf = () => {
+    const x = camera.position.x, z = camera.position.z;
+    if (embed?.crossing?.active || indoorAt(x, z)) return NEAR_IN;
+    if (view === 'overhead') return NEAR_OUT;
+    const d = Math.min(set.clearance(x, z, 0.8), lotFolk.clearance(x, z), life.crowd ? life.crowd.clearance(x, z) : Infinity);
+    return Math.min(NEAR_OUT, Math.max(NEAR_IN, d / 1.8));
+  };
+  const setNear = () => { const n = nearOf(); if (Math.abs(camera.near - n) > 1e-3) { camera.near = n; camera.updateProjectionMatrix(); } };
   let crew: ReturnType<typeof offerCrew> | undefined;
   embed?.onDispose(() => crew?.dispose());
   let warmup: ReturnType<typeof warmLot> | null = null;
@@ -1056,7 +1091,7 @@ async function main(page: Embed, options: MountOptions) {
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
       lastT = now;
       return;
     }
@@ -1114,7 +1149,7 @@ async function main(page: Embed, options: MountOptions) {
       if (Math.hypot(input.stick.x, input.stick.y) > 0.2 || Math.abs(look.dyaw) > 0.02) { if (hintT > 0 && hud.hintVisible) { hintT = 0; hud.fadeHint(); } }
       if (!player.path) dots.count = 0;
       edgeT -= dt;
-      if (player.lastBlock === 'edge' && edgeT <= 0) { hud.toast("That's the edge of the hangout area for now"); edgeT = 4; }
+      if (player.lastBlock === 'edge' && edgeT <= 0) { hud.toast("That's as far as you can walk"); edgeT = 4; }
       if (player.gaveUp) { hud.toast(`${THING[player.gaveUp.by] ?? 'Something'} is in the way. Stopped here.`, 3.5); player.gaveUp = null; showPath(null); }
     }
     if (hintT > 0) { hintT -= dt; if (hintT <= 0 && hud.hintVisible) hud.fadeHint(); }
@@ -1124,6 +1159,7 @@ async function main(page: Embed, options: MountOptions) {
     updateDoors(dt);
     let hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
+    setNear();
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
     if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
@@ -1141,6 +1177,8 @@ async function main(page: Embed, options: MountOptions) {
     if (view === 'overhead') cutNow = setOverheadCut();
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? new Date() : simDate);
+    // (every frame: the drive writes the same uniforms until the step out)
+    LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(view === 'overhead' ? overhead.target.x : player.x, player.y, view === 'overhead' ? overhead.target.z : player.z), camera, now / 1000, dt);
     streams.update(simTime, camera, night > 0.25, streamCars(quality), barLook.streamLook);
     barLook.update(dt, camera.aspect, open && night > 0.2 && life.gameNightNow(), reduced);
@@ -1711,7 +1749,7 @@ async function main(page: Embed, options: MountOptions) {
     pace(on?: boolean) { if (on !== undefined) barHud.onPace(on); return { briskInside: player.briskInside, pressed: document.querySelector('#segPace [aria-pressed=true]')?.getAttribute('data-p') ?? null }; },
     reducedMotion(on: boolean) { hud.onMotion(on); return { reduced, bobOff: player.reducedMotion, transitionsOff: document.body.classList.contains('rm') }; },
     bobRange() { const ys: number[] = []; const e = new THREE.Vector3(); for (let i = 0; i < 60; i++) { player.step({ x: 0, y: 0.75, run: false }); ys.push(player.eyePos(e).y - player.y); } return +(Math.max(...ys) - Math.min(...ys)).toFixed(4); },
-    camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = toL(p[0], p[2]), b = toL(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; placeCamera(0); camera.updateMatrixWorld(); } return { p: G(camera.position.x, camera.position.z), y: camera.position.y }; },
+    camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = toL(p[0], p[2]), b = toL(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; placeCamera(0); camera.updateMatrixWorld(); } return { p: G(camera.position.x, camera.position.z), y: camera.position.y, near: camera.near }; },
     toast() { return hud.toastText; },
     hint(on: boolean) { hud.hint(on); return hud.hintVisible; },
     hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent }; }; return { credit: r('credit'), crowd: r('crowd'), place: r('place'), act: r('act'), car: r('car'), viewBtn: r('viewBtn') }; },

@@ -119,6 +119,7 @@ async function throughMenu(page) {
   for (const [key,name,goal] of routes) {
     await click('.mode-cell.pursuit > [role="radio"]');
     await click('.mp-loc');
+    await click('.sp-tabs [data-part="chases"]');
     await click('[data-chase="'+name+'"]');
     await page.waitForFunction(()=>!window.__game.inAttract && !window.__game.over && !document.querySelector('.loadbar'));
     const start = await page.evaluate(()=>{

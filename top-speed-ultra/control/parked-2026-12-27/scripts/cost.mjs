@@ -1,0 +1,19 @@
+// frame time, v116 and mine in turn: walking (the eye moves a hair each frame) and standing: node cost.mjs <venue> <cars> <hours> [rounds]
+import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; const ROOT = fileURLToPath(new URL('../../../', import.meta.url)); const { chromium } = createRequire(ROOT + 'package.json')('playwright');
+const [venue, cars, hours, rounds = '3'] = process.argv.slice(2);
+const D = { v116: process.env.V116, mine: process.env.MINE ?? ROOT + 'dist' }, F = { lot57: 'onfoot/index.html', bar: 'sportsbar/sportsbar.html' }[venue];
+const V = { owner: [[0.35, 1.95, -6.2], [0.15, 0.95, 0]], front34: [[-3.6, 1.65, -4.3], [0, 0.55, -0.3]], side: [[-5.2, 1.5, 0.4], [0, 0.55, 0.1]], rear34: [[-3.2, 1.7, 4.6], [0, 0.6, 0.2]], near: [[-1.7, 1.5, -2.9], [0, 0.75, -1.1]], far: [[-3, 1.7, -13], [0, 0.8, 0]], away: [[0.35, 1.7, -6.2], [0.35, 1.7, -40]] };
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-component-update'] });
+for (const car of cars.split(',')) { const pages = {};
+  for (const who of ['v116', 'mine']) { const ctx = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }); const p = pages[who] = await ctx.newPage(); await p.goto(`file://${D[who]}/${F}?char=chad&pack=test&view=third&quality=low&day=Sun&hour=${hours.split(',')[0]}&hint=0&car=${car}`); await p.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { timeout: 240000 }); await p.evaluate(() => window.__onfoot.freeze(true)); }
+  for (const hour of hours.split(',').map(Number)) for (const v of Object.keys(V)) { const T = { v116: [[], []], mine: [[], []] }, S = {};
+    for (let r = 0; r < +rounds; r++) for (const who of r % 2 ? ['mine', 'v116'] : ['v116', 'mine']) { const o = await pages[who].evaluate(({ v, hour, away }) => {
+        const h = window.__onfoot; if (h.clock().hour !== hour) h.setClock('Sun', hour); const y = h.yourCar(), s = y.stall, f = y.face ?? Math.round(Math.atan2(y.door.z - s.z, s.x - y.door.x) / (Math.PI / 2)) * Math.PI / 2, c = Math.cos(f), n = Math.sin(f), at = ([x, u, z]) => [s.x + x * c + z * n, u, s.z - x * n + z * c], e = at(v[0]), t = at(v[1]), l = Math.hypot(e[0] - t[0], e[2] - t[2]), k = away ? 2.5 : 2.5;
+        h.go(e[0] + (e[0] - t[0]) / l * k, e[2] + (e[2] - t[2]) / l * k); h.camera([...e, ...t]); h.stepFrames(3, 1 / 30);
+        const gl = document.getElementById('view').getContext('webgl2'), px = new Uint8Array(4), one = () => { const t0 = performance.now(); h.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t0; }; one();
+        const walk = []; for (let i = 0; i < 4; i++) { h.camera([e[0], e[1] + 0.002 * (i % 2 + 1), e[2], ...t]); walk.push(one()); } for (let i = 0; i < 18; i++) h.render(); one(); const stand = []; for (let i = 0; i < 3; i++) stand.push(one()); const q = h.stats(); return { walk, stand, calls: q.calls, tris: q.tris ?? q.triangles };
+      }, { v: V[v], hour, away: v === 'away' }); T[who][0].push(...o.walk); T[who][1].push(...o.stand); S[who] = [o.calls, o.tris]; }
+    const m = (a) => { const s = [...a].sort((x, y) => x - y); return [s[0], s[s.length >> 1]]; }, row = (i) => { const a = m(T.v116[i]), c = m(T.mine[i]); return `${a[0].toFixed(0)}/${a[1].toFixed(0)} > ${c[0].toFixed(0)}/${c[1].toFixed(0)} (${((c[0] / a[0] - 1) * 100).toFixed(1)}/${((c[1] / a[1] - 1) * 100).toFixed(1)}%)`; };
+    console.log(`${venue} ${car} ${hour} ${v}: walking ${row(0)} | standing ${row(1)} | ${S.v116.join(' calls ')} tris > ${S.mine.join(' calls ')}`); }
+  for (const p of Object.values(pages)) await p.context().close(); }
+await b.close();

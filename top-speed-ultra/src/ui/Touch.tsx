@@ -18,7 +18,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TOUCH_HB_HOLD, type Input } from '../game/input';
 import { Ico } from './Icons';
-import { onTurn, watchHeld } from './turn';
+import { onTurn, watchHeld, watchOwners, type Owned } from './turn';
 
 export const PULL_PX = 28;      // how far up from where the thumb came down on BRAKE it must slide to pull the handbrake
 export const RELEASE_PX = 20;   // back under this and it is the brake again (a thumb resting on the line doesn't flutter)
@@ -52,6 +52,8 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   const brake = useRef<HTMLDivElement>(null);
   const gasId = useRef<number | null>(null);
   const pad = useRef<HTMLDivElement>(null), gas = useRef<HTMLDivElement>(null);
+  const owners = useRef<ReturnType<typeof watchOwners> | null>(null);
+  const refused = (e: React.PointerEvent) => owners.current?.refused(e.currentTarget as HTMLElement, e.pointerId, e.clientX);
   // the thumb that came down on BRAKE: where, and whether it is above the line (the handbrake) now
   const slideRef = useRef<{ id: number; y: number; on: boolean } | null>(null);
   const [hint, setHint] = useState(false);
@@ -84,7 +86,8 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   const pedal = (which: 'gas' | 'brake', on: boolean) => (e: React.PointerEvent) => {
     e.preventDefault();
     if (which === 'gas') {
-      if (on ? gasId.current !== null : gasId.current !== e.pointerId) return;
+      if (on && gasId.current !== null) { refused(e); return; }
+      if (!on && gasId.current !== e.pointerId) return;
       gasId.current = on ? e.pointerId : null;
       input.touch.gasFinger = on;
       if (!on) input.setSplash(false);
@@ -111,7 +114,7 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
     if (on) { setHint(false); try { navigator.vibrate?.(16); } catch { /* no haptics here */ } }
   };
   const brakeDown = (e: React.PointerEvent) => {
-    if (slideRef.current) return;
+    if (slideRef.current) { refused(e); return; }
     pedal('brake', true)(e);
     slideRef.current = { id: e.pointerId, y: e.clientY, on: false };
     firstBrake();
@@ -140,24 +143,32 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   // the brake or the handbrake as it was. A held GAS or BRAKE stays held (the pointer is captured, so its lift still
   // arrives), and one the system dropped without a word is let go (watchHeld).
   useEffect(() => {
+    const el = (e: HTMLElement | null, id: number) => { try { e?.setPointerCapture(id); } catch { /* fine */ } };
+    const held = (): Owned[] => [
+        { el: pad.current, id: start.current?.id, drop: () => { start.current = null; steer(0); },
+        take: (id, x) => { start.current = { id, x }; el(pad.current, id); } },
+        { el: gas.current, id: gasId.current ?? undefined, drop: () => { gasId.current = null; input.touch.gas = input.touch.gasFinger = false; input.setSplash(false); gas.current?.classList.remove('down'); },
+        take: (id) => { gasId.current = id; input.touch.gas = input.touch.gasFinger = true; gas.current?.classList.add('down'); el(gas.current, id); } },
+        { el: brake.current, id: slideRef.current?.id, drop: () => { slideRef.current = null; input.touch.brake = input.touch.handbrake = false; brake.current?.classList.remove('down', 'pulled'); },
+        // (where it landed is not known here: the slide starts from its next move, as after a turn)
+        take: (id) => { slideRef.current = { id, y: NaN, on: false }; input.touch.brake = true; brake.current?.classList.add('down'); el(brake.current, id); } },
+    ];
+    // a finger the phone took away at any time, not only in a turn: the next touch frees its control (watchOwners)
+    const w = owners.current = watchOwners(held);
     let stop = () => {};
     const off = onTurn(() => {
       if (start.current) { start.current.x = NaN; steer(0); }
       if (slideRef.current) slideRef.current.y = NaN;
       stop();
-      stop = watchHeld(() => [
-        { el: pad.current, id: start.current?.id, drop: () => { start.current = null; steer(0); } },
-        { el: gas.current, id: gasId.current ?? undefined, drop: () => { gasId.current = null; input.touch.gas = false; gas.current?.classList.remove('down'); } },
-        { el: brake.current, id: slideRef.current?.id, drop: () => { slideRef.current = null; input.touch.brake = input.touch.handbrake = false; brake.current?.classList.remove('down', 'pulled'); } },
-      ]);
+      stop = watchHeld(held);
     });
-    return () => { off(); stop(); };
+    return () => { off(); stop(); owners.current = null; w.stop(); };
   }, [input]);
 
   return (
     <div className="touch">
       <div className="touch-steer" ref={pad}
-        onPointerDown={(e) => { e.preventDefault(); if (start.current) return; start.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
+        onPointerDown={(e) => { e.preventDefault(); if (start.current) { refused(e); return; } start.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
         onPointerMove={(e) => { if (!start.current || e.pointerId !== start.current.id) return; if (Number.isNaN(start.current.x)) start.current.x = e.clientX; steer(Math.max(-1, Math.min(1, (e.clientX - start.current.x) / 70))); }}
         onPointerUp={steerUp} onPointerCancel={steerUp} onLostPointerCapture={steerUp}
         aria-label="Steering: drag left or right">

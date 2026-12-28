@@ -25,7 +25,8 @@
 //                               arms' group frame, w the sun's visibility there (0 shade .. 1 full sun)
 //   armRotUniform()             a shared uniform: the arms' group's rotation in the world (mat3), for the sky term
 //   worldUniform()              a shared uniform: the world's share of the sun (0 under a deck .. 1 in the open)
-//   withSunShade(m, u, rot, w)  patch one of the arms' materials (skinned) to use both terms
+//   withSunShade(m, u, rot, w, out)  patch one of the arms' materials (skinned) to use both terms; out (a shared uniform,
+//                               0 seated .. 1): the open door's daylight takes the cabin's sky term away (getting out)
 import * as THREE from 'three';
 import { patch } from './car-kit';
 import { EYE } from './spec';
@@ -88,11 +89,11 @@ const LIGHTS_BEGIN = THREE.ShaderChunk.lights_fragment_begin.replace(
 export const paleOf = (c: THREE.Color) => { const v = Math.max(c.r, c.g, c.b), t = Math.min(1, Math.max(0, (v - 0.025) / 0.035)); return t * t * (3 - 2 * t); };
 const PALE = 'uPale';
 
-export function withSunShade<M extends THREE.Material>(m: M, u: SunUniform, rot: RotUniform, world: WorldUniform): M {
+export function withSunShade<M extends THREE.Material>(m: M, u: SunUniform, rot: RotUniform, world: WorldUniform, out: WorldUniform = { value: 0 }): M {
   const base = (m.userData.albedo ?? (m as unknown as { color?: THREE.Color }).color) as THREE.Color | undefined;
   const pale = { value: base ? paleOf(base) : 1 };
-  patch(m, 'sunvis4', (sh) => {
-    sh.uniforms.uSunPts = u; sh.uniforms.uArmRot = rot; sh.uniforms.uSunWorld = world; sh.uniforms.uPale = pale;
+  patch(m, 'sunvis5', (sh) => {
+    sh.uniforms.uSunPts = u; sh.uniforms.uArmRot = rot; sh.uniforms.uSunWorld = world; sh.uniforms.uPale = pale; sh.uniforms.uOut = out;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nuniform vec4 uSunPts[${SUN_PTS}];\nvarying float vSunVis;\nvarying vec3 vGp;\n${VERT}`)
       .replace('#include <skinning_vertex>', /* glsl */ `#include <skinning_vertex>
@@ -103,7 +104,7 @@ export function withSunShade<M extends THREE.Material>(m: M, u: SunUniform, rot:
   vGp = transformed;     // the skinned position, the group's frame, for the sky term per fragment
 }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vSunVis;\nvarying vec3 vGp;\nuniform mat3 uArmRot;\nuniform float uSunWorld;\nuniform float uPale;\n${FRAG}`)
+      .replace('#include <common>', `#include <common>\nvarying float vSunVis;\nvarying vec3 vGp;\nuniform mat3 uArmRot;\nuniform float uSunWorld;\nuniform float uPale;\nuniform float uOut;\n${FRAG}`)
       .replace('#include <lights_fragment_begin>', /* glsl */ `
 // in the cabin's shade the sky through the glass and the light off the dash and the lap still reach the arms: a share
 // of the sun is kept as that fill, so a shaded hand stays its own tone and keeps its modelling; a near-black cloth
@@ -117,7 +118,7 @@ ${LIGHTS_BEGIN}`)
   float cab = cabinSky(vGp, normalize(inverseTransformDirection(normal, viewMatrix) * uArmRot));
   // a dark cloth (the Ace's suit, his gloves) keeps more of it: its form is mostly the sky's sheen and reflection, and
   // the full falloff left a near-black shape with none
-  cab = mix(max(cab, ${DARK_FLOOR.toFixed(2)}), cab, ${PALE});
+  cab = mix(mix(max(cab, ${DARK_FLOOR.toFixed(2)}), cab, ${PALE}), 1.0, uOut);
   reflectedLight.indirectDiffuse *= cab;
   reflectedLight.indirectSpecular *= cab;
 }`);

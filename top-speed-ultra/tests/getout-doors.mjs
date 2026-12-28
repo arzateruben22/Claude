@@ -14,6 +14,8 @@
 // --venues=lot57 (one venue), --tight (with --measure: a car 0.4 m off for the whole visit, for its pictures), --stills (the two pictures of the swap at full size, side by side: drive | walk),
 // --trace (each drawn frame of Drive on: side, clock, the camera in the car's frame, into the JSON log).
 //
+// --who=luna|chad (2026-12-23) plays the same as that character, and checks that is who is driving.
+//
 // Checks (skipped with --measure, which only records, for a build without the door hooks):
 //   - the door goes 0 -> open -> 0 across the get-out and again across the drive-on (both door types);
 //   - a butterfly car's door turns on the upward hinge (its leaf rises), an ordinary car's swings flat (it does not);
@@ -85,15 +87,17 @@ page.setDefaultTimeout(1500000);
 const errors = [], shaderErrors = [];   // (a program that does not compile draws its part as nothing: the OC Hypercar's paint on foot, 2026-12-22)
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
-await page.addInitScript(({ car, kit, vespera, halo, quality, style }) => {
+const who = arg('who', '');
+await page.addInitScript(({ car, kit, vespera, halo, quality, style, who }) => {
   if (halo) localStorage.setItem('oc.try-body', 'oc_halo');
-  if (kit || vespera) localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
+  if (kit || vespera || who === 'luna') localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
     epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
-    owned: [kit ? 'butterfly_doors' : 'oc_vespera'], equipped: kit ? { doors: 'butterfly_doors' } : { body: 'oc_vespera' } }));
+    owned: [...(kit ? ['butterfly_doors'] : vespera ? ['oc_vespera'] : []), ...(who === 'luna' ? ['luna'] : [])], equipped: kit ? { doors: 'butterfly_doors' } : vespera ? { body: 'oc_vespera' } : {} }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true,
-    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
+    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear',
+    ...(who ? { v: 9, character: who, packTest: true, presentation: who === 'chad' ? 'm' : 'f' } : {}) }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
   if (vespera) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', car], car }));
   localStorage.setItem('tsu.ownerCar', car);
@@ -183,7 +187,7 @@ await page.addInitScript(({ car, kit, vespera, halo, quality, style }) => {
       rec.last = f.px;
     }
   });
-}, { car, kit, vespera, halo, quality, style });
+}, { car, kit, vespera, halo, quality, style, who });
 
 const deg = (r) => (r * 180) / Math.PI;
 const gameDt = (ms) => Math.min(1 / 16, Math.max(1 / 144, ms / 1000));
@@ -527,6 +531,7 @@ try {
   });
   log.driving = await page.evaluate(() => window.__game.carId);
   assert.equal(log.driving, car, 'the car under test');
+  if (who) assert.equal(await page.evaluate(() => window.__game.settings.character), who, 'the character under test');
   const results = {};
   if (only.includes('lot57')) results.lot57 = await visit('lot57', 880, 58, 1);
   if (only.includes('stoppage')) results.stoppage = await visit('stoppage', 745, 152, 1);

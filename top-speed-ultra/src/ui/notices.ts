@@ -41,8 +41,10 @@ export interface Notice {
   shownAt: number;     // when it came on screen (0 while waiting)
   cut: boolean;        // it was cut short by a higher priority once (it then shows again, and is not cut a second time)
   spot?: 'side';       // a phone's first-drive hint: beside the instruments, out of the windscreen (notices.css)
+  icon?: string; color?: string;   // a power-up's first-time line (powerTips.ts): its icon and colour
+  gone?: (shown: boolean) => void; // told once: true as it comes on screen, false if it is dropped before that
 }
-export interface NoticeOpts { prio?: Prio; ms?: number; dismissible?: boolean; spot?: 'side' }
+export interface NoticeOpts { prio?: Prio; ms?: number; dismissible?: boolean; spot?: 'side'; icon?: string; color?: string; gone?: (shown: boolean) => void }
 type Clock = { now: () => number; set: (fn: () => void, ms: number) => unknown; clear: (h: unknown) => void };
 const realClock: Clock = { now: () => Date.now(), set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
 
@@ -87,13 +89,14 @@ export class NoticeQueue {
       this.emit();
       return same.id;
     }
-    const n: Notice = { id: ++this.id, text, tone, prio, ms: opts.ms ?? durationOf(text, prio), count: 1, dismissible: opts.dismissible ?? true, at: now, shownAt: 0, cut: false, spot: opts.spot };
+    const n: Notice = { id: ++this.id, text, tone, prio, ms: opts.ms ?? durationOf(text, prio), count: 1, dismissible: opts.dismissible ?? true, at: now, shownAt: 0, cut: false, spot: opts.spot, icon: opts.icon, color: opts.color, gone: opts.gone };
     this.waiting.push(n);
     this.sort();
     this.trim();
     this.schedulePump();
     return n.id;
   }
+  private lose(n: Notice) { n.gone?.(false); n.gone = undefined; }
   // the cap: which one goes when too many wait
   private trim() {
     const w = this.waiting;
@@ -112,7 +115,7 @@ export class NoticeQueue {
         if (k < 0) for (let i = 0; i < w.length; i++) if (k < 0 || w[i].id < w[k].id) k = i;
       }
       if (k < 0) break;
-      w.splice(k, 1);
+      this.lose(w.splice(k, 1)[0]);
       this.dropped++;
     }
   }
@@ -141,7 +144,8 @@ export class NoticeQueue {
   // reward earned at the end of the run is still worth showing on the end card)
   clear(keep?: (n: Notice) => boolean) {
     const cur = this.current;
-    this.waiting = keep ? this.waiting.filter(keep) : [];
+    const was = this.waiting; this.waiting = keep ? was.filter(keep) : [];
+    for (const n of was) if (!this.waiting.includes(n)) this.lose(n);
     if (!keep) this.lastLow = -1e12;   // a full clear starts the drive's ration afresh
     if (cur && keep?.(cur)) { this.emit(); this.schedulePump(); return; }
     this.current = null; this.cutting = false;
@@ -186,13 +190,13 @@ export class NoticeQueue {
     // QUIET_STALE_MS is no longer news; the rest are dropped, not queued up behind each other (owner, 2026-12-21:
     // "those pop ups are way too common and way too distracting")
     let n = this.waiting.shift() ?? null;
-    while (n && this.quiet && RANK[n.prio] <= RANK.reward && !n.spot && (now - this.lastLow < QUIET_GAP_MS || now - n.at > QUIET_STALE_MS)) { this.dropped++; n = this.waiting.shift() ?? null; }
+    while (n && this.quiet && RANK[n.prio] <= RANK.reward && !n.spot && (now - this.lastLow < QUIET_GAP_MS || now - n.at > QUIET_STALE_MS)) { this.dropped++; this.lose(n); n = this.waiting.shift() ?? null; }
     if (n && this.quiet && RANK[n.prio] <= RANK.reward) this.lastLow = now;
     this.current = n;
     if (this.timer !== null) this.clock.clear(this.timer);
     this.timer = null;
     if (n) {
-      n.shownAt = now;
+      n.shownAt = now; n.gone?.(true); n.gone = undefined;
       this.log.push({ id: n.id, text: n.text, prio: n.prio, at: now });
       if (this.log.length > 40) this.log.shift();
       this.arm(now + (this.waiting.length ? busyOf(n.text, n.ms) : n.ms));

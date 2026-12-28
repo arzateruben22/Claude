@@ -1,0 +1,11 @@
+oc-hyper v116 up 9541 ms 
+oc-hyper mine up 12024 ms 
+oc-hyper 12.5 owner v116: min/med 415/437 ms, calls 111 tris 159956 prog 80 | mine: min/med 417/448 ms, calls 111 tris 159956 prog 95
+oc-hyper 12.5 front34 v116: min/med 432/454 ms, calls 105 tris 178247 prog 80 | mine: min/med 449/477 ms, calls 105 tris 178247 prog 96
+oc-hyper 12.5 side v116: min/med 400/412 ms, calls 113 tris 192084 prog 80 | mine: min/med 407/419 ms, calls 113 tris 192084 prog 96
+oc-hyper 12.5 rear34 v116: min/med 428/444 ms, calls 123 tris 197478 prog 80 | mine: min/med 452/467 ms, calls 123 tris 197478 prog 96
+oc-hyper 12.5 near v116: min/med 615/649 ms, calls 101 tris 171685 prog 80 | mine: min/med 639/660 ms, calls 101 tris 171685 prog 96
+oc-hyper 12.5 far v116: min/med 306/319 ms, calls 104 tris 190808 prog 80 | mine: min/med 313/364 ms, calls 104 tris 190808 prog 96
+oc-hyper 12.5 away v116: min/med 306/324 ms, calls 86 tris 147962 prog 80 | mine: min/med 302/318 ms, calls 86 tris 147962 prog 96
+v116 ERRS Failed to load resource: the server responded with a status of 404 (Not Found)
+mine ERRS Failed to load resource: the server responded with a status of 404 (Not Found)

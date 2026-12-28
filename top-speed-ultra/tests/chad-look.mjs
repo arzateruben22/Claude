@@ -454,7 +454,7 @@ print(json.dumps(dict(size=[a.shape[1], a.shape[0]], alpha=hashlib.md5(al.astype
 
   // ------------------------------------------------------------------ the portrait, in the game's menu and picker
   const file = path.join(ROOT, 'src/ui/assets/cast/chad.webp'), bytes = readFileSync(file);
-  await check('chad look: the portrait file is new, 320 x 400 WebP like the other seven', async () => {
+  await check('chad look: the portrait file is new, 320 x 400 WebP like the other eight', async () => {
     const md5 = createHash('md5').update(bytes).digest('hex');
     const sizes = execFileSync('python3', ['-c', 'import sys,glob\nfrom PIL import Image\nfor f in sorted(glob.glob(sys.argv[1]+"/*.webp")):\n  im=Image.open(f); print(f.split("/")[-1], im.format, im.size[0], im.size[1])', path.dirname(file)]).toString().trim().split('\n');
     expect(!OLD_PORTRAIT_MD5.includes(md5), `chad.webp is an old one (${md5})`);
@@ -462,7 +462,7 @@ print(json.dumps(dict(size=[a.shape[1], a.shape[0]], alpha=hashlib.md5(al.astype
     // skin below them is warm too)
     const brown = Number(execFileSync('python3', ['-c', 'import sys\nimport numpy as np\nfrom PIL import Image\na=np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(int)[:105]\nr,g,b=a[...,0],a[...,1],a[...,2]\nprint(((r-b>24)&(r<150)&(r>50)&(g<r-8)).mean())', file]).toString());
     expect(brown < 0.005, `${(brown * 100).toFixed(1)}% of the portrait above the brows is brown`);
-    expect(sizes.length === 8 && sizes.every((l) => / WEBP 320 400$/.test(l)), sizes.join('; '));
+    expect(sizes.length === 9 && sizes.some((l) => l.startsWith('luna.webp')) && sizes.every((l) => / WEBP 320 400$/.test(l)), sizes.join('; '));
     return `md5 ${md5} (were ${OLD_PORTRAIT_MD5.join(', ')}), ${bytes.length} bytes; brown pixels ${(brown * 100).toFixed(2)}% of it above the brows; ${sizes.join(', ')}`;
   });
   await check('chad look: the game\'s menu and the character picker show the new portrait (390 x 844, Chad on the pack\'s TEST switch)', async () => {

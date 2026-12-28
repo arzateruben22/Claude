@@ -33,8 +33,9 @@ export const IDS = Object.keys(LOOKS) as Outfit[];
 export const isOutfit = (v:unknown): v is Outfit => typeof v === 'string' && IDS.includes(v as Outfit);
 export const RIGS = {
   'mateo-reyes':'mateo', 'jas-cruz':'jas', 'danny-tran':'danny', 'marcus-bell':'marcus',
-  'kate-morgan':'kate', 'leila-farahani':'leila', chad:'chad', chadaline:'chadaline',
-} as const satisfies Record<FaceId,string>;
+  'kate-morgan':'kate', 'leila-farahani':'leila', chad:'chad', chadaline:'chadaline', luna:'luna',
+} as const satisfies Record<FaceId|'luna',string>;
+type RigId = keyof typeof RIGS;
 export interface Selection { slots:Partial<Record<Slot,Outfit>>; fits:Partial<Record<Slot,Fit>> }
 export const defaults = (): Selection => ({slots:{}, fits:{}});
 // Rewards supplies current terms synchronously if installed. An isolated
@@ -54,9 +55,9 @@ const TIER_ORDER:Tier[] = ['common','rare','epic','silverline','nightfall','ultr
 export const tierOf = (s:Selection):Tier|undefined => Object.values(s.slots).map(k=>TIERS[k]).sort((a,b)=>TIER_ORDER.indexOf(b)-TIER_ORDER.indexOf(a))[0];
 // Muse is for the women of the cast only (owner, 2026-12-22: "Make muse only selectable with girl characters").
 // tests/wardrobe.mjs checks this list against cast.ts's own.
-const WOMEN:readonly FaceId[] = ['jas-cruz','kate-morgan','leila-farahani','chadaline'];
-export const fitsOf = (id:FaceId):readonly Fit[] => WOMEN.includes(id) ? ['classic','muse'] : ['classic'];
-export const firstFit = (id:FaceId): Fit => id === 'jas-cruz' ? 'muse' : 'classic';
+const WOMEN:readonly RigId[] = ['jas-cruz','kate-morgan','leila-farahani','chadaline','luna'];
+export const fitsOf = (id:RigId):readonly Fit[] => WOMEN.includes(id) ? ['classic','muse'] : ['classic'];
+export const firstFit = (id:RigId): Fit => id === 'jas-cruz' ? 'muse' : 'classic';
 export const slotsOf = (item:Outfit) => SLOTS.filter(s => s in LOOKS[item].panels);
 export function change(base:Selection, item:Outfit | null, fit:Fit, slot?:Slot): Selection {
   const slots = {...base.slots}, fits = {...base.fits};
@@ -72,7 +73,7 @@ export function change(base:Selection, item:Outfit | null, fit:Fit, slot?:Slot):
 
 type Pieces = Partial<Record<Slot,string>>;
 const map = (x:unknown): x is Record<string,unknown> => !!x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype;
-export function resolve(id:FaceId, look:Selection, preview=false):Pieces | null {
+export function resolve(id:RigId, look:Selection, preview=false):Pieces | null {
   if (!Object.hasOwnProperty.call(RIGS,id) || !map(look?.slots) || !map(look?.fits)) return null;
   const { slots, fits } = look;
   if (Object.keys(fits).some(k => { const o = slots[k as Slot]; return !isOutfit(o) || !MUSE[o]?.[k as Slot]; })) return null;
@@ -101,7 +102,7 @@ function read() {
   if (!map(all)) throw Error('Unreadable wardrobe');
   return all;
 }
-export function saved(id:FaceId):Selection {
+export function saved(id:RigId):Selection {
   try {
     const all = read(), raw = all[id];
     if (raw === undefined && !Object.keys(all).length && ultraSnapshot().account) {
@@ -136,9 +137,9 @@ export function sameOutfit(a?:Selection,b?:Selection) {
 // ownership, account, equipped fallback or local fit can actually differ.
 let generation=0;
 export function driverWardrobe() {
-  let active:FaceId|undefined, appearance:Selection|undefined;
+  let active:RigId|undefined, appearance:Selection|undefined;
   let account:string|undefined, lead:string|undefined, owned=0, version=-1;
-  const read = (id?:FaceId) => {
+  const read = (id?:RigId) => {
     if (!id) { active=undefined; appearance=undefined; return; }
     const state=ultraSnapshot();
     let mask=0;
@@ -159,7 +160,7 @@ export function driverWardrobe() {
   return {read,watch};
 }
 
-export async function equip(id:FaceId, look:Selection):Promise<boolean> {
+export async function equip(id:RigId, look:Selection):Promise<boolean> {
   // Read the current ledger again both before and after approval. The ledger
   // slot names the lead set, while the per-rig file holds the mix and fit.
   if (!resolve(id,look)) return false;

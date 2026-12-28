@@ -369,7 +369,7 @@ const DRAW_PARS = /* glsl */ `
 `;
 const DRAW = /* glsl */ `
   vec3 vCA = vC0.rgb, vCB = vC1.rgb, vCP = vC2.xyz, vCH = vC3.xyz, vCRim = vC4.rgb, vCSign = vC5.xyz, vCLamp = vC6.xyz;
-  float cPt = vC0.a, cGs = vC1.a, cSeed = vC2.a, cFace = vC3.a, cAo = 1., cGloss = 0., cEmit = 0., cAlpha = 1.;
+  float cPt = vC0.a, cGs = vC1.a, cSeed = vC2.a, cFace = vC3.a, cAo = 1., cGloss = 0., cEmit = 0., cAlpha = 1., cCloth = 0.;
   vec3 cBase = vCA, cGlow = vec3(0.), cN;
   if (cPt > 12.5) {
     // the contact shadow: darkest under the shoes, soft to nothing at its edge (coverage where the target is
@@ -391,6 +391,20 @@ const DRAW = /* glsl */ `
     // the block's own rounded edges: the normal turns over the last few centimetres, so light runs along them
     vec3 P = vCP, H = vCH, a = abs(P) / max(H, vec3(1e-3)); float rr = min(cPt < 3.5 ? 0.05 : 0.034, 0.7 * min(H.x, min(H.y, H.z)));
     vec3 q = max(abs(P) - (H - rr), 0.) * sign(P), ln = normalize(q + 1e-5 * sign(P));
+    // (2026-12-23, off Retro) lit as a body, not a card: across each face the normal leans out to its sides, as round a chest,
+    // an arm or a cheek; and cloth has creases that catch the light, closest at the elbows, the waist and the knees. The
+    // creases go before they are a few pixels wide.
+    float real = urbanRetro > 0.5 ? 0. : 1., near = max(H.y - abs(P.y), 0.), crease = 0.;
+    // cloth, not the bare skin the same blocks draw: a forearm and a hand, an arm under a short sleeve, legs under a skirt or shorts
+    if (cPt > 3.5 && cPt < 9.5) cCloth = cPt < 5.5 ? 1. : cPt < 6.5 ? (cGs > 3.5 && cGs < 4.5 ? 0. : cGs < 0.5 || cGs > 5.5 ? step(-0.085, P.y) : 1.)
+      : cPt < 7.5 ? step(0.001, distance(vCA, vCB)) * step(-0.030, P.y) : cGs > 1.5 || (cGs > 0.5 && cPt > 8.5) ? 0. : 1.;
+    if (real > 0.5) {
+      ln += (cPt < 0.5 ? 0.4 : 0.85) * vec3(P.x / H.x, 0., P.z / H.z) * (1. - abs(ln.y));
+      float fw = fwidth(P.y) + 0.5 * (fwidth(P.x) + fwidth(P.z)), wa = P.y * 74. + (P.x - P.z) * 23. * (vC2.a > 0.5 ? 1. : -1.) + 2.2 * sin((P.x + P.z) * 21. + vC2.a * 40.) + vC2.a * 90.;
+      crease = cCloth * smoothstep(0.020, 0.006, fw) * (0.25 + 0.75 * smoothstep(0.16, 0.02, near));
+      ln.y += 0.34 * crease * cos(wa) * (1. - abs(ln.y));
+      ln = normalize(ln);
+    }
     vec3 lt = vec3(ln.x, ln.y * vCR.z - ln.z * vCR.w, ln.y * vCR.w + ln.z * vCR.z);
     cN = vec3(lt.x * vCR.x + lt.z * vCR.y, lt.y, lt.z * vCR.x - lt.x * vCR.y);
     bool front = a.z > a.x && a.z > a.y && P.z > 0., back = a.z > a.x && a.z > a.y && P.z < 0., flank = a.x > a.y && a.x > a.z;
@@ -521,6 +535,11 @@ const DRAW = /* glsl */ `
       cBase *= 1. + 0.04 * fold; cAo = 0.85;
     }
   }
+  if (cPt < 11.5 && urbanRetro < 0.5) {
+    // black cloth is a dark grey in the open air; a soft dark where one part of the body meets the next
+    cBase = max(cBase, vec3(0.027, 0.028, 0.031) * cCloth);
+    cAo *= 1. - 0.34 * cCloth * smoothstep(0.075, 0., vCH.y - abs(vCP.y));
+  }
   diffuseColor.rgb = cBase * cAo;
   vec3 kSpill = vec3(0.), kGlow = vec3(0.);
   float kNight = urbanNight;
@@ -539,9 +558,12 @@ const DRAW = /* glsl */ `
     // (the body stands in the way of its own far side: an arm or a leg past the middle gets little)
     float rim = 0.75 * face * (0.12 + 1.55 * edge) * (0.10 + 0.90 * smoothstep(-0.26, 0.10, vC6.w));
     if (urbanRetro > 0.5) rim = step(0.26, rim) * 0.42 + step(0.62, rim) * 0.36;
+    else rim *= 0.86;   // (a rounder body turns more of itself to the sign: its share stays under a third)
     vec3 sign1 = vCRim * rim * (0.185 + 1.60 * dot(cBase, vec3(0.3, 0.59, 0.11)) + 0.03 * urbanRain) * (0.5 + 0.5 * cAo);
     // by day the sunlit pavement's light comes back up on what is turned from the sky (a face in the shade still reads)
     vec3 bounce = (cBase + 0.012 + 0.03 * cGloss * max(cN.y, 0.)) * cAo * vec3(0.330, 0.300, 0.250) * (0.70 - 0.55 * cN.y) * (1. - kNight) * (1. - 0.6 * urbanRain) * (urbanRetro > 0.5 ? 0.35 : 1.);
+    // (and the open sky's edges what is turned away: a figure in the shade stands clear of the wall behind it)
+    if (urbanRetro < 0.5) bounce = bounce * 1.25 + (cBase * 0.8 + 0.018) * cAo * vec3(0.300, 0.360, 0.450) * edge * (0.55 + 0.45 * cN.y) * (1. - kNight);
     kSpill = body * kNight + sign1 + bounce;
     kGlow = cGlow * (0.25 + 0.75 * kNight);
   }
@@ -573,7 +595,7 @@ export function crowdMaterial(u:CrowdUniforms) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += kSpill + kGlow;')
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = cAlpha; if (urbanMirrorPass > 0.5 && cPt > 12.5) discard;' + MIRROR_OUT);
   };
-  mat.customProgramCacheKey = () => 'anaheim-crowd-2';
+  mat.customProgramCacheKey = () => 'anaheim-crowd-3';
   return mat;
 }
 /** the figure in the sun's shadow map (the same pose; the contact shadow and the umbrella's shaft fold away) */

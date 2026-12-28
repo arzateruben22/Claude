@@ -72,14 +72,14 @@ function Links({ car, wrap, connected }: { car: string; wrap: string; connected:
     } catch { say(remove ? 'Could not confirm revocation. Try again.' : 'Could not confirm publication. Check the car and wrap on your account or try the Rossini GT.'); }
     finally { wait(false); }
   }
-  if (!connected) return <p className="sc-local">Private preview · Sign in on a connected build to share or revoke a link.</p>;
+  if (!connected) return <p className="sc-local">Sharing a link isn’t open yet. This is only a preview.</p>;
   return <div className="sc-links">
     {link && <><input aria-label="Public card link" readOnly value={link} onFocus={e=>e.currentTarget.select()} />
       <button onClick={async () => {
         try { await navigator.clipboard.writeText(link); say('Link copied.'); }
         catch { say('Select the link to copy it.'); }
       }}>Copy link</button></>}
-    {!cardHost ? <p>Public links need a configured game address.</p> : ask ? <>
+    {!cardHost ? <p>Public links aren’t open yet.</p> : ask ? <>
       <p>Anyone with the link can see your starter car, verified store cars, wraps, outfits and badges. Your name and balances stay private. A new link replaces the old link and listing.</p>
       <p className="sc-featured">{car !== featured && 'Your selected car stays off this card. '}Featured car · {carFor(featured)?.name} · {wrapLabel(wrap)}</p>
       <label><input type="checkbox" checked={listed} disabled={busy} onChange={e=>list(e.currentTarget.checked)} />

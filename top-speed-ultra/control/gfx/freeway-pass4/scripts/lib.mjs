@@ -17,11 +17,12 @@ let browser = null;
 export async function launch() { browser ??= await chromium.launch({ args }).catch(() => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args })); return browser; }
 export async function close() { await browser?.close(); browser = null; }
 
-export async function open({ landscape = false, settings = {}, game, dpr = 2 } = {}) {
+export async function open({ landscape = false, settings = {}, game, dpr = 2, init } = {}) {
   const b = await launch();
   const ctx = await b.newContext({ viewport: landscape ? { width: 844, height: 390 } : { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr });
   const base = { quality: 'low', style: 'retro', v: 6, adaptive: false, density: 'moderate', time: 'day', weather: 'clear', handling: 0.35, qualityChosen: true };
   await ctx.addInitScript((s) => { if (!location.pathname.endsWith('/warm.html')) localStorage.setItem('tsu.settings', JSON.stringify(s)); }, { ...base, ...settings });
+  if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   page.setDefaultTimeout(900000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));

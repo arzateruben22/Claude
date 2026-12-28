@@ -79,14 +79,14 @@ export function pose(ms:number) {
 }
 // Hair or cap socket in head widths relative to the top of each hairstyle.
 // The front tie sits above the bangs. The tails drape behind the left edge.
-const sockets:Record<Look['id'],[number,number]> = {
+const sockets:Record<Look['id']|'luna',[number,number]> = {
   'jas-cruz':[-0.21,0.02], 'mateo-reyes':[-0.03,0.11], 'marcus-bell':[-0.02,0.04],
   'danny-tran':[-0.06,0.21], 'kate-morgan':[-0.06,0.06], 'leila-farahani':[-0.08,0.14],
-  chad:[-0.06,0.11], chadaline:[-0.06,0.14],
+  chad:[-0.06,0.11], chadaline:[-0.06,0.14], luna:[-0.06,0.14],
 };
 export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:number) {
   const tide = l.pieces?.top;
-  if (tide === 'high_tide_coat' || tide === 'muse_high_tide_jacket') return tideCrown(m,y,lod,tide !== 'high_tide_coat',preview,l.sculpt);
+  if (tide === 'high_tide_coat' || tide === 'muse_high_tide_jacket') return tideCrown(m,y,lod,tide !== 'high_tide_coat',preview,l.sculpt,(l.id as string) === 'luna');
   const muse = l.pieces?.top === 'muse_ivory_jacket';
   if (!muse && l.pieces?.top !== 'black_crown_bomber') return;
   const data = source(muse ? bow : crown);
@@ -96,7 +96,7 @@ export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:nu
   let peak = y.H;
   for (let i=1;i<m.pos.length;i+=3) peak = Math.max(peak,m.pos[i]);
   const [dy,dz] = sockets[l.id];
-  const origin = new T.Vector3(0, peak + (muse ? dy*w : l.id === 'marcus-bell' ? -0.05*w : 0), muse ? dz*w : 0);
+  const origin = new T.Vector3(0, peak + (muse ? dy*w : l.id === 'marcus-bell' ? -0.05*w : (l.id as string) === 'luna' ? -0.12*w : 0), muse ? dz*w : 0);
   const ranges:{from:number; end:number; name:string; pivot:T.Vector3}[] = [];
   for (const node of model.nodes) {
     // In a venue, keep the fitted pin and loops. The long ends are for the
@@ -111,7 +111,9 @@ export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:nu
       g.setAttribute('normal',attr(part.attributes.NORMAL));
       if (part.indices !== undefined) g.setIndex(index(part.indices));
       const material = model.materials[part.material], pbr = material.pbrMetallicRoughness;
-      const shape = lod===2 ? farGeometry(part,g,muse ? 0.14 : 0.065) : lod===1 ? farGeometry(part,g,l.sculpt ? (muse && node.name !== 'Crown_Pin' ? 0.09 : 0.03) : muse && node.name !== 'Crown_Pin' ? 0.06 : 0.012) : g;
+      // (Luna's own hair and lace skirt take most of her budgets: hers is drawn plainer away from the camera)
+      const her = (l.id as string) === 'luna', soft = muse && node.name !== 'Crown_Pin';
+      const shape = lod===2 ? farGeometry(part,g,her ? (muse ? 0.26 : 0.28) : muse ? 0.14 : 0.065) : lod===1 ? farGeometry(part,g,her ? (soft ? 0.16 : 0.12) : l.sculpt ? (soft ? 0.09 : 0.03) : soft ? 0.06 : 0.012) : g;
       const cut = m.verts;
       m.geo(B.head,shape,matrix,new T.Color().fromArray(pbr.baseColorFactor).getHex(),pbr.roughnessFactor);
       m.tag(cut, muse && node.name !== 'Crown_Pin' ? FAB.satin : FAB.metal);

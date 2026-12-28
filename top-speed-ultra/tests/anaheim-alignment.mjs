@@ -73,15 +73,18 @@ for(const [i,name,j] of [[0,'venue-labels-paint',0],[1,'sign-face',0],[2,'sign-f
 }
 assert(maxSign<.021,'sign displacement '+maxSign);
 
-// Check the actual nine zebra bars, both sides of the player's bay and
-// its wheel stop. No parked body may fill the bay or the striped walk.
+// Check the actual nine zebra bars and both sides of the player's bay. It has no
+// wheel stop (a fast car's low nose would stand in it); the next bay has one.
+// No parked body may fill the bay or the striped walk.
 const {mine,door}=lot, w=PLAN.lot.stallW, cross=mine.x-w;
 const paint=points.filter(p=>Math.abs(p.y+.023)<.001);
 const marked=(x,z)=>paint.some(p=>Math.hypot(p.x-x,p.z-z)<.002);
 for(const d of [-1,1]) {
   for(let k=-4;k<=4;k++) assert(marked(cross+d*1.275,mine.z+k*.6-.15),'crossing bar '+k);
   assert(marked(mine.x+d*(w/2+.052),mine.z-2.75),'bay divider');
-  assert(points.some(p=>Math.hypot(p.x-mine.x-d*.9,p.z-mine.z+2.18)<.002),'wheel stop');
+  const stop=x=>points.some(p=>Math.hypot(p.x-x-d*.9,p.z-mine.z+2.18)<.002);
+  assert(!stop(mine.x),'a wheel stop in the player\'s bay');
+  assert(stop(mine.x+w),'wheel stop in the next bay');
 }
 assert(Math.abs(door.x-cross)<w/2 && Math.abs(door.z-mine.z)<2.75);
 assert(!points.some(p=>p.x>cross-w/2 && p.x<mine.x+w/2 && Math.abs(p.z-mine.z)<2.75 && p.y>.17));

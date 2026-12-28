@@ -1,9 +1,10 @@
+import { courtNear, padRoom } from './LotSurface';
 import { ROOMS_GLSL } from './Rooms';
 import { frontage, planFrontage, rails, type FrontPlan } from './Frontage';
 import { STEP_U } from '../CabinStep';
 import { drawReturn } from './Turnaround';
 import { laneGuides, medianHatch, medianLine } from './LaneGuides';
-import { isVenueRoad } from '../venue-names';
+import { BAR_ROAD, isVenueRoad } from '../venue-names';
 import { courtGuidePosts } from './Claudina';
 import { furniture } from './Furniture';
 import { drivewayAt, forecourts } from './Forecourts';
@@ -52,6 +53,7 @@ export const SOFT = 2048;
  *  side as paint in the sun (The Schefller's corner sign, read from both ways along the street); after dark a tube
  *  at that strength (1 a letter, about 0.3 the board behind it, so the letters stand off it). */
 export const INSIDE = 8192;
+const ROOM = { room: 0, nx: 0, nz: 0 };
 export class Batch {
   fronts:Map<number,FrontPlan> | null = null;   // (neon pass 4, step 3) the slots of the walk that take a front
   private pos: number[] = [];
@@ -227,6 +229,8 @@ export class Batch {
     this.light.fill(base,last-4,last-2);
     this.light.fill(top,last-2);
   }
+  // The lamps' bake lights every corner near the ground, a wall's foot and a car's sill with it. These last `n` stand clear.
+  clear(n:number) { for (let i=this.light.length-n;i<this.light.length;i++) if (!this.light[i]) this.light[i]=1; }
   // Sample the same palette on either side of a tile seam. The incidental
   // clear ground between mapped lawns, driveways and lots has a warmer, drier
   // cast by the ballpark. The material interpolates these colours for free.
@@ -294,7 +298,8 @@ export class Batch {
     }
   }
   private width(p:Path, walk:boolean, w:number) {
-    return walk ? Math.min(255,Math.round((w-2.8)*8)) : Math.min(7,p.lanes)*32+clamp(Math.round((w+p.edgeL)*8),0,31);
+    // Three bits for 1–8 lanes. Use the unused zero code for eight (DayStreet).
+    return walk ? Math.min(255,Math.round((w-2.8)*8)) : (p.lanes===8 ? 0 : Math.min(7,p.lanes))*32+clamp(Math.round((w+p.edgeL)*8),0,31);
   }
   // (Ultra leap 4) a strip that carries straight on from the last one of its line shares that one's far corners: the
   // same picture from half the corners, which pays for the day's planting. `last` is the line's far corner, -1 at a break.
@@ -312,7 +317,9 @@ export class Batch {
     return n;
   }
   // A venue aisle's last strip stays dry at night: its lane coordinate + 16 (the shader's fract() is unchanged).
-  private dry() {
+  // (Under a lot's own asphalt it carries no lanes: the venues' plain dry ground.)
+  private dry(y=0) {
+    if (y) { for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]=-1; return; }
     for (let i=this.paving.length-7;i<this.paving.length;i+=2) this.paving[i]+=16*1024;
   }
   // The bevel shares the lighter shoulder tone with the freeway, even when
@@ -429,13 +436,22 @@ export class Batch {
       const b = Math.min(p.len,a+8), m = p.sample((a+b)/2);
       if (key(m.x,m.z) !== id) continue;
       if (isVenueRoad(road.label)) {
-        // The lot emitter owns the parking rows, right up to the aisle.
-        // Only the Dupont mouth needs a wider apron for turning cars.
-        const edge=road.halfWidth(a);
-        this.strip(p,a,b,-edge,0,0,0x494c51);
-        this.dry();
-        this.strip(p,a,b,0,edge,0,0x494c51);
-        this.dry();
+        // Sample both ends and both knots of the entrance flare. An 8 m
+        // constant-width strip used to promise a turn outside the driveable edge.
+        const bar=road.label===BAR_ROAD, start=bar ? 4 : 8, end=bar ? 7.6 : 15;
+        const pad=courtNear(m.x,m.z);
+        for(let u=a;u<b;) {
+          const v=Math.min(b,u<start ? start : u<end ? end : b);
+          const lip=road.halfWidth(u), tail=road.halfWidth(v);
+          // Keep the pad's markings and ground lighting above the aisle.
+          const y=pad && [p.at(u,-lip),p.at(u,lip),p.at(v,-tail),p.at(v,tail)]
+            .every(q=>padRoom(pad,q.x,q.z,ROOM).room>0) ? -0.07 : 0;
+          this.strip(p,u,v,-tail,0,y,0x494c51,undefined,-lip,0);
+          this.dry(y);
+          this.strip(p,u,v,0,tail,y,0x494c51,undefined,0,lip);
+          this.dry(y);
+          u=v;
+        }
         continue;
       }
       // Give the lamp pools a centre sample and keep the normal road surface
@@ -884,7 +900,12 @@ export function streetMaterial(night:{value:number},ultra:{value:boolean},look:C
       if (citySkin > 15.5 && (cyber > 0.5 || street.x == 0. && street.y > 0.) && urbanDetail && urbanRetro < 0.5 && urbanDay < 0.999 && street.x > -4095.) {
         float fadeR = (1. - smoothstep(75., 120., length(vViewPosition))) * (1. - urbanDay);
         vec3 wn = normalize(cityNor); if (dot(wn, vViewPosition * mat3(viewMatrix)) < 0.) wn = -wn;
-        vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y), qx = dFdx(q), qy = dFdy(q);
+        vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.)), q = vec2(dot(cityPos.xz, tg), cityPos.y);
+        // (v120: a bay's size in metres comes from these slopes. Off the map's own numbers, thousands of metres out, two pixels
+        // side by side differ by whole steps of a float: the width jumped from pixel to pixel and the goods behind the glass
+        // came out as snow. Measured from the eye instead, where the numbers are small)
+        vec3 ex = -dFdx(vViewPosition) * mat3(viewMatrix), ey = -dFdy(vViewPosition) * mat3(viewMatrix);
+        vec2 qx = vec2(dot(ex.xz, tg), ex.y), qy = vec2(dot(ey.xz, tg), ey.y);
         vec4 pg = vec4(dFdx(street.y), dFdy(street.y), dFdx(street.w), dFdy(street.w));
         float slope = max(length(pg.xy), 1e-7), gb = street.w * 255., tv = clamp(gb > 60. ? (gb - 81.) / 139. : (gb - 4.) / 12., 0., 1.);
         float bw = clamp(length(vec2(qx.x, qy.x)) / slope, 0.7, 7.), wh = clamp(length(vec2(qx.y, qy.y)) / max(length(pg.zw) * 255. / (gb > 60. ? 139. : 12.), 1e-7), 0.4, 6.);

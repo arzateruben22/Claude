@@ -21,7 +21,7 @@ export const ACTIVE = { minMph: 40, inputSecs: 30 };
 
 /** cars that unlock by active miles (the Rossini GT is there from the start). The Tempesta (rossini-corsa) left the
  *  miles ladder on 2026-12-21 (owner, 2026-12-17: "make the tempesta only unlock-able by loot now instead of miles"):
- *  it comes only from After Hours Cases (src/ultra/rules.ts TEMPESTA), guaranteed by case 4. A save that already had it,
+ *  it comes only from After Hours Cases (src/ultra/rules.ts TEMPESTA), with no guarantee. A save that already had it,
  *  by miles (150, the old gate) or bought with credits before 2026-11-19, keeps it (`tempesta.legacy`). */
 export const CAR_MILES: Record<string, number> = { 'rossini-gt': 0, 'rossini-brio': 50, 'vela-e': 300 };
 export const MILE_CARS = Object.keys(CAR_MILES);
@@ -129,7 +129,7 @@ export const STREAK_BONUS = { perDay: 20, maxDays: 7 };
 export function goalText(g: Goal): string {
   if (g.kind === 'miles') return `Drive ${g.target} active miles`;
   if (g.kind === 'fast') return `Spend ${g.target} s above ${SPEED_MPH.a} mph`;
-  return g.variant === 'sit' ? 'Sit down at a venue' : g.variant === 'talk' ? 'Talk to someone at a venue (simulated)' : 'Visit a venue';
+  return g.variant === 'sit' ? 'Sit down at a venue' : g.variant === 'talk' ? 'Talk to someone at a venue' : 'Visit a venue';
 }
 export function weeklyText(w: Weekly): string {
   return w.kind === 'miles' ? `Drive ${w.target} active miles this week` : w.kind === 'fast' ? `Spend ${w.target / 60} min above ${SPEED_MPH.a} mph this week` : `Spend ${w.target} active minutes at a venue this week`;
@@ -139,7 +139,7 @@ export const GOAL_COPY = {
   panelNote: 'Goals are only ever earned by playing. Nothing here costs cash or money, and nothing on it is for sale.',
   streakNote: 'A day with one goal done keeps your streak. One free streak saver a week covers a single missed day.',
   breakNote: "You've been playing for an hour. Time for a break? Your progress is saved on this device.",
-  saved: 'Saved on this device until the hosted accounts exist.',
+  saved: 'Saved on this device.',
 };
 
 // ------------------------------------------------------------------------------------------------ the saved state

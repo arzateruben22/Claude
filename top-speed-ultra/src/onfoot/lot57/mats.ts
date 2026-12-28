@@ -84,7 +84,7 @@ function stepWear<M extends THREE.Material>(m: M, step: StepTone): M {
   m.customProgramCacheKey = () => key + (step.paint ? '|step-paint' : '|step');
   return m;
 }
-export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(m, { paint: false, low: new THREE.Color(STEP_GROUND.low), high: new THREE.Color(STEP_GROUND[at]) });
+export const stepGround = <M extends THREE.Material>(m: M, at: 'lot' | 'bar'): M => stepWear(Object.assign(m, { userData: { ...m.userData, calm: 0.4 } }), { paint: false, low: new THREE.Color(STEP_GROUND.low), high: new THREE.Color(STEP_GROUND[at]) });
 /** and the road's paint, the drive's own shade of it at the step */
 export const stepPaint = <M extends THREE.Material>(m: M): M => stepWear(m, { paint: true, low: new THREE.Color(...STEP_PAINT.low), high: new THREE.Color(...STEP_PAINT.high) });
 
@@ -219,10 +219,12 @@ export function setUltraMaps(m: Mats, on: boolean, ultra = on) {
 export type Mats = ReturnType<typeof makeMats>;
 
 /** turn the night lighting up (k = 0 day .. 1 full night); open = the venue is open */
+const NIGHT_ASPHALT = new THREE.Color(0.35, 0.38, 0.5);
 export function setNight(m: Mats, k: number, open: boolean) {
   const lit = open ? k : 0;
   GLOW.a.value.copy(WARM_A).multiplyScalar(lit * 0.42);
   GLOW.b.value.copy(WARM_B).multiplyScalar(k * 0.5);
+  m.asphalt.color.setRGB(1, 1, 1).lerp(NIGHT_ASPHALT, k);   // (as at Vega & Vinnie's: the coloured light is what lights it, game/lotNeon.ts)
   GLOW.c.value.copy(WARM_C).multiplyScalar(open ? 0.16 + k * 0.42 : k * 0.03);
   m.bulb.emissiveIntensity = 0.25 + lit * 7.5;
   m.glow.opacity = lit * 0.9;
@@ -259,6 +261,9 @@ export function flicker(m: Mats) {
   if (FIRE.mat === m.fire) return;           // (once per set of materials, however often the venue is built)
   FIRE.mat = m.fire;
   const tex = m.fire.map!;
+  // (2026-12-27: this visit's flames only. Each visit makes its own materials, and a list that only grew kept every past visit's set,
+  // 25 MB of painted pictures a visit, for as long as the page lived)
+  TICKS.length = 0;
   TICKS.push((t) => {
     if (FIRE.lit <= 0) return;
     // (reduced motion: a steady flame)
@@ -268,3 +273,5 @@ export function flicker(m: Mats) {
     tex.offset.x = 0.012 * Math.sin(t * 7.3);
   });
 }
+/** leaving: nothing here holds this visit's materials any longer (unless a newer visit's flames are already lit) */
+export function endFlicker(m: Mats) { if (FIRE.mat === m.fire) { FIRE.mat = null; TICKS.length = 0; } }

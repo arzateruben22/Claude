@@ -12,6 +12,7 @@
 //   context is the one the player's Start tap unlocked; it is suspended by a pause, and the music with it.
 // - A file that will not load or decode leaves silence: state 'failed', nothing thrown, nothing logged as an error.
 import type { AudioEngine } from './AudioEngine';
+import { bytesOf } from './bytes';
 
 const FADE_S = 2;                    // the cross-fade
 // each track's own level (Shadow Circuit is mastered about 7 dB hotter); 0.5 and 0.34 until 2026-12-07 (the owner: louder)
@@ -47,10 +48,14 @@ export class Score {
   setVolume(v: number) {
     this.vol = v;
     const ctx = this.engine.context;
-    if (ctx && this.out) this.out.gain.setTargetAtTime(v, ctx.currentTime, 0.08);
+    if (ctx && this.out) this.out.gain.setTargetAtTime(v * this.under, ctx.currentTime, 0.08);
     if (v <= 0) { const w = this.want; this.stop(); this.free(); this.want = w; }
     else if (this.want && this.state !== 'playing') { this.prepare(); this.play(); }
   }
+
+  /** quieter under something else (the Golden Ribbon's own music): `k` 0..1 of the volume */
+  private under = 1;
+  duck(k: number) { this.under = k; const ctx = this.engine.context; if (ctx && this.out) this.out.gain.setTargetAtTime(this.vol * k, ctx.currentTime, k < 1 ? 0.35 : 0.9); }
 
   /** a Pursuit run is starting: fetch and decode the two tracks (once), unless the Music volume is 0 */
   prepare() {
@@ -100,7 +105,7 @@ export class Score {
     if (!ctx || !bus || !this.bufs[0] || !this.bufs[1]) return;
     this.halt(0);
     const t = ctx.currentTime + 0.03;
-    this.out = ctx.createGain(); this.out.gain.value = this.vol; this.out.connect(bus);
+    this.out = ctx.createGain(); this.out.gain.value = this.vol * this.under; this.out.connect(bus);
     this.x = this.target; this.gains = []; this.srcs = [];
     for (let i = 0; i < 2; i++) {
       const g = ctx.createGain(), s = ctx.createBufferSource(), [a, b] = this.loop[i];
@@ -152,14 +157,6 @@ export class Score {
   }
 }
 
-// the file's bytes: the single-file page carries it as a data URI (decoded here: no request at all), a hosted build as a file
-async function bytesOf(url: string): Promise<ArrayBuffer> {
-  const m = /^data:[^;,]*;base64,/.exec(url);
-  if (!m) return (await fetch(url)).arrayBuffer();
-  const s = atob(url.slice(m[0].length)), out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out.buffer;
-}
 // the loop inside a decoded track: from its first sample that is not silence to its last (seconds)
 function loopOf(buf: AudioBuffer): [number, number] {
   const n = buf.length, TH = 1e-3;
