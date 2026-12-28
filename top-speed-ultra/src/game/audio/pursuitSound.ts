@@ -54,7 +54,7 @@ export class PursuitSound {
   private readonly voice: OscillatorNode; private readonly voiceG: GainNode; private readonly form1: BiquadFilterNode; private readonly form2: BiquadFilterNode;
   private readonly hiss: GainNode; private readonly stat: GainNode; private readonly radio: GainNode; private readonly shout: GainNode;
   private readonly sources: AudioScheduledSourceNode[] = [];
-  private readonly clips = new Map<string, AudioBuffer>(); private playing: AudioBufferSourceNode | null = null;
+  private readonly clips = new Map<string, AudioBuffer>(); private playing: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private quiet = true; private talk = 0; private boomed = 0; private wasNear = -1; private rel = 0;
   dead = false;
   said: { id: string; clip: boolean; secs: number; shout: boolean }[] = [];     // (tests)
@@ -146,6 +146,16 @@ export class PursuitSound {
     g.cancelScheduledValues(t); f.cancelScheduledValues(t); f.setTargetAtTime(from, t, 0.002); f.setTargetAtTime(to, t + 0.02, fall * 0.6); g.setTargetAtTime(level, t, 0.006); g.setTargetAtTime(0, t + 0.05, fall);
   }
 
+  /** a recording, through a level of its own, so it can be faded out by itself */
+  private play(clip: AudioBuffer, to: AudioNode, at: number) {
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(); src.buffer = clip; src.connect(gain); gain.connect(to); src.start(at);
+    this.playing = { src, gain }; return src;
+  }
+  /** the recording that plays is over: faded in a few hundredths of a second, never cut dead (that ticks) */
+  private cut() {
+    const p = this.playing, t = this.ctx.currentTime; this.playing = null; if (!p) return;
+    p.gain.gain.setTargetAtTime(0, t, 0.012); try { p.src.stop(t + 0.1); } catch { /* it had ended */ }
+  }
   /** the shout has the air for `secs` s: everything else steps back at once, and comes back over a second. 0: no shout, or it is over now */
   private clear(secs: number) {
     const t = this.ctx.currentTime, S = this.shout.gain, R = this.over.rest; S.cancelScheduledValues(t); R.cancelScheduledValues(t);
@@ -158,20 +168,20 @@ export class PursuitSound {
     const t = this.ctx.currentTime, V = this.voiceG.gain, H = this.hiss.gain, S = this.stat.gain, P = this.voice.frequency, A = this.form1.frequency, B = this.form2.frequency;
     for (const p of [V, H, S, P, A, B]) p.cancelScheduledValues(t);
     V.setTargetAtTime(0, t, 0.005); H.setTargetAtTime(0, t, 0.005);
-    try { this.playing?.stop(); } catch { /* it had ended */ } this.playing = null;
+    this.cut();
     const clip = this.clips.get(id), done = (secs: number) => {
       this.talk = secs; this.clear(shout ? secs : 0); this.said.push({ id, clip: !!clip, secs, shout }); if (this.said.length > 40) this.said.shift();
       return secs;
     };
     if (clip && shout) {     // (it has its own clicks and static, so it starts now, with the fifth star)
       S.setTargetAtTime(0, t, 0.005);
-      const s = this.ctx.createBufferSource(); s.buffer = clip; s.connect(this.shout); s.start(t); this.playing = s;
+      this.play(clip, this.shout, t);
       return done(clip.duration);
     }
     const open = 0.16; let secs = 0;
     if (clip) {
       this.radio.gain.setTargetAtTime(RADIO, t, 0.01);
-      const s = this.ctx.createBufferSource(); s.buffer = clip; s.connect(this.radio); s.start(t + open); s.stop(t + open + show * 1.5); this.playing = s; secs = Math.min(clip.duration, show * 1.5);
+      this.play(clip, this.radio, t + open).stop(t + open + show * 1.5); secs = Math.min(clip.duration, show * 1.5);
     } else {
       const line = speak(text, SPEAKERS[from] ?? SPEAKERS.Dispatch, show - open - 0.14), a = t + open; secs = lengthOf(line);
       for (const s of line) {
@@ -193,7 +203,7 @@ export class PursuitSound {
     if (this.quiet || this.dead) return; this.quiet = true; this.talk = this.boomed = 0; const t = this.ctx.currentTime;
     for (const s of this.sirens) { s.gain.gain.cancelScheduledValues(t); s.gain.gain.setTargetAtTime(0, t, 0.08); }
     for (const g of [this.rotor, this.roar, this.rush, this.rims, this.humG, this.voiceG, this.hiss, this.stat]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.06); }
-    try { this.playing?.stop(); } catch { /* it had ended */ } this.playing = null; this.clear(0);
+    this.cut(); this.clear(0);
   }
   /** the run is left: its voices stop, so a menu or Free Drive pays nothing for them */
   dispose() {

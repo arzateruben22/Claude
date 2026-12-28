@@ -2,16 +2,17 @@
 // most one every `gap` s, a heat's own line may cut in, and nothing over the windscreen. The voice and the click come
 // with the sounds; this is what is said and when. One line is shouted (owner, 2026-12-27: "make a super loud voice effect
 // ... when heat level 5 appears"): Heat 5's, once as it comes; back within `again` s of the last shout it is said, not shouted.
+// A pause ends whatever is being said; the shout alone starts over after it (`resume`), so a call or a locked phone never costs it.
 
 import { CHASE } from './table';
 
-export interface Line { from: string; text: string; shout?: boolean }
+export interface Line { from: string; text: string; shout?: boolean; show?: number }     // show: s on screen when it is said, if not the table's
 export const LINES = {
   heat1: { from: 'Unit 12', text: "I've got a speeder." },
   heat2: { from: 'Unit 12', text: "Suspect isn't stopping. Send backup." },
   heat3: { from: 'Unit 7', text: 'Spikes are going down. Everybody clear.' },
   heat4: { from: 'Air One', text: 'Eyes on the suspect.' },
-  heat5: { from: 'Command', text: 'Heat five! SWAT is moving in!', shout: true },
+  heat5: { from: 'Command', text: 'Heat five! SWAT is moving in!', shout: true, show: 2.8 },     // (said, its recording talks for 2.75 s)
   jets: { from: 'Dispatch', text: 'Falcon flight, cleared for a low pass.' },
   outran: { from: 'Dispatch', text: 'That car just beat the jets!' },
   spikes: { from: 'Unit 7', text: 'Spikes on the far left.' },
@@ -47,9 +48,14 @@ export class RadioLine {
   say(id: LineId, t: number, cut = false, booked = false) {
     if (!cut && (this.quiet > 0 || (this.until > 0 && !booked))) return false;
     const line: Line = LINES[id], shout = !!line.shout && t - this.shouted > CHASE.radio.again; if (shout) this.shouted = t;
-    this.id = id; this.left = shout ? CHASE.radio.shout : CHASE.radio.show; this.quiet = CHASE.radio.gap; this.until = 0;
+    this.id = id; this.left = shout ? CHASE.radio.shout : line.show ?? CHASE.radio.show; this.quiet = CHASE.radio.gap; this.until = 0;
     this.log.push({ t, id, cut, shout }); if (this.log.length > 60) this.log.shift();
     return true;
+  }
+  /** back from a pause that cut the shout off: it has its time again, from the start (false: it was not on, or its words were out) */
+  resume() {
+    if (!this.log[this.log.length - 1]?.shout || this.left < 0.3) return false;
+    this.left = CHASE.radio.shout; this.quiet = Math.max(this.quiet, this.left); return true;
   }
   tick(dt: number) {
     if (this.quiet > 0) this.quiet -= dt;
