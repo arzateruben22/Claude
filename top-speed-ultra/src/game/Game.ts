@@ -135,7 +135,7 @@ import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { carLightAt, lightCar, overSill, unlightCar } from './StepLight';
+import { carLightAt, lightCar, unlightCar } from './StepLight';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
 import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
@@ -4961,7 +4961,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const eased = stepShare(this.env.daylight);
       this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
       STEP_HOLD.aim('drive', this.camera);
-      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n, { sill: overSill(step2.progress) }); }   // (StepLight.ts)
+      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
       c.render(dt);
       unlightCar();
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);

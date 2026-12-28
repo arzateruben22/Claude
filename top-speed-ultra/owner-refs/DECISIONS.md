@@ -2599,6 +2599,21 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-28, ~9:57 AM PT**, after the first pictures of both abilities: "Locked in Effect - have the hand motion be more like 🫸". A palm pushed out flat, fingers up, for Locked In. (In those pictures Clear Path has the raised left hand and Locked In the right hand by the wheel's side; the owner is asked whether Clear Path gets the push too.)
 - **2026-12-28, ~10:02 AM PT**, answering three questions: "1.) yess" (Clear Path gets the 🫸 push too), "2.) wilder" (the cars spin wilder), "3.) yes" (update both live links now with the menu music, the quieter noise and everything unlocked in the owner's copy, before the full test round is over, with the two small police faults in it).
 - **2026-12-28, ~10:02 AM PT:** "Also make Chad resemble this character more", with `images/chad-target-2026-12-28/chad-four-views-target.png` (four views). Against today's Chad (`images/chatgpt-refs-2026-12-28/CHAD-reference-4-views.png`).
+- **2026-12-28, ~10:46 AM PT:** on the second grip look (`images/hands-rejected-2026-12-28/owner-screenshot.jpg`): "Bro wtf are you
+  saying, these look like absolute dog shit". Rejected. New way: `briefs/hands-from-the-picture-2026-12-28.md`.
+- **2026-12-28, ~11:14 AM PT:** on the hands made from their picture (first try shown, `from-picture-progress-1.jpg` on
+  `claude/v117-helper-3`): "Bruh just make it look as close as possible". Read in session as: go on this way for all nine
+  drivers, as close to `images/hands-target-2026-12-28/all-hands-target.png` as it can get, without asking at each step.
+- **2026-12-28, ~11:19 AM PT:** "I need this done in the next few hours so I can download this into the Apple software or whatever I have
+  to do". Read in session as: the iPhone app ready to open in Xcode and send to TestFlight this afternoon. The store stays in test mode.
+- **2026-12-28, ~11:20 AM PT:** "Get rid of anything saying test mode or test pack and make sure all this is functional for players to buy
+  items and apply to their profile correctly". Read in session as: the iPhone app sells for real through Apple's In-App Purchase,
+  every bought item lands on the player's profile and comes back with Restore, and no player ever reads "test".
+- **2026-12-28, ~11:21 AM PT:** "FABLE ULTRACODE THE HANDS" and "And the menu cinematic scene!!!". Read in session as: both go to
+  Fable agents in a workflow of the main chat, now; the menu film is wanted (all cars), not only looked at.
+- **2026-12-28, ~11:24 AM PT:** "How do I turn on the live server?" Answered from `server/README.md`: a Supabase project the owner
+  creates, its keys kept out of chat and the repo; gems, Club, Pass and the numbered car also need Apple's production
+  checks built on the server first. Version 1's three items need no server.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
