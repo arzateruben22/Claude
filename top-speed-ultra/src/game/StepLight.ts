@@ -43,6 +43,9 @@ export const carLightAt = (progress: number, night: number, door = 0) => {
 const DARK = [0.16, 0.45];
 export const darkShare = (c: Color) => 1 - smooth((lum(c) - DARK[0]) / (DARK[1] - DARK[0]));
 
+/** (black by its nature, and it went light blue on foot) */
+const TYRE = new Set(['tyre', 'rubber']);
+
 type Kept = { m: MeshStandardMaterial; env: number; e: Color; i: number; c: Color };
 const kept: Kept[] = [], seen = new Set<Material>(), add = new Color();
 /** before the draw: k 0..1 how far, night 0..1 */
@@ -54,7 +57,7 @@ export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night
     const mesh = o as Mesh; if (!mesh.isMesh) return;
     for (const mt of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const m = mt as MeshStandardMaterial;
-      if (seen.has(m) || !m.isMeshStandardMaterial || m.transparent) continue;
+      if (seen.has(m) || !m.isMeshStandardMaterial || m.transparent || TYRE.has(m.name)) continue;
       const paint = m.name.startsWith('paint'), dark = darkShare(m.color), atlas = m.name === 'vespera-trim', share = atlas ? 1 : foot && !coach ? (paint ? 1 : mix(PALE_SKY, 1, dark)) : dark; seen.add(m); const hold = m.name !== 'halo-trim' && (m.map || m.vertexColors) ? 0 : atlas ? 0 : pale * (1 - dark); if (share <= 0 && !hold) continue;
       kept.push({ m, env: m.envMapIntensity, e: m.emissive.clone(), i: m.emissiveIntensity, c: m.color.clone() });
       // (bare metal is a mirror: under more sky the rims went white)
