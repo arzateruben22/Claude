@@ -156,15 +156,22 @@ ok(a.prompt?.w > 120 && /I-5 South/.test(a.prompt.says), `another freeway's name
 await finger('.venue-prompt', 0.2); await sleep(5600); a = await look(); await lift(); await sleep(300);
 let b = await ev(() => { const g = window.__game, on = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; return on; });
 ok(a.prompt?.w > 120 && b, `a finger on its words for 5.6 s: it waits (${a.prompt?.w} px), and the lift starts the route (${b})`);
-// a finger that comes down on its words just as they fold: they come back under it. (2026-12-27: they went on folding, the tap
-// fell on the road behind, and Park did nothing: 3 of 5 runs of tests/anaheim-park.mjs in Ultra. The fold is slowed here, so that
-// the finger is sure to land in it)
-await ev(() => { const g = window.__game; hm.hold(false); g.cityMain = 'CA-91 East'; g.fastForward(0.2, {}, 9); hm.hold(true);
-  document.head.insertAdjacentHTML('beforeend', '<style id="slow-fold">.venue-prompt.venue-prompt { transition-duration: 6s !important; transition-timing-function: linear !important; }</style>'); });
-await p.waitForFunction(() => hm.prompt()?.says.includes('CA-91') && document.querySelector('.venue-prompt[data-folded]')).catch(() => {});
-await finger('.venue-prompt', 0.2); a = await ev(() => ({ w: hm.prompt()?.w, folded: document.querySelector('.venue-prompt')?.hasAttribute('data-folded') })); await sleep(2500); await lift(); await sleep(300);
-b = await ev(() => { const g = window.__game, on = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; document.getElementById('slow-fold').remove(); return on; });
-ok(b, `a finger on its words while they fold (${a.w} px, ${a.folded ? 'still folding' : 'they come back'}): the lift starts the route (${b})`);
+// a finger already on its way when it folds: where it stood open takes that tap, and a second later that place is the road's again
+const asItFolds = async (name, press) => {
+  await ev((n) => { const g = window.__game; hm.hold(false); g.cityMain = n; g.fastForward(0.2, {}, 9); hm.hold(true); }, name);
+  await p.waitForFunction(() => hm.prompt()?.w > 120).catch(() => {});
+  return ev((press) => new Promise((done) => {
+    const e = document.querySelector('.venue-prompt'), g = window.__game, r = e.getBoundingClientRect(), under = () => document.elementFromPoint(r.left + r.width * 0.4, r.top + r.height / 2), out = {};
+    new MutationObserver((_, o) => {
+      o.disconnect();
+      setTimeout(() => { const u = under(); out.at = u.className; out.w = Math.round(e.getBoundingClientRect().width); if (press) u.click(); }, 450);
+      setTimeout(() => { out.after = under().className; out.route = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; done(out); }, 1500);
+    }).observe(e, { attributes: true, attributeFilter: ['data-folded'] });
+  }), press);
+};
+a = await asItFolds('I-5 North', false); b = await asItFolds('CA-91 East', true);
+ok(a.at === 'vp-late' && a.w <= THIN && !/vp-late|venue-prompt/.test(a.after) && !a.route, `as it folds, its old place still takes a tap (${a.at}, the key ${a.w} px), and 1.5 s later it is free again (${a.after || 'the road'})`);
+ok(b.at === 'vp-late' && b.route, `a tap that lands there starts the route (${b.route})`);
 // at an outing's start the key makes room for its card
 await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); hm.hold(false); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.cityMain = 'CA-57 North'; g.fastForward(0.3); hm.hold(true); });
 await p.waitForSelector('[data-nearby-activity]'); await sleep(600); a = await look();
@@ -221,24 +228,24 @@ ok(a.fast && a.wake && !a.fresh, `${a.mph} mph, 600 m before the turn (${JSON.st
 await tidy('120 mph close to the turn', { column: false });
 
 console.log('the exit ahead');
-await ev(() => hm.exitAhead()); await sleep(900);
+await ev(() => hm.exitAhead()); await p.waitForFunction(() => hm.prompt()?.w > 120, null, { timeout: 6000 }).catch(() => {});   // (a slow picture)
 a = await look(); ok(a.prompt?.w > 120 && /^Exit/.test(a.prompt.says), `an exit to the streets ahead opens it: "${a.prompt?.text}"`);
-await sleep(5200); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
+await sleep(5200); await p.waitForFunction((thin) => hm.prompt()?.w <= thin, THIN, { timeout: 4000 }).catch(() => {}); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
 await tidy('exit ahead, the prompt open', { open: true });
 await tidy('exit ahead, the prompt folded');
 await ev(() => { const g = window.__game; hm.hold(false); g.fastForward(6, {}, 26); hm.hold(true); }); await sleep(400);
 a = await look(); ok(a.prompt?.w <= THIN, `nearer the same exit it stays folded ("${a.prompt?.says}", ${a.prompt?.w} px)`);
-// (both taps in the page, one HUD update apart: a slow frame here is longer than a double tap)
+// (both taps in the page; the game lets a second one through after 600 ms, and a slow machine needs longer than that to draw the key: so the clock reads 300 ms for it)
 a = await ev(async () => {
   const g = window.__game, t = performance.now(), next = () => new Promise((r) => setTimeout(r, 10));
   document.querySelector('.street-prompt').click(); g.sendHud();
   while (!document.querySelector('.tbtn.auto') && performance.now() - t < 3000) await next();
-  const key = document.querySelector('.tbtn.auto'), ms = Math.round(performance.now() - t); key?.click();
+  const key = document.querySelector('.tbtn.auto'), ms = Math.round(performance.now() - t); performance.now = () => t + 300; key?.click(); delete performance.now;
   const twice = g.autoDriving; await new Promise((r) => setTimeout(r, 700)); if (!twice) key?.click();
   const later = g.autoDriving; g.setAutoDrive(false);
   return { route: !!g.routeTarget, gone: !document.querySelector('.street-prompt'), ms, twice, later };
 });
-ok(a.route && a.gone && !a.twice && a.later, `a tap starts the route and Auto-drive's key takes its place; a double tap (${a.ms} ms) does not switch that on (${a.twice}), a tap later does (${a.later})`);
+ok(a.route && a.gone && !a.twice && a.later, `a tap starts the route and Auto-drive's key takes its place; a double tap (300 ms; the key drawn after ${a.ms} ms) does not switch that on (${a.twice}), a tap later does (${a.later})`);
 
 console.log('the window itself');
 await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); });
@@ -250,6 +257,15 @@ a = await ev(() => ({ off: window.__game.settings.corner, key: (() => { const b 
 ok(a.off === 'off' && a.key, `turned off it stays off, with a Map key in its corner (${a.key})`);
 if (a.key) { await p.locator('.mapbtn').tap(); await sleep(300); }
 ok((await corner()) === 'map' && (await look()).map, 'the key brings the map back');
+// past 100 mph the map stands aside, so the key (and a tap from the sky) says when it comes; under 90 it is there
+const said = () => ev(() => [...document.querySelectorAll('.notices *')].filter((e) => !e.children.length && e.checkVisibility()).map((e) => e.textContent).join(' | '));
+for (const [from, sel] of [['off', '.mapbtn'], ['sky', '.corner']]) {
+  if (from === 'sky') await sleep(21000);      // (the same hint is not said twice within 20 s: notices.ts)
+  await at(120); await ev((w) => window.__game.setCorner(w), from); await sleep(400); await p.locator(sel).tap({ timeout: 8000 }).catch(() => {}); await sleep(300);
+  let text = await said(); for (let i = 0; i < 12 && !/shows under 90/.test(text); i++) { await sleep(250); text = await said(); }   // (a slow picture)
+  const up = (await look()).map, w = await corner(), slow = await at(80);
+  ok(w === 'map' && !up && /shows under 90/.test(text) && slow.map, `turned on from ${from} at 120 mph it says when it comes ("${text}"), and at ${slow.mph} mph it is there (${slow.map})`);
+}
 
 console.log('Pursuit');
 await ev(() => { hm.hold(false); window.__game.quitToMenu(); }); await p.waitForSelector('.overlay.menu');

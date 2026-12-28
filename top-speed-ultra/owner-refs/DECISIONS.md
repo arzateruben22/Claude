@@ -2485,9 +2485,35 @@ The owner, an hour after "Full Maximum ULTRACODE Overdrive our tasks!!": **"FAST
 reviews, repairs and last checks move to four helper machines (own chats, "OC Ultra v117 helper …"), and the release tests will be split over all of them.
 No check is dropped. Only the main chat merges and updates the live links.
 
+## 2026-12-27, 5:54 PM PT: v117 is live with six of Sunday's eight jobs
+
+- Live on both links: the arms when getting out, Chad's face, the map and the folding button, a harder Pursuit with SWAT walls, the shouted Heat 5 call (take A until the owner picks). The parked car in HD and the new Garage follow together in the next version.
+- **Set by the main chat, for the owner to change if they like:** no SWAT walls on two and three lane freeways or on Anaheim's streets; Easy doesn't forgive the wall; with a route on, the map still steps aside past 100 mph but the next turn stays; a tap on the map no longer
+  turns it off (Settings does); the Park prompt folds into a round P like the freeway one.
+
+## 2026-12-27, about 6:09 PM PT: one updated zip for the YouTube video
+
+- The owner asks for `OCUltra_VideoPack_<today's date>.zip`: the current state and everything that changed since the zip of about December 22, for another Claude. "Don't change the game itself. Only collect, record and write. Never invent anything: if you don't know a fact, write "unknown"."
+  The whole request, word for word: `briefs/video-pack-2026-12-27.md`.
+
+## 2026-12-27, 6:17 to 6:21 PM PT: the video pack, now
+
+- "Eta for zip folders ?" (6:17 PM), then "No bro give me a zip folder in the next 5 minutes" (6:21 PM).
+- Done: `OCUltra_VideoPack_2026-12-27.zip` was sent at 6:25 PM PT, and once more at 6:26 PM PT with the font files the source needs to build. What is in it and
+  what is not: `PROJECT_OC_PROGRESS.md`. The new 60 fps recordings are being made on ten machines and come in a second, complete zip.
+
+## 2026-12-27, 7:26 PM PT: v118 live, the last of Sunday's list
+
+The owner's asks it answers: "make the car look smooth and keep rendering so it look ultra hd when parked" (Dec 24), "Make this more aesthetic with the information" and "ultra collection needs to be more organized to navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc" (Dec 27). Before and now pictures went to the owner at 7:28 PM PT. Rarity of the things that are not in cases, my rule: Common comes with the car or opens early; Rare is earned with cash, at a venue or by 300 miles; Epic is packs, collections and Founders' Road; Ultra is numbered or made from Ultra items. Taken out of the Garage: "nothing here costs real money" (it would stop being true).
+
+## 2026-12-27, 7:29 PM PT: the Rovente's front
+
+The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
+
 ## Open (the owner decides)
 - **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
-  shout; B two men over each other; C a woman dispatcher who ends up screaming. A goes into v117 unless they pick another.
+  shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
+- **The app's one "continue" ad: also after a SWAT stop?** Built so (it was "once after a bust"); CLAUDE.md's Ads rule is only changed once they say yes.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep
