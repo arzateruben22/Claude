@@ -22,3 +22,14 @@ Chad mistakes the entire bar’s goal celebration for his own ovation, then disc
 | 21.5–24 | OC Ultra and the purchase lines | One dry bass hit. Leave on the laugh. |
 
 Pilot • `fr-door`, frames 0–56. The goal is the game’s Friday night match in week 51. The officer’s line is trailer dialogue, written for the final cut. No voice-over.
+
+## Version 3 (2026-12-27)
+
+All takes redrawn on SwiftShader (`tools/trailer/v3-rolls.py T3 0 1 <takes>`), cut with `edit.py final --films T3 --edit-only`. The sound is unchanged.
+
+- One night: the streets use the game's night, the bar and its lot say Friday 21:00. The entrance keeps its purple dusk.
+- `fr-wing`: closer, two warm lamps copied for the shot; he walks up, turns to the seat, and the cut comes there.
+- `fr-print` (new): the fan's picture of Chad, printed at frame 247 after two white frames. The police picture is printed at 627 and holds to the card. The first print takes nine frames from the crowd shot.
+- `fr-goal`: the shades glint, heart eyes before the goal; the fans turn back and his pose drops after it.
+- Captions all sit at the top; the first starts with Chad at 0.70 s. No blended frames.
+- The walking takes are not repeatable: who is in the room depends on how long the page took to load. Look at a take before you use it.

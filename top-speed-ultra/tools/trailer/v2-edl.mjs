@@ -46,10 +46,11 @@ film('T2', 'Heat 5', 21, 494, [
   ['v2-h1',15,90],['v2-h2'],['v2-h3'],['v2-h4'],['v2-h5'],['card',0,90],['v2-h1',0,15],
 ]);
 // The two photographs hold the frame the shutter fires on (247 and 627). The first takes nine frames from the crowd
-// shot after it, so the picture can be read; the TV goal stays on 336. fr-goal's frames 0 and 82 are spares.
+// shot after it, so the picture can be read; the TV goal stays on 336. fr-goal's frames 0 and 82 are spares; 77 to 81 lose
+// a fan's sleeve in the lens, and fr-fans 42 to 49 her feet still in the air as she leaves the stool.
 const held = (name, f, n) => Array.from({ length: n }, () => [name, f, f + 1]);
-film('T3', 'Friday Night in OC', 24, 314, [['fr-door'], ['fr-fans',0,112], ...held('fr-print',1,17),
-  ['fr-goal',10,82], ['fr-goal',83,182], ['fr-siren'], ['fr-wing'], ['fr-run'],
+film('T3', 'Friday Night in OC', 24, 319, [['fr-door'], ['fr-fans',0,42], ['fr-fans',50,120], ...held('fr-print',1,17),
+  ['fr-goal',5,77], ['fr-goal',83,182], ['fr-siren'], ['fr-wing'], ['fr-run'],
   ['fr-photo',0,72], ...held('fr-photo',72,18), ['card',0,75]]);
 
 const hooks = {

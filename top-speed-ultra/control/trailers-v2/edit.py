@@ -52,7 +52,12 @@ def read_frame(folder, shot, f):
             if part:
                 im = Image.blend(im,read(first+whole+1),part/(stop-1-start))
             return im
-    return read(f)
+    im = read(f)
+    if shot=='fr-goal' and 116 <= f < 155:
+        # A hat right under the lens cuts into the bottom edge: leave that strip out, for the whole angle.
+        w,h = im.size
+        im = im.resize((w,h),RESAMPLE,box=(w*.019,0,w*.981,h*.962))
+    return im
 
 
 def run(args):
@@ -234,6 +239,11 @@ def print_frame(source, film, i, shot, f, title=True):
         glow = glow.filter(ImageFilter.GaussianBlur(2.5)).resize(source.size,Image.Resampling.BICUBIC)
         warm = pic.point([min(255,round(x*g)) for g in (1.16,.95,.62) for x in range(256)])
         pic = Image.composite(warm,pic,glow)
+        # Hold the neon back so the name reads through its own glow.
+        sign = Image.new('L',(135,240))
+        ImageDraw.Draw(sign).rectangle((37,97,88,108),fill=255)
+        sign = sign.filter(ImageFilter.GaussianBlur(3.4)).resize(source.size,Image.Resampling.BICUBIC)
+        pic = Image.composite(pic.point([round(255*(x/255)**2.4) for x in range(256)]*3),pic,sign)
     bloom = pic.resize((w//8,h//8), Image.Resampling.BOX).point(
         [max(0,round((x-154)*.17)) for x in range(256)]*3)
     pic = ImageChops.screen(pic,bloom.filter(ImageFilter.GaussianBlur(2.3)).resize(pic.size,Image.Resampling.BILINEAR))
