@@ -2,7 +2,9 @@
 // modes, sound, navigation, and the numbers the HUD shows.
 
 import { RIDE_AT, RIDE_FROM, TEST_RIDE, canTestRide } from './testRide';
-import { carDoorKind, fitted, fittedBody, wearBody, study, watchBodywork, type Body, type Design, type View } from '../ultra/atelier';
+import { takePearlOff } from '../ultra/pearl';
+import { AURORA, carDoorKind, fitted, fittedBody, wearBody, wearPearl, study, watchBodywork, type Body, type View } from '../ultra/atelier';
+import type { Study } from '../ultra/hoverStudy';
 import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import { clearanceAll, doorClearance } from '../preview/car-doors';
@@ -428,8 +430,8 @@ export interface StageLook { id: string; hex: number; finish: PaintFinish; calip
 interface StageShow { trim: CarFinish; car: string; paint: number; std: boolean; look?: StageLook; rim?: WheelStyle; own?: boolean; body?: Body; near?: number; asked?: boolean }
 /** a car in a look, as a card shows it (src/ui/CarPicture.tsx): the garage paint picked for it, a store finish over it, its
  *  rims (its saved ones when unset). `own`: the car you drive shows its equipped garage lighting. `fit`: a body fitted to
- *  it (the OC Vespera) covers it, as it does on the road */
-export interface CarLook { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; own?: boolean; fit?: boolean }
+ *  it (the OC Vespera) covers it, as it does on the road. `body`: this body, fitted or not (the garage gives each its own card) */
+export interface CarLook { car: string; paint: number; look?: StageLook | null; rim?: WheelStyle; own?: boolean; fit?: boolean; body?: Body }
 /** stepping out, the cabin is drawn through its open doorway until the eye is this far past the skin, metres: past the
  *  swap, so the cockpit you just left never turns into the outside view's stand-ins while you look along the car. The
  *  Vespera (a coach-built body whose seat view is its donor's cabin) turns into its own body and cabin on the way,
@@ -2097,6 +2099,7 @@ export class Game {
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
     if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
     this.attract = true; this.over = false; this.endCard = false; this.starting = false; this.mode = 'free';
+    if (this.driving !== this.carId) this.applyCarChoice();   // (a car chosen over the drive that just ended: takeCar)
     this.publish();
     this.held = null; this.pickups.reset(false); this.loop.begin(false, 0, REDUCED_MOTION); this.loopSound?.free(); this.drops.begin(false);
     if (this.gov.rungs.length) this.govLadder(true);
@@ -2582,6 +2585,11 @@ export class Game {
     if (c.id === FOUNDER_CAR && was !== c.id) this.wakeFounder();
     return c;
   }
+  /** the Garage's Drive: on the menu the car changes at once; over a paused drive the choice waits for the next start (prepareRun
+   *  applies it, startAttract on the way back to the menu), so a run ends in the car it began in. True: it is on the road now */
+  takeCar() { if (this.attract) this.applyCarChoice(); return !this.carWaits; }
+  /** the car chosen is not the one on the road: it is the next drive's */
+  get carWaits() { return !this.attract && this.driving !== this.carId; }
   // The atmosphere on screen (owner, 2026-10-21: "every car we choose represents a different atmosphere"). On the
   // menu the attract drive runs in the chosen car's time and weather (cars.ts); a run runs in the player's settings.
   // The rule: the car's atmosphere holds on the menu only until the player touches time or weather in Settings this
@@ -2630,7 +2638,7 @@ export class Game {
   // it needs, still decoding. `shown`: how many times the live car, or a picture in a canvas of its own, has been drawn.
   private rv: { stage: RevealStage | null; canvas: HTMLCanvasElement; t: number; kind: RevealKind; playing: boolean; dirty: boolean; hold: number | null;
     calls: number; tris: number; tiles?: number; frames: number; buildMs: number; compiled: boolean; show?: StageShow; reveal?: StageShow; shown?: number; blank: number;
-    doors?: { fraction: number; target: number };
+    doors?: { fraction: number; target: number }; back?: boolean;
     q?: 'high' | 'phone'; live?: boolean; fade?: number; faded?: number; pic?: number; retry?: number; tries?: number; over?: [number, number]; buildAt?: number; soon?: boolean } | null = null;
   // the pictures made this session, one per car and look: encoded images, never canvases (carPictures.ts)
   private showStills = new Map<string, CarPic>();
@@ -2659,33 +2667,41 @@ export class Game {
   // (a fitted body covers the paint, the finish and the wheels: one picture whatever they are. The driving setting is not in
   // it: the menu shows the full model on all of them)
   private showKey(sh: StageShow) { return sh.body ? `${sh.car}|${sh.body}|${sh.trim.key}` : `${sh.car}|${sh.paint}${sh.look ? '~' + sh.look.id : ''}|${sh.std ? 's' : 'f'}|${sh.rim ?? ''}|${sh.trim.key}`; }
-  private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle, preview?: string, own = false, fit = false): StageShow {
+  private stageShow(car: string, hex: number, look?: StageLook | null, rim?: WheelStyle, preview?: string, own = false, fit = false, only?: Body): StageShow {
     // Product cards, paint picks and other stills never borrow the driver's kit. The garage stage of the car you drive
     // (`own`, no try-on) shows its equipped lighting: Prism garage lighting is drawn by this stage alone, so without it
     // an owned, equipped Prism never showed anywhere (review 2026-12-16).
     own = own && !preview && car === this.carId;
     const trim = carFinish(preview, own ? OWN_STAGE_SLOTS : false);
     if (trim.paint) look = { ...look, ...trim.paint };
-    // (`fit`: the garage's cards and the menu's show the body fitted to the car; a paint pick or a try-on shows what is picked)
-    const body = fit && !preview ? this.bodyOn(car) : '';
+    // (`fit`: the menu's cards show the body fitted to the car, `only`: the garage's this one; a paint pick or a try-on shows what is picked)
+    const body = preview ? '' : only ?? (fit ? this.bodyOn(car) : '');
     return { car, trim, paint: look ? look.hex : this.stagePaint(car, hex), std: car === FOUNDER_CAR && this.hypercarEdition !== 'founder', ...(look ? { look } : {}), rim: rim ?? wheelFor(carById(car), this.settings.wheels), ...(own ? { own } : {}), ...(body ? { body } : {}) };
   }
   /** the body fitted to a car, '' for none (its card's swatch: ultra/atelier.ts BODY_PAINT) */
-  bodyOn(car: string): Body | '' { return fittedBody(car, this.profile.p.vehicles.includes(car)); }
-  private lookShow(l: CarLook, preview?: string) { return this.stageShow(l.car, l.paint, l.look, l.rim, preview, l.own, l.fit); }
+  bodyOn(car: string): Body | '' { return fittedBody(car, this.hasCar(car)); }
+  // yours to drive: in your garage, or lent by owner mode (test builds only: settings.ts ownerAllowed). A body has to be collected either way
+  private hasCar(car: string) { return this.ownerMode || this.profile.p.vehicles.includes(car); }
+  private lookShow(l: CarLook, preview?: string) { return this.stageShow(l.car, l.paint, l.look, l.rim, preview, l.own, l.fit, l.body); }
   // the showroom's stage with a show's car on it, built in its colour and dressed. Every car view and every picture is this
   private buildStage(sh: StageShow, q = this.revealQuality(), doors = false): RevealStage {
     this.releaseUnderCover();
     if (q === 'high') fullModelBuilding(this.dev);
-    const stage = buildReveal(this.renderer, q, sh.car as CarId, { doorMirror: doors ? 'both' : false, paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }, sh.trim);
+    const stage = buildReveal(this.renderer, q, sh.car as CarId, { doorMirror: doors && !sh.body ? 'both' : false, paint: sh.paint, edition: sh.std ? 'standard' : 'founder', rim: sh.rim ?? wheelFor(carById(sh.car), this.settings.wheels) }, sh.trim);
     try { this.dressStage(stage, sh, q); } catch (e) { try { stage.dispose(); } catch { /* half built */ } throw e; }
     return stage;
   }
   // a stage's car in its show's store look (the finish and the matching calipers) and its fitted body
   private dressStage(stage: RevealStage, sh: StageShow, q = this.revealQuality()) {
-    if (sh.look) restyleCar(stage.car, q, sh.car as CarId, { paint: sh.paint, finish: sh.look.finish, caliper: sh.look.caliper ?? null });
+    if (sh.look) this.restyleStage(stage, sh, q);
     if (sh.body) wearBody(stage, sh.body, q);
     for (const map of this.sceneTextures(false, stage.car)) this.showroomMaps.add(map);
+  }
+  // a stage's car in its show's paint and finish, and the Aurora wrap's own pearl over them (ultra/pearl.ts)
+  private restyleStage(stage: RevealStage, sh: StageShow, q: 'high' | 'phone') {
+    takePearlOff(stage.car);   // (a stage that wore Aurora: its panels take the new paint again)
+    restyleCar(stage.car, q, sh.car as CarId, { paint: sh.paint, finish: sh.look?.finish ?? null, caliper: sh.look?.caliper ?? null });
+    if (sh.look?.id === AURORA) wearPearl(stage, sh.car as CarId, q);
   }
   // the paint a car shows in the garage for a garage paint pick (as configureCar paints the player's car)
   stagePaint(carId: string, hex: number) { return founderPaint(carId, hex, shapeFor(carId as CarId).paint); }
@@ -2703,7 +2719,7 @@ export class Game {
     this.closeReveal();
     const sh = show ? this.lookShow(show, show.preview) : undefined, reveal = !show || !!show.reveal;
     this.rv = { stage: null, canvas, t: reveal ? REVEAL_SECONDS : WAKE_ONLY_SECONDS, kind: reveal ? 'reveal' : 'wake', playing: false, dirty: true, hold: null, calls: 0, tris: 0, frames: 0, buildMs: 0, compiled: false, blank: 0, over: show?.over, ...(reveal ? { reveal: sh } : { show: sh }) };
-    if (show?.butterfly && sh?.car === 'rossini-scarlatta' && !sh.body) this.rv.doors = { fraction: 0, target: 0 };
+    if (show?.butterfly) this.rv.doors = { fraction: 0, target: 0 };
     if (reveal && autoplay && !reducedMotion()) { this.playReveal('reveal'); return 'playing'; }
     const up = this.drawStill();
     if (up && this.pictureStands(sh!)) this.rv.dirty = false;
@@ -2718,6 +2734,13 @@ export class Game {
     r.doors.target = open ? 1 : 0;
     r.soon = false; r.dirty = true; r.fade = r.pic = 0;
     this.buildRevealStage();
+  }
+  /** the garage's car from behind, or from the front again (the pill on its picture) */
+  showBack(on: boolean) {
+    const r = this.rv; if (!r) return;
+    r.back = on; r.soon = false; r.dirty = true; r.fade = r.pic = 0;
+    this.buildRevealStage();
+    if (r.stage) r.stage.car.rotation.y = on ? Math.PI : 0;
   }
   // the live car of a card whose picture is up: its turn has come (never while the carousel moves; the pictures of the cars
   // on each side go first, for 4 s at the most)
@@ -2755,33 +2778,25 @@ export class Game {
     window.setTimeout(next, 200);
   }
   private studyDuration: number | undefined;
-  openStudy(canvas:HTMLCanvasElement,car:CarId,design:Design,view:View) {
+  openStudy(canvas:HTMLCanvasElement,car:CarId,design:Study,view:View) {
     this.closeReveal();
     const q=this.revealQuality(), stage=buildReveal(this.renderer,q,car);
-    const duration=this.studyDuration=study(stage,car,q,design,view,this.ownerMode);
+    const duration=this.studyDuration=study(stage,design,view,this.ownerMode);
     this.rv={stage,canvas,t:duration?0:WAKE_ONLY_SECONDS,kind:'wake',playing:!!duration,dirty:true,
       hold:null,calls:0,tris:0,frames:0,buildMs:stage.buildMs,compiled:false,blank:0};
     this.compileStage(stage);
-  }
-  /** read-only: an Ultra collection camera move is playing right now (the studio shows "Skip animation" only then) */
-  get studyPlaying(): boolean { return !!this.rv && this.studyDuration !== undefined && this.rv.playing; }
-  skipStudy() {
-    if(this.rv && this.studyDuration!==undefined){
-      this.rv.t=this.studyDuration||WAKE_ONLY_SECONDS;
-      this.rv.playing=false;this.rv.dirty=true;this.rv.fade=0;
-    }
   }
   private revealDead = new Set<RevealStage>();
   // the showroom's car in another garage paint, live (from the session's frame when it was shown in it before)
   // (look: a store finish on it, with its own finish numbers and matching calipers; null: the garage paint `hex`)
   setRevealPaint(hex: number, look: StageLook | null = null) {
     const r = this.rv; if (!r?.show) return;
-    const next = this.stageShow(r.show.car, hex, look, r.show.rim, undefined, r.show.own, !!r.show.body);
+    const next = this.stageShow(r.show.car, hex, look, r.show.rim, undefined, r.show.own, false, r.show.body);
     if (next.paint === r.show.paint && (next.look?.id ?? '') === (r.show.look?.id ?? '')) return;
     r.show = next;
     if (next.body) return;                                          // (covered by the fitted body: nothing to see change)
     if (r.stage) {
-      restyleCar(r.stage.car, r.q ?? this.revealQuality(), next.car as CarId, { paint: next.paint, finish: next.look?.finish ?? null, caliper: next.look?.caliper ?? null });
+      this.restyleStage(r.stage, next, r.q ?? this.revealQuality());
       r.dirty = true; r.fade = 0; r.live = true;                    // (a pick shows at once: no fade from the paint before it)
     } else if (!this.drawStill() || !this.pictureStands(next)) { r.dirty = true; r.live = false; this.buildRevealStage(); }   // (its picture was up: the new paint fades in over it, as any live car does)
   }
@@ -2812,6 +2827,7 @@ export class Game {
       return;
     }
     r.buildMs = r.stage.buildMs;
+    if (r.back) r.stage.car.rotation.y = Math.PI;
     // its shaders compile off the main thread where the browser can; until then it waits (the card shows the car's picture)
     this.compileStage(r.stage);
   }
@@ -3200,7 +3216,7 @@ export class Game {
   private liveShown(r: NonNullable<Game['rv']>, lit: boolean) {
     freeCanvas(this.stageScratch); this.stageScratch = null;
     const sh = r.show ?? r.reveal;
-    if (r.doors?.fraction || !lit || r.hold !== null || this.studyDuration !== undefined || !sh) return;
+    if (r.doors?.fraction || r.back || !lit || r.hold !== null || this.studyDuration !== undefined || !sh) return;
     this.liveSeen.add(this.showKey(sh));
     r.pic = this.shippedLook(sh) || this.showStills.has(this.showKey(sh)) ? 0 : performance.now() + KEEP_LOOK_MS;
   }
@@ -3247,8 +3263,8 @@ export class Game {
     const high = s.quality === 'high' || s.quality === 'ultra';
     this.jets?.setPerNozzle(high ? 24 : 12);       // the hop's jets: half the sprites on the phone build
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
-    this.car.planBodywork(fitted(c.id,this.profile.p.vehicles.includes(c.id),mode==='free'));
-    this.car.planDoor(carDoorKind(c.id,this.profile.p.vehicles.includes(c.id)));
+    this.car.planBodywork(fitted(c.id,this.hasCar(c.id),mode==='free'));
+    this.car.planDoor(carDoorKind(c.id,this.hasCar(c.id)));
     this.car.configure({
       car: c.id as CarId, paint: store?.hex ?? founderPaint(c.id, paintForEdition(c, s.paints, this.hypercarEdition), shapeFor(c.id as CarId).paint), finish: store?.finish ?? null, caliper: store?.caliper ?? null, wheel: wheelFor(c, s.wheels), quality: high ? 'high' : 'phone', mirrors: high && desktop ? 'live' : 'env',
       edition: c.founder && this.hypercarEdition === 'standard' ? 'standard' : 'founder', look, presentation, nails: look.nails !== undefined ? look.nails : presentation === 'f' ? 0x7c1426 : null,   // the driver's own polish (drivers.ts lookFor / characterLook)
