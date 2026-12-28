@@ -1,6 +1,6 @@
 import { STEP_HOLD } from '../game/StepHold';
 import { STEP_SKY_NIGHT, THRESHOLD } from '../game/CabinStep';
-import { carLightAt, lightCar, unlightCar } from '../game/StepLight';
+import { WHITE, carLightAt, lightCar, unlightCar } from '../game/StepLight';
 import { NightCity } from './engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
 import { walkingPhone, walkingLean } from '../game/render/budget';
@@ -1207,7 +1207,7 @@ async function main(page: Embed, o: MountOptions) {
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
     if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
-    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
+    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night, { white: WHITE.lot });   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();
     unlightCar();
