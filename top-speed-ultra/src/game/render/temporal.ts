@@ -194,7 +194,7 @@ export class TemporalPass extends Pass {
   private carNow = new THREE.Matrix4(); private carPrev = new THREE.Matrix4(); private haveCar = false;
   private proj = new THREE.Matrix4(); private projInv = new THREE.Matrix4(); private jittered = false;
   private eye = new THREE.Vector3(); private fwd = new THREE.Vector3(); private eyeWas = new THREE.Vector3(); private fwdWas = new THREE.Vector3();
-  private m = new THREE.Matrix4();
+  private m = new THREE.Matrix4(); private about = new THREE.Matrix4(); private vpE = new THREE.Matrix4();
   // the vehicles near the eye: last frame's (ids, matrices) and this frame's, and which of this frame's are the nearest
   private was = { n: 0, id: new Int32Array(KEPT), m: new Float32Array(KEPT * 16) };
   private now = { n: 0, id: new Int32Array(KEPT), m: new Float32Array(KEPT * 16) };
@@ -300,18 +300,24 @@ export class TemporalPass extends Pass {
     u.inSize.value.set(Math.floor(readBuffer.width), Math.floor(readBuffer.height)); u.outSize.value.copy(this.out);
     // (a frame drawn without begin(): no walk, and nothing to find the past with)
     if (this.jittered) u.jitter.value.copy(this.jitter); else u.jitter.value.set(0, 0);
-    u.invVP.value.copy(this.vp).invert(); u.prevVP.value.copy(this.prevVP);
-    { const e = this.vp.elements; u.vpW.value.set(e[3], e[7], e[11], e[15]); }
+    // Everything the look-up uses is built about the eye, here, in doubles: the shader's 32 bits then hold metres from the
+    // eye, not from the map's origin. In the world's own coordinates a cabin point that had not moved was looked up 0.15 of
+    // a pixel off 300 m from the origin and 0.6 off at 1,480 m, and the gauges softened and trembled until the world was
+    // centred again. (T moves a point given from the eye into the world; the shader's `w` is from the eye now)
+    const T = this.about.makeTranslation(this.eye.x, this.eye.y, this.eye.z);
+    this.vpE.multiplyMatrices(this.vp, T);
+    u.invVP.value.copy(this.vpE).invert(); u.prevVP.value.multiplyMatrices(this.prevVP, T);
+    { const e = this.vpE.elements; u.vpW.value.set(e[3], e[7], e[11], e[15]); }
     u.eyeMove.value.subVectors(this.eyeWas, this.eye);
     const car = !!this.car && this.haveCar;
     u.hasCar.value = car ? 1 : 0;
-    if (car) { u.carInv.value.copy(this.carNow).invert(); u.carPrevVP.value.multiplyMatrices(this.prevVP, this.carPrev); }
+    if (car) { u.carInv.value.copy(this.carNow).invert().multiply(T); u.carPrevVP.value.multiplyMatrices(this.prevVP, this.carPrev); }
     let boxes = 0;
     if (!fresh) for (let j = 0; j < this.nearN; j++) {
       const k = this.near[j], id = this.now.id[k]; let p = -1;
       for (let q = 0; q < this.was.n; q++) if (this.was.id[q] === id) { p = q; break; }
       if (p < 0) continue;
-      (u.boxInv.value[boxes] as THREE.Matrix4).fromArray(this.now.m, k * 16).invert();
+      (u.boxInv.value[boxes] as THREE.Matrix4).fromArray(this.now.m, k * 16).invert().multiply(T);
       (u.boxPrev.value[boxes] as THREE.Matrix4).fromArray(this.was.m, p * 16).premultiply(this.prevVP);
       (u.boxSize.value[boxes] as THREE.Vector3).fromArray(this.size, k * 3);
       boxes++;
