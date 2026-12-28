@@ -2215,6 +2215,34 @@ await group('pursuit', async (use) => {
     expect(r.mode === 'free' && !r.on && r.placed === 0 && r.list === 0 && r.held === null && !r.used && r.hidden && r.drawn === 0, JSON.stringify(r));
     return `Free Drive 120 s: ${r.placed} placed, none drawn, nothing in hand, the key hidden, F refused`;
   });
+  // Heat 5's shouted warning (owner, 2026-12-27; src/game/audio/radio/heat5.mp3). Its sound and its rules are in tests/heat5-shout.mjs;
+  // here, that the built page has the recording itself (packed, found by its line's name, decoded with the run) and what a pause does to it.
+  await check("Heat 5's shout: its own recording is decoded as the run begins and plays with the star; paused in the middle of it, it is shouted once more after the pause, and the rest of the sound comes back", async () => {
+    const r = await game(page, async () => {
+      const g = window.__game, wait = (ms) => new Promise((f) => setTimeout(f, ms)), until = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return Math.round(performance.now() - t); await wait(25); } return -1; }, out = {};
+      await g.start('survival', g.settings.start, 'medium'); g.skipIntro?.(); g.setPaused(false);
+      // (the checks before this one pause and unpause in one breath, which can leave Chromium's audio "running" with its clock stopped, on v116 too: a clean start)
+      await g.audio.context.suspend(); await g.audio.context.resume();
+      const A = g.audio, P = A.pursuit, an = A.context.createAnalyser(), b = new Float32Array(an.fftSize = 8192), rest = () => +A.over.rest.value.toFixed(3); A.shoutBus.connect(an);
+      const loud = () => { an.getFloatTimeDomainData(b); let e = 0; for (const v of b) e += v * v; return +Math.sqrt(e / b.length).toFixed(3); };
+      // (by the sound's own clock, which starts again a moment after the pause: the loudest it got in `s` seconds of it, and how far the rest was down)
+      let low = 1; const most = async (s) => { let m = 0; const t = A.context.currentTime; low = 1; await until(() => { m = Math.max(m, loud()); low = Math.min(low, rest()); return A.context.currentTime - t > s; }, 15000); return m; };
+      out.ready = await until(() => P.clips.has('heat5'), 5000); out.secs = +(P.clips.get('heat5')?.duration ?? 0).toFixed(2); out.ctx = A.context.state;
+      g.crashEnd = () => {}; const hold = setInterval(() => { if (!g.paused) { g.pur.bust = 0; g.phys.vx = 45; } }, 30), shouts = () => P.said.filter((s) => s.id === 'heat5' && s.shout && s.clip).length;      // (nothing ends the run meanwhile)
+      try {
+        g.chase.setHeat(4); g.pur.heat = 4; await wait(300); g.chase.bar.bar = 4.9999; g.chase.bar.since = 60; await until(() => shouts() === 1, 6000);
+        out.first = await most(0.6); out.under = low; g.setPaused(true); out.left = +g.chase.radio.left.toFixed(1); await wait(900); out.inPause = shouts();
+        g.setPaused(false); await until(() => shouts() === 2, 4000); out.line = g.chase.radio.id; out.again = await most(1.6); out.under2 = low;
+        const t = A.context.currentTime; await until(() => rest() > 0.97, 15000); out.back = +(A.context.currentTime - t).toFixed(1); out.end = await most(0.3); out.shouts = shouts(); out.said = P.said.map((s) => s.id); out.over = g.over;
+      } finally { clearInterval(hold); delete g.crashEnd; A.shoutBus.disconnect(an); g.setPaused(true); }
+      return out;
+    });
+    expect(r.ready >= 0 && r.secs >= 2 && r.secs <= 2.6, `the recording: ${JSON.stringify(r)}`);
+    expect(r.first > 0.05 && r.under < 0.4 && r.inPause === 1, `with the star: ${JSON.stringify(r)}`);
+    expect(r.shouts === 2 && r.again > r.first * 0.5 && r.under2 < 0.4 && r.line === 'heat5', `after the pause: ${JSON.stringify(r)}`);
+    expect(r.back < 5 && r.end < 0.01 && !r.over, `after it: ${JSON.stringify(r)}`);
+    return `${r.secs} s, ready ${r.ready} ms after the start; paused with ${r.left} s of it left, then heard again, whole (${r.again} against ${r.first}); the rest at ${r.under2} under it, back at 1 ${r.back} s later`;
+  });
   // All remaining checks use their own fresh contexts. Stop drawing this
   // group's finished game while the next one boots on the same GPU.
   await game(page, () => window.__game.hold(true));

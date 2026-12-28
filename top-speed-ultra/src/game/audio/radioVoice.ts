@@ -6,6 +6,7 @@
 export interface Sound { at: number; len: number; hz: number; f1: number; f2: number; hiss: number; loud: number }   // s from the start; the pitch and the vowel's formants (Hz); 0..1
 export interface Speaker { hz: number; rate: number; swing: number; seed: number; level: number }        // pitch; how fast; how much the pitch moves; what makes it as loud as the others (measured: tests/ground-sound.mjs)
 export const SPEAKERS: Record<string, Speaker> = {
+  Command: { hz: 176, rate: 1.05, swing: 0.3, seed: 9, level: 0.62 },     // (Heat 5's shout, when its recording can't play)
   'Unit 12': { hz: 118, rate: 1, swing: 0.16, seed: 1, level: 0.9 }, 'Unit 7': { hz: 196, rate: 1.08, swing: 0.2, seed: 2, level: 0.58 }, 'Unit 20': { hz: 104, rate: 0.95, swing: 0.12, seed: 3, level: 0.85 },
   'Unit 40': { hz: 92, rate: 0.9, swing: 0.1, seed: 4, level: 0.9 }, 'Unit 31': { hz: 134, rate: 1.1, swing: 0.18, seed: 5, level: 0.8 }, 'Air One': { hz: 126, rate: 0.98, swing: 0.09, seed: 6, level: 0.92 },
   Dispatch: { hz: 208, rate: 1, swing: 0.13, seed: 7, level: 0.6 }, 'Falcon flight': { hz: 98, rate: 0.92, swing: 0.06, seed: 8, level: 0.85 },

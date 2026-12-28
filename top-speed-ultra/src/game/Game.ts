@@ -1439,7 +1439,7 @@ export class Game {
     for (const c of this.traffic.cops) { const dx = c.x - p.x, dz = c.z - p.z, m = Math.hypot(dx, dz); if (m < d) { d = m; e.side = (dz * Math.sin(p.psi) - dx * Math.cos(p.psi)) / Math.max(4, m); } }
     e.near = d < 400 ? d : -1; e.heat = X.heat; e.units = this.traffic.cops.length; e.calm = X.squad.air > 0; e.light = X.light.state === 'off' ? 0 : X.light.state === 'locked' ? 2 : 1;
     e.jets = X.jets.called ? Math.max(0, X.jets.in(X.t)) : -1; e.flat = X.tyres.flat; e.nitro = X.burn.left; e.link = X.burn.link; e.v = Math.abs(p.vx);
-    if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show); }
+    if (last !== this.heardLine) { this.heardLine = last; const l = X.radio.line; if (last && l) this.audio.radioSay(last.id, l.from, l.text, CHASE.radio.show, last.shout); }
     return e;
   }
   private rearCam = new THREE.PerspectiveCamera(30, 2.4, 0.3, 900);
@@ -2482,7 +2482,7 @@ export class Game {
     if (!on) this.photoMode(false);
     this.paused = on; this.testHold = false;
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
-    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); }
+    if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) this.profile.save(); this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
     this.publish();
   }
   get isPaused() { return this.paused; }

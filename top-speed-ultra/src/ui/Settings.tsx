@@ -192,7 +192,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
             <Range label="Music" min={0} max={1} step={0.05} value={settings.pursuitMusic} fmt={pct} onChange={(v) => update({ pursuitMusic: v })} help="The home screen's music and Pursuit's soundtrack. At 0 neither is loaded." />
             <Range label="Master volume" min={0} max={1} step={0.05} value={settings.master} fmt={pct} onChange={(v) => update({ master: v })} help="Everything at once." />
             <Range label="Engine" min={0} max={1} step={0.05} value={settings.engine} fmt={pct} onChange={(v) => update({ engine: v })} />
-            <Range label="Road and wind" min={0} max={1} step={0.05} value={settings.ambient} fmt={pct} onChange={(v) => update({ ambient: v })} />
+            <Range label="Road, wind and police" min={0} max={1} step={0.05} value={settings.ambient} fmt={pct} onChange={(v) => update({ ambient: v })} help="The road, the wind, and Pursuit's sirens and police radio." />
           </section>}
 
           {/* (the app's Credits tab shares this slot with Testing, which the app build never has) */}
@@ -223,7 +223,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
 // ------------------------------------------------------------------------------------------- credits (the app build)
 // One scrolling panel. What it says is what the game uses: the road data's source (src/data/oc-network.json,
 // tools/oc-network), the elevation the menu's credit line names, Pursuit's two tracks (owner-refs/DECISIONS.md,
-// 2026-12-07), the radio (composed live in code: src/game/audio/Radio.ts), the five font families inside the app's
+// 2026-12-07) and the Home screen's, Heat 5's shout (owner-refs/audio/heat5-shout-2026-12-27), the radio (composed live in code: src/game/audio/Radio.ts), the five font families inside the app's
 // page (ios-app/fonts) and the open-source code in package.json and ios-app/package.json. Links open in Safari.
 const LIBS: [string, string, string, string][] = [
   ['three.js', '0.160.1', 'MIT', 'Copyright © 2010-2023 three.js authors'],
@@ -248,7 +248,7 @@ function Credits() {
       <div className="field"><b>Elevation</b>
         <p className="help">USGS elevation data, via AWS Terrain Tiles. Building heights from USGS lidar (3DEP).</p></div>
       <div className="field"><b>Music</b>
-        <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The radio's stations are original, composed live in code.</p></div>
+        <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The Home screen's track, "Midnight Grid", was made the same way. Heat 5's shouted radio warning: our own words, AI voices by ElevenLabs. The radio's stations are original, composed live in code.</p></div>
       <div className="field"><b>Simulated, not live</b>
         <p className="help">Traffic and weather are simulated. The cars, their badges and everything you see are the game's own, made in code.</p></div>
       <div className="field"><b>Fonts</b>
