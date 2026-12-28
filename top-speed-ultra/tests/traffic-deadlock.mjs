@@ -143,6 +143,42 @@ const CASES = {
     }
     return `14 tries each. ${said.join('; ')}; a queue and a patrol car stay`;
   },
+  // (every lane of a wide, a middling and a narrow freeway; 0 to 10 degrees off straight both ways; hands straight, half and fully over; every
+  // size of car. A degree or two off, the bumpers tap and it moved in the steps that touch alone; at the edge of the road it had no way out and
+  // you slid along with it, some for good, 2026-12-28)
+  'freeway: GAS and REVERSE, any lane, angle and wheel': async () => {
+    await drive('I-405 North'); const all = [];
+    for (const road of ['I-405 North', 'CA-73 North', 'CA-133 South']) {
+      all.push(...await page.evaluate((road) => {
+        const g = window.__game, P = g.phys, T = g.traffic, p = g.net.mains.find((q) => q.label === road), out = [], c = window.__one ??= T.cars.find((o) => !o.cop && !o.parked); g.path = p;
+        const kinds = T.classes.map((q, i) => i).filter((i) => T.classes[i].len > 3), W = [0, 0.5, -0.5, 1, -1], H = [0, 1.7, -1.7, 2.9, -2.9, 5, -5, 10, -10], O = [0, 0.53, -0.53, 0.25, -0.25, 0.9, -0.9], from = p.len * 0.4;
+        let touched = false; const near = T.collide.bind(T); T.collide = (...a) => { const n = near(...a); if (n) touched = true; return n; }; T.topUp = () => {};
+        const N = p.lanes * 45, one = (k, back) => {
+          const lane = k % p.lanes, n = Math.floor(k / p.lanes), wheel = W[n % 5], turn = H[Math.floor(n / 5) % 9], side = O[(n * 3 + lane) % 7]; T.reseed(k + 1); T.cars.length = 0; T.cars.push(c); c.cls = kinds[n % 3 ? 0 : (n / 3 + lane) % kinds.length];
+          const cl = T.classes[c.cls], s = from + (k % 40) * 20, d = p.laneCenter(lane), at = p.at(s, d); Object.assign(c, { path: p, s, ps: s, d, pd: d, v: 0, lane, from: lane, to: lane, t: -1, sig: 0, decide: (k * 0.37) % 6, stopT: 0, hitT: 0, pin: 0, pinTo: 0, off: false, x: at.x, y: at.y, z: at.z, h: at.h });
+          P.placeAt(p, s + cl.len / 2 + g.view().len / 2 + 0.3, d + side, 0); P.psi = P.ppsi = at.h + Math.PI + turn / 57.3;
+          let jump = 0, last = 0, held = -1, away = -1, t = 0; touched = false;
+          for (; t < 20 && away < 0; t += 1 / 30) {
+            const x = c.x, z = c.z, v = c.v; g.fastForward(1 / 30, { throttle: back ? 0 : 1, brake: back ? 1 : 0, steer: wheel, handbrake: false });
+            jump = Math.max(jump, Math.hypot(c.x - x, c.z - z) - Math.max(c.v, v, 2.2) / 30); if (touched) last = t; touched = false;
+            const past = (P.x - c.x) * Math.sin(c.h) + (P.z - c.z) * Math.cos(c.h), gap = Math.hypot(P.x - c.x, P.z - c.z);
+            if (held < 0 && t - last > 1) held = last;                                          // (a whole second without a touch: it no longer holds you)
+            if ((!back && past < -cl.len / 2 - 1.6) || gap > cl.len / 2 + 5.6) away = t;
+          }
+          if (!T.cars.includes(c)) throw new Error('the car is gone');
+          return { road, k, back, lane, wheel, turn, side, car: cl.id, held: +(held >= 0 ? held : away >= 0 ? away : 99).toFixed(1), away: +(away < 0 ? 99 : away).toFixed(1), jump: +jump.toFixed(3) };
+        };
+        for (let k = 0; k < N; k++) out.push(one(k, false)); for (let k = 0; k < N; k += 4) out.push(one(k, true));
+        // where it stuck for good: the lane at the left edge, your nose toward that edge
+        for (const wheel of [0, -0.15]) for (const turn of [-10, -5]) for (const side of [0.53, 0.9, -0.9]) for (const i of kinds) { W.fill(wheel); H.fill(turn); O.fill(side); const all = [...kinds]; kinds.fill(i); out.push(one(p.lanes * out.length, false)); all.forEach((q, j) => { kinds[j] = q; }); }
+        T.collide = near; delete T.collide; delete T.topUp; return out;
+      }, road));
+    }
+    const top = (l, k) => l.reduce((a, b) => (b[k] > a[k] ? b : a)), mean = (l, k) => l.reduce((n, x) => n + x[k], 0) / l.length, gas = all.filter((x) => !x.back), back = all.filter((x) => x.back), straight = gas.filter((x) => !x.wheel && x.car !== 'semi');     // (a semi is 20 m to drive by once it has let you go: `held` is for those)
+    const line = `GAS: ${gas.length} tries, held ${mean(gas, 'held').toFixed(1)} s, at most ${top(gas, 'held').held}; wheel straight, a semi apart: past it in ${mean(straight, 'away').toFixed(1)} s, at most ${top(straight, 'away').away}; REVERSE: ${back.length}, at most ${top(back, 'away').away} s; largest step ${top(all, 'jump').jump} m`;
+    must(top(gas, 'held').held < 8, `held too long. ${line}: ${JSON.stringify(top(gas, 'held'))}`); must(top(straight, 'away').away < 8 && mean(straight, 'away') < 3.8, `too slow with the wheel straight. ${line}: ${JSON.stringify(top(straight, 'away'))}`);
+    must(top(back, 'away').away < 4, `REVERSE: ${line}`); must(top(all, 'jump').jump < 0.06, `a car jumped. ${line}: ${JSON.stringify(top(all, 'jump'))}`); return line;
+  },
 };
 let bad = 0; const names = Object.keys(CASES).filter((n) => !only.length || only.some((o) => n.includes(o)));
 if (names.some((n) => !n.startsWith('freeway'))) await drive('Anaheim: Harbor Blvd');
