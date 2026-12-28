@@ -464,7 +464,7 @@ export class PlayerCar {
     }
     for (const k of SWITCHED_LAMPS) { const m = ext.getObjectByName(k); if (m) m.visible = false; }
     this.armsAt.set(...seatOffset(P)); this.leaving = null; this.arms?.leave?.(null);
-    if (this.arms) this.arms.group.position.copy(this.armsAt);
+    this.placeArms();
     for (const n of this.nozzles) n.parent?.remove(n);
     // each nozzle carries its jet's cone (drawn only while gas flows; ThrustJets drives the shared material)
     this.nozzles = B.thrusters.map((t) => { const o = new THREE.Object3D(); o.position.copy(t); o.add(jetCone()); this.body.add(o); return o; });
@@ -606,7 +606,7 @@ export class PlayerCar {
     if (this.row?.driver) dissolvable(this.arms.group);
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
     armsFill(this.arms.group);
-    this.arms.group.position.copy(this.armsAt);
+    this.placeArms();
     this.arms.setWheelAngle(this.wheelAngle);
     this.arms.wear?.(this.splasher.group);
     if (this.guard) this.arms.setPose(this.guard, true);
@@ -683,9 +683,11 @@ export class PlayerCar {
     if (k === this.stripsDown) return; this.stripsDown = k;
     for (const m of [this.mats?.led, this.mats?.ledTail] as (THREE.MeshStandardMaterial | undefined)[]) if (m) { m.userData.litAt ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.litAt * (1 - 0.985 * k); }
   }
+  // (a body whose people sit higher than the donor's, the OC Monarch: from outside the arms are up there with them)
+  private placeArms() { if (this.arms) { this.arms.group.position.copy(this.armsAt); if (this.outside) this.arms.group.position.y += this.row?.raise ?? 0; } }
   setOutsideView(v: boolean) {
     if (v) this.restoreCabinLight();
-    this.outside = v; if (this.sitter) this.sitter.group.visible = v && !this.away;
+    this.outside = v; this.placeArms(); if (this.sitter) this.sitter.group.visible = v && !this.away;
     for (const o of this.outsideParts) o.visible = v;
     if(this.exterior && this.shell){
       // Keep the stock hood and mirror sightlines from the driver's eyes.

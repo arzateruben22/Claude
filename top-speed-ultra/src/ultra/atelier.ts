@@ -7,6 +7,7 @@ import { applyPearl,reduced } from './pearl';
 import { buildVespera, DONOR, VESPERA, vesperaWheel } from './vespera';
 import { buildHalo, DONOR as HALO_DONOR, DOOR_REAR, HALO, HOVER } from './halo';
 import { HALO_OPEN } from './garageBuild';
+import { buildMonarch, DONOR as MONARCH_DONOR, HOVER as MONARCH_HOVER, MONARCH, RAISE } from './monarch';
 import type { CarDoor } from '../preview/car-doors';
 import { setPlate } from './finish';
 import { contactPatch } from '../preview/car';
@@ -39,16 +40,18 @@ export interface BodyRow {
   /** its colour as a card's swatch shows it, and the donor's shell under it (the bonnet the seat sees) */
   paint:{name:string;hex:number};
   /** it floats: its heights and times (null: it stands on wheels) */
-  hover:typeof HOVER|null;
+  hover:{[K in keyof typeof HOVER]:number}|null;
   /** its own wheels (null: none), and the soft shadow under it on the walking pages (null: the body brings its own) */
   wheel:typeof vesperaWheel|null; patch:[number,number,number]|null;
   /** its own doorway's rear edge at the belt, z in the car's frame, where that is not the donor's (CabinStep.doorRear) */
   doorRear?:number;
   build(high:boolean,drive?:boolean,parked?:boolean):CoachBody;
   /** its glass is clear: the driver as the outside sees them (null: dark glass, the arms alone) */
-  driver?():Promise<typeof import('./halo-driver')>;
+  driver?():Promise<Pick<typeof import('./halo-driver'),'seatDriver'>>;
+  /** how much higher its people sit than the donor's (m), seen from outside: the arms go up with them (PlayerCar) */
+  raise?:number;
 }
-export type Body = typeof VESPERA|typeof HALO;
+export type Body = typeof VESPERA|typeof HALO|typeof MONARCH;
 export type Worn = CustomerStyle|Body;
 /** every body there is. The Halo is in the owner's test build alone until HALO_OPEN: the direct flag drops its row, and its
  *  import, from the public and iOS builds */
@@ -56,6 +59,9 @@ export const BODIES:Partial<Record<Body,BodyRow>>={
   [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
   ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {
     [HALO]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,driver:()=>import('./halo-driver')} satisfies BodyRow,
+  } : {}),
+  ...(typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? {
+    [MONARCH]:{name:'OC Monarch',donor:MONARCH_DONOR,door:'swing',paint:{name:'Obsidian',hex:0x35103f},hover:MONARCH_HOVER,wheel:null,patch:null,build:buildMonarch,driver:()=>import('./monarch-driver'),raise:RAISE} satisfies BodyRow,
   } : {}),
 };
 export const bodyRow=(id:string):BodyRow|null => BODIES[id as Body]??null;
