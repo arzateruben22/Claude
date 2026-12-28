@@ -47,6 +47,12 @@ function inQuad(p: [number, number], q: [number, number][], m: number) {
   }
   return true;
 }
+// how far inside a convex quad's outline a point is (2D; below 0 outside it)
+function quadDepth(x: number, y: number, q: [number, number][]) {
+  let m = Infinity;
+  for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], ex = b[0] - a[0], ey = b[1] - a[1]; m = Math.min(m, (ex * (y - a[1]) - ey * (x - a[0])) / Math.hypot(ex, ey)); }
+  return m;
+}
 const ccw = (q: [number, number][]) => {
   let s = 0; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; s += a[0] * b[1] - b[0] * a[1]; }
   return s > 0 ? q : [...q].reverse();
@@ -399,6 +405,7 @@ function makeBody(P: ShapeParams) {
     return out.set(x, body.top(z, Math.abs(x)), z);
   };
   const WS_Q = ccw([wsXZ(-1, 0), wsXZ(1, 0), wsXZ(1, 1), wsXZ(-1, 1)]);
+  const SG_EDGE = 0.005;   // how far inside the side glass's outline the paint ends (its black border is 9 mm wide at the narrowest)
   const SG_Q = ccw([SG.fb, SG.rb, SG.rt, SG.ft] as [number, number][]);
   const RG_Q = ccw([[-RG.x0, RG.z0], [RG.x0, RG.z0], [RG.x1, RG.z1], [-RG.x1, RG.z1]]);
   const RF_Q = RF ? ccw([[rfPoint(-1, 0).x, RF.z0], [rfPoint(1, 0).x, RF.z0], [rfPoint(1, 1).x, RF.z1], [rfPoint(-1, 1).x, RF.z1]]) : null;
@@ -596,6 +603,48 @@ function makeBody(P: ShapeParams) {
         if (n === 1) { leaf([A, M, C]); leaf([M, B, C]); } else { const N = m[(k + 1) % 3]; leaf([M, B, N]); leaf([A, M, N]); leaf([A, N, C]); }
       }
     };
+    // (the side glass's opening, 2026-12-27: the paint ends along one line just inside the glass's outline, under its black
+    // border. Whole quads were left out before, so along the raked pillar the paint ran in steps 3 to 4 cm into the glass, past
+    // the border, 1 to 2 cm wide there: a saw-tooth in the window. Where an edge of the skin's grid crosses the line, the end
+    // nearer to it slides along that edge onto it: no new points, and never more than half an edge, so nothing folds.
+    // sgAt: each point's depth past the line, 0 on it; sgQuads: the quads it is read for)
+    const sgAt = new Map<number, number>(), sgQuads = new Set<number>(), slide = new Map<number, [number, number]>();
+    {
+      const was = (k: number) => rows[Math.floor(k / nj)][k % nj];
+      // (stay: the corners of the quads the windscreen, the rear screen and the glass roof leave out below. Where the paint between one of
+      // those and the side glass is narrower than the grid, at the foot of the Rovente's pillar on the phone's body, such a corner slid
+      // away from its own glass and left a hole of 3 cm (2026-12-28). It stays, and the line cuts the triangles there instead)
+      const stay = new Set<number>(), quad = (q: number) => {
+        const a = was(q), b = was(q + 1), cc = was(q + nj), d = was(q + nj + 1);
+        c.copy(a).add(b).add(cc).add(d).multiplyScalar(0.25);
+        n.crossVectors(e2.subVectors(b, cc), e1.subVectors(d, a)).normalize();
+      };
+      for (let q = 0; q < (ni - 1) * nj; q++) {
+        if (q % nj === nj - 1) continue; quad(q);
+        if (n.y > 0.25 && (inQuad([c.x, c.z], WS_Q, 0.022) || inQuad([c.x, c.z], RG_Q, 0.022) || (RF_Q && inQuad([c.x, c.z], RF_Q, 0.035)))) for (const k of [q, q + 1, q + nj, q + nj + 1]) stay.add(k);
+      }
+      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
+        const q = i * nj + j; quad(q);
+        if (Math.abs(c.x) <= 0.3 || !inQuad([c.z, c.y], SG_Q, -0.05)) continue;
+        // (the hypercar's: only on the canopy's flank, where its glass stands (flankX), not on the fender humps beside it)
+        if (Math.abs(n.x) <= 0.2 || (HUMPED && Math.abs(c.x) >= body.flankX(c.z, c.y) + 0.03)) continue;
+        sgQuads.add(q);
+        for (const k of [q, q + 1, q + nj, q + nj + 1]) if (!sgAt.has(k)) sgAt.set(k, quadDepth(was(k).z, was(k).y, SG_Q) - SG_EDGE);
+        for (const [k, l] of [[q, q + 1], [q, q + nj], [q + 1, q + nj], [q + 1, q + nj + 1], [q + nj, q + nj + 1]]) {
+          const fk = sgAt.get(k)!, fl = sgAt.get(l)!; if (fk * fl >= 0) continue;
+          // (halved to the true crossing: round a corner of the glass the depth does not run evenly along the edge)
+          let lo = 0, hi = 1; const pk = was(k), pl = was(l);
+          for (let m = 0; m < 24; m++) { const u = (lo + hi) / 2; if ((quadDepth(lerp(pk.z, pl.z, u), lerp(pk.y, pl.y, u), SG_Q) - SG_EDGE) * fk > 0) lo = u; else hi = u; }
+          const u = lo, [from, to, by] = u <= 0.5 ? [k, l, u] : [l, k, 1 - u];
+          if (!stay.has(from) && by < (slide.get(from)?.[1] ?? 1)) slide.set(from, [to, by]);
+        }
+      }
+      for (const [k, [to, by]] of slide) {
+        const p = was(k), q = was(to), du = p.distanceTo(q) * by * (Math.abs(to - k) === 1 ? to - k : 0);
+        pos[k * 3] = lerp(p.x, q.x, by); pos[k * 3 + 1] = lerp(p.y, q.y, by); pos[k * 3 + 2] = lerp(p.z, q.z, by);
+        uv[k * 2] += du; uv[k * 2 + 1] = pos[k * 3 + 2]; sgAt.set(k, 0);
+      }
+    }
     for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
       const a = rows[i][j], b = rows[i][j + 1], cc = rows[i + 1][j], d = rows[i + 1][j + 1];
       c.copy(a).add(b).add(cc).add(d).multiplyScalar(0.25);
@@ -627,8 +676,8 @@ function makeBody(P: ShapeParams) {
       } else if (n.y > 0.25 && inQuad([c.x, c.z], WS_Q, 0.022)) continue;
       if (n.y > 0.25 && inQuad([c.x, c.z], RG_Q, 0.022)) continue;
       if (RF_Q && n.y > 0.25 && inQuad([c.x, c.z], RF_Q, 0.035)) continue;
-      // (the hypercar's: only on the canopy's flank, where its glass stands (flankX), not on the fender humps beside it)
-      if (Math.abs(n.x) > 0.2 && ax > 0.3 && inQuad([c.z, c.y], SG_Q, 0.022) && (!HUMPED || ax < body.flankX(c.z, c.y) + 0.03)) continue;
+      const sgf = sgQuads.has(i * nj + j) ? [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1].map((k) => sgAt.get(k)!) : null;
+      if (sgf && sgf.every((v) => v >= 0)) continue;
       if (INTAKE && Math.abs(n.x) > 0.3 && c.z > INTAKE.z0 + 0.012 && c.z < INTAKE.z1 - 0.012 && c.y > INTAKE.y0 + 0.012 && c.y < INTAKE.y1 - 0.012) continue;
       if (CORNER_Q && n.z < -0.15 && c.z < ZF + 0.7 && inQuad([ax, c.y], CORNER_Q, 0.008)) continue;
       if (LOUVRE && n.y > 0.3 && ax < LOUVRE.x - 0.012 && c.z > LOUVRE.z0 + 0.012 && c.z < LOUVRE.z1 - 0.012) continue;
@@ -643,6 +692,13 @@ function makeBody(P: ShapeParams) {
         // so from the side the dark fin zone shows under a thin pearl lip and ends at the fender's upright front edge, as
         // in the references; the corners' forward faces, the fangs, stay pearl)
         (NC !== null && c.z < ZF + NC.z && Math.abs(n.x) > 0.25 && row < Math.round(NC.share * (nS - 1))));
+      if (sgf && sgf.some((v) => v >= 0)) {   // (on the side glass's line: the triangles outside it)
+        const q = [ia, ib, ic, id];
+        for (const t of [[0, 1, 2], [1, 3, 2]]) if (t.some((m) => sgf[m] < 0)) {
+          if (t.every((m) => sgf[m] <= 0)) (carbon || low ? cIdx : idx).push(...t.map((m) => q[m])); else clipTri(t.map((m) => q[m]), t.map((m) => sgf[m]), carbon || low ? cIdx : idx);
+        }
+        continue;
+      }
       // through the scoop's diagonal ends (the hypercar), each quad is split along the diagonal that lies closer to
       // the surface: along the crease, not across it (a cross split shades the crease as a zigzag)
       if (zones.length && row < 1e8 && zones.some(([za, zb]) => c.z > za && c.z < zb)) {
@@ -667,6 +723,13 @@ function makeBody(P: ShapeParams) {
         for (let k = 0; k < NG; k++) if (pos[k * 3 + 2] < -1.5) to.setXYZ(k, from.getX(k), from.getY(k), from.getZ(k));
         xOf.forEach(([ka, kb, u], k) => { v.fromBufferAttribute(to, ka).lerp(w.fromBufferAttribute(to, kb), u).normalize(); to.setXYZ(NG + k, v.x, v.y, v.z); });
       }
+      // (along the side glass the points shade as the uncut skin there, so the pillar's shine runs on straight to its edge)
+      const whole = new THREE.BufferGeometry(), wp = new Float32Array(NG * 3), wi: number[] = [], to = skin.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3();
+      rows.forEach((row, i) => row.forEach((p, j) => p.toArray(wp, (i * nj + j) * 3)));
+      for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) { const k = i * nj + j; wi.push(k, k + 1, k + nj, k + 1, k + nj + 1, k + nj); }
+      whole.setAttribute('position', new THREE.BufferAttribute(wp, 3)); whole.setIndex(wi); whole.computeVertexNormals();
+      const from = whole.attributes.normal;
+      for (const k of sgAt.keys()) { v.fromBufferAttribute(from, k); const s = slide.get(k); if (s) v.lerp(w.fromBufferAttribute(from, s[0]), s[1]).normalize(); to.setXYZ(k, v.x, v.y, v.z); }
       return skin;
     };
     {

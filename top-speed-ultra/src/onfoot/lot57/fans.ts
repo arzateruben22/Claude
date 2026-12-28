@@ -172,9 +172,10 @@ export class LotFans {
   /** after the avatar's and the crowd's animation: his move, the phones, the flashes, the bubbles, the button */
   post(dt: number) {
     const P = this.c.player, av = this.c.avatar();
-    // his move: in third person only (first person skips the hand: the sparkle shows at the top of the view)
+    // his move: in third person only (first person skips the hand: the sparkle shows at the top of the view), and not with something
+    // in that hand, which stayed behind in the air (2026-12-28)
     this.moveT += dt;
-    const want = this.move && P.view === 'third' && P.speed < 0.3 ? 1 : 0;
+    const want = this.move && P.view === 'third' && P.speed < 0.3 && !this.c.doings.held ? 1 : 0;
     this.moveK += (want - this.moveK) * Math.min(1, dt * 7);
     if (av && this.moveK > 0.01 && this.move) chadPose(av, this.move, this.moveK);
     // (a level-1 body built after her hearts came on: the hearts on it too)

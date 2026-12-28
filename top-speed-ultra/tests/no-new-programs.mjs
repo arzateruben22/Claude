@@ -2,10 +2,11 @@
 // over, each of its usual events happens in front of the camera and every program the page links from then on is named (the
 // thing drawn, its material, the event, and what in its key differs from the nearest program there was). One is a failure.
 //   node tests/no-new-programs.mjs [dist/top-speed-ultra.html] [--look=ultra,high,retro] [--only=pursuit-day,pursuit-night,pursuit-desk,free,tag,ribbon,test-ride,anaheim,venues,walk,resume,lost,ramp-at-once]
-//                                  [--desk] [--json=file] [--times] [--who=luna,chad,marcus-bell,...]
+//                                  [--halo] [--night] [--desk] [--json=file] [--times] [--who=luna,chad,marcus-bell,...]
 // --who (2026-12-24): the drives again with each of these at the wheel, their hands off it too (a wave, the watch, the knee), and another driver
 // picked in Settings with the drive paused. In every drive a person's hands are cut behind the menu, a loading screen or a pause, never on a
 // driven frame: one cut there is a failure as a program is.
+// --halo (2026-12-28; with --experimental-strip-types): the drives by an owner of the OC Halo, with it on; one it is not on for is a failure. --night: after dark, whatever the drive's own hour.
 // The counter sits under three.js, on the page's own linkProgram, so one let go of and made again is seen too.
 // Anaheim's own programs are made under the menu's cover while Free Drive is picked, so the drives that go there start once the menu
 // is through with them. `ramp-at-once` starts the moment the menu shows and takes a ramp there: they are asked for on the ramp, a few
@@ -22,7 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), A = process.argv.slice(2);
 const flag = (k, d) => A.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const GAME = path.resolve(A.find((a) => !a.startsWith('--')) ?? process.env.GAME_HTML ?? path.join(ROOT, 'dist', 'top-speed-ultra.html'));
-const people = flag('who', '').split(','), fresh = people[0] ? (await import('../src/ultra/rules.ts')).fresh : null;   // (with --who: node --experimental-strip-types)
+const people = flag('who', '').split(','), halo = A.includes('--halo'), fresh = people[0] || halo ? (await import('../src/ultra/rules.ts')).fresh : null;   // (with --who: node --experimental-strip-types)
 const looks = flag('look', 'ultra,high,retro').split(','), desk = A.includes('--desk'), times = A.includes('--times');
 const DRIVES = ['pursuit-day', 'pursuit-night', 'pursuit-desk', 'free', 'tag', 'ribbon', 'test-ride', 'anaheim', 'venues', 'walk', 'resume', 'lost', 'ramp-at-once'], only = flag('only', DRIVES.join(',')).split(',');
 for (const o of only) if (!DRIVES.includes(o)) throw Error(`no drive called ${o}: ${DRIVES.join(', ')}`);
@@ -186,9 +187,13 @@ const RIBBON = {
   steps: {
     'the first seconds': async () => { const g = window.__game, N = window.NP; for (let i = 0; i < 60 && g.intro; i++) N.frame(window.__at, 100); },
     'the road at Heat 5': [lane, null],
-    'the first-time words of each power-up': async () => { const g = window.__game, N = window.NP; let n = 0; for (const id of ['clear', 'focus', 'grip', 'nitro', 'pilot', 'loop']) { window.__notices.clear(); if (!g.ev.power(id)) throw Error(`no words for ${id}`); for (let i = 0; i < 40 && !document.querySelector('.hud-msg[data-kind="power"]'); i++) await new Promise((f) => setTimeout(f, 50)); if (!document.querySelector('.hud-msg[data-kind="power"]')) throw Error(`${id}: never on the screen`); n++; N.drive(window.__at, 1, { cruise: 60, every: 0.25 }); } window.__notices.clear(); N.log = `${n} shown`; },
+    // (the words are written into the top-left card as a frame is drawn, and wait while the police radio has the line: so it is drawn while they are waited for)
+    'the first-time words of each power-up': async () => { const g = window.__game, N = window.NP; let n = 0; for (const id of ['clear', 'focus', 'grip', 'nitro', 'pilot', 'loop']) { window.__notices.clear(); if (!g.ev.power(id)) throw Error(`no words for ${id}`); for (let i = 0; i < 160 && !document.querySelector('.hud-msg[data-kind="power"]'); i++) { N.frame(window.__at, 50); await new Promise((f) => setTimeout(f, 50)); } if (!document.querySelector('.hud-msg[data-kind="power"]')) throw Error(`${id}: never on the screen`); n++; N.drive(window.__at, 1, { cruise: 60, every: 0.25 }); } window.__notices.clear(); N.log = `${n} shown`; },
+    // (each ribbon from the same place: how far the steps before it drive is a matter of the clock, and past some places the car misses it)
+    'the same road again': [lane, null],
     'the ribbon, first sight to landing': [ride, 'cockpit'],
     'a ride with the Autopilot': () => { const g = window.__game, N = window.NP; g.pilotTake(); let on = 0; for (let i = 0; i < 40; i++) { N.drive(window.__at, 0.5, { cruise: 72, every: 0.5 }); if (g.pilot.on) on++; } N.log = `it had the wheel ${on / 2} s of 20`; if (!on) throw Error('it never drove'); },
+    'and again': [lane, null],
     'the ribbon again, from behind': [ride, 'chase'],
   },
 };
@@ -262,11 +267,11 @@ const browser = await chromium.launch({ args }).catch(() => chromium.launch({ ex
 const report = []; let bad = 0;
 const mid = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 for (const who of people) for (const look of looks) for (const name of only) {
-  const plan = who ? { ...PLAN[name], steps: (({ [LAST]: end, ...rest }) => ({ ...rest, ...HANDS, ...(end ? { [LAST]: end } : {}) }))(PLAN[name].steps) } : PLAN[name], label = `${look} ${name}${who ? ' ' + who : ''}`;
+  const plan = who ? { ...PLAN[name], steps: (({ [LAST]: end, ...rest }) => ({ ...rest, ...HANDS, ...(end ? { [LAST]: end } : {}) }))(PLAN[name].steps) } : PLAN[name], label = `${look} ${name}${who ? ' ' + who : ''}${halo ? ' in the OC Halo' : ''}`;
   const ctx = await browser.newContext(desk || plan.desk ? { viewport: { width: 960, height: 540 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   await ctx.addInitScript(counter);
-  if (who) await ctx.addInitScript((l) => { localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l)); localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 })); }, { ...fresh(Date.now() - 60000), owned: ['luna'] });
-  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(who ? { character: who, packTest: true, presentation: ['chad', 'marcus-bell', 'mateo-reyes', 'danny-tran'].includes(who) ? 'm' : 'f' } : {}), ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
+  if (who || halo) await ctx.addInitScript((l) => { localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l)); localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 })); }, { ...fresh(Date.now() - 60000), owned: halo ? ['luna', 'oc_halo'] : ['luna'], ...(halo ? { equipped: { body: 'oc_halo' } } : {}) });
+  await ctx.addInitScript((s) => localStorage.setItem('tsu.settings', JSON.stringify(s)), { ...(who ? { character: who, packTest: true, presentation: ['chad', 'marcus-bell', 'mateo-reyes', 'danny-tran'].includes(who) ? 'm' : 'f' } : {}), ...{ ultra: { quality: 'ultra', style: 'standard' }, high: { quality: 'high', style: 'standard' }, retro: { quality: 'low', style: 'retro' } }[look], v: 9, qualityChosen: true, adaptive: false, density: 'moderate', time: A.includes('--night') ? 'night' : plan.time, weather: 'clear', graphicsCheck: 'done', owner: true, corner: 'map', tile: name.startsWith('pursuit') || name === 'ribbon' || name === 'test-ride' ? 'medium' : 'free' });
   const page = await ctx.newPage(); page.setDefaultTimeout(1800000);
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(GAME).href);
@@ -277,6 +282,7 @@ for (const who of people) for (const look of looks) for (const name of only) {
   await page.evaluate(plan.start);
   const start = await page.evaluate(() => ({ ...window.NP.start, quality: window.__game.settings.quality, style: window.__game.settings.style }));
   if (who && start.driver !== who) throw Error(`${name}: ${start.driver} drives, not ${who}`);
+  if (halo && !(await page.evaluate(() => !!window.__game.car.hover))) throw Error(`${name}: not in the OC Halo`);
   if (start.quality !== (look === 'retro' ? 'low' : look)) throw Error(`asked for ${look}, drew ${start.quality} ${start.style}`);
   console.log(`\n${label}: ${start.programs} programs when the loading was over (${start.links} linked since the page opened, start ${start.ms} ms)`);
   const steps = [];

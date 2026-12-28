@@ -14,6 +14,8 @@ export interface RingBed {
   round: ArrayLike<number>;
   /** a millimetre in that unit */
   mm: number;
+  /** where a finger runs wide into the palm at its root: how much further out the skin is there for each unit nearer the palm, at the same places round it. The band lies on it with both its edges (none: a straight hoop) */
+  flare?: ArrayLike<number>;
 }
 /** places round the hoop, closer together on the finger's back than in the palm (`high`: round a slim one past the middle joint); `fine` every claw and facet, or (across a room) the half that shows, in a few faces; `plain`: only the claws' tips, small stones four-cornered, and a band's section in three faces */
 export interface RingCut { round: number; high?: number; fine: boolean; plain?: boolean }
@@ -41,10 +43,10 @@ export function forge(spec: RingSpec, bed: RingBed, cut: RingCut, seed: number, 
   const { mm, d } = bed, side = cross(d, bed.n), N = bed.round.length, W = (spec.wide / 2) * mm, T = spec.thick * mm, R = (spec.stone ?? 1) * mm, turn = ((spec.turn ?? 0) * Math.PI) / 180, fine = cut.fine, plain = !!cut.plain, lean = plain ? 0.2 : 0.34;
   // the hoop is stiffer than skin: the finger's outline, evened out
   const soft = Array.from({ length: N }, (_, i) => { let s = 0, t = 0; for (let k = -4; k <= 4; k++) { const w = 5 - Math.abs(k); s += w * bed.round[(i + k + N) % N]; t += w; } return Math.max(s / t, bed.round[i] - 0.12 * mm); });
-  const rad = (q: number) => { const u = ((((q + turn) / TAU) % 1) + 1) % 1 * N, i = Math.floor(u) % N, f = u - Math.floor(u); return soft[i] * (1 - f) + soft[(i + 1) % N] * f; };
+  const read = (R: ArrayLike<number>, q: number) => { const u = ((((q + turn) / TAU) % 1) + 1) % 1 * N, i = Math.floor(u) % N, f = u - Math.floor(u); return R[i] * (1 - f) + R[(i + 1) % N] * f; }, rad = (q: number) => read(soft, q), flare = bed.flare;
   // q round the finger from the ring's own top, a along the finger, h off the skin; the way out there, and the way round
   const out = (q: number): V3 => plus(plus([0, 0, 0], bed.n, Math.cos(q + turn)), side, Math.sin(q + turn)), round = (q: number): V3 => plus(plus([0, 0, 0], side, Math.cos(q + turn)), bed.n, -Math.sin(q + turn));
-  const at = (q: number, a: number, h: number): V3 => plus(plus(bed.o, d, a), out(q), rad(q) + h);
+  const at = (q: number, a: number, h: number): V3 => plus(plus(bed.o, d, a), out(q), rad(q) + h - (flare ? a * read(flare, q) : 0));
   /** the way the band faces there (a finger is not round: beside its back that is not straight out of the bone), so a stone lies flat on it */
   const face = (q: number): V3 => { const k = (rad(q + 0.12) - rad(q - 0.12)) / 0.24; return unit(plus(plus([0, 0, 0], out(q), rad(q)), round(q), -k)); }, across = (q: number): V3 => cross(d, face(q));
 

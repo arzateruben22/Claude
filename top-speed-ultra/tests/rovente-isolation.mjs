@@ -1,5 +1,10 @@
 // node tests/rovente-isolation.mjs [base-git-ref]
-// The assembled exteriors, including both OC Hypercar editions, before and after.
+// The assembled exteriors, including both OC Hypercar editions. Without a ref: today's Rovente against its own rules (budget,
+// lamps, diffuser, lacquer), and every other car built after it against the same car built in a page where the Rovente
+// never was: nothing it does to a shared material, map or shape may reach them.
+// With a ref: also before and after, for a change that is meant to touch only the Rovente's back: the shared files, its
+// nose and every other car must be as they were at that commit. (Until 2026-12-28 that was always done, against 1837d9e9:
+// it could only fail once the other cars, the cockpits and the Rovente's front had been changed on purpose.)
 // Run without a game build. Both source trees use the same three.js and SwiftShader.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -9,13 +14,13 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { venueBrowser } from './venue-browser.mjs';
 
-const base = process.argv[2] || '1837d9e9f52bc87464d29d0ee18e5e4ae102d4ee';
+const base = process.argv[2];
 const git = (...args) => execFileSync('git', args, { maxBuffer: 16 * 1024 * 1024 });
-const sha = git('rev-parse', '--verify', '--end-of-options', base + '^{commit}').toString().trim();
+const sha = base && git('rev-parse', '--verify', '--end-of-options', base + '^{commit}').toString().trim();
 const original = file => git('show', sha + ':top-speed-ultra/' + file);
 
 // Both tunes, prices, collision box, camera and controls shared with the other cars.
-for (const file of ['game/cars.ts', 'game/vehicle/Physics.ts', 'game/CabinStep.ts', 'store/catalog.json',
+if (sha) for (const file of ['game/cars.ts', 'game/vehicle/Physics.ts', 'game/CabinStep.ts', 'store/catalog.json',
   'store/cosmetics.json', 'preview/spec.ts', 'preview/car-mats.ts', 'preview/cockpit.ts',
   'preview/scarlatta-cabin.ts', 'preview/scarlatta-wheel.ts']) {
   assert(readFileSync('src/' + file).equals(original('src/' + file)), file + ' differs from ' + sha);
@@ -23,7 +28,7 @@ for (const file of ['game/cars.ts', 'game/vehicle/Physics.ts', 'game/CabinStep.t
 
 // Runs inside a fresh browser page for each version. Put the Rovente first so
 // accidentally editing a cached material can affect the other cars in the test.
-async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar, BUDGET, buildVespera, buildHover, TRAFFIC_SPECS, buildTrafficCar }) {
+async function inspect([{ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar, BUDGET, buildVespera, buildHover, TRAFFIC_SPECS, buildTrafficCar }, rovente]) {
   const bytes = async data => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), b => b.toString(16).padStart(2, '0')).join('');
   const hash = o => bytes(new TextEncoder().encode(JSON.stringify(o)));
   const pictures = new WeakMap();
@@ -127,7 +132,7 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
   const records = {};
   function dispose(group) { group.traverse(o => o.geometry?.dispose()); }
   for (const quality of ['phone', 'high']) {
-    for (const car of ['rossini-scarlatta', ...CAR_IDS.filter(id => id !== 'rossini-scarlatta')]) {
+    for (const car of [...rovente ? ['rossini-scarlatta'] : [], ...CAR_IDS.filter(id => id !== 'rossini-scarlatta')]) {
       for (const edition of car === 'oc-hyper' ? ['founder', 'standard'] : ['factory']) {
         // The headlamp texture scatters 400 flecks via Math.random. Reset
         // per car, since creating one more geometry also takes a random UUID.
@@ -198,7 +203,7 @@ async function inspect({ T, CAR_IDS, shapeFor, seatOffset, buildCar, restyleCar,
   return { records, budget: BUDGET.car };
 }
 
-async function run(browser, before) {
+async function run(browser, { before = false, rovente = true } = {}) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -225,7 +230,7 @@ async function run(browser, before) {
       } }] : [],
     });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    const result = await page.evaluate(inspect, await page.evaluateHandle(() => window.models));
+    const result = await page.evaluate(inspect, await page.evaluateHandle(q => [window.models, q], rovente));
     assert.deepEqual(errors, []);
     return result;
   } finally { await page.close(); }
@@ -233,36 +238,39 @@ async function run(browser, before) {
 
 const browser = await venueBrowser();
 try {
-  const before = await run(browser, true);
-  const after = await run(browser, false);
-  assert.deepEqual(Object.keys(after.records), Object.keys(before.records));
-  for (const [key, old] of Object.entries(before.records)) {
-    const next = after.records[key];
-    if (next.frame) console.log(key, 'meshes/triangles', old.meshes + '/' + old.triangles, '->',
-      next.meshes + '/' + next.triangles, 'main pass calls/triangles',
-      old.frame.calls + '/' + old.frame.triangles, '->', next.frame.calls + '/' + next.frame.triangles);
-    if (key.startsWith('rossini-scarlatta/')) {
+  const after = await run(browser), alone = await run(browser, { rovente: false });
+  const others = Object.keys(after.records).filter(key => !key.startsWith('rossini-scarlatta/'));
+  assert.deepEqual(others, Object.keys(alone.records));
+  for (const key of others) assert.deepEqual(after.records[key], alone.records[key], key + ' is another car once the Rovente was built');
+  for (const quality of ['phone', 'high']) {
+    const key = `rossini-scarlatta/${quality}/factory`, next = after.records[key];
+    console.log(key, 'meshes/triangles', next.meshes + '/' + next.triangles, 'main pass calls/triangles', next.frame.calls + '/' + next.frame.triangles,
+      'all overlays', next.allLamps.calls + '/' + next.allLamps.triangles, 'max texture edge px', next.largestTexture);
+    assert(next.largestTexture <= after.budget.textureSize, key + ' texture too large');
+    for (const { calls, triangles } of [next.frame, next.allLamps]) {
+      assert(calls <= after.budget.calls && triangles <= after.budget.tris, key + ' exceeds the exterior budget');
+    }
+    const { sigL, sigR, tail, reverse, brakeGlow } = next.switches;
+    assert(!sigL.visible && !sigR.visible && !reverse.visible && !brakeGlow.visible);
+    assert(sigL.left && !sigL.right && sigR.right && !sigR.left);
+    assert(reverse.left && reverse.right && brakeGlow.left && brakeGlow.right);
+    assert(tail.visible && tail.left > 50 && tail.right > 50 && tail.levels[1] >= 2.5 * tail.levels[0]);
+    const night = next.night;
+    assert(night?.changed && night.draws === 1, key + ' diffuser spill did not draw');
+    console.log(key, 'diffuser off/on programs', night.programs, '->', night.programsOn, 'new links', night.links);
+    assert.equal(night.links, 0, key + ' linked a shader when the diffuser lit');
+    assert.equal(night.programsOn, night.programs, key + ' changed the program count');
+    assert(night.shared, key + ' did not reuse the brake glow program');
+  }
+  if (sha) {
+    const before = await run(browser, { before: true });
+    assert.deepEqual(Object.keys(after.records), Object.keys(before.records));
+    for (const [key, old] of Object.entries(before.records)) {
+      const next = after.records[key];
+      if (!key.startsWith('rossini-scarlatta/')) { assert.deepEqual(next, old, key + ' changed'); continue; }
       assert.deepEqual(next.seat, old.seat);
       assert.deepEqual(next.nose, old.nose);
-      console.log('  max texture edge px', old.largestTexture, '->', next.largestTexture,
-        'all overlays calls/triangles', old.allLamps.calls + '/' + old.allLamps.triangles, '->',
-        next.allLamps.calls + '/' + next.allLamps.triangles);
-      assert(next.largestTexture <= before.budget.textureSize, key + ' texture too large');
-      for (const { calls, triangles } of [next.frame, next.allLamps]) {
-        assert(calls <= before.budget.calls && triangles <= before.budget.tris, key + ' exceeds the exterior budget');
-      }
-      const { sigL, sigR, tail, reverse, brakeGlow } = next.switches;
-      assert(!sigL.visible && !sigR.visible && !reverse.visible && !brakeGlow.visible);
-      assert(sigL.left && !sigL.right && sigR.right && !sigR.left);
-      assert(reverse.left && reverse.right && brakeGlow.left && brakeGlow.right);
-      assert(tail.visible && tail.left > 50 && tail.right > 50 && tail.levels[1] >= 2.5 * tail.levels[0]);
-      const night = next.night;
-      assert(night?.changed && night.draws === 1, key + ' diffuser spill did not draw');
-      console.log(key, 'diffuser off/on programs', night.programs, '->', night.programsOn, 'new links', night.links);
-      assert.equal(night.links, 0, key + ' linked a shader when the diffuser lit');
-      assert.equal(night.programsOn, night.programs, key + ' changed the program count');
-      assert(night.shared, key + ' did not reuse the brake glow program');
-    } else assert.deepEqual(next, old, key + ' changed');
+    }
   }
-  console.log('PASS', Object.keys(after.records).length, 'model configurations against', sha);
+  console.log('PASS', Object.keys(after.records).length, 'model configurations', sha ? 'against ' + sha : '');
 } finally { await browser.close(); }

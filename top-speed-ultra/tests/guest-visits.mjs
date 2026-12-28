@@ -31,8 +31,10 @@ function room(seed=1) {
 }
 test('real guest walks over, asks a question and returns to the reserved spot. No player movement',()=>{
   const {guests:[n],visits:v,player:p,tick,messages,menu}=room();
-  tick(4.5);assert.equal(v.report().phase,'approach');assert(n.z<3.5 && n.z>1.65);
-  tick(1.5);assert.equal(v.report().phase,'talk');assert.equal(v.speaker,n);assert(v.offering);
+  // (since 2026-12-21 they turn to you on the spot first, then set off, engine/stride.ts: 2.4 s for this walk, where it was 1.7)
+  tick(4.4);assert.equal(v.report().phase,'approach');assert.equal(n.z,3.5);assert(Math.abs(n.heading)>.8,'turns to the player first');
+  tick(1);assert.equal(v.report().phase,'approach');assert(n.z<3.5 && n.z>1.65);assert(Math.abs(Math.abs(n.heading)-Math.PI)<.35,'faces the way they walk');
+  tick(1.2);assert.equal(v.report().phase,'talk');assert.equal(v.speaker,n);assert(v.offering);
   assert.equal(n.z,1.65);assert.deepEqual(p,{x:0,z:0});
   assert(v.reply(0)); assert(!v.reply(0));tick(1.5);assert(v.offering);assert(v.reply(1));tick(8);
   assert.deepEqual(n,person());assert.equal(v.report().phase,'quiet');
@@ -57,7 +59,7 @@ test('no walk-up through furniture or another person, while moving, or during an
 });
 test('walk away or take an action mid-conversation, guest returns without holding the player',()=>{
   for(const leave of [true,false]){
-    const {visits:v,player,guests:[n],menu,tick,setEnabled}=room();tick(6);assert(v.offering);
+    const {visits:v,player,guests:[n],menu,tick,setEnabled}=room();tick(6.6);assert(v.offering);
     if(leave)player.x=8;else setEnabled(false);
     tick(.1);assert.equal(menu.at(-1),null);assert.equal(v.speaker,undefined);
     tick(3);assert.deepEqual(n,person());assert.equal(player.x,leave?8:0);
