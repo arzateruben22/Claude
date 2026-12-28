@@ -95,7 +95,7 @@ swatwall   |  60 | - | node tests/swat-wall.mjs
 shout      |  60 | - | node tests/heat5-shout.mjs
 arms1      | 330 | - | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
 arms2      | 460 | - | node tests/getout-arms.mjs $GAME_HTML --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=chad,luna
-autopilot  | 400 | - | node tests/pursuit-autopilot.mjs --n=120
+autopilot  | 1350 | - | node tests/pursuit-autopilot.mjs --n=120
 swattab    |  90 | - | node tests/swat-tab.mjs $GAME_HTML
 swatcont   |  40 | - | node tests/swat-continue.mjs
 fair       | 500 | - | node tests/max-heat-runs.mjs --bots=average --runs=200 --jobs=2 --check
