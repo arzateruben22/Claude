@@ -12,7 +12,35 @@ export const hasUltra = (feature:string) => features.has(feature);
 export function onUltra(fn:()=>void) { listeners.add(fn); return ()=>{ listeners.delete(fn); }; }
 export function refreshUltra() { for (const fn of listeners) fn(); }
 export function installUltra(read:()=>Snapshot) { reader=read; refreshUltra(); }
+// The owner's own copy (owner, 2026-12-28: "just for me, allow me to drive and use any car and color and Luna"): with owner mode on
+// in the owner's test build (Game.lend), every body, every wrap, every Founders finish and Luna can be used. They are lent, never
+// owned: the wallet, its receipts, the shop and the case odds stay as they are, and what is worn is kept beside them (WEARS).
+// Nothing is ever lent in a public, live or iPhone build.
+const WEARS='oc.owner.wears';
+let lent:ReadonlySet<string>|null=null, wears:Record<string,string>={};
+export const lending=()=>!!lent;
+export const lentUltra=(id:string)=>!!lent?.has(id);
+export function lendUltra(ids:readonly string[]|null){
+  if(!ids===!lent)return;
+  lent=ids?new Set(ids):null; wears={};
+  if(ids)try{const v=JSON.parse(localStorage.getItem(WEARS)??'{}');if(v&&typeof v==='object'&&!Array.isArray(v))wears=v;}catch{/* nothing worn */}
+  refreshUltra();
+}
+/** a lent (or an owned) item put on, '' to take the slot's off: only while lending */
+export function wearLent(slot:string,id:string){
+  if(!lent||(id&&!ownsUltra(id)))return false;
+  wears={...wears,[slot]:id};
+  try{localStorage.setItem(WEARS,JSON.stringify(wears));}catch{/* for this visit */}
+  refreshUltra();
+  return true;
+}
 export function ultraSnapshot():Snapshot {
+  const s=held(); if(!lent)return s;
+  const equipped={...s.equipped};
+  for(const k in wears)if(wears[k])equipped[k]=wears[k];else delete equipped[k];
+  return {...s,owned:[...new Set([...s.owned,...lent])],equipped};
+}
+function held():Snapshot {
   if(reader) return reader();
   try {
     const v=JSON.parse(localStorage.getItem(LOCAL_ULTRA) ?? 'null');

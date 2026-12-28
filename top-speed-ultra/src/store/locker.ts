@@ -7,9 +7,12 @@
 // driver styles, liveries, kits, outfits and the club items are data only until their hooks exist in the car and
 // cockpit code; buying them in test mode records them on the account and nothing more.
 import { load, save, emit } from './bus';
-import { has } from './entitlements';
+import { has as bought } from './entitlements';
+import { lending } from '../ultra/bridge';
 import { entById, COSMETICS, Entitlement, FinishName } from './catalog';
 
+// (the owner's own copy in owner mode lends every store paint: ultra/bridge.ts)
+export const has = (id: string) => bought(id) || (lending() && entById(id)?.type === 'paint');
 const KEY = 'ocu.store.equipped';
 interface Locker { paint: Record<string, string> }       // car id -> paint entitlement id
 
