@@ -127,6 +127,17 @@ await check('the crash, brushed along its side at 100 to 250 mph, anywhere along
   }
   return rows.join('; ');
 });
+// (the two boxes, how far they are in each other, m)
+const inside = (a, b) => { let m = 9; for (const h of [a.h, a.h + Math.PI / 2, b.h, b.h + Math.PI / 2]) { const x = Math.sin(h), z = Math.cos(h), r = (o) => Math.abs(Math.sin(o.h) * x + Math.cos(o.h) * z) * o.l + Math.abs(Math.sin(o.h) * z - Math.cos(o.h) * x) * o.w; m = Math.min(m, r(a) + r(b) - Math.abs((a.x - b.x) * x + (a.z - b.z) * z)); } return m; };
+await check('the crash: the police who come up behind stop behind your car, never in it, and it stays where it stands', () => {
+  let met = 0, most = 0, moved = 0;
+  for (const side of [false, true]) for (const kind of ['patrol', 'suv']) for (const v of [15, 40, 80]) for (const off of [-0.7, 0, 0.9]) {
+    const { w, p } = wallAhead(30, {}); g.traffic.clear(); g.over = false; g.walled = false; g.phys.placeAt(p, side ? w.s + 6 : w.s - 6, side ? w.d + w.wid / 2 + M.SPEC.halfW - 0.05 : w.d + 0.4, 78); Object.assign(g.input.c, { steer: 0, throttle: 0, brake: 0 });
+    for (let i = 0; i < 0.3 / DT; i++) step(g); expect(g.walled, 'not hit'); const c = g.traffic.addKind(kind, p, g.phys.s - 20, 1, v), at = g.phys.s; c.lane = c.from = c.to = side ? 1 : 0; c.d = c.pd = g.phys.d + off; let hit = 0;
+    for (let i = 0; i < 1.6 / DT; i++) { c.order = { v, d: g.phys.d + off, lat: 3 }; step(g); if (!g.traffic.cars.includes(c)) break; const q = g.traffic.classes[c.cls], k = inside({ x: g.phys.x, z: g.phys.z, h: g.phys.psi, l: M.SPEC.halfL, w: M.SPEC.halfW }, { x: c.x, z: c.z, h: c.h, l: q.len / 2, w: q.wid / 2 }); if (k > -0.1) hit = 1; most = Math.max(most, k); }
+    met += hit; if (!side) moved = Math.max(moved, Math.abs(g.phys.s - at)); }
+  expect(met >= 20, `only ${met} of 36 came up to it`); expect(most < 0.25, `${f2(most)} m into your car`); expect(moved < 0.4, `your car is shoved ${f2(moved)} m`); return `${met} of 36 ran up to it at 34 to 179 mph, ${f2(Math.max(0, most))} m in it at most`;
+});
 await check('a near miss of it pays like any other near miss, a wide pass pays nothing', () => {
   const { w, p } = wallAhead(30, {}), right = w.d + w.wid / 2 + M.SPEC.halfW, one = (d) => { g.score = 0; g.combo = 2; g.comboT = 4; g.nearMisses = 0; g.phys.placeAt(p, w.s - 40, d, 78); w.passed = w.hit = false; w.gap = 99; for (let i = 0; i < 1.2 / DT && !g.over; i++) { g.phys.placeAt(p, g.phys.s, d, 78); step(g); } return { n: g.nearMisses, pts: g.score, over: g.over }; };
   const a = one(right + 0.6), b = one(right + 1.4); expect(!a.over && a.n === 1 && b.n === 0 && a.pts - b.pts > 480, `${JSON.stringify(a)} ${JSON.stringify(b)}`); return `0.6 m past it: 1 near miss, ${Math.round(a.pts - b.pts)} points at x2; 1.4 m: none`;

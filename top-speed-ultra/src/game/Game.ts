@@ -5242,7 +5242,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       const shoved = this.pur.on && !!contact.car.cop && (contact.car.x - p.x) * Math.sin(p.psi) + (contact.car.z - p.z) * Math.cos(p.psi) < -2;
       if (this.mode === 'survival' && playing && contact.speed > 7 && !shoved) this.crashEnd(`Crashed into ${contact.car.cop ? cl.id === 'suv' ? 'a patrol SUV' : cl.id === 'truck' ? 'an armored truck' : 'a patrol car' : cl.id === 'suv' ? 'an SUV' : cl.id === 'semi' ? 'a big rig' : 'a ' + (cl.id === 'truck' ? 'box truck' : cl.id === 'sports' ? 'sports car' : cl.id)}`);
     }
-    if (W?.on && nContacts) W.step(0, p);                          // (standing in the wall: whoever runs into it stops, it stays where it is)
+    if (W?.on && nContacts) { for (let i = 0; i < nContacts; i++) this.traffic.back(this.traffic.contacts[i]); W.step(0, p); }      // (standing in the wall: whoever runs into it is stopped behind it, it stays where it is)
     // the SWAT wall (src/game/pursuit/Wall.ts): touch it and the run is over
     if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing); }
     if (IOS_APP && this.crashT > 0 && !this.over && !this.attract) this.crashCard(dt);

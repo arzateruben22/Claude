@@ -341,9 +341,9 @@ vec3 shine( vec3 lamp, vec3 p, vec3 n ) { vec3 d = lamp - p; float r = dot( d, d
 	}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 	float hurt = 0.0;
-	if ( what > ${PANEL * PARTS}.0 - 0.5 ) {      // (the panel: as big as the board on it is drawn, from the same corner; groundFx.ts BOARD)
+	if ( what > ${PANEL * PARTS}.0 - 0.5 ) {      // (the panel: as big as the board on it is drawn, from the same corner, and as upright on a slope; groundFx.ts BOARD)
 		vec3 at = vec3( ${HW}, ${BOARD_Y.toFixed(2)}, ${(BOARD_Z - 0.02).toFixed(2)} ); float m = max( 0.05, -( modelViewMatrix * instanceMatrix * vec4( at, 1.0 ) ).z );
-		transformed = at + ( transformed - at ) * ( m > ${WALLS - 70}.0 ? 0.0 : max( 1.0, ( aLook.y > ${F.toFixed(1)} ? mix( ${BOARD_PX[0]}.0, ${BOARD_PX[1]}.0, aLook.z ) : 0.0 ) * 2.0 * m / ( projectionMatrix[1][1] * uH * ${BOARD_W.toFixed(2)} ) ) );
+		transformed -= at; transformed = at + ( vec3( transformed.x, 0.0, 0.0 ) + transformed.y * vec3( instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y ) ) * ( m > ${WALLS - 70}.0 ? 0.0 : max( 1.0, ( aLook.y > ${F.toFixed(1)} ? mix( ${BOARD_PX[0]}.0, ${BOARD_PX[1]}.0, aLook.z ) : 0.0 ) * 2.0 * m / ( projectionMatrix[1][1] * uH * ${BOARD_W.toFixed(2)} ) ) );
 	} else if ( aFig.w > 0.0 ) { transformed.xz = aFig.xy + turn * ( transformed.xz - aFig.xy ); transformed.y *= 1.0 - 0.07 * aLook.w; }
 	else if ( position.z > ${(F - 0.5).toFixed(2)} && aHit.z > 0.0 ) {      // (the front gives where you hit it, and leans back)
 		float u = ( position.x - aHit.x ) / 1.45; hurt = exp( -u * u );
@@ -389,7 +389,6 @@ const PIECES: readonly RGB[] = [RED, WHITE, AMBER, [0.12, 0.13, 0.15], [0.3, 0.3
 export class SwatShow {
   readonly mesh: THREE.InstancedMesh;
   n = 0; tris = 0;                         // walls drawn this frame, triangles of each
-  close = false;                           // one is near enough for its fine parts (ground.ts: on Low fewer of the police that are only seen)
   kicked = 0;                              // cones you have hit this run (Game: the sound)
   wreck: WallWreck | null = null;          // your car's end at one (Game.intoWall)
   private readonly plain: THREE.BufferGeometry; private fancy: THREE.BufferGeometry | null = null;
@@ -426,7 +425,6 @@ export class SwatShow {
       if (away < NEAR + TAPER[1]) this.taper(w, e, p, v, from, c, G, lift, dt, t);
       if (this.wreck && this.wreck.on && this.wreck.wall === w) this.crash(this.wreck, c, G, dt, v);
     }
-    this.close = close;
     const m = this.mesh, g = rich ? (this.fancy ??= this.fine()) : this.plain; if (m.geometry !== g) m.geometry = g;
     const all = !c.low || close ? g.index!.count : (g.userData.coarse as number); if (g.drawRange.count !== all) g.setDrawRange(0, all); this.tris = all / 3;
     if (this.n) { this.look.needsUpdate = this.glow.needsUpdate = this.dent.needsUpdate = true; }
