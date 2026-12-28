@@ -1,0 +1,115 @@
+// Joining a group on foot (2026-12-27): nobody slides through the table or through anybody when you press Join.
+// 1. the circle's own rules (src/onfoot/engine/circle.ts): random circles of 1 to 6, tight ones too: never closer than they
+//    stood, never across the middle, you with room.
+// 2. 40 joins on the real pages, 20 at each venue, groups of 2 to 4, from all sides: every 1/30 s for 3.5 s the distance
+//    between any two people near the group, you too, and to the barrel table: never under the standing distance less 5 cm.
+//   npx vite build --config src/onfoot/vite.config.ts && npx vite build --config src/onfoot/vite.sportsbar.config.ts
+//   node --experimental-strip-types --no-warnings tests/join-walk.mjs [dist] [--report]   (--report: print only, for an older build)
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {venueBrowser} from './venue-browser.mjs';
+import {makeRoom,stepRound,CIRCLE} from '../src/onfoot/engine/circle.ts';
+const args=process.argv.slice(2),dist=resolve(args.find(a=>!a.startsWith('--'))??'dist'),report=args.includes('--report');
+let fail=0;
+const check=(name,ok,note='')=>{if(!ok)fail++;console.log(`${ok?'PASS':'FAIL'} ${name}${note?': '+note:''}`)};
+const DEG=Math.PI/180,NEAR=.05;
+
+// ---- 1. the rules
+{
+  let seed=7; const r=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  let worst=Infinity,you=Infinity,middle=Infinity,still=0,cases=0,moved=0;
+  for(let c=0;c<4000;c++){
+    const n=1+Math.floor(r()*6),R=.62+r()*.9;
+    // standing at least 0.62 m apart round the circle, the rest of the ring wherever it falls
+    const min=2*Math.asin(Math.min(1,.31/R)),slack=2*Math.PI-n*min,need=Math.acos((R*R+(R+CIRCLE.out)**2-CIRCLE.room**2)/(2*R*(R+CIRCLE.out)));
+    if(2*need+(n-1)*2*Math.asin(.3/R)>2*Math.PI) continue;   // (a full circle: no room for one more however they stand)
+    const w=Array.from({length:n},()=>r()**3),W=w.reduce((a,b)=>a+b,0);let a=r()*6.28;const angles=w.map(k=>(a+=min+slack*k/W));
+    const {a:yours,to}=makeRoom(R,angles,r()*6.28);cases++;
+    const P=angles.map(b=>({x:Math.sin(b)*R,z:Math.cos(b)*R})),T=to.map(b=>({x:Math.sin(b)*R,z:Math.cos(b)*R})),u={x:Math.sin(yours)*(R+CIRCLE.out),z:Math.cos(yours)*(R+CIRCLE.out)};
+    const gap=()=>{let d=Infinity;for(let i=0;i<n;i++)for(let j=0;j<i;j++)d=Math.min(d,Math.hypot(P[i].x-P[j].x,P[i].z-P[j].z));return d};
+    const least=Math.min(gap(),CIRCLE.side);let any=true;
+    for(let k=0;any&&k<400;k++){any=false;P.forEach((p,i)=>{any=stepRound(p,0,0,T[i].x,T[i].z,.75/30)||any;middle=Math.min(middle,Math.hypot(p.x,p.z)-R)});worst=Math.min(worst,gap()-least)}
+    if(P.some((p,i)=>Math.hypot(p.x-T[i].x,p.z-T[i].z)>1e-6))still++;
+    if(to.some((b,i)=>b!==angles[i]))moved++;
+    for(const p of P)you=Math.min(you,Math.hypot(p.x-u.x,p.z-u.z));
+  }
+  check('the circle: nobody nearer to another than they stood (or 0.6 m), all the way',worst>-NEAR,`${cases} circles, ${moved} with someone giving way, worst ${worst.toFixed(3)} m`);
+  check('the circle: always round the outside, everyone arrives',middle>-1e-6&&!still,`worst ${middle.toFixed(4)} m inside the ring, ${still} not there`);
+  check('the circle: you have your room',you>CIRCLE.room-NEAR,`nearest ${you.toFixed(3)} m`);
+}
+
+// ---- 2. the pages
+const browser=await venueBrowser(),errors=[];
+try{
+  for(const venue of ['lot57','vv']){
+    const vv=venue==='vv',page=await browser.newPage({viewport:{width:320,height:180},deviceScaleFactor:1});
+    page.setDefaultTimeout(1200000);page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(()=>{let s=55331;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)});
+    await page.goto(pathToFileURL(resolve(dist,vv?'sportsbar/sportsbar.html':'onfoot/index.html')).href+'?quality=low&day=Sat&hour=21&hint=0');
+    await page.waitForFunction(()=>window.__onfoot?.ready||window.__onfootError,null,{polling:500});
+    const rows=await page.evaluate(async vv=>{
+      if(window.__onfootError)throw Error(window.__onfootError);
+      const o=__onfoot,out=[];o.freeze(true);o.hint(false);o.view('first');
+      const F=vv?o.frame():null,G=(u,v)=>({x:F.O[0]+u*F.A[0]+v*F.B[0],z:F.O[1]+u*F.A[1]+v*F.B[1]});
+      const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+      const all=()=>vv?o.npcs().filter(n=>n.mode==='live'&&!n.hidden).map(n=>({id:n.id,key:n.key,slot:n.slot,walking:n.walking,heading:n.heading,...G(n.u,n.v)})):o.npcs().filter(n=>n.shown).map(n=>({id:n.id,key:n.name,...n}));
+      // (at the bar a guest may get up and go for their own reasons, a drink or a dance: not followed from then on)
+      const off=new Set(),from=new Map();
+      // the smallest distance between any two of the group, between you and anyone near, and from the group to its middle
+      const measure=(ids,c)=>{const A=all(),M=ids.map(i=>A.find(n=>n.id===i)).filter(n=>n&&!off.has(n.id)&&!(vv&&(n.walking||n.slot!==from.get(n.id))&&off.add(n.id))),me=o.pos();let two=Infinity,you=Infinity,mid=Infinity;
+        for(const m of M){mid=Math.min(mid,Math.hypot(m.x-c.x,m.z-c.z));for(const n of vv?M:A)if(n.id!==m.id)two=Math.min(two,Math.hypot(m.x-n.x,m.z-n.z))}
+        for(const n of A)if(!/busser/.test(n.role??''))you=Math.min(you,Math.hypot(n.x-me.x,n.z-me.z));
+        return {two,you,mid,M}};
+      const run=(label,size,table,ids,c,go,talking)=>{
+        off.clear();from.clear();for(const n of all())from.set(n.id,n.slot);const s0=measure(ids,c),did=go();if(!did)return false;
+        const row={label,size,table,stood:[s0.two,s0.mid],two:Infinity,you:Infinity,mid:Infinity,moved:0,jump:0,talk:null};let last=s0;
+        for(let i=1;i<=(vv?60:105);i++){o.stepFrames(1,1/30);const m=measure(ids,c);row.two=Math.min(row.two,m.two);row.mid=Math.min(row.mid,m.mid);row.you=Math.min(row.you,m.you);
+          m.M.forEach(p=>{const q=s0.M.find(n=>n.id===p.id),l=last.M.find(n=>n.id===p.id);if(q&&l){row.moved=Math.max(row.moved,Math.hypot(p.x-q.x,p.z-q.z));if(p.heading!==undefined)row.jump=Math.max(row.jump,Math.abs(wrap(p.heading-l.heading)))}});
+          last=m;row.end=m.you;if(row.talk===null&&talking())row.talk=+(i/30).toFixed(2)}
+        out.push(row);return true};
+      if(!vv){
+        o.setClock('Sat',21);o.stepFrames(4,1/30);
+        const groups=o.groups().filter(g=>g.active&&!g.seated);
+        for(let k=0;out.length<20&&k<60;k++){
+          const g=groups[k%groups.length],a=k*2.399,c={x:g.x,z:g.z},at=o.go(g.x+Math.sin(a)*(g.r+1.5),g.z+Math.cos(a)*(g.r+1.5));
+          if(!at||Math.abs(Math.hypot(at.x-g.x,at.z-g.z)-g.r-1.5)>.3)continue;
+          o.look(Math.atan2(g.x-at.x,g.z-at.z)*180/Math.PI,-5);o.stepFrames(20,1/30);
+          const names=o.groups()[g.id].members.map(m=>m.name),ids=all().filter(n=>n.role==='regular'&&names.includes(n.name)&&Math.hypot(n.x-g.x,n.z-g.z)<g.r+.5).map(n=>n.id);
+          if(ids.length!==g.members.length)continue;
+          if(run(g.label,ids.length,/barrel/.test(g.label),ids,c,()=>o.joinGroup(g.id),()=>!!o.talk()?.caption)){o.go(g.x+Math.sin(a)*6,g.z+Math.cos(a)*6);o.stepFrames(30,1/30)}
+        }
+      }else for(let h=0;out.length<20&&h<60;h++){
+        o.setClock(h%2?'Fri':'Sat',17+(h*.37)%6.5);o.stepFrames(3,1/30);
+        const seen=new Set();
+        for(const g of o.groups()){
+          if(out.length>=20||g.size<2||g.size>4||g.present!==g.size)continue;
+          const M=all().filter(n=>g.members.includes(n.key));if(M.length!==g.size||M.some(m=>m.walking))continue;
+          const c={x:M.reduce((s,m)=>s+m.x,0)/M.length,z:M.reduce((s,m)=>s+m.z,0)/M.length},t=M[(h+g.id)%M.length];
+          if(seen.has(g.id))continue;seen.add(g.id);
+          let at=null;for(let q=0;q<16&&!at;q++){const a=(q+out.length)*2.399,p=o.go(t.x+Math.sin(a)*1.7,t.z+Math.cos(a)*1.7);if(p&&Math.abs(Math.hypot(p.x-t.x,p.z-t.z)-1.7)<.25&&all().every(n=>Math.hypot(n.x-p.x,n.z-p.z)>.6))at=p}
+          if(!at)continue;
+          o.stepFrames(6,1/30);
+          run(`${g.kind} ${g.id} of ${g.size}`,g.size,false,M.map(m=>m.id),c,()=>{o.tapPerson(t.id);const b=document.querySelector('#radial button[data-key="join"]');if(!b)return false;b.click();return true},()=>true);
+          o.closeRadial?.();
+        }
+      }
+      return out;
+    },vv);
+    for(const r of rows)console.log('  ',r.label,JSON.stringify({size:r.size,stood:r.stood.map(v=>+v.toFixed(2)),two:+r.two.toFixed(2),you:+r.you.toFixed(2),youAtEnd:+r.end.toFixed(2),mid:+r.mid.toFixed(2),moved:+r.moved.toFixed(2),turnPerFrame:+(r.jump/DEG).toFixed(0),talk:r.talk}));
+    const sizes=[...new Set(rows.map(r=>r.size))].sort(),talks=rows.map(r=>r.talk).filter(t=>t!==null).sort((a,b)=>a-b);
+    console.log(venue,rows.length,'joins, sizes',sizes.join(' '),vv?'':`; talk starts after ${talks[0]} to ${talks.at(-1)} s, middle ${talks[talks.length>>1]} s`);
+    if(report)continue;
+    check(`${venue}: 20 joins, groups of ${sizes.join(', ')}`,rows.length===20&&sizes.length>=2);
+    const near=rows.filter(r=>r.two<Math.min(r.stood[0],.62)-NEAR),table=rows.filter(r=>r.table&&r.mid<r.stood[1]-NEAR),you=rows.filter(r=>r.you<.5);
+    check(`${venue}: nobody nearer to anyone than when they stood still`,!near.length,`smallest ${Math.min(...rows.map(r=>r.two)).toFixed(2)} m`);
+    if(!vv)check(`${venue}: nobody nearer to the table`,!table.length,`smallest ${Math.min(...rows.filter(r=>r.table).map(r=>r.mid)).toFixed(2)} m from its middle (its top 0.46 m)`);
+    check(`${venue}: you never within 0.5 m of anybody`,!you.length,`smallest ${Math.min(...rows.map(r=>r.you)).toFixed(2)} m`);
+    check(`${venue}: whoever has room stays where they are`,rows.every(r=>r.moved<.02),`most ${Math.max(...rows.map(r=>r.moved)).toFixed(2)} m`);
+    if(!vv)check(`${venue}: every join comes to a talk, within 3 s`,talks.length===rows.length&&talks.at(-1)<=3,`${talks[0]} to ${talks.at(-1)} s`);
+    if(!vv)check(`${venue}: no body snaps round (under 15 degrees a frame)`,rows.every(r=>r.jump<15*DEG),`most ${(Math.max(...rows.map(r=>r.jump))/DEG).toFixed(0)}`);
+    await page.close();
+  }
+}finally{await browser.close()}
+if(errors.length)check('no page errors',false,errors.slice(0,3).join(' | '));
+if(!report)console.log(fail?`FAILED ${fail}`:'PASS join-walk');
+process.exit(!report&&fail?1:0);
