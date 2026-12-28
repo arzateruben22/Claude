@@ -95,4 +95,18 @@ await check('put back before a wall you had passed: it is called again', async (
   let said = 0; for (let i = 0; i < 30; i++) { hold(78); frame(60); if (w.called) said++; } expect(said > 0 && g.chase.wall.next(g.view()) === w, `called ${w.called}, passed ${w.passed}`);
   expect(g.chase.radio.log.filter((l) => l.id === 'wall').length === 2, 'its radio line did not come again');
 });
+await check('a bust with a roadblock, a truck or a wedge on its way: they are gone with the police, so the HUD warns of nothing after the continue, and the next wave comes as ever', async () => {
+  const rows = [];
+  for (const kind of ['block', 'truck', 'wedge']) {
+    let out = null, Q = null; for (let seed = 1; seed <= 12 && !out; seed++) {
+      await run(9000, 60, 2, seed); g.chase.wall.list.forEach((w) => { w.live = false; }); g.chase.wall.arm(false); g.chase.rules.waves = true; g.pur.spawnT = 0; Q = g.chase.squad;
+      for (let i = 0; i < 40 * 60 && !out; i++) { Q.deck.length = 0; Q.deck.push([kind]); Q.first = false; hold(80); g.pur.bust = g.pur.under = 0; frame(60); const h = g.chase.hazard(g.view(), g.traffic); if (h?.kind === kind && h.secs > 2.5) out = h; }
+    }
+    expect(out, `no ${kind} in twelve runs`); g.traffic.addPatrol(p, g.phys.s - 25, 2, 18); g.traffic.cars.at(-1).lane = 2; g.pur.t = 200; g.pur.free = 0; g.pur.bust = 0.97; let n = 0; while (!H.run.hold && !g.over && n++ < 240) { hold(18); g.pur.bust = Math.max(g.pur.bust, 0.97); g.pur.free = 0; frame(60); }
+    expect(H.run.hold && g.chase.hazard(g.view(), g.traffic)?.kind === kind, `${kind}: ${H.run.hold ? 'nothing ahead at the card' : 'no card'} (${g.why})`); H.game.continueChase();
+    let ghost = 0, said = ''; for (let i = 0; i < 90; i++) { hold(80); frame(60); const h = g.chase.hazard(g.view(), g.traffic), row = Q.next; if (h && h.kind !== 'strip' && !(row && row.units.some((u) => g.traffic.cars.includes(u)))) { ghost++; said = `${h.kind} in ${h.secs.toFixed(1)} s`; } }
+    expect(!ghost, `${kind}: ${(ghost / 60).toFixed(1)} s of warning of a ${said} with no car there`); let next = 0; for (let i = 0; i < 25 * 60 && !next; i++) { Object.assign(g.pur, { bust: 0, under: 0 }); hold(80); frame(60); if (Q.next) next = i / 60 + 1.5; } expect(next, `${kind}: no wave in 25 s after it`); rows.push(`${kind}: the next wave after ${next.toFixed(1)} s`);
+  }
+  return rows.join(', ');
+});
 console.log(`${pass} of ${pass + fail} passed`); process.exit(fail ? 1 : 0);
