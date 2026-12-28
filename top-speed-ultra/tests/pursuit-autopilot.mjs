@@ -6,7 +6,7 @@
 //           the road, the jets parting the traffic. No crash, no touch, no spike, no other road;
 //           the hand-over straight, in a lane, clear ahead; and nothing hit in the second and a half after with no hand on it
 //   walls   Heat 5's SWAT walls (2026-12-27), 2.5 to 10 s ahead as it takes the wheel, from any lane, the one they shut included, hands
-//           off: past every one without a touch, and never handed over with one close ahead in the lane
+//           off: past every one without a touch, and never handed over in its lane with less than 6 s to it (3 s until 2026-12-28)
 //   hands   a thumb that leans already as it lets go (full or 0.6, let go a quarter or half a second later): never a crash more than
 //           with no hand on it; one that never lets go takes the wheel gently; a fresh lean at once; a foot already on the brake
 //   rings   whole runs: when rings come, where, that they come after another pickup and never to a player who stopped steering
@@ -123,7 +123,7 @@ if (ONLY.includes('walls')) await test('Heat 5: the SWAT walls, hands off', asyn
     while (!g.over && g.path === road && p.s < s + S.long + 30 && held < 1.5) { const on = P.on; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); if (!P.on) { if (on && road.laneOf(p.d) === 0 && p.s < s) soon = Math.min(soon, (s - p.s) / p.vx); held += DT; } }
     if (g.why) bad.push(`#${i} ${road.label}: ${g.why}, ${P.on ? 'driving' : 'after it'}, ${(s - p.s).toFixed(0)} m before it`); else if (w.passed) least = Math.min(least, w.gap);
   }
-  assert.ok(k >= n * 0.8, `only ${k} starts`); assert.ok(!bad.length, `${bad.length} of ${k}: ${bad.slice(0, 5).join('; ')}`); assert.ok(soon > S.give - 1.5, `handed over ${soon.toFixed(1)} s before one, in its lane`);
+  assert.ok(k >= n * 0.8, `only ${k} starts`); assert.ok(!bad.length, `${bad.length} of ${k}: ${bad.slice(0, 5).join('; ')}`); assert.ok(soon >= A.wallIn, `handed over ${soon.toFixed(1)} s before one, in its lane`);
   return `${k} walls, ${from[0]} from the lane they shut, ${from[1]} from another: none touched, ${least.toFixed(2)} m the nearest${soon < 99 ? `; handed over in its lane ${soon.toFixed(1)} s before one at the soonest` : ''}`;
 });
 if (ONLY.includes('hands')) for (const heat of HEATS) {
