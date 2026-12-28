@@ -92,11 +92,11 @@ const THIRD_MS = 1.9;
  *  the door read as shade with a little of the sky in it, not as black holes. It adds this much to a black, a third of it
  *  to a mid grey and nothing to a light; 0 at the seat and on foot. (Lifting the toon shade's own skylight instead moved
  *  the walking page's asphalt by a third and the driving lot, whose materials keep their own shader, not at all) */
-export const STEP_LIFT = 0.2;
-export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + q * ( k.x * q * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
+export const STEP_LIFT = 0.9;
+export const STEP_LIFT_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** and the glare as you go through the doorway: daylight on the raised leaf and the trim in front of your face. It adds
  *  this much to a black and a third of it to a mid tone at the middle of the turn, nothing at either end of it */
-export const STEP_GLARE = 0.165;
+export const STEP_GLARE = 0.7;
 /** the sky's light in the walking pages at the swap by night, HD and Ultra, times their own: the drive's night has a light of its
  *  own in its darks (ultraPost.ts lift) and theirs has not, so the car and the asphalt beside you went near black */
 export const STEP_SKY_NIGHT = 10;

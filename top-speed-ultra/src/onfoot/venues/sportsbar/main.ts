@@ -1215,7 +1215,7 @@ async function main(page: Embed, options: MountOptions) {
     render();
     unlightCar();
     env.hemi.intensity = sky;
-    if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
+    if (embed?.crossing) { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
     // (anaheim-park, 2026-12-17), a long stall on a phone too. Not during the step out of the car or back into it;

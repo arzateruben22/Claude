@@ -16,6 +16,7 @@
 //              (16-bit colour, 5-6-5) with a 4x4 Bayer dither.
 import * as THREE from 'three';
 import type { StepTone } from './mats';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../game/StepHold';
 import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL, STEP_U } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
 import { LOT_NEON } from '../../game/lotNeon';
@@ -450,7 +451,7 @@ export class RetroPass {
         uRes: { value: new THREE.Vector2(size.x, size.y) }, uNear: { value: 0.05 }, uFar: { value: 2600 },
         uExposure: { value: 1 }, uSat: { value: this.options.saturation }, uInk: { value: this.options.ink }, uInkFar: { value: this.options.inkFar },
         uInkColor: { value: new THREE.Color(0x1d1612) }, uLevels: { value: new THREE.Vector3(...this.options.levels) }, uBands: { value: this.options.skyBands },
-        uCar: { value: new THREE.Vector4(2, 2, -1, -1) }, uHd: { value: 1 }, tStill: { value: null }, uStill: { value: new THREE.Vector3() }, uAdd: { value: 0 },
+        uCar: { value: new THREE.Vector4(2, 2, -1, -1) }, uHd: { value: 1 }, tStill: { value: null }, uStill: { value: new THREE.Vector3() }, uAdd: { value: 0 }, ...STEP_HOLD.uniforms,
         uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 }, uLift: { value: new THREE.Vector2() },
       },
       depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,   // (as `add`: one program)
@@ -478,6 +479,7 @@ vec3 aces( vec3 color ) {
   return clamp( color, 0.0, 1.0 );
 }
 ${STEP_LIFT_GLSL}
+${STEP_HOLD_GLSL}
 vec3 toSRGB( vec3 c ) { return mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
 // 1/z (view depth) from the depth buffer: linear across any plane on screen
 float invZ( float d ) { return ( uFar - d * ( uFar - uNear ) ) / ( uNear * uFar ); }
@@ -603,6 +605,7 @@ void main() {
     }
     c = mix( c, mean, share );
   }
+  ${stepHoldMix('c')}
   gl_FragColor = vec4( clamp( c, 0.0, 1.0 ), 1.0 );
 }`,
     });

@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { BEAM_POOL } from '../textures';
 import { STEP_LIFT_GLSL } from '../CabinStep';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../StepHold';
 import { drawnFrom, isDrawn, isWaiting } from './own-pixels';
 
 export interface RetroOptions {
@@ -964,6 +965,7 @@ uniform vec2 uLift;
 uniform vec3 uLevels;
 varying vec2 vUv;
 ${STEP_LIFT_GLSL}
+${STEP_HOLD_GLSL}
 // 1/z from the depth buffer: affine across the screen on any plane, so its second difference finds only edges
 float wAt(vec2 uv) { return 1.0 / uNear + texture2D(tDepth, uv).x * (1.0 / uFar - 1.0 / uNear); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -998,6 +1000,7 @@ void main() {
   // the palette, with a 4x4 ordered dither
   float t = bayer4(gl_FragCoord.xy);
   c = floor(c * (uLevels - 1.0) + t) / (uLevels - 1.0);
+  ${stepHoldMix('c')}
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -1025,7 +1028,7 @@ export class RetroPass {
       uniforms: {
         tColor: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
         uStep: { value: 1 }, uNear: { value: 0.05 }, uFar: { value: 1000 }, uLevels: { value: new THREE.Vector3(...o.palette) }, uSat: { value: o.saturation },
-        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() },
+        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() }, ...STEP_HOLD.uniforms,
       },
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: PASS_FRAG, depthTest: false, depthWrite: false, toneMapped: true,
