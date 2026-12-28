@@ -1,5 +1,25 @@
 # Project OC: progress log
 
+## 2026-12-27, 8:20 PM PT: Ultra graphics, second leap, step 1 (the picture rebuilt over time): built, reviewed, repaired, pushed. Not live
+- **Branch** `claude/ultra-graphics-fable-2026-12-27` (v117 merged in). Brief and plan in `owner-refs/briefs/ultra-graphics-fable-*`. How it works: technical notes, "The picture rebuilt over time".
+- **What changed (Ultra and High; Retro Low untouched):** the scene is drawn once without MSAA, moved a fraction of a pixel each frame, and the screen's picture is built from several frames (`src/game/render/temporal.ts`). On a phone the scene stays 589 x 1278 and the
+  screen's own picture is now 786 x 1704 (was 589 x 1278). The AO reads the scene's depth instead of drawing the near scene a second time.
+- **Pictures:** `control/gfx/ultra-graphics-fable-2026-12-27/ultra-step1-sheet.jpg` (eight views, before above after, same tool, before = v117), `ultra-step1-closeups.jpg`, `ultra-step1-motion.mp4` (90 mph, half speed, side by side).
+  - **Honest reading:** edges are clean (the hood's and the truck's stair-steps are gone) and the picture is calmer in motion. In a still it is a little softer than before: thin far lane dashes are fainter, small far lettering and far lamps at night a little duller. That is the next thing to win back.
+- **Numbers, before -> after (this computer, software drawing):**
+  - Flicker at 90 mph over 60 frames, windscreen: 4.77 -> 3.58 levels a frame; pixels that jump more than 8 levels 12.2 % -> 7.7 %. Creeping at 1.4 m/s against a plain frame: 1.34 % -> 0.91 % jumping pixels (a third fewer; the plan hoped for half).
+  - A car taken away leaves under 2 % of itself after 4 frames, 0.51 % after ten.
+  - Draw calls / triangles: noon from the seat 1320 -> 1189, 3.80 M -> 3.56 M; behind the car with a truck 1048 -> 862; Harbor Blvd by day 313 -> 234, 1.25 M -> 0.99 M; at night 279 -> 203.
+  - Graphics memory (model): menu 199.6 MB (about 211 before), a Pursuit run 222.3 (228.5), Vega & Vinnie's round trip peak 287.5, the same on the old build (limit 296). History 10.2 MB, paid for by the MSAA and AO-normal targets that are gone.
+  - Passes: scene, AO (no scene pass of its own now), bloom, grade, rebuild + show. Page size +17 KB (limit 400).
+  - Programs made while driving on Ultra: 0 in all eleven drives. Frame cost here means nothing for a phone and is not given.
+- **Tests on the final build:** ultra-temporal 18/18 (new), ultra-post pass, ultra-sky 4/4, pursuit-ultra 6/6, venue-step-memory, venue-memory (lot57, Ultra) pass, phone-budget no errors, regression render,boot,phone,pursuit,perf 157/158.
+- **Failed, then passed alone:** regression "menu cars ... the scene behind the menu 0.141" (passed alone on old and new builds earlier today); ultra-loss 29/32 in the full run with two other browsers busy: "lost in its warm-up" (GAS 42 to 39 m/s) and the two "killed ... no note" cases;
+  all three pass run alone on this build (the two "killed" ones failed once more alone before passing: the test kills the page 8 s after a mark is saved and the test browser sometimes loses that save; the old build passed first time). An earlier full run failed a different one ("the cap probe took 5 steps") that passed this time.
+- **Reviewed once, repaired once.** Left as found: the AO's far-ring exclusions no longer run (its normals come from depth now); no banding seen on hills in the eight views.
+- **Not run:** a real iPhone (the only judge of speed; a private test page is next), no-new-programs on High (still running when this was written), anaheim-moving, the full regression. The "overpass" view of the tool is not under a bridge.
+- **Changed tests:** regression and ultra-loss expect no MSAA and 10 governor rungs on these presets; the lost-context picture check waits 24 frames.
+
 ## 2026-12-27, 5:54 PM PT: v117 is live (both links), built from 648392e80
 - **In it (six of Sunday's eight jobs; the parked car in HD and the new Garage follow in the next version):**
   - **Getting out:** the arms go with you: the left hand lets go of the wheel, reaches for the door, rests on the sill and drops; the long black sleeve is gone (it covered 21.7 % of the picture, now 7.7 % at most). The OC Hypercar's number plate moves with
