@@ -8,7 +8,7 @@ const {outputFiles} = await build({stdin:{resolveDir:process.cwd(),contents:`
   export {buildVenue} from './src/onfoot/lot57/venue';
   export {ColliderSet} from './src/onfoot/lot57/collide';
   export {PeopleView} from './src/onfoot/lot57/crowdview';
-`},write:false,bundle:true,format:'esm',platform:'node',loader:{'.webp':'dataurl'}});
+`},write:false,bundle:true,format:'esm',platform:'node',loader:{'.webp':'dataurl','.glb':'dataurl'}});
 const {T,Kit,buildVenue,ColliderSet,PeopleView} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 
 test('turning back to a staff member immediately respects the new window or wall on all five occlusion phases',()=>{

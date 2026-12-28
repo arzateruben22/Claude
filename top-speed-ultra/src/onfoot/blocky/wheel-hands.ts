@@ -18,7 +18,7 @@ export interface Held {
   n: number; t: number; nn: number; nt: number;
   /** the hand's frame in the wheel's (right hand, wheel straight): the wrist (mm) and the axes; the arm's way out of the wrist (H) */
   o: V3; ax: [V3, V3, V3]; fd: V3;
-  /** the knuckles; each finger's first bone, then the four fingers' second ones (where it starts, its way, its back, its length); the forearm's outline, ring by ring from the wrist up */
+  /** the knuckles; each finger's first bone, then the four fingers' second ones, then their last (where it starts, its way, its back, its length); the forearm's outline, ring by ring from the wrist up */
   kn: V3[]; bone: number[][]; arm: V3[][]; data: string;
 }
 export interface WheelHands { unit: number; held: Record<RimKind, Held | /** the same as on that one */ RimKind>; move: { n: number; t: number; nn: number; nt: number; keys: MoveKey[]; bone: number[][][]; data: string }; /** how far the skin is from the bone under each ring (real-hands.ts seatOf), 24 places from the finger's back toward the thumb (mm) */ round: Record<string, number[]> }
@@ -59,9 +59,9 @@ export function movingHand(id: HandsId): HandPoints & { places: Record<string, F
   looks(look, N); for (let v = h.n; v < N; v++) look[v * 6 + 5] = side[v - h.n];
   const out = { n: N, pos: places.relaxed, look, part, idx, skin: h.n, skinIdx: h.t * 3, places }; moveCache.set(id, out); return out;
 }
-/** where a finger's first bone (`joint` 1: its second) is with the hand closed on that rim, or in one of its other places */
+/** where a finger's first bone (`joint` 1: its second, 2: its last) is with the hand closed on that rim, or in one of its other places */
 export const boneOf = (id: HandsId, key: MoveKey, finger: number, joint = 0): { o: V3; d: V3; n: V3; l: number } => {
-  const b = finished(id) ? own(id, key)[finger + joint * 5] : castBone(castBones(id, key), finger, joint);
+  const b = finished(id) ? own(id, key)[finger + [0, 5, 9][joint]] : castBone(castBones(id, key), finger, joint);
   return { o: [b[0], b[1], b[2]], d: [b[3], b[4], b[5]], n: [b[6], b[7], b[8]], l: b[9] };
 };
 const own = (id: RealHandsId, key: MoveKey): number[][] => { const W = WHEEL_HANDS[id]; return key === 'shared' || key === 'scarlatta' || key === 'thin' || key === 'halo' ? heldOf(id, key).bone : W.move.bone[W.move.keys.indexOf(key)]; };

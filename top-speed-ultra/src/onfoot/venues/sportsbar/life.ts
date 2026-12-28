@@ -29,9 +29,10 @@ import { HousePlayer, HOUSE_NAME } from './house';
 import { loadSave, writeSave, SaveData, TOKENS_LABEL, SAVE_LABEL, GOALS, GoalId, tonightsThree, EARN } from '../../engine/sim/tokens';
 import { hash32, mulberry } from '../../engine/sim/rng';
 import { LEAGUES, crestSvg, CHANNEL_NAMES } from '../../engine/sim/leagues';
-import { TYPES, placed, surfaces, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
+import { TYPES, placed, surfaces, tableTop, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
+import { Holding, SET_S } from '../../engine/hold-pose';
 import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
@@ -71,7 +72,7 @@ export interface LifeCtx {
   you?: { name: string; opts: PersonOptions; car: string };
 }
 type Slot = BarVenue['slots'][number];
-interface Held { item: BarItem; left: number; next: number; sipT: number; nudged?: boolean }
+interface Held { item: BarItem; left: number; next: number; sipT: number; nudged?: boolean; put?: { x: number; y: number; z: number; t: number } }
 interface Order {
   id: number; item: BarItem | null; kind: 'drink' | 'food'; where: 'bar' | 'table';
   stage: 'server-coming' | 'choosing' | 'taking' | 'making' | 'kitchen' | 'carrying' | 'ready' | 'done';
@@ -1251,7 +1252,7 @@ export class BarLife {
       if (h.sipT > 0) h.sipT = Math.max(0, h.sipT - dS);
       if (now >= h.next && h.left > 0) this.sip(k);
       // the empty goes down only once the last sip's (or bite's) clip has ended
-      if (h.left <= 0 && h.sipT <= 0) this.leaveEmpty(k);
+      if (h.left <= 0 && h.sipT <= 0) this.setDown(k, h, dS);
     }
   }
   /** one sip or bite now (automatic, or a tap on the second action). A sip takes its 2.4 s clip: taps while one plays
@@ -1269,12 +1270,31 @@ export class BarLife {
     this.clipYou(k === 'drink' ? 'drink' : 'eat');
     return true;
   }
+  /** the last sip taken: the arm sets the glass on the table in front of you (hold-pose.ts put), where there is one within reach; else, and
+   *  for a basket, it goes to the nearest surface as leaveEmpty has it */
+  private setDown(k: 'drink' | 'food', h: Held, dS: number) {
+    if (h.put) { h.put.t += dS; if (h.put.t < SET_S) return; const [x, y, z] = [h.put.x, h.put.y, h.put.z], p = this.ctx.player; this.hold.put = null; this.leaveEmpty(k, false, Math.hypot(x - p.x, z - p.z) < 1.1 ? { x, y, z } : null); return; }
+    const at = k === 'drink' && dS < 0.2 && this.ctx.view() !== 'first' && !this.dancing && !this.games.mine ? this.inReach() : null;
+    if (!at) { this.leaveEmpty(k); return; }
+    h.put = { ...at, t: 0 }; this.hold.put = new THREE.Vector3(at.x, at.y, at.z);
+  }
+  /** a free place for a glass on a table top just ahead of your right hand */
+  private inReach(): { x: number; y: number; z: number } | null {
+    const p = this.ctx.person(), g = p && handPoint(p, 'R', this._v, 'cup'); if (!p || !g) return null;
+    const s = Math.sin(this.ctx.player.heading), c = Math.cos(this.ctx.player.heading);
+    for (const side of [0, -0.1, 0.1]) for (let on = 0; on < 0.4; on += 0.04) {
+      const x = g.x + s * on + c * side, z = g.z + c * on - s * side, y = this.overTable(x, z, -0.05);
+      if (y !== null && Math.abs(y - g.y) < 0.6 && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) return { x, y, z };
+    }
+    return null;
+  }
   /** set an empty down on the nearest free table surface within 3 m (`anywhere`: the nearest at any distance, when the
    *  next item arrives); with none in reach it stays in your hand */
-  private leaveEmpty(k: 'drink' | 'food', anywhere = false) {
+  private leaveEmpty(k: 'drink' | 'food', anywhere = false, at: { x: number; y: number; z: number } | null = null) {
     const c = this.ctx, p = c.player, h = this.held[k]!;
     let best: { at: P2; y: number } | null = null, bd = anywhere ? Infinity : 3;
-    for (const s of this.surfaces) { const [x, z] = c.F.fromFrame(s.at[0], s.at[1]), d = Math.hypot(x - p.x, z - p.z); if (d < bd && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) { bd = d; best = s; } }
+    if (at) best = { at: c.F.toFrame(at.x, at.z), y: at.y };
+    else for (const s of this.surfaces) { const [x, z] = c.F.fromFrame(s.at[0], s.at[1]), d = Math.hypot(x - p.x, z - p.z); if (d < bd && !this.empties.some((e) => Math.hypot(e.x - x, e.z - z) < 0.12)) { bd = d; best = s; } }
     if (!best) {
       if (!h.nudged) { h.nudged = true; this.note(`empty ${h.item.id} kept: no table in reach`); }
       return;
@@ -1282,16 +1302,21 @@ export class BarLife {
     const [x, z] = c.F.fromFrame(best.at[0], best.at[1]);
     this.empties.push({ model: h.item.model === 'glass' ? 'glass' : 'basket', x, y: best.y, z, yaw: (x * 7.1) % 6.28 });
     if (this.empties.length > 30) this.empties.shift();
+    if (k === 'drink') this.hold.put = null;
     this.held[k] = null; this.note(`empty ${h.item.id} left`);
   }
 
   // ------------------------------------------------------------------------------------------------ drawing
   private _m = new THREE.Matrix4(); private _v = new THREE.Vector3(); private _q = new THREE.Quaternion(); private _s = new THREE.Vector3(); private _col = new THREE.Color();
-  /** your avatar's clips (after the builder's update) */
+  private hold = new Holding();
+  private overTable = (x: number, z: number, r: number) => { const [u, v] = this.ctx.F.toFrame(x, z); return tableTop(u, v, r); };
+  /** your avatar's clips (after the builder's update), and over them the arm with what you hold */
   private afterAvatar(dt: number, hide: boolean) {
     const p = this.ctx.person(); if (!p) return;
-    void hide;
+    void hide; if (!this.held.drink?.put) this.hold.put = null;
     this.clips.apply(p, dt);
+    // (a game has both arms to itself)
+    const free = !this.games.mine; this.hold.step(p, dt, free && !!this.held.drink, free && !!this.held.food, this.clips, this.overTable);
   }
   /** every item instance this frame: what you hold, what the staff carry, the empties */
   private drawItems() {
@@ -1311,7 +1336,8 @@ export class BarLife {
         I.put(model, this._m.compose(off, this._q, this._s.set(1, 1, 1)), col);
       } else if (p) {
         const hp = handPoint(p, k === 'drink' ? 'R' : 'L', this._v, model === 'glass' ? 'cup' : 'bowl');
-        if (hp) I.putAt(model, hp.x, hp.y - (model === 'glass' ? 0.07 : 0.03), hp.z, c.player.heading, 1, col);
+        if (hp && k === 'drink') { const l = this.hold.lean, t = h.put ? Math.max(0, h.put.t / SET_S - 0.7) / 0.3 : 0; if (h.put && t > 0) hp.lerp(this._s.set(h.put.x, h.put.y + 0.07, h.put.z), Math.min(1, t)); hp.addScaledVector(this._s.set(0, 1, 0).applyQuaternion(l), -0.07); I.put(model, this._m.compose(hp, this._q.setFromAxisAngle(this._s.set(0, 1, 0), c.player.heading).premultiply(l), this._s.set(1, 1, 1)), col); }
+        else if (hp) I.putAt(model, hp.x, hp.y - 0.03, hp.z, c.player.heading, 1, col);
       }
     }
     // staff carrying

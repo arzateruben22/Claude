@@ -97,7 +97,7 @@ export function lightParkedPlayer(car: THREE.Group) {
          source.name !== 'aurora_wrap' && mesh.name !== 'cherry' && mesh.name !== 'glass')) return;
     let local = copies.get(source);
     if (!local) {
-      local = source.clone();
+      local = source.clone(); (local as THREE.MeshStandardMaterial).envMap = null;   // (not the drive's own reflection map: lot57/lot.ts yourCar)
       const step = car.userData.stepPaints as THREE.Material[] | undefined;
       if (step?.includes(source)) step.push(local);
       const key = source.customProgramCacheKey();

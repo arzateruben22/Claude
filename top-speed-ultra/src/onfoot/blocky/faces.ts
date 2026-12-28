@@ -85,6 +85,12 @@ export function eyesOn(id: FaceId, aspectHead: number): { x: number; y: number }
   const hFace = d.w * d.aspect / aspectHead;   // the decal's height as a share of the head's
   return { x: ex, y: d.cy + hFace / 2 - eyC * hFace };
 }
+/** where the mouth is on the head: a share of its height up */
+export function mouthOn(id: FaceId, aspectHead: number): number {
+  const d = DECALS[id]; if (!d) return 0.2;
+  const h = d.w * d.aspect / aspectHead;
+  return d.cy + h / 2 - ((d.mouth[1] + d.mouth[3]) / 2) * h;
+}
 
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 type Ctx = CanvasRenderingContext2D;

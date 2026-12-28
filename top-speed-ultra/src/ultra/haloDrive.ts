@@ -2,6 +2,8 @@
 // they've earned that car. Nobody waits, and nobody pays for speed."). There is no Halo in the physics and none in cars.ts: with
 // it on, the car driven IS the Rossini GT, or the Vela E for a player who has earned that one. So its power, gears, sound,
 // collision box, records and boards are that car's by construction, in every mode, and no setting can make it anything else.
+// Its body is worn in Free Drive only, as the OC Vespera's is (Game.applyCarChoice, atelier.ts `fitted`): in Pursuit and every other mode the
+// player drives that car in its own body.
 //   the player's choice   the ordinary chosen car (profile.ts `car`) with the Halo in the wallet's `body` slot
 //   earned in a drive     the run ends in the car it began in; the next one is the Vela E's (carry, Game.earnedCars)
 //   lent by owner mode    not earned: owner mode lends every car, and the Halo still goes by the profile's own cars
@@ -25,10 +27,10 @@ export const haloOn = (car: string): boolean => haloFitted() && (car === road ||
 export const carry = (car: string, was: readonly string[], now: readonly string[]): string =>
   haloFitted() && car === haloCar(was) ? haloCar(now) : car;
 
-/** how it drives for this player, said the same way wherever it is shown: whose speed it has now, and what changes that */
-export function haloSpeed(vehicles: readonly string[], name: (id: string) => string, miles: Readonly<Record<string, number>>): { now: string; head: string; next: string } {
-  const has = name(haloCar(vehicles)), later = name(HALO.after);
+/** how it drives for this player, said the same way wherever it is shown: whose speed it has now, what changes that, and where its body is seen */
+export function haloSpeed(vehicles: readonly string[], name: (id: string) => string, miles: Readonly<Record<string, number>>): { now: string; head: string; next: string; where: string } {
+  const has = name(haloCar(vehicles)), later = name(HALO.after), where = `You see it in Free Drive. In Pursuit you drive the ${has} in its own body.`;
   return vehicles.includes(HALO.after)
-    ? { now: `It drives like the ${has}`, head: 'Its speed', next: `You earned the ${later}, so it has that car’s speed.` }
-    : { now: `It drives like the ${has}`, head: 'What changes its speed', next: `Earn the ${later} at ${miles[HALO.after]} active miles and it drives like the ${later}. Only driving changes its speed.` };
+    ? { now: `It drives like the ${has}`, head: 'Its speed', next: `You earned the ${later}, so it has that car’s speed.`, where }
+    : { now: `It drives like the ${has}`, head: 'What changes its speed', next: `Earn the ${later} at ${miles[HALO.after]} active miles and it drives like the ${later}. Only driving changes its speed.`, where };
 }

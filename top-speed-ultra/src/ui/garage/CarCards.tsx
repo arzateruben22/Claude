@@ -97,7 +97,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
             label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake.' : `The ${e.name} on the garage's showroom stage.`} />}
         {shown && fe && <button type="button" className="gx-pill fe-replay" onClick={() => game.playReveal('reveal')}><span><GxIco name="replay" />Replay reveal</span></button>}
       </div>
-      <div className="carhead"><b>{e.name}</b><span className={'chip' + (pack ? ' pack' : '') + (fe ? ' ink' : '')}>{what}</span></div>
+      <div className="carhead" data-long={e.name.length > 9 || undefined}><b>{e.name}</b><span className={'chip' + (pack ? ' pack' : '') + (fe ? ' ink' : '')}>{what}</span></div>
     </div>
     <i className="gx-rule" aria-hidden="true" />
     <div className="car-info">
