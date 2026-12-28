@@ -5,7 +5,7 @@ globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { 
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
   export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { boneOf, heldHand, heldOf, movingHand, roundOf } from './src/onfoot/blocky/wheel-hands'; export { forge, RING_DRIVE } from './src/preview/hands-rings'; export { castBones, castHeldHand, fitRing, pressRing, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
-  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { EYE, HALO_GRIP, WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
+  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { EYE, HALO_GRIP, WHEEL_AT, WHEEL_MAX, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], RIMS = ['shared', 'scarlatta', 'thin', 'halo'], PLAYED = [...Object.keys(M.LOOKS), 'luna'];
@@ -39,6 +39,21 @@ test('on every rim, turned both ways: in contact, no deeper in the leather than 
     assert.ok(deep > -1, `${id} ${rim}: ${deep.toFixed(2)} mm into the rim`);
     A.dispose();
   }
+});
+test('with the wheel at its stops a wrist bends and no face of its skin turns over, on everybody whose hands are cut', () => {
+  // (a face turned over is a dark slit. Until 2026-12-28 Danny had four on the thin rim, 77 mm2, long and narrow across the back of the wrist, Leila, Jessica, Kate and the drivers one or two: cast-hands.ts, supple. Chad's and Luna's
+  // finished hands have one to five of them still, under his cuff and her lace: those are the approved ones to the last number)
+  const v = new M.Vector3(), a = new M.Vector3(), b = new M.Vector3(), c = new M.Vector3(); let looked = 0;
+  for (const id of M.CAST_HANDS) for (const rim of RIMS) {
+    const A = arms(lookOf(id, id.startsWith('driver') ? undefined : 'coastline_tee'), rim), o = mesh(A, 'skin'), G = o.geometry, P = G.attributes.position, I = G.index.array, n = Math.min(I.length, G.drawRange.count);
+    const pose = (turn) => { A.setWheelAngle(turn, 0); A.group.updateMatrixWorld(true); const Q = new Float32Array(P.count * 3), N = new Float32Array(P.count * 3), F = new Float32Array(n); for (let i = 0; i < P.count; i++) o.applyBoneTransform(i, v.fromBufferAttribute(P, i)).toArray(Q, i * 3);
+      // (each face's own way, and each point's from the faces round it)
+      for (let t = 0; t < n; t += 3) { a.fromArray(Q, I[t] * 3); b.fromArray(Q, I[t + 1] * 3).sub(a); c.fromArray(Q, I[t + 2] * 3).sub(a); b.cross(c).toArray(F, t); for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) N[I[t + k] * 3 + i] += F[t + i]; } return [F, N]; };
+    /** how far a face goes the way of the skin round it: 3 all the way, below 0 turned over */
+    const along = ([F, N], t) => { a.fromArray(F, t); const l = a.length(); if (l < 1e-9) return 3; let s = 0; for (let k = 0; k < 3; k++) s += a.dot(v.fromArray(N, I[t + k] * 3).normalize()) / l; return s; };
+    const flat = pose(0); for (const turn of [M.WHEEL_MAX, -M.WHEEL_MAX]) { const bent = pose(turn); for (let t = 0; t < n; t += 3) { looked++; assert.ok(!(along(bent, t) < -0.3 && along(flat, t) > 0.6), `${id} ${rim}, wheel at ${turn.toFixed(2)}: face ${t / 3} turns over`); } } A.dispose();
+  }
+  assert.ok(looked > 1e6, `${looked} faces`);
 });
 test('the skin is the face\'s, the palm paler, the nails warm; the driver\'s follow their own tone', () => {
   const rgb = (h) => [h >> 16, (h >> 8) & 255, h & 255];

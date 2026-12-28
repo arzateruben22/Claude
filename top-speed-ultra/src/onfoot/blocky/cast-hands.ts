@@ -353,6 +353,25 @@ export function turning(id: HandsId, rim: RimKind, key: MoveKey, n: number, skin
   };
 }
 
+/** the faces across the wrist, so that it can bend. A long thin one along the arm has its third point almost on the line between its two ends; the wheel at full lock bends the wrist, that point leaves the line, and the face turns over: a slit on the
+ *  back of Danny's wrist on the thin rims (2026-12-28). Where two faces meet along such an edge they meet along the other diagonal instead: as many faces, and no point moves. `up`: how far up the arm a point lies (mm) */
+export function supple(P: ArrayLike<number>, idx: ArrayLike<number>, last: number, up: (v: number) => number): number[] {
+  const I = Array.from({ length: idx.length }, (_, i) => idx[i]), zone: number[] = [], v3 = (v: number): V3 => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const way = (a: number, b: number, c: number) => cross(sub(v3(b), v3(a)), sub(v3(c), v3(a))), angle = (at: number, a: number, b: number) => { const x = sub(v3(a), v3(at)), y = sub(v3(b), v3(at)); return Math.acos(Math.max(-1, Math.min(1, dot(x, y) / (Math.hypot(...x) * Math.hypot(...y) || 1)))); };
+  for (let t = 0; t < last; t += 3) { const h = [0, 1, 2].map((k) => up(I[t + k])); if (Math.max(...h) > -16 && Math.min(...h) < 28) zone.push(t); }
+  for (let round = 0; round < 8; round++) {
+    const edge = new Map<number, number>(), done = new Set<number>(); let n = 0; for (const t of zone) for (let e = 0; e < 3; e++) edge.set(I[t + e] * 65536 + I[t + (e + 1) % 3], t);
+    for (const t of zone) for (let e = 0; e < 3 && !done.has(t); e++) {
+      const a = I[t + e], b = I[t + (e + 1) % 3], c = I[t + (e + 2) % 3], s = edge.get(b * 65536 + a); if (s === undefined || done.has(s)) continue; const d = [I[s], I[s + 1], I[s + 2]].find((v) => v !== a && v !== b)!;
+      if (d === c || edge.has(c * 65536 + d) || edge.has(d * 65536 + c) || angle(c, a, b) + angle(d, a, b) < Math.PI + 0.35) continue;
+      const A = way(a, b, c), B = way(b, a, d), m: V3 = [A[0] + B[0], A[1] + B[1], A[2] + B[2]], x = way(a, d, c), y = way(d, b, c), l = Math.hypot(...m); if (dot(x, m) < 0.5 * Math.hypot(...x) * l || dot(y, m) < 0.5 * Math.hypot(...y) * l) continue;
+      I[t] = a; I[t + 1] = d; I[t + 2] = c; I[s] = d; I[s + 1] = b; I[s + 2] = c; done.add(t); done.add(s); n++;
+    }
+    if (!n) break;
+  }
+  return I;
+}
+
 /** what `unfold` moved lies no deeper in the rim than it did */
 function offAgain(was: Float32Array, P: Float32Array, n: number, rim: Rim) {
   const e = 0.05;
