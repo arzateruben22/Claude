@@ -35,7 +35,13 @@ export interface Layout {
   legX: number; armX: number; pivY: number;
   upper: number; fore: number; hand: number; thigh: number; shin: number;
   footLen: number; heel: number; pitch: number; soleH: number;
+  /** how this one stands, if not as everybody does (Chad's own skeleton, spec.ts `frame`) */
+  stance?: Stance;
 }
+/** a stance of one's own (people/anim.ts): the arms hang `hang` degrees out from straight down (everybody: 7 and more with weight and muscle), the upper arm
+ *  `fwd` forward (4), the elbow bent `bend` (12); `knees` 1: standing still the legs are straight (everybody's stop 0.4 % short of their length, which puts
+ *  the knee some 3 cm forward: nothing on a block leg, a bent knee in a trouser leg) */
+export interface Stance { hang: number; fwd: number; bend: number; knees: number; /** how much more the seated forearm bends, degrees */ sit?: number }
 
 export function layout(L: Look): Layout {
   const b = L.build, H = b.H, s = H / 1.75, k = H * WIDTH, t = b.torso;
@@ -52,11 +58,14 @@ export function layout(L: Look): Layout {
   const headBase = H - Hh, shoulderTop = headBase - 0.004 * H, hipY = 0.375 * H;
   const kneeY = 0.265 * H + heel * 0.3, thigh = hipY - kneeY, shin = kneeY - ankleY;
   const thip = t.hip * k, leg = thip / 2 - 0.004;
+  // (a skeleton of his own goes with the sculpted figure: spec.ts `frame`)
+  const own = L.sculpt ? b.frame : undefined;
   return {
     s, H, W, Hh, D, tw: t.w * k, twaist: t.waist * k, thip, td: t.d * k, arm: b.arm * k, armD: b.arm * k * 1.05, leg, legD: Math.min(t.d * k * 0.92, leg * 1.05),
     ankleY, kneeY, hipY, waistY: 0.5 * H, shoulderTop, headBase,
     legX: thip / 2 - leg / 2, armX: (t.w * k) / 2 + (b.arm * k) / 2 + 0.004, pivY: shoulderTop - 0.035 * H,
-    upper: 0.15 * H, fore: 0.13 * H, hand: 0.1 * H, thigh, shin, footLen, heel, pitch, soleH,
+    upper: (own?.upper ?? 0.15) * H, fore: (own?.fore ?? 0.13) * H, hand: 0.1 * H, thigh, shin, footLen, heel, pitch, soleH,
+    ...(own ? { stance: own.stance } : null),
   };
 }
 

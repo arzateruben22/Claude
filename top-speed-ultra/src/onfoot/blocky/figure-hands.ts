@@ -51,14 +51,17 @@ const BLOCKS: [number, number] = [1.36, 1.14];
 /** whose finished hand somebody's is cut from: Chad's (a short nail), Luna's (a longer one) */
 const like = (id: HandsId) => HANDS[id].from ?? (id as 'luna' | 'chad');
 const builds = new Map<string, Build>();
-export function buildOf(id: HandsId, grow = 1): Build {
-  const had = builds.get(id + grow); if (had) return had;
-  const h = HANDS[id].shape, [size, broad] = SIZE[id] ?? BLOCKS, reach = HANDS[id].from ? h.reach ?? 1 : 1, X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1], bones: OwnBone[] = [{ from: [0, 0, 0], at: [0, 0, 0], d: Y, u: Z, l: X, L: 80, w: 40, dors: 12, palm: 14, sl: h.length, sw: h.breadth * broad, sd: h.depth * broad, k: -1, L0: 80 }];
+/** (2026-12-28, Chad's own figure after the owner's picture: "fuller, less spread hands") his hands on foot: the palm broader and deeper, the fingers thicker
+ *  and shorter. His hands at the wheel, and everybody's that are cut from his, are as they were */
+const FULL = { broad: 1.05, deep: 1.14, finger: 1.17, reach: 0.9 };
+export function buildOf(id: HandsId, grow = 1, full = false): Build {
+  const key = id + grow + (full ? 'f' : ''), had = builds.get(key); if (had) return had;
+  const h0 = HANDS[id].shape, h = full ? { ...h0, breadth: h0.breadth * FULL.broad, depth: h0.depth * FULL.deep, finger: h0.finger * FULL.finger } : h0, [size, broad] = SIZE[id] ?? BLOCKS, reach = full ? FULL.reach : HANDS[id].from ? h.reach ?? 1 : 1, X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1], bones: OwnBone[] = [{ from: [0, 0, 0], at: [0, 0, 0], d: Y, u: Z, l: X, L: 80, w: 40, dors: 12, palm: 14, sl: h.length, sw: h.breadth * broad, sd: h.depth * broad, k: -1, L0: 80 }];
   BONES_MM.forEach((S, f) => {
     const p0 = S[0][0] as V3; let at: V3 = [p0[0] * bones[0].sw, p0[1] * bones[0].sl, p0[2] * bones[0].sd];
     S.forEach((b, k) => { const t = Math.pow(h.taper, k), [L, w, dors, palm] = b[4], sl = h.length * (f < 4 ? reach : k ? Math.sqrt(reach) : 1); const o: OwnBone = { from: b[0] as V3, at, d: b[1] as V3, u: b[2] as V3, l: b[3] as V3, L: L * sl, w: w * h.breadth * broad * h.finger * t, dors: dors * h.depth * broad * h.finger * t, palm: palm * h.depth * broad * h.finger * t, sl, sw: h.breadth * broad * h.finger * t, sd: h.depth * broad * h.finger * t, k, L0: L }; bones.push(o); at = add(at, o.d, o.L); });
   });
-  const b: Build = { bones, size: (size * grow) / 1000, free: h.nail.free, nail: h.nail.width, fold: h.fold, slim: like(id) === 'luna' ? 0.1 : 0.05 }; builds.set(id + grow, b); return b;
+  const b: Build = { bones, size: (size * grow) / 1000, free: h.nail.free, nail: h.nail.width, fold: h.fold, slim: like(id) === 'luna' ? 0.1 : 0.05 }; builds.set(key, b); return b;
 }
 /** a point of the sculpted hand on this one's: each of its bones takes it, by its share */
 const _p: V3 = [0, 0, 0];
@@ -69,12 +72,12 @@ function warp(b: Build, L: Level, v: number): V3 {
 }
 
 /** how far up the arm from the wrist's joint a hand's own skin begins (m): what is above it runs on a little way under it */
-export const handFrom = (id: HandsId, grow = 1) => 22.5 * buildOf(id, grow).bones[0].sl * buildOf(id, grow).size;
+export const handFrom = (id: HandsId, grow = 1, full = false) => 22.5 * buildOf(id, grow, full).bones[0].sl * buildOf(id, grow, full).size;
 
 /** where an arm is: t down it from the shoulder's joint, o out from its line (the hand's back), z forward (the thumb's side) */
 export interface HandArm { P(t: number, o: number, z: number): V3; N: V3; W: V3; sd: number }
 export interface HandOn {
-  id: HandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; lod: 0 | 1 | 2; /** a rounder hand across a room, where the figure's weight leaves room for it */ round?: boolean; /** the lighter hands, where an outfit leaves the figure less room */ slim?: boolean; /** and the lighter rings */ light?: boolean; /** how far down the arm the wrist's joint is (m) */ wr: number;
+  id: HandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; /** Chad's own fuller hands (FULL) */ full?: boolean; lod: 0 | 1 | 2; /** a rounder hand across a room, where the figure's weight leaves room for it */ round?: boolean; /** the lighter hands, where an outfit leaves the figure less room */ slim?: boolean; /** and the lighter rings */ light?: boolean; /** how far down the arm the wrist's joint is (m) */ wr: number;
   /** the bones: the hand, and the first of this hand's fifteen */
   hand: number; first: number; /** the forearm's: the skin above the wrist's crease stays with it */ fore: number;
   skin: number; nail: number; glove?: number | null; /** the outfit's own work on its gloves */ trim?: 'race' | 'santa'; /** no strap: a watch is there */ bare?: boolean;
@@ -84,7 +87,7 @@ export interface HandOn {
   tone?: number; soft?: number; rough?: number;
 }
 export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
-  const b = buildOf(o.id, o.grow), which = o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod, S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
+  const b = buildOf(o.id, o.grow, o.full), which = o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod, S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
   const place = (p: V3): V3 => A.P(o.wr + p[1] * S, p[2] * S, p[0] * S), turn = (n: V3): V3 => unit([0, 1, 2].map((k) => A.W[k] * n[0] + D[k] * n[1] + A.N[k] * n[2]) as V3), mirrored = dot(cross(A.W, D), A.N) < 0;
   const flared = !!HANDS[o.id].from /* (the arm widens above the wrist, and its light with it) */, skin = rgb(gl ?? o.skin), lum = skin[0] * 0.21 + skin[1] * 0.72 + skin[2] * 0.07, own = HANDS[o.id].shape.nail, set = flared ? { ...own, bed: own.bed + 0.24 * smooth(0.16, 0.03, lum) } : own /* (a darker hand's nail bed is deeper too) */, nail = rgb(o.nail), palm = HANDS[o.id].from && gl === null ? rgb(HANDS[o.id].palm ?? toneOf(o.skin).palm) : null;
   // the hand, and near, their own nails set in it (none under a glove)
@@ -203,14 +206,18 @@ export const POSES: Record<HandPoseName, HandPose> = {
   fist: { f: [[64, 80, 48, 0], [68, 82, 50, 0], [70, 82, 50, 0], [72, 78, 48, 0]], t: [24, 30, 40, 36] },
   point: { f: [[-6, -4, -2, 0], [54, 74, 44, 0], [60, 76, 46, 0], [64, 74, 44, 0]], t: [20, 24, 34, 30] },
 };
+/** how Chad's fuller hands hang (2026-12-28, the owner's picture): the fingers together and curled, the thumb down along the first */
+const HANG: HandPose = { f: [[14, 22, 12, -6], [18, 26, 14, -1], [22, 28, 15, 4], [26, 28, 15, 10]], t: [8, 8, 12, 10, 0] };
+/** and how much of the sculpted hand's creases, veins and relief they keep: the picture's are smooth */
+export const FULL_SKIN = 0.45;
 const DEG = Math.PI / 180, _q = new THREE.Quaternion(), _x = new THREE.Vector3();
 export interface Side { len: number[]; pad: number[]; sd: 1 | -1; hand: number; fing: number; bones: THREE.Bone[]; flex: THREE.Vector3[]; aside: THREE.Vector3[]; long: THREE.Vector3[]; now: Float32Array; want: HandPoseName; set: boolean }
 export class HandRig {
   readonly bones: THREE.Bone[] = []; readonly sides: Side[] = [];
   /** the first of a hand's fifteen in the whole skeleton (`from`: how many come before these) */
   first = (sd: number) => this.from + (sd > 0 ? 0 : 15);
-  constructor(readonly id: HandsId, readonly sk: THREE.Bone[], joints: V3[], armAngle: number, private from: number, grow = 1) {
-    const b = buildOf(id, grow), sn = Math.sin(armAngle), cs = Math.cos(armAngle);
+  constructor(readonly id: HandsId, readonly sk: THREE.Bone[], joints: V3[], armAngle: number, private from: number, grow = 1, /** Chad's own fuller hands (FULL), and how they hang */ readonly full = false) {
+    const b = buildOf(id, grow, full), sn = Math.sin(armAngle), cs = Math.cos(armAngle);
     for (const sd of [1, -1] as const) {
       const D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], wr = joints[sd > 0 ? B.handL : B.handR], at = (p: V3): V3 => [0, 1, 2].map((k) => (W[k] * p[0] + D[k] * p[1] + N[k] * p[2]) * b.size) as V3, way = (p: V3) => new THREE.Vector3(...([0, 1, 2].map((k) => W[k] * p[0] + D[k] * p[1] + N[k] * p[2]) as V3)).normalize();
       void wr; const s: Side = { len: [], pad: [], sd, hand: sd > 0 ? B.handL : B.handR, fing: sd > 0 ? B.fingL : B.fingR, bones: [], flex: [], aside: [], long: [], now: new Float32Array(21), want: 'rest', set: false };
@@ -237,7 +244,7 @@ export class HandRig {
     for (const s of this.sides) {
       const h = this.sk[s.hand], held = h.userData.holds as { as: HandPoseName; left: number } | undefined; let name = s.want; if (held && held.left > 0) { held.left--; name = held.as; }
       // (how far the shared animation closes the hand: 14 degrees as it hangs, less as it opens in talk)
-      const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = CLOSED[this.id]?.[name] ?? POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
+      const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = (this.full && name === 'rest' ? HANG : CLOSED[this.id]?.[name]) ?? POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
       for (let i0 = 0; i0 < 21; i0++) { const f = Math.min(4, i0 >> 2), j = i0 - f * 4, v = f < 4 ? a.f[f][j] : (a.t[j] ?? 0) + (name === 'cup' && j === 1 ? this.snug : 0), w = f < 4 ? POSES.open.f[f][j] : POSES.open.t[j] ?? 0, life = name === 'rest' && j < 2 && f < 4 ? 1.6 * Math.sin(t * 0.5 + f * 1.1 + s.sd) : 0, i = f * 4 + j; s.now[i] += (lerp(v, w, e) + life - s.now[i]) * k; }
       this.lay(s, s.now);
     }
@@ -256,7 +263,7 @@ function handSheet() {
   handsReady = new Promise((ok) => { const i = new Image(); i.onload = () => { t.dispose(); t.image = i; t.needsUpdate = true; ok(); }; i.onerror = () => ok(); i.src = handUrl; });
   return t;
 }
-export function handed<M extends THREE.MeshStandardMaterial>(m: M, deep = 1): M {
+export function handed<M extends THREE.MeshStandardMaterial>(m: M, deep = 1, /** a name for a `deep` that others on the same material do not have */ tag = ''): M {
   const own = m.onBeforeCompile; let key = m.customProgramCacheKey; const u = { value: handSheet() };
   m.onBeforeCompile = (sh, r) => {
     own.call(m, sh, r); sh.uniforms.tHand = u;
@@ -295,7 +302,7 @@ if ( handStone + handMetal > 0.0 ) {
 }`);
     sh.fragmentShader = f;
   };
-  Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, get: () => { const k = key; return () => k.call(m) + '|hands'; }, set: (g: () => string) => { key = g; } });
+  Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, get: () => { const k = key; return () => k.call(m) + '|hands' + tag; }, set: (g: () => string) => { key = g; } });
   return m;
 }
 
