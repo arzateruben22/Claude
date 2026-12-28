@@ -9,6 +9,7 @@ import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPi
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import { clearanceAll, doorClearance } from '../preview/car-doors';
 import { SPAWN_BACK, SPAWN_SIDE } from '../onfoot/engine/lot-arrival';
+import './render/eye-plane';   // (before any material: no surface with a corner in the eye's own plane is drawn over the cabin)
 import * as THREE from 'three';
 import { followReturn, FreewayReturn, freewayReturn } from './world/FreewayReturn';
 import { RunHighlights } from './runHighlights';
@@ -6010,7 +6011,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.crossing.ride(this.car.hover?.sink ?? 0);             // (a floating body still settling: the seat you left goes down with it)
       this.crossing.drive(this.camera, dt);
       this.setDoor(this.crossing);
-      this.car.stepOut(this.crossing.outside ? null : this.crossing, this.camera.position, dt);
+      this.car.stepOut(this.crossing.outside ? null : this.crossing, this.camera, dt);
       return;
     }
     this.car.stepOut(null);

@@ -1,4 +1,4 @@
-// The economy's logic without a browser (node --experimental-strip-types tests/progress.mjs): active miles, the unlock
+// The economy's logic without a browser (node --experimental-transform-types tests/progress.mjs): active miles, the unlock
 // gates, Road Points and the Dec 31 rule, speed-bonus cash, the venue passport and its daily caps, daily goals and
 // streaks on a mocked clock, the guardrail copy, and that a car you already own stays owned.
 import * as P from '../src/game/progress.ts';
@@ -352,9 +352,10 @@ function drive(pr, secs, mph, o = {}) {
   const { readFileSync } = await import('node:fs');
   const g = readFileSync(new URL('../src/game/Game.ts', import.meta.url), 'utf8');
   const boot = g.match(/\n  constructor\([\s\S]*?\n  \}/)?.[0] ?? '';
-  const iE = boot.indexOf('this.profile.setEarnedCars(this.progress.earnedCars())'), iS = boot.indexOf('this.syncStoreCars()');
+  const iE = boot.search(/^ {4}this\.earnedCars\(\);/m), iS = boot.search(/^ {4}this\.syncStoreCars\(\);/m);
+  const earnBody = g.match(/\n  private earnedCars\([\s\S]*?\n  \}/)?.[0] ?? '';
   const syncBody = g.match(/\n  private syncStoreCars\([\s\S]*?\n  \}/)?.[0] ?? '';
-  ok(iE > 0 && iS > iE && syncBody.includes('this.profile.setStoreCars(owned, all)'),
+  ok(iE > 0 && iS > iE && earnBody.includes('p.setEarnedCars(this.progress.earnedCars())') && syncBody.includes('this.profile.setStoreCars(owned, all)'),
     'Game.ts constructor restores earned cars before syncStoreCars reconciles the store entitlements');
 }
 

@@ -10,6 +10,7 @@
 // Online (the Fable voice design, PROJECT_OC_HANDOFF.md): an SFU with TURN replaces this peer-to-peer mesh (a mesh
 // would expose players' IP addresses to each other, and it does not scale); the same gain and panner graph stays.
 
+import { speaker, wake } from '../game/audio/pageSound';
 import type { ChatTransport, Signal } from './transport';
 import { RADII } from './proximity';
 
@@ -53,8 +54,8 @@ export class Voice {
       this.track.enabled = false;                // push-to-talk: silent until held
       this.ctx = this.audio();
       if (!this.ctx) { this.ctx = new AudioContext(); this.ownCtx = true; }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
-      this.bus = this.ctx.createGain(); this.bus.gain.value = this.volume(); this.bus.connect(this.ctx.destination);
+      if (this.ctx.state !== 'running') wake(this.ctx);
+      this.bus = this.ctx.createGain(); this.bus.gain.value = this.volume(); this.bus.connect(speaker(this.ctx));
       this.on = true;
       return true;
     } catch (e) {

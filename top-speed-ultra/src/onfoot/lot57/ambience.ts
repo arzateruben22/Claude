@@ -1,5 +1,6 @@
 // The room spills through open doors. The tire wash follows the pavement outside,
 // strongest on Orangewood and next to the two legs of Dupont.
+import { pageAway, speaker, wake } from '../../game/audio/pageSound';
 import { PLAN } from './coords';
 import { VenueMusic } from '../engine/venue-music';
 
@@ -50,7 +51,6 @@ export class PatioSound {
     if (!this.volume || (!this.ambient && !this.station) || !window.AudioContext) return;
     window.addEventListener('pointerdown', this.start, true);
     window.addEventListener('keydown', this.start, true);
-    document.addEventListener('visibilitychange', this.visibility);
   }
 
   /** (2026-12-21, Chad's "Fan Club") the level for a sound effect: the game's master sound slider (0 when muted) */
@@ -62,12 +62,12 @@ export class PatioSound {
 
   private start = () => {
     if (this.ctx) {
-      if (this.ctx.state !== 'running' && !this.muted) void this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running' && !this.muted) wake(this.ctx);
       return;
     }
     try {
       const c = this.ctx = new AudioContext();
-      this.master = c.createGain(); this.master.gain.value = 0; this.master.connect(c.destination);
+      this.master = c.createGain(); this.master.gain.value = 0; this.master.connect(speaker(c));
       const gain = () => { const g = c.createGain(); g.gain.value = 0; g.connect(this.master); return g; };
       this.road = gain(); this.voices = gain(); this.music = gain();
       const noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), samples = noise.getChannelData(0);
@@ -90,18 +90,13 @@ export class PatioSound {
       this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.connect(this.music);
       const source = c.createGain(); source.connect(this.wall);
       this.tune = new VenueMusic(c, source, 'lot');
-      void c.resume().catch(() => {});
+      wake(c);
     } catch { this.dispose(); } // contexts can be unavailable in an embedded browser
-  };
-
-  private visibility = () => {
-    if (this.ctx && document.hidden) void this.ctx.suspend().catch(() => {});
-    else if (this.ctx && !this.muted) void this.ctx.resume().catch(() => {});
   };
 
   update(x: number, z: number, open: boolean, share: number, night: number, paused: boolean) {
     const c = this.ctx;
-    if (!c || document.hidden) return;
+    if (!c || pageAway()) return;
     const t = c.currentTime;
     if (t < this.next && this.muted === paused && this.live === (open && this.station > 0)) return;
     this.next = t + .16; this.muted = paused;
@@ -122,7 +117,6 @@ export class PatioSound {
   dispose() {
     window.removeEventListener('pointerdown', this.start, true);
     window.removeEventListener('keydown', this.start, true);
-    document.removeEventListener('visibilitychange', this.visibility);
     // (back in the car: the music fades out, then the context goes; the drive's own radio never plays over it)
     const c = this.ctx;
     this.tune?.stop(0.6); this.tune = undefined;
