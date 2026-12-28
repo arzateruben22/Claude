@@ -47,7 +47,7 @@ import { buildHouse, frame as houseFrame, HouseGrid, whereIs } from './venues/ho
 import { DEST, buildFrames, installGallery, roomAt } from './venues/house/gallery';
 import { HALF_W, DEPTH, HOUSE_NAME } from './venues/house/def';
 import { mountStudio } from '../ui/house';
-import { JOG, Player, STEP, View, Goal } from './lot57/player';
+import { JOG, Player, STEP, View, Goal, WALK } from './lot57/player';
 import { Input, Action } from './lot57/input';
 import { Hud, loading, doneLoading } from './lot57/hud';
 import { readDriver, driverPerson, eyeHeight } from './lot57/driver';
@@ -67,6 +67,7 @@ import { glassLight } from '../ui/chatGlass';
 import { PatioSound } from './lot57/ambience';
 import { Look } from './lot57/look';
 import { TagChase } from './lot57/tagChase';
+import { cashBag } from '../game/splashView';
 import { rivalCar } from './lot57/tagSpot';
 import { LotFans } from './lot57/fans';
 import { fanClubGate, arcPlaces, FAN } from './engine/fan-club';
@@ -602,6 +603,7 @@ async function main(page: Embed, o: MountOptions) {
     parked.update(player.x, player.z, true);
     dynamic = [...venue.closedOnly, ...venue.openOnly, schefllerDoor];
     refreshDynamic();
+    if (firstTime && embed?.round && Math.hypot(player.x + 5, player.z - 13) > 3) crowd.gateArrival();
     updatePlace(true);
     hud.setCrowd(level);
     hud.setClockMode(live, clock.day, clock.hour);
@@ -716,13 +718,11 @@ async function main(page: Embed, o: MountOptions) {
   });
 
   // Cops & Robbers' stash (the game passes it during a round, Lot 57 only): a gold bag on the ground with a tall gold
-  // beam over it, so it reads from the car. Two draw calls, no texture, no shadow; nothing at all outside a round.
+  // beam over it, so it reads from the car. Two draw calls, no shadow, nothing outside a round.
   const stash = embed?.stash ? (() => {
     const at = embed.stash!, [sx, sz] = toLocal(at.x, at.z);
-    const hits = new THREE.Raycaster(new THREE.Vector3(sx, 60, sz), new THREE.Vector3(0, -1, 0), 0, 70).intersectObjects(world.children, true), hit = hits[hits.length - 1];   // (the lowest hit: the ground, not the string lights over it)
-    const g = new THREE.Group(); g.name = 'tag-stash'; g.position.set(sx, hit ? hit.point.y : 0, sz);
-    const gold = new THREE.MeshBasicMaterial({ color: 0xffcf4a, toneMapped: false, fog: false });
-    const bag = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), gold); bag.scale.set(1, 0.85, 1); bag.position.y = 0.32; bag.name = 'tag-stash-bag';
+    const g = new THREE.Group(); g.name = 'tag-stash'; g.position.set(sx, grid.height(sx, sz), sz);
+    const bag = cashBag(); bag.name = 'tag-stash-bag'; bag.scale.setScalar(1.2); bag.rotation.y = -Math.PI / 2;
     // (a soft column of light, 2026-12-22: fades up its height and to nothing at its edges; the flat tint read as a slab)
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 7, 24, 1, true).translate(0, 3.5, 0),
       new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
@@ -731,15 +731,17 @@ async function main(page: Embed, o: MountOptions) {
     beam.name = 'tag-stash-beam'; beam.renderOrder = 5;
     for (const m of [bag, beam]) { m.castShadow = m.receiveShadow = false; m.userData.retroSkip = true; }
     g.add(bag, beam); scene.add(g);
-    player.tapPace = JOG;   // (a tap jogs: walking there and back is 43 s, longer than the Cop gives you)
     let t = 0;
-    return { tick(dt: number) { t += dt; g.visible = at.live(); bag.position.y = 0.32 + Math.sin(t * 2.4) * 0.06; bag.rotation.y = t * 0.8; } };
+    return { x: sx, z: sz, group: g, tick(dt: number) {
+      t += dt; g.visible = at.live();
+      bag.material.emissiveIntensity = 0.45 + night * 0.28 + (reduced ? 0 : Math.sin(t * 3) * 0.1);
+    } };
   })() : null;
 
   // Cops & Robbers on foot (lot57/tagChase.ts): the mitt, the computer driver, the paint. First person for the round.
   const lotSoft: { x: number; z: number; r: number }[] = [];
   const chase = embed?.round && rival ? new TagChase({
-    round: embed.round, scene, camera, player, set, grid, car: rival, sleeve: personOpts.outfit[0]?.color ?? 0x2b3440,
+    round: embed.round, scene, camera, player, set, grid, car: rival, overlay: canvas.parentElement!, sleeve: personOpts.outfit[0]?.color ?? 0x2b3440,
     people: (out) => { crowd.soft(out); if (visitors) { visitors.soft(lotSoft, 0); for (let i = 0; i < lotSoft.length; i++) out.push(lotSoft[i]); } return out.length; },
     bus: () => patioSound.bus, reduced: () => reduced, night: () => night,
   }) : null;
@@ -816,7 +818,28 @@ async function main(page: Embed, o: MountOptions) {
   ];
   const returning = () => player.path && player.pathGoal?.spot === 'car';
   let followWalk = false;
+  // During a chase the route button runs the whole distance even on a repeat tap or a hold.
+  // Collecting the stash turns the guided run back to the driver's door. Steering always takes over.
+  const runGoal = () => embed?.round?.splash.bag.on ? 'Bag' : embed?.stash?.live() ? 'Stash' : 'Car';
+  const carLabel = hud.car.getAttribute('aria-label');
+  const updateRun = () => {
+    const goal = inRound() ? runGoal() : undefined;
+    hud.car.toggleAttribute('data-running', !!goal && !!player.path && !!player.pathGoal?.spot);
+    if (goal === hud.car.dataset.run) return;
+    if (goal) hud.car.dataset.run = goal; else delete hud.car.dataset.run;
+    hud.car.lastChild!.textContent = goal ?? 'Car';
+    hud.car.setAttribute('aria-label', goal ? 'Run to ' + (goal === 'Car' ? 'your car' : 'the ' + goal.toLowerCase()) : carLabel ?? 'Car');
+    player.tapPace = goal ? JOG : WALK;
+  };
+  if (chase) updateRun();
+  const runTo = () => {
+    if (!embed?.round?.out()) return null;
+    const goal = runGoal(), bag = embed.round.splash.bag;
+    const at = goal === 'Bag' ? { x: bag.x - ORIGIN.x, z: bag.z - ORIGIN.z } : goal === 'Stash' ? stash! : lot.door;
+    return tapGo(at.x, at.z, { spot: goal.toLowerCase() });
+  };
   const walkToCar = (skip: boolean) => {
+    if (inRound()) { followWalk = !reduced; return !!runTo(); }
     if (doings.joined || doings.pending) doings.leave();
     if (!skip && schefller?.house.toCar()) { showPath(null); hud.toast('Walking to your car · hold Car to skip', 3); return true; }
     if (skip || returning()) {
@@ -873,6 +896,9 @@ async function main(page: Embed, o: MountOptions) {
     ray.setFromCamera(ndc, camera);
     const o = ray.ray.origin, d = ray.ray.direction, v = new THREE.Vector3();
     const hits = ray.intersectObjects(tapMeshes(), false), h = hits[0], tWorld = h ? h.distance : Infinity;
+    if (inRound() && stash?.group.visible && (ray.intersectObject(stash.group, true)[0]?.distance ?? Infinity) < tWorld + 0.25) {
+      followWalk = !reduced; return runTo();
+    }
     const inside = schefller?.tap(ray, tWorld);
     if (inside !== undefined) { lastTap = { kind: 'ground', id: null }; showPath(inside); hud.fadeHint(); return inside; }
     // a seat the tap lands on (the ray's first hit is on or right by it) or passes very close to, no farther than
@@ -959,16 +985,28 @@ async function main(page: Embed, o: MountOptions) {
     player.step(stick);
     schefller?.step(Math.hypot(stick.x, stick.y) > 0.15);
     if (lastCall.left()) { setAccess(false); refreshDynamic(); }
-    if (followWalk && !reduced && (returning() || lastCall.guiding || (!!studioWalk && studioWalk === player.path)) && player.speed > 0.2) {
-      const d = Math.atan2(player.vx, player.vz) - player.yaw;
-      player.look(clamp(4 * Math.atan2(Math.sin(d), Math.cos(d)), -2.1, 2.1) * STEP, 0);
+    const guided = chase && inRound() && player.path && player.pathGoal?.spot;
+    if (guided === 'stash' && embed!.round!.splash.rules.stashTaken) runTo();
+    if (followWalk && !reduced && (guided || returning() || lastCall.guiding || (!!studioWalk && studioWalk === player.path)) && player.speed > 0.2) {
+      let heading = Math.atan2(player.vx, player.vz);
+      // On the guided run back, glance across the aisle at the other runner.
+      // Turn toward the door again in time to board. A drag takes over the view.
+      if (guided === 'car' && chase?.bot.here && Math.hypot(player.x - lot.door.x, player.z - lot.door.z) > 8) {
+        const dx = chase.bot.x - player.x, dz = chase.bot.z - player.z;
+        if (Math.hypot(dx, dz) < 18 && doings.canSee(chase.bot.x, chase.bot.z)) {
+          const a = Math.atan2(dx, dz) - heading;
+          heading += clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.8, 1.8);
+        }
+      }
+      const d = heading - player.yaw;
+      player.look(clamp(4 * Math.atan2(Math.sin(d), Math.cos(d)), -2.1, 2.1) * STEP, guided ? (-0.1 - player.pitch) * 4 * STEP : 0);
     }
   };
   /** the world's own time: the regulars, the staff, the order and the conversation (rendered or not) */
   let dressed = 0;
   const worldStep = (dt: number, cam: THREE.Camera | null) => {
     player.eyePos(crowd.you);
-    crowd.update(dt, cam, player);
+    crowd.update(dt, cam, player, chase?.makeRoom);
     if (crowd.view.stats.lod1Built !== dressed) { dressed = crowd.view.stats.lod1Built; look.wear(crowd.view.root); }   // (a body that has just come: Low's look on it before its first frame, not after)
     doings.tick(dt);
     fans?.tick(dt);
@@ -1133,6 +1171,7 @@ async function main(page: Embed, o: MountOptions) {
     updateAvatar(dt);
     schefller?.frame(dt);
     stash?.tick(dt);
+    if (chase) updateRun();
     parked.update(player.x, player.z);
     // the camera
     const fov = innerHeight > innerWidth ? 78 : 62;

@@ -18,7 +18,7 @@ import { fanClubGate } from '../engine/fan-club';
 import type { ColliderSet } from './collide';
 import { ORIGIN } from './coords';
 import { FootBot, type FootOrders } from './footBot';
-import { armPose, poseBones } from './npcs';
+import { armPose, poseBones, type Npc } from './npcs';
 import type { Player } from './player';
 import { blocksSight } from './sight';
 import { tagSound } from './tagSound';
@@ -28,6 +28,7 @@ type Soft = { x: number; z: number; r: number };
 export interface ChaseWorld {
   round: FootRound; scene: THREE.Scene; camera: THREE.PerspectiveCamera; player: Player; set: ColliderSet; grid: WalkGrid;
   car: { x: number; z: number; face: number };
+  overlay: HTMLElement;
   sleeve: number;
   /** everyone on their feet but you, written into `out`; the new count */
   people(out: Soft[]): number;
@@ -51,6 +52,8 @@ export class TagChase {
   private readonly q = new THREE.Quaternion(); private readonly ax = new THREE.Vector3();
   private readonly wall: NonNullable<FootRound['splash']['wall']>;
   private readonly glow: THREE.MeshStandardMaterial[] = [];
+  private readonly pin = document.createElement('span');
+  private readonly head = new THREE.Vector3();
   private gated = false;   // (Chad's Fan Club emote waits while the round is on)
   private worn = 0; private bob = 0; private toss = 9; private eta = -1; private shown: Person | null = null;
   /** everything of the chase's in the scene (tests: its draw calls) */
@@ -83,7 +86,9 @@ export class TagChase {
       });
       w.scene.add(p.group); return p;
     };
-    this.blue = person(0x1f6fe0); this.gold = person(PAINT.robber);
+    this.blue = person(PAINT.cop); this.gold = person(PAINT.robber);
+    this.pin.dataset.tagRunner = ''; this.pin.setAttribute('aria-hidden', 'true');
+    w.overlay.appendChild(this.pin);
     this.boneB = poseBones(this.blue); this.boneG = poseBones(this.gold);
     this.mitt = new Splasher(w.sleeve);
     w.camera.add(this.mitt.group);
@@ -115,6 +120,34 @@ export class TagChase {
     this.people.length = this.w.people(this.people);
     return this.bot.step(dt, this.w.player, this.people, this.orders, this.eta < 0 ? 1e9 : this.eta);
   }
+
+  // Arriving guests see the nearer runner coming. Take one step to the clear side,
+  // then ease back into stride. The same offset moves the body and its walking circle.
+  readonly makeRoom = (n: Npc, dt: number) => {
+    const { player, round, grid } = this.w, bot = this.bot;
+    let x = 0, z = 0;
+    if (round.live() && round.out()) {
+      const other = bot.here && Math.hypot(n.x - bot.x, n.z - bot.z) < Math.hypot(n.x - player.x, n.z - player.z);
+      const p = other ? bot : player;
+      if (p.speed > 0.6) {
+        const dx = n.x - p.x, dz = n.z - p.z, fx = p.vx / p.speed, fz = p.vz / p.speed;
+        const ahead = dx * fx + dz * fz, cross = dx * fz - dz * fx;
+        if (ahead > -0.65 && ahead < 3.6 && Math.abs(cross) < 1.15) {
+          const side = Math.sign(cross + n.ox * fz - n.oz * fx) || 1;
+          const step = side * Math.min(1, 1.15 - Math.abs(cross));
+          x = step * fz; z = -step * fx;
+          if (!grid.clear(n.x, n.z, n.x + x, n.z + z)) x = z = 0;
+        }
+      }
+    }
+    const k = Math.min(1, dt * (x || z ? 1.65 : 0.85) / (Math.hypot(x - n.ox, z - n.oz) || 1));
+    x = n.x + n.ox + (x - n.ox) * k; z = n.z + n.oz + (z - n.oz) * k;
+    if (n.group) for (const m of n.group.members) {
+      if (m !== n && Math.hypot(m.x + m.ox - x, m.z + m.oz - z) < 0.62) return;
+    }
+    if (grid.isFree(x, z)) { n.ox = x - n.x; n.oz = z - n.z; n.y = grid.height(x, z); }
+    else n.ox = n.oz = 0;
+  };
 
   private happened(e: SplashEvent) {
     const s = this.w.round.splash, bus = this.w.bus(), v = this.view;
@@ -148,14 +181,31 @@ export class TagChase {
     if (p !== this.shown) { if (this.shown && seen) this.view.burst(this.it.x, this.it.y + 1, this.it.z, 1, 0, 0, 20); this.shown = p; }
     this.blue.group.visible = seen && !gold; this.gold.group.visible = seen && gold;
     if (seen) {
-      const lit = 0.4 * this.w.night(); for (const m of this.glow) m.emissiveIntensity = lit;
+      const lit = 0.12 + 0.5 * this.w.night(); for (const m of this.glow) m.emissiveIntensity = lit;
       const y = this.w.grid.height(b.x, b.z);
       p.group.position.set(b.x, y - (1 - b.k) * 0.5, b.z); p.group.rotation.y = b.h; p.group.userData.floor = y;
       p.play(b.phase === 'on' && b.speed > 0.25 ? 'walk' : 'idle');
       p.update(dt);
-      const t = this.toss, lift = t < 0.35 ? 50 + 70 * Math.sin(Math.PI * t / 0.35) : 34;
-      armPose(p, 'R', b.k, t < 0.35 ? 40 : 82, lift, this.q, this.ax, gold ? this.boneG : this.boneB);
+      // A quick wave with each splash, then the arm swings with the stride again.
+      const t = this.toss;
+      if (t < 0.45) {
+        const wave = Math.sin(Math.PI * t / 0.45);
+        armPose(p, 'R', b.k * wave, 40, 50 + 70 * wave, this.q, this.ax, gold ? this.boneG : this.boneB);
+      }
     }
+    // One chevron over the runner, only where we can see them. Keep clear of both HUD bands.
+    const mark = live && seen && first && round.out() && !s.bag.on && b.k > 0.8 && this.w.set.ray(P.x, P.z, b.x, b.z, blocksSight) >= 1;
+    let pin = false;
+    if (mark) {
+      const v = this.head.copy(p.group.position); v.y += 2.18; v.project(cam);
+      const x = (1 + v.x) * innerWidth / 2, y = (1 - v.y) * innerHeight / 2;
+      pin = v.z < 1 && v.z > -1 && x > 24 && x < innerWidth - 24 && y > 123 && y < innerHeight - 112;
+      if (pin) {
+        this.pin.style.color = gold ? '#ffcf4a' : '#5aa9ff';
+        this.pin.style.transform = `translate3d(${Math.round(x) - 13}px,${Math.round(y) - 16}px,0)`;
+      }
+    }
+    this.pin.hidden = !pin;
     if (live) this.view.frame(cam, dt, s, this.sides, this.worn > 0.3 ? this.mitt.nest : null); else this.view.hide();
     if (live && gold && seen && !s.bag.on) this.view.carry(b.x, this.w.grid.height(b.x, b.z) - (1 - b.k) * 0.5, b.z, b.h);
   }
@@ -173,6 +223,7 @@ export class TagChase {
     if (s.wall === this.wall) s.wall = s.stand = null;   // (a walk built after this one keeps its own)
     this.w.round.page = null;
     fanClubGate.block('cops-round', false);
+    this.pin.remove();
     this.blue.dispose(); this.gold.dispose();
   }
 }

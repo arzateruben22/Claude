@@ -37,6 +37,12 @@ const SPLAT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 const CSS = `
 .tag-foot-live #viewBtn, .tag-foot-live #act2, .tag-foot-live #hint, .tag-foot-live #segView, .tag-foot-live #tc { display: none !important; }
 .tag-foot-card #viewBtn { display: none !important; }
+#car[data-run] { color: #e2eeff; background: #0c1b30; border: 2px solid #99c6ff; padding-inline: 12px; }
+#car[data-run="Stash"], #car[data-run="Bag"] { color: #281900; background: #ffcf4a; border-color: #fff1a4; box-shadow: 0 3px 14px #25190066; }
+#car[data-run]:not([data-run="Car"]) svg { display: none; }
+#car[data-run]:not([data-run="Car"])::before { content: '$'; color: #ffcf4a; background: #362411; width: 19px; height: 19px; border-radius: 50%; font: 900 14px/19px ${font}; text-align: center; }
+[data-tag-runner] { position: fixed; top: 0; left: 0; width: 26px; height: 16px; z-index: 2147481000; pointer-events: none; filter: drop-shadow(0 1px 3px #06101d) drop-shadow(0 0 4px currentColor); }
+[data-tag-runner]::before { content: ''; display: block; background: currentColor; width: 100%; height: 100%; clip-path: polygon(0 0,50% 36%,100% 0,100% 43%,50% 100%,0 43%); }
 .tag-foot-live #act { right: calc(22px + env(safe-area-inset-right)) !important; bottom: calc(140px + env(safe-area-inset-bottom)) !important; }
 [data-tag-splash] { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom)); width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; z-index: 2147483000;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
@@ -58,12 +64,13 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
   root.dataset.tagFoot = '';
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Cops & Robbers');
   Object.assign(root.style, {
-    position: 'fixed', top: 'calc(10px + env(safe-area-inset-top))', right: 'calc(64px + env(safe-area-inset-right))', zIndex: '2147483000',
+    position: 'fixed', top: 'calc(10px + env(safe-area-inset-top))', right: 'calc(72px + env(safe-area-inset-right))', zIndex: '2147483000',
     width: '184px', padding: '6px 8px 7px', borderRadius: '10px', pointerEvents: 'none', color: '#f6fbff', background: 'rgba(8,19,33,.94)',
     boxShadow: 'inset 0 0 0 1px #526072, inset 0 3px 0 #ffcf4a', font: `600 12px/1.2 ${font}`, display: 'grid', gap: '4px', boxSizing: 'border-box',
   } as Partial<CSSStyleDeclaration>);
   const row = (s: Partial<CSSStyleDeclaration> = {}) => { const e = document.createElement('div'); Object.assign(e.style, { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', whiteSpace: 'nowrap' }, s); root.appendChild(e); return e; };
   const top = row(), score = row({ fontSize: '11px', color: '#d7e4f5' }), mid = row({ minHeight: '16px' }), note = row({ justifyContent: 'flex-start', minHeight: '15px', font: `700 12px/1.15 ${mono}` });
+  note.dataset.tagFootLine = ''; note.setAttribute('role', 'status');
   const role = document.createElement('span'), time = document.createElement('time');
   Object.assign(role.style, { font: `800 12.5px/1 ${font}`, letterSpacing: '.05em', textTransform: 'uppercase' });
   Object.assign(time.style, { padding: '2px 6px', borderRadius: '6px', font: `700 13px/1 ${mono}`, color: '#081321', background: '#e9f1fb' });
@@ -87,11 +94,6 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
   // (a keyboard or a screen reader on the button itself: a click with no pointer behind it)
   key.addEventListener('click', (e) => { if (e.detail === 0) { press(true); press(false); } });
   key.style.display = 'none'; box.appendChild(key);
-
-  const line = document.createElement('p'); line.dataset.tagFootLine = ''; line.setAttribute('role', 'status');
-  Object.assign(line.style, { position: 'fixed', left: '50%', top: 'calc(118px + env(safe-area-inset-top))', transform: 'translateX(-50%)', margin: '0', padding: '7px 14px 8px', width: 'max-content', maxWidth: 'calc(100vw - 28px)', boxSizing: 'border-box',
-    borderRadius: '999px', textAlign: 'center', font: `800 16px/1.15 ${font}`, color: '#fff', background: '#081321e0', pointerEvents: 'none', display: 'none', zIndex: '2147483000' } as Partial<CSSStyleDeclaration>);
-  box.appendChild(line);
 
   // paint at the edges of your view for a second when you are splashed, never over the middle; none with reduced motion
   const paint = document.createElement('div'); paint.dataset.tagPaint = ''; paint.setAttribute('aria-hidden', 'true');
@@ -118,37 +120,38 @@ export function mountTagFoot(host: HTMLElement, press: (down: boolean) => void =
         onMe = v.onMe;
       }
       const side = v.robber ? GOLD : BLUE;
+      const running = !!host.querySelector('#car[data-running]');
+      const drive = !!host.querySelector('#act.on[aria-label="Drive"]');
       const status = v.over ? 'Time'
-        : v.lost ? 'Cop took the bag at the gate'
-        : v.loose ? (v.byMe ? 'Grab the bag' : 'Bag loose: get away')
+        : v.lost ? 'Cop took the bag'
+        : v.loose ? running ? 'Grab the bag' : 'Tap Bag to grab it'
         : v.robber && v.copEta !== null && v.copEta <= 0 ? `Cop at the gate · ${Math.max(0, Math.ceil(5 - v.door))}`
-        : v.slow ? 'Splashed: slowed'
-        : !v.robber && v.phase === 'car' ? 'In its car: get to yours'
-        : v.took && v.robber ? (v.copEta !== null ? `+$500 · Cop in ${Math.ceil(v.copEta)} s` : '+$500 · to your car')
-        : v.stash !== null ? `Stash · ${Math.round(v.stash)} m`
-        : v.robber && v.copEta !== null ? `Cop on the way · ${Math.ceil(v.copEta)} s`
+        : v.slow ? 'Splashed · slowed'
+        : !v.robber && v.phase === 'car' ? (drive ? 'Tap Drive' : 'Back to your car')
+        : v.took && v.robber ? (drive ? '+$500 · Tap Drive' : running ? '+$500 · Back to car' : '+$500 · Tap Car')
+        : v.stash !== null ? `${running ? 'Stash' : 'Tap Stash'} · ${Math.round(v.stash)} m`
+        : v.robber && v.copEta !== null ? `Cop in ${Math.ceil(v.copEta)} s`
         : v.robber ? 'Back to your car' : v.walking ? '3 splashes pop the bag' : '';
       const live = !v.over && v.walking, tank = Math.round(v.tank * 25);
       if (key.style.getPropertyValue('--tank') !== tank + '%') key.style.setProperty('--tank', tank + '%');
-      const next = [v.robber, clock(v.left), v.last, Math.round(v.you), Math.round(v.rival), status, v.count, v.loose, v.fair, v.tank < 1, v.line, live, v.to ? v.to.metres + '|' + v.to.turn.toFixed(1) : '', v.chase, !!v.result].join('|');
+      const next = [v.robber, clock(v.left), v.last, Math.round(v.you), Math.round(v.rival), status, v.count, v.loose, v.fair, v.tank < 1, live, v.to ? v.to.metres + '|' + v.to.turn.toFixed(1) : '', v.chase, !!v.result].join('|');
       if (next === last) return;
       last = next;
       host.classList.toggle('tag-foot-live', live);
       root.style.boxShadow = `inset 0 0 0 1px #526072, inset 0 3px 0 ${side}`;
       role.textContent = v.loose ? 'Bag loose' : v.robber ? 'Robber · Run' : 'Cop · Splash'; role.style.color = side;
       time.textContent = clock(v.left); time.style.background = v.last ? '#ffb02e' : '#e9f1fb';
-      score.textContent = `You ${money(v.you)} · ${money(v.rival)} Rival`;
+      score.textContent = `You ${money(v.you)} · ${money(v.rival)} CPU`;
       mid.style.display = live ? 'flex' : 'none';
       drops.setAttribute('aria-label', `${v.count} of 3 splashes on ${v.robber ? 'you' : 'the Robber'}`);
       drop.forEach((d, i) => { d.style.background = i < v.count ? BLUE : 'transparent'; });
       to.style.visibility = v.to && (v.chase || v.loose) ? 'visible' : 'hidden'; to.style.color = v.loose || !v.robber ? GOLD : BLUE;
-      if (v.to) { arrow.style.transform = `rotate(${v.to.turn}rad)`; far.textContent = v.to.metres + ' m'; }
+      if (v.to) { arrow.style.transform = `rotate(${v.to.turn}rad)`; far.textContent = (v.robber && !v.loose ? 'Cop ' : 'Bag ') + v.to.metres + ' m'; }
       note.textContent = status;
       note.style.color = v.lost || v.slow || (v.robber && v.copEta !== null && v.copEta <= 0) ? '#ff8a3d' : v.took && v.robber ? GOLD : side;
       key.style.display = live ? 'flex' : 'none';
       key.toggleAttribute('data-fair', v.fair); key.toggleAttribute('data-empty', v.tank < 1);
       key.style.setProperty('--p', v.robber ? '#ffb51f' : '#1564d6'); key.style.setProperty('--ink', v.robber ? '#241500' : '#fff');
-      line.style.display = v.line && !v.over ? 'block' : 'none'; line.textContent = v.line; line.style.boxShadow = `0 0 0 1.5px ${side}`;
       if (v.result && !cardT) {
         const r = v.result, k = document.createElement('span'), h = document.createElement('h2'), p = document.createElement('p'), q = document.createElement('p');
         k.textContent = 'Cops & Robbers · vs the computer'; Object.assign(k.style, { color: '#9be6ff', font: `700 11px/1.2 ${mono}`, textTransform: 'uppercase' });

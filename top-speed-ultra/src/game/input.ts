@@ -63,7 +63,14 @@ export class Input {
   private splashKey = false; private splashPad = false; private gasBridge = 0;
   get splashHeld() { return this.splashLive && (this.splashKey || this.splashPad || this.touch.splash); }
   setSplash(on: boolean) { if (on && !this.touch.splash && this.splashLive) this.queue.push('splash'); this.touch.splash = on; }
-  /** a round starts: no press of SPLASH left over from before it; pedals and steering as they are */
+  /** A physics step can run before the next frame consumes the action queue. */
+  takeSplash() {
+    const i = this.queue.indexOf('splash');
+    if (i < 0) return false;
+    this.queue.splice(i, 1);
+    return true;
+  }
+  /** Clear a previous round’s press without losing pedals or steering. */
   dropSplash() { this.touch.splash = this.splashKey = this.splashPad = false; this.queue = this.queue.filter((a) => a !== 'splash'); }
   // a touch pull of the handbrake holds at least this long after the thumb lets go: on a phone the same thumb is back on
   // GAS at once, and a flick is how the slide is started, so a quick flick must last long enough for the rear to let go

@@ -1,14 +1,9 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import type { Game } from '../game/Game';
 import { clock, money } from '../game/copsRobbers';
 import './tag-hud.css';
 
-// Cops & Robbers on the HUD: the score pill, your side, the three splashes on the
-// bag, an arrow to what matters most (the bag on the road, or the other car: a phone
-// has no live mirrors, so the Robber sees where the Cop is here), the Robber's cash drop, a line on the windscreen, the SPLASH button and the paint at the edges
-// of your view when you are splashed. It sits where the
-// activity guide does, so the speed, map and pedals stay where they are.
-// Updated by the HUD's ten-a-second tick, like ActivityHUD.
+// Scores and prompts tick with the HUD. The badge follows the camera every frame.
 export type TagView = NonNullable<ReturnType<Game['tagState']>>;
 export type TagHandle = { update: (v: TagView | null) => void };
 
@@ -20,18 +15,18 @@ const Bag = () => <svg className="tag-bag" aria-label="has the bag" role="img" w
 const metres = (m: number) => (m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km');
 
 function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: () => void; exit: () => void }) {
-  const r = v.result!;
+  const r = v.result!, set = r.set;
+  const margin = r.rival - r.you;
+  const tip = v.splash.onIt < 3 ? 'Hold Splash to chase' : 'Stay close for double cash';
+  const next = set.cleared ? 'Next · ' + set.next : set.done ? 'Rematch' : set.wins === 1 && set.losses === 1 ? 'Decider' : r.win ? 'Streak ' + r.streak : tip;
   return <section className="tag-result" data-win={r.win ? 'yes' : 'no'} aria-labelledby="tag-outcome" role="status">
-    <span className="tag-kicker">Cops &amp; Robbers · vs the computer</span>
-    <h2 id="tag-outcome">{r.win ? <>You win <b>{money(r.you)}</b> – {money(r.rival)}</> : <>Lost by <b>{money(r.rival - r.you)}</b></>}</h2>
-    <p className="tag-line">
-      {r.win ? <>Streak {r.streak}</> : <>{money(r.you)} – {money(r.rival)}</>}
-      {r.newBest ? <> · New best</> : r.best ? <> · Best {money(r.best)}</> : null}
-      {' · '}{r.credits ? '+' + r.credits + ' credits' : r.why}
-    </p>
+    {r.win && <div className="tag-party" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>}
+    <div className="tag-kicker"><strong>{set.rank}{!!r.credits && set.remaining > 0 && <small> · {set.remaining} to rank up</small>}</strong><span>{r.credits ? '+' + r.credits + ' credits' : r.why}</span></div>
+    <h2 id="tag-outcome">{r.win ? 'You win!' : margin > 0 ? 'Lost by ' + money(margin) : 'Bag decides'} <b>{money(r.you)} – {money(r.rival)}</b></h2>
+    <div className="tag-line"><span>{v.driver} (CPU) · {set.wins}–{set.losses}</span> <strong>{next}</strong></div>
     <div className="tag-actions">
-      <button type="button" data-tag-again onClick={again} disabled={!here}>{here ? 'Again' : 'Back to the street'}</button>
       <button type="button" onClick={exit}>Free Drive <small>{Math.ceil(r.left)}</small></button>
+      <button type="button" data-tag-again onClick={again} disabled={!here}>{here ? 'Again' : 'Back to the street'}</button>
     </div>
   </section>;
 }
@@ -55,8 +50,56 @@ function SplashKey({ v, game }: { v: TagView; game: Game }) {
     onPointerMove={(e) => { if (id.current !== e.pointerId) return; const gas = over(e, '.pedal.gas'); if (gas === input.touch.splash) { input.setSplash(!gas); input.touch.gas = gas; } }}
     onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
     <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M11 1.5c3.4 4.6 6.2 7.9 6.2 11.3a6.2 6.2 0 0 1-12.4 0C4.8 9.4 7.6 6.1 11 1.5z" fill="currentColor" /><circle cx="19.6" cy="18.4" r="2.6" fill="currentColor" /><circle cx="20" cy="6.5" r="1.7" fill="currentColor" /><circle cx="4" cy="21" r="1.7" fill="currentColor" /></svg>
-    <span>Splash</span>
+    <span>{s.tank < 1 ? 'Refill' : 'Splash'}</span>
   </button>;
+}
+
+// The numbers have already been earned. Let each bill land at its own score.
+function Bills({ cash, mine }: { cash: number; mine: boolean }) {
+  return <span className="tag-bills" title={money(cash)} data-side={mine ? 'you' : 'rival'} aria-hidden="true">
+    <i>$</i><i>$</i><i>$</i>
+  </span>;
+}
+
+function Badge({ game, v }: { game: Game; v: TagView }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => game.tagMarks.follow(({ x, y, edge, shown }) => {
+    const el = ref.current!;
+    el.hidden = !shown;
+    el.style.left = 'clamp(var(--pin-l), ' + x + '%, var(--pin-r))';
+    el.style.top = 'clamp(var(--pin-t), ' + y + '%, 55%)';
+    el.dataset.edge = String(edge);
+  }), [game]);
+  const s = v.splash, cop = !s.loose && v.role === 'robber', to = s.loose ? s.bagAt : v.rivalAt;
+  return <div ref={ref} className="tag-pin" data-cop={cop ? '' : undefined} data-ready={s.fair && !s.loose ? '' : undefined}>
+    <span>{cop ? <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 13l2-8h14l2 8v6h-3v-2H6v2H3z" fill="currentColor" />
+      <path d="M7 7h10l1 4H6zM5 13h4v2H5zm10 0h4v2h-4z" fill="#07306e" />
+    </svg> : <Bag />}</span>
+    {to && <b data-tag-rival={s.loose ? undefined : ''} title={s.loose ? 'The bag' : cop ? 'The Cop' : 'The Robber'}>
+      {cop ? 'Cop ' : ''}{metres(to.metres)}
+    </b>}
+  </div>;
+}
+
+function Direction({ to }: { to: NonNullable<TagView['dropAt']> }) {
+  return <><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" style={{ transform: 'rotate(' + to.turn + 'rad)' }}>
+    <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" /></svg>{metres(to.metres)}</>;
+}
+
+// Only one instruction. Cancel a lesson as soon as the job changes.
+function hint(v: TagView, touch: boolean) {
+  const s = v.splash;
+  if (s.loose) return s.locked ? 'Stay close to the bag' : 'Drive over the gold bag';
+  if (v.out) return 'Turn back · ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
+  if (v.wrong) return 'Turn around';
+  if (v.lotLeft !== null && v.stashAt) return 'Park for the stash';
+  if (v.line.startsWith('Last 15')) return 'Double cash!';
+  if (v.role === 'robber') return v.t < 4 ? 'Keep moving to earn cash' : v.hot ? (touch ? 'Hold SPLASH to slow the Cop' : 'Hold F to slow the Cop') : '';
+  if (s.count === 2) return 'One more splash!';
+  if ((!v.lesson && v.t > 4) || s.onIt > 2) return '';
+  if (s.fair || s.count) return touch ? 'Hold SPLASH · 3 to pop' : 'Hold F · 3 splashes to pop';
+  return touch ? 'Hold SPLASH to chase' : 'Hold W to chase the bag';
 }
 
 export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(function TagHud({ game, touch = false }, ref) {
@@ -65,51 +108,28 @@ export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(fun
   if (!v) return null;
   if (v.result) return <Result v={v} here={game.tagHere} again={() => { game.tagAgain(); set(game.tagState()); }} exit={() => { game.endTag(); set(null); }} />;
   const robber = v.role === 'robber', s = v.splash;
-  const to = s.loose ? s.bagAt : v.rivalAt, drop = robber && !s.loose ? v.dropAt : null;
-  const chips = v.hot || v.out > 0 || v.lotLeft !== null;   // (one row on a phone: the side's name goes short beside a chip)
+  const line = hint(v, touch);
+  const drop = robber && !s.loose && !v.bonus && v.lotLeft === null ? v.dropAt : null;
   return <>
-    {/* paint at the edges of your view for a second when you are splashed: never over the road ahead (none with reduced motion) */}
-    {s.onMe > 0 && <div className="tag-view" key={s.onMe} data-by={robber ? 'cop' : 'robber'} aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>}
+    {s.onMe > 0 && <div className="tag-view" key={s.onMe} data-by={s.paintFrom} aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>}
+    <Badge game={game} v={v} />
     <div className="tag-hud" data-role={v.role} data-last={v.last ? '' : undefined} role="group" aria-label="Cops & Robbers">
+      {v.moment?.cash ? <Bills key={'prize' + v.moment.n} cash={v.moment.cash} mine />
+        : v.bank && !v.moment && <Bills key={v.bank.at} cash={v.bank.cash} mine={v.bank.by === 0} />}
       <div className="tag-pill">
-        <span className="tag-you">You {v.holder === 0 && !s.loose && <Bag />}<b>{money(v.you)}</b></span>
-        <time>{clock(v.left)}</time>
-        <span className="tag-rival"><b>{money(v.rival)}</b>{v.holder === 1 && !s.loose && <Bag />} Rival</span>
+        <div className="tag-you"><strong className="tag-role">{s.loose ? 'Grab the bag' : robber ? <>You · Robber <Bag /></> : 'You · Cop'}</strong>
+          <b>{money(v.you)}</b>{v.hot && robber && !s.loose && <em>×2</em>}</div>
+        <div className="tag-clock"><time>{clock(v.left)}</time>{!s.loose && <Drops n={s.count} robber={robber} />}</div>
+        <div className="tag-rival"><strong>{!robber && !s.loose && <Bag />} {v.driver}</strong><b>{money(v.rival)}</b></div>
       </div>
       <div className="tag-row">
-        <span className="tag-role">{s.loose ? (s.byMe ? 'Grab the bag' : 'Bag loose') : robber ? (chips ? 'Robber' : 'Robber · Run') : 'Cop · Splash'}</span>
-        {!s.loose && <Drops n={s.count} robber={robber} />}
-        {v.hot && !s.loose && <span className="tag-hot">Hot ×2</span>}
-        {v.out > 0 && <span className="tag-hot">Ring {Math.max(0, Math.ceil(3 - v.out))}</span>}
-        {v.lotLeft !== null && <span className="tag-hot" data-tag-lot title="No cash in the lot. The bag goes at 0">{v.stashAt ? 'Lot' : 'Leave lot'} {Math.ceil(v.lotLeft)}</span>}
-        {to && <span className="tag-to" data-tag-rival={s.loose ? undefined : ''} data-cop={robber && !s.loose ? (v.hot ? 'near' : '') : undefined} title={s.loose ? 'The bag' : robber ? 'The Cop' : 'The Robber'}>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style={{ transform: 'rotate(' + to.turn + 'rad)' }}>
-            <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" />
-          </svg>
-          {robber && !s.loose ? 'Cop ' : ''}{metres(to.metres)}
-        </span>}
+        {v.lotLeft !== null && <span data-tag-lot>{v.stashAt ? 'Lot' : 'Leave lot'} {Math.ceil(v.lotLeft)}</span>}
+        {v.bonus > 0 && <span data-tag-bonus>Stash +$500 · +0:15</span>}
+        {drop && <span data-tag-drop>Cash drop <Direction to={drop} /></span>}
+        {robber && v.stashAt && !s.loose && <span data-tag-stash>Stash<span> · Diamond Blvd</span> <Direction to={v.stashAt} /></span>}
       </div>
-      {drop && <div className="tag-row tag-stash" data-tag-drop>
-        <span>Cash drop · $150</span>
-        <span className="tag-to">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style={{ transform: 'rotate(' + drop.turn + 'rad)' }}>
-            <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" />
-          </svg>
-          {metres(drop.metres)}
-        </span>
-      </div>}
-      {robber && v.stashAt && <div className="tag-row tag-stash" data-tag-stash>
-        <span>Stash · Diamond Blvd</span>
-        <span className="tag-to" title="The stash: park, get out and grab it">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style={{ transform: 'rotate(' + v.stashAt.turn + 'rad)' }}>
-            <path d="M12 1 22 22 12 17 2 22Z" fill="currentColor" />
-          </svg>
-          {metres(v.stashAt.metres)}
-        </span>
-      </div>}
-      {v.bonus > 0 && <div className="tag-row tag-stash" data-tag-bonus><b>Stash +$500 · +0:15</b></div>}
       {v.moment ? <p className="tag-moment" role="status" key={v.moment.n} data-good={v.moment.good ? '' : undefined}>{v.moment.text}{v.moment.cash > 0 && <b>+{money(v.moment.cash)}</b>}</p>
-        : v.line && <p className="tag-line-ws" role="status" key={v.line}>{v.line}</p>}
+        : line && <p className="tag-line-ws" role="status" key={line}>{line}</p>}
     </div>
     {touch && !v.foot && <SplashKey v={v} game={game} />}
   </>;
