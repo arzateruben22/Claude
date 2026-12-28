@@ -1,0 +1,11 @@
+{
+ "file": "founder-flames.mp4",
+ "title": "OC Hypercar Founder Edition: flames past 150 mph",
+ "shows": "The OC Hypercar Founder Edition at night on the I-405, from behind: at 150 mph its flames light orange, and turn pink and purple as it reaches about 200 mph. At 8 seconds the view moves to the driver's seat, then looks down a little at the wheel with its glowing emblem, the flames showing through the side window.",
+ "driving": "script",
+ "setUp": "A script chose the Founder Edition (the game's owner setting), placed it on the I-405 North at night at 140 mph with ordinary traffic, held the lane and the speed, changed lane once near the end, and tilted the driver's view down. The emblem is the game's pattern for a car without a founder's number: no real number is shown.",
+ "look": "Ultra",
+ "seconds": 14,
+ "feature": "Founder flames and wheel emblem",
+ "check": "founder-flames.mp4: 1920x1080, 60/1 fps, 14.0 s, 23.4 MB, sound aac 2 ch; mean_volume: -23.7 dB max_volume: -11.2 dB"
+}
