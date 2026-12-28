@@ -2590,6 +2590,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~9:31 AM PT**, with a screenshot of the main menu at 9:26 (`images/main-menu-2026-12-28/IMG_0212-main-menu.jpg`): "Make sure the music loads when the main menu starts, and also make the accretion noise quieter when ur going like 200mph. I can't tell the exact speed it gets loud. And also make the car animation at the top of the main menu a better pov like a cinematic multi angle pov driving through the neon streets at night. And also just for me, allow me to drive and use any car and color and Luna". Four things for the update after v126 (v127): (1) the menu music starts with the menu; (2) the acceleration or speed noise about 200 mph is quieter ("accretion", read as acceleration; the speed it gets loud at is to be measured); (3) the live scene at the top of the menu becomes several film angles of the car driving the neon streets by night; (4) in the owner's own build only, every car, every colour and Luna can be driven and used.
 
+- **2026-12-28, ~9:34 AM PT:** "*acceleration noise" (the word meant in the message before).
+- **2026-12-28, ~9:42 AM PT:** "And make the abilities work better like locked in and where you push traffic away, like make the cars spin out ur way in an animated fashion". For v127: Locked In (grip) is to be felt more, and Clear Path sends the traffic ahead spinning out of the way, animated, instead of what it does today.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
