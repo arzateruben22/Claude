@@ -35,15 +35,19 @@ export const install = (page, o) => page.evaluate((o) => {
   g.input.update = () => {};
   g.fastForward(o.settle ?? 3); g.setCam(o.cam ?? 'chase', true); g.setPaused(false);
 }, o);
+/** the game's own Cinematic camera, on one of its shots (0 the hero, 1 high, 2 low and close, 3 the drone) */
+export const film = (page, shot) => page.evaluate((n) => { const g = window.__game; g.cineShot = n; g.cineT = 0; g.setCam('cinematic', true); }, shot);
 export const state = (page) => page.evaluate(() => { const g = window.__game, p = g.phys, D = window.__drv; return JSON.stringify({ road: g.stats.path, s: Math.round(p.s), d: +(p.d - g.path.laneCenter(D.lane)).toFixed(2), lanes: g.path.lanes, lane: D.lane, k: +D.k.toFixed(2), mph: Math.round(p.vx * 2.237), moves: D.moves, gap: +D.minGap.toFixed(1), ahead: +D.time(D.lane).toFixed(1), hits: g.collisions, fire: g.fire?.state?.level, cam: g.cam, br: g.input.c.brake }); });
 /** the whole scene without drawing it, on the same physics: what the draft would tell, in seconds */
 export async function dry(page, seconds, at = () => {}) {
   for (let t = 0; t < seconds; t += 0.5) { await at(page, Math.round(t * 60)); await page.evaluate(() => window.__game.fastForward(0.5)); console.log(t + 0.5, await state(page)); }
 }
 export async function run(name, seconds, o, at) {
-  const { open, menuUp, begin, record } = await import('../lib.mjs');
+  const { open, menuUp, begin, record, tick } = await import('../lib.mjs');
   const { browser, page, errors } = await open(undefined, { car: o.car, seed: o.seed ?? 31, seconds: seconds + 2, settings: o.settings, store: o.store });
   await menuUp(page); await begin(page, 'Free Drive'); await install(page, o);
+  // 5 s of driving nobody sees or hears: the start's own notes are gone and the display has settled
+  await page.evaluate(() => { const g = window.__game; g.draw = () => {}; }); await tick(page, 300); await page.evaluate(() => { delete window.__game.draw; });
   console.log('ready', await state(page));
   if (process.env.DRY) await dry(page, seconds, at);
   else await record(page, { name, seconds, warm: 40, step: async (p, f) => { await at(p, f); if (f % 60 === 0) console.log(f / 60, await state(p)); } });
