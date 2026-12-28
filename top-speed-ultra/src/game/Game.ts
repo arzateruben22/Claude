@@ -4596,7 +4596,9 @@ export class Game {
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    const cones = this.chaseMarks.ground.swat.kicked;
     this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract, this.showCtx(dt));
+    if (this.chaseMarks.ground.swat.kicked > cones) this.audio.thump(2.5);      // (a cone before the SWAT wall: a soft knock, one a frame at most)
     if (this.tag) {
       const t = this.tag, u = t.bot.unit, live = !t.result, bag = t.paint.bag, d = bag.on ? null : t.rules.drop, night = 1 - this.env.daylight, step = this.paused ? 0 : dt;
       this.car.splasher.frame(step, this.car.guarding, t.rules.holder === 0, t.paint.tank[0], night, REDUCED_MOTION);
@@ -5248,7 +5250,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     }
     if (W?.on && nContacts) { for (let i = 0; i < nContacts; i++) this.traffic.back(this.traffic.contacts[i]); W.step(0, p); }      // (standing in the wall: whoever runs into it is stopped behind it, it stays where it is)
     // the SWAT wall (src/game/pursuit/Wall.ts): touch it and the run is over
-    if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing); }
+    if (this.pur.on && !this.attract && !W?.on) { const wall = this.chase.wall.hit(view, dt); if (wall) this.intoWall(wall, playing, dt); }
     if (IOS_APP && this.crashT > 0 && !this.over && !this.attract) this.crashCard(dt);
     // wrong way?
     let rel = p.psi - this.path.heading(clamp(p.s, 0, this.path.len)); rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -5351,16 +5353,16 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private wreck?: WallWreck;                         // how the car comes to its stand there, and what flies (pursuit/wreck.ts)
   private crashT = 0;                                // (the app build) s of the crash still to be seen before the continue card
   private unwreck() { this.walled = false; this.crashT = 0; this.wreck?.stop(); }
-  private intoWall(w: Wall, playing: boolean) {
+  private intoWall(w: Wall, playing: boolean, dt: number) {
     const p = this.phys, k = this.chase.wall.touch, v = Math.abs(p.vx), q = this.view();
     p.x += k.nx * k.depth; p.z += k.nz * k.depth;
     if (k.speed > 0) p.push(k.nx * k.speed, k.nz * k.speed, 0);
     if (!playing || this.time < this.wallFree) return;
-    this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
-    const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, Math.max(0, q.v), q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
+    this.chase.burn.out(); this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
+    const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, q.rel, q.wx * Math.sin(q.psi - q.rel) + q.wz * Math.cos(q.psi - q.rel), q.vd, dt, q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
     // (driven into its front the car is never drawn inside it: it is at the wall from this very step)
     W.step(0, p); if (!W.side) this.car.teleport(p);
-    this.car.nod(W.side ? 0.5 : 1.7 * W.hard);                     // (nose down; the springs bring it back)
+    if (!REDUCED_MOTION) this.car.nod((W.side ? 0.5 : 1.7 * W.hard) * W.nose);      // (nose down, or the tail where that hits; the springs bring it back)
     if (!REDUCED_MOTION) this.shake = 1;
     this.audio.crash(25); this.audio.thump(12); this.scrape = 1;
     if (IOS_APP) {
@@ -5714,7 +5716,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private endRun(reason: string, wait = 1200) {      // (wait: ms to the results card)
     this.stopMile();
     this.drops.off(); this.loop.halt(); this.loopSound?.free(); this.drops.settle();     // (up on the ribbon the run ends there, the picture still)
-    this.over = true; this.endCard = false; this.autoDrive = false;
+    this.over = true; this.endCard = false; this.autoDrive = false; this.chase.burn.out();
     this.soundtrack.stop(1.5);
     const test = TEST_RIDE && this.testRide;
     if (!test) this.profile.endRun();

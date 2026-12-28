@@ -95,4 +95,9 @@ await check('put back before a wall you had passed: it is called again', async (
   let said = 0; for (let i = 0; i < 30; i++) { hold(78); frame(60); if (w.called) said++; } expect(said > 0 && g.chase.wall.next(g.view()) === w, `called ${w.called}, passed ${w.passed}`);
   expect(g.chase.radio.log.filter((l) => l.id === 'wall').length === 2, 'its radio line did not come again');
 });
+await check('a nitro that burns at the end of a run goes out: at a SWAT wall from the touch on, before the card and after it, and at any other end', async () => {
+  for (const fps of [60, 30]) { const v = 78; await run(60, v, 0); let n = 0; while (!g.walled && n++ < 200) { g.chase.burn.left = 3; g.chase.burn.link = 2; hold(v); frame(fps); } const B = g.chase.burn;
+    expect(g.walled && !H.run.hold, 'no crash'); expect(B.left === 0 && B.link === 0 && !B.grips, `at the touch it burns on: ${B.left.toFixed(1)} s`); while (!H.run.hold && !g.over && n++ < 400) frame(fps); expect(B.left === 0, 'it burns behind the card'); }
+  await run(9000, 60, 2); g.chase.burn.fire(); expect(g.chase.burn.left > 1, 'not lit'); delete g.endRun; g.endRun('Busted'); expect(g.over && g.chase.burn.left === 0, `behind the results: ${g.chase.burn.left.toFixed(1)} s`);
+});
 console.log(`${pass} of ${pass + fail} passed`); process.exit(fail ? 1 : 0);
