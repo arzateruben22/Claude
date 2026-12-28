@@ -1041,6 +1041,19 @@ async function main(page: Embed, options: MountOptions) {
     if (!fixedCam && life.gameCamera(camera, dt)) hide = false;       // S2b: a game's own view on your turn (gamecams.ts)
     return hide;
   };
+  /** How near the lens draws. At 5 cm the depth buffer has no steps left for the hills and the far skyline, two
+   *  kilometres out: they cut through each other in stripes. At 30 cm they don't. So 30 cm while you walk outside, and
+   *  5 cm where something of yours or somebody can be that near: the way in and out of the car (your own arm), indoors,
+   *  and beside a wall, a car or a person (a little at a time, from half a metre: the picture's corner is 1.7 times as
+   *  far from the lens as its middle). */
+  const NEAR_IN = 0.05, NEAR_OUT = 0.3, nearOf = () => {
+    const x = camera.position.x, z = camera.position.z;
+    if (embed?.crossing?.active || indoorAt(x, z)) return NEAR_IN;
+    if (view === 'overhead') return NEAR_OUT;
+    const d = Math.min(set.clearance(x, z, 0.8), lotFolk.clearance(x, z), life.crowd ? life.crowd.clearance(x, z) : Infinity);
+    return Math.min(NEAR_OUT, Math.max(NEAR_IN, d / 1.8));
+  };
+  const setNear = () => { const n = nearOf(); if (Math.abs(camera.near - n) > 1e-3) { camera.near = n; camera.updateProjectionMatrix(); } };
   let crew: ReturnType<typeof offerCrew> | undefined;
   embed?.onDispose(() => crew?.dispose());
   let warmup: ReturnType<typeof warmLot> | null = null;
@@ -1133,6 +1146,7 @@ async function main(page: Embed, options: MountOptions) {
     updateDoors(dt);
     let hide = placeCamera(dt);
     embed?.crossing?.walk(camera, lot.door, dt);
+    setNear();
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
     if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
@@ -1722,7 +1736,7 @@ async function main(page: Embed, options: MountOptions) {
     pace(on?: boolean) { if (on !== undefined) barHud.onPace(on); return { briskInside: player.briskInside, pressed: document.querySelector('#segPace [aria-pressed=true]')?.getAttribute('data-p') ?? null }; },
     reducedMotion(on: boolean) { hud.onMotion(on); return { reduced, bobOff: player.reducedMotion, transitionsOff: document.body.classList.contains('rm') }; },
     bobRange() { const ys: number[] = []; const e = new THREE.Vector3(); for (let i = 0; i < 60; i++) { player.step({ x: 0, y: 0.75, run: false }); ys.push(player.eyePos(e).y - player.y); } return +(Math.max(...ys) - Math.min(...ys)).toFixed(4); },
-    camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = toL(p[0], p[2]), b = toL(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; placeCamera(0); camera.updateMatrixWorld(); } return { p: G(camera.position.x, camera.position.z), y: camera.position.y }; },
+    camera(p?: [number, number, number, number, number, number] | null) { if (p === null) { fixedCam = null; return null; } if (p) { const a = toL(p[0], p[2]), b = toL(p[3], p[5]); fixedCam = { p: new THREE.Vector3(a[0], p[1], a[1]), t: new THREE.Vector3(b[0], p[4], b[1]) }; placeCamera(0); camera.updateMatrixWorld(); } return { p: G(camera.position.x, camera.position.z), y: camera.position.y, near: camera.near }; },
     toast() { return hud.toastText; },
     hint(on: boolean) { hud.hint(on); return hud.hintVisible; },
     hud() { const r = (id: string) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { x: b.x, y: b.y, w: b.width, h: b.height, visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && b.width > 0, text: e.textContent }; }; return { credit: r('credit'), crowd: r('crowd'), place: r('place'), act: r('act'), car: r('car'), viewBtn: r('viewBtn') }; },
