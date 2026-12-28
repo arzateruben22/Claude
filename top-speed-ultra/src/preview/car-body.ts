@@ -2279,7 +2279,7 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
     } else if (style === 'block') {
       // block (the Rovente's arrows and brow lines, rovente-nose.ts): one light guide over the whole map, a white-hot core
       // along its middle, its edges and ends a touch dimmer
-      for (const [ctx, edge, body, core] of [[g, '#c6cad2', '#f1f3f6', '#ffffff'], [ge, '#6a707c', '#dfe4ec', '#ffffff']] as const) {
+      for (const [ctx, edge, body, core] of [[g, '#e6e0d4', '#faf7f0', '#fffdf8'], [ge, '#7c746a', '#ece4d6', '#fffaf0']] as const) {
         const fg = ctx.createLinearGradient(0, 0, 0, h);
         fg.addColorStop(0, edge); fg.addColorStop(0.14, body); fg.addColorStop(0.4, core); fg.addColorStop(0.6, core); fg.addColorStop(0.86, body); fg.addColorStop(1, edge);
         ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
@@ -2352,7 +2352,7 @@ export function lampMaterials(style: HeadStyle = 'twin', neutral = false) {
     lampCache.set(key, {
       // (the blade's socket is a smoked lens in a black recess: it keeps a third of the sky's reflection, so it reads
       // dark over the lit face as on the sheet, not as a pale ledge)
-      lamp: new THREE.MeshPhysicalMaterial({ map: head.map, emissive: 0xffffff, emissiveMap: head.emissiveMap, emissiveIntensity: 2.4, metalness: style === 'blade' ? 0.1 : 0.4, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: style === 'blade' ? 0.3 : 1 }),
+      lamp: new THREE.MeshPhysicalMaterial({ map: head.map, emissive: 0xffffff, emissiveMap: head.emissiveMap, emissiveIntensity: 2.4, metalness: style === 'blade' ? 0.1 : style === 'block' ? 0 : 0.4, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: style === 'blade' ? 0.3 : style === 'block' ? 0.6 : 1 }),
       tail: new THREE.MeshPhysicalMaterial({ map: tail.map, emissive: 0xffffff, emissiveMap: tail.emissiveMap, emissiveIntensity: TAIL_LEVELS[style === 'blade' ? 'blade' : 'std'][0], roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02 }),
     });
     lampCache.get(key)!.tail.userData.levels = TAIL_LEVELS[style === 'blade' ? 'blade' : 'std'];
