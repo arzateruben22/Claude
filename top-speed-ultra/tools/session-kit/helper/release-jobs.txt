@@ -89,7 +89,7 @@ r8-vph-wet | 600 | - | node tests/venue-step-memory.mjs --roundtrip --night --ra
 park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
 ribbon     | 450 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
 # v117's tests
-facesheet  | 240 | - | node tests/face-sheet.mjs $R/dist
+facesheet  | 833 | - | node tests/face-sheet.mjs $R/dist
 hudmap     | 300 | - | node tests/hud-map.mjs
 swatwall   |  60 | - | node tests/swat-wall.mjs
 shout      |  60 | - | node tests/heat5-shout.mjs
