@@ -2582,6 +2582,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~8:27 AM PT**: "And give me a before and after of several pictures to compare and confirm ultra is looking better and we're not just wasting usage". So: live v125 beside the new Ultra, same spots, with an honest verdict, before it goes live.
 
+- **2026-12-28, ~8:36 AM PT**, after the before and after pictures and the question whether to fix four things in Ultra first and send the small update out ahead: "Just pause on ultra graphics and finish up any tasks". So: the Ultra graphics upgrade is paused as it is, nothing thrown away; the small update (v126) is finished without it, and the loose ends the helpers have ready go in.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

@@ -78,7 +78,7 @@ export function addUltraGrade(out: OutputPass, size: THREE.Vector2) {
         vec2 d = vec2(c.x, c.y - 0.08) * side * 0.034; vec3 s = col;
         for (int i = 1; i < 5; i++) s += whole(tDiffuse, vUv - d * float(i) * 0.25).rgb;
         col = s * 0.2;
-      } else if (sharp > 0.0) {   // (at 0, with the picture rebuilt over time, its four readings a pixel are not made)
+      } else {
         // crisp edges: a pixel is moved away from the mean of its neighbours, never past the brightest or darkest of them (no halo)
         vec2 px = 1.0 / resolution; float l = soft(col), a = soft(whole(tDiffuse, vUv + vec2(px.x, 0.0)).rgb), b = soft(whole(tDiffuse, vUv - vec2(px.x, 0.0)).rgb),
           e = soft(whole(tDiffuse, vUv + vec2(0.0, px.y)).rgb), f = soft(whole(tDiffuse, vUv - vec2(0.0, px.y)).rgb);

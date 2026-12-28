@@ -130,11 +130,3 @@ progress   |   1 | new | node --experimental-transform-types --no-warnings tests
 sight      |   1 | new | node --test tests/guest-sight.mjs
 haloarms   | 282 | new | r=0; node tests/getout-arms.mjs $GAME_HTML --halo --who=chad,luna,none || r=1; $N tests/getout-abort.mjs $GAME_HTML --halo || r=1; exit $r
 halodoor   | 600 | new | node tests/getout-doors.mjs $GAME_HTML --halo --quality=ultra --venues=lot57,stoppage --out=$TOP/out --tag=halo
-# Ultra graphics, second leap (2026-12-28): the picture rebuilt over time, the cabin's own shadow, rain, a lost context
-utemporal  | 600 | new | $N tests/ultra-temporal.mjs --game=$GAME_HTML
-seatgl     | 200 | new | node tests/seat-gl.mjs $GAME_HTML
-ucabin     | 200 | new | $N tests/ultra-cabin.mjs --game=$GAME_HTML
-uloss      | 900 | alone | node tests/ultra-loss.mjs $GAME_HTML
-upost      | 120 | - | $N tests/ultra-post.mjs
-carbon     |  60 | - | $N tests/carbon-tangent.mjs
-lamps      | 300 | - | node tests/lot-lamps.mjs $GAME_HTML --quality=ultra
