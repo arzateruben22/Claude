@@ -65,8 +65,8 @@ export function buildMonarch(high: boolean, drive = false, parked = false) {
     // (what the glass's foot stands on: a dark shelf from the bonnet's edge in under the dash's)
     let shelf: T.Mesh;
     { const w = new Kit(), rows = Array.from({ length: 11 }, (_, i) => { const z = -1.23 + .36 * i / 10; return Array.from({ length: 21 }, (_q, j) => v(-.86 + 1.72 * j / 20, 1.168 - .03 * sstep(-1.2, -.95, z), z)); }); tone(w, 'matt', facing(gridGeo(rows), v(0, 1, 0))); shelf = w.build(mats, seat).trim; }
-    // (and a floor: the hull it is drawn from is under the road at this height, so the road showed through. It stays while the rest slides)
-    { const w = new Kit(); w.ao = () => .35; tone(w, 'matt', new T.PlaneGeometry(1.72, 3).rotateX(-Math.PI / 2), new T.Matrix4().makeTranslation(0, ROOM.floor - .035 + RAISE, .42)); floor = w.build(mats, seat).trim; floor.name = 'monarch-floor'; }
+    // (and a floor, just under the cockpit's own quilted one (preview/cockpit-monarch.ts FLOOR, .2) and on past it: the hull it is drawn from is under the road at this height, so the road showed through. It stays while the rest slides)
+    { const w = new Kit(); w.ao = () => .35; tone(w, 'matt', new T.PlaneGeometry(1.72, 3).rotateX(-Math.PI / 2), new T.Matrix4().makeTranslation(0, .185 + RAISE, .42)); floor = w.build(mats, seat).trim; floor.name = 'monarch-floor'; }
     // (both face the driver as far as light goes: flat to the sky, the Retro sun drew a hard white pool on them)
     for (const m of [shelf, floor]) { const n = m.geometry.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, 1); }
     const lf = new T.Group(); hinges[0].traverse((o) => { if ((o as T.Mesh).isMesh && (o.name === 'paint' || o.name === 'trim')) show(o as T.Mesh, lf, (p) => p.y < 1.172 || (o.name === 'trim' && pod(p))); }); seat.userData.leaf = lf;

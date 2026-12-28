@@ -11,13 +11,15 @@ globalThis.document = { createElement: () => { const c = { width: 1, height: 1, 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.window ??= globalThis; globalThis.Image ??= class { decode() { return new Promise(() => {}); } }; globalThis.ImageData ??= class { constructor(d, w, h) { const n = typeof d === 'number'; this.data = n ? new Uint8ClampedArray(d * w * 4) : d; this.width = n ? d : w; this.height = n ? w : h; } };
 
+// (Chad's and Luna's hands ask again for as long as their picture has not decoded, and the stand-in above never does: a wait for that doesn't hold this page open)
+for (const k of ['setTimeout', 'setInterval']) { const f = globalThis[k]; globalThis[k] = (...a) => { const t = f(...a); t.unref?.(); return t; }; }
 const { outputFiles } = await build({
   stdin: { contents: `export * from './src/ultra/monarch'; export * as B from './src/ultra/monarch-body'; export { LEVELS } from './src/ultra/monarch-mats'; export { Hover } from './src/game/vehicle/hover';
     export { BODIES, parkedCoach } from './src/ultra/atelier'; export { CARS } from './src/game/cars'; export { MIRROR_LAYER } from './src/game/anaheim/Mirror';
     export { seatDriver } from './src/ultra/monarch-driver'; export { POD, podFrame } from './src/ultra/halo-parts'; export { LOOKS } from './src/onfoot/blocky/spec';
     export { SPAWN_SIDE, SPAWN_BACK } from './src/onfoot/engine/lot-arrival'; export { Box3, Vector3 } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty', '.glb': 'empty', '.woff2': 'empty' },
-  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
+  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true', __HALO__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 const meshes = (root) => { const l = []; root.traverse((o) => { if (!o.isMesh || !(o.layers.mask & 1)) return; for (let p = o; p; p = p.parent) if (!p.visible) return; l.push(o); }); return l; };
@@ -98,7 +100,7 @@ test('over hills, ramps, kerbs and bridges at 5 to 230 mph with the body diving 
 // (findings.md, "Checks a builder should add")
 test("the donor's own car: only looks in the body's row, its shadow under it, the door leaf its own on its own hinge", () => {
   const row = M.BODIES.oc_monarch, car = M.CARS.find((c) => c.id === row.donor); assert.equal(row.donor, 'vela-e'); assert.ok(car);
-  assert.deepEqual(Object.keys(row).sort(), ['build', 'donor', 'door', 'driver', 'hover', 'paint', 'patch', 'raise', 'wheel'], 'something that is not a look in the row');
+  assert.deepEqual(Object.keys(row).sort(), ['build', 'donor', 'door', 'driver', 'hover', 'name', 'paint', 'patch', 'raise', 'wheel'], 'something that is not a look in the row');
   assert.ok(!M.CARS.some((c) => c.id === 'oc_monarch'), 'the Monarch is a body, never a car of its own');
   for (const high of [true, false]) for (const parked of [false, true]) {
     const h = M.buildMonarch(high, !parked, parked), names = []; h.group.traverse((o) => names.push(o.name));

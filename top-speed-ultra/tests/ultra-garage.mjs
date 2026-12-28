@@ -141,7 +141,7 @@ test('the bodies are one table; the Halo is worn from the collection by the car 
     loader:{'.webp':'empty','.png':'empty','.jpg':'empty','.css':'empty','.m4a':'empty','.mp3':'empty','.html':'empty','.glb':'empty','.woff2':'empty'},define:{'import.meta.env':'{}','__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag),'__HALO__':String(flag)}})).outputFiles[0].text;
   for(const [ios,flag] of [[false,true],[false,false],[true,false]]){
     const code=await pub(ios,flag);
-    for(const k of ['oc_monarch','OC Monarch','halo-frame','halo-pool','monarch-frame','monarch-pool','left-coach-door','Liquid silver','Obsidian'])assert.equal(code.includes(k),flag,`${k} (iOS ${ios}, private ${flag})`);
+    for(const k of ['oc_monarch','OC Monarch','halo-frame','halo-pool','monarch-frame','monarch-pool','monarch-from-seat','left-coach-door','Liquid silver'])assert.equal(code.includes(k),flag,`${k} (iOS ${ios}, private ${flag})`);
     assert.ok(code.includes('oc_vespera'));
   }
 });
