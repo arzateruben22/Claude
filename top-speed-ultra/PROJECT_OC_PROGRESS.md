@@ -1,5 +1,20 @@
 # Project OC: progress log
 
+## 2026-12-28, 12:19 PM PT: the abilities and two Halo repairs are live
+
+Both links updated from 2e2715c56 (main `1798489129-ae72`, V&V `1798489132-b2d2`; game.js and parts.js sha256 equal to the built files).
+- **In it:** helper 5's c66c69545 (Clear Path: cars spin 2 to 4 turns, hop and slide out of the lane; Locked In felt: steering x1.8,
+  rain takes no grip, soft on barriers and light touches; the open-hand push in every car) and helper 7's 83df8d0ff (Halo sill plate
+  in calmer metal; a lent Founders finish no longer overwrites a bought one's saved choice).
+- **Checked here:** types clean, both builds, both three-file checks exit 0, tap tour no page errors.
+- **Checked by helpers:** helper 5: clear-path, locked-in, wheel-hands 20/20, abilities 25/25; on the commit before the merge
+  pursuit-crazier 60/60, pursuit-overlap, ground-show 28/28, pursuit-air 9/9, swat-wall 17/17, power-tips, hands-cover. Helper 6 on
+  83df8d0ff: owner-paint 3/3, cabin-step 32/32, the halo set, garage and store groups PASS; Halo doors High day and Retro day PASS.
+- **RED, the same on the build before (6deea802d):** Halo doors on Ultra at sunset (6 lines) and at night (3 dark frames, floor 40).
+- **RED, new, by a hair (Recorder F, 03add9cdf):** Rossini GT, late dusk, V&V, the swap changed the picture by 9.1 (limit 9; 8.8 before). One run.
+- **NOT RUN before going live:** helper 5's no-new-programs on Ultra night, High and Retro (Ultra day: 0 new programs); the full suite.
+- **Owner, the same minute:** the open push hand is still the old flat hand ("Hands still need to be fixed"): in the hands job.
+
 ## 2026-12-28, 10:59 AM PT: v126 and the first part of v127 are live (main `1798484351-61a4`, V&V `1798484354-5b7e`), built from 03add9cdf
 Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.
 - **Menu and sound:** the home screen's music is ready with the menu; wind and tyres are quieter from about 150 mph up.
