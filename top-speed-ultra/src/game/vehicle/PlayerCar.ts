@@ -696,8 +696,10 @@ export class PlayerCar {
     for (const m of [this.mats?.led, this.mats?.ledTail] as (THREE.MeshStandardMaterial | undefined)[]) if (m) { m.userData.litAt ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.litAt * (1 - 0.985 * k); }
   }
   private outsideShown: boolean | null = null;
-  setOutsideView(v: boolean) {
-    if (v !== this.outsideShown) { this.outsideShown = v; this.shapeRev++; }   // (called every frame: only a change counts)
+  /** (`passing`: for one draw of another camera, the sky camera in the corner, and set back in the same frame: no change of
+   *  the car's shape for the cabin's shadow picture, which is only ever drawn for the main view) */
+  setOutsideView(v: boolean, passing = false) {
+    if (!passing && v !== this.outsideShown) { this.outsideShown = v; this.shapeRev++; }   // (called every frame: only a change counts)
     if (v) this.restoreCabinLight();
     this.outside = v; if (this.sitter) this.sitter.group.visible = v && !this.away;
     for (const o of this.outsideParts) o.visible = v;

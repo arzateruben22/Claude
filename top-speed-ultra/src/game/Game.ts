@@ -6359,7 +6359,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.skyCam.aspect = 1; this.skyCam.updateProjectionMatrix();
     const r = this.renderer, fog = this.scene.fog as THREE.Fog, near = fog.near, far = fog.far, chev = this.chevrons.mesh.visible, shadows = r.shadowMap.autoUpdate;
     fog.near = 1e7; fog.far = 2e7;                         // no haze from up there (moved out of reach: a scene with no fog is another program for every material)
-    this.car.setOutsideView(true);
+    this.car.setOutsideView(true, true);
     this.chevrons.mesh.visible = false;                    // the chevrons are for the road ahead, not the sky camera
     r.shadowMap.autoUpdate = false;                        // the shadows already made will do; the main view updates them
     r.setRenderTarget(null);
