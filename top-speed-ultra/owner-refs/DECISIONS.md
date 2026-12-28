@@ -2572,6 +2572,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~3:51 AM PT**, on the repairs and tests still running: "Just carry on, and finish already". So v124 is frozen: only tests, and one repair joined later because it was serious (a black flash over half the picture when getting out on Ultra). Everything else goes into the update after it.
 
+- **2026-12-28, ~8:06 AM PT**: "Can we move this conversation to a new one now ?" Yes: the handoff is the top of `PROJECT_OC_HANDOFF.md`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

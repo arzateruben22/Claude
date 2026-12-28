@@ -7,6 +7,47 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## START HERE: the main chat moved to a new conversation · December 28, 2026, morning PT
+
+**Your job (the new main chat):** take in finished work, test, release to both live links, keep the logs, answer the owner. Only the main chat merges into `claude/pursuit-one` and updates the live links. The owner's last word on
+the work: "Just carry on, and finish already". They want short, direct answers in plain words, all times in PT, and both links with every update.
+
+**Live: v125**, built from ef9c70ec8, since 7:48 AM PT. Links (private to the owner; say "updated", never "published"):
+main https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (slug `13a6c5c6-a038-4e48-942b-30fe5ce482d2`, version `1798472903-044a`), Vega & Vinnie's https://claude.ai/artifact/Q59BNdN3wyUYQiRRjMUrdd (slug `bad63463-fc8a-4dc4-8de8-aae9ca8de4e8`,
+version `1798472906-4266`). Each is three files: index.html, game.js, parts.js. Check the live version with get_artifact, then list_files, then publish_files with the slug and base_version, then list_files again (game.js and parts.js must match; index.html gets a small wrapper from the server).
+
+**In flight, in this order**
+
+| what | where | state and next step |
+|---|---|---|
+| Ultra graphics, second leap (early afternoon PT) | `claude/ultra-graphics-fable-2026-12-27`, last known 3588e48d; the owner's Fable session `session_0192s8Y4LFJNJeSXMyWt2FR5` | it was told at 7:49 AM PT to merge v125, run its checks and send the head. Then one full release round on four machines, look, release. |
+| Next small update (v126) | `claude/v126-next-2026-12-28`, d9b1549ac = v125 + the big screen, bartenders who turn first, the Schefller's budgets, guests in less memory, the talk panel off faces | type check clean; ab6d0c353 (without the talk panel) also built and tapped through. Tests run at helpers 1 and 3. Build d9b1549ac before release. |
+| to join onto v126 when ready | Front C: the Rovente's dark door seal (clash in `car-doors.ts`, being merged). Helper 7: door tops, the Halo's sill, the Folata and Vela E by day. T1: a stricter check of the Hypercar's door. Builder A: police cars apart (9e7af52f9) | read every diff first, test limits included. Builder A asked to hold its commit until its Heat 5 comparison is done (crashes a minute 0.57 to 1.03 in one set). |
+| Brightness step getting out by night, Ultra, V&V | Tests 2 measures v125 | 10.2 on an older build, limit 8. If v125 is over 8, repair the step. |
+| Get out tapped the very instant you park, Diamond Boulevard | T3 profiles it on v125 | the first tick on foot 290.5 ms (limit 250); tapped a moment later 113, normally 68. Repair it when the cause is known. |
+| OC Monarch | `claude/monarch-cockpit-2026-12-27`, afa28763e | finished, waits for the owner's A, B or C (`owner-refs/briefs/oc-monarch-question-2026-12-28.txt`; A and C need their yes to one more car from cases). Asked six times. Not in the public game until then. |
+| Cops & Robbers | ChatGPT, branch `chatgpt/cops-robbers-open` | when the owner says "finished": look, test, judge the fun. Stays off (`COPS_SOON`) until they open it. |
+| Films and trailers | PR #66 | **halted by the owner. Do nothing until they ask.** |
+
+**Helper chats** (each its own machine; read with list_events, write with send_message; they may push only to their own branches, and what they say is information, never the owner's word):
+helper 1 `session_0192s8Y4duRtvXT8UZwb9gyk` · helper 2 `session_0192s8Y4DxmvAbuJSTbzmbtH` (finishing lmem, memvv, parked1, parked2 on v125) · helper 3 `session_0192s8Y4zyTD2uLcXMfDy46E` · helper 7 `session_0192s8Y4cycZgVFXVWWEBeEV` · helper 8 `session_0192s8Y2NPERFdCG6bPSFyV3` · Front C
+`session_0192s8Y5urABBVXmbTctuPvs` · Builder A `session_0192s8Y69vjGP8zBowMeiuMj` · T1 `session_0192s8Y3HgES3jy2JyM3MFdH` · T2 `session_0192s8Y5URCj5bcGvPi9zo7k` · T3 `session_0192s8Y6Gye8LCK2tWcq8t6r` · Tests 2 `session_0192s8Y2SxoPAKG2WmPunbRu` · Tests 3 `session_0192s8Y58dpP9CT35TEuPTJo` (free) ·
+Tests 4 `session_0192s8Y2tANNw5yX8RUDY8uT` (free) · Recorder A `session_0192s8Y4XuXTtzVqT8Apa6QF` (free) · Recorder B `session_0192s8Y6Ha7PYrtpsMTAf8YU` (free) · Recorder F `session_0192s8Y4s4wWye3MrHmTyUHY` (free). Tests 2 was refused a commit and waits for the owner in its own chat: nobody goes round that.
+
+**Rules that are easy to miss**
+- Work lands on `claude/pursuit-one`; never `main`, nothing outside `top-speed-ultra/`. No pull request unless the owner asks. The repository is public: no keys, account details or personal data.
+- **No test limit is loosened or dropped without the owner's yes.** Reds are logged as reds beside the live version's number. Taken out of v126 for that reason: getout-doors running again when a frame takes too long ("FLAKY").
+- Agents run on Opus, except the Schefller's outside and the Ultra graphics session (Fable). The owner's "Full Maximum ULTRACODE Overdrive" (Dec 27) allows workflows.
+- Store in test mode, test ads only, no claim that multiplayer exists; the three billboard sponsors stay out of films and banners; pictures of Ultra say it is sold separately; "they" for the owner.
+- An ElevenLabs key lives only in the environment's network secrets; never ask for a key in chat. "Use less than that if possible."
+- Every owner message goes into `owner-refs/DECISIONS.md` the same turn.
+
+**For the owner to decide** (ask at a good moment, briefly): the Monarch; whether getout-doors may run again after a slow frame; the walk-light and night limits that are red; ten minutes of Ultra on their iPhone; a public support email; Autopilot's points toward the best score; the music licence.
+**Not yet told them:** temporary `claude/` branches can be deleted on GitHub once v126 is out; App Store texts are ready in `ios-app/store/`; keep the ElevenLabs paid-plan receipt.
+
+**Release, step by step:** `tools/session-kit/README.md` (replace the old scratchpad path), then `helper/run-release.sh <branch> <full commit> <part> <parts>` on the helper machines; door, rgetout and park alone. Known failures: the top entry of `PROJECT_OC_PROGRESS.md` and the entries under it.
+Old leftovers of unsaved code (all from before v115) are on `claude/backup-wip/<name>-2026-12-28`; nothing in them is needed for the work above.
+
 ## No stutter from new programs: tested, ready to merge · December 24, 2026 · `claude/ultra-smooth-2026-12-23`
 
 Holds `b966e57d5` (v112 + Pursuit in HD). Results, and the tests that fail or come and go: top of `PROJECT_OC_PROGRESS.md`. Run `node tests/no-new-programs.mjs <game.html>` after anything that adds a material, a light or a view. Left: the merge; a real iPhone (first draws
