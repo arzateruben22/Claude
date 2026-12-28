@@ -133,7 +133,8 @@ void main() {
     float a = max(mix(mix(0.04, 0.10, wc), mix(0.10, 0.25, wc), mv), 0.3 * (1.0 - same));
     // (rain, and the streaks of speed at the two sides of the view: thin lines that are somewhere else every frame. The
     // history gives way faster where they are, bright and dark alike: favouring what is brighter washed the road out)
-    a = max(a, max(0.45 * lively.x, 0.35 * lively.y * smoothstep(0.2, 0.42, abs(vUv.x - 0.5))));
+    // (rain at 0.8, from 0.45, 2026-12-28: under half of each new streak, its old places kept, read as thinner rain)
+    a = max(a, max(0.8 * lively.x, 0.35 * lively.y * smoothstep(0.2, 0.42, abs(vUv.x - 0.5))));
     // (cut back hard, what is left of the memory is the edge of a range that changes in steps a scene pixel wide: a faint
     // grid wherever the light itself changes every frame, a patrol car's halo close by. There this frame speaks)
     a = max(a, 0.8 * smoothstep(0.25, 1.0, cut));
