@@ -1,5 +1,23 @@
 # Project OC: progress log
 
+## 2026-12-28, 1:30 PM PT: the abilities' second round and the double picture getting in are live
+
+Both links updated from 80787bedf (main `1798493420-6c3f`, V&V `1798493423-0b3a`; game.js and parts.js sha256 equal to the built files).
+- **In it:** helper 5's 308c932e0 (the push: palm up 0.22 s, one shove, the wave leaves then and Locked In takes hold; the green
+  edge fades to 38 % after half a second; tyre smoke grey, not a white patch, in the rear view on High) and helper 7's ae90ca679
+  (getting in, the held picture is laid where it was taken: no double picture, HD, Ultra and Retro).
+- **Checked here:** types clean, both builds, both three-file checks exit 0, tap tour no page errors.
+- **Helper 5 on 308c932e0, no failures:** clear-path, locked-in, wheel-hands 20/20, abilities 25/25, pursuit-overlap,
+  pursuit-crazier 60/60, ground-show 28/28, power-tips, hands-cover, pursuit-air 9/9, swat-wall 17/17, pursuit-loop (not pay, rare,
+  runs), no-new-programs 0 on Ultra, High and Retro, day and night.
+- **Helper 7 on ae90ca679:** getout-doors High day PASS; transitions Retro PASS, Ultra failed once (Autopilot never took the
+  wheel, four browsers running) then passed; anaheim-park passes its parts, the 250 ms gap line red as on the build before.
+- **RED, the same on the build before:** getout-doors Ultra night (GT 7 lines, Halo 3) and sunset (GT 2, Halo 6).
+- **Recorder F, 28 getout-doors runs, 03add9cdf beside 9c85faa67:** worse only the change of picture at the swap at late dusk, by
+  0.1 to 0.3; two cross the limit of 9 (GT Ultra V&V 9.1, Vela E High V&V 9.1). With helper 7. Sunset: fewer reds on every car.
+- **NOT RUN:** my own transitions on Ultra for this join; the full suite; a real iPhone. Not looked at: the push with Tyrone, the smoke on Ultra.
+- **Owner, 12:32 PM:** arms too skinny and long, thumbs wrong, on the clips: the old cockpit arms, in the hands job.
+
 ## 2026-12-28, 12:19 PM PT: the abilities and two Halo repairs are live
 
 Both links updated from 2e2715c56 (main `1798489129-ae72`, V&V `1798489132-b2d2`; game.js and parts.js sha256 equal to the built files).
