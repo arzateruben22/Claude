@@ -25,7 +25,8 @@
 // the dartboards' sisal at HD and Ultra (surfaces.ts).
 // The page keeps its PRESET (quality.ts: shadows, the composer, bloom, GTAO, lights, people); this owns the materials'
 // upgrades, the grade pass and the dance lights. Nothing here allocates per frame.
-import { STEP_LIFT_GLSL, STEP_LIFT, STEP_GLARE } from '../../../game/CabinStep';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../../game/StepHold';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../../game/CabinStep';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { glowify } from '../../engine/mats';
@@ -123,7 +124,8 @@ const GradeShader = {
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
-${STEP_LIFT_GLSL}
+${STEP_LIFT_HD_GLSL}
+${STEP_HOLD_GLSL}
 void main() {
   vec4 c = texture2D( tDiffuse, vUv );
   float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -133,7 +135,8 @@ void main() {
   { float lm = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); c.rgb = mix( vec3( lm ), c.rgb, 1.0 + 0.08 * uPunch ); }
   vec2 p = ( vUv - 0.5 ) * vec2( uAspect, 1.0 );
   c.rgb *= 1.0 - uVig * smoothstep( 0.35, 1.1, length( p ) * 1.25 );
-  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as on Low)
+  if ( uStep.x + uStep.y > 0.0 ) c.rgb = stepLift( c.rgb, uStep );   // (the step out of the car, as in the drive)
+  ${stepHoldMix('c.rgb')}
   gl_FragColor = c;
 }`,
 };
@@ -325,7 +328,7 @@ export class BarLook {
   private open = false;
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private mats: BarMats, F: Frame) {
-    this.grade = new ShaderPass(GradeShader);
+    this.grade = new ShaderPass(GradeShader); Object.assign(this.grade.uniforms, STEP_HOLD.uniforms);
     this.grade.enabled = false;
     this.toon = new BarToon(renderer);
     // the HD and Ultra materials: physical versions of the low ones, sharing their maps; each keeps the baked night
@@ -701,7 +704,7 @@ export class BarLook {
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare);
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare);
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;
