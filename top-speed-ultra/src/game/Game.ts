@@ -3685,7 +3685,13 @@ export class Game {
         configureOcclusion(this.gtao, this.renderer);
         // (the second leap) the occlusion from the scene's own depth, its normals worked out from it: the pass's own draw of
         // the near scene (its normals and a depth of its own, about 8 bytes a pixel and several hundred draw calls) is gone
-        if (q.temporal && rt.depthTexture) { (this.gtao as GTAOPass & { normalRenderTarget?: THREE.WebGLRenderTarget }).normalRenderTarget?.dispose(); this.gtao.setGBuffer(rt.depthTexture); }
+        if (q.temporal && rt.depthTexture) { (this.gtao as GTAOPass & { normalRenderTarget?: THREE.WebGLRenderTarget }).normalRenderTarget?.dispose(); this.gtao.setGBuffer(rt.depthTexture);
+          // (normals worked out from depth are noise far off, where a pixel is metres of hillside: the far ranges took
+          // dark vertical streaks in the first frame after a cut, before the picture's memory had averaged them away.
+          // Past 350 m, where the occlusion's 1 m reach is under a pixel anyway, there is none)
+          const gm = this.gtao.gtaoMaterial as THREE.ShaderMaterial, at = 'vec3 viewPos = getViewPosition(vUv, depth);';
+          if (gm.fragmentShader.includes(at)) { gm.fragmentShader = gm.fragmentShader.replace(at, at + '\n\t\t\tif (-viewPos.z > 350.0) { discard; return; }'); gm.needsUpdate = true; }
+        }
         // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
         // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
         // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and

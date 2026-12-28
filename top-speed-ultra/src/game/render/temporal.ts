@@ -117,6 +117,9 @@ void main() {
     float same = step(abs(clamp(log2(max(pc.w, 0.05) / 0.05) / 20.0, 0.0, 1.0) - was.a) * 20.0, 0.25);
     vec3 mu = m1 / 9.0, sd = sqrt(max(m2 / 9.0 - mu * mu, 0.0));
     vec3 bmin = mix(max(lo, mu - 1.25 * sd), min(lo, mu - 3.0 * sd), same), bmax = mix(min(hi, mu + 1.25 * sd), max(hi, mu + 3.0 * sd), same);
+    // (colour is always held strictly: a thin line lives by its brightness, and under a light that changes colour, a
+    // patrol car's red then blue, the wide allowance kept the last colour as a rim along every bright edge)
+    bmin.yz = max(lo.yz, mu.yz - 1.25 * sd.yz); bmax.yz = min(hi.yz, mu.yz + 1.25 * sd.yz);
     vec3 h = clamp(toY(was.rgb), bmin, bmax);
     // a sample that fell on the pixel counts for more than one that fell beside it
     // ... and more where the picture moves (a history read between its pixels every frame softens; a fresher one does
