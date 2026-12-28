@@ -158,3 +158,10 @@ done
 4. Try a repeat after rotating and after returning from the background. Check the cancellation and success messages, game audio and ability to resume. Use a Debug app container to confirm temporary files disappear on completion. Verify that an unavailable sheet never produces a false saved message.
 
 The web browser continues to use Web Share, the host viewer or a download. The iOS HTML can use Web Share when the new native handler is unavailable. It reports failure if neither path works. Run `node tests/ios-share.mjs` and `node tests/share-files.mjs` from the game folder for the simulated messaging and web checks. Neither test opens an Apple share sheet.
+
+## Ads keys taken out for version 1 (2026-12-28)
+
+Version 1 has no ad company connected, so `Info.plist` no longer carries the AdMob sample app id, the tracking
+question's text (`NSUserTrackingUsageDescription`) or the `SKAdNetworkItems` list. An app that carries the tracking text
+but never asks is a known App Review rejection. Put all three back (PROJECT_OC_ADS.md part 5) in the same change that
+adds an ad plugin.
