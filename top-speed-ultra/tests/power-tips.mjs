@@ -14,7 +14,7 @@ const WORDS = { clear: 'Clear Path · Tap it: traffic moves over', focus: 'Focus
   nitro: 'Nitro · A burst of speed, right away', pilot: 'Autopilot · It drives. Push hard to take over', loop: 'Loop track · Steer to grab the gems' };
 const open = async (width, height) => {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
-  await ctx.addInitScript(() => { if (!localStorage.getItem('tsu.settings')) localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', qualityChosen: true, v: 6, adaptive: false, graphicsCheck: 'done' })); });
+  await ctx.addInitScript(() => { window.__kept = !!localStorage.getItem('tsu.profile'); if (!localStorage.getItem('tsu.settings')) localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', qualityChosen: true, v: 6, adaptive: false, graphicsCheck: 'done' })); });
   const page = await ctx.newPage(); page.setDefaultTimeout(180000); page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(pathToFileURL(FILE).href); await drive(page); return page;
 };
@@ -59,7 +59,14 @@ try {
     }
     for (const id of Object.keys(WORDS)) { await take(page, id); await page.waitForTimeout(250); assert.equal((await shown(page)).text, null, `${at} ${id}: once only`); }
     if (w === 390) {
-      await page.reload(); await drive(page); await take(page, 'nitro'); await page.waitForTimeout(300); assert.equal((await shown(page)).text, null, 'not after a reload either');
+      // (headless Chromium sometimes hands a reloaded file:// page an empty storage, the profile gone with everything else: on v116 too, and never over http, 2026-12-27.
+      // That is the browser's loss, not the tip's, so the step starts over; the tip's note missing while the profile is there still fails)
+      for (let k = 1; ; k++) {
+        await page.reload(); const kept = await page.evaluate(() => window.__kept); await drive(page); await take(page, 'nitro'); await page.waitForTimeout(300);
+        if (kept) break;
+        assert.ok(k < 4, 'the browser lost its whole storage at four reloads in a row'); console.log(`  the browser lost its whole storage at reload ${k}: again`); await waitTip(page);   // (said again, and noted, before the next reload)
+      }
+      assert.equal((await shown(page)).text, null, 'not after a reload either');
       // one swept away before it was seen comes back the next time
       await page.evaluate(() => localStorage.removeItem('tsu.powerups.seen')); await page.reload(); await drive(page);
       await page.evaluate(() => { const g = window.__game; g.ev.power('nitro'); window.__notices.clear(); }); await page.waitForTimeout(200); assert.equal((await shown(page)).text, null);
