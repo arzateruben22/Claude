@@ -10,3 +10,4 @@ Ultra, 390 x 844. `new` is 46365190f, `earlier` is 4f2a90691. `lot57` is Diamond
 - `hypercar-first-picture.jpg`: out, then in: the last picture before the swap and the two after it.
 - The scripts run from `tests/`. The pictures in the strips are copies of the canvas: by day on the walk they do not show the
   page behind the Hypercar's paint, the screen does.
+- `swap-screenshots.mjs`: as `swap-film.mjs`, with a real screenshot of every picture around the swap.
