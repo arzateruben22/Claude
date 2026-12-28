@@ -1,0 +1,160 @@
+v124,oc-hyper,lot57,day
+   out  wing     depth 1.74 fit 0.69 | -6:37 -5:71 -4:77 -3:86 -2:99 -1:110 0:125 1:88 2:62 3:47 | biggest step -37 at 1 | before 110 -> after(3) 47
+   out  doorskin depth 1.23 fit 0.12 | -5:83 -4:88 -3:92 -2:95 -1:96 0:112 1:99 2:82 | biggest step -16 at 2 | before 96 -> after(2) 82
+   back wing     depth 1.83 fit 0.25 | -5:45 -4:44 -3:39 -2:36 -1:36 0:32 1:56 2:96 3:102 4:107 5:108 6:110 | biggest step +40 at 2 | before 36 -> after(3) 102
+   back doorskin depth 1.50 fit 0.08 | -4:42 -3:42 -2:41 -1:41 0:46 1:39 2:76 3:102 4:113 5:109 6:113 | biggest step +37 at 2 | before 41 -> after(3) 102
+v124,oc-hyper,lot57,night
+   out  wing     depth 1.68 fit 0.48 | -6:138 -5:144 -4:146 -3:149 -2:151 -1:153 0:153 1:125 2:66 3:22 | biggest step -59 at 2 | before 153 -> after(3) 22
+   out  doorskin depth 1.23 fit 0.25 | -5:146 -4:149 -3:151 -2:152 -1:153 0:153 1:129 2:56 | biggest step -72 at 2 | before 153 -> after(2) 56
+   back wing     depth 1.86 fit 0.1 | -5:21 -4:22 -3:22 -2:22 -1:23 0:19 1:54 2:98 3:133 4:140 5:140 6:125 | biggest step +44 at 2 | before 23 -> after(3) 133
+   back doorskin depth 1.53 fit 0.06 | -4:17 -3:21 -2:26 -1:26 0:21 1:24 2:109 3:110 4:131 5:138 6:115 | biggest step +85 at 2 | before 26 -> after(3) 110
+v124,oc-hyper,stoppage,day
+   out  wing     depth 1.53 fit 0.62 | -6:82 -5:95 -4:110 -3:127 -2:135 -1:133 0:147 1:93 2:79 3:61 4:58 5:53 6:52 7:51 8:52 | biggest step -54 at 1 | before 133 -> after(3) 61
+   out  doorskin depth 1.26 fit 0.11 | -5:90 -4:92 -3:95 -2:97 -1:101 0:115 1:106 2:74 3:56 4:45 5:46 6:46 7:47 8:47 | biggest step -32 at 2 | before 101 -> after(3) 56
+   back wing     depth 1.62 fit 0.16 | -6:61 -5:65 -4:63 -3:64 -2:60 -1:57 0:121 1:84 2:91 3:107 4:110 5:108 6:108 | biggest step +65 at 0 | before 57 -> after(3) 107
+   back doorskin depth 1.56 fit 0.16 | -6:43 -5:42 -4:42 -3:42 -2:41 -1:41 0:49 1:41 2:62 3:109 4:111 5:110 6:120 | biggest step +47 at 3 | before 41 -> after(3) 109
+v124,oc-hyper,stoppage,night
+   out  wing     depth 1.62 fit 0.67 | -6:134 -5:138 -4:144 -3:150 -2:154 -1:157 0:157 1:128 2:100 3:83 4:107 5:80 6:86 7:76 8:81 | biggest step -29 at 1 | before 157 -> after(3) 83
+   out  doorskin depth 1.29 fit 0.33 | -5:140 -4:141 -3:142 -2:143 -1:143 0:143 1:124 2:72 3:42 4:34 5:31 6:29 7:28 8:29 | biggest step -52 at 2 | before 143 -> after(3) 42
+   back wing     depth 1.62 fit 0.13 | -6:82 -5:84 -4:78 -3:71 -2:64 -1:56 0:39 1:33 2:51 3:99 4:134 5:138 6:136 | biggest step +48 at 3 | before 56 -> after(3) 99
+   back doorskin depth 1.50 fit 0.1 | -6:33 -5:36 -4:38 -3:40 -2:40 -1:40 0:37 1:39 2:47 3:93 4:131 5:136 6:129 | biggest step +46 at 3 | before 40 -> after(3) 93
+v124,vela-e,lot57,day
+   out  door     depth 1.71 fit 0.11 | -5:175 -4:175 -3:175 -2:174 -1:173 0:173 1:165 2:148 3:134 4:132 | biggest step -17 at 2 | before 173 -> after(3) 134
+   out  dooru    depth 1.38 fit 0.04 | -4:211 -3:213 -2:213 -1:214 0:213 1:194 2:166 3:146 4:143 | biggest step -29 at 2 | before 214 -> after(3) 146
+   back door     depth 1.56 fit 0.01 | -6:130 -5:129 -4:128 -3:126 -2:126 -1:125 0:137 1:142 2:147 3:158 | biggest step +13 at 0 | before 125 -> after(3) 158
+   back dooru    depth 1.17 fit 0.03 | -5:143 -4:144 -3:144 -2:144 -1:144 0:137 1:150 2:144 | biggest step +13 at 1 | before 144 -> after(2) 144
+v124,vela-e,lot57,night
+   out  door     depth 1.71 fit 0.04 | -5:32 -4:33 -3:33 -2:33 -1:33 0:33 1:30 2:23 3:15 4:11 | biggest step -8 at 3 | before 33 -> after(3) 15
+   out  dooru    depth 1.38 fit 0.03 | -4:55 -3:57 -2:57 -1:58 0:57 1:55 2:56 3:59 4:57 | biggest step -2 at 1 | before 58 -> after(3) 59
+   back door     depth 1.59 fit 0.03 | -6:11 -5:13 -4:15 -3:17 -2:18 -1:17 0:19 1:20 2:22 3:27 | biggest step +5 at 3 | before 17 -> after(3) 27
+   back dooru    depth 1.17 fit 0.02 | -5:54 -4:59 -3:65 -2:67 -1:66 0:72 1:70 2:44 | biggest step -25 at 2 | before 66 -> after(2) 44
+v124,vela-e,stoppage,day
+   out  door     depth 1.68 fit 0.07 | -5:209 -4:210 -3:209 -2:208 -1:208 0:208 1:183 2:129 3:83 4:73 5:73 6:73 | biggest step -53 at 2 | before 208 -> after(3) 83
+   out  dooru    depth 1.26 fit 0.11 | -4:212 -3:214 -2:214 -1:214 0:214 1:196 2:158 3:119 4:113 5:112 6:112 7:110 8:111 | biggest step -39 at 3 | before 214 -> after(3) 119
+   back door     depth 1.56 fit 0.03 | -6:77 -5:73 -4:70 -3:69 -2:69 -1:68 0:71 1:79 2:98 3:152 | biggest step +54 at 3 | before 68 -> after(3) 152
+   back dooru    depth 1.11 fit 0.02 | -6:124 -5:108 -4:102 -3:103 -2:104 -1:106 0:134 1:171 2:150 | biggest step +37 at 1 | before 106 -> after(2) 150
+v124,vela-e,stoppage,night
+   out  door     depth 1.77 fit 0.05 | -5:32 -4:33 -3:33 -2:33 -1:33 0:33 1:29 2:20 3:10 4:6 5:4 6:3 | biggest step -10 at 3 | before 33 -> after(3) 10
+   out  dooru    depth 1.26 fit 0.04 | -4:44 -3:46 -2:46 -1:46 0:46 1:44 2:39 3:30 4:24 5:16 6:10 7:5 8:5 | biggest step -9 at 3 | before 46 -> after(3) 30
+   back door     depth 1.56 fit 0.03 | -6:6 -5:8 -4:10 -3:12 -2:13 -1:13 0:14 1:15 2:18 3:25 | biggest step +7 at 3 | before 13 -> after(3) 25
+   back dooru    depth 1.11 fit 0.01 | -6:24 -5:26 -4:30 -3:35 -2:39 -1:41 0:49 1:55 2:37 | biggest step -17 at 2 | before 41 -> after(2) 37
+v124,rossini-gt,lot57,day
+   out  band     depth 2.19 fit 0.45 | -4:105 -3:111 -2:118 -1:135 0:131 1:130 2:133 3:143 4:140 | biggest step +10 at 3 | before 135 -> after(3) 143
+   out  door     depth 1.86 fit 0.05 | -5:85 -4:96 -3:103 -2:104 -1:101 0:105 1:106 2:99 3:83 4:77 | biggest step -16 at 3 | before 101 -> after(3) 83
+   back band     depth 1.29 fit 0.0 | -6:147 -5:146 -4:145 -3:144 -2:144 -1:144 0:145 1:145 | biggest step +1 at 0 | before 144 -> after(1) 145
+   back door     depth 1.47 fit 0.03 | -6:95 -5:96 -4:95 -3:93 -2:91 -1:93 0:78 1:78 2:79 | biggest step -15 at 0 | before 93 -> after(2) 79
+v124,rossini-gt,lot57,night
+   out  band     depth 2.19 fit 0.24 | -4:47 -3:49 -2:51 -1:52 0:52 1:45 2:32 3:19 4:13 | biggest step -13 at 2 | before 52 -> after(3) 19
+   out  door     depth 1.74 fit 0.04 | -5:42 -4:51 -3:55 -2:60 -1:56 0:60 1:55 2:42 3:20 4:9 | biggest step -22 at 3 | before 56 -> after(3) 20
+   back band     depth 1.26 fit 0.02 | -6:17 -5:17 -4:18 -3:18 -2:18 -1:18 0:19 1:19 | biggest step +1 at 0 | before 18 -> after(1) 19
+   back door     depth 1.47 fit 0.02 | -6:23 -5:25 -4:25 -3:23 -2:22 -1:24 0:7 1:7 2:12 | biggest step -18 at 0 | before 24 -> after(2) 12
+v124,rossini-gt,stoppage,day
+   out  band     depth 2.13 fit 0.39 | -4:119 -3:119 -2:120 -1:120 0:120 1:122 2:136 3:161 4:129 5:89 | biggest step -32 at 4 | before 120 -> after(3) 161
+   out  door     depth 1.95 fit 0.04 | -5:93 -4:98 -3:100 -2:100 -1:98 0:96 1:94 2:79 3:66 4:64 5:63 6:61 | biggest step -14 at 2 | before 98 -> after(3) 66
+   back band     depth 1.14 fit 0.02 | -6:142 -5:127 -4:122 -3:121 -2:121 -1:122 0:128 1:138 | biggest step +11 at 1 | before 122 -> after(1) 138
+   back door     depth 1.38 fit 0.03 | -6:65 -5:65 -4:77 -3:77 -2:77 -1:77 0:66 1:63 2:66 | biggest step -11 at 0 | before 77 -> after(2) 66
+v124,rossini-gt,stoppage,night
+   out  band     depth 2.13 fit 0.37 | -4:47 -3:48 -2:49 -1:47 0:47 1:41 2:25 3:12 4:6 5:4 | biggest step -15 at 2 | before 47 -> after(3) 12
+   out  door     depth 1.95 fit 0.03 | -5:30 -4:40 -3:41 -2:44 -1:43 0:39 1:38 2:21 3:7 4:4 5:4 6:4 | biggest step -16 at 2 | before 43 -> after(3) 7
+   back band     depth 1.20 fit 0.02 | -6:7 -5:6 -4:7 -3:8 -2:9 -1:9 0:8 1:12 | biggest step +3 at 1 | before 9 -> after(1) 12
+   back door     depth 1.38 fit 0.02 | -6:5 -5:6 -4:19 -3:20 -2:21 -1:21 0:10 1:7 2:10 | biggest step -11 at 0 | before 21 -> after(2) 10
+v124,halo,lot57,day
+   out  dooru    depth 1.41 fit 0.2 | -4:133 -3:137 -2:138 -1:139 0:139 1:150 2:178 3:201 4:206 | biggest step +27 at 2 | before 139 -> after(3) 201
+   out  doorl    depth 1.53 fit 0.1 | -4:209 -3:210 -2:210 -1:210 0:210 1:215 2:222 3:229 4:230 | biggest step +8 at 2 | before 210 -> after(3) 229
+   back dooru    depth 1.20 fit 0.03 | -6:210 -5:209 -4:209 -3:207 -2:206 -1:207 0:196 1:168 2:143 | biggest step -28 at 1 | before 207 -> after(2) 143
+   back doorl    depth 1.41 fit 0.0 | -6:230 -5:230 -4:230 -3:230 -2:230 -1:230 0:229 1:227 2:224 | biggest step -3 at 2 | before 230 -> after(2) 224
+v124,halo,lot57,night
+   out  dooru    depth 1.53 fit 0.12 | -4:76 -3:78 -2:79 -1:79 0:79 1:80 2:77 3:67 4:57 | biggest step -10 at 4 | before 79 -> after(3) 67
+   out  doorl    depth 1.53 fit 0.17 | -4:77 -3:78 -2:78 -1:78 0:78 1:79 2:79 3:72 4:62 | biggest step -10 at 4 | before 78 -> after(3) 72
+   back dooru    depth 1.20 fit 0.0 | -6:63 -5:71 -4:77 -3:82 -2:82 -1:83 0:74 1:67 2:62 | biggest step -9 at 0 | before 83 -> after(2) 62
+   back doorl    depth 1.50 fit 0.0 | -6:62 -5:72 -4:79 -3:84 -2:86 -1:86 0:87 1:86 2:84 3:77 | biggest step -7 at 3 | before 86 -> after(3) 77
+v124,halo,stoppage,day
+   out  dooru    depth 1.41 fit 0.09 | -4:120 -3:123 -2:124 -1:125 0:124 1:138 2:163 3:184 4:193 5:189 6:179 7:179 | biggest step +24 at 2 | before 125 -> after(3) 184
+   out  doorl    depth 1.89 fit 0.25 | -5:130 -4:131 -3:131 -2:130 -1:130 0:130 1:142 2:166 3:187 4:194 5:194 6:188 | biggest step +24 at 2 | before 130 -> after(3) 187
+   back dooru    depth 1.17 fit 0.04 | -6:183 -5:187 -4:186 -3:185 -2:185 -1:185 0:181 1:164 2:143 | biggest step -21 at 2 | before 185 -> after(2) 143
+   back doorl    depth 1.29 fit 0.0 | -6:191 -5:189 -4:187 -3:187 -2:187 -1:187 0:188 1:186 2:180 | biggest step -5 at 2 | before 187 -> after(2) 180
+v124,halo,stoppage,night
+   out  dooru    depth 1.53 fit 0.12 | -4:69 -3:71 -2:72 -1:72 0:72 1:71 2:65 3:53 4:41 5:32 6:28 7:25 | biggest step -12 at 3 | before 72 -> after(3) 53
+   out  doorl    depth 1.92 fit 0.14 | -5:71 -4:72 -3:73 -2:73 -1:73 0:73 1:72 2:69 3:59 4:48 5:35 6:27 | biggest step -12 at 4 | before 73 -> after(3) 59
+   back dooru    depth 1.23 fit 0.02 | -6:38 -5:48 -4:60 -3:67 -2:72 -1:73 0:69 1:63 2:59 | biggest step -6 at 1 | before 73 -> after(2) 59
+   back doorl    depth 1.29 fit 0.0 | -6:41 -5:53 -4:63 -3:72 -2:77 -1:78 0:78 1:78 2:77 | biggest step -1 at 2 | before 78 -> after(2) 77
+v125,oc-hyper,lot57,day
+   out  wing     depth 1.74 fit 0.69 | -6:37 -5:71 -4:77 -3:86 -2:99 -1:110 0:109 1:110 2:131 3:144 | biggest step +22 at 2 | before 110 -> after(3) 144
+   out  doorskin depth 1.26 fit 0.12 | -5:84 -4:89 -3:92 -2:95 -1:96 0:96 1:115 2:135 | biggest step +19 at 1 | before 96 -> after(2) 135
+   back wing     depth 1.83 fit 0.27 | -5:148 -4:144 -3:139 -2:131 -1:132 0:177 1:118 2:85 3:77 4:62 5:39 6:44 | biggest step -60 at 1 | before 132 -> after(3) 77
+   back doorskin depth 1.44 fit 0.07 | -4:136 -3:134 -2:132 -1:132 0:124 1:111 2:82 3:86 4:77 5:53 6:47 | biggest step -29 at 2 | before 132 -> after(3) 86
+v125,oc-hyper,lot57,night
+   out  wing     depth 1.68 fit 0.5 | -6:138 -5:144 -4:147 -3:149 -2:151 -1:153 0:154 1:152 2:153 3:157 | biggest step +3 at 3 | before 153 -> after(3) 157
+   out  doorskin depth 1.26 fit 0.25 | -5:147 -4:150 -3:152 -2:153 -1:153 0:153 1:164 2:168 | biggest step +11 at 1 | before 153 -> after(2) 168
+   back wing     depth 1.83 fit 0.21 | -5:153 -4:153 -3:152 -2:153 -1:152 0:124 1:105 2:118 3:142 4:143 5:142 6:138 | biggest step -28 at 0 | before 152 -> after(3) 142
+   back doorskin depth 1.38 fit 0.06 | -4:176 -3:175 -2:173 -1:172 0:165 1:156 2:129 3:135 4:149 5:145 6:143 | biggest step -27 at 2 | before 172 -> after(3) 135
+v125,oc-hyper,stoppage,day
+   out  wing     depth 1.53 fit 0.63 | -6:84 -5:97 -4:111 -3:127 -2:133 -1:133 0:132 1:122 2:147 3:157 4:160 5:157 6:150 7:150 8:151 | biggest step +25 at 2 | before 133 -> after(3) 157
+   out  doorskin depth 1.20 fit 0.13 | -5:88 -4:90 -3:94 -2:96 -1:100 0:100 1:124 2:141 3:146 4:153 5:154 6:148 7:145 8:140 | biggest step +24 at 1 | before 100 -> after(3) 146
+   back wing     depth 1.80 fit 0.19 | -6:183 -5:179 -4:176 -3:169 -2:161 -1:154 0:188 1:116 2:82 3:80 4:62 5:38 6:41 | biggest step -72 at 1 | before 154 -> after(3) 80
+   back doorskin depth 1.50 fit 0.16 | -6:143 -5:139 -4:139 -3:139 -2:135 -1:133 0:126 1:113 2:83 3:90 4:74 5:45 6:52 | biggest step -29 at 2 | before 133 -> after(3) 90
+v125,oc-hyper,stoppage,night
+   out  wing     depth 1.68 fit 0.68 | -6:135 -5:139 -4:141 -3:148 -2:154 -1:157 0:157 1:152 2:165 3:176 4:185 5:177 6:179 7:177 8:177 | biggest step +13 at 2 | before 157 -> after(3) 176
+   out  doorskin depth 1.29 fit 0.31 | -5:140 -4:141 -3:142 -2:143 -1:144 0:144 1:156 2:165 3:172 4:172 5:171 6:170 7:168 8:163 | biggest step +13 at 1 | before 144 -> after(3) 172
+   back wing     depth 1.86 fit 0.07 | -6:177 -5:175 -4:173 -3:171 -2:165 -1:161 0:135 1:86 2:82 3:125 4:141 5:139 6:126 | biggest step -48 at 1 | before 161 -> after(3) 125
+   back doorskin depth 1.41 fit 0.06 | -6:174 -5:175 -4:176 -3:176 -2:173 -1:171 0:165 1:148 2:84 3:126 4:142 5:138 6:135 | biggest step -64 at 2 | before 171 -> after(3) 126
+v125,vela-e,lot57,day
+   out  door     depth 1.77 fit 0.11 | -5:177 -4:176 -3:175 -2:174 -1:173 0:173 1:171 2:170 3:169 4:170 | biggest step -2 at 1 | before 173 -> after(3) 169
+   out  dooru    depth 1.35 fit 0.04 | -4:211 -3:213 -2:213 -1:214 0:213 1:217 2:222 3:227 4:227 | biggest step +6 at 2 | before 214 -> after(3) 227
+   back door     depth 1.50 fit 0.03 | -6:170 -5:169 -4:169 -3:169 -2:168 -1:168 0:170 1:171 2:171 3:170 | biggest step +2 at 0 | before 168 -> after(3) 170
+   back dooru    depth 1.05 fit 0.05 | -5:214 -4:221 -3:225 -2:227 -1:227 0:227 1:201 2:170 | biggest step -30 at 2 | before 227 -> after(2) 170
+v125,vela-e,lot57,night
+   out  door     depth 1.83 fit 0.06 | -5:30 -4:31 -3:31 -2:31 -1:31 0:31 1:41 2:48 3:49 4:48 | biggest step +10 at 1 | before 31 -> after(3) 49
+   out  dooru    depth 1.38 fit 0.03 | -4:55 -3:57 -2:58 -1:58 0:57 1:69 2:78 3:80 4:76 | biggest step +12 at 1 | before 58 -> after(3) 80
+   back door     depth 1.56 fit 0.01 | -6:47 -5:49 -4:50 -3:51 -2:51 -1:51 0:53 1:48 2:43 3:34 | biggest step -9 at 3 | before 51 -> after(3) 34
+   back dooru    depth 1.17 fit 0.16 | -5:80 -4:83 -3:85 -2:86 -1:86 0:87 1:77 2:54 | biggest step -23 at 2 | before 86 -> after(2) 54
+v125,vela-e,stoppage,day
+   out  door     depth 1.68 fit 0.07 | -5:209 -4:210 -3:209 -2:208 -1:208 0:208 1:166 2:134 3:124 4:124 5:122 6:119 | biggest step -43 at 1 | before 208 -> after(3) 124
+   out  dooru    depth 1.26 fit 0.1 | -4:213 -3:214 -2:214 -1:214 0:214 1:203 2:196 3:188 4:190 5:188 6:186 7:179 8:177 | biggest step -11 at 1 | before 214 -> after(3) 188
+   back door     depth 1.56 fit 0.01 | -6:124 -5:122 -4:119 -3:118 -2:118 -1:117 0:120 1:144 2:166 3:197 | biggest step +31 at 3 | before 117 -> after(3) 197
+   back dooru    depth 1.11 fit 0.03 | -6:186 -5:178 -4:175 -3:178 -2:181 -1:183 0:210 1:223 2:185 | biggest step -38 at 2 | before 183 -> after(2) 185
+v125,vela-e,stoppage,night
+   out  door     depth 1.77 fit 0.05 | -5:30 -4:31 -3:31 -2:31 -1:31 0:31 1:36 2:40 3:41 4:40 5:39 6:38 | biggest step +5 at 1 | before 31 -> after(3) 41
+   out  dooru    depth 1.26 fit 0.04 | -4:44 -3:46 -2:46 -1:46 0:46 1:52 2:54 3:52 4:46 5:41 6:35 7:32 8:28 | biggest step +6 at 1 | before 46 -> after(3) 52
+   back door     depth 1.56 fit 0.01 | -6:47 -5:44 -4:43 -3:44 -2:44 -1:44 0:46 1:42 2:39 3:33 | biggest step -7 at 3 | before 44 -> after(3) 33
+   back dooru    depth 1.11 fit 0.11 | -6:44 -5:50 -4:57 -3:60 -2:62 -1:62 0:65 1:63 2:45 | biggest step -18 at 2 | before 62 -> after(2) 45
+v125,rossini-gt,lot57,day
+   out  band     depth 2.19 fit 0.45 | -4:105 -3:111 -2:118 -1:135 0:131 1:147 2:162 3:153 4:134 | biggest step -19 at 4 | before 135 -> after(3) 153
+   out  door     depth 1.86 fit 0.04 | -5:85 -4:96 -3:103 -2:104 -1:101 0:106 1:97 2:86 3:76 4:67 | biggest step -11 at 2 | before 101 -> after(3) 76
+   back band     depth 1.20 fit 0.0 | -6:153 -5:151 -4:157 -3:158 -2:158 -1:157 0:166 1:147 | biggest step -19 at 1 | before 157 -> after(1) 147
+   back door     depth 1.44 fit 0.02 | -6:95 -5:95 -4:92 -3:91 -2:89 -1:91 0:67 1:72 2:75 | biggest step -23 at 0 | before 91 -> after(2) 75
+v125,rossini-gt,lot57,night
+   out  band     depth 2.19 fit 0.09 | -4:34 -3:36 -2:37 -1:39 0:38 1:32 2:26 3:22 4:18 | biggest step -7 at 1 | before 39 -> after(3) 22
+   out  door     depth 1.86 fit 0.04 | -5:35 -4:44 -3:49 -2:51 -1:48 0:52 1:41 2:28 3:18 4:14 | biggest step -13 at 2 | before 48 -> after(3) 18
+   back band     depth 1.29 fit 0.01 | -6:24 -5:24 -4:25 -3:26 -2:25 -1:25 0:24 1:26 | biggest step +2 at 1 | before 25 -> after(1) 26
+   back door     depth 1.47 fit 0.02 | -6:29 -5:31 -4:31 -3:30 -2:28 -1:30 0:15 1:22 2:27 | biggest step -15 at 0 | before 30 -> after(2) 27
+v125,rossini-gt,stoppage,day
+   out  band     depth 2.13 fit 0.39 | -4:119 -3:119 -2:120 -1:119 0:120 1:115 2:150 3:184 4:136 5:81 | biggest step -47 at 4 | before 119 -> after(3) 184
+   out  door     depth 1.95 fit 0.05 | -5:93 -4:99 -3:99 -2:100 -1:98 0:96 1:80 2:60 3:52 4:52 5:51 6:50 | biggest step -21 at 2 | before 98 -> after(3) 52
+   back band     depth 1.14 fit 0.01 | -6:138 -5:103 -4:92 -3:90 -2:90 -1:92 0:118 1:142 | biggest step +26 at 0 | before 92 -> after(1) 142
+   back door     depth 1.38 fit 0.03 | -6:54 -5:53 -4:68 -3:68 -2:68 -1:68 0:55 1:62 2:70 | biggest step -13 at 0 | before 68 -> after(2) 70
+v125,rossini-gt,stoppage,night
+   out  band     depth 2.13 fit 0.2 | -4:34 -3:35 -2:35 -1:34 0:34 1:23 2:16 3:13 4:10 5:7 | biggest step -11 at 1 | before 34 -> after(3) 13
+   out  door     depth 1.95 fit 0.03 | -5:25 -4:34 -3:35 -2:38 -1:37 0:33 1:28 2:16 3:12 4:12 5:12 6:13 | biggest step -12 at 2 | before 37 -> after(3) 12
+   back band     depth 1.23 fit 0.02 | -6:11 -5:11 -4:13 -3:14 -2:15 -1:15 0:13 1:19 | biggest step +6 at 1 | before 15 -> after(1) 19
+   back door     depth 1.41 fit 0.02 | -6:14 -5:17 -4:25 -3:26 -2:26 -1:26 0:17 1:19 2:22 | biggest step -10 at 0 | before 26 -> after(2) 22
+v125,halo,lot57,day
+   out  dooru    depth 1.41 fit 0.2 | -4:133 -3:137 -2:138 -1:139 0:138 1:144 2:150 3:152 4:151 | biggest step +6 at 2 | before 139 -> after(3) 152
+   out  doorl    depth 1.56 fit 0.1 | -4:209 -3:210 -2:210 -1:210 0:210 1:210 2:209 3:208 4:208 | biggest step -1 at 2 | before 210 -> after(3) 208
+   back dooru    depth 1.26 fit 0.03 | -6:148 -5:149 -4:150 -3:151 -2:151 -1:151 0:145 1:132 2:123 | biggest step -14 at 1 | before 151 -> after(2) 123
+   back doorl    depth 1.41 fit 0.0 | -6:209 -5:208 -4:208 -3:208 -2:208 -1:208 0:210 1:208 2:208 | biggest step -1 at 1 | before 208 -> after(2) 208
+v125,halo,lot57,night
+   out  dooru    depth 1.47 fit 0.12 | -4:76 -3:78 -2:79 -1:79 0:79 1:68 2:55 3:45 4:38 | biggest step -13 at 2 | before 79 -> after(3) 45
+   out  doorl    depth 1.62 fit 0.17 | -4:77 -3:78 -2:78 -1:78 0:78 1:68 2:58 3:49 4:42 | biggest step -10 at 2 | before 78 -> after(3) 49
+   back dooru    depth 1.20 fit 0.01 | -6:41 -5:48 -4:53 -3:56 -2:57 -1:57 0:51 1:57 2:62 | biggest step -6 at 0 | before 57 -> after(2) 62
+   back doorl    depth 1.50 fit 0.0 | -6:42 -5:49 -4:55 -3:58 -2:60 -1:60 0:61 1:65 2:69 3:74 | biggest step +5 at 1 | before 60 -> after(3) 74
+v125,halo,stoppage,day
+   out  dooru    depth 1.41 fit 0.08 | -4:120 -3:123 -2:125 -1:125 0:124 1:130 2:132 3:132 4:132 5:132 6:132 7:134 | biggest step +5 at 1 | before 125 -> after(3) 132
+   out  doorl    depth 1.92 fit 0.25 | -5:130 -4:131 -3:131 -2:130 -1:130 0:130 1:132 2:132 3:133 4:133 5:133 6:134 | biggest step +1 at 1 | before 130 -> after(3) 133
+   back dooru    depth 1.20 fit 0.04 | -6:127 -5:128 -4:129 -3:129 -2:129 -1:129 0:127 1:121 2:115 | biggest step -6 at 1 | before 129 -> after(2) 115
+   back doorl    depth 1.29 fit 0.0 | -6:130 -5:129 -4:128 -3:128 -2:128 -1:128 0:129 1:129 2:129 | biggest step +1 at 1 | before 128 -> after(2) 129
+v125,halo,stoppage,night
+   out  dooru    depth 1.50 fit 0.11 | -4:69 -3:71 -2:72 -1:72 0:72 1:58 2:44 3:34 4:27 5:22 6:19 7:17 | biggest step -14 at 2 | before 72 -> after(3) 34
+   out  doorl    depth 1.95 fit 0.14 | -5:71 -4:72 -3:72 -2:72 -1:73 0:73 1:61 2:49 3:39 4:31 5:22 6:20 | biggest step -12 at 2 | before 73 -> after(3) 39
+   back dooru    depth 1.20 fit 0.08 | -6:23 -5:31 -4:40 -3:46 -2:49 -1:50 0:46 1:51 2:56 | biggest step +5 at 2 | before 50 -> after(2) 56
+   back doorl    depth 1.23 fit 0.0 | -6:25 -5:34 -4:42 -3:49 -2:53 -1:54 0:54 1:59 2:63 | biggest step +5 at 1 | before 54 -> after(2) 63
