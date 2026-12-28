@@ -1,6 +1,5 @@
-// The Garage (owner, 2026-12-27: "Take the vespera and just integrate it with the regular car rotation. Get rid of the bottom
-// that goes to that all together ... Also for the custom colors in the garage just make it so the badges display on the ones they
-// should have so all have badges"). Every car, every body and every colour is one collector's card on one of four stocks, foiled
+// The Garage (owner, 2026-12-27: "the ultra cars should be in rotation with the rest and also the color collections should
+// be there as well too with the rest but have a logo attached signifying rare, epic, etc"). Every car, every body and every colour is one collector's card on one of four stocks, foiled
 // when it is yours (Frame.tsx, badges.ts). Two views: the cars (CarCards.tsx) and what a car wears (Paint.tsx). The decided
 // design, with its mock-ups: control/garage-2026-12-27/design/direction.md.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';

@@ -1,4 +1,4 @@
-// The OC Vespera's card (owner, 2026-12-27: "Take the vespera and just integrate it with the regular car rotation"): a body for
+// The OC Vespera's card (owner, 2026-12-27: "the ultra cars should be in rotation with the rest"): a body for
 // the Tempesta, collected, never sold and never faster. Not yours: the two Ultra items that make it, each a small card that opens
 // its own page in Rewards. Yours: the Tempesta's two bodies side by side, the one it wears lit; a tap changes it.
 import { useEffect, useState } from 'react';

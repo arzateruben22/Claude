@@ -1,5 +1,4 @@
-// The Founder Edition's own part of its card (owner, 2026-12-27: "Founder edition make it way more seamless and aesthetic and
-// interesting"): the wheel's emblem and the numbered plate across the frame's metal rule, then "Only on this car": a speed dial
+// The Founder Edition's own part of its card (owner, 2026-12-27: "Make this more aesthetic with the information"): the wheel's emblem and the numbered plate across the frame's metal rule, then "Only on this car": a speed dial
 // that burns from 150 mph to the car's top speed with the real flames switch, its two tunes, its lights with a button that
 // wakes them on the live car, and four pictures. Every number is the game's own (figures(), FOUNDER_LIMIT, the plaque).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
