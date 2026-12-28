@@ -58,7 +58,8 @@ export function cantina(b:Batch) {
       if(row===3 && (i===5||i===7)) paint(x,z,2.52,5.3,0x356aa5);
       if(row===2 && i===3) for (let k=-2;k<=2;k++) paint(x,z+k*1.1,.5,.13,0xc3f23a);
       const car=carAt('stoppage',row,i);
-      stall(b,x,z,car?.face??(row%2?Math.PI:0),-.034,car??(i%3 ? -1 : -2));
+      // (bay 3 of row 2 is yours: no stop, as in src/onfoot/venues/sportsbar/lot.ts)
+      stall(b,x,z,car?.face??(row%2?Math.PI:0),-.034,car??(row===2 && i===3 ? -3 : i%3 ? -1 : -2));
     }
   });
   for(const [x,z] of BAR_POLES) pole(b,x,z,6,z===-9383.5);

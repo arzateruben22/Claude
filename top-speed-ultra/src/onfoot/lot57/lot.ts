@@ -129,7 +129,8 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
       const x = x0 + (i + 0.5) * W, z = (row.z0 + row.z1) / 2;
       if (ri === 0 && i === gap) continue;
       const nose = row.face === 0 ? row.z0 + 0.65 : row.z1 - 0.65;
-      wheelStop(concrete, mark, x, nose, row.face);
+      // (none in your own stall, the first one east of the walk: the stop would stand in the low nose of a fast car)
+      if (ri || i !== gap + 1) wheelStop(concrete, mark, x, nose, row.face);
       stalls.push({ x, z, face: row.face, row: ri, mine: false, ada: ri === 0 && i === gap - 1 });
     }
   });
