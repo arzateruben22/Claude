@@ -269,6 +269,9 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           else el.dataset.street = chipName(h.road);
         }
       }
+      // (a phone in a Pursuit: the sign waits while the heat box warns or shows a hazard's lanes, hud-neon.css; its seconds wait too)
+      const box = pu && heat.current;
+      if (box && (pu.haz || (box.hasAttribute('data-bust') && !box.hasAttribute('data-target'))) && now - s.roadAt < ROAD_MS) s.roadAt = now;
       attr(R, 'data-road-new', now - s.roadAt < ROAD_MS);
       // with a route the navigation line says what's next; with none, a story errand's exit and how far its sign is
       const navOn = !!h.next;
@@ -427,7 +430,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           const b = thrBtn.current;
           if (last.thrP !== tk) { last.thrP = tk; b.style.setProperty('--p', tk); }
           b.classList.toggle('low', h.tank < 0.1);
-          if (last.hopKey !== h.hop) { last.hopKey = h.hop; const w = (b.lastElementChild as HTMLElement).dataset; if (h.hop === 'Hop ready') delete w.hop; else w.hop = h.hop.replace(/^Hop:?\s*/, '').replace(/^./, (c) => c.toUpperCase()); }   // (a phone in a Pursuit reads it on the key: hud-neon.css)
+          if (last.hopKey !== h.hop) { last.hopKey = h.hop; const w = (b.lastElementChild as HTMLElement).dataset; if (h.hop === 'Hop ready') delete w.hop; else w.hop = h.hop === 'Airborne' ? h.hop : h.hop === 'Hop: charging' ? 'Charging' : h.hop === 'Hop: tank low' ? 'Tank low' : 'No hop'; }   // (a phone in a Pursuit reads it on the key: hud-neon.css)
           if (last.thrAria !== String(pct)) { last.thrAria = String(pct); b.setAttribute('aria-label', `Thrust jump: tap to hop over the traffic ahead. Tank ${pct} %`); }
         }
       }
