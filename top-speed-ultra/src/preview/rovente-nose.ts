@@ -176,8 +176,12 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       const M = ring.length, out = ring.map((_, i) => { const a = ring[(i + M - 1) % M], b = ring[(i + 1) % M], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; });
       const w = ring.map(([x], i) => sstep(0, 0.018, lampUp(clamp(x, LX0, LX1)) - lampLo(clamp(x, LX0, LX1))) * (i <= lamp ? lerp(0.4, 1, sstep(0.45, 0.6, x)) : 1));
       const loop = (g0: number, off: number) => Array.from({ length: M + 1 }, (_, i) => { const k = i % M, g = g0 > 0 ? g0 * w[k] : g0 * Math.min(1, w[k] * 2); return P(ring[k][0] + out[k][0] * g, ring[k][1] + out[k][1] * g, off); });
-      kit.add('paint', gridGeo([loop(0.008, -0.0012), loop(0.0055, 0.0008), loop(0.001, 0.001), loop(-0.0015, -0.003), loop(-0.002, -0.008)], { flip: sd < 0 }), null, 1);
-      for (const flip of [false, true]) { const g = gridGeo([loop(-0.002, -0.0075), loop(-0.001, -0.05)], { flip }), q = g.attributes.normal; for (let i = 0; i < q.count; i++) q.setXYZ(i, 0, 0.05, -0.999); kit.add('rubber', g, null, 0.24); }
+      // (the paint ends on the edge and shades as the skin it lies on: rolled on down inside, a strip 3 mm wide that faced the
+      // street lights, it crawled along the lamp's lower side at night as a row of bright dots)
+      const out1 = loop(0.004, 0.02), rim = gridGeo([loop(0.008, -0.0012), loop(0.0055, 0.0008), loop(0, 0.001)], { flip: sd < 0 }), rn = rim.attributes.normal, face = loop(0.004, 0).map((q, i) => out1[i].clone().sub(q).normalize());
+      for (let i = 0; i < rn.count; i++) { const v = face[i % (M + 1)]; rn.setXYZ(i, v.x, v.y, v.z); }
+      kit.add('paint', rim, null, 1);
+      for (const flip of [false, true]) { const g = gridGeo([loop(0, 0.0009), loop(-0.001, -0.05)], { flip }), q = g.attributes.normal; for (let i = 0; i < q.count; i++) q.setXYZ(i, 0, 0.05, -0.999); kit.add('rubber', g, null, 0.24); }
     }
     {
       const C = 28, R = 6, g = gridGeo(Array.from({ length: R + 1 }, (_, k) => Array.from({ length: C + 1 }, (_, i) => { const x = lerp(LX0, LX1, i / C); return P(x, lerp(lampLo(x) - 0.004, lampUp(x) + 0.004, k / R), -0.036); })), { flip: sd < 0 });
