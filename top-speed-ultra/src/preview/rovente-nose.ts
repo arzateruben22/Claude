@@ -71,11 +71,31 @@ export const ventCut = (ax: number, z: number) => Math.min(ax - ventIn(z), ventI
 /** over 0 inside the face's opening (front view, before the warp; metres, roughly), under 0 where the skin stays */
 export const noseCut = (ax: number, y: number) => Math.min((brow(Math.min(ax, X1)) - y) * 0.94, jamb(y) - ax);
 
-// the black wedge from the lamp's outer end back over the fender: its two edges run from the lamp to one point (|x|, z)
-const WT = [0.805, -1.5], WI = [0.862, -1.97], WO = [X1 + 0.004, -1.82];
-const wedgeX = (e: number[], z: number) => lerp(e[0], WT[0], clamp((z - e[1]) / (WT[1] - e[1]), 0, 1) ** 0.9);
+// the black wedge from behind the lamp's outer end back over the fender: a slot from one point to another, broadest near the
+// front (|x|, z)
+const WT = [0.805, -1.5], WZ0 = -1.93, WI = [0.868, -1], WO = [0.868, 1];
+const wedgeX = (e: number[], z: number) => { const v = clamp((z - WZ0) / (WT[1] - WZ0), 0, 1); return lerp(e[0], WT[0], v) + e[1] * 0.021 * Math.sin(Math.PI * v ** 0.62) ** 1.1; };
 /** over 0 where the skin is taken away under that wedge (from above), a little inside its edges */
-export const wedgeCut = (ax: number, z: number) => Math.min(ax - wedgeX(WI, z), wedgeX(WO, z) - ax - 0.016 * (1 - sstep(-1.86, -1.76, z)), WT[1] - 0.05 - z) - 0.006;
+export const wedgeCut = (ax: number, z: number) => Math.min(ax - wedgeX(WI, z), wedgeX(WO, z) - ax, z - WZ0, WT[1] - z) - 0.0005;
+
+// ---- the cheek ahead of the wheel. Its foot: one sweep from the wheel arch down and ahead to the winglet, z to y; the
+// tyre shows behind it
+const FZ0 = -2.26, FZ1 = -1.69;
+const foot = (z: number) => 0.195 + 0.2 * clamp((z - FZ0) / (FZ1 - FZ0), 0, 1) ** 1.8;
+// three slots over it, parallel, leaning back, pointed at both ends: each its front point (z, y) and its length
+const SLOTS = [[-2.075, 0.435, 0.38], [-2.05, 0.347, 0.35], [-2.02, 0.262, 0.3]], SD = [0.826, 0.564];
+const slotW = (u: number) => 0.045 * Math.sin(Math.PI * clamp(u, 0, 1) ** 0.8) ** 1.15, slotBow = (u: number) => -0.02 * Math.sin(Math.PI * clamp(u, 0, 1));
+/** over 0 where the cheek's skin is taken away: under its foot, and in the slots (from the side: z, y) */
+export const cheekFoot = foot(FZ1);
+export const cheekCut = (z: number, y: number) => {
+  let f = foot(z) - y;
+  if (z > FZ1 + 0.1) return -1;
+  for (const [z0, y0, len] of SLOTS) {
+    const a = z - z0, b = y - y0, s = a * SD[0] + b * SD[1], u = s / len, h = b * SD[0] - a * SD[1] - slotBow(u);
+    if (u > 0 && u < 1) f = Math.max(f, Math.min(h, slotW(u) - h, s, len - s) - 0.0005);
+  }
+  return f;
+};
 
 type Black = (rows: V3[][]) => void;
 type Place = (x: number, y: number, z: number) => V3;
@@ -102,34 +122,52 @@ function nostril(p: Place, top: (ax: number, z: number) => V3, high: boolean, we
   add('scoopMesh', [f.slice(0, N + 1), Array.from({ length: N + 1 }, (_, i) => f[M - i])], false);
 }
 
-/** three black slashes in the bumper's side ahead of the wheel: parallel, leaning back, pointed at both ends, the longest on
- *  top; the metal over each stands proud as a thin blade */
-function cheekSlashes(p: Place, side: (z: number, y: number) => V3, black: Black, paint: (rows: V3[][]) => void) {
-  const N = 22;
-  for (const [z0, y0, z1] of [[-2.05, 0.325, -1.725], [-2.025, 0.23, -1.75], [-2, 0.135, -1.775]]) {
-    // k across the slash (0 its lower edge, 1 its upper), o out from the skin
-    const line = (k: number, o: number) => Array.from({ length: N + 1 }, (_, i) => {
-      const u = i / N, w = 0.049 * Math.sin(Math.PI * u ** 0.8) ** 0.85, f = Math.sin(Math.PI * u) ** 0.7;
-      const z = lerp(z0, z1, u) - 0.56 * k * w, y = y0 + 0.68 * (z1 - z0) * u - 0.02 * Math.sin(Math.PI * u) + 0.83 * k * w, q = side(z, y);
-      return p(q.x + o * f, q.y, q.z);
+type Sheet = (key: string, rows: V3[][], uv?: number) => void;
+
+/** the cheek's three slots, sunk 2 cm: a fine dark rim over the cut, carbon walls, a black floor; and its foot's thickness */
+function cheekParts(p: Place, side: (z: number, y: number) => V3, black: Black, one: Sheet, both: Sheet) {
+  const N = 13;
+  for (const [z0, y0, len] of SLOTS) {
+    // h across the slot from its lower edge (k) and beyond (e), o out from the skin
+    const line = (k: number, e: number, o: number) => Array.from({ length: N + 1 }, (_, i) => {
+      const u = i / N, w = slotW(u), f = Math.min(1, w / 0.02), h = slotBow(u) + k * w + e * f, q = side(z0 + SD[0] * len * u - SD[1] * h, y0 + SD[1] * len * u + SD[0] * h);
+      return p(q.x + (o < 0 ? o * f : o), q.y, q.z);
     });
-    black([line(0, 0.002), line(0.5, 0.002), line(1, 0.002)]);
-    paint([line(1.45, 0), line(0.86, 0.014)]);
-    black([line(0.86, 0.0135), line(1, 0.001)]);
+    black([line(0, -0.0025, 0.0024), line(0, 0.002, -0.004)]);
+    black([line(1, 0.0025, 0.0024), line(1, -0.002, -0.004)]);
+    both('liner', [line(0, 0.002, -0.004), line(0, 0.004, -0.022)], 0.15);
+    both('liner', [line(1, -0.002, -0.004), line(1, -0.004, -0.022)], 0.15);
+    black([line(0, 0.002, -0.022), line(1, -0.002, -0.022)]);
   }
+  // (from the fender's own front corner)
+  let zf = -2.42; while (zf < -1.9 && Math.abs(side(zf, foot(zf) + 0.004).x) < 0.866) zf += 0.004;
+  const at = (i: number) => { const z = lerp(zf, FZ1, i / 20); return side(z, foot(z) + 0.004).setY(foot(z)); };
+  // (d: out from the skin, square to it in plan, as it turns round the corner)
+  const edge = (d: number, dy: number) => Array.from({ length: 21 }, (_, i) => { const q = at(i), t = at(i + 1).sub(at(i - 1)).setY(0).normalize(); return p(q.x + d * t.z, q.y + dy, q.z - d * t.x); });
+  one('paint', [edge(0.001, 0.007), edge(-0.0005, 0.001)], 1);
+  both('paint', [edge(-0.0005, 0.001), edge(-0.024, 0)], 1);
+  black([edge(-0.024, 0), edge(-0.028, 0.05)]);
+  // the cheek's lower front corner, laid smooth over the skin where it turns under
+  const turn = (v: number) => { const y = lerp(foot(zf) + 0.001, 0.4, v), x0 = 0.862 + 0.03 * sstep(0.2, 0.4, y); let z = -2.42; while (z < -2.14 && Math.abs(side(z, y).x) < x0) z += 0.003; return { y, z }; };
+  const cols = Array.from({ length: 9 }, (_, i) => turn(i / 8));
+  one('paint', Array.from({ length: 7 }, (_, k) => cols.map(({ y, z }) => {
+    const at2 = (q: number) => side(q, Math.max(y, foot(q) + 0.001)), zz = lerp(z, -2.1, k / 6), q = at2(zz), t = at2(zz + 0.012).sub(at2(zz - 0.012)).setY(0).normalize(), d = 0.0022 * (1 - sstep(0.7, 1, k / 6));
+    return p(q.x + d * t.z, q.y, q.z - d * t.x);
+  })), 1);
 }
 
-/** the wedge itself, laid just over the skin; root: the bonnet blade's back edge there, edgeZ: its thin front edge */
-function lampWedge(p: Place, top: (ax: number, z: number) => V3, root: (x: number) => V3, edgeZ: (x: number) => number, black: Black) {
-  const N = 20, M = 5, cols = (f: (j: number) => V3) => Array.from({ length: M + 1 }, (_, j) => f(j / M));
-  const row = (v: number) => cols((j) => {
-    const zi = lerp(WI[1], WT[1], v), zo = lerp(WO[1], WT[1], v), q = top(lerp(wedgeX(WI, zi), wedgeX(WO, zo), j), lerp(zi, zo, j));
-    return p(q.x, q.y + 0.0035, q.z);
+/** the wedge behind the lamp: a slot too, sunk 2 cm, its walls carbon; both ends drawn to a point */
+function lampWedge(p: Place, top: (ax: number, z: number) => V3, black: Black, both: Sheet) {
+  const N = 13;
+  const line = (k: number, e: number, o: number) => Array.from({ length: N + 1 }, (_, i) => {
+    const v = i / N, z = lerp(WZ0, WT[1], v), a = wedgeX(WI, z), b = wedgeX(WO, z), f = Math.min(1, (b - a) / 0.02), q = top(lerp(a, b, k) + e * f, z);
+    return p(q.x, q.y + (o < 0 ? o * f : o), q.z);
   });
-  // (its first rows lie on the bonnet blade, over the lamp's end, so no paint shows between the two)
-  const lip = (dy: number) => cols((j) => { const x = lerp(WI[0] + 0.004, X1 + 0.002, j); return p(x, brow(Math.min(x, X1)) + dy, edgeZ(x) - (dy > 0 ? 0.006 : 0.002)); });
-  const back = cols((j) => { const x = lerp(WI[0] + 0.002, WO[0], j), q = root(x); return p(x, q.y + 0.007, q.z - 0.003); });
-  black([lip(-0.0105), lip(0.003), back, ...Array.from({ length: N + 1 }, (_, i) => row(i / N))]);
+  black([line(0, -0.003, 0.0015), line(0, 0.002, -0.004)]);
+  black([line(1, 0.003, 0.0015), line(1, -0.002, -0.004)]);
+  both('liner', [line(0, 0.002, -0.004), line(0, 0.004, -0.022)], 0.15);
+  both('liner', [line(1, -0.002, -0.004), line(1, -0.004, -0.022)], 0.15);
+  black([line(0, 0.002, -0.022), line(1, -0.002, -0.022)]);
 }
 
 export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, top: (ax: number, z: number) => V3, side: (z: number, y: number) => V3, high: boolean, led: Strip, beam: V3, well: V3) {
@@ -142,7 +180,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
   const zLow = (x: number) => skin(Math.min(x, 0.9), 0.4) - 0.034 + 0.02 * sstep(0.7, X1, x);
   // the blade under the face, a bat's wing in plan: forward in a V under the beak, a notch at each fang, a second point under
   // the lamp and the ends swept back; its height, rising to the outer points
-  const XW = 0.925;
+  const XW = 0.885;
   const lead = curve([[0, -2.555], [0.16, -2.49], [0.36, -2.385], [0.46, -2.345], [0.5, -2.345], [0.575, -2.42], [0.6, -2.425], [0.66, -2.36], [0.76, -2.265], [0.86, -2.16], [XW, -2.07]]);
   const bladeY = (x: number) => 0.07 + 0.125 * clamp((x - 0.52) / (XW - 0.52), 0, 1) ** 2;
 
@@ -162,11 +200,19 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       if (key === 'carbon') { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { const v = v3(n.getX(i), Math.min(n.getY(i), 0) - 0.25, n.getZ(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
       kit.add(key, g, null, key === 'carbon' ? 0.24 : key === 'paint' ? 1 : 'keep');
     });
-    cheekSlashes(p, side, black, (rows) => both('paint', rows, 1));
-    lampWedge(p, top, (x) => { const y = brow(Math.min(x, X1)) + 0.03; return v3(x, y, skin(x, y)); }, (x) => zBrow(x) - out(x), black);
+    // (the cheek's slots, seen from outside only: one side of each sheet, the one that faces (nx, ny, nz))
+    const facing = (nx: number, ny: number, nz: number) => (key: string, rows: V3[][], uv = 0.24) => {
+      const g = (flip: boolean) => gridGeo(rows, { flip });
+      const probe = g(false), q = probe.attributes.normal, k = rows[0].length >> 1, d = q.getX(k) * nx + q.getY(k) * ny + q.getZ(k) * nz;
+      const o = d < 0 ? g(true) : probe; if (key === 'rubber') { const w = o.attributes.normal; for (let i = 0; i < w.count; i++) w.setXYZ(i, 0, 0.05, -0.999); }
+      kit.add(key, o, null, uv);
+    };
+    const flank = facing(sd, 0, -0.3), roof = facing(0, 1, -0.2);
+    cheekParts(p, side, (rows) => flank('rubber', rows), flank, both);
+    lampWedge(p, top, (rows) => roof('rubber', rows), both);
 
     // the black behind everything, from under the brow to the floor and in from the fender
-    const back = (y: number, d: number) => row((u) => { const x = X1 * u, b = brow(x); return p(x, Math.min(y, b - 0.03), Math.max(zBrow(x) + 0.05, zBrow(x) * 0.35 + skin(0, 0.3) * 0.65 + d)); });
+    const back = (y: number, d: number) => row((u) => { const x = X1 * u, b = brow(x); return p(x, Math.max(Math.min(y, b - 0.03), x > 0.5 ? 0.075 + 0.128 * ((x - 0.5) / 0.375) ** 1.7 : 0), Math.max(zBrow(x) + 0.05, zBrow(x) * 0.35 + skin(0, 0.3) * 0.65 + d)); });
     black([row((u) => p(X1 * u, brow(X1 * u) - 0.02, zBrow(X1 * u) + 0.03)), back(1, 0.24), back(0.36, 0.25), back(0.1, 0.26)]);
 
     // the upper blade: the bonnet runs on past its cut to a thin edge over the slot
@@ -178,7 +224,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     black([fold(0), fold(0.032, -0.008), fold(0.24, 0.02)]);
     // the fender's own edge, turned in beside the slot and down to the splitter
     // (it closes to one point where the bonnet's blade meets it)
-    const py = (u: number) => lerp(0.648, 0.074, u);
+    const py = (u: number) => lerp(0.648, 0.195, u);
     const hl = (u: number) => { const y = py(u), x = Math.min(jamb(y) + 0.03, 0.925); return p(x, y, skin(x, y) + 0.002); };
     const heel = row(hl);
     const post = (dx: number, d: number) => row((u) => { const y = py(u), x = jamb(y); return hl(u).lerp(p(x + dx, y, skin(Math.min(x, 0.9), y) + d), sstep(0, 0.2, u)); });
@@ -236,9 +282,11 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const zm = (x: number) => lerp(skin(0, 0.3), skin(0.485, 0.3), (x / 0.485) ** 2);
     mesh(() => 0, (t) => lerp(0.33, 0.48, t), () => 0.4, (x) => bladeY(x) - 0.004, (x) => zm(x) + 0.25);
     mesh((t) => lerp(0.33, 0.48, t), () => 0.87, (x) => low(x) - 0.04, (x) => bladeY(x) - 0.004, (x) => skin(Math.min(x, 0.88), 0.3) + 0.17);
-    black([0.2, 0.075].map((y) => row((u) => { const x = lerp(0.4, 0.86, u); return p(x, y, skin(Math.min(x, 0.88), 0.3) + 0.175); })));
+    // (no black hangs below the blade or the cheek's foot)
+    const hem = (x: number, y: number) => Math.max(y, bladeY(x) + 0.02 * sstep(0.7, 0.8, x));
+    black([0.2, 0.075].map((y) => row((u) => { const x = lerp(0.4, 0.86, u); return p(x, hem(x, y), skin(Math.min(x, 0.88), 0.3) + 0.175); })));
     // (one black wall behind both, and the step between the two closed at the fang)
-    black([0.42, 0.2, 0.075].map((y) => row((u) => { const x = 0.85 * u; return p(x, y, Math.max(zm(Math.min(x, 0.485)), skin(x, 0.3)) + 0.36); })));
+    black([0.42, 0.2, 0.075].map((y) => row((u) => { const x = 0.85 * u; return p(x, Math.max(y, bladeY(x) + 0.2 * sstep(0.6, 0.78, x)), Math.max(zm(Math.min(x, 0.485)), skin(x, 0.3)) + 0.36); })));
     { const e = (d: number, k: number) => Array.from({ length: 5 }, (_, i) => { const t = i / 4, x = lerp(0.33, 0.48, t); return p(x, lerp(0.4, 0.06, t), lerp(zm(x) + 0.25, skin(x, 0.3) + 0.17, k) + d); }); black([e(-0.002, 0), e(-0.002, 1), e(0.06, 1)]); }
 
     // a gold line: the badge's gold, which shows without light, and the lit line along its middle
@@ -296,7 +344,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       bands('carbon', [e(1, 0), e(0.3, 0), e(0.07, -0.002), e(0, -0.012)], 0.4);
       bands('carbon', [e(0, -0.012), e(0.1, -0.02), e(1, -0.02)], 0.4);
       // (black from its back edge in under the car)
-      black([e(0.98, -0.004).map((q) => (Math.abs(q.x) > 0.78 ? v3(sd * 0.78, q.y, q.z) : q)), row((u) => p(0.78 * u, 0.1, -1.95), N2)]);
+      black([e(0.98, -0.004).map((q) => (Math.abs(q.x) > 0.66 ? v3(sd * 0.66, q.y, q.z) : q)), row((u) => p(0.6 * u, 0.1, -2), N2)]);
     }
     // the gold: round the middle mouth, up the fang's inner edge and along under the beak's V, as it lines the arch behind
     {
