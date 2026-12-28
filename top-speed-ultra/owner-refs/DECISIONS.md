@@ -2601,6 +2601,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-28, ~10:02 AM PT:** "Also make Chad resemble this character more", with `images/chad-target-2026-12-28/chad-four-views-target.png` (four views). Against today's Chad (`images/chatgpt-refs-2026-12-28/CHAD-reference-4-views.png`).
 - **2026-12-28, ~10:46 AM PT:** on the second grip look (`images/hands-rejected-2026-12-28/owner-screenshot.jpg`): "Bro wtf are you
   saying, these look like absolute dog shit". Rejected. New way: `briefs/hands-from-the-picture-2026-12-28.md`.
+- **2026-12-28, ~11:14 AM PT:** on the hands made from their picture (first try shown, `from-picture-progress-1.jpg` on
+  `claude/v117-helper-3`): "Bruh just make it look as close as possible". Read in session as: go on this way for all nine
+  drivers, as close to `images/hands-target-2026-12-28/all-hands-target.png` as it can get, without asking at each step.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
