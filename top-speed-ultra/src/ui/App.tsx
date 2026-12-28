@@ -998,7 +998,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   // the road map turned on in the drive: past 100 mph a phone's map stands aside (hud-layout.css, data-fast), so say when it comes
   const showMap = () => {
     game.current?.setCorner('map');
-    if (layout !== 'desk' && appRef.current?.querySelector('.hud[data-fast]')) toast('Map on. It shows under 90 mph');
+    if (layout !== 'desk' && appRef.current?.querySelector('.hud[data-fast]')) toast('Map on. It shows under 90 mph', 'info', 'result');   // (the answer to your own tap: a tip would be dropped within 20 s of another)
   };
 
   return (
