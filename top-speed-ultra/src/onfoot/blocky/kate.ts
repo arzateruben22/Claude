@@ -42,25 +42,16 @@ function kateRig() {
 }
 export function kateMaterial() { const m = lodMaterial(); m.map = katePage(TONES); m.name = 'blocky'; return handed(laced(m), 0.8); }
 
-/** places down the ponytail: the bone, from its joint (the head's ruler), and how thick it is toward her back there (m) */
-const LIES = [[1, 0, 0, 0, 0.05], [1, -10, -42, -4, 0.058], [2, -2, -31, -4, 0.05], [2, 2, -63, -10, 0.022]] as const;
 /** the ponytail: three bones from the tie; each hangs down by itself, a little late, and swings with her steps */
 class Tail {
-  readonly bones: THREE.Bone[] = []; private x = [0, 0, 0]; private z = [0, 0, 0]; private vx = [0, 0, 0]; private vz = [0, 0, 0]; private at: THREE.Vector3 | null = null; private v = new THREE.Vector3(); private a = new THREE.Vector3(); private q = new THREE.Quaternion(); private b = new THREE.Vector3(); private w = new THREE.Quaternion(); private m = new THREE.Matrix4();
-  constructor(head: V3, private chest: V3, private back: number) { let from = head; for (const p of TAIL_AT) { const b = new THREE.Bone(), q: V3 = [p[0] * PX, FIT.chinY + p[1] * PX, p[2] * PX]; b.name = 'tail' + this.bones.length; b.position.set(q[0] - from[0], q[1] - from[1], q[2] - from[2]); this.bones[this.bones.length - 1]?.add(b); this.bones.push(b); from = q; } }
+  readonly bones: THREE.Bone[] = []; private x = [0, 0, 0]; private z = [0, 0, 0]; private vx = [0, 0, 0]; private vz = [0, 0, 0]; private at: THREE.Vector3 | null = null; private v = new THREE.Vector3(); private a = new THREE.Vector3(); private q = new THREE.Quaternion();
+  constructor(head: V3) { let from = head; for (const p of TAIL_AT) { const b = new THREE.Bone(), q: V3 = [p[0] * PX, FIT.chinY + p[1] * PX, p[2] * PX]; b.name = 'tail' + this.bones.length; b.position.set(q[0] - from[0], q[1] - from[1], q[2] - from[2]); this.bones[this.bones.length - 1]?.add(b); this.bones.push(b); from = q; } }
   settle() { this.at = null; for (let i = 0; i < 3; i++) this.x[i] = this.z[i] = this.vx[i] = this.vz[i] = 0; }
   step(dt: number, head: THREE.Bone) {
     if (dt <= 0) return; const p = head.getWorldPosition(this.a), w = head.getWorldQuaternion(this.q).invert(); if (!this.at) { this.at = p.clone(); this.v.set(0, 0, 0); return; }
     const nv = p.clone().sub(this.at).divideScalar(dt), acc = nv.clone().sub(this.v).multiplyScalar(Math.min(1, dt * 14)); if (nv.length() > 8) { this.settle(); return; } this.at.copy(p); this.v.add(acc);
     const down = new THREE.Vector3(0, -1, 0).addScaledVector(acc, -0.55).addScaledVector(this.v, -0.05).applyQuaternion(w), gx = clamp(Math.atan2(-down.z, -down.y), -0.9, 0.25), gz = clamp(Math.atan2(down.x, -down.y), -0.6, 0.6);
     for (let i = 0; i < 3; i++) { const k = 90 - 22 * i, c = 9 - i, h = Math.min(dt, 1 / 30), tx = gx * [0.4, 0.35, 0.25][i], tz = gz * [0.4, 0.35, 0.25][i]; this.vx[i] += (k * (tx - this.x[i]) - c * this.vx[i]) * h; this.vz[i] += (k * (tz - this.z[i]) - c * this.vz[i]) * h; this.x[i] = clamp(this.x[i] + this.vx[i] * h, -0.5, 0.2); this.z[i] = clamp(this.z[i] + this.vz[i] * h, -0.5, 0.5); this.bones[i].rotation.set(this.x[i], 0, this.z[i]); }
-    this.rest(head);
-  }
-  /** it lies on her back and never in it: where her head is turned or leaned so that it would, the whole of it is swung out by as much */
-  private rest(head: THREE.Bone) {
-    const chest = head.parent!.parent!; let turn = 0; head.updateWorldMatrix(true, true); const inv = this.m.copy(chest.matrixWorld).invert();
-    for (const [i, x, y, z, r] of LIES) { const p = this.a.set(x * PX, y * PX, z * PX).applyMatrix4(this.bones[i].matrixWorld).applyMatrix4(inv), h = p.y + this.chest[1], o = this.bones[0].getWorldPosition(this.b).applyMatrix4(inv), in_ = p.z + this.chest[2] + this.back + r; if (in_ > 0) turn = Math.max(turn, clamp((1.42 - h) / 0.04) * in_ / Math.max(0.05, o.y - p.y)); }
-    if (turn <= 0) return; const to = head.getWorldQuaternion(this.q).invert().multiply(chest.getWorldQuaternion(this.w)); this.bones[0].quaternion.premultiply(this.w.setFromAxisAngle(this.a.set(1, 0, 0).applyQuaternion(to), Math.min(0.9, Math.atan(turn))));
   }
 }
 
@@ -87,7 +78,7 @@ const rnd = (seed: number) => { let a = (seed * 2654435761) >>> 0 || 1; return (
 export function buildKate(o: PersonOptions): Person {
   const t0 = performance.now(), rig = kateRig(), sk = makeSkeleton(rig), group = new THREE.Group();
   group.name = o.name ?? `person-${o.seed}`; group.userData.blocky = 'kate-morgan'; group.add(sk.root);
-  const J = rig.joints, mo = new Tail(J[B.head], J[B.chest], o.wardrobe ? 0.118 : 0.104); sk.bones[B.head].add(mo.bones[0]);
+  const J = rig.joints, mo = new Tail(J[B.head]); sk.bones[B.head].add(mo.bones[0]);
   const hands = new HandRig('kate-morgan', sk.bones, J, FIT.a, sk.bones.length + mo.bones.length, HAND_GROW);
   const skeleton = new THREE.Skeleton([...sk.bones, ...mo.bones, ...hands.bones]);
   group.updateMatrixWorld(true); skeleton.calculateInverses();
