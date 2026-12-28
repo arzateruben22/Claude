@@ -1,0 +1,44 @@
+Five freeways in turn (I-405 North, I-5 South, CA-91 East, I-405 South, I-5 North), 150 runs a driver, seeds 3001 to 3150, 2026-12-28.
+node tests/max-heat-runs.mjs --roads=all --runs=150 --seed=3001 --bots=<driver>, on v116 and on this branch; strong = the daring driver, average, weak = the careful one.
+The numbers of three-drivers-final.txt are for I-405 North alone, where a Pursuit from the menu starts: it is nearly straight, so they do not speak for roads with bends.
+
+v116, strong, 150 runs
+  Heat 5 reached by 89.3% at 48.0 s (x1.00); each heat 12.6 s (x1.00), 11.8 s (x1.00), 11.6 s (x1.00), 12.0 s (x1.00)
+  Heat 5 held: median 120.6 s, best tenth 368.2 s, mean 163.2 s; 4:00 in one run with Heat 5 reached 34.7%; mean 153.8 mph
+  ends: traffic 40.0%, roadblock 26.0%, caught 18.0%, time up 12.7%, wall 2.0%, too slow 0.7%, patrol 0.7%; at H2 1.3%, H3 6.0%, H4 3.3%, H5 89.3%
+  by the floor 0.7%, in the first 15 s of a heat 0.7%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.0% / 0.1% / 0.4% / 0.1% of the time
+new, strong, 150 runs
+  Heat 5 reached by 90.7% at 57.6 s (x1.20); each heat 14.8 s (x1.18), 13.8 s (x1.17), 14.1 s (x1.22), 15.0 s (x1.25)
+  Heat 5 held: median 66.1 s, best tenth 319.2 s, mean 116.7 s; 4:00 in one run with Heat 5 reached 27.3%; mean 164.5 mph
+  ends: traffic 38.7%, roadblock 32.7%, caught 16.7%, wall 5.3%, time up 5.3%, too slow 1.3%; at H2 4.7%, H3 1.3%, H4 3.3%, H5 90.7%
+  by the floor 1.3%, in the first 15 s of a heat 1.3%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.1% / 0.2% / 0.1% / 0.2% of the time
+
+v116, average, 150 runs
+  Heat 5 reached by 77.3% at 51.2 s (x1.00); each heat 13.3 s (x1.00), 12.8 s (x1.00), 12.5 s (x1.00), 12.8 s (x1.00)
+  Heat 5 held: median 76.9 s, best tenth 295.8 s, mean 116.4 s; 4:00 in one run with Heat 5 reached 18.7%; mean 129.8 mph
+  ends: caught 36.7%, roadblock 30.7%, traffic 19.3%, time up 5.3%, patrol 4.0%, too slow 2.7%, wall 1.3%; at H2 5.3%, H3 9.3%, H4 8.0%, H5 77.3%
+  by the floor 2.7%, in the first 15 s of a heat 1.3%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.0% / 0.1% / 0.6% / 0.2% of the time
+new, average, 150 runs
+  Heat 5 reached by 78.7% at 60.6 s (x1.18); each heat 15.6 s (x1.17), 14.7 s (x1.15), 14.8 s (x1.19), 15.6 s (x1.22)
+  Heat 5 held: median 61.6 s, best tenth 267.5 s, mean 95.0 s; 4:00 in one run with Heat 5 reached 12.7%; mean 148.2 mph
+  ends: traffic 42.7%, caught 30.0%, roadblock 20.7%, time up 3.3%, wall 1.3%, too slow 1.3%, patrol 0.7%; at H1 1.3%, H2 6.7%, H3 8.0%, H4 5.3%, H5 78.7%
+  by the floor 1.3%, in the first 15 s of a heat 0.0%; at a wall of traffic with no line past it 0.0%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.1% / 0.1% / 0.1% / 0.3% of the time
+
+v116, weak, 150 runs
+  Heat 5 reached by 50.0% at 53.8 s (x1.00); each heat 13.9 s (x1.00), 13.5 s (x1.00), 13.3 s (x1.00), 13.3 s (x1.00)
+  Heat 5 held: median 25.3 s, best tenth 78.8 s, mean 31.3 s; 4:00 in one run with Heat 5 reached 0.0%; mean 100.0 mph
+  ends: caught 36.7%, roadblock 30.0%, traffic 29.3%, patrol 2.0%, too slow 2.0%; at H1 2.0%, H2 9.3%, H3 16.7%, H4 22.0%, H5 50.0%
+  by the floor 2.0%, in the first 15 s of a heat 0.7%; at a wall of traffic with no line past it 1.3%, slow behind one 0.0%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.0% / 0.2% / 0.4% / 0.4% of the time
+new, weak, 150 runs
+  Heat 5 reached by 41.3% at 65.2 s (x1.21); each heat 16.5 s (x1.18), 15.9 s (x1.18), 15.8 s (x1.19), 17.1 s (x1.29)
+  Heat 5 held: median 12.2 s, best tenth 42.4 s, mean 19.5 s; 4:00 in one run with Heat 5 reached 0.0%; mean 114.6 mph
+  ends: traffic 33.3%, caught 32.7%, roadblock 30.7%, too slow 2.0%, patrol 0.7%, wall 0.7%; at H1 5.3%, H2 17.3%, H3 21.3%, H4 14.7%, H5 41.3%
+  by the floor 2.0%, in the first 15 s of a heat 1.3%; at a wall of traffic with no line past it 0.0%, slow behind one 0.7%; no line at the speed it had, Heat 1 to 5: 0.0% / 0.2% / 0.6% / 0.4% / 0.1% of the time
+
+Road by road (30 runs each, so a few runs either way is chance):
+v116, strong: I-405 North 15 of 30 at 4:00, held 207 s; I-5 South 8 of 30 at 4:00, held 103 s; CA-91 East 6 of 30 at 4:00, held 47 s; I-405 South 11 of 30 at 4:00, held 167 s; I-5 North 12 of 30 at 4:00, held 186 s
+new, strong: I-405 North 10 of 30 at 4:00, held 105 s; I-5 South 4 of 30 at 4:00, held 26 s; CA-91 East 1 of 30 at 4:00, held 20 s; I-405 South 12 of 30 at 4:00, held 111 s; I-5 North 14 of 30 at 4:00, held 199 s
+v116, average: I-405 North 3 of 30 at 4:00, held 86 s; I-5 South 3 of 30 at 4:00, held 59 s; CA-91 East 5 of 30 at 4:00, held 40 s; I-405 South 9 of 30 at 4:00, held 156 s; I-5 North 8 of 30 at 4:00, held 106 s
+new, average: I-405 North 5 of 30 at 4:00, held 97 s; I-5 South 0 of 30 at 4:00, held 27 s; CA-91 East 2 of 30 at 4:00, held 22 s; I-405 South 7 of 30 at 4:00, held 115 s; I-5 North 5 of 30 at 4:00, held 85 s
+v116, weak: I-405 North 0 of 30 at 4:00, held 28 s; I-5 South 0 of 30 at 4:00, held 26 s; CA-91 East 0 of 30 at 4:00, held 24 s; I-405 South 0 of 30 at 4:00, held 25 s; I-5 North 0 of 30 at 4:00, held 24 s
+new, weak: I-405 North 0 of 30 at 4:00, held 13 s; I-5 South 0 of 30 at 4:00, held 12 s; CA-91 East 0 of 30 at 4:00, held 8 s; I-405 South 0 of 30 at 4:00, held 15 s; I-5 North 0 of 30 at 4:00, held 16 s
