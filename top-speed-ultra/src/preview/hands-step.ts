@@ -19,6 +19,8 @@ export interface ArmStep {
   eye: THREE.Vector3; moved: THREE.Vector3; yaw: number;
   /** the door's leaf from where it is shut to where it is now; where the hand meets it (shut), and where it takes the sill */
   leaf: THREE.Matrix4; pull: THREE.Vector3; sill: THREE.Vector3;
+  /** from the arms' frame into the picture (clip space) */
+  view: THREE.Matrix4;
 }
 
 /** a stop: where the palm lies (on the door and the sill from the step's own points, by the body from the head), which way the
@@ -73,4 +75,19 @@ export function stepHand(side: number, s: ArmStep, palm: [number, number], wrist
     P.copy(t.pole); P.x *= m; if (t.on === 'body') P.applyQuaternion(Y); pole.lerp(P, w);
   }
   return ease((s.turn - plan[0].from) / (plan[0].to - plan[0].from) / OPEN_BY);
+}
+
+/** An arm leaves the picture whole and comes into it whole: with less of it left above the lower edge than this share of the picture's
+ *  height (under a palm: 66 px of an upright phone's 739, 35 of a sideways one's 393) it is let go of and not drawn, so no lone
+ *  fingertip stays at the edge (seen for a frame or two on v119, just before you were out of the car) */
+export const PALM = 0.09;
+/** how high up in the picture the highest of these points is (0 its lower edge .. 1 its upper one; below 0: under it all). `at`: x, y,
+ *  z of every point, `list` which of them, M from their frame into clip space */
+export function highest(at: ArrayLike<number>, list: ArrayLike<number>, M: THREE.Matrix4) {
+  const m = M.elements; let top = -1;
+  for (let k = 0; k < list.length; k++) {
+    const i = list[k] * 3, x = at[i], y = at[i + 1], z = at[i + 2], w = m[3] * x + m[7] * y + m[11] * z + m[15];
+    if (w > 0.03 && Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) < w) top = Math.max(top, ((m[1] * x + m[5] * y + m[9] * z + m[13]) / w + 1) / 2);
+  }
+  return top;
 }

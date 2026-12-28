@@ -15,6 +15,10 @@
 //     (the hand is not tested: it lies on the door and the sill; frames in which only the sleeve's edge, SLEEVE metres out, meets
 //     the car are printed, not failed: it brushes the door's rear jamb on its way over the sill);
 //   - the arms are drawn in every frame of it, and a hand or a forearm turns TURN degrees at most from one to the next;
+//   - an arm leaves the picture whole and comes into it whole: in no frame is less of it left above the lower edge than TIP of the
+//     picture's height (v119: one lone fingertip at the edge for a frame or two, just before you are out), and it is never let
+//     go of, or taken up again, with more than WHOLE of the height still in view (no hand that
+//     vanishes; it moves up to 9 % of the height in a frame, so it can be at 17 % one frame and under a palm the next);
 //   - and with you seated again the hands are where they were.
 // v116 fails the second, third and fifth of them on every car.
 import assert from 'node:assert/strict';
@@ -29,7 +33,7 @@ const arg = (k, d) => process.argv.find((a) => a.startsWith('--' + k + '='))?.sp
 const html = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.GAME_HTML || 'dist/top-speed-ultra.html';
 const cars = arg('cars', process.argv.includes('--vespera') ? 'rossini-corsa' : 'oc-hyper,rossini-scarlatta,rossini-gt').split(','), people = arg('who', 'chad').split(','), quality = arg('quality', 'low');
 const [link, s, lane] = { lot57: [880, 58, 1], stoppage: [745, 152, 1] }[arg('venue', 'lot57')];
-const LEN = 0.01, BODY = 0.02, AWAY = 0.35, LEFT = 0.12, STEP = 0.13, JOLT = 0.05, SLAB = 0.08, COVER = 1.25, HOME = 0.01, TURN = 30, SLEEVE = 0.03, vespera = flag('vespera');
+const LEN = 0.01, BODY = 0.02, AWAY = 0.35, LEFT = 0.12, STEP = 0.13, JOLT = 0.05, SLAB = 0.08, COVER = 1.25, HOME = 0.01, TURN = 30, SLEEVE = 0.03, TIP = 0.08, WHOLE = 0.2, vespera = flag('vespera');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: +arg('w', 393), height: +arg('h', 739) }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: flag('reduced') ? 'reduce' : 'no-preference' });
@@ -62,13 +66,15 @@ await page.evaluate((SLEEVE) => {
   const g = window.__game, { Vector3: V, Quaternion, Matrix4, Raycaster, WebGLRenderTarget } = window.T3, w = Math.round(innerWidth / 3), h = Math.round(innerHeight / 3);
   const small = new WebGLRenderTarget(w, h), ray = new Raycaster(), px = new Uint8Array(w * h * 4);
   // how much of the picture one arm covers: it alone, drawn small (nothing in front of it, so never less than what you see)
+  // [its share of the picture, how high up in it its highest point is (share of the height)]
   const cover = (a, side, cam) => {
     const r = g.renderer, other = ['upper', 'fore', 'hand'].map((n) => a.getObjectByName(n + (1 - side))), rt = r.getRenderTarget(), alpha = r.getClearAlpha(), auto = r.autoClear;
-    other.forEach((b) => b.scale.setScalar(1e-6)); r.autoClear = true; r.setClearAlpha(0); r.setRenderTarget(small); r.render(a, cam);
+    const own = other.map((b) => [b.scale.x, b.position.clone()]); other.forEach((b) => { b.scale.setScalar(1e-6); b.position.copy(own[0][1]); });      // (all of it in one point: from joint to joint it leaves specks)
+    r.autoClear = true; r.setClearAlpha(0); r.setRenderTarget(small); r.render(a, cam);
     r.readRenderTargetPixels(small, 0, 0, w, h, px);
-    r.setRenderTarget(rt); r.setClearAlpha(alpha); r.autoClear = auto; other.forEach((b) => b.scale.setScalar(1)); a.updateMatrixWorld(true);
-    let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 8) n++;
-    return n / (w * h);
+    r.setRenderTarget(rt); r.setClearAlpha(alpha); r.autoClear = auto; other.forEach((b, i) => { b.scale.setScalar(own[i][0]); b.position.copy(own[i][1]); }); a.updateMatrixWorld(true);
+    let n = 0, top = -1; for (let i = 3; i < px.length; i += 4) if (px[i] > 8) { n++; top = (i >> 2) / w | 0; }
+    return [n / (w * h), (top + 1) / h];
   };
   // what the seat sees of the car that lies between an elbow and its wrist, in the picture
   const inside = (p, cam) => { const q = p.clone().project(cam); return Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && Math.abs(q.z) < 1; };
@@ -85,8 +91,9 @@ await page.evaluate((SLEEVE) => {
     const inv = new Matrix4().copy(root.matrixWorld).invert(), local = (v) => v.applyMatrix4(inv), at = (n) => local(new V().setFromMatrixPosition(a.getObjectByName(n).matrixWorld));
     const eye = local(new V().setFromMatrixPosition(cam.matrixWorld));
     return { p: g.crossing?.progress ?? 0, turn: g.crossing?.turn ?? null, eye: eye.toArray(), arms: [0, 1].map((side) => {
-      const S = at('upper' + side), E = at('fore' + side), W = local(g.car.arms.sunPoints[side * 3 + 1].clone().applyMatrix4(a.matrixWorld));
-      return { S: S.toArray(), E: E.toArray(), W: W.toArray(), u: S.distanceTo(E), f: E.distanceTo(W), eye: S.distanceTo(eye), shown: a.visible, turn: ['fore', 'hand'].map((n) => new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(new Matrix4().multiplyMatrices(inv, a.getObjectByName(n + side).matrixWorld))).toArray()), cover: a.visible ? cover(a, side, cam) : 0, through: a.visible ? through(a, root, E, W, cam, 0) : '', brush: a.visible ? through(a, root, E, W, cam, SLEEVE) : '' };
+      const of = (p) => local(p.clone().applyMatrix4(a.matrixWorld)), A = g.car.arms, S = A.shoulders ? of(A.shoulders[side]) : at('upper' + side), E = of(A.sunPoints[side * 3 + 2]), W = of(A.sunPoints[side * 3 + 1]);
+      const [share, high] = a.visible ? cover(a, side, cam) : [0, 0];
+      return { S: S.toArray(), E: E.toArray(), W: W.toArray(), u: S.distanceTo(E), f: E.distanceTo(W), eye: S.distanceTo(eye), shown: a.visible, turn: ['fore', 'hand'].map((n) => new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(new Matrix4().multiplyMatrices(inv, a.getObjectByName(n + side).matrixWorld))).toArray()), cover: share, high, drawn: a.getObjectByName('hand' + side).scale.x > 0.5, through: a.visible ? through(a, root, E, W, cam, 0) : '', brush: a.visible ? through(a, root, E, W, cam, SLEEVE) : '' };
     }) };
   };
   /** one half of the visit filmed: every frame the drive draws, from the tap to `end` */
@@ -142,9 +149,12 @@ for (const who of people) for (const car of cars) {
     need(arm.every((a) => a.shown), `the arms are not drawn in ${arm.filter((a) => !a.shown).length} frames`);
     need(cover <= Math.max(SLAB, COVER * home.cover), `it covers ${(cover * 100).toFixed(1)} % of the picture, ${(home.cover * 100).toFixed(1)} % at rest`);
     need(swap < 0.002, `${(swap * 100).toFixed(1)} % of the picture is arm at the swap`);
+    const tips = arm.flatMap((a, i) => (a.high > 0 && a.high < TIP ? [`${i} (${(a.high * 100).toFixed(1)} %)`] : [])), whole = most(arm.slice(1).map((a, i) => (a.drawn !== arm[i].drawn ? Math.max(a.high, arm[i].high) : 0)));
+    need(!tips.length, `only fingertips of it are in the picture in ${tips.length} frames: ${tips.join(', ')}`);
+    need(whole <= WHOLE, `it vanishes or appears in one frame with ${(whole * 100).toFixed(1)} % of the picture's height still in view`);
     need(!through.length, `the forearm goes through ${through.join(', ')}`);
     if (leg === 'back') need(D(arm.at(-1).W, home.W) <= HOME, `the hand comes back ${(D(arm.at(-1).W, home.W) * 100).toFixed(1)} cm from where it was`);
-    say.push(`${leg} ${SIDE[side]}: reach ${reach.toFixed(2)}, off the wheel ${left.toFixed(2)}, step ${(jump.step * 100).toFixed(1)}/${(jump.jolt * 100).toFixed(1)} cm, turn ${spin.toFixed(0)}, cover ${(cover * 100).toFixed(1)}/${(home.cover * 100).toFixed(1)} %, sleeve's edge at the car in ${arm.filter((a) => a.brush).length} frames`);
+    say.push(`${leg} ${SIDE[side]}: reach ${reach.toFixed(2)}, off the wheel ${left.toFixed(2)}, step ${(jump.step * 100).toFixed(1)}/${(jump.jolt * 100).toFixed(1)} cm, turn ${spin.toFixed(0)}, at the edge ${tips.length} fingertip frames and gone at ${(whole * 100).toFixed(1)} %, cover ${(cover * 100).toFixed(1)}/${(home.cover * 100).toFixed(1)} %, sleeve's edge at the car in ${arm.filter((a) => a.brush).length} frames`);
   }
   console.log(`${what} (${out.length} + ${back.length} frames, ${((Date.now() - t0) / 1000).toFixed(0)} s)\n  ${say.join('\n  ')}`); t0 = Date.now();
 }
