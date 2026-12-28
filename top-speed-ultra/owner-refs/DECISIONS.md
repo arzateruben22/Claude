@@ -2510,6 +2510,10 @@ The owner's asks it answers: "make the car look smooth and keep rendering so it 
 
 The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
 
+## 2026-12-27, 8:07 PM PT: "what it has and what's missing still"
+
+- The owner, right after the second picture of the Rovente's new front: "Give me the latest link and what it has and what's missing still". Answered with both links (v118, live since 7:26 PM PT), what v116 to v118 added today, what comes with v119, what is on hold, and the two open questions.
+
 ## Open (the owner decides)
 - **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
   shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
