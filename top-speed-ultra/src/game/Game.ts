@@ -27,6 +27,7 @@ import { guardGlow } from './render/glow-guard';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { TemporalPass } from './render/temporal';
+import { RainOver } from './render/rainOver';
 import { CabinShade } from './render/cabinShade';
 import { addUltraGrade, configureOcclusion } from './render/ultraPost';
 import { VehicleShadows } from './render/vehicleShadows';
@@ -1268,6 +1269,7 @@ export class Game {
   // (Ultra graphics, the second leap) the picture rebuilt over time into the screen's buffer, finer than the scene's: render/temporal.ts
   private temporal: TemporalPass | null = null;
   private cabinShade = new CabinShade();
+  private rainOver: RainOver | null = null;   // (Ultra: the rain over the finished picture)
   /** device pixels per CSS pixel the scene is drawn at (the screen's buffer may be finer: resize) */
   scenePixelRatio = 1;
   private bloomBase = 0.3;
@@ -3827,6 +3829,7 @@ export class Game {
         // (the crisping and the grain are the last thing done to the picture now, at the screen's own pixels)
         if (this.grade) { t.grain.value = this.grade.grain.value; this.grade.grain.value = 0; this.grade.sharp.value = 0; } else t.grain.value = 0;
         c.addPass(t);
+        (this.rainOver ??= new RainOver(this.env.rainMat)).warm(this.renderer, this.camera, this.scene.fog);
       }
       this.composer = c;
     }
@@ -5017,8 +5020,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       // (back from the walk: while its last picture is held over the drive's first frames, the picture's memory is not
       // used or added to. It dates from before the walk, and the held picture is no part of the scene it follows)
       if (t && STEP_HOLD.uniforms.uHoldK.value > 0) t.restart();
-      if (t) { t.car = this.car.body; t.time.value = (now / 1000) % 1000;   /* (the wall clock, as the grade's: the grain lives on while paused) */ t.lively.value.set(this.env.rain?.visible ? 1 : 0, Math.min(1, this.streaks.shown / 12)); t.begin(this.camera); }
-      try { if (t) this.traffic?.movers(t); c.render(dt); } finally { t?.end(this.camera); }
+      if (t) { t.car = this.car.body; t.time.value = (now / 1000) % 1000;   /* (the wall clock, as the grade's: the grain lives on while paused) */ t.lively.value.set(0, Math.min(1, this.streaks.shown / 12));   /* (the rain is no longer in this picture: drawn over it, below) */ t.begin(this.camera); }
+      // (the rain's lines are left out of the scene and drawn over the finished picture: render/rainOver.ts)
+      const rain = t && t.depth && this.env.rain?.visible ? this.env.rain : null;
+      if (rain) rain.visible = false;
+      try { if (t) this.traffic?.movers(t); c.render(dt); } finally { t?.end(this.camera); if (rain) rain.visible = true; }
+      if (rain && t?.depth) this.rainOver?.draw(this.renderer, rain, this.camera, t.depth, this.scene.fog, this.renderer.domElement.width / Math.max(1, c.renderTarget1.width));
       unlightCar();
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
@@ -5101,10 +5108,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private rearShown() { return this.pur.on && !this.attract && !this.over && this.pur.tail >= 0 && !(this.loop?.live && this.rearRect.x < this.host.clientWidth / 2 && this.rearRect.x + this.rearRect.w > this.host.clientWidth / 2); }
   // the middle mirror of a cockpit with no live one (CabinMirror.ts): on the screen this frame, and the hour's colours for it
   private midMirrorSeen = false;
-  private readonly rearHue = { haze: new THREE.Color(), sky: new THREE.Color(), day: 1, wet: 0 };
+  private readonly rearHue = { haze: new THREE.Color(), sky: new THREE.Color(), day: 1, wet: 0, lot: 0 };
   private rearLight() {
     const l = this.rearHue, e = this.env, fog = this.scene.fog as THREE.Fog | null;
     l.day = e.daylight; l.wet = e.wet;
+    l.lot = this.temporal && this.venueState ? 1 : 0;   // (Ultra, standing in a venue's car park: no freeway behind the car)
     if (fog) l.haze.copy(fog.color);
     l.sky.copy(SKY_NIGHT).lerp(SKY_DAY, l.day).lerp(l.haze, 0.8 * e.cloudDark);
     return l;

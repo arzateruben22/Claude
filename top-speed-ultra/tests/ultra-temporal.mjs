@@ -161,12 +161,28 @@ if (!only || only === 'page') {
       for (const wet of [false, true]) for (const mode of ['rebuilt', 'plain']) {
         t.place(0); g.settings.weather = wet ? 'rain' : 'clear'; g.env.set('day', wet ? 'rain' : 'clear', true); g.weatherTick(0); g.env.flushEnv();
         g.hold(false); g.temporal.bypass = mode === 'plain'; g.temporal.walk = mode !== 'plain'; t.step(24);
-        const k = (wet ? 'wet' : 'dry') + mode; out[k] = { wind: t.flicker(16, WIND), gauge: t.flicker(16, GAUGE), lively: g.temporal.lively.value.x };
+        const k = (wet ? 'wet' : 'dry') + mode; out[k] = { wind: t.flicker(16, WIND), gauge: t.flicker(16, GAUGE), lively: g.env.rain?.visible ? 1 : 0 };
         g.hold(true);
       }
       g.temporal.bypass = false; g.temporal.walk = true; g.settings.weather = 'clear'; g.env.set('day', 'clear', true); g.weatherTick(0); g.env.flushEnv();
       return out;
     }, { WIND, GAUGE });
+    // the rain itself: is it on the screen, and only where it can be? Its lines made white and solid for a moment; the
+    // pixels that turn white through the windscreen are rain, and none may over the dash (the cabin's depth hides them)
+    const seen = await page.evaluate(({ WIND, GAUGE }) => {
+      const g = window.__game, t = window.__t, m = g.env.rainMat, was = [m.color.getHex(), m.opacity];
+      const white = (r) => { const L = t.read(...r); let n = 0; for (let i = 0; i < L.length; i++) if (L[i] > 248) n++; return n; };
+      t.place(0); g.settings.weather = 'rain'; g.env.set('day', 'rain', true); g.weatherTick(0); g.env.flushEnv(); g.hold(false); t.step(30);
+      const before = { wind: white(WIND), gauge: white(GAUGE) };
+      m.color.set(0xffffff); m.opacity = 1; t.step(2);
+      const after = { wind: white(WIND), gauge: white(GAUGE) }, inScene = !!g.scene.getObjectByProperty('uuid', g.env.rain.uuid)?.visible;
+      m.color.set(was[0]); m.opacity = was[1]; g.hold(true);
+      g.settings.weather = 'clear'; g.env.set('day', 'clear', true); g.weatherTick(0); g.env.flushEnv();
+      return { before, after, inScene };
+    }, { WIND, GAUGE });
+    check('rain: its streaks are on the screen through the windscreen, and none over the dash', seen.after.wind - seen.before.wind > 40 && seen.after.gauge - seen.before.gauge < 4,
+      `made white: ${seen.after.wind - seen.before.wind} more white pixels through the windscreen, ${seen.after.gauge - seen.before.gauge} over the gauges`);
+
     const rr = (o) => `${o.mean.toFixed(2)} levels, ${(100 * o.hard).toFixed(2)} % jumping`;
     check('rain: it rains in the wet takes', rain.wetrebuilt.lively === 1 && rain.dryrebuilt.lively === 0);
     check('rain: the dry cabin flickers no more in rain than dry (the gauges: at most 0.3 levels and half again as much)', rain.wetrebuilt.gauge.mean <= Math.max(0.3, 1.5 * rain.dryrebuilt.gauge.mean),
