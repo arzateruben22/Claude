@@ -381,7 +381,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {(i.slot==='award'||external)&&<div className="ur-show"><ItemArt i={i}/></div>}
       {external?<button onClick={()=>preview(i)}>Preview {i.slot==='outfit'?'in Wardrobe':i.slot==='arrival'?'Crew Arrival':'in Garage'}</button>:
         <FinishPreview game={game} id={i.id}/>}
-      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes only from After Hours Cases, earned free or opened with gems.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
+      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.ownerMode&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes only from After Hours Cases, earned free or opened with gems.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
         <>
           {i.kind==='project'&&<section><h3>{s.projects[i.id]?.applied||0} milestones applied</h3>
             <p>Each milestone takes 100 gems off this item. Pausing keeps your progress. Pinning applies the {s.milestones} you have banked.</p>

@@ -264,6 +264,18 @@ function cutMesh(g: THREE.BufferGeometry, Q: [number, number][], lim: number | n
   return cut;
 }
 
+/** The phone's coarse body stops at whole cells round the side glass: steps of paint that clear glass shows (2026-12-27, your parked car on Low).
+ *  Its paint is cut along the glass's own outline, a finger's width in, under the black border */
+export function trimSideGlass(paint: THREE.Mesh, car: CarId) {
+  const S = bodyFor(car).SG, g = paint.geometry as THREE.BufferGeometry, Q = [S.fb, S.rb, S.rt, S.ft].map((p) => [...p]) as [number, number][];
+  const cz = Q.reduce((s, p) => s + p[0], 0) / 4, cy = Q.reduce((s, p) => s + p[1], 0) / 4;
+  for (const p of Q) { p[0] = cz + (p[0] - cz) * 0.96; p[1] = cy + (p[1] - cy) * 0.96; }
+  if (Q.reduce((s, p, i) => { const n = Q[(i + 1) % 4]; return s + p[0] * n[1] - n[0] * p[1]; }, 0) < 0) Q.reverse();
+  const cut = cutMesh(g, Q, 0.3, true, true);
+  if (cut) g.setIndex(cut.open);
+  delete g.userData.doorway;   // (the door cuts its own opening after this)
+}
+
 /** A pair on the Rovente's showroom stage only. Both mirrors are real parts of the car,
  * each aimed from the driver's seat. Reflect only the leaf and sill, sharing their buffers. */
 export function addRoventeDoors(model: THREE.Group, quality: 'phone' | 'high') {
