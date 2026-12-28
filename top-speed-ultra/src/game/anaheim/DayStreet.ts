@@ -86,7 +86,11 @@ export const DAY_SURFACE = /* glsl */ `
         float skin = floor(citySkin + 0.5), flat_ = step(0.97, abs(wn.y)), glassy_ = max(step(0.5, cyber), step(0.001, curtain));
         vec2 tg = normalize(vec2(-wn.z, wn.x) + vec2(1e-5, 0.));
         vec2 q = flat_ > 0.5 ? cityPos.xz : vec2(dot(cityPos.xz, tg), cityPos.y);
-        vec2 qx = dFdx(q), qy = dFdy(q), f = abs(qx) + abs(qy);
+        vec2 qx = dFdx(q), qy = dFdy(q);
+        // (v120: up a wall the slopes are measured from the eye, not off the map's own large numbers: StreetMesh.ts, the shop windows)
+        if (flat_ < 0.5) { vec3 ex = -dFdx(vViewPosition) * mat3(viewMatrix), ey = -dFdy(vViewPosition) * mat3(viewMatrix);
+          qx = vec2(dot(ex.xz, tg), ex.y); qy = vec2(dot(ey.xz, tg), ey.y); }
+        vec2 f = abs(qx) + abs(qy);
         // (the panel's own slopes, for metres along a window bay and up it)
         vec4 pg = vec4(dFdx(street.y), dFdy(street.y), dFdx(street.w), dFdy(street.w));
         vec4 t1 = texture2D(urbanGrain, q * 0.62), t2 = texture2D(urbanGrain, q * 0.043);

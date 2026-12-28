@@ -41,7 +41,7 @@ export function bridge(): StoreKitBridge | null {
 }
 /** Apple's In-App Purchase is wired into this app build: what it sells is locked until bought (ultra.ts) */
 export const iapConnected = (): boolean => !!bridge();
-export const NOT_CONNECTED = 'In-App Purchase is not connected in this build yet (test mode). Nothing was charged and nothing was added.';
+export const NOT_CONNECTED = 'Test mode: In-App Purchase is not connected yet. Nothing was charged and nothing was added.';
 
 // the App Store's own price for each sku, once loaded (Apple requires the price StoreKit gives, in the player's currency)
 const prices = new Map<string, string>();
@@ -215,7 +215,7 @@ export const APPLE_IAP: PaymentProvider = {
   },
   async restore(): Promise<RestoreResult> {
     const b = bridge(), mine = !!carAccount();
-    if (!b && !mine) return { ok: false, count: 0, message: 'Restore Purchases asks Apple for the items your Apple ID owns. In-App Purchase is not connected in this build yet (test mode), so there is nothing to restore.' };
+    if (!b && !mine) return { ok: false, count: 0, message: 'Restore Purchases asks Apple for the items your Apple ID owns. It is not connected yet (test mode), so there is nothing to restore.' };
     try {
       if (b) await b.sync();
       if (mine) await cars!.redeem();                       // (the Founder Edition: its receipt again, for its number)

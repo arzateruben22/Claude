@@ -42,15 +42,18 @@ float letters( vec2 w ) {
 
 // A board ahead that the rear-view mirror on the screen would cover (uRoof: its left, right and lower edge, -1..1; no mirror: z 9), as
 // from the seat of an upright phone: a low one of a single row, the word and then the arrow, hung between the mirror and the road.
-// x, y: its size, z: how far below its place it hangs (m), w: 1 for the row. (closer than ROW_M the wall itself is there to see)
-const ROW_M = 85;
+// x, y: its size, z: how far below its place it hangs (m), w: 1 for the row. (closer than ROW_M it is beside you.
+// (2026-12-27) that was 85, and the board was behind the mirror for the last second: where the gap is has to be there to read until the end)
+const ROW_M = 5;
 export const ROOF = /* glsl */`uniform vec3 uRoof;
 vec4 hang( vec3 foot, vec3 r, float w ) {
   float h = w * ${BOARD_H.toFixed(2)}; vec4 c = projectionMatrix * viewMatrix * vec4( foot - r * 0.5 * w + vec3( 0.0, h, 0.0 ), 1.0 );
   float m = max( 0.05, c.w ), x = c.x / m, e = 0.5 * w * projectionMatrix[0][0] / m, up = ( c.y / m - uRoof.z ) * m / projectionMatrix[1][1];
   if ( m < ${ROW_M}.0 || up < 0.3 * h || min( x + e, uRoof.y ) - max( x - e, uRoof.x ) < 0.3 * e ) return vec4( w, h, 0.0, 0.0 );
   return vec4( w * 1.5, w * 0.4, clamp( up + w * 0.4 - h, -0.4 * w, ${BOARD_Y.toFixed(2)} ), 1.0 );
-}`;
+}
+// (hung low it is where the team and the barrier stand, and they are in front of it: it comes this far towards the eye, the same place and size on the screen)
+float fore( float m ) { return max( 0.4, 1.0 - 6.5 / max( m, 1.0 ) ); }`;
 const VERT = /* glsl */`
 ${ROOF}
 attribute vec3 aPos;
@@ -76,13 +79,14 @@ void main() {
     mv.xyz *= 0.985;                                        // (drawn a touch nearer, so it never fights the asphalt)
   } else if ( aP.x > 9.5 ) {                                // CHIP: turns over and over as it flies
     float a = aAxis.w * 6.283 + aP.z * ( 14.0 + 22.0 * aAxis.w ), c = cos( a ), s = sin( a ); vec2 q = position.xy * vec2( w, w * ( 0.35 + 0.65 * abs( sin( a * 0.7 + 1.0 ) ) ) );
+    q *= smoothstep( 0.8, 2.4, -mv.z );                      // (one that flies at the camera is gone before it fills the picture)
     mv.xy += vec2( c * q.x - s * q.y, s * q.x + c * q.y );
   } else if ( aP.x > 8.5 ) {                                // BOARD: on its lower right corner, as you face it
     vec3 r = normalize( vec3( aAxis.z, 0.0, -aAxis.x ) );
     if ( dot( aAxis.xyz, cameraPosition - aPos ) < 0.0 ) vP.y = -1.0;      // (its back)
     vec4 b = aP.w > 0.0 ? hang( aPos, r, w ) : vec4( w, w * ${BOARD_H.toFixed(2)}, 0.0, 0.0 ); vP.z = b.w;
     mv = viewMatrix * vec4( aPos + r * ( position.x - 0.5 ) * b.x + vec3( 0.0, ( position.y + 0.5 ) * b.y - b.z, 0.0 ), 1.0 );
-    mv.xyz *= b.w > 0.5 ? 0.94 : clamp( 1.0 - 0.06 / dist, 0.9, 0.996 );         // (in front of the panel it hangs on, 6 cm at least, from either side: swat.ts)
+    mv.xyz *= b.w > 0.5 ? 0.98 * fore( -mv.z ) : clamp( 1.0 - 0.06 / dist, 0.9, 0.996 );   // (in front of the panel it hangs on, 6 cm at least, from either side: swat.ts)
   } else if ( dot( aAxis.xyz, aAxis.xyz ) > 1e-6 ) {
     vec3 a = ( viewMatrix * vec4( aAxis.xyz, 0.0 ) ).xyz, s = cross( a, mv.xyz );
     s = dot( s, s ) > 1e-9 ? normalize( s ) : vec3( 1.0, 0.0, 0.0 );

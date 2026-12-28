@@ -21,7 +21,7 @@ for (const b of [B.thighL,B.thighR,B.shinL,B.shinR]) SLOT[b] = 'bottom';
 for (const b of [B.footL,B.footR]) SLOT[b] = 'shoes';
 for (const b of [B.handL,B.handR,B.fingL,B.fingR,B.thumbL,B.thumbR]) SLOT[b] = 'gloves';
 
-export function details(m:MeshBuild, l:Look, y:Layout, lod:number, armAngle:number, bag:boolean) {
+export function details(m:MeshBuild, l:Look, y:Layout, lod:number, armAngle:number, bag:boolean, hands=false) {
   if (!l.pieces) return;
   // The blocks already built: each of the outfit's colours, on the part of the body it dresses, is one of its cloths. The
   // head, bare skin and hair stay as they are.
@@ -68,7 +68,7 @@ export function details(m:MeshBuild, l:Look, y:Layout, lod:number, armAngle:numb
     case 'santa_ana_coat': case 'muse_santa_ana_coat': santaTop(k,top.startsWith('muse'),bag,skirted); break;
     case 'high_tide_coat': case 'muse_high_tide_jacket': tideTop(k,top.startsWith('muse')); break;
   }
-  // (Chad's own hands have their gloves' trims with them: onfoot/blocky/figure-hands.ts)
-  if (l.sculpt) return;
+  // (the sculpted hands have their gloves' trims with them: onfoot/blocky/figure-hands.ts)
+  if (hands || l.sculpt) return;
   if (gloves === 'santa_ana_gloves') santaGloves(k); else if (gloves) raceGloves(k);
 }

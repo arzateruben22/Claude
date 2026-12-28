@@ -75,7 +75,7 @@ export function BestsBoards() {
       <Seg label="Board" value={b} options={BOARDS} labels={(v) => BOARD_LABEL[v]} onChange={setB} />
       <p className="help">Fastest Minute: the best average speed over any continuous 60 s of a run. A crash or a reset breaks it.</p>
       <List list={bestsFor(b, d)} kind="minute" board={b} />
-      <p className="help">{b === 'open' ? 'Open: every car you can earn; the OC Hypercar and the Rovente only in their race tunes (the timed runs).' : 'Hypercar Unleashed: only the OC Hypercar and the Rovente in their Unleashed tunes (Free Drive). Paid speed never ranks against the open board.'} Global boards need the hosted backend, which isn't built yet.</p>
+      <p className="help">{b === 'open' ? 'Open: every car you can earn; the OC Hypercar and the Rovente only in their race tunes (the timed runs).' : 'Hypercar Unleashed: only the OC Hypercar and the Rovente in their Unleashed tunes (Free Drive). Paid speed never ranks against the open board.'}</p>
       <p className="eyebrow">Free Drive · Best drift</p>
       <List list={driftBests(b)} kind="drift" board={b} />
       <p className="help">Your best single drift chain in Free Drive: slip angle times speed, summed over the slide. A crash loses the chain, and 1.5 s out of the slide ends it. A personal best, not a board.</p>
@@ -106,7 +106,7 @@ export function BestsCard({ rb, car, onShare }: { rb: RunBests; car: string; onS
       <Seg label="Board" value={tab} options={BOARDS} labels={(v) => BOARD_LABEL[v]} onChange={setTab} />
       <List list={list} kind={rb.kind} board={tab} mine={tab === rb.board ? p?.list.find((e) => e.v === rb.value)?.when : undefined} />
       <div className="bests-foot">
-        <p className="help">Your bests on this device. Global boards need the hosted backend, which isn't built yet.</p>
+        <p className="help">Your bests on this device.</p>
       </div>
     </section>
   );

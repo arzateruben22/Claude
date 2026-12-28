@@ -1,0 +1,494 @@
+[
+ {
+  "screen": "Results / Personal bests",
+  "file": "src/ui/BestsCard.tsx:4",
+  "old": "Global boards need the hosted backend, which isn't built yet.",
+  "new": "(dropped; \"Your bests on this device.\" stays)"
+ },
+ {
+  "screen": "Results / Personal bests",
+  "file": "src/ui/BestsCard.tsx:78",
+  "old": "Global boards need the hosted backend, which isn't built yet.",
+  "new": "(dropped; \"Your bests on this device.\" stays)"
+ },
+ {
+  "screen": "Results / Personal bests",
+  "file": "src/ui/BestsCard.tsx:109",
+  "old": "Global boards need the hosted backend, which isn't built yet.",
+  "new": "(dropped; \"Your bests on this device.\" stays)"
+ },
+ {
+  "screen": "Results, best list",
+  "file": "src/ui/App.tsx:839",
+  "old": "Saved on this device · online boards aren't built yet",
+  "new": "Saved on this device"
+ },
+ {
+  "screen": "Message after the graphics check",
+  "file": "src/ui/App.tsx:575",
+  "old": "`Graphics check: frames sat at ${r.cap ?? 30} fps in every round, so the check couldn't tell (the display may cap them). Your settings stay`",
+  "new": "\"Graphics check: it couldn't tell on this screen. Your settings stay as they are\""
+ },
+ {
+  "screen": "Message after the graphics check",
+  "file": "src/ui/App.tsx:577",
+  "old": "Graphics check: this device holds ${what} \\u00b7 Ultra is an add-on",
+  "new": "Graphics check: this device can run ${what} \\u00b7 Ultra is an add-on"
+ },
+ {
+  "screen": "Message after the graphics check",
+  "file": "src/ui/App.tsx:580",
+  "old": "Graphics check: this device holds ${what}. ${now",
+  "new": "Graphics check: this device can run ${what}. ${now"
+ },
+ {
+  "screen": "More",
+  "file": "src/ui/App.tsx:989",
+  "old": "Coming soon · an arcade preview, separate from OC",
+  "new": "Coming soon · try an early look"
+ },
+ {
+  "screen": "Profile",
+  "file": "src/ui/App.tsx:1542",
+  "old": "Saved on this device only (profile v{PROFILE_VERSION}).",
+  "new": "Saved on this device only."
+ },
+ {
+  "screen": "Goals",
+  "file": "src/game/progress.ts:132",
+  "old": "'Talk to someone at a venue (simulated)'",
+  "new": "'Talk to someone at a venue'"
+ },
+ {
+  "screen": "Goals and passport",
+  "file": "src/game/progress.ts:142",
+  "old": "Saved on this device until the hosted accounts exist.",
+  "new": "Saved on this device."
+ },
+ {
+  "screen": "Founders' Road, How it works",
+  "file": "src/ui/progress.tsx:56",
+  "old": "unpaused, above 40 mph, your hands on the car.",
+  "new": "not paused, above 40 mph, with you at the wheel."
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/ui/Settings.tsx:64",
+  "old": "The graphics check found this device holds {what}.{graphics === 'retro' ? ' It measured the standard presets, not Retro\\'s own picture.' : ''}",
+  "new": "The graphics check says this device can run {what}."
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/ui/Settings.tsx:65",
+  "old": "The graphics check found this device holds {what}. {open",
+  "new": "The graphics check says this device can run {what}. {open"
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/ui/Settings.tsx:138",
+  "old": " On a phone it keeps inside the phone's graphics memory: a 2K shadow map and up to 1.5x resolution.",
+  "new": " On a phone it runs a little lighter."
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/ui/Settings.tsx:138",
+  "old": " Adaptive quality stays on behind it: it turns effects down one at a time when frames run long, and back up when there is room.",
+  "new": " If the drive stops running smoothly, the game turns effects down for a while, then back up."
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/ui/Settings.tsx:143",
+  "old": "A small frame counter on the drive's HUD.",
+  "new": "A small counter on screen while you drive."
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/ui/Settings.tsx:145",
+  "old": "Frame times and what Adaptive quality is doing, over the drive.",
+  "new": "How smoothly the game is running, over the drive."
+ },
+ {
+  "screen": "Settings, Sky",
+  "file": "src/ui/Settings.tsx:169",
+  "old": "Weather is simulated here (no live weather feed).",
+  "new": "This is the game's own weather, not today's forecast."
+ },
+ {
+  "screen": "Settings, Sound",
+  "file": "src/ui/Settings.tsx:191",
+  "old": "Fictional stations, composed live in code. In the drive",
+  "new": "The game's own made-up stations and music. In the drive"
+ },
+ {
+  "screen": "Settings, Sound",
+  "file": "src/ui/Settings.tsx:193",
+  "old": "The home screen's music and Pursuit's soundtrack. At 0 neither is loaded.",
+  "new": "The home screen's music and Pursuit's soundtrack."
+ },
+ {
+  "screen": "Settings, Credits",
+  "file": "src/ui/Settings.tsx:254",
+  "old": "everything you see are the game's own, made in code.",
+  "new": "everything you see are the game's own."
+ },
+ {
+  "screen": "Settings, Credits",
+  "file": "src/ui/Settings.tsx:252",
+  "old": "The radio's stations are original, composed live in code.",
+  "new": "The radio's stations are original."
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/game/settings.ts:205",
+  "old": "The default: Low\\'s world in the Retro style, cel-shaded with hard sun shadows, at full resolution; 0.9 km of road. Made for phones.",
+  "new": "Bold colours and crisp shadows. Made for phones, and free."
+ },
+ {
+  "screen": "Settings, Graphics",
+  "file": "src/game/settings.ts:206",
+  "old": "Everything: bloom, 4x MSAA, ambient occlusion, a 4K shadow map, denser scenery, 2.4 km of road.",
+  "new": "The fullest picture: soft light, reflections, finer shadows, more scenery and a longer view."
+ },
+ {
+  "screen": "Pursuit, Easy",
+  "file": "src/game/settings.ts:273",
+  "old": "Light traffic, simulated. The",
+  "new": "Light traffic. The"
+ },
+ {
+  "screen": "Pursuit, Extreme",
+  "file": "src/game/settings.ts:275",
+  "old": "Heavy traffic, simulated: aggressive",
+  "new": "Heavy traffic: aggressive"
+ },
+ {
+  "screen": "Radio",
+  "file": "src/ui/RadioCard.tsx:34",
+  "old": "Three stations, composed live in code",
+  "new": "Three stations, made for OC Ultra"
+ },
+ {
+  "screen": "Radio",
+  "file": "src/ui/RadioCard.tsx:53",
+  "old": "Fictional stations; the music is composed live in code. Nothing is recorded, licensed or streamed.",
+  "new": "The stations are made up, and the music is the game's own."
+ },
+ {
+  "screen": "Garage (read aloud)",
+  "file": "src/ui/garage/CarCards.tsx:92",
+  "old": " A procedural model built in code.",
+  "new": "(dropped)"
+ },
+ {
+  "screen": "Garage (read aloud)",
+  "file": "src/ui/garage/CarCards.tsx:92",
+  "old": " A model built in code.",
+  "new": "(dropped)"
+ },
+ {
+  "screen": "Store (read aloud)",
+  "file": "src/ui/Store.tsx:311",
+  "old": " A model built in code.",
+  "new": "(dropped)"
+ },
+ {
+  "screen": "Store, iPhone app",
+  "file": "src/ui/Store.tsx:127",
+  "old": "Purchases in the app go through Apple's In-App Purchase, which this build doesn't connect yet: nothing can be bought and nothing is charged.",
+  "new": "Apple's In-App Purchase is not connected yet: nothing can be bought and nothing is charged."
+ },
+ {
+  "screen": "Store, iPhone app",
+  "file": "src/ui/Store.tsx:155",
+  "old": "Playing never needs an account. This build is in test mode.",
+  "new": "Playing never needs an account. The store is in test mode."
+ },
+ {
+  "screen": "Store, foot",
+  "file": "src/ui/Store.tsx:155",
+  "old": "This store build is in test mode: live payments need the owner\\'s Stripe and Supabase accounts.",
+  "new": "The store is in test mode: nothing is charged."
+ },
+ {
+  "screen": "Store, item",
+  "file": "src/ui/Store.tsx:204",
+  "old": "The rest is saved to your account and shows once the game can fit it.",
+  "new": "The rest is saved to your account and is not in the game yet."
+ },
+ {
+  "screen": "Store, item",
+  "file": "src/ui/Store.tsx:204",
+  "old": "Saved to your account; it shows in the game once the game can fit it (test mode only until then).",
+  "new": "Saved to your account; it is not in the game yet."
+ },
+ {
+  "screen": "Store, your items",
+  "file": "src/ui/Store.tsx:420",
+  "old": "Your OC Hypercar Founder Edition has no number here: only the server numbers a sale, when a live payment succeeds, and test purchases have none. Its plaque reads TEST.",
+  "new": "A test purchase gets no number, so your Founder Edition’s plaque reads TEST."
+ },
+ {
+  "screen": "Store, your items",
+  "file": "src/ui/Store.tsx:420",
+  "old": ", given by the store's server when your payment went through.",
+  "new": "."
+ },
+ {
+  "screen": "Store, your items",
+  "file": "src/ui/Store.tsx:423",
+  "old": "Saved to your account, and shown in the game once it can fit them:",
+  "new": "Saved to your account, not in the game yet:"
+ },
+ {
+  "screen": "Store, receipt",
+  "file": "src/ui/Store.tsx:452",
+  "old": "(after the owner approves it)",
+  "new": "(we check each name first)"
+ },
+ {
+  "screen": "Store, checkout",
+  "file": "src/ui/Store.tsx:553",
+  "old": "(optional; the owner approves each name)",
+  "new": "(optional; we check each name first)"
+ },
+ {
+  "screen": "Store, terms",
+  "file": "src/ui/Store.tsx:468",
+  "old": " is refunded any time. Email (TODO: support email).</li>",
+  "new": " is refunded any time.</li>"
+ },
+ {
+  "screen": "Store, terms",
+  "file": "src/ui/Store.tsx:472",
+  "old": "A draft for the owner's lawyer to review before live mode (TODO).",
+  "new": "These terms are a draft. The final ones come before anything is sold."
+ },
+ {
+  "screen": "Store, iPhone app",
+  "file": "src/ui/Store.tsx:653",
+  "old": "In-App Purchase is not connected in this build yet, so nothing",
+  "new": "In-App Purchase is not connected yet, so nothing"
+ },
+ {
+  "screen": "Store, iPhone app",
+  "file": "src/store/iap.ts:44",
+  "old": "In-App Purchase is not connected in this build yet (test mode). Nothing",
+  "new": "Test mode: In-App Purchase is not connected yet. Nothing"
+ },
+ {
+  "screen": "Store, iPhone app",
+  "file": "src/store/iap.ts:218",
+  "old": "In-App Purchase is not connected in this build yet (test mode), so",
+  "new": "It is not connected yet (test mode), so"
+ },
+ {
+  "screen": "Driver, Chad pack",
+  "file": "src/ui/CastPicker.tsx:148",
+  "old": "One more driver, planned to be sold together with the Rovente for",
+  "new": "One more driver, coming together with the Rovente for"
+ },
+ {
+  "screen": "Driver, Chad pack",
+  "file": "src/ui/CastPicker.tsx:148",
+  "old": "The car is in the garage, locked the same way. You can look at him here.",
+  "new": "The car is in the Garage, locked too. You can look at him here."
+ },
+ {
+  "screen": "Driver",
+  "file": "src/ui/CastPicker.tsx:159",
+  "old": "Real-time 3D on your device: stylised, not a photograph.",
+  "new": "(dropped)"
+ },
+ {
+  "screen": "Driver",
+  "file": "src/ui/CastPicker.tsx:105",
+  "old": "The 3D view couldn't start here ({err}).",
+  "new": "The 3D view couldn't start on this device."
+ },
+ {
+  "screen": "Club",
+  "file": "src/ui/Club.tsx:73",
+  "old": "Friends, shared leaderboards, live meet-ups and proximity chat are planned. Club runs are offline.",
+  "new": "Friends, shared leaderboards and live meet-ups. For now, club runs are solo."
+ },
+ {
+  "screen": "Garage, Founder Edition",
+  "file": "src/ui/garage/Founder.tsx:81",
+  "old": "'. Only the store’s server gives a real one'",
+  "new": "'. A test car’s reads TEST'"
+ },
+ {
+  "screen": "Start",
+  "file": "src/ui/StartPicker.tsx:198",
+  "old": "You start 450 m before its sign, in the second lane, from the signs in the map data.",
+  "new": "You start a little before its sign."
+ },
+ {
+  "screen": "Rewards, Cases",
+  "file": "src/ultra/Rewards.tsx:92",
+  "old": "This build keeps cases on your account: sign in (free) to earn cases.",
+  "new": "Your cases are kept on your account: sign in (free) to earn them."
+ },
+ {
+  "screen": "Rewards, age check",
+  "file": "src/ultra/Rewards.tsx:327",
+  "old": "Only your age band and storefront region stay on this device.",
+  "new": "Only your age group and store country are kept, on this device."
+ },
+ {
+  "screen": "Rewards, checkout",
+  "file": "src/ultra/Rewards.tsx:333",
+  "old": "Apple checkout is unavailable. No charge has been made.",
+  "new": "The App Store isn’t available right now. Nothing was charged."
+ },
+ {
+  "screen": "Rewards, checkout",
+  "file": "src/ultra/Rewards.tsx:334",
+  "old": "<p>Checkout is closed in this build.</p>",
+  "new": "<p>Checkout is closed right now.</p>"
+ },
+ {
+  "screen": "Rewards, Cases",
+  "file": "src/ultra/Rewards.tsx:467",
+  "old": "Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.",
+  "new": "Cases can’t be opened right now. Yours are saved."
+ },
+ {
+  "screen": "Rewards, checkout",
+  "file": "src/ultra/rules.ts:569",
+  "old": "'Checkout is closed in this build'",
+  "new": "'Checkout is closed right now'"
+ },
+ {
+  "screen": "Rewards, checkout",
+  "file": "server/supabase/functions/_shared/rules.ts:569",
+  "old": "'Checkout is closed in this build'",
+  "new": "'Checkout is closed right now'"
+ },
+ {
+  "screen": "Rewards, message",
+  "file": "src/ultra/wallet.ts:55",
+  "old": "Stale quote. Refresh and confirm again.",
+  "new": "Your wallet changed. Check the price and confirm again."
+ },
+ {
+  "screen": "Rewards, message",
+  "file": "src/ultra/wallet.ts:81",
+  "old": "The test wallet is unavailable in a live build.",
+  "new": "This wallet isn’t available right now."
+ },
+ {
+  "screen": "Account",
+  "file": "src/ultra/Account.tsx:93",
+  "old": "Cloud backup and Sign in with Apple are unavailable in this build. You can keep playing without an account.",
+  "new": "You play without an account for now."
+ },
+ {
+  "screen": "Account",
+  "file": "src/ultra/Account.tsx:94",
+  "old": "No gameplay data is sent to a server. Keep this device’s game data to retain your save.",
+  "new": "Your progress stays on this device and is sent nowhere. Clearing the game’s data deletes it."
+ },
+ {
+  "screen": "Test ad, iPhone app",
+  "file": "src/ads/test-provider.ts:48",
+  "old": "no ad company, nothing sent. Real ads come once the owner sets up AdMob.",
+  "new": "no ad company, nothing sent."
+ },
+ {
+  "screen": "Shared card",
+  "file": "src/ultra/ShowcasePanel.tsx:75",
+  "old": "Private preview · Sign in on a connected build to share or revoke a link.",
+  "new": "Sharing a link isn’t open yet. This is only a preview."
+ },
+ {
+  "screen": "Shared card",
+  "file": "src/ultra/ShowcasePanel.tsx:82",
+  "old": "Public links need a configured game address.",
+  "new": "Public links aren’t open yet."
+ },
+ {
+  "screen": "Garage, design studies (private)",
+  "file": "src/ui/garage/Study.tsx:31",
+  "old": "A private styling study. The body alone lifts 16 cm on the stand. No inventory or vehicle changes.",
+  "new": "A design study to look at. You can’t collect or drive it."
+ },
+ {
+  "screen": "Online room",
+  "file": "src/net/onlineTransport.ts:51",
+  "old": "No room server is set for this build.",
+  "new": "Online rooms aren’t open yet."
+ },
+ {
+  "screen": "Results",
+  "file": "src/game/Game.ts:5860",
+  "old": "Adaptive quality eased the traffic to hold your frame rate, so this run does not count.",
+  "new": "The game thinned the traffic to keep running smoothly, so this run does not count."
+ },
+ {
+  "screen": "Diamond Boulevard, opened by itself",
+  "file": "src/onfoot/lot57/doings.ts:239",
+  "old": "Diamond Boulevard is on its own page for now. Driving out comes when it joins the game.",
+  "new": "To drive, open Diamond Boulevard from the game."
+ },
+ {
+  "screen": "Vega & Vinnie's, opened by itself",
+  "file": "src/onfoot/venues/sportsbar/main.ts:740",
+  "old": "${BAR_NAME} is on its own page for now. Driving out comes when it joins the game.",
+  "new": "To drive, open ${BAR_NAME} from the game."
+ },
+ {
+  "screen": "Vega & Vinnie's",
+  "file": "src/onfoot/venues/sportsbar/main.ts:1126",
+  "old": "That's the edge of the hangout area for now",
+  "new": "That's as far as you can walk"
+ },
+ {
+  "screen": "Diamond Boulevard",
+  "file": "src/onfoot/main.ts:1123",
+  "old": "That's the edge of the hangout area for now",
+  "new": "That's as far as you can walk"
+ },
+ {
+  "screen": "Vega & Vinnie's",
+  "file": "src/onfoot/venues/sportsbar/life.ts:866",
+  "old": "${adv.label} comes with the crowd (S3a)",
+  "new": "${adv.label}: not open yet"
+ },
+ {
+  "screen": "Diamond Boulevard, loading",
+  "file": "src/onfoot/index.html:224",
+  "old": " Built in code at load: the Shed, the yard, the lights and the lot.",
+  "new": " The Shed, the yard, the lights and the lot."
+ },
+ {
+  "screen": "Diamond Boulevard, settings",
+  "file": "src/onfoot/index.html:209",
+  "old": "Ultra adds ambient occlusion, more lights and sharper shadows.",
+  "new": "Ultra adds softer shade, more lights and sharper shadows."
+ },
+ {
+  "screen": "Vega & Vinnie's, sound",
+  "file": "src/onfoot/sportsbar.html:584",
+  "old": "Every sound is made in code, and the commentary has no words.",
+  "new": "The commentary has no words."
+ },
+ {
+  "screen": "Account",
+  "file": "src/ultra/Account.tsx:118",
+  "old": "Switch to the cloud wallet to use Apple sandbox purchases and claim Club benefits.",
+  "new": "Switch to the cloud wallet to test Apple purchases and claim Club benefits."
+ },
+ {
+  "screen": "Account",
+  "file": "src/ultra/Account.tsx:110",
+  "old": "wallet, purchases in the sandbox and analytics.",
+  "new": "wallet, test purchases and analytics."
+ },
+ {
+  "screen": "Founders' Road card, when the car is yours",
+  "file": "src/ui/progress.tsx",
+  "old": "87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar, with both meters, the rings and the miles line",
+  "new": "Yours · The Founder Edition is in your garage (or: It’s in your garage, yours for good)"
+ }
+]
