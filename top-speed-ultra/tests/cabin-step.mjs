@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 globalThis.innerWidth ??= 390; globalThis.innerHeight ??= 844;   // (the step reads the walking pages' upright field of view)
 const {outputFiles} = await build({entryPoints:['src/game/CabinStep.ts'],write:false,bundle:true,platform:'node',format:'esm'});
-const {CabinStep, THRESHOLD} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+const M = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64')), {CabinStep, THRESHOLD} = M;
 // the door keeps its own clock, one tick a displayed frame (performance.now): the test's frames carry their own time
 let clock = 0; const tick = (dt) => { clock += dt * 1000; };
 const real = performance; globalThis.performance = Object.create(real, { now: { value: () => clock } });
@@ -115,4 +115,39 @@ for (const id of ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-h
   console.log(`  ${id} at ${hz}: ${(out * 100).toFixed(1)} / ${(near * 100).toFixed(1)} cm ahead of the doorway's rear edge, ${fast.toFixed(2)} m/s`);
   assert(out > .02 && near > .02, `the eye goes through the pillar: ${out.toFixed(3)}, ${near.toFixed(3)}`);
   assert(fast <= 3.5, 'moved ' + fast);
+});
+
+// (2026-12-27) The step's lift. On the realistic look it may brighten the shade but not lay a veil: a black stays black, and tones
+// that differ go on differing (Retro's curve on Ultra put every tone under a tenth on one grey). Retro's own stays as it was
+test("the step's lift: Retro's as it was, no veil on the realistic look", () => {
+  const curve = (glsl, x, y) => {   // (the shader's own text, one channel at a time)
+    const body = glsl.slice(glsl.indexOf('{') + 1, glsl.lastIndexOf('}')).replace(/vec3\(\s*0\.92, 1\.0, 1\.12\s*\)/, 'T').replace('vec3 q', 'let q').replace(/k\.x/g, 'kx').replace(/k\.y/g, 'ky');
+    const f = new Function('c', 'kx', 'ky', 'T', 'clamp', 'max', body), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    return (c, t = 1) => f(c, x, y, t, clamp, Math.max);
+  };
+  const low = curve(M.STEP_LIFT_GLSL, M.STEP_LIFT, M.STEP_GLARE), hd = curve(M.STEP_LIFT_HD_GLSL, M.STEP_LIFT_HD, M.STEP_GLARE_HD);
+  assert.equal(M.STEP_LIFT, 0.2); assert.equal(M.STEP_GLARE, 0.165); assert(Math.abs(low(0) - 0.365) < 1e-9);
+  assert.equal(hd(0), 0); assert.equal(hd(1), 1);
+  let flat = Infinity, most = 0;
+  for (const t of [0.92, 1, 1.12]) for (let c = 0; c < 1; c += 0.005) { flat = Math.min(flat, (hd(c + 0.005, t) - hd(c, t)) / 0.005); if (c > 0.2) most = Math.max(most, hd(c, t) / c); }
+  console.log(`  realistic look: contrast kept at least ${flat.toFixed(2)}, a mid shade at most ${most.toFixed(2)} times as bright`);
+  assert(flat >= 0.6, 'flattens the tones: ' + flat); assert(most <= 1.35, 'lifts the ground: ' + most);
+});
+test('the light on your car during the step is one draw\'s only, whole at the swap and gone at both ends', async () => {
+  const { outputFiles } = await build({ entryPoints: ['src/game/StepLight.ts'], write: false, bundle: true, platform: 'node', format: 'esm' });
+  const L = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+  for (const night of [0, 0.5, 1]) {
+    assert.equal(L.carLightAt(0, night), 0); assert.equal(L.carLightAt(1, night), 0); assert.equal(L.carLightAt(THRESHOLD, night), 1);
+    let last = 0; for (let p = 0; p <= 1; p += 1 / 240) { const k = L.carLightAt(p, night); assert(Math.abs(k - last) < 0.04, `a jump at ${p}`); last = k; }
+  }
+  const car = new THREE.Group(), box = new THREE.BoxGeometry(), mats = ['paint', 'leather', 'door-7a6450'].map((name) => Object.assign(new THREE.MeshStandardMaterial({ color: 0x804020, emissive: 0x201008, emissiveIntensity: 0.4, envMapIntensity: 0.7 }), { name }));
+  for (const m of [...mats, mats[0]]) car.add(new THREE.Mesh(box, m));
+  const read = () => JSON.stringify(mats.map((m) => [m.envMapIntensity, m.emissiveIntensity, ...m.emissive.toArray(), ...m.color.toArray()])), was = read();
+  for (const side of ['walk', 'drive']) for (const night of [0, 1]) for (let i = 0; i < 50; i++) {
+    L.lightCar(car, side, 1, night); assert.notEqual(read(), was); assert(mats.every((m) => m.envMapIntensity > 0.7)); L.unlightCar(); assert.equal(read(), was);
+  }
+  L.lightCar(car, 'walk', 0, 1); assert.equal(read(), was);
+  // (a pale car needs none: the OC Halo's silver and its white cabin burnt out)
+  const pale = new THREE.MeshStandardMaterial({ color: 0xd6d9dd, name: 'paint' }), was2 = pale.envMapIntensity; car.add(new THREE.Mesh(box, pale));
+  for (const night of [0, 1]) { L.lightCar(car, 'walk', 1, night); assert.equal(pale.envMapIntensity, was2); assert.equal(pale.emissive.getHex(), 0); L.unlightCar(); }
 });
