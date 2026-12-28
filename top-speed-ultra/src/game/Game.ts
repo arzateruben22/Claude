@@ -4589,6 +4589,7 @@ export class Game {
       if (this.crossing?.active) { this.crossing.drive(this.camera, interval / 1000); this.crossing.drove(now); }   // (drove: the walk waits for the drive's last frame)
       return;
     }
+    if (this.crossing?.stands(now)) return;
     this.riskTick();
     this.tryTick(interval);
     if (this.swaps > 0) return;                                    // (the try ended on this frame: Retro Low is on its way)
