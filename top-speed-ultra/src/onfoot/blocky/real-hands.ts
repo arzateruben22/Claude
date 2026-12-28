@@ -31,7 +31,7 @@ export interface HandShape {
   /** how much tendons, knuckles and veins show (0..1), and how deep the folds over the joints are */
   tendon: number; vein: number; fold: number;
 }
-/** plain gold: `band` (what others wear), `flat` crisp-edged, `dome` chunky and round, `knife` one sharp ridge, `twist` two cords laid round each other, `bead` a string of beads, `wrap` a slim wire twice round, `signet` a flat face with a moon and a star; set with stones: `solitaire` one, `halo` one in a ring of small ones, `trio`, `spaced` set apart, `eternity` round ones all the way along, `baguette` oblong ones, `pave` covered in small ones */
+/** plain gold: `band` (what others wear), `flat` crisp-edged, `dome` chunky and round, `knife` one sharp ridge, `twist` two cords laid round each other, `bead` a string of beads, `wrap` a slim wire twice round, `signet` a flat face with a crescent moon; set with stones: `solitaire` one, `halo` one in a ring of small ones, `trio`, `spaced` set apart, `eternity` round ones all the way along, `baguette` oblong ones, `pave` covered in small ones */
 export type RingKind = 'band' | 'flat' | 'dome' | 'knife' | 'twist' | 'bead' | 'wrap' | 'signet' | 'solitaire' | 'halo' | 'trio' | 'spaced' | 'eternity' | 'baguette' | 'pave';
 export type GemCut = 'round' | 'oval' | 'cushion' | 'emerald' | 'marquise' | 'pear';
 export interface RingSpec {
@@ -86,7 +86,7 @@ export const HANDS: Record<HandsId, RealHands> = {
       { hand: 'R', finger: 0, at: 0.27, kind: 'eternity', wide: 4.6, thick: 1.7, metal: PALE, stone: 1.85 },
       { hand: 'R', finger: 0, at: 0.382, kind: 'twist', wide: 3.8, thick: 1.8, metal: GOLD },
       { hand: 'R', finger: 0, at: 0.485, kind: 'solitaire', wide: 2.4, thick: 1.6, metal: GOLD, stone: 5, turn: 38 },
-      { hand: 'R', finger: 0, joint: 1, at: 0.5, kind: 'eternity', wide: 2.8, thick: 1.3, metal: GOLD, stone: 1.25 },
+      { hand: 'R', finger: 0, joint: 1, at: 0.46, kind: 'eternity', wide: 2.8, thick: 1.3, metal: GOLD, stone: 1.25 },
       { hand: 'R', finger: 1, at: 0.56, kind: 'solitaire', cut: 'pear', wide: 2.4, thick: 1.5, metal: PALE, stone: 4.2 },
       { hand: 'R', finger: 2, at: 0.4, kind: 'knife', wide: 3, thick: 1.5, metal: GOLD },
       { hand: 'R', finger: 2, at: 0.495, kind: 'solitaire', cut: 'emerald', wide: 2.4, thick: 1.5, metal: PALE, stone: 4 },

@@ -131,14 +131,15 @@ export function forge(spec: RingSpec, bed: RingBed, cut: RingCut, seed: number, 
       break;
     }
     case 'signet': {
-      // its shoulders widen into a flat oval face; on it a crescent moon and a star, set in stones
+      // its shoulders widen into a flat oval face; on it a crescent moon, set in stones
       const shoulder = (q: number) => { const [w, t] = light(q), b = Math.max(0, Math.cos(q)) ** 3; return [w * (1 + 0.55 * b), t * (1 + 0.1 * b)]; }; hoop(slim, shoulder);
       const up = out(0), x = round(0), h = T * 1.5, c = at(0, 0, h), oval = poly(16, (e) => [Math.cos(e), Math.sin(e)]), p = (e: [number, number], k: number, z: number) => plus(plus(plus(c, x, e[0] * k * R * 1.04), d, e[1] * k * R * 1.16), up, z), rows: [number, number, number, boolean?][] = [[0.72, -h * 0.72, 0.5], [1, -0.16 * R, 0.8], [1, 0, 1.3, true], [0.86, 0.09 * R, 1.35, true], [0.8, 0.03 * R, 0.55, true]];
       lay([...oval, oval[0]].map((e) => rows.map(([k, z]) => p(e, k, z))), () => plus(c, up, -h * 0.5), rows.map(([, , t, s]): Row => [0, 0, t, 0.13, s]), true);
       const deep = plus(c, up, -h), v = oval.map((e) => to.metal(p(e, 0.8, 0.03 * R), up, 1.05, 0.2)); for (let i = 1; i < 15; i++) to.tri(v[0], v[i], v[i + 1]);
-      const moon = Array.from({ length: 7 }, (_, i) => { const e = (i / 6 - 0.5) * 3.9 + Math.PI, f = (i / 6 - 0.5) * 3; return [[0.16 + 0.52 * Math.cos(e), 0.52 * Math.sin(e)], [0.02 - 0.3 * Math.cos(f), 0.45 * Math.sin(-f)]] as [number, number][]; });
-      for (let i = 0; i < 6; i++) facet([p(moon[i][0], 1, 0.08 * R), p(moon[i + 1][0], 1, 0.08 * R), p(moon[i + 1][1], 1, 0.14 * R), p(moon[i][1], 1, 0.14 * R)], deep, [0, 4, 2, 0, 4, 2][i], 0.17 * i);
-      for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU, b = a + TAU / 8, g = a - TAU / 8, s = (e: number, k: number): [number, number] => [0.34 + Math.cos(e) * k, 0.02 + Math.sin(e) * k]; facet([p(s(g, 0.07), 1, 0.1 * R), p(s(a, 0.26), 1, 0.08 * R), p(s(b, 0.07), 1, 0.1 * R), p([0.34, 0.02], 1, 0.16 * R)], deep, [0, 4][i % 2], 0.9 + 0.02 * i); }
+      // (inside one circle and outside another, so it is full in the middle; it opens toward the fingertip. A ridge runs along it: each stone has two faces)
+      const m = 9, C = Math.cos(0.75), S = Math.sin(0.75), arc = (r: number, o: number, horn: number) => Array.from({ length: m + 1 }, (_, i): [number, number] => { const e = horn + (TAU - 2 * horn) * (i / m), u = o + r * Math.cos(e), v = r * Math.sin(e); return [u * C - v * S, u * S + v * C]; });
+      const outer = arc(0.66, 0.1, 0.9017), inner = arc(0.52, 0.46, 1.4757), moon = outer.map((o, i) => [p(o, 1, 0.08 * R), p([(o[0] + inner[i][0]) / 2, (o[1] + inner[i][1]) / 2], 1, 0.17 * R), p(inner[i], 1, 0.08 * R)]);
+      for (let i = 0; i < m; i++) for (const j of [0, 1]) facet([moon[i][j], moon[i + 1][j], moon[i + 1][j + 1], moon[i][j + 1]], deep, [[0, 4, 2, 0, 8, 4, 0, 2, 4], [5, 2, 0, 4, 5, 0, 2, 4, 5]][j][i], (0.13 * i + 0.41 * j) % 1);
       break;
     }
     case 'solitaire': hoop(slim, (q) => { const [w, t] = light(q); return [w * (1 - 0.2 * Math.max(0, Math.cos(q)) ** 6), t]; }); mount(0, T * 0.86 + R * 0.52, R, spec.cut); break;
