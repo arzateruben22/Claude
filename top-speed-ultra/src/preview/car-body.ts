@@ -525,7 +525,7 @@ function makeBody(P: ShapeParams) {
     const rows = zs.map((z) => sec(z, nS, nT));
     // (the Rovente: its nose's front face is part of the skin, rings drawn in from the first station, so the face's openings
     // are cut from one smooth piece)
-    if (P.fangs) { const r0 = rows[0], yb = r0[0].y; for (const k of [0.97, 0.9, 0.8, 0.68, 0.55, 0.42, 0.28, 0.14, 0.02]) rows.unshift(r0.map((q) => v3(q.x * k, yb + (q.y - yb) * k, q.z))); }
+    if (P.fangs) { const r0 = rows[0], yb = r0[0].y; for (const k of high ? [0.94, 0.8, 0.6, 0.35, 0.02] : [0.9, 0.55, 0.02]) rows.unshift(r0.map((q) => v3(q.x * k, yb + (q.y - yb) * k, q.z))); }
     const nj = rows[0].length, ni = rows.length;
     // the skin, minus the openings (glass, side intakes, louvres) and anything the clip drops
     const pos = new Float32Array(ni * nj * 3), uv = new Float32Array(ni * nj * 2);
@@ -596,10 +596,11 @@ function makeBody(P: ShapeParams) {
       const ax = Math.abs(c.x);
       // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
       if (P.fangs && c.z < -1.5) {
-        const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.06;
+        const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.045;
         if (vent || face) {
+          const fine = high ? 0.02 : 0.034;
           const f = (x: number, y: number, z: number) => Math.max(vent ? ventCut(x, z) : -1, face ? faceCut(x, y, z) : -1);
-          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, f, 0.017); fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, f, 0.017);
+          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, f, fine); fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, f, fine);
           continue;
         }
       }

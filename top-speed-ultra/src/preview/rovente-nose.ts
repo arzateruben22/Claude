@@ -148,7 +148,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
   };
   for (const sd of [-1, 1]) {
     const p = (x: number, y: number, z: number) => v3(sd * x, y, z), P = (x: number, y: number, off = 0) => { const q = on(x, y, off); q.x *= sd; return q; };
-    const lamp = high ? 40 : 24;
+    const lamp = high ? 32 : 20;
     // ---- the lamp: a rolled edge in the paint, black walls down to a black bowl, the three arrows in it
     {
       const ring: [number, number][] = [];
@@ -158,7 +158,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
       const M = ring.length, out = ring.map((_, i) => { const a = ring[(i + M - 1) % M], b = ring[(i + 1) % M], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; });
       const w = ring.map(([x], i) => sstep(0, 0.018, lampUp(clamp(x, LX0, LX1)) - lampLo(clamp(x, LX0, LX1))) * (i <= lamp ? lerp(0.4, 1, sstep(0.45, 0.6, x)) : 1));
       const loop = (g0: number, off: number) => Array.from({ length: M + 1 }, (_, i) => { const k = i % M, g = g0 > 0 ? g0 * w[k] : g0 * Math.min(1, w[k] * 2); return P(ring[k][0] + out[k][0] * g, ring[k][1] + out[k][1] * g, off); });
-      for (const flip of [false, true]) kit.add('paint', gridGeo([loop(0.008, -0.0012), loop(0.0055, 0.0008), loop(0.0025, 0.0014), loop(0, 0.0004), loop(-0.0015, -0.003), loop(-0.002, -0.008)], { flip }), null, 1);
+      kit.add('paint', gridGeo([loop(0.008, -0.0012), loop(0.0055, 0.0008), loop(0.001, 0.001), loop(-0.0015, -0.003), loop(-0.002, -0.008)], { flip: sd < 0 }), null, 1);
       for (const flip of [false, true]) { const g = gridGeo([loop(-0.002, -0.0075), loop(-0.001, -0.05)], { flip }), q = g.attributes.normal; for (let i = 0; i < q.count; i++) q.setXYZ(i, 0, 0.05, -0.999); kit.add('rubber', g, null, 0.24); }
     }
     {
