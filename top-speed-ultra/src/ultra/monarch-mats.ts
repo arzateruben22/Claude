@@ -48,9 +48,9 @@ function make(high: boolean) {
   const lit = (name: string) => Object.assign(new T.MeshBasicMaterial({ map: L, toneMapped: false }), { name });
   // (nearly black, and a mirror: the sky's edge and the road's stand in it. The reflection itself is a cool violet, so the purple
   //  is in the lights and along the edges that turn away and not over the whole panel)
-  const obsidian = (key: string, lift = high ? .36 : .6) => { const m = M.paint(OBSIDIAN, q, [], { key, flake: .03, metal: .3, rough: .1, coatRough: .012, env: 1.1, night: .1, lift, seam: high ? .0045 : .006 }) as T.MeshPhysicalMaterial; m.ior = 1.72; m.specularColor.set(0xe9d9ff); m.userData.hdCoat = .12; return m; };
+  const obsidian = (key: string, lift = high ? .36 : .34) => { const m = M.paint(OBSIDIAN, q, [], { key, flake: .03, metal: .3, rough: .1, coatRough: .012, env: 1.1, night: .1, lift, seam: high ? .0045 : .006 }) as T.MeshPhysicalMaterial; m.ior = 1.72; m.specularColor.set(0xe9d9ff); m.userData.hdCoat = .12; return m; };
   return {
-    paint: lacquer(obsidian('monarch')), parkedPaint: lacquer(obsidian('monarch-parked', high ? .42 : .5)),
+    paint: lacquer(obsidian('monarch')), parkedPaint: lacquer(obsidian('monarch-parked', high ? .42 : .26)),
     trim: withAO(Object.assign(new T.MeshStandardMaterial({ map: p.map, roughnessMap: p.rm, metalnessMap: p.rm, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveMap: p.em, emissiveIntensity: .55 }), { name: 'monarch-trim', userData: { parked: true, retroAlbedo: 1.22, retroExact: true } })),
     print: Object.assign(new T.MeshStandardMaterial(typeof document !== 'undefined' ? { map: plateMap(), roughness: .4 } : { color: 0x17131f }), { name: 'monarch-plate' }),
     glass: M.glass('monarch', .64, { env: .75 }),
