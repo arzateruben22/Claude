@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Game } from '../../game/Game';
 import { figures, paintForEdition, type CarDef } from '../../game/cars';
-import { equippedPaint } from '../../store/locker';
+import { wornLook } from '../garage/colors';
 import type { Settings } from '../../game/settings';
 import { FOUNDERS } from '../../game/progress';
 import street from './art/street.webp';
@@ -47,7 +47,7 @@ function StreetLoop() {
 export function StreetHero({ game, car, paints, on = true }: { game: Game | null; car: CarDef; paints: Settings['paints']; on?: boolean }) {
   const box = useRef<HTMLDivElement>(null), seen = useSeen(box, on);
   const body = game?.bodyOn(car.id) || car.id, ride = RIDES[RIDE_AS[body] ?? body] ?? RIDES['rossini-gt'];   // (a fitted body, the OC Vespera, is its own picture)
-  const worn = equippedPaint(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
+  const worn = wornLook(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
   return (
     <div className="nx-street" ref={box} data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
       <div className="nx-scene">

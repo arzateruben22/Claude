@@ -1,7 +1,8 @@
 // One-shot navigation only. No history on disk or changes to the game save.
 export const rewardTabs=['Tonight','Projects','Cases','Pass','Wallet'] as const;
 export type RewardTab=typeof rewardTabs[number];
-export type RewardRoute={tab:RewardTab;item:string;scroll:number;from:number;root?:boolean};   // root: opened as the menu's own Rewards tab, so there is no page to go back to
+export type RewardRoute={tab:RewardTab;item:string;scroll:number;from:number;root?:boolean;to?:string};
+// root: opened as the menu's own Rewards tab, so there is no page to go back to; to: the page that opened it here, by name, which Back goes straight to
 let pending:RewardRoute|null=null, ready=false;
 export function rememberReward(route:RewardRoute){
   pending=route;ready=false;

@@ -82,20 +82,31 @@ r8-cloud   | 150 | - | node tests/regression.mjs --only=ultra-cloud,ultra-showca
 r8-rewards | 250 | - | node tests/regression.mjs --only=ultra-rewards,house
 r8-cpu     | 150 | - | node tests/regression.mjs --only=anaheim-cpu
 r8-online  | 200 | - | node tests/regression.mjs --only=online-free-drive
-r8-vphone  | 400 | - | node tests/regression.mjs --only=venue-phone
+# the group venue-phone (--only=venue-phone, about 1800 s in one piece: nine visits in Ultra at a phone's full size) in its three parts; together they are the whole group
+r8-vph-day | 600 | - | node tests/venue-resolution.mjs && node tests/vv-court-geometry.mjs && node tests/venue-step-memory.mjs --roundtrip
+r8-vph-nit | 600 | - | node tests/venue-step-memory.mjs --roundtrip --night
+r8-vph-wet | 600 | - | node tests/venue-step-memory.mjs --roundtrip --night --rain
 park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
 ribbon     | 450 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
-# v117's own tests
-facesheet  | 240 | new | node tests/face-sheet.mjs $R/dist
-hudmap     | 150 | new | node tests/hud-map.mjs
-swatwall   |  60 | new | node tests/swat-wall.mjs
-shout      |  60 | new | node tests/heat5-shout.mjs
-arms1      | 330 | new | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
-arms2      | 460 | new | node tests/getout-arms.mjs $GAME_HTML --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=chad,luna
-autopilot  | 400 | new | node tests/pursuit-autopilot.mjs --n=120
-swattab    |  90 | new | node tests/swat-tab.mjs $GAME_HTML
-swatcont   |  40 | new | node tests/swat-continue.mjs
-fair       | 500 | new | node tests/max-heat-runs.mjs --bots=average --runs=200 --jobs=2 --check
+# v117's tests
+facesheet  | 833 | - | node tests/face-sheet.mjs $R/dist
+hudmap     | 300 | - | node tests/hud-map.mjs
+swatwall   |  60 | - | node tests/swat-wall.mjs
+shout      |  60 | - | node tests/heat5-shout.mjs
+arms1      | 330 | - | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
+arms2      | 460 | - | node tests/getout-arms.mjs $GAME_HTML --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=chad,luna
+autopilot  | 1350 | - | node tests/pursuit-autopilot.mjs --n=120
+swattab    |  90 | - | node tests/swat-tab.mjs $GAME_HTML
+swatcont   |  40 | - | node tests/swat-continue.mjs
+fair       | 500 | - | node tests/max-heat-runs.mjs --bots=average --runs=200 --jobs=2 --check
+# v118's own tests: the parked car, the Garage, records of a hidden page
+garoutes   | 150 | new | node tests/garage-routes.mjs $GAME_HTML $TOP/garoutes
+gaframes   |  90 | - | R8_PROOF_DIR=$TOP/gaframes node tests/ultra-garage-frames.mjs
+carshd     | 420 | - | node tests/menu-cars-hd.mjs
+parked1    | 420 | new | node tests/parked-hd.mjs --dist=$R/dist --venues=lot57
+parked2    | 420 | new | node tests/parked-hd.mjs --dist=$R/dist --venues=bar
+crewphoto  |  60 | new | node tests/crew-photo-low.mjs $GAME_HTML
+hidden     | 120 | new | node tests/hidden-records.mjs $GAME_HTML
 checkmain  |  17 | - | node tools/three-file-page/check.mjs $LIVE/main
 checkvv    |  23 | - | node tools/three-file-page/check.mjs $LIVE/vv
 types      |  30 | - | npx tsc --noEmit -p .
