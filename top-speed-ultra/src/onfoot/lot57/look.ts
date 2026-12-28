@@ -93,6 +93,8 @@ export class Look {
   private sky: SkyDress | null = null;
   private mirror: ShedMirror | null = null;
   private hemi: THREE.HemisphereLight | null = null;
+  /** your own car in the lot: HD inside the Retro frame (retro.ts) */
+  car: THREE.Object3D | null = null;
   private poolMat: THREE.MeshBasicMaterial | null | undefined;
   private _sun = new THREE.Color(); private _hemi = new THREE.Color(); private _gold = new THREE.Color();
   /** the sun's height in degrees (the moon's after dark), from the last frame */
@@ -303,7 +305,7 @@ export class Look {
     if (this.retro) {
       this.toon.sync();
       this.retro.gold = this.gold;
-      this.retro.render(this.scene, this.camera);
+      this.retro.render(this.scene, this.camera, this.car);
       this.flare.visible = false;           // a camera's lens artefact: not in the retro look
       // what that frame drew without the look (a person's body or a held cup arriving, a parked car rebuilt) gets it
       // from the next frame: found in the renderer's own list of what it drew, not by walking the scene

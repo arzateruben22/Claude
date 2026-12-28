@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import type { StepTone } from './mats';
 import { STEP_GLARE, STEP_LIFT, STEP_LIFT_GLSL, STEP_U } from '../../game/CabinStep';
 import { RetroSkyOver, type RetroWorld } from '../../game/render/style';
+import { LOT_NEON } from '../../game/lotNeon';
 
 const PBR_ONLY = /\b(roughnessFactor|metalnessFactor|specularIntensityFactor|specularColorFactor|sheenSpecular\w*|clearcoatSpecular\w*|iridescence\w*|computeSpecularOcclusion)\b|\bmaterial\.(?!diffuseColor\b)[A-Za-z_]+/;
 const DEFAULT_HOOK = THREE.Material.prototype.onBeforeCompile;
@@ -92,6 +93,9 @@ const ATLAS_FRAG = /* glsl */ `
     float gm = max( length( gx ), length( gy ) ), cap = 6.0 / 512.0;
     if ( gm > cap ) { gx *= cap / gm; gy *= cap / gm; }
     vec4 sampledDiffuseColor = textureGrad( map, uRetroRect.xy + f * uRetroRect.z, gx, gy );
+    #ifdef RETRO_CALM
+    sampledDiffuseColor.rgb = mix( vec3( 0.068 ), sampledDiffuseColor.rgb, RETRO_CALM );
+    #endif
     diffuseColor *= sampledDiffuseColor;
   }
 #else
@@ -130,10 +134,46 @@ class SurfaceAtlas {
 }
 
 type Lit = THREE.MeshStandardMaterial & Partial<THREE.MeshPhysicalMaterial>;
-interface Entry { orig: Lit; toon: THREE.MeshToonMaterial; atlas: boolean; drop: () => void }
+interface Entry { orig: Lit; toon: Lit | THREE.MeshToonMaterial; atlas: boolean; drop: () => void }
+
+/** your own car's shift inside its pixel this frame (clip space), while the picture settles (RetroPass.still) */
+const HD_SHIFT = { value: new THREE.Vector2() };
+// Low's hard sun shadows come from the big shapes only (look.ts, lowCasters), so the sun found the splitter under the nose
+// and burned it white: what faces up within a foot of the ground is under your own car, and in its shade
+const HD_SHADE = /* glsl */ `
+float hShade = 1.0 - saturate( 2.0 * dot( normal, viewMatrix[ 1 ].xyz ) ) * ( 1.0 - smoothstep( 0.12, 0.32, cameraPosition.y - dot( vViewPosition, viewMatrix[ 1 ].xyz ) ) );
+reflectedLight.directDiffuse *= hShade; reflectedLight.directSpecular *= hShade;
+#ifdef USE_CLEARCOAT
+clearcoatSpecularDirect *= hShade;
+#endif
+#include <aomap_fragment>`;
+// and the open sky it mirrors is a paler one than the page's: a white car stays white under it, not sky blue
+const HD_SKY = /* glsl */ `#include <lights_fragment_maps>
+radiance = mix( vec3( luminance( radiance ) ), radiance, 0.45 );
+#ifdef USE_CLEARCOAT
+clearcoatRadiance = mix( vec3( luminance( clearcoatRadiance ) ), clearcoatRadiance, 0.45 );
+#endif`;
+// the lot's lines of light on your own car after dark (their level is game/lotNeon.ts's): the sky the car mirrors has none
+// of them, so it stood there as a black shape. They lie in its lacquer, glass and metal as one bright band low all round,
+// cyan, magenta and amber by where it looks, over the violet of the lit ground, and light its own colour from below
+const HD_NEON = /* glsl */ `
+if ( uLotNeon > 0.004 ) {
+  vec3 nV = normalize( vViewPosition ), nN = inverseTransformDirection( normal, viewMatrix ), nR = inverseTransformDirection( reflect( - nV, normal ), viewMatrix );
+  float nA = sin( nR.x * 3.1 + nR.z * 2.3 ), nW = 0.05 + 0.45 * material.roughness;
+  vec3 nC = mix( mix( vec3( 0.05, 0.75, 0.95 ), vec3( 1.0, 0.1, 0.34 ), smoothstep( -0.3, 0.3, nA ) ), vec3( 1.0, 0.45, 0.12 ), 0.8 * smoothstep( 0.2, 0.8, sin( nR.z * 2.7 - nR.x * 1.9 ) ) );
+  vec3 nL = nC * exp( - pow2( ( nR.y + 0.03 ) / nW ) ) * 0.12 / nW + vec3( 0.3, 0.14, 0.75 ) * smoothstep( -1.0, -0.1, nR.y ) * ( 1.0 - smoothstep( -0.1, 0.1, nR.y ) ) * 0.5;
+  float nG = pow( 1.0 - saturate( dot( normal, nV ) ), 5.0 );
+  vec3 nF = min( material.specularColor, 0.6 ) + max( vec3( 1.0 - material.roughness ) - material.specularColor, 0.0 ) * nG;
+#ifdef USE_CLEARCOAT
+  outgoingLight += uLotNeon * material.clearcoat * nC * exp( - pow2( ( nR.y + 0.03 ) / 0.1 ) ) * ( 0.16 + 0.5 * nG );
+#endif
+  outgoingLight += uLotNeon * ( nL * nF + diffuseColor.rgb * mix( vec3( 0.5, 0.36, 1.0 ), vec3( 0.9, 0.8, 1.0 ), 0.5 + 0.5 * nN.y ) * 0.1 );
+}
+#include <opaque_fragment>`;
 
 export class Toon {
   private cache = new Map<THREE.Material, Entry>();
+  private hd = new Map<THREE.Material, Entry>();
   /** the same entries as a plain array, so sync() walks it each frame without an iterator */
   private entries: Entry[] = [];
   private mine = new WeakSet<THREE.Material>();
@@ -161,7 +201,7 @@ export class Toon {
   one(mesh: THREE.Mesh): boolean {
     const mat = mesh.material;
     if (Array.isArray(mat) || !mat || this.mine.has(mat) || this.skip.get(mesh) === mat) return false;
-    const next = this.convert(mat);
+    const next = mesh.userData.hd ? this.showroom(mat) : this.convert(mat);
     if (next === mat) { this.skip.set(mesh, mat); return false; }
     this.orig.set(mesh, mat); mesh.material = next; this.styled.add(mesh);
     this.counts.meshes = this.styled.size;
@@ -199,7 +239,7 @@ export class Toon {
     const E = this.entries;
     for (let i = 0; i < E.length; i++) {
       const o = E[i].orig, t = E[i].toon;
-      t.color.copy(o.color); t.emissive.copy(o.emissive); t.emissiveIntensity = o.emissiveIntensity;
+      t.color?.copy(o.color); t.emissive?.copy(o.emissive); t.emissiveIntensity = o.emissiveIntensity;
       t.opacity = o.opacity; t.visible = o.visible;
       if (!E[i].atlas && t.map !== (o.map ?? null)) { t.map = o.map ?? null; t.needsUpdate = true; }
     }
@@ -223,9 +263,12 @@ export class Toon {
     t.visible = m.visible; t.fog = s.fog; t.toneMapped = m.toneMapped;
     t.emissive.copy(s.emissive); t.emissiveIntensity = s.emissiveIntensity; t.emissiveMap = s.emissiveMap ?? null;
     t.map = s.map ?? null;
-    // glass stays see-through and flat; everything else is posterized
     const defines: Record<string, string> = {};
-    if (!(m.transparent && m.opacity < 0.5)) defines.RETRO_POSTER = '';
+    // glass stays see-through and flat, and paving keeps its own fine grain (2026-12-27: in nine steps of brightness the
+    // asphalt's grain ran together into camouflage patches round the parked car); everything else is posterized
+    const calm = m.userData.calm as number | undefined;
+    if (calm !== undefined) defines.RETRO_CALM = calm.toFixed(2);
+    else if (!(m.transparent && m.opacity < 0.5)) defines.RETRO_POSTER = '';
     const step = m.userData.step as StepTone | undefined, stepTone = step ? { value: step.low } : null;
     if (step) defines.RETRO_STEP = step.paint ? 'diffuseColor.rgb * uRetroStepTone' : 'uRetroStepTone';
     // a tiling surface: its tile in the shared atlas
@@ -251,18 +294,42 @@ export class Toon {
         .replace('#include <map_fragment>', ATLAS_FRAG)
         .replace('uniform float uRetroPoster;', 'uniform float uRetroPoster;\n#ifdef RETRO_ATLAS\nuniform mat3 uRetroUV;\nuniform vec4 uRetroRect;\n#endif');
     };
-    t.customProgramCacheKey = () => 'lot57-retro|' + ownKey + '|' + Object.keys(defines).join(',');
+    t.customProgramCacheKey = () => 'lot57-retro|' + ownKey + '|' + Object.keys(defines).join(',') + (calm ?? '');
+    this.keep(this.cache, s, t, !!atlasU);
+    return t;
+  }
+  /** your own parked car (2026-12-27, the owner: "make the car look smooth and keep rendering so it look ultra hd when
+   *  parked"): it keeps its own physically based material, the sky in its paint and glass, and marks its pixels in the
+   *  frame's alpha (0; everything else there is 1), which the pass leaves smooth. A copy, because the drive's own car
+   *  and the garage share the original */
+  private showroom(m: THREE.Material): THREE.Material {
+    const hit = this.hd.get(m);
+    if (hit) return hit.toon;
+    const t = m.clone() as Lit, key = m.customProgramCacheKey();
+    if (m.blending === THREE.NormalBlending) { t.blendSrc = m.transparent ? THREE.SrcAlphaFactor : THREE.OneFactor; t.blendDst = m.transparent ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; }
+    if (m.blending !== THREE.AdditiveBlending) { t.blending = THREE.CustomBlending; t.blendSrcAlpha = t.blendDstAlpha = THREE.ZeroFactor; }
+    t.onBeforeCompile = (sh, r) => {
+      m.onBeforeCompile(sh, r);
+      sh.uniforms.uHdShift = HD_SHIFT; sh.uniforms.uLotNeon = LOT_NEON.level;
+      if (t.isMeshStandardMaterial) sh.fragmentShader = 'uniform float uLotNeon;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', HD_SKY).replace('#include <aomap_fragment>', HD_SHADE).replace('#include <opaque_fragment>', HD_NEON);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHdShift;').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.xy += uHdShift * gl_Position.w;');
+    };
+    t.customProgramCacheKey = () => 'lot57-hd|' + key;
+    this.keep(this.hd, m as Lit, t, false);
+    return t;
+  }
+  /** a twin and its original, dropped together */
+  private keep(map: Map<THREE.Material, Entry>, orig: Lit, twin: Entry['toon'], atlas: boolean) {
     // A car or street tree can outlive many visits. Its material must
     // not retain a retired renderer, even if the material is never disposed.
     const drop = () => {
-      m.removeEventListener('dispose', drop);
-      const e = this.cache.get(m); if (!e) return;
-      this.cache.delete(m); const k = this.entries.indexOf(e); if (k >= 0) this.entries.splice(k, 1); e.toon.dispose();
+      orig.removeEventListener('dispose', drop);
+      const e = map.get(orig); if (!e) return;
+      map.delete(orig); const k = this.entries.indexOf(e); if (k >= 0) this.entries.splice(k, 1); e.toon.dispose();
     };
-    const entry: Entry = { orig: s, toon: t, atlas: !!atlasU, drop };
-    this.cache.set(m, entry); this.entries.push(entry); this.mine.add(t); this.counts.materials++;
-    m.addEventListener('dispose', drop);
-    return t;
+    const entry: Entry = { orig, toon: twin, atlas, drop };
+    map.set(orig, entry); this.entries.push(entry); this.mine.add(twin); this.counts.materials++;
+    orig.addEventListener('dispose', drop);
   }
   /** a material's own patch carries over only if it touches nothing a toon shader lacks */
   private hookFits(m: THREE.Material) {
@@ -280,9 +347,14 @@ export class Toon {
       e.toon.dispose();
     }
     this.gradient.dispose();
-    this.cache.clear(); this.entries.length = 0; this.counts.materials = 0;
+    this.cache.clear(); this.hd.clear(); this.entries.length = 0; this.counts.materials = 0;
   }
 }
+
+/** your parked car while you stand still: the samples of a round, how often one is drawn again, and the mean's size (2.2 MB at most:
+ *  on a phone 700 rows from the foot of the car up; what stands higher, close by, is smoothed only) */
+const STILL = 16, STILL_EVERY = 240, STILL_PIXELS = 5.5e5;
+const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 
 /** the retro frame: the scene into a target with depth, then tone map, ink, bands, palette and dither to the screen */
 export class RetroPass {
@@ -290,13 +362,16 @@ export class RetroPass {
   private quad: THREE.Mesh;
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mat: THREE.ShaderMaterial;
+  /** the same frame of your car alone, laid into the mean of the last ones (`still`) */
+  private add: THREE.ShaderMaterial;
   gold = 0;
+  private _c = new THREE.Color();
   /** the drive's sky over this page's, during the step (made with the warm-up, while parked) */
   private over: RetroSkyOver | null = null;
   readonly options = { ink: 0.022, inkFar: 140, saturation: 0.18, levels: [32, 64, 32] as [number, number, number], skyBands: 12, dither: 1 };
   constructor(private renderer: THREE.WebGLRenderer) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    this.rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) });
+    this.rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType) });
     this.rt.texture.name = 'lot57-retro';
     this.mat = new THREE.ShaderMaterial({
       uniforms: {
@@ -304,9 +379,10 @@ export class RetroPass {
         uRes: { value: new THREE.Vector2(size.x, size.y) }, uNear: { value: 0.05 }, uFar: { value: 2600 },
         uExposure: { value: 1 }, uSat: { value: this.options.saturation }, uInk: { value: this.options.ink }, uInkFar: { value: this.options.inkFar },
         uInkColor: { value: new THREE.Color(0x1d1612) }, uLevels: { value: new THREE.Vector3(...this.options.levels) }, uBands: { value: this.options.skyBands },
+        uCar: { value: new THREE.Vector4(2, 2, -1, -1) }, uHd: { value: 1 }, tStill: { value: null }, uStill: { value: new THREE.Vector3() }, uAdd: { value: 0 },
         uStep: { value: 1 }, uDither: { value: this.options.dither }, uGold: { value: 0 }, uLift: { value: new THREE.Vector2() },
       },
-      depthTest: false, depthWrite: false, toneMapped: false,
+      depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending,   // (as `add`: one program)
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: /* glsl */ `
 uniform sampler2D tColor;
@@ -315,6 +391,11 @@ uniform vec2 uRes;
 uniform float uNear, uFar, uExposure, uSat, uInk, uInkFar, uBands, uStep, uDither, uGold;
 uniform vec2 uLift;
 uniform vec3 uInkColor, uLevels;
+uniform vec4 uCar;
+uniform float uHd;
+uniform float uAdd;      // 0 to the screen; into the mean: 1 its first frame, else one over the sample's weight
+uniform sampler2D tStill;
+uniform vec3 uStill;     // the sample's number, the mean's first row on the screen, its rows (0: none)
 varying vec2 vUv;
 // three's ACES fit (as the renderer's own tone map on HD and Ultra)
 vec3 RRTAndODTFit( vec3 v ) { vec3 a = v * ( v + 0.0245786 ) - 0.000090537; vec3 b = v * ( 0.983729 * v + 0.4329510 ) + 0.238081; return a / b; }
@@ -328,73 +409,185 @@ vec3 aces( vec3 color ) {
 ${STEP_LIFT_GLSL}
 vec3 toSRGB( vec3 c ) { return mix( c * 12.92, 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, step( 0.0031308, c ) ); }
 // 1/z (view depth) from the depth buffer: linear across any plane on screen
-float invZ( vec2 uv ) { float d = texture2D( tDepth, uv ).x; float z = ( uNear * uFar ) / ( uFar - d * ( uFar - uNear ) ); return 1.0 / z; }
+float invZ( float d ) { return ( uFar - d * ( uFar - uNear ) ) / ( uNear * uFar ); }
 float bayer( vec2 p ) {
   vec2 a = floor( mod( p, 4.0 ) ), b = floor( a * 0.5 ), c = a - 2.0 * b;
   return ( fract( dot( b, vec2( 0.5, b.y * 0.75 ) ) ) * 0.25 + fract( dot( c, vec2( 0.5, c.y * 0.75 ) ) ) ) - 0.46875;
 }
-void main() {
-  vec3 hdr = texture2D( tColor, vUv ).rgb;
-  float d0 = texture2D( tDepth, vUv ).x;
-  bool sky = d0 >= 0.9999999;
+// the frame's colour as it is shown, before the ink and the palette
+vec3 shown( vec3 hdr ) {
   vec3 c = toSRGB( aces( hdr ) );
   // golden hour: the whole frame warmer while the sun is low (as HD's grade does)
   c *= mix( vec3( 1.0 ), vec3( 1.1, 0.98, 0.8 ), uGold * smoothstep( 0.15, 0.7, dot( c, vec3( 0.333 ) ) ) );
   // saturated, simplified colour: a vibrance lift (greys stay grey)
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
   float sat = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
-  c = clamp( mix( vec3( l ), c, 1.0 + uSat * ( 1.0 - sat ) ), 0.0, 1.0 );
-  if ( sky ) {
-    // the sky in flat bands of luminance, keeping its hue
-    float lq = ( floor( l * uBands ) + 0.5 ) / uBands;
-    c = clamp( c * ( lq / max( l, 1e-3 ) ), 0.0, 1.0 );
-  } else {
-    if ( uLift.x + uLift.y > 0.0 ) c = stepLift( c, uLift );   // (the step out of the car: game/CabinStep.ts)
-    // ink: the depth's second difference (relative), across and down, a pixel or two out; fades with distance
-    vec2 px = uStep / uRes;
-    float z0 = invZ( vUv );
-    float zl = invZ( vUv - vec2( px.x, 0.0 ) ), zr = invZ( vUv + vec2( px.x, 0.0 ) );
-    float zd = invZ( vUv - vec2( 0.0, px.y ) ), zu = invZ( vUv + vec2( 0.0, px.y ) );
-    float e = max( abs( zl + zr - 2.0 * z0 ), abs( zd + zu - 2.0 * z0 ) ) / max( z0, 1e-6 );
-    // a step outward (the far side of a silhouette): ink on the near side only, so lines are one pixel and sharp
-    float near = max( max( zl, zr ), max( zd, zu ) );
-    float edge = smoothstep( uInk, uInk * 1.8, e ) * step( near, z0 * 1.002 );
-    // sky behind a silhouette counts as an edge too
-    float sk = max( max( step( 0.9999999, texture2D( tDepth, vUv - vec2( px.x, 0.0 ) ).x ), step( 0.9999999, texture2D( tDepth, vUv + vec2( px.x, 0.0 ) ).x ) ),
-                    max( step( 0.9999999, texture2D( tDepth, vUv - vec2( 0.0, px.y ) ).x ), step( 0.9999999, texture2D( tDepth, vUv + vec2( 0.0, px.y ) ).x ) ) );
-    edge = max( edge, sk );
-    float far = 1.0 / z0;
-    edge *= 1.0 - smoothstep( uInkFar * 0.5, uInkFar, far );
-    c = mix( c, uInkColor, edge * 0.9 );
+  return clamp( mix( vec3( l ), c, 1.0 + uSat * ( 1.0 - sat ) ), 0.0, 1.0 );
+}
+// your parked car's edges (FXAA's search along the edge, on the frame before its tone map): how far toward the
+// neighbour across the edge this pixel lies (0 to 0.5), and which neighbour
+float tone( vec2 uv ) { float l = dot( texture2D( tColor, uv ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * uExposure; return sqrt( l / ( l + 0.6 ) ); }
+float across( vec2 px, out vec2 to ) {
+  to = vec2( 0.0 );
+  float m = tone( vUv ), n = tone( vUv + vec2( 0.0, px.y ) ), s = tone( vUv - vec2( 0.0, px.y ) ), e = tone( vUv + vec2( px.x, 0.0 ) ), w = tone( vUv - vec2( px.x, 0.0 ) );
+  float hi = max( m, max( max( n, s ), max( e, w ) ) ), range = hi - min( m, min( min( n, s ), min( e, w ) ) );
+  if ( range < max( 0.03, hi * 0.1 ) ) return 0.0;
+  float ne = tone( vUv + px ), sw = tone( vUv - px ), nw = tone( vUv + vec2( -px.x, px.y ) ), se = tone( vUv + vec2( px.x, -px.y ) );
+  float eh = abs( n + s - 2.0 * m ) * 2.0 + abs( ne + se - 2.0 * e ) + abs( nw + sw - 2.0 * w );
+  float ev = abs( e + w - 2.0 * m ) * 2.0 + abs( ne + nw - 2.0 * n ) + abs( se + sw - 2.0 * s );
+  bool flat_ = eh >= ev;
+  float a = flat_ ? s : w, b = flat_ ? n : e, ga = abs( a - m ), gb = abs( b - m );
+  to = ( flat_ ? vec2( 0.0, px.y ) : vec2( px.x, 0.0 ) ) * ( ga >= gb ? -1.0 : 1.0 );
+  float g = max( ga, gb ) * 0.25, mean = 0.5 * ( m + ( ga >= gb ? a : b ) );
+  vec2 along = flat_ ? vec2( px.x, 0.0 ) : vec2( 0.0, px.y );
+  float dp = 12.0, dn = 12.0, ep = 0.0, en = 0.0;
+  for ( float i = 1.0; i <= 12.0; i += 1.0 ) { ep = 0.5 * ( tone( vUv + along * i ) + tone( vUv + along * i + to ) ) - mean; if ( abs( ep ) >= g ) { dp = i; break; } }
+  for ( float i = 1.0; i <= 12.0; i += 1.0 ) { en = 0.5 * ( tone( vUv - along * i ) + tone( vUv - along * i + to ) ) - mean; if ( abs( en ) >= g ) { dn = i; break; } }
+  float end = dp < dn ? ep : en;
+  float k = ( end < 0.0 ) != ( m - mean < 0.0 ) ? 0.5 - min( dp, dn ) / ( dp + dn ) : 0.0;
+  // (and what is thinner than a pixel, by the nine around it)
+  float sub = clamp( abs( ( 2.0 * ( n + s + e + w ) + ne + nw + se + sw ) / 12.0 - m ) / range, 0.0, 1.0 );
+  sub = sub * sub * ( 3.0 - 2.0 * sub );
+  return max( k, sub * sub * 0.5 );
+}
+// the ground, a wall or the sky just outside your car's outline (never someone standing in front of it)
+bool rim( vec2 to, float d0 ) { return texture2D( tColor, vUv + to ).a < 0.5 && texture2D( tDepth, vUv + to ).x <= d0; }
+void main() {
+  vec4 tx = texture2D( tColor, vUv );
+  // your own parked car (Toon.showroom marks its pixels in alpha): no ink, no palette, its edges smoothed
+  float hd = 0.0, k = 0.0, d0 = texture2D( tDepth, vUv ).x; vec2 to; bool yours = false;
+  // (standing still: the mean of the frames so far, each through its own point of the pixel; the first is the smoothed one)
+  vec4 st = vec4( 0.0 );
+  if ( all( greaterThan( vUv, uCar.xy ) ) && all( lessThan( vUv, uCar.zw ) ) ) {
+    vec2 p1 = 1.0 / uRes;
+    hd = 1.0 - clamp( tx.a, 0.0, 1.0 );
+    yours = hd > 0.0 || rim( vec2( p1.x, 0.0 ), d0 ) || rim( vec2( -p1.x, 0.0 ), d0 ) || rim( vec2( 0.0, p1.y ), d0 ) || rim( vec2( 0.0, -p1.y ), d0 );
+    float row = gl_FragCoord.y - uStill.y;
+    if ( row >= 0.0 && row < uStill.z ) st = texelFetch( tStill, ivec2( gl_FragCoord.x, row ), 0 );
+    if ( yours && uAdd < 2.0 && st.a == 0.0 ) k = across( p1, to );
+    // (this frame's point of the pixel may put the outline one further in)
+    if ( ! yours && ( uAdd > 0.0 || st.a > 0.0 ) ) yours = rim( vec2( 2.0 * p1.x, 0.0 ), d0 ) || rim( vec2( -2.0 * p1.x, 0.0 ), d0 ) || rim( vec2( 0.0, 2.0 * p1.y ), d0 ) || rim( vec2( 0.0, -2.0 * p1.y ), d0 );
+    hd *= uHd; k *= uHd;
   }
-  // the palette: 16-bit colour with a fine ordered dither (only where colour actually ramps)
-  vec3 dz = vec3( bayer( gl_FragCoord.xy ) * uDither );
-  c = floor( c * ( uLevels - 1.0 ) + 0.5 + dz ) / ( uLevels - 1.0 );
+  if ( uAdd > 0.0 && ! yours ) discard;
+  vec3 c = shown( tx.rgb );
+  if ( hd < 1.0 ) {
+    vec3 smooth_ = c;
+    if ( d0 >= 0.9999999 ) {
+      // the sky in flat bands of luminance, keeping its hue
+      float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), lq = ( floor( l * uBands ) + 0.5 ) / uBands;
+      c = clamp( c * ( lq / max( l, 1e-3 ) ), 0.0, 1.0 );
+    } else {
+      if ( uLift.x + uLift.y > 0.0 ) c = stepLift( c, uLift );   // (the step out of the car: game/CabinStep.ts)
+      // ink: the depth's second difference (relative), across and down, a pixel or two out; fades with distance
+      vec2 px = uStep / uRes;
+      vec4 d = vec4( texture2D( tDepth, vUv - vec2( px.x, 0.0 ) ).x, texture2D( tDepth, vUv + vec2( px.x, 0.0 ) ).x, texture2D( tDepth, vUv - vec2( 0.0, px.y ) ).x, texture2D( tDepth, vUv + vec2( 0.0, px.y ) ).x );
+      float z0 = invZ( d0 ), zl = invZ( d.x ), zr = invZ( d.y ), zd = invZ( d.z ), zu = invZ( d.w );
+      float e = max( abs( zl + zr - 2.0 * z0 ), abs( zd + zu - 2.0 * z0 ) ) / max( z0, 1e-6 );
+      // a step outward (the far side of a silhouette): ink on the near side only, so lines are one pixel and sharp
+      float near = max( max( zl, zr ), max( zd, zu ) );
+      float edge = smoothstep( uInk, uInk * 1.8, e ) * step( near, z0 * 1.002 );
+      // sky behind a silhouette counts as an edge too
+      if ( any( greaterThanEqual( d, vec4( 0.9999999 ) ) ) ) edge = 1.0;
+      float far = 1.0 / z0;
+      edge *= 1.0 - smoothstep( uInkFar * 0.5, uInkFar, far );
+      c = mix( c, uInkColor, edge * 0.9 );
+    }
+    // the palette: 16-bit colour with a fine ordered dither (only where colour actually ramps)
+    vec3 dz = vec3( bayer( gl_FragCoord.xy ) * uDither );
+    c = mix( floor( c * ( uLevels - 1.0 ) + 0.5 + dz ) / ( uLevels - 1.0 ), smooth_, hd );
+  }
+  if ( k > 0.0 ) c = mix( c, shown( texture2D( tColor, vUv + to ).rgb ), k );
+  if ( yours && st.a > 0.0 ) c = st.rgb / st.a;
+  // (the mean has a byte a channel: a sample's small share of it is rounded by chance, or it would stop short of the light it follows)
+  if ( uAdd > 1.0 ) c += ( fract( sin( dot( gl_FragCoord.xy + uStill.x * 17.3, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) * uAdd / 255.0;
   gl_FragColor = vec4( clamp( c, 0.0, 1.0 ), 1.0 );
 }`,
     });
+    this.add = new THREE.ShaderMaterial({ uniforms: this.mat.uniforms, vertexShader: this.mat.vertexShader, fragmentShader: this.mat.fragmentShader, depthTest: false, depthWrite: false, toneMapped: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
     this.quad.frustumCulled = false;
   }
   setSize(w: number, h: number) {
-    this.rt.setSize(w, h);
+    this.rt.setSize(w, h); this.still?.dispose(); this.still = null; this.n = 0;
     (this.mat.uniforms.uRes.value as THREE.Vector2).set(w, h);
     // a line about one CSS pixel wide at any pixel ratio
     this.mat.uniforms.uStep.value = Math.max(1, Math.round(this.renderer.getPixelRatio()));
   }
-  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  // "keep rendering so it look ultra hd when parked": while the eye and your car both stand still, each frame draws the
+  // car through another point of the pixel and adds it to a mean (`still`: display colour, one byte a channel, its
+  // weight in alpha), so within STILL frames every edge and glint has sixteen samples; then nothing more is drawn for it
+  // but a round now and then at a low weight, for the light that moves on. A step, a turn or the door starts it again. Its
+  // first frame is the smoothed one that a moving eye sees, at the weight of four samples, so nothing jumps
+  private still: THREE.WebGLRenderTarget | null = null;
+  private n = 0; private was = new Float64Array(33); private lit = [0, 0, 0];
+  private box = new THREE.Box3(); private v = new THREE.Vector3();
+  /** where your car is on the screen (uCar; nowhere: none of this runs), and whether it, the eye and the light stand as they did last frame */
+  private follow(scene: THREE.Scene, camera: THREE.PerspectiveCamera, car: THREE.Object3D | null) {
+    const r = this.mat.uniforms.uCar.value as THREE.Vector4, b = this.box, v = this.v, w = this.was, m = camera.matrixWorld.elements, p = camera.projectionMatrix.elements;
+    r.set(2, 2, -1, -1);
+    if (!car?.visible) return false;
+    car.updateMatrixWorld();
+    let pose = 0; car.traverseVisible((o) => { const e = o.matrixWorld.elements; pose += e[4] + e[5] * 2 + e[6] * 3 + e[12] + e[13] * 2 + e[14] * 3; });
+    let still = Math.abs(w[32] - pose) < 1e-4;
+    if (!still) b.setFromObject(car);   // (its door swings: the box is its parts' own)
+    for (let i = 0; i < 16 && still; i++) still = Math.abs(w[i] - m[i]) < 1e-4 && w[16 + i] === p[i];
+    if (!still) { w.set(m, 0); w.set(p, 16); w[32] = pose; }
+    // (the clock set to another hour; the slow turn of the day is the later rounds')
+    const l = this.lit, sky = scene.environment?.id ?? 0, ex = this.renderer.toneMappingExposure, neon = LOT_NEON.level.value;
+    if (l[0] !== sky || Math.abs(l[1] - ex) + Math.abs(l[2] - neon) > 0.1) still = false;
+    l[0] = sky; l[1] = ex; l[2] = neon;
+    let behind = false;
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(camera.matrixWorldInverse);
+      if (v.z > -camera.near) { behind = true; continue; }
+      v.applyMatrix4(camera.projectionMatrix);
+      r.set(Math.min(r.x, v.x * 0.5 + 0.5), Math.min(r.y, v.y * 0.5 + 0.5), Math.max(r.z, v.x * 0.5 + 0.5), Math.max(r.w, v.y * 0.5 + 0.5));
+    }
+    if (behind && r.z >= 0) r.set(0, 0, 1, 1);   // (beside you: some of it behind the eye)
+    if (r.x >= 1 || r.y >= 1 || r.z <= 0 || r.w <= 0) { r.set(2, 2, -1, -1); return false; }
+    return still;
+  }
+  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, car: THREE.Object3D | null = null) {
     const r = this.renderer, u = this.mat.uniforms;
     u.uNear.value = camera.near; u.uFar.value = camera.far; u.uExposure.value = r.toneMappingExposure; u.uGold.value = this.gold; u.uLift.value.set( STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare );
+    u.uHd.value = 1 - STEP_LOOK.k;
+    const at = u.uCar.value as THREE.Vector4, n = this.n = this.follow(scene, camera, car) && STEP_LOOK.k === 0 ? this.n + 1 : 0;
+    const round = n <= STILL ? n : n % STILL_EVERY < STILL ? (n % STILL_EVERY) + 1 : 0;
+    if (round > 1) HD_SHIFT.value.set((halton(round, 2) - 0.5) * 2 / this.rt.width, (halton(round, 3) - 0.5) * 2 / this.rt.height); else HD_SHIFT.value.set(0, 0);
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
+    const q = this.quad as unknown as THREE.Object3D, st = u.uStill.value as THREE.Vector3;
+    if (round) {
+      const w = this.rt.width, h = this.rt.height;
+      const s = this.still ??= new THREE.WebGLRenderTarget(w, Math.min(h, Math.floor(STILL_PIXELS / w)), { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      if (n === 1) st.y = Math.max(0, Math.min(h - s.height, Math.floor(at.y * h)));
+      const x = Math.max(0, Math.floor(at.x * w)), y = Math.max(0, Math.floor(at.y * h) - st.y);
+      s.viewport.set(0, -st.y, w, h);
+      s.scissor.set(x, y, Math.min(w, Math.ceil(at.z * w)) - x, Math.min(s.height, Math.ceil(at.w * h) - st.y) - y); s.scissorTest = true;
+      const weight = n === 1 ? 1 : n <= STILL ? 1 / (n + 3) : 1 / 24;
+      this.add.blendAlpha = weight; u.uAdd.value = 1 / weight; st.x = round; st.z = 0; u.tStill.value = null; this.quad.material = this.add;
+      r.setRenderTarget(s);
+      if (n === 1) { const a = r.getClearAlpha(); r.getClearColor(this._c); r.setClearColor(0x000000, 0); r.clear(true, false, false); r.setClearColor(this._c, a); }
+      const auto = r.autoClear; r.autoClear = false; r.render(q, this.cam); r.autoClear = auto;
+      u.uAdd.value = 0; this.quad.material = this.mat;
+    }
+    u.tStill.value = this.still?.texture ?? null; st.z = n && this.still ? this.still.height : 0;
     r.setRenderTarget(prev);
-    r.render(this.quad as unknown as THREE.Object3D, this.cam);
+    r.render(q, this.cam);
     if (STEP_LOOK.k > 0.002 && STEP_LOOK.world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, STEP_LOOK.world, scene.fog.color, this.rt.depthTexture!, STEP_LOOK.k);
   }
   /** (2026-12-20) the pass's own program, compiled ahead against the screen it draws to (lot-warmup.ts runs it while
    *  parked): it linked inside the first walking frame on Low, a 55 ms wait there at Vega & Vinnie's on the suite's
    *  software GPU (tests/_park-trace.mjs --quality=low --style=retro). Nothing is drawn. */
-  warm() { const r = this.renderer, prev = r.getRenderTarget(); try { r.setRenderTarget(null); r.compile(this.quad as unknown as THREE.Object3D, this.cam); (this.over ??= new RetroSkyOver()).warm(r, this.cam as unknown as THREE.PerspectiveCamera); } finally { r.setRenderTarget(prev); } }
-  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = STEP_U.walk.value = STEP_LOOK.glare = 0; STEP_LOOK.world = null; }
+  warm() {
+    const r = this.renderer, prev = r.getRenderTarget(), q = this.quad as unknown as THREE.Object3D;
+    try {
+      r.setRenderTarget(null); r.compile(q, this.cam); (this.over ??= new RetroSkyOver()).warm(r, this.cam as unknown as THREE.PerspectiveCamera);
+      r.setRenderTarget(this.rt); this.quad.material = this.add; r.compile(q, this.cam);
+    } finally { this.quad.material = this.mat; r.setRenderTarget(prev); }
+  }
+  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.still?.dispose(); this.add.dispose(); this.mat.dispose(); this.quad.geometry.dispose(); this.over?.dispose(); this.over = null; STEP_LOOK.k = STEP_U.walk.value = STEP_LOOK.glare = 0; STEP_LOOK.world = null; }
 }
