@@ -599,7 +599,8 @@ export class Traffic {
     }
     // a cop on another road than yours (you took a ramp or a fork) moves onto yours where it already stands on it
     for (const c of this.cars) {
-      if (!c.cop || c.path === player.path || c.v < 0 || c.path instanceof FreewayReturn || player.path instanceof FreewayReturn) continue;
+      // (not one that has just driven off its end onto the next: it was put back, and off again, 12 cm several times a second)
+      if (!c.cop || c.path === player.path || c.path === player.path.next || c.v < 0 || c.path instanceof FreewayReturn || player.path instanceof FreewayReturn) continue;
       const dist = Math.hypot(c.x - player.x, c.z - player.z);
       if (dist > 700) continue;
       const pp = player.path, pr = pp.project(c.x, c.z, clamp(player.s - dist, 0, pp.len), PR);
