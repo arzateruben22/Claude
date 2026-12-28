@@ -11,7 +11,7 @@ import { PADS_XZ } from './monarch-parts';
 export type Cell = keyof typeof CELLS;
 // sRGB, roughness, metal, how much of its colour it keeps in the dark
 const CELLS = {
-  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x4a365e, .15, .8, .06],
+  black: [0x07060a, .1, 0, 0], matt: [0x070609, .75, 0, 0], graphite: [0x2b2733, .34, .7, 0], hull: [0x1a1722, .3, .5, 0], stone: [0x2f2140, .36, .6, .22],
   gold: [0xf0c088, .22, 1, 1], goldSoft: [0xb98c55, .42, .9, .3], mirror: [0xb9bfc6, .02, 1, 0],
   leather: [0x1b1826, .56, 0, .5], leatherSoft: [0x2a2536, .7, 0, .5], ivory: [0xf0e0c4, .5, 0, 1], ivoryDeep: [0xc2ab86, .6, 0, 1], carpet: [0x15121c, .95, 0, .4], screen: [0x0a0a12, .12, 0, 0],
 } as const;
@@ -38,7 +38,7 @@ function plateMap() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 /** obsidian: near black where you look straight at it, a deep purple wherever it catches light (the metal under the clear coat) */
-export const OBSIDIAN = 0x2b103d;
+export const OBSIDIAN = 0x35103f;
 export type MonarchMats = ReturnType<typeof make>;
 function make(high: boolean) {
   const q = high ? 'high' as const : 'phone' as const, p = palette(), L = ramp();
@@ -88,13 +88,15 @@ void main(){
   float stone=1.+(n(g*95.)-.5)*1.4*a1+(n(g*31.)-.5)*.8*a2;stone=mix(stone,1.,.72*wet);
   vec2 bend=vec2(sin(g.y*9.+t*.9)+.6*sin(g.y*23.-t*1.3+g.x*5.),sin(g.x*11.-t*.8)+.6*sin(g.x*27.+t*1.1))*.013*wet;
   vec3 R=vec3(p.x,0.,p.y)-eye;R.y=abs(R.y);float len=length(R),up=max(R.y/len,.02);vec2 hit=p+bend+R.xz/len*(gap/up);
-  float fres=.05+.95*pow(1.-up,4.),glow=0.,mir=0.,mist=0.,puff=.35+.65*n(p*2.1+vec2(t*.13,-t*.17))*(.5+n(p*5.3-vec2(t*.21,t*.1)));
+  float fres=.05+.95*pow(1.-up,4.),glow=0.,mir=0.,mist=0.;
+  // (the mist has a depth: three thin sheets of it over the road, each seen where the eye's own line crosses it)
+  for(int j=0;j<3;j++){float y=.05+.075*float(j);vec2 a=p-R.xz/len*min(y/up,.9);float o=smoothstep(.75,0.,abs(bx(a,vec2(.86,2.0),.3)))*smoothstep(1.5,.2,abs(abs(a.y)-1.42));mist+=o*(1.-.22*float(j))*smoothstep(.28,.85,.65*n(a*2.6+vec2(t*.13+y*9.,-t*.17))+.45*n(a*6.1-vec2(t*.21,t*.1-y*7.)));}
   for(int i=0;i<4;i++){
     vec2 c=vec2(i<2?-${PADS_XZ[0]}:${PADS_XZ[0]},(i==0||i==2)?-${PADS_XZ[1]}:${PADS_XZ[1]});
-    float q=max(0.,bx(p+bend*.8-c,vec2(.31,.25),.06));glow+=.6*exp(-q*5.2)+.24*exp(-q*2.1);mist+=exp(-q*1.75);
+    float q=max(0.,bx(p+bend*.8-c,vec2(.31,.25),.06));glow+=.6*exp(-q*5.2)+.24*exp(-q*2.1);
     float e=bx(hit-c,vec2(.3,.24),.05);float sharp=mix(.1,.022,wet);mir+=.8*exp(-e*e/(sharp*sharp))+.35*exp(-abs(e)/(sharp*3.));
   }
-  vec3 c=vec3(1.,.52,.17)*glow*.72*stone+vec3(1.,.7,.34)*mir*mix(.08,1.3,wet)*fres+vec3(1.,.66,.36)*mist*puff*.17;
+  vec3 c=vec3(1.,.52,.17)*glow*.72*stone+vec3(1.,.7,.34)*mir*mix(.08,1.3,wet)*fres+vec3(1.,.66,.36)*mist*.2;
   vec2 edge=smoothstep(vec2(2.7,4.1),vec2(1.6,2.9),abs(p));c*=k*edge.x*edge.y;
   gl_FragColor=vec4(c,dark);
   #include <colorspace_fragment>

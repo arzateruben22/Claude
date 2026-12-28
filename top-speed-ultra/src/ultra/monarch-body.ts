@@ -24,7 +24,7 @@ export const DONOR = 'vela-e' as const;
 export const RAISE = .27;
 export const SEAT = { eye: EYE, x: EYE.x, hip: [EYE.x, .45, .16] as const, wheel: WHEEL_AT, tilt: WHEEL_TILT };
 /** how it stands: the keel's and the pads' height over the road while it floats; `parked` the body's y once it rests on its pads */
-export const HOVER = { keel: .19, sole: .115, float: 0, parked: -.111, bob: .012, settle: 1.1, lift: 1.3 } as const;
+export const HOVER = { keel: .19, sole: .115, float: 0, parked: -.111, bob: .012, settle: 1.05, lift: 1.3 } as const;
 /** the room, in the SEAT's frame (add RAISE for the car's): for the cockpit and the cabin seen through the glass alike */
 export const ROOM = { belt: .9, halfW: .84, floor: .3, roof: 1.5, screenFoot: -1.12, header: -.62, doorGlass: [-.86, .46], dash: { top: .87, faceZ: -.62, halfW: .78, lineY: .8 } } as const;
 
@@ -167,7 +167,9 @@ export function cutBlock(rows: [number, number, number, number][], m: T.Matrix4,
   const ring = ([w, d, c]: number[]): P2[] => [[-w + c, -d], [w - c, -d], [w, -d + c], [w, d - c], [w - c, d], [-w + c, d], [-w, d - c], [-w, -d + c]], pos: number[] = [], idx: number[] = [], q = v(0, 0, 0), put = (p: P2, y: number) => { q.set(p[0], y, p[1]).applyMatrix4(m); pos.push(q.x, q.y, q.z); return pos.length / 3 - 1; };
   for (let i = 0; i + 1 < rows.length; i++) { const a = ring(rows[i]), b = ring(rows[i + 1]); for (let j = 0; j < 8; j++) { const k = (j + 1) % 8, p = put(a[j], rows[i][3]), r = put(a[k], rows[i][3]), s = put(b[j], rows[i + 1][3]), t = put(b[k], rows[i + 1][3]); idx.push(p, s, r, r, s, t); } }
   if (faces) for (const [r, up] of [[rows[0], false], [rows[rows.length - 1], true]] as const) { const o = ring(r).map((p) => put(p, r[3])); for (let j = 1; j < 7; j++) idx.push(...(up ? [o[0], o[j + 1], o[j]] : [o[0], o[j], o[j + 1]])); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
+  { const c = v(0, 0, 0).applyMatrix4(m), n = g.attributes.normal; let d = 0; for (let i = 0; i < n.count; i++) d += n.getX(i) * (pos[i * 3] - c.x) + n.getZ(i) * (pos[i * 3 + 2] - c.z); if (d < 0) { const x = g.index!; for (let i = 0; i < x.count; i += 3) { const a = x.getX(i + 1); x.setX(i + 1, x.getX(i + 2)); x.setX(i + 2, a); } g.computeVertexNormals(); } }
+  return g;
 }
 /** triangles, each with its own flat normal */
 export function flat(tri: V3[][]): T.BufferGeometry { const pos: number[] = []; for (const t of tri) for (const p of t) pos.push(p.x, p.y, p.z); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex([...Array(pos.length / 3).keys()]); g.computeVertexNormals(); return g; }

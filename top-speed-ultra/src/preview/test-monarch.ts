@@ -12,7 +12,8 @@ import { buildHalo } from '../ultra/halo';
 import { buildCar } from './car';
 import { shapeFor, type CarId } from './car-shape';
 import { LIQUID, NEON } from './car-mats';
-import { seatDriver } from '../ultra/halo-driver';
+import { seatDriver as haloDriver } from '../ultra/halo-driver';
+import { seatDriver as monarchDriver } from '../ultra/monarch-driver';
 import { buildBlockyArms, armLookOf } from '../onfoot/blocky/arms';
 import { lookFor } from '../game/drivers';
 
@@ -59,8 +60,8 @@ if (own) {
   body.lamps?.(lamps === 'brake', lamps === 'left' ? -1 : lamps === 'right' ? 1 : 0, lamps === 'reverse', Infinity);
   const who = q.get('who');
   if (who) {
-    const look = lookFor('closer', 'm', 1), id = who === 'none' ? null : who, sat = seatDriver({ character: id, look, presentation: 'm', high }), arms = buildBlockyArms({ look: armLookOf(id, look), quality, room: shapeFor(DONOR).armRoom, rim: 'thin' });
-    if (which === 'monarch') sat.group.position.y = arms.group.position.y = RAISE; body.frame.add(sat.group, arms.group); arms.setWheelAngle(0, 0); console.warn('[monarch] driver ' + sat.tris + ' triangles, size ' + sat.size.toFixed(3));
+    const look = lookFor('closer', 'm', 1), id = who === 'none' ? null : who, sat = (which === 'monarch' ? monarchDriver : haloDriver)({ character: id, look, presentation: 'm', high }), arms = buildBlockyArms({ look: armLookOf(id, look), quality, room: shapeFor(DONOR).armRoom, rim: 'thin' });
+    if (which === 'monarch') arms.group.position.y = RAISE; body.frame.add(sat.group, arms.group); arms.setWheelAngle(0, 0); console.warn('[monarch] driver ' + sat.tris + ' triangles, size ' + sat.size.toFixed(3));
   }
   if (q.get('doors')) body.doors?.(Number(q.get('doors')));
 }

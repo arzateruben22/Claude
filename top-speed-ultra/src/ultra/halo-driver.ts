@@ -54,15 +54,15 @@ function soleOf(y: Layout, s: number, pos: ArrayLike<number>, bone: ArrayLike<nu
   let d = 0; for (let n = 0; n < 3; n++) { const at = sit(y, s, d); let low = 9; for (let i = 0; i < bone.length; i++) if (LEGS.has(bone[i]) && bone[i] !== B.thighL && bone[i] !== B.thighR) low = Math.min(low, at(bone[i], pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).y); d += (ROOM.floor + .006 - low) / s; }
   return d;
 }
-function sizeUnder(y: Layout, pos: ArrayLike<number>, bone: ArrayLike<number>) {
+function sizeUnder(y: Layout, pos: ArrayLike<number>, bone: ArrayLike<number>, over = canY) {
   const up: number[] = []; for (let i = 0; i < bone.length; i++) if ((HEADS.has(bone[i]) || TRUNK.has(bone[i])) && pos[i * 3 + 1] > y.shoulderTop) up.push(i);
-  const fits = (s: number) => { const at = sit(y, s, 0); return up.every((i) => { const p = at(bone[i], pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); return p.y < canY(p.x, p.z) - HEAD.air; }); };
+  const fits = (s: number) => { const at = sit(y, s, 0); return up.every((i) => { const p = at(bone[i], pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); return p.y < over(p.x, p.z) - HEAD.air; }); };
   let a = HEAD.least, b = HEAD.most; if (fits(b)) return b;
   for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (fits(m)) a = m; else b = m; }
   return a;
 }
 
-export function seatDriver(o: { character: string | null | undefined; look: DriverLook; presentation: Presentation; wardrobe?: Selection; high: boolean }): Seated {
+export function seatDriver(o: { character: string | null | undefined; look: DriverLook; presentation: Presentation; wardrobe?: Selection; high: boolean; over?: (x: number, z: number) => number }): Seated {
   const known = o.character && o.character in LOOKS ? o.character as FaceId : null, base = LOOKS[known ?? (o.presentation === 'f' ? 'leila-farahani' : 'mateo-reyes')];
   // (no character chosen: the archetype's own skin and sleeve, as its arms have them)
   const L = known ? fitted(base, o.wardrobe) : { ...base, skin: o.look.skin, outer: null, top: { ...base.top, color: o.look.sleeve ?? 0x5b6640 } };
@@ -79,7 +79,7 @@ export function seatDriver(o: { character: string | null | undefined; look: Driv
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * mix(0.05, 0.22, uDark);');
   };
   const m = new T.Mesh(g, mat), group = new T.Group(); group.name = 'halo-driver'; m.name = 'halo-driver'; m.castShadow = false; m.receiveShadow = false; m.userData.retroNoCast = true;
-  const P = g.attributes.position, N = g.attributes.normal, size = sizeUnder(y, P.array, mb.bone), at = sit(y, size, soleOf(y, size, P.array, mb.bone)), second = new Map(mb.mix.map(([i, b, w]) => [i, [b, w] as const]));
+  const P = g.attributes.position, N = g.attributes.normal, size = sizeUnder(y, P.array, mb.bone, o.over), at = sit(y, size, soleOf(y, size, P.array, mb.bone)), second = new Map(mb.mix.map(([i, b, w]) => [i, [b, w] as const]));
   for (let i = 0; i < P.count; i++) {
     const b = mb.bone[i], two = second.get(i), p = at(b, P.getX(i), P.getY(i), P.getZ(i)), n = at(b, N.getX(i), N.getY(i), N.getZ(i), true);
     if (two && KEEP(two[0]) && KEEP(b)) { p.lerp(at(two[0], P.getX(i), P.getY(i), P.getZ(i)), two[1]); n.lerp(at(two[0], N.getX(i), N.getY(i), N.getZ(i), true), two[1]).normalize(); }

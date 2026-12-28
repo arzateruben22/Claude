@@ -71,7 +71,7 @@ export function Atelier({game,initial,back,fromPreview}:{game:Game;initial:Desig
           {!game.profile.p.vehicles.includes(DONOR)&&<p>Earn the {carById(DONOR).name} by driving. You can keep this look until then.</p>}
           </>:customer?<><p>Mint, ice and lilac pearl across the painted panels. Shown on your {carById(car).name}. Remove the wrap to reveal the original finish.</p>
             {ultraSlot('body')===VESPERA&&car===DONOR&&<p>The OC Vespera body covers this wrap until removed.</p>}</>:
-          typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && <p>{design==='oc_monarch'?'Obsidian SUV · champagne roofline and four warm lift pads.':'Liquid silver coupe · glass canopy, four ice-blue lift rings and an ultra simple cockpit.'} A private styling study.{row?'':' The body alone lifts 16 cm on the stand.'} No inventory or vehicle changes.</p>}
+          typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && <p>{design==='oc_monarch'?'Obsidian SUV · champagne roofline and four warm lift pads under it.':'Liquid silver coupe · glass canopy, four ice-blue lift rings and an ultra simple cockpit.'} A private styling study. No inventory or vehicle changes.</p>}
         {typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && owner && row && !customer &&
           <button type="button" className="oc-studio-apply" onClick={()=>note(game.tryBody(triedBody()===design?'':design)===design?'On your '+carById(row.donor).name+' in this test build.':'Taken off.')}>{triedBody()===design?'Take it off':'Try it on the '+carById(row.donor).name}</button>}
         {customer&&(eligible||active)&&<button type="button" className="oc-studio-apply" onClick={apply}>{active?'Remove':'Equip'}</button>}
