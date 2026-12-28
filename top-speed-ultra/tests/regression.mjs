@@ -5638,7 +5638,7 @@ await group('render', async (use) => {
   // not 0.55)
   await check('the OC Hypercar\'s cabin after the owner\'s interior reference: white dash ends, door panels and bolsters, carbon door cards, pedals, the mirror and roof console, ambient light all round; none of it in the other cars', async () => {
     const res = {};
-    for (const car of ['oc-hyper', 'rossini-gt', 'rossini-corsa', 'rossini-brio', 'vela-e']) {
+    for (const car of ['oc-hyper', 'rossini-gt', 'rossini-corsa', 'rossini-brio', 'vela-e', 'rossini-scarlatta']) {
       res[car] = await game(page, (c) => {
         const g = window.__game, was = g.car.config; g.car.configure({ ...was, car: c });
         const grp = g.car.interior.group; grp.updateMatrixWorld(true);
@@ -5652,6 +5652,8 @@ await group('render', async (use) => {
           if (o.name === 'amb') each((q) => { const a = Math.abs(q.x); if (q.y > 1.0) out.amb.roof++; else if (q.y < 0.15) out.amb.foot++; else if (a > 0.4 && q.z > -0.6) out.amb.door++; else if (a < 0.1 && q.z > -0.45 && q.y < 0.4) out.amb.console++; else if (q.z < -0.6 && q.y > 0.55) out.amb.lip++; });
           if (o.name === 'alu') each((q) => { if (q.y < 0.3 && q.z < -0.82 && q.x < -0.05 && q.x > -0.55) out.pedal++; });
           if (o.name === 'mirrorDim') each((q) => { if (q.y > 0.95 && Math.abs(q.x) < 0.2) out.mirror++; });
+          // (one mirror, not two: every point of its glass lies in the first triangle's plane)
+          if (o.name === 'mirrorDim') { const a = v.clone().fromBufferAttribute(p, o.geometry.index?.getX(0) ?? 0), b = v.clone().fromBufferAttribute(p, o.geometry.index?.getX(1) ?? 1).sub(a), n = v.clone().fromBufferAttribute(p, o.geometry.index?.getX(2) ?? 2).sub(a).cross(b).normalize(); out.flat = 0; for (let i = 0; i < p.count; i++) out.flat = Math.max(out.flat, Math.abs(v.fromBufferAttribute(p, i).sub(a).dot(n))); }
           if (o.name === 'doorLow') out.doorMat = o.material.name;
         });
         out.live = !!grp.getObjectByName('rear-view-mirror');
@@ -5663,6 +5665,7 @@ await group('render', async (use) => {
     if (!(h.white.dash > 20 && h.white.door > 100 && h.white.seat > 100 && h.white.lum > 0.6)) fails.push(`the hypercar's white leather ${JSON.stringify(h.white)}`);
     if (!(h.doorMat === 'carbon')) fails.push(`the hypercar's door cards are ${h.doorMat}, not carbon`);
     if (!(h.pedal >= 3 * 24)) fails.push(`the hypercar's pedals: ${h.pedal} aluminium vertices in the footwell`);
+    for (const car of ['oc-hyper', 'rossini-scarlatta']) if (!(res[car].flat < 0.002)) fails.push(`${car}: the middle mirror's glass is ${(res[car].flat * 1000).toFixed(0)} mm out of one plane: two mirrors`);
     if (!(h.mirror >= 8 && !h.live)) fails.push(`the hypercar's mirror: ${h.mirror} glass vertices under the roof, live ${h.live}`);
     for (const [k, n] of Object.entries(h.amb)) if (!(n >= 8)) fails.push(`the hypercar's ambient light: ${n} vertices at the ${k}`);
     // the white leather and the ambient light stay the hypercar's own; plain alloy pedals are in every cabin since
