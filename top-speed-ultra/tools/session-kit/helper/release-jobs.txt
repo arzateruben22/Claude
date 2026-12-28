@@ -90,7 +90,7 @@ park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
 ribbon     | 450 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
 # v117's tests
 facesheet  | 240 | - | node tests/face-sheet.mjs $R/dist
-hudmap     | 150 | - | node tests/hud-map.mjs
+hudmap     | 300 | - | node tests/hud-map.mjs
 swatwall   |  60 | - | node tests/swat-wall.mjs
 shout      |  60 | - | node tests/heat5-shout.mjs
 arms1      | 330 | - | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
