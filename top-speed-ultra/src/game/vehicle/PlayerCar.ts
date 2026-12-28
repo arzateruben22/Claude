@@ -24,6 +24,8 @@ import { cockpitFor } from '../../preview/cockpits';
 import type { DashReadout } from '../../preview/car-dash';
 import { Splasher } from '../splasher';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
+import type { ArmStep } from '../../preview/hands-step';
+import type { CabinStep } from '../CabinStep';
 import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
 import { buildBlockyArms, armLookOf, BLOCKY_HANDS } from '../../onfoot/blocky/arms';
 import { addWheel, type WheelStyle } from '../../preview/car-wheel';
@@ -54,7 +56,7 @@ import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
 import { AURORA, type CustomerStyle } from '../../ultra/atelier';
 import { buildVespera, vesperaWheel, VESPERA } from '../../ultra/vespera';
-import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
+import { buildCarDoor, doorOutline, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
 export type MirrorMode = 'live' | 'env';
@@ -418,7 +420,7 @@ export class PlayerCar {
       tailFill([em.grilleMesh, em.carbon, em.dark]);
     }
     for (const k of SWITCHED_LAMPS) { const m = ext.getObjectByName(k); if (m) m.visible = false; }
-    this.armsAt.set(...seatOffset(P));
+    this.armsAt.set(...seatOffset(P)); this.leaving = null; this.arms?.leave?.(null);
     if (this.arms) this.arms.group.position.copy(this.armsAt);
     for (const n of this.nozzles) n.parent?.remove(n);
     // each nozzle carries its jet's cone (drawn only while gas flows; ThrustJets drives the shared material)
@@ -616,10 +618,10 @@ export class PlayerCar {
   // from outside the car the tinted glass and the cabin silhouette show; from the seat they would be in the way.
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
   /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
-  setCabinHidden(h: boolean) {
+  setCabinHidden(h: boolean, empty = false) {
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
     if (this.interior) this.interior.group.visible = !h && !(this.cherry && this.cherry.group.visible);
-    if (this.arms) this.arms.group.visible = !h;
+    if (this.arms) this.arms.group.visible = !empty && (!h || !!this.leaving);   // (the arms are the driver's, not the cabin's: they go with you)
     if (this.doorLip) this.doorLip.visible = !h;
   }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
@@ -761,7 +763,9 @@ export class PlayerCar {
         if (j) { const ang = (j - 1) * Math.PI * 0.5; t.q.addScaledVector(t.a, Math.cos(ang) * R).addScaledVector(t.b, Math.sin(ang) * R); }
         if (!this.sunBlocked(t.q, sunDir)) lit++;
       }
-      this.sunCab[i] += (lit / 5 - this.sunCab[i]) * k;
+      // (getting out: past the car's side the cabin no longer stands over an arm)
+      const open = this.leaving ? smoothstep(0.75, 0.95, -arms.sunPoints[i].x) : 0;
+      this.sunCab[i] += (Math.max(open, lit / 5) - this.sunCab[i]) * k;
     }
     let world = 1;
     if (decks && sunDir.y > 0.02) {
@@ -885,7 +889,32 @@ export class PlayerCar {
       this.interior.setInstruments?.(d);
       this.interior.update?.(dt, !!s.paused);
     }
-    this.arms?.setWheelAngle(this.wheelAngle, s.paused ? 0 : dt);
+    if (!this.leaving) this.arms?.setWheelAngle(this.wheelAngle, s.paused ? 0 : dt);
+  }
+  // the driver's arms on the way out of the car and back in (preview/hands-step.ts), each frame once the crossing has placed the
+  // eye and the door; null: seated, the wheel has them again
+  private leaving: ArmStep | null = null;
+  stepOut(c: CabinStep | null, eye: THREE.Vector3 = this.root.position, dt = 0) {
+    if (!this.arms?.leave || !(c || this.leaving)) return;
+    if (c) {
+      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), ...this.holds() };
+      const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt;
+      s.turn = c.turn; s.back = c.returning; s.yaw = c.bodyYaw;
+      s.eye.copy(c.seat).sub(this.root.position).applyQuaternion(q).sub(at);
+      s.moved.copy(eye).sub(c.seat).applyQuaternion(q);
+      // (the leaf the seat sees: under the Vespera's body the stock one, which opens with it)
+      const d = this.cherry?.door.partner ?? this.door;
+      if (d) s.leaf.compose(new THREE.Vector3().subVectors(at, d.pivot).applyQuaternion(d.hinge.quaternion).add(d.pivot).sub(at), d.hinge.quaternion, new THREE.Vector3(1, 1, 1));
+    } else this.leaving = null;
+    this.arms.leave(this.leaving); this.arms.setWheelAngle(this.wheelAngle, dt);
+  }
+  /** where the near hand meets the door's card (shut) and the sill, in the arms' frame: a palm's width in from the car's side */
+  private holds() {
+    const { P, W, rb } = doorOutline(this.cfg!.car), z = Math.min(rb[0] - 0.18, -0.05);
+    return {
+      pull: (P.armRoom ? new THREE.Vector3(-0.46, 0.68, -0.4) : new THREE.Vector3(-P.cabinW + 0.03, 0.8, -0.16)).sub(this.armsAt),
+      sill: new THREE.Vector3(-W(z) + 0.085, rb[1] + 0.006, z).sub(this.armsAt),
+    };
   }
 
   // place everything for this frame; alpha blends the last two physics steps. With the road's path the beam pool is

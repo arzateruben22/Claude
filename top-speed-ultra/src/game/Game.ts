@@ -4786,7 +4786,7 @@ export class Game {
     // it was switched off in one frame as the eye passed the card, while it filled the screen)
     const step = this.crossing?.active ? this.stepSide() : 0;
     this.car.setOutsideView(!seat || step === 2);
-    this.car.setCabinHidden(step === 2);
+    this.car.setCabinHidden(step === 2, !!this.crossing?.active && this.crossing.outside);   // (from the chase view nobody is drawn getting out: no arms left at the wheel)
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
@@ -5826,8 +5826,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.crossing.doorKind = this.car.door?.kind ?? 'swing';
       this.crossing.drive(this.camera, dt);
       this.setDoor(this.crossing);
+      this.car.stepOut(this.crossing.outside ? null : this.crossing, this.camera.position, dt);
       return;
     }
+    this.car.stepOut(null);
     // (Drive on: the door shuts on its own clock after you have control again)
     if (this.doorTail) { this.doorTail.tickDoor(dt); this.setDoor(this.doorTail); if (!this.doorTail.doorBusy) this.doorTail = null; }
     else if (this.doorPose !== null) this.car.door?.set(this.doorPose);

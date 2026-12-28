@@ -134,7 +134,7 @@ export class CabinStep {
   private seconds = 0;
   /** game seconds since Get out (or Drive on) began: the tests read the step's length */
   elapsed = 0;
-  private readonly seat = new Vector3();
+  readonly seat = new Vector3();
   private readonly seatLook = new Quaternion();
   private readonly low = new Vector3();
   private readonly look = new Quaternion();
@@ -147,7 +147,7 @@ export class CabinStep {
   private seatPitch = 0;
   private seatRoll = 0;
   /** the view is a camera outside the car (the chase view): nothing to wait for behind the door, and a longer way */
-  private outside = false;
+  outside = false;
   /** the drive half's own seconds */
   private way = THRESHOLD * EYE_SECONDS;
   private readonly stepV = new Vector3();
@@ -191,6 +191,10 @@ export class CabinStep {
   /** the swap's own pose, in the car's frame (fields, so a proof script can try others at one parking) */
   readonly step = { pitch: STEP_PITCH, yaw: null as number | null, at: SWAP_AT.clone() };
   private aimStep() { this.yaw = this.carYaw + (this.step.yaw ?? STEP_YAW[this.doorKind]); }
+  /** the drive half's one clock, 0 in the seat .. 1 at the swap: the head turns by it and the arms move by it (PlayerCar.stepOut) */
+  turn = 0;
+  /** how far the body has turned with the head since the seat, radians about the vertical in the car's frame */
+  get bodyYaw() { return wrap(this.yaw - this.carYaw) * glide(this.turn); }
   /** how far the eye has adapted from the cabin toward the lot's light: 0 in the seat, 1 at the swap (the drive side) */
   adapt = 0;
   /** how far the drive's hard shadow of the car has faded: 0 in the seat, 1 at the swap */
@@ -256,7 +260,7 @@ export class CabinStep {
     // the head: one even turn on one clock, the door's wait and then the eye's way out (both linear in time, so the rate
     // never steps between them); Drive on has no wait. It lifts to the horizon by PITCH_BY of the turn
     const wait = DOOR_WAIT * DOOR_TIMES[this.doorKind].open, w = this.returning || this.outside ? 0 : wait / (wait + half);
-    const turn = w * clamp01(this.doorT / DOOR_WAIT) + (1 - w) * x;
+    const turn = this.turn = w * clamp01(this.doorT / DOOR_WAIT) + (1 - w) * x;
     const yaw = this.seatYaw + wrap(this.yaw - this.seatYaw) * glide(turn);
     const pitch = this.seatPitch + (this.step.pitch - this.seatPitch) * curve(clamp01(turn / PITCH_BY));
     eye.quaternion.setFromEuler(this.roll.set(pitch, yaw, this.seatRoll * (1 - curve(turn)) - 0.05 * still * bump, 'YXZ'));
