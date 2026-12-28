@@ -96,6 +96,11 @@ autopilot  | 400 | new | node tests/pursuit-autopilot.mjs --n=120
 swattab    |  90 | new | node tests/swat-tab.mjs $GAME_HTML
 swatcont   |  40 | new | node tests/swat-continue.mjs
 fair       | 500 | new | node tests/max-heat-runs.mjs --bots=average --runs=200 --jobs=2 --check
+# the Garage's own tests (2026-12-27)
+garoutes   | 265 | new | node tests/garage-routes.mjs $GAME_HTML $TOP/garoutes
+gaaccess   | 112 | new | node tests/garage-access.mjs $GAME_HTML $TOP/gaaccess
+gaframes   |  81 | new | R8_PROOF_DIR=$TOP/gaframes node tests/ultra-garage-frames.mjs
+carshd     | 169 | new | node tests/menu-cars-hd.mjs $GAME_HTML --only=shipped,shape,own,body
 checkmain  |  17 | - | node tools/three-file-page/check.mjs $LIVE/main
 checkvv    |  23 | - | node tools/three-file-page/check.mjs $LIVE/vv
 types      |  30 | - | npx tsc --noEmit -p .
