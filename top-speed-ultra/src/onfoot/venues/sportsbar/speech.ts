@@ -314,11 +314,11 @@ export class Speech {
   }
   /** (the hooks) a speaker's face as this frame's layout has it, their bubble up or not */
   faceOf(key: string) { for (let i = 0; i < POOL; i++) if (this.es[i].on && this.es[i].key === key && this.seen[i]) return { x: Math.round(this.ex[i]), y: Math.round(this.ey[i]), m: +this.pm[i].toFixed(1) }; return null; }
-  /** (2026-12-28) how far, in pixels, your talk's panel stands over the eyes or the mouth (8 cm under them) of whoever speaks to
+  /** (2026-12-28) how far, in pixels, your talk's panel stands over the eyes or the mouth (17 cm under them, the whole of it) of whoever speaks to
    *  you from within 2.6 m; 0 when it is clear. A phone on its side and a shorter guest at arm's length: 6 to 26 */
   underPanel() {
     const low = this.c.lowTop(); let over = 0;
-    if (low > 0) for (let i = 0; i < POOL; i++) if (this.es[i].on && this.seen[i] && this.pm[i] > 0 && this.es[i].dist < 2.6 && Math.abs(this.ex[i] - this.c.canvas.clientWidth / 2) < 180) over = Math.max(over, this.ey[i] + Math.max(8, 0.08 * this.pm[i]) + 6 - low);
+    if (low > 0) for (let i = 0; i < POOL; i++) if (this.es[i].on && this.seen[i] && this.pm[i] > 0 && this.es[i].dist < 2.6 && Math.abs(this.ex[i] - this.c.canvas.clientWidth / 2) < 180) over = Math.max(over, this.ey[i] + Math.max(8, 0.17 * this.pm[i]) + 6 - low);
     return over;
   }
   /** what shows now (the hooks): name, text and the box of each; how far its speaker is, where its tail hangs (px from the box's
