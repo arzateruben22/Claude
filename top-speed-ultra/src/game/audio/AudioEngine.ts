@@ -39,14 +39,16 @@ export function engineVoice(s: Pick<AudioState, 'rpm' | 'throttle' | 'limiter'>,
   };
 }
 
-// The wind's level by speed (m/s). To 201 mph (90 m/s) as it always was. From there it used to reach its most (0.605) at
-// 241 mph and stay; the cars of 2026-12-21 run to 240, 286 and 402 mph, so it now climbs the rest of the way to 402
-// (179.7 m/s): the same most as before, and at no speed more than before (owner-refs/briefs/speed-2026-12-21.md: "speed
-// is shown by wind, road and picture"; tests/reverse-sound.mjs holds both)
+// The wind's and the tyres' level by speed (m/s). To 100 mph as they always were. Past it they climb gently, all the way to the
+// fastest car's 402 mph (179.7 m/s). Until 2026-12-28 the wind went on as the square of the speed: over the engine from about
+// 120 mph, 11 dB over it at 200 (tools/drive-loudness.mjs). The owner: "make the acceleration noise quieter when ur going like
+// 200mph". (tests/reverse-sound.mjs holds both)
+const KNEE = 44.7;
 export function windLevel(v: number) {
-  const a = clamp(v / 90, 0, 1);
-  return a * a * 0.42 + 0.1848 * clamp((v - 90) / 89.7, 0, 1);
+  const a = clamp(v, 0, KNEE) / 90;
+  return a * a * 0.42 + 0.03 * clamp((v - KNEE) / KNEE, 0, 1) + 0.02 * clamp((v - 2 * KNEE) / 90.3, 0, 1);
 }
+export function tyreLevel(v: number) { return clamp(v, 0, KNEE) / 90 * 0.32 + 0.02 * clamp((v - KNEE) / 135, 0, 1); }
 
 // (owner, 2026-12-07: "make the soundtrack louder and engine noise quieter") the engine's bus sits about 5 dB under
 // what the Engine slider says; the music's own levels went up by about as much (Score.ts, MenuMusic.ts); 0.55 -> 0.46 with
@@ -444,7 +446,7 @@ export class AudioEngine {
     this.lastThrottle = s.throttle;
     if (this.popT > 0) { this.popT -= dt; if (Math.random() < dt * 14) this.pop(0.1 + Math.random() * 0.16); }
     const v = s.speed;
-    this.roll.gain.setTargetAtTime(clamp(v / 90, 0, 1) * 0.32, t, 0.1);
+    this.roll.gain.setTargetAtTime(tyreLevel(v), t, 0.1);
     this.rollF.frequency.setTargetAtTime(240 + v * 9, t, 0.1);
     this.screech.gain.setTargetAtTime(clamp((s.slip - 0.09) * 4, 0, 1) * clamp(v / 15, 0, 1) * 0.3, t, 0.05);
     this.wind.gain.setTargetAtTime(windLevel(v), t, 0.1);
