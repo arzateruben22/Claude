@@ -163,8 +163,8 @@ test('the palm\'s paler tone is on the palm: none on the back of a knuckle, on a
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; let seen = 0;
   for (const id of M.CAST_HANDS) for (const rim of RIMS) { const G = M.castHeldHand(id, rim), b = M.castBones(id, rim, true), own = M.WHEEL_CAST.own[M.HANDS[id].from][rim];
     for (let f = 0; f < 4; f++) for (const j of [0, 1]) { const J = b.digits[f].joints[j], up = j ? b.digits[f].dorsal[0] : b.N, out = b.digits[f].dorsal[j];
-      // (the outside of the knuckle and of the middle joint: what faces out of one of the two backs that meet there and not into the other)
-      for (let v = 0; v < G.skin; v++) { if (Math.floor((own.charCodeAt(v) - 48) / 11) !== f) continue; const q = [G.pos[v * 3] - J[0], G.pos[v * 3 + 1] - J[1], G.pos[v * 3 + 2] - J[2]], n = [G.nrm[v * 3], G.nrm[v * 3 + 1], G.nrm[v * 3 + 2]], a = dot(n, up), c = dot(n, out); if (Math.hypot(...q) > 16 || dot(q, n) < 5 || Math.max(a, c) < 0.5 || Math.min(a, c) < -0.35) continue; seen++; assert.ok(G.palm[v] < 0.12, `${id} ${rim}, finger ${f}, ${j ? 'middle joint' : 'knuckle'}: ${G.palm[v].toFixed(2)} of the palm's tone on its back`); } } }
+      // (the outside of the knuckle and of the middle joint: what faces out of one of the two backs that meet there and not into the other; and not the web's edge beside it, which faces down the finger)
+      for (let v = 0; v < G.skin; v++) { if (Math.floor((own.charCodeAt(v) - 48) / 11) !== f) continue; const q = [G.pos[v * 3] - J[0], G.pos[v * 3 + 1] - J[1], G.pos[v * 3 + 2] - J[2]], n = [G.nrm[v * 3], G.nrm[v * 3 + 1], G.nrm[v * 3 + 2]], a = dot(n, up), c = dot(n, out); if (Math.hypot(...q) > 16 || dot(q, n) < 5 || Math.max(a, c) < 0.5 || Math.min(a, c) < -0.35 || dot(n, b.digits[f].dirs[j]) > 0.8) continue; seen++; assert.ok(G.palm[v] < 0.12, `${id} ${rim}, finger ${f}, ${j ? 'middle joint' : 'knuckle'}: ${G.palm[v].toFixed(2)} of the palm's tone on its back`); } } }
   assert.ok(seen > 5000, `${seen} points looked at`); console.log(`  ${seen} points on the backs of knuckles and middle joints looked at`);
 });
 test('the hollow beside the thumb stays shallow on everybody: the skin in it lightly shaded, no pit', () => {
@@ -213,7 +213,7 @@ test('every nail is a clean oval: its rim stands a little over the skin it is se
 test('two fingers are two: past the web no skin joins them on the hand that moves, on anybody, wherever it goes; on a held one only the crease where they are pressed together', () => {
   // (2026-12-28: on foot a strand of skin hung between Luna's index and middle finger, tests/hands-figure.mjs. These hands never had it. The web ends at 0.72 of a finger's first bone. Closed on a rim the fingers
   // press on each other and are one skin along that crease, behind the rim, on Luna's and Chad's finished hands too; where the shorter fingers of somebody cut from them part there, it is drawn across the gap.
-  // `wide`: how wide it is across the two fingers against the finished hand's. The most, on Jessica's middle and ring fingertips: 9.1 mm; on all eleven hands and four rims 475 of the creases' 8171 faces are over 1.5 mm wider)
+  // `wide`: how wide it is across the two fingers against the finished hand's. The most, on Jessica's middle and ring fingertips on the shared rim: 9.1 mm; on all eleven hands and four rims 419 of the creases' 8003 faces are over 1.5 mm wider)
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a);
   /** how far down a finger a point is, in its bones (1: its middle joint), and the way that bone goes */
   const down = (g, p) => { let best = 1e9, at = 0, way = null; for (let k = 0; k < 3; k++) { const e = sub(g.joints[k + 1], g.joints[k]), l = len(e), t = Math.max(0, Math.min(1, dot(sub(p, g.joints[k]), e) / (l * l))), d = len(sub(p, g.joints[k].map((x, i) => x + e[i] * t))); if (d < best) { best = d; at = k + t; way = e.map((x) => x / l); } } return [at, way]; };
@@ -226,7 +226,7 @@ test('two fingers are two: past the web no skin joins them on the hand that move
     assert.ok(moving.length > 4 && moving.every((x) => x[1] === 0), `${id}: faces from one finger to another on the hand that moves: ${moving.map((x) => x.join(' ')).join(', ')}`);
     for (const rim of RIMS) { const G = M.heldHand(id, rim), W = across(G, G.pos, own[from][rim], M.castBones(id, rim, true)); faces += W.size; if (from === id) continue; const F = M.heldHand(from, rim), S = across(F, F.pos, own[from][rim], M.castBones(from, rim, true));
       for (const [t, w] of W) { const d = w - (S.get(t) ?? w); if (d > 1.5) drawn++; if (d > most) { most = d; who = `${id} ${rim}`; } } } }
-  console.log(`  the hands that move: none; the held ones' creases: ${faces} faces, ${drawn} drawn wider than the finished hands' by over 1.5 mm, ${most.toFixed(1)} mm at most (${who})`); assert.ok(drawn <= 495 && most < 9.5, `${drawn} faces, ${most} mm on ${who}`);
+  console.log(`  the hands that move: none; the held ones' creases: ${faces} faces, ${drawn} drawn wider than the finished hands' by over 1.5 mm, ${most.toFixed(1)} mm at most (${who})`); assert.ok(drawn <= 440 && most < 9.5, `${drawn} faces, ${most} mm on ${who}`);
 });
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
   const kb = JSON.stringify(M.WHEEL_CAST).length / 1024, chad = arms(lookOf('chad')).stats; assert.ok(kb < 120, `${kb} KB`); console.log(`  the table of nine people's hands ${kb.toFixed(0)} KB; Chad's arms ${chad.tris} triangles`);
