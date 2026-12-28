@@ -2502,6 +2502,10 @@ No check is dropped. Only the main chat merges and updates the live links.
 - Done: `OCUltra_VideoPack_2026-12-27.zip` was sent at 6:25 PM PT, and once more at 6:26 PM PT with the font files the source needs to build. What is in it and
   what is not: `PROJECT_OC_PROGRESS.md`. The new 60 fps recordings are being made on ten machines and come in a second, complete zip.
 
+## 2026-12-27, 7:26 PM PT: v118 live, the last of Sunday's list
+
+The owner's asks it answers: "make the car look smooth and keep rendering so it look ultra hd when parked" (Dec 24), "Make this more aesthetic with the information" and "ultra collection needs to be more organized to navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc" (Dec 27). Before and now pictures went to the owner at 7:28 PM PT. Rarity of the things that are not in cases, my rule: Common comes with the car or opens early; Rare is earned with cash, at a venue or by 300 miles; Epic is packs, collections and Founders' Road; Ultra is numbered or made from Ultra items. Taken out of the Garage: "nothing here costs real money" (it would stop being true).
+
 ## Open (the owner decides)
 - **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
   shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
