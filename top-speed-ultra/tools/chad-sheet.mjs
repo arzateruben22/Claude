@@ -11,6 +11,7 @@ await p.locator('[data-tab="driver"]:visible').first().click(); await p.waitForT
 if (!await p.evaluate(() => !!window.__castStage)) await p.locator('.mp-who').first().click();
 await p.waitForFunction(() => window.__castStage?.lod === 0, null, { polling: 300 }); await p.waitForTimeout(1500);
 console.log(await p.evaluate(() => window.__castStage.id));
+// (the front last: his face's fine paint comes a few rows a frame; much later he starts a gesture)
 await p.evaluate(() => { const c = document.querySelector('.cast-stage canvas'); c.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:880px;z-index:99999;background:#c9ccd2;max-width:none;max-height:none'; document.body.append(c); dispatchEvent(new Event('resize')); });
-for (const [n, a] of [['front', 0], ['three-quarter', 0.7], ['side', Math.PI / 2], ['back', Math.PI]]) { await p.evaluate((a) => { window.__castStage.hold = a; }, a); await p.waitForTimeout(900); await p.locator('body > canvas[style*="99999"]').screenshot({ path: `${out}/chad-${n}.png` }); }
+for (const [n, a] of [['three-quarter', 0.7], ['side', Math.PI / 2], ['back', Math.PI], ['front', 0]]) { await p.evaluate((a) => { window.__castStage.hold = a; }, a); await p.waitForTimeout(900); await p.locator('body > canvas[style*="99999"]').screenshot({ path: `${out}/chad-${n}.png` }); }
 await b.close();

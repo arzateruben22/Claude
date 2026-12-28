@@ -22,7 +22,7 @@ const pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
 
 /** the jacket: y, half its width, its front and its back, for a figure 1.88 m tall. From the neck it slopes down to the shoulders, which
  *  are the sleeves' own (2026-12-28: one surface with them, no seam and no step); a chest and a back, a narrow waist, open again over the hips */
-const COAT = [[0.7, 0.247, 0.158, -0.153], [0.76, 0.242, 0.155, -0.154], [0.82, 0.231, 0.148, -0.149], [0.88, 0.215, 0.138, -0.137], [0.94, 0.2, 0.13, -0.122], [1, 0.192, 0.127, -0.112], [1.05, 0.193, 0.13, -0.11], [1.1, 0.202, 0.138, -0.115], [1.16, 0.221, 0.151, -0.128], [1.22, 0.243, 0.163, -0.141], [1.28, 0.266, 0.167, -0.15], [1.33, 0.283, 0.161, -0.152], [1.37, 0.292, 0.15, -0.149], [1.395, 0.289, 0.141, -0.145], [1.415, 0.277, 0.132, -0.14], [1.435, 0.248, 0.123, -0.133], [1.455, 0.207, 0.115, -0.125], [1.475, 0.165, 0.109, -0.117], [1.492, 0.134, 0.106, -0.11]];
+const COAT = [[0.7, 0.247, 0.158, -0.153], [0.76, 0.242, 0.155, -0.154], [0.82, 0.231, 0.148, -0.149], [0.88, 0.215, 0.138, -0.137], [0.94, 0.2, 0.13, -0.122], [1, 0.192, 0.127, -0.112], [1.05, 0.193, 0.13, -0.11], [1.1, 0.202, 0.138, -0.115], [1.16, 0.221, 0.151, -0.128], [1.22, 0.243, 0.163, -0.141], [1.28, 0.266, 0.167, -0.15], [1.33, 0.283, 0.161, -0.152], [1.37, 0.292, 0.15, -0.149], [1.395, 0.289, 0.141, -0.145], [1.415, 0.277, 0.132, -0.14], [1.435, 0.255, 0.123, -0.133], [1.455, 0.219, 0.115, -0.125], [1.475, 0.181, 0.109, -0.117], [1.494, 0.128, 0.1, -0.106]];
 const P_COAT = 2.35;
 /** the sleeve: how far down it from the shoulder's joint; half its width; half its depth; how far in from the joints' line it hangs; forward */
 const SLEEVE = [[-0.08, 0.083, 0.094, -0.094, 0], [0.02, 0.087, 0.098, -0.09, 0], [0.07, 0.0935, 0.102, -0.08, 0.001], [0.12, 0.095, 0.103, -0.07, 0.002], [0.17, 0.09, 0.097, -0.059, 0.002], [0.22, 0.081, 0.087, -0.049, 0], [0.262, 0.074, 0.08, -0.039, -0.003], [0.285, 0.0725, 0.079, -0.034, -0.004], [0.32, 0.074, 0.08, -0.027, -0.001], [0.36, 0.0715, 0.077, -0.016, 0.002], [0.42, 0.063, 0.067, -0.003, 0.001], [0.45, 0.059, 0.063, 0, 0], [0.48, 0.055, 0.0585, 0, 0], [0.53, 0.0515, 0.055, 0, 0]];
@@ -74,7 +74,9 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
   const vB = 1.178, vT = 1.478, hw = (v: number) => between(0.004, 0.09, Math.pow(Math.max(0, v), 0.9));
 
   // ---- the jacket, hem to collar: its trunk
-  const n = [68, 24, 10][lod], ys = (near ? [0.7, 0.703, 0.72, 0.75, 0.79, 0.83, 0.87, 0.905, 0.935, 0.96, 0.983, 1.006, 1.03, 1.055, 1.09, 1.125, 1.16, 1.195, 1.225, 1.25, 1.27, 1.29, 1.31, 1.33, 1.35, 1.37, 1.385, 1.4, 1.412, 1.424, 1.436, 1.448, 1.46, 1.47, 1.48] : far ? [0.7, 0.84, 1, 1.13, 1.26, 1.35, 1.4, 1.44, 1.48] : [0.7, 0.703, 0.76, 0.84, 0.92, 1, 1.07, 1.14, 1.21, 1.27, 1.32, 1.37, 1.405, 1.43, 1.455, 1.48]).map((v) => v * k);
+  const n = [68, 24, 10][lod], ys = (near ? [0.7, 0.703, 0.72, 0.75, 0.79, 0.83, 0.87, 0.905, 0.935, 0.96, 0.983, 1.006, 1.03, 1.055, 1.09, 1.125, 1.16, 1.195, 1.225, 1.25, 1.27, 1.29, 1.31, 1.33, 1.35, 1.37, 1.385, 1.4, 1.412, 1.424, 1.436, 1.448, 1.46, 1.47, 1.48, 1.494] : far ? [0.7, 0.84, 1, 1.13, 1.26, 1.35, 1.4, 1.44, 1.48] : [0.7, 0.703, 0.76, 0.84, 0.92, 1, 1.07, 1.14, 1.21, 1.27, 1.32, 1.37, 1.405, 1.43, 1.455, 1.48, 1.494]).map((v) => v * k);
+  // (where the open collar shows the shirt and the throat, there is no jacket)
+  const yOpen = [1.435, 1.435, 1.43][lod] * k, open = (p: V3) => { if (p[2] <= 0) return false; if (p[1] > yOpen) return Math.abs(p[0]) < 0.118 * k; return !far && p[1] > 1.24 * k && Math.abs(p[0]) < 0.8 * hw((p[1] / k - vB) / (vT - vB)) * k; };
   const lost = new Set<V3>(), brought = (p: V3): V3 => { const q = p[1] < 1.05 * k ? p : onSuit(p, [0.05, 0.036, 0.024][lod]); if (!q) lost.add(p); return q ?? p; };
   /** a grid of cloth with the surface's own light on it: where trunk and sleeve lie over each other nothing shows */
   const weave = (P: V3[][], o: Cloth & { wrap?: boolean; wrapJ?: boolean }) => {
@@ -86,8 +88,8 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
   const fold = (x: number, yy: number, c: number) => (far ? 0 : 0.0014 * Math.sin(yy * 95 + Math.abs(x) * 24) * Math.exp(-(((yy - 1.035) / 0.075) ** 2)) * ease(0.05, 0.13, Math.abs(x)) * (c > 0 ? 1 : 0.8));
   weave(Array.from({ length: n + 1 }, (_, i) => ys.map((yy, j): V3 => {
     const q = (i / n) * Math.PI * 2, c0 = -Math.cos(q), f = fold(pw(Math.sin(q), 0.9) * 0.2, yy / k, c0) * k, x = pw(Math.sin(q), 2 / P_COAT) * (T(yy, 1) + f), c = pw(c0, 2 / P_COAT), z = c * (c > 0 ? T(yy, 2) : -T(yy, 3)) + Math.sign(c) * f, in0 = j === 0 ? 0.93 : 1;
-    return brought([x * in0, yy, z * in0]);
-  })), { bone: coat, mix: skirt, wrap: true, flip: true, rough: WOOL, lit: (p) => [out(p), ease(1.08 * k, 1.16 * k, p[1])], hide: (_i, _j, p) => !far && p[2] > 0 && p[1] > 1.24 * k && Math.abs(p[0]) < 0.8 * hw((p[1] / k - vB) / (vT - vB)) * k, color: (_i, j, p) => (j === 0 ? mul(cloth, 0.4) : wool(p)) });
+    return brought([x * in0, yy > 1.49 * k ? yy - 0.022 * k * ease(-0.03 * k, 0.04 * k, z) : yy, z * in0]);
+  })), { bone: coat, mix: skirt, wrap: true, flip: true, rough: WOOL, lit: (p) => [out(p), ease(1.08 * k, 1.16 * k, p[1])], hide: (_i, _j, p) => open(p), color: (_i, j, p) => (j === 0 ? mul(cloth, 0.4) : wool(p)) });
   // (its lining: the hem closed over, dark)
   surf(M, F, Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * Math.PI * 2, x = pw(Math.sin(q), 0.8) * T(ys[0], 1) * 0.93, c = -pw(Math.cos(q), 0.8), z = c * T(ys[0], 2) * 0.93; return [[x * 0.1, ys[0] + 0.05 * k, z * 0.1], [x, ys[0], z]] as V3[]; }), { bone: B.hips, mix: skirt, wrap: true, flip: true, rough: 0.9, color: () => mul(cloth, 0.35) });   // (it gives with the hem it closes: left behind, it stood out under a sitting man's jacket as a torn black flap)
 
@@ -101,11 +103,19 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
   const steps = (m: number) => Array.from({ length: m + 1 }, (_, i) => i / m), poly = (P: number[][]) => (v: number): [number, number] => { let i = 0; while (i < P.length - 2 && P[i + 1][0] < v) i++; const a = P[i], b = P[i + 1], f = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))); return [between(a[1], b[1], f) * k, between(a[2], b[2], f) * k]; };
 
   // ---- the white shirt in the V, open at the throat; its two collar leaves
-  lay((v) => [-hw(v) * k, between(vB, vT, v) * k], (v) => [hw(v) * k, between(vB, vT, v) * k], 6, steps(far ? 2 : 8), 0.0022, (u, v) => mul(white, 1 - 0.16 * ease(0.7, 1, v) - 0.14 * (1 - ease(0, 0.25, Math.min(u, 1 - u)))), 0.7);
-  const sk = 1.318, tw = (v: number) => between(0.001, 0.052, Math.pow(v, 0.8));
-  lay((v) => [-tw(v) * k, between(sk, vT, v) * k], (v) => [tw(v) * k, between(sk, vT, v) * k], 4, steps(far ? 1 : 6), 0.0062, (_u, v) => mul(skin, 0.92 - 0.3 * v), 0.6);
+  // (the throat's skin: over the shirt below, and at its top in under the neck's own, so that neck and chest are one)
+  const sk = 1.318, TW = [[1.318, 0.001], [1.36, 0.017], [1.41, 0.036], [1.462, 0.06], [1.505, 0.088]], throat = (x: number, yy: number): V3 => { const p = front(x, yy, [-0.002, 0.0035, 0.0125][lod]), a = 0.115 * k, q = Math.min(0.98, Math.abs(x) / a), z = (between(0.106, 0.092, ease(1.44, 1.51, yy / k)) * Math.pow(1 - q ** 2.25, 1 / 2.25) - between(-0.005, 0.01, ease(1.462, 1.505, yy / k))) * k; return [between(p[0], x, ease(1.42, 1.47, yy / k)), between(p[1], yy, ease(1.42, 1.47, yy / k)), between(p[2], z, ease(far ? 1.43 : 1.4, 1.475, yy / k))]; };
+  { const v0 = M.verts, vs = far ? [1.318, 1.41, 1.5] : near ? [1.318, 1.34, 1.36, 1.385, 1.41, 1.43, 1.448, 1.464, 1.48, 1.5] : [1.318, 1.36, 1.41, 1.445, 1.475, 1.5], us = far ? [-1, 0, 1] : near ? [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] : [-1, -0.5, 0, 0.5, 1];
+    surf(M, F, us.map((u) => vs.map((yy) => throat(u * (rowAt(TW, yy, 1) + 0.007) * k, yy * k))), { bone: B.chest, rough: 0.6, flip: false, color: (_i, _j, p) => mul([skin[0] * 0.985, skin[1] * 0.955, skin[2] * 0.94], 0.98 - 0.05 * ease(1.4 * k, 1.47 * k, p[1])) });
+    // (its light turns into the neck's)
+    for (let v = v0; v < M.verts; v++) { const x = M.pos[v * 3] / (0.115 * k), f = 0.9 * ease(1.38 * k, 1.47 * k, M.pos[v * 3 + 1]), m = [between(M.nrm[v * 3], x * 0.85, f), between(M.nrm[v * 3 + 1], 0.02, f), between(M.nrm[v * 3 + 2], Math.sqrt(Math.max(0.1, 1 - x * x * 0.72)), f)], l = Math.hypot(...m) || 1; for (let i = 0; i < 3; i++) M.nrm[v * 3 + i] = m[i] / l; } }
+  const SW = [[1.178, 0.012], [1.22, 0.029], [1.285, 0.05], [1.385, 0.084], [1.455, 0.103], [1.478, 0.074]];
+  // (the shirt's two fronts, turned back at the throat)
+  for (const sd of [1, -1]) {
+    const vs = far ? [vB, sk, 1.41, vT] : near ? [vB, 1.21, 1.245, 1.28, sk, 1.35, 1.38, 1.41, 1.44, 1.458, vT] : [vB, 1.24, sk, 1.37, 1.44, vT], us = far ? [0, 1] : [-0.02, 0, 0.12, 0.55, 1];
+    surf(M, F, us.map((u) => vs.map((yy): V3 => { const a = yy > sk ? rowAt(TW, yy, 1) : 0, b = far && yy === vT ? 0.1 : rowAt(SW, yy, 1), p = front(sd * between(a, b, Math.max(0, u)) * k, yy * k, far ? 0.0115 : u < 0 ? -0.006 : u === 0 ? (lod ? 0.0055 : 0.0035) : u === 1 ? 0.0015 : lod ? 0.0064 : 0.0048); return p; })), { bone: B.chest, mix: skirt, rough: 0.7, flip: sd === -1, color: (i, _j, p) => mul(white, us[i] < 0 ? 0.6 : 1 - 0.14 * ease(0.5, 1, us[i]) - 0.05 * ease(1.3, 1.2, p[1] / k)) });
+  }
   if (!far) {
-    for (const sd of [1, -1]) lay(poly([[0, sd * 0.026, 1.372], [0.5, sd * 0.043, 1.43], [1, sd * 0.066, 1.482]]), poly([[0, sd * 0.072, 1.376], [0.5, sd * 0.083, 1.43], [1, sd * 0.104, 1.482]]), 3, steps(4), 0.0085, (u, v) => mul(white, 1 - 0.1 * v - 0.12 * ease(0.8, 1, u)), 0.65);
     for (const yy of [1.275, 1.215]) { const p = front(0, yy * k, 0.0026); M.button(B.chest, p, 0.0048 * k, 0.0022, near ? 8 : 6, 0xd9dce2, 0.3); }
     lay(() => [0.0008 * k, vB * k], () => [0.0008 * k, sk * k], 1, [0, 1], 0.0026, () => mul(white, 0.7), 0.7);
   }
@@ -114,14 +124,30 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
   // (his left one crosses the middle and runs out into the front's edge; the right one goes under it)
   const lap = (sd: number) => (sd > 0 ? [[0, -0.034, 1.168], [0.1, 0.001, 1.2]] : [[0, 0.012, 1.168], [0.1, 0.012, 1.205]]), foot = (sd: number) => (sd > 0 ? [[0, -0.05, 1.146], [0.1, 0.004, 1.158]] : [[0, 0.004, 1.152], [0.1, 0.022, 1.168]]);
   const lv = far ? [0, 0.1, 0.5, 0.86, 1] : near ? [0, 0.05, 0.1, 0.16, 0.24, 0.36, 0.48, 0.6, 0.7, 0.79, 0.86, 0.861, 0.93, 1] : [0, 0.1, 0.24, 0.5, 0.74, 0.86, 0.861, 1];
-  for (const sd of [-1, 1]) { const inner = poly([...lap(sd), [0.35, 0.037, 1.285], [0.7, 0.07, 1.385], [1, 0.097, 1.468]]), outer = poly([...foot(sd), [0.24, 0.06, 1.205], [0.5, 0.115, 1.302], [0.74, 0.163, 1.392], [0.86, 0.19, 1.442], [0.861, 0.147, 1.434], [1, 0.133, 1.456]]);
+  for (const sd of [-1, 1]) { const inner = poly([...lap(sd), [0.35, 0.037, 1.285], [0.7, 0.07, 1.385], [1, 0.09, 1.46]]), outer = poly([...foot(sd), [0.24, 0.06, 1.205], [0.5, 0.115, 1.302], [0.74, 0.163, 1.392], [0.86, 0.19, 1.442], [0.861, 0.155, 1.434], [1, 0.146, 1.456]]);
     lay((v) => { const p = inner(v); return [sd * p[0], p[1]]; }, (v) => { const p = outer(v); return [sd * p[0], p[1]]; }, 6, lv, sd > 0 ? 0.0078 : 0.0052, (u, v) => (u === 0 || u === 1 ? mul(cloth, 0.8) : mul(mix(satin, edge, 0.28 * ease(0.1, 0.8, v)), 1 - 0.18 * ease(0.86, 0.97, u))), FACING, { roll: far ? 0 : 0.0035 }); }
 
   // ---- the collar: the shirt's band and the jacket's collar round the neck, standing close to it
-  const cn = [22, 12, 4][lod], ring = (deg: number, rx: number, rz: number, yy: number): V3 => { const q = (deg * Math.PI) / 180; return [pw(Math.sin(q), 0.87) * rx * k, yy * k, pw(Math.cos(q), 0.87) * rz * k - 0.001]; };
-  const round = (from: number, prof: (f: number) => [number, number][], col: (j: number) => RGB, rough: number) => { const m = 2 * cn; surf(M, F, Array.from({ length: m + 1 }, (_, i) => { const d = from + ((360 - 2 * from) * i) / m, f = ease(from, from + 60, Math.min(d, 360 - d)); return prof(f).map(([o, yy]) => ring(d, 0.119 + o, 0.106 + o, yy)); }), { bone: B.chest, rough, flip: true, color: (_i, j) => col(j) }); };
-  if (!far) round(38, (f) => [[0.001, 1.46], [0.0015, between(1.478, 1.518, f)], [0.005, between(1.479, 1.519, f)], [0.0075, 1.46]], (j) => mul(white, j === 0 ? 0.6 : j === 3 ? 0.8 : 1), 0.65);
-  round(50, (f) => [[0.007, between(1.45, 1.47, f)], [0.0085, between(1.468, 1.508, f)], [0.014, between(1.469, 1.51, f)], [0.022, between(1.458, 1.497, f)], [between(0.03, 0.036, f), between(1.446, 1.464, f)], [between(0.031, 0.038, f), between(1.434, 1.449, f)]], (j) => (j === 0 ? mul(cloth, 0.5) : mix(cloth, edge, [0, 0.1, 0.16, 0.08, 0.06, 0][j])), WOOL);
+  const ring = (deg: number, o: number, yy: number): V3 => { const q = (deg * Math.PI) / 180; return [pw(Math.sin(q), 0.87) * (0.119 + o) * k, yy * k, pw(Math.cos(q), 0.87) * (0.106 + o) * k - 0.001]; };
+  const CD = near ? [180, 165, 150, 135, 120, 107, 95, 84, 74, 65, 57, 50, 43, 36, 30] : far ? [180, 140, 100, 60, 30] : [180, 150, 120, 95, 76, 60, 45, 30];
+  /** a turned-down collar: how high its fold stands by how far round from the front, where it lies on the chest at its front end, and its lower edge there and round the back */
+  const collar = (FY: number[][], o: number, end: [number, number], LY: number[][], lo: [number, number, number], th: number, lie: number, on: boolean, col: (j: number, d: number) => RGB, rough: number) => {
+    const js = far ? [1, 3, 5] : near ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 4, 6];
+    for (const sd of [1, -1]) {
+      const g = CD.map((d) => {
+        const c = 1 - ease(30, on ? 62 : 52, d), r = ring(d, o + (far ? 0.006 : 0), rowAt(FY, d, 1)), e = front(end[0] * k, end[1] * k, lie), F0 = [0, 1, 2].map((i) => between(r[i], e[i], c)) as V3;
+        // (its lower edge: laid on the jacket all round)
+        const q = ring(d, rowAt(LY, d, 1), rowAt(LY, d, 2)), l0 = (on && onSuit(q, 9)) || q, ln = out(l0), h1 = far ? 0.016 : near ? th : th * 1.7, l1: V3 = [l0[0] + ln[0] * h1, l0[1] + ln[1] * h1, l0[2] + ln[2] * h1], e1 = front(lo[0] * k, lo[1] * k, lie), L0 = [0, 1, 2].map((i) => between(l1[i], e1[i], c)) as V3;
+        const w = Math.hypot(F0[0], F0[2]) || 1, up = th * 0.5;
+        const mid = (f: number, b: number): V3 => { const h = front(between(end[0], lo[0], f) * k, between(end[1], lo[1], f) * k, lie), g = [0, 1, 2].map((i) => between(r[i], l1[i], f)), p = [0, 1, 2].map((i) => between(g[i], h[i], c)) as V3; return [p[0] + (F0[0] / w) * b, p[1] + b * 0.7, p[2] + (F0[2] / w) * b]; };
+        const G: V3[] = [[F0[0] - (F0[0] / w) * 0.003, F0[1] - between(0.05, 0.012, c) * k, F0[2] - (F0[2] / w) * 0.003], [F0[0] - (F0[0] / w) * 0.001, F0[1] - 0.001, F0[2] - (F0[2] / w) * 0.001], mid(0.03, up), mid(0.3, lo[2] * (1 - 0.4 * c)), mid(0.68, lo[2] * 0.8 * (1 - 0.4 * c)), L0, [L0[0] - ln[0] * th * 0.9, L0[1] - ln[1] * th * 0.9 - 0.001, L0[2] - ln[2] * th * 0.9]];
+        return js.map((j) => G[j]).map(([x, yy, z]): V3 => [sd * x, yy, z]);
+      });
+      surf(M, F, g, { bone: B.chest, mix: skirt, rough, flip: sd === -1, color: (i, j) => col(js[j], CD[i]) });
+    }
+  };
+  if (!far) collar([[30, 1.462], [45, 1.487], [60, 1.504], [80, 1.518], [110, 1.524], [180, 1.524]], 0.0015, [0.058, 1.463], [[30, 0.004, 1.44], [60, 0.003, 1.455], [180, 0.003, 1.47]], [0.08, 1.43, 0.002], 0.001, 0.008, false, (j, d) => mul(white, j === 0 ? 0.62 : j === 6 ? 0.6 : 1 - 0.05 * ease(60, 30, d)), 0.65);
+  collar([[30, 1.45], [45, 1.476], [60, 1.492], [80, 1.505], [110, 1.511], [180, 1.51]], 0.0085, [0.09, 1.45], [[30, 0.04, 1.45], [60, 0.045, 1.462], [90, 0.04, 1.472], [130, 0.026, 1.466], [180, 0.02, 1.462]], [0.162, 1.444, 0.002], 0.007, far ? 0.026 : 0.018, true, (j) => (j === 0 || j === 6 ? mul(cloth, 0.5) : mix(cloth, edge, [0, 0.1, 0.16, 0.08, 0.05, 0.02][j])), WOOL);
 
   // ---- the front: its edge down his right side, six silver buttons, flap pockets, the breast pocket's white square; the back seam
   const line = (P: number[][], w: number, c: RGB, back = false, vs?: number[]) => { const f = poly(P), m = far ? 2 : 8; if (!far) lay((v) => { const p = f(v); return [p[0] - w * k, p[1]]; }, (v) => { const p = f(v); return [p[0] + w * k, p[1]]; }, 1, vs ?? steps(m), 0.0012, () => c, WOOL, { back }); };

@@ -65,8 +65,8 @@ const px = (v: number) => clamp(Math.round(v), 0, 255);
 /** a face colour with its stubble: a faint grey cast and fine dots, `k` texels to a picture pixel */
 function stubbled(c: C, th: number, y: number, X: number, Y: number): C {
   const b = beard(th, y); if (b <= 0) return c;
-  let o = mix(c, [c[0] * 0.72, c[1] * 0.77, c[2] * 0.84], b * 0.66);
-  const h = hash(X, Y * 7 + 3); if (h < 0.06 * b) o = mix(o, [92, 80, 72], 0.1 + 0.2 * hash(X + 9, Y));
+  let o = mix(c, [c[0] * 0.72, c[1] * 0.77, c[2] * 0.84], b * 0.84);
+  const h = hash(X, Y * 7 + 3); if (h < 0.1 * b) o = mix(o, [84, 72, 64], 0.12 + 0.24 * hash(X + 9, Y));
   return o;
 }
 /** the skin's tone by how far round (degrees): the front takes most of any light and washes out, the sides and neck least and
@@ -89,11 +89,11 @@ export function* skinPaint(skinHex: number, hairHex: number, step = 1): Generato
   const face = (x: number, y: number, X: number, Y: number): C => {
     const th = turned(x, y); let c = even(skin, th);
     // a little warmth on the cheeks and the nose's tip; shade under the nose, beside it, and under the lower lip
-    c = warm(c, 0.4 * Math.exp(-(((Math.abs(x) - 62) / 26) ** 2) - ((y - 104) / 20) ** 2) + 0.3 * Math.exp(-((x / 20) ** 2) - ((y - 101) / 9) ** 2));
+    c = warm(c, 0.16 * Math.exp(-(((Math.abs(x) - 62) / 26) ** 2) - ((y - 104) / 20) ** 2) + 0.3 * Math.exp(-((x / 20) ** 2) - ((y - 101) / 9) ** 2));
     const dk = 0.12 * Math.exp(-((x / 22) ** 2) - ((y - 90) / 4) ** 2) + 0.09 * Math.exp(-(((Math.abs(x) - 22.5) / 3.2) ** 2) - ((y - 98) / 7) ** 2) + 0.16 * Math.exp(-((x / 26) ** 2) - ((y - 54) / 5) ** 2)
       + 0.55 * Math.exp(-(((Math.abs(x) - 8.5) / 3.6) ** 2) - ((y - 92.5) / 1.7) ** 2);
     // the two lines between the brows; the crease under the glasses; the cleft
-    const fr = 0.1 * Math.exp(-(((Math.abs(x) - 11.5) / 2.2) ** 2)) * smooth(174, 180, y) * (1 - smooth(186, 197, y)), gl = 0.2 * Math.exp(-(((y - 117) / 7) ** 2)) * smooth(16, 26, Math.abs(x)) * (1 - smooth(96, 112, Math.abs(x)));
+    const fr = 0.1 * Math.exp(-(((Math.abs(x) - 11.5) / 2.2) ** 2)) * smooth(174, 180, y) * (1 - smooth(186, 197, y)), gl = 0.12 * Math.exp(-(((y - 117) / 7) ** 2)) * smooth(16, 26, Math.abs(x)) * (1 - smooth(96, 112, Math.abs(x)));
     const br = 0.24 * smooth(165, 173, y) * (1 - smooth(176, 184, y)) * (1 - smooth(96, 106, Math.abs(x))), hl = 0.34 * smooth(224, 242, y), cl = 0.08 * Math.exp(-((x / 2.6) ** 2) - ((y - 28) / 6) ** 2);
     const k = 1 - Math.min(0.6, dk + fr + (gl + br + hl) * (1 - smooth(48, 74, Math.abs(x))) + cl);
     c = [c[0] * lerp(1, k, 0.82), c[1] * k, c[2] * lerp(1, k, 1.08)];
