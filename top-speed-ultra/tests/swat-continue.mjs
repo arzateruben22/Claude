@@ -99,6 +99,7 @@ await check('a nitro that burns at the end of a run goes out: at a SWAT wall fro
   for (const fps of [60, 30]) { const v = 78; await run(60, v, 0); let n = 0; while (!g.walled && n++ < 200) { g.chase.burn.left = 3; g.chase.burn.link = 2; hold(v); frame(fps); } const B = g.chase.burn;
     expect(g.walled && !H.run.hold, 'no crash'); expect(B.left === 0 && B.link === 0 && !B.grips, `at the touch it burns on: ${B.left.toFixed(1)} s`); while (!H.run.hold && !g.over && n++ < 400) frame(fps); expect(B.left === 0, 'it burns behind the card'); }
   await run(9000, 60, 2); g.chase.burn.fire(); expect(g.chase.burn.left > 1, 'not lit'); delete g.endRun; g.endRun('Busted'); expect(g.over && g.chase.burn.left === 0, `behind the results: ${g.chase.burn.left.toFixed(1)} s`);
+});
 await check('a bust with a roadblock, a truck or a wedge on its way: they are gone with the police, so the HUD warns of nothing after the continue, and the next wave comes as ever', async () => {
   const rows = [];
   for (const kind of ['block', 'truck', 'wedge']) {
