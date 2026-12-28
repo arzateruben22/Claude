@@ -318,14 +318,16 @@ export class Planner {
     }
     // the end: a lane that stays free after the plan runs out is worth more than one that ends behind a truck
     // (with the hand-over in sight: a lane that stays free from the moment the player has the car)
-    const nE = kEnd === K ? N : clamp(Math.round(wish.left / H), 0, N), vN = this.pv[nE], T = nE * H, need = P.clear;
+    const nE = kEnd === K ? N : clamp(Math.round(wish.left / H), 0, N), vN = this.pv[nE], T = nE * H;
     for (let j = 0; j < J; j++) this.end[j] = 0;
     for (let i = 0; i < this.n; i++) {
+      // (a SWAT wall's lane is no lane to end in from further off: nobody gets the car back with one coming up in it)
+      const wall = this.flat[i] && this.ol[i] > 5, need = P.clear + (wall ? P.wall : 0);
       const rel = this.alongOf(i, T) - ps[nE] - this.ol[i] - 2.4, dv = vN - this.speedOf(i, T);
       if (rel < 0 || (dv <= 1 && rel > 12)) continue;
       const free = rel / Math.max(1, dv), c = this.sideOf(i, T), w = this.ow[i] + 1 + P.side;
       if (free >= need) continue;
-      const fee = P.shut * (1 - free / need) * (1 - free / need);
+      const fee = P.shut * (1 - free / need) * (wall ? P.wallFee : 1 - free / need);
       for (let j = Math.max(0, cell(c - w)), b = Math.min(J - 1, cell(c + w)); j <= b; j++) this.end[j] = Math.max(this.end[j], fee);
     }
   }
