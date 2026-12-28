@@ -270,7 +270,7 @@ async function main(page: Embed, options: MountOptions) {
     // pool texture fades to a quarter at 60% of the radius, so a 6 m pole lit a patch about 4 m round its foot and the
     // aisles between the poles (12.5 m apart) read black on a phone after dark; now about 6.5 m, the median's pools
     // meeting. The same seven quads (no triangles added), a little more fill
-    for (const e of heads) { const r = 1.8 * e.y, h = 0.023;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass. At 1.2 cm it lay under the street, whose asphalt is at 2: only the depth offset held it up, and that halves at twice the pixels, so on a phone the street at your feet went black: tests/lot-lamps.mjs)
+    for (const e of heads) { const r = 1.8 * e.y, h = 0.038;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass. At 1.2 cm it lay under the street, whose asphalt is at 2: only the depth offset held it up, and that halves at twice the pixels, so on a phone the street at your feet went black: tests/lot-lamps.mjs. At 2.3 cm with that offset it tied with the painted lines, at 3 to 3.5: the street's yellow line flickered as you turned. So it lies just over the paint, by its own height alone)
       P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.computeBoundingSphere();
     pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
@@ -1096,6 +1096,7 @@ async function main(page: Embed, options: MountOptions) {
     if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); ahead.unshift(folkAhead); return; }
     const p = person;
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
+    barLook.wear(scene);   // (Low: the bodies above in the look they are drawn with, or the compile makes programs Low never draws)
     compileVenue(renderer, scene, camera);
   };
   const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
@@ -1263,6 +1264,9 @@ async function main(page: Embed, options: MountOptions) {
     you: { name: choice.name, opts: personOpts, car: choice.car }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
     // S3a: the crowd's own needs from the page
     renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) }));
+  // Low: a guest who has just come wears the look in their first frame (catchUp dressed them after it: that one frame drew
+  // them in the physically based material, whose program Low has no other use for)
+  life.crowd.restyle = (o) => barLook.wear(o);
   // S4's repair: the screens life.ts draws the broadcast on (bar-screens-tv, made in attach) take the unlit material at
   // HD and Ultra too (the old bar-screens mesh, bound above, is hidden behind them)
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }

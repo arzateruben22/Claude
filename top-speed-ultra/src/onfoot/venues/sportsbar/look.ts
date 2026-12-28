@@ -25,6 +25,7 @@
 // the dartboards' sisal at HD and Ultra (surfaces.ts).
 // The page keeps its PRESET (quality.ts: shadows, the composer, bloom, GTAO, lights, people); this owns the materials'
 // upgrades, the grade pass and the dance lights. Nothing here allocates per frame.
+import { keyWith } from '../../lot57/retro-key';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../../game/StepHold';
 import { packed, packedFilter, packFloats } from '../../../game/env/Environment';
 import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, stepShare } from '../../../game/CabinStep';
@@ -76,7 +77,7 @@ export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }) {
   const ud = mat.userData as { filled?: boolean };
   if (ud.filled) return;
   ud.filled = true;
-  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  const before = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
     sh.uniforms.uFill = fill; sh.uniforms.uRim = RIM; sh.uniforms.uRimGain = RIM_GAIN; sh.uniforms.uFillGain = FILL_GAIN;
@@ -86,7 +87,7 @@ export function withFillRim(mat: THREE.Material, fill: { value: THREE.Color }) {
         + '{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
   // (a guest's material has their face in it, blocky/guest-faces.ts: its own program, not the plain one's)
-  mat.customProgramCacheKey = () => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? '');
+  mat.customProgramCacheKey = keyWith(mat, (key) => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? ''));
   mat.needsUpdate = true;
 }
 
@@ -521,6 +522,9 @@ export class BarLook {
   get retroOn() { return this.retro !== null; }
   /** Low, while parked: the Retro pass's program ahead of the first walking frame (RetroPass.warm) */
   warmRetro() { this.retro?.warm(); }
+  /** Low: put the look on what has just been built, before anything compiles or draws it (catchUp dresses it after its first
+   *  frame: the toon program then linked inside the second, 100 ms at Vega & Vinnie's on the suite's software GPU) */
+  wear(o: THREE.Object3D) { if (this.retro) this.toon.style(o); }
   /** how the I-5's streams are drawn at this mode (engine/streets.ts's update) */
   get streamLook(): StreamLook { return PIPE[this.quality].streams; }
   /** the wordmark after dark: a warm cream at every mode (Low a little brighter: its pass flattens light), so the
