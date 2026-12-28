@@ -422,6 +422,9 @@ export class Crowd {
       m.shown = true; m.route = null; m.then = null; m.placed = true; this.settleHeld(m);
       if (m.seat) { this.taken.add(m.seat.id); this.seatNow(m); }
       else if (g.you === null) { const a = g.home[i]; m.tx = g.cx + Math.sin(a) * g.r; m.tz = g.cz + Math.cos(a) * g.r; m.th = wrap(a + Math.PI); m.x = m.tx; m.z = m.tz; m.heading = m.th; m.y = 0; m.pose = 'stand'; this.setAnim(m, 'idle'); }
+      // (2026-12-27) you're in their circle and the clock was set: one of them who was out (the party guest, a fan) is in
+      // their place too, as everyone is then; they used to fly round the circle to it from wherever they were
+      else if (Math.hypot(m.x - m.tx, m.z - m.tz) > 0.6) { m.x = m.tx; m.z = m.tz; m.ox = 0; m.oz = 0; m.heading = m.th; m.y = 0; m.pose = 'stand'; this.setAnim(m, 'idle'); this.lookYou(m); }
     });
   }
   private away(g: Group) {
