@@ -2595,6 +2595,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~9:44 AM PT:** "Also give me a reference image of Chad to give to ChatGPT" and "And a sample picture of all hands to give to ChatGPT as well too". Sent, straight from the game: `images/chatgpt-refs-2026-12-28/` (Chad from four sides; all nine drivers' hands on the wheel).
 - **2026-12-28, ~9:46 AM PT:** "Bro holy fuck none of these tasks build take this long, This is fucken opus 5.6 for crying out loud", then "Bro hurry tf up with all these tasks!!"
+- **2026-12-28, ~9:55 AM PT:** "Hands should look like this", with `images/hands-target-2026-12-28/all-hands-target.png` (all nine drivers, made from our own sheet in `images/chatgpt-refs-2026-12-28/`). What the picture changes: the thumb hooks round the inside of the rim instead of lying up along it, the fingers close over the rim with the knuckles showing, the back of the hand is broader with knuckles, tendons and veins, real skin (creases, pores, light hair, nails), woven sleeves, plainer real watches.
 
 ## Open (the owner decides)
 - The 1,200 membership price.
