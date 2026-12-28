@@ -159,13 +159,16 @@ export interface Placed {
 function place(prevList: BestEntry[], e: BestEntry): { placed: Placed; list: BestEntry[] } {
   const prev = prevList[0]?.v ?? 0;
   if (!(e.v > 0)) return { placed: { rank: 0, of: prevList.length, prev, best: prev, gapUp: null, newBest: false, list: prevList }, list: prevList };
-  const list = [...prevList, e].sort((a, b) => b.v - a.v || a.when - b.when).slice(0, KEEP);
+  const all = [...prevList, e].sort((a, b) => b.v - a.v || a.when - b.when), list = all.slice(0, KEEP), out = all[KEEP];
+  lost = out && out !== e ? { by: e.when, e: out } : null;
   const rank = list.indexOf(e) + 1;
   return { placed: { rank, of: list.length, prev, best: list[0].v, gapUp: rank > 1 ? round1(list[rank - 2].v - e.v) : null, newBest: e.v > prev, list }, list };
 }
 // add a run's score to a difficulty's board (a score of 0 is no score); ties go to whoever set it first. `held`: this run's own
 // entry from when its page was hidden (Game.holdScores), by its time: it makes way first, so a run is on its board once
-const others = (l: unknown, held: number) => clean(l).filter((e) => !held || e.when !== held);
+// (and with it comes back what it pushed off a full list: `lost`, kept only while this page lives)
+let lost: { by: number; e: BestEntry } | null = null;
+const others = (l: unknown, held: number) => { const o = clean(l).filter((e) => !held || e.when !== held); if (held && lost?.by === held) o.push(lost.e); if (held) lost = null; return o.sort((a, b) => b.v - a.v || a.when - b.when).slice(0, KEEP); };
 export function recordBest(board: Board, diff: Difficulty, e: BestEntry, held = 0): Placed {
   const all = load(), r = place(others(all.minute[board]?.[diff], held), e);
   if (e.v > 0 || held) { (all.minute[board] ??= {})[diff] = r.list; save(all); }

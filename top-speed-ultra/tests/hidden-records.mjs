@@ -67,6 +67,20 @@ const chases = async () => {
     await hide(page, false); await page.evaluate(() => window.__game.quitToMenu()); await start(page, 'survival'); await drive(page, 62, 110); const w0 = (await boards(page)).writes;
     await page.evaluate(() => { const g = window.__game; g.score = 9500; for (const k of ['streetChase', 'deviceRun']) { const was = g[k]; g[k] = {}; g.holdScores(); g[k] = was; } }); const c = await boards(page); expect(c.writes === w0, { w0, c });
   });
+  await check('ten runs on every list already: a run filed as the page was hidden and then left, or beaten down, gives the tenth its place back', async () => {
+    await page.evaluate(() => { window.__game.quitToMenu(); const L = [...Array(10)].map((_, i) => 10 - i), e = (v, i) => ({ v, when: i + 1, car: 'rossini-gt', road: 'I-405 North', run: 'survival' });
+      localStorage.setItem('tsu.bests.v2', JSON.stringify({ v: 2, minute: { open: { medium: L.map((n, i) => e(100 + n, i)) } }, drift: { open: L.map((n, i) => ({ ...e(n * 1000, i), run: 'free' })) } }));
+      localStorage.setItem('tsu.runs.v1', JSON.stringify({ survival: L.map((n, i) => ({ mode: 'survival', score: n * 1000, distance: 1, top: 1, streak: 1, nearMisses: 0, overtakes: 0, collisions: 0, when: i + 1, road: 'I-405 North' })) })); localStorage.setItem('tsu.best.survival', '10000'); });
+    const was = await boards(page); await start(page, 'survival'); await drive(page, 62, 120); await page.evaluate(() => { window.__game.score = 5500; });
+    await hide(page); await hide(page, false); await page.evaluate(() => { window.__game.score = 6500; }); await hide(page); const h = await boards(page); expect(h.runs.length === 10 && near(h.runs[4], 6500) && h.runs.at(-1) === 2000 && h.minute[0] > 110 && h.minute.at(-1) === 102, h);
+    await page.evaluate(() => { window.__game.bests.eased = true; }); await hide(page, false); await page.evaluate(() => window.__game.quitToMenu()); const b = await boards(page); expect(b.runs.join() === was.runs.join() && b.minute.join() === was.minute.join() && b.best === 10000, { was, b });
+    await start(page, 'free'); await drive(page, 3, 60); await page.evaluate(() => { const d = window.__game.bests.drift; for (let i = 0; i < 100; i++) d.step(0.01, 55, 100); }); await hide(page); const f = await boards(page); expect(f.drift[5] === 5500 && f.drift.at(-1) === 2000, f);
+    await page.evaluate(() => window.__game.crashed()); await slide(page, 500); await hide(page, false); await end(page); const c = await boards(page); expect(c.drift.join() === was.drift.join(), { was, c });
+  });
+  await check('another tab\'s higher best, saved while this one was hidden, stands', async () => {
+    await page.evaluate(() => { window.__game.quitToMenu(); localStorage.setItem('tsu.best.survival', '4000'); }); await start(page, 'survival'); await drive(page, 3, 100); await page.evaluate(() => { window.__game.score = 5000; }); await hide(page); const a = await boards(page); expect(near(a.best, 5000), a);
+    await page.evaluate(() => localStorage.setItem('tsu.best.survival', '9000')); await hide(page, false); await page.evaluate(() => { window.__game.setPaused(false); window.__game.score = 6000; }); await end(page); const b = await boards(page); expect(b.best === 9000, b);
+  });
   await page.context().close();
 };
 const drifts = async () => {
