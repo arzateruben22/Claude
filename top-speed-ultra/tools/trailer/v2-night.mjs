@@ -36,6 +36,29 @@ const SHOWROOM = `(g) => {
   };
   return { showroom: 'portrait', lights: lights.length };
 }`;
+// The street-name and speed-limit signs are bare grey sheets from behind, and stand at the right of the tall picture.
+// Portrait trailer only: their backs are folded away (the grey swatch of the sign sheet, above the post's foot).
+const NO_SIGN_BACKS = `(g) => {
+  g.probeOff = true;
+  let done = null, count = 0;
+  const near = (a, b) => Math.abs(a - b) < 1e-4, grey = (uv, i) => near(uv.getX(i), 1012 / 1024) && near(uv.getY(i), 1 - 838 / 1024);
+  const clear = () => {
+    const mesh = g.city?.lights?.plates; if (!mesh || mesh.geometry === done) return;
+    done = mesh.geometry; count = 0;
+    const p = done.attributes.position, uv = done.attributes.uv;
+    for (let i = 0; i + 2 < p.count; i += 3) {
+      const ys = [p.getY(i), p.getY(i + 1), p.getY(i + 2)], low = Math.min(...ys), high = Math.max(...ys);
+      if (!grey(uv, i) || !grey(uv, i + 1) || !grey(uv, i + 2) || high - low > 2.5) continue;
+      for (const k of [i + 1, i + 2]) p.setXYZ(k, p.getX(i), p.getY(i), p.getZ(i));
+      count++;
+    }
+    p.needsUpdate = true;
+  };
+  clear();
+  const tick = window.__tick; window.__tick = (ms) => { clear(); return tick(ms); };
+  if (!count) throw Error('No sign backs found');
+  return { skyReflection: true, signBacks: count };
+}`;
 // Portrait driver's seat: the throttle flat from the first frame, so the live display climbs to the cut.
 const FLAT_OUT = `(g) => { const own = g.autopilot.bind(g); g.autopilot = (c, v) => { own(c, v); if (g.__frame >= 0) { c.throttle = 1; c.brake = 0; } }; return 'full throttle'; }`;
 function unit(portrait) {
@@ -46,7 +69,7 @@ function unit(portrait) {
     })), ...(scene.hideParts ? { hide: scene.hideParts } : {}) } : undefined;
     // Use the built-in sky reflection on wet streets. The live probe can
     // turn the entire car black on the software WebGL renderer.
-    const page = scene.at?.city ? "(g) => { g.probeOff = true; return { skyReflection: true }; }" : undefined;
+    const page = portrait && ['wheel','crane','dive','power','exit'].includes(name) ? NO_SIGN_BACKS : scene.at?.city ? "(g) => { g.probeOff = true; return { skyReflection: true }; }" : undefined;
     return { ...settings, page, rig, ...scene, id: 'night-' + name + select('', '-v'), frames,
       seed: 27000 + name.charCodeAt(0), size: select('1920x1080','1080x1920'), dpr: select(1,2) };
   }
