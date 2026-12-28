@@ -398,6 +398,7 @@ export class SwatShow {
   n = 0; tris = 0;                         // walls drawn this frame, triangles of each
   room = 0;                                // triangles to leave for them: from when the first is seen on, what it takes near you
   coming = false;                          // one is still ahead of you
+  soon = false;                            // and one will be drawn in a moment
   kicked = 0;                              // cones you have hit this run (Game: the sound)
   wreck: WallWreck | null = null;          // your car's end at one (Game.intoWall)
   private readonly plain: THREE.BufferGeometry; private fancy: THREE.BufferGeometry | null = null;
@@ -416,7 +417,7 @@ export class SwatShow {
     this.mesh = inst(g, wallMaterial(u), 2, 'ground-swat'); this.tris = g.index!.count / 3;
   }
   private wear(g: THREE.BufferGeometry) { g.setAttribute('aLook', this.look); g.setAttribute('aGlow', this.glow); g.setAttribute('aHit', this.dent); }
-  reset() { this.kicked = 0; this.room = 0; this.of.fill(-1); this.on = null; this.rubT = this.steamT = 0; }
+  reset() { this.kicked = 0; this.room = 0; this.soon = false; this.of.fill(-1); this.on = null; this.rubT = this.steamT = 0; }
 
   // a place in the wall's frame (+x is your right, -z the way you drive), on the road there, into AT
   private place(X0: number, Z0: number) { const o = this.o; AT.x = o.x - o.cs * X0 - o.sn * Z0; AT.y = o.y - o.rise * Z0; AT.z = o.z + o.sn * X0 - o.cs * Z0; }
@@ -425,12 +426,13 @@ export class SwatShow {
 
   /** once a frame, while a Pursuit is on screen (`X`: the walls; `G`: the ground show, for its sprites and its beat) */
   frame(X: SwatWall, v: PlayerView, c: GroundCtx, G: GroundShow, lift: number, t: number) {
-    this.n = 0; const rich = !c.low && !c.retro, dt = Math.min(c.dt, 0.05), from = v.path === this.on ? this.was : v.s; let close = false, team = false; this.coming = false;
+    this.n = 0; const rich = !c.low && !c.retro, dt = Math.min(c.dt, 0.05), from = v.path === this.on ? this.was : v.s; let close = false, team = false; this.coming = this.soon = false;
     this.was = v.s; this.on = v.path;
     for (let e = 0; e < X.list.length; e++) {
       const w = X.list[e], p = w.path; if (!w.live || !p) continue;
-      const away = p === v.path ? w.s - v.s : Math.hypot(w.x - v.x, w.z - v.z); if (away > WALLS || away < -NEAR) continue;
-      if (away > 6) this.coming = true;
+      const away = p === v.path ? w.s - v.s : Math.hypot(w.x - v.x, w.z - v.z); if (away > WALLS && away < WALLS + 90) this.coming = this.soon = true;      // (a second before it is drawn: room is made for it by then)
+      if (away > WALLS || away < -NEAR) continue;
+      if (away > -20) this.coming = true;      // (up against it you rock to and fro past its board: its room is given back only once you are well past)
       if (away < FINE && away > 6 || w.hit && away > -FINE) close = true; else if (c.back && away <= 6 && away > -60) team = true;      // (going past it nobody sees the small parts, and behind you they are in the mirror only; stopped at it you do, and looking back you see the team)
       if (this.of[e] !== w.id || this.where[e] !== w.x) this.lay(w, e, p, v.v);
       this.stand(w, e, away, v, c, G, lift, t);
@@ -438,7 +440,7 @@ export class SwatShow {
       if (this.wreck && this.wreck.on && this.wreck.wall === w) this.crash(this.wreck, c, G, dt, v);
     }
     const m = this.mesh, g = rich ? (this.fancy ??= this.fine()) : this.plain; if (m.geometry !== g) m.geometry = g;
-    const all = !c.low || close ? g.index!.count : (g.userData[team ? 'team' : 'coarse'] as number); if (g.drawRange.count !== all) g.setDrawRange(0, all); this.tris = all / 3; this.room = this.n * (this.coming ? g.index!.count / 3 : this.tris);
+    const all = !c.low || close ? g.index!.count : (g.userData[team ? 'team' : 'coarse'] as number); if (g.drawRange.count !== all) g.setDrawRange(0, all); this.tris = all / 3; this.room = (this.n || +this.soon) * (this.coming ? g.index!.count / 3 : this.tris);
     if (this.n) { this.look.needsUpdate = this.glow.needsUpdate = this.dent.needsUpdate = true; }
   }
   private fine() { const g = fineGeometry(); this.wear(g); return g; }
