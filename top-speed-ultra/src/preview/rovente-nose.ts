@@ -204,9 +204,9 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const lean = soft(half.map(([x, y]) => on(x, y + 0.006).sub(on(x, y - 0.006)).normalize())), face = soft(half.map(([x, y]) => on(x, y, 1).sub(on(x, y))));
     const row = (k: number, off: number) => { const h = mid.map((q, i) => q.clone().addScaledVector(lean[i], k * half[i][2]).addScaledVector(face[i], off)); return [...h.slice(1).reverse().map((q) => v3(-q.x, q.y, q.z)), ...h]; };
     // (a low bar, its upper side sunk in the paint: lying on it, it came and went where the skin's facets are coarse; it ends under the lit line, whose lower edge it broke into gold dashes from above)
-    const g = gridGeo([row(-0.0036, 0.0035), row(0.006, 0.0035), row(0.0075, -0.005)], {});
+    const g = gridGeo([row(-0.0052, 0.0035), row(0.0082, 0.0035), row(0.0098, -0.005)], {});
     const q = g.attributes.normal; if (q.getZ(2 * m + 1 + m) > 0) { const ix = g.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
     for (let c = 0; c < q.count; c++) { g.attributes.uv.setXY(c, 0.955, 0.5); q.setXYZ(c, 0, 0.42, -0.907); }
-    kit.add('emblem', g); led(row(0, 0.004), () => v3(0, 0, -1), 0.0085, 0.002, 'led', true);
+    kit.add('emblem', g); led(row(0, 0.004), () => v3(0, 0, -1), 0.012, 0.002, 'led', true);
   }
 }
