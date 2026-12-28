@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { bonnet, creaseX, fenderEdge, noseCut, roventeNose, ventCut, wedgeCut } from './rovente-nose';
+import { bonnet, creaseX, fenderEdge, lampGlow, noseCut, roventeNose, ventCut, wedgeCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -2289,13 +2289,13 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
     } else if (style === 'block') {
       // block (the Rovente's arrows, rovente-nose.ts): the left half a light tube's section, a white-hot core between
       // warm rounded edges; the right half the soft warm glow round it on the bowl's black
-      for (const [ctx, stops] of [[g, ['#8f7f68', '#f3ead9', '#fffdf8']], [ge, ['#5a2f12', '#f0c898', '#fffaf0']]] as const) {
+      for (const [ctx, stops] of [[g, ['#6e4a2a', '#c9a57c', '#fffdf8']], [ge, ['#331503', '#7d3f12', '#ffffff']]] as const) {
         const fg = ctx.createLinearGradient(0, 0, 0, h);
-        [0, 0.2, 0.38, 0.62, 0.8, 1].forEach((t, i) => fg.addColorStop(t, stops[Math.min(i, 5 - i)]));
+        [0, 0.16, 0.36, 0.64, 0.84, 1].forEach((t, i) => fg.addColorStop(t, stops[Math.min(i, 5 - i)]));
         ctx.fillStyle = fg; ctx.fillRect(0, 0, w / 2, h);
       }
       g.fillStyle = '#050505'; g.fillRect(w / 2, 0, w / 2, h);
-      for (let y = 0; y < h; y++) { const d = Math.abs((y + 0.5) / h * 2 - 1), a = Math.exp(-((d / 0.42) ** 2)) * (1 - d) ** 0.6; ge.fillStyle = `rgb(${Math.round(120 * a)},${Math.round(84 * a)},${Math.round(54 * a)})`; ge.fillRect(w / 2, y, w / 2, 1); }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w / 2; x++) { const a = lampGlow((x + 0.5) / (w / 2), 1 - (y + 0.5) / h); if (a > 0.01) { ge.fillStyle = `rgb(${Math.round(165 * a)},${Math.round(104 * a)},${Math.round(58 * a)})`; ge.fillRect(w / 2 + x, y, 1, 1); } }
     } else if (style === 'gust' || style === 'bolt' || style === 'sail') {
       // (cars pass 2) the Folata's ('gust') and the Tempesta's ('bolt') lit dots and strokes: an LED light guide over the
       // whole map, across it (v) an edge, a body and a hot core band down the middle, a little dimmer at its ends (u); the
