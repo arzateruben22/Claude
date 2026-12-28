@@ -461,11 +461,12 @@ function makeBody(P: ShapeParams) {
     // the screen, so each is one crisp line and no saw-tooth; behind it the columns ease back to even ones)
     const pins: [number, number][] = [];   // column, arc length
     if (P.fangs && z < -0.5) {
-      const xe = fenderEdge(Ws, ROLL), xr = creaseX(z), i1 = Math.round(nT * 0.13), i2 = Math.round(nT * 0.64), ease = sstep(-1.0, -0.5, z);
-      for (const [i, a] of [[i1 - 1, xe + 0.003], [i1, xe], [i1 + 1, xe - 0.003], [i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003], [nT - 1, 0.003]]) {
-        const k = dense.findIndex(([q]) => q <= a), f = (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]);
-        pins.push([i, lerp(cum[k - 1] + (cum[k] - cum[k - 1]) * f, L * i / nT, ease)]);
-      }
+      // (from the screen's corner back they run along the canopy's foot, so the pillar stands on one smooth surface)
+      const xe = fenderEdge(Ws, ROLL), xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i1 = Math.round(nT * 0.13), i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
+      const at = (a: number) => { const k = dense.findIndex(([q]) => q <= a); return cum[k - 1] + (cum[k] - cum[k - 1]) * (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]); };
+      const pin = (i: number, a: number) => pins.push([i, lerp(at(a), L * i / nT, ease)]);
+      for (const [i, a] of [[i1 - 1, xe + 0.003], [i1, xe], [i1 + 1, xe - 0.003], [i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
+      pin(nT - 1, 0.003);
       pins.push([nT, L]);
     }
     let pi = 0, i0 = 0, s0 = 0;

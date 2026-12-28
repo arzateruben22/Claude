@@ -846,13 +846,21 @@ const SCARLATTA: ShapeParams = {
   masks: [
     // the hypercar's A-pillars and header (its nose's black side wedges and corners are left off: on this car's swept
     // fenders they lay across the paint beside the lamps as black patches)
-    ...(HYPER.masks ?? []).filter((m) => m.plane !== 'front' && !(m.plane === 'side' && m.pts[0][0] < -2)),
+    // (the cowl, the pillars and the canopy's flanks: one outline in plan for the faces that look up, and for the steep ones
+    // side masks that end on that same outline (their range), so it is sharp however the skin turns. The hypercar's own side
+    // masks faded out over the bonnet as it turned up into the fender, a blurred stain at both corners of the screen)
+    ...([[-1.1, -0.02, 0.28, 0.53], [-0.03, 0.27, 0.2, 0.508], [0.26, 0.5, 0.15, 0.468], [0.49, 0.95, 0.05, 0.4]] as const).flatMap(([z0, z1, x0, x1]) => [[x0, x1], [-x1, -x0]].map((range) => (
+      { plane: 'side', pts: [[z0, 0.5], [z1, 0.5], [z1, 1.4], [z0, 1.4]], soft: 0.002, range } as PaintMask))),
+    { plane: 'top', mirror: true, pts: [[-0.03, -1.2], [0.5, -1.165], [0.5, -1.0], [-0.03, -1.0]], soft: 0.002 },
+    { plane: 'top', mirror: true, pts: [[0.49, -1.166], [0.65, -0.985], [0.516, -1.0], [0.49, -1.0]], soft: 0.002 },
+    { plane: 'top', mirror: true, pts: [[0.3, -1.1], [0.53, -1.1], [0.53, 0.2], [0.3, 0.2]], soft: 0.002 },
+    { plane: 'top', mirror: true, pts: [[-0.05, -0.17], [0.47, -0.17], [0.47, 0.2], [-0.05, 0.2]], soft: 0.002 },
     // the black intakes either side of the chin (faceIntakes.q, a hair larger so the recess's walls are black too), and
     // the black band low across the chin round the centre slot
     // the sheet's TOP: a black spine behind the canopy to the tail's lip (the bonnet's black spine is left off: facing
     // the lights it mirrored them and read as grey primer down the wedge)
-    { plane: 'top', mirror: true, pts: [[-0.03, 0.0], [0.47, 0.0], [0.33, 0.95], [-0.03, 0.95]], soft: 0.006 },
-    { plane: 'top', mirror: true, pts: [[-0.03, 0.93], [0.33, 0.93], [0.12, 2.3], [-0.03, 2.3]], soft: 0.006 },
+    { plane: 'top', mirror: true, pts: [[-0.03, 0.19], [0.53, 0.19], [0.33, 0.95], [-0.03, 0.95]], soft: 0.002 },
+    { plane: 'top', mirror: true, pts: [[-0.03, 0.93], [0.33, 0.93], [0.12, 2.3], [-0.03, 2.3]], soft: 0.002 },
   ],
 };
 
