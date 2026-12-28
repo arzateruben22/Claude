@@ -7,3 +7,4 @@ Phone size (393 x 739, 844 x 390, two pixels a point), from the built owner's te
 - 07 to 10: parked, on foot, Retro Low, from 3 m and 10 m, day and night: no dots in the door's gaps.
 - 11, 12: Chad's hands on the yoke's own grip (rim `halo`).
 - 13, 14: its card in the one row of the Garage.
+- 15: from the seat at night: the door mirror's silver lip.
