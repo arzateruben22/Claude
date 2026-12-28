@@ -21,7 +21,7 @@ import { CHASE } from '../table';
 import type { SwatWall, Wall } from '../Wall';
 import type { WallWreck } from '../wreck';
 import { Build, BLACK, BLUE, DARK, EDGE, GLASS, RED, STEEL, WHITE } from './groundModels';
-import { BOARD, BOARD_H, CHIP, CONE, FADE_M, GLOW, LETTERS, POOL, SMOKE, SPARK } from './groundFx';
+import { BOARD, BOARD_H, BOARD_Y, ROOF, CHIP, CONE, FADE_M, GLOW, LETTERS, POOL, SMOKE, SPARK } from './groundFx';
 import type { GroundCtx, GroundShow } from './ground';
 
 type RGB = readonly [number, number, number]; type V3 = readonly [number, number, number];
@@ -30,7 +30,8 @@ const WALLS = S.see + 40, FINE = 130;                          // m within which
 // the way over to it: cones from the shoulder to its corner, flares through the lane it shuts, over so many s at your speed (within these m); m within which they are drawn
 const CONES = 12, FLARES = 7, LEAD = 3, TAPER = [92, 340] as const, NEAR = 460;
 // the board: m wide, its foot over the road, where it stands (its right edge over the wall's own); its least size on screen (CSS px), before the call and after
-const BOARD_W = 4.2, BOARD_Y = 3.3, BOARD_Z = 7.9, BOARD_PX = [20, 34] as const;
+type Roof = { uH: { value: number }; uRoof: { value: THREE.Vector3 } };
+const BOARD_W = 4.2, BOARD_Z = 7.9, BOARD_PX = [20, 34] as const;
 const HULL: RGB = [0.075, 0.09, 0.115], HULL2: RGB = [0.05, 0.06, 0.078], GEAR: RGB = [0.035, 0.041, 0.055], VEST: RGB = [0.06, 0.072, 0.094], SHIELD: RGB = [0.15, 0.2, 0.26], HELMET: RGB = [0.085, 0.1, 0.13], VISOR: RGB = [0.22, 0.32, 0.42];
 const AMBER: RGB = [1, 0.42, 0.02], LAMP: RGB = [0.9, 0.9, 0.82], SKIN: RGB = [0.36, 0.2, 0.13], YELLOW: RGB = [0.85, 0.5, 0.03], PLATE: RGB = [0.14, 0.155, 0.18];
 // what a triangle is: 0 plain, 1 red light, 2 blue light, 3 white lamps, 4 chevrons (one behind the other), 5 throws your light back;
@@ -321,14 +322,15 @@ export function fineGeometry() {
 
 /** its paint, its lights and the team's heads. aLook: where you are (x, z in its frame), its white lamps, how hard they brace; aGlow: red, blue, how much of its light falls on it, the chevrons' step;
  * aHit: where your car hit it (x, z), how far its front gave, how far its side (m) */
-export function wallMaterial(uH: { value: number } = { value: 800 }) {
+export function wallMaterial(u: Roof = { uH: { value: 800 }, uRoof: { value: new THREE.Vector3(0, 0, 9) } }) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide });
   const lamps = TRUCKS.map(([x, z, yaw]) => `vec3( ${(x + BAR_Z * Math.sin(yaw)).toFixed(2)}, 3.2, ${(z + BAR_Z * Math.cos(yaw)).toFixed(2)} )`);
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uH = uH;                                       // (the picture's height, the ground show's own: groundFx.ts)
+    sh.uniforms.uH = u.uH; sh.uniforms.uRoof = u.uRoof;        // (the picture's height and its mirror, the ground show's own: groundFx.ts)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 uniform float uH; attribute vec2 aWord; attribute vec4 aLook; attribute vec4 aGlow; attribute vec4 aHit;
 varying vec3 vLamp; varying vec3 vWash; varying vec2 vWord; varying vec4 vPart;
+${ROOF}
 const vec4 FIG[ ${FIGS.length} ] = vec4[ ${FIGS.length} ]( ${FIGS.map((f) => `vec4( ${f.map((x) => x.toFixed(4)).join(', ')} )`).join(', ')} );
 vec3 shine( vec3 lamp, vec3 p, vec3 n ) { vec3 d = lamp - p; float r = dot( d, d ); return vec3( ( 0.3 + 0.7 * max( 0.0, dot( n, d ) / sqrt( r ) ) ) * 16.0 / ( 9.0 + r ) ); }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
@@ -343,7 +345,9 @@ vec3 shine( vec3 lamp, vec3 p, vec3 n ) { vec3 d = lamp - p; float r = dot( d, d
 	float hurt = 0.0;
 	if ( what > ${PANEL * PARTS}.0 - 0.5 ) {      // (the panel: as big as the board on it is drawn, from the same corner, and as upright on a slope; groundFx.ts BOARD)
 		vec3 at = vec3( ${HW}, ${BOARD_Y.toFixed(2)}, ${(BOARD_Z - 0.02).toFixed(2)} ); float m = max( 0.05, -( modelViewMatrix * instanceMatrix * vec4( at, 1.0 ) ).z );
-		transformed -= at; transformed = at + ( vec3( transformed.x, 0.0, 0.0 ) + transformed.y * vec3( instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y ) ) * ( m > ${WALLS - 70}.0 ? 0.0 : max( 1.0, ( aLook.y > ${F.toFixed(1)} ? mix( ${BOARD_PX[0]}.0, ${BOARD_PX[1]}.0, aLook.z ) : 0.0 ) * 2.0 * m / ( projectionMatrix[1][1] * uH * ${BOARD_W.toFixed(2)} ) ) );
+		vec3 up = vec3( instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y ); float grow =  m > ${WALLS - 70}.0 ? 0.0 : max( 1.0, ( aLook.y > ${F.toFixed(1)} ? mix( ${BOARD_PX[0]}.0, ${BOARD_PX[1]}.0, aLook.z ) : 0.0 ) * 2.0 * m / ( projectionMatrix[1][1] * uH * ${BOARD_W.toFixed(2)} ) );
+		vec4 b = vec4( ${BOARD_W.toFixed(2)}, ${(BOARD_W * BOARD_H).toFixed(2)}, 0.0, 0.0 ); b.xy *= grow; if ( aLook.y > ${F.toFixed(1)} && grow > 0.0 ) b = hang( ( modelMatrix * instanceMatrix * vec4( at, 1.0 ) ).xyz, normalize( instanceMatrix[0].xyz ), b.x );
+		transformed = at + vec3( ( position.x - at.x ) * b.x / ${BOARD_W.toFixed(2)}, 0.0, 0.0 ) + up * ( ( position.y - at.y ) * b.y / ${(BOARD_W * BOARD_H).toFixed(2)} - b.z );
 	} else if ( aFig.w > 0.0 ) { transformed.xz = aFig.xy + turn * ( transformed.xz - aFig.xy ); transformed.y *= 1.0 - 0.07 * aLook.w; }
 	else if ( position.z > ${(F - 0.5).toFixed(2)} && aHit.z > 0.0 ) {      // (the front gives where you hit it, and leans back)
 		float u = ( position.x - aHit.x ) / 1.45; hurt = exp( -u * u );
@@ -401,10 +405,10 @@ export class SwatShow {
   // the wall's own frame, in the scene: where its middle is, its way (cos, sin), how it climbs
   private readonly o = { x: 0, y: 0, z: 0, cs: 1, sn: 0, rise: 0 };
 
-  constructor(inst: (g: THREE.BufferGeometry, m: THREE.Material, n: number, name: string) => THREE.InstancedMesh, uH: { value: number }) {
+  constructor(inst: (g: THREE.BufferGeometry, m: THREE.Material, n: number, name: string) => THREE.InstancedMesh, u: Roof) {
     const g = this.plain = wallGeometry(), four = () => new THREE.InstancedBufferAttribute(new Float32Array(8), 4).setUsage(THREE.DynamicDrawUsage);
     this.look = four(); this.glow = four(); this.dent = four(); this.wear(g);
-    this.mesh = inst(g, wallMaterial(uH), 2, 'ground-swat'); this.tris = g.index!.count / 3;
+    this.mesh = inst(g, wallMaterial(u), 2, 'ground-swat'); this.tris = g.index!.count / 3;
   }
   private wear(g: THREE.BufferGeometry) { g.setAttribute('aLook', this.look); g.setAttribute('aGlow', this.glow); g.setAttribute('aHit', this.dent); }
   reset() { this.kicked = 0; this.of.fill(-1); this.on = null; this.rubT = this.steamT = 0; }
