@@ -31,11 +31,18 @@ export const FRIDAY = [
         [57, [p(9.84,18.27,1.52),p(9.46,17.10,1.53)], [p(9.79,18.18,1.54),p(9.46,17.10,1.54)]],
         [21, [p(9.78,17.65,1.50),p(9.54,18.67,1.60)], [p(9.75,17.73,1.51),p(9.54,18.67,1.61)]],
       ];
+      // The bar's camera sees from 5 cm to 2.6 km, so the far hills share one depth step with the towers and tear
+      // into stripes. Nothing stands within 30 cm of this lens: start there. The game's file stays as it is.
+      let top = h.yourCarGroup(), eye; while (top.parent) top = top.parent;
+      top.traverse(o => { if (o.isMesh) { const old = o.onBeforeRender;
+        o.onBeforeRender = function (r,sc,c,...z) { if (c.isPerspectiveCamera && c.far > 2000) eye = c; return old.call(this,r,sc,c,...z); }; } });
+      const near = v => { if (!eye) throw Error('no camera'); eye.near = v; eye.updateProjectionMatrix(); };
       w.lens(...angles[0][1]); w.ready(); yield { skip: 12 };
       ask(); yield { skip: 55, pace: 2 };
       let f = 0;
       for (const [n,a,b] of angles) {
         w.lens(...a); w.ready();
+        near(n === 36 || f === 114 ? 0.3 : 0.05);     // only on Chad: the guard's own angles keep the hands near the lens
         for (let i = 0; i < n; ++i, ++f) {
           if (f === 67) ask();
           w.push(a,b,i/(n-1));
@@ -202,8 +209,19 @@ export const FRIDAY = [
       };
       light(1.5,2.3,2.3,'#ffc78a',26);
       light(-2.6,1.9,2.4,'#ffb36b',14);
+      // The bar's camera sees from 5 cm to 2.6 km, so the far hills share one depth step with the towers and tear
+      // into stripes. Nothing stands within 30 cm of this lens: start there. The game's file stays as it is.
+      let top = h.yourCarGroup(), eye; while (top.parent) top = top.parent;
+      top.traverse(o => { if (o.isMesh) { const old = o.onBeforeRender;
+        o.onBeforeRender = function (r,sc,c,...z) { if (c.isPerspectiveCamera && c.far > 2000) eye = c; return old.call(this,r,sc,c,...z); }; } });
+      const near = v => { if (!eye) throw Error('no camera'); eye.near = v; eye.updateProjectionMatrix(); };
+      // The street map's parking surface lies 8 mm over the lot's own asphalt and hides its lamp light up to one
+      // straight edge in front of the car. For this shot it goes just under the asphalt.
+      let laid = 0; top.traverse(o => { if (o.name === 'near-roads') { o.position.y -= 0.014; o.updateMatrixWorld(true); laid++; } });
+      if (!laid) throw Error('no near-roads');
       w.lens(...a); w.ready(); yield { skip: 20 };
       yield { skip: 12, pace: 1.2, stick };
+      near(0.3);
       let there = false;
       for (let f=0; f<45; ++f) {
         w.push(a,b,f/44);
