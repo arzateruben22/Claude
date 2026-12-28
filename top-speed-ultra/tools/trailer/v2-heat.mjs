@@ -140,7 +140,7 @@ export const HEAT = [
     takes: [{ from: 0, units: [{ back: -24, lane: 3, order: 177 }, { back: 14, lane: 2, order: 178 }] }],
     rig: [
       { from: 0, at: [[0, 'car', [-9, 1.05, 1.7]], [39, 'car', [-8, 0.95, 1.45]]],
-        look: [[0, 'car', [14, 1.9, 0.9]], [39, 'car', [10, 2.1, 1.1]]], fov: [[0, 54], [39, 62]] }
+        look: [[0, 'car', [14, 1.0, 0.15]], [39, 'car', [10, 1.15, 0.45]]], fov: [[0, 58], [39, 64]] }
     ]
   }, 'Shields, amber chevrons and an armoured truck in the far left lane. Clear it by a hand.'), id: 'v2-h5-wall', build: 'live' }
 ];
