@@ -190,6 +190,8 @@ await page.addInitScript(({ car, kit, vespera, quality, style, who, night }) => 
       }
       rec.ctx ??= Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
       rec.ctx.drawImage(cv, 0, 0, W, H);
+      // (the look at the ground just drew the frame twice more, without the game's own light for the step: this tick's picture is the game's)
+      if (f.ground && cv === g.renderer.domElement) rec.ctx.putImageData(new ImageData(new Uint8ClampedArray(rec.heldDrive), W, H), 0, 0);
       f.px = rec.ctx.getImageData(0, 0, W, H);
       const a = rec.last?.data, b = f.px.data;
       if (rec.plant && live && f.progress === 1) { const k = { 3: 0, 7: 0.8 }[++rec.planted]; if (k !== undefined) for (let j = 0; j < b.length; j++) if (j % 4 < 3) b[j] *= k; }
