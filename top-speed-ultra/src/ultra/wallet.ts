@@ -52,7 +52,7 @@ function readLocal(k:string){
   return s;
 }
 function publish(next:Ledger){value=next;granted(next.history);refreshUltra();}
-function errorText(e:unknown){return e instanceof Error?e.message:'Wallet unavailable. Try again.';}
+function errorText(e:unknown){return e instanceof Error?e.message.replace('Stale quote. Refresh and confirm again.','Your wallet changed. Check the price and confirm again.'):'Wallet unavailable. Try again.';}
 // What driving earns. It may land while a wallet still loads, and a clock set back never opens a day that is already past.
 const played=(i:Intent)=>i.type==='event'||i.type==='found';
 // The wallet that driving earns into: the one on screen or, with a cloud wallet selected, the device's own (cloud.ts
@@ -78,7 +78,7 @@ export function submit(intent:Intent,confirmedRevision?:number,id=shortId(20),co
         throw new Error('Wallet changed. Check the updated price and odds, then confirm again.');
       }
       const action={...intent,id,revision:latest.revision};
-      if(!remote && CONFIG.live)throw new Error('The test wallet is unavailable in a live build.');
+      if(!remote && CONFIG.live)throw new Error('This wallet isn’t available right now.');
       const ctx=context();
       if(!remote&&played(action))ctx.now=Math.max(ctx.now,latest.clock);
       const next=remote?await remote.submit(action,consent):transact(latest,action,ctx);

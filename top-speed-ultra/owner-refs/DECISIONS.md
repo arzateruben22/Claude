@@ -2525,6 +2525,21 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - The owner, right after the picture "today beside new" of the merged front (hood, arrow lamps, claws, black mouth): "But don't make the front look too similar from the OC hypercar".
 - So: the two cars share the same body underneath, and that must not show from the front. The new front is judged side by side with the OC Hypercar's, from the same angles, before it goes into a version: other lamps, another mouth, another splitter, another hood. The brief has the comparison.
 
+**2026-12-27, ~9:21 PM PT: "Says upload failed ?"** (the complete video pack: the app takes files up to 500 MB, the pack is 1.09 GB; it went out again as three zips, nothing left out, same quality).
+
+**2026-12-27, ~9:30 PM PT: "Give me the latest link of OC ultra"** (answered: v118 on the main link, the Vega & Vinnie's link, and that v119 with the Rovente's new front comes to the same link tonight).
+
+- **Work for ChatGPT** (Dec 27, ~9:47 PM PT): "Is there anything ChatGPT can be doing ?". Answer: yes, Cops & Robbers (off, "Coming soon", nobody else works on it; last scored 6/10 for fun). The full task is in
+  `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`; the owner got a short text to paste. It comes back as a pull request from `chatgpt/cops-robbers-open`; it is looked at and tested here, and the mode opens only when the owner says so.
+
+- **2026-12-27, 9:54 PM PT, the Rovente's front (written in the front builder's own chat, over its close-up sheet of the white car):** "That needs to be structured not curved etc". Read as: straight edges, flat faces and hard creases on the whole front (blades, gold line, lamps, cheeks, slots, hood, ducts, splitter) instead of rounded, leaf-like shapes. The sheet: `control/rovente-front-2026-12-27/a/owner-structured-not-curved.jpg` (comes with the builder's next push). The front goes live as its own update when that stands; the rest of v119 goes live before it.
+
+- **2026-12-27, 10:13 PM PT, the films:** "paus eon the four films, chat already made those. full hault it." All work on the four films stops: no redrawing with the Rovente's new front, no new renders. What exists stays as it is (the four films in the video pack; ChatGPT's own in PR #66, unmerged). Nothing on films starts again until the owner asks.
+
+- **2026-12-27, 10:13 PM PT, hands, OC Halo, OC Monarch:** quoting my line "On hold since your "Stop": everyone's hands, the OC Halo and the OC Monarch. They have no ETA until you tell me to start them again.", the owner wrote: "continue this instead" (instead of the films). The hold of December 24 is lifted for these three.
+
+- **2026-12-27, 10:16 PM PT, ChatGPT:** "Give me the ChatGPT prompt": the Cops & Robbers prompt given again in full in the chat (`briefs/chatgpt-cops-robbers-2026-12-27.md`; new in it: ChatGPT also leaves `src/ultra/` and `src/onfoot/blocky/` alone, because the hands, the Halo and the Monarch are in work again).
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

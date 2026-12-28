@@ -18,33 +18,47 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 27, 2026, 8:00 PM PT
+## Where things stand · December 27, 2026, 10:12 PM PT
 
-**v118 is live since 7:26 PM PT Dec 27** (1f07e50e1: the parked car in HD on Retro Low, the new Garage, small repairs; main `1798428362-ce26`, V&V `1798428365-c08f`; what passed and failed: PROGRESS). All eight Sunday jobs are live (v116 to v118).
+**v119 is live since 10:11 PM PT Dec 27** (dc3bf1694 on `claude/pursuit-one`; main `1798438287-f956`, V&V `1798438290-d422`; what is in it and what passed: PROGRESS). It went out WITHOUT the Rovente's new front.
 
-**Next version: v119, collected on `claude/v119-rc`** (26b27b4bc at 8:00 PM PT: v118 plus the first three rows; ten machines run the whole release list on it since 7:58 PM PT: `tools/session-kit/helper/run-release.sh`). What comes in later gets a second, short round.
+**Next update, aimed at about 11:45 PM PT: the Rovente's front.** The owner at 9:54 PM PT, over a close-up of it: "That needs to be structured not curved etc". Straight edges, flat faces, hard creases. `claude/rovente-front-a-2026-12-27` (straight beak, blades, gold line and lamps pushed: 7960aa55d), hood `claude/rovente-hood-2026-12-27` and cheeks `claude/rovente-front-c-2026-12-27` due 10:35, final 10:55 PM PT; then its menu pictures (`bash tools/redraw-car.sh rossini-scarlatta`), the blind judges again (not like the OC Hypercar), a short test round. **Condition:** from the driver's seat the hood's edge against the road is one calm line (`/dev/shm/front/seat.sh` in the main chat's machine; helper 1's pictures on `claude/v117-helper-1`, `control/rovente-hood-seat-2026-12-27/`). `claude/v119-rc` (3709359c7) is this version plus the first, curved front: the base of the machines below. With the front come the small repairs of the code review: `claude/swat-crash-2026-12-27`, `claude/hud-continue-2026-12-27`, `claude/join-circle-2026-12-27` (due 10:45 to 10:50 PM PT).
 
 | job | branch | state |
 |---|---|---|
-| Pursuit's screen covers less, the minimum said once, JUMP says its state | `claude/hud-small-2026-12-27` (0d9977fe) | in v119-rc |
-| Autopilot's ring no longer vanishes | d5f8ee102 from `claude/v117-helper-4` | in v119-rc |
-| the camera leaves the car through the doorway, no jump of the ground's colour | cc860d2f, 6d8804b6, 1a831c24 from `claude/v117-helper-7` | in v119-rc |
-| **the Rovente's front, more exotic and aggressive** (owner, Dec 27, 7:29 PM PT) | `claude/rovente-front-a-2026-12-27` | front A chosen (an independent judge: A 77, C 61 with a strong likeness to a real car, B 45); B's machine builds the hood (`claude/rovente-hood-2026-12-27`), C's the corner before the wheel (`claude/rovente-cheek-2026-12-27`); brief `owner-refs/briefs/rovente-front-2026-12-27.md` |
-| the Garage's last three steps: the Vespera's Drive button on small phones, its bodies sideways | `claude/garage-founder-2026-12-27` (212bdc786) | built, its tests run |
-| a grey veil for a second on Ultra when getting in or out (found in the recordings) | `claude/v117-helper-7` | in work |
-| the police radio's line over the Hypercar's mirror | `claude/radio-line-2026-12-27` | in work |
-| the SWAT wall's looks, fewer triangles, the continue after a bust clears the traffic | `claude/v117-helper-4` (b9a9de03e, bcc367cd4, 58a1292e5, dbede46c4, 990ef4b7a) | later: needs an independent check and `no-new-programs` |
-| SWAT tests made steady | `claude/swat-tests-2026-12-27` | in work, tests only |
-| Ultra graphics, second leap | `claude/ultra-graphics-fable-2026-12-27` | in work, its own chat; merge v119 into it first |
+| Pursuit's screen covers less, the minimum said once, the Busted bar stays in sight, a new road's sign waits for half a second of calm | in v119-rc | the phone check passes at every size |
+| Autopilot's ring no longer vanishes; police hardware keeps its distance behind it | in v119-rc | 44 rings in 12 runs, 0 of 67 went out early |
+| the SWAT wall's looks (lit board, a crash you can see), the app's continue clears the road | in v119-rc | an independent check says take it |
+| the camera leaves the car through the doorway, no jump of the ground's colour | in v119-rc | |
+| the Garage's last three steps; a colour asked for stays in view | in v119-rc | |
+| the direction boards to Vega & Vinnie's show the name again (black since v111); Chad's line "Newport Beach"; the police radio's line under the rear view; joining a group moves nobody | in v119-rc | |
+
+**The version after v119:** the grey picture for a second on Ultra and HD when getting in or out: taken out of v119 again (it uncovered a jump of the picture at the swap), the repair with a short dissolve is `claude/v117-helper-7` (d8e668956, not proven yet: a wait of up to 1.1 s for the frame's copy in the test browser). Ultra graphics, second leap, step 1 ("the picture rebuilt over time"): `claude/ultra-graphics-fable-2026-12-27` (2f5cfb5e9), its check runs. The black block on The Schefller's rooftop on Ultra: `claude/v117-helper-8`.
+
+**Small visible faults, being repaired for the version after v119** (four machines, base `claude/v119-front-try` 67a75837c, reports about 11:15 PM PT Dec 27):
+
+| branch | what |
+|---|---|
+| `claude/v120-phone-2026-12-27` | The Schefller's lift buttons off the top of low screens; the OC Vespera's Drive button behind the tab bar at 375x667; the Garage sideways and at 200 % text; the tip's name for the Golden Ribbon |
+| `claude/v120-windows-2026-12-27` | shop windows in neon Anaheim flicker like snow on Ultra, by day and night; the street map's parking surface over the lot's asphalt at Vega & Vinnie's |
+| `claude/v120-vv-2026-12-27` | Vega & Vinnie's on foot: torn far hills (near distance 0.05), the green box behind the plus, captions that stay, over-bright guests in the evening on Ultra, SECURITY on the guard's shirt |
+| `claude/v120-drive-2026-12-27` | a collected gem fills the seat view; flames and camera when switching outside to seat; the SWAT board behind the mirror on an upright phone; a faint rectangle on the Golden Ribbon; the radio's words at Heat 3 |
+| `claude/v120-pursuit-looks-2026-12-27` | the helicopter's rotor at night, the helicopter behind the Heat card sideways, patrol drivers that are plain balls, patrol cars over their own spikes, flat white truck wheels |
+| `claude/v120-mirrors-2026-12-27` | the empty-looking door mirror of the Rovente and the OC Hypercar, the black middle mirror from the seat, plain sky in the rear view out of an overpass |
+| `claude/v120-words-colours-2026-12-27` | builders' sentences players can see (e.g. "the hosted backend, which isn't built yet"), colour chips that don't look like the car, the Founders' Road card for someone who owns that car |
+| `claude/v120-headrest-edge-2026-12-27` | a saw-toothed edge through the side window by the headrest |
+| `claude/v120-empty-triangles-2026-12-27` | triangles without an area, like the leaf that made the rooftop's black block, in the lobby and the neighbours of The Schefller |
 
 **Small faults left in v118:** the parked car's fine picture is averaged over its first 16 still frames, so a strip somebody walks across in that time keeps the walking picture until you move. `tests/pursuit-loop.mjs` does not exit by itself.
 "Lost the light" may come 4 s after a wall's call; a slow car in the one lane the spikes leave open. Chad's line on the Driver page says "pack character (working name)". The Loop Lab link on the More page is private: decide before the game is public.
 
-**The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): the first zip went out at 6:26 PM PT; the complete one with about 30 recordings and the redrawn trailers follows tonight. Trailers v3: `owner-refs/briefs/trailers-v3-2026-12-27.md` on `claude/trailers-v3-2026-12-27`.
+**The video pack** (owner, Dec 27; `owner-refs/briefs/video-pack-2026-12-27.md`): **delivered complete at 9:23 PM PT** as three zips (the app takes at most 500 MB a file; together 1.09 GB, 1,602 files, 38 recordings, four films). Unzipped into an empty folder they equal the checked folder, the game ran from there with the internet off, the source built to the same page. The first zip (6:26 PM PT) still names the three sponsors in its source: the owner is told to use only the new one. When v119 is live, the films' Rovente shots are redrawn with the new front.
 
 **Waiting on the owner:** the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone. (Answered Dec 27, 8:11 PM PT: the shout stays A; the app's one continue ad may also follow a SWAT wall.)
 
-**On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. **ChatGPT** films the trailers again (`briefs/chatgpt-trailers-2026-12-26.md`, branch `chatgpt/trailers-v2`): the Heat 5 trailer still says 50 and 150 mph, so it must not be posted.
+**ChatGPT's job now** (owner asked at 9:47 PM PT Dec 27): Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look at it, test it, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
+
+**On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. ChatGPT's trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged. **The owner halted all film work** (Dec 27, 10:13 PM PT): don't redraw the Rovente's shots, don't render anything new until they ask.
 
 **Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only. It merges v117 now; the main chat reviews and joins its steps.
 

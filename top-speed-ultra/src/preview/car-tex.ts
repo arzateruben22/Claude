@@ -494,17 +494,14 @@ export function badgeTex(n = 256, brand: 'rossini' | 'vela' | 'oc' = 'rossini'):
   });
 }
 
-// The Rovente's badge: our round R as a solid gold face with an italic R and a fine ring cut out of it (transparent; the
-// material cuts it at alpha 0.5; the black under it shows through). Drawn white: the material is gold.
+// The Rovente's badge (the owner's sheet, 2026-12-01): our round R as a gold ring and an italic R standing on the paint,
+// the paint showing between them (transparent; the material cuts it at alpha 0.5). Drawn white: the material is gold.
 export function goldBadgeTex(n = 256): THREE.Texture {
   return once('badgeGold' + n, () => {
     const [c, g] = canvas(n, n), h = n / 2;
     g.clearRect(0, 0, n, n);
-    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(h, h, h * 0.995, 0, Math.PI * 2); g.fill();
-    // (2026-12-27: a solid gold face, the R and a fine ring cut through it)
-    g.globalCompositeOperation = 'destination-out';
-    g.strokeStyle = '#000000'; g.lineWidth = n * 0.022; g.beginPath(); g.arc(h, h, h * 0.86, 0, Math.PI * 2); g.stroke();
-    g.font = `italic 900 ${n * 0.6}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.strokeStyle = '#ffffff'; g.lineWidth = n * 0.095; g.beginPath(); g.arc(h, h, h * 0.85, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#ffffff'; g.font = `italic 900 ${n * 0.66}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('R', h + n * 0.02, h + n * 0.045);
     return canvasTex(c, true);
   });

@@ -276,7 +276,10 @@ await ev(() => { hm.hold(false); window.__game.quitToMenu(); }); await p.waitFor
 await start(/Pursuit/); await sleep(1500);
 a = await ev(() => ({ map: hm.map(), heat: document.querySelector('.app').dataset.heat }));
 ok(!a.map && !!a.heat, `the heat box has the corner, as before (heat ${a.heat}, the map ${a.map ? 'up' : 'hidden'})`);
-await ev(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(3, { throttle: 1 }, 45); hm.hold(true); }); await sleep(600);
+// (held only once the first patrol car is on your tail: it comes 2.6 s into the chase, but a car in its place holds it back a third of a second
+// at a time, and in 2 starts of 60 it was not there yet at 3.25 s: no rear view, and the two checks of it below failed)
+a = await ev(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(3, { throttle: 1 }, 45); for (let i = 0; i < 50 && g.pur.tail < 0; i++) g.fastForward(0.1, { throttle: 1 }, 45); hm.hold(true); return { tail: Math.round(g.pur.tail), t: +g.pur.t.toFixed(1), cops: g.traffic.cops.length }; }); await sleep(600);
+ok(a.tail > 0, `the first patrol car is on your tail (${a.tail} m behind, ${a.t} s into the chase, ${a.cops} on the road)`);
 for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setCorner(c), corner); await sleep(500); await tidy(`Pursuit, the window ${corner}`, { column: false }); }
 // the police radio's line hangs under the rear view, in a car with its speed on its own dash too (this one: its speed box is short and
 // the rear view stands lower; until 2026-12-28 the line lay on it), a line of one row and one of two (made-up updates, so that they stand still)

@@ -90,8 +90,8 @@ export function CloudAccount(){
           <SafeEmblem/>
         </div>
         {!cloudEnabled?<><h3>Offline play</h3>
-          <p>Cloud backup and Sign in with Apple are unavailable in this build. You can keep playing without an account.</p>
-          <p>No gameplay data is sent to a server. Keep this device’s game data to retain your save.</p></>:
+          <p>You play without an account for now.</p>
+          <p>Your progress stays on this device and is sent nowhere. Clearing the game’s data deletes it.</p></>:
         ageState()==='under13'?<p>Accounts are unavailable. Keep playing offline.</p>:
         ageState()!=='ok'?<AgeGate/>:!id?
           <fieldset disabled={busy} data-cloud-open>
@@ -107,7 +107,7 @@ export function CloudAccount(){
             {save&&<p>{save.revision?'Saved version '+save.revision+' · '+Math.floor(Number(save.data['tsu.profile']?.xp||0))+' XP':'No cloud save yet.'}</p>}
             {confirm==='delete'?<>
               <h3>Delete your cloud account?</h3>
-              <p>This permanently removes your cloud save, wallet, purchases in the sandbox and analytics. Your offline progress stays here. Apple may ask you to confirm your identity.</p>
+              <p>This permanently removes your cloud save, wallet, test purchases and analytics. Your offline progress stays here. Apple may ask you to confirm your identity.</p>
               {deletingLoses({plaque:has('plaque-founder-edition'),waiting:carWaiting(id)}).map(t=><p key={t} data-delete-founder role="alert"><b>{t}</b></p>)}
               <p>Deleting the account won’t cancel Apple subscriptions. Manage them separately to stop renewals.</p>
               <a href={CLUB_LINKS.manage}>Manage Apple subscriptions</a>
@@ -115,7 +115,7 @@ export function CloudAccount(){
               <button data-delete-cloud onClick={apply}>Permanently delete account</button>
             </>:confirm?<><p>{confirm==='save'?'Replace the server copy with this device’s current progress?':'Replace local progress and reload? A copy of your current save will stay on this device.'}</p>
               <button className="oc-primary" onClick={apply}>Confirm</button><button onClick={()=>setConfirm('')}>Cancel</button></>:<>
-              <p>{remote?'You’re viewing your separate cloud wallet. Switch back to see the goals and rewards you earned on this device.':'Switch to the cloud wallet to use Apple sandbox purchases and claim Club benefits. Balances stay separate.'}</p>
+              <p>{remote?'You’re viewing your separate cloud wallet. Switch back to see the goals and rewards you earned on this device.':'Switch to the cloud wallet to test Apple purchases and claim Club benefits. Balances stay separate.'}</p>
               <button className="oc-wallet oc-primary" onClick={()=>selectCloudWallet(!remote)}>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10V6H5a2 2 0 0 1 0-4h12v4M3 4v14a2 2 0 0 0 2 2h15v-5m1-5h-5a2.5 2.5 0 0 0 0 5h5z"/></svg>
                 {remote?'Use device wallet':'Use cloud wallet'}

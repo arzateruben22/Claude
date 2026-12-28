@@ -89,7 +89,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
   const notes=[
     old?(oldSure(s).tempesta?oldStock(s):'Your next case keeps the old rules it came with.')+' A case you get now: '+pct(quote({...s,cases:[]}).tempesta.bp)+', no guarantee.':'',
     !t.forced&&next&&!next.pool[TEMPESTA.tier]?.includes(TEMPESTA.item)?'Your next case can\u2019t bring it: it was issued before the Tempesta joined the cases.':'',
-    casesNeedAccount()?'This build keeps cases on your account: sign in (free) to earn cases.':'',
+    casesNeedAccount()?'Your cases are kept on your account: sign in (free) to earn them.':'',
   ].filter(Boolean);
   const free=tempestaFree(buy), once='It comes once: after that, no case can bring it again.';
   const extra=[review?free:'',review?once:'',...notes].filter(Boolean);
@@ -324,14 +324,14 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
          try{recordAge(Number(v.get('year')),Number(v.get('month')),String(v.get('country')));setNote('');}
          catch(err){setNote(String(err));}
        }}>
-        <p>When were you born? Only your age band and storefront region stay on this device.</p>
+        <p>When were you born? Only your age group and store country are kept, on this device.</p>
         <input name="month" type="number" placeholder="Month" aria-label="Month" required min="1" max="12"/>
         <input name="year" type="number" placeholder="Year" aria-label="Year" required min="1900" max={new Date().getFullYear()}/>
         <select required name="country" aria-label="Storefront region" defaultValue=""><option value="">Storefront region</option><option value="US">United States</option><option value="BE">Belgium</option><option value="other">Other region</option></select><button>Continue</button>
        </form>:
        invalid?<p>{adult?'Case purchases require a US account, ages 13 and over. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
-       p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>Apple checkout is unavailable. No charge has been made.</p>:
-       (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed in this build.</p>:
+       p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>The App Store isn’t available right now. Nothing was charged.</p>:
+       (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed right now.</p>:
        (p||adult) && !ctx.signedIn?<><p>Sign in first. Your guest progress stays here when you switch accounts.</p><button onClick={signIn}>Store sign-in</button></>:
        short&&comingSoon?<p>Earn {cost-s.gems} more gems by playing.</p>:short?<><p>Short by {cost-s.gems} gems. The smallest sufficient pack is {short.product.name} for {dollars(short.product.cents)}{short.bonus?' plus '+short.bonus+' bonus gems':''}. You would have {short.leftover} left. You can keep playing for free.</p><button onClick={()=>go('Wallet')}>See packs</button></>:
        <>
@@ -464,7 +464,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <div className="ur-hero ur-case"><img src={closed} alt=""/><small>{collection} of {caseItems.length} collected</small>
           <h2>After Hours Case</h2>{s.cases.length>0&&<p className="ur-case-free">Earn cases free at 3 and 6 weekly goals.</p>}
           <span className="ur-case-n">{s.cases.length} unopened</span></div>
-        {!canOpen&&<p>Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.</p>}
+        {!canOpen&&<p>Cases can’t be opened right now. Yours are saved.</p>}
         <div className="ur-actions">
         {s.cases.length>0?<button className="ur-main ur-open" disabled={!canOpen} aria-label="Review open · Free" aria-description={'Open a case: '+s.cases.length+' ready. The exact odds come first'} onClick={()=>ask({type:'open'},'Open one case')}><Rw name="gift" size={22}/><span>Open a case</span><i>×{s.cases.length}</i></button>:
         <button className="ur-goalrow" onClick={()=>go('Tonight')}><Rw name="target" size={22}/><span>{freeDone?'Both free cases earned this week':'Free case at '+freeAt+' weekly goals'}<progress value={Math.min(count,freeAt)} max={freeAt} aria-hidden="true"/></span><b>{Math.min(count,freeAt)} / {freeAt}</b><Rw name="chev" size={18}/></button>}

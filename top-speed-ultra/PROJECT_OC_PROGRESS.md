@@ -1,5 +1,29 @@
 # Project OC: progress log
 
+## 2026-12-27, 10:11 PM PT: v119 is live (both links), built from dc3bf1694
+- **Without the Rovente's new front.** The owner wrote at 9:54 PM PT over a close-up of it: "That needs to be structured not curved etc". It is being rebuilt with straight edges and flat faces and goes live as its own update. Everything else that was ready went out now.
+- **Pursuit:**
+  - The phone's screen is calmer: the minimum speed is said once, the Busted bar stays while lanes are blocked, a new road's sign waits for a calm moment (12 s at most), the radio line hangs under the rear view.
+  - The Autopilot ring no longer goes out right in front of you (0 of 67 did; 35 of 46 were driven through in 12 runs), and police hardware keeps 4.5 s away from it.
+  - The SWAT wall has a lit board you can read from 4 s out, also on a climb (8 of 8 pictures; without the repair 0 of 8), a finer model and a crash you can see; police who come up behind stop behind your car.
+  - iPhone app only: the one "watch an ad to continue" works after a SWAT wall too (that run leaves the leaderboard), and the freeway is clear for 120 to 200 m when you are put back.
+- **Getting out:** the eye goes through the doorway, not through the rear pillar. Your own bay at both venues has no wheel stop any more (it stood in the low noses). The one-frame jump of the ground's colour at Vega & Vinnie's (v118: 40.7 to 45.3 in every run, limit 36) is gone.
+- **The Schefller's rooftop on Ultra:** at dusk a black block could cover half of the picture. One leaf of the mural had no width; its light came out as 0 / 0 and the glow spread it. 11 of 40 views before, 0 of 40 now.
+- **Garage:** the OC Vespera's Drive button is no longer hidden behind the bar at the bottom; Cars opens at its top; a colour asked for from another page stays in view; with the phone on its side both bodies of the Vespera show over Drive.
+- **Small:** the direction boards to Vega & Vinnie's show its name again (black since v111). Joining a group on foot moves nobody. Chad's line on the Driver page has lost a builders' note.
+- **Not in it:** the pale grey picture for about a second when you get out on HD and Ultra. Its repair kept the colours but uncovered a jump at the swap (15 to 18 levels, limit 9) and went too dark at night; it comes as a short dissolve later.
+- **Live:** main `1798438287-f956`, V&V `1798438290-d422`; game.js and parts.js have the built files' sums.
+- **Tests** (three rounds on up to nine machines, each against v118): the whole release list on 26b27b4bc, what changed since on 8b88876cc and on 346d96410: nothing new broken. The three repairs on top each with their own tests (the lots' alignment, roof 12/12, SWAT 8/8, 16/16, 6/6, chase 57/57, ground 27/27, no program made while driving at the venues and on the roof). On the released code itself: types, build, a tap tour without page errors, both page checks and the menu pages pass on another machine; the menu-picture check `carshd` was still running when it went live (result below)
+- **A joined code review** (four readers, each fault then doubted by another) found nothing that had to stop it. Small ones, being repaired for the next update: a car that slides sideways into the SWAT wall snaps straight; a nitro that burns at the crash keeps its flames (v118 too); an empty Busted bar flashes under the lanes at a roadblock on a phone; joining the party guest's own circle keeps him away; two faults of the iPhone app's ad-continue (v118 too).
+- **Fails on both versions, not blockers:** `park` (the test's display gap; the bar's frame callbacks 338 ms on v118, 368 on v119, one run each), `reg-social` 14/15, `chat-glass` (5 lines, Vega & Vinnie's sideways), `onfoot-talkwalk` (feet that slide, Vega & Vinnie's), `reg-scar` (the Rovente's hands: 21 skin points up to 24 mm in the wheel's rim), one `hudmap` line.
+- Not run: a real iPhone.
+
+## 2026-12-27, 9:23 PM PT: the complete video pack is with the owner
+
+- Three zips (340, 411 and 342 MB), because the app takes at most 500 MB a file; together 1.09 GB and 1,602 files: WHATS_NEW (180 changes), FACTS, STORY, TIMELINE, CREDITS, COLOURS, 38 recordings of 12 to 20 seconds (1920x1080, 60 fps, with the game's sound), the four redrawn films, 55 pictures, the logo and the app icon, the game as one offline page, the source and HOW_TO_RUN.
+- Checked before sending: seven independent checkers and one sceptic over every clip, film, picture and sentence (98 findings, all real, all closed); a cold run from the texts alone; the three zips unzipped into an empty folder equal the checked folder; from there, with the internet off, the game started and drove (94 mph on the I-405, no page error); the source installed and built to exactly the same page (sha256 b211f32c…). Browser: Chromium on a computer. Not tested: Safari, a real iPhone; nobody has listened to the sound, it was measured.
+- Privacy: no name, e-mail, phone, address, key or token of the owner found (262 pattern hits looked through, all known and public). Left out: the three sponsors, two real businesses' names and addresses, one link button, .env.example, notes, briefs, the owner's pictures, the iPhone wrapper, node_modules, caches, .git.
+
 ## 2026-12-27, 7:26 PM PT: v118 is live (both links), built from 1f07e50e1 (game code of 789cded20)
 - **In it (the last two of Sunday's eight jobs, and what v117 left):**
   - **The parked car in HD:** on the free look, Retro Low, at Diamond Boulevard and Vega & Vinnie's: smooth, shiny paint (it was blotchy), clean edges, calm asphalt round it (it had camouflage patches), dark vents, white paint that is white, a real shade under it, a

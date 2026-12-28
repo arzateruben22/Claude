@@ -402,13 +402,13 @@ export function lampsOff(g: THREE.Object3D) {
     let c = off.get(mat);
     if (!c) {
       const cc = mat.clone(); cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
-      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else cc.emissiveIntensity *= ((mat.userData.parkedGlow as number | undefined) ?? PARKED_GLOW) / glow;
+      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else cc.emissiveIntensity *= PARKED_GLOW / glow;
     }
     m.material = c;
   });
 }
 export const PARKED_GLOW = 0.03;
-const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.42, 0.44, 0.47), STEP_SHADE = 0.7, STEP_SHADE_SILVER = 0;   // (silver held down so far was slate blue at the swap, where the drive's is bright)
+const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.135, 0.14, 0.15), STEP_SHADE = 0.7, STEP_SHADE_SILVER = 0;   // (silver held down so far was slate blue at the swap, where the drive's is bright)
 
 /** Low's four plain wheels, faced with a bright lip and ten spokes (some 350 triangles, one draw): the step out of the
  *  car looks along its flank at the front wheel, and the drive's own wheel is there a frame before */
