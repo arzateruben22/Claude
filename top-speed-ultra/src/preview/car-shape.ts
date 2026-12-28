@@ -797,7 +797,7 @@ const SCARLATTA: ShapeParams = {
   // and a vent either side of the black spine's middle (its edge the mask's below: 0.33 m at z 0.93 to 0.12 m at 2.3)
   deckMesh: { z: [1.28, 1.92], x: [0.022, 0.04], edge: [0.33, 0.12], edgeZ: [0.93, 2.3] },
   diffuser: { half: 0.863, h: 0.405, z0: 1.85, fins: [-0.417, 0, 0.417] },
-  bonnetVents: { x: [0.17, 0.43], z: [-2.0, -1.5], n: 5, taper: 0.7 }, ventsQ: undefined,
+  bonnetVents: undefined, ventsQ: undefined,
   // the face: under the nose's lip (0.33 m, a crease drawn as a shut line) the chin flush with the nose (set back 6 or
   // 3 cm, the step tore in the skin's rows: dropped); the intakes either side of it set back 12 cm, black; no fins,
   // keel, fin stacks or cross bar; no corner intakes

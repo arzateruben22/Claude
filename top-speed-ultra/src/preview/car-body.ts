@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
+import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { noseCut, roventeNose } from './rovente-nose';
+import { creaseDrop, creaseX, noseCut, roventeNose, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -126,7 +126,8 @@ function makeBody(P: ShapeParams) {
   const dome = (z: number, a: number) => {
     if (z >= ND!.z1) return 0;
     const h = ND!.h(z), t = a / ND!.w(z);
-    return h > 0 && t < 1 ? h * (1 - t * t) ** 2 : 0;
+    // (fangs, the Rovente: a sharp crease down the middle, not a round crown)
+    return h > 0 && t < 1 ? h * (P.fangs ? (1 - t) ** 1.5 : (1 - t * t) ** 2) : 0;
   };
   // (hyperHood, the OC Hypercar's only (Sunday pass A): the front fenders raised over each front wheel outboard of one
   // soft crease along the front lid's shut line, fading toward the nose; over the shoulder's roll it eases back to
@@ -155,7 +156,7 @@ function makeBody(P: ShapeParams) {
   const deck = (z: number, a: number, Ws: number) => {
     const Fh = FH(z), Ys = Fh - DROP, xF = Ws - ROLL, C = CC(z);
     const hl = HH ? hoodLift(z) : 0;
-    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; const y = C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); return DK ? y + deckLift(z, a, y) : y; }
+    if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; const y = C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) - (P.fangs && z < -1.3 ? creaseDrop(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); return DK ? y + deckLift(z, a, y) : y; }
     const t = Math.min(1, (a - xF) / ROLL);
     return Ys + DROP * Math.sqrt(Math.max(0, 1 - t * t)) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, xF) * (1 - sstep(0, 1, t)) : 0);
   };
@@ -454,8 +455,15 @@ function makeBody(P: ShapeParams) {
     for (let k = 1; k < dense.length; k++) cum.push(cum[k - 1] + Math.hypot(dense[k][0] - dense[k - 1][0], dense[k][1] - dense[k - 1][1]));
     const L = cum[cum.length - 1];
     let kk = 0;
+    // (fangs, the Rovente: the bonnet's crease keeps one column of the skin from the nose to the screen, or it would
+    // cross them as a saw-tooth; the same share of the columns everywhere, easing back to even ones behind it)
+    let sC = 0, iC = 0;
+    if (P.fangs && z < -0.6) {
+      const cx = creaseX(z), k = dense.findIndex(([a]) => a <= cx), f = (dense[k - 1][0] - cx) / (dense[k - 1][0] - dense[k][0]);
+      iC = Math.round(nT * 0.66); sC = lerp(cum[k - 1] + (cum[k] - cum[k - 1]) * f, L * iC / nT, sstep(-1.3, -0.6, z));
+    }
     for (let i = 1; i <= nT; i++) {
-      const s = (i / nT) * L;
+      const s = !iC ? (i / nT) * L : i <= iC ? (i / iC) * sC : sC + ((i - iC) / (nT - iC)) * (L - sC);
       while (kk < cum.length - 2 && cum[kk + 1] < s) kk++;
       const f = (s - cum[kk]) / Math.max(1e-9, cum[kk + 1] - cum[kk]);
       pts.push([dense[kk][0] + (dense[kk + 1][0] - dense[kk][0]) * f, dense[kk][1] + (dense[kk + 1][1] - dense[kk][1]) * f]);
@@ -550,6 +558,11 @@ function makeBody(P: ShapeParams) {
       // openings
       const ax = Math.abs(c.x);
       // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
+      if (P.fangs && n.y > 0.3 && c.z < -1.5 && ventCut(ax, c.z) > -0.06) {
+        const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], f = q.map((k) => ventCut(Math.abs(pos[k * 3]), pos[k * 3 + 2]));
+        if (f.every((v) => v >= 0)) continue;
+        if (f.some((v) => v > 0)) { for (const [x0, x1, x2] of [[0, 1, 2], [1, 3, 2]]) clipTri([q[x0], q[x1], q[x2]], [f[x0], f[x1], f[x2]], idx); continue; }
+      }
       if (P.fangs && c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06) {
         const q = [i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (i + 1) * nj + j + 1], f = q.map((k) => noseCut(Math.abs(pos[k * 3]), pos[k * 3 + 1]));
         if (f.every((v) => v >= 0)) continue;
@@ -929,7 +942,7 @@ function makeBody(P: ShapeParams) {
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
     if (P.fangs) {
-      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, high, ledStrip, beamAt));
+      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, (z, y) => { const q = v3(body.side(z, y), y, z); warp(q); return q; }, high, ledStrip, beamAt));
     }
     else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const H = P.headBlocks, off = high ? 0.005 : 0.008, NO = high ? 48 : 28, NR = high ? 7 : 4, [cx, cy] = H.c, hw = H.w / 2, hh = H.h / 2;
@@ -2097,10 +2110,16 @@ function makeBody(P: ShapeParams) {
     // (noseBadge, the Rovente: on the nose's front face at that height, facing along the skin's normal there)
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
       const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, 0.0035, nrm);
-      const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
+      const disc = P.fangs ? new THREE.RingGeometry(0.0001, P.noseBadge.r, 40, 8) : new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();
       disc.applyMatrix4(new THREE.Matrix4().makeBasis(right, up, nrm)); disc.translate(p.x, p.y, p.z);
+      // (fangs: laid over the bonnet's sharp middle crease)
+      if (P.fangs) {
+        const dp = disc.attributes.position;
+        for (let k = 0; k < dp.count; k++) dp.setZ(k, frontSkin(dp.getX(k), dp.getY(k), 0).z - 0.009);
+        disc.computeVertexNormals();
+      }
       kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
     } else if (keep(v3(0, 0.5, ZF + 0.1))) {
       const z = P.noseStyle === 'vela' ? ZF + 0.16 : hyper ? ZF + 0.13 : ZF + 0.1, y = body.top(z, 0), nrm = body.topNormal(0, z);
@@ -2257,9 +2276,9 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
         ge.fillStyle = neutral ? 'rgba(170,178,188,0.45)' : 'rgba(30,111,216,0.45)'; ge.fillRect(x - 6, y - 10, 12, 20);
       }
     } else if (style === 'block') {
-      // block (the Rovente, the owner's sheet: two stacked warm-white blocks a side): one block over the whole map, a
-      // warm white light panel with a brighter core and a thin pale frame, its ends a touch dimmer
-      for (const [ctx, edge, body, core] of [[g, '#d9c6a4', '#f3e6cf', '#fff8ec'], [ge, '#7a5428', '#e2a862', '#ffdcaa']] as const) {
+      // block (the Rovente's arrows and brow lines, rovente-nose.ts): one light guide over the whole map, a white-hot core
+      // along its middle, its edges and ends a touch dimmer
+      for (const [ctx, edge, body, core] of [[g, '#c6cad2', '#f1f3f6', '#ffffff'], [ge, '#6a707c', '#dfe4ec', '#ffffff']] as const) {
         const fg = ctx.createLinearGradient(0, 0, 0, h);
         fg.addColorStop(0, edge); fg.addColorStop(0.14, body); fg.addColorStop(0.4, core); fg.addColorStop(0.6, core); fg.addColorStop(0.86, body); fg.addColorStop(1, edge);
         ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
