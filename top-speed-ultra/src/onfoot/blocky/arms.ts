@@ -34,7 +34,7 @@ import type { FaceId } from './faces';
 import { laced, lunaWears, mulc, put, rgb, SKIN_V, TONES } from './luna-cloth';
 import { KIND, lunaTile, PLAIN_UV } from './luna-paint';
 import { BANDS, HANDS, hasRealHands, toneOf, type CastHandsId, type HandsId, type RealHandsId, type RingSpec } from './real-hands';
-import { ahead, CUTS, castLook, fitRing, offRim, pressRing, turning, type CastPoints, type Turning } from './cast-hands';
+import { ahead, CUTS, castLook, fitRing, offRim, pressRing, supple, turning, type CastPoints, type Turning } from './cast-hands';
 import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
 
@@ -450,7 +450,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
         handVerts.push(skinM.verts - 1); handAttr.push(G.look[v * 6 + 3], part ? P.shape.nail.tip : G.look[v * 6 + 4] * (glove ? 0.7 : 1), glove ? 0 : part, G.look[v * 6 + 5]);
       }
       // (this frame seen from outside is a left hand's: the right hand's triangles turn)
-      for (let i = 0, e = glove ? G.skinIdx : G.idx.length; i < e; i += 3) idx.push(v0 + G.idx[i], v0 + G.idx[i + (side ? 1 : 2)], v0 + G.idx[i + (side ? 2 : 1)]);
+      const tri = cast && !moving ? supple(pos, G.idx, G.skinIdx, (v) => pos[v * 3] * held.fd[0] + pos[v * 3 + 1] * held.fd[1] + pos[v * 3 + 2] * held.fd[2]) : G.idx;
+      for (let i = 0, e = glove ? G.skinIdx : G.idx.length; i < e; i += 3) idx.push(v0 + tri[i], v0 + tri[i + (side ? 1 : 2)], v0 + tri[i + (side ? 2 : 1)]);
     }
     handSpan[side][1] = skinM.verts;
     if (glove) continue;
