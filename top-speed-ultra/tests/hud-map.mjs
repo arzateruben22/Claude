@@ -244,6 +244,7 @@ ok((await corner()) === 'map' && (await look()).map, 'the key brings the map bac
 // past 100 mph the map stands aside, so the key (and a tap from the sky) says when it comes; under 90 it is there
 const said = () => ev(() => [...document.querySelectorAll('.notices *')].filter((e) => !e.children.length && e.checkVisibility()).map((e) => e.textContent).join(' | '));
 for (const [from, sel] of [['off', '.mapbtn'], ['sky', '.corner']]) {
+  if (from === 'sky') await sleep(21000);      // (the same hint is not said twice within 20 s: notices.ts)
   await at(120); await ev((w) => window.__game.setCorner(w), from); await sleep(400); await p.locator(sel).tap({ timeout: 8000 }).catch(() => {}); await sleep(300);
   const text = await said(), up = (await look()).map, w = await corner(), slow = await at(80);
   ok(w === 'map' && !up && /shows under 90/.test(text) && slow.map, `turned on from ${from} at 120 mph it says when it comes ("${text}"), and at ${slow.mph} mph it is there (${slow.map})`);
