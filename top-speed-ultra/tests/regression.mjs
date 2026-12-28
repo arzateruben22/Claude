@@ -3189,8 +3189,8 @@ await group('modes', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'menu-garage-1280.png') });
     await page.locator('.nx-t [data-tab="race"]').click();   // (the Race tab goes back)
     await page.waitForSelector('.sheet.home .modes');
-    expect(r.menu && g.cards > 0 && g.slots === g.cards - 1, `slots: ${JSON.stringify([r, g])}`);
-    return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot (not the OC Vespera, a body)`;
+    expect(r.menu && g.cards > 0 && g.slots === g.cards - 1 - HALO_ON, `slots: ${JSON.stringify([r, g])}`);
+    return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot (not the OC Vespera or the OC Halo, bodies)`;
   });
 });
 
@@ -4828,7 +4828,7 @@ await group('progression', async (use) => {
     await page.locator('.gx-rail [aria-selected="true"] + [role="tab"]').click();
     await page.waitForFunction((d) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car !== d, r0.driving, { timeout: 30000 });
     const r2 = await read();
-    await page.waitForFunction((id) => window.__game.revealShow?.car === id || (id === 'oc-hyper' && window.__game.revealState.open), r2.centred, { timeout: 900000, polling: 500 });
+    await page.waitForFunction((id) => ((s) => !!s && (id === 'oc_halo' ? s.body === id : s.car === id))(window.__game.revealShow) || (id === 'oc-hyper' && window.__game.revealState.open), r2.centred, { timeout: 900000, polling: 500 });
     await page.screenshot({ path: path.join(OUT, 'garage-carousel-next-1280.png') });
     await page.locator('.car-track > .gcell.car.centred').focus();
     await page.keyboard.press('ArrowRight');
@@ -6510,7 +6510,7 @@ await group('phone', async (use) => {
     await centreCar(page, ids[1]);
     await page.waitForFunction((id) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car === id, ids[1], { timeout: 30000 });
     await game(page, () => document.querySelector('.car-rail').scrollIntoView({ block: 'start' }));
-    await page.waitForFunction((id) => window.__game.revealShow?.car === id && !!window.__game.cardShows, ids[1], { timeout: 900000, polling: 500 });
+    await page.waitForFunction((id) => ((s) => !!s && (id === 'oc_halo' ? s.body === id : s.car === id))(window.__game.revealShow) && !!window.__game.cardShows, ids[1], { timeout: 900000, polling: 500 });
     await page.screenshot({ path: path.join(OUT, 'phone-garage-carousel.png') });
     const r = await game(page, () => {
       const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
