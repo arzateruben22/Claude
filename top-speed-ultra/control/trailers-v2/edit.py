@@ -215,10 +215,10 @@ def print_frame(source, film, i, shot, f, title=True):
     if (shot=='v2-h2' and f<45) or (shot=='v2-h5' and f>=95):
         # The front faces away from the sunset. Open the shadow reds.
         pic = pic.point([round(x+0.28*x*(1-x/255)**2) for x in range(256)]+list(range(256))*2)
-    if shot in ('fr-fans','fr-wing','night-wings-v','night-valet-v'):
+    if shot in ('fr-fans','fr-snap','fr-wing','night-wings-v','night-valet-v'):
         # Keep the red doors legible against the dark sky and showroom
         # at phone size. The portrait camera sees more of both backgrounds.
-        lift = {'fr-fans': .63 if f<42 else .23, 'fr-wing': .54,
+        lift = {'fr-fans': .63, 'fr-snap': .23, 'fr-wing': .54,
                 'night-wings-v': .65, 'night-valet-v': .20}[shot]
         pic = pic.point([round(x+lift*x*(1-x/255)**2) for x in range(256)]*3)
     if shot=='fr-siren':
@@ -282,7 +282,7 @@ def expose(job, shots, build, reshoot, skip_capture):
         # Pilots and A/B/C hooks can come back from a single short range. Full
         # editorial takes always start from frame zero in one uninterrupted run.
         first,last = used[0],used[-1]
-        if name in SPARE or name in ('fr-fans','fr-photo'):
+        if name in SPARE or name in ('fr-fans','fr-snap','fr-photo'):
             first,last,used = 0,take['frames']-1,list(range(take['frames']))    # the cut skips or holds; the roll is whole
         if used != list(range(first,last+1)):
             raise ValueError('Camera range has holes: '+name)
