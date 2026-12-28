@@ -373,7 +373,8 @@ function trims(leaf: Record<-1 | 1, Kit>, K: Skin, high: boolean) {
     const k = leaf[s], n = high ? 40 : 16, m = high ? 12 : 5, M = podFrame(s), at = (f: number, z: number, y0 = 0) => Array.from({ length: n + 1 }, (_, j) => { const [x, y] = podRim((j / n) * Math.PI * 2, f); return v(x, y + y0, z).applyMatrix4(M); });
     const rows = lin(m).map((t) => at(Math.max(.02, Math.pow(Math.sin(Math.PI * .5 * Math.min(1, t * 1.02 + .001)), .55)), -POD.d / 2 + POD.d * t, .006 * (1 - t)));
     cell(k, 'pod', two(gridGeo(rows))); const z = POD.d / 2, look = v(0, 0, 1).transformDirection(M);
-    cell(k, 'black', two(gridGeo([rows[m], at(.955, z + .0025), at(POD.glass, z - .003)])));
+    // (its lip toward the driver is the housing's own silver, a fine black line inside it round the glass: all black, it was lost against the street at night)
+    cell(k, 'pod', two(gridGeo([rows[m], at(.955, z + .0025), at(.93, z + .0012)]))); cell(k, 'black', two(gridGeo([at(.93, z + .0012), at(POD.glass, z - .003)])));
     { const g = facing(gridGeo([at(POD.glass, z - .003), at(.001, z - .003)]), look), N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, look.x, look.y, look.z); cell(k, 'mirror', g); }
     const st = K.top.at(.875, -.69);
     cell(k, 'pod', pipe([[s * .872, st - .012, -.7], [s * .884, st + .03, -.695], [s * .925, st + .066, -.68], [s * .985, st + .088, -.665]], (t) => .007 + .004 * Math.abs(t - .5) * 2, high ? 18 : 6, high ? 12 : 6, (t) => .024 - .006 * t, v(0, 1, 0)));
