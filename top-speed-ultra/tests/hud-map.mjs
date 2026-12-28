@@ -249,6 +249,25 @@ a = await ev(() => ({ map: hm.map(), heat: document.querySelector('.app').datase
 ok(!a.map && !!a.heat, `the heat box has the corner, as before (heat ${a.heat}, the map ${a.map ? 'up' : 'hidden'})`);
 await ev(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(3, { throttle: 1 }, 45); hm.hold(true); }); await sleep(600);
 for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setCorner(c), corner); await sleep(500); await tidy(`Pursuit, the window ${corner}`, { column: false }); }
+// the road's sign shows for 8 s after a new road: with the window off too it keeps clear of the heat box, and there is no Map key
+{
+  const bad = [];
+  for (const corner of ['map', 'off']) for (const s of PHONES) {
+    await ev((c) => window.__game.setCorner(c), corner); await size(s); await sleep(250);
+    const r = await ev((safe) => {
+      const g = window.__game, R = document.querySelector('.hud'), key = document.querySelector('.mapbtn'), at = s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round); };
+      g.sendHud(); R.setAttribute('data-road-new', ''); hm.settle();
+      const out = { sign: hm.root().sign, clash: hm.clashes(safe), key: !!key && key.getBoundingClientRect().width > 0, road: at('.hud-road'), heat: at('.hud-heat') };
+      g.rearAt = -1e9; const v = g.rearPlace(innerWidth, innerHeight, innerHeight > innerWidth); out.rear = [v.x, v.top, v.x + v.w, v.top + v.h].map(Math.round); g.rearAt = -1e9;
+      R.removeAttribute('data-road-new'); return out;
+    }, s[2]);
+    const at = `${s[0]}x${s[1]}, ${corner}`;
+    if (!r.sign) bad.push(`${at}: no road sign`); if (r.key) bad.push(`${at}: a Map key`); if (r.clash.length) bad.push(`${at}: ${r.clash.join(', ')}`);
+    if (s[0] > s[1] && r.rear[1] > r.heat[1]) bad.push(`${at}: the rear view is pushed down to ${r.rear[1]}`);
+    if (s[0] === 852 || s[0] === 393 && s[1] === 739) console.log(`        ${at}: sign ${r.road}, heat ${r.heat}, rear view ${r.rear}`);
+  }
+  ok(!bad.length, `Pursuit with a new road's sign up: no Map key, the sign clear of the heat box${bad.length ? ': ' + bad.join('; ') : ''}`);
+}
 await ev(() => window.__game.setCorner('map'));
 
 console.log('an outing\'s result, and Cops & Robbers');

@@ -94,6 +94,7 @@
 .app[data-skin][data-hud="pl"] .corner { top: calc(var(--sa-t) + 14px); right: calc(var(--sa-r) + 14px); }
 .app[data-skin][data-hud="pl"] .hud-compass { top: calc(var(--sa-t) + 10px); right: calc(var(--sa-r) + 10px); }
 .app[data-skin][data-hud="pl"] .hud-road { top: calc(var(--sa-t) + 60px); right: var(--keys-r); width: 148px; }
+.app[data-skin][data-hud="pl"][data-heat] .hud-road { right: calc(var(--sa-r) + 198px); width: 110px; }   /* (left of the heat box; narrow, so the rear view keeps its place) */
 .app[data-skin][data-hud="pl"] .hud-bests { top: calc(var(--sa-t) + var(--map) + 24px); right: calc(var(--sa-r) + 10px); transition: top 300ms var(--ease-out); }
 .app[data-skin][data-hud="pl"]:not([data-heat]):has(.corner.map) .hud[data-fast] .hud-bests { top: calc(var(--sa-t) + 10px); width: calc(var(--map) + 8px); min-width: 0; transition: top 300ms var(--ease-out) 300ms, width 0s linear 300ms; }   /* (its top, not a transform: a phone turned at speed would add the two) */
 /* an outing's result card, and a round of Cops & Robbers with its own, sit under the map upright (they were 105 and 111 px down,
