@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import type { DriverLook } from '../../game/drivers';
 import type { DriverArms, HandPose } from '../../preview/hands';
 import { armRoom, ROOM_SHOULDER } from '../../preview/hands';
-import { handBasis, stepHand, withBody, type ArmStep } from '../../preview/hands-step';
+import { handBasis, highest, PALM, stepHand, withBody, type ArmStep } from '../../preview/hands-step';
 import { reach } from '../../preview/hands-sdf';
 import { EYE, GRIP, WHEEL_AT, WHEEL_TILT } from '../../preview/spec';
 import { rimFor, rimOf } from './rims';
@@ -552,6 +552,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // getting out and back in (hands-step.ts): the step now, how far each hand has opened off the rim, the hand's frame (along it, out of
   // its back) from its bone's, and the palm's middle from the wrist (a block fist rests on its fingers)
   let step: ArmStep | null = null;
+  const shoulders = [new THREE.Vector3(), new THREE.Vector3()];      // (where they are, also of an arm that is not drawn: tests/getout-arms.mjs)
   const opened = [0, 0], inHand = HF.map((_, i) => qTiltInv.clone().multiply(handBasis(lenC[i], backC[i], new THREE.Quaternion()))), outOfHand = inHand.map((q) => q.clone().invert());
   const palm: [number, number] = real || look.slim ? [0.07 * k, 0.026 * k] : [0.02 * k, 0.09 * k], frameQ = new THREE.Quaternion(), poleV = new THREE.Vector3();
   const pose = (angle: number, bind: boolean, dtIn?: number) => {
@@ -603,7 +604,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const tw = 2 * Math.atan2(dq.x * fdir.x + dq.y * fdir.y + dq.z * fdir.z, dq.w);
       const twist = twistQ.setFromAxisAngle(fdir, tw * (0.5 - 0.35 * tuck));
       s.fore.position.copy(E); s.fore.quaternion.copy(twist).multiply(swing).multiply(s.bindFore);
-      s.upper.position.copy(S); s.upper.quaternion.setFromUnitVectors(s.bindUpperDir, udir).multiply(s.bindUpper);
+      shoulders[s.side].copy(S); s.upper.position.copy(S); s.upper.quaternion.setFromUnitVectors(s.bindUpperDir, udir).multiply(s.bindUpper);
       const o3 = s.side * 3;
       sunPts[o3].copy(gripRel[s.side]).applyQuaternion(s.hand.quaternion).add(s.hand.position);
       sunPts[o3 + 1].copy(wrist); sunPts[o3 + 2].copy(E);
@@ -963,12 +964,24 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     withSunShade(m.material as THREE.Material, sunU, rotU, worldU, outU);
     group.add(m);
   }
+  // (getting out and in: an arm of which only fingers are left at the picture's lower edge is not drawn, and one that is nowhere in it stays as it was; hands-step.ts PALM. Measured on
+  // its own points, each carried by its first bone: all of a hand's (not of the closed one that holds the wheel, which the open one stands in for), every fourth of a sleeve's)
+  const clipM = new THREE.Matrix4(), drawn = [true, true]; let points: { at: THREE.BufferAttribute; bone: number; list: number[] }[] | null = null;
+  const letGo = () => {
+    points ??= meshes.flatMap((m) => { const B = m.geometry.attributes.skinIndex, by = bones.map((): number[] => []), unseen = new Set(m.geometry === handGeo ? heldIdx.flat() : []); for (let v = 0; v < B.count; v++) if (!unseen.has(v) && (B.getX(v) % 3 === 2 || v % 4 === 0)) by[B.getX(v)].push(v); return by.map((list, bone) => ({ at: m.geometry.attributes.position as THREE.BufferAttribute, bone, list })).filter((p) => p.list.length); });
+    for (const side of [0, 1]) {
+      let top = 1; const mine = bones.slice(side * 3, side * 3 + 3);
+      if (step) { top = -1; for (const b of mine) { b.scale.setScalar(1); b.updateMatrix(); } for (const p of points) if ((p.bone / 3 | 0) === side) top = Math.max(top, highest(p.at.array, p.list, clipM.multiplyMatrices(step.view, bones[p.bone].matrix).multiply(skeleton.boneInverses[p.bone]))); }
+      const on = top > 0 ? top >= PALM : drawn[side]; if (on && drawn[side]) continue;
+      drawn[side] = on; for (const b of mine) { b.scale.setScalar(on ? 1 : 1e-6); if (!on) b.position.copy(mine[1].position); }      // (all of it in one point: from joint to joint it left specks)
+    }
+  };
   let tris = 0;
   for (const m of meshes) tris += (m.geometry.index ? Math.min(m.geometry.index.count, m.geometry.drawRange.count) : m.geometry.attributes.position.count) / 3;
   const buildMs = performance.now() - t0;
   return {
     group,
-    setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); if (real) hands(); if (!still) glint.value = rad * 0.9; },
+    setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); if (real) hands(); if (step || !drawn[0] || !drawn[1]) letGo(); if (!still) glint.value = rad * 0.9; },
     setPose(p: HandPose, immediate = false) {
       for (const of of off) of.goal = 0;
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
@@ -997,7 +1010,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     },
     stats: { buildMs, tris, calls: meshes.length, meshMs: 0, accMs: 0 },
     grip: { right: HF[0].grip.clone(), left: HF[1].grip.clone() },
-    sunPoints: sunPts,
+    sunPoints: sunPts, shoulders,
     setSunVisibility(v: ArrayLike<number>, world = 1) {
       worldU.value = Math.min(1, Math.max(0, Number.isFinite(world) ? world : 1));
       for (let i = 0; i < SUN_PTS; i++) { const p = sunPts[i]; sunU.value[i].set(p.x, p.y, p.z, Math.min(1, Math.max(0, Number.isFinite(v[i]) ? v[i] : 1))); }
