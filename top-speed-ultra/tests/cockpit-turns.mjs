@@ -86,7 +86,7 @@ async function paint(plugins,qualities) {
       // outer band contains redline and tick paint, with numerals within.
       function analog(quality,n) {
         const c=D.tachTextures(n).emissiveMap.image;
-        const rgba=c.getContext('2d').getImageData(0,0,n,n).data;
+        const rgba=c.data??c.getContext('2d').getImageData(0,0,n,n).data;
         const pixels=new Uint8Array(n*n);
         for(let i=0;i<n*n;i++) {
           if(Math.max(rgba[4*i],rgba[4*i+1],rgba[4*i+2])<=90)continue;

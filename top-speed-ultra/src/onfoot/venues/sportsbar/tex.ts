@@ -188,8 +188,8 @@ export function bladeTex() {
     if (closed) { g.font = `700 30px ${SANS}`; g.fillText('Closed', 128, 370); g.font = `600 22px ${SANS}`; g.fillText(closed, 128, 408); }
     else { rr(g, 52, 330, 152, 70, 10); g.fillStyle = '#b8322a'; g.fill(); g.fillStyle = PALETTE.cream; g.font = `700 40px ${SERIF}`; g.fillText('OPEN', 128, 380); }
   };
-  const tex = canvasTex(256, 512, paint(null));
-  return { tex, draw: (_n: number, closed: string | null) => repaint(tex, 256, 512, paint(closed)) };
+  const tex = canvasTex(256, 512, paint(null)); let last: string | null = null;
+  return { tex, draw: (_n: number, closed: string | null) => { if (closed !== last && repaint(tex, 256, 512, paint(closed))) last = closed; } };
 }
 
 /** the still test card every screen shows in S1: our colour bars, the glyph and a SIMULATED tag in the corner */
