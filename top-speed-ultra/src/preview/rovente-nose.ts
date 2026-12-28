@@ -67,7 +67,7 @@ const broad = (z: number) => 1 - sstep(-1.0, -0.55, z);
 const planes = (z: number, a: number, fender: (a: number) => number) => {
   // (each line's height at the nose, on the crest and at the screen's foot)
   const n = z < CREST, t = n ? clamp((z - TIP) / (CREST - TIP), 0, 1) : (z - CREST) / (FOOT - CREST), y = (tip: number, crest: number, foot: number) => (n ? lerp(tip, crest, t) : lerp(crest, foot, t));
-  const P = [[0, y(0.388, 0.506, 0.632)], [innerX(z), y(0.364, 0.4985, 0.608)], [creaseX(z), y(0.35, 0.501, 0.713)]];
+  const P = [[0, y(0.318, 0.506, 0.632)], [innerX(z), y(0.326, 0.4985, 0.608)], [creaseX(z), y(0.338, 0.501, 0.713)]];
   // (outboard of the outer crease the round fender, its foot drawn to that crease and easing out of it before its crown)
   const xr = P[2][0];
   if (a > xr) { const u = clamp((a - xr) / (SOFT - xr), 0, 1);
@@ -199,6 +199,8 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     // (its middle and its lean drawn smooth, so it runs on in one line where it crosses the bonnet's edge)
     const soft = (h: V3[]) => { for (let t = 0; t < 10; t++) { const c = h.map((q) => q.clone()); for (let i = 1; i < m; i++) h[i].addScaledVector(c[i - 1].add(c[i + 1]).multiplyScalar(0.5).sub(c[i]), 0.5); } return h; };
     const mid = soft(half.map(([x, y]) => { const q = on(x, y); q.z = Math.min(q.z, on(x, y - 0.004).z + 0.004); return q; }));
+    // (drawing it smooth pulls it back into the nose's round tip, where paint broke through the bar: never behind the skin)
+    mid.forEach((q, i) => { q.z = Math.min(q.z, on(half[i][0], half[i][1]).z); });
     const lean = soft(half.map(([x, y]) => on(x, y + 0.006).sub(on(x, y - 0.006)).normalize())), face = soft(half.map(([x, y]) => on(x, y, 1).sub(on(x, y))));
     const row = (k: number, off: number) => { const h = mid.map((q, i) => q.clone().addScaledVector(lean[i], k * half[i][2]).addScaledVector(face[i], off)); return [...h.slice(1).reverse().map((q) => v3(-q.x, q.y, q.z)), ...h]; };
     // (a low bar with its sides sunk in the paint: lying on it, it came and went where the skin's facets are coarse)

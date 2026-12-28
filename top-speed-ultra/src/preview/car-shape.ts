@@ -772,8 +772,8 @@ const SCARLATTA: ShapeParams = {
   // the fender pods stand up sooner off the nose, so their fronts carry the lamps; (pass 3: and the haunch: the
   // shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
   FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.949], [1.56, 0.973], [1.8, 0.967], [1.95, 0.945], [2.1, 0.925], [2.2, 0.913], [2.29, 0.903]]),
-  nose: { R: 0.28, p: 2.6, Ry: 0.03, tuck: 0.05, tuckY: 0.36 },
-  noseV: undefined, planSweep: { z0: -1.7, k: [[0, 1], [0.15, 0.88], [0.31, 0.7], [0.45, 0.56], [0.6, 0.45], [0.75, 0.36], [0.85, 0.3], [0.92, 0.26], [1.0, 0.2]] },
+  nose: { R: 0.28, p: 2.6, Ry: 0.012, tuck: 0.05, tuckY: 0.36 },
+  noseV: undefined, planSweep: { z0: -1.7, k: [[0.0, 1], [0.111, 0.88], [0.262, 0.7], [0.398, 0.56], [0.547, 0.45], [0.695, 0.36], [0.795, 0.3], [0.864, 0.26], [0.944, 0.2]] },
   // (Sunday's cars pass B, the owner's direction for the hood from the seat, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md,
   // "the same principle for the rovente": from the driver's eye the ridge's far end, 10 cm over the deck near the nose,
   // stood up in the middle of the bonnet's band as a hump between two dips, the pods either side. A third lower and

@@ -342,7 +342,7 @@ function makeBody(P: ShapeParams) {
   const PS = P.planSweep ? { z0: P.planSweep.z0, k: curve(P.planSweep.k) } : null;
   const sweep = (x: number, z: number) => {
     const d = PS!.z0 - z; if (d <= 0) return z;
-    const a = Math.abs(x), k = PS!.k(Math.sqrt(a * a + 0.0016) - 0.04), u = d / (PS!.z0 - ZF);
+    const a = Math.abs(x), k = PS!.k(Math.sqrt(a * a + 0.01) - 0.1), u = d / (PS!.z0 - ZF);
     return PS!.z0 - d / (1 + (1 / k - 1) * u);
   };
   const warp = (p: V3) => {
