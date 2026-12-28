@@ -2,6 +2,7 @@
 // modes, sound, navigation, and the numbers the HUD shows.
 
 import { RIDE_AT, RIDE_FROM, TEST_RIDE, canTestRide } from './testRide';
+import { takePearlOff } from '../ultra/pearl';
 import { AURORA, carDoorKind, fitted, fittedBody, wearBody, wearPearl, study, watchBodywork, type Body, type View } from '../ultra/atelier';
 import type { Study } from '../ultra/hoverStudy';
 import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
@@ -2675,6 +2676,7 @@ export class Game {
   }
   // a stage's car in its show's paint and finish, and the Aurora wrap's own pearl over them (ultra/pearl.ts)
   private restyleStage(stage: RevealStage, sh: StageShow, q: 'high' | 'phone') {
+    takePearlOff(stage.car);   // (a stage that wore Aurora: its panels take the new paint again)
     restyleCar(stage.car, q, sh.car as CarId, { paint: sh.paint, finish: sh.look?.finish ?? null, caliper: sh.look?.caliper ?? null });
     if (sh.look?.id === AURORA) wearPearl(stage, sh.car as CarId, q);
   }
