@@ -11,13 +11,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), SRC = path.join(ROOT, 'src'), OUT = path.join(ROOT, 'tests/out/held'), none = process.argv.includes('--none'); mkdirSync(OUT, { recursive: true });
 const file = path.join(OUT, 'held.cjs');
 await build({
-  stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson, CAST_IDS } from './onfoot/cast'; export { B } from './onfoot/people/body'; export { ClipLayer } from './onfoot/engine/sim/clips';
-    export { Holding } from './onfoot/engine/hold-pose'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
+  stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson, CAST_IDS } from './onfoot/cast'; export { driverPerson } from './onfoot/lot57/driver'; export { B } from './onfoot/people/body'; export { ClipLayer } from './onfoot/engine/sim/clips';
+    export { Holding, LIP } from './onfoot/engine/hold-pose'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
   outfile: file, bundle: true, format: 'cjs', platform: 'node', target: 'es2022', logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"' },
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.glb': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl', '.css': 'empty' },
   plugins: [{ name: 'game', setup(b) { b.onResolve({ filter: /^@game\// }, (a) => b.resolve('./' + a.path.slice(6), { resolveDir: SRC, kind: 'import-statement' })); b.onResolve({ filter: /\?url$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.replace(/\?url$/, '')) })); } }],
 });
-const { THREE, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
+const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
+/** a driver who is none of the characters: the people builder's own body */
+const plainDriver = () => driverPerson({ id: 'closer', pres: 'm', skin: 1, car: 'rossini-gt', name: 'Driver', character: null });
 let bad = 0; const mm = (v) => (v * 1000).toFixed(0);
 { const t = readFileSync(path.join(SRC, 'onfoot/venues/sportsbar/life.ts'), 'utf8'), ok = /this\.clips\.apply\(p, dt\);[^;]*;\s*this\.hold\.step\(p, dt, /.test(t); if (!ok) bad++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  the venue holds your arm after your clips`); }
 const meshes = (p) => { const L = []; p.group.traverse((o) => { if (o.isSkinnedMesh) { let v = true; for (let x = o; x; x = x.parent) v &&= x.visible; if (v) L.push(o); } }); return L; };
@@ -31,9 +33,9 @@ function points(p) {
 }
 const ARM = /^(arm|fore|hand|fing|index|middle|ring|little|thumb|clav|watch|prop)/i, HAND = (s) => new RegExp(`^(hand|fing|(index|middle|ring|little|thumb)\\d)${s}$`);
 /** how deep any of `pts` is inside the body: behind the nearest piece of it, straight in */
-function deep(parts, pts, top) {
+function deep(parts, pts, top, only = null) {
   let worst = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3(), t3 = new THREE.Triangle(), box = new THREE.Box3().setFromPoints(pts).expandByScalar(0.09), T = [];
-  for (const { o, bone, I } of parts) for (let i = 0; i < I.length; i += 3) { const [x, y, z] = [I[i], I[i + 1], I[i + 2]]; if (ARM.test(bone[x]) || ARM.test(bone[y]) || ARM.test(bone[z]) || /^(head|neck|hair|tress)/.test(bone[x])) continue; a.fromArray(o, x * 3); if (!box.containsPoint(a)) continue; b.fromArray(o, y * 3); c.fromArray(o, z * 3); T.push([a.clone(), b.clone(), c.clone()]); }
+  for (const { o, bone, I } of parts) for (let i = 0; i < I.length; i += 3) { const [x, y, z] = [I[i], I[i + 1], I[i + 2]]; if (only ? !(only.test(bone[x]) && only.test(bone[y]) && only.test(bone[z])) : ARM.test(bone[x]) || ARM.test(bone[y]) || ARM.test(bone[z]) || /^(head|neck|hair|tress)/.test(bone[x])) continue; a.fromArray(o, x * 3); if (!box.containsPoint(a)) continue; b.fromArray(o, y * 3); c.fromArray(o, z * 3); T.push([a.clone(), b.clone(), c.clone()]); }
   // (a point is inside when a ray out of it, whichever of six ways, meets the back of the cloth or the skin first)
   const ray = new THREE.Ray(), ways = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0.6, 0.5, 0.62]].map((v) => new THREE.Vector3(...v).normalize());
   for (const p of pts) { let best = 9, side = 0; for (const [A, Bb, C] of T) { t3.set(A, Bb, C); t3.closestPointToPoint(p, q); const d = q.distanceTo(p); if (d < best - 1e-6) { best = d; t3.getNormal(n); side = n.dot(q.clone().sub(p)); } }
@@ -45,18 +47,34 @@ const SEATS = [['on a stool', 0.78, 'stool'], ['on a chair', 0.47, 'chair'], ['i
 const ONLY = process.argv.find((a) => a.startsWith('--who='))?.slice(6).split(',');
 { const t0 = Date.UTC(2026, 11, 28, 5, 0, 0, 3), s = []; for (let i = 0; i < 600; i++) s.push((liveClock(new Date(t0 + Math.round((i + 1) * 50 / 3))).hour - liveClock(new Date(t0 + Math.round(i * 50 / 3))).hour) * 3.6e6);
   const lo = Math.min(...s), hi = Math.max(...s), ok = lo > 10 && hi < 25; if (!ok) bad++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  the live clock at 60 frames a second: ${lo.toFixed(1)} to ${hi.toFixed(1)} ms a frame`); }
-/** a sip with the hold against the clip alone (whose hand goes to the mouth): how far off at the top, the longest way in one frame, how far off the hold without a sip at the end */
-function sip(id, seat) {
-  const run = (held, sips = true) => { const p = buildPerson({ ...castPerson(id), quality: 'high', lod: 1 }), clips = new ClipLayer(), hold = new Holding(), at = []; p.group.userData.floor = 0; p.play('idle');
-    const step = () => { p.update(1 / 60); clips.apply(p, 1 / 60); if (held) hold.step(p, 1 / 60, true, false, clips); p.group.updateMatrixWorld(true); return handPoint(p, 'R', new THREE.Vector3(), 'cup').clone(); };
-    if (seat) { p.group.userData.seatKind = seat[2]; p.group.position.set(0, seat[1] - 0.47, -0.55); p.play('sit'); } for (let i = 0; i < 150; i++) step(); at.push(step()); if (sips) clips.play(p, 'drink', { upper: true }); for (let i = 0; i < 160; i++) at.push(step()); const e = p.eyes(new THREE.Vector3()); p.dispose(); return { at, e }; };
-  const a = run(true), b = run(false), c = run(true, false); let top = 0, jump = 0; for (let i = 51; i < 100; i++) top = Math.max(top, a.at[i].distanceTo(b.at[i])); for (let i = 1; i < a.at.length; i++) jump = Math.max(jump, a.at[i].distanceTo(a.at[i - 1]));
-  return { top, jump, end: a.at.at(-1).distanceTo(c.at.at(-1)), mouth: b.at[75].distanceTo(b.e), low: a.at[0].distanceTo(a.e) };
+/** how deep any of `pts` is inside the head (the face, the hair over it, the neck) */
+const HEADS = /^(head|neck|hair|tress|jaw)/;
+/** the glass's points and the line down its middle, held at `hp` and leaning by `lean` */
+const glassAt = (hp, lean) => { const L = []; for (let v = 0; v < glass.count; v++) L.push(new THREE.Vector3(glass.getX(v), glass.getY(v) - 0.07, glass.getZ(v))); for (let k = 0; k < 7; k++) L.push(new THREE.Vector3(0, k * 0.0225 - 0.07, 0)); return L.map((v) => v.applyQuaternion(lean).add(hp)); };
+/** a sip: how near the rim comes to the lips at the top and how far the glass is tipped there, the longest way in one frame, how far off the hold it ends, and on the way
+ *  up, there and down again how deep the glass or the hand is in the head or the body, a finger in the glass, and how far the wrist bends */
+function sip(id, seat, lod) {
+  const run = (sips) => { const p = buildPerson({ ...(id === 'plain' ? plainDriver() : castPerson(id)), quality: 'high', lod }), clips = new ClipLayer(), hold = new Holding(), at = []; p.group.userData.floor = 0; p.play('idle');
+    const step = () => { p.update(1 / 60); clips.apply(p, 1 / 60); hold.step(p, 1 / 60, true, false, clips); p.group.updateMatrixWorld(true); return handPoint(p, 'R', new THREE.Vector3(), 'cup').clone(); };
+    if (seat) { p.group.userData.seatKind = seat[2]; if (seat[2] === 'booth') p.group.userData.booth = { x: 0.62, z: 0 }; p.group.position.set(0, seat[1] - 0.47, seat[2] === 'booth' ? 0 : -0.55); p.play('sit'); } for (let i = 0; i < 200; i++) step(); at.push(step());
+    const r = { at, rim: 9, tip: 0, late: 0, face: 0, body: 0, finger: 0, wrist: 0, what: '' }; if (sips) clips.play(p, 'drink', { upper: true });
+    for (let i = 0; i < 160; i++) { const hp = step(); at.push(hp); if (!sips) continue; const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hold.lean), tip = up.angleTo(new THREE.Vector3(0, 1, 0)) * 57.3; if (i > 142) r.late = Math.max(r.late, tip);
+      if (i === 75) { const lips = p.mouth(new THREE.Vector3()), c = hp.clone().addScaledVector(up, 0.065), d = lips.clone().sub(c); d.addScaledVector(up, -d.dot(up)).setLength(0.04); r.rim = c.add(d).distanceTo(lips); r.tip = tip; r.toward = up.dot(lips.clone().sub(p.group.position).setY(0).normalize()); }
+      if (i % 6) continue; const parts = points(p), hand = [], lower = []; for (const { o, bone } of parts) for (let v = 0; v < bone.length; v++) if (HAND('R').test(bone[v])) hand.push(new THREE.Vector3().fromArray(o, v * 3)); else if (bone[v] === 'foreR') lower.push(new THREE.Vector3().fromArray(o, v * 3));
+      r.wrist = Math.max(r.wrist, 2 * Math.acos(Math.min(1, Math.abs(p.group.getObjectByName('handR').quaternion.w))) * 57.3);
+      for (const [w, pts] of [['glass', glassAt(hp, hold.lean)], ['hand', hand.filter((_, k) => k % 3 === 0)], ['forearm', lower]]) { const f = deep(parts, pts, {}, HEADS), b = w === 'forearm' ? 0 : deep(parts, pts, {}); if (f > r.face) { r.face = f; r.what = `${w} in the head at ${i}`; } if (b > r.body) { r.body = b; r.where = `${w} in the body at ${i}`; } }
+      const inv = hold.lean.clone().invert(), v = new THREE.Vector3(); for (const h of hand) { v.copy(h).sub(hp).applyQuaternion(inv); const y = v.y + 0.07; if (y < 0 || y > 0.135) continue; r.finger = Math.max(r.finger, 0.031 + 0.009 * y / 0.135 - Math.hypot(v.x, v.z)); } }
+    p.dispose(); return r; };
+  const r = run(true), c = run(false); r.jump = 0; for (let i = 1; i < r.at.length; i++) r.jump = Math.max(r.jump, r.at[i].distanceTo(r.at[i - 1])); r.end = r.at.at(-1).distanceTo(c.at.at(-1)); return r;
 }
-for (const id of none ? [] : ONLY ?? [...new Set([...CAST_IDS, 'chad', 'chadaline', 'luna'])]) for (const seat of [null, SEATS[0]]) {
-  const s = sip(id, seat), ok = s.top < 0.01 && s.jump < 0.06 && s.end < 0.002 && s.mouth < s.low - 0.15; if (!ok) bad++;
-  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, a sip ${seat ? seat[0] : 'standing'}: at the top ${mm(s.top)} mm from the clip's hand (${mm(s.mouth)} mm from the eyes, held ${mm(s.low)}), at most ${mm(s.jump)} mm a frame, back within ${mm(s.end)} mm`);
+for (const a of process.argv) { const m = /^--lip-(\w+)=(.+)$/.exec(a); if (m) LIP[m[1]] = +m[2]; }
+const EVERY = ONLY ?? [...new Set([...CAST_IDS, 'chad', 'chadaline', 'luna', 'plain'])];
+for (const id of none ? [] : EVERY) for (const seat of [null, SEATS[0], SEATS[2]]) {
+  const s = sip(id, seat, 1), ok = s.rim < 0.04 && s.tip > 35 && s.tip < 50 && s.toward < 0 && s.late < 1 && s.jump < 0.06 && s.end < 0.002 && s.face < 0.004 && s.body < 0.004 && (id === 'plain' || s.finger < 0.006);   // (the builder's own hand has no fingers to lay round a thing: the glass has always stood in its palm)
+  if (!ok) bad++;
+  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, a sip ${seat ? seat[0] : 'standing'}: the rim ${mm(s.rim)} mm from the lips, tipped ${s.tip.toFixed(0)} degrees${s.toward < 0 ? '' : ' THE WRONG WAY'}, at most ${mm(s.jump)} mm a frame, back within ${mm(s.end)} mm; in the head ${mm(s.face)} mm ${s.what}, in the body ${mm(s.body)} mm ${s.where ?? ''}, a finger in the glass ${mm(s.finger)} mm; the wrist ${s.wrist.toFixed(0)}`);
 }
+if (process.argv.includes('--sip')) process.exit(bad ? 1 : 0);
 for (const id of ONLY ?? [...new Set([...CAST_IDS, 'chad', 'chadaline', 'luna'])]) for (const lod of [0, 1]) {
   const lines = [];
   for (const what of ['glass', 'basket', 'both']) for (const [pose, h, kind] of [['standing', 0, null], ['walking', 0, null], ...SEATS]) {

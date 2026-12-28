@@ -34,18 +34,71 @@ export function carry(p: Person, side: 'R' | 'L', k: number, q: THREE.Quaternion
   holdArm(p, side, k, q, ax, 0.2 * (p.seated?.() ?? 0), arm, fore, hand, -4 + 22 * wide); if (side === 'R') level(hand, k, q, ax);
 }
 const WIDE = [0.12, 0.2];
+/** a glass's own shape (sim/held.ts): held this far over its foot, the rim this far over that, as wide as this */
+export const GLASS = { grip: 0.07, rim: 0.065, r: 0.04 };
+const X = Array.from({ length: 18 }, () => new THREE.Vector3()), Q = Array.from({ length: 6 }, () => new THREE.Quaternion()), _m = new THREE.Matrix4();
+/** the turn that takes one pair of directions (the second is squared to the first) onto another */
+function turnOf(a: THREE.Vector3, b: THREE.Vector3, a2: THREE.Vector3, b2: THREE.Vector3, out: THREE.Quaternion) {
+  const n = X[10].crossVectors(a, b).normalize(), o = X[11].crossVectors(n, a); out.setFromRotationMatrix(_m.makeBasis(a, o, n)).invert();
+  n.crossVectors(a2, b2).normalize(); o.crossVectors(n, a2); return out.premultiply(Q[5].setFromRotationMatrix(_m.makeBasis(a2, o, n)));
+}
+/** the right arm with the glass at the lips: the rim's near edge on them, the glass tipped back by `tip`, the hand round it as the
+ *  hold has it (its fingers across, its thumb to the rim), the elbow bent to reach, out to the side and down. Into Q[0..2]: arm, forearm, hand */
+function atLips(p: Person, tip: number, arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D): boolean {
+  const fing = hand.children.find((c) => c.name === 'fingR'), head = p.group.getObjectByName('head'); if (!p.mouth || !fing || !head || !arm.parent) return false;
+  const [lips, fwd, up, axis, grip, S, ofs, wrist, elbow, along, , , out, pole, f0, z, t, w] = X, a = p.rig.armAngle, u = hand.userData;
+  p.mouth(lips); head.getWorldQuaternion(Q[3]); fwd.set(0, 0, 1).applyQuaternion(Q[3]).setY(0).normalize(); up.set(0, 1, 0);
+  axis.copy(up).multiplyScalar(Math.cos(tip)).addScaledVector(fwd, -Math.sin(tip));
+  // (from the lips to the middle of the rim, then down the glass to where the hand is; 4 mm clear of the skin)
+  grip.copy(lips).addScaledVector(fwd, 0.004 + GLASS.r * Math.cos(tip)).addScaledVector(up, GLASS.r * Math.sin(tip)).addScaledVector(axis, -GLASS.rim);
+  if (u.palmWay) ofs.copy(u.palmAt as THREE.Vector3).addScaledVector(u.palmWay as THREE.Vector3, (u.palm as number) + 0.04); else ofs.copy(fing.position).multiplyScalar(0.55);
+  arm.parent.updateWorldMatrix(true, false); arm.getWorldPosition(S); arm.parent.getWorldQuaternion(Q[4]);
+  const L1 = fore.position.length(), L2 = hand.position.length(); f0.copy(fing.position).normalize(); z.set(0, 0, 1);
+  out.crossVectors(fwd, up);   // (to the right of whoever faces `fwd`)
+  along.copy(out).multiplyScalar(-0.8).addScaledVector(fwd, -0.3).addScaledVector(up, 0.5).normalize();
+  for (let i = 0; i < 8; i++) {
+    // the hand: its thumb side along the glass, its fingers on from the forearm
+    turnOf(z, f0, axis, t.copy(along).applyAxisAngle(axis, LIP.yaw), Q[2]);
+    wrist.copy(grip).sub(w.copy(ofs).applyQuaternion(Q[2]));
+    const D = w.subVectors(wrist, S).length(), d = clamp(D, Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.995); w.divideScalar(D);
+    const c = clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+    pole.copy(out).multiplyScalar(LIP.out).addScaledVector(up, -LIP.down).addScaledVector(fwd, LIP.fwd); pole.addScaledVector(w, -pole.dot(w)).normalize();
+    elbow.copy(S).addScaledVector(w, L1 * c).addScaledVector(pole, L1 * Math.sqrt(1 - c * c));
+    along.copy(S).addScaledVector(w, d).sub(elbow).normalize();
+  }
+  // the arm's own frame: down the arm, and the hinge the elbow bends on
+  const down = f0.copy(fore.position).normalize(), hinge = z.set(Math.cos(a), -Math.sin(a), 0), ud = t.subVectors(elbow, S).normalize(), hw = w.crossVectors(along, ud).normalize();
+  turnOf(down, hinge, ud, hw, Q[0]); turnOf(elbow.copy(hand.position).normalize(), hinge, along, hw, Q[1]);
+  Q[2].premultiply(Q[3].copy(Q[1]).invert()); Q[1].premultiply(Q[3].copy(Q[0]).invert());
+  // (half of the turn about the forearm is the forearm's own)
+  w.copy(hand.position).normalize(); if (Q[2].w < 0) Q[2].set(-Q[2].x, -Q[2].y, -Q[2].z, -Q[2].w); const tw = Math.atan2(Q[2].x * w.x + Q[2].y * w.y + Q[2].z * w.z, Q[2].w);
+  Q[1].multiply(Q[3].setFromAxisAngle(w, tw)); Q[2].premultiply(Q[3].invert()); Q[0].premultiply(Q[4].invert());
+  return true;
+}
+/** how the arm goes to the lips: the elbow's way (out, down, forward), and how far round the glass the hand is */
+export const LIP = { out: 0.7, down: 0.9, fwd: 0, yaw: 1, tip: 42 * DEG };
 /** your two hands with what is in them, after your clips each frame (2026-12-28): the glass in the right, the basket in the left, eased
  *  in and out over a quarter second, out in front of you, over a lap or beside a hip, never in them. A sip, a toast or a gulp of water
- *  (the `drink` clip) takes the glass to your mouth and back: how far comes from the clip itself, whoever started it */
+ *  (the `drink` clip) takes the rim to your lips, tips the glass and brings it back: how far comes from the clip itself, whoever started it */
 export class Holding {
   private of: Person | null = null; private k = [0, 0]; private bones: (THREE.Object3D | null)[][] = [];
   private q = new THREE.Quaternion(); private ax = new THREE.Vector3();
+  /** how the glass leans now, in the world (nothing: it stands upright) */
+  readonly lean = new THREE.Quaternion();
   step(p: Person, dt: number, glass: boolean, basket: boolean, clips: ClipLayer) {
     if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); }
+    this.lean.identity();
     for (let i = 0; i < 2; i++) {
       const u = this.k[i] = clamp(this.k[i] + ((i ? basket : glass) ? dt : -dt) / 0.25, 0, 1); if (u <= 0) continue;
-      const up = i ? 0 : clips.sipping(p), [arm, fore, hand] = this.bones[i];
-      carry(p, SIDES[i], u * u * (3 - 2 * u) * (1 - up), this.q, this.ax, arm, fore, hand);
+      const e = u * u * (3 - 2 * u), up = i ? 0 : e * clips.sipping(p), [arm, fore, hand] = this.bones[i];
+      carry(p, SIDES[i], e, this.q, this.ax, arm, fore, hand);
+      if (up <= 0 || !arm || !fore || !hand) continue;
+      // (upright until it is nearly there, then tipped)
+      const t = clamp((up - 0.7) / 0.3, 0, 1), tip = LIP.tip * t * t * (3 - 2 * t); if (!atLips(p, tip, arm, fore, hand)) continue;
+      arm.quaternion.slerp(Q[0], up); fore.quaternion.slerp(Q[1], up); hand.quaternion.slerp(Q[2], up);
+      // (level all the way up, as a full glass is carried; from there it leans as the hand does)
+      level(hand, 1 - t, this.q, this.ax); const l = clamp(up / 0.2, 0, 1);
+      hand.updateWorldMatrix(true, false); hand.getWorldQuaternion(this.q); this.lean.setFromUnitVectors(UP.set(0, 1, 0), this.ax.set(0, 0, 1).applyQuaternion(this.q)); this.lean.slerp(this.q.identity(), 1 - l * l * (3 - 2 * l));
     }
   }
 }
