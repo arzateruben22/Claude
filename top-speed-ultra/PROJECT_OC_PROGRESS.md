@@ -1,5 +1,11 @@
 # Project OC: progress log
 
+## 2026-12-27, 9:23 PM PT: the complete video pack is with the owner
+
+- Three zips (340, 411 and 342 MB), because the app takes at most 500 MB a file; together 1.09 GB and 1,602 files: WHATS_NEW (180 changes), FACTS, STORY, TIMELINE, CREDITS, COLOURS, 38 recordings of 12 to 20 seconds (1920x1080, 60 fps, with the game's sound), the four redrawn films, 55 pictures, the logo and the app icon, the game as one offline page, the source and HOW_TO_RUN.
+- Checked before sending: seven independent checkers and one sceptic over every clip, film, picture and sentence (98 findings, all real, all closed); a cold run from the texts alone; the three zips unzipped into an empty folder equal the checked folder; from there, with the internet off, the game started and drove (94 mph on the I-405, no page error); the source installed and built to exactly the same page (sha256 b211f32c…). Browser: Chromium on a computer. Not tested: Safari, a real iPhone; nobody has listened to the sound, it was measured.
+- Privacy: no name, e-mail, phone, address, key or token of the owner found (262 pattern hits looked through, all known and public). Left out: the three sponsors, two real businesses' names and addresses, one link button, .env.example, notes, briefs, the owner's pictures, the iPhone wrapper, node_modules, caches, .git.
+
 ## 2026-12-27, 7:26 PM PT: v118 is live (both links), built from 1f07e50e1 (game code of 789cded20)
 - **In it (the last two of Sunday's eight jobs, and what v117 left):**
   - **The parked car in HD:** on the free look, Retro Low, at Diamond Boulevard and Vega & Vinnie's: smooth, shiny paint (it was blotchy), clean edges, calm asphalt round it (it had camouflage patches), dark vents, white paint that is white, a real shade under it, a
