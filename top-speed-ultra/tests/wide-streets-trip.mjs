@@ -180,7 +180,7 @@ async function visit(page, exit) {
   await page.evaluate(stage, { main, exit, index });
   await page.evaluate(guardJourney);
   console.log('Approach', await page.evaluate(driveToLot, { exit, end:ends[exit][2], slot }));
-  await page.tap('.venue-prompt:not(.street-prompt)');
+  await page.tap('.venue-prompt:not(.street-prompt) .vp-key');
   await page.waitForSelector('.venue-park .getout');
   const before = await page.evaluate(async slot => {
     const g = window.__game, t = window.trip, n = g.frames;

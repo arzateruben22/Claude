@@ -17,6 +17,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 
 | Voice | Who |
 |---|---|
+| Command | man, shouting: only as Heat 5 begins |
 | Unit 12 | man, 30s, calm patrol officer, the first one on you |
 | Unit 7 | woman, 30s, quick and dry, the spikes are hers |
 | Unit 20 | man, 40s, level, in charge of the roadblock |

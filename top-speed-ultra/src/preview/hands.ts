@@ -72,6 +72,8 @@ export interface DriverArms {
   /** getting out of the car and back in: where the body, the door and the sill are now (hands-step.ts), for the next setWheelAngle;
    *  null: seated, both hands on the wheel */
   leave?(step: ArmStep | null): void;
+  /** cut every place the hands can go in a drive now, not at the first wave (nothing to do the second time) */
+  ready?(): void;
   /** something worn on the right hand: it follows the hand, square to it in the 'splash' pose; returns how far the hand is
    *  into that pose now (0..1) */
   wear?(o: THREE.Object3D | null): void;

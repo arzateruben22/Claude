@@ -36,10 +36,10 @@ export function fittedBody(car:string,earned=true):Body|'' {
 // The body over a showroom car: the donor's shell put away, the doors shut (the garage opens them) and the lamps at rest,
 // freed with the stage.
 export function wearBody(stage:Pick<RevealStage,'car'|'dispose'|'setDoors'>,_body:Body,q:Quality){
-  const body=buildVespera(q==='high'),dispose=stage.dispose;
+  const body=buildVespera(q==='high'),dispose=stage.dispose,frame=stage.setDoors;
   body.lamps(false,0,false);body.doors(0);
   replaceExterior(stage.car,body.group);
-  stage.setDoors=k=>body.doors(k);
+  stage.setDoors=k=>{frame?.(k);body.doors(k);};
   stage.dispose=()=>{body.dispose();dispose();};
 }
 /** The Aurora wrap over a showroom car, freed with its stage. */

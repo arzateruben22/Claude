@@ -1,5 +1,98 @@
 # Project OC: progress log
 
+## 2026-12-27, 10:11 PM PT: v119 is live (both links), built from dc3bf1694
+- **Without the Rovente's new front.** The owner wrote at 9:54 PM PT over a close-up of it: "That needs to be structured not curved etc". It is being rebuilt with straight edges and flat faces and goes live as its own update. Everything else that was ready went out now.
+- **Pursuit:**
+  - The phone's screen is calmer: the minimum speed is said once, the Busted bar stays while lanes are blocked, a new road's sign waits for a calm moment (12 s at most), the radio line hangs under the rear view.
+  - The Autopilot ring no longer goes out right in front of you (0 of 67 did; 35 of 46 were driven through in 12 runs), and police hardware keeps 4.5 s away from it.
+  - The SWAT wall has a lit board you can read from 4 s out, also on a climb (8 of 8 pictures; without the repair 0 of 8), a finer model and a crash you can see; police who come up behind stop behind your car.
+  - iPhone app only: the one "watch an ad to continue" works after a SWAT wall too (that run leaves the leaderboard), and the freeway is clear for 120 to 200 m when you are put back.
+- **Getting out:** the eye goes through the doorway, not through the rear pillar. Your own bay at both venues has no wheel stop any more (it stood in the low noses). The one-frame jump of the ground's colour at Vega & Vinnie's (v118: 40.7 to 45.3 in every run, limit 36) is gone.
+- **The Schefller's rooftop on Ultra:** at dusk a black block could cover half of the picture. One leaf of the mural had no width; its light came out as 0 / 0 and the glow spread it. 11 of 40 views before, 0 of 40 now.
+- **Garage:** the OC Vespera's Drive button is no longer hidden behind the bar at the bottom; Cars opens at its top; a colour asked for from another page stays in view; with the phone on its side both bodies of the Vespera show over Drive.
+- **Small:** the direction boards to Vega & Vinnie's show its name again (black since v111). Joining a group on foot moves nobody. Chad's line on the Driver page has lost a builders' note.
+- **Not in it:** the pale grey picture for about a second when you get out on HD and Ultra. Its repair kept the colours but uncovered a jump at the swap (15 to 18 levels, limit 9) and went too dark at night; it comes as a short dissolve later.
+- **Live:** main `1798438287-f956`, V&V `1798438290-d422`; game.js and parts.js have the built files' sums.
+- **Tests** (three rounds on up to nine machines, each against v118): the whole release list on 26b27b4bc, what changed since on 8b88876cc and on 346d96410: nothing new broken. The three repairs on top each with their own tests (the lots' alignment, roof 12/12, SWAT 8/8, 16/16, 6/6, chase 57/57, ground 27/27, no program made while driving at the venues and on the roof). On the released code itself: types, build, a tap tour without page errors, both page checks and the menu pages pass on another machine; the menu-picture check `carshd` was still running when it went live (result below)
+- **A joined code review** (four readers, each fault then doubted by another) found nothing that had to stop it. Small ones, being repaired for the next update: a car that slides sideways into the SWAT wall snaps straight; a nitro that burns at the crash keeps its flames (v118 too); an empty Busted bar flashes under the lanes at a roadblock on a phone; joining the party guest's own circle keeps him away; two faults of the iPhone app's ad-continue (v118 too).
+- **Fails on both versions, not blockers:** `park` (the test's display gap; the bar's frame callbacks 338 ms on v118, 368 on v119, one run each), `reg-social` 14/15, `chat-glass` (5 lines, Vega & Vinnie's sideways), `onfoot-talkwalk` (feet that slide, Vega & Vinnie's), `reg-scar` (the Rovente's hands: 21 skin points up to 24 mm in the wheel's rim), one `hudmap` line.
+- Not run: a real iPhone.
+
+## 2026-12-27, 9:23 PM PT: the complete video pack is with the owner
+
+- Three zips (340, 411 and 342 MB), because the app takes at most 500 MB a file; together 1.09 GB and 1,602 files: WHATS_NEW (180 changes), FACTS, STORY, TIMELINE, CREDITS, COLOURS, 38 recordings of 12 to 20 seconds (1920x1080, 60 fps, with the game's sound), the four redrawn films, 55 pictures, the logo and the app icon, the game as one offline page, the source and HOW_TO_RUN.
+- Checked before sending: seven independent checkers and one sceptic over every clip, film, picture and sentence (98 findings, all real, all closed); a cold run from the texts alone; the three zips unzipped into an empty folder equal the checked folder; from there, with the internet off, the game started and drove (94 mph on the I-405, no page error); the source installed and built to exactly the same page (sha256 b211f32c…). Browser: Chromium on a computer. Not tested: Safari, a real iPhone; nobody has listened to the sound, it was measured.
+- Privacy: no name, e-mail, phone, address, key or token of the owner found (262 pattern hits looked through, all known and public). Left out: the three sponsors, two real businesses' names and addresses, one link button, .env.example, notes, briefs, the owner's pictures, the iPhone wrapper, node_modules, caches, .git.
+
+## 2026-12-27, 7:26 PM PT: v118 is live (both links), built from 1f07e50e1 (game code of 789cded20)
+- **In it (the last two of Sunday's eight jobs, and what v117 left):**
+  - **The parked car in HD:** on the free look, Retro Low, at Diamond Boulevard and Vega & Vinnie's: smooth, shiny paint (it was blotchy), clean edges, calm asphalt round it (it had camouflage patches), dark vents, white paint that is white, a real shade under it, a
+    neon haze in the glass at night. It gets finer while you and the car stand still.
+  - **The new Garage:** every car in one row, the Ultra cars in the same rotation, each with its rarity badge (Common, Rare, Epic, Ultra) and foil; the colour list with the same badges, the Ultra colours among the rest; the Founder Edition's own page: its reveal on the
+    turntable, emblem, number plate, the dial that burns past 150 mph. The OC Vespera's page the same way. Turning the phone keeps your place. Every card can be read out by a screen reader.
+  - **Small repairs:** a tap on "Park" or "Back to freeway" at the moment the button folds away counts now (it missed 4 of 4). The Golden Ribbon: no more driving through a car at its foot (200 of 200 rides clean; it was 2 of 200), and it comes in 1 of 23.8 runs that hold
+    Heat 5 a minute (1 in 25 is meant). In Pursuit the view from the seat shows the minimum speed, red while you are under it. The map turned on past 100 mph says when it comes. A best score is kept when the phone throws the hidden page away.
+- **Not said any more in the Garage:** "nothing here costs real money" (it wouldn't stay true); test mode still shows its own line in the store.
+- **Live:** main `1798428362-ce26`, V&V `1798428365-c08f`; game.js and parts.js have the built files' sums.
+- **Tests, on the exact code that went live (789cded20; the release build is byte for byte the tested one), against v117:** the last round after the parked car joined, on seven machines: 41 jobs pass; nothing fails that v117 passes. With the round before it (the same code
+  without the parked car): 108 jobs. Failing on both versions, not blockers: `park` (one-frame ground colour jump 40.9, limit 36, same on v117), `reg-social` 14/15 alone (its chat group is unsteady on v117 too), `vespera`, `autopilot` ring, the deadlock freeway lines,
+  `reg-scar` (4), `reg-phone` 51/52. `hud-map` 49/49 here. `ribbon`: every line held (34 rules, 200 rides) but the process did not exit, so it is not counted as a pass. The parked car's three "finer than the first" lines at night and one "settled" line were the test's fault: against
+  a picture twice as fine, the settled car is closer than the first frame in 12 of 12; v117 fails that rule. Retro Low graphics memory: at most +4.5 MB (limit 6; a model in Chromium, Rovente, Vespera and night not measured). Tap tour of the finished page: no page errors.
+- Not run: a real iPhone.
+
+
+## 2026-12-27 6:35 PM PT: what later tests showed about v117 (corrections to its log below)
+
+- **The Park and "Back to freeway" button** (v117's folding button): a tap at the very moment it folds, 5.0 to 5.3 s after it comes, missed 4 times out of 4. Not known when v117
+  went live. Repaired in v118: 11 of 11 parked, each once.
+- **The Golden Ribbon**: in about 2 of 200 rides the car could pass through another car at the ribbon's foot. Repaired in v118 (200 rides clean).
+- **`door`** (getout-doors, gaps between callbacks): failed twice on v117 on a busy machine: 288.8 and 320.3 ms, then 294.7, 298 and 264.1 ms, against a limit of 250. v116 wasn't measured
+  beside it, so whether v117 is slower there is not known.
+- **The Autopilot ring that goes out before you reach it** is in v116 as well (17 m short there); it isn't v117's doing.
+- **`loopbtn`**'s one failure ("Ride again" didn't ride): not seen again. In 68 test rides, 2 ended before the ribbon because the run itself was over; the test didn't look at that.
+- **`reg-social`** (the chat's voice check) was clean in 4 runs alone on both versions: load, not a fault.
+
+## 2026-12-27 6:26 PM PT: the first video pack is with the owner
+
+- `OCUltra_VideoPack_2026-12-27.zip`, 175.6 MB, not in the repo: WHATS_NEW, FACTS, STORY, CREDITS, `MEDIA/` (four trailers from PR #66, 21 pictures, the logo and
+  the app icon, LIST.md) and `GAME/` (v117 as one offline page, the source of 648392e80, HOW_TO_RUN.md).
+- Checked: unzipped in an empty folder, opened with the network off: the menu came up, a drive started, 89 mph on the I-405, no page errors. The source built
+  there with `npm install && npm run build` and gave the live page byte for byte. The first zip (6:25 PM) had left out `ios-app/fonts`, which the build needs; the second has them.
+- Left out or removed: both `.env.example` files, `tools/session-kit` (helper scripts with the account's name), `tests/out`, `launch-kit`, `owner-refs`, `control`,
+  `codex-prompts`, the project notes, the iPhone wrapper but its fonts, `server/rooms/package-lock.json`. No key, token, certificate, real e-mail, phone number or address was found in the
+  source, the documents, the page or the media (searched by pattern).
+- Missing, and said so: gameplay recordings at 60 fps with sound. The recorder is `tools/video-pack/` on `claude/video-pack-2026-12-27` (a virtual clock, one real
+  frame per 1/60 s at 1920x1080, the game's own sound rendered with it); ten machines record about 30 clips from v118's code with it.
+
+## 2026-12-27, 5:54 PM PT: v117 is live (both links), built from 648392e80
+- **In it (six of Sunday's eight jobs; the parked car in HD and the new Garage follow in the next version):**
+  - **Getting out:** the arms go with you: the left hand lets go of the wheel, reaches for the door, rests on the sill and drops; the long black sleeve is gone (it covered 21.7 % of the picture, now 7.7 % at most). The OC Hypercar's number plate moves with
+    its door (it hung in the air, v116 too). From the chase camera the arms are hidden for the move.
+  - **The black face:** the face sheet and nearly every painted texture are kept as our own pixels, so a phone that empties or refuses its canvases can't turn them black. Reproduced on v116, gone here. Diamond Boulevard kept about 25.5 MB of pictures per
+    visit until the page closed (v116 too): now 0.00 MB.
+  - **The map and the button (phones):** in Free Drive the map sits at the top right, steps aside past 100 mph and comes back under 90 (a route's next turn stays); "Back to freeway" and the other prompts fold to a small round button after 5 s. In Pursuit the heat box keeps that corner.
+  - **Pursuit:** each heat takes about 20 % longer to reach; minimum speeds 75 / 100 / 125 / 150 / 175 mph; at Heat 5 a SWAT wall in the far left lane about every mile ends the run when touched. No walls on two and three lane freeways, on Anaheim's streets or
+    in front of the Golden Ribbon. The fifth star is shouted over the radio ("Heat five! SWAT is moving in!", take A of three), 7.7 dB over the mix while the rest steps back 14 dB.
+  - Police rows above some 195 mph came 2 to 4 s early (v116 too): repaired. Credits name the AI voices and "Midnight Grid". The privacy page's line on the continue ad.
+- **Live:** main `1798422881-09da`, V&V `1798422884-bfc7`; game.js and parts.js have the built files' sums.
+- **How hard Pursuit is now** (the average driver, 200 runs each on I-405; v116, then v117 on two sets of seeds): caught 41 %, now 48 and 49 %; a roadblock 30, now 23 and 24; traffic 23 each time; too slow 3, now 5 and 3. Heat 5 comes after 60 s instead of 51 and is
+  reached in 83 and 86 % of the runs instead of 78. He met 736 SWAT walls and none ended his run. With the walls he holds Heat 5 80 s in the median, 93 without; a strong driver 103 and 143. Over all freeways a daring driver reaches 4:00 in 27 % of runs (35 before):
+  Founders' Road's 4:00 chase is harder on winding freeways. On the Platinum Triangle street chase he now mostly escapes before Heat 5. Six moments in 385 walls had no line at a fixed speed; all six can be braked through, and the wall closed none of them.
+- **The Autopilot:** it no longer gives the car back with a SWAT wall less than 6 s ahead in its lane: it leaves that lane sooner and keeps the wheel until it is out, at most 6 s longer. Before the repair 9 of 500 rides at Heat 5 were bad, eight of them handed over 3 to 5.5 s before a wall; now 0 of 500, and 0 of 100 each at Heats 2 to 4. A second set of 500 has one bad ride (it runs over spikes on CA-73, where no wall stands; the same without the repair). The log's earlier "0 bad in 2,000" was measured on roads that were empty by mistake.
+- **The Golden Ribbon:** 2 of 200 rides pass through a car that a patrol car behind it sent into another lane at the ribbon's foot (seeds 678, I-405 North, and 1411, CA-73 North; no hit is counted). v116 drives both cleanly. The repair (six lines in Traffic.ts, `claude/v117-helper-5` a23226215) was not proven in time and comes with the next version. The ribbon now comes a little too often, in 1 of 20 runs that hold Heat 5 for a minute (1 in 25 is meant; Heat 5 is held longer): the odds are set again in the next version.
+- **Rulings (the main chat's, for the proofs):** a radio line may follow a SWAT wall's after 4 s (8 s otherwise); "caught" may reach 50 % for the average driver (45 % before).
+- **Ruling:** Heat 4 and 5 on Retro Low may pass 5,000 triangles in one picture of 25, never 5,700 (measured 17 and 5 pictures of 2,400).
+- **Tests, on eleven machines** (`tools/session-kit/helper/rc-a.txt` 79 jobs on ed69999f5 = everything but the HUD's last commit; `rc-b.txt` 20 jobs on 334790c80 = the HUD's part; then nine on the released 648392e80: both live pages, crazier 57/57, fair, the pursuit group 22/22, swat-wall 13/13, the shout, the picker, the ribbon's button: all pass):
+  - **Pass:** 71 of the 79 and 19 of the 20, nearly all first time: performance 23/23, memory of the walk for a phone (venue-step-memory, all visits at Ultra), hud-map 45/45, transitions, getting out, faces, Chad and Luna on all looks, cases and wallet, streets, every regression group on the phone, both live pages started by taps.
+    `fair` passes with the two rulings above; `autopilot` failed on ed69999f5 (3 of 120) and passes with the repair.
+  - **Fail on v116 too:** anaheim-park (one frame's ground colour jump, 40.9 and 43.6; v116 39.6; limit 36), traffic-deadlock 13/14 ("GAS alone, and REVERSE"), four Rovente checks, vespera-cockpit 8/9 (stale numbers for the OC Hypercar; its plate moved to the door on purpose), onfoot-social-page (two lines), and now and then the parked car at Diamond Boulevard sees no traffic move for one second (the same numbers on v116).
+  - **Fail, new, let through:** the Golden Ribbon's 2 of 200 (above). `swat-continue`: after a bust the app's one "continue" can put the car into traffic (v116's code is the same; the iPhone app only, not these links). Repair in the next version.
+  - **Fail, small, being looked into:** one Autopilot ring of the rings check goes out 33 m before the player reaches it (with and without tonight's repairs, so not from them; v116 not measured). Annoying, not harmful.
+  - **Once, not again:** the chat group's name tag and its voice sample under load (the voice one again in the second of two runs here on the released build, 13/13 and 12/13; the chat belongs to the online rooms, which players can't open yet); loop-button's "a second go, from the card" on ed69999f5 (passed again there and on the released build; the cause is being looked for).
+  - A save is not lost by a reload or a killed page over http (16 tries); from a file on disk the test browser loses it, on v116 too.
+  - The venues are not slower: one visit to Diamond Boulevard takes 192 s on v116 and 194 s on v117 in the test browser.
+- Not run: a real iPhone. The parked car and the Garage: `claude/parked-hd-2026-12-27`, `claude/garage-founder-2026-12-27`, both in repair, planned together for the next version.
+
 ## 2026-12-27, 2:06 PM PT: v116 is live (both links), built from 9c07a3a81
 - **In it:** the steering, GAS and BRAKE that could freeze after a lost touch (be8bfaf7f, a514341a4); wider streets round the venues (ChatGPT's PR #64); the Rovente's new back and butterfly doors both sides (PR #65); Cops & Robbers grey under static,
   COMING SOON, with no way in (`COPS_SOON` in `src/platform.ts`).

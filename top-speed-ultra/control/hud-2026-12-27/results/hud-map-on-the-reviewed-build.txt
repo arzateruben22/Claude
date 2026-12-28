@@ -1,0 +1,53 @@
+on the streets, about 21 mph, only GAS held
+  PASS  the way back opens in full: "Back to the freeway I-405 North 405", 175 x 44 px
+  PASS  after 10 s at 26 mph the map is up at the top right (Minimal HUD, idle: true)
+  PASS  the prompt is a small key: 44 x 44 px, named "Back to the freeway: I-405 North"
+  PASS  streets, the prompt open: nothing touches on 5 phones
+  PASS  streets, the prompt folded: nothing touches on 5 phones
+  PASS  another freeway's name opens it again: "Back to the freeway I-5 South 5"
+  FAIL  a finger on its words for 5.6 s: it waits (44 px), and the lift starts the route (false)
+  PASS  news beside an outing's card, it is the key all the same (44 px, "Back to the freeway: CA-57 North")
+  PASS  at an outing's start: nothing touches on 5 phones
+  PASS  one tap on it starts the guidance (to CA-57 North)
+  PASS  with the route running it is gone (none), the map up
+  PASS  streets, with a route: nothing touches on 5 phones
+  FAIL  all 138 street names are whole in the chip: The City Drive North: "The City Drive North" 13 px over; The City Drive South: "The City Drive South" 14 px over; CA-91 West: "undefined" 26 px over; I-5 North: "undefined" 18 px over; CA-57 South: "undefined" 18 px over; CA-91 East: "undefined" 29 px over; CA-57 North: "undefined" 18 px over; I-5 South: "undefined" 18 px over; CA-22 West: "undefined" 26 px over (the long ones: S Harbor Blvd, W Orangewood, S Clementine St, S Manchester, W Manchester, W Santa Ana St, W Sycamore St, N Anaheim Blvd, N Claudina St, E Sycamore St, E Santa Ana St, S Claudina St, S Anaheim Blvd, N State College, S Sunkist St, S State College, E Cerritos Ave, E Orangewood, S Phoenix Club, S Rio Vista St, N Rio Vista St, The City Drive North, The City Drive South, N Rampart St, S Jacaranda St, S Campton Ave, S Mountain View, E Wakefield Ave, S Moutain View, S Nautical St, S Santa Cruz St, S Western Ave, S Beach Blvd, N Western Ave, S Magnolia Ave, N Magnolia Ave, W La Palma Ave, N Brookhurst St, S Brookhurst St, E La Palma Ave, S Placentia Ave, N Kraemer Blvd); a longer one would end in dots (false)
+the map by speed, on the freeway
+  PASS  the map at 65 mph up, 95 mph up, 120 mph gone, 95 mph gone, 92 mph gone, 80 mph up
+  PASS  91 to 99 mph and back, from above and from below: it changed 0 times
+  PASS  freeway: nothing touches on 5 phones
+  FAIL  past 100 mph and back: at most 100 % of the map is left with the box or the road's name on it ([{"ms":400,"moving":9,"worst":[40,1,"hud-bests"]},{"ms":400,"moving":5,"worst":[180,0.94,"hud-road"]}])
+  FAIL  a hard brake, still at 134 mph: the road's name stays away ({"wake":true,"fast":true,"fresh":false,"idle":true,"mph":134,"sign":true})
+  FAIL  braking hard at speed: nothing touches on 5 phones: 375x667: .hud-road is past the safe area (248,0,360,24); 393x739: .hud-road is past the safe area (266,-20,378,4); 393x852: .hud-road is past the safe area (266,39,378,63); 430x932: .hud-road is past the safe area (303,39,415,63)
+  FAIL  a tap at 120 mph: the same ({"wake":true,"fast":true,"fresh":false,"idle":false,"mph":120,"sign":true})
+  FAIL  120 mph after a tap: nothing touches on 5 phones: 375x667: .hud-road is past the safe area (248,0,360,24); 393x739: .hud-road is past the safe area (266,-20,378,4); 393x852: .hud-road is past the safe area (266,39,378,63); 430x932: .hud-road is past the safe area (303,39,415,63)
+  PASS  120 mph with a route: the map steps aside, the next turn stays ("2.7 mi Keep right CA-55 NORTH")
+  FAIL  120 mph with a route: nothing touches on 5 phones: 375x667: .hud-road is past the safe area (248,0,360,24); 393x739: .hud-road is past the safe area (266,-20,378,4); 393x852: .hud-road is past the safe area (266,39,378,63); 430x932: .hud-road is past the safe area (303,39,415,63)
+  PASS  120 mph, 600 m before the turn ({"wake":true,"fast":true,"fresh":false,"idle":true,"mph":120,"sign":true})
+  FAIL  120 mph close to the turn: nothing touches on 5 phones: 375x667: .hud-road is past the safe area (248,0,360,24); 393x739: .hud-road is past the safe area (266,-20,378,4); 393x852: .hud-road is past the safe area (266,39,378,63); 430x932: .hud-road is past the safe area (303,39,415,63)
+the exit ahead
+  PASS  an exit to the streets ahead opens it: "Exit 0.9 mi Anaheim streets"
+  PASS  5 s later it is a key again (44 px)
+  PASS  exit ahead, the prompt open: nothing touches on 5 phones
+  PASS  exit ahead, the prompt folded: nothing touches on 5 phones
+  PASS  nearer the same exit it stays folded ("Exit 0.8 mi: Anaheim streets", 44 px)
+  PASS  a tap starts the route and Auto-drive's key takes its place; a double tap (175 ms) does not switch that on (false), a tap later does (true)
+the window itself
+  PASS  taps on it: sky, map, sky (never off)
+  PASS  turned off it stays off, with a Map key in its corner (true)
+  PASS  the key brings the map back
+Pursuit
+  PASS  the heat box has the corner, as before (heat 1, the map hidden)
+  FAIL  Pursuit, the window map: nothing touches on 5 phones: 375x667: .tbar .tbtn on .hud-rear (18 x 16 px); 393x852: .tbar .tbtn on .hud-rear (5 x 44 px), .tbar .tbtn on .hud-rear (5 x 5 px); 852x393: .hud-plate on .hud-rear (28 x 33 px)
+  FAIL  Pursuit, the window sky: nothing touches on 5 phones: 375x667: .tbar .tbtn on .hud-rear (18 x 16 px); 852x393: .hud-plate on .hud-rear (28 x 33 px)
+  FAIL  Pursuit, the window off: nothing touches on 5 phones: 375x667: .tbar .tbtn on .hud-rear (18 x 16 px), .tbar .tbtn on .hud-heat (44 x 44 px); 393x739: .tbar .tbtn on .hud-heat (44 x 44 px); 393x852: .tbar .tbtn on .hud-rear (5 x 44 px), .tbar .tbtn on .hud-heat (44 x 44 px), .tbar .tbtn on .hud-rear (5 x 5 px); 430x932: .tbar .tbtn on .hud-heat (44 x 44 px); 852x393: .hud-plate on .hud-rear (28 x 33 px)
+an outing's result, and Cops & Robbers
+  FAIL  an outing's result: nothing touches on 5 phones: 375x667: .hud-compass on .activity-result (89 x 27 px), .hud-road on .activity-result (84 x 24 px), .hud-bests on .activity-result (84 x 48 px), Back to the freeway: I-4 on .activity-result (175 x 44 px); 393x739: .hud-compass on .activity-result (71 x 27 px), .hud-road on .activity-result (66 x 24 px), .hud-bests on .activity-result (66 x 48 px), Back to the freeway: I-4 on .activity-result (175 x 44 px); 393x852: .hud-compass on .activity-result (71 x 27 px), .hud-road on .activity-result (66 x 24 px), .hud-bests on .activity-result (66 x 48 px), Back to the freeway: I-4 on .activity-result (175 x 44 px); 430x932: .hud-compass on .activity-result (34 x 27 px), .hud-road on .activity-result (29 x 24 px), .hud-bests on .activity-result (29 x 48 px), Back to the freeway: I-4 on .activity-result (175 x 44 px); 852x393: .hud-plate on .activity-result (40 x 33 px), .tbar .tbtn on .activity-result (2 x 44 px), .hud-road on .activity-result (54 x 24 px), Back to the freeway: I-4 on .activity-result (175 x 44 px)
+  PASS  a round of Cops & Robbers keeps the map
+  FAIL  Cops & Robbers: nothing touches on 5 phones: 375x667: .hud-compass on Cops & Robbers (67 x 21 px); 393x739: .hud-compass on Cops & Robbers (49 x 21 px); 393x852: .hud-compass on Cops & Robbers (49 x 21 px); 430x932: .hud-compass on Cops & Robbers (12 x 21 px)
+  PASS  Cops & Robbers, the window off: nothing touches on 5 phones
+  FAIL  the round's result: nothing touches on 5 phones: 375x667: .hud-compass on .tag-result (89 x 27 px); 393x739: .hud-compass on .tag-result (71 x 27 px); 393x852: .hud-compass on .tag-result (71 x 27 px); 430x932: .hud-compass on .tag-result (34 x 27 px); 852x393: .hud-plate on .tag-result (40 x 33 px), .tbar .tbtn on .tag-result (2 x 44 px)
+  PASS  no page errors
+
+15 failed
+RC 1

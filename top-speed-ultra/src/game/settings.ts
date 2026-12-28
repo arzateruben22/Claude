@@ -202,8 +202,8 @@ export const presetFor = (s: Pick<Settings, 'quality' | 'style'>): QualityPreset
 // nearer of the two. Ultra keeps Adaptive quality on behind it (the frame-time governor), so it is switched on with it.
 export type Graphics = 'retro' | 'ultra';
 export const GRAPHICS: Record<Graphics, { label: string; blurb: string }> = {
-  retro: { label: 'Retro Low', blurb: 'The default: Low\'s world in the Retro style, cel-shaded with hard sun shadows, at full resolution; 0.9 km of road. Made for phones.' },
-  ultra: { label: 'Ultra', blurb: 'Everything: bloom, 4x MSAA, ambient occlusion, a 4K shadow map, denser scenery, 2.4 km of road.' },
+  retro: { label: 'Retro Low', blurb: 'Bold colours and crisp shadows. Made for phones, and free.' },
+  ultra: { label: 'Ultra', blurb: 'The fullest picture: soft light, reflections, finer shadows, more scenery and a longer view.' },
 };
 export const graphicsOf = (s: Pick<Settings, 'quality'>): Graphics => (s.quality === 'high' || s.quality === 'ultra' ? 'ultra' : 'retro');
 // The graphics choice carries the look (owner, 2026-11-22: Appearance folded into it): Ultra is the realistic ('hd') look at
@@ -270,9 +270,9 @@ export const DENSITY: Record<Density, { label: string; perKmLane: number; bold: 
 export type Difficulty = 'easy' | 'medium' | 'extreme';
 export type Tile = 'free' | Difficulty;
 export const DIFFICULTY: Record<Difficulty, { label: string; density: Density; speed: number; forgive: number; sub: string; line: string }> = {
-  easy:    { label: 'Easy',    density: 'light',    speed: 1,    forgive: 2, sub: 'Room to run',  line: 'Light traffic, simulated. The first two crashes are forgiven; the third ends the run. Your Fastest Minute is your best 60 s average speed.' },
-  medium:  { label: 'Pursuit', density: 'moderate', speed: 1,    forgive: 0, sub: 'Find the gaps', line: 'Keep over the minimum speed shown by your mph. A crash ends the run; at Heat 5 so does a SWAT wall. Your Fastest Minute is your best 60 s average speed.' },
-  extreme: { label: 'Extreme', density: 'expert',   speed: 1.12, forgive: 0, sub: 'Hold nerve',    line: 'Heavy traffic, simulated: aggressive drivers, cruising faster. A crash ends the run. Your Fastest Minute is your best 60 s average speed.' },
+  easy:    { label: 'Easy',    density: 'light',    speed: 1,    forgive: 2, sub: 'Room to run',  line: 'Light traffic. The first two crashes are forgiven; the third ends the run. Your Fastest Minute is your best 60 s average speed.' },
+  medium:  { label: 'Pursuit', density: 'moderate', speed: 1,    forgive: 0, sub: 'Find the gaps', line: 'Keep over each heat\'s minimum speed. A crash ends the run; at Heat 5 so does a SWAT wall. Your Fastest Minute is your best 60 s average speed.' },
+  extreme: { label: 'Extreme', density: 'expert',   speed: 1.12, forgive: 0, sub: 'Hold nerve',    line: 'Heavy traffic: aggressive drivers, cruising faster. A crash ends the run. Your Fastest Minute is your best 60 s average speed.' },
 };
 export const DIFFICULTY_IDS = Object.keys(DIFFICULTY) as Difficulty[];
 export const TILE_IDS: Tile[] = ['free', ...DIFFICULTY_IDS];

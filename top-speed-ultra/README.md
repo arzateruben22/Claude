@@ -33,7 +33,8 @@ The road data is rebuilt by `tools/oc-network/` (Python), which has its own READ
 - **Phone controls.** Drag the pad at the bottom left to steer. Hold GAS and BRAKE on the right.
 - **Top bar.** **View** changes the camera: driver's seat, hood, chase, free look. **Go to** picks a freeway to
   navigate to. **Radio** changes station. **Pause**.
-- **Corner window.** Tap it to switch between a road map with your route in yellow, a live sky camera, or off.
+- **Corner window.** Tap it to switch between a road map with your route in yellow and a live sky camera (N on a
+  keyboard goes on to off; off is in Settings > HUD & Map).
 - **On the road.** A prompt at the top tells you the next move, such as "Keep right: CA-55 North · 0.4 mi". Green
   signs over the road name the exits.
 - **Keyboard:**

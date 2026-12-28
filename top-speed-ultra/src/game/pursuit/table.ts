@@ -153,6 +153,7 @@ export const CHASE = {
     shave: 0.9,                      // m: past it closer than this is a near miss, as past a car
     out: 600, outS: 8, brake: 5,     // m before it, or s at a car's own speed, from where nobody drives in the far left lane; m/s2: how one that can't get out slows
     apart: 1.5, drag: 1, lane: 6,    // s from it to a row, at least; s more before it for what a row takes longer than planned; s round it in which the far left is never the way a row leaves open
+    quiet: 4,                        // s after its radio line in which no other comes: a row that follows it is still called
     calm: 3, both: 4,                // s from it to the jets and to spikes put down on their own, at least; s from it to a row in which the HUD shows the two as one danger
     items: [500, 60] as [number, number],   // m before it to m past it: nothing to pick up in the far left lane
     // where it may stand: m from a ramp on the left and one on the right, from the road's end; its bend and the bend of the last

@@ -32,10 +32,10 @@ import { GxIco } from './icons';
 /** one card: a car, a body for one (its car is what drives), or an owner's study */
 export interface Entry { id: string; name: string; car: CarDef; body?: Body; study?: Study; rank: Rank | null; yours: boolean; driving: boolean; state: string }
 export function entriesOf(game: Game, cars: CarDef[], studies: boolean): Entry[] {
-  const v = game.profile.p.vehicles, on = game.bodyOn(game.carId);
+  const v = game.profile.p.vehicles, on = game.bodyOn(game.carId), drives = game.carWaits ? 'For your next drive' : 'Driving it';
   return cars.flatMap((car): Entry[] => {
     const yours = game.ownerMode || v.includes(car.id), driving = game.carId === car.id && !on;
-    const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? 'Driving it' : yours ? 'In your garage' : 'Not yours yet' };
+    const own: Entry = { id: car.id, name: car.name, car, rank: carRank(car, game.hypercarEdition === 'founder'), yours, driving, state: driving ? drives : yours ? 'In your garage' : 'Not yours yet' };
     if (car.id !== DONOR) return [own];
     const have = ownsUltra(VESPERA);
     return [own, { id: VESPERA, name: 'OC Vespera', car, body: VESPERA, rank: BODY_RANK, yours: have, driving: game.carId === car.id && on === VESPERA,
@@ -60,11 +60,11 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const pack = c.pack && !e.study ? packOffer() : null, byTest = !!pack && owned && !packCarOwned();
   // the lights' sweep, played where it can be seen
   const wake = () => { art.current?.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); game.playReveal('wake'); };
-  // a card drives what it shows: the Tempesta in its own body, or in the Vespera's
+  // a card drives what it shows: the Tempesta in its own body, or in the Vespera's (over a paused drive: from the next one, Game.takeCar)
   const drive = () => {
     const go = () => {
       if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
-      game.applyCarChoice(); p.onMsg(`${e.name} selected${owner ? ' (owner mode)' : ''}`); p.onPick();
+      const now = game.takeCar(); p.onMsg(now ? `${e.name} selected${owner ? ' (owner mode)' : ''}` : `${e.name}: from your next drive`); p.onPick();
       if (fe) game.playReveal('wake');   // (chosen: the Founder Edition's lights wake)
     };
     if (c.id === DONOR && game.bodyOn(DONOR) !== (e.body ?? '')) wearUltra('body', e.body ?? '', (ok) => (ok ? go() : p.onMsg(CHANGED, true)));
@@ -74,20 +74,22 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const [lead, say] = LEAD(blurbFor(c, game.hypercarFrom));
   const what = e.study ? 'Owner preview' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
     : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? 'Pack car · TEST' : 'Pack car') : lead;
-  const row = <div className="row gx-act">
-    {e.yours ? (e.driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>Driving it</em> : <button type="button" className="gx-btn fill drive-car" aria-label={`Drive the ${e.name}`} onClick={drive}>Drive</button>)
-      : c.founder ? <em>Not unlocked yet: earn it free on Founders' Road</em>
+  // how a locked car opens, said once: the miles line has its own lock (below), and a pack's car its price beside it
+  const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? 'After Hours Cases only: earned free or opened with gems' : '';
+  const lock = locked && (only ? <p className="car-lock"><GxIco name="lock" size={17} /><span><em className="gx-said">Locked: </em>{only}</span></p>
+    : <p className={'car-lock' + (pack ? '' : ' gx-said')}><GxIco name="lock" size={17} />{pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>);
+  const row = !(locked && only) && <div className="row gx-act">
+    {e.yours ? (e.driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>{game.carWaits ? 'For your next drive' : 'Driving it'}</em> : <button type="button" className="gx-btn fill drive-car" aria-label={`Drive the ${e.name}`} onClick={drive}>Drive</button>)
       : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
-      : c.id === TEMPESTA.car ? <em>Locked: from After Hours Cases only, earned free or opened with gems</em>
-      : <em className="gx-said">Locked: opens by miles driven</em>}   {/* (the lock line and the miles bar show it) */}
+      : <em className="gx-said">Locked: opens by miles driven</em>}   {/* (the lock on the miles line shows it) */}
     {e.yours && <button type="button" className="gx-btn" aria-label={`Paint & Wheels for the ${c.name}`} onClick={() => p.onPaint(c.id)}>Paint &amp; Wheels</button>}
   </div>;
-  return <Frame rank={e.rank} yours={e.yours} foiling={foiling} onBadge={p.onBadge}>
+  return <Frame rank={e.rank} yours={e.yours} foiling={foiling} beside={away > 0} onBadge={p.onBadge}>
     <div className="gx-art" ref={art}>
       <div className={shown && fe ? 'fe-stage' : 'car-stage'} aria-hidden={shown ? undefined : true}>
         {e.study ? shown && <StudyStage game={game} study={e.study} view={view} name={e.name} />
           : <CarView game={game} look={look} near={away} live={shown} reveal={fe} butterfly={!!e.body || c.id === 'rossini-scarlatta'}
-            label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake. A procedural model built in code.' : `The ${e.name} on the garage's showroom stage. A model built in code.`} />}
+            label={fe ? 'The OC Hypercar Founder Edition on its reveal stage, turning on a turntable while its lights wake.' : `The ${e.name} on the garage's showroom stage.`} />}
         {shown && fe && <button type="button" className="gx-pill fe-replay" onClick={() => game.playReveal('reveal')}><span><GxIco name="replay" />Replay reveal</span></button>}
       </div>
       <div className="carhead"><b>{e.name}</b><span className={'chip' + (pack ? ' pack' : '') + (fe ? ' ink' : '')}>{what}</span></div>
@@ -100,9 +102,8 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
           {fe && <FounderPlate />}
           {c.race && <p className="gx-tune">Unleashed, in Free Drive</p>}
           {stats}
-          {locked && <p className="car-lock"><GxIco name="lock" size={17} />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : c.id === TEMPESTA.car ? `After Hours Cases · ${rankName(TEMPESTA.tier)}` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>}
+          {lock}
           {row}
-          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{HYPERCAR_WAYS}</p>}
           {/* the pack's car: how it opens; in a test build the same labelled TEST switch as the character picker's */}
           {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
             {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
@@ -112,8 +113,9 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
             </>}
           </div>}
           {/* the miles bar, the Tempesta's cases line, or Founders' Road (progress.tsx) */}
-          <div className="car-slot" data-slot="unlock" data-car={c.id}>{!owner && !pack && (c.founder ? !owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>
+          <div className="car-slot" data-slot="unlock" data-car={c.id}>{locked && !only && !pack && miles && <GxIco name="lock" size={15} />}{!owner && !pack && (c.founder ? !owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>
             : (!owned || glow) && (c.id === TEMPESTA.car ? <TempestaGate game={game} onOdds={() => p.onReward('')} /> : <CarGate game={game} id={c.id} />))}</div>
+          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{HYPERCAR_WAYS}</p>}
           {fe ? <OnlyThisCar top={f.topMph} flames={settings.founderFlames} onFlames={(on) => update({ founderFlames: on })} onWake={wake} />
             : <p className="gx-say">{what === lead ? say : blurbFor(c, game.hypercarFrom)}</p>}
         </>}
@@ -147,12 +149,22 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     setAt(k); game.holdStills();
   };
   useLayoutEffect(() => { go(at, false); sheen(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const railTo = (i: number, behavior: ScrollBehavior) => { const r = rail.current, tab = r?.children[i] as HTMLElement | undefined; if (tab && r) r.scrollTo({ left: tab.offsetLeft - (r.clientWidth - tab.offsetWidth) / 2, behavior }); };
+  // the phone was turned: the cards are another width, so the same scroll is another car. The car that was in the middle stays there
+  const wide = useRef(0);
+  const turned = () => {
+    const w = track.current?.clientWidth ?? 0, was = wide.current; if (!w || w === was) return false;
+    wide.current = w; if (!was) return false;
+    go(target.current, false); railTo(target.current, 'auto'); sheen(); return true;
+  };
+  useEffect(() => { turned(); const ro = new ResizeObserver(() => turned()); ro.observe(track.current!); return () => ro.disconnect(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const raf = useRef(0), late = useRef(0);
   useEffect(() => () => { cancelAnimationFrame(raf.current); clearTimeout(late.current); }, []);
   const onScroll = () => {
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
       const tr = track.current; if (!tr) return;
+      if (turned()) return;
       game.holdStills(); sheen();
       // (the rail's own glide: `at` is already the car it goes to; a swipe that cut into it is read when its time is up)
       const wait = steering.current - performance.now(); clearTimeout(late.current);
@@ -167,12 +179,11 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
   const first = useRef(true);
   useLayoutEffect(() => {
     const tr = track.current, el = cardEl(at); if (!tr || !el) return;
-    const fit = () => { tr.style.height = `${el.offsetHeight}px`; };
+    const fit = () => { tr.style.height = `${el.offsetHeight}px`; tr.style.setProperty('--tall', tr.style.height); };
     fit();
     const ro = new ResizeObserver(fit); ro.observe(el);
-    const tab = rail.current?.children[at] as HTMLElement | undefined, r = rail.current;
-    if (tab && r) r.scrollTo({ left: tab.offsetLeft - (r.clientWidth - tab.offsetWidth) / 2, behavior: first.current || reduced() ? 'auto' : 'smooth' });
-    if (!first.current) { const page = tr.closest('.sheet-scroll'); if (page && page.scrollTop > 0) page.scrollTo({ top: 0, behavior: 'auto' }); }
+    railTo(at, first.current || reduced() ? 'auto' : 'smooth');
+    if (!first.current) { const page = tr.closest('.sheet-scroll') ?? tr.closest('.overlay'); if (page && page.scrollTop > 0) page.scrollTo({ top: 0, behavior: 'auto' }); }
     first.current = false;
     return () => ro.disconnect();
   }, [at]);
@@ -201,8 +212,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     <p className="car-count" aria-live="polite">{at + 1} / {n} <em>{cur.name}</em></p>
     <div className="car-track" ref={track} onScroll={onScroll} onPointerDown={() => { steering.current = 0; }}>
       {entries.map((e, i) => <div key={e.id} id={`gx-card-${e.id}`} className={`gcell car gx-card r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${e.driving ? ' on' : ''}${e.car.founder && !e.study ? ' founder' : ''}${e.car.pack && !e.study ? ' pack' : ''}${!e.body && !e.study && game.progress.glowing(e.car.id) ? ' unlocked-now' : ''}${i === at ? ' centred' : ''}`}
-        data-car={e.id} role="tabpanel" aria-label={`${i + 1} of ${n}: ${e.name}`} tabIndex={-1}
-        onFocus={(ev) => { if (i !== at && (ev.target as HTMLElement).matches(':focus-visible')) go(i); }} onClick={() => { if (i !== at) go(i); }}>
+        data-car={e.id} role="tabpanel" aria-label={`${i + 1} of ${n}: ${e.name}`} aria-hidden={i === at ? undefined : true} tabIndex={-1} onClick={() => { if (i !== at) go(i); }}>
         <Card {...p} e={e} shown={i === shown && i === at} away={Math.abs(i - at)} />
       </div>)}
     </div>

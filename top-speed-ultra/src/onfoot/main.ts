@@ -1120,7 +1120,7 @@ async function main(page: Embed, o: MountOptions) {
       if (!player.path) dots.count = 0;
       // toasts at the edge of the hangout area and at kerbs
       edgeT -= dt; kerbT -= dt;
-      if (player.lastBlock === 'edge' && edgeT <= 0) { hud.toast("That's the edge of the hangout area for now"); edgeT = 4; }
+      if (player.lastBlock === 'edge' && edgeT <= 0) { hud.toast("That's as far as you can walk"); edgeT = 4; }
       if (player.lastBlock === 'kerb' && kerbT <= 0) { hud.toast('Cross at a crosswalk'); kerbT = 5; }
       // a tap-to-go walk given up (something moved into the way after the path was planned): say what
       if (player.gaveUp) { hud.toast(`${THING[player.gaveUp.by] ?? 'Something'} is in the way. Stopped here.`, 3.5); player.gaveUp = null; showPath(null); }

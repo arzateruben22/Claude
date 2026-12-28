@@ -2485,9 +2485,62 @@ The owner, an hour after "Full Maximum ULTRACODE Overdrive our tasks!!": **"FAST
 reviews, repairs and last checks move to four helper machines (own chats, "OC Ultra v117 helper …"), and the release tests will be split over all of them.
 No check is dropped. Only the main chat merges and updates the live links.
 
+## 2026-12-27, 5:54 PM PT: v117 is live with six of Sunday's eight jobs
+
+- Live on both links: the arms when getting out, Chad's face, the map and the folding button, a harder Pursuit with SWAT walls, the shouted Heat 5 call (take A until the owner picks). The parked car in HD and the new Garage follow together in the next version.
+- **Set by the main chat, for the owner to change if they like:** no SWAT walls on two and three lane freeways or on Anaheim's streets; Easy doesn't forgive the wall; with a route on, the map still steps aside past 100 mph but the next turn stays; a tap on the map no longer
+  turns it off (Settings does); the Park prompt folds into a round P like the freeway one.
+
+## 2026-12-27, about 6:09 PM PT: one updated zip for the YouTube video
+
+- The owner asks for `OCUltra_VideoPack_<today's date>.zip`: the current state and everything that changed since the zip of about December 22, for another Claude. "Don't change the game itself. Only collect, record and write. Never invent anything: if you don't know a fact, write "unknown"."
+  The whole request, word for word: `briefs/video-pack-2026-12-27.md`.
+
+## 2026-12-27, 6:17 to 6:21 PM PT: the video pack, now
+
+- "Eta for zip folders ?" (6:17 PM), then "No bro give me a zip folder in the next 5 minutes" (6:21 PM).
+- Done: `OCUltra_VideoPack_2026-12-27.zip` was sent at 6:25 PM PT, and once more at 6:26 PM PT with the font files the source needs to build. What is in it and
+  what is not: `PROJECT_OC_PROGRESS.md`. The new 60 fps recordings are being made on ten machines and come in a second, complete zip.
+
+## 2026-12-27, 7:26 PM PT: v118 live, the last of Sunday's list
+
+The owner's asks it answers: "make the car look smooth and keep rendering so it look ultra hd when parked" (Dec 24), "Make this more aesthetic with the information" and "ultra collection needs to be more organized to navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc" (Dec 27). Before and now pictures went to the owner at 7:28 PM PT. Rarity of the things that are not in cases, my rule: Common comes with the car or opens early; Rare is earned with cash, at a venue or by 300 miles; Epic is packs, collections and Founders' Road; Ultra is numbered or made from Ultra items. Taken out of the Garage: "nothing here costs real money" (it would stop being true).
+
+## 2026-12-27, 7:29 PM PT: the Rovente's front
+
+The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
+
+## 2026-12-27, 8:07 PM PT: "what it has and what's missing still"
+
+- The owner, right after the second picture of the Rovente's new front: "Give me the latest link and what it has and what's missing still". Answered with both links (v118, live since 7:26 PM PT), what v116 to v118 added today, what comes with v119, what is on hold, and the two open questions.
+
+## 2026-12-27, 8:11 PM PT: the shout is A, and the continue ad also after a SWAT wall
+
+- The two questions: "Which Heat 5 shout do you want: A, B or C? A is in the game now." and "In the iPhone app, should the one "watch an ad to continue" also work after hitting a SWAT wall? It's built that way now."
+- The owner: "1.)  A / 2.) yes".
+- So: take A stays (live since v117; nothing to change). The app's one opt-in continue works once a run, after a bust or a SWAT wall; that run still leaves the leaderboard. Built that way already; `CLAUDE.md`'s Ads rule says it now.
+
+## 2026-12-27, 8:33 PM PT: the Rovente's front must not look like the OC Hypercar's
+
+- The owner, right after the picture "today beside new" of the merged front (hood, arrow lamps, claws, black mouth): "But don't make the front look too similar from the OC hypercar".
+- So: the two cars share the same body underneath, and that must not show from the front. The new front is judged side by side with the OC Hypercar's, from the same angles, before it goes into a version: other lamps, another mouth, another splitter, another hood. The brief has the comparison.
+
+**2026-12-27, ~9:21 PM PT: "Says upload failed ?"** (the complete video pack: the app takes files up to 500 MB, the pack is 1.09 GB; it went out again as three zips, nothing left out, same quality).
+
+**2026-12-27, ~9:30 PM PT: "Give me the latest link of OC ultra"** (answered: v118 on the main link, the Vega & Vinnie's link, and that v119 with the Rovente's new front comes to the same link tonight).
+
+- **Work for ChatGPT** (Dec 27, ~9:47 PM PT): "Is there anything ChatGPT can be doing ?". Answer: yes, Cops & Robbers (off, "Coming soon", nobody else works on it; last scored 6/10 for fun). The full task is in
+  `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`; the owner got a short text to paste. It comes back as a pull request from `chatgpt/cops-robbers-open`; it is looked at and tested here, and the mode opens only when the owner says so.
+
+- **2026-12-27, 9:54 PM PT, the Rovente's front (written in the front builder's own chat, over its close-up sheet of the white car):** "That needs to be structured not curved etc". Read as: straight edges, flat faces and hard creases on the whole front (blades, gold line, lamps, cheeks, slots, hood, ducts, splitter) instead of rounded, leaf-like shapes. The sheet: `control/rovente-front-2026-12-27/a/owner-structured-not-curved.jpg` (comes with the builder's next push). The front goes live as its own update when that stands; the rest of v119 goes live before it.
+
+- **2026-12-27, 10:13 PM PT, the films:** "paus eon the four films, chat already made those. full hault it." All work on the four films stops: no redrawing with the Rovente's new front, no new renders. What exists stays as it is (the four films in the video pack; ChatGPT's own in PR #66, unmerged). Nothing on films starts again until the owner asks.
+
+- **2026-12-27, 10:13 PM PT, hands, OC Halo, OC Monarch:** quoting my line "On hold since your "Stop": everyone's hands, the OC Halo and the OC Monarch. They have no ETA until you tell me to start them again.", the owner wrote: "continue this instead" (instead of the films). The hold of December 24 is lifted for these three.
+
+- **2026-12-27, 10:16 PM PT, ChatGPT:** "Give me the ChatGPT prompt": the Cops & Robbers prompt given again in full in the chat (`briefs/chatgpt-cops-robbers-2026-12-27.md`; new in it: ChatGPT also leaves `src/ultra/` and `src/onfoot/blocky/` alone, because the hands, the Halo and the Monarch are in work again).
+
 ## Open (the owner decides)
-- **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
-  shout; B two men over each other; C a woman dispatcher who ends up screaming. A goes into v117 unless they pick another.
 - The 1,200 membership price.
 - Whether the Vela E is visible.
 - The Scarlatta's body: a real 3D model (GLB, as for the OC Hypercar) for the sheet's sculpted shapes, or keep

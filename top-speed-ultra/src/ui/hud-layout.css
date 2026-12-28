@@ -25,7 +25,7 @@
 .app[data-skin][data-hud="pl"] { --keys-r: calc(var(--sa-r) + 14px + var(--map) + 10px); }
 
 /* ---------------------------------------------------------------- phone (upright and on its side): the top */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 10px); gap: 5px; padding: 8px 12px 8px 14px; clip-path: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate { top: calc(var(--sa-t) + 10px); left: calc(var(--sa-l) + 10px); gap: 5px; padding: 9px 12px 9px 14px; clip-path: none; }
 .app[data-skin][data-hud="pp"] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 10px - 14px - var(--col) - 10px - 44px - 10px); }
 .app[data-skin][data-hud="pl"] .hud-plate { width: 236px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-row { height: 34px; gap: 6px; align-items: baseline; }
@@ -94,6 +94,7 @@
 .app[data-skin][data-hud="pl"] .corner { top: calc(var(--sa-t) + 14px); right: calc(var(--sa-r) + 14px); }
 .app[data-skin][data-hud="pl"] .hud-compass { top: calc(var(--sa-t) + 10px); right: calc(var(--sa-r) + 10px); }
 .app[data-skin][data-hud="pl"] .hud-road { top: calc(var(--sa-t) + 60px); right: var(--keys-r); width: 148px; }
+.app[data-skin][data-hud="pl"][data-heat] .hud-road { right: calc(var(--sa-r) + 198px); width: 110px; }   /* (left of the heat box; narrow, so the rear view keeps its place) */
 .app[data-skin][data-hud="pl"] .hud-bests { top: calc(var(--sa-t) + var(--map) + 24px); right: calc(var(--sa-r) + 10px); transition: top 300ms var(--ease-out); }
 .app[data-skin][data-hud="pl"]:not([data-heat]):has(.corner.map) .hud[data-fast] .hud-bests { top: calc(var(--sa-t) + 10px); width: calc(var(--map) + 8px); min-width: 0; transition: top 300ms var(--ease-out) 300ms, width 0s linear 300ms; }   /* (its top, not a transform: a phone turned at speed would add the two) */
 /* an outing's result card, and a round of Cops & Robbers with its own, sit under the map upright (they were 105 and 111 px down,
@@ -101,7 +102,7 @@
 @media (max-width: 689px) {
   .app[data-skin][data-hud="pp"] :is(.activity-result, .tag-hud, .tag-result) { top: calc(var(--sa-t) + 15px + var(--map) + 10px); }
 }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.activity-result) .street-prompt, .app[data-skin][data-hud="pp"]:has(.activity-result) :is(.hud-road, .hud-bests) { display: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.activity-result) :is(.street-prompt, .hud-road), .app[data-skin][data-hud="pp"]:has(.activity-result) .hud-bests { display: none; }
 /* on its side a result card fits between the plate and the keys (in the middle of the screen it lay over both) */
 @media (min-width: 740px) and (max-height: 500px) {
   .app[data-skin][data-hud="pl"] :is(.activity-result, .tag-result) { left: calc(var(--sa-l) + 254px); right: calc(var(--keys-r) + 104px); width: auto; max-width: 322px; margin-inline: auto; transform: none; }
@@ -123,12 +124,13 @@
 .app[data-skin][data-hud="pp"]:has(.activity-guide) .venue-prompt:not([data-folded]) { top: calc(var(--sa-t) + 110px); }
 /* (the first drive's hint has the top middle on its side: under the row while a prompt is in it) */
 .app[data-skin][data-hud="pl"]:has(.venue-prompt) .notices[data-place="drive"][data-spot="side"] { top: calc(var(--sa-t) + 92px); }
-/* a desktop: beside the map's dial, opening to the right (over a touch screen's steering pad); at the edge while the dial is not there */
+/* a desktop: beside the map's dial, opening to the right (over a touch screen's steering pad); at the edge when there is no dial */
 .app[data-skin][data-hud="desk"] .venue-prompt { left: calc(var(--sa-l) + 14px + var(--map) + 14px); bottom: calc(var(--bot) + 62px); grid-template-columns: 44px 1fr; justify-content: start; }
 .app[data-skin][data-hud="desk"] .venue-prompt[data-folded] { grid-template-columns: 44px 0fr; }
 .app[data-skin][data-hud="desk"] .vp-key { order: -1; }
 .app[data-skin][data-hud="desk"] .vp-text > * { padding: 0 17px 0 0; }
-.app[data-skin][data-hud="desk"]:is(:not(:has(.corner.map)), .hud-idle:not(:has(.hud[data-wake]))) .venue-prompt { transform: translateX(calc(-14px - var(--map))); }
+/* (not while the dial is only tucked away: on a touch screen the press that wakes the HUD would slide the key from under the finger) */
+.app[data-skin][data-hud="desk"]:not(:has(.corner.map)) .venue-prompt { transform: translateX(calc(-14px - var(--map))); }
 /* (the first-drive quick-menu hint is a notice now, in the one place notices sit: notices.css) */
 
 /* ---------------------------------------------------------------- the controls (every layout that shows them) */

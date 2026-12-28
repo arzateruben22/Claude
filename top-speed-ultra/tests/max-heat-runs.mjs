@@ -26,7 +26,7 @@ export async function playRun(M, g, { bot, seed, camp: kind = '', campHeat = 1, 
   startRun(M, g, { seed, start, at });
   const X = g.chase, base = X.on, ev = [], T = g.traffic; for (const k of off) X.rules[k] = false; for (const k of Object.keys(X.rules)) if (!off.includes(k)) X.rules[k] = true;
   X.on = (e, info) => { base(e, info); ev.push([+X.t.toFixed(1), e, info]); };
-  const B = new Bot(M, g, bot, seed, { camp, campHeat, campS }), W = new Ways(g);
+  const B = new Bot(M, g, bot, seed, { camp, campHeat, campS }), W = new Ways(g, M.CHASE.swat.long);
   const R = { bot, seed, camp: kind, t: 0, worthS: 0, worth2: 0, idleS: 0, h: [0, 0, 0, 0, 0, 0], arrive: [], near60: 0, under: 0, gaps: [], tight: 0, rows: 0, noWay: 0, vsum: 0, vmax: 0, nitroCrash: 0, spikeEnd: 0, kinds: {}, fail: '', near: '', at: [0, 0, 0, 0, 0, 0], shut: [0, 0, 0, 0, 0, 0], last: 0 };
   let n = 0, heat = X.heat, came = 0, nitroAt = -1e9, hitAt = -1e9; const N = Math.round(secs / DT), log = [], rowsSeen = new Set(), had = new Set();
   let firstUnit = -1; const ids = [];
@@ -117,14 +117,15 @@ export function report(rows) {
   const all = rows.reduce((a, r) => { a.rows += r.rows; a.noWay += r.noWay; a.tight += r.tight; return a; }, { rows: 0, noWay: 0, tight: 0 });
   // the time to Heat 5 of the runs that got there; the climb of the ones that ended first is not hidden: their share is said
   const cans = rows.reduce((a, r) => { for (const k in r.cans) a[k] = (a[k] ?? 0) + r.cans[k]; return a; }, {});
-  let close = 0, lines = 0; for (const r of rows) for (let i = 1; i < r.radio.length; i++) { lines++; if (r.radio[i][0] - r.radio[i - 1][0] < 7.99 && !r.radio[i][2]) close++; }
+  // (8 s between two radio lines; 4 s after a SWAT wall's, so that the row or the jets behind it are still called: CHASE.swat.quiet. Main chat's ruling, 2026-12-27)
+  let close = 0, lines = 0; for (const r of rows) for (let i = 1; i < r.radio.length; i++) { lines++; if (r.radio[i][0] - r.radio[i - 1][0] < (r.radio[i - 1][1] === 'wall' ? 3.99 : 7.99) && !r.radio[i][2]) close++; }
   const kinds = {}, fails = {}; for (const r of rows) { for (const k in r.kinds) kinds[k] = (kinds[k] ?? 0) + r.kinds[k]; if (r.fail) fails[r.fail] = (fails[r.fail] ?? 0) + 1; }
   const at = {}; for (const r of rows) { const k = 'H' + r.heat; at[k] = (at[k] ?? 0) + 1; }
   // each heat's own length, of the runs that got through it; the ones the floor ended, and of them inside the first 15 s of a heat
   const steps = [2, 3, 4, 5].map((h) => mean(rows.filter((r) => r.h[h]).map((r) => r.h[h] - r.h[h - 1]))), slow = rows.filter((r) => r.end === 'too slow');
   const share = (k) => rows.filter((r) => r[k]).length / n, sum = (k, h) => rows.reduce((a, r) => a + r[k][h], 0);
   return { walls: rows.reduce((a, r) => a + (r.walls ?? 0), 0), steps, slow: slow.length / n, slow15: slow.filter((r) => r.heat > 1 && r.t - r.last <= 15).length / n, wall: share('wall'), boxed: share('boxed'), shut: [1, 2, 3, 4, 5].map((h) => sum('shut', h) / Math.max(1, sum('at', h))), kinds, fails, at, n, reached: reached.length / n, h5: mean(reached.map((r) => r.h5)), h5q: [q(reached.map((r) => r.h5), 0.1), q(reached.map((r) => r.h5), 0.5), q(reached.map((r) => r.h5), 0.9), Math.max(0, ...reached.map((r) => r.h5))], run: mean(rows.map((r) => r.t)), runq: [q(rows.map((r) => r.t), 0.1), q(rows.map((r) => r.t), 0.5), q(rows.map((r) => r.t), 0.9)],
-    held: mean(held), heldAll: mean(rows.map((r) => r.held)), heldq: [q(held, 0.1), q(held, 0.5), q(held, 0.9)], four: rows.filter((r) => r.peak >= 5 && r.t >= 240).length / n, ends, top: Math.max(...Object.entries(ends).filter(([k]) => k !== 'time up').map(([, v]) => v), 0) / n,
+    held: mean(held), heldAll: mean(rows.map((r) => r.held)), heldq: [q(held, 0.1), q(held, 0.5), q(held, 0.9)], four: rows.filter((r) => r.peak >= 5 && r.t >= 240).length / n, ends,
     score: mean(rows.map((r) => r.score)), hits: mean(rows.map((r) => r.hits)), hide: mean(rows.map((r) => r.laid.hide)), strips: mean(rows.map((r) => r.laid.wave)), cans: cans.taken / n, canGap: mean(rows.flatMap((r) => r.gaps)), canGapQ: [q(rows.flatMap((r) => r.gaps), 0.05), q(rows.flatMap((r) => r.gaps), 0.95)], chains: mean(rows.map((r) => r.chains)), dares: cans, cools: mean(rows.map((r) => r.cools)),
     waves: mean(rows.map((r) => r.waves)), jets: mean(rows.map((r) => r.jets)), ...all, follow: rows.reduce((a, r) => a + r.near60, 0) / Math.max(1, rows.reduce((a, r) => a + r.held, 0)), arrive: Math.max(0, ...rows.flatMap((r) => r.arrive)), arriveMean: mean(rows.flatMap((r) => r.arrive)), nitroCrash: mean(rows.map((r) => r.nitroCrash)), spikeEnd: mean(rows.map((r) => r.spikeEnd)), close, lines, mph: mean(rows.map((r) => r.mean)), camp: mean(rows.map((r) => r.campS)), idle: mean(rows.map((r) => r.idleS)), golds: mean(rows.map((r) => r.golds)), worth: rows.reduce((a, r) => a + r.worthS, 0) / Math.max(1, rows.reduce((a, r) => a + r.held, 0)), worth2: rows.reduce((a, r) => a + r.worth2, 0) / Math.max(1, rows.reduce((a, r) => a + r.held, 0)) };
 }
@@ -142,7 +143,7 @@ export function print(name, s) {
   console.log(`  waves ${f1(s.waves)} a run, ${s.rows} rows met: no way through ${s.noWay}, tight (under 3.4 m) ${s.tight}; jets ${s.jets.toFixed(2)} a run; followed within 60 m ${pct(s.follow)} of Heat 5; cooled ${s.cools.toFixed(2)} times a run`);
   console.log(`  runs end at ${Object.entries(s.at).sort().map(([k, v]) => `${k} ${pct(v / s.n)}`).join(', ')}; rows met and the runs each ended: ${['block', 'truck', 'wedge', 'strip'].map((k) => `${k} ${s.kinds[k] ?? 0} / ${s.fails[k] ?? 0}`).join(', ')}`);
   console.log(`  SWAT walls met ${s.walls} (${(s.walls / s.n).toFixed(2)} a run); runs that ended at one ${s.ends.swat ?? 0}`);
-  console.log(`  a heat's first new unit after ${s.arriveMean.toFixed(2)} s on average, ${s.arrive.toFixed(2)} at most; radio: ${s.lines} lines, ${s.close} inside 8 s without a heat change`);
+  console.log(`  a heat's first new unit after ${s.arriveMean.toFixed(2)} s on average, ${s.arrive.toFixed(2)} at most; radio: ${s.lines} lines, ${s.close} too close without a heat change`);
 }
 export function proofs(S, camp) {
   const P = [], ok = (name, pass, text) => P.push({ name, pass, text });
@@ -150,11 +151,13 @@ export function proofs(S, camp) {
   for (const b of ['strong', 'average']) if (S[b]) ok(`${b}: Heat 5 inside 66 s`, S[b].h5 <= 66, `${f1(S[b].h5)} s on average, 90% by ${f1(S[b].h5q[2])}`);
   if (S.weak) ok('weak: Heat 5 inside 96 s', S.weak.h5 <= 96 && S.weak.h5q[3] <= 96, `${f1(S.weak.h5)} s on average, the latest ${f1(S.weak.h5q[3])}`);
   if (S.average) ok('average: Heat 5 held 60 to 120 s', S.average.held >= 60 && S.average.held <= 120, `${f1(S.average.held)} s`);
-  for (const b in S) ok(`${b}: no way of ending over 45%`, S[b].top <= 0.45, Object.entries(S[b].ends).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pct(v / S[b].n)}`).join(', '));
+  // (caught may reach 50% for the average driver since the SWAT walls take a road from him: main chat's ruling, 2026-12-27, was 45% like the rest)
+  const most = (b, k) => (b === 'average' && k === 'caught' ? 0.5 : 0.45);
+  for (const b in S) ok(`${b}: no way of ending over 45%${b === 'average' ? ' (caught: 50%)' : ''}`, Object.entries(S[b].ends).every(([k, v]) => k === 'time up' || v / S[b].n <= most(b, k)), Object.entries(S[b].ends).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pct(v / S[b].n)}`).join(', '));
   for (const b in S) ok(`${b}: a way through every row`, S[b].noWay === 0, `${S[b].rows} rows, ${S[b].noWay} without`);
   // (hard but fair: the minimum speed may end a run, a wall of traffic with no line past it may not)
   for (const b in S) ok(`${b}: at most one run in a hundred met a wall of traffic nobody could have passed`, S[b].wall + S[b].boxed <= 0.01, `${pct(S[b].wall)} ran into one, ${pct(S[b].boxed)} were slow behind one; the floor ended ${pct(S[b].slow)}, ${pct(S[b].slow15)} in the first 15 s of a heat`);
-  for (const b in S) ok(`${b}: at most one radio line in 8 s`, S[b].close === 0, `${S[b].lines} lines, ${S[b].close} too close`);
+  for (const b in S) ok(`${b}: at most one radio line in 8 s (4 s after a SWAT wall's)`, S[b].close === 0, `${S[b].lines} lines, ${S[b].close} too close`);
   for (const b in S) ok(`${b}: a new heat's units within 3 s`, S[b].arrive <= 3, `${S[b].arrive.toFixed(2)} s at most`);
   for (const b in camp ?? {}) for (const [k, c] of Object.entries(camp[b])) ok(`${b}: hiding ${k} is not the best strategy`, c.score < S[b].score && c.heldAll < S[b].heldAll, `score ${Math.round(c.score)} against ${Math.round(S[b].score)}, Heat 5 held ${f1(c.heldAll)} s against ${f1(S[b].heldAll)}, run ${f1(c.run)} s against ${f1(S[b].run)}`);
   return P;

@@ -9,13 +9,14 @@ const MPH = 1 / 2.236936, D = Math.PI / 180;
 
 export const LOOP = {
   // ---- how rare (rare.ts)
-  odds: 16,                                // one run in this many may meet it, decided once as the run starts (the road has no place for it in
-                                           // about a fifth of those, and a day has only one: tests/pursuit-loop.mjs, one in 25 all told),
+  odds: 19,                                // one run in this many may meet it, decided once as the run starts (the road has no place for it in
+                                           // a few of those, and a day has only one: tests/pursuit-loop.mjs, about one in 25 all told; 16 until 2026-12-27),
   heat: 5, held: 60,                       // and only once Heat 5 has been held this long. One a day at most (the Pacific day, as the gems')
   retry: 0.5,                              // s between looks for a place, once it is due
 
   // ---- where it stands (LoopTrack.ts place)
   at: {
+    bare: [36, 120] as [number, number],   // s of Heat 5 held between which a run that may still meet it gets no new SWAT wall: one ahead would shut it out
     lead: [5.6, 8.4], near: 400, far: 720,   // it shows itself between so many s ahead, within these metres
     lanes: 3, most: 6,                     // the road it needs
     bend: 1 / 750,                         // 1/m: the tightest bend the foot and the landing may stand in,

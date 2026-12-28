@@ -794,6 +794,29 @@ await check('the radio opens the run: Unit 12 at Heat 1 on the freeway, "surface
   const list = src('owner-refs/briefs/police-radio-lines-2026-12-21.md'); for (const [id, l] of Object.entries(M.LINES)) expect(list.includes(`\`${id}.mp3\` | ${l.from} | "${l.text}"`), `the owner's list of lines has another ${id}`);
   return `"${M.LINES.heat1.text}" / "${M.LINES.street.text}" ${C.radio.first} s in; the owner's list matches all ${Object.keys(M.LINES).length}`;
 });
+await check('Heat 3 on the radio: its first wave is a roadblock and is called one; its own line, about the spikes, comes with its first spikes', () => {
+  const out = [];
+  for (const seed of [1, 4]) {
+    const X = quietRun({ seed, heat: 2, v: 60, lane: 2, rules: { waves: true } }), ev = []; X.bar.bar = 2.999; X.bar.since = 99; let n = 0;
+    run(170, () => laneD(X.squad.next?.open ?? 2), 60, () => { g.pur.bust = 0; g.over = false; if (X.bar.heat === 3) X.bar.bar = 3.2; for (; n < X.radio.log.length; n++) { const w = X.squad.log.at(-1); ev.push([X.radio.log[n].id, w?.rows[0].kind ?? 'none', X.bar.heat]); } return ev.some((e) => e[0] === 'heat3') || X.bar.heat > 3; });
+    expect(ev[0]?.[0] === 'block' && ev[0][1] === 'block', `seed ${seed}: ${JSON.stringify(ev)}`);
+    expect(ev.every(([id, kind]) => id !== 'heat3' || kind === 'strip'), `seed ${seed}: the spikes' line with something else: ${JSON.stringify(ev)}`);
+    out.push(ev.map((e) => e[0]).join(' '));
+  }
+  expect(out.some((o) => o.includes('heat3')), `the line never came: ${out}`);
+  return out.join(' | ');
+});
+await check('a gem from the driver\'s seat never fills the windscreen: gone before the glass, no bigger than a sixth of the view at any distance; from outside it is as it was', () => {
+  const G = g.drops.gems, keep = [...G.list], L = G.ready(), put = L.put, eye = { x: 0, y: 0, z: 0 }, o = { x: 0, z: 0 }; let size = 0, most = 0, last = 1e9; G.list.length = 0;
+  L.put = (n, kind, x, y, z, s) => { size = s; o.x = x; o.z = z; };      // (o: the first one's place, laid at 0, 0: where the drawing counts from)
+  try {
+    G.lay(0, 0, 0, true).born = -9; G.frame(1, true, 0, true); const from = { x: -o.x, z: -o.z };
+    const at = (m, e) => { G.list.length = 0; const q = G.lay(from.x, 0, from.z + m, true); q.big = 1.5; q.born = -9; size = 0; G.frame(1, true, 0, true, e); return size; };
+    for (let m = 40; m > 0.5; m -= 0.25) { const s = at(m, eye); if (s) { most = Math.max(most, Math.atan(1.12 * s / m) * 2 * 57.3); last = m; } }
+    expect(most < 9, `up to ${f1(most)} degrees high`); expect(last > 3, `still there at ${last} m`); expect(at(4, null) === at(40, null) && at(40, eye) === at(40, null), 'changed from outside, or far off');
+  } finally { L.put = put; G.list.length = 0; G.list.push(...keep); }
+  return `at most ${f1(most)} degrees high, gone ${last} m from the eye`;
+});
 await check('nobody is too slow while the nitro burns: no meter, no toast, no grace running; after it the rule is back', () => {
   const X = quietRun({ heat: 3, v: 20, lane: 2, floor: true }); g.pur.t = 40; g.notices.length = 0; g.pur.under = 0; g.pur.bust = 0;
   run(2, () => laneD(2), 20, () => { X.burn.left = 1; X.burn.link = 0; g.phys.vx = Math.min(g.phys.vx, 20); return false; }, { gas: 0 });

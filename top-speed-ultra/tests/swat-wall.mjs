@@ -81,7 +81,8 @@ await check('the HUD: from the call on it is what comes next, with its own lane 
 // ================================================================================================ touch it
 const wallAhead = (m, o) => { const X = chase({ start: 'CA-91 East', at: 0.1, ...o }), p = g.path; let s = g.phys.s + 300; while (X.wall.fit(p, s, g.net)) s += 25; X.wall.arm(true); const w = X.wall.put(X.wall.list[0], p, s, 0, s - g.phys.s); return { X, w, p, s0: s - m }; };
 // straight down the road at `d` from `from` to `to` metres of the wall's front, `dt` a step; true when it ended the run
-const straight = (w, p, d, v, dt, drift = 0) => { g.over = false; g.endReason = ''; g.walled = false; g.phys.placeAt(p, w.s - 30 - v * dt * Math.random(), d, v); w.hit = w.passed = false; w.gap = 99; let D = d; for (let i = 0; g.phys.s < w.s + W.long + 12 && !g.over && i < 4000; i++) { D += drift * dt; g.phys.placeAt(p, g.phys.s, D, v); Object.assign(g.input.c, { steer: 0, throttle: 0.3, brake: 0 }); g.pur.bust = 0; g.simulate(dt); g.time += dt; } return g.over; };
+// (nobody else on the road: once in some thirty runs of this a patrol SUV had come up in the way of a pass)
+const straight = (w, p, d, v, dt, drift = 0) => { g.traffic.clear(); g.over = false; g.endReason = ''; g.walled = false; g.phys.placeAt(p, w.s - 30 - v * dt * Math.random(), d, v); w.hit = w.passed = false; w.gap = 99; let D = d; for (let i = 0; g.phys.s < w.s + W.long + 12 && !g.over && i < 4000; i++) { D += drift * dt; g.phys.placeAt(p, g.phys.s, D, v); Object.assign(g.input.c, { steer: 0, throttle: 0.3, brake: 0 }); g.pur.bust = 0; g.simulate(dt); g.time += dt; } return g.over; };
 await check('touch: at 60 to 300 mph, at 120 and at 30 steps a second, every touch of its front, its corner or its side ends the run; half a metre clear never does', () => {
   const { w, p } = wallAhead(30, {}), half = M.SPEC.halfW, right = w.d + w.wid / 2; let hits = 0, clear = 0;
   for (let mph = 60; mph <= 300; mph += 20) for (const dt of [DT, 1 / 30]) {
@@ -93,13 +94,66 @@ await check('touch: at 60 to 300 mph, at 120 and at 30 steps a second, every tou
 });
 await check('touch: the car stops dead (not through it), on Easy too, once; nobody of the team is reached', () => {
   const rows = [];
-  for (const mph of [60, 175, 300]) {                              // (0.75 m behind its front the first shields stand)
+  for (const mph of [60, 175, 300]) {                              // (1 m behind its front the first shields stand)
     const { w, p } = wallAhead(30, {}); g.diff = { ...g.diff, forgiving: true }; g.over = false; g.walled = false; let ends = 0; const base = g.endRun; g.endRun = (why) => { ends++; g.over = true; g.endReason = why; };
     g.phys.placeAt(p, w.s - 25, w.d + 0.4, mph / MPH); let most = -99; Object.assign(g.input.c, { steer: 0, throttle: 1, brake: 0 });
     for (let i = 0; i < 1.5 / DT; i++) { g.input.c.throttle = g.over ? 0 : 1; step(g); most = Math.max(most, g.phys.s + M.SPEC.halfL - w.s); }
     g.endRun = base; expect(ends === 1 && g.endReason === 'Stopped by SWAT', `${mph} mph: ended ${ends} times (${g.endReason})`); expect(most < 0.75 && Math.abs(g.phys.vx) < 2, `${mph} mph: ${f2(most)} m into it, still at ${f1(g.phys.vx * MPH)} mph`); rows.push(`${mph} mph: ${f2(Math.max(0, most))} m into the steel, ${f1(Math.abs(g.phys.vx) * MPH)} mph after 1.5 s`);
   }
   return rows.join(', ');
+});
+// (what a crash there looks like: src/game/pursuit/wreck.ts. The team's shields stand 1.02 m behind the front's face, the front is 0.42 m deep)
+const lie = (p) => { let r = g.phys.psi - p.heading(g.phys.s); r = Math.atan2(Math.sin(r), Math.cos(r)); return r; };
+await check('the crash, driven into its front at 60 to 250 mph: nose down against a barrier that gives 0.25 to 0.5 m and stays short of the shields, back out of it a little, its tail round by 10 to 20 degrees, the same every time', () => {
+  const rows = []; let nods = 0; const nod = g.car.nod; g.car.nod = (k) => { nods += k; };
+  for (const mph of [60, 120, 175, 250]) for (const off of [-0.6, 0.4, 2.6]) { const seen = [];
+    for (let again = 0; again < 2; again++) {
+      const { w, p } = wallAhead(30, {}); nods = 0; g.over = false; g.walled = false; g.phys.placeAt(p, w.s - 12, w.d + off, mph / MPH); Object.assign(g.input.c, { steer: 0, throttle: 1, brake: 0 });
+      let most = -99, last = 0, give = 0, t = -1; for (let i = 0; i < 1.2 / DT + 60 && t < 1.2; i++) { step(g); if (g.over) { t += t < 0 ? 1 : DT; most = Math.max(most, g.phys.s + M.SPEC.halfL - w.s); give = Math.max(give, g.wreck.give); last = g.phys.s + M.SPEC.halfL - w.s; } }
+      const yaw = lie(p) * 57.3, W2 = g.wreck; expect(W2.on && !W2.side, `${mph} mph, ${off} m off its middle: not a hit of its front`); expect(give > 0.24 && give < 0.5 && give * 1.06 + 0.42 < 1.0, `${mph} mph: the barrier gives ${f2(give)} m`);
+      expect(yaw > 10 && yaw < 20, `${mph} mph: its tail round ${f1(yaw)} degrees`); expect(most - last > 0.15 && most - last < 0.6 && last < 0.05, `${mph} mph: back ${f2(most - last)} m, its nose at ${f2(last)} m`); expect(nods > 0.9, `${mph} mph: the nose down by ${f2(nods)}`); seen.push(`${f2(give)} ${f1(yaw)} ${f2(last)}`); if (!again && off === 0.4) rows.push(`${mph} mph: gives ${f2(give)} m, back ${f2(most - last)} m, round ${f1(yaw)} degrees`);
+    }
+    expect(seen[0] === seen[1], `${mph} mph: ${seen.join(' and ')}`); }
+  g.car.nod = nod; return rows.join(', ');
+});
+await check('the crash, brushed along its side at 100 to 250 mph, anywhere along it: the nose turns into the wall, it slides along the barriers and stands before they end within a second, never through them', () => {
+  const rows = [];
+  for (const mph of [100, 175, 250]) for (const at of [2.5, 8, 14, 19, 23]) {
+    const { w, p } = wallAhead(30, {}), face = w.d + w.wid / 2; g.over = false; g.walled = false; g.phys.placeAt(p, w.s + at - M.SPEC.halfL, face + M.SPEC.halfW - 0.05, mph / MPH); Object.assign(g.input.c, { steer: 0, throttle: 1, brake: 0 });
+    let t = 0, deep = 0, slid = 0, last = 0, stood = -1; for (let i = 0; i < 1.5 / DT; i++) { step(g); if (!g.over) continue; t += DT; const r = lie(p); deep = Math.max(deep, face - (g.phys.d - M.SPEC.halfW * Math.cos(r) - M.SPEC.halfL * Math.sin(r))); last = g.phys.s; if (stood < 0 && Math.abs(g.phys.vx) < 2) stood = t; if (t < DT * 1.5) slid = g.phys.s; }
+    expect(g.over && g.wreck.side, `${mph} mph at ${at} m along it: ${g.over ? 'taken for its front' : 'not touched'}`); const yaw = lie(p) * 57.3, end = last - w.s;
+    expect(end < W.long, `${mph} mph at ${at} m: its middle stands ${f1(end)} m along a wall ${W.long} m long`); expect(stood > 0 && stood < 1, `${mph} mph at ${at} m: still rolling after ${f1(stood)} s`); expect(deep < 0.25, `${mph} mph at ${at} m: ${f2(deep)} m into it`); expect(yaw > 7 && yaw < 20, `${mph} mph at ${at} m: turned ${f1(yaw)} degrees`);
+    if (at === 8) rows.push(`${mph} mph, touched 8 m along: ${f1(last - slid)} m on, its middle ${f1(end)} m along, turned in ${f1(yaw)} degrees, stands after ${f2(stood)} s`);
+  }
+  return rows.join('; ');
+});
+// (the two boxes, how far they are in each other, m)
+const inside = (a, b) => { let m = 9; for (const h of [a.h, a.h + Math.PI / 2, b.h, b.h + Math.PI / 2]) { const x = Math.sin(h), z = Math.cos(h), r = (o) => Math.abs(Math.sin(o.h) * x + Math.cos(o.h) * z) * o.l + Math.abs(Math.sin(o.h) * z - Math.cos(o.h) * x) * o.w; m = Math.min(m, r(a) + r(b) - Math.abs((a.x - b.x) * x + (a.z - b.z) * z)); } return m; };
+await check('the crash, sliding at any angle (0 to 180 degrees, either way round) at 15, 30 and 70 m/s into its front, its side and, the wrong way, its far end: nothing jumps from one step to the next (heading 5 degrees, place 0.3 m past where its speed takes it), an end is an end, and none of the car is over 0.65 m in (the front gives 0.42 m, the first shields stand 1.02 m behind it)', () => {
+  const l = M.SPEC.halfL, b = M.SPEC.halfW, bad = []; let turn = 0, jump = 0, deep = 0, n = 0; const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  for (const where of ['front', 'corner', 'side', 'far end']) for (const deg of [0, 20, 45, 60, 90, 135, 180]) for (const way of deg % 180 ? [1, -1] : [1]) for (const v of [15, 30, 70]) for (const back of where === 'side' ? [1, -1] : [1]) {
+    const { w, p } = wallAhead(30, {}), a = deg * way / 57.29578, L = Math.abs(Math.cos(a)) * l + Math.abs(Math.sin(a)) * b, B = Math.abs(Math.sin(a)) * l + Math.abs(Math.cos(a)) * b, face = w.d + w.wid / 2, dir = where === 'far end' ? -1 : back, side = where === 'side', tag = `${where}, ${deg * way} degrees, ${v * dir} m/s`;
+    g.over = false; g.walled = false; g.wreck?.stop(); const vd = side ? -4 : 0, d = side ? face + B + 0.1 : where === 'corner' ? face + B - 0.6 : w.d + 0.6, s = side ? w.s + 11 : dir > 0 ? w.s - L - v * 0.03 : w.s + W.long + L + v * 0.03;
+    g.phys.placeAt(p, s, d, 0); g.phys.psi += a; g.phys.vx = v * dir * Math.cos(a) - vd * Math.sin(a); g.phys.vy = -v * dir * Math.sin(a) - vd * Math.cos(a); Object.assign(g.input.c, { steer: 0, throttle: 0, brake: 0 });
+    let T = 0, J = 0, D = -9, hit = -1; for (let i = 0; i < 1.5 / DT; i++) {
+      const q = g.phys, x = q.x, z = q.z, h = q.psi, V = g.view(); step(g); if (hit < 0 && g.walled) hit = i; if (hit < 0) { if (i > 60) break; continue; }
+      const mx = q.x - x, mz = q.z - z, ux = V.wx * DT, uz = V.wz * DT, u2 = ux * ux + uz * uz, k = u2 > 1e-9 ? clamp((mx * ux + mz * uz) / u2, 0, 1) : 0;
+      T = Math.max(T, Math.abs(wrap(q.psi - h)) * 57.3); J = Math.max(J, Math.hypot(mx - ux * k, mz - uz * k));
+      const at = p.at(w.s + W.long / 2, w.d); D = Math.max(D, inside({ x: q.x, z: q.z, h: q.psi, l, w: b }, { x: at.x, z: at.z, h: at.h, l: W.long / 2, w: w.wid / 2 }));
+    }
+    n++; turn = Math.max(turn, T); jump = Math.max(jump, J); deep = Math.max(deep, D);
+    if (hit < 0) bad.push(`${tag}: not touched`); else if (T > 5 || J > 0.3) bad.push(`${tag}: ${f1(T)} degrees, ${f2(J)} m`); else if (D > 0.65) bad.push(`${tag}: ${f2(D)} m into it`); else if (where !== 'corner' && g.wreck.side !== side) bad.push(`${tag}: taken for ${side ? 'an end' : 'its side'}`);
+  }
+  expect(!bad.length, `${bad.length} of ${n}: ${bad.slice(0, +(process.env.SHOW ?? 6)).join('; ')}`); return `${n} crashes, ${f1(turn)} degrees and ${f2(jump)} m from one step to the next at most, ${f2(deep)} m into it`;
+});
+await check('the crash: the police who come up behind stop behind your car, never in it, and it stays where it stands', () => {
+  let met = 0, most = 0, moved = 0;
+  for (const side of [false, true]) for (const kind of ['patrol', 'suv']) for (const v of [15, 40, 80]) for (const off of [-0.7, 0, 0.9]) {
+    const { w, p } = wallAhead(30, {}); g.traffic.clear(); g.over = false; g.walled = false; g.phys.placeAt(p, side ? w.s + 6 : w.s - 6, side ? w.d + w.wid / 2 + M.SPEC.halfW - 0.05 : w.d + 0.4, 78); Object.assign(g.input.c, { steer: 0, throttle: 0, brake: 0 });
+    for (let i = 0; i < 0.3 / DT; i++) step(g); expect(g.walled, 'not hit'); const c = g.traffic.addKind(kind, p, g.phys.s - 20, 1, v), at = g.phys.s; c.lane = c.from = c.to = side ? 1 : 0; c.d = c.pd = g.phys.d + off; let hit = 0;
+    for (let i = 0; i < 1.6 / DT; i++) { c.order = { v, d: g.phys.d + off, lat: 3 }; step(g); if (!g.traffic.cars.includes(c)) break; const q = g.traffic.classes[c.cls], k = inside({ x: g.phys.x, z: g.phys.z, h: g.phys.psi, l: M.SPEC.halfL, w: M.SPEC.halfW }, { x: c.x, z: c.z, h: c.h, l: q.len / 2, w: q.wid / 2 }); if (k > -0.1) hit = 1; most = Math.max(most, k); }
+    met += hit; if (!side) moved = Math.max(moved, Math.abs(g.phys.s - at)); }
+  expect(met >= 20, `only ${met} of 36 came up to it`); expect(most < 0.25, `${f2(most)} m into your car`); expect(moved < 0.4, `your car is shoved ${f2(moved)} m`); return `${met} of 36 ran up to it at 34 to 179 mph, ${f2(Math.max(0, most))} m in it at most`;
 });
 await check('a near miss of it pays like any other near miss, a wide pass pays nothing', () => {
   const { w, p } = wallAhead(30, {}), right = w.d + w.wid / 2 + M.SPEC.halfW, one = (d) => { g.score = 0; g.combo = 2; g.comboT = 4; g.nearMisses = 0; g.phys.placeAt(p, w.s - 40, d, 78); w.passed = w.hit = false; w.gap = 99; for (let i = 0; i < 1.2 / DT && !g.over; i++) { g.phys.placeAt(p, g.phys.s, d, 78); step(g); } return { n: g.nearMisses, pts: g.score, over: g.over }; };

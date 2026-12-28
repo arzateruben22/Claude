@@ -128,7 +128,8 @@ void main() {
     c = vC.rgb * vC.a * l;
   } else if (k < 3.5) {                                               // a turning rotor: a grey blur, the blades' smears in it, a pale rim
     float an = atan(vQ.y, vQ.x), b = pow(abs(cos(0.5 * s * (an - p))), 26.0 * (0.35 + r)), in1 = smoothstep(1.0, 0.96, r) * smoothstep(0.03, 0.08, r);
-    a = 1.0 - in1 * (0.14 + 0.62 * b) * vC.a; c = uAir * in1 * vC.a * (0.05 + 0.10 * b + 0.12 * smoothstep(0.05, 0.0, abs(r - 0.96)));
+    a = 1.0 - in1 * (0.14 + 0.62 * b) * vC.a; float rim = smoothstep(0.05, 0.0, abs(r - 0.96)); c = uAir * in1 * vC.a * (0.05 + 0.10 * b + 0.12 * rim);
+    c += vC.rgb * in1 * vC.a * (0.012 + 0.15 * b * (0.4 + 0.6 * r) + 0.2 * rim);      // (lit from below, at night)
   } else if (k < 4.5) {                                               // dust: a rolling puff
     float m = noise(vQ * 2.1 + s * 17.0) * 0.6 + noise(vQ * 4.7 - s * 9.0 + p) * 0.4, d = smoothstep(0.98, 0.25, r + (m - 0.5) * 0.75);
     d = steps(d, 3.0) * vC.a * far; a = 1.0 - d; c = vC.rgb * d * (0.72 + 0.45 * smoothstep(-0.6, 0.7, vQ.y + m - 0.5));

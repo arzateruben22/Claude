@@ -1,5 +1,4 @@
-// The Founder Edition's own part of its card (owner, 2026-12-27: "Founder edition make it way more seamless and aesthetic and
-// interesting"): the wheel's emblem and the numbered plate across the frame's metal rule, then "Only on this car": a speed dial
+// The Founder Edition's own part of its card (owner, 2026-12-27: "Make this more aesthetic with the information"): the wheel's emblem and the numbered plate across the frame's metal rule, then "Only on this car": a speed dial
 // that burns from 150 mph to the car's top speed with the real flames switch, its two tunes, its lights with a button that
 // wakes them on the live car, and four pictures. Every number is the game's own (figures(), FOUNDER_LIMIT, the plaque).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -79,7 +78,7 @@ export function OnlyThisCar({ top, flames, onFlames, onWake }: { top: number; fl
     <div className="gx-pair"><div>{founderSerial() === null ? <img src={wheel} alt="" loading="lazy" draggable={false} /> : <Emblem size={180} label="Your emblem" />}</div>
       <div className="gx-sill"><p aria-hidden="true"><small>OC Hypercar</small><b>Founder Edition</b><span>{plaqueNumber()}</span></p></div></div>
     <div className="gx-caps"><div className="gx-cap"><b>1 of 1 emblem</b><p>On the wheel, grown from your number: no two are the same</p></div>
-      <div className="gx-cap"><b>Your number</b><p>On the sill and the console{founderSerial() === null ? '. Only the store’s server gives a real one' : ''}</p></div></div>
+      <div className="gx-cap"><b>Your number</b><p>On the sill and the console{founderSerial() === null ? '. A test car’s reads TEST' : ''}</p></div></div>
     <div className="gx-pair"><div><img src={silver} alt="" loading="lazy" draggable={false} /></div><div className="gx-made"><b aria-hidden="true">{FOUNDER_LIMIT}</b></div></div>
     <div className="gx-caps"><div className="gx-cap"><b>{GLACIER_SILVER.name}</b><p>Paint, on this car only</p></div>
       <div className="gx-cap"><b>Ever made</b><p>{FOUNDER_LIMIT}, numbered, in the Store</p></div></div>

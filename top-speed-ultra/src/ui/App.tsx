@@ -36,7 +36,7 @@ import { Settings, loadSettings, saveSettings, isFirstRun, loadBench, presetFor,
 import type { Tile, Difficulty } from '../game/settings';
 import { bestOf, driftBest } from '../game/bests';
 import { board } from '../game/records';
-import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor, PROFILE_VERSION } from '../game/profile';
+import { AVATARS, ACHIEVEMENTS, ROUTES_ALL, levelOf, xpFor } from '../game/profile';
 import { watchUltraPreview } from '../ultra/bridge';
 import { returnToRewards, openRewards } from '../ultra/returnRoute';
 import { isOutfit, type Outfit } from '../ultra/wardrobe/outfits';
@@ -73,6 +73,8 @@ import { cardToken, runLabel } from '../ultra/showcase';
 import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint } from '../store/locker';
+import { wornLook } from './garage/colors';
+import { chipCss } from './garage/chips';
 import { CarPicture } from './CarPicture';
 import { OcLockup } from './Mark';
 import {ProfileMedal} from '../ultra/Rewards';
@@ -363,8 +365,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     // drops a pending Rewards return: left through a dock link, a later garage close must not jump to the Store
     // (review 2026-12-16).
     else if(p!==null&&p!=='garage'&&p!=='cast'&&p!=='store')forgetReward();
-    // (the Garage's own card, left for the Store or Rewards: any other way on, and it opens on the car you drive again)
-    if(p!=='garage'&&p!=='store')land(null);
+    // (the Garage's own card or colour, left for the Store, Rewards or Goals: any other way on, and it opens on the car you drive again)
+    if(p!=='garage'&&p!=='store'&&p!=='goals')land(null);
     if(p!==previous){
       // A fitting or garage preview has one transition. Avoid flashing
       // the underlying menu or replaying its entrance on the return trip.
@@ -375,7 +377,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     }
     const was=trailNow.current, y=sheetScroll.current?.scrollTop??0, on=was.find((s)=>s.page===p);
     scrollTo.current=back&&on?on.y:0;
-    setTrail(stepTo(was,previous,y,p));
+    // On from the Garage to the Store or Rewards, the Garage is the page behind it, even where a preview came from the Store:
+    // cutting the trail back to that one lost the Garage, and Back went to Race (cross-check, 2026-12-27).
+    setTrail(previous==='garage'&&p==='store'&&!back?[...was.filter((s)=>s.page!=='store'&&s.page!=='garage'),{page:'garage',y}]:stepTo(was,previous,y,p));
     setPanelState(p);
   }, [fade]);
   const setExitRoad = useCallback((r: string | null) => { if (r !== roadNow.current) { fade(); roadNow.current = r; } setExitRoadState(r); }, [fade]);
@@ -569,12 +573,12 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     const r = await g.benchmark((i, n, label) => setBench({ i, n, label, manual }), cancel);
     benchCancel.current = null; setBench(null);
     if (!r) return;
-    if (r.inconclusive) { toast(`Graphics check: frames sat at ${r.cap ?? 30} fps in every round, so the check couldn't tell (the display may cap them). Your settings stay`, 'info'); return; }
+    if (r.inconclusive) { toast("Graphics check: it couldn't tell on this screen. Your settings stay as they are", 'info'); return; }
     const what = `${QUALITY[r.quality].label}${r.scale < 1 ? ` at ${Math.round(r.scale * 100)}% resolution` : ''}${r.target === 30 ? ', a steady 30 fps' : ''}`;
-    if (manual && graphicsOf(r) === 'ultra' && !ultraAllowed()) { setGate((n) => n + 1); toast(`Graphics check: this device holds ${what} \u00b7 Ultra is an add-on, in Settings under Graphics`, 'info'); return; }
+    if (manual && graphicsOf(r) === 'ultra' && !ultraAllowed()) { setGate((n) => n + 1); toast(`Graphics check: this device can run ${what} \u00b7 Ultra is an add-on, in Settings under Graphics`, 'info'); return; }
     if (manual) { update({ ...graphicsPatch(graphicsOf(r)), qualityChosen: false }); toast(`Graphics check: ${what}`, 'info'); return; }
     const now = settingsRef.current, cur = presetFor(now).label;
-    toast(`Graphics check: this device holds ${what}. ${now.qualityChosen ? 'Your own choice stays' : `${cur} stays; Settings > Graphics has the rest`}`, 'info');
+    toast(`Graphics check: this device can run ${what}. ${now.qualityChosen ? 'Your own choice stays' : `${cur} stays; Settings > Graphics has the rest`}`, 'info');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
   const skipBench = () => {
@@ -833,7 +837,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <Seg label="Mode" value={boardMode} options={['survival', 'free'] as Mode[]} labels={(m) => MODES[m].label} onChange={setBoardMode} />
             <Board runs={board(boardMode)} mode={boardMode} highlight={0} title={false} />
           </div>
-          <p className="fine bests-foot">Saved on this device · online boards aren't built yet</p>
+          <p className="fine bests-foot">Saved on this device</p>
         </>,
       };
       case 'showcase': return game.current ? { cls: 'profile', body: <Showcase game={game.current} settings={settings} token={visitor} back={closeSheet} /> } : null;
@@ -953,7 +957,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
             <small>{tile === 'free' ? 'Best drift' : 'Personal best'}</small><b>{pb > 0 ? fmtScore(pbKind, pb) : '—'}</b>
           </button>
           {/* the economy lane's Road Points widget (progress.tsx HypercarProgress): a tap opens Goals and passport */}
-          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && <RoadRings game={game.current} />}</div>
+          <div className="mp-slot" data-slot="road-points">{slots?.roadPoints ?? (game.current ? <HypercarProgress game={game.current} compact onOpen={() => setPanel('goals')} /> : null)}{game.current && !game.current.hypercarFrom && <RoadRings game={game.current} />}</div>
         </div>
       </div>
       {/* (owner, 2026-12-21: "get rid of the freeway text at the bottom ... from the home page") the map credit line that
@@ -964,6 +968,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   );
   // the five tabs (menu/Shell.tsx): a tab opens its page with nothing to go back to
   const openTab = (t: MenuTab) => {
+    forgetReward();   // (a preview from Rewards ends here: a tab goes where it says, never back to Rewards)
     if (t === tabOf(panel) && panel === TAB_PANEL[t] && t !== 'rewards') { setTrail([]); sheetScroll.current?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); return; }
     if (t === 'rewards') { openRewards(); setStoreTab('rewards'); setStoreSeq((n) => n + 1); }
     setScrolled(false); setExitRoadState(null); roadNow.current = null; setPanel(TAB_PANEL[t] as Panel); setTrail([]);
@@ -982,12 +987,17 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     { key: 'store', node: <><button type="button" className="store-open" aria-label="Store" onClick={() => { setStoreTab('more'); setPanel('store'); }}><Ico name="store" /><span><small>Optional</small><b>Store</b><span>OC Hypercar · Founders package</span></span></button>
       <details className="store-how"><summary>How it works</summary><p>OC Hypercar · Founders package. The OC Hypercar, as a numbered Founder Edition or the regular car, and the Founders package: five finishes with matching calipers. Every freeway, every mode and every car you can earn stays free.</p></details></> },
     { key: 'feedback', node: <button type="button" onClick={() => { openFeedback(); }}><Ico name="chat" />Feedback</button> },
-    { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · an arcade preview, separate from OC</small></a> },  ];
+    { key: 'loop', node: <a href="https://claude.ai/artifact/FDj9Q6S961SLYBg1hMaqd1" target="_blank" rel="noopener noreferrer"><Ico name="go" />Loop Lab<small>Coming soon · try an early look</small></a> },  ];
   if (!pursuitOn) moreItems.unshift({ key: 'activities', node:
     <button type="button" data-activities onClick={() => { setPanel('activities'); }}><Ico name="focus" />Anaheim activities</button> });
   // (the app build shows no coming-soon tiles: src/platform.ts SHOW_COMING_SOON; folded away in a web build)
   if (!SHOW_COMING_SOON) moreItems.pop();
   const pv = panelView();   // (after moreItems: the More page is drawn from it)
+  // the road map turned on in the drive: past 100 mph a phone's map stands aside (hud-layout.css, data-fast), so say when it comes
+  const showMap = () => {
+    game.current?.setCorner('map');
+    if (layout !== 'desk' && appRef.current?.querySelector('.hud[data-fast]')) toast('Map on. It shows under 90 mph');
+  };
 
   return (
     <div ref={appRef} className={'app' + (idle ? ' hud-idle' : '') + (settings.hudStyle === 'minimal' ? ' hud-min' : '')} data-hud={layout} data-intro={playing && introUi !== 'off' ? introUi : undefined} data-skin={retroOn(settings) ? 'retro' : 'ultra'}
@@ -1002,7 +1012,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
           square frame and says it is a live view. A tap goes from one to the other; off is in Settings > HUD & Map. */}
       {playing && settings.corner !== 'off' && (
-        <button type="button" className={'corner ' + settings.corner} style={{ width: cornerPx, height: cornerPx }} onClick={() => game.current?.setCorner(settings.corner === 'map' ? 'sky' : 'map')}
+        <button type="button" className={'corner ' + settings.corner} style={{ width: cornerPx, height: cornerPx }} onClick={() => { if (settings.corner === 'map') game.current?.setCorner('sky'); else showMap(); }}
           aria-label={settings.corner === 'map' ? 'Road map. Tap for the sky camera.' : 'Sky camera. Tap for the road map.'}>
           {/* the road map and the sky camera both draw into this canvas (Game.drawMap, Game.renderSky) */}
           <canvas ref={mapRef} />
@@ -1017,7 +1027,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           {/* the rail's grid (a desktop: labelled rows, icons in two or three columns on a short window; styles.css) */}
           <div className="tbar-in">
           <button type="button" className="tbtn view" title="View" onClick={() => game.current?.cycleCam()}><Ico name="camera" /><span className="tlabel">View</span></button>
-          {settings.corner === 'off' && <button type="button" className="tbtn mapbtn" title="Map" onClick={() => game.current?.setCorner('map')}><Ico name="map" /><span className="tlabel">Map</span></button>}
+          {settings.corner === 'off' && <button type="button" className="tbtn mapbtn" title="Map" onClick={showMap}><Ico name="map" /><span className="tlabel">Map</span></button>}
           <button type="button" className={'tbtn goto' + (navTarget ? ' on' : '')} title="Go to" onClick={() => setPanel('nav')}><Ico name="nav" /><span className="tlabel">Go to</span></button>
           {/* with a route in Free Drive: Auto-drive drives it; steering or braking hands the car back (Game.setAutoDrive) */}
           {autoDrive.offer && (
@@ -1453,7 +1463,8 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         const miles = (CAR_MILES as Record<string, number>)[c.id];
         const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
         const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
-        const worn = equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
+        // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
+        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
             aria-label={owned ? c.name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
@@ -1463,7 +1474,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
               if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
               game.applyCarChoice(); onPick();
             }}>
-            <i className="sw" aria-hidden="true" style={{ background: '#' + hex.toString(16).padStart(6, '0') }} />
+            <i className="sw" aria-hidden="true" style={{ background: chipCss(hex) }} />
             <b>{c.name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
             {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
@@ -1529,7 +1540,7 @@ function ProfilePanel({ game, onJob, onGoals, onClub, onShowcase }: { game: Game
     <div className="routes">{ROUTES_ALL.map((r) => <span key={r} className={routes.has(r) ? 'on' : ''}><Shield label={r} /></span>)}</div>
     <p className="eyebrow">Achievements · {p.achievements.length} of {ACHIEVEMENTS.length}</p>
     <ul className="ach">{ACHIEVEMENTS.map((a) => <li key={a.id} className={p.achievements.includes(a.id) ? 'got' : ''}><b>{a.name}</b><span>{a.how}</span></li>)}</ul>
-    <p className="fine">Saved on this device only (profile v{PROFILE_VERSION}).</p>
+    <p className="fine">Saved on this device only.</p>
     </>}
   </>;
 }

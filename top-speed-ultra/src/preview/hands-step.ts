@@ -66,7 +66,10 @@ export function stepHand(side: number, s: ArmStep, palm: [number, number], wrist
     else if (t.on === 'sill') P.add(s.sill);
     else { P.add(s.eye); withBody(P, s); L.applyQuaternion(Y); B.applyQuaternion(Y); }
     P.addScaledVector(L.normalize(), -palm[0]).addScaledVector(B.normalize(), palm[1]);
-    wrist.lerp(P, w); hand.slerp(handBasis(L, B, Q), t.on === 'body' ? ease(x * DROP) : w);
+    // (the target on the hand's own side of the two quaternions a turn has: slerp lands on it as it is given, and the forearm,
+    // which takes half the hand's twist, spun half a turn in one frame where the sign changed)
+    if (hand.dot(handBasis(L, B, Q)) < 0) Q.set(-Q.x, -Q.y, -Q.z, -Q.w);
+    wrist.lerp(P, w); hand.slerp(Q, t.on === 'body' ? ease(x * DROP) : w);
     P.copy(t.pole); P.x *= m; if (t.on === 'body') P.applyQuaternion(Y); pole.lerp(P, w);
   }
   return ease((s.turn - plan[0].from) / (plan[0].to - plan[0].from) / OPEN_BY);

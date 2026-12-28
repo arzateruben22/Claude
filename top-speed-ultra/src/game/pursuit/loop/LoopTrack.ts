@@ -66,6 +66,8 @@ export class LoopTrack {
   get calm() { return this.mode === 'live' || this.hold > 0 || this.due; }
   /** a few seconds at most, no new wave, spikes or jets: the road fits it and only they were in its way (Chase.clear) */
   get seeking() { return this.hold > 0 || this.due; }
+  /** no new SWAT wall now: it would still stand in the ribbon's way when that is due */
+  bare(heat: number, held: number) { return !this.free && this.chosen && this.mode === '' && this.finds.open && heat >= LOOP.heat && held >= A.bare[0] && held < A.bare[1]; }
   private get due() { return this.free && this.chosen && this.mode === ''; }
   /** its light on your car (0 on the road, 1 a little way up) */
   get gleam() { return this.mode === 'ride' ? smoothstep(0.4, 9, this.sp.high) : 0; }

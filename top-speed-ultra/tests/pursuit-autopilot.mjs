@@ -6,7 +6,7 @@
 //           the road, the jets parting the traffic. No crash, no touch, no spike, no other road;
 //           the hand-over straight, in a lane, clear ahead; and nothing hit in the second and a half after with no hand on it
 //   walls   Heat 5's SWAT walls (2026-12-27), 2.5 to 10 s ahead as it takes the wheel, from any lane, the one they shut included, hands
-//           off: past every one without a touch, and never handed over with one close ahead in the lane
+//           off: past every one without a touch, and never handed over in its lane with less than 6 s to it (3 s until 2026-12-28)
 //   hands   a thumb that leans already as it lets go (full or 0.6, let go a quarter or half a second later): never a crash more than
 //           with no hand on it; one that never lets go takes the wheel gently; a fresh lean at once; a foot already on the brake
 //   rings   whole runs: when rings come, where, that they come after another pickup and never to a player who stopped steering
@@ -81,7 +81,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
     let lean = 0, leanT = 0, k = 0, vs = 0, last = road.laneOf(p.d), lc = 0, wrong = '';
     const spikes0 = X.strips.hits, passes0 = X.jets.passes, cans0 = X.burn.taken, t0r = X.t;
     told = false; g.pilotTake();
-    while (P.on && !g.over && k < 13 * 120) {
+    while (P.on && !g.over && k < (A.secs + A.more + A.wall + 0.1) * 120) {
       if (kind === 'lean' && (leanT -= DT) <= 0) { lean = 0.7 * [-1, 0, 1, g.drops.line.side || 0][Math.floor(r() * 4)]; leanT = 0.6 + r() * 1.6; }
       if (heat < 5) X.bar.bar = Math.min(X.bar.bar, heat + 0.9);                                                    // (this heat's drives stay at it)
       g.fastForward(DT, { steer: lean, brake: k * DT > brakeAt ? 1 : 0 }); k++; vs += p.vx;
@@ -91,12 +91,13 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
     }
     const rel = Math.abs(Math.atan2(Math.sin(p.psi - g.path.heading(p.s)), Math.cos(p.psi - g.path.heading(p.s)))) * 57.3, clear = P.clearAhead(p, g.path, g.traffic), secs = k * DT, L = g.drops.line;
     const mid = Math.abs(p.d - g.path.laneCenter(g.path.laneOf(p.d)));
+    const walled = X.wall.list.map((w) => (w.live && w.path === g.path && w.s > p.s && (w.s - p.s) / p.vx < A.wallIn && p.d + Math.min(0, -p.vx * Math.sin(p.psi - g.path.heading(p.s)) * 0.5) < w.d + w.wid / 2 + 1.2 ? `a wall ${((w.s - p.s) / p.vx).toFixed(1)} s ahead in its lane` : '')).find(Boolean);
     const why = g.why;
     for (const w of Q.log) for (const q of w.rows) if (q.metAt >= t0r) sum.rows[q.kind] = (sum.rows[q.kind] ?? 0) + 1;
     sum.jets += X.jets.passes - passes0; sum.cans += X.burn.taken - cans0;
     if (!g.over) g.fastForward(1.5, kind === 'brake' ? { steer: 0, throttle: 0, brake: 0.5 } : { steer: 0, throttle: 1, brake: 0 });        // nobody at the wheel
     const spike = X.strips.hits - spikes0, hits = g.collisions - hits0, touch = touches - touch0, over = g.over;
-    const say = [over && 'over: ' + (why || g.why + ' after it'), hits && hits + ' hits', touch && touch + ' touches', spike && 'spikes', wrong && 'wrong road ' + wrong, P.on && 'still on', !over && rel > 2 && 'crooked ' + rel.toFixed(1), !over && kind !== 'brake' && clear < 1.5 && 'not clear ' + clear.toFixed(1)].filter(Boolean).join(', ');
+    const say = [over && 'over: ' + (why || g.why + ' after it'), hits && hits + ' hits', touch && touch + ' touches', spike && 'spikes', wrong && 'wrong road ' + wrong, P.on && 'still on', !over && rel > 2 && 'crooked ' + rel.toFixed(1), !over && kind !== 'brake' && clear < 1.5 && 'not clear ' + clear.toFixed(1), !over && kind !== 'brake' && walled].filter(Boolean).join(', ');
     if (say) bad.push(`#${n} ${road.label} ${kind}: ${say}`);
     if (WHY && (say || ONE >= 0)) console.log(`  #${n} ${road.label} ${CARS[n % 4]} ${kind} ${secs.toFixed(1)} s ${(vs / k * MPH).toFixed(0)} mph: ${say} (blind ${P.seen.blind}, off ${P.seen.off.toFixed(2)})`);
     K.n++; K.got += L.taken; K.laid += L.laid; if (kind === 'lean' && L.side) { K.branch++; }
@@ -108,6 +109,7 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
   console.log(`Heat ${heat}: ${done} activations on ${used.size} carriageways, ${bad.length} bad; mean ${(sum.v / done * MPH).toFixed(0)} mph, ${(sum.pass / done).toFixed(1)} passes, ${(sum.near / done).toFixed(1)} near misses, ${(sum.lc / done).toFixed(1)} lanes changed; met and passed: ${['strip', 'block', 'truck', 'wedge'].map((q) => `${sum.rows[q] ?? 0} ${q}${(sum.rows[q] ?? 0) === 1 ? '' : 's'}`).join(', ')}, the jets ${sum.jets} times; nitro taken ${sum.cans}; plans with no clear way ${sum.blind}; `
     + `gems taken hands off ${f(kinds.free)}, leaning ${f(kinds.lean)}, braked out ${f(kinds.brake)}; hand-over: at most ${sum.rel.toFixed(2)} degrees off, ${sum.mid.toFixed(2)} m off its lane, at least ${sum.clear.toFixed(1)} s clear, at most ${sum.more.toFixed(1)} s late; ${skipped} starts passed over (wrecked before it, or no driver could have); ${((performance.now() - t0) / done).toFixed(0)} ms each`);
   for (const b of bad.slice(0, 40)) console.log('   ' + b);
+  if (done >= 10 && sum.pass < done) { console.log(`   NOT OK - an empty road: ${sum.pass} cars passed in ${done} rides`); process.exitCode = 1; }      // (it was empty once, unnoticed: the made-up Environment lacked a field that Traffic reads)
   if (bad.length) process.exitCode = 1;
 }
 
@@ -123,7 +125,7 @@ if (ONLY.includes('walls')) await test('Heat 5: the SWAT walls, hands off', asyn
     while (!g.over && g.path === road && p.s < s + S.long + 30 && held < 1.5) { const on = P.on; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); if (!P.on) { if (on && road.laneOf(p.d) === 0 && p.s < s) soon = Math.min(soon, (s - p.s) / p.vx); held += DT; } }
     if (g.why) bad.push(`#${i} ${road.label}: ${g.why}, ${P.on ? 'driving' : 'after it'}, ${(s - p.s).toFixed(0)} m before it`); else if (w.passed) least = Math.min(least, w.gap);
   }
-  assert.ok(k >= n * 0.8, `only ${k} starts`); assert.ok(!bad.length, `${bad.length} of ${k}: ${bad.slice(0, 5).join('; ')}`); assert.ok(soon > S.give - 1.5, `handed over ${soon.toFixed(1)} s before one, in its lane`);
+  assert.ok(k >= n * 0.8, `only ${k} starts`); assert.ok(!bad.length, `${bad.length} of ${k}: ${bad.slice(0, 5).join('; ')}`); assert.ok(soon >= A.wallIn, `handed over ${soon.toFixed(1)} s before one, in its lane`);
   return `${k} walls, ${from[0]} from the lane they shut, ${from[1]} from another: none touched, ${least.toFixed(2)} m the nearest${soon < 99 ? `; handed over in its lane ${soon.toFixed(1)} s before one at the soonest` : ''}`;
 });
 if (ONLY.includes('hands')) for (const heat of HEATS) {
