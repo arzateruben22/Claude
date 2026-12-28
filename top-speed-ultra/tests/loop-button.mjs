@@ -48,6 +48,19 @@ const pause = async (page) => { await page.evaluate(() => window.__game.setPause
 const finish = async (page, name) => { if (!(await page.evaluate(() => { const g = window.__game; if (!g.over) g.setPaused(true); return g.over; }))) { await pause(page); if (name) await shot(page, name); await press(page, 'End drive'); } return card(page); };
 const card = async (page) => { await page.locator('.panel.result').waitFor(); return page.locator('.panel.result').innerText(); };
 
+/** `drive` until the car is in the ribbon. The traffic is the run's own, so now and then a run ends before that (about 3 in 100: v117,
+ *  68 rides): then its card says why, and it is ridden again from there, twice at most. A run still going without its ride is a failure */
+const aboard = async (page, drive = () => go(page, 'L.riding && L.gold > 0')) => {
+  for (let again = 0; ; again++) {
+    const was = await drive(), s = await page.evaluate(() => { const g = window.__game, L = g.loop; return { over: g.over, riding: L.riding, collisions: g.collisions, mph: Math.round(g.phys.vx * 2.237), log: L.log.at(-1) }; });
+    if (s.riding) return was;
+    assert.ok(s.over, `not in the ribbon, and the run goes on: ${JSON.stringify(s)}`);
+    const why = (await card(page)).replace(/\s+/g, ' ').slice(0, 90); console.log(`  the run ended before the ribbon: "${why}", ${s.collisions} collisions, ${s.mph} mph, the ribbon ${s.log ? `"${s.log.end}"` : 'not there yet'}`);
+    assert.ok(again < 2, 'three runs in a row ended before the ribbon');
+    await press(page, 'Ride again'); await driving(page);
+  }
+};
+
 try {
   let page = await open(FILE);
   await page.evaluate(() => { const g = window.__game; g.profile.reward(420, 5150); g.progress.s.miles = 12.5; g.progress.s.streak.count = 3; g.profile.save(); g.progress.save(); });       // (somebody who has played: this is what there is to keep)
@@ -57,9 +70,14 @@ try {
   console.log('a whole ride');
   await tapRide(page);
   let f = await facts(page); assert.deepEqual([f.test, f.mode, f.heat, f.open, f.panel], [true, 'survival', 5, false, false], JSON.stringify(f));
-  const came = await go(page, 'L.log.length', 20); assert.ok(came <= 10, `the ribbon came after ${came} s`);
-  await page.waitForTimeout(1200); await go(page, 'L.laid.s0 - g.phys.s < 170', 10); await page.waitForTimeout(400); await shot(page, 'ribbon');
-  const took = came + await go(page, 'L.riding', 20); assert.ok(took < 20, `on it after ${took} s`);
+  const over = () => page.evaluate(() => window.__game.over);
+  const [came, took] = await aboard(page, async () => {
+    const came = await go(page, 'L.log.length', 20); if (await over()) return [came, came];
+    assert.ok(came <= 10, `the ribbon came after ${came} s`);
+    await page.waitForTimeout(1200); await go(page, 'L.laid.s0 - g.phys.s < 170', 10); await page.waitForTimeout(400); await shot(page, 'ribbon');
+    const took = came + await go(page, 'L.riding', 20); if (!(await over())) assert.ok(took < 20, `on it after ${took} s`);
+    return [came, took];
+  });
   await go(page, 'L.gold > 2 || L.t > 9', 20); await page.waitForTimeout(400); await shot(page, 'ride');
   await go(page, '!L.riding'); f = await facts(page); assert.equal(f.log.end, 'landed', JSON.stringify(f.log)); assert.ok(f.log.gold > 0 && f.log.silver === 0 && f.log.laid === 40, 'its gems are gold'); await go(page, 'false', 1);
   console.log(`  came within ${came} s, on it within ${took} s, landed after ${f.log.secs} s with ${f.log.gold} gold`);
@@ -68,17 +86,17 @@ try {
   same(before, await saved(page), 'after a whole ride');
   console.log('a second go, from the card, left in the middle');
   await press(page, 'Ride again'); await driving(page); f = await facts(page); assert.ok(f.test && !f.open && f.heat === 5);
-  await go(page, 'L.riding && L.gold > 0'); assert.ok(await page.evaluate(() => window.__game.loop.riding));
+  await aboard(page);
   await pause(page); await press(page, 'Restart'); await driving(page); f = await facts(page); assert.ok(f.test && !f.open && f.log === undefined, 'Restart is a test ride too');
   same(before, await saved(page), 'after a second go, and Restart in the middle');
   await page.evaluate(() => window.__game.restart()); await driving(page); assert.ok((await facts(page)).test, "and so is the game's own restart");
-  await go(page, 'L.riding && L.gold > 0'); await finish(page); await press(page, 'Main menu'); await menu(page);
+  await aboard(page); await finish(page); await press(page, 'Main menu'); await menu(page);
   f = await facts(page); assert.equal(f.test, false); assert.deepEqual(f.told, [], 'no goal and no claim was told to the wallet'); assert.deepEqual(f.found, { gems: 0, cash: 0 });
   same(before, await saved(page), 'after ending it up there, and Main menu');
   await page.evaluate(() => { window.__game.profile.save(); window.__game.progress.save(); });
   same(before, await saved(page), 'and after the next save of everything');
   console.log('the page goes away up there');
-  await tapRide(page); await go(page, 'L.riding && L.gold > 0'); await page.reload(); await menu(page);
+  await tapRide(page); await aboard(page); await page.reload(); await menu(page);
   same(before, await saved(page), 'after the page went away in the middle of a ride');
 
   console.log('an ordinary run, then the button in the middle of it');
