@@ -39,7 +39,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
   const zBrow = (x: number) => { const t = clamp(x / X1, 0, 1) * 60, i = Math.min(59, Math.floor(t)); return lerp(zTop[i], zTop[i + 1], t - i); };
   const out = (x: number) => 0.058 + 0.05 * (1 - sstep(0, 0.26, x)) - 0.03 * sstep(0.7, X1, x);
   // the lower blade's crest, |x| to y, from its inner point to the fender
-  const XI = 0.3, low = curve([[XI, 0.352], [0.45, 0.366], [0.68, 0.402], [0.86, 0.45], [X1, 0.466]]);
+  const XI = 0.3, low = curve([[XI, 0.352], [0.45, 0.356], [0.68, 0.384], [0.86, 0.43], [X1, 0.445]]);
   const zLow = (x: number) => skin(Math.min(x, 0.9), 0.4) - 0.034 + 0.02 * sstep(0.7, X1, x);
   // the splitter's edge in plan and its height (the middle a step up)
   const lipZ = (x: number) => -2.535 + 0.27 * Math.pow(x / 0.96, 1.7);
@@ -84,8 +84,8 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
 
     // the lower blade
     const bl = (dy: number, d: number, k = 1) => row((u) => { const x = lerp(XI, X1, u); return p(x, low(x) + dy * (0.35 + 0.65 * sstep(0, 0.4, u)) * k, zLow(x) + d); });
-    bands('paint', [bl(0.016, 0.12), bl(0, 0), bl(-0.05, 0.022)], 1);
-    sheet('carbon', [bl(-0.05, 0.022), bl(-0.062, 0.18)], 0.4);
+    bands('paint', [bl(0.016, 0.12), bl(0, 0), bl(-0.044, 0.022)], 1);
+    sheet('carbon', [bl(-0.044, 0.022), bl(-0.056, 0.18)], 0.4);
 
     // the beak: two facets either side of a ridge, drawn down to a point
     const XB = 0.3, beak = (t: number) => row((u) => {
@@ -116,14 +116,14 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     const line = row((u) => { const x = lerp(0.3, 0.893, u); return p(x, brow(x) - 0.0255, zBrow(x) - 0.93 * out(x)); });
     led(line, front, 0.015, 0.001, 'lamp', true);
     for (let j = 0; j < 3; j++) {
-      const x = 0.872 - 0.17 * j + 0.012 * j * j, h = 0.05 - 0.013 * j, dx = 0.072 - 0.015 * j;
+      const x = 0.872 - 0.17 * j + 0.012 * j * j, h = 0.059 - 0.014 * j, dx = 0.072 - 0.015 * j;
       const mid = (q: number) => (brow(q) - 0.036 + low(q)) / 2, zA = (q: number, y = mid(q)) => { const t = (y - low(q)) / (brow(q) - 0.03 - low(q)); return lerp(zLow(q) + 0.02, zBrow(q) - 0.01, t) + 0.015; };
       const tip = x - dx, end = tip - 0.045 + 0.006 * j, elbow = p(tip, mid(tip), zA(tip));
       const half = (a: number) => row((t) => elbow.clone().lerp(p(x, mid(x) + a * h, zA(x, mid(x) + a * h)), t), 5);
       const arrow = [...half(-1).reverse(), ...half(1).slice(1)];
       const stem = row((t) => elbow.clone().lerp(p(end, mid(end), zA(end)), 1.1 * t - 0.1), 6);
-      led(arrow, front, 0.022, 0.001, 'lamp', true);
-      led(stem, front, 0.018, 0.002, 'lamp', true);
+      led(arrow, front, 0.02, 0.001, 'lamp', true);
+      led(stem, front, 0.015, 0.002, 'lamp', true);
       led(arrow, front, 0.025, 0.006, sd < 0 ? 'sigL' : 'sigR', true);
       if (sd > 0 && j === 0) beam.set(tip, mid(tip), zA(tip) - 0.06);
     }
