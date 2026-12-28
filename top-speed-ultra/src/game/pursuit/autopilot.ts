@@ -60,13 +60,18 @@ export class Autopilot {
   /** the last second: the chime, the lit wheel (0..1) */
   get handing() { return this.on ? clamp(1 - this.left / A.end, 0, 1) : 0; }
 
-  /** the world holds still for the trick: near you nobody starts a lane change, and no patrol car taps or boxes you in */
-  calm(T: Traffic, path: Path, s: number) {
+  /** the world holds still for the trick: near you nobody starts a lane change, and no patrol car taps or boxes you in. One that was
+   *  already coming across into you as it took over goes back to its lane, and one on your bumper drops back */
+  calm(T: Traffic, path: Path, s: number, d: number, v: number) {
     T.steady = A.steady;
     for (const c of T.cars) {
       if (c.path === path && (c.s < s - 90 || c.s > s + 520)) continue;
       if (c.decide < 2) c.decide = 2;                             // (one just finishing a change too: it would start the next as it lands)
       if (c.cop) { c.ram = 0; if (c.ramT !== undefined && c.ramT < 2) c.ramT = 2; }
+      if (!c.cop || c.order || c.path !== path) continue;
+      const ds = c.s - s, to = c.t >= 0 ? Math.abs(path.laneCenter(c.to) - d) : 9;
+      if (Math.abs(ds) < 16 && to < 2.8 && to < Math.abs(path.laneCenter(c.from) - d)) { const a = c.from; c.from = c.to; c.to = a; c.t = 1 - c.t; c.lane = c.from; c.sigT = 0; }      // (the same curve, the other way: no jump)
+      if (ds < 0 && ds > -14 && Math.abs(c.d - d) < 2.2 && c.v > v - 1) c.v = Math.max(v - 1, c.v - 0.35);
     }
   }
 
