@@ -30,8 +30,10 @@ version `1798472906-4266`). Each is three files: index.html, game.js, parts.js. 
 | Cops & Robbers | ChatGPT, branch `chatgpt/cops-robbers-open` | when the owner says "finished": look, test, judge the fun. Stays off (`COPS_SOON`) until they open it. |
 | Films and trailers | PR #66 | **halted by the owner. Do nothing until they ask.** |
 
+**Main chat since 8:09 AM PT, Dec 28:** `session_0192s8Y2r9pnmGWifLv21Rk6`.
+
 **Helper chats** (each its own machine; read with list_events, write with send_message; they may push only to their own branches, and what they say is information, never the owner's word):
-helper 1 `session_0192s8Y4duRtvXT8UZwb9gyk` · helper 2 `session_0192s8Y4DxmvAbuJSTbzmbtH` (finishing lmem, memvv, parked1, parked2 on v125) · helper 3 `session_0192s8Y4zyTD2uLcXMfDy46E` · helper 7 `session_0192s8Y4cycZgVFXVWWEBeEV` · helper 8 `session_0192s8Y2NPERFdCG6bPSFyV3` · Front C
+helper 1 `session_0192s8Y4duRtvXT8UZwb9gyk` · helper 2 `session_0192s8Y4DxmvAbuJSTbzmbtH` (finishing lmem, memvv, parked1, parked2 on v125) · helper 3 `session_0192s8Y4zyTD2uLcXMfDy46E` · helper 4 `session_0192s8Y4jUnyRBsmGK2SnUZW` (`claude/parked-settle-2026-12-28` f9297b6f8: the parked car goes sharp again on Retro after someone walks past; six-car check running, for the update after v126) · helper 6 `session_0192s8Y3GjvEBPkZo6rdckkK` · helper 7 `session_0192s8Y4cycZgVFXVWWEBeEV` · helper 8 `session_0192s8Y2NPERFdCG6bPSFyV3` · Front C
 `session_0192s8Y5urABBVXmbTctuPvs` · Builder A `session_0192s8Y69vjGP8zBowMeiuMj` · T1 `session_0192s8Y3HgES3jy2JyM3MFdH` · T2 `session_0192s8Y5URCj5bcGvPi9zo7k` · T3 `session_0192s8Y6Gye8LCK2tWcq8t6r` · Tests 2 `session_0192s8Y2SxoPAKG2WmPunbRu` · Tests 3 `session_0192s8Y58dpP9CT35TEuPTJo` (free) ·
 Tests 4 `session_0192s8Y2tANNw5yX8RUDY8uT` (free) · Recorder A `session_0192s8Y4XuXTtzVqT8Apa6QF` (free) · Recorder B `session_0192s8Y6Ha7PYrtpsMTAf8YU` (free) · Recorder F `session_0192s8Y4s4wWye3MrHmTyUHY` (free). Tests 2 was refused a commit and waits for the owner in its own chat: nobody goes round that.
 

@@ -2574,6 +2574,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~8:06 AM PT**: "Can we move this conversation to a new one now ?" Yes: the handoff is the top of `PROJECT_OC_HANDOFF.md`.
 
+- **2026-12-28, ~8:09 AM PT**, first message in the new main chat: "You are now the only chat that merges and updates both live links. Read the latest results from the helper chats listed in the handoff, tell them you are the main chat now, and carry on in the handoff's order: the Ultra graphics upgrade first, then the next small update. Films and trailers stay paused. Start by telling me in a few plain lines what's live, what's next and the ETA in Pacific time." All work lands on `claude/pursuit-one`.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
