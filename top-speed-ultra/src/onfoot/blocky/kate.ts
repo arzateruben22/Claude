@@ -106,11 +106,14 @@ export function buildKate(o: PersonOptions): Person {
     if (speakLeft > 0) { speakLeft -= dt; flapIn -= dt; if (flapIn <= 0) { open = !open; flapIn = open ? 0.09 + r() * 0.12 : 0.06 + r() * 0.1; } } else open = expr === 'laugh';
     const k = hearts ? (open ? ROW.heartsTalk : ROW.hearts) : blinkLeft > 0 ? ROW.blink : open ? ROW.talk : ROW.drawn; if (k !== row) setRow(k);
   };
-  // (standing about, her arms hang straighter than the shared stance has them and her hands are at rest: the owner's picture)
-  let calmly = 1; const HANG = [7, 10, 6, 0, 9, 12, 8, -1, 12, 15, 9, -2, 15, 17, 10, -3, 6, 8, 8, -2, 4], turn = new THREE.Quaternion(), flex = new THREE.Vector3(), mixed = new Float32Array(21);
+  // (standing about, her arms hang by her sides, stirring a little with the shared stance, and her hands are at rest; none of its clasped or lifted hands: the owner's picture)
+  let calmly = 1; const HANG = [7, 10, 6, 0, 9, 12, 8, -1, 12, 15, 9, -2, 15, 17, 10, -3, 6, 8, 8, -2, 4], turn = new THREE.Quaternion(), tilt = new THREE.Quaternion(), flex = new THREE.Vector3(), mixed = new Float32Array(21);
   const ease = (dt: number) => {
     const on = anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit; calmly = dt <= 0 ? (on ? 1 : 0) : clamp(calmly + (on ? dt : -dt) / 0.4); if (calmly <= 0) return;
-    hands.sides.forEach((s) => { const held = (sk.bones[s.hand].userData.holds as { left: number } | undefined)?.left; if (held && held > 0) return; const L = s.sd > 0; flex.set(Math.cos(FIT.a), s.sd * Math.sin(FIT.a), 0); sk.bones[L ? B.foreL : B.foreR].quaternion.premultiply(turn.setFromAxisAngle(flex, 12 * DEG * calmly)); sk.bones[L ? B.armL : B.armR].quaternion.premultiply(turn.setFromAxisAngle(flex.set(1, 0, 0), 6 * DEG * calmly)).premultiply(turn.setFromAxisAngle(flex.set(0, 0, 1), s.sd * 5 * DEG * calmly)); for (let i = 0; i < 21; i++) mixed[i] = s.now[i] + (HANG[i] - s.now[i]) * calmly; hands.lay(s, mixed); });
+    hands.sides.forEach((s) => { const held = (sk.bones[s.hand].userData.holds as { left: number } | undefined)?.left; if (held && held > 0) return; const L = s.sd > 0, w = 0.88 * calmly, z = -s.sd * ((rig.armAngle - 7 * DEG) * 0.8 - 5 * DEG);
+      sk.bones[L ? B.armL : B.armR].quaternion.slerp(turn.setFromAxisAngle(flex.set(0, 0, 1), z).multiply(tilt.setFromAxisAngle(flex.set(1, 0, 0), 2 * DEG)), w);
+      sk.bones[L ? B.foreL : B.foreR].quaternion.slerp(turn.setFromAxisAngle(flex.set(Math.cos(FIT.a), s.sd * Math.sin(FIT.a), 0), -4 * DEG), w); sk.bones[s.hand].quaternion.slerp(turn.setFromAxisAngle(flex.set(0, 1, 0), s.sd * 8 * DEG), w);
+      for (let i = 0; i < 21; i++) mixed[i] = s.now[i] + (HANG[i] - s.now[i]) * calmly; hands.lay(s, mixed); });
   };
   const EYE: V3 = [0, FIT.chinY + 68 * PX, 66 * PX], HJ = J[B.head];
   const p: Person = {

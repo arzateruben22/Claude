@@ -70,7 +70,7 @@ function painter(t: KatePaint) {
     // (even, sun-tanned skin: a wide soft blush, warm at the nose, light on the forehead)
     c = mix(c, rose, 0.55 * G(X - 32, 13) * G(y - 45, 11) + 0.3 * G(x, 8) * G(y - 45, 7) );
     c = mix(c, light, 0.3 * G(x, 24) * G(y - 106, 15) + 0.22 * G(x, 3.6) * G(y - 58, 11) + 0.12 * G(x, 8) * G(y - 39, 2.6) + 0.24 * G(x, 9) * G(y - 9, 5));
-    c = mix(c, light, 0.2 * smooth(26, 10, y) * smooth(4, 30, X + y)); c = mix(c, shadeC, 0.55 * smooth(3.4, -1, y));
+    c = mix(c, light, 0.1 * smooth(26, 10, y) * smooth(4, 30, X + y)); c = mix(c, shadeC, 0.55 * smooth(3.4, -1, y) * smooth(30, 16, X));
     c = mix(c, k3(skin, 0.66, 0.46, 0.38), 0.5 * smooth(1.15, 0.35, Math.hypot((X - 4.8 - (y - 39) * 0.5) / 2, (y - 39 - (X - 4.8) * 0.15) / 0.85)));
     c = mix(c, shadeC, 0.16 * G(Math.hypot(X - 6.6, (y - 41.6) * 0.95) - 3.8, 0.9) * smooth(7.4, 10, X) * smooth(37.6, 40, y) + 0.06 * G(x, 5) * G(y - 39.4, 1.2) + 0.22 * G(x, 8) * G(y - 17.6, 1.8));
     return mix(c, k3(skin, 0.72, 0.52, 0.42), 0.62 * freckle(x, y));
@@ -156,13 +156,13 @@ export const shutLine = (x: number) => { const X = Math.max(11, Math.min(43, x))
 function* pagePaint(out: Uint8Array, t: KatePaint, step = 1): Generator<null> {
   const P = painter(t), px = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
   const jobs: [Rect, (x: number, y: number) => C][] = [[CELLS.front, P.base], [CELLS.open, (x, y) => P.eye(x, y, 'open')], [CELLS.mouth, (x, y) => P.mouth(x, y, 'open')], [CELLS.nose, P.base], [CELLS.hair, P.strands], [CELLS.jersey, P.jersey], [CELLS.shortsF, P.front], [CELLS.shortsB, P.back], [CELLS.shut, (x, y) => P.eye(x, y, 'shut')], [CELLS.talk, (x, y) => P.mouth(x, y, 'talk')], [CELLS.heart, (x, y) => P.eye(x, y, 'heart')]];
-  for (const [r, f] of jobs) for (let j = r.y - PAD; j < r.y + r.h + PAD; j += step) {
+  for (const [r, f] of jobs) { const down = r === CELLS.jersey ? 1 : step /* (her stripes are clean from the first coat) */; for (let j = r.y - PAD; j < r.y + r.h + PAD; j += down) {
     if (step === 1 && j % 6 === 5) yield null;
     for (let i = r.x - PAD; i < r.x + r.w + PAD; i += step) {
-      const c = f(Math.max(0, r.x0 + ((i + step / 2 - r.x) / r.w) * (r.x1 - r.x0)), r.y1 - ((j + step / 2 - r.y) / r.h) * (r.y1 - r.y0)), w = px(P.wet() * 255);
-      for (let b = 0; b < step; b++) for (let a = 0; a < step; a++) { const k = ((j + b) * PAGE.w + i + a) * 4; if (i + a < PAGE.w && j + b < PAGE.h) { out[k] = px(c[0]); out[k + 1] = px(c[1]); out[k + 2] = px(c[2]); out[k + 3] = w; } }
+      const c = f(Math.max(0, r.x0 + ((i + step / 2 - r.x) / r.w) * (r.x1 - r.x0)), r.y1 - ((j + down / 2 - r.y) / r.h) * (r.y1 - r.y0)), w = px(P.wet() * 255);
+      for (let b = 0; b < down; b++) for (let a = 0; a < step; a++) { const k = ((j + b) * PAGE.w + i + a) * 4; if (i + a < PAGE.w && j + b < PAGE.h) { out[k] = px(c[0]); out[k + 1] = px(c[1]); out[k + 2] = px(c[2]); out[k + 3] = w; } }
     }
-  }
+  } }
 }
 let page: THREE.DataTexture | null = null, done: Promise<void> = Promise.resolve();
 /** her page: a rough coat at once, the fine one between frames */

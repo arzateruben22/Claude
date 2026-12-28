@@ -21,7 +21,7 @@ const TORSO = [[0.98, 0.15, 0.108, -0.116], [1.01, 0.144, 0.106, -0.106], [1.06,
 const P_T = 2.3, HEM = 1.003;
 export function torsoAt(q: number, y: number, o = 0): V3 {
   const w = at(TORSO, y, 1) + o, c = Math.cos(q), x = pw(Math.sin(q), 2 / P_T) * w; let z = pw(c, 2 / P_T) * (c > 0 ? at(TORSO, y, 2) + o : o - at(TORSO, y, 3));
-  if (c > 0) z += c ** 0.5 * 0.038 * (G(Math.abs(x) - 0.052, 0.045) + 0.5 * G(x, 0.036)) * G(y - 1.27, y > 1.27 ? 0.055 : 0.05);
+  if (c > 0) z += c ** 0.5 * 0.043 * (G(Math.abs(x) - 0.052, 0.045) + 0.5 * G(x, 0.036)) * G(y - 1.27, y > 1.27 ? 0.055 : 0.05);
   else z -= 0.006 * G(Math.abs(x) - 0.06, 0.035) * G(y - 1.31, 0.05) - 0.008 * G(x, 0.018) * smooth(1.07, 1.14, y) * smooth(1.39, 1.33, y);
   return [x, y, z];
 }

@@ -58,7 +58,7 @@ function face(M: MeshBuild, f: Frame, lod: Lod, bone: number): Lids {
     const rib = (L: V3[]) => [-1, 1].map((g) => L.map((q, j): V3 => { const p = L[Math.max(0, j - 1)], n = L[Math.min(L.length - 1, j + 1)], dx = n[0] - p[0], dy = n[1] - p[1], l = Math.hypot(dx, dy) || 1, h = w * (1 - rows[j] ** 1.5) * g; return [q[0] + (dy / l) * h * sd, q[1] - (dx / l) * h * sd, q[2]]; }));
     for (const flip of [sd < 0, sd > 0]) { const o = { bone, flip, rough: 0.9, color: () => ink }; put(M, f, rib(open), o); put(S, f, rib(shut), o); }
   }
-  calm(M.nrm, from * 3, M.nrm.length, -0.5); calm(S.nrm, 0, S.nrm.length, -0.5);
+  calm(M.nrm, from * 3, M.nrm.length, -0.2); calm(S.nrm, 0, S.nrm.length, -0.2);
   return { from, pos: S.pos, nrm: S.nrm };
 }
 /** an ear, half under the hair: a shell with its rim and its hollow */
@@ -90,7 +90,7 @@ export function kateHead(M: MeshBuild, f: Frame, lod: Lod, b: KateBones, t: Kate
   const lids = face(M, f, lod, b.head), skin = rgb(t.skin); for (const sd of [1, -1]) ear(M, f, lod, b.head, sd, skin);
   // the back of her head under the hair: skin below, the hair's own shade where it is covered
   { const D = [[26, 14, 14], [27.5, 30, 28], [31, 41, 40], [37, 46.5, 48], [46, 49, 58], [62, 50, 66], [84, 49.6, 68], [106, 46.4, 64], [124, 39.6, 54], [140, 28, 36], [148, 10, 12]], n = [16, 8, 6][lod], k0 = M.verts, hc = mulc(rgb(t.dark), 0.9);
-    put(M, f, Array.from({ length: n + 1 }, (_, i) => D.map(([y, a, d]): V3 => { const q = (i / n) * Math.PI; return [Math.cos(q) * a * lerp(0.95, 0.99, smooth(0, 0.35, Math.min(q, Math.PI - q))), y + (y < 0 ? 3 : 0), 11 - Math.sin(q) ** 0.8 * d]; })), { bone: b.head, about: [0, 70, 10], soft: 1, rough: 0.7, color: (_i, _j, p) => (p[1] > 60 || p[2] < -34 ? hc : mulc(skin, lerp(0.88, 0.96, smooth(11, -14, p[2])))) }); calm(M.nrm, k0 * 3, M.nrm.length, -0.2); }
+    put(M, f, Array.from({ length: n + 1 }, (_, i) => D.map(([y, a, d]): V3 => { const q = (i / n) * Math.PI; return [Math.cos(q) * a * lerp(0.95, 0.99, smooth(0, 0.35, Math.min(q, Math.PI - q))), y + (y < 0 ? 3 : 0), 11 - Math.sin(q) ** 0.8 * d]; })), { bone: b.head, about: [0, 70, 10], soft: 1, rough: 0.7, color: (_i, _j, p) => (p[1] > 60 || p[2] < -34 ? hc : mulc(skin, lerp(0.84, 0.95, smooth(8, -20, p[2])))) }); calm(M.nrm, k0 * 3, M.nrm.length, -0.2); }
   const mid = rgb(t.hair), light = rgb(t.light), dark = rgb(t.dark), tangents: Tan[] = [], h0 = M.verts;
   /** the way a lock goes: from the edge round the face, up and over with a little sweep to its own side, to the knot */
   const way = (sd: number, e: number, h: number, lift = 0): V3 => {
