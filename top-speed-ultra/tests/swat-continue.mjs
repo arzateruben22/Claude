@@ -78,13 +78,16 @@ await check('the continue never puts you in a car: into traffic in the lane it w
   }
   return rows.join(', ');
 });
-await check('a bust: the card holds the run too, at 60 and 30 frames a second, and after it the chase goes on', async () => {
-  for (const fps of [60, 30]) for (const extra of [0, 0.004]) {
-    const v = 60; await run(9000, v, 2); g.chase.wall.list.forEach((w) => { w.live = false; }); for (let i = 0; i < 20; i++) { hold(110); frame(fps); }
-    g.pur.t = 200; g.pur.free = 0; g.acc = extra; let n = 0; while (!H.run.hold && !g.over && n++ < 60 * fps) { hold(18); g.pur.free = 0; frame(fps); }
-    expect(H.run.hold, `${fps}: no card (${g.why || 'never busted'}, ${g.pur.bust.toFixed(1)})`); for (let i = 0; i < 40; i++) frame(fps); expect(!g.over && cards === 1, `${fps} frames: the run ended behind the card: ${g.why}`);
-    H.game.continueChase(); for (let i = 0; i < fps; i++) { hold(110); frame(fps); } expect(!g.over && g.pur.bust < 0.1, `over again: ${g.why}`);
+await check('a bust, 20 of them at 60 and at 30 frames a second: the card holds the run too, and after it the road is clear round you and the chase goes on, never into a car', async () => {
+  const bad = []; let near = 999, all = 0;
+  for (const fps of [60, 30]) for (let seed = 1; seed <= 20; seed++) {
+    const v = 60; await run(9000, v, 1 + seed % (p.lanes - 1), seed); g.chase.wall.list.forEach((w) => { w.live = false; }); for (let i = 0; i < 20; i++) { hold(110); frame(fps); }
+    g.traffic.share = 1; g.pur.t = 200; g.pur.free = 0; g.acc = seed % 2 ? 0 : 0.004; let n = 0; while (!H.run.hold && !g.over && n++ < 60 * fps) { hold(18); g.pur.free = 0; frame(fps); }
+    expect(H.run.hold, `${fps}, ${seed}: no card (${g.why || 'never busted'}, ${g.pur.bust.toFixed(1)})`); for (let i = 0; i < 40; i++) frame(fps); expect(!g.over && cards === 1, `${fps} frames, ${seed}: the run ended behind the card: ${g.why}`);
+    g.traffic.fill(g.view()); H.game.continueChase(); all++; near = Math.min(near, ...g.traffic.cars.map((c) => Math.hypot(c.x - g.phys.x, c.z - g.phys.z)));
+    const hits = g.collisions; for (let i = 0; i < fps; i++) { hold(110); frame(fps); } if (g.over || g.pur.bust >= 0.1 || g.collisions > hits) bad.push(`${fps} frames, ${seed}: ${g.why || `a car hit (${g.collisions - hits})`}`);
   }
+  expect(!bad.length, `${bad.length} of ${all}: ${bad.slice(0, 4).join('; ')}`); expect(near >= 120, `a car ${near.toFixed(0)} m from it`); return `${all} of ${all}, the nearest car ${near < 999 ? near.toFixed(0) + ' m' : 'out of sight'}`;
 });
 await check('put back before a wall you had passed: it is called again', async () => {
   const w = await run(200, 78, 1); for (let i = 0; i < 60 * 5 && !w.passed; i++) { hold(78); frame(60); } expect(w.passed, 'not passed'); const s0 = w.s - 381;
