@@ -1,0 +1,11 @@
+{
+ "file": "butterfly-doors.mp4",
+ "title": "The Rovente's butterfly door",
+ "shows": "The Rovente parked at Diamond Boulevard, from behind and then from the seat. The driver lets go of the wheel, the door swings up, he steps out and stands beside the raised door, walks a few steps towards the bar (the door comes down behind him), turns to look back at the car and walks up to it again: the door rises for him.",
+ "driving": "script",
+ "setUp": "A script parked the car at midday in clear weather, pressed the game's own Get out button, and held the game's own walk key and look control. The driver is Chad. The end was cut from 17 to 15 seconds (he only stood still); nothing else is edited.",
+ "look": "Ultra",
+ "seconds": 15,
+ "feature": "butterfly doors, getting out with no loading screen (build 789cded2)",
+ "check": "butterfly-doors.mp4: 1920x1080, 60/1 fps, 15.0 s, 22.6 MB, sound aac 2 ch; lavfi.freezedetect.freeze_start: 0.45 lavfi.freezedetect.freeze_start: 13.5667 mean_volume: -39.1 dB max_volume: -18.7 dB (the freezes are him standing still; sound is quiet: the lot's background, steps and the door)"
+}
