@@ -2502,6 +2502,7 @@ export class Game {
     // (the HUD, and the car's cluster with it, gets the paused state on the next frame: 2026-12-21)
     if (on) { this.audio.suspend(); this.input.clear(); if (!this.testRide) { this.profile.save(); this.progress.save(); } this.hudT = 0; } else { this.audio.resume(); this.last = performance.now(); if (this.pur.on && !this.over && this.chase.radio.resume()) this.heardLine = null; }     // (Heat 5's shout, cut off by the pause, is shouted again)
     this.publish();
+    if (!on) this.restage();
   }
   get isPaused() { return this.paused; }
   private photo: PhotoRig | null = null;
@@ -7063,6 +7064,18 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     });
     return keep;
   }
+  /** everything the walk on foot is built from: a walk built ahead is only good while this is the same */
+  private walkKey() {
+    const s = this.settings, who = playableCharacter(s)?.id, c = this.driving;
+    return JSON.stringify([this.walkQuality(), ultraAllowed(), who, s.driver, s.presentation, s.skin, this.wardrobe.read(who), c, this.paintNow(), equippedPaint(c)?.id, this.hypercarEdition,
+      carFinish().key, fitted(c as CarId, this.hasCar(c), this.mode === 'free'), s.time, s.weather]);
+  }
+  /** (2026-12-27) back from the pause with another character, outfit, car or paint: the walk built ahead before it is thrown
+   *  away and built again now, not on the frame you get out */
+  private restage() {
+    const st = this.staged; if (!st || st.open === this.walkKey()) return;
+    this.dropStaged(); this.stageVenue(st.vs);
+  }
   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
   private stageVenue(vs: NonNullable<Game['venueState']>) {
     if (!this.city || this.staged || this.footHost || this.venueState !== vs || vs.phase !== 'parked') return;
@@ -7070,7 +7083,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const cross = this.makeCross(vs); cross.held = true;
     const host = this.footHostFor(); host.hidden = true;
     const mounted = this.mountFor(vs, host, cross);
-    const st = { vs, cross, host, mounted, open: this.walkQuality() + ultraAllowed() };
+    const st = { vs, cross, host, mounted, open: this.walkKey() };
     this.staged = st;
     mounted.then((m) => { void m.ready.catch(() => {}); }, () => { if (this.staged === st) this.dropStaged(); });
   }
@@ -7097,8 +7110,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.audio.engineFade(false);                                 // the engine off as the door opens (the latch: CabinStep)
     const current = () => this.venueState === vs;
     // a walk built ahead while parked (stageVenue) takes the seat as it is now; else build it here, as before
-    // (not one built at a graphics setting that has changed since, or with Ultra open that is locked now)
-    if (this.staged && this.staged.open !== this.walkQuality() + ultraAllowed()) this.dropStaged();
+    // (not one built at a graphics setting, with a character, an outfit, a car or a paint that has changed since)
+    if (this.staged && this.staged.open !== this.walkKey()) this.dropStaged();
     const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;
     const cross = st?.cross ?? this.makeCross(vs);
     cross.rebase(this.camera, this.car.root);
