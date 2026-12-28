@@ -21,6 +21,7 @@ import type { Chase } from '../Chase';
 import { canGeometry, stripGeometry, suvGeometry, triangles, truckGeometry } from './groundModels';
 import { FADE_M, FIRE, GLOW, GroundFx, JET, LINE, NOZZLE_M, PLUME, POOL, SMOKE, SPARK } from './groundFx';
 import { SwatShow } from './swat';
+import { WAVE } from '../../traffic/toss';
 import { BIG, Convoy, ROOF, unitGeometry, unitMaterial, type SceneCtx, type SceneUnit } from './convoy';
 import type { Network } from '../../world/Network';
 import type { StreetGraph } from '../../anaheim/StreetGraph';
@@ -44,6 +45,8 @@ export interface GroundCtx {
   seat?: boolean;                          // the camera is in the car (or on its hood), looking ahead
   back?: boolean;                          // the big picture looks at what is behind you (looking back, the photo camera)
   floats?: boolean;                        // the body on it has no wheels (ultra/atelier.ts): no sparks off its rims
+  lock?: number;                           // Locked In, 0..1: green light under your tyres
+  wave?: number;                           // Clear Path: s since it was used, -1 without
   net?: Network | null; streets?: StreetGraph | null;      // the freeways, and Anaheim's streets while you are on them
 }
 
@@ -171,6 +174,9 @@ export class GroundShow {
       this.wrecks(c, dt, v);
       this.tyres(X, c, dt, X0, Y0, Z0, fx, fz, wx, wz);
       this.nitro(X, v.len / 2, c, dt, X0, Y0, Z0, fx, fz, wx, wz);
+      if (c.lock) this.locked(c, dt, X0, Y0, Z0, fx, fz, wx, wz);
+      if (c.wave! >= 0) this.wave(c, v);
+      this.spins(c, dt, v);
       F.particles(dt, wx, wz, Y0);
       // the strips and their flares
       for (const k of X.strips.list) {
@@ -324,9 +330,54 @@ export class GroundShow {
     this.smokeT -= dt; if (this.smokeT > 0 || dt <= 0) return;
     this.smokeT = c.low ? 0.15 : 0.09; let n = 0;
     for (const o of c.traffic.cars) {
-      if (o.stopT <= 0 || n >= 2 || Math.abs(o.x - v.x) > 130 || Math.abs(o.z - v.z) > 130) continue;
+      if (o.stopT <= 0 || o.toss || n >= 2 || Math.abs(o.x - v.x) > 130 || Math.abs(o.z - v.z) > 130) continue;
       n++; const L = c.traffic.classes[o.cls].len * 0.36, sn = Math.sin(o.h), cs = Math.cos(o.h);
       this.puff(o.x + sn * L, o.y + 1.1, o.z + cs * L, sn * o.v * 0.4 + 0.6, cs * o.v * 0.4, 1.1, 6, 2.6, 0.5 + 0.45 * Math.random(), 0.42 + 0.25 * Math.random(), 3);
+    }
+  }
+
+  // Clear Path: a bow of light that runs out along the road ahead of you, one every WAVE.every s; with reduced motion a still one, that fades
+  private wave(c: GroundCtx, v: PlayerView) {
+    const F = this.fx, p = v.path, t = c.wave!, N = 6, day = c.day, L = p.paveL + 0.3, W = (p.paveR - p.paveL - 0.6) / N;
+    for (let k = Math.max(0, Math.floor((t - 2.2) / WAVE.every)); k * WAVE.every <= t && k < 4; k++) {
+      const u = t - k * WAVE.every, m = c.still ? 60 : 4 + WAVE.speed * u * (0.45 + 0.55 * Math.min(1, u)), a = (c.still ? Math.max(0, 1 - u / 0.8) : Math.min(1, u * 8) * clamp(1 - m / WAVE.far, 0, 1)) * (k ? 0.6 : 1); if (a < 0.02) continue;
+      for (let e = 0; e < 2; e++) {                              // (its front, and an echo behind it)
+        let x = 0, y = 0, z = 0; const s0 = v.s + m - e * (5 + m * 0.06), b = a * (e ? 0.45 : 1); if (s0 > p.len - 12) continue;
+        for (let i = 0; i <= N; i++) {
+          const q = (i / N) * 2 - 1; p.at(clamp(s0 - q * q * 9, 0, p.len), L + W * i, AT); const X = AT.x - ORIGIN.x, Y = AT.y + this.lift + 0.35, Z = AT.z - ORIGIN.z;
+          if (i) { F.add(LINE, x - (X - x) * 0.14, y, z - (Z - z) * 0.14, (X - x) * 1.28, Y - y, (Z - z) * 1.28, 1.5, e ? 2 : 5, 0.5 * b, 2 * b, 2.5 * b, 0.55 * day * b); if (!e && m < 170) F.add(POOL, (x + X) / 2, y - 0.3, (z + Z) / 2, (X - x) * 1.5, 0, (Z - z) * 1.5, 9, 0, 0.1 * b, 0.55 * b, 0.75 * b, 0.1 * day * b); }
+          x = X; y = Y; z = Z;
+        }
+      }
+    }
+  }
+
+  // the cars it threw: smoke off their tyres while they slide (toss.ts), from the ones near enough to see it
+  private spins(c: GroundCtx, dt: number, v: PlayerView) {
+    if (dt <= 0) return; let n = 0;
+    for (const o of c.traffic.cars) {
+      const q = o.toss; if (!q || q.rest || o.v < 3 || q.t > q.T * 1.7 || n >= (c.low ? 3 : 6)) continue; const m = o.s - v.s; if (o.path !== v.path || m < -8 || m > 230) continue; n++;
+      q.smoke -= dt; if (q.smoke > 0) continue; q.smoke = c.low ? 0.07 : 0.045;
+      const k = c.traffic.classes[o.cls], sn = Math.sin(o.h), cs = Math.cos(o.h), h = o.h + q.yaw, vx = Math.sin(h) * o.v, vz = Math.cos(h) * o.v;
+      for (let e = -1; e <= 1; e += 2) { const l = -k.len * 0.32, w = e * k.wid * 0.42, g = 0.62 + 0.2 * Math.random(); this.fx.emit(SMOKE, o.x + sn * l - cs * w, o.y + 0.35, o.z + cs * l + sn * w, vx * 0.35 + Math.random() - 0.5, 0.7 + Math.random(), vz * 0.35 + Math.random() - 0.5, 0.75 + 0.4 * Math.random(), 0.8, 3.8, g, g, g + 0.03, 0.5); }
+    }
+  }
+
+  // Locked In: two bands of green light out of your tyres along the road, before them and behind, and green sparks off the edges of the tread
+  private lockT = 0;
+  private locked(c: GroundCtx, dt: number, x: number, y: number, z: number, fx: number, fz: number, wx: number, wz: number) {
+    const F = this.fx, k = c.lock!, day = c.day, r = c.root, sp = clamp(c.vx / 30, 0.25, 1), w = c.still ? 1 : 0.88 + 0.12 * Math.sin(this.time * 9), a = k * w;
+    for (let e = -1; e <= 1; e += 2) {
+      const X = r.x + fz * e * 0.86, Z = r.z - fx * e * 0.86, Y = y + 0.05, l = 13 * sp, f = 9 * sp;
+      F.add(LINE, X - fx * 1.2, Y, Z - fz * 1.2, -fx * l, 0, -fz * l, 0.34, 2, 0.35 * a, 2.1 * a, 0.75 * a, 0.45 * day * a, 0, -1);
+      F.add(LINE, X + fx * 1.7, Y, Z + fz * 1.7, fx * f, 0, fz * f, 0.2, 1.6, 0.25 * a, 1.5 * a, 0.55 * a, 0.35 * day * a, 0, -1);
+      F.add(POOL, X, Y, Z, fx * 5, 0, fz * 5, 2.6, 0, 0.08 * a, 0.75 * a, 0.28 * a, 0.12 * day * a, 0, -1);
+    }
+    if (c.still || dt <= 0 || c.floats) return;
+    this.lockT -= dt; const gap = (c.low ? 0.03 : 0.018) / sp;
+    while (this.lockT <= 0) {
+      this.lockT += gap; const e = Math.random() < 0.5 ? -1 : 1, front = Math.random() < 0.4, l = front ? 1.4 : -1.4, out = e * (0.8 + 2.6 * Math.random()), keep = front ? 0.9 + 0.12 * Math.random() : 0.55 + 0.3 * Math.random();
+      F.emit(SPARK, x + fx * l + fz * e * 0.98, y + 0.08, z + fz * l - fx * e * 0.98, wx * keep + fz * out, 0.8 + 2.6 * Math.random(), wz * keep - fx * out, 0.22 + 0.25 * Math.random(), 0.05, 0.03, 0.6, 2.4, 1, 0.5);
     }
   }
 

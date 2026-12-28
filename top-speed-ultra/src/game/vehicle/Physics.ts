@@ -65,6 +65,10 @@ export const LINE = {
 const BEND_MOST = 1.4;
 export const FULL = { share: 0.67, cap: 1.4 };
 
+// Locked In at full (`lock` 1): the wheels turn this much faster to where you point them; g more it may ask the tyres for at speed; the pull per
+// second on the car's turn toward the wheel's, and on any sideways slide
+export const LOCK = { rate: 0.8, cap: 0.35, yaw: 6, side: 2.5 };
+
 export function engineTorque(rpm: number) {
   const ramp = rpm < 3300 ? lerp(430, SPEC.peakTorque, clamp((rpm - 1000) / 2300, 0, 1)) : SPEC.peakTorque;
   return Math.min(ramp, SPEC.power / Math.max(1, (rpm * Math.PI) / 30));
@@ -198,12 +202,14 @@ export class CarPhysics {
   // for (m/s^2): the stability control's target and the line assist read it, so all three agree on what a wheel angle
   // means. The same rule for every car; a car with more grip or downforce turns harder because it can.
   fastG = 0;
+  /** Locked In, 0 to 1 (Game): the wheel answers quicker and asks for more, and the car cannot slide or be turned by a knock. No power, no speed */
+  lock = 0;
   fastLock(v = Math.abs(this.vx)) {
     const assist = 1 - this.handling, mu = (1.12 + 0.3 * assist) * this.grip, m = SPEC.mass;
     const down = 0.5 * RHO * SPEC.ClA * v * v;
     const Wf = (m * G * SPEC.b) / L, Wr = (m * G * SPEC.a) / L;
     const Fzf = Wf + down * 0.42 + this.ext.fz * 0.45, Fzr = Wr + down * 0.58 + this.ext.fz * 0.55;
-    const a = Math.min(FULL.share * Math.min((mu * Fzf * L) / (m * SPEC.b), (mu * Fzr * L) / (m * SPEC.a)), FULL.cap * G);
+    const a = Math.min(FULL.share * Math.min((mu * Fzf * L) / (m * SPEC.b), (mu * Fzr * L) / (m * SPEC.a)), (FULL.cap + LOCK.cap * this.lock) * G);
     const dLat = (m * a * SPEC.h) / SPEC.track, rollF = clamp(SPEC.rollF + 0.06 * assist, 0.3, 0.7);
     const FmF = loadMu(mu, Fzf, Wf, Math.min(dLat * rollF, Fzf / 2), SPEC.loadSens) * Fzf;
     const FmR = loadMu(mu, Fzr, Wr, Math.min(dLat * (1 - rollF), Fzr / 2), SPEC.loadSens) * Fzr;
@@ -211,7 +217,7 @@ export class CarPhysics {
     // the nose without a tyre: in a steady turn the nose points inside the path by -beta and the bleed supplies
     // kB v |beta| of the centripetal acceleration (a third of a g at 150 mph in Arcade). The tyres carry the rest, so
     // their slip angles are those of the smaller force: beta = b a / v^2 - alphaR, a relaxed fixed point (five rounds: within 1 %)
-    const kB = 2.2 * assist * assist;
+    const kB = 2.2 * assist * assist + LOCK.side * this.lock;
     let aT = a, alF = 0, alR = 0;
     for (let i = 0; i < 5; i++) {
       alR = (FmR / SPEC.Cr) * Math.atanh(Math.min(0.97, (m * aT * SPEC.a) / L / FmR));
@@ -373,7 +379,7 @@ export class CarPhysics {
     }
     const want = stick * this.steerLock(side, v) + lineDelta;
     const betaCs = this.vx >= 3 && side * this.vy > 0 ? Math.abs(Math.atan2(this.vy, this.vx)) : 0;
-    const rate = SPEC.steerRate * (1 + (SPEC.csRate - 1) * smoothstep(0.08, 0.2, betaCs)) * dt;
+    const rate = SPEC.steerRate * (1 + LOCK.rate * this.lock) * (1 + (SPEC.csRate - 1) * smoothstep(0.08, 0.2, betaCs)) * dt;
     this.delta += clamp(want - this.delta, -rate, rate);
     const delta = this.delta;
 
@@ -450,7 +456,7 @@ export class CarPhysics {
     // there kept it sideways at 16 mph for as long as the gas was down (review, 2026-12-22)
     const ask = smoothstep(0.35, 0.5, Math.abs(want) / Math.max(0.01, base)), sim = smoothstep(0.5, 0.7, this.handling);
     const power = push * smoothstep(0.35, 0.9, this.handling) * smoothstep(0.06, 0.16, beta) * lerp(1, ask, sim);
-    const give = (0.82 + 0.18 * this.handling) * (1 - 0.6 * smoothstep(40, 65, v)), holding = Math.max(counter, flick, power) * give;
+    const give = (0.82 + 0.18 * this.handling) * (1 - 0.6 * smoothstep(40, 65, v)), holding = Math.max(counter, flick, power) * give * (1 - this.lock);
     // For the traction control the power's part goes from 67 to 94 mph (a flat-out lane change is not a drift, and since
     // 2026-12-21 every engine can spin its tyres there), and for a car that drives its front wheels too, which is built
     // to grip
@@ -616,9 +622,9 @@ export class CarPhysics {
     // slide. Sim keeps a light race-mode version that only steps in once the car is really sliding (past ~5°).
     // Both back off while the driver holds the slide. Hands straight or turned into the slide, as in a lift or a
     // brake in a fast sweeper, it catches the car as before.
-    if (assist > 0 || race > 0) {
-      this.r += (rWant - this.r) * (1 - Math.exp(-dt * (5 * assist * (1 + LINE.esc * fastW) + 3.5 * race) * (1 - holding)));
-      this.vy *= Math.exp(-dt * (2.2 * assist * assist + 1.6 * race) * (1 - holding) * (1 - holding));
+    if (assist > 0 || race > 0 || this.lock > 0) {
+      this.r += (rWant - this.r) * (1 - Math.exp(-dt * (5 * assist * (1 + LINE.esc * fastW) + 3.5 * race + LOCK.yaw * this.lock) * (1 - holding)));
+      this.vy *= Math.exp(-dt * (2.2 * assist * assist + 1.6 * race + LOCK.side * this.lock) * (1 - holding) * (1 - holding));
     }
     if (brake > 0 && Math.abs(this.vx) <= 0.05) this.vx *= Math.exp(-12.6 * dt);
     if (Math.abs(this.vx) < 0.05 && throttle < 0.05 && brake > 0.05) this.vx = 0;
@@ -722,9 +728,9 @@ export class CarPhysics {
     let tx = -nz, tz = nx;
     if (tx * sf + tz * cf < 0) { tx = -tx; tz = -tz; }
     let vt = wx * tx + wz * tz;
-    const scrub = Math.min(Math.abs(vt), vn * 0.5 + 4.8 * span);   // the hit, plus a little grinding friction
+    const scrub = Math.min(Math.abs(vt), (vn * 0.5 + 4.8 * span) * (1 - 0.5 * this.lock));   // the hit, plus a little grinding friction
     vt -= Math.sign(vt) * scrub;
-    const out = vn * 0.25;
+    const out = vn * 0.25 * (1 - 0.6 * this.lock);
     const nwx = tx * vt + nx * out, nwz = tz * vt + nz * out;
     this.vx = nwx * sf + nwz * cf;
     this.vy = nwx * cf - nwz * sf;
