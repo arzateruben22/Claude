@@ -24,6 +24,8 @@ export function carRank(c: CarDef, founderEdition: boolean): Rank {
 }
 /** the OC Vespera: made from two Ultra items */
 export const BODY_RANK: Rank = 'ultra';
+/** the OC Halo: an Epic case item (owner, 2026-12-23) */
+export const HALO_RANK: Rank = 'epic';
 /** a colour of the car's own list: `numbered` for the Founder Edition's Glacier Silver */
 export const paintRank = (p: { cash?: number; legend?: string }, numbered: boolean): Rank => (numbered ? 'ultra' : p.cash || p.legend ? 'rare' : 'common');
 /** a wrap from Rewards: its case tier, or, never in a case, a pack's or a collection's */

@@ -1,4 +1,4 @@
-// The owner's own studies (OC Monarch, OC Halo), as cards at the end of the rail: the private build only. Nothing on them is
+// The owner's own studies (the OC Monarch), as cards at the end of the rail: the private build only. Nothing on them is
 // for sale, fitted to a car or written to the save; they are looked at on the Garage's one stage.
 import { useLayoutEffect, useRef } from 'react';
 import type { Game } from '../../game/Game';
@@ -10,7 +10,6 @@ import { stagePixels } from '../../game/carPictures';
 
 export const STUDIES: { id: Study; name: string; line: string }[] = typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ ? [
   { id: 'oc_monarch', name: 'OC Monarch', line: 'Obsidian SUV · champagne roofline and four warm lift pads.' },
-  { id: 'oc_halo', name: 'OC Halo', line: 'Silver coupe · glass canopy and four ice-blue lift rings.' },
 ] : [];
 
 export function StudyStage({ game, study, view, name }: { game: Game; study: Study; view: View; name: string }) {

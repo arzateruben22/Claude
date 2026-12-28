@@ -10,6 +10,7 @@ const main=`
   export * from './src/ultra/bridge';
   export * from './src/ultra/garageBuild';
   export * from './src/ultra/hoverStudy';
+  export {buildHalo} from './src/ultra/halo';
   export * from './src/ultra/vespera';
   export * from './src/ultra/pearl';
   export { CARS,applyCar } from './src/game/cars';
@@ -19,13 +20,13 @@ const main=`
 async function bundle(input=main,env={},ios=false,flag=true){
   const {outputFiles}=await build({stdin:{contents:input,resolveDir:process.cwd()},
     bundle:true,platform:'node',format:'esm',write:false,loader:{'.webp':'dataurl'},minify:true,
-    define:{'import.meta.env':JSON.stringify(env),'__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag)}});
+    define:{'import.meta.env':JSON.stringify(env),'__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag),'__HALO__':String(flag)}});
   return outputFiles[0].text;
 }
 const M=await import('data:text/javascript;base64,'+Buffer.from(await bundle()).toString('base64'));
 const { AURORA, DONOR, VESPERA, installUltra, fitted, buildVespera, buildHover, hoverPose, pearlPhase }=M;
 const equipped={paint:AURORA,body:VESPERA},owned=[AURORA,VESPERA,'aurora_shift_set'];
-const designs=['oc_monarch','oc_halo'];
+const designs=['oc_monarch'];   // (the Halo's study is the real car now: tests/halo.mjs has its shape)
 function checkMesh(root){
   let indices=0;
   root.traverse(m=>{
@@ -43,7 +44,7 @@ test('earned base only, saved wrap survives, no owner flag or stale equipment un
   assert.equal(fitted(DONOR,true,false),'');
   for(const car of M.CARS)if(car.id!==DONOR)assert.equal(fitted(car.id),AURORA);
   installUltra(()=>({owned,equipped:{paint:AURORA}}));assert.equal(fitted(DONOR),AURORA);
-  for(const proto of designs){
+  for(const proto of [...designs,'oc_halo']){
     installUltra(()=>({owned:[proto],equipped:{body:proto,paint:proto}}));
     assert.equal(fitted(DONOR),'');
   }
@@ -94,7 +95,7 @@ test('a private preview never writes to inventory, seats, collisions or simulati
     const car=M.CARS.find(c=>c.id===DONOR),road=makeStraight(M.Path,2),c=ctl();
     const p=setup(M,car,.35);p.placeAt(road,150,0,26);
     const root=new M.Group(),seat=new M.Group();root.add(seat);
-    const controller=designs.includes(style)?buildHover(style):style===VESPERA?buildVespera(true,true):null;
+    const controller=designs.includes(style)?buildHover(style):style===VESPERA?buildVespera(true,true):style==='oc_halo'?M.buildHalo(true,true):null;
     if(controller)root.add(controller.group);
     const states=[];
     for(let i=0;i<1440;i++){
@@ -111,7 +112,33 @@ test('a private preview never writes to inventory, seats, collisions or simulati
   };
   const stock=run(null);
   assert.ok(stock[1439][0]>stock[0][0]+250);
-  for(const variant of [AURORA,VESPERA,...designs])assert.deepEqual(run(variant),stock);
+  for(const variant of [AURORA,VESPERA,'oc_halo',...designs])assert.deepEqual(run(variant),stock);
+});
+test('the bodies are one table; the Halo is worn only in the marked owner build, by its own switch, and is in no public or iOS build',async()=>{
+  const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;},removeItem:k=>{delete store[k];}};
+  installUltra(()=>({owned,equipped}));
+  assert.deepEqual(Object.keys(M.BODIES).sort(),['oc_halo',VESPERA]);
+  assert.equal(M.BODIES[VESPERA].donor,DONOR);assert.equal(M.BODIES[VESPERA].hover,null);assert.equal(M.BODIES[VESPERA].door,'butterfly');
+  const halo=M.BODIES.oc_halo;assert.equal(halo.donor,'vela-e');assert.equal(halo.wheel,null);assert.equal(halo.door,'swing');assert.ok(halo.hover.lift<=1.5);
+  // unmarked page: the switch does nothing
+  assert.equal(M.tryBody('oc_halo'),'');store['oc.try-body']='oc_halo';assert.equal(fitted('vela-e'),AURORA);
+  globalThis.document={getElementById:()=>({dataset:{build:'owner-test'}})};
+  try{
+    let told=0;const off=M.watchBodywork(()=>told++);
+    assert.equal(fitted('vela-e'),'oc_halo');assert.equal(M.fittedBody('vela-e'),'oc_halo');assert.equal(M.carDoorKind('vela-e'),'swing');
+    assert.equal(fitted('vela-e',true,false),'','never in a scored mode');assert.equal(fitted(DONOR),VESPERA);assert.equal(fitted('rossini-gt'),AURORA);
+    M.tryBody('');assert.equal(fitted('vela-e'),AURORA);M.tryBody('oc_halo');assert.equal(told,2);off();
+    assert.equal(M.tryBody('oc_vespera'),'','it never hands out a body that is earned');
+    const held=JSON.stringify(M.ultraSnapshot());assert.ok(!held.includes('oc_halo'),'nothing written to the collection');
+  }finally{delete globalThis.document;delete globalThis.localStorage;}
+  const entry="export * from './src/ultra/atelier';export {PlayerCar} from './src/game/vehicle/PlayerCar';export {yourCar} from './src/onfoot/lot57/lot';export {STUDIES} from './src/ui/garage/Study';";
+  const pub=async(ios,flag)=>(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,minifySyntax:true,minifyWhitespace:true,logLevel:'error',platform:'browser',
+    loader:{'.webp':'empty','.png':'empty','.jpg':'empty','.css':'empty','.m4a':'empty','.mp3':'empty','.html':'empty','.glb':'empty','.woff2':'empty'},define:{'import.meta.env':'{}','__IOS_APP__':String(ios),'__PRIVATE_GARAGE__':String(flag),'__HALO__':String(flag)}})).outputFiles[0].text;
+  for(const [ios,flag] of [[false,true],[false,false],[true,false]]){
+    const code=await pub(ios,flag);
+    for(const k of ['oc_halo','oc_monarch','halo-frame','halo-pool','left-coach-door','Liquid silver'])assert.equal(code.includes(k),flag,`${k} (iOS ${ios}, private ${flag})`);
+    assert.ok(code.includes('oc_vespera'));
+  }
 });
 test('public and iOS entry points disable private prototype selection',async()=>{
   assert.equal(M.includeStudies({}),true);
@@ -162,7 +189,7 @@ test('incoming run mode survives reconfigure, purchased and ordinary paint previ
     audio:{start:noop,applyVolumes:noop},menuMusic:{stop:noop},soundtrack:{stop:noop,setVolume:noop,prepare:noop,free:noop},
     govLadder(){throw stop;},car:{configure:noop,planDoor:noop,planBodywork:v=>calls.push(v)},
     showStills:new Map(),stillQueue:[],stillSaving:new Set(),stillWants:new Map(),stillFails:new Map(),stillRun:0,revealDead:new Set(),renderer:{compileAsync:async()=>{}},
-    // (#50's driver wardrobe and #49's showroom map release, which reads the scene, became Game fields in the merge with
+    // (#50's driver wardrobe and #49's showroom map release, which reads the scene, and the hood's textures became Game fields in the merges with and after
     // #51: Object.create skips field initialisers)
     wardrobe:{read:()=>undefined},programs:{letGo:noop,drop:noop},underTex:new Map(),showroomMaps:new Set(),scene:new M.Group(),
   });
@@ -254,15 +281,19 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
     for(const [owner,ios] of [[true,false],[false,false],[false,true]]){
       Object.assign(process.env,{VITE_OWNER_TEST_BUILD:String(owner),VITE_PUBLIC_BUILD:String(!owner),
         VITE_IOS_APP:String(ios),VITE_PAYMENTS_LIVE:'false'});
-      const {define}=await resolveConfig({mode:'production'},'build');
-      assert.equal(define.__PRIVATE_GARAGE__,String(owner));
+      const {define,plugins}=await resolveConfig({mode:'production'},'build');
+      assert.equal(define.__PRIVATE_GARAGE__,String(owner));assert.equal(define.__HALO__,String(owner),'the Halo follows the owner flag while HALO_OPEN is false');
+      // its pictures too: Vite writes an imported picture even where nothing uses it, and the page's build then stops
+      const pictures=plugins.find(p=>p.name==='study-pictures');
+      for(const f of ['/src/ui/assets/cars/oc_halo.webp','/src/ui/menu/art/oc_halo.webp'])assert.equal(!!pictures.load(f),!owner,f);
+      assert.equal(pictures.load('/src/ui/menu/art/oc_vespera.webp'),null);
       const output=await build({stdin:{resolveDir:process.cwd(),contents:`
         export {CarCards} from './src/ui/garage/CarCards';
         export {study} from './src/ultra/atelier';`},
-        bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,jsx:'automatic',
+        bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,minifyWhitespace:true,jsx:'automatic',
         define:{...define,'import.meta.env':'{}'},loader:{'.webp':'empty','.css':'empty','.glb':'empty'}});
       const code=output.outputFiles[0].text;
-      for(const key of ['oc_monarch','oc_halo','buildHover'])assert.equal(code.includes(key),owner,key);
+      for(const key of ['oc_monarch','oc_halo','buildHover','halo-mirror','halo-from-seat','halo-driver'])assert.equal(code.includes(key),owner,key);
       assert.ok(code.includes('oc_vespera'));
     }
   }finally{

@@ -14,7 +14,8 @@ const result=await build({stdin:{resolveDir:process.cwd(),contents:`
   export {buildReveal} from './src/preview/reveal';
   export {buildCar} from './src/preview/car';
   export {WebGLRenderer,ACESFilmicToneMapping} from 'three';
-`},bundle:true,format:'iife',globalName:'studio',write:false,define:{'import.meta.env':'{}',__PRIVATE_GARAGE__:'true'}});
+`},bundle:true,format:'iife',globalName:'studio',write:false,define:{'import.meta.env':'{}',__PRIVATE_GARAGE__:'true',__HALO__:'true'},
+  loader:{'.webp':'dataurl','.glb':'dataurl'}});   // (the Halo's driver brings the characters' faces)
 const dir='tests/out/r8-studio';
 mkdirSync(dir,{recursive:true});
 const browser=await venueBrowser();
@@ -27,15 +28,16 @@ try{
   await pg.goto('https://local.invalid/');
   await pg.addScriptTag({content:result.outputFiles[0].text});
   const photos=await pg.evaluate(()=>{
-    const {buildReveal,study,WebGLRenderer,ACESFilmicToneMapping}=studio;
+    const {buildReveal,study,wearBody,wearPearl,WebGLRenderer,ACESFilmicToneMapping}=studio;
     const r=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
     r.setSize(640,360);r.toneMapping=ACESFilmicToneMapping;
     const shots=[];
-    for(const [design,views] of [['aurora_wrap',['front']],['oc_vespera',['front','rear','doors']],['oc_monarch',['front']],['oc_halo',['rear','front']]]){
+    for(const [design,views] of [['aurora_wrap',['front']],['oc_vespera',['front','rear','doors']],['oc_monarch',['front']],['oc_halo',['rear','front','doors']]]){
       for(const view of views){
-        const stage=buildReveal(r,'high','rossini-corsa');
-        study(stage,'rossini-corsa','high',design,view,true);
-        const pose=stage.pose(1.7,'wake');r.toneMappingExposure=pose.exposure;r.render(stage.scene,stage.camera);
+        const on=design==='oc_halo'?'vela-e':'rossini-corsa',stage=buildReveal(r,'high',on);   // (the Halo is a body over the Vela E now, not a study)
+        // (as the Garage dresses it: a wrap or a body on the stage, the doors by its button; the Monarch alone is still a study)
+        if(design==='aurora_wrap')wearPearl(stage,on,'high');else if(design==='oc_monarch')study(stage,design,view,true);else wearBody(stage,design,'high');
+        const pose=stage.pose(1.7,'wake');if(view==='doors')stage.setDoors(1);if(view==='rear')stage.car.rotation.y+=Math.PI;r.toneMappingExposure=pose.exposure;r.render(stage.scene,stage.camera);
         shots.push([design+'-'+view,r.domElement.toDataURL('image/jpeg',.88),r.info.render.calls,r.info.render.triangles]);
         stage.dispose();
       }
@@ -82,13 +84,23 @@ try{
       for(const k of Object.keys(normal.collider))if(k!=='id')
         check(lot.collider[k]===normal.collider[k],'collider '+k);
       if(id==='oc_vespera'){
-        player.setOutsideView(true);check(player.cherry.group.visible,'missing shell');
-        player.setOutsideView(false);check(!player.cherry.group.visible,'camera obstructed');
+        player.setOutsideView(true);check(player.shell.group.visible,'missing shell');
+        player.setOutsideView(false);check(!player.shell.group.visible,'camera obstructed');
         check(!!lot.group.getObjectByName('oc_vespera'),'missing parked shell');
       }
       if(id==='aurora_wrap')check(lot.group.getObjectByName('paint').material.name===id,'parked pearl');
     }
-    check(!player.cherry&&!player.pearl,'style survived removal');
+    check(!player.shell&&!player.pearl,'style survived removal');
+    // the Halo over its own donor: the seat stays, its shell stands outside, its own bonnet is all that shows from the seat, its parked car floats down onto its skids
+    const vela='vela-e',on={...opts,car:vela};player.configure(on);
+    const eye=player.eye.position.clone(),plain=yourCar(stall,vela,opts.paint,'phone');
+    localStorage.setItem('oc.try-body','oc_halo');player.planBodywork('oc_halo');player.configure(on);
+    check(eye.equals(player.eye.position),'the Halo moved the seat');
+    player.setOutsideView(true);check(player.shell.group.visible&&!player.shell.seat.visible,'the Halo from outside');
+    player.setOutsideView(false);check(!player.shell.group.visible&&player.shell.seat.visible,'the Halo from the seat');
+    const down=yourCar(stall,vela,opts.paint,'phone');check(!!down.group.getObjectByName('oc_halo'),'missing parked Halo');
+    for(const k of Object.keys(plain.collider))if(k!=='id')check(down.collider[k]===plain.collider[k],'the Halo\'s collider '+k);
+    localStorage.removeItem('oc.try-body');player.planBodywork('');player.configure(on);check(!player.shell,'the Halo survived removal');
     return 'PASS six cars × two qualities, one paint sweep per car, original seats, wheels and parked colliders';
   }));
   assert.deepEqual(errors,[]);

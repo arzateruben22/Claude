@@ -23,7 +23,7 @@ const { outputFiles } = await build({
   stdin: { contents: `export { buildCockpit } from './src/preview/cockpit'; export { cockpitFor } from './src/preview/cockpits'; export { DASH, DIALS, dialAngle, RADIO_FM } from './src/ultra/vespera-mats';
     export { CAR_IDS, shapeFor } from './src/preview/car-shape'; export * from './src/preview/spec'; export { buildBlockyArms, armLookOf } from './src/onfoot/blocky/arms'; export { lookFor } from './src/game/drivers'; export { STATIONS } from './src/game/audio/Radio'; export { PlayerCar } from './src/game/vehicle/PlayerCar'; export { Vector3, Matrix4, Euler, Raycaster } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty' },
-  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
+  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true', __HALO__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 const make = (quality, mirrors = 'env') => M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality, mirrors, body: false });
