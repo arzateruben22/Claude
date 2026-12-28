@@ -42,7 +42,7 @@ import { ring, RING_DRIVE } from '../../preview/hands-rings';
 export interface ArmLook {
   skin: number;
   /** a long sleeve to the wrist; a short one or a rolled one on the upper arm; none; the fur shrug over the upper arm */
-  sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number; edge?: number; rough?: number };
+  sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number; edge?: number; rough?: number; /** (Kate) pushed up only this far down the upper arm, 0 to 1 */ cut?: number };
   watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean };
   fitBand?: { band: number; face: number; side: 'L' | 'R' };
   bangle?: { color: number; side: 'L' | 'R' };
@@ -65,6 +65,8 @@ export interface ArmLook {
 
 /** the Santa Ana gloves' leather (ultra/wardrobe/fit.ts) */
 const SANTA_GLOVE = 0x35221a;
+/** Kate's sleeves: white cloth pushed up just under the elbow, a roll at its end, and navy stripes round it and on up the arm */
+const KATE_STRIPES: Trim[] = [['fore', 0.31, 0.172, 0.016, 0xf3ece2], ['fore', 0.184, 0.168, 0.0195, 0x2c3350], ...[0.198, 0.224, 0.25, 0.276].map((x) => ['fore', x + 0.013, x, 0.0172, 0x2c3350]), ...Array.from({ length: 8 }, (_, i) => ['arm', 0.042 + i * 0.026, 0.055 + i * 0.026, 0.0005, 0x2c3350])].map(([part, from, to, grow, color]) => ({ part, from, to, grow, color }) as Trim);
 /** the arms' look for a character (cast.ts id) from its sheet; without one, from the archetype's DriverLook */
 export function armLookOf(character: string | null | undefined, d: DriverLook, outfit?: Selection): ArmLook {
   if (character === 'luna') {
@@ -74,12 +76,14 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
   }
   const base = character ? LOOKS[character as FaceId] : undefined;
   const L = base && fitted(base, outfit);
+  // (Kate, 2026-12-28: her striped jersey's sleeves pushed up to the elbow, and a thin brown leather band: kate-body.ts)
+  const kate = character === 'kate-morgan' && L ? { ...(L.pieces?.top ? {} : { sleeve: { kind: 'rolled' as const, color: 0xf3ece2, cut: 0.98, rough: 0.86 }, trims: KATE_STRIPES }), fitBand: L.acc.fitBand && { ...L.acc.fitBand, band: 0x6b3a22, face: 0x6b3a22 } } : {};
   if (L) {
     const o = L.outer, t = L.top;
     const sleeve: ArmLook['sleeve'] = o?.kind === 'shrug' ? { kind: 'fur', color: o.color }
       : o ? { kind: o.sleeve === 'long' ? 'long' : o.sleeve === 'shortRolled' ? 'rolled' : 'short', color: o.sleeves ?? o.color, cuff: o.cuff, rib: o.kind === 'bomber' ? o.rib ?? o.color : o.kind === 'coat' ? o.rib : undefined, edge: o.sleeves === undefined ? o.edge : 0xffffff, rough: o.rough }
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
-    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: true, ...(hasRealHands(character) ? { real: character } : {}), scale: d.scale };
+    return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: true, ...(hasRealHands(character) ? { real: character } : {}), scale: d.scale, ...kate };
   }
   const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
   return {
@@ -763,7 +767,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** Kate's: a thin soft band with a slim screen lying along the arm's round */
   const fitnessBand = (side: number, bone: number, w: { band: number; face: number }, over: [number, number] | null, ride: number) => {
-    const up = 0.026 * k + ride, roll = WATCH_ROLL * 0.75, { R } = roundWrist(clothM, bone, side, up, 0.0125, 0.002, over, 0.0004, w.band, 0.7), top = topAt(R, roll); caseOn(clothM, bone, side, up, roll, 0.0078, 0.0148, 4, top - 0.0025, top + 0.0034, w.band, 0.5); caseOn(clothM, bone, side, up, roll, 0.0056, 0.0122, 4, top + 0.003, top + 0.0038, w.face, 0.25, 0.0003);
+    const up = 0.026 * k + ride, roll = WATCH_ROLL * 0.75, { R } = roundWrist(clothM, bone, side, up, 0.0125, 0.002, over, 0.0004, w.band, 0.7), top = topAt(R, roll); if (w.face === w.band) return; /* (a plain leather one) */ caseOn(clothM, bone, side, up, roll, 0.0078, 0.0148, 4, top - 0.0025, top + 0.0034, w.band, 0.5); caseOn(clothM, bone, side, up, roll, 0.0056, 0.0122, 4, top + 0.003, top + 0.0038, w.face, 0.25, 0.0003);
   };
   const sl = look.sleeve, foreW = 0.054 * k * bulk * lay[1], foreD = 0.05 * k * bulk * lay[1], upW = 0.072 * k * bulk, upD = 0.068 * k * bulk;
   // (the forearm's long block is cut across every 3 cm: at full lock one forearm lies across the wheel's face, and the
@@ -798,7 +802,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, real ? 0.0025 : 0.008 * k, 0.72, 0, undefined, undefined, 0, [sleeveW - inset0, sleeveD - inset0]);
       if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, real ? 0.003 : 0.009 * k, 0.9, 0, undefined, undefined, 0, [sleeveW - 0.004, sleeveD - 0.004]);
       if (!real) limb(skinM, fb, at(lenF - 0.03 * k - up), W1, foreW - 0.006, foreD - 0.006, s.up, hers, 0.009 * k);
-    } else if (real) realForearm(s.side, fb, one ? { elbow: s.E0, fore: fd, upper: ud, to: s.S0.clone().addScaledVector(ud, -0.03).distanceTo(s.E0.clone().addScaledVector(ud, 0.035 * k)) * (sl.kind === 'none' ? 1 : 0.52) - (sl.kind === 'none' ? 0.035 : 0.025) * k } : undefined);
+    } else if (real) realForearm(s.side, fb, one && !sl.cut ? { elbow: s.E0, fore: fd, upper: ud, to: s.S0.clone().addScaledVector(ud, -0.03).distanceTo(s.E0.clone().addScaledVector(ud, 0.035 * k)) * (sl.kind === 'none' ? 1 : 0.52) - (sl.kind === 'none' ? 0.035 : 0.025) * k } : undefined);
     else limb(skinM, fb, E1, W1, foreW, foreD, s.up, hers, 0.01 * k, 0.72, foreCut);
     // the upper arm: the sleeve's length on it (the shoulder end is out of view from the seat)
     const S1 = s.S0.clone().addScaledVector(ud, -0.03), E2 = s.E0.clone().addScaledVector(ud, 0.035 * k), lenU = S1.distanceTo(E2);
@@ -816,13 +820,13 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (!cast) limb(skinM, ub, atU(lenU * 0.5), E2, upW, upD, s.up, hers, 0.011 * k);
     } else if (sl.kind === 'none') { if (!cast) limb(skinM, ub, S1, E2, upW, upD, s.up, hers, 0.011 * k); }
     else {
-      const cut = lenU * (sl.kind === 'rolled' ? 0.58 : 0.48);
+      const cut = lenU * (sl.cut ?? (sl.kind === 'rolled' ? 0.58 : 0.48));
       limb(clothM, ub, S1, atU(cut), upW + 0.006, upD + 0.006, s.up, sl.color, 0.011 * k);
       limb(clothM, ub, atU(cut - (sl.kind === 'rolled' ? 0.03 : 0.018) * k), atU(cut + 0.004), upW + 0.016, upD + 0.016, s.up, sl.color, 0.012 * k);
       if (!(real && one)) limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, hers, 0.011 * k);
     }
     // an outfit's trims: rings round the sleeve, and a pair of studs on the back of it, toward the driver's eyes
-    if (sl.kind === 'long') for (const t of look.trims ?? []) {
+    if (sl.kind === 'long' || sl.cut) for (const t of look.trims ?? []) {
       const fore = t.part === 'fore', dir = fore ? fd : ud, M = t.metal && !look.watch?.diamonds ? metalM : clothM;   // (Chad's arms stay two draw calls)
       const p = (x: number) => fore ? at(lenF - x * k - up) : s.E0.clone().addScaledVector(ud, -x * k);
       const mid = (t.from + t.to) / 2, f = 1 + ((taper?.[1] ?? 1) - 1) * Math.min(1, Math.max(0, 1 - (mid * k + up) / lenF));
