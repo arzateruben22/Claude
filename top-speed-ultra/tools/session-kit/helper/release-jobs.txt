@@ -93,6 +93,10 @@ shout      |  60 | new | node tests/heat5-shout.mjs
 arms1      | 330 | new | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
 arms2      | 460 | new | node tests/getout-arms.mjs $GAME_HTML --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=chad,luna
 autopilot  | 400 | new | node tests/pursuit-autopilot.mjs --n=120
+garoutes   | 200 | new | node tests/garage-routes.mjs $GAME_HTML $TOP/garoutes
+gaframes   | 120 | new | R8_PROOF_DIR=$TOP/gaframes node tests/ultra-garage-frames.mjs
+parked1    | 500 | new | node tests/parked-hd.mjs --dist=$R/dist --venues=lot57 --out=$TOP/parked1
+parked2    | 500 | new | node tests/parked-hd.mjs --dist=$R/dist --venues=bar --out=$TOP/parked2
 checkmain  |  17 | - | node tools/three-file-page/check.mjs $LIVE/main
 checkvv    |  23 | - | node tools/three-file-page/check.mjs $LIVE/vv
 types      |  30 | - | npx tsc --noEmit -p .
