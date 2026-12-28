@@ -1094,7 +1094,7 @@ async function main(page: Embed, o: MountOptions) {
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
-    if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
+    if (embed?.crossing && !embed.crossing.canDrawLot(now, !!warmup?.done)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
       if (!embed.crossing.drew(now)) { const sky = env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held && !sky); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick, and the lot's large sheets only after it: both at once were 8 MB more for a moment)

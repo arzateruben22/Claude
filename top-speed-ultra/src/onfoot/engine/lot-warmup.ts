@@ -102,13 +102,14 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
   // KHR_parallel_shader_compile, skip a program that is still linking rather
   // than wait for it; a later tick gets it.
   const used = new WeakSet<object>();
-  let lastStep = 0;
+  let lastStep = 0, linking = false;
   const firstUse = (budget: number, wait = false) => {
+    linking = false;
     const t0 = performance.now();
     for (const p of renderer.info?.programs ?? []) {
       if (used.has(p)) continue;
       const ready = (p as { isReady?: () => boolean }).isReady;
-      if (!wait && ready && !ready.call(p)) continue;
+      if (!wait && ready && !ready.call(p)) { linking = true; continue; }
       used.add(p);
       p.getUniforms(); p.getAttributes();
       if (performance.now() - t0 > budget) return false;
@@ -151,7 +152,14 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
     } catch (error) { sheets = []; console.warn('Lot upload deferred to first draw', error); }
     return true;
   };
+  // (2026-12-28) Get out tapped before the walk was built: the eye left for the door on the tick the build ended, about five
+  // ticks of this work, and rest() below read the 70 programs still left in the first walking frame: 154 of its 269 to 312 ms
+  // at Lot 57 on Ultra. Now it waits at the open door for them, WAIT ticks at most (CabinStep.canDrawLot).
+  const WAIT = 60;
+  let done = false, waited = 0;
   return {
+    /** nothing left to read or link before the first walking frame (or it has been waited for long enough) */
+    get done() { return done || waited > WAIT; },
     /** budget: ms of work this tick (more while the parked view holds still). One stage at least, more while they fit.
      *  (2026-12-22) A slow tick gives a quarter of itself: the step out has about five ticks between the page and the swap
      *  on the suite's software GPU, four went to one-a-tick stages, and the first walking frame was left with every
@@ -159,11 +167,14 @@ export function warmLot(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
      *  4 ms, so there it is the budget as before. */
     step(budget = 4, held = false) {
       parked = held;
+      if (!held) waited++;
       if (renderer.getContext().isContextLost()) return;
       const t0 = performance.now();
       if (lastStep) budget = Math.max(budget, Math.min(40, (t0 - lastStep) / 4));
       lastStep = t0;
-      for (let left = budget; left > 0 && stage(left);) left = budget - (performance.now() - t0);
+      let more = true;
+      for (let left = budget; left > 0 && (more = stage(left));) left = budget - (performance.now() - t0);
+      if (!more && !linking) done = true;
     },
     // (2026-12-22) Get out tapped at once on a slow machine: the eye is at the door with programs still unread. One read
     // in the middle of the first walking frame waits for every draw sent before it (0.36 s for a single program at the

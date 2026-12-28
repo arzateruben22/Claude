@@ -324,8 +324,8 @@ export class CabinStep {
   /** Both loops get the same browser timestamp in one display tick. A
    * second full scene draw in that tick would replace the first before
    * presentation. Start the walk on the next tick in either callback order. */
-  canDrawLot(now: number) {
-    this.ready = true;
+  canDrawLot(now: number, warm = true) {
+    if (warm) this.ready = true;   // (built, and its programs read: until then the eye waits at the open door, lot-warmup.ts `done`)
     return this.lastDriveTick !== null && now !== this.lastDriveTick;
   }
   /** The walk reached the door last tick. Present the first drive frame
