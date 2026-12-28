@@ -74,7 +74,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     const wall = (z: number, t: number) => { const b = slope(z, 0), y = lerp(0.12, b.y, t); return v3(lerp(INNER, b.x, Math.pow(t, 1.6)), y, b.z); };
     const T = (n: number) => range(0, 1, cnt(n));
     // (its lower part black, so the pod stands free of the beak)
-    sheet('rubber', zs.map((z) => range(0, 0.62, cnt(5)).map((t) => wall(z, t))), IN);
+    sheet('dark', zs.map((z) => range(0, 0.62, cnt(5)).map((t) => wall(z, t))), IN);
     sheet('paint', zs.map((z) => range(0.62, 1, cnt(5)).map((t) => wall(z, t))), IN, 1);
 
     // ---------------------------------------------------------------- the pod's front: drawn in to the blade edge
@@ -94,7 +94,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     const VT = 0.93, LIP = 0;
     const face = (s: number, v: number, d = 0) => E(v * VT).lerp(wall(Z0, v), s).add(v3(0.35 * d, 0, d));
     const V = T(16);
-    sheet('rubber', V.map((v) => [face(LIP, v), face(LIP + 0.03, v, 0.012)]), IN);
+    sheet('dark', V.map((v) => [face(LIP, v), face(LIP + 0.03, v, 0.012)]), IN);
     sheet('dark', V.map((v) => range(LIP + 0.03, 1, 6).map((s) => face(s, v, 0.012 * (1 - sstep(0.8, 1, s))))), FRONT, 0.05);
     // a red lid over the slot
     sheet('paint', [[0.985, -0.012], [1, -0.012], [1, 0.03]].map(([v, d]) => S.map((s) => face(s, v, d * (1 - s * 0.6)))), FRONT, 1);
@@ -184,7 +184,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     const ramp = (t: number, x: number) => { const z1 = lipZ(x) + 0.05, y1 = hoodY(lipZ(x), x) - 0.07; return v3(x, lerp(0.1, y1, Math.pow(t, 0.85)), lerp(-2.02, z1, t ** 1.25)); };
     const xr = range(0, 0.5, 8);
     sheet('scoopMesh', range(0, 0.3, 4).map((t) => xr.map((x) => ramp(t, x))), FRONT, 1);
-    sheet('rubber', range(0.3, 1, 10).map((t) => xr.map((x) => ramp(t, x))), v3(0, 1, -1));
+    sheet('dark', range(0.3, 1, 10).map((t) => xr.map((x) => ramp(t, x))), v3(0, 1, -1));
     for (const x of [0.3, 0.385]) {   // two blades standing in each opening
       const rows = range(0.3, 0.9, cnt(10)).map((t) => { const p = ramp(t, x), h = 0.1 * Math.sin(Math.PI * Math.min(1, (t - 0.3) / 0.75)); return [p, v3(p.x, p.y + h, p.z - 0.06)]; });
       sheet('carbon', rows, IN, 0.4); sheet('carbon', rows, OUT, 0.4);
