@@ -1,5 +1,14 @@
 # Project OC: progress log
 
+## 2026-12-27, 11:10 PM PT: small faults on phone screens, for the version after v119 (from 67a75837c; not live)
+- **The Schefller's lift:** upright screens under 640 px get two columns; one ran off the top at 375 x 553 and lay over Pause at 320 x 568. Sideways the row is clear of Down (it lay over it at 568 x 320). At the five sizes the report named, no button was off the screen before.
+- **The OC Vespera at 375 x 667:** Drive ends at 582, the tab bar begins at 593 (it ended at 643). Collected or not. "Drives like the Tempesta" and "Yours" are not shown at that size, as already on its side.
+- **Sideways, not collected:** both items show whole, 48 px, over the button. **Text at 200 %** (set by `text-size-adjust` in Chromium, not on a real phone): the Garage is one column that scrolls; no words over others at 667, 844, 932 and 375 wide, both tabs. Titles, the tab bar and words in pictures grow less than the rest.
+- **The Golden Ribbon's first tip** has its name. "Loop track" still stands in Settings > Testing and in "Found on the loop track".
+- **Tests:** type check; `garage-access` 20/20 (5 new); `garage-routes` 21/21; `economy-garage` and `economy-phone` 12/12; `menu-pages` and `power-tips` pass; `schefller --only=lift` (new) 10/10, the old build fails 5 of it. `phone` 52/53: "no canvas memory left" failed under load, passes alone on both builds.
+  `schefller` rooms: 4 triangle limits fail with the same numbers on the old build. Its frame-gap line (250 ms) on the walk: old build over in 3 of 5 runs (267 to 300 ms), new in 5 of 5 (283 to 350 ms); on the roof, old passed its one run, new 283 and 300 ms. The only change on that page is a style rule for the lift's panel; whether the new build is slower is not settled.
+- Not run: `schefller --only=drive`, the full suite, a real iPhone. Pictures: `owner-refs/images/phone-small-faults-2026-12-27/`.
+
 ## 2026-12-27, 10:11 PM PT: v119 is live (both links), built from dc3bf1694
 - **Without the Rovente's new front.** The owner wrote at 9:54 PM PT over a close-up of it: "That needs to be structured not curved etc". It is being rebuilt with straight edges and flat faces and goes live as its own update. Everything else that was ready went out now.
 - **Pursuit:**
