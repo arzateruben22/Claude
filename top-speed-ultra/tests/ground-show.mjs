@@ -176,6 +176,25 @@ await check('Heat 4 and 5 with the air show over them: Retro Low under 5,000 tri
   }
   return rows.join(', ');
 });
+// (the sum above takes each show's own highest moment; this is both drawn over the same drive, the jets' passes with a wall in view included.
+// The 5,000 do not hold all the time here: a wall, two armoured trucks, the convoy and the jets at once come to some 5,600 for a moment. What is held: how rarely, and the most)
+await check('Heat 5 on Retro Low with a SWAT wall and the air show in the same picture: under 5,000 triangles but for a moment now and then (one picture in 25 at most), never over 5,700', () => {
+  const T = G.THREE, mesh = (m = new T.MeshBasicMaterial()) => new T.Mesh(new T.BufferGeometry(), m), scene = new T.Scene(), cam = new T.PerspectiveCamera(90, 0.46, 0.05, 2700), root = new T.Vector3();
+  scene.fog = new T.Fog(0x0b111c, 200, 1500); scene.background = new T.Color(0x0b111c);
+  const env = { daylight: 0, hemi: new T.HemisphereLight(), sun: new T.DirectionalLight(), sky: mesh(new T.ShaderMaterial({ uniforms: { skyGain: { value: 1 }, skySat: { value: 1 }, skyGlow: { value: new T.Color(0, 0, 0) } } })), clouds: mesh(), mountains: mesh(), sunDir: new T.Vector3(0.3, 0.8, 0.4).normalize(), cloudDark: 0 };
+  let most = 0, top = '', frames = 0, jets = 0, over = 0;
+  for (const seed of [3, 6, 9]) {
+    startRun(M, g, { seed, start: 'CA-91 East', at: 0.1, heat: 5, v: 60, lane: 2 }); const S = new G.GroundShow(), A = new G.AirShow(), X = g.chase, bot = new Bot(M, g, 'strong', seed); S.reset();
+    for (let i = 0; i < 90 / DT; i++) {
+      g.over = false; g.pur.bust = 0; if (X.heat !== 5) X.setHeat(5); if (g.phys.vx < 25) g.phys.vx = 40; bot.steer(g.input.c); step(g); if (i % 4) continue;
+      const p = g.phys; root.set(p.x - G.ORIGIN.x, p.y, p.z - G.ORIGIN.z); cam.position.set(root.x, root.y + 3.4, root.z); cam.rotation.set(0, p.psi + Math.PI, 0, 'YXZ'); cam.updateMatrixWorld();
+      A.frame({ chase: X, view: g.view(), traffic: g.traffic, env, scene, camera: cam, root, show: true, street: false, high: false, retro: true, hdr: false, still: false, outside: true }, 4 * DT);
+      const q = draw(S, { low: true, dt: 4 * DT }); if (!q.walls) continue; frames++; if (A.stats.tris > 1200) jets++; if (q.tris + A.stats.tris > LIMIT.low) over++;
+      if (q.tris + A.stats.tris > most) { most = q.tris + A.stats.tris; const w = X.wall.list.find((k) => k.live); top = `${Math.round(q.tris)} on the ground + ${Math.round(A.stats.tris)} in the air${w ? `, ${Math.round(w.s - p.s)} m before it` : ""}`; }
+    }
+  }
+  expect(frames > 300 && jets > 20, `a wall in only ${frames} pictures, with the jets in ${jets}`); expect(most <= 5700 && over <= frames / 25, `${Math.round(most)} (${top}), ${over} of ${frames} over 5,000`); return `${over} of ${frames} over 5,000; ${Math.round(most)} at most (${top}); a wall in ${frames} pictures, the jets with it in ${jets}`;
+});
 await check('in Anaheim they stand on the kerb of the side streets: off every lane, on the ground, clear of the other streets', () => {
   let n = 0, born = 1e9; const seen = new Set();
   for (const route of [0, 1]) { startStreet(M, g, { heat: 5, seed: 4, route }); const S = new G.GroundShow(), G2 = g.city.graph; g.autoDrive = false;
@@ -186,11 +205,12 @@ await check('in Anaheim they stand on the kerb of the side streets: off every la
   g.city = null; expect(n >= 3 && born >= G.CLEAR_M, `${n} units, nearest made at ${born.toFixed(0)} m`); return `${n} corners, made no nearer than ${born.toFixed(0)} m`;
 });
 await check('the oncoming traffic is drawn clear of the convoy\'s lanes, and no rule sees it', () => {
-  startRun(M, g, { seed: 41, heat: 5, v: 60, lane: 2 }); const S = new G.GroundShow(), bot = new Bot(M, g, 'strong', 41), m = new G.THREE.Matrix4(); let n = 0, moved = 0;
+  const m = new G.THREE.Matrix4(); let n = 0, moved = 0;                 // (three drives: a driver who crashes early meets nobody across the median)
+  for (const seed of [41, 42, 43]) { startRun(M, g, { seed, heat: 5, v: 60, lane: 2 }); const S = new G.GroundShow(), bot = new Bot(M, g, 'strong', seed);
   for (let i = 0; i < 30 / DT; i++) { g.over = false; g.pur.bust = 0; bot.steer(g.input.c); step(g); if (i % 6) continue; draw(S, { dt: 0.05 }); if (i < 14 / DT) continue;
     const T = S.convoy.twin, count = {}; if (!T) continue;
     for (const c of g.traffic.renderOrder) { const k = (count[c.cls] = (count[c.cls] ?? -1) + 1); if (c.path !== T) continue; g.traffic.meshes[c.cls].body.getMatrixAt(k, m); const x = m.elements[12] + G.ORIGIN.x, z = m.elements[14] + G.ORIGIN.z, q = T.project(x, z, c.s, { s: 0, d: 0 }), u = S.convoy.aside.s - c.s;
-      if (u > -120 && u < 250) { n++; expect(q.d - HALF > T.edgeL + 2 * M.LANE_W, `an oncoming car at ${q.d.toFixed(1)}, the convoy's lanes end at ${(T.edgeL + 2 * M.LANE_W).toFixed(1)}`); if (q.d - c.d > 0.2) moved++; } } }
+      if (u > -120 && u < 250) { n++; expect(q.d - HALF > T.edgeL + 2 * M.LANE_W, `an oncoming car at ${q.d.toFixed(1)}, the convoy's lanes end at ${(T.edgeL + 2 * M.LANE_W).toFixed(1)}`); if (q.d - c.d > 0.2) moved++; } } } }
   expect(n > 40, `only ${n}`); return `${n} places, ${moved} of them moved over`;
 });
 await check('the convoy allocates nothing in a frame', () => {

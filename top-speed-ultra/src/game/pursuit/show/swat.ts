@@ -19,7 +19,7 @@ import type { GroundCtx, GroundShow } from './ground';
 
 type RGB = readonly [number, number, number]; type V3 = readonly [number, number, number];
 const S = CHASE.swat, HW = 2.875, F = S.long / 2;              // half its width (from the barrier on the left into the lane), half its length
-const CONES = 8, TAPER = 92, FLARES = 4, NEAR = 230, WALLS = S.see + 40;      // the taper: how many cones over how many m, the flares between them; m within which they are drawn; and the wall
+const CONES = 8, TAPER = 92, FLARES = 4, NEAR = 230, WALLS = S.see + 40, FINE = 130;      // the taper: how many cones over how many m, the flares between them; m within which they are drawn, and the wall, and on Low its fine parts
 const HULL: RGB = [0.075, 0.09, 0.115], HULL2: RGB = [0.05, 0.06, 0.078], GEAR: RGB = [0.035, 0.041, 0.055], VEST: RGB = [0.06, 0.072, 0.094], SHIELD: RGB = [0.15, 0.2, 0.26], HELMET: RGB = [0.085, 0.1, 0.13], VISOR: RGB = [0.22, 0.32, 0.42];
 const AMBER: RGB = [1, 0.42, 0.02], LAMP: RGB = [0.9, 0.9, 0.82];
 // what a triangle is (aPart): 0 plain, 1 red light, 2 blue light, 3 white lamps, 4 chevrons (one behind the other), 5 throws your light back
@@ -31,13 +31,14 @@ const TEAM: readonly V3[] = [[-2.15, 9.75, 0], [-1.08, 9.85, 0], [0, 9.75, 0], [
 
 // the same small builder, put down anywhere and turned; what turns after you carries its own axis with it
 class Stage extends Build {
-  private f: number[] = []; private w: number[] = [];
+  private f: number[] = []; private w: number[] = []; private d: boolean[] = [];
+  fine = false;                                                // what comes now is too small to see from far off: left out there on Low
   private ox = 0; private oz = 0; private cs = 1; private sn = 0;
   fig: readonly number[] = [0, 0, 0, 0];                       // the axis (x, z), the way it looks, how much of the turn it makes
   put(x: number, z: number, yaw: number) { this.ox = x; this.oz = z; this.cs = Math.cos(yaw); this.sn = Math.sin(yaw); }
   private at(p: readonly number[]) { return [this.ox + p[0] * this.cs + p[2] * this.sn, p[1], this.oz - p[0] * this.sn + p[2] * this.cs]; }
   override tri(a: readonly number[], b: readonly number[], d: readonly number[], col: RGB) {
-    super.tri(this.at(a), this.at(b), this.at(d), col);
+    super.tri(this.at(a), this.at(b), this.at(d), col); this.d.push(this.fine);
     for (let i = 0; i < 3; i++) { this.f.push(...this.fig); this.w.push(-9, 0); }
   }
   /** a face with a word on it: `from`, `to`: the letters at its left and right edge (0 to 4 is SWAT, 10 to 12 OC), `lo`, `hi`: its lower and upper edge in letter heights */
@@ -60,6 +61,10 @@ class Stage extends Build {
     }
     g.setAttribute('normal', new THREE.BufferAttribute(m, 4, true));
     g.setAttribute('aFig', new THREE.Float16BufferAttribute(f.map(THREE.DataUtils.toHalfFloat), 4)); g.setAttribute('aWord', new THREE.Float16BufferAttribute(this.w.map(THREE.DataUtils.toHalfFloat), 2));
+    // the fine parts last, so that the first `coarse` corners are the wall without them
+    const o = [...this.d.keys()].sort((a, b) => +this.d[a] - +this.d[b]);
+    for (const k of Object.keys(g.attributes)) { const t = g.getAttribute(k) as THREE.BufferAttribute, n = t.itemSize * 3, from = t.array.slice(); o.forEach((a, i) => { for (let j = 0; j < n; j++) t.array[i * n + j] = from[a * n + j]; }); }
+    g.userData.coarse = this.d.filter((x) => !x).length * 3;
     return g;
   }
 }
@@ -68,19 +73,20 @@ class Stage extends Build {
 function officer(b: Stage, x: number, z: number, look: number, i: number) {
   const body = [x, z, look, 0.3], m = i % 2 ? 1 : -1;
   b.put(x, z, look + Math.PI); b.fig = [x, z, look, 0.001];
-  for (const s of [-1, 1]) { const f = s * m * 0.1; b.box(s * 0.15 - 0.1, s * 0.15 + 0.1, 0, 0.92, f - 0.13, f + 0.13, GEAR, 0.012, 0.02); }
+  b.fine = true; for (const s of [-1, 1]) { const f = s * m * 0.1; b.box(s * 0.15 - 0.1, s * 0.15 + 0.1, 0, 0.92, f - 0.13, f + 0.13, GEAR, 0.012, 0.02); } b.fine = false;      // (his legs: behind the barrier and his shield)
   b.fig = body;
   b.box(-0.28, 0.28, 0.82, 1.47, -0.2, 0.21, VEST, 0.05, 0.035);
-  b.word([0.21, 1.17, 0.235], [-0.21, 1.17, 0.235], [-0.21, 1.36, 0.225], [0.21, 1.36, 0.225], BLACK, 4.15, -0.15, -0.12, 1.12);     // (his back)
+  b.fine = true; b.word([0.21, 1.17, 0.235], [-0.21, 1.17, 0.235], [-0.21, 1.36, 0.225], [0.21, 1.36, 0.225], BLACK, 4.15, -0.15, -0.12, 1.12);     // (his back)
   for (const s of [-1, 1]) b.limb([s * 0.33, 1.36, 0.02], [s * 0.24, 1.16, -0.44], 0.075, GEAR);
+  b.fine = false;
   // the shield, up to his chest: a pale rim, the word across it
   const zf = -0.52, zb = -0.47, w = 0.36, y0 = 0.42, y1 = 1.5, q = (e: number, f: number, col: RGB) => b.quad([w, e, zf], [-w, e, zf], [-w, f, zf], [w, f, zf], col);
   q(y0, 0.95, SHIELD); b.word([w, 0.95, zf], [-w, 0.95, zf], [-w, 1.4, zf], [w, 1.4, zf], SHIELD, -0.3, 4.3, -0.28, 1.28); q(1.4, y1, WHITE);
-  b.quad([-w, y0, zb], [w, y0, zb], [w, y1, zb], [-w, y1, zb], DARK);
-  for (const s of [-1, 1]) b.quad([s * w, y0, zf], [s * w, y0, zb], [s * w, y1, zb], [s * w, y1, zf], WHITE); b.quad([-w, y1, zf], [w, y1, zf], [w, y1, zb], [-w, y1, zb], WHITE);
+  b.fine = true; b.quad([-w, y0, zb], [w, y0, zb], [w, y1, zb], [-w, y1, zb], DARK);
+  for (const s of [-1, 1]) b.quad([s * w, y0, zf], [s * w, y0, zb], [s * w, y1, zb], [s * w, y1, zf], WHITE); b.quad([-w, y1, zf], [w, y1, zf], [w, y1, zb], [-w, y1, zb], WHITE); b.fine = false;
   b.fig = [x, z, look, 1];
   b.lathe([[0.11, 1.46, GEAR], [0.185, 1.61, HELMET], [0.165, 1.79, HELMET], [0, 1.91, HELMET]], 6);
-  b.mark = BACK; for (const s of [-1, 1]) b.quad([s * 0.17, 1.54, -0.11], [0, 1.52, -0.215], [0, 1.72, -0.215], [s * 0.165, 1.72, -0.12], VISOR); b.mark = PLAIN;
+  b.fine = true; b.mark = BACK; for (const s of [-1, 1]) b.quad([s * 0.17, 1.54, -0.11], [0, 1.52, -0.215], [0, 1.72, -0.215], [s * 0.165, 1.72, -0.12], VISOR); b.mark = PLAIN; b.fine = false;
   b.fig = [0, 0, 0, 0];
 }
 
@@ -99,8 +105,8 @@ function truck(b: Stage, x: number, z: number, yaw: number) {
     for (const a of [-1.95, 1.85]) {                                                                                             // its wheels: a face of eight sides, and the tread under the sill
       const r = 0.49, X = s * (W + 0.03), I = s * (W - 0.26), at = (k: number, o: number): V3 => [o, 0.49 + r * Math.cos(((k + 0.5) / 8) * 6.2832), a + r * Math.sin(((k + 0.5) / 8) * 6.2832)];
       for (let k = 1; k < 7; k++) b.tri(at(0, X), at(k, X), at(k + 1, X), DARK);
-      for (let k = 1; k < 6; k++) b.quad(at(k, X), at(k + 1, X), at(k + 1, I), at(k, I), BLACK);
-      const h = (k: number): V3 => [s * (W + 0.04), 0.49 + 0.2 * Math.cos(k * 1.5708), a + 0.2 * Math.sin(k * 1.5708)]; b.quad(h(0), h(1), h(2), h(3), EDGE);
+      b.fine = true; for (let k = 1; k < 6; k++) b.quad(at(k, X), at(k + 1, X), at(k + 1, I), at(k, I), BLACK);
+      const h = (k: number): V3 => [s * (W + 0.04), 0.49 + 0.2 * Math.cos(k * 1.5708), a + 0.2 * Math.sin(k * 1.5708)]; b.quad(h(0), h(1), h(2), h(3), EDGE); b.fine = false;
     }
     b.mark = LWHITE; b.quad([s * 0.64, 0.9, -L + 0.17], [s * 1.02, 0.9, -L + 0.17], [s * 1.02, 1.12, -L + 0.17], [s * 0.64, 1.12, -L + 0.17], LAMP);              // its headlamps, its tail lamps
     b.mark = LRED; b.quad([s * 0.86, 1.0, L + 0.03], [s * 1.08, 1.0, L + 0.03], [s * 1.08, 1.26, L + 0.03], [s * 0.86, 1.26, L + 0.03], RED); b.mark = PLAIN;
@@ -112,8 +118,8 @@ function truck(b: Stage, x: number, z: number, yaw: number) {
   b.quad([-T + 0.12, roof, L - 0.06], [T - 0.12, roof, L - 0.06], [T - 0.12, roof, c1 + 0.06], [-T + 0.12, roof, c1 + 0.06], HULL2);
   b.quad([-W, sill, L], [W, sill, L], [W, belt, L], [-W, belt, L], HULL2);                                                       // the rear, its doors
   b.word([-W, belt, L], [W, belt, L], [T, roof - 0.12, L], [-T, roof - 0.12, L], HULL, -0.55, 4.55, -0.6, 1.6);
-  b.box(-0.8, 0.8, 0.42, 1.24, -L - 0.14, -L + 0.2, STEEL, 0.03, 0.05); b.box(-1.17, 1.17, 0.42, 0.66, L - 0.05, L + 0.16, STEEL, 0.02, 0.03);      // the ram, the rear bumper
-  b.box(-0.42, 0.42, roof, roof + 0.14, 0.7, 1.55, STEEL, 0.06, 0.06);                                                           // the hatch
+  b.fine = true; b.box(-0.8, 0.8, 0.42, 1.24, -L - 0.14, -L + 0.2, STEEL, 0.03, 0.05); b.box(-1.17, 1.17, 0.42, 0.66, L - 0.05, L + 0.16, STEEL, 0.02, 0.03);      // the ram, the rear bumper
+  b.box(-0.42, 0.42, roof, roof + 0.14, 0.7, 1.55, STEEL, 0.06, 0.06); b.fine = false;                                                           // the hatch
   b.mark = LRED; b.box(-0.86, -0.03, roof, BAR_Y + 0.08, BAR_Z - 0.18, BAR_Z + 0.18, RED, 0.03, 0.03); b.mark = LBLUE; b.box(0.03, 0.86, roof, BAR_Y + 0.08, BAR_Z - 0.18, BAR_Z + 0.18, BLUE, 0.03, 0.03);      // the bar: red on its left, blue on its right
   b.mark = LWHITE; for (const s of [-0.68, -0.23, 0.23, 0.68]) b.quad([s - 0.17, roof - 0.1, c1 - 0.03], [s + 0.17, roof - 0.1, c1 - 0.03], [s + 0.17, roof + 0.1, c1 - 0.03], [s - 0.17, roof + 0.1, c1 - 0.03], LAMP); b.mark = PLAIN;       // the lamps over the glass
 }
@@ -131,8 +137,8 @@ export function wallGeometry() {
   for (let i = 0; i < n; i++) {
     const z1 = F - 0.42 - i * l * 0.98, z0 = z1 - l * 0.98 + 0.12, X = HW, I = HW - 0.3;
     b.quad([X, 0, z1], [X, 0, z0], [X, 0.36, z0], [X, 0.36, z1], STEEL); b.mark = BACK; b.quad([X, 0.36, z1], [X, 0.36, z0], [X, 0.6, z0], [X, 0.6, z1], i % 2 ? WHITE : RED); b.mark = PLAIN;
-    b.quad([X, 0.6, z1], [X, 0.6, z0], [X - 0.08, H, z0], [X - 0.08, H, z1], HULL); b.quad([I, 0, z1], [I + 0.06, H, z1], [I + 0.06, H, z0], [I, 0, z0], HULL2); b.quad([X - 0.08, H, z1], [X - 0.08, H, z0], [I + 0.06, H, z0], [I + 0.06, H, z1], EDGE);
-    b.quad([I, 0, z1], [X, 0, z1], [X - 0.08, H, z1], [I + 0.06, H, z1], HULL2); b.quad([X, 0, z0], [I, 0, z0], [I + 0.06, H, z0], [X - 0.08, H, z0], HULL2);
+    b.quad([X, 0.6, z1], [X, 0.6, z0], [X - 0.08, H, z0], [X - 0.08, H, z1], HULL); b.fine = true; b.quad([I, 0, z1], [I + 0.06, H, z1], [I + 0.06, H, z0], [I, 0, z0], HULL2); b.fine = false; b.quad([X - 0.08, H, z1], [X - 0.08, H, z0], [I + 0.06, H, z0], [I + 0.06, H, z1], EDGE);
+    b.fine = i > 0; b.quad([I, 0, z1], [X, 0, z1], [X - 0.08, H, z1], [I + 0.06, H, z1], HULL2); b.fine = true; b.quad([X, 0, z0], [I, 0, z0], [I + 0.06, H, z0], [X - 0.08, H, z0], HULL2); b.fine = false;
   }
   b.box(-HW, HW - 0.3, 0, H, -F, -F + 0.35, STEEL, 0.01, 0.06);
   b.word([1.6, 0.2, -F - 0.05], [-1.6, 0.2, -F - 0.05], [-1.6, 0.8, -F - 0.05], [1.6, 0.8, -F - 0.05], HULL, 9.4, 12.6, -0.35, 1.35);
@@ -194,7 +200,8 @@ float letters( vec2 w ) {
 const AT = { x: 0, y: 0, z: 0, h: 0 }, B2 = { x: 0, y: 0, z: 0, h: 0 }, M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1);
 export class SwatShow {
   readonly mesh: THREE.InstancedMesh;
-  n = 0;                                   // walls drawn this frame
+  n = 0; tris = 0;                         // walls drawn this frame, triangles of each
+  private readonly all: number;
   kicked = 0;                              // cones you have hit this run (Game: the sound)
   private readonly look: THREE.InstancedBufferAttribute; private readonly glow: THREE.InstancedBufferAttribute;
   // the cones you have hit: which wall stands at each place of the list, and of each of its cones: hit, m along and across from its spot, up, and those three's speeds
@@ -204,17 +211,18 @@ export class SwatShow {
   constructor(inst: (g: THREE.BufferGeometry, m: THREE.Material, n: number, name: string) => THREE.InstancedMesh) {
     const g = wallGeometry(), four = () => new THREE.InstancedBufferAttribute(new Float32Array(8), 4).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aLook', (this.look = four())); g.setAttribute('aGlow', (this.glow = four()));
-    this.mesh = inst(g, wallMaterial(), 2, 'ground-swat');
+    this.mesh = inst(g, wallMaterial(), 2, 'ground-swat'); this.all = g.getAttribute('position').count; this.tris = this.all / 3;
   }
   reset() { this.kicked = 0; this.of.fill(0); this.on = null; }
 
   /** once a frame, while a Pursuit is on screen (`X`: the walls; `G`: the ground show, for its sprites and its beat) */
   frame(X: SwatWall, v: PlayerView, c: GroundCtx, G: GroundShow, lift: number, t: number) {
-    this.n = 0; const night = 1 - c.day, dt = Math.min(c.dt, 0.05), from = v.path === this.on ? this.was : v.s;
+    this.n = 0; let close = !c.low; const night = 1 - c.day, dt = Math.min(c.dt, 0.05), from = v.path === this.on ? this.was : v.s;
     this.was = v.s; this.on = v.path;
     for (let e = 0; e < X.list.length; e++) {
       const w = X.list[e], p = w.path; if (!w.live || !p) continue;
       const away = p === v.path ? w.s - v.s : Math.hypot(w.x - v.x, w.z - v.z), dim = clamp((WALLS - away) / 70, 0, 1); if (away > WALLS || away < -NEAR) continue;
+      if (Math.abs(away) < FINE) close = true;
       const i = this.n++, x = w.x - ORIGIN.x, y = w.y + lift, z = w.z - ORIGIN.z, cs = Math.cos(w.h), sn = Math.sin(w.h), F0 = G.fx;
       const a = p.at(w.s, w.d, AT).y, b = p.at(w.s + S.long, w.d, B2).y;
       P.set(x, y, z); E.set(Math.atan2(b - a, S.long), w.h + Math.PI, 0, 'YXZ'); Q.setFromEuler(E); this.mesh.setMatrixAt(i, M.compose(P, Q, ONE));
@@ -239,6 +247,7 @@ export class SwatShow {
       }
       if (away < 420) this.taper(w.id, e, p, w.s, v, from, c, G, lift, dt, on, f, g);
     }
+    const g0 = this.mesh.geometry; g0.setDrawRange(0, close ? this.all : g0.userData.coarse); this.tris = g0.drawRange.count / 3;
     if (this.n) { this.look.needsUpdate = this.glow.needsUpdate = true; }
   }
 

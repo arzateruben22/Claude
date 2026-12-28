@@ -23,6 +23,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | Unit 40 | man, 50s, deep and slow, drives the armoured truck |
 | Unit 31 | man, 20s, eager |
 | Air One | man, 40s, helicopter pilot, flat and close to the microphone |
+| SWAT One | man, 50s, SWAT team leader at the barricade, low and dead calm (since 2026-12-27) |
 | Dispatch | woman, 40s, clear, never raises her voice |
 | Command | man, shouting, heard once: as Heat 5 begins |
 
@@ -50,6 +51,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | `pilot.mp3` | Unit 12 | "Nobody drives like that." | disbelief, half a laugh (your car has started driving itself) |
 | `down.mp3` | Air One | "It came down again. Go, go." | can't believe it, then all business (your car has just come back down off the golden ribbon) |
 | `street.mp3` | Unit 12 | "Suspect is on the surface streets." | running, urgent |
+| `wall.mp3` | SWAT One | "SWAT wall, far left." | calm, a plain warning: he knows nobody gets past it (Heat 5, since 2026-12-27) |
 
 ## Ready to paste into a voice tool
 
