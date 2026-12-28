@@ -146,11 +146,12 @@ try {
     const still = () => p.waitForFunction(() => { const g = window.__game, s = g.revealState; return (s.live || !s.built) && !s.playing && !g.rv.dirty; }, null, { timeout: 120000 }), said = [];
     for (const [what, view, sel, btn] of [['doors', 'Cars', '.centred .gx-art', '.centred .car-doors'], ['back', 'Paint & Wheels', '.style-stage .gx-art', '.car-back']]) {
       await press(p, view); await p.waitForTimeout(400); if (what === 'doors') await p.locator('[data-tab-car="oc_vespera"]').click();
-      await p.waitForTimeout(900); await still(); await p.waitForTimeout(500); const a = await art(sel);
-      await p.locator(btn).evaluate((b) => b.click()); await p.waitForTimeout(400); await still(); await p.waitForTimeout(500); const b = await art(sel); await p.screenshot({ path: path.join(out, `${what}.jpg`), type: 'jpeg', quality: 80 });
-      await p.locator(btn).evaluate((b) => b.click()); await p.waitForTimeout(400); await still(); await p.waitForTimeout(500); const c = await art(sel);
-      // (the picture it rested on is the shipped one, crisper than the live car: their edges differ a little, 6 % here at 1x)
-      expect(far(a, b) > 4 && far(b, c) > 4 && far(a, c) < far(a, b) / 3, `${what}: ${far(a, b)} % of the picture changed, ${far(a, c)} % after going back`); said.push(`${what} ${far(a, b)} % of the picture, ${far(a, c)} % once back`);
+      const rest = async (ms = 400) => { await p.waitForTimeout(ms); await still(); await p.waitForTimeout(500); return art(sel); }, turn = () => p.locator(btn).evaluate((b) => b.click());
+      const a = await rest(900); await turn(); const b = await rest(); await p.screenshot({ path: path.join(out, `${what}.jpg`), type: 'jpeg', quality: 80 }); await turn(); const c = await rest(); await turn(); const d = await rest(); await turn(); const e = await rest();
+      // Like with like: the live car before (c) and after (e) one more turn there and back is the same picture, and so is the turned one (b, d).
+      // The picture the car rests on at first (a) is the shipped one, crisper than the live car, so its edges differ a little: far less than a turn does.
+      const f = { turned: far(a, b), back: far(b, c), again: far(c, d), live: far(c, e), liveTurned: far(b, d), rest: far(a, c) };
+      expect(f.turned > 4 && f.back > 4 && f.again > 4 && f.live < 1.5 && f.liveTurned < 1.5 && f.rest < f.turned / 3, `${what}: ${JSON.stringify(f)}`); said.push(`${what} ${f.turned} % of the picture; the live car there and back ${f.live} %; the picture it rests on against the live car ${f.rest} %`);
     }
     return said.join('; ');
   });

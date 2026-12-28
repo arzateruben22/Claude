@@ -12123,7 +12123,10 @@ const CARS_BEFORE = {
 const scarCard = (page) => game(page, (id) => {
   const c = document.querySelector(`.gcell.car[data-car="${id}"]`), t = (s) => c.querySelector(s)?.textContent?.replace(/\s+/g, ' ').trim() ?? null, g = window.__game;
   // (nothing in the card runs past its right edge: a long chip or button once widened the card's content off the phone's screen)
-  const cr = c.getBoundingClientRect(), over = [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > cr.right + 1).map((e) => e.className || e.tagName).slice(0, 4);
+  // (the car's own picture is wider than its card on purpose and cut off by the frame's window, since the Garage of 2026-12-27: those three
+  //  picture layers don't count, and only where a parent that is itself inside the card really cuts them; everything else does)
+  const cr = c.getBoundingClientRect(), cut = (e) => { for (let a = e.parentElement; a && a !== c; a = a.parentElement) if (/hidden|clip/.test(getComputedStyle(a).overflowX) && a.getBoundingClientRect().right <= cr.right + 1) return true; return false; };
+  const over = [...c.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > cr.right + 1 && !(e.matches('img.car-still, img.car-under, canvas.car-live') && cut(e))).map((e) => e.className || e.tagName).slice(0, 4);
   return { over, centred: c.classList.contains('centred'), lock: t('.car-lock'), chip: t('.chip.pack'), drive: c.querySelectorAll('.drive-car').length, row: t('.row em'), note: t('.car-pack .fine'), test: t('#garage-pack-test'), stats: t('.car-stats'),
     canvas: !!c.querySelector('.car-stage canvas'), side: document.documentElement.scrollWidth > innerWidth, owned: g.profile.p.vehicles.includes(id), car: g.carId, packTest: g.settings.packTest, slots: g.profile.slotsUsed };
 }, SCAR);
