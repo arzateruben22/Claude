@@ -16,6 +16,10 @@ export const DIRS = 8, HAIRS = 5;
 const D0 = 0.03, D1 = 0.24, D2 = 0.465;
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _t = V(), _x = V(), _u = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4();
 const MID = Array.from({ length: DIRS }, V), HEM = Array.from({ length: DIRS }, V);
+/** the cloth over a thigh that comes up as she gets on or off a seat (2026-12-28): how much more up than out it is pushed, the steepest
+ *  it lies, how far its front goes over to the higher knee, and how far over sloping thighs it is laid,
+ *  and how much clearer of them it is held while they move (m) */
+const LIFT = 2, TILT = 0.85, SHIFT = 0.03, TOP = 0.05, MORE = 0.024;
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 
 export interface MotionFit { belt: number; hem: number; hips: V3; chest: V3; chin: number; u: number; thighL: V3; shinL: V3; armR: V3; /** she wears trousers: no skirt to rest a hand on */ bare?: boolean }
@@ -135,29 +139,37 @@ export class LunaMotion {
   }
 
   /** the cloth and the hair, `dt` on; 0 lays them where the body now is */
-  step(dt: number, sit: number, hands = 0) {
+  step(dt: number, sit: number, hands = 0, moving = false) {
     const b = this.sk.bones, hips = b[B.hips], chest = b[B.chest], head = b[B.head];
     hips.updateWorldMatrix(true, false); for (const i of [B.thighL, B.shinL, B.thighR, B.shinR]) b[i].updateWorldMatrix(false, false);
     b[B.spine].updateWorldMatrix(false, false); chest.updateWorldMatrix(false, false); b[B.neck].updateWorldMatrix(false, false); head.updateWorldMatrix(false, false);
     const P = (i: number, o: THREE.Vector3) => o.setFromMatrixPosition(b[i].matrixWorld), hl = P(B.thighL, V()), kl = P(B.shinL, V()), hr = P(B.thighR, V()), kr = P(B.shinR, V()), al = P(B.footL, V()), ar = P(B.footR, V());
     const mid = hl.clone().add(hr).multiplyScalar(0.5), scale = hips.getWorldScale(_a).x || 1, side = hl.clone().sub(hr).normalize(), fwd = kl.clone().add(kr).multiplyScalar(0.5).sub(mid).normalize(), lap = smooth(0.35, 0.85, sit) * smooth(0.25, 0.7, 1 + fwd.y), flat = _u.copy(fwd).setY(0); if (flat.lengthSq() < 0.05) flat.set(0, 0, 1).applyQuaternion(hips.getWorldQuaternion(_q)).setY(0); flat.normalize(); const F = fwd.y < 0.25 ? fwd.clone() : flat.clone(); this.lap = lap;
-    const put = (o: THREE.Vector3, f: number, s: number, h: number) => o.copy(mid).addScaledVector(F, f * scale).addScaledVector(side, s * scale).addScaledVector(UP, h * scale);
+    // (2026-12-28: with one knee higher than the other, up onto a stool or over a bench, the cloth on each side lies along its own
+    //  thigh, and in front along the higher one; and as she gets on or off, a thigh that comes up takes its side of the cloth with it)
+    this.going = clamp(this.going + (moving ? dt / 0.12 : -dt / 0.4));
+    const dl = kl.clone().sub(hl).normalize(), dr = kr.clone().sub(hr).normalize(), along = (y: number) => { const l = Math.hypot(F.x, F.z) || 1, v = clamp(y, -0.97, TILT), k = Math.sqrt(1 - v * v) / l; return V().set(F.x * k, v, F.z * k); }, /* (at rest on a seat her knees are together and the sides hang) */ own = (y: number) => along(lerp(Math.min(y, 0), y, this.going)), FL = own(dl.y), FR = own(dr.y), FT = along(Math.max(dl.y, dr.y)), FB = own(Math.min(dl.y, dr.y));
+    const ahead = V().set(0, 0, 1).applyQuaternion(hips.getWorldQuaternion(_q)), up = (d: THREE.Vector3) => smooth(0.4, 0.8, d.dot(ahead)) * this.going, upL = up(dl), upR = up(dr);
+    /* (one knee well over the other: the front of the cloth over that one, and falling from it) */ const lop = smooth(0.1, 0.4, Math.abs(dl.y - dr.y)) * this.going;
+    const put = (o: THREE.Vector3, f: number, s: number, h: number, front: boolean) => { const d = s > 0 ? FL : s < 0 ? FR : front ? FT : FB, y = Math.max(0, d.y); return o.copy(mid).addScaledVector(d, (f - h * y) * scale).addScaledVector(side, (front ? SHIFT * Math.sign(dl.y - dr.y) * lop : s) * scale).addScaledVector(UP, (h + (front ? TOP * clamp(y / 0.32) : 0)) * scale); };
     // ---- where each weight wants to be: the skirt's own shape on the hips, or laid on her lap
     for (let k = 0; k < DIRS; k++) {
       const s = Math.sin((k / DIRS) * Math.PI * 2), U = this.upper[k].w, L = this.lower[k].w;
       U.to.copy(U.rest).applyMatrix4(hips.matrixWorld); L.to.copy(L.rest).applyMatrix4(hips.matrixWorld);
-      if (lap > 0) { const [mf, ms, mh, ef, es, eh] = LAP[Math.min(k, DIRS - k)], sg = Math.sign(s); put(_a, mf, sg * ms, mh); U.to.lerp(_a, lap); put(_a, ef, sg * es, eh); L.to.lerp(_a, lap); }
+      const on = this.on[k] = Math.max(lap, (s > 0.01 ? upL : s < -0.01 ? upR : Math.max(upL, upR)) * [1, 1, 0.6, 0, 0][Math.min(k, DIRS - k)]);
+      if (on > 0) { const [mf, ms, mh, ef, es, eh] = LAP[Math.min(k, DIRS - k)], sg = Math.sign(s); put(_a, mf, sg * ms, mh, !k); U.to.lerp(_a, on); put(_a, ef, sg * es, eh, !k); L.to.lerp(_a, on); }
     }
     const HW = head.matrixWorld, CW = chest.matrixWorld; _m.copy(b[B.head].matrixWorld);
     for (const h of this.hair) { h.w.to.copy(h.w.rest).applyMatrix4(CW); }
     const all = [...this.upper, ...this.lower, ...this.hair], jump = this.started ? _d.copy(mid).sub(this.last).length() : 1e9; this.last.copy(mid);
+    if (this.settling) for (const o of all) o.w.p.add(o.w.to).sub(this.prevTo(o.w));
     if (jump > 0.45 * scale || dt > 0.3) { for (const o of all) { o.w.p.copy(o.w.to); o.w.v.set(0, 0, 0); } this.started = true; if (dt > 0) { this.pose(hips, chest, HW, CW); } }
     const n = dt > 0 ? Math.min(6, Math.ceil(dt / 0.0125)) : 0, h = n ? Math.min(dt, 0.1) / n : 0;
     // (the thighs, and the shins under the hem)
     const cap: [THREE.Vector3, THREE.Vector3, number, number][] = [[hl, kl, 0.083, 0.06], [hr, kr, 0.083, 0.06], [kl, al, 0.058, 0.05], [kr, ar, 0.058, 0.05]], cq = hips.getWorldQuaternion(new THREE.Quaternion());
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < all.length; j++) {
-        const w = all[j].w, hairy = j >= DIRS * 2, hem = j >= DIRS, K = hairy ? 60 : (hem ? 62 : 150) * (1 + 2.2 * lap), D = hairy ? 6.5 : (hem ? 5.2 : 11) * (1 + 1.6 * lap), air = hairy ? 1 : hem ? 1.5 : 1;
+        const w = all[j].w, hairy = j >= DIRS * 2, hem = j >= DIRS, K = hairy ? 60 : (hem ? 62 : 150) * (1 + 2.2 * this.on[j % DIRS]), D = hairy ? 6.5 : (hem ? 5.2 : 11) * (1 + 1.6 * this.on[j % DIRS]), air = hairy ? 1 : hem ? 1.5 : 1;
         // (sprung to its place in the body, slowed by the air it moves through)
         _a.copy(w.to).sub(w.p).multiplyScalar(K).addScaledVector(w.v, -air); _b.copy(w.to).sub(this.prevTo(w)).multiplyScalar(1 / Math.max(dt, 1e-3)).sub(w.v); _b.clampLength(0, 6); _a.addScaledVector(_b, D);
         w.v.addScaledVector(_a, h); w.v.clampLength(0, 9); w.p.addScaledVector(w.v, h);
@@ -165,22 +177,29 @@ export class LunaMotion {
     }
     for (let j = 0; j < all.length; j++) {
       const w = all[j].w; if (j < DIRS * 2 && (n || !this.started || dt === 0)) {
-        const k = j % DIRS, q = (k / DIRS) * Math.PI * 2; _x.set(Math.sin(q), 0, Math.cos(q)).applyQuaternion(cq); if (lap > 0.02) _x.lerp(UP, lap * 0.8).normalize();
+        const k = j % DIRS, q = (k / DIRS) * Math.PI * 2; _x.set(Math.sin(q), 0, Math.cos(q)).applyQuaternion(cq); if (this.on[k] > 0.02) _x.lerp(UP, this.on[k] * 0.8).normalize();
         for (const [a, e, ra, re] of cap) {
           // out of her leg, along the way that part of the cloth faces
           _a.copy(e).sub(a); const l2 = _a.lengthSq() || 1, t = clamp(_b.copy(w.p).sub(a).dot(_a) / l2), r = lerp(ra, re, t) * scale; _b.copy(a).addScaledVector(_a, t); _c.copy(w.p).sub(_b); const d = _c.length(); if (d >= r) continue;
           const m = _c.dot(_x), c = d * d - r * r, s = -m + Math.sqrt(Math.max(0, m * m - c)); w.p.addScaledVector(_x, Math.min(s, 0.12 * scale)); const vn = w.v.dot(_x); if (vn < 0) w.v.addScaledVector(_x, -vn);
         }
         // (and never further from its place than cloth reaches)
-        _a.copy(w.p).sub(w.to); const far = (j >= DIRS ? 0.15 : 0.07) * scale; if (_a.length() > far) { const over = _a.length(); w.p.copy(w.to).addScaledVector(_a, far / over); }
+        _a.copy(w.p).sub(w.to); const far = (j >= DIRS ? 0.15 : 0.07) * (1 - 0.75 * this.on[k] * this.going) * scale; /* (laid on a thigh that moves, it keeps to it) */ if (_a.length() > far) { const over = _a.length(); w.p.copy(w.to).addScaledVector(_a, far / over); }
       } else if (j >= DIRS * 2) {
         _a.copy(w.p).sub(w.to); if (_a.length() > 0.11 * scale) { _a.setLength(0.11 * scale); w.p.copy(w.to).add(_a); }
       }
       (w as Weight & { o?: THREE.Vector3 }).o = ((w as Weight & { o?: THREE.Vector3 }).o ?? V()).copy(w.to);
     }
-    this.pose(hips, chest, HW, CW); this.clear([[hl, kl, 0.079, 0.052], [hr, kr, 0.079, 0.052], [kl, al, 0.052, 0.042], [kr, ar, 0.052, 0.042]], hips, chest, HW, CW, cq, scale);
-    const rest = smooth(0.55, 1, sit) * hands * (1 - smooth(0.45, 0.8, Math.abs(F.y))); if (rest > 0.002) this.hands(rest, hips, chest, F.clone(), side, hl, hr, hl.distanceTo(kl) / scale, scale);
+    this.pose(hips, chest, HW, CW); this.clear([[hl, kl, 0.084 + MORE * this.going * 0.5, 0.061 + MORE * this.going], [hr, kr, 0.084 + MORE * this.going * 0.5, 0.061 + MORE * this.going], [kl, al, 0.052, 0.042], [kr, ar, 0.052, 0.042]], hips, chest, HW, CW, cq, scale);
+    const rest = smooth(0.55, 1, sit) * hands * (1 - smooth(0.45, 0.8, Math.abs(F.y))); if (rest > 0.002) this.hands(rest, hips, chest, along((dl.y + dr.y) / 2), side, hl, hr, hl.distanceTo(kl) / scale, scale);
   }
+  /** a clip has turned her hips or her legs since `step`: the cloth goes along as it lies, clear of them where they are now. Only for
+   *  what is drawn; its weights swing on as they were */
+  settle(sit: number, moving = false) {
+    if (!this.started) return; const all = [...this.upper, ...this.lower, ...this.hair].map((o) => o.w as Weight & { o?: THREE.Vector3 }), was = all.map((w) => [w.p.clone(), w.v.clone(), this.prevTo(w).clone()]), last = this.last.clone();
+    this.settling = true; this.step(0, sit, 0, moving); this.settling = false; all.forEach((w, i) => { w.p.copy(was[i][0]); w.v.copy(was[i][1]); w.o?.copy(was[i][2]); }); this.last.copy(last);
+  }
+  private settling = false; /** she is getting on or off a seat: 0 to 1 */ private going = 0; /** how far each of the eight is laid on a thigh */ private on = new Float32Array(DIRS);
   private prevTo(w: Weight) { return (w as Weight & { o?: THREE.Vector3 }).o ?? w.to; }
 
   /** a piece of cloth's own frame (round her, down it, out of it) as it lies at rest; the way back from it */
@@ -201,16 +220,16 @@ export class LunaMotion {
       for (let k = 0; k < n; k++) for (const d of [0.15, 0.22, 0.29, 0.36, 0.42, 0.462]) { const q = (k / n) * Math.PI * 2, s = skirtAt(q, d, this.y.belt), p = new THREE.Vector3(...s).sub(H); this.probes.push({ p, q, L: this.skirtInfluence(s).filter((e) => e[0] !== B.hips).map(([i, w]) => ({ i: i - this.skirt0, w, at: p })) }); }
     }
     const all = [...this.upper, ...this.lower], o = _a, ax = _b, away = _c, push = _d, move = all.map(V), sum = new Float32Array(all.length);
-    for (let it = 0; it < 7; it++) {
+    for (let it = 0; it < 16; it++) {
       let hit = false; for (const m of move) m.set(0, 0, 0); sum.fill(0);
       for (const r of this.probes) {
         o.set(0, 0, 0); let tot = 0; for (const e of r.L) { o.addScaledVector(_t.copy(r.p).applyMatrix4(this.skin[e.i]), e.w); tot += e.w; } o.addScaledVector(r.p, 1 - tot).applyMatrix4(hips.matrixWorld);
         push.set(Math.sin(r.q), 0, Math.cos(r.q)).applyQuaternion(cq); let best = 0;
         for (const [a, e, ra, re] of cap) {
-          ax.copy(e).sub(a); const len = ax.length() || 1; ax.multiplyScalar(1 / len); const f = away.copy(o).sub(a).dot(ax) / len; if (f < 0.03 || f > 1) continue;
+          ax.copy(e).sub(a); const len = ax.length() || 1; ax.multiplyScalar(1 / len); const f = away.copy(o).sub(a).dot(ax) / len; if (f < 0.03 || f > 1 + 0.12 * this.going) continue;
           // out of the leg the way that part of the cloth faces, square to the leg: up off a thigh that has come up under it
           const rr = lerp(ra, re, f) * scale; away.addScaledVector(ax, -f * len); const d2 = away.lengthSq(); if (d2 >= rr * rr) continue;
-          _x.copy(push).addScaledVector(UP, push.dot(ax)); _x.addScaledVector(ax, -_x.dot(ax)); const l = _x.length(); if (l < 0.2) continue; _x.multiplyScalar(1 / l);
+          _x.copy(push).addScaledVector(UP, push.dot(ax) + LIFT * this.going * smooth(0.45, 0.85, ax.y > 0 ? 1 : Math.hypot(ax.x, ax.z)) * smooth(-0.3, 0.3, (push.x * ax.x + push.z * ax.z) / (Math.hypot(ax.x, ax.z) || 1))); _x.addScaledVector(ax, -_x.dot(ax)); const l = _x.length(); if (l < 0.2) continue; _x.multiplyScalar(1 / l);
           const m = away.dot(_x), s = -m + Math.sqrt(Math.max(0, m * m + rr * rr - d2)); if (s > best) { best = s; _u.copy(_x); }
         }
         if (best < 0.0015) continue; hit = true; let ww = 0; for (const e of r.L) ww += e.w * e.w; if (ww < 0.05) continue;

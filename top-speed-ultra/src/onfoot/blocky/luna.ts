@@ -119,6 +119,7 @@ export function buildLuna(o: PersonOptions): Person {
     lookAt(target) { anim.lookTarget = target ? target.clone() : null; },
     play(a) { anim.play(a); },
     dance(shift, dip, lift) { anim.dance(sk.bones, sk.rest, group.rotation.y, shift, dip, lift); mo.step(0, anim.seated, lapped); },
+    settle() { mo.settle(anim.seated, !!anim.transit); },
     rising() { return anim.transit === 2; },
     seated() { return anim.transit ? 1 : anim.seated; },
     update(dt) {
@@ -128,7 +129,7 @@ export function buildLuna(o: PersonOptions): Person {
       mo.stand(dt, anim.anim === 'idle' && !anim.gait.moving && anim.seated < 0.01 && !anim.transit && anim.talkAmount < 0.1, (shift) => anim.dance(sk.bones, sk.rest, group.rotation.y, shift, 0, 0));
       // (a level of detail nobody has seen for ten seconds leaves the graphics memory; it goes back by itself if it is drawn again)
       for (let i = 0; i < 3; i++) { unseen[i] = i === lod ? 0 : unseen[i] + dt; if (i !== lod && faces[i] && unseen[i] > 10 && unseen[i] < 1e6) { faces[i]!.mesh.geometry.dispose(); unseen[i] = 1e6; } }
-      mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); const lie = lapped * lapped * (3 - 2 * lapped); mo.step(dt, anim.seated, lie); hands.pose('L', lie > 0.5 ? 'lap' : 'rest'); hands.pose('R', lie > 0.5 ? 'lap' : mo.onHip > 0.35 ? 'hip' : 'rest'); hands.update(dt); face(dt);
+      mo.toes(); lapped = clamp(lapped + (anim.anim === 'sit' && anim.talkAmount < 0.1 ? dt : -dt) / 0.35); const lie = lapped * lapped * (3 - 2 * lapped); mo.step(dt, anim.seated, lie, !!anim.transit); hands.pose('L', lie > 0.5 ? 'lap' : 'rest'); hands.pose('R', lie > 0.5 ? 'lap' : mo.onHip > 0.35 ? 'hip' : 'rest'); hands.update(dt); face(dt);
     },
     signature(visible, elapsedMs) { effects.forEach((e, n) => { const g = faces[n]?.mesh.geometry; if (!g || !e) return; g.setDrawRange(0, visible ? Infinity : e.start); if (elapsedMs !== undefined && n === lod) e.reveal(g, elapsedMs); }); },
     setLod(n) { if (n === lod) return; if (!lods[n]) lods[n] = buildLod(n); lods.forEach((m, i) => { if (m) m.visible = i === n; }); lod = n; const k = row; row = -1; setRow(k); },
