@@ -196,10 +196,10 @@ ok(cross.every((c) => c.moving >= 4 && c.ms <= 900 && (c.worst?.[1] ?? 0) < 0.2)
 // what wakes the HUD at speed must not bring the road's name back without its place: a hard brake, a tap
 await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); }); await sleep(8500); await at(65);
 await ev(() => { const g = window.__game; hm.hold(false); g.phys.vx = 80; g.sendHud(); for (let i = 0; i < 8 && g.phys.vx > 50; i++) { g.fastForward(0.1, { brake: 1 }); g.sendHud(); } hm.hold(true); }); await sleep(900);
-a = await ev(() => hm.root()); ok(a.fast && a.wake && !a.fresh && !a.sign, `a hard brake, still at ${a.mph} mph: the road's name stays away (${JSON.stringify(a)})`);
+a = await ev(() => { hm.settle(); return hm.root(); }); ok(a.fast && a.wake && !a.fresh && !a.sign, `a hard brake, still at ${a.mph} mph: the road's name stays away (${JSON.stringify(a)})`);
 await tidy('braking hard at speed', { column: false });
 await sleep(4300); await at(120); await p.touchscreen.tap(196, 330); await sleep(900);
-a = await ev(() => hm.root()); ok(a.fast && !a.idle && !a.fresh && !a.sign, `a tap at ${a.mph} mph: the same (${JSON.stringify(a)})`);
+a = await ev(() => { hm.settle(); return hm.root(); }); ok(a.fast && !a.idle && !a.fresh && !a.sign, `a tap at ${a.mph} mph: the same (${JSON.stringify(a)})`);
 await tidy('120 mph after a tap', { column: false });
 await at(65);
 await ev(() => { hm.hold(false); window.__game.navigateTo('I-5 South'); window.__game.fastForward(0.6, {}, 53.6); window.__game.phys.vx = 53.6; hm.hold(true); }); await sleep(900);
