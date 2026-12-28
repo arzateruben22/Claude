@@ -7,9 +7,13 @@ const OUT = process.argv[2], STEP = Number(process.argv[3] ?? 1.1), T0 = Date.no
 const lo: V3 = [-54, -30, -48], hi: V3 = [72, 196, 24], N = [0, 1, 2].map((d) => Math.ceil((hi[d] - lo[d]) / STEP) + 1), id = (i: number, j: number, k: number) => i + N[0] * (j + N[1] * k);
 const D = new Float32Array(N[0] * N[1] * N[2]);
 // (coarse first: the far blocks need no more than their middle)
+// (and here the gap between two fingers is wider than a cell is across its corners, 1.73 of a step. At its own 1.07 mm it slipped through the grid where it fell between two of its points: one cell then
+// had both fingers in it, and beside the index's middle joint a bridge of skin joined it to the middle finger, on every weight; as Luna's fingers part it was drawn out to a strand. The points are
+// drawn onto the skin after this, so the fingers keep their shape and the gap its hair's width)
+const GAP = 0.7 * 1.9 * STEP;
 const Bk = 6; for (let k = 0; k < N[2]; k += Bk) for (let j = 0; j < N[1]; j += Bk) for (let i = 0; i < N[0]; i += Bk) {
   const c: V3 = [lo[0] + (i + Bk / 2) * STEP, lo[1] + (j + Bk / 2) * STEP, lo[2] + (k + Bk / 2) * STEP], d = skin(...c), far = Math.abs(d) > Bk * STEP * 1.9 + 3;
-  for (let c2 = k; c2 < Math.min(N[2], k + Bk); c2++) for (let b = j; b < Math.min(N[1], j + Bk); b++) for (let a = i; a < Math.min(N[0], i + Bk); a++) D[id(a, b, c2)] = far ? d : solid([lo[0] + a * STEP, lo[1] + b * STEP, lo[2] + c2 * STEP]);
+  for (let c2 = k; c2 < Math.min(N[2], k + Bk); c2++) for (let b = j; b < Math.min(N[1], j + Bk); b++) for (let a = i; a < Math.min(N[0], i + Bk); a++) D[id(a, b, c2)] = far ? d : solid([lo[0] + a * STEP, lo[1] + b * STEP, lo[2] + c2 * STEP], GAP);
 }
 // ---- surface nets, then every point drawn onto the surface
 const at = new Int32Array(D.length).fill(-1), P: V3[] = [], I: number[] = [];
@@ -33,10 +37,17 @@ console.log('meshed', P.length, I.length / 3, Date.now() - T0);
 const CUT = -24, keep = I.length / 3, J: number[] = []; for (let t = 0; t < keep; t++) if (Math.max(P[I[t * 3]][1], P[I[t * 3 + 1]][1], P[I[t * 3 + 2]][1]) > CUT) J.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]);
 await MeshoptSimplifier.ready;
 const flat = new Float32Array(P.flat());
-/** a point's bones: 0 the hand; 1 + 3 f + k the k-th of digit f (4 the thumb) */
-export function bonesOf(p: V3): [number, number][] {
+/** past the web between two fingers (it ends at 0.72 of their first bones, field.ts `apart`) each point is one finger's: the one whose tip it is joined to, going over the skin */
+const WEB = [0.5, 0.72], along = (f: number, p: V3) => on(digits[f][0], p)[0] / digits[f][0].L, who = new Int8Array(P.length).fill(-1);
+{ const nb: number[][] = P.map(() => []); for (let i = 0; i < J.length; i += 3) for (let e = 0; e < 3; e++) { nb[J[i + e]].push(J[i + (e + 1) % 3]); nb[J[i + (e + 1) % 3]].push(J[i + e]); }
+  for (let f = 0; f < 4; f++) { const s = digits[f][2], go: number[] = []; P.forEach((p, v) => { if (nb[v].length && on(s, p)[0] > s.L * 0.8 && near(p).f === f) { who[v] = f; go.push(v); } });
+    while (go.length) for (const v of nb[go.pop()!]) if (who[v] !== f && along(f, P[v]) > WEB[1]) { if (who[v] >= 0) throw Error(`two fingers are joined past the web: ${who[v]} and ${f} at ${P[v].map((x) => x.toFixed(1))}`); who[v] = f; go.push(v); } } }
+/** a point's bones: 0 the hand; 1 + 3 f + k the k-th of digit f (4 the thumb); `own`: the finger it is on, where that is known */
+export function bonesOf(p: V3, own = -1): [number, number][] {
   const w = new Float64Array(16), gd = digits.map((_, f) => field.groupDist(f === 4 ? 1 : 2 + f, p[0], p[1], p[2])), pd = palmDist(p);
   const fing = gd.slice(0, 4), m = Math.min(...fing), e = fing.map((d) => Math.exp(-(d - m) / 1.5)), es = e.reduce((a, b) => a + b, 0); let used = 0;
+  // (two fingers lie a millimetre apart: by that alone the side of each went a third of the way with the other as they part. It does so in the web between them and no further)
+  { const f = own < 0 ? fing.indexOf(m) : own, t = ease(WEB[0], WEB[1], along(f, p)); for (let i = 0; i < 4; i++) e[i] = e[i] * (1 - t) + (i === f ? es * t : 0); }
   // the thumb: with its own bone past the ball of it, less and less into the palm
   { const S = digits[4], a0 = on(S[0], p)[0], own = ease(5, -6, gd[4] - Math.min(pd, m)) * ease(-4, 30, a0) * (a0 > 30 ? 1 : 0.9), a1 = on(S[1], p)[0], a2 = on(S[2], p)[0], q = ease(-8, 8, a1), r = ease(-6, 6, a2) * q; const k = p[0] > 20 && p[1] < 128 ? own : 0; w[13] = k * (1 - q); w[14] = k * (q - r); w[15] = k * r; used = k; }
   for (let f = 0; f < 4; f++) { const S = digits[f], a = on(S[0], p)[0], q0 = ease(-9, 10, a) * (e[f] / es) * (1 - used), q1 = ease(-5.5, 5.5, on(S[1], p)[0]), q2 = ease(-4.5, 4.5, on(S[2], p)[0]) * q1; w[1 + 3 * f] += q0 * (1 - q1); w[2 + 3 * f] += q0 * (q1 - q2); w[3 + 3 * f] += q0 * q2; }
@@ -45,21 +56,26 @@ export function bonesOf(p: V3): [number, number][] {
 }
 /** the shape the thinning is measured on: the thumb and the fingers' ends stand rounder there, so more of the faces go where an outline shows */
 const standing = (thumb: number, tip: number) => { const seen2 = new Float32Array(flat); P.forEach((p, v) => { let g = 1e9, f = 0; for (let i = 0; i < 5; i++) { const d = field.groupDist(i === 4 ? 1 : 2 + i, p[0], p[1], p[2]); if (d < g) { g = d; f = i; } } if (g > 4) return; const T = f === 4, s = digits[f][2], q = T && on(s, p)[0] < 0 ? digits[f][1] : s, a = on(q, p)[0], w = (T ? ease(-4, 8, on(digits[4][1], p)[0]) : ease(2, 9, on(s, p)[0])) * ease(4, 0, g), c = madd(q.at, q.d, Math.max(0, Math.min(q.L * 0.62, a))); for (let k = 0; k < 3; k++) seen2[v * 3 + k] = c[k] + (p[k] - c[k]) * (1 + (T ? thumb : tip) * w); }); return seen2; }, even = standing(1.2, 1.1), keen = standing(3.4, 1.5);
+/** the coarsest are thinned on a hand with its fingers apart: lying together, a face across two of them costs nothing, and the web crept up between them past their middle joints */
+const open = new Float32Array(flat); P.forEach((p, v) => { if (p[1] < 60) return; for (const [b, w] of bonesOf(p, who[v])) { const f = Math.floor((b - 1) / 3); if (b < 1 || f > 3) continue; const a = [30, 10, -10, -30][f] * Math.PI / 180, m = digits[f][0].at, x = p[0] - m[0], y = p[1] - m[1]; open[v * 3] += w * (x * Math.cos(a) + y * Math.sin(a) - x); open[v * 3 + 1] += w * (y * Math.cos(a) - x * Math.sin(a) - y); } });
 /** the two sheets, side by side: the hand seen from behind, and the palm (its lines are read there) */
 const TX = 512, TY = 512, W2 = TX / 2, SX = 128, SY = 220, uvOf = (p: V3, back: boolean): [number, number] => [((p[0] + 55) / SX) * 0.5 + (back ? 0 : 0.5), (p[1] + 27) / SY];
 interface Out { pos: number[]; nrm: number[]; uv: number[]; kind: number[]; b: number[]; idx: number[] }
 function level(target: number): Out {
-  const [ix, err] = MeshoptSimplifier.simplify(new Uint32Array(J), target > 1800 ? even : target > 600 ? keen : flat, 3, target * 3, target < 200 ? 0.4 : 0.08, target < 200 ? [] : ['LockBorder']); console.log('target', target, 'got', ix.length / 3, 'error', err.toFixed(4));
+  const [ix, err] = MeshoptSimplifier.simplify(new Uint32Array(J), target > 1800 ? even : target > 600 ? keen : open, 3, target * 3, target < 200 ? 0.4 : 0.08, target < 200 ? [] : ['LockBorder']); console.log('target', target, 'got', ix.length / 3, 'error', err.toFixed(4));
+  for (let t = 0; t < ix.length; t += 3) if (new Set([ix[t], ix[t + 1], ix[t + 2]].map((v) => who[v]).filter((f) => f >= 0)).size > 1) throw Error(`the ${target}: a face from one finger to another past the web, at ${P[ix[t]].map((x) => x.toFixed(1))}`);
   const o: Out = { pos: [], nrm: [], uv: [], kind: [], b: [], idx: [] }, seen = new Map<number, number>();
-  const put = (p: V3, n: V3, uv: [number, number], kind: number, L = bonesOf(p)) => { o.pos.push(...p); o.nrm.push(...n); o.uv.push(...uv); o.kind.push(kind); for (let i = 0; i < 4; i++) o.b.push(L[i]?.[0] ?? 0, L[i]?.[1] ?? 0); return o.pos.length / 3 - 1; };
+  const put = (p: V3, n: V3, uv: [number, number], kind: number, L: [number, number][]) => { o.pos.push(...p); o.nrm.push(...n); o.uv.push(...uv); o.kind.push(kind); for (let i = 0; i < 4; i++) o.b.push(L[i]?.[0] ?? 0, L[i]?.[1] ?? 0); return o.pos.length / 3 - 1; };
   // (fewer, flatter faces cut inside a round finger: each point moves out until its faces lie on the skin again on the whole)
-  if (target < 1500) { const V = [...new Set(ix)], at = new Map<number, number[]>(), out = new Map<number, number>(); for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) { const L = at.get(ix[t + k]) ?? []; L.push(t); at.set(ix[t + k], L); }
+  const V = [...new Set(ix)], home = V.map((v) => P[v]);   // (and back again after: the next weights are cut from the same points)
+  if (target < 1500) { const at = new Map<number, number[]>(), out = new Map<number, number>(); for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) { const L = at.get(ix[t + k]) ?? []; L.push(t); at.set(ix[t + k], L); }
     for (let r = 0; r < 4; r++) { const M = V.map((v) => { let d = 0, n = 0; for (const t of at.get(v)!) { const T = [0, 1, 2].map((k) => P[ix[t + k]]), o = [0, 1, 2].map((k) => P[ix[t + k]]).filter((q) => q !== P[v]); for (const w of [[1 / 3, 1 / 3, 1 / 3]]) { const c = [0, 1, 2].map((k) => T[0][k] * w[0] + T[1][k] * w[1] + T[2][k] * w[2]) as V3; d += skin(...c); n++; } for (const q of o) { d += skin((q[0] + P[v][0]) / 2, (q[1] + P[v][1]) / 2, (q[2] + P[v][2]) / 2); n++; } } return Math.max(-0.6, Math.min(0.6, -d / n)); });
       V.forEach((v, i) => { if (P[v][1] < -20) return; const g = grad(P[v], 1.6); const k = Math.max(-0.3, Math.min(1.1 - (out.get(v) ?? 0), M[i] * 0.6)); out.set(v, (out.get(v) ?? 0) + k); P[v] = madd(P[v], g, k); }); } }
   for (let t = 0; t < ix.length; t += 3) {
     const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]].map((v) => P[v]), n = cross(sub(b, a), sub(c, a)), back = n[2] > 0;
-    for (let q = 0; q < 3; q++) { const v = ix[t + q], key = v * 2 + (back ? 1 : 0); if (!seen.has(key)) seen.set(key, put(P[v], target > 1500 ? smoothN(P[v]) : grad(P[v], 1.6), uvOf(P[v], back), 0)); o.idx.push(seen.get(key)!); }
+    for (let q = 0; q < 3; q++) { const v = ix[t + q], key = v * 2 + (back ? 1 : 0); if (!seen.has(key)) seen.set(key, put(P[v], target > 1500 ? smoothN(P[v]) : grad(P[v], 1.6), uvOf(P[v], back), 0, bonesOf(P[v], who[v]))); o.idx.push(seen.get(key)!); }
   }
+  V.forEach((v, i) => { P[v] = home[i]; });
   if (target > 1500) return o; // (near, each of them has their own, below)
   // the nails from afar: a curved plate each
   const us = [-1, -0.5, 0.5, 1], vs = [0, 0.95];

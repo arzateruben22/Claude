@@ -29,7 +29,7 @@ function thinRim(): Rim {
 /** the OC Halo's open yoke: the same thin round grip, drawn in a little and rounded off at each end (preview/cockpit-halo.ts gripAt, gripR) */
 function haloRim(): Rim {
   const at = sharedRim(), G = HALO_GRIP, st = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, end = (d: number, l: number) => Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, Math.max(0, d / l))) ** 2));
-  return (s) => { const r = at(s), a = Math.atan2(r.n.y, r.n.x), up = st(G.hold[1], G.to, a), low = st(G.hold[0], G.from, a), R = RIM_R - 0.011 * up * up - 0.012 * low; r.p.set(Math.cos(a) * R, Math.sin(a) * R, 0.002 * up);
+  return (s) => { const r = at(s), a = Math.atan2(r.n.y, r.n.x), up = st(G.hold[1], G.to, a), low = st(G.hold[0], G.from, a), R = RIM_R - 0.011 * up * up - 0.012 * low; r.p.set(Math.cos(a) * R, Math.sin(a) * R, 0);
     r.a = r.b = Math.max(0.0004, (THIN_RIM - 0.0012 * st(G.hold[1], G.hold[1] + 0.02, a) + 0.0008 * st(G.hold[0], -0.3, a)) * Math.min(end(a - G.from, 0.07), end(G.to - a, 0.055))); return r; };
 }
 export const rimFor = (kind?: RimKind): Rim => kind === 'scarlatta' ? scarlattaRim() : kind === 'thin' ? thinRim() : kind === 'halo' ? haloRim() : sharedRim();

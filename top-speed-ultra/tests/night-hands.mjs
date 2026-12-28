@@ -1,6 +1,8 @@
 // The driver's hands after dark (2026-12-24: "every dark tone readable at night, Low and Ultra"). From the seat at night, for each driver, car and look:
 // how bright their bare skin is (the middle one of its pixels, 0-255) against the cabin right beside it, each side. The skin is found by drawing the
 // same still frame with and without it. A dark skin must stand off the cabin and still be darker than Jordy's in the same seat: no glow, no paler person.
+// (2026-12-28) And a hand and its forearm are one arm: for the four with bare arms, in all six cars, the back of each hand is at least 0.92 as bright as its
+// forearm (Kate's right hand in the GT was 0.57 of it). The arm's own points give the places: 5 to 13 cm behind the wrist (as far as the picture shows, where that is less), the hand's back before it.
 //   node --experimental-strip-types --no-warnings tests/night-hands.mjs [--game=page.html] [--quality=low,ultra] [--time=night] [--list=who:car,...] [--out=folder for the frames] [--say (measure only)]
 // who: a cast id, or driver-<m|f>-<closer|ace|wrench>-<skin 0..4> (the driver before a character is chosen); car: a car's id, or vespera
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -11,7 +13,8 @@ import { fresh } from '../src/ultra/rules.ts';
 
 const arg = (k, d) => process.argv.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, OUT = arg('out', ''), time = arg('time', 'night'), say = process.argv.includes('--say');
 const GAME = resolve(arg('game', process.env.GAME_HTML ?? join(import.meta.dirname, '..', 'dist', 'top-speed-ultra.html')));
-const CARS = ['rossini-gt', 'rossini-scarlatta', 'oc-hyper', 'vespera'], LIST = arg('list', CARS.flatMap((c) => ['mateo-reyes', 'marcus-bell', 'driver-f-closer-4', 'driver-m-wrench-3'].map((w) => `${w}:${c}`)).join(',')).split(',');
+const BARE = ['mateo-reyes', 'marcus-bell', 'kate-morgan', 'danny-tran'], ONE_ARM = 0.92;
+const CARS = ['rossini-gt', 'rossini-scarlatta', 'oc-hyper', 'vespera'], ARMED = [...CARS.flatMap((c) => BARE.slice(2).map((w) => `${w}:${c}`)), ...['rossini-corsa', 'vela-e'].flatMap((c) => BARE.map((w) => `${w}:${c}`))], LIST = arg('list', CARS.flatMap((c) => ['mateo-reyes', 'marcus-bell', 'driver-f-closer-4', 'driver-m-wrench-3'].map((w) => `${w}:${c}`)).concat(ARMED).join(',')).split(',');
 if (OUT) mkdirSync(OUT, { recursive: true });
 let bad = 0; const F = new Set(['leila-farahani', 'jas-cruz', 'kate-morgan', 'luna']), b = await venueBrowser();
 for (const quality of arg('quality', 'low,ultra').split(',')) {
@@ -31,7 +34,7 @@ for (const quality of arg('quality', 'low,ultra').split(',')) {
   const jordy = {};
   for (const [n, it] of [LIST[0], ...LIST].entries()) {      // (the first one twice: the first picture after the start has no hands in it yet)
     const [w, car] = it.split(':');
-    const r = await pg.evaluate(([w, c, f]) => {
+    const r = await pg.evaluate(([w, c, f, bare]) => {
       const g = window.__game, dr = w.startsWith('driver') ? w.split('-') : null; g.setPaused(false);
       g.updateSettings({ ...g.settings, character: dr ? '' : w, presentation: dr ? dr[1] : f ? 'f' : 'm', ...(dr ? { driver: dr[2], skin: +dr[3] } : {}) }); if ((g.settings.character || '') !== (dr ? '' : w)) throw Error('not at the wheel: ' + w);
       const V = c === 'vespera', cf = { ...g.car.config, car: V ? 'rossini-corsa' : c }; g.car.planBodywork(V ? 'oc_vespera' : ''); g.style?.unstyle(g.car.root); g.car.configure(cf); g.style?.restyle(g.car.root); g.setCam('cockpit'); g.camBlend = 1; g.traffic.cars.length = 0; g.placeCar(g.findMain('I-405 North'), 5200, 2, 28); g.phys.delta = 0; g.paused = true; g.car.arms.setPose('wheel', true);
@@ -42,15 +45,37 @@ for (const quality of arg('quality', 'low,ultra').split(',')) {
       const mid = (a) => { a.sort((x, y) => x - y); return a.length ? +a[a.length >> 1].toFixed(1) : 0; }, R = Math.round(W * 0.03), out = {};
       for (const [side, x0, x1] of [['left', 0, W >> 1], ['right', W >> 1, W]]) { const s = [], n = [], rgb = [[], [], []]; for (let y = R; y < H - R; y += 2) for (let x = Math.max(R, x0); x < Math.min(W - R, x1); x += 2) { const k = y * W + x; if (skinAt[k]) { if (skinAt[k - 3] && skinAt[k + 3] && skinAt[k - 3 * W] && skinAt[k + 3 * W]) { s.push(lum(k * 4)); for (const c of [0, 1, 2]) rgb[c].push(A.d[k * 4 + c]); } } else if (!arm[k] && (skinAt[k - R] || skinAt[k + R] || skinAt[k - R * W] || skinAt[k + R * W])) n.push(lum(k * 4)); }
         out[side] = { skin: mid(s), beside: mid(n), rgb: rgb.map(mid), px: s.length }; }
-      const u = skin.material.userData; return { ...out, bare: !!u.bareSkin, hex: skin.material.color.getHexString(), png: A.s.toDataURL('image/jpeg', 0.92) };
-    }, [w, car, F.has(w)]);
+      // (each side: the skin's points that show, nothing nearer in their little square of the picture, sorted by where they lie along the hand and the forearm)
+      const oneArm = () => {
+        const geo = skin.geometry, P = geo.attributes.position, V3 = g.camera.position.constructor, q = new V3(), r = new V3(), cam = g.camera, near = new Map(), pts = [], used = new Set();
+        cam.updateMatrixWorld(); g.car.arms.group.updateMatrixWorld(true); for (let k = 0; k < geo.drawRange.count; k++) used.add(geo.index.array[k]);
+        const eye = new V3().setFromMatrixPosition(cam.matrixWorld), md = (a) => { a.sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; }, out = {};
+        for (const i of used) {
+          q.fromBufferAttribute(P, i); skin.applyBoneTransform(i, q); const at = q.clone(); q.applyMatrix4(skin.matrixWorld); const d = q.distanceTo(eye); r.copy(q).project(cam);
+          const x = Math.round((r.x + 1) / 2 * W), y = Math.round((1 - r.y) / 2 * H); if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) continue;
+          const key = `${x >> 3},${y >> 3}`; if (d < (near.get(key) ?? 9)) near.set(key, d); pts.push([at, d, (y * W + x) * 4, key]);
+        }
+        for (const [s, name] of [[0, 'right'], [3, 'left']]) {
+          const [knuckles, wrist, elbow] = g.car.arms.sunPoints.slice(s, s + 3), fore = elbow.clone().sub(wrist).normalize(), back = wrist.clone().sub(knuckles), hl = back.length(), H1 = [], F1 = [], F0 = []; back.normalize();
+          for (const [p, d, i, key] of pts) {
+            if (d > near.get(key) + 0.012 || p.distanceTo(wrist) > 0.3 || Math.abs(p.x - wrist.x) > 0.25) continue;
+            const t = p.clone().sub(wrist).dot(fore), u = p.clone().sub(knuckles).dot(back) / hl;
+            if (t > 0.05 && t < 0.13) F1.push(lum(i)); else if (t > 0.012 && t <= 0.05) F0.push(lum(i)); else if (t < 0 && u > 0.2 && u < 0.85) H1.push(lum(i));
+          }
+          const F = F1.length < 12 ? [...F1, ...F0] : F1; out[name] = { ratio: +(md(H1) / Math.max(md(F), 0.1)).toFixed(2), n: [H1.length, F.length] };
+        }
+        return out;
+      };
+      const u = skin.material.userData; return { arm: bare ? oneArm() : null, ...out, bare: !!u.bareSkin, hex: skin.material.color.getHexString(), png: A.s.toDataURL('image/jpeg', 0.92) };
+    }, [w, car, F.has(w), BARE.includes(w)]);
     if (!n) continue;
     if (OUT) writeFileSync(join(OUT, `${w}-${car}-${time}-${quality}.jpg`), Buffer.from(r.png.split(',')[1], 'base64'));
     if (w === 'mateo-reyes') jordy[car] = r;
     const J = jordy[car], why = [];
-    if (!say && w !== 'mateo-reyes') for (const s of ['left', 'right']) { const h = r[s]; if (h.px < 500) why.push(`${s}: no skin found`); if (h.skin < 24) why.push(`${s} ${h.skin} is under 24`); if (h.skin < 1.3 * h.beside) why.push(`${s} ${h.skin} against ${h.beside} beside it`); if (J && h.skin >= J[s].skin) why.push(`${s} ${h.skin}, as pale as Jordy's ${J[s].skin}`); }
+    if (!say && !['mateo-reyes', 'kate-morgan', 'danny-tran'].includes(w)) for (const s of ['left', 'right']) { const h = r[s]; if (h.px < 500) why.push(`${s}: no skin found`); if (h.skin < 24) why.push(`${s} ${h.skin} is under 24`); if (h.skin < 1.3 * h.beside) why.push(`${s} ${h.skin} against ${h.beside} beside it`); if (J && h.skin >= J[s].skin) why.push(`${s} ${h.skin}, as pale as Jordy's ${J[s].skin}`); }
+    if (r.arm && !say) for (const s of ['left', 'right']) { const h = r.arm[s]; if (Math.min(...h.n) < 12) why.push(`${s}: no bare arm found`); else if (h.ratio < ONE_ARM) why.push(`${s} hand ${h.ratio} of its forearm`); }
     bad += why.length; const t = (h) => `${h.skin} (${h.rgb.map(Math.round).join(',')}) beside ${h.beside}`;
-    console.log(`${why.length ? 'FAIL' : 'ok  '} ${quality} ${time} ${w} ${car}: left ${t(r.left)}, right ${t(r.right)}${why.length ? '  <- ' + why.join('; ') : ''}`);
+    console.log(`${why.length ? 'FAIL' : 'ok  '} ${quality} ${time} ${w} ${car}: left ${t(r.left)}, right ${t(r.right)}${r.arm ? `; hand to forearm ${r.arm.left.ratio}, ${r.arm.right.ratio}` : ''}${why.length ? '  <- ' + why.join('; ') : ''}`);
   }
   await cx.close();
 }

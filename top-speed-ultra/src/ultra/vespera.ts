@@ -149,7 +149,7 @@ function driverDoor(group: T.Group, hinge: T.Group, leaf: Kit): CarDoor & { part
     },
     lighten(k: number) {
       stones?.show(k); d.partner?.lighten(k);   // (the partner's: the ground as the seat sees it)
-      // (the drive hangs the patch on this body, the walking pages beside it: atelier.ts parkedVespera)
+      // (the drive hangs the patch on this body, the walking pages beside it: atelier.ts parkedCoach)
       if (!patch) { const m = ((group.getObjectByName('contact-shadow') ?? group.parent?.getObjectByName('contact-shadow')) as T.Mesh | undefined)?.material as T.MeshBasicMaterial | undefined; if (!m) return; patch = { m, o: m.opacity }; }
       patch.m.opacity = patch.o * (1 - (1 - STEP_PATCH) * k);
     },

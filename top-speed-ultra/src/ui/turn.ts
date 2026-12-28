@@ -152,7 +152,7 @@ export const HINT_TURN = 'tsu.hint.turn';
 export const TURN_TIP = 'Turn your phone for a wider view.';
 const TIP_MS = 5000, FIRST_S = 12, CALM_S = 3, GAP_MS = 8000;
 // anything that has the player's attention or the tip's place: a card, a prompt, a plate, another hint
-const BUSY = '.overlay, .venue-prompt, .venue-park, .radio-card, .hb-hint, .bench-card, .loadbar, [role="dialog"], [role="alertdialog"], .activity-guide, .activity-result, :is(.hud-drift, .hud-rear, .hud-wrong, .hud-heat):not([hidden]), .hud-plate :is(.hud-nav, .hud-next, .hud-thr):not([hidden])';
+const BUSY = '.overlay, .venue-prompt, .venue-park, .radio-card, .bench-card, .loadbar, [role="dialog"], [role="alertdialog"], .activity-guide, .activity-result, :is(.hud-drift, .hud-rear, .hud-heat):not([hidden]), .hud-plate :is(.hud-nav, .hud-next, .hud-thr):not([hidden])';
 const seen = () => { try { return localStorage.getItem(HINT_TURN) === '1'; } catch { return true; } };   // storage off: no tip
 
 /** Free Drive on an upright phone, `on` while it may show: after FIRST_S of driving and CALM_S with straight steering, no

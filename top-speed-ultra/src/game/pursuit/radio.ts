@@ -31,6 +31,10 @@ export const LINES = {
   wall: { from: 'SWAT One', text: 'SWAT wall, far left.' },                 // (Wall.ts: five seconds before you are there)
 } satisfies Record<string, Line>;
 export type LineId = keyof typeof LINES;
+// the ones the cards say already, better (the lanes, the count, the tyres, the tail): heard, not written (owner, 2026-12-27)
+const ON_CARD = new Set<LineId>(['spikes', 'lane', 'block', 'truck', 'wedge', 'strip', 'hit', 'losing', 'wall']);
+/** the words of a line for the top-left card ('': the cards say it already); `short` without a sentence too many */
+export const written = (id: LineId | '') => (id && !ON_CARD.has(id) ? LINES[id].text : '');
 
 export class RadioLine {
   id: LineId | '' = '';

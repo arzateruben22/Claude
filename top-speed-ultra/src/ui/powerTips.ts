@@ -14,7 +14,7 @@ export const POWER_TIPS: Record<PowerId, { icon: Parameters<typeof Ico>[0]['name
   clear: { icon: 'road', color: '#ffd166', name: 'Clear Path', tap: 'Tap it: traffic moves over', key: 'Press F: traffic moves over' },
   focus: { icon: 'focus', color: '#b9a6ff', name: 'Focus Time', tap: 'Tap it: the world slows down', key: 'Press F: the world slows down' },
   grip: { icon: 'grip', color: '#7dffa8', name: 'Locked In', tap: 'Tap it: extra grip', key: 'Press F: extra grip' },
-  nitro: { icon: 'flame', color: '#4fd8ff', name: 'Nitro', tap: 'A burst of speed, right away' },
+  nitro: { icon: 'flame', color: '#4fd8ff', name: 'Nitro', tap: 'A burst of speed' },
   pilot: { icon: 'auto', color: '#7af0ff', name: 'Autopilot', tap: 'It drives. Push hard to take over' },
   loop: { icon: 'loop', color: '#ffd166', name: 'Golden Ribbon', tap: 'Steer to grab the gems' },
 };

@@ -8,11 +8,12 @@ import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { venueBrowser } from './venue-browser.mjs';
 import { promises } from './cases-wording.mjs';
-import { ODDS, POOL, TIERS, fresh } from '../src/ultra/rules.ts';
+import { EACH, EPICS } from './each-epic.mjs';
+import { HALO, ODDS, POOL, TIERS, fresh } from '../src/ultra/rules.ts';
 const out = resolve(process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? 'control/ui/cases-fixed-odds-2026-12-23');
 const url = pathToFileURL(resolve(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/top-speed-ultra.html')).href;
 mkdirSync(out, { recursive: true });
-const TERMS = 'Cosmetics, one place key, one character, Luna, and one car, the Tempesta. No cash value or trading.';
+const TERMS = `Cosmetics, one place key, one character, Luna, and ${HALO.on ? 'two cars, the Tempesta and the OC Halo' : 'one car, the Tempesta'}. No cash value or trading.`;
 const stock = (n, old = false) => Array.from({ length: n }, (_, i) => ({ id: 'shot/' + i, version: 1, cost: 0, source: 'earned', pool: POOL, ...(old ? {} : { odds: ODDS }) }));
 const browser = await venueBrowser();
 async function boot(ledger) {
@@ -51,7 +52,7 @@ async function boot(ledger) {
 }
 try {
   let v = await boot({});
-  assert.equal(await v.garage('garage-tempesta-locked'), 'From After Hours Cases · Epic · 1.8% a case, no guarantee'); await v.done();
+  assert.equal(await v.garage('garage-tempesta-locked'), `From After Hours Cases · Epic · ${EACH} a case, no guarantee`); await v.done();
 
   v = await boot({ cases: stock(1), gems: 400, earned: 400 });
   await v.cases(); await v.p.waitForSelector('.ur-odds'); await v.page('nothing owned');
@@ -73,7 +74,7 @@ try {
 
   v = await boot({ cases: stock(2), owned: ['coastline_tee', 'nightwave_bomber', 'prism_garage_lighting', 'santa_ana_set'] });
   await v.cases(); await v.p.waitForSelector('.ur-odds'); await v.page('some owned');
-  assert.equal(await v.p.locator('[data-tempesta-chance]').textContent(), '3% on the next case');
+  assert.equal(await v.p.locator('[data-tempesta-chance]').textContent(), 9 / (EPICS - 2) + '% on the next case');
   await v.shot('cases-some-owned-1', '.ur-tempesta[data-tempesta]'); await v.shot('cases-some-owned-2', '.ur-odds'); await v.done();
 
   v = await boot({ cases: [...stock(1, true), ...stock(1)], epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
@@ -88,7 +89,7 @@ try {
 
   // four old cases, no misses: the Tempesta is certain inside them, and every page says so before anything is bought
   v = await boot({ cases: stock(4, true), epicMisses: 0, ultraMisses: 0, tempestaMisses: 0 });
-  assert.equal(await v.garage('garage-old-cases'), 'From After Hours Cases · Epic · 1.8% on your next case, sure in the 4 old cases you hold · a new case: 1.8%, no guarantee');
+  assert.equal(await v.garage('garage-old-cases'), `From After Hours Cases · Epic · ${EACH} on your next case, sure in the 4 old cases you hold · a new case: ${EACH}, no guarantee`);
   await v.p.keyboard.press('Escape'); await v.p.waitForSelector('.overlay.menu');
   const SURE = 'The 4 old cases you hold are sure to bring the Tempesta. Open them before you get more.';
   await v.cases(); await v.p.waitForSelector('.ur-odds'); await v.page('four old cases waiting');
