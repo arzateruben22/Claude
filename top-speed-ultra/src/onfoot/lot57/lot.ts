@@ -128,7 +128,8 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
     for (let i = 0; i < n; i++) {
       const x = x0 + (i + 0.5) * W, z = (row.z0 + row.z1) / 2;
       if (ri === 0 && i === gap) continue;
-      const nose = row.face === 0 ? row.z0 + 0.65 : row.z1 - 0.65;
+      const inset = ri === 0 && Math.abs(x - PARKING.mineX) < 0.1 ? 0.12 : 0.65;   // (your own at the space's head: a low, long nose stood through it)
+      const nose = row.face === 0 ? row.z0 + inset : row.z1 - inset;
       wheelStop(concrete, mark, x, nose, row.face);
       stalls.push({ x, z, face: row.face, row: ri, mine: false, ada: ri === 0 && i === gap - 1 });
     }

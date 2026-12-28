@@ -99,7 +99,7 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
       mark.ribbon([[x, s.z - dir * D / 2], [x, join]], 0.1, 0.03, r() > 0.6 ? 0xd6d2c6 : 0xeeeae0);
       mark.ribbon([[x, join + dir * r() * 0.04], [x, edge]], 0.094, 0.03, r() > 0.6 ? 0xaaa69e : 0xc9c6ba);
     }
-    wheelStop(concrete, mark, s.x, s.z - dir * (D / 2 - 0.65), dir);
+    wheelStop(concrete, mark, s.x, s.z - dir * (D / 2 - (s.mine ? 0.12 : 0.65)), dir);   // (your own at the space's head: a low, long nose stood through it)
     if (r() > 0.26) oil(asphalt, s.x + r() * 0.52 - 0.26, s.z + dir * (r() * 2.2 - 1.15), r);
     if (s.mine) for (let z = s.z - D / 2 + 0.6; z < s.z + D / 2 - 0.4; z += 1.1)
       mark.ribbon([[s.x - 0.25, z], [s.x + 0.25, z]], 0.12, 0.031, 0xc3f23a);
