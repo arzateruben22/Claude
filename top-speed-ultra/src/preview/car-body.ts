@@ -998,6 +998,13 @@ function makeBody(P: ShapeParams) {
     // standing a few millimetres over it (the lamp material: they light at night, PlayerCar.setHeadlights), and the turn
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
+    // (the Rovente: a black strip under the skin's edge at the screen's foot: from the seat one looked over the dash through
+    // that slit and under the bonnet to the road)
+    if (P.fangs && keep(v3(0, 0.6, WS.zb))) for (const flip of [false, true]) {
+      const g = gridGeo([[0.012, 0.003], [-0.004, 0.03], [-0.03, 0.075]].map(([t, d]) => Array.from({ length: 25 }, (_, i) => { const [x, z] = wsXZ(-1.04 + 2.08 * i / 24, t); return v3(x, body.top(z, Math.abs(x)) - d, z); })), { flip }), q = g.attributes.normal;
+      for (let c = 0; c < q.count; c++) q.setXYZ(c, 0, 0.05, 0.999);
+      kit.add('rubber', g, null, 0.24);
+    }
     if (P.fangs) {
       if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, high, ledStrip, beamAt, v3(ARCHES[0].R + 0.018, ARCHES[0].yc, ARCHES[0].z)));
     }
