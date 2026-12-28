@@ -122,7 +122,7 @@ await check('traffic: nobody drives into it, stands in its lane near it, or stop
   expect(met >= 12 && seen > 200, `${met} walls, ${seen} seen beside them`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 4).join('; ')}`); expect(late === 0, `${late} times a car still in its lane within 60 m of it`); expect(slow > 8, `a car at ${f1(slow * MPH)} mph beside it`);
   return `${met} walls in traffic at Heat 5: the last anyone was still in its lane ${Math.round(first)} m before it; the slowest beside it ${Math.round(slow * MPH)} mph`;
 });
-await check('everything else at Heat 5 keeps clear of it: rows, spikes and jets 2.5 s away at least (they aim for 3), nothing to pick up in its lane, no spikes at it', () => {
+await check('everything else at Heat 5 keeps clear of it: rows, spikes and jets 2.5 s away at least (they aim for 3, and in the 4 s before it no row leaves the far left as its way through), nothing to pick up in its lane, no spikes at it', () => {
   let met = 0, least = 99, jets = 99, kind = ''; const bad = [];
   for (const [start, at, seed] of [['I-5 North', 0.05, 11], ['CA-91 East', 0.05, 12], ['I-405 North', 0.05, 13], ['I-5 South', 0.3, 14], ['CA-91 West', 0.1, 15], ['I-5 North', 0.5, 16]]) {
     const X = chase({ start, at, seed, density: { perKmLane: 5, bold: 0.04, speed: 1 }, rules: true, v: 74 }), T = g.traffic; let boomAt = -99, passAt = -99; const passed = new Map(), on = X.on; X.on = (e, i) => { on(e, i); if (e === 'boom') { boomAt = X.t; if (X.t - passAt < 3) jets = Math.min(jets, X.t - passAt); } };
@@ -133,7 +133,7 @@ await check('everything else at Heat 5 keeps clear of it: rows, spikes and jets 
         for (const o of X.cans.list) if (o.live && o.path === w.path && o.gone < 0 && o.d < w.path.edgeL + 3.66 && o.s > w.s - 400 && o.s < w.s + W.long + 40) bad.push(`nitro in its lane ${Math.round(o.s - w.s)} m from it`);
         for (const o of g.pickups.list) if (o.path === w.path && o.d < w.path.edgeL + 3.66 && o.s > w.s - 400 && o.s < w.s + W.long + 40) bad.push(`a pickup in its lane ${Math.round(o.s - w.s)} m from it`); });
     });
-    X.on = on; for (const wave of X.squad.log) for (const r of wave.rows) if (r.metAt >= 0) for (const t of passed.values()) if (Math.abs(r.metAt - t) < least) { least = Math.abs(r.metAt - t); kind = `${r.kind} at ${f1(r.metAt)}, wall at ${f1(t)}, ${start}`; }
+    X.on = on; for (const wave of X.squad.log) for (const r of wave.rows) if (r.metAt >= 0) for (const t of passed.values()) { if (r.open === 0 && r.metAt > t - 4 && r.metAt < t + 1.5) bad.push(`a ${r.kind} ${f1(t - r.metAt)} s before it leaves only the far left open`); if (Math.abs(r.metAt - t) < least) { least = Math.abs(r.metAt - t); kind = `${r.kind} at ${f1(r.metAt)}, wall at ${f1(t)}, ${start}`; } }
   }
   expect(met >= 30, `only ${met} walls met`); expect(!bad.length, `${bad.length}: ${[...new Set(bad)].slice(0, 5).join('; ')}`); expect(least >= 2.5, `a row ${f2(least)} s from it (${kind})`); expect(jets >= 2.5, `the jets ${f2(jets)} s from it`);
   return `${met} walls with everything on: the nearest row ${f1(least)} s from one, the nearest jets ${jets > 90 ? 'over 3' : f1(jets)} s`;

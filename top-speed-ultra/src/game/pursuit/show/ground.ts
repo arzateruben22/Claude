@@ -391,7 +391,7 @@ export class GroundShow {
   /** (tests) what this frame drew: calls, triangles, sprites, particles, units */
   get stats() {
     let calls = this.fx.mesh.visible ? 1 : 0, t = this.fx.n * 2;
-    this.all.forEach((m, i) => { if (m.visible) { calls++; t += this.tris[i] * m.count; } });
+    this.all.forEach((m, i) => { if (m.visible) { calls++; t += (m === this.swat.mesh ? this.swat.tris : this.tris[i]) * m.count; } });
     return { calls, tris: t, sprites: this.fx.n, dropped: this.fx.dropped, sparks: this.fx.sparks, smokes: this.fx.smokes, bars: this.nBar, seen: this.nSeen, suvs: this.nSuv, trucks: this.nTruck, strips: this.strip.visible ? this.strip.count : 0, cans: this.can.visible ? this.can.count : 0, walls: this.swat.mesh.visible ? this.swat.mesh.count : 0, priming: this.prime };
   }
 }
