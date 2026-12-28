@@ -24,19 +24,22 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **v116 is live since 2:06 PM PT Dec 27** (9c07a3a81: the frozen steering, wider streets, the Rovente's back and doors, Cops & Robbers COMING SOON; main `1798409182-236e`, V&V `1798409186-a20d`; what passed and failed: PROGRESS).
 
-**Helper machines for v117** (owner, Dec 27 ~3:10 PM PT, "FASTER!!"): seven chats, each pushing only to its job's branch, set up by
+**Helper machines for v117** (owner, Dec 27 ~3:10 PM PT, "FASTER!!"): eight chats, each pushing only to its job's branch, set up by
 `tools/session-kit/helper/setup.sh`, job scripts in `tools/session-kit/workflows/sunday-2026-12-27/` (`args.report` starts a job at its reviews,
 `args.direction` starts the Garage at its build):
 
 | helper | session | jobs |
 |---|---|---|
 | Garage | `session_0192s8Y51SyYVGNXN315onQj` | `garage` (build, reviews, repair) |
-| 1 | `session_0192s8Y4duRtvXT8UZwb9gyk` | `face` (handed over 3:22 PM PT), then `arm` or `parked`, whichever ends first |
+| 1 | `session_0192s8Y4duRtvXT8UZwb9gyk` | `face` (handed over 3:22 PM PT). Found there: each visit to Diamond Boulevard leaks about 25 MB of painted textures (v116 too), and Safari's Private Browsing could leave printed faces blank; both in its repair |
 | 2 | `session_0192s8Y4DxmvAbuJSTbzmbtH` | `hud` (handed over 3:25 PM PT) |
-| 3 | `session_0192s8Y4zyTD2uLcXMfDy46E` | `pace` (handed over 3:23 PM PT), `arm` |
-| 4 | `session_0192s8Y4jUnyRBsmGK2SnUZW` | `swat` |
+| 3 | `session_0192s8Y4zyTD2uLcXMfDy46E` | `pace` (handed over 3:23 PM PT) |
+| 4 | `session_0192s8Y4jUnyRBsmGK2SnUZW` | `swat` (handed over 3:53 PM PT) |
 | 5 | `session_0192s8Y4ArFEbU1zbpU7s9Yt` | `shout` (handed over 3:40 PM PT), then `parked` |
-| 6 | `session_0192s8Y3GjvEBPkZo6rdckkK` | the joined game, tested early: `claude/v117-try` (face, hud, pace, swat, shout merged, both conflicts resolved: keep both sides, the radio voice Command has seed 10) |
+| 6 | `session_0192s8Y3GjvEBPkZo6rdckkK` | the joined game, tested early: `claude/v117-try` (face, hud, pace, swat, shout, arm merged, both conflicts resolved: keep both sides, the radio voice Command has seed 10). First result: the walls end only 5 of 600 runs and don't make Heat 5 clearly harder; `CHASE.swat.drag` is being measured |
+| 7 | `session_0192s8Y4cycZgVFXVWWEBeEV` | `arm` (handed over 4:14 PM PT) |
+
+**The joined game was reviewed** (four readers, four sceptics, done 4:07 PM PT): 29 confirmed faults, one list per job in `control/v117-review-2026-12-27/` on `claude/v117-try`, each with the helper that owns it. The release list now has 96 jobs, every regression group included.
 
 Each job's report is on its branch: `control/<job>-2026-12-27/builder-report.json`, later `report.json`. They send their result to the main chat and
 then take a part of the release tests: `node tools/session-kit/helper/release-part.mjs <part> <parts> --at=<branch or commit>` builds the game, runs that
