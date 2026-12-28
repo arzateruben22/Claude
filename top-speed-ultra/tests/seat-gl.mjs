@@ -81,15 +81,16 @@ try {
       const out = parked && await g.getOut();
       const f = window.__onfoot?.frames ?? 0, t1 = performance.now(); while ((window.__onfoot?.frames ?? 0) < f + 6 && performance.now() - t1 < 120000) await new Promise((r) => setTimeout(r, 250));
       const back = out && await g.drive();
-      // the drive's first frames back: how old the rebuilt picture's memory is in each (Ultra; 0 or 1 while the walk's last
-      // picture is held over them, StepHold.ts, then counting up: nothing from before the walk comes back)
+      // the drive's first frames once drive() has answered: how old the rebuilt picture's memory is in each (Ultra). Young
+      // and counting up: it was started afresh on the way back (while the walk's last picture is held, StepHold.ts), and
+      // nothing from before the walk is in it. (drive() answers some frames after the first: 12 was read here, not 0)
       const ages = []; const f1 = g.frames, t2 = performance.now();
       while (g.temporal && ages.length < 14 && performance.now() - t2 < 120000) { const n = g.frames; if (n > f1 + ages.length) ages.push(g.temporal.age); await new Promise((r) => setTimeout(r, 30)); }
       clearInterval(watch); g.resize = rz;
       return { parked, out, back, walked: (window.__onfoot?.frames ?? 0) - f, ages: ages.join(' '), sizes: JSON.stringify(seen), bare: seen.some(([a, b, covered]) => b < a && !covered) };
     });
     const r = await look(`${label} back in`, patch, 'day');
-    check(`${label} after getting out and back in: no GL error, cabin and arms drawn`, moved.out && moved.back && !moved.bare && (!moved.ages || (Math.min(...moved.ages.split(' ').map(Number)) <= 1 && Number(moved.ages.split(' ').pop()) >= 3)) && r.errs.length === 0 && errs.length === 0 && r.seen.arms > 0 && r.seen.cabin > 0, JSON.stringify({ ...moved, ...r.seen }) + (r.errs.length ? ' ' + r.errs.join(' | ') : ''));
+    check(`${label} after getting out and back in: no GL error, cabin and arms drawn`, moved.out && moved.back && !moved.bare && (!moved.ages || (Number(moved.ages.split(' ')[0]) <= 30 && Number(moved.ages.split(' ').pop()) > Number(moved.ages.split(' ')[0]))) && r.errs.length === 0 && errs.length === 0 && r.seen.arms > 0 && r.seen.cabin > 0, JSON.stringify({ ...moved, ...r.seen }) + (r.errs.length ? ' ' + r.errs.join(' | ') : ''));
   }
 } finally { await browser.close(); }
 console.log(`${pass} passed, ${fail} failed`);
