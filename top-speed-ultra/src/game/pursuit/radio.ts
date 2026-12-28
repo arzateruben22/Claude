@@ -58,6 +58,9 @@ export class RadioLine {
     if (!this.log[this.log.length - 1]?.shout || this.left < 0.3) return false;
     this.left = CHASE.radio.shout; this.quiet = Math.max(this.quiet, this.left); return true;
   }
+
+  /** after a line that comes every half a minute: the next may come `s` s after it began */
+  ease(s: number) { this.quiet = Math.min(this.quiet, s); }
   tick(dt: number) {
     if (this.quiet > 0) this.quiet -= dt;
     if (this.until > 0) this.until -= dt;

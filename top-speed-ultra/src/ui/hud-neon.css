@@ -255,6 +255,8 @@
 .app[data-skin] .heat-haz i.on::before { display: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .heat-radio { position: fixed; right: auto; left: calc(var(--sa-l) + 10px); top: calc(var(--plate-b, 118px) + 8px); }   /* on a phone: the left column, over the sky, never over the road or a key */
 .app[data-skin][data-hud="pp"] .heat-radio { top: calc(var(--plate-b, 118px) + 104px); }   /* (under the rear view) */
+.app[data-skin][data-hud="pp"] .hud-swat { top: max(35%, calc(var(--plate-b, 118px) + 152px)); }   /* (under its own radio line on a short view) */
+.app[data-skin][data-hud="pl"]:has(.hud-swat:not([hidden])) .heat-radio { left: calc(var(--sa-l) + 68px); }   /* (beside it, sideways) */
 .app[data-skin] .heat-radio { position: absolute; top: calc(100% + 5px); right: 0; width: max-content; max-width: 206px; padding: 5px 9px; border-radius: 8px;
   font: 600 12px/1.25 var(--hud-sans); letter-spacing: 0; text-transform: none; white-space: normal; color: #fff; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--nx-blue); }
 /* the Autopilot's row: its ten seconds run round the ring, its word, the stones of its line; white all through as it hands back */

@@ -1651,6 +1651,8 @@ export class Game {
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
         if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH);
+        // (a wall you had passed is ahead of you again: it is called again)
+        for (const w of this.chase.wall.list) if (w.live && w.path === this.path && w.s > this.phys.s) { w.passed = w.called = w.hit = false; w.gap = 99; }
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
         this.highlights.cancelGap();
         P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
@@ -4533,7 +4535,8 @@ export class Game {
       this.acc += dt;
       let steps = 0;
       // Auto-drive steers every step, as fastForward's autopilot does, so a slow frame doesn't leave it unsteered
-      while (this.acc >= DT && steps < 12) {
+      // (the app build: the step that put the continue card up is the last one)
+      while (this.acc >= DT && steps < 12 && !(IOS_APP && adHooks.run.hold)) {
         if (this.deviceRun) this.autopilot(this.input.c, this.deviceRun.cruise);
         else if (this.autoDrive) this.autopilot(this.input.c, this.autoCruise, this.input.gasAsked);
         else this.drops.wheel(DT, this.input.c, this.phys, this.path, this.traffic, this.worldScale);
@@ -5241,7 +5244,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       if (this.pur.on) this.chase.passed(ps, view);
     }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 1; }
-    if (playing && this.pur.on && !this.over) this.pursuitTick(dt, view);
+    if (playing && this.pur.on && !this.over && !(IOS_APP && adHooks.run.hold)) this.pursuitTick(dt, view);
     // distance, the streak and the clocks
     const fwd = Math.max(0, view.v) * dt;
     if (!this.attract && !this.wrongWay) this.distance += fwd;
@@ -5328,7 +5331,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     p.x += k.nx * k.depth; p.z += k.nz * k.depth;
     if (k.speed > 0) p.push(k.nx * k.speed, k.nz * k.speed, 0);
     if (!playing || this.time < this.wallFree) return;
-    this.walled = true; w.hit = true; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
+    this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
     if (!REDUCED_MOTION) this.shake = 1;
     this.audio.crash(25); this.audio.thump(12); this.scrape = 1;
     if (IOS_APP) {
@@ -5394,7 +5397,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     X.pilot = this.pilot.on; X.squad.fair = X.pilot ? this.pilot.fair : null;
     // (on Anaheim's streets the same ladder, scaled: a unit joins only out of the player's sight, never in a camera that looks back)
     const unseen = !this.input.c.lookBack && this.cam !== 'free' && this.cam !== 'cinematic' && this.camBlend >= 1;
-    X.clear = !!this.loop?.seeking; X.wall.slow = this.fps > 0 && this.fps < CHASE.swat.fps;
+    X.clear = !!this.loop?.seeking; X.bare = !!this.loop?.bare(P.heat, X.bar.held); X.wall.slow = this.fps > 0 && this.fps < CHASE.swat.fps;
     const went = street ? X.tickStreet(dt, view, this.traffic, this.net, this.pickups, street, unseen && P.spawnT <= 0, held)
       : X.tick(dt, view, this.traffic, this.net, this.pickups, FLOOR_MPH[P.heat] / MPH, held, this.floorRoadEnd || !!this.loop?.live);
     // Founders' Road's chase (progress.ts): your own driving only, never Auto-drive or a run an ad continued. The heat it
