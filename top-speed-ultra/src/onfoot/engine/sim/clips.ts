@@ -261,6 +261,7 @@ export class ClipLayer {
         break;
       }
     }
+    if (!c.upper && p.settle && GAME_CLIPS.includes(c.name)) p.settle();
     return k;
   }
   /** for the check: the clip's weight on a person and how far it has turned the right upper arm and the chest from
