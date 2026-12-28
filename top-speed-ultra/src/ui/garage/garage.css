@@ -482,6 +482,7 @@
     #gx#gx[data-flat] .car-stats { display: flex; margin: 0 14px; }
     #gx#gx[data-flat] .car-stats dd { font-size: 20px; }
     #gx#gx[data-flat] .car-stats dt { margin-top: 3px; font-size: 12px; }
+    #gx#gx[data-flat] .gx-wear > p { font-size: 12.5px; }   /* (one line, so that the two bodies show above Drive) */
     #gx#gx[data-flat] .gx-act { flex-wrap: nowrap; gap: 8px; }
     #gx#gx[data-flat] .gx-act .gx-btn { padding: 0 10px; font-size: 14px; }
     #gx#gx[data-flat] .gx-act > em.driving { gap: 6px; font-size: 14px; }
