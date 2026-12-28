@@ -2678,3 +2678,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
 - ~3:20 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
   the `jessica` worktree, not joined). In work: Leila, Kate, and Jordy and Tyrone from the message before (not withdrawn; asked the owner).
+- ~3:28 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
+  (not named in the owner's last pick; their half hour of work is uncommitted in worktrees `jordy` and `tyrone`); Kate handed to
+  helper 3 on its own machine; Leila, the hands, the menu film, the iPhone purchases and Chad's skeleton keep this one.
+- ~3:30 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
