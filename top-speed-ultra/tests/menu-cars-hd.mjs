@@ -43,7 +43,7 @@ const BEFORE = { swipe: { total: 56.49, cars: 8.29 }, rest: { total: 59.64, cars
 // the car's box on the stage (left, top, right, bottom, as shares of a 16:9 picture): where a picture with the car differs
 // from the same stage without it
 const BOX = { 'rossini-brio': [0.19, 0.223, 0.849, 0.72], 'rossini-gt': [0.153, 0.22, 0.87, 0.729], 'vela-e': [0.146, 0.223, 0.879, 0.731], 'rossini-corsa': [0.129, 0.197, 0.881, 0.734], 'rossini-scarlatta': [0.14, 0.253, 0.881, 0.736], 'oc-hyper': [0.112, 0.26, 0.881, 0.736] };
-BOX['oc-hyper-standard'] = BOX['oc-hyper']; BOX.oc_vespera = [0.12, 0.2, 0.86, 0.75];
+BOX['oc-hyper-standard'] = BOX['oc-hyper']; BOX.oc_vespera = [0.12, 0.2, 0.86, 0.75]; BOX.oc_halo = [0.136, 0.21, 0.842, 0.625];
 const PAINT = { 'rossini-gt': 0xa80d10, 'rossini-brio': 0x1d4f9c, 'rossini-corsa': 0xf5c518, 'vela-e': 0xf3f1ec, 'rossini-scarlatta': 0x9c0c1a, 'oc-hyper': 0xaeb6bf };
 
 const MB = (b) => Math.round((b / 1048576) * 100) / 100, r2 = (v) => Math.round(v * 100) / 100, pct = (v) => `${(v * 100).toFixed(1)}%`;

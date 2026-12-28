@@ -185,7 +185,7 @@ test('an earned case and a purchased case use identical items, costs and odds, w
 
 test('a full tier keeps its Style Credits, issues no prints and never changes the item odds',()=>{
   const paid=act({...start(),gems:1350,earned:1350,owned:[...POOL.common]},{type:'cases',count:10});
-  assert.equal(quote(paid).tempesta.bp,180);   // (the Epic 9 % over five items since Luna joined, 2026-12-23; 225 over four before)
+  assert.equal(quote(paid).tempesta.bp,900/POOL.epic.length);   // (the Epic 9 % over the Epics on offer: 180 over five since Luna joined, 150 over six once the OC Halo is on)
   const first=act(paid,{type:'open'},{random:()=>0});
   assert.equal(first.reveal.item,'');
   assert.equal(first.styleCredits,10);
