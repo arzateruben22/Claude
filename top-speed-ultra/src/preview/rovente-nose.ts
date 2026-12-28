@@ -80,6 +80,11 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     sheet('dark', zs.map((z) => range(0, 0.62, cnt(5)).map((t) => wall(z, t))), IN);
     sheet('paint', zs.map((z) => range(0.62, 1, cnt(5)).map((t) => wall(z, t))), IN, 1);
 
+    // (a strip on under the old skin's edge, so no light shows between the two)
+    const tuck = (f: (z: number, t: number) => V3, n: number) => [0, 1].map((k) => T(n).map((t) => { const p = f(NOSE_JOIN, t); if (k) { p.z += 0.05; p.y = body.top(p.z, Math.min(p.x, body.shoulder(p.z).Ws)); } p.y -= 0.0015 + 0.003 * k; return p; }));
+    sheet('paint', [ZA, ZA + 0.022].map((z) => range(0.5, body.shoulder(ZA).Ys, 6).map((y) => v3(body.side(z, y) - 0.0015, y, z))), OUT, 1);
+    sheet('paint', tuck(slope, 8), UP, 1); sheet('paint', tuck(brow, 10), UP, 1);
+
     // ---------------------------------------------------------------- the pod's front: drawn in to the blade edge
     const S = range(0, 1, cnt(9));
     // each line of the pod's body runs on the way it was going, then bends in to the edge
@@ -95,7 +100,9 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     sheet('paint', front.map((q) => T(8).map((t) => (q.s < 0 ? slope(q.z, t) : draw(slope, t, E(0.93 + 0.07 * t), q.s)))), UP, 1);
     // the face turned to the middle: a red lip along the edge, then a step down into the lamp's black slot
     const VT = 0.93, LIP = 0;
-    const face = (s: number, v: number, d = 0) => E(v * VT).lerp(wall(Z0, v), s).add(v3(0.35 * d, 0, d));
+    // (its upper edge follows the pod's top, which is bent)
+    const bow = (s: number) => draw(slope, 0, E(VT), s).sub(E(VT).lerp(wall(Z0, 1), s));
+    const face = (s: number, v: number, d = 0) => E(v * VT).lerp(wall(Z0, v), s).addScaledVector(bow(clamp(s, 0, 1)), Math.pow(clamp(v, 0, 1), 4)).add(v3(0.35 * d, 0, d));
     const V = T(16);
     sheet('dark', V.map((v) => [face(LIP, v), face(LIP + 0.03, v, 0.012)]), IN);
     sheet('dark', V.map((v) => range(LIP + 0.03, 1, 6).map((s) => face(s, v, 0.012 * (1 - sstep(0.8, 1, s))))), FRONT, 0.05);
@@ -103,7 +110,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     sheet('paint', [[0.985, -0.012], [1, -0.012], [1, 0.03]].map(([v, d]) => S.map((s) => face(s, v, d * (1 - s * 0.6)))), FRONT, 1);
     // the blade is one piece round the edge: its other half on the flank, in a black channel
     const strip = (key: string, v0: number, v1: number, s0: number, s1: number, lift: number, taper: (t: number) => number, uv = 0.05) => {
-      const rows = range(0, 1, cnt(18)).map((t) => { const v = lerp(v0, v1, t), w = taper(t); const e = E(v * 0.93); return [v3(e.x - lift * 1.4, e.y, e.z - lift * 1.6), ...[s0, lerp(s0, s1, w)].map((s) => { const p = outer(s, v / 0.925); return v3(p.x + lift, p.y, p.z - lift); })]; });
+      const rows = range(0, 1, cnt(18)).map((t) => { const v = lerp(v0, v1, t), w = taper(t); const e = E(v * 0.93), k = Math.min(1, w * 2); return [v3(e.x - lift * 1.4 * k, e.y, e.z - lift * 1.6 * k), ...[s0, lerp(s0, s1, w)].map((s) => { const p = outer(s, v / 0.925); return v3(p.x + lift, p.y, p.z - lift); })]; });
       sheet(key, rows, v3(1, 0, -1), uv);
     };
     const peak = (t: number) => Math.pow(Math.sin(Math.PI * clamp(0.1 + 0.9 * t, 0, 1)), 0.5);
@@ -146,8 +153,8 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     };
     // the blade: tall and slim, a point at the top; at the bottom it hooks inward to a claw's point
     const along = (v: number, off: number): P2 => { const e = E(v * VT); return [e.x - off, e.y]; };
-    const blade: P2[] = [along(0.95, -0.002), along(0.8, 0.002), along(0.6, 0.006), along(0.42, 0.008), along(0.24, 0.01), [0.6, 0.225], [0.54, 0.212], [0.49, 0.235]];
-    const bw = (t: number) => 0.034 * Math.pow(Math.min(1, t / 0.55 + 0.12), 0.8) * (1 - 0.88 * sstep(0.7, 1, t));
+    const blade: P2[] = [along(0.93, 0.0), along(0.8, 0.002), along(0.6, 0.006), along(0.42, 0.008), along(0.24, 0.01), [0.6, 0.225], [0.54, 0.212], [0.49, 0.235]];
+    const bw = (t: number) => 0.034 * Math.pow(Math.min(1, t / 0.5 + 0.02), 0.7) * (1 - 0.88 * sstep(0.7, 1, t));
     stroke('lamp', blade, bw, 0.004);
     stroke(sd < 0 ? 'sigL' : 'sigR', blade.slice(0, 6), (t) => bw(t * 0.75) * 1.15, 0);
     [[0.672, 0.505, 1], [0.632, 0.415, 0.9], [0.6, 0.335, 0.8]].forEach(([x, y, k]) => {
@@ -161,7 +168,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
       const z = -1.83 + i * 0.135, on = (t: number, dz: number, lift: number) => { const p = slope(z + dz + 0.05 * (1 - t), lerp(0.14, 0.86, t)); p.y += lift; return p; };
       const U = T(8);
       sheet('scoop', [U.map((t) => on(t, -0.032, 0.0035)), U.map((t) => on(t, 0.045, 0.0035))], UP);
-      sheet('carbon', [U.map((t) => on(t, 0.045, 0.004)), U.map((t) => on(t, -0.012, 0.027 * Math.sin(Math.PI * lerp(0.12, 0.88, t))))], v3(0, 1, 0.2), 0.4);
+      sheet('rubber', [U.map((t) => on(t, 0.045, 0.006)), U.map((t) => on(t, -0.012, 0.007 + 0.013 * Math.sin(Math.PI * lerp(0.12, 0.88, t))))], v3(0, 1, 0.2), 0.4);
     }
 
     // ---------------------------------------------------------------- the beak and the spine behind it
@@ -188,12 +195,12 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
     const xr = range(0, 0.5, 8), back = (t: number, x: number) => v3(x, lerp(0.1, hoodY(lipZ(x), x) - 0.06, t), lerp(-1.36, lipZ(x) + 0.03, t));
     sheet('scoopMesh', range(0, 0.6, 6).map((t) => xr.map((x) => back(t, x))), FRONT, 1);
     sheet('dark', range(0.6, 1, 4).map((t) => xr.map((x) => back(t, x))), FRONT);
-    sheet('dark', range(-1.75, -1.34, 3).map((z) => xr.map((x) => v3(x, 0.1, z))), UP);
+    sheet('dark', range(-1.7, -1.34, 3).map((z) => xr.map((x) => v3(x, 0.104, z))), UP);
     for (const [x, h] of [[0.29, 0.4], [0.375, 0.36]]) {
       const rows = range(0, 1, cnt(8)).map((t) => { const z = lerp(-2.08, -1.5, t); return [v3(x, 0.09, z), v3(x, lerp(0.12, h, Math.pow(t, 0.8)), z)]; });
       sheet('carbon', rows, IN, 0.4); sheet('carbon', rows, OUT, 0.4);
     }
-    sheet('dark', [[v3(0, 0.095, -2.36), v3(0.93, 0.095, -2.36)], [v3(0, 0.075, -1.66), v3(0.93, 0.075, -1.66)]], UP);
+    sheet('dark', [[v3(0, 0.1, -2.36), v3(0.93, 0.095, -2.36)], [v3(0, 0.1, -1.66), v3(0.93, 0.08, -1.66)]], UP);
     sheet('dark', [[v3(0, 0.09, -2.36), v3(0.93, 0.09, -2.36)], [v3(0, 0.07, -1.66), v3(0.93, 0.07, -1.66)]], DOWN);
 
     // ---------------------------------------------------------------- the wing, its flap, the pylons and the end plates
