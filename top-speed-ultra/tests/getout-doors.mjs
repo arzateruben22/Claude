@@ -45,7 +45,7 @@
 //   - no loading screen, veil or fade on any tick; each tick's frame callbacks within SCRIPT_MS. (That one is a time on the
 //     clock, and another test beside this one stretches it: 308 and 521 ms on a machine with ten jobs on four cores. When it is
 //     the only thing that failed, the whole test runs again from a fresh browser, twice at most. A stall of the game's own is
-//     there every time, so it fails all three.)
+//     there every time, so it fails all three; one that comes and goes ends in FLAKY, never in a plain PASS, with each run's longest tick.)
 // The display gap between ticks is reported, not asserted (the software renderer's raster inflates it).
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -681,9 +681,12 @@ try {
     const run = +(process.env.GETOUT_RUN ?? 1);
     if (slow.length && !fails.length && run < 3) again = run + 1;
     else fails.push(...slow);
+    // (every run's longest tick stands in the output, whatever comes of it, so a stall that comes and goes is seen)
+    const longest = Object.entries(results).flatMap(([id, r]) => ['park', 'getout', 'steps', 'back'].map((k) => [r[k].maxScript, `${id} ${k}`])).sort((a, b) => b[0] - a[0])[0], ticks = [...JSON.parse(process.env.GETOUT_TICKS ?? '[]'), `run ${run}: ${longest[0]} ms (${longest[1]})`];
+    process.env.GETOUT_TICKS = JSON.stringify(ticks); console.log(`longest tick, limit ${SCRIPT_MS} ms: ${ticks.join('; ')}`);
     if (again) console.log(`run ${run}: only the time was over\n  ` + slow.join('\n  '));
     else if (fails.length) { console.log('FAIL\n  ' + fails.join('\n  ')); process.exitCode = 1; }
-    else console.log('PASS getout-doors', car, Object.keys(results).join(','), Object.entries(results).map(([id, r]) => `${id}: swap moved ${r.getout.swap.moved}/${r.back.swap.moved} m, picture ${r.getout.swap.held}/${r.back.swap.held} (not judged: top strip ${r.getout.swap.top}/${r.back.swap.top}, worst tile ${r.getout.swap.tile}/${r.back.swap.tile} at ${r.getout.swap.at})`).join('; '));
+    else console.log(run > 1 ? `FLAKY getout-doors (run ${run} passed, the ${run === 2 ? 'one' : 'two'} before it took too long over a tick: ${ticks.join('; ')})` : 'PASS getout-doors', car, Object.keys(results).join(','), Object.entries(results).map(([id, r]) => `${id}: swap moved ${r.getout.swap.moved}/${r.back.swap.moved} m, picture ${r.getout.swap.held}/${r.back.swap.held} (not judged: top strip ${r.getout.swap.top}/${r.back.swap.top}, worst tile ${r.getout.swap.tile}/${r.back.swap.tile} at ${r.getout.swap.at})`).join('; '));
   }
 } finally { await browser.close(); }
 if (again) process.exitCode = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, GETOUT_RUN: String(again) } }).status ?? 1;
