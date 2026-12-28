@@ -1659,6 +1659,7 @@ export class Game {
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
         this.chase.squad.off(this.traffic);      // (their roadblock, truck or wedge is called off with them, so nothing warns of it)
+        this.chase.tyres.reset();                // (and on good tyres: on the rims the car would brake itself from the speed it is given back)
         // (never into a car: the lane beside it where somebody is in the way)
         const at = sn.ok ? sn.s : this.phys.s, v = sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH;
         if (!this.streetChase) this.placeCar(path, at, this.landing(path, at, path.laneOf(sn.ok ? sn.d : this.phys.d), v), v);

@@ -128,4 +128,16 @@ await check('a bust in the far left lane 2 to 11 s before a SWAT wall: never put
   }
   return rows.join(', ');
 });
+await check('a bust on the rims: the continue gives you tyres again, and your speed stays yours', async () => {
+  const rows = [];
+  for (const mph of [120, 170, 190]) {
+    const v = mph / 2.236936; await run(9000, 82, 2); g.chase.wall.list.forEach((w) => { w.live = false; }); g.chase.wall.arm(false); for (let i = 0; i < 6; i++) { hold(82); g.pur.bust = g.pur.under = 0; frame(60); }
+    const sn = H.run.snap; expect(sn.ok, 'no place to go back to'); g.traffic.addPatrol(p, g.phys.s - 25, 2, 18); g.pur.t = 200; g.pur.free = 0; g.chase.tyres.hit(8); let n = 0;
+    while (!H.run.hold && !g.over && n++ < 240) { hold(18); g.pur.free = 0; g.pur.bust = Math.max(g.pur.bust, 0.97); frame(60); }
+    expect(H.run.hold && g.chase.tyres.flat > 2, `no card on the rims (${g.why}, ${g.chase.tyres.flat.toFixed(1)} s left)`); sn.v = v; H.game.continueChase(); const v0 = g.phys.vx * 2.236936; let low = v0;
+    const up = g.input.update; g.input.update = () => { Object.assign(g.input.c, { throttle: 1, brake: 0, steer: 0 }); }; for (let i = 0; i < 180 && !g.over; i++) { g.pur.bust = 0; frame(60); low = Math.min(low, g.phys.vx * 2.236936); } g.input.update = up;
+    expect(!(g.chase.tyres.flat > 0), `${mph} mph: ${g.chase.tyres.flat.toFixed(1)} s on the rims still to go 3 s after the continue`); expect(low > v0 - 12, `${mph} mph: from ${v0.toFixed(0)} down to ${low.toFixed(0)} by itself`); rows.push(`${v0.toFixed(0)} mph, never under ${low.toFixed(0)}`);
+  }
+  return rows.join(', ');
+});
 console.log(`${pass} of ${pass + fail} passed`); process.exit(fail ? 1 : 0);
