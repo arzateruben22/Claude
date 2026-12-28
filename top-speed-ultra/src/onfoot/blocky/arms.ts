@@ -44,7 +44,8 @@ export interface ArmLook {
   skin: number;
   /** a long sleeve to the wrist; a short one or a rolled one on the upper arm; none; the fur shrug over the upper arm */
   sleeve: { kind: 'long' | 'short' | 'rolled' | 'none' | 'fur'; color: number; cuff?: number; rib?: number; edge?: number; rough?: number };
-  watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean };
+  /** (`strap`: its band is a woven one in cloth or in fine metal mesh, and `body` its case's own colour) */
+  watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean; strap?: 'woven' | 'mesh'; body?: number };
   fitBand?: { band: number; face: number; side: 'L' | 'R' };
   bangle?: { color: number; side: 'L' | 'R' };
   rings?: number;
@@ -82,7 +83,7 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
       : { kind: t.sleeve === 'long' ? 'long' : t.sleeve === 'short' ? 'short' : 'none', color: t.color };
     return { skin: L.skin, sleeve, watch: L.acc.watch, fitBand: L.acc.fitBand, bangle: L.acc.bangle, rings: L.acc.rings, gloves: L.gloves ?? null, trims: sleeveTrims(L.pieces?.top), shaped: true, ...(hasRealHands(character) ? { real: character } : {}), scale: d.scale };
   }
-  const watch = d.watch === 'gold' ? { band: 0xd4af37, face: 0xf3ead2, side: 'L' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
+  const watch = d.watch === 'gold' ? { band: 0xc79c4c, face: 0xf5f3ee, side: 'L' as const, strap: 'mesh' as const } : d.watch === 'steel' ? { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' as const } : d.watch === 'smart' ? { band: 0x15171a, face: 0x1d3a2a, side: 'L' as const } : undefined;
   return {
     skin: d.skin, watch, rings: d.ring ? 0xd4af37 : undefined, bangle: d.bracelet ? { color: 0xd4af37, side: 'R' } : undefined, gloves: d.gloves, shaped: true, real: d.scale < 1 ? 'driver-f' : 'driver-m', scale: d.scale,
     // (the Closer's pressed shirt to the wrist, the Ace's fire suit with knit cuffs, the Wrench's work shirt rolled up)
@@ -733,7 +734,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** a band round the wrist: `wide` along the arm, `thick` off it, its section a flat strip with soft edges, or (`round`) a bangle's rod */
   const roundWrist = (M: MeshBuild, bone: number, side: number, up: number, wide: number, thick: number, over: [number, number] | null, gap: number, color: number, rough: number, round = 0) => {
-    const { f, n, t } = wristFrame(side), R = wristOutline(side, up, wide / 2, over), B = R.length, H = wide / 2, prof: [number, number][] = round ? Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [Math.cos(a) * H, thick / 2 + Math.sin(a) * thick / 2]; }) : [[-H, 0], [-H, thick * 0.6], [-H * 0.88, thick], [H * 0.88, thick], [H, thick * 0.6], [H, 0], [-H, 0]];
+    const { f, n, t } = wristFrame(side), R = wristOutline(side, up, wide / 2, over), B = R.length, H = wide / 2, prof: [number, number][] = round ? Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [Math.cos(a) * H, thick / 2 + Math.sin(a) * thick / 2]; }) : [[-H, 0], [-H, thick * 0.6], [-H * 0.88, thick], [H * 0.88, thick], [H, thick * 0.6], [H, 0]];   // (its underside lies on the wrist)
     const P = (u: number, r: number, i: number): V3 => { const a = ((i % B) / B) * Math.PI * 2, q = R[i % B] + gap + r, m = f.clone().multiplyScalar((up + u) * 1000).addScaledVector(t, Math.sin(a) * q * 1000).addScaledVector(n, Math.cos(a) * q * 1000), w = wheelToCar(handToW(side, m.x, m.y, m.z)); return [w.x, w.y, w.z]; };
     const at = (u: number, i: number) => P(u, thick / 2, i), c = rgb(color);
     for (let q = 0; q < (round ? 1 : prof.length - 1); q++) { const rows = round ? prof : [prof[q], prof[q + 1]]; let near = 0; put(M, { base: 0, u: 1 }, rows.map(([u, r]) => Array.from({ length: B + 1 }, (_, i) => P(u, r, i))), { bone, wrapJ: true, rough, about: (p) => { let d = 1e9, b: V3 = p; for (near = 0; near < B; near++) { const a = at(0, near), e = (a[0] - p[0]) ** 2 + (a[1] - p[1]) ** 2 + (a[2] - p[2]) ** 2; if (e < d) { d = e; b = a; } } return b; }, color: () => c }); }
@@ -757,15 +758,26 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** how high the band's outer face is where the case sits */
   const topAt = (R: number[], roll: number) => { const i = (roll / (Math.PI * 2)) * R.length, a = Math.floor(i); return R[a % R.length] + (R[(a + 1) % R.length] - R[a % R.length]) * (i - a); };
-  /** Danny's steel one, Chadaline's gold one, the driver's: a plain round watch on its bracelet; a dark band's is squarer, a screen */
-  const wristWatch = (side: number, bone: number, w: { band: number; face: number }, over: [number, number] | null, ride: number) => {
-    const dark = new THREE.Color(w.band).getHSL({ h: 0, s: 0, l: 0 }).l < 0.2, K = man ? 1 : 0.86, up = 0.024 * k + ride, roll = WATCH_ROLL * 0.75, bandM = dark ? clothM : metalM, { R } = roundWrist(bandM, bone, side, up, 0.0155 * K, 0.0024, over, 0.0005, w.band, 0.3), top = topAt(R, roll);
+  /** Danny's on its woven strap, Chadaline's gold one on fine mesh, the driver's on a plain bracelet: a round dress watch of our own, no maker's; a dark band's is
+   *  squarer, a screen. The band, the case and its foot are one mesh with the sleeves (arm-detail.ts makes them metal or cloth) */
+  const wristWatch = (side: number, bone: number, w: NonNullable<ArmLook['watch']>, over: [number, number] | null, ride: number) => {
+    const dark = !w.strap && new THREE.Color(w.band).getHSL({ h: 0, s: 0, l: 0 }).l < 0.2, K = man ? 1 : w.strap ? 0.93 : 0.86, up = 0.024 * k + ride, roll = WATCH_ROLL * 0.75, M = dark || w.strap ? clothM : metalM, v0 = clothM.verts, { R } = roundWrist(M, bone, side, up, 0.0155 * K, w.strap ? 0.0017 : 0.0024, over, 0.0005, w.band, w.strap === 'woven' ? 0.85 : 0.3), top = topAt(R, roll);
+    if (w.strap) made(v0, side, true, w.strap === 'mesh' ? CLOTH.mesh : CLOTH.strap);
     // (the case is flat and the wrist is round: its foot goes down to where the wrist falls away under its edge)
-    const e = dark ? 4.5 : 2, a = (dark ? 0.0185 : 0.0175) * K, b = (dark ? 0.0155 : 0.0175) * K, h = top + 0.0064; caseOn(bandM, bone, side, up, roll, a, b, e, top - 0.0035, h, w.band, 0.28, 0.0012);
-    const C = caseOn(clothM, bone, side, up, roll, a - 0.0024, b - 0.0024, e, h - 0.0005, h + 0.0005, w.face, 0.25, 0.0003); if (dark) return;
+    const v1 = clothM.verts, body = w.body ?? w.band, e = dark ? 4.5 : 2, a = (dark ? 0.0185 : w.strap ? 0.0188 : 0.0175) * K, b = (dark ? 0.0155 : w.strap ? 0.0188 : 0.0175) * K, h = top + (w.strap ? 0.0056 : 0.0064), B = caseOn(M, bone, side, up, roll, a, b, e, top - 0.0035, h, body, 0.28, w.strap ? 0.0017 : 0.0012);
+    const bit = (m: MeshBuild, q: V3[][], c: [number, number, number], rough: number) => put(m, { base: 0, u: 1 }, q, { bone, about: B.P(0, 0, top - 0.02), rough, color: () => c });
+    if (w.strap) {
+      // (two bars where the strap meets the case, and the winding knob on the hand's side)
+      const c = rgb(body); for (const g of [-1, 1]) bit(M, [[0.0078, top + 0.0002], [0.0071, top + 0.0023], [-0.0071, top + 0.0023], [-0.0078, top + 0.0002]].map(([x, z]) => [B.P(x * K, g * a * 0.86, z), B.P(x * K, g * (a + 0.002), z - 0.0012)]), c, 0.25);
+      bit(M, [[-0.0015, 0.0012], [-0.0009, 0.0036], [0.0009, 0.0036], [0.0015, 0.0012]].map(([y, z]) => [B.P(-a * 0.97, y, top + z), B.P(-a - 0.0017, y, top + z)]), c, 0.25);
+      made(v1, side, true, CLOTH.polished);
+    }
+    const C = caseOn(clothM, bone, side, up, roll, a - (w.strap ? 0.0019 : 0.0024), b - (w.strap ? 0.0019 : 0.0024), e, h - 0.0005, h + 0.0005, w.face, 0.25, 0.0003); if (dark) return;
     // its two hands at ten past ten
-    const ink = rgb(0x23252b), hand = (ang: number, l: number, wd: number, z: number) => { const x = Math.cos(ang), y = Math.sin(ang), q = (s: number, r: number) => C.P(x * r - y * s, y * r + x * s, h + z); put(clothM, { base: 0, u: 1 }, [[q(-wd, -0.0015), q(wd, -0.0015)], [q(-wd * 0.6, l), q(wd * 0.6, l)]], { bone, about: C.P(0, 0, h - 0.02), rough: 0.4, color: () => ink }); };
-    hand(1.05, a * 0.5, 0.0007, 0.0007); hand(-1.05, a * 0.68, 0.0005, 0.0009);
+    const ink = rgb(0x23252b), hand = (ang: number, l: number, wd: number, z: number, r0 = -0.0015, c = ink) => { const x = Math.cos(ang), y = Math.sin(ang), q = (s: number, r: number) => C.P(x * r - y * s, y * r + x * s, h + z); bit(clothM, [[q(-wd, r0), q(wd, r0)], [q(-wd * 0.6, l), q(wd * 0.6, l)]], c, 0.4); };
+    if (w.strap) { const m = rgb(w.strap === 'mesh' ? 0x9a7a2c : 0x4d525b); for (let i = 0; i < 12; i++) hand((i * Math.PI) / 6, a * 0.84, i % 3 ? 0.0003 : 0.00048, 0.00062, a * (i % 3 ? 0.76 : 0.68), m); }
+    hand(1.05, a * 0.5, w.strap ? 0.00055 : 0.0007, 0.0007); hand(-1.05, a * 0.68, w.strap ? 0.0004 : 0.0005, 0.0009);
+    worn2[side].push([up * 1000 - 7.8 * K, up * 1000 + 7.8 * K]);
   };
   /** Kate's: a thin soft band with a slim screen lying along the arm's round */
   const fitnessBand = (side: number, bone: number, w: { band: number; face: number }, over: [number, number] | null, ride: number) => {
