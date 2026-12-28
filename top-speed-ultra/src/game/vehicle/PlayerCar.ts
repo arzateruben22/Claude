@@ -326,8 +326,8 @@ export class PlayerCar {
     const handsChanged = carChanged || (BLOCKY_HANDS && !sameOutfit(o!.wardrobe,c.wardrobe)) || o!.presentation !== c.presentation || o!.nails !== c.nails || JSON.stringify({ ...o!.look, skin: 0 }) !== JSON.stringify({ ...c.look, skin: 0 }) || (BLOCKY_HANDS && (o!.character ?? null) !== (c.character ?? null));
     return { plaque, carChanged, handsChanged };
   }
-  /** would `c` build the driver's arms again (up to half a second on a phone)? */
-  buildsArms(c: CarConfig) { return this.anew(c).handsChanged; }
+  /** would `c`, in the bodywork `body`, build the driver's arms again (up to half a second on a phone)? */
+  buildsArms(c: CarConfig, body = this.custom) { return body !== this.custom || this.anew(c).handsChanged; }
   /** every place the hands can go in a drive is cut now (arms.ts ready) */
   armsReady() { this.arms?.ready?.(); }
   /** (tests/hands-cover.mjs) the count of hands and places cut so far */

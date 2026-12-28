@@ -1418,7 +1418,7 @@ export class Game {
     o.dt = this.paused ? 0 : dt; o.time = this.time; o.day = this.env.daylight; o.retro = !!this.style; o.low = this.settings.quality === 'low'; o.height = this.renderer.getSize(this.tmpSize).y;
     o.psi = p.psi; o.vx = p.vx; o.vy = p.vy; o.traffic = this.traffic; o.net = this.net; o.streets = this.city?.graph ?? null;
     const view = this.view3(); o.back = !!this.photo || this.input.c.lookBack; o.wide = this.camera.aspect > 1.1; o.side = Math.tan((this.camera.fov / 2) * DEG) * this.camera.aspect; o.seat = (view === 'cockpit' || view === 'free' || view === 'hood') && !this.input.c.lookBack && !this.introOutside;
-    const W = this.tmpSize.x, H = this.tmpSize.y, R = this.rearRect, roof = o.roof!; if (R.w && this.rearShown()) roof.set((2 * R.x) / W - 1, (2 * (R.x + R.w)) / W - 1, 1 - (2 * (R.top + R.h + 3)) / H); else roof.set(0, 0, 9);
+    const W = this.tmpSize.x, H = this.tmpSize.y, R = this.rearRect, roof = o.roof!; if (R.w && !this.photo && this.rearShown()) roof.set((2 * R.x) / W - 1, (2 * (R.x + R.w)) / W - 1, 1 - (2 * (R.top + R.h + 3)) / H); else roof.set(0, 0, 9);
     return o;
   }
   // the air show (src/game/pursuit/show/airShow.ts): the helicopters, the searchlight, the jets, the sky of each heat
@@ -3287,10 +3287,11 @@ export class Game {
       character: character ?? null,   // (the blocky hands: the character's own sleeves, watch and rings)
       serial: c.founder && this.hypercarEdition === 'founder' ? founderSerial() : null,   // (a number that arrives after the car was built, a sign-in say, builds its plaques and emblem again)
     };
-    if (!picked && this.driven && this.car.buildsArms(cfg)) { this.armsDue = true; return; }
+    const body = fitted(c.id, this.hasCar(c.id), mode === 'free');
+    if (!picked && this.driven && this.car.buildsArms(cfg, body)) { this.armsDue = true; return; }
     this.armsDue = false;
     this.style?.unstyle(this.car.root);                         // the car swaps its own materials (paint): on the originals
-    this.car.planBodywork(fitted(c.id,this.hasCar(c.id),mode==='free'));
+    this.car.planBodywork(body);
     this.car.planDoor(carDoorKind(c.id,this.hasCar(c.id)));
     const arms = this.car.armMeshes[0];
     this.car.configure(cfg);
@@ -5766,6 +5767,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private get runRoad() { return this.city ? this.path.label : this.lastMain?.label ?? ''; }
 
   private endRun(reason: string, wait = 1200) {      // (wait: ms to the results card)
+    if (this.over) return;                             // (two patrol cars, or a car and a wall, touched in one step: the run ends once)
     this.stopMile();
     this.drops.off(); this.loop.halt(); this.loopSound?.free(); this.drops.settle();     // (up on the ribbon the run ends there, the picture still)
     this.over = true; this.endCard = false; this.autoDrive = false; this.chase.burn.out();
@@ -5838,7 +5840,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // a few frames, or a second hit within a second and a half, is not counted again.
   private crashEnd(reason: string) {
     const b = this.bests, allowed = this.runDiff ? DIFFICULTY[this.runDiff].forgive : 0;
-    if (this.time < b.forgiveUntil) return;
+    if (this.over || this.time < b.forgiveUntil) return;
     if (b.forgiven < allowed) {
       b.forgiven++; b.forgiveUntil = this.time + 1.5;
       this.ev.toast(`Crash forgiven · ${allowed - b.forgiven} left on Easy`, 'info');
