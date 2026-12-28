@@ -100,10 +100,10 @@ function Direction({ to }: { to: NonNullable<TagView['rivalAt']> }) {
 function hint(v: TagView, touch: boolean) {
   const s = v.splash;
   if (s.loose) return s.locked ? 'Stay close to the bag' : 'Drive over the gold bag';
-  if (v.out) return 'Bag swaps in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
+  if (v.out) return 'Outside! Lose the bag in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
   if (v.edge && v.lotLeft === null) {
     if (v.turn) return 'Turn ' + v.turn.side + (v.turn.metres <= 10 ? ' now' : ' in ' + v.turn.metres + ' m');
-    return 'Bag swaps past gold · ' + v.edge + ' m';
+    return 'Stay inside the ring · ' + v.edge + ' m';
   }
   if (v.wrong) return 'Turn around';
   if (v.lotLeft !== null && v.stashAt) return 'Park for the stash';
@@ -121,8 +121,8 @@ function hint(v: TagView, touch: boolean) {
   if (v.rivalAt && v.rivalAt.metres > 95) return 'Keep driving to catch up';
   if (s.count === 2) return 'One more splash!';
   if ((!v.lesson && v.t > 4) || s.onIt > 2) return '';
-  if (s.fair || s.count) return touch ? 'Hold SPLASH · 3 to pop' : 'Hold F · 3 splashes to pop';
-  return touch ? 'Hold SPLASH to drive' : 'Hold W to chase the bag';
+  if (s.fair || s.count) return touch ? '3 splashes pop the bag' : 'Hold F · 3 splashes to pop';
+  return touch ? 'Hold SPLASH to chase the bag' : 'Hold W to chase the bag';
 }
 
 export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(function TagHud({ game, touch = false }, ref) {
