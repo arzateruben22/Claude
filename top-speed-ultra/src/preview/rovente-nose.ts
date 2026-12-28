@@ -229,7 +229,7 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     // the upper blade: the bonnet runs on past its cut to a thin edge over the slot
     const root = row((u) => { const x = X1 * u, y = brow(x) + 0.03; return p(x, y - 0.003, skin(x, y)); });
     // (outside the beak it folds down as a hard eyelid over the lamp, deepest at the nose, so the eye is cut at a slant)
-    const fold = (d: number, dy = 0) => row((u) => { const x = X1 * u; return p(x, brow(x) - 0.006 - lid(x) + dy, zE(x) + (0.02 + 0.3 * clamp((x - 0.27) / 0.075, 0, 1)) * out(x) + d); });
+    const fold = (d: number, dy = 0) => row((u) => { const x = X1 * u; return p(x, brow(x) - 0.006 - lid(x) + dy, zE(x) + (0.22 + 0.1 * clamp((x - 0.27) / 0.075, 0, 1)) * out(x) + d); });
     // (every crease with a narrow bevel, so the light catches it)
     const lipB = row((u) => { const x = X1 * u; return p(x, brow(x) - 0.0025, zE(x) + 0.004); }), lipC = row((u) => { const x = X1 * u; return p(x, brow(x) - 0.007, zE(x)); });
     bands('paint', [root, lipB, lipC, fold(0)], 1);
@@ -258,10 +258,10 @@ export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, t
     // the beak: two facets either side of a ridge, drawn down to a point
     // (its lower edge is the wing line, and it comes back to the lower blade's face at its outer end)
     const beak = (t: number) => row((u) => {
-      const x = XB * u, y0 = brow(x) - 0.006, z0 = lerp(zE(x) - 0.002, lerp(zE(0) + 0.05, zLow(XB) - 0.002, u), t);
+      const x = XB * u, y0 = brow(x) - 0.007, z0 = lerp(zE(x) - 0.0008, lerp(zE(0) + 0.05, zLow(XB) - 0.002, u), t);
       return p(x, lerp(y0, wing(x), t), z0);
     }, 20);
-    sheet('paint', [beak(0), beak(1)], 1);
+    bands('paint', [beak(0).map((q) => v3(q.x, q.y + 0.004, q.z + 0.007)), beak(0), beak(1)], 1);
     black([beak(1), beak(1).map((q) => v3(q.x, q.y + 0.03, q.z + 0.2))]);
 
     // (its side closed back to the wall, so nothing shows between the brow, the fang and the bonnet)
