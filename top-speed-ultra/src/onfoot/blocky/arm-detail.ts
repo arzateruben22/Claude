@@ -163,7 +163,8 @@ export type Weave = 'suit' | 'knit' | 'rib' | 'plain';
 /** what a point of the sleeves' mesh is (`aRest.w`, plus how much it folds, 0..0.9) */
 export const CLOTH = { none: 0, weave: 1, shirt: 2, rib: 3, strap: 4, mesh: 5, polished: 6 } as const;
 /** how much cloth a tile covers round the arm and along it (mm) */
-const CLOTH_MM: Record<Weave, number> = { suit: 22, knit: 20, rib: 20, plain: 16 };
+// (the rib: 12 mm a repeat of six ribs, 2 mm a rib. It was 20, and beside the owner's picture of Leila's sleeve, 2026-12-28, its ribs were twice as broad as hers and as deep as corduroy)
+const CLOTH_MM: Record<Weave, number> = { suit: 22, knit: 20, rib: 12, plain: 16 };
 const clothT = new Map<Weave, THREE.DataTexture>(); let foldT: THREE.DataTexture | null = null;
 /** red, green: slope; blue: its thread's tone (half: the cloth's own); alpha: how much light a thread's top takes */
 function clothTile(k: Weave): THREE.DataTexture {
@@ -178,7 +179,7 @@ function clothTile(k: Weave): THREE.DataTexture {
     } else {
       // stitches: columns of V's; a rib's columns stand up in rows
       const n = k === 'rib' ? 12 : 14, m = k === 'rib' ? 18 : 20, x = u * n, c = x - Math.floor(x) - 0.5, leg = Math.abs(c) * 2, y = v * m + leg * 0.62, st = 0.5 + 0.5 * Math.cos(TAU * y), leg1 = Math.sin(Math.PI * Math.min(1, leg * 0.94 + 0.03)) ** 0.7;
-      const up = k === 'rib' ? Math.cos(TAU * u * 6) : 0; h = 0.13 * leg1 * (0.55 + 0.45 * st) + 0.34 * up; t = 0.5 + 0.2 * (leg1 - 0.75) + 0.12 * (st - 0.5) + 0.13 * up + 0.12 * (warp(u, v) - 0.5);
+      const up = k === 'rib' ? Math.cos(TAU * u * 6) : 0; h = 0.13 * leg1 * (0.55 + 0.45 * st) + 0.26 * up; t = 0.5 + 0.2 * (leg1 - 0.75) + 0.12 * (st - 0.5) + 0.09 * up + 0.12 * (warp(u, v) - 0.5);
     }
     H[j * N + i] = h; d[(j * N + i) * 4 + 2] = byte(t); d[(j * N + i) * 4 + 3] = byte(0.5 + 1.2 * (h - 0.05));
   }

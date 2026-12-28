@@ -4,11 +4,12 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms } from './src/onfoot/blocky/arms'; export { characterLook } from './src/game/drivers'; export { change, defaults } from './src/ultra/wardrobe/outfits';
-  export { hasPicture, pictureFit, pictured, pictureData } from './src/onfoot/blocky/picture-hands'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Vector3, Quaternion } from 'three';` },
-  bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
+  export { hasPicture, pictureFit, pictured, pictureData } from './src/onfoot/blocky/picture-hands'; export { WHEEL_AT, WHEEL_TILT, EYE } from './src/preview/spec'; export { Vector3, Quaternion } from 'three'; export { rimFor } from './src/onfoot/blocky/rims';` },
+  bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}', __HALO__: 'true' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], WHO = M.pictured();
-const lookOf = (id, wear) => M.armLookOf(id, M.characterLook('closer', id, WOMEN.includes(id) ? 'f' : 'm', 1).look, wear ? M.change(M.defaults(), wear, 'classic') : undefined);
+// (the two drivers without a name, `driver-m` and `driver-f`, are nobody of the cast: the game gives them a look by presentation alone)
+const lookOf = (id, wear) => id.startsWith('driver') ? M.armLookOf(null, M.characterLook('closer', '', id === 'driver-f' ? 'f' : 'm', 1).look) : M.armLookOf(id, M.characterLook('closer', id, WOMEN.includes(id) ? 'f' : 'm', 1).look, wear ? M.change(M.defaults(), wear, 'classic') : undefined);
 const arms = (id, o = {}) => M.buildBlockyArms({ look: lookOf(id), quality: 'high', rim: 'shared', roundTach: true, ...o });
 const mesh = (A, name) => A.group.children.find((m) => m.name === name);
 const sum = (A) => { const h = createHash('sha1'); for (const m of A.group.children) if (m.isMesh) { h.update(m.name); h.update(Buffer.from(m.geometry.attributes.position.array.buffer)); h.update(String(m.geometry.drawRange.count)); } return h.digest('hex'); };
@@ -44,7 +45,9 @@ test('the cockpit asks for them: on High they hold the shared rim, and the arms 
     assert.equal(mesh(plain, 'skin-picture'), undefined, `${id}: a picture mesh nobody asked for`); assert.ok(mesh(pic, 'skin-picture')?.isSkinnedMesh, `${id}: no picture mesh`);
     assert.equal(mesh(pic, 'skin-picture').skeleton, mesh(pic, 'sleeves').skeleton, `${id}: not on the arms' own bones`);
     assert.equal(mesh(pic, 'skin-picture').geometry.drawRange.count, 0, `${id}: drawn before its texture is there`); assert.ok(mesh(pic, 'skin-picture').visible && mesh(pic, 'skin-picture').material.map, `${id}: not in the scene with a picture from the start, so its program would be made on the road`); assert.equal(mesh(pic, 'skin').visible, true, `${id}: no hand at all until then`);
-    assert.equal(pic.stats.calls, plain.stats.calls, `${id}: more of the arms' own meshes`);
+    // (the same meshes of the arms' own, or one fewer: the picture wears no bangle, so the unnamed woman's, the only metal she has at the wheel, is not built beside it)
+    const own = (A) => A.group.children.filter((m) => m.isMesh && m.name !== 'skin-picture').map((m) => m.name).join();
+    assert.ok(own(pic) === own(plain) || (own(plain) === own(pic) + ',metal' && id === 'driver-f'), `${id}: the arms' own meshes are ${own(pic)}, without the picture ${own(plain)}`); assert.ok(pic.stats.calls <= plain.stats.calls, `${id}: more of the arms' own meshes`);
     // (the sleeve's wrist end is at the picture's wrist: the forearm bone runs to it)
     const f = M.pictureFit(id), q = new M.Quaternion().setFromAxisAngle(new M.Vector3(1, 0, 0), M.WHEEL_TILT);
     pic.setWheelAngle(0, 0); for (const side of [0, 1]) { const w = new M.Vector3(...f.wrist[side]).applyQuaternion(q).add(M.WHEEL_AT), p = pic.sunPoints[side * 3 + 1]; assert.ok(p.distanceTo(w) < 0.002, `${id} side ${side}: the wrist is ${(p.distanceTo(w) * 1000).toFixed(1)} mm from the picture's`); }
@@ -52,10 +55,39 @@ test('the cockpit asks for them: on High they hold the shared rim, and the arms 
   }
 });
 
-test('the Low look, another rim and gloved hands keep the hands they had: the same points, the same triangles', () => {
-  for (const id of WHO) for (const [what, o, wear] of [['Low', { quality: 'phone' }], ['the Rovente\'s rim', { rim: 'scarlatta', roundTach: false }], ['the thin rim', { rim: 'thin' }], ['the Halo', { rim: 'halo' }]]) {
+test('the Low look keeps the hands it had: the same points, the same triangles', () => {
+  for (const id of WHO) for (const [what, o] of [['Low', { quality: 'phone' }], ['Low on the Rovente\'s rim', { quality: 'phone', rim: 'scarlatta', roundTach: false }]]) {
     const a = arms(id, o), b = arms(id, { ...o, picture: true });
     assert.equal(mesh(b, 'skin-picture'), undefined, `${id}, ${what}: a picture mesh`); assert.equal(b.stats.tris, a.stats.tris, `${id}, ${what}: triangles`); assert.equal(b.stats.calls, a.stats.calls, `${id}, ${what}: draw calls`); assert.equal(sum(b), sum(a), `${id}, ${what}: the arms differ`);
     a.dispose(); b.dispose();
+  }
+});
+
+// (owner, 2026-12-28, the second round: the other wheels too, "the hand must sit ON that rim, not float". The picture's hand is a picture: it stands a little toward the
+// driver of the rim and is right from the seat, where its fingers cover the rim it was made on, the Rossini GT's. On another rim it is the same hand put where that rim is.
+// So, from the seat's eye, each of the hand's points is laid on the wheel's plane and measured against this rim's own band at the grip: the fingers cover the band from its
+// outer edge to its inner one, as they do on the rim they were made on, and the hand goes with the rim, its fingers' outer edge as far past this rim's as past that one's)
+test('every other rim: from the seat the picture hand covers that rim at the grip, on it and not beside it', async () => {
+  const q = new M.Quaternion().setFromAxisAngle(new M.Vector3(1, 0, 0), M.WHEEL_TILT), qi = q.clone().invert(), raw16 = (s) => new Uint16Array(raw(s).buffer), eye = M.EYE.clone().sub(M.WHEEL_AT).applyQuaternion(qi);
+  for (const id of WHO) {
+    const d = await M.pictureData(id), P = raw16(d.pos), W = raw(d.w), on = {};
+    for (const [kind, o] of [['shared', {}], ['scarlatta', { rim: 'scarlatta', roundTach: false }], ['thin', { rim: 'thin' }], ['halo', { rim: 'halo' }]]) {
+      const A = arms(id, { ...o, picture: true }), pm = mesh(A, 'skin-picture'); assert.ok(pm?.isSkinnedMesh, `${id}, ${kind}: no picture mesh on this rim`);
+      const R = M.rimFor(kind)(0), place = pm.userData.place, N = 5, cells = new Uint8Array(N * N); let out = -9, n = 0;
+      // (the rim's band as the eye has it: the two points of its oval section that the eye's line just touches, laid on the wheel's plane the same way)
+      const flat = (p) => eye.clone().lerp(p, eye.z / (eye.z - p.z)), cs = Math.cos(R.roll), sn = Math.sin(R.roll), z = new M.Vector3(0, 0, 1), rn = R.n.clone().multiplyScalar(cs).addScaledVector(z, -sn), rw = R.n.clone().multiplyScalar(sn).addScaledVector(z, cs);
+      const v = R.p.clone().sub(eye), vn = v.dot(rn), vw = v.dot(rw), l = Math.hypot(vn, vw), un = -vw / l, uw = vn / l, h = Math.hypot(R.a * un, R.b * uw), tip = (g) => flat(R.p.clone().addScaledVector(rn, g * un * h).addScaledVector(rw, g * uw * h)).sub(R.p).dot(R.n);
+      const e0 = Math.min(tip(1), tip(-1)), e1 = Math.max(tip(1), tip(-1));
+      for (let v = 0; v < d.verts[0]; v++) if (W[v] < 40) {
+        // (the right hand's own points, in this wheel's frame, then along the eye's line to the wheel's plane)
+        const p = new M.Vector3(...[0, 1, 2].map((k) => d.lo[k] + (P[v * 3 + k] / 65535) * d.span[k])).applyMatrix4(place[0].hand).sub(M.WHEEL_AT).applyQuaternion(qi), f = eye.z / (eye.z - p.z), g = eye.clone().lerp(p, f).sub(R.p);
+        const t = g.dot(R.t), across = g.dot(R.n); if (Math.abs(t) > 0.02) continue;
+        n++; out = Math.max(out, across - e1); if (across > e0 && across < e1) cells[Math.min(N - 1, Math.floor(((t + 0.02) / 0.04) * N)) * N + Math.min(N - 1, Math.floor(((across - e0) / (e1 - e0)) * N))] = 1;
+      }
+      on[kind] = { cover: cells.reduce((a, b) => a + b, 0) / (N * N), out, n }; A.dispose();
+      assert.ok(on[kind].cover >= 0.8 && on[kind].cover >= on.shared.cover - 0.1, `${id}, ${kind}: from the seat the hand covers ${(on[kind].cover * 100).toFixed(0)} % of the rim's band at the grip, ${(on.shared.cover * 100).toFixed(0)} % of the one it was made on`);
+    }
+    for (const kind of ['scarlatta', 'thin', 'halo']) assert.ok(Math.abs(on[kind].out - on.shared.out) < 0.004, `${id}, ${kind}: the fingers pass the rim's outer edge by ${(on[kind].out * 1000).toFixed(1)} mm, on the rim they were made for by ${(on.shared.out * 1000).toFixed(1)} mm`);
+    console.log(id, Object.entries(on).map(([k, v]) => `${k}: covers ${(v.cover * 100).toFixed(0)} %, past the outer edge ${(v.out * 1000).toFixed(1)} mm`).join('; '));
   }
 });

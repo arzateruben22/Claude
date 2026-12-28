@@ -20,7 +20,7 @@ import { armRoom, ROOM_SHOULDER } from '../../preview/hands';
 import { handBasis, highest, PALM, stepHand, withBody, type ArmStep } from '../../preview/hands-step';
 import { reach } from '../../preview/hands-sdf';
 import { EYE, GRIP, WHEEL_AT, WHEEL_TILT } from '../../preview/spec';
-import { rimFor, rimOf } from './rims';
+import { rimFor, rimOf, type RimAt } from './rims';
 export { rimOf };
 import { sunUniform, armRotUniform, worldUniform, withSunShade, paleOf, SUN_PTS } from '../../preview/hands-sun';
 import { patch } from '../../preview/car-kit';
@@ -38,7 +38,7 @@ import { ahead, CUTS, castLook, fitRing, offRim, pressRing, supple, turning, typ
 import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
 import { armMap, clothDetail, skinDetail, CLOTH, type Weave } from './arm-detail';
-import { givesWay, hasPicture, pictureFit, pictureHands, type PictureHands } from './picture-hands';
+import { givesWay, hasPicture, pictureFit, pictureHands, type PictureHands, type PicturePlace } from './picture-hands';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
 export interface ArmLook {
@@ -95,7 +95,7 @@ export function armLookOf(character: string | null | undefined, d: DriverLook, o
 /** the men with light arm hair (owner's brief, 2026-12-28), and how much */
 const HAIR: Partial<Record<HandsId, number>> = { chad: 1, 'mateo-reyes': 0.62, 'danny-tran': 0.5 };
 /** what a long sleeve is made of: a suit's worsted, fine knit, rib knit, or plain cloth */
-const weaveOf = (l: ArmLook): Weave => (l.real === 'chad' && l.sleeve.cuff != null ? 'suit' : l.real === 'leila-farahani' ? 'rib' : l.real === 'chadaline' || l.real === 'jas-cruz' ? 'knit' : 'plain');
+const weaveOf = (l: ArmLook): Weave => (l.real === 'chad' && l.sleeve.cuff != null ? 'suit' : l.real === 'leila-farahani' ? 'rib' : l.real === 'chadaline' || l.real === 'driver-f' || l.real === 'jas-cruz' ? 'knit' : 'plain');
 
 /** a table read between its rows */
 const at2 = (T: number[][], v: number) => { let i = 0; while (i < T.length - 2 && v > T[i + 1][0]) i++; const f = Math.min(1, Math.max(0, (v - T[i][0]) / (T[i + 1][0] - T[i][0]))); return T[i][1] + (T[i + 1][1] - T[i][1]) * f; };
@@ -277,8 +277,30 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   /** a real hand's own frame (mm) to the wheel's (m), the left hand the right one's mirror image; and a direction */
   // (the hands out of the owner's picture, picture-hands.ts: on the shared rim, bare, on the High and Ultra looks. The wrist, and with it the sleeve, the cuff, the watch and the hand
   // with fingers that takes over off the wheel, is where the picture has it: `picAt`, each side's own, in the wheel's frame)
-  const pic = o.picture && high && real && rimKind === 'shared' && look.gloves == null && hasPicture(real) ? pictureFit(real) : null;
-  const picAt = pic ? [0, 1].map((side) => new THREE.Vector3(...pic.wrist[side]).sub(new THREE.Vector3((side ? -1 : 1) * held!.o[0], held!.o[1], held!.o[2]).multiplyScalar(0.001))) : null;
+  const pic = o.picture && high && real && look.gloves == null && hasPicture(real) ? pictureFit(real) : null;
+  // (the picture's hand was made on the shared rim. On another rim it goes where that rim is under the hand: turned with the rim's own line there, and moved by what the rim is thinner or
+  // thicker across and toward the driver, so that the fingers lie on its outer side and its near face as they did. The wheel's frame, the right hand then the left, its mirror image)
+  const picRim = pic ? [0, 1].map((side) => {
+    const fr = (R: RimAt) => { const c = Math.cos(R.roll), s = Math.sin(R.roll), z = new THREE.Vector3(0, 0, 1), n = R.n.clone().multiplyScalar(c).addScaledVector(z, -s), w = R.n.clone().multiplyScalar(s).addScaledVector(z, c); return { m: new THREE.Matrix4().makeBasis(R.t, n, w), n, w }; };
+    const A = rimFor('shared')(0), B = r0, a = fr(A), b = fr(B), m = b.m.clone().setPosition(B.p.clone().addScaledVector(b.n, B.a - A.a).addScaledVector(b.w, B.b - A.b)).multiply(a.m.clone().setPosition(A.p).invert());
+    // (and then as the seat sees it: the rim's outer edge is where the fingers come over it, and a rim's outline from the eye is neither its width nor its depth alone.
+    // What is left between where that edge of the old rim has gone and where this rim's is, across the eye's line, is taken up; along the eye's line nothing changes)
+    const eye = new THREE.Vector3(EYE.x, EYE.y, EYE.z).sub(WHEEL_AT).applyQuaternion(qTilt.clone().invert()), edge = (R: RimAt, f: { n: THREE.Vector3; w: THREE.Vector3 }) => {
+      const v = R.p.clone().sub(eye), vn = v.dot(f.n), vw = v.dot(f.w), l = Math.hypot(vn, vw), un = -vw / l, uw = vn / l, g = un < 0 ? -1 : 1, h = Math.hypot(R.a * un, R.b * uw);
+      return { at: R.p.clone().addScaledVector(f.n, g * un * h).addScaledVector(f.w, g * uw * h), v: v.normalize() };
+    };
+    const ea = edge(A, a), eb = edge(B, b), left = eb.at.clone().sub(ea.at.clone().applyMatrix4(m)); left.addScaledVector(eb.v, -left.dot(eb.v)); m.premultiply(new THREE.Matrix4().makeTranslation(left.x, left.y, left.z));
+    if (rimKind === 'shared') m.identity();
+    const flip = new THREE.Matrix4().makeScale(-1, 1, 1); return side ? flip.clone().multiply(m).multiply(flip) : m;
+  }) : null;
+  const picAt = pic ? [0, 1].map((side) => new THREE.Vector3(...pic.wrist[side]).applyMatrix4(picRim![side]).sub(new THREE.Vector3((side ? -1 : 1) * held!.o[0], held!.o[1], held!.o[2]).multiplyScalar(0.001))) : null;
+  // (each side's place in this car, the arms' frame: the hand with the rim; the forearm's part the same, then turned about the wrist from the elbow it was drawn toward to this arm's own)
+  const picPlace = (side: number): PicturePlace => {
+    const toCar = new THREE.Matrix4().makeRotationFromQuaternion(qTilt).setPosition(WHEEL_AT), hand = toCar.clone().multiply(picRim![side]).multiply(toCar.clone().invert()), w0 = wheelToCar(new THREE.Vector3(...pic!.wrist[side])), w1 = w0.clone().applyMatrix4(hand), e0 = pic!.elbow?.[side];
+    if (!e0) return { hand, fore: hand };
+    const rot = new THREE.Matrix4().extractRotation(hand), was = new THREE.Vector3(...e0).sub(w0).normalize().transformDirection(rot), now = sides[side].E0.clone().sub(w1).normalize(), q = new THREE.Quaternion().setFromUnitVectors(was, now);
+    return { hand, fore: new THREE.Matrix4().makeTranslation(w1.x, w1.y, w1.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(rot).multiply(new THREE.Matrix4().makeTranslation(-w0.x, -w0.y, -w0.z)) };
+  };
   const handToW = (side: number, x: number, y: number, z: number, dir = false) => { const { o: c, ax } = held!, v = new THREE.Vector3(...[0, 1, 2].map((i) => (dir ? 0 : c[i] / 1000) + (ax[0][i] * x + ax[1][i] * y + ax[2][i] * z) / (dir ? 1 : 1000)) as V3); if (side) v.x = -v.x; if (picAt && !dir) v.add(picAt[side]); return v; };
   const realFrame = (side: number): ReturnType<typeof handFrame> => {
     const wristW = handToW(side, 0, 0, 0), kn = [0, 1, 2].map((i) => (held!.kn[1][i] + held!.kn[2][i]) / 2), g = bend(0, A0 * 0.2, 0).p; if (side) g.x = -g.x;
@@ -714,12 +736,35 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     put(clothM, F, ([[-0.003, 0.0006], [-0.0016, 0.0034], [0.0016, 0.0034], [0.003, 0.0012]] as const).map(([v, o]) => Array.from({ length: n + 1 }, (_, j) => at(t1 + v * k, w + o, d + o, ((j % n) / n) * Math.PI * 2))), { bone, wrapJ: true, about: axis, rough: 0.7, color: (i, j) => mulc(lace, (i === 0 || i === 3 ? 0.78 : 1) * under(j, n)) });
   };
   /** a bare forearm: the hand's own arm carried on to the elbow, from just inside where the hand's skin ends */
+  /** beside a bare arm's picture: how much of each of the forearm's own points is drawn while the picture holds the wheel (0 inside the picture's arm, to 1 where the picture has run out) */
+  const picIn = new Map<number, number>();
   const realForearm = (side: number, bone: number, arm?: { elbow: THREE.Vector3; fore: THREE.Vector3; upper: THREE.Vector3; to: number }) => {
     const c = herSkin ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], R = held!.arm, F = { base: 0, u: 1 };
     const row = (r: V3[], i: number, f = foreRow(i) * (1 - (1 - lay[1]) * sm(0, 3, i))) => { const m = [0, 1, 2].map((q) => r.reduce((t, p) => t + p[q], 0) / r.length); return Array.from({ length: r.length + 1 }, (_, j): V3 => { const p = r[j % r.length], w = wheelToCar(handToW(side, m[0] + (p[0] - m[0]) * f, m[1] + (p[1] - m[1]) * f, m[2] + (p[2] - m[2]) * f)); return [w.x, w.y, w.z]; }); };
+    // (under a bare arm's picture, picture-hands.ts: this forearm is what the picture's skin runs out into. There it is as wide as the picture's arm, and stays that much wider
+    // on up the arm; from the wrist to there it grows to that, never wider than what covers it. owner, 2026-12-28: "arms look way too skinny")
+    const pb = pic?.bare?.[side], pw = pic?.bareWide?.[side];
     const P = R.map((r, i) => row(r, i)), rowOf: number[] = [];
+    const under: number[] = [];
+    if (pb && pw) {
+      // (how wide each ring is as the seat sees it, and how far up the arm from the picture's wrist)
+      const eye = new THREE.Vector3(EYE.x, EYE.y, EYE.z), mid = (r: V3[]) => r.slice(0, -1).reduce((t, p) => t.add(new THREE.Vector3(...p)), new THREE.Vector3()).divideScalar(r.length - 1), M0 = P.map(mid), w0 = wheelToCar(handToW(side, 0, 0, 0)), ax = M0[M0.length - 1].clone().sub(M0[0]).normalize(), fs = R.map((_, i) => foreRow(i) * (1 - (1 - lay[1]) * sm(0, 3, i)));
+      const at = P.map((r, i) => { const across = new THREE.Vector3().crossVectors(M0[i].clone().sub(eye), ax).normalize(), d = r.map((p) => new THREE.Vector3(...p).sub(M0[i]).dot(across)); return { up: M0[i].clone().sub(w0).dot(ax), wide: Math.max(...d) - Math.min(...d) }; });
+      const near = at.reduce((b, a) => (Math.abs(a.up - pb[1]) < Math.abs(b.up - pb[1]) ? a : b)), kB = (pw[1] * 0.985) / near.wide;
+      R.forEach((r, i) => { const a = at[i], g = Math.min(1 + (kB - 1) * sm(0, pb[0], a.up), a.up < pb[1] ? ((pw[0] + (pw[1] - pw[0]) * sm(pb[0], pb[1], a.up)) * (0.9 + 0.085 * sm(pb[0], pb[1], a.up))) / a.wide : 9); P[i] = row(r, i, fs[i] * g); under.push(sm(pb[0] - 0.005, pb[1] - 0.008, a.up)); });
+      // (and on the picture's arm's own middle line there, as the seat sees it: the two were up to a centimetre apart, and the picture's dots hung beside this arm. From the
+      // wrist it comes onto that line, keeps it while the picture runs out, and is back on its own a hand's length further up)
+      const pm = pic!.bareMid?.[side];
+      if (pm) {
+        const fore = picPlace(side).fore, m0 = new THREE.Vector3(...pm[0]).applyMatrix4(fore), m1 = new THREE.Vector3(...pm[1]).applyMatrix4(fore);
+        P.forEach((r, i) => {
+          const a = at[i], want = m0.clone().lerp(m1, Math.min(1.6, Math.max(-0.6, (a.up - pb[0]) / (pb[1] - pb[0])))), c = mid(r), look = c.clone().sub(eye).normalize(), d = want.sub(c); d.addScaledVector(look, -d.dot(look)).multiplyScalar(sm(pb[0] * 0.3, pb[0], a.up) * (1 - sm(pb[1], pb[1] + 0.11, a.up)));
+          P[i] = r.map((p): V3 => [p[0] + d.x, p[1] + d.y, p[2] + d.z]);
+        });
+      }
+    }
     // (a man's bare one starts a little further down, just inside the hand's skin: Chad's moving hand has a notch in its edge there that only a cuff ever covered)
-    if (arm && man && cast) P.unshift(row(R[0].map((p) => p.map((x, q) => x - held!.fd[q] * 15) as V3), 0, 0.94));
+    if (arm && man && cast) { P.unshift(row(R[0].map((p) => p.map((x, q) => x - held!.fd[q] * 15) as V3), 0, 0.94)); if (under.length) under.unshift(0); }
     const bend: number[] = P.map(() => 0);
     // (hers goes on through the elbow into the upper arm as one skin, bent between the two bones: it was two parts, and a hard step showed there in a short sleeve)
     if (arm) {
@@ -733,6 +778,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const mid = P.map((r) => [0, 1, 2].map((q) => r.slice(0, -1).reduce((t, p) => t + p[q], 0) / (r.length - 1)) as V3);
     const v0 = put(skinM, F, P, { bone, wrapJ: true, rough: 0.6, about: (p) => { let b = mid[0], d = 1e9; for (const q of mid) { const e = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (e < d) { d = e; b = q; } } return b; }, color: (i) => { rowOf.push(i); return c; } });
     if (cast && wristIn) faceAsForearm(side, v0, rowOf);
+    // (the rings from the wrist to where the picture's skin begins to run out are inside the picture's arm and not drawn while it holds the wheel: its wrist is its own shape.
+    // From there on this arm comes in on the screen's dots as the picture goes out on them, a few millimetres sooner so that no dot is left to neither)
+    if (under.length) for (let v = v0; v < skinM.verts; v++) { const u = under[rowOf[v - v0]] ?? 1; if (u < 1) picIn.set(v, u); }
     if (arm) for (let v = v0; v < skinM.verts; v++) { const w = bend[rowOf[v - v0]]; if (w > 0) skinM.mix.push([v, bone - 1, w]); }
   };
   // ---- what the others wear at the wrist, on the wrist itself: round it, a hair off the skin (or off the sleeve, when it is over one)
@@ -826,7 +874,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const W1 = at(lenF + 0.014 * k), E1 = at(-0.03 * k);                       // (the forearm runs into the back of the hand)
     const hers = herSkin ? TONES.skin : 0xffffff;   // (white: the skin mesh's material carries the tone, or the gloves')
     // (a diamond watch on this wrist: the sleeve and its cuff ride up the arm off it, as they do on a reach for the wheel)
-    const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, pc = pic?.cuff[s.side] ?? null, up = pc ? pc[1] - 0.006 * k : gems && sl.kind === 'long' ? (real ? 0.056 : 0.052) * k : real ? 0.012 * k : 0;   // (pc: the picture's cuff, from where to where on this arm)
+    const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, pc = pic?.cuff[s.side] ?? null, up = pc ? (sl.cuff != null ? pc[1] : pc[0]) - 0.006 * k : gems && sl.kind === 'long' ? (real ? 0.056 : 0.052) * k : real ? 0.012 * k : 0;   // (pc: the picture's cuff, from where to where on this arm)
     // the forearm: the sleeve to the wrist, or skin
     if (look.lace) {
       // (her forearm: rounded at the elbow, fullest a little below it, slim at the wrist)
@@ -889,6 +937,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const mine = (x?: { side: 'L' | 'R' }) => !!x && (x.side === 'L') === sideL;
     /** what a band `w` wide, `x` up from the wrist, goes round: the cuff, and an outfit's ribbing and trims on it where they are the thicker */
     const cloth = (x: number, w: number): [number, number] | null => { if (sl.kind !== 'long') return null; let g = sl.rib != null ? Math.max(0, -ribInset) : 0; for (const t of look.trims ?? []) if (t.part === 'fore' && !t.studs && Math.min(t.from, t.to) * k < x + w / 2 && Math.max(t.from, t.to) * k > x - w / 2) g = Math.max(g, t.grow + 0.0012 + sleeveW * (1 - (taper?.[1] ?? 1)) * Math.min(1, (((t.from + t.to) / 2) * k + up) / lenF)); return [(cuffW + g) / 2, (cuffD + g) / 2]; };
+    // (beside a picture's hand: round the picture's own wrist, which is its width there across and three quarters of that from back to front, and where the picture wears it)
+    const picWide = pic ? pic.watchWide ?? pic.bareWide?.[s.side]?.[0] ?? pic.wide?.[s.side]?.[0] ?? null : null;
+    const picOver = (_at: number): [number, number] | null => (picWide ? [picWide / 2 + 0.0008, picWide * 0.4 + 0.0008] : null), picRide = (at: number) => (pic && picWide ? (pic.watchUp ?? 0.006) - at * k : null);
     if (gems) {
       // the dial on the back of the wrist, toward the driver's eyes, close behind the hand
       const n = s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), t = new THREE.Vector3().crossVectors(fd, n); if (real) n.applyAxisAngle(fd, WATCH_ROLL * -Math.sign(t.dot(handToW(s.side, 1, 0, 0, true).applyQuaternion(qTilt))) * -1), t.crossVectors(fd, n); const o = at(lenF - (pic ? pic.watchUp ?? (pc ? pc[0] - 0.0125 : 0.03) : real ? HANDS[real].watch?.up ?? 0.03 : 0.0225 * k)),   // (beside a picture's hand: against its cuff, where the picture wears it)
@@ -896,14 +947,14 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       diamondWatch(clothM, fb, { o: v(o), a: v(fd), n: v(n), t: v(t) }, real ? watchFit(real) : { hn: foreD / 2 - thin + 0.0006, ht: foreW / 2 - thin + 0.0006, r: 0.0205 * k, band: 0.0205 * k, thick: 0.0034 * k }, DRIVE, gems.band, gems.face);
       if (real) hugWrist(clothM, v0, o, n, t, watchFit(real));
       set.push([v0, clothM.verts]); if (real) { const W = watchFit(real), c = HANDS[real].watch!.up; worn2[s.side].push([(c - W.band / 2) * 1000, (c + W.band / 2) * 1000]); }
-    } else if (cast && mine(look.watch)) wristWatch(s.side, fb, look.watch!, cloth(0.024 * k, 0.018), up);
+    } else if (cast && mine(look.watch)) wristWatch(s.side, fb, look.watch!, picOver(0.024) ?? cloth(0.024 * k, 0.018), picRide(0.024) ?? up);
     else if (mine(look.watch)) {
       const w = look.watch!;
       limb(metalM, fb, at(lenF - 0.034 * k), at(lenF - 0.014 * k), wristW + 0.008, wristD + 0.008, s.up, w.band, 0.005, 0.3);
       const c = at(lenF - 0.024 * k).addScaledVector(s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), wristD / 2 + 0.006);
       limb(clothM, fb, c.clone().addScaledVector(fd, -0.012 * k), c.clone().addScaledVector(fd, 0.012 * k), 0.026 * k, 0.008, s.up, w.face, 0.004, 0.3);
     }
-    if (cast && mine(look.fitBand)) fitnessBand(s.side, fb, look.fitBand!, cloth(0.026 * k, 0.014), up);
+    if (cast && mine(look.fitBand)) fitnessBand(s.side, fb, look.fitBand!, picOver(0.026) ?? cloth(0.026 * k, 0.014), picRide(0.026) ?? up);
     else if (mine(look.fitBand)) {
       // (a thin fitness band and its small screen, both in the cloth's mesh: on bare arms the only thing in it)
       const w = look.fitBand!, n = s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), c = at(lenF - 0.027 * k), o = c.clone().addScaledVector(n, wristD / 2 + 0.004), o2 = c.clone().addScaledVector(n, wristD / 2 + 0.0068);
@@ -917,7 +968,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       roundWrist(clothM, fb, s.side, end, wide, 0.0022, null, 0.0003, santa ? 0x6b4228 : 0x2c2e38, santa ? 0.5 : 0.55);
       if (!santa) roundWrist(clothM, fb, s.side, end, wide * 0.4, 0.0031, null, 0.0003, 0xb9c0ca, 0.35);
     }
-    if (cast && mine(look.bangle)) roundWrist(metalM, fb, s.side, 0.022 * k + up, 0.0042, 0.0026, cloth(0.022 * k, 0.005), 0.0012, look.bangle!.color, 0.3, 1);
+    if (pic) { /* (the picture wears none) */ } else if (cast && mine(look.bangle)) roundWrist(metalM, fb, s.side, 0.022 * k + up, 0.0042, 0.0026, cloth(0.022 * k, 0.005), 0.0012, look.bangle!.color, 0.3, 1);
     else if (mine(look.bangle)) limb(metalM, fb, at(lenF - 0.03 * k), at(lenF - 0.02 * k), wristW + 0.012, wristD + 0.012, s.up, look.bangle!.color, 0.004, 0.3);
   }
 
@@ -932,6 +983,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // (Luna: one skin, one way of drawing it, for her hands and for what shows through the lace: the colour is in the points, and the
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
   if (herSkin) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
+  // (beside a bare arm's picture the game's own skin is the picture's forearm's tone, so that the one runs out into the other unseen, and the hand that leaves the wheel is the colour of the one that held it)
+  if (pic?.skin && bareSkin && !herSkin) skinMat.color.setRGB(pic.skin[0], pic.skin[1], pic.skin[2]);
   if (real) handSkin(skinMat);
   // (the skin's and the cloth's own detail, on every look but the Low one)
   const fine = high && !!held, bareFine = fine && !glove, weave: Weave | null = fine && !look.lace && sl.kind === 'long' ? weaveOf(look) : null;
@@ -1014,6 +1067,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const a = boneOf(real, rimKind, r.finger, r.joint), b = boneOf(real, key, r.finger, r.joint), v3 = (p: V3) => new THREE.Vector3(...p), fr = (d: THREE.Vector3, n: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, n, new THREE.Vector3().crossVectors(d, n)));
       const q0 = fr(v3(a.d), v3(a.n)), e = k > 0 ? 1 : 0, way = k > 0 && k < 1, q = q0.clone().slerp(fr(v3(b.d), v3(b.n)), e).multiply(q0.clone().invert()), o0 = v3(a.o), o1 = o0.clone().lerp(v3(b.o), e), T = turnTo(key), bone = 4 + r.finger * 3 + (r.finger === 4 ? 1 : r.joint); T.at(k);
       const off = e && r.own ? laid(r, key) : null, set = way && r.own ? laid(r, rimKind) : r.p;
+      // (the picture's hand on the wheel has its own rings in it, where its own fingers are: the game's are drawn in to nothing at the wrist until the hand sets out)
+      if (k === 0 && pic?.rings && picture?.ready()) { for (let v = r.from; v < r.to; v++) toBind(P, v, side, 0, 0, 0, false); P.addUpdateRange(r.from * 3, (r.to - r.from) * 3); continue; }
       for (let v = r.from; v < r.to; v++) {
         const i = (v - r.from) * 3; if (off) mp.fromArray(off, i); else mp.set(r.p[i] + (r.whole[i] - r.p[i]) * e, r.p[i + 1] + (r.whole[i + 1] - r.p[i + 1]) * e, r.p[i + 2] + (r.whole[i + 2] - r.p[i + 2]) * e).sub(o0).applyQuaternion(q).add(o1); const p = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [set[i], set[i + 1], set[i + 2]], [mp.x, mp.y, mp.z], false); toBind(P, v, side, p[0], p[1], p[2], false);
         mp.set(r.n[i], r.n[i + 1], r.n[i + 2]).applyQuaternion(q); const m = !way ? [mp.x, mp.y, mp.z] : T.ring(bone, [r.n[i], r.n[i + 1], r.n[i + 2]], [mp.x, mp.y, mp.z], true); toBind(N, v, side, m[0], m[1], m[2], true);
@@ -1032,7 +1087,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (on !== shown[s]) { shown[s] = on; turned = true; }
       // (the picture's hand holds the wheel; as a hand sets out it gives way to the one with fingers over the first third of the way, and takes over again as that one comes back)
       if (picture?.ready()) { const f = on ? Math.min(1, k / PIC_TURN) : 0; if (f !== picShare.value.getComponent(s)) { picShare.value.setComponent(s, f); turned = true; } pictured[s] = f === 0; }
-      if (on && (Math.abs(k - lastK[s]) > 1e-4 || of.fresh || key !== lastKey[s])) moveHand(s, key!, k); else if (!on && lastK[s] > 0) moveRings(s, 'relaxed', 0);
+      if (on && (Math.abs(k - lastK[s]) > 1e-4 || of.fresh || key !== lastKey[s])) moveHand(s, key!, k); else if (!on && lastK[s] !== 0) moveRings(s, 'relaxed', 0);
       lastK[s] = k; lastKey[s] = key; of.fresh = false;
     }
     if (turned) showHands();
@@ -1065,7 +1120,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
     if (!M.verts) continue;
-    const geo = M.build(); if (M === skinM && real) handIndex(geo); if (M === skinM && mapT) skinRest(geo); if (M === clothM && weave) clothRest(geo);
+    const geo = M.build(); if (M === skinM && real) handIndex(geo);
+    // (which of the skin's points are the arm's own and not a hand's: a bare forearm stays when the picture's hand takes the hand's place)
+    if (M === skinM && pic) { const a = new Float32Array(skinM.verts); for (const i of skinM.idx) a[i] = 1; for (const [v, u] of picIn) a[v] = u; geo.setAttribute('aPicArm', new THREE.BufferAttribute(a, 1)); } if (M === skinM && mapT) skinRest(geo); if (M === clothM && weave) clothRest(geo);
     const mesh = new THREE.SkinnedMesh(geo, mat);
     mesh.name = name;
     if (M === clothM && real) clothGeo = geo;
@@ -1083,7 +1140,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     group.add(m);
   }
   if (pic && handGeo) {
-    picture = pictureHands(real!, skeleton, picShare, HANDS[real!].skin, () => { lastK[0] = lastK[1] = -1; });
+    // (each side's place in this car, the arms' frame: the hand with the rim; the forearm's part the same, then turned about the wrist from the elbow it was drawn toward to this arm's own)
+    const place = [0, 1].map(picPlace);
+    picture = pictureHands(real!, skeleton, picShare, driver ? look.skin : HANDS[real!].skin, place, () => { lastK[0] = lastK[1] = -1; });
+    if (driver) picture.tint(look.skin, pic.tone);
     withSunShade(picture.mesh.material as THREE.Material, sunU, rotU, worldU, outU); givesWay(skinMat, picShare, false); group.add(picture.mesh);
   }
   // (getting out and in: an arm of which only fingers are left at the picture's lower edge is not drawn, and one that is nowhere in it stays as it was; hands-step.ts PALM. Measured on
@@ -1119,7 +1179,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     setTone(hex: number) {
       if (!bareSkin || (look.shaped && !driver)) return;
       if (overBare && handGeo) { const C = handGeo.attributes.color as THREE.BufferAttribute, A = C.array as Float32Array, was = skinMat.color.clone(), n = new THREE.Color(hex), q = [was.r / n.r, was.g / n.g, was.b / n.b]; for (const v of handVerts) for (let i = 0; i < 3; i++) A[v * 3 + i] *= q[i]; C.needsUpdate = true; }   // (the glove keeps its colour)
-      skinMat.color.setHex(hex); if (!driver || !handGeo || glove) return;
+      skinMat.color.setHex(hex); if (driver && pic) picture?.tint(hex, pic.tone); if (!driver || !handGeo || glove) return;
       const C = handGeo.attributes.color as THREE.BufferAttribute, T = toneOf(hex), s = new THREE.Color(hex), p = new THREE.Color(T.palm), n = new THREE.Color(T.nail).lerp(s, HANDS[real!].shape.nail.bed), rp = [p.r / s.r, p.g / s.g, p.b / s.b], rn = [n.r / s.r, n.g / s.g, n.b / s.b], A = C.array as Float32Array;
       for (let i = 0; i < tones.length; i += 7) for (let q = 0; q < 3; q++) { const l = tones[i + 2 + q], part = tones[i + 1], x = part ? l : l * (1 + (rp[q] - 1) * tones[i + 5]), f = tones[i + 6]; A[tones[i] * 3 + q] = (part ? rn[q] : 1) * (x + (1 - x) * f); }
       C.needsUpdate = true;
