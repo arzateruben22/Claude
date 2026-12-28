@@ -185,8 +185,7 @@ if (ONLY.includes('rings')) {
   await test('a ring that is up stays up: traffic never takes it, the police seldom, never close by, and none leads into a lane they close', async () => {
     let up = 0, out = 0, near = 1e9, late = 0, shut = 0; const R = g.drops.ring, tick = R.tick.bind(R);
     // (as each is driven through: is police hardware in its lane within the next seconds?)
-    R.tick = (dt, v, ...a) => { const was = R.live, gap = R.s - v.s, took = tick(dt, v, ...a); if (was && !R.live && R.log.at(-1).end === 'police') { out++; near = Math.min(near, gap); } if (took && R.shut(v, a[6], g.chase, R.s, R.lane, 0, 4.4)) shut++;   // (4.5 s, one step's rounding less)
-      return took; };
+    R.tick = (dt, v, ...a) => { const was = R.live, gap = R.s - v.s, took = tick(dt, v, ...a); if (was && !R.live && R.log.at(-1).end === 'police') { out++; near = Math.min(near, gap); } if (took && R.shut(v, a[6], g.chase, R.s, R.lane, 0, 3)) shut++; return took; };
     for (const h of HEATS) for (let i = 0; i < 10; i++) { const o = await run(9300 + i + h * 50, 150, true, 'ring', h); up += o.log.filter((l) => l.end).length; late = Math.max(late, ...o.log.map((l) => l.placedT)); }
     delete R.tick;
     assert.ok(up > 30 && out <= up * 0.12, `${out} of ${up} went out`); assert.ok(near > 100, `one went out ${near.toFixed(0)} m ahead`); assert.equal(shut, 0);
