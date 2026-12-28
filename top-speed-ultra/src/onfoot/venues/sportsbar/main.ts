@@ -1201,7 +1201,7 @@ async function main(page: Embed, options: MountOptions) {
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
     if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
-    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress), night);   // (StepLight.ts)
+    if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();
     unlightCar();
