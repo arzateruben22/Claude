@@ -91,11 +91,14 @@ function bring(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, 
 /** a bite out of the basket: you bow to it (the back, then the head) and it comes up under your chin: the wrist this far from the lips
  *  (forward, down, to the side). The right hand stays where it is, with the glass or without */
 export const BITE = { chest: 7 * DEG, head: 13 * DEG, fwd: 0.1, down: 0.15, side: 0.09 };
+/** over a table: how wide glass and basket are with the hand, how far under the middle of the grip each may come to the top, and how far
+ *  along from the wrist the basket is */
+export const REST = { on: 0.12, wide: [0.1, 0.13], under: [GLASS.grip + 0.012, 0.085] };
 /** your two hands with what is in them, after your clips each frame (2026-12-28): the glass in the right, the basket in the left, eased
  *  in and out over a quarter second, out in front of you, over a lap or beside a hip, never in them. A sip, a toast or a gulp of water
  *  (the `drink` clip) takes the rim to your lips, tips the glass and brings it back: how far comes from the clip itself, whoever started it */
 export class Holding {
-  private of: Person | null = null; private k = [0, 0]; private bones: (THREE.Object3D | null)[][] = []; private head: THREE.Object3D | null = null; private chest: THREE.Object3D | null = null;
+  private of: Person | null = null; private k = [0, 0]; private rise = [0, 0]; private bones: (THREE.Object3D | null)[][] = []; private head: THREE.Object3D | null = null; private chest: THREE.Object3D | null = null;
   private q = new THREE.Quaternion(); private ax = new THREE.Vector3(); private to = new THREE.Vector3();
   /** how the glass leans now, in the world (nothing: it stands upright) */
   readonly lean = new THREE.Quaternion();
@@ -105,8 +108,8 @@ export class Holding {
     to.addScaledVector(f, BITE.fwd); to.y -= BITE.down; to.x += f.z * BITE.side; to.z -= f.x * BITE.side;
     hand.updateWorldMatrix(true, false); bring(arm, fore, hand, to.lerp(hand.getWorldPosition(this.ax), 1 - k));
   }
-  step(p: Person, dt: number, glass: boolean, basket: boolean, clips: ClipLayer) {
-    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); this.head = p.group.getObjectByName('head') ?? null; this.chest = p.group.getObjectByName('chest') ?? null; }
+  step(p: Person, dt: number, glass: boolean, basket: boolean, clips: ClipLayer, over?: (x: number, z: number, r: number) => number | null) {
+    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = this.rise[0] = this.rise[1] = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); this.head = p.group.getObjectByName('head') ?? null; this.chest = p.group.getObjectByName('chest') ?? null; }
     this.lean.identity();
     clips.boat(p, basket); const bite = basket ? clips.biting(p) * this.k[1] : 0, head = this.head;
     if (bite > 0) { this.chest?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.chest * bite)); head?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.head * bite)); }
@@ -115,6 +118,15 @@ export class Holding {
       const e = u * u * (3 - 2 * u), up = i ? 0 : e * clips.sipping(p), [arm, fore, hand] = this.bones[i];
       carry(p, SIDES[i], e, this.q, this.ax, arm, fore, hand);
       if (!arm || !fore || !hand) continue;
+      // over a table: up until what is held (and the hand under the basket) is clear of its top
+      if (over) {
+        hand.updateWorldMatrix(true, false); const w = hand.getWorldPosition(this.to), at = this.ax, u = hand.userData;
+        if (i) at.copy(hand.position).normalize().multiplyScalar(REST.on).applyQuaternion(fore.getWorldQuaternion(this.q)).add(w);
+        else { if (u.palmWay) at.copy(u.palmAt as THREE.Vector3).addScaledVector(u.palmWay as THREE.Vector3, (u.palm as number) + 0.04); else at.copy(hand.children.find((c) => c.name === 'fingR')?.position ?? at.set(0, 0, 0)).multiplyScalar(0.55); at.applyMatrix4(hand.matrixWorld); }
+        const top = over(at.x, at.z, REST.wide[i]);
+        this.rise[i] += ((top === null ? 0 : Math.max(0, top - at.y + REST.under[i])) - this.rise[i]) * (1 - Math.exp(-7 * dt));
+        if (this.rise[i] > 1e-4) { w.y += this.rise[i] * e; bring(arm, fore, hand, w); if (!i) level(hand, e, this.q, this.ax); }
+      }
       if (i && bite > 0 && head) this.lift(p, head, bite, arm, fore, hand);
       if (up <= 0) continue;
       // (upright until it is nearly there, then tipped)

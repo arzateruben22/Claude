@@ -29,7 +29,7 @@ import { HousePlayer, HOUSE_NAME } from './house';
 import { loadSave, writeSave, SaveData, TOKENS_LABEL, SAVE_LABEL, GOALS, GoalId, tonightsThree, EARN } from '../../engine/sim/tokens';
 import { hash32, mulberry } from '../../engine/sim/rng';
 import { LEAGUES, crestSvg, CHANNEL_NAMES } from '../../engine/sim/leagues';
-import { TYPES, placed, surfaces, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
+import { TYPES, placed, surfaces, tableTop, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
 import { Holding } from '../../engine/hold-pose';
@@ -1289,13 +1289,14 @@ export class BarLife {
   // ------------------------------------------------------------------------------------------------ drawing
   private _m = new THREE.Matrix4(); private _v = new THREE.Vector3(); private _q = new THREE.Quaternion(); private _s = new THREE.Vector3(); private _col = new THREE.Color();
   private hold = new Holding();
+  private overTable = (x: number, z: number, r: number) => { const [u, v] = this.ctx.F.toFrame(x, z); return tableTop(u, v, r); };
   /** your avatar's clips (after the builder's update), and over them the arm with what you hold */
   private afterAvatar(dt: number, hide: boolean) {
     const p = this.ctx.person(); if (!p) return;
     void hide;
     this.clips.apply(p, dt);
     // (a game has both arms to itself)
-    const free = !this.games.mine; this.hold.step(p, dt, free && !!this.held.drink, free && !!this.held.food, this.clips);
+    const free = !this.games.mine; this.hold.step(p, dt, free && !!this.held.drink, free && !!this.held.food, this.clips, this.overTable);
   }
   /** every item instance this frame: what you hold, what the staff carry, the empties */
   private drawItems() {
