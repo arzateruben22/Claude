@@ -2529,6 +2529,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 **2026-12-27, ~9:30 PM PT: "Give me the latest link of OC ultra"** (answered: v118 on the main link, the Vega & Vinnie's link, and that v119 with the Rovente's new front comes to the same link tonight).
 
+- **Work for ChatGPT** (Dec 27, ~9:47 PM PT): "Is there anything ChatGPT can be doing ?". Answer: yes, Cops & Robbers (off, "Coming soon", nobody else works on it; last scored 6/10 for fun). The full task is in
+  `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`; the owner got a short text to paste. It comes back as a pull request from `chatgpt/cops-robbers-open`; it is looked at and tested here, and the mode opens only when the owner says so.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
