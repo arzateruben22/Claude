@@ -36,6 +36,8 @@ export interface Person {
    *  into or out of the seat isn't a walk): a body sliding along a booth's bench is seated */
   seated?(): number;
   dance(shift: number, dip: number, lift: number): void;
+  /** what she wears that hangs, laid again after a clip has bent the hips or the legs (Luna's skirt) */
+  settle?(): void;
   setLod(n: 0 | 1 | 2): void;
   signature?(visible:boolean, elapsedMs?:number): void;
   /** world position of a point between the eyes (for cameras) */
