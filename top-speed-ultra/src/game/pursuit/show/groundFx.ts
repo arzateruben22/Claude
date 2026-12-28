@@ -23,7 +23,7 @@ export const GLOW = 0, POOL = 1, FIRE = 2, JET = 3, SMOKE = 4, PLUME = 5, SPARK 
 export const FADE_M = 9, NOZZLE_M = 4;
 
 /** how high the board is by its width */
-export const BOARD_H = 0.8;
+export const BOARD_H = 0.8, BOARD_Y = 3.3;
 /** "SWAT" (letters 0 to 3) and "OC" (10, 11) as plain strokes, no texture: `w`: the letter and how far across it, and up it (0..1) */
 export const LETTERS = /* glsl */`
 vec2 soft;
@@ -40,7 +40,19 @@ float letters( vec2 w ) {
 	return k;
 }`;
 
+// A board ahead that the rear-view mirror on the screen would cover (uRoof: its left, right and lower edge, -1..1; no mirror: z 9), as
+// from the seat of an upright phone: a low one of a single row, the word and then the arrow, hung between the mirror and the road.
+// x, y: its size, z: how far below its place it hangs (m), w: 1 for the row. (closer than ROW_M the wall itself is there to see)
+const ROW_M = 85;
+export const ROOF = /* glsl */`uniform vec3 uRoof;
+vec4 hang( vec3 foot, vec3 r, float w ) {
+  float h = w * ${BOARD_H.toFixed(2)}; vec4 c = projectionMatrix * viewMatrix * vec4( foot - r * 0.5 * w + vec3( 0.0, h, 0.0 ), 1.0 );
+  float m = max( 0.05, c.w ), x = c.x / m, e = 0.5 * w * projectionMatrix[0][0] / m, up = ( c.y / m - uRoof.z ) * m / projectionMatrix[1][1];
+  if ( m < ${ROW_M}.0 || up < 0.3 * h || min( x + e, uRoof.y ) - max( x - e, uRoof.x ) < 0.3 * e ) return vec4( w, h, 0.0, 0.0 );
+  return vec4( w * 1.5, w * 0.4, clamp( up + w * 0.4 - h, -0.4 * w, ${BOARD_Y.toFixed(2)} ), 1.0 );
+}`;
 const VERT = /* glsl */`
+${ROOF}
 attribute vec3 aPos;
 attribute vec4 aAxis;       // the way it stands, lies or flies, as long as it is (m); w: a seed (GLOW, POOL: where it fades, FADE_M)
 attribute vec4 aP;          // kind, width (m), age 0..1, least size on screen (CSS px)
@@ -68,8 +80,9 @@ void main() {
   } else if ( aP.x > 8.5 ) {                                // BOARD: on its lower right corner, as you face it
     vec3 r = normalize( vec3( aAxis.z, 0.0, -aAxis.x ) );
     if ( dot( aAxis.xyz, cameraPosition - aPos ) < 0.0 ) vP.y = -1.0;      // (its back)
-    mv = viewMatrix * vec4( aPos + r * ( position.x - 0.5 ) * w + vec3( 0.0, ( position.y + 0.5 ) * w * ${BOARD_H.toFixed(2)}, 0.0 ), 1.0 );
-    mv.xyz *= 0.996;                                        // (in front of the panel it hangs on: swat.ts)
+    vec4 b = aP.w > 0.0 ? hang( aPos, r, w ) : vec4( w, w * ${BOARD_H.toFixed(2)}, 0.0, 0.0 ); vP.z = b.w;
+    mv = viewMatrix * vec4( aPos + r * ( position.x - 0.5 ) * b.x + vec3( 0.0, ( position.y + 0.5 ) * b.y - b.z, 0.0 ), 1.0 );
+    mv.xyz *= b.w > 0.5 ? 0.94 : 0.996;                                        // (in front of the panel it hangs on: swat.ts)
   } else if ( dot( aAxis.xyz, aAxis.xyz ) > 1e-6 ) {
     vec3 a = ( viewMatrix * vec4( aAxis.xyz, 0.0 ) ).xyz, s = cross( a, mv.xyz );
     s = dot( s, s ) > 1e-9 ? normalize( s ) : vec3( 1.0, 0.0, 0.0 );
@@ -132,7 +145,8 @@ void main() {
     vec2 p = vec2( vQ.x * 0.5 + 0.5, y ), a = fwidth( p ) + 0.0001; float rim = max( smoothstep( 0.965 - a.x, 0.965 + a.x, abs( vQ.x ) ), smoothstep( 0.955 - a.y, 0.955 + a.y, abs( y * 2.0 - 1.0 ) ) );
     light = mix( vec3( 0.010, 0.013, 0.020 ), vec3( 0.5, 0.53, 0.58 ), rim ) * ( 0.12 + 0.88 * vC.b ); cover = vC.a;
     if ( age > -0.5 ) {
-      float ink = letters( vec2( ( p.x - 0.075 ) / 0.85 * 4.0, ( p.y - 0.64 ) / 0.27 ) );
+      float ink = letters( seed > 0.5 ? vec2( ( p.x - 0.04 ) / 0.57 * 4.0, ( p.y - 0.15 ) / 0.7 ) : vec2( ( p.x - 0.075 ) / 0.85 * 4.0, ( p.y - 0.64 ) / 0.27 ) );
+      if ( seed > 0.5 ) { p = vec2( ( p.x - 0.62 ) / 0.38, 0.32 + ( p.y - 0.5 ) * 0.62 ); a = fwidth( p ) + 0.0001; }      // (the row: hang())
       float s = abs( p.y - 0.32 ), arrow = max( smoothstep( 0.075 - a.x, 0.075 + a.x, p.x ) * ( 1.0 - smoothstep( 0.60 - a.x, 0.60 + a.x, p.x ) ) * ( 1.0 - smoothstep( 0.092 - a.y, 0.092 + a.y, s ) ),
         smoothstep( 0.54 - a.x, 0.54 + a.x, p.x ) * ( 1.0 - smoothstep( -a.y, a.y, s - 0.255 * ( 0.93 - p.x ) / 0.39 ) ) );
       vec2 g = fract( p * vec2( 30.0, 24.0 ) ) - 0.5; float dots = mix( 1.25 * smoothstep( 0.52, 0.30, length( g ) ), 1.0, smoothstep( 0.006, 0.011, a.x ) );      // (near it, the lamps of a real arrow board)
@@ -156,7 +170,7 @@ void main() {
 
 export class GroundFx {
   readonly mesh: THREE.Mesh;
-  readonly u = { uH: { value: 800 }, uTime: { value: 0 }, uSky: { value: 1 }, uBands: { value: 0 } };
+  readonly u = { uH: { value: 800 }, uTime: { value: 0 }, uSky: { value: 1 }, uBands: { value: 0 }, uRoof: { value: new THREE.Vector3(0, 0, 9) } };
   n = 0;                                     // sprites this frame
   dropped = 0;                               // (tests) sprites there was no room for, ever
   sparks = 0; smokes = 0;                    // particles alive

@@ -39,6 +39,7 @@ export interface GroundCtx {
   height: number;                          // the picture's height (CSS px)
   root: THREE.Vector3; psi: number; vx: number; vy: number; traffic: Traffic; eye: THREE.Vector3;
   wide?: boolean;                          // the picture is wider than high
+  roof?: THREE.Vector3;                    // the rear-view mirror on it: its left, right and lower edge, -1..1; z 9 without one
   side?: number;                           // the tangent from its middle to its side edge
   seat?: boolean;                          // the camera is in the car (or on its hood), looking ahead
   net?: Network | null; streets?: StreetGraph | null;      // the freeways, and Anaheim's streets while you are on them
@@ -80,7 +81,7 @@ export class GroundShow {
     this.bar = inst(ug, unitMaterial(), UNITS + SEEN, 'ground-units');
     this.suv = inst(suvGeometry(), gear, UNITS, 'ground-suv'); this.truck = inst(truckGeometry(), gear, 4, 'ground-truck');
     this.strip = inst(stripGeometry(CHASE.spikes.deep), steel, STRIPS, 'ground-strip'); this.can = inst(canGeometry(), blue, CANS, 'ground-nitro');
-    this.fx = new GroundFx(520, 120); this.swat = new SwatShow(inst, this.fx.u.uH);
+    this.fx = new GroundFx(520, 120); this.swat = new SwatShow(inst, this.fx.u);
     this.all = [this.bar, this.suv, this.truck, this.strip, this.can, this.swat.mesh];
     this.tris = this.all.map((m) => triangles(m.geometry));
     this.group.add(this.fx.mesh);
@@ -157,7 +158,7 @@ export class GroundShow {
   frame(X: Chase, v: PlayerView, show: boolean, c: GroundCtx) {
     const F = this.fx, day = c.day, night = 1 - day, dt = Math.min(c.dt, 0.05);
     this.time = c.time; this.still = c.still; this.px = c.root.x; this.pz = c.root.z; this.gear = c.low ? 42 : 130;
-    F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); F.u.uSky.value = 0.4 + 0.5 * day; F.u.uBands.value = c.retro ? 1 : 0;
+    F.u.uTime.value = c.still ? c.time * 0.2 : c.time % 600; F.u.uH.value = Math.max(200, c.height); if (c.roof) F.u.uRoof.value.copy(c.roof); F.u.uSky.value = 0.4 + 0.5 * day; F.u.uBands.value = c.retro ? 1 : 0;
     F.begin();
     let nStrip = 0, nCan = 0; const S0 = this.convoy; this.nSeen = 0;
     if (show || S0.any) { if (!show) this.lift = 0; this.seen.dt = dt; this.seen.low = c.low; this.seen.traffic = c.traffic; this.seen.net = c.net; this.seen.streets = c.streets; const e = 0.96 * (c.side ?? (c.wide ? 1.1 : 0.42)); this.seen.edge = e; this.seen.edgeL = c.seat ? e * 0.85 : e; this.seen.back = c.seat ? 0 : c.side ? clamp((c.root.x - c.eye.x) * Math.sin(c.psi) + (c.root.z - c.eye.z) * Math.cos(c.psi), 0, 14) : c.wide ? 7.8 : 9.4; S0.frame(v, show ? X.heat : 0, this.seen); this.scenery(c, v); }
