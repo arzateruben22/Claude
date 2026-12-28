@@ -61,6 +61,8 @@ export const PICKUP = {
   retry: 1,                             // no spot (a ramp, a busy road): try again this soon
 };
 const MAX = 3;
+const NEAR = 16, GLASS = 3.5;           // m from the driver's eye, from the seat: where it starts to shrink as it comes, and where nothing of it is left
+const POP_NEAR = 0.07;                  // (its pop as you take it, 2 m off and closing: its radius for each metre to the eye, so one size in the picture)
 const GROW = 0.5, POP = 0.3;            // seconds: a new one grows in; a taken one pops up and out
 const GLOW_C = 0.14;                    // the glow's centre, up from the glow texture's foot (the beam rises from it)
 export const PICKUP_COLOR: Record<AbilityId, string> = { clear: '#ffd166', focus: '#b9a6ff', grip: '#7dffa8' };
@@ -167,8 +169,10 @@ export class Pickups {
   }
 
   /** draws them: facing the camera, a slow bob and sway, grown in, popped out; dimmed while you hold an item. `night`
-   * 0..1 lifts the glow and beam; `show` false hides them all (the menu, Free Drive) */
-  frame(cam: THREE.Camera, night: number, holding: boolean, show: boolean) {
+   * 0..1 lifts the glow and beam; `show` false hides them all (the menu, Free Drive). `seat`: seen from the driver's seat: one that
+   * comes up to the windscreen gets no bigger on it from NEAR m on and is gone before the glass (as the gems, pursuit/gems.ts);
+   * how it is taken does not change, and its pop still shows, small */
+  frame(cam: THREE.Camera, night: number, holding: boolean, show: boolean, seat = false) {
     const dim = holding ? 0.42 : 1, glow = (0.7 + 0.3 * clamp(night, 0, 1)) * (holding ? 0.35 : 1);
     for (const k of ABILITY_IDS) { this.discMat[k].color.setScalar(dim); this.glowMat[k].opacity = glow; }
     cam.getWorldPosition(this.eye); cam.getWorldQuaternion(this.face);
@@ -181,9 +185,10 @@ export class Pickups {
       const x = k.x - ORIGIN.x, z = k.z - ORIGIN.z, y = k.y + PICKUP.lift + Math.sin(this.t * 2.2 + k.s) * 0.08 + pop * 0.8;
       sl.disc.position.set(x, y, z); sl.glow.position.set(x, y, z); sl.glow.quaternion.copy(this.face);
       sl.disc.rotation.y = Math.atan2(this.eye.x - x, this.eye.z - z) + Math.sin(this.t * 1.7 + k.s) * 0.35;
-      sl.disc.scale.setScalar(Math.max(1e-3, grow * (1 + pop * 0.4)));
-      sl.glow.scale.set(Math.max(1e-3, 4.4 * grow), Math.max(1e-3, 17.6 * grow), 1);   // (with the disc: 1.375x)
-      sl.disc.visible = sl.glow.visible = grow > 2e-3;
+      const far = seat ? Math.hypot(x - this.eye.x, y - this.eye.y, z - this.eye.z) : 0, size = grow * (seat ? clamp((far - GLASS) / (NEAR - GLASS), k.gone >= 0 ? Math.min(1, POP_NEAR * far) : 0, 1) : 1);
+      sl.disc.scale.setScalar(Math.max(1e-3, size * (1 + pop * 0.4)));
+      sl.glow.scale.set(Math.max(1e-3, 4.4 * size), Math.max(1e-3, 17.6 * size), 1);   // (with the disc: 1.375x)
+      sl.disc.visible = sl.glow.visible = size > 2e-3;
     }
     for (; n < MAX; n++) { const sl = this.slots[n]; sl.disc.visible = false; sl.glow.visible = false; }
   }
@@ -342,10 +347,10 @@ let glowMade: THREE.Texture | null = null;
 export function glowTexture() {
   if (glowMade) return glowMade;
   const t = ownTexture(64, 256, (x, W, H) => {
-  const img = x.createImageData(W, H), cy = H * (1 - GLOW_C), sg = W * 0.28;
+  const img = x.createImageData(W, H), cy = H * (1 - GLOW_C), sg = W * 0.28, edge = Math.exp(-((W / 2 - 1) ** 2) / (sg * sg));   // (nothing left at the sides: 3.7 % there drew the quad's edge)
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const dx = i + 0.5 - W / 2, dy = j + 0.5 - cy;
-    const glow = Math.exp(-(dx * dx + dy * dy) / (sg * sg)) * 0.9;
+    const glow = Math.max(0, Math.exp(-(dx * dx + dy * dy) / (sg * sg)) - edge) / (1 - edge) * 0.9;
     const beam = j < cy ? Math.max(0, 1 - Math.abs(dx) / (W * 0.09)) * Math.pow(j / cy, 1.6) * 0.55 : 0;
     const a = Math.min(1, Math.max(glow, beam)), o = (j * W + i) * 4;
     img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.round(a * 255);
