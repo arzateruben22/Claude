@@ -186,3 +186,8 @@ test('the public and iOS builds do not contain it', async () => {
     }
   } finally { keys.forEach((k, i) => { if (was[i] === undefined) delete process.env[k]; else process.env[k] = was[i]; }); }
 });
+test('its pictures stay out of the public builds, even once the Halo is open to players', async () => {
+  const { outputFiles: [f] } = await build({ entryPoints: ['src/ultra/garageBuild.ts'], bundle: true, format: 'esm', write: false, logLevel: 'error' }), { studyPictures } = await import('data:text/javascript;base64,' + Buffer.from(f.text).toString('base64'));
+  const out = (halo, studies) => ['oc_halo', 'oc_monarch', 'oc_vespera'].map((n) => studyPictures(halo, studies).load(`/x/${n}.webp`) != null);
+  assert.deepEqual(out(false, false), [true, true, false]); assert.deepEqual(out(true, false), [false, true, false]); assert.deepEqual(out(true, true), [false, false, false]);
+});
