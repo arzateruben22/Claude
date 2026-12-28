@@ -1,5 +1,6 @@
 import {takeRewardRoute} from '../ultra/returnRoute';
 import type { Landing } from './garage/landing';
+import { chipOf } from './garage/chips';
 import { Rewards } from '../ultra/Rewards';
 // The store: optional extras, sold honestly. The catalog's listed items (src/store/catalog.json; catalog.ts STORE_LIST,
 // the owner's trim of 2026-11-16 and its updates: a character pack when there is one, the Founders package, and the OC
@@ -188,7 +189,7 @@ function Swatch({ hex, label, mark }: { hex?: string; label?: string; mark?: 'su
 // silver one for the Founder Edition's (the two founder offers never share a look), a blank otherwise
 const markOf = (e: Entitlement) => (e.exclusive === FOUNDER_SKU ? 'sunset' as const : e.exclusive ? 'silver' as const : 'blank' as const);
 function swatchOf(e: Entitlement) {
-  return e.hex ?? e.rim?.hex ?? e.sleeve?.hex ?? e.watch?.dial.hex;
+  return (e.hex && e.type === 'paint' ? chipOf(e.hex) : e.hex) ?? e.rim?.hex ?? e.sleeve?.hex ?? e.watch?.dial.hex;
 }
 // `looks`: what an edition has in the game beyond its grants (catalog.json), a line each, once it is there
 const looksOf = (item: Sku) => (item.looks ?? []).filter((l) => l.in_game).map((l) => l.text);
@@ -412,7 +413,7 @@ function Locker({ game, onGarage }: { game: Game; onGarage: (l: Landing) => void
         <p className="store-q">Paint on your {CAR_NAMES[car] ?? car}</p>
         <div className="store-paints" role="group" aria-label={`Paint on your ${CAR_NAMES[car] ?? car}`}>
           <button className="store-paint" aria-pressed={!on} onClick={() => equipPaint(car, null)}><i className="store-sw factory" aria-hidden="true" />Factory paint</button>
-          {paints.map((p) => <button key={p.id} className="store-paint" data-paint={p.id} aria-pressed={on === p.id} onClick={() => equipPaint(car, p.id)}><Swatch hex={p.hex} />{p.name}<small>{p.finish}</small></button>)}
+          {paints.map((p) => <button key={p.id} className="store-paint" data-paint={p.id} aria-pressed={on === p.id} onClick={() => equipPaint(car, p.id)}><Swatch hex={swatchOf(p)} />{p.name}<small>{p.finish}</small></button>)}
         </div>
         <p className="fine">On the car you drive. Change cars in the Garage; each car keeps its own paint.</p>
       </>}

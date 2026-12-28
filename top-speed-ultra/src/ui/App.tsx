@@ -74,6 +74,7 @@ import { BestsRecords, BestsCard, fmtScore } from './BestsCard';
 import { storeReturnPending } from '../store/payments';
 import { equippedPaint } from '../store/locker';
 import { wornLook } from './garage/colors';
+import { chipCss } from './garage/chips';
 import { CarPicture } from './CarPicture';
 import { OcLockup } from './Mark';
 import {ProfileMedal} from '../ultra/Rewards';
@@ -1473,7 +1474,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
               if (owner) game.chooseOwnerCar(c.id); else book.choose(c.id);
               game.applyCarChoice(); onPick();
             }}>
-            <i className="sw" aria-hidden="true" style={{ background: '#' + hex.toString(16).padStart(6, '0') }} />
+            <i className="sw" aria-hidden="true" style={{ background: chipCss(hex) }} />
             <b>{c.name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
             {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
