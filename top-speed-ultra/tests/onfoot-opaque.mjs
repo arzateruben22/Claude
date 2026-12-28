@@ -25,10 +25,12 @@ for (const quality of list('qualities', 'ultra,high,low')) for (const time of li
     window.requestAnimationFrame = (cb) => raf((t) => { const c = window.__game?.crossing; if (c && !Object.hasOwn(c, 'clock')) c.clock = () => (c.progress >= window.HOLD ? 0 : 1 / 16); cb(t); });
     // (read in the same task as a draw: the canvas keeps nothing after it)
     window.READ = () => { window.__onfoot.render(); const cv = document.getElementById('view'), w = cv.width, h = cv.height, k = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0);
-      const d = x.getImageData(0, 0, w, h).data; let n = 0, min = 255; const box = [w, h, -1, -1]; for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { n++; if (d[i] < min) min = d[i]; const z = i >> 2, X = z % w, Y = z / w | 0; box[0] = Math.min(box[0], X); box[1] = Math.min(box[1], Y); box[2] = Math.max(box[2], X); box[3] = Math.max(box[3], Y); }
-      return { n, share: +(100 * n / (w * h)).toFixed(2), min, box: n ? box.map((v, i) => +(v / (i % 2 ? h : w)).toFixed(2)) : null }; };
+      const d = x.getImageData(0, 0, w, h).data; let n = 0, min = 255, sum = 0; for (let i = 0; i < d.length; i += 4 * 997) sum = (sum * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1e9; const box = [w, h, -1, -1]; for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { n++; if (d[i] < min) min = d[i]; const z = i >> 2, X = z % w, Y = z / w | 0; box[0] = Math.min(box[0], X); box[1] = Math.min(box[1], Y); box[2] = Math.max(box[2], X); box[3] = Math.max(box[3], Y); }
+      return { sum, n, share: +(100 * n / (w * h)).toFixed(2), min, box: n ? box.map((v, i) => +(v / (i % 2 ? h : w)).toFixed(2)) : null }; };
   }, { car, quality, time });
-  const look = async (name, first = false) => { const r = await p.evaluate(() => window.READ()); views++; if (r.n) { fails.push(`${run} | ${name}: ${r.share} % of the picture see-through, down to alpha ${r.min}, in ${r.box}`); console.log('  SEE-THROUGH ' + fails.at(-1)); }
+  const seen = new Set(), look = async (name, first = false) => {
+    // (the page's own loop places the camera: a view counts once it has drawn itself twice since it was asked for)
+    const f = await p.evaluate(() => window.__onfoot.frames); await p.waitForFunction((n) => window.__onfoot.frames >= n + 2, f); const r = await p.evaluate(() => window.READ()); views++; if (seen.has(r.sum)) fails.push(`${run} | ${name}: the same picture as an earlier view, so it was not looked at`); seen.add(r.sum); if (r.n) { fails.push(`${run} | ${name}: ${r.share} % of the picture see-through, down to alpha ${r.min}, in ${r.box}`); console.log('  SEE-THROUGH ' + fails.at(-1)); }
     if (out && (r.n || first)) { await p.screenshot({ path: `${out}/${String(++pics).padStart(3, '0')}-${run.replaceAll(' ', '-')}-${name.replaceAll(' ', '-')}.png`, timeout: 200000 }); } };
   await p.goto(pathToFileURL(html).href); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
   await p.evaluate((v) => { const g = window.__game, go = g.getOut.bind(g); g.getOut = async () => { g.getOut = go; return false; }; void g.jumpToVenue(v); }, venue);
@@ -37,7 +39,6 @@ for (const quality of list('qualities', 'ultra,high,low')) for (const time of li
   await p.evaluate((h) => { window.HOLD = h; void window.__game.getOut(); }, HOLDS[0]);
   for (const h of HOLDS) { await p.evaluate((x) => { window.HOLD = x; }, h); await p.waitForFunction((x) => window.__game.crossing?.progress >= x && window.__onfoot, h); await look(`step ${h}`, h === HOLDS[0]); }
   await p.evaluate(() => { window.HOLD = 2; }); await p.waitForFunction(() => window.__game.venueState?.phase === 'foot' && !(window.__game.crossing?.progress < 1));
-  await p.evaluate(() => window.__onfoot.freeze(true));
   for (let a = 0; a < 8; a++) { await p.evaluate((d) => window.__onfoot.look(d, -8), a * 45); await look(`beside the car ${a * 45}`); }
   await p.evaluate(() => window.__onfoot.view('third')); await look('beside the car, third person'); await p.evaluate(() => window.__onfoot.view('first'));
   const seats = await p.evaluate((n) => { const s = window.__onfoot.seats?.() ?? []; return Array.from({ length: Math.min(n, s.length) }, (_, i) => s[Math.floor(i * s.length / n)].approach).filter(Boolean); }, PLACES);
