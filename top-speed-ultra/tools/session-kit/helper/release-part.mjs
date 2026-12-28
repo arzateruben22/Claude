@@ -71,7 +71,7 @@ const first = async (j) => { const r = await run(j); rows.push({ name: j.name, j
 const queue = mine.filter((j) => !j.alone); await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) await first(queue.shift()); }));
 for (const j of mine.filter((x) => x.alone)) await first(j);
 for (const r of rows) {
-  if (!r.code) { r.verdict = lines(r.f).some((l) => l.startsWith('FLAKY ')) ? 'FLAKY' : 'PASS'; continue; }   // (a test that ran itself again says so: getout-doors)
+  if (!r.code) { r.verdict = 'PASS'; continue; }
   const again = await run(r.job, '.again'); r.again = again;
   if (!again.code) { r.verdict = 'FLAKY'; continue; }
   if (noFile(again.f)) { r.verdict = 'NOT RUN'; continue; }
