@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { bonnet, CREST, creaseX, faceCut, fenderEdge, innerX, lampGlow, PEAK, roventeNose, ventCut } from './rovente-nose';
+import { bonnet, CREST, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -462,10 +462,10 @@ function makeBody(P: ShapeParams) {
     const pins: [number, number][] = [];   // column, arc length
     if (P.fangs && z < -0.5) {
       // (from the screen's corner back they run along the canopy's foot, so the pillar stands on one smooth surface)
-      const xe = fenderEdge(Ws, ROLL, z), xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i1 = Math.round(nT * 0.13), i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
+      const xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
       const at = (a: number) => { const k = dense.findIndex(([q]) => q <= a); return cum[k - 1] + (cum[k] - cum[k - 1]) * (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]); };
       const pin = (i: number, a: number) => pins.push([i, lerp(at(a), L * i / nT, ease)]);
-      for (const [i, a] of [[i1 - 1, xe + 0.003], [i1, xe], [i1 + 1, xe - 0.003], [i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
+      for (const [i, a] of [[i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
       if (z < ZC0) { const im = Math.round(nT * 0.83), xm = innerX(z); for (const k of [-1, 0, 1]) pin(im + k, xm - 0.003 * k); }
       pin(nT - 1, 0.003);
       pins.push([nT, L]);
@@ -518,7 +518,7 @@ function makeBody(P: ShapeParams) {
       for (let k = 0; k <= n; k++) zset.add(+(ZF + a + (b - a) * (k / n)).toFixed(4));
     }
     // (the Rovente: two stations close together on each fold across the bonnet, in place of the base ones there)
-    if (P.fangs) for (const f of [CREST, PEAK]) { for (const z of [...zset]) if (Math.abs(z - f) < 0.018) zset.delete(z); zset.add(f - 0.003); zset.add(f + 0.003); }
+    if (P.fangs) for (const f of [CREST]) { for (const z of [...zset]) if (Math.abs(z - f) < 0.018) zset.delete(z); zset.add(f - 0.003); zset.add(f + 0.003); }
     zset.add(ZF); zset.add(ZR);
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
