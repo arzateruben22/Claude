@@ -226,6 +226,15 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     const sh = new THREE.Shape([...cowl(sd * X1), ...bent(ledge)(X1), ...bent(swell)(X1), ...bent(belly)(X1)].map(([z, y]) => new THREE.Vector2(z, y))), cap = new THREE.ShapeGeometry(sh, 1);
     cap.rotateY(-Math.PI / 2); cap.translate(sd * X1, 0, 0); kit.add('suede', cap, null, 0.12);
   }
+  // the dash's top, out to the foot of the body's own glass (ultra/monarch.ts sets that further out than this one, over a plain shelf
+  // that showed as a flat grey band by day): quilted leather, then a smooth roll at the driver's edge, a gold seam between them
+  {
+    const wide = range(-X1, X1, seg(36, 20)), top = (z: number) => 0.905 - 0.0305 * sstep(-1.2, -0.94, z), Z0 = -1.232, Z1 = -0.862, NZ = seg(5, 4);
+    const back = (x: number, u: number): [number, number] => { const z = lerp(Z0, Z1 + bow(x, D), u); return [z, top(z)]; };
+    kit.add('quilt', loftX(wide, (x) => range(0, 1, NZ).map((u) => back(x, u)), true));
+    kit.add('hide', loftX(wide, (x) => { const w = bow(x, D) + Z1; return [[w, 0.8745], [w + 0.006, 0.8785], [w + 0.018, 0.8805], [w + 0.036, 0.8797], [w + 0.052, 0.8765], [w + 0.062, 0.8715], [w + 0.066, 0.866]]; }, true));
+    c('gold', tubeGeo(wide.map((x) => v3(x, 0.8762, Z1 + bow(x, D) + 0.001)), () => (high ? 0.0019 : 0.0028), 4));
+  }
   // the demist slot under the glass: one line
   c('dark', gridGeo(range(-0.6, 0.6, 24).map((x) => { const [zb, yb] = glassBase(x); return [v3(x, yb + 0.004, zb + 0.03), v3(x, yb + 0.005, zb + 0.04)]; }), { flip: true }));
 
@@ -348,6 +357,8 @@ export function buildMonarchCockpit(o: CockpitOptions = {}): Cockpit {
     kit.add('hide', gridGeo(back.map((r) => [0, 0.25, 0.5, 0.75, 1].map((q) => r[Math.round(q * (us.length - 1))].clone().addScaledVector(fwd, -0.09)))), null, 0.12);
   }
   kit.add('carpet', new THREE.PlaneGeometry(1.74, 1.6).rotateX(-Math.PI / 2).translate(0, FLOOR, -0.25)); kit.add('carpet', new THREE.PlaneGeometry(1.74, 0.42).rotateX(-0.85).translate(0, FLOOR + 0.15, -1.12));
+  // the footwell's sides ahead of the doors: without them the road showed through at the corner
+  for (const sd of [-1, 1]) kit.add('suede', loftZ(range(-1.36, -0.9, 4), () => [0.16, 0.34, 0.52, 0.74].map((y) => [sd * (D - 0.003), y] as [number, number]), sd > 0));
   for (const cx of [-0.44, 0.44]) {   // a quilted mat bound in ivory, and light on the wool round it
     const W = 0.5, L = 0.56, s = roundRect(W, L, 0.05), e = s.getPoints(seg(8, 5)); e.push(e[0].clone()); const m = mat(cx, FLOOR + 0.007, -0.55, -Math.PI / 2), g = new THREE.ShapeGeometry(s, 6), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.6, uv.getY(i) * 0.6);
     kit.add('quilt', g, m); kit.add('ivory', tubeGeo(e.map((p) => v3(p.x, p.y, 0)), () => 0.0042, seg(7, 4)), m);
