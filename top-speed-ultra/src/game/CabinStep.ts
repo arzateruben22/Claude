@@ -100,13 +100,17 @@ export const STEP_GLARE = 0.165;
 /** the sky's light in the walking pages at the swap by night, HD and Ultra, times their own: the drive's night has a light of its
  *  own in its darks (ultraPost.ts lift) and theirs has not, so the car and the asphalt beside you went near black */
 export const STEP_SKY_NIGHT = 10;
+/** what that comes to at this hour (night 0..1, the pages' own): nearly nothing at sunset, where the pages have the drive's own evening (2026-12-28) */
+export const stepSky = (night: number, byCar: number) => 1 + (STEP_SKY_NIGHT - 1) * byCar * night ** 3;
 /** the same two on the realistic look (HD and Ultra: the drive's output pass, both walking pages' grade), and its own curve.
  *  There the darks are far darker, and what is added to a black is a veil: at the middle of the turn every tone under a
  *  tenth came out as one grey, by day over the asphalt and at night over the whole picture (2026-12-27). So the shade is
  *  multiplied: 1.8 times near black, 1.2 times in a mid shade (the asphalt), nothing at the light end, and a black stays black */
 export const STEP_LIFT_HD = 0.45, STEP_GLARE_HD = 0.35;
 /** and by night this share of both: the asphalt there is dark enough to take nearly the whole of it (34 and 42 % over its own) */
-export const STEP_NIGHT_HD = 0.6;
+export const STEP_NIGHT_HD = 0.58;
+/** the share of both at this hour: whole by day, about three quarters at sunset (whole, the dark asphalt took half again of its own; the night's share, and the open cabin went near black) */
+export const stepShare = (daylight: number) => { const t = clamp01((daylight - 0.85) / 0.15); return STEP_NIGHT_HD + (1 - STEP_NIGHT_HD) * t * t * (3 - 2 * t); };
 export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;

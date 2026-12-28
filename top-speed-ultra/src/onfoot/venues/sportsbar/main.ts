@@ -1,5 +1,5 @@
 import { STEP_HOLD } from '../../../game/StepHold';
-import { STEP_SKY_NIGHT, THRESHOLD } from '../../../game/CabinStep';
+import { stepSky, THRESHOLD } from '../../../game/CabinStep';
 import { carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
@@ -1098,15 +1098,14 @@ async function main(page: Embed, options: MountOptions) {
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
     compileVenue(renderer, scene, camera);
   };
-  const clouds = env.skyAhead();
-  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead, ...Array.from({ length: 18 }, () => () => { clouds.next(); })];
+  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) { env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
       lastT = now;
       return;
     }
@@ -1209,7 +1208,7 @@ async function main(page: Embed, options: MountOptions) {
     pools.position.y = quality === 'low' ? 0 : 0.012; mats.pool.opacity = night * 0.5 * (quality === 'low' ? 1 : lerp(POOL_AT_CAR, 1, (1 - (embed?.crossing?.byCar ?? 0)) ** 2));
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
-    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
     if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();

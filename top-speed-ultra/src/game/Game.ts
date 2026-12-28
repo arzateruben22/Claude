@@ -137,7 +137,7 @@ import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venu
 import { mountVenue, prepareVenue } from './onfoot';
 import { carLightAt, lightCar, unlightCar } from './StepLight';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
-import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, STEP_NIGHT_HD, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
+import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
 import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSHIPS, passportVenue, GOAL_COPY, SIT_IDLE_SECS, VENUE_IDLE_SECS } from './progress';
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
@@ -4942,7 +4942,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     if (this.composer) {
       const c = this.composer;
-      const eased = 1 - (1 - STEP_NIGHT_HD) * (1 - this.env.daylight);
+      const eased = stepShare(this.env.daylight);
       this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
       STEP_HOLD.aim('drive', this.camera);
       if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
