@@ -2491,6 +2491,11 @@ No check is dropped. Only the main chat merges and updates the live links.
 - **Set by the main chat, for the owner to change if they like:** no SWAT walls on two and three lane freeways or on Anaheim's streets; Easy doesn't forgive the wall; with a route on, the map still steps aside past 100 mph but the next turn stays; a tap on the map no longer
   turns it off (Settings does); the Park prompt folds into a round P like the freeway one.
 
+## 2026-12-27, about 6:09 PM PT: one updated zip for the YouTube video
+
+- The owner asks for `OCUltra_VideoPack_<today's date>.zip`: the current state and everything that changed since the zip of about December 22, for another Claude. "Don't change the game itself. Only collect, record and write. Never invent anything: if you don't know a fact, write "unknown"."
+  The whole request, word for word: `briefs/video-pack-2026-12-27.md`.
+
 ## Open (the owner decides)
 - **Heat 5's radio shout: A, B or C?** Sent as one video (Dec 27, 3:42 PM PT; `owner-refs/audio/heat5-shout-2026-12-27/` on the job's branch): A one man, raw
   shout; B two men over each other; C a woman dispatcher who ends up screaming. A is live in v117; another pick goes in with the next version.
