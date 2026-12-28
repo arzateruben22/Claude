@@ -171,19 +171,19 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
       pillow(a0, a1, -hb, -mid - seam, th, 0.3, 0.86, -1); pillow(a0, a1, mid + seam, hb, th, 0.3, 0.86, 1);
       if (!lit) { pillow(a0 + pitch * 0.5, a1 + pitch * 0.5, -mid, mid, th * 1.04, 0.13, 1.12); continue; }
       // (two small stones side by side, in a polished setting)
-      const c0 = a0 + pitch * 0.5, c1 = a1 + pitch * 0.5, h = th * 0.92, u = out((c0 + c1) / 2); q4(on(c0, -mid, h), on(c1, -mid, h), on(c1, mid, h), on(c0, mid, h), 0.62, 0.16);
+      const c0 = a0 + pitch * 0.5, c1 = a1 + pitch * 0.5, h = th * 0.92, u = out((c0 + c1) / 2); q4(on(c0, -mid, h), on(c1, -mid, h), on(c1, mid, h), on(c0, mid, h), 0.9, 0.3);
       const along = ((): V3 => { const p = on(c0, 0, h), q = on(c1, 0, h), l = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l, (q[2] - p[2]) / l]; })();
       for (const x of [-0.5, 0.5]) cutStone(M, bone, on((c0 + c1) / 2, x * mid, h), u, along, Math.min(mid * 0.47, pitch * 0.44), 4, seed++, true, 1, 0.5);
     }
     // the case
     const N = 28, h0 = HN + z.thick * 0.15, H = z.thick * 0.95 + R * 0.2, turn = (i: number) => (i / N) * TAU2, disc = (r: number, h: number, q: number): V3 => at(Math.cos(q) * r * R, Math.sin(q) * r * R, h0 + h * H);
-    const prof: [number, number, number, number][] = [[0.98, 0.02, 0.6, 0.3], [1, 0.58, 1.1, 0.24], [0.955, 0.84, 1.3, 0.12], [0.94, 0.8, 0.4, 0.2], [0.825, 0.93, 1.2, 0.1], [0.785, 0.95, 1.25, 0.1], [0.757, 0.64, 0.3, 0.2]];
+    const prof: [number, number, number, number][] = [[0.98, 0.02, 0.6, 0.3], [1, 0.58, 1.1, 0.24], [0.955, 0.84, 1.3, 0.12], [0.94, 0.8, 0.8, 0.3], [0.825, 0.93, 1.2, 0.1], [0.785, 0.95, 1.25, 0.1], [0.757, 0.64, 0.3, 0.2]];
     for (let k = 0; k < prof.length - 1; k++) { const [r0, y0, c0, g0] = prof[k], [r1, y1, c1, g1] = prof[k + 1], row = (r: number, y: number, c: number, g: number) => Array.from({ length: N + 1 }, (_, i): SheetPoint => ({ p: disc(r, y, turn(i)), c: tone(c), rough: g, m: gleam })); M.sheet(bone, [row(r0, y0, c0, g0), row(r1, y1, c1, g1)], { flip: true }); }
     const stones = 31, rm = 0.888;
-    for (let i = 0; i < stones; i++) { const q = (i / stones) * TAU2, way = [0, 1, 2].map((k) => w.a[k] * Math.cos(q) + w.t[k] * Math.sin(q)) as V3; cutStone(M, bone, disc(rm, 0.84, q), w.n, way, ((Math.PI * rm) / stones) * R * 0.96, 5, seed++, true, 1, 0.5); }
+    for (let i = 0; i < stones; i++) { const q = (i / stones) * TAU2, way = [0, 1, 2].map((k) => w.a[k] * Math.cos(q) + w.t[k] * Math.sin(q)) as V3; cutStone(M, bone, disc(rm, 0.84, q), w.n, way, ((Math.PI * rm) / stones) * R * 1.0, 5, seed++, true, 1, 0.5); }
     // the dial: the sunburst's rays go round it light and deep, deeper to its edge
-    const ice = new THREE.Color(face), dy = 0.66, S = 28, ray = (i: number) => { const a = turn(i * (N / S)); return 0.62 + 0.4 * Math.abs(Math.cos(a - 0.7)) ** 6 + 0.1 * Math.abs(Math.cos(a + 0.87)) ** 10; }, tint = (k: number, i: number) => ice.clone().multiply(rgb(0.62, 0.72, 0.84)).multiplyScalar(k * ray(i));
-    M.sheet(bone, [[0.757, 0.62], [0.55, 0.86], [0, 1.05]].map(([r, k]) => Array.from({ length: S + 1 }, (_, i): SheetPoint => ({ p: disc(r, dy, turn(i * (N / S))), c: tint(k, i), rough: 0.2, m: 0.35 }))), { flip: true });
+    const ice = new THREE.Color(face), dy = 0.66, S = 28, ray = (i: number) => { const a = turn(i * (N / S)); return 0.62 + 0.4 * Math.abs(Math.cos(a - 0.7)) ** 6 + 0.1 * Math.abs(Math.cos(a + 0.87)) ** 10; }, tint = (k: number, i: number) => ice.clone().multiply(rgb(0.74, 0.76, 0.8)).multiplyScalar(k * ray(i));
+    M.sheet(bone, [[0.757, 0.62], [0.55, 0.86], [0, 1.05]].map(([r, k]) => Array.from({ length: S + 1 }, (_, i): SheetPoint => ({ p: disc(r, dy, turn(i * (N / S))), c: tint(k, i), rough: 0.3, m: 0.05 }))), { flip: true });
     const under = at(0, 0, 0), clock = (deg: number, r: number, side: number, h: number): V3 => { const q = (deg * Math.PI) / 180, x = Math.sin(q), y = Math.cos(q); return at((x * r + y * side) * R, -(y * r - x * side) * R, h0 + h * H); };
     for (let i = 0; i < 60; i++) if (i % 5) M.facet(bone, [clock(i * 6, 0.735, -0.0055, dy + 0.02), clock(i * 6, 0.735, 0.0055, dy + 0.02), clock(i * 6, 0.7, 0.0055, dy + 0.02), clock(i * 6, 0.7, -0.0055, dy + 0.02)], under, ink, 0.5, 0);
     /** a standing bar with a ridge down its middle: one side in the light, one not */

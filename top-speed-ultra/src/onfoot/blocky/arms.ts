@@ -813,7 +813,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, real ? 0.0035 : 0.011 * k, 0.72, real ? E1.distanceTo(at(lenF - 0.006 * k - up)) / 8.5 : foreCut, taper, sl.edge, -1);
       foldShade(clothM, v0, E1, fd, lenF, s.up); made(v0, s.side, true, CLOTH.weave); worn2[s.side].push([(up - 0.006 * k) * 1000 - (sl.cuff != null ? 0 : -12 * k), 999]);
       const v1 = clothM.verts;
-      if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, real ? 0.0025 : 0.008 * k, 0.72, 0, undefined, undefined, 0, [sleeveW - inset0, sleeveD - inset0]);
+      // (it goes 12 mm in under the sleeve and narrows there: 30 mm of it lay so close under the cloth that it showed along the sleeve's outline in white dots)
+      if (sl.cuff != null) limb(clothM, fb, at(lenF - (real ? 0.012 : 0.03) * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, real ? 0.0025 : 0.008 * k, 0.72, 0, real ? [0.92, 1] : undefined, undefined, 0, [sleeveW - inset0, sleeveD - inset0]);
       made(v1, s.side, true, CLOTH.shirt); const v2 = clothM.verts;
       if (sl.rib != null) limb(clothM, fb, at(lenF - 0.034 * k - up), at(lenF - 0.004 * k - up), cuffW - ribInset, cuffD - ribInset, s.up, sl.rib, real ? 0.003 : 0.009 * k, 0.9, 0, undefined, undefined, 0, [sleeveW - 0.004, sleeveD - 0.004]);
       made(v2, s.side, true, CLOTH.rib);

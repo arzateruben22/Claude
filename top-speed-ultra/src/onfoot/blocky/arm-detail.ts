@@ -90,11 +90,11 @@ export function armMap(b: ArmBuild): THREE.DataTexture {
   for (let i = 0; i < 4; i++) cord(Te, [P(i / 3, 0.02), P(i / 3, 0.35), P(0.5 + (i / 3 - 0.5) * 0.85, 0.8, 0.55)], 2.3, 1.6, 0.15, 0.2);
   const mott = noise(9, 18, 11), fine = noise(26, 52, 13), slack = noise(16, 90, 17), firm = 1 - b.soft * 0.7;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const o = j * w + i, x = i + x0, z = j + z0; let near = 0; for (const k of K) near = Math.max(near, Math.exp(-((x - k[0]) ** 2) / 60 - (z - k[2]) ** 2 / 75));
+    const o = j * w + i, x = i + x0, z = j + z0; let near = 0; for (const k of K) near = Math.max(near, Math.exp(-((x - k[0]) ** 2) / 95 - (z - k[2]) ** 2 / 130));
     const back = z > -96 && z < 0 ? 1 : 0;
     H[o] = Ve[o] * 0.9 * b.vein + Te[o] * 0.6 * b.tendon * firm + near * (slack(i / w, j / h) - 0.5) * 0.9;
     d[o * 4 + 2] = byte(0.5 + 0.5 * Ve[o] * b.vein - 0.28 * (1 - Te[o]) * back * b.tendon * firm * Math.max(0, 1 - Math.abs(z + 50) / 52));
-    d[o * 4 + 3] = byte(0.3 + 0.6 * near + 0.34 * (mott(i / w, j / h) - 0.5) + 0.2 * (fine(i / w, j / h) - 0.5));
+    d[o * 4 + 3] = byte(0.3 + 0.5 * near + 0.34 * (mott(i / w, j / h) - 0.5) + 0.2 * (fine(i / w, j / h) - 0.5));
   }
   slopes(H, w, h, 1, 1, d, false); return tex(d, w, h, THREE.ClampToEdgeWrapping);
 }
