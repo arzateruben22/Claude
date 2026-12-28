@@ -1,0 +1,18 @@
+import * as THREE from 'three';
+import { buildCar } from './car';
+import { shapeFor } from './car-shape';
+try {
+  const A = shapeFor('rossini-scarlatta').axle, out: any = {}, HW = A.wF / 2;
+  const g = buildCar({ car: 'rossini-scarlatta', quality: 'high', wheels: false } as any); g.updateMatrixWorld(true);
+  // sample points of every surface ahead of the front hub, right side, by mesh
+  const pts: Record<string, number[]> = {}, t = [0, 1, 2].map(() => new THREE.Vector3());
+  g.traverse((o: any) => { if (!o.isMesh || o.name === 'contact-shadow') return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count, l = pts[o.name] ??= [];
+    for (let i = 0; i < n; i += 3) { t.forEach((v, k) => v.fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(o.matrixWorld)); if (Math.max(t[0].x, t[1].x, t[2].x) < 0.5 || Math.min(t[0].z, t[1].z, t[2].z) > A.zF || Math.max(t[0].z, t[1].z, t[2].z) < -1.9) continue;
+      for (let u = 0; u <= 5; u++) for (let v = 0; v <= 5 - u; v++) { const w = 5 - u - v; l.push((t[0].x * u + t[1].x * v + t[2].x * w) / 5, (t[0].y * u + t[1].y * v + t[2].y * w) / 5, (t[0].z * u + t[1].z * v + t[2].z * w) / 5); } } });
+  for (const bump of [-0.03, 0, 0.03, 0.06]) for (const low of [true, false]) { const best: any = {};
+    for (let deg = -38; deg <= 38; deg += 4) { const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+      for (const k in pts) { const l = pts[k]; for (let i = 0; i < l.length; i += 3) { if (low !== (l[i + 1] < A.r) || l[i] < 0.5) continue; const x = l[i] - A.trackF, z = l[i + 2] - A.zF, y = l[i + 1] - A.r - bump, a = x * c - z * s, b = x * s + z * c, dr = Math.hypot(b, y) - A.r, dx = Math.abs(a) - HW;
+        if (b > 0) continue; const d = dr > 0 && dx > 0 ? Math.hypot(dr, dx) : Math.max(dr, dx); if (!(best[k]?.[0] <= d * 1000)) best[k] = [Math.round(d * 1000), deg]; } } }
+    out[`bump ${bump} ${low ? 'under' : 'over'} hub`] = Object.fromEntries(Object.entries(best).filter(([, v]: any) => v[0] < 40)); }
+  console.warn('[geo] ' + JSON.stringify(out)); (window as any).__previewReady = true;
+} catch (e) { (window as any).__previewError = String(e); }
