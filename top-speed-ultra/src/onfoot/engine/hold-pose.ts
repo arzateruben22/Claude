@@ -95,17 +95,27 @@ function bring(arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, 
 /** a bite out of the basket: you bow to it (the back, then the head) and it comes up under your chin: the wrist this far from the lips
  *  (forward, down, to the side). The right hand stays where it is, with the glass or without */
 export const BITE = { chest: 7 * DEG, head: 13 * DEG, fwd: 0.1, down: 0.15, side: 0.09 };
+/** the middle of what the right hand holds, in the world (its matrix up to date) */
+function gripOf(hand: THREE.Object3D, out: THREE.Vector3) {
+  const u = hand.userData, f = hand.children.find((c) => c.name === 'fingR');
+  if (u.palmWay) out.copy(u.palmAt as THREE.Vector3).addScaledVector(u.palmWay as THREE.Vector3, (u.palm as number) + 0.04); else if (f) out.copy(f.position).multiplyScalar(0.55); else out.set(0, 0, 0);
+  return out.applyMatrix4(hand.matrixWorld);
+}
 /** over a table: how wide glass and basket are with the hand, how far under the middle of the grip each may come to the top, and how far
  *  along from the wrist the basket is */
 export const REST = { on: 0.12, wide: [0.1, 0.13], under: [GLASS.grip + 0.012, 0.085] };
+/** how long setting the glass down takes */
+export const SET_S = 0.6;
 /** your two hands with what is in them, after your clips each frame (2026-12-28): the glass in the right, the basket in the left, eased
  *  in and out over a quarter second, out in front of you, over a lap or beside a hip, never in them. A sip, a toast or a gulp of water
  *  (the `drink` clip) takes the rim to your lips, tips the glass and brings it back: how far comes from the clip itself, whoever started it */
 export class Holding {
   private of: Person | null = null; private k = [0, 0]; private rise = [0, 0]; private bones: (THREE.Object3D | null)[][] = []; private head: THREE.Object3D | null = null; private chest: THREE.Object3D | null = null;
-  private q = new THREE.Quaternion(); private ax = new THREE.Vector3(); private to = new THREE.Vector3();
+  private q = new THREE.Quaternion(); private ax = new THREE.Vector3(); private to = new THREE.Vector3(); private aim = new THREE.Vector3();
   /** how the glass leans now, in the world (nothing: it stands upright) */
   readonly lean = new THREE.Quaternion();
+  /** where the glass is being set down (its foot, in the world), and how far the arm has got there: over in SET_S, back as the hand lets go */
+  put: THREE.Vector3 | null = null; private spot = new THREE.Vector3(); private down = 0;
   /** the basket's wrist `k` of the way to its place under the mouth */
   private lift(p: Person, head: THREE.Object3D, k: number, arm: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D) {
     if (!p.mouth) return; const to = p.mouth(this.to), f = UP.set(0, 0, 1).applyQuaternion(head.getWorldQuaternion(this.q)).setY(0).normalize();
@@ -113,8 +123,8 @@ export class Holding {
     hand.updateWorldMatrix(true, false); bring(arm, fore, hand, to.lerp(hand.getWorldPosition(this.ax), 1 - k));
   }
   step(p: Person, dt: number, glass: boolean, basket: boolean, clips: ClipLayer, over?: (x: number, z: number, r: number) => number | null) {
-    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = this.rise[0] = this.rise[1] = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); this.head = p.group.getObjectByName('head') ?? null; this.chest = p.group.getObjectByName('chest') ?? null; }
-    this.lean.identity();
+    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = this.rise[0] = this.rise[1] = this.down = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); this.head = p.group.getObjectByName('head') ?? null; this.chest = p.group.getObjectByName('chest') ?? null; }
+    this.lean.identity(); if (this.put) this.spot.copy(this.put); this.down = clamp(this.down + (this.put ? dt / SET_S : -dt / 0.2), 0, 1);
     clips.boat(p, basket); const bite = basket ? clips.biting(p) * this.k[1] : 0, head = this.head;
     if (bite > 0) { this.chest?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.chest * bite)); head?.quaternion.multiply(this.q.setFromAxisAngle(this.ax.set(1, 0, 0), BITE.head * bite)); }
     for (let i = 0; i < 2; i++) {
@@ -124,14 +134,19 @@ export class Holding {
       if (!arm || !fore || !hand) continue;
       // over a table: up until what is held (and the hand under the basket) is clear of its top
       if (over) {
-        hand.updateWorldMatrix(true, false); const w = hand.getWorldPosition(this.to), at = this.ax, u = hand.userData;
+        hand.updateWorldMatrix(true, false); const w = hand.getWorldPosition(this.to), at = this.ax;
         if (i) at.copy(hand.position).normalize().multiplyScalar(REST.on).applyQuaternion(fore.getWorldQuaternion(this.q)).add(w);
-        else { if (u.palmWay) at.copy(u.palmAt as THREE.Vector3).addScaledVector(u.palmWay as THREE.Vector3, (u.palm as number) + 0.04); else at.copy(hand.children.find((c) => c.name === 'fingR')?.position ?? at.set(0, 0, 0)).multiplyScalar(0.55); at.applyMatrix4(hand.matrixWorld); }
+        else gripOf(hand, at);
         const top = over(at.x, at.z, REST.wide[i]);
         this.rise[i] += ((top === null ? 0 : Math.max(0, top - at.y + REST.under[i])) - this.rise[i]) * (1 - Math.exp(-7 * dt));
         if (this.rise[i] > 1e-4) { w.y += this.rise[i] * e; bring(arm, fore, hand, w); if (!i) level(hand, e, this.q, this.ax); }
       }
       if (i && bite > 0 && head) this.lift(p, head, bite, arm, fore, hand);
+      if (!i && this.down > 0) for (let n = 0; n < 3; n++) {
+        // (the hand turns as the arm goes: thrice is within a millimetre or two)
+        if (!n) { hand.updateWorldMatrix(true, false); gripOf(hand, this.ax); const d = this.down * this.down * (3 - 2 * this.down); UP.copy(this.spot).setY(this.spot.y + GLASS.grip + 0.03 * Math.sin(Math.PI * d)); this.aim.lerpVectors(this.ax, UP, d); }
+        hand.updateWorldMatrix(true, false); gripOf(hand, this.ax); hand.getWorldPosition(this.to).add(this.aim).sub(this.ax); bring(arm, fore, hand, this.to); level(hand, 1, this.q, this.ax);
+      }
       if (up <= 0) continue;
       // (upright until it is nearly there, then tipped)
       const t = clamp((up - 0.7) / 0.3, 0, 1), tip = LIP.tip * t * t * (3 - 2 * t); if (!atLips(p, tip, arm, fore, hand)) continue;

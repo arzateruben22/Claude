@@ -12,12 +12,12 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), SRC = p
 const file = path.join(OUT, 'held.cjs');
 await build({
   stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson, CAST_IDS } from './onfoot/cast'; export { driverPerson } from './onfoot/lot57/driver'; export { B } from './onfoot/people/body'; export { ClipLayer } from './onfoot/engine/sim/clips';
-    export { Holding, LIP, BITE, REST } from './onfoot/engine/hold-pose'; export { slots } from './onfoot/venues/sportsbar/layout'; export { tableTop } from './onfoot/venues/sportsbar/objects'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
+    export { Holding, LIP, BITE, REST, SET_S } from './onfoot/engine/hold-pose'; export { slots } from './onfoot/venues/sportsbar/layout'; export { tableTop } from './onfoot/venues/sportsbar/objects'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
   outfile: file, bundle: true, format: 'cjs', platform: 'node', target: 'es2022', logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"' },
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.glb': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl', '.css': 'empty' },
   plugins: [{ name: 'game', setup(b) { b.onResolve({ filter: /^@game\// }, (a) => b.resolve('./' + a.path.slice(6), { resolveDir: SRC, kind: 'import-statement' })); b.onResolve({ filter: /\?url$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.replace(/\?url$/, '')) })); } }],
 });
-const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, BITE, REST, slots, tableTop, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
+const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, BITE, REST, SET_S, slots, tableTop, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
 /** a driver who is none of the characters: the people builder's own body */
 const plainDriver = () => driverPerson({ id: 'closer', pres: 'm', skin: 1, car: 'rossini-gt', name: 'Driver', character: null });
 let bad = 0; const mm = (v) => (v * 1000).toFixed(0);
@@ -108,6 +108,16 @@ for (const id of none || process.argv.includes('--sip') || process.argv.includes
     p.dispose(); }
   const least = Math.min(...Object.values(low)), ok = least > -0.002 && jump < 0.03; if (!ok) bad++;
   console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, ${slot.id}: over the table top ${Object.entries(low).filter(([, v]) => v < 9).map(([w, v]) => `${w} ${mm(v)}`).join(', ') || 'nothing'} mm, at most ${mm(jump)} mm a frame`);
+}
+/** the empty glass set down on the table in front: how near the arm takes its foot to the place, the longest way in a frame, and that neither goes into the table */
+for (const id of none || process.argv.includes('--sip') || process.argv.includes('--bite') ? [] : EVERY) for (const [slot, kind] of PLACES) {
+  const p = buildPerson({ ...(id === 'plain' ? plainDriver() : castPerson(id)), quality: 'high', lod: 1 }), clips = new ClipLayer(), hold = new Holding(), V = () => new THREE.Vector3(), over = (x, z, r) => tableTop(x, z, r); let last = null, jump = 0, off = 9, low = 9, back = 0;
+  p.group.userData.floor = 0.15; p.group.userData.seatKind = kind; if (kind === 'booth') p.group.userData.booth = { x: 0.62 * slot.face[0], z: 0 }; p.group.position.set(slot.at[0], slot.y - 0.47, slot.at[1]); p.group.rotation.y = Math.atan2(slot.face[0], slot.face[1]); p.play('sit');
+  for (let i = 0; i < 330; i++) { const has = i < 240 + 60 * SET_S; if (i === 240) for (let on = 0; on < 0.32 && !hold.put; on += 0.04) { const x = last.x + slot.face[0] * on, z = last.z + slot.face[1] * on, y = tableTop(x, z, -0.05); if (y !== null) hold.put = V().set(x, y, z); } if (i === 240 && !hold.put) break; const spot = hold.put; if (!has) hold.put = null;
+    p.update(1 / 60); clips.apply(p, 1 / 60); hold.step(p, 1 / 60, has, false, clips, over); if (i < 230) { last = handPoint(p, 'R', V(), 'cup').clone(); continue; } p.group.updateMatrixWorld(true); const g = handPoint(p, 'R', V(), 'cup').clone(); if (has) jump = Math.max(jump, g.distanceTo(last)); else back = Math.max(back, g.distanceTo(last)); last = g;
+    if (has) { if (spot) off = g.clone().setY(g.y - 0.07).distanceTo(spot); if (i % 4 === 0) for (const v of glassAt(g, hold.lean)) { const t = tableTop(v.x, v.z); if (t !== null) low = Math.min(low, v.y - t); } } }
+  p.dispose(); const none2 = off === 9, ok = none2 || (off < 0.05 && low > -0.01 && jump < 0.035 && back < 0.06); if (!ok) bad++;
+  console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${id}, ${slot.id}: ${none2 ? 'no table within reach (the glass goes to the nearest surface, as before)' : `the glass set down ${mm(off)} mm from its place, at least ${mm(low)} mm over the top, at most ${mm(jump)} mm a frame, the hand back at most ${mm(back)} mm a frame`}`);
 }
 if (process.argv.includes('--table')) process.exit(bad ? 1 : 0);
 if (process.argv.includes('--bite')) process.exit(bad ? 1 : 0);
