@@ -4303,7 +4303,7 @@ export class Game {
     finally { this.warming--; this.lastDrawn = 0; this.last = performance.now(); }
   }
   private restoreGpu() {
-    this.cabinShade.release();             // (its picture died with the context: none is made in the new one until a frame from the seat asks)
+    this.cabinShade.release(true);         // (its picture died with the context: none is made in the new one until a frame from the seat asks)
     // A frame drawn between the loss and its event throws inside three and leaves the renderer aimed at a target of the
     // old context (seen: the shadow map). Retro's pass puts back the target it found and drew there: a black screen.
     this.renderer.setRenderTarget(null);

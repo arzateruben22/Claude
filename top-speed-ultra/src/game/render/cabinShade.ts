@@ -259,7 +259,9 @@ export class CabinShade {
     this.draws++;
   }
 
-  /** the memory back (a walk, a lost context's clean-up); the next update makes it again */
-  release() { this.target?.depthTexture?.dispose(); this.target?.dispose(); this.target = null; U.cabinMap.value = NONE; this.casters = null; this.hidden.length = 0; this.off(); }
+  /** the memory back (a walk, another preset); the next update makes it again. `gone`: the graphics context it was made
+   * in is lost and another has taken its place: the picture is forgotten, not deleted (deleting an object of the old
+   * context in the new one is an error, three times over, in the console) */
+  release(gone = false) { if (!gone) { this.target?.depthTexture?.dispose(); this.target?.dispose(); } this.target = null; U.cabinMap.value = NONE; this.casters = null; this.hidden.length = 0; this.off(); }
   dispose() { this.release(); this.depth.dispose(); }
 }
