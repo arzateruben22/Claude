@@ -25,8 +25,9 @@ const shot = async (name, heat, over, secs) => {
     return { heat: g.chase.heat, mph: +(g.phys.vx * M).toFixed(0), floor: g.floorState, bust: g.pur.bust, dom: document.querySelector('.hud-floor')?.textContent, rail: document.querySelector('.hud-heat em')?.textContent, over: g.over };
   }, [heat, over, secs]);
   // one real frame, held still again, so the picture is the game's own
-  await page.evaluate(() => { const g = window.__game; g.setPaused(false); }); await page.waitForTimeout(700); await page.evaluate(() => window.__game.setPaused(true)); await page.evaluate(() => { document.querySelectorAll('.overlay').forEach((e) => { e.style.display = 'none'; }); });
-  await page.screenshot({ path: `${out}/${label}-${name}.jpg`, type: 'jpeg', quality: 82 }); console.log(label, name, JSON.stringify(r));
+  // (not paused again: a paused game hides the speedometer and the heat box, which are what this is about)
+  await page.evaluate(() => { window.__game.setPaused(false); }); await page.waitForTimeout(700);
+  await page.screenshot({ path: `${out}/${label}-${name}.jpg`, type: 'jpeg', quality: 82 }); await page.evaluate(() => window.__game.setPaused(true)); console.log(label, name, JSON.stringify(r));
 };
 await shot('h1', 1, 8, 2); await shot('h3', 3, 8, 2); await shot('h5', 5, 10, 2); await shot('h3-slow', 3, -30, 4.2);
 console.log('errors', errs); await b.close();
