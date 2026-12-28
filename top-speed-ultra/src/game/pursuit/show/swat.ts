@@ -423,7 +423,7 @@ export class SwatShow {
     for (let e = 0; e < X.list.length; e++) {
       const w = X.list[e], p = w.path; if (!w.live || !p) continue;
       const away = p === v.path ? w.s - v.s : Math.hypot(w.x - v.x, w.z - v.z); if (away > WALLS || away < -NEAR) continue;
-      if (away < FINE && away > -FINE) close = true;
+      if (away < FINE && away > 6 || w.hit && away > -FINE) close = true;      // (going past it nobody sees the small parts, and behind you they are in the mirror only; stopped at it you do)
       if (this.of[e] !== w.id) this.lay(w, e, p, v.v);
       this.stand(w, e, away, v, c, G, lift, t);
       if (away < NEAR + TAPER[1]) this.taper(w, e, p, v, from, c, G, lift, dt, t);
