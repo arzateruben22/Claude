@@ -1141,6 +1141,9 @@ async function main(page: Embed, options: MountOptions) {
       player.look(look.dyaw, look.dpitch);
       if (Math.abs(look.dpitch) > 0.002) levelLook = false;
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
+      // (2026-12-28) someone waits on your answer and the panel lies over their face: the look tips down until it is clear, 11
+      // degrees at most, never against your own hand
+      if (view === 'first' && lookTouched <= 0) { const over = life.speech.underPanel(); if (over > 0 && player.pitch > -0.2) player.pitch -= Math.atan(over / (innerHeight / 2) * Math.tan((camera.fov * Math.PI) / 360)) * Math.min(1, dt * 6); }
       const ts = performance.now();
       acc += dt; let n = 0;
       while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }
