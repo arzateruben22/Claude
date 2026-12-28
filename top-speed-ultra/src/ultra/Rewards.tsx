@@ -55,7 +55,8 @@ const inGarage=(id:string)=>id===TEMPESTA.item||id==='aurora_wrap'||id==='oc_ves
 const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
 /** how the OC Halo drives for this player (haloDrive.ts): the same two sentences as its garage card */
 const haloLine=(game:Game)=>{const h=haloSpeed(game.profile.p.vehicles,id=>carById(id).name,CAR_MILES);return h.now+'. '+h.next;};
-const terms='Gem values use 1¢ each for comparison. Pack rates vary. '+'Cosmetic licences'+(LUNA.on?ROOFTOP_KEY.on?', one character':' and one character':'')+(ROOFTOP_KEY.on?' and one place key':'')+' only.'+' No cash value or trading.';
+// (what gems buy, in full: the OC Halo's body is a cosmetic licence like the others; the Tempesta comes from cases alone, and the pages of those say so)
+const terms='Gem values use 1¢ each for comparison. Pack rates vary. Gems buy cosmetic licences'+(LUNA.on?', one character, Luna':'')+(ROOFTOP_KEY.on?', one place key':'')+' and cases, nothing else. No cash value or trading.';
 // A case can also hold a car and a character (Luna), so a page that sells or opens one says that instead (review 2026-12-23).
 const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key':'')+(LUNA.on?(ROOFTOP_KEY.on?', ':'')+'one character, Luna, ':ROOFTOP_KEY.on?' ':'')+(HALO.on?'and two cars, the Tempesta and the OC Halo':'and one car, the Tempesta')+'. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);

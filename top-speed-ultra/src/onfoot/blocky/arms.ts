@@ -136,7 +136,7 @@ if ( vLod.y > 0.5 ) {
 function handSkin(m: THREE.MeshStandardMaterial) {
   // (with smoothed edges a pixel is drawn where a face covers a corner of it, and its colour, normal and light were worked out for its middle, outside that face: on a thin one seen from the side far outside, so a pixel here and
   // there along a thumb or round its nail came out white or coloured, on Tyrone at night most of all. `centroid`: they are taken where the face is. For the hands cut from the finished ones, whose thinnest faces are drawn thinner still)
-  const within = (way: 'in' | 'out') => `#if defined( DOUBLE_SIDED ) && __VERSION__ >= 300\n#undef varying\n#define varying centroid ${way}\n#endif\n`;
+  const within = (way: 'in' | 'out') => `#if __VERSION__ >= 300\n#undef varying\n#define varying centroid ${way}\n#endif\n`;
   patch(m, 'hand', (sh) => {
     sh.vertexShader = within('out') + sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aHand;\nvarying vec4 vHand;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHand = aHand;');
     sh.fragmentShader = within('in') + sh.fragmentShader

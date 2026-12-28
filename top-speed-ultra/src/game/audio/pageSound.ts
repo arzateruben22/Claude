@@ -33,14 +33,15 @@ function hush(ctx: AudioContext, k: Kept) {
 }
 /** where this context's sound goes, in place of its destination */
 export const speaker = (ctx: AudioContext): AudioNode => keep(ctx).gate;
-/** this context should sound: now, or when you are back */
-export function wake(ctx: AudioContext) {
+/** this context should sound: now, or when you are back. `short`: for one click or knock, which is over before a rise is (the car door was
+ *  silent the first time it moved after you had been away): whole at once */
+export function wake(ctx: AudioContext, short = false) {
   const k = keep(ctx); k.want = true;
   if (pageAway() || ctx.state === 'closed') return;
-  if (k.cut) {
+  if (k.cut || short) {
     // (the context's clock stands still until it runs, so the rise is heard whole even if a touch has to start it)
     const g = k.gate.gain, t = ctx.currentTime; k.cut = false;
-    g.cancelScheduledValues(0); g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + UP_S);
+    g.cancelScheduledValues(0); g.setValueAtTime(short ? 1 : 0, t); if (!short) g.linearRampToValueAtTime(1, t + UP_S);
   }
   void ctx.resume().catch(() => {});
 }
