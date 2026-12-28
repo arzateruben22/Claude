@@ -2,6 +2,7 @@
 // holds yours with it too, in either hand). The builders' skeletons all turn on the same rest-frame axes.
 import * as THREE from 'three';
 import type { Person } from '../people';
+import type { ClipLayer } from './sim/clips';
 
 const DEG = Math.PI / 180, _t = new THREE.Quaternion(), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** one arm into the hold, blended in by k: the upper arm lowered from the rest pose as the builder's stance does, a little forward,
@@ -33,3 +34,19 @@ export function carry(p: Person, side: 'R' | 'L', k: number, q: THREE.Quaternion
   holdArm(p, side, k, q, ax, 0.2 * (p.seated?.() ?? 0), arm, fore, hand, -4 + 22 * wide); if (side === 'R') level(hand, k, q, ax);
 }
 const WIDE = [0.12, 0.2];
+/** your two hands with what is in them, after your clips each frame (2026-12-28): the glass in the right, the basket in the left, eased
+ *  in and out over a quarter second, out in front of you, over a lap or beside a hip, never in them. A sip, a toast or a gulp of water
+ *  (the `drink` clip) takes the glass to your mouth and back: how far comes from the clip itself, whoever started it */
+export class Holding {
+  private of: Person | null = null; private k = [0, 0]; private bones: (THREE.Object3D | null)[][] = [];
+  private q = new THREE.Quaternion(); private ax = new THREE.Vector3();
+  step(p: Person, dt: number, glass: boolean, basket: boolean, clips: ClipLayer) {
+    if (this.of !== p) { this.of = p; this.k[0] = this.k[1] = 0; this.bones = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => p.group.getObjectByName(n + s) ?? null)); }
+    for (let i = 0; i < 2; i++) {
+      const u = this.k[i] = clamp(this.k[i] + ((i ? basket : glass) ? dt : -dt) / 0.25, 0, 1); if (u <= 0) continue;
+      const up = i ? 0 : clips.sipping(p), [arm, fore, hand] = this.bones[i];
+      carry(p, SIDES[i], u * u * (3 - 2 * u) * (1 - up), this.q, this.ax, arm, fore, hand);
+    }
+  }
+}
+const SIDES = ['R', 'L'] as const;

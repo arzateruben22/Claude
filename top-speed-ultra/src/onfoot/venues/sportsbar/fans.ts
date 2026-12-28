@@ -148,7 +148,8 @@ export class BarFans {
     }
     // (a body built after her hearts came on: the hearts on it too)
     for (const f of this.club.fans) if (f.n.p && !f.n.p.group.userData.hearts && this.club.heartsOn(f)) f.n.p.setExpression('hearts', 1);
-    const want = this.move && this.c.view() === 'third' && P.speed < 0.3 ? 1 : 0;
+    // (his move is the right arm's: not with a glass in that hand, which stayed behind in the air, 2026-12-28)
+    const want = this.move && this.c.view() === 'third' && P.speed < 0.3 && !this.c.life.held.drink ? 1 : 0;
     this.moveK += (want - this.moveK) * Math.min(1, dt * 7);
     if (av && this.moveK > 0.01 && this.move) chadPose(av, this.move, this.moveK);
     const list = this.phoneList; list.length = 0;

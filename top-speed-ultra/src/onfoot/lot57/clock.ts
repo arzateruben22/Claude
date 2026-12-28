@@ -88,10 +88,11 @@ export function pacificOffset(d: Date): number {
   const t = d.getTime();
   return t >= start && t < end ? 7 : 8;
 }
-/** the device's clock as Anaheim day and hour */
+/** the device's clock as Anaheim day and hour, to the millisecond: Vega & Vinnie's steps by its change since the last frame, and in whole
+ *  seconds its guests stood for a second and then jumped 1.2 m (2026-12-28) */
 export function liveClock(now = new Date()): ClockState {
   const pt = new Date(now.getTime() - pacificOffset(now) * 3600e3);
-  return { day: pt.getUTCDay(), hour: pt.getUTCHours() + pt.getUTCMinutes() / 60 + pt.getUTCSeconds() / 3600 };
+  return { day: pt.getUTCDay(), hour: pt.getUTCHours() + pt.getUTCMinutes() / 60 + pt.getUTCSeconds() / 3600 + pt.getUTCMilliseconds() / 3.6e6 };
 }
 export function fmtClock(c: ClockState) {
   const h = Math.floor(c.hour) % 24, m = Math.floor((c.hour % 1) * 60);

@@ -261,7 +261,7 @@ export class AudioEngine {
         this.fx = { ctx: c, out: g };
       }
       ctx = this.fx.ctx; out = this.fx.out;
-      wake(ctx);
+      wake(ctx, true);
       clearTimeout(this.fxIdle);
       this.fxIdle = window.setTimeout(() => { if (this.fx) rest(this.fx.ctx); }, 2000);
       this.latches++;
