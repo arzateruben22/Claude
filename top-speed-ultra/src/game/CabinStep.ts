@@ -312,6 +312,9 @@ export class CabinStep {
     this.lastDriveTick = now;
     this.retire();
   }
+  /** on the way out the drive has drawn its last and let its sky go: its picture stands until the walk's first (half a second at most).
+   *  A second one, without that sky, turned a silver car dark for one frame (2026-12-28) */
+  stands(now: number) { return this.active && !this.returning && !this.presented && this.lastDriveTick !== null && now - this.lastDriveTick < 500; }
   /** the drive's last draw was sent in this very tick: a program read now would wait for all of it (the walk's warm-up skips one) */
   drew(now: number) { return this.lastDriveTick === now; }
   /** Both loops get the same browser timestamp in one display tick. A
