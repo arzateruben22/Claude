@@ -1,5 +1,5 @@
 import { STEP_HOLD } from '../game/StepHold';
-import { STEP_SKY_NIGHT, THRESHOLD } from '../game/CabinStep';
+import { stepSky, THRESHOLD } from '../game/CabinStep';
 import { carLightAt, lightCar, unlightCar } from '../game/StepLight';
 import { NightCity } from './engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
@@ -1084,7 +1084,6 @@ async function main(page: Embed, o: MountOptions) {
   const postChain = () => look.composer;   // (frame() has its own `look`: the stick's)
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
   const retroAhead = () => look.warmRetro();
-  const clouds = env.skyAhead(), skyAhead = Array.from({ length: 18 }, () => () => { clouds.next(); });
   // (your own body, drawn once unseen: everyone out walking wears its shaders, and the first of them comes by mid-walk)
   const peopleAhead = () => { if (person) schefller?.warm(person.group); };
   const frame = (now: number) => {
@@ -1092,8 +1091,8 @@ async function main(page: Embed, o: MountOptions) {
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead, ...skyAhead], arrivalMaps);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
+      if (!embed.crossing.drew(now)) { env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
       lastT = now;
       return;
     }
@@ -1206,7 +1205,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!frames && embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
-    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
     if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();
