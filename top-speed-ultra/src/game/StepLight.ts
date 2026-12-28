@@ -7,28 +7,37 @@ import { Color, type Material, type Mesh, type MeshStandardMaterial, type Object
 import { THRESHOLD } from './CabinStep';
 
 const T = ((globalThis as any).__T ?? {}) as Record<string, number[]>;
-/** [the sky's light times its own, its own colour's share] at the swap */
-export const STEP_CAR = { walk: { day: T.wd ?? [2, 0.05], night: T.wn ?? [8, 0.03] }, drive: { day: T.dd ?? [2, 0.05], night: T.dn ?? [3, 0.02] } };
-/** the walking side: whole until this far, gone at the walking view */
-const WHOLE = 0.75;
+/** [the sky's light times its own, its own colour's share, and the same for the doorway's plain lining, which faces down and gets
+ *  no sky at all on the walking pages] at the swap */
+export const STEP_CAR = { walk: { day: T.wd ?? [3.5, 0.05, 0.5], night: T.wn ?? [40, 0.1, 0.2] }, drive: { day: T.dd ?? [3.5, 0.05, 0.05], night: T.dn ?? [8, 0.04, 0.04] } };
+/** by day the clear coat takes this share of it: more, and the paint went milky under the mirrored sky. Its own colour takes the rest */
+const COAT = 0.3, COAT_OWN = 0.3;
+/** the walking side: whole until this far (by night the car's side still fills the view well after the swap), gone at the walking view */
+const WHOLE = { day: 0.2, night: 0.75 };
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
-export const carLightAt = (progress: number) => 1 - smooth((progress - THRESHOLD) / (1 - THRESHOLD) / (1 - WHOLE) - WHOLE / (1 - WHOLE));
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+/** how much of it: on the drive's side it comes with the last of the way out, not over the seat, which has its own light */
+export const carLightAt = (progress: number, night: number) => {
+  if (progress <= THRESHOLD) return smooth((progress / THRESHOLD - 0.3) / 0.6);
+  const w = mix(WHOLE.day, WHOLE.night, night); return 1 - smooth(((progress - THRESHOLD) / (1 - THRESHOLD) - w) / (1 - w));
+};
 
 type Kept = { m: MeshStandardMaterial; env: number; e: Color; i: number };
 const kept: Kept[] = [], seen = new Set<Material>(), add = new Color();
 /** before the draw: k 0..1 how far, night 0..1 */
 export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night: number) {
   if (k <= 0) return;
-  const { day: d, night: n } = STEP_CAR[side], env = 1 + (d[0] + (n[0] - d[0]) * night - 1) * k, own = (d[1] + (n[1] - d[1]) * night) * k;
+  const { day: d, night: n } = STEP_CAR[side], [sky, own, lining] = d.map((v, i) => mix(v, n[i], night) * k), more = Math.max(0, sky - k), coat = mix(COAT, 1, night);
   car.traverse((o) => {
     const mesh = o as Mesh; if (!mesh.isMesh) return;
     for (const mt of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const m = mt as MeshStandardMaterial;
       if (seen.has(m) || !m.isMeshStandardMaterial || m.transparent) continue;
       seen.add(m); kept.push({ m, env: m.envMapIntensity, e: m.emissive.clone(), i: m.emissiveIntensity });
-      m.envMapIntensity *= env;
+      const paint = m.name.startsWith('paint');
+      m.envMapIntensity *= 1 + more * (paint ? coat : 1);
       // (a lamp or a screen has light of its own; under a map the colour is white and says nothing)
-      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(own)); m.emissiveIntensity = 1; }
+      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(m.name.startsWith('door-') ? lining : paint ? Math.max(own, COAT_OWN * (1 - night) * k) : own)); m.emissiveIntensity = 1; }
     }
   });
 }
