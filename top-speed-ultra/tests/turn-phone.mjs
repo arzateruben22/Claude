@@ -177,10 +177,10 @@ if (want('tip')) {
   const first = async () => {
     const { ctx, p } = await open({ hints: false });
     await drive(p); const t0 = Date.now();
-    await p.waitForFunction((t) => window.__notices.current?.text === t, TIP, { timeout: 60000, polling: 100 });
+    await p.waitForFunction((t) => window.__notices.current?.text === t && document.querySelector('.hud-msg[data-kind="tip"], .hud-msg[data-kind="result"]'), TIP, { timeout: 60000, polling: 100 });
     const s = await p.evaluate((t) => {
-      const n = document.querySelector('.notices .notice'), b = n.getBoundingClientRect(), hit = [];
-      for (const e of document.querySelectorAll('.app button, .pedal, .touch-steer, .hud-plate, .corner')) { if (n.contains(e)) continue; const r = e.getBoundingClientRect(); if (r.width && Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1) hit.push(e.className); }
+      const n = document.querySelector('.hud-msg'), b = n.getBoundingClientRect(), hit = [];
+      for (const e of document.querySelectorAll('.app button, .pedal, .touch-steer, .hud-plate, .corner')) { if (n.contains(e) || e.contains(n)) continue; const r = e.getBoundingClientRect(); if (r.width && Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1) hit.push(e.className); }
       return { hit, box: [b.left, b.top, b.right, b.bottom].map(Math.round), fits: b.left >= 0 && b.right <= innerWidth, live: [...document.querySelectorAll('.notice-live')].map((e) => e.getAttribute('aria-live') + ':' + e.textContent), key: localStorage.getItem('tsu.hint.turn'), n: window.__notices.log.filter((x) => x.text === t).length, gap: window.__notices.log.length > 1 };
     }, TIP);
     ok(s.key === '1' && s.n === 1 && s.gap, `a new player's first drive: the tip shows once, ${((Date.now() - t0) / 1000).toFixed(0)} s in, after the first hint has gone (${JSON.stringify(s.box)})`);

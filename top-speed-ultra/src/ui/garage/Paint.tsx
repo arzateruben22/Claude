@@ -93,7 +93,7 @@ export function PaintPage({ game, car, settings, update, first, onPick, onMsg, o
         <Frame rank={on.rank} yours={on.mine} foiling={foiling} onBadge={onBadge}>
           <div className="gx-art">
             <div className="paint-stage car-stage"><CarView game={game} look={{ car: car.id, paint: on.paint, look: on.look, rim, own: true }} live turns label={`The ${car.name} in ${on.name} on ${rimName}, on the garage's showroom stage`} /></div>
-            <p className="style-now"><b>{on.name}</b><span>on the {car.name}{on.caliper && <i className="gx-said"> · matching calipers</i>}</span></p>
+            <p className="style-now" data-long={on.name.length > 11 ? 1 : undefined}><b>{on.name}</b><span>on the {car.name}{on.caliper && <i className="gx-said"> · matching calipers</i>}</span></p>
             <span className={'gx-state' + (wearing ? ' on' : '')} role="status">{wearing ? <><GxIco name="check" size={13} w={2.6} />On your car</> : <><i />Trying it on</>}</span>
           </div>
           <i className="gx-rule" aria-hidden="true" />
