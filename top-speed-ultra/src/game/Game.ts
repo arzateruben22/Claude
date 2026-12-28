@@ -6985,7 +6985,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.driveParked = true;
     this.programs.park(true);
     this.releaseDriveTargets(true);
-    this.probe.dispose();
+    this.probe.park();
     this.env.parkSky();
     const textures = this.sceneTextures();
     for (const t of this.warmTex) textures.add(t);
