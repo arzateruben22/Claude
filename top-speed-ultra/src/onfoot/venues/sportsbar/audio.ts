@@ -20,6 +20,7 @@
 // sliders on the settings sheet's Sound page (Room ambience, TV volume, Music, Sound effects), kept on this device.
 // Not built (written up in the handoff): the fryer and the ice scoop, the substation's transformer hum, car doors in
 // the lot, the "ooh" and the menus' ticks.
+import { pageAway, speaker, wake } from '../../../game/audio/pageSound';
 import * as THREE from 'three';
 import { VenueMusic } from '../../engine/venue-music';
 import type { Quality } from '../../engine/mats';
@@ -96,7 +97,7 @@ export class BarAudio {
     // Safari wants it there); the graph is built a task later, after the tap has been handled
     const go = () => {
       removeEventListener('pointerup', go); removeEventListener('keydown', go); this.go = null;
-      if (!this.ctx && !this.pre) { const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (AC) { this.pre = new AC(); void this.pre.resume(); } }
+      if (!this.ctx && !this.pre) { const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (AC) { this.pre = new AC(); wake(this.pre); } }
       this.goT = window.setTimeout(() => { this.goT = 0; if (this.h) this.start(); }, 0);
     };
     this.go = go;
@@ -123,11 +124,11 @@ export class BarAudio {
   }
 
   start() {
-    if (this.ctx || !this.h) { void this.ctx?.resume(); return !!this.ctx; }
+    if (this.ctx || !this.h) { if (this.ctx) wake(this.ctx); return !!this.ctx; }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return false;
     const ctx = this.pre ?? new AC(); this.pre = null; this.ctx = ctx;
-    void ctx.resume();
+    wake(ctx);
     // noise: white for the murmur, the cheers and the one-shots; pink (Voss) for the freeway
     const n = ctx.sampleRate * 2;
     this.noise = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -135,7 +136,7 @@ export class BarAudio {
     this.pink = ctx.createBuffer(1, n, ctx.sampleRate);
     { const d = this.pink.getChannelData(0), w = this.noise.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < n; i++) { const x = w[i]; b0 = 0.997 * b0 + 0.029591 * x; b1 = 0.985 * b1 + 0.032534 * x; b2 = 0.95 * b2 + 0.048056 * x; d[i] = (b0 + b1 + b2 + 0.1848 * x) * 0.35; } }
     // the mix: four buses into the master, through a gentle compressor; the reverb is a send from every bus
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(speaker(ctx));
     this.master = ctx.createGain(); this.master.gain.value = 0.9; this.master.connect(comp);
     this.analysers.master = ctx.createAnalyser(); this.analysers.master.fftSize = 1024; this.master.connect(this.analysers.master);
     this.verb = ctx.createConvolver(); this.verb.buffer = this.impulse(ctx, 0.8);
@@ -210,7 +211,7 @@ export class BarAudio {
   update(dt: number) {
     const ctx = this.ctx, h = this.h;
     if (!h) return;
-    if (!ctx) { drainSfx(noopEv); return; }
+    if (!ctx || pageAway()) { drainSfx(noopEv); return; }
     const now = ctx.currentTime, cam = h.camera, life = h.life;
     this.t += dt;
     // the listener
@@ -301,7 +302,7 @@ export class BarAudio {
 
   /** one code-made sound, under the voice cap */
   one(kind: SfxKind, x: number, z: number, k: number, delay: number) {
-    const ctx = this.ctx; if (!ctx || !this.h) return false;
+    const ctx = this.ctx; if (!ctx || !this.h || pageAway()) return false;
     if (this.voices + BEDS >= VOICE_CAP[this.h.quality()]) {
       // the cap: take the slot of the oldest of the lowest-priority sounds playing, if it's lower than this one
       let v: Voice | null = null;

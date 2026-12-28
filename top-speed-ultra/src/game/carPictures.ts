@@ -100,6 +100,8 @@ export function heldPicture(src: string, then?: () => void): HTMLImageElement | 
 }
 /** a shipped picture's decoded image, or null while it decodes */
 export function shippedPicture(id: string, then?: () => void): HTMLImageElement | null { return SHIPPED[id] ? heldPicture(SHIPPED[id], then) : null; }
+/** a shipped picture let go: the car has a picture of its own now, and no card stands on the shipped one (decoded again if one asks) */
+export function releaseShipped(id: string) { const src = SHIPPED[id]; if (src) { held.delete(src); asked.delete(src); } }
 /** every decoded picture let go: a drive starts (the ones still decoding are not held either) */
 export function releasePictures() { held.clear(); asked.clear(); }
 /** (tests) the pictures held decoded: their addresses, and the memory of them (4 bytes a pixel) */
