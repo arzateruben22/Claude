@@ -475,6 +475,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   }));
   return (
     <div className="hud" ref={root} hidden={!visible}>
+      <div className="hud-grip" ref={lock} aria-hidden="true" />
       <div className="hud-read" aria-hidden="true">
         <div className="tunnel" ref={tun} />
         {/* the compass, as the ring round the round map (styles.css places it on the map's box) */}
@@ -563,7 +564,6 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         </div>
         <i className="hud-rear" ref={rear} hidden />
       </div>
-      <div className="hud-grip" ref={lock} aria-hidden="true" />
       <div className="hud-siren" ref={siren} aria-hidden="true" />
       <div className="hud-flash" ref={flash} aria-hidden="true" />
       {/* the item in hand (Pursuit's pickups; hidden with none) and the hypercar's THRUST: keys of the controls (on a phone they sit over the pedals, in

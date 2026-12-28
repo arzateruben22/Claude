@@ -65,9 +65,9 @@ export const LINE = {
 const BEND_MOST = 1.4;
 export const FULL = { share: 0.67, cap: 1.4 };
 
-// Locked In at full (`lock` 1): the wheels turn this much faster to where you point them; g more it may ask the tyres for at speed; the pull per
+// Locked In at full (`lock` 1): the wheels turn this much faster to where you point them; how much more of their grip, and g, it may ask the tyres for at speed; the pull per
 // second on the car's turn toward the wheel's, and on any sideways slide
-export const LOCK = { rate: 0.8, cap: 0.35, yaw: 6, side: 2.5 };
+export const LOCK = { rate: 0.8, share: 0.17, cap: 0.7, yaw: 6, side: 2.5 };
 
 export function engineTorque(rpm: number) {
   const ramp = rpm < 3300 ? lerp(430, SPEC.peakTorque, clamp((rpm - 1000) / 2300, 0, 1)) : SPEC.peakTorque;
@@ -209,7 +209,7 @@ export class CarPhysics {
     const down = 0.5 * RHO * SPEC.ClA * v * v;
     const Wf = (m * G * SPEC.b) / L, Wr = (m * G * SPEC.a) / L;
     const Fzf = Wf + down * 0.42 + this.ext.fz * 0.45, Fzr = Wr + down * 0.58 + this.ext.fz * 0.55;
-    const a = Math.min(FULL.share * Math.min((mu * Fzf * L) / (m * SPEC.b), (mu * Fzr * L) / (m * SPEC.a)), (FULL.cap + LOCK.cap * this.lock) * G);
+    const a = Math.min((FULL.share + LOCK.share * this.lock) * Math.min((mu * Fzf * L) / (m * SPEC.b), (mu * Fzr * L) / (m * SPEC.a)), (FULL.cap + LOCK.cap * this.lock) * G);
     const dLat = (m * a * SPEC.h) / SPEC.track, rollF = clamp(SPEC.rollF + 0.06 * assist, 0.3, 0.7);
     const FmF = loadMu(mu, Fzf, Wf, Math.min(dLat * rollF, Fzf / 2), SPEC.loadSens) * Fzf;
     const FmR = loadMu(mu, Fzr, Wr, Math.min(dLat * (1 - rollF), Fzr / 2), SPEC.loadSens) * Fzr;
