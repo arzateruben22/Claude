@@ -91,7 +91,7 @@ export const DROPS = {
     slow: 8, hold: 12.5,             // m/s2: how hard a car may have to slow for the bends after it, and the most they may ask of it then
     lanes: 3, room: 1500, bend: 500, // the road it needs: lanes, metres of clean stretch after it, the tightest bend's radius
     keep: [1, 4.5], unseen: 1.9,   // s before and after it: hardware in its lane nearer than this puts out one that is up; s after a wave's air before which no new hardware can be there
-    sure: 3, spare: 1.7,             // less than so many s ahead no new wave may be met within the seconds after it, with so many s to spare: slowing in front of it puts it out no more
+    sure: 3, keepNear: 3.2, spare: 1.7,   // once it is less than so many s ahead, only hardware this many s after it puts it out; a new wave comes so many s later than `keep` asks, so slowing down in front of the ring never brings it nearer than that
     apart: 70, police: 1.6, after: 4.5,   // m from any other pickup, or anything lying on the road; s before it, and after it, in which no police hardware is in its lane
     take: 2.3, behind: 30, lift: 2.15,   // m: swing through it; passed by; its middle over the road
     real: 45, bigger: 0.8, most: 3.5,  // m from which it is drawn larger than it is, how fast that grows with the distance, and the most
