@@ -4816,6 +4816,8 @@ export class Game {
     this.car.setOutsideView(!seat || step === 2);
     this.car.setCabinHidden(step === 2, !!this.crossing?.active && this.crossing.outside);   // (from the chase view nobody is drawn getting out: no arms left at the wheel)
     if (seat) this.car.setCabinLight(this.env.daylight, this.cabinSun(), !!this.style);
+    this.midMirrorSeen = seat && step !== 2 && this.car.midMirror;
+    if (this.midMirrorSeen) this.car.cabinMirror.update(dt, this.rearLight());
     // (from the seat the fire keeps clear of the middle of the view while the driver looks ahead; a look to the side,
     // back or from outside sees all of it)
     const lk = this.input.c, inside = seat && !lk.lookBack && !this.crossing?.active, ahead = inside ? 1 - smoothstep(0.12, 0.45, Math.max(Math.abs(lk.lookYaw), Math.abs(lk.lookPitch) * 2)) : 0;
@@ -4948,6 +4950,16 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   }
   // (a phone on its side has it in the middle of the sky, right where the Golden Ribbon stands: it gives way for those few seconds)
   private rearShown() { return this.pur.on && !this.attract && !this.over && this.pur.tail >= 0 && !(this.loop?.live && this.rearRect.x < this.host.clientWidth / 2 && this.rearRect.x + this.rearRect.w > this.host.clientWidth / 2); }
+  // the middle mirror of a cockpit with no live one (CabinMirror.ts): on the screen this frame, and the hour's colours for it
+  private midMirrorSeen = false;
+  private readonly rearHue = { haze: new THREE.Color(), sky: new THREE.Color(), day: 1, wet: 0 };
+  private rearLight() {
+    const l = this.rearHue, e = this.env, fog = this.scene.fog as THREE.Fog | null;
+    l.day = e.daylight; l.wet = e.wet;
+    if (fog) l.haze.copy(fog.color);
+    l.sky.copy(SKY_NIGHT).lerp(SKY_DAY, l.day).lerp(l.haze, 0.8 * e.cloudDark);
+    return l;
+  }
   private renderRearView() {
     if (!this.rearShown()) return;
     const r = this.renderer, size = r.getSize(this.tmpSize), portrait = size.y > size.x;
@@ -4978,6 +4990,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     r.setScissor(x, y, w, h); r.setViewport(x, y, w, h);
     this.renderSecond(cam);
     r.setScissorTest(false);
+    if (this.midMirrorSeen) { const k = r.getPixelRatio(); this.car.cabinMirror.copy(r, Math.floor(x * k), Math.floor(y * k), Math.floor(w * k), Math.floor(h * k)); }
     r.setViewport(0, 0, size.x, size.y);
     r.shadowMap.autoUpdate = shadows; this.chevrons.mesh.visible = chev; this.drops.group.visible = drops; this.loop.group.visible = loop;
     this.rearDraws++;

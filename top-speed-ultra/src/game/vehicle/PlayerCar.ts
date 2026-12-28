@@ -23,6 +23,7 @@ import type { Cockpit } from '../../preview/cockpit';
 import { cockpitFor } from '../../preview/cockpits';
 import type { DashReadout } from '../../preview/car-dash';
 import { Splasher } from '../splasher';
+import { CabinMirror } from './CabinMirror';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
 import type { ArmStep } from '../../preview/hands-step';
 import type { CabinStep } from '../CabinStep';
@@ -390,6 +391,7 @@ export class PlayerCar {
     if (ck !== this.interior) {
       this.stats.cockpitMs = Math.round(performance.now() - t);
       this.interior = ck; this.body.add(ck.group);
+      this.midMirror = this.cabinMirror.fit(ck.group);
       noRetroCast(ck.group);
       ck.wheel.rotation.z = this.wheelAngle;
       if (this.still) ck.wake?.(true);                            // (rebuilt in a drive, as for another quality: reduced motion still holds)
@@ -604,6 +606,9 @@ export class PlayerCar {
   setLook(look: DriverLook) { if (this.cfg) this.configure({ ...this.cfg, look }); }
   /** Founder Fire (FounderFire.ts), or null without it: the wheel's emblem takes its colour while it burns. calm: reduced motion */
   setFounderFire(f: { level: number; color: THREE.Vector3; colorTail: THREE.Vector3 } | null, calm = false) { const e = this.interior?.emblem; if (!e) return; e.calm(calm); e.fire(f?.level ?? 0, f?.color, f?.colorTail); }
+  /** the middle mirror's own small picture, where it has no live one (CabinMirror.ts); midMirror: this cockpit wears it */
+  readonly cabinMirror = new CabinMirror();
+  midMirror = false;
   /** the driver's door mirror has a live picture this frame (High and Ultra on a computer, from the seat) */
   get liveDoorMirror() { return !!this.interior?.mirrors.some((m) => m.active && m.name === 'door-mirror-left'); }
   // the ability's hand animation: the left hand waves (Clear Path), the left wrist comes up for a watch check (Focus
