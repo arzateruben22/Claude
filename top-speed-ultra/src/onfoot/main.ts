@@ -1093,7 +1093,7 @@ async function main(page: Embed, o: MountOptions) {
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
-      if (!embed.crossing.drew(now)) { env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
+      if (!embed.crossing.drew(now)) { const sky = env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held && !sky); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick, and the lot's large sheets only after it: both at once were 8 MB more for a moment)
       lastT = now;
       return;
     }

@@ -620,7 +620,7 @@ export class Environment {
   /** (a walk under the drive's light) its hills, its clouds and then the reflection of the whole sky: one small draw a call, one call
    *  a tick while the car stands parked (2026-12-28: several in one tick were one long wait for the graphics card). What Get
    *  out came too early for is made the same way on foot, over the first frames (update) */
-  skyStep() { if (this.film && this.film.k > 0.002) { if (this.aheadFor !== this.film) { this.aheadFor = this.film; this.ahead = this.skyAhead(this.film, this.hills!); } if (this.ahead?.next().done) this.ahead = null; } }
+  skyStep(): boolean { if (this.film && this.film.k > 0.002) { if (this.aheadFor !== this.film) { this.aheadFor = this.film; this.ahead = this.skyAhead(this.film, this.hills!); } if (this.ahead?.next().done) this.ahead = null; } return !!this.ahead; }
   private ahead: Generator<void> | null = null;
   private aheadFor: FilmSky | null = null;
   private *skyAhead(film: FilmSky, hills: FilmHills): Generator<void> {
@@ -650,6 +650,7 @@ export class Environment {
       r.setRenderTarget(t); r.compile(box, new THREE.PerspectiveCamera()); r.setRenderTarget(prev);
       t.dispose(); box.geometry.dispose();
     }
+    if (this.venue) { this.envRT?.dispose(); this.envRT = null; }   // (a walk: the old map goes first, never both beside the filter's own: 2026-12-28)
     const rt = this.reflectionFilter().fromScene(this.envScene, 0.02);
     this.scene.environment = rt.texture;
     this.envRT?.dispose();                 // the target with its texture (the texture alone left the framebuffer behind)
