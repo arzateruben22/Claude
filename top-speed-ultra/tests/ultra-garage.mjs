@@ -262,7 +262,8 @@ test('Vite public and iOS flags eliminate the private collection code, owner bui
         bundle:true,format:'esm',platform:'browser',write:false,minifySyntax:true,jsx:'automatic',
         define:{...define,'import.meta.env':'{}'},loader:{'.webp':'empty','.css':'empty','.glb':'empty'}});
       const code=output.outputFiles[0].text;
-      for(const key of ['oc_monarch','oc_halo','buildHover'])assert.equal(code.includes(key),owner,key);
+      // (the OC Halo's id is the ledger's since 2026-12-27, known while its switch is off as Luna's was: what stays private is its study)
+      for(const key of ['oc_monarch','Silver coupe','buildHover'])assert.equal(code.includes(key),owner,key);
       assert.ok(code.includes('oc_vespera'));
     }
   }finally{
