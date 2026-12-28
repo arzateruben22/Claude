@@ -1,0 +1,102 @@
+diff --git a/top-speed-ultra/src/preview/car-body.ts b/top-speed-ultra/src/preview/car-body.ts
+index fe0e1b141..16a3caf68 100644
+--- a/top-speed-ultra/src/preview/car-body.ts
++++ b/top-speed-ultra/src/preview/car-body.ts
+@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect,
+ import { DECK_FRAME_U, type ShutLine } from './car-mats';
+ import { EYE } from './spec';
+ import { roventeTail } from './rovente-tail';
+-import { bonnet, CREST, creaseX, faceCut, fenderEdge, innerX, lampGlow, PEAK, roventeNose, ventCut } from './rovente-nose';
++import { bonnet, CREST, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
+ import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
+ 
+ export interface Arch { z: number; yc: number; R: number; cut: number }
+@@ -462,10 +462,10 @@ function makeBody(P: ShapeParams) {
+     const pins: [number, number][] = [];   // column, arc length
+     if (P.fangs && z < -0.5) {
+       // (from the screen's corner back they run along the canopy's foot, so the pillar stands on one smooth surface)
+-      const xe = fenderEdge(Ws, ROLL, z), xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i1 = Math.round(nT * 0.13), i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
++      const xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
+       const at = (a: number) => { const k = dense.findIndex(([q]) => q <= a); return cum[k - 1] + (cum[k] - cum[k - 1]) * (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]); };
+       const pin = (i: number, a: number) => pins.push([i, lerp(at(a), L * i / nT, ease)]);
+-      for (const [i, a] of [[i1 - 1, xe + 0.003], [i1, xe], [i1 + 1, xe - 0.003], [i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
++      for (const [i, a] of [[i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
+       if (z < ZC0) { const im = Math.round(nT * 0.83), xm = innerX(z); for (const k of [-1, 0, 1]) pin(im + k, xm - 0.003 * k); }
+       pin(nT - 1, 0.003);
+       pins.push([nT, L]);
+@@ -518,7 +518,7 @@ function makeBody(P: ShapeParams) {
+       for (let k = 0; k <= n; k++) zset.add(+(ZF + a + (b - a) * (k / n)).toFixed(4));
+     }
+     // (the Rovente: two stations close together on each fold across the bonnet, in place of the base ones there)
+-    if (P.fangs) for (const f of [CREST, PEAK]) { for (const z of [...zset]) if (Math.abs(z - f) < 0.018) zset.delete(z); zset.add(f - 0.003); zset.add(f + 0.003); }
++    if (P.fangs) for (const f of [CREST]) { for (const z of [...zset]) if (Math.abs(z - f) < 0.018) zset.delete(z); zset.add(f - 0.003); zset.add(f + 0.003); }
+     zset.add(ZF); zset.add(ZR);
+     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
+ 
+diff --git a/top-speed-ultra/src/preview/rovente-nose.ts b/top-speed-ultra/src/preview/rovente-nose.ts
+index 049965eb8..1d8c3072d 100644
+--- a/top-speed-ultra/src/preview/rovente-nose.ts
++++ b/top-speed-ultra/src/preview/rovente-nose.ts
+@@ -45,38 +45,46 @@ export const creaseDrop = (z: number, a: number) => {
+ // and stay under the line of sight.
+ const ahead = (z: number) => 1 - sstep(-2.2, -2.06, z);
+ const foldIn = (z: number) => sstep(-1.93, -1.77, z), RISE = 0.002, SPINE = 0.046, HOLLOW = 0.034, ROUND = 0.13;
+-const fendIn = (z: number) => sstep(-1.93, -1.75, z) * (1 - sstep(-1.0, -0.55, z));
+-/** the fender's edge, z to |x|, from the shoulder's half-width and its roll */
+-export const fenderEdge = (Ws: number, roll: number, z: number) => (z < CREST ? Ws - 0.62 * roll : lerp(0.83, 0.735, (z - CREST) / 1.5));
+ /** The bonnet in flat planes (the owner, 2026-12-27: "structured not curved"): five straight fold lines a side, each a line
+  *  from its place on the crest to its place at the screen's foot, and a plane between each two. CREST: the one straight
+  *  line across the car where the bonnet turns down to the nose; the driver sees the road over it, and everything behind it
+  *  stays under that line of sight. */
+-export const CREST = -2.0, PEAK = -1.35;
++export const CREST = -2.0;
+ const FOOT = -1.2;
+ export const innerX = (z: number) => lerp(0.2, 0.1, clamp((z - CREST) / (FOOT - CREST), 0, 1));
+-const TIP = -2.42;
+-const planes = (z: number, a: number, xe: number, Ws: number, Fh: number) => {
++const TIP = -2.42, SOFT = 0.82, SMOOTH = 0.07;
++const broad = (z: number) => 1 - sstep(-1.0, -0.55, z);
++const planes = (z: number, a: number, fender: (a: number) => number) => {
+   // (each line's height at the nose, on the crest and at the screen's foot)
+   const n = z < CREST, t = n ? clamp((z - TIP) / (CREST - TIP), 0, 1) : (z - CREST) / (FOOT - CREST), y = (tip: number, crest: number, foot: number) => (n ? lerp(tip, crest, t) : lerp(crest, foot, t));
+-  const P = [[0, y(0.388, 0.506, 0.632)], [innerX(z), y(0.364, 0.4985, 0.608)], [creaseX(z), y(0.35, 0.501, 0.713)], [xe, Fh - 0.012], [Ws, Fh - 0.1]];
++  const P = [[0, y(0.388, 0.506, 0.632)], [innerX(z), y(0.364, 0.4985, 0.608)], [creaseX(z), y(0.35, 0.501, 0.713)]];
++  // (outboard of the outer crease the round fender, its foot drawn to that crease and easing out of it before its crown)
++  const xr = P[2][0];
++  if (a > xr) { const u = clamp((a - xr) / (SOFT - xr), 0, 1); 
++    // (the crease across the car on CREST dies out within a hand's width of that line: past it the fender is one sweep from front to back)
++    const d = Math.abs(z - CREST), soft = d < 0.25 ? -0.047 * ((d * d + 0.0625) / 0.5 - d) : 0, k = clamp((a - xr) / 0.14, 0, 1);
++    return fender(a) + (P[2][1] + soft * k * k * (3 - 2 * k) - fender(xr)) * (1 - u) * (1 - u) * (1 + 2 * u); }
+   // (a hint of crown, 1.5 mm: a dead flat glossy face takes a lamp's light as a whole and flashes)
+-  for (let i = 1; i < 5; i++) if (a <= P[i][0] || i === 4) { const u = clamp((a - P[i - 1][0]) / (P[i][0] - P[i - 1][0]), 0, 1); return lerp(P[i - 1][1], P[i][1], u) + 0.006 * u * (1 - u) + 0.006 * t * (1 - t); }
++  for (let i = 1; i < 3; i++) if (a <= P[i][0] || i === 2) { const u = clamp((a - P[i - 1][0]) / (P[i][0] - P[i - 1][0]), 0, 1); return lerp(P[i - 1][1], P[i][1], u) + 0.006 * u * (1 - u) + 0.006 * t * (1 - t); }
+   return 0;
+ };
+ export const bonnet = (z: number, a: number, Ws: number, roll: number, drop: number, C: number, Fh: number, crown: number, dome: (a: number) => number) => {
+   const w = sstep(TIP - 0.05, TIP, z) * (1 - sstep(FOOT - 0.03, FOOT + 0.07, z));
+-  const xe = fenderEdge(Ws, roll, z), old = w < 1 ? round(z, a, Ws, roll, drop, C, Fh, crown, dome) : 0;
+-  return w > 0 ? lerp(old, planes(z, a, xe, Ws, Fh), w) : old;
++  const old = w < 1 ? round(z, a, Ws, roll, drop, C, Fh, crown, dome) : 0;
++  return w > 0 ? lerp(old, planes(z, a, (x) => fender(x, Ws, roll, drop, C, Fh, crown, broad(z)) + dome(x)), w) : old;
++};
++/** the round fender: v118's slope up from the bonnet, so the driver sees as much road past it, and a broad shoulder down to
++ *  the car's side, the two run together in one soft crown (broad 1; 0 behind the wheel, the car's own shoulder) */
++const fender = (x: number, Ws: number, roll: number, drop: number, C: number, Fh: number, crown: number, broad: number) => {
++  const cap = (r: number) => Fh - drop + drop * Math.sqrt(Math.max(0, 1 - clamp((x - Ws + r) / r, 0, 1) ** 2)), up = C + (Fh - C) * (x / (Ws - roll)) ** crown;
++  const own = x <= Ws - roll ? up : cap(roll);
++  if (!broad) return own;
++  const c = cap(0.3), h = Math.max(0, SMOOTH - Math.abs(up - c)) / SMOOTH;
++  return lerp(own, Math.min(up, c) - h * h * SMOOTH / 4, broad);
+ };
+ /** the deck's height ahead of the screen. C and Fh: its middle and its crest as they were; dome: the nose's middle ridge */
+ const round = (z: number, a: number, Ws: number, roll: number, drop: number, C: number, Fh: number, crown: number, dome: (a: number) => number) => {
+-  const xF = Ws - roll, xe = fenderEdge(Ws, roll, z), Ys = Fh - drop, wf = fendIn(z), wh = foldIn(z), xr = creaseX(z);
+-  const cap = (x: number) => Ys + drop * Math.sqrt(Math.max(0, 1 - clamp((x - xF) / roll, 0, 1) ** 2));
+-  const was = (x: number) => (x <= xF ? C + (Fh - C) * (x / xF) ** crown : cap(x));
+-  const Fe = cap(xe) - 0.004;
+-  const now = (x: number) => (x <= xe ? C + (Fe - C) * (x / xe) ** (crown + 0.1) : lerp(Fe, Ys, (x - xe) / (Ws - xe)));
+-  const bowl = (x: number) => (wf > 0 ? lerp(was(x), now(x), wf) : was(x));
++  const wh = foldIn(z), xr = creaseX(z), bowl = (x: number) => fender(x, Ws, roll, drop, C, Fh, crown, broad(z));
+   const y = bowl(a) + dome(a), rise = RISE + 0.012 * sstep(-1.75, -1.5, z) * (1 - sstep(-1.35, -1.18, z));
+   if (a >= xr) {
+     const d = a - xr, fall = (0.036 + 0.022 * sstep(-1.6, -1.48, z)) * wh * (1 - sstep(-1.38, -1.16, z)) * (d < 0.27 ? Math.min(1, d / 0.024) * (1 - sstep(0.1, 0.27, d)) : 0);
