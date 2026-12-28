@@ -52,6 +52,8 @@ export interface SceneUnit {
   side: -1 | 0 | 1; slip: boolean; big: boolean;                   // that dirt is on your left or your right (0: it is not in it); it slides with its tail out; one of Heat 1's and 2's: a heavy unit with a big light bar
   near: number; held: number; yaw: number;                         // m ahead of you where it shows best; s it has been there; rad its nose is turned towards the road
   x: number; y: number; z: number; h: number; pitch: number;       // where it is (world), the way it points
+  show: number;                            // (Low, ground.ts) how much of its body is drawn, 0..1; -1: out of reach
+  rest: boolean;                           // (it made room for a SWAT wall: back when you are past that)
 }
 export interface SceneCtx { dt: number; low: boolean; traffic: Traffic; net?: Network | null; streets?: StreetGraph | null;
   edge?: number; edgeL?: number; back?: number }           // how far to the side the view reaches (its tangent, short of the edge), and how far behind you it stands: the ones to be seen at Heat 1 and 2 drive as near as that shows them
@@ -65,11 +67,12 @@ const A2 = { x: 0, y: 0, z: 0, h: 0 }, HITS: Hit[] = [];
 const PR = { s: 0, d: 0 }, AT = { x: 0, y: 0, z: 0, h: 0 }, SP = { x: 0, y: 0, z: 0, h: 0, k: 0, slope: 0 };
 
 export class Convoy {
-  readonly list: SceneUnit[] = Array.from({ length: N }, (_, i) => ({ on: false, kind: 'run', body: true, suv: false, id: i, path: null, dir: 1, s: 0, d: 0, v: 0, file: 0, u: 0, leaving: false, flares: 0, hot: true, lit: 1, out: 0, med: false, ends: false, look: 0, side: 0, slip: false, big: false, near: 20, held: 0, yaw: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0 }));
+  readonly list: SceneUnit[] = Array.from({ length: N }, (_, i) => ({ on: false, kind: 'run', body: true, show: -1, rest: false, suv: false, id: i, path: null, dir: 1, s: 0, d: 0, v: 0, file: 0, u: 0, leaving: false, flares: 0, hot: true, lit: 1, out: 0, med: false, ends: false, look: 0, side: 0, slip: false, big: false, near: 20, held: 0, yaw: 0, x: 0, y: 0, z: 0, h: 0, pitch: 0 }));
   /** the other carriageway (null: none here), and where you are along it */
   twin: Path | null = null; private own: Path | null = null; private sT = 0; private away = 0; private lost = 0;
   private to: -1 | 0 | 1 = 0; private toSlip = false; private edgeL = 0.35; private openT = 0; private sideT = 0; private spawnT = 0; private backT = 0; private nextPark = 0; private waitT = 0; private heat = 0; private net: Network | null = null; private edge = 0.35; private back = 8; private lookT = 0; private t = 0;
   private lx = 0; private lz = 0; private seen = false; private seq = 0;
+  private walls: Traffic['walls'] = [];
   readonly aside: NonNullable<Traffic['aside']> = { path: null, s: 0, files: 2, k: 0 };
 
   /** everybody gone at once: a new run, or you have been moved somewhere else */
@@ -80,7 +83,7 @@ export class Convoy {
 
   private take(kind: SceneKind): SceneUnit | null {
     for (const c of this.list) if (!c.on) {
-      c.on = true; c.kind = kind; c.body = true; c.leaving = false; c.flares = 0; c.hot = true; c.lit = 1; c.out = 0; c.med = c.ends = c.slip = c.big = false; c.side = 0; c.near = 20; c.held = c.yaw = 0; c.look = 0; c.path = null; c.v = 0; c.pitch = 0; c.id = this.seq++; c.suv = c.id % 3 === 1; return c;
+      c.on = true; c.kind = kind; c.body = true; c.show = -1; c.rest = false; c.leaving = false; c.flares = 0; c.hot = true; c.lit = 1; c.out = 0; c.med = c.ends = c.slip = c.big = false; c.side = 0; c.near = 20; c.held = c.yaw = 0; c.look = 0; c.path = null; c.v = 0; c.pitch = 0; c.id = this.seq++; c.suv = c.id % 3 === 1; return c;
     }
     return null;
   }
@@ -96,7 +99,7 @@ export class Convoy {
 
   /** once a frame. `heat` 0: everybody leaves (the run is over) */
   frame(v: PlayerView, heat: number, c: SceneCtx) {
-    const dt = c.dt; if (dt <= 0) return; this.heat = heat; this.net = c.net ?? null; this.edge = c.edge ?? 0.4; this.edgeL = c.edgeL ?? this.edge; this.back = c.back ?? 9;
+    const dt = c.dt; if (dt <= 0) return; this.heat = heat; this.walls = c.traffic.walls; this.net = c.net ?? null; this.edge = c.edge ?? 0.4; this.edgeL = c.edgeL ?? this.edge; this.back = c.back ?? 9;
     if (this.seen && Math.abs(v.x - this.lx) + Math.abs(v.z - this.lz) > 60) this.clear();
     this.seen = true; this.lx = v.x; this.lz = v.z; this.t += dt;
     const city = !!c.streets, fwd = Math.cos(v.psi - v.path.heading(v.s)) > 0.5, road = !city && !!c.net && v.path.main && fwd;
@@ -202,12 +205,15 @@ export class Convoy {
 
   private follow(v: PlayerView, heat: number, low: boolean) {
     const p = v.path; let l = 0, r = 0; for (const c of this.list) if (c.on && c.kind === 'back' && !c.leaving) { if (c.file) r++; else l++; }
-    const left = p.edgeL - p.paveL > 2.1 && l < BACK[heat] - (low ? 1 : 0), s = v.s + FROM_BEHIND;
+    const s = v.s + FROM_BEHIND, left = p.edgeL - p.paveL > 2.1 && l < BACK[heat] - (low ? 1 : 0) && this.toWall(p, s) > 900;
     if ((!left && r >= BACK_LIGHTS[heat]) || s < 10) return;
     const file = left ? 0 : 1; for (const c of this.list) if (c.on && c.kind === 'back' && c.file === file && Math.abs(c.s - s) < 14) return;
     const c = this.take('back'); if (!c) return;
     c.path = p; c.dir = 1; c.file = file; c.body = left; c.s = s; c.d = left ? p.paveL + 1.02 : p.paveR - 1.05; c.v = v.v + 20; c.u = FROM_BEHIND; this.place(c);
   }
+
+  // m from `s` to the cones of the next SWAT wall on this road, which shut its left shoulder
+  private toWall(p: Path, s: number) { let m = 1e9; for (const w of this.walls) if (w.live && w.path === p && w.s + 40 > s) m = Math.min(m, w.s - 100 - s); return m; }
 
   // one or two standing on the other carriageway's inner shoulder, pointing your way, flares behind them; none by a ramp
   private shoulder(T: Path, v: PlayerView, heat: number) {
@@ -339,7 +345,7 @@ export class Convoy {
           if (c.look <= 0 && !c.ends) { c.look = 0.08; for (let k = 0; k < 2 && !c.ends; k++) { if (!this.room(p, c.s + 10 + k * 5 + (c.v * c.v) / 100, c.side, c.slip)) c.ends = true; } if (c.ends && c.kind === 'wait') this.waitT = 2; }
         }
         if (c.side && (c.ends || c.leaving || p !== v.path || (c.kind === 'run' && this.heat > 2))) { to = 0; c.leaving = true; }
-        const left = c.dir < 0 ? c.s : p.end - c.s;                        // (its road runs out: it brakes in good time)
+        const left = c.dir < 0 ? c.s : c.kind === 'back' && !c.file ? Math.min(p.end - c.s, this.toWall(p, c.s)) : p.end - c.s;                        // (its road runs out, or the SWAT wall stands on its shoulder: it brakes in good time)
         if (left < 30 + (c.v * c.v) / 26) { to = 0; c.leaving = true; }
         // (and never into the one in front of it, whatever either is doing)
         let hard = c.kind === 'back' ? 60 : c.ends ? 55 : 26;

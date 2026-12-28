@@ -22,6 +22,7 @@
 //
 // How they're drawn inside the phone and desktop budgets (bodies near, impostors far, nothing behind walls) is
 // lot57/crowdview.ts.
+import { CIRCLE, makeRoom, stepRound } from '../engine/circle';
 import * as THREE from 'three';
 import { buildPerson, Person, PersonOptions, LOD_RANGES } from '../people';
 import type { Garment } from '../people';
@@ -32,6 +33,7 @@ import { LOT_NAMES } from '../guests/names';
 import { hash32 } from '../engine/sim/rng';
 import { Items, ItemId, formOf } from './items';
 import { gripAt, holds } from '../blocky/grip';
+import { holdArm } from '../engine/hold-pose';
 import { Exchange, OPENERS, FOLLOWUPS, WRAPS, LATER, HELLO, pick, fill } from './talk';
 import { rand, P2 } from './geom';
 import type { Seat, SeatKind } from './venue';
@@ -421,6 +423,9 @@ export class Crowd {
       m.shown = true; m.route = null; m.then = null; m.placed = true; this.settleHeld(m);
       if (m.seat) { this.taken.add(m.seat.id); this.seatNow(m); }
       else if (g.you === null) { const a = g.home[i]; m.tx = g.cx + Math.sin(a) * g.r; m.tz = g.cz + Math.cos(a) * g.r; m.th = wrap(a + Math.PI); m.x = m.tx; m.z = m.tz; m.heading = m.th; m.y = 0; m.pose = 'stand'; this.setAnim(m, 'idle'); }
+      // (2026-12-27) you're in their circle and the clock was set: one of them who was out (the party guest, a fan) is in
+      // their place too, as everyone is then; they used to fly round the circle to it from wherever they were
+      else if (Math.hypot(m.x - m.tx, m.z - m.tz) > 0.6) { m.x = m.tx; m.z = m.tz; m.ox = 0; m.oz = 0; m.heading = m.th; m.y = 0; m.pose = 'stand'; this.setAnim(m, 'idle'); this.lookYou(m); }
     });
   }
   private away(g: Group) {
@@ -641,21 +646,19 @@ export class Crowd {
   }
 
   // ------------------------------------------------------------------------------------------ joining
-  /** where you'd stand to join a group from (px, pz): the slot that opens toward you */
-  slotFor(g: Group, px: number, pz: number) {
+  /** where you'd stand to join a group from (px, pz): the free side nearest to you that can be stood on. They keep their
+   *  places (engine/circle.ts); one who's out dancing keeps his too */
+  slotFor(g: Group, px: number, pz: number, free: (x: number, z: number) => boolean = () => true) {
     // you stand a step outside their ring, so the whole circle is in view in first person
-    const a = Math.atan2(px - g.cx, pz - g.cz), r = g.r + 0.35;
-    return { a, x: g.cx + Math.sin(a) * r, z: g.cz + Math.cos(a) * r };
+    const r = g.r + CIRCLE.out, at = (a: number) => ({ x: g.cx + Math.sin(a) * r, z: g.cz + Math.cos(a) * r });
+    const { a, to } = makeRoom(g.r, g.party.roster.map((m) => Math.atan2(m.tx - g.cx, m.tz - g.cz)), Math.atan2(px - g.cx, pz - g.cz), (b) => { const p = at(b); return free(p.x, p.z); });
+    return { a, to, ...at(a) };
   }
-  /** open a gap at angle a: the members re-space evenly round the rest of the circle, keeping their order */
-  join(g: Group, a: number) {
-    g.you = a;
-    const roster = g.party.roster, n = roster.length, order = roster.map((m, i) => ({ i, d: ((Math.atan2(m.x - g.cx, m.z - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
-    // keep their order round the circle, turned so the host (the first of the group: the one built up close on
-    // Ultra, who speaks first) ends up across from you
-    const h = order.findIndex((o) => o.i === 0), mid = Math.floor(n / 2);
-    const turned = order.map((_, k) => order[(k + h - mid + n) % n]);
-    turned.forEach((o, k) => this.slot(g, roster[o.i], a + ((k + 1) / (n + 1)) * Math.PI * 2));
+  /** you're coming to stand at `s`: they turn to you where they stand (listenFace); only someone in your way there
+   *  gives you room, a step round the outside of the circle */
+  join(g: Group, s: { a: number; to: number[] }) {
+    g.you = s.a;
+    g.party.roster.forEach((m, i) => { if (Math.abs(wrap(s.to[i] - Math.atan2(m.tx - g.cx, m.tz - g.cz))) > 1e-3) { g.home[i] = s.to[i]; this.slot(g, m, s.to[i]); } });
     g.speaker = -1; g.pauseT = 99;
     // (repair, 2026-12-16) the party guest out dancing isn't in your talk till he's back in his place (doings.ts calls
     // him home): his own looks and dance carry on meanwhile
@@ -699,13 +702,9 @@ export class Crowd {
     const t = g.talk, bye = !!t && t.stage !== 'done';
     if (bye) this.say(g, t!.by, LATER[t!.seed % LATER.length], 1.6);
     else this.onCaption(null, '', 0);
-    // the circle closes up evenly, keeping their order, with the place you stood between two of them (so nobody
-    // walks into the spot in front of you as you step back)
-    const a = g.you ?? 0, roster = g.party.roster, n = roster.length;
-    const order = roster.map((m, i) => ({ i, d: ((Math.atan2(m.tx - g.cx, m.tz - g.cz) - a) % (2 * Math.PI) + 4 * Math.PI) % (2 * Math.PI) })).sort((p, q) => p.d - q.d);
-    order.forEach((o, k) => { const ang = a + ((k + 0.5) / n) * Math.PI * 2; g.home[o.i] = ang; });
+    // (they stay where they stand: the place you had is simply free again)
     g.talk = null; g.you = null; this.onReplies(null);
-    roster.forEach((m, i) => { this.slot(g, m, g.home[i]); if (m.away) return; this.lookOff(m); if (!(bye && m === t!.by)) m.p.setExpression('neutral', 1); });
+    for (const m of g.party.roster) { if (m.away) continue; this.lookOff(m); if (!(bye && m === t!.by)) m.p.setExpression('neutral', 1); }
     // their own talk picks up after the goodbye has been said (one speaker at a time)
     g.pauseT = bye ? 2.0 : 1.2; g.speaker = -1;
   }
@@ -996,7 +995,9 @@ export class Crowd {
         const moving = d > 0.03;
         // (the regulars side-step into a slot at 0.75 m/s; staff walk along the counter at an ordinary 1.2 m/s, the pace
         // the builder's walk cycle is tuned for)
-        if (moving) { const k = Math.min(1, ((n.role === 'regular' ? 0.75 : 1.2) * dt) / d); n.x += dx * k; n.z += dz * k; }
+        // (2026-12-27: a guest goes round the outside of their circle, never across it: the table is in the middle)
+        if (moving && n.role === 'regular' && n.group) stepRound(n, n.group.cx, n.group.cz, n.tx, n.tz, 0.75 * dt);
+        else if (moving) { const k = Math.min(1, ((n.role === 'regular' ? 0.75 : 1.2) * dt) / d); n.x += dx * k; n.z += dz * k; }
         if (n.role === 'regular') {
           const px = player.x - (n.x + n.ox), pz = player.z - (n.z + n.oz), pd = Math.hypot(px, pz);
           const want = pd < 0.62 && n.group?.you === null ? 0.3 : 0;
@@ -1123,6 +1124,13 @@ export class Crowd {
       const a = Math.atan2(tx - (n.x + n.ox), tz - (n.z + n.oz)), lim = at === 'you' ? 70 * DEG : TURN_MAX;
       return n.th + clamp(wrap(a - n.th) * 0.75, -lim, lim);
     }
+    // (2026-12-27) with you in the circle: turned to whoever of the others is speaking, else to your place in it. They
+    // keep their own places when you join, so the ones beside you turn further than when everyone was spread evenly
+    if (g && g.you !== null && g.ready) {
+      const s = g.members.find((m) => m.speaking && m !== n && !m.away), r = g.r + CIRCLE.out;
+      const tx = s ? s.x : g.cx + Math.sin(g.you) * r, tz = s ? s.z : g.cz + Math.cos(g.you) * r;
+      return n.th + clamp(wrap(Math.atan2(tx - n.x, tz - n.z) - n.th) * 0.7, -55 * DEG, 55 * DEG);
+    }
     if (!g || !g.ready || (g.talk && g.talk.stage !== 'done')) return n.th;
     const k = g.speaker >= 0 ? g.speaker : g.prev;
     if (k < 0) return n.th;
@@ -1229,18 +1237,7 @@ export class Crowd {
  * animation has written them (the builder's own files are unchanged). `sip` (0..1) brings it up to the mouth.
  */
 export function holdPose(p: Person, k: number, q: THREE.Quaternion, ax: THREE.Vector3, sip = 0, b: PoseBones = poseBones(p)) {
-  const arm = b.armR, fore = b.foreR, hand = b.handR;
-  if (!arm || !fore || !hand) return;
-  const body = p.options.body, a = p.rig.armAngle;
-  const heavy = clamp((body.fat - 0.55) / 0.45, 0, 1), out = (7 + 11 * heavy + 6 * clamp(body.muscle - 0.6, 0, 1)) * DEG;
-  const lower = a - out;
-  // the upper arm: lowered from the rest pose as the builder's stance does, a little forward, turned in (so the bent
-  // forearm comes across in front of the hip); the elbow bent about 80 degrees; the wrist straight
-  _t.setFromAxisAngle(ax.set(0, 0, 1), lower * 0.8).multiply(q.setFromAxisAngle(ax.set(1, 0, 0), (-14 - 26 * sip) * DEG)).multiply(q.setFromAxisAngle(ax.set(0, 1, 0), (18 + 10 * sip) * DEG));
-  arm.quaternion.slerp(_t, k);
-  _t.setFromAxisAngle(ax.set(Math.cos(a), -Math.sin(a), 0), (-80 - 52 * sip) * DEG);
-  fore.quaternion.slerp(_t, k);
-  hand.quaternion.slerp(q.set(0, 0, 0, 1), k);
+  holdArm(p, 'R', k, q, ax, sip, b.armR, b.foreR, b.handR);
 }
 /**
  * An arm raised for a gesture, a wave or a wipe, on either side: the upper arm lifted `lift` degrees forward from the
@@ -1273,7 +1270,7 @@ export function placeHeld(p: Person, item: THREE.Object3D, heading: number, v: T
   const fx = Math.sin(heading), fz = Math.cos(heading), lx = Math.cos(heading), lz = -Math.sin(heading);
   item.position.set(v.x + fx * 0.025 + lx * 0.035, v.y - (cupish ? 0.07 : 0.035), v.z + fz * 0.025 + lz * 0.035);
   item.rotation.set(0, heading, 0);
-  // (Luna's and Chad's own fingers close round it: blocky/grip.ts)
+  // (a sculpted hand's own fingers close round it: blocky/grip.ts)
   const form = formOf(item.userData.item as ItemId), cup = form === 'cup';
   if (gripAt(hand, cup ? 'cup' : 'bowl', cup ? 0.039 : 0.035, v)) item.position.set(v.x, v.y - (cup ? 0.07 : 0.035), v.z);
 }

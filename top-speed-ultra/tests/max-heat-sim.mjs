@@ -27,7 +27,7 @@ export async function bundle(file = FILE) {
       export { Pickups } from './src/game/pickups'; export { Effects, ABILITIES } from './src/game/drivers'; export { HyperAbility } from './src/game/vehicle/HyperAbility';
       export { RunHighlights } from './src/game/runHighlights'; export { MinuteMeter, DriftTracker } from './src/game/bests';
       export { Progress, FOUNDERS } from './src/game/progress'; export { District } from './src/game/anaheim/District'; export { StreetChase, STREET_CHASES } from './src/game/anaheim/StreetChase'; export { CITY_STARTS } from './src/game/settings';
-      export * from './src/game/pursuit/table'; export * from './src/game/pursuit/heat'; export * from './src/game/pursuit/farLeft'; export * from './src/game/pursuit/drive'; export * from './src/game/pursuit/Strips';
+      export * from './src/game/pursuit/table'; export * from './src/game/pursuit/heat'; export * from './src/game/pursuit/farLeft'; export * from './src/game/pursuit/drive'; export * from './src/game/pursuit/Strips'; export * from './src/game/pursuit/Wall';
       export * from './src/game/pursuit/Cans'; export * from './src/game/pursuit/Squad'; export * from './src/game/pursuit/Air'; export * from './src/game/pursuit/radio'; export * from './src/game/pursuit/Chase'; export * as ahead from './src/game/pursuit/ahead'; export { Drops } from './src/game/pursuit/Drops'; export { LoopTrack } from './src/game/pursuit/loop/LoopTrack'; export * as loopRare from './src/game/pursuit/loop/rare'; export { LOOP } from './src/game/pursuit/loop/loop-table'; export { GANTRY_AHEAD } from './src/game/world/Network';` },
     define: { 'import.meta.env': '{}' }, format: 'esm', platform: 'node', bundle: true, write: false, logLevel: 'error', loader: empty,
     plugins: [{ name: 'raw', setup(b) {
@@ -63,7 +63,7 @@ export async function makeGame(M, { car = 'rossini-gt', viewAhead = 900 * 0.95 }
     audio: quiet('audio', { abilitySting: () => [] }), soundtrack: quiet('soundtrack'), menuMusic: quiet('menuMusic'), car: quiet('car'), jets: quiet('jets'), roads: undefined, terrain: undefined,
     camera: { position: { x: 0, y: 0, z: 0 }, getWorldDirection: (v) => v.set(Math.sin(phys.psi), 0, Math.cos(phys.psi)) }, cam: 'cockpit', camBlend: 1,
     env: { grip: 1, daylight: 1, wet: 0, visibility: 1 }, head: { set() {} }, chasePos: { x: 0, z: 0 }, camFrom: { p: { x: 0, z: 0 } }, dip: { a: 0, t: 1 },
-    profile: quiet('profile', { add: () => ({ levelUp: null, unlocked: [] }), p: { credits: 0, messages: [] }, level: 1 }),
+    profile: quiet('profile', { add: () => ({ levelUp: null, unlocked: [] }), setEarnedCars() {}, choose() {}, p: { credits: 0, messages: [], vehicles: [], car }, level: 1 }),   // (2026-12-28: Game.earnedCars() reads the garage, for the OC Halo)
     progress: quiet('progress', { recentDriverInput: false, chases: { t: 0, heat: 0 }, chase(t, heat) { this.chases.t = t; this.chases.heat = heat; }, earnedCars: () => [], s: { miles: 0 } }),
     rewardsDrive: quiet('rewardsDrive'), errand: null, pendingErrand: null, wardrobe: quiet('wardrobe'), passEvents: [], cands: [], visited: new Set(), lastMain: null,
     bests: { minute: new M.MinuteMeter(), drift: new M.DriftTracker(), diff: 'medium', board: 'open', stored: 0, toasted: true, eased: false, crashes: 0, forgiven: 0, forgiveUntil: 0, banked: false },

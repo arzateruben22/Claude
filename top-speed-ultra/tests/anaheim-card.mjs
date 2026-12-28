@@ -26,7 +26,7 @@ const {outputFiles}=await build({
       const route=ACTIVITY_ROUTES.find(r=>r.id===id);
       const activity={route,phase:'complete',board:mode===2?'Unranked':'Unleashed',elapsed:682.234,
         best:573.591,record:mode===1,reward:mode===2?0:activityReward(route),waited:mode===1?0:24.9};
-      flushSync(()=>root.render(<div className="app"><div className="hud-road" /><div className="hud-drift" /><ActivityHUD key={id+mode} game={{activity}} /></div>));
+      flushSync(()=>root.render(<div className="app"><ActivityHUD key={id+mode} game={{activity}} say={(t)=>{window.said=t}} /></div>));
     };
   `},
   jsx:'automatic',bundle:true,write:false,loader:{'.css':'empty'},define:{'process.env.NODE_ENV':'"production"'}
@@ -45,7 +45,7 @@ try {
     await page.setViewportSize({width,height});
     const samples=await page.evaluate(([top,side,bottom])=>{
       const css=document.documentElement.style;
-      for(const [k,v] of Object.entries({t:top,l:side,r:side,b:bottom})) css.setProperty('--sa-'+k,v+'px','important');
+      for(const [k,v] of Object.entries({t:top,l:side,r:side,b:bottom})) for(const el of [css,document.querySelector('.app').style]) el.setProperty('--sa-'+k,v+'px','important');   // (.app sets its own from the phone's)
       const rows=[];
       for(const id of routes) for(const mode of [0,1,2]) {
         show(id,mode);
@@ -55,20 +55,18 @@ try {
         const buttons=[...d.querySelectorAll('button')];
         const fits=r.top>=top && r.bottom<=innerHeight-bottom && r.left>=side && r.right<=innerWidth-side &&
           d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1;
-        if(innerWidth<690 && [...document.querySelectorAll('.hud-road,.hud-drift')].some(n=>getComputedStyle(n).visibility!=='hidden'))
-          throw Error('HUD behind the phone result');
         const actions=buttons.length===2 && buttons.every(b=>{
           const t=b.getBoundingClientRect();
           return getComputedStyle(b).pointerEvents==='auto' && t.height>=44 && t.width>=44 && t.top>=r.top && t.bottom<=r.bottom && t.left>=r.left && t.right<=r.right;
         });
         if (r.bottom >= innerHeight*.5) throw Error('Result covers the horizon '+id+' '+r.bottom);
-        rows.push({id,mode,fits,actions,red:d.innerText.includes('24.9 s excluded')});
+        rows.push({id,mode,fits,box:[r.left,r.top,r.right,r.bottom,d.scrollWidth,d.clientWidth,d.scrollHeight,d.clientHeight].map(Math.round).join(),actions,red:window.said.includes('24.9 s excluded'),words:!!window.said&&![...d.childNodes].some(n=>n.nodeType===3)&&d.innerText.replace(/\s+/g,' ').trim()===buttons.map(b=>b.innerText.trim()).join(' ')});
       }
       return rows;
     },[top,side,bottom]);
     assert.equal(samples.length,18);
     for(const row of samples) {
-      assert(row.fits && row.actions,JSON.stringify({width,...row}));
+      assert(row.fits && row.actions && row.words,JSON.stringify({width,...row}));
       assert.equal(row.red,['harbor','katella'].includes(row.id)&&row.mode!==1);
     }
     console.log('PASS',width,height,samples.length,'results in safe area with both actions');

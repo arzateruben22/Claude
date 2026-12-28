@@ -28,6 +28,7 @@ import { EYE, WHEEL_AT, WHEEL_TILT, RIM_R, THIN_RIM } from './spec';
 import { dashReadout, type DashReadout } from './car-dash';
 import { windscreenDust, once } from './car-tex';
 import { CarMirror } from './car-mirror';
+import { wiped } from '../game/render/own-pixels';
 import { cabinFill, CABIN_FILL_NIGHT, CABIN_DAY_LEVEL } from './cabin-light';
 import { loftX, loftZ, range, splitGrid, reflectMatrix, clean, type Cockpit, type CockpitOptions } from './cockpit';
 import { cockpitMats, dialAngle, tone, DASH, DIALS, RADIO_FM, REDLINE, SHEET, WINDOW, type Cell, type DialFace } from '../ultra/vespera-mats';
@@ -146,16 +147,23 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   // the chrome beads over and under the walnut, and the slot that clears the glass
   for (const y of [0.832, Y0 + 0.004]) c('chrome', tubeGeo([-1, -0.5, 0, 0.5, 1].map((s) => v3(s * (D - 0.004), y, faceZ(y) + 0.002)), () => 0.0032, seg(8, 5)));
   { const rows = range(-0.62, 0.62, 24).map((x) => { const [zb, yb] = glassBase(x); return [v3(x, yb + 0.0025, zb + 0.03), v3(x, yb + 0.0035, zb + 0.048)]; }); c('black', gridGeo(rows, { flip: true })); }
-  // the brow over the dials: it rises out of the roll and falls to the face at each end
+  // the brow over the dials: it grows out of the roll. Its back and its two ends lie on the roll itself, a hair over it and as flat
+  // as it is, so no seam shows: cut through the roll at a slant, they left a paler patch with a stepped edge beside each hand
   {
-    const W = 0.2, brow = (q: number) => 0.838 + 0.059 * (1 - Math.pow(Math.abs(q), 2.8));
-    const rows = range(-1, 1, seg(40, 22)).map((q) => {
-      const y = brow(q), f = faceZ(y) + 0.003, z = lerp(-0.634, f, sstep(0.82, 1, Math.abs(q))), x = DX + q * W, yb = Math.max(y, 0.8605);
-      return [[-0.8, 0.8595], [-0.745, lerp(0.861, yb, 0.62)], [-0.7, lerp(0.861, yb + 0.003, 0.96)], [lerp(-0.66, f, sstep(0.82, 1, Math.abs(q))), y + 0.004], [z - 0.004, y + 0.003], [z, y - 0.002], [z, y - 0.007], [z - 0.005, y - 0.011], [Math.min(f, z - 0.006), y - 0.011]].map(([zz, yy]) => v3(x, yy, zz));
+    const W = 0.2, over = 0.0004, tall = (q: number) => 0.036 * Math.pow(1 - Math.pow(Math.abs(q), 2.8), 2), rollY = (z: number) => (z < -0.81 ? lerp(0.855, 0.861, (z + 0.93) / 0.12) : 0.861);
+    const rows = range(-1, 1, seg(40, 22)).map((t) => {      // (closer together towards the ends, where it turns into the roll)
+      const q = t * (1.5 - 0.5 * t * t), y = 0.861 + tall(q), end = sstep(0.68, 1, Math.abs(q)), f = faceZ(y) + 0.003, z = -0.634, x = DX + q * W;
+      const back = [[-0.86, 0], [-0.81, 0.12], [-0.745, 0.6], [-0.702, 1]].map(([zz, k]) => [zz, rollY(zz) + over + k * (tall(q) + 0.002 * (1 - end))]);
+      const lip = [[-0.66, y + 0.004], [z - 0.004, y + 0.003], [z, y - 0.002], [z, y - 0.007], [z - 0.005, y - 0.011], [Math.min(f, z - 0.006), y - 0.011]];
+      const roll = [[-0.687, 0.8565 + over], [-0.678 + over, 0.848 + over], [-0.676 + over, 0.838], [-0.676 + over, 0.836], [-0.68 + over, 0.83], [-0.684, 0.829]];
+      return [...back, ...lip.map(([zz, yy], i) => [lerp(zz, roll[i][0], end), lerp(yy, roll[i][1], end)])].map(([zz, yy]) => v3(x, yy, zz));
     });
-    const g = gridGeo(rows, { flip: true }); kit.add('dash', g, null, 0.12);   // (not in the windscreen's ghost: its cut ends drew a box on the road)
+    const g = gridGeo(rows, { flip: true }), uv = g.attributes.uv, n = rows[0].length;
+    // (and the roll's own grain runs on over it: across as the roll counts it, and from the glass back to where the brow begins)
+    for (const [i, r] of rows.entries()) { const [a, b, e] = topP(r[0].x), from = Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(e[0] - b[0], e[1] - b[1]) + Math.hypot(-0.86 - e[0], rollY(-0.86) - e[1]); for (let j = 0; j < n; j++) uv.setXY(i * n + j, uv.getX(i * n + j) + from, r[0].x + D - 0.001); }
+    kit.add('dash', g);   // (not in the windscreen's ghost: its cut ends drew a box on the road)
     // its stitched edge
-    if (high) for (const off of [0.012, 0.017]) c('champDark', tubeGeo(rows.slice(4, -4).map((r) => r[4].clone().add(v3(0, 0.0012, -off))), () => 0.0007, 4));
+    if (high) for (const off of [0.012, 0.017]) c('champDark', tubeGeo(rows.slice(4, -4).map((r) => r[5].clone().add(v3(0, 0.0012, -off))), () => 0.0007, 4));
   }
 
   // ---------------------------------------------------------------- the dials
@@ -352,7 +360,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
     }
     src.setIndex(keep);
     const gmat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x2a2622, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), gh = new THREE.Mesh(src, gmat);
-    gh.name = 'windscreen-reflection'; gh.renderOrder = 3; group.add(gh); group.userData.ghost = { mat: gmat, base: gmat.color.clone() };
+    gh.name = 'windscreen-reflection'; gh.renderOrder = 3; group.add(gh); group.userData.ghost = { mesh: gh, mat: gmat, base: gmat.color.clone() };
   }
 
   // ---------------------------------------------------------------- the mirrors: chrome shells, where the Tempesta's hang
@@ -396,7 +404,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
   // ---------------------------------------------------------------- what it reads, and how each part follows it
   const dash = dashReadout(), pose = { speed: 0, revs: 0, fuel: 0, oil: 0, heat: 0, hour: 0, minute: 0, tuner: 0, wipe: 0, gx: 0, gz: 0 } as Record<string, number>, shownPose: Record<string, number> = {};
   const sw = {} as Record<Switch, number>, lit = {} as Record<Jewel, boolean>, day = { k: 1 };
-  let sweep = 99, wipeT = -1, still = false, t = 0, winT = 1, flick = 0;
+  let sweep = 99, wipeT = -1, still = false, t = 0, winT = 1, flick = 0, was = wiped.n;
   const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
   const spin = (k: string, i: number, base: THREE.Matrix4, a: number, z = 0.0065) => { if (Math.abs((shownPose[k] ?? 99) - a) < 4e-4) return; shownPose[k] = a; movers.set(i, M1.copy(base).multiply(M2.makeRotationZ(-a)).multiply(M2.makeTranslation(0, 0, z))); };
   const place = () => {
@@ -458,7 +466,7 @@ export function buildVesperaCockpit(o: CockpitOptions = {}): Cockpit {
     if (held && !first) { pose.tuner = tunerFor(); sw.RADIO = dash.station ? 1 : -1; words(); light(); place(); return; }   // paused: everything stands where it was, but the radio, which can be tuned from the pause screen
     t += dt; if (sweep < SWEEP) sweep += dt;
     follow(dt, first); first = false; if (group.visible) { place(); light(); } flick += dt;   // (not seen from outside: nothing is placed)
-    if ((winT += dt) >= (high ? 1 / 15 : 1 / 8)) { winT = 0; words(); }
+    if ((winT += dt) >= (high ? 1 / 15 : 1 / 8) || was !== wiped.n) { winT = 0; was = wiped.n; words(); }   // (at once after a lost graphics context)
   };
   const wake = (reduced = false) => { still = reduced; sweep = reduced ? 99 : 0; if (reduced) { wipeT = -1; pose.wipe = 0; } };
   setHour(1); follow(0, true); place(); light(true);

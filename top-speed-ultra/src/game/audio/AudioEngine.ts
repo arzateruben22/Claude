@@ -2,8 +2,9 @@
 // The engine is a V8 firing at 4 pulses per revolution: stacked saw and square voices through a soft clipper and a
 // throttle-opened filter, with a lumpy idle, intake noise under load, pops on lift-off, a rev limiter and shift cuts.
 
+import { pageAway, rest, rising, speaker, wake } from './pageSound';
 import { clamp } from '../util';
-import { PursuitSound, type PursuitHear } from './pursuitSound';
+import { PursuitSound, type Over, type PursuitHear } from './pursuitSound';
 
 export interface AudioState {
   rpm: number; throttle: number; speed: number; slip: number; limiter: boolean; scrape: number; cockpit: boolean;
@@ -54,6 +55,12 @@ const ENGINE_TRIM = 0.46;
 // the radio's bus: what the Radio volume slider is scaled by (0.55 until the owner's Sunday list, 2026-12-17: "make the
 // music more louder"; with the radio default at 0.85, settings.ts SOUND_DEFAULTS, the radio sits about 6 dB higher)
 export const MUSIC_BUS = 0.8;
+// Pursuit's shout (pursuitSound.ts) by the sliders: SHOUT is as loud as it ever gets, reached at the sliders' defaults and
+// never passed, so nothing turned up makes it louder in a pair of headphones; from there down it falls with them, to nothing.
+// 0.55 is 7 to 8 dB over the mix around it, as loud as a loud song. 0.85 is 11 dB over it, and the most there is room for under
+// -1 dBFS (both measured: tests/heat5-shout.mjs)
+export const SHOUT = 0.55;
+const shoutLevel = (v: { master: number; ambient: number }) => SHOUT * Math.min(1, v.master * v.ambient / 0.56);
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode; private engineBus!: GainNode; private ambientBus!: GainNode;
@@ -74,6 +81,7 @@ export class AudioEngine {
   private thrustQuiet = true;      // the last values setThrust applied were all zero (so every other car costs nothing)
   private muffleF: BiquadFilterNode | null = null;
   musicBus: GainNode | null = null;
+  private shoutBus!: GainNode; private over!: Over;
   scoreBus: GainNode | null = null;    // Pursuit's music (Score.ts): follows the master volume, outside the muffle
   get context() { return this.ctx; }
   get noiseBuffer() { return this.noise; }
@@ -88,12 +96,15 @@ export class AudioEngine {
 
   // must be called from a click or key press (browsers only start audio on a gesture)
   start() {
-    if (this.ctx) { void this.ctx.resume(); return; }
+    if (this.ctx) { wake(this.ctx); return; }
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    // (Pursuit's shout goes past the compressor, and what comes out of it steps back for the shout: pursuitSound.ts)
+    const rest = ctx.createGain(); comp.connect(rest); rest.connect(speaker(ctx));
+    this.shoutBus = ctx.createGain(); this.shoutBus.gain.value = shoutLevel(this.vol); this.shoutBus.connect(speaker(ctx)); this.over = { to: this.shoutBus, rest: rest.gain };
     // Ultra Realism's muffling: everything outside the radio goes through this
     this.muffleF = ctx.createBiquadFilter(); this.muffleF.type = 'lowpass'; this.muffleF.frequency.value = 20000; this.muffleF.Q.value = 0.5; this.muffleF.connect(comp);
     this.master = ctx.createGain(); this.master.connect(this.muffleF);
@@ -205,24 +216,29 @@ export class AudioEngine {
     this.scoreBus?.gain.setTargetAtTime(this.vol.master, t, 0.05);
     this.engineBus.gain.setTargetAtTime(this.engineOff ? 0 : this.vol.engine * ENGINE_TRIM, t, 0.05);
     this.ambientBus.gain.setTargetAtTime(this.vol.ambient, t, 0.05);
+    this.shoutBus.gain.setTargetAtTime(shoutLevel(this.vol), t, 0.05);
   }
 
   // Pursuit's own sounds (pursuitSound.ts): the sirens by heat, the helicopter, the jets, the nitro, the rims, the radio.
-  // Built as a run begins (the owner's recordings of the radio, where there are any, are decoded then), gone as it is left
+  // Built as a run begins (the radio's recordings, where there are any, are decoded then), gone as it is left
   pursuit: PursuitSound | null = null;
   beginPursuit() {
     this.endPursuit(); if (!this.ctx) return;
-    const p = this.pursuit = new PursuitSound(this.ctx, this.ambientBus, this.noise);
+    const p = this.pursuit = new PursuitSound(this.ctx, this.ambientBus, this.noise, this.over);
     void import('./radioClips').then((m) => p.load(m.CLIPS, m.clipId)).catch(() => undefined);
   }
   endPursuit() { this.pursuit?.dispose(); this.pursuit = null; }
   chaseSound(what: 'burst' | 'fire' | 'boom', link = 1) { if (what === 'fire') this.pursuit?.fire(link); else this.pursuit?.[what](); }
-  radioSay(id: string, from: string, text: string, show: number) { return this.pursuit?.say(id, from, text, show) ?? 0; }
+  radioSay(id: string, from: string, text: string, show: number, shout = false) { return this.pursuit?.say(id, from, text, show, shout && shoutLevel(this.vol) > 0, this.rise) ?? 0; }
   hearPursuit(dt: number, h: PursuitHear | null) { if (h) this.pursuit?.update(dt, h); else this.pursuit?.hush(); }
 
   private held = false;
-  suspend() { this.held = true; void this.ctx?.suspend(); }
-  resume() { this.held = false; void this.ctx?.resume(); }
+  suspend() { this.held = true; if (this.ctx) rest(this.ctx); }
+  resume() { this.held = false; if (this.ctx) wake(this.ctx); }
+  /** there to be played on, without waking it: a station picked in a pause's settings is heard once you drive on */
+  tunable() { if (this.ctx && this.held) return; this.start(); if (this.held) this.suspend(); }
+  /** s until the sound is up again after you had left the page */
+  get rise() { return this.ctx ? rising(this.ctx) : 0; }
   // the engine's level off (getting out: the engine stops as the door opens) or back (Drive on), eased so it never
   // cuts in or out (2026-12-21, "super smooth")
   private engineOff = false;
@@ -240,18 +256,18 @@ export class AudioEngine {
   private fx: { ctx: AudioContext; out: GainNode } | null = null;
   private fxIdle = 0;
   latch(open: boolean, kind: 'swing' | 'butterfly' = 'swing') {
-    if (!this.ctx) return;
+    if (!this.ctx || pageAway()) return;
     let ctx: AudioContext = this.ctx, out: AudioNode = this.ambientBus;
     if (this.held) {
       if (!this.fx) {
         const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const c = new AC(), g = c.createGain(); g.gain.value = this.vol.master * this.vol.ambient; g.connect(c.destination);
+        const c = new AC(), g = c.createGain(); g.gain.value = this.vol.master * this.vol.ambient; g.connect(speaker(c));
         this.fx = { ctx: c, out: g };
       }
       ctx = this.fx.ctx; out = this.fx.out;
-      void ctx.resume();
+      wake(ctx, true);
       clearTimeout(this.fxIdle);
-      this.fxIdle = window.setTimeout(() => { void this.fx?.ctx.suspend(); }, 2000);
+      this.fxIdle = window.setTimeout(() => { if (this.fx) rest(this.fx.ctx); }, 2000);
       this.latches++;
     }
     this.burst(0.05, 'highpass', 3200, open ? 0.1 : 0.14, 1.2, undefined, out, ctx);
@@ -318,7 +334,7 @@ export class AudioEngine {
   // Cops & Robbers' paint: a soft round "bloop" as the mitt tosses a ball, a wet "splat" where it lands (`count` 1..3
   // climbs a step for each splash that counts toward the bag), and the bag popping loose. Toy sounds, all of them.
   private glide(from: number, to: number, dur: number, gain: number, type: OscillatorType = 'sine', delay = 0) {
-    const ctx = this.ctx; if (!ctx || !this.engineBus) return;
+    const ctx = this.ctx; if (!ctx || !this.engineBus || pageAway()) return;
     const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -350,7 +366,7 @@ export class AudioEngine {
   }
   // a struck note that keeps its pitch
   private bell(freq: number, dur: number, gain: number, wait: number) {
-    const ctx = this.ctx; if (!ctx) return;
+    const ctx = this.ctx; if (!ctx || pageAway()) return;
     const t = ctx.currentTime + wait;
     for (const [m, k] of [[1, 1], [2.76, 0.22]] as const) {
       const o = ctx.createOscillator(), g = ctx.createGain();
@@ -364,7 +380,7 @@ export class AudioEngine {
   // tail (the world slowing), Locked In is a short hard double hit. On the music's bus side of the mix (it plays over
   // the engine); returns the notes played (the suite reads them)
   abilitySting(id: 'clear' | 'focus' | 'grip'): number[] {
-    const ctx = this.ctx; if (!ctx) return [];
+    const ctx = this.ctx; if (!ctx || pageAway()) return [];
     const t0 = ctx.currentTime, out = this.scoreBus ?? this.master;
     const shape = id === 'clear' ? { root: 523.25, steps: [0, 4, 7, 12], gap: 0.055, len: 0.32, sweep: 5200, type: 'sawtooth' as OscillatorType }
       : id === 'focus' ? { root: 392, steps: [0, 7, 3, -5], gap: 0.11, len: 0.6, sweep: 2200, type: 'triangle' as OscillatorType }
@@ -428,7 +444,7 @@ export class AudioEngine {
   }
 
   private burst(dur: number, filterType: BiquadFilterType, freq: number, gain: number, q = 1, sweepTo?: number, bus?: AudioNode, on?: AudioContext) {
-    const ctx = on ?? this.ctx; if (!ctx) return;
+    const ctx = on ?? this.ctx; if (!ctx || pageAway()) return;
     const t = ctx.currentTime;
     const src = ctx.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.7 + Math.random() * 0.6;
     const fl = ctx.createBiquadFilter(); fl.type = filterType; fl.frequency.setValueAtTime(freq, t); fl.Q.value = q;
@@ -438,7 +454,7 @@ export class AudioEngine {
     src.start(t, Math.random()); src.stop(t + dur + 0.05);
   }
   private tone(freq: number, dur: number, gain: number, type: OscillatorType = 'sine', bus?: AudioNode, on?: AudioContext) {
-    const ctx = on ?? this.ctx; if (!ctx) return;
+    const ctx = on ?? this.ctx; if (!ctx || pageAway()) return;
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.6, t + dur);
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);

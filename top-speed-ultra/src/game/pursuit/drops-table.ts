@@ -12,7 +12,9 @@ export const DROPS = {
     heat: 2,                         // from this heat
     secs: 10,                        // it drives this long,
     end: 1,                          // hands over softly in the last of them,
+    straight: 0.45,                  // s before the very last moment from which it only straightens, on no new line
     more: 1.5,                       // and keeps the wheel at most this much longer while the lane ahead is not clear
+    wall: 6, wallIn: 6,              // or at most this much more on top of it, when a SWAT wall stands in the car's lane less than so many s ahead
     moveOn: 2.6,                     // s it gives itself to change lanes once more when the one it is in is shut ahead as the time runs out
     moveBy: 0.1, footDown: 1.9,      // it starts that move at the latest this long before its time; and s the lane must be free for with the pedal down
     coast: 1.8,                      // the car is yours; until you steer, for at most this long, it goes on holding its lane
@@ -71,6 +73,7 @@ export const DROPS = {
       lean: 1.1,                     // a lane towards where the player leans, a step
       gem: 5, gemReach: 0.9,         // passing through a gem, within this many m
       clear: 4.5, shut: 20,          // s of free lane wanted beyond the plan's end, and the price of none
+      wall: 4.5, wallFee: 2.5,       // and so many s more of it before a SWAT wall, whose lane costs that much more: behind a slow car is better
       lookBrake: 1.6, lookSide: 0.8, // s a car is taken to go on braking, or drifting sideways
       even: 1, jerk: 9, start: 4e4,  // the string: least push, least change of push, and how firmly it starts from the car
       pull: 0.02, graze: 0.05, grip2: 2, home: 0.12, homeIn: 1.2,   // how firmly it holds to the way found; how far off the nearest it passes somebody close, and how firmly; and to its lane in the last stretch, when within this many m of its middle
@@ -85,8 +88,10 @@ export const DROPS = {
     lead: 5.5, near: 200, far: 520,  // it shows itself about this many s ahead, within these metres
     retry: 1,                        // no spot now: tries again this soon
     push: 7.5,                       // m/s2: the most the bend it stands in may ask of the tyres at your speed
+    slow: 8, hold: 12.5,             // m/s2: how hard a car may have to slow for the bends after it, and the most they may ask of it then
     lanes: 3, room: 1500, bend: 500, // the road it needs: lanes, metres of clean stretch after it, the tightest bend's radius
     keep: [1, 4.5], unseen: 1.9,   // s before and after it: hardware in its lane nearer than this puts out one that is up; s after a wave's air before which no new hardware can be there
+    sure: 3, keepNear: 3.2, spare: 1.7,   // once it is less than so many s ahead, only hardware this many s after it puts it out; a new wave comes so many s later than `keep` asks, so slowing down in front of the ring never brings it nearer than that
     apart: 70, police: 1.6, after: 4.5,   // m from any other pickup, or anything lying on the road; s before it, and after it, in which no police hardware is in its lane
     take: 2.3, behind: 30, lift: 2.15,   // m: swing through it; passed by; its middle over the road
     real: 45, bigger: 0.8, most: 3.5,  // m from which it is drawn larger than it is, how fast that grows with the distance, and the most

@@ -14,6 +14,7 @@
 //     licence layout; a made-up date of birth that makes you 21+, a made-up number, your character's name and a
 //     snapshot of your avatar rendered once off screen.
 import * as THREE from 'three';
+import { ownTexture } from '../../../game/render/own-pixels';
 import { buildPerson } from '../../people';
 import type { Person, PersonOptions } from '../../people';
 import { staffGuest } from '../../guests/guest';
@@ -34,20 +35,19 @@ export function guardOptions(): PersonOptions {
 
 /** "SECURITY" in light grey on a transparent canvas (drawn once) */
 function letteringTexture() {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 56;
-  const g = cv.getContext('2d')!;
-  g.clearRect(0, 0, cv.width, cv.height);
-  g.fillStyle = '#ECECEC'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 40px "Arial Black", Arial, Helvetica, sans-serif';
-  // (letter-spaced by hand: canvas letterSpacing isn't everywhere)
-  const word = 'SECURITY', gap = 5;
-  const ws = [...word].map((ch) => g.measureText(ch).width), total = ws.reduce((a, b) => a + b, 0) + gap * (word.length - 1);
-  const k = Math.min(1, (cv.width - 12) / total);
-  g.save(); g.translate(cv.width / 2, cv.height / 2 + 2); g.scale(k, 1);
-  let x = -total / 2;
-  for (let i = 0; i < word.length; i++) { g.fillText(word[i], x + ws[i] / 2, 0); x += ws[i] + gap; }
-  g.restore();
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = ownTexture(256, 56, (g, w, h) => {
+    g.fillStyle = '#ECECEC'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 40px "Arial Black", Arial, Helvetica, sans-serif';
+    // (letter-spaced by hand: canvas letterSpacing isn't everywhere)
+    const word = 'SECURITY', gap = 5;
+    const ws = [...word].map((ch) => g.measureText(ch).width), total = ws.reduce((a, b) => a + b, 0) + gap * (word.length - 1);
+    const k = Math.min(1, (w - 12) / total);
+    g.save(); g.translate(w / 2, h / 2 + 2); g.scale(k, 1);
+    let x = -total / 2;
+    for (let i = 0; i < word.length; i++) { g.fillText(word[i], x + ws[i] / 2, 0); x += ws[i] + gap; }
+    g.restore();
+  });
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 
@@ -63,7 +63,7 @@ export class Guard {
   private baseYaw: number;
   private near = false;
   private letters: THREE.Mesh;
-  private tex: THREE.CanvasTexture;
+  private tex: THREE.Texture;
   readonly fill = { value: new THREE.Color(0, 0, 0) };
   private lod: 1 | 2 = 2;
   private _v = new THREE.Vector3();

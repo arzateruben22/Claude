@@ -200,8 +200,8 @@ const WHITE = 0xf4f2ea, YELLOW = 0xefbc4e;   // (the double line as the drive pa
 function markLine(b: Batch, pts: P2[], ys: number[] | null, off: number, w: number, hexc: number, dash?: [number, number]) {
   const o = offsetLine(pts, off);
   const put = (p: P2[]) => { if (p.length < 2) return; b.ribbon(p, w, 0.035, hexc); };
-  if (ys) { // on a raised piece: lay the line on the ribbon's own heights
-    if (!dash) { ribbon3(b, o, ys.map((y) => y + 0.03), w, hexc); return; }
+  if (ys) { // on a raised piece: lay the line on the ribbon's own heights (as high over it as the flat pieces: 1.5 cm more, and the line stood out of the lamps' light at Vega & Vinnie's, a dark stretch in it)
+    if (!dash) { ribbon3(b, o, ys.map((y) => y + 0.015), w, hexc); return; }
   }
   if (!dash) { put(o); return; }
   const total = polyLen(o);

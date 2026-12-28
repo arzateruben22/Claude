@@ -6,7 +6,7 @@ import {onUltra,previewUltra} from './bridge';
 import {authority,funnel} from './authority';
 import {casesNeedAccount,checkClub,context,recordAge,reloadWallet,submit,wallet,walletStatus} from './wallet';
 import {allowedCases,available,BONUSES,BUNDLES,CASE_PRICES,bundlePrice,calendar,clubActive,clubWrap,featured,FIRST_PACK_PERCENT,
-  GOALS,item,ITEMS,LUNA,newerItems,ODDS,oldSure,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,TEMPESTA,topUp,
+  GOALS,HALO,item,ITEMS,LUNA,newerItems,ODDS,oldSure,price,PRODUCTS,quote,ROOFTOP_KEY,SEASON,SEASON_END,TEMPESTA,topUp,
   type Goal,type Intent,type Item,type Ledger,type Product,TIERS} from './rules';
 import {FinishPreview} from './FinishPreview';
 import tempestaPic from '../ui/assets/cars/rossini-corsa.webp';
@@ -24,7 +24,11 @@ import {GemPacks,OfferCard} from './WalletPage';
 import './rewardsLook.css';
 import {Rarity} from './Rarity';
 import lunaFace from '../ui/assets/cast/luna.webp';
-import {lunaChance,pct} from './LunaGate';
+import {epicChance,lunaChance,pct} from './LunaGate';
+import {haloSpeed} from './haloDrive';
+import {CAR_MILES} from '../game/progress';
+import {carById} from '../game/cars';
+import {SHIPPED} from '../game/carPictures';
 import {KeyDetail,KeyOdds} from './RoofKey';
 import {payForKey} from './keyCash';
 import {shortId} from '../store/bus';
@@ -44,12 +48,22 @@ const gems=(n:number)=>n.toLocaleString('en-US')+' gems · ≈'+dollars(n);
 const pt=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Los_Angeles'});
 const dm=(t:number)=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
 const goalList=Object.keys(GOALS) as Goal[];
+/** what the Garage shows on a card or a car of its own */
+const inGarage=(id:string)=>id===TEMPESTA.item||id==='aurora_wrap'||id==='oc_vespera'||id===HALO.item;
 // a car's power and top speed as its garage card has them (cars.ts figures(), worked out from the physics): "819 hp, 232 mph"
 // stood here as text until 2026-12-21, when the cars got quicker and the line did not
 const cardLine=(game:Game,id:string)=>{const f=game.garageInfo.find(c=>c.id===id)?.figures;return f?amount(f.hp)+' hp, '+f.topMph+' mph':'';};
-const terms='Gem values use 1¢ each for comparison. Pack rates vary. '+'Cosmetic licences'+(LUNA.on?ROOFTOP_KEY.on?', one character':' and one character':'')+(ROOFTOP_KEY.on?' and one place key':'')+' only.'+' No cash value or trading.';
+/** how the OC Halo drives for this player (haloDrive.ts): the same two sentences as its garage card */
+const haloHow=(game:Game)=>haloSpeed(game.profile.p.vehicles,id=>carById(id).name,CAR_MILES);
+const haloLine=(game:Game)=>{const h=haloHow(game);return h.now+'. '+h.next;};
+// (what gems buy, in full: the OC Halo's body is a cosmetic licence like the others; the Tempesta comes from cases alone, and the pages of those say so.
+// `cases`: this player may buy cases; to anyone else the line says how they are earned instead of naming them among what gems buy)
+const gemTerms=(cases:boolean)=>{
+  const buys=['cosmetic licences',...(LUNA.on?['one character, Luna']:[]),...(ROOFTOP_KEY.on?['one place key']:[]),...(cases?['cases']:[])],last=buys.pop()!;
+  return 'Gem values use 1¢ each for comparison. Pack rates vary. Gems buy '+(buys.length?buys.join(', ')+' and '+last:last)+', nothing else. '+(cases?'':'Cases are earned: one at 3 weekly goals, one at 6. ')+'No cash value or trading.';
+};
 // A case can also hold a car and a character (Luna), so a page that sells or opens one says that instead (review 2026-12-23).
-const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key':'')+(LUNA.on?(ROOFTOP_KEY.on?', ':'')+'one character, Luna, ':ROOFTOP_KEY.on?' ':'')+'and one car, the Tempesta. No cash value or trading.';
+const caseTerms='Gem values use 1¢ each for comparison. Pack rates vary. Cosmetics, '+(ROOFTOP_KEY.on?'one place key':'')+(LUNA.on?(ROOFTOP_KEY.on?', ':'')+'one character, Luna, ':ROOFTOP_KEY.on?' ':'')+(HALO.on?'and two cars, the Tempesta and the OC Halo':'and one car, the Tempesta')+'. No cash value or trading.';
 const code=(r:Review)=>r.product?.id||('item' in r.action?r.action.item:r.action.type);
 // The Tempesta's disclosure (owner, 2026-12-17 and 2026-12-23; CLAUDE.md "Never sell power"): before every case purchase and
 // open, its exact chance on the next case, the real-money cost, and that no number of cases is sure to bring it.
@@ -87,7 +101,7 @@ export function TempestaOdds({s,buy,review=false}:{s:Ledger;buy:boolean;review?:
   const notes=[
     old?(oldSure(s).tempesta?oldStock(s):'Your next case keeps the old rules it came with.')+' A case you get now: '+pct(quote({...s,cases:[]}).tempesta.bp)+', no guarantee.':'',
     !t.forced&&next&&!next.pool[TEMPESTA.tier]?.includes(TEMPESTA.item)?'Your next case can\u2019t bring it: it was issued before the Tempesta joined the cases.':'',
-    casesNeedAccount()?'This build keeps cases on your account: sign in (free) to earn cases.':'',
+    casesNeedAccount()?'Your cases are kept on your account: sign in (free) to earn them.':'',
   ].filter(Boolean);
   const free=tempestaFree(buy), once='It comes once: after that, no case can bring it again.';
   const extra=[review?free:'',review?once:'',...notes].filter(Boolean);
@@ -193,11 +207,12 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   const pass=s.seasons[SEASON]||{premium:false,level:0},club=clubActive(s,ctx.now);
   const owned=(id:string)=>s.owned.includes(id), bank=walletStatus();
   const inspect=focus?item(focus):null;
+  const arrived=!!initial?.to&&(!focus||focus===initial.item);   // where another page opened it: Back is that page
   const eligible=(i:Item)=>available(i.id,ctx)&&!s.retired.includes(i.id);
   const canOpen=ctx.garage&&ctx.wardrobe&&!ctx.off?.includes('cases');
   const paid=review?.action.type==='payment'||review?.action.type==='cases'||review?.action.type==='buy'||review?.action.type==='bundle';
   const caseReview=review?.action.type==='cases'||review?.action.type==='open'||review?.product?.kind==='starter';
-  const buyCases=!comingSoon&&allowedCases(ctx)&&!ctx.off?.includes('checkout');
+  const buyCases=!comingSoon&&allowedCases(ctx)&&!ctx.off?.includes('checkout'),terms=gemTerms(buyCases);
   useEffect(()=>{
     const off=onUltra(()=>bump(v=>v+1));
     const id=setInterval(()=>{checkClub();bump(v=>v+1);},30000);
@@ -235,12 +250,12 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   function up(){
     if(busy)return;
     if(review)go(tab,focus);
-    else if(focus)go(tab);
+    else if(focus&&!arrived)go(tab);
     else if(revealing)void act({type:'dismiss'});
     else back();
   }
   function preview(i:Item){
-    rememberReward({tab,item:i.id,from:positions.current[tab]||0,scroll:top.current?.scrollTop||0,root:initial?.root});
+    rememberReward({tab,item:i.id,from:positions.current[tab]||0,scroll:top.current?.scrollTop||0,root:initial?.root,to:initial?.to});
     back();previewUltra(i.id);
   }
   function go(t:Tab,detail=''){
@@ -308,6 +323,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <Rarity id={'item' in r.action?r.action.item:''}/><h2>{label}</h2>
       {p&&<><h3>{applePrice||dollars(p.cents)}{renew?' monthly':''}</h3><p>{offer(p,s,ctx.now)}</p></>}
       {/* (a real-money product only: an earned-gem spend never had a charge to disclaim, review 2026-12-16) */}
+      {(r.action.type==='buy'||r.action.type==='redeem')&&r.action.item===HALO.item&&<p data-halo-speed>{haloLine(game)} Looks only: buying it adds no speed. {haloHow(game).where}</p>}
       {p?<p>Test only. No real charge. {caseReview?caseTerms:terms}</p>:paid&&<p>{caseReview?caseTerms:terms}</p>}
       {cost>0&&<p>Use {gems(cost)} · Balance {s.gems} → {Math.max(0,s.gems-cost)}</p>}
       {caseReview&&<Odds s={s} review buy={buyCases}/>}
@@ -321,14 +337,14 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
          try{recordAge(Number(v.get('year')),Number(v.get('month')),String(v.get('country')));setNote('');}
          catch(err){setNote(String(err));}
        }}>
-        <p>When were you born? Only your age band and storefront region stay on this device.</p>
+        <p>When were you born? Only your age group and store country are kept, on this device.</p>
         <input name="month" type="number" placeholder="Month" aria-label="Month" required min="1" max="12"/>
         <input name="year" type="number" placeholder="Year" aria-label="Year" required min="1900" max={new Date().getFullYear()}/>
         <select required name="country" aria-label="Storefront region" defaultValue=""><option value="">Storefront region</option><option value="US">United States</option><option value="BE">Belgium</option><option value="other">Other region</option></select><button>Continue</button>
        </form>:
        invalid?<p>{adult?'Case purchases require a US account, ages 13 and over. You can still earn free cases.':'Purchases are for ages 13+. Test packs are limited to the US.'}</p>:
-       p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>Apple checkout is unavailable. No charge has been made.</p>:
-       (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed in this build.</p>:
+       p&&authority()&&(!applePrice||(renew&&!links?.privacy))?<p>The App Store isn’t available right now. Nothing was charged.</p>:
+       (p||adult)&&(comingSoon||(CONFIG.live&&!authority()))?<p>Checkout is closed right now.</p>:
        (p||adult) && !ctx.signedIn?<><p>Sign in first. Your guest progress stays here when you switch accounts.</p><button onClick={signIn}>Store sign-in</button></>:
        short&&comingSoon?<p>Earn {cost-s.gems} more gems by playing.</p>:short?<><p>Short by {cost-s.gems} gems. The smallest sufficient pack is {short.product.name} for {dollars(short.product.cents)}{short.bonus?' plus '+short.bonus+' bonus gems':''}. You would have {short.leftover} left. You can keep playing for free.</p><button onClick={()=>go('Wallet')}>See packs</button></>:
        <>
@@ -345,6 +361,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       <div className="ur-kicker"><Rarity tier={i.tier}/><small>car</small></div><h2>{i.name}</h2>
       <div className="ur-show"><ItemArt i={i}/></div>
       <p>{owned(i.id)||game.profile.p.vehicles.includes(TEMPESTA.car)?'In your garage. It’s yours for good.':'The fastest car you can earn: '+cardLine(game,TEMPESTA.car)+'. It comes only from After Hours Cases, at Epic: earned free, or opened with gems. No number of '+(quote(s).old?'new ':'')+'cases is sure to bring it.'}</p>
+      <button onClick={()=>preview(i)}>See it in the Garage</button>
       <TempestaOdds s={s} buy={buyCases} review/>
       <button onClick={()=>go('Cases')}>Cases</button>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
@@ -359,6 +376,19 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         <button disabled={s.styleCredits<i.credits} onClick={()=>ask({type:'redeem',item:i.id},i.name+' for '+i.credits+' Style Credits')}>Redeem · {i.credits} Style Credits</button>
         <button onClick={()=>go('Cases')}>Cases</button></>}
       <p className="ur-fine">Looks only: she drives the same as everyone.</p>
+      <button onClick={()=>go(tab)}>Back to {tab}</button>
+    </>;
+    if(i.id===HALO.item)return <>
+      <div className="ur-kicker"><Rarity tier={i.tier}/><small>car</small></div><h2>{i.name}</h2>
+      <img className="ur-car" src={SHIPPED[HALO.item]} alt=""/>
+      <p data-halo-speed>{haloLine(game)}</p>
+      <button onClick={()=>preview(i)}>See it in the Garage</button>
+      {owned(i.id)?<p>Yours for good. Drive it from the Garage.</p>:<>
+        <p data-halo-chance>From After Hours Cases, Epic, tier 3 of 4. {epicChance(i.id)}. No number of {quote(s).old?'new ':''}cases is sure to bring it. Or get it directly.</p>
+        <button className="ur-main" onClick={()=>ask({type:'buy',item:i.id},i.name,price(s,i.id))}>Get directly · {gems(price(s,i.id))}</button>
+        <button disabled={s.styleCredits<i.credits} onClick={()=>ask({type:'redeem',item:i.id},i.name+' for '+i.credits+' Style Credits')}>Redeem · {i.credits} Style Credits</button>
+        <button onClick={()=>go('Cases')}>Cases</button></>}
+      <p className="ur-fine">Looks only: gems and cases add no speed. {haloHow(game).where}</p>
       <button onClick={()=>go(tab)}>Back to {tab}</button>
     </>;
     if(i.id===ROOFTOP_KEY.item)return <>
@@ -377,7 +407,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
       {(i.slot==='award'||external)&&<div className="ur-show"><ItemArt i={i}/></div>}
       {external?<button onClick={()=>preview(i)}>Preview {i.slot==='outfit'?'in Wardrobe':i.slot==='arrival'?'Crew Arrival':'in Garage'}</button>:
         <FinishPreview game={game} id={i.id}/>}
-      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes only from After Hours Cases, earned free or opened with gems.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
+      {i.slot==='outfit'&&have?<p>Use Wardrobe to fit or remove individual pieces.</p>:i.id==='oc_vespera'&&!game.ownerMode&&!game.profile.p.vehicles.includes('rossini-corsa')?<p>The OC Vespera appearance needs the Tempesta: it comes only from After Hours Cases, earned free or opened with gems.</p>:have?<button className="ur-main"  disabled={busy} onClick={()=>void act({type:'equip',item:on?'':i.id,slot:i.slot})}>{on?'Remove':'Equip'}</button>:
         <>
           {i.kind==='project'&&<section><h3>{s.projects[i.id]?.applied||0} milestones applied</h3>
             <p>Each milestone takes 100 gems off this item. Pausing keeps your progress. Pinning applies the {s.milestones} you have banked.</p>
@@ -449,18 +479,18 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
         const r=s.reveal,g=loadSettings();
         const driver=playableCharacter(g)?.id??closestCharacter(g.presentation,SKINS[Math.max(0,Math.min(SKINS.length-1,g.skin))]);
         return <section className="ur-reveal"><Rarity tier={r.tier}/>
-          <div className={r.item&&(isOutfit(r.item)||r.item===LUNA.item)?'ur-worn':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}{r.item===LUNA.item&&<FitStage id={LUNA.character}/>}</div>
+          <div className={r.item&&(isOutfit(r.item)||r.item===LUNA.item)?'ur-worn':r.item===HALO.item?'ur-won':undefined}><img src={opened} alt=""/><img src={closed} alt=""/>{r.item&&isOutfit(r.item)&&<FitStage id={driver} item={r.item}/>}{r.item===LUNA.item&&<FitStage id={LUNA.character}/>}{r.item===HALO.item&&<span className="ur-won-car" role="img" aria-label="The OC Halo" style={{backgroundImage:`url(${SHIPPED[HALO.item]})`}}/>}</div>
           <h2>{r.item?item(r.item).name:r.bonus+' Style Credits'}</h2>
-          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===ROOFTOP_KEY.item?'The roof deck at The Schefller is open to you. Take the lift to R.':r.item===LUNA.item?'Luna is yours for good. Choose her in the Character menu.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
+          <p>{r.item===TEMPESTA.item?'The Tempesta is in your garage now. It’s yours for good.':r.item===ROOFTOP_KEY.item?'The roof deck at The Schefller is open to you. Take the lift to R.':r.item===HALO.item?'The OC Halo is yours for good. '+haloLine(game)+' Drive it right away: it’s in your garage.':r.item===LUNA.item?'Luna is yours for good. Choose her in the Character menu.':r.item?'Saved to your collection.':'You completed this tier. Choose a reward in the archive.'}</p>
           <button className="ur-main" onClick={()=>void act({type:'dismiss'})}>Continue</button>
-          {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(!wallet().reveal)go('Projects',r.item);}}>View reward</button>}
+          {r.item&&<button onClick={async()=>{await act({type:'dismiss'});if(wallet().reveal)return;if(inGarage(r.item))preview(item(r.item));else go('Projects',r.item);}}>{inGarage(r.item)?'See it in the Garage':'View reward'}</button>}
         </section>;
       }
       return <>
         <div className="ur-hero ur-case"><img src={closed} alt=""/><small>{collection} of {caseItems.length} collected</small>
           <h2>After Hours Case</h2>{s.cases.length>0&&<p className="ur-case-free">Earn cases free at 3 and 6 weekly goals.</p>}
           <span className="ur-case-n">{s.cases.length} unopened</span></div>
-        {!canOpen&&<p>Cases stay sealed until both Wardrobe and Garage are available. Your progress is saved.</p>}
+        {!canOpen&&<p>Cases can’t be opened right now. Yours are saved.</p>}
         <div className="ur-actions">
         {s.cases.length>0?<button className="ur-main ur-open" disabled={!canOpen} aria-label="Review open · Free" aria-description={'Open a case: '+s.cases.length+' ready. The exact odds come first'} onClick={()=>ask({type:'open'},'Open one case')}><Rw name="gift" size={22}/><span>Open a case</span><i>×{s.cases.length}</i></button>:
         <button className="ur-goalrow" onClick={()=>go('Tonight')}><Rw name="target" size={22}/><span>{freeDone?'Both free cases earned this week':'Free case at '+freeAt+' weekly goals'}<progress value={Math.min(count,freeAt)} max={freeAt} aria-hidden="true"/></span><b>{Math.min(count,freeAt)} / {freeAt}</b><Rw name="chev" size={18}/></button>}
@@ -512,7 +542,7 @@ export function Rewards({game,back,signIn,initial}:{initial?:RewardRoute|null;ga
   return <div className="overlay center ur-layer">
     <div className="ur" role="dialog" aria-label="Rewards" aria-modal="true" style={rideMasks(game.bodyOn(game.carId)||game.carId)}>
       <RewardDefs/>
-      <header>{(!initial?.root||review||focus||revealing)&&<button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':focus||revealing?tab:'Store'}</button>}<strong>Rewards</strong>
+      <header>{(!initial?.root||review||focus||revealing)&&<button data-ultra-back onClick={up} disabled={busy}>‹ {review?'Back':revealing||(focus&&!arrived)?tab:initial?.to??'Store'}</button>}<strong>Rewards</strong>
         {(!inWallet||!comingSoon)&&<small className="ur-mode">OC Ultra   /   {comingSoon?'Play to earn':'Test mode   ·   No charges'}</small>}
         {inWallet?<button className="ur-receipt" onClick={showHistory} aria-label="Transaction history">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

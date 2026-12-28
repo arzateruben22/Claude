@@ -567,6 +567,21 @@ High and Ultra by day only. Retro Low keeps its own materials and sky, and after
   aside position itself relative to the column.
 - `tools/ui-shots.mjs` captures the 13 screens and waits for entrance animations to finish before each shot; in
   SwiftShader the first frames after load take seconds (shader compilation), which delays the animations' start.
+- **The Garage** (`src/ui/garage/`, 2026-12-27; the decided design is `control/garage-2026-12-27/design/direction.md`). One
+  collector's card (`Frame.tsx`) for every car, body and colour, on one of four stocks; foil means it is yours.
+  - `badges.ts` is the one badge rule: a case item wears the tier of the cases' own table (`ultra/rules.ts`), everything
+    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines.
+  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: `garageCars`, each
+    Ultra body right after its donor (`oc_vespera` after `rossini-corsa`), the owner's studies last in the private build.
+    One live car, on the card in the middle; the others are pictures. A card's Drive drives what the card shows.
+  - `Paint.tsx` and `colors.ts`: `coloursOf()` lists a car's paints, the Founders finishes and the wraps with whose they are
+    and how they open. A colour that isn't yours is only tried on (component state); nothing is written.
+  - `landing.ts`: another page says which card or colour the Garage opens on, and the Garage leaves its own there when it
+    goes to the Store or Rewards. A `RewardRoute` with `to` makes Rewards' Back go straight to the page that opened it.
+  - `garage.css` hangs on `#gx`, `#gx-head` and `#gx-guide`, each named twice and started from `all: revert`, so no older
+    menu rule reaches in; the shared progress widgets (`.car-slot`) keep their own CSS. A container of 620 px and up puts
+    the window at the left and the facts at the right.
+  - `tests/garage-routes.mjs` checks every way in and back, the badges, trying a colour on, and the Vespera on and off.
 
 ## Simulation
 
@@ -680,6 +695,10 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
   - `frames` counts rendered frames.
 - `window.__store` (while the Store panel is open) exposes `open(sku)` (that item's checkout), `preview(sku)` (any
   item's checkout with paying switched off, for the club's terms) and `close()`.
+- A test that reloads or kills its page opens it over http (`tests/serve-page.mjs`), never as file://: headless Chromium can hand a
+  file:// page an empty storage afterwards, everything saved gone (v116 too, 2026-12-27). Over http no save was lost.
+- A run's records when the phone throws a hidden page away: `Game.holdScores` files them as the page is hidden, one entry per run,
+  replaced when the run ends (`tests/hidden-records.mjs`).
 - Playwright runs headless Chromium with `--use-angle=swiftshader --enable-unsafe-swiftshader`. Tests use
   `fastForward` for distance (about 25× real time) and real frames only where rendering is the point.
 - In this sandbox SwiftShader draws Low at about 1.6–2.3 fps (at 320×180 as at 640×360, so it's limited by geometry,
@@ -803,6 +822,30 @@ and Time Trial HUD, results and bests). `settings.modeOf()` reads any other save
 - **`audio/Radio.ts`.** A sixteenth-note scheduler on the audio clock, looking 250 ms ahead. Each station has a key,
   chords, tempo, swing and style (pads, synthwave or lo-fi). It plays into `AudioEngine.musicBus`, which bypasses the
   Ultra Realism muffle.
+
+## Bodies and hover (`src/ultra/atelier.ts`, `halo*.ts`, `src/game/vehicle/hover.ts`)
+
+A body is a look over a donor car, never a car: `BODIES` in `atelier.ts` has one row each (donor, door kind, paint, wheel, hover,
+build, driver). Physics, collision box and speeds stay the donor's; `tests/halo-drive.mjs` holds the drives' traces equal to the bit.
+The Halo has one switch, `HALO.on` in `src/ultra/rules.ts` (then `npm run store:sync`): on, its row, pictures and code are in every
+build (the flag `__HALO__`, `vite.config.ts`), it is in the cases and on sale, and an owned one is worn from the collection's `body` slot by
+the car it drives as (`src/ultra/haloDrive.ts`); off, it is in none, the owner's test build too. `__game.tryBody('oc_halo')` is a test's hook.
+
+- **What each view draws.** From outside: the body's shell, its own parts (`frame`), its light and shadow on the road (`ground`).
+  From the seat: the body's `seat` group, its own bonnet, flanks and door leaf over the same vertex buffers (a new index only), on the
+  sprung body and not the bobbing shell. Of the donor's shell only the door mirrors stay. A body without `seat` (the Vespera) shows
+  the donor's shell in its own paint there, as before.
+- **The driver.** `halo-driver.ts`, loaded after the car: the character you drive as from the waist up, sized so that head and hat fit
+  under the glass. One draw call, from outside only. The other cars have dark glass and need none.
+- **The wet street's mirror** draws layer 5 only: signs, towers, and of the traffic cars their lamps. The Halo adds twins of its
+  shell and lamps there (`halo-mirror`), with alpha 1 + the height above the road, as `Mirror.ts` asks. No other car's body is in it.
+- **Silver at night.** `paint({ liquid })` mirrors a drawn street (`LIQUID_GLSL`). From the seat (`EYE`) the bonnet lies at the
+  horizon's angle all along, so its lit columns and the signs' light come down there.
+  On the walking pages the parked car's paint sets `LIQUID` for its own draw only (`lot57/lot.ts yourCar`), from the lot lamps' level.
+- **Hover.** `up` runs 0 (on the skids) to 1 (floating) on one quintic from any point and speed, so a Park or a Get out cut short has
+  no step. `lift` keeps the shell off the road: it reads the road up to 0.46 s ahead, so it starts up before a ramp's foot, and moves
+  at most 1.6 m/s. The seat takes a third of the bob; with reduced motion there is none. `HOVER` in `halo-body.ts` has the heights.
+- **Pictures.** `carPictures.ts SHIPPED` and `ui/menu/art/rides.ts`; made by `tools/car-pictures.mjs` and `tools/menu-street.*`.
 
 ## Store (`src/store/`, `src/ui/Store.tsx`, `server/`)
 

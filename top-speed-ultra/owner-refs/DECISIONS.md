@@ -2462,6 +2462,116 @@ Then, on the 8,000 credit ceiling for the three trailers: "Use less than that if
 - **Cops & Robbers rests** (Dec 27, ~1 PM PT): "Also I think we should put cops and robbers like in a grey or static filter etc and put COMING SOON". Goes in v116: the card is grey under TV static with COMING SOON; no menu, activity list or pause
   screen starts it. The mode stays in the code: `COPS_SOON` in `src/platform.ts` brings it back. In the iPhone app the card is hidden (Apple rejects placeholders).
 
+- **The rest of Sunday's list starts now, at full strength** (Dec 27, ~2:03 PM PT): "Full Maximum ULTRACODE Overdrive our tasks!!". Many agents on Opus. Items: the get-out arm, the parked car's picture, Chad's black face, the freeway button and the map,
+  Pursuit's SWAT walls, the shouted Heat 5 call, 20 % longer heats and minimum speeds 25 mph higher. v116 still goes live first, once it passes.
+
+- **The Founder Edition's page in the Garage** (Dec 27, ~2:11 PM PT, with an iPhone screenshot, `images/garage-founder-2026-12-27/garage-founder-v116.jpg`): "Make this more aesthetic with the information". In the picture: the emblem and number plate, then two
+  empty-looking drop-down bars ("Car details", "Founder details") with plain grey text under each, six lines of it with gold rules at the side. Joins today's run and v117 (branch `claude/garage-founder-2026-12-27`). All the information stays, better
+  arranged.
+
+- **The Ultra collection joins the rest of the Garage** (Dec 27, ~2:12 PM PT, with an iPhone screenshot of Garage > Paint & Wheels, `images/garage-founder-2026-12-27/garage-paint-ultra-collection-v116.jpg`): "Also ultra collection needs to be more organized to
+  navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc". Read as: (1) the Ultra cars (the OC Vespera today, the later ones
+  when they exist) are cards in the same car carousel as every other car, no separate page to find; (2) the Ultra colours and finishes (Aurora and the rest, the Founders Collection too) are in the same Paint list as the plain colours; (3) each of them wears
+  a small badge for its rarity (Rare, Epic, ...), the same names as in the cases. The separate "Ultra collection" button goes once everything in it has its place. Same branch as the Founder page.
+- **Chad's black face, the cause** (found Dec 27, ~2:12 PM PT): his face sheet is a drawing made in the browser a slice at a time while the place loads. Wiping it after its third slice gives the owner's picture exactly (`images/sunday-tasks-2026-12-24/3-chad-face-cause-wiped-sheet.jpg`:
+  the owner's, then today's build, then wiped after slice 3, then after slice 4). iPhones can empty such drawings when memory is short; that it happened on the owner's phone is likely, not proven. The sheet has to survive it.
+
+- **A Fable 5.2 session for Ultra graphics only** (Dec 27, ~2:17 PM PT): "Also make a fable 5.2 session or give me a prompt to utilize fable 5.2 to focus soley on ultra graphics". So Fable is allowed for that one session (besides The Schefller's outside); everything else stays on
+  Opus. Brief: `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`; branch `claude/ultra-graphics-fable-2026-12-27`. Session started Dec 27, ~2:21 PM PT. It never touches the live links; the main chat merges.
+
+## 2026-12-27, about 3:10 PM PT: "FASTER!!"
+
+The owner, an hour after "Full Maximum ULTRACODE Overdrive our tasks!!": **"FASTER!!"** Done about it: the eight jobs shared one 4-core machine, so the
+reviews, repairs and last checks move to four helper machines (own chats, "OC Ultra v117 helper …"), and the release tests will be split over all of them.
+No check is dropped. Only the main chat merges and updates the live links.
+
+## 2026-12-27, 5:54 PM PT: v117 is live with six of Sunday's eight jobs
+
+- Live on both links: the arms when getting out, Chad's face, the map and the folding button, a harder Pursuit with SWAT walls, the shouted Heat 5 call (take A until the owner picks). The parked car in HD and the new Garage follow together in the next version.
+- **Set by the main chat, for the owner to change if they like:** no SWAT walls on two and three lane freeways or on Anaheim's streets; Easy doesn't forgive the wall; with a route on, the map still steps aside past 100 mph but the next turn stays; a tap on the map no longer
+  turns it off (Settings does); the Park prompt folds into a round P like the freeway one.
+
+## 2026-12-27, about 6:09 PM PT: one updated zip for the YouTube video
+
+- The owner asks for `OCUltra_VideoPack_<today's date>.zip`: the current state and everything that changed since the zip of about December 22, for another Claude. "Don't change the game itself. Only collect, record and write. Never invent anything: if you don't know a fact, write "unknown"."
+  The whole request, word for word: `briefs/video-pack-2026-12-27.md`.
+
+## 2026-12-27, 6:17 to 6:21 PM PT: the video pack, now
+
+- "Eta for zip folders ?" (6:17 PM), then "No bro give me a zip folder in the next 5 minutes" (6:21 PM).
+- Done: `OCUltra_VideoPack_2026-12-27.zip` was sent at 6:25 PM PT, and once more at 6:26 PM PT with the font files the source needs to build. What is in it and
+  what is not: `PROJECT_OC_PROGRESS.md`. The new 60 fps recordings are being made on ten machines and come in a second, complete zip.
+
+## 2026-12-27, 7:26 PM PT: v118 live, the last of Sunday's list
+
+The owner's asks it answers: "make the car look smooth and keep rendering so it look ultra hd when parked" (Dec 24), "Make this more aesthetic with the information" and "ultra collection needs to be more organized to navigate a the ultra cars should be in rotation with the rest and also the color collections should be there as well too with the rest but have a logo attached signifying rare, epic, etc" (Dec 27). Before and now pictures went to the owner at 7:28 PM PT. Rarity of the things that are not in cases, my rule: Common comes with the car or opens early; Rare is earned with cash, at a venue or by 300 miles; Epic is packs, collections and Founders' Road; Ultra is numbered or made from Ultra items. Taken out of the Garage: "nothing here costs real money" (it would stop being true).
+
+## 2026-12-27, 7:29 PM PT: the Rovente's front
+
+The owner, with a picture of the parked Rovente from the front (`owner-refs/images/rovente-front-2026-12-27/`): "Front needs too look more exotic and agressive". It replaces the smooth front of December 1. Brief: `owner-refs/briefs/rovente-front-2026-12-27.md`; three fronts are built side by side (A "Fangs", B "Open nose", C "Predator") on `claude/rovente-front-a-2026-12-27`, `-b-`, `-c-`; the strongest goes into the next version. Looks only: speed and price stay.
+
+## 2026-12-27, 8:07 PM PT: "what it has and what's missing still"
+
+- The owner, right after the second picture of the Rovente's new front: "Give me the latest link and what it has and what's missing still". Answered with both links (v118, live since 7:26 PM PT), what v116 to v118 added today, what comes with v119, what is on hold, and the two open questions.
+
+## 2026-12-27, 8:11 PM PT: the shout is A, and the continue ad also after a SWAT wall
+
+- The two questions: "Which Heat 5 shout do you want: A, B or C? A is in the game now." and "In the iPhone app, should the one "watch an ad to continue" also work after hitting a SWAT wall? It's built that way now."
+- The owner: "1.)  A / 2.) yes".
+- So: take A stays (live since v117; nothing to change). The app's one opt-in continue works once a run, after a bust or a SWAT wall; that run still leaves the leaderboard. Built that way already; `CLAUDE.md`'s Ads rule says it now.
+
+## 2026-12-27, 8:33 PM PT: the Rovente's front must not look like the OC Hypercar's
+
+- The owner, right after the picture "today beside new" of the merged front (hood, arrow lamps, claws, black mouth): "But don't make the front look too similar from the OC hypercar".
+- So: the two cars share the same body underneath, and that must not show from the front. The new front is judged side by side with the OC Hypercar's, from the same angles, before it goes into a version: other lamps, another mouth, another splitter, another hood. The brief has the comparison.
+
+**2026-12-27, ~9:21 PM PT: "Says upload failed ?"** (the complete video pack: the app takes files up to 500 MB, the pack is 1.09 GB; it went out again as three zips, nothing left out, same quality).
+
+**2026-12-27, ~9:30 PM PT: "Give me the latest link of OC ultra"** (answered: v118 on the main link, the Vega & Vinnie's link, and that v119 with the Rovente's new front comes to the same link tonight).
+
+- **Work for ChatGPT** (Dec 27, ~9:47 PM PT): "Is there anything ChatGPT can be doing ?". Answer: yes, Cops & Robbers (off, "Coming soon", nobody else works on it; last scored 6/10 for fun). The full task is in
+  `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`; the owner got a short text to paste. It comes back as a pull request from `chatgpt/cops-robbers-open`; it is looked at and tested here, and the mode opens only when the owner says so.
+
+- **2026-12-27, 9:54 PM PT, the Rovente's front (written in the front builder's own chat, over its close-up sheet of the white car):** "That needs to be structured not curved etc". Read as: straight edges, flat faces and hard creases on the whole front (blades, gold line, lamps, cheeks, slots, hood, ducts, splitter) instead of rounded, leaf-like shapes. The sheet: `control/rovente-front-2026-12-27/a/owner-structured-not-curved.jpg` (comes with the builder's next push). The front goes live as its own update when that stands; the rest of v119 goes live before it.
+
+- **2026-12-27, 10:13 PM PT, the films:** "paus eon the four films, chat already made those. full hault it." All work on the four films stops: no redrawing with the Rovente's new front, no new renders. What exists stays as it is (the four films in the video pack; ChatGPT's own in PR #66, unmerged). Nothing on films starts again until the owner asks.
+
+- **2026-12-27, 10:13 PM PT, hands, OC Halo, OC Monarch:** quoting my line "On hold since your "Stop": everyone's hands, the OC Halo and the OC Monarch. They have no ETA until you tell me to start them again.", the owner wrote: "continue this instead" (instead of the films). The hold of December 24 is lifted for these three.
+
+- **2026-12-27, 10:16 PM PT, ChatGPT:** "Give me the ChatGPT prompt": the Cops & Robbers prompt given again in full in the chat (`briefs/chatgpt-cops-robbers-2026-12-27.md`; new in it: ChatGPT also leaves `src/ultra/` and `src/onfoot/blocky/` alone, because the hands, the Halo and the Monarch are in work again).
+
+### 2026-12-27, about 10:30 PM PT: the Rovente's front, new direction (typed in the main chat, with a picture)
+- The owner, over their own edit of our six test views: "go off something more like this. but keep the agressive front hood we have".
+- Picture: `images/rovente-front-smooth-2026-12-27/owner-target-smooth-front.webp`. Smooth full fenders, slim black lamps with the three arrows, one gold line, a wide honeycomb mouth, a corner intake each side with a painted strut between, a thin carbon lip.
+- Kept from ours: the pointed hood with its creases and ducts. The fangs, claws and slashes go. This replaces "structured not curved" (9:54 PM PT) for everything but the hood.
+- Plan and sizes: `briefs/rovente-front-smooth-2026-12-27.md`.
+
+- **Thumbs and Luna's rings** (owner, 2026-12-27, 11:06 PM PT, with a screenshot of the night sheet of all eight characters'
+  hands, `owner-refs/images/hands-thumbs-rings-2026-12-27/owner-marked-sheet.jpg`): "Thumbs still need fixing on everyone's
+  hands and make Luna have more rings across her fingers like gold, diamond, etc." So: the thumb of every character is
+  rebuilt (not only Chad's and Luna's), and Luna wears several gold and diamond rings across her fingers, on both hands,
+  big enough to see from the driver's seat.
+- **"ETA ?"** (owner, 2026-12-27, ~11:04 PM PT): answered with the hands and the small repairs about midnight, the Rovente's
+  new front about 12:15 AM, the OC Halo about 2:30 AM, the OC Monarch about 8 AM (all PT).
+
+- **"ETA ?"** (owner, 2026-12-27, ~11:24 PM PT): answered with the new hands and about 30 small repairs about 12:15 AM, the
+  Rovente's new front about 12:45 AM, the new thumbs and Luna's rings about 1:15 AM, the OC Halo about 2:30 AM, the OC
+  Monarch about 8 AM (all PT). **"Give me the latest link"** (~11:26 PM PT): both links given, on v119.
+- **Messages off the road** (owner, 2026-12-27, ~11:29 PM PT, with an iPhone picture of Pursuit at Heat 5,
+  `owner-refs/images/messages-off-the-road-2026-12-27/owner-pursuit-heat-5.jpg`): "The message pops up are a little
+  distracting when playing, put those elsewhere like that seat message etc" ("seat" read as SWAT: the picture shows
+  "SWAT One: SWAT wall, far left." under the mirror and the "SWAT 4 s" tab on the left edge). So: while you drive, no
+  message box opens over the road, the windscreen or the edge of the view. What must be said is said inside the cards that
+  are already at the top (the score card and the Heat card), without a box that pops in.
+
+- **"Eta ?"** (owner, 2026-12-28, ~3:46 AM PT), then Stop, then **"Pause on any trailer work, why are there still builders ?"**
+  (~3:48 AM PT) and "Hello ?????" (~3:49 AM PT). So: trailers and films stay paused, as since the halt of 2026-12-27, ~10:13 PM PT.
+  Checked at 3:49 AM PT: the last film commit is from 8:55 PM PT, before that halt; the chats named "trailers v3" and "video clips"
+  were reused for game tests and repairs and never renamed. Answered with that and about 8 AM PT for the next update. The owner's
+  Stop holds for the main chat's part of the update; asked whether to carry on or to pause the helper chats too.
+
+- **2026-12-28, ~3:51 AM PT**, on the repairs and tests still running: "Just carry on, and finish already". So v124 is frozen: only tests, and one repair joined later because it was serious (a black flash over half the picture when getting out on Ultra). Everything else goes into the update after it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.

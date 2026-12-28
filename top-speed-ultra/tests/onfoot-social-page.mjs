@@ -168,7 +168,8 @@ try {
         const r = await page.evaluate(async () => {
           const o = window.__onfoot;
           let s = o.social(0), g = s.partyAt;
-          const grp = o.groups().find((k) => k.members.some((m) => m.name === g.name));
+          // (while he's out his circle's members are the others: it is the one here with fewer in place than its party)
+          const parties = o.crowd().parties, grp = o.groups().find((k) => k.active && !k.seated && k.members.length < parties.find((p) => p.id === k.id).size) ?? o.groups().find((k) => k.active && k.members.length < parties.find((p) => p.id === k.id).size);
           if (!grp) return { error: 'no circle with ' + g.name };
           const p = o.go(grp.x + 3.2, grp.z); o.look(-90, -5);
           const joined = o.joinGroup(grp.id);
@@ -195,7 +196,9 @@ try {
       const { ctx, page, vv } = await open(venue, true);
       const cam = await vantage(page, vv);
       await partyOut(page);
-      await draw(page, cam);
+      // (from 4 m off: far away or behind the camera he is a card, which has no clip to read)
+      const g = (await social(page, 0)).partyAt;
+      for (let i = 0; i < 2; i++) await draw(page, g ? [g.x + 3, 1.54, g.z + 3, g.x, 1.2, g.z] : cam);
       const s = await social(page, 0), spins = s.party.spins;
       ok(`${venue}: reduced motion: the small dance (party-small), no spins`, s.partyAt && s.partyAt.clip === 'party-small' && spins === 0, JSON.stringify({ at: s.partyAt, spins }));
       await ctx.close();

@@ -170,7 +170,7 @@ export function StartPicker({ free, mains, start, exit, part: asked, onPart, onS
         </>}
         {part === 'chases' && <>
           <div className="sp-head"><h3>Anaheim</h3><em className="sp-badge">Unranked</em></div>
-          <p className="fine">Stay ahead of one patrol. Your car helps brake at lights and the bust meter clears while you wait. A tap starts the chase.</p>
+          <p className="fine">Stay ahead of the patrols: more join as the heat climbs. Your car helps brake at lights and the bust meter clears while you wait. A tap starts the chase.</p>
           <div className="sp-places">
             {STREET_CHASES.map((r) => <PlaceCard key={r.label} name={r.name} line={`Start chase · ${(r.metres / 1000).toFixed(1)} km`} icon="siren" go data-chase={r.name} onClick={() => onChase(r.label)} />)}
           </div>
@@ -195,7 +195,7 @@ export function ExitList({ road, exits, chosen, onExit }: { road: string; exits:
   return (
     <div className="sp" data-exit-road={road}>
       <h2 className="sp-title"><Shield road={roadOf(road)} />{wayOf(road)}</h2>
-      <p className="fine">Pick your exit. You start 450 m before its sign, in the second lane, from the signs in the map data.</p>
+      <p className="fine">Pick your exit. You start a little before its sign.</p>
       {bands.map((b) => (
         <section key={b.from}>
           {long && <h3>Mile {b.from} to {b.from + 10}</h3>}

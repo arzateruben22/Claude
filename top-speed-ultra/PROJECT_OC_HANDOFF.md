@@ -1,8 +1,6 @@
 # Project OC: session handoff
 
-> **Live now: v101** (2026-12-22, 11:13 PM PT, code dfedc7f73). Next: neon Anaheim (top priority, claude/neon-anaheim-2026-12-22,
-> joins v101 before its tests; about 4:00-5:00 AM PT), Autopilot + gems (claude/pursuit-show-2026-12-22), the car doors
-> (claude/getout-doors-v101-2026-12-22), Luna (claude/luna-2026-12-22). Details at the top of PROJECT_OC_PROGRESS.md.
+> **What is live now:** the first line of "Where things stand" below, and the top of PROJECT_OC_PROGRESS.md.
 
 The owner runs daytime sessions on Opus 5.5 and overnight sessions on Fable 5.1 (`CLAUDE.md`, Model policy). Every
 session starts cold, so this file holds the current state and a ready-to-paste prompt for each kind of session.
@@ -20,11 +18,41 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 `control/gfx/pursuit-ultra-hd-2026-12-23/`; results: top of PROJECT_OC_PROGRESS.md. Left: join `claude/ultra-smooth-2026-12-23` (in `Game.ts` keep the Golden Ribbon's warm-up beside `near()` and `ahead()`, and keep both
 `rearShown` and `renderSecond`), then `tests/no-new-programs.mjs` whole, and a real iPhone. The owner on the clip: "Bro the video looks fucken goated!!" Keep the look. New materials to warm: `hero-car`, `traffic-panel`, `surface-paint`.
 
-## Where things stand · December 23, 2026, 1:12 PM PT
+## Where things stand · December 28, 2026, 4:30 AM PT
 
-**The owner said "Stop" on Dec 24: start and release nothing until they say so. For Sunday, Dec 27: eight tasks (**the steering that freezes first**, the arm getting out, the parked car in HD, Chad's black face, the freeway button and the map, wider streets round the venues, a harder Pursuit with SWAT at Heat 5, the Rovente's back and butterfly doors), in `owner-refs/DECISIONS.md` with pictures.**
+**v124 is live since 4:30 AM PT Dec 28** (0d54c2b32 (merged as 224342a9d) on `claude/pursuit-one`; main `1798460988-a592`, V&V `1798460991-7ee2`): everyone's last thumbs and fingertips, getting out on Ultra without the grey fog, traffic jams, sound that stops when you leave, about 20 small repairs. The full list, the tests and the known leftovers are in the progress log.
 
-**v115 is live since 5:30 AM PT Dec 24** (Luna, her and Chad's hands, the licence plate fix; main `1798119010-3432`, V&V `1798119013-9bf6`). Next: everyone's hands, then the owner gets the trailer prompt again, then the Halo.
+Before it: **v123, live since 2:40 AM PT Dec 28** (0eb9f33e0 on `claude/pursuit-one`; main `1798454435-9b8f`, V&V `1798454439-5da0`): the OC Halo, Luna's rings on every finger in every car, no lone fingertip when getting out, the speed's arc clear of the number, and about ten small repairs. (Not in it: getting out on Ultra without the grey picture; taken out again before release, see the next update.)
+
+Before it: **v122, live since 1:32 AM PT Dec 28** (8478bc608 on `claude/pursuit-one`; main `1798450342-14ef`, V&V `1798450346-826c`): everyone's new thumbs and clean nails, Luna's 22 rings, messages off the road, about 15 small repairs.
+
+Before it: **v121, live since 12:54 AM PT Dec 28** (9effe10c1 on `claude/pursuit-one`; main `1798448068-5607`, V&V `1798448071-2a18`): the Rovente's new front after the owner's picture.
+
+Before it: **v120, live since 12:18 AM PT Dec 28** (394613a8c on `claude/pursuit-one`; main `1798445919-4614`, V&V `1798445922-8b88`; what is in it and what passed: PROGRESS): everybody's own hands and about 30 small repairs. "Realistic hands are for every character a player can be" replaces "for Chad and Luna only" (owner, Dec 23 ~10 PM PT: "let's give everyone fixed hands").
+
+**Next, in this order (times PT, Dec 28):**
+
+| update | what | branch | state |
+|---|---|---|---|
+| Monday morning | v124 is live (row above). **The next small update**: your car's colour and light at the swap on Ultra, Luna's skirt on a seat, a sip that reaches the mouth, the black road by night at Vega & Vinnie's, Danny's wrist at full lock, Jessica's finger at full lock, jams with the wheel turned, bartenders who turn smoothly | to join onto v124: `claude/luna-seated-*` aebda4f31 + 84927fcdd, `claude/finger-strand-2026-12-28` 2e01b369d, `claude/vscripts-e-2026-12-27`, `claude/v117-helper-7` (b92cc20a3 and d477c90d6), `claude/v117-helper-4` 4127e0e54; helpers 1, 6 and 8 still to report |
+| about 8 AM | the OC Monarch: only in the owner's test build; show them, ask how players get it | `claude/monarch-2026-12-27`, `claude/monarch-cockpit-2026-12-27` | being built; work orders `owner-refs/briefs/hands-halo-monarch-2026-12-27.md` |
+
+**Also in work:** Ultra graphics, second leap, step 1 (`claude/ultra-graphics-fable-2026-12-27`, the owner's Fable session: it joins the newest line, then an independent check runs again; private iPhone test page made, not yet shown to the owner). The one-frame blue flash is found and repaired (a road triangle with a corner in the eye's own plane was drawn over the cabin; `src/game/render/eye-plane.ts`, in the next update).
+
+**Known small faults, later:** the hidden page keeps playing its sound (`Game.ts` where the page is hidden, `src/onfoot/venues/sportsbar/audio.ts`); the parked car's fine picture averages 16 still frames; "Lost the light" 4 s after a wall's call; a slow car in the one lane the spikes leave open; OC Vespera on Ultra at night: a jagged smear on the dashboard behind the wheel; sideways a patch of sky between roof and left pillar; Luna's hand and glass sink into her clothed leg when seated; `tests/pursuit-loop.mjs` does not exit by itself. The Loop Lab link on the More page is private: decide before the game is public.
+
+**The video pack** (owner, Dec 27): delivered complete at 9:23 PM PT as three zips. The first zip (6:26 PM PT) still names the three sponsors in its source: use only the new one.
+
+**Waiting on the owner:** the paid-plan receipt for the shout's voice; Autopilot's points toward the best score; a public support email; ten minutes of Ultra at night on their iPhone.
+
+**ChatGPT's job now:** Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look, test, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
+
+**Films are halted by the owner** (Dec 27, 10:13 PM PT, "full hault it"): PR #66 stays unmerged, nothing is redrawn or rendered until they ask.
+
+**How Sunday's list was built:** eight jobs, each on its own machine and branch (`tools/session-kit/helper/`), joined twice for early tests and two joined reviews (`control/v117-review-2026-12-27/`, `control/v117-review-2-2026-12-27/`), then `claude/v117-rc` without the two unfinished jobs. The old
+joined trial `claude/v117-try` must not be released: its Garage comments quote things the owner never said.
+
+Before it: **v115 is live since 5:30 AM PT Dec 24** (Luna, her and Chad's hands, the licence plate fix; main `1798119010-3432`, V&V `1798119013-9bf6`). Next: everyone's hands, then the owner gets the trailer prompt again, then the Halo.
 
 Before it: **v114, live 3:36 AM PT Dec 24** (`002e04d31`: the stutter fix and Diamond Boulevard's night light on you; main `1798112199-a58d`, V&V `1798112202-e30a`). The stutter fix below is joined.
 
@@ -43,7 +71,7 @@ Live: v109 (v108's traffic and people close up, plus the loop track in Pursuit, 
 Hypercar and Rovente door panels (38b935331, better-clothes chat) and an owner's test button that starts the loop track (Pursuit chat).
 **Decided today:** no guarantees in cases, as in Clash Royale; the OC Halo Epic at 675 gems, from cases and directly, drivable at once with the
 Rossini GT's numbers and the Vela E's once earned; the Tempesta stays with cases, no driving goal (`owner-refs/DECISIONS.md`).
-Realistic hands are for Chad and Luna only.
+Realistic hands were for Chad and Luna only then; since v120 every character a player can be has them.
 **Waiting on the owner:** whether Autopilot's points count toward the best score
 (they do now); about 10 minutes of Ultra at night on their iPhone; a public support email.
 **In work:** fixed odds (`claude/cases-fixed-odds-2026-12-23`), Luna and the hands (`claude/luna-2026-12-22`), the OC Halo

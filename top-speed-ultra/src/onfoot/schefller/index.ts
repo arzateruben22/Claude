@@ -66,7 +66,7 @@ interface Fold { mesh: THREE.Mesh; at: number[]; was: number[] }
 type RoomMesh = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
 interface Built {
-  atlas: THREE.CanvasTexture; glass: THREE.ShaderMaterial; frontGlass: THREE.ShaderMaterial; under: THREE.InstancedMesh;
+  atlas: THREE.Texture; glass: THREE.ShaderMaterial; frontGlass: THREE.ShaderMaterial; under: THREE.InstancedMesh;
   lobby: RoomMesh; front: RoomMesh; frontPanes: THREE.Mesh; doors: { leaf: RoomMesh; pane: THREE.Mesh; hand: number }[];
   hall: RoomMesh; stuff: RoomMesh[]; hallPane: THREE.Mesh; cab: RoomMesh; cabLeaves: RoomMesh[]; landLeaves: RoomMesh[]; shaft: RoomMesh;
   stairs: { tall: THREE.BufferGeometry; a: THREE.BufferGeometry; b: THREE.BufferGeometry }; flights: { s: Stair; k: number; mesh: RoomMesh; pane: THREE.Mesh | null; leaf: RoomMesh }[];
@@ -93,9 +93,11 @@ export class Schefller {
   addLevel(level: Level) { this.house.addLevel(level); this.fillPanel(); }
 
   // ----------------------------------------------------------------------------------------------- the buttons
+  // (one column over the action buttons; two on a short upright screen, where one would run off the top; a row at the foot on a phone
+  // held sideways, left of the action buttons)
   private makePanel() {
     const p = document.createElement('div'); p.id = 'liftPanel'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Lift');
-    const css = document.createElement('style'); css.textContent = '#liftPanel{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(214px + var(--safe-b));display:none;flex-direction:column-reverse;gap:8px;padding:8px;border-radius:34px;background:var(--panel);border:1px solid var(--line)}#liftPanel.on{display:flex}#liftPanel button{width:50px;height:50px;border-radius:50%;border:3px solid var(--c);background:rgba(12,18,22,.86);color:#fff6e2;font:800 22px var(--cond);padding:0;transition:background .15s}#liftPanel button[aria-current=true]{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,246,226,.85)}#liftPanel button.needs-key{border-style:dashed;color:rgba(255,246,226,.62)}#liftPanel button.going{background:#ffe2a8;color:#2a1d10}@media (max-height:520px){#liftPanel{flex-direction:row;right:auto;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b))}}#hud.typing #liftPanel{display:none}';
+    const css = document.createElement('style'); css.textContent = '#liftPanel{position:absolute;right:calc(12px + var(--safe-r));bottom:calc(214px + var(--safe-b));display:none;flex-direction:column-reverse;gap:8px;padding:8px;border-radius:34px;background:var(--panel);border:1px solid var(--line)}#liftPanel.on{display:flex}#liftPanel button{width:50px;height:50px;border-radius:50%;border:3px solid var(--c);background:rgba(12,18,22,.86);color:#fff6e2;font:800 22px var(--cond);padding:0;transition:background .15s}#liftPanel button[aria-current=true]{background:var(--c);color:#fff;box-shadow:0 0 0 2px rgba(255,246,226,.85)}#liftPanel button.needs-key{border-style:dashed;color:rgba(255,246,226,.62)}#liftPanel button.going{background:#ffe2a8;color:#2a1d10}@media (max-height:640px){#liftPanel{box-sizing:border-box;width:126px;flex-flow:row wrap-reverse}}@media (max-height:520px){#liftPanel{width:auto;flex-flow:row;right:auto;left:min(50%,calc(100% - 343px - var(--safe-r)));transform:translateX(-50%);bottom:calc(14px + var(--safe-b))}}#hud.typing #liftPanel{display:none}';
     css.textContent += '#hud.in-house #place{display:none}#housePlace{display:none;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;text-align:center}#hud.in-house #housePlace{display:block}#housePlace b{font-family:var(--cond);font-weight:800;letter-spacing:.06em;font-size:15px}#hud.in-house #act2{font-size:14px}';
     p.append(css); const hud = document.getElementById('hud'); hud?.append(p); const own = this.sign = document.createElement('div'); own.id = 'housePlace'; own.className = 'panel'; const name = document.createElement('b'); name.textContent = 'THE SCHEFLLER'; own.append(name, document.createTextNode('')); document.getElementById('place')?.after(own); this.fillPanel(p); return p;
   }

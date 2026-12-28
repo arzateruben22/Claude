@@ -12,7 +12,9 @@
 //     click for a picture, at the venue's effects volume; nothing voiced, nothing downloaded;
 //   - the lifetime picture count, one number in the profile ('tsu.profile' fanPhotos), for a later Driver page line.
 // Made once; nothing here allocates in a frame.
+import { pageAway, speaker, wake } from '../../game/audio/pageSound';
 import * as THREE from 'three';
+import { ownTexture } from '../../game/render/own-pixels';
 import type { Person } from '../people';
 import { holds } from '../blocky/grip';
 import { sideInsets, BUBBLE_GAP, BUBBLE_TAIL } from '../../ui/chatGlass';
@@ -175,15 +177,15 @@ export class FanBubbles {
 // ------------------------------------------------------------------------------------------------ phones, flashes, sparkle
 const PHONES = 7, SPOTS = 8;
 function starTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,250,235,0.9)'); gr.addColorStop(0.45, 'rgba(255,235,200,0.25)'); gr.addColorStop(1, 'rgba(255,230,200,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  // the four points
-  g.fillStyle = 'rgba(255,255,255,0.95)';
-  g.beginPath(); g.moveTo(32, 1); g.lineTo(35, 29); g.lineTo(63, 32); g.lineTo(35, 35); g.lineTo(32, 63); g.lineTo(29, 35); g.lineTo(1, 32); g.lineTo(29, 29); g.closePath(); g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const t = ownTexture(64, 64, (g) => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,250,235,0.9)'); gr.addColorStop(0.45, 'rgba(255,235,200,0.25)'); gr.addColorStop(1, 'rgba(255,230,200,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    // the four points
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.beginPath(); g.moveTo(32, 1); g.lineTo(35, 29); g.lineTo(63, 32); g.lineTo(35, 35); g.lineTo(32, 63); g.lineTo(29, 35); g.lineTo(1, 32); g.lineTo(29, 29); g.closePath(); g.fill();
+  });
+  t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 export class FanFx {
   readonly root = new THREE.Group();
@@ -322,9 +324,9 @@ export class FanSound {
   }
   played = { chime: 0, shutter: 0 };
   private out(level: number) {
-    const c = this.ctx, v = this.volume() * level; if (!c || v <= 0.001) return null;
-    if (c.state !== 'running') void c.resume().catch(() => {});
-    const g = c.createGain(); g.gain.value = v; g.connect(c.destination); return g;
+    const c = this.ctx, v = this.volume() * level; if (!c || v <= 0.001 || pageAway()) return null;
+    if (c.state !== 'running') wake(c);
+    const g = c.createGain(); g.gain.value = v; g.connect(speaker(c)); return g;
   }
   /** the lens glint: two soft bell partials, a fifth apart, a quick shimmer */
   chime() {

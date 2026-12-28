@@ -1,20 +1,23 @@
-// Luna's and Chad's hands on foot (owner, 2026-12-23: "give her more realistic hands like we had in the first versions, and apply
-// that to Chad as well too"; "add multiple diamond and gold rings to Lunas fingers"). One sculpted hand (tools/figure-hands, the first
-// versions' own field) at three weights, cut to each of them by real-hands.ts, which the hands at the wheel read too: the build, the
-// skin, the nails, which ring is on which finger. It is part of the figure's one mesh, so no draw call is added.
+// The realistic hands on foot (owner, 2026-12-23: "give her more realistic hands like we had in the first versions, and apply that to
+// Chad as well too"; the same evening, "let's give everyone fixed hands excerpt chad will have a diamond watch etc"). Every character a
+// player can be has them. There is one sculpted hand (tools/figure-hands, the first versions' own field) at three weights, cut to each
+// person as their figure is built by real-hands.ts, which the hands at the wheel read too: the build, the skin, the palm, the nails,
+// which ring is on which finger. So a person more costs a few numbers, no mesh and no picture. It is part of the figure's one mesh, so
+// no draw call is added.
 //   figureHand   puts a hand, its nails and its rings on the end of an arm
 //   HandRig      fifteen finger bones a hand under the shared skeleton's own, and how they lie: at rest, on a hip, on a lap, round a
 //                glass, a phone, a cue. The shared animations still turn `fingL` and `fingR`; the fingers close by what those say
 //   handed       the skin's creases, its warmth and its relief (decals/hand.webp), and the stones' and the gold's light, on the
 //                figure's own material
-// Everybody else keeps their blocky hands, and nothing here runs for them.
+// Guests, staff, the crowd and televised players keep their blocky hands (the owner's rule for them), and nothing here runs for them.
 import * as THREE from 'three';
 import { B } from '../people/body';
 import type { MeshBuild, V3 } from './geo';
-import { HANDS, type RealHandsId, type RingSpec } from './real-hands';
+import { HANDS, toneOf, type HandsId, type RingSpec } from './real-hands';
 import type { HandPoseName } from './grip';
 import { CLOSED } from './hand-closed';
 import { BONES_MM, HAND } from './hand-data';
+import { forge, RING_LIGHT, RING_NEAR, RING_ROOM } from '../../preview/hands-rings';
 import handUrl from './decals/hand.webp';
 
 type RGB = [number, number, number];
@@ -42,16 +45,20 @@ function level(l: number): Level {
 interface OwnBone { from: V3; at: V3; d: V3; u: V3; l: V3; L: number; w: number; dors: number; palm: number; sl: number; sw: number; sd: number; /** its place in its digit; the hand itself -1 */ k: number; L0: number }
 interface Build { bones: OwnBone[]; size: number; free: number; nail: number; fold: number; /** how much slimmer over the fingers' joints than the sculpted hand */ slim: number }
 /** a stylised body carries a hand a little bigger than a real one's: how much, and how much broader again */
-const SIZE: Record<RealHandsId, [number, number]> = { luna: [0.97, 0.98], chad: [1.12, 1.13] };
+const SIZE: Partial<Record<HandsId, [number, number]>> = { luna: [0.97, 0.98], chad: [1.12, 1.13] };
+/** everybody else's body is blocks, with arms to match: the same for all of them, so what differs from one to the next is their own build */
+const BLOCKS: [number, number] = [1.36, 1.14];
+/** whose finished hand somebody's is cut from: Chad's (a short nail), Luna's (a longer one) */
+const like = (id: HandsId) => HANDS[id].from ?? (id as 'luna' | 'chad');
 const builds = new Map<string, Build>();
-export function buildOf(id: RealHandsId, grow = 1): Build {
+export function buildOf(id: HandsId, grow = 1): Build {
   const had = builds.get(id + grow); if (had) return had;
-  const h = HANDS[id].shape, [size, broad] = SIZE[id], X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1], bones: OwnBone[] = [{ from: [0, 0, 0], at: [0, 0, 0], d: Y, u: Z, l: X, L: 80, w: 40, dors: 12, palm: 14, sl: h.length, sw: h.breadth * broad, sd: h.depth * broad, k: -1, L0: 80 }];
-  BONES_MM.forEach((S) => {
+  const h = HANDS[id].shape, [size, broad] = SIZE[id] ?? BLOCKS, reach = HANDS[id].from ? h.reach ?? 1 : 1, X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1], bones: OwnBone[] = [{ from: [0, 0, 0], at: [0, 0, 0], d: Y, u: Z, l: X, L: 80, w: 40, dors: 12, palm: 14, sl: h.length, sw: h.breadth * broad, sd: h.depth * broad, k: -1, L0: 80 }];
+  BONES_MM.forEach((S, f) => {
     const p0 = S[0][0] as V3; let at: V3 = [p0[0] * bones[0].sw, p0[1] * bones[0].sl, p0[2] * bones[0].sd];
-    S.forEach((b, k) => { const t = Math.pow(h.taper, k), [L, w, dors, palm] = b[4]; const o: OwnBone = { from: b[0] as V3, at, d: b[1] as V3, u: b[2] as V3, l: b[3] as V3, L: L * h.length, w: w * h.breadth * broad * h.finger * t, dors: dors * h.depth * broad * h.finger * t, palm: palm * h.depth * broad * h.finger * t, sl: h.length, sw: h.breadth * broad * h.finger * t, sd: h.depth * broad * h.finger * t, k, L0: L }; bones.push(o); at = add(at, o.d, o.L); });
+    S.forEach((b, k) => { const t = Math.pow(h.taper, k), [L, w, dors, palm] = b[4], sl = h.length * (f < 4 ? reach : k ? Math.sqrt(reach) : 1); const o: OwnBone = { from: b[0] as V3, at, d: b[1] as V3, u: b[2] as V3, l: b[3] as V3, L: L * sl, w: w * h.breadth * broad * h.finger * t, dors: dors * h.depth * broad * h.finger * t, palm: palm * h.depth * broad * h.finger * t, sl, sw: h.breadth * broad * h.finger * t, sd: h.depth * broad * h.finger * t, k, L0: L }; bones.push(o); at = add(at, o.d, o.L); });
   });
-  const b: Build = { bones, size: (size * grow) / 1000, free: h.nail.free, nail: h.nail.width, fold: h.fold, slim: id === 'luna' ? 0.1 : 0.05 }; builds.set(id + grow, b); return b;
+  const b: Build = { bones, size: (size * grow) / 1000, free: h.nail.free, nail: h.nail.width, fold: h.fold, slim: like(id) === 'luna' ? 0.1 : 0.05 }; builds.set(id + grow, b); return b;
 }
 /** a point of the sculpted hand on this one's: each of its bones takes it, by its share */
 const _p: V3 = [0, 0, 0];
@@ -62,12 +69,12 @@ function warp(b: Build, L: Level, v: number): V3 {
 }
 
 /** how far up the arm from the wrist's joint a hand's own skin begins (m): what is above it runs on a little way under it */
-export const handFrom = (id: RealHandsId, grow = 1) => 22.5 * buildOf(id, grow).bones[0].sl * buildOf(id, grow).size;
+export const handFrom = (id: HandsId, grow = 1) => 22.5 * buildOf(id, grow).bones[0].sl * buildOf(id, grow).size;
 
 /** where an arm is: t down it from the shoulder's joint, o out from its line (the hand's back), z forward (the thumb's side) */
 export interface HandArm { P(t: number, o: number, z: number): V3; N: V3; W: V3; sd: number }
 export interface HandOn {
-  id: RealHandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; lod: 0 | 1 | 2; /** a rounder hand across a room, where the figure's weight leaves room for it */ round?: boolean; /** the lighter hands, where an outfit leaves the figure less room */ slim?: boolean; /** how far down the arm the wrist's joint is (m) */ wr: number;
+  id: HandsId; /** bigger by this much again (his block outfits' wide sleeves) */ grow?: number; lod: 0 | 1 | 2; /** a rounder hand across a room, where the figure's weight leaves room for it */ round?: boolean; /** the lighter hands, where an outfit leaves the figure less room */ slim?: boolean; /** and the lighter rings */ light?: boolean; /** how far down the arm the wrist's joint is (m) */ wr: number;
   /** the bones: the hand, and the first of this hand's fifteen */
   hand: number; first: number; /** the forearm's: the skin above the wrist's crease stays with it */ fore: number;
   skin: number; nail: number; glove?: number | null; /** the outfit's own work on its gloves */ trim?: 'race' | 'santa'; /** no strap: a watch is there */ bare?: boolean;
@@ -79,23 +86,26 @@ export interface HandOn {
 export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
   const b = buildOf(o.id, o.grow), which = o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod, S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
   const place = (p: V3): V3 => A.P(o.wr + p[1] * S, p[2] * S, p[0] * S), turn = (n: V3): V3 => unit([0, 1, 2].map((k) => A.W[k] * n[0] + D[k] * n[1] + A.N[k] * n[2]) as V3), mirrored = dot(cross(A.W, D), A.N) < 0;
-  const skin = rgb(gl ?? o.skin), nail = rgb(o.nail), set = HANDS[o.id].shape.nail;
+  const flared = !!HANDS[o.id].from /* (the arm widens above the wrist, and its light with it) */, skin = rgb(gl ?? o.skin), lum = skin[0] * 0.21 + skin[1] * 0.72 + skin[2] * 0.07, own = HANDS[o.id].shape.nail, set = flared ? { ...own, bed: own.bed + 0.24 * smooth(0.16, 0.03, lum) } : own /* (a darker hand's nail bed is deeper too) */, nail = rgb(o.nail), palm = HANDS[o.id].from && gl === null ? rgb(HANDS[o.id].palm ?? toneOf(o.skin).palm) : null;
   // the hand, and near, their own nails set in it (none under a glove)
-  for (const L of which === 0 || which === 4 ? (gl === null ? [level(which), level((which ? 8 : 6) + (o.id === 'chad' ? 1 : 0))] : [level(which)]) : [level(which)]) { const at = new Int32Array(L.n).fill(-1), near = L.n < 500 && L.kind[0] === 1;
+  for (const L of which === 0 || which === 4 ? (gl === null ? [level(which), level((which ? 8 : 6) + (like(o.id) === 'chad' ? 1 : 0))] : [level(which)]) : [level(which)]) { const at = new Int32Array(L.n).fill(-1), near = L.n < 500 && L.kind[0] === 1;
   for (let v = 0; v < L.n; v++) {
     const k = L.kind[v]; if (k && (gl !== null || o.lod === 2)) continue;
-    let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = o.rough ?? 0.54;
+    let p = warp(b, L, v), n: V3 = [L.nrm[v * 3], L.nrm[v * 3 + 1], L.nrm[v * 3 + 2]], c = mul(skin, lerp(o.tone ?? 1, 1, smooth(-10, 14, p[1]))), rough = (o.rough ?? 0.54) + (flared ? 0.07 * smooth(0.16, 0.03, lum) : 0);
+    // (a palm is paler and warmer than the back of its hand, the more so the darker the skin: by the way each point faces from its own bones, and round
+    // the end of each finger to its nail)
+    if (palm && !k) { let up = 0; for (let i = 0; i < 4; i++) if (L.bw[v * 4 + i]) { const f = L.bi[v * 4 + i], B = b.bones[f]; up += L.bw[v * 4 + i] * (dot(n, B.u) - (f && f % 3 === 0 ? 0.55 * Math.max(0, dot(n, B.d)) : 0)); } c = mix(c, palm, smooth(-0.05, 0.7, -up) * smooth(-8, 14, p[1])); }
     if (near && k < 3) { if (k === 2) c = mul(c, 0.8); /* (the skin's fold round the nail, darkest where they meet) */ } else if (near) { const e = (k - 10) / 100; c = mix(mix(nail, skin, set.bed), [0.93, 0.85, 0.79], smooth(0.95, 1.03, e) * Math.max(set.tip, 0.35)); if (e < 0.14) c = mix(c, [1, 0.9, 0.84], 0.14); rough = b.free > 1 ? 0.24 : 0.36; }
     else if (k) { // the nail from afar: to its own width, its free edge as long as hers
       const f = b.bones[L.bi[v * 4]], e = (k - 10) / 100, out = smooth(0.8, 1.12, e), q = sub(p, f.at), aside = dot(q, f.l); p = add(add(add(p, f.l, aside * (b.free > 1 ? lerp(1.04, 0.86, out) - 1 : 0.05 * (1 - out))), f.d, b.free * (L.bi[v * 4] === 15 && b.free > 1 ? 0.8 : 1.25) * out - 0.55 * (1 - smooth(0, 0.3, e))), f.u, 0.28 * (1 - smooth(0.9, 1.1, e)));
-      c = mix(mix(nail, skin, HANDS[o.id].shape.nail.bed), [0.93, 0.85, 0.79], e > 0.97 ? HANDS[o.id].shape.nail.tip : 0); if (e < 0.02) c = mul(c, 0.86); else if (e < 0.12) c = mix(c, [1, 0.9, 0.84], 0.2); rough = b.free > 1 ? 0.24 : 0.36;
+      c = mix(mix(nail, skin, set.bed), [0.93, 0.85, 0.79], e > 0.97 ? set.tip : 0); if (e < 0.02) c = mul(c, 0.86); else if (e < 0.12) c = mix(c, [1, 0.9, 0.84], 0.2); rough = b.free > 1 ? 0.24 : 0.36;
     } else {
       // up the arm the hand turns into the wrist it is on: the same outline, facing the same way
-      const y = p[1] * S, j = smooth(16, -13, p[1]); if (j > 0) { const s = o.wrist(o.wr + y), zc = (s.o ?? 0), xc = (s.z ?? 0), x = p[0] * S, z = p[2] * S, l = Math.hypot(x, z) || 1, cx = x / l, cz = z / l, e = s.p ?? 2.2, r = Math.pow(Math.pow(Math.abs(cx) / s.b, e) + Math.pow(Math.abs(cz) / s.a, e), -1 / e); p = [lerp(x, xc + cx * r, j) / S, p[1], lerp(z, zc + cz * r, j) / S]; const nn = unit([Math.sign(cx) * Math.pow(Math.abs(cx) / s.b, e - 1) / s.b, 0, Math.sign(cz) * Math.pow(Math.abs(cz) / s.a, e - 1) / s.a]); n = unit([lerp(n[0], nn[0], j), lerp(n[1], 0, j), lerp(n[2], nn[2], j)]); }
+      const y = p[1] * S, j = smooth(16, -13, p[1]); if (j > 0) { const s = o.wrist(o.wr + y), zc = (s.o ?? 0), xc = (s.z ?? 0), x = p[0] * S, z = p[2] * S, l = Math.hypot(x, z) || 1, cx = x / l, cz = z / l, e = s.p ?? 2.2, r = Math.pow(Math.pow(Math.abs(cx) / s.b, e) + Math.pow(Math.abs(cz) / s.a, e), -1 / e); p = [lerp(x, xc + cx * r, j) / S, p[1], lerp(z, zc + cz * r, j) / S]; const flare = flared ? (() => { const g = o.wrist(o.wr + y - 0.004); return (Math.hypot(cx * g.b, cz * g.a) - Math.hypot(cx * s.b, cz * s.a)) / 0.004; })() : 0, nn = unit([Math.sign(cx) * Math.pow(Math.abs(cx) / s.b, e - 1) / s.b, flare / Math.hypot(cx * s.b, cz * s.a), Math.sign(cz) * Math.pow(Math.abs(cz) / s.a, e - 1) / s.a]); n = unit([lerp(n[0], nn[0], j), lerp(n[1], nn[1], j), lerp(n[2], nn[2], j)]); }
       if (gl !== null) { p = add(p, n, 1.1 / 1000 / S); rough = 0.42; }
     }
     at[v] = M.verts; const q = place(p), m = turn(n); M.pos.push(q[0], q[1], q[2]); M.nrm.push(m[0], m[1], m[2]); M.col.push(c[0], c[1], c[2]);
-    const far = o.lod === 2 || k > (near ? 2 : 0); M.uv.push((gl !== null ? PAINT.glove : PAINT.hand) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
+    const far = o.lod === 2 || k > (near ? 2 : 0); M.uv.push((gl !== null ? PAINT.glove : PAINT.hand + (flared ? 1 : 0)) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
     const J: [number, number][] = []; for (let i = 0; i < 4; i++) if (L.bw[v * 4 + i]) J.push([L.bi[v * 4 + i] === 0 ? o.hand : o.first + L.bi[v * 4 + i] - 1, L.bw[v * 4 + i]]); const up = k ? 0 : smooth(11, -13, p[1]); if (up > 0.01) { for (const e of J) e[1] *= 1 - up; J.push([o.fore, up]); J.sort((e, g) => g[1] - e[1]); if (J.length > 4) J.length = 4; } M.bone.push(J[0][0]); M.joints.push([at[v], J]);
   }
   for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
@@ -113,7 +123,7 @@ function gloveTrim(M: MeshBuild, b: Build, o: HandOn, place: (p: V3) => V3, turn
   const band = (rows: [number, number][], c: RGB, kind: number, rough: number) => { const id = rows.map(([y, h], i) => Array.from({ length: m + 1 }, (_, j) => { const s = o.wrist(o.wr + y * S), q = (j / m) * TAU, e = 2 / (s.p ?? 2.2), cx = Math.cos(q), cz = Math.sin(q), x = Math.sign(cx) * Math.abs(cx) ** e * (s.b / S + h), z = Math.sign(cz) * Math.abs(cz) ** e * (s.a / S + h), t = i === 0 ? -0.8 : i === rows.length - 1 ? 0.8 : 0; return put([x, y, z], unit([cx / s.b, t / s.a, cz / s.a]), c, kind, rough, o.fore); })); for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < m; j++) { tri(id[i][j], id[i + 1][j], id[i + 1][j + 1]); tri(id[i][j], id[i + 1][j + 1], id[i][j + 1]); } };
   /** a low dome on the back of the hand: across it, along it, how high */
   const dome = (c: V3, d: V3, u: V3, w: number, l: number, h: number, col: RGB, kind: number, bone: number) => { const s = cross(d, u), rows = near ? 4 : 2, seg = near ? 14 : 8, id: number[][] = []; for (let i = 0; i <= rows; i++) { const a = (i / rows) * Math.PI * 0.5; id.push(Array.from({ length: seg + 1 }, (_, j) => { const q = (j / seg) * TAU, x = Math.sin(a) * Math.cos(q), y = Math.sin(a) * Math.sin(q), z = Math.cos(a); return put(add(add(add(c, s, x * w), d, y * l), u, z * h), unit(add(add(add([0, 0, 0], s, x / w), d, y / l), u, z / h)), col, kind, 0.3, bone); })); } for (let i = 0; i < rows; i++) for (let j = 0; j < seg; j++) for (const T of [[id[i][j], id[i + 1][j], id[i + 1][j + 1]], [id[i][j], id[i + 1][j + 1], id[i][j + 1]]]) { const [A, B2, C] = T.map((v) => [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]] as V3), n = cross(sub(B2, A), sub(C, A)), g: V3 = [M.nrm[T[0] * 3], M.nrm[T[0] * 3 + 1], M.nrm[T[0] * 3 + 2]]; if (dot(n, g) > 0) M.idx.push(T[0], T[1], T[2]); else M.idx.push(T[0], T[2], T[1]); } };
-  if (o.lod === 2) { if (o.id === 'chad') band([[-27, 1], [-18, 2.6], [-9, 1]], rgb(race ? 0x80868f : 0x6b4228), PAINT.glove, 0.5); }
+  if (o.lod === 2) { if (o.id !== 'luna') band([[-27, 1], [-18, 2.6], [-9, 1]], rgb(race ? 0x80868f : 0x6b4228), PAINT.glove, 0.5); }
   else if (o.bare) { /* (his watch is over it) */ } else if (race) { band([[-26, 0.4], [-25, 2.6], [-9, 2.6], [-8, 0.6]], rgb(0x2c2e38), PAINT.glove, 0.55); band([[-20.5, 2.4], [-20, 3.8], [-14, 3.8], [-13.5, 2.4]], rgb(0xb9c0ca), PAINT.metal, 0.35); }
   else { band([[-27, 0.4], [-26, 3], [-10, 3.2], [-9, 0.8]], rgb(0x6b4228), PAINT.glove, 0.5); }
   if (o.lod === 2) return;
@@ -131,48 +141,49 @@ function skinAt(b: Build, bone: number, a: number, half: number): (q: number) =>
   const f = Array.from({ length: 3 }, (_, k) => { let c = 0, s = 0; for (let i = 0; i < N; i++) { const q = (i / N) * 2 * Math.PI * k; c += r[i] * Math.cos(q); s += r[i] * Math.sin(q); } return [c / N * (k ? 2 : 1), s / N * (k ? 2 : 1)]; }), even = (q: number) => f.reduce((t, [c, s], k) => t + c * Math.cos(k * q) + s * Math.sin(k * q), 0); let over = -9; for (let i = 0; i < N; i++) over = Math.max(over, r[i] - even((i / N) * 2 * Math.PI)); const lift = Math.min(0.45, over * 0.55);
   return (q) => even(q) + lift;
 }
-const seats = new Map<string, (q: number) => number>();
-/** a stone's facets in turn, bright and deep side by side (the light on them moves in `handed`) */
-const FIRE: RGB[] = [[0.96, 0.98, 1], [0.34, 0.42, 0.56], [0.72, 0.8, 0.92], [0.16, 0.21, 0.32], [0.9, 0.93, 1], [0.48, 0.57, 0.72], [0.86, 0.76, 0.62], [0.24, 0.31, 0.45]];
+interface Bed { round: number[]; flare?: number[] }
+const seats = new Map<string, (q: number) => number>(), beds = new Map<string, Bed>();
+/** the same under one of Luna's rings, 36 places round: the sculpted hand cut across the bone under the band's middle and under both its edges, so it lies on the skin the whole way round.
+ *  (By the thickest place anywhere near it, as above, hers stood one to two millimetres off the backs of her fingers, and at the root of the thumb nearly nine off its side)
+ *
+ *  (2026-12-28) A band at the very root of a finger (`root`) lies where that runs out into the palm and, beside it, into the web to the next one. What it lies on there is skin of the hand's or of the other finger's, which
+ *  the cut above left out, and it is wide: so half of each first finger's lowest band was under it, and came out of it along a saw-tooth line and a point. Toward the next finger it is cut from all the hand's skin, over
+ *  the palm's side and over the back, each as far as the crease where the band goes in between the two; and there it leans as the skin does, with both its edges on it */
+function bedOf(b: Build, bone: number, a: number, half: number): Bed {
+  const L = level(0), N = 36, TAU = Math.PI * 2, o = b.bones[bone], dig = Math.floor((bone - 1) / 3), root = !o.k && dig < 4 && a < 0.4 * o.L, P = new Float32Array(L.n * 3), on = new Uint8Array(L.n);
+  for (let v = 0; v < L.n; v++) { const own = !L.kind[v] && Math.floor((L.bi[v * 4] - 1) / 3) === dig; if (L.kind[v] || !(own || root)) continue; const q = sub(warp(b, L, v), o.at); on[v] = own ? 1 : 2; P[v * 3] = dot(q, o.l); P[v * 3 + 1] = dot(q, o.d); P[v * 3 + 2] = dot(q, o.u); }
+  const cut = [-half, 0, half].map((at) => {
+    const r = new Float32Array(N), all = new Float32Array(N).fill(99), y = a + at;
+    for (let i = 0; i < L.idx.length; i += 3) {
+      const t = [L.idx[i], L.idx[i + 1], L.idx[i + 2]], own = on[t[0]] === 1 && on[t[1]] === 1 && on[t[2]] === 1; if (!on[t[0]] || !on[t[1]] || !on[t[2]] || !(own || root)) continue; const e: number[] = [];
+      for (let k = 0; k < 3; k++) { const p = t[k] * 3, q = t[(k + 1) % 3] * 3, f = (y - P[p + 1]) / (P[q + 1] - P[p + 1]); if (P[p + 1] > y !== P[q + 1] > y) e.push(P[p] + (P[q] - P[p]) * f, P[p + 2] + (P[q + 2] - P[p + 2]) * f); }
+      if (e.length < 4) continue; const [x0, z0, x1, z1] = e, q0 = Math.atan2(x0, z0); let dq = Math.atan2(x1, z1) - q0; dq -= TAU * Math.round(dq / TAU); const lo = Math.min(q0, q0 + dq), hi = Math.max(q0, q0 + dq);
+      for (let j = Math.ceil((lo / TAU) * N); j <= (hi / TAU) * N; j++) { const q = (j / N) * TAU, u = Math.sin(q) * (z1 - z0) - Math.cos(q) * (x1 - x0), i0 = ((j % N) + N) % N; if (Math.abs(u) > 1e-6) { const x = (x0 * (z1 - z0) - z0 * (x1 - x0)) / u; if (own) r[i0] = Math.max(r[i0], x); if (x > 0) all[i0] = Math.min(all[i0], x); } }
+    }
+    // (where the finger's own skin does not close, at its root between two fingers: from the places beside it)
+    for (let i = 0; i < N; i++) if (!r[i]) { let k = 1; while (k < N && !r[(i + k) % N]) k++; let j = 1; while (j < N && !r[(i - j + N) % N]) j++; r[i] = lerp(r[(i - j + N) % N], r[(i + k) % N], j / (j + k)); }
+    // (at the very root: from the palm's side, and from the back, round to the crease on each, where the skin turns off to the next finger; from the one to the other the band is in between the two, on as wide as it went in)
+    if (root) { const go = (i: number, s: 1 | -1) => { while (all[i] < 1.15 * r[i - s]) { r[i] = all[i]; i += s; } return i - s; }, c = go(N / 2 - 3, 1), e = go(N - 5, -1); for (let i = c + 1; i < e; i++) r[i] = lerp(r[c], r[e], clamp((i - N * 2 / 3) / (N / 9))); }
+    return r;
+  });
+  const round = Array.from({ length: N }, (_, i) => Math.max(cut[1][i], (cut[0][i] + cut[2][i]) / 2)); if (!root) return { round };
+  return { round, flare: round.map((_, i) => { const q = (i / N) * 360; return (q < 180 ? smooth(80, 115, q) : smooth(300, 285, q)) * clamp((cut[0][i] - cut[2][i]) / (2 * half), 0, 0.45); }) };
+}
+/** a stone's eight tones, bright and deep side by side, and its table (the light on them moves in `handed`) */
+const FIRE: RGB[] = [[0.96, 0.98, 1], [0.34, 0.42, 0.56], [0.72, 0.8, 0.92], [0.16, 0.21, 0.32], [0.9, 0.93, 1], [0.48, 0.57, 0.72], [0.86, 0.76, 0.62], [0.24, 0.31, 0.45], [0.8, 0.87, 1]];
 function ring(M: MeshBuild, b: Build, r: RingSpec, o: HandOn, place: (p: V3) => V3, turn: (n: V3) => V3, mirrored: boolean) {
-  const bi = 1 + r.finger * 3 + (r.finger === 4 || r.joint ? 1 : 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`; if (!seats.has(key)) seats.set(key, skinAt(b, bi, f.L * r.at, r.wide / 2)); const seat = seats.get(key)!, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
-  const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); };
+  const bi = 1 + r.finger * 3 + (r.finger === 4 ? 1 : r.joint ?? 0) /* (the thumb's own first bone lies in the palm) */, f = b.bones[bi], bone = o.first + bi - 1, near = o.lod === 0, key = `${o.id}|${bi}|${r.at}`, metal = rgb(r.metal), a0 = f.L * r.at, TAU = Math.PI * 2;
   const vert = (p: V3, n: V3, c: RGB, kind: number, v: number, rough: number) => { const q = place(p), m = turn(n); M.pos.push(...q); M.nrm.push(...m); M.col.push(c[0], c[1], c[2]); M.uv.push(kind + 0.5, v); M.lod.push(rough, 0); M.bone.push(bone); return M.verts - 1; };
   const tri = (x: number, y: number, z: number) => { if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); };
-  /** a surface of metal over a grid, its normals its own, facing away from `mid` */
-  const sheet = (P: V3[][], mid: (p: V3) => V3, c: (i: number, j: number) => RGB, wrapI = false, wrapJ = false) => {
-    const ni = P.length, nj = P[0].length, id = P.map((row, i) => row.map((p, j) => { const i0 = wrapI && i === 0 ? ni - 2 : Math.max(0, i - 1), i1 = wrapI && i === ni - 1 ? 1 : Math.min(ni - 1, i + 1), j0 = wrapJ && j === 0 ? nj - 2 : Math.max(0, j - 1), j1 = wrapJ && j === nj - 1 ? 1 : Math.min(nj - 1, j + 1); let n = unit(cross(sub(P[i1][j], P[i0][j]), sub(P[i][j1], P[i][j0]))); if (dot(n, sub(p, mid(p))) < 0) n = [-n[0], -n[1], -n[2]]; return vert(p, n, c(i, j), PAINT.metal, 0.5, 0.22); }));
-    for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) { const p0 = P[i][j], nn = cross(sub(P[i + 1][j + 1], p0), sub(P[i][j + 1], P[i + 1][j])), out = dot(nn, sub(p0, mid(p0))) > 0, q = [id[i][j], id[i + 1][j], id[i + 1][j + 1], id[i][j + 1]]; if (out) { tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); } else { tri(q[0], q[2], q[1]); tri(q[0], q[3], q[2]); } }
-  };
-  const facet = (P: V3[], deep: V3, c: RGB, s: number) => { let n = unit(cross(sub(P[1], P[0]), sub(P[P.length - 1], P[0]))); const out = dot(n, sub(P[0], deep)) > 0; if (!out) n = [-n[0], -n[1], -n[2]]; const v = P.map((p) => vert(p, n, c, PAINT.stone, s, 0.08)); for (let k = 1; k < v.length - 1; k++) if (out) tri(v[0], v[k], v[k + 1]); else tri(v[0], v[k + 1], v[k]); };
-  let seed = r.finger * 7 + (r.hand === 'L' ? 3 : 0);
-  /** a round brilliant standing on `c`, out along `up`: a girdle, a crown in two rows and its table, held by claws of metal */
-  const stone = (c: V3, up: V3, along: V3, R: number, claws: number, high = 0.62) => {
-    if (!near && R < 1.2) return;
-    const n = near ? (R > 1.6 ? 10 : 5) : 4, side = cross(up, along), s = seed++, circle = (k: number, h: number, t: number) => Array.from({ length: n }, (_, i): V3 => { const q = ((i + t) / n) * TAU; return add(add(add(c, along, Math.cos(q) * k * R), side, Math.sin(q) * k * R), up, h * R); }), deep = add(c, up, -R * 3);
-    const g0 = circle(0.82, -0.32, 0), g = circle(1, 0, 0), m = circle(0.8, high * 0.62, 0.5), t = circle(0.52, high, 0), fire = (i: number) => FIRE[(i * 3 + s * 5) % FIRE.length], ph = (i: number) => ((s * 7 + i) * 0.61803) % 1;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (near && R > 1.6) { facet([g[i], g[j], m[i]], deep, fire(i), ph(i)); facet([g[j], m[j], m[i]], deep, fire(i * 2 + 1), ph(i + 9)); facet([m[i], m[j], t[j]], deep, fire(i + 3), ph(i + 17)); facet([m[i], t[j], t[i]], deep, fire(i * 2 + 4), ph(i + 29)); } else facet([g[i], g[j], t[j], t[i]], deep, fire(i), ph(i)); if (near && R > 1.6) facet([g0[i], g0[j], g[j], g[i]], add(c, up, 0), mul(fire(i + 2), 0.5), ph(i + 3)); }
-    facet(t, deep, [0.8, 0.87, 1], ph(41));
-    // (its setting: a cup under it, and the claws over its edge)
-    if (claws && near) { const k = 8; sheet(Array.from({ length: k + 1 }, (_, i) => { const q = (i / k) * TAU, w = add(add([0, 0, 0], along, Math.cos(q)), side, Math.sin(q)); return [[0.5, -0.95], [0.72, -0.5], [0.96, -0.16], [0.9, -0.06]].map(([a, h]) => add(add(c, w, a * R), up, h * R)); }), (p) => add(c, up, dot(sub(p, c), up)), () => mul(metal, 0.92), true);
-      if (near) for (let i = 0; i < claws; i++) { const q = ((i + 0.5) / claws) * TAU, w = add(add([0, 0, 0], along, Math.cos(q)), side, Math.sin(q)), tt = cross(up, w), e = Math.max(0.22, R * 0.12); sheet([-1, 0, 1].map((x) => [[1.0, -0.3], [1.1, 0.05], [0.98, 0.24], [0.86, 0.26]].map(([a, h]) => add(add(add(c, w, a * R + (x ? 0 : e * 0.5)), tt, x * e), up, h * R + (x ? 0 : e * 0.3)))), () => c, () => metal); } }
-  };
-  // ---- the band: a real hoop, inside and out, a little domed; each design cuts its top its own way
-  // (across a room only the half of it that shows, over the back of the finger)
-  const n = near ? (r.stone ? 18 : 20) : 4, w = r.wide / 2, T = r.thick, prof = (q: number): [number, number][] => {
-    const top = Math.max(0, Math.cos(q)), slim = r.kind === 'solitaire' || r.kind === 'halo' || r.kind === 'trio' ? 1 - 0.22 * top ** 3 : 1, W = w * slim;
-    if (r.kind === 'knife') return near ? [[-W, -0.25], [-W, T * 0.35], [-W * 0.72, T * 0.58], [0, T * 1.12], [W * 0.72, T * 0.58], [W, T * 0.35], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
-    return near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]];
-  };
-  if (r.kind === 'twist' && near) { // two cords of gold laid round each other
-    const m = 5, N = 36, turns = 5, cr = r.wide * 0.27; for (const ph of [0, Math.PI]) { const path = Array.from({ length: N + 1 }, (_, i) => { const q = (i / N) * TAU, e = q * turns + ph; return { q, a: Math.cos(e) * cr * 0.95, h: cr * 0.8 + Math.sin(e) * cr * 0.55 }; }), mids = path.map((p) => on(p.q, p.a, p.h)); sheet(path.map((p, i) => { const c = mids[i], out = unit(sub(on(p.q, 0, 5), on(p.q, 0, 0))), al = f.d; return Array.from({ length: m + 1 }, (_, j) => { const e = (j / m) * TAU; return add(add(c, out, Math.sin(e) * cr), al, Math.cos(e) * cr); }); }), (p) => { let best = mids[0], bd = 1e9; for (const c of mids) { const e = sub(p, c), d2 = dot(e, e); if (d2 < bd) { bd = d2; best = c; } } return best; }, (_i, j) => mul(metal, j === 0 || j === m ? 0.8 : 1), true, true); }
-  } else sheet(Array.from({ length: n + 1 }, (_, i) => { const q = near ? (i / n) * TAU : (i / n - 0.5) * 4; return prof(q).map(([a, h]) => on(q, a, h)); }), (p) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); }, (i, j) => near ? mul(metal, [0.5, 0.86, 1.04, 1, 1.04, 0.86, 0.5][j]) : r.kind === 'eternity' ? (i % 2 ? [0.5, 0.56, 0.66] : [0.95, 0.97, 1]) : mul(metal, j === 1 ? 1 : 0.7), near);
-  const upAt = (q: number): V3 => unit(add(add([0, 0, 0], f.u, Math.cos(q)), f.l, Math.sin(q))), R = r.stone ?? 0;
-  if (r.kind === 'solitaire') stone(on(0, 0, T + R * 0.62), f.u, f.d, R, 6);
-  if (r.kind === 'halo') { const h = T + R * 0.62, c = on(0, 0, h); stone(c, f.u, f.d, R, 4); const m = near ? 14 : 6, rr = R * 1.42, s = (Math.PI * rr) / m * 0.95; sheet(Array.from({ length: (near ? 28 : 6) + 1 }, (_, i) => { const q = (i / (near ? 28 : 6)) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); return [[R * 0.9, -R * 0.1], [rr + s * 1.15, -R * 0.12], [rr + s * 1.1, -R * 0.42], [R * 0.6, -R * 0.75]].slice(0, near ? 4 : 2).map(([a, k]) => add(add(c, d, a), f.u, k)); }), () => add(c, f.u, -R * 0.3), (_i, j) => near ? mul(metal, j ? 0.8 : 0.95) : j ? metal : [0.85, 0.88, 0.95], true); if (near) for (let i = 0; i < m; i++) { const q = (i / m) * TAU, d = add(add([0, 0, 0], f.d, Math.cos(q)), f.l, Math.sin(q)); stone(add(add(c, d, rr), f.u, -R * 0.06), f.u, d, s, 0, 0.7); } }
-  if (r.kind === 'trio') for (const k of [-1, 0, 1]) { const q = k * ((R * 1.95) / (seat(0) + T)), z = k ? R * 0.84 : R; stone(on(q, 0, T + z * 0.5), upAt(q), f.d, z, 4); }
-  if (r.kind === 'spaced') for (let k = -2; k <= 2; k++) { const q = k * ((R * 3.1) / (seat(0) + T)); stone(on(q, 0, T + R * 0.3), upAt(q), f.d, R, 0, 0.6); }
-  if (r.kind === 'eternity') { const m = Math.max(8, Math.floor((TAU * (seat(0) + T)) / (R * 2.12))); for (let i = 0; i < m; i++) { const q = (i / m) * TAU; stone(on(q, 0, T * 0.86), upAt(q), f.d, R, 0, 0.6); } }
+  // (Luna's: the very rings she drives in, preview/hands-rings.ts)
+  if (r.kind !== 'band') { if (!beds.has(key)) beds.set(key, bedOf(b, bi, a0, r.wide / 2)); const bed = beds.get(key)!, cut = near ? (o.light ? RING_LIGHT : RING_NEAR) : RING_ROOM; forge(r, { o: add(f.at, f.d, a0), d: f.d, n: f.u, ...bed, mm: 1 }, near && bed.flare ? { ...cut, round: 24 } : cut, HANDS[o.id].rings.indexOf(r), { metal: (p, n, t, rough) => vert(p, n, mul(metal, t), PAINT.metal, 0.5, Math.max(0.2, rough)), stone: (p, n, t, flash) => vert(p, n, FIRE[t], PAINT.stone, ((flash % 1) + 1) % 1, 0.08), enamel: (p, n) => vert(p, n, [0.03, 0.075, 0.36], PAINT.metal, 0.5, 0.2), tri }); return; }
+  if (!seats.has(key)) seats.set(key, skinAt(b, bi, a0, r.wide / 2)); const seat = seats.get(key)!;
+  // ---- a plain band: a real hoop, inside and out, a little domed (across a room only the half of it that shows, over the back of the finger)
+  const on = (q: number, a: number, h: number): V3 => { const R = seat(q) + h, x = Math.sin(q) * R, z = Math.cos(q) * R; return add(add(add(f.at, f.d, a0 + a), f.l, x), f.u, z); }, n = near ? 20 : 4, W = r.wide / 2, T = r.thick;
+  const prof: [number, number][] = near ? [[-W, -0.25], [-W, T * 0.55], [-W * 0.74, T * 0.88], [0, T], [W * 0.74, T * 0.88], [W, T * 0.55], [W, -0.25]] : [[-W, -0.1], [0, T * 1.1], [W, -0.1]], mid = (p: V3) => { const q = sub(p, f.at), s = dot(q, f.d); return add(add(f.at, f.d, a0 + (s - a0) * 0.3), f.u, 0); };
+  const P = Array.from({ length: n + 1 }, (_, i) => { const q = near ? (i / n) * TAU : (i / n - 0.5) * 4; return prof.map(([a, h]) => on(q, a, h)); }), ni = P.length, nj = prof.length;
+  const id = P.map((row, i) => row.map((p, j) => { const i0 = near && i === 0 ? ni - 2 : Math.max(0, i - 1), i1 = near && i === ni - 1 ? 1 : Math.min(ni - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nj - 1, j + 1); let m = unit(cross(sub(P[i1][j], P[i0][j]), sub(P[i][j1], P[i][j0]))); if (dot(m, sub(p, mid(p))) < 0) m = [-m[0], -m[1], -m[2]]; return vert(p, m, near ? mul(metal, [0.5, 0.86, 1.04, 1, 1.04, 0.86, 0.5][j]) : mul(metal, j === 1 ? 1 : 0.7), PAINT.metal, 0.5, 0.22); }));
+  for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) { const p0 = P[i][j], m = cross(sub(P[i + 1][j + 1], p0), sub(P[i][j + 1], P[i + 1][j])), q = [id[i][j], id[i + 1][j], id[i + 1][j + 1], id[i][j + 1]]; if (dot(m, sub(p0, mid(p0))) > 0) { tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); } else { tri(q[0], q[2], q[1]); tri(q[0], q[3], q[2]); } }
 }
 
 // ------------------------------------------------------------------------------------------------ the bones, and how a hand lies
@@ -198,7 +209,7 @@ export class HandRig {
   readonly bones: THREE.Bone[] = []; readonly sides: Side[] = [];
   /** the first of a hand's fifteen in the whole skeleton (`from`: how many come before these) */
   first = (sd: number) => this.from + (sd > 0 ? 0 : 15);
-  constructor(readonly id: RealHandsId, readonly sk: THREE.Bone[], joints: V3[], armAngle: number, private from: number, grow = 1) {
+  constructor(readonly id: HandsId, readonly sk: THREE.Bone[], joints: V3[], armAngle: number, private from: number, grow = 1) {
     const b = buildOf(id, grow), sn = Math.sin(armAngle), cs = Math.cos(armAngle);
     for (const sd of [1, -1] as const) {
       const D: V3 = [sd * sn, -cs, 0], N: V3 = [sd * cs, sn, 0], W: V3 = [0, 0, 1], wr = joints[sd > 0 ? B.handL : B.handR], at = (p: V3): V3 => [0, 1, 2].map((k) => (W[k] * p[0] + D[k] * p[1] + N[k] * p[2]) * b.size) as V3, way = (p: V3) => new THREE.Vector3(...([0, 1, 2].map((k) => W[k] * p[0] + D[k] * p[1] + N[k] * p[2]) as V3)).normalize();
@@ -224,7 +235,7 @@ export class HandRig {
     for (const s of this.sides) {
       const h = this.sk[s.hand], held = h.userData.holds as { as: HandPoseName; left: number } | undefined; let name = s.want; if (held && held.left > 0) { held.left--; name = held.as; }
       // (how far the shared animation closes the hand: 14 degrees as it hangs, less as it opens in talk)
-      const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = CLOSED[this.id][name] ?? POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
+      const q = this.sk[s.fing].quaternion, curl = 2 * Math.atan2(q.x * s.flex[3].x + q.y * s.flex[3].y + q.z * s.flex[3].z, q.w) / DEG, a = CLOSED[this.id]?.[name] ?? POSES[name], e = name === 'rest' ? clamp((14 - curl) / 20, -0.6, 1) : 0, k = !s.set || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.11); s.set = true;
       for (let i0 = 0; i0 < 21; i0++) { const f = Math.min(4, i0 >> 2), j = i0 - f * 4, v = f < 4 ? a.f[f][j] : a.t[j] ?? 0, w = f < 4 ? POSES.open.f[f][j] : POSES.open.t[j] ?? 0, life = name === 'rest' && j < 2 && f < 4 ? 1.6 * Math.sin(t * 0.5 + f * 1.1 + s.sd) : 0, i = f * 4 + j; s.now[i] += (lerp(v, w, e) + life - s.now[i]) * k; }
       this.lay(s, s.now);
     }
@@ -239,7 +250,7 @@ function handSheet() {
   if (sheet) return sheet; const t = (sheet = new THREE.Texture()); t.name = 'hand'; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2;
   // (until it is read, plain skin)
   if (typeof document === 'undefined') return t;
-  const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = 'rgb(200,0,128)'; g.fillRect(0, 0, 4, 4); t.image = c; t.needsUpdate = true;
+  t.image = new ImageData(new Uint8ClampedArray([200, 0, 128, 255]), 1, 1); t.needsUpdate = true;
   handsReady = new Promise((ok) => { const i = new Image(); i.onload = () => { t.dispose(); t.image = i; t.needsUpdate = true; ok(); }; i.onerror = () => ok(); i.src = handUrl; });
   return t;
 }
@@ -253,14 +264,16 @@ uniform sampler2D tHand; float handOn = 0.0, handH = 0.0, handStone = 0.0, handM
   vec2 hu = vec2( fract( vMapUv.x ), vMapUv.y ), hx = dFdx( hu ), hy = dFdy( hu ); float hk = floor( vMapUv.x / 64.0 + 0.001 );
   if ( hk < 7.5 ) {
     vec3 ht = textureGrad( tHand, hu, hx, hy ).rgb; float near = 1.0 - smoothstep( 0.002, 0.007, max( length( hx ), length( hy ) ) ), glove = step( 6.5, hk );
-    float sh = ht.r * 1.275; if ( glove > 0.5 && near > 0.0 && hu.x < 0.5 ) {
+    float sh = ht.r * 1.275, evened = ( 1.0 - glove ) * step( 1.0, mod( vMapUv.x, 64.0 ) );
+    // (everyone but Luna and Chad, PAINT.hand + 1: the hair-line where the thumb's own piece of the sheet meets the palm's shows on their skins: evened out)
+    float rim = 0.0; if ( evened > 0.5 ) { sh = min( sh, 1.015 ); if ( hu.x > 0.5 ) ht.g *= 0.55; } if ( glove > 0.5 && near > 0.0 && hu.x < 0.5 ) {
       // (a glove's own seams: three raised points sewn down its back)
       vec2 hp = vec2( hu.x * 256.0 - 55.0, hu.y * 220.0 - 27.0 ); float gt = clamp( ( hp.y - 14.0 ) / 56.0, 0.0, 1.0 ), gd = min( min( abs( hp.x - mix( 9.0, 15.0, gt ) ), abs( hp.x - mix( -2.0, -5.0, gt ) ) ), abs( hp.x - mix( -12.0, -22.0, gt ) ) ), gi = smoothstep( 8.0, 14.0, hp.y ) * smoothstep( 72.0, 66.0, hp.y ) * near;
       diffuseColor.rgb = diffuseColor.rgb * ( 1.0 + gi * ( 0.9 * smoothstep( 1.0, 0.3, gd ) - 0.5 * smoothstep( 1.0, 0.0, abs( gd - 1.5 ) ) ) ) + gi * 0.035 * smoothstep( 1.0, 0.3, gd ) * step( 0.35, fract( hp.y * 0.45 ) );
     }
     diffuseColor.rgb *= mix( 1.0, sh, ${(0.95 * deep).toFixed(2)} * ( 1.0 - 0.7 * glove ) );
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.04, 0.8, 0.76 ), ht.g * 0.62 * ( 1.0 - glove ) );
-    if ( near > 0.0 ) { float st = 1.0 / 512.0, a = textureGrad( tHand, hu + vec2( st, 0.0 ), hx, hy ).b - ht.b, b = textureGrad( tHand, hu + vec2( 0.0, st ), hx, hy ).b - ht.b; vec2 dh = vec2( a, b ) / st * 0.0011 * near * ${deep.toFixed(2)}; handG = vec2( dot( dh, hx ), dot( dh, hy ) ); }
+    if ( near > 0.0 ) { float st = 1.0 / 512.0, a = textureGrad( tHand, hu + vec2( st, 0.0 ), hx, hy ).b - ht.b, b = textureGrad( tHand, hu + vec2( 0.0, st ), hx, hy ).b - ht.b; vec2 dh = vec2( a, b ) / st * 0.0011 * near * ${deep.toFixed(2)}; if ( evened > 0.5 && hu.x > 0.33 ) rim = smoothstep( 0.525, 0.55, max( ht.b, ht.b + max( a, b ) ) ); handG = vec2( dot( dh, hx ), dot( dh, hy ) ) * ( 1.0 - rim ); }
     handOn = 1.0 - glove; HAND_SKIN
   } else if ( hk < 8.5 ) handStone = 0.25 + 0.75 * vMapUv.y; else handMetal = 1.0;
 } else `;
@@ -288,12 +301,15 @@ if ( handStone + handMetal > 0.0 ) {
 export const turnTo = (from: THREE.Vector3, front: THREE.Vector3, to: THREE.Vector3, now: THREE.Vector3) => { const m = (p: THREE.Vector3, q: THREE.Vector3) => { const f = q.clone().addScaledVector(p, -q.dot(p)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(p, f, new THREE.Vector3().crossVectors(p, f))); }; return m(to, now).multiply(m(from, front).invert()); };
 
 /** seated, each hand at rest on its own thigh (Chad: the shared pose left them in the air beside his knees): the wrist `along` the
- *  thigh and `up` off its middle line, the fingers along it, a little in. `w` 0 to 1, after the figure's own pose */
-export function handsOnThighs(b: THREE.Bone[], w: number, at: { along: number; up: number; out: number; /** the heel of the hand stands off the leg, the fingers come down to it */ dip: number }) {
-  if (w <= 0) return; const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), inv = new THREE.Matrix4(), q = new THREE.Quaternion();
-  // (his arms are short for his height: he leans in over them, his head up)
+ *  thigh and `up` off its middle line, the fingers along it, a little in. `w` 0 to 1, after the figure's own pose. `free` 0 to 1 for the
+ *  left hand and the right: one that holds something (0) keeps the seated holding pose, the glass or the basket clear of the leg */
+export function handsOnThighs(b: THREE.Bone[], w: number, at: { along: number; up: number; out: number; /** the heel of the hand stands off the leg, the fingers come down to it */ dip: number }, free: readonly number[] = [1, 1]) {
+  if (w <= 0) return; const full = w; const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), inv = new THREE.Matrix4(), q = new THREE.Quaternion();
+  // (his arms are short for his height: he leans in over them, his head up; not with both hands full)
+  w = full * Math.max(free[0], free[1]);
   for (const [i, a] of [[B.spine, 7], [B.chest, 7], [B.head, -12]]) b[i].quaternion.multiply(q.setFromAxisAngle(v(1), a * DEG * w));
   for (const [s, A, E, H, T, K] of [[1, B.armL, B.foreL, B.handL, B.thighL, B.shinL], [-1, B.armR, B.foreR, B.handR, B.thighR, B.shinR]] as const) {
+    w = full * free[s === 1 ? 0 : 1]; if (w <= 0) continue;
     b[K].updateWorldMatrix(true, false); b[A].updateWorldMatrix(true, false); inv.copy(b[A].parent!.matrixWorld).invert(); q.setFromRotationMatrix(inv);
     const hip = b[T].getWorldPosition(v()), F = b[K].getWorldPosition(v()).sub(hip).normalize(), side = v(s, 0, 0).applyQuaternion(b[B.hips].getWorldQuaternion(new THREE.Quaternion())), up = v().crossVectors(F, side).multiplyScalar(s).normalize(), into = (p: THREE.Vector3) => p.applyQuaternion(q).normalize(); if (up.y < 0) up.negate();
     const wrist = hip.addScaledVector(F, at.along).addScaledVector(up, at.up).addScaledVector(side, at.out).applyMatrix4(inv), fingers = into(F.clone().addScaledVector(side, -0.2).addScaledVector(up, -at.dip)), back = into(up.clone().addScaledVector(side, 0.1).addScaledVector(F, at.dip));

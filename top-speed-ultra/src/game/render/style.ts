@@ -25,6 +25,8 @@
 import * as THREE from 'three';
 import { BEAM_POOL } from '../textures';
 import { STEP_LIFT_GLSL } from '../CabinStep';
+import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../StepHold';
+import { drawnFrom, isDrawn, isWaiting } from './own-pixels';
 
 export interface RetroOptions {
   // surface textures: 'auto' turns near-uniform ones (asphalt, concrete, leather) into their average colour, on the
@@ -68,6 +70,7 @@ export interface RetroWorld {
   cloudDark?: number;
   sky?: THREE.Object3D | null;  // the realistic sky, hidden while this one shows
   hemi?: THREE.HemisphereLight | null;
+  asDrive?: boolean;            // a walking page under the drive's own light (Environment.setVenueTime): it keeps the drive's sky
   clouds?: THREE.Mesh | null;   // the cloud deck: cut out with hard edges while this style shows
   flare?: THREE.Object3D | null; // a lens flare drawn over the finished frame: a camera's artefact, kept off here
   sun?: THREE.DirectionalLight | null;  // the light that casts the shadows (its shadow camera's depth range)
@@ -332,11 +335,12 @@ const statsCache = new WeakMap<THREE.Texture, TexStats | null>();
 let probe: CanvasRenderingContext2D | null = null;
 function texStats(t: THREE.Texture): TexStats | null {
   if (statsCache.has(t)) return statsCache.get(t)!;
+  if (isWaiting(t)) return null;   // (not painted yet: asked again when it is)
   let out: TexStats | null = null;
   try {
     const img = t.image as { data?: ArrayLike<number>; width?: number; height?: number } | CanvasImageSource | undefined;
     const N = 16, px: number[] = [];
-    if (img && (img as { data?: ArrayLike<number> }).data && (img as { width?: number }).width) {
+    if (img && !isDrawn(t) && (img as { data?: ArrayLike<number> }).data && (img as { width?: number }).width) {
       const d = (img as { data: ArrayLike<number> }).data, w = (img as { width: number }).width, h = (img as { height: number }).height;
       const scale = d instanceof Uint8Array || d instanceof Uint8ClampedArray ? 1 : 255;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -345,10 +349,20 @@ function texStats(t: THREE.Texture): TexStats | null {
       }
     } else if (img && typeof document !== 'undefined') {
       if (!probe) { const c = document.createElement('canvas'); c.width = c.height = N; probe = c.getContext('2d', { willReadFrequently: true }); }
-      if (probe) {
-        probe.clearRect(0, 0, N, N); probe.imageSmoothingEnabled = true; probe.imageSmoothingQuality = 'high';
-        probe.drawImage(img as CanvasImageSource, 0, 0, N, N);
-        px.push(...probe.getImageData(0, 0, N, N).data);
+      const p = probe; if (p) drawnFrom(t, (im) => {
+        p.clearRect(0, 0, N, N); p.imageSmoothingEnabled = true; p.imageSmoothingQuality = 'high';
+        p.drawImage(im, 0, 0, N, N);
+        px.push(...p.getImageData(0, 0, N, N).data);
+      });
+      // (canvases refused or empty just now: the same grid averaged from the texture's own pixels, so the answer kept is the right one)
+      const own = (img as ImageData).data;
+      if (own && !px.some((v) => v)) {
+        const { width: w, height: h } = img as ImageData; px.length = 0;
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          const sum = [0, 0, 0, 0], x0 = Math.floor(i * w / N), x1 = Math.max(x0 + 1, Math.floor((i + 1) * w / N)), y0 = Math.floor(j * h / N), y1 = Math.max(y0 + 1, Math.floor((j + 1) * h / N));
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const o = (y * w + x) * 4, a = own[o + 3]; sum[0] += own[o] * a; sum[1] += own[o + 1] * a; sum[2] += own[o + 2] * a; sum[3] += a; }
+          px.push(...sum.slice(0, 3).map((v) => sum[3] && v / sum[3]), sum[3] / (x1 - x0) / (y1 - y0));
+        }
       }
     }
     if (px.length) {
@@ -371,12 +385,14 @@ function texStats(t: THREE.Texture): TexStats | null {
 
 // ------------------------------------------------------------------------------------------------ the stylizer
 type Lit = THREE.MeshStandardMaterial & Partial<THREE.MeshPhysicalMaterial>;
-interface Entry { orig: Lit; toon: THREE.MeshToonMaterial; tint: THREE.Color | null; drop: () => void }
+interface Entry { orig: Lit; toon: THREE.MeshToonMaterial; tint: THREE.Color | null; drop: () => void; look: () => void }
 const DEFAULT_HOOK = THREE.Material.prototype.onBeforeCompile;
 
 export class Stylizer {
   private cache = new Map<THREE.Material, Entry>();
   private mine = new WeakSet<THREE.Material>();
+  /** the ones whose map isn't painted yet (own-pixels.ts): their look is chosen again when it is */
+  private late = new Set<Entry>();
   private gradient: THREE.DataTexture;
   private disposing = false;
   readonly counts = { meshes: 0, materials: 0, flat: 0, poster: 0, kept: 0 };
@@ -455,6 +471,7 @@ export class Stylizer {
 
   // the game changes some materials as it runs (wet asphalt, lamps at night, brake lights): follow them
   sync() {
+    for (const e of this.late) if (!isWaiting(e.orig.map)) { this.late.delete(e); e.look(); }
     for (const e of this.cache.values()) {
       const o = e.orig, t = e.toon;
       if (e.tint) t.color.copy(o.color).multiply(e.tint); else t.color.copy(o.color);
@@ -491,7 +508,8 @@ export class Stylizer {
     // the map: flat average colour (with its lines kept, on 'auto'), or kept and posterized
     let tint: THREE.Color | null = null;
     const defines: Record<string, string> = {}, mine: Record<string, THREE.IUniform> = {};
-    if (s.map) {
+    const mapLook = () => {
+      if (!s.map) { this.counts.kept++; return; }
       const st = texStats(s.map);
       const cut = m.alphaTest > 0 || (m.transparent && !!st?.alphaVaries);
       // (futuristic Anaheim: the neon sign atlas is mostly dark panel round thin letters, which reads as quiet at this
@@ -502,8 +520,10 @@ export class Stylizer {
       else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
       else if (this.o.textures === 'auto' && quiet) {
         t.map = s.map; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st!.mean.clone() }; this.counts.flat++;
-      } else { t.map = s.map; defines.RETRO_POSTER = ''; this.counts.poster++; }
-    } else this.counts.kept++;
+      } else { t.map = s.map; if (m.userData.retroExact !== true) defines.RETRO_POSTER = '';   // (retroExact: a sheet of flat colours already, the OC Halo's trim: stepping them turned cream pink and the floor olive)
+        this.counts.poster++; }
+    };
+    mapLook();
     // glossy and metal parts and glass: a hard specular spot; glass (see-through, keeping its blend and tint) a rim of
     // sky as strong as its own reflection was (a cabin's windscreen, seen through, barely shows one); polished metal
     // (chrome, mirrors, dark tinted glass) banded sky and ground; other metal a shade darker, having no reflection to
@@ -512,13 +532,19 @@ export class Stylizer {
     const glass = /glass/i.test(m.name) || (m.transparent && m.opacity < 0.5 && rough < 0.1 && !s.map);
     const env = Math.min(1.5, Math.max(0, s.envMapIntensity ?? 1));
     const chrome = !glass && metal > 0.8 && rough < 0.25;
-    if (glass || coat > 0.3 || rough < 0.3 || metal > 0.5) {
+    // (a lit display, all its picture in the emissive map over black: no spot. On a flat face the hard spot is all or nothing, and with
+    // the sun or the moon behind you it lay over the whole screen, flat light grey under its white text)
+    const display = !!s.emissiveMap && !s.map && s.color.r + s.color.g + s.color.b === 0;
+    if (!display && (glass || coat > 0.3 || rough < 0.3 || metal > 0.5)) {
       defines.RETRO_SPEC = glass || coat > 0.3 ? '0.985' : '0.96';
       defines.RETRO_SPEC_K = (glass ? 0.22 * Math.min(1, env) : 0.22).toFixed(3);
     }
     if (glass) { defines.RETRO_RIM = '0.6'; defines.RETRO_RIM_K = (0.3 * env).toFixed(3); }
     if (chrome) defines.RETRO_CHROME = '';
-    else if (metal > 0.5 && !glass) { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(0.82); t.color.copy(s.color).multiply(tint); }
+    const toned = () => {
+      if (!chrome && metal > 0.5 && !glass) { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(0.82); t.color.copy(s.color).multiply(tint); }
+      if (typeof m.userData.retroAlbedo === 'number') { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(m.userData.retroAlbedo); t.color.copy(s.color).multiply(tint); }
+    };
     // lane markings: the road's paint (vertex coloured, pulled toward the camera over the road, no map)
     const mark = m.userData.retroMark === true || (!!s.isMeshStandardMaterial && m.vertexColors && m.polygonOffset && !s.map);
     if (mark) defines.RETRO_MARK = '';
@@ -527,7 +553,7 @@ export class Stylizer {
     if (typeof m.userData.retroFloor === 'number') defines.RETRO_FLOOR_K = m.userData.retroFloor.toFixed(3);   // (the cars garage pass: LIGHTS_PARS)
     // (freeway pass 4: a material's own albedo here, userData.retroAlbedo times its colour: the oleander, props' shrub)
     // (as a tint, so sync() keeps it)
-    if (typeof m.userData.retroAlbedo === 'number') { tint = (tint ?? new THREE.Color(1, 1, 1)).multiplyScalar(m.userData.retroAlbedo); t.color.copy(s.color).multiply(tint); }
+    toned();
     // (freeway pass 3: the share of the night's near light the road and its paint keep far off, Roads' userData.retroNight)
     if (typeof m.userData.retroNight === 'number') defines.RETRO_NIGHT = m.userData.retroNight.toFixed(3);
     // (and the road surface's own slope-scaled offset on them here, not more: the paint's -3 x the depth slope against
@@ -561,12 +587,16 @@ export class Stylizer {
     // leaves the cache, so no twin outlives what it stood for. (Guarded: each disposes the other, once.)
     const drop = () => {
       if (this.disposing || !this.cache.has(m)) return;
-      this.cache.delete(m);
+      this.cache.delete(m); this.late.delete(entry);
       t.removeEventListener('dispose', drop); m.removeEventListener('dispose', drop);
       t.dispose(); m.dispose();
     };
     t.addEventListener('dispose', drop); m.addEventListener('dispose', drop);
-    const entry: Entry = { orig: s, toon: t, tint, drop };
+    const entry: Entry = { orig: s, toon: t, tint, drop, look: () => {
+      for (const k of ['RETRO_ROAD', 'RETRO_LINES', 'RETRO_POSTER']) delete defines[k];
+      tint = null; t.map = null; t.color.copy(s.color); mapLook(); toned(); entry.tint = tint; t.needsUpdate = true;
+    } };
+    if (isWaiting(s.map)) this.late.add(entry);
     this.cache.set(m, entry); this.mine.add(t); this.counts.materials++;
     return t;
   }
@@ -635,7 +665,7 @@ export class Stylizer {
     this.marked.clear();
     this.disposing = true;
     for (const [m, e] of this.cache) { m.removeEventListener('dispose', e.drop); e.toon.removeEventListener('dispose', e.drop); e.toon.dispose(); }
-    this.cache.clear();
+    this.cache.clear(); this.late.clear();
     this.gradient.dispose();
     this.disposing = false;
   }
@@ -846,7 +876,10 @@ export class RetroSkyOver {
     const u = (this.sky.mesh.material as THREE.ShaderMaterial).uniforms;
     u.tOver.value = depth; u.uOverK.value = k;
   }
-  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number) {
+  /** `stars`: the page's stars, drawn on black, stay where they are brighter than this sky */
+  render(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, w: RetroWorld, fog: THREE.Color, depth: THREE.Texture, k: number, stars = false) {
+    const m = this.sky.mesh.material as THREE.ShaderMaterial;
+    m.blending = stars ? THREE.CustomBlending : THREE.NormalBlending; m.blendEquation = stars ? THREE.MaxEquation : THREE.AddEquation;
     this.aim(r, camera, w, fog, depth, k);
     const auto = r.autoClear, shadows = r.shadowMap.autoUpdate;
     r.autoClear = false; r.shadowMap.autoUpdate = false;
@@ -932,6 +965,7 @@ uniform vec2 uLift;
 uniform vec3 uLevels;
 varying vec2 vUv;
 ${STEP_LIFT_GLSL}
+${STEP_HOLD_GLSL}
 // 1/z from the depth buffer: affine across the screen on any plane, so its second difference finds only edges
 float wAt(vec2 uv) { return 1.0 / uNear + texture2D(tDepth, uv).x * (1.0 / uFar - 1.0 / uNear); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -966,6 +1000,7 @@ void main() {
   // the palette, with a 4x4 ordered dither
   float t = bayer4(gl_FragCoord.xy);
   c = floor(c * (uLevels - 1.0) + t) / (uLevels - 1.0);
+  ${stepHoldMix('c')}
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -993,7 +1028,7 @@ export class RetroPass {
       uniforms: {
         tColor: { value: this.target.texture }, tDepth: { value: this.target.depthTexture }, uTexel: { value: new THREE.Vector2(1, 1) },
         uStep: { value: 1 }, uNear: { value: 0.05 }, uFar: { value: 1000 }, uLevels: { value: new THREE.Vector3(...o.palette) }, uSat: { value: o.saturation },
-        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() },
+        uInk: { value: o.ink }, uInkFar: { value: o.inkFar }, uCity: { value: 0 }, uLift: { value: new THREE.Vector2() }, ...STEP_HOLD.uniforms,
       },
       vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: PASS_FRAG, depthTest: false, depthWrite: false, toneMapped: true,

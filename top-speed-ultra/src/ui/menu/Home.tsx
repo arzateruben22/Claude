@@ -8,12 +8,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { Game } from '../../game/Game';
 import { figures, paintForEdition, type CarDef } from '../../game/cars';
-import { equippedPaint } from '../../store/locker';
+import { wornLook } from '../garage/colors';
 import type { Settings } from '../../game/settings';
 import { FOUNDERS } from '../../game/progress';
 import street from './art/street.webp';
 import streetLoop from './art/street-loop.webp';
 import { RIDES, RIDE_AS } from './art/rides';
+import { bodyRow } from '../../ultra/atelier';
 
 const RAIN = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240"><g stroke="#cfe6ff" stroke-width="1" stroke-linecap="round">${
   [[14, 20, 26], [38, 130, 18], [61, 60, 30], [83, 196, 22], [104, 12, 20], [121, 104, 28], [146, 168, 20], [163, 44, 24], [186, 118, 30], [29, 208, 16], [94, 148, 16], [176, 220, 14]]
@@ -47,14 +48,14 @@ function StreetLoop() {
 export function StreetHero({ game, car, paints, on = true }: { game: Game | null; car: CarDef; paints: Settings['paints']; on?: boolean }) {
   const box = useRef<HTMLDivElement>(null), seen = useSeen(box, on);
   const body = game?.bodyOn(car.id) || car.id, ride = RIDES[RIDE_AS[body] ?? body] ?? RIDES['rossini-gt'];   // (a fitted body, the OC Vespera, is its own picture)
-  const worn = equippedPaint(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
+  const worn = wornLook(car.id), hex = worn?.hex ?? paintForEdition(car, paints, game?.hypercarEdition ?? null);
   return (
     <div className="nx-street" ref={box} data-live={seen || undefined} aria-hidden="true" data-car={car.id} style={{ '--rain': RAIN } as CSSProperties}>
       <div className="nx-scene">
       <img className="nx-plate" src={street} alt="" width={1080} height={970} decoding="async" />
       {seen && <StreetLoop />}
       <i className="nx-glow a" /><i className="nx-glow b" />
-      <div className="nx-ride" style={{ '--ar': ride.w / ride.h, '--w': ride.w / RIDES['rossini-gt'].w, '--paint': '#' + hex.toString(16).padStart(6, '0'), '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
+      <div className="nx-ride" data-float={bodyRow(body)?.hover ? true : undefined} style={{ '--ar': ride.w / ride.h, '--w': ride.w / RIDES['rossini-gt'].w, '--paint': '#' + hex.toString(16).padStart(6, '0'), '--mask': ride.paint ? `url(${ride.paint})` : undefined } as CSSProperties}>
         <i className="nx-shade" />
         <img className="nx-mirror" src={ride.pic} alt="" />
         <span className="nx-body"><img src={ride.pic} alt="" width={ride.w} height={ride.h} />{ride.paint && <i className="nx-paint" />}</span>

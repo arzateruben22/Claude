@@ -48,10 +48,10 @@ for (const id of ids) {
       vmax = Math.max(vmax, p.vx);
       if (t > 20 && Math.abs(p.vx - last) < 0.0002) { still += DT; if (still > 3) break; } else still = 0; last = p.vx;
     }
-    // what is left at 150: the acceleration there, flat out
-    env.place(150, 1); for (let i = 0; i < 240; i++) env.step({ steer: 0, throttle: 1, brake: 0 });
+    // what is left at 175, Heat 5's floor: the acceleration there, flat out
+    env.place(175, 1); for (let i = 0; i < 240; i++) env.step({ steer: 0, throttle: 1, brake: 0 });
     const v1 = p.vx; for (let i = 0; i < 120; i++) env.step({ steer: 0, throttle: 1, brake: 0 });
-    r.perf = { topMph: +(vmax * MPH).toFixed(1), t100to150: t150 < 0 ? null : +(t150 - t100).toFixed(2), accelAt150: +(p.vx - v1).toFixed(2) };
+    r.perf = { topMph: +(vmax * MPH).toFixed(1), t100to150: t150 < 0 ? null : +(t150 - t100).toFixed(2), accelAt175: +(p.vx - v1).toFixed(2) };
   }
   if (ONLY.includes('arc')) {
     // hands off on a bend at 150 mph for 5 s: how far the car left its lane (a 2 km radius is 0.23 g there, 900 m 0.51 g)
@@ -120,7 +120,7 @@ if (process.argv.includes('--check')) {
     for (const d of r.doublet ?? []) ok(Math.abs(d.headingLeft) <= 0.2 && Math.abs(d.yawLeft) <= 0.2 && d.moved >= 1.5 && d.moved <= 4 && d.slipMax <= 4 && !d.wall, `${id}: a left-right doublet at ${d.mph} mph moves ${d.moved} m and leaves ${d.headingLeft} deg, ${d.yawLeft} deg/s`);
     for (const b of r.bend ?? []) ok(b.worstStepBack <= 0.02 && b.slipMax <= (H > 0.3 ? 10 : 6), `${id}: on a ${b.R} m bend at ${b.mph} mph more stick leaves the car ${b.worstStepBack} m further outside (at stick ${b.atStick}); most slip ${b.slipMax} deg`);
     for (const s of r.spin ?? []) ok(Math.max(s.held, s.lift, s.brake, s.slalom05, s.slalom1, s.flick) <= (H > 0.3 ? 10 : 6), `${id}: a stick input at ${s.mph} mph reaches ${Math.max(s.held, s.lift, s.brake, s.slalom05, s.slalom1, s.flick)} deg of slip`);
-    if (r.perf) ok(r.perf.topMph >= 170 && r.perf.accelAt150 >= 1, `${id}: top ${r.perf.topMph} mph, ${r.perf.accelAt150} m/s2 left at 150: cannot hold Heat 5's floor with margin`);
+    if (r.perf) ok(r.perf.topMph >= 195 && r.perf.accelAt175 >= 1, `${id}: top ${r.perf.topMph} mph, ${r.perf.accelAt175} m/s2 left at 175: cannot hold Heat 5's floor with margin`);
     // hands off on a bend: a 2 km radius (0.23 g at 150 mph) is inside what the assist follows, so the car keeps its lane
     // in Arcade (Sport has about half the assist and drifts 4 m); 900 m (0.51 g) is past LINE.road on purpose, the car
     // gives it about 0.3 g and the rest is the driver's: bounded here so the cap cannot move unnoticed

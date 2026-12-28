@@ -25,6 +25,8 @@ const mins = (secs: number) => { const m = Math.floor(secs / 60); return m >= 60
 export function HypercarProgress({ game, compact = false, onOpen }: { game: Game; compact?: boolean; onOpen?: () => void }) {
   useTick();
   const pr = game.progress, f = pr.founders(), tier = game.trafficTier;
+  // (whoever has the car, earned, bought or as the Founder Edition, is told so and asked for nothing more: no meters, no miles)
+  const from = game.hypercarFrom, have = f.earned || !!from;
   // The card (menus pass, owner 2026-12-21: "make the homepage oc hypercar loading progress more aesthetic", then "Founders
   // road still needs to look way more better ... and take off the eta for days on it too"): the car's own showroom still
   // on the right, fading into the card (dimmed until it is earned); an eyebrow, the car's name and "Free by driving"; two
@@ -38,22 +40,23 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
   const chaseClock = f.chaseText.replace(/^Heat 5 chase /, '').split(' / ');
   const still = game.founderStillUrl();
   return (
-    <section className={'pg hyper pgx' + (f.earned ? ' earned' : '') + (compact ? ' compact' : '') + (still ? ' has-car' : '')} aria-label="Founders' Road: the OC Hypercar, free by driving" data-pg="hypercar">
+    <section className={'pg hyper pgx' + (have ? ' earned' : '') + (compact ? ' compact' : '') + (still ? ' has-car' : '')} aria-label={have ? "Founders' Road: the OC Hypercar is yours" : "Founders' Road: the OC Hypercar, free by driving"} data-pg="hypercar">
       {still && <span className="pgx-car" aria-hidden="true"><img src={still} alt="" decoding="async" /></span>}
-      <div className="pg-row pg-hyper-head"><h3>Founders' Road</h3>{f.earned && <span className="pg-chip">Unlocked</span>}</div>
-      <div className="pgx-title"><b className="pg-hyper-name">OC Hypercar</b>{f.open && <span className="pgx-sub">Free by driving</span>}</div>
-      <span className={'pg-big' + (f.open ? ' pg-sr' : '')} data-pg="hypercar-text">{f.text}</span>
-      {f.earned ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label="OC Hypercar unlocked"><i style={{ width: '100%' }} /></span> : <div className="pg-meters">
+      <div className="pg-row pg-hyper-head"><h3>Founders' Road</h3>{have && <span className="pg-chip">{f.earned ? 'Unlocked' : 'Yours'}</span>}</div>
+      <div className="pgx-title"><b className="pg-hyper-name">OC Hypercar</b>{!have && <span className="pgx-sub">Free by driving</span>}</div>
+      <span className={'pg-big' + (have ? '' : ' pg-sr')} data-pg="hypercar-text">{have && !f.earned ? (from === 'founder' ? 'The Founder Edition is in your garage' : 'It’s in your garage, yours for good') : f.text}</span>
+      {have ? <span className="pg-bar done" role="progressbar" aria-valuemin={0} aria-valuemax={1} aria-valuenow={1} aria-label={f.earned ? 'OC Hypercar unlocked' : 'OC Hypercar in your garage'}><i style={{ width: '100%' }} /></span> : <div className="pg-meters">
         {meter('hyper-miles', 'Active miles', String(f.miles), f.milesText.split(' / ')[1], f.milesFrac, f.milesDone, FOUNDERS.miles, f.miles, 'Active miles toward the OC Hypercar')}
         {meter('hyper-chase', 'Heat 5 chase', chaseClock[0], chaseClock[1], f.chaseFrac, f.chaseDone, FOUNDERS.chaseSecs, Math.floor(f.chase), 'Longest Heat 5 Pursuit run toward the OC Hypercar')}
       </div>}
-      {compact && !f.earned && <span className="pg-sr">Earn it free by driving: 400 active miles, and 4:00 at Heat 5 in one Pursuit run.</span>}
-      {compact && <MilesLine game={game} />}
+      {compact && !have && <span className="pg-sr">Earn it free by driving: 400 active miles, and 4:00 at Heat 5 in one Pursuit run.</span>}
+      {compact && !have && <MilesLine game={game} />}
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
       {!compact && <details className="pg-how"><summary>How it works</summary>
-        <small>{f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
-          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The run has to have reached Heat 5: a fast driver is there inside the first minute. A run continued with an ad doesn't count.`}</small>
-        <small className="pg-note">Only active driving counts toward the miles: unpaused, above 40 mph, your hands on the car. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
+        <small>{have && !f.earned ? 'You already have the OC Hypercar, so there is nothing left to do here. Everyone else can earn it free by driving.'
+          : f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
+          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The run has to have reached Heat 5: a fast driver is there in about a minute. A run continued with an ad doesn't count.`}</small>
+        <small className="pg-note">{have ? 'Only active driving counts:' : 'Only active driving counts toward the miles:'} not paused, above 40 mph, with you at the wheel. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
       </details>}
     </section>
   );
@@ -179,7 +182,7 @@ export function RunProgressLine({ result }: { result: Result }) {
   const p = result.progress; if (!p) return null;
   return (
     <p className="pg-run" data-pg="run-line">
-      <b>{p.miles.toFixed(2)} active mi</b> · +{p.points.toFixed(1)} Road Points · +{Math.round(p.cash)} cash from speed and goals · {p.founders}
+      <b>{p.miles.toFixed(2)} active mi</b> · +{p.points.toFixed(1)} Road Points · +{Math.round(p.cash)} cash from speed and goals{p.founders && ` · ${p.founders}`}
     </p>
   );
 }

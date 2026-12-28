@@ -1,0 +1,15 @@
+
+retro venues: 203 programs when the loading was over (208 linked since the page opened, start 2796 ms)
+  ok    the first streets: 0 new in 12 frames
+  ok    into Vega & Vinnie's: 0 new in 104 frames (Vega & Vinnie's, neon meshes 1; the walk's own canvas made 83 while parked)
+  ok    back on the streets: 0 new in 12 frames
+  ok    into Diamond Boulevard: 0 new in 180 frames (Diamond Boulevard, neon meshes 1; the walk's own canvas made 104 while parked)
+  retro venues: 0 programs made while driving; 203 at the end
+
+retro walk: 203 programs when the loading was over (208 linked since the page opened, start 997 ms)
+  ok    the first streets: 0 new in 12 frames
+  ok    out of the car and back in: 0 new in 20 frames (out true)
+  ok    back up a ramp, onto the freeway: 0 new in 33 frames (CA-91 West)
+  retro walk: 0 programs made while driving; 203 at the end
+
+PASS: retro venues 0, retro walk 0

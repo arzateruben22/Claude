@@ -92,6 +92,15 @@ export const TEMPESTA = { item:'tempesta', car:'rossini-corsa', tier:'epic' as T
 // case whose snapshot holds her simply cannot draw her. After changing it run `npm run store:sync`; ship game and server
 // together, so the odds shown before a purchase are the odds of the case the server issues.
 export const LUNA = { item:'luna', character:'luna' as const, tier:'epic' as Tier, on:true };
+// The OC Halo (owner, 2026-12-23: "both"; "Keep it like crash royale"; "it starts at the starter car's speed, then gets the
+// Vela E's speed once they've earned that car. Nobody waits, and nobody pays for speed."): a car body in the cases, at Epic
+// (tier 3 of 4), and always buyable directly at any Epic's price (675 gems or 225 Style Credits). An ordinary Epic in every
+// rule: the same odds table, no guarantee, no counter. Six Epic items share the tier's 9%. It sells no speed: while it is on,
+// the car driven is `before`, and `after` once the player has earned that one (src/ultra/haloDrive.ts).
+// THE SWITCH: `on` goes to true in the build where its model is in the game (nothing is offered before it exists), and not
+// sooner. Off, it is in no pool, draw, price, list or card; a ledger that names it still loads. After changing it run
+// `npm run store:sync`; ship game and server together. tests/halo-cases.mjs checks both states.
+export const HALO = { item:'oc_halo', before:'rossini-gt', after:'vela-e', tier:'epic' as Tier, on:true };
 // Gems found while driving (owner, 2026-12-17: "open cases by earning gems through the game"; 2026-12-21: the Autopilot's
 // line of gems and the loop track; owner-refs/briefs/pursuit-drops-2026-12-21.md). Real Ultra Gems, earned by driving, so they
 // join the earned balance and nothing about cases changes. The limits live here, in the ledger, and not in the game, so the
@@ -123,7 +132,7 @@ export const BUNDLES = [
 ];
 export const POOL:Pool = {
   common:['coastal_plate_frame','coastline_tee','orange_grove_tee'], rare:['pacific_tide_underglow','nightwave_bomber','pier_club_jacket',...(ROOFTOP_KEY.on?[ROOFTOP_KEY.item]:[])],
-  epic:['prism_garage_lighting','prism_street_set','santa_ana_set',TEMPESTA.item,...(LUNA.on?[LUNA.item]:[])], ultra:['aurora_wrap','aurora_shift_set','high_tide_set'],
+  epic:['prism_garage_lighting','prism_street_set','santa_ana_set',TEMPESTA.item,...(LUNA.on?[LUNA.item]:[]),...(HALO.on?[HALO.item]:[])], ultra:['aurora_wrap','aurora_shift_set','high_tide_set'],
 };
 export const BONUSES:Record<Tier,number> = {common:10,rare:25,epic:75,ultra:250};
 const exact:Record<Tier,number> = {common:50,rare:100,epic:225,ultra:500};
@@ -192,7 +201,7 @@ export const PASS = nightDesigns.map(([f,fh,p,ph],i)=>{
 });
 const clubDesigns = ['#8da9de','#b52a60','#537571','#dd9fcc','#468db1','#fc9b4a','#de493b','#f4b641','#c4613f','#4c4690','#6b3c5e','#96c9cf'];
 const KEY=cosmetic(ROOFTOP_KEY.item,'Rooftop Key','key','#36cfd6','case','rare');
-// Every id a ledger may name. ITEMS is what the game offers today (Luna and the Rooftop Key only while their switches are on).
+// Every id a ledger may name. ITEMS is what the game offers today (Luna, the OC Halo and the Rooftop Key only while their switches are on).
 const CATALOG:Item[] = [
   cosmetic('coastal_plate_frame','Coastal plate frame','plate','#90d8ef','case','common'),
   cosmetic('coastline_tee','Coastline','outfit','#f7ebd8','case','common'),
@@ -206,6 +215,7 @@ const CATALOG:Item[] = [
   KEY,
   {id:TEMPESTA.item,name:'Tempesta',slot:'car',hex:'#f5c518',kind:'case',tier:'epic',gems:0,credits:0,caseOnly:true},
   cosmetic(LUNA.item,'Luna','character','#efe3d2','case',LUNA.tier),
+  cosmetic(HALO.item,'OC Halo','body','#d2d5db','case',HALO.tier),
   cosmetic('aurora_wrap','Aurora','paint','#9edee2','case','ultra'),
   cosmetic('aurora_shift_set','Black Crown','outfit','#ccb086','case','ultra'),
   cosmetic('high_tide_set','High Tide','outfit','#0f6f78','case','ultra'),
@@ -220,9 +230,9 @@ const CATALOG:Item[] = [
   ...clubDesigns.map((hex,i)=>cosmetic('club_'+String(i+1).padStart(2,'0'),'Club '+(i+1)+' wrap','paint',hex,'wrap')),
   ...PASS.flatMap(p=>[p.free,p.premium]),
 ];
-const offered=(id:string)=>(LUNA.on||id!==LUNA.item)&&(ROOFTOP_KEY.on||id!==ROOFTOP_KEY.item);
+const offered=(id:string)=>(LUNA.on||id!==LUNA.item)&&(HALO.on||id!==HALO.item)&&(ROOFTOP_KEY.on||id!==ROOFTOP_KEY.item);
 export const ITEMS:Item[] = CATALOG.filter(i=>offered(i.id));
-// (Luna and the key are always known by id, so an owner's wallet and an issued case still read if a switch goes back off)
+// (Luna, the OC Halo and the key are always known by id, so an owner's wallet and an issued case still read if a switch goes back off)
 const byId=new Map(CATALOG.map(i=>[i.id,i]));
 function check(value:unknown,msg:string):asserts value {
   if(!value)throw new Error(msg);
@@ -241,7 +251,7 @@ export function available(id:string,ctx:Context):boolean {
     if(id==='crew_arrival')return !!ctx.crew && !ctx.off?.includes('social');
     return id==='custom_plate'||id==='midnight_chrome';
   }
-  if(id==='aurora_wrap'||id==='oc_vespera')return ctx.garage;
+  if(id==='aurora_wrap'||id==='oc_vespera'||id===HALO.item)return ctx.garage;
   return def.slot!=='outfit'||ctx.wardrobe;
 }
 // Paid cases and gems spent on cases: 13+, the same as every other purchase (owner, 2026-12-21; was 18+). US only, off
@@ -566,7 +576,7 @@ function purchase(s:Ledger,product:Product,ctx:Context,id:string){
   check(ctx.verified || ctx.sandbox,'Unverified transaction');
   // The panel hides real-money products where checkout is closed; refuse them here as well, so no call path can
   // grant a paid product's gems in such a build, even in the no-charge test wallet (review 2026-12-16).
-  check(ctx.verified || !ctx.preview,'Checkout is closed in this build');
+  check(ctx.verified || !ctx.preview,'Checkout is closed right now');
   // Only the server's verified settlement of an already approved order may
   // outlive the offer. New orders still go through the eligibility review.
   check(ctx.verified || (ctx.age>=13 && US_ONLY.includes(ctx.country) && !ctx.off?.includes('checkout')),'Checkout unavailable');

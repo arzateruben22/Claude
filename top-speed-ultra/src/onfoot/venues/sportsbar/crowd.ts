@@ -1979,8 +1979,8 @@ export class Crowd {
     const st = this.stats; st.meshes = meshes; st.lod1 = l1; st.casters = casters; st.state = state;
   }
   stats: { meshes: number; lod1: number; casters: number; state: VisState } = { meshes: 0, lod1: 0, casters: 0, state: 'outside' };
-  /** the Retro style's restyle at Low (the plan: after every LOD swap, rebuild and card-to-mesh swap). Null until the
-   *  Retro module lands (O15): S4 sets it to retro.restyle while the style is attached */
+  /** the Retro style's restyle at Low (the plan: after every LOD swap, rebuild and card-to-mesh swap): main.ts sets it to
+   *  the look's wear(), which does nothing on High and Ultra */
   restyle: ((o: THREE.Object3D) => void) | null = null;
   /** a body's levels and casting from its draw mode (only when it changes) */
   private fills = new WeakMap<Person, { value: THREE.Color }>();
@@ -2251,6 +2251,8 @@ export class Crowd {
   }
   /** the person's radial menu items (S3a: a hello; S3b brings the 11 interactions) */
   sayHi(n: Npc) { const lines = ['Hey!', 'Oh, hey.', 'How\'s it going?', 'Good crowd tonight.']; n.met = true; this.life.sayCaption(n.name, lines[n.id % lines.length], 2.5, { kind: 'npc', id: n.id }); return true; }
+  /** how far a point is from the nearest guest's or staff member's body (Infinity: nobody drawn within 3 m) */
+  clearance(x: number, z: number) { let d = Infinity; for (const n of this.npcs) if (n.draw !== 'off') { const k = Math.hypot(n.x - x, n.z - z) - 0.4; if (k < d && k < 3) d = k; } for (const s of this.staff) if (s.body.on) { const k = Math.hypot(s.body.x - x, s.body.z - z) - 0.4; if (k < d && k < 3) d = k; } return d; }
   byId(id: number) { return this.npcs.find((n) => n.id === id) ?? null; }
   /** a patch of floor clear of the crowd: no live guest or staff on shift within r, no place the crowd uses (a seat's or
    *  spot's stand point, a filler's included) within rs (where you stand to watch a screen when every place that sees

@@ -25,54 +25,65 @@ const lanes = [0, 1].map(id => new Path(id, 'm', 5, new Float64Array([
   32*id, id ? 8000 : 0, 0, 32*id, 4000, 0, 32*id, id ? 0 : 8000, 0,
 ])));
 const net = { near: (x, z) => lanes.map((path,i) => ({path, s:i ? 8000-z : z, dist:Math.abs(32*i-x)})) };
-const traffic = new Traffic(net);
-const player = {path:lanes[0], s:2000, d:0, v:70, vd:0, rel:0, len:4.6, wid:2, x:0, z:2000, y:0, psi:0};
-traffic.level = {perKmLane: 8, bold: 0.35};
-traffic.reseed(57);
-traffic.fill(player);
-for (let i=0; i<12; i++) traffic.spawnCop(player, 30+45*i);
-assert.ok(traffic.cops.length >= 4);
-const eye = new Vector3();
-const sha = createHash('sha256');
 const frames = 300;
-let bytes=0, live=0, cars=0, copies=0;
-const versions = new Map();
-const passes = [];
-for (let tick=0; tick<frames*2; tick++) {
-  player.s = player.z = 2000 + tick*player.v/120;
-  const previous = traffic.cars;
-  traffic.step(1/120, player, tick/120, passes);
-  if (traffic.cars !== previous) copies++;
-  if (tick%2 === 0) continue;
-  traffic.render(0.5, tick/120, eye.set(player.x, player.y, player.z));
-  cars += traffic.cars.length;
-  for (const m of traffic.group.children) {
-    for (const a of [m.instanceMatrix, m.instanceColor]) {
-      if (!a) continue;
-      const used = m.count * a.itemSize;
-      assert.ok(used <= a.array.length);
-      sha.update(new Uint8Array(a.array.buffer, a.array.byteOffset, used*4));
-      if (versions.has(a)) {
-        if (used) assert.ok(versions.get(a) < a.version, 'missing live update');
-        if (a.updateRanges.length) {
-          assert.equal(a.updateRanges.length,1);
-          const range = a.updateRanges[0];
-          assert.equal(range.start,0);
-          assert.ok(range.count >= used);
+function drive() {
+  const traffic = new Traffic(net);
+  const player = {path:lanes[0], s:2000, d:0, v:70, vd:0, rel:0, len:4.6, wid:2, x:0, z:2000, y:0, psi:0};
+  traffic.level = {perKmLane: 8, bold: 0.35};
+  traffic.reseed(57);
+  traffic.fill(player);
+  for (let i=0; i<12; i++) traffic.spawnCop(player, 30+45*i);
+  assert.ok(traffic.cops.length >= 4);
+  const eye = new Vector3();
+  const sha = createHash('sha256');
+  let bytes=0, live=0, cars=0, copies=0;
+  const versions = new Map();
+  const passes = [], chip = new Map();
+  for (let tick=0; tick<frames*2; tick++) {
+    player.s = player.z = 2000 + tick*player.v/120;
+    const previous = traffic.cars;
+    traffic.step(1/120, player, tick/120, passes);
+    if (traffic.cars !== previous) copies++;
+    if (tick%2 === 0) continue;
+    traffic.render(0.5, tick/120, eye.set(player.x, player.y, player.z));
+    cars += traffic.cars.length;
+    for (const m of traffic.group.children) {
+      for (const a of [m.instanceMatrix, m.instanceColor]) {
+        if (!a) continue;
+        const used = m.count * a.itemSize;
+        assert.ok(used <= a.array.length);
+        // what the graphics chip holds: the first draw sends the whole buffer, later ones only what was asked for
+        let gpu = chip.get(a);
+        if (!gpu) chip.set(a, gpu = a.array.slice());
+        else if (versions.get(a) !== a.version) {
+          for (const r of a.updateRanges.length ? a.updateRanges : [{start:0, count:a.array.length}]) gpu.set(a.array.subarray(r.start, r.start+r.count), r.start);
         }
-        if (versions.get(a) !== a.version) bytes += (a.updateRanges[0]?.count ?? a.array.length)*4;
-        live += used*4;
+        assert.ok(Buffer.from(gpu.buffer, 0, used*4).equals(Buffer.from(a.array.buffer, a.array.byteOffset, used*4)), 'a car is drawn from old numbers');
+        sha.update(new Uint8Array(a.array.buffer, a.array.byteOffset, used*4));
+        if (versions.has(a)) {
+          if (used) assert.ok(versions.get(a) < a.version, 'missing live update');
+          if (a.updateRanges.length) {
+            assert.equal(a.updateRanges.length,1);
+            const range = a.updateRanges[0];
+            assert.equal(range.start,0);
+            assert.ok(range.count >= used);
+          }
+          if (versions.get(a) !== a.version) bytes += (a.updateRanges[0]?.count ?? a.array.length)*4;
+          live += used*4;
+        }
+        versions.set(a,a.version);
+        a.clearUpdateRanges();
       }
-      versions.set(a,a.version);
-      a.clearUpdateRanges();
     }
   }
+  return {meanCars:cars/frames, copies, bytes, live, hash:sha.digest('hex')};
 }
-const hash = sha.digest('hex');
-console.log({frames, meanCars:cars/frames, copies, bytes, live, hash});
-// Every live matrix and colour in the same seeded run on 6a603f29, with the patrol cars' harder pull of 2026-12-21 (Traffic.ts
-// COP_CATCH 8.3; with it back at 5 this run still gives 6a603f29's own hash, 38d7835d...a708c803).
-assert.equal(hash,'5a55b79c85a6a1b5eaf6d69ba3741b7bf052bae7d0a64b2fecb28c6bd554d471');
+const first = drive(), {copies, bytes, live} = first;
+console.log({frames, ...first});
+// The same seed gives the same drive, to the last matrix and colour. (Until 2026-12-28 this was one pinned hash of the traffic of
+// 6a603f29. It said nothing about the uploads, and every intended change of how traffic drives broke it: the uploads are
+// now checked by themselves, against a copy of what the graphics chip was sent.)
+assert.deepEqual(drive(), first, 'the same seed drives the same');
 assert.equal(copies,0);
 assert.equal(bytes,live);
 assert.ok(bytes < 408060848/5, 'less than 20% of the former full-capacity uploads');

@@ -22,8 +22,10 @@ const GAME = path.resolve(process.argv.slice(2).find((a) => !a.startsWith('--'))
 const only = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '').split(',').filter(Boolean), check = process.argv.includes('--check');
 // WebP at 0.87, about 50 KB. A phone's card is a little narrower than the picture, and scaling it there takes the finest detail
 // (to 0.55 of the live car's on a 393-point phone, 2026-12-22), so the picture is made that much crisper first: AMOUNT of
-// what a blur of SIGMA pixels takes from its brightness is added back.
-const QUALITY = 0.87, AMOUNT = 1.65, SIGMA = 0.6, SAME = 0.00005;
+// what a blur of SIGMA pixels takes from its brightness is added back. The OC Vespera's turbine wheels are the finest detail of
+// any car and lose the most (0.84 of the live car's in the garage's swipe, 2026-12-27): it gets more.
+// So does the OC Halo: the first strip of its card read 0.87 there as it came in, and it is the softest picture made at 1.65 (2026-12-28).
+const QUALITY = 0.87, AMOUNT = (id) => (id === 'oc_vespera' || id === 'oc_halo' ? 2.1 : 1.65), SIGMA = 0.6, SAME = 0.00005;
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run \`npm run build\` first.`); process.exit(2); }
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -48,7 +50,7 @@ try {
       g.putImageData(im, 0, 0); const now = d;   // (what a picture is held against: the car as drawn now, made crisper)
       const url = cv.toDataURL('image/webp', q);
       return { url, off: was ? off(await read(`data:image/webp;base64,${was}`)) : 1, own: off(await read(url)) };
-    }, [id, was?.toString('base64') ?? null, QUALITY, AMOUNT, SIGMA]);
+    }, [id, was?.toString('base64') ?? null, QUALITY, AMOUNT(id), SIGMA]);
     const webp = Buffer.from(r.url.split(',')[1], 'base64'), keep = was && (check || r.off < r.own + SAME);
     if (!keep) { writeFileSync(file, webp); wrote++; }
     const size = (keep ? was : webp).length; total += size;

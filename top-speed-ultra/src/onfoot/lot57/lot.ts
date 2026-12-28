@@ -14,10 +14,14 @@ import { carFinish, parkedTrim } from '../../ultra/finish';
 import { shapeFor, CAR_IDS } from '../../preview/car-shape';
 import { truckWheel } from './wheels';
 import type { Mats } from './mats';
+import { LIQUID, LIQUID_DAY, liquidDay } from '../../preview/car-mats';
+import { GLOW } from '../engine/mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
-import { carDoorKind, parkedBody, parkedVespera } from '../../ultra/atelier';
-import { addCarDoor, type DoorKind } from '../../preview/car-doors';
+import { carDoorKind, parkedBody, parkedCoach } from '../../ultra/atelier';
+import { addCarDoor, compactParts, trimSideGlass, type DoorKind } from '../../preview/car-doors';
+import { halfMap } from '../../preview/car-tex';
+import { STEP_U } from '../../game/CabinStep';
 
 /** low: only a sedan or a coupe parks here, never a taller car (something behind the stall has to stay in view) */
 export interface Stall { x: number; z: number; face: number; row: number; mine: boolean; ada: boolean; low?: boolean }
@@ -128,7 +132,8 @@ export function buildLot(kit: Kit, m: Mats): LotInfo {
       const x = x0 + (i + 0.5) * W, z = (row.z0 + row.z1) / 2;
       if (ri === 0 && i === gap) continue;
       const nose = row.face === 0 ? row.z0 + 0.65 : row.z1 - 0.65;
-      wheelStop(concrete, mark, x, nose, row.face);
+      // (none in your own stall, the first one east of the walk: the stop would stand in the low nose of a fast car)
+      if (ri || i !== gap + 1) wheelStop(concrete, mark, x, nose, row.face);
       stalls.push({ x, z, face: row.face, row: ri, mine: false, ada: ri === 0 && i === gap - 1 });
     }
   });
@@ -392,21 +397,30 @@ export const yourCarId = (id: string): CarId => ((CAR_IDS as string[]).includes(
 export function lampsOff(g: THREE.Object3D) {
   const off = new Map<THREE.Material, THREE.Material>();
   g.traverse((o) => {
-    const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.name === 'contact-shadow') return;
+    const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.name === 'contact-shadow' || (m.material as THREE.Material).userData.parked) return;   // (a body built parked has its lamps down already)
     const mat = m.material as THREE.MeshStandardMaterial, basic = (mat as THREE.Material as THREE.MeshBasicMaterial).isMeshBasicMaterial;
     if (basic && mat.blending === THREE.AdditiveBlending) { m.visible = false; return; }   // (a lamp's haze)
     const glow = mat.emissive ? mat.emissiveIntensity * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) : 0;
     if (!basic && glow <= PARKED_GLOW) return;
     let c = off.get(mat);
     if (!c) {
-      const cc = mat.clone(); cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
-      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else cc.emissiveIntensity *= PARKED_GLOW / glow;
+      const cc = mat.clone(); (cc as THREE.MeshStandardMaterial).envMap = null; cc.name = mat.name + '-off'; c = cc; off.set(mat, c);
+      if (basic) { cc.color.multiplyScalar(0.05); cc.toneMapped = true; } else {
+        const day = mat.userData.parkedGlow as number | undefined, unit = cc.emissiveIntensity / glow;
+        cc.emissiveIntensity = unit * (day ? glowNow(day) : PARKED_GLOW);
+        if (day) { dayGlow.push({ m: cc, unit, day }); cc.addEventListener('dispose', () => { const i = dayGlow.findIndex((d) => d.m === cc); if (i >= 0) dayGlow.splice(i, 1); }); }
+      }
     }
     m.material = c;
   });
 }
 export const PARKED_GLOW = 0.03;
-const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.42, 0.44, 0.47), STEP_SHADE = 0.7;
+// a lamp that shows its drawing when parked by day (the Rovente's arrows, userData.parkedGlow) and is dark at night
+const dayGlow: { m: THREE.MeshStandardMaterial; unit: number; day: number }[] = []; let parkedNight = 1;
+const glowNow = (day: number) => day + (0.06 - day) * parkedNight;
+/** night: 0 by day .. 1 at night, from each venue as its light changes */
+export function parkedLampsAt(night: number) { parkedNight = Math.min(1, Math.max(0, night * 2)); for (const d of dayGlow) d.m.emissiveIntensity = d.unit * glowNow(d.day); }
+const STEP_SKY = new THREE.Color(0.2, 0.235, 0.3), STEP_GLASS = new THREE.Color(0.135, 0.14, 0.15), STEP_SHADE = 0.7, STEP_SHADE_SILVER = 0;   // (silver held down so far was slate blue at the swap, where the drive's is bright)
 
 /** Low's four plain wheels, faced with a bright lip and ten spokes (some 350 triangles, one draw): the step out of the
  *  car looks along its flank at the front wheel, and the drive's own wheel is there a frame before */
@@ -422,6 +436,28 @@ function wheelFaces(axles: number[][], r: number) {
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb9bdc2, roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide })); m.name = 'wheel-faces';
   return m;
 }
+/** The phone's coarse body, its normals faired: each takes the mean of its neighbours' along the skin, `rounds` times, but never across a
+ *  crease (70 degrees). A toon paint never showed them; in a lacquer that mirrors the sky each kink of the grid drew as a zigzag (2026-12-28) */
+function fairNormals(g: THREE.BufferGeometry, rounds: number) {
+  const P = g.attributes.position, N = g.attributes.normal, ix = g.index; if (!ix || !N) return;
+  const at = new Map<string, number[]>(), id = new Int32Array(P.count), n: number[] = [];
+  for (let i = 0; i < P.count; i++) {
+    const k = `${Math.round(P.getX(i) * 1e3)},${Math.round(P.getY(i) * 1e3)},${Math.round(P.getZ(i) * 1e3)}`, x = N.getX(i), y = N.getY(i), z = N.getZ(i);
+    let l = at.get(k); if (!l) at.set(k, l = []);
+    let j = l.find((q) => n[q * 3] * x + n[q * 3 + 1] * y + n[q * 3 + 2] * z > 0.6); if (j === undefined) { l.push(j = n.length / 3); n.push(x, y, z); }
+    id[i] = j;
+  }
+  let a = new Float32Array(n), b = new Float32Array(n.length);
+  const pull = (i: number, j: number) => { const p = i * 3, q = j * 3; if (a[p] * a[q] + a[p + 1] * a[q + 1] + a[p + 2] * a[q + 2] < 0.35) return; b[p] += a[q]; b[p + 1] += a[q + 1]; b[p + 2] += a[q + 2]; };
+  for (let r = 0; r < rounds; r++) {
+    b.set(a);
+    for (let i = 0; i < ix.count; i += 3) { const u = id[ix.getX(i)], v = id[ix.getX(i + 1)], w = id[ix.getX(i + 2)]; pull(u, v); pull(v, u); pull(v, w); pull(w, v); pull(w, u); pull(u, w); }
+    for (let i = 0; i < b.length; i += 3) { const l = Math.hypot(b[i], b[i + 1], b[i + 2]) || 1; b[i] /= l; b[i + 1] /= l; b[i + 2] /= l; }
+    [a, b] = [b, a];
+  }
+  for (let i = 0; i < P.count; i++) N.setXYZ(i, a[id[i] * 3], a[id[i] * 3 + 1], a[id[i] * 3 + 2]);
+  N.needsUpdate = true;
+}
 /** your own car in your stall, with its paint (the game's car builder) */
 export function yourCar(stall: Stall, car: CarId, paint: number | undefined, quality: 'phone' | 'high', doors?: DoorKind, card?: THREE.Group | null) {
   // (P1d repair: on Low, the phone, a cheaper car: its body as before but four plain wheels, the food trucks' Low
@@ -429,12 +465,22 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
   const low = quality === 'phone';
   const trim = carFinish();
-  const coach = parkedVespera(car, quality);
+  const coach = parkedCoach(car, quality);
   const g = coach ?? buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true });
+  // a liquid silver body (the OC Halo) and its glass mirror the hour as they do in the drive: the night's lights (unlit, silver
+  // under a night sky is navy), by day the sky, the roofs and this scene's own sun
+  let sun: THREE.DirectionalLight | null = null; const to = new THREE.Vector3();
+  coach?.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !['paint', 'glass', 'smoke'].includes(m.name)) return;
+    m.onBeforeRender = (_r, scene) => {
+      LIQUID.value = Math.min(1, GLOW.b.value.r * 2);
+      if (!sun?.parent) { sun = null; scene.traverse((l) => { const d = l as THREE.DirectionalLight; if (d.isDirectionalLight && d.visible && d.intensity > (sun?.intensity ?? 0)) sun = d; }); }
+      if (sun) liquidDay({ daylight: 1 - LIQUID.value, sunDir: to.copy(sun.position).sub(sun.target.position), sun });
+    }; m.onAfterRender = () => { LIQUID.value = 0; LIQUID_DAY.k.value = 0; }; });
   if (trim.paint && !coach) restyleCar(g, quality, car, { paint: trim.paint.hex, finish: trim.paint.finish });
   if (low && !coach) {
     const A = shapeFor(car).axle, mats = g.userData.materials as Record<string, THREE.Material>, w = truckWheel(0), s = A.r / 0.41;
-    const tyre = mats.tyre ?? new THREE.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.9 }), rim = mats.machined ?? mats.rimPaint ?? new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.3, metalness: 0.8 });
+    const tyre = mats.tyre ?? new THREE.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.9 }), rim = (mats.machined ?? mats.rimPaint)?.clone() ?? new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.3, metalness: 0.8 });   // (its own copy: a disc in the wheel's shade, lot57/retro.ts, the other machined parts are not)
+    (g.userData.own ??= []).push(rim);
     for (const [z, track, wd] of [[A.zF, A.trackF, A.wF], [A.zR, A.trackR, A.wR]]) for (const out of [1, -1]) {
       for (const [geo, mat, name] of [[w.tyre, tyre, 'tyre-low'], [w.rim, rim, 'rim-low']] as [THREE.BufferGeometry, THREE.Material, string][]) {
         const m = new THREE.Mesh(geo, mat); m.name = name;
@@ -447,7 +493,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   if (!coach) parkedBody(g,car,quality);
   g.position.set(stall.x, 0, stall.z - 0.15);
   g.rotation.y = stall.face;
-  g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.flat) { o.castShadow = true; o.receiveShadow = true; } });
   lampsOff(g);
   parkedTrim(g, car, trim);
   // (repair round, 2026-12-21) the Rovente's factory paint (candy, flop and the two-tone masks, lit by the drive's own
@@ -468,15 +514,16 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   if (!coach) {
     const mats = g.userData.materials as Record<string, THREE.Material>, swap = new Map<THREE.Material, THREE.Material>(), mine: THREE.MeshStandardMaterial[] = [], silver = !!mats.paint?.userData.retroSkyShade;
     for (const k of !low ? ['paint', 'mirrorPaint'] : silver ? ['paint', 'mirrorPaint', 'mirror'] : ['mirror']) { const m = mats[k]; if (!m || swap.has(m)) continue;
-      const c = m.clone() as THREE.MeshStandardMaterial; c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.stepGlass = k === 'mirror'; swap.set(m, c); mine.push(c); }
+      const c = m.clone() as THREE.MeshStandardMaterial; c.envMap = null; /* (the drive's reflection probe is on it while this page is built: a map of the other context, black here, so the paint mirrored nothing on foot, 2026-12-28) */ c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData.stepGlass = k === 'mirror'; swap.set(m, c); mine.push(c); }
     g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !Array.isArray(m.material)) { const n = swap.get(m.material); if (n) m.material = n; } });
     g.userData.materials = Object.fromEntries(Object.entries(mats).map(([k, m]) => [k, swap.get(m) ?? m]));
     g.userData.stepPaints = mine;   // (the bar's lot adds its own copies: sportsbar/parked.ts lightParkedPlayer)
     const lit = new Map<THREE.Material, THREE.Color>();
     g.userData.stepSky = (k: number) => { for (const m of mine) {
-      if (!low) { let c = lit.get(m); if (!c) lit.set(m, c = m.color.clone()); m.color.copy(c).multiplyScalar(1 - STEP_SHADE * k); continue; }
+      if (!low) { let c = lit.get(m); if (!c) lit.set(m, c = m.color.clone()); m.color.copy(c).multiplyScalar(1 - (car === 'oc-hyper' ? STEP_SHADE_SILVER : STEP_SHADE) * k); continue; }
       m.emissive.copy(m.userData.stepGlass ? STEP_GLASS : STEP_SKY); m.emissiveIntensity = k; } };
   }
+  if (low && !coach) g.children.forEach((o) => { if (o.name !== 'paint') return; const p = o as THREE.Mesh; if (car !== 'oc-hyper') trimSideGlass(p, car); fairNormals(p.geometry, 4); });
   // the driver's door that opens at Get out and Drive on (2026-12-21; preview/car-doors.ts, engine/car-door-walk.ts)
   const door = addCarDoor(g, car, doors ?? carDoorKind(car), quality);
   if (card) {
@@ -490,6 +537,43 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     // (the cockpit's own materials, lent: named with the car's, so a rebuild of the parked car never lets them go)
     card.children.forEach((o, i) => { (g.userData.materials as Record<string, THREE.Material>)['card' + i] = (o as THREE.Mesh).material as THREE.Material; });
     door?.wear?.(card);
+  }
+  // (Low: smooth and HD inside the Retro frame, lot57/retro.ts; its contact shadow and the step's stones are the ground's. Drawn before the
+  // lot, its paint first: what the body hides, its own cabin and the asphalt, then costs nothing, which pays for its paint)
+  const own = g.userData.materials as Record<string, THREE.Material>, vents = new Set([own.louvre, own.louvreFrame, own.slat]);
+  g.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh || o.name === 'contact-shadow' || o.parent?.name === 'door-ground') return;
+    o.userData.hd = vents.has(m.material as THREE.Material) ? 'vent' : m.material === own.badge ? 'badge' : o.name === 'rim-low' ? 'disc' : true;
+    if (!(m.material as THREE.Material).transparent) o.renderOrder = (m.material as THREE.Material).name === 'paint' ? -0.9 : -0.8;
+  });
+  // (Low has no sun shadow of your car: the patch of shade under it does that job by day too, so it is deeper than the drive's, strongest under the
+  // sills and tyres, and only the drive's own at the step)
+  const patch = low ? g.getObjectByName('contact-shadow') as THREE.Mesh | undefined : undefined, shade = patch?.material as THREE.Material | undefined;
+  if (patch && shade) {
+    patch.position.y = 0.032;   // (it lay under the lot's asphalt, 0.02, and its wheel tracks, 0.025: not drawn at all)
+    shade.onBeforeCompile = (sh) => { sh.uniforms.uWalk = STEP_U.walk; sh.fragmentShader = 'uniform float uWalk;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a = mix( 0.9 * pow( diffuseColor.a / opacity, 0.65 ), diffuseColor.a, uWalk );'); };
+    shade.customProgramCacheKey = () => 'own-shade';
+  }
+  // (2026-12-28, memory: the Rovente over the phone's budget on foot) nothing drawn changes: the parts' unused points go, and the hex mesh and
+  // the pearl's flakes, 0.3 and 0.1 mm a texel for the garage's close-ups, are here at half size, which is what a walk's distance reads
+  if (!coach) compactParts(g, card);
+  if (!low && !coach) {
+    const own = (g.userData.own ??= []) as THREE.Material[], hex = new Map<THREE.Material, THREE.MeshStandardMaterial>(), done = new Set<THREE.Material>();
+    const letGo = (m: THREE.Material, ...maps: THREE.Texture[]) => m.addEventListener('dispose', () => { for (const t of maps) t.dispose(); });
+    g.traverse((o) => {
+      const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial; if (!m.isMesh || Array.isArray(mat) || !mat.normalMap) return;
+      if ((mat.name === 'honeycomb' || mat.name === 'slat') && mat.map) {   // (the car builder's own, shared with the drive: a copy)
+        let c = hex.get(mat);
+        if (!c) {
+          c = mat.clone(); c.onBeforeCompile = mat.onBeforeCompile; c.customProgramCacheKey = mat.customProgramCacheKey; hex.set(mat, c); own.push(c);
+          c.envMap = null;   // (the shared one may wear the drive's own reflection just now: black in this page's context)
+          letGo(c, c.map = halfMap(mat.map), c.normalMap = halfMap(mat.normalMap));
+        }
+        m.material = c;
+      } else if (!done.has(mat) && ((g.userData.stepPaints as THREE.Material[]).includes(mat) || mat.name === 'paint-off')) {   // (this page's copies already)
+        done.add(mat); letGo(mat, mat.normalMap = halfMap(mat.normalMap));
+      }
+    });
   }
   g.name = 'your-car';
   // (not `tall`: these are low cars, and the third-person camera looks over the roof. Blocked by it, the camera had

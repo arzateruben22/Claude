@@ -7,6 +7,7 @@
 // one for each kind of patrol car's gear; the far cars they stand in for took a body, a pane, a trim and two lamps each.
 // SIREN: the nearest light bars, for every material that wants to be lit by them (the road: road/surfaces.ts).
 import * as THREE from 'three';
+import { ownedTexture, ownMade, paintCanvas } from '../render/own-pixels';
 import { TRAFFIC_SPECS } from '../../preview/traffic';
 import { GLINT } from '../road/surfaces';
 import { BOUNCE } from './shade';
@@ -21,14 +22,14 @@ const LETTERS: { value: THREE.Texture | null } = { value: null };
 export interface HeroState { brake: number; left: number; right: number; cop: boolean; red: number; blue: number; seed: number; blur: number }
 
 // our own lettering: one small sheet of one channel
-function sheet() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d')!;
+const sheet = () => ownMade(() => {
+  const [c, g] = paintCanvas(1024, 256, false);
   g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center';
   const fit = (t: string, x: number, y: number, w: number, px: number, style = '900') => { g.font = `${style} ${px}px Arial, Helvetica, sans-serif`; g.save(); g.translate(x, y); g.scale(Math.min(1.35, w / g.measureText(t).width), 1); g.fillText(t, 0, 0); g.restore(); };
   fit('COAST PATROL', 512, 68, 990, 112, 'italic 900'); fit('OC ULTRA', 256, 196, 450, 84);
   for (let i = 0; i < 10; i++) fit(String(i), 512 + 51.2 * (i + 0.5), 196, 44, 88);
-  const t = new THREE.CanvasTexture(c); t.format = THREE.RedFormat; t.anisotropy = 8; t.name = 'hero-letters'; return t;
-}
+  const t = ownedTexture(c, 0); t.format = THREE.RedFormat; t.anisotropy = 8; t.name = 'hero-letters'; return t;
+});
 
 const VERT_PARS = `#include <common>
 attribute vec2 aMat;
@@ -56,6 +57,34 @@ uniform vec3 uSiren[ ${SIRENS} ], uSirenC[ ${SIRENS} ];
 float hRough, hMetal, hCoat, hGlass; vec3 hEm;
 float hLetter( vec2 p, vec2 lo, vec2 hi ) { vec2 u = clamp( p, 0.0, 1.0 ), s = step( vec2( 0.0 ), p ) * step( p, vec2( 1.0 ) ); return textureGrad( uLetters, mix( lo, hi, u ), dFdx( p ) * ( hi - lo ), dFdy( p ) * ( hi - lo ) ).r * s.x * s.y; }
 float hBox( vec2 p, vec2 c, vec2 h, float r ) { vec2 q = abs( p - c ) - h + r; return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - r; }
+// a rounded thing in the cab: how far along the look it is met (9: missed), and which way its face turns
+float hEll( vec3 p, vec3 d, vec3 c, vec3 r, inout vec3 n ) { vec3 o = ( p - c ) / r, v = d / r; float a = dot( v, v ), b = dot( o, v ), q = b * b - a * ( dot( o, o ) - 1.0 ); if ( q < 0.0 ) return 9.0; float t = ( - b - sqrt( q ) ) / a; if ( t < 0.0 ) return 9.0; n = normalize( ( o + v * t ) / r ); return t; }
+// who drives a patrol car, solid: a head under a peaked cap, dark glasses, shoulders, both arms out to the wheel. No badge, no lettering.
+// \`best\` comes in as how far the seats are; what is nearer than that is drawn over them
+void hOfficer( vec3 p, vec3 d, inout float best, inout vec3 c ) {
+  vec3 o = p - vec3( -0.37, vCab.x, vCab.z - 0.19 ), n = vec3( 0.0, 1.0, 0.0 ), m = n, s = vec3( 0.0 ); float t, at = best; bool hit = false;
+  if ( hEll( o, d, vec3( 0.0, 0.05, -0.17 ), vec3( 0.36, 0.45, 0.56 ), m ) > 8.0 && length( o ) > 0.6 ) return;      // (nowhere near)
+  const vec3 SHIRT = vec3( 0.045, 0.06, 0.115 ), SKIN = vec3( 0.36, 0.2, 0.135 ), NAVY = vec3( 0.022, 0.034, 0.085 );
+  t = hEll( o, d, vec3( 0.0, -0.13, 0.03 ), vec3( 0.19, 0.27, 0.12 ), m ); if ( t < at ) { at = t; n = m; s = SHIRT; hit = true; }
+  t = hEll( o, d, vec3( 0.0, 0.055, 0.03 ), vec3( 0.235, 0.075, 0.095 ), m ); if ( t < at ) { at = t; n = m; s = SHIRT; hit = true; }
+  t = hEll( o, d, vec3( 0.0, 0.13, 0.015 ), vec3( 0.048, 0.08, 0.05 ), m ); if ( t < at ) { at = t; n = m; s = SKIN * 0.8; hit = true; }
+  t = hEll( o, d, vec3( 0.0, 0.225, -0.01 ), vec3( 0.078, 0.11, 0.095 ), m );
+  if ( t < at ) { at = t; n = m; vec3 h = o + d * t; hit = true; s = h.z > 0.02 - 0.1 * step( 0.055, abs( h.x ) ) * step( 0.24, h.y ) ? vec3( 0.03, 0.02, 0.015 ) : SKIN; if ( h.z < -0.03 && abs( h.y - 0.238 ) < 0.017 ) s = vec3( 0.008 ); }
+  t = hEll( o, d, vec3( 0.0, 0.305, 0.0 ), vec3( 0.108, 0.058, 0.122 ), m ); if ( t < at ) { at = t; n = m; s = o.y + d.y * t < 0.293 ? vec3( 0.01 ) : NAVY; hit = true; }
+  t = hEll( o, d, vec3( 0.0, 0.274, -0.115 ), vec3( 0.08, 0.012, 0.072 ), m ); if ( t < at ) { at = t; n = m; s = vec3( 0.012 ); hit = true; }
+  // the wheel: a ring leaning back toward the driver
+  { vec3 k = vec3( 0.0, 0.34, 0.94 ), w = vec3( 0.0, -0.05, -0.43 ); t = dot( w - o, k ) / ( abs( dot( d, k ) ) < 1e-3 ? 1e-3 : dot( d, k ) ); float r = length( o + d * t - w ); if ( t > 0.0 && t < at && abs( r - 0.175 ) < 0.016 ) { at = t; n = vec3( 0.0, 0.6, 0.8 ); s = vec3( 0.02 ); hit = true; } }
+  for ( float e = -1.0; e < 2.0; e += 2.0 ) {
+    t = hEll( o, d, vec3( e * 0.205, 0.01, -0.1 ), vec3( 0.052, 0.062, 0.15 ), m ); if ( t < at ) { at = t; n = m; s = SHIRT; hit = true; }
+    t = hEll( o, d, vec3( e * 0.175, 0.0, -0.29 ), vec3( 0.04, 0.042, 0.15 ), m ); if ( t < at ) { at = t; n = m; s = SHIRT * 0.9; hit = true; }
+    t = hEll( o, d, vec3( e * 0.15, 0.04, -0.435 ), vec3( 0.036, 0.046, 0.042 ), m ); if ( t < at ) { at = t; n = m; s = SKIN; hit = true; }
+  }
+  if ( ! hit ) return;
+  // the day comes in through the glass from above and in front; by night the dash glows up at the face and the bar's colours come in
+  float l = 0.4 + 0.55 * max( 0.0, n.y ) + 0.5 * max( 0.0, - n.z ) + 0.25 * abs( n.x );
+  vec3 dark = vec3( 0.75, 0.95, 1.15 ) * ( 0.8 + 1.6 * max( 0.0, - n.z ) ) + vec3( 5.0, 0.3, 0.3 ) * vFlash.x * max( 0.0, - n.x ) + vec3( 0.4, 1.4, 6.0 ) * vFlash.y * max( 0.0, n.x );
+  c = s * mix( dark * 4.0, vec3( 1.5 * l ), uDay ); best = at;
+}
 // what is behind the glass: two front seats and who drives, the bench, the dash, and out of the far windows
 vec3 hCabin( vec3 p, vec3 d ) {
   float belt = vCab.x, roof = vCab.y, best = 9.0; vec3 c = vec3( 0.0 );
@@ -69,7 +98,9 @@ vec3 hCabin( vec3 p, vec3 d ) {
   c = q.y > belt + 0.04 && q.y < roof - 0.06 ? far * 0.5 : vec3( 0.025 );
   if ( ty < best ) { best = ty; c = vec3( 0.018 ); }
   float w = length( fwidth( p.xy ) ) + 0.006;
+  bool cop = vState.w > 0.5; int seats = cop ? 2 : 3;
   for ( int i = 0; i < 3; i ++ ) {
+    if ( i >= seats ) break;
     float z = i == 0 ? vCab.w : i == 1 ? vCab.z : vCab.z - 0.2, t = ( z - p.z ) / ( abs( d.z ) < 1e-3 ? 1e-3 : d.z );
     if ( t < 0.0 || t > best ) continue;
     vec2 h = ( p + d * t ).xy; float a = abs( h.x ) - 0.37, e, y = h.y - belt;
@@ -78,6 +109,7 @@ vec3 hCabin( vec3 p, vec3 d ) {
     else e = h.x < 0.0 ? min( length( vec2( a, y - 0.24 ) * vec2( 1.12, 0.9 ) ) - 0.095, hBox( vec2( a, y ), vec2( 0.0, -0.17 ), vec2( 0.2, 0.26 ), 0.12 ) ) : 1.0;
     if ( e < w ) { vec3 s = i == 2 ? ( y > 0.13 ? vec3( 0.16, 0.1, 0.075 ) : vec3( 0.07, 0.075, 0.1 ) ) : vec3( 0.062, 0.06, 0.058 ); c = mix( c, s * ( 0.55 + 0.9 * smoothstep( -0.3, 0.35, y ) ), smoothstep( w, -w, e ) ); best = mix( best, t, step( e, 0.0 ) ); }
   }
+  if ( cop ) hOfficer( p, d, best, c );
   return c * lit;
 }`;
 const COLOR = `#include <color_fragment>

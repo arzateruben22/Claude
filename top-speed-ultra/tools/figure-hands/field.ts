@@ -1,4 +1,4 @@
-// The hand of Luna and Chad on foot, as a distance field at rest (owner, 2026-12-23: "more realistic hands like we had in the first
+// The hand on foot of every character a player can be (first Luna's and Chad's), as a distance field at rest (owner, 2026-12-23: "more realistic hands like we had in the first
 // versions"): the driver's hand of those versions (src/preview/hands-sdf.ts, whose field and proportions this uses), opened out flat enough
 // to paint and to bend. Millimetres, a man's left hand: x toward the thumb, y down the arm from the wrist to the fingertips, z out of
 // its back. bake.mjs meshes it, paints it and writes src/onfoot/blocky/hand-data.ts and decals/hand.webp; nothing here is in the game.
@@ -121,6 +121,7 @@ export function detail(p: V3): { cut: number; line: number; red: number; h: numb
   return { cut, line, red, h };
 }
 export const skin = (x: number, y: number, z: number) => field.free(x, y, z, null, 0);
-/** two fingers that lie together are still two: past the web a hair's gap is kept between them, so they part cleanly as they move */
-const apart = (p: V3) => { let a = 1e9, b = 1e9, f0 = 0; for (let f = 0; f < 4; f++) { const g = field.groupDist(2 + f, p[0], p[1], p[2]); if (g < a) { b = a; a = g; f0 = f; } else if (g < b) b = g; } if (b > 4) return -9; const s = digits[f0][0], along = dot(sub(p, s.at), s.d); return (0.75 - (b - a) * 0.7) - 6 * (1 - ease(s.L * 0.5, s.L * 0.72, along)); };
-export function solid(p: V3) { const d = skin(p[0], p[1], p[2]); if (d > 4 || d < -5) return d; const e = detail(p); return Math.max(d + e.cut * 0.3 - 0.3 * e.h, apart(p)); } // (the folds are mostly paint: cut deep, so few points made lumps of them)
+/** two fingers that lie together are still two: past the web a hair's gap (1.07 mm) is kept between them, so they part cleanly as they move. `gap`: 0.7 of its width, for the
+ *  mesher, whose grid is wider than a hair (bake.ts) */
+const apart = (p: V3, gap = 0.75) => { let a = 1e9, b = 1e9, f0 = 0; for (let f = 0; f < 4; f++) { const g = field.groupDist(2 + f, p[0], p[1], p[2]); if (g < a) { b = a; a = g; f0 = f; } else if (g < b) b = g; } if (b > 4) return -9; const s = digits[f0][0], along = dot(sub(p, s.at), s.d); return (gap - (b - a) * 0.7) - 6 * (1 - ease(s.L * 0.5, s.L * 0.72, along)); };
+export function solid(p: V3, gap?: number) { const d = skin(p[0], p[1], p[2]); if (d > 4 || d < -5) return d; const e = detail(p); return Math.max(d + e.cut * 0.3 - 0.3 * e.h, apart(p, gap)); } // (the folds are mostly paint: cut deep, so few points made lumps of them)

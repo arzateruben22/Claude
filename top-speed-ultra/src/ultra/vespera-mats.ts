@@ -7,6 +7,7 @@ import { TREAD_V } from '../preview/car-wheel';
 import { drawOcMark } from '../preview/oc-mark';
 import { withAO, type Kit } from '../preview/car-kit';
 import type { ShutLine } from '../preview/car-mats';
+import { ownedTexture, ownMade, paintCanvas, wiped } from '../game/render/own-pixels';
 
 export type Cell = keyof typeof CELLS;
 // sRGB, roughness, metal
@@ -84,9 +85,9 @@ export function drawFace(g: CanvasRenderingContext2D, k: DialFace, cx: number, c
 }
 // the outside cabin's dials' faces and the rear plate (one small drawn sheet): rows of cells, uv from `print`
 export const PRINT = { speed: [0, 0, 0.25, 0.5], revs: [0.25, 0, 0.5, 0.5], fuel: [0.5, 0, 0.625, 0.25], oil: [0.625, 0, 0.75, 0.25], heat: [0.75, 0, 0.875, 0.25], clock: [0.875, 0, 1, 0.25], horn: [0.5, 0.25, 0.625, 0.5], plate: [0, 0.5, 1, 1] } as const;
-function printSheet() {
-  const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d')!;
+// (painted once: kept as pixels, not as canvases, and painted again if the browser refused one: game/render/own-pixels.ts)
+const printSheet = () => ownMade(() => {
+  const W = 1024, H = 512, [c, g] = paintCanvas(W, H, false);
   g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, W, H);
   for (const [k, [u0, v0, u1]] of Object.entries(PRINT) as [DialFace | 'horn' | 'plate', readonly number[]][]) if (k in DIALS) { const d = (u1 - u0) * W; drawFace(g, k as DialFace, u0 * W + d / 2, v0 * H + d / 2, d * 0.48); }
   g.fillStyle = '#e9dfc4'; g.fillRect(512, 128, 128, 128); drawOcMark(g, 532, 160, 88, 64, '#4a0a16');   // the horn button: cream, the mark in oxblood
@@ -94,9 +95,9 @@ function printSheet() {
   const bg = g.createLinearGradient(0, 256, 0, 512); bg.addColorStop(0, '#1d1a1c'); bg.addColorStop(1, '#0a090a');
   g.fillStyle = bg; g.fillRect(0, 256, 1024, 256); g.strokeStyle = '#8f7550'; g.lineWidth = 8; g.strokeRect(10, 266, 1004, 236);
   drawOcMark(g, 362, 304, 300, 160, '#e6e1d8');
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.flipY = false;
+  const t = ownedTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.flipY = false;
   return t;
-}
+});
 
 export const CHERRY = 0x72081c;
 // panel lines that no part needs to open on: the bonnet and the fuel flap (the doors are real cuts)
@@ -160,9 +161,8 @@ export const SHEET = {
 } as const;
 /** the radio's scale: the share of the window where a frequency stands */
 export const RADIO_FM = (mhz: number) => 0.05 + 0.9 * (mhz - 88) / 20;
-function cockpitSheet(S: number) {
-  const c = document.createElement('canvas'), e = document.createElement('canvas'); c.width = c.height = S; e.width = e.height = S / 2;
-  const g = c.getContext('2d')!, h = e.getContext('2d')!, box = (k: keyof typeof SHEET) => { const [a, b, x, y] = SHEET[k]; return [a * S, b * S, (x - a) * S, (y - b) * S] as const; };
+const cockpitSheet = (S: number) => ownMade(() => {
+  const [c, g] = paintCanvas(S, S, false), [e, h] = paintCanvas(S / 2, S / 2, false), box = (k: keyof typeof SHEET) => { const [a, b, x, y] = SHEET[k]; return [a * S, b * S, (x - a) * S, (y - b) * S] as const; };
   g.fillStyle = '#0a090a'; g.fillRect(0, 0, S, S);
   for (const k of Object.keys(DIALS) as DialFace[]) { const [x, y, w] = box(k); drawFace(g, k, x + w / 2, y + w / 2, w * 0.49); }
   { const [x, y, w] = box('speed'); drawOcMark(g, x + w * 0.44, y + w * 0.29, w * 0.12, w * 0.05, INK); }
@@ -188,9 +188,9 @@ function cockpitSheet(S: number) {
     const [x, y, w, d] = box(k).map((n) => n / 2), f = h.createLinearGradient(x, y, x, y + d); f.addColorStop(0, '#ffcf8c'); f.addColorStop(0.5, '#c98a4a'); f.addColorStop(1, '#ffc27a'); h.fillStyle = f; h.fillRect(x, y, w, d);
   }
   { const [x, y, w, d] = box('name').map((n) => n / 2); h.fillStyle = '#1a120a'; h.fillRect(x, y, w, d); }
-  const tex = (k: HTMLCanvasElement) => { const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const tex = (k: HTMLCanvasElement) => { const t = ownedTexture(k); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
   return { map: tex(c), glow: tex(e) };
-}
+});
 /** the small windows that change (the trip, the gear, the route, the station): one drawn strip, redrawn when a word does */
 export interface Windows { tex: T.Texture | null; draws: number; shown: Record<string, string>; set(words: Record<'trip' | 'gear' | 'route' | 'station', string>): boolean }
 export const WINDOW = { trip: [0, 0, 0.625, 0.3125], gear: [0.6875, 0, 1, 0.625], route: [0, 0.34375, 0.625, 0.65625], station: [0, 0.6875, 1, 1] } as const;
@@ -200,7 +200,7 @@ function windows(high: boolean): Windows {
   const t = c ? new T.CanvasTexture(c) : null; if (t) { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; }
   let last = '';
   const me: Windows = { tex: t, draws: 0, shown: {}, set(w) {
-    const key = Object.values(w).join('|'); if (key === last) return false;
+    const key = [...Object.values(w), wiped.n].join('|'); if (key === last) return false;   // (a lost graphics context: drawn again)
     last = key; me.shown = { ...w }; me.draws++;
     const g = c?.getContext('2d'); if (!g || !t) return true;
     g.fillStyle = '#0b0a0a'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';

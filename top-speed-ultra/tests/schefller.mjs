@@ -2,6 +2,8 @@
 //   node tests/schefller.mjs --only=plan            Node only: walks every storey, the baked light, the sizes (seconds)
 //                                                   (and the roof: the lift within 9 s, both stairs, the glass doors with
 //                                                   and without the Rooftop Key, the water, back to the car)
+//   node tests/schefller.mjs --only=lift            the lift's buttons at nine phone sizes, notch and home bar included:
+//                                                   all on the screen, 44 px or more, nothing over them, clear of the others
 //   node tests/schefller.mjs --only=rooms           the walking page: every place's budget and what comes back on
 //                                                   leaving [--quality=low|hd|ultra --size=390x844 --clock=Sun:12.5 --shots]
 //   node tests/schefller.mjs --only=walk            the walking page, live: street, lobby, lift to 3, stairs to 4, back
@@ -22,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const only = arg('only', 'plan,rooms,walk,roof,drive').split(','), quality = arg('quality', 'low'), [W, H] = arg('size', '390x844').split('x').map(Number), [day, hour] = arg('clock', 'Sun:12.5').split(':');
+const only = arg('only', 'plan,lift,rooms,walk,roof,drive').split(','), quality = arg('quality', 'low'), [W, H] = arg('size', '390x844').split('x').map(Number), [day, hour] = arg('clock', 'Sun:12.5').split(':');
 const PAGE = pathToFileURL(path.resolve(process.env.ONFOOT_HTML ?? path.join(ROOT, 'dist/onfoot/index.html'))).href, GAME = pathToFileURL(path.resolve(process.env.GAME_HTML ?? path.join(ROOT, 'dist/top-speed-ultra.html'))).href;
 const OUT = path.resolve(process.env.SCHEFLLER_OUT ?? path.join(ROOT, 'tests/out/schefller')); mkdirSync(OUT, { recursive: true });
 let failed = 0;
@@ -125,6 +127,25 @@ async function open(url, init = [], mobile = false) {
   for (const [f, a] of init) await page.addInitScript(f, a); await page.goto(url); return { browser, page, errors };
 }
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}-${quality === 'low' ? 'retro' : quality}-${W}x${H}.jpg`), type: 'jpeg', quality: 86 });
+
+// ------------------------------------------------------------------------------------------------------- lift
+if (only.includes('lift')) {
+  const { setInsets } = await import('./safe-areas.mjs'), { browser, page, errors } = await open(`${PAGE}?hint=0&quality=${quality}`, [], true);
+  try {
+    await page.waitForFunction(() => window.__onfoot?.ready || window.__onfootError, null, { polling: 300 }); await page.evaluate(() => window.__onfoot.schefllerTest.put('3', -4.6, -99.1)); await page.waitForFunction(() => window.__onfoot.schefller().lift.open === 1);
+    await page.evaluate(([x, z]) => window.__onfoot.tap(x, z), [-4.6 + GX, -96.7 + GZ]); await page.waitForSelector('#liftPanel.on');
+    const side = { top: 0, right: 59, bottom: 21, left: 59 }, up = { top: 59, right: 0, bottom: 34, left: 0 }, bare = { top: 0, right: 0, bottom: 0, left: 0 };
+    for (const [w, h, inset] of [[667, 375, bare], [667, 331, bare], [568, 320, bare], [844, 390, side], [932, 430, side], [375, 667, bare], [375, 553, bare], [320, 568, bare], [393, 852, up]]) await check(`lift ${w} x ${h}${inset === bare ? '' : ', notch and home bar'}: every floor's button in reach`, async () => {
+      await setInsets(page, inset); await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(900);
+      const r = await page.evaluate((i) => { const bad = [], all = [...document.querySelectorAll('#liftPanel button')], q = document.getElementById('liftPanel').getBoundingClientRect(); let least = 99;
+        for (const e of all) { const b = e.getBoundingClientRect(), hit = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); least = Math.min(least, b.width, b.height); if (b.left < i.left || b.top < i.top || b.right > innerWidth - i.right || b.bottom > innerHeight - i.bottom) bad.push(`${e.dataset.level} is off the screen (${[b.left, b.top, b.right, b.bottom].map(Math.round)})`); if (hit !== e) bad.push(`${e.dataset.level} is under ${hit?.id || hit?.tagName}`); }
+        for (const e of document.querySelectorAll('#hud button, #housePlace')) { if (e.closest('#liftPanel')) continue; const b = e.getBoundingClientRect(), c = getComputedStyle(e); if (b.width && c.visibility !== 'hidden' && +c.opacity > 0.05 && b.left < q.right && b.right > q.left && b.top < q.bottom && b.bottom > q.top) bad.push(`the panel lies over ${e.id}`); }
+        return { bad, n: all.length, least }; }, inset);
+      if (w === 667 || h === 568) await shot(page, `lift-${w}x${h}`); assert(r.n === 6 && r.least >= 44 && !r.bad.length, JSON.stringify(r)); return `${r.n} buttons of ${r.least} px`;
+    });
+    await check('lift: no errors on the page', () => assert.deepEqual(errors, []));
+  } finally { await browser.close(); }
+}
 
 // ------------------------------------------------------------------------------------------------------- rooms
 /** your save, with the Rooftop Key in it (or without) */
@@ -257,7 +278,7 @@ if (only.includes('drive')) {
     await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu')); await page.getByRole('radio', { name: /Free Drive/ }).click(); await page.getByRole('button', { name: 'Start run', exact: true }).click(); await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
     // (as tests/anaheim-park.mjs: eastbound in the aisle, rolling up beside the reserved bay at Diamond Boulevard)
     await page.evaluate(async () => { const g = window.__game; await g.warmIdle(); g.setCam('cockpit'); g.camBlend = 1; g.traffic.reseed(7); g.placeCar(g.city.graph.links[880].path(), 58, 1, 3); g.stream(300); g.fastForward(0.55, { steer: 0.22 }); g.input.clear(); g.stream(300); for (let i = 0; i < 40 && g.phys.vx > 1; i++) g.fastForward(0.05, { brake: 1 }); g.input.clear(); });
-    await page.evaluate(guardJourney); await page.evaluate(() => { window.__ticks.on = true; window.__ticks.where = 'parking'; }); await page.tap('.venue-prompt:not(.street-prompt)'); await page.waitForSelector('.venue-park .getout'); const pose = await page.evaluate(() => { const p = window.__game.phys; return [p.x, p.z, p.psi]; });
+    await page.evaluate(guardJourney); await page.evaluate(() => { window.__ticks.on = true; window.__ticks.where = 'parking'; }); await page.tap('.venue-prompt:not(.street-prompt) .vp-key'); await page.waitForSelector('.venue-park .getout'); const pose = await page.evaluate(() => { const p = window.__game.phys; return [p.x, p.z, p.psi]; });
     await page.waitForFunction(() => window.__onfoot, null, { timeout: 600000 }); await page.waitForTimeout(3000); await page.evaluate(() => { window.__ticks.where = 'getting out'; }); await page.tap('.venue-park .getout'); await page.waitForFunction(() => window.__game.venue()?.phase === 'foot' && window.__onfoot?.ready);
     await check(`drive ${quality}: out of the car, across Orangewood, in, lift to 3, stairs to 4, back to the car`, () => journey(page, '#onfoot-host '));
     await check(`drive ${quality}: and away`, async () => {

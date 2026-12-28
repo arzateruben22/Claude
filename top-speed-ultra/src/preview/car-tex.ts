@@ -5,11 +5,12 @@
 // Conventions: albedo maps are sRGB, everything else linear. Normal maps are tangent space (OpenGL, +y up).
 // Roughness maps put roughness in G (three reads G). Anisotropy maps: RG direction (2x-1), B strength.
 import * as THREE from 'three';
+import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { drawOcMark } from './oc-mark';
 
 const cache = new Map<string, unknown>();
 export function once<V>(key: string, make: () => V): V {
-  if (!cache.has(key)) cache.set(key, make());
+  if (!cache.has(key)) cache.set(key, ownMade(make));
   return cache.get(key) as V;
 }
 
@@ -61,17 +62,15 @@ function dataTex(data: Uint8Array, w: number, h: number, srgb: boolean, format: 
   t.needsUpdate = true;
   return t;
 }
-export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false) {
-  const t = new THREE.CanvasTexture(c);
+/** a painted canvas as a texture (its pixels; the canvas goes). `live`: it is drawn on again, and stays */
+export function canvasTex(c: HTMLCanvasElement, srgb = true, wrap = false, live = false) {
+  const t = live ? new THREE.CanvasTexture(c) : ownedTexture(c);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.anisotropy = 8;
   return t;
 }
-export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  return [c, c.getContext('2d')!];
-}
+export const canvas = (w: number, h: number) => paintCanvas(w, h, false);
 // tangent-space normals from a wrapping height field
 function normals(h: Float32Array, w: number, hh: number, strength: number) {
   const d = new Uint8Array(w * hh * 4);
@@ -88,7 +87,7 @@ function normals(h: Float32Array, w: number, hh: number, strength: number) {
   return dataTex(d, w, hh, false);
 }
 // a grey (or tinted) albedo and a roughness map from per-pixel callbacks
-function maps(n: number, fn: (x: number, y: number, o: { a: number; r: number; g: number; b: number; rough: number; h: number }) => void, strength: number, wantAlbedo = true, wantRough = true) {
+function maps(n: number, fn: (x: number, y: number, o: { a: number; r: number; g: number; b: number; rough: number; h: number }) => void, strength: number, wantAlbedo = true, wantRough = true, relief?: THREE.Texture) {
   const alb = new Uint8Array(n * n * 4), rough = new Uint8Array(n * n * 2), height = new Float32Array(n * n);
   const o = { a: 0, r: -1, g: 0, b: 0, rough: 0.5, h: 0 };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -102,8 +101,20 @@ function maps(n: number, fn: (x: number, y: number, o: { a: number; r: number; g
   return {
     map: wantAlbedo ? dataTex(alb, n, n, true) : undefined,
     roughnessMap: wantRough ? dataTex(rough, n, n, false, THREE.RGFormat) : undefined,
-    normalMap: normals(height, n, n, strength),
+    normalMap: relief ?? normals(height, n, n, strength),
   };
+}
+/** the same picture at half its size, each texel the mean of four: what the graphics card reads anyway once the full one is under two
+ *  texels a pixel. For parts seen only from a walk (lot57/lot.ts), at a quarter of the memory. Not for colour (sRGB) maps */
+export function halfMap(t: THREE.Texture): THREE.Texture {
+  const s = t.image as { data: Uint8Array; width: number; height: number }, w = s.width >> 1, h = s.height >> 1;
+  const half = once('half' + t.source.uuid, () => {
+    const d = new Uint8Array(w * h * 4), row = s.width * 4;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) { const i = y * 2 * row + x * 8 + c; d[(y * w + x) * 4 + c] = (s.data[i] + s.data[i + 4] + s.data[i + row] + s.data[i + row + 4] + 2) >> 2; }
+    return dataTex(d, w, h, false);
+  }).clone();
+  half.wrapS = t.wrapS; half.wrapT = t.wrapT; half.repeat.copy(t.repeat); half.offset.copy(t.offset); half.anisotropy = t.anisotropy; half.needsUpdate = true;
+  return half;
 }
 export interface SurfaceMaps { map?: THREE.Texture; normalMap: THREE.Texture; roughnessMap?: THREE.Texture; anisotropyMap?: THREE.Texture }
 
@@ -121,8 +132,11 @@ export interface SurfaceMaps { map?: THREE.Texture; normalMap: THREE.Texture; ro
 // light and the dark blocks and the map is kept. Without them the map is exactly the shared one
 export function carbonMaps(n = 512, weave = 1, tows = 16, split = 0): SurfaceMaps {
   return once('carbon' + n + (weave === 1 ? '' : 'w' + weave) + (tows === 16 ? '' : 't' + tows) + (split ? 's' + split : ''), () => {
+    // (2026-12-28, memory) the weave and the split only change its albedo and roughness: the relief and the sheen's direction are the
+    // shared weave's, byte for byte, so a car with two carbons keeps them once on the graphics card (2.7 MB at 512)
+    const plain = weave === 1 && !split ? null : carbonMaps(n, 1, tows);
     const T = n / tows;
-    const aniso = new Uint8Array(n * n * 4);
+    const aniso = new Uint8Array(plain ? 0 : n * n * 4);
     const m = maps(n, (x, y, o) => {
       const i = Math.floor(x / T), j = Math.floor(y / T), fx = x / T - i, fy = y / T - j;
       const k = mod(i - j, 4), horiz = k < 2;
@@ -135,10 +149,11 @@ export function carbonMaps(n = 512, weave = 1, tows = 16, split = 0): SurfaceMap
       o.a = 0.022 + weave * (0.022 * round * crimp + 0.012 * fib + (horiz ? 0.004 : 0)) + 0.006 * tone + (horiz ? split * (0.4 + 0.6 * round) : 0);
       o.rough = 0.32 + 0.16 * weave * (1 - round) + 0.06 * fib;
       o.h = round * (0.55 + 0.45 * crimp) + fib * 0.05;
+      if (plain) return;
       const a = (y * n + x) * 4;
       aniso[a] = horiz ? 255 : 128; aniso[a + 1] = horiz ? 128 : 255; aniso[a + 2] = (0.25 + 0.75 * round * crimp) * 255; aniso[a + 3] = 255;
-    }, 2.4);
-    return { ...m, anisotropyMap: dataTex(aniso, n, n, false) };
+    }, 2.4, true, true, plain?.normalMap);
+    return { ...m, anisotropyMap: plain?.anisotropyMap ?? dataTex(aniso, n, n, false) };
   });
 }
 
@@ -495,14 +510,17 @@ export function badgeTex(n = 256, brand: 'rossini' | 'vela' | 'oc' = 'rossini'):
   });
 }
 
-// The Rovente's badge (the owner's sheet, 2026-12-01): our round R as a gold ring and an italic R standing on the paint,
-// the paint showing between them (transparent; the material cuts it at alpha 0.5). Drawn white: the material is gold.
+// The Rovente's badge: our round R as a solid gold face with an italic R and a fine ring cut out of it (transparent; the
+// material cuts it at alpha 0.5; the black under it shows through). Drawn white: the material is gold.
 export function goldBadgeTex(n = 256): THREE.Texture {
   return once('badgeGold' + n, () => {
     const [c, g] = canvas(n, n), h = n / 2;
     g.clearRect(0, 0, n, n);
-    g.strokeStyle = '#ffffff'; g.lineWidth = n * 0.095; g.beginPath(); g.arc(h, h, h * 0.85, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#ffffff'; g.font = `italic 900 ${n * 0.66}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(h, h, h * 0.995, 0, Math.PI * 2); g.fill();
+    // (2026-12-27: a solid gold face, the R and a fine ring cut through it)
+    g.globalCompositeOperation = 'destination-out';
+    g.strokeStyle = '#000000'; g.lineWidth = n * 0.022; g.beginPath(); g.arc(h, h, h * 0.86, 0, Math.PI * 2); g.stroke();
+    g.font = `italic 900 ${n * 0.6}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('R', h + n * 0.02, h + n * 0.045);
     return canvasTex(c, true);
   });

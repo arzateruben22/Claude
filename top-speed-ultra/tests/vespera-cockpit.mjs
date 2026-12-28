@@ -7,6 +7,7 @@
 // - the driver's lines: each dial inside the wheel's rim, no spoke over a needle, the brow under the rim's top edge;
 // - the thin rim: every fist closes on it (its inner faces a hair off the wood) at the grips, turned both ways;
 // - its cost on phones is no higher than the Tempesta's cockpit it replaces (on High: fewer draw calls, 65,000 triangles at most);
+// - the light strips of the OC Hypercar, the Rovente and the Halo: on what carries them, never drawn over a hand;
 // - the other cars: the table gives each its own cockpit, and their meshes and arms are the ones filed in
 //   tests/data/six-cockpits.json (made from the commit before this cockpit; --file writes a new one from this tree).
 import assert from 'node:assert/strict';
@@ -21,11 +22,15 @@ globalThis.document = { createElement: () => { const c = { width: 1, height: 1, 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }; globalThis.window ??= globalThis;
 const { outputFiles } = await build({
   stdin: { contents: `export { buildCockpit } from './src/preview/cockpit'; export { cockpitFor } from './src/preview/cockpits'; export { DASH, DIALS, dialAngle, RADIO_FM } from './src/ultra/vespera-mats';
-    export { CAR_IDS, shapeFor } from './src/preview/car-shape'; export * from './src/preview/spec'; export { buildBlockyArms, armLookOf } from './src/onfoot/blocky/arms'; export { lookFor } from './src/game/drivers'; export { STATIONS } from './src/game/audio/Radio'; export { PlayerCar } from './src/game/vehicle/PlayerCar'; export { Vector3, Matrix4, Euler, Raycaster } from 'three';`, resolveDir: process.cwd() },
+    export { CAR_IDS, shapeFor, seatOffset } from './src/preview/car-shape'; export * from './src/preview/spec'; export { buildBlockyArms, armLookOf } from './src/onfoot/blocky/arms'; export { lookFor } from './src/game/drivers'; export { STATIONS } from './src/game/audio/Radio'; export { PlayerCar } from './src/game/vehicle/PlayerCar'; export { Vector3, Matrix4, Euler, Raycaster } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty' },
-  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
+  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true', __HALO__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+/** the points a mesh draws: the hands keep a second pose in the same buffers, put away by the draw range until a hand moves */
+const drawn = (g) => { const n = g.index ? Math.min(g.index.count, g.drawRange.count) : 0; return g.index ? new Set(g.index.array.subarray(0, n)) : null; };
+/** the same for the hands alone (their `aHand`), whose other pose is in the buffers beside the drawn one; null for anything else */
+const part = (g) => (g.attributes.aHand ? drawn(g) : null);
 const make = (quality, mirrors = 'env') => M.cockpitFor('oc_vespera', { car: 'rossini-corsa', quality, mirrors, body: false });
 const read = (ck) => ck.group.userData.vespera(), run = (ck, s, d) => { ck.setInstruments(d); for (let i = 0; i < Math.round(s * 60); i++) ck.update(1 / 60); return read(ck); };
 const near = (a, b, e, w) => assert.ok(Math.abs(a - b) <= e, `${w}: ${a} for ${b}`);
@@ -135,13 +140,34 @@ test('it costs no more than the Tempesta\'s cockpit, and every corner is finite'
     for (const n of ['cluster', 'windscreen', 'steering-wheel', 'cockpit-door', 'movers', 'tell-tales']) assert.ok(g.getObjectByName(n), n);
   }
 });
+test('the cabins\' light strips lie on what carries them, and nothing draws them over a hand', () => {
+  // (2026-12-28: single blue pixels on Tyrone's knuckle in the OC Hypercar. A strip's depth offset grew with its slope, so one seen edge-on was pulled forward by centimetres: the dash's line, 15 cm behind the hand, came out over it. The offset is
+  // fixed now and pulls by hundredths of a millimetre, so every strip has to lie clear by itself: the doors' had 24 points inside the armrest, up to 4.4 mm deep, and of the display's line half its points in the OC Hypercar and none in the Rovente could be seen: it lay under the hood)
+  const eye = new M.Vector3(), rc = new M.Raycaster(), p = new M.Vector3(), d = new M.Vector3();
+  for (const [car, body] of [['oc-hyper', null], ['rossini-scarlatta', null], ['vela-e', 'oc_halo']]) for (const quality of ['phone', 'high']) {
+    const ck = M.cockpitFor(body, { car, quality, mirrors: 'env', body: false }), strips = [], solid = [], why = `${body ?? car} ${quality}`; ck.group.updateMatrixWorld(true);
+    ck.group.traverse((o) => { if (!o.isMesh) return; const m = [].concat(o.material)[0]; if (m.polygonOffset) strips.push(o); else if (!m.transparent) solid.push(o); }); ck.wheel.traverse((o) => { if (solid.includes(o)) solid.splice(solid.indexOf(o), 1); });
+    assert.ok(strips.length, why); for (const o of strips) { const m = [].concat(o.material)[0]; assert.equal(m.polygonOffsetFactor, 0, why + ': an offset that grows with the slope'); assert.ok(m.polygonOffsetUnits <= -1 && m.polygonOffsetUnits >= -32, why); }
+    if (body) continue;
+    { const S = M.shapeFor(car), a = M.seatOffset(S), b = S.eyeNudge ?? [0, 0, 0]; eye.set(M.EYE.x + a[0] + b[0], M.EYE.y + a[1] + b[1], M.EYE.z + a[2] + b[2]); }   // (this car's own driver's eye)
+    const n = { door: 0, inside: 0, display: 0, seen: 0 };
+    for (const o of strips) for (let i = 0, q = o.geometry.attributes.position; i < q.count; i++) {
+      p.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); const door = Math.abs(p.x) > 0.44 && p.y > 0.55, display = p.z > -0.725 && p.z < -0.655 && p.y > 0.66 && p.y < 0.74 && p.x > -0.6 && p.x < -0.12; if (!door && !display) continue;
+      const far = p.distanceTo(eye); rc.set(eye, d.copy(p).sub(eye).normalize()); rc.far = far; const h = rc.intersectObjects(solid, false)[0], deep = h ? (far - h.distance) * 1000 : 0;
+      if (door) { n.door++; if (deep > 0.05 && deep < 12 && h.object.name === 'tan') n.inside++; } else { n.display++; if (deep < 0.05) n.seen++; }
+    }
+    assert.ok(n.door > 100, `${why}: ${n.door} points of the doors' strips`); assert.equal(n.inside, 0, `${why}: ${n.inside} points of a door's strip inside the armrest`); if (process.argv.includes('--say')) console.log(why, JSON.stringify(n)); assert.ok(n.display >= 30 && n.seen >= n.display * 0.9, `${why}: ${n.seen} of ${n.display} points of the display's line are seen`);
+  }
+});
+
 test('the other cars\' cockpits and arms are untouched', () => {
-  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const a = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); };
+  const sum = (g) => { const h = createHash('sha1'); g.updateMatrixWorld(true); g.traverse((o) => { h.update(o.name + o.type + o.matrixWorld.elements.join() + o.renderOrder + o.visible); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const q = o.geometry.attributes[k], seen = part(o.geometry), a = seen ? q.array.slice() : q.array; h.update(k); if (seen) for (let i = 0; i < q.count; i++) if (!seen.has(i)) a.fill(0, i * q.itemSize, (i + 1) * q.itemSize); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } if (o.geometry.index) h.update(Buffer.from(o.geometry.index.array.buffer, 0, part(o.geometry) ? o.geometry.drawRange.count * o.geometry.index.array.BYTES_PER_ELEMENT : undefined)); for (const m of [].concat(o.material)) h.update([m.name, m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity, m.envMapIntensity, m.opacity, m.side].join('|')); }); return h.digest('hex').slice(0, 16); };
   const now = {};
   for (const car of M.CAR_IDS) for (const quality of ['phone', 'high']) {
     now[`${car} ${quality}`] = sum(M.cockpitFor(null, { car, quality, mirrors: 'live', body: false }).group);
     now[`arms ${car} ${quality}`] = sum(M.buildBlockyArms({ look: M.armLookOf(null, M.lookFor('closer', 'm', 1)), quality, room: M.shapeFor(car).armRoom, rim: car === 'rossini-scarlatta' ? 'scarlatta' : 'shared', roundTach: /gt|brio|corsa/.test(car) }).group);
   }
+  // (2026-12-23, everyone's hands: the driver's arms are new ones, so the twelve `arms` sums were taken again. Of the cockpits only the OC Hypercar's two changed, and those were stale: 81bd056cd's own code gives the same new sums. 2026-12-24: the twelve again, for the shallower hollow beside the thumb; no cockpit moved. 2026-12-28: the twelve again, of what is drawn alone: the hands' put-away pose hung on which arms a test had built first; and the OC Hypercar's two and the Rovente's two, for the light strips in the doors and over the display)
   const file = new URL('./data/six-cockpits.json', import.meta.url);
   if (process.argv.includes('--file')) writeFileSync(file, JSON.stringify(now, null, 1) + '\n');
   assert.ok(existsSync(file)); assert.deepEqual(now, JSON.parse(readFileSync(file, 'utf8')));

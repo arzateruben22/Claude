@@ -2,6 +2,7 @@
 // building 61, its court and the frontage in onfoot/venues/sportsbar/{def,outside}.
 // Keep this in the district batch so driving past doesn't load the on-foot venue.
 import type { Batch } from './StreetMesh';
+import { BAR_SIGN } from '../../onfoot/venues/sportsbar/brand';
 import { PATIO_TABLES } from '../../onfoot/venues/sportsbar/layout';
 import { asphalt, curb, pole, stall } from './ParkingCourt';
 import { key } from './StreetGraph';
@@ -57,7 +58,8 @@ export function cantina(b:Batch) {
       if(row===3 && (i===5||i===7)) paint(x,z,2.52,5.3,0x356aa5);
       if(row===2 && i===3) for (let k=-2;k<=2;k++) paint(x,z+k*1.1,.5,.13,0xc3f23a);
       const car=carAt('stoppage',row,i);
-      stall(b,x,z,car?.face??(row%2?Math.PI:0),-.034,car??(i%3 ? -1 : -2));
+      // (bay 3 of row 2 is yours: no stop, as in src/onfoot/venues/sportsbar/lot.ts)
+      stall(b,x,z,car?.face??(row%2?Math.PI:0),-.034,car??(row===2 && i===3 ? -3 : i%3 ? -1 : -2));
     }
   });
   for(const [x,z] of BAR_POLES) pole(b,x,z,6,z===-9383.5);
@@ -183,6 +185,9 @@ export function paintCantina(c:CanvasRenderingContext2D) {
   c.textAlign='center'; c.textBaseline='middle';
   c.fillStyle='#1b1c20'; c.fillRect(0,0,512,40);
   c.fillStyle='#141315'; c.fillRect(0,0,256,40);
+  // the name for the direction boards on the way there (COURT_GUIDES; the building's own two boards start below it, at 945)
+  c.fillStyle='#fff1cf'; c.font='italic bold 23px Georgia, serif'; c.fillText(BAR_SIGN,128,12,228);
+  c.fillStyle='#141315'; c.fillRect(0,24,256,16);
   // the line under the name, right of the board's arrow (the name is lit tube: ../lotNeon.ts)
   c.fillStyle='#fff1cf'; c.font='bold 9px sans-serif'; c.fillText('SPORTS  BAR  &  CANTINA',174,31,160);
   c.translate(256,0);

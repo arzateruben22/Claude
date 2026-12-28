@@ -6,8 +6,13 @@
 // Under the music and never sharp: the sirens keep to 500 to 1,500 Hz through a band-pass, everything fades with distance,
 // and the sirens and the rotor step back while the radio talks. It goes through the ambient slider. The voices are built
 // once as a run begins and only their levels move after that, so nothing is loaded or decoded while you drive.
+//
+// One thing is over everything: Heat 5's shouted warning (owner, 2026-12-27: "a super loud voice effect"; radio/heat5.mp3).
+// It has a way out of its own, past the compressor that would hold it down, and all the rest (music, engine, sirens) steps
+// back for it and comes back over a second. How loud it can get is fixed (`Over`, AudioEngine): the slider's end is its end.
 
 import { clamp } from '../util';
+import { bytesOf } from './bytes';
 import { lengthOf, speak, SPEAKERS } from './radioVoice';
 
 /** what it is told each frame */
@@ -18,6 +23,8 @@ export interface PursuitHear {
   jets: number;                                  // s to the pass once it is called, else -1
   flat: number; nitro: number; link: number; v: number;      // s left; the chain; m/s
 }
+/** the shout's own way out, and the level of all the rest, which steps back for it */
+export interface Over { to: AudioNode; rest: AudioParam }
 interface Siren { osc: OscillatorNode; lfo: OscillatorNode; gain: GainNode; pan: StereoPannerNode | null; level: number; from: number }
 
 /** the sirens by heat: from which heat, how it sings (Hz, how far, how often a second), its level, its place left to right */
@@ -30,6 +37,8 @@ export const SIRENS = [
 ] as const;
 export const ROTOR = [0, 0, 0, 0.24, 0.95, 1.1] as const;     // the helicopter's level by heat (the news one far off at Heat 3)
 const RADIO = 0.36;                        // the police radio's level
+export const STEP_BACK = 0.2;              // what is left of everything else under the shout (-14 dB)
+const HOT = 6;                             // how hard the made voice is driven when it has to shout
 const ROTOR_HZ = 11.5;                     // blade beats a second
 /** how loud a siren is this far away (m): full beside you, a third at 100 m, a murmur when none is in sight */
 export const distance = (m: number) => (m < 0 ? 0.16 : clamp(1 / (1 + (m / 45) ** 1.5), 0.16, 1));
@@ -43,14 +52,14 @@ export class PursuitSound {
   private readonly rims: GainNode;
   private readonly hum: OscillatorNode; private readonly humG: GainNode;                       // the boom's body, the nitro's thump
   private readonly voice: OscillatorNode; private readonly voiceG: GainNode; private readonly form1: BiquadFilterNode; private readonly form2: BiquadFilterNode;
-  private readonly hiss: GainNode; private readonly stat: GainNode; private readonly radio: GainNode;
+  private readonly hiss: GainNode; private readonly stat: GainNode; private readonly radio: GainNode; private readonly shout: GainNode;
   private readonly sources: AudioScheduledSourceNode[] = [];
-  private readonly clips = new Map<string, AudioBuffer>(); private playing: AudioBufferSourceNode | null = null;
+  private readonly clips = new Map<string, AudioBuffer>(); private playing: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private quiet = true; private talk = 0; private boomed = 0; private wasNear = -1; private rel = 0;
   dead = false;
-  said: { id: string; clip: boolean; secs: number }[] = [];     // (tests)
+  said: { id: string; clip: boolean; secs: number; shout: boolean }[] = [];     // (tests)
 
-  constructor(private readonly ctx: BaseAudioContext, bus: AudioNode, noise: AudioBuffer) {
+  constructor(private readonly ctx: BaseAudioContext, bus: AudioNode, noise: AudioBuffer, private readonly over: Over) {
     const G = (v: number, to: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
     const F = (type: BiquadFilterType, hz: number, q: number, to: AudioNode) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; f.connect(to); return f; };
     const O = (type: OscillatorType, hz: number, to: AudioNode | AudioParam) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = hz; o.connect(to as AudioNode); o.start(); this.sources.push(o); return o; };
@@ -74,9 +83,10 @@ export class PursuitSound {
     this.rims = G(0, this.out); N(1.4, F('bandpass', 2300, 3, this.rims)); O('square', 71, F('bandpass', 560, 4, G(0.5, this.rims)));
     this.humG = G(0, this.out); this.hum = O('sine', 46, this.humG);
     // the radio: buzz and hiss through two formants, then the little speaker: thin, clipped, narrow
-    this.radio = G(RADIO, this.out);
-    const curve = new Float32Array(257); for (let i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 3.2);
-    const clip = ctx.createWaveShaper(); clip.curve = curve;
+    this.radio = G(RADIO, this.out); this.shout = G(0, over.to);
+    const W = (drive: number) => { const c = new Float32Array(257), w = ctx.createWaveShaper(); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * drive); w.curve = c; return w; }, clip = W(3.2);
+    // (the made voice shouting, when there is no recording: driven hard, which is also what keeps it inside the ceiling)
+    const hot = W(HOT); this.radio.connect(hot); hot.connect(this.shout);
     clip.connect(F('highpass', 480, 0.7, F('lowpass', 2900, 0.8, this.radio)));
     this.voiceG = G(0, clip); this.form1 = F('bandpass', 500, 5, this.voiceG); this.form2 = F('bandpass', 1500, 7, this.voiceG);
     this.voice = O('sawtooth', 120, this.form1); this.voice.connect(this.form2);
@@ -84,10 +94,10 @@ export class PursuitSound {
     this.stat = G(0, F('bandpass', 1700, 0.5, this.radio)); N(1.3, this.stat);
   }
 
-  /** the owner's recordings, decoded while the run is being prepared; a line without one keeps the made voice */
+  /** the recordings, decoded while the run is being prepared; a line without one keeps the made voice */
   async load(clips: Record<string, string>, id: (path: string) => string) {
     for (const [path, url] of Object.entries(clips)) {
-      try { const b = await this.ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()); if (this.dead) return; this.clips.set(id(path), b); } catch { /* the made voice, then */ }
+      try { const b = await this.ctx.decodeAudioData(await bytesOf(url)); if (this.dead) return; this.clips.set(id(path), b); } catch { /* the made voice, then */ }
     }
   }
 
@@ -136,18 +146,42 @@ export class PursuitSound {
     g.cancelScheduledValues(t); f.cancelScheduledValues(t); f.setTargetAtTime(from, t, 0.002); f.setTargetAtTime(to, t + 0.02, fall * 0.6); g.setTargetAtTime(level, t, 0.006); g.setTargetAtTime(0, t + 0.05, fall);
   }
 
-  /** the radio says a line: at most `show` s of it, clicks and all. Returns how long it talks (s). */
-  say(id: string, from: string, text: string, show: number) {
+  /** a recording, through a level of its own, so it can be faded out by itself */
+  private play(clip: AudioBuffer, to: AudioNode, at: number) {
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(); src.buffer = clip; src.connect(gain); gain.connect(to); src.start(at);
+    this.playing = { src, gain }; return src;
+  }
+  /** the recording that plays is over: faded in a few hundredths of a second, never cut dead (that ticks) */
+  private cut() {
+    const p = this.playing, t = this.ctx.currentTime; this.playing = null; if (!p) return;
+    p.gain.gain.setTargetAtTime(0, t, 0.012); try { p.src.stop(t + 0.1); } catch { /* it had ended */ }
+  }
+  /** the shout has the air for `secs` s: everything else steps back at once, and comes back over a second. 0: no shout, or it is over now */
+  private clear(secs: number) {
+    const t = this.ctx.currentTime, S = this.shout.gain, R = this.over.rest; S.cancelScheduledValues(t); R.cancelScheduledValues(t);
+    if (secs) { S.setTargetAtTime(1, t, 0.003); R.setTargetAtTime(STEP_BACK, t, 0.02); }
+    S.setTargetAtTime(0, t + secs, 0.02); R.setTargetAtTime(1, t + secs, 0.35);
+  }
+  /** the radio says a line: at most `show` s of it, clicks and all; `shout`: over everything, `wait` s from now (the page's sound is still coming up). Returns how long it talks (s). */
+  say(id: string, from: string, text: string, show: number, shout = false, wait = 0) {
     if (this.dead) return 0;
     const t = this.ctx.currentTime, V = this.voiceG.gain, H = this.hiss.gain, S = this.stat.gain, P = this.voice.frequency, A = this.form1.frequency, B = this.form2.frequency;
     for (const p of [V, H, S, P, A, B]) p.cancelScheduledValues(t);
     V.setTargetAtTime(0, t, 0.005); H.setTargetAtTime(0, t, 0.005);
-    try { this.playing?.stop(); } catch { /* it had ended */ } this.playing = null;
-    const open = 0.16, clip = this.clips.get(id);
-    let secs = 0;
+    this.cut();
+    const clip = this.clips.get(id), done = (secs: number) => {
+      this.talk = secs; this.clear(shout ? secs : 0); this.said.push({ id, clip: !!clip, secs, shout }); if (this.said.length > 40) this.said.shift();
+      return secs;
+    };
+    if (clip && shout) {     // (it has its own clicks and static, so it starts now, with the fifth star)
+      S.setTargetAtTime(0, t, 0.005);
+      this.play(clip, this.shout, t + wait);
+      return done(wait + clip.duration);
+    }
+    const open = 0.16; let secs = 0;
     if (clip) {
       this.radio.gain.setTargetAtTime(RADIO, t, 0.01);
-      const s = this.ctx.createBufferSource(); s.buffer = clip; s.connect(this.radio); s.start(t + open); s.stop(t + open + show * 1.5); this.playing = s; secs = Math.min(clip.duration, show * 1.5);
+      this.play(clip, this.radio, t + open).stop(t + open + show * 1.5); secs = Math.min(clip.duration, show * 1.5);
     } else {
       const line = speak(text, SPEAKERS[from] ?? SPEAKERS.Dispatch, show - open - 0.14), a = t + open; secs = lengthOf(line);
       for (const s of line) {
@@ -155,14 +189,13 @@ export class PursuitSound {
         V.setTargetAtTime(s.loud * 0.9, at, 0.01); H.setTargetAtTime(s.hiss * 0.2, at, 0.006);
       }
       // (one voice as loud as the next: a high one came out twice as loud, and Heat 3's line drowned Heat 4's helicopter)
-      this.radio.gain.setTargetAtTime(RADIO * (SPEAKERS[from] ?? SPEAKERS.Dispatch).level, t, 0.01);
+      this.radio.gain.setTargetAtTime((shout ? 1 : RADIO) * (SPEAKERS[from] ?? SPEAKERS.Dispatch).level, t, 0.01);
       V.setTargetAtTime(0, a + secs, 0.02); H.setTargetAtTime(0, a + secs, 0.02);
     }
     // the key goes down (a click, static), the static sinks under the voice, the key comes up
     S.setTargetAtTime(0.42, t, 0.002); S.setTargetAtTime(0.1, t + 0.02, 0.012); S.setTargetAtTime(0.05, t + open, 0.03);
     S.setTargetAtTime(0.34, t + open + secs + 0.02, 0.004); S.setTargetAtTime(0, t + open + secs + 0.07, 0.014);
-    this.talk = open + secs + 0.1; this.said.push({ id, clip: !!clip, secs }); if (this.said.length > 40) this.said.shift();
-    return this.talk;
+    return done(open + secs + 0.1);
   }
 
   /** everything down to nothing (a pause, the run's end); the next update brings it back */
@@ -170,12 +203,12 @@ export class PursuitSound {
     if (this.quiet || this.dead) return; this.quiet = true; this.talk = this.boomed = 0; const t = this.ctx.currentTime;
     for (const s of this.sirens) { s.gain.gain.cancelScheduledValues(t); s.gain.gain.setTargetAtTime(0, t, 0.08); }
     for (const g of [this.rotor, this.roar, this.rush, this.rims, this.humG, this.voiceG, this.hiss, this.stat]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.06); }
-    try { this.playing?.stop(); } catch { /* it had ended */ } this.playing = null;
+    this.cut(); this.clear(0);
   }
   /** the run is left: its voices stop, so a menu or Free Drive pays nothing for them */
   dispose() {
-    if (this.dead) return; this.hush(); this.dead = true;
+    if (this.dead) return; this.hush(); this.clear(0); this.dead = true;
     const end = this.ctx.currentTime + 0.4; for (const s of this.sources) { try { s.stop(end); } catch { /* not started */ } }
-    setTimeout(() => { try { this.out.disconnect(); } catch { /* gone */ } }, 600);
+    setTimeout(() => { try { this.out.disconnect(); this.shout.disconnect(); } catch { /* gone */ } }, 600);
   }
 }
