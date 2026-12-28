@@ -228,24 +228,24 @@ ok(a.fast && a.wake && !a.fresh, `${a.mph} mph, 600 m before the turn (${JSON.st
 await tidy('120 mph close to the turn', { column: false });
 
 console.log('the exit ahead');
-await ev(() => hm.exitAhead()); await sleep(900);
+await ev(() => hm.exitAhead()); await p.waitForFunction(() => hm.prompt()?.w > 120, null, { timeout: 6000 }).catch(() => {});   // (a slow picture)
 a = await look(); ok(a.prompt?.w > 120 && /^Exit/.test(a.prompt.says), `an exit to the streets ahead opens it: "${a.prompt?.text}"`);
-await sleep(5200); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
+await sleep(5200); await p.waitForFunction((thin) => hm.prompt()?.w <= thin, THIN, { timeout: 4000 }).catch(() => {}); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
 await tidy('exit ahead, the prompt open', { open: true });
 await tidy('exit ahead, the prompt folded');
 await ev(() => { const g = window.__game; hm.hold(false); g.fastForward(6, {}, 26); hm.hold(true); }); await sleep(400);
 a = await look(); ok(a.prompt?.w <= THIN, `nearer the same exit it stays folded ("${a.prompt?.says}", ${a.prompt?.w} px)`);
-// (both taps in the page, one HUD update apart: a slow frame here is longer than a double tap)
+// (both taps in the page; the game lets a second one through after 600 ms, and a slow machine needs longer than that to draw the key: so the clock reads 300 ms for it)
 a = await ev(async () => {
   const g = window.__game, t = performance.now(), next = () => new Promise((r) => setTimeout(r, 10));
   document.querySelector('.street-prompt').click(); g.sendHud();
   while (!document.querySelector('.tbtn.auto') && performance.now() - t < 3000) await next();
-  const key = document.querySelector('.tbtn.auto'), ms = Math.round(performance.now() - t); key?.click();
+  const key = document.querySelector('.tbtn.auto'), ms = Math.round(performance.now() - t); performance.now = () => t + 300; key?.click(); delete performance.now;
   const twice = g.autoDriving; await new Promise((r) => setTimeout(r, 700)); if (!twice) key?.click();
   const later = g.autoDriving; g.setAutoDrive(false);
   return { route: !!g.routeTarget, gone: !document.querySelector('.street-prompt'), ms, twice, later };
 });
-ok(a.route && a.gone && !a.twice && a.later, `a tap starts the route and Auto-drive's key takes its place; a double tap (${a.ms} ms) does not switch that on (${a.twice}), a tap later does (${a.later})`);
+ok(a.route && a.gone && !a.twice && a.later, `a tap starts the route and Auto-drive's key takes its place; a double tap (300 ms; the key drawn after ${a.ms} ms) does not switch that on (${a.twice}), a tap later does (${a.later})`);
 
 console.log('the window itself');
 await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); });
