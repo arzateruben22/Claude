@@ -96,14 +96,14 @@ const errors = [], shaderErrors = [];   // (a program that does not compile draw
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
 const who = arg('who', '');
-await page.addInitScript(({ car, kit, vespera, quality, style, who }) => {
+await page.addInitScript(({ car, kit, vespera, quality, style, who, night }) => {
   if (kit || vespera || who === 'luna') localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
     epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
     owned: [...(kit ? ['butterfly_doors'] : vespera ? ['oc_vespera'] : []), ...(who === 'luna' ? ['luna'] : [])], equipped: kit ? { doors: 'butterfly_doors' } : vespera ? { body: 'oc_vespera' } : {} }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true,
-    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: process.argv.includes('--night') ? 'night' : 'day', weather: 'clear',
+    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: night ? 'night' : 'day', weather: 'clear',
     ...(who ? { v: 9, character: who, packTest: true, presentation: who === 'chad' ? 'm' : 'f' } : {}) }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
   if (vespera) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: ['rossini-gt', car], car }));
@@ -203,7 +203,7 @@ await page.addInitScript(({ car, kit, vespera, quality, style, who }) => {
       rec.last = f.px;
     }
   });
-}, { car, kit, vespera, quality, style, who });
+}, { car, kit, vespera, quality, style, who, night: flag('night') });
 
 const deg = (r) => (r * 180) / Math.PI;
 const gameDt = (ms) => Math.min(1 / 16, Math.max(1 / 144, ms / 1000));
