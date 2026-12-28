@@ -35,9 +35,12 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 | 2 | `session_0192s8Y4DxmvAbuJSTbzmbtH` | `hud` (handed over 3:25 PM PT) |
 | 3 | `session_0192s8Y4zyTD2uLcXMfDy46E` | `pace` (handed over 3:23 PM PT) |
 | 4 | `session_0192s8Y4jUnyRBsmGK2SnUZW` | `swat` (handed over 3:53 PM PT) |
-| 5 | `session_0192s8Y4ArFEbU1zbpU7s9Yt` | `shout` (handed over 3:40 PM PT), then `parked` |
+| 5 | `session_0192s8Y4ArFEbU1zbpU7s9Yt` | `shout` (handed over 3:40 PM PT) |
 | 6 | `session_0192s8Y3GjvEBPkZo6rdckkK` | the joined game, tested early: `claude/v117-try` (face, hud, pace, swat, shout, arm merged, both conflicts resolved: keep both sides, the radio voice Command has seed 10). First result: the walls end only 5 of 600 runs and don't make Heat 5 clearly harder; `CHASE.swat.drag` is being measured |
 | 7 | `session_0192s8Y4cycZgVFXVWWEBeEV` | `arm` (handed over 4:14 PM PT) |
+| 8 | `session_0192s8Y2NPERFdCG6bPSFyV3` | `parked` (handed over 4:24 PM PT, built but not proven). 4:34 PM PT: the settling picture no longer trembles (all 16 cases; 124 of 128 pass, the 4 misses are "finer than the first" at night). In repair: bright hood vents, the washed-out badge, white paint too blue, black night glass |
+
+**All eight jobs are joined on `claude/v117-try`** (0af0238b0, 4:26 PM PT; three small conflicts resolved, tsc 0, built). On the main machine since 4:28 PM PT: 27 broad test groups on it and a second cross-check (the Garage, the walk round the parked car, weight and memory on a phone, the joins and the tests); its lists go to the helpers. The release list has 102 lines.
 
 **The joined game was reviewed** (four readers, four sceptics, done 4:07 PM PT): 29 confirmed faults, one list per job in `control/v117-review-2026-12-27/` on `claude/v117-try`, each with the helper that owns it. The release list now has 96 jobs, every regression group included.
 
