@@ -1,5 +1,45 @@
 # Project OC: progress log
 
+## 2026-12-27, 7:26 PM PT: v118 is live (both links), built from 1f07e50e1 (game code of 789cded20)
+- **In it (the last two of Sunday's eight jobs, and what v117 left):**
+  - **The parked car in HD:** on the free look, Retro Low, at Diamond Boulevard and Vega & Vinnie's: smooth, shiny paint (it was blotchy), clean edges, calm asphalt round it (it had camouflage patches), dark vents, white paint that is white, a real shade under it, a
+    neon haze in the glass at night. It gets finer while you and the car stand still.
+  - **The new Garage:** every car in one row, the Ultra cars in the same rotation, each with its rarity badge (Common, Rare, Epic, Ultra) and foil; the colour list with the same badges, the Ultra colours among the rest; the Founder Edition's own page: its reveal on the
+    turntable, emblem, number plate, the dial that burns past 150 mph. The OC Vespera's page the same way. Turning the phone keeps your place. Every card can be read out by a screen reader.
+  - **Small repairs:** a tap on "Park" or "Back to freeway" at the moment the button folds away counts now (it missed 4 of 4). The Golden Ribbon: no more driving through a car at its foot (200 of 200 rides clean; it was 2 of 200), and it comes in 1 of 23.8 runs that hold
+    Heat 5 a minute (1 in 25 is meant). In Pursuit the view from the seat shows the minimum speed, red while you are under it. The map turned on past 100 mph says when it comes. A best score is kept when the phone throws the hidden page away.
+- **Not said any more in the Garage:** "nothing here costs real money" (it wouldn't stay true); test mode still shows its own line in the store.
+- **Live:** main `1798428362-ce26`, V&V `1798428365-c08f`; game.js and parts.js have the built files' sums.
+- **Tests, on the exact code that went live (789cded20; the release build is byte for byte the tested one), against v117:** the last round after the parked car joined, on seven machines: 41 jobs pass; nothing fails that v117 passes. With the round before it (the same code
+  without the parked car): 108 jobs. Failing on both versions, not blockers: `park` (one-frame ground colour jump 40.9, limit 36, same on v117), `reg-social` 14/15 alone (its chat group is unsteady on v117 too), `vespera`, `autopilot` ring, the deadlock freeway lines,
+  `reg-scar` (4), `reg-phone` 51/52. `hud-map` 49/49 here. `ribbon`: every line held (34 rules, 200 rides) but the process did not exit, so it is not counted as a pass. The parked car's three "finer than the first" lines at night and one "settled" line were the test's fault: against
+  a picture twice as fine, the settled car is closer than the first frame in 12 of 12; v117 fails that rule. Retro Low graphics memory: at most +4.5 MB (limit 6; a model in Chromium, Rovente, Vespera and night not measured). Tap tour of the finished page: no page errors.
+- Not run: a real iPhone.
+
+
+## 2026-12-27 6:35 PM PT: what later tests showed about v117 (corrections to its log below)
+
+- **The Park and "Back to freeway" button** (v117's folding button): a tap at the very moment it folds, 5.0 to 5.3 s after it comes, missed 4 times out of 4. Not known when v117
+  went live. Repaired in v118: 11 of 11 parked, each once.
+- **The Golden Ribbon**: in about 2 of 200 rides the car could pass through another car at the ribbon's foot. Repaired in v118 (200 rides clean).
+- **`door`** (getout-doors, gaps between callbacks): failed twice on v117 on a busy machine: 288.8 and 320.3 ms, then 294.7, 298 and 264.1 ms, against a limit of 250. v116 wasn't measured
+  beside it, so whether v117 is slower there is not known.
+- **The Autopilot ring that goes out before you reach it** is in v116 as well (17 m short there); it isn't v117's doing.
+- **`loopbtn`**'s one failure ("Ride again" didn't ride): not seen again. In 68 test rides, 2 ended before the ribbon because the run itself was over; the test didn't look at that.
+- **`reg-social`** (the chat's voice check) was clean in 4 runs alone on both versions: load, not a fault.
+
+## 2026-12-27 6:26 PM PT: the first video pack is with the owner
+
+- `OCUltra_VideoPack_2026-12-27.zip`, 175.6 MB, not in the repo: WHATS_NEW, FACTS, STORY, CREDITS, `MEDIA/` (four trailers from PR #66, 21 pictures, the logo and
+  the app icon, LIST.md) and `GAME/` (v117 as one offline page, the source of 648392e80, HOW_TO_RUN.md).
+- Checked: unzipped in an empty folder, opened with the network off: the menu came up, a drive started, 89 mph on the I-405, no page errors. The source built
+  there with `npm install && npm run build` and gave the live page byte for byte. The first zip (6:25 PM) had left out `ios-app/fonts`, which the build needs; the second has them.
+- Left out or removed: both `.env.example` files, `tools/session-kit` (helper scripts with the account's name), `tests/out`, `launch-kit`, `owner-refs`, `control`,
+  `codex-prompts`, the project notes, the iPhone wrapper but its fonts, `server/rooms/package-lock.json`. No key, token, certificate, real e-mail, phone number or address was found in the
+  source, the documents, the page or the media (searched by pattern).
+- Missing, and said so: gameplay recordings at 60 fps with sound. The recorder is `tools/video-pack/` on `claude/video-pack-2026-12-27` (a virtual clock, one real
+  frame per 1/60 s at 1920x1080, the game's own sound rendered with it); ten machines record about 30 clips from v118's code with it.
+
 ## 2026-12-27, 5:54 PM PT: v117 is live (both links), built from 648392e80
 - **In it (six of Sunday's eight jobs; the parked car in HD and the new Garage follow in the next version):**
   - **Getting out:** the arms go with you: the left hand lets go of the wheel, reaches for the door, rests on the sill and drops; the long black sleeve is gone (it covered 21.7 % of the picture, now 7.7 % at most). The OC Hypercar's number plate moves with

@@ -56,8 +56,10 @@ await p.evaluate(() => {
   const shown = (e) => { if (drawn(e) <= 0.95) return false; const b = box(e); return b.l >= -1 && b.t >= -1 && b.r <= innerWidth + 1 && b.b <= innerHeight + 1; };
   // the parts a prompt or the map must keep clear of (the map's ring stands for the map)
   const PARTS = ['.hud-plate', '.tbar .tbtn', '.hud-compass', '.hud-road', '.hud-bests', '.hud-drift', '.hud-ability', '.hud-thrustbtn', '.touch-steer', '.pedal', '.notice', '.venue-prompt', '.activity-guide',
-    '.corner.sky', '.hud-heat', '.hud-swat', '.heat-radio', '.activity-result', '.tag-hud', '.tag-line-ws', '.tag-moment', '.tag-splash', '.tag-result'];
+    '.corner.sky', '.hud-heat', '.hud-swat', '.heat-radio', '.hud-rear', '.activity-result', '.tag-hud', '.tag-line-ws', '.tag-moment', '.tag-splash', '.tag-result'];   // (.hud-rear: the rear view's frame, the game draws the picture inside it)
   window.hm = {
+    // the rear view's place for the window as it is now (it is measured twice a second on the drive)
+    rear() { g.rearAt = -1e9; if (g.rearShown()) g.rearPlace(innerWidth, innerHeight, innerHeight > innerWidth); return g.rearShown(); },
     hold(on) { g.sendHud(); g.testHold = on; g.paused = on; },
     map: () => shown(document.querySelector('.corner.map')) && shown(document.querySelector('.hud-compass')),
     prompt() { const e = document.querySelector('.venue-prompt'); return e && shown(e) ? { ...box(e), w: Math.round(e.offsetWidth), h: Math.round(e.offsetHeight), says: e.getAttribute('aria-label'), text: e.innerText.replace(/\s+/g, ' ') } : null; },
@@ -127,7 +129,7 @@ async function tidy(state, { column = true, open = false } = {}) {
   for (const s of PHONES) {
     await size(s);
     if (open) { await ev(() => document.querySelector('.venue-prompt')?.removeAttribute('data-folded')); await sleep(450); }
-    const r = await ev((safe) => { window.__game.sendHud(); hm.settle(); return { clash: hm.clashes(safe), col: hm.column() }; }, s[2]), up = s[0] < s[1], at = `${s[0]}x${s[1]}`;
+    const r = await ev((safe) => { hm.rear(); window.__game.sendHud(); hm.settle(); return { clash: hm.clashes(safe), col: hm.column() }; }, s[2]), up = s[0] < s[1], at = `${s[0]}x${s[1]}`;
     if (r.clash.length) bad.push(`${at}: ${r.clash.join(', ')}`);
     if (up && column && (r.col.n < 2 || new Set(r.col.left).size > 1 || new Set(r.col.right).size > 1 || new Set(r.col.gaps).size > 1)) bad.push(`${at}: the column's left ${r.col.left}, right ${r.col.right}, gaps ${r.col.gaps}`);
     await shot(`${state.replace(/\W+/g, '-')}-${at}`);
@@ -231,7 +233,8 @@ await tidy('120 mph close to the turn', { column: false });
 console.log('the exit ahead');
 await ev(() => hm.exitAhead()); await sleep(900);
 a = await look(); ok(a.prompt?.w > 120 && /^Exit/.test(a.prompt.says), `an exit to the streets ahead opens it: "${a.prompt?.text}"`);
-await sleep(5200); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
+// (folding takes it a moment more, one slow frame here: measured when it is done, at most 1.5 s on)
+await sleep(5200); await p.waitForFunction((w) => hm.prompt()?.w <= w, THIN, { polling: 50, timeout: 1500 }).catch(() => {}); a = await look(); ok(a.prompt?.w <= THIN && a.map, `5 s later it is a key again (${a.prompt?.w} px)`);
 await tidy('exit ahead, the prompt open', { open: true });
 await tidy('exit ahead, the prompt folded');
 await ev(() => { const g = window.__game; hm.hold(false); g.fastForward(6, {}, 26); hm.hold(true); }); await sleep(400);
@@ -275,6 +278,15 @@ a = await ev(() => ({ map: hm.map(), heat: document.querySelector('.app').datase
 ok(!a.map && !!a.heat, `the heat box has the corner, as before (heat ${a.heat}, the map ${a.map ? 'up' : 'hidden'})`);
 await ev(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(3, { throttle: 1 }, 45); hm.hold(true); }); await sleep(600);
 for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setCorner(c), corner); await sleep(500); await tidy(`Pursuit, the window ${corner}`, { column: false }); }
+// the police radio's line hangs under the rear view, in a car with its speed on its own dash too (this one: its speed box is short and
+// the rear view stands lower; until 2026-12-28 the line lay on it), a line of one row and one of two (made-up updates, so that they stand still)
+for (const [rows, line] of [['one row', 'SWAT One: SWAT wall, far left.'], ['two rows', "Unit 12: Suspect isn't stopping. Send backup."]]) {
+  await ev((line) => { const g = window.__game, hud = g.radioHud ??= g.ev.hud; g.ev.hud = (h) => hud({ ...h, pursuit: { ...h.pursuit, radio: line } }); g.sendHud(); }, line);
+  a = await ev(() => { const r = document.querySelector('.heat-radio'); return { rear: hm.rear(), line: !!r && !r.hidden && r.getBoundingClientRect().height }; });
+  ok(a.rear && a.line > 20, `the police on your tail and a radio line of ${rows}: both are up (${JSON.stringify(a)})`);
+  await tidy(`Pursuit, the radio's line under the rear view, ${rows}`, { column: false });
+}
+await ev(() => { const g = window.__game; g.ev.hud = g.radioHud; delete g.radioHud; g.sendHud(); });
 // the road's sign shows for 8 s after a new road: with the window off too it keeps clear of the heat box, and there is no Map key
 {
   const bad = [];
@@ -282,7 +294,8 @@ for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setC
     await ev((c) => window.__game.setCorner(c), corner); await size(s); await sleep(250);
     const r = await ev((safe) => {
       const g = window.__game, R = document.querySelector('.hud'), key = document.querySelector('.mapbtn'), at = s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round); };
-      g.sendHud(); R.setAttribute('data-road-new', ''); hm.settle();
+      g.sendHud(); R.setAttribute('data-road-new', ''); hm.settle(); hm.rear(); g.sendHud(); R.setAttribute('data-road-new', ''); hm.settle();   // (the rear view measures again with the sign up, as it does twice a second)
+     
       const out = { sign: hm.root().sign, clash: hm.clashes(safe), key: !!key && key.getBoundingClientRect().width > 0, road: at('.hud-road'), heat: at('.hud-heat') };
       g.rearAt = -1e9; const v = g.rearPlace(innerWidth, innerHeight, innerHeight > innerWidth); out.rear = [v.x, v.top, v.x + v.w, v.top + v.h].map(Math.round); g.rearAt = -1e9;
       R.removeAttribute('data-road-new'); return out;
