@@ -11,7 +11,8 @@ async function paint(plugins,qualities) {
     stdin:{resolveDir:process.cwd(), contents:`
       export * from './src/preview/car-dash';
       export {tachTextures} from './src/preview/car-gauges';`}});
-  const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'];
+  const browser=await chromium.launch({args}).catch(()=>chromium.launch({args,executablePath:'/opt/pw-browsers/chromium'}));
   try {
     const page=await browser.newPage();
     await page.addScriptTag({content:code.outputFiles[0].text});
