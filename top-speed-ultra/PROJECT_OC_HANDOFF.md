@@ -58,7 +58,21 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **ChatGPT's job now** (owner asked at 9:47 PM PT Dec 27): Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look at it, test it, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
 
-**On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. ChatGPT's trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged. **The owner halted all film work** (Dec 27, 10:13 PM PT): don't redraw the Rovente's shots, don't render anything new until they ask.
+**Back in work since 10:13 PM PT Dec 27** (owner: "continue this instead", over my line that these three were on hold since "Stop"). Work orders for every machine: `owner-refs/briefs/hands-halo-monarch-2026-12-27.md`.
+
+| job | branch | state (10:30 PM PT) |
+|---|---|---|
+| 1 everyone's hands | `claude/hands-join-2026-12-27` 5fe67ed15 (v119 + `claude/everyone-hands-2026-12-23` edab1894c; the chat that built them may not restart on another chat's word, so helper 3 joined it) | builds; the whole release list out in fifteen parts, the get-out films for all eight characters at helper 3 |
+| 2 the OC Halo joined with today's game | `claude/halo-join-2026-12-27` | conflicts being solved |
+| 3 how players get the Halo (Epic case item, 675 gems or 225 Style Credits, behind a switch like Luna's; speed never sold) | `claude/halo-rules-2026-12-27` | being built |
+| 4 the OC Monarch outside and its motion | `claude/monarch-2026-12-27` | being built; the owner's test build only, shown to them first |
+| 5 the OC Monarch's cockpit | `claude/monarch-cockpit-2026-12-27` | being built |
+
+Order into the live game: the Rovente's front (with the small repairs below), then the hands, then the Halo, each with its own release tests.
+
+**Small repairs from the four-reader review of v119** (no blocker found; they go live with the Rovente's front, `claude/v120-rc-2026-12-27`): `claude/swat-crash-2026-12-27` (a car that slides into the wall keeps its angle; nitro goes out at the end of a run; no nose dip with reduced motion; cones knock; a flying piece no longer fills the screen), `claude/hud-continue-2026-12-27` (no empty Busted bar beside a hazard's lanes, the minimum said once, the app's continue calls off the roadblock that was on its way and never lands in a SWAT wall's lane), `claude/join-circle-2026-12-27` (party guests when you join their circle).
+
+**ChatGPT's trailers.** Its trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged. **The owner halted all film work** (Dec 27, 10:13 PM PT): don't redraw the Rovente's shots, don't render anything new until they ask.
 
 **Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only. It merges v117 now; the main chat reviews and joins its steps.
 
