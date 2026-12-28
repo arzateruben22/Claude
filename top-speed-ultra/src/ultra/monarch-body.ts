@@ -171,6 +171,8 @@ export function cutBlock(rows: [number, number, number, number][], m: T.Matrix4,
   { const c = v(0, 0, 0).applyMatrix4(m), n = g.attributes.normal; let d = 0; for (let i = 0; i < n.count; i++) d += n.getX(i) * (pos[i * 3] - c.x) + n.getZ(i) * (pos[i * 3 + 2] - c.z); if (d < 0) { const x = g.index!; for (let i = 0; i < x.count; i += 3) { const a = x.getX(i + 1); x.setX(i + 1, x.getX(i + 2)); x.setX(i + 2, a); } g.computeVertexNormals(); } }
   return g;
 }
+/** the same sheet seen from behind: a pillar's inside is matt (glossy, it threw the sun back white through the glass) */
+const back = (g: T.BufferGeometry) => { const o = g.clone(), n = o.attributes.normal, x = o.index!; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); for (let i = 0; i < x.count; i += 3) { const a = x.getX(i + 1); x.setX(i + 1, x.getX(i + 2)); x.setX(i + 2, a); } return o; };
 /** triangles, each with its own flat normal */
 export function flat(tri: V3[][]): T.BufferGeometry { const pos: number[] = []; for (const t of tri) for (const p of t) pos.push(p.x, p.y, p.z); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex([...Array(pos.length / 3).keys()]); g.computeVertexNormals(); return g; }
 
@@ -201,7 +203,7 @@ export function buildShell(high: boolean): Shell {
 }
 function glasshouse(body: Kit, leaf: Kit, side: 1 | -1, high: boolean) {
   const S = (a: number, b: number) => houseS(a, b, high), H = (a: number, b: number, n = high ? 6 : 2) => lin(n).map((t) => a + (b - a) * t);
-  const dark = (k: Kit, a: number, b: number, h0: number, h1: number, c: Cell = 'black', o = 0) => cell(k, c, two(patch(house, S(a, b), H(h0, h1), side, o)));
+  const dark = (k: Kit, a: number, b: number, h0: number, h1: number, c: Cell = 'black', o = 0) => { const g = patch(house, S(a, b), H(h0, h1), side, o); cell(k, 'matt', back(g)); cell(k, c, g); };
   const pane = (k: Kit, a: number, b: number, h0: number, h1: number, key = 'glass') => k.add(key, patch(house, S(a, b), H(h0, h1, high ? 8 : 2), side));
   const g = .0035, foot = .03, hd = DOOR.h;
   // the windscreen, its dark surround, the A pillar
@@ -215,12 +217,12 @@ function glasshouse(body: Kit, leaf: Kit, side: 1 | -1, high: boolean) {
   for (const [a, b, h0, h1] of [[DOOR.frameA - .06, DOOR.frameA + .05, 0, .96], [4.95, 5.05, 0, .96], [5.96, 6.04, 0, .96], [DOOR.frameA, 6.1, hd - .03, hd + .02]]) dark(body, a, b, h0, h1, 'matt', -.012);
   // the quarter glass, and the gold pillar: the roof's blade turned down to the belt, wide above and narrow below
   const inner = (h: number) => 6.62 + .26 * (1 - h), outer = (h: number) => 7.42 - .1 * (1 - h);
-  const slant = (a: (h: number) => number, b: (h: number) => number, h0: number, h1: number, n: number, m: number, o = 0) => { const f: Surf = (t, h) => { const [q, w] = t < 0 ? [-t, 1] : [t, 1]; void w; return house(a(h) + (b(h) - a(h)) * q, h); }; return patch(f, lin(n), H(h0, h1, m), side, o); };
+  const slant = (a: (h: number) => number, b: (h: number) => number, h0: number, h1: number, n: number, m: number, o = 0) => { const f: Surf = (t, h) => house(a(h) + (b(h) - a(h)) * t, h); return patch(f, lin(n), H(h0, h1, m), side, o); };
   dark(body, 6 + g, 6.06, 0, hd); body.add('glass', slant(() => 6.06, inner, foot, hd, high ? 8 : 3, high ? 8 : 2)); cell(body, 'black', two(slant(() => 6.06, inner, 0, foot, high ? 8 : 3, 1))); dark(body, 6 + g, 6.62, hd, .985);
-  cell(body, 'gold', slant(inner, outer, 0, .985, high ? 26 : 8, high ? 12 : 3, .003)); cell(body, 'black', two(slant(inner, outer, 0, .985, 3, 3, -.01)));
+  cell(body, 'gold', slant(inner, outer, 0, .985, high ? 26 : 8, high ? 12 : 3, .003)); cell(body, 'matt', two(slant(inner, outer, 0, .985, high ? 16 : 6, high ? 8 : 3, -.016)));
   for (const [e, d] of [[inner, -1], [outer, 1]] as const) cell(body, 'gold', two(gridGeo(H(0, .985, high ? 12 : 3).map((h) => [.003, -.012].map((o) => { const p = house(e(h), h); p.x *= side; void d; const n = v(side * .9, .2, .3 * (e(h) - 6.9)).normalize(); return p.addScaledVector(n, o); })))));
   // the tailgate's glass
-  cell(body, 'black', two(slant(outer, () => 8.15, 0, .985, high ? 8 : 3, high ? 6 : 2))); pane(body, 8.15, 10, foot + .03, .9); dark(body, 8.15, 10, 0, foot + .03); dark(body, 8.15, 10, .9, .985);
+  { const g = slant(outer, () => 8.15, 0, .985, high ? 8 : 3, high ? 6 : 2); cell(body, 'matt', back(g)); cell(body, 'black', g); } pane(body, 8.15, 10, foot + .03, .9); dark(body, 8.15, 10, 0, foot + .03); dark(body, 8.15, 10, .9, .985);
   // the roof: the blade along its edge, thin over the windscreen and broad at the rear pillar, then the dark crown
   const low = (s: number) => .965 - .115 * sm(2.8, 7, s) + .115 * sm(7.5, 8.3, s), blade = houseS(0, 10, high), up = (s: number) => 1.0 + 1.42 * sm(1.6, 3.4, s) * (1 - sm(7.6, 8.6, s)) + .45;
   cell(body, 'gold', patch(top, blade, (s) => { const a = Math.max(.1, (low(s) - .9) * 10), b = up(s); return high ? [a, .9, 1, 1.15, 1.3, 1.6, 1.8, 2, 2.2, b].map((x, i, l) => (i && i < l.length - 1 ? clamp(x, a, b) : x)) : [a, 1, 1.5 > b ? b : 1.5, b]; }, side, .003));

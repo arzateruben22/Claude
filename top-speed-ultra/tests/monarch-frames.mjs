@@ -19,18 +19,19 @@ await page.addInitScript(({ s, body }) => {
 await page.goto(pathToFileURL(GAME).href);
 await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.loadbar'), null, { polling: 500 });
 await page.evaluate((p) => window.__game.start('free', p, null, { explicitStart: true }), place === 'street' ? 'Anaheim: Harbor Blvd' : 'I-405 North');
-await page.waitForFunction(() => !window.__game.inAttract, null, { polling: 250 });
-await page.evaluate(async (street) => { const g = window.__game; await g.warmIdle(); g.hold(true); if (street) { g.placeCar(g.city.graph.links[880].path(), 20, 1, 8); g.stream(300); } g.fastForward(street ? 2.5 : 8, {}, street ? 12 : 30); }, place === 'street');
+await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar') && window.__game.car?.shell, null, { polling: 250 });
+await page.evaluate(async (street) => { const g = window.__game; await g.warmIdle(); g.hold(true); if (street) { g.placeCar(g.city.graph.links[745].path(), 20, 1, 8); g.stream(300); } g.fastForward(street ? 2.5 : 8, {}, street ? 12 : 30); }, place === 'street');
 const frames = (n) => page.evaluate((n) => { const g = window.__game; for (let i = 0; i < n; i++) { const t = performance.now(); g.last = t - 33; g.frame(t); cancelAnimationFrame(g.raf); } }, n);
 // (round the car: the free camera's own orbit, turned to an angle; yaw 0 looks at the tail)
 for (const shot of shots) {
   await page.evaluate((shot) => {
     const g = window.__game, V = g.camera.position.constructor, at = { front: [-3.9, 1.45, -5.7], side: [-7.4, 1.35, .2], rear: [-3.6, 1.6, 5.9], nose: [-.8, 1.2, -6.2], door: [-3.4, 1.7, -1.2], high: [-4.5, 3.4, -5.2] }[shot];
+    g.phys.vx = Math.min(g.phys.vx, 3);   // (slow, so a long set of pictures stays on its street)
     g.setCam(at ? 'chase' : shot, true); const draw = g.__draw ??= g.renderer.render.bind(g.renderer);
     // (the picture's own corner: the camera is put there as each frame is drawn)
     g.renderer.render = !at ? draw : (scene, cam) => { if (cam === g.camera) { const r = g.car.root; r.updateMatrixWorld(true); cam.position.copy(r.localToWorld(new V(...at))); cam.up.set(0, 1, 0); cam.lookAt(r.localToWorld(new V(0, .85, 0))); cam.updateMatrixWorld(true); } draw(scene, cam); };
   }, shot);
-  await frames(14); await page.evaluate(() => document.querySelectorAll('.toast,.coach').forEach((e) => e.remove()));
+  await frames(14);
   await page.screenshot({ path: path.join(OUT, `${flag('tag', '')}${shot}-${size}-${time}-${style}-${quality}${weather === 'clear' ? '' : '-' + weather}.png`) });
 }
 console.log(`${size} ${time} ${style} ${quality}: ${JSON.stringify(await page.evaluate(() => ({ up: window.__game.hoverState?.()?.up, body: window.__game.car.shell?.group.name })))}; page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
