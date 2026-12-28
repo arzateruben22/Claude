@@ -135,7 +135,7 @@ async function main(page: Embed, o: MountOptions) {
   renderer.info.autoReset = false;
   configureTextures(PRESET[quality].tex, renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 2600);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, Math.max(2600, embed?.far ?? 0));   // (as far as the drive at least: nearer, Ultra's mountains cut in front of the far city and its haze)
   camera.layers.enable(0);
   const env = new Environment(scene, renderer); env.leanShadows = coarse;
   // Install cleanup *before* the first yield. The complete scene replaces it
@@ -637,7 +637,7 @@ async function main(page: Embed, o: MountOptions) {
     quality = qq; setLotNeonLook(lotNeon, qq === 'low');
     const mobileUltra = walkingPhone() && qq === 'ultra';
     const { shadowLimit } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, 2, walkingLean());
-    env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
+    env.setQuality(Math.min(shadowLimit, P.shadows), camera.far);
     // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
     env.setFilm(!!driveSky && qq !== 'low'); stepLight('lot', !!env.film);
     const densePhone = mobileUltra && devicePixelRatio > 1;   // (a dense phone's sun shadow covers 72 m, not 88: sharper at the memory fix's 2048)
