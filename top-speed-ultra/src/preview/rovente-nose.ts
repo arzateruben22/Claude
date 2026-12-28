@@ -30,7 +30,7 @@ export function roventeNose(kit: Kit, P: ShapeParams, body: Body, arch: { z: num
   const innerX = curve([[Z0, 0.56], [-1.7, 0.575], [-1.4, 0.56], [NOSE_JOIN, 0.5]]);
   const blend = (z: number) => sstep(-1.5, NOSE_JOIN, z);
   const beakY = curve([[-2.54, 0.352], [-2.35, 0.412], [-2.1, 0.485], [-1.8, 0.56], [-1.5, 0.625], [-1.3, 0.655], [NOSE_JOIN, body.top(NOSE_JOIN, 0)]]);
-  const beakX = curve([[-2.54, 0.004], [-2.44, 0.062], [-2.3, 0.118], [-2.05, 0.165], [-1.75, 0.195], [-1.45, 0.24], [NOSE_JOIN, 0.3]]);
+  const beakX = curve([[-2.54, 0.004], [-2.44, 0.05], [-2.3, 0.09], [-2.05, 0.122], [-1.75, 0.145], [-1.45, 0.19], [NOSE_JOIN, 0.27]]);
   const lipZ = (x: number) => -1.5 + 0.13 * (x / INNER);   // the hood's front lip, swept back from the spine
   const hoodY = (z: number, x: number) => lerp(beakY(z) - 0.05 * Math.pow(x / INNER, 1.4), body.top(z, x), sstep(-1.4, NOSE_JOIN, z));
   // the pod's side ahead of the arch: from the skin's own section at the arch, in toward the front
