@@ -142,8 +142,11 @@ function handSkin(m: THREE.MeshStandardMaterial) {
   }
 }`)
       .replace('#include <lights_physical_fragment>', 'if ( vHand.z > 0.5 ) roughnessFactor = 0.3;\n#include <lights_physical_fragment>')
-      // (the inner side of a hand cut from the finished ones: in the hand's own shade, or it catches the sun as a dotted line along the arm's edge)
-      .replace('#include <opaque_fragment>', '#ifdef DOUBLE_SIDED\nif ( ! gl_FrontFacing ) outgoingLight *= 0.15;\n#endif\n#include <opaque_fragment>');
+      // (a hand cut from the finished ones is drawn from both sides. A face shows its back where it was folded over as the hand was cut, and with smoothed edges a pixel here and there does all along an outline: that is still
+      // the skin round it, and is lit as that, by its own points' normals. Turned round it caught the sun as a dotted line along the arm's edge; dimmed as well, until 2026-12-28, it was dark dots on the tendons, round the
+      // thumb's root and along every edge. What looks clearly away is the hand's inside, through an opening under the tips: that lies in the hand's own shade)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nfloat inside = gl_FrontFacing ? 0.0 : smoothstep( 0.35, 0.6, - dot( normalize( vNormal ), normalize( vViewPosition ) ) );\nif ( inside < 0.5 ) normal = normalize( vNormal );\n#endif')
+      .replace('#include <opaque_fragment>', '#ifdef DOUBLE_SIDED\noutgoingLight *= 1.0 - 0.85 * inside;\n#endif\n#include <opaque_fragment>');
   });
 }
 
@@ -414,6 +417,8 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       for (let v = 0; v < G.n; v++) {
         let x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; const n = nrm ? [nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]] : [0, 1, 0], up = moving ? z : x * held.fd[0] + y * held.fd[1] + z * held.fd[2];
         if (swell) { x += n[0] * swell; y += n[1] * swell; z += n[2] * swell; }
+        // (the OC Halo's yoke is thin and ends under the thumb: what a glove adds there lies on it, not in it)
+        if (swell && !moving && rimKind === 'halo') { const q = [x, y, z]; offRim(real, rimKind, q, 0, 3); [x, y, z] = q; }
         // (under a sleeve the wrist is drawn in a little, so nothing of it comes through)
         const tuck = tuckAt(side, up); if (tuck) { const f = moving ? [0, 0, 1] : held.fd; x -= (x - f[0] * up) * tuck; y -= (y - f[1] * up) * tuck; z -= (z - f[2] * up) * tuck; }
         const p = wheelToCar(handToW(side, x, y, z)), m = handToW(side, n[0], n[1], n[2], true).applyQuaternion(qTilt), w = sm(-14, 24, up), part = G.part[v], c = part ? nail : base;

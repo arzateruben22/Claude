@@ -1,14 +1,13 @@
 // The Schefller, inside: its sounds, all made here (no recordings): the lift's two-note bell, doors on their rails,
 // the motor, a room's quiet, Mezz purring. The audio starts the first time you walk in and is closed when you leave.
-import { pageAway, speaker, wake } from '../../game/audio/pageSound';
 export class HouseSound {
   private ctx: AudioContext | null = null; private out: GainNode | null = null; private noise: AudioBuffer | null = null;
   private motor: { g: GainNode; o: OscillatorNode } | null = null; private room: GainNode | null = null; private purrG: GainNode | null = null;
   played: Record<string, number> = {};
   start() {
-    if (this.ctx) { if (this.ctx.state !== 'running') wake(this.ctx); return; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {}); return; }
     try {
-      const c = this.ctx = new AudioContext(), out = this.out = c.createGain(); out.gain.value = 0; out.connect(speaker(c));
+      const c = this.ctx = new AudioContext(), out = this.out = c.createGain(); out.gain.value = 0; out.connect(c.destination);
       const n = this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * 0.96 + (Math.random() * 2 - 1) * 0.28; d[i] = b; }
       const loop = (f: number, q: number, type: BiquadFilterType = 'lowpass') => { const s = c.createBufferSource(); s.buffer = n; s.loop = true; const l = c.createBiquadFilter(); l.type = type; l.frequency.value = f; l.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(l).connect(g).connect(out); s.start(); return g; };
       this.room = loop(210, 0.6);
@@ -16,7 +15,7 @@ export class HouseSound {
       const p = loop(170, 2.4), am = c.createOscillator(), depth = c.createGain(); am.type = 'sawtooth'; am.frequency.value = 24; depth.gain.value = 0; am.connect(depth).connect(p.gain); am.start(); this.purrG = depth;
     } catch { this.ctx = null; }
   }
-  private hit(name: string) { this.played[name] = (this.played[name] ?? 0) + 1; return this.ctx && this.out && !pageAway() ? this.ctx : null; }
+  private hit(name: string) { this.played[name] = (this.played[name] ?? 0) + 1; return this.ctx && this.out ? this.ctx : null; }
   private tone(f: number, at: number, len: number, level: number) { const c = this.ctx!, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + len); o.connect(g).connect(this.out!); o.start(t); o.stop(t + len + 0.05); }
   /** up: rising; down: falling */
   ding(up: boolean) { if (!this.hit('ding')) return; const [a, b] = up ? [659, 880] : [880, 659]; this.tone(a, 0, 1.1, 0.16); this.tone(a * 2.01, 0, 0.5, 0.04); this.tone(b, 0.22, 1.5, 0.15); this.tone(b * 2.01, 0.22, 0.6, 0.035); }

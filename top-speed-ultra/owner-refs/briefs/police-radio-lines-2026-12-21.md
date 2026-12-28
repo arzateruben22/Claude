@@ -25,8 +25,7 @@ recordings, they play instead, one by one: any line without a file keeps the mad
 | Unit 31 | man, 20s, eager |
 | Air One | man, 40s, helicopter pilot, flat and close to the microphone |
 | SWAT One | man, 50s, SWAT team leader at the barricade, low and dead calm (since 2026-12-27) |
-| Dispatch | woman, 40s, clear, never raises her voice |
-| Command | man, shouting, heard once: as Heat 5 begins |
+| Dispatch | woman, 40s, clear, never raises her voice until Heat 5 |
 
 ## The lines
 

@@ -15,9 +15,10 @@ export interface RingBed {
   /** a millimetre in that unit */
   mm: number;
 }
-/** places round the hoop, closer together on the finger's back than in the palm; `fine` every claw and facet, or (across a room) the half that shows, in a few faces */
-export interface RingCut { round: number; fine: boolean }
-export const RING_DRIVE: RingCut = { round: 24, fine: true }, RING_NEAR: RingCut = { round: 18, fine: true }, RING_ROOM: RingCut = { round: 4, fine: false };
+/** places round the hoop, closer together on the finger's back than in the palm; `fine` every claw and facet, or (across a room) the half that shows, in a few faces; `plain`: only the claws' tips, and small stones four-cornered */
+export interface RingCut { round: number; fine: boolean; plain?: boolean }
+/** at the wheel; on foot, close by; the same under an outfit that leaves the figure less room (its triangles: tests/wardrobe.mjs); on foot, across a room */
+export const RING_DRIVE: RingCut = { round: 24, fine: true }, RING_NEAR: RingCut = { round: 18, fine: true }, RING_LIGHT: RingCut = { round: 12, fine: true, plain: true }, RING_ROOM: RingCut = { round: 3, fine: false };
 /** what a ring is made into: a point of metal (how bright beside its own gold, how rough), a point of a stone (which of its eight tones, 8 its table; when in a turn it flashes, 0..1), a triangle facing out */
 export interface RingSink { metal(p: V3, n: V3, tone: number, rough: number): number; stone(p: V3, n: V3, tone: number, flash: number): number; tri(a: number, b: number, c: number): void }
 
@@ -37,7 +38,7 @@ const CUTS: Record<GemCut, { rim: [number, number][]; claws: number[]; step?: tr
 type Row = [a: number, h: number, tone: number, rough: number, sharp?: boolean];
 
 export function forge(spec: RingSpec, bed: RingBed, cut: RingCut, seed: number, to: RingSink) {
-  const { mm, d } = bed, side = cross(d, bed.n), N = bed.round.length, W = (spec.wide / 2) * mm, T = spec.thick * mm, R = (spec.stone ?? 1) * mm, turn = ((spec.turn ?? 0) * Math.PI) / 180, fine = cut.fine;
+  const { mm, d } = bed, side = cross(d, bed.n), N = bed.round.length, W = (spec.wide / 2) * mm, T = spec.thick * mm, R = (spec.stone ?? 1) * mm, turn = ((spec.turn ?? 0) * Math.PI) / 180, fine = cut.fine, plain = !!cut.plain, lean = plain ? 0.2 : 0.34;
   // the hoop is stiffer than skin: the finger's outline, evened out
   const soft = Array.from({ length: N }, (_, i) => { let s = 0, t = 0; for (let k = -4; k <= 4; k++) { const w = 5 - Math.abs(k); s += w * bed.round[(i + k + N) % N]; t += w; } return Math.max(s / t, bed.round[i] - 0.12 * mm); });
   const rad = (q: number) => { const u = ((((q + turn) / TAU) % 1) + 1) % 1 * N, i = Math.floor(u) % N, f = u - Math.floor(u); return soft[i] * (1 - f) + soft[(i + 1) % N] * f; };
@@ -57,7 +58,7 @@ export function forge(spec: RingSpec, bed: RingBed, cut: RingCut, seed: number, 
   // (a ring is lighter toward the palm; and where another finger lies against it, 1 at the most, thin and without stones: both sides of the middle two, one of the first and the last, none of the thumb)
   const [near0, near1] = [[0, 1], [1, 1], [1, 1], [1, 0], [0, 0]][spec.finger], press = (q: number) => { const s = Math.sin(q + turn); return (s > 0 ? near0 : near1) * s * s; };
   const light = (q: number): number[] => { const c = 0.5 + 0.5 * Math.cos(q); return [0.82 + 0.18 * c, (0.6 + 0.4 * c) * (1 - 0.42 * press(q))]; };
-  const turns = Array.from({ length: cut.round + 1 }, (_, i) => { const s = (i / cut.round) * TAU - Math.PI; return s - 0.34 * Math.sin(s); });
+  const turns = Array.from({ length: cut.round + 1 }, (_, i) => { const s = (i / cut.round) * TAU - Math.PI; return s - lean * Math.sin(s); });
   /** a hoop of that section; `f`: how wide and thick it is at a place on the way round, and how far its middle lies along the finger and off the skin there */
   const hoop = (rows: Row[], f: (q: number) => number[] = light, qs = turns, closed = true, inner = 0.3) => {
     const at2 = (q: number, a: number, h: number) => { const [w, t, da = 0, dh = 0] = f(q); return at(q, a * W * w + da, h * T * t + dh); };
@@ -87,19 +88,19 @@ export function forge(spec: RingSpec, bed: RingBed, cut: RingCut, seed: number, 
     for (const k of claws) {
       // (up from the band beside the cone, out round the girdle and a little way over it)
       const i = Math.floor(k), f = k - i, a = rim[i % n], b = rim[(i + 1) % n], v = plus(plus([0, 0, 0], x, a[0] + (b[0] - a[0]) * f), d, a[1] + (b[1] - a[1]) * f), w = unit(cross(up, v)), l = Math.hypot(...v) * r, u = unit(v), foot = Math.min(0.34 * l, W * 0.9);
-      lay([[foot, -0.54 * r - 0.12 * T], [l * 0.84, -0.1 * r], [l + 0.55 * e, 0.06 * r], [l * 0.86, 0.32 * r]].map(([o, z], t) => [-1, 0, 1].map((s) => plus(plus(plus(c, u, o + (s ? 0 : t === 3 ? 0 : 0.7 * e)), up, z + (s || t < 3 ? 0 : 0.7 * e)), w, s * e))), () => c, CLAW, false);
+      lay([[foot, -0.54 * r - 0.12 * T], [l * 0.84, -0.1 * r], [l + 0.55 * e, 0.06 * r], [l * 0.86, 0.32 * r]].map(([o, z], t) => [-1, 0, 1].map((s) => plus(plus(plus(c, u, o + (s ? 0 : t === 3 ? 0 : 0.7 * e)), up, z + (s || t < 3 ? 0 : 0.7 * e)), w, s * e))).slice(plain ? 2 : 0), () => c, CLAW, false);
     }
   };
   /** a small stone sunk in the band's top, `h` its girdle: across the finger, along it */
   const set = (q: number, a: number, h: number, r: number, rim: [number, number][], ry = r) => gem(at(q, a, h), out(q), round(q), rim, r, ry, false);
-  const SIX = poly(6, (e) => [Math.cos(e), Math.sin(e)]), BLOCK: [number, number][] = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+  const BLOCK: [number, number][] = [[1, -1], [1, 1], [-1, 1], [-1, -1]], SIX: [number, number][] = plain ? BLOCK.map(([x, y]) => [x * 0.84, y * 0.84]) : poly(6, (e) => [Math.cos(e), Math.sin(e)]);
 
   if (!fine) {
     // across a room: the half of the band that shows, its stones as light and dark along it, and the main stone as a small bright point
-    const gems = spec.kind === 'eternity' || spec.kind === 'baguette' || spec.kind === 'pave', P = Array.from({ length: cut.round + 1 }, (_, i) => (i / cut.round - 0.5) * 4).map((q) => [at(q, -W, 0), at(q, 0, T * 1.05), at(q, W, 0)]);
+    const gems = spec.kind === 'eternity' || spec.kind === 'baguette' || spec.kind === 'pave', P = Array.from({ length: cut.round + 1 }, (_, i) => i - cut.round / 2).map((q) => [at(q, -W, 0), at(q, 0, T * 1.05), at(q, W, 0)]);
     if (gems) for (let i = 0; i < cut.round; i++) for (const j of [0, 1]) facet([P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], bed.o, (i + j) % 2 ? 1 : 0, 0.3 * i + 0.4 * j);
     else lay(P, () => bed.o, [[-1, 0, 0.7, 0.22], [0, 1, 1.05, 0.2, true], [1, 0, 0.7, 0.22]], false);
-    if (R > 1.7 * mm && !gems) gem(at(0, 0, T + 0.3 * R), out(0), round(0), BLOCK.map(([x, y]) => [x * 0.8, y * 0.8]), R, R, false);
+    if (R > 1.7 * mm && !gems) { const c = at(0, 0, T + 0.3 * R), up = out(0), x = round(0), tip = plus(c, up, 0.5 * R), p = BLOCK.map(([a, b]) => plus(plus(c, x, a * 0.8 * R), d, b * 0.8 * R)); for (let i = 0; i < 4; i++) facet([p[i], p[(i + 1) % 4], tip], plus(c, up, -3 * R), [0, 4, 8, 2][i], 0.25 * i); }
     return;
   }
   // (from the skin up one side, over and down the other: a little deeper in tone where it meets the skin, so the wall reads, and a bright line where the top turns)
@@ -120,7 +121,7 @@ export function forge(spec: RingSpec, bed: RingBed, cut: RingCut, seed: number, 
     }
     case 'bead': {
       // beads of gold, shoulder to shoulder
-      const m = 12, n = m * 4; hoop([[-1, -0.2, 0.5, 0.25], [-0.74, 0.66, 1, 0.14], [0, 1.1, 1.35, 0.1], [0.74, 0.66, 0.9, 0.14], [1, -0.2, 0.5, 0.25]], (q) => { const [w, t] = light(q), b = Math.abs(Math.cos((q * m) / 2)); return [w * (0.5 + 0.5 * b), t * (0.36 + 0.64 * b)]; }, Array.from({ length: n + 1 }, (_, i) => (i / n) * TAU - Math.PI));
+      const m = 12, n = m * (plain ? 2 : 4); hoop([[-1, -0.2, 0.5, 0.25], [-0.74, 0.66, 1, 0.14], [0, 1.1, 1.35, 0.1], [0.74, 0.66, 0.9, 0.14], [1, -0.2, 0.5, 0.25]], (q) => { const [w, t] = light(q), b = Math.abs(Math.cos((q * m) / 2)); return [w * (0.5 + 0.5 * b), t * (0.36 + 0.64 * b)]; }, Array.from({ length: n + 1 }, (_, i) => (i / n) * TAU - Math.PI));
       break;
     }
     case 'wrap': {
@@ -133,9 +134,9 @@ export function forge(spec: RingSpec, bed: RingBed, cut: RingCut, seed: number, 
     case 'signet': {
       // its shoulders widen into a flat oval face; on it a crescent moon, set in stones
       const shoulder = (q: number) => { const [w, t] = light(q), b = Math.max(0, Math.cos(q)) ** 3; return [w * (1 + 0.55 * b), t * (1 + 0.1 * b)]; }; hoop(slim, shoulder);
-      const up = out(0), x = round(0), h = T * 1.5, c = at(0, 0, h), oval = poly(16, (e) => [Math.cos(e), Math.sin(e)]), p = (e: [number, number], k: number, z: number) => plus(plus(plus(c, x, e[0] * k * R * 1.04), d, e[1] * k * R * 1.16), up, z), rows: [number, number, number, boolean?][] = [[0.72, -h * 0.72, 0.5], [1, -0.16 * R, 0.8], [1, 0, 1.3, true], [0.86, 0.09 * R, 1.35, true], [0.8, 0.03 * R, 0.55, true]];
+      const up = out(0), x = round(0), h = T * 1.5, c = at(0, 0, h), oval = poly(plain ? 12 : 16, (e) => [Math.cos(e), Math.sin(e)]), p = (e: [number, number], k: number, z: number) => plus(plus(plus(c, x, e[0] * k * R * 1.04), d, e[1] * k * R * 1.16), up, z), rows: [number, number, number, boolean?][] = [[0.72, -h * 0.72, 0.5], [1, -0.16 * R, 0.8], [1, 0, 1.3, true], [0.86, 0.09 * R, 1.35, true], [0.8, 0.03 * R, 0.55, true]];
       lay([...oval, oval[0]].map((e) => rows.map(([k, z]) => p(e, k, z))), () => plus(c, up, -h * 0.5), rows.map(([, , t, s]): Row => [0, 0, t, 0.13, s]), true);
-      const deep = plus(c, up, -h), v = oval.map((e) => to.metal(p(e, 0.8, 0.03 * R), up, 1.05, 0.2)); for (let i = 1; i < 15; i++) to.tri(v[0], v[i], v[i + 1]);
+      const deep = plus(c, up, -h), v = oval.map((e) => to.metal(p(e, 0.8, 0.03 * R), up, 1.05, 0.2)); for (let i = 1; i < v.length - 1; i++) to.tri(v[0], v[i], v[i + 1]);
       // (inside one circle and outside another, so it is full in the middle; it opens toward the fingertip. A ridge runs along it: each stone has two faces)
       const m = 9, C = Math.cos(0.75), S = Math.sin(0.75), arc = (r: number, o: number, horn: number) => Array.from({ length: m + 1 }, (_, i): [number, number] => { const e = horn + (TAU - 2 * horn) * (i / m), u = o + r * Math.cos(e), v = r * Math.sin(e); return [u * C - v * S, u * S + v * C]; });
       const outer = arc(0.66, 0.1, 0.9017), inner = arc(0.52, 0.46, 1.4757), moon = outer.map((o, i) => [p(o, 1, 0.08 * R), p([(o[0] + inner[i][0]) / 2, (o[1] + inner[i][1]) / 2], 1, 0.17 * R), p(inner[i], 1, 0.08 * R)]);
