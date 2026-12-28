@@ -14,7 +14,7 @@
 // --venues=lot57 (one venue), --tight (with --measure: a car 0.4 m off for the whole visit, for its pictures), --stills (the two pictures of the swap at full size, side by side: drive | walk),
 // --trace (each drawn frame of Drive on: side, clock, the camera in the car's frame, into the JSON log).
 //
-// --who=luna|chad (2026-12-23) plays the same as that character, and checks that is who is driving.
+// --time=sunrise|day|sunset|night|live: the time of day (day). --who=luna|chad (2026-12-23) plays the same as that character, and checks that is who is driving.
 //
 // Checks (skipped with --measure, which only records, for a build without the door hooks):
 //   - the door goes 0 -> open -> 0 across the get-out and again across the drive-on (both door types);
@@ -32,7 +32,7 @@
 //     share of near-black pixels (under 28) no more than DARK_RISE over the darker end. (Measured against the ends
 //     because a car with a black cabin is 30 to 36% near-black in its own seat view, before anything moves.) The
 //     before build's near-black frames (31 mean, 45% near-black) fail it;
-//   - on HD and Ultra, no veil over the step, and the ground at the swap near its own brightness (VEIL, GROUND_LIFT);
+//   - no veil over the step (on Retro too since 2026-12-28), and on HD and Ultra the ground at the swap near its own brightness (VEIL, GROUND_LIFT);
 //   - the step's length in game seconds (STEP_MAX each way), the door's own times (the butterfly 0.9 s up, 0.7 s down;
 //     a swing door 0.5 s, 0.45 s; DOOR_TOL either way) and that the door is at least half open before the eye leaves
 //     the seat;
@@ -55,9 +55,11 @@ const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : pr
 const flag = (k) => process.argv.includes('--' + k);
 // (--quality=ultra: the realistic look; the phones' Retro Low otherwise)
 const quality = arg('quality', 'low'), style = quality === 'low' ? 'retro' : 'standard';
+// (--time=sunset, 2026-12-28: the time of day it is driven at)
+const time = process.argv.includes('--night') ? 'night' : arg('time', 'day');
 const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), halo = flag('halo'), neighbour = flag('neighbour');
 const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', halo && 'halo', neighbour && 'neighbour'].filter(Boolean).join('-');
-const name = `${tag}-${car}${variant ? '-' + variant : ''}`;
+const name = `${tag}-${car}${variant ? '-' + variant : ''}${time === 'day' ? '' : '-' + time}`;
 const butterflyCar = car === 'rossini-scarlatta' || car === 'oc-hyper' || kit || vespera;
 const out = arg('out', 'control/anim/getout-2026-12-21');
 const only = arg('venues', 'lot57,stoppage').split(',');
@@ -79,8 +81,8 @@ const SWAP_DIFF = 9, CHASE_NEAR = 2;
 // frame of the car's own side (on foot the view may hold nothing but sunlit asphalt) the darkest twentieth of the picture stays within VEIL of the lighter of the step's two ends (0..255; the build before this
 // check, v119-rc 26b27b4bc, lifts it to about 90), and at the swap the ground beside the car is at most GROUND_LIFT brighter than
 // the same frame drawn without the lift
-const VEIL = 25, GROUND_LIFT = 0.3;
-const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, LUMA_DIP = 15, DARK_RISE = 0.12;
+const VEIL = 25, VEIL_RETRO = 70, GROUND_LIFT = 0.3;
+const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40 /* (by night too: a night seat can be 26 before anything moves, so a night run can be red on every version. Lowering it for the night is the owner's to decide) */, LUMA_DIP = 15, DARK_RISE = 0.12;
 // besides that floor, against each frame's own neighbours: no frame (nor DARK_RUN in a row) more than DARK_DROP under both the
 // frame before and the frame after, none with a mean under TRUE_BLACK or over BLOWN. --night: the visit after dark. --bare: the held picture of the swap (StepHold.ts) off, so the two scenes themselves are measured against the same limits. --plant: one
 // black frame and one 20 % darker one put into Get out by hand, to see that both are named
@@ -98,14 +100,14 @@ const errors = [], shaderErrors = [];   // (a program that does not compile draw
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
 const who = arg('who', '');
-await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, night }) => {
+await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, time }) => {
   if (kit || vespera || halo || who === 'luna') localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
     epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
     owned: [...(kit ? ['butterfly_doors'] : vespera ? ['oc_vespera'] : halo ? ['oc_halo'] : []), ...(who === 'luna' ? ['luna'] : [])], equipped: kit ? { doors: 'butterfly_doors' } : vespera ? { body: 'oc_vespera' } : halo ? { body: 'oc_halo' } : {} }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true,
-    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: night ? 'night' : 'day', weather: 'clear',
+    start: 'Anaheim: Harbor Blvd', density: 'moderate', time, weather: 'clear',
     ...(who ? { v: 9, character: who, packTest: true, presentation: who === 'chad' ? 'm' : 'f' } : {}) }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
   if (vespera || halo) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: [...new Set(['rossini-gt', car])], car }));
@@ -211,7 +213,7 @@ await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, night 
       rec.last = f.px;
     }
   });
-}, { car, kit, vespera, halo, quality, style, who, night: flag('night') });
+}, { car, kit, vespera, halo, quality, style, who, time });
 
 const deg = (r) => (r * 180) / Math.PI;
 const gameDt = (ms) => Math.min(1 / 16, Math.max(1 / 144, ms / 1000));
@@ -615,11 +617,14 @@ try {
           const t = q.lumaTrack, a = t[0], b = t.at(-1), floor = Math.max(LUMA_MIN, Math.min(a[2], b[2]) - LUMA_DIP), ceil = Math.max(a[3], b[3]) + DARK_RISE;
           expect(q.lumaMin >= floor && q.darkMax <= ceil, `${id} ${k}: a frame went dark: mean ${q.lumaMin} (floor ${floor}: ends ${a[2]}, ${b[2]}), near-black share ${q.darkMax} (limit ${ceil.toFixed(2)}: ends ${a[3]}, ${b[3]}) ${JSON.stringify(q.lumaMinAt)}`);
         }
-        if (quality !== 'low') {
+        {
           const t = q.blackTrack, most = Math.max(...t);
           console.log(`  ${id} ${k}: the darkest twentieth ${t[0]} and ${t.at(-1)} at the ends, ${most} at most between${q.ground ? `; the ground at the swap ${q.ground[0]}, ${q.ground[1]} without the lift` : ''}`);
-          expect(most <= Math.max(t[0], t.at(-1)) + VEIL, `${id} ${k}: a veil over the step: the darkest twentieth of a frame at ${most} (the ends ${t[0]}, ${t.at(-1)}; at most ${VEIL} over the lighter)`);
-          if (k === 'getout') expect(q.ground && q.ground[0] <= q.ground[1] * (1 + GROUND_LIFT), `${id} ${k}: the ground at the swap is ${q.ground?.[0]}, ${q.ground?.[1]} without the step's lift (at most ${GROUND_LIFT * 100} % over)`);
+          // (Retro's was whole at the swap, which is one of these ends: there it is measured from the darker end, the seat's.
+          // The grey of before 2026-12-28 stood 85 to 90 over it, by day and by night; now 5 to 33, and 54 beside the pale Vela E)
+          if (quality === 'low') expect(most <= Math.min(t[0], t.at(-1)) + VEIL_RETRO, `${id} ${k}: a grey over the step: the darkest twentieth of a frame at ${most} (the seat's ${Math.min(t[0], t.at(-1))}; at most ${VEIL_RETRO} over it)`);
+          else expect(most <= Math.max(t[0], t.at(-1)) + VEIL, `${id} ${k}: a veil over the step: the darkest twentieth of a frame at ${most} (the ends ${t[0]}, ${t.at(-1)}; at most ${VEIL} over the lighter)`);
+          if (k === 'getout' && quality !== 'low') expect(q.ground && q.ground[0] <= q.ground[1] * (1 + GROUND_LIFT), `${id} ${k}: the ground at the swap is ${q.ground?.[0]}, ${q.ground?.[1]} without the step's lift (at most ${GROUND_LIFT * 100} % over)`);
         }
         expect(q.stepSeconds > 0.5 && q.stepSeconds <= STEP_MAX, `${id} ${k}: the step took ${q.stepSeconds} game seconds (limit ${STEP_MAX})`);
       }

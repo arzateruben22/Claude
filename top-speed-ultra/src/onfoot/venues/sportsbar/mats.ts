@@ -61,7 +61,8 @@ export function makeBarMats() {
     ground: offset(new THREE.MeshStandardMaterial({ map: g.map, normalMap: g.normalMap, color: 0x8fa880, roughness: 1 }), 4),
     asphalt: stepGround(offset(std({ map: asphaltMap, roughness: 0.9 }), -1), 'bar'),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
-    marking: stepPaint(offset(std({ roughness: 0.65 }), -4)),
+    marking: stepPaint(offset(std({ roughness: 0.65, depthWrite: false }), -4)),   // (a decal: drawn after the ground, main.ts, and no depth of its own, so the lamps' sheet of light lies over it from every angle)
+    bays: stepPaint(offset(std({ roughness: 0.65 }), -4)),   // (the accessible stalls' blue: a large fill, it keeps its depth, or by night the neon's reflection and the lamps' sheet lay over it and it was no longer blue)
     tilt: std({ map: T.tiltupTex(), roughness: 0.88 }),
     plainWall: std({ roughness: 0.9 }),
     roofs: std({ roughness: 0.92 }),
@@ -109,7 +110,7 @@ export function makeBarMats() {
     glow: new THREE.PointsMaterial({ map: T.glowTex(), size: 2.4, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xfff0d8, opacity: 0 }),
     // Neutral-white spill on asphalt (2026-12-23: a flat cream one read as sand at night), under the amber lamp cores;
     // litGrain keeps the asphalt's own grain in it and holds its middle back.
-    pool: litGrain(asphaltMap, { map: T.poolTex(), color: 0xeef1f6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
+    pool: litGrain(asphaltMap, { map: T.poolTex(), color: 0xeef1f6, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),   // (the asphalt's own depth offset and no more, so their heights alone decide: with none the light went under the street from 7 m on; with the paint's -4 it came in front of a low sill (the Rovente) and of shoes. The paint under it writes no depth)
     blob: new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: T.blobTex(), transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }),
     dots: new THREE.MeshBasicMaterial({ color: 0xc3f23a, transparent: true, opacity: 0.7, depthWrite: false }),
     // the I-5's lamps: soft streaks (S4's repair; their brightness by mode is look.ts's)

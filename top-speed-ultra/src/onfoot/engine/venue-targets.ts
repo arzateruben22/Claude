@@ -70,3 +70,8 @@ export function phoneOcclusion(pass: GTAOPass) {
     resize(Math.max(1, Math.round(width * k)), Math.max(1, Math.round(height * k)));
   };
 }
+
+/** The walk's last frame is on its canvas and the drive takes over in this tick: the two full-size buffers it was made in go now,
+ *  before the drive takes its copy of the picture (StepHold.ts), so the two never stand side by side (2026-12-28: the way back peaked 6 MB over
+ *  the walk). Another frame, should there be one, makes them again */
+export function restComposer(composer: EffectComposer | null) { composer?.renderTarget1.dispose(); composer?.renderTarget2.dispose(); }
