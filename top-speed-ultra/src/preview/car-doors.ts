@@ -307,7 +307,7 @@ export function addRoventeDoors(model: THREE.Group, quality: 'phone' | 'high') {
   };
 }
 
-export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, THREE.Material | undefined>, quality: 'phone' | 'high' = 'phone', mirror: THREE.Object3D | null = null, body: THREE.Object3D | null = null, under: THREE.Object3D | null = body): CarDoor {
+export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, THREE.Material | undefined>, quality: 'phone' | 'high' = 'phone', mirror: THREE.Object3D | null = null, body: THREE.Object3D | null = null, under: THREE.Object3D | null = body, tub = false): CarDoor {
   const O = doorOutline(car), { W, fb, rb, rt, ft, zw0, zw1, topLine, beltAt, zTopFront } = O;
   const rovente = car === 'rossini-scarlatta' && body ? bodyFor(car).body : null;
   const pair = !!(rovente && body?.userData.passengerMirror);
@@ -398,6 +398,20 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
     open.add('seal', oriented(gridGeo(wall), v3(0, 0, 1)));
     open.add('seal', oriented(gridGeo([fb, rb].map(([z, y]) => [-1, 1].map(sd => v3(sd * lim, y, z)))), v3(0, 1, 0)));
   }
+  // (the car parked on foot, 2026-12-28) its cabin is only the shapes behind the glass, so past the open door you saw the asphalt under the
+  // seats and the far front wheel under the dash. A plain dark tub closes it: the floor, the firewall, the far side, the wall behind the
+  // seats and the sill's inner face. Drawn with the door shut too, or it would go out behind the glass as
+  // the door closes: 10 triangles, one draw, no material or program of its own
+  const cabin = new Kit();
+  if (tub) {
+    const y0 = O.P.YSILL + 0.025, a = fb[0], b = Math.max(rb[0], 0.55), x = lim - 0.02, top = lerp(fb[1], ft[1], 0.83);
+    const flat = (n: V3, ...p: [number, number, number][]) => cabin.add('seal', oriented(gridGeo([[v3(...p[0]), v3(...p[1])], [v3(...p[2]), v3(...p[3])]]), n));
+    flat(v3(0, 1, 0), [-x, y0, a], [x, y0, a], [-x, y0, b], [x, y0, b]);
+    flat(v3(0, 0, 1), [-x, y0, a], [x, y0, a], [-x, top, a], [x, top, a]);
+    flat(v3(0, 0, -1), [-x, y0, b], [x, y0, b], [-x, 0.5, b], [x, 0.5, b]);
+    flat(v3(-1, 0, 0), [x, y0, a], [x, y0, b], [x, top, a], [x, top, b]);
+    flat(v3(1, 0, 0), [-x, y0, a], [-x, y0, b], [-x, fb[1] + 0.004, a], [-x, rb[1] + 0.004, b]);
+  }
   // the sill between them, built up as a real one is (2026-12-22, a reviewer's finding: it was one flat brown sheet, and
   // filled the lower half of the view as you swing your legs out): a padded roll along the cabin's edge, a groove, the
   // brushed tread plate with three rubber ribs, the door's rubber seal and the painted step at the skin
@@ -444,6 +458,7 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
   skin.build(m, skinG, { shadow: (k) => k === 'paint' });
   const holeG = new THREE.Group(); holeG.name = 'door-opening'; group.add(holeG);
   const holes = open.build({ ...m, card: own[4], hole: own[5], seal: own[6], plate: own[7] }, holeG);
+  if (tub) for (const c of Object.values(cabin.build({ seal: own[6] }, group))) c.name = 'cabin-tub';
   let shaded = 0;
   for (const h of Object.values(holes)) { const mm = h; mm.renderOrder = 0; }
   // polygon offset on the opening would need its own material (a new program); 6 mm outside the skin holds instead
@@ -539,11 +554,11 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       if (!narrow) return;
       lip.add('card', oriented(gridGeo(rows.map((r, i) => [r[0], own[i][0]])), n)); lip.add('card', oriented(gridGeo([own[top], rows[top]]), n));
     };
-    // (the Rovente's, 2026-12-28: its skin follows the channel down its side, up to 8 cm further in than the plan width the panels are laid
+    // (the Rovente's and the OC Hypercar's, 2026-12-28: the Rovente's skin follows the channel down its side, up to 8 cm further in than the plan width the panels are laid
     // out from, so the skin's painted edge and the panels' leather lay over each other in one plane, ragged red patches in the lining.
-    // Its panels start on the leaf's own inner edge instead, point for point: nothing over anything; the lip fills only what they duck under the shoulder)
+    // Their panels start on the leaf's own inner edge instead, point for point: nothing over anything; the lip fills only what they duck under the shoulder)
     const from = (p: V3, zb: (y: number) => number, za: (y: number) => number = () => p.z) => [0, 0.25, 0.5, 0.75, 1].map((k) => { const z = zb(p.y); return k ? tuck(v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y, lerp(p.z, z, k)), (y) => lerp(za(y), zb(y), k)) : p.clone(); });
-    if (rovente) {
+    if (narrow) {
       for (const [col, zb, za, n] of [[inner[0], f0, frontAt, v3(0, 0, -1)], [inner[nu], rearAt, rearAt, v3(0, 0, 1)]] as const) {
         const rows = col.map((p) => from(p, zb, za)), p = col[nv], z = zb(p.y);
         for (let j = 1; j <= nv; j++) rows[j].forEach((g, k) => { if (g.y < rows[j - 1][k].y) g.copy(rows[j - 1][k]); });   // (none under the one below it: a fold showed as a hair of leather)
@@ -552,9 +567,9 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       }
       caps.add('card', oriented(gridGeo(inner.map((c, i) => from(c[0], () => lerp(f0(c[0].y), rb[0], i / nu)))), v3(0, -1, 0)));
     } else { wall((y) => frontAt(y) + 0.01, (y) => f0(y) + 0.002, v3(0, 0, -1)); wall(rearAt, rearAt, v3(0, 0, 1)); }
-    if (!rovente) caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
+    if (!narrow) caps.add('card', oriented(gridGeo([0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const a = lerp(fb[0] + 0.01, rb[0], u), b = lerp(f0(fb[1]), rb[0], u); return [tuck(v3(skinX(a), fb[1], a)), tuck(v3(-cabinX(b) - 0.004, fb[1], b))]; })), v3(0, -1, 0)));
     // (the foot's drain channel and seal, so the raised door's underside reads as a door's edge, not a plain board)
-    const foot = (key: string, a: number, c: number, d: number) => rovente ? caps.add(key, oriented(gridGeo(inner.slice(1, nu).map((col, i) => { const p = col[0], z = lerp(f0(p.y), rb[0], (i + 1) / nu); return [a, c].map((k) => v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y - d, lerp(p.z, z, k))); })), v3(0, -1, 0))) : caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
+    const foot = (key: string, a: number, c: number, d: number) => narrow ? caps.add(key, oriented(gridGeo(inner.slice(1, nu).map((col, i) => { const p = col[0], z = lerp(f0(p.y), rb[0], (i + 1) / nu); return [a, c].map((k) => v3(lerp(p.x, -cabinX(z) - 0.004, k), p.y - d, lerp(p.z, z, k))); })), v3(0, -1, 0))) : caps.add(key, oriented(gridGeo([0.02, 0.25, 0.5, 0.75, 0.98].map((u) => { const za = lerp(fb[0] + 0.01, rb[0], u), zb = lerp(f0(fb[1]), rb[0], u), p = v3(skinX(za), fb[1] - d, za), q = v3(-cabinX(zb) - 0.004, fb[1] - d, zb); return [p.clone().lerp(q, a), p.clone().lerp(q, c)]; })), v3(0, -1, 0)));
     foot('seal', 0.12, 0.2, 0.004); foot('seal', 0.78, 0.82, 0.003); foot('plate', 0.4, 0.62, 0.003);
     caps.build(m, capG); capG.position.set(0, 0, 0);
     lip.build(m, lipG);
@@ -668,7 +683,7 @@ export function addCarDoor(g: THREE.Group, car: CarId, kind: DoorKind, quality: 
   if (!mats) return null;
   // (a coach-built body brings its own leaf: src/ultra/vespera.ts)
   if (g.userData.coachDoor) { const d = g.userData.coachDoor as CarDoor; d.ground?.(); return d; }
-  const d = buildCarDoor(car, kind, mats, quality, (g.userData.doorMirror as THREE.Object3D | undefined) ?? null, g);
+  const d = buildCarDoor(car, kind, mats, quality, (g.userData.doorMirror as THREE.Object3D | undefined) ?? null, g, g, true);
   g.add(d.group);
   return d;
 }

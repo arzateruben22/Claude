@@ -71,8 +71,8 @@ const BARE = [0.35, 0.85] as const;
 const SWAP_GLARE = 1;
 /** the asphalt at the swap in the walking pages, no grain: the tone that draws there as the drive's own street (0x494c51,
  *  anaheim/StreetMesh.ts) does in the drive's light, on the Retro look (Low) and the realistic one (HD and Ultra), whose
- *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar); and the share of its colour the painted double line keeps, for the same reason */
-export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
+ *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and under the drive's own film light (film, 2026-12-28); and the share of its colour the painted double line keeps, for the same reason */
+export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d, film: 0x46474b }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
 /** the shaders' own copies: `walk` how far the walking pages' asphalt and paint wear that tone (CabinStep.sky), `bare`
  *  how far the drive's street has let go of the car's hard shadow and its grain (CabinStep.bare) */
 export const STEP_U = { walk: { value: 0 }, bare: { value: 0 } };
@@ -312,6 +312,9 @@ export class CabinStep {
     this.lastDriveTick = now;
     this.retire();
   }
+  /** on the way out the drive has drawn its last and let its sky go: its picture stands until the walk's first (half a second at most).
+   *  A second one, without that sky, turned a silver car dark for one frame (2026-12-28) */
+  stands(now: number) { return this.active && !this.returning && !this.presented && this.lastDriveTick !== null && now - this.lastDriveTick < 500; }
   /** the drive's last draw was sent in this very tick: a program read now would wait for all of it (the walk's warm-up skips one) */
   drew(now: number) { return this.lastDriveTick === now; }
   /** Both loops get the same browser timestamp in one display tick. A

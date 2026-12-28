@@ -20,6 +20,7 @@ import { offerCrew } from '../../../ultra/crew';
 import { compileVenue, lotBuffer, uploadAhead, warmLot } from '../../engine/lot-warmup';
 import { walkDoor, overRoof, insideBody } from '../../engine/car-door-walk';
 import { STEP_LOOK } from '../../engine/retro';
+import { stepLight } from '../../engine/mats';
 import { STEP_U } from '../../../game/CabinStep';
 import { NightCity } from '../../engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../../../game/lotNeon';
@@ -459,6 +460,7 @@ async function main(page: Embed, options: MountOptions) {
   let live = !(q.has('day') || q.has('hour'));
   let clock: C.ClockState = live ? C.liveClock() : { day: C.parseDay(q.get('day') ?? 'Sat'), hour: clamp(Number(q.get('hour') ?? 21), 0, 23.99) };
   let simDate = C.anaheimDate(clock.day, clock.hour);
+  let driveSky = embed?.sky;                         // the drive's light, till the player sets a clock here
   let open = false, night = 0, share = 0, level: 'Open' | 'Closed' = 'Closed', liveT = 0, bladeN = 3, bladeT = 0;
   let composer: EffectComposer | null = null, bloom: UnrealBloomPass | null = null, gtao: GTAOPass | null = null;
   // (2026-12-09) no silent black screen: a preset this device can't draw steps down one, with a toast (renderguard.ts)
@@ -492,11 +494,11 @@ async function main(page: Embed, options: MountOptions) {
     // a set clock: what was on screen (a toast, a caption) belonged to the old time (the live clock's own minute
     // ticks don't count)
     if (!firstTime && !tick) life.clearMessages();
-    env.setVenueTime(simDate);
+    env.setVenueTime(simDate, driveSky);
     night = Math.pow(1 - env.daylight, 0.75);
     setBarNight(mats, night, open, quality !== 'low');
     nightCity.light(env);
-    barLook.setNight(night, open, env.sunDir.y, env.daylight); parkedLampsAt(night);
+    barLook.setNight(night, open, env.sunDir.y, env.daylight, env.asDrive || !!env.film); parkedLampsAt(night);
     if (!firstTime) barLook.bake(cubeAt, night);
     tuneBloom(); relight();
     const closing = lastCall.closing(wasOpen,open);
@@ -605,6 +607,8 @@ async function main(page: Embed, options: MountOptions) {
     const pr = venueRatio('stoppage', quality, mobile, innerWidth, innerHeight, clamp((devicePixelRatio || 1) * P.scale, P.minPR, P.maxPR), walkingLean());
     const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), 2600);
+    // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film);
     if (mobile && P.shadows) {
       // Keep the full sun box at either resolution, including an Ultra to HD switch.
       const half = mobileUltra ? 44 : 32;
@@ -820,7 +824,7 @@ async function main(page: Embed, options: MountOptions) {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
-  hud.onClock = (c) => { live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
+  hud.onClock = (c) => { driveSky = undefined; live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();
@@ -1094,7 +1098,8 @@ async function main(page: Embed, options: MountOptions) {
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
     compileVenue(renderer, scene, camera);
   };
-  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
+  const clouds = env.skyAhead();
+  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead, ...Array.from({ length: 18 }, () => () => { clouds.next(); })];
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
@@ -1171,7 +1176,8 @@ async function main(page: Embed, options: MountOptions) {
     embed?.crossing?.walk(camera, lot.door, dt);
     setNear();
     if (embed?.crossing?.active && insideBody(camera, player.x, player.z)) hide = true;
-    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; STEP_LOOK.world = env; }
+    if (embed?.crossing) { STEP_LOOK.k = STEP_U.walk.value = embed.crossing.sky; if (gtao) gtao.blendIntensity = 1 - STEP_LOOK.k; STEP_LOOK.glare = embed.crossing.active ? embed.crossing.glare : 0; }
+    STEP_LOOK.world = env;
     carDoor.update(dt, player.x, player.z, lot.door.x, lot.door.z);
     updateAvatar(dt, hide);
     life.update(dt, hide);
@@ -1490,8 +1496,10 @@ async function main(page: Embed, options: MountOptions) {
     attribution: (slice as { attribution: string }).attribution,
     lastCall() { return lastCall.active; },
     viewTransition() { return blend.active; },
-    setClock(day: number | string, hour: number) { live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
-    liveClock() { live = true; applyClock(); return hooks.clock(); },
+    setClock(day: number | string, hour: number) { driveSky = undefined; live = false; clock = { day: C.parseDay(day), hour: clamp(hour, 0, 23.99) }; applyClock(); return hooks.clock(); },
+    liveClock() { driveSky = undefined; live = true; applyClock(); return hooks.clock(); },
+    /** the sky's light as it is set now, with the lamps' share (tests/walk-light.mjs) */
+    light() { return { ...env.reading(), night: +night.toFixed(3), neon: +LOT_NEON.level.value.toFixed(3), clock: C.fmtClock(clock), programs: (renderer.info.programs ?? []).map((p) => p.name) }; },
     /** the steady crowd's rule (steady.ts): the guest target for a number of players (roadmap: no players today) */
     crowdTarget(players = 0) { return crowdTarget(players); },
     clock() { return { day: clock.day, hour: clock.hour, label: C.fmtClock(clock), open, level, share: +share.toFixed(3), night: +night.toFixed(3), business: Sch.businessDay(S, clock.day, clock.hour) }; },

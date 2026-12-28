@@ -3779,7 +3779,7 @@ export class Game {
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
         .replace('// tone mapping', 'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, saturation);\n\t\t\t// tone mapping')
         .replace('void main() {', STEP_LIFT_HD_GLSL + '\n' + STEP_HOLD_GLSL + '\nuniform vec2 stepK;\nvoid main() {')
-        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n' + stepHoldMix('gl_FragColor.rgb') + '\n}');
+        .replace(/\}\s*$/, 'if ( stepK.x + stepK.y > 0.0 ) gl_FragColor.rgb = stepLift( gl_FragColor.rgb, stepK );\n' + stepHoldMix('gl_FragColor.rgb') + '\ngl_FragColor.a = 1.0;\n}');   // (a: a car's paint keeps its share of the glow there; left in, the picture held for the walk came out brighter than it was)
       c.addPass(out); this.outputSat = sat;
       this.composer = c;
     }
@@ -4589,6 +4589,7 @@ export class Game {
       if (this.crossing?.active) { this.crossing.drive(this.camera, interval / 1000); this.crossing.drove(now); }   // (drove: the walk waits for the drive's last frame)
       return;
     }
+    if (this.crossing?.stands(now)) return;
     this.riskTick();
     this.tryTick(interval);
     if (this.swaps > 0) return;                                    // (the try ended on this frame: Retro Low is on its way)
@@ -6984,7 +6985,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.driveParked = true;
     this.programs.park(true);
     this.releaseDriveTargets(true);
-    this.probe.dispose();
+    this.probe.park();
     this.env.parkSky();
     const textures = this.sceneTextures();
     for (const t of this.warmTex) textures.add(t);
@@ -7085,7 +7086,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     return mountVenue(vid, host, {
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
-      car: this.shell, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time),
+      car: this.shell, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time), sky: this.settings.time,
       reducedMotion: REDUCED_MOTION, onDrive: () => { void this.drive(); },
       doors: this.car.door?.kind ?? 'swing', doorCard: this.car.door?.card?.() ?? null, doorSound: (open: boolean) => this.audio.latch(open, this.car.door?.kind ?? 'swing'),
       lotArrival: this.city?.lotArrival(vid, this.phys), far: this.camera.far,

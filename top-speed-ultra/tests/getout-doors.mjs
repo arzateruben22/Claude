@@ -14,7 +14,7 @@
 // --venues=lot57 (one venue), --tight (with --measure: a car 0.4 m off for the whole visit, for its pictures), --stills (the two pictures of the swap at full size, side by side: drive | walk),
 // --trace (each drawn frame of Drive on: side, clock, the camera in the car's frame, into the JSON log).
 //
-// --who=luna|chad (2026-12-23) plays the same as that character, and checks that is who is driving.
+// --time=sunrise|day|sunset|night|live: the time of day (day). --who=luna|chad (2026-12-23) plays the same as that character, and checks that is who is driving.
 //
 // Checks (skipped with --measure, which only records, for a build without the door hooks):
 //   - the door goes 0 -> open -> 0 across the get-out and again across the drive-on (both door types);
@@ -55,9 +55,11 @@ const car = arg('car', process.argv.includes('--vespera') ? 'rossini-corsa' : pr
 const flag = (k) => process.argv.includes('--' + k);
 // (--quality=ultra: the realistic look; the phones' Retro Low otherwise)
 const quality = arg('quality', 'low'), style = quality === 'low' ? 'retro' : 'standard';
+// (--time=sunset, 2026-12-28: the time of day it is driven at)
+const time = process.argv.includes('--night') ? 'night' : arg('time', 'day');
 const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), halo = flag('halo'), neighbour = flag('neighbour');
 const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', halo && 'halo', neighbour && 'neighbour'].filter(Boolean).join('-');
-const name = `${tag}-${car}${variant ? '-' + variant : ''}`;
+const name = `${tag}-${car}${variant ? '-' + variant : ''}${time === 'day' ? '' : '-' + time}`;
 const butterflyCar = car === 'rossini-scarlatta' || car === 'oc-hyper' || kit || vespera;
 const out = arg('out', 'control/anim/getout-2026-12-21');
 const only = arg('venues', 'lot57,stoppage').split(',');
@@ -80,7 +82,7 @@ const SWAP_DIFF = 9, CHASE_NEAR = 2;
 // check, v119-rc 26b27b4bc, lifts it to about 90), and at the swap the ground beside the car is at most GROUND_LIFT brighter than
 // the same frame drawn without the lift
 const VEIL = 25, GROUND_LIFT = 0.3;
-const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = 40, LUMA_DIP = 15, DARK_RISE = 0.12;
+const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = time === 'night' || time === 'live' ? 0 : 40 /* (a night seat is 26 before anything moves: its own two ends judge it) */, LUMA_DIP = 15, DARK_RISE = 0.12;
 // besides that floor, against each frame's own neighbours: no frame (nor DARK_RUN in a row) more than DARK_DROP under both the
 // frame before and the frame after, none with a mean under TRUE_BLACK or over BLOWN. --night: the visit after dark. --bare: the held picture of the swap (StepHold.ts) off, so the two scenes themselves are measured against the same limits. --plant: one
 // black frame and one 20 % darker one put into Get out by hand, to see that both are named
@@ -98,14 +100,14 @@ const errors = [], shaderErrors = [];   // (a program that does not compile draw
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  page error:', e.message); });
 page.on('console', (m) => { if (m.type() !== 'error') return; if (/Shader Error|WebGLProgram/.test(m.text())) shaderErrors.push(m.text().match(/ERROR: [^\n]*/)?.[0] ?? m.text().slice(0, 160)); console.log('  console error:', m.text().slice(0, 300)); });
 const who = arg('who', '');
-await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, night }) => {
+await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, time }) => {
   if (kit || vespera || halo || who === 'luna') localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({
     // (a whole test ledger: ultra/wallet.ts refuses a partial one, and then nothing is equipped)
     version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [],
     epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [],
     owned: [...(kit ? ['butterfly_doors'] : vespera ? ['oc_vespera'] : halo ? ['oc_halo'] : []), ...(who === 'luna' ? ['luna'] : [])], equipped: kit ? { doors: 'butterfly_doors' } : vespera ? { body: 'oc_vespera' } : halo ? { body: 'oc_halo' } : {} }));
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality, style, adaptive: false, qualityChosen: true, owner: true,
-    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: night ? 'night' : 'day', weather: 'clear',
+    start: 'Anaheim: Harbor Blvd', density: 'moderate', time, weather: 'clear',
     ...(who ? { v: 9, character: who, packTest: true, presentation: who === 'chad' ? 'm' : 'f' } : {}) }));
   // (the Vespera body needs its donor car earned: ultra/atelier.ts fitted)
   if (vespera || halo) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: [...new Set(['rossini-gt', car])], car }));
@@ -211,7 +213,7 @@ await page.addInitScript(({ car, kit, vespera, halo, quality, style, who, night 
       rec.last = f.px;
     }
   });
-}, { car, kit, vespera, halo, quality, style, who, night: flag('night') });
+}, { car, kit, vespera, halo, quality, style, who, time });
 
 const deg = (r) => (r * 180) / Math.PI;
 const gameDt = (ms) => Math.min(1 / 16, Math.max(1 / 144, ms / 1000));

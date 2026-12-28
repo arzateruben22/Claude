@@ -33,6 +33,8 @@ export interface MountOptions {
   weather?: Exclude<import('../game/env/Environment').Weather, 'changing'>;
   /** the venue's clock: the device's (live) or a set day (0 Sunday) and hour */
   clock?: { live: true } | { live?: false; day: number; hour: number };
+  /** the drive's time of day: the walk keeps its light until the player sets a clock (Environment.setVenueTime) */
+  sky?: import('../game/env/Environment').TimeOfDay;
   reducedMotion?: boolean;
   /** show the first-visit hint (default: the page decides) */
   hint?: boolean;
@@ -87,6 +89,7 @@ export class Embed {
   lotArrival?: MountOptions['lotArrival'];
   far?: number;
   weather?: MountOptions['weather'];
+  sky?: MountOptions['sky'];
   keep?: ReadonlySet<unknown>;
   stash?: MountOptions['stash'];
   round?: MountOptions['round'];
@@ -248,7 +251,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
   e.houseMiles = o.houseMiles;
-  e.lotArrival = o.lotArrival; e.far = o.far; e.weather = o.weather; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
+  e.lotArrival = o.lotArrival; e.far = o.far; e.weather = o.weather; e.sky = o.sky; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
   e.doors = o.doors; e.doorSound = o.doorSound ?? null; e.doorCard = o.doorCard ?? null;
   let restore: (() => void) | null = null;
   applyGlass(clearGlass());
