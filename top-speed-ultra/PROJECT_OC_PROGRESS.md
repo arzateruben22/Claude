@@ -8,7 +8,7 @@ Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.
 - **Heat 5 on Low:** makes room before a wall or strip is drawn. One drive of 24 seeds stays over the limit of 5,200 triangles (seed 22: 5,331; v125 had none without braking); braking before a wall 3 of 24, v125 7.
 - **OC Halo:** the dark blink getting in and out by day (new in v126, the sill's dimming) is gone: within 1 of v125 at every step. The sill's plate burns white for a moment at V&V, as in v125.
 - **Sunset on foot** is lighter (one line); one red stays at each venue at sunset, the ground at the swap.
-- **v126's full round on a471e90e4, ten machines:** 107 PASS, 3 FLAKY (one slow frame in rgetout; a tap in hudmap, being repeated; a notice in reg-phone), 1 OLD (the park's display gap), 2 NEW (ground-show and halodoor, both repaired as above).
+- **v126's full round on a471e90e4, ten machines:** 117 PASS, 3 FLAKY (one slow frame in rgetout; a tap in hudmap, being repeated; a notice in reg-phone), 1 OLD (the park's display gap), 2 NEW (ground-show and halodoor, both repaired as above).
 - **After the joins:** types, both builds, both three-file checks, the tap tour without page errors. No full round on 03add9cdf yet. The police box you in about twice as often as in v125 (1.94 against 0.89 % of the time under 20 m/s): put to the owner.
 
 ## 2026-12-28, 7:48 AM PT: v125 is live (both links: main `1798472903-044a`, V&V `1798472906-4266`), built from ef9c70ec8
