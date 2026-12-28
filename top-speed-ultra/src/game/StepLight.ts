@@ -69,7 +69,7 @@ export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night
       else m.envMapIntensity *= 1 + more * share * (paint ? Math.max(coat, foot && !coach ? DEEP * (1 - smooth(lum(m.color) / 0.05)) : 0) : 1 - (1 - night) * m.metalness);
       // (a lamp or a screen has light of its own; under a map the colour is white and says nothing)
       if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? (foot && !coach ? Math.min(most, bright * mix(1, mix(SILVER, 1, night), smooth(lum(m.color) / 0.4)) / Math.max(lum(m.color), 1e-3)) * k : coatOwn) : own))); m.emissiveIntensity = 1; }
-      if (foot && !coach && !paint && !m.emissiveMap && night > 0) { if (m.map || m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity); m.emissiveIntensity = 1; } m.emissive.add(add.copy(STREET).multiplyScalar(night * dark * k)); }
+      if (foot && (!coach || atlas) && !paint && !m.emissiveMap && night > 0) { if (m.map || m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity); m.emissiveIntensity = 1; } m.emissive.add(add.copy(STREET).multiplyScalar(night * (atlas ? 1 : dark) * k)); }
       if (hold) m.color.multiplyScalar(1 - hold);
     }
   });
