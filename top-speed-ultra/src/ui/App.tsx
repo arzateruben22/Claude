@@ -9,7 +9,7 @@ import { CloudAccount } from '../ultra/Account';
 import { VenueTitle, HANDOFF } from './VenueTitle';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { TEST_RIDE } from '../game/testRide';
-import { AURORA } from '../ultra/atelier';
+import { AURORA, bodyName, bodyRow } from '../ultra/atelier';
 import { VESPERA } from '../ultra/vespera';
 import { GaragePanel } from './garage/Garage';
 import { land } from './garage/landing';
@@ -45,7 +45,7 @@ import { playableCharacter, packOffer } from '../game/castPack';
 import { carById, garageCars, paintForEdition } from '../game/cars';
 import { CAR_MILES } from '../game/progress';
 import { HypercarProgress, ProgressStrip, RunProgressLine, VenueMembership, tempestaLine } from './progress';
-import { LUNA, TEMPESTA } from '../ultra/rules';
+import { HALO, LUNA, TEMPESTA } from '../ultra/rules';
 import { rememberReward } from '../ultra/returnRoute';
 import { HUD, HudHandle } from './HUD';
 import { Touch } from './Touch';
@@ -629,7 +629,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   useEffect(()=>{
     // Rewards shows an item on your car: the Garage opens on that very card, or with that colour on the car
     const off=watchUltraPreview(id=>{
-      if(id===AURORA)land({color:id});else if(id===VESPERA)land({card:id});else if(id===TEMPESTA.item)land({card:TEMPESTA.car});else return;
+      if(id===AURORA)land({color:id});else if(id===VESPERA||id===HALO.item)land({card:id});else if(id===TEMPESTA.item)land({card:TEMPESTA.car});else return;
       setPanel('garage');
     });
     const crewClosed=()=>{if(returnToRewards())setPanel('store');};
@@ -886,7 +886,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       <div className="mp-hero">
         <p className="nx-eyebrow">Your car</p>
         {/* the chosen car's name, large; it is the way to the garage (paints, wheels, the car's numbers) */}
-        <h2 className="mp-h"><button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${car.name}, paints and wheels`}><b>{car.name}</b></button></h2>
+        <h2 className="mp-h"><button type="button" className="mp-carline" onClick={() => setPanel('garage')} aria-label={`Garage: ${game.current?.carName ?? car.name}, paints and wheels`}><b>{game.current?.carName ?? car.name}</b></button></h2>
         <CarFigures car={car} />
         <p className="mp-brief" id="run-brief">{TILE_BRIEF[tile]}</p>
       </div>
@@ -1464,10 +1464,12 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
         const tl = c.id === TEMPESTA.car ? tempestaLine() : null;
         const lock = owned ? null : c.founder ? "Founders' Road" : c.pack ? 'Pack' : tl ? tl.short : miles ? `${miles} mi` : 'Locked';
         // (an Ultra wrap is on every car you drive: here it shows on the one you drive, so that one picture is made for it, not a row of them)
-        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = worn?.hex ?? paint;
+        // (the OC Halo goes by its own name; the car it drives as is on its card in the garage)
+        const halo = game.bodyOn(c.id) === HALO.item, name = halo ? bodyName(HALO.item) : c.name;
+        const worn = on ? wornLook(c.id) : equippedPaint(c.id), paint = paintForEdition(c, paints, game.hypercarEdition), hex = halo ? bodyRow(HALO.item)!.paint.hex : worn?.hex ?? paint;
         return (
           <button key={c.id} type="button" role="radio" aria-checked={on} data-car={c.id} className={'mp-car' + (on ? ' on' : '') + (owned ? '' : ' locked')}
-            aria-label={owned ? c.name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
+            aria-label={owned ? name : `${c.name}: locked, ${tl ? tl.text : lock}. Opens the garage`}
             onClick={() => {
               if (!owned) { onLocked(c.id); return; }
               if (on) return;
@@ -1475,7 +1477,7 @@ function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Sett
               game.applyCarChoice(); onPick();
             }}>
             <i className="sw" aria-hidden="true" style={{ background: chipCss(hex) }} />
-            <b>{c.name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
+            <b>{name}{on && <svg className="mp-car-check" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}</b>
             {lock && <small aria-hidden="true"><Ico name="lock" />{lock}</small>}
             {/* (the owner's menu mockup, 2026-12-06: each card pictures its car) its picture, sharp from the first frame; a
                 repainted car's own is made behind the loading screen (App: stillsBoot), the ones by the car you drive first */}

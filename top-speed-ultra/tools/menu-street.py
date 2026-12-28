@@ -31,7 +31,7 @@ def loop(still, q):
     print({f: os.path.getsize(os.path.join(out, f)) // 1024 for f in ('street-loop.webp', 'street.webp')}, 'KB')
 if src == 'loop':
     src, out = sys.argv[2:4]; loop(next((a[8:] for a in sys.argv if a.startswith('--still=')), ''), int(next((a[4:] for a in sys.argv if a.startswith('--q=')), 22))); sys.exit()
-PRIVATE = {'oc_halo', 'oc_monarch'}                                # (bodies in the owner's test build alone: a flag keeps them out of the others)
+FLAG = {'oc_halo': '__HALO__', 'oc_monarch': '__PRIVATE_GARAGE__'}                                # (bodies not in every build, and the flag that says where each is)
 SILVER = {'oc_halo'}                                 # (polished silver gives back the dark showroom: its mid tones are lifted, or it reads as black)
 GOLD = {'oc_monarch': 0.725}                          # (a gold badge under the tail lines is no lamp: none below this share of the picture)
 SKIP = {'oc-hyper-standard'}                        # (the hypercar's own picture does for both editions)
@@ -81,6 +81,6 @@ with open(os.path.join(out, 'rides.ts'), 'w') as t:
     t.write('export type Ride = { pic: string; paint?: string; w: number; h: number };\nexport const RIDES: Record<string, Ride> = {\n')
     for cid, w, h, has in rows:
         row = f"'{cid}': {{ pic: {v(cid)}, {f'paint: {v(cid)}_p, ' if has else ''}w: {w}, h: {h} }}"
-        t.write(f"  ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {{ {row} }} : {{}}),\n" if cid in PRIVATE else f"  {row},\n")
+        t.write(f"  ...(typeof {FLAG[cid]} !== 'undefined' && {FLAG[cid]} ? {{ {row} }} : {{}}),\n" if cid in FLAG else f"  {row},\n")
     t.write("};\n/** a car whose picture is another's (the same body) */\nexport const RIDE_AS: Record<string, string> = {};\n")
 print(rows, sum(os.path.getsize(f) for f in glob.glob(os.path.join(out, '*.webp'))) // 1024, 'KB')
