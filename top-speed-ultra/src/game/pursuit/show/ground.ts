@@ -47,7 +47,7 @@ const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion
 const AT = { x: 0, y: 0, z: 0, h: 0 };
 const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
-const LOW_BODIES = 22, BLACK = new THREE.Color(0x101318), UNIT = { brake: 0, left: 0, right: 0, cop: true, red: 0, blue: 0, seed: 0, blur: 0 };
+const LOW_BODIES = 22, LOW_SOLID = 2870, BLACK = new THREE.Color(0x101318), UNIT = { brake: 0, left: 0, right: 0, cop: true, red: 0, blue: 0, seed: 0, blur: 0 };
 export class GroundShow {
   readonly group = new THREE.Group();
   readonly fx: GroundFx;
@@ -217,12 +217,12 @@ export class GroundShow {
   // the units that are only seen (convoy.ts): their bodies in the bars' own draw call, their light in the sprites'
   private scenery(c: GroundCtx, v: PlayerView) {
     const F = this.fx, day = c.day, night = 1 - day, lift = c.streets ? this.lift : 0;
-    // (Low: at most LOW_BODIES are drawn, yours and these; over that the farthest show their lights alone)
-    let reach = 1e9;
-    if (c.low) for (let n = LOW_BODIES + 1; n > LOW_BODIES;) {
+    // (Low: at most LOW_BODIES are drawn, yours and these, and with what the SUVs and trucks wear at most LOW_SOLID triangles; over that the farthest show their lights alone, none nearer than 60 m for the second)
+    let reach = 1e9; const T = this.tris, most = Math.min(LOW_BODIES, Math.floor((LOW_SOLID - this.nSuv * T[1] - this.nTruck * T[2]) / T[0]));
+    if (c.low) for (let n = most + 1; n > most;) {
       let far = 0; n = this.nBar;
       for (const o of this.convoy.list) if (o.on && o.body) { const u = Math.abs(o.u); if (u < Math.min(reach, o.u > 0 ? 115 : 85)) { n++; if (u > far) far = u; } }
-      if (n > LOW_BODIES) { if (!far) break; reach = far; }
+      if (n > most) { if (!far || (far < 60 && n <= LOW_BODIES)) break; reach = far; }
     }
     const hero = c.traffic.hero; let hk = 0;
     for (const o of this.convoy.list) {

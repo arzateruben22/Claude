@@ -2016,7 +2016,7 @@ await group('pursuit', async (use) => {
   // with every heat level"; the owner's numbers 50/75/100/125/150 mph, 25 more at each since 2026-12-25) the floor: no unit needed; under it past the
   // heat's grace the meter fills, back over it drains; none at the run's start, after a crash, a heat rise or a pickup;
   // the HUD shows MIN by the speed; Heat 5's traffic drives faster (Game.HEAT5_TRAFFIC), from 15 s before it
-  await check('Pursuit minimum speed: Heat 1-5 floors 75/100/125/150/175 mph; under it past the grace the meter fills and busts, over it nothing, back over it drains; no floor at the start, after a crash, a heat rise or with a pickup on; MIN shows by the speed; Heat 5 traffic drives faster', async () => {
+  await check('Pursuit minimum speed: Heat 1-5 floors 75/100/125/150/175 mph; under it past the grace the meter fills and busts, over it nothing, back over it drains; no floor at the start, after a crash, a heat rise or with a pickup on; MIN shows by the speed, and in the seat too; Heat 5 traffic drives faster', async () => {
     if (await game(page, () => !!document.querySelector('.result'))) {
       await page.locator('.result').getByRole('button', { name: 'Main menu', exact: true }).click();
       await page.waitForSelector('.overlay.menu', { timeout: 120000 });
@@ -2068,7 +2068,10 @@ await group('pursuit', async (use) => {
       set(4, 155); Object.assign(g.chase.bar, { bar: 4.999, since: 0 }); out.h4late = { ...run(1, 155), scale: g.traffic.heatPace };
       set(5, 165); out.h5 = { ...run(4.5, 165), scale: g.traffic.heatPace };
       out.h5dom = dom();
-      g.ev.hud = o; g.traffic.level = lvl;
+      // from the seat of a car whose own display shows the mph, the speed's box is off the screen: the minimum stands with the mode's numbers there, and nowhere twice
+      const css = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).display : 'missing'; };
+      out.seat = [['cockpit', true], ['cockpit', false], ['chase', true], ['chase', false]].map(([view, liveCluster]) => { o({ ...seen, view, liveCluster }); return { view, liveCluster, box: css('.hud-speed'), tag: css('.hud-seatmin'), text: document.querySelector('.hud-seatmin')?.textContent ?? '', under: !!document.querySelector('.hud-seatmin')?.hasAttribute('data-under') }; });
+      o(seen); g.ev.hud = o; g.traffic.level = lvl;
       return out;
     });
     expect(JSON.stringify(r.floors) === '[0,75,100,125,150,175]', `floors ${JSON.stringify(r.floors)}`);
@@ -2090,6 +2093,8 @@ await group('pursuit', async (use) => {
     expect(r.h3.scale === 1 && r.h4.scale === r.keep4 && r.keep4 > 1 && r.keep4 < r.keep, `Heat 3 ${JSON.stringify(r.h3)}, Heat 4 ${JSON.stringify(r.h4)}`);
     expect(Math.abs(r.h4late.scale - r.keep) < 0.02 && r.h5.scale === r.keep && r.keep > 1 && r.h5.floor === 175 && r.h5.bust === 0, `Heat 4 ${JSON.stringify(r.h4)}, the end of its bar ${JSON.stringify(r.h4late)}, Heat 5 ${JSON.stringify(r.h5)}`);
     expect(/Min\s*175/i.test(r.h5dom.text), `Heat 5's tag "${r.h5dom.text}"`);
+    expect(r.seat.every((q) => (q.box === 'none') !== (q.tag === 'none') && (q.tag === 'none' || q.tag === 'flex') && /Min\s*175 mph/.test(q.text) && q.under), `the minimum is on the screen once in every view: ${JSON.stringify(r.seat)}`);
+    expect(r.seat[0].tag === 'flex', `from the seat: ${JSON.stringify(r.seat[0])}`);
     return `floors ${r.floors.slice(1).join('/')} mph, grace ${r.grace.slice(1).join('/')} s; 130 mph at Heat 3: meter ${r.over.bust}; 115 mph: ${r.inGrace.grace.toFixed(2)} s of grace left at 4.5 s ("${r.inGraceDom.rail}", "${r.inGraceDom.bustT}", tag "${r.inGraceDom.text}"), ${r.past.bust} of 3 at 7 s, back over: ${r.back.from.toFixed(2)} → ${r.back.bust}; held under: busted; free at the start, after a crash, a heat rise, Focus Time; a dip / touch / dip: meter ${r.dip.bust}; ${r.roadEnd.road}'s last ${r.endM} m at 50 mph: meter ${r.roadEnd.bust}, a ramp: ${r.ramp.bust}; the traffic at ${r.keep4}x from ${r.lead} s before Heat 4, ${r.keep}x from ${r.lead} s before Heat 5, 165 mph for 4.5 s under Heat 5's ${r.grace[5]} s grace: meter ${r.h5.bust}`;
   });
   // Pursuit's pickups (owner, 2026-12-06: "drop the character skills and add just add mini-items to pick up while driving

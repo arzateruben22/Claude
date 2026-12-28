@@ -159,13 +159,11 @@ await check('a unit on your bumper: the chase view backs up over it, and comes b
   const f = (far, d) => { const x = Math.max(0, Math.min(1, (d / far - 0.28) / 0.72)); return x * x * (3 - 2 * x); }; expect(f(G.FADE_M, 2.5) < 0.001 && f(G.FADE_M, 9) === 1 && f(G.NOZZLE_M, 1.1) < 0.001 && f(G.NOZZLE_M, 4.7) === 1, 'fade'); expect(S.fx.mesh.material.vertexShader.includes('smoothstep( fade * 0.28, fade'), 'the shader fades otherwise');
   g.chase.burn.fire(); g.chase.burn.left = 2; draw(S); const F = S.fx; let lamps = 0, own = 0; for (let i = 0; i < F.n; i++) { const k = F.par[i * 4], w = F.axis[i * 4 + 3]; if (k === 0 && w === 0) lamps++; if (k === 0 && w === G.NOZZLE_M) own++; } expect(lamps >= 2 && own === 2, `${lamps} lamps, ${own} nozzles`);
 });
-// (Heat 4 on Low, the ruling of 2026-12-27, the same as for the SWAT walls: at most one picture in 25 over 5,000 and never one over 5,700, with the air show counted at its most in every picture.
-// Measured: 5,253 at most, 17 of 2,400 pictures over; before the minimum speeds went up 25 mph, 5,017 at most)
-await check('Heat 4 and 5 with the air show over them: Retro Low under 5,000 triangles together (Heat 4: but for one picture in 25 at most, never over 5,700), Ultra under 12,000', () => {
+await check('Heat 4 and 5 with the air show over them: Retro Low under 5,000 triangles together, Ultra under 12,000', () => {
   const rows = [], SEEDS = (process.env.SEEDS ?? '3,9,15').split(',').map(Number);
   for (const low of [true, false]) for (const heat of [4, 5]) {
-    const g2 = airTris(low, heat), ruled = low && heat === 4; let most = 0, over = 0, n = 0; for (const seed of SEEDS) { startRun(M, g, { seed, heat, v: 55 }); const S = new G.GroundShow(), bot = new Bot(M, g, 'average', seed); for (let i = 0; i < 40 / DT; i++) { g.over = false; g.pur.bust = 0; if (g.chase.heat !== heat) g.chase.setHeat(heat); bot.steer(g.input.c); step(g); if (i % 6 === 0) { const t = draw(S, { low, dt: 0.05 }).tris; n++; most = Math.max(most, t); if (t + g2 > LIMIT.low) over++; } } }
-    const all = most + g2; rows.push(`H${heat}${low ? ' Low' : ' Ultra'} ${Math.round(most)} + ${g2} = ${Math.round(all)}${ruled ? ` (${over} of ${n} over 5,000)` : ''}`); expect(ruled ? all <= 5700 && over <= n / 25 : all <= (low ? LIMIT.low : LIMIT.high), rows.at(-1));
+    let most = 0; for (const seed of SEEDS) { startRun(M, g, { seed, heat, v: 55 }); const S = new G.GroundShow(), bot = new Bot(M, g, 'average', seed); for (let i = 0; i < 40 / DT; i++) { g.over = false; g.pur.bust = 0; if (g.chase.heat !== heat) g.chase.setHeat(heat); bot.steer(g.input.c); step(g); if (i % 6 === 0) most = Math.max(most, draw(S, { low, dt: 0.05 }).tris); } }
+    const g2 = airTris(low, heat), all = most + g2; rows.push(`H${heat}${low ? ' Low' : ' Ultra'} ${Math.round(most)} + ${g2} = ${Math.round(all)}`); expect(all <= (low ? LIMIT.low : LIMIT.high), rows.at(-1));
   }
   return rows.join(', ');
 });
