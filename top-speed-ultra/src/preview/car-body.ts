@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { bonnet, CREST, fenderTop, innerX, PEAK, cheekCut, cheekFoot, creaseX, fenderEdge, lampGlow, noseCut, roventeNose, ventCut, wedgeCut } from './rovente-nose';
+import { bonnet, CREST, creaseX, faceCut, fenderEdge, innerX, lampGlow, PEAK, roventeNose, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -76,7 +76,7 @@ function makeBody(P: ShapeParams) {
   // there, so it reads round; the others cut it at the circle's chord through the sill, a flatter, squarer opening)
   const mkArch = (z: number, R: number, r: number): Arch => ({ z, yc: r, R, cut: P.archRound ? R : Math.sqrt(R * R - (r - YSILL) ** 2) });
   const ARCHES = [mkArch(AXLE.zF, P.arch[0], AXLE.r), mkArch(AXLE.zR, P.arch[1], rearR(P))];
-  const WP = curve(P.WP), FH0 = curve(P.FH), FH = P.fangs ? (z: number) => fenderTop(z, FH0) : FH0, CC = curve(P.CC), RH = curve(P.RH), GB = curve(P.GB);
+  const WP = curve(P.WP), FH = curve(P.FH), CC = curve(P.CC), RH = curve(P.RH), GB = curve(P.GB);
   const { ZC0, ZC1, DROP, ROLL } = P;
   const LOWC = P.lowCarbon ?? null, NC = P.noseCarbon ?? null;
   const DIFF = P.diffuser.half;
@@ -523,6 +523,9 @@ function makeBody(P: ShapeParams) {
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
     const rows = zs.map((z) => sec(z, nS, nT));
+    // (the Rovente: its nose's front face is part of the skin, rings drawn in from the first station, so the face's openings
+    // are cut from one smooth piece)
+    if (P.fangs) { const r0 = rows[0], yb = r0[0].y; for (const k of [0.97, 0.9, 0.8, 0.68, 0.55, 0.42, 0.28, 0.14, 0.02]) rows.unshift(r0.map((q) => v3(q.x * k, yb + (q.y - yb) * k, q.z))); }
     const nj = rows[0].length, ni = rows.length;
     // the skin, minus the openings (glass, side intakes, louvres) and anything the clip drops
     const pos = new Float32Array(ni * nj * 3), uv = new Float32Array(ni * nj * 2);
@@ -566,12 +569,14 @@ function makeBody(P: ShapeParams) {
     // (the Rovente's cuts: a triangle one runs through is split in four first where it is large, before it is cut, so the line is
     // fine whatever the skin's own grid; its new points take their normals from the uncut skin, xOf, so no fleck shows there)
     // (an edge is halved by what lies at its own two ends, so the triangles either side of it agree and no crack opens)
-    const fineTri = (a: number, b: number, c2: number, f: (ax: number, y: number, z: number) => number) => {
+    // (min 0.017, for the bonnet's ducts and the slash: halved down to there, and wherever the line may lie between an edge's ends)
+    const fineTri = (a: number, b: number, c2: number, f: (ax: number, y: number, z: number) => number, min = 0.034, depth = 0): void => {
       const t = [a, b, c2], q = t.map(P3), at = (v: number[]) => f(Math.abs(v[0]), v[1], v[2]), fs = q.map(at);
-      const leaf = (r: number[]) => { const g = r.map((k) => at(P3(k))); if (g.every((v) => v < 0)) idx.push(...r); else if (g.some((v) => v < 0)) clipTri(r, g, idx); };
+      const leaf = (r: number[]) => { if (min < 0.034 && r !== t && depth < 3) return fineTri(r[0], r[1], r[2], f, min, depth + 1); const g = r.map((k) => at(P3(k))); if (g.every((v) => v < 0)) idx.push(...r); else if (g.some((v) => v < 0)) clipTri(r, g, idx); };
       const m = [0, 1, 2].map((k) => {
         const l = (k + 1) % 3, len = Math.hypot(q[k][0] - q[l][0], q[k][1] - q[l][1], q[k][2] - q[l][2]);
-        return len > 0.034 && Math.min(fs[k], fs[l]) < 0.012 && Math.max(fs[k], fs[l]) > -0.012 ? mid(t[k], t[l], 1, -1) : -1;
+        const near = min < 0.034 ? Math.max(0.006, len * 0.6) : 0.012;
+        return len > min && Math.min(fs[k], fs[l]) < near && Math.max(fs[k], fs[l]) > -near ? mid(t[k], t[l], 1, -1) : -1;
       });
       const n = m.filter((v) => v >= 0).length;
       if (!n) leaf(t);
@@ -591,11 +596,10 @@ function makeBody(P: ShapeParams) {
       const ax = Math.abs(c.x);
       // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
       if (P.fangs && c.z < -1.5) {
-        const nose = c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06, wedge = c.y > 0.55 && wedgeCut(ax, c.z) > -0.06, cheek = ax > 0.8 && c.y < 0.75 && cheekCut(ax, c.z, c.y) > -0.06;
-        const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06;
-        if (vent || nose || wedge || cheek) {
-          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (x, y, z) => Math.max(vent ? ventCut(x, z) : -1, nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
-          fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, (x, y, z) => Math.max(vent ? ventCut(x, z) : -1, nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
+        const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.06;
+        if (vent || face) {
+          const f = (x: number, y: number, z: number) => Math.max(vent ? ventCut(x, z) : -1, face ? faceCut(x, y, z) : -1);
+          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, f, 0.017); fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, f, 0.017);
           continue;
         }
       }
@@ -710,7 +714,7 @@ function makeBody(P: ShapeParams) {
         const lip: V3[][] = [];
         for (const z of zs) {
           const dz = Math.abs(z - A.z); if (dz > A.cut - 0.001) continue;
-          const y = body.yStart(z), x = body.side(z, y) * sd; if (P.fangs && z < -1.5 && y < cheekFoot) continue;
+          const y = body.yStart(z), x = body.side(z, y) * sd;
           const dir = v3(0, A.yc - y, A.z - z).normalize();
           lip.push([v3(x, y, z), v3(x - sd * 0.04, y, z).addScaledVector(dir, 0.006)]);
         }
@@ -722,7 +726,7 @@ function makeBody(P: ShapeParams) {
         };
         const add = (r: V3[][], flip: boolean) => kit.add('paint', gridGeo(r, { flip }), null, 1);
         add(lip, sd < 0);
-        if (!(P.fangs && A.z < 0)) add(edge(A.z - A.cut, 1), sd < 0);   // (the Rovente's cheek ends above it, on its own foot)
+        add(edge(A.z - A.cut, 1), sd < 0);
         add(edge(A.z + A.cut, -1), sd > 0);
         // (the hypercar, 2026-11-23: its round arch's liner stops at the sill, short of the arch's upright edges, so low
         // down ahead of and behind the wheel the well was open to the cabin, whose footwell's carpet and nappa showed
@@ -730,22 +734,20 @@ function makeBody(P: ShapeParams) {
         // edge's inner side to the well's inner wall, closes it)
         if (hyperWell) for (const [z, s2] of [[A.z - A.cut, 1], [A.z + A.cut, -1]] as [number, number][]) {
           const yT = A.yc + Math.sqrt(Math.max(0, A.R * A.R - A.cut * A.cut)) + 0.02, rowsW: V3[][] = [];
-          for (let k = 0; k <= 4; k++) { const y = Math.max(P.fangs && z < -1.5 ? 0.17 : 0, YSILL - 0.01 + (yT - YSILL + 0.01) * (k / 4)); rowsW.push([v3(sd * (P.fangs && z < -1.5 && y < cheekFoot ? 0.66 : body.side(z, Math.max(y, YSILL)) - 0.035), y, z + s2 * 0.005), v3(sd * 0.47, y, z + s2 * 0.005)]); }
+          for (let k = 0; k <= 4; k++) { const y = YSILL - 0.01 + (yT - YSILL + 0.01) * (k / 4); rowsW.push([v3(sd * (body.side(z, Math.max(y, YSILL)) - 0.035), y, z + s2 * 0.005), v3(sd * 0.47, y, z + s2 * 0.005)]); }
           for (const f of [false, true]) kit.add('liner', gridGeo(rowsW, { flip: f }), null, 0.2);
         }
         // liner: a partial cylinder round the wheel, open toward it
         const phc = Math.asin((YSILL - A.yc) / A.R), rowsL: V3[][] = [];
         for (let k = 0; k <= 24; k++) {
           const ph = phc + (Math.PI - 2 * phc) * (k / 24), z = A.z + Math.cos(ph) * (A.R + 0.004), y = A.yc + Math.sin(ph) * (A.R + 0.004);
-          const xs = body.side(z, Math.max(YSILL, Math.min(y, 0.7))) - 0.03;
-          // (fangs: under the cheek's swept foot the liner stays inside, and the tyre shows)
-          const xo = P.fangs && z < A.z && A.z < 0 && y < cheekFoot ? 0.67 : xs;
+          const xo = body.side(z, Math.max(YSILL, Math.min(y, 0.7))) - 0.03;
           // (the hypercar: its sunken bonnet runs lower than the well's top by the humps' inner sides, so the liner
           // stays under the skin there, or it stood up through the bonnet as a dark wall, seen from the seat too)
           const cap = (x: number, yy: number) => (hyperWell ? Math.min(yy, body.top(z, x) - 0.012) : yy);
           // (fangs, the Rovente: columns between, so only the liner's inner edge follows the bonnet down beside its ridge and
           // the rest stays clear of the turned tyre)
-          rowsL.push((P.fangs && A.z < 0 ? [xo, 0.66, 0.6, 0.55, 0.51, 0.47] : [xo, 0.47]).map((x) => v3(sd * x, P.fangs && z < A.z && A.z < 0 ? Math.max(cap(x, y), 0.2) : cap(x, y), z)));
+          rowsL.push((P.fangs && A.z < 0 ? [xo, 0.66, 0.6, 0.55, 0.51, 0.47] : [xo, 0.47]).map((x) => v3(sd * x, cap(x, y), z)));
         }
         kit.add('liner', gridGeo(rowsL, { flip: sd > 0 }), null, 0.2);
         // inner wall of the well
@@ -753,7 +755,6 @@ function makeBody(P: ShapeParams) {
         // (capped 4 mm under the bonnet, 2026-11-23: at 12 mm the gap over its top, seen through the arch's top, showed
         // the footwell's nappa behind it on Ultra's hero camera)
         if (hyperWell) { const wp = wall.attributes.position; for (let k = 0; k < wp.count; k++) wp.setY(k, Math.min(wp.getY(k), body.top(wp.getZ(k), 0.47) - 0.004)); }
-        if (P.fangs && A.z < 0) { const wp = wall.attributes.position; for (let k = 0; k < wp.count; k++) if (wp.getZ(k) < A.z) wp.setY(k, Math.max(wp.getY(k), 0.17)); }
         kit.add('liner', wall, null, 0.2);
       }
     }
