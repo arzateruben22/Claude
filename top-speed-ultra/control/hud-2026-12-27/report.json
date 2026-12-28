@@ -1,0 +1,86 @@
+{
+ "done": true,
+ "commit": "6a8e6d2e",
+ "summary": "The job is built and every point from the review is repaired. I checked each claim first and all of them were right. Everything is pushed to claude/hud-map-2026-12-27 (e5cc1caf, add8d479, af62325a9), and dist/top-speed-ultra.html is built from the last commit (4:33 PM PT).\n\nCAUSE (unchanged): on phones the default HUD is Minimal, and its rule hid the map, compass and road name after 4 s without a new touch; holding GAS does not count as one. A tap on the map cycled map, sky camera, off. \"Back to the freeway\" was a pill that never folded and lay on the wheel's emblem.\n\nTHE JOB\n- **Column:** upright there is one right-hand column, 112 px wide with 6 px gaps: the map in its ring, the road name and the score box. It shows in Minimal and Modern.\n- **Speed:** the map goes above 100 mph and returns under 90. With a route on, the plate's next turn stays.\n- **Map tap:** a tap switches between map and sky camera only. Off is in Settings or the N key and stays off, and a Map key in the corner brings the map back.\n- **Prompts:** street prompts (src/ui/StreetPrompt.tsx) open for 5 s under View, then fold into a labelled 44 px key. One tap starts the route. They open again only for another freeway or exit.\n- **Desktop:** the prompt sits beside the map dial.\n\nREPAIRS\n1. **Cut-off road sign above 100 mph.** An older rule (data-wake, or a tap in Minimal) brought the sign back while the column had already risen. Above 100 mph the sign now goes with the map whatever wakes the HUD. Only a new road's name still shows for its 8 s, with the box under it.\n2. **Score box and map piled up at 100 mph.** The map now fades over 0.4 s and the box starts to rise at 0.3 s. Slowing down, the box drops first and the map fades in from 0.22 s. Stepped every 20 ms on the transitions' own clock, at most 6 % of the map is left while the box is on it. The reviewed build had 100 %.\n3. **Cops & Robbers.** The score strip and its messages start under the map's ring. Park's key takes View's empty place there; I did not photograph that key in a round.\n4. **Pursuit with the window off.** The Map key is hidden with the map, and the road sign no longer rises into the heat box.\n5. **Street names.** A trailing North or South becomes a letter (\"The City Dr S\"), and Canyon becomes Cyn when needed. Anything still too wide ends in dots. All 131 drivable street names are whole.\n6. **Optional points, all done.** Sideways, the score box moves into the free corner beside Pause above 100 mph. The hidden map moves fully off screen, so it is no longer redrawn (checked at 393x739, 375x667 and 852x393). A finger resting on a prompt holds the fold, and lifting it starts the route.\n7. **Found by the wider test.** The result cards of an outing and of a Cops & Robbers round lay over the map, sign, score box and prompt upright, and over the plate and View sideways (partly so on v116 too). They now have their own place.\n8. **HUD cover.** The map's ring is 1 px tighter all round. Cover is 10.8 % at 390x844, 12.0 % at 390x715 (limit 12.5 %) and 11.5 % at 844x390 (limit 12 %). That gives back only 0.1 of a point; more would mean a smaller map or speed card.\n\nTEST: tests/hud-map.mjs now reports any part cut by the screen's edge or inside the notch strip. It also drives a hard brake, a tap at 120 mph, 600 m before a turn, Pursuit with the window on map, sky and off, Cops & Robbers, both result cards and every street name. It takes about four minutes on the shared machine.\n\nFOR THE MERGE: the files changed since the review are HUD.tsx, StreetPrompt.tsx, hud-layout.css, hud-neon.css and tests/hud-map.mjs. The repair agent removed the old builder-report.json, the arrangements sheet and their two style files, because they described a build that had never been run.\n\nAFTER THE REPAIR (helper, commits 2f91a29a and 6a8e6d2e), from the review of the joined game:\n- P2: the repair had it (no Map key, no lifted sign on Pursuit's heat box); a check was added with the road's sign up, window Map and Off, on 5 sizes.\n- P4: sideways in Pursuit the road's sign stands left of the heat box, 110 px wide; the rear view stays in the top row. The new check fails on the repair without this (sign 76 px under the box) and passes with it.\n- M1: Settings says the map steps aside past 100 mph (Modern and Minimal). W8: the README line.\n- hud-map read the sign after a fixed 0.9 s in two steps (hard brake, tap at speed), before its fade was over on a busy machine: 1 failure in 5 runs. Those two steps now finish the fade first; what they demand is unchanged.\n\nNOT DONE: the plan's last check (a fresh reviewer on the repairs) was stopped by the main chat at 5:13 PM PT before it reported, so nobody but their author and the tests has reviewed the repairs. The two changed steps of hud-map were not run to the end on the build before the repair: the run was stopped, and a rerun was blocked by this session's permission check. The repair agent's version of both steps did fail there.",
+ "owner": "In Free Drive the map now stays at the top right. It fades away above 100 mph so the road is clear, and comes back when you slow under 90. \"Back to the freeway\" shows in full for five seconds, then folds into a small round button under the camera button, off your steering wheel; one tap starts the directions. Nothing on the screen covers anything else any more, upright or sideways, except short pop-up messages, which still show over the wheel for a moment as before.",
+ "checks": [
+  {
+   "name": "npx tsc --noEmit -p .",
+   "result": "passed on 6a8e6d2e"
+  },
+  {
+   "name": "npm run build",
+   "result": "passed on 2f91a29a; 6a8e6d2e changes only the test, so the game is the same"
+  },
+  {
+   "name": "tests/hud-map.mjs",
+   "result": "45/45 in 4 of 5 runs of this build; the first had 44/45 (the sign read mid-fade), fixed in the test. The last run is with the final test: results/hud-map-final.txt"
+  },
+  {
+   "name": "tests/hud-map.mjs on v116",
+   "result": "23 failed, 12 passed, then it stops in the Pursuit section (repair agent's run, before the helper's last changes to the test)"
+  },
+  {
+   "name": "regression --only=nav-hud,boot",
+   "result": "30/30"
+  },
+  {
+   "name": "regression --only=phone",
+   "result": "51/52: 'menu cars: with no canvas memory left (iOS)', 0.145 against a limit of 0.15. Unsteady, not a steady v116 miss: v116 passed it in the whole group (0.169) and alone (2 of 2), and failed 2 of 2 with only the menu-car checks; the reviewed build failed 1 of 2 there"
+  },
+  {
+   "name": "tests/safe-area-tour.mjs",
+   "result": "exit 0"
+  },
+  {
+   "name": "tests/notices.mjs",
+   "result": "32/32"
+  },
+  {
+   "name": "tests/turn-phone.mjs",
+   "result": "turn 26/26, lost 15/15, tip 8/8"
+  },
+  {
+   "name": "Changed expectation in tests/regression.mjs",
+   "result": "Minimal tucks away only the extra numbers after 4 s; the map and Pause stay (the owner's wish)"
+  }
+ ],
+ "pictures": [
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/1-streets.jpg",
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/2-exit-ahead.jpg",
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/3-speed-and-route.jpg",
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/4-sideways.jpg",
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/5-other-phones.jpg",
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/6-ultra.jpg",
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/7-desktop.jpg",
+  "/home/user/Claude/.claude/worktrees/neonui/top-speed-ultra/control/hud-2026-12-27/8-repaired-after-review.jpg"
+ ],
+ "choices": [
+  "The folded button sits under the camera (View) button, not above Jump or under the score box.",
+  "With a route on, the map still fades above 100 mph; the next turn, its distance and its road name stay at the top left.",
+  "Above 100 mph the green road sign goes with the map; only a new road's name shows, for 8 seconds.",
+  "With the sky camera on, or the map turned off, the road sign stays at every speed.",
+  "Sideways above 100 mph, the score box moves into the map's empty corner beside Pause and is narrower there.",
+  "The Park prompt folds the same way, into a round P button.",
+  "A tap on the map switches between the map and the sky camera only; off is in Settings or the N key.",
+  "On phones, Minimal and Modern now differ only in the extra numbers.",
+  "Long street names are shortened (S State College, The City Dr S); anything still too long ends in dots.",
+  "On a computer the prompt moved from the wheel's emblem to beside the map dial at the bottom left.",
+  "In a Pursuit on phones the map and the Map key stay hidden, because the heat box has that corner.",
+  "While an outing's result card is up, the freeway button and the road sign step aside.",
+  "In Pursuit sideways the road's sign is narrower (110 px); a long street name there ends in dots."
+ ],
+ "risks": [
+  "The repairs were tested but not reviewed by fresh eyes: that last check was stopped.",
+  "Three commits by the repair agent (e5cc1caf, add8d479, af62325a) name the model in their Co-Authored-By line, against the brief. They are pushed; history was not rewritten.",
+  "Not tried on a real iPhone. The timing of the fade and fold was checked step by step here, but how smooth it feels is unproven.",
+  "HUD cover is 12.0 % at 390x715 against a limit of 12.5 %, so another branch that adds to the Free Drive HUD still has little room.",
+  "Pictures 1, 2 and 7 are from the earlier build. The only layout difference there is a map ring 1 px tighter on phones; the desktop layout was not changed or photographed again after the repairs.",
+  "Ultra was looked at in four driving states after the repairs, but the overlap test runs in Retro only.",
+  "Cops & Robbers is still marked coming soon, so its new layout was seen only through the test's own way in. Park's key during a round has no picture.",
+  "Short pop-up notices still appear over the wheel for a moment, as in v116.",
+  "The map data itself has a misspelled street, 'South Moutain View'; it shows as 'S Moutain View'. I left the data alone.",
+  "The swat, shout and pace jobs may touch the same HUD files (HUD.tsx, hud-layout.css, hud-neon.css), so check the merge by eye."
+ ],
+ "written_by": "helper 2, after the repair agent; it replaces builder-report.json"
+}
