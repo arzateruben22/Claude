@@ -128,7 +128,8 @@ void main() {
     // a sample that fell on the pixel counts for more than one that fell beside it
     // ... and more where the picture moves (a history read between its pixels every frame softens; a fresher one does
     // not), less where it stands (nothing softens there, and a quarter of each new frame made a standing edge wobble)
-    float mv = smoothstep(0.05, 1.0, length((huv - vUv) * outSize));
+    // (full only from four pixels a frame: creeping at one or two, the higher share let each frame's own stair-steps through)
+    float mv = smoothstep(0.3, 4.0, length((huv - vUv) * outSize));
     float a = max(mix(mix(0.04, 0.10, wc), mix(0.10, 0.25, wc), mv), 0.3 * (1.0 - same));
     // (rain, and the streaks of speed at the two sides of the view: thin lines that are somewhere else every frame. The
     // history gives way faster where they are, bright and dark alike: favouring what is brighter washed the road out)

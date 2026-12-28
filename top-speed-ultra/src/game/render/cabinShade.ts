@@ -15,6 +15,10 @@
 // moved in the car's frame (a turn, a grade, a lean) or the wheel has, and at least every 20th frame.
 import * as THREE from 'three';
 
+/** the share of the sun kept in the cabin's own shade: the light off the road, the bonnet and the lit trim that still
+ * reaches a shaded part (the arms keep the same, preview/hands-sun.ts SUN_FILL). Without it the whole cabin under a
+ * high sun behind the car went flat and dark, the wheel's rim without a highlight */
+export const FILL = 0.3;
 /** how far (m) toward the sun the cabin reads the sun's big map: past the car's own shell */
 export const SHELL = 1.7;
 const HALF = 1.5, REACH = 5, SIZE = 1024;
@@ -102,7 +106,7 @@ function patch(m: THREE.Material) {
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
     sh.fragmentShader = sh.fragmentShader
       .replace('void main() {', FRAG_HEAD + 'void main() {')
-      .replace('#include <lights_fragment_begin>', 'float cabinLit = cabinShade();\n' + THREE.ShaderChunk.lights_fragment_begin.replace(SUN_LINE, SUN_LINE + '\n\t\tdirectLight.color *= cabinLit;'));
+      .replace('#include <lights_fragment_begin>', 'float cabinLit = mix( ' + FILL.toFixed(2) + ', 1.0, cabinShade() );\n' + THREE.ShaderChunk.lights_fragment_begin.replace(SUN_LINE, SUN_LINE + '\n\t\tdirectLight.color *= cabinLit;'));
   };
   m.customProgramCacheKey = () => (ownKey ? ownKey() : src) + '|cabin';
   m.needsUpdate = true;
@@ -156,7 +160,10 @@ export class CabinShade {
       if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) { this.hidden.push(o); return; }
       if (!mesh.isMesh) return;
       const m = mesh.material, see = Array.isArray(m) ? m.every((x) => x.transparent || x.alphaTest > 0) : m.transparent || m.alphaTest > 0;
-      if (!mesh.castShadow || see) this.hidden.push(o);
+      // (the glass's black border is a row of the glass's own grid cells, 5 cm each: its stepped inner edge, hidden from
+      // the seat by the pillars, drew a saw-tooth along every pillar's shadow on the dash. The pillars and the roof are
+      // the body's shell, which casts)
+      if (!mesh.castShadow || see || /^(frit|dust|glass)/i.test(o.name)) this.hidden.push(o);
     });
     if (this.was.length < this.hidden.length) this.was = new Uint8Array(this.hidden.length + 16);
   }

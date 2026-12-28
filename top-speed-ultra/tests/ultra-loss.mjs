@@ -61,10 +61,9 @@ async function load(ctx, wait = true, first = false) {
 async function killed(p) {
   const ctx = p.context();
   await sleep(8000);                                            // (Chromium keeps a page's newest writes for up to 5 s before they are safe from a crash)
-  const t0 = Date.now(), was = await p.evaluate(() => { const g = window.__game; const w = { now: Date.now(), mark: localStorage.getItem('tsu.gpuRisk'), armed: g.riskArmed, frames: g.riskFrames, warming: g.warming, since: g.riskAt && Math.round(performance.now() - g.riskAt) }; g.riskTick = () => {}; return w; });
-  // (a phone kills at once. Here the order can land many seconds late on a page busy drawing in software, and a page
-  // that lives on past its 15 healthy seconds clears the mark by itself: so the mark's clock stops where it was read,
-  // above, and how late the kill landed is logged)
+  const t0 = Date.now(), was = await p.evaluate(() => { const g = window.__game; const w = { now: Date.now(), mark: localStorage.getItem('tsu.gpuRisk'), armed: g.riskArmed, frames: g.riskFrames, warming: g.warming, since: g.riskAt && Math.round(performance.now() - g.riskAt) }; g.riskTick = () => {}; window.requestAnimationFrame = () => 0; return w; });
+  await sleep(6000);   // (and its frames stop: drawing in software, a second and more a frame back to back, the page never idled, and what it had saved 10 to 20 s before was not yet with the browser when it died: the mark was lost, or an older one came back)
+  // (the mark's clock stops where it was read, above, so the idle seconds cannot clear it; how late the kill lands is logged)
   const t1 = Date.now();
   const gone = p.waitForEvent('crash', { timeout: 120000 }); p.cdp.send('Page.crash').catch(() => {}); await gone; was.late = Date.now() - t1;   // (a page busy building Ultra takes the order late)
   p.was = JSON.stringify({ ...was, ms: Date.now() - t0 }); console.log('  killed', p.was);

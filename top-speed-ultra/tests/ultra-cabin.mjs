@@ -98,13 +98,19 @@ if (!only || only === 'page') {
     // how often the car is drawn for it: straight at 65 and at 150 mph, and through the freeway's first bend (15 degrees in 100 m)
     const rate = await page.evaluate(() => {
       const g = window.__game, c = g.cabinShade, C = window.__c, fwy = g.net.mains.find((q) => q.label === 'I-405 North'), out = {};
-      for (const [name, s, v] of [['straight65', 2400, 29], ['straight150', 2400, 67], ['bend65', 520, 29]]) {
+      for (const [name, s, v] of [['straight65', 2400, 29], ['straight150', 2400, 67]]) {
         g.hold(true); g.placeCar(fwy, s, 2, v); g.stream(400); g.hold(false); C.step(10, 100);
         const d0 = c.draws; C.step(120); out[name] = { draws: c.draws - d0, mph: Math.round(g.phys.speed * 2.237) };
       }
+      // a bend (the car here is not steered, so the sun is turned in the car's frame instead: 0.075 degrees a frame, as the
+      // freeway's first bend, 15 degrees in 100 m, at 65 mph): 120 calls with the game's own arguments
+      const sun = g.env.sunDir.clone(), d1 = c.draws, ax = sun.clone().set(0, 1, 0);
+      for (let i = 1; i <= 120; i++) c.update(g.renderer, g.car.body, sun.clone().applyAxisAngle(ax, i * 0.075 * Math.PI / 180), g.car.wheelTurn, g.car.armsMark, g.car.shapeRev, 1);
+      out.bend65 = { draws: c.draws - d1 };
+      c.stale();
       return out;
     });
-    check('in 120 frames (2 s at 60 a second) the car is drawn for it: straight at 65 and 150 mph under 20 times, in a bend at most every second frame', rate.straight65.draws < 20 && rate.straight150.draws < 20 && rate.bend65.draws <= 61, JSON.stringify(rate));
+    check('in 120 frames (2 s at 60 a second) the car is drawn for it: straight at 65 and 150 mph under 20 times, in a bend at most every second frame', rate.straight65.draws < 20 && rate.straight150.draws < 20 && rate.bend65.draws >= 30 && rate.bend65.draws <= 61, JSON.stringify(rate));
     const dusk = await page.evaluate(() => {
       const g = window.__game, c = g.cabinShade, C = window.__c;
       C.place('day'); C.step(10, 100); C.step(30);
