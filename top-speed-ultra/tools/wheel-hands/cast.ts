@@ -28,6 +28,13 @@ function near(id: HandsId, kind: RimKind, g0: Grip, q0: number[]): Grip {
   for (let h = 4; h > 0.4; h /= 2) for (let k = 0; k < 5; k++) { const c0 = c; for (let i = 0; i < 8; i++) for (const s of [-h, h]) { const q = best.q.slice(); q[i] += s; if (i === 7) q[7] = Math.max(0, q[7]); const g = gripOf(id, kind, q); if (g.q.some((x, j) => Math.abs(x - q[j]) > 1e-6)) continue; const e = cost(g); if (e < c) { c = e; best = g; } } if (c > c0 - 0.05) break; }
   return best;
 }
+/** on the OC Halo's yoke, where a thumb has room beside the grip as well as on it: one whose approved place does not fit was put wherever it scores best, up to 52
+ *  degrees round, and the web of the finished skin tore open there (Leila's, a black hole from the seat). It is looked for again near the approved way it points */
+function laidAs(id: HandsId, kind: RimKind, g0: Grip, q0: number[]): Grip {
+  if (Math.abs(g0.q[2] - q0[2]) < 15) return g0;
+  const R = rimOf(kind), how = HOW[HANDS[id].from!][kind], G = { dx: [-6, 12, 6], pt: 5, psi: [q0[2] - 8.5, q0[2] + 3.5, 6], incl: [0, 40, 8] };
+  return first(handOf(id), R, R.fromW(carToW([EYE.x, EYE.y, EYE.z])), { ...how, q: null as unknown as undefined, thumb: { ...how.thumb, tipPhi: [100, 120], grid: G } });
+}
 function placed(id: HandsId, kind: RimKind, g: Grip): CastGrip {
   const R = rimOf(kind), W = R.toW(g.o), E = elbowFor(wToCar(W), womans(id) ? 0.9 : 1), way = norm(sub(R.fromW(carToW(E)), g.o)), axis = (d: V3) => R.dirToW(dirHandToG(g, d)).map(r5) as V3;
   return { o: W.map((x) => +x.toFixed(3)) as V3, ax: [axis([1, 0, 0]), axis([0, 1, 0]), axis([0, 0, 1])], fd: [dot(way, g.ax[0]), dot(way, g.ax[1]), dot(way, g.ax[2])].map(r5) as V3, b: packBones(g.bones) };
@@ -50,6 +57,7 @@ export function castGrips(ids: readonly HandsId[]) {
     // (the thumb lies where the approved one does; one it does not suit moves it as little as it can: near)
     const from = HANDS[id].from; let g = gripOf(id, kind, from ? q0[from + kind] : undefined); s0[id + kind] = g.score;
     if (from && g.score > Math.max(9, s0[from + kind])) g = near(id, kind, g, q0[from + kind]);
+    if (from && kind === 'halo') g = laidAs(id, kind, g, q0[from + kind]);
     q0[id + kind] ??= g.q; grip[id][kind] = placed(id, kind, g);
     if (!from) { const H = heldOf(id, kind), d = Math.hypot(...sub(H.o, grip[id][kind].o)), e = Math.hypot(...sub(H.fd, grip[id][kind].fd)); if (d > 0.01 || e > 1e-3) throw new Error(`${id} ${kind}: not the finished hand's own grip (${d}, ${e})`); }
     console.log(id, kind, 'score', g.score.toFixed(1), 'flex', g.bones.digits.map((x) => x.flex.map(Math.round).join('/')).join(' '), Object.entries(g.terms).map(([k, x]) => `${k} ${x.toFixed(1)}`).join(' '));

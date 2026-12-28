@@ -18,6 +18,7 @@ const result = await build({
     export {WebGLRenderer,ACESFilmicToneMapping} from 'three';
   `,resolveDir:process.cwd()},
   bundle:true,write:false,format:'iife',globalName:'fixture',define:{'import.meta.env':'{}'},
+  loader:{'.webp':'dataurl','.png':'dataurl','.jpg':'dataurl'},   // (the OC Halo's body asks for the drivers' faces)
 });
 const browser = await venueBrowser();
 try {

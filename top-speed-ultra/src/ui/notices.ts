@@ -43,6 +43,7 @@ export interface Notice {
   spot?: 'side';       // a phone's first-drive hint: beside the instruments, out of the windscreen (notices.css)
   icon?: string; color?: string;   // a power-up's first-time line (powerTips.ts): its icon and colour
   gone?: (shown: boolean) => void; // told once: true as it comes on screen, false if it is dropped before that
+  pages?: number;      // in a drive: how many turns its words take in the card's one line (`pagesOf`)
 }
 export interface NoticeOpts { prio?: Prio; ms?: number; dismissible?: boolean; spot?: 'side'; icon?: string; color?: string; gone?: (shown: boolean) => void }
 type Clock = { now: () => number; set: (fn: () => void, ms: number) => unknown; clear: (h: unknown) => void };
@@ -55,6 +56,9 @@ export class NoticeQueue {
   readonly log: { id: number; text: string; prio: Prio; at: number }[] = [];
   dropped = 0;
   quiet = false;                // a drive is on (App.tsx): rewards and tips are rationed (next())
+  pagesOf: ((n: Notice) => number) | null = null;   // a drive's one line (HUD.tsx): how many turns a notice's words take there; each has the notice's own time
+  private bar: 0 | 1 | 2 = 0;   // what else has that line: 1 the police radio (alerts still show), 2 the SWAT wall's count (nothing does)
+  private lowWas = -1e12;       // lastLow before the one showing, for one that gives way unread
   private lastLow = -1e12;
   private id = 0;
   private endsAt = 0;
@@ -133,6 +137,29 @@ export class NoticeQueue {
     } else this.schedulePump();
   }
 
+  // a drive's one line is wanted by the SWAT wall's count (2) or the police radio (1): what may not show beside it goes back
+  // to wait, unless it has been up long enough to be read, and has its whole time when the line is free again (0)
+  yieldTo(bar: 0 | 1 | 2) {
+    if (bar === this.bar) return;
+    this.bar = bar;
+    const cur = this.current;
+    if (cur && !this.allowed(cur)) {
+      const now = this.clock.now(), read = now - cur.shownAt >= 0.7 * (this.endsAt - cur.shownAt);
+      if (this.timer !== null) this.clock.clear(this.timer);
+      this.timer = null; this.current = null; this.cutting = false;
+      if (!read) { if (RANK[cur.prio] <= RANK.reward) { this.lastLow = this.lowWas; cur.at = now; } cur.shownAt = 0; this.waiting.push(cur); this.sort(); }
+      this.emit();
+    }
+    this.schedulePump();
+  }
+  private allowed(n: Notice) { return !this.bar || (this.bar === 1 && n.prio === 'critical'); }
+  // which of its turns the one showing is at, from 0
+  get page() {
+    const n = this.current, k = n?.pages ?? 1;
+    return n && k > 1 ? Math.min(k - 1, Math.floor(((this.clock.now() - n.shownAt) / Math.max(1, this.pageEnd - n.shownAt)) * k)) : 0;
+  }
+  private pageEnd = 0;
+
   // a tap, the close button or Escape (only a dismissible one, unless forced by its id)
   dismiss(id?: number) {
     const cur = this.current;
@@ -164,16 +191,16 @@ export class NoticeQueue {
     if (this.held) return;
     const now = this.clock.now(), cur = this.current, top = this.waiting[0];
     if (!cur) { this.next(); return; }
-    if (!top) return;
+    if (!top || !this.allowed(top)) return;
     // others wait: end the one showing sooner; a higher priority ends it within PREEMPT_MS (one already cut short once
     // is not cut again: it gets its full busy time)
-    const busyEnd = cur.shownAt + busyOf(cur.text, cur.ms);
+    const busyEnd = cur.shownAt + this.busy(cur);
     let end = Math.min(this.endsAt, busyEnd);
     if (RANK[top.prio] > RANK[cur.prio] && !cur.cut) {
       const pre = Math.max(now + PREEMPT_MS, cur.shownAt + PREEMPT_MS);
       if (pre < end) { end = pre; this.cutting = true; }
     }
-    if (end < this.endsAt) this.arm(end);
+    if (end < this.endsAt) { this.arm(end); if (!this.cutting) this.pageEnd = end; }   // (cut short: it comes back whole, so its turns don't hurry)
     this.emit();
   }
   // `dismissed`: it went by a tap, the close or Escape (never shown again); else it timed out, and one cut short for a
@@ -189,21 +216,26 @@ export class NoticeQueue {
     // in a drive (quiet): a reward or a tip shows at most once every QUIET_GAP_MS, and one that has waited past
     // QUIET_STALE_MS is no longer news; the rest are dropped, not queued up behind each other (owner, 2026-12-21:
     // "those pop ups are way too common and way too distracting")
-    let n = this.waiting.shift() ?? null;
-    while (n && this.quiet && RANK[n.prio] <= RANK.reward && !n.spot && (now - this.lastLow < QUIET_GAP_MS || now - n.at > QUIET_STALE_MS)) { this.dropped++; this.lose(n); n = this.waiting.shift() ?? null; }
-    if (n && this.quiet && RANK[n.prio] <= RANK.reward) this.lastLow = now;
+    const take = () => (this.waiting.length && this.allowed(this.waiting[0]) ? this.waiting.shift()! : null);
+    let n = take();
+    while (n && this.quiet && RANK[n.prio] <= RANK.reward && !n.spot && (now - this.lastLow < QUIET_GAP_MS || now - n.at > QUIET_STALE_MS)) { this.dropped++; this.lose(n); n = take(); }
+    if (n && this.quiet && RANK[n.prio] <= RANK.reward) { this.lowWas = this.lastLow; this.lastLow = now; }
     this.current = n;
     if (this.timer !== null) this.clock.clear(this.timer);
     this.timer = null;
     if (n) {
-      n.shownAt = now; n.gone?.(true); n.gone = undefined;
+      n.shownAt = now; n.gone?.(true); n.gone = undefined; n.pages = Math.max(1, this.pagesOf?.(n) ?? 1);
       this.log.push({ id: n.id, text: n.text, prio: n.prio, at: now });
       if (this.log.length > 40) this.log.shift();
-      this.arm(now + (this.waiting.length ? busyOf(n.text, n.ms) : n.ms));
+      this.arm(now + (this.waiting.length ? this.busy(n) : this.full(n))); this.pageEnd = this.endsAt;
       if (this.waiting.length) this.pump();
     }
     this.emit();
   }
+  // its time on screen: a line that takes turns has its time again for each (a long one, whose time is for all of it, at least
+  // a short line's), and while others wait at least enough for each turn to be read
+  private full(n: Notice) { const k = n.pages ?? 1; return k < 2 ? n.ms : n.text.length > 60 ? Math.max(n.ms, k * 1600) : k * Math.min(n.ms, 2400); }
+  private busy(n: Notice) { const k = n.pages ?? 1; return k < 2 ? busyOf(n.text, n.ms) : Math.min(this.full(n), Math.max(k * MIN_MS, busyOf(n.text, n.ms))); }
   private arm(at: number) {
     this.endsAt = at;
     if (this.timer !== null) this.clock.clear(this.timer);

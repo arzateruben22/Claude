@@ -64,48 +64,27 @@
 .app[data-skin] .hud-n { top: 4px; }
 /* the heading's tab rides 3 px higher, clear of the N chip as it orbits past (it sat within 6 px of it at NW) */
 .app[data-skin] .hud-card { top: -3px; }
-/* THE RIGHT COLUMN (owner, 2026-12-24: "make sure to display the map at the top right unless going past 100mph"): the map in
-   its ring, the road's name and the score box, one width (--col: the map's, 112 px at the least), 6 px between them. The map
-   and the name stay up in a phone's Minimal HUD too. Past 100 mph (HUD.tsx data-fast, until under 90) they fade, and then
-   the box takes their corner beside Pause: the road ahead is clear (a new road's name still shows for its 8 s, over the box). With a route the plate's next turn stays: at that speed an arrow and
-   a distance are read at a glance, a map is not. With the window off its button keeps the corner, and the column closes up
-   to it. In a Pursuit the corner is the heat box's (hud-neon.css). */
-.app[data-skin][data-hud="pp"] { --rise: 0px; }
-.app[data-skin][data-hud="pp"]:not([data-heat]):has(.mapbtn) { --rise: calc(var(--map) - 40px); }
-.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast] { --rise: calc(var(--map) + 15px); }
-.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast]:not([data-road-new]) { --rise: calc(var(--map) + 45px); }
+/* THE RIGHT COLUMN (owner, 2026-12-24: "make sure to display the map at the top right unless going past 100mph"): the map in its
+   ring, alone (the road's name and the drift's figures are the message line of the speed card since 2026-12-27). It stays up in a
+   phone's Minimal HUD too; past 100 mph (HUD.tsx data-fast, until under 90) it fades and the corner is clear. With a route the
+   plate's next turn stays: at that speed an arrow and a distance are read at a glance, a map is not. In a Pursuit the corner is
+   the heat box's (hud-neon.css). */
 .app[data-skin][data-hud="pp"] .corner { top: calc(var(--sa-t) + 15px); right: calc(var(--sa-r) + 15px + (var(--col) - var(--map)) / 2); }
 .app[data-skin][data-hud="pp"] .hud-compass { width: calc(var(--map) + 8px); height: calc(var(--map) + 8px); top: calc(var(--sa-t) + 11px); right: calc(var(--sa-r) + 11px + (var(--col) - var(--map)) / 2); }
-.app[data-skin][data-hud="pp"] :is(.hud-road, .hud-bests) { right: calc(var(--sa-r) + 15px); width: var(--col); top: calc(var(--sa-t) + 15px + var(--map) + 10px);
-  transform: translateY(calc(-1 * var(--rise))); }
-.app[data-skin][data-hud="pp"] .hud-road { grid-template-columns: minmax(0, 1fr); }   /* (a long name stays inside the column) */
-.app[data-skin][data-hud="pp"] .hud-bests { margin-top: 30px; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):not([data-heat], :has(.activity-result)) .hud .hud-road { opacity: 1; visibility: visible; }
-/* one leaves before the other comes: going fast the map fades and then the box rises; slowing down the box drops and then the
-   map is back. The name goes with the map, whatever else wakes the HUD (a turn close, a hard brake, a tap): --rise counts on it */
-.app[data-skin][data-hud="pp"] .hud[class] :is(.hud-road, .hud-bests) { transition: transform 300ms var(--ease-out), opacity 260ms ease-out 200ms, visibility 0s; }
-.app[data-skin][data-hud="pp"]:not([data-heat]):has(.corner.map) .hud[data-fast] :is(.hud-road, .hud-bests) { transition-delay: 300ms, 520ms, 0s; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):not([data-heat]):has(.corner.map) .hud[data-fast]:not([data-road-new]) .hud-road { opacity: 0; visibility: hidden;
-  transition: transform 300ms var(--ease-out) 300ms, opacity 260ms ease-out, visibility 0s linear 260ms; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .corner.map, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-compass { transition: opacity 300ms ease-out 220ms, visibility 0s; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud[data-fast] ~ .corner.map, .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud[data-fast] .hud-compass { opacity: 0; visibility: hidden; pointer-events: none;
   transform: translateX(calc(100% + 48px + var(--sa-r))); transition: opacity 400ms ease-out, visibility 0s linear 400ms, transform 0s linear 400ms; }   /* (off the edge once it is gone, where the game stops drawing it) */
-/* on its side: the name under the keys (as wide as three of them), the score box under the map */
 .app[data-skin][data-hud="pl"] .corner { top: calc(var(--sa-t) + 14px); right: calc(var(--sa-r) + 14px); }
 .app[data-skin][data-hud="pl"] .hud-compass { top: calc(var(--sa-t) + 10px); right: calc(var(--sa-r) + 10px); }
-.app[data-skin][data-hud="pl"] .hud-road { top: calc(var(--sa-t) + 60px); right: var(--keys-r); width: 148px; }
-.app[data-skin][data-hud="pl"][data-heat] .hud-road { right: calc(var(--sa-r) + 198px); width: 110px; }   /* (left of the heat box; narrow, so the rear view keeps its place) */
-.app[data-skin][data-hud="pl"] .hud-bests { top: calc(var(--sa-t) + var(--map) + 24px); right: calc(var(--sa-r) + 10px); transition: top 300ms var(--ease-out); }
-.app[data-skin][data-hud="pl"]:not([data-heat]):has(.corner.map) .hud[data-fast] .hud-bests { top: calc(var(--sa-t) + 10px); width: calc(var(--map) + 8px); min-width: 0; transition: top 300ms var(--ease-out) 300ms, width 0s linear 300ms; }   /* (its top, not a transform: a phone turned at speed would add the two) */
-/* an outing's result card, and a round of Cops & Robbers with its own, sit under the map upright (they were 105 and 111 px down,
+/* a round of Cops & Robbers with its own, sit under the map upright (they were 105 and 111 px down,
    over its foot) and have the column's place; a round has no View, so Park's key is there */
 @media (max-width: 689px) {
-  .app[data-skin][data-hud="pp"] :is(.activity-result, .tag-hud, .tag-result) { top: calc(var(--sa-t) + 15px + var(--map) + 10px); }
+  .app[data-skin][data-hud="pp"] :is(.tag-hud, .tag-result) { top: calc(var(--sa-t) + 15px + var(--map) + 10px); }
 }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.activity-result) :is(.street-prompt, .hud-road), .app[data-skin][data-hud="pp"]:has(.activity-result) .hud-bests { display: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.activity-result) .street-prompt { display: none; }
 /* on its side a result card fits between the plate and the keys (in the middle of the screen it lay over both) */
 @media (min-width: 740px) and (max-height: 500px) {
-  .app[data-skin][data-hud="pl"] :is(.activity-result, .tag-result) { left: calc(var(--sa-l) + 254px); right: calc(var(--keys-r) + 104px); width: auto; max-width: 322px; margin-inline: auto; transform: none; }
+  .app[data-skin][data-hud="pl"] .tag-result { left: calc(var(--sa-l) + 254px); right: calc(var(--keys-r) + 104px); width: auto; max-width: 322px; margin-inline: auto; transform: none; }
 }
 .app[data-skin][data-hud="pp"]:has(.tag-hud) .venue-prompt[class] { top: calc(var(--sa-t) + 60px); }
 .app[data-skin][data-hud="pp"]:has(.tag-hud) .venue-prompt[class]:not([data-folded]) { top: max(var(--sa-t) + 60px, var(--plate-b, 0px) + 6px); }
@@ -122,8 +101,6 @@
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.activity-guide) .venue-prompt { grid-template-columns: 0fr 44px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.activity-guide) .vp-text { opacity: 0; }
 .app[data-skin][data-hud="pp"]:has(.activity-guide) .venue-prompt:not([data-folded]) { top: calc(var(--sa-t) + 110px); }
-/* (the first drive's hint has the top middle on its side: under the row while a prompt is in it) */
-.app[data-skin][data-hud="pl"]:has(.venue-prompt) .notices[data-place="drive"][data-spot="side"] { top: calc(var(--sa-t) + 92px); }
 /* a desktop: beside the map's dial, opening to the right (over a touch screen's steering pad); at the edge when there is no dial */
 .app[data-skin][data-hud="desk"] .venue-prompt { left: calc(var(--sa-l) + 14px + var(--map) + 14px); bottom: calc(var(--bot) + 62px); grid-template-columns: 44px 1fr; justify-content: start; }
 .app[data-skin][data-hud="desk"] .venue-prompt[data-folded] { grid-template-columns: 44px 0fr; }
@@ -159,14 +136,8 @@
 .pedal.brake.pulled .bk-arc { opacity: 1; transition-duration: 80ms; }
 .app[data-skin] .pedal.brake { gap: 3px; }
 .app[data-skin] .pedal.brake > span:not(.bk-emb) { font-size: 13px; }
-/* the one-time hint, over BRAKE and the pad's corner (clear of CLEAR PATH on BRAKE's right); it goes after 4.5 s */
-.hb-hint { position: absolute; right: calc(100% - 34px); bottom: calc(100% + 8px); z-index: 3; margin: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap;
-  padding: 7px 11px; border-radius: 10px; font: 700 12px/1 var(--hud-sans, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; pointer-events: none;
-  color: #f2f4f7; background: rgba(10, 11, 13, 0.92); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 6px 14px rgba(0, 0, 0, 0.45); animation: hb-hint-in 260ms ease-out; }
-.hb-hint span { color: #ff5a4a; font-size: 15px; }
-@keyframes hb-hint-in { from { transform: translateY(6px); } }   /* (no fade: a stalled frame must never leave it invisible) */
 .brake-wrap { position: relative; }
-@media (prefers-reduced-motion: reduce) { .bk-arc { transition: none !important; } .hb-hint { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bk-arc { transition: none !important; } }
 
 /* the round keys: the driver's ability (CLEAR PATH, LOCKED IN, FOCUS TIME) and the hypercar's JUMP */
 .app[data-skin] :is(.hud-ability, .hud-thrustbtn) { width: var(--nh-key); height: var(--nh-key); padding: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -184,20 +155,11 @@
 .app[data-skin][data-hud="desk"] .hud-thrustbtn { right: calc(var(--act) + 64px + 12px); }
 .app[data-skin][data-hud="desk"] .hud[data-live-cluster]:is([data-view="cockpit"], [data-view="free"]) .hud-thrustbtn { right: calc(var(--sa-r) + 18px + 64px + 12px); }
 
-/* the DRIFT chip: over the steering pad, as wide as it */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-drift { left: calc(var(--sa-l) + 14px); bottom: calc(var(--ctl-b) + var(--nh-steer-h) + 10px);
-  width: min(220px, calc(100vw - var(--sa-l) - var(--sa-r) - 14px - 20px - var(--nh-pedals) - 10px)); height: 38px; padding: 6px 10px 0 12px; column-gap: 7px; grid-template-columns: auto auto minmax(0, 1fr); }
-.app[data-skin] .hud-drift::before { transform: none; }
-.app[data-skin] .hud-drift b { font: 700 11px/1 var(--hud-sans); letter-spacing: 0.1em; }
-.app[data-skin] .hud-drift em { font: 700 19px/1 var(--f-mono); min-width: 2.6ch; letter-spacing: -0.03em; }
-.app[data-skin] .hud-drift-t { font: 500 11px/1 var(--f-mono); letter-spacing: -0.04em; }
-.app[data-skin] .hud-drift-bar { transform: none; height: 3px; margin: 0 0 6px; border-radius: 2px; }
-
 /* manual on a narrow phone: the shift buttons beside the pedals; the pedals slim and the pad shortens to fit */
 @media (max-width: 419px) {
   .app[data-skin]:has(.touch-shift) { --nh-brake-w: 66px; --nh-gas-w: 58px; --nh-gap: 8px; }
   .app[data-skin] .touch:has(.touch-shift) .touch-pedals { gap: var(--nh-gap); }
-  .app[data-skin] .touch:has(.touch-shift) .touch-steer, .app[data-skin]:has(.touch-shift) .hud-drift { width: calc(100vw - var(--sa-l) - var(--sa-r) - 14px - 20px - var(--nh-pedals) - 50px - 8px - 8px); }
+  .app[data-skin] .touch:has(.touch-shift) .touch-steer { width: calc(100vw - var(--sa-l) - var(--sa-r) - 14px - 20px - var(--nh-pedals) - 50px - 8px - 8px); }
   .app[data-skin] .touch:has(.touch-shift) :is(.pedal, .brake-wrap .pedal.brake) { width: auto; }
   .app[data-skin] .touch:has(.touch-shift) .pedal.brake { width: var(--nh-brake-w); }
   .app[data-skin] .touch:has(.touch-shift) .pedal.gas { width: var(--nh-gas-w); }
@@ -242,7 +204,6 @@
    and taller GAS, BRAKE beside it */
 .app[data-skin][data-hud="pl"] { --nh-steer-h: 78px; --nh-brake-w: 94px; --nh-brake-h: 82px; --nh-gas-w: 78px; --nh-gas-h: 106px; --nh-gap: 12px; }
 .app[data-skin][data-hud="pl"] .touch-steer { width: 230px; }
-.app[data-skin][data-hud="pl"] .hud-drift { width: 230px; }
 .app[data-skin][data-hud="pl"] .touch-pedals { right: calc(var(--sa-r) + 14px); }
 .app[data-skin][data-hud="pl"] .touch-rod { top: 50px; }
 .app[data-skin][data-hud="pl"] .touch-knob { top: 36px; }
