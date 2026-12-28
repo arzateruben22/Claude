@@ -837,15 +837,15 @@ function makeBody(P: ShapeParams) {
     // through an empty ring, and into the other's black back)
     kit.add(housingKey, gridGeo(rows, { closeU: true, flip: side > 0 }), m, housingKey === 'carbon' ? 0.06 : 0.3);
     // the back: a black rim, then the glass a few mm in
-    const back = podSection(1, 40, side), inner = back.map((p) => v3(p.x * 0.9, p.y * 0.86, p.z));
+    const back = podSection(1, 40, side), inner = back.map((p) => v3(p.x * 0.9, p.y * 0.86, p.z - 0.0085));   // (sloping in to the back behind the glass: no slit between them)
     kit.add('trim', gridGeo([back, inner], { closeU: true, flip: side > 0 }), m, 0.1);
     const cup = new THREE.ShapeGeometry(new THREE.Shape(back.map((p) => new THREE.Vector2(p.x * 0.985, p.y * 0.985))), 1);
     // (a shape's face always looks along +z, whichever way round its outline goes: turned over on one side of the car it
-    // left a gap round that mirror's glass that you saw the road through. It reaches the housing's wall and stands close
-    // behind the glass, for the same: past the rim at a slant you looked round its edge and out)
+    // left a gap round that mirror's glass that you saw the road through. It reaches the housing's wall, close
+    // behind the glass)
     cup.translate(0, 0, MIRROR.d / 2 - 0.008);
     kit.add('dark', cup, m, 0.1);
-    if (withGlass) { const g = new THREE.PlaneGeometry(MIRROR.glass[0], MIRROR.glass[1]); const gp = mirrorGlassPlacement(side); g.applyQuaternion(gp.q); g.translate(gp.p.x, gp.p.y, gp.p.z); kit.add('mirror', g, null, 0.2); }
+    if (withGlass) { const g = new THREE.PlaneGeometry(MIRROR.glass[0], MIRROR.glass[1]), c4 = g.attributes.position; for (const i of [2, 3]) c4.setXY(i, c4.getX(i) * 0.8, c4.getY(i) * 0.9);   /* (its lower corners in: they stood out through the housing) */ const gp = mirrorGlassPlacement(side); g.applyQuaternion(gp.q); g.translate(gp.p.x, gp.p.y, gp.p.z); kit.add('mirror', g, null, 0.2); }
     // the stalk to the door: a thin body-coloured aerofoil (about 70 mm chord, 14 mm thick) that rises out of the
     // door's shoulder, below the side glass, and flares at both ends
     const A = MIRROR.at, path: V3[] = [];

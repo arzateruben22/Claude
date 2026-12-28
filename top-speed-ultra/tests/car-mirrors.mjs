@@ -42,10 +42,11 @@ async function inspect(REACH) {
         const corners = v.map((k) => fields.map((f) => { const a = at[f], r = []; for (let q = 0; q < a.itemSize; q++) r.push(a.array[k * a.itemSize + q]); return r.join(); }).join(';'));
         const side = Math.sign(c.x) || 1, away = Math.max(...p.map((q) => Math.hypot(q.x - side * M.x, q.y - M.y, q.z - M.z)));
         rows.push([p.map((q) => q.toArray().join()).sort().join('|'), corners.join('|'), away]);
-        // the pod round the mirror's middle: does each face look away from it?
+        // the pod round the mirror's middle: does each face look away from it? (the rim slopes in to the glass like a dish:
+        // its faces look back, at the driver)
         if (['mirrorPaint', 'trim', 'carbon'].includes(o.name) && Math.hypot(c.x - side * M.x, c.y - M.y, c.z - M.z) < 0.115 * (car === 'oc-hyper' ? 1.15 : 1) && c.y > M.y - 0.045 && c.z < M.z + 0.03) {
           const nn = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])); if (nn.lengthSq() < 1e-14) continue;
-          const f = facing[side < 0 ? 'L' : 'R']; f.all++; if (nn.dot(c.clone().sub(new T.Vector3(side * M.x, M.y, M.z))) > 0) f.out++;
+          const f = facing[side < 0 ? 'L' : 'R']; f.all++; if (nn.dot(c.clone().sub(new T.Vector3(side * M.x, M.y, M.z))) > 0 || o.name === 'trim' && c.z > M.z && nn.z > 0.4 * nn.length()) f.out++;
         }
       }
       if (o.name === 'mirror') facing.glass += count / 3;
