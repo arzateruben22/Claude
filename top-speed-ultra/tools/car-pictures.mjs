@@ -25,6 +25,8 @@ const only = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '')
 // what a blur of SIGMA pixels takes from its brightness is added back. The OC Vespera's turbine wheels are the finest detail of
 // any car and lose the most (0.84 of the live car's in the garage's swipe, 2026-12-27): it gets more.
 const QUALITY = 0.87, AMOUNT = (id) => (id === 'oc_vespera' ? 2.1 : 1.65), SIGMA = 0.6, SAME = 0.00005;
+// the pictures together stay under 460 KB (tests/menu-cars-hd.mjs): the OC Monarch, dark and plain, takes what the others leave
+const OWN_QUALITY = { oc_monarch: 0.55 };
 if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run \`npm run build\` first.`); process.exit(2); }
 
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -49,7 +51,7 @@ try {
       g.putImageData(im, 0, 0); const now = d;   // (what a picture is held against: the car as drawn now, made crisper)
       const url = cv.toDataURL('image/webp', q);
       return { url, off: was ? off(await read(`data:image/webp;base64,${was}`)) : 1, own: off(await read(url)) };
-    }, [id, was?.toString('base64') ?? null, QUALITY, AMOUNT(id), SIGMA]);
+    }, [id, was?.toString('base64') ?? null, OWN_QUALITY[id] ?? QUALITY, AMOUNT(id), SIGMA]);
     const webp = Buffer.from(r.url.split(',')[1], 'base64'), keep = was && (check || r.off < r.own + SAME);
     if (!keep) { writeFileSync(file, webp); wrote++; }
     const size = (keep ? was : webp).length; total += size;

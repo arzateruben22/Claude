@@ -47,7 +47,7 @@ export function buildMonarch(high: boolean, drive = false, parked = false) {
   const live = drive || parked ? [-1] as const : SIDES; if (live.length === 1) leaf[1].pour(k);
   const own = Object.fromEntries(Object.entries(M.lights).map(([n, m]) => [n, m.clone()])) as Record<keyof typeof M.lights, T.MeshBasicMaterial>;
   if (parked) for (const m of Object.values(own)) m.userData.parked = true;
-  const mats: Record<string, T.Material> = { paint: M.paint, trim: M.trim, print: M.print, glass: M.glass, ...own, sigL: own.sig, sigR: own.sig }, cast = (id: string) => id === 'paint' || id === 'trim';
+  const mats: Record<string, T.Material> = { paint: parked ? M.parkedPaint : M.paint, trim: M.trim, print: M.print, glass: M.glass, ...own, sigL: own.sig, sigR: own.sig }, cast = (id: string) => id === 'paint' || id === 'trim';
   const built = k.build(mats, frame, { shadow: cast });
   for (const n of Object.keys(own).concat('sigL', 'sigR', 'glass')) if (built[n]) built[n].receiveShadow = false;
   for (const n of ['sigL', 'sigR', 'reverse']) built[n].visible = false;

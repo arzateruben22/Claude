@@ -13,8 +13,9 @@ export const includeHalo=(env:Record<string,string|undefined>)=>HALO_OPEN||inclu
 
 /** The pictures of bodies only the owner's test build has. A flag folds their code away, but Vite still writes an imported
  *  picture to dist/assets: elsewhere the import is an empty string, and no file is written. (vite.config.ts) */
-export const STUDY_PICTURES=/\/oc_halo\.webp(\?.*)?$/;
-export const studyPictures=(include:boolean)=>({
+export const STUDY_PICTURES=/\/oc_(halo|monarch)\.webp(\?.*)?$/;
+/** each by its own switch: the Halo's opens with HALO_OPEN, the OC Monarch's stay the owner's */
+export const studyPictures=(halo:boolean,studies:boolean)=>({
   name:'study-pictures',enforce:'pre' as const,
-  load:(id:string)=>!include&&STUDY_PICTURES.test(id)?'export default "";':null,
+  load:(id:string)=>{const m=STUDY_PICTURES.exec(id);return m&&!(m[1]==='halo'?halo:studies)?'export default "";':null;},
 });

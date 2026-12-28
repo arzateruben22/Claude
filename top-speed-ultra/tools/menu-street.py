@@ -31,8 +31,9 @@ def loop(still, q):
     print({f: os.path.getsize(os.path.join(out, f)) // 1024 for f in ('street-loop.webp', 'street.webp')}, 'KB')
 if src == 'loop':
     src, out = sys.argv[2:4]; loop(next((a[8:] for a in sys.argv if a.startswith('--still=')), ''), int(next((a[4:] for a in sys.argv if a.startswith('--q=')), 22))); sys.exit()
-PRIVATE = {'oc_halo'}                                # (bodies in the owner's test build alone: a flag keeps them out of the others)
+PRIVATE = {'oc_halo', 'oc_monarch'}                                # (bodies in the owner's test build alone: a flag keeps them out of the others)
 SILVER = {'oc_halo'}                                 # (polished silver gives back the dark showroom: its mid tones are lifted, or it reads as black)
+GOLD = {'oc_monarch': 0.725}                          # (a gold badge under the tail lines is no lamp: none below this share of the picture)
 SKIP = {'oc-hyper-standard'}                        # (the hypercar's own picture does for both editions)
 UNIT = 0                                            # one scale for every car: the Rossini GT is W wide
 def bounds(f):
@@ -55,6 +56,7 @@ for f in sorted(glob.glob(os.path.join(src, '*-rgb.png'))):
     y = np.linspace(0, 1, c.shape[0])[:, None, None]; x = np.linspace(0, 1, c.shape[1])[None, :, None]
     lamp = np.clip((c[..., :1] - np.maximum(c[..., 1:2], c[..., 2:3])) * 3, 0, 1)      # (the tail lamps keep their light)
     lamp = lamp * (c[..., :1] > 0.55) if has_paint(cid) else lamp * (c[..., :1] > 0.75) * (y > 0.3)
+    if cid in GOLD: lamp = lamp * (y < GOLD[cid])
     grow = Image.fromarray((lamp[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1))
     lamp = np.asarray(grow).astype(np.float32)[..., None] / 255
     night = c * (0.74 - 0.42 * y ** 1.4) * np.array([0.92, 0.93, 1.06])
