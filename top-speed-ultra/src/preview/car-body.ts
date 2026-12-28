@@ -807,12 +807,13 @@ function makeBody(P: ShapeParams) {
     const m = new THREE.Matrix4().compose(c, q, v3(1, 1, 1));
     const rows: V3[][] = [];
     for (let i = 0; i <= 10; i++) rows.push(podSection(i / 10, 40, side));
-    kit.add(housingKey, gridGeo(rows, { closeU: true, flip: side < 0 }), m, housingKey === 'carbon' ? 0.06 : 0.3);
+    // (the Rovente: the shell's painted side out. The others' faces inward, so from ahead you look through it at the glass's back)
+    kit.add(housingKey, gridGeo(rows, { closeU: true, flip: (side < 0) !== !!P.fangs }), m, housingKey === 'carbon' ? 0.06 : 0.3);
     // the back: a black rim, then the glass a few mm in
     const back = podSection(1, 40, side), inner = back.map((p) => v3(p.x * 0.9, p.y * 0.86, p.z));
-    kit.add('trim', gridGeo([back, inner], { closeU: true, flip: side < 0 }), m, 0.1);
+    kit.add('trim', gridGeo([back, inner], { closeU: true, flip: (side < 0) !== !!P.fangs }), m, 0.1);
     const cup = new THREE.ShapeGeometry(new THREE.Shape(inner.map((p) => new THREE.Vector2(p.x, p.y))), 1);
-    if (side < 0) { const ix = cup.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
+    if ((side < 0) === !P.fangs) { const ix = cup.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
     cup.translate(0, 0, MIRROR.d / 2 - 0.012);
     kit.add('dark', cup, m, 0.1);
     if (withGlass) { const g = new THREE.PlaneGeometry(MIRROR.glass[0], MIRROR.glass[1]); const gp = mirrorGlassPlacement(side); g.applyQuaternion(gp.q); g.translate(gp.p.x, gp.p.y, gp.p.z); kit.add('mirror', g, null, 0.2); }
@@ -952,7 +953,7 @@ function makeBody(P: ShapeParams) {
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
     if (P.fangs) {
-      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, (z, y) => { const q = v3(body.side(z, y), y, z); warp(q); return q; }, high, ledStrip, beamAt));
+      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, (z, y) => { const q = v3(body.side(z, y), y, z); warp(q); return q; }, high, ledStrip, beamAt, v3(ARCHES[0].R + 0.018, ARCHES[0].yc, ARCHES[0].z)));
     }
     else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const H = P.headBlocks, off = high ? 0.005 : 0.008, NO = high ? 48 : 28, NR = high ? 7 : 4, [cx, cy] = H.c, hw = H.w / 2, hh = H.h / 2;
@@ -1812,15 +1813,15 @@ function makeBody(P: ShapeParams) {
       if (hyper) {
         const lp: V3[] = [];
         for (let k = 1; k < 40; k++) { const z = z0 + (z1 - z0) * (k / 40); lp.push(v3(sd * (body.side(z, YSILL) + fl + 0.001), YSILL + 0.0, z)); }
-        ledStrip(lp, () => v3(sd, 0, 0), P.face ? 0.013 : 0.01, 0.0015);
+        ledStrip(lp, () => v3(sd, 0, 0), P.face || P.fangs ? 0.013 : 0.01, 0.0015);
         // and a second line under the scoop, along the skirt's top edge (the sheet's upper sill light)
         const lu: V3[] = [];
         // (M1b: the length of the skirt under the door and the scoop, and wider, so it reads in the SIDE view)
-        const za = P.flankBlade?.z0 ?? (P.face ? -0.95 : -0.55), zz = P.flankBlade?.z1 ?? (P.face ? 0.92 : 0.15), nn = P.face ? 30 : 16;
+        const za = P.flankBlade?.z0 ?? (P.face || P.fangs ? -0.95 : -0.55), zz = P.flankBlade?.z1 ?? (P.face || P.fangs ? 0.92 : 0.15), nn = P.face || P.fangs ? 30 : 16;
         // (judge round 1: under the side intake it stands 5 mm further out, clear of the intake's carbon frame, where
         // the two fought and the strip looked dashed)
         for (let k = 0; k <= nn; k++) { const z = za + (zz - za) * (k / nn), y = 0.272, o = IQ ? 0.005 * sstep(IQ[0][0] - 0.12, IQ[0][0], z) : 0; lu.push(v3(sd * (body.side(z, y) + 0.0125 + o), y, z)); }
-        ledStrip(lu, () => v3(sd, 0, 0), P.face ? 0.016 : 0.008, 0.002);
+        ledStrip(lu, () => v3(sd, 0, 0), P.face || P.fangs ? 0.016 : 0.008, 0.002);
       }
     }
     // side intakes: an opening at the end of the scallop, with a gloss frame, honeycomb and a dark plenum
@@ -2119,7 +2120,7 @@ function makeBody(P: ShapeParams) {
     // the bonnet's leading edge, the black lower nose below it)
     // (noseBadge, the Rovente: on the nose's front face at that height, facing along the skin's normal there)
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
-      const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, 0.0035, nrm);
+      const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, P.fangs ? 0.0005 : 0.0035, nrm);
       const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();

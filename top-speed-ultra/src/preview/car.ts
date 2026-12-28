@@ -197,7 +197,7 @@ export function carMaterials(paint: number, q: Quality, caliper = 0xe0a800, id: 
   if (oc && extra.led) { wakeable(extra.led, 'ice', B.ZF, B.ZR); wakeable(lamps.lamp, 'ice', B.ZF, B.ZR); wakeable(lamps.tail, 'bar', B.ZF, B.ZR); if (extra.ledTail) wakeable(extra.ledTail, 'bar', B.ZF, B.ZR); }
   // the hypercar's side scoop (M1b repair): the shared dark, drawn a few depth steps nearer (polygon offset), so the
   // skin it lies 14 mm over never fights through it, however far off the camera is
-  if (P.face) extra.scoop = once('m.scoop', () => { const m = withAO(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.75 })); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; m.name = 'scoop'; return m; });
+  if (P.face || P.fangs) extra.scoop = once('m.scoop', () => { const m = withAO(new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.75 })); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; m.name = 'scoop'; return m; });
   // (2026-11-23, the owner's references: a honeycomb mesh in the side intake, over the scoop's dark, drawn a step nearer
   // still so neither the skin nor the scoop's dark fights through it)
   // (judge round 1, 'high': the mesh couldn't be seen at any matched angle, its alpha-tested walls lost in the mips;
@@ -302,6 +302,9 @@ export function aoFor(B: CarBody) {
   // per-vertex darkening drew grey, stepped patches on the fenders, the bonnet's edges and the flanks behind the front
   // wheels. Every other car keeps the test exactly as it was)
   const facing = B.P.id === 'oc-hyper';
+  // (the Rovente's front arches too, 2026-12-27: its bonnet beside the ridges folds down inside the test's radius, and was
+  // drawn as a grey patch with a saw-tooth edge either side of the screen)
+  const into = (A: { z: number }) => facing || (!!B.P.fangs && A.z < 0);
   return (p: V3, n: V3) => {
     let a = 0.62 + 0.38 * sstep(0.08, 0.7, p.y);
     // (the hypercar: faces turning down darken over a ramp, not at a step, so the scoop's and the fenders' lower faces
@@ -312,7 +315,7 @@ export function aoFor(B: CarBody) {
     for (const A of B.ARCHES) {
       const d = Math.hypot(p.z - A.z, p.y - A.yc);
       if (Math.abs(p.x) > 0.45 && Math.abs(p.x) < 1.0 && d < A.R + 0.01 && p.y > 0.4) {
-        if (facing && (n.y * (A.yc - p.y) + n.z * (A.z - p.z)) / Math.max(d, 1e-6) < 0.2) continue;
+        if (into(A) && (n.y * (A.yc - p.y) + n.z * (A.z - p.z)) / Math.max(d, 1e-6) < 0.2) continue;
         a *= 0.3 + 0.7 * sstep(0.62, 0.35, (p.y - 0.4) / (A.R - 0.1));
       }
       // (the hypercar, 2026-11-23: the arch's upright edges from its axle height down to the sill face the wheel, in
