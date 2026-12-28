@@ -38,6 +38,8 @@ export interface TrafficCar {
   // `wait`: a unit of the tail that hangs back while another has its turn beside you (Squad.ts)
   // `aim`: the offset a unit makes for to keep off its own spike strip (undefined: none ahead of it); `dodge`, `dodgeV`: how far
   // out of its lane that has it, and its speed sideways
+  // `back`: m/s a unit rolls back at, out of one it stands inside of (under 0: forward, `on`: that one has no room behind it)
+  back?: number; on?: boolean;
   aim?: number; dodge?: number; dodgeV?: number; held?: boolean;   // (held: somebody ahead is still beside its way there)
   order?: UnitOrder | null; leanBy?: number; fast?: boolean; wait?: boolean;
   // Cops & Robbers: the patrol car while it holds the bag (it is the Robber): its light bar dark
@@ -102,6 +104,7 @@ const byStation = (a: TrafficCar, b: TrafficCar) => a.s - b.s;
 
 const DRIVERS = 6, DRIVER_M = 34;                     // how many drivers at most of each kind, and how near (m): further off a head is under three pixels
 const SWAT = CHASE.swat, NONE: [] = [];
+const BACK = 1.6;                                     // m/s: how fast a unit rolls back out of another
 const SHOVE = 1.5;                                    // m/s: how fast a held pedal moves a stopped car out of the way
 /** out of its own lane (shoved), and in the way in this one */
 const astride = (o: TrafficCar, lane: number) => Math.abs(o.path.laneCenter(lane) - o.d) < 2.7;
@@ -228,16 +231,17 @@ export class Traffic {
   /** one step sideways toward its gap (or back into a lane), never into anybody beside it */
   private sidestep(c: TrafficCar, list: TrafficCar[], player: PlayerView, playerHere: boolean, was: number, dt: number) {
     const cl = this.classes[c.cls], home = c.d, goal = c.aim ?? home, way = goal - was;
-    let v = clamp(way * 2.4, -DODGE.lat, DODGE.lat); c.held = false;
+    const lat = Math.min(DODGE.lat, c.v * 0.75); let v = clamp(way * 2.4, -lat, lat); c.held = false;
     if (Math.abs(way) > 0.05) {
       const to = was + Math.sign(way) * Math.min(Math.abs(way), 1.2);
-      for (const o of list) if (o !== c && Math.abs(o.s - c.s) < (this.classes[o.cls].len + cl.len) / 2 + (o.cop && o.s < c.s ? 0.6 : 1.5 + (o.cop ? Math.max(0, c.v - o.v) ** 2 / (2 * DODGE.brake) : 0))) {
+      for (const o of list) if (o !== c && Math.abs(o.s - c.s) < (this.classes[o.cls].len + cl.len) / 2 + (o.cop && o.s < c.s ? 0.6 + Math.max(0, o.v - c.v) ** 2 / (2 * DODGE.brake) : 1.5 + (!o.cop || o.v >= c.v ? 0 : o.acc < -6 ? (c.v * c.v - o.v * o.v) / (2 * DODGE.most) : (c.v - o.v) ** 2 / (2 * DODGE.brake)))) {
         const w = (this.classes[o.cls].wid + cl.wid) / 2 + 0.2;
         if (Math.abs(o.d - to) < w && Math.abs(o.d - to) < Math.abs(o.d - was)) { v = 0; if (o.s >= c.s) c.held = true; }
       }
       if (playerHere && Math.abs(player.s - c.s) < (player.len + cl.len) / 2 + 4 && Math.abs(player.d - to) < (player.wid + cl.wid) / 2 + 0.6 && Math.abs(player.d - to) < Math.abs(player.d - was)) { v = 0; c.held = true; }
     }
     c.dodgeV = v === 0 ? 0 : (c.dodgeV ?? 0) + clamp(v - (c.dodgeV ?? 0), -DODGE.push * dt, DODGE.push * dt);
+    c.dodgeV = clamp(c.dodgeV, -lat, lat);
     c.d = was + c.dodgeV * dt; c.dodge = c.d - home;
     if (c.aim === undefined) {
       if (Math.abs(c.dodge) < 0.03) { c.d = home; c.dodge = c.dodgeV = 0; return; }
@@ -414,12 +418,12 @@ export class Traffic {
     const c = this.classes[cls];
     if (lane === 0 && this.shut(p, s, v) >= 0) return false;
     for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane || this.stepped(o, p.laneCenter(lane), c.wid)) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
-    // (nor so close behind one its spikes have slowed that it could not brake for it)
-    if (this.strips.length && !blockFor) for (const o of this.cars) if (o.cop && !o.order && o.path === p && o.s > s && o.v < v && (o.lane === lane || o.to === lane || this.stepped(o, p.laneCenter(lane), c.wid)) && o.s - s - 5 < (v - o.v) ** 2 / (2 * DODGE.brake) + 4) return false;
+    // (nor so close behind a slower one that it could not brake for it, or in front of a faster one)
+    for (const o of this.cars) if (o.cop && o.path === p && (o.s > s ? o.v < v : o.v > v) && (o.lane === lane || o.to === lane || this.stepped(o, p.laneCenter(lane), c.wid)) && Math.abs(o.s - s) - 5 < (o.s > s && o.acc < -6 ? (v * v - o.v * o.v) / (2 * DODGE.most) : (v - o.v) ** 2 / (2 * DODGE.brake)) + 4) return false;
     const at = p.at(s, p.laneCenter(lane)), d = p.laneCenter(lane);
     this.cars.push({ cls, path: p, s, d, v, v0: v, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
       spin: 0, decide: 0.5, hitT: 0, stopT: 0, color: new THREE.Color(UNIT_PAINT[cls]), side: 1, touched: -99, id: this.nextId++,
-      bold: true, x: at.x, z: at.z, y: at.y, h: at.h, cop: true, blockFor, ram: 0, ramT: this.cop.ramEvery * (0.5 + this.r()) });
+      bold: true, x: at.x, z: at.z, y: at.y, h: at.h, back: 0, on: false, cop: true, blockFor, ram: 0, ramT: this.cop.ramEvery * (0.5 + this.r()) });
     this.copList.push(this.cars[this.cars.length - 1]);
     return true;
   }
@@ -595,7 +599,8 @@ export class Traffic {
     }
     // a cop on another road than yours (you took a ramp or a fork) moves onto yours where it already stands on it
     for (const c of this.cars) {
-      if (!c.cop || c.path === player.path || c.v < 0 || c.path instanceof FreewayReturn || player.path instanceof FreewayReturn) continue;
+      // (not one that has just driven off its end onto the next: it was put back, and off again, 12 cm several times a second)
+      if (!c.cop || c.path === player.path || c.path === player.path.next || c.v < 0 || c.path instanceof FreewayReturn || player.path instanceof FreewayReturn) continue;
       const dist = Math.hypot(c.x - player.x, c.z - player.z);
       if (dist > 700) continue;
       const pp = player.path, pr = pp.project(c.x, c.z, clamp(player.s - dist, 0, pp.len), PR);
@@ -640,7 +645,7 @@ export class Traffic {
         let gap = 1e9, vl = 0, lead: TrafficCar | null = null;
         for (let j = i + 1; j < list.length; j++) {
           const o = list[j];
-          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)) || this.stepped(o, path.laneCenter(c.lane), cl.wid) || c.to !== c.lane && this.stepped(o, path.laneCenter(c.to), cl.wid))) continue;
+          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)) || (o.aim !== undefined || o.dodge) && (this.stepped(o, path.laneCenter(c.lane), cl.wid) || c.to !== c.lane && this.stepped(o, path.laneCenter(c.to), cl.wid)))) continue;
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
         let copA = COP_ACCEL;
@@ -710,23 +715,41 @@ export class Traffic {
           const m = this.toStrip - cl.len / 2 - 4; if (c.held && Math.abs(c.pd - c.aim) > DODGE.room && m > -4 && c.v * c.v > 2 * DODGE.brake * Math.max(0, m)) acc = Math.min(acc, -DODGE.brake * 1.15);
           if (g < 60) { const w = Math.max(0, 2 + c.v * 0.05 + (c.v * (c.v - u)) / (2 * Math.sqrt(aMax * B * 3))); acc = Math.min(acc, clamp(aMax * (1 - (w / Math.max(g, 0.5)) ** 2), -IDM.maxBrake, aMax)); }
         }
-        // (and never into the back of one that is really there, wherever its lane's number says it is)
-        if (dodges && this.strips.length) for (let j = i + 1; j < list.length; j++) {
-          const o = list[j], g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; if (g > 70) break;
-          if (!o.cop) continue;
-          const w = (this.classes[o.cls].wid + cl.wid) / 2, m = Math.abs(o.d - c.pd);
-          if (g < 0) { if (m < w - 0.1 && c.v > o.v - 4) acc = Math.min(acc, -8); continue; }      // (in it all the same: this one drops back out)
+        // a unit never drives into the back of one that is really there, wherever its lane's number says it is
+        let deep = 0, inn: TrafficCar | null = null;               // (m it stands inside the one ahead)
+        const see = c.cop ? Math.max(70, c.v * c.v / 18) : 0;      // (as far as it needs to stop at half its brakes: from 85 m/s that is not 70 m)
+        if (c.cop && !order) for (const o of this.copList) {
+          if (o === c || o.path !== path || o.s < c.s) continue;
+          const g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; if (g > see) continue;
+          const w = (this.classes[o.cls].wid + cl.wid) / 2, there = Math.abs(o.d - c.pd);
+          // (where either of them is changing lanes to counts as well)
+          const m = g < 0 ? there : Math.min(there, c.t >= 0 ? Math.abs(o.d - path.laneCenter(c.to)) : 99, o.t >= 0 ? Math.abs(path.laneCenter(o.to) - c.pd) : 99);
+          if (g < 0) { if (m < w - 0.1) { if (c.v > o.v - 4) acc = Math.min(acc, c.v > o.v ? -DODGE.most : -8); if (o.s > c.s && -g > deep) { deep = -g; inn = o; } } continue; }      // (in it all the same: this one drops back out)
+          // (past the one ahead, at you: it will be on your bumper at your speed, or bump you and lose its own at once, so there has to be room behind you for both)
+          if (playerHere && m < w && player.s > o.s && c.v > player.v && Math.abs(player.d - o.d) < 2.3) {
+            const room = player.s - c.s - (player.len + cl.len) / 2 - this.classes[o.cls].len - 1.5, need = (c.v - player.v) ** 2 / (2 * Math.max(0.3, room));
+            if (need > 6) acc = Math.min(acc, -Math.min(DODGE.most, need * 1.15));
+          }
           // (or it is about to cross in front of this one)
           if (o.v >= c.v || (m >= w + 0.2 && !(o.aim !== undefined && (o.aim - c.pd) * (o.d - c.pd) < 0) && !(o.aim !== undefined && Math.abs(o.aim - c.pd) < w + 0.2))) continue;
           const need = (c.v - o.v) ** 2 / (2 * Math.max(0.3, g - 1)); if (need > 6) acc = Math.min(acc, -Math.min(DODGE.most, need * 1.15));
           // (one that brakes hard itself: room to stop behind where it will stop)
-          if (o.acc < -6 && (c.v * c.v - o.v * o.v) / (2 * DODGE.most) + 1.5 > g) acc = -DODGE.most;
+          if ((o.acc < -6 || o.stopT > 0) && (c.v * c.v - o.v * o.v) / (2 * DODGE.most) + 3 > g) acc = -DODGE.most;
         }
         if (c.stopT > 0) acc = Math.min(acc, -IDM.stopBrake);
         c.acc = acc;
         c.v = Math.max(0, c.v + acc * dt);
-        c.s += c.v * dt;
-        c.spin += (c.v / cl.wheelR) * dt;
+        // (both stand still: it rolls back out of it, as a driver would)
+        let run = c.v;
+        if (c.cop && (c.v < 0.05 || c.back)) {
+          const was = c.back ?? 0, on = c.on; c.on = false; c.back = 0;
+          if (c.v >= 0.05) { /* (it drives on) */ }
+          else if (deep > 0.05) { if (this.roomBehind(c, list, i, player, playerHere)) c.back = Math.min(BACK, Math.max(0, was) + 5 * dt, 0.4 + deep * 4); else if (inn) inn.on = true; }
+          else if (on && gap > 1.2) c.back = -Math.min(BACK, Math.max(0, -was) + 3 * dt);
+          run -= c.back;
+        }
+        c.s += run * dt;
+        c.spin += (run / cl.wheelR) * dt;
         // lane changes: signal first, then a 3 s move (bold drivers: shorter signal, quicker move)
         if (path instanceof FreewayReturn) {
           c.d*=clamp(1-c.v*dt/Math.max(2,38-c.s),0,1);
@@ -737,10 +760,11 @@ export class Traffic {
         } else if (c.t >= 0) {
           if (c.sigT > 0) c.sigT -= dt;
           else {
-            c.t += dt / (c.cop ? 1.1 : c.bold ? 2.0 : 3.0);
+            c.t += dt / (c.cop ? 1.1 / clamp(c.v / 8, 0, 1) : c.bold ? 2.0 : 3.0);      // (a unit goes across only as its wheels roll: standing, it waits)
             const d = path.laneCenter(c.from) + (path.laneCenter(c.to) - path.laneCenter(c.from)) * smoothstep(0, 1, c.t);
-            c.d = c.off ? c.d + clamp(d - c.d, -2.5 * dt, 2.5 * dt) : d + (c.leanBy ?? 0);     // (from where it was shoved to, never a jump)
-            if (c.t >= 1) { c.lane = c.to; c.from = c.to; c.t = -1; c.sig = 0; if (!c.off) c.d = path.laneCenter(c.lane) + (c.leanBy ?? 0); }
+            const most = c.cop ? Math.min(DODGE.lat, c.v * 0.75) : 2.5;                     // (from where it was shoved to, or let go beside its lane's middle, never a jump)
+            c.d = c.off || c.cop ? c.d + clamp(d - c.d, -most * dt, most * dt) : d + (c.leanBy ?? 0);
+            if (c.t >= 1) { c.lane = c.to; c.from = c.to; c.t = -1; c.sig = 0; if (!c.off && !c.cop) c.d = path.laneCenter(c.lane) + (c.leanBy ?? 0); }
           }
         } else if (c.blockFor) {
           c.decide = 1.25;
@@ -855,12 +879,22 @@ export class Traffic {
     return lane + side;
   }
 
+  /** nobody but another unit (which rolls back itself) stands right behind it */
+  private roomBehind(c: TrafficCar, list: TrafficCar[], i: number, player: PlayerView, playerHere: boolean) {
+    const cl = this.classes[c.cls];
+    if (playerHere && player.s < c.s && c.s - player.s < (player.len + cl.len) / 2 + 0.6 && Math.abs(player.d - c.d) < (player.wid + cl.wid) / 2) return false;
+    for (let j = i - 1; j >= 0 && c.s - list[j].s < 20; j--) { const o = list[j], ol = this.classes[o.cls]; if (!o.cop && c.s - o.s < (ol.len + cl.len) / 2 + 0.6 && Math.abs(o.d - c.d) < (ol.wid + cl.wid) / 2) return false; }
+    return true;
+  }
+
   private safe(c: TrafficCar, to: number, list: TrafficCar[], player: PlayerView, playerHere: boolean) {
     const cl = this.classes[c.cls];
     const k = c.bold ? 0.55 : 1;
     for (const o of list) {
-      if (o === c || !(o.lane === to || o.to === to || o.off && astride(o, to))) continue;
+      if (o === c || !(o.lane === to || o.to === to || o.off && astride(o, to) || c.cop && o.cop && (this.stepped(o, c.path.laneCenter(to), cl.wid) || o.aim !== undefined && (o.aim - c.path.laneCenter(to)) * (o.d - c.path.laneCenter(to)) < 0))) continue;
       const ahead = o.s - c.s, half = (this.classes[o.cls].len + cl.len) / 2;
+      // (a unit pulls out behind a slower one only where it can still brake for it)
+      if (c.cop && o.cop && ahead > 0 && c.v > o.v && ahead - half < (c.v - o.v) ** 2 / 16) return false;
       if (ahead > 0 && ahead - half < Math.max(12, c.v * 0.9) * k) return false;
       if (ahead <= 0 && -ahead - half < Math.max(10, (o.v - c.v) * 3.5 + 8) * k) return false;
     }
