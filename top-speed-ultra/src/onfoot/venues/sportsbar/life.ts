@@ -331,6 +331,7 @@ export class BarLife {
       },
       voiceGain: ctx.voiceGain, outfit: outfitName(ctx.you?.opts.outfit), car: CAR_NAMES[ctx.you?.car ?? ''] ?? 'ride',
       say: (n, line, time) => this.sayCaption(n.name, line, time, { kind: 'npc', id: n.id }),
+      hush: (n, line) => { ctx.hud.hushCaption(n.name, line); this.speech?.drop({ kind: 'npc', id: n.id }, line); },
       you: line => this.sayCaption('You', line, 1.25, { kind: 'you' }),
       chips: pair => ctx.hud.replies(pair),
     });
