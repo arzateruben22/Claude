@@ -1,10 +1,11 @@
 // The driver's hands after dark (2026-12-24: "every dark tone readable at night, Low and Ultra"). From the seat at night, for each driver, car and look:
 // how bright their bare skin is (the middle one of its pixels, 0-255) against the cabin right beside it, each side. The skin is found by drawing the
 // same still frame with and without it. A dark skin must stand off the cabin and still be darker than Jordy's in the same seat: no glow, no paler person.
-// (2026-12-28) And a hand and its forearm are one arm: for the four with bare arms, in all six cars, the back of each hand is at least 0.92 as bright as its
+// (2026-12-28) And a hand and its forearm are one arm: for the four with bare arms, in all six cars and the Halo, the back of each hand is at least 0.92 as bright as its
 // forearm (Kate's right hand in the GT was 0.57 of it). The arm's own points give the places: 5 to 13 cm behind the wrist (as far as the picture shows, where that is less), the hand's back before it.
 //   node --experimental-strip-types --no-warnings tests/night-hands.mjs [--game=page.html] [--quality=low,ultra] [--time=night] [--list=who:car,...] [--out=folder for the frames] [--say (measure only)]
-// who: a cast id, or driver-<m|f>-<closer|ace|wrench>-<skin 0..4> (the driver before a character is chosen); car: a car's id, or vespera
+// (The Halo's cabin is pale, about as light at night as a dark hand, which stands off it by its colour: there it need only be bright enough by itself.)
+// who: a cast id, or driver-<m|f>-<closer|ace|wrench>-<skin 0..4> (the driver before a character is chosen); car: a car's id, vespera or halo
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +15,7 @@ import { fresh } from '../src/ultra/rules.ts';
 const arg = (k, d) => process.argv.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, OUT = arg('out', ''), time = arg('time', 'night'), say = process.argv.includes('--say');
 const GAME = resolve(arg('game', process.env.GAME_HTML ?? join(import.meta.dirname, '..', 'dist', 'top-speed-ultra.html')));
 const BARE = ['mateo-reyes', 'marcus-bell', 'kate-morgan', 'danny-tran'], ONE_ARM = 0.92;
-const CARS = ['rossini-gt', 'rossini-scarlatta', 'oc-hyper', 'vespera'], ARMED = [...CARS.flatMap((c) => BARE.slice(2).map((w) => `${w}:${c}`)), ...['rossini-corsa', 'vela-e'].flatMap((c) => BARE.map((w) => `${w}:${c}`))], LIST = arg('list', CARS.flatMap((c) => ['mateo-reyes', 'marcus-bell', 'driver-f-closer-4', 'driver-m-wrench-3'].map((w) => `${w}:${c}`)).concat(ARMED).join(',')).split(',');
+const CARS = ['rossini-gt', 'rossini-scarlatta', 'oc-hyper', 'vespera'], ARMED = [...CARS.flatMap((c) => BARE.slice(2).map((w) => `${w}:${c}`)), ...['rossini-corsa', 'vela-e', 'halo'].flatMap((c) => BARE.map((w) => `${w}:${c}`))], LIST = arg('list', CARS.flatMap((c) => ['mateo-reyes', 'marcus-bell', 'driver-f-closer-4', 'driver-m-wrench-3'].map((w) => `${w}:${c}`)).concat(ARMED).join(',')).split(',');
 if (OUT) mkdirSync(OUT, { recursive: true });
 let bad = 0; const F = new Set(['leila-farahani', 'jas-cruz', 'kate-morgan', 'luna']), b = await venueBrowser();
 for (const quality of arg('quality', 'low,ultra').split(',')) {
@@ -37,7 +38,7 @@ for (const quality of arg('quality', 'low,ultra').split(',')) {
     const r = await pg.evaluate(([w, c, f, bare]) => {
       const g = window.__game, dr = w.startsWith('driver') ? w.split('-') : null; g.setPaused(false);
       g.updateSettings({ ...g.settings, character: dr ? '' : w, presentation: dr ? dr[1] : f ? 'f' : 'm', ...(dr ? { driver: dr[2], skin: +dr[3] } : {}) }); if ((g.settings.character || '') !== (dr ? '' : w)) throw Error('not at the wheel: ' + w);
-      const V = c === 'vespera', cf = { ...g.car.config, car: V ? 'rossini-corsa' : c }; g.car.planBodywork(V ? 'oc_vespera' : ''); g.style?.unstyle(g.car.root); g.car.configure(cf); g.style?.restyle(g.car.root); g.setCam('cockpit'); g.camBlend = 1; g.traffic.cars.length = 0; g.placeCar(g.findMain('I-405 North'), 5200, 2, 28); g.phys.delta = 0; g.paused = true; g.car.arms.setPose('wheel', true);
+      const [on, body] = { vespera: ['rossini-corsa', 'oc_vespera'], halo: ['vela-e', 'oc_halo'] }[c] ?? [c, ''], cf = { ...g.car.config, car: on }; g.car.planBodywork(body); g.style?.unstyle(g.car.root); g.car.configure(cf); g.style?.restyle(g.car.root); if (!!g.car.hover !== (c === 'halo')) throw Error('not the car asked for: ' + c); g.setCam('cockpit'); g.camBlend = 1; g.traffic.cars.length = 0; g.placeCar(g.findMain('I-405 North'), 5200, 2, 28); g.phys.delta = 0; g.paused = true; g.car.arms.setPose('wheel', true);
       const cv = g.renderer.domElement, shot = (n = 1) => { for (let i = 0; i < n; i++) { g.updateCamera(1); g.draw(1e6 + i * 33, 0); } const s = document.createElement('canvas'); s.width = cv.width; s.height = cv.height; const x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0); return { s, d: x.getImageData(0, 0, s.width, s.height).data }; };
       const A = shot(8), arms = g.car.arms.group.children.filter((m) => m.isMesh), skin = arms.find((m) => m.name === 'skin'), W = A.s.width, H = A.s.height; skin.visible = false; const B = shot(1); for (const m of arms) m.visible = false; const C = shot(1); for (const m of arms) m.visible = true;
       const off = (P, Q, i) => Math.abs(P[i] - Q[i]) + Math.abs(P[i + 1] - Q[i + 1]) + Math.abs(P[i + 2] - Q[i + 2]) > 14, lum = (i) => 0.2126 * A.d[i] + 0.7152 * A.d[i + 1] + 0.0722 * A.d[i + 2], skinAt = new Uint8Array(W * H), arm = new Uint8Array(W * H);
@@ -72,7 +73,7 @@ for (const quality of arg('quality', 'low,ultra').split(',')) {
     if (OUT) writeFileSync(join(OUT, `${w}-${car}-${time}-${quality}.jpg`), Buffer.from(r.png.split(',')[1], 'base64'));
     if (w === 'mateo-reyes') jordy[car] = r;
     const J = jordy[car], why = [];
-    if (!say && !['mateo-reyes', 'kate-morgan', 'danny-tran'].includes(w)) for (const s of ['left', 'right']) { const h = r[s]; if (h.px < 500) why.push(`${s}: no skin found`); if (h.skin < 24) why.push(`${s} ${h.skin} is under 24`); if (h.skin < 1.3 * h.beside) why.push(`${s} ${h.skin} against ${h.beside} beside it`); if (J && h.skin >= J[s].skin) why.push(`${s} ${h.skin}, as pale as Jordy's ${J[s].skin}`); }
+    if (!say && !['mateo-reyes', 'kate-morgan', 'danny-tran'].includes(w)) for (const s of ['left', 'right']) { const h = r[s]; if (h.px < 500) why.push(`${s}: no skin found`); if (h.skin < 24) why.push(`${s} ${h.skin} is under 24`); if (car !== 'halo' && h.skin < 1.3 * h.beside) why.push(`${s} ${h.skin} against ${h.beside} beside it`); if (J && h.skin >= J[s].skin) why.push(`${s} ${h.skin}, as pale as Jordy's ${J[s].skin}`); }
     if (r.arm && !say) for (const s of ['left', 'right']) { const h = r.arm[s]; if (Math.min(...h.n) < 12) why.push(`${s}: no bare arm found`); else if (h.ratio < ONE_ARM) why.push(`${s} hand ${h.ratio} of its forearm`); }
     bad += why.length; const t = (h) => `${h.skin} (${h.rgb.map(Math.round).join(',')}) beside ${h.beside}`;
     console.log(`${why.length ? 'FAIL' : 'ok  '} ${quality} ${time} ${w} ${car}: left ${t(r.left)}, right ${t(r.right)}${r.arm ? `; hand to forearm ${r.arm.left.ratio}, ${r.arm.right.ratio}` : ''}${why.length ? '  <- ' + why.join('; ') : ''}`);
