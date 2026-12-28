@@ -173,7 +173,7 @@ const OWNER_CAR = 'tsu.ownerCar';  // owner mode's car (localStorage), never par
 const FAST = 100 / MPH;            // 100 mph: where Speed Survival starts counting
 // Pursuit: the starting heat per difficulty, seconds per heat step, the Busted rule, and what each heat brings
 // (the owner, 2026-12-01: "one difficulty mode that's temple run style": the menu offers one Pursuit, Medium's rules,
-// starting calm at Heat 1, its bar filling to Heat 5 inside about a minute (src/game/pursuit/); Easy and Extreme stay in the engine for old saves and the suite)
+// starting calm at Heat 1, its bar filling to Heat 5 in about a minute (src/game/pursuit/); Easy and Extreme stay in the engine for old saves and the suite)
 const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 };
 // (owner, 2026-12-01, from the seat in Pursuit: "make it where the cop catches up to you too and you cant go to slow or
 // you get caught". The Busted rule is the pace: once a unit has caught up (within CHASE.bustM of you on your road), driving under
@@ -183,17 +183,20 @@ const HEAT_START: Record<Difficulty, number> = { easy: 1, medium: 1, extreme: 3 
 const BUST_S = 3, BUST_GRACE = 8;
 export const PACE_MPH = CHASE.pace;   // the speed to hold with a unit on you at each heat (index: the heat)
 // The minimum speed (owner's Sunday list, 2026-12-17: "with every heat level, you have to keep a minimum speed limit and
-// it gets higher with every heat level"; the numbers are the owner's, ~6:36 PM PT, not to be changed without him): the
-// floor shows on the speedometer and the heat rail; under it for longer than the heat's grace, the Busted meter fills
-// (faster the further under), and back over it the meter drains. No floor in the first FLOOR_START_S of a run, for
+// it gets higher with every heat level"; the numbers are the owner's, not to be changed without him: 50 to 150 mph then,
+// and "increase the miles minimum needed by 25mph" on 2026-12-25, so 75 to 175): the floor shows on the speedometer and
+// the heat rail; under it for longer than the heat's grace, the Busted meter fills (faster the further under), and back
+// over it the meter drains. No floor in the first FLOOR_START_S of a run, for
 // FLOOR_CRASH_S after a crash, for FLOOR_HEAT_UP_S after the heat rises (the floor just jumped 25 mph), or while a
-// pickup's effect runs. The same for every car (every earnable car holds 150 mph on power: the max-heat report).
-export const FLOOR_MPH = [0, 50, 75, 100, 125, 150];
+// pickup's effect runs. The same for every car (every car holds 175 mph in Pursuit with room to spare, up the
+// steepest climbs too: tests/pursuit-crazier.mjs).
+export const FLOOR_MPH = [0, 75, 100, 125, 150, 175];
 // seconds under the floor before the meter starts to fill, per heat (index: the heat). Heat 5's is longer: the max-heat
 // report (control/physics/max-heat-2026-12-20) found a driver boxed in by 65 mph traffic for stretches of several seconds
 // (review and repair, 2026-12-21) Heat 4's grace 3 -> 5 s: with 3 s the bot was busted by the floor 6 times in 360 s at
 // Heat 4, 12 to 23 s in, where its dips behind 65 mph traffic last about 5 s (PROJECT_OC_PROGRESS.md, Sunday list review)
-export const FLOOR_GRACE_S = [0, 3, 3, 3, 5, 8];   // Heat 5: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
+// (with the floors of 2026-12-25, 25 mph more) each floor keeps the grace its speed had: 125 mph 5 s, 150 mph 8 s, and 175 mph 8 s too
+export const FLOOR_GRACE_S = [0, 3, 3, 5, 8, 8];   // 150 mph: 8 s held the bot twice as long as 5 s (PROJECT_OC_PROGRESS.md, Sunday list)
 export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
 // No floor near a freeway's end: the game itself slows the car there (FreewayReturn's loop, about 49 mph; rejoin() puts
 // it back on at 56 mph or less, an off-ramp's end at 27 mph). Off within FLOOR_END_M of a road end with nothing after it,
@@ -201,16 +204,19 @@ export const FLOOR_START_S = 12, FLOOR_CRASH_S = 4, FLOOR_HEAT_UP_S = 4;
 export const FLOOR_END_M = 450, FLOOR_ROAD_END_S = 10;
 // Under the floor the grace counts up; back over it, it counts down this many times as fast (it used to clear in one frame)
 export const FLOOR_UNDER_DECAY = 2;
-// Heat 5's traffic: how fast it drives at Heat 5, against its own pace (1.6: about 104 mph for a 65 mph car). The
+// Heat 5's traffic: how fast it drives at Heat 5, against its own pace (1.8: about 117 mph for a 65 mph car). The
 // max-heat report found a driver boxed in by 65 mph traffic, closing at 45 m/s; faster traffic closes slower, and
 // nothing vanishes or pops in. Patrol cars keep their own pace. It starts HEAT5_LEAD_S before Heat 5, so the road is
-// already moving when the 150 mph floor comes. Chosen with the max-heat bot (tests/max-heat.mjs --only=run); the before
+// already moving when Heat 5's floor comes. Chosen with the max-heat bot (tests/max-heat.mjs --only=run); the before
 // and after are in PROJECT_OC_PROGRESS.md (Sunday list, minimum speed). Thinning out of sight (0.35 to 0.5 kept) was
 // tried first and did not help: the traffic near you, where the boxes happen, stays as it was for the first 20-30 s.
-export const HEAT5_TRAFFIC = 1.6;
-// (review and repair, 2026-12-21) Heat 4's traffic: 1.3x (about 85 mph for a 65 mph car) from HEAT5_LEAD_S before Heat 4,
-// for the same reason as Heat 5's: the 125 mph floor through 65 mph traffic was the new wall
-export const HEAT4_TRAFFIC = 1.3;
+// (with the floors of 2026-12-25, 25 mph more) 1.6 -> 1.8 and Heat 4's 1.3 -> 1.5: half of the 25 mph, so you close on a
+// car at the floor 12 mph faster than before instead of 25. Left alone, a fast driver ended against a car in 48% of 200
+// runs (40% before) and the Autopilot, which had never touched one in 2,000 rides, touched one or let go badly in 7 of 400
+export const HEAT5_TRAFFIC = 1.8;
+// (review and repair, 2026-12-21) Heat 4's traffic: faster (1.5: about 97 mph for a 65 mph car) from HEAT5_LEAD_S before
+// Heat 4, for the same reason as Heat 5's: the 125 mph floor it had then through 65 mph traffic was the new wall
+export const HEAT4_TRAFFIC = 1.5;
 const MANUAL_HOLD_S = 4;            // a Q/E or paddle shift holds the gear this long before automatic takes back over
 export const TUNNEL_FROM = 150 / MPH;   // Ultra Realism's tunnel vision begins here (m/s)
 export const CORNER_PX = [112, 150, 196];
@@ -5368,8 +5374,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     for (const c of cops) if (c.path === view.path && Math.abs(c.y - (view.y - view.altitude)) < 3) near = Math.min(near, Math.hypot(c.x - p.x, c.z - p.z));
     P.near = near < 1e8 ? near : -1;
     if (this.highlights.evade(dt, P.near, !this.wrongWay && view.v > 10)) {
-      // A short breather before reinforcements. Existing units still drive normally.
-      X.squad.spawnT = Math.max(X.squad.spawnT, 4); X.streets.spawnT = Math.max(X.streets.spawnT, 4);
+      // A short breather before reinforcements. Existing units still drive normally. (Not for a new heat's own unit: it is
+      // on the road within CHASE.bar.arrive s whatever happens; at the speeds of 2026-12-25 the two met in 1 run of 100)
+      if (!X.squad.fresh) X.squad.spawnT = Math.max(X.squad.spawnT, 4); X.streets.spawnT = Math.max(X.streets.spawnT, 4);
       if (this.manualPlay) played('escape');
       this.ev.toast('Lost the tail', 'good');
     }

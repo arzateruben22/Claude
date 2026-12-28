@@ -80,8 +80,8 @@ const view = (path, s, d, v, o = {}) => ({ path, s, d, v, vd: 0, rel: 0, len: 4.
 console.log('Pursuit, crazier: the rules');
 
 // ================================================================================================ the table
-await check('the table holds the brief\'s numbers; the floors stay 50, 75, 100, 125, 150 mph', () => {
-  expect(M.FLOOR_MPH.join() === '0,50,75,100,125,150', `floors ${M.FLOOR_MPH}`);
+await check('the table holds the brief\'s numbers; the floors are 75, 100, 125, 150, 175 mph (the owner, 2026-12-25: 25 more than before)', () => {
+  expect(M.FLOOR_MPH.join() === '0,75,100,125,150,175', `floors ${M.FLOOR_MPH}`);
   const S = C.spikes, N = C.nitro, J = C.jets, H = C.hold, W = C.waves, R = C.radio;
   expect(S.sit === 6 && S.sum === 10 && S.of === 20, `the far left's clock ${S.sit}/${S.sum}/${S.of}`);
   expect(S.ahead[0] === 200 && S.ahead[1] === 280 && S.flat === 4 && near(S.top, 0.6, 0.05), `spikes ${S.ahead} m, ${S.flat} s, top ${S.top}`);
@@ -91,7 +91,7 @@ await check('the table holds the brief\'s numbers; the floors stay 50, 75, 100, 
   expect(H.follow === 60 && H.cool === 12 && H.warn > 0 && H.warn < H.cool, `holding: ${H.follow} m, ${H.cool} s, warning at ${H.warn}`);
   expect(W.breath[0] === 4 && W.breath[1] === 6, `breath ${W.breath}`);
   expect(R.show <= 2 && R.gap >= 8, `radio ${R.show} s, one in ${R.gap} s`);
-  expect(C.bar.slow === 75 && C.bar.arrive === 3, `the bar: ${C.bar.slow} s at the slowest, units within ${C.bar.arrive} s`);
+  expect(C.bar.slow === 90 && C.bar.back === 12 && C.bar.arrive === 3, `the bar: ${C.bar.slow} s at the slowest, units within ${C.bar.arrive} s`);
   return `spikes ${S.sit} s (or ${S.sum} of ${S.of}), ${S.ahead.join('-')} m ahead, ${S.flat} s at ${S.top * 100}% · nitro ${N.burn} s +${N.mph} mph every ${N.every.join('-')} s · jets every ${J.every.join('-')} s, called ${J.warn} s ahead · cools after ${H.cool} s`;
 });
 
@@ -101,7 +101,7 @@ const climb = (over, feats = () => {}, near = 30) => {
   for (let t = 0; t < 200 && b.heat < 5; t += DT) { feats(b, t); if (b.tick(DT, t + DT, over, near) > 0) at[b.heat] = t + DT; }
   return { b, at };
 };
-await check('heat bar: time alone takes it to Heat 5 in 75 s, never slower, however slowly you drive', () => {
+await check('heat bar: time alone takes it to Heat 5 in 90 s, never slower, however slowly you drive', () => {
   const stopped = climb(-22), under = climb(-0.1);
   expect(near(stopped.at[5], C.bar.slow, 0.1) && near(under.at[5], C.bar.slow, 0.1), `Heat 5 at ${f1(stopped.at[5])} s standing, ${f1(under.at[5])} s just under the floor`);
   const steps = stopped.at.slice(2).map((t, i) => t - (stopped.at[i + 1] || 0));
@@ -113,11 +113,22 @@ await check('heat bar: over the floor it fills faster, and faster again the furt
   expect(at0 < C.bar.slow - 5 && at15 < at0 - 2 && at30 < at15 - 2 && near(at60, at30, 0.05), `${f1(at0)} / ${f1(at15)} / ${f1(at30)} / ${f1(at60)} s`);
   return `Heat 5 at ${f1(at0)} s at the floor, ${f1(at15)} s at 15 mph over, ${f1(at30)} s at 30 mph over (no more past it: ${f1(at60)} s)`;
 });
-await check('heat bar: clean and fast (30 mph over, a pass every 2 s, a near miss every 6 s, a nitro every 14 s) is at Heat 5 in 40 to 50 s', () => {
+await check('heat bar: clean and fast (30 mph over, a pass every 2 s, a near miss every 6 s, a nitro every 14 s) is at Heat 5 in 48 to 60 s', () => {
   let n = 0;
   const r = climb(30 / MPH, (b, t) => { const k = Math.floor(t / DT + 0.5); if (k % 240 === 120) b.feat('pass'); if (k % 720 === 360) b.feat('near'); if (k % 1680 === 1000) { b.feat('nitro'); n++; } });
-  expect(r.at[5] >= 40 && r.at[5] <= 50, `Heat 5 at ${f1(r.at[5])} s`);
+  expect(r.at[5] >= 48 && r.at[5] <= 60, `Heat 5 at ${f1(r.at[5])} s`);
   return `Heat 2/3/4/5 at ${r.at.slice(2).map(f1).join(' / ')} s (${n} nitro)`;
+});
+// (the owner, 2026-12-25: "make each heat level like 20% longer to reach until you get to the next") against the bar as it was
+await check('heat bar: every heat takes 1.2 times as long as before, for a slow driver, one at the floor, one 15 mph over it, a good one and the best there can be', () => {
+  const B = C.bar, WAS = { slow: 75, over: 0.0115, overMore: 0.012, pass: 0.015, near: 0.045, thread: 0.08, nitro: 0.1, chain: 0.16, minHeat: 7.5 }, now = { ...B };
+  // (a good driver's passes, near misses, gaps and nitros come when they come: the mean of 140 drives whose feats start 0.1 s apart, so one that falls just before or after a heat's end does not decide it)
+  const good = (from) => (b, t) => { const k = Math.floor((t + from) / DT + 0.5); if (k % 240 === 120) b.feat('pass'); if (k % 720 === 360) b.feat('near'); if (k % 1440 === 1000) b.feat('thread'); if (k % 1680 === 1000) b.feat('nitro'); };
+  const many = (over) => { const at = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 140; i++) climb(over, good(i * 0.1)).at.forEach((t, h) => { at[h] += t / 140; }); return { at }; };
+  const DRIVERS = [['stopped', -22], ['at the floor', 0], ['15 mph over', 15 / MPH], ['good', 30 / MPH, 'many'], ['the best', 40 / MPH, (b) => b.feat('chain')]];
+  const go = () => DRIVERS.map(([, over, feats]) => (feats === 'many' ? many(over) : climb(over, feats)).at), after = go(); Object.assign(B, WAS); let before; try { before = go(); } finally { Object.assign(B, now); }
+  const out = DRIVERS.map(([name], i) => { const step = (at, h) => at[h] - (h > 2 ? at[h - 1] : 0), x = [2, 3, 4, 5].map((h) => step(after[i], h) / step(before[i], h)); expect(x.every((q) => near(q, 1.2, 0.06)) && near(after[i][5] / before[i][5], 1.2, 0.02), `${name}: each heat x${x.map(f2).join(' / x')}, Heat 5 at ${f1(before[i][5])} s, now ${f1(after[i][5])}`); return `${name} ${f1(before[i][5])} -> ${f1(after[i][5])} s`; });
+  return out.join(', ');
 });
 await check('heat bar: every feat moves it (pass < near miss < threading two cars < nitro < a chained nitro), none past Heat 5', () => {
   const B = C.bar, gain = (f) => { const b = new M.HeatBar(); b.reset(1); b.bar = 1.2; b.since = 99; b.feat(f); return b.bar - 1.2; };
@@ -138,17 +149,35 @@ await check('heat bar: each step is felt: a heat lasts at least its shortest tim
   expect(b.bar <= 2 + 1e-9, `the bar jumped to ${b.bar}`);
   return `no heat shorter than ${C.bar.minHeat} s: Heat 5 no sooner than ${f1(r.at[5])} s`;
 });
-await check('heat bar: the game\'s heat, floor and unit numbers follow it (a run driven at the floor: 50, 75, 100, 125, 150 mph)', () => {
+await check('heat bar: the game\'s heat, floor and unit numbers follow it (a run driven at the floor: 75, 100, 125, 150, 175 mph)', () => {
   const X = quietRun({ v: 25, lane: 2 }), seen = [];
-  run(80, () => laneD(2), () => M.FLOOR_MPH[g.pur.heat] / MPH + 1.5, () => {
+  run(96, () => laneD(2), () => M.FLOOR_MPH[g.pur.heat] / MPH + 1.5, () => {
     if (g.pur.heat !== X.heat) throw new Error(`the game is at Heat ${g.pur.heat}, the bar at ${X.heat}`);
     if (!seen[X.heat]) seen[X.heat] = { t: X.t, floor: g.floorState.floor };
     return X.heat >= 5 && X.bar.held > 1;
   });
   expect(!g.over && X.heat === 5, `ended at Heat ${X.heat}${g.over ? ' (' + g.endReason + ')' : ''}`);
-  expect(seen.slice(1).map((s) => s.floor).join() === '50,75,100,125,150', `floors ${seen.slice(1).map((s) => s.floor)}`);
+  expect(seen.slice(1).map((s) => s.floor).join() === '75,100,125,150,175', `floors ${seen.slice(1).map((s) => s.floor)}`);
   expect(seen[5].t > 40 && seen[5].t < C.bar.slow, `Heat 5 at ${f1(seen[5].t)} s`);
   return `Heat 2/3/4/5 at ${seen.slice(2).map((s) => f1(s.t)).join(' / ')} s driving just over each floor`;
+});
+
+await check('every car holds the Heat 5 floor in Pursuit: at it, flat out, it still gains speed on the level and all the way up the steepest 300 m and the steepest km of the map', async () => {
+  const floor = M.FLOOR_MPH[5] / MPH, climbs = [[300, 0], [1000, 0]].map(([w]) => { let best = null; for (const p of g.net.mains) for (let s = 200; s + w < p.end - 500; s += 50) { const k = (p.at(s + w, 0, {}).y - p.at(s, 0, {}).y) / w; if (!best || k > best.k) best = { w, p, s, k }; } return best; }), out = [];
+  for (const car of M.CARS) {
+    const q = await makeGame(M, { car: car.id }), top = M.topSpeed(q.carDef);
+    const from = climbs.map((c) => {
+      startRun(M, q, { start: c.p.label, at: c.s / c.p.len, v: floor, lane: 2, density: NONE }); q.floorRule = false; for (const k of Object.keys(q.chase.rules)) q.chase.rules[k] = false;
+      const s0 = q.phys.s; let least = 1e9;
+      // (kept on its lane: the climb is asked about, not the steering)
+      for (let n = 0; n < 4000 && q.phys.s < s0 + c.w && !q.over; n++) { q.chase.squad.spawnT = 9; const a = q.path.at(q.phys.s, q.path.laneCenter(2), {}); q.phys.x = a.x; q.phys.z = a.z; q.phys.psi = a.h; q.phys.vy = q.phys.r = 0; q.input.c.throttle = 1; q.input.c.brake = 0; step(q); least = Math.min(least, q.phys.vx); }
+      expect(!q.over && least > floor - 0.5 && q.phys.vx > floor + 3, `${car.name} up ${f1(c.k * 100)}% for ${c.w} m: ${f1(least * MPH)} mph at the least, ${f1(q.phys.vx * MPH)} at the top`);
+      return q.phys.vx * MPH;
+    });
+    expect(top > floor * 1.25, `${car.name} tops ${f1(top * MPH)} mph in Pursuit`); out.push(`${car.name} ${Math.round(top * MPH)} (${from.map(Math.round).join(', ')})`);
+  }
+  await makeGame(M);                                                       // (the physics back to the car of the other checks)
+  return `from ${M.FLOOR_MPH[5]} mph; top on the level (after ${climbs.map((c) => `${f1(c.k * 100)}% over ${c.w} m`).join(', ')}): ${out.join(', ')} mph`;
 });
 
 // ================================================================================================ holding Heat 5, cooling
@@ -189,10 +218,10 @@ await check('cooling: a unit back in sight inside the 12 s stops it; while the w
   expect(b.heat === 5, `Heat ${b.heat}`);
   return `1 s from cooling a unit at ${H.lose - 1} m resets it; one at ${H.lose + 30} m does not count`;
 });
-await check('cooling in the game: outrun every unit at Heat 5 and it cools after 12 s, the floor drops to 125 mph, the peak stays 5', () => {
+await check('cooling in the game: outrun every unit at Heat 5 and it cools after 12 s, the floor drops to 150 mph, the peak stays 5', () => {
   const X = quietRun({ heat: 5, v: 70, lane: 2 }), ev = events(X);
   run(14, () => laneD(2), 72, () => X.heat < 5);
-  expect(X.heat === 4 && g.pur.heat === 4 && g.floorState.floor === 125, `Heat ${X.heat}, the game's ${g.pur.heat}, floor ${g.floorState.floor}`);
+  expect(X.heat === 4 && g.pur.heat === 4 && g.floorState.floor === 150, `Heat ${X.heat}, the game's ${g.pur.heat}, floor ${g.floorState.floor}`);
   const names = ev.map((e) => e.e);
   expect(names.includes('losing') && names.includes('cooled') && names.indexOf('losing') < names.indexOf('cooled'), `events ${names}`);
   expect(near(ev.find((e) => e.e === 'cooled').t - ev.find((e) => e.e === 'losing').t, C.hold.cool - C.hold.warn, 0.05), 'the warning was not 8 s before');
@@ -311,7 +340,9 @@ await check('spikes: a strip bites only the lanes it lies across, only on the gr
 await check('the Busted meter: just under the pace with a unit on you it ends a run in about 3 s at every heat under 4, never slower; the pace is never over the floor; a beginner who hides is warned three times before a strip may end it, at Heat 5 once', () => {
   const secs = [1, 2, 3, 4, 5].map((h) => 3 / C.bust[h]);
   expect(secs.slice(0, 3).every((t) => t <= 3.4 && t >= 2.6) && secs[3] <= 3 && secs[4] <= 3, `s to a bust: ${secs.map(f2)}`);
-  expect(M.PACE_MPH === C.pace && C.pace.every((v, h) => !h || v <= 100) && Math.max(...C.pace) <= M.FLOOR_MPH[5], `the pace ${C.pace}`);
+  // (the pace went up with the minimum speeds, 2026-12-25: 25 mph more at each heat than its 60, 60, 70, 80 and 100. At the old
+  // pace a unit on you was no danger any more at the new speeds: the average bot was caught in 15% of its runs instead of 40%)
+  expect(M.PACE_MPH === C.pace && C.pace.slice(1).join() === [60, 60, 70, 80, 100].map((v) => v + 25).join() && C.pace.every((v, h) => h < 2 || v <= M.FLOOR_MPH[h]), `the pace ${C.pace}`);
   const at = (h) => { const X = quietRun({ v: 40, lane: 0, heat: h, rules: { spikes: true } }); let n = 0; for (; n < 9 && !X.caught; n++) { X.setHeat(h); X.tyres.reset(); X.strips.lay(g.path, g.phys.s + 12, 1, false, false, 'hide', g.view(), X.t); const hits = X.tyres.hits; run(1.2, () => laneD(0), 40, () => X.tyres.hits > hits); X.bar.set(h); } return n; };
   const n = [1, 2, 3, 4, 5].map(at); expect(n.join() === C.spikes.again.slice(1).join(), `the strip that may end it, by heat: ${n} (the table: ${C.spikes.again.slice(1)})`);
   return `${secs.map(f1).join(' / ')} s; pace ${C.pace.slice(1).join('/')} mph; the strip that may end it: ${n.join('/')}`;
@@ -331,9 +362,9 @@ await check('spikes never end a run by themselves: no minimum speed for 7 s, and
   g.pur.t = 30; X.bar.lost = 0;
   X.strips.lay(g.path, g.phys.s + 40, 1 << 2, false, false, 'wave', g.view(), X.t);
   let under = 0, maxBust = 0, free = 0;
-  // (he drives at 139 mph from here: 60% of a car's own top is over the floor in the cars of 2026-12-21, so flat out it would not be asked)
-  run(C.spikes.free - 0.2, () => laneD(2), 62, () => { X.bar.lost = 0; if (X.tyres.hits && g.phys.vx < 150 / MPH) under += DT; if (X.tyres.hits && g.floorState.off) free += DT; maxBust = Math.max(maxBust, g.pur.bust); });
-  expect(X.tyres.hits === 1 && under > 3 && maxBust === 0 && !g.over, `under 150 mph for ${f1(under)} s, meter ${f2(maxBust)}${g.over ? ', over: ' + g.endReason : ''}`);
+  // (he drives at 139 mph from here)
+  run(C.spikes.free - 0.2, () => laneD(2), 62, () => { X.bar.lost = 0; if (X.tyres.hits && g.phys.vx < M.FLOOR_MPH[5] / MPH) under += DT; if (X.tyres.hits && g.floorState.off) free += DT; maxBust = Math.max(maxBust, g.pur.bust); });
+  expect(X.tyres.hits === 1 && under > 3 && maxBust === 0 && !g.over, `under ${M.FLOOR_MPH[5]} mph for ${f1(under)} s, meter ${f2(maxBust)}${g.over ? ', over: ' + g.endReason : ''}`);
   expect(free > C.spikes.free - 1, `the floor was off for ${f1(free)} s`);
   // the meter with a unit on you and the tyres gone: it creeps up to its share and stops there
   let bust = 0; X.tyres.reset(); X.tyres.hit();
@@ -494,15 +525,16 @@ await check('each heat\'s units: one patrol car at Heat 1, three at Heat 2, SUVs
   expect(C.units.join() === '0,1,3,5,6,8' || C.units.every((u, i) => i === 0 || u >= C.units[i - 1]), `units ${C.units}`);
   return `on the tail inside 14 s at Heat 1 to 5: ${out.join(', ')}; out at once at most ${C.units.slice(1).join(', ')}`;
 });
-await check('a new heat\'s units are on the road within 3 s', () => {
+await check('a new heat\'s units are on the road within 3 s, also when you lose the tail just as the heat rises (that breather holds back the others only)', () => {
   const out = [];
-  for (const heat of [2, 3, 4, 5]) {
+  for (const lost of [false, true]) for (const heat of [2, 3, 4, 5]) {
     const X = quietRun({ seed: 4, heat: heat - 1, v: M.FLOOR_MPH[heat] / MPH, lane: 2, rules: {} });
     const drive = driver(); let had = new Set(), came = -1;
     for (let n = 0; n < 6 / DT; n++) { X.bar.bar = heat - 1; drive(laneD(2), M.FLOOR_MPH[heat] / MPH); step(g); }
     for (const c of g.traffic.cops) had.add(c.id);
-    X.bar.bar = heat - 0.001; X.bar.since = 99; const t0 = X.t;
+    X.bar.bar = heat - 0.001; X.bar.since = 99; const t0 = X.t; let told = !lost; if (lost) g.highlights.evade = () => !told && X.heat === heat && (told = true);
     for (let n = 0; n < 5 / DT && came < 0; n++) { drive(laneD(2), M.FLOOR_MPH[heat] / MPH); step(g); X.bar.lost = 0; for (const c of g.traffic.cops) if (!had.has(c.id)) came = X.t - t0; }
+    delete g.highlights.evade; expect(told, 'the tail was not lost');
     expect(X.heat === heat, `the heat is ${X.heat}`);
     expect(came >= 0 && came <= C.bar.arrive, `Heat ${heat}: its first new unit after ${came < 0 ? 'more than 5' : f2(came)} s`);
     out.push(f2(came));
@@ -724,11 +756,11 @@ await check('the golden run: over the floor with a unit near from the call to th
     run(14, () => laneD(2), v, () => { X.bar.lost = 0; const d = s() - last; last = s(); if (X.gold > 0) { secs += DT; pts += d; most = Math.max(most, X.worth); expect(g.hudChase().worth === X.worth, 'the HUD shows another worth'); } else other = X.worth; });
     delete X.squad.tick; return { X, ev, most, secs, pts, said: X.radio.log.filter((l) => l.id === 'outran') };
   };
-  const a = go(72, 40), J = C.jets;
+  const fast = M.FLOOR_MPH[5] / MPH + 5, a = go(fast, 40), J = C.jets;
   expect(a.X.golds === 1 && a.most === C.hold.most && near(a.secs, J.open, 0.05) && a.pts > J.open * C.hold.points * 5 * C.hold.most * 0.97, `golds ${a.X.golds}, worth ${a.most} for ${f2(a.secs)} s, ${f1(a.pts)} points`);
   const boom = a.ev.find((e) => e.e === 'boom'); expect(a.said.length === 1 && near(a.said[0].t - boom.t, J.open, 0.1), `the line: ${JSON.stringify(a.said)}`);
-  expect(!go(60, 40).X.golds && !go(72, J.near + 10).X.golds && !go(72, -1).X.golds, 'under the floor, or with nobody near, it was golden too');
-  return `x${a.most} for ${f1(a.secs)} s (${Math.round(a.pts)} points), then "${M.LINES.outran.from}: ${M.LINES.outran.text}"; not under 150 mph, not with nobody within ${J.near} m`;
+  expect(!go(fast - 11, 40).X.golds && !go(fast, J.near + 10).X.golds && !go(fast, -1).X.golds, 'under the floor, or with nobody near, it was golden too');
+  return `x${a.most} for ${f1(a.secs)} s (${Math.round(a.pts)} points), then "${M.LINES.outran.from}: ${M.LINES.outran.text}"; not under ${M.FLOOR_MPH[5]} mph, not with nobody within ${J.near} m`;
 });
 
 // ================================================================================================ 5. the radio line (its rule; the voice comes later)
@@ -767,7 +799,7 @@ await check('nobody is too slow while the nitro burns: no meter, no toast, no gr
   run(2, () => laneD(2), 20, () => { X.burn.left = 1; X.burn.link = 0; g.phys.vx = Math.min(g.phys.vx, 20); return false; }, { gas: 0 });
   expect(g.pur.bust === 0 && g.pur.under === 0 && !g.notices.some((n) => /slow|busted/i.test(n.text)) && g.floorState.grace === -1, `burning at 45 mph: meter ${g.pur.bust}, ${JSON.stringify(g.notices)}`);
   X.burn.left = 0; run(M.FLOOR_GRACE_S[3] + 1, () => laneD(2), 20); expect(g.pur.bust > 0 && g.notices.some((n) => /busted/.test(n.text)), 'the rule did not come back');
-  return `2 s at 45 mph under a floor of 100 with the nitro on: nothing; without it the meter fills`;
+  return `2 s at 45 mph under a floor of ${M.FLOOR_MPH[3]} with the nitro on: nothing; without it the meter fills`;
 });
 await check('a red light that holds you is no time to be caught: on the rims with a unit on you the meter does not rise, a repeat hider\'s neither', () => {
   startStreet(M, g, { seed: 3, route: 1 }); const X = g.chase, S = g.streetChase; X.rules.waves = false; let wait = true;
@@ -831,7 +863,7 @@ await check('Founders\' Road still asks for one run of 4:00 that has reached Hea
   // its sentence no longer says "two minutes in"
   const ui = src('src/ui/progress.tsx'), prog = src('src/game/progress.ts');
   expect(!/two minutes in/.test(ui) && !/reaches 5 at 2:00/.test(prog), 'the old sentence is still there');
-  expect(/inside the first minute/.test(ui), 'the new sentence is not there');
+  expect(/there in about a minute/.test(ui), 'the new sentence is not there');
   return `4:00 in one run that has reached Heat 5 ("${P.founders().chaseText}")`;
 });
 await check('the menu no longer promises the old 30-second steps', () => {

@@ -60,13 +60,18 @@ export class Autopilot {
   /** the last second: the chime, the lit wheel (0..1) */
   get handing() { return this.on ? clamp(1 - this.left / A.end, 0, 1) : 0; }
 
-  /** the world holds still for the trick: near you nobody starts a lane change, and no patrol car taps or boxes you in */
-  calm(T: Traffic, path: Path, s: number) {
+  /** the world holds still for the trick: near you nobody starts a lane change, and no patrol car taps or boxes you in. One that was
+   *  already coming across into you as it took over goes back to its lane, and one on your bumper drops back */
+  calm(T: Traffic, path: Path, s: number, d: number, v: number) {
     T.steady = A.steady;
     for (const c of T.cars) {
       if (c.path === path && (c.s < s - 90 || c.s > s + 520)) continue;
       if (c.decide < 2) c.decide = 2;                             // (one just finishing a change too: it would start the next as it lands)
       if (c.cop) { c.ram = 0; if (c.ramT !== undefined && c.ramT < 2) c.ramT = 2; }
+      if (!c.cop || c.order || c.path !== path) continue;
+      const ds = c.s - s, to = c.t >= 0 ? Math.abs(path.laneCenter(c.to) - d) : 9;
+      if (Math.abs(ds) < 16 && to < 2.8 && to < Math.abs(path.laneCenter(c.from) - d)) { const a = c.from; c.from = c.to; c.to = a; c.t = 1 - c.t; c.lane = c.from; c.sigT = 0; }      // (the same curve, the other way: no jump)
+      if (ds < 0 && ds > -14 && Math.abs(c.d - d) < 2.2 && c.v > v - 1) c.v = Math.max(v - 1, c.v - 0.35);
     }
   }
 
@@ -159,7 +164,7 @@ export class Autopilot {
     }
     plan.addAlong(this.kS, this.kD, hl, hw + 0.1);
   }
-  private me = { path: null as unknown as Path, s: 0, v: 0 };
+  private me = { path: null as unknown as Path, s: 0, v: 0, len: SPEC.halfL * 2 };
   // a car on another road: run along that road, and seen from this one. One that never comes near these lanes is left out
   private kS = new Float32Array(KNOTS.length); private kD = new Float32Array(KNOTS.length);
   private foreign(plan: Planner, p: CarPhysics, path: Path, c: Traffic['cars'][number], along: number, scale: number, hl: number, hw: number) {
@@ -199,6 +204,7 @@ export class Autopilot {
     if (this.since >= P.every) this.replan(p, path, T, scale, vd);
     this.round = this.giving >= 0 && this.clearAhead(p, path) < A.pastIn; if (this.giving < 0) this.rounded = false; else if (this.round) this.rounded = true;
     if (this.over(p, path, k, rel, vd)) return false;
+    this.late = this.giving < 0 && this.coast < 0 && this.t > A.secs + A.more - A.straight && this.clearAhead(p, path) > A.pastIn;
     this.hold(dt, c, p, v, vd, k);
     return true;
   }
@@ -235,6 +241,7 @@ export class Autopilot {
   }
   /** the same for somebody else's plan (the gem line's scout) */
   scan(plan: Planner, p: CarPhysics, path: Path, T: Traffic, scale: number) { return this.survey(plan, p, path, T, scale, this.vd); }
+  private late = false;                    // the last moment of its extra time, and nothing close ahead
   private rounded = false; private round = false;                   // asked for the car back just as it goes round somebody: it finishes that first
   private vd = 0;                          // m/s sideways, to the right
   private on1: Path | null = null;         // the road the plan in force is drawn on
@@ -286,8 +293,8 @@ export class Autopilot {
     const t = this.since, now = this.plan.at(t, this.now), soon = this.plan.at(t + A.lead, this.soon), lag = Autopilot.lag(v, p.handling);
     const off = Math.abs(now.d - p.d);
     if (off > this.seen.off) this.seen.off = off;
-    // (asked for the car back: no more line, only straight along the road from where it is)
-    if (this.giving >= 0 && !this.round) { soon.d = p.d + vd * A.lead; soon.vd = soon.ad = soon.jd = 0; }
+    // (asked for the car back, or out of time in the middle of a move: no more line, only straight along the road from where it is)
+    if ((this.giving >= 0 && !this.round) || this.late) { soon.d = p.d + vd * A.lead; soon.vd = soon.ad = soon.jd = 0; }
     // sideways, the line's own push, turned in early for its change, and what brings the car back onto it: its place, its speed and
     // its push against the line's, weighed so an error dies away at `firm` a second without a swing
     const w = A.firm, bend = k * v * v, push = soon.ad + lag * soon.jd + lag * w * w * w * (soon.d - p.d - vd * A.lead) + 3 * lag * w * w * (soon.vd - vd) + (3 * lag * w - 1) * (soon.ad - (bend - this.path));

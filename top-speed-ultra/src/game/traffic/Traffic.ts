@@ -340,7 +340,9 @@ export class Traffic {
    *  so the gap it was given is the gap it finds (one on its way back to its lane goes on). 0 whenever the player drives */
   steady = 0;
   // m short of the player's car at which a leaning car stops moving across, while `steady`
-  private steadyFrom(c: TrafficCar, player: PlayerView) { return 9 + this.steady * Math.max(0, player.v - c.v); }
+  private steadyFrom(c: TrafficCar, player: PlayerView) { return this.clearOf(c, player) + this.steady * Math.max(0, player.v - c.v); }
+  // m between the two middles from which it is clear of you, nose to tail: a long truck's nose swings out as it starts across
+  private clearOf(c: TrafficCar, player: PlayerView) { return Math.max(9, (this.classes[c.cls].len + player.len) / 2 + 3); }
   /** where across the road a car that stands out of its lane will be in `t` s (the Autopilot asks): making room for the jets and
    *  coming back after (`leanBy`, `lean` below), or going home from where it was shoved to (`off`, `homeward`) */
   asideIn(c: TrafficCar, player: PlayerView, t: number) {
@@ -348,7 +350,7 @@ export class Traffic {
     if (c.off) return c.d + clamp(mid - c.d, -0.25 * c.v * t, 0.25 * c.v * t);
     const open = this.partT > 0 && c.path === this.partPath && c.s > player.s - 60 && c.s < this.partTo ? this.partT : 0;
     let by = c.leanBy ?? 0, out = Math.min(t, open);
-    if (this.steady && c.s > player.s - 9) out = Math.min(out, Math.max(0, c.s - player.s - this.steadyFrom(c, player)) / Math.max(1, player.v - c.v));
+    if (this.steady && c.s > player.s - this.clearOf(c, player)) out = Math.min(out, Math.max(0, c.s - player.s - this.steadyFrom(c, player)) / Math.max(1, player.v - c.v));
     if (out > 0) by += clamp(this.offFor(c.path, c.lane) - by, -5 * out, 5 * out);
     const back = 2 * Math.max(0, t - open);
     return mid + by - clamp(by, -back, back);
@@ -361,7 +363,7 @@ export class Traffic {
     const step = clamp(want - off, -(out ? 5 : 2) * dt, (out ? 5 : 2) * dt);
     // (never into you: with you beside it, or arriving within the second, it waits where it is)
     if (c.path === player.path) {
-      if (out && this.steady && c.s > player.s - 9 && c.s - player.s < this.steadyFrom(c, player)) return;
+      if (out && this.steady && c.s > player.s - this.clearOf(c, player) && c.s - player.s < this.steadyFrom(c, player)) return;
       const ds = Math.abs(player.s - c.s), dd = player.d - (c.d + step);
       if (ds < 9 + Math.max(0, player.v - c.v) && Math.abs(dd) < 2.7 && Math.sign(step) === Math.sign(player.d - c.d)) return;
     }
