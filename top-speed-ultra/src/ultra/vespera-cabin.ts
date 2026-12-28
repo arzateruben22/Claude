@@ -1,12 +1,13 @@
 // The OC Vespera's cabin as seen from outside (through the glass, and with a door up): the old-school room of the
-// brief's cockpit table in its low version. Ivory seats piped in oxblood, a walnut dash with cream dials and real
-// needles at rest, a thin wood rim on three drilled spokes, toggles, knobs, a gated lever with the ruby knob. The seats
+// brief's cockpit table in its low version. Ivory seats piped in oxblood, a walnut dash with cream dials and their
+// needles at rest, a thin wood rim on three drilled spokes, switches, knobs, a gated lever with the ruby knob: the
+// driver's own cockpit (preview/cockpit-vespera.ts), part for part, in its low version. The seats
 // and the wheel stand where the shared driver's frame has them (preview/spec.ts), so the driver's hands meet the rim.
 import * as T from 'three';
 import { Kit, latheGeo, mat, tubeGeo, clamp, type V3 } from '../preview/car-kit';
 import { WHEEL_AT, WHEEL_TILT } from '../preview/spec';
 import { facing, gridGeo, moved, two, type Pt } from './surf';
-import { PRINT, tone, type Cell } from './vespera-mats';
+import { DASH, dialAngle, PRINT, tone, type Cell } from './vespera-mats';
 import { bodySide, canY, pipe, rbox, SIDES, v, type Shell } from './vespera-body';
 
 const lin = (n: number) => Array.from({ length: n + 1 }, (_, i) => i / n);
@@ -45,26 +46,25 @@ function print(k: Kit, which: keyof typeof PRINT, r: number, m: T.Matrix4, segs:
   for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v1 - (v1 - v0) * uv.getY(i));
   k.add('print', g, m);
 }
-function gauge(k: Kit, which: 'speed' | 'revs' | 'fuel' | 'oil' | 'heat' | 'clock', x: number, y: number, z: number, r: number, tilt: number, high: boolean, needle = 0.75) {
-  const m = mat(x, y, z, tilt), n = high ? 28 : 14;
+function gauge(k: Kit, which: 'speed' | 'revs' | 'fuel' | 'oil' | 'heat' | 'clock', x: number, y: number, z: number, r: number, tilt: number, high: boolean, reads = 0) {
+  const m = mat(x, y, z, tilt), n = high ? 28 : 12;
   print(k, which, r, m, n);
-  c(k, 'chrome', latheGeo([[r * 0.98, 0.001], [r * 1.02, 0.012], [r * 1.1, 0.012], [r * 1.16, 0.002], [r * 1.17, -0.02]], n, 'z', { flip: false }), m);
-  const a = Math.PI * (1 - (needle - 0.0)) , nd = rbox(r * 0.86, r * 0.05, 0.002, 0.001, 1); nd.translate(r * 0.3, 0, 0.006); nd.rotateZ(Math.PI * 2 - Math.PI * needle); void a;
-  c(k, 'needle', nd, m); c(k, 'black', new T.CylinderGeometry(r * 0.09, r * 0.1, 0.008, high ? 14 : 8).rotateX(Math.PI / 2).translate(0, 0, 0.005), m);
+  c(k, 'chrome', latheGeo([[r * 0.98, 0.001], [r * 1.02, 0.01], [r * 1.12, 0.009], [r * 1.16, 0.002], [r * 1.17, -0.01]], n, 'z', { flip: true }), m);
+  const nd = rbox(r * 1.0, r * 0.06, 0.002, 0.0008, 1); nd.translate(r * 0.32, 0, 0.006); nd.rotateZ(-dialAngle(which, reads));
+  c(k, which === 'clock' ? 'black' : 'needle', nd, m); c(k, 'black', new T.CylinderGeometry(r * 0.09, r * 0.1, 0.008, high ? 14 : 6).rotateX(Math.PI / 2).translate(0, 0, 0.005), m);
 }
 /** the steering wheel in its own frame (its hub at the origin, its face toward the driver) */
 export function wheel(k: Kit, high: boolean, m: T.Matrix4) {
   const n = high ? 48 : 24;
-  c(k, 'walnut', new T.TorusGeometry(0.178, 0.0125, high ? 10 : 5, n), m);
-  c(k, 'champagne', new T.TorusGeometry(0.178, 0.0129, high ? 6 : 4, n).scale(1, 1, 0.42), m);
-  for (const a of [Math.PI / 2 * 3, Math.PI / 6 * 0.35, Math.PI - Math.PI / 6 * 0.35]) {
+  c(k, 'walnut', new T.TorusGeometry(0.178, 0.0135, high ? 10 : 5, n), m);
+  c(k, 'champagne', new T.TorusGeometry(0.178, 0.0142, high ? 6 : 4, n).scale(1, 1, 0.13), m);
+  for (const a of [Math.PI * 1.5, 0, Math.PI]) {
     const sh = new T.Shape(); sh.moveTo(0.03, -0.016); sh.lineTo(0.17, -0.0105); sh.lineTo(0.17, 0.0105); sh.lineTo(0.03, 0.016); sh.closePath();
     if (high) for (const [x, r] of [[.068, .0075], [.094, .0066], [.117, .0057], [.137, .0048]]) { const h = new T.Path(); h.absarc(x, 0, r, 0, Math.PI * 2, true); sh.holes.push(h); }
-    c(k, 'champagne', new T.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.006).rotateZ(a), m);
+    c(k, 'steel', new T.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.006).rotateZ(a), m);
   }
-  c(k, 'oxblood', latheGeo([[0, .012], [.022, .0115], [.031, .006], [.034, -.008]], high ? 36 : 14, 'z', { flip: true }), m); c(k, 'oxblood', latheGeo([[.034, -.008], [.031, .006], [.022, .0115], [0, .012]], high ? 36 : 14, 'z', { flip: true }), m);
-  c(k, 'champagne', new T.TorusGeometry(0.0335, 0.0035, high ? 8 : 4, high ? 36 : 14), m);
-  if (high) print(k, 'horn', 0.02, m.clone().multiply(mat(0, 0, 0.0128)), high ? 24 : 10);
+  c(k, 'champDark', latheGeo([[.0415, -.0085], [.0415, -.001], [.031, .0014]], high ? 36 : 12, 'z', { flip: false }), m); c(k, 'chrome', latheGeo([[.0308, .0008], [.0305, .008], [.0248, .0088]], high ? 36 : 12, 'z', { flip: false }), m);
+  if (high) print(k, 'horn', 0.0245, m.clone().multiply(mat(0, 0, 0.0092)), 28); else c(k, 'cream', new T.CircleGeometry(0.0245, 12), m.clone().multiply(mat(0, 0, 0.0092)));
   c(k, 'graphite', new T.CylinderGeometry(0.03, 0.045, 0.2, high ? 18 : 8).rotateX(Math.PI / 2).translate(0, 0, -0.11), m);
 }
 export const WHEEL = () => mat(WHEEL_AT.x, WHEEL_AT.y, WHEEL_AT.z, WHEEL_TILT);
@@ -100,25 +100,27 @@ export function buildCabin(k: Kit, high: boolean) {
   // the demister: champagne slats across it
   const on = (r: V3[], q: number, y: number): Pt => { const a = r[0], b = r[1]; return [a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q + y, a.z + (b.z - a.z) * q]; }, m = shelf.length >> 3;
   for (const q of high ? [0.42, 0.52, 0.62] : [0.52]) c(k, 'champDark', pipe(shelf.slice(m, shelf.length - m).map((r) => on(r, q, 0.004)), 0.0035, high ? 14 : 8, 4));
-  const faceY = (x: number) => top(x) - 0.066;
-  c(k, 'walnut', facing(gridGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W, z = -0.6 + 0.05 * (x / W) ** 2; return [v(x, faceY(x) + 0.012, z - 0.004), v(x, faceY(x) - 0.05, z + 0.006), v(x, faceY(x) - 0.118, z - 0.006)]; })), v(0, 0, 1)));
-  c(k, 'champagne', tubeGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W; return v(x, faceY(x) - 0.119, -0.598 + 0.05 * (x / W) ** 2); }), () => 0.0045, high ? 6 : 4));
-  c(k, 'ivoryDark', facing(gridGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W, z = -0.6 + 0.05 * (x / W) ** 2; return lin(5).map((q) => v(x, faceY(x) - 0.12 - 0.15 * q, z + 0.02 * Math.sin(Math.PI * q) - 0.13 * q * q)); })), v(0, 0, 1)));
-  // the driver's two big dials, the three small ones and the clock at the middle
-  const tilt = -0.2;
-  gauge(k, 'revs', -SX - 0.078, 0.765, -0.578, 0.056, tilt, high); gauge(k, 'speed', -SX + 0.078, 0.765, -0.578, 0.056, tilt, high);
-  gauge(k, 'fuel', -0.115, 0.727, -0.588, 0.027, tilt, high, 0.3); gauge(k, 'oil', -0.038, 0.727, -0.589, 0.027, tilt, high, 0.55); gauge(k, 'heat', 0.039, 0.727, -0.589, 0.027, tilt, high, 0.6); gauge(k, 'clock', 0.116, 0.727, -0.588, 0.027, tilt, high, 0.42);
-  // toggles in a row and three turned knobs; the radio's window; round vents at the ends
-  for (let i = 0; i < 6; i++) { const x = -0.12 + 0.048 * i; c(k, 'chrome', new T.CylinderGeometry(0.0075, 0.0085, 0.006, high ? 14 : 6).rotateX(Math.PI / 2), mat(x, 0.681, -0.587)); c(k, 'chrome', new T.CylinderGeometry(0.0022, 0.0036, 0.022, high ? 10 : 5), mat(x, 0.688, -0.576, 0.9)); }
-  c(k, 'black', rbox(0.19, 0.044, 0.02, 0.006), mat(0, 0.6, -0.592)); c(k, 'cream', rbox(0.12, 0.018, 0.004, 0.002, 1), mat(0, 0.603, -0.581)); c(k, 'needle', rbox(0.0025, 0.02, 0.003, 0.0008, 1), mat(0.018, 0.603, -0.5785));
-  for (const x of [-0.078, 0.078]) c(k, 'champagne', latheGeo([[.0001, .02], [.01, .0195], [.012, .016], [.0125, 0]], high ? 20 : 8, 'z', { flip: true }), mat(x, 0.6, -0.582));
+  const faceY = (x: number) => top(x) - 0.066, DEEP = 0.17;
+  c(k, 'walnut', facing(gridGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W, z = -0.6 + 0.05 * (x / W) ** 2; return [v(x, faceY(x) + 0.012, z - 0.004), v(x, faceY(x) - 0.08, z + 0.012), v(x, faceY(x) - DEEP, z + 0.03)]; })), v(0, 0, 1)));
+  c(k, 'chrome', tubeGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W; return v(x, faceY(x) - DEEP - 0.001, -0.566 + 0.05 * (x / W) ** 2); }), () => 0.0045, high ? 6 : 4));
+  c(k, 'oxblood', facing(gridGeo(lin(nx).map((t) => { const x = (2 * t - 1) * W, z = -0.6 + 0.05 * (x / W) ** 2; return lin(5).map((q) => v(x, faceY(x) - DEEP - 0.002 - 0.12 * q, z + 0.032 - 0.16 * q * q)); })), v(0, 0, 1)));
+  // the driver's own dash (preview/cockpit-vespera.ts, vespera-mats DASH) in its low version: every part where he has it,
+  // a hand lower and nearer, as this body's own low scuttle puts it
+  const tilt = -0.2, LOW = -0.034, zf = (y: number) => -0.6 + (0.735 - y) * 0.2 + 0.012;
+  const g = (w: 'speed' | 'revs' | 'fuel' | 'oil' | 'heat' | 'clock', reads = 0, r?: number) => gauge(k, w, DASH[w][0], DASH[w][1] + LOW, zf(DASH[w][1] + LOW), r ?? DASH[w][2], tilt, high, reads);
+  g('revs', 0.09); g('speed'); g('oil', 0.24, 0.02); g('fuel'); g('heat'); g('clock', 0.17);
+  // six switches in a row under the wheel's spokes, the radio's lit scale, its knobs and the heater's
+  DASH.switches.forEach((x, i) => { const y = DASH.switchY + LOW + 0.022, z = zf(y); c(k, 'chrome', new T.CylinderGeometry(0.0075, 0.0085, 0.006, high ? 14 : 6).rotateX(Math.PI / 2), mat(x, y, z)); c(k, 'chrome', new T.CylinderGeometry(0.0034, 0.0022, 0.024, high ? 10 : 5), mat(x, y + (i > 2 ? 0.006 : -0.006), z + 0.012, i > 2 ? 1.1 : 2.0)); });
+  { const [x, y0] = DASH.radio, y = y0 + LOW - 0.008, z = zf(y); c(k, 'chrome', rbox(0.168, 0.05, 0.012, 0.005, 1), mat(x, y, z, tilt)); c(k, 'cream', rbox(0.15, 0.034, 0.004, 0.0015, 1), mat(x, y, z + 0.0065, tilt)); c(k, 'needle', rbox(0.0025, 0.034, 0.002, 0.0008, 1), mat(x - 0.01, y, z + 0.0095, tilt));
+    for (const dx of [-0.061, 0.061, 0.148, 0.19, 0.232]) c(k, 'champagne', latheGeo([[.0001, .017], [.0115, .0165], [.0128, .013], [.0128, 0]].reverse() as [number, number][], high ? 20 : 8, 'z', { flip: false }), mat(x + dx, 0.744 + LOW - 0.012, zf(0.7), tilt)); }
   for (const s of SIDES) for (const x of [0.6]) { const m = mat(s * x, 0.7, -0.566, -0.1); c(k, 'champagne', new T.TorusGeometry(0.036, 0.005, high ? 8 : 4, high ? 30 : 12), m); c(k, 'matt', new T.CircleGeometry(0.034, high ? 24 : 10), m); for (const a of [0, 1, 2]) c(k, 'champDark', rbox(0.064, 0.004, 0.012, 0.0015, 1), m.clone().multiply(mat(0, (a - 1) * 0.016, 0.003, 0.4))); }
   // the console: a carbon-dark spine edged in champagne, the gate, the lever and its faceted ruby, two knurled knobs
   c(k, 'graphite', two(gridGeo(lin(high ? 20 : 8).map((t) => { const z = -0.62 + 0.95 * t, y = 0.56 - 0.15 * Math.sin(Math.PI * 0.5 * Math.min(1, t * 1.6)), w = 0.085 + 0.012 * t; return [v(-w - 0.02, 0.16, z), v(-w, y - 0.012, z), v(-w * 0.82, y, z), v(w * 0.82, y, z), v(w, y - 0.012, z), v(w + 0.02, 0.16, z)]; }))));
   for (const s of SIDES) c(k, 'champagne', pipe(lin(8).map((t) => [s * (0.086 + 0.012 * t), 0.553 - 0.15 * Math.sin(Math.PI * 0.5 * Math.min(1, t * 1.6)), -0.6 + 0.92 * t] as Pt), 0.004, high ? 24 : 10, 5));
-  c(k, 'chrome', rbox(0.082, 0.004, 0.1, 0.002, 1), mat(0, 0.414, -0.12)); for (const x of [-.022, 0, .022]) c(k, 'matt', rbox(0.007, 0.002, 0.078, 0.0006, 1), mat(x, 0.4165, -0.12)); c(k, 'matt', rbox(0.05, 0.002, 0.007, 0.0006, 1), mat(0, 0.4166, -0.12));
-  c(k, 'chrome', new T.CylinderGeometry(0.0055, 0.007, 0.115, high ? 12 : 6), mat(0, 0.47, -0.12, 0.08));
-  c(k, 'ruby', new T.IcosahedronGeometry(0.026, high ? 1 : 0).toNonIndexed(), mat(0, 0.543, -0.115)); c(k, 'champagne', new T.TorusGeometry(0.014, 0.004, 6, high ? 20 : 8).rotateX(Math.PI / 2), mat(0, 0.522, -0.117));
+  { const [x, y, z] = DASH.gate, gm = mat(x + 0.02, y - 0.03, z + 0.03, 0.42), on2 = (a: T.Matrix4) => gm.clone().multiply(a);
+    c(k, 'oxblood', rbox(0.1, 0.1, 0.094, 0.012, 1), on2(mat(0, -0.052, 0))); c(k, 'chrome', rbox(0.084, 0.005, 0.076, 0.002, 1), gm);
+    for (const q of [-1.5, -0.5, 0.5, 1.5]) c(k, 'matt', rbox(0.007, 0.002, 0.046, 0.0006, 1), on2(mat(q * 0.0165, 0.0022, 0))); c(k, 'matt', rbox(0.057, 0.002, 0.007, 0.0006, 1), on2(mat(0, 0.0023, 0)));
+    c(k, 'chrome', new T.CylinderGeometry(0.004, 0.0052, 0.1, high ? 12 : 6), on2(mat(0, 0.05, 0))); c(k, 'ruby', new T.SphereGeometry(0.0172, high ? 20 : 10, high ? 14 : 7), on2(mat(0, 0.112, 0))); c(k, 'champagne', new T.TorusGeometry(0.0085, 0.0026, 6, high ? 18 : 8).rotateX(Math.PI / 2), on2(mat(0, 0.0955, 0))); }
   for (const z of [0.03, 0.09]) c(k, 'champagne', latheGeo([[.0001, .02], [.016, .0195], [.0185, .016], [.019, 0]], high ? 24 : 8, 'y', { flip: true }), mat(0, 0.414, z));
   c(k, 'ivory', rbox(0.17, 0.07, 0.26, 0.03), mat(0, 0.42, 0.28));
   // the driver's pedals

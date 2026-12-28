@@ -18,7 +18,8 @@ import * as THREE from 'three';
 import { carFinish, fitPlate } from '../../ultra/finish';
 import { buildCar, carPaint, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
-import { buildCockpit, Cockpit } from '../../preview/cockpit';
+import type { Cockpit } from '../../preview/cockpit';
+import { cockpitFor } from '../../preview/cockpits';
 import type { DashReadout } from '../../preview/car-dash';
 import { buildDriverArms, DriverArms, HandPose } from '../../preview/hands';
 import { sameOutfit, type Selection } from '../../ultra/wardrobe/outfits';
@@ -49,7 +50,7 @@ import { clamp, damp, lerp, smoothstep } from '../util';
 import { profileOf } from '../settings';
 import { applyPearl } from '../../ultra/pearl';
 import { AURORA, type CustomerStyle } from '../../ultra/atelier';
-import { buildVespera, retrim, vesperaWheel, VESPERA } from '../../ultra/vespera';
+import { buildVespera, vesperaWheel, VESPERA } from '../../ultra/vespera';
 import { buildCarDoor, type CarDoor, type DoorKind } from '../../preview/car-doors';
 
 export type CarQuality = 'phone' | 'high';
@@ -327,7 +328,6 @@ export class PlayerCar {
         const shadow=this.exterior.getObjectByName('contact-shadow');
         if(shadow)this.cherry.group.add(shadow);
         fitPlate(this.cherry.group,c.car,trim.tag);
-        if(this.interior)retrim(this.interior.group,c.quality==='high');
       }
     }
     if (carChanged || (this.door && this.door.kind !== this.doorKind)) this.fitDoor(c);
@@ -358,7 +358,7 @@ export class PlayerCar {
     this.mats = ext.userData.materials as Record<string, THREE.Material>;
     this.outsideParts = OUTSIDE_ONLY.map((k) => ext.getObjectByName(k)).filter((x): x is THREE.Object3D => !!x);
     t = performance.now();
-    const ck = buildCockpit({ car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition });
+    const ck = cockpitFor(this.custom, { car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition });
     this.stats.cockpitMs = Math.round(performance.now() - t);
     this.interior = ck; this.body.add(ck.group);
     noRetroCast(ck.group);
@@ -518,7 +518,7 @@ export class PlayerCar {
     // rings, closed round the same rim; BLOCKY_HANDS = false puts the realistic arms back)
     this.arms = BLOCKY_HANDS
       ? buildBlockyArms({ look: armLookOf(c.character, c.look, c.wardrobe), quality: c.quality, room: shapeFor(c.car).armRoom,
-          rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : 'shared',
+          rim: c.car === 'rossini-scarlatta' ? 'scarlatta' : this.custom === VESPERA ? 'thin' : 'shared',
           roundTach: c.car === 'rossini-gt' || c.car === 'rossini-brio' || c.car === 'rossini-corsa' })
       : buildDriverArms({ look: c.look, presentation: c.presentation, nails: c.nails, quality: c.quality, room: shapeFor(c.car).armRoom, grip: c.car === 'rossini-scarlatta' ? scarlattaGrip() : undefined });
     // (the tone through the public setTone as well: the one path a tone change takes, whether or not the arms rebuilt)
@@ -553,6 +553,8 @@ export class PlayerCar {
 
   // the Founder Edition's LED wake-up: a quarter second dark, then the sweep (reduced motion: the lights are on at once)
   wake(reduced = false) { this.wakeT = reduced ? 99 : -0.25; }
+  /** a prize car's own cockpit starts up: its needles swing (cockpit-vespera.ts; the other cars' have none) */
+  startUp(reduced = false) { this.interior?.wake?.(reduced); }
   get waking() { return this.wakeT < WAKE_SECONDS; }
   get wakeTime() { return this.wakeT; }
 
@@ -603,6 +605,7 @@ export class PlayerCar {
     // (the cockpit interiors pass, 2026-12-07: the cabin's daylight, the sky's through the glass and the sun's bounced
     // round the cabin by the car's heading, cabin-light.ts setCabinDay; the realistic looks only, from the seat only)
     setCabinDay(smoothstep(0.02, 0.4, day), this.interior?.group, sun);
+    this.interior?.setHour?.(clamp(day, 0, 1));
     const mats = this.interior?.group.userData.materials as Record<string, THREE.Material> | undefined;
     if (!mats || !this.liveCluster) return;
     const k = clamp(day, 0, 1), high = this.cfg!.quality === 'high';
@@ -808,6 +811,7 @@ export class PlayerCar {
       if (s.tank !== undefined) d.tank = s.tank;
       if (s.tcs !== undefined) d.tcs = s.tcs;
       if (s.abs !== undefined) d.abs = s.abs;
+      d.lamps = this.lampsOn; d.signal = this.lit.signal; d.blink = this.lit.blink;
       d.gx = -(s.ay ?? 0) / 9.81; d.gy = (s.ax ?? 0) / 9.81;
       this.interior.setInstruments?.(d);
       this.interior.update?.(dt, !!s.paused);

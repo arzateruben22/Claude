@@ -107,20 +107,24 @@ export interface Cockpit {
   // the hypercar's gauge pod on the dash, kept for M5's Cold Thrust tank gauge: the face's centre, its normal (toward
   // the driver) and radius, in the car's frame
   gaugeAt?: { at: THREE.Vector3; normal: THREE.Vector3; r: number };
+  // (a prize car's own cockpit, cockpits.ts) the hour, 1 day .. 0 night: the bulbs behind its dials; and its needles'
+  // swing at start-up (reduced motion: none)
+  setHour?(day: number): void;
+  wake?(reduced?: boolean): void;
 }
 
 const CENTRE = v3(-0.1, 0.85, -0.2);            // a point in the middle of the cabin: "inward" is toward it
 
 // ------------------------------------------------------------------------------------------------ helpers
 // a loft along x: prof(x) gives the section's (z, y) points
-function loftX(xs: number[], prof: (x: number) => [number, number][], flip = false) {
+export function loftX(xs: number[], prof: (x: number) => [number, number][], flip = false) {
   return gridGeo(xs.map((x) => prof(x).map(([z, y]) => v3(x, y, z))), { flip });
 }
 // a loft along z: prof(z) gives the section's (x, y) points
-function loftZ(zs: number[], prof: (z: number) => [number, number][], flip = false) {
+export function loftZ(zs: number[], prof: (z: number) => [number, number][], flip = false) {
   return gridGeo(zs.map((z) => prof(z).map(([x, y]) => v3(x, y, z))), { flip });
 }
-const range = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n));
+export const range = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * (i / n));
 // a ribbon of stitches along a path: across gives the width direction at each point, lift pushes it off the surface
 function stitchRow(path: V3[], across: V3[], lift: V3[], w = 0.0018) {
   const rows: V3[][] = path.map((p, i) => {
@@ -134,7 +138,7 @@ function stitchRow(path: V3[], across: V3[], lift: V3[], w = 0.0018) {
   return g;
 }
 // split a grid's quads into a border (frit) and a middle
-function splitGrid(g: THREE.BufferGeometry, ni: number, nj: number, isFrit: (i: number, j: number) => boolean) {
+export function splitGrid(g: THREE.BufferGeometry, ni: number, nj: number, isFrit: (i: number, j: number) => boolean) {
   const idx = g.index!.array, a: number[] = [], b: number[] = [];
   for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
     const k = (i * (nj - 1) + j) * 6;
@@ -157,7 +161,7 @@ function slimFrit(wsPoint: (s: number, t: number, off?: number) => V3, WS: { xb:
   return parts;
 }
 // the reflection of a geometry in a plane (point p0, normal n)
-function reflectMatrix(p0: V3, n: V3) {
+export function reflectMatrix(p0: V3, n: V3) {
   const d = n.dot(p0), m = new THREE.Matrix4();
   m.set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, 2 * d * n.x,
     -2 * n.x * n.y, 1 - 2 * n.y * n.y, -2 * n.y * n.z, 2 * d * n.y,
@@ -165,7 +169,7 @@ function reflectMatrix(p0: V3, n: V3) {
     0, 0, 0, 1);
   return m;
 }
-const clean = (g: THREE.BufferGeometry) => { const x = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal') x.deleteAttribute(k); return x; };
+export const clean = (g: THREE.BufferGeometry) => { const x = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal') x.deleteAttribute(k); return x; };
 
 // rim frames (as the game's cockpit): path, outward normal in the wheel plane, +z toward the driver
 // (at: the rim's path, spec.ts rimAt or the sport wheel's flatter-bottomed sportRimAt, the same wherever the hands are)

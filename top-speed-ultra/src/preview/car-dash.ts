@@ -46,6 +46,9 @@ export interface DashReadout {
   wrist?: number;
   // the redline lit: the cockpit sets it with the wheel's red shift lights (the same test, the same flash)
   redline: boolean;
+  // for the prize cars' own cockpits (cockpits.ts): the lamps' level, how wet it is, the turn signal's side and whether
+  // it is lit now, the pursuit's heat, the radio's station (MHz, 0 off) and its call sign
+  lamps?: number; wet?: number; signal?: number; blink?: boolean; heat?: number; station?: number; call?: string;
 }
 export function dashReadout(): DashReadout {
   return { mph: 0, gear: 'N', rpm: 0, rpmFrac: 0, kw: 0, kwMax: 1, mode: '', profile: 'sport', tcs: true, abs: true, tripMi: 0, topMph: 0, clock: '', tempF: 0,
