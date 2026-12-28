@@ -4334,7 +4334,7 @@ export class Game {
     let rel = p.psi - h; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
     const sf = Math.sin(p.psi), cf = Math.cos(p.psi);
     return {
-      path, s: p.s, d: p.d, v: p.vx * Math.cos(rel) + p.vy * Math.sin(rel), vd: -p.vx * Math.sin(rel) - p.vy * Math.cos(rel), rel,
+      path, s: p.s, d: p.d, v: p.vx * Math.cos(rel) - p.vy * Math.sin(rel), vd: -p.vx * Math.sin(rel) - p.vy * Math.cos(rel), rel,
       len: SPEC.halfL * 2, wid: SPEC.halfW * 2, x: p.x, z: p.z, y: p.y, psi: p.psi, wx: sf * p.vx + cf * p.vy, wz: cf * p.vx - sf * p.vy,
       px: p.px, pz: p.pz, ppsi: p.ppsi, altitude: p.altitude,
     };
