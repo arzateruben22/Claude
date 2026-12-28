@@ -8,7 +8,7 @@
 //   node tests/sportsbar-s3a.mjs --only=smoke,checks     some groups: smoke, checks, staff, reactions, clock, fillers,
 //                                                         spares, retro, builds, switch, budgets, shots
 //   node tests/sportsbar-s3a.mjs --tag=r1                a suffix for every screenshot's name
-//   --presets=low,high,ultra                             the presets the per-preset groups run
+//   --presets=low,hd,ultra                             the presets the per-preset groups run
 //
 // One browser at a time (this machine is shared by ten workflows). Frames here take seconds: be patient.
 import { chromium } from 'playwright';
@@ -17,12 +17,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PAGE = path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html');
+const PAGE = path.resolve((process.argv.find((a) => a.startsWith('--page=')) ?? '').slice(7) || path.join(ROOT, 'dist', 'sportsbar', 'sportsbar.html'));   // (--page=<file>: a frozen copy of the build)
 const OUT = path.join(ROOT, 'tests', 'out', 'sportsbar');
 const EXE = ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/opt/pw-browsers/chromium'].find((p) => existsSync(p)) ?? '';   // (the second: a machine whose pre-installed Chromium is another build, as tests/regression.mjs falls back)
 const only = (process.argv.find((a) => a.startsWith('--only=')) ?? '').slice(7).split(',').filter(Boolean);
 const TAG = (process.argv.find((a) => a.startsWith('--tag=')) ?? '--tag=').slice(6);
-const PRESETS = (process.argv.find((a) => a.startsWith('--presets=')) ?? '--presets=low,high,ultra').slice(10).split(',');
+const PRESETS = (process.argv.find((a) => a.startsWith('--presets=')) ?? '--presets=low,hd,ultra').slice(10).split(',').map((q) => (q === 'high' ? 'hd' : q));   // (HD's own name since the presets were renamed; 'high' still works as a page address and here)
 const png = (base) => (TAG ? `${base}-${TAG}.png` : `${base}.png`);
 const want = (g) => !only.length || only.includes(g);
 if (!existsSync(PAGE)) { console.error(`No build at ${PAGE}.`); process.exit(2); }
@@ -65,7 +65,7 @@ const frames = async (page, n = 2) => { const f0 = await page.evaluate(() => win
 async function shot(page, name) { await frames(page, 1); await page.screenshot({ path: path.join(OUT, name), timeout: 900000 }); return name; }
 const H = (page, js) => page.evaluate(js);
 const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n)));
-const CAP = { low: 36, high: 70, ultra: 100 };
+const CAP = { low: 36, hd: 70, ultra: 100 };
 
 // ------------------------------------------------------------------------------------------------ smoke
 if (want('smoke')) {
@@ -215,10 +215,10 @@ if (want('staff')) {
 
 // ------------------------------------------------------------------------------------------------ reactions
 if (want('reactions')) {
-  console.log('reactions: 844x390, Ultra (90 guests), Saturday 20:08 (the featured match in play), week 43, seed 1');
+  console.log('reactions: 844x390, Ultra (the steady 60 guests; 10 goals gave the hundred samples while there were 90), Saturday 20:08 (the featured match in play), week 43, seed 1');
   const { ctx, page, errors } = await open([844, 390], 'quality=ultra&ultra=1&day=Sat&hour=20.1333&hint=0');
   await H(page, 'window.__onfoot.setWeek(43)'); await H(page, 'window.__onfoot.seed(1)');
-  await check('reactions: over 10 seeded goals the scoring team\'s live supporters who can see a screen react within 1 s at their mean p (within 12 points); nobody who can\'t see one reacts', async () => {
+  await check('reactions: over 20 seeded goals the scoring team\'s live supporters who can see a screen react within 1 s at their mean p (within 12 points); nobody who can\'t see one reacts', async () => {
     await H(page, 'window.__onfoot.buildAll()');
     await H(page, 'window.__onfoot.resetAudits()');
     const tv = await H(page, 'window.__onfoot.tv()');
@@ -226,7 +226,7 @@ if (want('reactions')) {
     const fx = await H(page, "window.__onfoot.fireMoment('goal', 'X', 1)");
     expect(fx && fx.featured, 'not the featured fixture in play: ' + JSON.stringify(fx));
     await H(page, 'window.__onfoot.resetAudits()');
-    for (let k = 0; k < 10; k++) { await H(page, `window.__onfoot.fireMoment('goal', '${k % 2 ? fx.away : fx.home}', 1)`); await H(page, 'window.__onfoot.fastForward(0.05)'); }
+    for (let k = 0; k < 20; k++) { await H(page, `window.__onfoot.fireMoment('goal', '${k % 2 ? fx.away : fx.home}', 1)`); await H(page, 'window.__onfoot.fastForward(0.05)'); }
     const R = (await H(page, "window.__onfoot.crowdLogs('reactions', 4000)")).filter((r) => r.kind === 'goal');
     const sup = R.filter((r) => r.supports === 'for' && r.canSee);
     const share = sup.filter((r) => r.reacted && r.delay <= 1).length / Math.max(1, sup.length), meanP = sup.reduce((a, r) => a + r.p, 0) / Math.max(1, sup.length);
@@ -307,6 +307,8 @@ if (want('clock') || want('fillers')) {
     return `Sat 21:00 ${sat.live + sat.held + sat.fillers} guests (target ${sat.target}), Tue 15:00 ${tue.live + tue.held + tue.fillers} (target ${tue.target}); closed Mon 04:00: nobody (${JSON.stringify({ live: closed.live, fillers: closed.fillers, staff: closed.staff })}); staff plans ${Object.entries(counts).map(([k, v]) => `${k} ${JSON.stringify(v.plan)}`).join('; ')}; live never over the cap; Low staff at most ${pc.audits.staffLowMax}`;
   });
   await check('fillers: tapping a filler gives a live person and their menu opens; no filler is a regular', async () => {
+    // (Low: its cap is under the steady crowd's 60, so it has fillers. HD and Ultra hold everybody live, and have none)
+    await H(page, "window.__onfoot.setQuality('low')");
     await H(page, "window.__onfoot.setClock('Sat', 21)"); await H(page, "window.__onfoot.pose('door')");
     await frames(page, 2);
     const fl = await H(page, 'window.__onfoot.fillers()');
@@ -461,10 +463,11 @@ if (want('switch')) {
     yours = await H(page, `window.__onfoot.join(${three[0].id})`);
     return `joined party ${yours.party}: ${yours.members.join(', ')}`;
   });
-  const pairs = [['low', 'high'], ['high', 'ultra'], ['ultra', 'low'], ['low', 'ultra'], ['ultra', 'high'], ['high', 'low']];
+  const pairs = [['low', 'hd'], ['hd', 'ultra'], ['ultra', 'low'], ['low', 'ultra'], ['ultra', 'hd'], ['hd', 'low']];
   for (const [a, b] of pairs) {
-    await check(`switch ${a} to ${b}: the sheet shows; from the switch frame the live count is the new cap (${CAP[b]}); your group live; no regular or held guest a filler; ${CAP[b] < CAP[a] ? 'the farthest held first' : 'held guests back before fillers'}${(a === 'low') !== (b === 'low') ? '; every body at the new quality (or a card) from the next frame, rebuilds logged as switch' : '; no body rebuilt, the atlas kept'}`, async () => {
+    await check(`switch ${a} to ${b}: the sheet shows; from the switch frame the live count is the new cap (${CAP[b]}), or everybody in the room where that is fewer; your group live; no regular or held guest a filler; ${CAP[b] < CAP[a] ? 'the farthest held first where the cap is under the room' : 'held guests back before fillers'}${(a === 'low') !== (b === 'low') ? '; every body at the new quality (or a card) from the next frame, rebuilds logged as switch' : '; no body rebuilt, the atlas kept'}`, async () => {
       const before = await H(page, 'window.__onfoot.people()');
+      const stood = (await H(page, 'window.__onfoot.fillers()')), waits = new Set(stood.filter((f) => !f.shown).map((f) => f.unit)), names = stood.filter((f) => !waits.has(f.unit)).map((f) => f.name);
       const f0 = await H(page, 'window.__onfoot.buildFrame()'), t0p = await H(page, 'performance.now()');
       const atlas0 = before.atlas;
       const r = await H(page, `window.__onfoot.switchSheet('${b}')`);
@@ -477,13 +480,20 @@ if (want('switch')) {
       const wrongQ = v.people.rows.filter((x) => x.draw !== 'card' && x.draw !== 'off' && x.lod !== null && (p.list.find((y) => y.key === x.key)?.quality ?? pq) !== pq);
       const yoursLive = (yours?.members ?? []).every((k) => p.list.find((x) => x.key === k)?.mode === 'live');
       expect(r.sheet.some((t) => /Switching to|Preparing Ultra/.test(t)), 'no sheet: ' + JSON.stringify(r.sheet));
-      expect(p.live === CAP[b], `live ${p.live} of ${CAP[b]}`);
+      // (the steady crowd, owner, 2026-12-08: 60 guests and the staff at every open hour, so HD's 70 and Ultra's 100 hold them all)
+      const guests = (x) => x.liveGuests + x.held + x.fillers, all = guests(p) + p.staff;
+      // (a party of up to four can come or go while the sheet is up; nobody is lost by the switch itself)
+      expect(guests(before) >= 55 && Math.abs(guests(p) - guests(before)) <= 4, `${guests(before)} guests before the switch, ${guests(p)} after`);
+      expect(all > CAP[b] ? p.live === CAP[b] : p.live === all - p.fillers && !p.held && p.liveGuests + p.fillers <= sw.target, `live ${p.live} (cap ${CAP[b]}, ${guests(p)} guests and ${p.staff} staff here), held ${p.held}, fillers ${p.fillers}`);
+      // (room for all: whoever was to be seen here as a filler is live now. A filler after it is a newcomer who brings the room back to its 60, or
+      // sits at a table nobody has been drawn at yet: those come alive once they are, 2026-12-22)
+      if (all <= CAP[b]) { const still = (await H(page, 'window.__onfoot.fillers()')).filter((f) => names.includes(f.name)); expect(!still.length, `${still.length} fillers not made live though the cap has room: ${still.slice(0, 3).map((f) => f.name).join(', ')}`); }
       expect(yoursLive, 'your group held');
       if (CAP[b] < CAP[a]) {
         // going down, the units' rule: every held guest's unit (a table or a single; its distance its nearest member's)
         // is at least as far from the view point as the unit of every guest still live and not yours
-        expect(sw.held.length > 0, 'nobody held');
-        const heldMin = Math.min(...sw.held.map((h) => h.ud)), liveMax = sw.liveUD.length ? Math.max(...sw.liveUD) : -Infinity;
+        expect(sw.held.length > 0 || all <= CAP[b], 'nobody held');
+        const heldMin = sw.held.length ? Math.min(...sw.held.map((h) => h.ud)) : Infinity, liveMax = sw.liveUD.length ? Math.max(...sw.liveUD) : -Infinity;
         expect(heldMin >= liveMax - 1e-6, `a held unit at ${heldMin} m nearer than a live one at ${liveMax} m`);
       } else if (sw.heldBefore > 0 && sw.promoted > 0) {
         // going up: held guests back before any filler is made live (all of them, or as many as the room took)
@@ -500,7 +510,9 @@ if (want('switch')) {
       const lod1rows = bd.rows.filter((x) => x.name === 'lod1' && x.tris > 0), per = lod1rows.length ? Math.max(...lod1rows.map((x) => x.tris)) : 0;
       const mean = lod1rows.length ? lod1rows.reduce((a, x) => a + x.tris, 0) / lod1rows.length : 0, minL1 = lod1rows.length ? Math.min(...lod1rows.map((x) => x.tris)) : 0;
       const p2 = await H(page, 'window.__onfoot.peopleBrief()'), v2 = await H(page, 'window.__onfoot.vis()'), l2 = await H(page, 'window.__onfoot.npcs()');
-      expect(p2.live === CAP[b], `live after buildAll ${p2.live}`);
+      // (room for all: the newcomers too are alive by now, so nobody in HD or Ultra stays a filler)
+      const later = all > CAP[b] ? p.live : p.live + p.fillers;
+      expect(p2.live === later && (all > CAP[b] || !p2.fillers), `live after buildAll ${p2.live} with ${p2.fillers} fillers, ${p.live} at the switch, ${later} wanted`);
       // every body drawn after buildAll is at this preset's people quality (bodies differ by person, so the check is the
       // quality, and the per-body cost is reported against the sums' 7.5k and 11.6k)
       const oldQ = v2.people.rows.filter((x) => (x.draw === 'lod1' || x.draw === 'lod2') && (l2.find((y) => y.key === x.key)?.quality ?? pq) !== pq);
@@ -521,11 +533,11 @@ if (want('switch')) {
         return `${r.name} (${r.key}) was held and came back live as themselves; live ${p.live} of ${CAP.low} (room was made under the cap first)`;
       });
     }
-    if (a === 'low' && b === 'high') {
+    if (a === 'low' && b === 'hd') {
       await check('switch Low to HD, timed: the 3 warm-up frames logged and not timed, then the next 30 counted builds pass the four marks', async () => {
         // the previous check ran buildAll; time a fresh switch round: back to Low and to HD again, then watch the frames
         await H(page, "window.__onfoot.switchSheet('low')"); await H(page, "window.__onfoot.pose('door')");
-        await H(page, "window.__onfoot.switchSheet('high')");
+        await H(page, "window.__onfoot.switchSheet('hd')");
         const t0 = Date.now();
         for (;;) { await frames(page, 4); const log = await H(page, 'window.__onfoot.builds()'); const m0 = log.frames.map((f) => f.mark).lastIndexOf('switch'); const n = log.builds.filter((x) => !x.sync && x.frame >= (log.frames[m0]?.f ?? 0)).length; if (n >= 34 || Date.now() - t0 > 30 * 60 * 1000) break; }
         const log = await H(page, 'window.__onfoot.builds()');
@@ -543,11 +555,11 @@ if (want('switch')) {
 }
 
 // ------------------------------------------------------------------------------------------------ the budgets
-const PASS = { low: { inside: [118, 203.9e3], outside: [139, 244.3e3], overhead: [118, 197.9e3] }, high: { inside: [177, 465.7e3], outside: [176, 449.5e3], overhead: [222, 609.4e3] }, ultra: { inside: [302, 1202.6e3], outside: [246, 1086.4e3], overhead: [302, 1180.0e3] } };
-const FRAME = { low: { inside: [150, 250e3], outside: [150, 250e3], overhead: [150, 250e3] }, high: { inside: [294, 718.9e3], outside: [328, 854.6e3], overhead: [374, 1014.5e3] }, ultra: { inside: [1155, 3259.2e3], outside: [683, 3011.9e3], overhead: [1185, 3396.7e3] } };
-const SUN = { high: { inside: [102, 253.1e3], outside: [137, 405.1e3], overhead: [137, 405.1e3] }, ultra: { inside: [177, 656.5e3], outside: [171, 839.2e3], overhead: [187, 839.2e3] } };
+const PASS = { low: { inside: [118, 203.9e3], outside: [139, 244.3e3], overhead: [118, 197.9e3] }, hd: { inside: [177, 465.7e3], outside: [176, 449.5e3], overhead: [222, 609.4e3] }, ultra: { inside: [302, 1202.6e3], outside: [246, 1086.4e3], overhead: [302, 1180.0e3] } };
+const FRAME = { low: { inside: [150, 250e3], outside: [150, 250e3], overhead: [150, 250e3] }, hd: { inside: [294, 718.9e3], outside: [328, 854.6e3], overhead: [374, 1014.5e3] }, ultra: { inside: [1155, 3259.2e3], outside: [683, 3011.9e3], overhead: [1185, 3396.7e3] } };
+const SUN = { hd: { inside: [102, 253.1e3], outside: [137, 405.1e3], overhead: [137, 405.1e3] }, ultra: { inside: [177, 656.5e3], outside: [171, 839.2e3], overhead: [187, 839.2e3] } };
 const POOLMAP = { inside: [177, 98.8e3], overhead: [187, 98.8e3] };
-const OUTSIDE_MESHES = { low: 12, high: 24, ultra: 40 };
+const OUTSIDE_MESHES = { low: 12, hd: 24, ultra: 40 };
 if (want('budgets')) {
   summary.budgets = summary.budgets ?? {};
   console.log('budgets: 844x390 (and 390x844 for door and overhead), Saturday 21:00, week 43, seed 1, the caps reached, every item at its cap');
@@ -619,7 +631,7 @@ if (want('shots')) {
     await ctx.close().catch(() => {});
     return { n1, n2, reacted: R.filter((r) => r.reacted).length, seen: R.filter((r) => r.canSee).length, before: { built: ba.built, lod1: vb.people.lod1, meshes: vb.people.meshes, byMode: vb.people.byMode } };
   };
-  await check('shots: a Saturday 21:00 goal, before and after, 1280x720 at HD', async () => { const r = await goalShots('high', [1280, 720], '1280x720'); summary.goalHD = r; return `${r.n1}, ${r.n2}: ${r.reacted} reacted of ${r.seen} who could see; before the goal, after buildAll at the shot's camera (${r.before.built} built): ${r.before.lod1} at LOD 1, ${JSON.stringify(r.before.byMode)}`; });
+  await check('shots: a Saturday 21:00 goal, before and after, 1280x720 at HD', async () => { const r = await goalShots('hd', [1280, 720], '1280x720'); summary.goalHD = r; return `${r.n1}, ${r.n2}: ${r.reacted} reacted of ${r.seen} who could see; before the goal, after buildAll at the shot's camera (${r.before.built} built): ${r.before.lod1} at LOD 1, ${JSON.stringify(r.before.byMode)}`; });
   await check('shots: a Saturday 21:00 goal, before and after, 390x844 at Low', async () => { const r = await goalShots('low', [390, 844], '390x844'); summary.goalLow = r; return `${r.n1}, ${r.n2}: ${r.reacted} reacted of ${r.seen} who could see; before the goal, after buildAll at the shot's camera (${r.before.built} built): ${r.before.lod1} at LOD 1, ${JSON.stringify(r.before.byMode)}`; });
   await check('shots: the overhead view of a packed Friday (21:00, HD, 1280x720)', async () => {
     const { ctx, page } = await open([1280, 720], 'quality=high&day=Fri&hour=21&hint=0');

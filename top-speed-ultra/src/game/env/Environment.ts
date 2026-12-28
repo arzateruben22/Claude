@@ -65,6 +65,12 @@ const ENV_LAMP = new THREE.Color(1, 0.86, 0.66), ENV_LAMP_I = 6;
 
 export const packFloats = (r: THREE.WebGLRenderer) => r.capabilities.isWebGL2 && r.extensions.has('EXT_color_buffer_float');
 export const packed = (t: THREE.Texture) => { const x = t as unknown as { internalFormat: string; format: string }; x.internalFormat = 'R11F_G11F_B10F'; x.format = 'RGB'; };
+/** a reflection filter whose maps are packed so (its scratch target too) */
+export const packedFilter = (pm: THREE.PMREMGenerator) => {
+  const own = pm as unknown as { _allocateTargets(): THREE.WebGLRenderTarget; _pingPongRenderTarget: THREE.WebGLRenderTarget | null }, make = own._allocateTargets.bind(pm);
+  own._allocateTargets = () => { const t = make(); packed(t.texture); if (own._pingPongRenderTarget) packed(own._pingPongRenderTarget.texture); return t; };
+  return pm;
+};
 interface State { alt: number; az: number; turb: number; sun: number; sky: number; cloud: number; cloudDark: number; fogNear: number; fogFar: number; haze: THREE.Color; wet: number; grip: number }
 
 // how far apart two skies are, as update() measures its easing
@@ -291,9 +297,9 @@ export class Environment {
     if (on === !!this.film) return;
     const f = this.scene.fog as THREE.Fog;
     if (on) {
-      const s = this.film = new FilmSky(this.renderer);
+      const s = this.film = new FilmSky(this.renderer, this.venue);
       this.scene.add(s.mesh); this.envSkies.add(s.map); s.map.scale.setScalar(150);
-      this.hills = new FilmHills(this.renderer, this.ridge, (s.mesh.material as THREE.ShaderMaterial).uniforms); this.mountains.add(this.hills.mesh);
+      this.hills = new FilmHills(this.renderer, this.ridge, (s.mesh.material as THREE.ShaderMaterial).uniforms, this.venue); this.mountains.add(this.hills.mesh);
       this.scene.fog = new FilmFog(f.color.clone(), f.near, f.far);
     } else {
       const s = this.film!; s.release(); s.mesh.removeFromParent(); s.map.removeFromParent();
@@ -425,7 +431,7 @@ export class Environment {
       this.envGround.color.copy(ENV_GROUND).multiplyScalar(0.03 + 0.97 * this.daylight ** 1.5);
       this.envDirty = true;
     }
-    if (this.film?.tick(dt)) this.envDirty = true;
+    if (this.venue && this.film && (this.ahead || this.aheadFor !== this.film)) { this.film.late = true; this.skyStep(); } else if (this.film?.tick(dt)) this.envDirty = true;
     this.envT -= dt;
     if (this.envDirty && this.envT <= 0) { this.envT = 4; this.envDirty = false; this.rebuildEnv(); }
   }
@@ -573,7 +579,7 @@ export class Environment {
     const k = f.k, L = f.light;
     // the film's ranges over the old ring; once they are whole it is not drawn (a mesh with a hidden material still draws its children)
     this.hills!.set(k, L, smoothstep(1, 0.4, c.fogFar)); this.hills!.mesh.renderOrder = this.townK > 0 || this.cityAmount > 0 ? -1 : 50;
-    const old = this.mountains.material as THREE.Material; old.visible = !f.whole; old.depthWrite = k <= 0.002;     // (while both are drawn the old one is a backdrop: its nearer line must not cut the new ranges)
+    const old = this.mountains.material as THREE.Material; old.visible = !f.whole || !this.hills!.made; old.depthWrite = k <= 0.002;     // (while both are drawn the old one is a backdrop: its nearer line must not cut the new ranges)
     if (k <= 0.002) { this.sky.visible = this.envSky.visible = this.clouds.visible = true; return; }
     fog.color.lerp(haze, k); (this.scene.background as THREE.Color).copy(fog.color);
     if (this.daylight > 0.5) {
@@ -599,10 +605,7 @@ export class Environment {
     const pm = this.pm = new THREE.PMREMGenerator(this.renderer);
     // (the Ultra leap) three colours in one 32-bit word instead of four half floats: the maps have no use for alpha, and
     // the three alive while driving take 9 MB, not 18 (what pays for the clouds' panorama)
-    if (this.film && packFloats(this.renderer)) {
-      const own = pm as unknown as { _allocateTargets(): THREE.WebGLRenderTarget; _pingPongRenderTarget: THREE.WebGLRenderTarget | null }, make = own._allocateTargets.bind(pm);
-      own._allocateTargets = () => { const t = make(); packed(t.texture); if (own._pingPongRenderTarget) packed(own._pingPongRenderTarget.texture); return t; };
-    }
+    if (this.film && packFloats(this.renderer)) packedFilter(pm);
     return pm;
   }
   private pmKeep: THREE.MeshBasicMaterial | null = null;
@@ -614,12 +617,19 @@ export class Environment {
     if (!quick && this.film?.tick(0, Infinity)) this.envDirty = true;
     if (this.envDirty || !this.envTex) { this.envDirty = false; this.envT = 4; this.rebuildEnv(); }
   }
-  /** (a walk under the drive's light) the clouds a few slices at a time while the car stands parked, then the reflection of
-   *  the whole sky, so no frame of the walk makes either */
-  *skyAhead(): Generator<void> {
-    if (!this.film || this.film.k <= 0.002) return;
-    for (let i = 0; i < 17; i++) { if (this.film.tick(0, 4)) { this.envDirty = true; break; } yield; }
-    this.flushEnv(true);
+  /** (a walk under the drive's light) its hills, its clouds and then the reflection of the whole sky: one small draw a call, one call
+   *  a tick while the car stands parked (2026-12-28: several in one tick were one long wait for the graphics card). What Get
+   *  out came too early for is made the same way on foot, over the first frames (update) */
+  skyStep(): boolean { if (this.film && this.film.k > 0.002) { if (this.aheadFor !== this.film) { this.aheadFor = this.film; this.ahead = this.skyAhead(this.film, this.hills!); } if (this.ahead?.next().done) this.ahead = null; } return !!this.ahead; }
+  private ahead: Generator<void> | null = null;
+  private aheadFor: FilmSky | null = null;
+  private *skyAhead(film: FilmSky, hills: FilmHills): Generator<void> {
+    for (const _ of hills.strips(8)) yield;
+    this.apply(); yield;                                   // (the old ring goes)
+    for (let i = 0; i < 40 && !film.tick(0, 2); i++) yield;
+    yield;
+    this.envDirty = false; this.envT = 4; const was = film.cloudsAt(1); this.rebuildEnv(); film.cloudsAt(was);
+    film.park();                                           // (their noise leaves the GPU)
   }
   /** the film sky's share of the loading screen, a little between breaths (the rest of flushEnv is then short) */
   async warmSky(breathe: () => Promise<void>, stop: () => boolean) { if (await this.film?.warm(breathe, stop)) this.envDirty = true; }
@@ -640,6 +650,7 @@ export class Environment {
       r.setRenderTarget(t); r.compile(box, new THREE.PerspectiveCamera()); r.setRenderTarget(prev);
       t.dispose(); box.geometry.dispose();
     }
+    if (this.venue) { this.envRT?.dispose(); this.envRT = null; }   // (a walk: the old map goes first, never both beside the filter's own: 2026-12-28)
     const rt = this.reflectionFilter().fromScene(this.envScene, 0.02);
     this.scene.environment = rt.texture;
     this.envRT?.dispose();                 // the target with its texture (the texture alone left the framebuffer behind)

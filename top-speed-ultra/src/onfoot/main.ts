@@ -1,5 +1,5 @@
 import { STEP_HOLD } from '../game/StepHold';
-import { STEP_SKY_NIGHT, THRESHOLD } from '../game/CabinStep';
+import { stepSky, THRESHOLD } from '../game/CabinStep';
 import { carLightAt, lightCar, unlightCar } from '../game/StepLight';
 import { NightCity } from './engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
@@ -37,6 +37,7 @@ import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
 import { RIM, endFlicker, makeMats, setNight, setUltraMaps, stepLight } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
+import { restComposer } from './engine/venue-targets';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
@@ -224,7 +225,7 @@ async function main(page: Embed, o: MountOptions) {
   const detailRanges: { mesh: THREE.Mesh; low: number }[] = [];
   world.add(house.sign);
   if (house.key) world.add(house.key);
-  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail') {
+  function append(base: string, parts: string[], range: 'all' | 'shadow' | 'detail' | 'fine') {
     const mesh = worldMeshes.find(m => m.name === base);
     if (!mesh) return false;
     const others = worldMeshes.filter(m => parts.includes(m.name));
@@ -234,6 +235,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!merged) return false;
     const low = mesh.geometry.getAttribute('position').count;
     if (range === 'shadow') lowShadows.set(mesh, low);
+    if (range === 'fine') mesh.userData.bulk ??= low;
     if (range === 'detail') detailRanges.push({ mesh, low });
     mesh.geometry.dispose();
     mesh.geometry = merged;
@@ -251,6 +253,8 @@ async function main(page: Embed, o: MountOptions) {
   // Append before HQ detail so the building is still complete on Low. Keep
   // the original sun-caster prefix on Low and full shadows on HD and Ultra.
   const joinedSteel = append('lamp-poles', ['street-steel', 'venue-steel', 'house-steel'], 'shadow');
+  // the thin steel after all the rest of it: from the Schefller's stairs Low stops before it (userData.bulk, `thin` there)
+  for (const f of ['venue-steel-fine', 'street-steel-fine']) append(joinedSteel ? 'lamp-poles' : f.slice(0, -5), [f], 'fine');
   append('venue-wood', ['house-wood'], 'shadow');
   append('venue-paint', ['house-paint'], 'shadow');
   append(joinedSteel ? 'lamp-poles' : 'venue-steel', ['hq-steel'], 'detail');
@@ -1084,7 +1088,6 @@ async function main(page: Embed, o: MountOptions) {
   const postChain = () => look.composer;   // (frame() has its own `look`: the stick's)
   const flareAhead = () => { if (postChain()) env.compileFlare(); };
   const retroAhead = () => look.warmRetro();
-  const clouds = env.skyAhead(), skyAhead = Array.from({ length: 18 }, () => () => { clouds.next(); });
   // (your own body, drawn once unseen: everyone out walking wears its shaders, and the first of them comes by mid-walk)
   const peopleAhead = () => { if (person) schefller?.warm(person.group); };
   const frame = (now: number) => {
@@ -1092,8 +1095,8 @@ async function main(page: Embed, o: MountOptions) {
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
-      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead, ...skyAhead], arrivalMaps);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      warmup ??= warmLot(renderer, scene, camera, mats, postChain, [flareAhead, retroAhead, peopleAhead], arrivalMaps);
+      if (!embed.crossing.drew(now)) { const sky = env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held && !sky); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick, and the lot's large sheets only after it: both at once were 8 MB more for a moment)
       lastT = now;
       return;
     }
@@ -1206,13 +1209,13 @@ async function main(page: Embed, o: MountOptions) {
     if (!frames && embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
-    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
     if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();
     unlightCar();
     env.hemi.intensity = sky;
-    if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
+    if (embed?.crossing) { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) { if (quality !== 'low') restComposer(postChain()); STEP_HOLD.take(renderer.domElement, 'drive'); } else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
     if (warmup) { warmup.finish(); warmup = null; }

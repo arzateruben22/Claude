@@ -404,12 +404,12 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
   // the door closes: 10 triangles, one draw, no material or program of its own
   const cabin = new Kit();
   if (tub) {
-    const y0 = O.P.YSILL + 0.025, a = fb[0], b = Math.max(rb[0], 0.55), x = lim - 0.02, top = lerp(fb[1], ft[1], 0.83);
+    const y0 = O.P.YSILL + 0.025, a = fb[0], b = Math.max(rb[0], 0.55), x = lim - 0.02, top = lerp(fb[1], ft[1], 0.83), lean = lerp(fb[0], ft[0], 0.83);   // (the firewall leans with the front post)
     const flat = (n: V3, ...p: [number, number, number][]) => cabin.add('seal', oriented(gridGeo([[v3(...p[0]), v3(...p[1])], [v3(...p[2]), v3(...p[3])]]), n));
     flat(v3(0, 1, 0), [-x, y0, a], [x, y0, a], [-x, y0, b], [x, y0, b]);
-    flat(v3(0, 0, 1), [-x, y0, a], [x, y0, a], [-x, top, a], [x, top, a]);
+    flat(v3(0, 0, 1), [-x, y0, a], [x, y0, a], [-x, top, lean], [x, top, lean]);
     flat(v3(0, 0, -1), [-x, y0, b], [x, y0, b], [-x, 0.5, b], [x, 0.5, b]);
-    flat(v3(-1, 0, 0), [x, y0, a], [x, y0, b], [x, top, a], [x, top, b]);
+    flat(v3(-1, 0, 0), [x, y0, a], [x, y0, b], [x, top, lean], [x, top, b]);
     flat(v3(1, 0, 0), [-x, y0, a], [-x, y0, b], [-x, fb[1] + 0.004, a], [-x, rb[1] + 0.004, b]);
   }
   // the sill between them, built up as a real one is (2026-12-22, a reviewer's finding: it was one flat brown sheet, and
@@ -813,4 +813,45 @@ export function clearanceAll(cars: readonly CarId[], spawn: { x: number; z: numb
   }
   stand.dispose();
   return out;
+}
+
+/** (2026-12-28, memory: the Rovente on foot went over the phone's budget) A parked car's parts without the points no triangle uses, and with
+ *  the exact doubles joined. A door cut in a panel leaves its piece's points behind in the panel, and the cockpit's door card brings the whole
+ *  cabin's: the Rovente's carbon held 56,000 points for 3,700. Every triangle stays, in its order, on the same numbers. Before the
+ *  car is first drawn. `lent`: what hangs on the cockpit's own buffers gets its own here; those are not touched */
+export function compactParts(root: THREE.Object3D, lent?: THREE.Object3D | null) {
+  const sets = new Map<unknown, THREE.BufferGeometry[]>(), borrowed = new Set<THREE.BufferGeometry>();
+  lent?.traverse((o) => { if ((o as THREE.Mesh).isMesh) borrowed.add((o as THREE.Mesh).geometry); });
+  root.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.SkinnedMesh).isSkinnedMesh) return;
+    const g = m.geometry; if (!g.index || Object.keys(g.morphAttributes).length || Object.values(g.attributes).some((a) => !(a.array instanceof Float32Array))) return;
+    const k = g.attributes.position, l = sets.get(k); if (!l) sets.set(k, [g]); else if (!l.includes(g)) l.push(g);
+  });
+  for (const list of sets.values()) {
+    const names = Object.keys(list[0].attributes), at = names.map((n) => list[0].attributes[n] as THREE.BufferAttribute), n = at[0].count;
+    if (list.some((g) => names.length !== Object.keys(g.attributes).length || names.some((k, i) => g.attributes[k] !== at[i]))) continue;
+    // every index drawn from these points: the one on now and, for a doorway, the shut and the open one
+    const lists = new Set<THREE.BufferAttribute>();
+    for (const g of list) { lists.add(g.index!); const cut = g.userData.doorway as Cut | undefined; if (cut) { lists.add(cut.shut); lists.add(cut.open); } }
+    const bits = at.map((a) => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)), size = at.map((a) => a.itemSize);
+    const to = new Int32Array(n).fill(-1), from: number[] = [], slots = new Int32Array(1 << Math.ceil(Math.log2(n * 2 + 2))).fill(-1), mask = slots.length - 1;
+    const same = (a: number, b: number) => { for (let k = 0; k < bits.length; k++) for (let c = 0, w = size[k]; c < w; c++) if (bits[k][a * w + c] !== bits[k][b * w + c]) return false; return true; };
+    const place = (v: number) => {
+      let h = 7; for (let k = 0; k < bits.length; k++) for (let c = 0, w = size[k]; c < w; c++) { h = Math.imul(h ^ bits[k][v * w + c], 0x9e3779b1); h ^= h >>> 15; }
+      for (h &= mask; slots[h] >= 0; h = (h + 1) & mask) if (same(from[slots[h]], v)) return slots[h];
+      slots[h] = from.length; from.push(v); return slots[h];
+    };
+    for (const ix of lists) for (let i = 0; i < ix.count; i++) { const v = ix.array[i]; if (to[v] < 0) to[v] = place(v); }
+    if (from.length > n * 0.95) continue;
+    names.forEach((k, j) => {
+      const w = size[j], src = at[j].array, d = new Float32Array(from.length * w); from.forEach((v, i) => { for (let c = 0; c < w; c++) d[i * w + c] = src[v * w + c]; });
+      const a = new THREE.BufferAttribute(d, w, at[j].normalized); for (const g of list) g.setAttribute(k, a);
+    });
+    const next = new Map([...lists].map((ix) => { const d = from.length > 65535 ? new Uint32Array(ix.count) : new Uint16Array(ix.count); for (let i = 0; i < d.length; i++) d[i] = to[ix.array[i]]; return [ix, d]; }));
+    // (a doorway swaps its own two lists as the door opens: those keep their objects)
+    const own = !list.some((g) => borrowed.has(g));
+    for (const [ix, d] of next) if (own) ix.array = d;
+    if (!own) for (const g of list) g.setIndex(new THREE.BufferAttribute(next.get(g.index!)!, 1));
+    for (const g of list) delete g.userData.doorway;   // (its piece's points are gone: a second door would cut its own)
+  }
 }

@@ -1,5 +1,5 @@
 import { STEP_HOLD } from '../../../game/StepHold';
-import { STEP_SKY_NIGHT, THRESHOLD } from '../../../game/CabinStep';
+import { stepSky, THRESHOLD } from '../../../game/CabinStep';
 import { carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
@@ -24,7 +24,7 @@ import { stepLight } from '../../engine/mats';
 import { STEP_U } from '../../../game/CabinStep';
 import { NightCity } from '../../engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../../../game/lotNeon';
-import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
+import { compactVenueAO, phoneOcclusion, releaseVenueComposer, restComposer, shareFirstBloom, venueFXAA } from '../../engine/venue-targets';
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
@@ -270,10 +270,11 @@ async function main(page: Embed, options: MountOptions) {
     // pool texture fades to a quarter at 60% of the radius, so a 6 m pole lit a patch about 4 m round its foot and the
     // aisles between the poles (12.5 m apart) read black on a phone after dark; now about 6.5 m, the median's pools
     // meeting. The same seven quads (no triangles added), a little more fill
-    for (const e of heads) { const r = 1.8 * e.y, h = 0.023;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass. At 1.2 cm it lay under the street, whose asphalt is at 2: only the depth offset held it up, and that halves at twice the pixels, so on a phone the street at your feet went black: tests/lot-lamps.mjs)
+    for (const e of heads) { const r = 1.8 * e.y, h = 0.03;   // (2026-12-23: at 5 cm the sheet of light lay over the shoes standing in it, and dark ones read as glass. At 1.2 cm it lay under the street, whose asphalt is at 2: only the depth offset held it up, and that halves at twice the pixels, so on a phone the street at your feet went black: tests/lot-lamps.mjs. At 3.8 cm with the paint's offset it lay over the Rovente's low sill from three metres. Now 3 cm and the asphalt's own offset: a centimetre over it, and the painted lines under it write no depth)
       P.push(e.x - r, h, e.z - r, e.x - r, h, e.z + r, e.x + r, h, e.z + r, e.x - r, h, e.z - r, e.x + r, h, e.z + r, e.x + r, h, e.z - r); U.push(0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0); }
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.computeBoundingSphere();
     pools = new THREE.Mesh(pg, mats.pool); pools.name = 'lot-pools'; pools.renderOrder = 4; world.add(pools);
+    for (const m of [...worldMeshes, ...streets.near.meshes, ...streets.far.meshes]) if (m.name.includes('markings')) m.renderOrder = 1;   // (after the ground they lie on: they write no depth, mats.ts)
   }
   // the walls the overhead view cuts away, the roof and ceiling it hides
   for (const id of Object.keys(venue.walls)) { const w = venue.walls[id]; w.full = ['wall-' + id, 'glass-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; w.cut = ['cut-' + id].map(byName).filter(Boolean) as THREE.Object3D[]; for (const o of w.cut) o.visible = false; }
@@ -1096,17 +1097,17 @@ async function main(page: Embed, options: MountOptions) {
     if (!lotFolk.ready && folkTicks++ < 60) { lotFolk.update(0, player.x, player.z); ahead.unshift(folkAhead); return; }
     const p = person;
     if (p) for (const n of ['lod0', 'lod1', 'lod2']) { const m = p.group.getObjectByName(n) as THREE.Mesh | undefined; if (m) withFillRim(m.material as THREE.Material, avFill); }
+    barLook.wear(scene);   // (Low: the bodies above in the look they are drawn with, or the compile makes programs Low never draws)
     compileVenue(renderer, scene, camera);
   };
-  const clouds = env.skyAhead();
-  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead, ...Array.from({ length: 18 }, () => () => { clouds.next(); })];
+  const ahead: (() => void)[] = [() => barLook.warmBake(), () => barLook.warmCube(), () => { if (!barLook.retroOn) env.compileFlare(); }, () => barLook.warmRetro(), folkAhead];
   const frame = (now: number) => {
     if (embed?.dead || embed?.crossing?.resumeAtDoor()) return;
     requestAnimationFrame(frame);
     if (embed?.crossing && !embed.crossing.canDrawLot(now)) {
       carDoor.prime();   // (before the warm-up's compile: the door's programs too)
       warmup ??= warmLot(renderer, scene, camera, mats, () => (barLook.retroOn ? null : composer), ahead);
-      if (!embed.crossing.drew(now)) warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held);   // (parked and still: a larger slice; the head turn keeps 4 ms)
+      if (!embed.crossing.drew(now)) { env.skyStep(); warmup.step(embed.crossing.held ? 8 : 4, embed.crossing.held); }   // (parked and still: a larger slice; the head turn keeps 4 ms; the drive's sky one piece a tick)
       lastT = now;
       return;
     }
@@ -1155,6 +1156,9 @@ async function main(page: Embed, options: MountOptions) {
       player.look(look.dyaw, look.dpitch);
       if (Math.abs(look.dpitch) > 0.002) levelLook = false;
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
+      // (2026-12-28) someone waits on your answer and the panel lies over their face: the look tips down until it is clear, 11
+      // degrees at most, never against your own hand
+      if (view === 'first' && lookTouched <= 0) { const over = life.speech.underPanel(); if (over > 0 && player.pitch > -0.2) player.pitch -= Math.atan(over / (innerHeight / 2) * Math.tan((camera.fov * Math.PI) / 360)) * Math.min(1, dt * 6); }
       const ts = performance.now();
       acc += dt; let n = 0;
       while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }
@@ -1206,16 +1210,16 @@ async function main(page: Embed, options: MountOptions) {
     else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     // HD and Ultra: the lamps' light on the ground lies over the aisle's asphalt too (1.6 cm: seen from close by, that one
     // covered it up to a straight line beside your car), and comes up as you leave the car (at the swap the asphalt is as the drive shows it)
-    pools.position.y = quality === 'low' ? 0 : 0.012; mats.pool.opacity = night * 0.5 * (quality === 'low' ? 1 : lerp(POOL_AT_CAR, 1, (1 - (embed?.crossing?.byCar ?? 0)) ** 2));
+    mats.pool.opacity = night * 0.5 * lerp(quality === 'low' ? 0.04 * night : POOL_AT_CAR, 1, (1 - (embed?.crossing?.byCar ?? 0)) ** 2);   // (Low too, 2026-12-28: since the sheet lies over the asphalt its grain and grey were there at the swap)
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
-    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
     if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night);   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();
     unlightCar();
     env.hemi.intensity = sky;
-    if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
+    if (embed?.crossing) { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) { if (quality !== 'low') restComposer(composer); STEP_HOLD.take(renderer.domElement, 'drive'); } else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     // The guard used to read pixels back at once, which waits for the GPU to finish the frame. On the first walking frame that
     // frame holds every first draw and pipeline compile: 13 s of main thread at Ultra on the suite's software GPU
     // (anaheim-park, 2026-12-17), a long stall on a phone too. Not during the step out of the car or back into it;
@@ -1264,6 +1268,9 @@ async function main(page: Embed, options: MountOptions) {
     you: { name: choice.name, opts: personOpts, car: choice.car }, clock: () => { lifeClock.day = clock.day; lifeClock.hour = clock.hour; lifeClock.live = live; lifeClock.open = open; lifeClock.night = night; lifeClock.share = share; return lifeClock; }, worldMeshes, shadowHooks: { before: vis.before, after: vis.after }, input, walkToCar: () => walkToCar(false), canvas,
     // S3a: the crowd's own needs from the page
     renderer, overheadTarget: () => overhead.target, visState: () => vis.state, avatarDrawn: () => (avLast.view === 'first' || avLast.hide || (life.gameCamOn && life.gameHidesYou) ? 0 : wantsLod0(quality) && lod0Ready && view === 'third' ? 2 : view === 'overhead' || view === 'third' ? 1 : 0) }));
+  // Low: a guest who has just come wears the look in their first frame (catchUp dressed them after it: that one frame drew
+  // them in the physically based material, whose program Low has no other use for)
+  life.crowd.restyle = (o) => barLook.wear(o);
   // S4's repair: the screens life.ts draws the broadcast on (bar-screens-tv, made in attach) take the unlit material at
   // HD and Ultra too (the old bar-screens mesh, bound above, is hidden behind them)
   { const tv = scene.getObjectByName('bar-screens-tv') as THREE.Mesh | undefined; if (tv) barLook.bind([tv]); }

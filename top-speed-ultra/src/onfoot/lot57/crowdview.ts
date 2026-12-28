@@ -13,11 +13,12 @@
 // What fits is worked out from what the rest of the scene drew in the last frame: the triangles and calls left
 // under the preset's budget go to the nearest people first. Every person drawn has a soft contact shadow under them
 // (one instanced draw call for all of them); on High the nearest few also cast the sun's shadow.
+import { keyWith } from './retro-key';
 import * as THREE from 'three';
 import { ownTexture } from '../../game/render/own-pixels';
 import type { Person, PersonOptions } from '../people';
 import { lodMaterial } from '../people/lod';
-import type { BuildDone, BuildJob } from './crowd-worker';
+import type { BuildDone, BuildJob, BuiltAttr } from './crowd-worker';
 import { RIM, RIM_GAIN } from './mats';
 import { guestMaterial } from '../blocky/guest-person';
 
@@ -179,7 +180,7 @@ function blobTexture() {
 // (P1d) and a rim: light wrapping round the body's edge as seen from the camera (the sky's by day, the string lights'
 // after dark: mats.ts RIM), so people stand out of the lit yard rather than sit flat in it
 export function withFill(mat: THREE.Material, fill: { value: THREE.Color }, rim: { value: THREE.Color } = RIM) {
-  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  const before = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     before.call(mat, sh, r);
     sh.uniforms.uFill = fill; sh.uniforms.uRim = rim; sh.uniforms.uRimGain = RIM_GAIN;
@@ -188,7 +189,7 @@ export function withFill(mat: THREE.Material, fill: { value: THREE.Color }, rim:
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill * uRimGain.y;\n{ float rimK = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ); totalEmissiveRadiance += uRim * uRimGain.x * ( 0.3 + diffuseColor.rgb ) * rimK * rimK * rimK; }');
   };
   // (a guest's material has their face in it, guest-faces.ts: its own program, not the plain one's)
-  mat.customProgramCacheKey = () => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? '');
+  mat.customProgramCacheKey = keyWith(mat, (key) => (key === 'person-lod' ? 'person-lod-fill-rim' : key + '|fill-rim') + (mat.userData.cloth ?? ''));
   mat.needsUpdate = true;
 }
 
@@ -320,10 +321,11 @@ export class PeopleView {
     this.stats.workerMs.push(d.ms);
     const n = this.byId.get(d.id); if (!n) return;
     if (d.error || !d.attrs.length) { this.errors.push(d.error ?? 'empty'); this.recap.push(n); return; }
-    const g = new THREE.BufferGeometry();
+    const g = new THREE.BufferGeometry(), shared = new Map<BuiltAttr['array'], THREE.InterleavedBuffer>();
     for (const a of d.attrs) {
-      const attr = a.name === 'skinIndex' ? new THREE.Uint16BufferAttribute(a.array as Uint16Array, a.size) : new THREE.BufferAttribute(a.array, a.size);
-      g.setAttribute(a.name, attr);
+      if (!a.mix) { g.setAttribute(a.name, new THREE.BufferAttribute(a.array, a.size, a.normalized)); continue; }
+      let both = shared.get(a.array); if (!both) shared.set(a.array, (both = new THREE.InterleavedBuffer(a.array, a.mix.stride)));
+      g.setAttribute(a.name, new THREE.InterleavedBufferAttribute(both, a.size, a.mix.offset, a.normalized));
     }
     if (d.index) g.setIndex(new THREE.BufferAttribute(d.index, 1));
     g.computeBoundingSphere();

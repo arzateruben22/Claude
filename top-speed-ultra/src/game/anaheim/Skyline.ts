@@ -433,7 +433,6 @@ export class Skyline {
   readonly group = new THREE.Group();
   readonly look = skyLook();
   readonly towers: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
-  readonly bridges: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   readonly ring: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   clipFrom: (() => THREE.Plane[] | null) | null = null;
   private readonly inv = new THREE.Matrix4();
@@ -447,30 +446,25 @@ export class Skyline {
       uCam: L.cam, uHaze: L.haze, uSun: L.sun, uSunColor: L.sunColor, uZenith: L.zenith, uFog: L.fog, uDusk: L.dusk,
       uNight: L.night, uClock: L.clock, uMotion: L.motion, uRetro: L.retro, uReach: L.reach, uFade: L.fade, urbanMirrorPass: MIRROR_PASS,
     });
-    const instanced = (rows:number[][], place:(r:number[]) => number[], size:(r:number[]) => number[], name:string) => {
-      const g = new THREE.InstancedBufferGeometry();
-      const kit = kitGeometry();
-      g.index = kit.index; for (const k of ['position', 'normal', 'kit', 'kitUv']) g.setAttribute(k, kit.getAttribute(k));
-      const a = new Float32Array(rows.length * 4), s = new Float32Array(rows.length * 4);
-      rows.forEach((r, i) => { a.set(place(r), i * 4); s.set(size(r), i * 4); });
-      g.setAttribute('aPlace', new THREE.InstancedBufferAttribute(a, 4));
-      g.setAttribute('aSize', new THREE.InstancedBufferAttribute(s, 4));
-      g.instanceCount = rows.length;
-      const mat = new THREE.ShaderMaterial({ uniforms: uniforms(), vertexShader: TOWER_VERT, fragmentShader: TOWER_FRAG, clipping: true, fog: false, side: THREE.DoubleSide });
-      mat.name = name;
-      const mesh = new THREE.Mesh(g, mat);
-      mesh.name = name; mesh.frustumCulled = false; mesh.userData.noAO = true; mesh.userData.retroSkip = true;
-      mesh.onBeforeRender = () => this.follow(mat);
-      return mesh;
-    };
-    // (the lot's angle is -A/1000, as Blocks.building reads it)
-    this.towers = instanced(TOWERS, r => [r[0] / 10, r[5] / 10, r[1] / 10, -r[4] / 1000], r => [r[2] / 10, r[3] / 10, r[6], (r[7] % 4096) / 4096 + 0.0001], 'anaheim-towers');
-    // A bridge is the same kit laid on its side would need another shader: it is a slab between two towers instead,
-    // one short "tower" 4.6 m deep whose plan is the span (its windows are the bridge's own lit deck).
-    this.bridges = instanced(BRIDGES, r => {
+    // One mesh, one draw: every tower, and after them the sky bridges. A bridge is a slab between two towers, so it is
+    // one short "tower" 4.6 m deep whose plan is the span (its windows are the bridge's own lit deck): the same kit, the same
+    // material. (the lot's angle is -A/1000, as Blocks.building reads it)
+    const place = [...TOWERS.map(r => [r[0] / 10, r[5] / 10, r[1] / 10, -r[4] / 1000]), ...BRIDGES.map(r => {
       const x0 = r[0] / 10, z0 = r[1] / 10, x1 = r[2] / 10, z1 = r[3] / 10;
       return [(x0 + x1) / 2, r[4] / 10, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0)];
-    }, r => [Math.hypot(r[2] - r[0], r[3] - r[1]) / 10, r[5] / 10, 4.2, 0.37 + ((r[0] * 7 + r[1]) % 97) / 400], 'anaheim-sky-bridges');
+    })];
+    const size = [...TOWERS.map(r => [r[2] / 10, r[3] / 10, r[6], (r[7] % 4096) / 4096 + 0.0001]),
+      ...BRIDGES.map(r => [Math.hypot(r[2] - r[0], r[3] - r[1]) / 10, r[5] / 10, 4.2, 0.37 + ((r[0] * 7 + r[1]) % 97) / 400])];
+    const g = new THREE.InstancedBufferGeometry(), kit = kitGeometry();
+    g.index = kit.index; for (const k of ['position', 'normal', 'kit', 'kitUv']) g.setAttribute(k, kit.getAttribute(k));
+    g.setAttribute('aPlace', new THREE.InstancedBufferAttribute(new Float32Array(place.flat()), 4));
+    g.setAttribute('aSize', new THREE.InstancedBufferAttribute(new Float32Array(size.flat()), 4));
+    g.instanceCount = place.length;
+    const mat = new THREE.ShaderMaterial({ uniforms: uniforms(), vertexShader: TOWER_VERT, fragmentShader: TOWER_FRAG, clipping: true, fog: false, side: THREE.DoubleSide });
+    mat.name = 'anaheim-towers';
+    this.towers = new THREE.Mesh(g, mat); this.towers.name = mat.name;
+    this.towers.frustumCulled = false; this.towers.userData.noAO = true; this.towers.userData.retroSkip = true;
+    this.towers.onBeforeRender = () => this.follow(mat);
     // The ring: a cylinder strip round the camera, drawn before the opaque world (after the sky and the far range)
     // with its own blending, writing depth where it covers, so the clouds stay behind it and the world in front.
     const rg = new THREE.CylinderGeometry(1, 1, 0.42, 96, 1, true);
@@ -484,7 +478,7 @@ export class Skyline {
     this.ring.name = 'anaheim-far-ring'; this.ring.frustumCulled = false; this.ring.renderOrder = -0.5;
     this.ring.userData.noAO = true; this.ring.userData.retroSkip = true;
     this.ring.onBeforeRender = () => this.follow(rm);
-    this.group.add(this.towers, this.bridges, this.ring);
+    this.group.add(this.towers, this.ring);
     this.group.matrixAutoUpdate = false;
   }
   // Before each frame: the camera in the district's frame (the haze, the ring's centre and its layers' slide) and how
@@ -501,6 +495,6 @@ export class Skyline {
   get triangles() { return (this.towers.geometry.index!.count / 3) * (TOWERS.length + BRIDGES.length) + 192; }
   dispose() {
     this.group.removeFromParent();
-    for (const m of [this.towers, this.bridges, this.ring]) { m.geometry.dispose(); m.material.dispose(); }
+    for (const m of [this.towers, this.ring]) { m.geometry.dispose(); m.material.dispose(); }
   }
 }
