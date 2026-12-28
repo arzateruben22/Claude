@@ -63,7 +63,7 @@ export const HEAT = [
     rig: [
       { from: 0, at: [[0, 'car', [-4.9, 1.82, 0.28]], [45, 'car', [-6.9, 0.43, 0.74]]],
         look: [[0, 'car', [-1.7, 0.12, 0.84]], [45, 'car', [0.4, 0, 1.06]]], fov: [[0, 69], [45, 58]] },
-      { from: 45, at: [[45, 'car', [0.9, 1.05, 1.71]], [90, 'car', [0.1, 0.36, 1.54]]],
+      { from: 45, at: [[45, 'car', [0.9, 1.05, 1.71]], [90, 'car', [0.8, 0.98, 1.67]]],
         look: [[45, 'u0', [0.5, 0, 1.07]]], fov: [[45, 33], [90, 31]] }
     ]
   }, 'The diffuser at white-line height. Look back over the roof to the first light bar.'),
