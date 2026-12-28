@@ -147,7 +147,7 @@ import { SplashView } from './splashView';
 import { mountTagFoot, type TagFoot } from '../ui/tagFoot';
 import type { FootRound } from './footRound';
 import { FOOT } from '../onfoot/lot57/footBot';
-import { edgeAhead, nextCash } from './tagRoute';
+import { edgeAhead, escapeTurn, nextCash, zoneMap } from './tagRoute';
 import { driver, finishSet, ladder, pace } from './tagLadder';
 import { TagBeat } from './tagBeat';
 import { TagDrive } from './tagDrive';
@@ -1075,6 +1075,7 @@ export class Game {
     const t = this.tag;
     if (!t) return null;
     const r = t.rules, p = this.phys, u = t.bot.unit;
+    const edge = r.holder === 0 ? edgeAhead(t.ring, p) : null;
     const bearing = (x: number, z: number) => {
       const dx = x - p.x, dz = z - p.z, rel = p.psi - Math.atan2(dx, dz);
       return { metres: Math.round(Math.hypot(dx, dz)), turn: Math.atan2(Math.sin(rel), Math.cos(rel)) };
@@ -1086,7 +1087,7 @@ export class Game {
       // seconds left in Diamond Boulevard's lot before the bag goes (nothing is banked there); null: not in it
       lotLeft: r.holder === 0 && this.tagInLot ? Math.max(0, TAG.LOT_S - r.camp) / (this.venueState ? TAG.PARKED : 1) : null,
       rivalAt: u ? bearing(u.x, u.z) : null,
-      edge: r.holder === 0 ? edgeAhead(t.ring, p) : null,
+      edge, turn: edge && this.city ? escapeTurn(this.city.graph, this.path, p.s, t.ring, edge) : null,
       dropAt: r.drop && r.holder === 0 ? { ...bearing(r.drop.x, r.drop.z), lane: r.drop.lane } : null,
       // the stash: for the Robber only, until it is taken; the chip back in the car after taking it
       stashAt: r.canStash(0) && !t.result ? bearing(r.stash!.x, r.stash!.z) : null,
@@ -2200,6 +2201,8 @@ export class Game {
     // the menu's Cops & Robbers card: the Platinum Triangle's streets, in the middle of the arena
     const tagStart = mode === 'free' && opts.tag && this.city && !outing;
     if (tagStart && this.city) {
+      // A quick tap can beat the menu's first Retro screen pass. Warm its unlit quad before the first drive frame.
+      if (this.style) this.programs.one(this.style.pass.mat, this.camera, new THREE.Scene(), null);
       const q = this.city.graph.locate(ARENA_START.x, ARENA_START.z, ARENA_START.h);
       this.placeCar(q.path, q.s, q.path.laneOf(q.d), 0);
     }
@@ -6303,7 +6306,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     };
     if (this.city) {
       this.city.map(g, tx, dpr, this.path);
-      if (this.outing) this.outing.map(g,tx,W,dpr);
+      if (this.tag) zoneMap(g, tx, W, k, dpr, this.tag.ring);
+      else if (this.outing) this.outing.map(g,tx,W,dpr);
       else if (this.mode==='free' && !this.routeTarget) {
         g.save();
         g.font='bold '+Math.round(10*dpr)+'px sans-serif';
@@ -6348,7 +6352,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.city) {
       this.routeDrawn=0;
       if (this.streetRoute) this.drawRoute(g,W,k,dpr);
-      if (this.mode==='free' && !this.outing) {
+      if (this.mode==='free' && !this.outing && !this.tag) {
         // A short badge keeps the yellow line and the player arrow in view,
         // including on the 76 px portrait map. The full name is on Park.
         g.save();
@@ -6367,7 +6371,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
         g.restore();
       }
     }
-    g.fillStyle = '#d0141e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr;
+    g.fillStyle = this.tag ? (this.tag.rules.holder === 0 ? '#ffcb31' : '#228bff') : '#d0141e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr;
     const cy = W * 0.62;
     g.beginPath(); g.moveTo(W / 2, cy - 7 * dpr); g.lineTo(W / 2 + 5 * dpr, cy + 5 * dpr); g.lineTo(W / 2, cy + 2 * dpr); g.lineTo(W / 2 - 5 * dpr, cy + 5 * dpr); g.closePath(); g.fill(); g.stroke();
   }

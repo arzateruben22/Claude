@@ -1,5 +1,16 @@
 /* The cockpit keeps its instruments. Leave the glass above the road to the round. */
-.app:has(.tag-hud, .tag-result) :is(.corner, .hud-compass, .hud-clock, .hud-plate, .hud-wrong, .street-prompt, .hud-road, .hud-drift, .hud-bests, .hud-ability, .hud-thrustbtn, .tbar .tbtn:not(.menu)) { display: none !important; }
+.app:has(.tag-hud, .tag-result) :is(.hud-compass, .hud-clock, .hud-plate, .hud-wrong, .street-prompt, .hud-road, .hud-drift, .hud-bests, .hud-ability, .hud-thrustbtn, .tbar .tbtn:not(.menu)) { display: none !important; }
+.app:has(.tag-result) .corner { display: none; }
+.app[data-skin][data-hud]:has(.tag-hud) .corner {
+  left: calc(var(--sa-l) + 14px); top: auto; right: auto; bottom: calc(var(--ctl-b) + var(--nh-steer-h) + 14px);
+  width: 76px !important; height: 76px !important; opacity: 1; transform: none; visibility: visible;
+}
+.app[data-skin][data-hud]:has(.tag-hud[data-zone]) .corner.map { box-shadow: 0 0 0 2px #ffcb31, 0 0 12px #ffbb4177; }
+.app[data-skin][data-hud] .tag-hud[data-zone] .tag-line-ws { color: #ffdc73; }
+@media (min-width: 510px) {
+  .app[data-skin][data-hud]:has(.tag-hud) .corner { top: calc(var(--sa-t) + 9px); bottom: auto; }
+}
+.app[data-skin][data-hud]:has(.tag-hud) .touch-steer:active .touch-knob { background: #fff; box-shadow: 0 0 14px #75dfff; }
 .app[data-skin][data-hud]:has(.tag-hud, .tag-result) .tbar { right: calc(var(--sa-r) + 10px); top: calc(var(--sa-t) + 10px); bottom: auto; }
 .app[data-skin][data-hud] .tag-hud[data-role] {
   --blue: #7bc6ff; --gold: #ffcf4a; --tag-side: var(--blue); --other: var(--gold);
@@ -9,7 +20,7 @@
   box-shadow: inset 0 0 0 1px #d4e4ff4d, inset 3px 0 var(--tag-side), inset -3px 0 var(--other), 0 3px 12px #0006; border-radius: 15px;
 }
 .app[data-skin][data-hud] .tag-hud[data-role="robber"] { --tag-side: var(--gold); --other: var(--blue); background: linear-gradient(112deg,#362611f7,#070d1bfa 43%,#070d1bfa 57%,#123059f7); }
-@media (min-width: 510px) { .app[data-skin][data-hud] .tag-hud[data-role] { left: calc(var(--sa-l) + 62px); } }
+@media (min-width: 510px) { .app[data-skin][data-hud] .tag-hud[data-role] { left: calc(var(--sa-l) + 103px); } }
 .tag-pill { display: grid; grid-template-columns: 1fr 64px 1fr; align-items: center; }
 .tag-pill strong { display: flex; align-items: center; gap: 3px; height: 16px; margin-bottom: 2px; white-space: nowrap; }
 .tag-you { color: var(--tag-side); }

@@ -168,7 +168,14 @@ export function Touch({ input, manual, onShift }: { input: Input; manual: boolea
   return (
     <div className="touch">
       <div className="touch-steer" ref={pad}
-        onPointerDown={(e) => { e.preventDefault(); if (start.current) { refused(e); return; } start.current = { id: e.pointerId, x: e.clientX }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
+        onPointerDown={(e) => { e.preventDefault(); if (start.current) { refused(e); return; }
+          let x = e.clientX;
+          if (input.splashLive) {
+            // In a chase the ends of the pad also steer on contact. Dragging from the middle is unchanged.
+            const box = e.currentTarget.getBoundingClientRect(), side = (x - box.left) / box.width - .5;
+            if (Math.abs(side) > .26) { const amount = .44 * Math.sign(side); steer(amount); x -= 70 * amount; }
+          }
+          start.current = { id: e.pointerId, x }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } }}
         onPointerMove={(e) => { if (!start.current || e.pointerId !== start.current.id) return; if (Number.isNaN(start.current.x)) start.current.x = e.clientX; steer(Math.max(-1, Math.min(1, (e.clientX - start.current.x) / 70))); }}
         onPointerUp={steerUp} onPointerCancel={steerUp} onLostPointerCapture={steerUp}
         aria-label="Steering: drag left or right">

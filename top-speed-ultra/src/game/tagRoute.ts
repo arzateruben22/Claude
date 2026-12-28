@@ -51,3 +51,43 @@ export function edgeAhead(ring: Ring, p: { x: number; z: number; psi: number }) 
   const left = Math.sqrt(Math.max(0, ring.r ** 2 - dx * dx - dz * dz + ahead * ahead)) - ahead;
   return left > 0 && left < 145 ? Math.ceil(left / 10) * 10 : null;
 }
+
+// A divided street may have a long stretch with no turn. Only point to an
+// exit that exists, can be entered from this side and leads back into play.
+export function escapeTurn(g: StreetGraph, path: Path, s: number, ring: Ring, distance: number) {
+  let ahead = path.len - s;
+  for (let n = 0; n < 5 && ahead < distance && ahead <= 120; n++) {
+    const link = g.links[(-path.id - 1) >> 1];
+    if (!link) break;
+    const node = path.id % 2 ? link.to : link.from, h = path.heading(path.len);
+    let straight: Path | null = null, best = .8;
+    for (const road of g.nodes.get(node) ?? []) {
+      if (road === link || road.departure || isVenueRoad(road.label)) continue;
+      const q = road.from === node ? road.path(false) : road.twoWay && road.to === node ? road.path(true) : null;
+      if (!q) continue;
+      const angle = h - q.heading(0), cos = Math.cos(angle);
+      if (cos > best) { straight = q; best = cos; }
+      if (cos < -.55 || cos > .65 || q.len < 25) continue;
+      const a = q.at(Math.min(72, q.len), q.laneCenter(travelLane(road)));
+      if (Math.hypot(a.x - ring.x, a.z - ring.z) < ring.r - 30)
+        return { side: Math.sin(angle) < 0 ? 'left' : 'right', metres: Math.max(0, Math.round(ahead / 10) * 10) };
+    }
+    if (!straight) break;
+    ahead += straight.len;
+    path = straight;
+  }
+  return null;
+}
+
+// Match the warning to a visible gold boundary on the existing heading-up map.
+export function zoneMap(g: CanvasRenderingContext2D, tx: (x: number, z: number) => [number, number],
+                        width: number, k: number, dpr: number, ring: Ring) {
+  const [x, y] = tx(ring.x, ring.z);
+  g.save();
+  g.beginPath(); g.rect(0, 0, width, width); g.moveTo(x + ring.r * k, y);
+  g.arc(x, y, ring.r * k, 0, Math.PI * 2);
+  g.fillStyle = '#ffae143d'; g.fill('evenodd');
+  g.beginPath(); g.arc(x, y, ring.r * k, 0, Math.PI * 2);
+  g.lineWidth = 3 * dpr; g.strokeStyle = '#ffcb31'; g.stroke();
+  g.restore();
+}

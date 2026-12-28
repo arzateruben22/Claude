@@ -10,6 +10,8 @@ import { clamp } from './util';
 export class TagDrive {
   private stalled = 0;
   private backing = 0;
+  private jamX = Infinity;
+  private jamZ = Infinity;
   private turn = 1;
   private readonly eased = {} as Controls;
   played = false;
@@ -40,7 +42,11 @@ export class TagDrive {
     }
     this.stalled = v > -1 && v < 1.8 && p.gear > 0 ? this.stalled + dt : 0;
     if (p.auto && this.stalled > .95) {
-      this.stalled = 0; this.backing = 1.52;
+      // A shallow arc can bring us right back to a stop at the closed end of a connector.
+      // On a repeat, or already at the end, give the front wheels enough room to clear it.
+      const corner = p.s > road.len - 3 || Math.hypot(p.x - this.jamX, p.z - this.jamZ) < 7;
+      this.jamX = p.x; this.jamZ = p.z;
+      this.stalled = 0; this.backing = corner ? 2.4 : 1.52;
       this.turn = Math.sign(Math.abs(angle) > .3 ? angle : centre - p.d) || 1;
     }
     if (p.gear < 0 || v < 0) { c.steer = this.turn; return c; }

@@ -97,8 +97,11 @@ function Direction({ to }: { to: NonNullable<TagView['rivalAt']> }) {
 function hint(v: TagView, touch: boolean) {
   const s = v.splash;
   if (s.loose) return s.locked ? 'Stay close to the bag' : 'Drive over the gold bag';
-  if (v.out) return 'Outside · bag swaps in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
-  if (v.edge && v.lotLeft === null) return 'Turn soon · edge in ' + v.edge + ' m';
+  if (v.out) return 'Bag swaps in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
+  if (v.edge && v.lotLeft === null) {
+    if (v.turn) return 'Turn ' + v.turn.side + (v.turn.metres <= 10 ? ' now' : ' in ' + v.turn.metres + ' m');
+    return 'Swap zone in ' + v.edge + ' m';
+  }
   if (v.wrong) return 'Turn around';
   if (v.lotLeft !== null && v.stashAt) return 'Park for the stash';
   if (v.line.startsWith('Last 15')) return 'Double cash!';
@@ -130,7 +133,7 @@ export const TagHud = forwardRef<TagHandle, { game: Game; touch?: boolean }>(fun
   return <>
     {s.onMe > 0 && <div className="tag-view" key={s.onMe} data-by={s.paintFrom} aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>}
     <Badge game={game} v={v} />
-    <div className="tag-hud" data-role={v.role} data-last={v.last ? '' : undefined} role="group" aria-label="Cops & Robbers">
+    <div className="tag-hud" data-role={v.role} data-zone={v.out || v.edge ? '' : undefined} data-last={v.last ? '' : undefined} role="group" aria-label="Cops & Robbers">
       {v.moment?.cash ? <Bills key={'prize' + v.moment.n} cash={v.moment.cash} mine />
         : v.bank && !v.moment && <Bills key={v.bank.at} cash={v.bank.cash} mine={v.bank.by === 0} />}
       <div className="tag-pill">

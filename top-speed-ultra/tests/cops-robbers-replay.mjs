@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { open, close } from '../control/gfx/freeway-pass4/scripts/lib.mjs';
 
-const { page, errors } = await open({
+const { page, ctx, errors } = await open({
   game: path.resolve(process.argv[2] ?? 'dist/top-speed-ultra.html'), dpr: 1,
   init: () => { window.__copsOpen = true; }, settings: { quality: 'low', style: 'retro' },
 });
@@ -15,6 +15,15 @@ try {
     cancelAnimationFrame(window.__game.raf); // keep inputs attached, advance frames by hand
     window.__game.raf = 0;
   });
+  const cdp = await ctx.newCDPSession(page);
+  const pad = await page.locator('.touch-steer').boundingBox();
+  for (const side of [-1, 0, 1]) {
+    const point = { id: 5, x: pad.x + pad.width * (.5 + .35 * side), y: pad.y + pad.height / 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    assert.equal(await page.evaluate(() => Math.sign(window.__game.input.touch.steer)), side);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert.equal(await page.evaluate(() => window.__game.input.touch.steer), 0);
+  }
   // Count the actual submissions for the mitt, paint, bag, drop and
   // beacon. Exercise the loose bag and the regular drop in separate frames.
   const draws = await page.evaluate(() => {
@@ -77,6 +86,46 @@ try {
     assert.ok(result.moved < 2 && result.t < .075, 'time from before the click leaked into the next round');
     await page.waitForSelector('.tag-hud');
   }
+  // Repeat the same end notification, including at the exact credit boundary.
+  const paid = await page.evaluate(() => {
+    const g = window.__game, payments = [], reward = g.profile.reward;
+    g.profile.reward = function (xp, credits) {
+      payments.push(credits);
+      return reward.call(this, xp, credits);
+    };
+    try {
+      return [[59.99, 0, 0], [79, 20, 0], [80, 20, 0], [60, 0, 1]].map(([active, onFoot, winner]) => {
+        g.endTag(); g.startTag();
+        g.tag.manual = active; g.tag.footTime = onFoot;
+        const message = { kind: 'end', winner };
+        g.tagEvent(message); g.tagEvent(message);
+        return [g.tag.result.credits, payments.splice(0)];
+      });
+    } finally { g.profile.reward = reward; }
+  });
+  console.log('credit gate and repeated end', paid);
+  assert.deepEqual(paid, [[0, []], [0, []], [40, [40]], [20, [20]]]);
+  // This connector used to send the car into exactly the same wall every four seconds.
+  const recovery = await page.evaluate(() => {
+    const g = window.__game, p = g.phys;
+    g.endTag();
+    const path = g.city.graph.locate(-5481, -9353, .82).path;
+    g.placeCar(path, path.len, 2, 0);
+    const x = p.x = -5470.86, z = p.z = -9337.77;
+    p.psi = path.heading(path.len) - .3; p.d = 4.46;
+    g.traffic.clearAround(x, z, 80);
+    g.tagFirst = 1; g.startTag();
+    g.input.touch.active = g.input.touch.splash = g.input.town = true;
+    let reverse = false;
+    for (let i = 0; i < 30 * 8; i++) {
+      g.input.update(1 / 30, Math.abs(p.vx));
+      g.fastForward(3.9 / 120); g.time += 1 / 30;
+      reverse ||= p.vx < -1;
+    }
+    return { reverse, start: path.id, road: g.path.id, metres: Math.hypot(p.x - x, p.z - z) };
+  });
+  console.log('recovery', recovery);
+  assert.ok(recovery.reverse && recovery.start !== recovery.road && recovery.metres > 30);
   assert.deepEqual(errors, []);
 } finally {
   await close();
