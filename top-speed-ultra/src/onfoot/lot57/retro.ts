@@ -220,14 +220,17 @@ if ( uLotNeon > 0.004 ) {
 #ifndef HD_NEON_K
 #define HD_NEON_K 1.0
 #endif
+#ifndef HD_COAT
+#define HD_COAT 1.0
+#endif
 #ifdef USE_CLEARCOAT
-  outgoingLight += uLotNeon * HD_NEON_K * mix( 1.0, 0.35, hTrim ) * material.clearcoat * nC * exp( - pow2( ( nR.y + 0.03 ) / 0.34 ) ) * ( 0.06 + 0.3 * nG );
+  outgoingLight += uLotNeon * HD_NEON_K * HD_COAT * mix( 1.0, 0.35, hTrim ) * material.clearcoat * nC * exp( - pow2( ( nR.y + 0.03 ) / 0.34 ) ) * ( 0.06 + 0.3 * nG );
 #endif
 #ifdef HD_GLASS
   // (a raked screen looks up over the lines: their glow lies in it as a faint haze, or it is a black hole)
   outgoingLight += uLotNeon * ( nC * 0.6 + vec3( 0.3, 0.14, 0.75 ) * 0.4 ) * exp( - pow2( ( nR.y + 0.1 ) / 0.7 ) ) * ( 0.04 + 0.24 * nG );
 #endif
-  outgoingLight += uLotNeon * HD_NEON_K * ( nL * nF + diffuseColor.rgb * mix( vec3( 0.5, 0.36, 1.0 ), vec3( 0.9, 0.8, 1.0 ), 0.5 + 0.5 * nN.y ) * 0.075 );
+  outgoingLight += uLotNeon * HD_NEON_K * ( nL * nF * HD_COAT + diffuseColor.rgb * mix( vec3( 0.5, 0.36, 1.0 ), vec3( 0.9, 0.8, 1.0 ), 0.5 + 0.5 * nN.y ) * 0.075 );
 }
 #include <opaque_fragment>`;
 /** what its glass leaves in the frame's alpha (the rest of it: 0; the world: 1) */
@@ -375,6 +378,8 @@ export class Toon {
     const D = t.defines = { ...t.defines } as Record<string, string>;
     if (kind === 'vent') D.HD_DARK = '0.25'; else if (kind === 'badge') D.HD_DARK = '1.0'; else if (kind === 'disc') D.HD_NEON_K = '0.15';
     if (m.name === 'paint') { D.HD_PAINT = ''; t.clearcoatRoughness = Math.max(0.16, t.clearcoatRoughness ?? 0); }
+    // (a black lacquer on flat walls mirrors its own lines after dark, monarch-mats.ts: this band over them turned a whole side blue or pink)
+    if (m.userData.hdCoat !== undefined) D.HD_COAT = (m.userData.hdCoat as number).toFixed(2);
     if (m.name.startsWith('glass')) { D.HD_GLASS = ''; if (m.blending !== THREE.AdditiveBlending) { t.blendSrcAlpha = THREE.ConstantAlphaFactor; t.blendAlpha = Math.min(1, HD_PANE / Math.max(0.01, m.opacity)); } }
     // (Low: the fine relief of its carbon, tyres and leather is finer than a pixel here: left out, some 3 MB of maps the page never had)
     if (!t.metalnessMap) { if (t.roughnessMap) t.roughness = m.metalness! > 0.5 ? 0.35 : 0.65; t.normalMap = t.roughnessMap = null; if (t.clearcoatNormalMap) t.clearcoatNormalMap = null; }
@@ -384,7 +389,7 @@ export class Toon {
       if (t.isMeshStandardMaterial) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', HD_PARS).replace('#include <lights_physical_fragment>', HD_DISC).replace('#include <lights_fragment_maps>', HD_SKY).replace('#include <aomap_fragment>', HD_SHADE).replace('#include <opaque_fragment>', HD_NEON);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHdShift;').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.xy += uHdShift * gl_Position.w;');
     };
-    t.customProgramCacheKey = () => 'lot57-hd|' + key;
+    t.customProgramCacheKey = () => 'lot57-hd|' + key + (D.HD_COAT ?? '');
     this.keep(this.hd, m, t, false);
     return t;
   }
