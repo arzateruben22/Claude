@@ -2666,3 +2666,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   (`owner-refs/launch/`), four-view sheets of Danny, Jordy, Kate and Tyrone, an open push hand from the seat, and four icon ideas
   (`images/chatgpt-launch-2026-12-28/`). Drafts: nothing chosen yet. The push hand is added to the hands brief as its target.
   Earlier, ~1:50 PM, the owner asked what Locked In does and what ChatGPT could be doing ("Well send me a prompt", "Bro all in one go").
+- ~2:25 PM PT: "Go with the police lights icon". `images/chatgpt-launch-2026-12-28/05-4-in-pursuit.png` is the app icon
+  (`ios-app/assets/icon-1024.png` and the Xcode icon set). `npm run icons` would draw the old mark over it: the script now leaves the icon alone.
