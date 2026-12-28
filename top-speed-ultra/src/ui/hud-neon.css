@@ -103,6 +103,28 @@
 .app[data-skin][data-hud="pl"] .hud-mph { font-size: 43px; line-height: 35px; }
 .app[data-skin][data-hud="pl"] .nx-arc { top: -7px; transform: scale(1.277); transform-origin: 0 0; }   /* the wider plate: the arc spans it too */
 
+/* the message line under the numbers: the number gives it its room, so the plate covers no more of the road than it may (12.5 %
+   upright, where only Pursuit has both rows all the time; on its side the top row ends within 26 %) */
+.app[data-skin][data-hud="pp"][data-heat] .hud-plate > .hud-speed { height: 54px; }
+.app[data-skin][data-hud="pp"][data-heat] .hud-row { height: 37px; }
+.app[data-skin][data-hud="pp"][data-heat] .hud-mph { font-size: 46px; line-height: 37px; }
+.app[data-skin][data-hud="pp"][data-heat] .hud-floor[data-under] { height: 21px; bottom: -24px; }
+.app[data-skin][data-hud="pl"] .hud-plate { padding: 7px 12px 6px; gap: 2px; }
+.app[data-skin][data-hud="pl"] .hud-plate > .hud-speed { height: 42px; }
+.app[data-skin][data-hud="pl"] .hud-row { height: 27px; }
+.app[data-skin][data-hud="pl"] .hud-mph { font-size: 35px; line-height: 27px; }
+.app[data-skin][data-hud="pl"] .nx-arc { top: -9px; }
+.app[data-skin][data-hud="pl"] .hud-stats { max-height: 17px; }
+.app[data-skin][data-hud="pl"][data-heat] .hud-floor[data-under] { height: 18px; bottom: -20px; font-size: 13px; }
+/* upright with a place's name in the arrival too (three lines): the number as on its side */
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) { padding-block: 7px 5px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) > .hud-speed { height: 41px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) .hud-row { height: 26px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) .hud-mph { font-size: 34px; line-height: 26px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) .nx-arc { top: -7px; }
+/* upright with a route in Free Drive: the turn and the arrival are the numbers (an errand keeps its clock) */
+.app[data-skin][data-hud="pp"]:not([data-heat]) .hud-plate:has(.hud-nav:not([hidden])) .hud-stats:not([data-errand]) { display: none; }
+
 /* ---------------------------------------------------------------- Pause and View: one capsule of two 44 px keys */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .tbar { isolation: isolate; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .tbar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 14px; }
@@ -121,7 +143,7 @@
    are a little distracting when playing, put those elsewhere"): the last line of the top-left card, always there in a drive and
    always as high, so the card never changes for a message. At rest the road's name, dim; a message takes its place with a
    150 ms fade (HUD.tsx) and no box, no glow, no slide; only the SWAT wall's count and WRONG WAY have the red band of "Min 175" */
-.app[data-skin] .hud-tl > .hud-msg { order: 99; position: relative; display: flex; align-items: center; gap: 5px; height: 18px; margin: 0 -6px 1px; padding: 0 6px; overflow: hidden; border-radius: 6px; white-space: nowrap;
+.app[data-skin] .hud-tl > .hud-msg { order: 99; position: relative; display: flex; align-items: center; gap: 5px; height: 18px; margin: -1px -6px -2px; padding: 0 6px; overflow: hidden; border-radius: 6px; white-space: nowrap;
   font: 600 12px/18px var(--hud-sans); letter-spacing: 0; text-transform: none; color: var(--mc, #fff); font-variant-numeric: tabular-nums; }
 .hud-msg-text, .hud-msg .hud-roadname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hud-msg .hud-roadname { font-weight: 500; color: var(--nx-dim); }
@@ -137,9 +159,10 @@
 .hud-msg .hud-drift b { font-weight: 700; color: #ff93e4; }
 .hud-msg .hud-drift em { min-width: 3.2ch; }
 .hud-msg .hud-drift[data-state="link"] { opacity: 0.75; }
+@media (max-width: 350px) { .app[data-skin] .hud-tl > .hud-msg { gap: 3px; padding: 0 4px; } .hud-msg .hud-drift { gap: 5px; } .hud-msg .hud-drift-p { display: none; } .hud-msg-ico svg { width: 11px; height: 11px; } }
 /* a desktop: the foot of the numbers' card, on the same glass (it stays when a Minimal HUD tucks the numbers away) */
-.app[data-skin][data-hud="desk"] .hud-tl > :is(.hud-stats, .hud-msg) { width: 264px; box-sizing: border-box; }
-.app[data-skin][data-hud="desk"] .hud-tl > .hud-msg { height: 34px; margin: 0; padding: 0 14px; border-radius: 12px; font-size: 14px; line-height: 34px; background: var(--nx-glass); }
+.app[data-skin][data-hud="desk"] .hud-tl > :is(.hud-stats, .hud-msg) { min-width: 264px; align-self: stretch; box-sizing: border-box; }
+.app[data-skin][data-hud="desk"] .hud-tl > .hud-msg { height: 34px; margin: -8px 0 0; padding: 0 14px; border-radius: 12px; font-size: 14px; line-height: 34px; background: var(--nx-glass); }
 .app[data-skin][data-hud="desk"] .hud-tl > .hud-msg:is([data-kind="swat"], [data-kind="wrong"]) { background: #c9142e; }
 
 /* ---------------------------------------------------------------- the map: one ring of light, the letters bare on it */
@@ -333,7 +356,7 @@
   .app[data-skin][data-hud="pp"][data-heat] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 200px); }
   .app[data-skin][data-hud="pp"][data-heat] .tbar { right: calc(var(--sa-r) + 136px); }
 }
-@media (max-width: 350px) { .app[data-skin][data-hud="pp"] .hud-heat { top: calc(var(--sa-t) + 112px); width: 100px; padding: 7px; } }
+@media (max-width: 350px) { .app[data-skin][data-hud="pp"] .hud-heat { top: calc(var(--sa-t) + 112px); width: 116px; padding: 7px; } }
 .app[data-skin][data-hud="pp"] .hud-heat b { font-size: 15px; white-space: nowrap; }
 .app[data-skin][data-hud="pp"][data-heat="5"] .hud-heat b { font-size: 13px; letter-spacing: -0.02em; word-spacing: -2px; }
 .app[data-skin][data-hud="pp"] .hud-heat :is(.heat-haz, .heat-haz i) { height: 14px; }
@@ -341,6 +364,13 @@
 .app[data-skin][data-hud="pp"] .hud-heat .heat-pilot > span { flex: 0 0 100%; padding-left: 19px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust { gap: 3px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust i { height: 4px; }
+/* (2026-12-27: it is always as high as with a danger's lanes in it, so it does not jump as they come and go) */
+.app[data-skin] .hud-heat { align-content: start; }
+.app[data-skin][data-hud="desk"] .hud-heat { top: calc(var(--sa-t) + 14px); min-height: 78px; column-gap: 4px; }   /* (the road's sign and the score box were over it) */
+.app[data-skin][data-hud="desk"] .hud-heat em { white-space: nowrap; }
+.app[data-skin][data-hud="pp"] .hud-heat { min-height: 88px; }
+.app[data-skin][data-hud="pl"] .hud-heat { min-height: 66px; }
+.app[data-skin][data-hud="pl"][data-heat="5"] .hud-heat { min-height: 81px; }
 /* (too slow: the red strip in the speed box says "Min 125", so the box does not say "125+ mph!" too; what is left counts down) */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-min] em { display: none; }
 /* (and the Busted bar lies along the box's own foot, so a hazard's lanes still fit inside the picture's 12.5%) */

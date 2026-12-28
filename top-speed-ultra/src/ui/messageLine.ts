@@ -21,7 +21,11 @@ export function turns(text: string, width: number, measure: (s: string) => numbe
       if (add(s, ' ')) continue;
       flush();
       if (add(s, '')) continue;
-      for (const w of s.split(' ')) if (!add(w, ' ')) { flush(); line = w; }     // (one word wider than the line is cut with dots: styles.css)
+      // words, as evenly as they fall: no turn of one word left over
+      const wrap = (max: number) => { const rows: string[] = []; for (const w of s.split(' ')) { const k = rows.length - 1; if (k >= 0 && measure(rows[k] + ' ' + w) <= max) rows[k] += ' ' + w; else rows.push(w); } return rows; };     // (one word wider than the line is cut with dots: hud-neon.css)
+      let rows = wrap(width); const n = rows.length;
+      for (let max = width * 0.95; max > width * 0.5; max -= width * 0.05) { const r = wrap(max); if (r.length > n) break; rows = r; }
+      out.push(...rows.slice(0, -1)); line = rows[n - 1];
     }
   }
   flush();

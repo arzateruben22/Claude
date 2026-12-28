@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-28, messages off the road (branch, not released)
+- **The owner, 11:29 PM PT, with a picture of Pursuit at Heat 5:** "The message pop ups are a little distracting when playing, put those elsewhere like that seat message etc" (seat = SWAT).
+- **Now:** in a drive every message is the last line of the top-left card. It is always there and always as high; at rest it says the road, dim ("I-405 North"). A message fades in over it (150 ms; at once with reduced motion). Order: SWAT count, alerts, WRONG WAY, police radio, results and first-time power-up words, rewards, tips. What does not fit follows as a second turn.
+- **What moved into the line, or went:** the SWAT tab on the left edge (now a red band, "SWAT wall left, 4 s", then "now"; 320 px wide: "SWAT left 4 s"); the police radio's box (only words the cards do not already show); all notices; WRONG WAY; the green road sign and the road's name under the map; the drift readout; the clean-minute box under the map (a row in the numbers' card on a desktop, gone on a phone); "Slide up to drift"; an outing's result (its two buttons stay, under the card). The errand's exit is a row in the card.
+- **Left as it was:** buttons, map, mirror, route card, the outing's start card and the way back to the freeway (both are buttons), and Cops & Robbers' own card (that mode is switched off).
+- **The Heat card:** the far left lane is shut from the wall's call until you are past it, also with a roadblock's lanes; the card keeps its height when the lanes come and go. On a desktop it moved up to the top edge. "Too slow" is shorter: "Too slow · Hold 150+ mph".
+- **New test:** `tests/messages-off-road.mjs`: every kind of message at five sizes; no words outside the cards and controls; the cards' boxes the same before, during and after; 12 px, 4.5:1.
+- **The room for it:** the phone's limits are unchanged. In Pursuit upright and with the phone on its side the speed number is a step smaller; upright with a route in Free Drive, distance and best speed are not shown.
+- **Tests on this build:** the new test, hud-map and the types pass. On builds a few style changes older: notices 32/32, power-tips, swat-tab, swat-board, swat-wall 17/17, pursuit-crazier 60/60, menu-layers (HUD, upright). anaheim-card passes (it reads the source).
+- **Open:** the phone group's 'follow the route' fails inside the group at 390x760 (the card reaches into the open view); with only the Go to checks before it, it passes; 'pause screen' timed out once in a partial run, not looked into; the rest of the phone group was stopped before its end. 'Heat 5's shout' failed once in the pursuit group on a busy machine, not compared with the old build. turn-phone's tip, drive-journeys, no-new-programs and the frame scripts were changed or touch this and were not run. No real iPhone.
+
 ## 2026-12-27, 10:11 PM PT: v119 is live (both links), built from dc3bf1694
 - **Without the Rovente's new front.** The owner wrote at 9:54 PM PT over a close-up of it: "That needs to be structured not curved etc". It is being rebuilt with straight edges and flat faces and goes live as its own update. Everything else that was ready went out now.
 - **Pursuit:**
