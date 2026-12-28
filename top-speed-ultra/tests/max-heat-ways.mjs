@@ -8,13 +8,16 @@ import { DT } from './max-heat-sim.mjs';
 const EVERY = 12, KEEP = 100, STEP = EVERY * DT;       // a look every 0.1 s, ten seconds of them
 const CELL = 0.15, LAT = 5, PULL = 7.5;                // across the road: cells (m), the most sideways speed (m/s) and how quickly it comes
 export class Ways {
-  constructor(g) { this.g = g; this.log = []; this.n = 0; }
+  /** long: a SWAT wall's length along the road, m (CHASE.swat.long) */
+  constructor(g, long = 22) { this.g = g; this.long = long; this.log = []; this.n = 0; }
   /** once a step, after it */
   note() {
     if (this.n++ % EVERY) return;
     const g = this.g, p = g.phys, P = g.path, cars = [];
     if (this.log.length && this.log[this.log.length - 1].path !== P) this.log.length = 0;      // (another road: its cars are others)
     for (const c of g.traffic.cars) { const ds = c.s - p.s; if (c.path === P && ds > -25 && ds < 520 && (!c.cop || c.order || c.blockFor)) { const k = g.traffic.classes[c.cls]; cars.push({ id: c.id, s: c.s, d: c.d, v: c.v, hl: k.len / 2, hw: k.wid / 2 }); } }
+    // (the SWAT wall stands in the far left lane: something to get past like a parked car, from its front `s` on)
+    for (const w of g.chase.wall?.list ?? []) if (w.live && w.path === P && w.s - p.s < 520 && w.s + this.long - p.s > -25) cars.push({ id: -w.id, s: w.s + this.long / 2, d: w.d, v: 0, hl: this.long / 2, hw: w.wid / 2 });
     this.log.push({ path: P, s: p.s, d: p.d, v: p.vx, cars }); if (this.log.length > KEEP) this.log.shift();
   }
   /** a line from `back` s ago to `on` s after that, the speed changing by `a` m/s2 up to `most` (or down to 0); null: not that much is kept */
