@@ -3,6 +3,7 @@
 // the painted strut between the last two is the skin that is left. One gold line under the lamps, a thin carbon lip. The bonnet
 // in flat planes with its two ducts. Everything set into the skin is placed by hand (rigid) in the car's frame, on
 // skin(x, y), the depth of the uncut nose there.
+import { cornerCut, lowerFace, mouthCut } from './rovente-mouth';
 import { BufferAttribute } from 'three';
 import { clamp, gridGeo, lerp, sstep, v3, type Kit, type V3 } from './car-kit';
 
@@ -24,8 +25,6 @@ export const lampLo = sweep([[LX0, 0.334], [0.45, 0.34], [0.6, 0.349], [0.74, 0.
 export const lampUp = sweep([[LX0, 0.335], [0.4, 0.377], [0.55, 0.425], [0.72, 0.464], [0.85, 0.489], [LX1, 0.5035]]);
 /** each over 0 inside its opening, under 0 where the skin stays (metres, roughly the distance to its edge) */
 export const lampCut = (ax: number, y: number) => Math.min(lampUp(ax) - y, y - lampLo(ax), ax - LX0, LX1 - ax) * 0.95;
-export const mouthCut = (_ax: number, _y: number) => -1;
-export const cornerCut = (_ax: number, _y: number) => -1;
 /** over 0 where the face's skin is taken away (before the nose's warp, which moves z alone) */
 export const faceCut = (ax: number, y: number, z: number) => (z > -1.6 ? -1 : Math.max(lampCut(ax, y), mouthCut(ax, y), cornerCut(ax, y)));
 /** the lamps' soft glow on the bowl behind the arrows, 0 to 1 (car-body.ts paints it into the lamp map's right half) */
@@ -138,6 +137,7 @@ function nostril(p: Place, top: (ax: number, z: number) => V3, well: V3, add: (k
 }
 
 export function roventeNose(kit: Kit, skin: (ax: number, y: number) => number, top: (ax: number, z: number) => V3, high: boolean, led: Strip, beam: V3, well: V3) {
+  lowerFace(kit, skin, high);
   // a point of the uncut skin seen from ahead (x > 0), moved `off` out along its normal (in, if negative)
   const on = (x: number, y: number, off = 0) => {
     const e = 0.004, z = skin(x, y), a = Math.max(0, x - e), n = v3((skin(x + e, y) - skin(a, y)) / (x + e - a), (skin(x, y + e) - skin(x, y - e)) / (2 * e), -1).normalize();

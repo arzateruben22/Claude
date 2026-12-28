@@ -772,7 +772,7 @@ const SCARLATTA: ShapeParams = {
   // the fender pods stand up sooner off the nose, so their fronts carry the lamps; (pass 3: and the haunch: the
   // shoulder dips to 0.70 m at the door and climbs to 0.92 m over the rear wheel)
   FH: keyed(nosed(HYPER.FH, -1.8, [[-2.43, 0.36], [-2.33, 0.46], [-2.2, 0.565], [-2.05, 0.635], [-1.88, 0.69]]), -0.5, [[-0.4, 0.715], [-0.05, 0.7], [0.35, 0.725], [0.75, 0.81], [1.05, 0.88], [1.3, 0.949], [1.56, 0.973], [1.8, 0.967], [1.95, 0.945], [2.1, 0.925], [2.2, 0.913], [2.29, 0.903]]),
-  nose: { R: 0.28, p: 2.6, Ry: 0.03, tuck: 0.1, tuckY: 0.36 },
+  nose: { R: 0.28, p: 2.6, Ry: 0.03, tuck: 0.05, tuckY: 0.36 },
   noseV: undefined, planSweep: { z0: -1.7, k: [[0, 1], [0.15, 0.88], [0.31, 0.7], [0.45, 0.56], [0.6, 0.45], [0.75, 0.36], [0.85, 0.3], [0.92, 0.26], [1.0, 0.2]] },
   // (Sunday's cars pass B, the owner's direction for the hood from the seat, owner-refs/briefs/hypercar-hood-seat-2026-12-03.md,
   // "the same principle for the rovente": from the driver's eye the ridge's far end, 10 cm over the deck near the nose,
@@ -806,7 +806,7 @@ const SCARLATTA: ShapeParams = {
   cornerIntake: null,
   // the black slot low in the middle of the chin (the front cap's opening, its honeycomb behind it)
   noseIntake: [[-0.4, 0.105], [0.4, 0.105], [0.38, 0.165], [-0.38, 0.165]],
-  finFwd: 0, faceStations: [0.012, 0.3, 0.02, 0.034],
+  finFwd: 0, faceStations: [0.012, 0.3, 0.024, 0.036],
   // the thin splitter, its edge lit gold (the LED family below): no end fences, no raised step
   splitter: { w: 1.88, d: 0.52, proud: 0.09, canards: false }, splitterFence: [0, 0], splitterStep: undefined,
   // the side: one scooped opening behind the door. The door's scoop runs deeper and ends in a steep wall (0.14 m of it,

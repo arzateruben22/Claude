@@ -282,7 +282,7 @@ function makeBody(P: ShapeParams) {
   const frontAt = (ax: number, y: number) => {
     let lo = P.fangs ? ZF : ZF - 0.02, hi = ZF + 0.9;   // (the Rovente's nose is closed at ZF: from ahead of it, all set into its face stood 2 cm off the paint)
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (holds(m, ax, y)) hi = m; else lo = m; }
-    return (lo + hi) / 2;
+    return P.fangs ? Math.max((lo + hi) / 2, ZF) : (lo + hi) / 2;
   };
   const frontSkin = (x: number, y: number, off: number, nOut?: V3) => {
     const ax = Math.abs(x), s = Math.sign(x) || 1, e = 0.004, a0 = Math.max(0, ax - e);
@@ -607,7 +607,7 @@ function makeBody(P: ShapeParams) {
       if (P.fangs && c.z < -1.5) {
         const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.045;
         if (vent || face) {
-          const fine = high ? 0.02 : 0.034;
+          const fine = high ? 0.033 : 0.034;
           const f = (x: number, y: number, z: number) => Math.max(vent ? ventCut(x, z) : -1, face ? faceCut(x, y, z) : -1);
           fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, f, fine); fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, f, fine);
           continue;
