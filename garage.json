@@ -1,0 +1,11 @@
+{
+ "file": "garage.mp4",
+ "title": "The Garage: cars, badges, colours, and the Founder Edition",
+ "shows": "The row of cars with rarity badges (Common, Rare, Epic, Ultra); the Tempesta chosen; the colour list with its badges; Afterglow and Aurora tried on the car; then the OC Hypercar Founder Edition: its reveal on the turntable, its emblem and number plate, and the dial that burns past 150 mph.",
+ "driving": "script",
+ "setUp": "A made-up player set up by a script; taps and scrolls made by a script. The sound is the game's own menu music. The player owns four cars and the Founder Edition. The plate number 042 / 333 and its emblem are an example, not a real sale. The two colours are only tried on, not owned.",
+ "look": "Ultra",
+ "seconds": 20,
+ "feature": "The new Garage with rarity badges and the Founder page",
+ "check": "garage.mp4: 1920x1080, 60 fps, 20.0 s, 8.3 MB, sound aac 2 ch; no black stretch; the picture rests between taps (a menu); mean_volume: -21.8 dB max_volume: -6.9 dB"
+}

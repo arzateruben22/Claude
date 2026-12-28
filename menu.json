@@ -1,0 +1,11 @@
+{
+ "file": "menu.mp4",
+ "title": "The home screen: the neon street and the three modes",
+ "shows": "Home with the neon street moving behind the car. Four cars picked one after another: Rossini GT, Folata, Vela E, Tempesta. Then the three modes: Free Drive, Pursuit, and Cops & Robbers grey under static with COMING SOON.",
+ "driving": "script",
+ "setUp": "A made-up player set up by a script; taps and scrolls made by a script. The sound is the game's own menu music. The player owns those four cars. Nobody is driving: the street is the menu's own four-second moving picture, taken in the game.",
+ "look": "Ultra",
+ "seconds": 16,
+ "feature": "Home with the moving neon street",
+ "check": "menu.mp4: 1920x1080, 60 fps, 16.0 s, 18.0 MB, sound aac 2 ch; no black or frozen stretch; mean_volume: -21.8 dB max_volume: -6.9 dB"
+}

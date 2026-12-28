@@ -1,0 +1,11 @@
+{
+ "file": "prize-case.mp4",
+ "title": "A prize case: the odds, the opening, the prize",
+ "shows": "Rewards, one unopened After Hours Case, its exact odds (60 / 30 / 9 / 1 %) with every item, the case opened for $0.00, and the prize: Coastline, a Common outfit.",
+ "driving": "script",
+ "setUp": "A made-up player set up by a script; taps and scrolls made by a script. The sound is the game's own menu music. The player was given one free case and 320 gems. The prize is the game's own random draw at the odds shown, first full recording, not picked. The small line under the title that says this build is in test mode with no charges was hidden for the recording.",
+ "look": "Ultra",
+ "seconds": 18,
+ "feature": "After Hours Cases with fixed, shown odds",
+ "check": "prize-case.mp4: 1920x1080, 60 fps, 18.0 s, 3.2 MB, sound aac 2 ch; no black stretch; the picture rests between taps (a menu); mean_volume: -21.9 dB max_volume: -6.6 dB"
+}
