@@ -709,7 +709,9 @@ function makeBody(P: ShapeParams) {
           // (the hypercar: its sunken bonnet runs lower than the well's top by the humps' inner sides, so the liner
           // stays under the skin there, or it stood up through the bonnet as a dark wall, seen from the seat too)
           const cap = (x: number, yy: number) => (hyperWell ? Math.min(yy, body.top(z, x) - 0.012) : yy);
-          rowsL.push([v3(sd * xo, cap(xo, y), z), v3(sd * 0.47, cap(0.47, y), z)]);
+          // (fangs, the Rovente: columns between, so only the liner's inner edge follows the bonnet down beside its ridge and
+          // the rest stays clear of the turned tyre)
+          rowsL.push((P.fangs && A.z < 0 ? [xo, 0.66, 0.6, 0.55, 0.51, 0.47] : [xo, 0.47]).map((x) => v3(sd * x, cap(x, y), z)));
         }
         kit.add('liner', gridGeo(rowsL, { flip: sd > 0 }), null, 0.2);
         // inner wall of the well
