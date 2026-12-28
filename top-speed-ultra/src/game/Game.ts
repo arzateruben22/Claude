@@ -4202,6 +4202,7 @@ export class Game {
     finally { this.warming--; this.lastDrawn = 0; this.last = performance.now(); }
   }
   private restoreGpu() {
+    this.cabinShade.stale();
     // A frame drawn between the loss and its event throws inside three and leaves the renderer aimed at a target of the
     // old context (seen: the shadow map). Retro's pass puts back the target it found and drew there: a black screen.
     this.renderer.setRenderTarget(null);
@@ -4811,6 +4812,7 @@ export class Game {
     if (this.covered) {
       this.stageDrew = false;
       this.probe.apply(false);
+      this.cabinShade.off();
       this.stageFrame(dt);
       if (this.stageDrew || !this.coverClean) {
         const r = this.renderer, c = r.getClearColor(this.tmpColor).getHex(), a = r.getClearAlpha();
@@ -4843,6 +4845,7 @@ export class Game {
       g.rush.value = REDUCED_MOTION || this.paused || this.attract || this.intro || this.photo || this.venueState || this.city ? 0 : clamp((this.phys.vx - 38) / 45, 0, 1); g.rushFrom.value = inside ? 0.6 : 0.3; }
     if (this.grade) this.grade.time.value = (now / 1000) % 1000;   // the grain moves every frame, paused or not
     this.probe.apply(false);                            // (the car's materials are the stage's too: the sky's map for its pictures)
+    this.cabinShade.off();                              // (and the cabin's own shadow is the drive's alone: the stage, the probe and the mirrors draw without it)
     this.stageFrame(dt);                                // the garage's reveal stage and the showroom's stills, under this frame's own render
     this.probe.apply(this.probeEvery() > 0);            // the place's map on the car for the game's own views
     const crossing=this.trafficCamera && (this.approach ?? this.departure);
@@ -4888,7 +4891,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
     // the cabin's own shadow of the sun (High and Ultra's own look, from the seat, shadows on)
     const sunUp = this.env.sun.castShadow && this.temporal && this.env.film ? Math.min(1, this.env.sun.intensity / 0.4) : 0;
-    if (sunUp > 0 && this.renderer.shadowMap.enabled && this.car.cabinShown && !this.onFoot) this.cabinShade.update(this.renderer, this.car.body, this.env.sunDir, this.car.wheelTurn, sunUp);
+    if (sunUp > 0 && this.renderer.shadowMap.enabled && this.car.cabinShown && !this.onFoot) this.cabinShade.update(this.renderer, this.car.body, this.env.sunDir, this.car.wheelTurn, this.car.armsMark, this.car.shapeRev, sunUp);
     else this.cabinShade.off();
     if (this.composer) {
       const c = this.composer;
@@ -6806,7 +6809,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.temporal?.release();
       if (this.dev.phone) this.style?.pass.target.dispose();
     }
-    if (retired || !this.temporal) this.cabinShade.release();
+    if (retired || !this.temporal || !this.renderer.shadowMap.enabled) this.cabinShade.release();
     if ((retired || !this.renderer.shadowMap.enabled) && this.env.sun.shadow.map) {
       this.env.sun.shadow.map.dispose();
       this.env.restoreShadows();

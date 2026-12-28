@@ -246,6 +246,10 @@ export class PlayerCar {
   /** the steering wheel's angle as drawn, and whether the seat's cabin is (Game: the cabin's own shadow) */
   get wheelTurn() { return this.wheelAngle; }
   get cabinShown() { return !!this.interior && this.interior.group.visible; }
+  /** goes up whenever the body's parts are built again or shown and hidden (the cabin's shadow gathers its casters again) */
+  shapeRev = 0;
+  /** one number that moves when the arms do (a gesture, the door's reach, getting out): the cabin's shadow is drawn again */
+  get armsMark() { const a = this.arms; if (!a) return 0; let m = this.leaving ? this.leaving.turn : 0; for (let i = 0; i < a.sunPoints.length; i++) { const p = a.sunPoints[i]; m += p.x + 2 * p.y + 3 * p.z; } return m; }
   private sus = { p: 0, pv: 0, r: 0, rv: 0, h: 0, hv: 0 };
   // the switched lamps (the hypercar's): its turn signals, reversing lamps and the stop light's haze, shown only while lit
   private lamps: { L: THREE.Object3D | null; R: THREE.Object3D | null; rev: THREE.Object3D | null; glow: THREE.Object3D | null } = { L: null, R: null, rev: null, glow: null };
@@ -381,7 +385,7 @@ export class PlayerCar {
     let t = performance.now();
     const ext = buildCar({ car: c.car, paint: c.paint, quality: outsideOf(c), materials: c.quality, cabin: 'full', wheels: false, edition: c.edition, doorMirror: true });
     this.stats.carMs = Math.round(performance.now() - t);
-    this.exterior = ext; this.body.add(ext);
+    this.exterior = ext; this.body.add(ext); this.shapeRev++;
     // (and the body's low trims, wholly under the cabin's floor: the Brio's carbon sills and splitter drew leaf-shaped
     // blobs into its footwell that changed every frame; the car's shadow on the road is the shell's and the wheels')
     ext.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.castShadow) return; m.geometry.computeBoundingBox(); if (m.geometry.boundingBox!.max.y < 0.5) m.userData.retroNoCast = true; });
@@ -391,7 +395,7 @@ export class PlayerCar {
     const ck = cabin || !this.interior ? cockpitFor(this.custom, { car: c.car, paint: c.paint, quality: c.quality, mirrors: c.mirrors, body: false, edition: c.edition, ...(typeof c.serial === 'number' ? { serial: c.serial, plaque: plaqueNumber(c.serial) } : {}) }) : this.interior;
     if (ck !== this.interior) {
       this.stats.cockpitMs = Math.round(performance.now() - t);
-      this.interior = ck; this.body.add(ck.group);
+      this.interior = ck; this.body.add(ck.group); this.shapeRev++;
       noRetroCast(ck.group);
       cabinReceives(ck.group);
       ck.wheel.rotation.z = this.wheelAngle;
@@ -567,6 +571,7 @@ export class PlayerCar {
     armsNeon(this.arms.group);   // (neon pass 5: the street's signs on them, as on the cabin)
     if (c.character === 'luna' || c.character === 'chad') armsFill(this.arms.group);
     this.arms.group.position.copy(this.armsAt);
+    this.shapeRev++;
     this.arms.setWheelAngle(this.wheelAngle);
     this.arms.wear?.(this.splasher.group);
     if (this.guard) this.arms.setPose(this.guard, true);
@@ -624,6 +629,7 @@ export class PlayerCar {
   // The live mirrors only render from the seat: from outside they are a few pixels behind the glass.
   /** the cockpit and the arms off while the eye steps out past the door card (Game.stepSide) */
   setCabinHidden(h: boolean, empty = false) {
+    if (this.interior && this.interior.group.visible === h) this.shapeRev++;
     // (from outside the Vespera its own cabin shows, not the donor's cockpit)
     if (this.interior) this.interior.group.visible = !h && !(this.cherry && this.cherry.group.visible);
     if (this.arms) this.arms.group.visible = !empty && (!h || !!this.leaving);   // (the arms are the driver's, not the cabin's: they go with you)
@@ -636,6 +642,7 @@ export class PlayerCar {
     for (const m of [this.mats?.led, this.mats?.ledTail] as (THREE.MeshStandardMaterial | undefined)[]) if (m) { m.userData.litAt ??= m.emissiveIntensity; m.emissiveIntensity = m.userData.litAt * (1 - 0.985 * k); }
   }
   setOutsideView(v: boolean) {
+    this.shapeRev++;
     if (v) this.restoreCabinLight();
     for (const o of this.outsideParts) o.visible = v;
     if(this.exterior && this.cherry){

@@ -5,7 +5,7 @@
 // 64 m of road at 3 cm a texel and is softened over three of them: a pillar 6 cm wide leaves a grey smudge on the dash
 // and the roof none at all, so nothing moved across the cabin when the road turned.
 //
-// WHAT. One small depth picture of the player's car alone, seen from the sun, 2.6 m wide (2.5 mm a texel at 1024), and the
+// WHAT. One small depth picture of the player's car alone, seen from the sun, 3 m wide (2.9 mm a texel at 1024), and the
 // cabin's materials read it for the sun's light: the pillars, the roof's edge, the mirror, the wheel and the driver's
 // arms throw sharp shadows that swing across the dash, the wheel and the seats as the car turns. The world's shadows
 // (bridges, walls, lorries) still come from the sun's big map, which these materials read 1.7 m nearer the sun, past
@@ -17,9 +17,9 @@ import * as THREE from 'three';
 
 /** how far (m) toward the sun the cabin reads the sun's big map: past the car's own shell */
 export const SHELL = 1.7;
-const HALF = 1.3, REACH = 5, SIZE = 1024;
+const HALF = 1.5, REACH = 5, SIZE = 1024;
 /** the middle of the box, in the car body's frame */
-const MID = new THREE.Vector3(0, 0.95, 0.15);
+const MID = new THREE.Vector3(0, 0.95, -0.3);   // (the dash's front edge is 1.1 m ahead of the seat, the carpet 1.3: both well inside)
 
 // one set for every patched material: off (cabinOn 0) the shaders give exactly what they gave before
 const U = {
@@ -50,25 +50,38 @@ uniform sampler2DShadow cabinMap;
 uniform float cabinOn;
 uniform float cabinTexel;
 varying vec3 vCabin;
-float cabinShade() {
+// the sun's share at this point by the cabin's picture (1 lit .. 0 shaded) and, in w, how much that counts here (0 outside
+// the picture or when it is off)
+float cabinRaw( out float w ) {
+  w = 0.0;
   if ( cabinOn <= 0.0 ) return 1.0;
   vec2 e = abs( vCabin.xy - 0.5 );
-  float inside = ( 1.0 - smoothstep( 0.44, 0.5, max( e.x, e.y ) ) ) * step( vCabin.z, 1.0 );
-  if ( inside <= 0.0 ) return 1.0;
+  w = ( 1.0 - smoothstep( 0.44, 0.5, max( e.x, e.y ) ) ) * step( vCabin.z, 1.0 ) * cabinOn;
+  if ( w <= 0.0 ) return 1.0;
   // (five readings 1.8 texels apart, each already a blend of four: an edge about a centimetre wide, as the sun's is a
   // metre behind a pillar)
   float z = vCabin.z - 0.0006, t = cabinTexel * 1.8;
-  float s = texture( cabinMap, vec3( vCabin.xy, z ) ) * 0.28
+  return texture( cabinMap, vec3( vCabin.xy, z ) ) * 0.28
     + ( texture( cabinMap, vec3( vCabin.xy + vec2( t, 0.4 * t ), z ) ) + texture( cabinMap, vec3( vCabin.xy + vec2( -0.4 * t, t ), z ) )
       + texture( cabinMap, vec3( vCabin.xy + vec2( -t, -0.4 * t ), z ) ) + texture( cabinMap, vec3( vCabin.xy + vec2( 0.4 * t, -t ), z ) ) ) * 0.18;
-  return mix( 1.0, s, inside * cabinOn );
 }
+float cabinShade() { float w; float s = cabinRaw( w ); return mix( 1.0, s, w ); }
 `;
 const SUN_LINE = 'getDirectionalLightInfo( directionalLight, directLight );';
 const PUSH_FROM = 'shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );';
 
 /** true when three's chunks still hold the lines this file rewrites (tests/ultra-cabin.mjs) */
 export const cabinChunksFit = () => THREE.ShaderChunk.lights_fragment_begin.includes(SUN_LINE) && THREE.ShaderChunk.shadowmap_vertex.includes(PUSH_FROM);
+
+/**
+ * For a material with its own sun term (the driver's arms, preview/hands-sun.ts): the uniforms, the place in the cabin's
+ * picture and `cabinShade()` (1 lit .. 0 shaded; `cabinOn` 0 when off), without touching its lights.
+ */
+export function cabinReads(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG_HEAD + 'void main() {');
+}
 
 const PATCHED = '__cabinShade';
 function patch(m: THREE.Material) {
@@ -79,6 +92,8 @@ function patch(m: THREE.Material) {
   const ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey.bind(m) : null;
   m.onBeforeCompile = (sh, r) => {
     own?.(sh, r);
+    // (the Retro style's toon twin runs this hook on a toon shader: it stays exactly as it was)
+    if (!sh.fragmentShader.includes('#include <lights_physical_fragment>') || !sh.fragmentShader.includes('#include <lights_fragment_begin>')) return;
     Object.assign(sh.uniforms, U);
     sh.vertexShader = VERT_HEAD + sh.vertexShader
       .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace(PUSH_FROM, PUSH_FROM.replace(', 0 );', ', 0 ) + vec4( cabinSun, 0.0 );')))
@@ -87,7 +102,7 @@ function patch(m: THREE.Material) {
       .replace('void main() {', FRAG_HEAD + 'void main() {')
       .replace('#include <lights_fragment_begin>', 'float cabinLit = cabinShade();\n' + THREE.ShaderChunk.lights_fragment_begin.replace(SUN_LINE, SUN_LINE + '\n\t\tdirectLight.color *= cabinLit;'));
   };
-  m.customProgramCacheKey = () => (ownKey ? ownKey() : '') + '|cabin';
+  m.customProgramCacheKey = () => (ownKey ? ownKey() : own ? String(own) : '') + '|cabin';
   m.needsUpdate = true;
 }
 
@@ -111,6 +126,8 @@ export class CabinShade {
   private sunL = new THREE.Vector3();
   private drawnSun = new THREE.Vector3();
   private drawnWheel = 1e9;
+  private drawnArms = 1e9;
+  private rev = -1;
   private since = 1e9;
   private hidden: THREE.Object3D[] = [];
   private was = new Uint8Array(0);
@@ -141,25 +158,27 @@ export class CabinShade {
     });
     if (this.was.length < this.hidden.length) this.was = new Uint8Array(this.hidden.length + 16);
   }
-  /** the car was built again (PlayerCar.onBuilt) */
-  rebuilt() { this.casters = null; this.since = 1e9; }
+  /** the picture is drawn again with the next frame (a restored context: its texture came back empty) */
+  stale() { this.since = 1e9; }
 
   /** off: the cabin is lit as it was */
   off() { U.cabinOn.value = 0; U.cabinSun.value.set(0, 0, 0); }
 
   /**
-   * Once a frame, before the scene is drawn. `sun` points at the sun (world); `wheel` is the steering wheel's angle.
-   * Returns true when the car was drawn again.
+   * Once a frame, before the scene is drawn. `sun` points at the sun (world); `wheel` is the steering wheel's angle,
+   * `arms` a number that moves when the arms do, `rev` one that changes when the body's parts are built again or shown
+   * and hidden (PlayerCar.shapeRev). Returns true when the car was drawn again.
    */
-  update(r: THREE.WebGLRenderer, body: THREE.Object3D, sun: THREE.Vector3, wheel: number, strength: number): boolean {
+  update(r: THREE.WebGLRenderer, body: THREE.Object3D, sun: THREE.Vector3, wheel: number, arms: number, rev: number, strength: number): boolean {
     if (strength <= 0) { this.off(); return false; }
     body.updateWorldMatrix(true, false);
     this.inv.copy(body.matrixWorld).invert();
     this.sunL.copy(sun).transformDirection(this.inv);
     let drew = false;
-    if (!this.target || ++this.since >= 20 || this.sunL.dot(this.drawnSun) < 0.999998 || Math.abs(wheel - this.drawnWheel) > 0.02) {
+    if (rev !== this.rev) { this.rev = rev; this.casters = null; this.since = 1e9; }
+    if (!this.target || ++this.since >= 20 || this.sunL.dot(this.drawnSun) < 0.999998 || Math.abs(wheel - this.drawnWheel) > 0.02 || Math.abs(arms - this.drawnArms) > 0.004) {
       this.render(r, body, sun);
-      this.drawnSun.copy(this.sunL); this.drawnWheel = wheel; this.since = 0; drew = true;
+      this.drawnSun.copy(this.sunL); this.drawnWheel = wheel; this.drawnArms = arms; this.since = 0; drew = true;
     }
     // world -> the picture's own 0..1, by where the car is now
     U.cabinMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(this.local).multiply(this.inv);
@@ -201,6 +220,6 @@ export class CabinShade {
   }
 
   /** the memory back (a walk, a lost context's clean-up); the next update makes it again */
-  release() { this.target?.depthTexture?.dispose(); this.target?.dispose(); this.target = null; U.cabinMap.value = null; this.off(); }
+  release() { this.target?.depthTexture?.dispose(); this.target?.dispose(); this.target = null; U.cabinMap.value = null; this.casters = null; this.hidden.length = 0; this.off(); }
   dispose() { this.release(); this.depth.dispose(); }
 }

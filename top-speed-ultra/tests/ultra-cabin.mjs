@@ -1,6 +1,7 @@
 // The cabin's own shadow of the sun (src/game/render/cabinShade.ts; Ultra graphics, the second leap, step 2).
 //   node --experimental-strip-types tests/ultra-cabin.mjs [--only=unit|page] [--game=dist/top-speed-ultra.html]
 // unit (Node): three's shader chunks still hold the lines it rewrites; a material is patched once, see-through ones never;
+//   a toon shader (Retro's twin of a cabin material) is left as it was;
 //   nothing is held before the first frame.
 // page (the build, a phone's sizes, frames stepped at 1/60 s):
 //   - Retro Low has no part of it; Ultra from the seat has it, 3 MB;
@@ -30,6 +31,10 @@ if (!only || only === 'unit') {
   const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
   lit.onBeforeCompile(sh, null);
   check('the patch lands in both shaders', /cabinMatrix \* cabinW/.test(sh.vertexShader) && /vec4\( cabinSun, 0\.0 \)/.test(sh.vertexShader) && /directLight\.color \*= cabinLit/.test(sh.fragmentShader) && /float cabinShade\(\)/.test(sh.fragmentShader) && 'cabinMap' in sh.uniforms);
+  // the Retro style's toon twin runs the same hook on a toon shader (render/style.ts hookFits): it must come out untouched
+  const toon = { uniforms: {}, vertexShader: THREE.ShaderLib.toon.vertexShader, fragmentShader: THREE.ShaderLib.toon.fragmentShader };
+  lit.onBeforeCompile(toon, null);
+  check('on a toon shader (the Retro style\'s twin) the patch does nothing', toon.vertexShader === THREE.ShaderLib.toon.vertexShader && toon.fragmentShader === THREE.ShaderLib.toon.fragmentShader && !('cabinMap' in toon.uniforms));
   const c = new CabinShade();
   check('nothing is held before the first frame, and off it lights nothing differently', c.bytes() === 0 && !c.on && sh.uniforms.cabinOn.value === 0 && sh.uniforms.cabinSun.value.length() === 0 && SHELL > 1.2 && SHELL < 2.5);
   c.dispose();
