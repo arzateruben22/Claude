@@ -63,6 +63,8 @@ export interface ArmLook {
   scale: number;
 }
 
+/** the Santa Ana gloves' leather (ultra/wardrobe/fit.ts) */
+const SANTA_GLOVE = 0x35221a;
 /** the arms' look for a character (cast.ts id) from its sheet; without one, from the archetype's DriverLook */
 export function armLookOf(character: string | null | undefined, d: DriverLook, outfit?: Selection): ArmLook {
   if (character === 'luna') {
@@ -177,7 +179,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const group = new THREE.Group();
   group.name = 'driver-arms';
   group.userData.blocky = true;                      // (the suite's checks read it: block arms have fewer vertices)
-  const skinM = new MeshBuild(look.slim && look.gloves == null ? [KIND.plain + 0.5, SKIN_V] : [0, 0]), clothM = new MeshBuild(look.lace ? PLAIN_UV : [0, 0]), metalM = new MeshBuild([0, 0]);
+  // (gloves worn alone, over a bare arm: the material stays the skin's, and the glove's colour is in its own points)
+  const overBare = look.gloves != null && !!look.real && look.sleeve.kind !== 'long', bareSkin = look.gloves == null || overBare, herSkin = !!look.slim && bareSkin;
+  const skinM = new MeshBuild(herSkin ? [KIND.plain + 0.5, SKIN_V] : [0, 0]), clothM = new MeshBuild(look.lace ? PLAIN_UV : [0, 0]), metalM = new MeshBuild([0, 0]);
 
   // ---- the fist, in the rim's frame (S along it, X across it, outward positive, Z toward the driver), then bent
   const r0 = rim(0), A0 = r0.a, B0 = r0.b, gap = 0.0006;
@@ -383,7 +387,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     return { A, N };
   };
   if (real && held) for (const side of [0, 1]) {
-    const P = HANDS[real], hb = side * 3 + 2, fb = side * 3 + 1, own = look.slim ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], base = glove ? [1, 1, 1] : own, tone = driver ? toneOf(look.skin) : { nail: P.nail, palm: P.palm ?? P.skin }, nc = new THREE.Color(tone.nail), sc = new THREE.Color(driver ? look.skin : P.skin), bed = nc.clone().lerp(sc, P.shape.nail.bed), nail = look.slim ? [bed.r, bed.g, bed.b] : [bed.r / sc.r, bed.g / sc.g, bed.b / sc.b];
+    const P = HANDS[real], hb = side * 3 + 2, fb = side * 3 + 1, own = look.slim ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], base: [number, number, number] = overBare ? (herSkin ? rgb(look.gloves!) : rgb(look.gloves!).map((v, i) => v / rgb(look.skin)[i]) as [number, number, number]) : glove ? [1, 1, 1] : own, tone = driver ? toneOf(look.skin) : { nail: P.nail, palm: P.palm ?? P.skin }, nc = new THREE.Color(tone.nail), sc = new THREE.Color(driver ? look.skin : P.skin), bed = nc.clone().lerp(sc, P.shape.nail.bed), nail = look.slim ? [bed.r, bed.g, bed.b] : [bed.r / sc.r, bed.g / sc.g, bed.b / sc.b];
     handSpan[side][0] = skinM.verts;
     for (const moving of [false, true]) {
       const G: HandPoints = moving ? movingNow() : heldNow(), P0 = moving ? movingNow().places[rimKind] : G.pos, L = glove ? leather(G, P0, G.nrm) : wristIn && !moving ? bareHand(G) : null, pos = L?.A ?? P0, nrm = L?.N ?? G.nrm, v0 = skinM.verts, idx = moving ? moveIdx[side] : heldIdx[side];
@@ -395,7 +399,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
         // (under a sleeve the wrist is drawn in a little, so nothing of it comes through)
         const tuck = tuckAt(side, up); if (tuck) { const f = moving ? [0, 0, 1] : held.fd; x -= (x - f[0] * up) * tuck; y -= (y - f[1] * up) * tuck; z -= (z - f[2] * up) * tuck; }
         const p = wheelToCar(handToW(side, x, y, z)), m = handToW(side, n[0], n[1], n[2], true).applyQuaternion(qTilt), w = sm(-14, 24, up), part = G.part[v], c = part ? nail : base;
-        skinM.pos.push(p.x, p.y, p.z); skinM.nrm.push(m.x, m.y, m.z); skinM.uv.push(...skinM.whiteUV); skinM.lod.push(0.6, 0); skinM.bone.push(hb);
+        skinM.pos.push(p.x, p.y, p.z); skinM.nrm.push(m.x, m.y, m.z); skinM.uv.push(...(overBare && herSkin ? PLAIN_UV : skinM.whiteUV)); skinM.lod.push(0.6, 0); skinM.bone.push(hb);
         for (let i = 0; i < 3; i++) skinM.col.push(c[i] * (glove ? 0.35 + 0.65 * G.look[v * 6] : wristIn ? seen[v * 6 + i] + (1 - seen[v * 6 + i]) * sm(6, 34, up) : seen[v * 6 + i]));
         if (driver && !glove) tones.push(skinM.verts - 1, part, G.look[v * 6], G.look[v * 6 + 1], G.look[v * 6 + 2], (G as CastPoints).palm[v], wristIn ? sm(6, 34, up) : 0);
         if (!moving) wristPts[side].push(x, y, z);
@@ -644,7 +648,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** a bare forearm: the hand's own arm carried on to the elbow, from just inside where the hand's skin ends */
   const realForearm = (side: number, bone: number, arm?: { elbow: THREE.Vector3; fore: THREE.Vector3; upper: THREE.Vector3; to: number }) => {
-    const c = look.slim && !glove ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], R = held!.arm, F = { base: 0, u: 1 };
+    const c = herSkin ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], R = held!.arm, F = { base: 0, u: 1 };
     const row = (r: V3[], i: number, f = foreRow(i) * (1 - (1 - lay[1]) * sm(0, 3, i))) => { const m = [0, 1, 2].map((q) => r.reduce((t, p) => t + p[q], 0) / r.length); return Array.from({ length: r.length + 1 }, (_, j): V3 => { const p = r[j % r.length], w = wheelToCar(handToW(side, m[0] + (p[0] - m[0]) * f, m[1] + (p[1] - m[1]) * f, m[2] + (p[2] - m[2]) * f)); return [w.x, w.y, w.z]; }); };
     const P = R.map((r, i) => row(r, i)), rowOf: number[] = [];
     // (a man's bare one starts a little further down, just inside the hand's skin: Chad's moving hand has a notch in its edge there that only a cuff ever covered)
@@ -723,7 +727,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
     const at = (t: number) => s.E0.clone().addScaledVector(fd, t);          // along the forearm from the elbow (m)
     const W1 = at(lenF + 0.014 * k), E1 = at(-0.03 * k);                       // (the forearm runs into the back of the hand)
-    const hers = look.slim && look.gloves == null ? TONES.skin : 0xffffff;   // (white: the skin mesh's material carries the tone, or the gloves')
+    const hers = herSkin ? TONES.skin : 0xffffff;   // (white: the skin mesh's material carries the tone, or the gloves')
     // (a diamond watch on this wrist: the sleeve and its cuff ride up the arm off it, as they do on a reach for the wheel)
     const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, up = gems && sl.kind === 'long' ? (real ? 0.056 : 0.052) * k : real ? 0.012 * k : 0;
     // the forearm: the sleeve to the wrist, or skin
@@ -805,6 +809,12 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, fb, o.clone().addScaledVector(fd, -0.0085 * k), o.clone().addScaledVector(fd, 0.0085 * k), 0.03 * k, 0.008, s.up, w.band, 0.003);
       limb(clothM, fb, o2.clone().addScaledVector(fd, -0.0058 * k), o2.clone().addScaledVector(fd, 0.0058 * k), 0.022 * k, 0.0034, s.up, w.face, 0.001);
     }
+    if (overBare) {
+      // (the glove ends in its own strap, as on foot: the race glove's is dark with a silver band on it, the Santa Ana's a turned leather edge. Narrower beside a watch or a band)
+      const santa = look.gloves === SANTA_GLOVE, wide = gems || mine(look.watch) || mine(look.fitBand) || mine(look.bangle) ? 0.0085 : 0.0155, end = held!.arm[0].reduce((t, p) => t + p[0] * held!.fd[0] + p[1] * held!.fd[1] + p[2] * held!.fd[2], 0) / held!.arm[0].length / 1000 + 0.0085 - wide / 2;
+      roundWrist(clothM, fb, s.side, end, wide, 0.0022, null, 0.0003, santa ? 0x6b4228 : 0x2c2e38, santa ? 0.5 : 0.55);
+      if (!santa) roundWrist(clothM, fb, s.side, end, wide * 0.4, 0.0031, null, 0.0003, 0xb9c0ca, 0.35);
+    }
     if (cast && mine(look.bangle)) roundWrist(metalM, fb, s.side, 0.022 * k + up, 0.0042, 0.0026, cloth(0.022 * k, 0.005), 0.0012, look.bangle!.color, 0.3, 1);
     else if (mine(look.bangle)) limb(metalM, fb, at(lenF - 0.03 * k), at(lenF - 0.02 * k), wristW + 0.012, wristD + 0.012, s.up, look.bangle!.color, 0.004, 0.3);
   }
@@ -814,14 +824,14 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const skeleton = new THREE.Skeleton(bones);
   const bindIdentity = new THREE.Matrix4();
   const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform(), outU = { value: 0 };
-  const skinMat = new THREE.MeshStandardMaterial({ color: look.gloves ?? look.skin, vertexColors: true, roughness: look.gloves != null ? 0.55 : 0.66, envMapIntensity: 0.6 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: bareSkin ? look.skin : look.gloves!, vertexColors: true, roughness: bareSkin ? 0.66 : 0.55, envMapIntensity: 0.6 });
   // (the finished hands leave out the skin their own seat never shows, under the tips; a slimmer hand cut from them can show a sliver of it: the far skin's inner side closes it)
   if (cast) { skinMat.side = THREE.DoubleSide; skinMat.shadowSide = THREE.BackSide; }
   // (Luna: one skin, one way of drawing it, for her hands and for what shows through the lace: the colour is in the points, and the
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
-  if (look.slim && look.gloves == null) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
+  if (herSkin) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
   if (real) handSkin(skinMat);
-  skinMat.userData.bareSkin = look.gloves == null;   // (cabin-light.ts darkSkin: the darker it is, the more of the cabin's own light it gets at night)
+  skinMat.userData.bareSkin = bareSkin;   // (cabin-light.ts darkSkin: the darker it is, the more of the cabin's own light it gets at night)
   const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5, map: look.lace ? lunaTile() : null });
   if (look.lace) laced(clothMat, false);
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });
@@ -944,7 +954,9 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     // (a character's hands keep the skin of the face on foot, not the cast table's own tone; the driver before one is chosen takes the pick,
     // the palms and nails with it)
     setTone(hex: number) {
-      if (look.gloves != null || (look.shaped && !driver)) return; skinMat.color.setHex(hex); if (!driver || !handGeo) return;
+      if (!bareSkin || (look.shaped && !driver)) return;
+      if (overBare && handGeo) { const C = handGeo.attributes.color as THREE.BufferAttribute, A = C.array as Float32Array, was = skinMat.color.clone(), n = new THREE.Color(hex), q = [was.r / n.r, was.g / n.g, was.b / n.b]; for (const v of handVerts) for (let i = 0; i < 3; i++) A[v * 3 + i] *= q[i]; C.needsUpdate = true; }   // (the glove keeps its colour)
+      skinMat.color.setHex(hex); if (!driver || !handGeo || glove) return;
       const C = handGeo.attributes.color as THREE.BufferAttribute, T = toneOf(hex), s = new THREE.Color(hex), p = new THREE.Color(T.palm), n = new THREE.Color(T.nail).lerp(s, HANDS[real!].shape.nail.bed), rp = [p.r / s.r, p.g / s.g, p.b / s.b], rn = [n.r / s.r, n.g / s.g, n.b / s.b], A = C.array as Float32Array;
       for (let i = 0; i < tones.length; i += 7) for (let q = 0; q < 3; q++) { const l = tones[i + 2 + q], part = tones[i + 1], x = part ? l : l * (1 + (rp[q] - 1) * tones[i + 5]), f = tones[i + 6]; A[tones[i] * 3 + q] = (part ? rn[q] : 1) * (x + (1 - x) * f); }
       C.needsUpdate = true;

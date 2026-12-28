@@ -5,7 +5,7 @@ globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { 
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
   export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf, movingHand } from './src/onfoot/blocky/wheel-hands'; export { castBones, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
-  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Matrix4, Euler, Vector3 } from 'three';` },
+  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], RIMS = ['shared', 'scarlatta', 'thin', 'halo'], PLAYED = [...Object.keys(M.LOOKS), 'luna'];
@@ -64,6 +64,15 @@ test('gloves: one colour, no opening where a nail would be', () => {
     const e = new Map(); for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + ((k + 1) % 3)]; e.set(a * 65536 + b, 1); }
     let open = 0; const P = nails.pos; const base = Math.min(...I); for (const q of e.keys()) { const a = Math.floor(q / 65536), b = q % 65536; if (e.has(b * 65536 + a) || a - base >= nails.skin) continue; const v = a - base; let d = 1e9; for (let k = nails.skin; k < nails.n; k++) if (nails.pos[k * 3 + 1] > 0 || true) d = Math.min(d, (P[v * 3] - P[k * 3]) ** 2 + (P[v * 3 + 1] - P[k * 3 + 1]) ** 2 + (P[v * 3 + 2] - P[k * 3 + 2]) ** 2); const thumb = M.heldOf(look.real, 'shared').bone[4], far = Math.hypot(P[v * 3] - thumb[0], P[v * 3 + 1] - thumb[1], P[v * 3 + 2] - thumb[2]); if (d < 1 && far < 70 && P[v * 3 + 1] > thumb[1] - 5) open++; }
     assert.ok(open === 0, `${who}: ${open} open edges by a nail`); A.dispose();
+  }
+});
+test('gloves worn alone: the glove its own colour, the bare arm above it the skin\'s', () => {
+  const rgb = (h) => { const c = new M.Color(h); return [c.r, c.g, c.b]; };
+  for (const [id, tee] of [['mateo-reyes'], ['danny-tran'], ['marcus-bell'], ['kate-morgan'], ['chadaline'], ['luna', 1], ['chad', 1]]) for (const set of ['silverline_racing', 'santa_ana_set']) {
+    const wear = M.change(tee ? M.change(M.defaults(), 'coastline_tee', 'classic') : M.defaults(), set, 'classic', 'gloves'), look = M.armLookOf(id, M.characterLook('closer', id, WOMEN.includes(id) ? 'f' : 'm', 1).look, wear), A = arms(look), o = mesh(A, 'skin'), g = o.geometry, C = g.attributes.color, B = g.attributes.skinIndex, W = g.attributes.skinWeight;
+    assert.ok(look.gloves != null && look.sleeve.kind !== 'long', id); const m = rgb(o.material.color.getHex()), G = rgb(look.gloves), K = rgb(look.skin), n = [0, 0], bad = [0, 0], hue = (a, b) => { const l = Math.max(...a), k = Math.max(...b); return a.every((x, i) => Math.abs(x / l - b[i] / k) < 0.03); };
+    for (const i of new Set(g.index.array.subarray(0, Math.min(g.index.count, g.drawRange.count)))) { const c = [C.getX(i), C.getY(i), C.getZ(i)].map((x, k) => x * m[k]), hand = B.getX(i) % 3 === 2 && W.getX(i) > 0.9, arm = B.getX(i) % 3 !== 2 && W.getX(i) > 0.999; if (!hand && !arm) continue; const k = hand ? 0 : 1; if (arm && hue(c, G) && !hue(c, K)) continue; n[k]++; if (!hue(c, hand ? G : K)) bad[k]++; }
+    assert.ok(n[0] > 1000 && n[1] > 60 && !bad[0] && !bad[1], `${id} ${set}: ${n} points, ${bad} the wrong colour`); A.dispose();
   }
 });
 test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones)', () => {
