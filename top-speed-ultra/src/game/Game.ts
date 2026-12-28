@@ -1666,6 +1666,7 @@ export class Game {
         // (and nobody close round it, more the faster it goes: he has just looked up from an ad)
         if (!this.streetChase) this.traffic.clearAround(this.phys.x, this.phys.z, clamp(60 + this.phys.vx * 1.5, 120, 200));
         // (a wall you had passed is ahead of you again: it is called again)
+        for (const k of this.chase.strips.list) if (k.passed) k.live = false;      // (spikes you had driven over are used up: they are pulled off the road, not ahead of you again)
         for (const w of this.chase.wall.list) if (w.live && w.path === this.path && w.s > this.phys.s) { w.passed = w.called = w.hit = false; w.gap = 99; }
         this.highlights.cancelGap();
         P.bust = P.left = P.block = 0; P.near = -1; P.tail = -1; P.spawnT = 6; r.graceUntil = P.t + 8;
