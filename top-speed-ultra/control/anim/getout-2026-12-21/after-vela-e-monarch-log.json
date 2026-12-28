@@ -2,7 +2,7 @@
  "car": "vela-e",
  "tag": "after",
  "variant": "monarch",
- "html": "/tmp/claude-0/s/186705562422/scratchpad/art9.html",
+ "html": "dist/artifact.html",
  "at": "2026-12-28T07:38:03.743Z",
  "thresholds": {
   "CAM_MS": 3.5,

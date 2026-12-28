@@ -34,7 +34,7 @@ try{
     const shots=[];
     for(const [design,views] of [['aurora_wrap',['front']],['oc_vespera',['front','rear','doors']],['oc_monarch',['front']],['oc_halo',['rear','front','doors']]]){
       for(const view of views){
-        const on=design==='oc_halo'?'vela-e':'rossini-corsa',stage=buildReveal(r,'high',on);   // (the Halo is a body over the Vela E now, not a study)
+        const on=design==='oc_halo'||design==='oc_monarch'?'vela-e':'rossini-corsa',stage=buildReveal(r,'high',on);   // (the Halo and the Monarch are bodies over the Vela E now, not studies)
         study(stage,on,'high',design,view,true);
         const pose=stage.pose(1.7,'wake');r.toneMappingExposure=pose.exposure;r.render(stage.scene,stage.camera);
         shots.push([design+'-'+view,r.domElement.toDataURL('image/jpeg',.88),r.info.render.calls,r.info.render.triangles]);
