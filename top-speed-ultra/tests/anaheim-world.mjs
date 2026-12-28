@@ -20,7 +20,7 @@ const bundle = await build({
     export {buildBarLot} from './src/onfoot/venues/sportsbar/lot';
     export {ParkedCars as BarCars} from './src/onfoot/venues/sportsbar/parked';
   `,resolveDir:process.cwd()},
-  format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},
+  format:'esm',platform:'node',bundle:true,write:false,define:{'import.meta.env':'{}'},loader:{'.webp':'dataurl','.glb':'dataurl'},
   plugins:[{name:'raw',setup(b) {
     b.onLoad({filter:/drive\.json$/},async ({path})=>({contents:await readFile(path,'utf8'),loader:'text'}));
   }}],

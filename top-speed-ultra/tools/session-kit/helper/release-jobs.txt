@@ -87,7 +87,7 @@ r8-vph-day | 600 | - | node tests/venue-resolution.mjs && node tests/vv-court-ge
 r8-vph-nit | 600 | - | node tests/venue-step-memory.mjs --roundtrip --night
 r8-vph-wet | 600 | - | node tests/venue-step-memory.mjs --roundtrip --night --rain
 park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
-ribbon     | 450 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
+ribbon     | 1500 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
 # v117's tests
 facesheet  | 833 | - | node tests/face-sheet.mjs $R/dist
 hudmap     | 300 | - | node tests/hud-map.mjs
@@ -115,3 +115,18 @@ render     | 612 | alone | node tests/regression.mjs --only=render
 cr         |  98 | alone | node tests/regression.mjs --only=cops-robbers
 loopbtn    | 188 | alone | node tests/loop-button.mjs $R/dist/artifact.html
 perf       | 150 | alone | node tests/regression.mjs --only=perf
+# Added 2026-12-28: that night's own tests (hands and rings, the OC Halo, messages off the road, the speed row, a glass in the hand, the silent hidden page, the blue flash) and four older ones that were in no list
+wheelh     |  40 | new | node --test tests/wheel-hands.mjs
+hdots      |  95 | new | node tests/hand-dots.mjs
+halo       |  30 | new | r=0; node --test tests/halo.mjs || r=1; $N tests/halo-cockpit.mjs || r=1; $N tests/halo-markup.mjs || r=1; node --import ./tests/halo-on.mjs --experimental-strip-types --no-warnings --test tests/halo-cases.mjs || r=1; exit $r
+msgs       | 200 | new | node tests/messages-off-road.mjs
+speedrow   |  75 | new | node tests/speed-row.mjs
+held       |  17 | new | node tests/held-items.mjs
+pagesound  | 240 | new | node tests/page-sound.mjs $R/dist
+eyeplane   |  60 | new | node tests/eye-plane.mjs $GAME_HTML
+wardrobe   | 120 | - | node tests/wardrobe.mjs
+reach      |  17 | - | r=0; node tests/cockpit-reach.mjs || r=1; node tests/cockpit-turns.mjs || r=1; exit $r
+progress   |   1 | new | node --experimental-transform-types --no-warnings tests/progress.mjs
+sight      |   1 | new | node --test tests/guest-sight.mjs
+haloarms   | 230 | new | r=0; node tests/getout-arms.mjs $GAME_HTML --halo --who=chad,luna,none || r=1; $N tests/getout-abort.mjs $GAME_HTML --halo || r=1; exit $r
+halodoor   | 600 | new | node tests/getout-doors.mjs $GAME_HTML --halo --quality=ultra --venues=lot57,stoppage --out=$TOP/out --tag=halo
