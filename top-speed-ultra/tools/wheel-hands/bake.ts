@@ -80,10 +80,10 @@ function heal(pos: number[], idx: Uint32Array, n: number) {
 const mm = (p: V3) => p.map((x) => Math.round(x / UNIT));
 const wrists = (g: Grip, R: ReturnType<typeof rimOf>) => wToCar(R.toW(g.o)) as V3;
 
-/** a ring's bed: the first bone of a finger in the hand's frame, and the finger's outline round it at `at` (24 places from its back, toward the thumb) */
-const BONES9 = [0, 1, 2, 3, 4, 5, 6, 7, 8], bone = (b: Bones, n: number) => { const i = n % 5, g = b.digits[i], k = i === 4 || n > 4 ? 1 : 0; return [...g.joints[k], ...g.dirs[k], ...g.dorsal[k], Math.hypot(...sub(g.joints[k + 1], g.joints[k]))]; };
+/** a ring's bed: a finger's bone in the hand's frame (0 to 4 the first ones, the thumb's the one past its knuckle, 5 to 8 the four fingers' second, 9 to 12 their last), and the finger's outline round it at `at` (24 places from its back, toward the thumb) */
+const BONES = Array.from({ length: 13 }, (_, n) => n), bone = (b: Bones, n: number) => { const i = n < 5 ? n : (n - 5) % 4, g = b.digits[i], k = n > 8 ? 2 : n > 3 ? 1 : 0; return [...g.joints[k], ...g.dirs[k], ...g.dorsal[k], Math.hypot(...sub(g.joints[k + 1], g.joints[k]))]; };
 function outline(b: Bones, i: number, at: number, joint = 0) {
-  const f = fieldOf(b), g = b.digits[i], q0 = i === 4 || joint ? 1 : 0, L = Math.hypot(...sub(g.joints[q0 + 1], g.joints[q0])), o = madd(g.joints[q0], g.dirs[q0], L * at), side = cross(g.dirs[q0], g.dorsal[q0]), up = g.dorsal[q0], group = i === 4 ? G_THUMB : G_FINGER + i;
+  const f = fieldOf(b), g = b.digits[i], q0 = i === 4 ? 1 : joint, L = Math.hypot(...sub(g.joints[q0 + 1], g.joints[q0])), o = madd(g.joints[q0], g.dirs[q0], L * at), side = cross(g.dirs[q0], g.dorsal[q0]), up = g.dorsal[q0], group = i === 4 ? G_THUMB : G_FINGER + i;
   return Array.from({ length: 24 }, (_, j) => { const q = (j / 24) * Math.PI * 2, d = add(mul(up, Math.cos(q)), mul(side, Math.sin(q))); let a = 0, c = 14; for (let k = 0; k < 20; k++) { const m = (a + c) / 2, p = madd(o, d, m); if (f.groupDist(group, p[0], p[1], p[2]) < 0) a = m; else c = m; } return +a.toFixed(2); });
 }
 
@@ -107,7 +107,7 @@ export async function bake(file: string) {
       const data = take(), f = fieldOf(b); total += data.length;
       const zs = Array.from({ length: 12 }, (_, i) => CUT[id] - 6 + i * 22), rings = armRings(f, b, zs, 20).map((r) => r.map((q) => q.p.map((x) => +x.toFixed(1))));
       const axis = (d: V3) => { const q = R.dirToW(dirHandToG(g, d)); return q.map((x) => +x.toFixed(5)); };
-      held[kind] = { n, t: t.idx.length / 3, nn, nt: N.idx.length / 3, o: R.toW(g.o).map((x) => +x.toFixed(3)), ax: [axis([1, 0, 0]), axis([0, 1, 0]), axis([0, 0, 1])], fd: fd.map((x) => +x.toFixed(5)), kn: g.bones.mcp.map((p) => p.map((x) => +x.toFixed(2))), bone: BONES9.map((i) => bone(b, i).map((x) => +x.toFixed(4))), arm: rings, data };
+      held[kind] = { n, t: t.idx.length / 3, nn, nt: N.idx.length / 3, o: R.toW(g.o).map((x) => +x.toFixed(3)), ax: [axis([1, 0, 0]), axis([0, 1, 0]), axis([0, 0, 1])], fd: fd.map((x) => +x.toFixed(5)), kn: g.bones.mcp.map((p) => p.map((x) => +x.toFixed(2))), bone: BONES.map((i) => bone(b, i).map((x) => +x.toFixed(4))), arm: rings, data };
       grips.push({ b: g.bones, rim });
       console.log(id, kind, 'q', g.q.join(','), 'score', g.score.toFixed(2), 'bend', (Math.acos(fd[2]) * 180 / Math.PI).toFixed(0) + ' deg', m.n, '->', n, 'verts', t.idx.length / 3, 'tris,', nn, 'nail verts,', (data.length / 1024).toFixed(0), 'KB,', t.note, 'hollow', filled.toFixed(2), 'mm');
     }
@@ -125,7 +125,7 @@ export async function bake(file: string) {
     });
     const data = take(); total += data.length;
     const outs: Record<string, number[]> = {}; for (const r of P.rings) outs[seatOf(r)] ??= outline(H.rest, r.finger, r.at, r.joint);
-    out[id] = { unit: UNIT, held, move: { n, t: t.idx.length / 3, nn, nt: NK[0].idx.length / 3, keys: keys.map((k) => k.name), bone: keys.map((k) => BONES9.map((i) => bone(k.b, i).map((x) => +x.toFixed(4)))), data }, round: outs };
+    out[id] = { unit: UNIT, held, move: { n, t: t.idx.length / 3, nn, nt: NK[0].idx.length / 3, keys: keys.map((k) => k.name), bone: keys.map((k) => BONES.map((i) => bone(k.b, i).map((x) => +x.toFixed(4)))), data }, round: outs };
     console.log(id, 'moving', n, 'verts', t.idx.length / 3, 'tris', (data.length / 1024).toFixed(0), 'KB');
   }
   writeFileSync(file, `// made by tools/wheel-hands/bake.ts: do not edit. Luna's and Chad's hands on each rim, and moving (real-hands.ts has what they are)\nimport type { WheelHands } from './wheel-hands';\nexport const WHEEL_HANDS = ${JSON.stringify(out)} as unknown as Record<'luna' | 'chad', WheelHands>;\n`);
