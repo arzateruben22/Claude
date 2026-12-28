@@ -36,6 +36,9 @@ export interface TrafficCar {
   // `lat` m/s at most, in place of the chase below; `leanBy`: how far a car stands out of its lane while the jets go over
   // (Traffic.part); `fast`: the fast car that uses the far left lane now and then, and keeps it
   // `wait`: a unit of the tail that hangs back while another has its turn beside you (Squad.ts)
+  // `aim`: the offset a unit makes for to keep off its own spike strip (undefined: none ahead of it); `dodge`, `dodgeV`: how far
+  // out of its lane that has it, and its speed sideways
+  aim?: number; dodge?: number; dodgeV?: number; held?: boolean;   // (held: somebody ahead is still beside its way there)
   order?: UnitOrder | null; leanBy?: number; fast?: boolean; wait?: boolean;
   // Cops & Robbers: the patrol car while it holds the bag (it is the Robber): its light bar dark
   lightsOff?: boolean;
@@ -44,6 +47,10 @@ export interface TrafficCar {
   pin?: number; pinTo?: number; pinT?: number; off?: boolean;   // (pinTo: the side of its road it goes to, picked once, 0 until it gives; pinT: seconds since you last touched)
   x: number; z: number; y: number; h: number;          // world pose, refreshed every step
 }
+/** a spike strip, as the traffic knows it: across the lanes of `mask`, and the shoulders */
+type Spikes = { live: boolean; path: Path | null; s: number; mask: number; left: boolean; right: boolean };
+// (the units' way round one: s before it they start, m of air beside it, what going by on a shoulder counts for in m, m/s and m/s2 sideways, m/s2 its brakes)
+const DODGE = { brake: 12, see: 4, room: 0.3, shoulder: 4, lat: 6, push: 14 };
 export interface UnitOrder { v: number; d: number; lat: number }
 /** which of the traffic's bodies each kind of unit wears (buildClasses' order): the patrol car, the heavy SUV, the armoured truck */
 export const UNIT_CLASS = { patrol: 0, suv: 1, truck: 5 } as const;
@@ -163,6 +170,51 @@ export class Traffic {
   private shut(p: Path, s: number, v: number, more = 0) {
     for (const w of this.walls) if (w.live && w.path === p) { const m = w.s - s; if (m < Math.max(SWAT.out, SWAT.outS * v) + more && m > -SWAT.long - 12) return Math.max(0, m); }
     return -1;
+  }
+  // (Pursuit) the spike strips on the road (pursuit/Strips.ts). The units on your tail know where their own lie: each makes for the
+  // nearest gap wide enough for it, one behind the other where there is only one, and spreads out again past it. Only
+  // those behind you do: one in front keeps its place, so none of them closes the lane left open for you
+  strips: readonly Spikes[] = NONE;
+  private toStrip = 0;                                 // m from the last one asked for to its strip
+  /** where a unit doing `v` at `d` must be to pass the next strip clear of it; undefined: no strip near, or none in its way */
+  private gapFor(c: TrafficCar, p: Path, wid: number, len: number): number | undefined {
+    let k: Spikes | null = null, near = DODGE.see * c.v + 12;
+    for (const x of this.strips) if (x.live && x.path === p) { const m = x.s - c.s; if (m > -len / 2 - 1 && m < near) { near = m; k = x; } }
+    this.toStrip = near; if (!k) return undefined;
+    let best: number | undefined, cost = 1e9, from = NaN, lanes = false;
+    for (let i = -1; i <= p.lanes + 1; i++) {
+      const edge = i < 0 ? p.paveL : i > p.lanes ? p.paveR : p.edgeL + i * p.laneWidth;
+      const open = i < 0 ? !k.left : i > p.lanes ? false : i === p.lanes ? !k.right : !(k.mask & (1 << i));
+      if (open) { if (from !== from) { from = edge; lanes = false; } if (i >= 0 && i < p.lanes) lanes = true; continue; }
+      if (from === from) {
+        const half = wid / 2 + DODGE.room, a = from + half, b = edge - half;
+        if (a <= b) { const d = clamp(c.d, a, b), m = Math.abs(d - c.d) + (lanes ? 0 : DODGE.shoulder); if (m < cost) { cost = m; best = d; } }
+      }
+      from = NaN;
+    }
+    return best;
+  }
+  /** the lanes a unit that joins at `s` doing `v` had better not join in: a strip lies across them before it could be out of them */
+  barred(p: Path, s: number, v: number) { let m = 0; for (const x of this.strips) if (x.live && x.path === p && x.s > s - 6 && x.s - s < 3 * v) m |= x.mask; return m; }
+  /** one step sideways toward its gap (or back into a lane), never into anybody beside it */
+  private sidestep(c: TrafficCar, list: TrafficCar[], player: PlayerView, playerHere: boolean, was: number, dt: number) {
+    const cl = this.classes[c.cls], home = c.d, goal = c.aim ?? home, way = goal - was;
+    let v = clamp(way * 2.4, -DODGE.lat, DODGE.lat); c.held = false;
+    if (Math.abs(way) > 0.05) {
+      const to = was + Math.sign(way) * Math.min(Math.abs(way), 1.2);
+      for (const o of list) if (o !== c && Math.abs(o.s - c.s) < (this.classes[o.cls].len + cl.len) / 2 + (o.cop && o.s < c.s ? 0.6 : 1.5)) {
+        const w = (this.classes[o.cls].wid + cl.wid) / 2 + 0.2;
+        if (Math.abs(o.d - to) < w && Math.abs(o.d - to) < Math.abs(o.d - was)) { v = 0; if (o.s >= c.s) c.held = true; }
+      }
+      if (playerHere && Math.abs(player.s - c.s) < (player.len + cl.len) / 2 + 4 && Math.abs(player.d - to) < (player.wid + cl.wid) / 2 + 0.6 && Math.abs(player.d - to) < Math.abs(player.d - was)) { v = 0; c.held = true; }
+    }
+    c.dodgeV = v === 0 ? 0 : (c.dodgeV ?? 0) + clamp(v - (c.dodgeV ?? 0), -DODGE.push * dt, DODGE.push * dt);
+    c.d = was + c.dodgeV * dt; c.dodge = c.d - home;
+    if (c.aim === undefined) {
+      if (Math.abs(c.dodge) < 0.03) { c.d = home; c.dodge = c.dodgeV = 0; return; }
+      // past it: the lane it is over is its own now, and the chase takes it from there
+      const at = c.path.laneOf(c.d); if (at !== c.lane && c.t < 0) { c.lane = c.from = c.to = at; }
+    }
   }
   /** nothing to pick up lies in the far left lane there */
   bare(p: Path, s: number) { const [a, b] = SWAT.items; for (const w of this.walls) if (w.live && w.path === p && s > w.s - a && s < w.s + SWAT.long + b) return true; return false; }
@@ -344,7 +396,7 @@ export class Traffic {
   reseed(seed: number) { this.r = rng(seed); this.nextId = 1; this.cars = []; this.copList.length = 0; this.win = null; this.settle(); }
   clear() { this.cars = []; this.copList.length = 0; this.settle(); }
   /** nothing kept clear, nobody on the shoulders */
-  settle() { this.steady = 0; this.walls = NONE; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
+  settle() { this.steady = 0; this.walls = NONE; this.strips = NONE; this.keep.path = null; this.still = 0; this.partT = 0; this.partPath = null; this.cop.hang = 0; this.cop.cap = 0; this.cop.mul = 1; }
 
   // (Pursuit, crazier) the jets' low pass: everyone on this road, from just behind you to `reach` m ahead, makes for the
   // shoulders for `secs`: the outer lanes onto the shoulders, the lanes inside them one lane outward, so the middle of
@@ -549,6 +601,11 @@ export class Traffic {
       for (let i = 0; i < list.length; i++) {
         const c = list[i], cl = this.classes[c.cls];
         c.ps = c.s; c.pd = c.d;
+        const dodges = !!c.cop && !c.order && !c.blockFor && !c.off && !(path instanceof FreewayReturn);
+        c.aim = dodges && this.strips.length && !(playerHere && c.s > player.s + 2) ? this.gapFor(c, path, cl.wid, cl.len) : undefined;
+        // (its place in the lane, without the step aside: that comes on top again below)
+        const aside = dodges && (c.aim !== undefined || !!c.dodge);
+        if (aside) c.d -= c.dodge ?? 0; else if (c.dodge) c.dodge = c.dodgeV = 0;
         let gap = 1e9, vl = 0, lead: TrafficCar | null = null;
         for (let j = i + 1; j < list.length; j++) {
           const o = list[j];
@@ -613,6 +670,15 @@ export class Traffic {
         const sStar = s0 + c.v * th + (c.v * (c.v - vl)) / (2 * Math.sqrt(aMax * (c.cop ? B * 3 : B)));
         let acc = aMax * (1 - Math.pow(c.v / Math.max(1, v0), 4)) - (gap < 1e8 ? aMax * Math.pow(Math.max(sStar, 0) / Math.max(gap, 0.5), 2) : 0);
         acc = clamp(acc, -IDM.maxBrake, aMax);
+        // through the gap beside a strip one at a time: behind whoever is in it, or making for it, ahead of this one
+        if (c.aim !== undefined) {
+          let g = 1e9, u = 0;
+          for (let j = i + 1; j < list.length; j++) { const o = list[j]; if (Math.abs((o.aim ?? o.d) - c.aim) < (this.classes[o.cls].wid + cl.wid) / 2 + 0.2) { g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; u = o.v; break; } }
+          if (playerHere && Math.abs(player.d - c.aim) < (player.wid + cl.wid) / 2 + 0.2 && player.s > c.s) { const m = player.s - c.s - (player.len + cl.len) / 2; if (m < g) { g = m; u = player.v; } }
+          // (somebody still in its way: slow enough to stop short of it)
+          const m = this.toStrip - cl.len / 2 - 4; if (c.held && Math.abs(c.pd - c.aim) > DODGE.room && m > -4 && c.v * c.v > 2 * DODGE.brake * Math.max(0, m)) acc = Math.min(acc, -DODGE.brake * 1.15);
+          if (g < 60) { const w = Math.max(0, 2 + c.v * 0.05 + (c.v * (c.v - u)) / (2 * Math.sqrt(aMax * B * 3))); acc = Math.min(acc, clamp(aMax * (1 - (w / Math.max(g, 0.5)) ** 2), -IDM.maxBrake, aMax)); }
+        }
         if (c.stopT > 0) acc = Math.min(acc, -IDM.stopBrake);
         c.acc = acc;
         c.v = Math.max(0, c.v + acc * dt);
@@ -639,7 +705,7 @@ export class Traffic {
           // a cop's lane: yours while it closes (around a slow car ahead); the next one beside you to box you in once
           // close; yours again for a bumper tap when its turn comes
           c.decide = shut >= 0 ? Math.min(c.decide, 0.1) - dt : c.decide - dt;
-          if (c.decide <= 0) {
+          if (c.decide <= 0 && c.aim === undefined) {
             c.decide = 0.5;
             let want = c.lane, flank: number | undefined;
             if (playerHere && !(this.cop.hang ?? 0) && !c.wait) {
@@ -686,6 +752,7 @@ export class Traffic {
           }
         }
         if (!c.cop && !c.off && (c.leanBy || this.partT > 0) && !(path instanceof FreewayReturn)) this.lean(c, player, dt);
+        if (aside) this.sidestep(c, list, player, playerHere, c.pd, dt);
         if (c.hitT > 0) c.hitT -= dt;
         // did you just pass it?
         if (playerHere && !c.cop) {

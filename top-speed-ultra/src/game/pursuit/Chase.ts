@@ -236,7 +236,7 @@ export class Chase {
   // the wall this step: the next one ahead, and what is said when it is called or shaved past
   private due = false; private beat = false;
   private swat(dt: number, t: number, v: PlayerView, T: Traffic, net: Network, on: boolean, calm: boolean): Wall | null {
-    const X = this.wall; T.walls = X.list;
+    const X = this.wall; T.walls = X.list; T.strips = this.strips.list;
     const w = X.tick(dt, t, v, T, net, on, calm, this.squad);
     if (w && !w.passed) { this.due = true; this.on('swat', w.secs.toFixed(1)); }
     else if (w && !w.hit) { if (w.gap < CHASE.swat.shave) this.bar.feat('near'); this.on('past', w.gap.toFixed(2)); }
@@ -263,6 +263,7 @@ export class Chase {
   tickStreet(dt: number, v: PlayerView, T: Traffic, net: Network, roads: Pickups, city: StreetChase, canSpawn: boolean, held: boolean): number {
     this.t += dt; const t = this.t, bar = this.bar, R = this.rules, S = CHASE.street, Q = this.streets;
     if (!this.city) { this.city = true; this.cans.strict = false; }
+    T.strips = this.strips.list;
     this.opening(t, 'street');
     const went = bar.tick(dt, t, v.v - S.floor / MPH, Q.near);
     if (went) { Q.setHeat(went > 0); this.went(went, t); }
