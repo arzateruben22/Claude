@@ -233,7 +233,8 @@ export class ProfileBook {
   }
   setHome(id: string) { if (this.p.homes.includes(id)) { this.p.home = id; this.save(); } }
   get slots() { return garageSlots(this.level, this.p.homes); }
-  choose(id: string) { if (this.p.vehicles.includes(id)) { this.p.car = id; this.save(); } }
+  // (the car everyone starts with is everyone's: a save from the days cars were sold can be without it, and the OC Halo drives as it)
+  choose(id: string) { if (id === 'rossini-gt' && !this.p.vehicles.includes(id)) this.p.vehicles.push(id); if (this.p.vehicles.includes(id)) { this.p.car = id; this.save(); } }
   reward(xp: number, credits: number) { const before = this.level; this.p.xp += xp; this.p.credits += credits; this.save(); return this.level > before ? this.level : null; }
 
   rename(name: string) { this.p.username = name.trim().slice(0, 20) || 'Driver'; this.save(); }

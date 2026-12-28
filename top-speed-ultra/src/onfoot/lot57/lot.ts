@@ -14,9 +14,11 @@ import { carFinish, parkedTrim } from '../../ultra/finish';
 import { shapeFor, CAR_IDS } from '../../preview/car-shape';
 import { truckWheel } from './wheels';
 import type { Mats } from './mats';
+import { LIQUID, LIQUID_DAY, liquidDay } from '../../preview/car-mats';
+import { GLOW } from '../engine/mats';
 import type { Tree } from './venue';
 import { dressLot } from './dress';
-import { carDoorKind, parkedBody, parkedVespera } from '../../ultra/atelier';
+import { carDoorKind, parkedBody, parkedCoach } from '../../ultra/atelier';
 import { addCarDoor, trimSideGlass, type DoorKind } from '../../preview/car-doors';
 import { STEP_U } from '../../game/CabinStep';
 
@@ -394,7 +396,7 @@ export const yourCarId = (id: string): CarId => ((CAR_IDS as string[]).includes(
 export function lampsOff(g: THREE.Object3D) {
   const off = new Map<THREE.Material, THREE.Material>();
   g.traverse((o) => {
-    const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.name === 'contact-shadow') return;
+    const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.name === 'contact-shadow' || (m.material as THREE.Material).userData.parked) return;   // (a body built parked has its lamps down already)
     const mat = m.material as THREE.MeshStandardMaterial, basic = (mat as THREE.Material as THREE.MeshBasicMaterial).isMeshBasicMaterial;
     if (basic && mat.blending === THREE.AdditiveBlending) { m.visible = false; return; }   // (a lamp's haze)
     const glow = mat.emissive ? mat.emissiveIntensity * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) : 0;
@@ -462,8 +464,17 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   // discs: about 28k of the car's 62k triangles, and the lot's views were within 1% of the phone's budget)
   const low = quality === 'phone';
   const trim = carFinish();
-  const coach = parkedVespera(car, quality);
+  const coach = parkedCoach(car, quality);
   const g = coach ?? buildCar({ car, paint: trim.paint?.hex ?? paint, quality, cabin: 'full', wheels: !low, doorMirror: true });
+  // a liquid silver body (the OC Halo) and its glass mirror the hour as they do in the drive: the night's lights (unlit, silver
+  // under a night sky is navy), by day the sky, the roofs and this scene's own sun
+  let sun: THREE.DirectionalLight | null = null; const to = new THREE.Vector3();
+  coach?.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !['paint', 'glass', 'smoke'].includes(m.name)) return;
+    m.onBeforeRender = (_r, scene) => {
+      LIQUID.value = Math.min(1, GLOW.b.value.r * 2);
+      if (!sun?.parent) { sun = null; scene.traverse((l) => { const d = l as THREE.DirectionalLight; if (d.isDirectionalLight && d.visible && d.intensity > (sun?.intensity ?? 0)) sun = d; }); }
+      if (sun) liquidDay({ daylight: 1 - LIQUID.value, sunDir: to.copy(sun.position).sub(sun.target.position), sun });
+    }; m.onAfterRender = () => { LIQUID.value = 0; LIQUID_DAY.k.value = 0; }; });
   if (trim.paint && !coach) restyleCar(g, quality, car, { paint: trim.paint.hex, finish: trim.paint.finish });
   if (low && !coach) {
     const A = shapeFor(car).axle, mats = g.userData.materials as Record<string, THREE.Material>, w = truckWheel(0), s = A.r / 0.41;
@@ -481,7 +492,7 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   if (!coach) parkedBody(g,car,quality);
   g.position.set(stall.x, 0, stall.z - 0.15);
   g.rotation.y = stall.face;
-  g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.flat) { o.castShadow = true; o.receiveShadow = true; } });
   lampsOff(g);
   parkedTrim(g, car, trim);
   // (repair round, 2026-12-21) the Rovente's factory paint (candy, flop and the two-tone masks, lit by the drive's own

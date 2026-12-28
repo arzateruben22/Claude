@@ -1,5 +1,6 @@
 {
  "rossini-gt phone": "1111fd2aea0bf2ee",
+<<<<<<< e22255471
  "arms rossini-gt phone": "54b4268478a6558f",
  "rossini-gt high": "c2654b6d59a263b1",
  "arms rossini-gt high": "54b4268478a6558f",
@@ -23,4 +24,29 @@
  "arms rossini-scarlatta phone": "6af079652f9aab12",
  "rossini-scarlatta high": "fff96b1324974c82",
  "arms rossini-scarlatta high": "6af079652f9aab12"
+=======
+ "arms rossini-gt phone": "5050f0ec6fe38cc4",
+ "rossini-gt high": "c2654b6d59a263b1",
+ "arms rossini-gt high": "5050f0ec6fe38cc4",
+ "rossini-brio phone": "28cae0b1f938c1af",
+ "arms rossini-brio phone": "5050f0ec6fe38cc4",
+ "rossini-brio high": "1c90283cc2c076ab",
+ "arms rossini-brio high": "5050f0ec6fe38cc4",
+ "rossini-corsa phone": "5f6df26d7f833624",
+ "arms rossini-corsa phone": "5050f0ec6fe38cc4",
+ "rossini-corsa high": "9ed20e43b3ba8131",
+ "arms rossini-corsa high": "5050f0ec6fe38cc4",
+ "vela-e phone": "37fbc1716d23758a",
+ "arms vela-e phone": "bc2b05f57e213ad1",
+ "vela-e high": "c452497607525220",
+ "arms vela-e high": "bc2b05f57e213ad1",
+ "oc-hyper phone": "86fd8d9b9c254e7e",
+ "arms oc-hyper phone": "bc2b05f57e213ad1",
+ "oc-hyper high": "c9e2844bc66e14e0",
+ "arms oc-hyper high": "bc2b05f57e213ad1",
+ "rossini-scarlatta phone": "f28be09ab941dc29",
+ "arms rossini-scarlatta phone": "08edc8aa44c55e1e",
+ "rossini-scarlatta high": "3171e081e65bb606",
+ "arms rossini-scarlatta high": "08edc8aa44c55e1e"
+>>>>>>> bfac634a900dbec41ff17a8495b7a692023c2ef7
 }

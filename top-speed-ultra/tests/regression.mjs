@@ -33,6 +33,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { loadavg } from 'node:os';
 import { round8 } from './round8.mjs';
+import { EACH, HALO_FLAG, nowRe } from './each-epic.mjs';
+const HALO_ON = HALO_FLAG.__HALO__ === 'true';
 import { gpuMemInit } from './gpu-mem.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -4623,10 +4625,10 @@ await group('progression', async (use) => {
     });
     expect(!s0.vehicles.includes('vela-e'), `the profile already owns the Vela: ${JSON.stringify(s0)}`);
     // (2026-12-01: six cards, the Rossini Scarlatta the sixth: locked with the others, and owner mode drives it too)
-    // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, seven in all; it is a body from Rewards, which owner mode doesn't hand out)
-    expect(off.names.includes('Vela E') && off.names.length === 7 && off.names.includes('OC Hypercar') && off.names[0] === 'Folata' && off.names[4] === 'OC Vespera' && off.names[6] === 'OC Hypercar' && !off.chip && off.shop.length >= 4, `owner mode off lists ${off.names.join(', ')}, chip "${off.chip}", locked lines ${off.shop.length}`);
-    expect(on.chip === 'Owner mode' && on.names.includes('Vela E') && on.names.includes('OC Hypercar') && on.names.includes('Rovente') && on.names.length === 7, `owner mode on lists ${on.names.join(', ')}, chip "${on.chip}"`);
-    expect(on.drive === on.names.length - 1 && on.shop.length === 0, `owner mode: ${on.drive} of ${on.names.length} cards drivable, shop buttons ${on.shop.join(', ')}`);
+    // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, seven in all; it is a body from Rewards, which owner mode doesn't hand out; the OC Halo, while its switch is on, the eighth: beside the Rossini GT)
+    expect(off.names.includes('Vela E') && off.names.length === 7 + HALO_ON && off.names.includes('OC Hypercar') && off.names[0] === 'Folata' && off.names.includes('OC Halo') === HALO_ON && off.names[4 + HALO_ON] === 'OC Vespera' && off.names[6 + HALO_ON] === 'OC Hypercar' && !off.chip && off.shop.length >= 4, `owner mode off lists ${off.names.join(', ')}, chip "${off.chip}", locked lines ${off.shop.length}`);
+    expect(on.chip === 'Owner mode' && on.names.includes('Vela E') && on.names.includes('OC Hypercar') && on.names.includes('Rovente') && on.names.length === 7 + HALO_ON, `owner mode on lists ${on.names.join(', ')}, chip "${on.chip}"`);
+    expect(on.drive === on.names.length - 1 - HALO_ON && on.shop.length === 0, `owner mode: ${on.drive} of ${on.names.length} cards drivable, shop buttons ${on.shop.join(', ')}`);
     expect(s1.car === 'vela-e' && s1.built === 'vela-e' && s1.top > s0.top, `picked the Vela: car ${s1.car}, built ${s1.built}, top ${fmt(s1.top)} vs ${fmt(s0.top)} m/s`);
     expect(s1.saved === s0.saved && !s1.vehicles.includes('vela-e') && s1.chosen === s0.chosen, `the profile changed: ${s1.vehicles.join(',')} / ${s1.chosen}`);
     expect(pick === 'Vela E', `the menu's Car pick says ${pick}`);
@@ -4797,7 +4799,7 @@ await group('progression', async (use) => {
       return { order: cards.map((x) => x.dataset.car), n: cards.length, labels: cards.map((x) => x.getAttribute('aria-label')), centred: c?.dataset.car, driving: g.carId, mid: Math.abs((cr.left + cr.right) / 2 - (tr.left + tr.right) / 2),
         canvas: !!c.querySelector('.car-stage canvas, .fe-stage canvas'), live: g.revealState.live && g.revealState.built && g.cardShows === 'live', px: c.querySelector('.car-stage canvas, .fe-stage canvas')?.width ?? 0, stages: document.querySelectorAll('.car-track .car-stage:not(.car-ph) canvas, .car-track .fe-stage canvas').length, stills: document.querySelectorAll('.car-track .car-still').length, show: g.revealShow, frames: g.revealState.frames,
         locks: Object.fromEntries(cards.filter((x) => x.querySelector('.car-lock')).map((x) => [x.dataset.car, x.querySelector('.car-lock').textContent])),
-        owned: [...g.profile.p.vehicles], missing: g.ownerMode ? [] : cards.filter((x) => x.dataset.car !== 'oc_vespera' && !g.profile.p.vehicles.includes(x.dataset.car) && !x.querySelector('.car-lock')).map((x) => x.dataset.car), drive: cards.filter((x) => x.dataset.car !== 'oc_vespera').map((x) => [...x.querySelectorAll('button, em')].map((b) => b.textContent.trim()).filter((t) => /^(Drive|Driving it|Locked|Not unlocked)/.test(t)).length),
+        owned: [...g.profile.p.vehicles], missing: g.ownerMode ? [] : cards.filter((x) => !/^oc_(vespera|halo)$/.test(x.dataset.car) && !g.profile.p.vehicles.includes(x.dataset.car) && !x.querySelector('.car-lock')).map((x) => x.dataset.car), drive: cards.filter((x) => !/^oc_(vespera|halo)$/.test(x.dataset.car)).map((x) => [...x.querySelectorAll('button, em')].map((b) => b.textContent.trim()).filter((t) => /^(Drive|Driving it|Locked|Not unlocked)/.test(t)).length), halo: cards.filter((x) => x.dataset.car === 'oc_halo').flatMap((x) => [...x.querySelectorAll('button')]).filter((b) => b.textContent.trim() === 'Ways to get it').length,
         cast: { h: cb.height, stacked: sm.bottom <= nm.top + 1, label: cast.getAttribute('aria-label') }, count: document.querySelector('.car-count').textContent, side: document.documentElement.scrollWidth > innerWidth };
     });
     const r0 = await read();
@@ -4807,7 +4809,8 @@ await group('progression', async (use) => {
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
     // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
     // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, with its own way to unlock and no lock line or Drive until it is)
-    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
+    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', ...(HALO_ON ? ['oc_halo'] : []), 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
+    expect(r0.halo === +HALO_ON, `the OC Halo's own way to it, while its switch is on: ${r0.halo}`);   // (as the OC Vespera: no lock line or Drive until it is yours)
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
     // the neighbours: stills of their own models (owner, 2026-11-24: "make the car selection display the cars"), each drawn
@@ -9089,7 +9092,7 @@ await group('store', async (use) => {
       localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ version: 1, revision: 0, clock: Date.now() - 1000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: [], equipped: {}, history: [], pinned: '', milestones: 0, projects: {}, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [], ...ledger }));
       window.dispatchEvent(new Event('ocu:authority'));
     }, { ledger });
-    const cases = (n, old = false) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: old ? POOLJ : { ...POOLJ, epic: [...POOLJ.epic, 'luna'] }, ...(old ? {} : { odds: [6000, 3000, 900, 100] }) }));   // (Luna is the fifth Epic in a case issued now, 2026-12-23)
+    const cases = (n, old = false) => Array.from({ length: n }, (_, i) => ({ id: 'fixture/' + i, version: 1, cost: 0, source: 'earned', pool: old ? POOLJ : { ...POOLJ, epic: [...POOLJ.epic, 'luna', ...(HALO_ON ? ['oc_halo'] : [])] }, ...(old ? {} : { odds: [6000, 3000, 900, 100] }) }));   // (Luna is the fifth Epic in a case issued now, 2026-12-23, and the OC Halo the sixth while its switch is on)
     const openCases = async (p) => {
       await openMore(p); await p.getByRole('button', { name: 'Store', exact: true }).click();
       await p.waitForSelector('.store-panel');
@@ -9108,7 +9111,7 @@ await group('store', async (use) => {
       // the menu's car row and the garage card before any case: the Tempesta's cases line and chance
       await p.waitForSelector('.mp-car[data-car="rossini-corsa"]');
       const row = await p.locator('.mp-car[data-car="rossini-corsa"]').evaluate((b) => ({ chip: b.querySelector('small')?.textContent, label: b.getAttribute('aria-label') }));
-      expect(row.chip === 'Cases' && /^Tempesta: locked, From After Hours Cases · Epic · 1\.8% a case, no guarantee\. Opens the garage$/.test(row.label), `menu car row: ${JSON.stringify(row)}`);
+      expect(row.chip === 'Cases' && nowRe(/^Tempesta: locked, From After Hours Cases · Epic · 1\.8% a case, no guarantee\. Opens the garage$/).test(row.label), `menu car row: ${JSON.stringify(row)}`);
       await p.locator('.mp-car[data-car="rossini-corsa"]').scrollIntoViewIfNeeded();
       await shot(p, 'menu-cars-390x844.png');
       await p.locator('.mp-carline').click();
@@ -9118,7 +9121,7 @@ await group('store', async (use) => {
       await p.waitForSelector('.gcell.centred[data-car="rossini-corsa"] [data-gate-text]');
       await scrollTo(p, '.gcell[data-car="rossini-corsa"]');
       const card = await p.evaluate(() => { const c = document.querySelector('.gcell[data-car="rossini-corsa"]'); return { lock: c.querySelector('.car-lock')?.textContent, gate: c.querySelector('[data-gate-text]')?.textContent, em: [...c.querySelectorAll('em')].map((e) => e.textContent).join(' | '), bar: c.querySelector('[data-gate="rossini-corsa"] .pg-bar')?.getAttribute('aria-label'), odds: !!c.querySelector('.gate-odds') }; });
-      expect(card.lock === 'Locked: After Hours Cases only: earned free or opened with gems' && card.gate === 'From After Hours Cases · Epic · 1.8% a case, no guarantee' && card.bar === undefined && card.odds, `garage card: ${JSON.stringify(card)}`);
+      expect(card.lock === 'Locked: After Hours Cases only: earned free or opened with gems' && card.gate === `From After Hours Cases · Epic · ${EACH} a case, no guarantee` && card.bar === undefined && card.odds, `garage card: ${JSON.stringify(card)}`);
       await shot(p, 'garage-tempesta-locked-390x844.png');
       await leave(p);
       await p.waitForSelector('.overlay.menu');
@@ -9126,8 +9129,8 @@ await group('store', async (use) => {
       await openCases(p);
       const a = await read(p);
       expect(a.state === 'open' && a.role === 'group' && a.label === 'Tempesta odds' && !a.wide, `card: ${JSON.stringify(a)}`);
-      expect(a.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 1.8% on the next case. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ' + NEVER, `screen reader: ${a.sr}`);
-      expect(/1\.8% on the next case/.test(a.vis) && /GuaranteeNoneEvery case has the same 9% for an Epic/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => /Tempesta 1\.8%/.test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
+      expect(a.sr === `Tempesta, Epic, rarity 3 of 4. Chance ${EACH} on the next case. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ` + NEVER, `screen reader: ${a.sr}`);
+      expect(nowRe(/1\.8% on the next case/).test(a.vis) && /GuaranteeNoneEvery case has the same 9% for an Epic/.test(a.vis) && /never sold directly for money, gems, Style Credits or cash/.test(a.vis) && a.rows.some((r) => nowRe(/Tempesta 1\.8%/).test(r)), `visible: ${a.vis} | rows ${a.rows.join(' / ')}`);
       // the menus pass (owner, 2026-12-21, "make the menus more aesthetic") moved the explanations into a collapsed "How it
       // works"; the figures must stay on screen at 390 without opening anything: every tier's odds, the Tempesta's chance,
       // what a case costs, that there is no guarantee; and nothing on the page counts toward one or promises one
@@ -9136,7 +9139,7 @@ await group('store', async (use) => {
         const txt = (sel) => { const e = document.querySelector(sel); return on(e) ? e.textContent.replace(/\s+/g, ' ') : null; };
         return { odds: [...document.querySelectorAll('.ur-odds>div>b strong')].filter(on).map((e) => e.textContent), chance: txt('[data-tempesta-chance]'), cost: txt('[data-tempesta-cost]'), never: txt('[data-tempesta-never]'), plain: txt('[data-no-guarantee]'), old: document.querySelectorAll('[data-old-cases],[data-new-case],[data-tempesta-note]').length, page: document.querySelector('.ur').textContent, closed: [...document.querySelectorAll('.ur-odds details, .ur-tempesta details')].every((d) => !d.open), wide: document.querySelector('.ur-scroll').scrollWidth > document.querySelector('.ur-scroll').clientWidth + 1 };
       });
-      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === '1.8% on the next case' && /^One case150 gems≈\$1\.50/.test(seen.cost) && /^GuaranteeNone/.test(seen.never) && /^No guaranteesEvery case rolls the same 60 \/ 30 \/ 9 \/ 1 %, and no number of cases is sure to bring any item\./.test(seen.plain) && seen.old === 0 && !promises(seen.page).length && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
+      expect(seen.odds.join(' ') === '60% 30% 9% 1%' && seen.chance === `${EACH} on the next case` && /^One case150 gems≈\$1\.50/.test(seen.cost) && /^GuaranteeNone/.test(seen.never) && /^No guaranteesEvery case rolls the same 60 \/ 30 \/ 9 \/ 1 %, and no number of cases is sure to bring any item\./.test(seen.plain) && seen.old === 0 && !promises(seen.page).length && seen.closed && !seen.wide, `visible without opening "How it works" at 390: ${JSON.stringify(seen)}`);
       out.push(`390 on screen: odds ${seen.odds.join('/')}, ${seen.chance}, "${seen.cost}", "${seen.never}", "${seen.plain}"`);
       await scrollTo(p, '.ur-tempesta');
       await shot(p, 'cases-odds-390x844.png');
@@ -9167,10 +9170,10 @@ await group('store', async (use) => {
     const dk = await open({ size: [1440, 900] });
     try {
       const dp = dk.page;
-      const OLDNOTE = 'The 2 old cases you hold are sure to bring the Tempesta. Open them before you get more. A case you get now: 1.8%, no guarantee.';
+      const OLDNOTE = `The 2 old cases you hold are sure to bring the Tempesta. Open them before you get more. A case you get now: ${EACH}, no guarantee.`;
       await seed(dp, { cases: cases(2, true), epicMisses: 3, ultraMisses: 3, tempestaMisses: 3 });
       // the menu's car row reads the old case too, not only what a new one holds (review 2026-12-23)
-      await dp.waitForFunction(() => /100% on your next case · a new case: 1\.8%, no guarantee\. Opens the garage$/.test(document.querySelector('.mp-car[data-car="rossini-corsa"]')?.getAttribute('aria-label') ?? ''), null, { timeout: 30000 });
+      await dp.waitForFunction((each) => new RegExp(`100% on your next case · a new case: ${each.replace('.', '[.]')}, no guarantee\\. Opens the garage$`).test(document.querySelector('.mp-car[data-car="rossini-corsa"]')?.getAttribute('aria-label') ?? ''), EACH, { timeout: 30000 });
       await openCases(dp);
       const d = await read(dp);
       expect(d.state === 'due' && d.sr === 'Tempesta, Epic, rarity 3 of 4. Chance 100% on the next case: the old promise it came with. One case: 150 gems · ≈$1.50, one $1.99 gem pack covers it with your balance. ' + NEVER.replace('every case', 'every new case').replace('number of cases', 'number of new cases') + ' ' + OLDNOTE && !d.wide, `due: ${JSON.stringify(d)}`);
@@ -10864,7 +10867,7 @@ async function econMenu(page, tag) {
       return { cards, head: panel.querySelector('[data-garage-cash]').textContent, hasBuy: /Buy ·|Sell/.test(panel.textContent.replace(/Buy · [\d,]+ cash/g, '')), sw: panel.scrollWidth, cw: panel.clientWidth, hyper: document.querySelector('.gcell[data-car="oc-hyper"] [data-pg="hypercar-text"]')?.textContent ?? null };
     });
     const c = r.cards;
-    expect(c['rossini-corsa'].gate === 'From After Hours Cases · Epic · 1.8% a case, no guarantee' && c['rossini-corsa'].bar === null, `Tempesta ${JSON.stringify(c['rossini-corsa'])}`);
+    expect(c['rossini-corsa'].gate === `From After Hours Cases · Epic · ${EACH} a case, no guarantee` && c['rossini-corsa'].bar === null, `Tempesta ${JSON.stringify(c['rossini-corsa'])}`);
     expect(c['vela-e']?.gate === 'Unlocks at 300 mi · 87 / 300', `Vela ${JSON.stringify(c['vela-e'])}`);
     expect(/Drive|Driving it/.test(c['rossini-brio'].btn) && c['rossini-brio'].gate === null && /Locked/.test(c['rossini-corsa'].btn), `Brio "${c['rossini-brio'].btn}", Corsa "${c['rossini-corsa'].btn}"`);
     expect(r.hyper === '87 / 400 mi · Heat 5 chase 3:10 / 4:00 to the OC Hypercar' && !r.hasBuy, `hypercar card "${r.hyper}", buy/sell text ${r.hasBuy}`);
@@ -11310,7 +11313,7 @@ await group('economy-phone', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'econ-unlock-390x844.png') });
     const r = await game(page, () => { const c = document.querySelector('.gcell[data-car="vela-e"]'); const b = c.getBoundingClientRect(); const t = document.querySelector('.gcell[data-car="rossini-corsa"] [data-gate-text]')?.textContent ?? null; return { glow: c.classList.contains('unlocked-now'), chip: c.querySelector('.gate .pg-chip')?.textContent ?? null, gate: c.querySelector('[data-gate-text]')?.textContent ?? null, x: b.x, w: b.width, vw: innerWidth, tempesta: t }; });
     expect(r.glow && r.chip === 'Just unlocked' && r.gate === 'Unlocked at 300 mi' && r.x >= 0 && r.x + r.w <= r.vw + 1, JSON.stringify(r));
-    expect(/^From After Hours Cases · Epic · 1\.8% a case, no guarantee$/.test(r.tempesta ?? ''), `the Tempesta's card: ${r.tempesta}`);
+    expect(nowRe(/^From After Hours Cases · Epic · 1\.8% a case, no guarantee$/).test(r.tempesta ?? ''), `the Tempesta's card: ${r.tempesta}`);
     expect(/active mi/.test(line) && /Road Points/.test(line), line);
     await leave(page);
     await page.waitForSelector('.overlay.menu');
