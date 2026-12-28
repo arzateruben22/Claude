@@ -2967,7 +2967,8 @@ await group('modes', async (use) => {
     expect(geo.ok, `the end card at ${geo.vw} × ${geo.vh}: ${JSON.stringify(geo)}`);
     await page.screenshot({ path: path.join(OUT, 'menu-end-card-1280-r2.png') });
     const value = Number(/(\d+\.\d) mph/i.exec(card.text)?.[1]);
-    expect(card.kind === 'minute' && /Medium|Pursuit/i.test(card.text) && Math.abs(value - Math.round(end.best * 10) / 10) < 0.05 && /New best/.test(card.text) && /#1 on this device/.test(card.text) && /Your bests on this device/.test(card.text) && /backend/.test(card.text), `card: ${JSON.stringify(card)} vs best ${end.best}`);
+    // (until 2026-12-28 the card also said that global boards need a backend: a builder's note, gone from the player's words. It says whose bests these are and promises no others)
+    expect(card.kind === 'minute' && /Medium|Pursuit/i.test(card.text) && Math.abs(value - Math.round(end.best * 10) / 10) < 0.05 && /New best/.test(card.text) && /#1 on this device/.test(card.text) && /Your bests on this device/.test(card.text) && !/backend|global/i.test(card.text), `card: ${JSON.stringify(card)} vs best ${end.best}`);
     expect(card.anim === 'card-in' && card.buttons.includes('Share') && card.buttons.includes('Open') && card.buttons.includes('Hypercar Unleashed'), `card parts: ${JSON.stringify([card.anim, card.buttons])}`);
     await page.locator('.result .bests-card').getByRole('button', { name: 'Share', exact: true }).click();
     const copied = await game(page, () => window.__copied);
