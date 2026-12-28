@@ -193,7 +193,8 @@ export function scarlattaCabinMats(q: Quality): Record<string, THREE.Material> {
     // the amber ambient line (the hypercar's, in this car's colour: added light, a soft glow round a bright core)
     const amb = M.led(0xffc070, 0xe8821e, q, 0x8a3c08).clone();
     amb.emissiveIntensity = q === 'high' ? 1.25 : 0.9; amb.side = THREE.DoubleSide; amb.color.set(0x000000); amb.transparent = true; amb.blending = THREE.AdditiveBlending;
-    amb.depthWrite = false; amb.fog = false; amb.polygonOffset = true; amb.polygonOffsetFactor = -2; amb.polygonOffsetUnits = -2;
+    // (the offset: fixed, as cockpit.ts says)
+    amb.depthWrite = false; amb.fog = false; amb.polygonOffset = true; amb.polygonOffsetFactor = 0; amb.polygonOffsetUnits = -8;
     // the headliner, the pillars and the visors: black suede with little of the nap's sheen (at the A-pillar's grazing
     // angle the full sheen lit it khaki by day)
     const head = both(M.alcantara(q, 0x131314, 0.08)) as THREE.MeshPhysicalMaterial; head.sheen = 0.3;

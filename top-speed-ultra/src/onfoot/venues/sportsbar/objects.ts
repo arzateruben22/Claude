@@ -7,7 +7,7 @@
 // pool tables, the dartboards and the shuffleboard playable against the house player; Watch pool waits for other
 // people's games (S3a's crowd), so it's in the catalogue but not offered yet (`later`).
 import type { Advert, SmartObjectType, SmartObject } from '../../engine/sim/objects';
-import { HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX, sbU, BAR, BAR_STOOLS_V, BAR_GAPS_V, BOOTHS, BOOTH_US, STANDING_U, STANDING_V, WATER } from './layout';
+import { HIGHTOPS, PATIO_TABLES, PT_CHAIRS, PATIO_HIGHTOP, RAIL_V, SCREENS, POOL_TABLES, DART_BOARDS, JUKEBOX, sbU, BAR, BAR_STOOLS_V, BAR_GAPS_V, BOOTHS, BOOTH_US, STANDING_U, STANDING_V, WATER, frontU } from './layout';
 import type { P2 } from '../../engine/venue-def';
 
 const W = 5;   // the scoring window (sim minutes)
@@ -74,6 +74,17 @@ export function placed(): SmartObject[] {
   PATIO_TABLES.forEach(([u, v], k) => out.push(O(`patio-table-${k + 1}`, 'patio-table', `Patio table ${k + 1}`, PT_CHAIRS.map((c) => `patio table ${k + 1} ${c.id}`), [u, v], [1.7, 1.7], [0, 0.95])));
   out.push(O('patio-high-top', 'patio-high-top', 'The patio high-top', PATIO_HIGHTOP.stools.map((_, k) => `patio high-top ${k + 1}`), PATIO_HIGHTOP.at, [1.7, 1.7], [0, PATIO_HIGHTOP.top]));
   return out;
+}
+/** the top of the table (counter, shelf) a thing `r` across is over at (u, v), or nothing: as venue.ts builds them */
+export function tableTop(u: number, v: number, r = 0): number | null {
+  const over = (u0: number, u1: number, v0: number, v1: number) => u > u0 - r && u < u1 + r && v > v0 - r && v < v1 + r;
+  if (over(BAR.edge, BAR.top, BAR.v0, BAR.v1)) return 1.22;
+  for (const u0 of BOOTH_US) if (over(u0 + 0.72, u0 + 1.43, 0.9, 2.25)) return 0.95;
+  for (const [cu, cv] of HIGHTOPS) if (Math.hypot(u - cu, v - cv) < 0.38 + r) return 1.17;
+  for (const [cu, cv] of PATIO_TABLES) if (Math.hypot(u - cu, v - cv) < 0.43 + r) return 0.92;
+  { const [cu, cv] = PATIO_HIGHTOP.at; if (over(cu - 0.4, cu + 0.4, cv - 0.4, cv + 0.4)) return PATIO_HIGHTOP.top; }
+  for (const [v0, v1] of [[2.5, 6.3], [10.0, 15.0]]) if (v > v0 - r && v < v1 + r && u > frontU(v, 0) - r && u < frontU(v, 0.3) + r) return 1.25;
+  return null;
 }
 /** the table surfaces empties and served items are set down on (frame u, v, height): the counter's customer edge, the
  *  booth tables, the high-tops, the patio tables, the window rails' shelves */

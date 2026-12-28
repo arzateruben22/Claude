@@ -29,10 +29,10 @@ import { HousePlayer, HOUSE_NAME } from './house';
 import { loadSave, writeSave, SaveData, TOKENS_LABEL, SAVE_LABEL, GOALS, GoalId, tonightsThree, EARN } from '../../engine/sim/tokens';
 import { hash32, mulberry } from '../../engine/sim/rng';
 import { LEAGUES, crestSvg, CHANNEL_NAMES } from '../../engine/sim/leagues';
-import { TYPES, placed, surfaces, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
+import { TYPES, placed, surfaces, tableTop, JUKEBOX_SPOT, ADVERT_COUNT } from './objects';
 import { PLAYER_MENU, DRINKS, FOODS, BarItem, itemById, MENU_NOTE, EMPTY } from './menu';
 import { Bartender, Server, handPoint } from './crew';
-import { carry } from '../../engine/hold-pose';
+import { Holding } from '../../engine/hold-pose';
 import { SCREENS, PATIO, POOL_TABLES, HEATERS as LAYOUT_HEATERS, barC, PICKUP } from './layout';
 import type { BarPlayer } from './player';
 import { WALK } from '../../engine/player';
@@ -1288,24 +1288,16 @@ export class BarLife {
 
   // ------------------------------------------------------------------------------------------------ drawing
   private _m = new THREE.Matrix4(); private _v = new THREE.Vector3(); private _q = new THREE.Quaternion(); private _s = new THREE.Vector3(); private _col = new THREE.Color();
-  /** your avatar's clips (after the builder's update) */
+  private hold = new Holding();
+  private overTable = (x: number, z: number, r: number) => { const [u, v] = this.ctx.F.toFrame(x, z); return tableTop(u, v, r); };
+  /** your avatar's clips (after the builder's update), and over them the arm with what you hold */
   private afterAvatar(dt: number, hide: boolean) {
     const p = this.ctx.person(); if (!p) return;
     void hide;
     this.clips.apply(p, dt);
-    this.holding(p, dt);
+    // (a game has both arms to itself)
+    const free = !this.games.mine; this.hold.step(p, dt, free && !!this.held.drink, free && !!this.held.food, this.clips, this.overTable);
   }
-  /** what you hold is held out in front of you, over a lap or beside a hip, never in them (2026-12-28; Diamond Boulevard's: lot57/
-   *  doings.ts poseAvatar). A game has both arms to itself, and on a sip the clip takes the glass to your mouth */
-  private holding(p: Person, dt: number) {
-    if (this.holdOf !== p) { this.holdOf = p; this.holdK = [0, 0]; const f = (n: string) => p.group.getObjectByName(n) ?? null; this.holdBones = (['R', 'L'] as const).map((s) => [f('arm' + s), f('fore' + s), f('hand' + s)]); }
-    for (let i = 0; i < 2; i++) {
-      const h = i ? this.held.food : this.held.drink, on = !!h && !this.games.mine; this.holdK[i] = Math.max(0, Math.min(1, this.holdK[i] + (on ? dt : -dt) / 0.25));
-      const u = this.holdK[i]; if (u <= 0) continue; const e = (x: number) => { const v = Math.max(0, Math.min(1, x)); return v * v * (3 - 2 * v); }, up = !i && h && h.sipT > 0 && this.clips.playing(p) === 'drink' ? e((SIP_S - h.sipT) / 0.8) * e(h.sipT / 0.7) : 0, [arm, fore, hand] = this.holdBones[i];
-      carry(p, i ? 'L' : 'R', e(u) * (1 - up), this._q, this._v, arm, fore, hand);
-    }
-  }
-  private holdOf: Person | null = null; private holdK = [0, 0]; private holdBones: (THREE.Object3D | null)[][] = [];
   /** every item instance this frame: what you hold, what the staff carry, the empties */
   private drawItems() {
     const c = this.ctx, I = this.items, cam = c.camera, view = c.view(), p = c.person();
@@ -1324,7 +1316,8 @@ export class BarLife {
         I.put(model, this._m.compose(off, this._q, this._s.set(1, 1, 1)), col);
       } else if (p) {
         const hp = handPoint(p, k === 'drink' ? 'R' : 'L', this._v, model === 'glass' ? 'cup' : 'bowl');
-        if (hp) I.putAt(model, hp.x, hp.y - (model === 'glass' ? 0.07 : 0.03), hp.z, c.player.heading, 1, col);
+        if (hp && k === 'drink') { const l = this.hold.lean; hp.addScaledVector(this._s.set(0, 1, 0).applyQuaternion(l), -0.07); I.put(model, this._m.compose(hp, this._q.setFromAxisAngle(this._s.set(0, 1, 0), c.player.heading).premultiply(l), this._s.set(1, 1, 1)), col); }
+        else if (hp) I.putAt(model, hp.x, hp.y - 0.03, hp.z, c.player.heading, 1, col);
       }
     }
     // staff carrying
