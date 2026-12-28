@@ -146,12 +146,29 @@ reflectedLight.directDiffuse *= hShade; reflectedLight.directSpecular *= hShade;
 #ifdef USE_CLEARCOAT
 clearcoatSpecularDirect *= hShade;
 #endif
-#include <aomap_fragment>`;
-// and the open sky it mirrors is a paler one than the page's: a white car stays white under it, not sky blue
-const HD_SKY = /* glsl */ `#include <lights_fragment_maps>
-radiance = mix( vec3( luminance( radiance ) ), radiance, 0.45 );
+#ifdef HD_DARK
+reflectedLight.directSpecular *= HD_DARK;
+reflectedLight.directDiffuse *= HD_PIT;
 #ifdef USE_CLEARCOAT
-clearcoatRadiance = mix( vec3( luminance( clearcoatRadiance ) ), clearcoatRadiance, 0.45 );
+clearcoatSpecularDirect *= HD_DARK;
+#endif
+#endif
+#include <aomap_fragment>`;
+// and the open sky it mirrors and stands under is a paler one by day than the page's: a white car stays white, not sky blue.
+// (HD_DARK: the bonnet's black vents and the nose's badge. In a noon sun that nothing shades on Low their sheen burned them out)
+const HD_SKY = /* glsl */ `#include <lights_fragment_maps>
+float hNight = saturate( uLotNeon ), hSky = mix( 0.2, 0.45, hNight ), hAir = mix( 0.4, 1.0, hNight );
+radiance = mix( vec3( luminance( radiance ) ), radiance, hSky );
+irradiance = mix( vec3( luminance( irradiance ) ), irradiance, hAir );
+iblIrradiance = mix( vec3( luminance( iblIrradiance ) ), iblIrradiance, hAir );
+#ifdef USE_CLEARCOAT
+clearcoatRadiance = mix( vec3( luminance( clearcoatRadiance ) ), clearcoatRadiance, hSky );
+#endif
+#ifdef HD_DARK
+radiance *= HD_DARK;
+#ifdef USE_CLEARCOAT
+clearcoatRadiance *= HD_DARK;
+#endif
 #endif`;
 // the lot's lines of light on your own car after dark (their level is game/lotNeon.ts's): the sky the car mirrors has none
 // of them, so it stood there as a black shape. They lie in its lacquer, glass and metal as one bright band low all round,
@@ -166,6 +183,10 @@ if ( uLotNeon > 0.004 ) {
   vec3 nF = min( material.specularColor, 0.6 ) + max( vec3( 1.0 - material.roughness ) - material.specularColor, 0.0 ) * nG;
 #ifdef USE_CLEARCOAT
   outgoingLight += uLotNeon * material.clearcoat * nC * exp( - pow2( ( nR.y + 0.03 ) / 0.1 ) ) * ( 0.16 + 0.5 * nG );
+#endif
+#ifdef HD_GLASS
+  // (a raked screen looks up over the lines: their glow lies in it as a faint haze, or it is a black hole)
+  outgoingLight += uLotNeon * ( nC * 0.6 + vec3( 0.3, 0.14, 0.75 ) * 0.4 ) * exp( - pow2( ( nR.y + 0.1 ) / 0.7 ) ) * ( 0.05 + 0.3 * nG );
 #endif
   outgoingLight += uLotNeon * ( nL * nF + diffuseColor.rgb * mix( vec3( 0.5, 0.36, 1.0 ), vec3( 0.9, 0.8, 1.0 ), 0.5 + 0.5 * nN.y ) * 0.1 );
 }
@@ -201,7 +222,7 @@ export class Toon {
   one(mesh: THREE.Mesh): boolean {
     const mat = mesh.material;
     if (Array.isArray(mat) || !mat || this.mine.has(mat) || this.skip.get(mesh) === mat) return false;
-    const next = mesh.userData.hd ? this.showroom(mat) : this.convert(mat);
+    const next = mesh.userData.hd ? this.showroom(mat, mesh.userData.hd) : this.convert(mat);
     if (next === mat) { this.skip.set(mesh, mat); return false; }
     this.orig.set(mesh, mat); mesh.material = next; this.styled.add(mesh);
     this.counts.meshes = this.styled.size;
@@ -302,12 +323,14 @@ export class Toon {
    *  parked"): it keeps its own physically based material, the sky in its paint and glass, and marks its pixels in the
    *  frame's alpha (0; everything else there is 1), which the pass leaves smooth. A copy, because the drive's own car
    *  and the garage share the original */
-  private showroom(m: THREE.Material): THREE.Material {
+  private showroom(m: THREE.Material, kind: true | 'badge' | 'vent'): THREE.Material {
     const hit = this.hd.get(m);
     if (hit) return hit.toon;
     const t = m.clone() as Lit, key = m.customProgramCacheKey();
     if (m.blending === THREE.NormalBlending) { t.blendSrc = m.transparent ? THREE.SrcAlphaFactor : THREE.OneFactor; t.blendDst = m.transparent ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor; }
     if (m.blending !== THREE.AdditiveBlending) { t.blending = THREE.CustomBlending; t.blendSrcAlpha = t.blendDstAlpha = THREE.ZeroFactor; }
+    if (kind !== true) t.defines = { ...t.defines, HD_DARK: '0.12', HD_PIT: kind === 'vent' ? '0.25' : '1.0' };
+    if (m.name.startsWith('glass')) t.defines = { ...t.defines, HD_GLASS: '' };
     t.onBeforeCompile = (sh, r) => {
       m.onBeforeCompile(sh, r);
       sh.uniforms.uHdShift = HD_SHIFT; sh.uniforms.uLotNeon = LOT_NEON.level;

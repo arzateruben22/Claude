@@ -493,9 +493,10 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
   }
   // (Low: smooth and HD inside the Retro frame, lot57/retro.ts; its contact shadow and the step's stones are the ground's. Drawn before the
   // lot, its paint first: what the body hides, its own cabin and the asphalt, then costs nothing, which pays for its paint)
+  const own = g.userData.materials as Record<string, THREE.Material>, vents = new Set([own.louvre, own.louvreFrame, own.slat]);
   g.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh || o.name === 'contact-shadow' || o.parent?.name === 'door-ground') return;
-    o.userData.hd = true;
+    o.userData.hd = vents.has(m.material as THREE.Material) ? 'vent' : m.material === own.badge ? 'badge' : true;
     if (!(m.material as THREE.Material).transparent) o.renderOrder = (m.material as THREE.Material).name === 'paint' ? -0.9 : -0.8;
   });
   g.name = 'your-car';
