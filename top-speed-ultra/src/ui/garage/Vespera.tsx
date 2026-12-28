@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import type { Game } from '../../game/Game';
 import { carById, type CarDef } from '../../game/cars';
 import { ownsUltra, ultraSlot } from '../../ultra/bridge';
-import { AURORA } from '../../ultra/atelier';
+import { AURORA, bodyName } from '../../ultra/atelier';
 import { DONOR, VESPERA } from '../../ultra/vespera';
 import { ITEMS } from '../../ultra/rules';
 import { CarPicture } from '../CarPicture';
@@ -55,7 +55,7 @@ export function VesperaFacts({ game, stats, look, onDrive, driving, onReward, on
           <CarPicture game={game} look={look(body)} className="gx-wear-pic" /><em>{body ? 'OC Vespera' : 'Its own body'}{body === on && <i><GxIco name="check" size={13} w={2.6} /></i>}</em></button>)}
       </div></div> : needs}
       <div className="row gx-act">{driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>{game.carWaits ? 'For your next drive' : 'Driving it'}</em>
-        : base ? <><span className="gx-now">{game.carWaits ? 'Your next drive is in the' : 'You’re driving the'} {game.bodyOn(game.carId) ? 'OC Vespera' : carById(game.carId).name}</span><button type="button" className="gx-btn fill drive-car" aria-label="Drive the OC Vespera" onClick={onDrive}>Drive</button></>
+        : base ? <><span className="gx-now">{game.carWaits ? 'Your next drive is in the' : 'You’re driving the'} {bodyName(game.bodyOn(game.carId)) || carById(game.carId).name}</span><button type="button" className="gx-btn fill drive-car" aria-label="Drive the OC Vespera" onClick={onDrive}>Drive</button></>
         : <button type="button" className="gx-btn fill wide" onClick={() => onReward('')}>See After Hours Cases</button>}</div>
       {/* (under Drive, so that the button is in view on arrival at 393 x 739) */}
       {base && <p className="fine gx-where">In Pursuit the {donor.name} drives in its own body.</p>}

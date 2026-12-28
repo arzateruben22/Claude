@@ -4,6 +4,8 @@ import { ownerTestBuild } from '../game/settings';
 import { IOS_APP } from '../platform';
 import { onUltra, registerUltra, ultraSlot } from './bridge';
 import { applyPearl,reduced } from './pearl';
+import { HALO } from './rules';
+import { haloCar,haloFitted,haloOn } from './haloDrive';
 import { buildVespera, DONOR, VESPERA } from './vespera';
 import { setPlate } from './finish';
 import { contactPatch } from '../preview/car';
@@ -19,23 +21,32 @@ export type View='front'|'rear'|'roller';
 declare global { const __PRIVATE_GARAGE__: boolean; }
 export const PRIVATE_BUILD=typeof __PRIVATE_GARAGE__ !== 'undefined' && __PRIVATE_GARAGE__ && !IOS_APP;
 export const canStudy=(owner:boolean)=> PRIVATE_BUILD && owner && ownerTestBuild();
+// The OC Halo's id as a body (rules.ts HALO, haloDrive.ts: which car wears it).
+export const HALO_BODY='oc_halo';
 export function fitted(car:string,earned=true,free=true){
   if(!free)return '';
+  if(haloOn(car))return HALO_BODY;
   if(car===DONOR&&earned&&ultraSlot('body')===VESPERA)return VESPERA;
   return ultraSlot('paint')===AURORA?AURORA:'';
 }
 // The body a car wears in its pictures (the garage card and its live car, the menu's cards; owner, 2026-12-21): a fitted,
 // earned one, or ''. A wrap is not a body. The OC Halo and the OC Monarch join here and in wearBody once they can be fitted.
-export type Body = typeof VESPERA;
+export type Body = typeof VESPERA|typeof HALO_BODY;
+/** a body whose model is in this build. The OC Halo's joins with its own branch: until then its picture stands on the cards and,
+ *  in a test with its switch on, the shell of the car it was made on stands in for it on the road */
+export const modelled=(b:Body)=>b!==HALO_BODY;
+export const bodyName=(b:Body|'')=>b===VESPERA?'OC Vespera':b===HALO_BODY?'OC Halo':'';
 /** its colour as a card's swatch shows it (the paint under it is not what the player sees) */
-export const BODY_PAINT:Record<Body,{name:string;hex:number}>={[VESPERA]:{name:'Black cherry',hex:0x710b21}};
-export function fittedBody(car:string,earned=true):Body|'' {
-  const style=fitted(car,earned);
-  return style===VESPERA?style:'';
+export const BODY_PAINT:Record<Body,{name:string;hex:number}>={[VESPERA]:{name:'Black cherry',hex:0x710b21},[HALO_BODY]:{name:'Liquid silver',hex:0xd2d5db}};
+export function fittedBody(car:string,earned=true,vehicles:readonly string[]=[]):Body|'' {
+  // (the menus show what the next drive has: the car the OC Halo drives as for this player now, not the one still on the road)
+  if(haloFitted()&&car===haloCar(vehicles))return HALO_BODY;
+  return car===DONOR&&fitted(car,earned)===VESPERA?VESPERA:'';
 }
 // The body over a showroom car: the donor's shell put away, the doors shut (the garage opens them) and the lamps at rest,
 // freed with the stage.
-export function wearBody(stage:Pick<RevealStage,'car'|'dispose'|'setDoors'>,_body:Body,q:Quality){
+export function wearBody(stage:Pick<RevealStage,'car'|'dispose'|'setDoors'>,body_:Body,q:Quality){
+  if(!modelled(body_))return;
   const body=buildVespera(q==='high'),dispose=stage.dispose,frame=stage.setDoors;
   body.lamps(false,0,false);body.doors(0);
   replaceExterior(stage.car,body.group);
@@ -56,11 +67,13 @@ export function wearPearl(stage:Pick<RevealStage,'car'|'dispose'>,id:CarId,q:Qua
  */
 export function carDoorKind(car:string,earned=true):'swing'|'butterfly'{
   if(car==='rossini-scarlatta'||car==='oc-hyper')return 'butterfly';
-  if(fitted(car,earned)===VESPERA)return 'butterfly';
+  const body=fitted(car,earned);
+  if(body===VESPERA)return 'butterfly';
+  if(body===HALO_BODY)return 'swing';
   return ultraSlot('doors')==='butterfly_doors'?'butterfly':'swing';
 }
 export function watchBodywork(fn:()=>void){
-  const key=()=>[fitted(DONOR),fitted('rossini-gt')].join('/');
+  const key=()=>[fitted(DONOR),fitted(HALO.before),fitted(HALO.after)].join('/');
   let k=key();
   return onUltra(()=>{const next=key();if(k!==next){k=next;fn();}});
 }

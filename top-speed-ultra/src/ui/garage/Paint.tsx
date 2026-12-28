@@ -8,7 +8,7 @@ import { WHEELS, cosmeticId, wheelFor, type CarDef } from '../../game/cars';
 import type { Settings } from '../../game/settings';
 import { equipPaint, equippedPaint } from '../../store/locker';
 import { ultraSlot } from '../../ultra/bridge';
-import { AURORA } from '../../ultra/atelier';
+import { AURORA, bodyName } from '../../ultra/atelier';
 import { reduced } from '../../ultra/pearl';
 import { CarView } from '../CarPicture';
 import { RimIcon } from './RimIcon';
@@ -86,7 +86,7 @@ export function PaintPage({ game, car, settings, update, first, onPick, onMsg, o
   const rim = wheelFor(car, settings.wheels), rims = WHEELS[car.id] ?? [], rimName = rims.find((x) => x.style === rim)?.name ?? 'its own rims';
   const seen = list.filter(FILTERS.find((x) => x[0] === filter)![2]);
   const trayKeys = useRove(seen.map((c) => c.id), on.id), rimKeys = useRove(rims.map((x) => x.style), rim ?? '');
-  const covered = game.bodyOn(car.id) ? 'The OC Vespera covers paint and wheels until you take it off' : '';
+  const covered = game.bodyOn(car.id) ? `The ${bodyName(game.bodyOn(car.id))} covers paint and wheels until you take it off` : '';
   return <div className="style-view">
     <div className="gx-pin" ref={pin}>
       <article className={`gx-card r-${on.rank}${on.mine ? '' : ' blind'} style-stage`} data-colour={on.id} data-worn={wearing ? 1 : 0} aria-label={`${on.name} on the ${car.name}`}>

@@ -266,3 +266,5 @@
 .ur .ur-label,.ur .ur-head,.ur section>small {font-size:12px}
 .ur span.oc-rank {font-size:12px}
 .ur .ur-kicker span.oc-rank,.ur .ur-reveal span.oc-rank {font-size:15px}
+/* the OC Halo: its picture on its page, and out of its case */
+.ur .ur-car {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:12px 0}
