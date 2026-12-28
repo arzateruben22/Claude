@@ -3739,6 +3739,18 @@ export class Game {
           // Past 350 m, where the occlusion's 1 m reach is under a pixel anyway, there is none)
           const gm = this.gtao.gtaoMaterial as THREE.ShaderMaterial, at = 'vec3 viewPos = getViewPosition(vUv, depth);';
           if (gm.fragmentShader.includes(at)) { gm.fragmentShader = gm.fragmentShader.replace(at, at + '\n\t\t\tif (-viewPos.z > 350.0) { discard; return; }'); gm.needsUpdate = true; }
+          // (2026-12-28, measured on the running page: handed no normals, the smoothing pass worked one out of nine depth
+          // readings at each of its 16 samples, 188 readings a pixel where 52 were made, 100 million more a frame. The
+          // occlusion pass has the pixel's normal in hand: it writes it beside its result, normal in rgb and occlusion in
+          // alpha of one 8-bit picture (4 bytes a pixel where the half-float one took 2), and the smoothing reads it there)
+          const pm = this.gtao.pdMaterial as THREE.ShaderMaterial, gt = this.gtao.gtaoRenderTarget;
+          const cuts: [string, string][] = [['vec3 neighborColor = sampleTexel.rgb;', 'vec3 neighborColor = sampleTexel.aaa;'], ['vec3 center = texel.rgb;', 'vec3 center = texel.aaa;'], ['vec3 denoised = texel.rgb;', 'vec3 denoised = texel.aaa;']];
+          if (cuts.every(([a]) => pm.fragmentShader.includes(a))) {
+            for (const [a, b] of cuts) pm.fragmentShader = pm.fragmentShader.replace(a, b);
+            gm.defines.FRAGMENT_OUTPUT = 'vec4(viewNormal * 0.5 + 0.5, ao)'; gm.needsUpdate = true;
+            pm.defines.NORMAL_VECTOR_TYPE = 1; pm.uniforms.tNormal.value = gt.texture; pm.needsUpdate = true;
+            gt.texture.format = THREE.RGBAFormat; gt.texture.type = THREE.UnsignedByteType; gt.dispose();
+          }
         }
         // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
         // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
