@@ -5,6 +5,7 @@ import Capacitor
 final class OCGameController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        bridge?.registerPluginInstance(OCStorePlugin())      // Apple's In-App Purchase, every build (OCStore.swift)
         guard let view = webView else { return }
         let messages = view.configuration.userContentController
         messages.addScriptMessageHandler(OCAppleSignIn(), contentWorld: .page, name: "ocAppleSignIn")

@@ -32,6 +32,13 @@ Both links updated from 2e2715c56 (main `1798489129-ae72`, V&V `1798489132-b2d2`
 - **RED, new, by a hair (Recorder F, 03add9cdf):** Rossini GT, late dusk, V&V, the swap changed the picture by 9.1 (limit 9; 8.8 before). One run.
 - **NOT RUN before going live:** helper 5's no-new-programs on Ultra night, High and Retro (Ultra day: 0 new programs); the full suite.
 - **Owner, the same minute:** the open push hand is still the old flat hand ("Hands still need to be fixed"): in the hands job.
+## 2026-12-28 (branch claude/store-words-local, not merged): no word about testing for any player, and version 1's store
+- **iPhone app:** sells the Founders Package, the OC Hypercar and Ultra graphics, and names nothing else as something to buy. No ad company, so no
+  practice ad, no tracking question, no continue-by-ad, no full-screen ad; the billboards stay. Rewards are earned only: no packs, Club, Premium or dollar signs.
+- **The web (the owner's copy and the public site):** sells nothing, has no card form, and says "Sold in the iPhone app. The app isn't out yet".
+- **Our own tests** buy with the demo checkout on a page of their own: `npm run build:test` (`npm test` runs it first). The app's page with practice
+  ads: `node scripts/build-test.mjs --app`. `src/platform.ts` OUR_TESTS; never in artifact.html, the public site or the app.
+- **Check:** `tests/no-test-words.mjs` opens some 60 surfaces of each page and reads the page's code too.
 
 ## 2026-12-28, 10:59 AM PT: v126 and the first part of v127 are live (main `1798484351-61a4`, V&V `1798484354-5b7e`), built from 03add9cdf
 Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.

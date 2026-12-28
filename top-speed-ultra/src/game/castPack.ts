@@ -9,14 +9,17 @@
 // Without either, a saved pack character is not played: the game falls back to the look without a character, and the
 // picker shows the two as locked ("coming soon, $12.99, 18+"), with their preview and turntable.
 import { CONFIG } from '../store/config';
+import { SAYS_TEST } from '../platform';
 import { has } from '../store/entitlements';
 import { skuById } from '../store/catalog';
 import { CAST_PACK, playable, CastEntry } from '../onfoot/cast';
 import { LUNA } from '../ultra/rules';
 import { ownsUltra } from '../ultra/bridge';
 
-/** a test-mode build: the TEST unlock is offered (never in a live build) */
+/** the owner's copy (and our own tests' build): the switch that lends the pack is offered (never in a live or public build) */
 export const packTestOffered = (): boolean => !CONFIG.live && !CONFIG.preview;   // test builds only, never the public build
+/** that switch's words, in the character picker and on the pack car's garage card */
+export const packSwitch = (on: boolean): string => (SAYS_TEST ? 'TEST: ' : '') + (on ? 'lock the pack again' : 'try the pack').replace(/^./, (c) => (SAYS_TEST ? c : c.toUpperCase()));
 /** the store's entitlement for the pack's two characters (a purchase; none can be made today) */
 export const packOwned = (): boolean => has(CAST_PACK.entitlement);
 export function packUnlocked(s: { packTest?: boolean } | null | undefined): boolean {

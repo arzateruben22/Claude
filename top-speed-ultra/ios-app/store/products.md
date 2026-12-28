@@ -1,10 +1,89 @@
 # In-App Purchase products for App Store Connect
 
-**Sandbox only.** No products are activated here. Ship no paid offer before its content works, the owner enables it,
-the Paid Apps agreement is in place and test purchases, refunds and restores pass on a signed device. Keep
-`com.topspeedoc.ultra` as the bundle ID. Product IDs cannot be reused after deletion.
+**Version 1 sells three things. Create these three and nothing else** (owner, 2026-12-28;
+`../../owner-refs/briefs/iphone-v1-purchases-2026-12-28.md`). They need no server and no account: they belong to the buyer's
+Apple ID.
 
-## Account purchases in the US sandbox
+Before you start: the Paid Apps agreement, the tax form and the bank account are done in App Store Connect (Business). Without
+them Apple gives the app no products, and Buy says "The App Store can't be reached right now. Nothing was charged."
+
+For each one: your app → **In-App Purchases** (under Monetization) → **+**. A Product ID can never be changed, and never used
+again after it is deleted, so copy it from here. Each one is done when its status reads **Ready to Submit**.
+**On the version's own page, under In-App Purchases and Subscriptions, select all three before you press Add for Review**: the
+first purchases of an app are reviewed together with a version of it.
+
+The app shows the price Apple gives it, in the player's own currency. Prices below are the US ones (`src/store/catalog.json`); Apple
+fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/ios/App/App/OCStore.swift`; the same three are in
+`ios-app/ios/App/App/OCUltra.storekit` for trying them in Xcode. `node tests/iap-v1.mjs --only=static` checks that all of these agree.
+
+## 1. OC Hypercar
+
+| Field | Type exactly this |
+| --- | --- |
+| Type | **Non-Consumable** |
+| Reference Name | `OC Hypercar` |
+| Product ID | `com.topspeedoc.ultra.hypercar_regular` |
+| Availability | All countries or regions |
+| Price | `$9.99`, with United States as the base country |
+| Family Sharing | Off (leave it alone) |
+| Language | English (U.S.) |
+| Display Name | `OC Hypercar` (11 characters) |
+| Description | `The hypercar now. Also free by driving.` (39 characters) |
+| Review Screenshot | The Store's OC Hypercar card, taken in the app on an iPhone |
+| Review Notes | the text below |
+
+> Grants the OC Hypercar, a car in the player's garage. It is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune at or under the best car a player can earn. The same car is free to earn by driving (400 active miles and a 4:00 Heat 5 Pursuit run), with no deadline. No account needed. Where: main menu > More > Store. Restore Purchases is on the same screen.
+
+## 2. Ultra graphics
+
+| Field | Type exactly this |
+| --- | --- |
+| Type | **Non-Consumable** |
+| Reference Name | `Ultra graphics` |
+| Product ID | `com.topspeedoc.ultra.ultra_graphics` |
+| Availability | All countries or regions |
+| Price | `$9.99`, with United States as the base country |
+| Family Sharing | Off (leave it alone) |
+| Language | English (U.S.) |
+| Display Name | `Ultra graphics` (14 characters) |
+| Description | `The full-detail picture mode. Looks only.` (41 characters) |
+| Review Screenshot | The Ultra graphics sheet (Settings > Graphics > Ultra) with the comparison and the price |
+| Review Notes | the text below |
+
+> One payment, no subscription. It turns on Ultra, the game's full-detail picture mode. It changes looks only: every car, street, mode, reward and score is the same in Retro Low, the free picture mode. Where: Settings > Graphics > Ultra. On a phone the game hasn't measured yet, the sheet asks the player to use the free try first (three minutes of driving in Free Drive, once a device, no payment) and shows Buy when it has run well, so nobody pays for a picture their phone can't draw. No account needed. Restore Purchases is on the same sheet and on the Store screen.
+
+## 3. Founders Package
+
+| Field | Type exactly this |
+| --- | --- |
+| Type | **Non-Consumable** |
+| Reference Name | `Founders Package` |
+| Product ID | `com.topspeedoc.ultra.founders_package` |
+| Availability | All countries or regions |
+| Price | `$4.99`, with United States as the base country |
+| Family Sharing | Off (leave it alone) |
+| Language | English (U.S.) |
+| Display Name | `Founders Package` (16 characters) |
+| Description | `Five finishes for every car, badge, frame` (41 characters) |
+| Review Screenshot | The Store's Founders Package card, taken in the app on an iPhone |
+| Review Notes | the text below |
+
+> Cosmetic only: five paint finishes with matching brake calipers for every car, a badge for the player's driver card and run cards, and a frame for the run cards. It changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by March 31, 2027; the finishes stay on sale. No account needed. Where: main menu > More > Store. Restore Purchases is on the same screen.
+
+## What happens after a purchase
+
+- It is on the player's profile at once: the car in the garage, Ultra open in Settings, the finishes in the Garage's paint list.
+- It works offline and after a restart. On another iPhone with the same Apple ID it comes by itself or with Restore Purchases.
+- Ask to Buy: nothing is given until the parent says yes; then it arrives by itself.
+- A refund from Apple takes the item back the next time the phone hears from Apple. Nothing else is touched.
+- The Founders Package's badge and frame go by the day of the first purchase, so a restore after March 31, 2027 keeps them.
+
+## Do not create
+
+Nothing below is on sale in version 1, and the app must not show any of it as something to buy. Gems, the Starter, the Pass, the
+Club, paid cases and the numbered Founder Edition wait for the owner's live server (`server/README.md`).
+
+### Account purchases in the US sandbox
 
 `src/ultra/rules.ts` defines the test offers. `src/store/iap.ts` and `ios-app/ios/App/App/OCApple.swift` request
 localized StoreKit prices. A mismatch, unknown SKU or unsupported storefront blocks checkout. Amounts below are
@@ -31,7 +110,7 @@ All purchases require 13+ and guardian approval for minors. Paid cases, includin
 guardian's yes under 18, are US only and off in Belgium. Show actual next-case odds for each tier and item, that no number of
 cases is sure to bring an item, cash value and the direct price before a case purchase or open. No Family Sharing or promotional pricing is configured.
 
-## OC Ultra Club consent and cancellation
+### OC Ultra Club consent and cancellation
 
 Before the purchase action, show the name, monthly duration, benefits, localized monthly charge and
 `CLUB_TERMS(price)` together. Require a separate unchecked renewal consent. Keep the
@@ -51,7 +130,7 @@ with amount, frequency and cancellation link, and notice of any fee change 7–3
 Apple delivers and implement any missing notices before activation. There is no free trial. Never treat turning
 off renewal as a refund. The signed period end controls access. Renewal settings belong to Apple.
 
-## Private device verification
+### Private device verification
 
 1. Configure Sign in with Apple for the bundle and provisioning profile, approve the native audience in
    Supabase Auth and use a US sandbox tester. Build Debug on iOS 16+ using the bundled Capacitor app.
@@ -78,35 +157,6 @@ off renewal as a refund. The signed period end controls access. Renewal settings
 `node tests/apple-iap.mjs` tests the contract with ephemeral signatures and simulated StoreKit responses.
 A signed iPhone and sandbox server are still required for the real sheets, device authentication, Apple
 certificate verification, consent records and cancellation review.
-
-## Existing catalog
-
-Existing device-only entitlements and entitlement IDs remain separate. Never reissue an old SKU as a gem
-product. The historical catalog below retains its own optional bridge contract.
-
-## The five items the store lists
-
-| Catalog sku | Product id | Type | Reference name | Price (web) | App Store price | In version 1? |
-| --- | --- | --- | --- | --- | --- | --- |
-| `hypercar-founder` | `com.topspeedoc.ultra.hypercar_founder` | Non-Consumable | OC Hypercar Founder Edition | $24.99 | **$24.99** (owner, 2026-12-21; it was $9.99) | **Not before the live server steps below** (the flames and the emblem are in): 333 made, ever |
-| `hypercar-regular` | `com.topspeedoc.ultra.hypercar_regular` | Non-Consumable | OC Hypercar | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes, once the `OcStore` plugin is built** (`ios-app/README.md` step 7; see "Open steps" below) |
-| `ultra-graphics` | `com.topspeedoc.ultra.ultra_graphics` | Non-Consumable | Ultra graphics | $9.99 | **$9.99** (owner, 2026-12-21) | **Yes, once the `OcStore` plugin is built** (the same step) |
-| `founders-package` | `com.topspeedoc.ultra.founders_package` | Non-Consumable | Founders Package | $4.99 | **$4.99** (owner, 2026-12-15) | **Yes, once the `OcStore` plugin is built** (the same step) |
-| `cast-pack-duo` | `com.topspeedoc.ultra.chad_pack` | Non-Consumable | Chad Pack | $12.99 (not on sale) | **$12.99** (owner, 2026-12-15) | **No**: not on sale and hidden in the app (`SHOW_COMING_SOON`); owner decision B5 |
-
-Prices: App Store Connect sets a price by choosing from Apple's price points for the base country (the U.S.), and
-Apple fills in the other countries. Pick the point in App Store Connect; nothing in the game hard-codes the price the
-app shows (`iap.ts` shows the price StoreKit returns, in the player's currency). Apple keeps 15 % under the Small
-Business Program (apply for it; under $1M a year) or 30 %: at 15 %, $24.99 leaves $21.24 and $9.99 leaves $8.49.
-
-### Open steps before any of these can be sold in the app
-
-- **The regular car and the Founders Package: nothing in the iPhone app can sell them yet.** `src/store/iap.ts` buys them
-  through a plugin named `OcStore`, which is only described (`ios-app/README.md`, step 7) and not written. Today Buy says "In-App
-  Purchase is not connected in this build yet". The tests use a stand-in for it. Don't send these products to review before
-  the plugin is built and tried on a phone.
-- **The Founder Edition**: its purchase code exists in debug builds only, for Apple's sandbox (`OCApple.swift`). It also waits for
-  the live server (`server/README.md`, "Not built yet").
 
 ### The 333 Founder Editions: how the app keeps to 333
 
@@ -135,52 +185,7 @@ Apple's sandbox purchases go through all of this in a run of their own and never
 TEST. The server accepts only the sandbox today (`_shared/apple.ts`), and the purchase handler is compiled into debug
 builds only (`OCApple.swift`), so nothing can be sold in the app yet.
 
-### The founder window (the Founders Package's extras only)
-
-**Decided 2026-12-21 (owner):** the OC Hypercar has no date any more: 333 Founder Editions, ever, and the regular car for
-as long as the game sells it. **Decided 2026-12-15 (owner, option A), unchanged:** the Founders Package ($4.99, and in the
-app no ads) is on sale with no end date; its founder extras (badge, frame, roll) come only with a purchase made by March
-31, 2027, 11:59:59 PM Pacific. The text below is the earlier reasoning, kept for the record.
-
-`src/store/founder.json`: both founder items are sold **until December 31, 2026, 11:59:59 PM Pacific**, and the
-Founder Pack's promise is "then never again" (the Founders Package carries the same promise for its badge, frame and
-roll). Today is December 7, 2026. Apple's account (B1), the forms (B2), a Mac (B3), TestFlight and review together
-are unlikely to finish in three weeks. If the app reaches the store after December 31:
-
-- both founder items are hidden in the app (the store shows a windowed item after its end only to people who own it),
-  so **version 1 would have nothing on sale**. That is allowed: a free app with no purchases needs no products at all.
-  Then create no products for version 1 and leave the store screen showing Restore Purchases only.
-- the founder items must **not** be put on sale in the app after the window: that would break the "never again"
-  promise made to web buyers.
-
-So: **version 1's products are the two founder items only if the app can be approved and live before December 31,
-2026; otherwise none.** The owner decides (TODO).
-
-## Remove ads (added 2026-12-09; PROJECT_OC_ADS.md)
-
-**Superseded 2026-12-15 (owner: "We'll make remove ads combined with the color change of cars for $4.99"):** do not
-create `com.topspeedoc.ultra.remove_ads`. In the app the Founders Package (`com.topspeedoc.ultra.founders_package`,
-$4.99) also turns the ads off. Its App Store description and review note must say so: "Five finishes for every car,
-founder extras, and no ads." (No ads includes the full-screen ad after every fifth run, 2026-12-23.) The table below is kept for the record.
-
-| Catalog sku | Product id | Type | Reference name | Price (web) | Proposed App Store price | In version 1? |
-| --- | --- | --- | --- | --- | --- | --- |
-| `remove-ads` (`src/store/catalog-app.ts`, the app's own items; not in `catalog.json`, not on the web) | `com.topspeedoc.ultra.remove_ads` | Non-Consumable | Remove Ads | not sold on the web (the web has no ads) | **$2.99 proposed, TODO (owner decides)** | **Yes, if version 1 has ads**: it does not depend on the founder window |
-
-- Display name (10): `Remove Ads`
-- Description (43): `Turns off billboard ads and the ad continue`
-- Review note: "Turns off the app's ads: Free Drive's billboards show the game's own art instead of ads, and Pursuit's
-  optional watch-an-ad-to-continue card no longer appears (so there is no continue at all; nothing is given instead).
-  Changes nothing about driving or scoring; gives no in-game currency."
-- Why no free continue with it: a continue you could buy would be selling power (CLAUDE.md). With Remove ads the card
-  is simply gone.
-- Restore Purchases brings it back (it is a non-consumable like the rest: `iap.ts` maps the product to the `no-ads`
-  grant).
-
-## What to type in App Store Connect for each
-
-Apple's limits: display name up to 30 characters, description up to 45 characters. Each needs a review screenshot of
-the item in the game's store (take it from the app build on the phone) and a short review note.
+### The Founder Edition's fields, for later
 
 **OC Hypercar Founder Edition** (`com.topspeedoc.ultra.hypercar_founder`)
 
@@ -214,55 +219,9 @@ it and change the price; the product ID can't be changed and doesn't need to be.
   screen; the number comes back after signing in to the same account. Deleting the account (Account & saves) gives up the
   number for good, and the app says so first. Test account: (TODO, owner)."
 
-**OC Hypercar** (`com.topspeedoc.ultra.hypercar_regular`)
+### Remove ads and the Chad Pack
 
-- Type: **Non-Consumable**
-- Reference Name: `OC Hypercar`
-- Product ID: `com.topspeedoc.ultra.hypercar_regular` (exactly; it can never be changed or used again)
-- Availability: every country the app is in
-- Price: **$9.99** (United States as the base)
-- Family Sharing: **off**
-- Localization, English (U.S.):
-- Display name (11): `OC Hypercar`
-- Description (39): `The hypercar now. Also free by driving.`
-- Review screenshot: the Store's OC Hypercar card, from the app build on a phone
-- Review note: "Grants the OC Hypercar. It is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune at or
-  under the best car you can earn. The same car is free to earn by driving (400 active miles and a 4:00 Heat 5 Pursuit
-  run), with no deadline; this is the skip-the-drive version. No account needed. Restore Purchases is on the Store
-  screen."
-
-**Ultra graphics** (`com.topspeedoc.ultra.ultra_graphics`)
-
-In App Store Connect: your app → In-App Purchases (under Monetization) → **+**.
-
-- Type: **Non-Consumable**
-- Reference Name: `Ultra graphics`
-- Product ID: `com.topspeedoc.ultra.ultra_graphics` (exactly; it can never be changed or used again)
-- Availability: every country the app is in
-- Price: **$9.99** (United States as the base; Apple fills in the other countries)
-- Family Sharing: **off**
-- Localization, English (U.S.):
-- Display name (14): `Ultra graphics`
-- Description (41): `The full-detail picture mode. Looks only.`
-- Review screenshot: the Ultra graphics sheet (Settings → Graphics → Ultra) showing the comparison and the price, from the
-  app build on a phone
-- Review note: "One payment, no subscription. It turns on Ultra, the game's full-detail picture mode, in Settings → Graphics.
-  It changes looks only: every car, street, mode, reward and score is the same in Retro Low, the free picture mode. To find
-  it: Settings → Graphics → tap Ultra. On a phone the game hasn't measured yet, the sheet asks the player to use the free try
-  first (three minutes of driving in Free Drive, once a device, no payment) and shows Buy when the try has run well, so
-  nobody pays for a picture their phone can't draw. The OC Hypercar Founder Edition includes Ultra graphics; a player who
-  owns that is never shown this price. No account needed. Restore Purchases is on the same sheet and on the Store screen."
-
-**Founders Package** (`com.topspeedoc.ultra.founders_package`)
-- Display name (16): `Founders Package`
-- Description (41): `Five finishes for every car, badge, frame`
-- Review note: "Cosmetic only: five paint finishes with matching brake calipers for every car, a badge and a
-  run-card frame. Changes nothing about how any car drives or scores. The badge and the frame come with a purchase made by
-  March 31, 2027; the finishes stay on sale."
-- **Not yet backed in the app: the name on the Founders roll.** On the web the buyer can type a name for the roll
-  (the owner approves each). The app's checkout has no name field and sends nothing anywhere. Either add the field
-  with a way to send it (that would change the privacy label) or say in the app's copy that the roll is web only:
-  **TODO before selling it in the app**.
+`com.topspeedoc.ultra.remove_ads` is never created: the Founders Package turns the ads off instead (owner, 2026-12-15).
 
 **Chad Pack** (`com.topspeedoc.ultra.chad_pack`) — not for version 1
 - Display name (9): `Chad Pack`
@@ -271,7 +230,7 @@ In App Store Connect: your app → In-App Purchases (under Monetization) → **+
   not one purchase: selling it may push the app's rating up (`age-rating.md`). Not on sale anywhere today, so not
   created in App Store Connect until the owner says so (B5).
 
-## Other unlisted legacy SKUs
+### Other unlisted legacy SKUs
 
 These are in `catalog.json` but not listed in the store (`"listed": false`): kept so web buyers keep their items, never
 shown, never sold. None gets a product id: `founder-pack-2026`, `paint-pack-coast`, `paint-pack-freeway-nights`,
@@ -281,7 +240,7 @@ consumable), `kit-rossini-gt-coast-aero`, `kit-rossini-brio-street`, `kit-rossin
 `car-rossini-gt-spider`, `outfit-lot57-weekend`, `outfit-lot57-night-out`, `club-monthly`, `club-yearly`
 (subscriptions: would need App Store auto-renewable subscriptions and their own terms).
 
-## Rules that hold (CLAUDE.md)
+### Rules that hold (CLAUDE.md)
 
 The OC Hypercar (a Founder Edition or the regular one: one car, the same two tunes) and the Rovente in the Chad Pack
 retain the owner's two-tune exceptions.

@@ -71,7 +71,7 @@ export interface Settings {
   ultraMuffle: boolean;
   hudStyle: HudStyle;       // Minimal tucks the top bar and (on a desktop) the corner map away after 4 s without input (U1)
   owner: boolean;           // owner mode: every car in the garage to drive, for test builds only (a local switch, not security)
-  // Proximity chat (test), step 1 (2026-12-06, src/net/, src/ui/ProximityChat.tsx): honoured only with owner mode on in a
+  // Proximity chat (early), step 1 (2026-12-06, src/net/, src/ui/ProximityChat.tsx): honoured only with owner mode on in a
   // test build; off by default. A new field with a default, so no SETTINGS_V step: a save without it reads false
   chat: boolean;
   screen: ScreenHold;       // (2026-12-22) a new field with a default, so no SETTINGS_V step: a save without it reads 'auto'

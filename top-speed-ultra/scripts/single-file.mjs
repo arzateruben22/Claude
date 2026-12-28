@@ -7,11 +7,11 @@
 // too, without a file or a blob URL each: every one becomes a function in a second module script, registered by name
 // and run on its first import; the entry hands its exports to the chunks that import from it (see foldChunks below).
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { loadEnv } from 'vite';
 import { fontFaces } from './fonts.mjs';
 
-const dist = new URL('../dist/', import.meta.url).pathname;
+const dist = process.env.DIST_DIR ? resolve(process.env.DIST_DIR) + '/' : new URL('../dist/', import.meta.url).pathname;   // (scripts/build-test.mjs)
 const assets = join(dist, 'assets');
 const files = readdirSync(assets);
 // the entry is the script the built index.html loads; every other .js file is a chunk it (or another chunk) imports
@@ -74,6 +74,8 @@ let chunkKB = 0; for (const c of chunks.values()) chunkKB += c.length / 1024;
 const esc = (code) => code.replace(/<\/script/gi, '<\\/script');
 const safe = esc(js);
 const env = loadEnv('production', new URL('..', import.meta.url).pathname, 'VITE_');
+// our own tests' page says so, and a test that buys something checks it first (tests/demo-build.mjs)
+const mark = process.env.VITE_OUR_TESTS === 'true' ? ' data-checkout="demo"' : '';
 // Keep the single-file game playable from disk without a connection. Reuse the app's Latin subsets from Fontsource (SIL
 // Open Font License files alongside each family), folded in (fonts.mjs).
 const iosApp = String(env.VITE_IOS_APP ?? '').trim() === 'true';
@@ -93,5 +95,5 @@ ${chunks.size ? `<script>${REGISTRY}</script>\n` : ''}<script type="module">${sa
 const ownerTest = String(env.VITE_PAYMENTS_LIVE ?? '').trim() !== 'true' && String(env.VITE_OWNER_TEST_BUILD ?? '').trim() !== 'false';
 writeFileSync(join(dist, 'artifact.html'), `${head}\n${body(ownerTest ? '<div id="root" data-build="owner-test"></div>' : '<div id="root"></div>')}\n`);
 writeFileSync(join(dist, 'top-speed-ultra.html'),
-  `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n${head}\n</head>\n<body>\n${body('<div id="root"></div>')}\n</body>\n</html>\n`);
+  `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n${head}\n</head>\n<body>\n${body(`<div id="root"${mark}></div>`)}\n</body>\n</html>\n`);
 console.log(`single-file: ${(js.length / 1024).toFixed(0)} KB js (+ ${chunks.size} chunks, ${chunkKB.toFixed(0)} KB, loaded on demand), ${(css.length / 1024).toFixed(1)} KB css, ${(inlined / 1024).toFixed(1)} KB of images inlined; artifact page ${ownerTest ? 'marked as the owner test build (owner mode on)' : 'unmarked'}${iosApp ? '; the iPhone app build (fonts self-hosted)' : ''}`);

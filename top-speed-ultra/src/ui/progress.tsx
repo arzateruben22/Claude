@@ -2,6 +2,7 @@
 // venue passport, Vega & Vinnie's membership and the after-run line. Each is a plain component the menu (or any panel)
 // can place with the game; they read game.progress and refresh once a second. Everything is earned by playing: no
 // prices on goals, no countdown on a purchase, and the copy says progress is saved on this device.
+import { IOS_APP } from '../platform';
 import { useEffect, useState } from 'react';
 import type { Game, Result } from '../game/Game';
 import {
@@ -54,8 +55,8 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
       {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
       {!compact && <details className="pg-how"><summary>How it works</summary>
         <small>{have && !f.earned ? 'You already have the OC Hypercar, so there is nothing left to do here. Everyone else can earn it free by driving.'
-          : f.earned ? 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
-          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The run has to have reached Heat 5: a fast driver is there in about a minute. A run continued with an ad doesn't count.`}</small>
+          : f.earned ? IOS_APP ? 'The OC Hypercar is in your garage for good.' : 'The standard OC Hypercar is in your garage for good. The Founder Edition keeps its numbered plaque, Glacier Silver paint and Founder Ice lights.'
+          : `Earn it free by driving, with both goals: drive ${FOUNDERS.miles} active miles (any mode), and stay ahead of the police for 4:00 in one Pursuit run. The run has to have reached Heat 5: a fast driver is there in about a minute.`}</small>
         <small className="pg-note">{have ? 'Only active driving counts:' : 'Only active driving counts toward the miles:'} not paused, above 40 mph, with you at the wheel. Road Points still add up ({TIER_MULT[tier]} a mile in {TIER_LABEL[tier]}, venue time up to {VENUE_POINTS.perDay} a day). {GOAL_COPY.saved}</small>
       </details>}
     </section>

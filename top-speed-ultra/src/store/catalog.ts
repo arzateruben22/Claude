@@ -9,7 +9,7 @@ import { storeOrder } from './store-order';
 import { carById } from '../game/cars';
 // the iPhone app's own items (only Remove ads today; PROJECT_OC_ADS.md): added to the catalog in the app build only, so a
 // web build, its store and the server's copy never see them (the app sells them through In-App Purchase, iap.ts)
-import { APP_ITEMS } from './catalog-app';
+import { APP_ITEMS, APP_SELLS } from './catalog-app';
 import { IOS_APP } from '../platform';
 
 // The one founder window (src/store/founder.json), to the last second of March 31, 2027, Pacific time (moved from December
@@ -98,8 +98,18 @@ if (IOS_APP) {
   // (owner, 2026-12-15: "We'll make remove ads combined with the color change of cars for $4.99") in the app the
   // Founders Package also turns the ads off, and Remove ads is no longer sold on its own (catalog-app.ts)
   const fp = CATALOG.findIndex((s) => s.sku === 'founders-package');
-  if (fp >= 0) CATALOG[fp] = { ...CATALOG[fp], grants: [...CATALOG[fp].grants, 'no-ads'], description: CATALOG[fp].description.replace('Looks only:', 'In the app it also turns the ads off for good: the freeway billboards show the game\u2019s own art, Pursuit\u2019s watch-an-ad continue goes away, and no full-screen ad comes after a run. Looks only:') };
+  if (fp >= 0) CATALOG[fp] = { ...CATALOG[fp], grants: [...CATALOG[fp].grants, 'no-ads'], description: CATALOG[fp].description.replace('Looks only:', 'In the app it also turns the ads off: the freeway billboards show the game\u2019s own art. Looks only:') };
+  // The app's first version has no numbered Founder Edition (owner, 2026-12-28), so the items it sells don't compare themselves
+  // with one. Prices, grants and everything else are the catalog's own.
+  const say = (sku: string, p: Partial<Sku>) => { const i = CATALOG.findIndex((s) => s.sku === sku); if (i >= 0) CATALOG[i] = { ...CATALOG[i], ...p }; };
+  const text = (sku: string) => CATALOG.find((s) => s.sku === sku)?.description ?? '';
+  say('hypercar-regular', { line: 'The whole car, in your garage today. It drives exactly like the one you can earn.',
+    description: text('hypercar-regular').replace('the same car as the Founder Edition and as the one you can earn', 'the same car as the one you can earn').replace(/ It has no number[^.]*\./, '') });
+  say('ultra-graphics', { description: text('ultra-graphics').replace(' The OC Hypercar Founder Edition includes it.', '') });
+  say('founders-package', { description: text('founders-package').replace(/ It does not include the OC Hypercar Founder Edition[^.]*\./, ' It does not include the OC Hypercar, which is a separate item.') });
 }
+/** sold in the iPhone app's first version */
+export const inApp = (sku: string) => APP_SELLS.includes(sku);
 export const COSMETICS = cosmeticsJson as unknown as Cosmetics;
 const ENTS = new Map(COSMETICS.entitlements.map((e) => [e.id, e]));
 const SKUS = new Map(CATALOG.map((s) => [s.sku, s]));

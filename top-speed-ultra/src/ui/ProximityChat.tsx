@@ -1,5 +1,5 @@
-// Proximity chat (test), step 1: the controls in Free Drive (owner-refs/briefs/proximity-chat-local-2026-12-06.md).
-// A lazy chunk with src/net/: App.tsx loads it only when owner mode and Settings > Testing > "Proximity chat (test)"
+// Proximity chat (early), step 1: the controls in Free Drive (owner-refs/briefs/proximity-chat-local-2026-12-06.md).
+// A lazy chunk with src/net/: App.tsx loads it only when owner mode and Settings > Testing > "Proximity chat (early)"
 // are both on and a Free Drive is running. Off by default; labelled as a test; ordinary players never see it.
 //
 // A chat button and a one-line box (T or Enter on a keyboard), the last few lines, a nearby list (name, distance,
@@ -131,9 +131,9 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
   const unread = folded ? v.log.slice(seenAt + 1).filter((l) => !l.mine).length : 0;
   const unfold = () => { setFolded(false); seenKey.current = lastKey; };
   if (folded) return (
-    <section ref={dock} className={'pc-dock pc-folded' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)">
+    <section ref={dock} className={'pc-dock pc-folded' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (early)">
       <div className="pc-bar">
-        <button type="button" className="pc-btn cg-key chat" aria-expanded="false" onClick={unfold} aria-label={`Chat (test)${unread ? `, ${unread} new` : ''}. Open`}>
+        <button type="button" className="pc-btn cg-key chat" aria-expanded="false" onClick={unfold} aria-label={`Chat (early)${unread ? `, ${unread} new` : ''}. Open`}>
           Chat{unread > 0 && <i className="pc-new">{unread > 9 ? '9+' : unread}</i>}
         </button>
         {v.voice.on && (
@@ -146,8 +146,8 @@ function Dock({ chat, visible, coarse }: { chat: ChatSession; visible: boolean; 
     </section>
   );
   return (
-    <section ref={dock} className={'pc-dock cg-chat cg-glass' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (test)" data-open={open || panel ? '1' : undefined}>
-      <p className="pc-test cg-chat-test"><b className="cg-name">Proximity chat · test</b> {LABEL}</p>
+    <section ref={dock} className={'pc-dock cg-chat cg-glass' + (coarse ? ' pc-coarse' : '')} aria-label="Proximity chat (early)" data-open={open || panel ? '1' : undefined}>
+      <p className="pc-test cg-chat-test"><b className="cg-name">Proximity chat · early</b> {LABEL}</p>
       {v.problem && <p className="pc-notice warn" role="alert">{v.problem}</p>}
       {/* (the last three lines; sideways the last two: proximityChat.css) */}
       <ol className="pc-lines cg-msgs" aria-live="polite" aria-label="Chat lines">
