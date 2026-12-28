@@ -1,6 +1,6 @@
 // From the driver's seat, on all four graphics presets, by day and at night: the browser reports no GL error at all, and
 // the cabin and the arms are there. Also after a change of preset in mid-drive (each to the next, round once) and after
-// getting out and back in. (2026-12-28: a shadow sampler with nothing bound made WebGL2 refuse every draw of the arms on
+// getting out and back in, at a phone's two pixels a point. (2026-12-28: a shadow sampler with nothing bound made WebGL2 refuse every draw of the arms on
 // Retro Low and of the whole cabin on Retro Medium; only the console said so.)
 //   node tests/seat-gl.mjs [dist/top-speed-ultra.html] [--shots=<dir>]
 import { chromium } from 'playwright';
@@ -15,7 +15,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, note = '') => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${note ? ': ' + note : ''}`); ok ? pass++ : fail++; };
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => {
     localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', v: 6, adaptive: false, qualityChosen: true, start: 'Anaheim: Harbor Blvd', density: 'light', time: 'day', weather: 'clear', owner: true }));   // (owner: the venue's one free guest visit is spent by the first of the two times out)
     localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
@@ -70,6 +70,12 @@ try {
       const g = window.__game;
       g.placeCar(g.city.graph.links.find((l) => l.label === 'Claudina Court').path(), 7, 0, 0);
       g.stream(300); g.fastForward(1.8); g.stream(300);
+      // (a phone's canvas is finer than the scene on Ultra and goes coarse for the walk; a canvas given a new size is
+      // emptied, so that may only happen once the walk covers it: the drive's page is hidden then. 2026-12-28: it happened
+      // in the callback that drew the drive's last picture, and the player saw the page's bare ground)
+      const el = g.renderer.domElement, app = g.host.parentElement, seen = []; let w = el.width;
+      const watch = setInterval(() => { if (el.width !== w) { seen.push([w, el.width, app.style.display === 'none' || !!g.walkShown]); w = el.width; } }, 4);
+      const rz = g.resize.bind(g); g.resize = (...a) => { const before = el.width, r = rz(...a); if (el.width !== before) { seen.push([before, el.width, app.style.display === 'none' || !!g.walkShown]); w = el.width; } return r; };
       const parked = !!g.arriveVenue();
       const t0 = performance.now(); while (!window.__onfoot && !window.__onfootError && performance.now() - t0 < 600000) await new Promise((r) => setTimeout(r, 250));
       const out = parked && await g.getOut();
@@ -79,10 +85,11 @@ try {
       // picture is held over them, StepHold.ts, then counting up: nothing from before the walk comes back)
       const ages = []; const f1 = g.frames, t2 = performance.now();
       while (g.temporal && ages.length < 14 && performance.now() - t2 < 120000) { const n = g.frames; if (n > f1 + ages.length) ages.push(g.temporal.age); await new Promise((r) => setTimeout(r, 30)); }
-      return { parked, out, back, walked: (window.__onfoot?.frames ?? 0) - f, ages: ages.join(' ') };
+      clearInterval(watch); g.resize = rz;
+      return { parked, out, back, walked: (window.__onfoot?.frames ?? 0) - f, ages: ages.join(' '), sizes: JSON.stringify(seen), bare: seen.some(([a, b, covered]) => b < a && !covered) };
     });
     const r = await look(`${label} back in`, patch, 'day');
-    check(`${label} after getting out and back in: no GL error, cabin and arms drawn`, moved.out && moved.back && (!moved.ages || (Math.min(...moved.ages.split(' ').map(Number)) <= 1 && Number(moved.ages.split(' ').pop()) >= 3)) && r.errs.length === 0 && errs.length === 0 && r.seen.arms > 0 && r.seen.cabin > 0, JSON.stringify({ ...moved, ...r.seen }) + (r.errs.length ? ' ' + r.errs.join(' | ') : ''));
+    check(`${label} after getting out and back in: no GL error, cabin and arms drawn`, moved.out && moved.back && !moved.bare && (!moved.ages || (Math.min(...moved.ages.split(' ').map(Number)) <= 1 && Number(moved.ages.split(' ').pop()) >= 3)) && r.errs.length === 0 && errs.length === 0 && r.seen.arms > 0 && r.seen.cabin > 0, JSON.stringify({ ...moved, ...r.seen }) + (r.errs.length ? ' ' + r.errs.join(' | ') : ''));
   }
 } finally { await browser.close(); }
 console.log(`${pass} passed, ${fail} failed`);

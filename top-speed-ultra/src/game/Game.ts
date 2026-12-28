@@ -4736,7 +4736,7 @@ export class Game {
         if (worn) { this.car.splasher.nest.getWorldPosition(this.tagNest); this.tagNest.x += ORIGIN.x; this.tagNest.z += ORIGIN.z; }
       }
     } else if (this.car.guarding > 0) this.car.splasher.frame(this.paused ? 0 : dt, this.car.guarding, false, 4, 1 - this.env.daylight, REDUCED_MOTION);
-    if (this.parkedAt && !--this.parkedAt) { this.programs.park(false); if (this.canvasCoarse) { this.canvasCoarse = false; this.resize(false, true); } }   // (back from a walk, everything drawn again; and the screen's buffer at its finer size again, now that the walk's own canvas is gone)
+    if (this.parkedAt && !--this.parkedAt) { this.programs.park(false); this.walkShown = false; if (this.canvasCoarse) { this.canvasCoarse = false; this.resize(false, true); } }   // (back from a walk, everything drawn again; and the screen's buffer at its finer size again, now that the walk's own canvas is gone)
     this.dropsFrame(); this.loopFrame(dt);
     this.weatherTick(dt);
     this.airFrame(dt);
@@ -6987,6 +6987,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // the car's paint as it is drawn (a store paint if one is on), for your car in the venue's lot
   private paintNow() { const c = carById(this.shell); return equippedPaint(c.id)?.hex ?? paintFor(c, this.settings.paints); }
   private driveParked = false;
+  private walkShown = false;      // (the walking page is on the screen over the drive's canvas)
   private canvasCoarse = false;   // (the screen's buffer no finer than the scene's while parked for a walk: resize())
   private parkedAt = 0;
   // A phone can reach this lot with every freeway atlas from the menu
@@ -7056,7 +7057,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private parkGpu() {
     if (this.driveParked || this.ctxLost) return;
     this.driveParked = true;
-    this.canvasCoarse = true; this.resize(false, true);
+    // (the screen's buffer goes coarse only once the walk is on the screen: giving a canvas a new size empties it, and done
+    // here, in the callback that drew the drive's last picture, the player saw the page's bare ground until the walk's
+    // first frame; on every phone, where the canvas is finer than the scene. makeCross's show callback does it)
+    this.canvasCoarse = true; if (this.walkShown) this.resize(false, true);
     this.programs.park(true);
     this.releaseDriveTargets(true);
     this.probe.dispose();
@@ -7100,10 +7104,12 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private staged: { vs: NonNullable<Game['venueState']>; cross: CabinStep; host: HTMLDivElement; mounted: Promise<Mounted>; open: string } | null = null;
   private makeCross(vs: NonNullable<Game['venueState']>): CabinStep {
     const app = this.host.parentElement, current = () => this.venueState === vs;
+    this.walkShown = false;
     const cross: CabinStep = new CabinStep(this.camera, this.car.root, REDUCED_MOTION, () => {
       if (!current()) return;
       if (app) app.style.display = 'none';
       this.foot?.present();
+      this.walkShown = true; if (this.canvasCoarse) this.resize(false, true);   // (now nobody sees the drive's canvas: parkGpu)
       this.handoff?.shown();
     }, () => {
       if (!current() || this.crossing !== cross) return;
