@@ -1076,6 +1076,8 @@ export class Game {
     if (!t) return null;
     const r = t.rules, p = this.phys, u = t.bot.unit;
     const edge = r.holder === 0 ? edgeAhead(t.ring, p) : null;
+    // Give lane advice relative to the road. The car points across the lane while changing lanes.
+    const h = r.drop?.lane ? this.path.heading(p.s) : 0;
     const bearing = (x: number, z: number) => {
       const dx = x - p.x, dz = z - p.z, rel = p.psi - Math.atan2(dx, dz);
       return { metres: Math.round(Math.hypot(dx, dz)), turn: Math.atan2(Math.sin(rel), Math.cos(rel)) };
@@ -1088,7 +1090,8 @@ export class Game {
       lotLeft: r.holder === 0 && this.tagInLot ? Math.max(0, TAG.LOT_S - r.camp) / (this.venueState ? TAG.PARKED : 1) : null,
       rivalAt: u ? bearing(u.x, u.z) : null,
       edge, turn: edge && this.city ? escapeTurn(this.city.graph, this.path, p.s, t.ring, edge) : null,
-      dropAt: r.drop && r.holder === 0 ? { ...bearing(r.drop.x, r.drop.z), lane: r.drop.lane } : null,
+      dropAt: r.drop && r.holder === 0 ? { ...bearing(r.drop.x, r.drop.z), lane: r.drop.lane,
+        offset: (r.drop.z - p.z) * Math.sin(h) - (r.drop.x - p.x) * Math.cos(h) } : null,
       // the stash: for the Robber only, until it is taken; the chip back in the car after taking it
       stashAt: r.canStash(0) && !t.result ? bearing(r.stash!.x, r.stash!.z) : null,
       stash: r.stash ? (r.stashTaken ? 'taken' as const : 'open' as const) : null, extra: r.extra, bonus: t.bonus,
@@ -4617,7 +4620,7 @@ export class Game {
       this.car.splasher.frame(step, this.car.guarding, t.rules.holder === 0, t.paint.tank[0], night, REDUCED_MOTION);
       const at = this.tagAt;
       this.tagMarks.frame(this.camera, step, u ? at(0, u.x, u.y, u.z) : null,
-        live && bag.on ? bag : live && d ? at(1, d.x, this.tagDropY, d.z) : null, night,
+        live && bag.on ? bag : live && d && t.rules.holder === 0 ? at(1, d.x, this.tagDropY, d.z) : null, night,
         live && t.rules.canStash(0) ? at(2, t.rules.stash!.x, t.stashY, t.rules.stash!.z) : null, bag.on);
       if (!t.visit) {
         const worn = this.car.guarding > 0.02;

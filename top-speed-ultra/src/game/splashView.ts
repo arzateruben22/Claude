@@ -135,8 +135,15 @@ export class SplashView {
     const robber = splash.rules.holder, foot = !!bodies[0].foot, full = foot ? FOOT_BALL_R : BALL_R;
     this.robber = robber;
     let n = 0;
-    const put = (x: number, y: number, z: number, r: number, c: THREE.Color, stretch = 1) => {
-      this.balls.setMatrixAt(n, this.m.compose(this.p.set(x, y, z), this.q, this.s.set(r, r * stretch, r)));
+    const put = (x: number, y: number, z: number, r: number, c: THREE.Color, stretch = 1, seated = false) => {
+      this.p.set(x, y, z);
+      if (!seated) {
+        // A lob behind the driver can pass right through the camera. Limit
+        // its apparent radius there, without changing its arc or contact.
+        r = Math.min(r, .07 * (this.eye.distanceTo(this.p) - .12));
+        if (r <= 0) return;
+      }
+      this.balls.setMatrixAt(n, this.m.compose(this.p, this.q, this.s.set(r, r * stretch, r)));
       this.balls.setColorAt(n++, c);
     };
     this.q.identity();
@@ -148,7 +155,7 @@ export class SplashView {
     if (nest && splash.tank[0] >= 1 && !splash.rules.done) {
       nest.getWorldPosition(this.p);
       const k = nest.matrixWorld.elements, sc = Math.hypot(k[0], k[1], k[2]);
-      put(this.p.x, this.p.y, this.p.z, NEST_R * sc, robber === 0 ? this.gold : this.blue);
+      put(this.p.x, this.p.y, this.p.z, NEST_R * sc, robber === 0 ? this.gold : this.blue, 1, true);
     }
     for (const d of this.drops) if (d.t < d.life) {
       d.t += dt; d.vy -= 9.8 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
@@ -207,7 +214,9 @@ export class SplashView {
     if (g.on) {
       const hop = Math.abs(Math.sin(Math.min(g.t, 0.9) * 5.2)) * Math.max(0, 0.9 - g.t) * 1.6;
       this.bag.position.set(g.x - this.origin.x, g.y + .035 + hop, g.z - this.origin.z);
-      this.bag.rotation.y = this.t * 2.4; this.bag.scale.setScalar(foot ? 0.85 : 1.7);
+      this.bag.rotation.y = this.t * 2.4;
+      const d = this.eye.distanceTo(this.bag.position);
+      this.bag.scale.setScalar(Math.min(foot ? .85 : 1.7, d * .35));
     }
   }
   /** on foot: the bag on the back of the computer while it has it (after frame(); page coordinates) */

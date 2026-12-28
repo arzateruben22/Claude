@@ -180,5 +180,5 @@
    asking the player to cut across a median or flip direction. */
 .tag-pin[data-far]:not([data-edge="0"]) { left: 50% !important; top: var(--pin-t) !important; }
 .tag-pin[data-far]:not([data-edge="0"])::after { visibility: hidden; }
-.tag-splash[data-empty] svg { width: 21px; height: 21px; }
-.tag-splash[data-empty] small { font: 700 10px/1 var(--hud-sans); }
+.tag-splash svg { width: 23px; height: 23px; }
+.tag-splash small { font: 700 10px/1 var(--hud-sans); }

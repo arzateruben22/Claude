@@ -59,6 +59,19 @@ try {
   });
   console.log('mode draws', draws);
   for (const { calls } of draws) assert.ok(calls >= 4 && calls <= 6);
+  // The Cop can pass through a missed drop. A return lob can go right
+  // through the seat too. Neither should fill the windshield for a frame.
+  const closePass = await page.evaluate(() => {
+    const g = window.__game, v = g.splashView, p = g.tag.paint;
+    const eye = g.camera.getWorldPosition(g.camera.position.clone());
+    const at = { x: eye.x + v.origin.x, y: eye.y, z: eye.z + v.origin.z };
+    g.tagMarks.frame(g.camera, 0, null, { ...at, y: at.y - 1.3 }, 1);
+    p.clear(); p.fresh();
+    Object.assign(p.balls[0], { ...at, by: 1, t: .5, on: true });
+    v.frame(g.camera, 0, p, g.tagBodies(), null);
+    return { coin: g.tagMarks.disc.visible, paint: v.balls.count };
+  });
+  assert.deepEqual(closePass, { coin: false, paint: 0 });
   for (const speed of [25, -25, 0]) {
     await page.evaluate(v => {
       const g = window.__game;

@@ -18,7 +18,10 @@ function Result({ v, here, again, exit }: { v: TagView; here: boolean; again: ()
   const r = v.result!, set = r.set;
   const margin = r.rival - r.you;
   const tip = v.splash.onIt < 3 ? 'Hold Splash to chase' : 'Stay close for double cash';
-  const next = set.cleared ? 'Next · ' + set.next : set.done ? 'Rematch' : set.wins === 1 && set.losses === 1 ? 'Decider' : r.win ? 'Streak ' + r.streak : tip;
+  const streak = 'Streak ' + r.streak;
+  const next = set.cleared ? 'Next · ' + set.next : set.done ? 'Rematch'
+    : set.wins === 1 && set.losses === 1 ? 'Decider'
+    : !r.win ? tip : !r.credits ? '' : streak + (set.wins === 2 ? ' · Go for 3–0' : ' · Win 2 of 3');
   return <section className="tag-result" data-win={r.win ? 'yes' : 'no'} aria-labelledby="tag-outcome" role="status">
     {r.win && <div className="tag-party" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>}
     <div className="tag-kicker"><strong>{set.rank}{!!r.credits && set.remaining > 0 && <small> · {set.remaining} to rank up</small>}</strong><span>{r.credits ? '+' + r.credits + ' credits' : r.why}</span></div>
@@ -56,7 +59,7 @@ function SplashKey({ v, game }: { v: TagView; game: Game }) {
     onPointerMove={(e) => { if (id.current !== e.pointerId) return; const gas = over(e, '.pedal.gas'); if (gas === input.touch.splash) { input.setSplash(!gas); input.touch.gas = gas || input.touch.gasFinger; document.querySelector('.pedal.gas')?.classList.toggle('down', input.touch.gas); } }}
     onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
     <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M11 1.5c3.4 4.6 6.2 7.9 6.2 11.3a6.2 6.2 0 0 1-12.4 0C4.8 9.4 7.6 6.1 11 1.5z" fill="currentColor" /><circle cx="19.6" cy="18.4" r="2.6" fill="currentColor" /><circle cx="20" cy="6.5" r="1.7" fill="currentColor" /><circle cx="4" cy="21" r="1.7" fill="currentColor" /></svg>
-    <span>Splash</span>{s.tank < 1 && <small>Refill</small>}
+    <span>Splash</span><small>{s.tank < 1 ? 'Refill' : '+ Gas'}</small>
   </button>;
 }
 
@@ -100,7 +103,7 @@ function hint(v: TagView, touch: boolean) {
   if (v.out) return 'Bag swaps in ' + Math.max(1, Math.ceil(3 - v.out)) + ' s';
   if (v.edge && v.lotLeft === null) {
     if (v.turn) return 'Turn ' + v.turn.side + (v.turn.metres <= 10 ? ' now' : ' in ' + v.turn.metres + ' m');
-    return 'Swap zone in ' + v.edge + ' m';
+    return 'Bag swaps past gold · ' + v.edge + ' m';
   }
   if (v.wrong) return 'Turn around';
   if (v.lotLeft !== null && v.stashAt) return 'Park for the stash';
@@ -110,7 +113,7 @@ function hint(v: TagView, touch: boolean) {
     if (v.stashAt && v.stashAt.metres < 85) return 'Park for the stash';
     const d = v.dropAt;
     if (d?.lane && Math.abs(d.turn) < .9 && d.metres > 12) {
-      const side = Math.sin(d.turn) * d.metres;
+      const side = d.offset;
       return Math.abs(side) < 4 ? 'Straight for $150' : side < 0 ? 'Steer left for $150' : 'Steer right for $150';
     }
     return v.hot && s.tank >= 1 && !s.slow ? (touch ? 'Hold SPLASH to slow the Cop' : 'Hold F to slow the Cop') : '';

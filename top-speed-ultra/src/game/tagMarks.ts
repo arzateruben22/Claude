@@ -43,7 +43,7 @@ export class TagMarks {
       const behind = p.z >= -0.05;
       if (!behind) p.applyMatrix4(cam.projectionMatrix);
       // At six o'clock keep the last turn direction instead of flicking across the screen.
-      b.edge = behind || Math.abs(p.x) > 1 ? (behind && Math.abs(p.x) < 1 && b.edge ? b.edge : p.x < 0 ? -1 : 1) : 0;
+      b.edge = behind || Math.abs(p.x) > 1 ? (behind && Math.abs(p.x) < 1 + p.z * .28 && b.edge ? b.edge : p.x < 0 ? -1 : 1) : 0;
       b.x = ((b.edge || p.x) + 1) * 50;
       b.y = b.edge ? 33 : (1 - p.y) * 50;
     }
@@ -82,7 +82,11 @@ export class TagMarks {
     if (drop && !loose) {
       const x = drop.x - ORIGIN.x, z = drop.z - ORIGIN.z;
       this.disc.position.set(x, drop.y + 1.3 + Math.sin(this.t * 2.2) * 0.1, z);
-      this.disc.scale.setScalar(1.2 + .75 * clamp((this.eye.distanceTo(this.disc.position) - 12) / 60, 0, 1));
+      // Shrink into the pickup as it passes under the bonnet. A missed drop can
+      // cross the camera too, in particular just after the roles have changed.
+      const d = this.eye.distanceTo(this.disc.position);
+      this.disc.visible = d > 3;
+      this.disc.scale.setScalar((1.2 + .75 * clamp((d - 12) / 60, 0, 1)) * clamp((d - 3) / 12, 0, 1));
       this.disc.rotation.y = Math.atan2(this.eye.x - x, this.eye.z - z) + Math.sin(this.t * 1.7) * 0.35;
     }
     // the stash: a beam three storeys tall over the yard, seen over the fence and the Shed from the streets round it
