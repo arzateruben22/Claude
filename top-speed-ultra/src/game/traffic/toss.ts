@@ -13,23 +13,29 @@ export const WAVE = {
   every: 1.5,             // s between the waves you see while it lasts (the cars go by the first that reaches them)
   gap: 0.35,              // m of air between two boxes on the way
   side: 0.45,             // and between a car that was moved and your car's own way past it
-  slide: 1.25, quick: 0.7,// s a car takes to the side; the least when you are nearly on it
-  brake: 11, drag: 0.75, roll: 0.13,  // m/s2 it slows by as it slides, and at least this share of its speed a second; rad its body leans at most
+  slide: 1.3, quick: 0.7,// s a car takes to the side; the least when you are nearly on it
+  spin: 1.15,             // it goes on turning this many times as long as it takes to the side
+  tilt: 0.6, hop: 0.7,    // some go up on two wheels (rad), some leave the ground (m)
+  brake: 11, drag: 0.75, roll: 0.16,  // m/s2 it slows by as it slides, and at least this share of its speed a second; rad its body leans at most
   heavy: 0.3, calm: 0.1,  // rad a lorry's tail comes round; and anybody's with reduced motion (no spin)
 };
 /** the moments it looks at: close together while the cars cross the road, further apart as they come to rest (s) */
 const FINE = 24;
 export const STEPS = 48, moment = (i: number) => (i < FINE ? (i + 1) * 0.05 : FINE * 0.05 + (i + 1 - FINE) * 0.15);
 
-/** one car on its way: `t` of `T` s; across `d0` to `d1`; `turn` rad in all (0: it only sways by `sway`), `yaw` so far; `v1`: the
+/** one car on its way: `t` of `T` s; across `d0` to `d1`; `turn` rad in all (0: it only sways by `sway`), `yaw` so far; `tilt`: how far it goes up on two wheels, `hop`: how high it leaves the
+ * ground, `lift`: how high it is now; `v1`: the
  * speed it goes on at (0: it stays there); `push`: m/s it is thrown forward to first, for `pushT` s, so that it is out of your way before you are there */
-export interface Toss { t: number; T: number; d0: number; d1: number; turn: number; sway: number; yaw: number; roll: number; v1: number; push: number; pushT: number; pass: boolean; rest: boolean; smoke: number }
-export const newToss = (): Toss => ({ t: 0, T: 1, d0: 0, d1: 0, turn: 0, sway: 0, yaw: 0, roll: 0, v1: 0, push: 0, pushT: 0, pass: false, rest: false, smoke: 0 });
+export interface Toss { t: number; T: number; d0: number; d1: number; turn: number; sway: number; yaw: number; roll: number; lift: number; tilt: number; hop: number; v1: number; push: number; pushT: number; pass: boolean; rest: boolean; smoke: number }
+export const newToss = (): Toss => ({ t: 0, T: 1, d0: 0, d1: 0, turn: 0, sway: 0, yaw: 0, roll: 0, lift: 0, tilt: 0, hop: 0, v1: 0, push: 0, pushT: 0, pass: false, rest: false, smoke: 0 });
 
-export const across = (o: Toss, t: number) => { const u = clamp(t / o.T, 0, 1); return o.d0 + (o.d1 - o.d0) * (1 - (1 - u) ** 2.2); };
+export const across = (o: Toss, t: number) => { const u = clamp(t / o.T, 0, 1); return o.d0 + (o.d1 - o.d0) * (1 - (1 - u) ** 2.6); };
 /** (it goes on turning a little after it has got there; not all at once, so that you see it go round) */
-export const turned = (o: Toss, t: number) => { const u = clamp(t / (o.T * 1.3), 0, 1); return o.turn * (1 - (1 - u) ** 1.6 * (1 + 0.6 * u)) + o.sway * Math.sin(Math.PI * u) * (1 - 0.35 * u); };
-export const leaned = (o: Toss, t: number) => { const u = clamp(t / (o.T * 1.45), 0, 1); return -Math.sign(o.d1 - o.d0) * WAVE.roll * Math.sin(Math.PI * Math.min(1, u * 1.35)) * (1 - u); };
+export const turned = (o: Toss, t: number) => { const u = clamp(t / (o.T * WAVE.spin), 0, 1); return o.turn * (1 - (1 - u) ** 1.6 * (1 + 0.6 * u)) + o.sway * Math.sin(Math.PI * u) * (1 - 0.35 * u); };
+export const leaned = (o: Toss, t: number) => { const u = clamp(t / (o.T * 1.45), 0, 1); return -Math.sign(o.d1 - o.d0) * WAVE.roll * Math.sin(Math.PI * Math.min(1, u * 1.35)) * (1 - u) + (o.tilt ? o.tilt * bump((t / o.T - 0.12) / 1.2) : 0); };
+const bump = (u: number) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 0.7);
+/** how high its middle is over the road: on two wheels (`roll`), in the air */
+export const raised = (o: Toss, t: number, wid: number) => { const u = (t - 0.08) / (0.3 + 0.35 * o.hop); return Math.abs(Math.sin(leaned(o, t))) * wid * 0.42 * (o.tilt ? 1 : 0) + (o.hop && u > 0 && u < 1 ? o.hop * 4 * u * (1 - u) : 0); };
 export const pace = (o: Toss, t: number, v: number, dt: number) => (t < o.pushT && v < o.push ? Math.min(o.push, v + 260 * dt) : t < o.pushT ? v : v > o.v1 ? Math.max(o.v1, v - Math.max(WAVE.brake, WAVE.drag * v) * dt) : Math.min(o.v1, v + 3 * dt));
 /** half of what a box takes up across the road, turned by `yaw` */
 export const wide = (len: number, wid: number, yaw: number) => (Math.abs(Math.sin(yaw)) * len + Math.abs(Math.cos(yaw)) * wid) / 2;

@@ -358,10 +358,10 @@ export class GroundShow {
   private spins(c: GroundCtx, dt: number, v: PlayerView) {
     if (dt <= 0) return; let n = 0;
     for (const o of c.traffic.cars) {
-      const q = o.toss; if (!q || q.rest || o.v < 3 || q.t > q.T * 1.7 || n >= (c.low ? 3 : 6)) continue; const m = o.s - v.s; if (o.path !== v.path || m < -8 || m > 230) continue; n++;
+      const q = o.toss; if (!q || q.rest || o.v < 3 || q.t > q.T * 1.9 || n >= (c.low ? 3 : 6)) continue; const m = o.s - v.s; if (o.path !== v.path || m < -8 || m > 230) continue; n++;
       q.smoke -= dt; if (q.smoke > 0) continue; q.smoke = c.low ? 0.07 : 0.045;
       const k = c.traffic.classes[o.cls], sn = Math.sin(o.h), cs = Math.cos(o.h), h = o.h + q.yaw, vx = Math.sin(h) * o.v, vz = Math.cos(h) * o.v;
-      for (let e = -1; e <= 1; e += 2) { const l = -k.len * 0.32, w = e * k.wid * 0.42, g = 0.62 + 0.2 * Math.random(); this.fx.emit(SMOKE, o.x + sn * l - cs * w, o.y + 0.35, o.z + cs * l + sn * w, vx * 0.35 + Math.random() - 0.5, 0.7 + Math.random(), vz * 0.35 + Math.random() - 0.5, 0.75 + 0.4 * Math.random(), 0.8, 3.8, g, g, g + 0.03, 0.5); }
+      for (let e = -1; e <= 1; e += 2) { const l = -k.len * 0.32, w = e * k.wid * 0.42, g = 0.62 + 0.2 * Math.random(); this.fx.emit(SMOKE, o.x + sn * l - cs * w, o.y + 0.35, o.z + cs * l + sn * w, vx * 0.35 + Math.random() - 0.5, 0.7 + Math.random(), vz * 0.35 + Math.random() - 0.5, 0.9 + 0.5 * Math.random(), 1.2, 6, g, g, g + 0.03, 0.5); }
     }
   }
 

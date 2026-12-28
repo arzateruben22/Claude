@@ -237,6 +237,7 @@ const CITY_HAZE = new THREE.Color(0x182b50), SKY_DAY = new THREE.Color(0x2f6fc0)
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
 const WALLED = 'Stopped by SWAT';     // the results card's reason after the SWAT wall
 const TWIST = 1.6;                  // rad/s: the most a contact turns your car (one hit's own limit, and now a rub's too)
+const PUSH = 0.6;                  // s an ability's push holds the hand off the wheel (0.25 s of it on the way out); it is back 0.4 s later
 const FOV_KICK = 7;                 // a pickup's use: the field of view's kick, degrees (Game.abilityMoment)
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -3389,13 +3390,13 @@ export class Game {
       const cf = new THREE.Vector3(); this.camera.getWorldDirection(cf);
       this.traffic.thin(A.power, v, cf.x, cf.z);
       if (this.city) this.traffic.makeWay(v); else this.traffic.clearPath(A.duration, REDUCED_MOTION);      // (a wave runs out ahead of you and throws them aside: traffic/toss.ts)
-      this.car.setPose('wave'); this.poseT = 1.6;
+      this.car.setPose('push'); this.poseT = PUSH;
     } else if (id === 'focus') {
       this.worldScale = A.power; this.abilityEndHeld = false;
       this.car.setPose('watch'); this.poseT = 0.9;
     } else {
       this.gripBoost = A.power;
-      this.car.setPose('knee'); this.poseT = ABILITIES.grip.duration;   // one hand on the wheel
+      this.car.setPose('push'); this.poseT = PUSH;      // (then both hands on the wheel)
     }
     this.ev.toast(ABILITIES[id].name, 'good');
     this.abilityMoment(id);

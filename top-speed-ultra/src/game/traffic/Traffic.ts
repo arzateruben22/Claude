@@ -13,7 +13,7 @@ import * as M from '../../preview/car-mats';
 import { clamp, rng, smoothstep } from '../util';
 import { sweptContact } from './contact';
 import { IDM } from './limits';
-import { MOST, STEPS, Tracks, WAVE, across, dice, leaned, meets, moment, newToss, pace, turned, wide, type Toss } from './toss';
+import { MOST, STEPS, Tracks, WAVE, across, dice, leaned, raised, meets, moment, newToss, pace, turned, wide, type Toss } from './toss';
 import { CHASE } from '../pursuit/table';
 import { HeroCars, HERO_REACH, panelShade } from './hero';
 import { TRAFFIC_SPECS } from '../../preview/traffic';
@@ -1060,8 +1060,8 @@ export class Traffic {
     const mine = p.laneCenter(lane), room = (cl.wid + player.wid) / 2 + WAVE.side, m = c.s - player.s - (cl.len + player.len) / 2, close = Math.max(1, player.v - c.v);
     const first = c.lane !== lane ? Math.sign(c.lane - lane) : Math.abs(c.d - player.d) > 0.5 ? Math.sign(c.d - player.d) : lane > (p.lanes - 1) / 2 ? 1 : lane < (p.lanes - 1) / 2 ? -1 : dice(c.id, 1) < 0.5 ? -1 : 1;
     const lo = p.paveL + 0.1, hi = p.paveR - 0.1, shutL = this.walls.length > 0 && this.shut(p, c.s, Math.max(c.v, 30), 150) >= 0;
-    const turns = heavy || calm ? 0 : dice(c.id, 2) < 0.4 ? 2 : 1;
-    let long = 0; o.t = 0; o.d0 = c.d; o.yaw = o.roll = o.smoke = 0; o.rest = o.pass = false;
+    const turns = heavy || calm ? 0 : dice(c.id, 2) < 0.3 ? 2 : dice(c.id, 2) < 0.75 ? 3 : 4, trick = heavy || calm ? 1 : dice(c.id, 5);
+    let long = 0; o.t = 0; o.d0 = c.d; o.yaw = o.roll = o.lift = o.smoke = 0; o.rest = o.pass = false;
     for (let e = 0; e < 2; e++) {
       const side = e ? -first : first; if (side < 0 && shutL) continue;
       if (e && c.lane !== lane) break;                              // (never through your lane)
@@ -1074,7 +1074,8 @@ export class Traffic {
         for (let k = 0; k < 10; k++) {
           const T = clamp((m / close) * 0.85, WAVE.quick, WAVE.slide) * (k % 2 ? 0.8 : 1) * (heavy || calm ? 1.15 : 1);
           o.T = T; o.d1 = d1; o.v1 = to ? Math.max(15, c.v0 * 0.62) : 0;
-          o.turn = side * (T < 1 ? Math.min(1, turns) : turns) * 2 * Math.PI * (dice(c.id, 4) < 0.75 ? 1 : -1); o.sway = calm ? -side * WAVE.calm : heavy ? -side * WAVE.heavy : 0;
+          o.turn = side * (T < 1 ? Math.min(2, turns) : turns) * 2 * Math.PI * (dice(c.id, 4) < 0.75 ? 1 : -1); o.sway = calm ? -side * WAVE.calm : heavy ? -side * WAVE.heavy : 0;
+          o.tilt = trick < 0.3 ? -side * WAVE.tilt * (0.7 + 0.3 * dice(c.id, 6)) : 0; o.hop = trick >= 0.3 && trick < 0.65 ? WAVE.hop * (0.5 + 0.5 * dice(c.id, 6)) : 0;
           const clear = T * 0.75; o.pushT = clear; o.push = Math.max(c.v, player.v - (m - 5) / clear) + (k >> 1) * 7;
           const free = K.hit(o, c.s, c.v, cl.len, cl.wid, lo, hi); if (free > long) { long = free; Object.assign(this.next2, o); }
           if (free === STEPS) { this.start(c, o); return; }
@@ -1104,13 +1105,13 @@ export class Traffic {
       }
       if (free) { c.s = s; c.spin += (c.v / cl.wheelR) * Math.max(0.15, Math.cos(o.yaw)) * dt; }
       if (free < 2 && !o.turn) { const e = Math.exp(-4 * dt); o.sway *= e; o.yaw *= e; }      // (a lorry that has to wait for its place straightens up meanwhile)
-      if (free === 2) { o.t = t; c.d = d; o.yaw = a; o.roll = leaned(o, t); }
-      if (o.t > o.T * 1.45) {
+      if (free === 2) { o.t = t; c.d = d; o.yaw = a; o.roll = leaned(o, t); o.lift = raised(o, t, cl.wid); }
+      if (o.t > o.T * 1.55) {
         if (o.v1 && c.v <= o.v1 + 1 && c.v > o.v1 * 0.8) { c.toss = null; c.stopT = 0; c.off = true; c.decide = 9; c.sig = 0; }                         // (it drives on, in the lane it came to)
-        else if (!o.v1 && c.v < 0.05) { c.v = 0; o.rest = true; o.yaw = Math.atan2(Math.sin(o.yaw), Math.cos(o.yaw)); o.roll = 0; }
+        else if (!o.v1 && c.v < 0.05) { c.v = 0; o.rest = true; o.yaw = Math.atan2(Math.sin(o.yaw), Math.cos(o.yaw)); o.roll = o.lift = 0; }
       }
     } else c.v = 0;
-    const at = p.at(Math.min(c.s, p.len), c.d, AT); c.x = at.x; c.z = at.z; c.y = at.y; c.h = at.h - o.yaw;
+    const at = p.at(Math.min(c.s, p.len), c.d, AT); c.x = at.x; c.z = at.z; c.y = at.y + o.lift; c.h = at.h - o.yaw;
   }
 
   // Clear Path on Anaheim's streets: cars ahead of you in your lane move over, where the gap allows (nobody teleports)
@@ -1208,7 +1209,7 @@ export class Traffic {
       this.sc.setScalar(size);
       this.e.set(Math.atan(slope), at.h + Math.PI + yaw, c.toss ? c.toss.roll : 0);
       this.q.setFromEuler(this.e);
-      this.p3.set(at.x - ORIGIN.x, at.y + (this.rampView?.heightOffset(c) ?? 0), at.z - ORIGIN.z);
+      this.p3.set(at.x - ORIGIN.x, at.y + (this.rampView?.heightOffset(c) ?? 0) + (c.toss ? c.toss.lift : 0), at.z - ORIGIN.z);
       this.m4.compose(this.p3, this.q, this.sc);
       if (poses) { poses[c.cls].setMatrixAt(slot, this.m4); poses[c.cls].setColorAt(slot, c.color); }
       const hazards = c.stopT > 0, signal = blinkOn && (hazards || c.sig !== 0), away2 = near ? (this.p3.x - near.x) ** 2 + (this.p3.z - near.z) ** 2 : 0;

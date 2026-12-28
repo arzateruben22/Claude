@@ -60,7 +60,7 @@ export interface HandsOptions {
 export interface HandGrip { turn: number; shift: [number, number, number]; scale?: number }
 /** off-wheel poses for the abilities: the right hand resting on the knee, the left wrist raised to check the watch,
  *  the left hand up at the window waving. 'wheel' puts both hands back. */
-export type HandPose = 'wheel' | 'knee' | 'watch' | 'wave' | 'splash';   // (splash: the right hand up in Cops & Robbers' paint mitt)
+export type HandPose = 'wheel' | 'knee' | 'watch' | 'wave' | 'push' | 'splash';   // (splash: the right hand up in Cops & Robbers' paint mitt)
 export interface DriverArms {
   group: THREE.Group;
   /** the wheel's angle this frame; dt (s) advances the off-wheel blend and the wave (a paused game passes 0), the
@@ -256,6 +256,7 @@ export function buildDriverArms(o: HandsOptions): DriverArms {
     knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),       // right hand down on the console, palm down
     watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),       // left wrist up, its back to the eyes
     wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),          // left hand up at the window, palm out
+    push: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), false),          // left hand up at the window, palm out
   };
   const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, axis: new THREE.Vector3(0, 1, 0) }));
   // the pose runs every frame on every tier (PlayerCar.updateCockpit): its scratch lives here, nothing is allocated
