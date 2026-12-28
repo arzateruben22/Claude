@@ -81,10 +81,12 @@ async function talk(v, s) {
       if (v === 'vv') {
         const m = await page.evaluate(() => ({ chat: getComputedStyle(document.getElementById('chatBtn')).display, say: window.__onfoot.speech().shown }));
         check(`${at}: the chat button steps aside; only the talk's own bubble`, m.chat === 'none' && m.say.length <= 1, `${m.chat}, ${m.say.map((x) => x.name)}`);
-        // (2026-12-22: from their drawn eyes; it was a point 1.6 m over the floor, 20 px under Aisha's real ones. Down to the mouth, 0.08 m under)
+        // (2026-12-22: from their drawn eyes; it was a point 1.6 m over the floor, 20 px under Aisha's real ones. Down to the mouth, 0.15 m under: it was 0.08 until 2026-12-28, which is only the nose on these heads)
         // (the look tips down until they are clear, 2026-12-28: read half a second later, once it has)
-        if (s === 'l') { const p = await page.evaluate((id) => { window.__onfoot.stepFrames(15, 1 / 30); return ({ top: document.getElementById('talkPanel').getBoundingClientRect().top, e: window.__onfoot.headAt(id) }); }, r.id); check(`${at}: the panel is clear of the speaker's eyes and mouth`, p.e && p.top > p.e.y + Math.max(8, 0.08 * p.e.m), `eyes at ${p.e?.y}, ${p.e?.m} px a metre, the panel from ${Math.round(p.top)}`); }
+        if (s === 'l') { const p = await page.evaluate((id) => { window.__onfoot.stepFrames(15, 1 / 30); return ({ top: document.getElementById('talkPanel').getBoundingClientRect().top, e: window.__onfoot.headAt(id) }); }, r.id); check(`${at}: the panel is clear of the speaker's eyes and mouth`, p.e && p.top > p.e.y + Math.max(8, 0.15 * p.e.m), `eyes at ${p.e?.y}, ${p.e?.m} px a metre, the panel from ${Math.round(p.top)}`); }
       }
+      // (2026-12-28) Diamond Boulevard too: a level look at whoever spoke, a second and a half, and their whole face stands over the panel
+      else if (s === 'l') { const p = await page.evaluate((id) => { const o = window.__onfoot, n = o.npcs().find((m) => m.id === id), me = o.pos(); if (!n || !o.headAt) return {}; o.look(Math.atan2(n.x - me.x, n.z - me.z) * 180 / Math.PI, 0); o.stepFrames(45, 1 / 30); return { top: document.getElementById('talkPanel').getBoundingClientRect().top, e: o.headAt(id) }; }, r.id); check(`${at}: the panel is clear of the speaker's eyes and mouth`, p.e && p.top > p.e.y + Math.max(8, 0.15 * p.e.m), `eyes at ${p.e?.y}, ${p.e?.m} px a metre, the panel from ${Math.round(p.top)}`); }
       await type(page, s, 'Offside is offside'); await settle(page);
       await sized(`${at}: typing`, page, '#chatBox .cg-type', { ...safe, b: 0 });
       const t = await page.evaluate(() => ({ b: document.querySelector('#chatBox .cg-type').getBoundingClientRect().bottom, h: innerHeight, panel: getComputedStyle(document.getElementById('talkPanel')).display }));
