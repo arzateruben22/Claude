@@ -144,7 +144,7 @@ export class District {
       // (repair, 2026-12-21: not the far ring. The mirror draws lights only, nothing that hides them, so the ring's
       // skyline showed in the road as upside-down blocks under buildings that hide the ring itself; the road takes the
       // far city's glow from the haze term instead. One draw call fewer.)
-      for (const m of [this.skyline.towers, this.skyline.bridges]) m.layers.enable(MIRROR_LAYER);
+      for (const m of [this.skyline.towers]) m.layers.enable(MIRROR_LAYER);
       this.neon?.mirrorLayer(MIRROR_LAYER);
       // the city's moving light and its set pieces: one more mesh, in the mirror too
       this.fx = new CityFx(this.graph, this.skyline.look);

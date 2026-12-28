@@ -469,6 +469,16 @@ if (want('budgets')) {
         if (q !== 'low') await H(page, 'window.__onfoot.crowdAtCap()');
         await H(page, 'window.__onfoot.itemsAtCap(true)');
         await H(page, 'window.__onfoot.render()');
+        // (the room at rest is what is measured, so what a moved camera sets off goes first. On Low your parked car's own rectangle is
+        // drawn into a mean for retro.ts's STILL = 16 frames (2026-12-28). On HD and Ultra a far guest with no picture yet keeps the
+        // body until it is painted, one a frame at most (2026-12-22), and only a running page paints: 2 to 10 frames, 40 at most here.
+        // A second draw or a body that stays is still over its limit)
+        if (q === 'low') await H(page, '(() => { for (let i = 0; i < 20; i++) window.__onfoot.render(); })()');
+        else if (pose === 'stall' || pose === 'patio') {
+          await H(page, 'window.__onfoot.freeze(false)');
+          for (let i = 0; i < 40 && await H(page, 'window.__onfoot.vis().people.meshes') > OUTSIDE_MESHES[q]; i++) await frames(page, 1);
+          await H(page, 'window.__onfoot.freeze(true)'); await H(page, 'window.__onfoot.crowdAtCap()'); await H(page, 'window.__onfoot.render()');
+        }
         const s = await H(page, 'window.__onfoot.stats()'), v = await H(page, 'window.__onfoot.vis()'), p = await H(page, 'window.__onfoot.peopleBrief()'), L = await H(page, 'window.__onfoot.lookInfo()');
         await H(page, 'window.__onfoot.itemsAtCap(false)'); await H(page, 'window.__onfoot.freeze(false)');
         const st = r.state, [pc, pt] = PASS[q][st], [fc, ft] = FRAME[q][st];

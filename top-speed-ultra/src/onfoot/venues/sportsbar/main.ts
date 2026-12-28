@@ -28,6 +28,7 @@ import { compactVenueAO, phoneOcclusion, releaseVenueComposer, restComposer, sha
 import { lotVisitors } from '../../engine/lot-visitors';
 import { driverDoor } from '../../engine/lot-arrival';
 import * as THREE from 'three';
+import { LookTip } from '../../engine/look-tip';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -940,6 +941,7 @@ async function main(page: Embed, options: MountOptions) {
   hud.setActions(null, null);
   let fixedCam: { p: THREE.Vector3; t: THREE.Vector3 } | null = null;
   let frozen = false;
+  const lookTip = new LookTip();
   /** on the Car button's walk, the third-person camera follows the way you walk (its look turns toward your body's
    *  heading over about half a second), so the walk out of the door and across the lot is seen from behind you; a drag
    *  to look (or the stick) takes the camera back */
@@ -1156,6 +1158,8 @@ async function main(page: Embed, options: MountOptions) {
       player.look(look.dyaw, look.dpitch);
       if (Math.abs(look.dpitch) > 0.002) levelLook = false;
       if (Math.abs(look.dyaw) + Math.abs(look.dpitch) > 1e-4) lookTouched = 1.5; else lookTouched = Math.max(0, lookTouched - dt);
+      // (2026-12-28) someone waits on your answer and the panel lies over their face: the look tips down until it is clear
+      lookTip.step(player, dt, lookTouched >= 1.5, view === 'first', view === 'first' ? life.speech.underPanel() : 0, camera.projectionMatrix.elements[5] * innerHeight / 2, life.talking());
       const ts = performance.now();
       acc += dt; let n = 0;
       while (acc >= STEP && n < 6) { simStep(stickNow ?? input.stick); acc -= STEP; n++; }

@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { ownTexture } from '../../game/render/own-pixels';
 import type { Person, PersonOptions } from '../people';
 import { lodMaterial } from '../people/lod';
-import type { BuildDone, BuildJob } from './crowd-worker';
+import type { BuildDone, BuildJob, BuiltAttr } from './crowd-worker';
 import { RIM, RIM_GAIN } from './mats';
 import { guestMaterial } from '../blocky/guest-person';
 
@@ -321,10 +321,11 @@ export class PeopleView {
     this.stats.workerMs.push(d.ms);
     const n = this.byId.get(d.id); if (!n) return;
     if (d.error || !d.attrs.length) { this.errors.push(d.error ?? 'empty'); this.recap.push(n); return; }
-    const g = new THREE.BufferGeometry();
+    const g = new THREE.BufferGeometry(), shared = new Map<BuiltAttr['array'], THREE.InterleavedBuffer>();
     for (const a of d.attrs) {
-      const attr = a.name === 'skinIndex' ? new THREE.Uint16BufferAttribute(a.array as Uint16Array, a.size) : new THREE.BufferAttribute(a.array, a.size);
-      g.setAttribute(a.name, attr);
+      if (!a.mix) { g.setAttribute(a.name, new THREE.BufferAttribute(a.array, a.size, a.normalized)); continue; }
+      let both = shared.get(a.array); if (!both) shared.set(a.array, (both = new THREE.InterleavedBuffer(a.array, a.mix.stride)));
+      g.setAttribute(a.name, new THREE.InterleavedBufferAttribute(both, a.size, a.mix.offset, a.normalized));
     }
     if (d.index) g.setIndex(new THREE.BufferAttribute(d.index, 1));
     g.computeBoundingSphere();

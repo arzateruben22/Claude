@@ -10,7 +10,9 @@ import type { PersonOptions } from '../people';
 import type * as THREE from 'three';
 
 export interface BuildJob { job: number; gen: number; id: number; opts: PersonOptions; lod: 1 | 2 }
-export interface BuiltAttr { name: string; array: Float32Array | Uint16Array | Uint32Array; size: number }
+type Numbers = Float32Array | Int16Array | Uint16Array | Uint32Array | Uint8Array;
+/** `mix`: the attribute's place in an array it shares with others (blocky/pack.ts), sent once: `array` is the same object in each */
+export interface BuiltAttr { name: string; array: Numbers; size: number; normalized: boolean; mix?: { stride: number; offset: number } }
 export interface BuildDone { job: number; gen: number; id: number; lod: 1 | 2; ms: number; attrs: BuiltAttr[]; index: Uint16Array | Uint32Array | null; error?: string }
 
 const post = (msg: BuildDone, transfer: ArrayBuffer[]) => (self as unknown as { postMessage(m: unknown, t: ArrayBuffer[]): void }).postMessage(msg, transfer);
@@ -28,14 +30,14 @@ function build(data: BuildJob) {
     p.group.traverse((o) => { if (o.name === 'lod' + lod && (o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
     if (!mesh) throw new Error('no lod' + lod + ' mesh');
     const g = (mesh as THREE.SkinnedMesh).geometry;
-    const attrs: BuiltAttr[] = [], transfer: ArrayBuffer[] = [];
+    const attrs: BuiltAttr[] = [], transfer: ArrayBuffer[] = [], sent = new Map<Numbers, Numbers>();
     for (const [name, a] of Object.entries(g.attributes)) {
       // (the rest positions are only for the close-up skin's shader; the coarse material doesn't read them)
       if (name === 'aRest') continue;
-      const arr = (a as THREE.BufferAttribute).array as Float32Array | Uint16Array | Uint32Array;
-      const copy = arr.slice();
-      attrs.push({ name, array: copy, size: (a as THREE.BufferAttribute).itemSize });
-      transfer.push(copy.buffer as ArrayBuffer);
+      const arr = a.array as Numbers, shared = (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as THREE.InterleavedBufferAttribute) : null;
+      let copy = sent.get(arr);
+      if (!copy) { copy = arr.slice() as Numbers; sent.set(arr, copy); transfer.push(copy.buffer as ArrayBuffer); }
+      attrs.push({ name, array: copy, size: a.itemSize, normalized: a.normalized, ...(shared ? { mix: { stride: shared.data.stride, offset: shared.offset } } : {}) });
     }
     const index = g.index ? ((g.index.array as Uint16Array | Uint32Array).slice()) : null;
     if (index) transfer.push(index.buffer as ArrayBuffer);

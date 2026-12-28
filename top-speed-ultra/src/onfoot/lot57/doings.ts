@@ -455,6 +455,11 @@ export class Doings {
   private offeredBy(): Npc | null {
     return this.visits.offering ? this.visits.speaker ?? null : this.greet.offering ? this.greet.speaker : this.party.offering ? this.party.guest : null;
   }
+  /** whoever you are answering (the panel is up): the one who spoke last in your circle, or who offered you the chips */
+  answering(): Npc | null {
+    if (!this.c.hud.repliesShown) return null;
+    const who = this.joined?.talk?.caption?.who; return this.joined ? this.joined.members.find((m) => m.name === who && !m.away) ?? null : this.offeredBy();
+  }
   /** on foot and free: not in a circle (or on the way to one), walking to a spot you tapped, a seat, the order sheet,
    *  the pause sheet or the chat box */
   private socialFree() {
