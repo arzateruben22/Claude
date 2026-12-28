@@ -216,7 +216,7 @@ export class Schefller {
     if (on) for (const k of this.panel.querySelectorAll('button')) { const id = k.dataset.level; k.setAttribute('aria-current', String(id === h.lift.shows)); k.classList.toggle('going', h.lift.to === id); }
     const still = this.c.reduced(), cs = b.cat.spot, seen = cs.level === h.id;
     if (seen) b.cat.update(dt, p, still);
-    if (h.id === 'L' || !h.cur) { b.host.play(this.sayT > 0 ? 'talk' as never : 'idle'); this.sayT -= dt; const d = Math.hypot(p.x - DESK.x, p.z - DESK.staffZ); if (b.host.group.visible) { b.host.lookAt(d < 7 ? p.eyePos(this.v) : null); b.host.group.rotation.y += ((d < 7 ? Math.max(-0.6, Math.min(0.6, Math.atan2(p.x - DESK.x, p.z - DESK.staffZ))) : 0) - b.host.group.rotation.y) * Math.min(1, dt * 3); b.host.update(dt); } }
+    if (h.id === 'L' || !h.cur) { b.host.play(this.sayT > 0 ? 'talk' : 'idle'); this.sayT -= dt; const d = Math.hypot(p.x - DESK.x, p.z - DESK.staffZ); if (b.host.group.visible) { b.host.lookAt(d < 7 ? p.eyePos(this.v) : null); b.host.group.rotation.y += ((d < 7 ? Math.max(-0.6, Math.min(0.6, Math.atan2(p.x - DESK.x, p.z - DESK.staffZ))) : 0) - b.host.group.rotation.y) * Math.min(1, dt * 3); b.host.update(dt); } }
     this.sound.update(this.c.paused() ? 0 : this.c.volume(), h.cur ? h.lift.speed : 0, seen && h.cur ? b.cat.joy * Math.max(0, 1 - Math.hypot(p.x - cs.x, p.z - cs.z) / 4) : 0, !!h.cur);
   }
   private v = new THREE.Vector3(); private m4 = new THREE.Matrix4();
