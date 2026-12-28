@@ -156,7 +156,7 @@ export function gripped(hand: LiveHand, rim: RimG, how: GripSpec, eye: V3, pin?:
   return { bones, o, ax: [R, Nn, P], score: bt.s, q: bt.q, terms: bt.t };
 }
 /** the first versions' own grip (hands-sdf.ts buildAnatomy), word for word, for this hand's build and on this rim */
-export function first(hand: LiveHand, rim: RimG, eye: V3, how: Pick<Other, 'pose' | 'q' | 'thumb' | 'laid' | 'fist'> = {}): Grip {
+export function first(hand: LiveHand, rim: RimG, eye: V3, how: Pick<Other, 'pose' | 'q' | 'thumb' | 'laid'> = {}): Grip {
   const s = rim.at(0), A = buildAnatomy('m', { d: hand.d, fem: hand.fem, rim, eye, ab: [s.a, s.b], ...how }), B = A.bones, o = B.wrist, ax: [V3, V3, V3] = [B.R, B.N, B.P];
   const hd = (v: V3): V3 => [dot(v, ax[0]), dot(v, ax[1]), dot(v, ax[2])], h = (p: V3) => hd(sub(p, o));
   const bones: Bones = { ...B, base: B.base.map(h), mcp: B.mcp.map(h), Nk: B.Nk.map(hd), digits: B.digits.map((g) => ({ ...g, joints: g.joints.map(h), dirs: g.dirs.map(hd), dorsal: g.dorsal.map(hd), flexAxis: hd(g.flexAxis) })), O: h(B.O), P: [0, 0, 1], R: [1, 0, 0], N: [0, 1, 0], baseMid: h(B.baseMid), wrist: [0, 0, 0], fd: [0, 0, 1], fu: [0, 1, 0], fl: [1, 0, 0] };
@@ -169,16 +169,9 @@ export function first(hand: LiveHand, rim: RimG, eye: V3, how: Pick<Other, 'pose
 // thumb lies long on the rim's face past the index knuckle, the way a relaxed driver's does. 2026-12-28: his on the OC Halo less long. That grip ends 98 mm from its
 // middle and his thumb's tip lay at 105, the whole nail joint in the air like a peg; now it ends at 89, its pad on the metal cap; hers ended at 80, just under it: now 85)
 const LAID = [{ turn: 0, open: 13 }, { turn: 0.2, open: 5 }], ROOT: NonNullable<Other['thumb']> = { cmcBox: [[-14, -6], [-4, 6], [-2, 8], [0, 3]], tipPhi: [80, 120], mcpHigh: 28, mcpFlex: [4, 40, 20], twistMax: 60 }, HER = { ...ROOT, tipDx: 44 }, HIS = { ...ROOT, tipDx: 48 };
-// (owner, 2026-12-28, a picture: "Hands should look like this": the hand closes on the rim like a fist. The palm lies on the side of the rim that faces the driver, so the
-// broad back of the hand does too; the knuckles stand near its top and the fingers go over and round behind; the thumb hooks round the rim's inner side beside it. It
-// replaces the thumb laid along the near face toward twelve. The shared rim so far; the others still have the older hold)
-const FIST_POSE = { alpha: 65 * DEG, ulnar: 61 * DEG, mcpDist: -9, roll: -16 * DEG, broad: 0.06, cup: [4, 0, 3, 5] };
-const HOOK = { lean: [-9, 8, 0.25], tipPhi: [138, 176], tipDx: 21, web: 24, webW: 1, w: [0.4, 8], mcpFlex: [0, 55, 25], mcpHigh: 44, ipFlex: [2, 70, 30], ipPhi: [60, 175], nail: 0.5, mxGap: 30, twistMax: 100, roll: 40, sep: 0, cmcBox: [[-16, 4], [-9, 6], [-6, 8], [0, 8]], grid: { dx: [-10, 10, 5], pt: 8, psi: [-10, 80, 15], incl: [0, 60, 15] } };
-const FIST = { pose: FIST_POSE, thumb: HOOK, fist: 0.75 };
-const FIST_MEN = { ...FIST, pose: { ...FIST_POSE, broad: 0.15 } };   // (a man's row of knuckles stands broader)
-export const HELD: Record<'luna' | 'chad', Record<string, Pick<Other, 'pose' | 'q' | 'thumb' | 'laid' | 'fist'>>> = {
-  luna: { shared: { ...FIST, q: [21.75, 138, 33.5, 42, -0.5, 6, 6.5, 1.5] }, scarlatta: { q: [44, 81.5, 64.5, 22, -6, -4, 2.5, 1.5], laid: LAID, thumb: HER }, thin: { q: [44, 81.5, 74.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, halo: { q: [49.8, 108.3, 51.8, 18, -7.3, -1.4, 6.9, 0.7], thumb: { ...HER, tipDx: 49.8 } } },
-  chad: { shared: { ...FIST_MEN, q: [21, 138, 39.5, 40.5, -0.5, 0, 5.5, 0] }, scarlatta: { q: [48, 100, 50, 5, -14, -3, 4.5, 0], thumb: HIS }, thin: { q: [48, 83, 67, 13, -6, 6, 1, 0], thumb: HIS }, halo: { q: [38.3, 96, 54, 18.5, -6, -2.5, 5.5, 0], thumb: { ...HIS, tipDx: 36 } } },
+export const HELD: Record<'luna' | 'chad', Record<string, Pick<Other, 'pose' | 'q' | 'thumb' | 'laid'>>> = {
+  luna: { shared: { q: [44, 80, 85.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, scarlatta: { q: [44, 81.5, 64.5, 22, -6, -4, 2.5, 1.5], laid: LAID, thumb: HER }, thin: { q: [44, 81.5, 74.5, 32, -6, -4, -2, 3], laid: LAID, thumb: HER }, halo: { q: [49.8, 108.3, 51.8, 18, -7.3, -1.4, 6.9, 0.7], thumb: { ...HER, tipDx: 49.8 } } },
+  chad: { shared: { q: [48, 96.5, 60, 19, -6, 0.5, 1, 0], thumb: HIS }, scarlatta: { q: [48, 100, 50, 5, -14, -3, 4.5, 0], thumb: HIS }, thin: { q: [48, 83, 67, 13, -6, 6, 1, 0], thumb: HIS }, halo: { q: [38.3, 96, 54, 18.5, -6, -2.5, 5.5, 0], thumb: { ...HIS, tipDx: 36 } } },
 };
 /** the arm's way out of the wrist (H), set once the elbow's place is known */
 export function withArm(b: Bones, fd: V3): Bones { const f = norm(fd), fu = perp([0, 1, 0], f); return { ...b, fd: f, fu, fl: norm(cross(fu, f)) }; }

@@ -1,5 +1,49 @@
 # Project OC: progress log
 
+## 2026-12-28, 1:30 PM PT: the abilities' second round and the double picture getting in are live
+
+Both links updated from 80787bedf (main `1798493420-6c3f`, V&V `1798493423-0b3a`; game.js and parts.js sha256 equal to the built files).
+- **In it:** helper 5's 308c932e0 (the push: palm up 0.22 s, one shove, the wave leaves then and Locked In takes hold; the green
+  edge fades to 38 % after half a second; tyre smoke grey, not a white patch, in the rear view on High) and helper 7's ae90ca679
+  (getting in, the held picture is laid where it was taken: no double picture, HD, Ultra and Retro).
+- **Checked here:** types clean, both builds, both three-file checks exit 0, tap tour no page errors.
+- **Helper 5 on 308c932e0, no failures:** clear-path, locked-in, wheel-hands 20/20, abilities 25/25, pursuit-overlap,
+  pursuit-crazier 60/60, ground-show 28/28, power-tips, hands-cover, pursuit-air 9/9, swat-wall 17/17, pursuit-loop (not pay, rare,
+  runs), no-new-programs 0 on Ultra, High and Retro, day and night.
+- **Helper 7 on ae90ca679:** getout-doors High day PASS; transitions Retro PASS, Ultra failed once (Autopilot never took the
+  wheel, four browsers running) then passed; anaheim-park passes its parts, the 250 ms gap line red as on the build before.
+- **RED, the same on the build before:** getout-doors Ultra night (GT 7 lines, Halo 3) and sunset (GT 2, Halo 6).
+- **Recorder F, 28 getout-doors runs, 03add9cdf beside 9c85faa67:** worse only the change of picture at the swap at late dusk, by
+  0.1 to 0.3; two cross the limit of 9 (GT Ultra V&V 9.1, Vela E High V&V 9.1). With helper 7. Sunset: fewer reds on every car.
+- **NOT RUN:** my own transitions on Ultra for this join; the full suite; a real iPhone. Not looked at: the push with Tyrone, the smoke on Ultra.
+- **Owner, 12:32 PM:** arms too skinny and long, thumbs wrong, on the clips: the old cockpit arms, in the hands job.
+
+## 2026-12-28, 12:19 PM PT: the abilities and two Halo repairs are live
+
+Both links updated from 2e2715c56 (main `1798489129-ae72`, V&V `1798489132-b2d2`; game.js and parts.js sha256 equal to the built files).
+- **In it:** helper 5's c66c69545 (Clear Path: cars spin 2 to 4 turns, hop and slide out of the lane; Locked In felt: steering x1.8,
+  rain takes no grip, soft on barriers and light touches; the open-hand push in every car) and helper 7's 83df8d0ff (Halo sill plate
+  in calmer metal; a lent Founders finish no longer overwrites a bought one's saved choice).
+- **Checked here:** types clean, both builds, both three-file checks exit 0, tap tour no page errors.
+- **Checked by helpers:** helper 5: clear-path, locked-in, wheel-hands 20/20, abilities 25/25; on the commit before the merge
+  pursuit-crazier 60/60, pursuit-overlap, ground-show 28/28, pursuit-air 9/9, swat-wall 17/17, power-tips, hands-cover. Helper 6 on
+  83df8d0ff: owner-paint 3/3, cabin-step 32/32, the halo set, garage and store groups PASS; Halo doors High day and Retro day PASS.
+- **RED, the same on the build before (6deea802d):** Halo doors on Ultra at sunset (6 lines) and at night (3 dark frames, floor 40).
+- **RED, new, by a hair (Recorder F, 03add9cdf):** Rossini GT, late dusk, V&V, the swap changed the picture by 9.1 (limit 9; 8.8 before). One run.
+- **NOT RUN before going live:** helper 5's no-new-programs on Ultra night, High and Retro (Ultra day: 0 new programs); the full suite.
+- **Owner, the same minute:** the open push hand is still the old flat hand ("Hands still need to be fixed"): in the hands job.
+
+## 2026-12-28, 10:59 AM PT: v126 and the first part of v127 are live (main `1798484351-61a4`, V&V `1798484354-5b7e`), built from 03add9cdf
+Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.
+- **Menu and sound:** the home screen's music is ready with the menu; wind and tyres are quieter from about 150 mph up.
+- **The owner's own copy** lends every car, colour and Luna. Recorder A tried it on public, iPhone and live builds in every way it could: nothing is lent there, and the wallet never changes. The mark sits in the page, so whoever can open the owner's links gets it too. Small fault left: a lent Founders finish overwrites a bought one's saved choice.
+- **Police:** the convoy no longer drives past you on your pavement (Recorder B: 0 of 256 drives on High and Ultra, 0 of 128 on Low; braking to a stand 3 of 128 against v125's 48, the ones traced were false alarms).
+- **Heat 5 on Low:** makes room before a wall or strip is drawn. One drive of 24 seeds stays over the limit of 5,200 triangles (seed 22: 5,331; v125 had none without braking); braking before a wall 3 of 24, v125 7.
+- **OC Halo:** the dark blink getting in and out by day (new in v126, the sill's dimming) is gone: within 1 of v125 at every step. The sill's plate burns white for a moment at V&V, as in v125.
+- **Sunset on foot** is lighter (one line); one red stays at each venue at sunset, the ground at the swap.
+- **v126's full round on a471e90e4, ten machines:** 117 PASS, 3 FLAKY (one slow frame in rgetout; a tap in hudmap, being repeated; a notice in reg-phone), 1 OLD (the park's display gap), 2 NEW (ground-show and halodoor, both repaired as above).
+- **After the joins:** types, both builds, both three-file checks, the tap tour without page errors. No full round on 03add9cdf yet. The police box you in about twice as often as in v125 (1.94 against 0.89 % of the time under 20 m/s): put to the owner.
+
 ## 2026-12-28, 7:48 AM PT: v125 is live (both links: main `1798472903-044a`, V&V `1798472906-4266`), built from ef9c70ec8
 - **Getting out and back in on High and Ultra keeps the drive's own light:** the walk now stands under the drive's sky, sun and lamps at both venues and in The Schefller, so your car keeps its colour from the seat to the ground and back. White cars no longer go gold by night or blue by day, dark trim no longer goes silver at sunset (Tempesta), and the OC Vespera's cabin is lit by night.
 - **See-through paint is gone:** a parked car's paint on foot could let the picture behind through (live: 18 and 27 of 29 views of the OC Hypercar; now none of 29 at either venue, `tests/onfoot-opaque.mjs` on `claude/halo-rules-2026-12-27`).

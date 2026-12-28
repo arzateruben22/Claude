@@ -24,7 +24,7 @@ const kit = (without) => {
   H.hold = () => { cancelAnimationFrame(g.raf); g.testHold = true; };
   H.drive = (secs = 1, cruise = 30) => { if (g.paused) throw Error('paused'); for (let t = 0; t < secs; t += 0.25) { g.fastForward(0.25, {}, cruise); g.last = performance.now() - 33; g.lastDrawn = 0; g.frame(performance.now()); cancelAnimationFrame(g.raf); } };
   // each ability's own hand, the moment the player has the wheel
-  H.poses = () => { g.setCam('cockpit'); g.camBlend = 1; for (const p of ['wave', 'watch', 'knee', 'splash']) { c.setPose(p); H.drive(0.75); c.setPose(null); H.drive(0.5); } };
+  H.poses = () => { g.setCam('cockpit'); g.camBlend = 1; for (const p of ['push', 'wave', 'watch', 'knee', 'splash']) { c.setPose(p); H.drive(0.75); c.setPose(null); H.drive(0.5); } };
   H.start = async (...a) => { await g.start(...a); H.hold(); };
   H.pick = async (what) => { window.__updateSettings(what); await new Promise((f) => setTimeout(f, 30)); };
   H.wear = (who, item) => { const id = JSON.parse(localStorage.getItem('ocu.store.session')).userId, k = ['oc.wardrobe.v1', `oc.wardrobe.v1.${id}`]; for (const x of k) { localStorage.setItem(x, JSON.stringify({ [who]: { slots: item ? { top: item } : {}, fits: item && who !== 'marcus-bell' ? { top: 'classic' } : {} } })); window.dispatchEvent(new StorageEvent('storage', { key: x })); } };
