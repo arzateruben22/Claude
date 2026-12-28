@@ -13,10 +13,12 @@
 import * as THREE from 'three';
 import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
+import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
+import { faceFoot } from './rovente-mouth';
+import { bonnet, creaseX, faceCut, innerX, lampGlow, roventeNose, ventCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -25,6 +27,7 @@ export interface BodyOptions {
   glass?: boolean;           // windows (and the frit); false leaves the openings to be filled by the cockpit
   clip?: (c: V3) => boolean; // keep only skin quads whose centroid passes
   extras?: boolean;          // lamps, grilles, splitter, diffuser, exhausts, wipers, badges, wing (default true)
+  wipers?: boolean;          // false: none on the glass (the OC Halo's seat: ultra/atelier.ts)
   mirrors?: boolean;         // door mirrors (default true)
 }
 export type CarBody = ReturnType<typeof makeBody>;
@@ -105,7 +108,7 @@ function makeBody(P: ShapeParams) {
   };
   const sideRaw = (z: number, y: number, Ys: number) => {
     const w = WP(z) - ends(z)[0];
-    const tuck = 0.075 * Math.pow(1 - sstep(YSILL, 0.4, y), 1.6), tumble = 0.035 * sstep(0.55, Ys, y);
+    const tuck = 0.075 * (P.fangs ? 0.2 + 0.8 * sstep(-1.75, -1.2, z) : 1) * Math.pow(1 - sstep(YSILL, 0.4, y), 1.6), tumble = 0.035 * sstep(P.fangs && z < -1.3 ? Math.min(0.55, Ys - 0.2) : 0.55, Ys, y);   // (the Rovente: its low nose leans in too; from 0.55 up alone its side stepped out 3 cm where the shoulder passes that height)
     return w * (1 - tuck - tumble) - (FL ? flank(z, y) : scallop(z, y));
   };
   const shoulderY = (z: number) => FH(z) - DROP;
@@ -124,8 +127,10 @@ function makeBody(P: ShapeParams) {
   const ND = P.noseDome ? { h: curve(P.noseDome.h), w: curve(P.noseDome.w), z1: P.noseDome.h[P.noseDome.h.length - 1][0] } : null;
   const dome = (z: number, a: number) => {
     if (z >= ND!.z1) return 0;
-    const h = ND!.h(z), t = a / ND!.w(z);
-    return h > 0 && t < 1 ? h * (1 - t * t) ** 2 : 0;
+    // (fangs, the Rovente: the middle crease rounds off under the badge near the nose, so the R lies nearly flat)
+    const r = P.fangs ? 0.09 * (1 - sstep(-2.32, -2.12, z)) : 0, h = ND!.h(z), t = (r ? Math.sqrt(a * a + r * r) - r : a) / ND!.w(z);
+    // (fangs, the Rovente: a sharp crease down the middle, not a round crown)
+    return h > 0 && t < 1 ? h * (P.fangs ? lerp((1 - t) ** 1.5, (1 - t * t) ** 2, sstep(-2.3, -2.12, z)) : (1 - t * t) ** 2) : 0;
   };
   // (hyperHood, the OC Hypercar's only (Sunday pass A): the front fenders raised over each front wheel outboard of one
   // soft crease along the front lid's shut line, fading toward the nose; over the shoulder's roll it eases back to
@@ -153,6 +158,7 @@ function makeBody(P: ShapeParams) {
   };
   const deck = (z: number, a: number, Ws: number) => {
     const Fh = FH(z), Ys = Fh - DROP, xF = Ws - ROLL, C = CC(z);
+    if (P.fangs && z < -0.5) return bonnet(z, a, Ws, ROLL, DROP, C, Fh, CROWN, (x) => dome(z, x));
     const hl = HH ? hoodLift(z) : 0;
     if (a <= xF) { const u = a / xF, s = CROWN ? Math.pow(u, CROWN) : 1 - (1 - u * u) ** 2; const y = C + (Fh - C) * s + (BW && z < BW.z1 + 0.3 ? wedge(z, a) : 0) + (ND ? dome(z, a) : 0) + (hl ? hl * sstep(lidX(z) + HH!.gap - 0.02, lidX(z) + HH!.gap + HH!.rise, Math.min(a, xF)) : 0); return DK ? y + deckLift(z, a, y) : y; }
     const t = Math.min(1, (a - xF) / ROLL);
@@ -276,9 +282,9 @@ function makeBody(P: ShapeParams) {
     return ax >= Ws || y <= body.top(z, ax);
   };
   const frontAt = (ax: number, y: number) => {
-    let lo = ZF - 0.02, hi = ZF + 0.9;
+    let lo = P.fangs ? ZF : ZF - 0.02, hi = ZF + 0.9;   // (the Rovente's nose is closed at ZF: from ahead of it, all set into its face stood 2 cm off the paint)
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (holds(m, ax, y)) hi = m; else lo = m; }
-    return (lo + hi) / 2;
+    return P.fangs ? Math.max((lo + hi) / 2, ZF) : (lo + hi) / 2;
   };
   const frontSkin = (x: number, y: number, off: number, nOut?: V3) => {
     const ax = Math.abs(x), s = Math.sign(x) || 1, e = 0.004, a0 = Math.max(0, ax - e);
@@ -333,6 +339,14 @@ function makeBody(P: ShapeParams) {
     const s = Math.min(1, vH(Math.abs(x)) / vH(NV.x)), g = 1 - (1 - s) * (1 - s);
     return NV.d * g * (1 - sstep(ZF, ZF + NV.span, z));
   };
+  // (planSweep, the Rovente: its face runs back from the nose's point to the wheels. The length from the arch's front edge
+  // (z0) to the nose is squeezed to a share k(|x|) of itself, evenly enough that it never folds, and not at all at z0)
+  const PS = P.planSweep ? { z0: P.planSweep.z0, k: curve(P.planSweep.k) } : null;
+  const sweep = (x: number, z: number) => {
+    const d = PS!.z0 - z; if (d <= 0) return z;
+    const a = Math.abs(x), k = PS!.k(Math.sqrt(a * a + 0.01) - 0.1), u = d / (PS!.z0 - ZF);
+    return PS!.z0 - d / (1 + (1 / k - 1) * u);
+  };
   const warp = (p: V3) => {
     let moved = false;
     const n = P.nose, t = P.tail;
@@ -342,6 +356,7 @@ function makeBody(P: ShapeParams) {
     if (wn > 0 && n.tuck > 0 && p.y < n.tuckY) { p.z += n.tuck * wn * Math.pow(1 - sstep(YSILL - 0.03, n.tuckY, p.y), 1.6); moved = true; }
     if (rc > 0) { p.z += rc; moved = true; }
     if (vs > 0) { p.z += vs; moved = true; }
+    if (PS && p.z < PS.z0) { p.z = sweep(p.x, p.z); moved = true; }
     const wt = sstep(ZR - 0.55, ZR, p.z);
     if (wt > 0 && t.tuck > 0 && p.y < t.tuckY) { p.z -= t.tuck * wt * Math.pow(1 - sstep(YSILL - 0.03, t.tuckY, p.y), 1.6); moved = true; }
     return moved;
@@ -453,8 +468,23 @@ function makeBody(P: ShapeParams) {
     for (let k = 1; k < dense.length; k++) cum.push(cum[k - 1] + Math.hypot(dense[k][0] - dense[k - 1][0], dense[k][1] - dense[k - 1][1]));
     const L = cum[cum.length - 1];
     let kk = 0;
+    // (fangs, the Rovente: the bonnet's folds each keep three columns of the skin a few millimetres apart from the nose to
+    // the screen, so each is one crisp line and no saw-tooth; behind it the columns ease back to even ones)
+    const pins: [number, number][] = [];   // column, arc length
+    if (P.fangs && z < -0.5) {
+      // (from the screen's corner back they run along the canopy's foot, so the pillar stands on one smooth surface)
+      const xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
+      const at = (a: number) => { const k = dense.findIndex(([q]) => q <= a); return cum[k - 1] + (cum[k] - cum[k - 1]) * (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]); };
+      const pin = (i: number, a: number) => pins.push([i, lerp(at(a), L * i / nT, ease)]);
+      for (const [i, a] of [[i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
+      if (z < ZC0) { const im = Math.round(nT * 0.83), xm = innerX(z); for (const k of [-1, 0, 1]) pin(im + k, xm - 0.003 * k); }
+      pin(nT - 1, 0.003);
+      pins.push([nT, L]);
+    }
+    let pi = 0, i0 = 0, s0 = 0;
     for (let i = 1; i <= nT; i++) {
-      const s = (i / nT) * L;
+      while (pi < pins.length && i > pins[pi][0]) { [i0, s0] = pins[pi]; pi++; }
+      const s = !pins.length ? (i / nT) * L : s0 + ((i - i0) / (pins[pi][0] - i0)) * (pins[pi][1] - s0);
       while (kk < cum.length - 2 && cum[kk + 1] < s) kk++;
       const f = (s - cum[kk]) / Math.max(1e-9, cum[kk + 1] - cum[kk]);
       pts.push([dense[kk][0] + (dense[kk + 1][0] - dense[kk][0]) * f, dense[kk][1] + (dense[kk + 1][1] - dense[kk][1]) * f]);
@@ -502,6 +532,9 @@ function makeBody(P: ShapeParams) {
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
     const rows = zs.map((z) => sec(z, nS, nT));
+    // (the Rovente: its nose's front face is part of the skin, rings drawn in from the first station, so the face's openings
+    // are cut from one smooth piece)
+    if (P.fangs) { const r0 = rows[0], yb = r0[0].y; for (const k of high ? [0.94, 0.8, 0.6, 0.35, 0.02] : [0.9, 0.55, 0.02]) rows.unshift(r0.map((q) => v3(q.x * k, yb + (q.y - yb) * k, q.z))); }
     const nj = rows[0].length, ni = rows.length;
     // the skin, minus the openings (glass, side intakes, louvres) and anything the clip drops
     const pos = new Float32Array(ni * nj * 3), uv = new Float32Array(ni * nj * 2);
@@ -523,12 +556,13 @@ function makeBody(P: ShapeParams) {
       for (let k = 0; k < 5; k++) { s2 = x / (WS.xb + (WS.xt - WS.xb) * clamp(t, 0, 1)); const zb = WS.zb + 0.03 * s2 * s2, zt = WS.zt + 0.025 * s2 * s2; t = (z - zb) / (zt - zb); }
       return [s2, t];
     };
-    const xPos: number[] = [], xUv: number[] = [], NG = ni * nj;
+    const xPos: number[] = [], xUv: number[] = [], NG = ni * nj, xOf: number[][] = [];
     const P3 = (k: number) => k < NG ? [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], uv[k * 2], uv[k * 2 + 1]] : [xPos[(k - NG) * 3], xPos[(k - NG) * 3 + 1], xPos[(k - NG) * 3 + 2], xUv[(k - NG) * 2], xUv[(k - NG) * 2 + 1]];
     const mid = (ka: number, kb: number, fa: number, fb: number) => {
       const A = P3(ka), Bv = P3(kb), u = fa / (fa - fb);
       for (let m = 0; m < 3; m++) xPos.push(A[m] + (Bv[m] - A[m]) * u);
       for (let m = 3; m < 5; m++) xUv.push(A[m] + (Bv[m] - A[m]) * u);
+      if (P.fangs) xOf.push([ka, kb, u]);
       return NG + xPos.length / 3 - 1;
     };
     // keep the part of triangle t (its indices, their f) where f < 0, in t's winding
@@ -541,6 +575,27 @@ function makeBody(P: ShapeParams) {
       }
       for (let m = 1; m + 1 < poly.length; m++) out.push(poly[0], poly[m], poly[m + 1]);
     };
+    // (the Rovente's cuts: a triangle one runs through is split in four first where it is large, before it is cut, so the line is
+    // fine whatever the skin's own grid; its new points take their normals from the uncut skin, xOf, so no fleck shows there)
+    // (an edge is halved by what lies at its own two ends, so the triangles either side of it agree and no crack opens)
+    // (min 0.017, for the bonnet's ducts and the slash: halved down to there, and wherever the line may lie between an edge's ends)
+    const fineTri = (a: number, b: number, c2: number, f: (ax: number, y: number, z: number) => number, min = 0.034, depth = 0): void => {
+      const t = [a, b, c2], q = t.map(P3), at = (v: number[]) => f(Math.abs(v[0]), v[1], v[2]), fs = q.map(at);
+      const leaf = (r: number[]) => { if (min < 0.034 && r !== t && depth < 3) return fineTri(r[0], r[1], r[2], f, min, depth + 1); const g = r.map((k) => at(P3(k))); if (g.every((v) => v < 0)) idx.push(...r); else if (g.some((v) => v < 0)) clipTri(r, g, idx); };
+      const m = [0, 1, 2].map((k) => {
+        const l = (k + 1) % 3, len = Math.hypot(q[k][0] - q[l][0], q[k][1] - q[l][1], q[k][2] - q[l][2]);
+        const near = min < 0.034 ? Math.max(0.006, len * 0.6) : 0.012;
+        return len > min && Math.min(fs[k], fs[l]) < near && Math.max(fs[k], fs[l]) > -near ? mid(t[k], t[l], 1, -1) : -1;
+      });
+      const n = m.filter((v) => v >= 0).length;
+      if (!n) leaf(t);
+      else if (n === 3) { leaf([a, m[0], m[2]]); leaf([m[0], b, m[1]]); leaf([m[2], m[1], c2]); leaf([m[0], m[1], m[2]]); }
+      else {
+        // turned so that the one halved edge comes first, or the one whole edge last
+        const k = n === 1 ? m.findIndex((v) => v >= 0) : (m.findIndex((v) => v < 0) + 1) % 3, [A, B, C] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]], M = m[k];
+        if (n === 1) { leaf([A, M, C]); leaf([M, B, C]); } else { const N = m[(k + 1) % 3]; leaf([M, B, N]); leaf([A, M, N]); leaf([A, N, C]); }
+      }
+    };
     for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) {
       const a = rows[i][j], b = rows[i][j + 1], cc = rows[i + 1][j], d = rows[i + 1][j + 1];
       c.copy(a).add(b).add(cc).add(d).multiplyScalar(0.25);
@@ -548,6 +603,16 @@ function makeBody(P: ShapeParams) {
       if (o.clip && !o.clip(c)) continue;
       // openings
       const ax = Math.abs(c.x);
+      // (the Rovente's face, rovente-nose.ts: the nose cut along its front view's outline)
+      if (P.fangs && c.z < -1.5) {
+        const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06, face = faceCut(ax, c.y, c.z) > -0.15;   // (wide: a cell beside a halved one must halve the edge they share, or a hairline opens)
+        if (vent || face) {
+          const fine = high ? 0.033 : 0.034;
+          const f = (x: number, y: number, z: number) => Math.max(vent ? ventCut(x, z) : -1, face ? faceCut(x, y, z) : -1);
+          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, f, fine); fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, f, fine);
+          continue;
+        }
+      }
       if (WS_CLIP && n.y > 0.25) {
         // (the hypercar's windscreen opening, 2026-11-24: cut along the glass's own curved foot, not the straight quad
         // between its corners, which left a band of paint up to 5 cm deep under the glass's middle whose stepped edge
@@ -594,6 +659,14 @@ function makeBody(P: ShapeParams) {
       skin.setAttribute('position', new THREE.BufferAttribute(pAll, 3));
       skin.setAttribute('uv', new THREE.BufferAttribute(uAll, 2));
       skin.setIndex(ix); skin.computeVertexNormals();
+      if (P.fangs) {
+        const whole = new THREE.BufferGeometry(), wi: number[] = [];
+        for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) { const k = i * nj + j; wi.push(k, k + 1, k + nj, k + 1, k + nj + 1, k + nj); }
+        whole.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); whole.setIndex(wi); whole.computeVertexNormals();
+        const from = whole.attributes.normal, to = skin.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3();
+        for (let k = 0; k < NG; k++) if (pos[k * 3 + 2] < -1.5) to.setXYZ(k, from.getX(k), from.getY(k), from.getZ(k));
+        xOf.forEach(([ka, kb, u], k) => { v.fromBufferAttribute(to, ka).lerp(w.fromBufferAttribute(to, kb), u).normalize(); to.setXYZ(NG + k, v.x, v.y, v.z); });
+      }
       return skin;
     };
     {
@@ -628,7 +701,7 @@ function makeBody(P: ShapeParams) {
     const intakeF = roundPoly(P.noseIntake, 0.04);
     const M = P.rearMesh;
     const meshR = M ? roundRect(M.w, M.h, 0.04, 0, M.cy) : null;
-    if (keep(v3(0, 0.3, ZF))) {
+    if (!P.fangs && keep(v3(0, 0.3, ZF))) {
       const s = capShape(ZF, false); s.holes.push(intakeF);
       const g = new THREE.ShapeGeometry(s, 6); g.rotateY(Math.PI); g.translate(0, 0, ZF);
       // (the Rovente's lower nose is red, lowCarbon[0] 0: its nose's cap in paint)
@@ -651,7 +724,8 @@ function makeBody(P: ShapeParams) {
         const lip: V3[][] = [];
         for (const z of zs) {
           const dz = Math.abs(z - A.z); if (dz > A.cut - 0.001) continue;
-          const y = body.yStart(z), x = body.side(z, y) * sd, dir = v3(0, A.yc - y, A.z - z).normalize();
+          const y = body.yStart(z), x = body.side(z, y) * sd;
+          const dir = v3(0, A.yc - y, A.z - z).normalize();
           lip.push([v3(x, y, z), v3(x - sd * 0.04, y, z).addScaledVector(dir, 0.006)]);
         }
         // the vertical edges either side, from the sill to the arch
@@ -681,11 +755,16 @@ function makeBody(P: ShapeParams) {
           // (the hypercar: its sunken bonnet runs lower than the well's top by the humps' inner sides, so the liner
           // stays under the skin there, or it stood up through the bonnet as a dark wall, seen from the seat too)
           const cap = (x: number, yy: number) => (hyperWell ? Math.min(yy, body.top(z, x) - 0.012) : yy);
-          rowsL.push([v3(sd * xo, cap(xo, y), z), v3(sd * 0.47, cap(0.47, y), z)]);
+          // (fangs, the Rovente: columns between, so only the liner's inner edge follows the bonnet down beside its ridge and
+          // the rest stays clear of the turned tyre)
+          rowsL.push((P.fangs && A.z < 0 ? [xo, 0.66, 0.6, 0.55, 0.51, 0.47] : [xo, 0.47]).map((x) => v3(sd * x, cap(x, y), z)));
         }
         kit.add('liner', gridGeo(rowsL, { flip: sd > 0 }), null, 0.2);
         // inner wall of the well
-        const wall = new THREE.CircleGeometry(A.R + 0.004, 24, phc, Math.PI - 2 * phc); wall.rotateY(sd * Math.PI / 2); wall.translate(sd * 0.47, A.yc, A.z);
+        const wall = new THREE.CircleGeometry(A.R + 0.004, 24, phc, Math.PI - 2 * phc); 
+        // (the Rovente's front: the slice's open notch closed to a level edge at the sill, or its tip hung as a black corner ahead of the tyre)
+        if (P.fangs && A.z < 0) wall.setIndex([...wall.index!.array, 0, 25, 1]);
+        wall.rotateY(sd * Math.PI / 2); wall.translate(sd * 0.47, A.yc, A.z);
         // (capped 4 mm under the bonnet, 2026-11-23: at 12 mm the gap over its top, seen through the arch's top, showed
         // the footwell's nappa behind it on Ultra's hero camera)
         if (hyperWell) { const wp = wall.attributes.position; for (let k = 0; k < wp.count; k++) wp.setY(k, Math.min(wp.getY(k), body.top(wp.getZ(k), 0.47) - 0.004)); }
@@ -705,7 +784,7 @@ function makeBody(P: ShapeParams) {
     }
 
     if (glass) buildGlass(kit, keep);
-    if (o.extras ?? true) buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high);
+    if (o.extras ?? true) buildExtras(kit, keep, intakeF, meshR, sec(ZR, nS, nT), high, o.wipers ?? true);
     kit.warp = prevWarp;
     if (o.mirrors ?? true) for (const sd of [1, -1] as const) mirrorParts(kit, sd, true);
   }
@@ -891,7 +970,7 @@ function makeBody(P: ShapeParams) {
   }
 
   // ---------------------------------------------------------------------------------------------- lamps, grilles, aero
-  function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true) {
+  function buildExtras(kit: Kit, keep: (p: V3) => boolean, intakeF: THREE.Shape, meshR: THREE.Shape | null, tailSec: V3[], high = true, wipers = true) {
     const HEAD = P.head;
     const hyper = P.noseStyle === 'hyper', racy = P.noseStyle === 'corsa' || hyper;   // carbon frames and trims
     // (the hypercar's carbon, judge round 2: one weave scale on every part, box-mapped 0.4 m a UV unit, so its 5 cm map
@@ -925,7 +1004,18 @@ function makeBody(P: ShapeParams) {
     // standing a few millimetres over it (the lamp material: they light at night, PlayerCar.setHeadlights), and the turn
     // signal along the housing's lower edge (amber, shown by PlayerCar when it blinks). PlayerCar's beams start from the
     // upper block.
-    if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
+    // (the Rovente: a black strip under the skin's edge at the screen's foot: from the seat one looked over the dash through
+    // that slit and under the bonnet to the road)
+    if (P.fangs && keep(v3(0, 0.6, WS.zb))) for (const flip of [false, true]) {
+      const g = gridGeo([[0.012, 0.003], [-0.004, 0.03], [-0.03, 0.075]].map(([t, d]) => Array.from({ length: 25 }, (_, i) => { const [x, z] = wsXZ(-1.04 + 2.08 * i / 24, t); return v3(x, body.top(z, Math.abs(x)) - d, z); })), { flip }), q = g.attributes.normal;
+      for (let c = 0; c < q.count; c++) q.setXYZ(c, 0, 0.05, 0.999);
+      kit.add('rubber', g, null, 0.24);
+    }
+    if (P.fangs) {
+      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => faceFoot(kit, (ax, y) => { const q = frontSkin(ax, Math.max(y, 0.086), 0); warp(q); return q.z; }, body.side, v3(0, ARCHES[0].yc, ARCHES[0].z), ARCHES[0].z - ARCHES[0].cut, high));
+      if (keep(v3(0, 0.3, ZF))) kit.rigid(() => roventeNose(kit, (ax, y) => { const q = frontSkin(ax, y, 0); warp(q); return q.z; }, (ax, z) => { const q = v3(ax, body.top(z, ax), z); warp(q); return q; }, high, ledStrip, beamAt, v3(ARCHES[0].R + 0.018, ARCHES[0].yc, ARCHES[0].z)));
+    }
+    else if (P.headBlocks) { if (keep(v3(0.6, 0.6, ZF + 0.3))) for (const sd of [1, -1]) {
       const H = P.headBlocks, off = high ? 0.005 : 0.008, NO = high ? 48 : 28, NR = high ? 7 : 4, [cx, cy] = H.c, hw = H.w / 2, hh = H.h / 2;
       // the outline, counter-clockwise from the outer side's middle in (|x|, y): a rounded rectangle whose upper part leans
       // in by `lean` at the top
@@ -1137,7 +1227,7 @@ function makeBody(P: ShapeParams) {
       kit.add('lamp', bar);
     }
     // front intake: frame, tunnel, honeycomb, dark back
-    if (keep(v3(0, 0.25, ZF))) {
+    if (!P.fangs && keep(v3(0, 0.25, ZF))) {
       const pts = intakeF.getPoints(6);
       const cy = (Math.min(...pts.map((p) => p.y)) + Math.max(...pts.map((p) => p.y))) / 2;
       const frame = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x * 1.03, cy + (p.y - cy) * 1.1)));
@@ -1783,15 +1873,15 @@ function makeBody(P: ShapeParams) {
       if (hyper) {
         const lp: V3[] = [];
         for (let k = 1; k < 40; k++) { const z = z0 + (z1 - z0) * (k / 40); lp.push(v3(sd * (body.side(z, YSILL) + fl + 0.001), YSILL + 0.0, z)); }
-        ledStrip(lp, () => v3(sd, 0, 0), P.face ? 0.013 : 0.01, 0.0015);
+        ledStrip(lp, () => v3(sd, 0, 0), P.face || P.fangs ? 0.013 : 0.01, 0.0015);
         // and a second line under the scoop, along the skirt's top edge (the sheet's upper sill light)
         const lu: V3[] = [];
         // (M1b: the length of the skirt under the door and the scoop, and wider, so it reads in the SIDE view)
-        const za = P.flankBlade?.z0 ?? (P.face ? -0.95 : -0.55), zz = P.flankBlade?.z1 ?? (P.face ? 0.92 : 0.15), nn = P.face ? 30 : 16;
+        const za = P.flankBlade?.z0 ?? (P.face || P.fangs ? -0.95 : -0.55), zz = P.flankBlade?.z1 ?? (P.face || P.fangs ? 0.92 : 0.15), nn = P.face || P.fangs ? 30 : 16;
         // (judge round 1: under the side intake it stands 5 mm further out, clear of the intake's carbon frame, where
         // the two fought and the strip looked dashed)
         for (let k = 0; k <= nn; k++) { const z = za + (zz - za) * (k / nn), y = 0.272, o = IQ ? 0.005 * sstep(IQ[0][0] - 0.12, IQ[0][0], z) : 0; lu.push(v3(sd * (body.side(z, y) + 0.0125 + o), y, z)); }
-        ledStrip(lu, () => v3(sd, 0, 0), P.face ? 0.016 : 0.008, 0.002);
+        ledStrip(lu, () => v3(sd, 0, 0), P.face || P.fangs ? 0.016 : 0.008, 0.002);
       }
     }
     // side intakes: an opening at the end of the scallop, with a gloss frame, honeycomb and a dark plenum
@@ -2079,7 +2169,7 @@ function makeBody(P: ShapeParams) {
     // wipers parked along the base of the windscreen (not on the hypercar: its narrow screen's wiper would park under
     // the cowl, out of sight, and isn't modelled; the two standard ones reached past its glass and lay across the
     // driver's view of the road as two dark bars)
-    if (P.noseStyle !== 'hyper' && keep(v3(0, 0.9, WS.zb + 0.05))) for (const [px, len] of [[-0.06, 0.6], [0.6, 0.5]] as [number, number][]) {
+    if (wipers && P.noseStyle !== 'hyper' && keep(v3(0, 0.9, WS.zb + 0.05))) for (const [px, len] of [[-0.06, 0.6], [0.6, 0.5]] as [number, number][]) {
       const path: V3[] = [];
       for (let k = 0; k <= 10; k++) { const x = px - len * (k / 10), z = WS.zb + 0.05 + 0.012 * (k / 10); path.push(v3(x, body.top(z, Math.abs(x)) + 0.016, z)); }
       kit.add('dark', tubeGeo(path, () => 0.007, 6, { rb: () => 0.004 }), null, 0.1);
@@ -2090,12 +2180,23 @@ function makeBody(P: ShapeParams) {
     // the bonnet's leading edge, the black lower nose below it)
     // (noseBadge, the Rovente: on the nose's front face at that height, facing along the skin's normal there)
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
-      const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, 0.0035, nrm);
+      const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, P.fangs ? -0.0002 : 0.0035, nrm);
+      // (fangs: flat on the bonnet's middle crease, square to its line)
+      if (P.fangs) { const zb = -2.366; p.set(0, body.top(zb, 0) + 0.0005, zb); nrm.set(0, 1, -(body.top(zb + 0.06, 0) - body.top(zb, 0)) / 0.06).normalize(); }
       const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();
       disc.applyMatrix4(new THREE.Matrix4().makeBasis(right, up, nrm)); disc.translate(p.x, p.y, p.z);
-      kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
+      // (fangs: a flat medal set on the bonnet's crease, gold over black, its black side running back into the paint)
+      if (P.fangs) {
+        disc.translate(nrm.x * 0.002, nrm.y * 0.002, nrm.z * 0.002);
+        const ring = (r: number, d: number) => Array.from({ length: 41 }, (_, k) => { const a = k / 40 * Math.PI * 2; return p.clone().addScaledVector(right, r * Math.cos(a)).addScaledVector(up, r * Math.sin(a)).addScaledVector(nrm, d); });
+        const R = P.noseBadge.r;
+        // (rigid: the plan sweep would bend the round medal into a shield)
+        kit.rigid(() => { for (const flip of [false, true]) kit.add('trim', gridGeo([ring(0, 0.001), ring(R + 0.003, 0.001), ring(R + 0.004, -0.05)], { flip }), null, 0.1); });
+      }
+      const put = () => kit.add(P.goldBadge ? 'emblem' : 'badge', disc);
+      if (P.fangs) kit.rigid(put); else put();
     } else if (keep(v3(0, 0.5, ZF + 0.1))) {
       const z = P.noseStyle === 'vela' ? ZF + 0.16 : hyper ? ZF + 0.13 : ZF + 0.1, y = body.top(z, 0), nrm = body.topNormal(0, z);
       const disc = new THREE.CircleGeometry(hyper ? 0.034 : 0.03, 32);
@@ -2251,16 +2352,15 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
         ge.fillStyle = neutral ? 'rgba(170,178,188,0.45)' : 'rgba(30,111,216,0.45)'; ge.fillRect(x - 6, y - 10, 12, 20);
       }
     } else if (style === 'block') {
-      // block (the Rovente, the owner's sheet: two stacked warm-white blocks a side): one block over the whole map, a
-      // warm white light panel with a brighter core and a thin pale frame, its ends a touch dimmer
-      for (const [ctx, edge, body, core] of [[g, '#d9c6a4', '#f3e6cf', '#fff8ec'], [ge, '#7a5428', '#e2a862', '#ffdcaa']] as const) {
+      // block (the Rovente's arrows, rovente-nose.ts): the left half a light tube's section, a white-hot core between
+      // warm rounded edges; the right half the soft warm glow round it on the bowl's black
+      for (const [ctx, stops] of [[g, ['#6e4a2a', '#c9a57c', '#fffdf8']], [ge, ['#331503', '#7d3f12', '#ffffff']]] as const) {
         const fg = ctx.createLinearGradient(0, 0, 0, h);
-        fg.addColorStop(0, edge); fg.addColorStop(0.14, body); fg.addColorStop(0.4, core); fg.addColorStop(0.6, core); fg.addColorStop(0.86, body); fg.addColorStop(1, edge);
-        ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
+        [0, 0.12, 0.27, 0.73, 0.88, 1].forEach((t, i) => fg.addColorStop(t, stops[Math.min(i, 5 - i)]));
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, w / 2, h);
       }
-      const ends = ge.createLinearGradient(0, 0, w, 0); ends.addColorStop(0, 'rgba(0,0,0,0.3)'); ends.addColorStop(0.06, 'rgba(0,0,0,0)'); ends.addColorStop(0.94, 'rgba(0,0,0,0)'); ends.addColorStop(1, 'rgba(0,0,0,0.3)');
-      ge.fillStyle = ends; ge.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(255,250,240,0.9)'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, w - 5, h - 5);
+      g.fillStyle = '#050505'; g.fillRect(w / 2, 0, w / 2, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w / 2; x++) { const a = lampGlow((x + 0.5) / (w / 2), 1 - (y + 0.5) / h); if (a > 0.01) { ge.fillStyle = `rgb(${Math.round(165 * a)},${Math.round(104 * a)},${Math.round(58 * a)})`; ge.fillRect(w / 2 + x, y, 1, 1); } }
     } else if (style === 'gust' || style === 'bolt' || style === 'sail') {
       // (cars pass 2) the Folata's ('gust') and the Tempesta's ('bolt') lit dots and strokes: an LED light guide over the
       // whole map, across it (v) an edge, a body and a hot core band down the middle, a little dimmer at its ends (u); the
@@ -2326,9 +2426,11 @@ export function lampMaterials(style: HeadStyle = 'twin', neutral = false) {
     lampCache.set(key, {
       // (the blade's socket is a smoked lens in a black recess: it keeps a third of the sky's reflection, so it reads
       // dark over the lit face as on the sheet, not as a pale ledge)
-      lamp: new THREE.MeshPhysicalMaterial({ map: head.map, emissive: 0xffffff, emissiveMap: head.emissiveMap, emissiveIntensity: 2.4, metalness: style === 'blade' ? 0.1 : 0.4, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: style === 'blade' ? 0.3 : 1 }),
+      lamp: new THREE.MeshPhysicalMaterial({ map: head.map, emissive: 0xffffff, emissiveMap: head.emissiveMap, emissiveIntensity: 2.4, metalness: style === 'blade' ? 0.1 : style === 'block' ? 0 : 0.4, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: style === 'blade' ? 0.3 : style === 'block' ? 0.15 : 1 }),
       tail: new THREE.MeshPhysicalMaterial({ map: tail.map, emissive: 0xffffff, emissiveMap: tail.emissiveMap, emissiveIntensity: TAIL_LEVELS[style === 'blade' ? 'blade' : 'std'][0], roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02 }),
     });
+    // (the Rovente's lamps are white glass: parked and off they keep just enough to read as white, not as lit)
+    if (style === 'block') lampCache.get(key)!.lamp.userData.parkedGlow = 0.3;
     lampCache.get(key)!.tail.userData.levels = TAIL_LEVELS[style === 'blade' ? 'blade' : 'std'];
   }
   return lampCache.get(key)!;

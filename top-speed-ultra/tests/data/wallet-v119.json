@@ -1,0 +1,236 @@
+{
+ "about": "A wallet with a waiting case, made by the rules.ts of v119 (2a6ff4a3e), the odds that version showed for it and what each roll drew there. tests/halo-cases.mjs",
+ "now": 1797321600000,
+ "wallet": {
+  "version": 1,
+  "revision": 4,
+  "clock": 1797321600000,
+  "gems": 600,
+  "earned": 600,
+  "purchased": 0,
+  "styleCredits": 0,
+  "owned": [
+   "coastal_plate_frame"
+  ],
+  "equipped": {},
+  "history": [
+   {
+    "id": "v119-0",
+    "at": 1797321600000,
+    "label": "After Hours Case",
+    "cents": 0,
+    "fingerprint": "[\"cases\",null,null,null,1,null]",
+    "gems": -150,
+    "credits": 0,
+    "earned": -150,
+    "purchased": 0,
+    "grants": []
+   },
+   {
+    "id": "v119-1",
+    "at": 1797321600000,
+    "label": "After Hours Case",
+    "cents": 0,
+    "fingerprint": "[\"cases\",null,null,null,1,null]",
+    "gems": -150,
+    "credits": 0,
+    "earned": -150,
+    "purchased": 0,
+    "grants": []
+   },
+   {
+    "id": "v119-2",
+    "at": 1797321600000,
+    "label": "Opened After Hours Case",
+    "cents": 0,
+    "fingerprint": "[\"open\",null,null,null,null,null]",
+    "draw": {
+     "tier": "common",
+     "item": "coastal_plate_frame",
+     "bonus": 0
+    },
+    "gems": 0,
+    "credits": 0,
+    "earned": 0,
+    "purchased": 0,
+    "grants": [
+     "coastal_plate_frame"
+    ]
+   },
+   {
+    "id": "v119-3",
+    "at": 1797321600000,
+    "label": "Reveal complete",
+    "cents": 0,
+    "fingerprint": "[\"dismiss\",null,null,null,null,null]",
+    "gems": 0,
+    "credits": 0,
+    "earned": 0,
+    "purchased": 0,
+    "grants": []
+   }
+  ],
+  "pinned": "",
+  "milestones": 0,
+  "projects": {},
+  "cases": [
+   {
+    "id": "v119-1/0",
+    "source": "gems",
+    "version": 1,
+    "cost": 150,
+    "pool": {
+     "common": [
+      "coastal_plate_frame",
+      "coastline_tee",
+      "orange_grove_tee"
+     ],
+     "rare": [
+      "pacific_tide_underglow",
+      "nightwave_bomber",
+      "pier_club_jacket",
+      "rooftop_key"
+     ],
+     "epic": [
+      "prism_garage_lighting",
+      "prism_street_set",
+      "santa_ana_set",
+      "tempesta",
+      "luna"
+     ],
+     "ultra": [
+      "aurora_wrap",
+      "aurora_shift_set",
+      "high_tide_set"
+     ]
+    },
+    "odds": [
+     6000,
+     3000,
+     900,
+     100
+    ]
+   }
+  ],
+  "reveal": null,
+  "starter": false,
+  "firstPack": false,
+  "clubUntil": 0,
+  "clubRenew": false,
+  "goals": {},
+  "seasons": {},
+  "claims": [],
+  "retired": [],
+  "refunds": []
+ },
+ "rows": [
+  {
+   "tier": "common",
+   "bp": 6000,
+   "items": [
+    "coastline_tee",
+    "orange_grove_tee"
+   ],
+   "bonus": 0
+  },
+  {
+   "tier": "rare",
+   "bp": 3000,
+   "items": [
+    "pacific_tide_underglow",
+    "nightwave_bomber",
+    "pier_club_jacket",
+    "rooftop_key"
+   ],
+   "bonus": 0
+  },
+  {
+   "tier": "epic",
+   "bp": 900,
+   "items": [
+    "prism_garage_lighting",
+    "prism_street_set",
+    "santa_ana_set",
+    "tempesta",
+    "luna"
+   ],
+   "bonus": 0
+  },
+  {
+   "tier": "ultra",
+   "bp": 100,
+   "items": [
+    "aurora_wrap",
+    "aurora_shift_set",
+    "high_tide_set"
+   ],
+   "bonus": 0
+  }
+ ],
+ "draws": {
+  "0": [
+   "coastline_tee",
+   "orange_grove_tee",
+   "orange_grove_tee",
+   "orange_grove_tee",
+   "orange_grove_tee",
+   "orange_grove_tee"
+  ],
+  "5999": [
+   "coastline_tee",
+   "orange_grove_tee",
+   "orange_grove_tee",
+   "orange_grove_tee",
+   "orange_grove_tee",
+   "orange_grove_tee"
+  ],
+  "6000": [
+   "pacific_tide_underglow",
+   "nightwave_bomber",
+   "pier_club_jacket",
+   "rooftop_key",
+   "rooftop_key",
+   "rooftop_key"
+  ],
+  "8999": [
+   "pacific_tide_underglow",
+   "nightwave_bomber",
+   "pier_club_jacket",
+   "rooftop_key",
+   "rooftop_key",
+   "rooftop_key"
+  ],
+  "9000": [
+   "prism_garage_lighting",
+   "prism_street_set",
+   "santa_ana_set",
+   "tempesta",
+   "luna",
+   "luna"
+  ],
+  "9899": [
+   "prism_garage_lighting",
+   "prism_street_set",
+   "santa_ana_set",
+   "tempesta",
+   "luna",
+   "luna"
+  ],
+  "9900": [
+   "aurora_wrap",
+   "aurora_shift_set",
+   "high_tide_set",
+   "high_tide_set",
+   "high_tide_set",
+   "high_tide_set"
+  ],
+  "9999": [
+   "aurora_wrap",
+   "aurora_shift_set",
+   "high_tide_set",
+   "high_tide_set",
+   "high_tide_set",
+   "high_tide_set"
+  ]
+ }
+}

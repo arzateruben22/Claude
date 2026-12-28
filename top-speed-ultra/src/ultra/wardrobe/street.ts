@@ -97,7 +97,7 @@ export function motoTop(k: Kit) {
     k.cuff(sd, 0.034, 0.048, 0.0085, FILM, FAB.prism, { r: 0.004 });
     k.cuff(sd, 0.106, 0.121, 0.0075, 0x15121f, FAB.leather, { r: 0.004, edge: VIO }); if (!far) k.cuff(sd, 0.103, 0.124, 0, STEEL, FAB.metal, { w: 0.2, d: 0.07, dz: y.armD / H / 2 + 0.0085, r: 0.003 });
     k.cuff(sd, 0.16, 0.205, 0.0065, INK, FAB.quilt, { r: 0.01, edge: EDGE });
-    k.cuff(sd, 0.252, 0.28, 0.008, FILM, FAB.prism, { r: 0.006 });
+    k.cuff(sd, 0.252, 0.281 /* (past the sleeve's own end, 0.28) */, 0.008, FILM, FAB.prism, { r: 0.006 });
     if (!far) for (const f of near ? [0.256, 0.262, 0.268, 0.274] : [0.265]) { const a = k.onArm(sd, f, 0, true, 0.0085); k.box(k.bones(sd).fore, a.p, [0.012 * H, 0.0028 * H, 0.004 * H], STEEL, FAB.metal, { seg: 0 }); }
   });
   if (!far) k.as(FAB.metal, () => k.m.geo(B.chest, ringGeo(0.0175 * H, 0.0042 * H, near), at(F(0, 0.595, 0.0195)), STEEL, 0.2));

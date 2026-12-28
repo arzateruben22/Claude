@@ -1108,7 +1108,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
       const look = new THREE.Object3D(); look.position.copy(mb); look.lookAt(mb.clone().add(nrmM)); look.updateMatrix();
       const back = extrude(roundRect(0.22, 0.058, 0.026), 0.012, 0.003, 8); back.translate(0, 0, -0.013); back.applyMatrix4(look.matrix); kit.add('gloss', back, null, 0.05);
       const gl = new THREE.ShapeGeometry(roundRect(0.214, 0.052, 0.023), 6); gl.translate(0, 0, 0.0005); gl.applyMatrix4(look.matrix); kit.add('mirrorDim', gl, null, 0.2);
-      const stem = new THREE.CylinderGeometry(0.006, 0.007, 1, 10); stem.applyMatrix4(between(v3(0, ry(zr + 0.04, 0) - 0.02, zr + 0.04), mb.clone().addScaledVector(nrmM, -0.012))); kit.add('gloss', stem, null, 0.02);
+      const stem = new THREE.CylinderGeometry(0.006, 0.007, 1, 10); // (2026-12-28: from behind it: it came down in front of the glass, over the middle of the picture)
+      const hang = mb.clone().addScaledVector(nrmM, -0.018); stem.applyMatrix4(between(v3(hang.x, ry(hang.z, hang.x) - 0.004, hang.z), hang)); kit.add('gloss', stem, null, 0.02);
     }
   }
   // ---------------------------------------------------------------- side glass (inside) with frit
@@ -1401,13 +1402,8 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const pod = new RoundedBoxGeometry(0.12, 0.012, 0.17, 2, 0.005); pod.translate(0, yc, zc); kit.add('head', pod, null, 0.05);
     const lens = new RoundedBoxGeometry(0.06, 0.004, 0.09, 2, 0.0018); lens.translate(0, yc - 0.006, zc + 0.01); kit.add('gloss', lens, null, 0.05);
     if (mats.amb) for (const sd of [-1, 1]) kit.add('amb', ambLine(range(0, 1, 6).map((t) => v3(sd * lerp(0.034, 0.054, t), yc - 0.0064, zc - 0.07 + 0.14 * t)), v3(1, 0, 0), 0.01));
-    // the mirror: frameless, its glass edge to edge on a gloss back, on a short stem from the console's front
-    const mb = v3(0.02, yc - 0.055, zc - 0.1);
-    const nrm = eye.clone().sub(mb).normalize().add(v3(0, 0.75, 2.3).sub(mb).normalize()).normalize();
-    const look = new THREE.Object3D(); look.position.copy(mb); look.lookAt(mb.clone().add(nrm)); look.updateMatrix();
-    const back = new RoundedBoxGeometry(0.21, 0.056, 0.014, 3, 0.012); back.translate(0, 0, -0.008); kit.add('gloss', back, look.matrix, 0.05);
-    const face = new RoundedBoxGeometry(0.206, 0.052, 0.001, 3, 0.0005); kit.add('mirrorDim', face, look.matrix, 0.2);
-    const stem = new THREE.CylinderGeometry(0.006, 0.007, 1, 10); stem.applyMatrix4(between(v3(0.02, yc - 0.004, zc - 0.07), mb.clone().addScaledVector(nrm, -0.014))); kit.add('gloss', stem, null, 0.02);
+    // (2026-12-28: no mirror of its own any more: the frameless one under the canopy, above, is the only one. The two stood
+    // through each other, 5 cm apart, and since both show the road behind, each cut the other's picture off)
   }
 
   // ---------------------------------------------------------------- the Founder Edition's numbered plaques
@@ -1485,7 +1481,7 @@ export function buildCockpit(o: CockpitOptions = {}): Cockpit {
     const gm = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x2a2622, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const gh = new THREE.Mesh(src, gm); gh.name = 'windscreen-reflection'; gh.renderOrder = 3;
     group.add(gh);
-    group.userData.ghost = { mat: gm, base: gm.color.clone() };   // (cabin-light setCabinDay: brighter with the sun on the dash top)
+    group.userData.ghost = { mesh: gh, mat: gm, base: gm.color.clone() };   // (cabin-light setCabinDay: brighter with the sun on the dash top)
   }
 
   // ---------------------------------------------------------------- build

@@ -71,7 +71,7 @@ for (const cam of ['chase', 'cockpit']) {
   await fire('.hb-lever', 'pointerdown', 0, 0, 25); await fire('.hb-lever', 'pointermove', -24, 0, 25);
   const d = await page.evaluate(() => { let maxA = 0; window.run(0.7, () => { maxA = Math.max(maxA, Math.abs(window.__game.phys.drift.angle)); }); const g = window.__game; return { maxA: +maxA.toFixed(1), angle: +g.phys.drift.angle.toFixed(1), on: g.phys.drift.active, time: +g.phys.drift.time.toFixed(2), hb: g.input.c.handbrake, mph: Math.round(Math.abs(g.phys.vx) * 2.236936) }; });
   await frames(4);
-  const dom = await page.evaluate(() => ({ readout: document.querySelector('.hud-drift').textContent, hidden: document.querySelector('.hud-drift').hidden, pulled: document.querySelector('.hb-lever').classList.contains('pulled') }));
+  const dom = await page.evaluate(() => ({ readout: document.querySelector('.hud-drift').textContent, hidden: document.querySelector('.hud-msg').dataset.kind !== 'drift', pulled: document.querySelector('.hb-lever').classList.contains('pulled') }));
   log[cam] = { ...d, ...dom };
   await page.screenshot({ path: path.join(OUT, `drift-pulled-${cam}-390x844.png`) }); console.log('shot pulled', cam, JSON.stringify(log[cam]));
   await fire('.hb-lever', 'pointerup', 0, 0, 25); await fire('.touch-steer', 'pointerup', 0, 0, 12);
@@ -110,7 +110,7 @@ await shot('drift-idle-844x390.png');
 await fire('.hb-lever', 'pointerdown', 0, 0, 25); await fire('.hb-lever', 'pointermove', -24, 0, 25);
 await page.evaluate(() => window.run(0.7));
 await frames(4);
-log.landscape = await page.evaluate(() => ({ readout: document.querySelector('.hud-drift').textContent, hidden: document.querySelector('.hud-drift').hidden, pulled: document.querySelector('.hb-lever').classList.contains('pulled') }));
+log.landscape = await page.evaluate(() => ({ readout: document.querySelector('.hud-drift').textContent, hidden: document.querySelector('.hud-msg').dataset.kind !== 'drift', pulled: document.querySelector('.hb-lever').classList.contains('pulled') }));
 await page.screenshot({ path: path.join(OUT, 'drift-pulled-844x390.png') }); console.log('shot pulled landscape', JSON.stringify(log.landscape));
 console.log(JSON.stringify(log), 'page errors:', errors.length, errors.slice(0, 3));
 await browser.close();

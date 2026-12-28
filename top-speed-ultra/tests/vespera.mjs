@@ -29,7 +29,7 @@ const { outputFiles } = await build({
     export { leafDistance, doorClearance } from './src/preview/car-doors'; export { SPAWN_SIDE, SPAWN_BACK } from './src/onfoot/engine/lot-arrival';
     export { Box3, Group, Vector3, AdditiveBlending } from 'three';`, resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty', '.m4a': 'empty', '.mp3': 'empty', '.css': 'empty', '.html': 'empty', '.glb': 'empty', '.woff2': 'empty' },
-  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true' },
+  define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __PRIVATE_GARAGE__: 'true', __HALO__: 'true' },
 });
 const M = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 const meshes = (root, all = false) => { const l = []; root.traverse((o) => { if (!o.isMesh) return; for (let p = o; p && !all; p = p.parent) if (!p.visible) return; l.push(o); }); return l; };
