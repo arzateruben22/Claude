@@ -33,7 +33,6 @@ LINES = [(0,57,'Do you know\nwho I am?'), (67,114,'Not sure.\nAsk at the bar.'),
 # stretch only the usable motion, so the TV and cheer both start at 11.2.
 TRIMS = {
     'night-wings': [(0,72,6)],
-    'night-wings-v': [(0,72,6)],
     'fr-goal': [(0,33,1),(81,114,82)],
 }
 
@@ -199,6 +198,20 @@ def print_frame(source, film, i, shot, f, title=True):
     # coordinates carry it through the loop point of H1.
     grain = np.random.default_rng(f+1729).normal(127.5,1.28,(h,w)).round().astype('uint8')
     pic = ImageChops.add(pic,Image.fromarray(grain).convert('RGB'),offset=-128)
+    if shot=='night-power-v' and f>=90:
+        # Portrait: the street dims on the last beat, so the showroom is not a hard jump.
+        gain = 1-.94*((f-89)/6)**1.5
+        pic = pic.point([round(x*gain) for x in range(256)]*3)
+    if shot=='night-wings-v' and f<12:
+        # The showroom comes up out of the dark behind one soft band of light.
+        t = (f+1)/12
+        gain = .06+.94*t*t*(3-2*t)
+        pic = pic.point([round(x*gain) for x in range(256)]*3)
+        x = np.arange(w//8)/(w//8)
+        rows = np.arange(h//8)[:,None]/(h//8)
+        band = 92*np.sin(np.pi*t)*np.exp(-((x+.22*(rows-.5)-(-.25+1.5*t))/.17)**2)
+        rgb = band[...,None]*np.array([.80,.92,1])
+        pic = ImageChops.screen(pic,Image.fromarray(rgb.astype('uint8')).resize(pic.size,Image.Resampling.BILINEAR))
     if title and film=='T3':
         for a,b,line in LINES:
             if a <= i < b:
