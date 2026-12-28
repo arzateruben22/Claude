@@ -2570,6 +2570,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   were reused for game tests and repairs and never renamed. Answered with that and about 8 AM PT for the next update. The owner's
   Stop holds for the main chat's part of the update; asked whether to carry on or to pause the helper chats too.
 
+- **2026-12-28, ~3:51 AM PT**, on the repairs and tests still running: "Just carry on, and finish already". So v124 is frozen: only tests, and one repair joined later because it was serious (a black flash over half the picture when getting out on Ultra). Everything else goes into the update after it.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
