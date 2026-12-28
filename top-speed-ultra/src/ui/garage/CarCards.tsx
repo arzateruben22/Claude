@@ -74,15 +74,17 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
   const [lead, say] = LEAD(blurbFor(c, game.hypercarFrom));
   const what = e.study ? 'Owner preview' : e.body ? `A body for the ${c.name}` : fe ? 'Founder Edition'
     : std ? (game.hypercarFrom === 'earned' ? "Earned · Founders' Road" : game.hypercarFrom ? 'From the Store' : 'Free by driving') : pack ? (byTest ? 'Pack car · TEST' : 'Pack car') : lead;
-  const row = <div className="row gx-act">
+  // how a locked car opens, said once: the miles line has its own lock (below), and a pack's car its price beside it
+  const only = c.founder ? "Earn it free on Founders' Road" : c.id === TEMPESTA.car ? 'After Hours Cases only: earned free or opened with gems' : '';
+  const lock = locked && (only ? <p className="car-lock"><GxIco name="lock" size={17} /><span><em className="gx-said">Locked: </em>{only}</span></p>
+    : <p className={'car-lock' + (pack ? '' : ' gx-said')}><GxIco name="lock" size={17} />{pack ? `${pack.name} · ${pack.age}+` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>);
+  const row = !(locked && only) && <div className="row gx-act">
     {e.yours ? (e.driving ? <em className="driving"><i><GxIco name="check" size={15} w={2.6} /></i>Driving it</em> : <button type="button" className="gx-btn fill drive-car" aria-label={`Drive the ${e.name}`} onClick={drive}>Drive</button>)
-      : c.founder ? <em>Not unlocked yet: earn it free on Founders' Road</em>
       : pack ? <em>Locked: comes with the {pack.name} ({pack.price}, {pack.age}+){pack.onSale ? '' : ' · coming soon'}</em>
-      : c.id === TEMPESTA.car ? <em>Locked: from After Hours Cases only, earned free or opened with gems</em>
-      : <em className="gx-said">Locked: opens by miles driven</em>}   {/* (the lock line and the miles bar show it) */}
+      : <em className="gx-said">Locked: opens by miles driven</em>}   {/* (the lock on the miles line shows it) */}
     {e.yours && <button type="button" className="gx-btn" aria-label={`Paint & Wheels for the ${c.name}`} onClick={() => p.onPaint(c.id)}>Paint &amp; Wheels</button>}
   </div>;
-  return <Frame rank={e.rank} yours={e.yours} foiling={foiling} onBadge={p.onBadge}>
+  return <Frame rank={e.rank} yours={e.yours} foiling={foiling} beside={away > 0} onBadge={p.onBadge}>
     <div className="gx-art" ref={art}>
       <div className={shown && fe ? 'fe-stage' : 'car-stage'} aria-hidden={shown ? undefined : true}>
         {e.study ? shown && <StudyStage game={game} study={e.study} view={view} name={e.name} />
@@ -100,9 +102,8 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
           {fe && <FounderPlate />}
           {c.race && <p className="gx-tune">Unleashed, in Free Drive</p>}
           {stats}
-          {locked && <p className="car-lock"><GxIco name="lock" size={17} />{c.founder ? "Founders' Road · free" : pack ? `${pack.name} · ${pack.age}+` : c.id === TEMPESTA.car ? `After Hours Cases · ${rankName(TEMPESTA.tier)}` : miles ? `Opens at ${miles} mi` : 'Locked'}</p>}
+          {lock}
           {row}
-          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{HYPERCAR_WAYS}</p>}
           {/* the pack's car: how it opens; in a test build the same labelled TEST switch as the character picker's */}
           {pack && !owner && <div className="car-pack" data-pack-car={c.id}>
             {locked && <p className="fine">{pack.onSale ? `Sold only with the ${pack.name}, in the Store.` : `Not on sale yet: nothing can be bought. It will come only with the ${pack.name}; never by miles or cash.`}</p>}
@@ -112,8 +113,9 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
             </>}
           </div>}
           {/* the miles bar, the Tempesta's cases line, or Founders' Road (progress.tsx) */}
-          <div className="car-slot" data-slot="unlock" data-car={c.id}>{!owner && !pack && (c.founder ? !owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>
+          <div className="car-slot" data-slot="unlock" data-car={c.id}>{locked && !only && !pack && miles && <GxIco name="lock" size={15} />}{!owner && !pack && (c.founder ? !owned && <><HypercarProgress game={game} /><RoadRings game={game} /></>
             : (!owned || glow) && (c.id === TEMPESTA.car ? <TempestaGate game={game} onOdds={() => p.onReward('')} /> : <CarGate game={game} id={c.id} />))}</div>
+          {c.founder && !game.hypercarEdition && <p className="fine car-ways">{HYPERCAR_WAYS}</p>}
           {fe ? <OnlyThisCar top={f.topMph} flames={settings.founderFlames} onFlames={(on) => update({ founderFlames: on })} onWake={wake} />
             : <p className="gx-say">{what === lead ? say : blurbFor(c, game.hypercarFrom)}</p>}
         </>}
@@ -167,7 +169,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
   const first = useRef(true);
   useLayoutEffect(() => {
     const tr = track.current, el = cardEl(at); if (!tr || !el) return;
-    const fit = () => { tr.style.height = `${el.offsetHeight}px`; };
+    const fit = () => { tr.style.height = `${el.offsetHeight}px`; tr.style.setProperty('--tall', tr.style.height); };
     fit();
     const ro = new ResizeObserver(fit); ro.observe(el);
     const tab = rail.current?.children[at] as HTMLElement | undefined, r = rail.current;
@@ -201,8 +203,7 @@ export function CarCards({ entries, start, onShown, ...p }: CardProps & { entrie
     <p className="car-count" aria-live="polite">{at + 1} / {n} <em>{cur.name}</em></p>
     <div className="car-track" ref={track} onScroll={onScroll} onPointerDown={() => { steering.current = 0; }}>
       {entries.map((e, i) => <div key={e.id} id={`gx-card-${e.id}`} className={`gcell car gx-card r-${e.rank ?? 'common'}${e.yours ? '' : ' blind'}${e.driving ? ' on' : ''}${e.car.founder && !e.study ? ' founder' : ''}${e.car.pack && !e.study ? ' pack' : ''}${!e.body && !e.study && game.progress.glowing(e.car.id) ? ' unlocked-now' : ''}${i === at ? ' centred' : ''}`}
-        data-car={e.id} role="tabpanel" aria-label={`${i + 1} of ${n}: ${e.name}`} tabIndex={-1}
-        onFocus={(ev) => { if (i !== at && (ev.target as HTMLElement).matches(':focus-visible')) go(i); }} onClick={() => { if (i !== at) go(i); }}>
+        data-car={e.id} role="tabpanel" aria-label={`${i + 1} of ${n}: ${e.name}`} aria-hidden={i === at ? undefined : true} tabIndex={-1} onClick={() => { if (i !== at) go(i); }}>
         <Card {...p} e={e} shown={i === shown && i === at} away={Math.abs(i - at)} />
       </div>)}
     </div>

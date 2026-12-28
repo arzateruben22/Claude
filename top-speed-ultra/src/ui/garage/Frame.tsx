@@ -28,11 +28,15 @@ export function useFoil(id: string, yours: boolean, shown: boolean, fresh = fals
   return run;
 }
 
-export function Frame({ rank, yours, foiling = false, onBadge, children }: { rank: Rank | null; yours: boolean; foiling?: boolean; onBadge?: () => void; children: ReactNode }) {
+/** out of reach of touch, the keyboard and a screen reader, while it stays in the picture (React 18 has no `inert` of its own) */
+export const still = (on: boolean) => (on ? { inert: '' } : {}) as Record<string, string>;
+
+/** `beside`: a card next to the one in the middle; only its frame shows, and nothing in it can be reached */
+export function Frame({ rank, yours, foiling = false, beside = false, onBadge, children }: { rank: Rank | null; yours: boolean; foiling?: boolean; beside?: boolean; onBadge?: () => void; children: ReactNode }) {
   const plate = rank && <><Badge rank={rank} /><b>{rankName(rank)}</b></>;
   return <>
     <span className="gx-metal" aria-hidden="true">{foiling && <i className="gx-foil"><i /></i>}{yours && <i className="gx-sheen" />}</span>
-    {rank && (onBadge ? <button type="button" className="gx-tab" onClick={onBadge} aria-label={`${rankName(rank)}. What the badges mean`}><span>{plate}</span></button> : <span className="gx-tab"><span>{plate}</span></span>)}
-    <div className="gx-in">{children}</div>
+    {rank && (onBadge ? <button type="button" className="gx-tab" {...still(beside)} onClick={onBadge} aria-label={`${rankName(rank)}. What the badges mean`}><span>{plate}</span></button> : <span className="gx-tab"><span>{plate}</span></span>)}
+    <div className="gx-in" {...still(beside)}>{children}</div>
   </>;
 }
