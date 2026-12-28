@@ -2580,6 +2580,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 
 - **2026-12-28, ~8:25 AM PT**, to "Can I raise that one test limit from 30% to 36%?" (the share of the main view's draw calls one face of the car's reflections may take; `tests/regression.mjs`, the sky probe): "yes raise it to 36%". That one limit only.
 
+- **2026-12-28, ~8:27 AM PT**: "And give me a before and after of several pictures to compare and confirm ultra is looking better and we're not just wasting usage". So: live v125 beside the new Ultra, same spots, with an honest verdict, before it goes live.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
