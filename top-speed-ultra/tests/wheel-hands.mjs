@@ -5,7 +5,7 @@ globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { 
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
   export { armLookOf, buildBlockyArms, rimOf } from './src/onfoot/blocky/arms'; export { characterLook, lookFor, SKINS } from './src/game/drivers'; export { LOOKS } from './src/onfoot/blocky/spec'; export { CAST } from './src/onfoot/cast';
   export { ALL_HANDS, CAST_HANDS, HANDS, hasRealHands } from './src/onfoot/blocky/real-hands'; export { heldHand, heldOf, movingHand } from './src/onfoot/blocky/wheel-hands'; export { castBones, rimSeen } from './src/onfoot/blocky/cast-hands'; export { WHEEL_CAST } from './src/onfoot/blocky/wheel-cast-data';
-  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Matrix4, Euler, Vector3 } from 'three';` },
+  export { change, defaults } from './src/ultra/wardrobe/outfits'; export { WHEEL_AT, WHEEL_TILT } from './src/preview/spec'; export { Color, Matrix4, Euler, Vector3 } from 'three';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], RIMS = ['shared', 'scarlatta', 'thin', 'halo'], PLAYED = [...Object.keys(M.LOOKS), 'luna'];
@@ -66,10 +66,35 @@ test('gloves: one colour, no opening where a nail would be', () => {
     assert.ok(open === 0, `${who}: ${open} open edges by a nail`); A.dispose();
   }
 });
+test('gloves worn alone: the glove its own colour, the bare arm above it the skin\'s', () => {
+  const rgb = (h) => { const c = new M.Color(h); return [c.r, c.g, c.b]; };
+  for (const [id, tee] of [['mateo-reyes'], ['danny-tran'], ['marcus-bell'], ['kate-morgan'], ['chadaline'], ['luna', 1], ['chad', 1]]) for (const set of ['silverline_racing', 'santa_ana_set']) {
+    const wear = M.change(tee ? M.change(M.defaults(), 'coastline_tee', 'classic') : M.defaults(), set, 'classic', 'gloves'), look = M.armLookOf(id, M.characterLook('closer', id, WOMEN.includes(id) ? 'f' : 'm', 1).look, wear), A = arms(look), o = mesh(A, 'skin'), g = o.geometry, C = g.attributes.color, B = g.attributes.skinIndex, W = g.attributes.skinWeight;
+    assert.ok(look.gloves != null && look.sleeve.kind !== 'long', id); const m = rgb(o.material.color.getHex()), G = rgb(look.gloves), K = rgb(look.skin), n = [0, 0], bad = [0, 0], hue = (a, b) => { const l = Math.max(...a), k = Math.max(...b); return a.every((x, i) => Math.abs(x / l - b[i] / k) < 0.03); };
+    for (const i of new Set(g.index.array.subarray(0, Math.min(g.index.count, g.drawRange.count)))) { const c = [C.getX(i), C.getY(i), C.getZ(i)].map((x, k) => x * m[k]), hand = B.getX(i) % 3 === 2 && W.getX(i) > 0.9, arm = B.getX(i) % 3 !== 2 && W.getX(i) > 0.999; if (!hand && !arm) continue; const k = hand ? 0 : 1; if (arm && hue(c, G) && !hue(c, K)) continue; n[k]++; if (!hue(c, hand ? G : K)) bad[k]++; }
+    assert.ok(n[0] > 1000 && n[1] > 60 && !bad[0] && !bad[1], `${id} ${set}: ${n} points, ${bad} the wrong colour`); A.dispose();
+  }
+});
+test('a hand that opens or closes on its way keeps its fingers: no stalk, no bead at the tip', () => {
+  // (every edge of the hand's skin beyond the knuckles, on the way against the shorter of its two ends: with each point on its own curve the fingers
+  // drew out thin half way there, 2026-12-27, seen in Retro as black fingertips)
+  for (const id of M.ALL_HANDS) for (const rim of ['shared', 'scarlatta']) for (const [pose, side] of [['wave', 1], ['knee', 0]]) {
+    const A = arms(lookOf(id), rim), o = mesh(A, 'skin'), g = o.geometry, W = g.attributes.skinIndex, all = [];
+    A.setPose(pose); let ms = 0;
+    for (let i = 0; i <= 12; i++) { const t0 = performance.now(); A.setWheelAngle(0, i ? 0.025 : 0.0005); ms = i ? ms + performance.now() - t0 : 0; all.push(Float32Array.from(g.attributes.position.array)); }
+    const I = g.index.array.subarray(0, Math.min(g.index.count, g.drawRange.count)), L = (P, a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]), E = [];
+    for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3]; if (a < b && W.getX(a) === side * 3 + 2 && W.getX(b) === side * 3 + 2) { const l = Math.min(L(all[0], a, b), L(all[12], a, b)); if (l > 0.0012) E.push([a, b, l]); } }
+    let worst = 9; for (let i = 1; i < 12; i++) { const r = E.map(([a, b, l]) => L(all[i], a, b) / l).sort((x, y) => x - y); worst = Math.min(worst, r[Math.floor(r.length * 0.02)]); }
+    if (rim === 'shared') console.log(`  ${id} ${pose}: the shortest fiftieth of ${E.length} edges at ${(worst * 100).toFixed(0)} % on the way, ${(ms / 12).toFixed(2)} ms a frame`);
+    assert.ok(worst > 0.7, `${id} ${rim} ${pose}: the skin draws in to ${(worst * 100).toFixed(0)} % on the way`); A.dispose();
+  }
+});
+// (every number of what is drawn. Until 2026-12-27 also those of the hand that is not: one that has gone back to the wheel keeps the shape of its last frame
+// on the way there, and the way itself changed that night. These four sums were taken with the hands' code as it was before that)
 test('Luna\'s and Chad\'s own hands and arms are the approved ones to the last number (66439c3eb, her branch\'s finished ones)', () => {
-  const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; for (const k of Object.keys(o.geometry.attributes).sort()) { const b = o.geometry.attributes[k].array; h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
+  const sum = (id, wear) => { const h = createHash('sha1'); for (const rim of RIMS) for (const roundTach of [true, false]) { const A = M.buildBlockyArms({ look: lookOf(id, wear), quality: 'high', rim, roundTach }); const put = () => A.group.traverse((o) => { h.update(o.name + o.matrixWorld.elements.join()); if (!o.isMesh) return; const I = o.geometry.index.array, R = o.geometry.drawRange, drawn = new Uint8Array(o.geometry.attributes.position.count); for (let i = R.start; i < Math.min(I.length, R.start + R.count); i++) drawn[I[i]] = 1; for (const k of Object.keys(o.geometry.attributes).sort()) { let b = o.geometry.attributes[k].array; if (k === 'position' || k === 'normal') { b = Float32Array.from(b); for (let v = 0; v < b.length / 3; v++) if (!drawn[v]) b.fill(0, v * 3, v * 3 + 3); } h.update(k); h.update(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); } h.update(Buffer.from(o.geometry.index.array.buffer)); const m = o.material; h.update([m.color.getHex(), m.roughness, m.side, m.shadowSide, m.metalness, m.envMapIntensity, o.geometry.drawRange.count].join()); });
     A.setWheelAngle(0.4, 0); A.group.updateMatrixWorld(true); put(); for (const p of ['wave', 'watch', 'knee']) { A.setPose(p); for (let i = 0; i < 4; i++) A.setWheelAngle(0, 0.2); A.group.updateMatrixWorld(true); put(); } A.dispose(); } return h.digest('hex').slice(0, 16); };
-  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['8c802a5796caaf24', 'ce1fe96edc3bdd94', 'e531be5dfdc54475', 'f13c029124167e80']);
+  assert.deepEqual([sum('luna'), sum('luna', 'coastline_tee'), sum('chad'), sum('chad', 'coastline_tee')], ['20abdd86237074f8', 'd1b939026d56a51e', '7472fc008e5fe56c', 'a903f3b17ba6f951']);
 });
 test('the hollow beside the thumb stays shallow on everybody: the skin in it lightly shaded, no pit', () => {
   for (const id of M.CAST_HANDS) for (const rim of RIMS) {
@@ -79,11 +104,18 @@ test('the hollow beside the thumb stays shallow on everybody: the skin in it lig
   }
 });
 test('a bare arm: where the hand ends its skin faces as the forearm it runs into, so no patch shows there', () => {
-  // (the last 9 mm of the held hand against the nearest point of the forearm; before 2026-12-24 Tyrone's were 33 degrees apart)
+  // (the last 9 mm of the held hand against the nearest place on the forearm's skin; before 2026-12-24 Tyrone's were 33 degrees apart. Until
+  // 2026-12-28 it was measured against the forearm's nearest corner, up to 12 degrees off by that alone; now the skin itself, and 5 is the limit)
+  const face = (P, N, I, tris, x) => { let best = 1e9, at = null; const d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], s = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], p = (k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]], n = (k) => [N[k * 3], N[k * 3 + 1], N[k * 3 + 2]];
+    for (const t of tris) { const k = [I[t], I[t + 1], I[t + 2]], [a, b, c] = k.map(p), u = s(b, a), w = s(c, a), q = s(x, a), uu = d(u, u), uw = d(u, w), ww = d(w, w), qu = d(q, u), qw = d(q, w), D = uu * ww - uw * uw; if (D < 1e-18) continue; let f = (ww * qu - uw * qw) / D, g = (uu * qw - uw * qu) / D;
+      if (f < 0 || g < 0 || f + g > 1) { const on = [[0, 1], [1, 2], [2, 0]].map(([i, j]) => { const A = [a, b, c][i], e = s([a, b, c][j], A), m = Math.max(0, Math.min(1, d(s(x, A), e) / (d(e, e) || 1))), r = [0, 0, 0]; r[i] = 1 - m; r[j] = m; const y = [0, 1, 2].map((z) => A[z] + e[z] * m); return [d(s(x, y), s(x, y)), r]; }).sort((y, z) => y[0] - z[0])[0]; [f, g] = [on[1][1], on[1][2]]; }
+      const y = [0, 1, 2].map((z) => a[z] + u[z] * f + w[z] * g), r = d(s(x, y), s(x, y)); if (r < best) { best = r; const m = [0, 1, 2].map((z) => n(k[0])[z] * (1 - f - g) + n(k[1])[z] * f + n(k[2])[z] * g), l = Math.hypot(...m) || 1; at = m.map((z) => z / l); } }
+    return at; };
   for (const [id, wear] of [['marcus-bell'], ['mateo-reyes'], ...['danny-tran', 'leila-farahani', 'jas-cruz', 'kate-morgan', 'driver-m', 'driver-f'].map((x) => [x, 'coastline_tee'])]) {
     const l = lookOf(id, id.startsWith('driver') ? undefined : wear), look = id.startsWith('driver') ? { ...l, sleeve: { ...l.sleeve, kind: 'short' }, gloves: undefined } : l, A = arms(look), g = mesh(A, 'skin').geometry, P = g.attributes.position.array, N = g.attributes.normal.array, G = M.heldHand(id, 'shared'), h = M.heldOf(id, 'shared'), from = 2 * (G.n + M.movingHand(id).n), up = (p, k) => p[k] * h.fd[0] + p[k + 1] * h.fd[1] + p[k + 2] * h.fd[2], end = h.arm[0].reduce((t, p) => t + up(p, 0), 0) / h.arm[0].length + 6, L = [];
-    for (let v = 0; v < G.skin; v++) { if (up(G.pos, v * 3) < end - 9) continue; let d = 1e9, b = 0; for (let k = from; k < P.length / 3; k++) { const q = (P[k * 3] - P[v * 3]) ** 2 + (P[k * 3 + 1] - P[v * 3 + 1]) ** 2 + (P[k * 3 + 2] - P[v * 3 + 2]) ** 2; if (q < d) { d = q; b = k; } } L.push(Math.acos(Math.min(1, N[v * 3] * N[b * 3] + N[v * 3 + 1] * N[b * 3 + 1] + N[v * 3 + 2] * N[b * 3 + 2])) * 57.3); }
-    L.sort((x, y) => x - y); const far = L[Math.floor(L.length * 0.95)]; console.log(`  ${id}: ${L.length} points, ${far.toFixed(1)} degrees apart at most (95 in 100)`); assert.ok(L.length > 10 && far < 12, `${id}: ${far} degrees`); A.dispose();
+    const I = g.index.array, fore = []; for (let t = 0; t < I.length; t += 3) if (I[t] >= from && I[t + 1] >= from && I[t + 2] >= from) fore.push(t);
+    for (let v = 0; v < G.skin; v++) { if (up(G.pos, v * 3) < end - 9) continue; const w = face(P, N, I, fore, [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]); L.push(Math.acos(Math.min(1, N[v * 3] * w[0] + N[v * 3 + 1] * w[1] + N[v * 3 + 2] * w[2])) * 57.3); }
+    L.sort((x, y) => x - y); const far = L[Math.floor(L.length * 0.95)]; console.log(`  ${id}: ${L.length} points, ${far.toFixed(1)} degrees apart at most (95 in 100)`); assert.ok(L.length > 10 && far < 5, `${id}: ${far} degrees`); A.dispose();
   }
 });
 test('what it costs: the table under 120 KB, two or three draw calls, triangles like Chad\'s, the first build a moment', () => {
