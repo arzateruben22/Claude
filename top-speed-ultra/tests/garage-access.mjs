@@ -192,6 +192,44 @@ for (const [w, h] of [[393, 739], [375, 667], [430, 932], [852, 393], [667, 375]
   await p.screenshot({ path: path.join(out, `paint-${w}.jpg`), type: 'jpeg', quality: 80 });
   expect(bad.length === 0, `${bad.length}: ${bad.slice(0, 7).join('; ')}`); return said.join('; ');
 });
+// (2026-12-28) the row of cars on the narrow phones: each name whole beside its badge, each card as wide as the others and in the
+// middle, the four numbers apart, no words out of their card. On two pages: nothing collected (the items to collect, the ways to get
+// one) and everything collected (each Drive)
+await check('320 to 430 px: every car\'s name clear of its badge, its card in the middle, its numbers apart', async () => {
+  const bad = [], said = [], low = []; let least = 1e9, near = 1e9, seen = 0;
+  for (const all of [false, true]) {
+    const c2 = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    await c2.addInitScript(([ledger, owned]) => { localStorage.setItem('tsu.founderReveal', '1'); localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, graphicsCheck: 'done', density: 'none', owner: false, character: 'tyrone' })); localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ ...ledger, owned, clock: Date.now() - 1000 })); }, [LEDGER, all ? [...LEDGER.owned, 'oc_halo'] : []]);
+    const q = await c2.newPage(); q.setDefaultTimeout(60000); q.on('pageerror', (e) => errors.push(e.message)); await q.goto(url); await q.waitForFunction(() => window.__game?.net && document.querySelector('.nx-t [data-tab]') && !document.querySelector('.loadbar, .loading-screen'), null, { timeout: 300000, polling: 200 });
+    if (all) await q.evaluate(() => { const g = window.__game.profile; g.p.vehicles = [...new Set([...g.p.vehicles, 'rossini-brio', 'vela-e', 'rossini-corsa'])]; g.save(); });
+    await q.locator('.nx-t [data-tab="garage"]').click(); await q.waitForSelector('.car-track > .centred');
+    const ids = await q.evaluate(() => [...document.querySelectorAll('[data-tab-car]')].map((b) => b.dataset.tabCar)); expect(ids.length >= 7, `the row has ${ids}`);
+    for (const [w, h] of [[320, 568], [344, 882], [360, 740], [375, 667], [390, 844], [430, 932]]) { await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(400);
+      for (const id of ids) {
+        await q.evaluate((id) => document.querySelector(`[data-tab-car="${id}"]`).click(), id); await q.waitForFunction((id) => document.querySelector('.car-track > .centred').dataset.car === id, id); await q.waitForTimeout(500);
+        await q.evaluate(async () => { const t = document.querySelector('.car-track'); for (let same = 0, was = -1; same < 12;) { await new Promise(requestAnimationFrame); same = t.scrollLeft === was ? same + 1 : 0; was = t.scrollLeft; } });   // (the glide has ended)
+        const r = await q.evaluate(() => {
+          const c = document.querySelector('.car-track > .centred'), b = c.getBoundingClientRect(), t = document.querySelector('.car-track').getBoundingClientRect(), words = (e) => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()].filter((x) => x.width > 1); };
+          // the plate's left edge leans: 16 px further right at its top than at its foot
+          const tab = c.querySelector('.gx-tab').getBoundingClientRect(), name = c.querySelector('.carhead b'), clear = Math.min(...[name, c.querySelector('.carhead .chip')].flatMap(words).map((x) => (x.top + x.height * 0.2 >= tab.bottom - 2 ? 99 : tab.left - x.right)));
+          const nums = [...c.querySelectorAll('.car-stats dd')].map((x) => words(x)[0]), labels = [...c.querySelectorAll('.car-stats dt')].map((x) => words(x)[0]), gap = (l) => Math.min(...l.slice(1).map((x, i) => x.left - l[i].right));
+          const out = [], small = [], walk = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) { const e = n.parentElement; if (!n.data.trim() || e.closest('svg, .gx-said, .car-slot, [aria-hidden="true"]')) continue; const box = (e.closest('.gx-part > span, button') ?? c.querySelector('.gx-in')).getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(n); if (e.closest('.gx-tab')) continue;
+            if ([...g.getClientRects()].some((x) => x.width > 1 && (x.right > box.right + 0.5 || x.left < box.left - 0.5))) out.push(n.data.trim().slice(0, 24)); if (parseFloat(getComputedStyle(e).fontSize) < 11) small.push(n.data.trim().slice(0, 24)); }
+          const drive = c.querySelector('.drive-car')?.getBoundingClientRect();
+          return { wide: +b.width.toFixed(1), off: +((b.left + b.right - t.left - t.right) / 2).toFixed(1), clear: +clear.toFixed(1), cut: name.scrollWidth > name.clientWidth + 1 && getComputedStyle(name).overflow !== 'visible', gap: +gap(nums).toFixed(1), labels: +gap(labels).toFixed(1), out, small, drive: drive && Math.round(document.querySelector('.nx-t').getBoundingClientRect().top - drive.bottom) };
+        });
+        seen++; least = Math.min(least, r.clear); near = Math.min(near, r.gap);
+        const say = [r.clear < 0 && `its name is ${-r.clear} px under the badge`, r.cut && 'its name is cut', Math.abs(r.wide - (w - 48)) > 1 && `its card is ${r.wide} px wide, not ${w - 48}`, Math.abs(r.off) > 1.5 && `its card is ${r.off} px off the middle`, r.gap < 8 && `its numbers are ${r.gap} px apart`, r.labels < 3 && `the words under them are ${r.labels} px apart`, r.out.length && `out of its box: ${r.out}`, r.small.length && `under 11 px: ${r.small}`].filter(Boolean);
+        if (say.length) bad.push(`${id} at ${w}${all ? ' (collected)' : ''}: ${say.join(', ')}`); if (r.drive < 0) low.push(`${id} at ${w} x ${h} by ${-r.drive}`);
+        if (w === 320 || process.env.PICS) await q.screenshot({ path: path.join(out, `row-${w}-${all ? 'have' : 'not'}-${id}.jpg`), type: 'jpeg', quality: 80 });
+      } }
+    await c2.close();
+  }
+  if (low.some((x) => x.startsWith('oc_halo'))) bad.push(`the OC Halo's Drive is under the tab bar: ${low.join('; ')}`);
+  said.push(`${seen} cards, names at least ${least} px clear, numbers at least ${near} px apart`, `Drive reached by a scroll: ${low.join('; ') || 'none'}`);
+  expect(!bad.length, `${bad.length}: ${bad.slice(0, 12).join('; ')}`); return said.join('; ');
+});
 // (2026-12-27) text at 200 %, as a phone or its browser may show it: one column that scrolls, and no words over other words, a button's
 // over its edge, or anything past the card's sides
 const TWICE = (z) => p.evaluate((z) => { document.documentElement.style.setProperty('-webkit-text-size-adjust', z); document.documentElement.style.setProperty('text-size-adjust', z); }, z);
