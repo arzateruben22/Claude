@@ -115,6 +115,7 @@ for (const who of people) for (const car of cars) {
   const what = `${car} ${who}`;
   await page.evaluate(async ({ car, who }) => { const g = window.__game; window.__updateSettings(who); g.chooseOwnerCar(car); await g.applyCarChoice(); for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame); }, { car, who: driver(who) });
   assert.equal(await page.evaluate(() => window.__game.car.cfg.car), car, 'the car asked for is the one on the road');
+  if (worn) assert.equal(await page.evaluate(() => window.__game.bodyOn(window.__game.driving) + '/' + !!window.__game.car.hover), worn + '/' + (worn === 'oc_halo'), 'and it wears the body asked for');
   await page.waitForSelector('.venue-prompt:not(.street-prompt)');
   await page.evaluate(() => document.querySelector('.venue-prompt:not(.street-prompt)').click());
   await page.waitForSelector('.venue-park .getout');
