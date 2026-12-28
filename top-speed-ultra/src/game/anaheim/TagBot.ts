@@ -204,6 +204,9 @@ export class TagBot {
     }
     // (a busy street: every few metres of the same way, in any lane, with a car's length and a half to spare)
     for (let d = cop ? 40 : 45; d <= 120; d += 6) { const c = at(d, 9, true); if (c) return c; }
+    // Near the edge the whole stretch ahead can be outside the ring. Keep a live Robber on the road
+    // and retry as the chase moves on. A distant replacement here can jump from side to side of a median.
+    if (!cop && this.unit && Math.hypot(view.x - ring.x, view.z - ring.z) > ring.r - 120) return undefined;
     // nowhere on your own way (a dead end, a road out of the arena): a street in the arena 90-200 m from you that
     // you cannot see (behind you, or round the block); of those, the Cop takes the one that points at you best
     const far = 200 + 20 * Math.min(5, this.misses);
