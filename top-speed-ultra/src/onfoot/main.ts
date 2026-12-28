@@ -37,6 +37,7 @@ import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
 import { RIM, endFlicker, makeMats, setNight, setUltraMaps, stepLight } from './lot57/mats';
 import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
+import { restComposer } from './engine/venue-targets';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
@@ -1211,7 +1212,7 @@ async function main(page: Embed, o: MountOptions) {
     render();
     unlightCar();
     env.hemi.intensity = sky;
-    if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
+    if (embed?.crossing) { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) { if (quality !== 'low') restComposer(postChain()); STEP_HOLD.take(renderer.domElement, 'drive'); } else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
     frameMs = performance.now() - tf;
     if (!frames && renderer.getContext().isContextLost()) return;
     if (warmup) { warmup.finish(); warmup = null; }

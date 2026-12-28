@@ -4952,7 +4952,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
-    } else if (this.style) { this.style.lift.set(STEP_LIFT * adapt, STEP_GLARE * glare); this.style.bare = STEP_U.bare.value; this.style.render(this.scene, this.camera, this.env); } else this.renderer.render(this.scene, this.camera);
+    } else if (this.style) { this.style.lift.set(STEP_LIFT * adapt, STEP_GLARE * glare); this.style.bare = STEP_U.bare.value; STEP_HOLD.aim('drive', this.camera); this.style.render(this.scene, this.camera, this.env); if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt); } else this.renderer.render(this.scene, this.camera);
     EYE.value = 0; NEON.value = 0; GOLD.value = 0; LIQUID.value = 0; LIQUID_DAY.k.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);

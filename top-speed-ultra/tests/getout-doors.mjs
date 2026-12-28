@@ -32,7 +32,7 @@
 //     share of near-black pixels (under 28) no more than DARK_RISE over the darker end. (Measured against the ends
 //     because a car with a black cabin is 30 to 36% near-black in its own seat view, before anything moves.) The
 //     before build's near-black frames (31 mean, 45% near-black) fail it;
-//   - on HD and Ultra, no veil over the step, and the ground at the swap near its own brightness (VEIL, GROUND_LIFT);
+//   - no veil over the step (on Retro too since 2026-12-28), and on HD and Ultra the ground at the swap near its own brightness (VEIL, GROUND_LIFT);
 //   - the step's length in game seconds (STEP_MAX each way), the door's own times (the butterfly 0.9 s up, 0.7 s down;
 //     a swing door 0.5 s, 0.45 s; DOOR_TOL either way) and that the door is at least half open before the eye leaves
 //     the seat;
@@ -81,7 +81,7 @@ const SWAP_DIFF = 9, CHASE_NEAR = 2;
 // frame of the car's own side (on foot the view may hold nothing but sunlit asphalt) the darkest twentieth of the picture stays within VEIL of the lighter of the step's two ends (0..255; the build before this
 // check, v119-rc 26b27b4bc, lifts it to about 90), and at the swap the ground beside the car is at most GROUND_LIFT brighter than
 // the same frame drawn without the lift
-const VEIL = 25, GROUND_LIFT = 0.3;
+const VEIL = 25, VEIL_RETRO = 70, GROUND_LIFT = 0.3;
 const SWAP_M = 0.05, SWAP_DEG = 2, SWAP_FOV = 1, SWAP_LUMA = 15, LUMA_MIN = time === 'night' || time === 'live' ? 0 : 40 /* (a night seat is 26 before anything moves: its own two ends judge it) */, LUMA_DIP = 15, DARK_RISE = 0.12;
 // besides that floor, against each frame's own neighbours: no frame (nor DARK_RUN in a row) more than DARK_DROP under both the
 // frame before and the frame after, none with a mean under TRUE_BLACK or over BLOWN. --night: the visit after dark. --bare: the held picture of the swap (StepHold.ts) off, so the two scenes themselves are measured against the same limits. --plant: one
@@ -617,11 +617,14 @@ try {
           const t = q.lumaTrack, a = t[0], b = t.at(-1), floor = Math.max(LUMA_MIN, Math.min(a[2], b[2]) - LUMA_DIP), ceil = Math.max(a[3], b[3]) + DARK_RISE;
           expect(q.lumaMin >= floor && q.darkMax <= ceil, `${id} ${k}: a frame went dark: mean ${q.lumaMin} (floor ${floor}: ends ${a[2]}, ${b[2]}), near-black share ${q.darkMax} (limit ${ceil.toFixed(2)}: ends ${a[3]}, ${b[3]}) ${JSON.stringify(q.lumaMinAt)}`);
         }
-        if (quality !== 'low') {
+        {
           const t = q.blackTrack, most = Math.max(...t);
           console.log(`  ${id} ${k}: the darkest twentieth ${t[0]} and ${t.at(-1)} at the ends, ${most} at most between${q.ground ? `; the ground at the swap ${q.ground[0]}, ${q.ground[1]} without the lift` : ''}`);
-          expect(most <= Math.max(t[0], t.at(-1)) + VEIL, `${id} ${k}: a veil over the step: the darkest twentieth of a frame at ${most} (the ends ${t[0]}, ${t.at(-1)}; at most ${VEIL} over the lighter)`);
-          if (k === 'getout') expect(q.ground && q.ground[0] <= q.ground[1] * (1 + GROUND_LIFT), `${id} ${k}: the ground at the swap is ${q.ground?.[0]}, ${q.ground?.[1]} without the step's lift (at most ${GROUND_LIFT * 100} % over)`);
+          // (Retro's was whole at the swap, which is one of these ends: there it is measured from the darker end, the seat's.
+          // The grey of before 2026-12-28 stood 85 to 90 over it, by day and by night; now 5 to 33, and 54 beside the pale Vela E)
+          if (quality === 'low') expect(most <= Math.min(t[0], t.at(-1)) + VEIL_RETRO, `${id} ${k}: a grey over the step: the darkest twentieth of a frame at ${most} (the seat's ${Math.min(t[0], t.at(-1))}; at most ${VEIL_RETRO} over it)`);
+          else expect(most <= Math.max(t[0], t.at(-1)) + VEIL, `${id} ${k}: a veil over the step: the darkest twentieth of a frame at ${most} (the ends ${t[0]}, ${t.at(-1)}; at most ${VEIL} over the lighter)`);
+          if (k === 'getout' && quality !== 'low') expect(q.ground && q.ground[0] <= q.ground[1] * (1 + GROUND_LIFT), `${id} ${k}: the ground at the swap is ${q.ground?.[0]}, ${q.ground?.[1]} without the step's lift (at most ${GROUND_LIFT * 100} % over)`);
         }
         expect(q.stepSeconds > 0.5 && q.stepSeconds <= STEP_MAX, `${id} ${k}: the step took ${q.stepSeconds} game seconds (limit ${STEP_MAX})`);
       }

@@ -1,11 +1,11 @@
-// The step out of the car and back in, on HD and Ultra: one soft change of light between the two scenes (2026-12-27).
+// The step out of the car and back in: one soft change of light between the two scenes (2026-12-27).
 // Both draw the same place from the same point at the swap, but not in the same light: the asphalt and the open cabin beside
 // you jumped a shade by day, and at night went from the street's blue to near black in one frame. (A grey lift over both used to
 // hide it, and was itself seen.) So the last picture of the one stays over the first pictures of the other and lets go within
 // HOLD seconds, in the last pass each of them has anyway (no program of its own). One texture of one frame, for that long.
 // The view turns and moves on under it at once, so the held picture is drawn as seen from where the eye is now (laid on the
 // ground beside the car, or far off above the horizon): held flat to the screen it hung over the car as a double exposure.
-// Retro's scenes match and take none of this.
+// (2026-12-28) Retro too, since its lift is no grey veil any more: that had hidden the same difference there.
 import { LinearFilter, Matrix3, Matrix4, MirroredRepeatWrapping, Texture, Vector3, type PerspectiveCamera, type WebGLRenderer } from 'three';
 
 const HOLD = 0.09;   // (at 0.2 s the car, nearer than the plane, still showed a second edge by day; at 0.12 for a frame or two, the door and its mirror twice)

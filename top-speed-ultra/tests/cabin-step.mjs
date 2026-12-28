@@ -118,20 +118,22 @@ for (const id of ['rossini-gt', 'rossini-brio', 'rossini-corsa', 'vela-e', 'oc-h
 });
 
 // (2026-12-27) The step's lift. On the realistic look it may brighten the shade but not lay a veil: a black stays black, and tones
-// that differ go on differing (Retro's curve on Ultra put every tone under a tenth on one grey). Retro's own stays as it was
-test("the step's lift: Retro's as it was, no veil on the realistic look", () => {
+// that differ go on differing (Retro's curve on Ultra put every tone under a tenth on one grey). (2026-12-28) Nor on Retro, whose
+// own curve added 0.365 to a black: a flat grey over the whole picture from the open door until after the swap
+test("the step's lift: no veil on any look, a black stays black", () => {
   const curve = (glsl, x, y) => {   // (the shader's own text, one channel at a time)
     const body = glsl.slice(glsl.indexOf('{') + 1, glsl.lastIndexOf('}')).replace(/vec3\(\s*0\.92, 1\.0, 1\.12\s*\)/, 'T').replace('vec3 q', 'let q').replace(/k\.x/g, 'kx').replace(/k\.y/g, 'ky');
     const f = new Function('c', 'kx', 'ky', 'T', 'clamp', 'max', body), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
     return (c, t = 1) => f(c, x, y, t, clamp, Math.max);
   };
   const low = curve(M.STEP_LIFT_GLSL, M.STEP_LIFT, M.STEP_GLARE), hd = curve(M.STEP_LIFT_HD_GLSL, M.STEP_LIFT_HD, M.STEP_GLARE_HD);
-  assert.equal(M.STEP_LIFT, 0.2); assert.equal(M.STEP_GLARE, 0.165); assert(Math.abs(low(0) - 0.365) < 1e-9);
-  assert.equal(hd(0), 0); assert.equal(hd(1), 1);
-  let flat = Infinity, most = 0;
-  for (const t of [0.92, 1, 1.12]) for (let c = 0; c < 1; c += 0.005) { flat = Math.min(flat, (hd(c + 0.005, t) - hd(c, t)) / 0.005); if (c > 0.2) most = Math.max(most, hd(c, t) / c); }
-  console.log(`  realistic look: contrast kept at least ${flat.toFixed(2)}, a mid shade at most ${most.toFixed(2)} times as bright`);
-  assert(flat >= 0.6, 'flattens the tones: ' + flat); assert(most <= 1.35, 'lifts the ground: ' + most);
+  for (const [look, f, keeps, top] of [['Retro', low, 0.55, 1.75], ['realistic look', hd, 0.6, 1.35]]) {
+    assert.equal(f(0), 0); assert.equal(f(1), 1);
+    let flat = Infinity, most = 0;
+    for (const t of [0.92, 1, 1.12]) for (let c = 0; c < 1; c += 0.005) { flat = Math.min(flat, (f(c + 0.005, t) - f(c, t)) / 0.005); if (c > 0.2) most = Math.max(most, f(c, t) / c); }
+    console.log(`  ${look}: contrast kept at least ${flat.toFixed(2)}, a mid shade at most ${most.toFixed(2)} times as bright`);
+    assert(flat >= keeps, look + ' flattens the tones: ' + flat); assert(most <= top, look + ' lifts the ground: ' + most);
+  }
 });
 test('the light on your car during the step is one draw\'s only, whole at the swap and gone at both ends', async () => {
   const { outputFiles } = await build({ entryPoints: ['src/game/StepLight.ts'], write: false, bundle: true, platform: 'node', format: 'esm' });
