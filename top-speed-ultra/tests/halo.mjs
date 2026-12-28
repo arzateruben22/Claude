@@ -11,6 +11,8 @@ globalThis.document = { createElement: () => { const c = { width: 1, height: 1, 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.window ??= globalThis; globalThis.Image ??= class { decode() { return new Promise(() => {}); } }; globalThis.ImageData ??= class { constructor(d, w, h) { const n = typeof d === 'number'; this.data = n ? new Uint8ClampedArray(d * w * 4) : d; this.width = n ? d : w; this.height = n ? w : h; } };
 
+// (Chad's and Luna's hands ask again for as long as their picture has not decoded, and the stand-in above never does: a wait for that doesn't hold this page open)
+for (const k of ['setTimeout', 'setInterval']) { const f = globalThis[k]; globalThis[k] = (...a) => { const t = f(...a); t.unref?.(); return t; }; }
 const { outputFiles } = await build({
   stdin: { contents: `export * from './src/ultra/halo'; export * as B from './src/ultra/halo-body'; export { LEVELS } from './src/ultra/halo-mats'; export { Hover } from './src/game/vehicle/hover';
     export { BODIES, parkedCoach } from './src/ultra/atelier'; export { CARS } from './src/game/cars'; export { DONOR as HALO_DONOR } from './src/ultra/halo'; export { MIRROR_LAYER } from './src/game/anaheim/Mirror';

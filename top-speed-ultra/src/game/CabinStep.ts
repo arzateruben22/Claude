@@ -43,6 +43,8 @@ const BACK_ALL = 1.75, FRAME = 1 / 16;
 /** Drive on facing away from the car whose wide seat view already takes WAY_BACK: the time left turned it at 253 degrees a
  *  second. There the two halves share BACK_ALL like this */
 const FAR_HALF = 0.866, FAR_WAY = 0.8745;
+/** Drive on to the chase camera: both halves together, seconds, and the walking half's steepest turn, radians a second */
+const BACK_CHASE = 2.375, CHASE_TURN = (228 * Math.PI) / 180;
 /** the walking half's turn: eased over this share at each end, steady between; the look is up by RISE_BY of it */
 const TURN_R = 0.11, RISE_BY = 0.72;
 /** the walking half's longest, seconds: Get out (the whole step inside 1.8 s with the butterfly's wait) and Drive on */
@@ -323,7 +325,8 @@ export class CabinStep {
     // the half's pace: a wide turn between the step's look and the rig's is taken more slowly, so the view never turns
     // faster than TURN_MAX at its peak (both ways; Get out's was left at full speed before the repair round)
     const base = (1 - THRESHOLD) * this.duration;
-    if (this.half < 0) {
+    const fresh = this.half < 0;
+    if (fresh) {
       if (this.returning) this.skyFrom = this.sky;
       this.aimStep();
       this.look.setFromEuler(this.roll.set(this.step.pitch, this.yaw, 0, 'YXZ'));
@@ -340,8 +343,12 @@ export class CabinStep {
       const far = Math.hypot(eye.position.x - (door.x + dx * c + dz * sn), eye.position.y - this.step.at.y, eye.position.z - (door.z - dx * sn + dz * c));
       if (far > 1.2) this.half = Math.max(this.half, Math.min(this.returning ? 2.27 - this.way : 1.62, far / THIRD_MS));
     }
-    // (on to the chase camera, whose own half is up to 1.68 s: the two together stay about 2.4 s)
-    if (this.returning && this.outside && this.half > 0.76) this.half = 0.76;
+    // (on to the chase camera, whose own half is up to 1.68 s: the two together stay inside BACK_CHASE. Facing away from the
+    // car the turn is half a circle, 262 degrees a second in 0.76 s: this half takes what CHASE_TURN asks for, the crane the rest)
+    if (fresh && this.returning && this.outside && this.half > 0.76) {
+      this.half = Math.min(this.half, Math.max(0.76, eye.quaternion.angleTo(this.look) / (1 - TURN_R) / CHASE_TURN));
+      this.way = Math.min(this.way, (Math.floor((BACK_CHASE - Math.ceil(this.half / FRAME) * FRAME) / FRAME)) * FRAME - 0.004);
+    }
     const pace = base / this.half;
     if (this.returning) {
       this.openDoor();
