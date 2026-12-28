@@ -94,17 +94,25 @@ const CASES = {
     must(!r.same && !r.cop, `shoved: ${JSON.stringify(r)}`); return JSON.stringify(r);
   },
   'freeway: GAS alone, and REVERSE': async () => {
-    await drive('I-405 North'); const out = [];
-    for (const [input, stop] of [[GAS, 'past'], [REVERSE, 'away']]) for (let k = 0; k < 4; k++) {
-      const r = await page.evaluate(([input, stop, k]) => {
-        const g = window.__game, P = g.phys, p = g.path, T = g.traffic; T.topUp = () => {}; const c = window.__model ??= T.cars.find((o) => Math.abs(T.classes[o.cls].len - 4.88) < 0.01); T.cars.length = 0; T.cars.push(c); window.__c = c;
-        const lane = 1 + (k % 2), s = P.s + 40, d = p.laneCenter(lane), at = p.at(s, d); Object.assign(c, { path: p, s, ps: s, d, pd: d, v: 0, lane, from: lane, to: lane, t: -1, stopT: 0, pin: 0, off: false, x: at.x, y: at.y, z: at.z, h: at.h });
-        P.placeAt(p, s + T.classes[c.cls].len / 2 + g.view().len / 2 + 0.3, d + 0.4 * (k > 1), 0); P.psi = P.ppsi = at.h + Math.PI;
-        const r = window.__run(20, input, stop); delete T.topUp; return r;
-      }, [input, stop, k]);
-      must(r.done >= 0 && r.done < 12, `still stuck: ${JSON.stringify(r)}`); must(r.jump < 0.06, `a car jumped: ${JSON.stringify(r)}`); out.push(r.done);
+    // (80 tries each way, always the same 80: the driver's own dice, the lane, the place on the road and how far beside each other you stand. It
+    // hung on chance, 6 to 13 s, and eight tries against a limit of 12 failed one run in four on every version, 2026-12-28)
+    await drive('I-405 North'); const said = [];
+    for (const [name, input, stop] of [['GAS', GAS, 'past'], ['REVERSE', REVERSE, 'away']]) {
+      const t = []; let worst = null, jump = null;
+      for (let k = 0; k < 80; k++) {
+        const r = await page.evaluate(([input, stop, k]) => {
+          const g = window.__game, P = g.phys, T = g.traffic, p = window.__road ??= g.path, s0 = window.__from ??= P.s + 40; T.topUp = () => {}; const c = window.__model ??= T.cars.find((o) => Math.abs(T.classes[o.cls].len - 4.88) < 0.01); T.reseed(k + 1); T.cars.length = 0; T.cars.push(c); window.__c = c;     // (reseed empties the road)
+          g.path = p;
+          const lane = 1 + (k % 2), s = s0 + (k % 16) * 25, d = p.laneCenter(lane), at = p.at(s, d); Object.assign(c, { path: p, s, ps: s, d, pd: d, v: 0, lane, from: lane, to: lane, t: -1, sig: 0, decide: (k * 0.37) % 6, stopT: 0, hitT: 0, pin: 0, pinTo: 0, off: false, x: at.x, y: at.y, z: at.z, h: at.h });
+          P.placeAt(p, s + T.classes[c.cls].len / 2 + g.view().len / 2 + 0.3, d + [0, 0.4, -0.4, 0.9][(k >> 1) % 4], 0); P.psi = P.ppsi = at.h + Math.PI;
+          const r = window.__run(20, input, stop); delete T.topUp; if (!T.cars.includes(c)) throw new Error('the car is gone'); return { k, ...r };
+        }, [input, stop, k]);
+        t.push(r.done < 0 ? 99 : r.done); if (!worst || t.at(-1) >= Math.max(...t)) worst = r; if (!jump || r.jump > jump.jump) jump = r;
+      }
+      const by = [...t].sort((a, b) => a - b), mid = (by[39] + by[40]) / 2, line = `${name}: 80 tries, half of them within ${mid.toFixed(1)} s, mean ${(t.reduce((a, b) => a + b) / 80).toFixed(1)}, worst ${by[79]}`;
+      must(mid < 5 && by[79] < 8, `too long nose to nose (half within 5 s, all within 8). ${line}: ${JSON.stringify(worst)}`); must(jump.jump < 0.06, `a car jumped: ${JSON.stringify(jump)}`); said.push(line);
     }
-    return `free after ${Math.min(...out)} to ${Math.max(...out)} s`;
+    return said.join('; ');
   },
 };
 let bad = 0; const names = Object.keys(CASES).filter((n) => !only.length || only.some((o) => n.includes(o)));
