@@ -29,7 +29,7 @@ export const STATIONS: Record<'road' | 'street' | 'roadWide' | 'streetWide', { n
 
 /** the free sky of a phone on its side when nobody has measured it: from the rear view's right edge to the heat box's left one, -1..1 of the picture */
 export const GAP = { l: 0.2, r: 0.55 };
-const ROTOR_M = 6.6, NEWS_IN = 0.8, COP_IN = 0.45;    // m: half of what is seen of one; where in the gap each keeps, 0 its left edge, 1 its right one
+const ROTOR_M = 6.6, NEWS_IN = 0.8, COP_IN = 0.38;    // m: half of what is seen of one; where in the gap each keeps, 0 its left edge, 1 its right one (the police one a little left of the middle: its tail is on the right)
 /** metres to the right of your own line that keep a helicopter `ahead` m on in the gap, and how far it may swing there. `side`: the
  * tangent from the picture's middle to its edge; `back`: how far behind you the camera is */
 export function slot(st: Station, news: boolean, gap: { l: number; r: number }, side: number, back: number, out: { at: number; sway: number }) {
