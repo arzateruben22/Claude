@@ -335,6 +335,16 @@
 .app[data-skin][data-hud="pp"] .hud-heat .heat-pilot > span { flex: 0 0 100%; padding-left: 19px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust { gap: 3px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust i { height: 4px; }
+/* (too slow: the red strip in the speed box says "Min 125", so the box does not say "125+ mph!" too; what is left counts down) */
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-min] em { display: none; }
+/* (and the Busted bar lies along the box's own foot, so a hazard's lanes still fit inside the picture's 12.5%) */
+.app[data-skin][data-hud="pp"] .hud-heat[data-bust] .heat-bust i { position: absolute; left: 9px; right: 9px; bottom: 3px; height: 3px; }
+.app[data-skin][data-hud="pl"] .hud-heat[data-min] { padding-block: 5px; row-gap: 3px; }
+/* (one thing to read at a time, and the HUD keeps to its 12.5%: a new road's name waits while the box warns or shows a hazard's lanes;
+   the standing hint to open a gap makes room for the name, and it and the escape's count make room for the lanes) */
+.app[data-skin][data-heat]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat[data-bust]:not([data-target]), .heat-haz:not([hidden])) .hud .hud-road { opacity: 0; visibility: hidden; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud[data-road-new] .hud-heat[data-target] .heat-bust,
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-clear]:has(.heat-haz:not([hidden])) .heat-bust { display: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-heat { --ph: 0.6; background: rgba(6, 8, 19, 0.72); box-shadow: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):is([data-heat="4"], [data-heat="5"]) .hud-heat { background: rgba(58, 7, 20, 0.78); }
 .app[data-skin][data-hud="pl"] .hud-card { top: 1px; }
@@ -361,6 +371,14 @@
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr b { display: none; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr em { font-size: 12px; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate > .hud-thr .hud-hop::after { font-size: 12px; line-height: 15px; letter-spacing: 0; text-transform: capitalize; }
+/* (in a Pursuit the tank is a thin bar along the plate's foot, so the plate is no taller than another car's beside the heat box, and
+   the JUMP key says what the hop waits for; the figure and Ground Lock's light are for the open road) */
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-plate > .hud-thr { position: absolute; left: 12px; right: 12px; bottom: 3px; width: auto; height: 3px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-plate > .hud-thr > :not(.hud-thr-bar) { display: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-plate > .hud-thr .hud-thr-bar { height: 3px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud[data-thrust] .hud-floor[data-under] { height: 19px; bottom: -22px; }   /* (the red strip ends above the tank's bar) */
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-thrustbtn span[data-hop] { font-size: 0; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"])[data-heat] .hud-thrustbtn span[data-hop]::after { content: attr(data-hop); font: 600 12px/1 var(--f-ui); }
 
 /* ---------------------------------------------------------------- the quick menu */
 .app[data-skin] .radial::before { background: radial-gradient(circle, rgba(4, 5, 12, 0.82) 0 38%, rgba(4, 5, 12, 0.6) 62%, rgba(4, 5, 12, 0) 72%); }
