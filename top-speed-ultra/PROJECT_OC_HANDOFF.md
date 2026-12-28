@@ -22,7 +22,7 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **v119 is live since 10:11 PM PT Dec 27** (dc3bf1694 on `claude/pursuit-one`; main `1798438287-f956`, V&V `1798438290-d422`; what is in it and what passed: PROGRESS). It went out WITHOUT the Rovente's new front.
 
-**Next update, aimed at about 11:45 PM PT: the Rovente's front.** The owner at 9:54 PM PT, over a close-up of it: "That needs to be structured not curved etc". Straight edges, flat faces, hard creases. `claude/rovente-front-a-2026-12-27` (straight beak, blades, gold line and lamps pushed: 7960aa55d), hood `claude/rovente-hood-2026-12-27` and cheeks `claude/rovente-front-c-2026-12-27` due 10:35, final 10:55 PM PT; then its menu pictures (`bash tools/redraw-car.sh rossini-scarlatta`), the blind judges again (not like the OC Hypercar), a short test round. **Condition:** from the driver's seat the hood's edge against the road is one calm line (`/dev/shm/front/seat.sh` in the main chat's machine; helper 1's pictures on `claude/v117-helper-1`, `control/rovente-hood-seat-2026-12-27/`). `claude/v119-rc` (3709359c7) is this version plus the first, curved front: the base of the machines below. With the front come the small repairs of the code review: `claude/swat-crash-2026-12-27`, `claude/hud-continue-2026-12-27`, `claude/join-circle-2026-12-27` (due 10:45 to 10:50 PM PT).
+**Next update, aimed at about 12:15 AM PT Dec 28: the Rovente's front, new direction.** The owner at 10:30 PM PT with a picture: "go off something more like this. but keep the agressive front hood we have". Brief with sizes read off the picture: `owner-refs/briefs/rovente-front-smooth-2026-12-27.md`; compare with `control/rovente-front-2026-12-27/smooth/overlay.sh`. Cleared base pushed 10:34 PM PT: `claude/rovente-front-a-2026-12-27` fc418152d (hood kept; fangs, claws, slashes, slit out; one whole skin). Then B the fenders (`claude/rovente-hood-2026-12-27`), C the mouth, corner intakes, lip and cheeks (`claude/rovente-front-c-2026-12-27`), A the slim lamps, gold line and joining. Joined look 11:15, final 11:35 PM PT, then menu pictures (`bash tools/redraw-car.sh rossini-scarlatta`), the car's length in `src/game/cars.ts` (`halfL` about 2.42, measure the nose first) and a short test round. It goes out with the small repairs of `claude/v120-rc-2026-12-27` (8b29979b3).
 
 | job | branch | state |
 |---|---|---|
@@ -58,7 +58,25 @@ Branch `claude/pursuit-ultra-hd-2026-12-23`, built, reviewed and pushed, NOT liv
 
 **ChatGPT's job now** (owner asked at 9:47 PM PT Dec 27): Cops & Robbers ready to open, `owner-refs/briefs/chatgpt-cops-robbers-2026-12-27.md`, branch `chatgpt/cops-robbers-open`, one pull request. Look at it, test it, judge the fun; the mode stays off (`COPS_SOON`) until the owner says open it.
 
-**On hold since "Stop" (Dec 24):** everyone's hands, the OC Halo, the OC Monarch. ChatGPT's trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged. **The owner halted all film work** (Dec 27, 10:13 PM PT): don't redraw the Rovente's shots, don't render anything new until they ask.
+**Back in work since 10:13 PM PT Dec 27** (owner: "continue this instead", over my line that these three were on hold since "Stop"). Work orders for every machine: `owner-refs/briefs/hands-halo-monarch-2026-12-27.md`.
+
+| job | branch | state (10:30 PM PT) |
+|---|---|---|
+| 1 everyone's hands | `claude/hands-join-2026-12-27` 5fe67ed15 (v119 + `claude/everyone-hands-2026-12-23` edab1894c; the chat that built them may not restart on another chat's word, so helper 3 joined it) | builds; the whole release list out in fifteen parts, the get-out films for all eight characters at helper 3 |
+| 2 the OC Halo joined with today's game | `claude/halo-join-2026-12-27` | conflicts being solved |
+| 3 how players get the Halo (Epic case item, 675 gems or 225 Style Credits, behind a switch like Luna's; speed never sold) | `claude/halo-rules-2026-12-27` | being built |
+| 4 the OC Monarch outside and its motion | `claude/monarch-2026-12-27` | being built; the owner's test build only, shown to them first |
+| 5 the OC Monarch's cockpit | `claude/monarch-cockpit-2026-12-27` | being built |
+
+Order into the live game: the Rovente's front (with the review's repairs below), then the hands together with the small visible repairs, then the Halo, each with its own release tests.
+
+**Joined trial for the second update** (10:41 PM PT): `claude/v121-rc-2026-12-27` 9847e8386 = the hands (dec0b2df8) + `claude/v120-small-2026-12-27` (a412da535: v120-rc plus 25 small visible repairs, no clash with the hands). Types and build pass; swat-wall 17/17, crazier 59/59, ground-show 27/27. Release tests in fifteen parts: parts 1 (render 34/34) and 12 (8 of 8) passed on the hands alone (5fe67ed15); 2, 3, 4, 5, 10 run on the hands alone; 6 to 9, 11, 13 to 15 on the joined trial. Eight machines could not start at 10:40 PM PT (too many sessions at once): the free ones take their parts.
+
+**OC Halo:** joined with v119 (`claude/halo-join-2026-12-27` 12927b72, switch `HALO_OPEN` in `src/ultra/garageBuild.ts`), rules done and read by the main chat (`claude/halo-rules-2026-12-27` 86111f222: six Epics at 1.5 % each, 675 gems or 225 Style Credits, switch `HALO.on`); the two are being put on one switch. **OC Monarch:** first pictures sent to the owner 10:41 PM PT as "still being built" (outside `claude/monarch-2026-12-27` 62cbe8e34, cockpit `claude/monarch-cockpit-2026-12-27` d8c684b9).
+
+**Small repairs from the four-reader review of v119** (no blocker found; they go live with the Rovente's front, `claude/v120-rc-2026-12-27`): `claude/swat-crash-2026-12-27` (a car that slides into the wall keeps its angle; nitro goes out at the end of a run; no nose dip with reduced motion; cones knock; a flying piece no longer fills the screen), `claude/hud-continue-2026-12-27` (no empty Busted bar beside a hazard's lanes, the minimum said once, the app's continue calls off the roadblock that was on its way and never lands in a SWAT wall's lane), `claude/join-circle-2026-12-27` (party guests when you join their circle).
+
+**ChatGPT's trailers.** Its trailers (PR #66) were redrawn here as v3 (in the video pack); PR #66 stays unmerged. **The owner halted all film work** (Dec 27, 10:13 PM PT): don't redraw the Rovente's shots, don't render anything new until they ask.
 
 **Ultra graphics, the second leap** (owner, Dec 27 ~2:17 PM PT, on Fable 5.2, in its own chat): branch `claude/ultra-graphics-fable-2026-12-27`, brief `owner-refs/briefs/ultra-graphics-fable-2026-12-27.md`. Ultra and High only. It merges v117 now; the main chat reviews and joins its steps.
 
