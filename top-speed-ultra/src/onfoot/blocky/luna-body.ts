@@ -50,7 +50,7 @@ function torso(M: MeshBuild, lod: Lod, t: LunaTones) {
     mix: (p) => (p[1] < 1.385 ? null : p[1] < 1.43 ? [B.neck, smooth(1.385, 1.43, p[1])] : null),
     color: (i, _j, p) => { const c = Math.cos(qs[i]), x = Math.abs(p[0]), front = Math.max(0, c); const collar = G(p[1] - (1.352 + 0.12 * Math.max(0, x - 0.02)), 0.006) * smooth(0.012, 0.03, x) * front, throat = G(x, 0.012) * G(p[1] - 1.362, 0.012) * front; return mulc(skin, 1 + 0.05 * collar - 0.12 * throat - 0.4 * smooth(1.415, 1.455, p[1]) - 0.12 * smooth(0.06, 0.1, x)); } });
   // the satin belt
-  const bn = [48, 20, 8][lod], prof = lod === 2 ? [[1.099, 0.006], [1.133, 0.005]] : [[1.0985, 0.002], [1.099, 0.0058], [1.1055, 0.0066], [1.1265, 0.0062], [1.1325, 0.0052], [1.133, 0.0015]];
+  const bn = [48, 20, 10][lod], prof = lod === 2 ? [[1.099, 0.009], [1.133, 0.008]] : [[1.0985, 0.002], [1.099, 0.0058], [1.1055, 0.0066], [1.1265, 0.0062], [1.1325, 0.0052], [1.133, 0.0015]];
   put(M, F, Array.from({ length: bn + 1 }, (_, i) => { const q = (i / bn) * TAU; return prof.map(([y, o]) => torsoAt(q, y, o)); }), { bone: B.spine, wrap: true, about: AX, rough: 0.34, color: (_i, j) => mulc(satin, lod === 2 ? 1 : [0.6, 0.86, 1, 1, 0.9, 0.6][j]) });
 }
 

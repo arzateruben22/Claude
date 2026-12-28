@@ -19,7 +19,7 @@ const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 export interface MotionFit { belt: number; hem: number; hips: V3; chest: V3; chin: number; u: number; thighL: V3; shinL: V3 }
 /** the skirt laid over a lap, front to back round one side: mid length then hem, each how far along her thighs, how far aside
  *  and how far over the hips' joints (m). It lies on her legs, falls at their sides and is tucked under her behind */
-const LAP = [[0.15, 0, 0.066, 0.375, 0, 0.04], [0.14, 0.11, 0.088, 0.365, 0.118, 0.068], [0.06, 0.165, 0.03, 0.25, 0.21, -0.022], [-0.055, 0.13, -0.03, 0.1, 0.15, -0.064], [-0.1, 0, -0.025, 0.06, 0, -0.07]];
+const LAP = [[0.11, 0, 0.076, 0.335, 0, 0.07], [0.105, 0.09, 0.086, 0.33, 0.096, 0.068], [0.04, 0.15, 0.03, 0.23, 0.165, -0.02], [-0.055, 0.125, -0.03, 0.1, 0.135, -0.064], [-0.1, 0, -0.025, 0.06, 0, -0.07]];
 interface Weight { p: THREE.Vector3; v: THREE.Vector3; rest: THREE.Vector3; to: THREE.Vector3 }
 const weight = (p: V3): Weight => ({ p: V(), v: V(), rest: new THREE.Vector3(...p), to: V() });
 
@@ -69,8 +69,10 @@ export class LunaMotion {
     if (dt > 1e-4) { const d = clamp((sw - this.sw) / dt / 7, -1, 1), e = 1 - Math.exp(-dt / 0.07); this.dsw += (d - this.dsw) * e; this.sw = sw; }
     const turn = 0.105 * this.sw, dip = 0.085 * this.dsw * k; this.hipX = -0.014 * this.dsw * k;
     // (her weight on one hip as she stands; the arms a little out, over the skirt)
-    const out = 0.17 * st, rot = (i: number, ax: THREE.Vector3, a: number) => { if (Math.abs(a) > 1e-5) b[i].quaternion.multiply(_q.setFromAxisAngle(ax, a)); }, Z = _c.set(0, 0, 1);
-    rot(B.armL, Z, out); rot(B.armR, Z, -out); rot(B.handL, Z, -out * 0.55); rot(B.handR, Z, out * 0.55);
+    const bent = (i: number) => 2 * Math.acos(Math.min(1, Math.abs(b[i].quaternion.w))), out = 0.17 * st, oL = out * (1 - smooth(0.55, 1.15, bent(B.foreL))), oR = out * (1 - smooth(0.55, 1.15, bent(B.foreR))), rot = (i: number, ax: THREE.Vector3, a: number) => { if (Math.abs(a) > 1e-5) b[i].quaternion.multiply(_q.setFromAxisAngle(ax, a)); }, Z = _c.set(0, 0, 1);
+    rot(B.armL, Z, oL); rot(B.armR, Z, -oR); rot(B.handL, Z, -oL * 0.55); rot(B.handR, Z, oR * 0.55);
+    // (seated, her knees together)
+    if (g.sit > 0.01) for (const [i, s] of [[B.thighL, -1], [B.thighR, 1]]) b[i].quaternion.premultiply(_q.setFromAxisAngle(UP, s * 0.18 * smooth(0.2, 1, g.sit)));
     if (k > 0.01) {
       rot(B.hips, UP, -turn); rot(B.hips, Z, -dip); rot(B.spine, Z, dip * 0.75); rot(B.chest, Z, dip * 0.45); rot(B.spine, UP, turn * 0.7); rot(B.chest, UP, turn * 0.75); rot(B.neck, UP, -turn * 0.3); rot(B.neck, Z, -dip * 0.2);
       feet(this.hipX);
