@@ -100,6 +100,9 @@ const ATLAS_FRAG = /* glsl */ `
   }
 #else
 #include <map_fragment>
+#if defined( RETRO_CALM ) && defined( USE_MAP )
+  diffuseColor.rgb = mix( diffuse * 0.068, diffuseColor.rgb, RETRO_CALM );
+#endif
 #endif`;
 class SurfaceAtlas {
   static readonly P = 512; static readonly T = 256; static readonly PAD = 8;
