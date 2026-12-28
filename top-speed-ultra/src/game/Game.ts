@@ -1656,9 +1656,10 @@ export class Game {
         // behind and come again as the heat sends them; the meter starts empty and can't fill for 8 s
         const sn = r.snap, path = (sn.ok ? sn.path : this.path) as Path;
         this.traffic.cars = this.traffic.cars.filter((c) => !c.cop); this.traffic.cops.length = 0;
+        this.chase.squad.off(this.traffic);      // (their roadblock, truck or wedge is called off with them, so nothing warns of it)
         // (never into a car: the lane beside it where somebody is in the way)
-        if (sn.ok && !this.streetChase) sn.d = path.laneCenter(this.landing(path, sn.s, path.laneOf(sn.d), Math.max(0, sn.v)));
-        if (!this.streetChase) this.placeCar(path, sn.ok ? sn.s : this.phys.s, path.laneOf(sn.ok ? sn.d : this.phys.d), sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH);
+        const at = sn.ok ? sn.s : this.phys.s, v = sn.ok ? Math.max(0, sn.v) : Math.max(PACE_MPH[P.heat], FLOOR_MPH[P.heat]) / MPH;
+        if (!this.streetChase) this.placeCar(path, at, this.landing(path, at, path.laneOf(sn.ok ? sn.d : this.phys.d), v), v);
         // (and nobody close round it, more the faster it goes: he has just looked up from an ad)
         if (!this.streetChase) this.traffic.clearAround(this.phys.x, this.phys.z, clamp(60 + this.phys.vx * 1.5, 120, 200));
         // (a wall you had passed is ahead of you again: it is called again)
@@ -5389,6 +5390,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // the continue's lane at `s`, at `v` m/s: the one asked for where nobody is near in it, else the one with the most room in time; where
   // every lane is taken those on the spot are gone (nobody sees it: the ad has just closed)
   private landing(path: Path, s: number, want: number, v: number) {
+    // (never into the far left lane with a SWAT wall in the next 12 s of driving, at this heat's pace at least)
+    if (want === 0 && path.lanes > 1 && this.chase.wall.list.some((w) => w.live && w.path === path && w.s + CHASE.swat.long > s && w.s - s < 12 * Math.max(v, FLOOR_MPH[this.pur.heat] / MPH))) want = 1;
     const T = this.traffic, at = path.at(s, path.laneCenter(want)); let lane = want, most = -1;
     for (let k = 0; k < path.lanes; k++) {
       const i = (want + k) % path.lanes; let room = 9; if (i === 0 && k) continue;      // (the far left is the walls' lane)
