@@ -137,9 +137,9 @@ export function kateHead(M: MeshBuild, f: Frame, lod: Lod, b: KateBones, t: Kate
   for (const [sd, w, K, k] of loose) if (lod < 2 || k < 3) lock(line(N, curve(K)), (s) => w * Math.min(1, 0.5 + s * 3) * Math.max(0.04, 1 - s ** 2.4), 0.42, { seed: k * 3, out: () => [sd * 0.7, 0, 0.7], tone: 1.06 });
   const h1 = M.verts;
   // the ponytail: from the tie it opens, then falls in waves that gather to loose tips; a few locks round a full middle
-  const TAIL: V3[] = [[0, 14, -54], [-7, 9, -66], [-20, -10, -78], [-32, -38, -83], [-36, -68, -84], [-34, -99, -88], [-30, -131, -94]], ct = curve(TAIL), share = (p: V3): [number, number][] => { const s = clamp((10 - p[1]) / 120); return s < 0.12 ? [[b.head, 1 - s / 0.12], [b.tail[0], s / 0.12]] : s < 0.45 ? [[b.tail[0], 1 - (s - 0.12) / 0.33], [b.tail[1], (s - 0.12) / 0.33]] : [[b.tail[1], 1 - Math.min(1, (s - 0.45) / 0.4)], [b.tail[2], Math.min(1, (s - 0.45) / 0.4)]]; };
-  const ring = [8, 6, 0][lod], set: number[][] = [[0, 0, [27, 30, 36][lod], [0.9, 0.95, 1][lod], 0]]; for (let i = 0; i < ring; i++) { const q = (i / ring) * TAU + 0.3; set.push([Math.cos(q) * 33, Math.sin(q) * 19, 16 + 2.5 * Math.sin(i * 2.4), 0.93 + 0.09 * Math.sin(i * 1.9), i + 1]); }
-  if (!lod) set.push([-46, 3, 6, 0.78, 10], [37, -2, 6, 0.74, 11], [4, -21, 7, 0.86, 12]);
+  const TAIL: V3[] = [[0, 14, -54], [-2, 7, -65], [-7, -13, -79], [-11, -42, -85], [-12, -72, -86], [-11, -102, -90], [-10, -134, -96]], ct = curve(TAIL), share = (p: V3): [number, number][] => { const s = clamp((10 - p[1]) / 120); return s < 0.12 ? [[b.head, 1 - s / 0.12], [b.tail[0], s / 0.12]] : s < 0.45 ? [[b.tail[0], 1 - (s - 0.12) / 0.33], [b.tail[1], (s - 0.12) / 0.33]] : [[b.tail[1], 1 - Math.min(1, (s - 0.45) / 0.4)], [b.tail[2], Math.min(1, (s - 0.45) / 0.4)]]; };
+  const ring = [8, 6, 0][lod], set: number[][] = [[0, 0, [27, 30, 36][lod], [0.9, 0.95, 1][lod], 0]]; for (let i = 0; i < ring; i++) { const q = (i / ring) * TAU + 0.3; set.push([Math.cos(q) * 30, Math.sin(q) * 18, 16 + 2.5 * Math.sin(i * 2.4), 0.93 + 0.09 * Math.sin(i * 1.9), i + 1]); }
+  if (!lod) set.push([-37, 2, 6, 0.8, 10], [37, -2, 6, 0.74, 11], [4, -21, 7, 0.86, 12]);
   for (const [dx, dz, w, len, k] of set) lock(line(N + (lod ? 2 : 8), (s) => { const p = ct(s * len), open = smooth(0, 0.3, s) * (1 - 0.5 * smooth(0.55, 1, s)), wv = smooth(0.1, 0.4, s); return [p[0] + dx * open + 5 * wv * Math.sin(s * 9.5 + k * 1.3), p[1], p[2] + dz * open + 3.4 * wv * Math.cos(s * 9.5 + k)]; }), (s) => w * lerp(0.36, 1, smooth(0, 0.26, s)) * Math.max(0.03, 1 - smooth(0.5, 1.02, s) ** 1.2), k ? 0.62 : 0.72, { seed: 20 + k, out: () => (k ? [dx * 0.03, 0.1, dz * 0.04] : [0, 0.1, -1]), tone: k ? 1.02 : 0.8, m: k ? undefined : [12, 7, 5][lod] });
   calm(M.nrm, h0 * 3, M.nrm.length, -0.25);
   const h2 = M.verts;
@@ -148,4 +148,4 @@ export function kateHead(M: MeshBuild, f: Frame, lod: Lod, b: KateBones, t: Kate
   return { tangents, lids, hair: [h0, h2] as [number, number], tail: [h1, h2] as [number, number], share };
 }
 /** where the tail's three bones are, in the head's ruler */
-export const TAIL_AT: V3[] = [[0, 10, -58], [-22, -26, -80], [-32, -68, -84]];
+export const TAIL_AT: V3[] = [[0, 10, -58], [-2, -26, -80], [-3, -68, -84]];

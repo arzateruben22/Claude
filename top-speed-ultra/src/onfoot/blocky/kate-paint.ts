@@ -38,7 +38,7 @@ export const EX = [10, 40.6] as const;
 export const linerTop = (x: number) => at(EYE, Math.max(EX[0], Math.min(EX[1], x)), 2) + lerp(0.8, 3.5, smooth(11, 27, x)) + 0.8 * smooth(28, 40, x);
 export const WING = (x: number) => 70.4 + (x - 40) * 0.42 + 0.02 * (x - 40) ** 2;
 /** the brow: x; its bottom; its top: soft, full, a gentle arch */
-const BROW = [[10, 89.6, 92.9], [12, 89, 94.2], [16, 89.4, 95.5], [21, 90.4, 96.6], [26, 91.4, 97.4], [31, 92.2, 97.5], [36, 91.8, 96.2], [40, 90.2, 93.8], [44, 87.8, 90.4], [47, 85.6, 87]];
+const BROW = [[10, 88, 92.6], [12, 87.4, 94], [16, 88.4, 95.4], [21, 90, 96.6], [26, 91.4, 97.4], [31, 92.2, 97.5], [36, 91.8, 96.2], [40, 90.2, 93.8], [44, 87.8, 90.4], [47, 85.6, 87]];
 /** the lips: x; the upper lip's top; the line they meet on; the lower lip's bottom: a closed, easy smile */
 export const LIPS = [[0, 30, 27.2, 22], [2.4, 30.5, 27.1, 22], [5, 31, 27.1, 22.1], [8, 30.6, 27.3, 22.6], [11, 30.2, 27.8, 23.6], [14, 30.2, 28.5, 25], [16.6, 30.8, 29.5, 27.2], [18.8, 31.5, 30.6, 29.3], [20.6, 32.4, 32, 31.6]];
 const IRIS = { x: 24.4, y: 67.6, r: 9.4 }, SMILE = 20.6;
@@ -143,7 +143,7 @@ function painter(t: KatePaint) {
   const front = (x: number, y: number): C => { wet = CLOTH; let k = twill(x, y) * belt(x, y, [0.066]); const pk = x - (0.092 + (0.985 - y) * 0.62); if (y > 0.905 && y < 0.99) k *= seam(pk) * (1 - 0.05 * smooth(0, 0.006, pk)); { const r = Math.hypot(x, y - 0.862), a = Math.atan2(y - 0.862, x), w = G(a - 0.62 - 0.12 * Math.sin(r * 60), 0.1) + 0.7 * G(a - 1.02, 0.09) + 0.8 * G(a - 0.25, 0.09); k *= 1 - 0.09 * w * smooth(0.004, 0.025, r) * smooth(0.11, 0.04, r); } if (y < 0.99) k *= 1 - 0.2 * G(x, 0.0012); return fit(short, k); };
   const back = (x: number, y: number): C => { wet = CLOTH; let k = twill(x, y) * belt(x, y, [0.0, 0.078]); const px = Math.abs(x - 0.077), low = 0.893 + 0.012 * (px / 0.037), d = Math.max(px - 0.037, low - y, y - 0.962); k *= (1 - 0.17 * G(d, 0.0011)) * (1 - 0.1 * G(d + 0.0045, 0.0007)); if (y < 0.99) k *= seam(y - 0.968 - x * 0.06) * (1 - 0.2 * G(x, 0.0012)); return fit(short, k); };
   /** hair: soft strands along a lock, fine ones in broader ones; what it multiplies is the lock's own colour */
-  const strands = (u: number, v: number): C => { wet = CLOTH; const w = u + 0.03 * Math.sin(v * 5 + u * 3), n = 0.4 * noise(w * 6 + 3, v * 1.6) + 0.3 * noise(w * 24 + 40, v * 2.6 + 9) + 0.3 * noise(w * 56 + 90, v * 4); return mix([226, 203, 178], [255, 253, 250], smooth(0.22, 0.7, n)); };
+  const strands = (u: number, v: number): C => { wet = CLOTH; const w = u + 0.03 * Math.sin(v * 5 + u * 3), n = 0.4 * noise(w * 6 + 3, v * 1.6) + 0.3 * noise(w * 24 + 40, v * 2.6 + 9) + 0.3 * noise(w * 56 + 90, v * 4); return mix([214, 188, 160], [255, 253, 250], smooth(0.22, 0.7, n)); };
   return { base, eye, mouth, strands, jersey, front, back, wet: () => wet };
 }
 /** 1 where the jersey is white, by the distance up from its hem (m) */
