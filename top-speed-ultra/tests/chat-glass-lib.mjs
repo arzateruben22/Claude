@@ -68,7 +68,7 @@ export const promptLot = (page) => page.evaluate(() => {
   o.view('first'); o.go(g.x, g.z + 2.4); o.look(180, -4);
   const a = o.press('Join'); o.sim(10, true, true); o.sim(2.4, false, true); o.stepFrames(3, 1 / 30);
   const cap = document.getElementById('caption'), who = cap.querySelector('b')?.textContent ?? '', n = o.npcs().find((m) => m.name === who);
-  return { did: a.did, up: document.getElementById('talkPanel').classList.contains('on'), who, line: cap.textContent.slice(who.length), eyes: n ? o.project(n.x, (n.y ?? 0) + 1.62, n.z) : null };
+  return { did: a.did, up: document.getElementById('talkPanel').classList.contains('on'), who, id: n?.id, line: cap.textContent.slice(who.length), eyes: n ? o.project(n.x, (n.y ?? 0) + 1.62, n.z) : null };
 });
 /** Vega & Vinnie's: talk to the guest with the fewest neighbours (outdoors: on the patio), then step back 1.5 m in first person to
  *  a spot with nobody on the line between you, and turn until they are in the middle (the study's capture-vv.cjs) */
