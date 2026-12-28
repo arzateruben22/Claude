@@ -2146,7 +2146,7 @@ function makeBody(P: ShapeParams) {
     // the bonnet's leading edge, the black lower nose below it)
     // (noseBadge, the Rovente: on the nose's front face at that height, facing along the skin's normal there)
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
-      const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, P.fangs ? 0.0005 : 0.0035, nrm);
+      const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, P.fangs ? -0.0002 : 0.0035, nrm);
       const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();
@@ -2318,7 +2318,7 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
       // warm rounded edges; the right half the soft warm glow round it on the bowl's black
       for (const [ctx, stops] of [[g, ['#6e4a2a', '#c9a57c', '#fffdf8']], [ge, ['#331503', '#7d3f12', '#ffffff']]] as const) {
         const fg = ctx.createLinearGradient(0, 0, 0, h);
-        [0, 0.16, 0.36, 0.64, 0.84, 1].forEach((t, i) => fg.addColorStop(t, stops[Math.min(i, 5 - i)]));
+        [0, 0.12, 0.27, 0.73, 0.88, 1].forEach((t, i) => fg.addColorStop(t, stops[Math.min(i, 5 - i)]));
         ctx.fillStyle = fg; ctx.fillRect(0, 0, w / 2, h);
       }
       g.fillStyle = '#050505'; g.fillRect(w / 2, 0, w / 2, h);
