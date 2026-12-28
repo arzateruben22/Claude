@@ -102,7 +102,7 @@ function Card({ e, shown, away, ...p }: CardProps & { e: Entry; shown: boolean; 
     <i className="gx-rule" aria-hidden="true" />
     <div className="car-info">
       {e.study ? <StudyFacts line={STUDIES.find((s) => s.id === e.study)!.line} view={view} onView={setView} />
-        : e.body === HALO_BODY ? <HaloFacts game={game} stats={stats} onDrive={drive} driving={e.driving} onReward={p.onReward} />
+        : typeof __HALO__ !== 'undefined' && __HALO__ && e.body === HALO_BODY ? <HaloFacts game={game} stats={stats} onDrive={drive} driving={e.driving} onReward={p.onReward} />
         : e.body ? <VesperaFacts game={game} stats={stats} onDrive={drive} driving={e.driving} onReward={p.onReward} onMsg={p.onMsg} look={(body) => ({ ...look, body: body ? VESPERA : undefined })} />
         : <>
           {fe && <FounderPlate />}
