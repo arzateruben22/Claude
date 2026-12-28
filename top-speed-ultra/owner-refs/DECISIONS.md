@@ -2708,3 +2708,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   Helpers 3 (Kate) and 4 (Leila) told to stop and push; the princess outfits and Kate's card retake wait too. Kate's smooth
   look stays on the links as it is (live since 3:42 PM) until the owner says switch back or carry on. Chad, Luna, the hands,
   the menu film and the iPhone app are not part of this and continue.
+- ~4:00 PM PT: "Okay out everyone except back to the block style and make sure Chad and Lunas hands look good now". Read as: put
+  everyone except Chad and Luna back to the block style (Kate goes back on the links; Leila's, Jessica's, Jordy's and Tyrone's
+  rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
