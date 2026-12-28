@@ -5,7 +5,7 @@ import { RIDE_AT, RIDE_FROM, TEST_RIDE, canTestRide } from './testRide';
 import { takePearlOff } from '../ultra/pearl';
 import { AURORA, bodyRow, carDoorKind, fitted, fittedBody, wearBody, wearPearl, study, tryBody, watchBodywork, HALO_BODY, bodyName, type Body, type View } from '../ultra/atelier';
 import type { Study } from '../ultra/hoverStudy';
-import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
+import { SHIPPED, SHIPPED_SIZE, pictureSize, shippedPicture, heldPicture, heldPictures, releasePictures, releaseShipped, decodedImage, encodePicture, drawPicture, freeCanvas, type CarPic } from './carPictures';
 import { fullModelOk, fullModelWhy, fullModelBuilding, fullModelUp, fullModelOff, fullModelLost } from './fullModel';
 import { clearanceAll, doorClearance } from '../preview/car-doors';
 import { SPAWN_BACK, SPAWN_SIDE } from '../onfoot/engine/lot-arrival';
@@ -2982,10 +2982,10 @@ export class Game {
    *  car, its edition and the body on it: what no paint or wheel changes */
   carPicture(look: CarLook, near = 9): { src: string; own: boolean; who: string } {
     const sh = this.lookShow(look), id = this.shippedLook(sh), have = id ? undefined : this.showStills.get(this.showKey(sh)), who = `${sh.car}|${sh.std ? 's' : 'f'}|${sh.body ?? ''}`;
-    if (have) return { src: have.src, own: true, who };
+    const stand = id || (sh.body && SHIPPED[sh.body] ? sh.body : (sh.std ? sh.car + '-standard' : sh.car));
+    if (have) { releaseShipped(stand); return { src: have.src, own: true, who }; }   // (3 MB decoded: a repainted car's stand-in is no longer needed)
     if (!id) this.askStill(sh, near);
     // (held decoded from here on, so the next card that shows it, another screen's, has it in its first frame)
-    const stand = id || (sh.body && SHIPPED[sh.body] ? sh.body : (sh.std ? sh.car + '-standard' : sh.car));
     if (this.attract) shippedPicture(stand);   // (never in a drive: releasePictures)
     return { src: SHIPPED[stand] ?? '', own: !!id, who };
   }
@@ -5592,7 +5592,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     P.warnT -= dt;
     if (slow) {
       P.cause = copSlow && floorSlow ? 'both' : copSlow ? 'unit' : 'floor';
-      if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(copSlow ? `Too slow: a unit is on you · Hold ${this.pursuitPace}+ mph` : `Too slow · Hold ${this.pursuitPace}+ mph`, 'bad'); }
+      if (P.bust <= 0 && P.warnT <= 0) { P.warnT = 12; this.ev.toast(`Hold ${this.pursuitPace}+ mph · Too slow${copSlow ? ': a unit is on you' : ''}`, 'bad'); }
       const ref = floorSlow ? floor : pace, rate = (1 + Math.max(0, ref - v) / ref) * (street ? 1 : CHASE.bust[P.heat]);
       P.bust += dt * rate;
       P.left = Math.max(0, (BUST_S - P.bust) / rate);    // time to a bust if you hold this speed

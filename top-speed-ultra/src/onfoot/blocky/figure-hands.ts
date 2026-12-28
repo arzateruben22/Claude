@@ -83,8 +83,6 @@ export interface HandOn {
   /** the arm's own share of its colour at the wrist, and how much light goes through it */
   tone?: number; soft?: number; rough?: number;
 }
-/** a sliver left between two fingers past their middle joints, which a longer or slimmer finger draws out into a thread */
-const strand = (L: Level, i: number) => { let y = 1e3, one = -1, two = false; for (let k = 0; k < 3; k++) { const v = L.idx[i + k], d = Math.floor((L.bi[v * 4] - 1) / 3); y = Math.min(y, L.pos[v * 3 + 1]); if (one >= 0 && d !== one) two = true; one = d; } return two && y > 122; };
 export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
   const b = buildOf(o.id, o.grow), which = o.lod === 1 && o.round ? 3 : o.slim && o.lod < 2 ? 4 + o.lod : o.lod, S = b.size, gl = o.glove ?? null, D = unit(sub(A.P(1, 0, 0), A.P(0, 0, 0))), base = M.verts;
   const place = (p: V3): V3 => A.P(o.wr + p[1] * S, p[2] * S, p[0] * S), turn = (n: V3): V3 => unit([0, 1, 2].map((k) => A.W[k] * n[0] + D[k] * n[1] + A.N[k] * n[2]) as V3), mirrored = dot(cross(A.W, D), A.N) < 0;
@@ -110,7 +108,7 @@ export function figureHand(M: MeshBuild, A: HandArm, o: HandOn) {
     const far = o.lod === 2 || k > (near ? 2 : 0); M.uv.push((gl !== null ? PAINT.glove : PAINT.hand + (flared ? 1 : 0)) + (far ? 0.985 : L.uv[v * 2]), far ? 0.985 : L.uv[v * 2 + 1]); M.lod.push(rough, gl !== null ? 0 : o.soft ?? 0);
     const J: [number, number][] = []; for (let i = 0; i < 4; i++) if (L.bw[v * 4 + i]) J.push([L.bi[v * 4 + i] === 0 ? o.hand : o.first + L.bi[v * 4 + i] - 1, L.bw[v * 4 + i]]); const up = k ? 0 : smooth(11, -13, p[1]); if (up > 0.01) { for (const e of J) e[1] *= 1 - up; J.push([o.fore, up]); J.sort((e, g) => g[1] - e[1]); if (J.length > 4) J.length = 4; } M.bone.push(J[0][0]); M.joints.push([at[v], J]);
   }
-  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0 || (flared && strand(L, i))) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
+  for (let i = 0; i < L.idx.length; i += 3) { const x = at[L.idx[i]], y = at[L.idx[i + 1]], z = at[L.idx[i + 2]]; if (x < 0 || y < 0 || z < 0) continue; if (mirrored) M.idx.push(x, z, y); else M.idx.push(x, y, z); } }
   if (gl !== null) gloveTrim(M, b, o, place, turn, mirrored);
   if (gl === null && o.lod < 2) for (const r of HANDS[o.id].rings) if ((r.hand === 'L') === (A.sd > 0) && !(r.joint && o.lod)) /* (the slim ones high on a finger: under a pixel across a room) */ ring(M, b, r, o, place, turn, mirrored);
   return base;
