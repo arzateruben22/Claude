@@ -79,6 +79,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
   const steel = new Batch(steelK.uvScale); steel.ao = steelK.ao;
   const paint = kit.get('bar-paint', m.paint);
   const marks = kit.get('venue-markings', m.marking, { ao: false });
+  const bays = kit.get('bar-bays', m.bays, { ao: false });
   const signs = kit.get('bar-signs', m.signs, { uv: 1 });
   const signsLit = kit.get('bar-signs-lit', m.signsLit, { uv: 1, glow: false });
   const heads = kit.get('lot-heads', m.lampHead, { glow: false });
@@ -261,11 +262,11 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     ada.push(bi);
     const s = stalls[bi], W = 2.75, D = 5.5;
     // the blue fill between the stall's lines (the owner's walkway photo), the white symbol on it
-    marks.quadTo([s.x - W / 2 + 0.1, 0.031, s.z - D / 2 + 0.1], [s.x + W / 2 - 0.1, 0.031, s.z - D / 2 + 0.1], [s.x + W / 2 - 0.1, 0.031, s.z + D / 2 - 0.1], [s.x - W / 2 + 0.1, 0.031, s.z + D / 2 - 0.1], UP, 0x2456b0);
+    bays.quadTo([s.x - W / 2 + 0.1, 0.031, s.z - D / 2 + 0.1], [s.x + W / 2 - 0.1, 0.031, s.z - D / 2 + 0.1], [s.x + W / 2 - 0.1, 0.031, s.z + D / 2 - 0.1], [s.x - W / 2 + 0.1, 0.031, s.z + D / 2 - 0.1], UP, 0x2456b0);
     for (const x of [s.x - W / 2, s.x + W / 2])
-      marks.ribbon([[x, s.z - D / 2], [x, s.z + D / 2]], 0.12, 0.035, 0x2a62c8);
+      bays.ribbon([[x, s.z - D / 2], [x, s.z + D / 2]], 0.12, 0.035, 0x2a62c8);
     const tz = s.z + (s.face === 0 ? D / 2 - 0.06 : -D / 2 + 0.06);
-    marks.ribbon([[s.x - W / 2, tz], [s.x + W / 2, tz]], 0.12, 0.035, 0x2a62c8);
+    bays.ribbon([[s.x - W / 2, tz], [s.x + W / 2, tz]], 0.12, 0.035, 0x2a62c8);
     // (the symbol above the markings' polygon offset, so the fill doesn't cover it)
     { const [gx2, gz2] = F.toGame(s.x, s.z + (s.face === 0 ? 0.9 : -0.9)); decal(gx2, gz2, 1.25, 1.1, 0.06, ATLAS.adaStall); }
     // A short hatched lead-in on the driver's side of each blue stall.

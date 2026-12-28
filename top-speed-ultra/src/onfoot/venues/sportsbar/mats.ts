@@ -62,6 +62,7 @@ export function makeBarMats() {
     asphalt: stepGround(offset(std({ map: asphaltMap, roughness: 0.9 }), -1), 'bar'),
     concrete: std({ map: concreteMap, roughness: 0.86 }),
     marking: stepPaint(offset(std({ roughness: 0.65, depthWrite: false }), -4)),   // (a decal: drawn after the ground, main.ts, and no depth of its own, so the lamps' sheet of light lies over it from every angle)
+    bays: stepPaint(offset(std({ roughness: 0.65 }), -4)),   // (the accessible stalls' blue: a large fill, it keeps its depth, or by night the neon's reflection and the lamps' sheet lay over it and it was no longer blue)
     tilt: std({ map: T.tiltupTex(), roughness: 0.88 }),
     plainWall: std({ roughness: 0.9 }),
     roofs: std({ roughness: 0.92 }),
