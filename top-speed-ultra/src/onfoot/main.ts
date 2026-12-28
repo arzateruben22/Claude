@@ -38,7 +38,7 @@ import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
 import { buildStreets, DATA_ATTRIBUTION } from './lot57/data';
 import { buildVenue, Seat, Tree } from './lot57/venue';
-import { buildLot, ParkedCars, yourCar, yourCarId } from './lot57/lot';
+import { buildLot, ParkedCars, yourCar, parkedLampsAt, yourCarId } from './lot57/lot';
 import { buildTrees } from './lot57/trees';
 import { ColliderSet, Collider, exportColliders, rayHit, box } from './lot57/collide';
 import { truckWheel } from './lot57/wheels';
@@ -584,7 +584,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
     env.setVenueTime(simDate);
     night = Math.pow(1 - env.daylight, 0.75);
-    setNight(mats, night, open);
+    setNight(mats, night, open); parkedLampsAt(night);
     nightCity.light(env);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
     house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;

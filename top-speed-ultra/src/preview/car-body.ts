@@ -17,7 +17,7 @@ import { Kit, V3, v3, curve, clamp, lerp, sstep, gridGeo, roundPoly, roundRect, 
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
 import { EYE } from './spec';
 import { roventeTail } from './rovente-tail';
-import { bonnet, cheekCut, cheekFoot, creaseX, fenderEdge, lampGlow, noseCut, roventeNose, ventCut, wedgeCut } from './rovente-nose';
+import { bonnet, CREST, fenderTop, innerX, PEAK, cheekCut, cheekFoot, creaseX, fenderEdge, lampGlow, noseCut, roventeNose, ventCut, wedgeCut } from './rovente-nose';
 import { CarId, ShapeParams, shapeFor, rearR, seatOffset, type HeadStyle } from './car-shape';
 
 export interface Arch { z: number; yc: number; R: number; cut: number }
@@ -76,7 +76,7 @@ function makeBody(P: ShapeParams) {
   // there, so it reads round; the others cut it at the circle's chord through the sill, a flatter, squarer opening)
   const mkArch = (z: number, R: number, r: number): Arch => ({ z, yc: r, R, cut: P.archRound ? R : Math.sqrt(R * R - (r - YSILL) ** 2) });
   const ARCHES = [mkArch(AXLE.zF, P.arch[0], AXLE.r), mkArch(AXLE.zR, P.arch[1], rearR(P))];
-  const WP = curve(P.WP), FH = curve(P.FH), CC = curve(P.CC), RH = curve(P.RH), GB = curve(P.GB);
+  const WP = curve(P.WP), FH0 = curve(P.FH), FH = P.fangs ? (z: number) => fenderTop(z, FH0) : FH0, CC = curve(P.CC), RH = curve(P.RH), GB = curve(P.GB);
   const { ZC0, ZC1, DROP, ROLL } = P;
   const LOWC = P.lowCarbon ?? null, NC = P.noseCarbon ?? null;
   const DIFF = P.diffuser.half;
@@ -128,7 +128,7 @@ function makeBody(P: ShapeParams) {
     // (fangs, the Rovente: the middle crease rounds off under the badge near the nose, so the R lies nearly flat)
     const r = P.fangs ? 0.09 * (1 - sstep(-2.32, -2.12, z)) : 0, h = ND!.h(z), t = (r ? Math.sqrt(a * a + r * r) - r : a) / ND!.w(z);
     // (fangs, the Rovente: a sharp crease down the middle, not a round crown)
-    return h > 0 && t < 1 ? h * (P.fangs ? (1 - t) ** 1.5 : (1 - t * t) ** 2) : 0;
+    return h > 0 && t < 1 ? h * (P.fangs ? lerp((1 - t) ** 1.5, (1 - t * t) ** 2, sstep(-2.3, -2.12, z)) : (1 - t * t) ** 2) : 0;
   };
   // (hyperHood, the OC Hypercar's only (Sunday pass A): the front fenders raised over each front wheel outboard of one
   // soft crease along the front lid's shut line, fading toward the nose; over the shoulder's roll it eases back to
@@ -462,10 +462,11 @@ function makeBody(P: ShapeParams) {
     const pins: [number, number][] = [];   // column, arc length
     if (P.fangs && z < -0.5) {
       // (from the screen's corner back they run along the canopy's foot, so the pillar stands on one smooth surface)
-      const xe = fenderEdge(Ws, ROLL), xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i1 = Math.round(nT * 0.13), i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
+      const xe = fenderEdge(Ws, ROLL, z), xr = z < ZC0 ? creaseX(z) : GB(z) + 0.002, i1 = Math.round(nT * 0.13), i2 = Math.round(nT * 0.64), ease = sstep(-0.9, -0.5, z);
       const at = (a: number) => { const k = dense.findIndex(([q]) => q <= a); return cum[k - 1] + (cum[k] - cum[k - 1]) * (dense[k - 1][0] - a) / (dense[k - 1][0] - dense[k][0]); };
       const pin = (i: number, a: number) => pins.push([i, lerp(at(a), L * i / nT, ease)]);
       for (const [i, a] of [[i1 - 1, xe + 0.003], [i1, xe], [i1 + 1, xe - 0.003], [i2 - 1, xr + 0.003], [i2, xr], [i2 + 1, xr - 0.003]]) pin(i, a);
+      if (z < ZC0) { const im = Math.round(nT * 0.83), xm = innerX(z); for (const k of [-1, 0, 1]) pin(im + k, xm - 0.003 * k); }
       pin(nT - 1, 0.003);
       pins.push([nT, L]);
     }
@@ -516,6 +517,8 @@ function makeBody(P: ShapeParams) {
       for (const z of [...zset]) if (z > ZF + a - 1e-6 && z < ZF + b + 1e-6) zset.delete(z);
       for (let k = 0; k <= n; k++) zset.add(+(ZF + a + (b - a) * (k / n)).toFixed(4));
     }
+    // (the Rovente: two stations close together on each fold across the bonnet, in place of the base ones there)
+    if (P.fangs) for (const f of [CREST, PEAK]) { for (const z of [...zset]) if (Math.abs(z - f) < 0.018) zset.delete(z); zset.add(f - 0.003); zset.add(f + 0.003); }
     zset.add(ZF); zset.add(ZR);
     const zs = [...zset].filter((z) => z >= ZF && z <= ZR).sort((a, b) => a - b);
 
@@ -591,8 +594,8 @@ function makeBody(P: ShapeParams) {
         const nose = c.z < ZF + 0.62 && noseCut(ax, c.y) > -0.06, wedge = c.y > 0.55 && wedgeCut(ax, c.z) > -0.06, cheek = ax > 0.8 && c.y < 0.75 && cheekCut(ax, c.z, c.y) > -0.06;
         const vent = n.y > 0.3 && ventCut(ax, c.z) > -0.06;
         if (vent || nose || wedge || cheek) {
-          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (x, y, z) => vent ? ventCut(x, z) : Math.max(nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
-          fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, (x, y, z) => vent ? ventCut(x, z) : Math.max(nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
+          fineTri(i * nj + j, i * nj + j + 1, (i + 1) * nj + j, (x, y, z) => Math.max(vent ? ventCut(x, z) : -1, nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
+          fineTri(i * nj + j + 1, (i + 1) * nj + j + 1, (i + 1) * nj + j, (x, y, z) => Math.max(vent ? ventCut(x, z) : -1, nose ? noseCut(x, y) : -1, wedge ? wedgeCut(x, z) : -1, cheek ? cheekCut(x, z, y) : -1));
           continue;
         }
       }
@@ -845,7 +848,7 @@ function makeBody(P: ShapeParams) {
     const back = podSection(1, 40, side), inner = back.map((p) => v3(p.x * 0.9, p.y * 0.86, p.z));
     kit.add('trim', gridGeo([back, inner], { closeU: true, flip: (side < 0) !== !!P.fangs }), m, 0.1);
     const cup = new THREE.ShapeGeometry(new THREE.Shape(inner.map((p) => new THREE.Vector2(p.x, p.y))), 1);
-    if ((side < 0) === !P.fangs) { const ix = cup.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
+    if (side < 0 && !P.fangs) { const ix = cup.index!; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, a); } }
     cup.translate(0, 0, MIRROR.d / 2 - 0.012);
     kit.add('dark', cup, m, 0.1);
     if (withGlass) { const g = new THREE.PlaneGeometry(MIRROR.glass[0], MIRROR.glass[1]); const gp = mirrorGlassPlacement(side); g.applyQuaternion(gp.q); g.translate(gp.p.x, gp.p.y, gp.p.z); kit.add('mirror', g, null, 0.2); }
@@ -2153,6 +2156,8 @@ function makeBody(P: ShapeParams) {
     // (noseBadge, the Rovente: on the nose's front face at that height, facing along the skin's normal there)
     if (P.noseBadge && keep(v3(0, 0.5, ZF + 0.1))) {
       const nrm = v3(0, 0, -1), p = frontSkin(0, P.noseBadge.y, P.fangs ? -0.0002 : 0.0035, nrm);
+      // (fangs: flat on the bonnet's middle crease, square to its line)
+      if (P.fangs) { const zb = -2.31; p.set(0, body.top(zb, 0) - 0.001, zb); nrm.set(0, 1, -(body.top(zb + 0.05, 0) - body.top(zb - 0.03, 0)) / 0.08).normalize(); }
       const disc = new THREE.CircleGeometry(P.noseBadge.r, 40);
       // (its up the world's up laid on the skin, its face along the normal: upright and unmirrored seen from ahead)
       const up = v3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), right = up.clone().cross(nrm).normalize();

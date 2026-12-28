@@ -49,6 +49,7 @@ import { Hud, doneLoading } from '../../engine/hud';
 import { paintLoadScreen, loadStep, setLoadBase } from './loadscreen';
 import { readDriver, driverPerson, eyeHeight } from '../../engine/driver';
 import { yourCar, yourCarId } from '../../engine/lot';
+import { parkedLampsAt } from '../../lot57/lot';
 import { ParkedCars, lightParkedPlayer } from './parked';
 import * as C from '../../engine/clock';
 import * as Sch from '../../engine/schedule';
@@ -474,7 +475,7 @@ async function main(page: Embed, options: MountOptions) {
     night = Math.pow(1 - env.daylight, 0.75);
     setBarNight(mats, night, open, quality !== 'low');
     nightCity.light(env);
-    barLook.setNight(night, open, env.sunDir.y, env.daylight);
+    barLook.setNight(night, open, env.sunDir.y, env.daylight); parkedLampsAt(night);
     if (!firstTime) barLook.bake(cubeAt, night);
     tuneBloom(); relight();
     const closing = lastCall.closing(wasOpen,open);
