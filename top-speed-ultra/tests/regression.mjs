@@ -4782,7 +4782,7 @@ await group('progression', async (use) => {
     for (const [id, t] of Object.entries(r0.locks)) expect(!r0.owned.includes(id) && (id === 'rossini-scarlatta' ? /^Chad Pack · 18\+$/.test(t) : id === 'rossini-corsa' ? /^After Hours Cases · Epic$/.test(t) : /^Opens at \d+ mi$/.test(t) || /Founders' Road/.test(t)), `${id}'s lock chip: "${t}"`);
     expect(r0.missing.length === 0 && Object.keys(r0.locks).length > 0, `lock chips: ${JSON.stringify(r0.locks)}, a locked car without one: ${r0.missing.join()}`);
     expect(r0.cast.h >= 44 && r0.cast.stacked && /^Character: /.test(r0.cast.label), `the character card: ${JSON.stringify(r0.cast)}`);
-    // the next car's small card (owner, 2026-12-27: the rail; the two arrows stay beside it on a wide screen only), then the keys
+    // the next car's small card (the Garage's decided design, 2026-12-27: the rail; the two arrows stay beside it on a wide screen only), then the keys
     await page.locator('.gx-rail [aria-selected="true"] + [role="tab"]').click();
     await page.waitForFunction((d) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car !== d, r0.driving, { timeout: 30000 });
     const r2 = await read();
@@ -4866,7 +4866,7 @@ await group('progression', async (use) => {
       const ids = await game(pg, () => [...document.querySelectorAll('.car-track > .gcell.car')].map((x) => x.dataset.car));
       const at0 = ids.indexOf(await game(pg, () => document.querySelector('.car-track > .gcell.car.centred').dataset.car));
       await phase('swipe');
-      // (owner, 2026-12-27: a phone has the rail of small cards in place of the two arrows)
+      // (the Garage's decided design, 2026-12-27: a phone has the rail of small cards in place of the two arrows)
       const to = (i) => pg.locator(`[data-tab-car="${ids[i]}"]`).click();
       for (let i = at0; i < ids.length - 1; i++) { await to(i + 1); await pg.waitForTimeout(350); }
       for (let i = ids.length - 1; i > 0; i--) { await to(i - 1); await pg.waitForTimeout(350); }
@@ -6498,7 +6498,7 @@ await group('phone', async (use) => {
   });
   // hypercar M6: the Founder Edition's garage card at phone size: its reveal stage sits inside the card at 16:9 and plays,
   // the caption and the Replay button don't collide, and nothing scrolls sideways
-  // (owner, 2026-12-27: the card's window is as wide as the card and taller than 16:9 lets it be, so the picture, still at its
+  // (the Garage's decided design, 2026-12-27: the card's window is as wide as the card and taller than 16:9 lets it be, so the picture, still at its
   // true 16:9, fills it from edge to edge and its sides are cut)
   // (2026-12-22: a player without the car sees the car they can earn: the Founder Edition's stage was there until then)
   const LOCKED_CARD = 'the hypercar\'s locked garage card at 390 × 844: the free car in Platinum, never the Founder Edition as the prize; one line says what the Store\'s adds';
@@ -9582,7 +9582,7 @@ await group('store-founders', async (use) => {
     expect(Math.min(cr, cg, cb) > 200, `the names' colour on the dark cards: ${r.ink}`);
     expect(r.labels.every((l) => /, Epic, not yours yet$/.test(l)), `labels: ${r.labels[0]}`);
     const worn = await ownedIds(page); await page.locator('.fc-card').first().click();
-    // (owner, 2026-12-27: the first tap tries it on, and nothing is worn or bought by it)
+    // (the Garage's decided design, 2026-12-27: the first tap tries it on, and nothing is worn or bought by it)
     const t = await game(page, () => ({ get: document.querySelector('.gx-get').textContent, stage: document.querySelector('.style-stage').textContent, on: document.querySelectorAll('.fc-card.on').length, equipped: localStorage.getItem('ocu.store.equipped'), detail: document.querySelector('.fc-detail')?.textContent ?? '', note: [...document.querySelectorAll('.gx-note')].map((x) => x.textContent).join(' ') }));
     expect(/Not yours yet/.test(t.get) && /With the Founders package, in the Store/.test(t.get) && /Trying it on/.test(t.stage) && t.on === 0 && !t.equipped && !worn.length && /calipers\.$/.test(t.detail) && /Looks only/.test(t.note), JSON.stringify(t));
     await page.locator('[data-get]').click();
@@ -10902,7 +10902,7 @@ await group('economy-garage', async (use) => {
     // the paint tab: Glacier Silver is not offered on the standard car; Marina Teal costs cash, the venue paints need their rung
     await game(page, () => { const g = window.__game; g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    // (owner, 2026-12-27: a colour that isn't yours is tried on, and its card says how to get it: the price was on the swatch until then)
+    // (the Garage's decided design, 2026-12-27: a colour that isn't yours is tried on, and its card says how to get it: the price was on the swatch until then)
     const paints = await game(page, async () => { const all = [...document.querySelectorAll('.gx-tray .paint-chip')], out = []; for (const c of all) { if (!c.classList.contains('locked')) { out.push(c.getAttribute('aria-label')); continue; } c.click(); await new Promise((r) => setTimeout(r, 120)); out.push(`${c.getAttribute('aria-label')}: ${document.querySelector('.gx-get').textContent}`); } return out; });
     expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Diamond Amber.*Local legend at Diamond Boulevard/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
     await game(page, () => { const g = window.__game; g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });

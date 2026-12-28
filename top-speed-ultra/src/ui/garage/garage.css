@@ -114,11 +114,12 @@
 
 #gx#gx .gx-art { container-type: size; position: relative; height: 200px; overflow: hidden; background: #04050c; }
 #gx#gx .gx-art :is(.car-stage, .fe-stage) { position: absolute; inset: 0; }
-/* (whole points, and even ones: a box a fraction of a point high squeezes the live car's canvas by that fraction, which blurs it in
-   bands; the picture and the live car share the one box. 32 x 18 is the smallest whole 16:9) */
-#gx#gx .gx-art :is(.car-still, .car-under, .car-live) { --bw: 384px; position: absolute; top: calc(100% - var(--bw) * 9 / 16 + var(--sink, 26px)); left: calc(50% - var(--bw) / 2); width: var(--bw); height: calc(var(--bw) * 9 / 16); max-width: none; }
+/* (whole points: a box a fraction of a point high squeezes the live car's canvas by that fraction, which blurs it in bands; the
+   picture and the live car share the one box. 16 x 9 is the smallest whole 16:9. 352 on a 393-point phone, as before 2026-12-27:
+   the shipped pictures are made for that size, and at 384 a passing car lost a fifth of its finest detail) */
+#gx#gx .gx-art :is(.car-still, .car-under, .car-live) { --bw: 352px; position: absolute; top: calc(100% - var(--bw) * 9 / 16 + var(--sink, 22px)); left: calc(50% - var(--bw) / 2); width: var(--bw); height: calc(var(--bw) * 9 / 16); max-width: none; }
 @supports (width: round(up, 1cqw, 32px)) {
-  #gx#gx .gx-art :is(.car-still, .car-under, .car-live) { --bw: round(up, max(100cqw, min(177.78cqh, 118cqw)), 32px); top: calc(100cqh - var(--bw) * 9 / 16 + var(--sink, 26px)); left: round(down, 50cqw - var(--bw) / 2, 1px); }
+  #gx#gx .gx-art :is(.car-still, .car-under, .car-live) { --bw: max(round(up, 100cqw, 16px), round(down, 177.78cqh, 32px)); top: calc(100cqh - var(--bw) * 9 / 16 + var(--sink, 22px)); left: round(down, 50cqw - var(--bw) / 2, 1px); }
 }
 #gx#gx .gx-art::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 96px; background: radial-gradient(75% 100% at 12% 0, rgba(4, 5, 12, 0.97) 45%, rgba(4, 5, 12, 0.6) 74%, transparent), linear-gradient(180deg, rgba(4, 5, 12, 0.7), transparent); pointer-events: none; }
 #gx#gx :is(.carhead, .style-now) { position: absolute; z-index: 2; left: 14px; top: 12px; right: 104px; pointer-events: none; }
