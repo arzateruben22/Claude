@@ -5356,7 +5356,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     p.x += k.nx * k.depth; p.z += k.nz * k.depth;
     if (k.speed > 0) p.push(k.nx * k.speed, k.nz * k.speed, 0);
     if (!playing || this.time < this.wallFree) return;
-    this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
+    this.chase.burn.out(); this.walled = true; w.hit = true; this.combo = 1; this.comboT = 0; this.collisions++; this.crashed(); if (!this.testRide) this.profile.add({ collision: 1 });
     const W = this.wreck ??= new WallWreck(); W.begin(w, p, this.path, q.rel, q.wx * Math.sin(q.psi - q.rel) + q.wz * Math.cos(q.psi - q.rel), q.vd, dt, q.len, q.wid); if (this.chaseMarks) this.chaseMarks.ground.swat.wreck = W;
     // (driven into its front the car is never drawn inside it: it is at the wall from this very step)
     W.step(0, p); if (!W.side) this.car.teleport(p);
@@ -5714,7 +5714,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private endRun(reason: string, wait = 1200) {      // (wait: ms to the results card)
     this.stopMile();
     this.drops.off(); this.loop.halt(); this.loopSound?.free(); this.drops.settle();     // (up on the ribbon the run ends there, the picture still)
-    this.over = true; this.endCard = false; this.autoDrive = false;
+    this.over = true; this.endCard = false; this.autoDrive = false; this.chase.burn.out();
     this.soundtrack.stop(1.5);
     const test = TEST_RIDE && this.testRide;
     if (!test) this.profile.endRun();
