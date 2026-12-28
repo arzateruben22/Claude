@@ -1,0 +1,13 @@
+import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+const { chromium } = createRequire('/home/user/claude/top-speed-ultra/package.json')('playwright');
+rmSync('/tmp/hero/cast', { recursive: true, force: true }); mkdirSync('/tmp/hero/cast', { recursive: true });
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 393, height: 739 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await ctx.addInitScript(() => { localStorage.setItem('tsu.founderReveal', '1'); localStorage.setItem('tsu.ownerCar', 'rossini-scarlatta'); localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: 'low', style: 'retro', qualityChosen: true, adaptive: false, graphicsCheck: 'done', density: 'none', owner: true, time: 'night', start: 'I-405 North' })); });
+const p = await ctx.newPage(); await p.goto('file:///home/user/claude/.claude/worktrees/hero/top-speed-ultra/dist/top-speed-ultra.html#owner');
+await p.waitForFunction(() => window.__game?.net && document.querySelector('.nx-street') && !document.querySelector('.loadbar, .loading-screen'), null, { timeout: 120000 });
+await p.evaluate(() => document.querySelector('.nx-street .nx-ride').style.setProperty('--paint', '#0b0b0d'));
+await p.waitForFunction(() => document.querySelector('.nx-shot[data-up][data-shot="crane"]'), null, { timeout: 60000 });
+const c = await ctx.newCDPSession(p), L = []; let i = 0; c.on('Page.screencastFrame', (f) => { const n = String(i++).padStart(4, '0'); writeFileSync(`/tmp/hero/cast/${n}.jpg`, Buffer.from(f.data, 'base64')); L.push([n, f.metadata.timestamp]); c.send('Page.screencastFrameAck', { sessionId: f.sessionId }); });
+await p.waitForFunction(() => document.querySelector('.nx-shot[data-up][data-shot="rear"]'), null, { timeout: 60000, polling: 20 }); await c.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 786, maxHeight: 1478 }); await p.waitForTimeout(14600); await c.send('Page.stopScreencast');
+writeFileSync('/tmp/hero/cast/list.txt', L.map(([n, t], k) => `file '${n}.jpg'\nduration ${((L[k + 1]?.[1] ?? t + .04) - t).toFixed(4)}`).join('\n')); console.log(L.length, 'frames in', (L.at(-1)[1] - L[0][1]).toFixed(1), 's'); await b.close();
