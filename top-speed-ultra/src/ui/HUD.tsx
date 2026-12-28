@@ -64,7 +64,7 @@ const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="14" heigh
 
 const MODE_LABEL: Record<string, string> = { free: 'Free Drive', survival: 'Pursuit' };
 
-const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge' };
+const HAZARD: Record<string, string> = { strip: 'Spikes', block: 'Roadblock', truck: 'Truck', wedge: 'Wedge', swat: 'SWAT wall' };
 type El = React.RefObject<HTMLElement>;
 
 export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; chips: string[]; onAbility: () => void; onThrust: (on: boolean) => void; assists?: AssistsProps | null; onGear?: () => void }>(function HUD({ showFps, visible, chips, onAbility, onThrust, assists = null, onGear }, ref) {
@@ -123,7 +123,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
   const heat = useRef<HTMLDivElement>(null), heatLabel = useRef<HTMLElement>(null), heatPips = useRef<HTMLElement>(null), heatT = useRef<HTMLElement>(null), bust = useRef<HTMLElement>(null), bustT = useRef<HTMLElement>(null), siren = useRef<HTMLDivElement>(null);
   const rear = useRef<HTMLElement>(null), neon = useRef<NeonHandle>(null);   // the speed's arc, and the heat on .app (NeonSpeed.tsx, hud-neon.css)
   // (crazier, 2026-12-21) the police radio's one line under the heat, and the next danger's lanes (red: closed)
-  const radio = useRef<HTMLDivElement>(null), haz = useRef<HTMLSpanElement>(null);
+  const radio = useRef<HTMLDivElement>(null), haz = useRef<HTMLSpanElement>(null), swat = useRef<HTMLDivElement>(null), swatT = useRef<HTMLElement>(null);
   const last: Record<string, string> = {};
   const put = (el: HTMLElement | null, key: string, text: string) => { if (el && last[key] !== text) { el.textContent = text; last[key] = text; } };
   // a line-2 slot: its key (the long form for a desktop plate, `data-s` the short one a phone shows) and its value
@@ -173,6 +173,10 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
       put(modeEl.current, 'modeLabel', MODE_LABEL[h.mode] ?? h.mode);
       // Pursuit's heat, the Busted bar and the siren's wash
       const pu = h.pursuit;
+      // the SWAT wall: a tab on the screen's left edge from its call until you are past it (and never outside a Pursuit)
+      const wall = pu ? pu.wall : -1;
+      if (swat.current && swat.current.hidden === wall >= 0) swat.current.hidden = wall < 0;
+      if (wall >= 0) put(swatT.current, 'swat', wall >= 0.5 ? `${Math.round(wall)} s` : 'Now');
       if (heat.current) {
         heat.current.hidden = !pu;
         if (pu) {
@@ -497,6 +501,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
           <span className="heat-pilot" ref={pilotEl} hidden><i ref={pilotRing as El} /><small ref={pilotT as El} /><span ref={pilotGot}><u /><u /><u /><u /><u /></span></span>
           <span className="heat-bust"><small ref={bustT as El}>Too slow</small><i><s ref={bust as El} /></i></span>
         </div>
+        <div className="hud-swat" ref={swat} hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z" /></svg><b>SWAT</b><small ref={swatT} /></div>
         <i className="hud-rear" ref={rear} hidden />
         <div className="hud-wrong" ref={wrong} hidden>WRONG WAY</div>
       </div>

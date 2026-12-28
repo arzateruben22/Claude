@@ -4,6 +4,7 @@
 //   FIRE   a flame from its foot to its tip  JET    the nitro's blue-white flame, with its shock diamonds
 //   SMOKE  a rolling puff, lit by the sky    PLUME  a flare's thin rising smoke
 //   SPARK  a hot streak                      LINE   a bar of light (the strip's edge, a rush of air, a streak on the road)
+//   CONE   a traffic cone, solid: round, so it is the same from every side (the SWAT wall's; its colour is the light on it)
 // Premultiplied blend, one for two looks: a sprite's `over` is how much it covers what is behind it (smoke, a flame's
 // body by day), the rest of its light adds. A sprite never gets smaller on screen than its `px`, so a flare 250 m off is
 // a point you can see and not a flicker. Particles (sparks, smoke, streaks) come from a fixed pool, kept in world
@@ -12,7 +13,7 @@
 import * as THREE from 'three';
 import { ORIGIN } from '../../world/Path';
 
-export const GLOW = 0, POOL = 1, FIRE = 2, JET = 3, SMOKE = 4, PLUME = 5, SPARK = 6, LINE = 7;
+export const GLOW = 0, POOL = 1, FIRE = 2, JET = 3, SMOKE = 4, PLUME = 5, SPARK = 6, LINE = 7, CONE = 8;
 
 /** m from the camera: a light is whole from here on, and gone at 0.28 of it (2.5 m); a sprite's `seed` can give its own
  * distance (negative: it never fades). A nozzle's flame and glow: 4 m, so your own burn is whole from the chase camera */
@@ -95,6 +96,10 @@ void main() {
   } else if ( k < 6.5 ) {                                   // SPARK: white hot, then yellow, then red
     float b = ( 1.0 - abs( vQ.x ) ) * smoothstep( 0.0, 0.7, y ) * ( 1.0 - smoothstep( 0.86, 1.0, y ) ), f = 1.0 - age;
     light = mix( vC.rgb * vec3( 1.0, 0.45, 0.3 ), vC.rgb + vec3( 0.5 ), f * f ) * b * f * 2.2; cover = vC.a * b * f;
+  } else if ( k > 7.5 ) {                                   // CONE: a foot, a body that narrows, two white bands, shaded round
+    float w = y < 0.08 ? 0.98 : mix( 0.72, 0.13, y ), a = fwidth( vQ.x ) + 0.001, n = vQ.x / w;
+    vec3 c = y < 0.08 ? vec3( 0.03 ) : ( y > 0.36 && y < 0.55 ) || ( y > 0.68 && y < 0.8 ) ? vec3( 0.92 ) : vec3( 1.0, 0.2, 0.02 );
+    cover = smoothstep( w + a, w - a, abs( vQ.x ) ); light = c * vC.rgb * ( 0.4 + 0.65 * sqrt( max( 0.0, 1.0 - n * n ) ) - 0.12 * n ) * cover;
   } else {                                                  // LINE
     float e = smoothstep( 0.0, 0.12, y ) * ( 1.0 - smoothstep( 0.88, 1.0, y ) ), s = 1.0 - abs( vQ.x );
     light = vC.rgb * band( s * s * 0.45 + smoothstep( 0.7, 0.95, s ), 4.0 ) * e; cover = vC.a * smoothstep( 0.6, 0.9, s ) * e;

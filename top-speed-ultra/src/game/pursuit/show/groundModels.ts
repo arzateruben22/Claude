@@ -8,7 +8,8 @@ import * as THREE from 'three';
 
 type RGB = readonly [number, number, number];
 export const STEEL: RGB = [0.05, 0.055, 0.065], DARK: RGB = [0.02, 0.022, 0.026], BLACK: RGB = [0.012, 0.013, 0.017], GLASS: RGB = [0.06, 0.085, 0.115];
-const PLATE: RGB = [0.16, 0.18, 0.205], EDGE: RGB = [0.34, 0.37, 0.41];
+const PLATE: RGB = [0.16, 0.18, 0.205];
+export const EDGE: RGB = [0.34, 0.37, 0.41];
 const YELLOW: RGB = [0.95, 0.6, 0.04];
 export const WHITE: RGB = [0.85, 0.87, 0.9], RED: RGB = [0.75, 0.02, 0.02], BLUE: RGB = [0.02, 0.12, 0.9];
 

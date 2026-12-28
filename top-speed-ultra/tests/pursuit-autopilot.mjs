@@ -1,10 +1,12 @@
-// node tests/pursuit-autopilot.mjs [--n=500] [--heats=2,3,4,5] [--seed=1] [--only=drives,hands,rings,rules] [--held=40] [--kind=free|lean|brake]
+// node tests/pursuit-autopilot.mjs [--n=500] [--heats=2,3,4,5] [--seed=1] [--only=drives,walls,hands,rings,rules] [--held=40] [--kind=free|lean|brake]
 // The Autopilot's proof (owner-refs/briefs/pursuit-drops-2026-12-21.md), in the real game without a browser (headless-game.mjs):
 //   drives  n seeded activations at each heat, on every freeway a ring can stand on, four cars, the police on you: hands off,
 //           leaning, braking out, in the hotter Pursuit's own rules (2026-12-22), nothing of them switched off: from Heat 3 its waves
 //           (roadblocks, the truck, the wedge, spikes; on three drives in four one goes out just as it takes the wheel), nitro on
 //           the road, the jets parting the traffic. No crash, no touch, no spike, no other road;
 //           the hand-over straight, in a lane, clear ahead; and nothing hit in the second and a half after with no hand on it
+//   walls   Heat 5's SWAT walls (2026-12-27), 2.5 to 10 s ahead as it takes the wheel, from any lane, the one they shut included, hands
+//           off: past every one without a touch, and never handed over with one close ahead in the lane
 //   hands   a thumb that leans already as it lets go (full or 0.6, let go a quarter or half a second later): never a crash more than
 //           with no hand on it; one that never lets go takes the wheel gently; a fresh lean at once; a foot already on the brake
 //   rings   whole runs: when rings come, where, that they come after another pickup and never to a player who stopped steering
@@ -12,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { headlessGame } from './headless-game.mjs';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
-const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,hands,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', ''), TRACE = process.argv.includes('--trace');
+const N = +arg('n', 500), HEATS = arg('heats', '2,3,4,5').split(',').map(Number), SEED = +arg('seed', 1), ONLY = arg('only', 'drives,walls,hands,rings,rules').split(','), WHY = process.argv.includes('--why'), ONE = +arg('one', -1), KIND = arg('kind', ''), TRACE = process.argv.includes('--trace');
 const MPH = 2.236936, DT = 1 / 120;
 const { M } = await headlessGame({ extra: `export { cleanStretch, roomToSlow } from './src/game/pursuit/ring'; export { DROPS } from './src/game/pursuit/drops-table'; export { CHASE } from './src/game/pursuit/table';` });
 const D = M.DROPS, A = D.autopilot;
@@ -110,6 +112,20 @@ if (ONLY.includes('drives')) for (const heat of HEATS) {
 }
 
 let fails = 0; const test = async (name, fn) => { try { const more = await fn(); console.log(`ok - ${name}${more ? ': ' + more : ''}`); } catch (e) { fails++; process.exitCode = 1; console.log(`NOT OK - ${name}: ${e.message}`); } };
+if (ONLY.includes('walls')) await test('Heat 5: the SWAT walls, hands off', async () => {
+  const n = +arg('walls', 60), bad = [], from = [0, 0], S = M.CHASE.swat; let k = 0, least = 99, soon = 99;
+  for (let i = 0; k < n && i < n * 8; i++) {
+    const seed = 9000003 + i, r = await chase(5, seed, CARS[i % 4]); for (let q = 0; q < 24 && !g.over && !ready(5); q++) g.fastForward(0.25, {}, 50);
+    const p = g.phys, road = g.path, X = g.chase, W = X.wall; if (g.over || !ready(5) || !road.main || road.lanes < 4) continue;
+    let s = p.s + p.vx * (2.5 + r() * 5); const end = p.s + p.vx * 10; while (s < end && W.fit(road, s, g.net)) s += 10; if (s >= end) continue;
+    for (const w of W.list) w.live = false; const w = W.put(W.list[0], road, s, X.t, s - p.s); for (const c of g.traffic.cars) if (c.path === road && (c.lane === 0 || c.to === 0) && c.s > s - 150 && c.s < s + 40) c.v = -1;      // (in a run it has stood there for a mile: nobody is left in its lane)
+    k++; from[road.laneOf(p.d) ? 1 : 0]++; X.rules.waves = true; g.pilotTake(); const P = g.drops.pilot; let held = 0;
+    while (!g.over && g.path === road && p.s < s + S.long + 30 && held < 1.5) { const on = P.on; g.fastForward(DT, { steer: 0, throttle: 1, brake: 0 }); if (!P.on) { if (on && road.laneOf(p.d) === 0 && p.s < s) soon = Math.min(soon, (s - p.s) / p.vx); held += DT; } }
+    if (g.why) bad.push(`#${i} ${road.label}: ${g.why}, ${P.on ? 'driving' : 'after it'}, ${(s - p.s).toFixed(0)} m before it`); else if (w.passed) least = Math.min(least, w.gap);
+  }
+  assert.ok(k >= n * 0.8, `only ${k} starts`); assert.ok(!bad.length, `${bad.length} of ${k}: ${bad.slice(0, 5).join('; ')}`); assert.ok(soon > S.give - 1.5, `handed over ${soon.toFixed(1)} s before one, in its lane`);
+  return `${k} walls, ${from[0]} from the lane they shut, ${from[1]} from another: none touched, ${least.toFixed(2)} m the nearest${soon < 99 ? `; handed over in its lane ${soon.toFixed(1)} s before one at the soonest` : ''}`;
+});
 if (ONLY.includes('hands')) for (const heat of HEATS) {
   // n starts as a ring is met; the lean is held from 2 s before the hand-over until `rel` s after it. What came of it in the 2.5 s after
   const n = +arg('held', 40), drive = async (s, rel) => {

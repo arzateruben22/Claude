@@ -24,7 +24,7 @@ import type { Row } from './Squad';
 
 const A = DROPS.autopilot, P = A.plan, G = 9.81;
 
-/** something lying across the road, in that road's own frame: a spike strip */
+/** something across the road, in that road's own frame: a spike strip, a SWAT wall */
 export interface Hazard { path: Path; s: number; d: number; hl: number; hw: number }
 export type PilotEnd = '' | 'done' | 'brake' | 'steer' | 'off';
 
@@ -83,6 +83,7 @@ export class Autopilot {
     if (!X) return H;
     for (const k of X.strips.list) if (k.live && !k.passed && k.path === path) this.across(path, k.s, k.mask, k.left, CHASE.spikes.deep / 2);
     for (const k of X.squad.rows) if (k.live && !k.met && !k.out && k.kind === 'strip' && k.eta < P.soonSpikes) this.across(path, p.s + k.eta * Math.max(6, p.vx), k.mask, k.left, P.unsure);
+    for (const w of X.wall.list) if (w.live && w.path === path) { const h = this.spare.pop(); if (!h) break; h.path = path; h.s = w.s + CHASE.swat.long / 2; h.d = w.d; h.hl = CHASE.swat.long / 2; h.hw = w.wid / 2 + CHASE.swat.berth; H.push(h); }
     return H;
   }
   /** (Squad.fair, while it drives) is one of the lanes left open past spikes at `s` one it can still have: near enough to reach, and with nobody
@@ -136,7 +137,7 @@ export class Autopilot {
       }
       else plan.add(ds, c.d, c.v * scale, clamp(c.acc, -10, 4) * scale * scale, cl.len / 2, cl.wid / 2);
     }
-    for (const h of this.hazards) if (h.path === path && h.s > p.s - 5 && h.s < p.s + far) plan.add(h.s - p.s, h.d, 0, 0, h.hl, h.hw, h.d, 0, 0, 0, 0, true);
+    for (const h of this.hazards) if (h.path === path && h.s + h.hl > p.s - 5 && h.s < p.s + far) plan.add(h.s - p.s, h.d, 0, 0, h.hl, h.hw, h.d, 0, 0, 0, 0, true);
   }
   // a police unit under orders (Squad.steer): a roadblock's keep their lanes; the truck comes across to your own until it has picked
   // its lane; the wedge's two close the lane between them a little before you are there
@@ -278,7 +279,8 @@ export class Autopilot {
       if (a > 0) { best = Math.min(best, gap <= 0 ? 0 : (Math.sqrt(dv * dv + 2 * a * gap) - dv) / a); continue; }
       best = Math.min(best, dv > 0.5 ? gap / dv : gap < 8 ? 0 : 99);
     }
-    for (const h of this.lying(path, p)) if (h.path === path && h.s > p.s && Math.abs(h.d - p.d) < h.hw + SPEC.halfW + 0.2) best = Math.min(best, (h.s - p.s) / Math.max(1, p.vx));
+    // (a SWAT wall is no strip: whoever gets the car back in its lane has to be told of it and get out)
+    for (const h of this.lying(path, p)) if (h.path === path && h.s > p.s && Math.abs(h.d - p.d) < h.hw + SPEC.halfW + 0.2) best = Math.min(best, (h.s - h.hl - p.s) / Math.max(1, p.vx) - (h.hl > 5 ? CHASE.swat.give : 0));
     return best;
   }
   T: Traffic | null = null;
