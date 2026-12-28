@@ -1,5 +1,5 @@
 import { STEP_HOLD } from '../game/StepHold';
-import { THRESHOLD } from '../game/CabinStep';
+import { STEP_SKY_NIGHT, THRESHOLD } from '../game/CabinStep';
 import { NightCity } from './engine/night-city';
 import { LOT_NEON, buildLotNeon, lotLevel, lotPlan, setLotNeonLook } from '../game/lotNeon';
 import { walkingPhone, walkingLean } from '../game/render/budget';
@@ -1175,6 +1175,7 @@ async function main(page: Embed, o: MountOptions) {
     // the sky, the sun's shadow box round you, the flare
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;   // (at the step out of the car and back: CabinStep.ts)
     // (every frame: the drive writes the same uniforms until the step out)
     LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);

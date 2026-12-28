@@ -1,5 +1,5 @@
 import { STEP_HOLD } from '../../../game/StepHold';
-import { THRESHOLD } from '../../../game/CabinStep';
+import { STEP_SKY_NIGHT, THRESHOLD } from '../../../game/CabinStep';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
 // fictional sports bar at the real spot on South Claudina Way in Anaheim, built in code; the streets, the I-5 and the
@@ -242,6 +242,7 @@ async function main(page: Embed, options: MountOptions) {
   // the lot heads' glow, and the pool of light on the ground under each (the asphalt's dark albedo swallows the baked
   // light, as at Lot 57): one draw call each
   let pools!: THREE.Mesh;
+  const POOL_FADE = 0.85;
   {
     const heads = kit.emitters.filter((e) => e.ch === 1 && (e.down ?? 0) > 1.5);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(heads.map((e) => [e.x, e.y + 0.08, e.z]).flat(), 3)); g.computeBoundingSphere();
@@ -1154,6 +1155,7 @@ async function main(page: Embed, options: MountOptions) {
     if (view === 'overhead') cutNow = setOverheadCut();
     env.compactRain = quality !== 'ultra';
     env.update(dt, live ? new Date() : simDate);
+    if (embed?.crossing && quality !== 'low') env.hemi.intensity *= 1 + (STEP_SKY_NIGHT - 1) * embed.crossing.byCar * night;   // (at the step out of the car and back: CabinStep.ts)
     // (every frame: the drive writes the same uniforms until the step out)
     LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(view === 'overhead' ? overhead.target.x : player.x, player.y, view === 'overhead' ? overhead.target.z : player.z), camera, now / 1000, dt);
@@ -1166,8 +1168,8 @@ async function main(page: Embed, options: MountOptions) {
     if (frames) barLook.bakeStep();
     else if (embed?.crossing) { warmup?.rest(); uploadAhead(renderer, scene, camera); }   // (the first frame after Get out: its maps before its draws, lot-warmup.ts)
     // HD and Ultra: the lamps' light on the ground lies over the aisle's asphalt too (1.6 cm: seen from close by, that one
-    // covered it up to a straight line beside your car), and comes up as your eye leaves the drive's light (none at the swap)
-    pools.position.y = quality === 'low' ? 0 : 0.012; mats.pool.opacity = night * 0.5 * (quality === 'low' ? 1 : 1 - STEP_LOOK.k);
+    // covered it up to a straight line beside your car), and comes up as you leave the car (at the swap the asphalt is as the drive shows it)
+    pools.position.y = quality === 'low' ? 0 : 0.012; mats.pool.opacity = night * 0.5 * (quality === 'low' ? 1 : 1 - POOL_FADE * (embed?.crossing?.byCar ?? 0));
     STEP_HOLD.aim('walk', camera);
     render();
     if (embed?.crossing && quality !== 'low') { const c = embed.crossing; if (c.returning && c.active && c.progress === THRESHOLD) STEP_HOLD.take(renderer.domElement, 'drive'); else STEP_HOLD.shown('walk', dt); }   // (StepHold.ts)
