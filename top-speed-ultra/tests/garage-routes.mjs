@@ -193,7 +193,7 @@ try {
     await o.locator('[data-wear]').nth(1).evaluate((b) => b.click()); await o.waitForTimeout(500); const b = await st(); is([b.worn, b.body, b.car, b.on, b.sheen], [['false', 'true'], 'oc_vespera', 'rossini-gt', 'oc_vespera', 0], 'put on');
     await o.locator('.gcell[data-car="oc_vespera"] .drive-car').evaluate((b) => b.click()); await o.waitForTimeout(600); const c = await st(); is([c.car, c.on, c.tick], ['rossini-corsa', 'oc_vespera', 'oc_vespera'], 'Drive');
     await o.screenshot({ path: path.join(out, 'vespera-worn.jpg'), type: 'jpeg', quality: 80 });
-    expect(/Worn in Free Drive\. In Pursuit the Tempesta drives in its own body/.test((await words(o, '.gcell[data-car="oc_vespera"]')).replace(/Rossini /g, '')), 'the card doesn\'t say that Pursuit drives the plain Tempesta');
+    expect(/In Free Drive your Tempesta wears.*In Pursuit the Tempesta drives in its own body/s.test((await words(o, '.gcell[data-car="oc_vespera"]')).replace(/Rossini /g, '')), 'the card doesn\'t say that Pursuit drives the plain Tempesta');
     await o.locator('[data-wear]').nth(0).evaluate((b) => b.click()); await o.waitForTimeout(500); const d = await st(); is([d.worn, d.body, d.car, d.tick], [['true', 'false'], '', 'rossini-corsa', 'rossini-corsa'], 'taken off');
   });
   await check('yours: Aurora from Rewards is worn at a tap, and another paint takes it off again', async () => {

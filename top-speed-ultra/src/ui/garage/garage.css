@@ -267,6 +267,7 @@
 #gx#gx .gx-need b { display: block; color: #fff; font: 600 15px/1.25 var(--f-x); }
 #gx#gx .gx-need span { font: 400 13px/1.35 var(--f-x); }
 #gx#gx .gx-wear { margin-top: 14px; }
+#gx#gx .gx-where { margin-top: 9px; }
 #gx#gx .gx-wear > p { color: #fff; font: 600 15px/1.2 var(--f-x); }
 #gx#gx .gx-wear > div { display: flex; gap: 8px; margin-top: 9px; }
 #gx#gx .gx-wear button { position: relative; flex: 1; height: 84px; overflow: hidden; border-radius: 12px; background: #04050c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
