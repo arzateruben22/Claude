@@ -3152,8 +3152,8 @@ await group('modes', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'menu-garage-1280.png') });
     await page.locator('.nx-t [data-tab="race"]').click();   // (the Race tab goes back)
     await page.waitForSelector('.sheet.home .modes');
-    expect(r.menu && g.cards > 0 && g.slots === g.cards, `slots: ${JSON.stringify([r, g])}`);
-    return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot`;
+    expect(r.menu && g.cards > 0 && g.slots === g.cards - 1, `slots: ${JSON.stringify([r, g])}`);
+    return `menu slot present; ${g.slots} of ${g.cards} garage cards have an unlock slot (not the OC Vespera, a body)`;
   });
 });
 
@@ -4535,7 +4535,7 @@ await group('progression', async (use) => {
         const cards = [...panel.querySelectorAll('.gcell.car')];
         return {
           names: cards.map((c) => c.querySelector('.carhead b').textContent),
-          chip: panel.querySelector('h2 .chip')?.textContent ?? '',
+          chip: document.querySelector('#gx-head h2 .chip')?.textContent ?? '',
           drive: cards.filter((c) => [...c.querySelectorAll('button, em')].some((b) => /^(Drive|Driving it)$/.test(b.textContent))).length,
           shop: [...panel.querySelectorAll('.gcell.car button, .gcell.car em, .gcell.car .gate-text')].map((b) => b.textContent).filter((t) => /^(Locked|Unlocks at)/.test(t)),
         };
@@ -4585,9 +4585,10 @@ await group('progression', async (use) => {
     });
     expect(!s0.vehicles.includes('vela-e'), `the profile already owns the Vela: ${JSON.stringify(s0)}`);
     // (2026-12-01: six cards, the Rossini Scarlatta the sixth: locked with the others, and owner mode drives it too)
-    expect(off.names.includes('Vela E') && off.names.length === 6 && off.names.includes('OC Hypercar') && off.names[0] === 'Folata' && off.names[5] === 'OC Hypercar' && !off.chip && off.shop.length >= 4, `owner mode off lists ${off.names.join(', ')}, chip "${off.chip}", locked lines ${off.shop.length}`);
-    expect(on.chip === 'Owner mode' && on.names.includes('Vela E') && on.names.includes('OC Hypercar') && on.names.includes('Rovente') && on.names.length === 6, `owner mode on lists ${on.names.join(', ')}, chip "${on.chip}"`);
-    expect(on.drive === on.names.length && on.shop.length === 0, `owner mode: ${on.drive} of ${on.names.length} cards drivable, shop buttons ${on.shop.join(', ')}`);
+    // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, seven in all; it is a body from Rewards, which owner mode doesn't hand out)
+    expect(off.names.includes('Vela E') && off.names.length === 7 && off.names.includes('OC Hypercar') && off.names[0] === 'Folata' && off.names[4] === 'OC Vespera' && off.names[6] === 'OC Hypercar' && !off.chip && off.shop.length >= 4, `owner mode off lists ${off.names.join(', ')}, chip "${off.chip}", locked lines ${off.shop.length}`);
+    expect(on.chip === 'Owner mode' && on.names.includes('Vela E') && on.names.includes('OC Hypercar') && on.names.includes('Rovente') && on.names.length === 7, `owner mode on lists ${on.names.join(', ')}, chip "${on.chip}"`);
+    expect(on.drive === on.names.length - 1 && on.shop.length === 0, `owner mode: ${on.drive} of ${on.names.length} cards drivable, shop buttons ${on.shop.join(', ')}`);
     expect(s1.car === 'vela-e' && s1.built === 'vela-e' && s1.top > s0.top, `picked the Vela: car ${s1.car}, built ${s1.built}, top ${fmt(s1.top)} vs ${fmt(s0.top)} m/s`);
     expect(s1.saved === s0.saved && !s1.vehicles.includes('vela-e') && s1.chosen === s0.chosen, `the profile changed: ${s1.vehicles.join(',')} / ${s1.chosen}`);
     expect(pick === 'Vela E', `the menu's Car pick says ${pick}`);
@@ -4623,7 +4624,7 @@ await group('progression', async (use) => {
       await pg.waitForSelector('.panel.profile .gcell.car', { timeout: BOOT_MS });
       return pg.evaluate(() => {
         const g = window.__game, card = [...document.querySelectorAll('.panel.profile .gcell.car')].find((c) => c.querySelector('.carhead b').textContent === 'OC Hypercar');
-        return { owner: g.settings.owner, chip: document.querySelector('.panel.profile h2 .chip')?.textContent ?? '', car: g.carId, drive: !!card?.querySelector('button[aria-label="Drive the OC Hypercar"]') };
+        return { owner: g.settings.owner, chip: document.querySelector('#gx-head h2 .chip')?.textContent ?? '', car: g.carId, drive: !!card?.querySelector('button[aria-label="Drive the OC Hypercar"]') };
       });
     };
     const a = await boot('');
@@ -4758,7 +4759,7 @@ await group('progression', async (use) => {
       return { order: cards.map((x) => x.dataset.car), n: cards.length, labels: cards.map((x) => x.getAttribute('aria-label')), centred: c?.dataset.car, driving: g.carId, mid: Math.abs((cr.left + cr.right) / 2 - (tr.left + tr.right) / 2),
         canvas: !!c.querySelector('.car-stage canvas, .fe-stage canvas'), live: g.revealState.live && g.revealState.built && g.cardShows === 'live', px: c.querySelector('.car-stage canvas, .fe-stage canvas')?.width ?? 0, stages: document.querySelectorAll('.car-track .car-stage:not(.car-ph) canvas, .car-track .fe-stage canvas').length, stills: document.querySelectorAll('.car-track .car-still').length, show: g.revealShow, frames: g.revealState.frames,
         locks: Object.fromEntries(cards.filter((x) => x.querySelector('.car-lock')).map((x) => [x.dataset.car, x.querySelector('.car-lock').textContent])),
-        owned: [...g.profile.p.vehicles], missing: g.ownerMode ? [] : cards.filter((x) => !g.profile.p.vehicles.includes(x.dataset.car) && !x.querySelector('.car-lock')).map((x) => x.dataset.car), drive: cards.map((x) => [...x.querySelectorAll('button, em')].map((b) => b.textContent.trim()).filter((t) => /^(Drive|Driving it|Locked|Not unlocked)/.test(t)).length),
+        owned: [...g.profile.p.vehicles], missing: g.ownerMode ? [] : cards.filter((x) => x.dataset.car !== 'oc_vespera' && !g.profile.p.vehicles.includes(x.dataset.car) && !x.querySelector('.car-lock')).map((x) => x.dataset.car), drive: cards.filter((x) => x.dataset.car !== 'oc_vespera').map((x) => [...x.querySelectorAll('button, em')].map((b) => b.textContent.trim()).filter((t) => /^(Drive|Driving it|Locked|Not unlocked)/.test(t)).length),
         cast: { h: cb.height, stacked: sm.bottom <= nm.top + 1, label: cast.getAttribute('aria-label') }, count: document.querySelector('.car-count').textContent, side: document.documentElement.scrollWidth > innerWidth };
     });
     const r0 = await read();
@@ -4767,7 +4768,8 @@ await group('progression', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'garage-carousel-1280.png') });
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
     // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
-    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', 'rossini-corsa', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
+    // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, with its own way to unlock and no lock line or Drive until it is)
+    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
     // the neighbours: stills of their own models (owner, 2026-11-24: "make the car selection display the cars"), each drawn
@@ -4780,8 +4782,8 @@ await group('progression', async (use) => {
     for (const [id, t] of Object.entries(r0.locks)) expect(!r0.owned.includes(id) && (id === 'rossini-scarlatta' ? /^Chad Pack · 18\+$/.test(t) : id === 'rossini-corsa' ? /^After Hours Cases · Epic$/.test(t) : /^Opens at \d+ mi$/.test(t) || /Founders' Road/.test(t)), `${id}'s lock chip: "${t}"`);
     expect(r0.missing.length === 0 && Object.keys(r0.locks).length > 0, `lock chips: ${JSON.stringify(r0.locks)}, a locked car without one: ${r0.missing.join()}`);
     expect(r0.cast.h >= 44 && r0.cast.stacked && /^Character: /.test(r0.cast.label), `the character card: ${JSON.stringify(r0.cast)}`);
-    // the next arrow, then the keys
-    await page.getByRole('button', { name: 'Next car', exact: true }).click();
+    // the next car's small card (owner, 2026-12-27: the rail; the two arrows stay beside it on a wide screen only), then the keys
+    await page.locator('.gx-rail [aria-selected="true"] + [role="tab"]').click();
     await page.waitForFunction((d) => document.querySelector('.car-track > .gcell.car.centred')?.dataset.car !== d, r0.driving, { timeout: 30000 });
     const r2 = await read();
     await page.waitForFunction((id) => window.__game.revealShow?.car === id || (id === 'oc-hyper' && window.__game.revealState.open), r2.centred, { timeout: 900000, polling: 500 });
@@ -4864,9 +4866,10 @@ await group('progression', async (use) => {
       const ids = await game(pg, () => [...document.querySelectorAll('.car-track > .gcell.car')].map((x) => x.dataset.car));
       const at0 = ids.indexOf(await game(pg, () => document.querySelector('.car-track > .gcell.car.centred').dataset.car));
       await phase('swipe');
-      const next = pg.getByRole('button', { name: 'Next car', exact: true }), prev = pg.getByRole('button', { name: 'Previous car', exact: true });
-      for (let i = at0; i < ids.length - 1; i++) { await next.click(); await pg.waitForTimeout(350); }
-      for (let i = ids.length - 1; i > 0; i--) { await prev.click(); await pg.waitForTimeout(350); }
+      // (owner, 2026-12-27: a phone has the rail of small cards in place of the two arrows)
+      const to = (i) => pg.locator(`[data-tab-car="${ids[i]}"]`).click();
+      for (let i = at0; i < ids.length - 1; i++) { await to(i + 1); await pg.waitForTimeout(350); }
+      for (let i = ids.length - 1; i > 0; i--) { await to(i - 1); await pg.waitForTimeout(350); }
       await pg.waitForTimeout(2500);
       await phase('theme');
       await game(pg, () => window.__updateSettings({ theme: 'dark' }));
@@ -6495,17 +6498,19 @@ await group('phone', async (use) => {
   });
   // hypercar M6: the Founder Edition's garage card at phone size: its reveal stage sits inside the card at 16:9 and plays,
   // the caption and the Replay button don't collide, and nothing scrolls sideways
+  // (owner, 2026-12-27: the card's window is as wide as the card and taller than 16:9 lets it be, so the picture, still at its
+  // true 16:9, fills it from edge to edge and its sides are cut)
   // (2026-12-22: a player without the car sees the car they can earn: the Founder Edition's stage was there until then)
   const LOCKED_CARD = 'the hypercar\'s locked garage card at 390 × 844: the free car in Platinum, never the Founder Edition as the prize; one line says what the Store\'s adds';
   await check(LOCKED_CARD, async () => {
     const was = await game(page, () => { const g = window.__game, w = g.settings.owner; g.updateSettings({ ...g.settings, owner: false }); return w; });
     await page.locator('.mp-carline').click();
-    await page.waitForSelector('.gcell.car.founder'); await centreCar(page, 'oc-hyper'); await page.waitForTimeout(800);
+    await page.waitForSelector('.gcell.car.founder'); await centreCar(page, 'oc-hyper'); await page.waitForFunction(() => window.__game.revealShow?.car === 'oc-hyper', null, { timeout: 60000, polling: 250 });
     await page.screenshot({ path: path.join(OUT, 'phone-garage-hypercar-locked.png') });
-    const r = await game(page, () => { const c = document.querySelector('.gcell.car.founder'), t = (q) => c.querySelector(q)?.textContent ?? ''; return { ed: window.__game.hypercarEdition, all: c.textContent, ways: t('.car-ways'), chips: [...c.querySelectorAll('.chip')].map((x) => x.textContent).join('|'), blurb: [...c.querySelectorAll('.car-more p, .blurb')].map((x) => x.textContent).join(' '), stage: !!c.querySelector('.fe-stage, .fe-cap, .fe-replay, .fe-more, .car-plate'), paint: c.querySelector('.carhead .paint').style.background, shown: c.querySelector('.car-ways')?.getBoundingClientRect().height ?? 0, side: document.documentElement.scrollWidth > innerWidth }; });
+    const r = await game(page, () => { const c = document.querySelector('.gcell.car.founder'), t = (q) => c.querySelector(q)?.textContent ?? ''; return { ed: window.__game.hypercarEdition, all: c.textContent, ways: t('.car-ways'), chips: [...c.querySelectorAll('.chip')].map((x) => x.textContent).join('|'), blurb: [...c.querySelectorAll('.car-more p, .blurb')].map((x) => x.textContent).join(' '), stage: !!c.querySelector('.fe-stage, .fe-cap, .fe-replay, .fe-more, .car-plate'), paint: window.__game.revealShow?.paint, shown: c.querySelector('.car-ways')?.getBoundingClientRect().height ?? 0, side: document.documentElement.scrollWidth > innerWidth }; });
     await leave(page);
     if (was) await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: true }); });
-    expect(r.ed === null && !r.stage && !/Founder Edition/i.test(r.chips) && /rgb\(230, 232, 234\)/.test(r.paint), JSON.stringify(r).slice(0, 700));
+    expect(r.ed === null && !r.stage && !/Founder Edition/i.test(r.chips) && r.paint === 0xe6e8ea, JSON.stringify(r).slice(0, 700));
     expect(r.ways === 'Free by driving, or in the Store. The Founder Edition, in the Store only, adds a number, Glacier Silver, Founder Ice, Founder Fire, a wheel emblem of its own and Ultra graphics.' && r.shown > 0 && !/Founder Edition/.test(r.all.replace(r.ways, '')) && /Unleashed in Free Drive/.test(r.all) && !/Prototype/.test(r.all) && !r.side, JSON.stringify(r).slice(0, 700));
     return r.ways;
   });
@@ -6525,12 +6530,12 @@ await group('phone', async (use) => {
       // stage's own caption: either names the edition)
       const capOn = getComputedStyle(document.querySelector('.fe-cap')).display !== 'none';
       const named = /founder edition/i.test(document.querySelector('.gcell.car.founder .carhead, .gcell.car.founder .car-info')?.textContent ?? '');
-      return { stage: box('.fe-stage'), card: box('.gcell.car.founder'), cap: box('.fe-cap'), capOn, named, btn: box('.fe-replay'), w: innerWidth, side: document.documentElement.scrollWidth > innerWidth, state: window.__game.revealState };
+      return { stage: box('.gcell.car.founder .gx-art'), pic: box('.gcell.car.founder .car-live'), card: box('.gcell.car.founder'), cap: box('.fe-cap'), capOn, named, btn: box('.fe-replay'), w: innerWidth, side: document.documentElement.scrollWidth > innerWidth, state: window.__game.revealState };
     });
     await leave(page);
     await game(page, () => { const g = window.__game; g.updateSettings({ ...g.settings, owner: false }); });
-    const { stage: st, card, cap, btn } = r, hit = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
-    expect(st.l >= card.l && st.r <= card.r && st.l >= 0 && st.r <= r.w && Math.abs((st.r - st.l) / (st.b - st.t) - 16 / 9) < 0.03, `stage ${JSON.stringify(st)} in card ${JSON.stringify(card)}`);
+    const { stage: st, pic, card, cap, btn } = r, hit = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
+    expect(st.l >= card.l && st.r <= card.r && st.l >= 0 && st.r <= r.w && Math.abs((pic.r - pic.l) / (pic.b - pic.t) - 16 / 9) < 0.03 && pic.l <= st.l + 0.5 && pic.r >= st.r - 0.5 && pic.b >= st.b - 0.5, `stage ${JSON.stringify(st)}, its picture ${JSON.stringify(pic)}, in card ${JSON.stringify(card)}`);
     expect((r.capOn ? !hit(cap, btn) && cap.l >= st.l : r.named) && btn.b - btn.t >= 36 && btn.r <= st.r, `caption ${r.capOn ? JSON.stringify(cap) : 'hidden, the edition ' + (r.named ? 'named under the car' : 'NOT named on the card')}, Replay ${JSON.stringify(btn)}`);
     expect(!r.side, 'the page scrolls sideways');
     expect(r.state.built && r.state.frames > 0 && r.state.calls > 0, `stage: ${JSON.stringify(r.state)}`);
@@ -9562,23 +9567,27 @@ await group('store-founders', async (use) => {
     await page.locator('.fc-card').first().waitFor();
   };
   const carNow = () => game(page, () => { const g = window.__game, c = g.car.config; return { car: c.car, paint: c.paint, finish: c.finish ?? null, caliper: c.caliper ?? null, show: g.revealShow?.look?.id ?? null, showPaint: g.revealShow?.paint ?? null }; });
-  await check('founders: the garage\'s Paint tab lists the five finishes, locked, five across on a phone with every name readable; a tap on one opens the store on the Founders package', async () => {
+  await check('founders: the garage\'s Paint tab shows the five finishes in the one tray, locked, with every name readable; a tap on one tries it on and says how to get it, and one more opens the store on the Founders package', async () => {
     expect(FIN.length === 5 && FIN.map((e) => e.name).join(', ') === 'Obsidian, Glacier, Afterglow, Evergreen, Solar Flare', `cosmetics.json: ${FIN.map((e) => e.name).join(', ')}`);
     await paintTab();
-    const r = await game(page, () => { const cs = [...document.querySelectorAll('.fc-card')], row = document.querySelector('.fc-row').getBoundingClientRect(); return {
+    const r = await game(page, () => { const cs = [...document.querySelectorAll('.fc-card')], row = document.querySelector('.gx-tray').getBoundingClientRect(); return {
       names: cs.map((c) => c.querySelector('.fc-name').textContent), locked: cs.filter((c) => c.classList.contains('locked')).length, radios: cs.filter((c) => c.getAttribute('role') === 'radio' && c.getAttribute('aria-checked') === 'false').length,
-      oneRow: cs.every((c) => Math.abs(c.getBoundingClientRect().top - cs[0].getBoundingClientRect().top) < 2), inside: cs.every((c) => c.getBoundingClientRect().left >= row.left - 1 && c.getBoundingClientRect().right <= row.right + 1 && c.getBoundingClientRect().right <= innerWidth),
-      fits: cs.every((c) => { const n = c.querySelector('.fc-name'); return n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().height > 8; }), ink: getComputedStyle(cs[0].querySelector('.fc-name')).color,
-      art: cs.filter((c) => { const b = c.querySelector('svg.fc-art').getBoundingClientRect(); return b.width >= 56 && b.height >= 56; }).length, labels: cs.map((c) => c.getAttribute('aria-label')), note: document.querySelector('.fc-note')?.textContent ?? '' }; });
+      inside: cs.every((c) => c.getBoundingClientRect().left >= row.left - 1 && c.getBoundingClientRect().right <= row.right + 1 && c.getBoundingClientRect().right <= innerWidth),
+      fits: cs.every((c) => { const n = c.querySelector('.fc-name'); return n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().height > 8 && parseFloat(getComputedStyle(n).fontSize) >= 12; }), ink: getComputedStyle(cs[0].querySelector('.fc-name')).color,
+      art: cs.filter((c) => { const b = c.querySelector('.pt').getBoundingClientRect(); return b.width >= 56 && b.height >= 30; }).length, epic: cs.filter((c) => c.querySelector('.gx-pip')?.naturalWidth).length, labels: cs.map((c) => c.getAttribute('aria-label')) }; });
     expect(r.names.join(', ') === 'Obsidian, Glacier, Afterglow, Evergreen, Solar Flare' && r.locked === 5 && r.radios === 5, `cards: ${JSON.stringify(r).slice(0, 300)}`);
-    expect(r.oneRow && r.inside && r.fits && r.art === 5, `phone row: one row ${r.oneRow}, inside ${r.inside}, names fit ${r.fits}, ${r.art} pictures`);
+    expect(r.inside && r.fits && r.art === 5 && r.epic === 5, `phone tray: inside ${r.inside}, names fit ${r.fits}, ${r.art} colours, ${r.epic} badges`);
     // the cards are dark in every theme, so their names are light whatever the theme's ink is
     const [cr, cg, cb] = r.ink.match(/\d+/g).map(Number);
     expect(Math.min(cr, cg, cb) > 200, `the names' colour on the dark cards: ${r.ink}`);
-    expect(r.labels.every((l) => /calipers\. Comes with the Founders package$/.test(l)) && /Founders package in the Store/.test(r.note) && /Looks only/.test(r.note), `labels: ${r.labels[0]}; note: ${r.note}`);
-    await page.locator('.fc-card').first().click();
+    expect(r.labels.every((l) => /, Epic, not yours yet$/.test(l)), `labels: ${r.labels[0]}`);
+    const worn = await ownedIds(page); await page.locator('.fc-card').first().click();
+    // (owner, 2026-12-27: the first tap tries it on, and nothing is worn or bought by it)
+    const t = await game(page, () => ({ get: document.querySelector('.gx-get').textContent, stage: document.querySelector('.style-stage').textContent, on: document.querySelectorAll('.fc-card.on').length, equipped: localStorage.getItem('ocu.store.equipped'), detail: document.querySelector('.fc-detail')?.textContent ?? '', note: [...document.querySelectorAll('.gx-note')].map((x) => x.textContent).join(' ') }));
+    expect(/Not yours yet/.test(t.get) && /With the Founders package, in the Store/.test(t.get) && /Trying it on/.test(t.stage) && t.on === 0 && !t.equipped && !worn.length && /calipers\.$/.test(t.detail) && /Looks only/.test(t.note), JSON.stringify(t));
+    await page.locator('[data-get]').click();
     await page.locator('.store-panel [data-sku="founders-package"]').waitFor();
-    return `${r.names.join(', ')}; five across, ${r.art} pictures; a tap opened the store`;
+    return `${r.names.join(', ')}; ${r.art} colours, ${r.epic} badges; a tap: "${t.get}", and its button opened the store`;
   });
   await check('founders: bought in test mode at the checkout ($4.99, the owner\'s price of 2026-12-15; nothing charged): the five finishes, the badge, the frame and the roll are granted', async () => {
     await page.locator('.store-panel [data-sku="founders-package"]').getByRole('button', { name: /^Buy Founders Package/ }).click();
@@ -9596,7 +9605,7 @@ await group('store-founders', async (use) => {
     expect(!missing.length, `not granted: ${missing.join(', ')}`);
     await sheet.getByRole('button', { name: 'Done' }).click();
     const card = (await page.locator('.store-panel [data-sku="founders-package"]').innerText()).replace(/\s+/g, ' ');
-    expect(/Owned/i.test(card) && /Pick a finish in the Garage, on the Paint tab/i.test(card), `the card after buying: ${card.slice(-260)}`);
+    expect(/Owned/i.test(card) && /Pick a finish in the Garage, under Paint & Wheels/i.test(card), `the card after buying: ${card.slice(-260)}`);
     await game(page, () => window.__store.close());
     await leave(page).catch(() => {});
     return `${want.length} of ${want.length} entitlements; checkout lines: ${lines.slice(0, 2).join(' | ')}`;
@@ -10877,13 +10886,13 @@ await group('economy-garage', async (use) => {
     expect(r.glow && r.chip === 'Just unlocked' && r.gate === 'Unlocked at 50 mi', JSON.stringify(r));
     expect(r.hyChip === "Earned · Founders' Road" && !r.fe && /Drive|Driving it/.test(r.hyBtn), JSON.stringify(r));
     // the earned car shows none of the paid edition's extras on its garage card
-    const fx = await game(page, () => { const hy = document.querySelector('.gcell[data-car="oc-hyper"]'), sw = hy.querySelector('.carhead .paint');
-      return { stage: !!hy.querySelector('.fe-stage, .fe-cap, .fe-replay') || /Founder/i.test(hy.querySelector('canvas')?.getAttribute('aria-label') ?? ''), replay: /Replay reveal/.test(hy.textContent), label: /FOUNDER EDITION|Founder Edition|No\. 0000/i.test(hy.textContent), text: hy.textContent.replace(/\s+/g, ' ').slice(0, 260), swatch: sw.style.background, title: sw.getAttribute('title') }; });
-    expect(!fx.stage && !fx.replay && !fx.label && !/ice/i.test(fx.title ?? ''), `the earned card carries the Founder Edition's extras: ${JSON.stringify(fx)}`);
-    const sw = (fx.swatch.match(/\d+/g) ?? []).map(Number);
-    expect(sw[0] === 0xe6 && sw[1] === 0xe8 && sw[2] === 0xea, `the header swatch is not the standard paint (Platinum): ${fx.swatch}`);
+    const fx = await game(page, () => { const hy = document.querySelector('.gcell[data-car="oc-hyper"]');
+      return { stage: !!hy.querySelector('.fe-stage, .fe-cap, .fe-replay') || /Founder/i.test(hy.querySelector('canvas')?.getAttribute('aria-label') ?? ''), replay: /Replay reveal/.test(hy.textContent), label: /FOUNDER EDITION|Founder Edition|No\. 0000/i.test(hy.textContent), text: hy.textContent.replace(/\s+/g, ' ').slice(0, 260) }; });
+    expect(!fx.stage && !fx.replay && !fx.label, `the earned card carries the Founder Edition's extras: ${JSON.stringify(fx)}`);
     // choosing it plays no Founder Ice reveal
     await centreCar(page, 'oc-hyper');   // (DRIVE is on the centred card of the carousel)
+    await page.waitForFunction(() => window.__game.revealShow?.car === 'oc-hyper', null, { timeout: 60000, polling: 250 });
+    const std = await game(page, () => window.__game.revealShow.paint); expect(std === 0xe6e8ea, `the card's car is not in the standard paint (Platinum): ${std.toString(16)}`);
     const pick = page.locator('.gcell[data-car="oc-hyper"]').getByRole('button', { name: /Drive the OC Hypercar/ }); expect(await pick.count() === 1, 'no Drive button on the earned card'); await pick.click();
     // (the showroom may show the earned car on its stage once its card is centred: the earned paint, no reveal, no wake)
     const rv = await game(page, () => ({ ...window.__game.revealState, show: window.__game.revealShow }));
@@ -10893,7 +10902,8 @@ await group('economy-garage', async (use) => {
     // the paint tab: Glacier Silver is not offered on the standard car; Marina Teal costs cash, the venue paints need their rung
     await game(page, () => { const g = window.__game; g.profile.p.car = 'oc-hyper'; g.applyCarChoice(); });
     await page.locator('.seg[aria-label="Garage"]').getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    const paints = await game(page, () => [...document.querySelectorAll('.paint-chip')].map((c) => c.textContent));
+    // (owner, 2026-12-27: a colour that isn't yours is tried on, and its card says how to get it: the price was on the swatch until then)
+    const paints = await game(page, async () => { const all = [...document.querySelectorAll('.gx-tray .paint-chip')], out = []; for (const c of all) { if (!c.classList.contains('locked')) { out.push(c.getAttribute('aria-label')); continue; } c.click(); await new Promise((r) => setTimeout(r, 120)); out.push(`${c.getAttribute('aria-label')}: ${document.querySelector('.gx-get').textContent}`); } return out; });
     expect(!paints.some((t) => /Glacier Silver/.test(t)) && paints.some((t) => /Marina Teal.*Buy · 800 cash/.test(t)) && paints.some((t) => /Diamond Amber.*Local legend at Diamond Boulevard/.test(t)) && paints.some((t) => /Vega Night.*Local legend at Vega & Vinnie's/.test(t)), `paints: ${paints.join(' | ')}`);
     await game(page, () => { const g = window.__game; g.profile.p.car = 'rossini-gt'; g.applyCarChoice(); });
     await leave(page);
