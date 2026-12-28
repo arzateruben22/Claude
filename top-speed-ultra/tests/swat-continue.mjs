@@ -140,4 +140,13 @@ await check('a bust on the rims: the continue gives you tyres again, and your sp
   }
   return rows.join(', ');
 });
+await check('a bust just past a spike strip: the strip you had driven over is not on the road ahead again, one you had not reached still is, and it bites', async () => {
+  const v = 82; await run(9000, 82, 2); g.chase.wall.list.forEach((w) => { w.live = false; }); g.chase.wall.arm(false); for (let i = 0; i < 6; i++) { hold(82); g.pur.bust = g.pur.under = 0; frame(60); }
+  const X = g.chase, sn = H.run.snap, s0 = sn.s, all = (1 << p.lanes) - 1; expect(sn.ok, 'no place to go back to');
+  const old = X.strips.lay(p, g.phys.s + 20, all, false, false, 'wave', g.view(), X.t), next = X.strips.lay(p, g.phys.s + 230, all, false, false, 'wave', g.view(), X.t); let n = 0; while (!old.passed && n++ < 60) { hold(v); g.pur.bust = g.pur.under = 0; frame(60); }
+  expect(old.passed && old.live, 'the strip was not driven over'); g.traffic.addPatrol(p, g.phys.s - 25, 2, 18); g.pur.t = 200; g.pur.free = 0; n = 0; while (!H.run.hold && !g.over && n++ < 240) { hold(12); g.pur.free = 0; g.pur.bust = Math.max(g.pur.bust, 0.97); frame(60); }
+  expect(H.run.hold && old.live, `no card with the strip still there (${g.why})`); sn.s = s0; sn.v = v; H.game.continueChase(); hold(v); frame(60);
+  const ahead = X.strips.list.filter((k) => k.live && k.passed && k.s > g.phys.s); expect(!ahead.length, `a used strip burns ${ahead[0] && (ahead[0].s - g.phys.s).toFixed(0)} m ahead of you`);
+  expect(next.live && !next.passed, 'the strip further on went too'); for (let i = 0; i < 6 * 60 && !next.passed; i++) { g.pur.bust = 0; hold(v); frame(60); } expect(next.hit && X.tyres.flat > 0, 'the strip further on did not bite'); return `the next one, ${(next.s - s0).toFixed(0)} m on, bites`;
+});
 console.log(`${pass} of ${pass + fail} passed`); process.exit(fail ? 1 : 0);
