@@ -518,7 +518,8 @@ export class Stylizer {
       else if (!cut && st && (this.o.textures === 'flat' || (this.o.textures === 'auto' && quiet && !(lines && this.o.lines > 0)))) { tint = st.mean.clone(); t.color.multiply(tint); this.counts.flat++; }
       else if (this.o.textures === 'auto' && quiet) {
         t.map = s.map; defines.RETRO_LINES = this.o.lines.toFixed(3); mine.uRetroMean = { value: st!.mean.clone() }; this.counts.flat++;
-      } else { t.map = s.map; defines.RETRO_POSTER = ''; this.counts.poster++; }
+      } else { t.map = s.map; if (m.userData.retroExact !== true) defines.RETRO_POSTER = '';   // (retroExact: a sheet of flat colours already, the OC Halo's trim: stepping them turned cream pink and the floor olive)
+        this.counts.poster++; }
     };
     mapLook();
     // glossy and metal parts and glass: a hard specular spot; glass (see-through, keeping its blend and tint) a rim of
@@ -529,7 +530,10 @@ export class Stylizer {
     const glass = /glass/i.test(m.name) || (m.transparent && m.opacity < 0.5 && rough < 0.1 && !s.map);
     const env = Math.min(1.5, Math.max(0, s.envMapIntensity ?? 1));
     const chrome = !glass && metal > 0.8 && rough < 0.25;
-    if (glass || coat > 0.3 || rough < 0.3 || metal > 0.5) {
+    // (a lit display, all its picture in the emissive map over black: no spot. On a flat face the hard spot is all or nothing, and with
+    // the sun or the moon behind you it lay over the whole screen, flat light grey under its white text)
+    const display = !!s.emissiveMap && !s.map && s.color.r + s.color.g + s.color.b === 0;
+    if (!display && (glass || coat > 0.3 || rough < 0.3 || metal > 0.5)) {
       defines.RETRO_SPEC = glass || coat > 0.3 ? '0.985' : '0.96';
       defines.RETRO_SPEC_K = (glass ? 0.22 * Math.min(1, env) : 0.22).toFixed(3);
     }

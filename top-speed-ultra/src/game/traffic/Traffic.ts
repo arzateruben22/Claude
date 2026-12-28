@@ -50,7 +50,7 @@ export interface TrafficCar {
 /** a spike strip, as the traffic knows it: across the lanes of `mask`, and the shoulders */
 type Spikes = { live: boolean; path: Path | null; s: number; mask: number; left: boolean; right: boolean };
 // (the units' way round one: s before it they start, m of air beside it, what going by on a shoulder counts for in m, m/s and m/s2 sideways, m/s2 its brakes)
-const DODGE = { brake: 12, see: 4, room: 0.3, shoulder: 4, lat: 6, push: 14 };
+const DODGE = { most: 18, brake: 12, see: 4, room: 0.3, shoulder: 4, lat: 6, push: 14 };
 export interface UnitOrder { v: number; d: number; lat: number }
 /** which of the traffic's bodies each kind of unit wears (buildClasses' order): the patrol car, the heavy SUV, the armoured truck */
 export const UNIT_CLASS = { patrol: 0, suv: 1, truck: 5 } as const;
@@ -200,13 +200,18 @@ export class Traffic {
   aroundStrips(dt: number, player: PlayerView, first: number) {
     for (const c of this.copList) {
       const p = c.path;
-      if (c.order || c.off || p !== player.path || c.s > player.s) { c.dodge = 0; continue; }
+      const here = p === player.path;
+      if (c.order || c.off) { c.dodge = 0; continue; }
       const cl = this.classes[c.cls], home = p.laneCenter(c.lane), was = c.dodge ?? 0;
       if (was && Math.abs(c.d - home - was) > 0.05) { c.dodge = 0; continue; }      // (round a corner meanwhile)
-      const aim = this.strips.length ? this.gapFor(c, p, cl.wid, cl.len, first) : undefined; if (aim === undefined && !was) continue;
+      // (one that gets ahead of you, or whose road you left, half way there makes for no gap any more: it finishes going back into its lane)
+      const aim = this.strips.length && here && c.s <= player.s ? this.gapFor(c, p, cl.wid, cl.len, first) : undefined; if (aim === undefined && !was) continue;
       let step = clamp((aim ?? home) - c.d, -3 * dt, 3 * dt); if (!step) continue;
       const to = p.at(Math.min(c.s, p.len), c.d + Math.sign(step) * 1.5, AT);
       for (const o of this.cars) if (o !== c && Math.hypot(o.x - to.x, o.z - to.z) < 5.5 && Math.hypot(o.x - to.x, o.z - to.z) < Math.hypot(o.x - c.x, o.z - c.z)) { step = 0; break; }
+      // (nor into you, level with it)
+      const y = c.d + Math.sign(step) * 1.5;
+      if (step && here && Math.abs(player.s - c.s) < (player.len + cl.len) / 2 + 4 && Math.abs(player.d - y) < (player.wid + cl.wid) / 2 + 0.6 && Math.abs(player.d - y) < Math.abs(player.d - c.d)) step = 0;
       if (!step) continue;
       c.d += step; c.dodge = c.d - home; if (Math.abs(c.dodge) < 1e-3) c.dodge = 0;
       const at = p.at(Math.min(c.s, p.len), c.d, AT); c.x = at.x; c.z = at.z; c.y = at.y; c.h = at.h - Math.atan2(step / dt, Math.max(c.v, 6));
@@ -214,13 +219,19 @@ export class Traffic {
   }
   /** the lanes a unit that joins at `s` doing `v` had better not join in: a strip lies across them before it could be out of them */
   barred(p: Path, s: number, v: number) { let m = 0; for (const x of this.strips) if (x.live && x.path === p && x.s > s - 6 && x.s - s < 3 * v) m |= x.mask; return m; }
+  /** a unit out of its lane round a strip that is really over `d`, or on its way there: its lane's number does not say so */
+  private stepped(o: TrafficCar, d: number, wid: number) {
+    if (o.aim === undefined && !o.dodge) return false;
+    const w = (this.classes[o.cls].wid + wid) / 2 + 0.2;
+    return Math.abs(o.d - d) < w || (o.aim !== undefined && Math.abs(o.aim - d) < w);
+  }
   /** one step sideways toward its gap (or back into a lane), never into anybody beside it */
   private sidestep(c: TrafficCar, list: TrafficCar[], player: PlayerView, playerHere: boolean, was: number, dt: number) {
     const cl = this.classes[c.cls], home = c.d, goal = c.aim ?? home, way = goal - was;
     let v = clamp(way * 2.4, -DODGE.lat, DODGE.lat); c.held = false;
     if (Math.abs(way) > 0.05) {
       const to = was + Math.sign(way) * Math.min(Math.abs(way), 1.2);
-      for (const o of list) if (o !== c && Math.abs(o.s - c.s) < (this.classes[o.cls].len + cl.len) / 2 + (o.cop && o.s < c.s ? 0.6 : 1.5)) {
+      for (const o of list) if (o !== c && Math.abs(o.s - c.s) < (this.classes[o.cls].len + cl.len) / 2 + (o.cop && o.s < c.s ? 0.6 : 1.5 + (o.cop ? Math.max(0, c.v - o.v) ** 2 / (2 * DODGE.brake) : 0))) {
         const w = (this.classes[o.cls].wid + cl.wid) / 2 + 0.2;
         if (Math.abs(o.d - to) < w && Math.abs(o.d - to) < Math.abs(o.d - was)) { v = 0; if (o.s >= c.s) c.held = true; }
       }
@@ -402,7 +413,9 @@ export class Traffic {
   private addUnit(p: Path, s: number, lane: number, v: number, blockFor: number, cls = 0) {
     const c = this.classes[cls];
     if (lane === 0 && this.shut(p, s, v) >= 0) return false;
-    for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
+    for (const o of this.cars) if (o.path === p && (o.lane === lane || o.to === lane || this.stepped(o, p.laneCenter(lane), c.wid)) && Math.abs(o.s - s) < (c.len + this.classes[o.cls].len) / 2 + 12) return false;
+    // (nor so close behind one its spikes have slowed that it could not brake for it)
+    if (this.strips.length && !blockFor) for (const o of this.cars) if (o.cop && !o.order && o.path === p && o.s > s && o.v < v && (o.lane === lane || o.to === lane || this.stepped(o, p.laneCenter(lane), c.wid)) && o.s - s - 5 < (v - o.v) ** 2 / (2 * DODGE.brake) + 4) return false;
     const at = p.at(s, p.laneCenter(lane)), d = p.laneCenter(lane);
     this.cars.push({ cls, path: p, s, d, v, v0: v, lane, from: lane, to: lane, t: -1, sig: 0, sigT: 0, acc: 0, ps: s, pd: d,
       spin: 0, decide: 0.5, hitT: 0, stopT: 0, color: new THREE.Color(UNIT_PAINT[cls]), side: 1, touched: -99, id: this.nextId++,
@@ -627,7 +640,7 @@ export class Traffic {
         let gap = 1e9, vl = 0, lead: TrafficCar | null = null;
         for (let j = i + 1; j < list.length; j++) {
           const o = list[j];
-          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)))) continue;
+          if (!(o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to || o.off && (astride(o, c.lane) || astride(o, c.to)) || this.stepped(o, path.laneCenter(c.lane), cl.wid) || c.to !== c.lane && this.stepped(o, path.laneCenter(c.to), cl.wid))) continue;
           gap = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; vl = o.v; lead = o; break;
         }
         let copA = COP_ACCEL;
@@ -691,11 +704,23 @@ export class Traffic {
         // through the gap beside a strip one at a time: behind whoever is in it, or making for it, ahead of this one
         if (c.aim !== undefined) {
           let g = 1e9, u = 0;
-          for (let j = i + 1; j < list.length; j++) { const o = list[j]; if (Math.abs((o.aim ?? o.d) - c.aim) < (this.classes[o.cls].wid + cl.wid) / 2 + 0.2) { g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; u = o.v; break; } }
+          for (let j = i + 1; j < list.length; j++) { const o = list[j]; const w = (this.classes[o.cls].wid + cl.wid) / 2 + 0.2; if (Math.abs((o.aim ?? o.d) - c.aim) < w || Math.abs(o.d - c.pd) < w) { g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; u = o.v; break; } }
           if (playerHere && Math.abs(player.d - c.aim) < (player.wid + cl.wid) / 2 + 0.2 && player.s > c.s) { const m = player.s - c.s - (player.len + cl.len) / 2; if (m < g) { g = m; u = player.v; } }
           // (somebody still in its way: slow enough to stop short of it)
           const m = this.toStrip - cl.len / 2 - 4; if (c.held && Math.abs(c.pd - c.aim) > DODGE.room && m > -4 && c.v * c.v > 2 * DODGE.brake * Math.max(0, m)) acc = Math.min(acc, -DODGE.brake * 1.15);
           if (g < 60) { const w = Math.max(0, 2 + c.v * 0.05 + (c.v * (c.v - u)) / (2 * Math.sqrt(aMax * B * 3))); acc = Math.min(acc, clamp(aMax * (1 - (w / Math.max(g, 0.5)) ** 2), -IDM.maxBrake, aMax)); }
+        }
+        // (and never into the back of one that is really there, wherever its lane's number says it is)
+        if (dodges && this.strips.length) for (let j = i + 1; j < list.length; j++) {
+          const o = list[j], g = o.s - c.s - (this.classes[o.cls].len + cl.len) / 2; if (g > 70) break;
+          if (!o.cop) continue;
+          const w = (this.classes[o.cls].wid + cl.wid) / 2, m = Math.abs(o.d - c.pd);
+          if (g < 0) { if (m < w - 0.1 && c.v > o.v - 4) acc = Math.min(acc, -8); continue; }      // (in it all the same: this one drops back out)
+          // (or it is about to cross in front of this one)
+          if (o.v >= c.v || (m >= w + 0.2 && !(o.aim !== undefined && (o.aim - c.pd) * (o.d - c.pd) < 0) && !(o.aim !== undefined && Math.abs(o.aim - c.pd) < w + 0.2))) continue;
+          const need = (c.v - o.v) ** 2 / (2 * Math.max(0.3, g - 1)); if (need > 6) acc = Math.min(acc, -Math.min(DODGE.most, need * 1.15));
+          // (one that brakes hard itself: room to stop behind where it will stop)
+          if (o.acc < -6 && (c.v * c.v - o.v * o.v) / (2 * DODGE.most) + 1.5 > g) acc = -DODGE.most;
         }
         if (c.stopT > 0) acc = Math.min(acc, -IDM.stopBrake);
         c.acc = acc;

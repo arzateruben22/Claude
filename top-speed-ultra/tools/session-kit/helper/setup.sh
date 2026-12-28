@@ -1,10 +1,10 @@
 #!/bin/bash
 # setup.sh: make a helper machine look like the main one (same paths), so that the briefs and job scripts work unchanged.
-#   bash top-speed-ultra/tools/session-kit/helper/setup.sh            once: paths, packages, the live version (v118) built as "the version before" (about 5 minutes)
+#   bash top-speed-ultra/tools/session-kit/helper/setup.sh            once: paths, packages, the live version (v120) built as "the version before" (about 5 minutes)
 #   bash .../setup.sh job <folder> <branch>                            a job's work folder (again: brings it up to date)
 set -e
 REPO=$(git rev-parse --show-toplevel); [ -e /home/user/Claude ] || ln -s "$REPO" /home/user/Claude
-S=/tmp/claude-0/s/578810119474/scratchpad; G=/home/user/Claude; T=$G/top-speed-ultra; W=$G/.claude/worktrees; LIVE=dc3bf1694
+S=/tmp/claude-0/s/578810119474/scratchpad; G=/home/user/Claude; T=$G/top-speed-ultra; W=$G/.claude/worktrees; LIVE=394613a8c
 mkdir -p $S/bin $S/locks $S/sun $W
 grep -q '^.claude/worktrees' $G/.git/info/exclude 2>/dev/null || echo '.claude/worktrees/' >> "$(git -C $G rev-parse --git-common-dir)/info/exclude"
 cp -n $T/tools/session-kit/bin/* $S/bin/ || true; chmod +x $S/bin/*

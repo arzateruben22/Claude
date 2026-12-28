@@ -6,7 +6,7 @@
 // The hand's own frame H (preview/hands-live.ts): millimetres, the origin at the wrist, x toward the thumb, y out of the back of the
 // hand, z up the arm; here it is the RIGHT hand, and arms.ts mirrors it for the left.
 import type { V3 } from './geo';
-import type { CastHandsId, HandsId, RealHandsId } from './real-hands';
+import { seatOf, type CastHandsId, type HandsId, type RealHandsId, type RingSpec } from './real-hands';
 import { castBone, castBones, castHeld, castHeldHand, castMovingHand, castRound } from './cast-hands';
 import { WHEEL_HANDS } from './wheel-hand-data';
 
@@ -21,7 +21,7 @@ export interface Held {
   /** the knuckles; each finger's first bone, then the four fingers' second ones (where it starts, its way, its back, its length); the forearm's outline, ring by ring from the wrist up */
   kn: V3[]; bone: number[][]; arm: V3[][]; data: string;
 }
-export interface WheelHands { unit: number; held: Record<RimKind, Held | /** the same as on that one */ RimKind>; move: { n: number; t: number; nn: number; nt: number; keys: MoveKey[]; bone: number[][][]; data: string }; /** how far the skin is from the bone round each ringed finger, 24 places from its back toward the thumb (mm) */ round: Record<string, number[]> }
+export interface WheelHands { unit: number; held: Record<RimKind, Held | /** the same as on that one */ RimKind>; move: { n: number; t: number; nn: number; nt: number; keys: MoveKey[]; bone: number[][][]; data: string }; /** how far the skin is from the bone under each ring (real-hands.ts seatOf), 24 places from the finger's back toward the thumb (mm) */ round: Record<string, number[]> }
 
 /** a hand's points: `look` per point the tone's multiplier (3), mm along the finger from the nearest fold, how deep the fold is, mm across; `part` 0 skin, 1..2 the nail from its cuticle to its free edge, 3 past it */
 export interface HandPoints { n: number; pos: Float32Array; look: Float32Array; part: Float32Array; idx: Uint16Array; nrm?: Float32Array; /** how many of the points, and of the triangles' corners, are skin (the nails come after them) */ skin: number; skinIdx: number }
@@ -65,4 +65,4 @@ export const boneOf = (id: HandsId, key: MoveKey, finger: number, joint = 0): { 
   return { o: [b[0], b[1], b[2]], d: [b[3], b[4], b[5]], n: [b[6], b[7], b[8]], l: b[9] };
 };
 const own = (id: RealHandsId, key: MoveKey): number[][] => { const W = WHEEL_HANDS[id]; return key === 'shared' || key === 'scarlatta' || key === 'thin' || key === 'halo' ? heldOf(id, key).bone : W.move.bone[W.move.keys.indexOf(key)]; };
-export const roundOf = (id: HandsId, hand: 'L' | 'R', finger: number, joint = 0) => finished(id) ? WHEEL_HANDS[id].round[`${hand}${finger}${joint ? 'b' : ''}`] : castRound(id as CastHandsId, finger, joint);
+export const roundOf = (id: HandsId, r: RingSpec) => finished(id) ? WHEEL_HANDS[id].round[seatOf(r)] : castRound(id as CastHandsId, r.finger, r.joint);

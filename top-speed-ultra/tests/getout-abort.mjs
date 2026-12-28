@@ -1,4 +1,4 @@
-// node tests/getout-abort.mjs [dist/top-speed-ultra.html] [--car=oc-hyper]
+// node --experimental-strip-types --no-warnings tests/getout-abort.mjs [dist/top-speed-ultra.html] [--car=oc-hyper] [--halo]
 // The step out of or into the car cut short (review, 2026-12-23): the walking page's graphics context lost on Drive on, and
 // a quit half way through Get out. Nobody is left to ease the step's ground stones, its thinned shadow and the dark light
 // strips back, so Game.leaveFoot does; before that the stones slid along the road under the car for the rest of the drive.
@@ -7,17 +7,19 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const html = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/top-speed-ultra.html';
-const car = (process.argv.find((a) => a.startsWith('--car=')) ?? '--car=oc-hyper').slice(6);
+const html = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'dist/top-speed-ultra.html';   // (--halo: the OC Halo, owned and worn, on the Vela E or with --car=rossini-gt; a build with its switch on)
+const car = (process.argv.find((a) => a.startsWith('--car=')) ?? (process.argv.includes('--halo') ? '--car=vela-e' : '--car=oc-hyper')).slice(6), halo = process.argv.includes('--halo');
+const { fresh } = await import('../src/ultra/rules.ts'), ledger = halo ? JSON.stringify({ ...fresh(Date.now() - 60000), owned: ['oc_halo'], equipped: { body: 'oc_halo' } }) : '';
 const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/opt/pw-browsers/chromium' }));
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), errors = [];
 page.setDefaultTimeout(900000); page.on('pageerror', (e) => errors.push(e.message));
-await page.addInitScript((car) => {
+await page.addInitScript(({ car, ledger }) => {
+  if (ledger) { localStorage.setItem('oc.ultra.sandbox.v1', ledger); localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, vehicles: [...new Set(['rossini-gt', car])], car })); }
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality: 'low', style: 'retro', adaptive: false, qualityChosen: true, owner: true, start: 'Anaheim: Harbor Blvd', density: 'light', time: 'day', weather: 'clear' }));
   localStorage.setItem('tsu.ownerCar', car);
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality: 'low', scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
-}, car);
+}, { car, ledger });
 const raf = (n) => page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, n);
 const look = () => page.evaluate(() => {
   const g = window.__game, stones = [], strips = [];
@@ -44,7 +46,7 @@ try {
   await page.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu'));
   await page.getByRole('radio', { name: /Free Drive/ }).click(); await page.getByRole('button', { name: 'Start run', exact: true }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
-  assert.equal(await page.evaluate(() => window.__game.carId), car);
+  assert.equal(await page.evaluate(() => window.__game.carId), car); if (halo) assert.equal(await page.evaluate(() => window.__game.bodyOn(window.__game.driving) + '/' + !!window.__game.car.hover), 'oc_halo/true');
   const clean = (at, s) => { console.log(at, JSON.stringify(s)); assert(s.stones.length > 0, 'no ground stones in this car: nothing tested'); assert(!s.stones.includes(true), `${at}: the stones ride on with the car`); assert(s.strips.every((k) => k === 1), `${at}: light strips left dark`); assert.equal(s.crossing, false); };
   // 1. on foot, Drive on, and the walking page's context goes half way back into the car
   await park(); await getOut(); await page.waitForFunction(() => window.__game.venue()?.phase === 'foot'); await raf(20);
@@ -57,6 +59,8 @@ try {
   await park(); await getOut(); await midStep(false);
   await page.evaluate(() => window.__game.leaveVenue()); await raf(12);
   clean('a quit during Get out', await look());
+  // a floating body, down for the step, is up again and at its height, wherever the step was cut
+  if (halo) { await page.waitForFunction(() => window.__game.hoverState()?.up === 1); assert.equal(await page.evaluate(() => window.__game.car.shell.group.name), 'oc_halo'); }
   assert.deepEqual(errors, []);
   console.log('PASS getout-abort', car);
 } finally { await browser.close(); }
