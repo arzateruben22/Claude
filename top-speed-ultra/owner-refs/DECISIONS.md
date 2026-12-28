@@ -2698,3 +2698,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   `images/kate-outfits-2026-12-28/muse-outfits-owner-crop.jpg`): "Remake those to look more princess like - e.g. glass heels etc."
   Read as: those two outfits become princess looks of our own design (a gown shape, a tiara, glass heels and the like), no copy of
   any existing princess. Done on Kate first (helper 3); whether Luna's versions of the same two outfits change too is asked.
+- 3:49 PM PT, on a screenshot of the Driver page (`images/kate-outfits-2026-12-28/driver-page-owner-screenshot.png`): "Make Kate
+  have the same pose as the rest". Her card picture gets the same three-quarter view and framing as the other cards. Helper 3, first.
