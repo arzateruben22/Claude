@@ -1261,7 +1261,6 @@ export class Game {
   // beyond aoTrafficNear of your car (applyQuality)
   aoFar = 200;
   aoTrafficNear = 60;
-  private readonly holdMap = { value: null as THREE.Texture | null }; private readonly holdK = { value: 0 };   // (StepHold.ts)
   private readonly stepLift = { value: new THREE.Vector2() };   // the output pass's lift during the step out of the car
   private outputSat: THREE.IUniform<number> | null = null;   // the output pass's saturation, under cloud
   private grade: ReturnType<typeof addUltraGrade> | null = null;   // Ultra's grade: vignette, edge aberration, film grain
@@ -1573,6 +1572,7 @@ export class Game {
     leanTextures(this.dev.phone);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.dev.phone, powerPreference: 'high-performance', stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    STEP_HOLD.into.drive = this.renderer;
     this.renderer.toneMappingExposure = 0.92;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3722,7 +3722,7 @@ export class Game {
       const out = new OutputPass(), sat: THREE.IUniform<number> = { value: 1 };
       if (q.grade) this.grade = addUltraGrade(out, size);
       (out.uniforms as Record<string, THREE.IUniform>).saturation = sat;
-      (out.uniforms as Record<string, THREE.IUniform>).uHold = this.holdMap; (out.uniforms as Record<string, THREE.IUniform>).uHoldK = this.holdK;
+      Object.assign(out.uniforms, STEP_HOLD.uniforms);
       (out.uniforms as Record<string, THREE.IUniform>).stepK = this.stepLift;   // (the step out of the car, in display colour: CabinStep STEP_LIFT_HD)
       out.material.fragmentShader = out.material.fragmentShader
         .replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse;\n\t\tuniform float saturation;')
@@ -4874,7 +4874,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.composer) {
       const c = this.composer;
       this.stepLift.value.set(STEP_LIFT_HD * adapt, STEP_GLARE_HD * glare);
-      this.holdMap.value = STEP_HOLD.map; this.holdK.value = STEP_HOLD.k('drive');
+      STEP_HOLD.aim('drive', this.camera);
       c.render(dt);
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
       // the buffers back in order (an odd number of swapping passes leaves them crossed): the scene is always drawn into
@@ -7231,6 +7231,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.shadows?.dispose();
     this.offBodywork(); this.car.releaseBodywork();
     this.reflected?.dispose();
-    this.renderer.dispose();
+    STEP_HOLD.leave('drive', this.renderer); this.renderer.dispose();
   }
 }

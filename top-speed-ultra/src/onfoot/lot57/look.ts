@@ -47,7 +47,7 @@ const SUN_GOLD = new THREE.Color(1.0, 0.8, 0.56), HEMI_GOLD = new THREE.Color(1.
 // a photographer's finish in display space: a soft vignette, a touch of contrast, warm highlights and cool shadows
 // (stronger after dark, when the string lights and the blue hour do most of the work)
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.22 }, uSplit: { value: 0.04 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() }, uHold: { value: null as THREE.Texture | null }, uHoldK: { value: 0 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.22 }, uSplit: { value: 0.04 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
@@ -201,7 +201,7 @@ export class Look {
       }
       c.addPass(new OutputPass()); names.push('output (tone map, sRGB)');
       if (screenAA) { c.addPass(venueFXAA()); names.push('FXAA'); }
-      if (P.grade) { this.grade = new ShaderPass(GradeShader); this.grade.uniforms.uPunch.value = P.ao ? 1 : 0; c.addPass(this.grade); names.push('grade (vignette, split tone, golden hour)'); }
+      if (P.grade) { this.grade = new ShaderPass(GradeShader); Object.assign(this.grade.uniforms, STEP_HOLD.uniforms); this.grade.uniforms.uPunch.value = P.ao ? 1 : 0; c.addPass(this.grade); names.push('grade (vignette, split tone, golden hour)'); }
       if (c.renderTarget2.samples) names[0] += `, MSAA ${c.renderTarget2.samples}x`;
       this.passNames = names;
       c.setPixelRatio(pr); c.setSize(innerWidth, innerHeight);
@@ -279,7 +279,7 @@ export class Look {
     const day = this.sun.color.r > this.sun.color.b && this.sun.intensity > 0.3;
     this.gold = day ? THREE.MathUtils.smoothstep(0.42 - sd.y, 0, 0.32) : 0;
     if (this.gtao) this.gtao.blendIntensity = this.aoK * (1 - STEP_LOOK.k);   // (the step out of the car: the drive's ground has no such shade)
-    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare); this.grade.uniforms.uHold.value = STEP_HOLD.map; this.grade.uniforms.uHoldK.value = STEP_HOLD.k('walk'); }
+    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare); }
     this.placeSpots();
     // golden hour's light for this frame only (Environment's own colours are put back after the frame): the low sun
     // a deeper amber and the sky's light warmer, as the warmed sky shows

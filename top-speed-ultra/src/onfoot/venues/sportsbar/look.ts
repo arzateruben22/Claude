@@ -120,7 +120,7 @@ const WORD_CREAM = new THREE.Color(1.0, 0.72, 0.46);
 // display space, after the output pass: a soft vignette, a touch of contrast, warm highlights and cool shadows, and
 // the golden hour's warmth through the frame (strongest in the light)
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.2 }, uSplit: { value: 0.035 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() }, uHold: { value: null as THREE.Texture | null }, uHoldK: { value: 0 } },
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uVig: { value: 0.2 }, uSplit: { value: 0.035 }, uAspect: { value: 1 }, uGold: { value: 0 }, uPunch: { value: 0 }, uStep: { value: new THREE.Vector2() } },
   vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse; uniform float uVig, uSplit, uAspect, uGold, uPunch; varying vec2 vUv; uniform vec2 uStep;
@@ -328,7 +328,7 @@ export class BarLook {
   private open = false;
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private mats: BarMats, F: Frame) {
-    this.grade = new ShaderPass(GradeShader);
+    this.grade = new ShaderPass(GradeShader); Object.assign(this.grade.uniforms, STEP_HOLD.uniforms);
     this.grade.enabled = false;
     this.toon = new BarToon(renderer);
     // the HD and Ultra materials: physical versions of the low ones, sharing their maps; each keeps the baked night
@@ -704,7 +704,7 @@ export class BarLook {
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare); this.grade.uniforms.uHold.value = STEP_HOLD.map; this.grade.uniforms.uHoldK.value = STEP_HOLD.k('walk');
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare);
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;
