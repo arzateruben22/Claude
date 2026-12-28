@@ -2564,6 +2564,12 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   message box opens over the road, the windscreen or the edge of the view. What must be said is said inside the cards that
   are already at the top (the score card and the Heat card), without a box that pops in.
 
+- **"Eta ?"** (owner, 2026-12-28, ~3:46 AM PT), then Stop, then **"Pause on any trailer work, why are there still builders ?"**
+  (~3:48 AM PT) and "Hello ?????" (~3:49 AM PT). So: trailers and films stay paused, as since the halt of 2026-12-27, ~10:13 PM PT.
+  Checked at 3:49 AM PT: the last film commit is from 8:55 PM PT, before that halt; the chats named "trailers v3" and "video clips"
+  were reused for game tests and repairs and never renamed. Answered with that and about 8 AM PT for the next update. The owner's
+  Stop holds for the main chat's part of the update; asked whether to carry on or to pause the helper chats too.
+
 ## Open (the owner decides)
 - The 1,200 membership price.
 - Whether the Vela E is visible.
