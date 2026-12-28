@@ -31,9 +31,13 @@ function level(hand: THREE.Object3D | null, k: number, q: THREE.Quaternion, ax: 
  *  narrow as Luna's turn in less, or the one hand's basket would sit on the other's glass */
 export function carry(p: Person, side: 'R' | 'L', k: number, q: THREE.Quaternion, ax: THREE.Vector3, arm: THREE.Object3D | null, fore: THREE.Object3D | null, hand: THREE.Object3D | null) {
   const wide = clamp((Math.abs(arm?.position.x ?? 1) + Math.abs(arm?.parent?.position.x ?? 0) - WIDE[0]) / (WIDE[1] - WIDE[0]), 0, 1);
-  holdArm(p, side, k, q, ax, 0.2 * (p.seated?.() ?? 0), arm, fore, hand, -4 + 22 * wide); if (side === 'R') level(hand, k, q, ax);
+  const sat = p.seated?.() ?? 0, out = (1 - sat) * (1 - wide); holdArm(p, side, k, q, ax, 0.2 * sat, arm, fore, hand, -4 + 22 * wide - OUT.turn * out);
+  if (arm && out > 0) arm.quaternion.premultiply(q.setFromAxisAngle(ax.set(0, 0, 1), (side === 'R' ? -1 : 1) * OUT.elbow * DEG * out * k)); if (side === 'R') level(hand, k, q, ax);
 }
 const WIDE = [0.12, 0.2];
+/** on her feet someone as narrow as Luna carries both further out, the elbow a little and the hand more (degrees), so they show beside
+ *  her from behind. (Tried on the wide builds: far enough out to show past their arms, it looks wrong from the front) */
+export const OUT = { turn: 36, elbow: 6 };
 /** a glass's own shape (sim/held.ts): held this far over its foot, the rim this far over that, as wide as this */
 export const GLASS = { grip: 0.07, rim: 0.065, r: 0.04 };
 const X = Array.from({ length: 18 }, () => new THREE.Vector3()), Q = Array.from({ length: 6 }, () => new THREE.Quaternion()), _m = new THREE.Matrix4();
