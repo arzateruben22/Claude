@@ -8,11 +8,14 @@ import { THRESHOLD } from './CabinStep';
 
 /** [the sky's light times its own, its own colour's share, and the same for the doorway's plain lining, which faces down and gets
  *  no sky at all on the walking pages] at the swap */
-export const STEP_CAR = { walk: { day: [8, 0.05, 1], night: [40, 0.1, 0.3] }, drive: { day: [2, 0.05, 1], night: [8, 0.04, 0.04] } };
-/** by day the clear coat takes none of it (a red went pink under the mirrored sky): its own colour takes the rest */
-const COAT = 0, COAT_OWN = 0.3;
-/** a pale part needs no more light, but the walking pages show it a good deal brighter than the drive does (the OC Halo's white door
- *  jumped at the swap): there its colour is held to this at the swap, by day and by night */
+export const STEP_CAR = { walk: { day: [8, 0.05, 1], night: [100, 0.1, 0.3] }, drive: { day: [2, 0.05, 1], night: [3, 0.04, 0.3] } };
+/** the clear coat takes little of the sky (a red went pink under it by day, orange by night): the paint's own colour takes the rest,
+ *  by day and by night. On foot a pale paint too: its side stands in its own shade there, and a silver went black at the swap */
+const COAT = { day: 0, night: 0.3 }, PAINT = { walk: { day: 0.3, night: 0.2 }, drive: { day: 0.3, night: 0 } };
+/** on foot a pale leather or panel takes this share of the sky's (none, and a white door card went olive; all, and it burnt out) */
+const PALE_SKY = 0.35;
+/** but a coach-built body (the OC Halo) is lit brighter there than in the drive without any of it (its white door jumped the other
+ *  way): its pale parts are held to this at the swap */
 const PALE = { day: 0.72, night: 0.62 };
 /** the walking side: whole until this far (by night the car's side still fills the view well after the swap), gone at the walking view */
 const WHOLE = { day: 0.2, night: 0.4 };
@@ -36,19 +39,19 @@ const kept: Kept[] = [], seen = new Set<Material>(), add = new Color();
 /** before the draw: k 0..1 how far, night 0..1 */
 export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night: number) {
   if (k <= 0) return;
-  const { day: d, night: n } = STEP_CAR[side], [sky, own, lining] = d.map((v, i) => mix(v, n[i], night) * k), more = Math.max(0, sky - k), coat = mix(COAT, 1, night), pale = side === 'walk' ? (1 - mix(PALE.day, PALE.night, night)) * k : 0;
+  const { day: d, night: n } = STEP_CAR[side], [sky, own, lining] = d.map((v, i) => mix(v, n[i], night) * k), more = Math.max(0, sky - k), coat = mix(COAT.day, COAT.night, night), coatOwn = Math.max(own, mix(PAINT[side].day, PAINT[side].night, night) * k);
+  const foot = side === 'walk', coach = foot && !!(car.userData.coachDoor ?? car.children.some((c) => c.userData.coachDoor)), pale = coach ? (1 - mix(PALE.day, PALE.night, night)) * k : 0;
   car.traverse((o) => {
     const mesh = o as Mesh; if (!mesh.isMesh) return;
     for (const mt of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const m = mt as MeshStandardMaterial;
       if (seen.has(m) || !m.isMeshStandardMaterial || m.transparent) continue;
-      const share = darkShare(m.color); seen.add(m); const hold = m.map || m.vertexColors ? 0 : pale * (1 - share); if (share <= 0 && !hold) continue;
+      const paint = m.name.startsWith('paint'), dark = darkShare(m.color), share = foot && !coach ? (paint ? 1 : mix(PALE_SKY, 1, dark)) : dark; seen.add(m); const hold = m.map || m.vertexColors ? 0 : pale * (1 - dark); if (share <= 0 && !hold) continue;
       kept.push({ m, env: m.envMapIntensity, e: m.emissive.clone(), i: m.emissiveIntensity, c: m.color.clone() });
-      const paint = m.name.startsWith('paint');
       // (bare metal is a mirror: under more sky the rims went white)
       m.envMapIntensity *= 1 + more * share * (paint ? coat : 1 - (1 - night) * m.metalness);
       // (a lamp or a screen has light of its own; under a map the colour is white and says nothing)
-      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? Math.max(own, COAT_OWN * (1 - night) * k) : own))); m.emissiveIntensity = 1; }
+      if (!m.emissiveMap && !m.map && !m.vertexColors) { m.emissive.multiplyScalar(m.emissiveIntensity).add(add.copy(m.color).multiplyScalar(share * (m.name.startsWith('door-') ? lining : paint ? coatOwn : own))); m.emissiveIntensity = 1; }
       if (hold) m.color.multiplyScalar(1 - hold);
     }
   });
