@@ -100,17 +100,17 @@ function unit(portrait) {
     take('eye', 72, { ...lamp, drive: { stand: true }, lamps: [[0,0],[20,0],[26,0.68],[71,0.68]] },
       [0, [-1.32,0.59,3.54], [-0.7,0.53,2.10], 21, 47],
       [71, select([-2.84,0.33,2.39],[-2.45,0.42,3.61]), [-0.83,0.5,1.64], 37, 63]),
-    // Wide: four frames of head room, because the display shows 0 on the first. 114 mph at the cut in, 142 at the cut out.
+    // Wide: four frames of head room, because the display shows 0 on the first. It climbs in one gear to the cut out.
     portrait ? take('needle', 48, { ...launch, cam: 'cockpit', cruise: 44, wake: { at: -99 } },
       [0, [-0.29,0.99,-0.31], [-0.35,0.76,0.8], 40, 65],
       [47, [-0.33,1.03,-0.24], [-0.34,0.96,1.4], 53, 79])
-      : take('needle', 52, { ...launch, at: { ...launch.at, v: 50 }, cam: 'cockpit', cruise: 66, wake: { at: -99 }, page: AT_THE_DISPLAY },
+      : take('needle', 52, { ...launch, at: { ...launch.at, v: 36 }, cam: 'cockpit', cruise: 80, wake: { at: -99 }, page: AT_THE_DISPLAY },
       [0, [-0.25,0.87,0.29], [-0.20,0.74,1.2], 46],
       [51, [-0.25,0.83,0.41], [-0.20,0.665,1.2], 47]),
     take('launch', 96, { ...launch, cruise: 46, wake: { at: -99 } },
       [0, [0.51,0.32,-6.98], [0,0.97,2.8], 28, 57],
       [95, select([3.11,1.73,-9.33],[1.64,2.18,-11.4]), [0,1.44,2.4], 26, 48]),
-    take('wheel', 72, arch,
+    take('wheel', 72, { ...arch, ...select({ page: NO_SIGN_BACKS }, {}) },
       [0, [-2.12,0.18,-0.28], select([-0.82,0.74,1.59],[-0.82,0.95,1.59]), 31, 49],
       [71, [-2.32,0.26,-2.75], select([-0.93,1.85,1.48],[-0.93,2.58,1.48]), 40, 64]),
     take('crane', 96, { ...arch, ...select({ page: NO_SIGN_BACKS }, {}), at: { ...arch.at, s: 6.5, v: 19 } },
