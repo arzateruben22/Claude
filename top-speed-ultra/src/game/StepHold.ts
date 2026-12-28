@@ -48,8 +48,15 @@ export const STEP_HOLD = {
     r.initTexture(map);
     this.map = map; this.side = side; this.t = FIRST; from.set = false;
   },
-  /** before each draw of `side`: the held picture's share, and where each of its points lies now. Its first frame stands at
-   *  the pose the picture was taken from, in its own world: the turn and the way since are measured from there */
+  /** `side` is about to draw its first picture under the held one */
+  starts(side: Side) { return !!this.map && side === this.side && !from.set; },
+  /** the pose the held picture was taken from, in `side`'s own world: the turn and the way since are measured from there */
+  taken(cam: PerspectiveCamera) {
+    cam.updateMatrixWorld(); from.set = true; from.at.setFromMatrixPosition(cam.matrixWorld);
+    from.k.setFromMatrix4(turn.extractRotation(cam.matrixWorld)).multiply(rays(cam, b)).invert();
+  },
+  /** before each draw of `side`: the held picture's share, and where each of its points lies now. Unless taken() has said
+   *  otherwise its first frame stands at the pose the picture was taken from */
   aim(side: Side, cam: PerspectiveCamera) {
     const u = this.uniforms, on = this.map && side === this.side;
     u.uHold.value = on ? this.map : null;
@@ -57,7 +64,7 @@ export const STEP_HOLD = {
     const x = Math.min(1, this.t / HOLD); u.uHoldK.value = (1 - x) ** 1.5;   // (most of it goes at once: what is left while the view turns on would show double)
     cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld);
     a.setFromMatrix4(turn.extractRotation(cam.matrixWorld)).multiply(rays(cam, b));      // (uv, 1) to a direction in the world
-    if (!from.set) { from.set = true; from.k.copy(a).invert(); from.at.copy(eye); }
+    if (this.starts(side)) { from.set = true; from.k.copy(a).invert(); from.at.copy(eye); }
     const e = a.elements; u.uHoldN.value.set(e[1], e[4], e[7]);
     u.uHoldA.value.multiplyMatrices(from.k, a); u.uHoldB.value.copy(eye).sub(from.at).divideScalar(PLANE).applyMatrix3(from.k);
   },

@@ -4956,6 +4956,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
     const step2 = this.crossing?.active ? this.crossing : null, adapt = step2 ? step2.adapt : 0, glare = step2 ? step2.glare : 0;
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
+    // (getting in, the drive's first picture is already one step on from the walk's last, which the held one is: measured from
+    // there it lay that step beside everything, the ground too, and the door and the sill were seen twice)
+    if (step2?.returning && STEP_HOLD.starts('drive')) { const c0 = this.camera.clone(false); step2.atSwap(c0); STEP_HOLD.taken(c0); }
     if (this.composer) {
       const c = this.composer;
       const eased = stepShare(this.env.daylight);
