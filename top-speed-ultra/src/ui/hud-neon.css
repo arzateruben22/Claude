@@ -23,9 +23,8 @@
 /* ---------------------------------------------------------------- the glass, and its edge */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-plate,
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .tbar::before,
-.app[data-skin] :is(.hud-drift, .pedal)::before,
+.app[data-skin]  .pedal::before,
 .app[data-skin] .touch-steer,
-.app[data-skin] .hud-bests,
 .app[data-skin] .hud-heat,
 .app[data-skin][data-hud="desk"] :is(.hud-speed, .hud-stats, .hud-navs, .hud-thr, .hud-clock) {
   border: 0; border-radius: var(--nx-r); clip-path: none; background: var(--nx-glass); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 22px -8px rgba(0, 0, 0, 0.6); }
@@ -104,6 +103,28 @@
 .app[data-skin][data-hud="pl"] .hud-mph { font-size: 43px; line-height: 35px; }
 .app[data-skin][data-hud="pl"] .nx-arc { top: -7px; transform: scale(1.277); transform-origin: 0 0; }   /* the wider plate: the arc spans it too */
 
+/* the message line under the numbers: the number gives it its room, so the plate covers no more of the road than it may (12.5 %
+   upright, where only Pursuit has both rows all the time; on its side the top row ends within 26 %) */
+.app[data-skin][data-hud="pp"][data-heat] .hud-plate > .hud-speed { height: 54px; }
+.app[data-skin][data-hud="pp"][data-heat] .hud-row { height: 37px; }
+.app[data-skin][data-hud="pp"][data-heat] .hud-mph { font-size: 46px; line-height: 37px; }
+.app[data-skin][data-hud="pp"][data-heat] .hud-floor[data-under] { height: 21px; bottom: -24px; }
+.app[data-skin][data-hud="pl"] .hud-plate { padding: 7px 12px 6px; gap: 2px; }
+.app[data-skin][data-hud="pl"] .hud-plate > .hud-speed { height: 42px; }
+.app[data-skin][data-hud="pl"] .hud-row { height: 27px; }
+.app[data-skin][data-hud="pl"] .hud-mph { font-size: 35px; line-height: 27px; }
+.app[data-skin][data-hud="pl"] .nx-arc { top: -9px; }
+.app[data-skin][data-hud="pl"] .hud-stats { max-height: 17px; }
+.app[data-skin][data-hud="pl"][data-heat] .hud-floor[data-under] { height: 18px; bottom: -20px; font-size: 13px; }
+/* upright with a place's name in the arrival too (three lines): the number as on its side */
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) { padding-block: 7px 5px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) > .hud-speed { height: 41px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) .hud-row { height: 26px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) .hud-mph { font-size: 34px; line-height: 26px; }
+.app[data-skin][data-hud="pp"] .hud-plate:has(.hud-nav:not([hidden]) + .hud-dest:not([hidden], [data-same])) .nx-arc { top: -7px; }
+/* upright with a route in Free Drive: the turn and the arrival are the numbers (an errand keeps its clock) */
+.app[data-skin][data-hud="pp"]:not([data-heat]) .hud-plate:has(.hud-nav:not([hidden])) .hud-stats:not([data-errand]) { display: none; }
+
 /* ---------------------------------------------------------------- Pause and View: one capsule of two 44 px keys */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .tbar { isolation: isolate; }
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .tbar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 14px; }
@@ -118,6 +139,32 @@
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .tbar .tbtn.auto .tcap { font: 600 12px/1 var(--f-ui); letter-spacing: 0; text-transform: none; color: var(--nx-dim); }
 .app[data-skin] .tbar .tbtn:focus-visible::before { clip-path: none; outline: 2px solid var(--nx-tint); outline-offset: 0; }
 
+/* ---------------------------------------------------------------- THE MESSAGE LINE (owner, 2026-12-27: "The message pop ups
+   are a little distracting when playing, put those elsewhere"): the last line of the top-left card, always there in a drive and
+   always as high, so the card never changes for a message. At rest the road's name, dim; a message takes its place with a
+   150 ms fade (HUD.tsx) and no box, no glow, no slide; only the SWAT wall's count and WRONG WAY have the red band of "Min 175" */
+.app[data-skin] .hud-tl > .hud-msg { order: 99; position: relative; display: flex; align-items: center; gap: 5px; height: 18px; margin: -1px -6px -2px; padding: 0 6px; overflow: hidden; border-radius: 6px; white-space: nowrap;
+  font: 600 12px/18px var(--hud-sans); letter-spacing: 0; text-transform: none; color: var(--mc, #fff); font-variant-numeric: tabular-nums; }
+.hud-msg-text, .hud-msg .hud-roadname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hud-msg .hud-roadname { font-weight: 500; color: var(--nx-dim); }
+.hud-msg:not([data-kind="road"]) .hud-roadname, .hud-msg:is([data-kind="road"], [data-kind="drift"]) .hud-msg-text, .hud-msg:not([data-kind="drift"]) .hud-drift, .hud-msg-ico:not(:has(i:not([hidden]))) { display: none; }
+.hud-msg-ico, .hud-msg-ico i { flex: none; display: flex; align-items: center; }
+.hud-msg-ico svg { width: 13px; height: 13px; stroke-width: 2.2; }
+.hud-msg-ico [data-ico="swat"] svg { fill: #fff; }
+.app[data-skin] .hud-msg[data-kind="alert"] { color: #ff98a4; }
+.app[data-skin] .hud-msg[data-kind="reward"] { color: var(--nx-good); }
+.app[data-skin] .hud-msg:is([data-kind="swat"], [data-kind="wrong"]) { color: #fff; background: #c9142e; font-weight: 700; }
+.hud-msg .hud-drift { display: flex; gap: 7px; }
+.hud-msg .hud-drift :is(b, em, span) { font: inherit; }
+.hud-msg .hud-drift b { font-weight: 700; color: #ff93e4; }
+.hud-msg .hud-drift em { min-width: 3.2ch; }
+.hud-msg .hud-drift[data-state="link"] { opacity: 0.75; }
+@media (max-width: 350px) { .app[data-skin] .hud-tl > .hud-msg { gap: 3px; padding: 0 4px; } .hud-msg .hud-drift { gap: 5px; } .hud-msg .hud-drift-p { display: none; } .hud-msg-ico svg { width: 11px; height: 11px; } }
+/* a desktop: the foot of the numbers' card, on the same glass (it stays when a Minimal HUD tucks the numbers away) */
+.app[data-skin][data-hud="desk"] .hud-tl > :is(.hud-stats, .hud-msg) { min-width: 264px; align-self: stretch; box-sizing: border-box; }
+.app[data-skin][data-hud="desk"] .hud-tl > .hud-msg { height: 34px; margin: -8px 0 0; padding: 0 14px; border-radius: 12px; font-size: 14px; line-height: 34px; background: var(--nx-glass); }
+.app[data-skin][data-hud="desk"] .hud-tl > .hud-msg:is([data-kind="swat"], [data-kind="wrong"]) { background: #c9142e; }
+
 /* ---------------------------------------------------------------- the map: one ring of light, the letters bare on it */
 .app[data-skin] .corner.map { border: 0; box-shadow: 0 0 0 1px rgba(4, 6, 12, 0.7), 0 8px 20px -6px rgba(0, 0, 0, 0.6); }
 .app[data-skin] .corner.map::after { display: none; }
@@ -128,10 +175,6 @@
   background: conic-gradient(from 315deg, var(--e1), rgba(138, 99, 255, 0.55) 25%, var(--e2) 50%, rgba(138, 99, 255, 0.3) 75%, var(--e1)); -webkit-mask: var(--nx-ring); -webkit-mask-composite: xor; mask: var(--nx-ring); mask-composite: exclude; }
 .app[data-skin] .hud-card { z-index: 1; padding: 2px 6px; border-radius: 7px; font: 700 12px/1 var(--f-ui); letter-spacing: 0.02em; color: var(--nx-ink); background: var(--nx-solid); box-shadow: none; }
 .app[data-skin] .hud-n { z-index: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; font: 700 12px/1 var(--f-ui); color: var(--nx-tint); background: var(--nx-solid); box-shadow: none; }
-/* the road, a calm chip in the map's column */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname { height: 24px; border-width: 1px; border-color: rgba(255, 255, 255, 0.55); border-radius: 8px; font: 600 12px/1 var(--f-ui); letter-spacing: 0.02em; box-shadow: none; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }   /* (its own dots: the span round it is set at size 0) */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname .shield { font-size: 12px; }
 
 /* ---------------------------------------------------------------- the pad and the pedals */
 .app[data-skin] .touch-steer { border-radius: 20px; }
@@ -159,7 +202,6 @@
 .app[data-skin] .pedal.brake.pulled .bk-lens { fill: #2a0806; }
 .app[data-skin] .touch-shift .tbtn::before { transform: none; border-radius: 14px; background: var(--nx-glass); box-shadow: inset 0 0 0 1.5px var(--nx-hair); }
 .app[data-skin] .touch-shift .tbtn { font-family: var(--f-ui); color: var(--nx-ink); }
-.app[data-skin] .hb-hint { font-family: var(--f-ui); background: var(--nx-solid); text-transform: none; letter-spacing: 0.02em; box-shadow: inset 0 0 0 1px rgba(255, 90, 74, 0.8); }
 
 /* the round keys: the item in hand and JUMP */
 .app[data-skin] :is(.hud-ability, .hud-thrustbtn) { --k: var(--nx-c); color: var(--nx-ink); }
@@ -178,14 +220,7 @@
 .app[data-skin] :is(.hud-ability, .hud-thrustbtn):active::before { background: #1b2540; }
 .app[data-skin] :is(.hud-ability, .hud-thrustbtn):focus-visible { outline: 2px solid var(--nx-tint); outline-offset: 3px; border-radius: 50%; }
 
-/* ---------------------------------------------------------------- drift, the score meter */
-.app[data-skin] .hud-drift { --k: var(--nx-m); color: var(--nx-ink); }
-.app[data-skin] .hud-drift b { font: 700 13px/1 var(--f-ui); letter-spacing: 0.02em; text-transform: none; color: #ff93e4; }
-.app[data-skin] .hud-drift em { font-family: var(--f-ui); letter-spacing: 0; }
-.app[data-skin] .hud-drift-t { font: 600 12px/1 var(--f-ui); letter-spacing: 0; color: var(--nx-dim); }
-.app[data-skin] .hud-drift-bar { background: rgba(255, 255, 255, 0.14); }
-.app[data-skin] .hud-drift-bar i { background: linear-gradient(90deg, var(--nx-c), var(--nx-v), var(--nx-m)); }
-.app[data-skin] .hud-bests, .app[data-skin] .hud-bests[data-up] { background: var(--nx-glass); border-radius: 12px; box-shadow: none; }
+/* ---------------------------------------------------------------- the score meter (a desktop's row in the numbers' card) */
 .app[data-skin] .bm-row b { font: 600 12px/1 var(--f-ui); letter-spacing: 0.02em; text-transform: none; color: var(--nx-tint); }
 .app[data-skin] .bm-row strong { font-family: var(--f-ui); letter-spacing: 0; color: var(--nx-ink); }
 .app[data-skin] .bm-row :is(span, em) { font: 500 12px/1 var(--hud-sans); letter-spacing: 0; color: var(--nx-dim); }
@@ -245,20 +280,14 @@
 
 /* the hotter Pursuit's slots (claude/pursuit-crazier-2026-12-21; the same class names, so its markup lands dressed):
    .heat-haz the next danger's lanes, left to right: closed ones a red cross-hatch, the open ones a green arrow to take;
-   .heat-radio the police radio's one line under the meter; .heat-pilot (claude/pursuit-drops) the Autopilot's row.
+   .heat-pilot (claude/pursuit-drops) the Autopilot's row.
    (Nitro has no button there: a can on the road fires it, and the box's line says "Nitro ×2") */
 .app[data-skin] .heat-haz { grid-column: 1 / -1; display: flex; gap: 3px; height: 16px; }
-.app[data-skin] .heat-haz:is([hidden]), .app[data-skin] .heat-haz i[hidden], .app[data-skin] .heat-radio[hidden] { display: none; }
+.app[data-skin] .heat-haz:is([hidden]), .app[data-skin] .heat-haz i[hidden] { display: none; }
 .app[data-skin] .heat-haz i { flex: 1; height: 16px; border-radius: 3px; background: linear-gradient(135deg, transparent 0 50%, rgba(93, 255, 196, 0) 0), rgba(93, 255, 196, 0.16); position: relative; }
 .app[data-skin] .heat-haz i::before { content: ""; position: absolute; inset: 0; background: var(--nx-good); clip-path: polygon(50% 18%, 82% 62%, 62% 62%, 62% 86%, 38% 86%, 38% 62%, 18% 62%); }
 .app[data-skin] .heat-haz i.on { background: repeating-linear-gradient(135deg, #ff2d46 0 3px, #7d0a1c 3px 6px); }
 .app[data-skin] .heat-haz i.on::before { display: none; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .heat-radio { position: fixed; right: auto; left: calc(var(--sa-l) + 10px); top: calc(max(var(--plate-b, 118px), var(--rear-b, 0px)) + 8px); }   /* on a phone: the left column, under the speed box and the rear view (--rear-b: its real bottom edge, NeonSpeed.tsx), never over a key */
-.app[data-skin][data-hud="pp"] .heat-radio { top: max(calc(var(--plate-b, 118px) + 104px), calc(var(--rear-b, 0px) + 8px)); }   /* (with no rear view up: where it would be, clear of Pause and the camera. A car with its speed on its own dash has a short speed box, and the rear view then stands lower, under those keys) */
-.app[data-skin][data-hud="pp"] .hud-swat { top: max(35%, calc(var(--plate-b, 118px) + 152px), calc(var(--rear-b, 0px) + 56px)); }   /* (under its own radio line on a short view) */
-.app[data-skin][data-hud="pl"]:has(.hud-swat:not([hidden])) .heat-radio { left: calc(var(--sa-l) + 68px); }   /* (beside it, sideways) */
-.app[data-skin] .heat-radio { position: absolute; top: calc(100% + 5px); right: 0; width: max-content; max-width: 206px; padding: 5px 9px; border-radius: 8px;
-  font: 600 12px/1.25 var(--hud-sans); letter-spacing: 0; text-transform: none; white-space: normal; color: #fff; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--nx-blue); }
 /* the Autopilot's row: its ten seconds run round the ring, its word, the stones of its line; white all through as it hands back */
 .app[data-skin] .hud-heat .heat-pilot { gap: 3px 6px; }
 .app[data-skin] .hud-heat .heat-pilot small { font: 700 12px/16px var(--f-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--nx-tint); }
@@ -327,7 +356,7 @@
   .app[data-skin][data-hud="pp"][data-heat] .hud-plate { width: calc(100% - var(--sa-l) - var(--sa-r) - 200px); }
   .app[data-skin][data-hud="pp"][data-heat] .tbar { right: calc(var(--sa-r) + 136px); }
 }
-@media (max-width: 350px) { .app[data-skin][data-hud="pp"] .hud-heat { top: calc(var(--sa-t) + 112px); width: 100px; padding: 7px; } }
+@media (max-width: 350px) { .app[data-skin][data-hud="pp"] .hud-heat { top: calc(var(--sa-t) + 112px); width: 116px; padding: 7px; } }
 .app[data-skin][data-hud="pp"] .hud-heat b { font-size: 15px; white-space: nowrap; }
 .app[data-skin][data-hud="pp"][data-heat="5"] .hud-heat b { font-size: 13px; letter-spacing: -0.02em; word-spacing: -2px; }
 .app[data-skin][data-hud="pp"] .hud-heat :is(.heat-haz, .heat-haz i) { height: 14px; }
@@ -335,16 +364,19 @@
 .app[data-skin][data-hud="pp"] .hud-heat .heat-pilot > span { flex: 0 0 100%; padding-left: 19px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust { gap: 3px; }
 .app[data-skin][data-hud="pp"] .hud-heat .heat-bust i { height: 4px; }
+/* (2026-12-27: it is always as high as with a danger's lanes in it, so it does not jump as they come and go) */
+.app[data-skin] .hud-heat { align-content: start; }
+.app[data-skin][data-hud="desk"] .hud-heat { top: calc(var(--sa-t) + 14px); min-height: 78px; column-gap: 4px; }   /* (the road's sign and the score box were over it) */
+.app[data-skin][data-hud="desk"] .hud-heat em { white-space: nowrap; }
+.app[data-skin][data-hud="pp"] .hud-heat { min-height: 88px; }
+.app[data-skin][data-hud="pl"] .hud-heat { min-height: 66px; }
+.app[data-skin][data-hud="pl"][data-heat="5"] .hud-heat { min-height: 81px; }
 /* (too slow: the red strip in the speed box says "Min 125", so the box does not say "125+ mph!" too; what is left counts down) */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-min] em { display: none; }
 /* (and the Busted bar lies along the box's own foot, so a hazard's lanes still fit inside the picture's 12.5%) */
 .app[data-skin][data-hud="pp"] .hud-heat[data-bust] .heat-bust i { position: absolute; left: 9px; right: 9px; bottom: 3px; height: 3px; }
 .app[data-skin][data-hud="pl"] .hud-heat:is([data-min], [data-clear][data-bust]:not([data-target]), [data-fill]) { padding-block: 5px; row-gap: 3px; }
-/* (one thing to read at a time, and the HUD keeps to its 12.5%: a new road's name waits while the box warns or shows a hazard's lanes;
-   the standing hint to open a gap makes room for the name, and it and the escape's count make room for the lanes) */
-.app[data-skin][data-heat]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat[data-bust]:not([data-target]), .heat-haz:not([hidden])) .hud .hud-road { opacity: 0; visibility: hidden; transition-delay: 0s; }
-.app[data-skin][data-heat]:is([data-hud="pp"], [data-hud="pl"]) .hud[data-road-new] .hud-road { transition-delay: 500ms; }   /* (half a second of calm first: never a flash between two waves) */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud[data-road-new] .hud-heat[data-target] .heat-bust,
+/* (one thing to read at a time: the standing hint to open a gap, and the escape's count, make room for the lanes) */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-heat[data-target]:has(.heat-haz:not([hidden])) .heat-bust { display: none; }
 /* (the Busted bar itself stays in sight as long as it holds anything, green while it runs down, red while it fills: only its
    words go, and it lies along the box's own foot) */
@@ -395,19 +427,7 @@
 .app[data-skin] .radial-w.on { color: #05060a; background: linear-gradient(120deg, #7af0ff, #b6a6ff 52%, #ff93e4); box-shadow: 0 0 24px rgba(138, 99, 255, 0.8); }
 .app[data-skin] .radial-w.on .ico { color: #05060a; }
 
-/* ---------------------------------------------------------------- the small cards over a drive */
-/* a phone on its side: low between the pad and BRAKE, as upright (it lay across the road ahead) */
-.app[data-skin][data-hud="pl"] .notices[data-place="drive"]:not([data-spot="side"]):has(.notice) { top: auto; bottom: calc(var(--sa-b) + 12px); transform: none; width: auto; justify-items: center;
-  left: calc(var(--sa-l) + 14px + 230px + 12px); right: calc(var(--sa-r) + 14px + var(--nh-pedals) + 12px); }
-.app[data-skin] .notices[data-place="drive"] .notice::before { border: 0; border-radius: 10px; background: rgba(7, 9, 18, 0.82); box-shadow: inset 2px 0 0 var(--n-edge); }
-.app[data-skin] .notices[data-place="drive"] .notice { opacity: 1; padding: 6px 12px; }
-.app[data-skin] .notices[data-place="drive"] .notice[data-prio="info"] { --n-edge: var(--nx-c); }
-.app[data-skin] .notices[data-place="drive"] .notice[data-prio="result"] { --n-edge: var(--nx-c); }
-.app[data-skin] .notices[data-place="drive"] .notice[data-prio="reward"] { --n-edge: var(--nx-good); }
-.app[data-skin] .notices[data-place="drive"] .notice[data-prio="critical"] { --n-edge: var(--nx-hot); }
-.app[data-skin] .notices[data-place="drive"] .notice .notice-text b { font: 600 13px/1.25 var(--f-ui); color: #fff; }
-.app[data-skin] .notices[data-place="drive"] .notice .notice-detail { font-size: 12px; color: var(--nx-dim); }
-.app[data-skin] .notices[data-place="drive"] .notice[data-count]::after { font-size: 12px; }
+/* ---------------------------------------------------------------- the keys that open by a drive */
 .app[data-skin] .venue-prompt { background: rgba(7, 9, 18, 0.86); box-shadow: inset 0 0 0 1.5px rgba(47, 230, 255, 0.75); color: #fff; }
 .app[data-skin] .venue-prompt.street-prompt { box-shadow: inset 0 0 0 1.5px rgba(93, 255, 196, 0.7); }
 .app[data-skin] .venue-prompt small { font: 500 12px/1.1 var(--hud-sans); color: var(--nx-dim); }
@@ -418,7 +438,6 @@
 .app[data-skin] .activity-next > span { color: var(--nx-dim); font-family: var(--hud-sans); }
 .app[data-skin] .activity-shutter { border-radius: 12px; color: #05060a; background: linear-gradient(90deg, #7af0ff, #b6a6ff 52%, #ff93e4); }
 .app[data-skin] .activity-shutter .ico { color: #05060a; }
-.app[data-skin] .hud-wrong { transform: translate(-50%, -50%); border-radius: 14px; font: 700 26px/1 var(--f-ui); letter-spacing: 0.02em; background: #c9142e; color: #fff; box-shadow: 0 0 0 2px #fff; }
 
 /* ---------------------------------------------------------------- a desktop: the same glass on the reference layout */
 .app[data-skin][data-hud="desk"] .hud-speed::after { display: none; }
@@ -479,13 +498,6 @@
 .app[data-skin] .tag-moment { border-radius: var(--nx-r); font: 700 20px/1.1 var(--f-ui); background: rgba(9, 34, 84, 0.94); box-shadow: inset 0 0 0 1.5px #7ab8ff, 0 0 18px -3px #7ab8ff; }
 .app[data-skin] .tag-moment[data-good] { background: #ffcf4a; box-shadow: 0 0 20px -2px #ffcf4a; }
 .app[data-skin] .tag-moment b { font: 700 20px/1.1 var(--f-ui); }
-
-/* a power-up's first-time line (powerTips.ts): its icon in its own colour, its name, a few words */
-.app .notices[data-place="drive"] .notice[data-icon] { grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; padding: 8px 14px 8px 10px; }
-.notice-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--n-edge); background: rgba(5, 6, 10, 0.7); box-shadow: inset 0 0 0 1.5px var(--n-edge); }
-.notice-ico .ico { width: 18px; height: 18px; stroke-width: 1.9; }
-.app .notices[data-place="drive"] .notice[data-icon] .notice-text b { font-size: 14px; }
-.app .notices[data-place="drive"] .notice[data-icon] .notice-detail { font-size: 13px; color: #e6ecf6; }
 
 /* Pursuit on a phone: that corner is the heat box's alone (and there is no map for a Map key to bring back). The map and its compass ring used to be drawn over it for a chase's first seconds and
    whenever the instruments woke (seen 2026-12-23), and the sky camera all the time */
