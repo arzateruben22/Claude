@@ -123,11 +123,11 @@ export function skinDetail(m: THREE.MeshStandardMaterial, o: SkinLook) {
   // (over a finger's own joints: from the folds the hand carries there; and its tip)
   red = max( red, 0.3 + 0.55 * fold * exp( - vHand.x * vHand.x / 60.0 ) );
   vec3 c = diffuseColor.rgb;
-  c *= mix( vec3( 0.86, 0.83, 0.87 ), vec3( 1.62, 1.72, 1.82 ), deep );                                  // (the paint is a picture's colour, lit once already: as skin in daylight it came out like wax)
-  c *= mix( vec3( 1.06, 1.13, 1.13 ), mix( vec3( 1.0, 0.55, 0.51 ), vec3( 0.80, 0.68, 0.64 ), deep ), clamp( red, 0.0, 1.0 ) );
+  c *= mix( vec3( 0.92, 0.9, 0.86 ), vec3( 1.62, 1.72, 1.82 ), deep );                                  // (the paint is a picture's colour, lit once already: as skin in daylight it came out like wax)
+  c *= mix( vec3( 1.05, 1.08, 1.06 ), mix( vec3( 0.99, 0.70, 0.62 ), vec3( 0.80, 0.68, 0.64 ), deep ), clamp( red, 0.0, 1.0 ) );
   c *= mix( vec3( 1.0 ), mix( vec3( 0.80, 0.90, 0.96 ), vec3( 0.80, 0.80, 0.84 ), deep ), vein * 0.75 );
-  c *= mix( vec3( 1.0 ), vec3( 0.86, 0.77, 0.74 ), hollow );
-  c *= mix( vec3( 1.0 ), mix( vec3( 0.80, 0.70, 0.66 ), vec3( 0.62, 0.55, 0.52 ), deep ), ( 1.0 - isle ) * uSkinK.z * 0.62 );
+  c *= mix( vec3( 1.0 ), vec3( 0.87, 0.80, 0.75 ), hollow );
+  c *= mix( vec3( 1.0 ), mix( vec3( 0.82, 0.74, 0.68 ), vec3( 0.62, 0.55, 0.52 ), deep ), ( 1.0 - isle ) * uSkinK.z * 0.62 );
   float hair = 0.0;
   if ( uSkinK.x > 0.0 ) {
     float h1 = texture2D( tSkin, vRest.xz * ${(1 / HAIR_MM).toFixed(5)}, - 0.7 ).w, h2 = texture2D( tSkin, vRest.yz * ${(1 / HAIR_MM).toFixed(5)} + 0.61, - 0.7 ).w;
@@ -147,7 +147,7 @@ export function skinDetail(m: THREE.MeshStandardMaterial, o: SkinLook) {
       // (light goes a little way into skin: past the edge of the lit side it is red, not grey)
       .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
 	#ifndef TOON
-	reflectedLight.directDiffuse += max( saturate( ( dot( geometryNormal, directLight.direction ) + 0.35 ) / 1.35 ) - dotNL, 0.0 ) * directLight.color * BRDF_Lambert( material.diffuseColor ) * vec3( 0.62, 0.2, 0.13 );
+	reflectedLight.directDiffuse += max( saturate( ( dot( geometryNormal, directLight.direction ) + 0.35 ) / 1.35 ) - dotNL, 0.0 ) * directLight.color * BRDF_Lambert( material.diffuseColor ) * vec3( 0.46, 0.2, 0.12 );
 	#endif`));
   });
 }
