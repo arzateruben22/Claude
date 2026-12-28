@@ -1,0 +1,11 @@
+{
+ "file": "golden-ribbon-2.mp4",
+ "title": "The Golden Ribbon, part 2: the tower of light, the slow-motion flight, the dive",
+ "shows": "The same ride goes on: out of the corkscrew, past and round the tower of light on a banked curve (partly from the driver's seat), a gap flown in slow motion over the city, a dive past 500 mph, and the landing back in the lane on I-405 with the police still hunting. The last seconds have the police helicopter and the mirror view.",
+ "driving": "script (the game's own autopilot on the freeway; on the ribbon a small script steers along the gems, so the steer slider on the display stays in the middle)",
+ "setUp": "A script set up a Pursuit run at Heat 5, at night on I-405 North in the Rovente, and put the Golden Ribbon on the road ahead (in the game it is a rare find that comes by chance). The script also kept the run from ending and called no police roadblocks or jets.",
+ "look": "Ultra",
+ "seconds": 18.0,
+ "feature": "The Golden Ribbon (Pursuit's rarest find)",
+ "check": "golden-ribbon-2.mp4: 1920x1080, 60/1 fps, 18.0 s, 30.4 MB, sound aac 2 ch; mean_volume: -17.1 dB max_volume: -1.7 dB"
+}
