@@ -309,9 +309,7 @@ export function aoFor(B: CarBody) {
     let a = 0.62 + 0.38 * sstep(0.08, 0.7, p.y);
     // (the hypercar: faces turning down darken over a ramp, not at a step, so the scoop's and the fenders' lower faces
     // shade smoothly instead of in steps along the triangles)
-    // (the Rovente's blade under the face, its top: near-black, so it doesn't mirror the sky as a slate-grey tray)
-    if (B.P.fangs && p.z < -1.85 && p.y < 0.24 && Math.abs(n.x) < 0.01 && Math.abs(n.y - 0.62) < 0.01) return 0.15;
-    if (facing) a *= 1 - 0.45 * sstep(-0.2, -0.6, n.y);
+    if (facing || (B.P.fangs && p.z < -1.5)) a *= 1 - 0.45 * sstep(-0.2, -0.6, n.y);
     else if (n.y < -0.4) a *= 0.55;
     // inside the wheel wells, above the axle: the liner and the top of the tyre sit in the dark
     for (const A of B.ARCHES) {
