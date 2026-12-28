@@ -8,7 +8,7 @@ log(JSON.stringify(await page.evaluate(() => { const g = window.__game, o = wind
 const d = await toCar(page, +(process.env.OFF ?? 0.12));
 await page.evaluate((d) => { const o = window.__onfoot; o.look((o.pos().yaw + d) * 180 / Math.PI, -4); }, d); await tick(page, 60, 40); log(await where(page));
 let near = 0, seat = 0;
-await record(page, { name: 'drive-on', seconds: 15, warm: 20, step: async (p, f) => {
+await record(page, { name: 'drive-on', seconds: 13.5, warm: 20, step: async (p, f) => {
   if (f % 60 === 0) log(f, await where(p));
   if (f === 12) await p.keyboard.down('w');
   if (!near && f > 12 && (await p.evaluate(() => window.__onfoot.actions().includes('Drive'))) && (await p.evaluate(() => (window.__onfoot.carDoor()?.amount ?? 0) > 0.97))) { near = f; await p.keyboard.up('w'); log('at the door', f); }
