@@ -9,7 +9,7 @@
 // (pickups.ts glowTexture, shared). Both are see-through additive meshes, not sprites, for the same reason as the pickups
 // (Ultra's AO normal pass).
 import * as THREE from 'three';
-import { ownedTexture } from './render/own-pixels';
+import { ownTexture } from './render/own-pixels';
 import { ORIGIN } from './world/Path';
 import { discGeometry, glowTexture, GLOW_FOOT, PICKUP_COLOR } from './pickups';
 import { clamp } from './util';
@@ -18,15 +18,14 @@ export const TAG_GOLD = PICKUP_COLOR.clear;   // the bag's gold (the same as Cle
 export const TAG_BLUE = '#5aa9ff';
 
 function cashTexture() {
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d')!;
+  const S = 128, t = ownTexture(S, S, (x) => {
   x.fillStyle = TAG_GOLD; x.fillRect(0, 0, S, S);
   x.beginPath(); x.arc(S / 2, S / 2, S * 0.4, 0, Math.PI * 2); x.fillStyle = '#0b0f1a'; x.fill();
   x.save(); x.translate(S / 2, S / 2); x.scale(1, -1);   // (the texture's v runs up)
   x.fillStyle = '#ffffff'; x.font = `800 ${Math.round(S * 0.52)}px system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText('$', 0, S * 0.03);
   x.restore();
-  const t = ownedTexture(c);
+  });
   t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
   return t;
 }

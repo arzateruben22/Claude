@@ -123,7 +123,7 @@ class SurfaceAtlas {
     if (this.used % per === 0) {
       const t = new THREE.Texture(new ImageData(P, P));
       t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 2;
-      t.name = `lot57-low-atlas-${this.pages.length}`;
+      t.name = `lot57-low-atlas-${this.pages.length}`; t.userData.drawn = true;   // (sent to the graphics card while the car stands parked: lot-warmup.ts)
       this.pages.push(t);
     }
     const page = this.pages[this.pages.length - 1], k = this.used++ % per, cols = P / T;

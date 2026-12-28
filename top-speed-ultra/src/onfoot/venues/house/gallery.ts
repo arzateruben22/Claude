@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ownedTexture, ownTexture, repaint } from '../../../game/render/own-pixels';
+import { ownTexture, repaint } from '../../../game/render/own-pixels';
 import { HouseBook, type Layout, type RoomId } from '../../../game/house';
 import { ART, svgUrl } from '../../../ui/house/art';
 import { U, V, L } from './def';
@@ -129,12 +129,7 @@ export function installGallery(world: THREE.Group, source: THREE.Group, activeMi
         image.onload = () => {
           try {
             if (desired[room] !== id || m.map) return;
-            const canvas = document.createElement('canvas');
-            canvas.width = canvas.height = 240;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-            ctx.drawImage(image, 0, 0, 240, 240);
-            m.map = ownedTexture(canvas);
+            m.map = ownTexture(240, 240, ctx => ctx.drawImage(image, 0, 0, 240, 240));
             m.map.colorSpace = THREE.SRGBColorSpace;
             m.needsUpdate = true;
             picture.visible = true;

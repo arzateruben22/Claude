@@ -10946,9 +10946,10 @@ await group('economy-hyper', async (use) => {
     await game(page, () => { const g = window.__game, pr = g.progress; pr.s.points = 500; pr.s.hyper.earnedAt = Date.now(); pr.save(); g.profile.setEarnedCars(pr.earnedCars()); g.profile.p.car = 'oc-hyper'; g.profile.save(); g.applyCarChoice(); });
     await drive(page, 'Free Drive');
     const read = () => game(page, () => {
-      const g = window.__game, car = g.car, ck = car.interior, px = (m) => { const im = m?.emissiveMap?.image; if (!im) return null; const d = im.getContext('2d').getImageData(0, 32, 1, 1).data; return [d[0], d[1], d[2]]; };
-      const lamp = car.mats.lamp, lc = lamp?.emissiveMap?.image?.getContext('2d').getImageData(256, 20, 1, 1).data;
-      return { id: g.carId, ed: g.hypercarEdition, cfg: car.config.edition, plaques: !!ck.group.userData.plaques, led: px(car.mats.led), lamp: lc ? [lc[0], lc[1], lc[2]] : null, wake: g.founder.wake, paint: g.profile.p.car };
+      // (a painted picture is pixels now, a live one still a canvas: src/game/render/own-pixels.ts)
+      const at = (m, x, y) => { const im = m?.emissiveMap?.image; if (!im) return null; const d = im.data ?? im.getContext('2d').getImageData(0, 0, im.width, im.height).data, i = (y * im.width + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+      const g = window.__game, car = g.car, ck = car.interior;
+      return { id: g.carId, ed: g.hypercarEdition, cfg: car.config.edition, plaques: !!ck.group.userData.plaques, led: at(car.mats.led, 0, 32), lamp: at(car.mats.lamp, 256, 20), wake: g.founder.wake, paint: g.profile.p.car };
     });
     const std = await read();
     expect(std.id === 'oc-hyper' && std.ed === 'standard' && std.cfg === 'standard', `not the earned car: ${JSON.stringify(std)}`);

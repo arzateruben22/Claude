@@ -363,8 +363,8 @@ export function rand(seed: number) {
 }
 
 /** a texture painted in code on a canvas (its pixels are kept, not the canvas: game/render/own-pixels.ts) */
-export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, o: { srgb?: boolean; repeat?: boolean } = {}) {
-  const t = ownTexture(w, h, draw);
+export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, o: { srgb?: boolean; repeat?: boolean; stand?: number } = {}) {
+  const t = ownTexture(w, h, draw, o.stand);
   t.colorSpace = o.srgb === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 4;

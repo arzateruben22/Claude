@@ -11,7 +11,7 @@
 //
 // Car frame: metres, x right, y up, the car faces -z, origin on the ground under the middle of the car.
 import * as THREE from 'three';
-import { ownedTexture } from '../game/render/own-pixels';
+import { ownedTexture, ownMade, paintCanvas } from '../game/render/own-pixels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Kit, V3, v3, curve, clamp, sstep, gridGeo, roundPoly, roundRect, mat, tubeGeo, latheGeo, extrude } from './car-kit';
 import { DECK_FRAME_U, type ShutLine } from './car-mats';
@@ -2180,7 +2180,7 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
   // the standard OC Hypercar's blade is neutral white where the Founder Edition's is Founder Ice blue (the ice colours map to greys)
   const ice = (c: string) => (neutral ? ICE_NEUTRAL[c] ?? c : c);
   const w = kind === 'head' ? 512 : 1024, h = 128;
-  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!] as const; };
+  const mk = () => paintCanvas(w, h, false);
   const [c, g] = mk(), [ce, ge] = mk();
   ge.fillStyle = '#000'; ge.fillRect(0, 0, w, h);
   const projector = (x: number, y: number, r: number) => {
@@ -2306,7 +2306,7 @@ function lampTex(kind: 'head' | 'tail', style: HeadStyle, neutral = false) {
     // the round lens texture is drawn centred in the right half; the round lamps map u 0.5..1 onto it
     void style;
   }
-  const t = ownedTexture(c), te = ownedTexture(ce);
+  const t = ownedTexture(c), te = ownedTexture(ce, 0);
   t.colorSpace = te.colorSpace = THREE.SRGBColorSpace; t.anisotropy = te.anisotropy = 8;
   return { map: t, emissiveMap: te };
 }
@@ -2318,7 +2318,7 @@ const TAIL_LEVELS: Record<'std' | 'blade', [number, number]> = { std: [1.6, 5], 
 export function lampMaterials(style: HeadStyle = 'twin', neutral = false) {
   const key = neutral ? style + '-neutral' : style;
   if (!lampCache.has(key)) {
-    const head = lampTex('head', style, neutral), tail = lampTex('tail', style);
+    const head = ownMade(() => lampTex('head', style, neutral)), tail = ownMade(() => lampTex('tail', style));
     lampCache.set(key, {
       // (the blade's socket is a smoked lens in a black recess: it keeps a third of the sky's reflection, so it reads
       // dark over the lit face as on the sheet, not as a pale ledge)

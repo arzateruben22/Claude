@@ -35,6 +35,7 @@ import { presetFor, retroOn, graphicsOf, graphicsPatch, GOV_FLOOR, loadBench, sa
 import type { QualityPreset, Quality, Density, BenchPick } from './settings';
 import { FrameGovernor, Rung, T60, T30, STEP as GOV_STEP, capPeriod } from './render/governor';
 import { RetroStyle, GAME_RETRO } from './render/style';
+import { wiped } from './render/own-pixels';
 import { Input, Controls } from './input';
 import { configureTextures, leanTextures } from './textures';
 import { Programs } from './render/Programs';
@@ -2467,6 +2468,7 @@ export class Game {
   }
   private setFoot(on: boolean) {
     this.onFoot = on; this.ev.foot?.(on);
+    if (!on) wiped.n++;   // (the car's pictures are sent again after a walk, its displays from canvases a phone may have emptied meanwhile)
     clearInterval(this.walkWatch); this.walkWatch = on ? window.setInterval(() => this.checkWalk(), 500) : 0;
     if (!on && this.gfx !== 'ok' && !this.attract) this.setPaused(true);   // (a loss while walking is answered back at the car)
     this.publish();
@@ -4126,7 +4128,7 @@ export class Game {
   private retroDown = false;
   private onContextRestore = () => {
     if (!this.ctxLost) return;                                  // one restore per loss
-    this.ctxLost = false; clearTimeout(this.gfxTimer);
+    this.ctxLost = false; clearTimeout(this.gfxTimer); wiped.n++;
     const n = ++this.contextRestores;
     let ok = true;
     try { this.restoreGpu(); } catch (e) { ok = false; console.warn('context restore', e); }

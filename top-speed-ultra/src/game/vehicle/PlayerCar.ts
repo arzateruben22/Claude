@@ -15,6 +15,7 @@
 // traffic behind filling the glass. The door mirror keeps the car's flank in view.
 
 import * as THREE from 'three';
+import { wiped } from '../render/own-pixels';
 import { carFinish, fitPlate } from '../../ultra/finish';
 import { buildCar, carPaint, rearLacquer, caliperMaterials, SWITCHED_LAMPS } from '../../preview/car';
 import type { PaintFinish, CaliperLook } from '../../preview/car';
@@ -495,7 +496,7 @@ export class PlayerCar {
     if (!live || !seen) return;
     // what it shows, as one number (no string built per frame): the pressure in its steps and the four states
     const bar = Math.round((tank * 700) / gg.step) * gg.step;
-    const key = (bar / gg.step) * 8 + (lock ? 4 : 0) + (air ? 2 : 0) + (charging ? 1 : 0);
+    const key = (bar / gg.step) * 8 + (lock ? 4 : 0) + (air ? 2 : 0) + (charging ? 1 : 0) + wiped.n * 1e6;   // (a lost context: drawn again)
     if (key === gg.key || gg.wait > 0) return;
     gg.key = key; gg.wait = gg.period; gg.draws++;
     const g = gg.canvas.getContext('2d'); if (!g) return;

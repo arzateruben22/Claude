@@ -7,7 +7,7 @@
 // one for each kind of patrol car's gear; the far cars they stand in for took a body, a pane, a trim and two lamps each.
 // SIREN: the nearest light bars, for every material that wants to be lit by them (the road: road/surfaces.ts).
 import * as THREE from 'three';
-import { ownedTexture } from '../render/own-pixels';
+import { ownedTexture, ownMade, paintCanvas } from '../render/own-pixels';
 import { TRAFFIC_SPECS } from '../../preview/traffic';
 import { GLINT } from '../road/surfaces';
 import { BOUNCE } from './shade';
@@ -22,14 +22,14 @@ const LETTERS: { value: THREE.Texture | null } = { value: null };
 export interface HeroState { brake: number; left: number; right: number; cop: boolean; red: number; blue: number; seed: number; blur: number }
 
 // our own lettering: one small sheet of one channel
-function sheet() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d')!;
+const sheet = () => ownMade(() => {
+  const [c, g] = paintCanvas(1024, 256, false);
   g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'center';
   const fit = (t: string, x: number, y: number, w: number, px: number, style = '900') => { g.font = `${style} ${px}px Arial, Helvetica, sans-serif`; g.save(); g.translate(x, y); g.scale(Math.min(1.35, w / g.measureText(t).width), 1); g.fillText(t, 0, 0); g.restore(); };
   fit('COAST PATROL', 512, 68, 990, 112, 'italic 900'); fit('OC ULTRA', 256, 196, 450, 84);
   for (let i = 0; i < 10; i++) fit(String(i), 512 + 51.2 * (i + 0.5), 196, 44, 88);
-  const t = ownedTexture(c); t.format = THREE.RedFormat; t.anisotropy = 8; t.name = 'hero-letters'; return t;
-}
+  const t = ownedTexture(c, 0); t.format = THREE.RedFormat; t.anisotropy = 8; t.name = 'hero-letters'; return t;
+});
 
 const VERT_PARS = `#include <common>
 attribute vec2 aMat;
