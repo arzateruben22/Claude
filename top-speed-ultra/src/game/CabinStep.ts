@@ -308,6 +308,11 @@ export class CabinStep {
     eye.updateProjectionMatrix();
     if (this.returning && this.progress === 0) this.back();
   }
+  /** the swap itself as the drive sees it: where drive() puts the eye at THRESHOLD */
+  atSwap(eye: PerspectiveCamera) {
+    eye.position.copy(this.low); eye.quaternion.setFromEuler(this.roll.set(this.step.pitch, this.yaw, 0, 'YXZ'));
+    eye.fov = stepFov(); eye.updateProjectionMatrix();
+  }
   private lastDriveTick: number | null = null;
   /** The final drive pose is a real frame. Retire the drive after issuing
    * that draw, before the walking page allocates its first full targets. */
