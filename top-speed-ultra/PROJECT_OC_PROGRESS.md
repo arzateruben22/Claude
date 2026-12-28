@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-28, 10:59 AM PT: v126 and the first part of v127 are live (main `1798484351-61a4`, V&V `1798484354-5b7e`), built from 03add9cdf
+Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.
+- **Menu and sound:** the home screen's music is ready with the menu; wind and tyres are quieter from about 150 mph up.
+- **The owner's own copy** lends every car, colour and Luna. Recorder A tried it on public, iPhone and live builds in every way it could: nothing is lent there, and the wallet never changes. The mark sits in the page, so whoever can open the owner's links gets it too. Small fault left: a lent Founders finish overwrites a bought one's saved choice.
+- **Police:** the convoy no longer drives past you on your pavement (Recorder B: 0 of 256 drives on High and Ultra, 0 of 128 on Low; braking to a stand 3 of 128 against v125's 48, the ones traced were false alarms).
+- **Heat 5 on Low:** makes room before a wall or strip is drawn. One drive of 24 seeds stays over the limit of 5,200 triangles (seed 22: 5,331; v125 had none without braking); braking before a wall 3 of 24, v125 7.
+- **OC Halo:** the dark blink getting in and out by day (new in v126, the sill's dimming) is gone: within 1 of v125 at every step. The sill's plate burns white for a moment at V&V, as in v125.
+- **Sunset on foot** is lighter (one line); one red stays at each venue at sunset, the ground at the swap.
+- **v126's full round on a471e90e4, ten machines:** 117 PASS, 3 FLAKY (one slow frame in rgetout; a tap in hudmap, being repeated; a notice in reg-phone), 1 OLD (the park's display gap), 2 NEW (ground-show and halodoor, both repaired as above).
+- **After the joins:** types, both builds, both three-file checks, the tap tour without page errors. No full round on 03add9cdf yet. The police box you in about twice as often as in v125 (1.94 against 0.89 % of the time under 20 m/s): put to the owner.
+
 ## 2026-12-28, 7:48 AM PT: v125 is live (both links: main `1798472903-044a`, V&V `1798472906-4266`), built from ef9c70ec8
 - **Getting out and back in on High and Ultra keeps the drive's own light:** the walk now stands under the drive's sky, sun and lamps at both venues and in The Schefller, so your car keeps its colour from the seat to the ground and back. White cars no longer go gold by night or blue by day, dark trim no longer goes silver at sunset (Tempesta), and the OC Vespera's cabin is lit by night.
 - **See-through paint is gone:** a parked car's paint on foot could let the picture behind through (live: 18 and 27 of 29 views of the OC Hypercar; now none of 29 at either venue, `tests/onfoot-opaque.mjs` on `claude/halo-rules-2026-12-27`).
