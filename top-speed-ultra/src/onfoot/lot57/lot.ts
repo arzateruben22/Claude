@@ -491,10 +491,10 @@ export function yourCar(stall: Stall, car: CarId, paint: number | undefined, qua
     card.children.forEach((o, i) => { (g.userData.materials as Record<string, THREE.Material>)['card' + i] = (o as THREE.Mesh).material as THREE.Material; });
     door?.wear?.(card);
   }
-  // (Low: smooth and HD inside the Retro frame, lot57/retro.ts; the patch under it belongs to the ground. Drawn before the
+  // (Low: smooth and HD inside the Retro frame, lot57/retro.ts; its contact shadow and the step's stones are the ground's. Drawn before the
   // lot, its paint first: what the body hides, its own cabin and the asphalt, then costs nothing, which pays for its paint)
   g.traverse((o) => {
-    const m = o as THREE.Mesh; if (!m.isMesh || o.name === 'contact-shadow') return;
+    const m = o as THREE.Mesh; if (!m.isMesh || o.name === 'contact-shadow' || o.parent?.name === 'door-ground') return;
     o.userData.hd = true;
     if (!(m.material as THREE.Material).transparent) o.renderOrder = (m.material as THREE.Material).name === 'paint' ? -0.9 : -0.8;
   });

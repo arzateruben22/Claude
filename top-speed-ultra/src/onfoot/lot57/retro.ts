@@ -352,7 +352,7 @@ export class Toon {
 }
 
 /** your parked car while you stand still: the samples of a round, how often one is drawn again, and the mean's size (2.2 MB at most:
- *  on a phone 700 rows from the foot of the car up; what stands higher, close by, is smoothed only) */
+ *  700 rows on a phone. Closer than three metres or so your car is taller than that, and smoothed only) */
 const STILL = 16, STILL_EVERY = 240, STILL_PIXELS = 5.5e5;
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 
@@ -531,7 +531,9 @@ void main() {
     car.updateMatrixWorld();
     let pose = 0; car.traverseVisible((o) => { const e = o.matrixWorld.elements; pose += e[4] + e[5] * 2 + e[6] * 3 + e[12] + e[13] * 2 + e[14] * 3; });
     let still = Math.abs(w[32] - pose) < 1e-4;
-    if (!still) b.setFromObject(car);   // (its door swings: the box is its parts' own)
+    // (its door swings: the box is its parts' own. Not the hidden stones of the step beside it, metres wide)
+    if (!still) { b.makeEmpty(); car.traverseVisible((o) => { if (o.userData.hd) b.expandByObject(o); }); }
+    if (b.isEmpty()) return false;
     for (let i = 0; i < 16 && still; i++) still = Math.abs(w[i] - m[i]) < 1e-4 && w[16 + i] === p[i];
     if (!still) { w.set(m, 0); w.set(p, 16); w[32] = pose; }
     // (the clock set to another hour; the slow turn of the day is the later rounds')
@@ -553,20 +555,22 @@ void main() {
     const r = this.renderer, u = this.mat.uniforms;
     u.uNear.value = camera.near; u.uFar.value = camera.far; u.uExposure.value = r.toneMappingExposure; u.uGold.value = this.gold; u.uLift.value.set( STEP_LIFT * STEP_LOOK.k, STEP_GLARE * STEP_LOOK.glare );
     u.uHd.value = 1 - STEP_LOOK.k;
-    const at = u.uCar.value as THREE.Vector4, n = this.n = this.follow(scene, camera, car) && STEP_LOOK.k === 0 ? this.n + 1 : 0;
+    const at = u.uCar.value as THREE.Vector4, w = this.rt.width, h = this.rt.height, rows = Math.min(h, Math.floor(STILL_PIXELS / w));
+    // (all of the car on the screen in the mean, or none: what it left out would tremble with the samples)
+    const still = this.follow(scene, camera, car) && STEP_LOOK.k === 0 && (Math.min(1, at.w) - Math.max(0, at.y)) * h < rows - 1;
+    const n = this.n = still ? this.n + 1 : 0;
     const round = n <= STILL ? n : n % STILL_EVERY < STILL ? (n % STILL_EVERY) + 1 : 0;
-    if (round > 1) HD_SHIFT.value.set((halton(round, 2) - 0.5) * 2 / this.rt.width, (halton(round, 3) - 0.5) * 2 / this.rt.height); else HD_SHIFT.value.set(0, 0);
+    if (round > 1) HD_SHIFT.value.set((halton(round, 2) - 0.5) * 2 / w, (halton(round, 3) - 0.5) * 2 / h); else HD_SHIFT.value.set(0, 0);
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
     const q = this.quad as unknown as THREE.Object3D, st = u.uStill.value as THREE.Vector3;
     if (round) {
-      const w = this.rt.width, h = this.rt.height;
-      const s = this.still ??= new THREE.WebGLRenderTarget(w, Math.min(h, Math.floor(STILL_PIXELS / w)), { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-      if (n === 1) st.y = Math.max(0, Math.min(h - s.height, Math.floor(at.y * h)));
+      const s = this.still ??= new THREE.WebGLRenderTarget(w, rows, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      if (n === 1) st.y = Math.max(0, Math.min(h - rows, Math.floor(at.y * h)));
       const x = Math.max(0, Math.floor(at.x * w)), y = Math.max(0, Math.floor(at.y * h) - st.y);
       s.viewport.set(0, -st.y, w, h);
-      s.scissor.set(x, y, Math.min(w, Math.ceil(at.z * w)) - x, Math.min(s.height, Math.ceil(at.w * h) - st.y) - y); s.scissorTest = true;
+      s.scissor.set(x, y, Math.min(w, Math.ceil(at.z * w)) - x, Math.min(rows, Math.ceil(at.w * h) - st.y) - y); s.scissorTest = true;
       const weight = n === 1 ? 1 : n <= STILL ? 1 / (n + 3) : 1 / 24;
       this.add.blendAlpha = weight; u.uAdd.value = 1 / weight; st.x = round; st.z = 0; u.tStill.value = null; this.quad.material = this.add;
       r.setRenderTarget(s);
@@ -574,7 +578,7 @@ void main() {
       const auto = r.autoClear; r.autoClear = false; r.render(q, this.cam); r.autoClear = auto;
       u.uAdd.value = 0; this.quad.material = this.mat;
     }
-    u.tStill.value = this.still?.texture ?? null; st.z = n && this.still ? this.still.height : 0;
+    u.tStill.value = this.still?.texture ?? null; st.z = n && this.still ? rows : 0;
     r.setRenderTarget(prev);
     r.render(q, this.cam);
     if (STEP_LOOK.k > 0.002 && STEP_LOOK.world && scene.fog) (this.over ??= new RetroSkyOver()).render(r, camera, STEP_LOOK.world, scene.fog.color, this.rt.depthTexture!, STEP_LOOK.k);
