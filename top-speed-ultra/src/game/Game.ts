@@ -2589,7 +2589,7 @@ export class Game {
     // a car whose tune has no ability of its own never keeps the hypercar's (it is latched again at the next start)
     if (this.hyper.live && tuneFor(c, mode).ability !== 'hyper') this.setHyper(false);
     // start() banks the prior run before publishing the new mode. Match the tune already selected above.
-    this.configureCar(mode);
+    this.configureCar(mode, true);             // (the player's own pick: the car that is driven and the one that is seen never part)
     if (this.attract) this.syncAtmosphere();   // the menu's attract drive takes the car's atmosphere
     // chosen in the garage: the Founder Edition's lights wake
     if (c.id === FOUNDER_CAR && was !== c.id) this.wakeFounder();

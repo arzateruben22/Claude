@@ -30,6 +30,8 @@ try {
     page.on('console', m => { if(m.type()==='error' && /WebGL|shader/i.test(m.text())) errors.push(m.text()); });
     await page.addInitScript(gpuMemInit);
     await page.addInitScript(({quality,time,weather,who}) => {
+      // (Luna is a case item: only a player who owns her can be her. Without this the page measured Jordy, 2026-12-24)
+      if(who==='luna') localStorage.setItem('oc.ultra.sandbox.v1', JSON.stringify({ version: 1, revision: 0, clock: 0, gems: 0, earned: 0, purchased: 0, styleCredits: 0, history: [], pinned: '', milestones: 0, projects: {}, cases: [], epicMisses: 0, ultraMisses: 0, tempestaMisses: 0, reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [], owned: ['luna'], equipped: {} }));
       localStorage.setItem('tsu.settings',JSON.stringify({v:9,quality,style:quality==='low'?'retro':'standard',
         adaptive:false,qualityChosen:true,start:'Anaheim: Harbor Blvd',density:'moderate',time,weather,...(who?{character:who,packTest:true}:{})}));
       localStorage.setItem('tsu.bench',JSON.stringify({v:1,quality,scale:1,target:60,skipped:true,at:'2026-12-21',rounds:[]}));
