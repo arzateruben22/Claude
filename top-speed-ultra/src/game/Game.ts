@@ -4596,7 +4596,9 @@ export class Game {
     if (IOS_APP) adHooks.frame?.(dt);  // the app build's billboards and their impression count (src/ads/billboards.ts)
     this.chevrons.update(this.path, this.phys.s, this.phys.d, this.route, !this.attract);
     this.pickups.frame(this.camera, 1 - this.env.daylight, this.held !== null, !this.attract && this.mode === 'survival');
+    const cones = this.chaseMarks.ground.swat.kicked;
     this.chaseMarks.frame(this.chase, this.view(), this.pur.on && !this.attract, this.showCtx(dt));
+    if (this.chaseMarks.ground.swat.kicked > cones) this.audio.thump(2.5);      // (a cone before the SWAT wall: a soft knock, one a frame at most)
     if (this.tag) {
       const t = this.tag, u = t.bot.unit, live = !t.result, bag = t.paint.bag, d = bag.on ? null : t.rules.drop, night = 1 - this.env.daylight, step = this.paused ? 0 : dt;
       this.car.splasher.frame(step, this.car.guarding, t.rules.holder === 0, t.paint.tank[0], night, REDUCED_MOTION);
