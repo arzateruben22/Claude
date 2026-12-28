@@ -19,6 +19,7 @@ import type { Pickups } from '../pickups';
 import { CHASE } from './table';
 import { all, beside, count, crowd, offItems, onItem, reach, through } from './ahead';
 import { stripAhead, type Strip, type Strips } from './Strips';
+import type { Wall } from './Wall';
 
 export type RowKind = 'block' | 'truck' | 'wedge' | 'strip';
 export interface Row {
@@ -49,6 +50,8 @@ export class Squad {
   log: WaveRecord[] = [];
   spawnT = 0;                              // s to the next reinforcement
   waves = 0;
+  private owed = 0;                        // s the waves have waited for SWAT walls: what comes after them comes sooner by it (never sooner than the hottest Heat 5 brings it), so the walls come on top of the waves and not instead of them
+  wall: Wall | null = null;                // the SWAT wall you come to next (Chase): the rows keep a few seconds away from it
   joined = 0;                              // units that joined the chase, ever (tests)
   freshAt = -1;                            // the run time the last new heat's first unit was on the road
   private heat = 1;
@@ -56,11 +59,12 @@ export class Squad {
   private deck: Card[][] = [];
   private r = rng(1);
   private freshT = -1;                     // s since the heat rose, until its first unit is out
+  get fresh() { return this.freshT >= 0; }
   private on = true; private turnT = 0; private mate = -1;   // a turn beside you is running; s left of it (or of the rest); whose it was
   private easy = 0;                        // s you have been slow enough for a lost tail to catch up
 
   reset(seed: number, heat = 1) {
-    this.r = rng(seed); this.phase = 'free'; this.air = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = 0; this.joined = 0; this.heat = heat; this.first = true;
+    this.r = rng(seed); this.phase = 'free'; this.air = 0; this.wait = 0; this.brakeT = 0; this.near = -1; this.tail = 0; this.spawnT = 2.5; this.waves = this.owed = 0; this.joined = 0; this.heat = heat; this.first = true;
     this.log = []; this.deck.length = 0; this.freshT = -1; this.freshAt = -1; this.easy = 0; this.on = true; this.turnT = 0; this.mate = -1; this.pick = 0;
     for (const k of this.rows) this.clearRow(k);
   }
@@ -94,6 +98,12 @@ export class Squad {
     return any ? m : k.mask;
   }
   /** the row you meet next, or null */
+  /** (Wall.ts asks) nothing out now is met at `s` or in the seconds round it, or drives in the far left lane there */
+  freeAt(v: PlayerView, s: number) { for (const k of this.rows) if (k.live && !k.met && v.s + v.v * k.eta > s - v.v * CHASE.swat.lane && (k.open === 0 || k.mask & 1)) return false; return true; }
+  // the far left is no way through for what is met `eta` s on, and no unit drives there: a SWAT wall stands before it, or a few seconds after
+  private shy(v: PlayerView, eta: number) { const w = this.wall; return !!w && v.s + Math.max(20, v.v) * (eta + CHASE.swat.lane) > w.s; }
+  // it would be met too close to the SWAT wall: it waits
+  private late(k: Row, v: PlayerView) { const w = this.wall; return !!w && k.eta > 1.2 && Math.abs(v.s + v.v * k.eta - w.s) < v.v * CHASE.swat.apart; }
   get next(): Row | null { let b: Row | null = null; for (const k of this.rows) if (k.live && k.out && !k.met && (!b || k.eta < b.eta)) b = k; return b; }
 
   /**
@@ -133,7 +143,7 @@ export class Squad {
     this.spawnT -= dt;
     if (this.freshT >= 0) { this.freshT += dt; if (this.freshT > 6) this.freshT = -1; }
     this.easy = T.cop.cap && v.v > T.cop.cap * 0.97 ? 0 : this.easy + dt;
-    const fresh = this.freshT >= 0;
+    const fresh = this.fresh;
     // a new heat's own unit comes whatever is out already, in the first free place behind you (the last of the old ones
     // peels off behind, as ever); the others while the tail is short of its number
     // (at Heat 5 nobody new turns up behind you while they are losing you, until you have been slow enough for 2 s)
@@ -169,7 +179,7 @@ export class Squad {
     const h = this.heat, W = CHASE.waves, n = v.path.lanes, per = W.lane[h] - 0.25 * hard;
     if (!this.deck.length) { this.deck = DECK[h].slice(); for (let i = this.deck.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); const x = this.deck[i]; this.deck[i] = this.deck[j]; this.deck[j] = x; } }
     const cards = this.first ? FIRST[h] : this.deck.pop()!;
-    const eta0 = Math.max(W.eta[h] - W.etaHard * hard, this.air + W.read), sp = Math.max(20, v.v);
+    const back = Math.min(this.owed, W.etaHard * (1 - hard)), eta0 = Math.max(W.eta[h] - W.etaHard * hard - back, this.air + W.read), sp = Math.max(20, v.v);
     // (spikes first: they go down only as the air ends)
     if (cards[0] === 'strip' && this.air > 1.4) { this.wait = this.air - 1.3; if (!this.first) this.deck.push(cards); return; }
     let free = CHASE.units[h] - T.cops.length, from = 1 << v.path.laneOf(v.d), eta = 0, ok = 0;
@@ -178,6 +188,10 @@ export class Squad {
       const kind = cards[i], k = this.rows[ok];
       const gap = ok === 0 ? (kind === 'strip' ? stripAhead(sp) / sp : eta0) : kind === 'strip' ? Math.max(W.stripGap, 0.8 + per) : 3.4;
       eta += gap;
+      // (none within a few seconds of the SWAT wall, and a row can take a little longer than planned: the wave waits and comes after it, or ends before it)
+      const wall = this.wall ? (this.wall.s - v.s) / sp - eta : 99;
+      if (wall > -CHASE.swat.apart && wall < CHASE.swat.apart + CHASE.swat.drag) { if (ok) break; this.wait = wall + CHASE.swat.apart + 0.3; this.owed += this.wait; if (!this.first) this.deck.push(cards); return; }
+      this.first0 = this.shy(v, eta) ? 1 : 0;
       const s = v.s + sp * eta;
       if (s > v.path.end - 260) break;
       const lanes = reach(ok === 0 ? eta : gap, per);
@@ -200,7 +214,7 @@ export class Squad {
       from &= (1 << k.open) | (1 << (k.open + 1)) | (k.open > 0 ? 1 << (k.open - 1) : 0); if (!from) from = can;
     }
     if (!ok) { this.wait = 1.2; return; }
-    this.first = false; this.phase = 'wave'; this.waves++;
+    this.first = false; this.phase = 'wave'; this.waves++; this.owed = Math.max(0, this.owed - Math.max(0, W.eta[h] - W.etaHard * hard - eta0));
     if (this.freshT >= 0) { this.freshAt = t; }
     this.log.push(rec); if (this.log.length > 60) this.log.shift();
   }
@@ -209,19 +223,20 @@ export class Squad {
   // already somebody else's? Then that strip is left out, as one is that has no safe way round
   fair: ((mask: number, s: number) => boolean) | null = null;
   private pick = 0;                        // the lane *Mask() left open
+  private first0 = 0;                      // the first lane it may use (1 near the SWAT wall)
   // the lanes a formation closes: all but one, as many as there are units for; -1: not now
   private unitMask(kind: RowKind, v: PlayerView, T: Traffic, from: number, lanes: number, s: number, eta: number, free: number) {
-    const p = v.path, n = p.lanes, mine = p.laneOf(v.d), can = through(from, 0, lanes, n);
+    const p = v.path, n = p.lanes, lo = this.first0, mine = p.laneOf(v.d), can = through(from, lo, lanes, n);
     if (kind === 'truck') {
-      if (free < 1) return -1;
+      if (free < 1 || mine < lo) return -1;
       // the side with more room is the way round it
-      const l = mine > 0 ? crowd(T, p, mine - 1, s, eta, 45) : 9, r = mine < n - 1 ? crowd(T, p, mine + 1, s, eta, 45) : 9;
-      this.pick = l < r || (l === r && this.r() < 0.5 && mine > 0) ? mine - 1 : mine + 1; if (this.pick < 0) this.pick = 1; if (this.pick >= n) this.pick = n - 2;
+      const l = mine > lo ? crowd(T, p, mine - 1, s, eta, 45) : 9, r = mine < n - 1 ? crowd(T, p, mine + 1, s, eta, 45) : 9;
+      this.pick = l < r || (l === r && this.r() < 0.5 && mine > lo) ? mine - 1 : mine + 1; if (this.pick < lo) this.pick = mine + 1; if (this.pick >= n) this.pick = n - 2;
       return 1 << mine;
     }
     if (kind === 'wedge') {
       if (free < 2) return -1;
-      const m = clamp(mine, 1, n - 2);
+      const m = clamp(mine, 1 + lo, n - 2);
       let best = 1e9;
       for (let g = 0; g < n; g++) { if (g === m || !(can & (1 << g))) continue; const c = crowd(T, p, g, s, eta, 45) * 3 + Math.abs(g - mine) * 0.5 + (Math.abs(g - m) === 1 ? 0.8 : 0) + this.r() * 0.6; if (c < best) { best = c; this.pick = g; } }
       return best > 1e8 ? -1 : 1 << m;
@@ -237,12 +252,12 @@ export class Squad {
     this.pick = g;
     // the lanes nearest you first, never the open one
     let m = 0, left = Math.min(n - 1 - (this.r() < CHASE.waves.gapTwo ? 1 : 0), free);
-    for (let d = 0; d < n && left > 0; d++) for (const i of d ? [mine - d, mine + d] : [mine]) if (i >= 0 && i < n && i !== g && left > 0) { m |= 1 << i; left--; }
+    for (let d = 0; d < n && left > 0; d++) for (const i of d ? [mine - d, mine + d] : [mine]) if (i >= lo && i < n && i !== g && left > 0) { m |= 1 << i; left--; }
     return count(m) >= 2 ? m : -1;
   }
   // the lanes a strip in a wave closes: more of them with the heat, the driver's own among them, one within reach open
   private stripMask(v: PlayerView, T: Traffic, from: number, lanes: number, s: number, eta: number, h: number, after: boolean) {
-    const p = v.path, n = p.lanes, can = through(from, 0, Math.max(after ? 1 : 0, lanes), n), mine = after ? this.pick : p.laneOf(v.d);
+    const p = v.path, n = p.lanes, can = through(from, this.first0, Math.max(after ? 1 : 0, lanes), n), mine = after ? this.pick : p.laneOf(v.d);
     let best = 1e9, g = -1;
     for (let i = 0; i < n; i++) {
       if (!(can & (1 << i))) continue;
@@ -261,7 +276,8 @@ export class Squad {
   // the units of a row, side by side `ahead` m on, their lights on; false when there is no room for them
   private form(k: Row, v: PlayerView, T: Traffic, sp: number, more: number, roads: Pickups) {
     const p = v.path, W = CHASE.waves, n = p.lanes;
-    const ahead = Math.min(W.ahead, Math.max(14, sp - W.slowest) * k.eta) + more, v0 = clamp(sp - ahead / k.eta, 8, 46);
+    // (they drive 46 m/s at most: past some 195 mph they show up further ahead, or they would be there seconds before their time, the second row on the heels of the first)
+    const ahead = Math.max(Math.min(W.ahead, Math.max(14, sp - W.slowest) * k.eta) + more, (sp - 46) * k.eta), v0 = clamp(sp - ahead / k.eta, 8, 46);
     const put = (kind: UnitKind, lane: number, ds: number) => {
       for (const o of [0, 16, -16, 32, -32]) {
         const s = v.s + ahead + ds + o; if (s > p.end - 300 || onItem(roads.list, p, s, 1 << lane)) continue;
@@ -293,6 +309,7 @@ export class Squad {
       live = true; k.age += dt;
       if (k.kind === 'strip') {
         if (!k.out) {
+          if (this.late(k, v)) continue;
           k.eta -= dt;
           // down it goes when you are its own distance away
           if (k.eta * v.v <= stripAhead(v.v) + 0.5 || k.eta < 1.2) {
@@ -320,7 +337,7 @@ export class Squad {
       for (const k of this.rows) this.clearRow(k);
       // the air after a hard moment; the next wave shows up far ahead before it is over, and reaches you `read` s after it
       const [a, b] = CHASE.waves.breath;
-      keep.path = null; this.phase = 'free'; this.air = lerp(a, b, this.r()); this.wait = Math.max(0.3, this.air + CHASE.waves.read - CHASE.waves.eta[this.heat]);
+      keep.path = null; this.phase = 'free'; this.air = lerp(a, b, this.r()); if (this.owed > 0) this.air = a; this.wait = Math.max(0.3, this.air + CHASE.waves.read - CHASE.waves.eta[this.heat]);
     }
   }
   // you are level with it: what was open, for the record, and the units let go to join the chase
@@ -341,6 +358,7 @@ export class Squad {
     const p = v.path, W = CHASE.waves, [lo, hi] = W.close;
     let gapMin = 1e9;
     for (const u of k.units) if (u.v >= 0 && u.path === p) gapMin = Math.min(gapMin, u.s - v.s);
+    const shy = this.shy(v, k.eta) ? 1 : 0; if (k.phase === 0 && this.late(k, v)) k.eta += dt;
     k.eta = gapMin < 1e8 ? Math.max(k.eta - dt, gapMin / hi) : Math.max(0, k.eta - dt);   // (none of them on your road this step: the clock just runs)
     for (const u of k.units) {
       const o = u.order; if (!o || u.path !== p) continue;
@@ -351,12 +369,12 @@ export class Squad {
         if (k.phase === 0) {
           // it keeps to your lane as well as a truck can, until it has picked the one it will brake in (truckSet s out):
           // from then on the lane it is in is the one to be out of
-          o.d = clamp(v.d, p.laneCenter(0), p.laneCenter(p.lanes - 1)); o.lat = W.truckTrack;
+          o.d = clamp(v.d, p.laneCenter(shy), p.laneCenter(p.lanes - 1)); o.lat = W.truckTrack;
           if (k.eta < W.truckSet[this.heat] || gap < away * W.truckLead[this.heat]) { k.phase = 1; o.d = p.laneCenter(lane); k.n = p.lanes; k.mask = 1 << lane; if (k.rec) k.rec.mask = k.mask; }
         } else if (k.phase === 1) {
           k.mask = 1 << lane;
           if (gap < away * W.truckLead[this.heat]) {
-            const l = beside(T, v, lane - 1, 7, 26 + away), r = beside(T, v, lane + 1, 7, 26 + away);
+            const l = lane > shy && beside(T, v, lane - 1, 7, 26 + away), r = beside(T, v, lane + 1, 7, 26 + away);
             if (l || r) { k.phase = 2; k.open = l && (!r || lane - 1 === k.open) ? lane - 1 : lane + 1; if (k.rec) { k.rec.mask = k.mask; k.rec.open = k.open; } this.brakeT = W.truckS; }
             else o.v = Math.max(o.v, v.v - 5);                   // (boxed in on both sides: it holds off until there is a way round)
           }

@@ -239,7 +239,7 @@ function handSheet() {
   if (sheet) return sheet; const t = (sheet = new THREE.Texture()); t.name = 'hand'; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2;
   // (until it is read, plain skin)
   if (typeof document === 'undefined') return t;
-  const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d')!; g.fillStyle = 'rgb(200,0,128)'; g.fillRect(0, 0, 4, 4); t.image = c; t.needsUpdate = true;
+  t.image = new ImageData(new Uint8ClampedArray([200, 0, 128, 255]), 1, 1); t.needsUpdate = true;
   handsReady = new Promise((ok) => { const i = new Image(); i.onload = () => { t.dispose(); t.image = i; t.needsUpdate = true; ok(); }; i.onerror = () => ok(); i.src = handUrl; });
   return t;
 }

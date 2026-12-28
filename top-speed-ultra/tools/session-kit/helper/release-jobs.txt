@@ -62,9 +62,44 @@ addonpage  | 530 | - | node tests/ultra-addon-page.mjs $GAME_HTML
 fextras    |   1 | - | $N tests/founder-extras.mjs
 vespera    |  13 | - | node tests/vespera-cockpit.mjs
 picker     |  70 | - | node tests/start-picker.mjs $GAME_HTML
+# the rest of the regression suite: since v117 a release runs every group (times are first guesses until a split run has measured them)
+reg-trips  | 450 | - | node tests/regression.mjs --only=venues-trips
+reg-map    | 150 | - | node tests/regression.mjs --only=venues-map
+reg-scar   | 150 | - | node tests/regression.mjs --only=scarlatta
+reg-pack   | 250 | - | node tests/regression.mjs --only=cast-pack,cast-pack-venues
+reg-pseat  | 200 | - | node tests/regression.mjs --only=cast-pack-seat,cast-pack-seat-phone
+reg-seat   | 200 | - | node tests/regression.mjs --only=cast-seat,cast-seat-phone
+reg-surv   | 150 | - | node tests/regression.mjs --only=survival,abilities
+reg-prog   | 150 | - | node tests/regression.mjs --only=progression,launch
+reg-live   | 200 | - | node tests/regression.mjs --only=store-live,store-founders
+reg-hyper  | 120 | - | node tests/regression.mjs --only=economy-hyper
+reg-garage | 150 | - | node tests/regression.mjs --only=economy-garage
+reg-ecov   | 250 | - | node tests/regression.mjs --only=economy-venue,economy-lot57
+reg-ecop   | 150 | - | node tests/regression.mjs --only=economy-phone
+reg-social | 250 | - | node tests/regression.mjs --only=onfoot-social,chat
+r8-garage  | 250 | - | node tests/regression.mjs --only=ultra-garage,ultra-wardrobe
+r8-cloud   | 150 | - | node tests/regression.mjs --only=ultra-cloud,ultra-showcase
+r8-rewards | 250 | - | node tests/regression.mjs --only=ultra-rewards,house
+r8-cpu     | 150 | - | node tests/regression.mjs --only=anaheim-cpu
+r8-online  | 200 | - | node tests/regression.mjs --only=online-free-drive
+r8-vphone  | 400 | - | node tests/regression.mjs --only=venue-phone
+park       | 300 | - | node tests/anaheim-park.mjs $GAME_HTML
+ribbon     | 450 | - | node tests/pursuit-loop.mjs --only=runs,rare,rides,rules,still --write
+# v117's own tests
+facesheet  | 240 | new | node tests/face-sheet.mjs $R/dist
+hudmap     | 150 | new | node tests/hud-map.mjs
+swatwall   |  60 | new | node tests/swat-wall.mjs
+shout      |  60 | new | node tests/heat5-shout.mjs
+arms1      | 330 | new | node tests/getout-arms.mjs $GAME_HTML --cars=oc-hyper,rossini-scarlatta --who=chad,luna,none
+arms2      | 460 | new | node tests/getout-arms.mjs $GAME_HTML --cars=rossini-gt,rossini-brio,rossini-corsa,vela-e --who=chad,luna
+autopilot  | 400 | new | node tests/pursuit-autopilot.mjs --n=120
+swattab    |  90 | new | node tests/swat-tab.mjs $GAME_HTML
+swatcont   |  40 | new | node tests/swat-continue.mjs
+fair       | 500 | new | node tests/max-heat-runs.mjs --bots=average --runs=200 --jobs=2 --check
 checkmain  |  17 | - | node tools/three-file-page/check.mjs $LIVE/main
 checkvv    |  23 | - | node tools/three-file-page/check.mjs $LIVE/vv
 types      |  30 | - | npx tsc --noEmit -p .
 render     | 612 | alone | node tests/regression.mjs --only=render
 cr         |  98 | alone | node tests/regression.mjs --only=cops-robbers
 loopbtn    | 188 | alone | node tests/loop-button.mjs $R/dist/artifact.html
+perf       | 150 | alone | node tests/regression.mjs --only=perf

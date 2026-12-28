@@ -11,7 +11,8 @@ async function paint(plugins,qualities) {
     stdin:{resolveDir:process.cwd(), contents:`
       export * from './src/preview/car-dash';
       export {tachTextures} from './src/preview/car-gauges';`}});
-  const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'];
+  const browser=await chromium.launch({args}).catch(()=>chromium.launch({args,executablePath:'/opt/pw-browsers/chromium'}));
   try {
     const page=await browser.newPage();
     await page.addScriptTag({content:code.outputFiles[0].text});
@@ -86,7 +87,7 @@ async function paint(plugins,qualities) {
       // outer band contains redline and tick paint, with numerals within.
       function analog(quality,n) {
         const c=D.tachTextures(n).emissiveMap.image;
-        const rgba=c.getContext('2d').getImageData(0,0,n,n).data;
+        const rgba=c.data??c.getContext('2d').getImageData(0,0,n,n).data;
         const pixels=new Uint8Array(n*n);
         for(let i=0;i<n*n;i++) {
           if(Math.max(rgba[4*i],rgba[4*i+1],rgba[4*i+2])<=90)continue;

@@ -1,0 +1,164 @@
+{
+ "job": "shout",
+ "branch": "claude/heat5-shout-2026-12-27",
+ "report": {
+  "done": true,
+  "commit": "0c9458244",
+  "summary": "UPDATE after the last check, by the helper machine (0c9458244, on top of 8de32e88): the three confirmed points from the joined game's review. W1: Settings > Credits names the Home track \"Midnight Grid\" and says of the shout \"our own words, AI voices by ElevenLabs\" (true for A, B or C). W9: the slider \"Road and wind\" is now \"Road, wind and police\", with a help line; the saved setting is still `ambient`. W10: row B6 of the App Store checklist names all three tracks and the shout's voices. W4: nothing built, as decided. dist was built again from 0c9458244. The text below was written at 8de32e88.\n\nHeat 5's shouted radio warning (branch claude/heat5-shout-2026-12-27, head 8de32e88, pushed). dist/top-speed-ultra.html is built from this code. The game part is finished. One question about the right to sell the voices is still open, and it can't be answered from this machine (see VOICE RIGHTS).\n\nMERGE ORDER: take this branch (8de32e88) into v117-try BEFORE the SWAT branch's newest commits (dd010d4c). Without it, those commits conflict in radio.ts.\n\nBEFORE (v116): the made-in-code voice said \"Every unit in the county, move in.\" at 0.2 dB over the mix, with nothing stepping back for it.\n\nTHE THREE TAKES (unchanged): owner-refs/audio/heat5-shout-2026-12-27/ holds A.mp3 (2.49 s), B.mp3 (2.57 s) and C.mp3 (2.49 s). A-B-C.mp3 plays them one after another with 1, 2 and 3 beeps in front. A-B-C-in-the-game.mp3 has the same three inside the game's own sound. A is one man with everything in the red. B is a hoarse man with a second man on his heels and our own made sirens behind them. C is a woman dispatcher who starts cold and ends screaming. They are new AI-voiced takes (ElevenLabs) put through our own radio chain, tools/heat5-shout.py. Nothing is sampled from the owner's examples. A is in the game as src/game/audio/radio/heat5.mp3; to switch, copy another over it and build.\n\nIN THE GAME (unchanged):\n- radio.ts: LINES.heat5 is \"Command: Heat five! SWAT is moving in!\" with a shout flag. It is said in the same step as the fifth star, on the freeway and on the streets, and keeps the radio for 2.6 s. Back at Heat 5 within 30 s of the last shout, it is said normally and its words stay up for 2.8 s.\n- AudioEngine.ts: the shout has its own way out past the compressor. Everything else steps back 14.1 dB at once and returns smoothly (-4.3, -1.6 and -0.4 dB at 0.2, 0.5 and 1 s after it).\n- Loudness (the real AudioEngine rendered offline): the mix is -17.4 LUFS and the shout -9.8, so it is 7.7 dB over. True peak is -5.8 dBFS at the default sliders and -1.5 with every slider at full. Turning up past the defaults never makes it louder; below them it follows Master and \"Road, wind and police\" down to silence.\n- The recording is decoded as Pursuit begins, without a network request. If it can't be decoded, the made voice shouts instead, 7.3 dB over the mix.\n- A pause in the middle of it: it fades, and after Resume it is shouted again from the start with its words up.\n- The page is 21,463,766 bytes, about 42 KB more than v116.\n\nTHIS ROUND:\n- The review point was checked and is right. None of the four takes names a speech model (each file carries only encoder tags), and neither do the repo or the job's scratch files. I did not open the ElevenLabs account. No game code was changed for this point. The README beside the takes now lists the two missing answers, each with where to look or what to keep. Row B6 of PROJECT_OC_APP_STORE.md now names both; it named only the plan before.\n- Found while rechecking, not in the review: the SWAT branch has moved since my last report (now dd010d4c), and its new RadioLine.ease() stood exactly where our resume() was, so the two conflicted in radio.ts. I moved resume() above say(), with no change in what it does. git merge-tree now reports no conflict with SWAT, pace, map, garage or pursuit-one. v117-try plus this branch plus SWAT's newest, tried in a scratch copy, also merges clean, type-checks, and passes both jobs' tests.\n\nVOICE RIGHTS, for the main chat to put to the owner before the game is sold (not needed for hearing or trying v117):\n1. Which ElevenLabs speech model made the four takes on 2026-12-27? The account's own history for that day should show it. Then fill in the blank in the README. If that model was in beta that day, the takes must be remade on a released one.\n2. Were they made on a paid plan? If yes, keep the terms or receipt beside the music's.",
+  "owner": "The moment the fifth star lights up, a man shouts \"Heat five! Heat five! SWAT is moving in!\" over a blown-out police radio, the loudest thing in the chase, while the music, engine and sirens drop back for it and then return. There are three versions to choose from (A one man, in the game now; B two men; C a woman dispatcher who ends up screaming): play A-B-C.mp3, or A-B-C-in-the-game.mp3 to hear them with the game around them, and say which one you want. Before the game is sold we also need two answers about your ElevenLabs account: whether these voices were made on a paid plan, and which voice model its history shows for December 27.",
+  "checks": [
+   {
+    "name": "On 0c9458244, after the three text repairs (helper machine)",
+    "result": "tests/heat5-shout.mjs 12/12; regression --only=pursuit 22/22; regression --only=boot, the Credits check, 2/2; tsc no errors; build passed. Settings > Sound and Credits looked at, at 393x739. The last-check agent did not see this commit: it checked 8de32e88"
+   },
+   {
+    "name": "tests/heat5-shout.mjs with A, the version in the game",
+    "result": "passed 12/12, run again on this code. v116 was not run on this version of the test; it failed 8 of the earlier 10"
+   },
+   {
+    "name": "tests/heat5-shout.mjs with B and with C in place of A",
+    "result": "not run again (the clips did not change); passed 10/10 each on an earlier version: B 7.2 dB over the mix, C 5.5 dB, which only just clears the limit"
+   },
+   {
+    "name": "Joined tree in a scratch copy: v117-try (8b9f94d3) + this branch + SWAT's newest (dd010d4c)",
+    "result": "no conflicts; type check passed; heat5-shout 12/12, swat-wall 13/13"
+   },
+   {
+    "name": "regression --only=pursuit, on the new build",
+    "result": "passed 22/22, run again"
+   },
+   {
+    "name": "tests/ground-sound.mjs",
+    "result": "passed (exit 0), run again"
+   },
+   {
+    "name": "tests/pursuit-crazier.mjs (the radio's rules among them)",
+    "result": "passed 55/55, run again"
+   },
+   {
+    "name": "npx tsc --noEmit -p .",
+    "result": "passed, no errors"
+   },
+   {
+    "name": "npm run build",
+    "result": "passed. The page is 21,463,766 bytes against v116's 21,421,428"
+   },
+   {
+    "name": "The new build at 390x844, Retro Low, real Pause and Resume buttons, the game's output recorded",
+    "result": "passed: no page errors, the shout is heard again after Resume, its words are up, then the rest returns. I looked at the new pictures; the message, pause card and words match picture 4, so no new picture was added"
+   },
+   {
+    "name": "tests/ground-show.mjs",
+    "result": "not run again (nothing it measures changed). Earlier: 21 passed, 1 failed, Heat 4 on Retro Low at 5,013 triangles against 5,000; v116 fails the same check"
+   },
+   {
+    "name": "Words heard by an offline transcriber (Whisper small)",
+    "result": "not run again (the clips did not change). Alone, all three are exact; in the game's mix C is exact, and A and B come out as \"Keep five\""
+   }
+  ],
+  "pictures": [
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/control/shout-2026-12-27/4-paused-in-the-middle.jpg",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/control/shout-2026-12-27/1-heat5-before-after.jpg",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/control/shout-2026-12-27/2-the-line-close.jpg",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/control/shout-2026-12-27/3-the-mix-before-after.jpg",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/A-B-C.mp3",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/A-B-C-in-the-game.mp3",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/A.mp3",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/B.mp3",
+   "/home/user/Claude/.claude/worktrees/people/top-speed-ultra/owner-refs/audio/heat5-shout-2026-12-27/C.mp3"
+  ],
+  "choices": [
+   "A (one man, the raw shout) is the game's own until the owner chooses.",
+   "C is a woman dispatcher, although the brief asked for a man; it is there to make the third version really different.",
+   "Loudness is 7.7 dB over the mix, a little above the brief's 'about 6 dB'. One number (SHOUT in AudioEngine.ts) changes it: 0.55 now; 0.85 was measured at 11.4 dB over and still inside the peak ceiling.",
+   "It never gets louder than at the default sliders, so turning everything up does not raise it. That is the headphone cap.",
+   "It follows the Master slider and the 'Road, wind and police' slider, like the rest of Pursuit's sounds; it has no slider of its own.",
+   "If Heat 5 cools and comes back within 30 seconds of the last shout, the line is said normally instead of shouted.",
+   "After a pause in the middle of it, it is shouted again from the start, not from where it stopped. Every pause inside it does this; a pause in its last 0.3 seconds does not.",
+   "The speaker's name on screen is 'Command', and the text says 'Heat five!' once while the voice says it twice.",
+   "Commit lines: 'Claude Code' with no model name, as the brief asks, but with this session's own link instead of the one in the brief."
+  ],
+  "risks": [
+   "Still open before the game is sold: which ElevenLabs speech model made the takes, and the owner's word that they were made on a paid plan. If the model was in beta on December 27, the takes must be remade. Nothing on this machine answers either.",
+   "Merge order matters: if SWAT's newest commits (dd010d4c) go into v117-try before this branch's 8de32e88, radio.ts conflicts. If that happens, keep both methods: resume() and ease() do not affect each other.",
+   "The account's usage figures are out of the file but still in this branch's history (commit 396f3c00), since nothing may be force-pushed. A squash merge would keep them out of the release branch, but v117-try has already merged that history.",
+   "Nobody has listened to it: it was judged by measurement and an offline transcriber. The owner's ears decide whether it sounds right.",
+   "In the full mix the transcriber hears 'Keep five' instead of 'Heat five' for A and B; only C stays exact. No cheap fix was found. The words are on screen at the same moment.",
+   "Not tried on a real iPhone. How loud and clear it is on the phone's speaker, and how Safari behaves after a call or the lock screen, is unproven; the pause was tested in Chromium only.",
+   "Found earlier, also in v116 and left alone: when the game is unpaused and paused again in the same instant (the test suite does this, a person hardly can), Chromium's audio can stay silent while it says it is running, until the next real pause and resume. Not checked in Safari.",
+   "Outside the shout, with every slider at full, the jets' boom can still go over the peak ceiling (v116 measured +1.4 dBFS in this test). It was there before and was left alone.",
+   "In picture 4, 'before the repair' is that round's build with the repair switched off, not the older build. Its paused card says 'Free Drive' because the test started the run without the menu.",
+   "Pursuit's before and after pictures (picture 1) come from two separate runs, so speed, traffic and pickups differ slightly."
+  ]
+ },
+ "reviews": [
+  {
+   "verdict": "repair",
+   "checked": [
+    "Words, transcribed offline with a second model (Whisper small.en through sherpa-onnx, not the builder's own setup). Clean takes: a, b1 and c are exact; b2, the second man in B, reads \"Keep five\". Finished clips alone: A and C are exact, but B reads \"Keep five, keep five, swatter's moving in\". So the builder's \"all three word for word alone\" did not repeat for B here. In the game's mix: A \"Gate 5, Gate 5, SWAT is moving in\", B \"Keep five, keep five, SWAT is moving in\", C exact. \"Five\" and \"SWAT is moving in\" survive in the mix for all three. The sandbox loaded rewritten model files; I repeated these clip and mix readings with the original files and got the same words.",
+    "The cheap fix for \"Keep/Gate five\" (the main chat's point b): I tried it for A and B in scratch copies of the radio chain, and no version fixed it. Seven settings each: added breath before each \"Heat\" at three strengths; that breath with a longer lead-in and a 2.2 to 3.4 kHz lift; and less drive and no static around the word, three ways. In the mix A still read Gate, K or T5 and B still read Keep. The added breath made A worse even when played alone. Two of my early runs had a mistake (the breath was never added); the results here are from the corrected run, except that an earlier 2.2 to 3.4 kHz lift with no breath turned A alone into \"K5\" and fixed only one of three mix readings. My mix for these trials was a close imitation built from the rendered game mix, not the engine itself. Advice: leave the three takes as they are. The words are on screen at the same moment.",
+    "Shout or reading: I looked at spectrograms beside the clean takes and at the waveforms. A and B are at full level from the first word, with dense overdriven harmonics from 300 to 3,400 Hz (98 % of the energy). C rises from about -20 to -6 dB rms over the line, so it does start calm and end shouting. The three look clearly different. I cannot listen, so whether it sounds right is for the owner.",
+    "Files: A 2.49 s, B 2.57 s, C 2.49 s, all under 2.6 s. True peak -1.6, -1.6 and -1.9 dBFS; loudness alone -7.8, -8.3 and -9.9 LUFS. No DC offset. The ends fall to nothing, with no click at the tail beyond the intended squelch.",
+    "tests/heat5-shout.mjs, run by me: 10 passed, 0 failed. The mix is -17.4 LUFS and the shout -9.8, so 7.7 dB over; the rest drops 14.1 dB and returns by -4.3, -1.6 and -0.4 dB at 0.2, 0.5 and 1 s. True peak is -5.8 dBFS by default and -1.5 with every slider full. The made voice is 7.3 dB over.",
+    "My own extra renders at full throttle with engine, sirens and rotor. Music slider at 0: 12.5 dB over. Every slider at full: only 3.1 dB over, because the shout is capped and the rest is not; that is the builder's stated headphone cap. Hushed in the middle of the shout: the rest is within 0.5 dB of normal about 1.3 s later.",
+    "A-B-C-in-the-game.mp3 measured over time: the mix sits near -18 LUFS, the shout peaks near -9 to -10, and the rest dips to about -23 just after and returns within about a second.",
+    "Nothing comes from the owner's recordings: I ran tools/heat5-shout.py on the four committed takes and the decoded A, B and C are sample for sample the same as the committed ones (difference 0.0). So they contain only those takes and noise and tones made in code. The game's heat5.mp3 is byte for byte A.mp3. The owner's two recordings are not on this machine, so I could not compare the takes with them directly.",
+    "Secrets: I searched the text of the whole branch diff for key headers, key shapes, voice ids, subscription fields and e-mail addresses and found none. A search of the whole repo was too slow and I stopped it, so files outside this branch's changes are not covered.",
+    "The SWAT branch (86721100), read with git show: its wall call is held until the radio line has left the screen, so it cannot talk over the shouted line, which holds the radio 2.6 s against 2.49 to 2.57 s of sound. Heat 5's line is said with cut=true, so on paper it could cut a wall call if Heat 5 returned within that call's 2 s. Walls are only called at Heat 5, so that needs a very fast cool and return; I did not run the two branches together. The merge needs both edits in the LINES list (radio.ts), in table.ts (the swat block and the new radio row) and in the SPEAKERS list (radioVoice.ts), and must keep this branch's say() and log.",
+    "Pictures: the before and after at Heat 5 show the new caption on two lines under the mirror, readable and covering nothing. I did not open the built page myself or run v116's sound; the page behaviour, the regression suites and the v116 numbers are the builder's.",
+    "Not checked: a real iPhone or Safari. I changed nothing in the builder's folder and did not rebuild; the test wrote its files to my scratch folder."
+   ]
+  },
+  {
+   "verdict": "repair",
+   "checked": [
+    "tests/heat5-shout.mjs: 10/10. Shout 7.7 dB over the mix, the rest 14.1 dB down, true peak -5.8 dBFS by default and -1.5 with everything at full. Made voice 7.3 dB over when there is no recording.",
+    "tests/ground-sound.mjs: passed, exit 0. Its only changes are the new constructor argument and a gain of 1 in the path; no limit was changed.",
+    "tests/pursuit-crazier.mjs: 55 passed, 0 failed.",
+    "regression --only=pursuit: 21/21 passed.",
+    "Built page, one arrival at Heat 5: one shout from the recording, the rest went to 0.2 and was back at 1 about 1.5 s after the clip. No page errors in either page load.",
+    "Decode in time: on the first Pursuit the clip (30,765 bytes) decoded in 50 to 75 ms and was ready before the run's first step. Restarts decode it again (27 to 151 ms, once 969 ms on this loaded machine) and it was ready at the start each time.",
+    "Left in the middle of the shout, by quitting to the menu and by crashing: the shout stops and everything else returns to 1. The next run started normally. A bust was not tried; it ends the run through the same endRun.",
+    "A second run shouts again: every restarted run where I triggered Heat 5 had exactly one shout.",
+    "Master at 0 as Heat 5 comes: silent and the rest does not step back. Master at 0 at the start and turned up in a pause before the star: the shout plays normally at 0.55.",
+    "Audio context stopped from outside at the star and resumed 2 s later: the shout plays then, 2 s late, and the rest returns. Nothing sticks. This stands in for iOS 'interrupted'; no iPhone or Safari here.",
+    "Hidden tab: read in Game.ts:4031, it calls setPaused(true), so it has the same loss as the pause finding. I did not hide a real tab.",
+    "Freeway and streets, by the test's run of the real chase: the same step as the fifth star, next line 9.4 s later at the soonest, the jets called 3 times on each.",
+    "Cooled and back inside 30 s it is said, not shouted. That is checked only through RadioLine; my own try at it on the built page ended in a crash and proves nothing.",
+    "Weight: page 21,463,456 bytes against v116's 21,421,428, so 42 KB more. The clip is in the page exactly once and is byte for byte A.mp3.",
+    "Nodes, by reading dispose(): all oscillators and noise sources are stopped, and both ways out (out and shout) are disconnected after 0.6 s. The clip's buffer goes with the run. Heap memory was not measured.",
+    "Old Safari without promise decodeAudioData, by reading: it throws, is caught, and the made voice shouts. The bytes are made fresh for each decode, so no detached buffer is reused.",
+    "Pictures 1 and 2 in control/shout-2026-12-27: the new line fits on two lines in the same box as v116's.",
+    "The people folder was not changed: git status is clean and dist was not rebuilt."
+   ]
+  }
+ ],
+ "final": {
+  "verdict": "good",
+  "findings": [
+   {
+    "severity": "nice",
+    "what": "The voice-rights point is written down properly but is still unanswered: which ElevenLabs speech model made the four takes, and whether they were made on a paid plan. It doesn't stop the owner from hearing v117, but both answers are needed before the game is sold. No builder can close it from this machine.",
+    "where": "owner-refs/audio/heat5-shout-2026-12-27/README.md, 'The right to use them in a sold game'; PROJECT_OC_APP_STORE.md row B6",
+    "evidence": "I read both. The README lists the two TODOs, each with where to look or what to keep, and row B6 names both. ffprobe on takes/a, b1, b2 and c shows only an encoder tag (Lavf63.1.102). DECISIONS.md line 494 has the owner's word on commercial use, given for the music tracks.",
+    "fix": "Main chat: put both questions to the owner in the handoff, then fill in the README. Do not send this back to the builder."
+   }
+  ],
+  "checked": [
+   "Repaired point: read the README and App Store row B6. Both open questions are recorded with where to find each answer. The builder's report of it is accurate. The answers themselves are still missing.",
+   "State of the branch: HEAD and origin are both 8de32e88, and the working tree is clean before and after my runs. No file in src is newer than dist/top-speed-ultra.html. A.mp3 is byte-identical to src/game/audio/radio/heat5.mp3. The start of its data and the new line are both in the built page.",
+   "tests/heat5-shout.mjs: 12 passed, 0 failed. The shout is 7.7 dB over the mix and starts 0 ms after the star. The rest drops 14.1 dB, then sits at -4.3, -1.6 and -0.4 dB at 0.2, 0.5 and 1 s after it. True peak is -5.8 dBFS at the default sliders and -1.5 with every slider at full. The made-in-code voice is 7.3 dB over the mix. This test renders the source, not the built page.",
+   "tests/regression.mjs --only=pursuit on the built game: 22/22 passed, including the shout with a pause in the middle of it (shouted again after Resume, the rest back 1.6 s later).",
+   "tests/ground-sound.mjs: passed, exit 0. tests/pursuit-crazier.mjs: 55 passed, 0 failed. npx tsc --noEmit: exit 0, no errors.",
+   "Played the built page at 390x844, Retro Low, by day, started from the menu's Pursuit and Start pursuit buttons. I pushed the heat to 5 through the game's hooks and recorded the game's real output, on the freeway upright, the freeway sideways (844x390) and Harbor Blvd's streets. The recording was shouted each time, at about -9 to -12 LUFS (momentary) against about -20 before it, and the rest came back. Peaks were -5.3 to -6.1 dBFS. No page or console errors.",
+   "The same freeway run on v116: 'Every unit in the county, move in.' in the made voice, about -19 LUFS against -20 before it, so it does not stand out. The difference is plain in the waveforms.",
+   "Looked at my own screenshots of all three views beside v116: 'Command: Heat five! SWAT is moving in!' fits on two lines in the same box as before, readable, and covers no control. Also looked at the builder's four pictures; they match what I saw.",
+   "Read the whole source change (radio.ts, pursuitSound.ts, AudioEngine.ts, Game.ts, bytes.ts, radioClips.ts, radioVoice.ts, table.ts) and found no fault to report.",
+   "git merge-tree of this branch with origin's SWAT (dd010d4c), pace (9a6979ea), hud-map (af62325a) and v117-try (8b9f94d3): no conflicts reported.",
+   "Measured the owner's files: A 2.53 s, B 2.61 s, C 2.53 s as ffmpeg reads them, peaks -1.6 to -1.9 dBFS. A-B-C.mp3 and A-B-C-in-the-game.mp3 both decode.",
+   "Not checked: how it sounds to an ear, a real iPhone or Safari, and whether the words are plain in the mix (no offline transcriber was available to me, so the builder's 'Keep five' result for A and B is unconfirmed). I did not run ground-show or the B and C clips in the game, and did not rebuild dist."
+  ]
+ },
+ "stillOpen": [],
+ "rounds": 2
+}

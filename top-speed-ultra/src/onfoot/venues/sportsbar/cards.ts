@@ -15,6 +15,7 @@
 // Both meshes set frustumCulled = false: their instances move and change count, so a bounding sphere computed once
 // would cull them wrongly ("Never culled by a stale sphere").
 import * as THREE from 'three';
+import { ownTexture } from '../../../game/render/own-pixels';
 import type { Person } from '../../people';
 import type { ClipLayer } from '../../engine/sim/clips';
 
@@ -63,12 +64,13 @@ const DOWN_VS = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Positio
 const DOWN_FS = /* glsl */ `uniform sampler2D tSrc; varying vec2 vUv; void main() { gl_FragColor = texture2D(tSrc, vUv); }`;
 
 function blobTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-  // hard-edged at the rim (Low's look is hard shadows: the blobs and the baked light), soft in the middle
-  gr.addColorStop(0, 'rgba(0,0,0,0.8)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.86, 'rgba(0,0,0,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const t = ownTexture(64, 64, (g) => {
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    // hard-edged at the rim (Low's look is hard shadows: the blobs and the baked light), soft in the middle
+    gr.addColorStop(0, 'rgba(0,0,0,0.8)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.86, 'rgba(0,0,0,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 /** one painted unit: whose, in which pose, the last frame it was painted or drawn (`used`), drawn and painted, and whether the mipmaps are still without it */

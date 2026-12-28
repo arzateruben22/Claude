@@ -96,6 +96,7 @@ import type { Job } from '../game/story';
 import { WorldMap } from './WorldMap';
 import { RadioCard } from './RadioCard';
 import { Notices } from './Notices';
+import { StreetPrompt } from './StreetPrompt';
 import { powerTip, powerTipDone, POWER_TIP_MS } from './powerTips';
 import { NoticeQueue, type Prio, type Tone } from './notices';
 import { Messages, unreadCount } from './Messages';
@@ -120,7 +121,7 @@ const ProximityChat = lazy(() => import('./ProximityChat'));
 // neither (a module-level statement here rather than in main.tsx: main.tsx's own dynamic import reordered the web build's modules)
 if (IOS_APP) void import('../ads/mount').then((m) => m.mountAds());
 // the line under the hero: what the score is (Free Drive has no clock)
-const FASTEST = 'The heat rises fast, to Heat 5 inside a minute, faster for daring driving: spikes, roadblocks, a helicopter. Hold Heat 5: with a unit close behind, every second is worth more. Near misses score. Your Fastest Minute is your best 60 s average speed.';
+const FASTEST = 'The heat rises fast, to Heat 5 in about a minute, faster for daring driving: spikes, roadblocks, a helicopter. Hold Heat 5: with a unit close behind, every second is worth more. Near misses score. Your Fastest Minute is your best 60 s average speed.';
 const TILE_BRIEF: Record<Tile, string> = {
   free: 'No clock. Take any interchange.',
   easy: FASTEST, medium: FASTEST, extreme: FASTEST,
@@ -186,7 +187,7 @@ const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(pre
 const VENUE_LIST = [{ name: LOT57_NAME, blurb: 'Taproom and yard · Orangewood Ave, Anaheim' }, { name: BAR_NAME, blurb: 'Sports bar & cantina · South Claudina Way' },
   { name: STUDIO_NAME, blurb: 'Your home · South Dupont Drive' }];
 const LEAVE_MS = 380;      // the loading screen's fade into the menu (styles.css: .loading-screen.leaving)
-const IDLE_MS = 4000;      // the Minimal HUD tucks the top bar and the road map away after this long without input (the sky camera stays)
+const IDLE_MS = 4000;      // the Minimal HUD tucks the top bar and a desktop's road map away after this long without input (the sky camera stays)
 // keys that only drive (throttle, brake, steering, handbrake, look back, shifts): pressing them isn't asking for the HUD
 const DRIVING_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftRight', 'KeyV', 'KeyQ', 'KeyE']);
 // the condensed HUD's three layouts (HUD_POV_SPEC 2): a phone upright ('pp': one compact cluster across the top), a
@@ -316,7 +317,9 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [manualOn, setManualOn] = useState(false);
   // the venues (Game.arriveVenue, getOut, drive): on a venue's ramp, its name for the prompt; parked there, its name
   const [venueUi, setVenueUi] = useState({ prompt: '', parked: '', note: '' });
-  const [streetUi, setStreetUi] = useState<{ kind: string; label: string; sub: string } | null>(null);
+  const [streetUi, setStreetUi] = useState<HudData['streetPrompt']>(null);
+  const promptAt = useRef(0);       // when one was tapped: Auto-drive's key takes its place then, and a double tap mustn't press that too
+  const promptSeen = useRef('');   // the street prompt last shown in full (StreetPrompt.tsx); '' when the next one is news
   const getOutRef = useRef<HTMLButtonElement>(null);
   const resumeRef = useRef<HTMLButtonElement>(null);                   // the pause screen's Resume: the keyboard lands on it
   const [trail, setTrailState] = useState<Stop<Panel>[]>([]);           // the pages that lead back from this one (menu/trail.ts)
@@ -464,7 +467,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       g = new Game(host.current, settings, {
         hud: (h) => { lastHud.current = h; hud.current?.set(h); activityHud.current?.update(g.activity ?? g.nearbyActivity); { const tv = g.tagState(); tagHud.current?.update(tv); setTagOn((o) => (o === !!tv ? o : !!tv)); } setManualOn((m) => (m === !h.auto ? m : !h.auto)); setAutoDrive((a) => (a.offer === h.autoOffer && a.on === h.autoOn ? a : { offer: h.autoOffer, on: h.autoOn }));
           if (game.current?.inAnaheim && !h.dest) setNavTarget(null);
-          setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.kind === n.kind && v.label === n.label && v.sub === n.sub) ? v : n; });
+          setStreetUi((v) => { const n = h.streetPrompt; return (!v && !n) || (v && n && v.id === n.id && v.label === n.label && v.sub === n.sub) ? v : n; });
+          if (promptSeen.current && promptSeen.current.startsWith('exit') === !!game.current?.inAnaheim) promptSeen.current = '';   // (on the streets the last exit is old news, and off them the way back)
           setVenueUi((v) => (v.prompt === h.venuePrompt && v.parked === h.parked && v.note === h.parkedNote ? v : { prompt: h.venuePrompt, parked: h.parked, note: h.parkedNote })); },
         toast: (text, kind, prio) => toast(text, kind, prio),
         power: (id) => {
@@ -643,7 +647,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     setUltraEnd(false);
     const fromMenu = tag && screen === 'menu';
     if (activity || tag) club = undefined;
-    clubTrip.current = club;
+    clubTrip.current = club; promptSeen.current = '';
     if (t !== settingsRef.current.tile) update({ tile: t }); setPanel(null); setResult(null); setNavTarget(null);
     if (fromMenu) setTagWait(true);
     if (club || activity) game.current?.setErrand(null);
@@ -911,7 +915,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
                 {on && <svg className="mode-check" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}
               </button>
               {/* (one Pursuit, Temple Run style: no starting-heat picker; the owner, 2026-12-01) */}
-              {t === 'pursuit' && <p className="heat-one">Heat 5 inside a minute. Hold it.</p>}
+              {t === 'pursuit' && <p className="heat-one">Heat 5 in about a minute. Hold it.</p>}
             </div>
             );
           })}
@@ -1003,10 +1007,10 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       {playing && mode === 'free' && !busy && gfx === 'ok' && !panel && game.current &&
         <TagHud ref={tagHud} game={game.current} touch={coarse || settings.showTouch} />}
       {/* the corner window: the road map is a round dial (the compass is its rim, HUD.tsx); the sky camera keeps its
-          square frame and says it is a live view. Tap cycles map, sky camera, off. */}
+          square frame and says it is a live view. A tap goes from one to the other; off is in Settings > HUD & Map. */}
       {playing && settings.corner !== 'off' && (
-        <button type="button" className={'corner ' + settings.corner} style={{ width: cornerPx, height: cornerPx }} onClick={() => game.current?.cycleCorner()}
-          aria-label={settings.corner === 'map' ? 'Road map. Tap for the sky camera.' : 'Sky camera. Tap to hide.'}>
+        <button type="button" className={'corner ' + settings.corner} style={{ width: cornerPx, height: cornerPx }} onClick={() => game.current?.setCorner(settings.corner === 'map' ? 'sky' : 'map')}
+          aria-label={settings.corner === 'map' ? 'Road map. Tap for the sky camera.' : 'Sky camera. Tap for the road map.'}>
           {/* the road map and the sky camera both draw into this canvas (Game.drawMap, Game.renderSky) */}
           <canvas ref={mapRef} />
           {settings.corner === 'sky' && <span className="corner-tag">Sky cam</span>}
@@ -1020,13 +1024,13 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
           {/* the rail's grid (a desktop: labelled rows, icons in two or three columns on a short window; styles.css) */}
           <div className="tbar-in">
           <button type="button" className="tbtn view" title="View" onClick={() => game.current?.cycleCam()}><Ico name="camera" /><span className="tlabel">View</span></button>
-          {settings.corner === 'off' && <button type="button" className="tbtn mapbtn" title="Map" onClick={() => game.current?.cycleCorner()}><Ico name="map" /><span className="tlabel">Map</span></button>}
+          {settings.corner === 'off' && <button type="button" className="tbtn mapbtn" title="Map" onClick={() => game.current?.setCorner('map')}><Ico name="map" /><span className="tlabel">Map</span></button>}
           <button type="button" className={'tbtn goto' + (navTarget ? ' on' : '')} title="Go to" onClick={() => setPanel('nav')}><Ico name="nav" /><span className="tlabel">Go to</span></button>
           {/* with a route in Free Drive: Auto-drive drives it; steering or braking hands the car back (Game.setAutoDrive) */}
           {autoDrive.offer && (
             <button type="button" className={'tbtn auto' + (autoDrive.on ? ' on' : '')} aria-pressed={autoDrive.on} title="Auto-drive the route. Gas to go faster, steer or brake to take over."
               onClick={(e) => {
-                const g = game.current; if (!g) return;
+                const g = game.current; if (!g || performance.now() - promptAt.current < 600) return;
                 g.setAutoDrive(!g.autoDriving); setAutoDrive({ offer: g.autoDriveOffered, on: g.autoDriving });
                 if (e.detail > 0) e.currentTarget.blur();   // a tap or click: Space (the handbrake) mustn't press it again
               }}>
@@ -1070,15 +1074,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       )}
       {/* At a venue lot, Park replaces the pedals with Get out and Drive on. */}
       {playing && venueUi.prompt && !venueUi.parked && (
-        <button type="button" className="venue-prompt" onClick={() => game.current?.arriveVenue()} aria-label={`Park at ${venueUi.prompt}`}>
-          <small>Park at</small><b>{venueUi.prompt}</b><i aria-hidden="true">›</i>
-        </button>
+        <StreetPrompt key={venueUi.prompt} id={venueUi.prompt} kind="park" sub="Park at" label={venueUi.prompt} onPress={() => game.current?.arriveVenue()} />
       )}
       {/* Anaheim's streets: the exit ahead on the freeway, or the way back to an entrance (tap to route) */}
       {playing && streetUi && !venueUi.prompt && !venueUi.parked && (
-        <button type="button" className={'venue-prompt street-prompt ' + streetUi.kind} onClick={() => game.current?.takeStreetPrompt()} aria-label={`${streetUi.sub}: ${streetUi.label}`}>
-          <small>{streetUi.sub}</small><b>{streetUi.label}</b><i aria-hidden="true">›</i>
-        </button>
+        <StreetPrompt key={streetUi.id} {...streetUi} seen={promptSeen} onPress={() => { promptAt.current = performance.now(); game.current?.takeStreetPrompt(); }} />
       )}
       {playing && venueUi.parked && (
         <div className="venue-park" role="group" aria-label={`Parked at ${venueUi.parked}`}>
@@ -1328,9 +1328,9 @@ function useIdle(active: boolean, padAt: () => number) {
   return active && idle;
 }
 
-// the next (or previous) visible HUD control after the focused one: the icons, the map, the ability
+// the next (or previous) visible HUD control after the focused one: the icons, the map, the street prompt, the ability
 function focusHudControl(step: 1 | -1) {
-  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .hud-ability, .activity-guide button:not(:disabled), .activity-actions button')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
+  const els = [...document.querySelectorAll<HTMLElement>('.tbar .tbtn, .corner, .venue-prompt, .hud-ability, .activity-guide button:not(:disabled), .activity-actions button')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
   if (!els.length) return;
   const i = els.indexOf(document.activeElement as HTMLElement);
   els[(i < 0 ? (step > 0 ? 0 : els.length - 1) : (i + step + els.length) % els.length)].focus({ focusVisible: true } as FocusOptions);

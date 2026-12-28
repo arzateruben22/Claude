@@ -3,6 +3,7 @@
 // instanced mesh a kind over the whole tile window. The tiles keep their old crowns (Retro, dusk and night draw those);
 // the street shader folds them away while the cards are in. Two small textures made in code, freed after dark.
 import * as THREE from 'three';
+import { ownMade, paintCanvas, pixelsOf } from '../render/own-pixels';
 
 export const PALM = 1, SHRUB = 2;   // (0 was the shade tree: Trees.ts draws those, day and night)
 // (what a plant puts in Batch.plants: kind, x, y, z, size (tree and palm: the height), seed)
@@ -45,10 +46,9 @@ export function grainTexture() {
 }
 
 // ---- the leaves: four 128 px cells (R coverage, G shade): a spray of leaves, a palm frond, blades, blossoms.
-function leafTexture() {
-  if (leaves) return leaves;
-  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const c = cv.getContext('2d', { willReadFrequently: true })!, r = rnd(31);
+const leafTexture = () => (leaves ??= ownMade(paintLeaves));
+function paintLeaves() {
+  const N = 256, [cv, c] = paintCanvas(N, N), r = rnd(31);
   const leaf = (x: number, y: number, a: number, l: number, w: number, s: number) => {
     c.save(); c.translate(x, y); c.rotate(a);
     const g = Math.round(255 * s), path = () => { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(l * 0.45, -w, l, 0); c.quadraticCurveTo(l * 0.45, w, 0, 0); };
@@ -78,9 +78,9 @@ function leafTexture() {
     for (let p = 0; p < 6; p++) leaf(x, y, t + p * 1.047, q, q * 0.42, s);
     c.fillStyle = 'rgb(110,110,110)'; c.beginPath(); c.arc(x, y, 1.7, 0, 7); c.fill();
   } });
-  const px = c.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N * 2);
+  const px = pixelsOf(cv, 0).data, out = new Uint8Array(N * N * 2);
   for (let i = 0; i < N * N; i++) { out[i * 2] = px[i * 4 + 3]; out[i * 2 + 1] = px[i * 4 + 3] ? px[i * 4] : 130; }
-  leaves = new THREE.DataTexture(out, N, N, THREE.RGFormat);
+  const leaves = new THREE.DataTexture(out, N, N, THREE.RGFormat);
   leaves.minFilter = THREE.LinearMipmapLinearFilter; leaves.magFilter = THREE.LinearFilter; leaves.generateMipmaps = true;
   leaves.needsUpdate = true;
   return leaves;

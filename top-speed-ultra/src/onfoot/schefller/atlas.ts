@@ -2,6 +2,7 @@
 // the noticeboard, the mailboxes and the mats, all painted here in code (our own drawings), on one canvas
 // 1024 px wide and 1536 tall (half that in Retro, which is all its pixels can show). Everything inside samples this one texture.
 import * as THREE from 'three';
+import { ownTexture } from '../../game/render/own-pixels';
 
 const S = 1024, T = 1536;
 /** a rectangle of the sheet (from its top left, in 1024ths) as the uv a Look wants */
@@ -29,9 +30,12 @@ export const UV = {
 
 const FACE = '"Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 
-export function paintAtlas(size: 512 | 1024): THREE.CanvasTexture {
-  const cv = document.createElement('canvas'); cv.width = size; cv.height = size * 1.5;
-  const g = cv.getContext('2d')!; g.scale(size / S, size / S);
+export function paintAtlas(size: 512 | 1024): THREE.Texture {
+  const t = ownTexture(size, size * 1.5, (g) => { g.scale(size / S, size / S); drawAtlas(g); });
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = size === 512 ? 2 : 6; t.name = 'schefller-atlas';
+  return t;
+}
+function drawAtlas(g: CanvasRenderingContext2D) {
   g.fillStyle = '#fff'; g.fillRect(0, 0, S, T);
   // the cut-outs: cream where the sheet is white, the wall's own paint where it is black
   g.fillStyle = '#000'; g.fillRect(0, 0, S, 384); g.fillRect(640, 768, 384, 112); g.fillRect(640, 1152, 384, 48);
@@ -131,6 +135,4 @@ export function paintAtlas(size: 512 | 1024): THREE.CanvasTexture {
   pic(0, 1344, 256, 192, (w, h) => { fill('#123b39', 0, 0, w, h); const c = ['#1f6a52', '#2f8a5b', '#5aa55e', '#d99a2b', '#c65f2e']; for (let i = 0; i < 30; i++) { const x = rnd() * w, y = rnd() * h, a = rnd() * 6.28, l = 26 + rnd() * 34; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c[i % 7 > 4 ? 3 + (i % 2) : i % 3]; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.42, l, 0); g.quadraticCurveTo(0, l * 0.42, -l, 0); g.fill(); g.strokeStyle = 'rgba(10,40,36,.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore(); } });
   pic(256, 1344, 96, 64, (w, h) => { fill('#fbf5e4', 0, 0, w, h); fill('#c9252b', 0, 0, w, 11); fill('#2a2622', 8, 20, 50, 5); fill('#8a8378', 8, 30, 38, 4); fill('#8a8378', 8, 38, 44, 4); for (let x = 8; x < 88; x += 5) fill('#2a2622', x, 48, 1 + (x % 3), 11); });
   pic(352, 1344, 96, 64, (w, h) => { fill('#f7efdc', 0, 0, w, h); fill('#e58a35', 6, 6, 38, 30); disc('#fff1cf', 26, 22, 8); for (let k = 0; k < 6; k++) fill('#9a9184', 52, 8 + k * 9, 36 - (k % 3) * 6, 3); fill('#2a2622', 6, 42, 38, 5); fill('#9a9184', 6, 51, 34, 3); fill('#d8ccb2', 47, 0, 2, h); });
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = size === 512 ? 2 : 6; t.name = 'schefller-atlas';
-  return t;
 }
