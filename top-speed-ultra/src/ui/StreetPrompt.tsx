@@ -14,14 +14,17 @@ const OPEN_MS = 5000;
 
 export function StreetPrompt({ id, kind, sub, label, seen, onPress }: { id: string; kind: 'exit' | 'entrance' | 'park'; sub: string; label: string; seen?: MutableRefObject<string>; onPress: () => void }) {
   const [open, setOpen] = useState(seen?.current !== id);
+  const [held, setHeld] = useState(false);   // a finger is on it: it waits, or the fold would take the words from under half a tap
+  const hold = () => setHeld(true), free = () => setHeld(false);
   useEffect(() => {
-    if (!open) return;
+    if (!open || held) return;
     const t = setTimeout(() => { if (seen) seen.current = id; setOpen(false); }, OPEN_MS);
     return () => clearTimeout(t);
-  }, [open, id, seen]);
+  }, [open, held, id, seen]);
   const road = kind === 'entrance' ? /^(I|CA)-(\d+)/.exec(label) : null;
   return (
-    <button type="button" className={'venue-prompt' + (kind === 'park' ? '' : ' street-prompt ' + kind)} data-folded={open ? undefined : ''} onClick={onPress} aria-label={`${sub}${kind === 'park' ? '' : ':'} ${label}`}>
+    <button type="button" className={'venue-prompt' + (kind === 'park' ? '' : ' street-prompt ' + kind)} data-folded={open ? undefined : ''} onClick={onPress}
+      onPointerDown={hold} onPointerUp={free} onPointerCancel={free} onPointerLeave={free} aria-label={`${sub}${kind === 'park' ? '' : ':'} ${label}`}>
       <span className="vp-text"><small>{sub}</small><b>{label}</b></span>
       <span className="vp-key" aria-hidden="true">
         {road ? <i className={'shield ' + (road[1] === 'I' ? 'i' : 'ca')}>{road[2]}</i> : <Ico name={kind === 'park' ? 'park' : kind === 'exit' ? 'exit' : 'road'} />}

@@ -44,6 +44,17 @@ const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced
 const ROAD_MS = 8000;      // the road chip shows this long after the road changes
 const FAST_ON = 100, FAST_OFF = 90;   // mph: a phone's map goes past the first and comes back under the second
 const WAKE_MS = 4000;      // a wake (a hard stop) brings the tucked map back this long
+// a street's name on a phone's chip, which is as wide as the map: room for about 15 letters. A longer one says less: "The City
+// Dr S", "S State College", "Santa Ana Cyn" (its label for a screen reader stays whole)
+const SHORT: Record<string, string> = { Boulevard: 'Blvd', Avenue: 'Ave', Street: 'St', Road: 'Rd', Drive: 'Dr', Parkway: 'Pkwy' };
+function chipName(road: string) {
+  let n = road.replace(/^(North|East|South|West) /, (d) => d[0] + ' ')
+    .replace(/ (Boulevard|Avenue|Street|Road|Drive|Parkway)(?=$| (?:North|East|South|West)$)/, (_, w: string) => ' ' + SHORT[w]);
+  if (n.length > 15) n = n.replace(/ (North|East|South|West)$/, (d) => d.slice(0, 2));
+  if (n.length > 15) n = n.replace(/^(.{11,}) (Blvd|Ave|St|Rd|Dr|Pkwy|Way|Lane|Place|Court|Circle)$/, '$1');
+  if (n.length > 15) n = n.replace(/ Canyon\b/, ' Cyn');
+  return n;
+}
 
 // the manoeuvre's arrow: straight on, or a fork to the right (mirrored for the left); styles.css shows the one data-turn names
 function TurnArrow({ size, className }: { size: number; className?: string }) {
@@ -251,10 +262,7 @@ export const HUD = forwardRef<HudHandle, { showFps: boolean; visible: boolean; c
         if (el) {
           el.setAttribute('aria-label', h.road);
           if (rm || !h.road) delete el.dataset.street;
-          else el.dataset.street = h.road.replace(/^(North|East|South|West) /, d => d[0] + ' ')
-            .replace(/ Boulevard$/, ' Blvd').replace(/ Avenue$/, ' Ave').replace(/ Street$/, ' St')
-            .replace(/ Road$/, ' Rd').replace(/ Drive$/, ' Dr').replace(/ Parkway$/, ' Pkwy')
-            .replace(/^(.{11,}) (Blvd|Ave|St|Rd|Dr|Pkwy|Way|Lane|Place|Court|Circle)$/, (n, name) => (n.length > 15 ? name : n));   // (the chip is as wide as the map: room for 15 letters)
+          else el.dataset.street = chipName(h.road);
         }
       }
       attr(R, 'data-road-new', now - s.roadAt < ROAD_MS);

@@ -130,7 +130,7 @@
 .app[data-skin] .hud-n { z-index: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; font: 700 12px/1 var(--f-ui); color: var(--nx-tint); background: var(--nx-solid); box-shadow: none; }
 /* the road, a calm chip in the map's column */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname { height: 24px; border-width: 1px; border-color: rgba(255, 255, 255, 0.55); border-radius: 8px; font: 600 12px/1 var(--f-ui); letter-spacing: 0.02em; box-shadow: none; }
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { font-size: 12px; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname [data-street]::after { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }   /* (its own dots: the span round it is set at size 0) */
 .app[data-skin]:is([data-hud="pp"], [data-hud="pl"]) .hud-roadname .shield { font-size: 12px; }
 
 /* ---------------------------------------------------------------- the pad and the pedals */
@@ -443,6 +443,6 @@
 .app .notices[data-place="drive"] .notice[data-icon] .notice-text b { font-size: 14px; }
 .app .notices[data-place="drive"] .notice[data-icon] .notice-detail { font-size: 13px; color: #e6ecf6; }
 
-/* Pursuit on a phone: that corner is the heat box's alone. The map and its compass ring used to be drawn over it for a chase's first seconds and
+/* Pursuit on a phone: that corner is the heat box's alone (and there is no map for a Map key to bring back). The map and its compass ring used to be drawn over it for a chase's first seconds and
    whenever the instruments woke (seen 2026-12-23), and the sky camera all the time */
-.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) :is(.corner, .hud-compass) { display: none; }
+.app[data-skin]:is([data-hud="pp"], [data-hud="pl"]):has(.hud-heat:not([hidden])) :is(.corner, .hud-compass, .tbtn.mapbtn) { display: none; }

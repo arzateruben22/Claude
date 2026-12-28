@@ -1,6 +1,6 @@
 // The map and the street prompts in a drive (owner, 2026-12-24: "make the back to freeway button etc disappear after a
 // few seconds or make it look more organized. And also make sure to display the map at the top right unless going past
-// 100mph"). A phone's own settings (the Minimal HUD), the Hypercar with its JUMP, real touches; about two minutes:
+// 100mph"). A phone's own settings (the Minimal HUD), the Hypercar with its JUMP, real touches; about three minutes:
 //   node tests/hud-map.mjs           GAME_HTML: another build; HUD_SHOTS: a folder for pictures
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -46,15 +46,17 @@ const size = async ([width, height, insets]) => { await p.setViewportSize({ widt
 await p.evaluate(() => {
   const g = window.__game, V3 = g.camera.position.constructor;
   const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
-  // on screen to the eye: drawn, opaque, inside the window
-  const shown = (e) => {
-    if (!e) return false;
-    const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) return false;
-    let op = 1; for (let a = e; a?.nodeType === 1; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden') return false; op *= Number(c.opacity); }
-    return op > 0.95;
+  // how much of it is drawn (0: not there); on screen to the eye: opaque and inside the window
+  const drawn = (e) => {
+    if (!e) return 0;
+    const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return 0;
+    let op = 1; for (let a = e; a?.nodeType === 1; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden') return 0; op *= Number(c.opacity); }
+    return op;
   };
+  const shown = (e) => { if (drawn(e) <= 0.95) return false; const b = box(e); return b.l >= -1 && b.t >= -1 && b.r <= innerWidth + 1 && b.b <= innerHeight + 1; };
   // the parts a prompt or the map must keep clear of (the map's ring stands for the map)
-  const PARTS = ['.hud-plate', '.tbar .tbtn', '.hud-compass', '.hud-road', '.hud-bests', '.hud-drift', '.hud-ability', '.hud-thrustbtn', '.touch-steer', '.pedal', '.notice', '.venue-prompt', '.activity-guide'];
+  const PARTS = ['.hud-plate', '.tbar .tbtn', '.hud-compass', '.hud-road', '.hud-bests', '.hud-drift', '.hud-ability', '.hud-thrustbtn', '.touch-steer', '.pedal', '.notice', '.venue-prompt', '.activity-guide',
+    '.corner.sky', '.hud-heat', '.activity-result', '.tag-hud', '.tag-line-ws', '.tag-moment', '.tag-splash', '.tag-result'];
   window.hm = {
     hold(on) { g.sendHud(); g.testHold = on; g.paused = on; },
     map: () => shown(document.querySelector('.corner.map')) && shown(document.querySelector('.hud-compass')),
@@ -65,9 +67,11 @@ await p.evaluate(() => {
       const c = o.getWorldPosition(new V3()).project(g.camera), k = innerWidth / 2, x = k + c.x * k, y = (1 - c.y) * innerHeight / 2;
       return { l: x - 24, t: y - 24, r: x + 24, b: y + 24 };
     },
-    clashes() {
-      const all = []; for (const s of PARTS) for (const e of document.querySelectorAll(s)) if (shown(e)) all.push([e.getAttribute('aria-label')?.slice(0, 24) || s, box(e), e]);
-      const em = hm.emblem(), out = []; if (em) all.push(["the wheel's emblem", em]);
+    // which parts lie on one another, and which are cut by the window's edge or in the notch's strip
+    clashes(safe = {}) {
+      const all = [], out = []; for (const s of PARTS) for (const e of document.querySelectorAll(s)) if (drawn(e) > 0.05) all.push([e.getAttribute('aria-label')?.slice(0, 24) || s, box(e), e]);
+      for (const [n, b] of all) if (b.t < (safe.top ?? 0) - 1 || b.l < (safe.left ?? 0) - 1 || b.r > innerWidth - (safe.right ?? 0) + 1 || b.b > innerHeight - (safe.bottom ?? 0) + 1) out.push(`${n} is past the safe area (${[b.l, b.t, b.r, b.b].map(Math.round)})`);
+      const em = hm.emblem(); if (em && !document.querySelector('.activity-result, .tag-result')) all.push(["the wheel's emblem", em]);
       for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
         const [n, a, x] = all[i], [m, b, y] = all[j]; if (x && y ? x.contains(y) || y.contains(x) : n === '.notice') continue;   // (a notice has its own place over the wheel, notices.css, and goes by itself)
         const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
@@ -80,6 +84,25 @@ await p.evaluate(() => {
       const c = ['.corner.map', '.hud-roadname', '.hud-bests'].map((s) => document.querySelector(s)).filter(shown).map(box);
       if (hm.map()) c[0].b = box(document.querySelector('.hud-compass')).b;
       return { n: c.length, left: c.map((b) => Math.round(b.l)), right: c.map((b) => Math.round(innerWidth - b.r)), gaps: c.slice(1).map((b, i) => Math.round(b.t - c[i].b)) };
+    },
+    // everything on its way is there (a turned phone's boxes slide to their places)
+    settle() { void document.body.offsetHeight; for (const a of document.querySelector('.app').getAnimations({ subtree: true })) if (a instanceof CSSTransition) a.finish(); },
+    root: () => { const R = document.querySelector('.hud'); return { wake: R.hasAttribute('data-wake'), fast: R.hasAttribute('data-fast'), fresh: R.hasAttribute('data-road-new'), idle: !!document.querySelector('.app.hud-idle'), mph: Math.round(g.phys.vx * 2.23694), sign: drawn(document.querySelector('.hud-road')) > 0.05 }; },
+    // the change of speed, step by step on the transitions' own clock (this machine's frames are too slow to film it): how
+    // much of the map is left while the score box or the road's name lies on it
+    crossing(v) {
+      const of = (s) => document.querySelector(s), parts = ['.corner.map', '.hud-compass', '.hud-road', '.hud-bests'].map(of), out = [];
+      for (const e of parts) for (const a of e.getAnimations()) a.finish();
+      g.phys.vx = v; g.sendHud(); void document.body.offsetHeight;
+      const all = parts.flatMap((e) => e.getAnimations()); all.forEach((a) => a.pause());
+      let last = 0; for (const a of all) last = Math.max(last, a.effect.getComputedTiming().endTime);
+      for (let t = 0; t <= last; t += 20) {
+        for (const a of all) a.currentTime = t;
+        const map = drawn(parts[0]), m = box(parts[1]);
+        for (const e of [parts[2], parts[3]]) { const b = box(e), on = Math.min(map, drawn(e)); if (on > 0.02 && Math.min(b.r, m.r) - Math.max(b.l, m.l) > 1 && Math.min(b.b, m.b) - Math.max(b.t, m.t) > 1) out.push([t, +on.toFixed(2), e.className]); }
+      }
+      all.forEach((a) => a.finish());
+      return { ms: last, moving: all.length, worst: out.sort((a, b) => b[1] - a[1])[0] ?? null };
     },
     freeway(label, s, mph) {
       hm.hold(false); g.navigateTo(null); if (g.inAnaheim) g.leaveCity();
@@ -94,7 +117,7 @@ await p.evaluate(() => {
 const ev = (f, a) => p.evaluate(f, a), look = () => ev(() => ({ map: hm.map(), prompt: hm.prompt(), idle: !!document.querySelector('.app.hud-idle'), mph: Math.round(Math.abs(window.__game.phys.vx) * 2.23694) }));
 const shot = async (name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.jpg`, type: 'jpeg', quality: 85 }); };
 const cdp = await ctx.newCDPSession(p);
-const finger = async (sel) => { const b = await p.locator(sel).boundingBox(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 }] }); };
+const finger = async (sel, at = 0.5) => { const b = await p.locator(sel).boundingBox(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width * at, y: b.y + b.height / 2, id: 1 }] }); };
 const lift = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 // every phone: nothing on anything, and the column's edges in line and its gaps the same. `open` keeps the prompt in full
 // for the measuring (five phones can take longer than its five seconds)
@@ -103,7 +126,7 @@ async function tidy(state, { column = true, open = false } = {}) {
   for (const s of PHONES) {
     await size(s);
     if (open) { await ev(() => document.querySelector('.venue-prompt')?.removeAttribute('data-folded')); await sleep(450); }
-    const r = await ev(() => ({ clash: hm.clashes(), col: hm.column() })), up = s[0] < s[1], at = `${s[0]}x${s[1]}`;
+    const r = await ev((safe) => { window.__game.sendHud(); hm.settle(); return { clash: hm.clashes(safe), col: hm.column() }; }, s[2]), up = s[0] < s[1], at = `${s[0]}x${s[1]}`;
     if (r.clash.length) bad.push(`${at}: ${r.clash.join(', ')}`);
     if (up && column && (r.col.n < 2 || new Set(r.col.left).size > 1 || new Set(r.col.right).size > 1 || new Set(r.col.gaps).size > 1)) bad.push(`${at}: the column's left ${r.col.left}, right ${r.col.right}, gaps ${r.col.gaps}`);
     await shot(`${state.replace(/\W+/g, '-')}-${at}`);
@@ -126,10 +149,14 @@ ok(a.idle && a.mph >= 15 && a.mph <= 32 && a.map, `after 10 s at ${a.mph} mph th
 ok(a.prompt && a.prompt.w >= 44 && a.prompt.w <= THIN && a.prompt.h >= 44 && /^Back to the freeway: /.test(a.prompt.says), `the prompt is a small key: ${a.prompt?.w} x ${a.prompt?.h} px, named "${a.prompt?.says}"`);
 await tidy('streets, the prompt open', { open: true });
 await tidy('streets, the prompt folded');
-// another freeway to go back to is news; at an outing's start the key makes room for its card
+// another freeway to go back to is news; a finger that rests on it past the five seconds is a tap all the same
 await ev(() => { const g = window.__game; hm.hold(false); g.cityMain = 'I-5 South'; g.fastForward(0.2, {}, 9); hm.hold(true); });
 await p.waitForFunction(() => hm.prompt()?.w > 120).catch(() => {}); a = await look();
 ok(a.prompt?.w > 120 && /I-5 South/.test(a.prompt.says), `another freeway's name opens it again: "${a.prompt?.text}"`);
+await finger('.venue-prompt', 0.2); await sleep(5600); a = await look(); await lift(); await sleep(300);
+let b = await ev(() => { const g = window.__game, on = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; return on; });
+ok(a.prompt?.w > 120 && b, `a finger on its words for 5.6 s: it waits (${a.prompt?.w} px), and the lift starts the route (${b})`);
+// at an outing's start the key makes room for its card
 await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); hm.hold(false); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.cityMain = 'CA-57 North'; g.fastForward(0.3); hm.hold(true); });
 await p.waitForSelector('[data-nearby-activity]'); await sleep(600); a = await look();
 ok(a.prompt?.w <= THIN && /CA-57/.test(a.prompt.says), `news beside an outing's card, it is the key all the same (${a.prompt?.w} px, "${a.prompt?.says}")`);
@@ -140,18 +167,22 @@ ok(a.route, `one tap on it starts the guidance (to ${a.name})`);
 await ev(() => { const g = window.__game; hm.hold(false); g.fastForward(1, {}, 9); hm.hold(true); }); await sleep(300);
 a = await look(); ok(!a.prompt && a.map, `with the route running it is gone (${a.prompt?.says ?? 'none'}), the map ${a.map ? 'up' : 'gone'}`);
 await tidy('streets, with a route');
-const long = await ev(() => {   // the longest names of the streets the drive reaches, as the chip shows them
-  const g = window.__game, out = {}, el = document.querySelector('.hud-roadname > span:last-child'), hud = g.ev.hud;
-  for (const road of ['East Orangewood Avenue', 'West Orangewood Avenue', 'South State College Boulevard', 'South Mountain View Avenue', 'South Dupont Drive']) {
-    g.ev.hud = (h) => hud({ ...h, road }); g.sendHud(); const c = document.querySelector('.hud-roadname').getBoundingClientRect(), r = document.querySelector('.hud-bests').getBoundingClientRect();
-    out[el.dataset.street] = Math.abs(c.left - r.left) < 1 && Math.abs(c.right - r.right) < 1 && el.scrollWidth <= el.clientWidth;
+const names = await ev(() => {   // every street the drive reaches, as the chip shows it, and one that is too long for any chip
+  const g = window.__game, el = document.querySelector('.hud-roadname > span:last-child'), hud = g.ev.hud, c2 = document.createElement('canvas').getContext('2d'), cut = [], long = [];
+  const wide = () => { const c = getComputedStyle(el, '::after'); c2.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; c2.letterSpacing = c.letterSpacing === 'normal' ? '0px' : c.letterSpacing; return c2.measureText(el.dataset.street).width - el.clientWidth; };
+  const all = [...new Set(g.city.graph.links.map((l) => l.label).filter((l) => l && !/^(I|CA)-\d/.test(l)))], say = (road) => { g.ev.hud = (h) => hud({ ...h, road }); g.sendHud(); };
+  for (const road of all) {
+    say(road); const c = document.querySelector('.hud-roadname').getBoundingClientRect(), r = document.querySelector('.hud-bests').getBoundingClientRect();
+    if (wide() > 0.5 || Math.abs(c.left - r.left) > 1 || Math.abs(c.right - r.right) > 1) cut.push(`${road}: "${el.dataset.street}" ${wide().toFixed(0)} px over`);
+    if (road.length > 19) long.push(el.dataset.street);
   }
-  g.ev.hud = hud; g.sendHud(); return out;
+  say('Upper Santa Margarita Ranch Road'); const s = getComputedStyle(el, '::after'), dots = wide() > 0 && s.display === 'block' && s.overflow === 'hidden' && s.textOverflow === 'ellipsis' && parseFloat(s.fontSize) >= 11;
+  g.ev.hud = hud; g.sendHud(); return { n: all.length, cut, long: [...new Set(long)], dots };
 });
-ok(Object.values(long).every(Boolean) && Object.keys(long).length === 5, `a long street's name stays whole and inside the column: ${Object.keys(long).join(', ')}`);
+ok(names.n > 100 && !names.cut.length && names.dots, `all ${names.n} street names are whole in the chip${names.cut.length ? ': ' + names.cut.join('; ') : ''} (the long ones: ${names.long.join(', ')}); a longer one would end in dots (${names.dots})`);
 
 console.log('the map by speed, on the freeway');
-const at = async (mph) => { await ev((v) => { hm.hold(false); window.__game.fastForward(0.6, {}, v); window.__game.phys.vx = v; hm.hold(true); }, mph * MPH); await sleep(700); return look(); };
+const at = async (mph) => { await ev((v) => { hm.hold(false); window.__game.fastForward(0.6, {}, v); window.__game.phys.vx = v; hm.hold(true); }, mph * MPH); await sleep(700); await ev(() => hm.settle()); return look(); };   // (the fade's own time is in 'past 100 mph and back')
 await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); }); await sleep(6200);
 const run = []; for (const mph of [65, 95, 120, 95, 92, 80]) run.push([mph, await at(mph)]);
 ok(run.map(([, r]) => (r.map ? 'up' : 'gone')).join() === 'up,up,gone,gone,gone,up', `the map at ${run.map(([m, r]) => `${m} mph ${r.map ? 'up' : 'gone'}`).join(', ')}`);
@@ -159,10 +190,26 @@ ok(run.map(([, r]) => (r.map ? 'up' : 'gone')).join() === 'up,up,gone,gone,gone,
 let turns = 0; for (const from of [120, 80]) { let was = (await at(from)).map; for (const mph of [97, 92, 99, 91]) { const now = (await at(mph)).map; if (now !== was) turns++; was = now; } }
 ok(turns === 0, `91 to 99 mph and back, from above and from below: it changed ${turns} times`);
 await at(65); await tidy('freeway');
+// the map and the score box never lie on each other on the way (upright: the box takes the map's corner)
+const cross = await ev((v) => [hm.crossing(120 * v), hm.crossing(80 * v)], MPH);
+ok(cross.every((c) => c.moving >= 4 && c.ms <= 900 && (c.worst?.[1] ?? 0) < 0.2), `past 100 mph and back: at most ${Math.round(100 * Math.max(...cross.map((c) => c.worst?.[1] ?? 0)))} % of the map is left with the box or the road's name on it (${JSON.stringify(cross)})`);
+// what wakes the HUD at speed must not bring the road's name back without its place: a hard brake, a tap
+await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); }); await sleep(8500); await at(65);
+await ev(() => { const g = window.__game; hm.hold(false); g.phys.vx = 80; g.sendHud(); for (let i = 0; i < 8 && g.phys.vx > 50; i++) { g.fastForward(0.1, { brake: 1 }); g.sendHud(); } hm.hold(true); }); await sleep(900);
+a = await ev(() => hm.root()); ok(a.fast && a.wake && !a.fresh && !a.sign, `a hard brake, still at ${a.mph} mph: the road's name stays away (${JSON.stringify(a)})`);
+await tidy('braking hard at speed', { column: false });
+await sleep(4300); await at(120); await p.touchscreen.tap(196, 330); await sleep(900);
+a = await ev(() => hm.root()); ok(a.fast && !a.idle && !a.fresh && !a.sign, `a tap at ${a.mph} mph: the same (${JSON.stringify(a)})`);
+await tidy('120 mph after a tap', { column: false });
+await at(65);
 await ev(() => { hm.hold(false); window.__game.navigateTo('I-5 South'); window.__game.fastForward(0.6, {}, 53.6); window.__game.phys.vx = 53.6; hm.hold(true); }); await sleep(900);
 a = await ev(() => ({ map: hm.map(), turn: document.querySelector('.hud-nav')?.innerText.replace(/\s+/g, ' ').trim(), auto: !!document.querySelector('.tbtn.auto') }));
 ok(!a.map && /\d/.test(a.turn ?? ''), `120 mph with a route: the map steps aside, the next turn stays ("${a.turn}")`);
 await tidy('120 mph with a route', { column: false });
+await ev(() => { const g = window.__game, j = g.route[0]; hm.hold(false); g.placeCar(g.path, j.s - 600, 2, 53.6); g.traffic.cars.length = 0; g.navNow(); g.fastForward(0.3, {}, 53.6); g.phys.vx = 53.6; hm.hold(true); }); await sleep(8500);
+a = await ev(() => { window.__game.sendHud(); return hm.root(); }); await sleep(900);
+ok(a.fast && a.wake && !a.fresh, `${a.mph} mph, 600 m before the turn (${JSON.stringify(a)})`);
+await tidy('120 mph close to the turn', { column: false });
 
 console.log('the exit ahead');
 await ev(() => hm.exitAhead()); await sleep(900);
@@ -187,7 +234,7 @@ ok(a.route && a.gone && !a.twice && a.later, `a tap starts the route and Auto-dr
 console.log('the window itself');
 await ev(() => { hm.freeway('I-405 North', 9000, 65); hm.hold(true); });
 const corner = () => ev(() => window.__game.settings.corner), seen = [];
-for (let i = 0; i < 3; i++) { await p.locator('.corner').tap(); await sleep(200); seen.push(await corner()); if (seen.at(-1) === 'off') break; }
+for (let i = 0; i < 3; i++) { await p.locator('.corner').tap({ timeout: 8000 }).catch(() => {}); await sleep(200); seen.push(await corner()); if (seen.at(-1) === 'off') break; }
 ok(seen.join() === 'sky,map,sky', `taps on it: ${seen.join(', ')} (never off)`);
 await ev(() => { const g = window.__game; for (let i = 0; i < 3 && g.settings.corner !== 'off'; i++) g.cycleCorner(); }); await sleep(5200);
 a = await ev(() => ({ off: window.__game.settings.corner, key: (() => { const b = document.querySelector('.mapbtn')?.getBoundingClientRect(); return !!b && b.right > innerWidth - 40 && getComputedStyle(document.querySelector('.mapbtn')).visibility === 'visible'; })() }));
@@ -200,6 +247,23 @@ await ev(() => { hm.hold(false); window.__game.quitToMenu(); }); await p.waitFor
 await start(/Pursuit/); await sleep(1500);
 a = await ev(() => ({ map: hm.map(), heat: document.querySelector('.app').dataset.heat }));
 ok(!a.map && !!a.heat, `the heat box has the corner, as before (heat ${a.heat}, the map ${a.map ? 'up' : 'hidden'})`);
+await ev(() => { const g = window.__game; g.skipIntro?.(); g.fastForward(3, { throttle: 1 }, 45); hm.hold(true); }); await sleep(600);
+for (const corner of ['map', 'sky', 'off']) { await ev((c) => window.__game.setCorner(c), corner); await sleep(500); await tidy(`Pursuit, the window ${corner}`, { column: false }); }
+await ev(() => window.__game.setCorner('map'));
+
+console.log('an outing\'s result, and Cops & Robbers');
+await ev(() => { hm.hold(false); window.__game.quitToMenu(); }); await p.waitForSelector('.overlay.menu');
+await start(/Free Drive/);
+await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); g.setCam('cockpit'); g.camBlend = 1; g.traffic.cars.length = 0; g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.fastForward(0.3); g.sendHud(); });
+await p.waitForSelector('[data-nearby-activity]');
+a = await ev(() => { const g = window.__game; g.joinActivity(g.nearbyActivity.id); g.receipt = { view: { ...g.outing.view(g.phys), phase: 'complete', reward: 60 }, until: g.time + 900 }; g.outing = undefined; hm.hold(true); return !!g.activity; });
+await p.waitForSelector('.activity-result'); await sleep(600); await tidy("an outing's result", { column: false });
+await ev(() => { const g = window.__game; hm.hold(false); g.exitActivity(); g.startTag(); g.fastForward(2, {}, 10); g.sendHud(); }); await p.waitForSelector('.tag-hud'); await sleep(4600); await ev(() => hm.hold(true));
+a = await look(); ok(a.map, 'a round of Cops & Robbers keeps the map');
+await tidy('Cops & Robbers', { column: false });
+await ev(() => window.__game.setCorner('off')); await sleep(500); await tidy('Cops & Robbers, the window off', { column: false }); await ev(() => window.__game.setCorner('map'));
+await ev(() => { const g = window.__game; hm.hold(false); g.tag.rules.t = 89.4; g.tag.manual = 70; g.fastForward(1.5, {}, 9); g.sendHud(); g.tag.result && (g.tag.result.left = 900); hm.hold(true); }); await p.waitForSelector('.tag-result'); await sleep(600);
+await tidy("the round's result", { column: false });
 ok(!errors.length, `no page errors${errors.length ? ': ' + errors.join('; ') : ''}`);
 
 await browser.close();
