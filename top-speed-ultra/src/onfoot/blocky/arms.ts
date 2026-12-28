@@ -748,10 +748,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   };
   /** a low dome over an outline (`e` as above) `rise` high at its middle, from `h0`: a watch's glass; `top`: its height at a place */
   const dome = (M: MeshBuild, bone: number, side: number, up: number, roll: number, along: number, across: number, e: number, h0: number, rise: number, color: number, rough: number) => {
-    const { f, n, t } = wristFrame(side), N = 32, ny = n.clone().multiplyScalar(Math.cos(roll)).addScaledVector(t, Math.sin(roll)), tx = t.clone().multiplyScalar(Math.cos(roll)).addScaledVector(n, -Math.sin(roll)), c = rgb(color);
+    const { f, n, t } = wristFrame(side), N = 22, ny = n.clone().multiplyScalar(Math.cos(roll)).addScaledVector(t, Math.sin(roll)), tx = t.clone().multiplyScalar(Math.cos(roll)).addScaledVector(n, -Math.sin(roll)), c = rgb(color);
     const P = (x: number, y: number, h: number): V3 => { const m = f.clone().multiplyScalar((up + x) * 1000).addScaledVector(tx, y * 1000).addScaledVector(ny, h * 1000), w = wheelToCar(handToW(side, m.x, m.y, m.z)); return [w.x, w.y, w.z]; };
     const top = (x: number, y: number) => { const q = Math.min(1, (Math.abs(x / along) ** e + Math.abs(y / across) ** e) ** (1 / e)); return h0 + rise * (1 - q ** 3.2) - 0.0016 * (y / across) ** 2; };
-    put(M, { base: 0, u: 1 }, [1, 0.96, 0.86, 0.66, 0.36, 0.02].map((g) => Array.from({ length: N + 1 }, (_, j) => { const a = ((j % N) / N) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), l = g / Math.pow(Math.abs(x) ** e + Math.abs(y) ** e, 1 / e); return P(x * l * along, y * l * across, top(x * l * along, y * l * across)); })), { bone, wrapJ: true, about: P(0, 0, h0 - 0.03), rough, color: () => c });
+    put(M, { base: 0, u: 1 }, [1, 0.93, 0.66, 0.02].map((g) => Array.from({ length: N + 1 }, (_, j) => { const a = ((j % N) / N) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), l = g / Math.pow(Math.abs(x) ** e + Math.abs(y) ** e, 1 / e); return P(x * l * along, y * l * across, top(x * l * along, y * l * across)); })), { bone, wrapJ: true, about: P(0, 0, h0 - 0.03), rough, color: () => c });
     return { P, top };
   };
   /** how high the band's outer face is where the case sits */
@@ -774,7 +774,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     const v1 = clothM.verts, C = dome(clothM, bone, side, up, roll, 0.0076, 0.0172, 3.4, top + 0.0024, 0.0017, glass, 0.09), v2 = clothM.verts;
     const lit = rgb(w.face).map((v) => v * 1.1) as [number, number, number], h = (x: number, y: number) => C.top(x, y) + 0.00012, bar = (p: V3[][], c: [number, number, number]) => put(clothM, { base: 0, u: 1 }, p, { bone, about: C.P(0, 0, top - 0.02), rough: 0.35, color: () => c });
     const at = (a: number, r: number): V3 => { const x = Math.cos(a) * r, y = -0.0062 + Math.sin(a) * r; return C.P(x, y, h(x, y)); };
-    bar([0.0026, 0.0033].map((r) => Array.from({ length: 13 }, (_, i) => at(-1.2 + i * 0.36, r))), lit);
+    bar([0.0026, 0.0033].map((r) => Array.from({ length: 9 }, (_, i) => at(-1.2 + i * 0.54, r))), lit);
     for (const [x, l] of [[0.0014, 0.0085], [-0.0012, 0.0055]]) bar([x - 0.00045, x + 0.00045].map((q) => [0.0005, 0.0005 + l].map((y): V3 => C.P(q, y, h(q, y)))), lit.map((v) => v * 0.7) as [number, number, number]);
     if (high) { for (let v = v0; v < clothM.verts; v++) clothM.lod[v * 2 + 1] = v >= v1 && v < v2 ? 0.02 : 0.01; set.push([v0, clothM.verts]); } void rubber; worn2[side].push([up * 1000 - 6.6, up * 1000 + 6.6]);
   };
