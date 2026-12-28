@@ -1,0 +1,11 @@
+{
+ "file": "spikes-and-nitro.mp4",
+ "title": "Spikes dodged, then a nitro, at Heat 3 at night",
+ "shows": "Pursuit on the I-405 at night, from behind. The police radio calls spikes, the display marks the two closed lanes, the car changes lanes and passes the strip and its flares with a patrol SUV alongside. It then drives through a nitro canister; its first-time words show and it burns from 138 to 209 mph.",
+ "driving": "script",
+ "setUp": "The wheel is held by a script: a second copy of the game's own Autopilot code, with a set speed. The script also set night, clear weather, Heat 3 and the place, kept the middle lanes ahead clear, put the police close to the car, laid the spike strip and the nitro canister on the road with the game's own functions, and held the heat below 4.",
+ "look": "Ultra",
+ "seconds": 16,
+ "feature": "Pursuit: spikes and nitro",
+ "check": "spikes-and-nitro.mp4: 1920x1080, 60/1 fps, 16.0 s, 29.6 MB, sound aac 2 ch; mean_volume: -18.4 dB max_volume: -5.5 dB"
+}
