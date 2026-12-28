@@ -156,6 +156,15 @@ ok(a.prompt?.w > 120 && /I-5 South/.test(a.prompt.says), `another freeway's name
 await finger('.venue-prompt', 0.2); await sleep(5600); a = await look(); await lift(); await sleep(300);
 let b = await ev(() => { const g = window.__game, on = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; return on; });
 ok(a.prompt?.w > 120 && b, `a finger on its words for 5.6 s: it waits (${a.prompt?.w} px), and the lift starts the route (${b})`);
+// a finger that comes down on its words just as they fold: they come back under it. (2026-12-27: they went on folding, the tap
+// fell on the road behind, and Park did nothing: 3 of 5 runs of tests/anaheim-park.mjs in Ultra. The fold is slowed here, so that
+// the finger is sure to land in it)
+await ev(() => { const g = window.__game; hm.hold(false); g.cityMain = 'CA-91 East'; g.fastForward(0.2, {}, 9); hm.hold(true);
+  document.head.insertAdjacentHTML('beforeend', '<style id="slow-fold">.venue-prompt.venue-prompt { transition-duration: 6s !important; transition-timing-function: linear !important; }</style>'); });
+await p.waitForFunction(() => hm.prompt()?.says.includes('CA-91') && document.querySelector('.venue-prompt[data-folded]')).catch(() => {});
+await finger('.venue-prompt', 0.2); a = await ev(() => ({ w: hm.prompt()?.w, folded: document.querySelector('.venue-prompt')?.hasAttribute('data-folded') })); await sleep(2500); await lift(); await sleep(300);
+b = await ev(() => { const g = window.__game, on = !!g.streetRoute; g.navigateTo(null); g.streetRoute = null; document.getElementById('slow-fold').remove(); return on; });
+ok(b, `a finger on its words while they fold (${a.w} px, ${a.folded ? 'still folding' : 'they come back'}): the lift starts the route (${b})`);
 // at an outing's start the key makes room for its card
 await ev(() => { const g = window.__game, q = g.city.graph.locate(-5727.8, -8812.43, 1.5686); hm.hold(false); g.placeCar(q.path, q.s, q.path.laneOf(q.d), 0); g.cityMain = 'CA-57 North'; g.fastForward(0.3); hm.hold(true); });
 await p.waitForSelector('[data-nearby-activity]'); await sleep(600); a = await look();
