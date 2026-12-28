@@ -68,7 +68,8 @@ function arm(M: MeshBuild, y: KateFit, lod: Lod, t: KateTones, sd: number, hands
   // the forearm, down to the hand
   const fs = [[0.255, 0.27, 0.285, 0.3, 0.32, 0.342, 0.366, 0.39, 0.41, 0.425], [0.255, 0.29, 0.33, 0.375, 0.425], [0.255, 0.33, 0.43]][lod];
   tube(M, fs.map((v) => sec(v)), m, { bone: b.fore, about: (p) => A.P(tOf(p), 0, 0), soft: 1, rough: 0.6, color: (_i, _j, p) => mulc(skin, 1 - 0.3 * smooth(0.286, 0.268, tOf(p))) });
-  figureHand(M, A, { id: 'kate-morgan', lod, wr, grow: HAND_GROW, hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore, skin: t.skin, nail: t.nails, tone: 1, soft: 1, rough: 0.6, wrist: (v) => { const s = sec(Math.min(v, 0.465)); return { a: s.a, b: s.b, o: 0, z: -0.006, p: 2.1 }; } });
+  const h0 = M.verts; figureHand(M, A, { id: 'kate-morgan', lod, wr, grow: HAND_GROW, hand: L ? B.handL : B.handR, first: hands(sd), fore: b.fore, skin: t.skin, nail: t.nails, tone: 1, soft: 1, rough: 0.6, wrist: (v) => { const s = sec(Math.min(v, 0.465)); return { a: s.a, b: s.b, o: 0, z: -0.006, p: 2.1 }; } });
+  calm(M.nrm, h0 * 3, M.nrm.length, -0.2);
   if (L && lod < 2) { const lr = rgb(t.leather); tube(M, [[0.398, 0], [0.3985, 0.0022], [0.4, 0.003], [0.406, 0.003], [0.4075, 0.0022], [0.408, 0]].map(([v, k]) => sec(v, k + 0.0008)), m, { bone: b.fore, about: (p) => A.P(tOf(p), 0, 0), rough: 0.5, color: (i) => mulc(lr, i === 0 || i === 5 ? 0.6 : 1) }); }
 }
 
