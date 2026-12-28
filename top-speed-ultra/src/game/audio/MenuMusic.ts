@@ -1,8 +1,10 @@
 // The home screen's music (owner, 2026-12-07: "I kind of like the faster paced best for the police chase so If we can
 // mimics the same style for the Home Screen as well", then the track "Midnight Grid",
 // owner-refs/audio/menu-music-2026-12-07/). One 119 s loop (tools/pursuit-music.py), on the menu and its screens only:
-// it fades out when a run starts and comes back with the menu. A browser plays nothing before a touch or a key, so it
-// starts on the first one (Game.menuTouch). Same Music slider as Pursuit's tracks (Settings, pursuitMusic); at 0 it is
+// it fades out when a run starts and comes back with the menu. (owner, 2026-12-28: "Make sure the music loads when the main
+// menu starts") It is fetched and decoded as the menu comes up (warm) and set playing at once: where a page may sound by itself
+// it is heard with the menu, and in a browser that keeps a page silent until it is touched, at that touch, with no wait
+// (Game.menuSound, pageSound.ts). Same Music slider as Pursuit's tracks (Settings, pursuitMusic); at 0 it is
 // never fetched. Through AudioEngine.scoreBus, like Score.ts, whose decoding and loop-finding it follows.
 import type { AudioEngine } from './AudioEngine';
 import { bytesOf } from './bytes';
@@ -41,6 +43,9 @@ export class MenuMusic {
     if (this.vol <= 0 || this.state === 'playing' || this.job) return;
     if (this.buf) { this.begin(); return; }
     const ctx = this.engine.context; if (!ctx) return;
+    this.make(ctx);
+  }
+  private make(ctx: AudioContext | null) {
     const gen = this.gen;
     this.state = 'loading';
     this.job = this.load(ctx).then(() => {
@@ -50,18 +55,22 @@ export class MenuMusic {
       if (this.buf && this.want) this.begin();
     }, () => { this.job = null; this.state = 'failed'; });
   }
-  private async load(ctx: AudioContext) {
+  /** the menu is up: fetch and decode it now, before there is anything to play it on */
+  warm() { this.want = true; if (this.vol > 0 && !this.buf && !this.job && this.state !== 'playing') this.make(null); }
+  private async load(ctx: AudioContext | null) {
     const gen = this.gen;
     let buf: AudioBuffer | null = null;
     try {
-      if (this.fake) buf = this.fake(ctx);
+      let dec: BaseAudioContext | null = ctx;
+      try { const OC = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext; if (OC) dec = new OC(2, 1, DECODE_HZ); } catch { /* the page's own */ }
+      if (!dec) return;
+      const on = dec;
+      if (this.fake) buf = this.fake(on);
       else {
         this.loads++;
         const url = (await import('./menuTrack')).TRACK;
-        let dec: BaseAudioContext = ctx;
-        try { const OC = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext; if (OC) dec = new OC(2, 1, DECODE_HZ); } catch { /* the page's own */ }
         const bytes = await bytesOf(url);
-        buf = await new Promise<AudioBuffer>((res, rej) => { const p = dec.decodeAudioData(bytes, res, rej); if (p && typeof p.then === 'function') p.then(res, rej); });
+        buf = await new Promise<AudioBuffer>((res, rej) => { const p = on.decodeAudioData(bytes, res, rej); if (p && typeof p.then === 'function') p.then(res, rej); });
       }
     } catch { buf = null; }
     if (gen !== this.gen || !buf || buf.length < 2) return;

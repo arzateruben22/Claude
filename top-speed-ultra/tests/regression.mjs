@@ -2386,14 +2386,15 @@ await group('pursuit', async (use) => {
     // (owner, 2026-12-07: "Midnight Grid" on the home screen; audio/MenuMusic.ts) nothing before a touch (a browser
     // plays none, and none is fetched); the first touch on the menu starts it, looped inside the decoded sound; a run
     // fades it out and lets the track go; the menu brings it back; Music at 0 stops it; the real file decodes or fails quietly
-    await check("the home screen's music: silent and not fetched before a touch; the first touch starts it; a run stops it and frees it; the menu brings it back; Music 0 stops it", async () => {
+    await check("the home screen's music: ready before a touch (owner, 2026-12-28), with nothing heard from a page that may not sound yet; the first touch lets it out; a run stops it and frees it; the menu brings it back; Music 0 stops it", async () => {
       const ms = () => game(mp, () => { const g = window.__game, m = g.menuMusic; return { state: m.state, loads: m.loads, ...m.levels, ctx: g.audio.context?.state ?? 'none' }; });
       const touch = () => game(mp, () => { window.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+      await mp.waitForFunction(() => ['playing', 'failed'].includes(window.__game.menuMusic.state), null, { timeout: 240000 });
       const a = await ms();
-      expect(a.state === 'off' && a.loads === 0 && !a.held && a.ctx === 'none', 'before a touch: ' + JSON.stringify(a));
-      await game(mp, () => { window.__game.menuMusic.fake = (ctx) => { const sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 3, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = Math.round(sr * 0.1); k < sr * 2.9; k++) d[k] = 0.2 * Math.sin(k * 0.07) + 0.01; } return b; }; });
+      expect(a.loads === 1 && (a.state === 'failed' || a.held) && a.want, 'before a touch: ' + JSON.stringify(a));
+      await game(mp, () => { window.__game.menuMusic.stop(); window.__game.menuMusic.loads = 0; window.__game.menuMusic.fake = (ctx) => { const sr = ctx.sampleRate, b = ctx.createBuffer(2, sr * 3, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = Math.round(sr * 0.1); k < sr * 2.9; k++) d[k] = 0.2 * Math.sin(k * 0.07) + 0.01; } return b; }; });
       await touch();
-      await mp.waitForFunction(() => window.__game.menuMusic.state === 'playing', null, { timeout: 60000 });
+      await mp.waitForFunction(() => window.__game.menuMusic.state === 'playing' && window.__game.audio.context.state === 'running', null, { timeout: 60000 });
       await mp.waitForTimeout(1600);
       const b = await ms();
       // (the level follows Music: 0.2 to 0.35 at the old default 0.5; the default is 0.75 since 2026-12-20, the sound mix)
@@ -2417,7 +2418,7 @@ await group('pursuit', async (use) => {
       const r = await ms();
       expect(r.loads === 1 && (r.state === 'failed' || (r.loop[1] - r.loop[0] > 118.5 && r.loop[1] - r.loop[0] < 119.5)), 'the real file: ' + JSON.stringify(r));
       await game(mp, () => { window.__game.menuMusic.stop(); window.__updateSettings({ pursuitMusic: 0.5 }); });
-      return `before a touch: ${a.state}, ${a.loads} loads, no audio context; after: playing at ${fmt(b.out)}, the loop ${fmt(b.loop[0])}-${fmt(b.loop[1])} s of a 3 s buffer; in Free Drive: ${c.state}, nothing held; back on the menu: playing; Music 0: ${d.state}; the real file: ${r.state}${r.state === 'playing' ? `, a ${fmt(r.loop[1] - r.loop[0])} s loop` : ''}`;
+      return `before a touch: ${a.state}, ${a.loads} load, the page's sound ${a.ctx}; after: playing at ${fmt(b.out)}, the loop ${fmt(b.loop[0])}-${fmt(b.loop[1])} s of a 3 s buffer; in Free Drive: ${c.state}, nothing held; back on the menu: playing; Music 0: ${d.state}; the real file: ${r.state}${r.state === 'playing' ? `, a ${fmt(r.loop[1] - r.loop[0])} s loop` : ''}`;
     });
     await check("Pursuit's music: none on the menu or in Free Drive (the tracks are not asked for)", async () => {
       const a = await mstate();

@@ -139,10 +139,11 @@ export class GroundShow {
   }
 
   // one closed lane (or shoulder) of a strip: the mat, its burning edge, the flares that lead up to it
+  private rows = 0; private solid = 190;             // pieces of strip that lie on the road, seen as such yet or not; m within which they are
   private row(p: Path, s: number, a: number, b: number, i: number, away: number, day: number, seed: number) {
     const w = b - a - 0.12; if (w < 0.3 || i >= STRIPS) return i;
     const mid = (a + b) / 2, F = this.fx;
-    this.put(this.strip, i, p, s, mid, 0.01, w); if (away > 190) i--;            // (further off only its light is seen)
+    this.put(this.strip, i, p, s, mid, 0.01, w); this.rows++; if (away > this.solid) i--;            // (further off only its light is seen, but its room is kept from the start)
     const x = P.x, y = P.y, z = P.z, cs = Math.cos(AT.h), sn = Math.sin(AT.h);       // (across the road: cs, -sn)
     F.add(LINE, x + cs * w * 0.5, y + 0.2, z - sn * w * 0.5, -cs * w, 0, sn * w, 0.34, 3, 2.3, 0.22, 0.06, 0.35 + 0.4 * day);
     // the glint that runs along the teeth, once every two seconds
@@ -173,8 +174,9 @@ export class GroundShow {
       this.nitro(X, v.len / 2, c, dt, X0, Y0, Z0, fx, fz, wx, wz);
       F.particles(dt, wx, wz, Y0);
       // the strips and their flares
+      this.rows = 0;
       for (const k of X.strips.list) {
-        if (!k.live || !k.path) continue; const p = k.path, away = k.s - v.s; let n = 0;
+        if (!k.live || !k.path) continue; const p = k.path, away = k.s - v.s; let n = 0; this.solid = c.low && X.t - k.born < GO_S ? 120 : 190;      // (Low: just laid, far off, it waits till the ones that make room for it are gone)
         if (k.left) nStrip = this.row(p, k.s, p.paveL, p.edgeL, nStrip, away, day, k.id * 7);
         for (let i = 0; i < p.lanes; i++) if (k.mask & (1 << i)) { nStrip = this.row(p, k.s, p.edgeL + i * p.laneWidth, p.edgeL + (i + 1) * p.laneWidth, nStrip, away, day, k.id * 7 + ++n); }
         if (k.right) nStrip = this.row(p, k.s, p.edgeR, p.paveR, nStrip, away, day, k.id * 7 + 6);
@@ -226,8 +228,8 @@ export class GroundShow {
     const F = this.fx, day = c.day, night = 1 - day, lift = c.streets ? this.lift : 0;
     // (Low: at most LOW_BODIES are drawn, yours and these, and with what the SUVs and trucks wear at most LOW_SOLID triangles; over that the farthest show their lights alone, none nearer than 60 m for the second)
     // (and with a SWAT wall in the picture never more than LOW_GROUND in all, whatever the air show has up: the wall, the lights, strips and canisters count too)
-    const T = this.tris, wall = c.low && this.swat.n > 0, worn = c.traffic.driverTris + this.nSuv * T[1] + this.nTruck * T[2]; let most = Math.min(LOW_BODIES, Math.floor((LOW_SOLID - worn) / T[0]));
-    if (wall) most = Math.min(most, Math.floor((LOW_GROUND - worn - this.swat.room - (this.fx.last + 12) * 2 - (this.strip.visible ? this.strip.count * T[3] : 0) - (this.can.visible ? this.can.count * T[4] : 0)) / T[0]));
+    const T = this.tris, wall = c.low && (this.swat.n > 0 || this.swat.soon), worn = c.traffic.driverTris + this.nSuv * T[1] + this.nTruck * T[2]; let most = Math.min(LOW_BODIES, Math.floor((LOW_SOLID - worn) / T[0]));
+    if (wall) most = Math.min(most, Math.floor((LOW_GROUND - worn - this.swat.room - (this.fx.last + 12) * 2 - this.rows * T[3] - (this.can.visible ? this.can.count * T[4] : 0)) / T[0]));
     if (c.low) this.thin(most, wall, !!c.back, c.dt);
     const hero = c.traffic.hero; let hk = 0;
     for (const o of this.convoy.list) {

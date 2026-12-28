@@ -73,10 +73,10 @@ async function woken(p, name, at) {
   await p.mouse.click(...q); await wait(900); const h = await heard(p, 1200), s2 = await p.evaluate(() => window.__p.states());
   say(!st.includes('running') && s2.includes('running') && h.mean > 2e-4, `${name}, interrupted, then pressed (${hit})`, `${st.join()} then ${s2.join()}, level ${f4(h.mean)}`);
 }
-/** never hidden: nothing before the first tap, sound after it */
+/** never hidden: nothing before the first tap (the home screen's music is ready by then, since 2026-12-28, and may sound where a page is let to), sound after it */
 async function firstTap(p, name, at, ready) {
   const n = await p.evaluate(() => window.__p.ctxs.length); await p.mouse.click(...at); if (ready) await p.waitForFunction(ready, null, { polling: 200, timeout: 90000 }); await wait(2500);
-  const h = await heard(p, 1500), st = await p.evaluate(() => window.__p.states()); say(n === 0 && st.includes('running') && h.mean > 2e-4, `${name}, the first tap, never hidden`, `${n} contexts before it, ${st.join()} after, level ${f4(h.mean)}`);
+  const h = await heard(p, 1500), st = await p.evaluate(() => window.__p.states()); say((n === 0 || name === 'home screen') && st.includes('running') && h.mean > 2e-4, `${name}, the first tap, never hidden`, `${n} contexts before it, ${st.join()} after, level ${f4(h.mean)}`);
 }
 const browser = await venueBrowser();
 const open = async (url) => { const p = await browser.newPage({ viewport: { width: 390, height: 640 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(300000); p.on('pageerror', (e) => say(false, 'page error', e.message)); await p.addInitScript(meter); await p.goto(url); return p; };

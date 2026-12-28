@@ -323,7 +323,7 @@ export class Convoy {
         c.u = ref === ref ? c.dir * (c.s - ref) : Math.sign(along || 1) * dist;
         // towards its place: quicker the further off it is, a few metres of drift about it, never a jump
         let to: number; if (c.kind !== 'back' && Math.abs(c.u - near) < 9) c.held += dt;
-        if (c.leaving || ref !== ref) to = run < 20 ? run + 24 : Math.max(0, run - 38);
+        if (c.leaving || ref !== ref) to = run < 20 && c.kind !== 'back' ? run + 24 : Math.max(0, run - 38);      // (you are nearly standing: it goes on ahead, but for one behind you on your own shoulder: that one stands till you are off)
         else if (c.kind === 'wait') {                                      // (it stands till you are nearly there, pulls out, runs level with you, then falls in behind you)
           if (c.hot && (c.out > 0 || c.u < go)) c.out += dt;
           const past = Math.max(c.held - HOLD_S, c.out - 25);
@@ -348,7 +348,9 @@ export class Convoy {
         const left = c.dir < 0 ? c.s : c.kind === 'back' && !c.file ? Math.min(p.end - c.s, this.toWall(p, c.s)) : p.end - c.s;                        // (its road runs out, or the SWAT wall stands on its shoulder: it brakes in good time)
         if (left < 30 + (c.v * c.v) / 26) { to = 0; c.leaving = true; }
         // (and never into the one in front of it, whatever either is doing)
-        let hard = c.kind === 'back' ? 60 : c.ends ? 55 : 26;
+        // (one behind you brakes as hard as it takes to stay there when a crash stops you dead, and as you roll back it rolls back too)
+        let hard = c.kind !== 'back' ? (c.ends ? 55 : 26) : ref === ref && c.v > run ? Math.max(60, (c.v - run) ** 2 / (2 * Math.max(1, -29 - c.u))) : 60;
+        if (c.kind === 'back' && ref === ref && c.u > -32 && v.v < 0) to = Math.max(-8, v.v);
         for (const o of this.list) if (o.on && o !== c && o.path === p && o.kind === c.kind && o.file === c.file) { const gap = c.dir * (o.s - c.s); if (gap > 0 && gap < 60) { const top = o.v + Math.sqrt(36 * Math.max(0, gap - 9)); if (c.v > top) hard = 90; if (to > top) to = top; } }
         c.v += clamp(to - c.v, -hard * dt, (c.kind === 'wait' ? LAUNCH : 34) * dt); if (left < 4) c.v = 0;
         c.s += c.dir * c.v * dt; this.place(c);
