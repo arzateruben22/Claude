@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import type { CabinStep } from '../game/CabinStep';
 import { dropPose } from './engine/sim/clips';
+import { STILL } from './engine/slices';
 import glassCss from '../ui/chatGlass.css?inline';
 import { applyGlass, clearGlass, glassLight } from '../ui/chatGlass';
 
@@ -57,8 +58,17 @@ export interface MountOptions {
   stash?: { x: number; z: number; live: () => boolean };
   /** ... and the round itself, which goes on while you walk (src/game/footRound.ts) */
   round?: import('../game/footRound').FootRound;
+  /** built out of sight: how many ms of a turn the page may take now (Game.walkPace: few while you drive, more standing still) */
+  pace?: () => number;
+  /** you are driving still: only what the drive's own frames do not feel, a frame's share at a time, nothing sent to the GPU but programs */
+  rolling?: () => boolean;
+  /** built while you are still driving here: `lotArrival` has the people in the lot, not yet where you stop (Mounted.place) */
+  ahead?: boolean;
 }
-export interface Mounted { present(): void; ready: Promise<void>; retireScene(): void; dispose(): void }
+export interface Mounted {
+  /** you have parked: your car, its door and you go to the place you stopped at, under the weather there is now */
+  place(a: MountOptions['lotArrival'], weather?: MountOptions['weather'], keep?: Iterable<unknown>): void;
+  present(): void; ready: Promise<void>; retireScene(): void; dispose(): void }
 
 type Disposable = { dispose(): void } | null | undefined;
 
@@ -79,6 +89,7 @@ function hook() {
   };
 }
 
+export { STILL } from './engine/slices';
 /** what main() needs from the host: the hooks to stop, release and drive */
 export class Embed {
   crossing?: CabinStep;
@@ -93,6 +104,21 @@ export class Embed {
   keep?: ReadonlySet<unknown>;
   stash?: MountOptions['stash'];
   round?: MountOptions['round'];
+  pace?: MountOptions['pace'];
+  /** no place yet: built while you drive here. main() sets onPlace once everything it moves exists, and calls it itself if you parked before */
+  ahead = false;
+  onPlace: (() => void) | null = null;
+  private waiting: (() => void)[] = [];
+  place(a: MountOptions['lotArrival'], weather?: MountOptions['weather'], keep: Iterable<unknown> = []) {
+    if (this.dead || !this.ahead) return;
+    this.ahead = false; this.lotArrival = a; this.weather = weather;
+    this.keep = new Set([...(this.keep ?? []), ...keep]);
+    for (const f of this.waiting.splice(0)) f();
+    this.onPlace?.();
+  }
+  rolling: () => boolean = () => false;
+  /** ms of this turn the hidden page may take */
+  get share() { return this.crossing && !this.crossing.presented ? this.pace?.() ?? STILL : STILL; }
   doors?: 'swing' | 'butterfly';
   doorSound: ((open: boolean) => void) | null = null;
   doorCard: THREE.Group | null = null;
@@ -109,24 +135,40 @@ export class Embed {
     // delay it for many scheduler turns. Allow one more slice after 50 ms
     // without queuing up callbacks or advancing either world's clock.
     await new Promise<void>(resolve => {
-      if (!this.crossing || this.crossing.presented || document.hidden) {
+      if (!this.crossing || this.crossing.presented || document.hidden || this.rolling()) {
         requestAnimationFrame(() => resolve());
         return;
       }
       const frame = requestAnimationFrame(() => { clearTimeout(task); resolve(); });
       const task = setTimeout(() => { cancelAnimationFrame(frame); resolve(); }, 50);
     });
+    this.since = performance.now();
     if (this.dead) throw new Error('disposed while loading');
   }
+  /** between two pieces of the build (engine/slices.ts): goes straight on while this turn has time left, else waits for the next.
+   *  Standing still the rest of a frame is no use to anybody: the next turn comes with the frame or a few ms later */
+  turn(): Promise<void> | void {
+    if (this.dead) throw new Error('disposed while loading');
+    const hidden = !!this.crossing && !this.crossing.presented, share = this.share;
+    if (performance.now() - this.since < share) return;
+    if (!hidden || this.rolling() || document.hidden) return this.buildFrame();
+    return new Promise<void>((resolve, reject) => {
+      const go = () => { clearTimeout(task); cancelAnimationFrame(frame); this.since = performance.now(); if (this.dead) reject(new Error('disposed while loading')); else resolve(); };
+      const frame = requestAnimationFrame(go), task = setTimeout(go, 4);
+    });
+  }
+  private since = performance.now();
 
   /** run f (a constructor that puts listeners on window or document), keeping each listener so dispose takes it off */
   track<T>(f: () => T): T {
-    const targets: EventTarget[] = [window, document], undo = this.undo;
+    const targets: EventTarget[] = [window, document], undo = this.undo, self = this;
     const own = targets.map((t) => Object.prototype.hasOwnProperty.call(t, 'addEventListener'));
     const orig = targets.map((t) => t.addEventListener);
     targets.forEach((t, i) => {
       t.addEventListener = function (this: EventTarget, type: string, l: EventListenerOrEventListenerObject | null, o?: boolean | AddEventListenerOptions) {
         if (l) undo.push(() => t.removeEventListener(type, l, o));
+        // (while you still drive, the keys and the taps are the drive's alone: the page hears them from Park on)
+        if (l && self.ahead && /^(key|pointer|touch|mouse|click|wheel)/.test(type)) { let off = false; undo.push(() => { off = true; }); self.waiting.push(() => { if (!off) orig[i].call(t, type, l, o); }); return; }
         return orig[i].call(t, type, l, o);
       } as EventTarget['addEventListener'];
     });
@@ -251,6 +293,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   let present = () => {};
   e.onDrive = o.onDrive ?? null; e.paint = o.paint;
   e.houseMiles = o.houseMiles;
+  e.pace = o.pace; e.ahead = !!o.ahead; if (o.rolling) e.rolling = o.rolling;
   e.lotArrival = o.lotArrival; e.far = o.far; e.weather = o.weather; e.sky = o.sky; e.keep = o.keep; e.stash = o.stash; e.round = o.round;
   e.doors = o.doors; e.doorSound = o.doorSound ?? null; e.doorCard = o.doorCard ?? null;
   let restore: (() => void) | null = null;
@@ -313,6 +356,7 @@ export function mountPage(host: HTMLElement, o: MountOptions, run: (e: Embed) =>
   }));
   return {
     ready, present,
+    place(a, weather, keep) { e.place(a, weather, keep); },
     retireScene() { e.retireScene(); },
     dispose() {
       if (e.dead) return;

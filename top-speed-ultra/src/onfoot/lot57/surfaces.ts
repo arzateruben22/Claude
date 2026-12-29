@@ -6,21 +6,20 @@
 import * as THREE from 'three';
 import { canvasTex, rand } from './geom';
 import { normalTex } from './tex';
+import { specks } from '../../game/render/own-pixels';
 
 function speckle(g: CanvasRenderingContext2D, w: number, h: number, n: number, seed: number, alpha: number, light = false, size = 2.2) {
   const r = rand(seed);
-  for (let i = 0; i < n; i++) {
-    g.fillStyle = light ? `rgba(255,255,255,${r() * alpha})` : `rgba(0,0,0,${r() * alpha})`;
-    const s = 0.8 + r() * size;
-    g.fillRect(r() * w, r() * h, s, s);
-  }
+  specks(g, w, h, light ? [255, 255, 255] : [0, 0, 0], (put) => {
+    for (let i = 0; i < n; i++) { const a = r() * alpha, s = 0.8 + r() * size, x = r() * w; put(x, r() * h, s, a); }
+  });
 }
 
 // ------------------------------------------------------------------ the Shed: painted brick (3.2 m per repeat)
 // 16 bricks across and 42 courses: about 0.2 m x 0.076 m. Painted over (white here, the vertex colour makes it our
 // brick red): the paint pools in the joints, chips show raw brick and mortar, and the wall fades toward the top
 const PB = { cols: 16, rows: 42 };
-export const paintedBrickTex = () => canvasTex(512, 512, (g, w, h) => {
+export const paintedBrickTex = () => canvasTex(512, 512, function* (g, w, h) {
   const r = rand(301), bw = w / PB.cols, bh = h / PB.rows;
   g.fillStyle = '#c9c4bd'; g.fillRect(0, 0, w, h);                         // the joints: paint over mortar, a shade darker
   for (let row = 0; row < PB.rows; row++) for (let c = -1; c < PB.cols; c++) {
@@ -28,6 +27,7 @@ export const paintedBrickTex = () => canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = `rgb(${250 * k | 0},${247 * k | 0},${243 * k | 0})`;
     g.fillRect(x + 1.2, y + 1.1, bw - 2.2, bh - 2);
   }
+  yield;
   // roller marks and soft mottling in the paint
   for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(0,0,0,${r() * 0.035})`; g.beginPath(); g.ellipse(r() * w, r() * h, 20 + r() * 70, 14 + r() * 40, 0, 0, 7); g.fill(); }
   for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${r() * 0.05})`; g.fillRect(r() * w, 0, 5 + r() * 12, h); }
@@ -68,10 +68,11 @@ export const corrugatedNormal = () => normalTex(512, (g, w) => {
 }, 3.2);
 
 // ------------------------------------------------------------------ gravel (1.5 m per repeat)
-export const gravelTex = () => canvasTex(512, 512, (g, w, h) => {
+export const gravelTex = () => canvasTex(512, 512, function* (g, w, h) {
   g.fillStyle = '#8a8070'; g.fillRect(0, 0, w, h);
   const r = rand(321);
   for (let i = 0; i < 5200; i++) {
+    if (i % 400 === 399) yield;
     const x = r() * w, y = r() * h, s = 2 + r() * 5, t = r();
     const c = t < 0.4 ? [196, 186, 168] : t < 0.7 ? [168, 156, 138] : t < 0.88 ? [142, 122, 100] : [212, 204, 190];
     const k = 0.75 + r() * 0.3;
@@ -80,10 +81,11 @@ export const gravelTex = () => canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.ellipse(x - s * 0.25, y - s * 0.25, s * 0.4, s * 0.3, 0, 0, 7); g.fill();
   }
 }, { repeat: true, stand: 0x9f9480 });
-export const gravelNormal = () => normalTex(512, (g, w, h) => {
+export const gravelNormal = () => normalTex(512, function* (g, w, h) {
   g.fillStyle = '#202020'; g.fillRect(0, 0, w, h);
   const r = rand(321);
   for (let i = 0; i < 5200; i++) {
+    if (i % 400 === 399) yield;
     const x = r() * w, y = r() * h, s = 2 + r() * 5; r(); const k = r();
     const gr = g.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, `rgba(255,255,255,${0.7 + k * 0.3})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, s, s * (0.6 + r() * 0.4), r() * 3, 0, 7); g.fill();
@@ -100,8 +102,9 @@ export const canvasWeaveTex = () => canvasTex(256, 256, (g, w, h) => {
   const r = rand(332);
   for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(80,70,50,${r() * 0.04})`; g.beginPath(); g.ellipse(r() * w, r() * h, 20 + r() * 50, 12 + r() * 30, r() * 3, 0, 7); g.fill(); }
 }, { repeat: true });
-export const canvasWeaveNormal = () => normalTex(256, (g, w, h) => {
+export const canvasWeaveNormal = () => normalTex(256, function* (g, w, h) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x += 4) {
+    if (!x && y % 48 === 47) yield;
     const over = ((Math.floor(x / 4) + Math.floor(y / 4)) % 2) === 0, v = over ? 200 : 90;
     g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 4, 1);
   }
@@ -139,9 +142,9 @@ export const concreteNormal = () => normalTex(512, (g, w, h) => {
   for (let i = 0; i < 9; i++) { g.strokeStyle = 'rgba(40,40,40,0.8)'; g.lineWidth = 1; g.beginPath(); let x = r() * w, y = r() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 60; y += (r() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
 }, 1.3);
 /** asphalt: aggregate relief and the sealed cracks (matches tex.ts asphaltTex's seed for the cracks) */
-export const asphaltNormal = () => normalTex(512, (g, w, h) => {
+export const asphaltNormal = () => normalTex(512, function* (g, w, h) {
   g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
-  speckle(g, w, h, 22000, 371, 0.6, true, 2.2); speckle(g, w, h, 16000, 372, 0.5, false, 2.2);
+  speckle(g, w, h, 22000, 371, 0.6, true, 2.2); yield; speckle(g, w, h, 16000, 372, 0.5, false, 2.2);
   const r = rand(5);
   for (let i = 0; i < 6; i++) {
     g.strokeStyle = 'rgba(20,20,20,0.9)'; g.lineWidth = 1.5 + r() * 2; g.beginPath();

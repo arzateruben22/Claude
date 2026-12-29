@@ -69,7 +69,7 @@ export interface HouseMats { shop: THREE.Material; lit: THREE.Material; glass: T
 // Keep the parked camera moving through the shell, paving, upper floor and
 // furniture builds. No partially built room is added to the visible scene.
 export async function buildHouse(kit: Kit, m: Mats, hm: HouseMats,
-  start?: (part: 'garage' | 'forecourt' | 'studio' | 'furniture') => Promise<void>): Promise<HouseWorld> {
+  start?: (part: 'garage' | 'forecourt' | 'studio' | 'furniture') => Promise<void> | void): Promise<HouseWorld> {
   if (start) await start('garage');
   const shell = kit.get('house-shell', m.concrete, { uv: 3, cast: true });
   const paint = kit.get('house-paint', m.paint, { cast: true });

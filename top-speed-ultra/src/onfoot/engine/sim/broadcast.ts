@@ -19,7 +19,7 @@ const BANNER_MIN = 10 / 60;     // a banner shows for 10 s of sim time after a s
 
 export class Broadcast {
   canvas: HTMLCanvasElement; g: CanvasRenderingContext2D; texture: THREE.CanvasTexture;
-  w = 512; h = 288; hz = 8; private lastDraw = -1e9; quality: Quality = 'low';
+  w = 512; h = 288; hz = 8; private lastDraw = -1e9; private asked = 0; quality: Quality = 'low';
   reduced = false;
   /** every frame drawn on every channel: how many, how many lacked the SIMULATED tag, how many said the word */
   stats = { frames: 0, missingTag: 0, liveWord: 0, strings: 0 };
@@ -49,7 +49,10 @@ export class Broadcast {
   uv(ch: 1 | 2 | 3 | 4) { const [cx, cy] = CELLS[ch]; return { u0: cx / 2, u1: (cx + 1) / 2, v0: 1 - (cy + 1) / 2, v1: 1 - cy / 2 }; }
   /** redraw every channel if its interval (1 / hz of real time) has passed; a = the sim minute, now = real seconds */
   update(a: number, now: number, force = false) {
-    if (!force && now - this.lastDraw < 1 / this.hz) return false;
+    // (2026-12-28: where the page itself runs under 30 frames a second, the four pictures and their 2048 px upload came with
+    // every one of its frames, and made them longer still: there, every third)
+    const frame = now - this.asked; this.asked = now;
+    if (!force && now - this.lastDraw < (frame > 0.036 && frame < 1 ? 2.5 * frame : 1 / this.hz)) return false;
     if (!(this.g ??= this.canvas.getContext('2d')!)) return false;   // (a phone short of canvas memory: the screens stay dark until it has one)
     this.lastDraw = now;
     for (const e of this.tv.eventsBetween(a - BANNER_MIN, a, this.evs)) if (e.channel === 1 || e.channel === 2) if (e.kind === 'goal' || e.kind === 'td' || e.kind === 'fg') this.last[e.channel] = e;

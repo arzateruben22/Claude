@@ -40,25 +40,26 @@ function leaf(g: CanvasRenderingContext2D, x: number, y: number, a: number, l: n
 
 /** the leaf atlas (512 x 512): two opaque tiling hedge faces, a needle spray, its tip, a photinia spray, an olive spray */
 export function leafAtlasTex() {
-  return canvasTex(S, S, (g) => {
+  return canvasTex(S, S, function* (g) {
     g.clearRect(0, 0, S, S);
     // the hedge faces: dense glossy leaves over a dark ground, tiling within their 256 px square
-    const face = (ox: number, red: number, seed: number) => {
+    const face = function* (ox: number, red: number, seed: number) {
       const r = rnd(seed);
       g.save(); g.beginPath(); g.rect(ox, 0, 256, 256); g.clip();
       g.fillStyle = '#10240a'; g.fillRect(ox, 0, 256, 256);
       const GREEN = ['#1d4612', '#255418', '#2d601e', '#376c26', '#214c16', '#43782e'], RED = ['#8a2212', '#a02e16', '#b03a1a', '#7a1c0e'];
       for (let i = 0; i < 1500; i++) {
+        if (i % 250 === 249) yield;
         const x = r() * 256, y = r() * 256, a = r() * Math.PI * 2, l = 9 + r() * 9, w = 4 + r() * 3;
         // the red new growth sits on the face's upper part (the top and shoulders), denser toward the top edge
         const isRed = r() < red * (0.4 + 0.9 * (1 - y / 256));
         const fill = isRed ? RED[(r() * RED.length) | 0] : GREEN[(r() * GREEN.length) | 0];
         const hi = isRed ? 'rgba(255,150,110,0.22)' : 'rgba(180,225,140,0.22)';
-        for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) leaf(g, ox + x + dx, y + dy, a, l, w, fill, hi);
+        for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) if (x + dx > -24 && x + dx < 280 && y + dy > -24 && y + dy < 280) leaf(g, ox + x + dx, y + dy, a, l, w, fill, hi);
       }
       g.restore();
     };
-    face(0, 0, 11); face(256, 0.22, 23);
+    yield* face(0, 0, 11); yield; yield* face(256, 0.22, 23); yield;
     // a needle spray along u (the trunk at its left, the tip at its right), and a denser shorter tip spray
     const spray = (oy: number, h: number, seed: number, density: number) => {
       const r = rnd(seed);
@@ -78,7 +79,7 @@ export function leafAtlasTex() {
       }
       g.restore();
     };
-    spray(256, 128, 37, 260); spray(384, 128, 41, 340);
+    spray(256, 128, 37, 260); yield; spray(384, 128, 41, 340); yield;
     // a photinia spray (v up): a red-stemmed shoot, green leaves below, red and coral new leaves above
     {
       const r = rnd(53), ox = 256, oy = 256, w = 128, h = 256;
@@ -94,6 +95,7 @@ export function leafAtlasTex() {
       }
       g.restore();
     }
+    yield;
     // an olive leafy spray (v up): a rounded bush of small olive leaves on dark twigs
     {
       const r = rnd(71), ox = 384, oy = 256, w = 128, h = 256;

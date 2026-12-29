@@ -14,6 +14,7 @@
 //   buildTrafficCar(kind, paint, quality?): THREE.Group
 //     Unbranded traffic: 'sedan' | 'suv' | 'pickup' | 'van' | 'boxTruck'. Same frame. At most 4 draw calls and 8k
 //     triangles each; materials are shared between all traffic (paint per colour).
+import { finish, type Steps } from '../onfoot/engine/slices';
 import * as THREE from 'three';
 import { Kit, V3, v3, clamp, sstep, withAO, patch } from './car-kit';
 import * as M from './car-mats';
@@ -356,7 +357,9 @@ export function addWheels(kit: Kit, B: CarBody, q: Quality, rim?: WheelStyle) {
  *  live car (Game.warmFullModel), not all together as it is built. */
 export const FULL_MODEL_MAPS: readonly (() => unknown)[] = [() => M.machined('high'), () => M.carbon('high'), () => M.tyre('high', TREAD_V), () => M.disc('high'), () => peelNormal(256), () => M.stipple('high'), () => M.honeycomb('high', 0.15)];
 
-export function buildCar(o: CarOptions = {}): THREE.Group {
+export const buildCar = (o: CarOptions = {}): THREE.Group => finish(buildCarSteps(o));
+/** the same with places to leave it (onfoot/engine/slices.ts) */
+export function* buildCarSteps(o: CarOptions = {}): Steps<THREE.Group> {
   const t0 = performance.now();
   const id = o.car ?? 'rossini-gt', P = shapeFor(id), B = bodyFor(id);
   const q = o.quality ?? 'high', g = new THREE.Group();
@@ -369,13 +372,18 @@ export function buildCar(o: CarOptions = {}): THREE.Group {
   // Only the Rovente's two-door garage preview needs a second moving mirror.
   const passenger = id === 'rossini-scarlatta' && o.doorMirror === 'both' ? new Kit() : null;
   if (passenger) passenger.ao = kit.ao;
-  B.buildBody(kit, { q, glass: full, wipers: o.wipers, ...(mk ? { mirrors: false } : {}) });
+  yield* B.buildBodySteps(kit, { q, glass: full, wipers: o.wipers, ...(mk ? { mirrors: false } : {}) });
   if (mk) { mk.ao = kit.ao; B.mirrorParts(passenger ?? kit, 1, true); B.mirrorParts(mk, -1, true); }
+  yield;
   if (full) B.cabinSilhouette(kit);
+  yield;
   if (o.wheels ?? true) addWheels(kit, B, q, o.rim);          // false: the game adds its own wheels, which spin and steer
+  yield;
   const mats = carMaterials(o.paint ?? P.paint, o.materials ?? q, o.caliper ?? P.caliper, id, o.edition);
   if (o.liquid) mats.paint = carPaint(o.paint ?? P.paint, o.materials ?? q, id, null, false, true);
+  yield;
   const parts = kit.build(mats, g, { shadow: (k) => k === 'paint' || k === 'rearPaint' || k === 'mirrorPaint' || k === 'tyre' || k === 'rimPaint' || k === 'dark' || k === 'carbon' });
+  yield;
   // The lacquer needs its own batch for the stock red. Expose both painted
   // panels as body paint so wraps (including Aurora) cover the entire car.
   if (parts.rearPaint) parts.rearPaint.name = 'paint';

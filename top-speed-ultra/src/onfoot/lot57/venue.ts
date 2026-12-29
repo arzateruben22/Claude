@@ -5,6 +5,7 @@
 // heaters), the lawn (three bag-toss lanes, a stacking-block table, lawn chairs), the food-truck bay (our Two Lane
 // Tacos and Night Shift Noodles, picnic tables), the brick planter wall and gate on Orangewood, our sign, and the
 // fences. Every size is our design; every name and mark is ours (fictional). Local metres (coords.ts).
+import { finish, type Steps } from '../engine/slices';
 import * as THREE from 'three';
 import { Batch, Kit, P2, rand } from './geom';
 import { Collider, seg, box, boxMM, circ } from './collide';
@@ -65,7 +66,7 @@ const faceTo = (dx: number, dz: number) => Math.atan2(dx, dz);
 /** the lawn's two fire tables, the lawn chairs round each (P1d) */
 const FIRES: [number, number][] = [[26, -21], [46, -22]];
 
-export function buildVenue(kit: Kit, m: Mats): Venue {
+export function* buildVenueSteps(kit: Kit, m: Mats): Steps<Venue> {
   const col: Collider[] = [], seats: Seat[] = [], spots: Spot[] = [], closedOnly: Collider[] = [], openOnly: Collider[] = [], counters: CounterSpot[] = [];
   const trees: Tree[] = [];
   const insideLights: { x: number; y: number; z: number; i: number }[] = [];
@@ -129,7 +130,8 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
   };
 
   // ---------------------------------------------------------------- the Shed
-  shed(); yard(); lawn(); trucks(); frontage(); fences();
+  shed(); yield; yard(); yield; lawn(); yield; trucks(); yield; frontage(); yield; fences();
+  yield;
   const lights = stringLights();
   // P1d: the dressing (fire tables' pads and glow, the doors' hoods, the menu board, the pylon's neon, bike racks,
   // kegs, the pools of light, the ground's baked occlusion and variation: lot57/dress.ts)
@@ -1211,3 +1213,4 @@ export function buildVenue(kit: Kit, m: Mats): Venue {
   const heaters = [...HEATERS.map(([x, z]) => new THREE.Vector3(x, 2.1, z)), ...dressed.fires];
   return { colliders: col, seats, spots, counters, bulbs: [...lights.bulbs, ...bulbsExtra], wires: lights.wires, heaters, closedOnly, openOnly, lightSpots: lights.lightSpots, insideLights, trees, wheels: venueWheels };
 }
+export const buildVenue = (...a: Parameters<typeof buildVenueSteps>) => finish(buildVenueSteps(...a));
