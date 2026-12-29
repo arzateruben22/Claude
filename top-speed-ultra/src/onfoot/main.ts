@@ -580,8 +580,9 @@ async function main(page: Embed, o: MountOptions) {
     lastPlace = label;
     place.textContent = (atHouse ? HOUSE_NAME : LOT57_NAME).toUpperCase();
     crowdChip.hidden = atHouse;
-    hud.setPlace(C.fmtClock(live ? C.fiveMinutes(clock) : clock), atHouse ? label[0].toUpperCase() + label.slice(1) :
-      live ? 'Open' : open && !C.isOpen(clock.day, clock.hour) ? 'Open late' : open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour));
+    const all = allHours();
+    hud.setPlace(C.fmtClock(clock), atHouse ? label[0].toUpperCase() + label.slice(1) :
+      all ? 'Open' : open && embed?.round && !C.isOpen(clock.day, clock.hour) ? 'Open late' : open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour), all, atHouse && label !== 'studio');
   };
   /** (owner, 2026-12-28: the fast day and night) while the clock runs, and for any hour the drive itself is held at, the place is
    *  open: nothing closes on you every few minutes. An hour a test sets on foot has the fictional hours, as before */
@@ -597,13 +598,12 @@ async function main(page: Embed, o: MountOptions) {
   };
   let lampsAt = -1, clockWas = -1;
   /** the running clock, once a frame with the sky at its hour: the lamps come up and go down with it (a quarter of a hundredth at a
-   *  time), the sign's time every five of its minutes, and each half hour of it the guests the hour calls for, who walk in and out */
+   *  time), and each half hour of it the guests the hour calls for, who walk in and out */
   const followClock = () => {
     const n = Math.pow(1 - env.daylight, 0.75);
     if (n !== night && (Math.abs(n - lampsAt) > 0.0025 || n === 0 || n === 1)) { night = n; lightAt(); }
-    const five = Math.floor(clock.hour * 12); if (five === clockWas) return;
-    clockWas = five; updatePlace(true);
-    if (five % 6) return;
+    const half = Math.floor(clock.hour * 2); if (half === clockWas) return;
+    clockWas = half;
     share = C.runningShare(clock.hour); level = C.levelOfShare(share);
     crowd.setCrowd(open, share, night > 0.5, 12, false); hud.setCrowd(level);
   };

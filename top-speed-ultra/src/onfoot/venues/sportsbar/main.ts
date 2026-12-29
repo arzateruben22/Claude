@@ -496,12 +496,11 @@ async function main(page: Embed, options: MountOptions) {
     barLook.setNight(night, open, env.sunDir.y, env.daylight, env.asDrive || !!env.film); parkedLampsAt(night);
     tuneBloom(); relight();
   };
-  const placeLine = () => hud.setPlace(C.fmtClock(live ? C.fiveMinutes(clock) : clock), live ? 'Open' : open && !Sch.isOpen(S, clock.day, clock.hour) ? 'Open late' : open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
-  let lampsAt = -1, clockWas = -1;
+  const placeLine = () => hud.setPlace(C.fmtClock(clock), allHours() ? 'Open' : open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`, allHours());
+  let lampsAt = -1;
   const followClock = () => {
     const n = Math.pow(1 - env.daylight, 0.75);
     if (n !== night && (Math.abs(n - lampsAt) > 0.0025 || n === 0 || n === 1)) { night = n; lightAt(); lotFolk.setClock(open, night, parkedFill[1]); barLook.follow(cubeAt, night); }
-    const five = Math.floor(clock.hour * 12); if (five !== clockWas) { clockWas = five; placeLine(); }
   };
   const applyClock = (firstTime = false, tick = false) => {
     const wasOpen = open;

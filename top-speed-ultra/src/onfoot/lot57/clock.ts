@@ -105,8 +105,6 @@ export function showClock(now = Date.now()): ClockState {
 // guests follow the hour instead, smoothly and the same every day: most at half past nine, fewest in the morning
 export function runningShare(hour: number): number { return 0.6 + 0.3 * Math.cos(((hour - 21.5) / 24) * Math.PI * 2); }
 export const levelOfShare = (s: number): CrowdLevel => (s < 0.25 ? 'Quiet' : s < 0.5 ? 'Easy' : s < 0.8 ? 'Lively' : 'Packed');
-/** the running clock on a sign: to the five minutes (single ones would only flicker) */
-export const fiveMinutes = (c: ClockState): ClockState => ({ day: c.day, hour: Math.floor(c.hour * 12) / 12 + 1e-6 });
 export function fmtClock(c: ClockState) {
   const h = Math.floor(c.hour) % 24, m = Math.floor((c.hour % 1) * 60);
   return `${DAYS[((c.day % 7) + 7) % 7]} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
