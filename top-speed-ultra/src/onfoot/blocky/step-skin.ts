@@ -32,7 +32,8 @@ export function stepSkin(m: THREE.Material, out: { value: number }) {
 }
 
 /** one of his long sleeves in the cloth's mesh: its points, the elbow, the forearm's way and length, the upper arm's */
-export interface Sleeve { from: number; to: number; e: THREE.Vector3; f: THREE.Vector3; l: number; u: THREE.Vector3; m: number }
+/** (`was`: the block style's forearm sleeve against this one at the wheel, where this one is wider there: picture-arms.ts. Out of the seat both are the same sleeve) */
+export interface Sleeve { from: number; to: number; e: THREE.Vector3; f: THREE.Vector3; l: number; u: THREE.Vector3; m: number; was?: number }
 /** how much wider the sleeve is out of the seat: at the cuff, at the elbow, at the shoulder (owner, 2026-12-28: "Chads arms look skinny").
  *  At the wheel it is slim so that it leaves the dials to be read; on the sill there is nothing to read behind it */
 const CUFF = 1.28, ELBOW = 1.7, SHOULDER = 1.4;
@@ -43,7 +44,7 @@ export function fuller(M: { pos: number[]; bone: number[]; verts: number }, list
   for (const s of list) for (let v = s.from; v < s.to; v++) {
     const fore = M.bone[v] % 3 === 1, way = fore ? s.f : s.u; p.fromArray(M.pos, v * 3).sub(s.e);
     const t = p.dot(way), k = Math.min(1, Math.max(0, fore ? t / s.l : -t / s.m)); p.addScaledVector(way, -t);
-    p.multiplyScalar(ELBOW + ((fore ? CUFF : SHOULDER) - ELBOW) * k - 1).toArray(A, v * 3);
+    p.multiplyScalar((ELBOW + ((fore ? CUFF : SHOULDER) - ELBOW) * k) * (fore ? s.was ?? 1 : 1) - 1).toArray(A, v * 3);
   }
   return new THREE.BufferAttribute(A, 3);
 }

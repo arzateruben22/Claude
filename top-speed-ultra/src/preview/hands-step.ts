@@ -79,6 +79,9 @@ export function stepHand(side: number, s: ArmStep, palm: [number, number], wrist
   return ease((s.turn - plan[0].from) / (plan[0].to - plan[0].from) / OPEN_BY);
 }
 
+/** how far a hand has gone from the wheel toward its first stop (0 on the rim .. 1 there, and from there on) */
+export const offWheel = (side: number, s: ArmStep) => { const t = (s.back ? BACK : OUT)[side][0]; return ease((s.turn - t.from) / (t.to - t.from)); };
+
 /** An arm leaves the picture whole and comes into it whole: with less of it left above the lower edge than this share of the picture's
  *  height (under a palm: 66 px of an upright phone's 739, 35 of a sideways one's 393) it is let go of and not drawn, so no lone
  *  fingertip stays at the edge (seen for a frame or two on v119, just before you were out of the car) */
