@@ -2796,3 +2796,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~11:36 PM PT, of the night and police chase pictures on Ultra (the main chat had asked: right as it is, or pushed further):
   "Whatever you suggest, just hurry". The main chat's call: take the night look as built, once its independent check is in; no
   extra round on the moon or the sky colour.
+- ~11:40 PM PT, from the iPhone app (picture: owner-refs/images/owner-phone-2026-12-28/pursuit-rear-cam-blocks-view.png, a
+  Pursuit at the wheel of the OC Hypercar on Retro, the police camera under the speed panel across half the screen): "Another
+  thing, don't make the police cam so distracting either by placing that somewhere else, or don't make the cam as long ? It
+  just can block the field of view when traffic is closer in terms of cars potentially bumping into".
