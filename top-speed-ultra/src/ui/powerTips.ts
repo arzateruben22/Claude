@@ -1,7 +1,7 @@
 // The first time you pick up each power-up: its icon and a few words saying what it does (owner, 2026-12-23: "Make the
 // power ups have a text icon the 1st time you pick them up talking you what it does - it should en short and brief").
 // Once per power-up, ever, on this device; then the game is quiet about it. It goes through the one notice queue
-// (notices.ts), in the drive's own place, so it is never over the road or the controls. Remembered when it has come on
+// (noticeQueue.ts), in the drive's own place, so it is never over the road or the controls. Remembered when it has come on
 // screen, not when it was asked for: one a run's end swept away unread shows the next time.
 
 import type { PowerId } from '../game/Game';

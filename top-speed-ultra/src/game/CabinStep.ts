@@ -71,8 +71,16 @@ const BARE = [0.35, 0.85] as const;
 const SWAP_GLARE = 1;
 /** the asphalt at the swap in the walking pages, no grain: the tone that draws there as the drive's own street (0x494c51,
  *  anaheim/StreetMesh.ts) does in the drive's light, on the Retro look (Low) and the realistic one (HD and Ultra), whose
- *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and under the drive's own film light (film, 2026-12-28); and the share of its colour the painted double line keeps, for the same reason */
+ *  daylight and grade differ between Diamond Boulevard (lot) and Vega & Vinnie's (bar), and under the drive's own film light (film, 2026-12-28), and STEP_EVENING the same from sunset into the night; and the share of its colour the painted double line keeps, for the same reason */
 export const STEP_GROUND = { low: 0x3d3e3f, lot: 0x58524f, bar: 0x56504d, film: 0x46474b }, STEP_PAINT = { low: [0.86, 0.82, 0.62], high: [0.82, 0.73, 0.72] } as const;
+/** the drive's street through the evening, on foot: at how much night, and the tone there. Measured at the swap on Ultra at nine times
+ *  from sunset to dark: the street on foot darkens first and later, so the tone falls until about 4:52 PM and only then rises to the
+ *  night's (with one step from sunset's to night's it stood far too light at 4:54 PM) */
+export const STEP_EVENING = {
+  night: [0.16, 0.5, 0.72, 0.82, 0.88, 0.94, 1],
+  lot: [0x4c554d, 0x465251, 0x3c474a, 0x3f484a, 0x465150, 0x556060, 0x5d6967],
+  bar: [0x5f6960, 0x525b58, 0x444b4b, 0x414743, 0x484f4c, 0x575d57, 0x6f7369],
+};
 /** the shaders' own copies: `walk` how far the walking pages' asphalt and paint wear that tone (CabinStep.sky), `bare`
  *  how far the drive's street has let go of the car's hard shadow and its grain (CabinStep.bare) */
 export const STEP_U = { walk: { value: 0 }, bare: { value: 0 } };
@@ -109,11 +117,16 @@ export const stepSky = (night: number, byCar: number) => 1 + (STEP_SKY_NIGHT - 1
 export const STEP_LIFT_HD = 0.45, STEP_GLARE_HD = 0.35;
 /** and by night this share of both: the asphalt there is dark enough to take nearly the whole of it (34 and 42 % over its own) */
 export const STEP_NIGHT_HD = 0.58;
-/** the share of both at this hour: whole by day, about three quarters at sunset (whole, the dark asphalt took half again of its own; the night's share, and the open cabin went near black) */
-export const stepShare = (daylight: number) => { const t = clamp01((daylight - 0.85) / 0.15); return STEP_NIGHT_HD + (1 - STEP_NIGHT_HD) * t * t * (3 - 2 * t); };
+/** and at sunset, where the asphalt is darkest of all (21 of 255) and a share of it shows most: with more, it stood 39 % over its own */
+export const STEP_DUSK_HD = 0.52;
+/** the share of both at this hour: whole by day, those two after it */
+export const stepShare = (daylight: number) => { const ease = (t: number) => t * t * (3 - 2 * t), low = STEP_NIGHT_HD + (STEP_DUSK_HD - STEP_NIGHT_HD) * ease(clamp01((daylight - 0.2) / 0.5)); return low + (1 - low) * ease(clamp01((daylight - 0.93) / 0.07)); };
 export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
+/** the drive's own share of it at this hour, HD and Ultra: under a low sun the page on foot has next to none of it beside the sill
+ *  (43 of 255 there against the drive's 26 at Vega & Vinnie's), and it laid a black band along the car */
+export const stepPatch = (daylight: number) => { const ease = (t: number) => t * t * (3 - 2 * t); return STEP_PATCH + (0.15 - STEP_PATCH) * ease(clamp01((daylight - 0.2) / 0.5)) * (1 - ease(clamp01((daylight - 0.93) / 0.07))); };
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
 export const glide = (x: number, r = 0.25) => { const k = 1 / (2 * r * (1 - r)); x = clamp01(x); return x < r ? k * x * x : x > 1 - r ? 1 - k * (1 - x) * (1 - x) : (x - r / 2) / (1 - r); };
 const h00 = (t: number) => 2 * t * t * t - 3 * t * t + 1, h10 = (t: number) => t * t * t - 2 * t * t + t;

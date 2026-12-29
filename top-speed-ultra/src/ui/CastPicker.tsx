@@ -131,7 +131,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
           <LunaGate onRewards={onRewards} />
         </div>
       </section>}
-{SHOW_COMING_SOON || owned || offer.onSale ?       <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
+{SHOW_COMING_SOON || owned || offer.onSale || testOffered ?       <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
         <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? SAYS_TEST ? 'TEST unlock on · not a purchase' : 'On loan · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
         <div className="cast-grid" role="radiogroup" aria-label="Pack characters">
           {CAST_PACK.identities.map((x) => (

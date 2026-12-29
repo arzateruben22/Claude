@@ -3,7 +3,7 @@
 // in Ultra (the game's own pictures), what it is in one line, the free try, the price, Buy and Restore. Who may use Ultra,
 // the try's seconds and whether this device can run it are src/store/ultra.ts; buying is the Store's own checkout.
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import './ultra.css';
 import { CONFIG, DEMO_STORE } from '../store/config';
 import { ULTRA_SKU, HYPERCAR_SKU, skuById, money, saleState } from '../store/catalog';
@@ -28,8 +28,16 @@ export const Lock = () => <svg className="u-lock" viewBox="0 0 16 16" width="14"
 // the two pictures, one over the other, with a handle between them (a real slider: a finger, a mouse or the arrow keys)
 function Compare() {
   const [at, setAt] = useState(50);
+  // a finger anywhere on the picture moves the handle (owner's iPhone, 2026-12-28: the hidden range input alone did not
+  // slide in the app; iOS only moves a range from its thumb). The input stays for the keyboard and screen readers.
+  const move = (e: ReactPointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (r.width > 0) setAt(Math.round(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))));
+  };
   return (
-    <figure className="u-cmp" style={{ '--at': `${at}%` } as CSSProperties}>
+    <figure className="u-cmp" style={{ '--at': `${at}%` } as CSSProperties}
+      onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ } move(e); }}
+      onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') move(e); }}>
       <img src={retroShot} alt="" draggable={false} />
       <img className="u-cmp-on" src={ultraShot} alt="" draggable={false} />
       <span className="u-tag off" aria-hidden="true">Retro Low</span><span className="u-tag on" aria-hidden="true">Ultra</span>

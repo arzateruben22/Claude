@@ -4,6 +4,7 @@
 // aisle 415, the ride-share pick-up box opposite the door, and 6 m pole lights (ours; no lamps are mapped here). The
 // parked cars are the bar's own ParkedCars (parked.ts, Lot 57's idea) on the bar's own stalls (local metres, every one facing 0 or pi) and your car is
 // Lot 57's yourCar, plus our own 152-triangle stand-in of it, built the way Lot 57's stand-in is built (L5).
+import { finish, type Steps } from '../../engine/slices';
 import { courtMarks } from '../../../game/venueCourt';
 import { BAR_POLES } from '../../../game/anaheim/VenueLots';
 import * as THREE from 'three';
@@ -60,7 +61,7 @@ function oil(asphalt: Batch, x: number, z: number, r: () => number) {
   }
 }
 
-export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lotF: P2[], stalls: Stall[], yours: Stall): BarLot {
+export function* buildBarLotSteps(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lotF: P2[], stalls: Stall[], yours: Stall): Steps<BarLot> {
   const asphalt = kit.get('lot-asphalt', m.asphalt, { uv: 6, ao: false });
   const mark = kit.get('venue-markings', m.marking, { ao: false });
   const concrete = kit.get('venue-concrete', m.concrete, { uv: 4, cast: true });
@@ -86,6 +87,7 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     mark.ribbon([[c[0] + ux * 1.2, c[1] + uz * 1.2], [c[0] + ux * 0.4 + px * 0.45, c[1] + uz * 0.4 + pz * 0.45]], 0.16, 0.03, 0xf2f0e8);
     mark.ribbon([[c[0] + ux * 1.2, c[1] + uz * 1.2], [c[0] + ux * 0.4 - px * 0.45, c[1] + uz * 0.4 - pz * 0.45]], 0.16, 0.03, 0xf2f0e8);
   }
+  yield;
   // the stalls: lines between them and a wheel stop in each but yours (stalls face 0 or pi, 2.75 m x 5.5 m)
   const W = 2.75, D = 5.5, r = rand(415), striped = new Set<string>();
   for (const s of stalls) {
@@ -105,6 +107,7 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     if (s.mine) for (let z = s.z - D / 2 + 0.6; z < s.z + D / 2 - 0.4; z += 1.1)
       mark.ribbon([[s.x - 0.25, z], [s.x + 0.25, z]], 0.12, 0.031, 0xc3f23a);
   }
+  yield;
   // Paint the same crossing and lit wayfinding blades that a driver sees.
   // The lot is world aligned here, so its local origin is the only transform.
   const corner = ([gx, y, gz]: number[]) => {
@@ -157,12 +160,14 @@ export function buildBarLot(kit: Kit, m: BarMats, F: Frame, slice: SliceJson, lo
     kit.light({ x, y: 6.0, z, i: 142, ch: 1, reach: 24, down: 1.65 });
     col.push(circ(x, z, 0.3, 'pole', true));
   }
+  yield;
   // your car's driver door and the spawn, turned with your stall (the module map's lot.ts row, from L7 and L8)
   const f = yours.face, turn = (a: number, b: number): P2 => [a * Math.cos(f) + b * Math.sin(f), -a * Math.sin(f) + b * Math.cos(f)];
   const cx = yours.x, cz = yours.z - 0.15, [ox, oz] = turn(-1.25, 0.75), [sx, sz] = turn(0, -0.2);
   const door = { x: cx + ox, z: cz + oz }, spawn = { x: door.x + sx, z: door.z + sz };
   return { colliders: col, aisle, aisleRibbon: ribbon, door, spawn };
 }
+export const buildBarLot = (...a: Parameters<typeof buildBarLotSteps>) => finish(buildBarLotSteps(...a));
 
 /**
  * The stalls between where you get out and the board on the courtyard wall take low cars only (Stall.low): a van or

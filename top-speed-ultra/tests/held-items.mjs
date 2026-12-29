@@ -12,12 +12,12 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), SRC = p
 const file = path.join(OUT, 'held.cjs');
 await build({
   stdin: { contents: `export * as THREE from 'three'; export { buildPerson } from './onfoot/people'; export { castPerson, CAST_IDS } from './onfoot/cast'; export { driverPerson } from './onfoot/lot57/driver'; export { B } from './onfoot/people/body'; export { ClipLayer } from './onfoot/engine/sim/clips';
-    export { Holding, LIP, BITE, REST, SET_S } from './onfoot/engine/hold-pose'; export { slots } from './onfoot/venues/sportsbar/layout'; export { tableTop } from './onfoot/venues/sportsbar/objects'; export { liveClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
+    export { Holding, LIP, BITE, REST, SET_S } from './onfoot/engine/hold-pose'; export { slots } from './onfoot/venues/sportsbar/layout'; export { tableTop } from './onfoot/venues/sportsbar/objects'; export { showClock } from './onfoot/lot57/clock'; export { itemGeometry } from './onfoot/engine/sim/held'; export { handPoint } from './onfoot/venues/sportsbar/crew';`, resolveDir: SRC, loader: 'ts' },
   outfile: file, bundle: true, format: 'cjs', platform: 'node', target: 'es2022', logLevel: 'error', define: { 'import.meta.env': '{}', 'import.meta.url': '"http://x/"' },
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.glb': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.woff2': 'dataurl', '.css': 'empty' },
   plugins: [{ name: 'game', setup(b) { b.onResolve({ filter: /^@game\// }, (a) => b.resolve('./' + a.path.slice(6), { resolveDir: SRC, kind: 'import-statement' })); b.onResolve({ filter: /\?url$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.replace(/\?url$/, '')) })); } }],
 });
-const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, BITE, REST, SET_S, slots, tableTop, liveClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
+const { THREE, driverPerson, buildPerson, castPerson, CAST_IDS, ClipLayer, Holding, LIP, BITE, REST, SET_S, slots, tableTop, showClock, itemGeometry, handPoint } = (await import(pathToFileURL(file).href)).default;
 /** a driver who is none of the characters: the people builder's own body */
 const plainDriver = () => driverPerson({ id: 'closer', pres: 'm', skin: 1, car: 'rossini-gt', name: 'Driver', character: null });
 let bad = 0; const mm = (v) => (v * 1000).toFixed(0);
@@ -45,8 +45,8 @@ function deep(parts, pts, top, only = null) {
 }
 const SEATS = [['on a stool', 0.78, 'stool'], ['on a chair', 0.47, 'chair'], ['in a booth', 0.47, 'booth']], glass = itemGeometry('glass', true).attributes.position, basket = itemGeometry('basket', true).attributes.position;
 const ONLY = process.argv.find((a) => a.startsWith('--who='))?.slice(6).split(',');
-{ const t0 = Date.UTC(2026, 11, 28, 5, 0, 0, 3), s = []; for (let i = 0; i < 600; i++) s.push((liveClock(new Date(t0 + Math.round((i + 1) * 50 / 3))).hour - liveClock(new Date(t0 + Math.round(i * 50 / 3))).hour) * 3.6e6);
-  const lo = Math.min(...s), hi = Math.max(...s), ok = lo > 10 && hi < 25; if (!ok) bad++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  the live clock at 60 frames a second: ${lo.toFixed(1)} to ${hi.toFixed(1)} ms a frame`); }
+{ const t0 = Date.UTC(2026, 11, 28, 5, 0, 0, 3), s = []; for (let i = 0; i < 600; i++) s.push((showClock(t0 + Math.round((i + 1) * 50 / 3)).hour - showClock(t0 + Math.round(i * 50 / 3)).hour) * 3.6e6);
+  const lo = Math.min(...s), hi = Math.max(...s), ok = lo > 10 && hi < 25; if (!ok) bad++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  the screens' clock at 60 frames a second: ${lo.toFixed(1)} to ${hi.toFixed(1)} ms a frame`); }
 /** how deep any of `pts` is inside the head (the face, the hair over it, the neck) */
 const HEADS = /^(head|neck|hair|tress|jaw)/;
 /** the glass's points and the line down its middle, held at `hp` and leaning by `lean` */

@@ -31,7 +31,7 @@ import { Ico } from './Icons';
 import { Assists, type AssistsProps } from './Assists';
 import { NeonSpeed, type NeonHandle } from './NeonSpeed';
 import { turns } from './messageLine';
-import type { Notice, NoticeQueue } from './notices';
+import type { Notice, NoticeQueue } from './noticeQueue';
 
 const countdown = (t: number) => (Math.ceil(t * 10) / 10).toFixed(1) + 's';
 

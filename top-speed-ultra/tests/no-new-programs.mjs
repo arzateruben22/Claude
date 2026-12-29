@@ -142,6 +142,8 @@ const FREE = {
     'every View': chase.steps['every View'], 'a look back': chase.steps['a look back'],
     'the sky camera in the corner': chase.steps['the sky camera in the corner'],
     ...skies([['sunset', 'clear'], ['night', 'clear'], ['night', 'rain'], ['day', 'rain'], ['day', 'fog'], ['sunrise', 'cloudy'], ['day', 'clear']]),
+    // (2026-12-28) the game's own clock through a whole day at the wheel, half a real minute of it at a time
+    'a whole day of the running clock': async () => { const g = window.__game, N = window.NP; await N.settings({ time: 'live', weather: 'clear' }); for (let i = 0; i < 48; i++) { g.clock.skip(30); g.weatherTick(0.1); g.env.envT = 0; N.drive(window.__at, 0.5, { cruise: 30 }); } N.log = `${g.env.clockText()}`; await N.settings({ time: 'day' }); },
     'an interchange and other freeways': () => { const g = window.__game, N = window.NP; for (const [l, at] of [['I-5 South', 0.3], ['CA-91 East', 0.5], ['CA-73 North', 0.5], ['CA-55 South', 0.6], ['CA-22 East', 0.4], ['I-405 South', 0.5]]) { const m = g.findMain(l); g.placeCar(m, m.len * at, 1, 40); g.traffic.fill(g.view()); for (let i = 0; i < 40; i++) g.stream(8); N.drive(`${window.__at}: ${m.label}`, 6, { cruise: 45, every: 1 }); } },
     'a crash': chase.steps['a crash'],
   },

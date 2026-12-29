@@ -240,13 +240,12 @@ try {
     }
     const l = T.lods[0]; return `a lens ${((l.lens.x1 - l.lens.x0) * 1000).toFixed(0)} x ${((l.lens.y1 - l.lens.y0) * 1000).toFixed(0)} mm, the frame ${((l.frame.y1 - l.lens.y1) * 1000).toFixed(0)} mm above it and ${((l.lens.y0 - l.frame.y0) * 1000).toFixed(0)} below`;
   });
-  await check('chad look, take 4: a square-cut diamond in each lobe, bigger than the third take\'s, the watch on his left wrist', async () => {
+  await check('chad look, take 4: no earrings (owner, 2026-12-28: "Take off the diamond ear rings from Chad"), the watch on his left wrist', async () => {
     for (const l of T.lods) {
-      for (const e of l.studs) expect(e.n > 0 && e.hi > 1.05 && e.y1 - e.y0 > 0.015 && e.y1 - e.y0 < 0.03 && e.y0 > l.base + 90 * l.u && e.y1 < l.base + 130 * l.u, `LOD ${l.lod}: ${JSON.stringify(e)}`);
-      expect(Math.abs(l.studs[0].x1 + l.studs[1].x0) < 1e-4, `LOD ${l.lod}: the two are not a pair`);
+      for (const e of l.studs) expect(!e || !e.n, `LOD ${l.lod}: an earring is still there ${JSON.stringify(e)}`);
       if (l.lod < 2) expect(l.watch.n > 100 && l.watch.x0 > 0 && l.watch.bones.every((b) => b === T.foreL || b === T.handL), `LOD ${l.lod}: the watch ${JSON.stringify(l.watch)}`);
     }
-    return T.lods.map((l) => `LOD ${l.lod}: ${((l.studs[0].y1 - l.studs[0].y0) * 1000).toFixed(0)} mm studs, ${l.watch.n} points of stone on the wrist`).join('; ');
+    return T.lods.map((l) => `LOD ${l.lod}: no studs, ${l.watch.n} points of stone on the wrist`).join('; ');
   });
   await check('chad look, take 4: his mouth opens and closes as he talks and ends closed, at every level', async () => {
     for (const r of T.talk) expect(r.states === 2 && r.closed, JSON.stringify(r));
@@ -349,9 +348,9 @@ try {
     }
     return H.out.map((h) => `LOD ${h.lod}: satin ${(h.satinTone / h.clothTone).toFixed(1)}x the cloth's tone, bevels ${(h.edge / h.clothTone).toFixed(1)}x, the warmest tone on him ${h.gold.toFixed(1)}`).join('; ');
   });
-  await check('chad look: a diamond stud in each ear, small, bright, at every level', async () => {
-    for (const h of H.out) for (const e of h.ears) expect(e.n > 0 && e.hi > 1.05 && e.bones.length === 1 && e.bones[0] === M.head && e.out > 0.01 && e.out < 0.035 && e.tall > 0.012 && e.tall < 0.03 && e.up > 0.3 && e.up < 0.45 && Math.abs(e.z) < 0.1, `LOD ${h.lod}: ${JSON.stringify(h.ears)}`);
-    return H.out.map((h) => `LOD ${h.lod}: ${(h.ears[0].tall * 1000).toFixed(0)} mm, ${h.ears[0].n} vertices an ear`).join('; ');
+  await check('chad look: no stud in either ear, at every level (owner, 2026-12-28)', async () => {
+    for (const h of H.out) for (const e of h.ears) expect(!e || !e.n, `LOD ${h.lod}: an earring is still there ${JSON.stringify(e)}`);
+    return H.out.map((h) => `LOD ${h.lod}: none`).join('; ');
   });
   await check('chad look: the decal\'s brows are black, the beard\'s dots finer and fainter, its transparency as it was', async () => {
     const r = JSON.parse(execFileSync('python3', ['-c', `

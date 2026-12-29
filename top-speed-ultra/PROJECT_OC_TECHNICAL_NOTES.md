@@ -613,9 +613,14 @@ High and Ultra by day only. Retro Low keeps its own materials and sky, and after
 - **The Garage** (`src/ui/garage/`, 2026-12-27; the decided design is `control/garage-2026-12-27/design/direction.md`). One
   collector's card (`Frame.tsx`) for every car, body and colour, on one of four stocks; foil means it is yours.
   - `badges.ts` is the one badge rule: a case item wears the tier of the cases' own table (`ultra/rules.ts`), everything
-    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines.
-  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: `garageCars`, each
-    Ultra body right after its donor (`oc_vespera` after `rossini-corsa`), the owner's studies last in the private build.
+    else goes by how it becomes yours. The guide ("What the badges mean") prints the same lines. Two are the owner's own
+    calls (2026-12-28): a pack's car (the Rovente) is Ultra and the OC Vespera is Epic. Neither is a case item, so these are
+    the Garage's badge only: `rules.ts` (POOL, ODDS, prices) and `Rarity.tsx` do not read `badges.ts`.
+  - `CarCards.tsx`: the rail (a tab list) and the cards, a scroll-snap track. `entriesOf()` is the order: by rarity, the
+    lowest rank first and the rarest last (`badges.ts` `byRank`, owner 2026-12-28), and within a rank as before:
+    `garageCars` (by speed), each body right after its donor (`oc_vespera` after `rossini-corsa`). The owner's studies, which
+    have no rank, stay last in the private build. The menu's row of cars (`App.tsx` `MenuCars`) is not this list: it still
+    goes by speed, the car you drive first.
     One live car, on the card in the middle; the others are pictures. A card's Drive drives what the card shows.
   - `Paint.tsx` and `colors.ts`: `coloursOf()` lists a car's paints, the Founders finishes and the wraps with whose they are
     and how they open. A colour that isn't yours is only tried on (component state); nothing is written.
@@ -889,6 +894,51 @@ the car it drives as (`src/ultra/haloDrive.ts`); off, it is in none, the owner's
   no step. `lift` keeps the shell off the road: it reads the road up to 0.46 s ahead, so it starts up before a ramp's foot, and moves
   at most 1.6 m/s. The seat takes a third of the bob; with reduced motion there is none. `HOVER` in `halo-body.ts` has the heights.
 - **Pictures.** `carPictures.ts SHIPPED` and `ui/menu/art/rides.ts`; made by `tools/car-pictures.mjs` and `tools/menu-street.*`.
+- **The menu's film** (`ui/menu/Film.tsx`, 2026-12-28). The top of Home is five shots of the player's car on the neon avenue, cut one
+  to the next: behind it, at the front wheel, a crane coming down, ahead of it, and from the next lane as it goes by. No two shots
+  that follow each other are from the same side of the car, the last and the first included (the first order ended on the crane, high
+  behind, and began again behind: a jump, not a cut; second look, 2026-12-28 evening).
+  - **Prepared, not drawn live.** The menu covers the game (`Game.setCovered`) and its scene is the freeway, not Anaheim. A live film
+    would mean the district loaded and drawn under the menu on every phone, before the player has asked for anything. So every frame
+    is drawn once by the game itself (`tools/menu-film.mjs`: High, night, rain, the car driven along East Lincoln Avenue) and played back.
+  - **Motion.** The street's frame is nine to thirteen moments added up as light over half the frame's time (real motion blur); the car
+    is drawn sharp at the middle moment and set over it with its shadow, lamp pools and road reflections; wheels are turned in their
+    own plane (`tools/menu-film.py spin`). 15 frames a second, 656 x 400.
+  - **Any paint, no script per frame.** Each car is drawn twice, in white and in black paint. The difference is where the paint is and
+    how lit; the black one is everything else (what the lacquer mirrors, glass, lamps). A frame is saved with a window where the paint
+    is (alpha), and the menu puts the paint's colour behind the picture (`coatOf`). The window is the mean of the three colours'
+    shares of the light, in 32 levels (WebP `alpha_quality` 72); neon is coloured light, so half of what each colour's share is over
+    or under the mean is laid into the picture itself, as on a mid-grey paint; and the colour behind is the paint curved
+    (`paint ^ 1.3`, 6 % of the way to its strongest colour). All three were fitted against the game's own picture of five paints on
+    the Tempesta in three shots: mean error over the paint 0.028 of 1. The first version (the largest colour's share, 10 levels, the
+    paint as it is) measured 0.062 and showed flat, over-bright paint with speckle. `tools/menu-film.py` `window` and `curve` and
+    `Film.tsx` `coatOf` must stay alike. A body with a colour of its own (OC Vespera, OC
+    Halo) has no window. A finish (satin, chrome, pearl) is only hinted at by what stands behind the window, not drawn. A shot is one animated WebP that plays once; the cut is a new picture.
+  - **Never in the menu's way.** The pictures are `public/film/<car>-<shot>.webp`, copied to `dist/film/` by the build, not inlined:
+    the one-file page does not grow. `Film.tsx` asks for the chosen car's shots 350 ms after the menu is first seen, one after
+    another in the order they play; today's still stands in and the film fades in over it. It begins only when the shots still on
+    their way will be there before their cuts at the speed the first ones came (`keepsUp`: each shot's size is in `art/film.ts`), so
+    on a slow line it waits for more of them, with today's street driving by, and never stands frozen on a shot's last picture
+    (the first version fetched one shot ahead: at 150 KB/s two of the five shots froze for 2.5 and 3.3 s). A car left behind is
+    fetched no further. If a picture can't be had, the still and its own loop stay.
+  - **Another car: its still at once, then a cut.** The film goes with the tap and that car's still stands, its street driving by,
+    for `CARD_MS` (0.45 s) and as long as its first shot takes; then the film cuts in with no dissolve (`data-on="cut"`). The first
+    version brought the film back with no wait and a 0.22 s dissolve, so the still blinked up for a tenth of a second with both cars
+    in the dissolve. Keeping the other car's shot up until the new one was ready was tried and taken out: the game builds the new
+    car inside the tap and in the frames after it (`game.applyCarChoice`, pursuit-one the same), which held this machine's page for
+    up to 11 s on software drawing, and a held shot stands frozen there under the new car's name. The still's street is drawn by
+    the browser's compositor and keeps moving through that.
+    Reduced motion never asks for it. Unseen (another tab, a covering page, scrolled away, the page hidden) it stops and holds nothing.
+    `tools/three-file-page/split.mjs` copies the folder beside the three files; `ios-app/scripts/copy-web.mjs` copies it to `www/film/`.
+  - **Where the car may be.** Every shot keeps the car right of 0.55 across and between 0.37 and 0.76 down the picture, which is what
+    the logo, the route, the buttons and the words leave free from 320 x 568 to 1440 x 900. `tests/film-masks.json` holds where each
+    car ever is in each shot (64 x 40 cells; not in the page), and `tests/home-street.mjs` checks it against the real boxes at six
+    sizes, with each car's own name up. Two shots stand a little apart (`kit.css`): the rear one 8 px lower on a hero under 200 px
+    (the Tempesta's wing), and for a long name (`data-wide`, the OC Hypercar's) the wheel shot 8 px higher, and on phones under
+    360 px across the two side shots a tenth larger from the left edge.
+  - **Remaking it.** `node tools/menu-film.mjs street <game.html> <work>`, then `car ... --car=a,b,c` (one page, several cars; a fitted
+    body with `--car=<its car> --body=<id>`), then `python3 tools/menu-film.py car <work> <id>` and `index <work>`. A new car needs
+    only its own car pass. A changed camera needs that shot's street again.
 
 ## Store (`src/store/`, `src/ui/Store.tsx`, `server/`)
 

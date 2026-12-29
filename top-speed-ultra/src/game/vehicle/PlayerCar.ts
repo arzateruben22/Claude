@@ -162,6 +162,9 @@ const ROUND_FILL = 4;   // the cabin's own light at night in a Cops & Robbers ro
 
 /** m an ability's push stops short by in the cars whose windscreen posts come back over the wheel (arms.ts `near`) */
 const NEAR: Record<string, number> = { 'rossini-scarlatta': 0.16, 'oc-hyper': 0.16 };
+/** Chad's hand on the sill as he gets out: flat on it, above its roll, the fingers along it (hands-step.ts) */
+const FLAT_ON_SILL = { up: 0.03, len: new THREE.Vector3(-0.2, -0.04, -0.97) };
+
 export class PlayerCar {
   readonly root = new THREE.Group();          // position, heading, the road's grade
   readonly body = new THREE.Group();          // sprung: pitch, roll, heave, vibration
@@ -681,6 +684,25 @@ export class PlayerCar {
     if (this.arms) this.arms.group.visible = !empty && (!h || !!this.leaving);
     this.away = h; if (this.sitter) this.sitter.group.visible = this.outside && !h;
   }
+  // THE CABIN FROM BEHIND (2026-12-29, the owner's 280 mph on Ultra: the OC Hypercar's cabin was drawn whole two and three times a
+  // frame, 140 draw calls, under a body that hides it). What the chase view can see of it is its glass, the headliner, the head
+  // rests and the windows' black borders: measured part by part with the car two and a half times its size on the screen, from
+  // straight behind to half a radian round. The rest is left out there (Game.ts, from behind only), save what casts a shadow: a
+  // low sun through the glass reaches the road behind the car, and with the arms or the dash gone it drew two bright lines there.
+  private static readonly SEEN_FROM_BEHIND: Partial<Record<CarId, Set<string>>> = { 'oc-hyper': new Set(['alc', 'head', 'frit']) };
+  private buried: { of: unknown; arms: unknown; list: THREE.Object3D[] } | null = null;
+  setFromBehind(on: boolean) {
+    const b = this.buried;
+    if (b && (!on || b.of !== this.interior || b.arms !== this.arms)) { for (const o of b.list) o.layers.enable(0); this.buried = null; }
+    if (!on || this.buried || !this.interior) return;
+    const keep = PlayerCar.SEEN_FROM_BEHIND[this.cfg?.car ?? 'rossini-gt']; if (!keep) return;
+    const list: THREE.Object3D[] = [], add = (o: THREE.Object3D) => { if (o.layers.isEnabled(0) && !o.castShadow) { o.layers.disable(0); list.push(o); } };
+    this.interior.group.traverse((o) => { const m = (o as THREE.Mesh).material; if (m && !(m as THREE.Material).transparent && !keep.has(o.name)) add(o); });
+    this.arms?.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) add(o); });
+    this.buried = { of: this.interior, arms: this.arms, list };
+  }
+  /** (tests) how many of the cabin's parts are left out now */
+  get buriedParts() { return this.buried?.list.length ?? 0; }
   /** the LED strips down by k (0 lit .. 1 off, as the walking pages park the car: lot57/lot.ts lampsOff) */
   private stripsDown = 0;
   dimStrips(k: number) {
@@ -963,7 +985,7 @@ export class PlayerCar {
   stepOut(c: CabinStep | null, camera: THREE.PerspectiveCamera | null = null, dt = 0) {
     if (!this.arms?.leave || !(c || this.leaving)) return;
     if (c && camera) {
-      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), view: new THREE.Matrix4(), ...this.holds() };
+      const s = this.leaving ??= { turn: 0, back: false, eye: new THREE.Vector3(), moved: new THREE.Vector3(), yaw: 0, leaf: new THREE.Matrix4(), view: new THREE.Matrix4(), ...this.holds(), ...(this.cfg!.character === 'chad' ? { flat: FLAT_ON_SILL } : {}) };
       const q = new THREE.Quaternion().copy(this.root.quaternion).invert(), at = this.armsAt, one = new THREE.Vector3(1, 1, 1);
       s.turn = c.turn; s.back = c.returning; s.yaw = c.bodyYaw;
       s.eye.copy(c.seat).sub(this.root.position).applyQuaternion(q).sub(at);

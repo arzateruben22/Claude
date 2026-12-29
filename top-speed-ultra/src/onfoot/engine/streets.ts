@@ -12,6 +12,7 @@
 // round piers every 28 m, the first 14 m in, 0.9 m in radius, a pier left out where its footprint meets a ribbon drawn
 // beneath), between ground and deck it ramps at 5% along the drivable network (so every piece that meets at a
 // connector has the same height there), and its tn spans aren't drawn. Bridge polygons are slabs under the decks.
+import { finish, type Steps } from './slices';
 import * as THREE from 'three';
 import { Batch, Kit, P2, Emitter, offsetLine, along, polyLen, pointInPoly } from './geom';
 import { Collider, poly, circ, seg as segC } from './collide';
@@ -212,7 +213,7 @@ function markLine(b: Batch, pts: P2[], ys: number[] | null, off: number, w: numb
  * Build the street world. Returns both sets' groups (the caller adds them to the scene), the colliders near the
  * venue, the network's heights and the checks' raw numbers.
  */
-export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
+export function* buildStreetsSteps(S: Slice, mats: StreetMats, o: StreetOpts) {
   const F = o.frame, D = S.dict;
   const toLocal = (g: P2): P2 => F.toLocal(g[0], g[1]);
   const toFrameL = (l: P2): P2 => F.toFrame(l[0], l[1]);
@@ -227,6 +228,7 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
   const colliders: Collider[] = [];
   const cLocal = F.fromFrame(o.centre[0], o.centre[1]);
   const nearVenue = (pts: P2[]) => pts.some(([x, z]) => Math.hypot(x - cLocal[0], z - cLocal[1]) < o.colliderR);
+  yield;
   const emitters: Emitter[] = [];
 
   // which set each feature is in
@@ -242,6 +244,7 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
 
   // piers: every 28 m along a br span, the first 14 m in, left out where the footprint meets a ribbon drawn beneath
   const piers: { x: number; z: number; seg: number; near: boolean }[] = [], leftOut: { x: number; z: number; seg: number; under: number; near: boolean }[] = [];
+  yield;
   const pieceNear = new Map<number, boolean>(); for (const f of feats) if (f.layer === 'streets') pieceNear.set(f.i, f.near);
   const bbox = new Map<number, [number, number, number, number]>();
   for (const p of net.pieces.values()) if (p.w > 0) { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of p.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } bbox.set(p.id, [x0, z0, x1, z1]); }
@@ -263,7 +266,8 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
   }
 
   const drawnSegs = new Map<number, { w: number; area: number; near: boolean; ys: [number, number] }>();
-  const build = (mode: 'near' | 'simple' | 'full', which: boolean): StreetSet => {
+  yield;
+  const build = function* (mode: 'near' | 'simple' | 'full', which: boolean): Steps<StreetSet> {
     const kit = new Kit();
     const pre = which ? 'near-' : 'far-';
     const simple = mode === 'simple';
@@ -274,8 +278,10 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
     const wires: number[] = [];
     const ids: Record<Layer, number[]> = { 'streets': [], 'buildings': [], 'land use': [], 'water': [], 'infrastructure shapes': [], 'infrastructure points': [] };
     const r = (k: number) => { const x = Math.sin(k * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    let built = 0;
     for (const f of feats) {
       if (f.near !== which) continue;
+      if (++built % 40 === 0) yield;
       ids[f.layer].push(f.i);
       const pts = f.pts;
       if (f.layer === 'streets') {
@@ -400,7 +406,7 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
       else if (cls.startsWith('barrier:')) st.box(x, 0.5, z, 0.2, 1.0, 0.2, 0x8a8a84);
     }
     const group = new THREE.Group(); group.name = which ? 'streets-near' : 'streets-far';
-    const meshes: THREE.Object3D[] = kit.finish(group, emitters, true);
+    const meshes: THREE.Object3D[] = yield* kit.steps(group, emitters, true);
     if (wires.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); g.computeBoundingSphere();
       const l = new THREE.LineSegments(g, mats.wires); l.name = pre + 'wires'; group.add(l); meshes.push(l);
@@ -483,14 +489,15 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
   };
 
   let collidersDone = false;
-  const near = build('near', true);
-  let far = build(o.far, false);
+  yield;
+  const near = yield* build('near', true);
+  let far = yield* build(o.far, false);
   collidersDone = true;
   /** switching to or from Ultra rebuilds the far batches; the old set's geometries are released (its materials are the
    *  page's shared street materials, kept) */
   const rebuildFar = (mode: 'simple' | 'full') => {
     const old = far;
-    far = build(mode, false);
+    far = finish(build(mode, false));
     old.group.removeFromParent();
     old.group.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (g) g.dispose(); });
     return far;
@@ -503,6 +510,7 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
     let worst = 0, n = 0; for (const hs of at.values()) { if (hs.length < 2) continue; n++; worst = Math.max(worst, Math.max(...hs) - Math.min(...hs)); }
     return { connectors: n, worst: +worst.toFixed(4) };
   };
+  yield;
   /** crossings without a junction: how many, and any closer than CLEAR in height and not in a tunnel span */
   const crossings = () => {
     const list = [...net.pieces.values()];
@@ -533,6 +541,7 @@ export function buildStreets(S: Slice, mats: StreetMats, o: StreetOpts) {
     },
   };
 }
+export const buildStreets = (...a: Parameters<typeof buildStreetsSteps>) => finish(buildStreetsSteps(...a));
 export type Streets = ReturnType<typeof buildStreets>;
 
 // ------------------------------------------------------------------ the I-5's light streams (ours)

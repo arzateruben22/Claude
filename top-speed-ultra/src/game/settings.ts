@@ -51,7 +51,7 @@ export interface Settings {
   start: string;            // where Free Drive starts: a carriageway label like 'I-405 North'
   exit: string;             // or start at your own exit: a key from Game.exitsFor ('<carriageway> @ <metres>'), '' for the start above
   showTouch: boolean;       // on-screen pedals on a device without a coarse pointer
-  time: TimeOfDay;          // 'live' follows this device's clock (the sun's real position over OC)
+  time: TimeOfDay;          // 'live': the game's own running clock (gameClock.ts), what every player has since SETTINGS_V 10; the rest hold one hour (tests, the owner's copy)
   weather: Weather;
   driver: 'closer' | 'ace' | 'wrench';
   presentation: 'm' | 'f';
@@ -114,7 +114,7 @@ export const FOV_DEFAULT = 13;
 // 8: the sound mix (owner's Sunday list, 2026-12-17: "Make the gas sound effect not as loud and make the music more
 // louder"): the engine, radio and Music defaults move to SOUND_DEFAULTS; a save from before it moves a slider only
 // where it still sits on the old default (OLD_SOUND_DEFAULTS), so a level the player chose is kept (migrateSound)
-export const SETTINGS_V = 9;
+export const SETTINGS_V = 10;
 
 // The sound mix's defaults (SETTINGS_V 8): engine 0.9 → 0.6, radio 0.6 → 0.85 (its bus factor, AudioEngine.MUSIC_BUS,
 // 0.55 → 0.8), Pursuit's and the home screen's Music 0.5 → 0.75. Master and ambient are unchanged.
@@ -202,8 +202,8 @@ export const presetFor = (s: Pick<Settings, 'quality' | 'style'>): QualityPreset
 // nearer of the two. Ultra keeps Adaptive quality on behind it (the frame-time governor), so it is switched on with it.
 export type Graphics = 'retro' | 'ultra';
 export const GRAPHICS: Record<Graphics, { label: string; blurb: string }> = {
-  retro: { label: 'Retro Low', blurb: 'Bold colours and crisp shadows. Made for phones, and free.' },
-  ultra: { label: 'Ultra', blurb: 'The fullest picture: soft light, reflections, finer shadows, more scenery and a longer view.' },
+  retro: { label: 'Retro Low', blurb: 'Bold and crisp. Made for phones, and free.' },
+  ultra: { label: 'Ultra', blurb: 'The fullest picture.' },
 };
 export const graphicsOf = (s: Pick<Settings, 'quality'>): Graphics => (s.quality === 'high' || s.quality === 'ultra' ? 'ultra' : 'retro');
 // The graphics choice carries the look (owner, 2026-11-22: Appearance folded into it): Ultra is the realistic ('hd') look at
@@ -238,17 +238,20 @@ export function saveBench(b: BenchPick): void {
 
 // What this device's display has shown the frame-time governor (SMOOTH), kept apart from the settings: the fastest
 // frames' mean it has drawn (ms; a display cap is ruled out by faster frames) and a cap a probe confirmed (ms, or 0)
-export interface DisplaySeen { minMs: number; capMs: number }
+// `settled` (a phone, 2026-12-28): how many steps down Adaptive quality held this look at, and which ladder it was, so the
+// next visit starts there and not with the seconds of missed frames that found it
+export interface DisplaySeen { minMs: number; capMs: number; settled?: { ladder: string; level: number } }
 const DISPLAY_KEY = 'tsu.display';
 export function loadDisplay(): DisplaySeen {
   try {
     const v = JSON.parse(localStorage.getItem(DISPLAY_KEY) || 'null') as Partial<DisplaySeen> | null;
     const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 && x < 1000 ? x : 0);
-    return { minMs: n(v?.minMs), capMs: n(v?.capMs) };
+    const s = v?.settled, settled = s && typeof s.ladder === 'string' && Number.isInteger(s.level) && s.level > 0 && s.level < 32 ? { ladder: s.ladder, level: s.level } : undefined;
+    return { minMs: n(v?.minMs), capMs: n(v?.capMs), ...(settled && { settled }) };
   } catch { return { minMs: 0, capMs: 0 }; }
 }
 export function saveDisplay(d: DisplaySeen): void {
-  try { localStorage.setItem(DISPLAY_KEY, JSON.stringify({ minMs: Math.round(d.minMs * 10) / 10, capMs: Math.round(d.capMs * 10) / 10 })); } catch { /* a convenience */ }
+  try { localStorage.setItem(DISPLAY_KEY, JSON.stringify({ minMs: Math.round(d.minMs * 10) / 10, capMs: Math.round(d.capMs * 10) / 10, ...(d.settled && { settled: d.settled }) })); } catch { /* a convenience */ }
 }
 
 // cars per kilometre per lane, the share of aggressive drivers, and how fast the traffic cruises (1 = as posted)
@@ -386,8 +389,11 @@ function readSettings(): { s: Settings; migrated: boolean } {
   const d = defaults();
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) { firstRun = true; return { s: d, migrated: false }; }
+    if (!raw) { firstRun = true; return { s: { ...d, time: 'live' }, migrated: false }; }
     const v = JSON.parse(raw) as Partial<Settings>;
+    // (owner, 2026-12-28: SETTINGS_V 10) day and night run by themselves: a save the game wrote (it writes every setting; the tests'
+    // seeds are a few of them) from when the hour was chosen moves to the running clock, once
+    if ((v.v ?? 1) < 10 && 'fov' in v && 'ultraShake' in v && 'radioFavs' in v && 'handling' in v) v.time = 'live';
     // keys an older version saved for the removed Races (the course picked) and any mode: not settings any more
     const old = v as Record<string, unknown>; delete old.course; delete old.mode;
     // the ABS | TCS switches' saved choices (2026-11-23 to 11-24): gone, assistsFor decides both now

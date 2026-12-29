@@ -92,7 +92,7 @@ import { RadioCard } from './RadioCard';
 import { Notices } from './Notices';
 import { StreetPrompt } from './StreetPrompt';
 import { powerTip, powerTipDone, POWER_TIP_MS } from './powerTips';
-import { NoticeQueue, type Prio, type Tone } from './notices';
+import { NoticeQueue, type Prio, type Tone } from './noticeQueue';
 import { Messages, unreadCount } from './Messages';
 import { RadialMenu, RadialPick } from './RadialMenu';
 import { DeviceTest, beginDeviceTest, prepareDeviceTest } from './DeviceTest';
@@ -292,7 +292,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [result, setResult] = useState<Result | null>(null);
   const ridden = TEST_RIDE && !!result?.testRide;                 // (the owner's test ride: its card claims nothing)
   const chase = pursuitResult(ridden ? null : result);
-  // every pop-up notice goes through one queue: one on screen at a time, by priority (notices.ts, Notices.tsx)
+  // every pop-up notice goes through one queue: one on screen at a time, by priority (noticeQueue.ts, Notices.tsx)
   const notices = useMemo(() => new NoticeQueue(), []);
   const [hudOn, setHudOn] = useState(true);
   // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
@@ -421,7 +421,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (up) up.click(); else closeSheet();
   };
 
-  // (kind: good / bad / info; the priority follows from it unless given: notices.ts prioOf)
+  // (kind: good / bad / info; the priority follows from it unless given: noticeQueue.ts prioOf)
   const toast = useCallback((text: string, kind = 'info', prio?: Prio, ms?: number) => {
     notices.push(text, (kind === 'good' || kind === 'bad' ? kind : 'info') as Tone, { prio, ms });
   }, [notices]);
@@ -560,7 +560,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const inMenu = screen === 'menu' && !directTitle && (!busy || tagWait) && !error;
   // the menu has its own picture, so the live freeway behind it isn't drawn (not while the graphics check measures it)
   useMenuCover(game, screen === 'menu' && !error && !loadingOn && !bench && !benchBoot);
-  // in a drive the queue rations rewards and tips (notices.ts quiet)
+  // in a drive the queue rations rewards and tips (noticeQueue.ts quiet)
   useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
   // runs it again. Run on its own it only measures: the preset stays (Retro Low for a new player, owner 2026-11-16) and
@@ -824,8 +824,8 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
       }} /> } : null;
       case 'cast': return { cls: 'wide cast', body: <><CastPicker settings={settings} update={update} preview={wardrobeFrom?.item} who={castFrom ? LUNA.character : undefined} onRewards={(item) => { rememberReward({ tab: 'Cases', item, from: 0, scroll: 0 }); returnToRewards(); setPanel('store'); }} onClose={closeSheet} />
         {screen === 'menu' && !wardrobeFrom && !castFrom && game.current && <DriverRows game={game.current} onProfile={() => setPanel('profile')} onGoals={() => setPanel('goals')} onBoard={openBoard} onShowcase={() => { setVisitor(''); setPanel('showcase'); }} />}</> };
-      case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => setPanel('settings')} /> };
-      case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
+      case 'more': return { cls: 'nx-more', body: <MorePage items={moreItems} onSettings={() => { if (setSec === 'credits') setSetSec('graphics'); setPanel('settings'); }} onCredits={() => { setSetSec('credits'); setPanel('settings'); }} /> };
+      case 'garage': return game.current ? { cls: 'profile garage', body: <GaragePanel game={game.current} cars={garageCars(game.current.ownerMode, game.current.profile.p.vehicles).filter((c) => !IOS_APP || game.current!.ownerMode || appCar(c, game.current!.profile.p.vehicles))} settings={settings} update={update} testBuild={TEST_BUILD} onClose={closeSheet} onPick={() => rerender((n) => n + 1)} onCharacter={() => setPanel('cast')} onStore={() => { setStoreTab('more'); setPanel('store'); }} onGoals={() => setPanel('goals')} /> } : null;
       case 'goals': return game.current ? { cls: 'profile', body: <><h2>Goals and passport</h2><ProgressStrip game={game.current} /></> } : null;
       // (the Driver panel is gone: owner, 2026-12-07, "remove it"; the look is the character, the abilities Pursuit's pickups)
       // (owner, 2026-12-02, with a screenshot of the old screen: "Make it more interesting and simple") the garage's night
@@ -1454,7 +1454,7 @@ function Board({ runs, mode, highlight, title = true }: { runs: { score: number;
 // the garage, where its card says what opens it. The garage keeps the rest (paints, wheels, the car's numbers).
 function MenuCars({ game, paints, onPick, onLocked }: { game: Game; paints: Settings['paints']; onPick: () => void; onLocked: (id: string) => void }) {
   const book = game.profile, owner = game.ownerMode, p = book.p;
-  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = 0;
+  const cars = IOS_APP ? garageCars(owner, p.vehicles).filter((c) => owner || appCar(c, p.vehicles)) : garageCars(owner, p.vehicles), at = 0;
   cars.sort((a, b) => Number(b.id === game.carId) - Number(a.id === game.carId));   // the car you drive stands first (the owner's picked Home, 2026-12-21)
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => { strip.current?.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }); }, [game.carId]);

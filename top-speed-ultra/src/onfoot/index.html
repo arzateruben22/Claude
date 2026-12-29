@@ -157,7 +157,7 @@
 <div id="hud" hidden>
   <div id="tl"><button id="car" class="pill" aria-label="Walk back to your car (tap again or long press to skip)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 9l2 6v3h-2.5M3 15v3h2.5M3 15h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>Car</button></div>
   <div id="tc">
-    <div id="place" class="panel"><b>DIAMOND BOULEVARD</b> · <span id="clock">—</span> · <span id="hours">—</span></div>
+    <div id="place" class="panel"><b>DIAMOND BOULEVARD</b><span id="clockBit"> · <span id="clock">—</span></span><span id="hoursBit"> · <span id="hours">—</span></span></div>
     <button id="crowd" aria-haspopup="dialog"><span class="dot" aria-hidden="true"></span><span id="crowdText">Simulated crowd</span></button>
   </div>
   <div id="tr">
@@ -205,17 +205,10 @@
   <div class="panel">
     <h2 id="pauseTitle">Paused</h2>
     <div class="row"><span>View</span><div class="seg" id="segView"><button data-v="first">First person</button><button data-v="third">Third person</button></div></div>
-    <div class="row"><span>Graphics</span><div class="seg" id="segQ"><button data-q="low">Low · retro</button><button data-q="hd">HD</button><button data-q="ultra">Ultra</button></div></div>
-    <p class="small">Low is a crisp retro look made for phones; HD is realistic; Ultra adds softer shade, more lights and sharper shadows.</p>
-    <div class="row"><span>Clock</span><div class="seg" id="segClock"><button data-c="live">This device</button><button data-c="set">Set</button></div></div>
-    <div class="row" id="clockSet"><span></span>
-      <select id="day" aria-label="Day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select>
-      <input id="hour" type="range" min="0" max="23.75" step="0.25" aria-label="Hour"><output id="hourOut" for="hour"></output>
-    </div>
+    <div class="row"><span>Graphics</span><div class="seg" id="segQ"><button data-q="low">Low · retro</button><button data-q="ultra">Ultra</button></div></div>
+    <p class="small">Low is made for phones. Ultra is the fullest picture.</p>
     <div class="row"><span>Motion</span><div class="seg" id="segMotion"><button data-m="full">Full</button><button data-m="reduced">Reduced</button></div></div>
     <div class="row"><span>Clear glass</span><div class="seg" id="segGlass" role="group" aria-label="Clear glass"><button data-g="on">On</button><button data-g="off">Off</button></div></div>
-    <p class="small">The clock is simulated: it sets the sun and Diamond Boulevard's fictional hours and crowd. Reduced motion turns off the head bob and the transitions. Clear glass makes the chat boxes see-through; off, they're solid and dark.</p>
-    <p class="small">Map data: Overture Maps Foundation, derived from OpenStreetMap contributors (ODbL); Microsoft ML Buildings (ODbL); heights from USGS lidar.</p>
     <button class="go" data-close>Resume</button>
   </div>
 </div>

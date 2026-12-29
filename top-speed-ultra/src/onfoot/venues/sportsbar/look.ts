@@ -452,6 +452,13 @@ export class BarLook {
     pick('bar-screens', this.screenHi); pick('bar-screens-tv', this.screenHi);
   }
 
+  /** a mode's relief and sisal maps, made once a size (setQuality does it; main.ts asks first, to paint them in turns) */
+  relieve(q: Quality) {
+    const P = PIPE[q];
+    if (P.relief && P.relief !== this.reliefSize) { disposeRelief(this.relief); this.relief = makeRelief(P.relief); this.reliefSize = P.relief; }
+    if (P.sisal && P.sisal !== this.sisalSize) { this.sisal?.dispose(); this.sisal = makeSisal(P.sisal); this.sisalSize = P.sisal; }
+  }
+
   /** a change of mode: the materials, the relief, anisotropy, the rim, the grade (the composer is the page's) */
   setQuality(q: Quality) {
     this.quality = q;
@@ -461,7 +468,7 @@ export class BarLook {
     if (!P.retro) { this.toon.unstyle(); this.retro?.dispose(); this.retro = null; }
     for (const s of this.swaps) s.mesh.material = hiOn ? s.hi : s.low;
     // the relief at the mode's size (made once a size; Low none)
-    if (P.relief && P.relief !== this.reliefSize) { disposeRelief(this.relief); this.relief = makeRelief(P.relief); this.reliefSize = P.relief; }
+    this.relieve(q);
     if (!P.relief && this.relief) { disposeRelief(this.relief); this.relief = null; this.reliefSize = 0; }
     const R = this.relief, m = this.mats, h = this.hi;
     const setN = (mt: THREE.MeshStandardMaterial, t: THREE.Texture | null, s: number) => { if ((mt.normalMap === null) !== (t === null)) mt.needsUpdate = true; mt.normalMap = t; mt.normalScale.set(s, s); };
@@ -484,7 +491,6 @@ export class BarLook {
       if (!P.boxProject && has) { delete mt.defines!.BOX_PROJECT; mt.needsUpdate = true; }
     }
     // the dartboards' sisal (the signs' atlas carries the boards; their relief map is flat everywhere else)
-    if (P.sisal && P.sisal !== this.sisalSize) { this.sisal?.dispose(); this.sisal = makeSisal(P.sisal); this.sisalSize = P.sisal; }
     if (!P.sisal && this.sisal) { this.sisal.dispose(); this.sisal = null; this.sisalSize = 0; }
     setN(m.signs, this.sisal, 1);
     // the streams' lamps at this mode (their streak is engine/streets.ts's, read by the page through streamLook)
@@ -615,6 +621,13 @@ export class BarLook {
     if (!PIPE[this.quality].cube || this.disposed) return;
     this.staging = { at: at.clone(), night, face: 0 };
   }
+  /** (the running clock) the room's reflections after the hour: a new bake each fifth of the way to dark, a face a frame, its
+   *  filter's programs kept so the next one compiles nothing */
+  follow(at: THREE.Vector3, night: number) {
+    if (this.staging || !this.filtered || Math.abs(night - this.bakedNight) < 0.2) return;
+    this.following = true; this.bakeStaged(at, night);
+  }
+  private following = false;
   /** before the frame is drawn: the next stage, if a staged bake is under way (true while one is) */
   bakeStep() {
     const st = this.staging, P = PIPE[this.quality];
@@ -674,7 +687,10 @@ export class BarLook {
     const filter = this.pmrem ?? this.newFilter();
     this.pmrem = null;
     try { this.filtered = filter.fromCubemap(this.cubeRT!.texture); }
-    finally { filter.dispose(); }
+    finally {
+      const scratch = (filter as unknown as { _pingPongRenderTarget?: THREE.WebGLRenderTarget | null })._pingPongRenderTarget;
+      if (this.following && scratch) { scratch.dispose(); this.pmrem = filter; } else filter.dispose();
+    }
     this.bakedNight = night; this.bakes++;
     this.applyCube(true);
   }

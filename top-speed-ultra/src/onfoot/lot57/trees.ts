@@ -7,6 +7,7 @@
 // Vertex colours darken the inside and the underside of the crown (a baked occlusion), and the night light is baked
 // in like every other batch (geom.ts). Three densities: phone (Low), high, ultra. The palms along Orangewood stay the
 // game's own.
+import { finish } from '../engine/slices';
 import * as THREE from 'three';
 import { Batch, Kit, canvasTex, rand } from './geom';
 import type { Tree } from './venue';
@@ -17,9 +18,9 @@ const UP = V(0, 1, 0);
 
 // ------------------------------------------------------------------------------------------ textures
 /** the leaf atlas: a row of four olive sprigs over a row of four broadleaf sprigs, each in a square cell */
-export const leafAtlas = (W = 1024) => canvasTex(W, W / 2, (g, w) => {
+export const leafAtlas = (W = 1024) => canvasTex(W, W / 2, function* (g, w) {
   const cs = w / 4;
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) sprig(g, col * cs, row * cs, cs, row === 0, rand(4100 + row * 16 + col));
+  for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) { sprig(g, col * cs, row * cs, cs, row === 0, rand(4100 + row * 16 + col)); yield; }
 });
 
 /** one sprig: twigs from near the middle out to the cell's edge, leaves along them, kept inside the cell */
@@ -94,10 +95,11 @@ function sprig(g: CanvasRenderingContext2D, ox: number, oy: number, cs: number, 
 }
 
 /** bark: grey, ridged and fissured along the limb (v runs along it); tinted per species by vertex colour */
-export const barkTex = () => canvasTex(256, 512, (g, w, h) => {
+export const barkTex = () => canvasTex(256, 512, function* (g, w, h) {
   g.fillStyle = '#8a8378'; g.fillRect(0, 0, w, h);
   const r = rand(733);
   for (let i = 0; i < 9000; i++) { const a = r() * 0.16; g.fillStyle = r() < 0.5 ? `rgba(0,0,0,${a})` : `rgba(255,250,240,${a * 0.6})`; g.fillRect(r() * w, r() * h, 1 + r() * 2, 2 + r() * 5); }
+  yield;
   // long fissures that wander and fork, dark in the groove with a light lip beside it
   for (let i = 0; i < 26; i++) {
     let x = r() * w, y = -20;
@@ -256,13 +258,14 @@ function crown(B: Batch, H: Habit, tips: Tip[], n: number, sizeK: number, r: () 
  * 'high-' on High, 'ultra-' on Ultra; the bark's 'hq-' batch on High and Ultra). Palms are skipped (the page instances
  * the game's own). Returns the triangle counts per tier, for the budgets.
  */
-export function buildTrees(kit: Kit, mats: { leaves: THREE.Material; bark: THREE.Material }, trees: Tree[]) {
+export function* buildTreesSteps(kit: Kit, mats: { leaves: THREE.Material; bark: THREE.Material }, trees: Tree[]) {
   const tiers = ['phone', 'high', 'ultra'] as const;
   const leaf = Object.fromEntries(tiers.map((t) => [t, kit.get(`${t}-leaves`, mats.leaves, { uv: 1, cast: true, ao: false })])) as Record<(typeof tiers)[number], Batch>;
   const barkHQ = kit.get('hq-bark', mats.bark, { uv: 1, cast: true, ao: false }), barkPhone = kit.get('phone-bark', mats.bark, { uv: 1, cast: true, ao: false });
   let seed = 61;
   for (const t of trees) {
     if (t.kind === 'palm') continue;
+    yield;
     const H = t.kind === 'olive' ? OLIVE : SHADE, k = t.kind === 'olive' ? t.s / 0.46 : t.s / 0.92;
     const g = grow(H, V(t.x, t.y - 0.05, t.z), k, rand(seed += 7));
     for (const l of g.limbs) {
@@ -278,6 +281,7 @@ export function buildTrees(kit: Kit, mats: { leaves: THREE.Material; bark: THREE
   const tris = (b: Batch) => b.vertices / 3;
   return { phone: tris(leaf.phone) + tris(barkPhone), high: tris(leaf.high) + tris(barkHQ), ultra: tris(leaf.ultra) + tris(barkHQ) };
 }
+export const buildTrees = (...a: Parameters<typeof buildTreesSteps>) => finish(buildTreesSteps(...a));
 
 /**
  * The leaves' material tweak (on top of the night glow): a card's back face keeps the crown's outward normal
