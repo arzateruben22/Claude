@@ -2818,3 +2818,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29, on a photo of the icon on their phone ("TopSpeedOC:U..."; not saved, it shows a person):** "Yes I just want it to say OC Ultra
   and also in the app icon, I think it should say OC or Ultra or both ?" Decided: the name under the icon is **OC Ultra** (Info.plist).
   Open: the words in the icon, `images/icon-words-2026-12-29/` (A: OC, B: ULTRA, C: both); the main chat suggests A.
+- **2026-12-29:** "I think I like option B": the app icon says ULTRA (`images/icon-words-2026-12-29/B.png`, the word a little smaller than in the
+  mockup so it clears the rounded corners). In the Xcode icon set and `ios-app/assets/`.
+- **2026-12-29:** two more zips from ChatGPT, "OC-Ultra-12-Screenshots.zip" and "OC-Ultra-Store-and-Scene-Guide.zip": saved under
+  `images/chatgpt-launch-2026-12-28/17-store-and-guide/`. Four store pictures are filled with our own Ultra captures; the garage and
+  walking ones are waiting for a capture.

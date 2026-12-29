@@ -1,0 +1,26 @@
+OC Ultra: Top Speed
+Screenshot guide
+
+Source numbers refer to the twelve captures in OC-Ultra-Screenshots.zip. All were taken with Ultra graphics. The line “Ultra graphics sold separately” sits below every screenshot.
+
+Closest matches
+
+• Noon freeway uses 02, a daytime pursuit with bright pavement and open lanes. The exact time is unknown.
+• Dawn uses 04, a dusk shot with a pale horizon and headlights on.
+• Driving away from the moon at night uses 06. The driver looks down the freeway with the moon out of frame. Its position relative to the car cannot be confirmed.
+• For 250+ mph, 03 shows 245 mph at sunset. It ties 05 for the highest speed visible in the set. Both readouts are unchanged.
+
+Image 04
+
+The dark band was removed from 04 with a replacement sky blended into the original dusk horizon. The mountains, roadway, car and everything below the sky are unchanged. This is a retouched reference. The four filled store frames and the landing page use unretouched game scenes.
+
+Store frames and landing page
+
+01  Real OC freeways         Capture 03, sunset on I-405 North
+02  Outrun the police        Capture 08, night pursuit at Heat 5
+03  Build your garage        Empty, awaiting a garage capture
+04  Drive it at night        Capture 10, Anaheim from the driver’s seat
+05  Park and walk around     Empty, awaiting a walking capture
+06  Make it yours            Capture 11, Anaheim from behind the car
+
+The landing page features 03. The two empty store frames have transparent openings. The captions below them identify the missing scenes. Replace each caption with “Ultra graphics sold separately” when adding an Ultra screenshot.
