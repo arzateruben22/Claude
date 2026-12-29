@@ -2880,3 +2880,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   60-second first-person pouring and sliding game), Bouncer later. Waiting for a pick; nothing built.
 - **2026-12-29:** "Pool" (correcting "poll"), then a screen recording and "Think something like this, where it gets more progressive etc": a business that grows by carrying, serving, scooping cash and unlocking pads.
   Written up as `owner-refs/briefs/run-the-bar-2026-12-29.md`; not built, waiting on whether it goes in version 1 or the first update.
+- **2026-12-29, about 3:05 PM PT:** "Let's wrap this up asap! I'm gonna be Mac in 30 min": the launch version is on `claude/pursuit-one`; the short list is at the top of `owner-refs/launch/MAC-STEPS.md`.
