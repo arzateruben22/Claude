@@ -594,7 +594,7 @@ async function main(page: Embed, o: MountOptions) {
     if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
     env.setVenueTime(simDate, driveSky);
     night = Math.pow(1 - env.daylight, 0.75);
-    setNight(mats, night, open); parkedLampsAt(night);
+    setNight(mats, night, open); parkedLampsAt(night); stepLight('lot', !!env.film, night);
     nightCity.light(env);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
     house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;
@@ -638,7 +638,7 @@ async function main(page: Embed, o: MountOptions) {
     const { shadowLimit } = venueBuffers('lot57', walkingPhone(), innerWidth, innerHeight, 2, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), camera.far);
     // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
-    env.setFilm(!!driveSky && qq !== 'low'); stepLight('lot', !!env.film);
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('lot', !!env.film, night);
     const densePhone = mobileUltra && devicePixelRatio > 1;   // (a dense phone's sun shadow covers 72 m, not 88: sharper at the memory fix's 2048)
     if (mobileUltra) {
       const half = densePhone ? 36 : 44;
