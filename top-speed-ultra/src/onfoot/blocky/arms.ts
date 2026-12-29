@@ -702,7 +702,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     put(clothM, F, ([[-0.003, 0.0006], [-0.0016, 0.0034], [0.0016, 0.0034], [0.003, 0.0012]] as const).map(([v, o]) => Array.from({ length: n + 1 }, (_, j) => at(t1 + v * k, w + o, d + o, ((j % n) / n) * Math.PI * 2))), { bone, wrapJ: true, about: axis, rough: 0.7, color: (i, j) => mulc(lace, (i === 0 || i === 3 ? 0.78 : 1) * under(j, n)) });
   };
   /** a bare forearm: the hand's own arm carried on to the elbow, from just inside where the hand's skin ends */
-  const realForearm = (side: number, bone: number, arm?: { elbow: THREE.Vector3; fore: THREE.Vector3; upper: THREE.Vector3; to: number }, fill = false) => {
+  const realForearm = (side: number, bone: number, arm?: { elbow: THREE.Vector3; fore: THREE.Vector3; upper: THREE.Vector3; to: number }, fill?: MeshBuild) => {
     const c = herSkin ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], R = held!.arm, F = { base: 0, u: 1 };
     const row = (r: V3[], i: number, f = foreRow(i) * (1 - (1 - lay[1]) * sm(0, 3, i))) => { const m = [0, 1, 2].map((q) => r.reduce((t, p) => t + p[q], 0) / r.length); return Array.from({ length: r.length + 1 }, (_, j): V3 => { const p = r[j % r.length], w = wheelToCar(handToW(side, m[0] + (p[0] - m[0]) * f, m[1] + (p[1] - m[1]) * f, m[2] + (p[2] - m[2]) * f)); return [w.x, w.y, w.z]; }); };
     const P = R.map((r, i) => row(r, i)), rowOf: number[] = [];
@@ -719,7 +719,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       const g = cast ? (man ? 1.3 : 1.2) : 1.12; at(E, arm.upper, -0.075 * k, 1, cast ? 1 + (g - 1) * 0.72 : 1.09); at(E, arm.upper, -arm.to, 1, g);
     }
     const mid = P.map((r) => [0, 1, 2].map((q) => r.slice(0, -1).reduce((t, p) => t + p[q], 0) / (r.length - 1)) as V3);
-    const v0 = put(skinM, F, P, { bone, wrapJ: true, rough: 0.6, about: (p) => { let b = mid[0], d = 1e9; for (const q of mid) { const e = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (e < d) { d = e; b = q; } } return b; }, color: (i) => { rowOf.push(i); return c; } });
+    const v0 = put(fill ?? skinM, F, P, { bone, wrapJ: true, rough: 0.6, about: (p) => { let b = mid[0], d = 1e9; for (const q of mid) { const e = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2; if (e < d) { d = e; b = q; } } return b; }, color: (i) => { rowOf.push(i); return c; } });
     if (cast && wristIn) faceAsForearm(side, v0, rowOf);
     if (arm) for (let v = v0; v < skinM.verts; v++) { const w = bend[rowOf[v - v0]]; if (w > 0) skinM.mix.push([v, bone - 1, w]); }
   };
@@ -777,7 +777,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const cuffW = sleeveW * (taper?.[1] ?? 1), cuffD = sleeveD * (taper?.[1] ?? 1);
   // Leave the shirt inside the sleeve and the bomber ribbing proud of the taper.
   const inset = taper ? (slimCuff ? 0.0028 : real ? 0.005 : 0.002) : 0.006, inset0 = 0.006, ribInset = taper ? -0.002 : 0.004;
-  const wrists: number[][] = [], full: Sleeve[] = [];   // (Chad's sleeves, thicker on the way out of the car: step-skin.ts)
+  const wristM = new MeshBuild(skinM.whiteUV), wrists: number[][] = [], full: Sleeve[] = [];   // (Chad's sleeves, thicker on the way out of the car: step-skin.ts)
   for (const s of sides) {
     const sideL = s.side === 1, fb = s.side * 3 + 1, ub = s.side * 3;
     const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
@@ -794,7 +794,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       laceTube(fb, s.E0, fd, s.up, rows, (t) => 0.72 + 0.26 * Math.min(1, Math.max(0, t / (0.6 * L))), true);
       if (!real) limb(skinM, fb, at(L - 0.012 * k), at(lenF + 0.02 * k), 0.0385 * k, 0.035 * k, s.up, hers, 0.009 * k);
     } else if (sl.kind === 'long') {
-      const v0 = clothM.verts; if (real === 'chad') { full.push({ from: v0, to: 0, e: s.E0, f: fd, l: lenF, u: ud, m: s.S0.distanceTo(s.E0) }); if (bareSkin) { const w0 = skinM.verts; realForearm(s.side, fb, undefined, true); foldIn(skinM, w0, s.E0, fd, wrists); } }
+      const v0 = clothM.verts; if (real === 'chad') { full.push({ from: v0, to: 0, e: s.E0, f: fd, l: lenF, u: ud, m: s.S0.distanceTo(s.E0) }); if (bareSkin) { const w0 = wristM.verts; realForearm(s.side, fb, undefined, wristM); foldIn(wristM, w0, s.E0, fd, wrists); } }
       limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, real ? 0.0035 : 0.011 * k, 0.72, real ? E1.distanceTo(at(lenF - 0.006 * k - up)) / 8.5 : foreCut, taper, sl.edge, -1);
       foldShade(clothM, v0, E1, fd, lenF, s.up);
       if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, real ? 0.0025 : 0.008 * k, 0.72, 0, undefined, undefined, 0, [sleeveW - inset0, sleeveD - inset0]);
@@ -991,10 +991,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
     if (!M.verts) continue;
-    const geo = M.build(); if (M === skinM && real) handIndex(geo); if (M === skinM && real === 'chad' && bareSkin) geo.setAttribute('aFull', unfold(M, wrists));
+    const geo = M.build(); if (M === skinM && real) handIndex(geo);
     const mesh = new THREE.SkinnedMesh(geo, mat);
     mesh.name = name;
-    if (M === clothM && real) { clothGeo = geo; if (full.length) geo.setAttribute('aFull', fuller(M, full)); }
+    if (M === clothM && real) clothGeo = geo;
     meshes.push(mesh);
   }
   for (const m of meshes) {
@@ -1017,6 +1017,12 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       drawn[side] = on; for (const b of mine) { b.scale.setScalar(on ? 1 : 1e-6); if (!on) b.position.copy(mine[1].position); }      // (all of it in one point: from joint to joint it left specks)
     }
   };
+  // (Chad's fuller sleeve and the wrist under his watch: made the first time he gets out, so at the wheel his arms are the approved ones to the last number)
+  let outOf = !full.length, wrist: THREE.SkinnedMesh | null = null;
+  const dressOut = () => {
+    if (outOf) return; outOf = true; clothGeo!.setAttribute('aFull', fuller(clothM, full)); if (!wristM.verts) return;
+    const g = wristM.build(), m = new THREE.SkinnedMesh(g, skinMat); g.setAttribute('aFull', unfold(wristM, wrists)); m.name = 'wrist'; m.bind(skeleton, bindIdentity); m.frustumCulled = false; m.castShadow = true; m.layers.mask = meshes[0].layers.mask; m.renderOrder = meshes[0].renderOrder; group.add(m); wrist = m;
+  };
   let tris = 0;
   for (const m of meshes) tris += (m.geometry.index ? Math.min(m.geometry.index.count, m.geometry.drawRange.count) : m.geometry.attributes.position.count) / 3;
   const buildMs = performance.now() - t0;
@@ -1028,7 +1034,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.push = p === 'push'; of.shove = 0; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
-    leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; skinU.value = s ? sm(0.3, 0.6, s.turn) : 0; },
+    leave(s: ArmStep | null) { step = s; if (s) dressOut(); outU.value = s ? sm(0, 0.35, s.turn) : 0; skinU.value = s ? sm(0.3, 0.6, s.turn) : 0; },
     ready,
     wear(o: THREE.Object3D | null) { worn.clear(); if (o) worn.add(o); },
     worn() { return off[0].pos.equals(POSES.splash.pos) ? off[0].t : 0; },
@@ -1046,6 +1052,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     dispose() {
       calm?.();
       for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+      wrist?.geometry.dispose();
       skeleton.dispose();
       group.removeFromParent();
     },
