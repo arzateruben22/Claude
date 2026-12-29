@@ -2823,3 +2823,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29:** two more zips from ChatGPT, "OC-Ultra-12-Screenshots.zip" and "OC-Ultra-Store-and-Scene-Guide.zip": saved under
   `images/chatgpt-launch-2026-12-28/17-store-and-guide/`. Four store pictures are filled with our own Ultra captures; the garage and
   walking ones are waiting for a capture.
+- **2026-12-29:** "What else can ChatGPT be doing." Not back yet from its list: the website's real pages, the English and Spanish listing check, and the graphics
+  target pack. New, suggested: the six store pictures with Spanish words.
