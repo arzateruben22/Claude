@@ -24,6 +24,9 @@ import { guestIdOf } from '../guests/guest';
 import { handed, handsOnThighs, HandRig, FULL_SKIN } from './figure-hands';
 import { hasRealHands } from './real-hands';
 
+/** how arms of his own carry a glass (Chad, spec.ts `frame`): the upper arm this much further back and the elbow bent this much more, degrees */
+const CARRY = { back: 16, bend: 24 };
+
 /** the atlas's inputs: each character's skin and the head's front's shape (height over width) */
 export function atlasSpecs() {
   const out = {} as Record<FaceId, { skin: number; aspect: number }>;
@@ -61,6 +64,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
   group.name = o.name ?? `person-${o.seed}`;
   group.add(sk.root);
   group.userData.blocky = id;
+  if (y.stance) group.userData.carry = CARRY;   // (his longer arms hold a glass closer: engine/hold-pose.ts)
   const buildMs: Record<string, number> = { rig: Math.round(performance.now() - t0) };
   const anim = new Animator(rig, o.body, o.seed); anim.hinge = L.id === 'chad'; anim.stance = resting ? y.stance ?? null : null;   // (his own suit only: on a block outfit close arms would stand in its coat)
   const lods: (THREE.Group | null)[] = [null, null, null];
@@ -151,7 +155,7 @@ export function buildBlocky(o: PersonOptions, id: FaceId): Person {
       }
       // (2026-12-27: only him in his own suit, cut for it. On every other body, and on him in an outfit, the hips are as wide as the
       // elbows: the forearms went through them and the hands looked cut off. They keep the seated arms everyone has)
-      if (hands && resting && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.5, up: y.legD * 0.5 + 0.074, out: 0.045, dip: 0.74 }, free);
+      if (hands && resting && anim.seated > 0) handsOnThighs(sk.bones, anim.seated * anim.seated * (3 - 2 * anim.seated), { along: y.thigh * 0.6, up: y.legD * 0.5 + 0.061, out: 0.05, dip: 0.74 }, free);
       const lies = resting && anim.seated > 0.6 ? 'lap' : 'rest'; hands?.pose('L', lies); hands?.pose('R', lies); hands?.update(dt);
       skirts[lod]?.(anim.seated);
       face(dt);

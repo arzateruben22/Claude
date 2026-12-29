@@ -53,7 +53,7 @@ const like = (id: HandsId) => HANDS[id].from ?? (id as 'luna' | 'chad');
 const builds = new Map<string, Build>();
 /** (2026-12-28, Chad's own figure after the owner's picture: "fuller, less spread hands") his hands on foot: the palm broader and deeper, the fingers thicker
  *  and shorter. His hands at the wheel, and everybody's that are cut from his, are as they were */
-const FULL = { broad: 1.05, deep: 1.14, finger: 1.17, reach: 0.9 };
+const FULL = { broad: 1.06, deep: 1.14, finger: 1.12, reach: 1, even: 0.11 };
 export function buildOf(id: HandsId, grow = 1, full = false): Build {
   const key = id + grow + (full ? 'f' : ''), had = builds.get(key); if (had) return had;
   const h0 = HANDS[id].shape, h = full ? { ...h0, breadth: h0.breadth * FULL.broad, depth: h0.depth * FULL.deep, finger: h0.finger * FULL.finger } : h0, [size, broad] = SIZE[id] ?? BLOCKS, reach = full ? FULL.reach : HANDS[id].from ? h.reach ?? 1 : 1, X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], Z: V3 = [0, 0, 1], bones: OwnBone[] = [{ from: [0, 0, 0], at: [0, 0, 0], d: Y, u: Z, l: X, L: 80, w: 40, dors: 12, palm: 14, sl: h.length, sw: h.breadth * broad, sd: h.depth * broad, k: -1, L0: 80 }];
@@ -61,7 +61,7 @@ export function buildOf(id: HandsId, grow = 1, full = false): Build {
     const p0 = S[0][0] as V3; let at: V3 = [p0[0] * bones[0].sw, p0[1] * bones[0].sl, p0[2] * bones[0].sd];
     S.forEach((b, k) => { const t = Math.pow(h.taper, k), [L, w, dors, palm] = b[4], sl = h.length * (f < 4 ? reach : k ? Math.sqrt(reach) : 1); const o: OwnBone = { from: b[0] as V3, at, d: b[1] as V3, u: b[2] as V3, l: b[3] as V3, L: L * sl, w: w * h.breadth * broad * h.finger * t, dors: dors * h.depth * broad * h.finger * t, palm: palm * h.depth * broad * h.finger * t, sl, sw: h.breadth * broad * h.finger * t, sd: h.depth * broad * h.finger * t, k, L0: L }; bones.push(o); at = add(at, o.d, o.L); });
   });
-  const b: Build = { bones, size: (size * grow) / 1000, free: h.nail.free, nail: h.nail.width, fold: h.fold, slim: like(id) === 'luna' ? 0.1 : 0.05 }; builds.set(key, b); return b;
+  const b: Build = { bones, size: (size * grow) / 1000, free: h.nail.free, nail: h.nail.width, fold: h.fold, slim: full ? FULL.even : like(id) === 'luna' ? 0.1 : 0.05 }; builds.set(key, b); return b;
 }
 /** a point of the sculpted hand on this one's: each of its bones takes it, by its share */
 const _p: V3 = [0, 0, 0];
@@ -207,9 +207,9 @@ export const POSES: Record<HandPoseName, HandPose> = {
   point: { f: [[-6, -4, -2, 0], [54, 74, 44, 0], [60, 76, 46, 0], [64, 74, 44, 0]], t: [20, 24, 34, 30] },
 };
 /** how Chad's fuller hands hang (2026-12-28, the owner's picture): the fingers together and curled, the thumb down along the first */
-const HANG: HandPose = { f: [[14, 22, 12, -6], [18, 26, 14, -1], [22, 28, 15, 4], [26, 28, 15, 10]], t: [8, 8, 12, 10, 0] };
+const HANG: HandPose = { f: [[9, 12, 7, -6], [10, 13, 7, -1], [11, 14, 8, 4], [13, 15, 8, 11]], t: [2, 6, 10, 8, 6] };
 /** and how much of the sculpted hand's creases, veins and relief they keep: the picture's are smooth */
-export const FULL_SKIN = 0.45;
+export const FULL_SKIN = 0.2;
 const DEG = Math.PI / 180, _q = new THREE.Quaternion(), _x = new THREE.Vector3();
 export interface Side { len: number[]; pad: number[]; sd: 1 | -1; hand: number; fing: number; bones: THREE.Bone[]; flex: THREE.Vector3[]; aside: THREE.Vector3[]; long: THREE.Vector3[]; now: Float32Array; want: HandPoseName; set: boolean }
 export class HandRig {
@@ -314,15 +314,15 @@ export const turnTo = (from: THREE.Vector3, front: THREE.Vector3, to: THREE.Vect
  *  left hand and the right: one that holds something (0) keeps the seated holding pose, the glass or the basket clear of the leg */
 export function handsOnThighs(b: THREE.Bone[], w: number, at: { along: number; up: number; out: number; /** the heel of the hand stands off the leg, the fingers come down to it */ dip: number }, free: readonly number[] = [1, 1]) {
   if (w <= 0) return; const full = w; const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), inv = new THREE.Matrix4(), q = new THREE.Quaternion();
-  // (his arms are short for his height: he leans in over them, his head up; not with both hands full)
+  // (he leans in over them a little, his head up; not with both hands full. 2026-12-28, with arms of his own: less of a lean, the elbows down and back, not out)
   w = full * Math.max(free[0], free[1]);
-  for (const [i, a] of [[B.spine, 7], [B.chest, 7], [B.head, -12]]) b[i].quaternion.multiply(q.setFromAxisAngle(v(1), a * DEG * w));
+  for (const [i, a] of [[B.spine, 4], [B.chest, 4], [B.head, -7]]) b[i].quaternion.multiply(q.setFromAxisAngle(v(1), a * DEG * w));
   for (const [s, A, E, H, T, K] of [[1, B.armL, B.foreL, B.handL, B.thighL, B.shinL], [-1, B.armR, B.foreR, B.handR, B.thighR, B.shinR]] as const) {
     w = full * free[s === 1 ? 0 : 1]; if (w <= 0) continue;
     b[K].updateWorldMatrix(true, false); b[A].updateWorldMatrix(true, false); inv.copy(b[A].parent!.matrixWorld).invert(); q.setFromRotationMatrix(inv);
     const hip = b[T].getWorldPosition(v()), F = b[K].getWorldPosition(v()).sub(hip).normalize(), side = v(s, 0, 0).applyQuaternion(b[B.hips].getWorldQuaternion(new THREE.Quaternion())), up = v().crossVectors(F, side).multiplyScalar(s).normalize(), into = (p: THREE.Vector3) => p.applyQuaternion(q).normalize(); if (up.y < 0) up.negate();
     const wrist = hip.addScaledVector(F, at.along).addScaledVector(up, at.up).addScaledVector(side, at.out).applyMatrix4(inv), fingers = into(F.clone().addScaledVector(side, -0.2).addScaledVector(up, -at.dip)), back = into(up.clone().addScaledVector(side, 0.1).addScaledVector(F, at.dip));
-    const l1 = b[E].position.length(), l2 = b[H].position.length(), t = wrist.sub(b[A].position), d = Math.min(t.length(), l1 + l2 - 0.002); t.normalize(); const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), pole = v(s * 0.8, -0.3, -1);
+    const l1 = b[E].position.length(), l2 = b[H].position.length(), t = wrist.sub(b[A].position), d = Math.min(t.length(), l1 + l2 - 0.002); t.normalize(); const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), pole = v(s * 0.3, -0.6, -1);
     const J = t.clone().multiplyScalar(a).addScaledVector(pole.addScaledVector(t, -pole.dot(t)).normalize(), h), d1 = J.clone().normalize(), d2 = t.clone().multiplyScalar(d).sub(J).normalize(), f1 = d2.clone().addScaledVector(d1, -d2.dot(d1)).normalize(), D = b[E].position.clone().normalize(), Z = v(0, 0, 1), out = v(s, 0, 0);
     const q1 = turnTo(D, Z, d1, f1), q3 = turnTo(D, out, fingers, back), q2 = turnTo(D, Z, d2, f1.clone().addScaledVector(d1, -1)).slerp(turnTo(D, out, d2, back), 0.6);
     b[A].quaternion.slerp(q1, w); b[E].quaternion.slerp(q1.clone().invert().multiply(q2), w); b[H].quaternion.slerp(q2.clone().invert().multiply(q3), w);

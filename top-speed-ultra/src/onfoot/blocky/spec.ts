@@ -192,7 +192,7 @@ export const LOOKS: Record<FaceId, Look> = {
   // single-breasted navy suit of one button, notched lapels.)
   chad: {
     id: 'chad', skin: 0xedb08f, fill: 0x14161b, sculpt: true,
-    build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11, frame: { upper: 0.184, fore: 0.156, stance: { hang: 2, fwd: -5, bend: 13, knees: 1, sit: 12 } } },
+    build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11, frame: { upper: 0.184, fore: 0.156, stance: { hang: 6, fwd: -6, bend: 14, knees: 1, sit: 12 } } },
     hair: { color: 0x111013, sheen: 0x302e34, style: 'gent' },
     top: { kind: 'shirt', color: 0xffffff, buttons: 0x30333b, sleeve: 'long' },
     outer: { kind: 'suit', color: 0x17171a, satin: 0x2c2d32, edge: 0x565860, rough: 0.58, sleeve: 'long', pockets: 'hips', buttons: 0xc3c9d2, cuff: 0xffffff, double: true },

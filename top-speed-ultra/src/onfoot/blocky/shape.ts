@@ -22,12 +22,12 @@ const pw = (v: number, e: number) => Math.sign(v) * Math.pow(Math.abs(v), e);
 
 /** the jacket: y, half its width, its front and its back, for a figure 1.88 m tall. From the neck it slopes down to the shoulders, which
  *  are the sleeves' own (2026-12-28: one surface with them, no seam and no step); a chest and a back, a narrow waist, open again over the hips */
-const COAT = [[0.7, 0.247, 0.158, -0.153], [0.76, 0.242, 0.155, -0.154], [0.82, 0.231, 0.148, -0.149], [0.88, 0.215, 0.138, -0.137], [0.94, 0.2, 0.13, -0.122], [1, 0.192, 0.127, -0.112], [1.05, 0.193, 0.131, -0.11], [1.1, 0.203, 0.141, -0.115], [1.16, 0.227, 0.165, -0.134], [1.22, 0.251, 0.186, -0.153], [1.28, 0.272, 0.192, -0.164], [1.33, 0.284, 0.184, -0.166], [1.37, 0.287, 0.167, -0.16], [1.395, 0.283, 0.153, -0.153], [1.415, 0.272, 0.139, -0.145], [1.435, 0.25, 0.127, -0.137], [1.455, 0.214, 0.117, -0.128], [1.475, 0.172, 0.11, -0.119], [1.494, 0.128, 0.1, -0.106]];
+const COAT = [[0.67, 0.247, 0.16, -0.176], [0.76, 0.233, 0.157, -0.172], [0.82, 0.214, 0.15, -0.153], [0.88, 0.199, 0.142, -0.133], [0.94, 0.19, 0.138, -0.121], [1, 0.193, 0.142, -0.124], [1.05, 0.203, 0.15, -0.138], [1.1, 0.222, 0.161, -0.158], [1.16, 0.246, 0.172, -0.182], [1.22, 0.264, 0.178, -0.196], [1.28, 0.278, 0.179, -0.2], [1.33, 0.287, 0.173, -0.196], [1.37, 0.289, 0.161, -0.188], [1.395, 0.281, 0.15, -0.177], [1.415, 0.265, 0.138, -0.164], [1.435, 0.24, 0.127, -0.149], [1.455, 0.204, 0.117, -0.134], [1.475, 0.164, 0.11, -0.12], [1.494, 0.126, 0.1, -0.106]];
 const P_COAT = 2.35;
 /** the sleeve: how far down it from the shoulder's joint; half its width; half its depth; how far in from the joints' line it hangs; forward */
-const SLEEVE = [[-0.08, 0.075, 0.095, -0.106, 0], [0.02, 0.079, 0.1, -0.102, 0], [0.07, 0.088, 0.106, -0.09, 0.001], [0.12, 0.091, 0.107, -0.077, 0.002], [0.17, 0.088, 0.101, -0.064, 0.002], [0.22, 0.082, 0.091, -0.052, 0], [0.262, 0.08, 0.085, -0.039, -0.003], [0.285, 0.08, 0.084, -0.034, -0.004], [0.32, 0.083, 0.086, -0.027, -0.001], [0.36, 0.079, 0.083, -0.016, 0.002], [0.42, 0.067, 0.073, -0.003, 0.001], [0.45, 0.061, 0.069, 0, 0], [0.48, 0.057, 0.066, 0, 0], [0.53, 0.054, 0.063, 0, 0]];
+const SLEEVE = [[-0.08, 0.083, 0.1, -0.106, 0], [0.02, 0.086, 0.103, -0.102, 0], [0.07, 0.09, 0.106, -0.09, 0.001], [0.12, 0.091, 0.107, -0.077, 0.002], [0.17, 0.0885, 0.102, -0.064, 0.002], [0.22, 0.085, 0.094, -0.052, 0], [0.262, 0.0825, 0.088, -0.039, -0.002], [0.285, 0.0815, 0.0865, -0.034, -0.002], [0.32, 0.0805, 0.0855, -0.027, -0.001], [0.36, 0.077, 0.082, -0.016, 0.001], [0.42, 0.065, 0.071, -0.003, 0.001], [0.45, 0.058, 0.066, 0, 0], [0.48, 0.053, 0.062, 0, 0], [0.53, 0.05, 0.059, 0, 0]];
 /** where its round top begins, and how high that stands */
-const CAP = [0.05, 0.062];
+const CAP = [0.12, 0.15];
 /** the arm the sleeve's table was drawn on (m, a man 1.88 m tall): from where its upper arm is its own, its elbow, its wrist. On arms of his own (spec.ts
  *  `frame`) it is drawn out between them: `to` a place down his arm in the table's measure and how fast that goes, `of` the other way */
 const DRAWN = [0.1, 0.282, 0.5264];
@@ -39,7 +39,7 @@ const drawn = (y: Pick<BodyFit, 'upper' | 'fore'>, k: number) => {
 const WOOL = 0.94, FACING = 0.56;
 /** a table read every 2 mm and rounded off, with its slope */
 const curve = (T: number[][], c: number, y0: number, y1: number, r = 0.016) => { const n = Math.round((y1 - y0) / 0.002), v = Array.from({ length: n + 1 }, (_, i) => { let s = 0; for (let j = -4; j <= 4; j++) s += rowAt(T, y0 + i * 0.002 + (j / 4) * r, c) * (5 - Math.abs(j)); return s / 25; }); return (y: number): [number, number] => { const q = Math.max(0, Math.min(n - 1e-6, (y - y0) / 0.002)), i = Math.floor(q), d = v[i + 1] - v[i]; return [v[i] + d * (q - i), d / 0.002]; }; };
-const CW = curve(COAT, 1, 0.68, 1.5, 0.018), CF = curve(COAT, 2, 0.68, 1.5), CB = curve(COAT, 3, 0.68, 1.5), SA = curve(SLEEVE, 1, -0.1, 0.56), SB = curve(SLEEVE, 2, -0.1, 0.56), SO = curve(SLEEVE, 3, -0.1, 0.56), SZ = curve(SLEEVE, 4, -0.1, 0.56);
+const CW = curve(COAT, 1, 0.65, 1.5, 0.018), CF = curve(COAT, 2, 0.65, 1.5), CB = curve(COAT, 3, 0.65, 1.5), SA = curve(SLEEVE, 1, -0.1, 0.56), SB = curve(SLEEVE, 2, -0.1, 0.56), SO = curve(SLEEVE, 3, -0.1, 0.56), SZ = curve(SLEEVE, 4, -0.1, 0.56);
 type Near = { d: number; g: V3 };
 /** how far a place is from the jacket's trunk and from the sleeve on its side, and which way out: both for a man 1.88 m tall */
 const trunk = ([x, y, z]: V3): Near => {
@@ -57,7 +57,7 @@ const SHOE_ROUGH = 0.46;
 /** how much bigger his sculpted hands are on this body (2026-12-28: fuller, for its arms) */
 export const SUIT_GROW = 1.2, SUIT_SNUG = -26;
 /** his wrist against the one the sculpted hand came with (across the back's way, across the thumb's): as full as his hands (figure-hands.ts FULL) */
-const WRIST = [1.12, 1.07];
+const WRIST = [1.2, 1.12];
 /** half his wrist's section `tt` down an arm whose wrist's joint is at `wr`, for a hand `k` times the sculpted one */
 const wristOf = (tt: number, wr: number, k: number): [number, number] => { const f = ease(wr - 0.085 * k, wr - 0.02 * k, tt); return [between(0.034, 0.0275, f) * k * WRIST[0], between(0.044, 0.0385, f) * k * WRIST[1]]; };
 
@@ -85,7 +85,7 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
   const vB = 1.178, vT = 1.478, hw = (v: number) => between(0.004, 0.09, Math.pow(Math.max(0, v), 0.9));
 
   // ---- the jacket, hem to collar: its trunk
-  const n = [68, 24, 10][lod], ys = (near ? [0.7, 0.703, 0.72, 0.75, 0.79, 0.83, 0.87, 0.905, 0.935, 0.96, 0.983, 1.006, 1.03, 1.055, 1.09, 1.125, 1.16, 1.195, 1.225, 1.25, 1.27, 1.29, 1.31, 1.33, 1.35, 1.37, 1.385, 1.4, 1.412, 1.424, 1.436, 1.448, 1.46, 1.47, 1.48, 1.494] : far ? [0.7, 0.84, 1, 1.13, 1.26, 1.35, 1.4, 1.44, 1.48] : [0.7, 0.703, 0.76, 0.84, 0.92, 1, 1.07, 1.14, 1.21, 1.27, 1.32, 1.37, 1.405, 1.43, 1.455, 1.48, 1.494]).map((v) => v * k);
+  const n = [68, 24, 10][lod], ys = (near ? [0.67, 0.673, 0.69, 0.72, 0.755, 0.79, 0.83, 0.87, 0.905, 0.935, 0.96, 0.983, 1.006, 1.03, 1.055, 1.09, 1.125, 1.16, 1.195, 1.225, 1.25, 1.27, 1.29, 1.31, 1.33, 1.35, 1.37, 1.385, 1.4, 1.412, 1.424, 1.436, 1.448, 1.46, 1.47, 1.48, 1.494] : far ? [0.67, 0.84, 1, 1.13, 1.26, 1.35, 1.4, 1.44, 1.48] : [0.67, 0.673, 0.76, 0.84, 0.92, 1, 1.07, 1.14, 1.21, 1.27, 1.32, 1.37, 1.405, 1.43, 1.455, 1.48, 1.494]).map((v) => v * k);
   // (where the open collar shows the shirt and the throat, there is no jacket)
   const yOpen = [1.435, 1.435, 1.43][lod] * k, open = (p: V3) => { if (far || p[2] <= 0) return false; if (p[1] > yOpen) return Math.abs(p[0]) < between(0.084, 0.118, ease(1.43, 1.47, p[1] / k)) * k; return p[1] > 1.24 * k && Math.abs(p[0]) < 0.8 * hw((p[1] / k - vB) / (vT - vB)) * k; };
   const lost = new Set<V3>(), brought = (p: V3): V3 => { const q = p[1] < 1.05 * k ? p : onSuit(p, [0.05, 0.036, 0.024][lod]); if (q) return q; const r = (far && onSuit(p, 9)) || p; lost.add(r); return r; };
@@ -173,11 +173,11 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
 
   // ---- the front: its edge down his right side, six silver buttons, flap pockets, the breast pocket's white square; the back seam
   const line = (P: number[][], w: number, c: RGB, back = false, vs?: number[]) => { const f = poly(P), m = far ? 2 : 8; if (!far) lay((v) => { const p = f(v); return [p[0] - w * k, p[1]]; }, (v) => { const p = f(v); return [p[0] + w * k, p[1]]; }, 1, vs ?? steps(m), 0.0012, () => c, WOOL, { back }); };
-  line([[0, -0.046, 1.149], [0.05, -0.066, 1.128], [0.1, -0.076, 1.1], [0.2, -0.079, 1.06], [1, -0.083, 0.704]], 0.0016, mul(cloth, 0.42), false, near ? [0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] : undefined);
+  line([[0, -0.046, 1.149], [0.05, -0.066, 1.128], [0.1, -0.076, 1.1], [0.2, -0.079, 1.06], [1, -0.083, 0.674]], 0.0016, mul(cloth, 0.42), false, near ? [0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] : undefined);
   // (where the sleeve is set in: a fine line down from the shoulder, front and back)
-  if (near) for (const sd of [1, -1]) for (const bk of [false, true]) line([[0, sd * 0.268, 1.425], [0.35, sd * 0.262, 1.38], [0.7, sd * 0.25, 1.32], [1, sd * 0.247, 1.275]], 0.0011, mul(cloth, 0.6), bk, steps(14));
+  if (near) for (const sd of [1, -1]) for (const bk of [false, true]) line([[0, sd * 0.25, 1.4], [0.35, sd * 0.252, 1.365], [0.7, sd * 0.248, 1.315], [1, sd * 0.245, 1.275]], 0.0011, mul(cloth, 0.6), bk, steps(14));
   // (the back seam is cut at the coat's own rows, so it lies along them and never dips under)
-  const by = ys.filter((v) => v > 0.704 * k && v < 1.445 * k).reverse(), b0 = by[0], b1 = by[by.length - 1];
+  const by = ys.filter((v) => v > 0.674 * k && v < 1.445 * k).reverse(), b0 = by[0], b1 = by[by.length - 1];
   line([[0, 0, b0 / k], [1, 0, b1 / k]], 0.001, mul(cloth, 0.5), true, by.map((v) => (b0 - v) / (b0 - b1)));
   for (const sd of [1, -1]) {
     if (far) for (const yy of [1.108, 1.026, 0.942]) { const p = front(sd * 0.065 * k, yy * k, 0.006), q = 0.011 * k; M.facet(yy > 0.96 ? B.chest : B.hips, [[p[0], p[1] - q, p[2]], [p[0] + q, p[1], p[2]], [p[0], p[1] + q, p[2]], [p[0] - q, p[1], p[2]]], [p[0], p[1], 0], new THREE.Color(t.buttons), 0.4); }
@@ -206,9 +206,9 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
     const at = (v: number, off = 0): Sec => { const u = dr.to(v / k)[0]; return { c: P(v, SO(u)[0] * k, SZ(u)[0] * k), u: N, w: Z, a: SA(u)[0] * k + off, b: SB(u)[0] * k + off, p: 2 }; };
     const A: Sec[] = [...arcs.map((v) => { const s = at(v), q = Math.min(0, (v / k - CAP[0]) / CAP[1]), f = Math.sqrt(Math.max(far ? 0.4 : 0.02, 1 - q * q)); return { ...s, a: s.a * f, b: s.b * f }; }), at(end - 0.004 * k), at(end, -0.0015 * k), at(end - 0.002 * k, -0.011 * k)], re = SA(dr.to(end / k)[0])[0], last = A.length - 1;
     // (the folds of a bent arm: across the inside of the elbow, dying out round it)
-    const crush = (dg: number, i: number) => { const v = dr.to(tOf(A[i].c) / k)[0], q = (dg * Math.PI) / 180; return far ? 0 : (0.045 * Math.sin(v * 150 + 1.7 * Math.cos(q) + 0.8 * Math.sin(2 * q)) * Math.exp(-(((v - 0.282) / 0.042) ** 2)) + 0.02 * Math.sin(v * 95 + 2.2 * Math.sin(q)) * Math.exp(-(((v - 0.42) / 0.06) ** 2))) * (0.7 + 0.3 * Math.sin(q)); };
+    const crush = (dg: number, i: number) => { const v = dr.to(tOf(A[i].c) / k)[0], q = (dg * Math.PI) / 180; return far ? 0 : (0.032 * Math.sin(v * 150 + 1.7 * Math.cos(q) + 0.8 * Math.sin(2 * q)) * Math.exp(-(((v - 0.282) / 0.042) ** 2)) + 0.02 * Math.sin(v * 95 + 2.2 * Math.sin(q)) * Math.exp(-(((v - 0.42) / 0.06) ** 2))) * (0.7 + 0.3 * Math.sin(q)); };
     weave(A.map((s, i) => Array.from({ length: m + 1 }, (_, j): V3 => { const q = ((j % m) / m) * Math.PI * 2, f = 1 + crush((q * 180) / Math.PI, i), x = Math.cos(q) * s.a * f, z = Math.sin(q) * s.b * f, p = [0, 1, 2].map((d) => s.c[d] + s.u[d] * x + s.w[d] * z) as V3; return far && i === 0 ? [p[0] - sd * 0.05 * k, p[1] - 0.005 * k, p[2] * 0.7] : tOf(s.c) < shoulderEnd ? brought(p) : p; })), { wrapJ: true, flip, rough: WOOL,
-      bone: (p) => (tOf(p) < dr.of(0.2) * k ? B.chest : arm), mix: (p) => { const v = tOf(p); return v < dr.of(0.2) * k ? [arm, pull(p)[0]] : [fore, ease(el - 0.046 * k, el + 0.046 * k, v)]; }, lit: (p) => [out(p), 1 - ease(dr.of(0.15) * k, dr.of(0.21) * k, tOf(p))],
+      bone: (p) => (tOf(p) < dr.of(0.2) * k ? B.chest : arm), mix: (p) => { const v = tOf(p); return v < dr.of(0.2) * k ? [arm, pull(p)[0]] : [fore, ease(el - 0.06 * k, el + 0.06 * k, v)]; }, lit: (p) => [out(p), 1 - ease(dr.of(0.15) * k, dr.of(0.21) * k, tOf(p))],
       color: (i, _j, p) => { const v = dr.to(tOf(p) / k)[0]; return i === last ? mul(cloth, 0.4) : i === last - 1 ? mix(cloth, edge, 0.22) : wool(p, 1 - 0.14 * Math.exp(-(((v - 0.282) / 0.03) ** 2))); } });
     // the white cuff, the wrist: close round it, the sleeve's end over that
     const cf = rgb(t.cuff), wk = k * SUIT_GROW, [wa, wb] = wristOf(end + 0.013 * k, wr, wk), ca = Math.max(re * 0.87, wa / k + 0.0045), cb = Math.max(ca * 1.04, wb / k + 0.0045);
@@ -218,9 +218,9 @@ export function shapedBody(M: MeshBuild, y: BodyFit, lod: 0 | 1 | 2, t: BodyTone
     // ---- the trouser leg, a pressed crease down the front
     const th = L ? B.thighL : B.thighR, sh = L ? B.shinL : B.shinR, ft = L ? B.footL : B.footR, lx = y.legX;
     // (y; half its width; half its depth; its middle across; forward: a calf behind, a knee before, a full thigh)
-    const LEG = [[0.055, 0.071, 0.083, 0.1265, -0.007], [0.1, 0.073, 0.085, 0.126, -0.011], [0.19, 0.081, 0.092, 0.125, -0.018], [0.29, 0.0885, 0.098, 0.1245, -0.021], [0.37, 0.087, 0.0955, 0.124, -0.014], [0.44, 0.0845, 0.0925, 0.125, -0.003], [0.5, 0.0885, 0.093, 0.125, -0.001], [0.58, 0.1, 0.102, 0.124, -0.003], [0.68, 0.1105, 0.112, 0.121, -0.004], [0.76, 0.104, 0.108, 0.115, 0]];
+    const LEG = [[0.055, 0.08, 0.088, 0.1265, -0.013], [0.1, 0.082, 0.09, 0.126, -0.018], [0.19, 0.09, 0.098, 0.125, -0.028], [0.29, 0.096, 0.104, 0.1245, -0.03], [0.37, 0.093, 0.1, 0.124, -0.02], [0.44, 0.094, 0.098, 0.1245, -0.008], [0.5, 0.1, 0.102, 0.1245, -0.007], [0.58, 0.113, 0.116, 0.1235, -0.013], [0.68, 0.119, 0.128, 0.12, -0.017], [0.76, 0.112, 0.125, 0.114, -0.015]];
     const lys = (near ? [0.052, 0.056, 0.07, 0.09, 0.11, 0.135, 0.17, 0.21, 0.25, 0.29, 0.33, 0.37, 0.4, 0.425, 0.447, 0.465, 0.482, 0.5, 0.52, 0.545, 0.58, 0.62, 0.66, 0.7, 0.76] : far ? [0.052, 0.17, 0.3, 0.44, 0.56, 0.76] : [0.052, 0.056, 0.12, 0.2, 0.29, 0.37, 0.43, 0.47, 0.51, 0.57, 0.65, 0.76]).map((v) => v * k);
-    const LS = lys.map((yy, i): Sec => { const v = Math.max(0.055, yy / k), g = (c: number) => rowAt(LEG, v, c) * k; return { c: [sd * (g(3) + (lx - 0.1248 * k)), yy, g(4)], u: [sd, 0, 0], w: Z, a: g(1) * (i ? 1 : 0.9), b: g(2) * (i ? 1 : 0.9), p: 2.15 }; });
+    const LS = lys.map((yy, i): Sec => { const v = Math.max(0.055, yy / k), g = (c: number) => rowAt(LEG, v, c) * k; return { c: [sd * (g(3) + (lx - 0.1248 * k)), yy, g(4)], u: [sd, 0, 0], w: Z, a: g(1) * (i ? (far && v > 0.6 ? 0.9 : 1) : 0.9), b: g(2) * (i ? 1 : 0.9), p: 2.15 }; });   // (across a room the jacket's hem has two rows: the thigh's top keeps inside it)
     if (!far) { const e = LS[LS.length - 1]; LS.push({ ...e, c: [e.c[0], e.c[1] + 0.012 * k, e.c[2]], a: e.a * 0.72, b: e.b * 0.72 }, { ...e, c: [e.c[0], e.c[1] + 0.014 * k, e.c[2]], a: e.a * 0.05, b: e.b * 0.05 }); lys.push(LS[LS.length - 2].c[1], LS[LS.length - 1].c[1]); }   // (closed at its top: a sitting man seen from behind and below has no hole there)
     const knee = (p: V3): [number, number] => [th, ease(y.kneeY - 0.045 * k, y.kneeY + 0.045 * k, p[1])], ln = [24, 14, 8][lod];
     const crease = (dg: number) => 0.016 * Math.exp(-(((dg - 90) / 8) ** 2)) + 0.01 * Math.exp(-(((dg - 270) / 8) ** 2));
