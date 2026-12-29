@@ -2741,3 +2741,7 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   Kept on purpose: the map data credit (the licence requires it), moved out of the panel to the credits.
 - ~4:56 PM PT: "Sounds good apply immediately!!" to the 24-minute day (night the larger share, sessions starting before sunset),
   HD not offered, the Clock row gone, the map credit moved to the credits, venues open at every hour. The owner's yes.
+- ~5:00 PM PT: a third zip from ChatGPT ("OC-Ultra-Garage-Sienna-Chad.zip"), saved under `images/chatgpt-launch-2026-12-28/`:
+  `11-chad-hair/` (Chad's card and eight head views: sleek, combed back, tight fade, no earrings: the target for round 3),
+  `12-chad-hands/` (Chad's hands at the wheel: straight, left, right, open push; a plain silver watch), the store frame
+  "Build your garage" (replaces "Six cars to earn"), and Sienna with cream soles (replaces the red-soled pictures).
