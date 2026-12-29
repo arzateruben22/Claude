@@ -475,6 +475,7 @@ export class Game {
     }
     this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play();
   };
+  private heat5For = 0;                       // s since Heat 5 came
   private scoreHot = false;                   // the police are close (or the Busted meter is rising): the second track
   private env: Environment;
   net!: Network;
@@ -1454,6 +1455,7 @@ export class Game {
     this.chase.on = (e, info) => this.chaseEvent(e, info); this.unwreck(); this.wallFree = 0;
     if (this.chaseMarks) { this.chaseMarks.ground.reset(); this.traffic.dress = this.chaseMarks.ground; }   // (none in the Node runs, tests/max-heat-sim.mjs)
     if (this.mode === 'survival') this.audio.beginPursuit(); else this.audio.endPursuit();
+    if (this.audio.pursuit) this.audio.pursuit.driver = playableCharacter(this.settings)?.id ?? '';
     this.chase.reset({ seed: 1 + Math.floor(Math.random() * 1e6), heat: this.pur.heat, top: topSpeed(car), mass: car.mass });
   }
   // what the chase sounds like now (audio/pursuitSound.ts); a new line on the police radio is said once
@@ -2198,7 +2200,7 @@ export class Game {
     this.audio.applyVolumes();
     // Pursuit's music: fetched and decoded behind the loading screen (never in Free Drive, never at volume 0)
     this.menuMusic.stop(0.6);
-    this.soundtrack.stop(); this.scoreHot = false; this.soundtrack.setVolume(this.settings.pursuitMusic);
+    this.soundtrack.stop(); this.scoreHot = false; this.heat5For = 0; this.soundtrack.setVolume(this.settings.pursuitMusic);
     if (mode === 'survival') this.soundtrack.prepare(); else this.soundtrack.free();
     this.mode = mode; this.attract = false; this.over = false; this.endCard = false;
     releasePictures();                 // (the menu's pictures, about 3 MB each decoded: the way back asks for them again)
@@ -5697,6 +5699,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the music: the second track while a unit is within 60 m or the meter is up; back to the first once clear of 110 m
     this.scoreHot = P.bust > 0 || (this.scoreHot ? near < 110 : near < 60);
     this.soundtrack.setIntensity(this.scoreHot ? 1 : 0);
+    // Heat 5's own song (owner, 2026-12-29): it hits when the shout and the driver's line are over, and loops for as long as Heat 5 lasts
+    this.heat5For = P.heat >= 5 ? this.heat5For + dt : 0;
+    if (P.heat >= 4) this.soundtrack.prepareHot();
+    this.soundtrack.setHot(this.heat5For > 0.4 && !((this.audio.pursuit?.shouting ?? 0) > 0.05));
     if (street) return;
     this.score += dt * X.rate;                                   // (8 a second for each heat; at Heat 5 worth more while a unit is close behind)
     // the pickups on the road ahead (pickups.ts): one driven through goes in hand, unless one is held already

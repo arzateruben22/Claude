@@ -36,7 +36,7 @@ export const mats = {
   metal: () => once('m.metal', () => new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.85, roughness: 0.42 })),
   // the same metal for the instanced light standards: shared with the gantries' plain meshes, the instancing flag
   // differed at every other draw and three looked the program up again each time
-  poleMetal: () => once('m.metalPole', () => new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.85, roughness: 0.42 })),
+  poleMetal: () => once('m.metalPole', () => new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.2, roughness: 0.62 })),
   darkMetal: () => once('m.dmetal', () => new THREE.MeshStandardMaterial({ color: 0x55595f, metalness: 0.7, roughness: 0.5 })),
   wood: () => once('m.wood', () => new THREE.MeshStandardMaterial({ color: 0x5e4a38, roughness: 0.95 })),
   foliage: () => once('m.foliage', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.35 })),
@@ -57,7 +57,7 @@ export const mats = {
   bark: () => once('m.bark', () => new THREE.MeshStandardMaterial({ map: T.bark(), roughness: 0.95 })),
   trunk: () => once('m.trunk', () => new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.95 })),
   frond: () => once('m.frond', () => new THREE.MeshStandardMaterial({ map: T.frond(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true })),
-  lampHead: () => once('m.lamphead', () => new THREE.MeshStandardMaterial({ color: 0x3c3f44, metalness: 0.6, roughness: 0.4, emissive: 0x111111 })),
+  lampHead: () => once('m.lamphead', () => new THREE.MeshStandardMaterial({ color: 0x74787e, metalness: 0.2, roughness: 0.55, emissive: 0x111111 })),
   wire: () => once('m.wire', () => new THREE.LineBasicMaterial({ color: 0x2a2b2e, transparent: true, opacity: 0.85 })),
   signFace: () => once('m.signback', () => new THREE.MeshStandardMaterial({ color: 0x8c9096, metalness: 0.6, roughness: 0.5 })),
 };
@@ -183,7 +183,10 @@ export const lampHeads = () => once('g.lampheads', () => {
 // a roadside standard: the arm reaches back over the lanes (local +x)
 export const lightPoleSingle = () => once('g.lightpole1', () => {
   const pole = new THREE.CylinderGeometry(0.1, 0.18, 11.5, 8); pole.translate(0, 5.75, 0);
-  const arm = new THREE.CylinderGeometry(0.06, 0.08, 3.4, 6); arm.rotateZ(Math.PI / 2 - 0.1); arm.translate(1.65, 11.7, 0);
+  // (owner, 2026-12-29, "a flickering in the top right corner": the arm sloped down where it should rise, so it began 0.4 m over the
+  // pole's top and ended 0.3 m under the lamp's head: three loose dark pieces that shot past up there every 66 m. It runs from
+  // the one into the other now, and the steel is a painted grey, near-black against the sky no longer)
+  const arm = new THREE.CylinderGeometry(0.07, 0.09, 3.2, 6); arm.rotateZ(0.138 - Math.PI / 2); arm.translate(1.53, 11.63, 0);
   return mergeGeometries([pole, arm])!;
 });
 export const lampHeadSingle = () => once('g.lamphead1', () => { const h = new THREE.BoxGeometry(0.9, 0.17, 0.4); h.translate(3.45, 11.9, 0); return h; });
