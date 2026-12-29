@@ -80,9 +80,18 @@ def main():
         icon.save(appicon, optimize=True)
     # the launch screen: aspect-fill on a 2732 square, so the mark is sized to survive the crop of an upright phone
     # (about 1260 px of the width show) and of a sideways one (about 1260 px of the height)
-    splash = Image.new('RGB', (2732, 2732), NIGHT)
-    mk = mark(900)
-    splash.paste(mk, ((2732 - mk.width) // 2, (2732 - mk.height) // 2), mk)
+    # the owner's launch picture (2026-12-28, the car in the police lights) when it is there: fitted to the full height,
+    # centred on black, so an upright phone shows all of it; otherwise the mark on the blue
+    launch = HERE.parent / 'owner-refs' / 'images' / 'chatgpt-launch-2026-12-28' / '07-launch-screen' / 'launch-1290x2796.png'
+    if launch.exists():
+        src = Image.open(launch).convert('RGB')
+        w = round(src.width * 2732 / src.height)
+        splash = Image.new('RGB', (2732, 2732), (0, 0, 0))
+        splash.paste(src.resize((w, 2732), Image.LANCZOS), ((2732 - w) // 2, 0))
+    else:
+        splash = Image.new('RGB', (2732, 2732), NIGHT)
+        mk = mark(900)
+        splash.paste(mk, ((2732 - mk.width) // 2, (2732 - mk.height) // 2), mk)
     splash.save(HERE / 'assets' / 'splash-2732.png', optimize=True)
     sets = HERE / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'Splash.imageset'
     if sets.exists():
