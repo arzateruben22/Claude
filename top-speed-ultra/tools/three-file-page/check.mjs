@@ -6,4 +6,10 @@ const b = await chromium.launch({ ...(fs.existsSync('/opt/pw-browsers/chromium')
 const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); const bad = [];
 p.on('pageerror', e => bad.push(String(e).slice(0, 160))); p.on('response', r => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); });
 await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => (document.querySelector('.overlay.menu') && !document.querySelector('.loadbar')) || (window.__onfoot?.frames ?? 0) > 2, null, { timeout: 200000, polling: 300 });
-console.log(await p.evaluate(() => (window.__onfoot?.frames ?? 0) > 2) ? 'inside Vega & Vinnie\'s' : 'menu up', bad); await b.close(); srv.close(); process.exit(bad.length ? 1 : 0);
+const room = await p.evaluate(() => (window.__onfoot?.frames ?? 0) > 2);
+// the menu's film: none of it is asked for before the menu is up, then it plays (a page without a film folder: said, and the still stays)
+const asked = []; p.on('request', (r) => { if (/\/film\//.test(r.url())) asked.push(r.url().split('/').pop()); });
+let film = 'no film folder';
+if (!room && fs.existsSync(path.join(dir, 'film'))) { const early = await p.evaluate(() => performance.getEntriesByType('resource').filter((e) => /\/film\//.test(e.name)).length); if (early) bad.push('the film was asked for before the menu was up');
+  film = await p.waitForFunction(() => document.querySelector('.nx-film[data-on]')?.dataset.shot, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => { bad.push('the film did not play'); return 'none'; }); film = `film playing (${film}; asked for: ${asked.join(', ')})`; }
+console.log(room ? 'inside Vega & Vinnie\'s' : 'menu up', film, bad); await b.close(); srv.close(); process.exit(bad.length ? 1 : 0);
