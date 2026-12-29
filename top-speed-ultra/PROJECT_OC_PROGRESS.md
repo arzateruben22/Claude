@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## 2026-12-28, 9:44 PM PT: LIVE, the owner's sky colours; "Traffic and weather are simulated" back in Credits (main `1798523075-978c`, V&V `1798523078-6645`)
+
+Helper 4's facd1a145 joined on the 9:23 PM game. MISTAKE THAT WAS LIVE from 7:14 PM to 9:44 PM: the Credits rewording of
+2bd4c502d had dropped "Traffic and weather are simulated" (an honest-claims line); restored, and now also says the clock and
+the venues' crowds are simulated. Also: the visible sky takes the owner's colours through the day; Low's grey sunset cloud band
+and a one-frame loss of the sunset's gold repaired; five checks that named settings version 9 now name 10.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors;
+  tests/game-clock.mjs fail 0; the Credits line is in the uploaded game.js.
+- Reported by helper 4, not re-run: regression boot, modes, perf 78/78; no-new-programs free 0 on Ultra, High, Retro. On
+  758a82ab9 (before the last repairs): transitions with the clock running, walk-light, no-new-programs walk, getout-settings,
+  menu-map 19/19, ultra-addon 28/28, house-journey.
+- STILL RED: getout-doors High at a session's start, the ground at the swap 49 % and 51 % over (limit 30 %); helper 7.
+- Differs from the owner's sheet (helper 4's choice, told to the owner): a darker blue at the night horizon; a softer
+  pink-orange sunset on Ultra.
+- Not tested: a real iPhone; venue-last-call; regression onfoot-social, venues, launch, phone; the whole suite.
+
 ## 2026-12-28, 9:23 PM PT: LIVE, Ultra at 280 mph (main `1798521787-9508`, V&V `1798521790-c585`)
 
 The owner, from the iPhone app: "It did get a little laggy when I hit this speed right here" (the OC Hypercar Founder Edition
