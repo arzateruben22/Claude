@@ -1,5 +1,16 @@
 # Project OC: progress log
 
+## 2026-12-28, 11:52 PM PT: LIVE, Pursuit's rear view a third smaller on an upright phone (main `1798530756-4af2`, V&V `1798530759-2a92`)
+
+The owner, at the wheel in a Pursuit on their iPhone: "don't make the cam as long ... It just can block the field of view when
+traffic is closer". Upright, the rear view is 132 px wide at most (was 200), same place (71d187b00). Wide screens unchanged.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors.
+- RED, run twice, same result: `npm test -- --only=pursuit --check="rear view"`: "the rear view didn't open with a unit
+  behind", tail -1, at 1280 x 720. The change touches only the upright branch, so this size does not run it; whether the red is
+  on the build before is NOT yet checked (a run on the base is started).
+- NOT LOOKED AT: the smaller view on an upright phone in a real Pursuit (no picture taken); the owner's phone is the first look.
+
 ## 2026-12-28, 11:36 PM PT: helper 6's full table for the live get-out (30d01ed37), and a hitch in the OC Halo that is live
 
 Reported by helper 6 (processor time, day, one run per cell, quiet machine, no phone):
