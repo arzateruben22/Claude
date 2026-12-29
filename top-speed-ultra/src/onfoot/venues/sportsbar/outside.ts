@@ -17,6 +17,7 @@
 // parking-rules sign; the accessible stalls moved to the stalls nearest the front door and the strip's corner.
 // It draws in the venue's existing batches (the chain-link alone adds one, outside-chain); the hedges, cypresses, pines
 // and palm undersides carry a coarse Low part and a fine HD/Ultra part in the same batch (lod.ts), so Low stays cheap.
+import { finish, type Steps } from '../../engine/slices';
 import { PYLON_AT } from '../../../game/anaheim/VenueLots';
 import { Batch, Kit, P2, pointInPoly } from '../../engine/geom';
 import { LOT_CUT_X } from './def';
@@ -68,7 +69,7 @@ export const OUTSIDE = {
 export interface BarOutside { colliders: Collider[]; raised: P2[][]; ada: number[] }
 
 /** bed: the planted bed at the lot's west end (frame ring; def.ts lotBed, 2026-12-09) */
-export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], slice?: { seg: { p: number[]; br?: number[][] }[] }, bed?: P2[]): BarOutside {
+export function* buildOutsideSteps(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], slice?: { seg: { p: number[]; br?: number[][] }[] }, bed?: P2[]): Steps<BarOutside> {
   const L = (x: number, z: number): P2 => F.toLocal(x, z);
   const concrete = kit.get('venue-concrete', m.concrete, { uv: 4, cast: true });
   const plants = kit.get('venue-plants', m.plant, { cast: true });
@@ -101,6 +102,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     const R = [0.62, 1, 0.86, 0.34], Y = [0, 0.34, 0.74, 1];
     for (let i = 0; i < 3; i++) bt.cyl(x, y + Y[i] * h, z, R[i] * r, R[i + 1] * r, (Y[i + 1] - Y[i]) * h, seg, i < 2 ? hex : top, i === 2);
   };
+  yield;
   const light = (x: number, y: number, z: number, i: number, ch: 0 | 1 | 2, reach: number, down?: number) => kit.light({ x, y, z, i, ch, reach, down });
   const UP = [0, 1, 0];
   /** a flat atlas decal on the ground at game (x, z), w along x, d along z */
@@ -135,6 +137,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       if (k % 3 === 0) { const c = [lx + dx * len * 0.5, len * 1.08, lz + dz * len * 0.5]; oPlants.quadTo(c, [c[0] + dx * 0.22, c[1] + 0.05, c[2] + dz * 0.22], [c[0] + dx * 0.05, c[1] + 0.18, c[2] + dz * 0.05], [c[0] + dx * 0.05, c[1] + 0.18, c[2] + dz * 0.05], [-dz, 0, dx], 0xe8762a); }
     }
   };
+  yield;
   /** a tall fan palm (low-poly): a gently leaning trunk, a skirt of dead fronds, a crown of green ones */
   const palm = (x: number, z: number, h: number, pb: Batch = plants) => {
     const [lx, lz] = L(x, z), lean = 0.35;
@@ -180,6 +183,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     for (const s2 of [1, -1]) { const [gx, gz] = at(0, s2 * 1.8); light(gx, 1.0, gz, 6, 0, 6); }
     const g = F.toGame(lx, lz); birds(g[0], g[1], 1.1);
   }
+  yield;
   // (2026-12-08, the entrance moved west) the small shield banner over the gate is gone: venue.ts hangs the long gate
   // banner on the pergola's outer beam
   // ------------------------------------------------------------------ the lot's street edge
@@ -218,6 +222,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     signs.panel(bx + 0.06, 0.6, bz, 0.12, 0.06, 1, 0, ATLAS.backflow);
     col.push(circ(bx, bz, 0.32, 'pole', false));
   }
+  yield;
   {
     // the mapped pole: a transformer can and an LED cobra-head light over the lot's edge
     const [lx, lz] = L(OUTSIDE.pole[0], OUTSIDE.pole[1]);
@@ -253,6 +258,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       marks.ribbon([[x, a[1] - W.w / 2 + 0.03], [x, a[1] + W.w / 2 - 0.03]], 0.025, 0.155, 0x9a958a);
     raised.push([[a[0], a[1] - W.w / 2], [b[0], b[1] - W.w / 2], [b[0], b[1] + W.w / 2], [a[0], a[1] + W.w / 2]]);
   }
+  yield;
   const ada: number[] = [];
   for (const [gx, gz] of OUTSIDE.ada) {
     const [lx, lz] = L(gx, gz);
@@ -283,6 +289,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     for (const face of [-1, 1]) signsLit.panel(s.x, 1.85, hz + face * 0.042, 0.46, 0.46, 0, face, ATLAS.ada);
     col.push(circ(s.x, hz, 0.1, 'pole', false));
   }
+  yield;
   {
     // PARKING FOR CUSTOMERS ONLY over a blue ACCESS arrow, facing Claudina Way, at the hedge's south end
     const [lx, lz] = L(OUTSIDE.signs[0], OUTSIDE.signs[1]);
@@ -334,6 +341,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       }
     }
   }
+  yield;
   // ------------------------------------------------------------------ the street bend's hydrant and lights
   {
     const B = OUTSIDE.bend, [hx, hz] = L(B.hydrant[0], B.hydrant[1]);
@@ -376,6 +384,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       steel.cyl(tx - 0.6, 2.25, tz - 0.9, 0.22, 0.22, 0.25, 8, 0x7d8a80);
     }
   }
+  yield;
   // ------------------------------------------------------------------ the I-5's deck over its mapped span (front-street-bend.png)
   if (slice?.seg[OUTSIDE.i5.seg]?.br?.length) {
     // the northbound carriageway's bridge span as the streets draw it (deck top 7.6 m, 14 m wide): light concrete
@@ -406,6 +415,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
       }
     }
   }
+  yield;
   // ------------------------------------------------------------------ across Claudina from the exit (front-exit-street.png)
   {
     const E = OUTSIDE.exitFence;
@@ -480,6 +490,7 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
     paint.box(cx + 0.18, 4.45, cz - 0.18, 0.74, 0.22, 0.74, 0x6e4b31);
     paint.box(cx + 0.18, 0.45, cz - 0.18, 0.66, 0.9, 0.66, 0xa88a66);
   }
+  yield;
   steelLo.add(steel); steelHi.add(steel); plantsLo.add(oPlants); plantsHi.add(oPlants);
   paintLo.add(nPaint); paintHi.add(nPaint); concLo.add(nConc); concHi.add(nConc);
   // ------------------------------------------------------------------ the planted bed at the lot's west end
@@ -505,3 +516,4 @@ export function buildOutside(kit: Kit, m: BarMats, F: Frame, stalls: Stall[], sl
   }
   return { colliders: col, raised, ada };
 }
+export const buildOutside = (...a: Parameters<typeof buildOutsideSteps>) => finish(buildOutsideSteps(...a));

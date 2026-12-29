@@ -19,6 +19,7 @@
 //     rebuilds at a new people quality);
 //   - moods on bodies (walk speed, a slump when Low, the clips) and the crowd's reactions to the screens.
 // Nothing here is live and nobody is a real person: the crowd is simulated (a steady room while open) from seeds.
+import { finish, type Steps } from '../../engine/slices';
 import * as THREE from 'three';
 import { buildPerson } from '../../people';
 import { boothDuration } from '../../people/booth';
@@ -225,7 +226,7 @@ export class Crowd {
   // ------------------------------------------------------------------------------------------------ set-up
   /** the slots, the units, who sees which screen; the staff; then the room settles and the atlas is painted (before the
    *  first frame) */
-  attach(q: Quality) {
+  *attach(q: Quality): Steps {
     this.quality = q; this.pq = q === 'low' ? 'phone' : 'high';
     for (const s of this.c.venue.slots) { this.slots.set(s.id, s as Slot); if (s.seatId !== undefined) this.seatSlot.set(s.seatId, s.id); }
     // the jukebox's spot is the page's own (S2a's), not one of the venue's slots: the guests pick songs there too
@@ -262,31 +263,39 @@ export class Crowd {
       const seat = s.seatId !== undefined ? this.c.venue.seats[s.seatId] : null;
       this.sees.set(s.id, SCREENS.filter((sc) => this.life.screenInView(sc.id, s.x, s.z, seat ? seat.face : null)).map((sc) => sc.id));
     }
-    this.buildStaff(this.pq, true);
+    yield;
+    yield* this.staffSteps(this.pq, true);
+    yield;
     this.seed(1, true);
   }
   /** the staff bodies: the S2a bartender and server and S2b's house player are life's (at LOD 1); three more
    *  bartenders, two more servers, the host and the barback are built here at LOD 2 (all at load) */
-  private buildStaff(pq: 'phone' | 'high', first: boolean) {
+  private buildStaff(pq: 'phone' | 'high', first: boolean) { finish(this.staffSteps(pq, first)); }
+  private *staffSteps(pq: 'phone' | 'high', first: boolean): Steps {
     const L = this.life, C = this.c;
     // the S2a bartender and server and the house player are life's own (it rebuilds and frees them)
     const old = this.staff.filter((s) => s.role !== 'house' && s.body !== this.bartenders[0] && s.body !== this.servers[0]).map((s) => s.body.p);
     const keepB = this.bartenders.slice(1), keepS = this.servers.slice(1);
     this.bartenders = [L.bartender]; this.servers = [L.server];
     for (let i = 1; i < 4; i++) {
+      yield;
       // (off shift till the staff plan puts it on: then it starts at its own section's post)
       const job = (): void => { const b = new Bartender(C.F, L.clips, pq, 4101 + i * 17, 2); b.grid = C.grid; b.on = false; const kb = keepB[i - 1]; if (kb) { b.s = kb.s; b.on = kb.on; b.section = kb.section; } this.bartenders.push(b); };
       this.sched.run({ who: -100 - i, level: 2, quality: pq, reason: first ? 'fill' : 'switch', run: job }, -1, true);
     }
     for (let i = 1; i < 3; i++) {
+      yield;
       const home: P2 = SERVER_HOMES[i];
       const job = (): void => { const s = new Server(C.F, C.grid, L.clips, pq, 4207 + i * 22, 2, home); const ks = keepS[i - 1]; if (ks) { s.x = ks.x; s.z = ks.z; s.on = ks.on; } this.servers.push(s); };
       this.sched.run({ who: -110 - i, level: 2, quality: pq, reason: first ? 'fill' : 'switch', run: job }, -1, true);
     }
+    yield;
     const hostOn = this.host?.on ?? false, bbOn = this.barback?.on ?? false;
     this.sched.run({ who: -120, level: 2, quality: pq, reason: first ? 'fill' : 'switch', run: () => { this.host = new Host(C.F, L.clips, pq, 4421, 2); this.host.on = hostOn; } }, -1, true);
+    yield;
     this.sched.run({ who: -121, level: 2, quality: pq, reason: first ? 'fill' : 'switch', run: () => { this.barback = new Barback(C.F, C.grid, L.clips, pq, 4519, 2); this.barback.on = bbOn; } }, -1, true);
     L.bartender.grid = C.grid;
+    yield;
     // the S2a pair and the house player get their LOD 2 now (they were built at LOD 1); the crowd draws them by distance
     [L.bartender.p, L.server.p, L.house.p].forEach((p, i) => this.sched.run({ who: -130 - i, level: 2, quality: pq, reason: first ? 'fill' : 'switch', run: () => { const lvl = p.stats().lod; p.setLod(2); p.setLod(lvl as 0 | 1 | 2); } }, -1, true));
     for (const p of old) { C.scene.remove(p.group); this.disposeBody(p); }
@@ -590,7 +599,7 @@ export class Crowd {
     this.social.reset();
     this.applyStaff();
     this.settle(true);
-    if (first) this.paintAtlas('fill');
+    this.toPaint = first;
     return { seed: n, regulars: this.pool.regulars.length, groups: this.pool.groups.length, live: this.live, fillers: this.fillers.size };
   }
   /** the clock was set: the crowd settles at once (Lot 57's rule): closed, nobody; open, the live guests come to their
@@ -1658,6 +1667,9 @@ export class Crowd {
    *  2026-12-22) At the load the first frame builds and paints whoever its view can show and nobody else; the rest are the
    *  scheduler's, nearest first. Behind the sheet everyone live gets their LOD 2 body now. One unit is painted here, so the
    *  painting's shaders are ready whatever that frame draws */
+  /** the filler atlas before the first frame (main.ts, right after attach, in a turn of its own) */
+  paintFirst() { if (this.toPaint) { this.toPaint = false; this.paintAtlas('fill'); } }
+  private toPaint = false;
   private paintAtlas(reason: BuildReason) {
     let built = 0;
     this.cards.reset(this.pq === 'high'); this.whoIsHere(); this.dropTemp();

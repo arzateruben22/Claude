@@ -145,6 +145,7 @@ import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
 import type { Mounted } from '../onfoot/embed';
+import { STILL } from '../onfoot/engine/slices';
 import { LOT_START, ORIGIN as TAPROOM_ORIGIN, SITE as TAPROOM_SITE } from '../onfoot/lot57/coords';
 import { BAR_AISLE, BAR_ROAD, LOT57_ROAD, shownRoad, isVenueRoad as isVenueRoadLabel } from './venue-names';
 import { ARENA, ARENA_START, STASH_AT, TAG, TagRules, handsOver, saveTagRecord, tagRecord, tagTaught, type Actor, type Ring, type Side, type TagEvent } from './copsRobbers';
@@ -4669,6 +4670,7 @@ export class Game {
     const alpha = this.paused ? 1 : this.acc / DT;
     this.stream(1);
     if (this.city && this.walkCode.size < 2 && !this.venueState && (this.venueAllowed || this.tagCanPark)) this.preloadWalk();
+    this.walkAhead();
     this.car.rest(!!this.venueState, this.roadWet(), REDUCED_MOTION);
     this.car.update(this.paused ? 0 : dt, alpha, this.phys, this.input.c.brake > 0.05 && this.phys.gear > 0, this.time, this.loop.riding ? undefined : this.path);
     if (this.loop.pose(alpha, this.car.root)) { this.car.root.updateMatrixWorld(true); this.car.pool.scale.setScalar(1e-6); }      // (on the ribbon: whichever way up it is, and no headlight pool in the air past its edge)
@@ -6892,6 +6894,40 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private readonly walkCode = new Set<VenueId>();
   /** how wet the road under the car looks: the city's streets from dusk, the simulated rain anywhere */
   private roadWet() { return clamp(Math.max(this.city ? this.city.look.wet.value : 0, this.env.wet), 0, 1); }
+  // (2026-12-29, the owner on their iPhone: "it takes like 15 seconds to get off") the walk was built from Park on, so a Get out
+  // tapped soon after waited at the open door for all of it: 6 to 20 s here on Ultra. It is built on the way in now, a few ms of
+  // a frame while the car rolls, and only put where you stopped at Park (Mounted.place). It goes again when you drive on past.
+  private static readonly AHEAD = 1500;
+  private static readonly PAST = 1900;
+  private walkedAt: VenueId | null = null;
+  private readonly lots: { id: VenueId; x: number; z: number }[] = [{ id: 'lot57', x: -5140, z: -8340 }, { id: 'stoppage', x: -6621, z: -9343 }];
+  private walkAhead() {
+    if (this.venueState || this.footHost) return;
+    const { x, z } = this.phys, st = this.staged, far = (l: { x: number; z: number }) => Math.hypot(x - l.x, z - l.z);
+    const can = !!this.city && this.venueAllowed && !this.streetChase && !this.gpuGone();
+    const near = far(this.lots[0]) < far(this.lots[1]) ? this.lots[0] : this.lots[1];
+    if (st) {
+      const l = this.lots.find((v) => v.id === st.id)!;
+      if (!can || far(l) > Game.PAST || (near !== l && far(near) < 500) || (!this.paused && this.steps % 60 === 0 && st.open !== this.walkKey())) this.dropStaged();
+      return;
+    }
+    if (!can || this.paused || this.intro || this.starting || this.warming || this.swaps || this.still) return;
+    const l = near, d = far(l); if (d > Game.AHEAD) { this.walkedAt = null; return; }
+    const nearer = this.apart.id === l.id && this.apart.d - d > 0.02; this.apart = { id: l.id, d };
+    if (this.walkedAt === l.id) { if (d < 120) return; this.walkedAt = null; }
+    // (coming nearer, or in the lot already: not on the way out of it)
+    if ((d > 70 && !nearer) || (!this.settings.owner && !this.progress.canEnter(l.id))) return;
+    const own: { vs: Game['venueState'] } = { vs: null }, cross = this.makeCross(own); cross.held = true;
+    const host = this.footHostFor(); host.hidden = true;
+    this.keepWalk({ id: l.id, own, cross, host, mounted: this.mountFor(l.id, host, cross, true), open: this.walkKey(), card: !!this.car.door?.card?.() });
+  }
+  private apart: { id: VenueId | null; d: number } = { id: null, d: 0 };
+  /** ms of a frame the hidden walk may take: little while the car rolls (more of a longer frame, which it lengthens no more than a short one), more
+   *  at a walking pace, and most of it once the picture stands still */
+  private walkPace() {
+    const frame = this.fps > 0 ? 1000 / this.fps : 17, v = Math.abs(this.phys.vx);
+    return this.venueState ? STILL : v > 6 ? clamp(frame * 0.2, 3, 30) : clamp(frame * 0.3, 6, 40);
+  }
   private preloadWalk() {
     const {x,z} = this.phys;
     const id = Math.hypot(x+5140,z+8340) < 200 ? 'lot57' : Math.hypot(x+6621,z+9343) < 200 ? 'stoppage' : null;
@@ -6936,6 +6972,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     this.phys.park();
     this.car.snapshot(this.phys);
     this.lastVenueToast = 'Parked in Anaheim';
+    this.adoptWalk();
     if (auto) this.ev.toast('Auto-drive off: you have control', 'info');
     const vs = this.venueState;
     // Leave the first half second to the car settling on its springs.
@@ -7076,9 +7113,24 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   // at Get out, several seconds of work behind the head turn (measured: 7.4 s at Diamond Boulevard, frames up to 1.6 s
   // apart, on the suite's software renderer). It's now built as soon as you park, hidden and drawing nothing (the page
   // waits at CabinStep.canDrawLot), so Get out plays the step itself. Driving off drops it.
-  private staged: { vs: NonNullable<Game['venueState']>; cross: CabinStep; host: HTMLDivElement; mounted: Promise<Mounted>; open: string } | null = null;
-  private makeCross(vs: NonNullable<Game['venueState']>): CabinStep {
-    const app = this.host.parentElement, current = () => this.venueState === vs;
+  // (2026-12-29) or before, on the way in (walkAhead): `own.vs` is the park it belongs to, null while you still drive
+  private staged: { id: VenueId; own: { vs: Game['venueState'] }; cross: CabinStep; host: HTMLDivElement; mounted: Promise<Mounted>; open: string; card: boolean } | null = null;
+  private keepWalk(st: NonNullable<Game['staged']>) {
+    this.staged = st;
+    st.mounted.then((m) => { void m.ready.catch(() => {}); }, () => { if (this.staged === st) this.dropStaged(); });
+  }
+  /** you have parked: the walk built on the way in is this visit's, with your car where it stands and the lot as it is now */
+  private adoptWalk() {
+    const st = this.staged, vs = this.venueState; if (!st || !vs || st.own.vs) return;
+    // (a door card the cockpit had not made yet, another car or outfit, a round's stash: built again, as before)
+    if (st.id !== vs.vr.venue.id || this.tag || st.open !== this.walkKey() || (!st.card && !!this.car.door?.card?.())) { this.dropStaged(); return; }
+    st.own.vs = vs;
+    this.prepareWalkMemory();
+    const at = this.city?.lotArrival(st.id, this.phys), weather = this.env.currentWeather(), keep = this.driveListeners();
+    void st.mounted.then((m) => { if (this.staged === st || this.footHost === st.host) m.place(at, weather, keep); }, () => {});
+  }
+  private makeCross(own: { vs: Game['venueState'] }): CabinStep {
+    const app = this.host.parentElement, current = () => !!own.vs && this.venueState === own.vs;
     const cross: CabinStep = new CabinStep(this.camera, this.car.root, REDUCED_MOTION, () => {
       if (!current()) return;
       if (app) app.style.display = 'none';
@@ -7132,11 +7184,11 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   }
   // (the free Ultra try is for Free Drive: a venue walked into during it opens as it does for everybody)
   private walkQuality() { return venueQuality(tryRunning() && !ultraAllowed() ? 'low' : this.settings.quality, COARSE); }
-  private mountFor(vs: NonNullable<Game['venueState']>, host: HTMLElement, cross: CabinStep | undefined) {
-    const vid = vs.vr.venue.id;
+  private mountFor(vid: VenueId, host: HTMLElement, cross: CabinStep | undefined, ahead = false) {
     // Shared by staging at Park and an immediate Get out before its timer.
-    if (cross) this.prepareWalkMemory();
+    if (cross && !ahead) this.prepareWalkMemory();
     return mountVenue(vid, host, {
+      ahead, pace: () => this.walkPace(), rolling: () => !this.venueState,
       crossing: cross,
       onContextRestored: (rebuild) => this.onContextRestored(rebuild),
       car: this.shell, paint: this.paintNow(), quality: this.walkQuality(), clock: venueClock(this.settings.time), sky: this.settings.time,
@@ -7175,18 +7227,15 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
    *  away and built again now, not on the frame you get out */
   private restage() {
     const st = this.staged; if (!st || st.open === this.walkKey()) return;
-    this.dropStaged(); this.stageVenue(st.vs);
+    this.dropStaged(); if (st.own.vs) this.stageVenue(st.own.vs);
   }
   /** build the walk ahead, behind the parked car (Anaheim's step only; a members-only door you can't open is skipped) */
   private stageVenue(vs: NonNullable<Game['venueState']>) {
     if (!this.city || this.staged || this.footHost || this.venueState !== vs || vs.phase !== 'parked') return;
     if (!this.settings.owner && !this.progress.canEnter(vs.vr.venue.id)) return;
-    const cross = this.makeCross(vs); cross.held = true;
-    const host = this.footHostFor(); host.hidden = true;
-    const mounted = this.mountFor(vs, host, cross);
-    const st = { vs, cross, host, mounted, open: this.walkKey() };
-    this.staged = st;
-    mounted.then((m) => { void m.ready.catch(() => {}); }, () => { if (this.staged === st) this.dropStaged(); });
+    const own = { vs }, cross = this.makeCross(own); cross.held = true;
+    const host = this.footHostFor(); host.hidden = true; const id = vs.vr.venue.id;
+    this.keepWalk({ id, own, cross, host, mounted: this.mountFor(id, host, cross), open: this.walkKey(), card: true });
   }
   private dropStaged() {
     const st = this.staged; if (!st) return;
@@ -7194,6 +7243,8 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     st.cross.cancel();
     void st.mounted.then((m) => { try { m.dispose(); } catch { /* already gone */ } }, () => {});
     st.host.remove();
+    // (its textures' size and sharpness are the page's: the drive's own again)
+    if (st.own?.vs === null) configureTextures(capPreset(QUALITY[this.settings.quality], this.dev).texture, this.renderer.capabilities.getMaxAnisotropy());
   }
   async getOut(): Promise<boolean> {
     const vs = this.venueState;
@@ -7213,8 +7264,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // a walk built ahead while parked (stageVenue) takes the seat as it is now; else build it here, as before
     // (not one built at a graphics setting, with a character, an outfit, a car or a paint that has changed since)
     if (this.staged && this.staged.open !== this.walkKey()) this.dropStaged();
-    const st = this.staged && this.staged.vs === vs ? this.staged : null; this.staged = null;
-    const cross = st?.cross ?? this.makeCross(vs);
+    if (this.staged && this.staged.own.vs !== vs) this.dropStaged();
+    const st = this.staged; this.staged = null;
+    const cross = st?.cross ?? this.makeCross({ vs });
     cross.rebase(this.camera, this.car.root, this.car.hover?.sink ?? 0);
     cross.held = false;
     this.crossing = cross;
@@ -7225,7 +7277,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (this.tag?.visit) { this.tagFoot?.dispose(); this.tagFoot = mountTagFoot(host, (down) => this.tag?.visit?.round?.press(down), REDUCED_MOTION); this.tagFootShow(); }
     this.setFoot(true);
     try {
-      const mounted = await (st?.mounted ?? this.mountFor(vs, host, cross));
+      const mounted = await (st?.mounted ?? this.mountFor(vid, host, cross));
       if (!current()) {
         mounted.dispose(); void mounted.ready.catch(() => {}); return false;
       }
@@ -7331,6 +7383,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       this.venueState = null; this.tagCamBack();
       this.audio.start(); this.navNow(); return true;
     }
+    this.walkedAt = vs.vr.venue.id;                               // (on your way out: nothing is built again until you turn round)
     if (!fromFoot) this.dropStaged();
     vs.phase = 'returning'; this.navNow();
     if (fromFoot && cross) {
