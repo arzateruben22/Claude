@@ -1,5 +1,17 @@
 # Project OC: progress log
 
+## 2026-12-29, 12:50 PM PT: LIVE, Heat 5's own song and the street lamps in one piece (main `1798577423-6ec8`, V&V `1798577426-d5c5`)
+
+- **Heat 5's song** (the owner: "the edm take was goated"): `tools/heat5-music.py` cuts the approved take to its 40 bars (150 a minute, 64.000 s); `Score.ts` starts it
+  when the radio's shout ends, over the two chase tracks, and loops it until Heat 5 is over. Checked in the page: in the browser's own loop the second lap is the first,
+  sample for sample, with 0.1 ms under -60 dBFS at the seam; at Heat 5 it is full within 3 s of the shout, the other two at 0, and it stops with the run.
+  `tests/heat5-shout.mjs` 12 of 12. Not heard on an iPhone. Chad's spoken line was built and taken out the same day (the owner); its takes are in
+  `owner-refs/audio/heat5-line-2026-12-29/`, and a `radio/heat5-chad.mp3` would bring it back.
+- **"A flickering in the top right corner"**: OPEN until the owner says. Found and fixed there: the freeway's light standards (right side only, every 66 m) were three loose
+  dark pieces, the arm sloping the wrong way; now one, in a lighter grey (`road/props.ts`). The frame-to-frame blink up there fell only about 4 to 17 %, so this may not
+  be all the owner saw; nothing else blinked there in Chromium (the page's own layers, the sky, day, night, the running clock, 130 and 260 mph). Asked for a screen recording.
+- Tour of the live files: no page errors. NOT RUN: the full suite, the transition tests on this build, anything on an iPhone.
+
 ## 2026-12-29, 1:37 AM PT: LIVE, dusk getting in and out, and the Vespera's hitch (main `1798537039-f460`, V&V `1798537043-cc6c`)
 
 f7df7b8bb (one light on both sides of the door, late afternoon to dark) and 36cebf17f (the Vespera's body built in steps) joined
