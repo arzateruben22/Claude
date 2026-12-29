@@ -2803,3 +2803,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~11:59 PM PT: "Okay just finish up any task already". So: finish and join what is in flight; start nothing new.
 - **2026-12-29, ~8:15 AM PT:** "What can chat be doing ?" (ChatGPT). Suggested: the game's website and a check of the English and
   Spanish listings, one zip: `briefs/chatgpt-website-2026-12-29.md`. Its Cops & Robbers work is back as PR #67, not looked at here yet.
+- **2026-12-29, after the website prompt:** "What about rendering graphics still ?" Read as: can ChatGPT still help with graphics. Answered:
+  target pictures yes (daytime police chase, the night road facing away from the moon, the view behind in a night chase), the
+  game's own graphics code no; the Ultra upgrade stays paused until the owner says go.
