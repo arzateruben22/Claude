@@ -92,7 +92,7 @@ import { RadioCard } from './RadioCard';
 import { Notices } from './Notices';
 import { StreetPrompt } from './StreetPrompt';
 import { powerTip, powerTipDone, POWER_TIP_MS } from './powerTips';
-import { NoticeQueue, type Prio, type Tone } from './notices';
+import { NoticeQueue, type Prio, type Tone } from './noticeQueue';
 import { Messages, unreadCount } from './Messages';
 import { RadialMenu, RadialPick } from './RadialMenu';
 import { DeviceTest, beginDeviceTest, prepareDeviceTest } from './DeviceTest';
@@ -292,7 +292,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const [result, setResult] = useState<Result | null>(null);
   const ridden = TEST_RIDE && !!result?.testRide;                 // (the owner's test ride: its card claims nothing)
   const chase = pursuitResult(ridden ? null : result);
-  // every pop-up notice goes through one queue: one on screen at a time, by priority (notices.ts, Notices.tsx)
+  // every pop-up notice goes through one queue: one on screen at a time, by priority (noticeQueue.ts, Notices.tsx)
   const notices = useMemo(() => new NoticeQueue(), []);
   const [hudOn, setHudOn] = useState(true);
   // Pursuit's intro (game/pursuitIntro.ts): which part is up; the HUD and the controls wait under it
@@ -421,7 +421,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
     if (up) up.click(); else closeSheet();
   };
 
-  // (kind: good / bad / info; the priority follows from it unless given: notices.ts prioOf)
+  // (kind: good / bad / info; the priority follows from it unless given: noticeQueue.ts prioOf)
   const toast = useCallback((text: string, kind = 'info', prio?: Prio, ms?: number) => {
     notices.push(text, (kind === 'good' || kind === 'bad' ? kind : 'info') as Tone, { prio, ms });
   }, [notices]);
@@ -560,7 +560,7 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const inMenu = screen === 'menu' && !directTitle && (!busy || tagWait) && !error;
   // the menu has its own picture, so the live freeway behind it isn't drawn (not while the graphics check measures it)
   useMenuCover(game, screen === 'menu' && !error && !loadingOn && !bench && !benchBoot);
-  // in a drive the queue rations rewards and tips (notices.ts quiet)
+  // in a drive the queue rations rewards and tips (noticeQueue.ts quiet)
   useEffect(() => { notices.quiet = !inMenu; }, [notices, inMenu]);
   // The graphics check: on this device's first run it starts on its own on the menu (about 5 s, Skip on its card); Settings
   // runs it again. Run on its own it only measures: the preset stays (Retro Low for a new player, owner 2026-11-16) and

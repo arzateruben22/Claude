@@ -66,8 +66,10 @@ await check('one card is there for a screen reader and the Tab key, the one in t
     said.push(`${tree[0]}: ${stops.length} stops`);
   }
   // a tap on a neighbour's edge still goes to it
-  await car('vela-e'); const b = await p.evaluate(() => { const r = document.querySelector('.car-track > .centred + .gcell').getBoundingClientRect(); return [r.left + 6, r.top + 150]; });
-  await p.touchscreen.tap(b[0], b[1]); await p.waitForFunction(() => document.querySelector('.car-track > .centred').dataset.car === 'rossini-corsa');
+  // (the row goes by rarity since 2026-12-28, so the card after the Vela E is whichever Epic is first: the neighbour is read, not named)
+  await car('vela-e'); const b = await p.evaluate(() => { const n = document.querySelector('.car-track > .centred + .gcell'), r = n.getBoundingClientRect(); return [r.left + 6, r.top + 150, n.dataset.car]; });
+  expect(b[2] && b[2] !== 'vela-e', `no card after the Vela E: ${b[2]}`);
+  await p.touchscreen.tap(b[0], b[1]); await p.waitForFunction((id) => document.querySelector('.car-track > .centred').dataset.car === id, b[2]);
   return said.join('; ') + '; a tap on the next card\'s edge goes to it';
 });
 

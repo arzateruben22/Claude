@@ -26,4 +26,4 @@ If we change this policy, we'll post the updated version here and change the eff
 
 ## Contact
 
-For privacy questions, email [SUPPORT EMAIL].
+For privacy questions, email ocultrasupport@gmail.com.

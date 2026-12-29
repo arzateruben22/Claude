@@ -2739,3 +2739,40 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   by themselves, fast. Asked of the main chat: how long a whole day should take. The main chat's advice: 24 minutes (one game
   hour a minute), night the longer share, each session starting near sunset; built as one number so the owner can change it.
   Kept on purpose: the map data credit (the licence requires it), moved out of the panel to the credits.
+- ~4:56 PM PT: "Sounds good apply immediately!!" to the 24-minute day (night the larger share, sessions starting before sunset),
+  HD not offered, the Clock row gone, the map credit moved to the credits, venues open at every hour. The owner's yes.
+- ~5:00 PM PT: a third zip from ChatGPT ("OC-Ultra-Garage-Sienna-Chad.zip"), saved under `images/chatgpt-launch-2026-12-28/`:
+  `11-chad-hair/` (Chad's card and eight head views: sleek, combed back, tight fade, no earrings: the target for round 3),
+  `12-chad-hands/` (Chad's hands at the wheel: straight, left, right, open push; a plain silver watch), the store frame
+  "Build your garage" (replaces "Six cars to earn"), and Sienna with cream soles (replaces the red-soled pictures).
+- ~5:02 PM PT, on the menu film's recording: "Looks good but just make it play immediately". The film is approved; it must be
+  moving the moment the menu shows (today the first picture is asked for about half a second after the menu and then has to
+  download). Follow-up job after the film's review: fetch the chosen car's first shot while the game is still loading.
+- ~5:22 PM PT, on the before/after of Chad's getting-out hand: "Chads arms look skinny". His sleeve and forearm in the get-out
+  view get the thickness of his rebuilt body (helper 5); the same complaint at the wheel is in the hands job (wf_b9461aa5-e37).
+- ~5:27 PM PT: the name on the Apple Developer account is "Ruben Arzate" (the owner's screenshot, not saved: it shows an
+  Apple ID). "Yes" to putting that name in the privacy policy as the developer. Asked: "is there an email i can make for this
+  game For all Inquiries etc". Advice given: a new free mailbox for the game only; still open until they send the address.
+- 5:51 PM PT: the game's public support address is ocultrasupport@gmail.com ("OC Ultra Support"), made by the owner for the
+  App Store listing, the privacy policy and all inquiries. In the launch papers now.
+  - Checked, 5:30 PM PT: no. Neither car is a case item. The cases' pool (`src/ultra/rules.ts` POOL) holds two things that
+    drive, the Tempesta and the OC Halo, both Epic; the OC Vespera is a `collection` item with no tier, granted for holding
+    Aurora and Black Crown (those two stay Ultra case items), and the Rovente is in no ledger list at all: it comes only
+    with the Chad Pack. The two badges live in `src/ui/garage/badges.ts`, which only the Garage reads. So the change moved
+    no chance, no odds line and no price: 60 / 30 / 9 / 1 % and every pool as before.
+  - Done as asked: the Garage's row and cards go Common, Rare, Epic, Ultra, the rarest last, and within a tier the order
+    they had (by speed; a body after its car). "What the badges mean" now says Epic "Collections, pack colours, Founders'
+    Road, and Epic case items" and Ultra "Numbered, a pack's car, or an Ultra case item" (it said "Packs, ..." and "... or
+    made from Ultra items", which the two new badges would have made untrue). Not changed, for the owner to say: the menu's
+    own row of cars on the Race page still goes by speed with the car you drive first.
+- ~6:07 PM PT, after trying the 6:03 PM links: "Okay it's slightly faster but still a little slow, getting in the car works
+  quick though and ultra doesn't seem to be lagging. Prioritize the new Home Screen asap!!" (The get-out and Ultra fixes were
+  not on the links yet when they tried.) The menu film goes first.
+- ~6:15 PM PT: a fourth zip from ChatGPT ("OC-Ultra-Launch-Extras.zip") with "Speed it up!!!!!". Saved under
+  `images/chatgpt-launch-2026-12-28/`: `13-exit-hands/` (a hand flat on the door sill, man and woman, day and night: the
+  target for the getting-out hands), `14-sky/` (eight times of day from the seat, with hex colours for sky, horizon and
+  road: the target for the fast day and night), `15-social/` (five square post pictures); and
+  `launch/store-listing-es-MX.txt` (the Spanish listing, not yet checked against the English one).
+- ~6:44 PM PT: "Prioritize fast day and night and getting out under 3 seconds". Both go ahead of Chad's hair and the hands.
+  Helper 4 joins the fast clock with helper 7's dusk repair and tests getting out at the session's start time; helper 6 pushes
+  the get-out speed-up as soon as transitions, getout-doors and no-new-programs pass.

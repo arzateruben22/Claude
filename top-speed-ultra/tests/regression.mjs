@@ -4814,7 +4814,9 @@ await group('progression', async (use) => {
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
     // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
     // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, with its own way to unlock and no lock line or Drive until it is)
-    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', ...(HALO_ON ? ['oc_halo'] : []), 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
+    // (owner, 2026-12-28: "let's display these in order of rarity and make rovente ultra and the vespera epic instead": Common, Rare, Epic, Ultra, and
+    // within a rank the order above; this player's OC Hypercar is the standard one, Epic, so the Rovente, Ultra, is last)
+    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', ...(HALO_ON ? ['oc_halo'] : []), 'rossini-corsa', 'oc_vespera', 'oc-hyper', 'rossini-scarlatta']), `the cars' order, by rarity, then slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.halo === +HALO_ON, `the OC Halo's own way to it, while its switch is on: ${r0.halo}`);   // (as the OC Vespera: no lock line or Drive until it is yours)
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
@@ -8329,7 +8331,7 @@ await group('phone', async (use) => {
     return out.join('; ');
   });
   // The pop-up notices (owner, 2026-12-17: "make the pop ups more organized and aesthetic with the screen menu";
-  // src/ui/notices.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
+  // src/ui/noticeQueue.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
   // screen at a time, critical > result > reward > info and first in, first out within a priority, in one place that
   // never covers the speed, the pedals, the steering, the heat rail or the item and Jump keys, inside the iPhone's safe
   // areas (tests/safe-areas.mjs), a fade only with reduced motion. Each in its own phone context (390 x 844 and 844 x
@@ -8364,7 +8366,7 @@ await group('phone', async (use) => {
     return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
   };
   const noticeGeometry = (pg, band) => game(pg, noticeGeometryInPage, band);
-  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: notices.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
+  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: noticeQueue.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
     const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
     const out = [];
     for (const [w, h] of [[390, 844], [844, 390]]) {
@@ -8503,7 +8505,7 @@ await group('phone', async (use) => {
         expect(errs.length === 0, errs.slice(0, 2).join(' | '));
         if (rm === 'no-preference') {
           // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it.
-          // The game's own station notice lives 1.6 s (notices.ts durationOf), so it is raised, awaited and measured
+          // The game's own station notice lives 1.6 s (noticeQueue.ts durationOf), so it is raised, awaited and measured
           // in ONE page call, as soon as its 0.26 s slide-in is over: with a fixed 400 ms wait and two more round
           // trips, a loaded machine read the page after the notice had gone ("radio open: n 0", traced 2026-12-21)
           await game(pg, () => { window.__notices.clear(); document.querySelector('.tbtn.radio')?.click(); });

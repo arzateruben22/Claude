@@ -10,7 +10,7 @@
 // region; its eyebrow and ×N count are CSS-drawn and the card's words are aria-hidden, so neither is read twice; the
 // close button stays a real button for keyboard and switch users. The card's text content is the line as given.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { LABEL, split, type NoticeQueue } from './notices';
+import { LABEL, split, type NoticeQueue } from './noticeQueue';
 import { Ico } from './Icons';
 import './notices.css';
 

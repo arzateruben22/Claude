@@ -30,6 +30,13 @@ The first real check is the oldest iPhone the owner wants to support, in Xcode's
 | Self-hosted fonts (12 woff2) | 0.24 MB | 0.2 MB |
 | Images (17 webp, 1 png) | 0.6 MB | 0.4 MB |
 
+Beside the file, since 2026-12-28: `www/film/`, the menu's film, 40 animated pictures, **23.6 MB** in all (about 3 MB a car, eight
+cars). None of it is in the page: the page itself grew by 4,852 bytes of code (measured on the web one-file build, 22,268,832 to
+22,273,684 bytes), and nothing of the film is read before the menu is up (`tests/home-street.mjs`). One shot (0.3 to 0.85 MB) is
+held as a picture at a time and at most two cars' files are kept (about 6 MB). **Not measured on an iPhone:** what Safari holds
+while an animated WebP plays, and whether it plays once and from its first frame as Chromium does. Measure it in Xcode's memory
+gauge with the rest; if it costs too much, take the film out of the app by not copying `www/film/` (the menu then keeps its still).
+
 ## At the menu, after boot
 
 | Measure | Value |
