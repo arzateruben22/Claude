@@ -2864,3 +2864,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   and the Founders Package $4.99. The OC Hypercar is a black silhouette named "???", locked, no price, no way to earn it shown; its miles and chases are counted all the
   same. The numbered 333 ($24.99) opens it in the first big update with gems, Club, Pass and paid cases. Replaces "everything from the very first launch" of the same day.
   Chad and the Rovente are now in version 1's public material.
+- **2026-12-29:** "Should we also block off driving in streets ? Until the next big major update to include live servers for Vega and vinnies etc" (a question; recommended keeping the streets
+  and Vega & Vinnie's open: they need no server, picture 5 shows them, and Chad is seen on foot there. Open until the owner says otherwise).
