@@ -1,22 +1,27 @@
 // The hands out of the owner's picture (owner, 2026-12-28: "Hands should look like this"; src/onfoot/blocky/picture-hands.ts, tools/hands-picture). No browser: each
-// driver's made mesh as the game reads it, and the arms as the car builds them with and without it.   node tests/picture-hands.mjs
+// driver's made mesh as the game reads it, and the arms as the car builds them with and without it. Only Chad and Luna have them (owner, 2026-12-28, ~4 PM PT:
+// "put everyone except [them] back to the block style"): theirs are built by picture-arms.ts, everybody else's by arms.ts as before.   node tests/picture-hands.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto'; import { build } from 'esbuild';
 globalThis.matchMedia = () => ({ matches: false }); globalThis.localStorage = { getItem: () => null, setItem() {} };
 const code = await build({ stdin: { resolveDir: process.cwd(), loader: 'ts', contents: `
-  export { armLookOf, buildBlockyArms } from './src/onfoot/blocky/arms'; export { characterLook } from './src/game/drivers'; export { change, defaults } from './src/ultra/wardrobe/outfits';
+  export { armLookOf, buildBlockyArms } from './src/onfoot/blocky/arms'; export { buildPictureArms, usesPicture } from './src/onfoot/blocky/picture-arms'; export { CAST_IDS } from './src/onfoot/cast'; export { characterLook } from './src/game/drivers'; export { change, defaults } from './src/ultra/wardrobe/outfits';
   export { hasPicture, pictureFit, pictured, pictureData } from './src/onfoot/blocky/picture-hands'; export { WHEEL_AT, WHEEL_TILT, EYE } from './src/preview/spec'; export { Vector3, Quaternion } from 'three'; export { rimFor } from './src/onfoot/blocky/rims';` },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}', __HALO__: 'true' }, loader: { '.webp': 'empty', '.png': 'empty', '.jpg': 'empty' } });
 const M = await import('data:text/javascript;base64,' + Buffer.from(code.outputFiles[0].text).toString('base64'));
 const WOMEN = ['leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'luna'], WHO = M.pictured();
 // (the two drivers without a name, `driver-m` and `driver-f`, are nobody of the cast: the game gives them a look by presentation alone)
 const lookOf = (id, wear) => id.startsWith('driver') ? M.armLookOf(null, M.characterLook('closer', '', id === 'driver-f' ? 'f' : 'm', 1).look) : M.armLookOf(id, M.characterLook('closer', id, WOMEN.includes(id) ? 'f' : 'm', 1).look, wear ? M.change(M.defaults(), wear, 'classic') : undefined);
-const arms = (id, o = {}) => M.buildBlockyArms({ look: lookOf(id), quality: 'high', rim: 'shared', roundTach: true, ...o });
+// (`picture`: as the car chooses, PlayerCar.ts: the picture's builder where this look at this quality has a picture, the block style's everywhere else)
+const arms = (id, { picture = false, ...o } = {}) => { const a = { look: lookOf(id), quality: 'high', rim: 'shared', roundTach: true, ...o }; return picture && M.usesPicture(a.look, a.quality) ? M.buildPictureArms(a) : M.buildBlockyArms(a); };
 const mesh = (A, name) => A.group.children.find((m) => m.name === name);
 const sum = (A) => { const h = createHash('sha1'); for (const m of A.group.children) if (m.isMesh) { h.update(m.name); h.update(Buffer.from(m.geometry.attributes.position.array.buffer)); h.update(String(m.geometry.drawRange.count)); } return h.digest('hex'); };
 const raw = (s) => Uint8Array.from(Buffer.from(s, 'base64'));
 
-test('Chad has picture hands; nobody is listed without a mesh and a fit', () => {
-  assert.ok(WHO.includes('chad'));
+test('Chad and Luna have picture hands and nobody else does; neither is listed without a mesh and a fit', () => {
+  assert.deepEqual([...WHO].sort(), ['chad', 'luna']);
+  // (everyone the game can seat, and the two drivers without a name: on High and on Low, only those two are given to the picture's builder)
+  for (const id of [...new Set([...M.CAST_IDS, ...WOMEN, 'chad', 'tyrone', 'jordy', 'mateo-reyes', 'danny-tran', 'marcus-bell', 'driver-m', 'driver-f'])]) { let look; try { look = lookOf(id); } catch { continue; }
+    assert.equal(M.usesPicture(look, 'high'), id === 'chad' || id === 'luna', `${id} on High`); assert.equal(M.usesPicture(look, 'phone'), false, `${id} on Low`); }
   for (const id of WHO) { assert.ok(M.hasPicture(id), id); const f = M.pictureFit(id); assert.equal(f.wrist.length, 2); assert.ok(f.wrist[0][0] > 0.1 && f.wrist[1][0] < -0.1, `${id}: the right wrist is right of the hub and the left one left of it`); }
 });
 
@@ -89,5 +94,22 @@ test('every other rim: from the seat the picture hand covers that rim at the gri
     }
     for (const kind of ['scarlatta', 'thin', 'halo']) assert.ok(Math.abs(on[kind].out - on.shared.out) < 0.004, `${id}, ${kind}: the fingers pass the rim's outer edge by ${(on[kind].out * 1000).toFixed(1)} mm, on the rim they were made for by ${(on.shared.out * 1000).toFixed(1)} mm`);
     console.log(id, Object.entries(on).map(([k, v]) => `${k}: covers ${(v.cover * 100).toFixed(0)} %, past the outer edge ${(v.out * 1000).toFixed(1)} mm`).join('; '));
+  }
+});
+
+// (owner, 2026-12-28: "Hands still need to be fixed", the push of an ability. The open hand is cut out of the owner's own picture of it, tools/hands-picture/open.py, and takes the
+// closed one's place: no hand with fingers is drawn in a push)
+test('the open push hand: one closed mesh a hand long, in its own picture, and the arms carry it unseen until it is asked for', async () => {
+  for (const id of WHO) {
+    const d = (await M.pictureData(id)).open; assert.ok(d, `${id}: no open hand`);
+    const P = new Uint16Array(raw(d.pos).buffer), U = new Uint16Array(raw(d.uv).buffer), I = new Uint16Array(raw(d.idx).buffer);
+    assert.equal(P.length, d.verts * 3, id); assert.equal(U.length, d.verts * 2, id); assert.equal(I.length, d.tris * 3, id); assert.ok(d.tris <= 5000 && d.size[0] <= 1024 && d.size[1] <= 1024, `${id}: ${d.tris} triangles, texture ${d.size}`);
+    const E = new Map(); for (let t = 0; t < d.tris; t++) for (let e = 0; e < 3; e++) { const k = I[t * 3 + e] + ':' + I[t * 3 + (e + 1) % 3]; E.set(k, (E.get(k) ?? 0) + 1); }
+    let open = 0; for (const [k, c] of E) { const [a, b] = k.split(':'); if (c !== 1 || E.get(b + ':' + a) !== 1) open++; } assert.equal(open, 0, `${id}: ${open} open edges`);
+    // (the hand's own frame, mm: the wrist at 0, the fingers down -z, the forearm's stub up it; 15 to 21 cm from the wrist to the middle finger's tip, 9 to 14 across with the thumb out)
+    const lo = d.lo, hi = d.lo.map((v, k) => v + d.span[k]); assert.ok(-lo[2] > 150 && -lo[2] < 210 && hi[2] > 30 && hi[2] < 60, `${id}: from ${lo[2].toFixed(0)} to ${hi[2].toFixed(0)} mm along the arm`); assert.ok(hi[0] - lo[0] > 90 && hi[0] - lo[0] < 140, `${id}: ${(hi[0] - lo[0]).toFixed(0)} mm across`); assert.ok(hi[1] - lo[1] < 45, `${id}: ${(hi[1] - lo[1]).toFixed(0)} mm thick`);
+    const A = arms(id, { picture: true }), om = mesh(A, 'skin-picture-open'); assert.ok(om?.isSkinnedMesh, `${id}: no open hand on the arms`); assert.equal(om.skeleton, mesh(A, 'sleeves').skeleton, `${id}: not on the arms' own bones`);
+    assert.equal(om.geometry.drawRange.count, 0, `${id}: drawn before it is asked for`); assert.ok(om.visible && om.material.map, `${id}: not in the scene with a picture from the start`);
+    A.setPose('push'); for (let i = 0; i < 40; i++) A.setWheelAngle(0, 1 / 30); assert.equal(om.geometry.drawRange.count, 0, `${id}: drawn before its own picture has come`); A.dispose();
   }
 });

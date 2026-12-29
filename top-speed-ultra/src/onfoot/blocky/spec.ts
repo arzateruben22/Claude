@@ -78,7 +78,7 @@ export interface Look {
     /** a cut stone in each ear, in a setting of this colour (Chad, only his) */
     diamondStuds?: number;
     /** `diamonds` (Chad from 2026-12-21, only his): the dress watch set with stones (watch.ts) instead of a band and a face */
-    watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean; strap?: 'woven' | 'mesh'; body?: number };
+    watch?: { band: number; face: number; side: 'L' | 'R'; diamonds?: boolean };
     /** a thin fitness band with a small plain screen (our own, no mark) */
     fitBand?: { band: number; face: number; side: 'L' | 'R' };
     bangle?: { color: number; side: 'L' | 'R' };
@@ -113,7 +113,7 @@ export const LOOKS: Record<FaceId, Look> = {
     outer: { kind: 'overshirt', color: 0x6b7851, sleeve: 'shortRolled', pockets: 'chest1', buttons: 0x55613f },
     bottom: { kind: 'chinos', color: 0x8a8f95 },
     shoes: { kind: 'sneakers', color: 0xf2f2f2, sole: 0xffffff },
-    acc: { glassesArms: 0x8f959b, watch: { band: 0x5d6570, face: 0xf4f4f2, side: 'L', strap: 'woven', body: 0x747a82 } },
+    acc: { glassesArms: 0x8f959b, watch: { band: 0xb0b5bb, face: 0xf7f7f7, side: 'L' } },
   },
   // Marcus ("Marcus lifeguard character sheet"): Skin #4B2E1F · Beard #201C1B · Sunglasses #292A2D · Henley #BEC4CA ·
   // Button #FFFFFF · Shorts #C9B184 · Sandals #6B4A3B · Sandal sole #3E2B22. Bald, small block ears; a full black beard

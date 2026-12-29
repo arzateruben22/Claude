@@ -70,7 +70,10 @@ def scene(size, mark_w, glow_y):
 
 def main():
     (HERE / 'assets').mkdir(exist_ok=True)
-    icon = scene(1024, 880, 1024 * 0.56)
+    # The icon is the owner's pick (2026-12-28: the police lights in the mirror,
+    # owner-refs/images/chatgpt-launch-2026-12-28/05-4-in-pursuit.png). It is copied, never drawn here.
+    src = HERE.parent / 'owner-refs' / 'images' / 'chatgpt-launch-2026-12-28' / '05-4-in-pursuit.png'
+    icon = Image.open(src).convert('RGB').resize((1024, 1024))
     icon.save(HERE / 'assets' / 'icon-1024.png', optimize=True)
     appicon = HERE / 'ios' / 'App' / 'App' / 'Assets.xcassets' / 'AppIcon.appiconset' / 'AppIcon-512@2x.png'
     if appicon.parent.exists():

@@ -2656,3 +2656,60 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   with that key: the tables from the first to the last setup file exist and refuse anonymous reads. The publishable key is not in
   the repository; it goes in as a build setting when live mode is turned on. Still to do, on the owner's Mac: the server functions
   and their secrets. Live mode stays off until the owner says so.
+
+## Chad's skeleton (2026-12-28, ~12:50 PM PT)
+- Asked "Do you want me to change his skeleton so the arms and hands match your picture?": "Yes fix his skeleton so the arms match".
+  For Chad only. Brief: `briefs/chad-closer-2026-12-28.md`, round 2.
+
+## Launch material from ChatGPT (2026-12-28, ~2:20 PM PT)
+- The owner sent a zip made with ChatGPT from the main chat's prompt: a privacy policy draft and App Store listing text
+  (`owner-refs/launch/`), four-view sheets of Danny, Jordy, Kate and Tyrone, an open push hand from the seat, and four icon ideas
+  (`images/chatgpt-launch-2026-12-28/`). Drafts: nothing chosen yet. The push hand is added to the hands brief as its target.
+  Earlier, ~1:50 PM, the owner asked what Locked In does and what ChatGPT could be doing ("Well send me a prompt", "Bro all in one go").
+- ~2:25 PM PT: "Go with the police lights icon". `images/chatgpt-launch-2026-12-28/05-4-in-pursuit.png` is the app icon
+  (`ios-app/assets/icon-1024.png` and the Xcode icon set). `npm run icons` would draw the old mark over it: the script now leaves the icon alone.
+
+## Jordy, Danny, Tyrone and Kate: targets (2026-12-28, ~2:35 PM PT)
+- The owner sent a second zip made with ChatGPT (`images/cast-targets-2026-12-28/`): a card and a four-view sheet each for Jordy
+  (`mateo-reyes`), Danny, Tyrone (`marcus-bell`) and Kate, in the smooth style of the Leila and Jessica cards, and asked: "How doable
+  is this ?". Answered: doable the way Chad was rebuilt; queued behind Leila and Jessica, not started until the owner says go.
+  The first, blocky sheets in `images/chatgpt-launch-2026-12-28/03-*.png` are superseded.
+- ~2:08 PM PT: "To speed this up - let's just do Jordy and Tyrone. And Kate and Jessica". Brief `briefs/cast-closer-2026-12-28.md`.
+  Danny waits. Leila was already two hours into her build beside Jessica and is left to finish (the main chat's call; told the owner).
+- ~2:14 PM PT: "Okay drop Jessica and just do Kate and Leila". Jessica's rebuild stopped (her unfinished work stays uncommitted in
+  the `jessica` worktree, not joined). In work: Leila, Kate, and Jordy and Tyrone from the message before (not withdrawn; asked the owner).
+- ~2:17 PM PT: "SPEED IT!!!!". Read in session as: the machine was the brake (ten jobs on four cores). Jordy and Tyrone stopped
+  (not named in the owner's last pick; their half hour of work is uncommitted in worktrees `jordy` and `tyrone`); Kate handed to
+  helper 3 on its own machine; Leila, the hands, the menu film, the iPhone purchases and Chad's skeleton keep this one.
+- ~2:18 PM PT: a four-view picture of Leila (`images/leila-jessica-target-2026-12-28/leila-four-views.png`), added to her brief.
+- 2:23 PM PT: "I need everything ready by 5pm, ur table 5.2 Dammnit!!!! And I'm on ULTRACODE!!!!". The deadline for today's open
+  pieces is 5:00 PM PT: the iPhone app ready for Xcode, the hands, the menu film, Chad, Leila, Kate. (The main chat had written
+  some times an hour late in its replies between 2:08 and 2:20 PM; the entries above carry the clock's times.)
+- ~2:40 PM PT: "I'll get back to that later" (on the three open launch questions: the public support email, the name on the Apple
+  Developer account for the privacy policy, and the answer to Apple's loot box question). Left open; not asked again today unless
+  the app is otherwise ready to submit.
+- 2:42 PM PT (main chat, no owner word): Kate's first look from helper 3 (30 minutes, its own machine) was far ahead of two hours
+  on this machine, so Leila moved to helper 4 the same way and the Leila job here was stopped.
+- ~2:52 PM PT, on Kate's second look: "And will clothes fit accordingly?" Read as a requirement for every rebuilt character: all
+  wardrobe outfits must fit the new body and keep the new head and hair. Sent to helper 3 (Kate) and helper 4 (Leila).
+- ~3:06 PM PT: "Yes" to "Should I rewrite that test (tests/kate-look.mjs) for her new look?". The old test checked the 21 Dec Kate
+  (long straight hair, gym set), which the owner's pictures of today replace. Helper 3 rewrites it for the new look, as strict.
+- ~3:40 PM PT, on a crop of Kate's outfit sheet showing the two Muse outfits (aurora_shift_set, high_tide_set;
+  `images/kate-outfits-2026-12-28/muse-outfits-owner-crop.jpg`): "Remake those to look more princess like - e.g. glass heels etc."
+  Read as: those two outfits become princess looks of our own design (a gown shape, a tiara, glass heels and the like), no copy of
+  any existing princess. Done on Kate first (helper 3); whether Luna's versions of the same two outfits change too is asked.
+- 3:49 PM PT, on a screenshot of the Driver page (`images/kate-outfits-2026-12-28/driver-page-owner-screenshot.png`): "Make Kate
+  have the same pose as the rest". Her card picture gets the same three-quarter view and framing as the other cards. Helper 3, first.
+- ~3:53 PM PT, a question, not yet a decision: "Idk should we keep the Roblox style on everyone except Chad and Luna so they feel
+  more premium ?" The main chat's advice: yes (premium reads at a glance; one style per tier; the free cast's rebuilds are
+  unfinished), at the cost of Kate going back to her block look and Leila's rebuild stopping, both kept on their branches
+  (helper 3 `claude/v117-helper-3`, helper 4 `claude/v117-helper-4`). Asked the owner to confirm; helpers keep working meanwhile.
+- ~3:57 PM PT: "Okay pause everything with the switch". Read as: pause all work on moving the free cast to the smooth style.
+  Helpers 3 (Kate) and 4 (Leila) told to stop and push; the princess outfits and Kate's card retake wait too. Kate's smooth
+  look stays on the links as it is (live since 3:42 PM) until the owner says switch back or carry on. Chad, Luna, the hands,
+  the menu film and the iPhone app are not part of this and continue.
+- ~4:00 PM PT: "Okay out everyone except back to the block style and make sure Chad and Lunas hands look good now". Read as: put
+  everyone except Chad and Luna back to the block style (Kate goes back on the links; Leila's, Jessica's, Jordy's and Tyrone's
+  rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
+- ~4:03 PM PT: "And finish up the home screen". Read as: the main menu with its film (the cinematic night drive at the top,
+  the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.

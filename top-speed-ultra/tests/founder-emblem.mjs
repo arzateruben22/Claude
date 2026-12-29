@@ -33,7 +33,7 @@ const check = async (name, fn) => {
   catch (e) { fails++; console.log(`  FAIL  ${name}  ${e.message}`); }
 };
 const expect = (ok, msg) => { if (!ok) throw new Error(msg); };
-const bundle = async (contents, root = ROOT, extra = {}) => (await build({ stdin: { resolveDir: root, contents }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}', __IOS_APP__: 'false' }, loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl', '.woff2': 'dataurl' }, ...extra })).outputFiles[0].text;
+const bundle = async (contents, root = ROOT, extra = {}) => (await build({ stdin: { resolveDir: root, contents }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{}', __IOS_APP__: 'false', __SAYS_TEST__: 'true' }, loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl', '.woff2': 'dataurl' }, ...extra })).outputFiles[0].text;
 const load = async (contents, root) => import('data:text/javascript;base64,' + Buffer.from(await bundle(contents, root)).toString('base64'));
 // a canvas that answers every call and draws nothing (the cockpit paints its textures as it is built)
 const g2d = new Proxy({ measureText: (s) => ({ width: s.length * 8 }), createLinearGradient: () => g2d, createRadialGradient: () => g2d, createConicGradient: () => g2d, createImageData: () => ({ data: new Uint8ClampedArray() }), getImageData: () => ({ data: new Uint8ClampedArray() }) }, { get: (o, k) => o[k] ?? (() => {}) });

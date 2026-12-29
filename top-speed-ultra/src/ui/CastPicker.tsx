@@ -11,7 +11,7 @@
 // labelled TEST below, which is not a purchase and grants nothing in the store.
 import { useEffect, useRef, useState } from 'react';
 import { CAST, castById, closestCharacter, CastId, CAST_PACK, CASE_CAST, isPackId } from '../onfoot/cast';
-import { packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter, caseUnlocked } from '../game/castPack';
+import { packSwitch, packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter, caseUnlocked } from '../game/castPack';
 import { SKINS } from '../game/drivers';
 import type { Settings } from '../game/settings';
 import { DEFAULT_CHARACTER } from '../game/settings';
@@ -23,7 +23,7 @@ import { LunaGate } from '../ultra/LunaGate';
 import { Rarity } from '../ultra/Rarity';
 import type { Stage } from './castStage';
 // (the app build hides the pack while it is coming soon: src/platform.ts SHOW_COMING_SOON)
-import { SHOW_COMING_SOON } from '../platform';
+import { SAYS_TEST, SHOW_COMING_SOON } from '../platform';
 import mateo from './assets/cast/mateo-reyes.webp';
 import danny from './assets/cast/danny-tran.webp';
 import marcus from './assets/cast/marcus-bell.webp';
@@ -132,7 +132,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
         </div>
       </section>}
 {SHOW_COMING_SOON || owned || offer.onSale ?       <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
-        <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? 'TEST unlock on · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
+        <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? SAYS_TEST ? 'TEST unlock on · not a purchase' : 'On loan · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
         <div className="cast-grid" role="radiogroup" aria-label="Pack characters">
           {CAST_PACK.identities.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} className={'cast-card pack' + (unlocked ? '' : ' locked') + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
@@ -140,7 +140,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
               <b>{x.name}</b>
               <small>{x.age} · {x.heightCm} cm</small>
               {!unlocked && <em className="lock">Locked</em>}
-              {unlocked && !owned && <em className="test">TEST</em>}
+              {unlocked && !owned && <em className="test">{SAYS_TEST ? 'TEST' : 'On loan'}</em>}
               {chosen?.id === x.id && <em>Driving now</em>}
             </button>
           ))}
@@ -148,9 +148,9 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
         <p className="fine">One more driver, coming together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the Garage, locked too. You can look at him here. Looks only: he drives the same as everyone else.</p>
         {testOffered && !owned && <>
           {unlocked
-            ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) })}>TEST: lock the pack again</button>
-            : <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: true })}>TEST: try the pack</button>}
-          <p className="fine">Test build only. This switch lets you play the two and drive the pack's car now; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
+            ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) })}>{packSwitch(true)}</button>
+            : <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: true })}>{packSwitch(false)}</button>}
+          <p className="fine">Your own copy only. This switch lets you play the two and drive the pack's car now; it is not a purchase, nothing is charged, and it adds nothing to your store items.</p>
         </>}
       </section> : null}
       </>}

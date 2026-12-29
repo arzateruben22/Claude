@@ -18,3 +18,14 @@ white pocket square, six silver buttons, watch on his left wrist. What changes i
 Rules: same skeleton, seats, animations and Person interface; one skinned mesh and draw call a level of detail; no more triangles or memory than Luna's; every level of detail and
 Retro Low too; his outfits in the wardrobe still fit; everybody else unchanged. Our own marks only, no real brand on the glasses or the watch. No test limit loosened.
 **First look (the four views beside the target) to the owner before the venues, the car, the portrait and the full tests.**
+
+## Round 2: his skeleton (owner, 2026-12-28, ~12:50 PM PT)
+
+Shown the rebuilt Chad (e1b20558a, `claude/chad-body-local`) and asked whether to change his skeleton so the arms and hands match:
+"Yes fix his skeleton so the arms match". This lifts "same skeleton" for Chad only.
+- Arms as in the target: hanging close to the body, not wide; wrists lower (the fingertips reach mid-thigh as in the picture);
+  shoulders as wide as the picture's against the head; fuller, less spread hands; bigger chest and upper arms; knees not pushed forward.
+- Everything that hangs on his skeleton must still be right, and is the proof: sitting in every car and holding the wheel (the cockpit
+  hands are another job: do not touch `real-hands.ts`, `wheel-*`, `cast-hands.ts`, `arms.ts`), getting in and out, walking, the cup
+  and glass grip, sitting at the venues, his 10 outfits, the wardrobe on him, his fans' scenes. Everybody else byte-for-byte unchanged.
+- Still: one mesh and draw call a level, no more triangles than Luna, no test or limit edited.

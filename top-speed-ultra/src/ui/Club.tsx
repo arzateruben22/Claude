@@ -3,6 +3,7 @@ import type { Game } from '../game/Game';
 import { bestGhost, encodeGhost, ghostTime, GHOST_LIMIT, parseGhost, type Ghost } from '../game/ghostFile';
 import { MILE_CAR, MILE_START } from '../game/mileRun';
 import { shareFile } from './runCard';
+import { SHOW_COMING_SOON } from '../platform';
 import { DriverCard } from './DriverCard';
 import { CITY_STARTS } from '../game/settings';
 import './club.css';
@@ -68,9 +69,9 @@ export function Club({game, drive}: ClubProps) {
     </div>}
     {PrivateClub && location.hostname === '127.0.0.1' && location.protocol === 'http:' &&
       <Suspense fallback={null}><PrivateClub/></Suspense>}
-    <div className="club-roadmap">
+    {SHOW_COMING_SOON && <div className="club-roadmap">
       <h3>Coming soon</h3>
       <p>Friends, shared leaderboards and live meet-ups. For now, club runs are solo.</p>
-    </div>
+    </div>}
   </section>;
 }

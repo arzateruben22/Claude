@@ -1026,7 +1026,8 @@ export class Traffic {
   private anyToss = false; sweepT = 0; sweepAge = 0; private sweepClock = 0; private sweepCalm = false; private readonly tracks = new Tracks(); private readonly aim2 = newToss(); private readonly next2 = newToss();
   /** cars thrown since the game began, the last one, and those there was no room for in a step (the noise, the tests) */
   thrown = 0; threw: TrafficCar | null = null;
-  clearPath(secs: number, calm: boolean) { this.sweepT = secs; this.sweepAge = 0; this.sweepCalm = calm; }
+  /** (`wait`: s before the wave leaves) */
+  clearPath(secs: number, calm: boolean, wait = 0) { this.sweepT = secs; this.sweepAge = -wait; this.sweepCalm = calm; }
   private sweep(dt: number, player: PlayerView) {
     this.sweepT -= dt; this.sweepAge += dt; this.sweepClock += dt; const p = player.path; if (p instanceof FreewayReturn) return;
     const lane = p.laneOf(player.d); let most = 2;

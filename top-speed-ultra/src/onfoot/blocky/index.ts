@@ -10,6 +10,7 @@ import { LOOKS } from './spec';
 import type { FaceId } from './faces';
 import { buildBlocky as buildToy } from './person';
 import { buildLuna } from './luna';
+import { buildKate } from './kate';
 import type { Person } from '../people/person';
 export { atlasSpecs } from './person';
 export { lunaReady } from './luna-paint';
@@ -20,7 +21,7 @@ export const BLOCKY = true;
 
 /** Luna (2026-12-22) is sculpted whole, like nobody else of the cast, and has no column in the faces' atlas (luna.ts) */
 export type FigureId = FaceId | 'luna';
-export const buildBlocky = (o: PersonOptions, id: FigureId): Person => (id === 'luna' ? buildLuna(o) : buildToy(o, id));
+export const buildBlocky = (o: PersonOptions, id: FigureId): Person => (id === 'luna' ? buildLuna(o) : id === 'kate-morgan' && !/:(crowd|staff)/.test(o.name ?? '') ? buildKate(o) : buildToy(o, id));
 
 /** which of the cast these options build as one of these figures (null: the realistic builder) */
 export function blockyFor(o: PersonOptions): FigureId | null {

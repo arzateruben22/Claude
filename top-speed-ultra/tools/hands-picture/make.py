@@ -205,15 +205,16 @@ both = lambda k_: [R['fit'].get(k_), Lh['fit'].get(k_)]
 lin = lambda c: [round(float(v), 4) for v in np.where(np.asarray(c) / 255 <= .04045, np.asarray(c) / 255 / 12.92, ((np.asarray(c) / 255 + .055) / 1.055) ** 2.4)]
 fits[ID] = dict(**(dict(skin=lin(np.clip(TONE[::-1] * np.array(O.get('arm', [1, 1, 1])), 0, 255))) if TONE is not None else {}), **(dict(tone=[round(v, 4) for v in rig['skin']]) if ID.startswith('driver') and rig.get('skin') else {}), **(dict(rings=True) if O.get('rings') else {}), wrist=both('wrist'), cuff=both('cuff'), wide=both('wide'), elbow=both('elbow'), **(dict(bare=both('bare'), bareWide=both('bareWide'), bareMid=both('bareMid')) if R['run'] or Lh['run'] else {}), **O.get('fit', {}))
 json.dump(fits, open(fp, 'w'), indent=1, sort_keys=True);
-INDEX = """// who has hands out of the owner's picture: made by tools/hands-picture/make.py, not by hand
-import type { PictureData } from '../picture-hands';
+INDEX = """// who has hands out of the owner's picture: made by tools/hands-picture/make.py (and open.py, the open push hand), not by hand
+import type { OpenData, PictureData } from '../picture-hands';
 // (each driver's picture is a file of its own beside their mesh, fetched with it. Vite finds the pictures here as it builds the game. A test that bundles the game's code
 // without Vite has no build mode, takes no picture and needs no loader for one: until 2026-12-28 each mesh imported its own .jpg, and every such test stopped at it)
 const TEX: Record<string, () => Promise<string>> = import.meta.env?.MODE ? import.meta.glob<string>('./*.jpg', { query: '?url', import: 'default' }) : {};
-const one = (id: string, mesh: () => Promise<{ default: Omit<PictureData, 'tex'> }>) => () => Promise.all([mesh(), TEX[`./${id}.jpg`]?.() ?? Promise.resolve('')]).then(([m, tex]) => ({ default: { ...m.default, tex } as PictureData }));
+const tex = (n: string) => TEX[`./${n}.jpg`]?.() ?? Promise.resolve('');
+const one = (id: string, mesh: () => Promise<{ default: Omit<PictureData, 'tex'> }>, open?: () => Promise<{ default: Omit<OpenData, 'tex'> }>) => () => Promise.all([mesh(), tex(id), open?.(), open ? tex(id + '-open') : '']).then(([m, t, o, ot]) => ({ default: { ...m.default, tex: t, ...(o ? { open: { ...o.default, tex: ot } } : {}) } as PictureData }));
 export const PICTURE_DATA: Record<string, () => Promise<{ default: PictureData }>> = {
 """
-open(OUT + 'index.ts', 'w').write(INDEX + ''.join(f"  '{k}': one('{k}', () => import('./{k}')),\n" for k in sorted(fits) if os.path.exists(OUT + k + '.ts')) + "};\n")
+open(OUT + 'index.ts', 'w').write(INDEX + ''.join(f"  '{k}': one('{k}', () => import('./{k}')" + (f", () => import('./{k}-open')" if os.path.exists(OUT + k + '-open.ts') else '') + "),\n" for k in sorted(fits) if os.path.exists(OUT + k + '.ts')) + "};\n")
 json.dump(dict(data, tex='data:image/jpeg;base64,' + base64.b64encode(open(OUT + ID + '.jpg', 'rb').read()).decode(), fit=fits[ID]), open(f'{WORK}/{ID}-picture.json', 'w'))
 print('texture', TW, 'x', TH, os.path.getsize(OUT + ID + '.jpg'), 'bytes;', 'verts', len(pos), 'tris', len(idx), 'module', os.path.getsize(OUT + ID + '.ts'), 'bytes')
 # (the panel, four times its size, with each hand's knuckle and wrist points on it: found ones as rings, used ones as dots; knuckle yellow, wrist blue)

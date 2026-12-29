@@ -5,21 +5,23 @@
 // The camera is read once it has stopped moving (about 6 s at 62 mph): read sooner, the hands land 8 picture px high and the fingers miss the rim.
 import { chromium } from 'playwright'; import { pathToFileURL } from 'node:url'; import fs from 'node:fs';
 export const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-export async function seat(game, id, { quality = 'high', time = 'day', viewport = { width: 1280, height: 900 }, scale = 1.5, handed = null } = {}) {
+// (`car`: which car, 'rossini-scarlatta' is the Rovente and its own rim; `body`: a prize body and its cockpit, 'oc_vespera' the thin rim, 'oc_halo' the open grips)
+export async function seat(game, id, { quality = 'high', time = 'day', viewport = { width: 1280, height: 900 }, scale = 1.5, handed = null, car = '', body = '' } = {}) {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ARGS });
   const ctx = await b.newContext({ viewport, deviceScaleFactor: scale });
   // (who sits: a cast driver by name; `driver-f` and `driver-m` are the driver before one is chosen; Luna is a locker item, so a test locker that owns her, the way
   // tests/no-new-programs.mjs seats her: the ledger's fields are src/ultra/rules.ts `fresh`)
   const WOMEN = ['luna', 'leila-farahani', 'jas-cruz', 'kate-morgan', 'chadaline', 'driver-f'], who = id.startsWith('driver') ? '' : id;
-  await ctx.addInitScript(([who, f, quality, time, handed]) => {
+  await ctx.addInitScript(([who, f, quality, time, handed, car, body]) => {
     localStorage.setItem('tsu.founderReveal', '1');
     localStorage.setItem('tsu.settings', JSON.stringify({ v: 9, quality: quality === 'low' ? 'low' : quality, style: quality === 'low' ? 'retro' : 'standard', qualityChosen: true, adaptive: false, graphicsCheck: 'done', density: 'none', time, weather: 'clear', owner: true, packTest: true, character: who, presentation: f ? 'f' : 'm', pursuitMusic: 0 }));
-    if (who === 'luna') {
-      const l = { version: 1, revision: 0, clock: Date.now() - 60000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: ['luna'], equipped: {}, history: [], pinned: '', milestones: 0, projects: {}, cases: [], reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [] };
+    if (car) localStorage.setItem('tsu.profile', JSON.stringify({ v: 1, car, vehicles: ['rossini-gt', car] }));
+    if (who === 'luna' || body) {
+      const l = { version: 1, revision: 0, clock: Date.now() - 60000, gems: 0, earned: 0, purchased: 0, styleCredits: 0, owned: [...(who === 'luna' ? ['luna'] : []), ...(body ? [body] : [])], equipped: body ? { body } : {}, history: [], pinned: '', milestones: 0, projects: {}, cases: [], reveal: null, starter: false, firstPack: false, clubUntil: 0, clubRenew: false, goals: {}, seasons: {}, claims: [], retired: [], refunds: [] };
       localStorage.setItem('ocu.store.session', JSON.stringify({ test: true, userId: 'hands-check', email: '', since: Date.now() })); for (const x of ['oc.ultra.sandbox.v1', 'oc.ultra.sandbox.v1.hands-check']) localStorage.setItem(x, JSON.stringify(l));
       localStorage.setItem('oc.ultra.sandbox.v1.eligibility', JSON.stringify({ age: 18, country: 'US' })); localStorage.setItem('ocu.store.age', JSON.stringify({ ok13: true, year: 1990 }));
     }
-    if (handed != null) window.__pictureHands = handed; }, [who, WOMEN.includes(id), quality, time, handed]);
+    if (handed != null) window.__pictureHands = handed; }, [who, WOMEN.includes(id), quality, time, handed, car, body]);
   const p = await ctx.newPage(); p.setDefaultTimeout(240000); p.on('pageerror', (e) => console.log('ERR', String(e).slice(0, 300)));
   await p.goto(pathToFileURL(game).href + '#owner'); await p.waitForFunction(() => window.__game?.net && document.querySelector('.overlay.menu') && !document.querySelector('.overlay.loading-screen'), null, { polling: 300 });
   await p.evaluate(async () => { await window.__game.start('free', 'I-405 North'); }); await p.waitForTimeout(4500);
@@ -30,8 +32,8 @@ export async function seat(game, id, { quality = 'high', time = 'day', viewport 
   const settle = async () => { for (let i = 0, was = null; i < 12; i++) { await p.waitForTimeout(2000); const now = await view(); if (was && now.every((v, j) => Math.abs(v - was[j]) < 2e-4)) return true; was = now; } return false; };
   await settle();
   // (the hands that came up are that driver's own: said aloud when they are not, so nobody tunes a picture against the wrong arms)
-  const sat = await p.evaluate(() => { const g = window.__game; return { who: g.settings.character || 'driver', picture: !!g.car.arms.group.children.find((m) => m.name === 'skin-picture') }; });
-  if (sat.who !== (who || 'driver')) console.log(`NOT SEATED: asked for ${id}, the game has ${sat.who}`); console.log(`seated ${sat.who}, ${quality}, picture hands ${sat.picture ? 'on' : 'off'}`);
+  const sat = await p.evaluate(() => { const g = window.__game; return { who: g.settings.character || 'driver', picture: !!g.car.arms.group.children.find((m) => m.name === 'skin-picture'), car: g.driving, body: g.car.custom ?? '' }; });
+  if (sat.who !== (who || 'driver')) console.log(`NOT SEATED: asked for ${id}, the game has ${sat.who}`); console.log(`seated ${sat.who}, ${quality}, picture hands ${sat.picture ? 'on' : 'off'}, car ${sat.car}${sat.body ? ', body ' + sat.body : ''}`); if ((car && sat.car !== car) || (body && sat.body !== body)) console.log(`NOT THE CAR: asked for ${car} ${body}`);
   return { b, p, settle, turn: (rad) => p.evaluate((r) => { window.__F = r; }, rad) };
 }
 if (process.argv[1]?.endsWith('rig.mjs')) {

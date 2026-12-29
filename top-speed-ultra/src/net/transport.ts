@@ -8,7 +8,7 @@
 // What the online one adds behind it: sign-in tickets in join(), the server's own checks (positions validated, text
 // delivered only within range, rate limits, blocks enforced on the server), and a TURN/SFU path for voice.
 //
-// Nothing here is loaded unless the owner turns "Proximity chat (test)" on (src/ui/ProximityChat.tsx is a lazy chunk).
+// Nothing here is loaded unless the owner turns "Proximity chat (early)" on (src/ui/ProximityChat.tsx is a lazy chunk).
 
 /** what a player shares about 4 times a second (PRESENCE_HZ) */
 export interface Presence {

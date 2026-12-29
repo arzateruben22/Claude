@@ -39,7 +39,7 @@ export const chestZ = (x: number, y: number) => { let a = 0, b = Math.PI / 2; fo
 /** the dress's neckline: a wide scoop in front, high at the back */
 export const neckline = (q: number) => { const c = Math.cos(q), s = Math.abs(Math.sin(q)); return c > 0 ? 1.308 + 0.068 * s ** 2.6 : 1.374 - 0.022 * smooth(0.2, 1, -c); };
 
-function torso(M: MeshBuild, lod: Lod, t: LunaTones, wears: Look | null) {
+export function torso(M: MeshBuild, lod: Lod, t: LunaTones, wears: Look | null) {
   const n = [56, 24, 10][lod], lace = rgb(t.lace), lining = rgb(t.lining), skin = rgb(t.skin), satin = rgb(t.satin), qs = Array.from({ length: n + 1 }, (_, i) => (i / n) * TAU);
   if (wears?.pieces!.top) lunaTop(M, lod, wears); else {
   // the bodice, waist to neckline
@@ -84,7 +84,7 @@ function inside(M: MeshBuild, y: LunaFit, lod: Lod, H: number, lining: ReturnTyp
 export const floorShare = (p: V3, belt: number) => { const d = belt - p[1]; return d < 0.3 ? 0 : 1 - smooth(0.22, 0.5, Math.hypot(p[0], p[2] / 0.95) / at(FLARE, d, 1)); };
 /** the ruby satin skirt of the wardrobe's top set (2026-12-22): the lace one's pleats and cloth, plainer and shorter, a gold line over its hem;
  *  the later sets' skirts are the same in their own colours, one tier over another (`share` of its length, `off` the one below; nothing of it is made above `from`, where the tier over it hides it) */
-function pleated(M: MeshBuild, y: LunaFit, lod: Lod, base = 0x8a1029, line = 0xe2b04c, share = 1, off = 0.001, from = 0, above = off) {
+export function pleated(M: MeshBuild, y: LunaFit, lod: Lod, base = 0x8a1029, line = 0xe2b04c, share = 1, off = 0.001, from = 0, above = off) {
   const ruby = rgb(base), gold = rgb(line), n = PLEATS * [8, 4, 2][lod], hem = (y.belt - y.hem - 0.035) * share;
   /* (far away an under tier starts on the very points where the one over it ends: one sheet, with nothing to see between. At middle distance it has a row there, so both bend at one line) */
   const over = from * (y.belt - y.hem - 0.035), ds = [[0, 0.006, 0.016, 0.03, 0.05, 0.075, 0.105, 0.14, 0.18, 0.22, 0.26, 0.3, 0.34, 0.38], [0, 0.05, 0.1, 0.17, 0.25, 0.33].map((d, _i, a) => (from && a.every((e) => Math.abs(e - over) >= Math.abs(d - over)) ? over : d)), from ? [over] : [0, 0.06, 0.2]][lod].filter((d) => d < hem - 0.03 && !(lod === 1 && share < 1 && d === 0.05) && d >= over - (from ? (lod === 2 ? 0.13 : 0.09) : 0)).concat(lod === 2 ? [hem] : [hem - 0.022, hem - 0.014, hem]).map((d) => (d ? d : -TUCK));

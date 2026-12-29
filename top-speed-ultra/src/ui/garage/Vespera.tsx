@@ -1,6 +1,7 @@
 // The OC Vespera's card (owner, 2026-12-27: "the ultra cars should be in rotation with the rest"): a body for
 // the Tempesta, collected, never sold and never faster. Not yours: the two Ultra items that make it, each a small card that opens
 // its own page in Rewards. Yours: the Tempesta's two bodies side by side, the one it wears lit; a tap changes it.
+import { CASE_WAYS } from '../../store/config';
 import { useEffect, useState } from 'react';
 import type { Game } from '../../game/Game';
 import { carById, type CarDef } from '../../game/cars';
@@ -56,7 +57,7 @@ export function VesperaFacts({ game, stats, look, onDrive, driving, onReward, on
     setBusy(true);
     wearUltra('body', body ? VESPERA : '', (ok) => { setBusy(false); if (ok) onMsg(body ? `Your ${donor.name} wears the OC Vespera in Free Drive` : `Your ${donor.name} is back in its own body`); else onMsg(CHANGED, true); });
   };
-  const needs = <p className="gx-need"><b>Needs the {donor.name}</b><span>It comes only from After Hours Cases, earned free or opened with gems</span></p>;
+  const needs = <p className="gx-need"><b>Needs the {donor.name}</b><span>It comes only from After Hours Cases, {CASE_WAYS}</span></p>;
   return <>
     <p className="gx-why">Drives like the {donor.name}{(have || owns) && <span><GxIco name="check" size={13} w={2.6} />{have ? 'Yours' : `${donor.name} owned`}</span>}</p>
     {stats}

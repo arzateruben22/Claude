@@ -1,5 +1,47 @@
 # Project OC: progress log
 
+## 2026-12-28, 3:42 PM PT: Kate rebuilt to the owner's pictures; both links updated
+
+- Joined: helper 3's 95dc39f14 (Kate's own head, hair, body and paint; all 15 outfits re-cut to her; her seat sleeves and band).
+- Live: main 1798501340-967a, V&V 1798501343-54d9; game.js and parts.js sha256 checked equal to the local files.
+- Run by me: types clean; both builds; three-file check exit 0 (main, V&V); tap tour, no page errors.
+- Reported by helper 3 (not re-run by me): 212 figures and arms byte for byte, nobody but Kate changed; wheel-hands,
+  cockpit-reach, cockpit-visibility pass on 95dc39f14; cockpit-turns, halo-cockpit, vespera-cockpit, wardrobe (4 groups),
+  luna-figure, cast, cast-seat, cast-venues 18/18 passed just before the sleeve fix.
+- RED by design: tests/kate-look.mjs (checks the 21 Dec Kate); the owner said yes to rewriting it; not rewritten yet.
+- NOT RUN: full suite; transitions. Still old: Kate's crowd and staff copies. Open looks: outfit shoes share her deck-shoe
+  shape; a seated skirt stands out; the owner asked for the two Muse outfits remade as princess looks (in work, helper 3).
+
+## 2026-12-28, 3:30 PM PT: iPhone version 1 purchases joined; both links updated
+
+- Joined: store-words aae452f83 (Apple In-App Purchase for the three version 1 items in the iPhone app, no test wording on any
+  player page, review's two blockers repaired) and the ads keys out of the app's Info.plist (no ad company connected).
+- Live: main 1798500636-f323, V&V 1798500640-465b; game.js and parts.js sha256 checked equal to the local files.
+- Run by me on this join: types clean; both builds; three-file check exit 0 for main and V&V; tap tour, no page errors;
+  ios-app npm run sync and npm run check 20/20.
+- Reported by the purchases job on aae452f83 (not re-run by me): iap-v1 28/28 (a stand-in for Apple), app-build 25/25,
+  no-test-words app 8/8, public 5/5, owner's page 4/4, device-test short run, plain-words 2/2.
+- NOT RUN: the full suite; transitions; anything on a Mac. The Swift (OCStore.swift) has never been compiled; no real Apple
+  purchase sheet, Sandbox, Ask to Buy or refund has been tried.
+- On the owner's links nothing is sold now: the store says the items are sold in the iPhone app. The owner's switches stay.
+
+## 2026-12-28, 1:30 PM PT: the abilities' second round and the double picture getting in are live
+
+Both links updated from 80787bedf (main `1798493420-6c3f`, V&V `1798493423-0b3a`; game.js and parts.js sha256 equal to the built files).
+- **In it:** helper 5's 308c932e0 (the push: palm up 0.22 s, one shove, the wave leaves then and Locked In takes hold; the green
+  edge fades to 38 % after half a second; tyre smoke grey, not a white patch, in the rear view on High) and helper 7's ae90ca679
+  (getting in, the held picture is laid where it was taken: no double picture, HD, Ultra and Retro).
+- **Checked here:** types clean, both builds, both three-file checks exit 0, tap tour no page errors.
+- **Helper 5 on 308c932e0, no failures:** clear-path, locked-in, wheel-hands 20/20, abilities 25/25, pursuit-overlap,
+  pursuit-crazier 60/60, ground-show 28/28, power-tips, hands-cover, pursuit-air 9/9, swat-wall 17/17, pursuit-loop (not pay, rare,
+  runs), no-new-programs 0 on Ultra, High and Retro, day and night.
+- **Helper 7 on ae90ca679:** getout-doors High day PASS; transitions Retro PASS, Ultra failed once (Autopilot never took the
+  wheel, four browsers running) then passed; anaheim-park passes its parts, the 250 ms gap line red as on the build before.
+- **RED, the same on the build before:** getout-doors Ultra night (GT 7 lines, Halo 3) and sunset (GT 2, Halo 6).
+- **Recorder F, 28 getout-doors runs, 03add9cdf beside 9c85faa67:** worse only the change of picture at the swap at late dusk, by
+  0.1 to 0.3; two cross the limit of 9 (GT Ultra V&V 9.1, Vela E High V&V 9.1). With helper 7. Sunset: fewer reds on every car.
+- **NOT RUN:** my own transitions on Ultra for this join; the full suite; a real iPhone. Not looked at: the push with Tyrone, the smoke on Ultra.
+- **Owner, 12:32 PM:** arms too skinny and long, thumbs wrong, on the clips: the old cockpit arms, in the hands job.
 ## 2026-12-28, ~1:50 PM PT: Chad's hands out of the owner's picture are in the game's code (`claude/hands-fable-local`, not joined, not live)
 
 The owner's picture is now where Chad's hands on the wheel come from, built by the game itself on High and Ultra. Brief and tool:
@@ -50,6 +92,13 @@ Both links updated from 2e2715c56 (main `1798489129-ae72`, V&V `1798489132-b2d2`
 - **RED, new, by a hair (Recorder F, 03add9cdf):** Rossini GT, late dusk, V&V, the swap changed the picture by 9.1 (limit 9; 8.8 before). One run.
 - **NOT RUN before going live:** helper 5's no-new-programs on Ultra night, High and Retro (Ultra day: 0 new programs); the full suite.
 - **Owner, the same minute:** the open push hand is still the old flat hand ("Hands still need to be fixed"): in the hands job.
+## 2026-12-28 (branch claude/store-words-local, not merged): no word about testing for any player, and version 1's store
+- **iPhone app:** sells the Founders Package, the OC Hypercar and Ultra graphics, and names nothing else as something to buy. No ad company, so no
+  practice ad, no tracking question, no continue-by-ad, no full-screen ad; the billboards stay. Rewards are earned only: no packs, Club, Premium or dollar signs.
+- **The web (the owner's copy and the public site):** sells nothing, has no card form, and says "Sold in the iPhone app. The app isn't out yet".
+- **Our own tests** buy with the demo checkout on a page of their own: `npm run build:test` (`npm test` runs it first). The app's page with practice
+  ads: `node scripts/build-test.mjs --app`. `src/platform.ts` OUR_TESTS; never in artifact.html, the public site or the app.
+- **Check:** `tests/no-test-words.mjs` opens some 60 surfaces of each page and reads the page's code too.
 
 ## 2026-12-28, 10:59 AM PT: v126 and the first part of v127 are live (main `1798484351-61a4`, V&V `1798484354-5b7e`), built from 03add9cdf
 Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.
