@@ -59,7 +59,7 @@ export class PursuitSound {
   private quiet = true; private talk = 0; private boomed = 0; private wasNear = -1; private rel = 0;
   dead = false;
   /** who is driving, for the answer to Heat 5's shout (owner, 2026-12-29: "a very cool, cocky, confident way of saying ... Pa Que Sepan",
-   *  then "we'll leave it just for Chad"): radio/heat5-<driver>.mp3, right after the radio's own, over the rest of the mix. No file: no line */
+   *  then "just for Chad", then dropped for now): with a radio/heat5-<driver>.mp3 it plays, right after the radio's own, over the rest of the mix. No file: no line */
   driver = '';
   private answer: { src: AudioBufferSourceNode; gain: GainNode; end: number } | null = null;
   /** s until the driver has said it (0: nobody is) */
