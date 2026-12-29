@@ -2789,3 +2789,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   omgggg. But It did get a little laggy when I hit this speed right here. Make sure night time looks just as goated and also
   the police chase". So: the lag at top speed on Ultra (the trails are on screen there); night and Pursuit on Ultra to the
   same standard as this sunset.
+- ~7:45 PM PT, from the iPhone app (their own copy): "Yes for Chad, and also it still take a little Long stepping out the car
+  when parked but much faster". So the Chad pack shows in the owner's copy; getting out is better but not there yet on the
+  phone (that copy is from before helper 6's 7e038ec88).
