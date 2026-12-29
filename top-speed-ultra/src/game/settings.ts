@@ -202,8 +202,8 @@ export const presetFor = (s: Pick<Settings, 'quality' | 'style'>): QualityPreset
 // nearer of the two. Ultra keeps Adaptive quality on behind it (the frame-time governor), so it is switched on with it.
 export type Graphics = 'retro' | 'ultra';
 export const GRAPHICS: Record<Graphics, { label: string; blurb: string }> = {
-  retro: { label: 'Retro Low', blurb: 'Bold colours and crisp shadows. Made for phones, and free.' },
-  ultra: { label: 'Ultra', blurb: 'The fullest picture: soft light, reflections, finer shadows, more scenery and a longer view.' },
+  retro: { label: 'Retro Low', blurb: 'Bold and crisp. Made for phones, and free.' },
+  ultra: { label: 'Ultra', blurb: 'The fullest picture.' },
 };
 export const graphicsOf = (s: Pick<Settings, 'quality'>): Graphics => (s.quality === 'high' || s.quality === 'ultra' ? 'ultra' : 'retro');
 // The graphics choice carries the look (owner, 2026-11-22: Appearance folded into it): Ultra is the realistic ('hd') look at

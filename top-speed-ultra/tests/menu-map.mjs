@@ -66,7 +66,7 @@ try {
     const got = [];
     await tab(page, 'more');
     const rows = await page.evaluate(() => [...document.querySelectorAll('.mp-more .nx-row')].map((r) => r.dataset.row));
-    for (const k of ['activities', 'map', 'homes', 'profile', 'goals', 'cast', 'store', 'settings', 'feedback']) expect(rows.includes(k), `no ${k} in More (${rows})`);
+    for (const k of ['activities', 'map', 'homes', 'profile', 'goals', 'cast', 'store', 'settings', 'feedback', 'credits']) expect(rows.includes(k), `no ${k} in More (${rows})`);
     const step = async (from, open, sel, back) => {
       await tab(page, from); await open(); await page.waitForSelector(sel); await page.waitForTimeout(300);
       const b = await page.locator('.back').getAttribute('aria-label').catch(() => null);
