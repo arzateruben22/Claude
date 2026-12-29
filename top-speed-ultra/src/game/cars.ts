@@ -82,7 +82,7 @@ export const SCARLATTA_CRIMSON = { name: 'Rovente Crimson', hex: 0x9c0c1a };
   // Rule 3a calls for the Tempesta's machine in that case. Keep each shell's collision box.
   hyper.race = { ...machine(corsa), ability: undefined };
   CARS.push({ ...corsa, ...machine(hyper), race: machine(corsa), id: 'rossini-scarlatta', name: 'Rovente', pack: 'cast-pack-duo', price: 0, level: 1, paint: SCARLATTA_CRIMSON.hex,
-    blurb: 'The Chad pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive, with the OC Hypercar\'s power and top speed; Pursuit runs its race tune, at the Tempesta\'s level.',
+    blurb: 'The Chad pack\'s car: candy crimson over carbon, an oxblood and bronze cabin. Unleashed in Free Drive: 3,220 hp and all-wheel drive; Pursuit runs its race tune, at the Tempesta\'s level.',
     atmosphere: { time: 'night', weather: 'clear' } });
 }
 

@@ -1,7 +1,7 @@
 # In-App Purchase products for App Store Connect
 
-**Version 1 sells three things. Create these three and nothing else** (owner, 2026-12-28;
-`../../owner-refs/briefs/iphone-v1-purchases-2026-12-28.md`). They need no server and no account: they belong to the buyer's
+**Version 1 sells three things. Create these three and nothing else** (owner, 2026-12-29: the Chad
+Pack in, the OC Hypercar out until the 333 Founder Editions open). They need no server and no account: they belong to the buyer's
 Apple ID.
 
 Before you start: the Paid Apps agreement, the tax form and the bank account are done in App Store Connect (Business). Without
@@ -16,23 +16,23 @@ The app shows the price Apple gives it, in the player's own currency. Prices bel
 fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/ios/App/App/OCStore.swift`; the same three are in
 `ios-app/ios/App/App/OCUltra.storekit` for trying them in Xcode. `node tests/iap-v1.mjs --only=static` checks that all of these agree.
 
-## 1. OC Hypercar
+## 1. Chad Pack
 
 | Field | Type exactly this |
 | --- | --- |
 | Type | **Non-Consumable** |
-| Reference Name | `OC Hypercar` |
-| Product ID | `com.topspeedoc.ultra.hypercar_regular` |
+| Reference Name | `Chad Pack` |
+| Product ID | `com.topspeedoc.ultra.chad_pack` |
 | Availability | All countries or regions |
-| Price | `$9.99`, with United States as the base country |
+| Price | `$12.99`, with United States as the base country |
 | Family Sharing | Off (leave it alone) |
 | Language | English (U.S.) |
-| Display Name | `OC Hypercar` (11 characters) |
-| Description | `The hypercar now. Also free by driving.` (39 characters) |
-| Review Screenshot | The Store's OC Hypercar card, taken in the app on an iPhone |
+| Display Name | `Chad Pack` (9 characters) |
+| Description | `Chad to play as and the Rovente to drive.` (41 characters) |
+| Review Screenshot | The Store's Chad Pack card, taken in the app on an iPhone |
 | Review Notes | the text below |
 
-> Grants the OC Hypercar, a car in the player's garage. It is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune at or under the best car a player can earn. The same car is free to earn by driving (400 active miles and a 4:00 Heat 5 Pursuit run), with no deadline. No account needed. Where: main menu > More > Store. Restore Purchases is on the same screen.
+> Unlocks one playable character, Chad (a look only), and one car, the Rovente, in the player's garage. The Rovente is fastest in Free Drive only; in Pursuit, the scored mode, it runs a tune level with the best car a player can earn. The pack is for players 18 and over: the store asks for a month and year of birth, does not offer it to anyone under 18, and asks the buyer to tick "I'm 18 or over". No account needed. Where: main menu > More > Store. Restore Purchases is on the same screen.
 
 ## 2. Ultra graphics
 
@@ -79,6 +79,8 @@ fills in the other countries. The app's side is `src/store/iap.ts` and `ios-app/
 - The Founders Package's badge and frame go by the day of the first purchase, so a restore after March 31, 2027 keeps them.
 
 ## Do not create
+
+**Not `com.topspeedoc.ultra.hypercar_regular`:** the OC Hypercar is not sold in version 1. It is a locked "???" in the garage.
 
 Nothing below is on sale in version 1, and the app must not show any of it as something to buy. Gems, the Starter, the Pass, the
 Club, paid cases and the numbered Founder Edition wait for the owner's live server (`server/README.md`).

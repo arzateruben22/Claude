@@ -9,6 +9,8 @@ import {
   CAR_MILES, FOUNDERS, GOAL_COPY, LADDER, MARKETER, MEMBERSHIPS, PASSPORT, TIER_LABEL, TIER_MULT, VENUE_POINTS, goalText, weeklyText, REGULAR_SECS, LEGEND_SECS,
 } from '../game/progress';
 import { carById } from '../game/cars';
+import { HYPERCAR_MYSTERY } from '../game/mystery';
+import { CarPicture } from './CarPicture';
 import { fresh, oldSure, quote, TEMPESTA } from '../ultra/rules';
 import { casesNeedAccount, wallet } from '../ultra/wallet';
 import './progress.css';
@@ -25,6 +27,7 @@ const mins = (secs: number) => { const m = Math.floor(secs / 60); return m >= 60
  *  Store, not on this widget). `onOpen` (the menu) adds a button that opens the Goals and passport panel. */
 export function HypercarProgress({ game, compact = false, onOpen }: { game: Game; compact?: boolean; onOpen?: () => void }) {
   useTick();
+  if (HYPERCAR_MYSTERY && !game.hypercarFrom) return <NextCar game={game} compact={compact} onOpen={onOpen} />;
   const pr = game.progress, f = pr.founders(), tier = game.trafficTier;
   // (whoever has the car, earned, bought or as the Founder Edition, is told so and asked for nothing more: no meters, no miles)
   const from = game.hypercarFrom, have = f.earned || !!from;
@@ -61,6 +64,23 @@ export function HypercarProgress({ game, compact = false, onOpen }: { game: Game
       </details>}
     </section>
   );
+}
+
+/** where Founders' Road stood while the OC Hypercar is a mystery (game/mystery.ts): the miles, and the car they open next */
+function NextCar({ game, compact, onOpen }: { game: Game; compact: boolean; onOpen?: () => void }) {
+  const miles = game.progress.s.miles, next = Object.entries(CAR_MILES).filter(([id, n]) => n > miles && id !== 'oc-hyper').sort((a, b) => a[1] - b[1])[0];
+  const name = next ? carById(next[0]).name : `${Math.floor(miles).toLocaleString()} mi`, car = next && carById(next[0]);
+  return <section className={'pg hyper pgx nextcar' + (compact ? ' compact' : '')} data-pg="next-car" aria-label={next ? `Next car: ${name}, at ${next[1]} active miles` : 'Your active miles'}>
+    {car && <span className="pgx-car" aria-hidden="true"><CarPicture game={game} look={{ car: car.id, paint: car.paint }} near={2} /></span>}
+    <div className="pg-row pg-hyper-head"><h3>{next ? 'Next car' : 'Your miles'}</h3></div>
+    <div className="pgx-title"><b className="pg-hyper-name">{name}</b><span className="pgx-sub">{next ? 'Free by driving' : 'Every mile car is open'}</span></div>
+    {next && <div className="pg-meters"><span className="pg-goal pg-meter" data-pg="next-miles">
+      <span className="pg-meter-head"><span className="pg-meter-label">Active miles</span><b><span>{Math.floor(miles)}</span> / {next[1]} mi</b></span>
+      <span className="pg-bar" role="progressbar" aria-valuemin={0} aria-valuemax={next[1]} aria-valuenow={Math.floor(miles)} aria-label={`Active miles toward the ${name}`}><i style={{ width: `${Math.min(100, (miles / next[1]) * 100).toFixed(1)}%` }} /></span>
+    </span></div>}
+    {onOpen && <button type="button" className="pg-open" data-pg="open-goals" onClick={onOpen}>Goals and passport<i aria-hidden="true">›</i></button>}
+    {!compact && <small className="pg-note">Only active driving counts: not paused, above 40 mph, with you at the wheel. {GOAL_COPY.saved}</small>}
+  </section>;
 }
 
 /** the miles and the next car, one line each */
@@ -193,7 +213,7 @@ export function ProgressStrip({ game }: { game: Game }) {
   return (
     <div className="pg-strip" data-pg="strip">
       <HypercarProgress game={game} />
-      <MilesLine game={game} />
+      {(!HYPERCAR_MYSTERY || !!game.hypercarFrom) && <MilesLine game={game} />}
       <GoalsCard game={game} />
       {PASSPORT.map((v) => <PassportCard key={v.id} game={game} venue={v.id} />)}
     </div>

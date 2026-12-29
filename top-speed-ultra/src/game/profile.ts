@@ -2,6 +2,7 @@
 // stats, the freeways you've driven, achievements. Saved on this device (localStorage) with a version number, so
 // later versions can migrate it. Nothing leaves the device.
 
+import { HYPERCAR_MYSTERY } from './mystery';
 import { CASE_WAYS } from '../store/config';
 import { homeById, garageSlots } from './homes';
 import { onOwed, settle } from './owed';
@@ -202,7 +203,7 @@ export class ProfileBook {
   // Hypercar by Founders' Road or the store. Kept so older callers get a plain answer.
   buy(id: string): string | null {
     if (this.p.vehicles.includes(id)) return 'Already in your garage';
-    return id === 'oc-hyper' ? 'The OC Hypercar comes from Founders\' Road, free by driving, or from the Store'
+    return id === 'oc-hyper' ? HYPERCAR_MYSTERY ? 'Locked' : 'The OC Hypercar comes from Founders\' Road, free by driving, or from the Store'
       : id === 'rossini-corsa' ? `The Tempesta comes only from After Hours Cases, ${CASE_WAYS}: never by cash`
       : 'Cars open by miles driven now, not by cash';
   }

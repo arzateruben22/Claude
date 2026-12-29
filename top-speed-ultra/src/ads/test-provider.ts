@@ -12,6 +12,7 @@ import type { AdProvider, Consent, InterstitialResult, RewardedResult, Tracking 
 import { HOUSE } from './creatives';
 import street from '../ui/menu/art/street.webp';
 import gt from '../ui/menu/art/rossini-gt.webp';
+import { HYPERCAR_MYSTERY } from '../game/mystery';
 import hyper from '../ui/menu/art/oc-hyper.webp';
 
 type TestKnobs = { noFill?: boolean; seconds?: number; tracking?: Tracking; umpRequired?: boolean };
@@ -20,7 +21,7 @@ const knobs = (): TestKnobs => (globalThis as unknown as { __adsTest?: TestKnobs
 // (every claim is one the game backs: creatives.ts)
 const FULL = [
   { pic: gt, head: 'Rossini GT', line: 'Every mile counts. Your garage grows as you drive.' },
-  { pic: hyper, head: 'OC Hypercar', line: 'Earn it free: 400 miles and a 4:00 Heat 5 chase.' },
+  ...(HYPERCAR_MYSTERY ? [] : [{ pic: hyper, head: 'OC Hypercar', line: 'Earn it free: 400 miles and a 4:00 Heat 5 chase.' }]),
 ];
 const COUNT_S = 5;                       // (the longest an ad of ours may keep its Close waiting)
 

@@ -406,8 +406,8 @@
         "cast-pack-duo-characters",
         "cast-pack-duo-scarlatta"
       ],
-      "available": false,
-      "grants_ready": false,
+      "available": true,
+      "grants_ready": true,
       "while_subscribed": []
     },
     {

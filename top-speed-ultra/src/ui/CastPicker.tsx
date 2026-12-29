@@ -11,6 +11,8 @@
 // labelled TEST below, which is not a purchase and grants nothing in the store.
 import { useEffect, useRef, useState } from 'react';
 import { CAST, castById, closestCharacter, CastId, CAST_PACK, CASE_CAST, isPackId } from '../onfoot/cast';
+import { iapPrice } from '../store/iap';
+import { CHAD_SKU } from '../store/catalog';
 import { packSwitch, packUnlocked, packOwned, packTestOffered, packOffer, playableCharacter, caseUnlocked } from '../game/castPack';
 import { SKINS } from '../game/drivers';
 import type { Settings } from '../game/settings';
@@ -38,7 +40,7 @@ export const PORTRAITS: Record<CastId, string> = { 'mateo-reyes': mateo, 'danny-
 
 declare global { interface Window { __castStage?: Stage['state'] } }
 
-export function CastPicker({ settings, update, onClose, preview, who, onRewards }: { preview?:Outfit; who?:CastId; onRewards?:(item:string)=>void; settings: Settings; update: (p: Partial<Settings>) => void; onClose: () => void }) {
+export function CastPicker({ onStore, settings, update, onClose, preview, who, onRewards }: { onStore?: () => void; preview?:Outfit; who?:CastId; onRewards?:(item:string)=>void; settings: Settings; update: (p: Partial<Settings>) => void; onClose: () => void }) {
   const unlocked = packUnlocked(settings), owned = packOwned(), testOffered = packTestOffered(), offer = packOffer();
   const chosen = playableCharacter(settings);
   const closest = closestCharacter(settings.presentation, SKINS[Math.max(0, Math.min(SKINS.length - 1, settings.skin))]);
@@ -87,12 +89,12 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
   const caseLocked = c.unlock === 'case' && !caseUnlocked(c.id);
   const locked = c.unlock === 'pack' ? !unlocked : caseLocked;
   const lunaLine = LUNA.on ? ' Luna, Epic, comes from After Hours Cases or directly.' : '';
-  const packLine = `Chad pack: coming soon, ${offer.price}, ${offer.age}+`;
+  const packLine = offer.onSale ? 'Get the Chad Pack' : `Chad pack: coming soon, ${offer.price}, ${offer.age}+`, sells = c.unlock === 'pack' && locked && offer.onSale && !!onStore;
   return <>
     {/* where am I, and one way back (menus pass, owner 2026-12-21): the Wardrobe names its way back to the character */}
     {draft && <div className="crumb-bar"><button type="button" className="crumb-back" onClick={()=>preview?onClose():show(undefined)}><i aria-hidden="true">‹</i>{preview ? 'Back' : 'Character'}</button><span className="crumb-here">Wardrobe</span></div>}
     <h2 className={draft?'wr-title':undefined}>{draft ? 'Wardrobe' : 'Character'}</h2>
-    {!draft && (SHOW_COMING_SOON || unlocked ? <p className="fine">Six drivers to choose from, plus a pack coming soon.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
+    {!draft && (SHOW_COMING_SOON || unlocked || offer.onSale ? <p className="fine">Six drivers to choose from, plus Chad{offer.onSale ? ', from the Chad Pack' : ', in a pack coming soon'}.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p> : <p className="fine">Six drivers to choose from.{lunaLine} Who you pick is who you see on the wheel, in the seat and on foot at Diamond Boulevard and Vega &amp; Vinnie's. Looks only: every character drives the same.</p>)}
     <div className={draft?'cast-pick fitting':'cast-pick'}>
       <figure className="cast-stage" data-tier={draft && tierOf(draft)}>
         <div className="stage-box"><i aria-hidden="true"/><canvas ref={canvas} aria-label={`${c.name}, turning`} /></div>
@@ -132,7 +134,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
         </div>
       </section>}
 {SHOW_COMING_SOON || owned || offer.onSale || testOffered ?       <section className={'cast-pack' + (unlocked ? ' open' : '')} aria-label="Chad pack">
-        <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? SAYS_TEST ? 'TEST unlock on · not a purchase' : 'On loan · not a purchase' : `Coming soon · ${offer.price} · ${offer.age}+`}</span></header>
+        <header><b>Chad pack</b><span id="cast-pack-state">{owned ? 'Unlocked' : unlocked ? SAYS_TEST ? 'TEST unlock on · not a purchase' : 'On loan · not a purchase' : `${offer.onSale ? 'With the Rovente' : 'Coming soon'} · ${iapPrice(CHAD_SKU) ?? offer.price} · ${offer.age}+`}</span></header>
         <div className="cast-grid" role="radiogroup" aria-label="Pack characters">
           {CAST_PACK.identities.map((x) => (
             <button key={x.id} type="button" role="radio" aria-checked={sel === x.id} className={'cast-card pack' + (unlocked ? '' : ' locked') + (sel === x.id ? ' on' : '') + (chosen?.id === x.id ? ' mine' : '')} onClick={() => setSel(x.id)}>
@@ -145,7 +147,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
             </button>
           ))}
         </div>
-        <p className="fine">One more driver, coming together with the Rovente for {offer.price} ({offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the Garage, locked too. You can look at him here. Looks only: he drives the same as everyone else.</p>
+        <p className="fine">{owned ? 'Chad and the Rovente are yours. The car is in your Garage.' : offer.onSale ? `One more driver, sold together with the Rovente in the Store (${offer.age}+ to buy). You can look at him here.` : `One more driver, coming together with the Rovente for ${offer.price} (${offer.age}+ to buy). Not on sale: nothing can be bought yet. The car is in the Garage, locked too. You can look at him here.`} Looks only: he drives the same as everyone else.</p>
         {testOffered && !owned && <>
           {unlocked
             ? <button type="button" className="btn" id="cast-pack-test" onClick={() => update({ packTest: false, ...(isPackId(settings.character) ? { character: DEFAULT_CHARACTER } : {}) })}>{packSwitch(true)}</button>
@@ -158,7 +160,7 @@ export function CastPicker({ settings, update, onClose, preview, who, onRewards 
     {!draft && <>
     
     <div className="row">
-      <button className="btn primary" disabled={locked || chosen?.id === sel} onClick={() => { if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{caseLocked ? `${c.first} is locked` : locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
+      <button className="btn primary" disabled={(locked && !sells) || chosen?.id === sel} onClick={() => { if (sells) { onStore!(); return; } if (locked) return; update({ character: sel, presentation: c.presentation }); onClose(); }}>{caseLocked ? `${c.first} is locked` : locked ? packLine : chosen?.id === sel ? `${c.first} is driving` : `Drive as ${c.first}`}</button>
     </div>
     </>}
   </>;

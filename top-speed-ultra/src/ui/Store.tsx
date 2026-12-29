@@ -23,7 +23,7 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Game } from '../game/Game';
 import { CONFIG, DEMO_STORE } from '../store/config';
-import { STORE_LIST, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, ULTRA_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, inApp, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
+import { STORE_LIST, CHAD_SKU, FOUNDER_SKU, FOUNDERS_SKU, HYPERCAR_SKU, HYPERCAR_REGULAR_SKU, ULTRA_SKU, Sku, Entitlement, saleState, priceLine, money, carFor, inApp, CAR_NAMES, entById, skuById, grantLine, windowDate, founderOpen, FOUNDER_UNTIL } from '../store/catalog';
 import * as account from '../store/account';
 import { has, ownsSku, receipts, restore, list, serialOf, Receipt } from '../store/entitlements';
 import { checkout, checkoutReturn, formatCard, formatExpiry, confirmReturn, onSaleFromServer, paying, cleanRollName, ReturnState, PAYMENTS } from '../store/payments';
@@ -35,6 +35,9 @@ import { FoundersCollection, FounderPerks, FounderHero } from './Founders';
 import { onStoreChange } from '../store/bus';
 import { ULTRA_ENTITLEMENT } from '../store/entitlements';
 import { ultraGated, ultraOwned, ultraFit } from '../store/ultra';
+import { HYPERCAR_MYSTERY } from '../game/mystery';
+import { CarPicture } from './CarPicture';
+import { PORTRAITS } from './CastPicker';
 import ultraShot from './assets/ultra-on.webp';
 import { carById } from '../game/cars';
 import { FOUNDER_LIMIT, plaqueNumber } from '../game/founder';
@@ -52,6 +55,7 @@ const FREE_DRIVE_ONLY = 'no clock, your Free Drive bests stay on your device, an
 // the best car you can earn, whose numbers a race tune stays at or under: its name from src/game/cars.ts
 const RACE_REF = carById('rossini-corsa').name;
 const TWO_TUNE = `Unleashed in Free Drive only: ${FREE_DRIVE_ONLY}. In Pursuit it runs a race tune at or under the ${RACE_REF}, with its ability off.`;
+const CHAD_TUNE = `Chad is a look only. The Rovente runs Unleashed in Free Drive only: ${FREE_DRIVE_ONLY}. In Pursuit it runs a race tune level with the ${RACE_REF}.`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 interface StoreHooks { open: (sku: string) => void; preview: (sku: string) => void; close: () => void }
@@ -103,6 +107,7 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
   const visit: Visit = { shop: IOS_APP ? 'app' : CONFIG.live ? 'live' : CONFIG.closed ? 'preview' : 'test', server, told, paying: !IOS_APP && paying(HYPERCAR_SKU) };
   const lockedWhy = (it: Sku): string | null => {
     if (age === 'under13') return 'For players 13 and over';
+    if (it.min_age === 18 && account.under18()) return 'For players 18 and over';
     const car = carFor(it);
     if (car && !garage.includes(car)) return `Earn the ${CAR_NAMES[car] ?? car} first`;
     if (typeof server === 'object' && !server.onSale.includes(it.sku)) return 'On sale once it is in the game';
@@ -149,7 +154,8 @@ export function Store({ game, back, onClose, onUltra, onGarage }: { game: Game; 
           {/* the store's one list, in the owner's order (catalog.ts STORE_LIST): a character pack when there is one, the
               Founders package, the OC Hypercar (its two items side by side). Everything else in the catalog is unlisted: not
               shown, not sold, and still yours (Your items above) if you have it */}
-          {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_REGULAR_SKU ? null
+          {(IOS_APP ? STORE_LIST.filter(appShown) : STORE_LIST).map((it) => (it.sku === HYPERCAR_REGULAR_SKU || (it.sku === HYPERCAR_SKU && HYPERCAR_MYSTERY && !has('car-oc-hyper')) ? null
+            : it.sku === CHAD_SKU ? <ChadItem key={it.sku} it={it} game={game} locked={lockedWhy(it)} onBuy={buy} onGarage={onGarage} />
             : it.sku === HYPERCAR_SKU ? <Hypercars key="hypercar" visit={visit} has={{ plaque: has('plaque-founder-edition'), car: has('car-oc-hyper'), earned: game.progress.hypercarEarned() }} minor={age === 'under13'} onBuy={buy} onAsk={ask} />
             : it.sku === FOUNDERS_SKU ? <FoundersItem key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} game={game} onGarage={onGarage} /> : it.sku === ULTRA_SKU ? <UltraItem key={it.sku} it={it} minor={age === 'under13'} onOpen={onUltra} /> : <Item key={it.sku} it={it} locked={lockedWhy(it)} onBuy={buy} />))}
 
@@ -221,6 +227,21 @@ function Item({ it, locked, onBuy }: { it: Sku; locked: string | null; onBuy: (s
       {soon
         ? <><p className="store-act"><em className="store-soon">Coming soon</em></p><p className="fine store-soon-why">{!sale.ok ? sale.why + ' ' : ''}No pre-orders.</p></>
         : <><Grants item={it} /><Action item={it} locked={locked} onBuy={onBuy} /></>}
+    </article>
+  );
+}
+
+// The Chad Pack (owner, 2026-12-29: on sale from the first day): Chad and the Rovente on one picture, the price, what each is, Buy
+function ChadItem({ it, game, locked, onBuy, onGarage }: { it: Sku; game: Game; locked: string | null; onBuy: (sku: string) => void; onGarage: (l: Landing) => void }) {
+  const owned = ownsSku(it.sku);
+  return (
+    <article className={'store-item store-chad' + (owned ? ' owned' : '')} data-sku={it.sku}>
+      <div className="sc-pic" role="img" aria-label="The crimson Rovente, and Chad in his black suit"><CarPicture game={game} look={{ car: 'rossini-scarlatta', paint: carById('rossini-scarlatta').paint }} near={0} className="sc-car" /><img className="sc-chad" src={PORTRAITS.chad} alt="" /></div>
+      <div className="store-item-head"><h4>{it.name}</h4>{!owned && <Price item={it} />}</div>
+      <p className="store-desc"><b>Chad and the Rovente, together.</b> Play as Chad everywhere: at the wheel, in the seat and on foot. The Rovente is a 3,220 hp supercar with doors that swing up.</p>
+      <p className="store-desc">Chad is a look only. The Rovente is faster than any car you can earn in Free Drive only: {FREE_DRIVE_ONLY}. In Pursuit it runs a race tune level with the {RACE_REF}. For players 18 and over.</p>
+      <Action item={it} locked={locked} onBuy={onBuy} />
+      {owned && <p className="store-act"><button type="button" className="btn" onClick={() => onGarage({ card: 'rossini-scarlatta' })}>See the Rovente</button></p>}
     </article>
   );
 }
@@ -324,7 +345,7 @@ function FoundersItem({ it, locked, onBuy, game, onGarage }: { it: Sku; locked: 
         : <Action item={it} locked={locked} onBuy={onBuy} />}
       {owned && <p className="fp-owned">Yours. Pick a finish in the Garage, under Paint &amp; Wheels.</p>}
       {owned && first && <p className="store-act"><button type="button" className="btn" onClick={() => onGarage({ color: first.id })}>See them in the Garage</button></p>}
-      <p className="fp-fine">{until ? `Available until ${until}, then never again. ` : ''}{extras ? `The finishes stay on sale; the founder extras come only with a purchase made by ${extrasUntil}, then never again. ` : ''}Cosmetic only: it changes looks, never performance, handling or scores. Does not include the {IOS_APP ? 'OC Hypercar' : 'OC Hypercar Founder Edition'}, which is a separate item.</p>
+      <p className="fp-fine">{until ? `Available until ${until}, then never again. ` : ''}{extras ? `The finishes stay on sale; the founder extras come only with a purchase made by ${extrasUntil}, then never again. ` : ''}Cosmetic only: it changes looks, never performance, handling or scores. {HYPERCAR_MYSTERY ? '' : `Does not include the ${IOS_APP ? 'OC Hypercar' : 'OC Hypercar Founder Edition'}, which is a separate item.`}</p>
     </article>
   );
 }
@@ -468,9 +489,9 @@ function Terms() {
       <summary>{IOS_APP ? 'Store terms' : 'Store terms (draft)'}</summary>
       <ul>
         <li>You get a licence to use the items in OC Ultra, not ownership of them. A refund takes the items back, and the game can change.</li>
-        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road{IOS_APP ? ' or bought.' : ', bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint, Founder Ice lights, Founder Fire, its own wheel emblem and Ultra graphics, and nothing in how it drives.'} In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed. Cash is never sold. Ultra Gems and After Hours Cases have their own odds and terms in Rewards.</li>
-        {!IOS_APP && <li>The Founder Edition: {FOUNDER_LIMIT} are made, ever, numbered 1 to {FOUNDER_LIMIT} by the store's server, one to a player. A number is held for you while you pay and goes back if you don't. A refunded number is retired, never sold again. If none is left when a payment arrives, it is refunded in full. Deleting your account gives up the number, its plaque and its paint for good: they can’t be restored or bought again.</li>}
-        <li>For players 13 and over. Under 18, a parent or guardian must say yes first.</li>
+        <li>Looks only: no item changes speed, grip, handling, score, cash or XP. The one exception is {HYPERCAR_MYSTERY ? <>the Rovente in the Chad Pack, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). In Pursuit it runs a race tune level with the best car you can earn, and its Free Drive earnings are capped at that tune's top speed.</> : <>the OC Hypercar, which runs Unleashed in Free Drive only ({FREE_DRIVE_ONLY}). It drives exactly the same however you get it: earned free on Founders' Road{IOS_APP ? ' or bought.' : ', bought as the regular car, or bought as a Founder Edition, which adds its number, Glacier Silver paint, Founder Ice lights, Founder Fire, its own wheel emblem and Ultra graphics, and nothing in how it drives.'} In Pursuit the OC Hypercar runs a race tune at or under the best car you can earn, with its ability off, and its Free Drive earnings are capped at that tune's top speed.</>} Cash is never sold. Ultra Gems and After Hours Cases have their own odds and terms in Rewards.</li>
+        {!IOS_APP && !HYPERCAR_MYSTERY && <li>The Founder Edition: {FOUNDER_LIMIT} are made, ever, numbered 1 to {FOUNDER_LIMIT} by the store's server, one to a player. A number is held for you while you pay and goes back if you don't. A refunded number is retired, never sold again. If none is left when a payment arrives, it is refunded in full. Deleting your account gives up the number, its plaque and its paint for good: they can’t be restored or bought again.</li>}
+        <li>For players 13 and over. Under 18, a parent or guardian must say yes first. The Chad Pack is for players 18 and over.</li>
         {IOS_APP ? <li>Refunds for purchases in the app are handled by Apple: ask at reportaproblem.apple.com. A refunded item leaves your items.</li> : <li>Refunds: ask within 14 days if you haven't used the item in a drive. An accidental purchase, or a minor's purchase without permission, is refunded any time.</li>}
         {IOS_APP ? <li>Your items belong to your Apple ID: on another iPhone signed in to the same Apple ID, tap Restore Purchases.</li> : <li>Your items are saved to your account: sign in with the same email on any device and tap Restore purchases.</li>}
         {IOS_APP ? null : <li>Subscriptions renew until you cancel, and you can cancel online in the store at any time.</li>}
@@ -534,14 +555,14 @@ export function Checkout({ sku, preview, game, garage, onTold, onClose }: { sku:
           {DEMO_STORE && <p className="store-test-tag">{TEST_TAG}</p>}
           <ul className="store-grants">{it.grants.map(entById).filter((e): e is Entitlement => !!e).map((e) => <li key={e.id}><Swatch hex={swatchOf(e)} mark={markOf(e)} />{lineOf(sku, e)}</li>)}{looksOf(it).map((t) => <li key={t}><Swatch mark="silver" />{t}</li>)}</ul>
           <Twice sku={sku} />
-          <p className="store-q small">{isTip ? 'It unlocks nothing else, and the badge is the same at any amount.' : isCar ? TWO_TUNE : LOOKS_ONLY}</p>
+          <p className="store-q small">{isTip ? 'It unlocks nothing else, and the badge is the same at any amount.' : isCar ? TWO_TUNE : sku === CHAD_SKU ? CHAD_TUNE : LOOKS_ONLY}</p>
           {it.limit && <p className="store-q small store-held">{IOS_APP ? `A number is held for your account before Apple asks you to pay, and goes back if you don't. If no number is left by the time a payment goes through, you get the regular OC Hypercar at once, and we show you how to ask Apple for the money back.`
             : !DEMO_STORE ? 'A number is held for you while you pay, and goes back if you don\u2019t.' : 'A test purchase gets no number: the plaque reads TEST.'}</p>}
 
           {preview && !sale.ok && <p className="store-note info" role="status">Preview only. {sale.why}</p>}
           {!sale.ok && !preview && <p className="store-note bad" role="alert">{sale.why}</p>}
 
-          {CONFIG.closed ? <><p className="store-act"><SoldAt sku={sku} /></p><div className="row"><button className="btn" data-sheet-close onClick={onClose}>Close</button></div></> : age === 'unknown' ? <AgeGate /> : age === 'under13' ? <p className="store-note info">The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p>
+          {CONFIG.closed ? <><p className="store-act"><SoldAt sku={sku} /></p><div className="row"><button className="btn" data-sheet-close onClick={onClose}>Close</button></div></> : age === 'unknown' ? <AgeGate /> : it.min_age === 18 && account.under18() ? <><p className="store-note info">{it.name} is for players 18 and over.</p><div className="row"><button className="btn" data-sheet-close onClick={onClose}>Close</button></div></> : age === 'under13' ? <p className="store-note info">The store is for players 13 and over. Every freeway, every mode and every car you can earn stays free to play.</p>
             : IOS_APP && it.limit && carAccount() === '' ? <AppSignIn onDone={() => bump((n) => n + 1)} onClose={onClose} />
             : IOS_APP ? <AppBuy it={it} sale={sale.ok && !preview && !gone} adult={adult} setAdult={setAdult} err={err} paying={state === 'paying'} onPay={() => void pay()} onClose={onClose} />
             : !s ? <><p className="store-q">Sign in, so your items are saved to your account.</p><SignIn /></> : <>

@@ -15,6 +15,7 @@
 // OC Hypercar only in its race tune) and HYPERCAR UNLEASHED (the OC Hypercar in its Unleashed tune, Free Drive): paid
 // speed never ranks against free cars (PROJECT_OC_MONETIZATION.md rule 3a). Best drift keeps the same split.
 
+import { HYPERCAR_MYSTERY } from './mystery';
 import type { Difficulty } from './settings';
 
 export const MINUTE_S = 60;
@@ -24,7 +25,7 @@ export const DRIFT_GAP_S = 1.5;        // out of the slide this long ends the ch
 export type Board = 'open' | 'unleashed';
 export type Kind = 'minute' | 'drift';      // the readout a run shows: a difficulty run's 60 s meter, or Free Drive's drift readout
 export const BOARDS: Board[] = ['open', 'unleashed'];
-export const BOARD_LABEL: Record<Board, string> = { open: 'Open', unleashed: 'Hypercar Unleashed' };
+export const BOARD_LABEL: Record<Board, string> = { open: 'Open', unleashed: HYPERCAR_MYSTERY ? 'Unleashed' : 'Hypercar Unleashed' };
 export const round1 = (v: number) => Math.round(v * 10) / 10;
 
 // The 60 s window is a fixed-size ring buffer (two typed arrays made once), so driving allocates nothing. Each slot is one

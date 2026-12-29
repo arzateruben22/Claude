@@ -1,6 +1,7 @@
 // Runs the whole thing: renderer, scene, the 120 Hz simulation, the real Orange County freeway network, cameras,
 // modes, sound, navigation, and the numbers the HUD shows.
 
+import { HYPERCAR_MYSTERY } from './mystery';
 import { RIDE_AT, RIDE_FROM, TEST_RIDE, canTestRide } from './testRide';
 import { takePearlOff } from '../ultra/pearl';
 import { AURORA, bodyRow, carDoorKind, fitted, fittedBody, wearBody, wearPearl, study, tryBody, watchBodywork, HALO_BODY, bodyName, type Body, type View } from '../ultra/atelier';
@@ -5919,7 +5920,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       reason, road: run.road, best: test ? best : Math.max(best, score), newBest, time: this.time,
       nearMisses: this.nearMisses, bestStreak: this.bestStreak, collisions: this.collisions,
       board, jobs, bests, streetGoal,
-      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: this.hypercarFrom && !fnd.earned ? '' : fnd.text, badges: this.progress.badges() },
+      progress: { miles: pd.miles, points: pd.points, cash: pd.cash, founders: HYPERCAR_MYSTERY || (this.hypercarFrom && !fnd.earned) ? '' : fnd.text, badges: this.progress.badges() },
       ...highlights, ...(cont ? { adContinued: true } : {}), ...(test ? { testRide: true } : {}), ...this.runCar(),
     };
     setTimeout(() => {

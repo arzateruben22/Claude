@@ -13,18 +13,18 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "9.99",
+      "displayPrice" : "12.99",
       "familyShareable" : false,
-      "internalID" : "6A1C0001",
+      "internalID" : "6A1C0004",
       "localizations" : [
         {
-          "description" : "The hypercar now. Also free by driving.",
-          "displayName" : "OC Hypercar",
+          "description" : "Chad to play as and the Rovente to drive.",
+          "displayName" : "Chad Pack",
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.topspeedoc.ultra.hypercar_regular",
-      "referenceName" : "OC Hypercar",
+      "productID" : "com.topspeedoc.ultra.chad_pack",
+      "referenceName" : "Chad Pack",
       "type" : "NonConsumable"
     },
     {

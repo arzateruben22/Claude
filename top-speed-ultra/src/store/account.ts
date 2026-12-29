@@ -44,12 +44,14 @@ export function ageState(): AgeState {
   const a = load<{ ok13: boolean } | null>(AGE_KEY, null);
   return !a ? 'unknown' : a.ok13 ? 'ok' : 'under13';
 }
+/** told us they are under 18? (the Chad Pack is 18+; an answer from before this was kept says neither, and the 18+ box asks) */
+export const under18 = (): boolean => load<{ ok18?: boolean } | null>(AGE_KEY, null)?.ok18 === false;
 // month 1-12. Conservative: in your birthday month you count as not yet 13, so nobody passes early.
 export function answerAge(year: number, month: number, now = new Date()): AgeState {
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12 || year < 1900 || year > now.getFullYear()) return 'unknown';
   const months = (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month);
   const ok13 = months > 13 * 12;
-  save(AGE_KEY, { ok13, at: Date.now() });
+  save(AGE_KEY, { ok13, ok18: months > 18 * 12, at: Date.now() });
   emit();
   return ok13 ? 'ok' : 'under13';
 }

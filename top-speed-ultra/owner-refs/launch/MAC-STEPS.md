@@ -164,19 +164,19 @@ The project includes a test file with the three products: `OCUltra.storekit`. Xc
 32. In Xcode: menu **Product > Scheme > Edit Scheme**. Click **Run** on the left, then the **Options** tab.
     **StoreKit Configuration** should say `OCUltra.storekit`. If it says None, choose `OCUltra.storekit`. Click **Close**.
 33. Press **Run**. The app must be started from Xcode for this test.
-34. In the game: **More > Store**. You should see the OC Hypercar at $9.99 and the Founders Package at $4.99.
+34. In the game: **More > Store**. You should see the Chad Pack at $12.99 and the Founders Package at $4.99.
     The Ultra graphics card may show no price yet. That is normal on a phone the game has not measured (step 36).
 35. The first time you buy, the game asks **What month and year were you born?** Answer it. Then tick the box
-    **I'm 18 or over, or a parent or guardian has said yes.** This is the game's own check. It is part of the test.
-36. Buy the **OC Hypercar** and the **Founders Package**. Apple's sheet appears. Confirm. Nothing is charged.
+    **I'm 18 or over, or a parent or guardian has said yes.** This is the game's own check. It is part of the test. (The Chad Pack's box says only **I'm 18 or over.**)
+36. Buy the **Chad Pack** and the **Founders Package**. Apple's sheet appears. Confirm. Nothing is charged.
     Then **Ultra graphics**: tap **See the difference**. If there is no Buy button, the sheet says to try it first.
     Tap **Try it free for 3 minutes** and drive in Free Drive for three minutes. Open the sheet again. If Ultra ran
     well, **Buy** is there. If Ultra ran slow on your phone, the game does not sell it on that phone. That is by
     design. Tell the chat which one you saw.
-37. Check that each one landed: the OC Hypercar is in the garage, Ultra is open in **Settings > Graphics**, the
+37. Check that each one landed: Chad is in the character list and the Rovente in the garage, Ultra is open in **Settings > Graphics**, the
     Founders finishes are in the Garage's paint list.
 38. **Take three screenshots now. You need them in Part 8.** On the iPhone, press the side button and volume up
-    together. Take one of the OC Hypercar card in the Store, one of the Founders Package card in the Store, and one
+    together. Take one of the Chad Pack card in the Store, one of the Founders Package card in the Store, and one
     of the Ultra graphics sheet. Send them to the Mac with AirDrop.
 39. Press **Stop** in Xcode, then **Run** again. All three must still be owned.
 40. In Xcode: menu **Debug > StoreKit > Manage Transactions**. Select one purchase and click **Refund**. The item
@@ -217,13 +217,13 @@ Create these three and nothing else. A Product ID can never be changed or reused
     | | 1 | 2 | 3 |
     | --- | --- | --- | --- |
     | Type | Non-Consumable | Non-Consumable | Non-Consumable |
-    | Reference Name | `OC Hypercar` | `Ultra graphics` | `Founders Package` |
-    | Product ID | `com.topspeedoc.ultra.hypercar_regular` | `com.topspeedoc.ultra.ultra_graphics` | `com.topspeedoc.ultra.founders_package` |
-    | Price (United States as base) | $9.99 | $9.99 | $4.99 |
+    | Reference Name | `Chad Pack` | `Ultra graphics` | `Founders Package` |
+    | Product ID | `com.topspeedoc.ultra.chad_pack` | `com.topspeedoc.ultra.ultra_graphics` | `com.topspeedoc.ultra.founders_package` |
+    | Price (United States as base) | $12.99 | $9.99 | $4.99 |
     | Availability | All countries or regions | All countries or regions | All countries or regions |
     | Family Sharing | Off | Off | Off |
-    | Display Name (English U.S.) | `OC Hypercar` | `Ultra graphics` | `Founders Package` |
-    | Description (English U.S.) | `The hypercar now. Also free by driving.` | `The full-detail picture mode. Looks only.` | `Five finishes for every car, badge, frame` |
+    | Display Name (English U.S.) | `Chad Pack` | `Ultra graphics` | `Founders Package` |
+    | Description (English U.S.) | `Chad to play as and the Rovente to drive.` | `The full-detail picture mode. Looks only.` | `Five finishes for every car, badge, frame` |
 
 48. For each one, under **Review Information**, upload its screenshot from step 38. Paste its review notes from
     `ios-app/store/products.md` (the grey quoted paragraph under each product). Click **Save**.

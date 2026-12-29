@@ -10,6 +10,7 @@
 // What this is not (the store's rules, CLAUDE.md): nothing here is sold. Cash is earned only, there is no premium
 // currency, no random reward, no timer on a purchase. Saved on this device until the hosted backend exists.
 
+import { HYPERCAR_MYSTERY } from './mystery';
 export const PROGRESS_VERSION = 1;
 export const PROGRESS_KEY = 'tsu.progress';
 
@@ -373,6 +374,7 @@ export class Progress {
   }
   /** both goals met, whenever that is: the free OC Hypercar, once */
   private hyperCheck() {
+    if (HYPERCAR_MYSTERY) return;   // (still counted: the car opens on the first mile after the mystery ends)
     if (this.s.hyper.earnedAt || this.s.miles < FOUNDERS.miles || this.s.hyper.chase < FOUNDERS.chaseSecs) return;
     this.s.hyper.earnedAt = this.now(); this.s.unseen.push(FOUNDERS.car); this.save();
     this.emit({ type: 'hypercar', miles: this.s.miles, chase: this.s.hyper.chase });

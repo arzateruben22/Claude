@@ -61,14 +61,14 @@ In Free Drive, follow I-5 through Anaheim or take an exit you usually pass. Watc
 
 In a police pursuit, every fork is a decision. Watch your mirrors, grab a pickup, time its ability and pick your next lane as the heat level climbs.
 
-Head to the garage. Start in the Rossini GT, then earn more original cars by driving, including the Folata, the Vela E and the OC Hypercar.
+Head to the garage. Start in the Rossini GT, then earn more original cars by driving, including the Folata and the Vela E.
 
 When you're ready to slow down, pull into Lot 57 or Vega & Vinnie's, park and step out. Explore on foot after dark, then get back behind the wheel for one more stretch of freeway.
 
 GOOD TO KNOW
 - No account needed. Your progress stays on your phone.
-- The OC Hypercar, Ultra graphics and the Founders Package are optional one-time purchases.
-- The OC Hypercar can also be earned free: drive 400 miles and last a four-minute chase at Heat 5.
+- The Chad Pack, Ultra graphics and the Founders Package are optional one-time purchases.
+- The Chad Pack is Chad, a driver to play as, and the Rovente, a car. It is for players 18 and over.
 - The Ultra graphics upgrade is sold separately. It only changes how the game looks. Every road, car and mode works with the free graphics.
 - Some freeway billboards in Free Drive show ads. The Founders Package turns them off.
 - Traffic and weather are simulated, not live.
@@ -81,15 +81,13 @@ WHAT CHANGED IN THE DESCRIPTION, AND WHY
 1. Pursuit paragraph. "time your driver ability" became "grab a pickup,
    time its ability". Drivers have had no abilities since 2026-12-06.
    Abilities come from pickups on the road in Pursuit.
-2. Garage paragraph. The Rovente is out. It is part of the Chad Pack,
-   which is not on sale, and the app hides it. The project rule is that
-   nothing is named for sale before it exists in the game.
+2. Purchases (owner, 2026-12-29). The Chad Pack (Chad and the Rovente)
+   is on sale from version 1. The OC Hypercar is a locked "???" in the
+   garage, so nothing here names it.
 3. Garage paragraph. The Tempesta is out. It is in the game, but nobody
    can choose it. It comes only by luck from After Hours Cases.
 4. Garage paragraph. It now says you start in the Rossini GT and earn
    the others. The Folata opens at 50 miles, the Vela E at 300 miles.
-   The OC Hypercar opens at 400 miles plus a 4-minute Heat 5 chase, or
-   can be bought.
 5. On-foot paragraph. It now names the two places you can walk:
    Lot 57 and Vega & Vinnie's. The draft read as if you could step out
    anywhere.

@@ -4,13 +4,13 @@ Hello App Review team,
 
 No login is needed. Open More > Store to find the three optional one-time in-app purchases.
 
-• OC Hypercar ($9.99)
+• Chad Pack ($12.99), for players 18 and over
 • Ultra graphics ($9.99)
 • Founders Package ($4.99)
 
 Ultra graphics has a free 3-minute try. On devices known to run it well, the Buy button shows right away. On others, use the free try first: the Buy button appears once Ultra has run well. The Store does not sell Ultra graphics on devices that run it slowly.
 
-The OC Hypercar can also be earned free by driving.
+The Chad Pack has one playable character (a look only) and one car, the Rovente. The store asks for a month and year of birth, does not sell the pack to anyone under 18, and asks the buyer to tick "I'm 18 or over". The locked car named "???" in the garage is part of the game's story and is not for sale.
 
 To restore a purchase, tap “Restore purchases” in the Store.
 

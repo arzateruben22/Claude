@@ -3,6 +3,7 @@
 // Our own brands only (CLAUDE.md): OC Ultra, the store's Founders Package, the Rossini GT and the OC Hypercar, Pursuit,
 // Vega & Vinnie's (our bar in Anaheim). Every claim is one the game backs: the OC Hypercar is earned with 400 miles and a
 // 4:00 Heat 5 chase (progress.ts), the Founders Package is in the store, Remove ads is the app's product.
+import { HYPERCAR_MYSTERY } from '../game/mystery';
 import type { Creative } from './provider';
 import { BAR_NAME } from '../onfoot/venues/sportsbar/brand';
 import { LUMEVINA as lumevinaBoard, STEVEEEYYY as steveBoard } from './boards/images';
@@ -67,11 +68,11 @@ export const HOUSE: Creative[] = [
     c.fillStyle = '#2f6cff'; c.fillRect(w * 0.12, h * 0.12, w * 0.06, h * 0.05);
     words(c, w, h, w * 0.05, 'PURSUIT', 'Coast Patrol is out tonight. Stay ahead.', '#ffffff', '#9fc0ff');
   } },
-  { id: 'house-hypercar', kind: 'house', advertiser: 'OC Ultra', draw: (c, w, h) => {
+  ...(HYPERCAR_MYSTERY ? [] : [{ id: 'house-hypercar', kind: 'house', advertiser: 'OC Ultra', draw: (c, w, h) => {
     grad(c, w, h, [[0, '#0c0d10'], [1, '#2d3138']]);
     stripes(c, w * 0.8, h * 0.18, h * 0.64, ['#d8dde4', '#9aa3ad', '#5c656f']);
     words(c, w, h, w * 0.05, 'OC HYPERCAR', 'Earn it free: 400 miles + a 4:00 Heat 5 chase', '#f3f5f8', '#aab4bf');
-  } },
+  } } as Creative]),
   { id: 'house-rossini', kind: 'house', advertiser: 'OC Ultra', draw: (c, w, h) => {
     grad(c, w, h, [[0, '#2a0708'], [1, '#6b1016']]);
     words(c, w, h, w * 0.05, 'ROSSINI GT', 'Every mile counts. Your garage grows as you drive.', '#fff1ec', '#ffb3a6');
