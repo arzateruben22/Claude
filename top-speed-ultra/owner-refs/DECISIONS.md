@@ -2845,3 +2845,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29:** (zip) `OC-Ultra-Website-and-Frames.zip`: the website and store frames from ChatGPT.
 - **2026-12-29:** "Guy 3 was the best but still needs fixing, we'll leave it just for Chad in terms of heat 5 audio with the voice" (the driver's line
   plays for Chad only; everyone else has the radio's shout, then the song).
+- **2026-12-29:** "Just drop the chad audio rn and as far as the website whatever you think is best" (Chad's Heat 5 line is out of the game for now, its
+  takes kept in `owner-refs/audio/heat5-line-2026-12-29/`; the website goes online where the main chat thinks best: GitHub Pages, a repository of its own).
