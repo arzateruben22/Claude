@@ -2857,3 +2857,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   server and every paid item: the numbered Founder Edition, gems, Starter, Club, Ultra Pass, paid cases, the Chad pack. The standing rules stay: real gems only once the
   server ledger and cloud save are live; case odds never move; test mode until the owner says live).
 - **2026-12-29:** (quoting the three things still to be built: a live server, the app selling the rest, signed-in players earning gems) "Then fucken build it!!!" (the go-ahead: in work on `claude/live-store-local`).
+- **2026-12-29:** "ETA?"
