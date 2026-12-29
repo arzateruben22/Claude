@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## 2026-12-28, 7:14 PM PT: LIVE, the fast day and night; the compare picture slides (main `1798514068-9ab3`, V&V `1798514071-5f36`)
+
+The owner: "we'll just make it super fast paced day and night game", "Sounds good apply immediately!!", then ~6:44 PM PT
+"Prioritize fast day and night". Helper 4's join 6483c10bb (its fast clock + helper 7's d1d7073b0) on the 7:06 PM game, plus
+the main chat's fix to the Ultra sheet's compare picture (the owner's iPhone: "This doesn't seem to be working and sliding";
+a finger anywhere on the picture now moves it; the hidden range input stays for the keyboard). The on-foot top bar shows only
+the place name.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors;
+  tests/game-clock.mjs fail 0.
+- Reported by helper 4 on 6483c10bb, not re-run: transitions PASS with the clock running; no-new-programs 0 new programs
+  16 steps in (still running when joined).
+- RED, shipped as a red at the owner's word to prioritise it: getout-doors High from 6:48 PM (the session's start), GT, "the
+  ground at the swap": Diamond Boulevard 40.2 against 27 (49 % over), the bar 37 against 24.5 (51 % over); limit 30 %, not
+  changed. Helper 7 has the fix (a late-afternoon stop by the sun's height).
+- NOT RUN: the compare picture's drag on a phone or in a test (types and the build only); the full suite; anaheim-park.
+
 ## 2026-12-28, 7:06 PM PT: LIVE, the dusk and night repair for getting out (main `1798513571-5f2e`, V&V `1798513574-22c7`)
 
 Helper 7's d1d7073b0 (branch head 45576c547, which adds only four control pictures) joined on the 6:54 PM game.

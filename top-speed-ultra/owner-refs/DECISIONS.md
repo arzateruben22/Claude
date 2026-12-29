@@ -2778,3 +2778,9 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   the get-out speed-up as soon as transitions, getout-doors and no-new-programs pass.
 - ~7:00 PM PT, on the friend's Mac: "the game on my phone loaded". The app builds and runs on the owner's iPhone. Team
   "Ruben Arzate", bundle id com.topspeedoc.ultra, device registered. The clone is at ~/OCUltra (not ~/Claude).
+- ~7:10 PM PT, from the iPhone app: the Ultra sheet's compare picture "doesn't seem to be working and sliding". Fixed.
+  Apple's test purchase sheet showed for the OC Hypercar at $9.99; after a restart "Yes it's still there".
+- ~7:13 PM PT: "Okay can I keep the game downloaded on my phone to add revisions and then make the final I update tomorrow?"
+  Yes. Then: "Okay make the final updates So I can get the latest version to download and play and test, Include the chad
+  and Rovente for me to play and Luna". An owner's own copy of the app (`npm run sync:owner` in ios-app; never uploaded;
+  `npm run check` fails on it).
