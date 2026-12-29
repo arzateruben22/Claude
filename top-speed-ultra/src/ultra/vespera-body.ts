@@ -12,7 +12,6 @@ import { boxUV } from '../preview/car-kit';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { cut, facing, gridGeo, loop, mirrored, moved, net, Raster, rim, spline, two, type P2, type Pt } from './surf';
 import { PRINT, tone, type Cell } from './vespera-mats';
-import type { Steps } from '../onfoot/engine/slices';
 
 export const DONOR = 'rossini-corsa';
 const A = shapeFor(DONOR).axle;
@@ -134,55 +133,40 @@ function ribbon(edge: { p: P2; n: P2 }[], z: (x: number, y: number) => number, s
   return facing(gridGeo(rows), v(0, 0, dir));
 }
 
-/** the boxes' own detail, set again after every pause: a car of the other detail may have been built in it */
-export const boxes = (high: boolean) => { box = high ? 2 : 1; };
-export function* shellSteps(high: boolean): Steps<Shell> {
-  const rest = function* (): Steps { yield; boxes(high); };
-  boxes(high);
+export function buildShell(high: boolean): Shell {
+  box = high ? 2 : 1;
   const K = skin(high), body = new Kit(), leaf = { [-1]: new Kit(), 1: new Kit() } as Record<-1 | 1, Kit>, panel = { [-1]: null, 1: null } as Shell['panel'];
   const gap = high ? 0.0055 : 0.007;
   // --- the skin, and what is cut out of it
-  yield* rest();
   let g: T.BufferGeometry | null = gridGeo(mirrored(K.rows), { flip: false });
-  yield* rest();
   const belt = cut(g, (p) => (p.y > 0.6 && p.z > CZ0 ? p.y + 0.014 - canY(p.x, p.z) : 1));
   g = belt.outside;
-  yield* rest();
   const arch = cut(g, (p) => (Math.abs(p.x) < 0.78 || p.y > 0.8 ? 1 : Math.min(...ARCH.map((a) => Math.hypot(p.z - a.z, p.y - A.r) - a.R))));
   g = arch.outside;
-  yield* rest();
   all(rim(arch.line, (p) => v(-Math.sign(p.x) * 0.05, 0, 0)), body, 'shell');
   const face = cut(g, (p) => (p.z > -1.6 ? 1 : FACE.sd(Math.abs(p.x), p.y)));
   g = face.outside;
-  yield* rest();
   const tun = cut(g, (p) => (p.z < 0.4 || p.z > 1 || Math.abs(p.x) < 0.6 ? 1 : TUNNEL.sd(p.z, p.y)));
   g = tun.outside;
-  yield* rest();
   const deck = cut(g, (p) => (p.z < 1 || p.y < 0.7 || Math.abs(p.x) > 0.45 ? 1 : DECK.sd(p.x, p.z)));
   g = deck.outside;
-  yield* rest();
   const door = cut(g, doorSkin);
   all(door.outside, body, 'paint');
-  yield* rest();
   // the doorway's edge on the body: dark jambs, turned in
   const inward = (d: number) => (_p: V3, n: V3) => v(-n.x, -n.y * 0.6, -n.z * 0.3).normalize().multiplyScalar(d);
   cell(body, 'matt', rim(door.line, inward(0.07)));
   // --- the doors' own panels: the piece the doorway lost, less the gap
-  yield* rest();
   const dp = cut(door.inside, (p) => doorSkin(p) + gap);
   for (const s of SIDES) {
-    yield* rest();
     const mine = cut(dp.inside, (p) => -p.x * s).inside; panel[s] = mine;
     all(mine && mine.clone(), leaf[s], 'shell');
     const ln = { p: dp.line.p, n: dp.line.n, segs: dp.line.segs.filter(([a]) => dp.line.p[a].x * s > 0) };
     all(rim(ln, inward(0.035)), leaf[s], 'shell');
   }
   // --- the canopy
-  yield* rest();
   const nz = high ? 78 : 34, nt = high ? 52 : 24;
   const zs = lin(nz).map((t) => CZ0 + (CZ1 - CZ0) * t), can = gridGeo(zs.map((z) => lin(nt).map((t) => canPt(Math.PI * t, z))), { flip: false });
   let c: T.BufferGeometry | null = cut(can, (p) => p.y - Math.max(CB + 0.004, K.top.at(Math.abs(p.x), p.z) - 0.02)).outside;
-  yield* rest();
   // (behind the rear screen the deck's vent takes over)
   c = cut(c, (p) => p.z - 1.34).inside;
   const w = 0.016;
@@ -195,19 +179,15 @@ export function* shellSteps(high: boolean): Steps<Shell> {
     const rg = Math.max(0.5 - p.z, p.z - 1.2, zC(Math.min(s, CANT)) + 0.05 + (CANT - s) * 0.6 - p.z, (0.42 - s) * t);
     return Math.min(ws, dg, qg, rf, rg);
   };
-  yield* rest();
   const dc = cut(c, doorGlass), dl = cut(dc.inside, (p) => doorGlass(p) + gap * 0.8);
   const split = (geo: T.BufferGeometry | null, k: Kit) => { const r = cut(geo, clear); if (r.inside) k.add('glass', r.inside); cell(k, 'black', r.outside); };
-  yield* rest();
   split(dc.outside, body);
   cell(body, 'matt', rim(dc.line, (_p, n) => n.clone().multiplyScalar(-0.03)));
   for (const s of SIDES) {
-    yield* rest();
     split(cut(dl.inside, (p) => -p.x * s).inside, leaf[s]);
     const ln = { p: dl.line.p, n: dl.line.n, segs: dl.line.segs.filter(([a]) => dl.line.p[a].x * s > 0) };
     cell(leaf[s], 'black', rim(ln, (_p, n) => n.clone().multiplyScalar(-0.016)));
   }
-  yield* rest();
   // --- the front channels: the wall turned in, the dark throat behind, the carbon vanes, and the crescent lamps
   const zf = (x: number, y: number) => -K.front.at(x, y);
   cell(body, 'black', rim(face.line, (p) => v(-p.x * 0.05, 0.012, 0.15), high ? 2 : 1));
@@ -234,7 +214,6 @@ export function* shellSteps(high: boolean): Steps<Shell> {
       body.add('carbon', two(gridGeo(rows)), null, 0.15);
     }
   }
-  yield* rest();
   // --- the tail: the painted face, its recess, the split ruby arcs, the exhausts
   const cap = gridGeo(mirrored(K.cap), { flip: false });
   const tl = cut(cap, (p) => TAIL.sd(Math.abs(p.x), p.y));
@@ -253,7 +232,6 @@ export function* shellSteps(high: boolean): Steps<Shell> {
     cell(body, 'burnt', latheGeo([[.049, .118], [.0475, .06], [.045, -.03], [.02, -.032], [.0, -.032]], hs, 'z'), m);
     cell(body, 'graphite', latheGeo([[.075, -.02], [.07, .012], [.0535, .02]], hs, 'z'), m);
   }
-  yield* rest();
   // --- the side tunnels: the wall, the dark duct and its vane, the champagne blade
   const duct = (p: V3) => v(-Math.sign(p.x) * (0.05 + 0.13 * sm(0.52, 0.72, p.z)), 0, 0.02);
   cell(body, 'black', rim(tun.line, duct, high ? 2 : 1));
@@ -270,7 +248,6 @@ export function* shellSteps(high: boolean): Steps<Shell> {
     const sk = lin(high ? 40 : 14).map((t) => { const z = -0.93 + 1.86 * t, x = K.side.at(z, 0.15) + 0.004 + 0.022 * sm(0.2, 0.95, t); return [v(s * (x - 0.05), 0.136, z), v(s * x, 0.13, z), v(s * (x + 0.012), 0.112, z), v(s * (x + 0.008), 0.1, z), v(s * (x - 0.09), 0.1, z)]; });
     body.add('carbon', two(gridGeo(sk)), null, 0.15);
   }
-  yield* rest();
   // --- the flying buttresses: from the roof's edge down to the haunch, clear air underneath
   for (const s of SIDES) {
     const bt = high ? 48 : 22, half = (t: number) => 0.017 + 0.022 * sm(0.3, 0.45, t) + 0.034 * sm(0.5, 0.68, t) + 0.045 * sm(0.78, 1, t), thick = (t: number) => 0.0085 + 0.005 * sm(0.3, 0.45, t) + 0.013 * sm(0.5, 0.68, t);
@@ -290,7 +267,6 @@ export function* shellSteps(high: boolean): Steps<Shell> {
     body.add('carbon', two(gridGeo(rows)), null, 0.12);
   }
   cell(body, 'champagne', pipe(DECK.poly.filter((_p, i) => i % (high ? 4 : 12) === 0).concat([DECK.poly[0]]).map(([x, z]) => [x, K.top.at(Math.abs(x), z) + 0.001, z] as Pt), 0.0032, high ? 72 : 24, high ? 5 : 3));
-  yield* rest();
   under(body, K, high);
   mirrors(leaf, high);
   return { body, leaf, panel };

@@ -2257,7 +2257,6 @@ export class Game {
     this.loop.begin(mode === 'survival' && !challenge && !this.deviceRun, this.chase.seed + 29, REDUCED_MOTION, () => new LoopLook(this.loop.laid!.n), test);
     if (this.loop.chosen) this.loopHear(); else this.loopSound?.free();
     this.input.recenter();
-    if (this.city) this.preloadWalk();   // (a start in a venue's lot: the walk's code comes while the loading screen is up)
     const intro = this.introPlan(mode, !challenge && !!opts.intro);
     this.introPrewarm(intro);
     // A context lost while this ran (2026-12-22): the same start is prepared again once it is back, on Retro Low if the
@@ -6949,8 +6948,6 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // frame that is long anyway. At 60 a second STILL is most of one)
     const c = this.crossing;
     if (this.venueState) return c && c.progress > 0.2 && !c.ready ? clamp((frame - 17) * 5, STILL, 120) : clamp((frame - 17) * 2, STILL, 60);
-    // (standing in the venue's own lot, as a start there does: the next tap is Park, so it is treated as parked already)
-    if (v < 0.3 && this.lots.some((l) => Math.hypot(this.phys.x - l.x, this.phys.z - l.z) < 70)) return clamp((frame - 17) * 2, STILL, 60);
     return v > 6 ? clamp(frame * 0.2, 3, 30) : v > 1 ? clamp(frame * 0.3, 6, 40) : clamp(frame * 0.5, 8, 40);
   }
   private preloadWalk() {

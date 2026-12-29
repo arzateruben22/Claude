@@ -4,7 +4,7 @@ import { ownerTestBuild } from '../game/settings';
 import { IOS_APP } from '../platform';
 import { onUltra, refreshUltra, registerUltra, ultraSlot } from './bridge';
 import { applyPearl,reduced } from './pearl';
-import { buildVespera, vesperaSteps, DONOR, VESPERA, vesperaWheel } from './vespera';
+import { buildVespera, DONOR, VESPERA, vesperaWheel } from './vespera';
 import { buildHalo, haloSteps, DONOR as HALO_DONOR, DOOR_REAR, HALO as HALO_BODY, HOVER } from './halo';
 import { HALO } from './rules';
 import { haloCar,haloFitted,haloOn } from './haloDrive';
@@ -58,7 +58,7 @@ export type Body = typeof VESPERA|typeof HALO_BODY;
 export type Worn = CustomerStyle|Body;
 /** every body there is. The OC Halo's switch off (rules.ts): the direct flag drops its row, and its import, from every build */
 export const BODIES:Partial<Record<Body,BodyRow>>={
-  [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera,steps:vesperaSteps},
+  [VESPERA]:{name:'OC Vespera',donor:DONOR,door:'butterfly',paint:{name:'Black cherry',hex:0x710b21},hover:null,wheel:vesperaWheel,patch:[4.78,2.09,-.03],build:buildVespera},
   ...(typeof __HALO__ !== 'undefined' && __HALO__ ? {
     [HALO_BODY]:{name:'OC Halo',donor:HALO_DONOR,door:'swing',paint:{name:'Liquid silver',hex:0xd2d5db},hover:HOVER,sill:[-.885,.393],wheel:null,patch:null,doorRear:DOOR_REAR,build:buildHalo,steps:haloSteps,driver:()=>import('./halo-driver')} satisfies BodyRow,
   } : {}),

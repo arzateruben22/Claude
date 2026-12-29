@@ -2800,3 +2800,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   Pursuit at the wheel of the OC Hypercar on Retro, the police camera under the speed panel across half the screen): "Another
   thing, don't make the police cam so distracting either by placing that somewhere else, or don't make the cam as long ? It
   just can block the field of view when traffic is closer in terms of cars potentially bumping into".
+- ~11:59 PM PT: "Okay just finish up any task already". So: finish and join what is in flight; start nothing new.
