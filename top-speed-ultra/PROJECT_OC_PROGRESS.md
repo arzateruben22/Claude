@@ -1,5 +1,20 @@
 # Project OC: progress log
 
+## 2026-12-28, 9:08 PM PT: corrections to the get-out numbers of 7:48 PM (helper 6; nothing new joined)
+
+Processor time only, Ultra, Vela E, one run each, reported by helper 6:
+- CORRECTION: the unthrottled "before" of 17.8 / 14.2 s was taken on a busy machine. Quiet: 11.0 s (Lot 57), 7.8 s (V&V);
+  after, 1.6 s at both.
+- CORRECTION: starting beside a venue and tapping a second after Park, at 4x slower, what is LIVE is slower than the old
+  build: 14.3 and 12.6 s against 12.5 and 8.7 s. A second round, not pushed, gives 7.7 and 5.2 s (unthrottled 2.3 and 5.2 s).
+- Approach, quiet machine, before -> second round: worst frame 26 -> 70 ms and 48 -> 53 ms unthrottled, none over 100;
+  at 4x 75 -> 183 and 91 -> 197 ms, 20 to 25 frames over 100 in 35 s. Still a visible stutter on a slow phone.
+- On 7e038ec88: PASS cabin-step, getout-abort, getout-settings, house-journey, venue-step-memory --roundtrip.
+  RED on it and on the base alike: anaheim-park's 250 ms display-gap limit getting out (3.7 / 4.2 / 3.9 s; base 3.9 / 3.1 / 4.6).
+- Settled: the "back in" picture change is the same on base and new with the clock held (5.6 / 5.6, 4.8 / 4.9; limit 9); no
+  longer open against helper 6. The too-dark step at dusk stays red on both.
+- Not measured anywhere: the drawing itself (the first walking picture makes the graphics chip prepare its materials).
+
 ## 2026-12-28, 8:17 PM PT: helper 5's final results on Chad's arm (72aab1f7a, live since 7:39 PM); nothing new joined
 
 Reported by helper 5, no test or limit edited: PASS getout-arms chad (3 cars, plus the GT on High), hands-figure, wheel-hands
