@@ -2748,3 +2748,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~5:02 PM PT, on the menu film's recording: "Looks good but just make it play immediately". The film is approved; it must be
   moving the moment the menu shows (today the first picture is asked for about half a second after the menu and then has to
   download). Follow-up job after the film's review: fetch the chosen car's first shot while the game is still loading.
+- ~5:22 PM PT, on the before/after of Chad's getting-out hand: "Chads arms look skinny". His sleeve and forearm in the get-out
+  view get the thickness of his rebuilt body (helper 5); the same complaint at the wheel is in the hands job (wf_b9461aa5-e37).
