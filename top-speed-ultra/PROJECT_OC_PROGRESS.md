@@ -9,8 +9,8 @@ The owner, ~4:00 PM PT: "put everyone except [Chad and Luna] back to the block s
   The open push hand is cut from the owner's picture of it (`tools/hands-picture/open.py`) and takes the closed hand's place
   in a push, so no hand with fingers is drawn; it is nearer the eye and larger. `duskFill`: the cabin's bounce on the hands'
   skin where the sun does not reach or face it. Chad's sleeves wider (`fit.grow` 0.011 to 0.032); his diamond watch with larger
-  bezel stones, a paved dial, every seen link set and a slow glint of its own. Merged `claude/pursuit-one` twice (3e089866a,
-  78e32dbf5).
+  bezel stones, a paved dial, every seen link set and a slow glint of its own. Merged `claude/pursuit-one` twice (12fb97f69,
+  88abdc8a6; the two merge commits' messages name 3e089866a and 78e32dbf5, which is wrong: their second parents are these).
 - Looked at, every frame, phone size (390 x 844), High, from the seat: Chad and Luna on the shared rim at rest, 35 degrees left
   and right, push, by day; rest at sunset and night; push at sunset; and rest, left, right, push by day on the Rovente's rim,
   the thin rim (Tempesta with the Vespera body) and the Halo's grips. Sheets: `control/hands-picture-2026-12-28/chad-and-luna/`.
@@ -24,7 +24,7 @@ The owner, ~4:00 PM PT: "put everyone except [Chad and Luna] back to the block s
   on pursuit-one. The limit was not changed. The test stops there, so Luna's rims were not measured by it.
 - Everyone else unchanged: `tools/hands-picture/others-unchanged.mjs` against `claude/pursuit-one` a55c9abca: 260 builds of 13
   drivers' block arms (High and Low, five rim cases, two push depths; geometry, materials, patched shaders, six poses), 0 differ;
-  the same script against bc09972f8 finds all 260 different, so it does see a change. `git diff` against 78e32dbf5 in `src/`:
+  the same script against bc09972f8 finds all 260 different, so it does see a change. `git diff` against 88abdc8a6 (pursuit-one as merged) in `src/`:
   `PlayerCar.ts` (the choice), `watch.ts` (the fine cut, used only beside a picture hand), `cabin-light.ts` (one gate on
   `userData.fillWrap`, the shader text otherwise to the letter) and new files.
 - The tests rewritten here: `tests/picture-hands.mjs` (this branch's own, never on pursuit-one) for the split builder and the open hand.
