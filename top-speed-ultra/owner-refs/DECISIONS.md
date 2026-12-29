@@ -2849,3 +2849,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   takes kept in `owner-refs/audio/heat5-line-2026-12-29/`; the website goes online where the main chat thinks best: GitHub Pages, a repository of its own).
 - **2026-12-29:** "Continue then" (the store pictures: all 12 done, `images/chatgpt-launch-2026-12-28/19-store-final/{en,es-MX}`, 1290 x 2796, no see-through; waiting for the owner's yes.
   01, 02 and 04 are the earlier captures, so 02 shows the police camera as it was before it was made smaller).
+- **2026-12-29:** "Yes but let's just stick with the English version only and have the other in store app purchases been implemented into the new version ?" (the 6 English store
+  pictures approved; the App Store page is English only for version 1, the Spanish listing and pictures stay unused; the purchases question answered in chat).
