@@ -2851,3 +2851,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   01, 02 and 04 are the earlier captures, so 02 shows the police camera as it was before it was made smaller).
 - **2026-12-29:** "Yes but let's just stick with the English version only and have the other in store app purchases been implemented into the new version ?" (the 6 English store
   pictures approved; the App Store page is English only for version 1, the Spanish listing and pictures stay unused; the purchases question answered in chat).
+- **2026-12-29:** "Okay let's also reduce the amount of color selections, I feel like it's too many and some are similar. Also what about the oc hypercar 333 founders edition that was like $20 or 25".
