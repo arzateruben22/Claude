@@ -93,7 +93,8 @@ export function signature(m:MeshBuild, l:Look, y:Layout, preview:boolean, lod:nu
   if (!data) return;
   const { model, attr, index } = data;
   const start = m.idx.length, vert = m.verts, w = y.W;
-  let peak = y.H;
+  // (a sculpted head's hair, Chad's, may lie lower than a block head's top: the crown goes by the hair, as it did over his quiff)
+  let peak = l.sculpt ? 0 : y.H;
   for (let i=1;i<m.pos.length;i+=3) peak = Math.max(peak,m.pos[i]);
   const [dy,dz] = sockets[l.id];
   const origin = new T.Vector3(0, peak + (muse ? dy*w : l.id === 'marcus-bell' ? -0.05*w : (l.id as string) === 'luna' ? -0.12*w : 0), muse ? dz*w : 0);
