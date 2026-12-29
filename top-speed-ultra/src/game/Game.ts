@@ -133,6 +133,7 @@ import { has, serialOf } from '../store/entitlements';
 import { FORECOURT } from '../onfoot/venues/house/def';
 import { StudioDirections, STUDIO_ROAD, studioCurb } from './studio-route';
 import { streamDistrict } from './house-street';
+import { runGameClock, gameNow, setGameClock, skipGameClock, gameClockSpeed } from './gameClock';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
 import { carLightAt, lightCar, unlightCar } from './StepLight';
@@ -2549,6 +2550,9 @@ export class Game {
     return this.profile.setStoreCars(owned, all);
   }
 
+  /** the game's running clock, for the tests and the owner's copy (gameClock.ts): where it stands, put it at an hour, move it on, run it
+   *  faster or hold it (0) */
+  readonly clock = { now: () => ({ day: gameNow().day, hour: gameNow().hour }), set: setGameClock, skip: skipGameClock, speed: gameClockSpeed };
   updateSettings(asked: Settings) {
     const s = graphicsFor(asked);              // (Ultra only for who has it: store/ultra.ts)
     if (s.quality !== this.settings.quality || s.style !== this.settings.style) this.holdStill();
@@ -4623,6 +4627,7 @@ export class Game {
       this.input.takeActions();
       this.input.clear();
     } else this.actions();
+    if (!this.paused && !this.attract) runGameClock(now);          // (the one clock: gameClock.ts; on foot the walk's own frames run it)
     if (!this.paused && this.intro) { this.introStep(dt); this.time += dt; }
     else if (!this.paused && !(IOS_APP ? adHooks.run.hold : false)) {
       this.input.town = !!this.city;                               // (the pedal's slower travel on Anaheim's streets: input.ts)

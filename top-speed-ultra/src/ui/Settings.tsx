@@ -199,7 +199,7 @@ export function SettingsPanel({ game, settings, update, sec, setSec, onDone, onF
           {cur[0] === 'credits' ? <Credits /> : cur[0] === 'testing' && <section className="sgroup" id="set-testing">
             <Toggle label="Owner mode (all cars unlocked, your copy only)" help="Every car in the garage to drive, without miles, cash, a level or a slot." value={settings.owner} onChange={(v) => update({ owner: v })} />
             {/* (owner, 2026-12-28: "we'll take out the option for a clock") players have no clock to set; the owner's copy keeps it here */}
-            <div className="field"><label>Time of day</label><Seg label="Time of day" value={settings.time} options={['live', 'sunrise', 'day', 'sunset', 'night'] as TimeOfDay[]} labels={(t) => ({ live: 'Live', sunrise: 'Sunrise', day: 'Day', sunset: 'Sunset', night: 'Night' })[t]} onChange={(t) => update({ time: t })} /></div>
+            <div className="field"><label>Time of day</label><Seg label="Time of day" value={settings.time} options={['live', 'sunrise', 'day', 'sunset', 'night'] as TimeOfDay[]} labels={(t) => ({ live: 'Runs', sunrise: 'Sunrise', day: 'Day', sunset: 'Sunset', night: 'Night' })[t]} onChange={(t) => update({ time: t })} /></div>
             {/* proximity chat, step 1 (src/net/): owner mode only, off by default, a test between tabs on one device */}
             {settings.owner && <Toggle label="Proximity chat (early)" help="Text and push-to-talk voice with players near you in Free Drive. For now only between tabs on this device. Nothing goes online." value={settings.chat} onChange={(v) => update({ chat: v })} />}
             {/* (owner's brief, 2026-12-21) every test build has Ultra open; this shows what a player without the add-on sees */}
