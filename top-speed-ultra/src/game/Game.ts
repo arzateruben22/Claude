@@ -1714,7 +1714,7 @@ export class Game {
     const q = this.live;                 // the live preset: the governor's draw distance and scenery reach the world
     this.roads = new Roads(this.net, q); this.scene.add(this.roads.group, this.roads.lampGroup);
     this.terrain = new Terrain(this.net, q, () => this.env.daylight); this.scene.add(this.terrain.group);
-    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
+    if (!this.traffic) { this.traffic = new Traffic(this.net); this.scene.add(this.traffic.group); this.traffic.sunBox = this.env.castsNear; this.traffic.viewer = this.camera; this.traffic.setHero(this.preset().post && !retroOn(this.settings)); }
     this.traffic.drawReach = q.drawDistance * 1.15;     // (what is drawn; which cars there are is the same in every look: TRAFFIC_REACH)
     this.env.setFlareOccluders([this.roads.group, this.traffic.group], [this.terrain.group], (o, d) => this.car.sunBlocked(o, d));
     this.applyDensity();
@@ -3736,7 +3736,7 @@ export class Game {
       c.addPass(new RenderPass(this.scene, this.camera));
       if (q.ao) {
         this.gtao = new GTAOPass(this.scene, this.camera, size.x, size.y); this.gtao.blendIntensity = 0.75;
-        configureOcclusion(this.gtao, this.renderer);
+        configureOcclusion(this.gtao, this.renderer, this.dev.phone);
         // (freeway pass 3) what the AO's normal pass leaves out, besides points and lines: the far range (a ring with no
         // normals, 2 km out: its AO came out near full, and the blend took three quarters of its light, a charcoal
         // range at sunset and a dark slate by day where standard Low's is a mauve or a pale blue), the cloud dome, and
@@ -3920,7 +3920,21 @@ export class Game {
     this.gov.lock30 = !!b && !b.skipped && !b.inconclusive && b.target === 30;
     this.gov.gentle = this.dev.phone;
     this.gov.reset(rungs, level, keep);
+    // (a phone, 2026-12-28) where this look settled on an earlier visit: it held the frame rate there
+    const was = this.dev.phone && !keep && this.govOn() ? this.display.settled : undefined;
+    if (was && was.ladder === this.ladderName(rungs) && was.level < rungs.length) { this.gov.recall(was.level); level = this.gov.level; }
     this.applyGov(level);
+  }
+  // Anaheim's wet street and moving signs: on a phone (2026-12-28) they stay until bloom goes, far down the ladder. They cost
+  // under 3 % of the frame and are what the district looks like, and its first step (the resolution) took them all away
+  private streetShow() { return this.gov.level === 0 || (this.dev.phone && this.live.bloom); }
+  private ladderName(rungs: Rung[]) { return this.settings.quality + ': ' + rungs.map((r) => r.text).join(', '); }
+  // (a phone) keep the level the drive has held for a while: `settled` in the display's record
+  private noteSettled() {
+    const g = this.gov, d = this.display, was = d.settled, ladder = this.ladderName(g.rungs);
+    if (was?.ladder === ladder ? was.level === g.level : !g.level) return;
+    if (g.level) d.settled = { ladder, level: g.level }; else delete d.settled;
+    saveDisplay(d);
   }
   // put the effects where `level` steps down the ladder has them (from the preset; idempotent: only what changed moves)
   private applyGov(level: number) {
@@ -3950,6 +3964,7 @@ export class Game {
       if (this.traffic) this.traffic.drawReach = far;
     }
     L.ao = ao; L.msaa = msaa; L.bloom = bloom; L.props = props;
+    if (this.dev.phone && this.gov.probe) scale = Math.min(scale, 0.5);          // (is it the display or the chip? A second or two at half resolution tells: governor.ts, gentle)
     scale = Math.round(scale * 100) / 100;
     if (scale !== this.govScale) { this.govScale = scale; this.renderScale = q.renderScale * scale; this.resize(); }
     if (this.dev.phone && level > 0 && !this.driveParked && !this.ctxLost) this.releaseDriveTargets(false);   // what is off gives its memory back
@@ -3959,11 +3974,14 @@ export class Game {
   private seedDisplay() {
     let min = this.display.minMs;
     for (const r of this.benchPick?.rounds ?? []) if (r.ms > 0 && (!min || r.ms < min)) min = r.ms;
-    this.gov.seedDisplay(min, this.display.capMs);
+    // (a phone finds a cap out again each visit: Low Power Mode comes and goes, and verdicts kept before 2026-12-28 could be a
+    // slow chip's. `gentle` on it asks the steps one by one)
+    this.gov.seedDisplay(min, deviceClass().phone ? 0 : this.display.capMs);
     this.display.capMs = this.gov.capOk;                     // (the exact interval: saved rounded)
   }
   // once a frame, from the frame loop: this frame's interval and the last frame's own work (ms). Not while paused,
   // hidden, parked or walking a venue, or during the graphics check
+  private settleN = 0;
   private adapt(intervalMs: number) {
     const b = this.bench;
     if (b.on) { b.n++; b.sum += intervalMs; b.work += this.workMs; if (intervalMs > T60 * 1.5) b.slow++; }
@@ -3974,6 +3992,7 @@ export class Game {
     if ((g.minMean < 1000 && (!d.minMs || g.minMean < d.minMs - 0.5)) || g.capOk !== d.capMs) { d.minMs = Math.min(d.minMs || 1e9, g.minMean); d.capMs = g.capOk; saveDisplay(d); }
     if (!this.govFeed || !this.govOn() || this.paused || document.hidden || this.foot || this.venueState) { this.gov.restart(0.25); return; }
     this.gov.tick(intervalMs, this.workMs);
+    if (this.dev.phone && !g.probe && ++this.settleN >= 600) { this.settleN = 0; if (g.steady > 20) this.noteSettled(); }
   }
   // what the overlay and Settings show: the preset the player chose, "· auto" while the governor runs it
   govLabel(): string {
@@ -4804,7 +4823,7 @@ export class Game {
       // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
       // The neon's own dusk: off while the sun is well up, about 60 % at sunset (5.5 degrees), whole by twilight.
       // (repair, 2026-12-21: on a little earlier, about 70 % at sunset: the dusk frames read grey)
-      const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.gov.level === 0;
+      const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.streetShow();
       look.dusk.value = dusk;
       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
       look.clock.value = (now / 1000 + this.fxClock) % 3600;
@@ -4924,6 +4943,7 @@ export class Game {
     const clipped = streets && (this.benchQ ?? this.settings.quality)==='high' && !this.photo ? streets : null;
     const {sky,stars,mountains}=this.env, hills=this.env.hills?.mesh, filmOrder=hills?.renderOrder ?? 0;
     const skyOrder=sky.renderOrder, starOrder=stars.renderOrder, hillOrder=mountains.renderOrder;
+    this.traffic.frontOnly(this.camera);                // (the main view and its passes: not the cars far behind the eye)
     // Neon pass 3: the street kit's families hold the tiles in this view (District.kitView: only when that set changes)
     streets?.kitView(this.camera, this.traffic.cars);
     if (clipped) {
@@ -4947,7 +4967,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
     if (mirror) {
-      if (this.composer && this.city === streets && this.gov.level === 0 && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
+      if (this.composer && this.city === streets && this.streetShow() && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
       // (drawn once on the first frame in the district, dry or not: its target and Shine's buffers are taken there, not at
       // the first dusk while driving)
       else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
@@ -4972,6 +4992,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       // the first, the multisampled one with a depth buffer, so the second needs neither (applyQuality)
       if (c.readBuffer !== c.renderTarget1) c.swapBuffers();
     } else if (this.style) { this.style.lift.set(STEP_LIFT * adapt, STEP_GLARE * glare); this.style.bare = STEP_U.bare.value; STEP_HOLD.aim('drive', this.camera); this.style.render(this.scene, this.camera, this.env); if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt); } else this.renderer.render(this.scene, this.camera);
+    this.traffic.frontOnly(null);
     EYE.value = 0; NEON.value = 0; GOLD.value = 0; LIQUID.value = 0; LIQUID_DAY.k.value = 0; this.cabinNeon.off();
     if(clipped) {
       clipped.clipTiles(null);

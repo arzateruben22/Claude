@@ -4,7 +4,16 @@ import * as THREE from 'three';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import type { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-export function configureOcclusion(ao: GTAOPass, renderer: THREE.WebGLRenderer) {
+// `half` (a phone, 2026-12-28): the corner shadows worked out at half the picture's width and height, a quarter of the
+// pixels, and laid over the full-size picture smoothly. They are soft, and were over a quarter of the picture's time; the
+// softening reaches half as many of their own pixels, so as far across the picture as before.
+export function configureOcclusion(ao: GTAOPass, renderer: THREE.WebGLRenderer, half = false) {
+  if (half) {
+    const size = ao.setSize.bind(ao);
+    ao.setSize = (w, h) => size(Math.ceil(w / 2), Math.ceil(h / 2));
+    ao.setSize(ao.width, ao.height);
+    ao.pdMaterial.uniforms.radius.value *= 0.5;
+  }
   // MeshNormalMaterial reads no lights. Avoid rendering the shadow map a
   // second time with the *reduced* set of objects used only to compute AO.
   const normals = ao.renderOverride.bind(ao);
