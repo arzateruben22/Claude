@@ -3718,6 +3718,7 @@ export class Game {
     this.camera.far = far; this.camera.updateProjectionMatrix();
     (this.renderer as THREE.WebGLRenderer & { bothWays?: boolean }).bothWays = q.post;      // (renderSecond: the looks with a composer. Before the first thing the new preset draws, the film's hills)
     this.env.setFilm(q.post && !(retroOn(this.settings) && !this.benchQ));   // (the Ultra leap: High's and Ultra's own sky and light)
+    this.env.deepNight = q.grade && !(retroOn(this.settings) && !this.benchQ);   // (2026-12-28: Ultra's own night sky, Environment.deepNight)
     this.env.setQuality(q.shadows, far);
     if (this.traffic) { this.traffic.drawReach = far; this.traffic.setHero(q.post && !(retroOn(this.settings) && !this.benchQ)); }
     if (rebuild && this.net) {

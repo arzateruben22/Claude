@@ -1,5 +1,32 @@
 # Project OC: progress log
 
+## 2026-12-28, ~9:40 PM PT: Ultra's night, built and tested on `claude/ultra-night-local`, NOT live, not pushed
+
+The owner (~7:32 PM PT, the iPhone app, Ultra at sunset): "Make sure night time looks just as goated and also the police chase".
+What was wrong on the freeway after dark on Ultra: a black sky with no moon, a few dim stars, cloud as dark blobs, the range
+barely there, no depth of haze, a flat grey road. Anaheim's neon streets and the patrol cars' red and blue on the road were
+already strong. The change (`Environment.deepNight`, technical notes "Ultra's night"): the old sky's own sun becomes the moon,
+low ahead on the northbound freeways, a deep blue low in the sky, silver cloud, brighter stars, a stronger moonlight with long
+shadows and the road's streaks toward it. Uniforms and colours only: no pass, no program, no draw call. Ultra only, clear
+weather only. Pursuit itself is not changed (its night takes the new sky; by day it is as it was).
+
+- Pictures, 390 x 844 at 2x, before over after: `control/gfx/ultra-night-2026-12-28/sheet.jpg`.
+- Frame time, software rendering here (no phone's milliseconds; other work ran on the machine), 600 frames each, 20 s of the
+  game's clock at 30 a second: night drive on the I-405 before 862.6 ms mean (median 918.6), after 865.6 (920.7); night
+  Pursuit at Heat 3 before 1067.3 ms mean (median 1069.2), after 1064.7 (1056.0). Draw calls and programs the same.
+- High at night: the same frame bit for bit before and after (one pair, run alone). Retro Low: no two runs of this tool give
+  the same frame there, before against before included (1,927 to 10,528 pixels apart); two of the three after frames sit inside
+  that spread (4,160 to 15,712 from the befores), the third, taken while the tests ran, 36,914 to 49,853 with one draw call fewer. In the code
+  nothing of it runs unless the preset is Ultra and the look is not Retro.
+- Tests: types clean; build; regression `--only=perf` 23/23; `tests/transitions.mjs` PASS (Retro Low, and Ultra at night);
+  `tests/no-new-programs.mjs --look=ultra`: 0 programs made while driving in all 13
+  drives (in three runs: the first stopped at `test-ride`, which needs the private build and had the test page, `npm test` having
+  rebuilt `dist`; run again on the private build it passed; then the last six), and `--night --only=free,anaheim` 0. The
+  transitions and these drives, `test-ride` aside, ran on the test page (`npm run build:test`, the same source).
+- NOT done: an iPhone has not shown it. The moon is not in the cars' reflections. Rain, fog and cloud keep the old night.
+  A sunset or a dawn passing into night on the running clock was not watched (the handover is by the sun's height, in the notes).
+  The OC Halo's trails are not in these pictures (the tool's try switch did not put the body on).
+
 ## 2026-12-28, 7:22 PM PT: LIVE, Chad's getting-out hand and thicker arm (main `1798514526-1247`, V&V `1798514529-bc90`)
 
 The owner: "Hand need tone fixed", "Chads arms look skinny". Helper 5's cd81630ae joined on the 7:14 PM game: a full suit
