@@ -5,6 +5,7 @@
 // water station, the dance spot on game nights (you only, in S2a), house tokens and saving. The engine parts live in
 // engine/sim/; this file turns them on for the bar and wires them to the page. Everything is simulated from the
 // clock and seeds; nothing is live, and nothing costs money.
+import { finish, type Steps } from '../../engine/slices';
 import * as THREE from 'three';
 import type { Frame } from '../../engine/frame';
 import type { VenueDef, P2 } from '../../engine/venue-def';
@@ -244,7 +245,9 @@ export class BarLife {
   }
 
   // ------------------------------------------------------------------------------------------------ attach to the page
-  attach(ctx: LifeCtx) {
+  attach(ctx: LifeCtx) { finish(this.attachSteps(ctx)); }
+  /** the same with places to leave it (engine/slices.ts) */
+  *attachSteps(ctx: LifeCtx): Steps {
     this.ctx = ctx;
     // (owner, 2026-12-08) speech bubbles over the speaker's head (speech.ts)
     this.speech = new Speech({
@@ -278,8 +281,10 @@ export class BarLife {
     this.broadcast = new Broadcast(this.tv, { title: BAR_NAME, line: 'Fictional leagues · simulated matches' });
     this.broadcast.setQuality(q); this.broadcast.reduced = ctx.reduced();
     this.buildScreens();
+    yield;
     // the staff (and S2b's house player)
-    this.buildCrew(q);
+    yield* this.crewSteps(q);
+    yield;
     // S2b: the games, each against the house player; where you stand to begin each is a slot of its own
     this.games = new Games({
       F: ctx.F, camera: ctx.camera, canvas: ctx.canvas, grid: ctx.grid, player: ctx.player, person: ctx.person, house: () => this.house, clips: this.clips,
@@ -308,6 +313,7 @@ export class BarLife {
     // "Not now" (or the backdrop, or Escape) drops the order its menu was opened for, and only that one
     ctx.hud.onOrderClose = () => { ctx.hud.closeOrder(); const o = this.menuFor; this.menuFor = null; if (o) this.dropOrder(o, 'not now'); bh.onSheet(bh.anySheet()); };
     this.syncClock();
+    yield;
     // S3a: the crowd (the slots, the staff plan, the room settled, the filler atlas painted before the first frame)
     this.crowd = new Crowd(this, ctx.renderer, ctx.scene);
     this.visits = new GuestVisits<Npc>({
@@ -383,7 +389,9 @@ export class BarLife {
       chips: (pair) => ctx.hud.replies(pair),
       hush: (id, on) => this.crowd.social.hush(id, 2, on),
     }, mulberry(hash32('party', 7)));
-    this.crowd.attach(q);
+    yield;
+    yield* this.crowd.attach(q);
+    yield;
     // S3b: the friendships the device kept (yours and the regulars'), your reply chips, People here
     this.relsLoaded = this.crowd.social.load(this.save.social);
     ctx.hud.onReply = (i) => { if (!this.greet.reply(i) && !this.party.reply(i) && !this.visits.reply(i)) this.crowd.social.reply(i); };
@@ -402,7 +410,8 @@ export class BarLife {
     this.tonight = { goals: this.save.tonight.goals, done: this.save.tonight.done };
     this.refreshHud(true);
   }
-  private buildCrew(q: Quality) {
+  private buildCrew(q: Quality) { finish(this.crewSteps(q)); }
+  private *crewSteps(q: Quality): Steps {
     const pq = q === 'low' ? 'phone' : 'high', c = this.ctx;
     const old = [this.bartender?.p, this.server?.p, this.house?.p].filter(Boolean) as Person[];
     const keepB = this.bartender, keepS = this.server, keepH = this.house;
@@ -410,8 +419,11 @@ export class BarLife {
     const idShown = this.guard?.idShown ?? false;
     this.guard?.dispose(c.scene);
     this.guard = new Guard(c.F, pq); this.guard.idShown = idShown; c.scene.add(this.guard.p.group);
+    yield;
     this.bartender = new Bartender(c.F, this.clips, pq);
+    yield;
     this.server = new Server(c.F, c.grid, this.clips, pq);
+    yield;
     this.house = new HousePlayer(c.F, c.grid, this.clips, pq);
     if (keepH) { this.house.x = keepH.x; this.house.z = keepH.z; this.house.heading = keepH.heading; if (keepH.goal) this.house.walkTo(keepH.goal, null); }
     // a rebuilt crew keeps its jobs and where it was

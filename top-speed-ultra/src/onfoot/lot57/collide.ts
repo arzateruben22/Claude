@@ -34,6 +34,8 @@ export function seg(ax: number, az: number, bx: number, bz: number, thick: numbe
   o.minx = Math.min(ax, bx) - o.r; o.maxx = Math.max(ax, bx) + o.r; o.minz = Math.min(az, bz) - o.r; o.maxz = Math.max(az, bz) + o.r;
   return o;
 }
+/** the same collider somewhere else (your car, once you have parked) */
+export function moveTo(o: Collider, to: Collider) { const { id } = o; Object.assign(o, to); o.id = id; }
 /** a box: centre, full sizes, rotation round y (the Batch.box convention) */
 export function box(cx: number, cz: number, sx: number, sz: number, rot: number, tag: string, tall = false, dyn = false): Collider {
   const o = base('box', tag, tall, dyn); o.ax = cx; o.az = cz; o.hx = sx / 2; o.hz = sz / 2; o.c = Math.cos(rot); o.s = Math.sin(rot);
