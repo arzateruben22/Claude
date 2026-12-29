@@ -2792,3 +2792,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~7:45 PM PT, from the iPhone app (their own copy): "Yes for Chad, and also it still take a little Long stepping out the car
   when parked but much faster". So the Chad pack shows in the owner's copy; getting out is better but not there yet on the
   phone (that copy is from before helper 6's 7e038ec88).
+- ~10:55 PM PT: "Eta ??"
