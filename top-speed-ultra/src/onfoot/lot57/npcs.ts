@@ -318,6 +318,7 @@ export class Crowd {
     // what they hold (castless: a cup's shadow is lost in its holder's)
     for (const n of this.npcs) if (n.hold) { this.giveHeld(n, n.hold); if (turn) await rest(); }
     // the impostors, painted from each person's own body, and the patio bodies ordered nearest the lot gate first
+    if (turn && this.npcs.length) await this.view.prime(this.npcs[0]);
     for (const n of this.npcs) { this.view.add(n, Math.hypot(n.x + 5, n.z - 13) + (n.role === 'regular' ? 0 : 5)); if (turn) await rest(); }
     this.view.finishMips();
     this.buildMs = Math.round(performance.now() - t0);

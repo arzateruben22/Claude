@@ -37,7 +37,7 @@ import { LOT57_NAME } from '../game/venue-names';
 import { buildPerson, Person } from './people';
 import { ultraEntitlement, ULTRA_LOCKED } from './venues/sportsbar/ultra';
 import { RIM, endFlicker, makeMats, setNight, setUltraMaps, stepLight } from './lot57/mats';
-import { packVenueBatch, trimVenueBatch, venueInstances } from './engine/venue-batches';
+import { packVenueSteps, trimVenueBatch, venueInstances } from './engine/venue-batches';
 import { restComposer } from './engine/venue-targets';
 import { LastCall } from './engine/lastcall';
 import { Kit, P2, rand } from './lot57/geom';
@@ -69,6 +69,7 @@ import { Doings, ActLabel } from './lot57/doings';
 import { useWorkers, withFill } from './lot57/crowdview';
 import { serveBuilds } from './lot57/crowd-worker';
 import { finish, run } from './engine/slices';
+import { groundSteps } from '../game/textures';
 import { paintLater } from '../game/render/own-pixels';
 import { Embed, MountOptions, mountPage, optionsToParams } from './embed';
 import { glassLight } from '../ui/chatGlass';
@@ -171,6 +172,7 @@ async function main(page: Embed, o: MountOptions) {
   // the screen in the Shed shows the game's own local leaderboard (Speed Survival), labelled as the game does
   const runs = (() => { try { return localBoard('survival'); } catch { return []; } })();
   const board = { title: 'Pursuit · best runs', rows: runs.slice(0, 6).map((r) => ({ name: r.road || 'Run', value: Math.round(r.score).toLocaleString('en-US') })), empty: 'No runs on this device yet. Go drive.' };
+  await run(groundSteps(), turn);
   const [mats, paint] = paintLater(() => makeMats(board));
   await run(paint, turn);
   embed?.onDispose(() => endFlicker(mats));   // (or this visit's painted pictures stay for as long as the page lives)
@@ -263,7 +265,7 @@ async function main(page: Embed, o: MountOptions) {
   // Keep positions, ray tests and large tiled UVs at full precision. Half floats preserve
   // the dark gradients in the linear colours as well as values above one in the lamp bake.
   for (const m of worldMeshes) {
-    packVenueBatch(m.geometry, true);
+    await run(packVenueSteps(m.geometry, true), turn);
     const prefix = lowShadows.get(m);
     trimVenueBatch(m, prefix === undefined ? undefined : () => quality === 'low' ? prefix : Infinity);
     await turn();

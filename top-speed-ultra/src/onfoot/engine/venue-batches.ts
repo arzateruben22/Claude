@@ -2,8 +2,10 @@
 // quad. Share exact matches after the light bake. Keep every triangle in its original
 // place in the index so Low detail ranges, shadow ranges and ray hits still agree.
 import * as THREE from 'three';
+import { finish, type Steps } from './slices';
 
-export function packVenueBatch(g: THREE.BufferGeometry, halfNormals: boolean) {
+export const packVenueBatch = (g: THREE.BufferGeometry, halfNormals: boolean) => finish(packVenueSteps(g, halfNormals));
+export function* packVenueSteps(g: THREE.BufferGeometry, halfNormals: boolean): Steps {
   const attrs = Object.entries(g.attributes);
   const n = g.attributes.position.count;
   const half = (key: string) => key === 'glow' || key === 'color' || (halfNormals && key === 'normal');
@@ -17,6 +19,7 @@ export function packVenueBatch(g: THREE.BufferGeometry, halfNormals: boolean) {
   const mask = table.length - 1;
   let count = 0;
   for (let i = 0; i < n; i++) {
+    if (i % 8192 === 8191) yield;
     const p = i * 3;
     const h = Math.imul(bits[p], 73856093) ^ Math.imul(bits[p + 1], 19349663) ^ Math.imul(bits[p + 2], 83492791);
     const bucket = (h ^ (h >>> 16)) & mask;
@@ -32,6 +35,7 @@ export function packVenueBatch(g: THREE.BufferGeometry, halfNormals: boolean) {
     index[i] = same ? index[j] : count++;
   }
 
+  yield;
   const share = (n - count) * stride > index.byteLength;
   if (share) g.setIndex(new THREE.BufferAttribute(index, 1));
   for (const [key, { array, itemSize }] of attrs) {
@@ -41,6 +45,7 @@ export function packVenueBatch(g: THREE.BufferGeometry, halfNormals: boolean) {
     const attr = packed ? new THREE.Float16BufferAttribute(length, itemSize) : new THREE.Float32BufferAttribute(length, itemSize);
     let out = 0, next = 0;
     for (let i = 0; i < n; i++) {
+      if (i % 16384 === 16383) yield;
       if (share && index[i] !== next) continue;
       next++;
       for (let c = 0; c < itemSize; c++) {

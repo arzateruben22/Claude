@@ -295,12 +295,27 @@ export class PeopleView {
   }
 
   // ------------------------------------------------------------------------------------------ people in, bodies back
+  /** (2026-12-29) the paintings' own shaders asked for ahead, and waited for with frames in between: the first painting stopped the page
+   *  for them, in the middle of the drive in (about 0.1 s here). `n` is the first one to be painted */
+  private primed: THREE.Material | null = null;   // (it has its fill already: twice does not compile)
+  async prime(n: ViewNpc) {
+    const r = this.renderer, g = n.p.group, far = g.getObjectByName('lod2') as THREE.Mesh | undefined; if (!far || r.getContext().isContextLost()) return;
+    withFill(far.material as THREE.Material, this.fillOf(n)); this.primed = far.material as THREE.Material;
+    const before = new Set(r.info.programs ?? []), was = r.getRenderTarget(), parent = g.parent, shadows = r.shadowMap.enabled;
+    r.shadowMap.enabled = false; this.cap.scene.add(g);
+    try { r.setRenderTarget(this.ss); r.compile(this.cap.scene, this.cap.cam); r.setRenderTarget(this.rt); r.compile(this.down, this.cap.cam); }
+    catch (error) { console.warn('Crowd precompile deferred to first draw', error); }
+    finally { r.setRenderTarget(was); r.shadowMap.enabled = shadows; if (parent) parent.add(g); else g.removeFromParent(); }
+    const made = (r.info.programs ?? []).filter((p) => !before.has(p)) as { isReady?: () => boolean; getUniforms(): unknown; getAttributes(): unknown }[];
+    for (let k = 0; k < 60 && made.some((p) => p.isReady && !p.isReady()); k++) await new Promise((f) => setTimeout(f, 16));
+    for (const p of made) { if (r.getContext().isContextLost()) return; p.getUniforms(); p.getAttributes(); await new Promise((f) => setTimeout(f, 0)); }
+  }
   /** a person joins the view: the far body is theirs already; paint their impostor now and order the patio body */
   add(n: ViewNpc, priority: number) {
     this.byId.set(n.id, n);
     const far = n.p.group.getObjectByName('lod2') as THREE.Mesh | undefined;
     n.g2 = far?.parent ?? null;
-    if (far) withFill(far.material as THREE.Material, this.fillOf(n));
+    if (far && far.material !== this.primed) withFill(far.material as THREE.Material, this.fillOf(n));
     n.tris2 = n.p.stats().tris;
     n.cells = [this.alloc(), n.canSit ? this.alloc() : -1];
     this.paint(n);

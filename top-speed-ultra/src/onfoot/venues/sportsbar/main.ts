@@ -45,7 +45,7 @@ import { keepFaces } from '../../blocky';
 import type { FaceId } from '../../blocky/faces';
 import { seededGuest, guestOf, womanOf } from '../../guests/guest';
 import { cullFarStreets } from './street-culling';
-import { packVenueBatch, venueInstances } from '../../engine/venue-batches';
+import { packVenueSteps, venueInstances } from '../../engine/venue-batches';
 import { Kit, P2, rand } from '../../engine/geom';
 import { ColliderSet, exportColliders, isTall, circ, box, moveTo } from '../../engine/collide';
 import { WalkGrid, RADIUS } from '../../engine/walkgrid';
@@ -70,7 +70,7 @@ import { buildBarVenueSteps } from './venue';
 import { buildBarLotSteps, standInGeometry, markSightStalls } from './lot';
 import { buildOutsideSteps, OUTSIDE } from './outside';
 import { LotFolk } from './lotfolk';
-import { finishLod, applyLod } from './lod';
+import { finishLodSteps, applyLod } from './lod';
 import { batchRetroRoom, ROOM_TAPS } from './retro-room';
 import { BarPlayer } from './player';
 import { BarInput, BarAction } from './input';
@@ -86,6 +86,7 @@ import type { DoorId } from './venue';
 import { LOT_SIGN_ASPECT } from './tex';
 import { pointInPoly as pointInRing } from '../../engine/geom';
 import { run } from '../../engine/slices';
+import { groundSteps } from '../../../game/textures';
 import { paintLater } from '../../../game/render/own-pixels';
 import { Embed, MountOptions, mountPage, optionsToParams } from '../../embed';
 import { glassLight } from '../../../ui/chatGlass';
@@ -190,6 +191,7 @@ async function main(page: Embed, options: MountOptions) {
   const G = (lx: number, lz: number) => { const [x, z] = F.toGame(lx, lz); return { x: +x.toFixed(3), z: +z.toFixed(3) }; };
   const toL = (gx: number, gz: number) => F.toLocal(gx, gz);
   await stage();
+  await run(groundSteps(), turn);
   const [mats, paint] = paintLater(() => makeBarMats());
   await run(paint, turn);
   mats.ground.map!.repeat.set(400, 400); mats.ground.normalMap!.repeat.set(400, 400);
@@ -222,12 +224,12 @@ async function main(page: Embed, options: MountOptions) {
   const world = new THREE.Group(); world.name = 'world'; world.userData.group = 'venue'; scene.add(world);
   // (2026-11-23) detail by mode at no extra draw call (lod.ts): the split batches drawn coarse at Low, fine at HD and
   // Ultra; and the few HD-and-Ultra-only batches (names ending '@hi': the heaters' flicker flames, the mesh chair backs)
-  const lodRanges = finishLod(kit);
+  const lodRanges = await run(finishLodSteps(kit), turn);
   await turn();
   const worldMeshes = await run(kit.steps(world, kit.emitters, true), turn);
   // Keep world positions and tiled UVs at full precision. The baked light
   // and vertex tints fit in half floats, including highlights above one.
-  for (const { geometry } of worldMeshes) { packVenueBatch(geometry, false); await turn(); }
+  for (const { geometry } of worldMeshes) { await run(packVenueSteps(geometry, false), turn); await turn(); }
   const hiOnly = worldMeshes.filter((m) => m.name.endsWith('@hi'));
   // (v120) the map's own lane through the lot (aisle 415) lies 8 mm over the lot's asphalt and has a light value only at its
   // bends: it hid the lamps' pools. At HD and Ultra it goes under the asphalt; Low keeps it as it was.
