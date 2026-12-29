@@ -2868,3 +2868,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   and Vega & Vinnie's open: they need no server, picture 5 shows them, and Chad is seen on foot there. Open until the owner says otherwise).
 - **2026-12-29:** "Okay let's block off harbor blvd and diamond boulevard as I want to make updates to the buildings but I don't have enough usage for that" (decided: both roads closed at launch,
   opened again when their buildings are redone).
+- **2026-12-29:** "Make each car only able to to earn 2 colors so a total of 3 colors and the rest is bought by the founders package and brake caliper colors etc." (each car: its own color plus
+  2 to earn; every other color, and brake caliper colors, come with the Founders Package. Replaces "everything the game has today stays free" for car colors.)
