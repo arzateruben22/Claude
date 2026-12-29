@@ -1,5 +1,13 @@
 # Project OC: progress log
 
+## 2026-12-28, 8:17 PM PT: helper 5's final results on Chad's arm (72aab1f7a, live since 7:39 PM); nothing new joined
+
+Reported by helper 5, no test or limit edited: PASS getout-arms chad (3 cars, plus the GT on High), hands-figure, wheel-hands
+20/20, hands-cover, cabin-step --who=chad 32/32, getout-doors High day. On cd81630ae only, not run again: chad-look 23/23,
+getout-arms Luna and Mateo. FLAKY, with or without this work: getout-doors "stoppage park: a tick's frame callbacks took N ms
+(limit 250)", 1 of 3 runs each (296 and 277 ms; 51 to 71 ms normally), while parking; cause unknown. To do when the
+wheel-hands job's arms.ts is joined: run wheel-hands and getout-arms --who=chad on the merge.
+
 ## 2026-12-28, 8:07 PM PT: LIVE, the menu film's second look (main `1798517243-108a` with 40 film pictures, V&V `1798517246-2aeb`)
 
 e9ba36bc5 joined on the 7:48 PM game, with the owner's "play immediately" kept (START_MS 0): truer paint behind the car's
