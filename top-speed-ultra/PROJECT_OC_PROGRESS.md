@@ -1,5 +1,20 @@
 # Project OC: progress log
 
+## 2026-12-28, 8:07 PM PT: LIVE, the menu film's second look (main `1798517243-108a` with 40 film pictures, V&V `1798517246-2aeb`)
+
+e9ba36bc5 joined on the 7:48 PM game, with the owner's "play immediately" kept (START_MS 0): truer paint behind the car's
+window, shots reordered so the loop cuts, a slow line fetches shots in play order and starts only when it can keep up, a car
+change cuts to the new car's film with no dissolve.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors;
+  `tests/home-street.mjs --only=slow` 4/4 on the joined build; looked at the reviewer's stills (GT, Tempesta, Rovente).
+- Reported by the workflow, not re-run: home-street whole 120 ok, 1 FAIL ("without the film, 390x844: scrolled away, it
+  stops"; failed in 3 of 5 whole runs under load, 34/34 alone; code this work did not touch). LOGGED AS A RED, unexplained.
+  menu-map 19/19, garage-routes 21/21, page-sound tap and menu PASS, the home screen's music 4/4.
+- Checks the workflow changed (disclosed there): the car-change check, the paint colour comparison, a new slow-line group.
+- Known short: the car is cut by the right edge in three shots (needs a re-render); soft on a 3x phone; flat rain.
+- Not measured on an iPhone. The film folder is now 28.0 MB (was 24.8).
+
 ## 2026-12-28, 7:58 PM PT: the "Restore purchases" red was the test on the wrong build; no product change (334119667)
 
 `tests/ultra-addon-page.mjs` reads the plain build, which since aaeeb9014 is the page with the web store closed (no Buy, no
