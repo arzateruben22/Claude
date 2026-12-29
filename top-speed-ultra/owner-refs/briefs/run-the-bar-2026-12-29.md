@@ -15,4 +15,4 @@ the carrying. There is always one more pad in sight. No menus, one thumb.
 5. What is unlocked stays (saved on the phone) and shows in the bar when you walk in.
 
 **Rules that hold.** Cash is only earned, never sold, and never bet. The Rovente keeps its two tunes: fastest in Free Drive only, the race tune wherever a score counts. Nothing here is an advert or a timer you pay to skip.
-**Not decided.** In version 1, or the first update after it.
+**Decided (owner, 2026-12-29: "Yes the bar game checks out"):** the first free update after version 1 is uploaded, not in version 1.
