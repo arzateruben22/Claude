@@ -19,6 +19,8 @@ export interface ArmStep {
   eye: THREE.Vector3; moved: THREE.Vector3; yaw: number;
   /** the door's leaf from where it is shut to where it is now; where the hand meets it (shut), and where it takes the sill */
   leaf: THREE.Matrix4; pull: THREE.Vector3; sill: THREE.Vector3;
+  /** (a hand that lies flat on the sill, its fingers laid out along it: how much higher it lies, and which way the fingers point; Chad's) */
+  flat?: { up: number; len: THREE.Vector3 };
   /** from the arms' frame into the picture (clip space) */
   view: THREE.Matrix4;
 }
@@ -63,9 +65,9 @@ export function stepHand(side: number, s: ArmStep, palm: [number, number], wrist
   for (const t of plan) {
     const x = (s.turn - t.from) / (t.to - t.from), w = ease(x);
     if (!w) continue;
-    L.copy(t.len); L.x *= m; B.copy(t.back); B.x *= m; P.copy(t.at); P.x *= m;
+    const flat = t.on === 'sill' ? s.flat : undefined; L.copy(flat ? flat.len : t.len); L.x *= m; B.copy(t.back); B.x *= m; P.copy(t.at); P.x *= m;
     if (t.on === 'door') { P.add(s.pull).applyMatrix4(s.leaf); L.transformDirection(s.leaf); B.transformDirection(s.leaf); }
-    else if (t.on === 'sill') P.add(s.sill);
+    else if (t.on === 'sill') { P.add(s.sill); if (flat) P.y += flat.up; }
     else { P.add(s.eye); withBody(P, s); L.applyQuaternion(Y); B.applyQuaternion(Y); }
     P.addScaledVector(L.normalize(), -palm[0]).addScaledVector(B.normalize(), palm[1]);
     // (the target on the hand's own side of the two quaternions a turn has: slerp lands on it as it is given, and the forearm,

@@ -37,6 +37,7 @@ import { BANDS, HANDS, hasRealHands, toneOf, type CastHandsId, type HandsId, typ
 import { ahead, CUTS, castLook, fitRing, offRim, pressRing, supple, turning, type CastPoints, type Turning } from './cast-hands';
 import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
+import { foldIn, fuller, fullSleeve, stepSkin, unfold, type Sleeve } from './step-skin';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
 export interface ArmLook {
@@ -701,12 +702,12 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     put(clothM, F, ([[-0.003, 0.0006], [-0.0016, 0.0034], [0.0016, 0.0034], [0.003, 0.0012]] as const).map(([v, o]) => Array.from({ length: n + 1 }, (_, j) => at(t1 + v * k, w + o, d + o, ((j % n) / n) * Math.PI * 2))), { bone, wrapJ: true, about: axis, rough: 0.7, color: (i, j) => mulc(lace, (i === 0 || i === 3 ? 0.78 : 1) * under(j, n)) });
   };
   /** a bare forearm: the hand's own arm carried on to the elbow, from just inside where the hand's skin ends */
-  const realForearm = (side: number, bone: number, arm?: { elbow: THREE.Vector3; fore: THREE.Vector3; upper: THREE.Vector3; to: number }) => {
+  const realForearm = (side: number, bone: number, arm?: { elbow: THREE.Vector3; fore: THREE.Vector3; upper: THREE.Vector3; to: number }, fill = false) => {
     const c = herSkin ? rgb(TONES.skin) : [1, 1, 1] as [number, number, number], R = held!.arm, F = { base: 0, u: 1 };
     const row = (r: V3[], i: number, f = foreRow(i) * (1 - (1 - lay[1]) * sm(0, 3, i))) => { const m = [0, 1, 2].map((q) => r.reduce((t, p) => t + p[q], 0) / r.length); return Array.from({ length: r.length + 1 }, (_, j): V3 => { const p = r[j % r.length], w = wheelToCar(handToW(side, m[0] + (p[0] - m[0]) * f, m[1] + (p[1] - m[1]) * f, m[2] + (p[2] - m[2]) * f)); return [w.x, w.y, w.z]; }); };
     const P = R.map((r, i) => row(r, i)), rowOf: number[] = [];
     // (a man's bare one starts a little further down, just inside the hand's skin: Chad's moving hand has a notch in its edge there that only a cuff ever covered)
-    if (arm && man && cast) P.unshift(row(R[0].map((p) => p.map((x, q) => x - held!.fd[q] * 15) as V3), 0, 0.94));
+    if ((arm && man && cast) || fill) P.unshift(row(R[0].map((p) => p.map((x, q) => x - held!.fd[q] * (fill ? 28 : 15)) as V3), 0, 0.94));
     const bend: number[] = P.map(() => 0);
     // (hers goes on through the elbow into the upper arm as one skin, bent between the two bones: it was two parts, and a hard step showed there in a short sleeve)
     if (arm) {
@@ -776,6 +777,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const cuffW = sleeveW * (taper?.[1] ?? 1), cuffD = sleeveD * (taper?.[1] ?? 1);
   // Leave the shirt inside the sleeve and the bomber ribbing proud of the taper.
   const inset = taper ? (slimCuff ? 0.0028 : real ? 0.005 : 0.002) : 0.006, inset0 = 0.006, ribInset = taper ? -0.002 : 0.004;
+  const wrists: number[][] = [], full: Sleeve[] = [];   // (Chad's sleeves, thicker on the way out of the car: step-skin.ts)
   for (const s of sides) {
     const sideL = s.side === 1, fb = s.side * 3 + 1, ub = s.side * 3;
     const fd = s.W0.clone().sub(s.E0).normalize(), ud = s.E0.clone().sub(s.S0).normalize(), lenF = s.W0.distanceTo(s.E0);
@@ -792,7 +794,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       laceTube(fb, s.E0, fd, s.up, rows, (t) => 0.72 + 0.26 * Math.min(1, Math.max(0, t / (0.6 * L))), true);
       if (!real) limb(skinM, fb, at(L - 0.012 * k), at(lenF + 0.02 * k), 0.0385 * k, 0.035 * k, s.up, hers, 0.009 * k);
     } else if (sl.kind === 'long') {
-      const v0 = clothM.verts;
+      const v0 = clothM.verts; if (real === 'chad') { full.push({ from: v0, to: 0, e: s.E0, f: fd, l: lenF, u: ud, m: s.S0.distanceTo(s.E0) }); if (bareSkin) { const w0 = skinM.verts; realForearm(s.side, fb, undefined, true); foldIn(skinM, w0, s.E0, fd, wrists); } }
       limb(clothM, fb, E1, at(lenF - 0.006 * k - up), sleeveW, sleeveD, s.up, sl.color, real ? 0.0035 : 0.011 * k, 0.72, real ? E1.distanceTo(at(lenF - 0.006 * k - up)) / 8.5 : foreCut, taper, sl.edge, -1);
       foldShade(clothM, v0, E1, fd, lenF, s.up);
       if (sl.cuff != null) limb(clothM, fb, at(lenF - 0.03 * k - up), at(lenF + 0.006 * k - up), cuffW - inset, cuffD - inset, s.up, sl.cuff, real ? 0.0025 : 0.008 * k, 0.72, 0, undefined, undefined, 0, [sleeveW - inset0, sleeveD - inset0]);
@@ -821,6 +823,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       limb(clothM, ub, atU(cut - (sl.kind === 'rolled' ? 0.03 : 0.018) * k), atU(cut + 0.004), upW + 0.016, upD + 0.016, s.up, sl.color, 0.012 * k);
       if (!(real && one)) limb(skinM, ub, atU(cut - 0.01), E2, upW - 0.002, upD - 0.002, s.up, hers, 0.011 * k);
     }
+    if (full.length) full[full.length - 1].to = clothM.verts;
     // an outfit's trims: rings round the sleeve, and a pair of studs on the back of it, toward the driver's eyes
     if (sl.kind === 'long') for (const t of look.trims ?? []) {
       const fore = t.part === 'fore', dir = fore ? fd : ud, M = t.metal && !look.watch?.diamonds ? metalM : clothM;   // (Chad's arms stay two draw calls)
@@ -877,7 +880,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const bones = sides.flatMap((s) => [s.upper, s.fore, s.hand]);
   const skeleton = new THREE.Skeleton(bones);
   const bindIdentity = new THREE.Matrix4();
-  const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform(), outU = { value: 0 };
+  const sunU = sunUniform(), rotU = armRotUniform(), worldU = worldUniform(), outU = { value: 0 }, skinU = { value: 0 };
   const skinMat = new THREE.MeshStandardMaterial({ color: bareSkin ? look.skin : look.gloves!, vertexColors: true, roughness: bareSkin ? 0.66 : 0.55, envMapIntensity: 0.6 });
   // (the finished hands leave out the skin their own seat never shows, under the tips; a slimmer hand cut from them can show a sliver of it: the far skin's inner side closes it)
   if (cast) { skinMat.side = THREE.DoubleSide; skinMat.shadowSide = THREE.BackSide; }
@@ -885,9 +888,11 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
   if (herSkin) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
   if (real) handSkin(skinMat);
+  if (real === 'chad' && bareSkin) { stepSkin(skinMat, skinU); fullSleeve(skinMat, skinU); }
   skinMat.userData.bareSkin = bareSkin;   // (cabin-light.ts darkSkin: the darker it is, the more of the cabin's own light it gets at night)
   const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5, map: look.lace ? lunaTile() : null });
   if (look.lace) laced(clothMat, false);
+  if (full.length) fullSleeve(clothMat, skinU);
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.85 });
   // (a near-black sleeve keeps the dark cloth's fill: hands-sun.ts paleOf reads the material's albedo)
   if (sl.kind !== 'none') clothMat.userData.albedo = new THREE.Color(sl.color);
@@ -972,7 +977,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     if (!handGeo) return; let turned = false;
     for (const s of [0, 1]) {
       // (getting out: the far hand relaxed, the near one flat for the door and the sill)
-      const of = off[s], away = step ? opened[s] : 0, key = away > 0 ? (s ? 'open' : 'relaxed') : of.key, k = away || (key ? of.t * of.t * (3 - 2 * of.t) : 0), on = k > 0;
+      const of = off[s], away = step ? opened[s] : 0, key = away > 0 ? (s ? (real === 'chad' ? 'flat' : 'open') : 'relaxed') : of.key, k = away || (key ? of.t * of.t * (3 - 2 * of.t) : 0), on = k > 0;
       if (on !== shown[s]) { shown[s] = on; turned = true; }
       if (on && (Math.abs(k - lastK[s]) > 1e-4 || of.fresh || key !== lastKey[s])) moveHand(s, key!, k); else if (!on && lastK[s] > 0) moveRings(s, 'relaxed', 0);
       lastK[s] = k; lastKey[s] = key; of.fresh = false;
@@ -986,10 +991,10 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   const meshes: THREE.SkinnedMesh[] = [];
   for (const [M, mat, name] of [[skinM, skinMat, 'skin'], [clothM, clothMat, 'sleeves'], [metalM, metalMat, 'metal']] as [MeshBuild, THREE.MeshStandardMaterial, string][]) {
     if (!M.verts) continue;
-    const geo = M.build(); if (M === skinM && real) handIndex(geo);
+    const geo = M.build(); if (M === skinM && real) handIndex(geo); if (M === skinM && real === 'chad' && bareSkin) geo.setAttribute('aFull', unfold(M, wrists));
     const mesh = new THREE.SkinnedMesh(geo, mat);
     mesh.name = name;
-    if (M === clothM && real) clothGeo = geo;
+    if (M === clothM && real) { clothGeo = geo; if (full.length) geo.setAttribute('aFull', fuller(M, full)); }
     meshes.push(mesh);
   }
   for (const m of meshes) {
@@ -1023,7 +1028,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
       if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.push = p === 'push'; of.shove = 0; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
-    leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; },
+    leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; skinU.value = s ? sm(0.3, 0.6, s.turn) : 0; },
     ready,
     wear(o: THREE.Object3D | null) { worn.clear(); if (o) worn.add(o); },
     worn() { return off[0].pos.equals(POSES.splash.pos) ? off[0].t : 0; },

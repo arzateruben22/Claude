@@ -12,15 +12,18 @@ const GAME = path.dirname(HERE);
 const built = path.join(GAME, 'dist', 'top-speed-ultra.html');
 const www = path.join(HERE, 'www');
 
+// --owner: the owner's own copy for their own iPhone (every car, colour and driver; owner mode on). NEVER for Apple:
+// `npm run check` fails on it, and `npm run sync` (no flag) puts the real app build back.
+const OWNER = process.argv.includes('--owner');
 if (!process.argv.includes('--no-build')) {
-  console.log('building the app build (npm run build:ios in the game folder)…');
-  execFileSync('npm', ['run', 'build:ios'], { cwd: GAME, stdio: 'inherit' });
+  console.log(OWNER ? 'building THE OWNER\'S OWN COPY (not for the App Store)…' : 'building the app build (npm run build:ios in the game folder)…');
+  execFileSync('npm', ['run', OWNER ? 'build:ios-owner' : 'build:ios'], { cwd: GAME, stdio: 'inherit' });
 }
 const html = readFileSync(built, 'utf8');
 // refuse anything but the app build: a web build would bring Stripe, the Google Fonts link and the owner test mark
 const problems = [];
 if (!html.includes('<title>Top Speed OC: Ultra</title>')) problems.push('it is not the app build (run npm run build:ios in the game folder)');
-if (html.includes('data-build="owner-test"')) problems.push('it carries the owner test mark');
+if (!OWNER && html.includes('data-build="owner-test"')) problems.push('it carries the owner test mark');
 if (/fonts\.googleapis\.com/.test(html)) problems.push('it loads fonts from the network');
 if (problems.length) { console.error(`copy-web: ${built}: ${problems.join('; ')}`); process.exit(1); }
 mkdirSync(www, { recursive: true });
@@ -32,3 +35,4 @@ const film = path.join(GAME, 'dist', 'film'), shots = existsSync(film) ? readdir
 rmSync(path.join(www, 'film'), { recursive: true, force: true });
 if (shots.length) { mkdirSync(path.join(www, 'film')); for (const f of shots) copyFileSync(path.join(film, f), path.join(www, 'film', f)); }
 console.log(`copy-web: www/film/ ${shots.length} pictures (${(shots.reduce((n, f) => n + statSync(path.join(film, f)).size, 0) / 1048576).toFixed(1)} MB)`);
+if (OWNER) console.log('\ncopy-web: THIS IS THE OWNER\'S OWN COPY. Do not Archive or upload it. Before uploading run: npm run sync && npm run check\n');

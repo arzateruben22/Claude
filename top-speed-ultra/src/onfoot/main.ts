@@ -61,6 +61,7 @@ import { keepFaces } from './blocky';
 import type { FaceId } from './blocky/faces';
 import { guestCard, guestOf, womanOf } from './guests/guest';
 import * as C from './lot57/clock';
+import { gameNow, runGameClock } from '../game/gameClock';
 import { ORIGIN, EDGE, PLAN, inVenue, offerStudio, shedLight, toLocal, toGame } from './lot57/coords';
 import { Items, ItemId, MENUS, formOf } from './lot57/items';
 import { Crowd, StaffPost, CrowdCtx, Npc } from './lot57/npcs';
@@ -484,7 +485,7 @@ async function main(page: Embed, o: MountOptions) {
   // ------------------------------------------------------------------------------------------ the clock and crowd
   let simDate = C.anaheimDate(clock.day, clock.hour);
   let driveSky = embed?.sky;                         // the drive's light, till the player sets a clock here
-  let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed', liveT = 0;
+  let open = false, night = 0, share = 0, level: C.CrowdLevel = 'Closed';
   // the frame at each preset (lot57/look.ts): the retro pass on Low, the composer on HD and Ultra; bloom is tuned to
   // the lights after dark there
   // GTAO replaces every mesh material with opaque normals, even when the lamp lights are off.
@@ -579,35 +580,56 @@ async function main(page: Embed, o: MountOptions) {
     lastPlace = label;
     place.textContent = (atHouse ? HOUSE_NAME : LOT57_NAME).toUpperCase();
     crowdChip.hidden = atHouse;
+    const all = allHours();
     hud.setPlace(C.fmtClock(clock), atHouse ? label[0].toUpperCase() + label.slice(1) :
-      open && embed?.round && !C.isOpen(clock.day, clock.hour) ? 'Open late' : open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour));
+      all ? 'Open' : open && embed?.round && !C.isOpen(clock.day, clock.hour) ? 'Open late' : open ? 'Open till ' + C.closesAt(clock.day, clock.hour) : 'Closed · opens ' + C.opensAt(clock.day, clock.hour), all, atHouse && label !== 'studio');
   };
-  const applyClock = (firstTime = false, settle = true) => {
-    simDate = live ? new Date() : C.anaheimDate(clock.day, clock.hour);
-    if (live) clock = C.liveClock();
-    const wasOpen = open;
-    // (a Cops & Robbers round's stash is in the yard, so the place stays open late for one: the evening's lights and
-    // guests under tonight's sky. Out of a round the hours are the hours)
-    const late = !!embed?.round && !C.isOpen(clock.day, clock.hour), hrs = late ? C.lastOpen(clock.day, clock.hour) : clock;
-    open = C.isOpen(hrs.day, hrs.hour); share = C.crowdShare(hrs.day, hrs.hour); level = C.crowdLevel(hrs.day, hrs.hour);
-    // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
-    if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
-    env.setVenueTime(simDate, driveSky);
-    night = Math.pow(1 - env.daylight, 0.75);
+  /** (owner, 2026-12-28: the fast day and night) while the clock runs, and for any hour the drive itself is held at, the place is
+   *  open: nothing closes on you every few minutes. An hour a test sets on foot has the fictional hours, as before */
+  const allHours = () => live || (!!embed && driveSky !== undefined);
+  /** everything after dark but the sky: the signs, the strings, the lamps, the glow, at `night` */
+  const lightAt = () => {
+    lampsAt = night;
     setNight(mats, night, open); parkedLampsAt(night); stepLight('lot', !!env.film, night);
     nightCity.light(env);
     glazing.emissiveIntensity = 0.05 + 1.25 * night;
     house.sign.material.emissiveIntensity = 0.08 + 0.47 * night;
     tuneBloom();
+  };
+  let lampsAt = -1, clockWas = -1;
+  /** the running clock, once a frame with the sky at its hour: the lamps come up and go down with it (a quarter of a hundredth at a
+   *  time), and each half hour of it the guests the hour calls for, who walk in and out */
+  const followClock = () => {
+    const n = Math.pow(1 - env.daylight, 0.75);
+    if (n !== night && (Math.abs(n - lampsAt) > 0.0025 || n === 0 || n === 1)) { night = n; lightAt(); }
+    const half = Math.floor(clock.hour * 2); if (half === clockWas) return;
+    clockWas = half;
+    share = C.runningShare(clock.hour); level = C.levelOfShare(share);
+    crowd.setCrowd(open, share, night > 0.5, 12, false); hud.setCrowd(level);
+  };
+  const applyClock = (firstTime = false, settle = true) => {
+    if (live) clock = C.liveClock();
+    simDate = live ? gameNow() : C.anaheimDate(clock.day, clock.hour);
+    const wasOpen = open;
+    // (a Cops & Robbers round's stash is in the yard, so the place stays open late for one: the evening's lights and
+    // guests under tonight's sky. Out of a round the hours are the hours)
+    const all = allHours(), late = live || (all || !!embed?.round) && !C.isOpen(clock.day, clock.hour), hrs = late ? C.lastOpen(clock.day, clock.hour) : clock;
+    open = all || C.isOpen(hrs.day, hrs.hour); share = all ? C.runningShare(clock.hour) : C.crowdShare(hrs.day, hrs.hour); level = all ? C.levelOfShare(share) : C.crowdLevel(hrs.day, hrs.hour);
+    // (open or closed changed: a toast that said it was closed is out of date, so it goes; a new one may follow below)
+    if (!firstTime && open !== wasOpen) hud.clearToast(/closed|opens/i);
+    env.setVenueTime(simDate, driveSky);
+    night = Math.pow(1 - env.daylight, 0.75);
+    lightAt();
     const closing = lastCall.closing(wasOpen, open);
     setAccess(open || lastCall.active);
     // the simulated crowd: the parties the hour calls for (settled at once when the clock is set, arriving and leaving
     // over the minutes on the live clock), the staff, the walkers; nobody inside when it's closed
     if (!open) { doings.cancelAll(); fans?.cancel(); }
-    crowd.setCrowd(open, share, night > 0.5, hrs.hour, settle);
+    crowd.setCrowd(open, share, night > 0.5, all ? 12 : hrs.hour, settle);      // (all hours: the two on the pavement too, who came and went by it)
     mats.readerTex.draw(late ? 'OPEN LATE' : open ? `OPEN TILL ${C.closesAt(clock.day, clock.hour)}` : 'CLOSED', open ? 'Taproom · Yard · Trucks' : `Opens ${C.opensAt(clock.day, clock.hour)}`, open);
     // parked cars: a few overnight, more as the simulated crowd grows (seeded by the day and hour)
-    parkedFill = [open ? clamp(0.12 + share * 0.92, 0, 0.96) : 0.05, clock.day * 100 + Math.floor(clock.hour)];
+    // (the running clock: one evening's cars, the same all day; they changed places with the hour, now every minute and a half)
+    parkedFill = all ? [0.8, 620] : [open ? clamp(0.12 + share * 0.92, 0, 0.96) : 0.05, clock.day * 100 + Math.floor(clock.hour)];
     parked.fill(...parkedFill);
     parked.update(player.x, player.z, true);
     dynamic = [...venue.closedOnly, ...venue.openOnly, schefllerDoor];
@@ -659,7 +681,7 @@ async function main(page: Embed, o: MountOptions) {
       doings.cancelAll(); fans?.cancel();
       scene.remove(crowd.root); crowd.dispose();
       // (no progress callback: the build runs straight through, so the new crowd is in place before the next frame)
-      void makeCrowd(qq).then((c) => { if (embed?.dead) return; crowd = c; crowd.setCrowd(open, share, night > 0.5, clock.hour, true); if (qq === 'ultra') crowd.buildCloseUps(); refreshDynamic(); });
+      void makeCrowd(qq).then((c) => { if (embed?.dead) return; crowd = c; crowd.setCrowd(open, share, night > 0.5, allHours() ? 12 : clock.hour, true); if (qq === 'ultra') crowd.buildCloseUps(); refreshDynamic(); });
       buildAvatar(qq); player.person = person;
       for (const o of [...world.children]) if (o.name === 'trees') world.remove(o);
       plantTrees(world, trees, qq);
@@ -847,7 +869,7 @@ async function main(page: Embed, o: MountOptions) {
   schefller = new Schefller({
     scene, camera, renderer, player, hud, door: schefllerDoor, refresh: () => refreshDynamic(), meshes: worldMeshes, quality: () => quality, people: () => PRESET[quality].people,
     reduced: () => reduced, paused: () => hud.paused, volume: () => patioSound.effectsVolume(), hour: () => clock.hour, daylight: () => env.daylight, avatar: () => person, hemi: env.hemi, sun: env.sun, toCar: () => { walkToCar(false); }, round: inRound, wear: (o) => look.wear(o),
-    roof: makeRoof({ scene, mats, quality: () => quality, sun: env.sun, hemi: env.hemi, clock: () => clock, key: () => roofKey(ownsUltra), warm: (list) => schefller!.warmAll(list),
+    roof: makeRoof({ scene, mats, quality: () => quality, sun: env.sun, hemi: env.hemi, clock: () => (live ? C.showClock() : clock), key: () => roofKey(ownsUltra), warm: (list) => schefller!.warmAll(list),
       bar: { hud, player, dark: () => night, people: () => PRESET[quality].people, make: (id) => { const o = items.make(id, 'served'); look.wear(o); return o; }, hold: (id) => { doings.hold(id); if (doings.held) { look.wear(doings.held.fp); look.wear(doings.held.tp); } }, input: (on) => { input.enabled = on; } } }),
   });
   embed?.onDispose(() => schefller?.dispose());
@@ -939,7 +961,7 @@ async function main(page: Embed, o: MountOptions) {
   // the hint speaks to what you hold: thumbs on a touch screen, keys and a mouse on a desktop
   if (!coarse) { const el = document.getElementById('hint'); if (el) el.textContent = 'W A S D to walk · drag to look · click to go · E to act'; }
   try { localStorage.setItem('lot57.seen', '1'); } catch { /* a convenience */ }
-  const _eye = new THREE.Vector3(), _follow = new THREE.Vector3(), liveDate = new Date();
+  const _eye = new THREE.Vector3(), _follow = new THREE.Vector3();
   const shownAct: [string | null, string | null] = [null, null];
   hud.setActions(null, null);
   // Share the same small pool of lights across a doorway. Through the threshold a fixture
@@ -1144,7 +1166,7 @@ async function main(page: Embed, o: MountOptions) {
       if (player.gaveUp) { hud.toast(`${THING[player.gaveUp.by] ?? 'Something'} is in the way. Stopped here.`, 3.5); player.gaveUp = null; showPath(null); }
     }
     if (hintT > 0) { hintT -= dt; if (hintT <= 0 && hud.hintVisible) hud.fadeHint(); }
-    if (live) { liveT -= dt; if (liveT <= 0) { liveT = 60; applyClock(false, false); } }
+    if (live && !hud.paused) { runGameClock(now); const t = gameNow(); clock.day = t.day; clock.hour = t.hour; }
     // (the people's CPU this frame: their talk, walks and animation here, how they're drawn in render())
     crowdMs = 0;
     if (!hud.paused) { const tw = performance.now(); worldStep(dt, camera); crowdMs = performance.now() - tw; }
@@ -1190,7 +1212,8 @@ async function main(page: Embed, o: MountOptions) {
     }
     // the sky, the sun's shadow box round you, the flare
     env.compactRain = quality !== 'ultra';
-    env.update(dt, live ? (liveDate.setTime(Date.now()), liveDate) : simDate);
+    env.update(dt, simDate);
+    if (live) followClock();
     // (every frame: the drive writes the same uniforms until the step out)
     LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
     env.follow(_follow.set(player.x, player.y, player.z), camera, now / 1000, dt);
