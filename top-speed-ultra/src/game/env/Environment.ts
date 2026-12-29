@@ -345,6 +345,8 @@ export class Environment {
     finally { this.time = t; this.weather = w; }
   }
   get daylight() { return this.ambientDay(this.cur.alt); }
+  /** the sun's height now, degrees */
+  get sunHeight() { return this.cur.alt * 180 / Math.PI; }
   get visibility() { return this.cur.fogFar; }
   /** (tests/walk-light.mjs) the light as it is set now, to hold the drive's against the walk's */
   reading() {
@@ -456,6 +458,15 @@ export class Environment {
     if (this.venue && this.film && (this.ahead || this.aheadFor !== this.film)) { this.film.late = true; this.skyStep(); } else if (this.film?.tick(dt) && !runs) this.envDirty = true;
     this.envT -= dt;
     if (this.envDirty && this.envT <= 0) { this.envT = 4; this.envDirty = false; this.rebuildEnv(); }
+  }
+
+  /** the running clock's hour at once, before the first picture of a scene that has stood still: the drive while you walked, a walk
+   *  built ahead while you were parked. Its first three pictures had the hour it stopped at, and the light jumped after them */
+  catchUp() {
+    if (this.time !== 'live') return;
+    const c = this.cur, t = this.tgt = this.targetFor(gameNow());
+    c.alt = t.alt; c.az = t.az; c.haze.copy(t.haze); this.apply();
+    if (this.baked && apart(this.baked, c) > (c.alt < 0.25 ? 0.06 : 0.16)) this.envDirty = true;
   }
 
   // (Anaheim neon pass 2) the district's own night haze and sky glow: Game sets it from how far into the district the

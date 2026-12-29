@@ -13,7 +13,7 @@ import { walkingPhone, walkingLean } from '../../game/render/budget';
 // umbrellas' undersides lit (mats.ts CANOPY).
 // The page (main.ts) keeps its presets' other settings (people, parked cars, pixel ratio); this owns the frame.
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../game/StepHold';
-import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, stepShare } from '../../game/CabinStep';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../game/CabinStep';
 import * as THREE from 'three';
 import { compactVenueAO, phoneOcclusion, releaseVenueComposer, shareFirstBloom, venueFXAA } from '../engine/venue-targets';
 import { venueBuffers } from '../engine/venue-resolution';
@@ -108,6 +108,8 @@ export class Look {
   private _sun = new THREE.Color(); private _hemi = new THREE.Color(); private _gold = new THREE.Color();
   /** the sun's height in degrees (the moon's after dark), from the last frame */
   sunAlt = 0;
+  /** the step's lift at this hour (CabinStep.stepShare); the page sets it with its clock */
+  stepShare = 1;
   /** noAO: what ambient occlusion must not see (the sky's far layers: the ring of mountains at the far plane went
    *  black under GTAO, whose depth there has no precision left). env: the game's Environment, whose sky layers the
    *  page re-dresses (lot57/sky.ts) */
@@ -286,7 +288,7 @@ export class Look {
     // (under the drive's light the evening has the drive's own colours, no gold of this page's over them)
     this.gold = day ? THREE.MathUtils.smoothstep(0.42 - sd.y, 0, 0.32) : 0;
     if (this.gtao) this.gtao.blendIntensity = this.aoK * (1 - STEP_LOOK.k);   // (the step out of the car: the drive's ground has no such shade)
-    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(stepShare(1 - this.night ** (4 / 3))); }
+    if (this.grade) { this.grade.uniforms.uGold.value = this.gold; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(this.stepShare); }
     this.placeSpots();
     // golden hour's light for this frame only (Environment's own colours are put back after the frame): the low sun
     // a deeper amber and the sky's light warmer, as the warmed sky shows
