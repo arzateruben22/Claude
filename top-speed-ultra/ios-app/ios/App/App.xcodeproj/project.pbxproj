@@ -18,6 +18,7 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		35DF7611FA2681A0739098AD /* OCFileShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35DF7612FA2681A0739098AD /* OCFileShare.swift */; };
 		3FDCFC11FA2681A0739098AD /* OCApple.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FDCFC12FA2681A0739098AD /* OCApple.swift */; };
+		5A7E0C11FA2681A0739098AD /* OCStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0C12FA2681A0739098AD /* OCStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -33,6 +34,8 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		35DF7612FA2681A0739098AD /* OCFileShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCFileShare.swift; sourceTree = "<group>"; };
 		3FDCFC12FA2681A0739098AD /* OCApple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCApple.swift; sourceTree = "<group>"; };
+		5A7E0C12FA2681A0739098AD /* OCStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCStore.swift; sourceTree = "<group>"; };
+		5A7E0C13FA2681A0739098AD /* OCUltra.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = OCUltra.storekit; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -71,6 +74,8 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				35DF7612FA2681A0739098AD /* OCFileShare.swift */,
 				3FDCFC12FA2681A0739098AD /* OCApple.swift */,
+				5A7E0C12FA2681A0739098AD /* OCStore.swift */,
+				5A7E0C13FA2681A0739098AD /* OCUltra.storekit */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -168,6 +173,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				35DF7611FA2681A0739098AD /* OCFileShare.swift in Sources */,
 				3FDCFC11FA2681A0739098AD /* OCApple.swift in Sources */,
+				5A7E0C11FA2681A0739098AD /* OCStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

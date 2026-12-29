@@ -43,7 +43,8 @@ if (!A.includes('--nobuild')) {
     const b = (c, env = {}) => { try { return sh(c, { cwd: NEW, env: { ...process.env, ...env } }); } catch (e) { console.log(`NO BUILD: ${c}\n${(e.stdout ?? '').slice(-3000)}\n${(e.stderr ?? '').slice(-3000)}`); process.exit(2); } };
     rmSync(`${NEW}/dist`, { recursive: true, force: true });
     b('npm run build', { VITE_START_VENUE: 'stoppage' }); sh(`mv dist/artifact.html ${OUT}/vv-artifact.html`, { cwd: NEW });
-    b('npm run build'); b('npx vite build --config src/onfoot/vite.config.ts'); b('npx vite build --config src/onfoot/vite.sportsbar.config.ts'); sh(`mv ${OUT}/vv-artifact.html dist/vv-artifact.html`, { cwd: NEW });
+    // (the last one replaces dist/top-speed-ultra.html, the tests' page, by the same game with the demo checkout; the artifact pages never have it)
+    b('npm run build'); b('npm run build:test'); b('npx vite build --config src/onfoot/vite.config.ts'); b('npx vite build --config src/onfoot/vite.sportsbar.config.ts'); sh(`mv ${OUT}/vv-artifact.html dist/vv-artifact.html`, { cwd: NEW });
     for (const [f, d] of [['artifact.html', 'main'], ['vv-artifact.html', 'vv']]) { rmSync(`${S}/parts/live/${d}`, { recursive: true, force: true }); sh(`node tools/three-file-page/split.mjs dist/${f} ${S}/parts/live/${d}`, { cwd: NEW }); }
     writeFileSync(mark, sha);
   }

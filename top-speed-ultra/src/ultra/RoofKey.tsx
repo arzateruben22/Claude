@@ -1,11 +1,13 @@
 // The Rooftop Key's own disclosure and its fixed prices (owner, 2026-12-21, "Yes to all"; CLAUDE.md "Gems and cases"): shown
 // with the odds before every case purchase and open, and on the key's page. Every number comes from rules.ts. Nothing here
 // renders while ROOFTOP_KEY.on is false.
+import {IOS_APP} from '../platform';
+import {CONFIG} from '../store/config';
 import {ItemArt} from './RewardArt';
 import {item,keyQuote,ROOFTOP_KEY,type Ledger} from './rules';
 const KEY=ROOFTOP_KEY.item;
 const n=(v:number)=>v.toLocaleString('en-US');
-const gems=(v:number)=>n(v)+' gems · ≈$'+(v/100).toFixed(2);
+const gems=(v:number)=>n(v)+' gems'+(IOS_APP||CONFIG.closed?'':' · ≈$'+(v/100).toFixed(2));
 const pct=(bp:number)=>(Math.round(bp)/100).toLocaleString('en-US',{maximumFractionDigits:2})+'%';
 
 export function KeyOdds({s}:{s:Ledger}){

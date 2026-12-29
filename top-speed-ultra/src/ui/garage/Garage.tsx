@@ -54,7 +54,7 @@ interface Mini { rank: Rank | null; name: string; state: string }
 function Head({ mini, passed, owner, test, back, children }: { mini: Mini | null; passed: boolean; owner: boolean; test: boolean; back?: () => void; children?: ReactNode }) {
   return <div id="gx-head" data-passed={passed && mini ? 1 : 0}>
     {back && <button type="button" className="garage-back" onClick={back}><GxIco name="chev" size={18} />Back</button>}
-    <div className="gx-title"><h2>Garage{owner && <span className="chip"><span>Owner mode</span>{test && <><i> · </i><span>test build</span></>}</span>}</h2></div>
+    <div className="gx-title"><h2>Garage{owner && <span className="chip"><span>Owner mode</span>{test && <><i> · </i><span>your copy</span></>}</span>}</h2></div>
     {mini && <div className="gx-mini-head" aria-hidden="true">{mini.rank && <Badge rank={mini.rank} />}<p><b>{mini.name}</b><span>{mini.state}</span></p></div>}
     {children}
   </div>;

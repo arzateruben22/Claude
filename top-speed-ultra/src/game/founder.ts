@@ -1,9 +1,11 @@
 // The OC Hypercar Founder Edition: what only it has (PROJECT_OC_HYPERCAR.md section 7, milestone M6). Nothing here
 // sells anything and nothing here counts owners: the store sells the car, and its server gives the plaque numbers, 1 to 333
 // (owner, 2026-12-21; owner-refs/briefs/founder-200-2026-12-21.md). Without one (owner mode, a test purchase) every plaque
-// reads "No. 0000 · TEST", and no number is ever made up on the device.
+// reads "No. 0000 · OWNER" (TEST in our own tests' build), and no number is ever made up on the device.
 //
-// No imports: the car's shape (src/preview/car-shape.ts), the cockpit, the garage and the run card all read it.
+// No imports but the build's own constants: the car's shape (src/preview/car-shape.ts), the cockpit, the garage and the run card all read it.
+
+import { SAYS_TEST } from '../platform';
 
 export const FOUNDER_CAR = 'oc-hyper';
 
@@ -36,9 +38,11 @@ const real = (n: unknown): n is number => typeof n === 'number' && Number.isInte
 export function setFounderSerial(n: number | null) { storeSerial = real(n) ? n : null; }
 export function founderSerial(): number | null { return storeSerial; }
 
+/** a founder car with no number: the owner's own copy (owner mode lends it), or a purchase that wasn't real money */
+export const NO_NUMBER = SAYS_TEST ? 'No. 0000 · TEST' : 'No. 0000 · OWNER';
 // what the plaques, the garage card, the run card and the store print: "042 / 333"
 export function plaqueNumber(serial = founderSerial()) {
-  return real(serial) ? `${String(serial).padStart(3, '0')} / ${FOUNDER_LIMIT}` : 'No. 0000 · TEST';
+  return real(serial) ? `${String(serial).padStart(3, '0')} / ${FOUNDER_LIMIT}` : NO_NUMBER;
 }
 export function plaqueLine(serial = founderSerial()) { return `FOUNDER EDITION · ${plaqueNumber(serial)}`; }
 

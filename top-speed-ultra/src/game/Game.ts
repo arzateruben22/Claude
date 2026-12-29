@@ -98,7 +98,7 @@ import { SEA_TIME } from './world/water';
 import { adHooks, adRunReset } from '../ads/hooks';
 import { ProfileBook, Earned } from './profile';
 import { driverWardrobe } from '../ultra/wardrobe/outfits';
-import { BLOCKY_HANDS } from '../onfoot/blocky/arms';
+import { BLOCKY_HANDS, PUSH_UP } from '../onfoot/blocky/arms';
 import { Effects, ABILITIES, AbilityId, DRIVERS, characterLook } from './drivers';
 import { Pickups } from './pickups';
 import { Chase, type ChaseEvent, type Hazard } from './pursuit/Chase';
@@ -237,7 +237,7 @@ const CITY_HAZE = new THREE.Color(0x182b50), SKY_DAY = new THREE.Color(0x2f6fc0)
 const CAR_M = new THREE.Matrix4(), CAR_P = new THREE.Vector3(), CAR_D = new THREE.Vector3();
 const WALLED = 'Stopped by SWAT';     // the results card's reason after the SWAT wall
 const TWIST = 1.6;                  // rad/s: the most a contact turns your car (one hit's own limit, and now a rub's too)
-const PUSH = 0.6;                  // s an ability's push holds the hand off the wheel (0.25 s of it on the way out); it is back 0.4 s later
+const PUSH = 0.7;                  // s an ability's push holds the hand off the wheel (PUSH_UP of it on the way up, then the shove); it is back 0.4 s later
 const FOV_KICK = 7;                 // a pickup's use: the field of view's kick, degrees (Game.abilityMoment)
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -1553,7 +1553,7 @@ export class Game {
   readonly chevrons = new RouteChevrons({ diverge: (p, j) => this.sideOf(p, j), merge: (r, j) => this.sideOfMerge(r, j) });
   // the distance-earnings cap in m/s (cars.ts earnCapFor: the hypercar Unleashed in Free Drive), 0 for none
   private earnCap = 0;
-  // Proximity chat (test), step 1 (src/net/chat.ts, loaded only when the owner turns it on): its frame hook, run after
+  // Proximity chat (early), step 1 (src/net/chat.ts, loaded only when the owner turns it on): its frame hook, run after
   // the camera moves and before the frame is drawn; null while chat is off (nothing runs). adopt() puts its objects in the
   // scene (in the Retro style's materials while that style is on) or takes them out.
   chatFrame: ((dt: number) => void) | null = null;
@@ -3389,13 +3389,13 @@ export class Game {
       this.traffic.scale = 1 - A.power;
       const cf = new THREE.Vector3(); this.camera.getWorldDirection(cf);
       this.traffic.thin(A.power, v, cf.x, cf.z);
-      if (this.city) this.traffic.makeWay(v); else this.traffic.clearPath(A.duration, REDUCED_MOTION);      // (a wave runs out ahead of you and throws them aside: traffic/toss.ts)
+      if (this.city) this.traffic.makeWay(v); else this.traffic.clearPath(A.duration, REDUCED_MOTION, PUSH_UP);      // (a wave runs out ahead of you and throws them aside: traffic/toss.ts)
       this.car.setPose('push'); this.poseT = PUSH;
     } else if (id === 'focus') {
       this.worldScale = A.power; this.abilityEndHeld = false;
       this.car.setPose('watch'); this.poseT = 0.9;
     } else {
-      this.gripBoost = A.power;
+      this.gripBoost = A.power; this.lockWait = PUSH_UP;
       this.car.setPose('push'); this.poseT = PUSH;      // (then both hands on the wheel)
     }
     this.ev.toast(ABILITIES[id].name, 'good');
@@ -3408,7 +3408,7 @@ export class Game {
   // (platform.haptic). With reduced motion: no flash and no kick; the sting and the buzz stay
   abilityFlash = 0; abilityFlashId: AbilityId | null = null;
   private fovKickT = -1;                 // seconds since the kick started (-1: none)
-  private heardThrown = 0;
+  private heardThrown = 0; private lockWait = 0;      // (Locked In takes hold with the shove)
   private lastKick = 0;                  // the kick's degrees in the camera's fov last frame (taken off before easing)
   readonly abilityLog: { id: AbilityId; t: number; notes: number[]; haptic: boolean; kick: boolean }[] = [];
   private abilityMoment(id: AbilityId) {
@@ -4956,6 +4956,9 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the step out of the car: the darks' lift, the glare and the ground's plain tone, on every preset that has a last pass
     const step2 = this.crossing?.active ? this.crossing : null, adapt = step2 ? step2.adapt : 0, glare = step2 ? step2.glare : 0;
     STEP_U.bare.value = step2 ? step2.bare : 0; this.car.dimStrips(STEP_U.bare.value);   // (the light strips go out as you leave: parked, they are off)
+    // (getting in, the drive's first picture is already one step on from the walk's last, which the held one is: measured from
+    // there it lay that step beside everything, the ground too, and the door and the sill were seen twice)
+    if (step2?.returning && STEP_HOLD.starts('drive')) { const c0 = this.camera.clone(false); step2.atSwap(c0); STEP_HOLD.taken(c0); }
     if (this.composer) {
       const c = this.composer;
       const eased = stepShare(this.env.daylight);
@@ -5217,7 +5220,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     const c = this.input.c;
     p.bend = 0;                                                    // (Pursuit on the freeway sets it: Chase.drive)
     // Locked In (the wheel's side of it is in Physics, `lock`): the rain takes nothing off the tyres meanwhile
-    const locked = this.gripBoost > 1; p.lock = locked ? Math.min(1, p.lock + dt * 8) : Math.max(0, p.lock - dt * 3);
+    const locked = this.gripBoost > 1; if (this.lockWait > 0) this.lockWait -= dt; p.lock = locked ? this.lockWait > 0 ? p.lock : Math.min(1, p.lock + dt * 8) : Math.max(0, p.lock - dt * 3);
     p.grip = (locked ? Math.max(1, this.env.grip) : this.env.grip) * Math.max(this.gripBoost, this.pilot.on ? DROPS.autopilot.grip : 1) * this.carGrip;
     // the run is over (or, in the app build, its crash at the SWAT wall plays before the continue card): nobody drives, nothing counts
     const done = this.over || (IOS_APP && this.crashT > 0);
@@ -5844,7 +5847,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (newBest) saveBest(this.mode, score);
     const run = this.runFacts(score, Date.now());
     const board = unranked ? { mode: this.mode, runs: savedBoard(this.mode), rank: 0 } : recordRun(run, this.bests.held?.when);
-    const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: TEST_RIDE && test ? 'Test ride: nothing is saved' : streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
+    const bests: RunBests = unranked ? { kind: this.bests.diff ? 'minute' : 'drift', diff: this.bests.diff, board: this.bests.board, value: 0, counted: false, why: TEST_RIDE && test ? 'Loop ride: nothing is saved' : streetGoal ? 'Unranked Anaheim challenge' : 'Continued with an ad, so this run is not on the leaderboard and counts for no best.', placed: null } : this.finishScores();
     if (unranked) this.bests.banked = true;
     const jobs = unranked ? undefined : this.settleJobs({ mode: this.mode, score, distance: this.distance, top: this.top, road: run.road });
     this.errand = null;

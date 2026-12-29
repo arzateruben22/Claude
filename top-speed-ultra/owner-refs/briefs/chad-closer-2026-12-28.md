@@ -29,3 +29,10 @@ Shown the rebuilt Chad (e1b20558a, `claude/chad-body-local`) and asked whether t
   hands are another job: do not touch `real-hands.ts`, `wheel-*`, `cast-hands.ts`, `arms.ts`), getting in and out, walking, the cup
   and glass grip, sitting at the venues, his 10 outfits, the wardrobe on him, his fans' scenes. Everybody else byte-for-byte unchanged.
 - Still: one mesh and draw call a level, no more triangles than Luna, no test or limit edited.
+
+## Round 3 (owner, 2026-12-28, ~4:12 PM PT)
+
+"Take off the diamond ear rings from Chad and make his hair more sleek and less poofy". These two points replace the four-view
+picture: no earrings at all (both ears, every level, every outfit, his card); the hair keeps its swept-back shape, side parting
+and fade but sits lower and tighter to the head, combed back and glossy, with less height on top and less bulk at the sides and
+back. Everything else from rounds 1 and 2 stays.

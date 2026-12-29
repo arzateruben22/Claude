@@ -167,9 +167,12 @@ void main() {
     light = vC.rgb * band( s * s * 0.45 + smoothstep( 0.7, 0.95, s ), 4.0 ) * e; cover = vC.a * smoothstep( 0.6, 0.9, s ) * e;
   }
   if ( cover < 0.003 && light.r + light.g + light.b < 0.006 ) discard;
-  gl_FragColor = vec4( light, cover );
+  // (smoke drawn straight to the screen, the rear view's: its colour is turned into the screen's first and thinned after. Thinned first, a few puffs over each other burnt out to white)
+  float thin = k > 3.5 && k < 4.5 ? max( cover, 0.003 ) : 1.0;
+  gl_FragColor = vec4( light / thin, cover );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor.rgb *= thin;
 }`;
 
 export class GroundFx {

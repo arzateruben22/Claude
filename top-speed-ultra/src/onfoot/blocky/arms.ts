@@ -171,6 +171,8 @@ function handSkin(m: THREE.MeshStandardMaterial) {
 }
 
 /** the driving view's arms are the blocky ones (false: the realistic arms, src/preview/hands.ts, which stay in the code) */
+/** s an ability's palm takes to come up before it is shoved forward: what the push throws leaves at that moment (Game.ts) */
+export const PUSH_UP = 0.22;
 export const BLOCKY_HANDS = true;
 
 /** how far a hand reaches, a share of the arm: the bend it has on the wheel, and what an elbow still gives on the way out of the
@@ -568,7 +570,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     worn.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)).premultiply(inv);
     sides[0].hand.add(worn);
   }
-  const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, push: false, axis: new THREE.Vector3(0, 1, 0), key: null as MoveKey | null, fresh: false }));
+  const off = sides.map(() => ({ t: 0, goal: 0, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), wave: false, push: false, shove: 0, axis: new THREE.Vector3(0, 1, 0), key: null as MoveKey | null, fresh: false }));
   let lastT = performance.now(), wavePhase = 0;
   const Z = new THREE.Vector3(0, 0, 1), dq = new THREE.Quaternion(), twistQ = new THREE.Quaternion(), wq = new THREE.Quaternion(), tmpQ = new THREE.Quaternion(), waveQ = new THREE.Quaternion();
   const wristV = new THREE.Vector3(), Sv = new THREE.Vector3(), Ev = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3();
@@ -589,11 +591,11 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     wq.setFromAxisAngle(Z, angle).premultiply(qTilt);
     for (const s of sides) {
       const of = off[s.side];
-      const rate = of.push ? (of.goal ? 0.25 : 0.4) : 0.3; of.t += Math.max(-dt / rate, Math.min(dt / rate, of.goal - of.t));
+      const rate = of.push ? (of.goal ? PUSH_UP : 0.4) : 0.3; of.t += Math.max(-dt / rate, Math.min(dt / rate, of.goal - of.t));
       const kk = of.t * of.t * (3 - 2 * of.t);
       s.hand.position.copy(WHEEL_AT).lerp(of.pos, kk); s.hand.quaternion.copy(wq).slerp(of.quat, of.push ? Math.min(1, kk * 1.6) : kk);
-      // (a push: drawn back toward the chest first, the palm open, then driven out)
-      if (of.push && of.goal) { const b = Math.sin(Math.PI * Math.min(1, of.t * 1.15)); s.hand.position.z += 0.16 * b; s.hand.position.y += 0.03 * b; }
+      // (a push: the palm comes up close, and once it is there it is shoved forward, a little past where it stays)
+      if (of.push) { of.shove = of.goal ? (of.t >= 1 ? Math.min(1, of.shove + dt / 0.13) : of.shove) : Math.max(0, of.shove - dt / 0.3); const b = (1 - (1 - (1 - of.shove) ** 3) - 0.35 * Math.sin(Math.PI * of.shove) * of.shove) * kk; s.hand.position.z += 0.17 * b; s.hand.position.y -= 0.035 * b; }
       if (of.wave && kk > 0) s.hand.quaternion.premultiply(waveQ.setFromAxisAngle(of.axis, Math.sin(wavePhase) * 0.35 * kk));
       dq.copy(s.hand.quaternion).multiply(qTiltInv);
       // As one hand reaches twelve o'clock, tuck that elbow under its shoulder and
@@ -1018,7 +1020,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     setWheelAngle(rad: number, dt?: number) { pose(rad, false, dt); if (real) hands(); if (step || !drawn[0] || !drawn[1]) letGo(); if (!still) glint.value = rad * 0.9; },
     setPose(p: HandPose, immediate = false) {
       for (const of of off) of.goal = 0;
-      if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.push = p === 'push'; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
+      if (p !== 'wheel') { const P = POSES[p], of = off[P.side]; of.pos.copy(P.pos); of.quat.copy(P.quat); of.wave = P.wave; of.push = p === 'push'; of.shove = 0; of.axis.copy(P.axis); of.goal = 1; const key = real ? HAND_AT[p] : null; of.fresh = of.fresh || key !== of.key; of.key = key; }
       if (immediate) for (const of of off) of.t = of.goal;
     },
     leave(s: ArmStep | null) { step = s; outU.value = s ? sm(0, 0.35, s.turn) : 0; },

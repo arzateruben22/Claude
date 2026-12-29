@@ -1,6 +1,7 @@
 // The public launch build's promises (npm run build:public, then: node tests/public-build.mjs [dist/artifact.html]).
 // Checks the page players get: owner mode can't be turned on (#owner, a saved switch, the Settings row), no TEST
-// marks or switches, and the store is a "coming soon" preview with no Buy, no card form and no test sign-in.
+// marks or switches, and the store sells nothing, says it is sold in the iPhone app, which isn't out yet (owner, 2026-12-28), and has no
+// Buy, no card form and no test sign-in.
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -32,19 +33,19 @@ await check('Settings has no Testing tab', async () => {
   await page.locator('.panel.settings').getByRole('button', { name: 'Done', exact: true }).click();   // (Settings has its own way out in the neon menu, 2026-12-22)
   return tabs.filter((t, i, a) => a.indexOf(t) === i).join(', ');
 });
-await check('the store is a "coming soon" preview: no Buy, no card form, no test sign-in', async () => {
+await check('the store sells nothing and says where it is sold: no Buy, no card form, no test sign-in', async () => {
   await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Store', exact: true }).click();
   await page.waitForSelector('.store-panel');
   const r = await page.evaluate(() => {
     const p = document.querySelector('.store-panel'), t = p.innerText;
     return { mode: p.querySelector('.store-mode')?.innerText.replace(/\s+/g, ' ') ?? '', buy: [...p.querySelectorAll('button')].filter((b) => /^(Buy|Join|Choose an amount)/.test(b.textContent.trim())).length,
-      soon: p.querySelectorAll('.store-soon').length, test: /4242|test mode/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
+      soon: p.querySelectorAll('.store-soon').length, test: /4242|test (mode|pack|card)|sandbox/i.test(t), card: !!document.querySelector('input[autocomplete="cc-number"], input[placeholder*="4242"]') };
   });
-  expect(/coming soon/i.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
+  expect(/sold in the iPhone app/i.test(r.mode) && /isn.t out yet/.test(r.mode) && r.buy === 0 && r.soon > 0 && !r.test && !r.card, JSON.stringify(r));
   await page.locator('.store-panel').getByRole('button', { name: /^Back to / }).click();
   await page.waitForSelector('.store-panel', { state: 'detached' });
-  return `${r.soon} items coming soon, 0 Buy buttons`;
+  return `${r.soon} items with where they are sold, 0 Buy buttons`;
 });
 await check('no TEST switch or TEST unlock for the character pack', async () => {
   const r = await page.evaluate(() => ({ packTest: window.__game.settings.packTest === true }));
