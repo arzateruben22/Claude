@@ -1,7 +1,5 @@
 # Project OC: progress log
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 ## 2026-12-28, 6:03 PM PT: LIVE, the Garage in order of rarity (main `1798509822-d1e7`, V&V `1798509825-e269`)
 
 The owner, 4:50 PM PT: show the cars in order of rarity, the Rovente Ultra, the OC Vespera Epic. Commit bed52b08d joined
@@ -29,7 +27,6 @@ copy keeps it under Testing). Also in this update: nothing else in the game code
   build before this change fails the same ones as far as its run got; not yet confirmed by the main chat.
 - NOT RUN: the full suite, transitions, anaheim-park. The top bar on foot still shows a weekday, a time and "Open till";
   that goes with the fast day and night (helper 4, part B).
-=======
 ## 2026-12-28, 5:45 PM PT: the Garage in order of rarity; the Rovente Ultra, the OC Vespera Epic (owner) · `claude/garage-rarity-local`, not joined, not live
 
 - The owner, 4:51 PM PT, on two Garage screenshots: "let's display these in order of rarity and make rovente ultra and the
@@ -60,7 +57,6 @@ copy keeps it under Testing). Also in this update: nothing else in the game code
   and after driving the Rovente and coming back.
 - NOT RUN: the full suite; menu-cars-hd; paint-chips; rovente-doors; the phone group; the private build with the OC Monarch
   (its place is by the code: no rank, appended last); a real phone.
->>>>>>> claude/garage-rarity-local
 
 ## 2026-12-28, 4:39 PM PT: Chad rebuilt (rounds 1 and 2: his own body, skeleton, hands); both links updated
 
@@ -152,7 +148,6 @@ Both links updated from 2e2715c56 (main `1798489129-ae72`, V&V `1798489132-b2d2`
 - **Our own tests** buy with the demo checkout on a page of their own: `npm run build:test` (`npm test` runs it first). The app's page with practice
   ads: `node scripts/build-test.mjs --app`. `src/platform.ts` OUR_TESTS; never in artifact.html, the public site or the app.
 - **Check:** `tests/no-test-words.mjs` opens some 60 surfaces of each page and reads the page's code too.
-=======
 ## 2026-12-28, 4:40 PM PT: the menu's film, a drive in five shots for every car (not live; `claude/menu-fable-local`, not pushed)
 The owner: "make the car animation at the top of the main menu a better pov like a cinematic multi angle pov driving through the neon streets at night", and today "And the menu cinematic scene!!!".
 - **What it is:** 13.4 seconds, five shots cut one to the next, then round again: behind the car coming down low, a low tracking shot at the front wheel, ahead of it, a fly-by from the next lane, a crane coming down. The street streams past with real motion blur (nine to thirteen moments of light added up per frame), the wheels turn, the neon runs over the lacquer and the wet road, rain falls. 15 frames a second, 656 x 400.
@@ -165,7 +160,6 @@ The owner: "make the car animation at the top of the main menu a better pov like
 - **Looked at by eye:** every angle of all eight cars; the real menu recorded with the Rovente, Rossini GT, Tempesta and OC Hypercar at 393 x 852.
 - **Not measured, and not claimed:** an iPhone. Safari playing an animated WebP once and from its first frame, and the memory it holds, need a real phone (`ios-app/PERF.md`). The app would carry 23.6 MB more in `www/film/`. A finish (satin, chrome, pearl) is only hinted at behind the window. No shot through the glass at the driver's hands (the hands are being reworked; the glass is dark from outside). No full suite run.
 - **To go live:** the `film/` folder must be uploaded beside the three files; on the one-file artifact link there is no folder, so that link keeps the still.
->>>>>>> fb5e0ef0b
 
 ## 2026-12-28, 10:59 AM PT: v126 and the first part of v127 are live (main `1798484351-61a4`, V&V `1798484354-5b7e`), built from 03add9cdf
 Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.
