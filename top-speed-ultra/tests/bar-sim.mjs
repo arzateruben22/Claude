@@ -1,0 +1,34 @@
+// Run the bar's rules (src/game/bar/sim.ts), played by a robot with one thumb. node tests/bar-sim.mjs
+import { build } from 'esbuild';
+const out = await build({ entryPoints: ['src/game/bar/sim.ts'], bundle: true, write: false, format: 'esm' });
+const M = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
+let bad = 0; const ok = (c, t, d = '') => { console.log((c ? 'PASS ' : 'FAIL ') + t + (d ? ': ' + d : '')); if (!c) bad++; };
+const wallet = (cash = 0) => ({ n: cash, low: cash, cash() { return this.n; }, add(v) { this.n += v; }, spend(v) { if (v > this.n) return false; this.n -= v; this.low = Math.min(this.low, this.n); return true; } });
+/** what somebody would do next: take the cash, stand on a pad they can pay for, keep the emptiest counter stocked */
+function robot(b) {
+  const y = b.you, d = (x, z) => Math.hypot(x - y.x, z - y.z);
+  const pad = b.pads().find((p) => b.purse.cash() >= b.left(p)); if (pad) return d(pad.x, pad.z) < 0.5 ? null : [pad.x, pad.z];
+  const rich = b.counters.filter((c) => c.cash > 25).sort((p, q) => q.cash - p.cash)[0]; if (rich) return rich.def.mat;
+  if (y.stack.length) { const it = y.stack[y.stack.length - 1], c = b.counters.filter((q) => q.def.item === it).sort((p, q) => p.stock - q.stock)[0]; if (y.stack.length >= y.cap || robot.going) { robot.going = true; return [c.def.x - 1, c.def.z]; } } else robot.going = false;
+  if (y.stack.length) { const m = b.makers.filter((q) => q.def.item === y.stack[0]).sort((p, q) => q.stock - p.stock)[0]; return [m.def.x, m.def.z + 0.6]; }
+  const c = [...b.counters].sort((p, q) => p.stock - q.stock)[0], m = b.makers.filter((q) => q.def.item === c.def.item).sort((p, q) => q.stock - p.stock)[0]; return [m.def.x, m.def.z + 0.6];
+}
+const purse = wallet(), b = new M.Bar(M.fresh(), purse), when = [], per = []; let t = 0, most = 0, stuck = 0, worst = 0, last = [0, 0], outside = 0, inc = 0;
+while (t < 3600 && !b.save.rides) {
+  const g = robot(b), w = g && b.way(b.you, g[0], g[1]), dx = w ? w[0] - b.you.x : 0, dz = w ? w[1] - b.you.z : 0, l = Math.hypot(dx, dz) || 1;
+  b.step(1 / 30, w ? { x: dx / l, z: dz / l } : { x: 0, z: 0 }); t += 1 / 30; most = Math.max(most, b.guests.length);
+  if (Math.hypot(b.you.x - last[0], b.you.z - last[1]) > 0.5) { last = [b.you.x, b.you.z]; stuck = 0; } else worst = Math.max(worst, stuck += 1 / 30);
+  if (!b.inside(b.you.x, b.you.z, 0)) outside++; for (const h of b.helpers) if (!b.inside(h.x, h.z, 0)) outside++;
+  for (const e of b.events) { if (e.k === 'done') when.push([e.id, t]); if (e.k === 'cash') inc += e.n; } b.events.length = 0;
+  if (Math.floor(t / 120) > per.length) { per.push(Math.round(inc / 2)); inc = 0; }
+}
+console.log('  unlocked at:', when.map(([i, s]) => `${i} ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`).join(', ')); console.log('  cash a minute, every two minutes:', per.join(' '));
+const gaps = when.map(([i, s], k) => [i, s - (k ? when[k - 1][1] : 0)]), long = [...gaps].sort((p, q) => q[1] - p[1])[0];
+ok(b.save.rides === 1 && when.length === M.PADS.length, 'everything can be unlocked, down to the Rovente', `${when.length} of ${M.PADS.length} in ${(t / 60).toFixed(0)} min`);
+ok(when[0][1] < 45, 'the first unlock comes quickly', `${when[0][1].toFixed(0)} s`); ok(long[1] < 240, 'never long without a new one', `the longest wait ${long[1].toFixed(0)} s (${long[0]})`);
+ok(t > 15 * 60 && t < 50 * 60, 'and it lasts', `${(t / 60).toFixed(0)} min`); ok(!outside, 'nobody walks through a wall'); ok(worst < 12, 'nobody gets stuck', `${worst.toFixed(1)} s`); ok(purse.low >= 0 && b.pads().length <= 3, 'cash never goes below nothing; three pads at most'); ok(most < 60, 'a phone can draw the crowd', `${most} guests at most`);
+const again = new M.Bar(M.readSave(JSON.parse(JSON.stringify(b.save))), wallet()); ok([...again.save.done].sort().join() === [...b.save.done].sort().join() && again.rooms.size === 4 && again.helpers.length === b.helpers.length && again.you.cap === b.you.cap, 'closed and opened again: all of it is there');
+const junk = M.readSave({ v: 1, done: ['keys', 'vip', 'nope'], paid: { tray1: 1e9, x: 3 }, served: 'a', rides: 1e9 }); ok(!junk.done.length && junk.paid.tray1 === 39 && junk.served === 0 && junk.rides === 9, 'a damaged save opens nothing');
+// nothing for nobody: with no thumb on it, a bar without staff earns nothing
+{ const p = wallet(), q = new M.Bar(M.fresh(), p); for (let i = 0; i < 9000; i++) q.step(1 / 30, { x: 0, z: 0 }); ok(p.n === 0, 'left alone it earns nothing'); }
+console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
