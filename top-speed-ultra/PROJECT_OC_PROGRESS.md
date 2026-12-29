@@ -16,6 +16,11 @@ the 7:39 PM game: the place is built while you drive toward it, not at the tap.
 - NOT TESTED on this build: anaheim-park, cabin-step, venue-step-memory, getout-abort, getout-settings, house-journey, Low and
   High timings, the GT, Halo and OC Hypercar; getout-doors with the clock at 19:30 and no-new-programs Retro were still running.
 - Still red from 7:14 PM: getout-doors High from 6:48 PM, the ground at the swap (helper 7 on it).
+- Added 7:53 PM, from helper 6 (one run each): no-new-programs Retro (pursuit-day, free, walk, venues) and Ultra free PASS.
+  RED, on the base without helper 6's work too: getout-doors High with the clock at 19:30, the darkest frame getting out
+  34.4 / 34.9 at Lot 57 and 39.1 / 38.5 at V&V (base / new; floor 40); back in at V&V the picture change 9.4 / 11.6 (limit 9),
+  at Lot 57 8.5 / 9.1, so back in is worse with helper 6's work and counts as open against it; longest callback back in
+  440 / 658 ms (limit 250) on a busy machine. Passed to helper 7 with the 6:48 PM ground.
 
 ## 2026-12-28, 7:39 PM PT: LIVE, the car loading screen on phones; Chad's arm corrected (main `1798515533-49c7`, V&V `1798515536-aa87`)
 
