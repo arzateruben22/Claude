@@ -97,7 +97,11 @@ export class Hud {
   }
   pause(on: boolean) { this.paused = on; this.sheet('pause', on); this.onPause(on); }
 
-  setPlace(clock: string, hours: string) { $('clock').textContent = clock; $('hours').textContent = hours; }
+  /** (owner, 2026-12-28: venues open at every hour) `plain`: the place's name alone, no weekday, time or hours. `room`: with the room's */
+  setPlace(clock: string, hours: string, plain = false, room = false) {
+    $('clock').textContent = clock; $('hours').textContent = hours;
+    $('clockBit').hidden = plain; $('hoursBit').hidden = plain && !room;
+  }
   setCrowd(level: CrowdLevel) { $('crowdText').textContent = level === 'Closed' ? 'Simulated crowd · Closed' : `Simulated crowd · ${level}`; }
   setView(v: View) {
     $('viewLabel').textContent = v === 'first' ? '3rd' : '1st';

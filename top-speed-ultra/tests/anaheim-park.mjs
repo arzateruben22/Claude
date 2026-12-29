@@ -43,7 +43,7 @@ const errors = [];
 const results = [];
 page.on('pageerror', e => errors.push(e.message));
 if (process.argv.includes('--memory')) await page.addInitScript(gpuMemInit);
-await page.addInitScript(({quality,style}) => {
+await page.addInitScript(({quality,style,time}) => {
   window.expected={quality,style};
   // Observe every browser tick in both directions, including ticks on which
   // neither renderer drew. Read WebGL pixels inside the presenting callback.
@@ -100,9 +100,9 @@ await page.addInitScript(({quality,style}) => {
     frame.cam=g.crossing?.progress;
   });
   localStorage.setItem('tsu.settings', JSON.stringify({ v: 6, quality,style, adaptive: false, qualityChosen: true,
-    start: 'Anaheim: Harbor Blvd', density: 'moderate', time: 'day', weather: 'clear' }));
+    start: 'Anaheim: Harbor Blvd', density: 'moderate', time, weather: 'clear' }));
   localStorage.setItem('tsu.bench', JSON.stringify({ v: 1, quality, scale: 1, target: 60, skipped: true, at: '2026-11-24', rounds: [] }));
-},{quality,style});
+},{quality,style,time:arg('time','day')});   // (--time=live: with the game's clock running)
 
 async function visit(id, link, s, lane) {
   console.log('Visiting', id);

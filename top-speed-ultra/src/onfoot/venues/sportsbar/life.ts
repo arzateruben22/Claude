@@ -522,7 +522,7 @@ export class BarLife {
   }
   private clockMinute() {
     const c = this.ctx.clock();
-    if (c.live) { const l = C.liveClock(); return absMinute(this.weekNow(), l.day, l.hour); }
+    if (c.live) { const l = C.showClock(); return absMinute(this.weekNow(), l.day, l.hour); }
     return absMinute(this.weekNow(), c.day, c.hour);
   }
   /** the sim's day and hour now */

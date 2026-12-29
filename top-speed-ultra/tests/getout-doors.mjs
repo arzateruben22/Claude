@@ -57,6 +57,8 @@ const flag = (k) => process.argv.includes('--' + k);
 const quality = arg('quality', 'low'), style = quality === 'low' ? 'retro' : 'standard';
 // (--time=sunset, 2026-12-28: the time of day it is driven at)
 const time = process.argv.includes('--night') ? 'night' : arg('time', 'day');
+// (--time=live --hour=12: the game's running clock, from that hour at each venue)
+const hour = arg('hour', '');
 const third = flag('third'), chase = flag('chase'), reduced = flag('reduced'), kit = flag('kit'), vespera = flag('vespera'), halo = flag('halo'), neighbour = flag('neighbour');
 const variant = [third && 'third', chase && 'chase', reduced && 'reduced', kit && 'kit', vespera && 'vespera', halo && 'halo', neighbour && 'neighbour'].filter(Boolean).join('-');
 const name = `${tag}-${car}${variant ? '-' + variant : ''}${time === 'day' ? '' : '-' + time}`;
@@ -345,6 +347,7 @@ async function sheet(file) {
 const log = { car, tag, variant, html, at: new Date().toISOString(), thresholds: { CAM_MS, CAM_DPS, FOV_DPS, SCRIPT_MS, SWAP_M, SWAP_DEG, SWAP_FOV, SWAP_LUMA, SWAP_DIFF, CHASE_NEAR, LUMA_MIN, LUMA_DIP, DARK_RISE, STEP_MAX, DOOR_TOL, PITCH_MIN, PITCH_DPS, SPAWN_CLEAR }, venues: {} };
 async function visit(id, link, s, lane) {
   console.log('Visiting', id, car);
+  if (hour) await page.evaluate((h) => { window.__game.clock.set(h); }, Number(hour));
   await page.evaluate(async ({ link, s, lane }) => {
     const g = window.__game;
     await g.warmIdle();
