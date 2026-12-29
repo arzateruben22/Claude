@@ -30,6 +30,7 @@ main https://claude.ai/artifact/3RkEetQBRvcm3dpNeVwMgV (slug `13a6c5c6-a038-4e48
 version `1798472906-4266`). Each is three files: index.html, game.js, parts.js. Check the live version with get_artifact, then list_files, then publish_files with the slug and base_version, then list_files again (game.js and parts.js must match; index.html gets a small wrapper from the server).
 
 **In flight, in this order**
+| **LIVE since 12:52 AM PT Dec 29** | the 12:12 AM game + night and the night Pursuit on Ultra (090e8f11a) | main `1798534364-b889`, V&V `1798534368-2e08` |
 
 | what | where | state and next step |
 |---|---|---|

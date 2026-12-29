@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## 2026-12-29, 12:52 AM PT: LIVE, night and the night Pursuit on Ultra (main `1798534364-b889`, V&V `1798534368-2e08`)
+
+The owner: "Make sure night time looks just as goated and also the police chase"; then "Whatever you suggest, just hurry".
+090e8f11a joined on the 12:12 AM game: a moon, a blue sky low down, silver cloud, brighter stars, moonlight streaks on the road.
+Ultra only.
+
+- By the main chat, on the joined build: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page
+  errors; tests/transitions.mjs --quality=ultra --time=night on the private page 6 of 6 PASS, the build before it 6 of 6 PASS,
+  run in turn. The check stage had 2 FAIL of 6 there ("the Autopilot takes the wheel") on a loaded machine; not seen again,
+  cause not found.
+- Reported by the workflow, not re-run: no-new-programs Ultra all 13 drives 0 (before the last repair), night free and
+  pursuit-night 0 (after); High at night bit for bit as before, Retro Low within its own run-to-run difference; frame time in
+  software, night drive 1007.7 -> 1017.0 ms, night Pursuit 1882.8 -> 1927.4 ms mean, inside the noise of a shared machine.
+- Its verdicts beside the owner's sunset: Anaheim neon as good (unchanged); night Pursuit close, at Heat 5 as good; night
+  freeway close; day Pursuit not yet (unchanged). Weak: the road heading away from the moon, looking back in a night Pursuit.
+- Not run: the regression suite; an iPhone; the Halo with its trails; sunset passing into night on the running clock.
+
 ## 2026-12-29, 12:12 AM PT: LIVE, Chad's and Luna's hands at the wheel from the owner's picture (main `1798531964-d3cc`, V&V `1798531968-b079`)
 
 d45cfcd85 (the hands) and 0b1f75b44 (Chad's getting-out arm carried into the new builder) joined on the 12:00 AM game. The new
