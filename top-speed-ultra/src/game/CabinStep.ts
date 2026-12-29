@@ -124,6 +124,9 @@ export const stepShare = (daylight: number) => { const ease = (t: number) => t *
 export const STEP_LIFT_HD_GLSL = `vec3 stepLift( vec3 c, vec2 k ) { vec3 q = 1.0 - clamp( c, 0.0, 1.0 ); q *= q; return c + max( c, 0.0 ) * q * q * ( k.x * vec3( 0.92, 1.0, 1.12 ) + k.y ); }`;
 /** the soft patch under the car at the swap, a share of its own strength */
 export const STEP_PATCH = 0.45;
+/** the drive's own share of it at this hour, HD and Ultra: under a low sun the page on foot has next to none of it beside the sill
+ *  (43 of 255 there against the drive's 26 at Vega & Vinnie's), and it laid a black band along the car */
+export const stepPatch = (daylight: number) => { const ease = (t: number) => t * t * (3 - 2 * t); return STEP_PATCH + (0.15 - STEP_PATCH) * ease(clamp01((daylight - 0.2) / 0.5)) * (1 - ease(clamp01((daylight - 0.93) / 0.07))); };
 /** an even turn: eased over its first and last quarter, steady between (peak 4/3 of the mean; a smoothstep's is 3/2) */
 export const glide = (x: number, r = 0.25) => { const k = 1 / (2 * r * (1 - r)); x = clamp01(x); return x < r ? k * x * x : x > 1 - r ? 1 - k * (1 - x) * (1 - x) : (x - r / 2) / (1 - r); };
 const h00 = (t: number) => 2 * t * t * t - 3 * t * t + 1, h10 = (t: number) => t * t * t - 2 * t * t + t;

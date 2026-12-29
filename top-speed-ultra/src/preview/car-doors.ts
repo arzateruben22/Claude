@@ -57,8 +57,8 @@ export interface CarDoor {
   /** the cockpit's swinging parts (follow): how far back of the shut line they are cut, and over the travel the samples
    *  that enter the screen, the pillar or the dash (0 wanted) */
   followCheck(): { cut: number; samples: number; inside: number; ahead: number; where: string[] };
-  /** the soft patch under the car eased by k (0 as built .. 1 the step's, CabinStep STEP_PATCH) */
-  lighten(k: number): void;
+  /** the soft patch under the car eased by k (0 as built .. 1 the step's: `keep` of it, CabinStep STEP_PATCH) */
+  lighten(k: number, keep?: number): void;
   /** the opening's own trim (the posts and the sill) taken down to the shade it stands in on foot, k of the way */
   shade?(k: number): void;
   /** the cockpit's own door card (follow), as parts another scene can hang on its door: the same buffers, no copy */
@@ -629,7 +629,7 @@ export function buildCarDoor(car: CarId, kind: DoorKind, mats: Record<string, TH
       if (k === shaded) return; shaded = k;
       for (let i = 0; i < 4; i++) (own[4 + i] as THREE.MeshStandardMaterial | undefined)?.color?.setHex(TONES[i]).multiplyScalar(1 - OPENING_SHADE[i] * k);
     },
-    lighten(k: number) { ground?.show(k); if (patch) patch.opacity = patch0 * (1 - (1 - STEP_PATCH) * k); },
+    lighten(k: number, keep = STEP_PATCH) { ground?.show(k); if (patch) patch.opacity = patch0 * (1 - (1 - keep) * k); },
     state() {
       const p = at(corner, amount, tmp);
       return { kind, amount: +(amount / (door.limit || 1)).toFixed(4), limit: +door.limit.toFixed(3), degrees: +((kind === 'butterfly' ? 1.165 : SWING_OPEN) * amount * 180 / Math.PI).toFixed(2), rise: +(p.y - corner.y).toFixed(3), out: +(-p.x - W(p.z)).toFixed(3), shown: skinG.visible, mirror: !!mirror };
