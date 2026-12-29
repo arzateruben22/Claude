@@ -2753,3 +2753,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - ~5:27 PM PT: the name on the Apple Developer account is "Ruben Arzate" (the owner's screenshot, not saved: it shows an
   Apple ID). "Yes" to putting that name in the privacy policy as the developer. Asked: "is there an email i can make for this
   game For all Inquiries etc". Advice given: a new free mailbox for the game only; still open until they send the address.
+- 5:51 PM PT: the game's public support address is ocultrasupport@gmail.com ("OC Ultra Support"), made by the owner for the
+  App Store listing, the privacy policy and all inquiries. In the launch papers now.

@@ -75,4 +75,4 @@ If we change this policy, we'll post the updated version here and change the eff
 
 ## Contact
 
-For privacy questions, email [SUPPORT EMAIL]. If you email us, we get your email address and what you write. We use them only to answer you.
+For privacy questions, email ocultrasupport@gmail.com. If you email us, we get your email address and what you write. We use them only to answer you.
