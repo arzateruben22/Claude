@@ -51,7 +51,7 @@ test('the cockpit asks for them: on High they hold the shared rim, and the arms 
     assert.equal(mesh(pic, 'skin-picture').skeleton, mesh(pic, 'sleeves').skeleton, `${id}: not on the arms' own bones`);
     assert.equal(mesh(pic, 'skin-picture').geometry.drawRange.count, 0, `${id}: drawn before its texture is there`); assert.ok(mesh(pic, 'skin-picture').visible && mesh(pic, 'skin-picture').material.map, `${id}: not in the scene with a picture from the start, so its program would be made on the road`); assert.equal(mesh(pic, 'skin').visible, true, `${id}: no hand at all until then`);
     // (the same meshes of the arms' own, or one fewer: the picture wears no bangle, so the unnamed woman's, the only metal she has at the wheel, is not built beside it)
-    const own = (A) => A.group.children.filter((m) => m.isMesh && m.name !== 'skin-picture').map((m) => m.name).join();
+    const own = (A) => A.group.children.filter((m) => m.isMesh && !m.name.startsWith('skin-picture')).map((m) => m.name).join();   // (and the open push hand's, 'skin-picture-open')
     assert.ok(own(pic) === own(plain) || (own(plain) === own(pic) + ',metal' && id === 'driver-f'), `${id}: the arms' own meshes are ${own(pic)}, without the picture ${own(plain)}`); assert.ok(pic.stats.calls <= plain.stats.calls, `${id}: more of the arms' own meshes`);
     // (the sleeve's wrist end is at the picture's wrist: the forearm bone runs to it)
     const f = M.pictureFit(id), q = new M.Quaternion().setFromAxisAngle(new M.Vector3(1, 0, 0), M.WHEEL_TILT);

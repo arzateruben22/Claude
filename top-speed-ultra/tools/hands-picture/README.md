@@ -93,6 +93,21 @@ Before the others, know:
 - `driver-m` is not in the picture: make him from the nearest panel and say which.
 - The panel named Chadaline is the game's `driver-f` (`cut` in `drivers.json` says so).
 
+## Only Chad and Luna are in the game (owner, 2026-12-28, ~4 PM PT)
+
+"Put everyone except [Chad and Luna] back to the block style." The game has only `picture/chad*` and `picture/luna*`; the
+other drivers' entries in `drivers.json` are kept so a hand can be made again, and `make.py` writes `index.ts` from what is in
+`picture/`. Their arms are built by `src/onfoot/blocky/picture-arms.ts`; everybody else's by `arms.ts`, untouched.
+
+- `open.py <chad|luna> <work>`: the open push hand, cut from `owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png`:
+  laid straight, the wrist drawn on under the watch's line, toned to that driver's wheel hands (Luna: her nails and rings
+  painted in), meshed as a rounded closed hand. Writes `picture/<id>-open.ts` and `.jpg`, and `<work>/<id>-open-look.jpg` to look at.
+- `frames.mjs <game> <out> <id> <frames> [car] [body]`: phone frames from the seat (390 x 844), e.g.
+  `day-rest,day-l35,day-r35,day-push,sunset-rest,night-rest`. Cars and rims: `rossini-scarlatta` (the Rovente's),
+  `rossini-corsa oc_vespera` (thin), `rossini-gt oc_halo` (the Halo's grips). It runs the game on until the sky has settled.
+- `others-unchanged.mjs <other tree's top-speed-ultra>`: every driver's block arms from this tree and that one, hashed:
+  geometry, materials, patched shaders, each pose. `git archive claude/pursuit-one top-speed-ultra/src | tar -x -C <dir>` makes the other tree.
+
 ## Older scripts here
 
 `build.py`, `texture.py`, `align.py`, `align2.py`, `cam.mjs`, `dump.mjs`, `dump2.mjs`, `cut.py`, `skin.py`, `nine.py`, `old.py`,

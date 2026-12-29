@@ -1,5 +1,40 @@
 # Project OC: progress log
 
+## 2026-12-28, ~6:45 PM PT: Chad's and Luna's hands only; the open push hand out of the picture (`claude/hands-fable-local`, not joined, not live)
+
+The owner, ~4:00 PM PT: "put everyone except [Chad and Luna] back to the block style and make sure Chad and Lunas hands look good now".
+
+- Built: `picture-arms.ts` builds Chad's and Luna's arms on High (`PlayerCar.ts` chooses with `usesPicture`); `arms.ts`, `spec.ts`
+  and `tests/wheel-hands.mjs` are pursuit-one's own files again; the other eight drivers' picture meshes are out of `src/`.
+  The open push hand is cut from the owner's picture of it (`tools/hands-picture/open.py`) and takes the closed hand's place
+  in a push, so no hand with fingers is drawn; it is nearer the eye and larger. `duskFill`: the cabin's bounce on the hands'
+  skin where the sun does not reach or face it. Chad's sleeves wider (`fit.grow` 0.011 to 0.032); his diamond watch with larger
+  bezel stones, a paved dial, every seen link set and a slow glint of its own. Merged `claude/pursuit-one` twice (3e089866a,
+  78e32dbf5).
+- Looked at, every frame, phone size (390 x 844), High, from the seat: Chad and Luna on the shared rim at rest, 35 degrees left
+  and right, push, by day; rest at sunset and night; push at sunset; and rest, left, right, push by day on the Rovente's rim,
+  the thin rim (Tempesta with the Vespera body) and the Halo's grips. Sheets: `control/hands-picture-2026-12-28/chad-and-luna/`.
+  The rest and turn frames are from `npm run build`; the day and sunset push frames on the shared rim were shot again from the
+  test build of the same sources (`npm run build:test`), after the open hand's mesh was closed.
+- Run, one at a time: types clean and `npm run build` passed; `tests/wheel-hands.mjs` 20/20; `tests/hands-cover.mjs` PASS (0 cuts
+  in a drive, retro and ultra); `tests/cockpit-reach.mjs` PASS (36 and 292 lock cases); `tests/cockpit-visibility.mjs` PASS (1440
+  poses); `npm test -- --only=abilities` 25/25; `tests/picture-hands.mjs` 5 of 6.
+- FAILS: `tests/picture-hands.mjs` "every other rim": Chad on the Rovente's rim covers 72 % of the rim's band at the grip, the
+  limit is 80 %. The same 72 % at bc09972f8, the commit this work started from (its own tree, its own test); the test is not
+  on pursuit-one. The limit was not changed. The test stops there, so Luna's rims were not measured by it.
+- Everyone else unchanged: `tools/hands-picture/others-unchanged.mjs` against `claude/pursuit-one` a55c9abca: 260 builds of 13
+  drivers' block arms (High and Low, five rim cases, two push depths; geometry, materials, patched shaders, six poses), 0 differ;
+  the same script against bc09972f8 finds all 260 different, so it does see a change. `git diff` against 78e32dbf5 in `src/`:
+  `PlayerCar.ts` (the choice), `watch.ts` (the fine cut, used only beside a picture hand), `cabin-light.ts` (one gate on
+  `userData.fillWrap`, the shader text otherwise to the letter) and new files.
+- The tests rewritten here: `tests/picture-hands.mjs` (this branch's own, never on pursuit-one) for the split builder and the open hand.
+- NOT RUN: the full suite; transitions; anaheim-park; no-new-programs; Ultra quality and a phone's GPU; Chad or Luna in other
+  outfits (short sleeves, gloves); getting out of the car with the picture hands; the OC Hypercar's cockpit.
+- Known, not repaired: Luna's own target (`06-luna-hands`: bare arms, dark-red nails, a bangle) is not matched, her figure's lace,
+  pale nails and rings are kept; her push hand is the owner's open hand re-toned with her nails and rings painted in; the push
+  hands' skin is softer than the wheel hands'; at sunset and night Luna's hands are darker and redder than by day; on the Halo's
+  thin grips the fists were made for a thick rim; in the Rovente the push hand is over the middle of the dash.
+
 ## 2026-12-28, 4:39 PM PT: Chad rebuilt (rounds 1 and 2: his own body, skeleton, hands); both links updated
 
 - Joined: claude/chad-body-local 8eb176bf2 (round 1 e1b20558a, round 2 4c6540e0f, review's repair 8eb176bf2).

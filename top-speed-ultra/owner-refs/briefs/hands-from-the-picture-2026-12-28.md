@@ -106,3 +106,27 @@ palm raised flat toward the windshield with the fingers together and up. Chad ke
 filling the lower corners of the frame, and the open push with a flat raised palm. Use them for the poses, the arm thickness
 and the push; the owner's earlier picture stays the source for the hands themselves. The watch here is plain silver; the
 owner has not chosen between it and the diamond watch: keep the diamond watch until they do.
+
+## Built: Chad and Luna only, and the open push hand (2026-12-28 evening, `claude/hands-fable-local`)
+
+The owner, ~4:00 PM PT: "put everyone except [Chad and Luna] back to the block style and make sure Chad and Lunas hands look good now".
+
+- **Who.** Only Chad and Luna have hands out of the picture, on High. Their arms are built by `src/onfoot/blocky/picture-arms.ts`
+  (`usesPicture`, `buildPictureArms`); `PlayerCar.ts` chooses. Everybody else, and Chad and Luna on Low or in gloves, goes
+  through `arms.ts`, which is `claude/pursuit-one`'s own file again, as are `spec.ts` and `tests/wheel-hands.mjs`. The other
+  eight drivers' picture meshes are out of `src/`; their tool data stays in `tools/hands-picture/drivers.json`.
+  `tools/hands-picture/others-unchanged.mjs <other tree>` holds every driver's block arms against another checkout.
+- **The push.** The open hand is cut out of the owner's own picture of it (`chatgpt-launch-2026-12-28/04-open-push.png`) by
+  `tools/hands-picture/open.py`, the same way the wheel hands are: a closed mesh with the picture's skin
+  (`picture/<id>-open.ts` and `.jpg`). In a push the closed left hand gives its screen dots straight to it; no hand with
+  fingers is drawn. It is nearer the eye than the block style's push hand, so it and the sleeve are as large as in the picture.
+  Luna's is the same hand with her tone, her figure's pale nails and two rings painted in.
+- **Light.** `duskFill` (picture-hands.ts): the cabin's bounce on skin the sun does not reach or that is turned from it. Until
+  then both hands were near black driving into the low sun.
+- **Chad's sleeves and watch.** `fit.grow` 0.011 to 0.032 (a jacket's cuff, wide as the hand, as the 12-chad-hands pictures
+  have it). The diamond watch (our own design) has larger bezel stones at their full fire, a paved dial, every seen link set,
+  and a slow glint of its own besides the one that follows the wheel.
+- **Not done, the owner's to decide.** Luna's own target (`06-luna-hands`, ~4:45 PM PT) has bare forearms, long dark-red
+  almond nails and a gold bangle; her figure wears lace sleeves, pale nails and rings, and this build keeps the figure's.
+  The plain silver watch of `12-chad-hands` against the diamond watch: the diamond watch is kept.
+

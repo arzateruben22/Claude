@@ -115,14 +115,32 @@ gx, gy = np.meshgrid(np.arange(0, TW, 6.5 * PX), np.arange(0, TH, 5.6 * PX)); gx
 ok = (gi[:, 0] < TW) & (gi[:, 1] < TH); g = g[ok]; gi = gi[ok]; pts.append(g[dt[gi[:, 1], gi[:, 0]] > 9.5])
 P2 = np.vstack(pts); nE = len(edge); tri = Delaunay(P2).simplices
 cen = P2[tri].mean(1).astype(int); tri = tri[m[np.clip(cen[:, 1], 0, TH - 1), np.clip(cen[:, 0], 0, TW - 1)] > 0]
-d_ = dt[np.clip(P2[:, 1].astype(int), 0, TH - 1), np.clip(P2[:, 0].astype(int), 0, TW - 1)]; d_[:nE] = 0
+# (the rim of what is left: every point on an edge that only one triangle has. The back and the palm meet there, at no thickness, whether or not the point was one of the outline's:
+# between the fingers the triangles that bridged the gap are gone and a grid point is on the rim. A triangle with all three points on the rim would be a flat double skin: split at its middle)
+def rim_of(t):
+    e = np.sort(np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); r = np.zeros(len(P2), bool); r[u[c == 1].ravel()] = True; return r
+rim = rim_of(tri); flat3 = rim[tri].all(1)
+if flat3.any():
+    add = P2[tri[flat3]].mean(1); k0 = len(P2); P2 = np.vstack([P2, add]); new = []
+    for j, t in enumerate(tri[flat3]): new += [[t[0], t[1], k0 + j], [t[1], t[2], k0 + j], [t[2], t[0], k0 + j]]
+    tri = np.vstack([tri[~flat3], np.array(new)]); rim = rim_of(tri)
+# (the same for an edge inside the hand with both its ends on the rim, across the neck of a web: a point at its middle, off the rim)
+for _ in range(4):
+    e = np.sort(np.vstack([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); pinch = u[(c == 2) & rim[u].all(1)]
+    if not len(pinch): break
+    for a_, b_ in pinch:
+        has = (tri == a_).any(1) & (tri == b_).any(1); k0 = len(P2); P2 = np.vstack([P2, (P2[a_] + P2[b_]) / 2]); new = []
+        for t in tri[has]: c_ = [v for v in t if v != a_ and v != b_][0]; new += [[a_, k0, c_], [k0, b_, c_]]
+        tri = np.vstack([tri[~has], np.array(new)])
+    rim = rim_of(tri)
+d_ = dt[np.clip(P2[:, 1].astype(int), 0, TH - 1), np.clip(P2[:, 0].astype(int), 0, TW - 1)].astype(np.float64); d_[rim] = 0; d_[~rim] = np.maximum(d_[~rim], 0.6)
 x = (P2[:, 0] / PX + X0) * CFG['wide'] + 2.0; z = (P2[:, 1] / PX + Z0) * CFG['L'] / 188
 sm = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
 # (how thick: a finger 8 mm either side of its middle, the palm 13, the wrist 16; round at the outline)
 cap = (8.2 + 5.3 * sm(-104, -78, z) + 3.0 * sm(-14, 16, z)) * CFG['thick']; hgt = cap * np.sqrt(np.clip(1 - (1 - np.minimum(d_ / cap, 1)) ** 2, 0, 1))
 mid = 1.0 + 3.0 * sm(-100, -185, z) - 1.0 * sm(-10, 20, z)
 back = np.stack([x, mid + hgt, z], 1); front = np.stack([x, mid - 0.86 * hgt, z], 1)
-inner_i = np.arange(nE, len(P2)); remap = np.arange(len(P2)); remap[inner_i] = len(P2) + np.arange(len(inner_i))
+inner_i = np.nonzero(~rim)[0]; remap = np.arange(len(P2)); remap[inner_i] = len(P2) + np.arange(len(inner_i))
 pos = np.vstack([back, front[inner_i]]); uv = np.vstack([P2 / [TW, TH], (P2 / [TW, TH])[inner_i]])
 # (the back as the picture is seen, so with x to the thumb and z down the picture its triangles turn this way round; the palm the other way)
 tb = tri.copy(); n0 = np.cross(back[tb[:, 1]] - back[tb[:, 0]], back[tb[:, 2]] - back[tb[:, 0]]); flip = n0[:, 1] < 0; tb[flip] = tb[flip][:, ::-1]

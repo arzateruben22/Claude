@@ -143,13 +143,14 @@ function fill(m: THREE.Material, P: string, U: Fill, albedo = 'material.diffuseC
         #endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 ${W};\nuniform vec4 ${F};\nuniform vec3 ${A};`)
+      // (userData.fillWrap, picture-hands.ts: the back of a hand that lies as the owner's picture has it faces the driver, away from the display, and took a twelfth
+      // of this light that the hands before it took: dark red-brown beside a white cuff at night. For it the light comes round further. Said here and not in the
+      // shader, whose text for everything else stays to the letter what it was)
       .replace('#include <aomap_fragment>', `#ifdef STANDARD
         if ( ${F}.r + ${F}.g + ${F}.b > 0.0 ) {
           vec3 cL = ${A} - ${W};
           float cD = max( length( cL ), 1e-3 );
           // The broad cluster bounces some light back onto the near side of the steering rim.
-          // (userData.fillWrap, picture-hands.ts: the back of a hand that lies as the owner's picture has it faces the driver, away from the display, and took a twelfth
-          // of this light that the hands before it took: dark red-brown beside a white cuff at night. For it the light comes round further)
           float cN = ${P === 'Cabin' ? '0.69 + 0.31' : m.userData.fillWrap ? '0.74 + 0.26' : '0.5 + 0.5'} * dot( inverseTransformDirection( normal, viewMatrix ), cL / cD );
           float cK = cN * cN / ( 1.0 + cD * cD / ( ${F}.w * ${F}.w ) ) * ( 1.0 - smoothstep( 1.8 * ${F}.w, 2.4 * ${F}.w, cD ) );
           ${hood > 0 ? `cK *= 1.0 - ${hood.toFixed(2)} * smoothstep( 0.0, 0.45, ${W}.y - ${A}.y );` : ''}
