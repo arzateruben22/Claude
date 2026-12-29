@@ -2885,3 +2885,4 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   `claude/pursuit-one` only after version 1 is uploaded.
 - **2026-12-29:** "Okay keep doing the bar game in the meantime and yea, the cash earned shouldn't be easy to buy a house, it should take a relatively long time but not an exaggerated amount either". The bar game goes on;
   its pay is set so the first house (22,000) takes a few hours of play.
+- **2026-12-29:** (the bar game) "Expand the game more like make it look more fun and bigger space and have a soundtrack to match the atmosphere". Bigger rooms, two new ones, more going on in them, and its own music.
