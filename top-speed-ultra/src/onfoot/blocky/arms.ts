@@ -37,6 +37,7 @@ import { BANDS, HANDS, hasRealHands, toneOf, type CastHandsId, type HandsId, typ
 import { ahead, CUTS, castLook, fitRing, offRim, pressRing, supple, turning, type CastPoints, type Turning } from './cast-hands';
 import { boneOf, heldHand, heldOf, movingHand, roundOf, type HandPoints, type MoveKey, type RimKind } from './wheel-hands';
 import { ring, RING_DRIVE } from '../../preview/hands-rings';
+import { stepSkin } from './step-skin';
 
 /** what each arm wears, from a character's sheet (or, without a character, the archetype's look) */
 export interface ArmLook {
@@ -885,6 +886,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
   // material is the lace's own. Until 2026-12-22 her hands were plain paint, more orange than her face and brick red at night)
   if (herSkin) { skinMat.color.setHex(0xffffff); skinMat.map = lunaTile(); laced(skinMat, false); }
   if (real) handSkin(skinMat);
+  if (real === 'chad' && bareSkin) stepSkin(skinMat, outU);
   skinMat.userData.bareSkin = bareSkin;   // (cabin-light.ts darkSkin: the darker it is, the more of the cabin's own light it gets at night)
   const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: sl.rough ?? 0.82, envMapIntensity: 0.5, map: look.lace ? lunaTile() : null });
   if (look.lace) laced(clothMat, false);
@@ -972,7 +974,7 @@ export function buildBlockyArms(o: BlockyArmsOptions): DriverArms {
     if (!handGeo) return; let turned = false;
     for (const s of [0, 1]) {
       // (getting out: the far hand relaxed, the near one flat for the door and the sill)
-      const of = off[s], away = step ? opened[s] : 0, key = away > 0 ? (s ? 'open' : 'relaxed') : of.key, k = away || (key ? of.t * of.t * (3 - 2 * of.t) : 0), on = k > 0;
+      const of = off[s], away = step ? opened[s] : 0, key = away > 0 ? (s ? (real === 'chad' ? 'flat' : 'open') : 'relaxed') : of.key, k = away || (key ? of.t * of.t * (3 - 2 * of.t) : 0), on = k > 0;
       if (on !== shown[s]) { shown[s] = on; turned = true; }
       if (on && (Math.abs(k - lastK[s]) > 1e-4 || of.fresh || key !== lastKey[s])) moveHand(s, key!, k); else if (!on && lastK[s] > 0) moveRings(s, 'relaxed', 0);
       lastK[s] = k; lastKey[s] = key; of.fresh = false;
