@@ -1,5 +1,24 @@
 # Mac steps: from the repository to TestFlight
 
+## THE SHORT LIST (Dec 29, launch version). The game is already on your phone, so Parts 1 to 5 are done.
+
+1. **Check the money form.** appstoreconnect.apple.com > **Business** > **Paid Apps** must say **Active**.
+2. **Get the App Store copy** (not your own copy). Quit Xcode, open Terminal, paste:
+   ```sh
+   cd ~/OCUltra && git pull && cd top-speed-ultra && npm install && cd ios-app && npm install && npm run sync && npm run check
+   ```
+   The last line must say `20/20 passed`. Then `npx cap open ios`.
+3. **Run it on your phone** (the triangle). Buy the three items (free, it is Xcode's pretend store) and screenshot each one's page: Part 6.
+4. **Make the app**: Part 7, name `OC Ultra: Top Speed`. **Make the three products**: Part 8.
+5. **Upload it**: Part 11. Apple takes 10 to 60 minutes to process it.
+6. **While it processes**: paste the words from `store-listing-final.txt`, add the six pictures from
+   `owner-refs/images/chatgpt-launch-2026-12-28/19-store-final/en`, then the privacy label and age rating (Part 9).
+7. **Real test**: Part 10 or TestFlight (Part 12). Buy each item, delete the app, install again, tap **Restore Purchases**.
+8. **Send to Apple**: needs the privacy page and support page online (the `oc-ultra-site` repository). Select all three products, then **Add for Review**.
+9. **Friend's Mac**: Xcode > Settings > Accounts, remove your account; Keychain Access, delete your "Apple Development" and "Apple Distribution" certificates; sign out of App Store Connect in Safari.
+
+---
+
 Written 2026-12-28 for the owner. Checked the same day against the project files. Follow it top to bottom.
 Paste each command into Terminal and press Return. Wait for each command to finish before the next one.
 
@@ -134,7 +153,7 @@ CocoaPods is **not** needed. This project uses Swift Package Manager, which is i
 19. Tick **Automatically manage signing**.
 20. In **Team**, choose your developer team (not "Personal Team").
 21. Check **Bundle Identifier**. It must read exactly `com.topspeedoc.ultra`. Do not change it.
-22. Look at the capability list on that tab. **Sign in with Apple** should already be there. Leave it.
+22. Look at the capability list on that tab. **Sign in with Apple** should not be there (version 1 has no accounts).
 23. If **In-App Purchase** is not in the list: click **+ Capability** (top left of the tab), type `In-App`, and
     double-click **In-App Purchase**. If it is already there, skip this.
 24. Click the **General** tab. **Version** should be `1.0` and **Build** should be `1`.
@@ -247,9 +266,6 @@ None of this blocks TestFlight for yourself. All of it is needed before outside 
     - "Do you or your third-party partners collect data from this app?" Answer **No, we do not collect data from this app**.
     - Result: **Data Not Collected**. Tracking: **No**.
     - Why: version 1 keeps progress on the phone, needs no account, has no ad network, and Apple handles payment.
-    - Tell the chat before the real App Store submission. The project file still carries ad and tracking settings
-      from an older plan, and a Sign in with Apple switch version 1 does not use. They should be taken out first, or
-      Apple may ask why they are there.
 52. **Age rating.** Left column **App Information > Age Rating > Edit** (newer layouts: on the version page). Answer:
 
     | Question | Answer |
@@ -261,7 +277,7 @@ None of this blocks TestFlight for yourself. All of it is needed before outside 
     | Profanity or crude humor | None |
     | Mature or suggestive themes | None |
     | Horror or fear themes | None |
-    | Alcohol, tobacco or drug use or references | Infrequent / mild (two bar venues, other guests hold drinks) |
+    | Alcohol, tobacco or drug use or references | Infrequent / mild (one bar, other guests hold drinks) |
     | Sexual content or nudity | None |
     | Medical or treatment information | None |
     | Simulated gambling | None |
@@ -374,8 +390,6 @@ The most likely place for a first error is `OCStore.swift`, the purchase code, b
 - **Copyright line and review contact.** The legal name on the developer account, and a name, phone and email for
   App Review.
 - **Paid Apps agreement.** It was "Processing" on 2026-12-15. Check it is Active (step 42).
-- **Leftover settings.** The ad and tracking lines and the Sign in with Apple switch should come out of the project
-  before Add for Review (step 51). The chat does this, not you.
 - **Loot box answer.** Step 52.
 - **Screenshots.** The 24 in `ios-app/store/screenshots/` are old. Retake them before the real release. Any picture
   taken in Ultra must say "Ultra graphics sold separately".
