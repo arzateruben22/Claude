@@ -2750,3 +2750,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   download). Follow-up job after the film's review: fetch the chosen car's first shot while the game is still loading.
 - ~5:22 PM PT, on the before/after of Chad's getting-out hand: "Chads arms look skinny". His sleeve and forearm in the get-out
   view get the thickness of his rebuilt body (helper 5); the same complaint at the wheel is in the hands job (wf_b9461aa5-e37).
+- ~5:27 PM PT: the name on the Apple Developer account is "Ruben Arzate" (the owner's screenshot, not saved: it shows an
+  Apple ID). "Yes" to putting that name in the privacy policy as the developer. Asked: "is there an email i can make for this
+  game For all Inquiries etc". Advice given: a new free mailbox for the game only; still open until they send the address.

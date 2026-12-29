@@ -2,7 +2,7 @@
 
 Effective date: [MONTH DAY, YEAR]
 
-This policy covers version 1 of the OC Ultra: Top Speed app for iPhone. "We" means [NAME ON THE APPLE DEVELOPER ACCOUNT], the maker of the game.
+This policy covers version 1 of the OC Ultra: Top Speed app for iPhone. "We" means Ruben Arzate, the maker of the game.
 
 ## The short version
 
