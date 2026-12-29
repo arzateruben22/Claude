@@ -1167,6 +1167,24 @@ export class Traffic {
   private readonly loose: TrafficCar[] = [];
   /** The last render's cars in instance order within each class, including any intro ghost. */
   get renderOrder(): readonly TrafficCar[] { return this.order; }
+  // (2026-12-28) and the cars well behind the eye go last, so the main view can leave them out (they went through the graphics
+  // chip every frame, some 130 of them on a busy freeway). `viewer`: the main camera; its place and direction as render()
+  // sorted by them. The rear view and the sky camera draw every car
+  viewer: THREE.Camera | null = null;
+  private readonly frontCount: number[] = [];
+  private readonly eyeAt = new THREE.Vector3(); private readonly eyeTo = new THREE.Vector3();
+  /** The main view's own cars (on, with the camera it is drawn from), and back to all of them (off). A camera that has turned
+   *  or jumped since the cars were sorted (a glance back) sees every car. */
+  frontOnly(cam: THREE.Camera | null) {
+    if (cam) { cam.getWorldDirection(V); if (V.dot(this.eyeTo) < 0.95 || V.setFromMatrixPosition(cam.matrixWorld).distanceToSquared(this.eyeAt) > 400) return; }
+    this.meshes.forEach((_, k) => this.show(k, cam ? Math.min(this.frontCount[k] ?? 0, this.drawn[k] ?? 0) : this.drawn[k] ?? 0));
+  }
+  private show(k: number, n: number) {
+    const m = this.meshes[k];
+    m.body.count = m.glass.count = m.tail.count = m.head.count = n;
+    if (m.trim) m.trim.count = n;
+    m.wheels.count = n * this.classes[k].wheels.length; m.blink.count = n * 2;
+  }
   // the AO's normal pass: the instances to just the near ones (on), and back (off)
   aoNear(on: boolean) {
     this.meshes.forEach((m, k) => {
@@ -1190,7 +1208,8 @@ export class Traffic {
     if (hero) { hero.begin(this.lampNight.value); const was = this.heroWas; this.heroWas = this.heroIds; this.heroIds = was; was.clear(); }
     const order = this.order; order.length = 0;
     const cars = this.rampView?.forRender(this.cars,eye) ?? this.cars, far2 = this.drawReach * this.drawReach;
-    let nNear = 0, nCast = 0;
+    let nNear = 0, nCast = 0, nFront = 0;
+    const view = this.viewer; if (view) { view.getWorldDirection(this.eyeTo); this.eyeAt.setFromMatrixPosition(view.matrixWorld); }
     if (near) {
       const box = this.sunBox, casts = (c: TrafficCar) => !box || box(c.x - ORIGIN.x - near.x, c.z - ORIGIN.z - near.z), loose = this.loose; loose.length = 0;
       const r2 = nearR * nearR, isNear = (c: TrafficCar) => { const dx = c.x - ORIGIN.x - near.x, dz = c.z - ORIGIN.z - near.z; return dx * dx + dz * dz <= r2; };
@@ -1207,11 +1226,14 @@ export class Traffic {
           + (c.z-ORIGIN.z-eye.position.z)*this.forward.z < -70) continue;
         if (casts(c)) { order.push(c); nCast = order.length; } else loose.push(c);
       }
-      for (const c of loose) order.push(c);
-    } else { for (const c of cars) order.push(c); nCast = order.length; }
+      const ex = this.eyeAt.x + ORIGIN.x, ez = this.eyeAt.z + ORIGIN.z, tx = this.eyeTo.x, tz = this.eyeTo.z, back = (c: TrafficCar) => !!view && (c.x - ex) * tx + (c.z - ez) * tz < -70;
+      for (const c of loose) if (!back(c)) order.push(c);
+      nFront = order.length;
+      if (view) for (const c of loose) if (back(c)) order.push(c);
+    } else { for (const c of cars) order.push(c); nCast = nFront = order.length; }
     const ghost = this.ghost, rw = this.rewind;
-    if (ghost) { order.push(ghost); nCast = order.length; }
-    this.nearCount.length = this.castCount.length = this.meshes.length; this.nearCount.fill(0); this.castCount.fill(0);
+    if (ghost) { order.push(ghost); nCast = nFront = order.length; }
+    this.nearCount.length = this.castCount.length = this.frontCount.length = this.meshes.length; this.frontCount.fill(0); this.nearCount.fill(0); this.castCount.fill(0);
     for (let oi = 0; oi < order.length; oi++) {
       const c = order[oi];
       const cl = this.classes[c.cls], m = this.meshes[c.cls];
@@ -1250,6 +1272,7 @@ export class Traffic {
       const i = drawn[c.cls]++;
       if (oi < nNear) this.nearCount[c.cls] = drawn[c.cls];
       if (oi < nCast) this.castCount[c.cls] = drawn[c.cls];
+      if (oi < nFront) this.frontCount[c.cls] = drawn[c.cls];
       m.body.setMatrixAt(i, this.m4); m.glass.setMatrixAt(i, this.m4); m.tail.setMatrixAt(i, this.m4); m.head.setMatrixAt(i, this.m4); m.trim?.setMatrixAt(i, this.m4);
       m.body.setColorAt(i, c.color);
       const brake = c.acc < -0.9 || hazards ? this.brakeLevel : 1;
@@ -1281,10 +1304,7 @@ export class Traffic {
     this.bars.red.count = this.bars.blue.count = this.bars.foot.count = this.bars.core.count = nb;
     for (let k = 0; k < this.meshes.length; k++) {
       if (poses) poses[k].count = counts[k];
-      const m = this.meshes[k], n = drawn[k], cl = this.classes[k];
-      m.body.count = m.glass.count = m.tail.count = m.head.count = n;
-      if (m.trim) m.trim.count = n;
-      m.wheels.count = n * cl.wheels.length; m.blink.count = n * 2;
+      this.show(k, drawn[k]);
     }
     hero?.end();
     this.driverTris = 0; for (const m of this.drivers) this.driverTris += (m.count * m.geometry.attributes.position.count) / 3;
