@@ -52,6 +52,10 @@ A case item carries exactly the tier of the cases' table. Everything else: **Com
 at a venue, or by 300 miles · **Epic** packs, collections, Founders' Road · **Ultra** numbered, or made from Ultra items. So: Founder Edition and Glacier Silver
 Ultra, the standard OC Hypercar and the Rovente Epic, Vela E Rare, Folata and Rossini GT by the miles rule. Tap any badge plate: "What the badges mean" (B/4-system).
 
+**Changed by the owner, Dec 28, 2026, 4:51 PM PT** ("let's display these in order of rarity and make rovente ultra and the vespera epic instead"): the Rovente
+is Ultra and the OC Vespera is Epic; the guide's lines are now Epic "collections, pack colours, Founders' Road, and Epic case items" and Ultra "numbered, a
+pack's car, or an Ultra case item". The rail and the cards go by rarity, the rarest last; within a rank the order above (by speed, a body after its car).
+
 ## Routes
 The "Ultra collection" button and its page go; nothing on it may be lost. Rewards' "see it on your car", the case reveal and the Store land on the right card or
 colour, and Back returns where you came from. Every old route is checked by a test.

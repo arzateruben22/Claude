@@ -36,3 +36,10 @@ Shown the rebuilt Chad (e1b20558a, `claude/chad-body-local`) and asked whether t
 picture: no earrings at all (both ears, every level, every outfit, his card); the hair keeps its swept-back shape, side parting
 and fade but sits lower and tighter to the head, combed back and glossy, with less height on top and less bulk at the sides and
 back. Everything else from rounds 1 and 2 stays.
+
+## Round 3 target pictures (owner, via ChatGPT, 2026-12-28 ~5:00 PM PT)
+
+`owner-refs/images/chatgpt-launch-2026-12-28/11-chad-hair/Chad-Card.png` and `Chad-Eight-Views.png` are the target for the hair:
+black, glossy, combed straight back from a clean side parting, low and tight to the skull with visible fine comb lines, a
+short skin fade at the sides and nape with a sharp line where it meets the top, no height, no loose lock on the forehead, no
+earrings. Match the hair and the fade; his face, sunglasses and suit stay as they are in the game.

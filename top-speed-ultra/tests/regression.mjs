@@ -3120,11 +3120,12 @@ await group('modes', async (use) => {
     await page.screenshot({ path: path.join(OUT, 'menu-settings-graphics-retro-1280.png') });
     await page.locator('#set-graphics .seg[aria-label="Graphics"]').getByRole('button', { name: 'Ultra', exact: true }).click();
     await frames(page, 3);
-    const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
+    const u = await game(page, () => { const g = window.__game; return { q: g.settings.quality, st: g.settings.style, a: g.settings.adaptive, ch: g.settings.qualityChosen, saved: JSON.parse(localStorage.getItem('tsu.settings')), note: document.querySelector('#perf-details #adaptive-how')?.textContent ?? '', line: document.querySelector('#adaptive-note').textContent, now: document.querySelector('.gov-now')?.textContent ?? '' }; });
     const lookU = await game(page, () => ({ look: window.__game.settings.look, dom: document.documentElement.dataset.look, appearance: [...document.querySelectorAll('.panel.settings label')].some((l) => /^Appearance$/.test(l.textContent.trim())), theme: [...document.querySelectorAll('#set-graphics .seg')].map((e) => e.getAttribute('aria-label')) }));
     expect(lookU.look === 'hd' && lookU.dom === 'hd' && !lookU.appearance && !lookU.theme.includes('Menu theme'), `Ultra takes the realistic look, and Appearance is not a section: ${JSON.stringify(lookU)}`);
+    // (owner, 2026-12-28: one short line under Graphics; the promise moved into Performance details)
     // (until 2026-12-28 the note said "Adaptive quality stays on behind it"; the same promise is now in a player's words)
-    expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /If the drive stops running smoothly, the game turns effects down for a while, then back up/.test(u.note), `Ultra: ${JSON.stringify(u)}`);
+    expect(u.q === 'ultra' && u.st === 'standard' && u.a === true && u.ch === true && u.saved.quality === 'ultra' && u.saved.adaptive === true && /If the drive stops running smoothly, the game turns effects down for a while, then back up/.test(u.note) && u.line.length < 60, `Ultra: ${JSON.stringify(u)}`);
     await page.getByRole('button', { name: 'Performance details' }).click();
     const pd = await game(page, () => ({ hidden: document.querySelector('#perf-details').hidden, has: !!document.querySelector('#perf-details input[role="switch"]') }));
     expect(!pd.hidden && pd.has, `performance details: ${JSON.stringify(pd)}`);
@@ -4813,7 +4814,9 @@ await group('progression', async (use) => {
     expect(r0.n >= 5 && r0.labels.every((l, i) => new RegExp(`^${i + 1} of ${r0.n}: `).test(l)) && r0.centred === r0.driving && r0.mid < 2 && !r0.side, `the carousel: ${JSON.stringify(r0)}`);
     // (owner, 2026-12-07: the slowest car first, then to the fastest, by the card's top speed; the OC Hypercar last of the two at 402 mph, 336 until 2026-12-21)
     // (owner, 2026-12-27: the OC Vespera is a card of its own beside the Tempesta, with its own way to unlock and no lock line or Drive until it is)
-    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', ...(HALO_ON ? ['oc_halo'] : []), 'vela-e', 'rossini-corsa', 'oc_vespera', 'rossini-scarlatta', 'oc-hyper']), `the cars' order, slowest first: ${JSON.stringify(r0.order)}`);
+    // (owner, 2026-12-28: "let's display these in order of rarity and make rovente ultra and the vespera epic instead": Common, Rare, Epic, Ultra, and
+    // within a rank the order above; this player's OC Hypercar is the standard one, Epic, so the Rovente, Ultra, is last)
+    expect(JSON.stringify(r0.order) === JSON.stringify(['rossini-brio', 'rossini-gt', 'vela-e', ...(HALO_ON ? ['oc_halo'] : []), 'rossini-corsa', 'oc_vespera', 'oc-hyper', 'rossini-scarlatta']), `the cars' order, by rarity, then slowest first: ${JSON.stringify(r0.order)}`);
     expect(r0.halo === +HALO_ON, `the OC Halo's own way to it, while its switch is on: ${r0.halo}`);   // (as the OC Vespera: no lock line or Drive until it is yours)
     expect(r0.drive.every((k) => k === 1), `every card has its Drive (or its state): ${JSON.stringify(r0.drive)}`);
     expect(r1.canvas && r1.stages === 1 && r1.stills === r1.n - 1 && r1.show.car === r0.driving && r1.show.shown > 0 && r1.live && r1.px > 0, `the centred car's stage: ${JSON.stringify(r1)}`);
@@ -11642,7 +11645,7 @@ await group('perf', async (use) => {
   await check('Settings: "Ultra · auto" with the governor\'s level; Adaptive quality off reads "Ultra" and puts the preset back', async () => {
     await game(page, () => { const g = window.__game; g.govLadder(false); window.__govFeed({ seconds: 9, model: '() => [40, 30]' }); });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.waitForSelector('.gov-now');
+    await openPerfDetails(page); await page.waitForSelector('.gov-now');
     await page.waitForTimeout(700);
     const on = await page.locator('.gov-now').innerText();
     await page.locator('#set-graphics').scrollIntoViewIfNeeded();
@@ -11675,7 +11678,7 @@ await group('perf', async (use) => {
     const read = () => game(page, () => { const g = window.__game, s = g.govState; return { scale: s.scale, start: s.startScale, pr: g.renderer.getPixelRatio(), label: g.govLabel(), detail: g.govDetail(), floor: Math.min(...s.rungs.filter((t) => /^Resolution/.test(t)).map((t) => +t.match(/\d+/)[0])) }; });
     await game(page, () => { const g = window.__game; g.benchPick = { v: 1, quality: 'ultra', scale: 0.75, target: 60, at: '', rounds: [] }; g.applyQuality(); });
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.waitForSelector('.gov-now'); await page.waitForTimeout(700);
+    await openPerfDetails(page); await page.waitForSelector('.gov-now'); await page.waitForTimeout(700);
     const on = { ...(await read()), ui: await page.locator('.gov-now').innerText() };
     await setAdaptive(page, false);
     const off = { ...(await read()), ui: await page.locator('.gov-now').innerText() };

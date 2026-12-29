@@ -514,7 +514,6 @@ async function main(page: Embed, options: MountOptions) {
     refreshDynamic();
     hud.setPlace(C.fmtClock(clock), open ? `Open till ${Sch.closesAt(S, clock.day, clock.hour)}` : `Closed · opens ${Sch.opensAt(S, clock.day, clock.hour)}`);
     barHud.setCrowdOpen(open);
-    hud.setClockMode(live, clock.day, clock.hour);
     if (closing) {
       life.cancelForClosing();
       const path = lastCall.walk(lot.door.x, lot.door.z);
@@ -826,7 +825,6 @@ async function main(page: Embed, options: MountOptions) {
     requestAnimationFrame(() => requestAnimationFrame(() => { if (embed?.dead) return; applyQuality(qq, rebuild); if (wantsLod0(qq)) buildLod0(); barHud.busy(null); preparingUltra = false; }));
   };
   hud.onQuality = (q0) => { const qq = asQuality(q0); if (!qq) return; if (qq === 'ultra' && !ultraUnlocked) { hud.toast(ULTRA_LOCKED, 4); return; } switchQuality(qq); };
-  hud.onClock = (c) => { driveSky = undefined; live = c.live; if (!c.live) clock = { day: c.day, hour: c.hour }; applyClock(); };
   hud.onMotion = (rm) => { reduced = rm; player.reducedMotion = rm; calmCloth(rm); nightCity.still(rm); overhead.reducedMotion = rm; hud.setMotion(rm); };
   hud.onPause = (on) => { input.enabled = !on && view !== 'overhead'; if (on) life.fillSheets(); };
   const ray = new THREE.Raycaster();

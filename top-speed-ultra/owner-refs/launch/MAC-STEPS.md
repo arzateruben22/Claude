@@ -237,8 +237,8 @@ Create these three and nothing else. A Product ID can never be changed or reused
 None of this blocks TestFlight for yourself. All of it is needed before outside testers or the real release.
 
 50. **Privacy policy URL. TODO (owner).** The corrected policy text is `owner-refs/launch/privacy-policy-final.md`.
-    It is **not on a public web address yet**. It still has three blanks: the effective date, the support email and
-    the name on your developer account. The steps to host a page are in `PROJECT_OC_WEBSITE.md`. Once it is hosted,
+    It is **not on a public web address yet**. The name (Ruben Arzate) and the support address (ocultrasupport@gmail.com)
+    are in; one blank is left, the effective date, which is the day the game goes on the App Store. The steps to host a page are in `PROJECT_OC_WEBSITE.md`. Once it is hosted,
     paste its address at **App Privacy > Privacy Policy URL**. Do not paste an address that does not open in Safari.
     Do not type an example address from the notes. Three older privacy pages are in the project
     (`ios-app/pages/privacy.html`, `site/privacy.html`, `owner-refs/launch/01-privacy-policy`). They disagree with
@@ -366,9 +366,8 @@ The most likely place for a first error is `OCStore.swift`, the purchase code, b
 
 ## Open points for the owner (TODO)
 
-- **The purchase code.** Not on `claude/pursuit-one` on 2026-12-28 at 2:30 PM PT. Step 9 tells you.
-- **Privacy policy address.** Not hosted yet. The policy also needs its effective date, a support email and the
-  name on your developer account.
+- **The purchase code.** On `claude/pursuit-one` since 2026-12-28, 3:30 PM PT. Step 9 confirms it on your copy.
+- **Privacy policy address.** Not hosted yet. The policy also needs its effective date (the name and the support address are in).
 - **Support URL.** Same: `ios-app/pages/support.html` needs a public address before the real release.
 - **The name.** `Top Speed OC: Ultra` or `OC Ultra: Top Speed`. Pick one before the real release (step 44). The
   listing and the privacy policy use `OC Ultra: Top Speed` today.

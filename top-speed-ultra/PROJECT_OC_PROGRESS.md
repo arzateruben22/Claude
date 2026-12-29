@@ -1,5 +1,80 @@
 # Project OC: progress log
 
+## 2026-12-28, 6:16 PM PT: LIVE, the menu film (main `1798510579-274a` with `film/`, V&V `1798510582-4579`)
+
+The owner approved the film's look at ~5:02 PM PT ("Looks good but just make it play immediately") and at ~6:07 PM asked for
+the home screen first. Joined: fb5e0ef0b (the film job's commit, before its review stage finished) on the 6:03 PM game, with
+`START_MS` 350 -> 0 in `src/ui/menu/Film.tsx` so the first picture is asked for the moment the menu is seen.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main ("menu up, film playing") and V&V; tap tour,
+  no page errors; main uploaded with its 40 film pictures, game.js / parts.js sha256 equal the local ones.
+- CHANGED CHECK, said plainly: `tools/three-file-page/check.mjs` failed the first run with "the film was asked for before
+  the menu was up". That fault was the film job's own first rule (load after the menu); the owner's "play immediately"
+  replaces it, so the check no longer counts an early ask as a fault. It still requires the film to play.
+- Reported by the film job on fb5e0ef0b with START_MS 350, not re-run: home-street 117 checks. NOT RUN with START_MS 0:
+  home-street (its "nothing asked before the menu" part will need the same change).
+- Not in this update: the film job's review repairs (still uncommitted in its worktree); fetching the first shot while the
+  game itself loads. The V&V link carries no `film/` folder: its menu shows the still street.
+- NOT RUN: the full suite, transitions.
+
+## 2026-12-28, 6:03 PM PT: LIVE, the Garage in order of rarity (main `1798509822-d1e7`, V&V `1798509825-e269`)
+
+The owner, 4:50 PM PT: show the cars in order of rarity, the Rovente Ultra, the OC Vespera Epic. Commit bed52b08d joined
+on the 5:33 PM game. Case odds, catalog and cosmetics untouched: a car's Garage tier (`src/ui/garage/badges.ts`) feeds
+nothing in the cases; neither car is a case item.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors; uploaded
+  game.js and parts.js sha256 equal the local ones; the before/after sheet looked at.
+- Reported by the garage job, not re-run: garage-routes, garage-access, progression garage, store, tempesta-cases,
+  halo-cases groups (its logs in the scratchpad; see its own entry below). Its review stage was still running at the join.
+- NOT RUN: the full suite, transitions.
+
+## 2026-12-28, 5:33 PM PT: LIVE, the shorter Paused panel (main `1798507996-59f1`, V&V `1798507999-6c90`)
+
+The owner, 4:51 PM PT: take HD and the clock out of the Paused panel, and the unnecessary text. Helper 4's commit 2bd4c502d,
+cherry-picked: Graphics is Low retro / Ultra, the Clock row and both paragraphs are gone, the map credit is word for word in
+Settings > Credits (a Credits row in More), the Passport button is readable, time of day left Settings > World (the owner's
+copy keeps it under Testing). Also in this update: nothing else in the game code (the launch screen picture is app-only).
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and on V&V; the tap tour, no page errors;
+  the uploaded game.js and parts.js sha256 equal the local ones on both links.
+- Reported by helper 4, not re-run: regression modes + perf (Settings and graphics checks) 10/10, menu-map 19/19, sportsbar
+  vvsettings 7/7, ultra-addon 28/28; those three groups' panel checks were rewritten for the new panel.
+- RED, open: `ultra-addon-page` fails ("Restore purchases" not in the sheet, and checks after it). Helper 4 reports the
+  build before this change fails the same ones as far as its run got; not yet confirmed by the main chat.
+- NOT RUN: the full suite, transitions, anaheim-park. The top bar on foot still shows a weekday, a time and "Open till";
+  that goes with the fast day and night (helper 4, part B).
+## 2026-12-28, 5:45 PM PT: the Garage in order of rarity; the Rovente Ultra, the OC Vespera Epic (owner) · `claude/garage-rarity-local`, not joined, not live
+
+- The owner, 4:51 PM PT, on two Garage screenshots: "let's display these in order of rarity and make rovente ultra and the
+  vespera epic instead" (`owner-refs/DECISIONS.md`, `owner-refs/images/owner-phone-2026-12-28/garage-*.png`).
+- **Case odds, checked first: nothing moved.** Neither car is a case item (`src/ultra/rules.ts` POOL: the Tempesta and the OC
+  Halo are the only things that drive in it, both Epic; the Vespera is a `collection` item with no tier; the Rovente is in no
+  list). Both badges are `src/ui/garage/badges.ts`, read by the Garage only. `rules.ts`, `catalog.json` and `cosmetics.json`
+  are untouched: 60 / 30 / 9 / 1 %.
+- **Badges:** a pack's car is Ultra, the OC Vespera Epic (frame, badge plate, small card, header, the words for a screen
+  reader). "What the badges mean": Epic "Collections, pack colours, Founders' Road, and Epic case items", Ultra "Numbered, a
+  pack's car, or an Ultra case item".
+- **Order** (`badges.ts` `byRank`, used by `CarCards.tsx` `entriesOf`, so the small cards and the big ones are one list): Common,
+  Rare, Epic, Ultra; within a rank as before. A new player: Folata, Rossini GT (Common) · Vela E (Rare) · OC Halo, Tempesta,
+  OC Vespera, OC Hypercar (Epic) · Rovente (Ultra). With the Founder Edition the OC Hypercar is Ultra and comes after the
+  Rovente. The owner's study (OC Monarch, no rank) stays last in the private build. The menu's row of cars is unchanged.
+- **Run by me, one at a time, on this tree:** types clean; `npm run build`; `npm run build:test`; `tests/garage-routes.mjs`
+  21/21; `tests/garage-access.mjs` 21/21; suite `--only=progression --check="garage: the Vehicles carousel"` 2/2; suite
+  `--only=store` 19/19; `tests/ultra-rarity.mjs` pass; `npm run store:check` ok (26 skus, server copy in sync);
+  `tests/halo-cases.mjs` (switch on) 12 pass, 1 skipped; `tests/tempesta-cases.mjs` 14/15.
+- **The one failure is older than this work:** tempesta-cases "no direct purchase path" looks for a sentence in
+  `src/game/profile.ts` that aaeeb9014 replaced with `CASE_WAYS`; it fails the same way on a tree without this change. Not
+  repaired here.
+- **Tests changed, to the owner's new order and tiers only:** `garage-routes.mjs` (the row's order; the right arrow from the
+  Vespera is the OC Hypercar; the GT's neighbour is the Vela E; Vespera "Epic", Rovente "Ultra"), `regression.mjs` (the
+  carousel's order), `garage-access.mjs` (the card after the Vela E is read from the row, it was named as the Tempesta).
+- **Looked at, 390 x 844:** the row, the Rovente's and the Vespera's cards and the guide, before and after
+  (`control/garage-rarity-2026-12-28/before-top-after-bottom-390x844.jpg`); the chosen car's small card is in view on arrival
+  and after driving the Rovente and coming back.
+- NOT RUN: the full suite; menu-cars-hd; paint-chips; rovente-doors; the phone group; the private build with the OC Monarch
+  (its place is by the code: no rank, appended last); a real phone.
+
 ## 2026-12-28, 4:39 PM PT: Chad rebuilt (rounds 1 and 2: his own body, skeleton, hands); both links updated
 
 - Joined: claude/chad-body-local 8eb176bf2 (round 1 e1b20558a, round 2 4c6540e0f, review's repair 8eb176bf2).
@@ -90,6 +165,18 @@ Both links updated from 2e2715c56 (main `1798489129-ae72`, V&V `1798489132-b2d2`
 - **Our own tests** buy with the demo checkout on a page of their own: `npm run build:test` (`npm test` runs it first). The app's page with practice
   ads: `node scripts/build-test.mjs --app`. `src/platform.ts` OUR_TESTS; never in artifact.html, the public site or the app.
 - **Check:** `tests/no-test-words.mjs` opens some 60 surfaces of each page and reads the page's code too.
+## 2026-12-28, 4:40 PM PT: the menu's film, a drive in five shots for every car (not live; `claude/menu-fable-local`, not pushed)
+The owner: "make the car animation at the top of the main menu a better pov like a cinematic multi angle pov driving through the neon streets at night", and today "And the menu cinematic scene!!!".
+- **What it is:** 13.4 seconds, five shots cut one to the next, then round again: behind the car coming down low, a low tracking shot at the front wheel, ahead of it, a fly-by from the next lane, a crane coming down. The street streams past with real motion blur (nine to thirteen moments of light added up per frame), the wheels turn, the neon runs over the lacquer and the wet road, rain falls. 15 frames a second, 656 x 400.
+- **Every car the menu offers:** Rossini GT, Folata, Vela E, Tempesta, Rovente, OC Hypercar, and the OC Vespera and OC Halo when worn. Each in the player's own colour: the pictures have a window where the paint is and the menu puts the colour behind it, so one film serves every paint. A car change cuts to that car's first shot.
+- **Prepared, not drawn live:** the menu covers the game and its scene is the freeway, not Anaheim; a live film would load and draw the district under the menu on every phone. The frames are drawn once by the game itself on High (`tools/menu-film.mjs`, `tools/menu-film.py`).
+- **Never in the menu's way:** 40 pictures in `public/film/` (24,793,462 bytes, about 3.1 MB a car), beside the page, not in it. The one-file page grew by 4,852 bytes (22,268,832 to 22,273,684). Nothing of the film is asked for before the menu is up; the chosen car's first shot is asked for about 0.35 s after, and only that car's. Until it is there today's still stands in; if it never comes the still and its own street stay. Reduced motion keeps the still and asks for nothing.
+- **`tests/home-street.mjs` (rewritten around the film), on the final build: 117 checks, all passed (9 min 36 s).** Film at 393 x 852 and 844 x 390: nothing asked before the menu, no layout shift, plays alone, cuts in order on time, one picture in the page, every shot moves, words hold still and stay readable through the whole film (worst: wordmark 4.9 for 3, car name 7.3 for 3, stats 12.1 for 4.5), every car its own film from its first shot in its own colour, stops and starts again from the first shot when scrolled away, hidden, left, or covered by Rewards, Homes or the Map. Sizes 320 x 568, 375 x 667, 393 x 852, 393 x 739, 844 x 390, 1440 x 900: in every shot of every car, with its own name up, the car is clear of the logo, the route, the buttons and the words. Without the film folder the old still and loop pass their old checks at 390 x 844 and 844 x 390.
+- **First run of that test found four real faults, all repaired without touching a limit:** the OC Hypercar's long name reached under its nose in the two side shots at 320 x 568 and the wheel shot at 393 x 852 (those shots now stand a little apart for a long name); the wordmark's contrast fell to 2.8 at 393 x 739 (the film's top shade is darker now, 4.9); in a page without the film the street's loop started again at every car change (it runs on now); and the test itself picked the already chosen car first.
+- **Other checks on the same build:** type check clean; `npm run build` exit 0; `tests/menu-map.mjs` 19/19; `tests/garage-routes.mjs` 21/21; `tests/page-sound.mjs --only=tap` and `--only=menu` PASS; the home screen's music check (`npm test -- --only=pursuit --check="home screen's music"`) 4/4; three files: `split.mjs` copies `film/` (40 pictures), `check.mjs` passes and now fails if any film is asked for before the menu.
+- **Looked at by eye:** every angle of all eight cars; the real menu recorded with the Rovente, Rossini GT, Tempesta and OC Hypercar at 393 x 852.
+- **Not measured, and not claimed:** an iPhone. Safari playing an animated WebP once and from its first frame, and the memory it holds, need a real phone (`ios-app/PERF.md`). The app would carry 23.6 MB more in `www/film/`. A finish (satin, chrome, pearl) is only hinted at behind the window. No shot through the glass at the driver's hands (the hands are being reworked; the glass is dark from outside). No full suite run.
+- **To go live:** the `film/` folder must be uploaded beside the three files; on the one-file artifact link there is no folder, so that link keeps the still.
 
 ## 2026-12-28, 10:59 AM PT: v126 and the first part of v127 are live (main `1798484351-61a4`, V&V `1798484354-5b7e`), built from 03add9cdf
 Went live in three steps: 10:01 (37691f346), 10:35 (a6cb3be55) and 10:59 AM PT.

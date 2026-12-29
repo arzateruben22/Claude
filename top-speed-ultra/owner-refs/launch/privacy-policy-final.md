@@ -2,7 +2,7 @@
 
 Effective date: [MONTH DAY, YEAR]
 
-This policy covers version 1 of the OC Ultra: Top Speed app for iPhone. "We" means [NAME ON THE APPLE DEVELOPER ACCOUNT], the maker of the game.
+This policy covers version 1 of the OC Ultra: Top Speed app for iPhone. "We" means Ruben Arzate, the maker of the game.
 
 ## The short version
 
@@ -75,4 +75,4 @@ If we change this policy, we'll post the updated version here and change the eff
 
 ## Contact
 
-For privacy questions, email [SUPPORT EMAIL]. If you email us, we get your email address and what you write. We use them only to answer you.
+For privacy questions, email ocultrasupport@gmail.com. If you email us, we get your email address and what you write. We use them only to answer you.
