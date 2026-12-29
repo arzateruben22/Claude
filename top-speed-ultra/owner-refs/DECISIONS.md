@@ -2859,3 +2859,8 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29:** (quoting the three things still to be built: a live server, the app selling the rest, signed-in players earning gems) "Then fucken build it!!!" (the go-ahead: in work on `claude/live-store-local`).
 - **2026-12-29:** "ETA?"
 - **2026-12-29:** "That's pretty dumb to re-release the OC hypercar edition so what's the next best approach ? Make it say coming soon and black it out and just make the rovente purchasable only ?" (asked for a recommendation; answered in chat, waiting for their yes).
+- **2026-12-29:** (quoting "You can currently earn that car for free with 400 miles and a 4-minute Heat 5 chase. I'd hide that too, but quietly count everyone's miles, so early
+  players have a head start when it drops.") "Yes and also yes also put ???". Decided: **launch** sells the Chad Pack (Chad + the Rovente, $12.99, 18+), Ultra graphics $9.99
+  and the Founders Package $4.99. The OC Hypercar is a black silhouette named "???", locked, no price, no way to earn it shown; its miles and chases are counted all the
+  same. The numbered 333 ($24.99) opens it in the first big update with gems, Club, Pass and paid cases. Replaces "everything from the very first launch" of the same day.
+  Chad and the Rovente are now in version 1's public material.
