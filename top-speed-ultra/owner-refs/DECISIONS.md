@@ -2815,3 +2815,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   old test builds: both pages are rebuilt from the final privacy policy and the game as it is. The policy's line on the time of
   day now says the game's own clock (it no longer reads the phone's). The landing page says "Download on the App Store": only
   once the game is there; "Coming soon" until then.
+- **2026-12-29, on a photo of the icon on their phone ("TopSpeedOC:U..."; not saved, it shows a person):** "Yes I just want it to say OC Ultra
+  and also in the app icon, I think it should say OC or Ultra or both ?" Decided: the name under the icon is **OC Ultra** (Info.plist).
+  Open: the words in the icon, `images/icon-words-2026-12-29/` (A: OC, B: ULTRA, C: both); the main chat suggests A.
