@@ -2801,3 +2801,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   thing, don't make the police cam so distracting either by placing that somewhere else, or don't make the cam as long ? It
   just can block the field of view when traffic is closer in terms of cars potentially bumping into".
 - ~11:59 PM PT: "Okay just finish up any task already". So: finish and join what is in flight; start nothing new.
+- **2026-12-29, ~8:15 AM PT:** "What can chat be doing ?" (ChatGPT). Suggested: the game's website and a check of the English and
+  Spanish listings, one zip: `briefs/chatgpt-website-2026-12-29.md`. Its Cops & Robbers work is back as PR #67, not looked at here yet.
