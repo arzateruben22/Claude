@@ -136,7 +136,7 @@ import { streamDistrict } from './house-street';
 import { runGameClock, gameNow, setGameClock, skipGameClock, gameClockSpeed } from './gameClock';
 import { STUDIO, VENUES, Venue, VenueId, VenueExit, VenueRamp, venueByName, venueRamps, venueRoute, toStreet, venueQuality, venueClock } from './venues';
 import { mountVenue, prepareVenue } from './onfoot';
-import { carLightAt, lightCar, unlightCar } from './StepLight';
+import { carLightAt, lightCar, lowSun, unlightCar } from './StepLight';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from './StepHold';
 import { CabinStep, DOOR_TIMES, STEP_LIFT, STEP_GLARE, STEP_LIFT_HD, STEP_GLARE_HD, stepPatch, stepShare, STEP_LIFT_HD_GLSL, STEP_U, THRESHOLD, glide } from './CabinStep';
 import { uploadAhead } from './render/upload-ahead';
@@ -4988,10 +4988,10 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     if (step2?.returning && STEP_HOLD.starts('drive')) { const c0 = this.camera.clone(false); step2.atSwap(c0); STEP_HOLD.taken(c0); }
     if (this.composer) {
       const c = this.composer;
-      const eased = stepShare(this.env.daylight);
+      const eased = stepShare(this.env.daylight, this.env.sunHeight);
       this.stepLift.value.set(STEP_LIFT_HD * adapt * eased, STEP_GLARE_HD * glare * eased);
       STEP_HOLD.aim('drive', this.camera);
-      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n); }   // (StepLight.ts)
+      if (step2) { const n = 1 - this.env.daylight; lightCar(this.car.root, 'drive', carLightAt(step2.progress, n, step2.door), n, { low: lowSun(this.env.sunHeight, n) }); }   // (StepLight.ts)
       c.render(dt);
       unlightCar();
       if (step2 && !step2.returning && step2.progress === THRESHOLD) STEP_HOLD.take(this.renderer.domElement, 'walk'); else STEP_HOLD.shown('drive', dt);
@@ -6864,7 +6864,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   private setDoor(c: CabinStep) {
     const d = this.car.door; if (!d) return;
     const was = d.amount;
-    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0, this.composer ? stepPatch(this.env.daylight) : undefined);
+    d.limit = c.doorLimit; d.set(c.door); d.lighten(c.active ? c.adapt : 0, this.composer ? stepPatch(this.env.daylight, this.env.sunHeight) : undefined);
     // (2026-12-23, HD and Ultra) with the sun over the passenger's side the walking page's car shades its own doorway: all
     // of it casts there, its glass roof too. The drive's glass casts nothing, so the posts and the sill stood in full sun
     // and went dark in one frame at the swap. They go down into that shade as you step out, and come back on Drive on
@@ -7095,6 +7095,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
   }
   // the game stops for the walk (its loop, its sound, its input) and starts again
   private hold(on: boolean) {
+    if (!on) this.env.catchUp();
     if (on && this.city && this.venueState?.phase === 'leaving') this.parkGpu();
     if (!on && this.driveParked) {
       this.driveParked = false; this.parkedAt = 60;
@@ -7154,7 +7155,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
       catch (error) { console.warn('venue dispose', error); return; }
       if (this.driveParked && !this.gpuGone()) {
         uploadAhead(this.renderer, this.scene, this.camera);
-        this.env.flushEnv();
+        this.env.catchUp(); this.env.flushEnv();
       }
     });
     cross.doorKind = this.car.door?.kind ?? 'swing';

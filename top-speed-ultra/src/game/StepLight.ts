@@ -30,7 +30,7 @@ const PALE_SKY = 0.7, PALE_NIGHT = 0.1;   // (after dark that sky is the city's 
 /** the sky's part from day to night: the much that a dark night sky needs comes only once it is dark. A sunset is still bright: with a
  *  share of it every dark part went pale silver (the Rossini Tempesta's roof, dash and seats), and with less than the day's (2.5) the first
  *  pictures on foot were too dark (the Rossini GT's) */
-export const skyAt = (day: number, dark: number, night: number) => mix(day, dark, smooth((night - 0.6) / 0.4));
+export const skyAt = (day: number, dark: number, night: number) => mix(day, dark, smooth((night - 0.85) / 0.15));
 /** but a coach-built body (the OC Halo) is lit brighter there than in the drive without any of it (its white door jumped the other
  *  way): its pale parts are held to this at the swap */
 const PALE = 0.72;   // (by day; by night the place's own)
@@ -65,10 +65,14 @@ const TYRE = new Set(['tyre', 'rubber']);
 
 type Kept = { m: MeshStandardMaterial; env: number; e: Color; i: number; c: Color };
 const kept: Kept[] = [], seen = new Set<Material>(), add = new Color();
+/** in the drive, with the sun low or just gone, so much more of the sky's on the car: a black cabin and a dark street fill the picture
+ *  there, and it stood darker than the same door on foot. How much of it at this hour: none in full day, none by night */
+const LOW_SUN = 3;
+export const lowSun = (sun: number, night: number) => smooth((26 - sun) / 12) * (1 - smooth((night - 0.8) / 0.2));
 /** before the draw: k 0..1 how far, night 0..1 */
-export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night: number, at: { white?: number; glow?: number; pale?: number } = {}) {
+export function lightCar(car: Object3D, side: 'walk' | 'drive', k: number, night: number, at: { white?: number; glow?: number; pale?: number; low?: number } = {}) {
   if (k <= 0) return;
-  const { day: d, night: n } = STEP_CAR[side], [sky, own, lining] = d.map((v, i) => (i ? mix(v, n[i], night) : skyAt(v, n[0], night)) * k), more = Math.max(0, sky - k), coat = mix(COAT.day, COAT.night, night), coatOwn = Math.max(own, PAINT_DRIVE * (1 - night) * k), [bright, most] = PAINT_WALK.day.map((v, i) => mix(v, PAINT_WALK.night[i], night));
+  const { day: d, night: n } = STEP_CAR[side], [sky, own, lining] = d.map((v, i) => (i ? mix(v, n[i], night) : skyAt(v, n[0], night) + LOW_SUN * (at.low ?? 0)) * k), more = Math.max(0, sky - k), coat = mix(COAT.day, COAT.night, night), coatOwn = Math.max(own, PAINT_DRIVE * (1 - night) * k), [bright, most] = PAINT_WALK.day.map((v, i) => mix(v, PAINT_WALK.night[i], night));
   const foot = side === 'walk', coach = foot && !!(car.userData.coachDoor ?? car.children.some((c) => c.userData.coachDoor)), pale = coach ? (1 - mix(PALE, at.pale ?? 1, night)) * k : 0;
   car.traverse((o) => {
     const mesh = o as Mesh; if (!mesh.isMesh) return;

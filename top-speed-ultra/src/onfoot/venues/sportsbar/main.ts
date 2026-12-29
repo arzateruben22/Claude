@@ -1,5 +1,5 @@
 import { STEP_HOLD } from '../../../game/StepHold';
-import { stepSky, THRESHOLD } from '../../../game/CabinStep';
+import { stepShare, stepSky, THRESHOLD } from '../../../game/CabinStep';
 import { PLACE, carLightAt, lightCar, unlightCar } from '../../../game/StepLight';
 import { walkingPhone, walkingLean } from '../../../game/render/budget';
 // Vega & Vinnie’s (once Stoppage Time) on foot: phase S1 of PROJECT_OC_SPORTS_BAR.md, a standalone page (not yet the game). Our own
@@ -505,7 +505,7 @@ async function main(page: Embed, options: MountOptions) {
   const allHours = () => live || (!!embed && driveSky !== undefined);
   const lightAt = () => {
     lampsAt = night;
-    setBarNight(mats, night, open, quality !== 'low'); stepLight('bar', !!env.film, night);
+    setBarNight(mats, night, open, quality !== 'low'); stepLight('bar', !!env.film, night, quality === 'ultra');
     nightCity.light(env);
     barLook.setNight(night, open, env.sunDir.y, env.daylight, env.asDrive || !!env.film); parkedLampsAt(night);
     tuneBloom(); relight();
@@ -637,7 +637,7 @@ async function main(page: Embed, options: MountOptions) {
     const { screenAA, shadowLimit } = venueBuffers('stoppage', mobile, innerWidth, innerHeight, pr, walkingLean());
     env.setQuality(Math.min(shadowLimit, P.shadows), camera.far);
     // (2026-12-28) out of the drive on High or Ultra: the drive's own film sky, light and haze here too (Environment.setFilm)
-    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film, night);
+    env.setFilm(!!driveSky && qq !== 'low'); stepLight('bar', !!env.film, night, qq === 'ultra');
     if (mobile && P.shadows) {
       // Keep the full sun box at either resolution, including an Ultra to HD switch.
       const half = mobileUltra ? 44 : 32;
@@ -1224,7 +1224,7 @@ async function main(page: Embed, options: MountOptions) {
     parked.update(np.x, np.z);
     if (view === 'overhead') cutNow = setOverheadCut();
     env.compactRain = quality !== 'ultra';
-    env.update(dt, simDate);
+    env.update(dt, simDate); if (live && !frames) env.catchUp();
     if (live) followClock();
     // (every frame: the drive writes the same uniforms until the step out)
     LOT_NEON.level.value = lotLevel(env.daylight); LOT_NEON.still.value = reduced ? 1 : 0; LOT_NEON.clock.value = (now / 1000) % 3600; nightCity.update(env, scene, camera, (now / 1000) % 3600, quality === 'low');
@@ -1243,6 +1243,7 @@ async function main(page: Embed, options: MountOptions) {
     // the sky's light by the car after dark (CabinStep.ts), for this frame's draw only: the page keeps its own from frame to frame
     const sky = env.hemi.intensity;
     if (embed?.crossing && quality !== 'low') env.hemi.intensity *= stepSky(night, embed.crossing.byCar);
+    barLook.stepShare = stepShare(env.daylight, env.sunHeight);
     if (embed?.crossing?.active && quality !== 'low') lightCar(mine.group, 'walk', carLightAt(embed.crossing.progress, night), night, PLACE.bar);   // (StepLight.ts)
     STEP_HOLD.aim('walk', camera);
     render();

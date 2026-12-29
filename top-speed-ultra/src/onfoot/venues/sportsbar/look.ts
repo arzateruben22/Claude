@@ -28,7 +28,7 @@
 import { keyWith } from '../../lot57/retro-key';
 import { STEP_HOLD, STEP_HOLD_GLSL, stepHoldMix } from '../../../game/StepHold';
 import { packed, packedFilter, packFloats } from '../../../game/env/Environment';
-import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD, stepShare } from '../../../game/CabinStep';
+import { STEP_LIFT_HD_GLSL, STEP_LIFT_HD, STEP_GLARE_HD } from '../../../game/CabinStep';
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { glowify } from '../../engine/mats';
@@ -712,6 +712,8 @@ export class BarLook {
     if (f.envMap) f.envMapIntensity = CUBE_K[6] * PIPE[this.quality].envGain * this.floorEnv();
   }
 
+  /** the step's lift at this hour (CabinStep.stepShare); the page sets it with its clock */
+  stepShare = 1;
   /** the time of day: the rim's colour (a cool sky edge by day, the room's warm one after dark) and the golden hour */
   setNight(night: number, open: boolean, sunY: number, daylight: number, asDrive = false) {
     this.night = night; this.open = open; this.signs(); this.floorLight();
@@ -726,7 +728,7 @@ export class BarLook {
   /** each frame: the grade's aspect and the dance lights (on game nights while open, after dark) */
   update(dt: number, aspect: number, dance: boolean, reduced: boolean) {
     if (this.disposed) return;
-    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(stepShare(1 - this.night ** (4 / 3)));
+    this.grade.uniforms.uAspect.value = aspect; this.grade.uniforms.uStep.value.set(STEP_LIFT_HD * STEP_LOOK.k, STEP_GLARE_HD * STEP_LOOK.glare).multiplyScalar(this.stepShare);
     const want = dance ? 1 : 0;
     this.danceOn += Math.sign(want - this.danceOn) * Math.min(Math.abs(want - this.danceOn), dt * 0.8);
     if (reduced) this.danceOn = want;
