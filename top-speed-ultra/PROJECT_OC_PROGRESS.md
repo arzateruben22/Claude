@@ -1,5 +1,22 @@
 # Project OC: progress log
 
+## 2026-12-28, 6:54 PM PT: LIVE, Chad without earrings, hair combed back (main `1798512841-6510`, V&V `1798512844-0a2a`)
+
+The owner: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy". The Chad job's 4de1187ee
+(on b4dce84c5) joined on the 6:33 PM game: no earrings at any level; hair combed straight back, low and tight, 35 fine
+strands, a fade at the sides and nape; Santa Ana's goggles and the Black Crown now sit on the top of his hair; new menu card.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors; chad-look
+  23 passed, 0 failed on the joined build.
+- CHANGED CHECKS, said plainly: the two chad-look checks that asserted the old earrings now assert there are none (the owner
+  asked for them off). Nothing else in them changed; the watch half of the first is as it was.
+- Reported by the job, not re-run: face-sheet 44, wardrobe 13, wardrobe-menu, hands-figure 298, luna-figure 30; only Chad's
+  entries differ in the cast and outfit hashes; triangles 39,430 / 10,368 / 2,024.
+- Known, the job's own words: the parting is almost invisible; a small lip of hair over the forehead in profile; a soft step
+  where the strands end above the fade.
+- NOT RUN: chad-fans-core, chad-fans-lot57, cockpit-reach, getout-arms, halo-cockpit, held-items, no-new-programs,
+  wheel-hands, the full suite. Not seen inside the Halo car in the built game.
+
 ## 2026-12-28, 6:33 PM PT: LIVE, the Ultra frame-rate fixes (main `1798511596-4a25`, V&V `1798511604-a88a`)
 
 The owner, 4:46 PM PT: "ultra graphics are still laggy when playing". Helper 3's 22ed5cb12 joined on the 6:16 PM game: a slow
