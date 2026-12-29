@@ -3925,6 +3925,9 @@ export class Game {
     if (was && was.ladder === this.ladderName(rungs) && was.level < rungs.length) { this.gov.recall(was.level); level = this.gov.level; }
     this.applyGov(level);
   }
+  // Anaheim's wet street and moving signs: on a phone (2026-12-28) they stay until bloom goes, far down the ladder. They cost
+  // under 3 % of the frame and are what the district looks like, and its first step (the resolution) took them all away
+  private streetShow() { return this.gov.level === 0 || (this.dev.phone && this.live.bloom); }
   private ladderName(rungs: Rung[]) { return this.settings.quality + ': ' + rungs.map((r) => r.text).join(', '); }
   // (a phone) keep the level the drive has held for a while: `settled` in the display's record
   private noteSettled() {
@@ -4819,7 +4822,7 @@ export class Game {
       // reduced motion (the OS setting) stops the flicker, the blink and the scroll.
       // The neon's own dusk: off while the sun is well up, about 60 % at sunset (5.5 degrees), whole by twilight.
       // (repair, 2026-12-21: on a little earlier, about 70 % at sunset: the dusk frames read grey)
-      const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.gov.level === 0;
+      const look = streets.look, dusk = 1 - smoothstep(0.87, 1, this.env.daylight), extras = this.streetShow();
       look.dusk.value = dusk;
       look.wet.value = Math.max(0.85 * dusk, this.env.wet);
       look.clock.value = (now / 1000 + this.fxClock) % 3600;
@@ -4963,7 +4966,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     // the governor has taken nothing off, in the district proper (not the approach preview's far view)
     const mirror = streets?.mirror;
     if (mirror) {
-      if (this.composer && this.city === streets && this.gov.level === 0 && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
+      if (this.composer && this.city === streets && this.streetShow() && (streets.look.wet.value > 0.05 || !mirror.target)) mirror.render(this.renderer, this.scene, this.camera, streets.group.matrix, this.dev.phone);
       // (drawn once on the first frame in the district, dry or not: its target and Shine's buffers are taken there, not at
       // the first dusk while driving)
       else if (!this.composer && mirror.target) mirror.dispose();   // Retro: no target is kept for a mirror it never draws
