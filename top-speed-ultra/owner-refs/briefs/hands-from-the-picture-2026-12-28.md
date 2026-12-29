@@ -91,7 +91,6 @@ the picture). The automatic wrist point is good; the automatic knuckle point is 
 off the wheel, raised at the left of the windscreen, palm forward, fingers together and up, seen from the back; thick suit forearm
 with a white cuff; the right hand stays on the rim. This is the look for the push hand: skin, proportions, sleeve thickness and
 how short the arm reads. Our own watch, not the one drawn.
-how short the arm reads. Our own watch, not the one drawn.
 
 ## Luna's target (owner, via ChatGPT, 2026-12-28 ~4:45 PM PT)
 

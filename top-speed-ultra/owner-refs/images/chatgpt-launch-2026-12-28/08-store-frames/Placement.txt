@@ -1,0 +1,5 @@
+Each frame is a transparent PNG at 1290 × 2796 pixels.
+
+Place a portrait game capture on a layer below the frame. Position its top left at x 165, y 590 and size it to cover the 960 × 2081 pixel opening. Preserve the original proportions. The frame handles the rounded corners.
+
+For a finished screenshot, flatten both layers and export an opaque PNG at the original frame size.

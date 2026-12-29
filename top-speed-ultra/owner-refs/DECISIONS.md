@@ -2713,3 +2713,35 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
 - ~4:03 PM PT: "And finish up the home screen". Read as: the main menu with its film (the cinematic night drive at the top,
   the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.
+- ~4:33 PM PT, on Chad's round 2 sheet: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy".
+  This replaces the four-view picture on those two points: no earrings; hair lower, tighter to the head, slicked back.
+- ~4:45 PM PT: two zips from ChatGPT ("OC-Ultra-Part-1.zip", "OC-Ultra-Part-2.zip"), "Analyze and see what else chat can do".
+  Saved under `images/chatgpt-launch-2026-12-28/`: `06-luna-hands/` (a woman's hands at the wheel: straight, left, right, open
+  push; the target for LUNA's hands), `07-launch-screen/`, `08-store-frames/` (six App Store frames + Placement.txt),
+  `09-premium-characters/` (Idris, Sienna: ideas only, nothing decided or promised), `10-launch-posts.txt`.
+  The main chat's findings: the frame "Six cars to earn" is not true for version 1 (three cars are earned by driving); Sienna's
+  red-soled heels read as a real shoe brand's mark (rule: no real brands); post 08 names Sienna, who is not in the game.
+- ~4:43 PM PT, on Sienna's heels (idea only): "Make them Blue then fir the bottom". Her soles become blue, not red.
+- ~4:44 PM PT: "Or actually the same color as the coat". Sienna's soles: the cream of her fur coat (replaces blue).
+- 4:46 PM PT, on a phone screenshot of getting out as Chad (`images/owner-phone-2026-12-28/getout-chad-hand-4-46pm.png`): "Hand
+  need tone fixed and also it takes like 15 seconds to get off so wee need to update and that ultra graphics are still laggy
+  when playing". Three jobs: (1) Chad's hand when getting out: wrong skin tone (pale pink, not his skin) and a blobby shape;
+  (2) getting out of the car takes about 15 seconds on the owner's phone: make it quick; (3) Ultra graphics lag while
+  driving on the owner's phone.
+- 4:51 PM PT, on two Garage screenshots (`images/owner-phone-2026-12-28/garage-*.png`): "Also let's display these in order of
+  rarity and make rovente ultra and the vespera epic instead". The Garage's row of cars is ordered by rarity; the Rovente's
+  tier becomes Ultra and the OC Vespera's becomes Epic. Open, checked before it ships: whether a car's tier also sets its
+  odds in After Hours Cases (the odds table never moves without the owner's word).
+- 4:51 PM PT, on a screenshot of the Paused panel (`images/owner-phone-2026-12-28/paused-panel-4-51pm.png`): "And remove any
+  unnecessary information here like HD should be taken out and we'll take out the option for a clock, we'll just make it super
+  fast paced day and night game - think the whole day and night should passs within an hour or what do you think ?"
+  Decided by the owner: the HD choice leaves the panel (Low retro and Ultra stay); the clock setting leaves; day and night run
+  by themselves, fast. Asked of the main chat: how long a whole day should take. The main chat's advice: 24 minutes (one game
+  hour a minute), night the longer share, each session starting near sunset; built as one number so the owner can change it.
+  Kept on purpose: the map data credit (the licence requires it), moved out of the panel to the credits.
+- ~4:56 PM PT: "Sounds good apply immediately!!" to the 24-minute day (night the larger share, sessions starting before sunset),
+  HD not offered, the Clock row gone, the map credit moved to the credits, venues open at every hour. The owner's yes.
+- ~5:00 PM PT: a third zip from ChatGPT ("OC-Ultra-Garage-Sienna-Chad.zip"), saved under `images/chatgpt-launch-2026-12-28/`:
+  `11-chad-hair/` (Chad's card and eight head views: sleek, combed back, tight fade, no earrings: the target for round 3),
+  `12-chad-hands/` (Chad's hands at the wheel: straight, left, right, open push; a plain silver watch), the store frame
+  "Build your garage" (replaces "Six cars to earn"), and Sienna with cream soles (replaces the red-soled pictures).

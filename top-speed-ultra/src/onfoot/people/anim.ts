@@ -108,6 +108,9 @@ export class Animator {
   /** (2026-12-23) the thigh faces the way its knee bends, whatever its angle. On a stool's foot plate the thigh points almost where the foot does, and past that
    *  the frame below turned it half round: nothing to see on a block leg, a knot in the cloth at a soft knee (Chad's trousers). For the two with soft knees */
   hinge = false;
+  /** (Chad, 2026-12-28: his own skeleton, blocky/spec.ts `frame`) a stance of one's own: the arms `hang` degrees out, the upper arm `fwd` forward, the elbow
+   *  bent `bend`; `knees` 1: straight legs standing still. null: everybody's */
+  stance: { hang: number; fwd: number; bend: number; knees: number; sit?: number } | null = null;
   /** on and off seats as in a skirt (Luna, 2026-12-28): up onto a stool with her knees together; over a bench, beside it and turned along it, then one foot after the other across with the heel
    *  behind her and the knee low, and only then down, turning to the table. Away again the same way backward */
   modest = false;
@@ -520,7 +523,7 @@ export class Animator {
     const wantSway = (oneDown ? (stand ? -1 : 1) : 0) * this.homeX * (0.18 + 0.2 * heavy) * (this.wg > 0.05 ? 1 - 0.6 * this.runW : 0.6) * st * (this.blocky ? 0.4 : 1);
     this.swayX += (wantSway - this.swayX) * this.ease(0.13);
     P.root.x += this.swayX;
-    const standY = rig.heel * 0.92 - rig.dims.thigh * 0.004 - (0.012 * this.wg + (this.blocky ? 0.025 : 0.05) * this.runW) * this.legL;
+    const standY = rig.heel * 0.92 - rig.dims.thigh * (this.stance ? 0.004 - 0.003 * this.stance.knees : 0.004) - (0.012 * this.wg + (this.blocky ? 0.025 : 0.05) * this.runW) * this.legL;
     const seatDrop = this.blocky ? (J[B.hips][1] - J[B.thighL][1]) + rig.dims.thighR * 1.05 + 0.012 * rig.s : 0;
     const sitY = this.blocky ? 0.47 - (this.stepOver ? 0.024 : this.booth || this.highSeat ? 0.012 : 0) + seatDrop - J[B.hips][1] : this.seatHeight + 0.085 * rig.s - (J[B.hips][1] - 0.02 * rig.s) + rig.heel * 0.2;
     // (seated, the body settles into the seat: a dip of a centimetre and a half that comes back)
@@ -635,7 +638,7 @@ export class Animator {
   }
 
   private solveLegs(rest: THREE.Vector3[], y: number) {
-    const J = this.rig.joints, hj = J[B.hips], P = this.cur, tgt = this.tgt, st = 1 - this.sitW, Lmax = this.legL * 0.996;
+    const J = this.rig.joints, hj = J[B.hips], P = this.cur, tgt = this.tgt, st = 1 - this.sitW, Lmax = this.legL * (this.stance ? 0.996 + 0.0036 * this.stance.knees * st * (1 - Math.min(1, this.wg * 3)) : 0.996);
     _qh.copy(P.q[B.root]).multiply(P.q[B.hips]);
     if (st > 0.02) {
       let lim = Infinity;
@@ -692,13 +695,13 @@ export class Animator {
     const heavy = clamp((bd.fat - 0.55) / 0.45), post = bd.posture, soft = bd.soft;
     // ---- the base stance: arms down (heavier arms rest a little out), posture. The legs are solved to the feet
     // after the blend (legs()), so nothing here turns them.
-    const armOut = (7 + 11 * heavy + 3 * clamp(bd.muscle - 0.6) * 2) * DEG;   // a heavy body holds its arms clear of the belly
+    const own = this.stance, armOut = (own ? own.hang : 7 + 11 * heavy + 3 * clamp(bd.muscle - 0.6) * 2) * DEG;   // a heavy body holds its arms clear of the belly
     // the shoulder girdle takes a share of lowering the arms from the rest pose, so the shoulder line follows
     const lower = rig.armAngle - armOut;
     R(B.clavL, [0, 0, 1], -lower * 0.2); R(B.clavR, [0, 0, 1], lower * 0.2);
     R(B.armL, [0, 0, 1], -lower * 0.8); R(B.armR, [0, 0, 1], lower * 0.8);
-    R(B.armL, [1, 0, 0], -4 * DEG); R(B.armR, [1, 0, 0], -4 * DEG);
-    R(B.foreL, this.armFlexL, -(12 + 6 * soft) * DEG); R(B.foreR, this.armFlexR, -(12 + 6 * soft) * DEG);
+    R(B.armL, [1, 0, 0], -(own ? own.fwd : 4) * DEG); R(B.armR, [1, 0, 0], -(own ? own.fwd : 4) * DEG);
+    R(B.foreL, this.armFlexL, -((own ? own.bend : 12) + 6 * soft) * DEG); R(B.foreR, this.armFlexR, -((own ? own.bend : 12) + 6 * soft) * DEG);
     R(B.handL, [0, 1, 0], 8 * DEG); R(B.handR, [0, 1, 0], -8 * DEG);
     // (2026-12-08) relaxed hands: the fingers curl a little at rest, breathing slowly in and out of the curl
     R(B.fingL, this.armFlexL, (14 + 4 * Math.sin(t * 0.23 + ph[4])) * DEG); R(B.fingR, this.armFlexR, (14 + 4 * Math.sin(t * 0.27 + ph[6])) * DEG);
@@ -805,7 +808,7 @@ export class Animator {
       const arm = (this.booth ? 20 : this.highSeat ? mix(1, -8, tuck) : this.stepOver ? 1 : this.blocky ? 5 : 26) * DEG;
       R(B.armL, [1, 0, 0], -arm); R(B.armR, [1, 0, 0], -arm);
       const rest = mix(82, 69, clamp((this.rig.H - 1.60) / 0.28));
-      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? mix(rest, 134, tuck) : this.blocky ? 42 : 72) * DEG;
+      const forearm = (this.booth ? 66 : this.stepOver ? 86 : this.highSeat ? mix(rest, 134, tuck) : this.blocky ? 42 : 72) * DEG + (this.stance?.sit ?? 0) * DEG;   // (a longer arm bends more to carry the same glass clear of the lap)
       R(B.foreL, this.armFlexL, -forearm); R(B.foreR, this.armFlexR, -forearm);
       if (!this.blocky) { R(B.foreL, [0, 1, 0], -30 * DEG); R(B.foreR, [0, 1, 0], 30 * DEG); }
       const ws = Math.sin(t * 0.5 + ph[3]);
