@@ -9,6 +9,8 @@ traffic is closer". Upright, the rear view is 132 px wide at most (was 200), sam
 - RED, run twice, same result: `npm test -- --only=pursuit --check="rear view"`: "the rear view didn't open with a unit
   behind", tail -1, at 1280 x 720. The change touches only the upright branch, so this size does not run it; whether the red is
   on the build before is NOT yet checked (a run on the base is started).
+  Added 12:05 AM PT: the same check on dab3f5056 (the 10:08 PM build, before the change) FAILS the same way (tail -1,
+  draws 0), so it is red before 71d187b00. Which update made it red is not found.
 - NOT LOOKED AT: the smaller view on an upright phone in a real Pursuit (no picture taken); the owner's phone is the first look.
 
 ## 2026-12-28, 11:36 PM PT: helper 6's full table for the live get-out (30d01ed37), and a hitch in the OC Halo that is live
