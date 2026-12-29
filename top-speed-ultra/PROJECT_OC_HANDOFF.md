@@ -7,6 +7,19 @@ session starts cold, so this file holds the current state and a ready-to-paste p
 The session that ends updates it. Inside a session, workflow scripts route agents by task, not by the session's
 model: routine work to `opus`, hard reasoning to `fable`.
 
+## Ultra's night to match the sunset: built and tested, not pushed, not live · December 28, 2026, ~9:40 PM PT · `claude/ultra-night-local`
+
+- Asked: the owner, ~7:32 PM PT, `owner-refs/images/owner-phone-2026-12-28/ultra-280mph-app-7-32pm.png`: "Make sure night time
+  looks just as goated and also the police chase".
+- Done: `Environment.deepNight` (Ultra, clear nights): a moon, a blue sky low down, silver cloud, brighter stars, stronger
+  moonlight. No new pass, program or draw call. Notes: technical notes "Ultra's night"; results: the progress log, same date;
+  pictures: `control/gfx/ultra-night-2026-12-28/sheet.jpg`.
+- Checked again, December 29, ~12:30 AM PT (progress log, that date): one repair (the moon's stronger light comes up with its
+  sky), High and Retro Low the same at night, no cost seen. Open: `tests/transitions.mjs --quality=ultra --time=night` on the
+  private page failed 2 runs of 6 at the Autopilot step (the base 5 of 5 passed, the test page passed): run it again before live.
+- Left: the owner's eye on an iPhone; Pursuit by day is unchanged; the moon in reflections; rain and cloud nights; a look at
+  dusk and dawn on the running clock in the app.
+
 ## START HERE: the main chat moved to a new conversation · December 28, 2026, morning PT
 
 **Your job (the new main chat):** take in finished work, test, release to both live links, keep the logs, answer the owner. Only the main chat merges into `claude/pursuit-one` and updates the live links. The owner's last word on

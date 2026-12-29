@@ -139,6 +139,13 @@ export class Environment {
   // and the sky are as they were at every hour (the on-foot pages dim its ground themselves, and the preview pages
   // keep what they were tuned with).
   nightLights = false;
+  /** (2026-12-28, owner: "Make sure night time looks just as goated") Ultra's own night, clear weather: the visible sky is lit by a
+   *  moon that stands where the night's lamp shines from (the sky's own shader, its sun set there: a disc, the air bright round
+   *  it, the air faintly lit), the stars brighter, the cloud silver, a deep blue low in the sky and
+   *  a stronger moonlight. Uniforms and colours only: no program, no pass, nothing drawn that was not. Off, everything is as it was. */
+  set deepNight(on: boolean) { if (on !== this.deep) { this.deep = on; this.apply(); } }
+  get deepNight() { return this.deep; }
+  private deep = false;
   private envT = 0;
   private envDirty = true;
   private envTex: THREE.Texture | null = null;
@@ -528,6 +535,19 @@ export class Environment {
     // and the moon's comes up after it
     const moon = 1 - day, handover = day > 0.5 ? smoothstep(0.5, 0.66, day) : smoothstep(0.5, 0.32, day);
     if (moon > 0.5) { this.sun.color.setRGB(0.55, 0.66, 1); this.sun.intensity = 0.32 * c.sun + 0.08; dirFrom(0.7, 2.8, this.sunDir); }
+    // (Ultra's night) the moon low ahead on the northbound freeways, where the sunset's sun stands, and its light stronger: long cool
+    // shadows and a sheen on the road toward it. Under cloud and rain the old night (`clear` 0).
+    const clear = smoothstep(0.3, 0.8, c.sun), deep = this.deep ? (1 - smoothstep(-0.2, -0.11, c.alt)) * clear : 0;
+    if (this.deep && moon > 0.5) { dirFrom(MOON.alt, MOON.az, this.sunDir); this.sun.intensity *= 1 + MOON.light * deep; }   // (the extra light comes up with the moon's sky, not before its disc shows)
+    {
+      const su = (this.sky.material as THREE.ShaderMaterial).uniforms;
+      // (the last of the dusk's own sky is out before the moon's comes up, so the sky's sun changes place while nothing of it shows)
+      if (this.deep) su.skyGain.value *= smoothstep(-0.11, -0.075, c.alt);
+      if (deep > 0) {
+        su.sunPosition.value.copy(this.sunDir).multiplyScalar(1000); su.turbidity.value = MOON.turb; su.rayleigh.value = MOON.rayleigh; su.mieCoefficient.value = MOON.mie; su.mieDirectionalG.value = MOON.g;
+        su.skyGain.value = MOON.sky * deep; su.skySat.value = MOON.sat;
+      }
+    }
     this.hemi.color.setRGB(lerp(0.12, 0.74, day), lerp(0.16, 0.82, day), lerp(0.28, 0.93, day)).lerp(OVERCAST_SKY, overcast);
     this.hemi.groundColor.setRGB(lerp(0.03, 0.48, day), lerp(0.03, 0.42, day), lerp(0.04, 0.33, day)).lerp(OVERCAST_GROUND, overcast);
     this.hemi.intensity = lerp(0.25, 0.55, day) * (1 + (1 - c.sun) * lerp(0.15, 1.6 * c.sky, day)) * (1 - 0.2 * deck);
@@ -571,13 +591,19 @@ export class Environment {
       cm.color.lerp(this.cityTint.copy(this.cityColour).multiplyScalar(CITY_CLOUD), this.cityAmount * 0.85);
     }
     (this.mountains.material as THREE.MeshBasicMaterial).color.multiplyScalar(1 - (1 - RANGE_NIGHT) * glowOn);
+    if (deep > 0) {
+      // the air's own blue low in the sky, deepest at the horizon (the sky shader's glow), the cloud's moonlit silver, the range a silhouette against both
+      const glow = (this.sky.material as THREE.ShaderMaterial).uniforms.skyGlow.value as THREE.Color, out = deep * (1 - this.cityAmount);
+      glow.r += MOON.town[0] * out; glow.g += MOON.town[1] * out; glow.b += MOON.town[2] * out;
+      cm.color.lerp(this.cityTint.setRGB(MOON.cloud[0], MOON.cloud[1], MOON.cloud[2]), out); cm.opacity = lerp(cm.opacity, c.cloud * MOON.cloudK, out);
+    }
     // (in the neon district the range stands at the end of the long streets: a black block there without the city's air on it)
     if (this.cityAmount > 0) (this.mountains.material as THREE.MeshBasicMaterial).color.lerp(this.cityTint.copy(this.cityColour).multiplyScalar(0.8), this.cityAmount * 0.7);
     this.mountains.visible = c.fogFar > 0.3;
     // the stars come out once the sun is 1° under the horizon and are all there by 9° (civil twilight ends at
     // 6°); cloud and haze take them away. Hidden outright by day, so they cost no draw call
     const sm = this.stars.material as THREE.ShaderMaterial;
-    sm.uniforms.uOpacity.value = smoothstep(-0.02, -0.16, c.alt) * smoothstep(0.3, 0.8, c.sun);
+    sm.uniforms.uOpacity.value = smoothstep(-0.02, -0.16, c.alt) * smoothstep(0.3, 0.8, c.sun) * (1 + MOON.stars * deep);
     this.stars.visible = sm.uniforms.uOpacity.value > 0.002;
     // exposure set for the outside: under cloud the camera opens up a little, as a real one would, so the sky
     // reads bright and the road mid-grey while the cockpit stays the darker thing in frame
@@ -996,6 +1022,10 @@ const FOOT_R = 0.86, FOOT_K = 0.8, FOOT_CREST = [0.6, 0.65, 0.78];
 // (freeway pass 4) the night sky's glow low down, as a multiple of the haze's colour, and the range's share of its colour
 // at night (Environment.apply)
 const NIGHT_GLOW = 1.4, RANGE_NIGHT = 0.5;
+// (2026-12-28) Ultra's night (Environment.deepNight): where the moon stands (radians; azimuth 298 degrees, 6 past the sunset's sun), how
+// much stronger its light, the sky shader's settings under it and its gain, the blue added low in the sky, the cloud's colour and
+// share, and how much brighter the stars
+const MOON = { alt: 0.34, az: 298 * Math.PI / 180, light: 0.9, turb: 2, rayleigh: 3, mie: 0.003, g: 0.86, sky: 0.011, sat: 1.25, town: [0.02, 0.042, 0.105], cloud: [0.17, 0.23, 0.37], cloudK: 0.5, stars: 0.6 };
 const CITY_SKY = 2.4, CITY_CLOUD = 1.5;
 // the cloud deck: how high the dome stands on a clear day (of its radius), and how far its centre sits under the eye
 const CLOUD_FLAT = 0.66, CLOUD_DROP = -0.08 / 0.86;

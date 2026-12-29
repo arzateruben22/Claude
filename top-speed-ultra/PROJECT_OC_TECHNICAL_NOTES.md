@@ -246,9 +246,34 @@ Ultra and High (`QualityPreset.temporal`) draw the scene with no MSAA and build 
 - **Not known:** the cost on an iPhone. Here (software) nothing about speed can be said. Whether the AO bands on far
   hills now that its normals come from depth: not seen in the eight views.
 
+### Ultra's night (2026-12-28)
+
+Owner, after the sunset on Ultra in the iPhone app: "Make sure night time looks just as goated and also the police chase".
+Ultra only (`Environment.deepNight`, set by `Game.applyQuality` from `preset.grade` and not Retro), clear weather only, and only
+uniforms and colours of things already drawn: no pass, no program, no draw call, no texture.
+
+- **The moon is the old sky's own sun.** After dark the film sky is off and the stock sky dome is drawn; its shader's sun is put
+  where the night's lamp shines from (`MOON` at the foot of `Environment.ts`: 19.5 degrees up at azimuth 298, low ahead on the
+  northbound freeways, where the sunset's sun stands), so the disc, the bright air round it and a faintly lit sky come from the
+  program that was there. Its gain is small (`MOON.sky`), and the deep blue low in the sky is the dome's `skyGlow`.
+- **The handover.** The dusk's last sky fades out between 4.3 and 6.3 degrees under the horizon and the moon's comes up from 6.3
+  to 11.5, so the dome's sun changes place while nothing of it shows. The lamp's own handover (the fast clock's) is as it was.
+- **With it:** the moon lamp about twice as strong on a clear night, coming up with the moon's sky and not before it (long
+  cool shadows; the road's own streaks toward the light now run toward the moon), the cloud dome a moonlit silver at half cover, the stars 60 % brighter.
+- **What it leaves alone:** the sky that lights the scene (`envSky`, the reflection map), the fog, the lamps, Anaheim's own
+  glow and cloud (by `cityAmount`), rain, fog and cloud (the old night), High, Retro and the venue pages.
+- **Looking at it:** `tools/ultra-views.mjs --size=390x844 --dpr=2 --only=chase-sunset,chase-night,seat-night,harbor-night`
+  (the first two are new, asked for by name), `tests/pursuit-look.mjs --look=ultra --time=night`; `--perf=20` there and
+  `--frames=1200` on the first time every frame (software: compare a run only with another on the same machine). Sheet:
+  `control/gfx/ultra-night-2026-12-28/sheet.jpg`.
+- **Not known:** how it reads on the iPhone's screen (these are software frames), and the moon is not in the reflections.
+- **Known and left:** behind you the cloud dome stands in front of a tall peak, so silver cloud shows on its dark face; from 4
+  to 10 degrees of dusk the range and haze are still pale under a black sky (both older than this). `tests/pursuit-look.mjs
+  --eval=<js>` forces a sun height for a dusk picture (`const e=g.env;e.cur.alt=e.tgt.alt=-0.05;e.apply()`).
+
 ### The Ultra leap (2026-12-22)
 
-High and Ultra by day only. Retro Low keeps its own materials and sky, and after dark `film.k` is 0, so the night is the old one. Everything is worked out in shaders or drawn once by the game: no image files.
+High and Ultra by day only. Retro Low keeps its own materials and sky, and after dark `film.k` is 0, so the night is the old one (on Ultra with the moon's sky over it, above). Everything is worked out in shaders or drawn once by the game: no image files.
 
 - **Sky (`env/FilmSky.ts`).** `Environment.setFilm` turns it on when the preset has post and the style isn't Retro.
   - Clouds are ray-marched once into a 4096 by 768 two-byte panorama, in 64 slices, and drawn again in place when the sun has moved about 2 degrees or the weather changes. The loading screen makes them four slices at a time (`Environment.warmSky`), and the noise and the bake's program even for a night start. After a lost context they come back a slice a frame and fade in.

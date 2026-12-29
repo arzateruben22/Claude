@@ -17,7 +17,7 @@ if (!existsSync(GAME)) { console.error(`No build at ${GAME}. Run npm run build f
 mkdirSync(outDir, { recursive: true });
 const EVAL = opt('eval', ''), AFTER = opt('after', '');
 const FRAMES = Number(opt('frames', '24')), RATE = Number(opt('rate', '60')), PLAIN = opt('plain', '0') === '1', HELD = Number(opt('held', '0')), KEEP = opt('keep', '0') === '1',   // --keep=1: every stepped frame's canvas saved too (<view>-000.jpg ...), for a clip
-  HUD = opt('hud', '1') !== '0', QUALITY = opt('quality', 'ultra');
+  HUD = opt('hud', '1') !== '0', QUALITY = opt('quality', 'ultra'), STYLE = opt('style', 'standard'), [VW, VH] = opt('size', '393x852').split('x').map(Number), DPR = Number(opt('dpr', '3')), BODY = opt('body', '');   // --size=390x844 --dpr=2: another phone; --style=retro; --body=oc_halo: that body on
 
 // where: 'fwy' the I-405 North, 'harbor' Anaheim's Harbor Boulevard; spot: 'open', 'truck' (beside a semi), 'under' (an overpass)
 export const VIEWS = [
@@ -30,15 +30,21 @@ export const VIEWS = [
   { name: 'harbor-day', where: 'harbor', spot: 'open', cam: 'cockpit', time: 'day', weather: 'clear' },
   { name: 'harbor-night', where: 'harbor', spot: 'open', cam: 'cockpit', time: 'night', weather: 'clear' },
 ];
+// (2026-12-28, night to match the owner's sunset) asked for by name only: the owner's own view (chase, sunset, flat out) and the same after dark
+const MORE = [
+  { name: 'chase-sunset', where: 'fwy', spot: 'open', cam: 'chase', time: 'sunset', weather: 'clear', v: 118 },
+  { name: 'chase-night', where: 'fwy', spot: 'open', cam: 'chase', time: 'night', weather: 'clear', v: 118 },
+  { name: 'harbor-night-chase', where: 'harbor', spot: 'open', cam: 'chase', time: 'night', weather: 'clear' },
+];
 const only = opt('only', '') ? opt('only', '').split(',') : null;
-const views = VIEWS.filter((v) => !only || only.includes(v.name));
+const views = [...VIEWS, ...MORE].filter((v) => (only ? only.includes(v.name) : VIEWS.includes(v)));
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const gpuMemInit = readFileSync(path.join(ROOT, 'tests', 'gpu-mem.mjs'), 'utf8').match(/export const gpuMemInit\s*=\s*(`[\s\S]*?`);/);
 const browser = await chromium.launch({ executablePath: existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [], rows = [];
 try {
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => {
     let state = 0x6a31; Math.random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
     localStorage.setItem('tsu.settings', JSON.stringify({ quality: 'low', style: 'retro', v: 6, adaptive: false, qualityChosen: true, start: 'I-405 North', density: 'moderate', time: 'day', weather: 'clear', handling: 0.35 }));
@@ -54,12 +60,13 @@ try {
   await page.getByRole('radio', { name: /Free Drive/ }).click();
   await page.getByRole('button', { name: 'Start run', exact: true }).click();
   await page.waitForFunction(() => !window.__game.inAttract && !document.querySelector('.overlay.menu,.loadbar'));
-  const warm = await page.evaluate(async (quality) => {
+  const warm = await page.evaluate(async ([quality, style, body]) => {
+    if (body) window.__game.tryBody(body);
     const g = window.__game; await g.warmIdle(); g.hold(true);
-    g.updateSettings({ ...g.settings, quality, style: 'standard', look: 'hd', adaptive: false, qualityChosen: true, density: 'moderate' });
+    g.updateSettings({ ...g.settings, quality, style, look: style === 'retro' ? 'retro' : 'hd', adaptive: false, qualityChosen: true, density: 'moderate' });
     await g.warmIdle();
     return { quality: g.settings.quality, phone: g.dev.phone, pr: g.renderer.getPixelRatio(), buf: [g.renderer.domElement.width, g.renderer.domElement.height] };
-  }, QUALITY);
+  }, [QUALITY, STYLE, BODY]);
   log('ready', JSON.stringify(warm));
   if (!HUD) await page.addStyleTag({ content: '.app > :not(.stage):not(canvas) { visibility: hidden !important }' });
   for (const v of views) {
@@ -82,10 +89,10 @@ try {
           for (let q = 1000; q < fwy.len - 400; q += 2) { const a = fwy.at(q, fwy.laneCenter(lane)); if (net.overpassAt(a.x, a.z, a.y + 3, a.y + 14, 0)) { best = q; break; } }
           s = (best ?? 2400) - 4;
         }
-        g.placeCar(fwy, s, lane, 30);
+        g.placeCar(fwy, s, lane, v.v ?? 30);
       }
       g.input.clear(); g.input.takeActions();
-      Object.assign(g.input.c, { throttle: 0.5, steer: 0, brake: 0, handbrake: false, analog: false });
+      Object.assign(g.input.c, { throttle: v.v ? 1 : 0.5, steer: 0, brake: 0, handbrake: false, analog: false });
       g.time = 0; g.steps = 0; g.acc = 0;
       g.settings.time = v.time; g.settings.weather = v.weather; g.env.set(v.time, v.weather, true); g.weatherTick(0); if (v.weather === 'rain') for (let i = 0; i < 40; i++) g.weatherTick(0.5);
       g.env.flushEnv();
@@ -117,7 +124,7 @@ try {
       for (let i = 0; i < HELD; i++) { g.frame(T += 1000 / RATE); cancelAnimationFrame(g.raf); }   // --held=n: n more frames with the world held (a pause)
       const r = g.report();
       const after = AFTER ? new Function('g', AFTER)(g) : undefined;   // --after=<js>: run after the frames; what it returns is saved as <view>-after.txt
-      return { name: v.name, after, shots, ages: ages.join(' '), lively: g.temporal?.lively.value.toArray().join(), path: g.path?.label ?? g.path?.id, s: Math.round(p.s), mph: Math.round(r.mph), calls: g.perfCalls, tris: g.perfTris, frameMs: Math.round(Math.min(...ms)), programs: info.programs?.length, textures: info.memory.textures, geometries: info.memory.geometries, cam: g.cam, daylight: +g.env.daylight.toFixed(2) };
+      return { name: v.name, after, shots, ages: ages.join(' '), lively: g.temporal?.lively.value.toArray().join(), path: g.path?.label ?? g.path?.id, s: Math.round(p.s), mph: Math.round(r.mph), calls: g.perfCalls, tris: g.perfTris, frameMs: Math.round(Math.min(...ms)), frames: ms.length, meanMs: +(ms.reduce((x, y) => x + y, 0) / ms.length).toFixed(2), medMs: +[...ms].sort((x, y) => x - y)[ms.length >> 1].toFixed(2), p95Ms: +[...ms].sort((x, y) => x - y)[Math.floor(ms.length * 0.95)].toFixed(2), programs: info.programs?.length, textures: info.memory.textures, geometries: info.memory.geometries, cam: g.cam, daylight: +g.env.daylight.toFixed(2) };
     }, { v, FRAMES, RATE, PLAIN, HELD, KEEP, EVAL, AFTER }).catch((e) => ({ name: v.name, error: String(e).split('\n')[0] }));
     await page.screenshot({ path: path.join(outDir, `${v.name}.png`), timeout: 300000 });
     row.s_taken = Math.round((Date.now() - t0) / 1000);

@@ -3,7 +3,7 @@
 // helicopters, the searchlight, the jets, a strip or a row ahead). The bot cannot be caught and is set going again after a
 // crash: this is for looking, tests/max-heat-runs.mjs is for the rules. Not a suite check.
 //   node tests/pursuit-look.mjs <game.html> <out dir> [--look=retro|ultra] [--time=day|night|sunset] [--size=390x844] [--dpr=1]
-//     [--weather=clear|rain|fog] [--rung=0] [--name=prefix-] [--at=I-405 North] [--shots=1:chase,3:cockpit,5:chase:jets] [--secs=30] [--seed=3] [--reduced]
+//     [--weather=clear|rain|fog] [--rung=0] [--name=prefix-] [--at=I-405 North] [--shots=1:chase,3:cockpit,5:chase:jets] [--secs=30] [--seed=3] [--reduced] [--perf=20] [--eval=<js>]
 // a shot is heat:camera[:what it waits for]; what: units (default), jets, light, strip, row, can, burn, heli, flat,
 // convoy, wait, pair, park, over, mouth (the units that are only seen: show/convoy.ts), wreck, rear (looking back),
 // ring (the Autopilot's, ahead), pilot (it drives, a gem just ahead), lined (the same over a strip or past a row), hand (it gives the car back),
@@ -76,6 +76,7 @@ await page.evaluate(([city, seed, rung]) => {
     return { n, ok: has[what], score: (['truck', 'ring', 'pilot', 'lined', 'hand', 'flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip', 'wait', 'pair', 'boom', 'bumper', 'back'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
   };
 }, [city, +opt('seed', 3), +opt('rung', 0)]);
+if (opt('eval', '')) await page.evaluate((js) => new Function('g', js)(window.__game), opt('eval', ''));   // --eval=<js>: run once with the game as g before the shots (a sun height forced for a dusk, a paint)
 for (const s of shots) {
   const t0 = Date.now();
   await page.evaluate(([heat, cam]) => { window.__rear = false; window.__one(true); window.__begin(heat, cam); }, [s.heat, s.cam]);
@@ -107,5 +108,14 @@ for (const s of shots) {
   });
   await page.screenshot({ path: `${out}/${opt('name', '')}h${s.heat}-${s.cam}-${s.what}.jpg`, type: 'jpeg', quality: 90 });
   console.log(`h${s.heat} ${s.cam} ${s.what}: ${r.ok ? 'met' : 'NOT MET'} at ${r.t.toFixed(1)} s, seen ${r.n.toFixed(2)}`, JSON.stringify(c), `${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+// --perf=20: after the shots, that many seconds of the chase at Heat 3 from the chase camera, every frame drawn and timed (30 a second
+// of the game's clock; software rendering: the figures compare only with another run of this script on the same machine)
+if (+opt('perf', 0)) {
+  await page.evaluate(() => { window.__rear = false; window.__one(true); window.__begin(3, 'chase'); });
+  const ms = []; for (let left = +opt('perf', 0) * 30; left > 0; left -= 30) ms.push(...await page.evaluate((n) => { const g = window.__game, gl = g.renderer.getContext(), X = g.chase, out = [], px = new Uint8Array(4);
+    for (let i = 0; i < n; i++) { if (X.heat !== 3) { X.setHeat(3); g.pur.heat = 3; } const a = performance.now(); window.__one(true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); out.push(performance.now() - a);   /* (a pixel read back: finish() alone returned before the frame was drawn) */ } return out; }, Math.min(30, left)));
+  const srt = [...ms].sort((a, b) => a - b), r = await page.evaluate(() => ({ calls: window.__game.perfCalls, tris: window.__game.perfTris, programs: window.__game.renderer.info.programs.length }));
+  console.log(`perf ${ms.length} frames: mean ${(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(2)} ms, median ${srt[ms.length >> 1].toFixed(2)} ms, p95 ${srt[Math.floor(ms.length * 0.95)].toFixed(2)} ms`, JSON.stringify(r));
 }
 console.log(`errors ${bad}`); await browser.close(); process.exit(bad ? 1 : 0);
