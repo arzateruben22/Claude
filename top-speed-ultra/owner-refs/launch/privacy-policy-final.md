@@ -31,7 +31,7 @@ If you back up your iPhone, Apple may include the game's saved data in that back
 
 The game does not use your location, contacts, camera or microphone. It does not read your photos.
 
-Weather is simulated inside the game. It does not depend on where you are. The "Live" time of day reads your phone's clock, not your location.
+Weather is simulated inside the game. It does not depend on where you are. Day and night run on the game's own fast clock.
 
 The game has no analytics and no crash reporting of its own. If you have chosen in your iPhone's settings to share analytics with app developers, Apple may show us totals for crashes and use. Those totals do not identify you.
 

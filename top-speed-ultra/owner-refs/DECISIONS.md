@@ -2808,3 +2808,10 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   game's own graphics code no; the Ultra upgrade stays paused until the owner says go.
 - **2026-12-29, right after:** "Okay send a big ass prompt for the grnocis then" (graphics). Sent: `briefs/chatgpt-graphics-pack-2026-12-29.md`,
   12 target pictures with numbers, textures, skies, a light guide and a top 10. For after version 1; the upgrade stays paused.
+- **2026-12-29:** "Nah bro you attach the screenshots too": the main chat takes the game's own screenshots for the ChatGPT prompts.
+- **2026-12-29:** the owner sent ChatGPT's "OC-Ultra-Launch-Kit-Download.zip": `launch/faq.txt`, `launch/review-notes.txt`,
+  `launch/video-scripts.txt` and `images/chatgpt-launch-2026-12-28/16-launch-kit/landing-page.png`. Checked here: one wrong line
+  (when Ultra's Buy button shows), corrected in the FAQ and the review notes. The FAQ showed that `ios-app/pages/` still described
+  old test builds: both pages are rebuilt from the final privacy policy and the game as it is. The policy's line on the time of
+  day now says the game's own clock (it no longer reads the phone's). The landing page says "Download on the App Store": only
+  once the game is there; "Coming soon" until then.
