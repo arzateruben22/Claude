@@ -2806,3 +2806,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
 - **2026-12-29, after the website prompt:** "What about rendering graphics still ?" Read as: can ChatGPT still help with graphics. Answered:
   target pictures yes (daytime police chase, the night road facing away from the moon, the view behind in a night chase), the
   game's own graphics code no; the Ultra upgrade stays paused until the owner says go.
+- **2026-12-29, right after:** "Okay send a big ass prompt for the grnocis then" (graphics). Sent: `briefs/chatgpt-graphics-pack-2026-12-29.md`,
+  12 target pictures with numbers, textures, skies, a light guide and a top 10. For after version 1; the upgrade stays paused.
