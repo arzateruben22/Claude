@@ -404,7 +404,7 @@ const GFX_WAIT_MS = 6000;
 export type PowerId = AbilityId | 'nitro' | 'pilot' | 'loop';
 export interface GameEvents {
   hud: (h: Hud) => void;
-  // a pop-up notice (src/ui/notices.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
+  // a pop-up notice (src/ui/noticeQueue.ts): kind good / bad / info; prio orders it in the one queue (critical > result >
   // reward > tip), and when left out follows the kind (bad is critical, good a reward, info a tip)
   toast: (text: string, kind?: 'good' | 'bad' | 'info', prio?: 'critical' | 'result' | 'reward' | 'tip') => void;
   /** a power-up was just taken; true when the screen says what it does (its first time, src/ui/powerTips.ts) */
@@ -2453,7 +2453,7 @@ export class Game {
   }
 
   quitToMenu() { this.starts++; if (this.starting) this.ev.loading(false); this.endIntro('quit'); this.bankRun(); this.runDiff = null; this.applyDensity(); this.leaveVenue(); this.errand = null; if (!this.testRide) this.profile.save(); this.riding = false; this.radio.stop(); this.radio.station = -1; this.setPaused(false); this.startAttract(); }
-  cycleRadio() { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: notices.ts quiet)
+  cycleRadio() { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.ev.toast(this.radio.cycle(), 'info', 'result'); }   // ('result': the answer to the player's own press, never rationed: noticeQueue.ts quiet)
   // tune a station directly (the radio card), -1 for off
   tuneRadio(i: number) { if (this.attract) return; this.audio.tunable(); this.audio.setMusicVolume(this.settings.music); this.radio.tune(i); }
   // Ultra Realism opens at level 5; then each of its parts can be switched on its own

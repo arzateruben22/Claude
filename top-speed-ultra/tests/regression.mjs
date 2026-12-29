@@ -8331,7 +8331,7 @@ await group('phone', async (use) => {
     return out.join('; ');
   });
   // The pop-up notices (owner, 2026-12-17: "make the pop ups more organized and aesthetic with the screen menu";
-  // src/ui/notices.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
+  // src/ui/noticeQueue.ts, Notices.tsx, notices.css; control/ui/popups-2026-12-21/INVENTORY.md): one queue, one notice on
   // screen at a time, critical > result > reward > info and first in, first out within a priority, in one place that
   // never covers the speed, the pedals, the steering, the heat rail or the item and Jump keys, inside the iPhone's safe
   // areas (tests/safe-areas.mjs), a fade only with reduced motion. Each in its own phone context (390 x 844 and 844 x
@@ -8366,7 +8366,7 @@ await group('phone', async (use) => {
     return { n: notes.length, boxes: notes.map((e) => { const b = R(e); return [Math.round(b.l), Math.round(b.t), Math.round(b.r - b.l), Math.round(b.b - b.t)]; }), controls: controls.map((c) => c.className.split(' ')[0]), hits, out };
   };
   const noticeGeometry = (pg, band) => game(pg, noticeGeometryInPage, band);
-  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: notices.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
+  await check('notices: a burst of five in a drive shows one at a time, in priority order and rationed (critical, result, one reward; the second reward and the tip are dropped: noticeQueue.ts quiet), never over the speed, pedals, steering, heat rail or keys, inside the safe areas, at 390 x 844 and 844 x 390', async () => {
     const { IPHONE_INSETS, setInsets } = await import('./safe-areas.mjs');
     const out = [];
     for (const [w, h] of [[390, 844], [844, 390]]) {
@@ -8505,7 +8505,7 @@ await group('phone', async (use) => {
         expect(errs.length === 0, errs.slice(0, 2).join(' | '));
         if (rm === 'no-preference') {
           // the radio card open (docked under the instruments on an upright phone): its station notice is clear of it.
-          // The game's own station notice lives 1.6 s (notices.ts durationOf), so it is raised, awaited and measured
+          // The game's own station notice lives 1.6 s (noticeQueue.ts durationOf), so it is raised, awaited and measured
           // in ONE page call, as soon as its 0.26 s slide-in is over: with a fixed 400 ms wait and two more round
           // trips, a loaded machine read the page after the notice had gone ("radio open: n 0", traced 2026-12-21)
           await game(pg, () => { window.__notices.clear(); document.querySelector('.tbtn.radio')?.click(); });
