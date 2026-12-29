@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image,ImageFilter
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
 FPS,OUT=15,(656,400)
-ORDER=('rear','wheel','front','by','crane')
+ORDER=('rear','wheel','crane','front','by')   # (the order they play in: no two that follow each other from the same side of the car, the last and the first included)
 CUT={'by':30}   # (menu-film.mjs SHOTS.by.cut: the frames of it that are shown)
 args=[a for a in sys.argv[1:] if not a.startswith('--')];opt={a[2:].split('=')[0]:a.split('=',1)[1] if '=' in a else '1' for a in sys.argv[1:] if a.startswith('--')}
 MODE,B=args[:2];ART=B+'/art';os.makedirs(ART,exist_ok=True)
@@ -69,9 +69,17 @@ def frame(car,n,f):
   return np.clip(comp,0,1),T,cut
 def small(a): return np.asarray(Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).resize(OUT,Image.LANCZOS)).astype(np.float32)/255
 def window(comp,T):
-  """the picture with its window: out = picture * alpha + paint * (1 - alpha), which is black-paint + paint * share"""
-  t=np.clip(T.max(2),0,.97); a=1-t; C=np.clip(comp/np.maximum(a,.03)[...,None],0,1)
+  """the picture with its window: out = picture * alpha + paint * (1 - alpha), which is black-paint + paint * share.
+  The share is the mean of the three colours' shares. Neon is coloured light, so a colour's share stands over or under that mean,
+  and one window can't carry that for a paint not yet known: half of it is laid into the picture itself, as a mid-grey paint
+  would show it. The menu stands the paint behind the window curved (Film.tsx coatOf, `curve` here). Both were fitted against the
+  game's own picture of five paints on the Tempesta (yellow, mid grey, white, blue, dark grey; three shots): the mean error over
+  the paint is 0.028 of 1, where the largest colour's share as the window and the paint as it is gave 0.062 (flat, too bright)."""
+  t=np.clip(T.mean(2),0,.97); a=1-t; C=np.clip((comp+(T-t[...,None])*.5)/np.maximum(a,.03)[...,None],0,1)
   return Image.fromarray((np.dstack([C,a])*255+.5).astype(np.uint8),'RGBA')
+def curve(p):
+  """the paint as the menu stands it behind the window (Film.tsx coatOf: keep the two alike)"""
+  p=np.asarray(p,np.float32)**1.3; return p+(p.max()-p)*.06
 def frames_of(car,n): return [f for f in sorted(int(os.path.basename(p)[1:4]) for p in glob.glob(f'{B}/car/{car}/{n}/f???-a.jpg') if os.path.exists(f'{B}/street/{n}/{os.path.basename(p)[:4]}.jpg')) if f<CUT.get(n,999)]
 MASK=(64,40)   # where the car ever is in a shot, in cells across and down: for tests/home-street.mjs, which checks it against the menu
 def cells(cut): return np.asarray(Image.fromarray((cut>.5).astype(np.uint8)*255).resize(MASK,Image.BOX))>40
@@ -91,23 +99,24 @@ def car(cid,shots):
     for f in fs:
       comp,T,cut=frame(cid,n,f); comp,T,cut=small(comp),small(T),small(cut)
       seen|=cells(cut); painted|=float((T.max(2)>.2).mean())>.002   # (a real share of the picture, not the grain between two draws of a body in its own colour)
-      if proof: Image.fromarray((np.clip(comp+T*paint,0,1)*255+.5).astype(np.uint8)).save(f'{proof}/{cid}-{n}-{f:03d}.jpg',quality=92)
       seq.append(window(comp,T))
+      if proof: Image.alpha_composite(Image.new('RGBA',OUT,tuple(int(v*255+.5) for v in curve(paint))+(255,)),seq[-1]).convert('RGB').save(f'{proof}/{cid}-{n}-{f:03d}.jpg',quality=92)   # (as the menu shows it, before the file's own loss)
     if 'look' in opt or not seq: continue
     if not painted: seq=[s.convert('RGB') for s in seq]             # (a body in a colour of its own: no window)
+    # (the window in 32 levels, `aq` 72: the 10 of `aq` 40 left the paint in flat patches and speckle; `method` 6 is 1 % smaller and 30 times slower)
     out=f'{pub}/{cid}-{n}.webp'; q=int(opt.get('q',20))
-    seq[0].save(out,save_all=True,append_images=seq[1:],duration=[67,67,66]*(len(seq)//3)+[67]*(len(seq)%3),loop=1,quality=q,alpha_quality=int(opt.get('aq',40)),method=6,allow_mixed=False,minimize_size=False,kmin=0,kmax=1)
+    seq[0].save(out,save_all=True,append_images=seq[1:],duration=[67,67,66]*(len(seq)//3)+[67]*(len(seq)%3),loop=1,quality=q,alpha_quality=int(opt.get('aq',72)),method=int(opt.get('method',4)),allow_mixed=False,minimize_size=False,kmin=0,kmax=1)
     json.dump({'n':len(seq),'kb':os.path.getsize(out)//1024,'paint':bool(painted),'mask':rows_of(seen)},open(f'{ART}/{cid}-{n}.json','w'))
     print(cid,n,len(seq),'frames',os.path.getsize(out)//1024,'KB')
 def index():
   cars=sorted({os.path.basename(f).rsplit('-',1)[0] for f in glob.glob(ART+'/*.json')}); cars=[c for c in cars if all(os.path.exists(f'{ART}/{c}-{n}.json') for n in ORDER)]
   t="// Made by tools/menu-film.py: the main menu's film, what the menu must know of each car's shots. The pictures themselves are\n// public/film/<car>-<shot>.webp, fetched after the menu is up (Film.tsx). Where the car is in each shot is tests/film-masks.json.\n"
   t+="export const FILM_FPS = %d;\nexport const FILM_SHOTS = [%s] as const;\nexport type FilmShot = (typeof FILM_SHOTS)[number];\n"%(FPS,', '.join("'%s'"%n for n in ORDER))
-  t+="/** n: its frames */\nexport type FilmCut = { n: number };\nexport const FILM: Record<string, Record<FilmShot, FilmCut>> = {\n"
+  t+="/** n: its frames; kb: its file's size (the menu begins the film only when the shots still coming will be there before their cuts) */\nexport type FilmCut = { n: number; kb: number };\nexport const FILM: Record<string, Record<FilmShot, FilmCut>> = {\n"
   kb=0; M={'cols':MASK[0],'rows':MASK[1],'cars':{}}
   for c in cars:
     t+=f"  '{c}': {{ "; M['cars'][c]={}
-    for n in ORDER: j=json.load(open(f'{ART}/{c}-{n}.json')); kb+=j['kb']; t+=f"{n}: {{ n: {j['n']} }}, "; M['cars'][c][n]=j['mask']
+    for n in ORDER: j=json.load(open(f'{ART}/{c}-{n}.json')); kb+=j['kb']; t+=f"{n}: {{ n: {j['n']}, kb: {j['kb']} }}, "; M['cars'][c][n]=j['mask']
     t=t[:-2]+" },\n"
   open(f'{ROOT}/src/ui/menu/art/film.ts','w').write(t+"};\n"); json.dump(M,open(f'{ROOT}/tests/film-masks.json','w'),separators=(',',':')); print('cars:',', '.join(cars),'|',kb,'KB in all')
 if MODE=='car': car(args[2],args[3].split(',') if len(args)>3 else ORDER)

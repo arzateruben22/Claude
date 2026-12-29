@@ -890,7 +890,9 @@ the car it drives as (`src/ultra/haloDrive.ts`); off, it is in none, the owner's
   at most 1.6 m/s. The seat takes a third of the bob; with reduced motion there is none. `HOVER` in `halo-body.ts` has the heights.
 - **Pictures.** `carPictures.ts SHIPPED` and `ui/menu/art/rides.ts`; made by `tools/car-pictures.mjs` and `tools/menu-street.*`.
 - **The menu's film** (`ui/menu/Film.tsx`, 2026-12-28). The top of Home is five shots of the player's car on the neon avenue, cut one
-  to the next: behind it, at the front wheel, ahead of it, from the next lane as it goes by, and a crane coming down.
+  to the next: behind it, at the front wheel, a crane coming down, ahead of it, and from the next lane as it goes by. No two shots
+  that follow each other are from the same side of the car, the last and the first included (the first order ended on the crane, high
+  behind, and began again behind: a jump, not a cut; second look, 2026-12-28 evening).
   - **Prepared, not drawn live.** The menu covers the game (`Game.setCovered`) and its scene is the freeway, not Anaheim. A live film
     would mean the district loaded and drawn under the menu on every phone, before the player has asked for anything. So every frame
     is drawn once by the game itself (`tools/menu-film.mjs`: High, night, rain, the car driven along East Lincoln Avenue) and played back.
@@ -899,11 +901,28 @@ the car it drives as (`src/ultra/haloDrive.ts`); off, it is in none, the owner's
     own plane (`tools/menu-film.py spin`). 15 frames a second, 656 x 400.
   - **Any paint, no script per frame.** Each car is drawn twice, in white and in black paint. The difference is where the paint is and
     how lit; the black one is everything else (what the lacquer mirrors, glass, lamps). A frame is saved with a window where the paint
-    is (alpha), and the menu puts the paint's colour behind the picture (`coatOf`). A body with a colour of its own (OC Vespera, OC
+    is (alpha), and the menu puts the paint's colour behind the picture (`coatOf`). The window is the mean of the three colours'
+    shares of the light, in 32 levels (WebP `alpha_quality` 72); neon is coloured light, so half of what each colour's share is over
+    or under the mean is laid into the picture itself, as on a mid-grey paint; and the colour behind is the paint curved
+    (`paint ^ 1.3`, 6 % of the way to its strongest colour). All three were fitted against the game's own picture of five paints on
+    the Tempesta in three shots: mean error over the paint 0.028 of 1. The first version (the largest colour's share, 10 levels, the
+    paint as it is) measured 0.062 and showed flat, over-bright paint with speckle. `tools/menu-film.py` `window` and `curve` and
+    `Film.tsx` `coatOf` must stay alike. A body with a colour of its own (OC Vespera, OC
     Halo) has no window. A finish (satin, chrome, pearl) is only hinted at by what stands behind the window, not drawn. A shot is one animated WebP that plays once; the cut is a new picture.
   - **Never in the menu's way.** The pictures are `public/film/<car>-<shot>.webp`, copied to `dist/film/` by the build, not inlined:
-    the one-file page does not grow. `Film.tsx` asks for the chosen car's first shot 350 ms after the menu is first seen, then one
-    shot ahead; today's still stands in and the film fades in over it. If a picture can't be had, the still and its own loop stay.
+    the one-file page does not grow. `Film.tsx` asks for the chosen car's shots 350 ms after the menu is first seen, one after
+    another in the order they play; today's still stands in and the film fades in over it. It begins only when the shots still on
+    their way will be there before their cuts at the speed the first ones came (`keepsUp`: each shot's size is in `art/film.ts`), so
+    on a slow line it waits for more of them, with today's street driving by, and never stands frozen on a shot's last picture
+    (the first version fetched one shot ahead: at 150 KB/s two of the five shots froze for 2.5 and 3.3 s). A car left behind is
+    fetched no further. If a picture can't be had, the still and its own loop stay.
+  - **Another car: its still at once, then a cut.** The film goes with the tap and that car's still stands, its street driving by,
+    for `CARD_MS` (0.45 s) and as long as its first shot takes; then the film cuts in with no dissolve (`data-on="cut"`). The first
+    version brought the film back with no wait and a 0.22 s dissolve, so the still blinked up for a tenth of a second with both cars
+    in the dissolve. Keeping the other car's shot up until the new one was ready was tried and taken out: the game builds the new
+    car inside the tap and in the frames after it (`game.applyCarChoice`, pursuit-one the same), which held this machine's page for
+    up to 11 s on software drawing, and a held shot stands frozen there under the new car's name. The still's street is drawn by
+    the browser's compositor and keeps moving through that.
     Reduced motion never asks for it. Unseen (another tab, a covering page, scrolled away, the page hidden) it stops and holds nothing.
     `tools/three-file-page/split.mjs` copies the folder beside the three files; `ios-app/scripts/copy-web.mjs` copies it to `www/film/`.
   - **Where the car may be.** Every shot keeps the car right of 0.55 across and between 0.37 and 0.76 down the picture, which is what
