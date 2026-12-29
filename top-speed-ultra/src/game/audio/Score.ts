@@ -8,6 +8,9 @@
 //   a cross-fade is two gains and neither restarts. The loop's ends are found in the decoded sound (the first and last
 //   samples that are not silence), so whatever padding an AAC decoder leaves at either end is outside the loop.
 //   Decoded at 32 kHz where the browser can (an OfflineAudioContext): two thirds of the memory of 48 kHz.
+// - Heat 5 has a song of its own (owner, 2026-12-29: "a very upbeat edm fast paced soundtrack ... looped correctly so it can play
+//   infinitely while being in heat 5"): heat5Track.ts. It comes in from its first beat when the shout and the driver's line are
+//   done, the other two go under it, and it loops until Heat 5 is over. Not there (still loading, a file that fails): those two play on.
 // - Through the AudioEngine's context and its master volume (AudioEngine.scoreBus), under the engine and the siren. The
 //   context is the one the player's Start tap unlocked; it is suspended by a pause, and the music with it.
 // - A file that will not load or decode leaves silence: state 'failed', nothing thrown, nothing logged as an error.
@@ -17,6 +20,7 @@ import { bytesOf } from './bytes';
 const FADE_S = 2;                    // the cross-fade
 // each track's own level (Shadow Circuit is mastered about 7 dB hotter); 0.5 and 0.34 until 2026-12-07 (the owner: louder)
 const LEVEL = [0.85, 0.58];
+const HOT_LEVEL = 0.9;               // (measured: -13.1 LUFS as filed; about 1.5 dB over Shadow Circuit as it plays)
 const DECODE_HZ = 32000;
 
 export type ScoreState = 'off' | 'loading' | 'ready' | 'playing' | 'failed';
@@ -35,6 +39,11 @@ export class Score {
   private srcs: AudioBufferSourceNode[] = [];
   private gains: GainNode[] = [];
   private out: GainNode | null = null;
+  /** Heat 5's song: wanted now, how far in it is (0..1), and what plays it */
+  hot = false; h = 0;
+  private hotBuf: AudioBuffer | null = null; private hotLoop: [number, number] = [0, 0];
+  private hotJob: Promise<void> | null = null; private hotFailed = false;
+  private hotSrc: AudioBufferSourceNode | null = null; private hotGain: GainNode | null = null;
   private want = false;              // a Pursuit run is on and its music should be playing
   private job: Promise<void> | null = null;
   private gen = 0;
@@ -94,6 +103,38 @@ export class Score {
     }
   }
 
+  /** Heat 5 is near: its song, fetched and decoded once (nothing at volume 0) */
+  prepareHot() {
+    const ctx = this.engine.context;
+    if (!ctx || this.vol <= 0 || this.hotBuf || this.hotJob || this.hotFailed) return;
+    const gen = this.gen;
+    this.hotJob = (async () => {
+      let buf: AudioBuffer, len = 0;
+      if (this.fake) buf = this.fake(ctx, 2);
+      else {
+        const m = await import('./heat5Track'); len = m.HEAT5_LOOP_S;
+        let dec: BaseAudioContext = ctx;
+        try { const OC = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext; if (OC) dec = new OC(2, 1, DECODE_HZ); } catch { /* the page's own */ }
+        const bytes = await bytesOf(m.HEAT5_TRACK);
+        buf = await new Promise<AudioBuffer>((res, rej) => { const p = dec.decodeAudioData(bytes, res, rej); if (p && typeof p.then === 'function') p.then(res, rej); });
+      }
+      if (gen !== this.gen) return;
+      const [a, b] = loopOf(buf);
+      this.hotLoop = len && a + len <= buf.duration ? [a, a + len] : [a, b];      // (its bars are the measure, not where a decoder's padding fades)
+      this.hotBuf = buf;
+    })().then(() => { this.hotJob = null; }, () => { this.hotJob = null; this.hotFailed = true; });
+  }
+  /** Heat 5 is on and nobody talks: its song from the first beat; false: back to the chase's two */
+  setHot(on: boolean) {
+    this.hot = on;
+    const ctx = this.engine.context, buf = this.hotBuf;
+    if (!on || this.hotSrc || this.state !== 'playing' || !ctx || !this.out) return;
+    if (!buf) { this.prepareHot(); return; }
+    const t = ctx.currentTime + 0.03, g = ctx.createGain(), s = ctx.createBufferSource(), [a, b] = this.hotLoop;
+    g.gain.setValueAtTime(HOT_LEVEL, t); s.buffer = buf; s.loop = true; s.loopStart = a; s.loopEnd = b;
+    s.connect(g); g.connect(this.out); s.start(t, a); this.hotSrc = s; this.hotGain = g; this.srcs.push(s); this.h = 0.001;
+  }
+
   /** the music should be playing from now (the intro's second shot, or control): at once if it is ready, else when it is */
   play() {
     this.want = true;
@@ -118,13 +159,14 @@ export class Score {
     this.state = 'playing';
   }
   private fadeIn = 0;
-  private gainOf(i: number) { return LEVEL[i] * (i === 0 ? Math.cos(this.x * Math.PI / 2) : Math.sin(this.x * Math.PI / 2)); }
+  private gainOf(i: number) { return LEVEL[i] * Math.cos(this.h * Math.PI / 2) * (i === 0 ? Math.cos(this.x * Math.PI / 2) : Math.sin(this.x * Math.PI / 2)); }
 
   /** which track the chase calls for: 0 the police far off, 1 closing in or the Busted meter rising */
   setIntensity(k: 0 | 1) { this.target = k; }
   /** each frame of the drive: the cross-fade moves toward its target, FADE_S from one track to the other, equal power */
   update(dt: number) {
     if (this.state !== 'playing') { this.x = this.target; return; }
+    this.heat(dt);
     if (this.fadeIn > 0) { this.fadeIn -= dt; if (this.fadeIn > 0 && this.x === this.target) return; }
     if (this.x === this.target) return;
     const step = dt / FADE_S;
@@ -133,15 +175,24 @@ export class Score {
     for (let i = 0; i < 2; i++) { const g = this.gains[i].gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(this.gainOf(i), ctx.currentTime, 0.04); }
   }
 
+  /** Heat 5's song over the other two: they are gone in a third of a second as it hits; leaving Heat 5 it fades over FADE_S */
+  private heat(dt: number) {
+    const ctx = this.engine.context, to = this.hot && this.hotSrc ? 1 : 0; if (!ctx || this.h === to) return;
+    this.h = to ? Math.min(1, this.h + dt / 0.35) : Math.max(0, this.h - dt / FADE_S);
+    for (let i = 0; i < 2; i++) { const g = this.gains[i]?.gain; if (g) { g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(this.gainOf(i), ctx.currentTime, 0.04); } }
+    if (!to) this.hotGain?.gain.setTargetAtTime(HOT_LEVEL * Math.sin(this.h * Math.PI / 2), ctx.currentTime, 0.04);
+    if (!to && this.h === 0 && this.hotSrc) { try { this.hotSrc.stop(ctx.currentTime + 0.3); } catch { /* it had ended */ } this.hotSrc = this.hotGain = null; }
+  }
+
   /** the run is over (or left): the music fades out over `fade` seconds and stops; the decoded tracks are kept for a retry */
   stop(fade = 0) {
-    this.want = false; this.target = 0;
+    this.want = this.hot = false; this.target = 0;
     this.halt(fade);
     if (this.state === 'playing') this.state = 'ready';
   }
   private halt(fade: number) {
     const ctx = this.engine.context, out = this.out, srcs = this.srcs;
-    this.out = null; this.srcs = []; this.gains = [];
+    this.out = null; this.srcs = []; this.gains = []; this.hotSrc = this.hotGain = null; this.h = 0;
     if (!ctx || !out) return;
     const t = ctx.currentTime;
     out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + Math.max(0.03, fade));
@@ -152,7 +203,7 @@ export class Score {
   free() {
     this.gen++;
     this.halt(0);
-    this.bufs = [null, null]; this.want = false; this.x = 0; this.target = 0;
+    this.bufs = [null, null]; this.hotBuf = null; this.hot = this.hotFailed = false; this.want = false; this.x = 0; this.target = 0;
     if (this.state !== 'loading') this.state = 'off';
   }
 }

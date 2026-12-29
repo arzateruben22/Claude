@@ -38,6 +38,7 @@ export const SIRENS = [
 export const ROTOR = [0, 0, 0, 0.24, 0.95, 1.1] as const;     // the helicopter's level by heat (the news one far off at Heat 3)
 const RADIO = 0.36;                        // the police radio's level
 export const STEP_BACK = 0.2;              // what is left of everything else under the shout (-14 dB)
+const ANSWER = 0.8, ANSWER_BACK = 0.35;     // the driver's line after it: its level, and what is left of everything else under it (-9 dB)
 const HOT = 6;                             // how hard the made voice is driven when it has to shout
 const ROTOR_HZ = 11.5;                     // blade beats a second
 /** how loud a siren is this far away (m): full beside you, a third at 100 m, a murmur when none is in sight */
@@ -57,6 +58,22 @@ export class PursuitSound {
   private readonly clips = new Map<string, AudioBuffer>(); private playing: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private quiet = true; private talk = 0; private boomed = 0; private wasNear = -1; private rel = 0;
   dead = false;
+  /** who is driving, for the answer to Heat 5's shout (owner, 2026-12-29: "a very cool, cocky, confident way of saying ... Pa Que Sepan",
+   *  then "we'll leave it just for Chad"): radio/heat5-<driver>.mp3, right after the radio's own, over the rest of the mix. No file: no line */
+  driver = '';
+  private answer: { src: AudioBufferSourceNode; gain: GainNode; end: number } | null = null;
+  /** s until the driver has said it (0: nobody is) */
+  get answering() { return this.answer ? Math.max(0, this.answer.end - this.ctx.currentTime) : 0; }
+  private reply(at: number) {
+    const clip = this.clips.get('heat5-' + this.driver); if (!clip) return;
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain(), R = this.over.rest, end = at + clip.duration;
+    gain.gain.value = ANSWER; src.buffer = clip; src.connect(gain); gain.connect(this.over.to); src.start(at); this.answer = { src, gain, end };
+    R.setTargetAtTime(ANSWER_BACK, at - 0.05, 0.05); R.setTargetAtTime(1, end, 0.12);
+  }
+  private hushAnswer() {
+    const a = this.answer, t = this.ctx.currentTime; this.answer = null; if (!a || a.end < t) return;
+    a.gain.gain.setTargetAtTime(0, t, 0.012); try { a.src.stop(t + 0.1); } catch { /* it had ended */ }
+  }
   said: { id: string; clip: boolean; secs: number; shout: boolean }[] = [];     // (tests)
 
   constructor(private readonly ctx: BaseAudioContext, bus: AudioNode, noise: AudioBuffer, private readonly over: Over) {
@@ -164,7 +181,8 @@ export class PursuitSound {
   }
   /** the radio says a line: at most `show` s of it, clicks and all; `shout`: over everything, `wait` s from now (the page's sound is still coming up). Returns how long it talks (s). */
   say(id: string, from: string, text: string, show: number, shout = false, wait = 0) {
-    if (this.dead) return 0;
+    if (this.dead || (!shout && this.answering > 0)) return 0;      // (the driver is talking: the line is on the screen)
+    this.hushAnswer();
     const t = this.ctx.currentTime, V = this.voiceG.gain, H = this.hiss.gain, S = this.stat.gain, P = this.voice.frequency, A = this.form1.frequency, B = this.form2.frequency;
     for (const p of [V, H, S, P, A, B]) p.cancelScheduledValues(t);
     V.setTargetAtTime(0, t, 0.005); H.setTargetAtTime(0, t, 0.005);
@@ -176,7 +194,7 @@ export class PursuitSound {
     if (clip && shout) {     // (it has its own clicks and static, so it starts now, with the fifth star)
       S.setTargetAtTime(0, t, 0.005);
       this.play(clip, this.shout, t + wait);
-      return done(wait + clip.duration);
+      const secs = done(wait + clip.duration); if (id === 'heat5') this.reply(t + secs + 0.3); return secs;
     }
     const open = 0.16; let secs = 0;
     if (clip) {
@@ -203,7 +221,7 @@ export class PursuitSound {
     if (this.quiet || this.dead) return; this.quiet = true; this.talk = this.boomed = 0; const t = this.ctx.currentTime;
     for (const s of this.sirens) { s.gain.gain.cancelScheduledValues(t); s.gain.gain.setTargetAtTime(0, t, 0.08); }
     for (const g of [this.rotor, this.roar, this.rush, this.rims, this.humG, this.voiceG, this.hiss, this.stat]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.06); }
-    this.cut(); this.clear(0);
+    this.cut(); this.hushAnswer(); this.clear(0);
   }
   /** the run is left: its voices stop, so a menu or Free Drive pays nothing for them */
   dispose() {
