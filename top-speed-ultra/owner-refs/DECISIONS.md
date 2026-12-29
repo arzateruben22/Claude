@@ -2713,3 +2713,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   rebuilds stay stopped, kept on their branches), and the hands work narrows to Chad and Luna, now.
 - ~4:03 PM PT: "And finish up the home screen". Read as: the main menu with its film (the cinematic night drive at the top,
   the music starting with the menu). That is the menu film job (wf_35d667a0-430), which continues; it joins as soon as it is done.
+- ~4:12 PM PT, on Chad's round 2 sheet: "Take off the diamond ear rings from Chad and make his hair more sleek and less poofy".
+  This replaces the four-view picture on those two points: no earrings; hair lower, tighter to the head, slicked back.
