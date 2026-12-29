@@ -8,7 +8,8 @@
 //   the face     a mask lofted ring by ring from under the chin to the hairline: square jaw, flat chin, nose, brow, lips
 //   the skull    one loft from the collar up the thick neck and the back of the head to the crown, dark where hair is; its
 //                sides and back fade into the skin (painted: sculpt-skin.ts)
-//   the hair     thick overlapping locks, each a curve traced over the picture and laid on the hair's outer shape
+//   the hair     strands combed straight back from a side parting, each laid on the hair's outer shape (until round 3, 2026-12-28: thick overlapping
+//                locks, each a curve traced over the picture; git 8eb176bf2)
 //   the rest     slabs of brow, slim wide glasses, ears (square-cut stones in them until 2026-12-28, round 3: "Take off the diamond ear rings from Chad")
 import * as THREE from 'three';
 import type { MeshBuild, V3 } from './geo';
@@ -40,8 +41,8 @@ function at(T: number[][], y: number, k: number): number {
  */
 export interface HeadShape {
   mask: number[][]; faceSquare: number; nose: number[][]; lips: number; hull: number[][]; hairSquare: number; locks: Lock[]; curl: V3[] | null; brows: number[][]; glasses: boolean; studs: boolean;
-  /** the fuller outer shape the locks were traced on, when the hair is worn closer than that (each lock keeps its direction from the head's middle) */
-  traced?: number[][];
+  /** the hair combed straight back from a side parting, strand by strand (then `locks` and `curl` are not worn) */
+  comb?: Comb;
 }
 /** the shape being built (set by sculptedHead) */
 let S: HeadShape;
@@ -187,13 +188,10 @@ function mask(M: MeshBuild, f: SculptFit, lod: Lod, _t: SculptTones) {
 }
 
 // ------------------------------------------------------------------------------------------------ the neck, the skull, the hair's outer shape
-/** y; half the width; how far forward; how far back: the neck, then the hair's silhouette from the picture's front, side and back */
-/** (owner, 2026-12-28, round 3: "make his hair more sleek and less poofy") the picture's own silhouette, the big swept-back quiff: the locks were traced on
- *  it and are still told where to run by it (HeadShape.traced) */
-const HULL_FULL = [[-60, 97, 92, -94], [-20, 94, 90, -93], [15, 92, 86, -93], [38, 93, 78, -93], [58, 95, 71, -94], [78, 97, 70, -98], [92, 99, 74, -102], [108, 99, 80, -110], [125, 102, 87, -119], [145, 106, 93, -130], [165, 114, 100, -139], [185, 128, 107, -146], [205, 145, 118, -151], [225, 153, 140, -149], [245, 156, 160, -143], [265, 152, 171, -132], [285, 141, 175, -119], [305, 122, 168, -103], [325, 90, 152, -80], [340, 60, 132, -50], [350, 34, 108, -14], [355, 6, 60, 40]];
-/** and the hair as he wears it from round 3, combed back close to the skull: the same neck and nape (the rows up to the ears are the picture's), then 3 to 4 cm
- *  less wide at the sides, 2 to 3 cm less forward over the forehead, 1 to 2 less at the back of the head and its top 3 cm lower */
-const HULL = [...HULL_FULL.slice(0, 10), [165, 109, 100, -135], [185, 111, 107, -138], [205, 113, 118, -139], [225, 115, 136, -136], [245, 116, 147, -129], [265, 112, 150, -118], [285, 101, 145, -102], [302, 83, 130, -80], [314, 63, 108, -56], [322, 36, 76, -22], [325, 6, 44, 24]];
+/** y; half the width; how far forward; how far back: the neck and the nape from the picture's front, side and back (the rows up to the ears), then the hair's
+ *  outer shape as he wears it from round 3 (owner, 2026-12-28: "make his hair more sleek and less poofy"), close to the skull: against the picture's big
+ *  swept-back quiff (git 8eb176bf2) about 4 cm less wide a side, 3 cm less forward over the forehead, 1 to 2 cm less at the back, the top 3 cm lower */
+const HULL = [[-60, 97, 92, -94], [-20, 94, 90, -93], [15, 92, 86, -93], [38, 93, 78, -93], [58, 95, 71, -94], [78, 97, 70, -98], [92, 99, 74, -102], [108, 99, 80, -110], [125, 102, 87, -119], [145, 106, 93, -130], [165, 109, 100, -135], [185, 111, 107, -138], [205, 113, 118, -139], [225, 115, 136, -136], [245, 116, 147, -129], [265, 112, 150, -118], [285, 101, 145, -102], [302, 83, 130, -80], [314, 63, 108, -56], [322, 36, 76, -22], [325, 6, 44, 24]];
 const P_HAIR = 2.25;
 /** how much slimmer than the picture he was traced from the hair is worn on the narrower face */
 /** how far off the face's side the close hair stays, by level of detail (the coarser the mesh, the more its flats cut the corner) */
@@ -202,7 +200,7 @@ let level: Lod = 0;
 const SLIM = 0.045, slim = (y: number, z: number) => 1 - SLIM * smooth(170, 225, y) - 0.13 * smooth(40, 95, z) * smooth(245, 205, y) * smooth(150, 190, y);
 const slimmer = (p: V3): V3 => {
   const [x0, y, z] = p, x = x0 * slim(y, z);
-  if (!S.traced || y < 196 || y > 270 || z < -64 || z > 96) return [x, y, z];
+  if (!S.comb || y < 196 || y > 270 || z < -64 || z > 96) return [x, y, z];
   // (worn close, the hair's own shape would run inside the cropped hair of the temples, which is the face's side as the mask builds it, back to behind the
   //  ear: there it goes round the face, just off it)
   const ym = Math.min(y, 258), e = square(ym), side = at(S.mask, ym, 1) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z) / at(S.mask, ym, 2), e)), 1 / e);
@@ -258,79 +256,63 @@ function skull(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
 /** a point traced from the picture: the view (f front, l his left side, r his right side, b the back, t from above in x and z)
  *  and its pixel there; then how far off the hair's outer shape it runs */
 type Tr = ['f' | 'l' | 'r' | 'b' | 't', number, number, number?];
-interface Lock { w: number; off?: number; p: Tr[]; tip?: number; near?: boolean; lit?: number }
+interface Lock { w: number; off?: number; p: Tr[]; tip?: number; near?: boolean; lit?: number;
+  /** in place of traced points: the points it runs through, on the hair's shape; whether it starts on the front hairline */
+  g?: V3[]; front?: boolean;
+  /** not hair: the scalp that shows along a parting, as a thin flat band */
+  scalp?: boolean }
 function traced([v, a, b, off]: Tr): { p: V3; off: number } {
   let o: V3, d: V3;
   if (v === 'f') { o = [a - 208, 380 - b, 260]; d = [0, 0, -1]; } else if (v === 'l') { o = [230, 380 - b, 1582 - a]; d = [-1, 0, 0]; }
   else if (v === 'r') { o = [-230, 825 - b, a - 194]; d = [1, 0, 0]; } else if (v === 'b') { o = [671 - a, (825 - b) * 0.985, -260]; d = [0, 0, 1]; }
   else { o = [a, 400, b]; d = [0, -1, 0]; }
-  let best = 1e9, q: V3 = o; const H = S.traced ?? S.hull;
+  let best = 1e9, q: V3 = o; const H = S.hull;
   for (let s = 0; s < 260; s += 2) { const p: V3 = [o[0] + d[0] * s, o[1] + d[1] * s, o[2] + d[2] * s], g = hullF(p[0], p[1], p[2], H); if (g < best) { best = g; q = p; } if (g < 0) break; }
   return { p: onHull(q, 0, H).p, off: off ?? 0 };
 }
-const LOCKS: Lock[] = [
-  // the front, up out of the parting and across to his right in long waves
-  { w: 18, off: 9, p: [['f', 236, 138], ['f', 252, 104], ['f', 240, 62], ['f', 200, 36], ['f', 158, 38], ['f', 122, 60, -10]] },
-  { w: 16, off: 8, p: [['f', 226, 140], ['f', 236, 102], ['f', 208, 62], ['f', 166, 52], ['f', 124, 66], ['f', 94, 80, -10]] },
-  { w: 12, off: 9, tip: 0.05, p: [['f', 222, 141], ['f', 222, 108], ['f', 194, 82], ['f', 152, 84], ['f', 112, 91], ['f', 88, 91, 2], ['f', 74, 84, 4], ['f', 74, 70, 5]] },
-  { w: 12, off: 7, p: [['f', 214, 141], ['f', 196, 108], ['f', 160, 98], ['f', 124, 106], ['f', 90, 116], ['f', 62, 106]] },
-  { w: 12.5, off: 8, p: [['f', 200, 140], ['f', 170, 114], ['f', 134, 114], ['f', 100, 127], ['f', 70, 134], ['f', 50, 124]] },
-  { w: 11, off: 6, p: [['f', 176, 138], ['f', 140, 126], ['f', 106, 136], ['f', 74, 149], ['f', 50, 146]] },
-  { w: 10, off: 5, p: [['f', 142, 138], ['f', 112, 142], ['f', 84, 158], ['f', 58, 164]] },
-  // and to his left, over and down
-  { w: 15, off: 6, p: [['f', 236, 139], ['f', 268, 104], ['f', 274, 70], ['t', 56, 60], ['t', 40, 0], ['t', 10, -60]] },
-  { w: 13, off: 4, p: [['f', 242, 138], ['f', 284, 104], ['f', 296, 76], ['t', 92, 60], ['t', 92, 10], ['t', 70, -60]] },
-  { w: 13, off: 8, p: [['f', 244, 138], ['f', 284, 98], ['f', 312, 76], ['f', 338, 84], ['f', 352, 104]] },
-  { w: 12, off: 9, p: [['f', 250, 137], ['f', 290, 108], ['f', 322, 96], ['f', 348, 112], ['f', 360, 134]] },
-  { w: 11.5, off: 7, p: [['f', 262, 135], ['f', 300, 117], ['f', 332, 118], ['f', 354, 138], ['f', 359, 156]] },
-  { w: 10.5, off: 5, p: [['f', 282, 134], ['f', 312, 130], ['f', 338, 142], ['f', 354, 164]] },
-  { w: 9, off: 3, p: [['f', 304, 137], ['f', 326, 150], ['f', 344, 172]] },
-  // the top, waves that turn back over the crown
-  { w: 18, off: 2, p: [['t', 70, 74], ['t', 24, 86], ['t', -26, 66], ['t', -66, 38], ['t', -76, -10], ['t', -56, -56]] },
-  { w: 17, off: 2, p: [['t', 80, 40], ['t', 36, 40], ['t', -8, 12], ['t', -34, -28], ['t', -34, -84]] },
-  { w: 16, off: 1, p: [['t', 84, 14], ['t', 50, -6], ['t', 16, -40], ['t', 0, -90]] },
-  { w: 19, off: 7, p: [['t', 72, 90], ['t', 36, 108], ['t', -14, 100], ['t', -62, 84], ['t', -96, 44], ['t', -96, -14], ['t', -66, -66]] },
-  { w: 19, off: 8, p: [['t', 78, 56], ['t', 40, 66], ['t', 0, 42], ['t', -36, 16], ['t', -52, -26], ['t', -44, -78], ['b', 684, 560]] },
-  { w: 15, off: 5, p: [['t', 82, 26], ['t', 52, 28], ['t', 14, -4], ['t', -12, -46], ['t', -14, -96], ['b', 694, 570]] },
-  { w: 15, off: 5, p: [['t', 88, 8], ['t', 64, -22], ['t', 34, -70], ['b', 660, 520], ['b', 684, 590]] },
-  // his left side
-  { w: 13.5, off: 7, p: [['l', 1450, 104], ['l', 1500, 72], ['l', 1555, 62], ['l', 1612, 76], ['l', 1662, 98], ['l', 1702, 134], ['l', 1722, 176]] },
-  { w: 12, off: 10, tip: 0.04, p: [['l', 1440, 128], ['l', 1456, 103], ['l', 1492, 94], ['l', 1532, 103], ['l', 1566, 122], ['l', 1602, 136], ['l', 1640, 134], ['l', 1668, 120, 7]] },
-  { w: 9.5, off: 7, p: [['l', 1446, 132], ['l', 1474, 116], ['l', 1512, 122], ['l', 1550, 136], ['l', 1600, 148], ['l', 1644, 144]] },
-  { w: 9.5, off: 5, p: [['l', 1470, 136], ['l', 1502, 134], ['l', 1542, 145], ['l', 1584, 152], ['l', 1628, 150], ['l', 1672, 172], ['l', 1700, 210]] },
-  { w: 8.5, off: 4, tip: 0.05, p: [['l', 1486, 147], ['l', 1524, 155], ['l', 1572, 160], ['l', 1616, 155], ['l', 1654, 170], ['l', 1684, 206, -3], ['l', 1694, 240, -9]] },
-  { w: 14, off: 6, p: [['l', 1504, 58], ['l', 1552, 43], ['l', 1602, 44], ['l', 1652, 64], ['l', 1696, 98], ['l', 1722, 144], ['l', 1726, 190]] },
-  { w: 11, off: 3, p: [['l', 1546, 78], ['l', 1592, 102], ['l', 1640, 120], ['l', 1688, 152], ['l', 1710, 204]] },
-  { w: 9, off: 2, tip: 0.04, p: [['l', 1642, 152], ['l', 1680, 184], ['l', 1692, 226, -4], ['l', 1690, 254, -9]] },
-  // his right side
-  { w: 13, off: 6, p: [['r', 346, 520], ['r', 300, 500], ['r', 256, 486], ['r', 210, 474], ['r', 166, 481], ['r', 130, 506], ['r', 98, 534]] },
-  { w: 13, off: 8, p: [['r', 356, 532], ['r', 322, 531], ['r', 282, 526], ['r', 240, 508], ['r', 196, 493], ['r', 150, 501], ['r', 110, 526], ['r', 76, 562], ['r', 54, 604]] },
-  { w: 12.5, off: 10, p: [['r', 360, 548], ['r', 326, 553], ['r', 286, 556], ['r', 250, 545], ['r', 214, 521], ['r', 170, 511], ['r', 126, 521], ['r', 82, 553], ['r', 54, 602], ['r', 54, 642]] },
-  { w: 9, off: 7, p: [['r', 344, 566], ['r', 306, 569], ['r', 268, 570], ['r', 236, 562, -2], ['r', 206, 550, -10]] },
-  { w: 12, off: 7, p: [['r', 226, 552], ['r', 176, 548], ['r', 130, 560], ['r', 92, 588], ['r', 68, 632], ['r', 66, 672]] },
-  { w: 10.5, off: 8, p: [['r', 300, 581], ['r', 240, 575], ['r', 184, 577], ['r', 138, 593], ['r', 106, 622], ['r', 94, 662]] },
-  { w: 9, off: 2, tip: 0.04, p: [['r', 288, 591], ['r', 240, 591], ['r', 192, 597], ['r', 150, 612, -4], ['r', 122, 634, -9]] },
-  // the back, down from both sides to a V
-  { w: 13, off: 8, p: [['b', 618, 502], ['b', 650, 488], ['b', 692, 492], ['b', 714, 518], ['b', 716, 560], ['b', 706, 610], ['b', 700, 656]] },
-  { w: 14, off: 7, p: [['b', 598, 484], ['b', 606, 514], ['b', 632, 548], ['b', 664, 576], ['b', 688, 610], ['b', 696, 656], ['b', 690, 694]] },
-  { w: 13, off: 6, p: [['b', 574, 494], ['b', 590, 534], ['b', 624, 568], ['b', 656, 602], ['b', 676, 642], ['b', 684, 686]] },
-  { w: 11, off: 9, tip: 0.05, p: [['b', 548, 520], ['b', 558, 556], ['b', 592, 579], ['b', 636, 580, 4]] },
-  { w: 10, off: 8, tip: 0.05, p: [['b', 524, 548], ['b', 520, 580], ['b', 542, 592], ['b', 574, 584, 4]] },
-  { w: 11.5, off: 5, p: [['b', 556, 592], ['b', 608, 600], ['b', 642, 626], ['b', 664, 662], ['b', 672, 694]] },
-  { w: 11, off: 4, p: [['b', 530, 602, -13], ['b', 560, 612, -2], ['b', 598, 638], ['b', 624, 676]] },
-  { w: 9, off: 3, p: [['b', 548, 626, -14], ['b', 556, 640, -4], ['b', 586, 668]] },
-  { w: 12, off: 4, p: [['b', 622, 522], ['b', 652, 534], ['b', 680, 566], ['b', 695, 612]] },
-  { w: 12.5, off: 9, tip: 0.06, p: [['b', 690, 482], ['b', 734, 490], ['b', 762, 518], ['b', 764, 542], ['b', 750, 555, 4]] },
-  { w: 12, off: 5, p: [['b', 750, 510], ['b', 742, 548], ['b', 724, 586], ['b', 710, 626], ['b', 702, 668]] },
-  { w: 12.5, off: 8, p: [['b', 790, 540], ['b', 764, 570], ['b', 730, 598], ['b', 710, 636], ['b', 700, 684]] },
-  { w: 12, off: 7, p: [['b', 818, 572], ['b', 784, 592], ['b', 748, 614], ['b', 726, 648], ['b', 712, 690]] },
-  { w: 11, off: 5, p: [['b', 812, 610, -13], ['b', 792, 626, -2], ['b', 758, 652], ['b', 736, 690]] },
-  { w: 9, off: 3, p: [['b', 794, 630, -14], ['b', 776, 648, -4], ['b', 754, 682]] },
-];
-/** the curl that falls on the forehead, its depth given: (x, y, z) */
-const CURL: V3[] = [[14, 252, 147], [4, 266, 151], [-14, 270, 152], [-30, 262, 150], [-38, 246, 142], [-37, 230, 145], [-29, 218, 150], [-18, 212, 153]];
+/** Hair combed straight back (HeadShape.comb; round 3's target pictures, owner-refs/images/chatgpt-launch-2026-12-28/11-chad-hair: "combed straight back from a
+ *  clean side parting, low and tight to the skull with visible fine comb lines ... a sharp line where [the fade] meets the top ... no loose lock on the
+ *  forehead"). `front` strands start along the front hairline, `temple` more down each temple's edge; each runs back over the hair's shape, falling `slope` for
+ *  every unit back, so it lies level along the side and turns down the back of the head, and ends on the line over the fade (`edge`: its height at the temple,
+ *  and the lowest it goes, behind the ear). The parting: `part` degrees round to his left one strand is left out from the hairline to the crown. `w`: a
+ *  strand's half-width; `rise`: how high it stands for its width */
+interface Comb { front: number; temple: number; slope: number; edge: [number, number]; part: number; w: number; rise: number }
+const COMBED: Comb = { front: 27, temple: 4, slope: 0.16, edge: [205, 168], part: 28, w: 6.4, rise: 0.45 };
+/** how wide the hair's outer shape is at a height and a depth */
+const hullX = (y: number, z: number) => { const zf = at(S.hull, y, 2), zb = at(S.hull, y, 3); return at(S.hull, y, 1) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z - (zf + zb) / 2) / ((zf - zb) / 2), S.hairSquare)), 1 / S.hairSquare); };
+/** where the temple's edge of the hair is (z), and the front hairline's height */
+const TEMPLE_Z = 92, HAIRLINE = 243;
+function combed(c: Comb): Lock[] {
+  /** how many steps back from the hairline the parting runs */
+  const PART = 13;
+  const out: Lock[] = [], edge = (z: number) => Math.max(c.edge[1], c.edge[0] - c.slope * (TEMPLE_Z - z)), STEP = 12;
+  /** one strand from its root, as the points it runs through; `skip`: without its first steps */
+  const run = (root: V3, skip = 0): V3[] => {
+    const g: V3[] = []; let h = onHull(root);
+    for (let k = 0; k < 64; k++) {
+      if (k >= skip) g.push(h.p);
+      if (k && h.p[1] < edge(h.p[2])) break;
+      const l0 = Math.hypot(...h.n) || 1, n: V3 = [h.n[0] / l0, h.n[1] / l0, h.n[2] / l0];
+      // (back along the hair's shape: up it where it faces forward, down it where it faces back, and falling a little all the way)
+      const up = 1.3 * n[2] - c.slope, d = up * n[1] - n[2], t: V3 = [-d * n[0], up - d * n[1], -1 - d * n[2]], l = Math.hypot(...t) || 1;
+      h = onHull([h.p[0] + (t[0] / l) * STEP, h.p[1] + (t[1] / l) * STEP, h.p[2] + (t[2] / l) * STEP]);
+    }
+    return g;
+  };
+  const lay = (g: V3[], front: boolean, i: number) => { if (g.length > 2) out.push({ w: c.w * (0.94 + 0.03 * ((i * 7) % 5)), off: i % 2 ? 1.1 : 0, p: [], g, front, tip: 0.5 }); };
+  // the front hairline, from his right temple round to his left; the angle its ends are at
+  const reach = Math.atan2(hullX(HAIRLINE, TEMPLE_Z), TEMPLE_Z - C0[2]), parted = Math.round((0.5 + (c.part * Math.PI) / 180 / (2 * reach)) * (c.front - 1));
+  for (let i = 0; i < c.front; i++) {
+    const a = lerp(-reach, reach, i / (c.front - 1));
+    const root: V3 = [Math.sin(a) * 200, C0[1] + 0.125 * 200, C0[2] + Math.cos(a) * 200];
+    lay(run(root, i === parted ? PART : 0), i !== parted, i);
+    if (i === parted) out.push({ w: 2.1, off: -0.2, p: [], g: run(root).slice(0, PART + 2), front: true, tip: 0.2, scalp: true });
+  }
+  for (const sd of [1, -1]) for (let i = 0; i < c.temple; i++) { const y = lerp(HAIRLINE - 8, c.edge[0] + 4, c.temple > 1 ? i / (c.temple - 1) : 0); lay(run([sd * hullX(y, TEMPLE_Z), y, TEMPLE_Z]), false, c.front + i); }
+  return out;
+}
 
-/** (round 3) how the locks lie now that the hair is combed back close: how wide a lock is against the picture's and each of its two strands against the
+/** (round 3) how traced locks lie on hair worn close: how wide a lock is against the picture's and each of its two strands against the
  *  lock (they overlap a little), how far apart the two are (in a strand's half-widths), how high a strand stands for its width (the picture's: 0.5),
  *  what is left of a lock's own lift off the hair (times, less), and how deep its root and its end tuck in (the front's roots, the others', the ends) */
 const COMB = { wide: 0.8, strand: 0.56, apart: 0.9, rise: 0.24, off: [0.3, 1.2], tuck: [6, 10, 6] };
@@ -343,12 +325,12 @@ const crv = (P: V3[], t: number): V3 => {
 function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
   const dark = rgb(t.hair), lit = rgb(t.sheen), nAcross = [4, 2, 2][lod], arcs = Array.from({ length: nAcross + 1 }, (_, k) => -1 + (2 * k) / nAcross);
   /** one lock: its middle line, the way out along it, its half-width, how much it stands up */
-  const lock = (n: number, mid: (s: number) => { p: V3; n: V3 }, w0: number, tip: number, root: number, seed: number, glow = 1, side = 0) => {
+  const lock = (n: number, mid: (s: number) => { p: V3; n: V3 }, w0: number, tip: number, root: number, seed: number, glow = 1, side = 0, rise = COMB.rise, paint?: RGB) => {
     const St = Array.from({ length: n + 1 }, (_, i) => mid(i / n)), grid: V3[][] = [], ks: number[][] = [];
     for (let i = 0; i <= n; i++) {
       const s = i / n, a = St[Math.max(0, i - 1)].p, b = St[Math.min(n, i + 1)].p, N = St[i].n, T: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...T) || 1;
       let B: V3 = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]]; const l = Math.hypot(...B) || 1; B = [B[0] / l, B[1] / l, B[2] / l]; void L;
-      const w = w0 * lerp(root, 1, smooth(0, 0.28, s)) * lerp(tip, 1, Math.pow(1 - smooth(0.5, 1, s), 0.8)), h = Math.min(w, w0) * COMB.rise;
+      const w = w0 * lerp(root, 1, smooth(0, 0.28, s)) * lerp(tip, 1, Math.pow(1 - smooth(0.5, 1, s), 0.8)), h = Math.min(w, w0) * rise;
       // (`side`: one of the two strands a lock is combed into, half a lock to that side of its middle line)
       grid.push(arcs.map((v0) => { const v = v0 + side * COMB.apart, c = Math.pow(Math.max(0, 1 - v0 * v0), 0.62), o = h * c * (1 + 0.16 * v0) - h * 0.42; return slimmer([St[i].p[0] + B[0] * w * v + N[0] * o, St[i].p[1] + B[1] * w * v + N[1] * o, St[i].p[2] + B[2] * w * v + N[2] * o]); }));
       ks.push(arcs.map(() => s));
@@ -358,24 +340,27 @@ function locks(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
       bone: f.head, flip: true, rough: HAIR_ROUGH,
       color: (i, j) => {
         const v = arcs[j], s = ks[i][0], crest = Math.pow(clamp(1 - Math.abs(v - 0.12) / 0.95), 0.9), sheen = 0.28 + 0.72 * Math.exp(-(((s - 0.42 - 0.18 * (shift - 0.5)) / 0.26) ** 2));
-        return mul(mix(dark, lit, crest * sheen * glow), 0.5 + 0.5 * Math.min(1, crest * 2.4));
+        return paint ?? mul(mix(dark, lit, crest * sheen * glow), 0.5 + 0.5 * Math.min(1, crest * 2.4));
       },
       uv: () => cellUV.lock(grid, ks, shift),
     });
   };
-  S.locks.forEach((k, q) => {
-    if (lod === 2 && q % 3 !== 0) return;
-    const pts = k.p.map(traced), P = pts.map((p) => p.p), O = pts.map((p): V3 => [p.off, 0, 0]);
+  (S.comb ? combed(S.comb) : S.locks).forEach((k, q) => {
+    if (lod === 2 && q % (k.g ? 2 : 3) !== 0) return;
+    const pts = k.g ? k.g.map((p) => ({ p, off: 0 })) : k.p.map(traced), P = pts.map((p) => p.p), O = pts.map((p): V3 => [p.off, 0, 0]), front = k.g ? !!k.front : k.p[0][0] === 'f';
     let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
-    const n = lod === 0 ? clamp(Math.round(len / 11), 8, 26) : lod === 1 ? clamp(Math.round(len / 24), 5, 12) : 4, off = (k.off ?? 4) * COMB.off[0] - COMB.off[1];
+    const n = lod === 0 ? clamp(Math.round(len / 11), 8, 26) : lod === 1 ? clamp(Math.round(len / 24), 5, 12) : 4, off = k.g ? k.off ?? 0 : (k.off ?? 4) * COMB.off[0] - COMB.off[1];
     // (a point's own lift off the hair, where the picture's lock flicked up, is combed down with the rest; where it tucks in, it still does)
     const own = (s: number) => { const o = crv(O, s)[0]; return o > 0 ? o * COMB.off[0] / 0.85 : o; };
-    const mid = (s: number) => onHull(crv(P, s), off + own(s) - (k.p[0][0] === 'f' ? COMB.tuck[0] : COMB.tuck[1]) * (1 - smooth(0, 0.16, s)) - (k.tip === undefined ? COMB.tuck[2] * smooth(0.6, 1, s) : 0));
-    // (near and mid: each lock as two finer strands side by side; far: one)
-    if (lod === 2) lock(n, mid, k.w * 1.75 * COMB.wide, k.tip ?? 0.1, k.p[0][0] === 'f' ? 0.55 : 0.3, q + 1, k.lit ?? 1);
-    else for (const side of [-1, 1]) lock(n, mid, k.w * 1.72 * COMB.wide * COMB.strand, k.tip ?? 0.1, k.p[0][0] === 'f' ? 0.55 : 0.3, q + 1 + (side > 0 ? 0.5 : 0), k.lit ?? 1, side);
+    const mid = (s: number) => onHull(crv(P, s), off + own(s) - (front ? COMB.tuck[0] : COMB.tuck[1]) * (1 - smooth(0, k.g ? Math.min(0.16, 40 / len) : 0.16, s)) - (k.g ? COMB.tuck[2] * smooth(1 - Math.min(0.3, 26 / len), 1, s) : k.tip === undefined ? COMB.tuck[2] * smooth(0.6, 1, s) : 0));
+    // (a combed strand: as it is, blunt where it ends over the fade; far: every other one, wider)
+    if (k.scalp) { if (lod < 2) lock(n, mid, k.w, k.tip ?? 0.2, 0.9, q + 1, 1, 0, 0.1, mix(rgb(t.skin), dark, 0.7)); }
+    else if (k.g) lock(n, mid, k.w * (lod === 2 ? 1.9 : 1), k.tip ?? 0.5, front ? 0.95 : 0.6, q + 1, k.lit ?? 1, 0, S.comb?.rise);
+    // (a traced lock, near and mid: two finer strands side by side; far: one)
+    else if (lod === 2) lock(n, mid, k.w * 1.75 * COMB.wide, k.tip ?? 0.1, front ? 0.55 : 0.3, q + 1, k.lit ?? 1);
+    else for (const side of [-1, 1]) lock(n, mid, k.w * 1.72 * COMB.wide * COMB.strand, k.tip ?? 0.1, front ? 0.55 : 0.3, q + 1 + (side > 0 ? 0.5 : 0), k.lit ?? 1, side);
   });
-  if (S.curl) lock([22, 11, 5][lod], (s) => { const p = crv(S.curl!, s), n: V3 = [-0.25 * (1 - s), 0.12, 0.96]; return { p, n }; }, 8.5, 0.06, 0.6, 5, 0.6);
+  if (S.curl && !S.comb) lock([22, 11, 5][lod], (s) => { const p = crv(S.curl!, s), n: V3 = [-0.25 * (1 - s), 0.12, 0.96]; return { p, n }; }, 8.5, 0.06, 0.6, 5, 0.6);
 }
 
 // ------------------------------------------------------------------------------------------------ brows, glasses, ears, stones
@@ -467,8 +452,8 @@ function studs(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones) {
   });
 }
 
-/** Chad's (round 3, 2026-12-28: no stones in his ears; the hair combed back close, on HULL, its locks still traced on the picture's fuller HULL_FULL) */
-export const CHAD_HEAD: HeadShape = { mask: MASK, faceSquare: P_FACE, nose: NOSE, lips: 1, hull: HULL, hairSquare: P_HAIR, locks: LOCKS, curl: CURL, brows: BROWS, glasses: true, studs: false, traced: HULL_FULL };
+/** Chad's (round 3, 2026-12-28: no stones in his ears; the hair combed straight back close to the skull, COMBED on HULL, no lock on the forehead) */
+export const CHAD_HEAD: HeadShape = { mask: MASK, faceSquare: P_FACE, nose: NOSE, lips: 1, hull: HULL, hairSquare: P_HAIR, locks: [], curl: null, brows: BROWS, glasses: true, studs: false, comb: COMBED };
 export { at as rowAt, smooth as ease, lerp as between };
 export function sculptedHead(M: MeshBuild, f: SculptFit, lod: Lod, t: SculptTones, shape: HeadShape = CHAD_HEAD) {
   S = shape; level = lod;

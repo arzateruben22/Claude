@@ -192,7 +192,8 @@ export const LOOKS: Record<FaceId, Look> = {
   // single-breasted navy suit of one button, notched lapels.)
   // Round 3, 2026-12-28 (owner-refs/briefs/chad-closer-2026-12-28.md): "Take off the diamond ear rings from Chad and make his hair more sleek and
   // less poofy". No earrings at all (no `diamondStuds` here, so none on his block head in the crowd either; none on the sculpted head, sculpt.ts);
-  // the sculpted hair combed back close to the skull, lower and tighter, finer flatter glossier locks (sculpt.ts HULL, COMB, HAIR_ROUGH).
+  // the sculpted hair as the round's target pictures have it (owner-refs/images/chatgpt-launch-2026-12-28/11-chad-hair): combed straight back from a
+  // clean parting on his left, low and tight to the skull, fine glossy comb lines, no lock on the forehead (sculpt.ts HULL, COMBED, HAIR_ROUGH).
   chad: {
     id: 'chad', skin: 0xedb08f, fill: 0x14161b, sculpt: true,
     build: { H: 1.88, head: [0.2, 0.21, 0.2], torso: { w: 0.3, waist: 0.285, hip: 0.275, d: 0.17 }, arm: 0.11, frame: { upper: 0.184, fore: 0.156, stance: { hang: 6, fwd: -6, bend: 14, knees: 1, sit: 12 } } },
