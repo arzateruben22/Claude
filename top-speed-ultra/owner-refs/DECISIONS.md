@@ -2847,3 +2847,5 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   plays for Chad only; everyone else has the radio's shout, then the song).
 - **2026-12-29:** "Just drop the chad audio rn and as far as the website whatever you think is best" (Chad's Heat 5 line is out of the game for now, its
   takes kept in `owner-refs/audio/heat5-line-2026-12-29/`; the website goes online where the main chat thinks best: GitHub Pages, a repository of its own).
+- **2026-12-29:** "Continue then" (the store pictures: all 12 done, `images/chatgpt-launch-2026-12-28/19-store-final/{en,es-MX}`, 1290 x 2796, no see-through; waiting for the owner's yes.
+  01, 02 and 04 are the earlier captures, so 02 shows the police camera as it was before it was made smaller).
