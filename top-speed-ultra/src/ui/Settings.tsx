@@ -254,7 +254,7 @@ function Credits() {
       <div className="field"><b>Music</b>
         <p className="help">Pursuit's two tracks, "Shadow Briefing" and "Shadow Circuit", were made for the game by its creator with ElevenLabs. The Home screen's track, "Midnight Grid", was made the same way. Heat 5's shouted radio warning: our own words, AI voices by ElevenLabs. The radio's stations are original.</p></div>
       <div className="field"><b>Simulated, not live</b>
-        <p className="help">Traffic, weather, the clock and the venues' crowds are simulated. The cars, their badges and everything you see are the game's own.</p></div>
+        <p className="help">Traffic and weather are simulated, and so are the clock and the venues' crowds. The cars, their badges and everything you see are the game's own.</p></div>
       <div className="field"><b>Fonts</b>
         <p className="help">Under the SIL Open Font License 1.1 (<a href="https://openfontlicense.org" target="_blank" rel="noopener noreferrer">openfontlicense.org</a>):</p>
         <ul className="credits-list">{FONTS.map(([n, c]) => <li key={n}><b>{n}</b> · {c}</li>)}</ul></div>

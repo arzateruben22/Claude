@@ -806,7 +806,9 @@ void main() {
   // horizon: the fog's colour as it will reach the screen, so far things fade into the bottom band
   update(camera: THREE.Camera, w: RetroWorld, horizon: THREE.Color) {
     const u = this.u, day = w.daylight, overcast = Math.max(0, Math.min(1, (1 - w.saturation) / 0.15));
-    const sunY = w.sunDir.y, gold = day > 0.3 ? Math.min(1, 1.5 * Math.max(0, 1 - Math.max(0, sunY) / 0.3)) * day * (1 - overcast) : 0;
+    // (sunDir is the moon's under half daylight: with the clock running the gold has gone by then, not cut off on one frame)
+    const last = w.tone && w.tone.k > 0 ? THREE.MathUtils.smoothstep(day, 0.5, 0.66) : 1;
+    const sunY = w.sunDir.y, gold = day > 0.3 ? last * Math.min(1, 1.5 * Math.max(0, 1 - Math.max(0, sunY) / 0.3)) * day * (1 - overcast) : 0;
     u.uHorizon.value.copy(horizon);
     u.uZenith.value.copy(SKY.nightZenith).lerp(SKY.dayZenith, day).lerp(SKY.goldZenith, gold * 0.6).lerp(SKY.grey, overcast * 0.8);
     u.uHigh.value.copy(horizon).lerp(SKY.dayHigh, day * 0.7).lerp(u.uZenith.value, 0.25 + 0.4 * (1 - day)).lerp(SKY.grey, overcast * 0.7);
@@ -827,7 +829,7 @@ void main() {
     const tone = w.tone, tk = tone?.k ?? 0;
     u.uFoot.value = 0.05 * tk; u.uTop.value = 0.75 - 0.27 * tk;
     if (tone && tk > 0) {
-      const low = tk * Math.min(1, day * 2.5) * (1 - THREE.MathUtils.smoothstep(sunY, 0.1, 0.35)); u.uCloud.value.lerp(tone.low, 0.55 * low);
+      const low = tk * Math.min(1, day * 2.5) * (day > 0.5 ? 1 - THREE.MathUtils.smoothstep(sunY, 0.1, 0.35) : 1); u.uCloud.value.lerp(tone.low, 0.55 * low);
       u.uZenith.value.lerp(tone.top, tk); u.uHigh.value.lerp(tone.mid, tk); u.uHorizon.value.lerp(tone.low, tk);
       u.uCloudShade.value.lerp(tone.mid, 0.3 * tk * day); u.uRing.value.lerp(tone.low, 0.5 * tk);
     }
