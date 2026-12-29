@@ -11,18 +11,20 @@ import { configureOcclusion } from '../src/game/render/ultraPost.ts';
 const SHARE = { ao: 0.12, shadow: 0.02, msaa: 0.1, bloom: 0.04, draw: 0.05, props: 0.03 };   // of the chip's time (AO at half size)
 const rungs = ['scale', 'ao', 'shadow', 'msaa', 'bloom', 'draw', 'props'].map((id) => ({ id, text: id, up: id + ' on' }));
 function drive(chip, { secs = 300, seen = 0, cap = 1000 / 60, start = 0, g = null } = {}) {
-  let level = 0, t = 0, late = 0, seed = 7, n = 0; const log = [];
+  let level = 0, t = 0, late = 0, seed = 7, n = 0, from = 0, most = 0; const log = [];
   g ??= new FrameGovernor((l) => { level = l; }); g.gentle = true; if (seen) g.seedDisplay(seen, 0);
   g.reset(rungs); if (start) { g.recall(start); level = start; }
   while (t < secs) {
     seed = (seed * 16807) % 2147483647;
     let ms = chip * (1 + 0.12 * Math.sin(t / 9) + 0.04 * (seed / 2147483647 - 0.5)), off = 0, px = 1;
     for (let i = 0; i < level; i++) if (rungs[i].id === 'scale') px = 0.62; else off += SHARE[rungs[i].id];
+    if (g.probe) px = 0.35;                                                                    // (the probe draws at half the resolution)
+    most = Math.max(most, g.probe ? level - from : 0); if (!g.probe) from = level;
     let show = Math.max(1, Math.ceil((ms * px * (1 - off)) / cap)) * cap; if (g.target > 20) show = Math.max(show, 1000 / 30);
     g.tick(show, 5); t += show / 1000; if (show > cap * 1.1) late += show / 1000;
     if (g.actions !== n) { n = g.actions; log.push([Math.round(t), g.last]); }
   }
-  return { level, late, cap: g.capMs, target: g.target, log, g };
+  return { level, late, cap: g.capMs, target: g.target, log, g, most };
 }
 
 for (const chip of [14, 18, 22, 26, 32, 36]) for (const seen of [0, 1000 / 60]) {
@@ -42,7 +44,7 @@ for (const chip of [45, 60]) { // the whole ladder can't bring these to 60 in a 
 { // a real cap (Low Power Mode): found out, every step back, and left alone
   const r = drive(10, { cap: 1000 / 30 });
   assert.ok(Math.abs(r.cap - 1000 / 30) < 0.1 && r.level === 0, 'a real 30 fps display: ' + JSON.stringify(r.log));
-  assert.ok(r.log.at(-1)[0] < 60, 'settled within a minute');
+  assert.ok(r.log.at(-1)[0] < 10, 'settled within ten seconds'); assert.equal(r.most, 1, 'one step down to find out, never all');
   console.log(`PASS a real 30 fps display: known as one, Ultra in full again after ${r.log.at(-1)[0]} s`);
 }
 { // the next visit starts where the last one settled

@@ -3964,6 +3964,7 @@ export class Game {
       if (this.traffic) this.traffic.drawReach = far;
     }
     L.ao = ao; L.msaa = msaa; L.bloom = bloom; L.props = props;
+    if (this.dev.phone && this.gov.probe) scale = Math.min(scale, 0.5);          // (is it the display or the chip? A second or two at half resolution tells: governor.ts, gentle)
     scale = Math.round(scale * 100) / 100;
     if (scale !== this.govScale) { this.govScale = scale; this.renderScale = q.renderScale * scale; this.resize(); }
     if (this.dev.phone && level > 0 && !this.driveParked && !this.ctxLost) this.releaseDriveTargets(false);   // what is off gives its memory back

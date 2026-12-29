@@ -81,11 +81,10 @@ export class FrameGovernor {
   capOk = 0;                         // the cap (ms) a probe confirmed on this device (kept per device by the game: seedDisplay)
   // a phone (2026-12-22, the owner's iPhone: "glitchy" on Ultra): a suspected cap is not probed with the whole ladder at
   // once (that dropped every effect for 2.5 s, and putting them back asked for about 100 MB of new targets at once).
-  // (2026-12-28, "ultra graphics are still laggy") nor with one step alone: a display that shows a frame every 1/60 s
-  // holds a chip at 30 ms and one at 20 ms at the same steady 30, so the one step proved nothing, the chip was taken for a
-  // 30 fps display and Ultra was put back in full, for good (the verdict is kept on the device). It walks down one step at
-  // a time, and only when the whole ladder changed nothing is it the display (or a chip that holds 30 at best, whose steady
-  // 30 is right too); the steps then come back one by one, as after any light stretch.
+  // (2026-12-28, "ultra graphics are still laggy") but a deep one: the game draws at half its resolution while the probe runs
+  // (Game.applyGov). A display that shows a frame every 1/60 s holds a chip at 30 ms and one at 20 ms at the same steady 30,
+  // so a plain step proved nothing: the chip was taken for a 30 fps display and Ultra was put back in full, for good (the
+  // verdict was kept on the device).
   gentle = false;
   probe = 0;                         // the cap interval (ms) being probed now, or 0
   private probeFrom = 0; private probeT = 0;
@@ -189,14 +188,7 @@ export class FrameGovernor {
       this.probeT += dt;
       if (this.probeT < STEP.probeS) return 0;
       const c = this.probe;
-      if (this.gentle && this.level < this.rungs.length) {
-        this.probeT = 0; this.level++;
-        this.act(`Checking for a ${Math.round(1000 / c)} fps cap, one more step down`, mean);
-        return -1;
-      }
-      this.probe = 0; if (!this.gentle) this.level = this.probeFrom;
-      this.capMs = c; this.capOk = c; this.overT = 0;
-      if (this.gentle) { this.act(`Display capped at ${Math.round(1000 / c)} fps`, mean); return 2; }
+      this.probe = 0; this.level = this.probeFrom; this.capMs = c; this.capOk = c; this.overT = 0;
       this.act(`Display capped at ${Math.round(1000 / c)} fps, steps back`, mean);
       return 1;
     }
