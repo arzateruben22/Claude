@@ -5,6 +5,7 @@
 // The clouds are marched once, a slice of a panorama at a time, and reused: two bytes a texel (light and cover), so the
 // sky costs one texture read a pixel. The panorama is made again, in place, only as the sun moves.
 import * as THREE from 'three';
+import type { SkyTone } from './skyTone';
 import { clamp, lerp, smoothstep } from '../util';
 
 // the panorama: azimuth across, altitude up (more of it low down, where the cameras look), to EL_MAX
@@ -105,7 +106,7 @@ const SKY_VERT = /* glsl */`
 const SKY_FRAG = /* glsl */`
   uniform sampler2D uCloud;
   uniform vec3 uSun, uZenith, uMid, uHaze, uSunTint, uGlow, uLit, uShade, uBaseCol, uCity;
-  uniform float uDisc, uK, uClouds, uSpin, uHaze0, uGain, uTintK;
+  uniform float uDisc, uK, uClouds, uSpin, uHaze0, uGain, uTintK, uFoot, uMid0, uBroad;
   varying vec3 vDir;
   ${MAP}
   void main() {
@@ -113,10 +114,11 @@ const SKY_FRAG = /* glsl */`
     float y = max(d.y, 0.0), c = dot(d, uSun), cp = max(c, 0.0);
     // the haze low down is the fog's own colour, turned to the sun's toward it (the same sum as the fog's, FILM_FOG)
     vec3 haze = uHaze * mix(vec3(1.0), uSunTint, uTintK * cp * cp * cp * cp);
-    vec3 col = mix(uZenith, uMid, exp(-y * 4.2));
-    col = mix(col, haze, exp(-y * uHaze0));
+    float yf = max(y - uFoot, 0.0);
+    vec3 col = mix(uZenith, uMid, exp(-yf * uMid0));
+    col = mix(col, haze, exp(-yf * uHaze0));
     // the bright air round the sun: broad, then close, then the disc
-    col = mix(col, uGlow * 0.92 + haze * 0.15, mix(0.70 * pow(cp, 7.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
+    col = mix(col, uGlow * 0.92 + haze * 0.15, uBroad * mix(0.70 * pow(cp, 7.5), 0.42 * pow(cp, 9.0), smoothstep(0.10, 0.42, uSun.y)) + 0.30 * pow(cp, 24.0));
     col += uGlow * (0.28 * pow(cp, 48.0) + 1.0 * pow(cp, 1500.0));
     if (uClouds > 0.0 && d.y > 0.0) {
       float el = asin(min(d.y, 1.0));
@@ -215,12 +217,13 @@ export class FilmSky {
     if (walk) this.pano = PANO_WALK;
     const c = () => ({ value: new THREE.Color() }), f = (v: number) => ({ value: v });
     this.u = { uCloud: { value: null }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uZenith: c(), uMid: c(), uHaze: c(), uSunTint: c(), uGlow: c(), uLit: c(), uShade: c(), uBaseCol: c(), uCity: c(),
-      uDisc: f(26), uK: f(1), uClouds: f(0), uSpin: f(0), uHaze0: f(11), uGain: f(1), uTintK: f(0) };
+      uDisc: f(26), uK: f(1), uClouds: f(0), uSpin: f(0), uHaze0: f(11), uGain: f(1), uTintK: f(0), uFoot: f(0), uMid0: f(4.2), uBroad: f(1) };
+    this.seen = { uZenith: c(), uMid: c(), uHaze: c(), uHaze0: f(11), uFoot: f(0), uMid0: f(4.2), uBroad: f(1), uGlow: c(), uLit: c(), uShade: c() };
     const mat = (disc: number, own = {}) => new THREE.ShaderMaterial({ name: 'film-sky', uniforms: { ...this.u, uDisc: f(disc), ...own }, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false,
       // blended (over the night sky at dusk) yet drawn with the opaque things, last of them: only the sky's own pixels are shaded
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     const box = new THREE.BoxGeometry(1, 1, 1);
-    this.mesh = new THREE.Mesh(box, mat(26)); this.mesh.renderOrder = 60; this.mesh.frustumCulled = false; this.mesh.name = 'film-sky'; this.mesh.userData.noAO = true;
+    this.mesh = new THREE.Mesh(box, mat(26, this.seen)); this.mesh.renderOrder = 60; this.mesh.frustumCulled = false; this.mesh.name = 'film-sky'; this.mesh.userData.noAO = true;
     this.map = new THREE.Mesh(box, mat(0)); this.map.renderOrder = 60; this.map.frustumCulled = false; this.map.name = 'film-sky-map';
     this.mesh.visible = this.map.visible = false;
     this.quad.frustumCulled = false;
@@ -254,6 +257,18 @@ export class FilmSky {
     this.mesh.visible = this.map.visible = this.k > 0.002;
     // last of the opaque things (only the sky's own pixels are shaded); in town first, under the far city's ring, which blends over it
     this.mesh.renderOrder = town > 0 ? -2.6 : 60;
+  }
+
+  // the colours of the sky you see: the reflection's sky and the far ranges keep `u`'s
+  private seen: Record<'uZenith' | 'uMid' | 'uHaze' | 'uHaze0' | 'uFoot' | 'uMid0' | 'uBroad' | 'uGlow' | 'uLit' | 'uShade', THREE.IUniform>;
+  /** after set(): the owner's colours for the hour over them (skyTone.ts), by its k */
+  tone(t: SkyTone) {
+    const s = this.seen, u = this.u;
+    s.uZenith.value.copy(u.uZenith.value).lerp(t.top, t.k); s.uMid.value.copy(u.uMid.value).lerp(t.mid, t.k); s.uHaze.value.copy(u.uHaze.value).lerp(t.low, t.k); s.uHaze0.value = lerp(u.uHaze0.value, 17, t.k); s.uFoot.value = 0.05 * t.k; s.uMid0.value = lerp(4.2, 6, t.k);
+    // the sun low: its glow and the light on the clouds are the horizon's colour, and leave the sky above theirs
+    const e = t.k * (1 - smoothstep(0.12, 0.4, this.sunDir.y));
+    s.uBroad.value = 1 - 0.7 * e; s.uGlow.value.copy(u.uGlow.value).lerp(this.a.copy(t.low).multiplyScalar(1.7), 0.7 * e);
+    s.uLit.value.copy(u.uLit.value).lerp(this.a.copy(t.low).multiplyScalar(1.15), 0.6 * e); s.uShade.value.copy(u.uShade.value).lerp(this.a.copy(t.mid).multiplyScalar(0.8), 0.65 * e);
   }
 
   /** true when the sky is this one alone (the old sky and its cloud dome need not be drawn) */

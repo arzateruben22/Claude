@@ -1,5 +1,50 @@
 # Project OC: progress log
 
+## 2026-12-28, 10:50 PM PT: two pieces NOT taken live (the hands join; helper 7's dusk repair)
+
+- Chad's and Luna's hands at the wheel (d45cfcd85) joined in the v127 tree with the live game, by the main chat: types clean,
+  both builds, three-file checks, tour clean, wheel-hands 20/20. RED on the join: getout-arms --who=chad, 2 failed
+  ("oc-hyper chad out right: it covers 8.1 % of the picture, 6.3 % at rest"; "rossini-scarlatta chad back left: it vanishes or
+  appears in one frame with 21.1 % of the picture's height still in view"); it passed on 72aab1f7a alone. Not uploaded. A
+  repair job runs in .claude/worktrees/hands-join. Also red in the hands work's own test: picture-hands "every other rim",
+  Chad covers 72 % of the Rovente rim band (limit 80).
+- Helper 7's f7df7b8bb (dusk and late afternoon with the running clock): its own single runs close the ground red at 6:48 PM
+  (49 / 51 % over -> 28 / 29 %, limit 30) and three 7:30 PM reds, and open NEW near-black reds at the bar at 6:48 PM (GT driving
+  on 0.531 vs 0.48; Vela E out 0.362 vs 0.32, back 0.53 vs 0.47). Not joined; Recorder F asked for an independent A/B first.
+
+## 2026-12-28, 10:08 PM PT: LIVE, getting out, second round (main `1798524533-0eb0`, V&V `1798524536-727b`)
+
+Helper 6's 30d01ed37 joined on the 9:44 PM game (the two had not been tested together before this build).
+
+- By the main chat, on the joined build: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page
+  errors; tests/transitions.mjs PASS.
+- Reported by helper 6, not re-run (processor time, drawing left out, Ultra, Vela E, quiet machine, one run each, no phone;
+  measured one base earlier): normal drive in, Lot 57 11.0 -> 1.5 s (4x 20.3 -> 1.8), V&V 7.8 -> 1.5 s (4x 12.1 -> 2.2).
+  Starting beside the venue: Lot 57 11.2 -> 2.5 s (4x 12.5 -> 7.7), V&V 7.8 -> 5.1 s (4x 8.7 -> 5.3): NOT under 3 s.
+  Approach, safe figures: worst frame 70 / 53 ms unthrottled, 183 / 197 ms at 4x (still visible on a slow phone).
+  PASS there: getout-doors High day at both venues, transitions, cabin-step, no-new-programs Ultra luna walk+venues and free;
+  one base earlier: Retro luna (pursuit-day, free, walk, venues), Ultra luna pursuit-day, Ultra chad walk.
+- WORSE than the old build, cause not found: back in at Lot 57 soon after a start beside it, 4.5 s (3.0 at 4x) against 1.7 / 1.6.
+- Not tested on this build: anaheim-park, getout-abort, getout-settings, house-journey, venue-step-memory, Low and High
+  timings, the GT, Halo and OC Hypercar; getout-doors at dusk stays red (helper 7).
+
+## 2026-12-28, 9:44 PM PT: LIVE, the owner's sky colours; "Traffic and weather are simulated" back in Credits (main `1798523075-978c`, V&V `1798523078-6645`)
+
+Helper 4's facd1a145 joined on the 9:23 PM game. MISTAKE THAT WAS LIVE from 7:14 PM to 9:44 PM: the Credits rewording of
+2bd4c502d had dropped "Traffic and weather are simulated" (an honest-claims line); restored, and now also says the clock and
+the venues' crowds are simulated. Also: the visible sky takes the owner's colours through the day; Low's grey sunset cloud band
+and a one-frame loss of the sunset's gold repaired; five checks that named settings version 9 now name 10.
+
+- By the main chat: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page errors;
+  tests/game-clock.mjs fail 0; the Credits line is in the uploaded game.js.
+- Reported by helper 4, not re-run: regression boot, modes, perf 78/78; no-new-programs free 0 on Ultra, High, Retro. On
+  758a82ab9 (before the last repairs): transitions with the clock running, walk-light, no-new-programs walk, getout-settings,
+  menu-map 19/19, ultra-addon 28/28, house-journey.
+- STILL RED: getout-doors High at a session's start, the ground at the swap 49 % and 51 % over (limit 30 %); helper 7.
+- Differs from the owner's sheet (helper 4's choice, told to the owner): a darker blue at the night horizon; a softer
+  pink-orange sunset on Ultra.
+- Not tested: a real iPhone; venue-last-call; regression onfoot-social, venues, launch, phone; the whole suite.
+
 ## 2026-12-28, 9:23 PM PT: LIVE, Ultra at 280 mph (main `1798521787-9508`, V&V `1798521790-c585`)
 
 The owner, from the iPhone app: "It did get a little laggy when I hit this speed right here" (the OC Hypercar Founder Edition
