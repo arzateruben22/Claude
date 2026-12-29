@@ -1,5 +1,40 @@
 # Project OC: progress log
 
+## 2026-12-29, ~12:30 AM PT: Ultra's night checked by a second pair of eyes, one repair, on `claude/ultra-night-local`, NOT live, not pushed
+
+An independent check of the entry below: the branch and its base (`d7b273491`) built here (both pages byte for byte the
+builder's), every view shot again on Ultra at 390 x 844 at 2x, two views added (night in a white car, a Pursuit at sunset and
+at dusk), the cost timed again, the tests run again.
+
+- **Looked for and not found:** blown-out whites (a white car at night holds its shape), banding in the sky (the frame at four
+  times its brightness is smooth), a moon or its glow in front of anything (cloud covers it, the range and signs stand before
+  it), stars over the range, HUD text lost on the brighter sky (every panel has its own dark ground).
+- **Found, as they were before this branch:** behind you the cloud dome stands in front of a tall peak, and silver cloud shows
+  on its dark face where grey cloud did; two or three stars show faintly through thin cloud; between the sun 4 and 10 degrees
+  under the horizon the range and the haze are still pale under a sky already black (dusk and dawn on the running clock); a
+  patrol car on your bumper reddens the near half of the picture on its red flash, by design of the Pursuit.
+- **Repaired (one line, `Environment.apply`):** the moon's stronger light came on at full strength as soon as the lamp was the
+  moon's, some 6 degrees of sun height before its disc showed. It now comes up with the moon's sky (`deep`, not `clear`). At
+  night nothing changes: the light's state read from the page is the same and the Ultra night frame is the same bit for bit.
+- **Frame time** (software, two pages side by side under the same load, other agents on the machine, 600 frames each): night
+  drive on the I-405 before 1007.7 ms mean (median 1013.2, p95 1416.4), after 1017.0 (1026.6, 1373.1); night Pursuit at Heat 3
+  before 1882.8 ms mean (median 1828.0, p95 2576.4), after 1927.4 (1828.6, 2851.7). Within the noise of a shared machine. A
+  short run alone, 120 frames, after the repair: before 1177.5 ms, after 1208.3, 135 programs both.
+- **High and Retro Low at night:** High the same frame bit for bit, base against the builder's commit against the repaired
+  build, and the light's state the same. Retro Low: the light's state the same; 2,218 pixels apart, inside the 6,548 to 8,357
+  that two runs of one page differ by. (Frames taken while other work loaded the machine differed by a sub-pixel of the car's
+  place, High and Ultra included; taken again alone they were identical.)
+- **Tests:** types clean; `npm run build` exit 0; `tests/no-new-programs.mjs --look=ultra` on the private page, all 13 drives in
+  one run, 0 programs made while driving (the build before the repair), and `--night --only=free,pursuit-night` on the repaired
+  build, 0; `tests/transitions.mjs` on the test page of the repaired build: PASS on Retro Low and PASS on Ultra at night.
+- **One thing open:** `tests/transitions.mjs --quality=ultra --time=night` on the PRIVATE page of the repaired build failed 2
+  runs of 6 at "the Autopilot takes the wheel" (it never took it), and the base's private page passed 5 of 5; on Retro Low
+  the first run failed the same way under load and the second passed. The step rides on where the simulation stands after frames timed by the clock, and the
+  change is one light's strength, so no cause is known; too few runs to call it either way. Run it again before this goes live.
+- **NOT run:** the regression suite, no-new-programs for High, Retro, `--halo`, `--who`, `--desk`, anything on an iPhone.
+- Pictures: `control/gfx/ultra-night-2026-12-28/sheet.jpg` (rebuilt: the builder's nine pairs with this check's frames, and
+  four columns of new views).
+
 ## 2026-12-28, ~9:40 PM PT: Ultra's night, built and tested on `claude/ultra-night-local`, NOT live, not pushed
 
 The owner (~7:32 PM PT, the iPhone app, Ultra at sunset): "Make sure night time looks just as goated and also the police chase".

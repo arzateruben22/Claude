@@ -3,7 +3,7 @@
 // helicopters, the searchlight, the jets, a strip or a row ahead). The bot cannot be caught and is set going again after a
 // crash: this is for looking, tests/max-heat-runs.mjs is for the rules. Not a suite check.
 //   node tests/pursuit-look.mjs <game.html> <out dir> [--look=retro|ultra] [--time=day|night|sunset] [--size=390x844] [--dpr=1]
-//     [--weather=clear|rain|fog] [--rung=0] [--name=prefix-] [--at=I-405 North] [--shots=1:chase,3:cockpit,5:chase:jets] [--secs=30] [--seed=3] [--reduced] [--perf=20]
+//     [--weather=clear|rain|fog] [--rung=0] [--name=prefix-] [--at=I-405 North] [--shots=1:chase,3:cockpit,5:chase:jets] [--secs=30] [--seed=3] [--reduced] [--perf=20] [--eval=<js>]
 // a shot is heat:camera[:what it waits for]; what: units (default), jets, light, strip, row, can, burn, heli, flat,
 // convoy, wait, pair, park, over, mouth (the units that are only seen: show/convoy.ts), wreck, rear (looking back),
 // ring (the Autopilot's, ahead), pilot (it drives, a gem just ahead), lined (the same over a strip or past a row), hand (it gives the car back),
@@ -76,6 +76,7 @@ await page.evaluate(([city, seed, rung]) => {
     return { n, ok: has[what], score: (['truck', 'ring', 'pilot', 'lined', 'hand', 'flat', 'convoy', 'park', 'over', 'mouth', 'wreck', 'rear', 'burn', 'strip', 'wait', 'pair', 'boom', 'bumper', 'back'].includes(what) ? 3 : 0) + n + (has.light ? 0.5 : 0) + (has.strip ? 0.4 : 0) + (has.jets ? 0.5 : 0) + (has.row ? 0.6 : 0) };
   };
 }, [city, +opt('seed', 3), +opt('rung', 0)]);
+if (opt('eval', '')) await page.evaluate((js) => new Function('g', js)(window.__game), opt('eval', ''));   // --eval=<js>: run once with the game as g before the shots (a sun height forced for a dusk, a paint)
 for (const s of shots) {
   const t0 = Date.now();
   await page.evaluate(([heat, cam]) => { window.__rear = false; window.__one(true); window.__begin(heat, cam); }, [s.heat, s.cam]);

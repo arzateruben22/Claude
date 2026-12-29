@@ -14,6 +14,9 @@ model: routine work to `opus`, hard reasoning to `fable`.
 - Done: `Environment.deepNight` (Ultra, clear nights): a moon, a blue sky low down, silver cloud, brighter stars, stronger
   moonlight. No new pass, program or draw call. Notes: technical notes "Ultra's night"; results: the progress log, same date;
   pictures: `control/gfx/ultra-night-2026-12-28/sheet.jpg`.
+- Checked again, December 29, ~12:30 AM PT (progress log, that date): one repair (the moon's stronger light comes up with its
+  sky), High and Retro Low the same at night, no cost seen. Open: `tests/transitions.mjs --quality=ultra --time=night` on the
+  private page failed 2 runs of 6 at the Autopilot step (the base 5 of 5 passed, the test page passed): run it again before live.
 - Left: the owner's eye on an iPhone; Pursuit by day is unchanged; the moon in reflections; rain and cloud nights; a look at
   dusk and dawn on the running clock in the app.
 

@@ -537,7 +537,7 @@ export class Environment {
     // (Ultra's night) the moon low ahead on the northbound freeways, where the sunset's sun stands, and its light stronger: long cool
     // shadows and a sheen on the road toward it. Under cloud and rain the old night (`clear` 0).
     const clear = smoothstep(0.3, 0.8, c.sun), deep = this.deep ? (1 - smoothstep(-0.2, -0.11, c.alt)) * clear : 0;
-    if (this.deep && moon > 0.5) { dirFrom(MOON.alt, MOON.az, this.sunDir); this.sun.intensity *= 1 + MOON.light * clear; }
+    if (this.deep && moon > 0.5) { dirFrom(MOON.alt, MOON.az, this.sunDir); this.sun.intensity *= 1 + MOON.light * deep; }   // (the extra light comes up with the moon's sky, not before its disc shows)
     {
       const su = (this.sky.material as THREE.ShaderMaterial).uniforms;
       // (the last of the dusk's own sky is out before the moon's comes up, so the sky's sun changes place while nothing of it shows)

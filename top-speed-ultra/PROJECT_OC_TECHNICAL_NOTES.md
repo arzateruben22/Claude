@@ -258,8 +258,8 @@ uniforms and colours of things already drawn: no pass, no program, no draw call,
   program that was there. Its gain is small (`MOON.sky`), and the deep blue low in the sky is the dome's `skyGlow`.
 - **The handover.** The dusk's last sky fades out between 4.3 and 6.3 degrees under the horizon and the moon's comes up from 6.3
   to 11.5, so the dome's sun changes place while nothing of it shows. The lamp's own handover (the fast clock's) is as it was.
-- **With it:** the moon lamp about twice as strong on a clear night (long cool shadows; the road's own streaks toward the light
-  now run toward the moon), the cloud dome a moonlit silver at half cover, the stars 60 % brighter.
+- **With it:** the moon lamp about twice as strong on a clear night, coming up with the moon's sky and not before it (long
+  cool shadows; the road's own streaks toward the light now run toward the moon), the cloud dome a moonlit silver at half cover, the stars 60 % brighter.
 - **What it leaves alone:** the sky that lights the scene (`envSky`, the reflection map), the fog, the lamps, Anaheim's own
   glow and cloud (by `cityAmount`), rain, fog and cloud (the old night), High, Retro and the venue pages.
 - **Looking at it:** `tools/ultra-views.mjs --size=390x844 --dpr=2 --only=chase-sunset,chase-night,seat-night,harbor-night`
@@ -267,6 +267,9 @@ uniforms and colours of things already drawn: no pass, no program, no draw call,
   `--frames=1200` on the first time every frame (software: compare a run only with another on the same machine). Sheet:
   `control/gfx/ultra-night-2026-12-28/sheet.jpg`.
 - **Not known:** how it reads on the iPhone's screen (these are software frames), and the moon is not in the reflections.
+- **Known and left:** behind you the cloud dome stands in front of a tall peak, so silver cloud shows on its dark face; from 4
+  to 10 degrees of dusk the range and haze are still pale under a black sky (both older than this). `tests/pursuit-look.mjs
+  --eval=<js>` forces a sun height for a dusk picture (`const e=g.env;e.cur.alt=e.tgt.alt=-0.05;e.apply()`).
 
 ### The Ultra leap (2026-12-22)
 
