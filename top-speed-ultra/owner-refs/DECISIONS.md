@@ -2745,3 +2745,6 @@ The owner, with a picture of the parked Rovente from the front (`owner-refs/imag
   `11-chad-hair/` (Chad's card and eight head views: sleek, combed back, tight fade, no earrings: the target for round 3),
   `12-chad-hands/` (Chad's hands at the wheel: straight, left, right, open push; a plain silver watch), the store frame
   "Build your garage" (replaces "Six cars to earn"), and Sienna with cream soles (replaces the red-soled pictures).
+- ~5:02 PM PT, on the menu film's recording: "Looks good but just make it play immediately". The film is approved; it must be
+  moving the moment the menu shows (today the first picture is asked for about half a second after the menu and then has to
+  download). Follow-up job after the film's review: fetch the chosen car's first shot while the game is still loading.
