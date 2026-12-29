@@ -19,9 +19,10 @@ const raw = (s) => Uint8Array.from(Buffer.from(s, 'base64'));
 
 test('Chad and Luna have picture hands and nobody else does; neither is listed without a mesh and a fit', () => {
   assert.deepEqual([...WHO].sort(), ['chad', 'luna']);
-  // (everyone the game can seat, and the two drivers without a name: on High and on Low, only those two are given to the picture's builder)
+  // (everyone the game can seat, and the two drivers without a name: on High and on Low, only those two are given to the picture's builder. On Low too since 2026-12-29:
+  // Retro Low is the look most players see, and the owner's rejected picture of the push hand was taken on it)
   for (const id of [...new Set([...M.CAST_IDS, ...WOMEN, 'chad', 'tyrone', 'jordy', 'mateo-reyes', 'danny-tran', 'marcus-bell', 'driver-m', 'driver-f'])]) { let look; try { look = lookOf(id); } catch { continue; }
-    assert.equal(M.usesPicture(look, 'high'), id === 'chad' || id === 'luna', `${id} on High`); assert.equal(M.usesPicture(look, 'phone'), false, `${id} on Low`); }
+    assert.equal(M.usesPicture(look, 'high'), id === 'chad' || id === 'luna', `${id} on High`); assert.equal(M.usesPicture(look, 'phone'), id === 'chad' || id === 'luna', `${id} on Low`); }
   for (const id of WHO) { assert.ok(M.hasPicture(id), id); const f = M.pictureFit(id); assert.equal(f.wrist.length, 2); assert.ok(f.wrist[0][0] > 0.1 && f.wrist[1][0] < -0.1, `${id}: the right wrist is right of the hub and the left one left of it`); }
 });
 
@@ -60,10 +61,15 @@ test('the cockpit asks for them: on High they hold the shared rim, and the arms 
   }
 });
 
-test('the Low look keeps the hands it had: the same points, the same triangles', () => {
+// (until 2026-12-29 this held that the Low look kept the block hands for Chad and Luna, to the last point. That was the look the owner rejected, on the mode most players see:
+// now it holds that Low has the picture's hands too, and that the block builder itself, which everybody else goes through, builds what it built: others-unchanged.mjs holds that
+// against claude/pursuit-one for every driver)
+test('Retro Low has them too: the picture mesh and the open hand on the arms\' own bones, kept by the Retro style as a picture; the block builder as it was', () => {
   for (const id of WHO) for (const [what, o] of [['Low', { quality: 'phone' }], ['Low on the Rovente\'s rim', { quality: 'phone', rim: 'scarlatta', roundTach: false }]]) {
-    const a = arms(id, o), b = arms(id, { ...o, picture: true });
-    assert.equal(mesh(b, 'skin-picture'), undefined, `${id}, ${what}: a picture mesh`); assert.equal(b.stats.tris, a.stats.tris, `${id}, ${what}: triangles`); assert.equal(b.stats.calls, a.stats.calls, `${id}, ${what}: draw calls`); assert.equal(sum(b), sum(a), `${id}, ${what}: the arms differ`);
+    const a = arms(id, o), b = arms(id, { ...o, picture: true }), pm = mesh(b, 'skin-picture'), om = mesh(b, 'skin-picture-open');
+    assert.equal(mesh(a, 'skin-picture'), undefined, `${id}, ${what}: the block builder made a picture mesh`); assert.ok(pm?.isSkinnedMesh && om?.isSkinnedMesh, `${id}, ${what}: no picture mesh or no open hand`);
+    assert.equal(pm.skeleton, mesh(b, 'sleeves').skeleton, `${id}, ${what}: not on the arms' own bones`); assert.equal(pm.material.userData.retroKeepMap, true, `${id}, ${what}: the Retro style would flatten the picture to one tone`);
+    assert.ok(b.stats.calls <= a.stats.calls, `${id}, ${what}: more of the arms' own meshes`);
     a.dispose(); b.dispose();
   }
 });

@@ -185,16 +185,15 @@ export function diamondWatch(M: MeshBuild, bone: number, w: Wrist, z: WatchSize,
     const stones = 24, rm = 0.875;
     for (let i = 0; i < stones; i++) { const q = (i / stones) * TAU2, way = [0, 1, 2].map((k) => w.a[k] * Math.cos(q) + w.t[k] * Math.sin(q)) as V3; cutStone(M, bone, disc(rm, 0.86, q), w.n, way, ((Math.PI * rm) / stones) * R * 1.02, 6, seed++, true, 2, 1.1); }
     // the dial: the sunburst's rays go round it light and deep, deeper to its edge
-    const ice = new THREE.Color(face), dy = 0.66, S = 28, ray = (i: number) => { const a = turn(i * (N / S)); return 0.62 + 0.4 * Math.abs(Math.cos(a - 0.7)) ** 6 + 0.1 * Math.abs(Math.cos(a + 0.87)) ** 10; }, tint = (k: number, i: number) => ice.clone().multiply(rgb(0.74, 0.76, 0.8)).multiplyScalar(k * ray(i));
+    // (2026-12-29: a deep blue-black one. Paved with stones inside a ring of stones it was one white speckled dot at a phone's size, with no hands to read: a dark dial inside the
+    // bright bezel is what makes it a watch from the seat, and the bezel and the bracelet keep the diamonds. The owner's picture of Chad's hands has a dark dial too)
+    const ice = rgb(0.05, 0.075, 0.15), dy = 0.66, S = 28, ray = (i: number) => { const a = turn(i * (N / S)); return 0.62 + 0.4 * Math.abs(Math.cos(a - 0.7)) ** 6 + 0.1 * Math.abs(Math.cos(a + 0.87)) ** 10; }, tint = (k: number, i: number) => ice.clone().multiply(rgb(0.74, 0.76, 0.8)).multiplyScalar(k * ray(i));
     M.sheet(bone, [[0.757, 0.62], [0.55, 0.86], [0, 1.05]].map(([r, k]) => Array.from({ length: S + 1 }, (_, i): SheetPoint => ({ p: disc(r, dy, turn(i * (N / S))), c: tint(k, i), rough: 0.3, m: 0.05 }))), { flip: true });
-    // (the dial paved: rings of small stones from its edge to its middle, the marks and the hands standing over them)
-    for (const [r, n] of [[0.615, 22], [0.475, 17], [0.335, 12], [0.195, 7]] as [number, number][]) for (let i = 0; i < n; i++) { const q = ((i + (n % 2 ? 0.5 : 0)) / n) * TAU2, way = [0, 1, 2].map((k) => w.a[k] * Math.cos(q) + w.t[k] * Math.sin(q)) as V3; cutStone(M, bone, disc(r, dy + 0.005, q), w.n, way, Math.min(0.068, (Math.PI * r) / n * 0.98) * R, 4, seed++, true, 1, 0.8); }
     const under = at(0, 0, 0), clock = (deg: number, r: number, side: number, h: number): V3 => { const q = (deg * Math.PI) / 180, x = Math.sin(q), y = Math.cos(q); return at((x * r + y * side) * R, -(y * r - x * side) * R, h0 + h * H); };
-    for (let i = 0; i < 60; i++) if (i % 5) M.facet(bone, [clock(i * 6, 0.735, -0.0055, dy + 0.02), clock(i * 6, 0.735, 0.0055, dy + 0.02), clock(i * 6, 0.7, 0.0055, dy + 0.02), clock(i * 6, 0.7, -0.0055, dy + 0.02)], under, ink, 0.5, 0);
     /** a standing bar with a ridge down its middle: one side in the light, one not */
     const bar = (deg: number, r0: number, r1: number, w0: number, w1: number, h: number, a: THREE.Color, b: THREE.Color, m: number) => { for (const e of [1, -1]) M.facet(bone, [clock(deg, r0, 0, h + 0.05), clock(deg, r1, 0, h + 0.05), clock(deg, r1, e * w1, h), clock(deg, r0, e * w0, h)], under, e > 0 ? a : b, 0.14, m); };
-    for (let i = 0; i < 12; i++) for (const o of i ? [0] : [-3.4, 3.4]) bar(i * 30 + o, i % 3 ? 0.57 : 0.52, 0.74, i ? 0.024 : 0.02, i ? 0.024 : 0.02, dy + 0.1, tone(1.5), tone(0.34), gleam);
-    const lit = rgb(0.075, 0.1, 0.17); bar(304, -0.08, 0.42, 0.052, 0.012, dy + 0.16, lit, ink, 0); bar(60, -0.1, 0.64, 0.042, 0.01, dy + 0.21, lit, ink, 0);
+    for (let i = 0; i < 12; i++) for (const o of i ? [0] : [-3.4, 3.4]) bar(i * 30 + o, i % 3 ? 0.56 : 0.48, 0.74, i ? 0.034 : 0.028, i ? 0.034 : 0.028, dy + 0.1, tone(1.7), tone(0.5), gleam);
+    bar(304, -0.08, 0.44, 0.075, 0.03, dy + 0.16, tone(2), tone(0.7), gleam); bar(60, -0.1, 0.66, 0.06, 0.022, dy + 0.21, tone(2), tone(0.7), gleam);   // (bright hands on the dark dial, broad enough to be seen from the seat)
     M.facet(bone, [clock(205, -0.16, -0.006, dy + 0.26), clock(205, 0.68, -0.003, dy + 0.26), clock(205, 0.68, 0.003, dy + 0.26), clock(205, -0.16, 0.006, dy + 0.26)], under, tone(0.5), 0.3, gleam);
     M.facet(bone, Array.from({ length: 10 }, (_, i) => disc(0.045, dy + 0.28, (i / 10) * TAU2)), under, tone(1.2), 0.12, gleam);
     // the winding knob, fluted

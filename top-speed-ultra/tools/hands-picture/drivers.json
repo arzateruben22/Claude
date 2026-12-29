@@ -86,7 +86,8 @@
   },
   "fit": {
    "grow": 0.032,
-   "watchUp": 0.003
+   "watchUp": -0.003,
+   "cuffUp": [0, 0.011]
   },
   "cuffMore": 0.005,
   "side": {

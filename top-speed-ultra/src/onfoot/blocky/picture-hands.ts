@@ -12,7 +12,7 @@
 // owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png): the open hand is cut out of that picture the same way (tools/hands-picture/open.py,
 // OpenData) and takes the closed one's place in the same dots, so no hand with fingers is seen in a push at all.
 // Only Chad and Luna have these (owner, 2026-12-28, ~4 PM PT: everyone else keeps the block style): picture-arms.ts builds their arms, arms.ts everyone else's.
-// Retro Low keeps the low hands it had: nothing here is built there.
+// On Retro Low they are the same hands, drawn by that look's own material (render/style.ts): the picture's skin in its steps of colour, its two-tone light and its ink outline.
 import * as THREE from 'three';
 import { patch } from '../../preview/car-kit';
 import FIT from './picture/fit.json';
@@ -26,6 +26,7 @@ export interface PictureFit {
   elbow?: [number, number, number][];
   /** a bare arm: where the picture's skin runs out into the game's own forearm, m up from the wrist, from where to where; and how wide the picture's arm is at those two (m) */
   bare?: ([number, number] | null)[]; bareWide?: ([number, number] | null)[];
+  /** each side's cuff that much further up the arm than the picture has it (m): a watch between the hand and the cuff is then clear of the cuff */ cuffUp?: number[];
   /** the watch's (or the band's) middle, m up the forearm */ watchUp?: number; /** the wrist's width there (m), where it is not the arm's own */ watchWide?: number;
   /** a bare arm: the middle of the picture's arm at those two places (the arms' frame, on the rim it was made for) */ bareMid?: number[][][];
   /** a bare arm: the picture's forearm's own tone where it runs out (linear r, g, b), which the game's skin takes */ skin?: number[];
@@ -61,13 +62,18 @@ const DOTS = 'float pictureAt( vec2 p ) { p = mod( floor( p ), 4.0 ); vec2 a = m
  *  hardly faces them, while the dash and the wheel beside them are lit by the cabin's own bounce. This is that bounce for the skin: a share of the sun's light, off the cabin, on what
  *  the sun itself does not reach (in the cabin's shade, hands-sun.ts vSunVis, or turned from it: driving into a low sun the backs of both hands face the driver and had none of it), all of it with the sun low and half with it high (a shaded hand at noon keeps its shade); nothing where the sun reaches, next to nothing by night (the sun is then the moon),
  *  none under a bridge's deck. After withSunShade, whose names it reads */
-export const DUSK_FILL = 0.42;
-export function duskFill(m: THREE.Material) {
-  patch(m, 'pictureDusk', (sh) => {
+export const DUSK_FILL = 0.5;
+/** (`open`: the open push hand, raised to the windscreen with its back to the driver. The sun is ahead or overhead, so it has almost none of it at any hour, and stood darker and more
+ *  orange than the hand still on the wheel in the same frame: it has the whole bounce by day too. By night the moon stands in for the sun and the cabin is dark: there it keeps
+ *  seven tenths of what light it has, so it does not stand out of the dark) */
+export function duskFill(m: THREE.Material, open = false) {
+  patch(m, open ? 'pictureDuskOpen' : 'pictureDusk', (sh) => {
+    // (the bounce is the cabin's: three quarters of the sun's colour gone out of it. With four tenths gone the hands were sunburnt at sunset, deep red-brown beside a grey dash)
     sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
 #if NUM_DIR_LIGHTS > 0
-{ vec3 dN = inverseTransformDirection( normal, viewMatrix ); float dLow = 1.0 - 0.5 * smoothstep( 0.2, 0.6, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y );
-  reflectedLight.indirectDiffuse += mix( directionalLights[ 0 ].color, vec3( dot( directionalLights[ 0 ].color, vec3( 0.2126, 0.7152, 0.0722 ) ) ), 0.4 ) * ( ${DUSK_FILL.toFixed(3)} * dLow * ( 1.0 - vSunVis * smoothstep( 0.0, 0.45, dot( normal, directionalLights[ 0 ].direction ) ) ) * uSunWorld * ( 0.7 + 0.3 * dN.y ) ) * BRDF_Lambert( material.diffuseColor ); }
+{ vec3 dN = inverseTransformDirection( normal, viewMatrix ); float dLum = dot( directionalLights[ 0 ].color, vec3( 0.2126, 0.7152, 0.0722 ) ), dLow = ${open ? '1.0' : '1.0 - 0.5 * smoothstep( 0.2, 0.6, inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ).y )'};
+  reflectedLight.indirectDiffuse += mix( directionalLights[ 0 ].color, vec3( dLum ), 0.75 ) * ( ${(open ? DUSK_FILL * 1.25 : DUSK_FILL).toFixed(3)} * dLow * ( 1.0 - vSunVis * smoothstep( 0.0, 0.45, dot( normal, directionalLights[ 0 ].direction ) ) ) * uSunWorld * ( 0.7 + 0.3 * dN.y ) ) * BRDF_Lambert( material.diffuseColor );
+  ${open ? 'float dNight = 0.7 + 0.3 * smoothstep( 0.3, 0.8, dLum ); reflectedLight.directDiffuse *= dNight; reflectedLight.indirectDiffuse *= dNight;' : ''} }
 #endif`);
   });
 }
@@ -112,7 +118,8 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
   const skinOf = (open: boolean) => {
   const c0 = new THREE.Color(tone).convertLinearToSRGB(), first = new THREE.DataTexture(new Uint8Array([c0.r * 255, c0.g * 255, c0.b * 255, 255]), 1, 1); first.colorSpace = THREE.SRGBColorSpace; first.needsUpdate = true;
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.64, envMapIntensity: 0.6, map: first });
-  mat.userData.bareSkin = true; mat.userData.albedo = new THREE.Color(tone); mat.userData.picture = true; mat.userData.fillWrap = true;   // (fillWrap: cabin-light.ts, the display's light at night)
+  mat.userData.bareSkin = true; mat.userData.albedo = new THREE.Color(tone); mat.userData.picture = true; mat.userData.fillWrap = true; mat.userData.retroKeepMap = true;   // (retroKeepMap, style.ts: on Retro Low the picture stays, in that look's steps of colour, and is not one flat tone)
+    // (fillWrap: cabin-light.ts, the display's light at night)
   givesWay(mat, share, true, openShare, open);
   // (a bare arm's far end: fewer and fewer of the screen's dots, over the game's own forearm, which is the same tone there)
   patch(mat, 'pictureFade', (sh) => {
@@ -125,7 +132,7 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
   patch(mat, 'pictureGrain', (sh) => {
     sh.uniforms.uPicGrain = grain;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uPicGrain;\nfloat picHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }\nfloat picNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( picHash( i ), picHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( picHash( i + vec2( 0.0, 1.0 ) ), picHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\n{ vec2 pq = vMapUv * uPicGrain; float pw = max( fwidth( pq.x ), fwidth( pq.y ) ), pg = ( picNoise( pq ) - 0.5 ) * ( 1.0 - smoothstep( 0.35, 0.9, pw ) ) + 0.6 * ( picNoise( pq * 0.37 + 9.1 ) - 0.5 ) * ( 1.0 - smoothstep( 0.9, 2.4, pw ) ); diffuseColor.rgb *= 1.0 + 0.085 * pg; }\n#endif');
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#if defined( USE_MAP ) && defined( STANDARD )\n{ vec2 pq = vMapUv * uPicGrain; float pw = max( fwidth( pq.x ), fwidth( pq.y ) ), pg = ( picNoise( pq ) - 0.5 ) * ( 1.0 - smoothstep( 0.35, 0.9, pw ) ) + 0.6 * ( picNoise( pq * 0.37 + 9.1 ) - 0.5 ) * ( 1.0 - smoothstep( 0.9, 2.4, pw ) ); diffuseColor.rgb *= 1.0 + 0.085 * pg; }\n#endif');
   });
   return { mat, first, grain }; };
   const { mat, first, grain } = skinOf(false);
@@ -141,6 +148,8 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
     tint(hex, made) { if (!made) return; const c = new THREE.Color(hex), q = (a: number, b: number) => Math.min(1.8, Math.max(0.15, a / Math.max(b, 1e-3))); mat.color.setRGB(q(c.r, made[0]), q(c.g, made[1]), q(c.b, made[2])); (mat.userData.albedo as THREE.Color).set(hex); },
     dispose() { gone = true; geo.dispose(); mat.dispose(); tex?.dispose(); first.dispose(); mesh.removeFromParent(); openGeo?.dispose(); O?.mat.dispose(); O?.first.dispose(); openTex?.dispose(); openMesh?.removeFromParent(); },
   };
+  // (the Retro style gives a mesh a material of its own, made from ours when the arms were built, with the one pixel that stood in for the picture: that one takes the picture too)
+  const worn = (m: THREE.SkinnedMesh, t: THREE.Texture) => { const w = m.material as THREE.MeshStandardMaterial; if (w && w.map && w.map !== t) w.map = t; };
   const fill = (d: PictureData, img: HTMLImageElement | ImageBitmap) => {
     if (gone) return;
     const n = d.verts[0] + d.verts[1], P = new Uint16Array(bytes(d.pos).buffer), N = new Int8Array(bytes(d.nrm).buffer), U = new Uint16Array(bytes(d.uv).buffer), W = bytes(d.w), I = bytes(d.idx);
@@ -159,7 +168,7 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
     geo.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I.buffer) : new Uint16Array(I.buffer), 1));
     split = d.tris[0] * 3; all = split + d.tris[1] * 3;
     tex = new THREE.Texture(img as HTMLImageElement); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
-    mat.map = tex; first.dispose(); grain.value.set(d.size[0] * 1.6, d.size[1] * 1.6);   // (a grain to 0.6 of the texture's own px: about a third of a millimetre on the hand)
+    mat.map = tex; worn(mesh, tex); first.dispose(); grain.value.set(d.size[0] * 1.6, d.size[1] * 1.6);   // (a grain to 0.6 of the texture's own px: about a third of a millimetre on the hand)
     out.tris = d.tris[0] + d.tris[1]; out.bytes = Math.round(d.size[0] * d.size[1] * 4 * 4 / 3);
     ok = true; onReady();
   };
@@ -178,7 +187,7 @@ export function pictureHands(id: string, skeleton: THREE.Skeleton, share: { valu
       if (inward > ix.length / 6) for (let t = 0; t < ix.length; t += 3) { const k = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = k; } }
     const g = openGeo!; g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('aPicFade', new THREE.BufferAttribute(new Uint8Array(n), 1, true));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(0, 0);
-    openTex = picOf(img); O.mat.map = openTex; O.first.dispose(); O.grain.value.set(d.size[0] * 1.6, d.size[1] * 1.6); openN = ix.length; openOk = true; onReady();
+    openTex = picOf(img); O.mat.map = openTex; worn(openMesh!, openTex); O.first.dispose(); O.grain.value.set(d.size[0] * 1.6, d.size[1] * 1.6); openN = ix.length; openOk = true; onReady();
   };
   const load = async () => {
     const d = handed(id) ?? (await DATA[id]!()).default, img = new Image(); img.src = d.tex; await img.decode(); fill(d, img);

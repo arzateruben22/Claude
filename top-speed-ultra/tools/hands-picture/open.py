@@ -1,28 +1,32 @@
-# The open push hand out of the owner's picture of it (owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png: "the look for the push hand"):
+# The open push hand out of the owner's picture of it (owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png: "the look for the push hand"; Luna's out of
+# her own, 06-luna-hands/04-open-push.png, a woman's hand: until 2026-12-29 hers was Chad's made slimmer, and read as a man's hand with polish on):
 #   python3 tools/hands-picture/open.py <driver id: chad | luna> <work dir>
 # The hand is cut out of that picture above the watch, laid straight (the middle finger up), given the picture's outline and a rounded depth, closed at the
 # back, and written as src/onfoot/blocky/picture/<id>-open.ts (mesh, in the hand's own frame: mm, the wrist at 0, x to the thumb, y out of the back, z up the
-# arm) and <id>-open.jpg (its skin). Chad's is the picture's own skin, brought to the tone of his hands on the wheel. Luna's is the same hand slimmer and
-# shorter, in her tone, smoother, with her nails and her two rings painted in. Under the watch and the cuff the wrist is drawn on from the skin above it.
+# arm) and <id>-open.jpg (its skin), the picture's own skin brought to the tone of that driver's hands on the wheel. Luna's keeps her picture's long almond nails in
+# her figure's pale polish (the picture's are dark red: `polish` None keeps them) and has her two rings painted in. Under the watch, the bangle and the cuff the wrist
+# is drawn on from the skin above it.
 # <work dir>/<id>-open-look.jpg shows the cut, the texture and the mesh. Needs numpy, scipy and opencv-python-headless.
 import sys, os, json, base64
 import numpy as np, cv2
 from scipy.spatial import Delaunay
 ID, WORK = sys.argv[1], sys.argv[2]
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = ROOT + '/src/onfoot/blocky/picture/'
-SRC = ROOT + '/owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png'
+REFS = ROOT + '/owner-refs/images/chatgpt-launch-2026-12-28/'
 CFG = {
   # L: wrist to the middle fingertip (mm); wide: across, against the picture's own; thick: the depth's share; cut: mm above the wrist where the picture's skin ends (the watch)
-  'chad': dict(L=188, wide=1.0, thick=1.0, soft=0.0, wheel=(190, 150, 300, 280), wrist=56),
-  'luna': dict(L=170, wide=0.9, thick=0.86, soft=0.55, wheel=(85, 150, 200, 290), wrist=47, nails=(0.80, 0.62, 0.60), grow=3.0,
-               rings=[dict(at=(347, 372), wide=66, turn=2, stone=13), dict(at=(455, 470), wide=78, turn=-38, stone=0)]),
+  # src: the picture; at: a crop of it twice the size starts here (the px below are read off that crop); wr, tip: the wrist's middle and the middle fingertip; palm: a point of the palm
+  'chad': dict(src='04-open-push.png', at=(60, 200), wr=(215, 702), tip=(288, 73), palm=(250, 520), L=188, wide=1.0, thick=1.0, soft=0.0, wheel=(190, 150, 300, 280), wrist=56),
+  # (hers: to the tip of the middle nail; `polish`: her figure's pale polish over the picture's dark red, sRGB)
+  'luna': dict(src='06-luna-hands/04-open-push.png', at=(80, 0), wr=(203, 770), tip=(303, 44), palm=(250, 580), L=176, wide=0.93, thick=0.8, soft=0.0, wheel=(85, 150, 200, 290), wrist=45, polish=(0.86, 0.66, 0.64), nails=[(185, 232), (255, 130), (303, 85), (350, 130), (505, 405)], even=0.85, trim=5,
+               rings=[dict(at=(356, 392), wide=62, turn=4, stone=13), dict(at=(449, 484), wide=60, turn=31, stone=0)]),
 }[ID]
+SRC = REFS + CFG['src']
 PX = 3.2                                           # texture px a mm (Chad's)
 img = cv2.imread(SRC)
 # (in the picture, px: the wrist's middle and the middle fingertip; the nails' middles, half sizes and turn, read off a crop twice the size from (60, 200))
-c2 = lambda x, y: np.array([60 + x / 2, 200 + y / 2])
-WR, TIP = c2(215, 702), c2(288, 73)
-NAILS = [(168, 224, 19, 23, -4), (228, 142, 21, 25, -2), (288, 102, 23, 27, 0), (347, 144, 21, 25, 3), (503, 418, 22, 25, 32)]   # little, ring, middle, first, thumb
+c2 = lambda x, y: np.array([CFG['at'][0] + x / 2, CFG['at'][1] + y / 2])
+WR, TIP = c2(*CFG['wr']), c2(*CFG['tip'])
 u = (TIP - WR); Lpx = np.hypot(*u); u /= Lpx; r = np.array([-u[1], u[0]]); S = 188 / Lpx            # mm a picture px (the picture's hand as Chad's)
 X0, X1, Z0, Z1 = -62, 92, -196, 50                 # the canvas, mm: across (the thumb to the right) and along (the fingers up)
 TW, TH = int((X1 - X0) * PX), int((Z1 - Z0) * PX)
@@ -33,7 +37,7 @@ to_canvas = lambda p: np.array([((p - WR) @ r * S - X0) * PX, (-(p - WR) @ u * S
 # ---- the skin: by colour, the piece the palm is in, its edge settled by GrabCut
 hsv = cv2.cvtColor(flat, cv2.COLOR_BGR2HSV); lab = cv2.cvtColor(flat, cv2.COLOR_BGR2LAB)
 m = (((hsv[..., 0] <= 22) | (hsv[..., 0] >= 172)) & (hsv[..., 1] > 45) & (hsv[..., 2] > 95) & (lab[..., 1] > 131)).astype(np.uint8)
-n, lbl = cv2.connectedComponents(m); palm = to_canvas(c2(250, 520)).astype(int); m = (lbl == lbl[palm[1], palm[0]]).astype(np.uint8)
+n, lbl = cv2.connectedComponents(m); palm = to_canvas(c2(*CFG['palm'])).astype(int); m = (lbl == lbl[palm[1], palm[0]]).astype(np.uint8)
 m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
 gc = np.where(cv2.erode(m, np.ones((9, 9), np.uint8)) > 0, cv2.GC_FGD, np.where(cv2.dilate(m, np.ones((13, 13), np.uint8)) > 0, cv2.GC_PR_FGD, cv2.GC_BGD)).astype(np.uint8)
 gc[(m == 0) & (gc == cv2.GC_PR_FGD)] = cv2.GC_PR_BGD
@@ -41,7 +45,7 @@ cv2.grabCut(flat, gc, None, np.zeros((1, 65)), np.zeros((1, 65)), 3, cv2.GC_INIT
 m = ((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)).astype(np.uint8)
 n, lbl = cv2.connectedComponents(m); m = (lbl == lbl[palm[1], palm[0]]).astype(np.uint8)
 ff = m.copy(); cv2.floodFill(ff, np.zeros((TH + 2, TW + 2), np.uint8), (0, 0), 1); m = m | (1 - ff)
-m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (CFG.get('trim', 3),) * 2))
 # ---- the wrist: the picture's skin ends at its watch. From a little above it the wrist is drawn on, each row the last good one, narrowing to the arm's width
 zr = lambda z: int(round((z - Z0) * PX)); xc = lambda x: (x - X0) * PX
 rcut = zr(-15); row = np.nonzero(m[rcut])[0]; a0, a1 = row.min(), row.max(); mid0 = (a0 + a1) / 2; w0 = a1 - a0
@@ -60,11 +64,6 @@ ys, xs = np.nonzero(m); look_up = np.zeros((lab_.max() + 1, 2), int); look_up[la
 inner = cv2.erode(m, np.ones((3, 3), np.uint8)); _, lab2 = cv2.distanceTransformWithLabels(1 - inner, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
 ys, xs = np.nonzero(inner); lu2 = np.zeros((lab2.max() + 1, 2), int); lu2[lab2[ys, xs]] = np.stack([ys, xs], 1); near2 = lu2[lab2]
 filled = tex[near2[..., 0], near2[..., 1]]; tex = np.where(inner[..., None] > 0, tex, cv2.GaussianBlur(filled, (0, 0), 1.2))
-if ID == 'luna':
-    # (her nails are longer: each fingertip's outline goes on a little past the picture's, and the nail with it)
-    for (x, y, a, b, turn) in NAILS:
-        c = to_canvas(c2(x, y)); d = np.array([np.sin(np.radians(turn)), -np.cos(np.radians(turn))])
-        cv2.ellipse(m, tuple(int(v) for v in c + d * CFG['grow'] * PX), (int(a * 0.5 * S * PX * 0.92), int(b * 0.5 * S * PX * 1.05)), turn, 0, 360, 1, -1)
 # ---- the tone: as that driver's hands on the wheel (their texture's back of the hand), in linear light
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - .055)
 wh = cv2.imread(OUT + ID + '.jpg'); x0, y0, x1, y1 = CFG['wheel']; want = lin(wh[y0:y1, x0:x1].reshape(-1, 3) / 255).mean(0)
@@ -73,24 +72,41 @@ if CFG['soft']:
     # (a man's hand in the picture: for her the veins, tendons and hairs go soft, the folds over the joints stay)
     smooth = cv2.bilateralFilter(T.astype(np.float32), 0, 0.06, 9); smooth = cv2.GaussianBlur(smooth, (0, 0), 5); fine = T - cv2.GaussianBlur(T, (0, 0), 2.2)
     T = T + (smooth + fine * 0.9 - T) * CFG['soft']
+RED = np.zeros((TH, TW), np.uint8)
+if CFG.get('nails'):
+    # (the nails by their dark red: the pieces of it that a nail's middle lies in, not the red of the picture's light along the hand's edge)
+    fl = flat.astype(np.float32); r0 = ((fl[..., 2] - fl[..., 1] > 60) & (fl[..., 1] < 0.45 * fl[..., 2]) & (m > 0)).astype(np.uint8); r0 = cv2.morphologyEx(r0, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); n_, lbl_ = cv2.connectedComponents(r0)
+    for (x, y) in CFG['nails']:
+        c = to_canvas(c2(x, y)).astype(int); i_ = lbl_[c[1], c[0]]
+        if i_: RED |= (lbl_ == i_).astype(np.uint8)
+    RED = cv2.dilate(RED, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) & m
+if CFG.get('even'):
+    # (her picture is lit pink from one side and blue from the other: the skin's colour is evened out over the hand, its light and shade kept, so the game's own light colours it)
+    w_ = ((m > 0) & (RED == 0)).astype(np.float32); bl = lambda a: cv2.GaussianBlur(a, (0, 0), 14); wb = np.maximum(bl(w_), 1e-3); B_ = np.stack([bl((T[..., i] * w_).astype(np.float32)) / wb for i in range(3)], -1)
+    LW = np.array([0.0722, 0.7152, 0.2126]); ch = B_ / np.maximum(B_ @ LW, 1e-4)[..., None]; tb_ = T[back].reshape(-1, 3).mean(0); tc = tb_ / (tb_ @ LW)
+    T = T * (1 + (tc / np.maximum(ch, 1e-3) - 1) * CFG['even'])
+    # (and along the outline, where that light is strongest and a few px wide: the colour of the skin just inside it, the edge's own shade kept)
+    deep = cv2.erode(m, np.ones((11, 11), np.uint8)); _, lab3 = cv2.distanceTransformWithLabels(1 - deep, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.nonzero(deep); lu3 = np.zeros((lab3.max() + 1, 2), int); lu3[lab3[ys, xs]] = np.stack([ys, xs], 1); n3 = lu3[lab3]
+    ins = cv2.GaussianBlur(T.astype(np.float32), (0, 0), 2)[n3[..., 0], n3[..., 1]]; e_ = ((deep == 0) & (RED == 0))[..., None] * 0.8; lr = np.clip((T @ LW) / np.maximum(ins @ LW, 1e-4), 0.75, 1.15)[..., None]
+    T = T * (1 - e_) + ins * lr * e_
 T *= want / T[back].reshape(-1, 3).mean(0)
+yy, xx = np.mgrid[0:TH, 0:TW].astype(np.float32)
+if CFG.get('polish'):
+    # her nails: the picture's own, long and almond, found by their dark red and given her figure's pale polish; each keeps the picture's own light and shade down it
+    k = cv2.GaussianBlur(RED.astype(np.float32), (0, 0), 1.3)[..., None]; red = RED; lum = T @ np.array([0.0722, 0.7152, 0.2126]); n_, lbl_ = cv2.connectedComponents(red); shade = np.ones_like(lum)
+    for i_ in range(1, n_):
+        w_ = lbl_ == i_
+        if w_.sum() < 40: k[w_] = 0; continue
+        shade[w_] = np.clip(lum[w_] / np.median(lum[w_]), 0.7, 2.2) ** 0.45
+    shade = cv2.GaussianBlur(shade.astype(np.float32), (0, 0), 1.0)
+    T = T * (1 - k) + lin(np.array(CFG['polish'])[::-1]) * shade[..., None] * k
 if ID == 'luna':
-    # her nails: a pale polish with one soft light down each, a little longer than the picture's
-    P = np.array(CFG['nails'])[::-1]
-    yy, xx = np.mgrid[0:TH, 0:TW].astype(np.float32)
-    for (x, y, a, b, turn) in NAILS:
-        c = to_canvas(c2(x, y)); q = np.radians(turn); d = np.array([np.sin(q), -np.cos(q)]); s = np.array([np.cos(q), np.sin(q)]); g = CFG['grow'] * PX
-        px = (xx - c[0]) * s[0] + (yy - c[1]) * s[1]; py = (xx - c[0]) * d[0] + (yy - c[1]) * d[1]
-        ra, rb = a * 0.5 * S * PX * 0.9, b * 0.5 * S * PX; e = (px / ra) ** 2 + ((py - g / 2) / (rb + g / 2)) ** 2
-        k = np.clip((1.0 - e) / 0.22, 0, 1)[..., None]; shine = np.exp(-((px + ra * 0.25) / (ra * 0.3)) ** 2 - ((py - g * 0.4) / (rb * 0.9)) ** 2)[..., None]
-        T = T * (1 - k) + (lin(P) * (0.82 + 0.16 * np.clip(1 - e, 0, 1)[..., None]) + 0.2 * shine) * k
-        T *= 1 - 0.28 * (np.clip((1.18 - e) / 0.18, 0, 1) * np.clip((e - 0.9) / 0.12, 0, 1))[..., None] * (py < rb * 0.5)[..., None]
     # her rings, as her hands on the wheel wear them: gold bands, one with a stone
     for R in CFG['rings']:
         c = to_canvas(c2(*R['at'])); q = np.radians(R['turn']); s = np.array([np.cos(q), np.sin(q)]); d = np.array([-np.sin(q), np.cos(q)])
         px = (xx - c[0]) * s[0] + (yy - c[1]) * s[1]; py = (xx - c[0]) * d[0] + (yy - c[1]) * d[1]; half = R['wide'] * 0.25 * S * PX; hb = 1.3 * PX
         bow = py - 0.9 * PX * (1 - (px / half) ** 2)
-        k = (np.clip((hb - np.abs(bow)) / 1.2, 0, 1) * (np.abs(px) < half + 1) * m)[..., None]
+        k = (np.clip((hb - np.abs(bow)) / 1.2, 0, 1) * (np.abs(px) < half + 1) * cv2.erode(m, np.ones((3, 3), np.uint8)))[..., None]
         gold = lin(np.array([0.36, 0.62, 0.85])) * (0.55 + 0.9 * np.exp(-((px - half * 0.15) / (half * 0.45)) ** 2) * (0.6 + 0.4 * np.cos(bow / hb * 1.4)))[..., None] + 0.5 * np.exp(-((px + half * 0.3) / (half * 0.12)) ** 2 - (bow / (hb * 0.5)) ** 2)[..., None]
         T = T * (1 - 0.3 * np.clip((hb + 2.5 - np.abs(bow - 1.5)) / 2.5, 0, 1)[..., None] * (np.abs(px) < half)[..., None] * (1 - k)) ; T = T * (1 - k) + gold * k
         if R['stone']:
@@ -98,6 +114,9 @@ if ID == 'luna':
             ks = np.clip((rs + 2.2 - rad) / 1.2, 0, 1)[..., None]; T = T * (1 - ks) + gold * 0 + lin(np.array([0.36, 0.62, 0.85])) * 0.9 * ks
             kd = np.clip((rs - rad) / 1.0, 0, 1)[..., None]; facet = 0.55 + 0.45 * np.cos(ang * 8 + rad * 0.9) * np.cos(rad / rs * 3.1)
             T = T * (1 - kd) + (np.array([0.95, 0.9, 0.86]) * (0.5 + 0.6 * facet)[..., None] + 0.5 * np.exp(-(rad / (rs * 0.35)) ** 2)[..., None]) * kd
+# (outside the skin once more, after the tone: the nearest skin's colour as it now is, so no smaller copy of the picture brings another colour in along the outline)
+far_ = n3 if CFG.get('even') else near2   # (hers: from well inside, past what is left of the picture's pink light on the last px of the edge)
+T = np.where(inner[..., None] > 0, T, cv2.GaussianBlur(T[far_[..., 0], far_[..., 1]].astype(np.float32), (0, 0), 1.2))
 tex8 = np.clip(srgb(np.clip(T, 0, 4)) * 255, 0, 255).astype(np.uint8)
 cv2.imwrite(OUT + ID + '-open.jpg', tex8, [cv2.IMWRITE_JPEG_QUALITY, 88])
 # ---- the mesh: the outline, two rings just inside it where the round is steep, a grid within; the same points for the back and the palm

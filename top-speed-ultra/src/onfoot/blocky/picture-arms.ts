@@ -129,6 +129,8 @@ function handSkin(m: THREE.MeshStandardMaterial) {
 const BEND = 0.94, GIVE = 0.045;
 /** the push hand's place, a share of the way from the eye to where the block style's push hand is (arms.ts) */
 const PUSH_NEARER = 0.76;
+/** and where it goes from the block style's place in a car whose glass is near (the Rovente, the OC Hypercar): left and up, and a little nearer the driver, so no nearer the glass */
+const PUSH_NEAR = new THREE.Vector3(-0.078, 0.055, 0.02);
 /** the 'splash' pose (car frame): the wrist, which way the fingers point and which way the back of the hand faces */
 const SPLASH_WRIST = new THREE.Vector3(-0.17, 0.93, -0.36), SPLASH_LEN = new THREE.Vector3(-0.1, 0.16, -1).normalize(), SPLASH_BACK = new THREE.Vector3(-0.12, 1, 0.16).normalize();
 
@@ -145,8 +147,9 @@ const LAY: Record<CastHandsId, [number, number, number, number]> = {
 /** the wheel's frame (its rotation 0) to the car's */
 const wheelToCar = (w: THREE.Vector3) => w.clone().applyQuaternion(qTilt).add(WHEEL_AT);
 
-/** whether a driver in this look gets the hands out of the owner's picture: Chad and Luna (picture/index.ts), bare-handed, on the High and Ultra looks */
-export const usesPicture = (look: ArmLook, quality?: 'phone' | 'high'): boolean => (quality ?? 'high') === 'high' && look.gloves == null && hasPicture(look.real);
+/** whether a driver in this look gets the hands out of the owner's picture: Chad and Luna (picture/index.ts), bare-handed, on every look. (Until 2026-12-29 not on Retro Low, which
+ *  is the look most players see and the one the owner's rejected picture of the push hand was taken on: there the picture's skin is drawn in the Retro style's own steps, style.ts) */
+export const usesPicture = (look: ArmLook, _quality?: 'phone' | 'high'): boolean => look.gloves == null && hasPicture(look.real);
 
 export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
   const t0 = performance.now();
@@ -204,7 +207,7 @@ export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
   /** a real hand's own frame (mm) to the wheel's (m), the left hand the right one's mirror image; and a direction */
   // (the hands out of the owner's picture, picture-hands.ts: on the shared rim, bare, on the High and Ultra looks. The wrist, and with it the sleeve, the cuff, the watch and the hand
   // with fingers that takes over off the wheel, is where the picture has it: `picAt`, each side's own, in the wheel's frame)
-  const pic = high && real && look.gloves == null && hasPicture(real) ? pictureFit(real) : null;
+  const pic = real && look.gloves == null && hasPicture(real) ? pictureFit(real) : null;
   // (the picture's hand was made on the shared rim. On another rim it goes where that rim is under the hand: turned with the rim's own line there, and moved by what the rim is thinner or
   // thicker across and toward the driver, so that the fingers lie on its outer side and its near face as they did. The wheel's frame, the right hand then the left, its mirror image)
   const picRim = pic ? [0, 1].map((side) => {
@@ -514,13 +517,18 @@ export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
   const near = o.near ?? 0;
   const POSES: Record<Exclude<HandPose, 'wheel'>, ReturnType<typeof poseFor>> = {
     knee: poseFor(0, new THREE.Vector3(-0.12, 0.9, -0.42), V(0.1, -0.5, -0.86), V(0.05, 0.86, -0.5), false),
-    watch: poseFor(1, new THREE.Vector3(-0.49, 1.0, -0.33), V(0.8, 0.35, -0.49), V(0.25, 0.34, 0.9), false),
+    // (a look at the watch, the Focus ability: the picture's closed hand comes off the rim toward the driver's eyes as it lies, the back of the hand and the dial to them already.
+    // The block style's turn of the wrist, V(0.8, 0.35, -0.49) with the back V(0.25, 0.34, 0.9), bent the picture's wrist between its two bones and drew its skin out in streaks)
+    // (in a car whose glass is near the wheel is near too and the hand large on it already: there it comes a little way only. At 10 cm its forearm pointed at the eye, the cuff a white disc)
+    watch: poseFor(1, HF[1].wristC.clone().add(new THREE.Vector3(EYE.x, EYE.y, EYE.z).sub(HF[1].wristC).normalize().multiplyScalar(near ? 0.03 : 0.1)).add(near ? new THREE.Vector3(0.005, 0.012, 0) : new THREE.Vector3(0.02, 0.03, 0)), lenC[1], backC[1], false),
     wave: poseFor(1, new THREE.Vector3(-0.58, 1.02, -0.4), V(-0.1, 0.95, -0.3), V(0.85, 0.2, 0.5), true),
     // an ability used (owner, 2026-12-28: "like 🫸"): the palm flat and away from the driver, the fingers up, driven forward in one move
     // (beside the picture's hands, owner-refs/images/chatgpt-launch-2026-12-28/04-open-push.png: the hand nearer the driver on the same line of sight, so it and its sleeve are as large in
     // the view as in the owner's picture of it, and the forearm comes up from the lower corner short and thick instead of reaching out long and thin)
-    // (a car whose glass is near, the Rovente and the OC Hypercar, has brought the hand in already: there it is no nearer than in the others)
-    push: poseFor(1, new THREE.Vector3(EYE.x, EYE.y, EYE.z).lerp(new THREE.Vector3(-0.6 + 1.05 * near, 0.955 - 0.35 * near, -0.57 + near), Math.min(1, (PUSH_NEARER * (EYE.z + 0.57)) / (EYE.z + 0.57 - near))).add(near ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0.03, 0.02, 0)), V(0.06, 0.97, -0.14), V(0.12, 0.12, 0.98), false),
+    // (a car whose glass is near, the Rovente and the OC Hypercar, has brought the hand in already: there it is no nearer than in the others. But the block style's place there is in
+    // front of the driver, low: this larger hand stood over the speed readout, its sleeve across the left half of the wheel. It goes to the left of the readout, a little higher, and a
+    // touch nearer the driver: PUSH_NEAR)
+    push: poseFor(1, new THREE.Vector3(EYE.x, EYE.y, EYE.z).lerp(new THREE.Vector3(-0.6 + 1.05 * near, 0.955 - 0.35 * near, -0.57 + near), Math.min(1, (PUSH_NEARER * (EYE.z + 0.57)) / (EYE.z + 0.57 - near))).add(near ? PUSH_NEAR : new THREE.Vector3(0.03, 0.02, 0)), V(0.06, 0.97, -0.14), V(0.12, 0.12, 0.98), false),
     // Cops & Robbers' paint mitt: the hand up beside the rim, over the dash and under the windscreen's lower edge, its
     // back up and its fingers ahead
     splash: poseFor(0, SPLASH_WRIST, SPLASH_LEN, SPLASH_BACK, false),
@@ -788,7 +796,7 @@ export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
     const W1 = at(lenF + 0.014 * k), E1 = at(-0.03 * k);                       // (the forearm runs into the back of the hand)
     const hers = herSkin ? TONES.skin : 0xffffff;   // (white: the skin mesh's material carries the tone, or the gloves')
     // (a diamond watch on this wrist: the sleeve and its cuff ride up the arm off it, as they do on a reach for the wheel)
-    const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, pc = pic?.cuff[s.side] ?? null, up = pc ? (sl.cuff != null ? pc[1] : pc[0]) - 0.006 * k : gems && sl.kind === 'long' ? (real ? 0.056 : 0.052) * k : real ? 0.012 * k : 0;   // (pc: the picture's cuff, from where to where on this arm)
+    const gems = look.watch?.diamonds && (look.watch.side === 'L') === sideL ? look.watch : null, pc0 = pic?.cuff[s.side] ?? null, cu = pic?.cuffUp?.[s.side] ?? 0, pc = pc0 ? [pc0[0] + cu, pc0[1] + cu] : null, up = pc ? (sl.cuff != null ? pc[1] : pc[0]) - 0.006 * k : gems && sl.kind === 'long' ? (real ? 0.056 : 0.052) * k : real ? 0.012 * k : 0;   // (pc: the picture's cuff, from where to where on this arm)
     // the forearm: the sleeve to the wrist, or skin
     if (look.lace) {
       // (her forearm: rounded at the elbow, fullest a little below it, slim at the wrist)
@@ -857,9 +865,9 @@ export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
     if (gems) {
       // the dial on the back of the wrist, toward the driver's eyes, close behind the hand
       const n = s.up.clone().sub(fd.clone().multiplyScalar(s.up.dot(fd))).normalize(), t = new THREE.Vector3().crossVectors(fd, n); if (real) n.applyAxisAngle(fd, WATCH_ROLL * -Math.sign(t.dot(handToW(s.side, 1, 0, 0, true).applyQuaternion(qTilt))) * -1), t.crossVectors(fd, n); const o = at(lenF - (pic ? pic.watchUp ?? (pc ? pc[0] - 0.0125 : 0.03) : real ? HANDS[real].watch?.up ?? 0.03 : 0.0225 * k)),   // (beside a picture's hand: against its cuff, where the picture wears it)
-      v = (p: THREE.Vector3): V3 => [p.x, p.y, p.z], v0 = clothM.verts, thin = up ? 0.003 : 0;
-      diamondWatch(clothM, fb, { o: v(o), a: v(fd), n: v(n), t: v(t) }, real ? watchFit(real) : { hn: foreD / 2 - thin + 0.0006, ht: foreW / 2 - thin + 0.0006, r: 0.0205 * k, band: 0.0205 * k, thick: 0.0034 * k }, DRIVE, gems.band, gems.face);
-      if (real) hugWrist(clothM, v0, o, n, t, watchFit(real));
+      v = (p: THREE.Vector3): V3 => [p.x, p.y, p.z], v0 = clothM.verts, thin = up ? 0.003 : 0, w0 = real ? watchFit(real) : null, wf = w0 ? { ...w0, hn: w0.hn + 0.0015 } : null;   // (a millimetre and a half higher off the picture's wrist, which is a little fuller than the hand's it was sized on)
+      diamondWatch(clothM, fb, { o: v(o), a: v(fd), n: v(n), t: v(t) }, real ? wf! : { hn: foreD / 2 - thin + 0.0006, ht: foreW / 2 - thin + 0.0006, r: 0.0205 * k, band: 0.0205 * k, thick: 0.0034 * k }, DRIVE, gems.band, gems.face);
+      if (real) hugWrist(clothM, v0, o, n, t, wf!);
       set.push([v0, clothM.verts]); if (real) { const W = watchFit(real), c = HANDS[real].watch!.up; worn2[s.side].push([(c - W.band / 2) * 1000, (c + W.band / 2) * 1000]); }
     } else if (cast && mine(look.watch)) wristWatch(s.side, fb, look.watch!, picOver(0.024) ?? cloth(0.024 * k, 0.018), picRide(0.024) ?? up);
     else if (mine(look.watch)) {
@@ -943,7 +951,7 @@ export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
   /** which of each side's two hands is drawn: the triangles after the arms' own */
   const shown = [false, false]; let handGeo: THREE.BufferGeometry | null = null, clothGeo: THREE.BufferGeometry | null = null;
   /** (picture-hands.ts) the picture's hands on the wheel: each side's share of the hand with fingers (1: all of it, as before the picture has come), and the sides the picture has all of */
-  const picShare = { value: new THREE.Vector2(1, 1) }, pictured = [false, false], PIC_TURN = 0.35, openShare = { value: 0 }, openSide = [false, false]; let picture: PictureHands | null = null, skinMesh: THREE.SkinnedMesh | null = null, skinIdle = false, skinDrawn = false;
+  const picShare = { value: new THREE.Vector2(1, 1) }, pictured = [false, false], PIC_TURN = 0.35, PUSH_TURN = 0.07, openShare = { value: 0 }, openSide = [false, false]; let picture: PictureHands | null = null, skinMesh: THREE.SkinnedMesh | null = null, skinIdle = false, skinDrawn = false;
   const showHands = () => { const ix = handGeo!.index!, a = ix.array as Uint16Array; let k = skinM.idx.length; for (const s of [0, 1]) { const l = openSide[s] ? [] : shown[s] ? moveIdx[s] : pictured[s] ? [] : heldIdx[s]; a.set(l, k); k += l.length; } ix.needsUpdate = true; handGeo!.setDrawRange(0, k);
     if (picture) { picture.show(picShare.value.x < 1, picShare.value.y < 1); picture.open?.show(openShare.value > 0); skinIdle = k === 0; if (skinMesh) skinMesh.visible = !(skinIdle && skinDrawn); } };
   const handIndex = (g: THREE.BufferGeometry) => {
@@ -999,15 +1007,19 @@ export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
     for (const s of [0, 1]) {
       // (getting out: the far hand relaxed, the near one flat for the door and the sill)
       const of = off[s], away = step ? opened[s] : 0, key = away > 0 ? (s ? 'open' : 'relaxed') : of.key, k = away || (key ? of.t * of.t * (3 - 2 * of.t) : 0), on = k > 0;
-      if (on !== shown[s]) { shown[s] = on; turned = true; }
-      // (the picture's hand holds the wheel; as a hand sets out it gives way to the one with fingers over the first third of the way, and takes over again as that one comes back)
-      if (picture?.ready()) { const f = on ? Math.min(1, k / PIC_TURN) : 0; if (f !== picShare.value.getComponent(s)) { picShare.value.setComponent(s, f); turned = true; } pictured[s] = f === 0; }
+      // (a look at the watch, the Focus ability: the picture's own closed hand goes up with the arm, its back to the driver as it lies on the rim. Until 2026-12-29 the hand with fingers
+      // took its place there too, a smooth pale hand beside the picture's one still on the wheel)
+      const fist = on && !away && key === 'loose' && !!picture?.ready(), drawn = on && !fist;
+      if (drawn !== shown[s]) { shown[s] = drawn; turned = true; }
+      // (the picture's hand holds the wheel; as a hand sets out it gives way to the one with fingers over the first third of the way, and takes over again as that one comes back.
+      // In a push the open hand takes over at once, while the two are still in one place on the rim: over a third of the way they were seen through each other in two places)
+      if (picture?.ready()) { const f = drawn ? Math.min(1, k / (of.push ? PUSH_TURN : PIC_TURN)) : 0; if (f !== picShare.value.getComponent(s)) { picShare.value.setComponent(s, f); turned = true; } pictured[s] = f === 0; }
       // (a push: the open hand out of the owner's picture of it takes the closed one's dots, and no hand with fingers is drawn on that arm)
       const open = on && s === 1 && of.push && !away && key === 'flat' && !!picture?.open?.ready();
       if (open !== openSide[s]) { openSide[s] = open; turned = true; if (open) moveRings(s, 'flat', k); else of.fresh = true; }
       if (s === 1) { const f = open ? picShare.value.y : 0; if (f !== openShare.value) { openShare.value = f; turned = true; } }
-      if (open) { /* (nothing of the hand with fingers to move) */ } else if (on && (Math.abs(k - lastK[s]) > 1e-4 || of.fresh || key !== lastKey[s])) moveHand(s, key!, k); else if (!on && lastK[s] !== 0) moveRings(s, 'relaxed', 0);
-      lastK[s] = k; lastKey[s] = key; of.fresh = false;
+      if (open) { /* (nothing of the hand with fingers to move) */ } else if (drawn && (Math.abs(k - lastK[s]) > 1e-4 || of.fresh || key !== lastKey[s])) moveHand(s, key!, k); else if (!drawn && lastK[s] !== 0) moveRings(s, 'relaxed', 0);
+      lastK[s] = fist ? 0 : k; lastKey[s] = key; of.fresh = false;
     }
     if (turned) showHands();
   };
@@ -1063,14 +1075,16 @@ export function buildPictureArms(o: BlockyArmsOptions): DriverArms {
     const place = [0, 1].map(picPlace);
     // (the open push hand's points: from the hand's own frame, as the hand with fingers has them, to the bind pose; past the wrist they turn into the arm's line and go in under the sleeve)
     const tp = new THREE.Vector3(), openAt = (p: THREE.Vector3, n: THREE.Vector3) => {
+      // (under a watch on this wrist the back of the open hand's wrist lies lower: it is a thicker wrist than the closed hand's, and the watch's far side was sunk in it)
+      if (look.watch?.diamonds && look.watch.side === 'L' && p.y > 0) p.y *= 1 - 0.42 * sm(-42, -12, p.z);
       const w = sm(-14, 24, p.z); if (w > 0) { p.lerp(tp.copy(p).applyQuaternion(armTurn!), w); n.lerp(tp.copy(n).applyQuaternion(armTurn!), w).normalize(); }
       if (!bareArm) { const f = held!.fd, up = p.x * f[0] + p.y * f[1] + p.z * f[2], t = tuckAt(1, up); p.x -= (p.x - f[0] * up) * t; p.y -= (p.y - f[1] * up) * t; p.z -= (p.z - f[2] * up) * t; }
       p.copy(wheelToCar(handToW(1, p.x, p.y, p.z))); n.copy(handToW(1, n.x, n.y, n.z, true).applyQuaternion(qTilt)); return w;
     };
     picture = pictureHands(real!, skeleton, picShare, driver ? look.skin : HANDS[real!].skin, place, () => { lastK[0] = lastK[1] = -1; }, openShare, openAt);
     if (driver) picture.tint(look.skin, pic.tone);
-    withSunShade(picture.mesh.material as THREE.Material, sunU, rotU, worldU, outU); duskFill(picture.mesh.material as THREE.Material); givesWay(skinMat, picShare, false); duskFill(skinMat); group.add(picture.mesh);
-    if (picture.open) { withSunShade(picture.open.mesh.material as THREE.Material, sunU, rotU, worldU, outU); duskFill(picture.open.mesh.material as THREE.Material); group.add(picture.open.mesh); }
+    withSunShade(picture.mesh.material as THREE.Material, sunU, rotU, worldU, outU); duskFill(picture.mesh.material as THREE.Material); givesWay(skinMat, picShare, false); duskFill(skinMat); if (look.lace) duskFill(clothMat); group.add(picture.mesh);
+    if (picture.open) { withSunShade(picture.open.mesh.material as THREE.Material, sunU, rotU, worldU, outU); duskFill(picture.open.mesh.material as THREE.Material, true); group.add(picture.open.mesh); }
   }
   // (getting out and in: an arm of which only fingers are left at the picture's lower edge is not drawn, and one that is nowhere in it stays as it was; hands-step.ts PALM. Measured on
   // its own points, each carried by its first bone: all of a hand's (not of the closed one that holds the wheel, which the open one stands in for), every fourth of a sleeve's)
