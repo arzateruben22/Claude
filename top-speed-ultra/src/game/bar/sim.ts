@@ -2,8 +2,12 @@
 // else. No three.js, no DOM: the page draws this state (view.ts), and tests/bar-sim.mjs plays it. Metres; x to the right, z toward you.
 //
 // The loop: a maker fills its rack, you walk past and the glasses stack up on your tray, you drop them on that item's counter, the line pays,
-// the cash piles up on its mat, you walk over it, and standing on a pad pours cash into the next thing. Cash is the game's own: earned here as on the
-// road, never sold and never bet. Nothing earns while the game is closed, and nothing here can be bought with money.
+// the cash piles up on its mat, you walk over it, and standing on a pad pours cash into the next thing.
+//
+// Two purses (owner, 2026-12-29: a house "should take a relatively long time but not an exaggerated amount either"). The TILL is the bar's own and pays
+// for the pads, so nobody skips the bar with cash from the road; you take home TAKE of what you collect as the game's cash, about 75 a minute at the
+// end, a little under driving: about five hours of it for the first house (22,000). Cash is never sold and never bet. Nothing earns while the
+// game is closed or while nobody has touched it for AWAY seconds, and nothing here can be bought with money.
 export type Item = 'beer' | 'wings' | 'bottle';
 export const PRICE: Record<Item, number> = { beer: 6, wings: 12, bottle: 32 };
 export type Room = 'bar' | 'kitchen' | 'stage' | 'vip';
@@ -50,15 +54,19 @@ export const PADS: PadDef[] = [
   { id: 'keys', label: 'The Rovente, one drive', cost: 2500, x: 2, z: -13, needs: ['neon'], room: 'vip', ride: true },
 ];
 const pad = (id: string) => PADS.find((p) => p.id === id)!;
-export interface Save { v: 1; done: string[]; paid: Record<string, number>; served: number; rides: number }
-export const fresh = (): Save => ({ v: 1, done: [], paid: {}, served: 0, rides: 0 });
+export const TAKE = 0.03, AWAY = 45;
+/** `rides`: drives in the Rovente won and not taken yet; `won`: how many so far (each costs more than the last) */
+export interface Save { v: 1; done: string[]; paid: Record<string, number>; served: number; rides: number; won: number; till: number; home: number }
+export const fresh = (): Save => ({ v: 1, done: [], paid: {}, served: 0, rides: 0, won: 0, till: 0, home: 0 });
+/** the first drive is the price on the pad; the ones after it, four times that */
+export const costOf = (p: PadDef, s: Save) => (p.ride && s.won ? p.cost * 4 : p.cost);
 /** a save as it was kept, or a fresh one: an unknown pad or a bad number is dropped, never trusted */
 export function readSave(raw: unknown): Save {
   const s = fresh(), r = (raw ?? {}) as Partial<Save>; if (r.v !== 1) return s;
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
   if (Array.isArray(r.done)) for (const p of PADS) if (r.done.includes(p.id) && !p.ride && p.needs.every((k) => s.done.includes(k))) s.done.push(p.id);
   for (const p of PADS) { const v = n(r.paid?.[p.id]); if (v && !s.done.includes(p.id)) s.paid[p.id] = Math.min(v, p.cost - 1); }
-  s.served = n(r.served); s.rides = Math.min(9, n(r.rides)); return s;
+  s.served = n(r.served); s.rides = Math.min(9, n(r.rides)); s.won = Math.max(s.rides, n(r.won)); s.till = Math.min(1e6, n(r.till)); s.home = typeof r.home === 'number' && r.home > 0 && r.home < 1 ? r.home : 0; return s;
 }
 export interface Purse { cash(): number; add(n: number): void; spend(n: number): boolean }
 export interface Body { x: number; z: number; face: number; moving: boolean; stack: Item[]; cap: number; speed: number }
@@ -75,8 +83,10 @@ export class Bar {
   readonly you: Body = { x: 0, z: 2.6, face: 0, moving: false, stack: [], cap: 4, speed: 4.6 };
   makers: Maker[] = []; counters: Counter[] = []; helpers: Helper[] = []; guests: Guest[] = [];
   rooms = new Set<Room>(['bar']); solids: Rect[] = []; events: Ev[] = [];
-  time = 0; rush = 0; price = 1; pour = 1; earned = 0; private untilRush = RUSH.every; private ids = 0; private hand = 0; private pourT = 0; private stood = 0; private seed: number;
-  constructor(readonly save: Save, readonly purse: Purse, seed = 7) { this.seed = seed; this.add('tap1'); this.addCounter('front'); for (const id of save.done) this.apply(pad(id)); this.walls(); for (const c of this.counters) for (let i = 0; i < 3; i++) this.arrive(c, true); }
+  time = 0; rush = 0; price = 1; pour = 1; earned = 0; /** the game's cash taken home this visit */ took = 0; /** seconds since anybody touched it */ away = 0; /** they own the Rovente: no pad for a drive in it */ ownsRide = false;
+  readonly purse: Purse = { cash: () => this.save.till, add: (n) => { this.save.till += n; }, spend: (n) => { if (n > this.save.till) return false; this.save.till -= n; return true; } };
+  private untilRush = RUSH.every; private ids = 0; private hand = 0; private pourT = 0; private stood = 0; private seed: number;
+  constructor(readonly save: Save, private readonly home: (n: number) => void, seed = 7) { this.seed = seed; this.add('tap1'); this.addCounter('front'); for (const id of save.done) this.apply(pad(id)); this.walls(); for (const c of this.counters) for (let i = 0; i < 3; i++) this.arrive(c, true); }
   private rnd() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   private add(id: string) { this.makers.push({ def: MAKERS.find((m) => m.id === id)!, stock: 3, t: 0 }); }
   private addCounter(id: string) { this.counters.push({ def: COUNTERS.find((c) => c.id === id)!, stock: 0, line: [], cash: 0, next: 0.5, serve: 0 }); }
@@ -90,8 +100,9 @@ export class Bar {
     this.solids = [...this.makers.map((m) => ({ x0: m.def.x - 0.9, x1: m.def.x + 0.9, z0: m.def.z - 1.1, z1: m.def.z - 0.1 })), ...this.counters.map((c) => ({ x0: c.def.x - 0.35, x1: c.def.x + 0.8, z0: c.def.z - 1.3, z1: c.def.z + 1.3 }))];
   }
   /** the pads on the floor now */
-  pads(): PadDef[] { const d = this.save.done; return PADS.filter((p) => !d.includes(p.id) && p.needs.every((n) => d.includes(n))).slice(0, 3); }
-  left(p: PadDef) { return p.cost - (this.save.paid[p.id] ?? 0); }
+  pads(): PadDef[] { const d = this.save.done; return PADS.filter((p) => !(p.ride && this.ownsRide) && !d.includes(p.id) && p.needs.every((n) => d.includes(n))).slice(0, 3); }
+  cost(p: PadDef) { return costOf(p, this.save); }
+  left(p: PadDef) { return this.cost(p) - (this.save.paid[p.id] ?? 0); }
   /** is this point on the floor of an open room (or in a door between two)? */
   inside(x: number, z: number, r = 0.35) {
     for (const k of this.rooms) { const q = ROOMS[k]; if (x > q.x0 + r && x < q.x1 - r && z > q.z0 + r && z < q.z1 - r) return true; }
@@ -118,7 +129,7 @@ export class Bar {
   private lineX(c: Counter, i: number) { return c.def.x + 1.5 + i * GAP; }
   /** `stick`: your thumb, up to 1 long, in the floor's own directions */
   step(dt: number, stick: { x: number; z: number }) {
-    this.time += dt; const you = this.you; this.walk(you, stick.x, stick.z, dt); this.hand -= dt;
+    this.time += dt; this.away = stick.x || stick.z ? 0 : this.away + dt; const you = this.you; this.walk(you, stick.x, stick.z, dt); this.hand -= dt;
     // the late crowd
     if (this.rush > 0) this.rush = Math.max(0, this.rush - dt); else if ((this.untilRush -= dt) <= 0) { this.untilRush = RUSH.every; this.rush = RUSH.secs; this.events.push({ k: 'rush', x: 0, z: 0 }); }
     for (const m of this.makers) if (m.stock < m.def.cap && (m.t += dt) >= m.def.every * (m.def.item === 'beer' ? this.pour : 1)) { m.t = 0; m.stock++; }
@@ -137,7 +148,9 @@ export class Bar {
       if (c.cash > 0 && near(b, c.def.mat[0], c.def.mat[1], 1.1)) this.collect(c, b);
     }
   }
-  private collect(c: Counter, b: Body) { const n = c.cash; c.cash = 0; this.purse.add(n); this.earned += n; this.events.push({ k: 'cash', x: c.def.mat[0], z: c.def.mat[1], tx: b.x, tz: b.z, n }); }
+  private collect(c: Counter, b: Body) { const n = c.cash; c.cash = 0; this.purse.add(n); this.earned += n;
+    if (this.away < AWAY) { const h = this.save.home + n * TAKE, w = Math.floor(h); this.save.home = h - w; if (w) { this.took += w; this.home(w); } } 
+    this.events.push({ k: 'cash', x: c.def.mat[0], z: c.def.mat[1], tx: b.x, tz: b.z, n }); }
   private runCounter(c: Counter, dt: number) {
     if ((c.next -= dt) <= 0) { c.next = (this.rush > 0 ? 0.7 : 1.7) + this.rnd() * 0.6; if (c.line.length < LINE) this.arrive(c); }
     const g = c.line[0]; if (!g || g.moving || (c.serve -= dt) > 0 || !c.stock) return;
@@ -169,12 +182,12 @@ export class Bar {
     this.stood += dt; if (this.stood < 0.18) return;
     // it pours faster the longer you stand: a big one never takes over about three seconds
     this.pourT += dt; if (this.pourT < 0.04) return; this.pourT = 0;
-    const left = this.left(p), n = Math.min(left, Math.floor(this.purse.cash()), Math.max(2, Math.ceil(p.cost / 60))); if (n <= 0) return;
+    const left = this.left(p), n = Math.min(left, Math.floor(this.purse.cash()), Math.max(2, Math.ceil(this.cost(p) / 60))); if (n <= 0) return;
     if (!this.purse.spend(n)) return;
     this.save.paid[p.id] = (this.save.paid[p.id] ?? 0) + n; this.events.push({ k: 'pour', x: this.you.x, z: this.you.z, tx: p.x, tz: p.z, n, id: p.id });
     if (this.left(p) > 0) return;
     delete this.save.paid[p.id]; this.stood = 0;
-    if (p.ride) this.save.rides++; else { this.save.done.push(p.id); this.apply(p); this.walls(); }
+    if (p.ride) { this.save.rides = Math.min(9, this.save.rides + 1); this.save.won++; } else { this.save.done.push(p.id); this.apply(p); this.walls(); }
     this.events.push({ k: 'done', x: p.x, z: p.z, id: p.id });
     if (!this.free(this.you.x, this.you.z)) for (let r = 0.3; r < 3; r += 0.3) for (let a = 0; a < 6.28; a += 0.5) if (this.free(this.you.x + Math.sin(a) * r, this.you.z + Math.cos(a) * r)) { this.you.x += Math.sin(a) * r; this.you.z += Math.cos(a) * r; return; }
   }

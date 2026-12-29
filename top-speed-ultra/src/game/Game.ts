@@ -146,6 +146,9 @@ import { Progress, ProgressEvent, TickIn, tierOf, TIER_CASH, CAR_MILES, MEMBERSH
 import { dailyComplete, DriveEvents, found, played } from '../ultra/events';
 import { mountVenueCard, VenueCard } from '../ui/progressVenue';
 import { storeCars } from '../store/entitlements';
+import { BAR_KEY, openBar, type BarHandle } from './bar';
+import { readSave as readBar } from './bar/sim';
+import { barLook } from './bar/me';
 import type { Mounted } from '../onfoot/embed';
 import { STILL } from '../onfoot/engine/slices';
 import { LOT_START, ORIGIN as TAPROOM_ORIGIN, SITE as TAPROOM_SITE } from '../onfoot/lot57/coords';
@@ -450,6 +453,7 @@ export interface CarLook { car: string; paint: number; look?: StageLook | null; 
  *  Vespera (a coach-built body whose seat view is its donor's cabin) turns into its own body and cabin on the way,
  *  before the swap: the walking pages park that one */
 const CABIN_TILL = 1, COACH_TILL = 0.16;
+const ROVENTE_CAR = 'rossini-scarlatta';
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   /** a phone or a desktop (render/budget.ts): a phone takes the memory caps on High and Ultra */
@@ -1639,7 +1643,7 @@ export class Game {
     // (after three's own listeners, added in the renderer's constructor: by the time ours runs it has a new context)
     canvas.addEventListener('webglcontextlost', this.onContextLost);
     canvas.addEventListener('webglcontextrestored', this.onContextRestore);
-    addEventListener('resize', this.onResize);
+    addEventListener('resize', this.onResize); addEventListener('ocu:bar', this.askBar);
     // the stage's own size, too: iOS can lay out a turned phone or a resized viewer's iframe after its resize event has
     // fired (the handler reads the old size), which left the drawing buffer at the old shape, stretched to the new one
     if (typeof ResizeObserver === 'function') { this.resizeObs = new ResizeObserver(this.onStageResize); this.resizeObs.observe(host); }
@@ -2143,6 +2147,7 @@ export class Game {
     addEventListener('pointerdown', this.menuTouch, true); addEventListener('keydown', this.menuTouch, true);
     if (this.audio?.ready && this.settings) { this.menuMusic.setVolume(this.settings.pursuitMusic); this.menuMusic.play(); }
     this.attract = true; this.over = false; this.endCard = false; this.starting = false; this.mode = 'free'; this.unwreck();
+    if (this.loan?.used) this.loan = null;                    // (the one drive is over)
     if (this.driving !== this.carId) this.applyCarChoice();   // (a car chosen over the drive that just ended: takeCar)
     this.publish();
     this.held = null; this.pickups.reset(false); this.loop.begin(false, 0, REDUCED_MOTION); this.loopSound?.free(); this.drops.begin(false);
@@ -2192,6 +2197,7 @@ export class Game {
     this.leaveVenue(); this.leaveCity();
     if (mode === 'free' && !opts.tag) this.programs.drop(); else this.programs.letGo();      // (nothing of Anaheim's is made beside a start)
     fullModelOff(); this.underTex.clear(); this.car.cabinMirror?.forget();
+    if (this.loan) { if (this.loan.used) this.loan = null; else this.loan.used = true; }   // (Restart is another drive: your own car)
     this.applyCarChoice(mode);
     this.releaseShowroomMaps();
     // the car's own ability comes with its tune (tuneFor): the hypercar's Unleashed tune in Free Drive has it, its race
@@ -2608,12 +2614,38 @@ export class Game {
   // the car you drive: your profile's, or in owner mode the one picked from the whole garage. Owner mode never
   // writes the profile, so turning it off brings back the car you own and chose.
   get carId() {
+    if (this.loan) return this.loan.id;
     if (this.settings.owner) {
       if (this.ownerPick === undefined) { this.ownerPick = null; try { this.ownerPick = localStorage.getItem(OWNER_CAR); } catch { /* fine */ } }
       if (this.ownerPick && CARS.some((c) => c.id === this.ownerPick)) return this.ownerPick;
     }
     return this.profile.p.car;
   }
+  // ---- Run the bar (owner, 2026-12-29; bar/): over the menu or over Vega & Vinnie's, whichever you are in. Neither is left and nothing loads: what is
+  // under it stops drawing (html[data-bar]) and goes on where it was. It pays the game's cash, and its last prize is one drive in the Rovente.
+  bar: BarHandle | null = null;
+  /** the Rovente for one drive: from its start until the menu, or the next start. Its tune is the pack's (fast in Free Drive only) */
+  private loan: { id: string; used: boolean } | null = null;
+  private barSave() { try { return readBar(JSON.parse(localStorage.getItem(BAR_KEY) ?? 'null')); } catch { return readBar(null); } }
+  get ownsRovente() { return this.profile.p.vehicles.includes(ROVENTE_CAR); }
+  /** drives in the Rovente won in the bar and not taken yet */
+  get barRides() { return this.ownsRovente ? 0 : this.barSave().rides; }
+  /** take one: the next start is in the Rovente. False: there is none */
+  takeBarRide() {
+    const s = this.barSave(); if (this.ownsRovente || !this.attract || s.rides < 1) return false;
+    s.rides--; try { localStorage.setItem(BAR_KEY, JSON.stringify(s)); } catch { return false; }
+    this.loan = { id: ROVENTE_CAR, used: false }; return true;
+  }
+  openBar(onDrive?: () => void) {
+    if (this.bar || this.starting || (!this.attract && !this.venueState)) return;
+    let owed = 0; const bank = () => { if (owed) { this.profile.reward(0, owed); owed = 0; } };
+    this.bar = openBar(document.body, {
+      pay: (n) => { owed += n; }, load: () => this.barSave(), keep: (s) => { bank(); try { localStorage.setItem(BAR_KEY, JSON.stringify(s)); } catch { /* a convenience */ } },
+      onClose: () => { bank(); this.bar = null; this.last = performance.now(); this.publish(); }, onDrive: this.attract ? onDrive : undefined, ownsRide: this.ownsRovente,
+      sound: () => this.settings.master, reduced: REDUCED_MOTION, me: barLook(this.settings.character, this.settings.skin), dpr: Math.min(this.dev.phone ? 1.75 : 2, devicePixelRatio),
+    });
+  }
+  private askBar = () => this.openBar();
   /** its name as the menus say it: the OC Halo while it is on (its figures stay the driven car's) */
   get carName() { return this.bodyOn(this.carId) === HALO_BODY ? bodyName(HALO_BODY) : carById(this.carId).name; }
   get ownerMode() { return this.settings.owner; }
@@ -4636,6 +4668,7 @@ export class Game {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
+    if (this.bar) { this.lastDrawn = 0; return; }                  // (Run the bar covers the menu)
     this.publish();
     if (this.warming > 0 || this.swaps > 0) return;                // the warm-up draws its own hidden frames behind the loading screen, or under a held still
     // a steady 30 where the governor aims at it: every other display frame at 60 Hz (rendering only ever on rAF)
@@ -7459,6 +7492,7 @@ const dark = this.cityNight * (1 - smoothstep(0.1, 0.45, this.env.daylight));   
     clearTimeout(this.gfxTimer);
     this.leaveCity();
     this.stopMile();
+    removeEventListener('ocu:bar', this.askBar); this.bar?.close();
     removeEventListener('pointerdown', this.menuTouch, true); removeEventListener('keydown', this.menuTouch, true); this.menuMusic.stop();
     this.leaveVenue(); this.progress.save();
     cancelAnimationFrame(this.raf);

@@ -982,7 +982,11 @@ export function App({ slots }: { slots?: AppSlots } = {}) {
   const from = trail.length ? trail[trail.length - 1].page : null;
   const backWord = from ? pageWord(from, storeTab === 'rewards') : inMenu ? 'Race' : IOS_APP && screen === 'over' ? 'Results' : 'Paused';
   // the top bar's overflow: every screen that is not on the front page
+  // Run the bar (src/game/bar): from the menu, or from Tonight's sheet inside Vega & Vinnie's; and the drive in the Rovente it is played for
+  const roventeDrive = () => { if (game.current?.takeBarRide()) drive('free', undefined); };
   const moreItems: { key: string; node: ReactNode }[] = [
+    ...(screen === 'menu' ? [{ key: 'bar', node: <button type="button" data-bar-open onClick={() => { setPanel(null); game.current?.openBar(roventeDrive); }}><Ico name="career" />Run the Bar<small>Serve, grow it, take cash home</small></button> }] : []),
+    ...(screen === 'menu' && game.current?.barRides ? [{ key: 'ride', node: <button type="button" data-bar-ride onClick={roventeDrive}><Ico name="go" />Drive the Rovente<small>One drive, won in the bar</small></button> }] : []),
     { key: 'profile', node: <button type="button" onClick={() => { setPanel('profile'); }}><Ico name="driver" />Profile{unreadN > 0 && <small className="new">{unreadN} new</small>}</button> },
     { key: 'map', node: <button type="button" onClick={() => { setPanel('map'); }}><Ico name="map" />World Map</button> },
     { key: 'homes', node: <button type="button" onClick={() => { setPanel('homes'); }}><Ico name="home" />Homes</button> },
