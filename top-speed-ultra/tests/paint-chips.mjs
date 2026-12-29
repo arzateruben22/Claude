@@ -98,7 +98,7 @@ for (const id of cars) {
 if (table) writeFileSync(path.resolve(table), '[\n' + rows.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n]\n');
 for (const r of rows) if (r.colour > (r.id.includes('_') ? WRAP : COLOUR) || Math.abs(r.dL) > LIGHT) bad.push(`${r.car}: ${r.name}'s chip is ${r.chip}, the car ${r.body}: ${r.colour} off in colour, ${r.dL} in lightness`);
 for (const [i, a] of rows.entries()) for (const b of rows.slice(i + 1)) if (a.car === b.car && !a.id.includes('_') && !b.id.includes('_')) { const d = de(a.chipLab, b.chipLab); if (d < APART) bad.push(`${a.car}: ${a.name} and ${b.name} have the same chip (${n1(d)} apart)`); }
-if (rows.length < 80) bad.push(`only ${rows.length} colours seen`);
+if (rows.length !== 73) bad.push(`${rows.length} colours seen, not the 73 there are`);   // (12 a car, 13 on the hypercar with the Founder Edition; it was "at least 80" when a car had 15)
 bad.push(...errors.map((e) => `page error: ${e}`));
 for (const b of bad) console.log('FAIL ' + b);
 console.log(`${rows.length} chips on ${new Set(rows.map((r) => r.car)).size} cars, ${bad.length} failed`);

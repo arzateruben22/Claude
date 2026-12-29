@@ -86,17 +86,18 @@ export const SCARLATTA_CRIMSON = { name: 'Rovente Crimson', hex: 0x9c0c1a };
     atmosphere: { time: 'night', weather: 'clear' } });
 }
 
-// Paints (U5, the garage's Paint tab): six per car, our own names (no carmaker's colour names), the first the car's own.
+// Paints (the garage's Paint tab): three free ones per car, far apart (owner, 2026-12-29: "too many and some are similar"; it was six; the
+// hypercar's Glacier Silver is a Founder Edition's extra), our own names (no carmaker's colour names), the first the car's own.
 // A paint is only ever applied to a car whose list has it, so the hypercar's Glacier Silver (founder.ts) never reaches another car.
 // A paint can carry a gate: `cash` (earned in-game cash, one price) or `legend` (a venue whose Local legend rung gives it).
 export interface Paint { name: string; hex: number; cash?: number; legend?: string }
 export const PAINTS: Record<string, Paint[]> = {
-  'rossini-gt': [{ name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Sunset Orange', hex: 0xe5620b }, { name: 'Laguna Blue', hex: 0x1d4f9c }, { name: 'Canyon Bronze', hex: 0x8a5a2b }, { name: 'Bianco', hex: 0xf1f0ec }, { name: 'Nero', hex: 0x111214 }],
-  'rossini-brio': [{ name: 'Coast Blue', hex: 0x1d4f9c }, { name: 'Seafoam', hex: 0x2fa99a }, { name: 'Dune', hex: 0xd8c7a0 }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Pearl', hex: 0xeeeae2 }, { name: 'Nero', hex: 0x111214 }],
-  'rossini-corsa': [{ name: 'Track Yellow', hex: 0xf5c518 }, { name: 'Pit Orange', hex: 0xff6a13 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Bianco', hex: 0xf1f0ec }, { name: 'Matte Black', hex: 0x161616 }],
-  'vela-e': [{ name: 'Glacier White', hex: 0xf3f1ec }, { name: 'Volt Violet', hex: 0x6a3fcf }, { name: 'Electric Blue', hex: 0x2a6fdc }, { name: 'Silver', hex: 0xb9bfc8 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Nero', hex: 0x111214 }],
-  'oc-hyper': [{ name: GLACIER_SILVER.name, hex: GLACIER_SILVER.hex }, { name: 'Ice Blue', hex: 0x9cc8ff }, { name: 'Platinum', hex: 0xe6e8ea }, { name: 'Titanium', hex: 0x7d828a }, { name: 'Midnight', hex: 0x111a33 }, { name: 'Obsidian', hex: 0x0e1116 }],
-  'rossini-scarlatta': [{ ...SCARLATTA_CRIMSON }, { name: 'Oxblood', hex: 0x4a0b12 }, { name: 'Burnt Bronze', hex: 0x7a4a22 }, { name: 'Avorio', hex: 0xe6dcc6 }, { name: 'Graphite', hex: 0x3a3d42 }, { name: 'Nero', hex: 0x111214 }],
+  'rossini-gt': [{ name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Laguna Blue', hex: 0x1d4f9c }, { name: 'Nero', hex: 0x111214 }],
+  'rossini-brio': [{ name: 'Coast Blue', hex: 0x1d4f9c }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Pearl', hex: 0xeeeae2 }],
+  'rossini-corsa': [{ name: 'Track Yellow', hex: 0xf5c518 }, { name: 'Rossini Red', hex: 0xa80d10 }, { name: 'Matte Black', hex: 0x161616 }],
+  'vela-e': [{ name: 'Glacier White', hex: 0xf3f1ec }, { name: 'Electric Blue', hex: 0x2a6fdc }, { name: 'Nero', hex: 0x111214 }],
+  'oc-hyper': [{ name: GLACIER_SILVER.name, hex: GLACIER_SILVER.hex }, { name: 'Ice Blue', hex: 0x9cc8ff }, { name: 'Platinum', hex: 0xe6e8ea }, { name: 'Obsidian', hex: 0x0e1116 }],
+  'rossini-scarlatta': [{ ...SCARLATTA_CRIMSON }, { name: 'Avorio', hex: 0xe6dcc6 }, { name: 'Nero', hex: 0x111214 }],
 };
 // Extra paints on every car, not sold for money: Marina Teal costs earned cash, Lot 57 Amber and Vega Night come with a
 // venue's Local legend rung (progress.ts PASSPORT).

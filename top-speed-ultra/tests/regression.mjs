@@ -4958,13 +4958,13 @@ await group('progression', async (use) => {
   // the table and the trim do not); then light and dark picked again, the body's mean read every frame: it must cross to
   // the new paint within FRAMES frames of the tap (the tap's own handling included) and settle there (no stale still of the
   // other colour, no black frame). The dark body must read under 0.35 of the light one (before the fix: 0.72, over 82 px).
-  await check('garage at 390 × 844: the Paint tab\'s stage shows the paint picked (a dark and a light paint on the hypercar and the GT change the car\'s body within a few frames)', async () => {
+  await check('garage at 390 × 844: the Paint tab\'s stage shows the paint picked (a dark and a light paint on the hypercar and the Vela E change the car\'s body within a few frames)', async () => {
     const FRAMES = 20;
     const ph = await open({ phone: true, settings: { theme: 'light', owner: true } });
     const pg = ph.page, out = [];
     try {
       await game(pg, () => localStorage.setItem('tsu.founderReveal', '1'));
-      for (const [car, dark, light] of [['oc-hyper', 'Obsidian', 'Platinum'], ['rossini-gt', 'Nero', 'Bianco']]) {
+      for (const [car, dark, light] of [['oc-hyper', 'Obsidian', 'Platinum'], ['vela-e', 'Nero', 'Glacier White']]) {
         await game(pg, (id) => { const g = window.__game; g.chooseOwnerCar(id); g.applyCarChoice(); }, car);
         await pg.waitForFunction((id) => window.__game.carId === id, car, { timeout: 30000 });
         await pg.locator('.mp-carline').click();
@@ -8767,20 +8767,20 @@ await group('launch', async (use) => {
     await game(page, () => window.__updateSettings({ style: 'standard' }));
     return `car ${a.car}, driver ${a.driver}; Ultra: look hd, base ${b.base}, saved; Retro Low: look ultra, base ${c.base}, saved low + retro; no Look setting`;
   });
-  // the garage's Paint tab (U5): six paints per car, applied live to the car and kept for that car
+  // the garage's Paint tab (U5): the car's paints, applied live to the car and kept for that car
   await check("the garage's Paint tab repaints the car live and keeps the choice", async () => {
     await page.locator('.mp-carline').click();
     await page.getByRole('button', { name: 'Paint & Wheels', exact: true }).click();
-    await page.getByRole('radio', { name: 'Sunset Orange' }).click();
+    await page.getByRole('radio', { name: 'Laguna Blue' }).click();
     await frames(page, 2);
     const r = await game(page, () => ({ paint: window.__game.car.config.paint, saved: JSON.parse(localStorage.getItem('tsu.settings') || '{}').paints?.['rossini-gt'] }));
     await page.screenshot({ path: path.join(OUT, 'launch-paint.png') });
-    expect(r.paint === 0xe5620b && r.saved === 0xe5620b, `car wears ${r.paint?.toString(16)}, saved ${r.saved?.toString(16)}`);
+    expect(r.paint === 0x1d4f9c && r.saved === 0x1d4f9c, `car wears ${r.paint?.toString(16)}, saved ${r.saved?.toString(16)}`);
     await page.getByRole('radio', { name: 'Rossini Red' }).click();
     const back = await game(page, () => window.__game.car.config.paint);
     expect(back === 0xa80d10, `back to ${back?.toString(16)}`);
     await leave(page);
-    return 'Sunset Orange on the car and saved; back to Rossini Red';
+    return 'Laguna Blue on the car and saved; back to Rossini Red';
   });
   // the garage's Wheels tab (U5): two rim styles per car, fitted live (only the wheels rebuilt, never stacked) and kept
   await check("the garage's Wheels tab fits the second rim style live and keeps the choice", async () => {
@@ -12298,17 +12298,18 @@ mkdirSync(SCAR_OUT, { recursive: true });
 // redline, the other cars' grip, names, paints and wheels did not. Before: GT 530000 W, 770 Nm, 0.62, 0.5, 4.44; Folata
 // 350000, 520, 0.57, 0.55, 5.0; Tempesta 611000, 820, 0.68, 1.0, 1.04, 4.3; Vela E 760000, 1400, 0.6, 0.45, 4.7; OC
 // Hypercar 1500000, 2000, 0.62, 2.2, 3.0 and the Tempesta's old numbers as its race tune.
+// (2026-12-29, the owner's "reduce the amount of color selections") three paints a car, not six; the hypercar three and the Founder's silver
 const CARS_BEFORE = {
   'rossini-gt': { name: 'Rossini GT', paint: 0xa80d10, spec: [1480, 872500, 1580, 8000, 0.65, 0.7, 1, 3.59], race: null, ability: null,
-    paints: [['Rossini Red', 0xa80d10], ['Sunset Orange', 0xe5620b], ['Laguna Blue', 0x1d4f9c], ['Canyon Bronze', 0x8a5a2b], ['Bianco', 0xf1f0ec], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
+    paints: [['Rossini Red', 0xa80d10], ['Laguna Blue', 0x1d4f9c], ['Nero', 0x111214]], wheels: [['Forged Twin', 'twin5'], ['Cross Lace', 'mesh']] },
   'rossini-brio': { name: 'Folata', paint: 0x1d4f9c, spec: [1250, 552000, 980, 8600, 0.6, 0.65, 1.07, 4.1], race: null, ability: null,
-    paints: [['Coast Blue', 0x1d4f9c], ['Seafoam', 0x2fa99a], ['Dune', 0xd8c7a0], ['Rossini Red', 0xa80d10], ['Pearl', 0xeeeae2], ['Nero', 0x111214]], wheels: [['Classic Five', 'five'], ['Cross Lace', 'mesh']] },
+    paints: [['Coast Blue', 0x1d4f9c], ['Rossini Red', 0xa80d10], ['Pearl', 0xeeeae2]], wheels: [['Classic Five', 'five'], ['Cross Lace', 'mesh']] },
   'rossini-corsa': { name: 'Tempesta', paint: 0xf5c518, spec: [1410, 1014000, 1800, 8500, 0.67, 0.85, 1.06, 3.4], race: null, ability: null,
-    paints: [['Track Yellow', 0xf5c518], ['Pit Orange', 0xff6a13], ['Graphite', 0x3a3d42], ['Rossini Red', 0xa80d10], ['Bianco', 0xf1f0ec], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
+    paints: [['Track Yellow', 0xf5c518], ['Rossini Red', 0xa80d10], ['Matte Black', 0x161616]], wheels: [['Centre Lock Ten', 'cl10'], ['Turbine Blade', 'blade']] },
   'vela-e': { name: 'Vela E', paint: 0xf3f1ec, spec: [2150, 1290000, 2350, 9000, 0.61, 0.6, 1.0, 3.83], race: null, ability: null,
-    paints: [['Glacier White', 0xf3f1ec], ['Volt Violet', 0x6a3fcf], ['Electric Blue', 0x2a6fdc], ['Silver', 0xb9bfc8], ['Graphite', 0x3a3d42], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
+    paints: [['Glacier White', 0xf3f1ec], ['Electric Blue', 0x2a6fdc], ['Nero', 0x111214]], wheels: [['Aero Disc', 'aero'], ['Turbine Blade', 'blade']] },
   'oc-hyper': { name: 'OC Hypercar', paint: 0xc8d3e8, spec: [1690, 2401000, 4100, 9000, 0.595, 2.2, 1.3, 2.55], race: [1410, 1014000, 1800, 3.4, 0.67, 0.85, 1.06], ability: 'hyper',
-    paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Titanium', 0x7d828a], ['Midnight', 0x111a33], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
+    paints: [['Glacier Silver', 0xc8d3e8], ['Ice Blue', 0x9cc8ff], ['Platinum', 0xe6e8ea], ['Obsidian', 0x0e1116]], wheels: [['Split Five', 'multi'], ['Aero Disc', 'aero']] },
 };
 // in the page: the garage card of a car, as text
 const scarCard = (page) => game(page, (id) => {
@@ -12331,11 +12332,11 @@ await group('scarlatta', async (use) => {
     const info = await game(page, () => window.__game.garageInfo);
     const ids = info.map((c) => c.id), want = [...Object.keys(CARS_BEFORE), SCAR];
     expect(ids.join() === want.join(), `the cars: ${ids.join(', ')}`);
-    const extras = info[0].paints.slice(6).map((p) => p.join(':')).join();
+    const extras = info[0].paints.slice(-3).map((p) => p.join(':')).join();
     for (const c of info.slice(0, 5)) {
-      const b = CARS_BEFORE[c.id], got = { name: c.name, paint: c.paint, spec: c.spec, race: c.race, ability: c.ability, paints: c.paints.slice(0, 6), wheels: c.wheels };
+      const b = CARS_BEFORE[c.id], got = { name: c.name, paint: c.paint, spec: c.spec, race: c.race, ability: c.ability, paints: c.paints.slice(0, -3), wheels: c.wheels };
       expect(JSON.stringify(got) === JSON.stringify(b), `${c.id} changed: ${JSON.stringify(got)} was ${JSON.stringify(b)}`);
-      expect(c.pack === null && c.paints.slice(6).map((p) => p.join(':')).join() === extras, `${c.id}: pack ${c.pack}, extra paints ${JSON.stringify(c.paints.slice(6))}`);
+      expect(c.pack === null && c.paints.slice(-3).map((p) => p.join(':')).join() === extras, `${c.id}: pack ${c.pack}, extra paints ${JSON.stringify(c.paints.slice(-3))}`);
     }
     // (owner, 2026-12-01: "yes get the OC hypercar speed": Free Drive on the hypercar's Unleashed numbers, scored play on
     // the Corsa's, field for field; spec is [mass, power, torque, redline, CdA, ClA, grip, final], race [mass, power,
@@ -12347,7 +12348,7 @@ await group('scarlatta', async (use) => {
     const cs = corsa.spec, corsaAsRace = [cs[0], cs[1], cs[2], cs[7], cs[4], cs[5], cs[6]];
     expect(JSON.stringify(s.race) === JSON.stringify(corsaAsRace), `the race tune: ${JSON.stringify(s.race)}; the Corsa's ${JSON.stringify(corsaAsRace)}`);
     expect(s.paints[0][0] === 'Rovente Crimson' && s.paints[0][1] === s.paint && s.paints.length === info[0].paints.length && new Set(s.paints.map((p) => p[1])).size === s.paints.length && s.wheels[0][1] === 'blade' && s.wheels.length === 2, JSON.stringify({ paints: s.paints, wheels: s.wheels }));
-    return `${ids.join(', ')}; the five match spec; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, 6).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
+    return `${ids.join(', ')}; the five match spec; the Scarlatta in Free Drive ${s.figures.hp} hp, ${s.figures.zeroSixty} s, ${s.figures.topMph} mph, ${s.spec[0]} kg (the hypercar's ${hyper.figures.hp} hp, ${hyper.figures.zeroSixty} s, ${hyper.figures.topMph} mph, ${hyper.spec[0]} kg); its race tune the Corsa's ${corsa.figures.hp} hp and ${corsa.spec[0]} kg; paints ${s.paints.slice(0, -3).map((p) => p[0]).join(', ')}; wheels ${s.wheels.map((w) => w[0]).join(', ')}`;
   });
   await check('scarlatta: the store\'s pack card says where the car is now (in the garage, locked); still coming soon, 18+, nothing to press', async () => {
     await openMore(page); await page.getByRole('button', { name: 'Store', exact: true }).click();
