@@ -1,5 +1,21 @@
 # Project OC: progress log
 
+## 2026-12-28, 10:08 PM PT: LIVE, getting out, second round (main `1798524533-0eb0`, V&V `1798524536-727b`)
+
+Helper 6's 30d01ed37 joined on the 9:44 PM game (the two had not been tested together before this build).
+
+- By the main chat, on the joined build: types clean; both builds; three-file check exit 0 on main and V&V; tap tour, no page
+  errors; tests/transitions.mjs PASS.
+- Reported by helper 6, not re-run (processor time, drawing left out, Ultra, Vela E, quiet machine, one run each, no phone;
+  measured one base earlier): normal drive in, Lot 57 11.0 -> 1.5 s (4x 20.3 -> 1.8), V&V 7.8 -> 1.5 s (4x 12.1 -> 2.2).
+  Starting beside the venue: Lot 57 11.2 -> 2.5 s (4x 12.5 -> 7.7), V&V 7.8 -> 5.1 s (4x 8.7 -> 5.3): NOT under 3 s.
+  Approach, safe figures: worst frame 70 / 53 ms unthrottled, 183 / 197 ms at 4x (still visible on a slow phone).
+  PASS there: getout-doors High day at both venues, transitions, cabin-step, no-new-programs Ultra luna walk+venues and free;
+  one base earlier: Retro luna (pursuit-day, free, walk, venues), Ultra luna pursuit-day, Ultra chad walk.
+- WORSE than the old build, cause not found: back in at Lot 57 soon after a start beside it, 4.5 s (3.0 at 4x) against 1.7 / 1.6.
+- Not tested on this build: anaheim-park, getout-abort, getout-settings, house-journey, venue-step-memory, Low and High
+  timings, the GT, Halo and OC Hypercar; getout-doors at dusk stays red (helper 7).
+
 ## 2026-12-28, 9:44 PM PT: LIVE, the owner's sky colours; "Traffic and weather are simulated" back in Credits (main `1798523075-978c`, V&V `1798523078-6645`)
 
 Helper 4's facd1a145 joined on the 9:23 PM game. MISTAKE THAT WAS LIVE from 7:14 PM to 9:44 PM: the Credits rewording of
